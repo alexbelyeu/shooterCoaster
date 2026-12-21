@@ -15,7 +15,7 @@ import { BLIMP_LAYOUT } from './bossSpecs'
 import { leadHeading } from './bossCycle.hot'
 import { towStage } from './blimpMotion.hot'
 import { BLIMP_TOW, towAnchor } from './blimpTow.hot'
-import { BLIMP_FLOOR, BLIMP_HOVER, flyHeight, hoverAnchor, hullFloor, pointsFloor, type BlimpPose } from './blimpFlight.hot'
+import { BLIMP_FLOOR, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, pointsFloor, type BlimpPose } from './blimpFlight.hot'
 
 const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
@@ -26,6 +26,7 @@ const at = level.boss?.at ?? missing('a boss')
 const profile = rideProfile(table, rideModel(level.track, table), 90)
 const eyeUp = EYE_HEIGHT * getTrackDimensions(level.track).trackScale
 const { hullX, gondolaY, cells, balloons, balloonScale } = BLIMP_LAYOUT
+const BALLOONS_UP = balloons.map(() => 1)
 
 function missing(what: string): never {
   throw new Error(`level 1 has ${what}`)
@@ -79,7 +80,7 @@ function rideTheFinale() {
 
     const lastX = pose.x
     const lastZ = pose.z
-    let target = hoverAnchor(pose, eye.x, eye.y, eye.z, heading.x, heading.z, age, ground)
+    let target = hoverAnchor(pose, eye.x, eye.y, eye.z, heading.x, heading.z, age, ground, carried ? 0 : balloonsLeftX(BALLOONS_UP))
     const carrying = stage === 'holdOn' || stage === 'carried'
     blend += ((carrying ? 1 : 0) - blend) * (1 - Math.exp(-dt / BLIMP_TOW.blendTau))
     if (blend > 0.001) {
@@ -125,5 +126,21 @@ describe('the Golden Blimp never dips into the ground (#1737)', () => {
     const p: BlimpPose = { x: -400, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, balloons: false }
     const y = flyHeight(-1000, -1000, 0.1, slope, p, 500, 0)
     expect(y).toBeGreaterThan(hullFloor(slope, p, BLIMP_FLOOR.clearance) + 100)
+  })
+})
+
+describe('the Golden Blimp crosses the view with the balloons still up (#2175)', () => {
+  it("centres the middle of those left, the hull's tail once none are", () => {
+    expect(balloonsLeftX(BALLOONS_UP)).toBeCloseTo(balloons.reduce((sum, [x]) => sum + x, 0) / balloons.length)
+    expect(balloonsLeftX([0, 0, 0, 3, 1, 7, 7, 6])).toBeCloseTo((balloons[3][0] + balloons[4][0]) / 2)
+    expect(balloonsLeftX([0, 0, 0, 0, 0, 7, 7, 6])).toBe(0)
+  })
+
+  it('puts that local x on the crossing', () => {
+    const p: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, balloons: true }
+    hoverAnchor(p, 0, 0, 0, 0, -1, 0, () => 0)
+    const tail = p.x
+    hoverAnchor(p, 0, 0, 0, 0, -1, 0, () => 0, balloons[4][0])
+    expect(p.x + p.rx * balloons[4][0]).toBeCloseTo(tail)
   })
 })

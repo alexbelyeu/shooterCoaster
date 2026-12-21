@@ -8,6 +8,12 @@ import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
 
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
+/**
+ * Level 1's last two Vs before the Runaway Wheel (#2175): nearer than a V's default and left of the rails, over the straight
+ * before the bend right at ~31 s. On the default (900 ahead, right) they stood past the bend behind its hill, and the rider
+ * had nothing to shoot for 1.7 s from 29.6 s.
+ */
+const FINAL_VS = { ahead: 600, side: -200, up: 60 }
 
 /**
  * Level 4's skuas (#1060, #937), up in the sky a climb looks at: the car pitches ~34° up the chain lift and up onto the ridge,
@@ -185,9 +191,11 @@ const LEVELS: LevelConfig[] = [
         // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
         { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
         { type: 'balloon', count: 16, formation: 'v', formationSpread: 4, weight: 5 },
-        { type: 'balloonAnimal', count: 5, formation: 'v', formationSpread: 4, weight: 4 },
-        { type: 'balloon', count: 16, waveLabel: 'Final Wave!', formation: 'v', formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 16, formation: 'v', formationSpread: 3.5, weight: 2 },
+        { type: 'balloonAnimal', count: 5, formation: 'v', formationSpread: 4, weight: 3 },
+        // At 26 and 29 s (#2175): the first is in view as the Barker calls at 27 s, the second before the first is popped.
+        // The second's spread 5: at 3.5 it met the 32 s V and the spill four in one aim circle (bunching p90 3).
+        { type: 'balloon', count: 16, waveLabel: 'Final Wave!', formation: 'v', formationOrigin: FINAL_VS, formationSpread: 3.5, weight: 3 },
+        { type: 'balloon', count: 16, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 5, weight: 3 },
         // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
         // flung from wherever it has got to at 33 s. A second spill wave before it slowed the pacing player's boss kill to 19.5 s
         // (the tow phase left the blimp unframed 55 s on, level1's pacing gate): a plain V stands in its place.
