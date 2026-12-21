@@ -156,7 +156,7 @@ export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, d
 /**
  * Its carries (#1402): once both storm lanterns are broken it stops diving and throwing, and every `period` s from `lead` after
  * the wings fall it swoops low and tears a rock off the islands below (`grabS`: the island itself, flown up into its claws by
- * `islandGrabAt` (#1531), or past the last island a rock rising `rise` into its claws from under it), then hovers over the track ahead with it, climbing `climb` (`holdS`, its core open only now), and drops
+ * `islandGrabAt` (#1531), or past the last island a rock rising `rise` into its claws from under it), then hovers over the track ahead with it, climbing `climb` (`holdS`), and drops
  * it onto the rails: shootable as it falls (`gravity`), it smashes the track if it lands. `talon` is where the rock's turf
  * hangs in its claws, in its local frame, the rock `rockRadius` across; it lands on the track no further than `reach` along it ahead.
  */
@@ -178,7 +178,7 @@ export function islandGrabAt(out: Vector3, isle: { x: number; top: number; z: nu
 export const ROCK_KEEL = 0.9 * ROC_CARRY.rockRadius
 
 export interface CarryState {
-  /** None yet (its wings' phase, or before the first), grabbing a rock, holding it (both with its chest open, `chestOpen`), or after the drop. */
+  /** None yet (its wings' phase, or before the first), grabbing a rock, holding it (both with its chest open), or after the drop (open again once the rock is down, `chestOpen`). */
   stage: 'none' | 'grab' | 'hold' | 'after'
   /** 0 → 1 through its stage. */
   k: number
@@ -209,9 +209,9 @@ export function carryAt(out: CarryState, sinceWings: number): CarryState {
   return out
 }
 
-/** Its core is open while the rock is in its claws (grabbed or held), shut once it lets go: then the falling rock is the target. */
-export function chestOpen(c: CarryState): boolean {
-  return c.stage === 'grab' || c.stage === 'hold'
+/** Its core is shut only while the rock it let go is out (`rockOut`: held or falling), so a rock shot at once leaves no gap (#2177). */
+export function chestOpen(c: CarryState, rockOut: boolean): boolean {
+  return c.stage === 'grab' || c.stage === 'hold' || (c.stage === 'after' && !rockOut)
 }
 
 /** How far it has drawn in over the track ahead (0 its circle, 1 straight ahead on the rider's heading: `rocAnchor`'s `hover`). */

@@ -156,14 +156,14 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     expect(carryAt(c, lead + period + 0.1)).toEqual({ stage: 'grab', k: expect.closeTo(0.1 / grabS, 6), n: 1 })
   })
 
-  it('opens its chest gem while a rock is in its talons, most of each carry, so the fight stays framed', () => {
+  it('opens its chest gem most of each carry even when every rock falls its whole gap, shut only while one is out', () => {
     const c = carry()
     const ts = times(lead, lead + 4 * period, 0.01)
-    const open = ts.filter((t) => chestOpen(carryAt(c, t))).length / ts.length
-    // Over the pacing gate's 90% shootable share once the falling rock fills the rest (#1499: hold alone left 11% no target).
+    const open = ts.filter((t) => chestOpen(carryAt(c, t), true)).length / ts.length
     expect(open).toBeGreaterThan(0.7)
-    expect(chestOpen(carryAt(c, lead + grabS + holdS + 0.1))).toBe(false)
-    // The rock falls (shootable) between a hold and the next grab, with time to land.
+    expect(chestOpen(carryAt(c, lead + grabS + holdS + 0.1), true)).toBe(false)
+    expect(chestOpen(carryAt(c, lead + grabS + holdS + 0.1), false)).toBe(true)
+    expect(chestOpen(carryAt(c, lead / 2), false)).toBe(false)
     expect(period - grabS - holdS).toBeGreaterThan(rockFallSeconds(200))
   })
 
