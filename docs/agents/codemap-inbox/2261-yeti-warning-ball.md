@@ -3,3 +3,4 @@
 - `src/entities/enemies/`: `bruteThrow.hot.ts` `THROWING.held`: no brute starts a throw from the Yeti's tell on (`Yeti.tsx` sets it, and clears it as it unmounts).
 - `src/levels/LevelRegistry.ts`: level 4's `YETI_SKUAS` fly past the Yeti at 41, 43 and 45 s.
 - `src/testing/`: `bossEvents.splat` / `.smear` count the snowballs and thrown snowmen that got through; `review.json` rows carry `balls`, `ballsOpen`, `splats`, `smears`.
+- `src/entities/bosses/TempleGuardian.tsx`: its run state is closure variables in `move` and `tell` (no `sim` object), which kept world-jungle inside its budget.

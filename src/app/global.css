@@ -610,14 +610,22 @@ canvas {
 .hud-snow-splat.is-left { box-shadow: inset 120px 0 90px -40px rgba(255, 255, 255, 0.8); }
 .hud-snow-splat.is-right { box-shadow: inset -120px 0 90px -40px rgba(255, 255, 255, 0.8); }
 /* The Yeti's first snowball, flown at the camera (#2261): a burst of snow on the middle of the glass. */
-.hud-snow-splat.is-both {
-  animation-duration: 0.9s;
-  background:
-    radial-gradient(circle at 50% 46%, rgba(255, 255, 255, 0.9) 0 9vmin, rgba(236, 246, 255, 0.55) 15vmin, transparent 24vmin),
-    radial-gradient(circle at 34% 34%, rgba(255, 255, 255, 0.9) 0 3vmin, transparent 3.6vmin),
-    radial-gradient(circle at 68% 30%, rgba(255, 255, 255, 0.9) 0 4vmin, transparent 4.7vmin),
-    radial-gradient(circle at 64% 68%, rgba(255, 255, 255, 0.9) 0 3vmin, transparent 3.6vmin),
-    radial-gradient(circle at 31% 63%, rgba(255, 255, 255, 0.9) 0 4vmin, transparent 4.7vmin);
+.hud-snow-splat.is-both { animation-duration: 0.9s; }
+.hud-snow-splat.is-both::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 20vmin;
+  height: 20vmin;
+  margin: -10vmin;
+  border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    -9vmin 6vmin 0 -4vmin rgba(255, 255, 255, 0.92), 10vmin 4vmin 0 -5vmin rgba(255, 255, 255, 0.92),
+    5vmin -10vmin 0 -5vmin rgba(255, 255, 255, 0.92), -22vmin -14vmin 0 -7vmin rgba(255, 255, 255, 0.9),
+    23vmin -13vmin 0 -6vmin rgba(255, 255, 255, 0.9), 18vmin 19vmin 0 -7vmin rgba(255, 255, 255, 0.9),
+    -20vmin 18vmin 0 -6vmin rgba(255, 255, 255, 0.9), 0 0 0 5vmin rgba(236, 246, 255, 0.4);
 }
 
 /* A Kraken slam threw the sea at the camera: foam over that edge and the bottom, and drops on the lens. */
