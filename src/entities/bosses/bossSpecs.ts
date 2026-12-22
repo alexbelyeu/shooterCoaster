@@ -127,7 +127,7 @@ const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0
 
 /**
  * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
- * unshot it splats over the view and breaks the combo, as a brute's thrown snowman does (#1746).
+ * unshot it splats over the view and, from the second one let by, breaks the combo (`yetiSnowball.ts`, #2261), as a brute's thrown snowman does (#1746).
  */
 export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65, label: 'Dodged!' } as const
 

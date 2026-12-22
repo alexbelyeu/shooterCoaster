@@ -59,6 +59,13 @@ describe('throws allies: a brute hurls a snowman at the car (#1609)', () => {
     expect(mayThrow(t, T.near, true)).toBe(false)
   })
 
+  it('starts no new throw while the Yeti holds them (#2261)', () => {
+    THROWING.held = true
+    expect(mayThrow(brute(), T.near, true)).toBe(false)
+    THROWING.held = false
+    expect(mayThrow(brute(), T.near, true)).toBe(true)
+  })
+
   it('hops to the brute, is lifted overhead over ~0.8 s, then flies', () => {
     const t = brute(0, 0)
     const a = snowman(300, 0)

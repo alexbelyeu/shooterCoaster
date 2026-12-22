@@ -9,9 +9,14 @@ import {
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { YETI_BODY } from './bossBodies'
 import { sightClear } from '@/utils/terrainNoise'
-import { inWindow, timeToWindow } from './bossCycle.hot'
+import { inWindow, smooth, timeToWindow } from './bossCycle.hot'
+import { drawToCentre, lobAt } from './bossProjectile.hot'
+import { snowballLetBy } from './yetiSnowball'
+import { eventBus } from '@/core/EventBus'
+import { useGameStore } from '@/store/useGameStore'
+import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import {
-  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
+  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
   YETI_FRAME, YETI_STAND, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, restingFistsInSight, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
 } from './yetiMotion.hot'
 
@@ -170,6 +175,47 @@ describe('the opening throw (#1692)', () => {
     }
     expect(inWindow(YETI_ROAR, openingRoarT(roarT + 1 / 60, false))).toBe(true)
     expect(openingRoarT(YETI_ROAR.first + 1, false)).toBe(YETI_ROAR.first + 1)
+  })
+})
+
+describe('the warning throw (#2261)', () => {
+  it('winds up longer, flies slower and bigger than the rest, straight at the rider, and starts before the first roar', () => {
+    expect(YETI_WARNING.windupS).toBeGreaterThanOrEqual(1.5 * YETI_THROW.windupS)
+    expect(YETI_WARNING.flightS).toBeGreaterThan(YETI_THROW.flightS)
+    expect(YETI_WARNING.scale).toBeGreaterThan(1)
+    expect(YETI_WARNING.side).toBe(0)
+    expect(opensWithThrow(false, 0, YETI_WARNING.readyS)).toBe(true)
+    expect(throwSwing(YETI_WARNING.windupS - 0.01, YETI_WARNING)).toBe(-1)
+    expect(throwSwing(YETI_WARNING.windupS + YETI_WARNING.followS, YETI_WARNING)).toBe(0)
+  })
+
+  it('is on the middle of the view, whole, for at least 1.2 s before it lands, from as far off the look as its ridge may stand', () => {
+    const camera = { x: 0, y: 0, z: 0 }
+    const forward = { x: 0, y: 0, z: -1 }
+    const from = { x: 1400 * YETI_ROAM.pickSide, y: 1400 * 0.6, z: -1400 }
+    const out = { x: 0, y: 0, z: 0 }
+    let centredS = 0
+    for (let t = 0; t < YETI_WARNING.flightS; t += 1 / 60) {
+      const s = t / YETI_WARNING.flightS
+      drawToCentre(lobAt(out, from, camera, s, YETI_WARNING.arc), camera, forward, smooth(s / YETI_WARNING.centredBy))
+      if (out.z < 0 && Math.hypot(out.x, out.y) < 0.2 * -out.z) centredS += 1 / 60
+    }
+    expect(centredS).toBeGreaterThanOrEqual(1.2)
+  })
+
+  it('a first miss only splats and keeps the chain; a second breaks it', () => {
+    const store = useGameStore.getState
+    const splats: unknown[] = []
+    const onSplat = (side: unknown) => splats.push(side)
+    eventBus.on(SNOWBALL_SPLAT_EVENT, onSplat)
+    store().resetCombo()
+    for (let i = 0; i < 20; i++) store().registerKill()
+    snowballLetBy(0, 1)
+    expect(store().combo.count).toBe(20)
+    snowballLetBy(1, 2)
+    expect(store().combo.count).toBe(0)
+    expect(splats).toEqual([0, 1])
+    eventBus.off(SNOWBALL_SPLAT_EVENT, onSplat)
   })
 })
 

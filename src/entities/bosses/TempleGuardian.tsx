@@ -97,69 +97,61 @@ export default function TempleGuardian(props: BossProps) {
     DARK_GATE.value = 0
   }, [])
 
-  const sim = useMemo(
-    () => ({
-      ground: 0,
-      placed: false,
-      yaw: 0,
-      lean: 0,
-      throws: 0,
-      tell: 0,
-      nextDust: 0,
-      nextRumble: 0,
-      broke: false,
-      dusted: false,
-      stance: 'stand' as GuardianStance,
-      stanceAt: 0,
-      /** Whether it was posed head down when it was beaten: it breaks round the car. */
-      downAtDefeat: false,
-      throatRumble: 0,
-    }),
-    [],
-  )
-
   // The tell: dust raining over the site and the ground rumbling.
-  const tell = useCallback(
-    (dt: number) => {
-      sim.tell += dt
+  const tell = useMemo(() => {
+    let age = 0
+    let nextDust = 0
+    let nextRumble = 0
+    return (dt: number) => {
+      age += dt
       const ground = groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z)
-      if (sim.tell >= sim.nextDust) {
-        const k = Math.round(sim.nextDust / TELL_DUST_EVERY_S)
-        sim.nextDust += TELL_DUST_EVERY_S
+      if (age >= nextDust) {
+        const k = Math.round(nextDust / TELL_DUST_EVERY_S)
+        nextDust += TELL_DUST_EVERY_S
         _p.set(GUARDIAN_SITE.x + Math.sin(k * 2.4) * 320, ground + 520 + Math.cos(k * 1.7) * 120, GUARDIAN_SITE.z + Math.cos(k * 2.4) * 200)
         burst(_p)
       }
-      if (sim.tell >= sim.nextRumble) {
-        sim.nextRumble += TELL_RUMBLE_EVERY_S
+      if (age >= nextRumble) {
+        nextRumble += TELL_RUMBLE_EVERY_S
         eventBus.emit(CAMERA_TRAUMA_EVENT, TELL_RUMBLE[0], TELL_RUMBLE[1])
       }
-    },
-    [sim, groundFn],
-  )
+    }
+  }, [groundFn])
 
-  const move = useCallback(
-    ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
+  const move = useMemo(() => {
+    let groundY = 0
+    let placed = false
+    let yaw = 0
+    let lean = 0
+    let throws = 0
+    let broke = false
+    let dusted = false
+    let stance: GuardianStance = 'stand'
+    let stanceAt = 0
+    /** Whether it was posed head down when it was beaten: it breaks round the car. */
+    let downAtDefeat = false
+    let throatRumble = 0
+    return ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
       const fighting = sinceDefeat < 0
       camera.getWorldPosition(_cam)
       const { x, z } = GUARDIAN_SITE
-      if (!sim.placed) sim.ground = groundFn(x, z)
+      if (!placed) groundY = groundFn(x, z)
 
       // Swallowed (#1419): its stance against where the car is on its way to the throat (level 8's, baked by the ride's generator).
       const rideS = distanceAtT(track, rideProgress())
       if (fighting) {
-        const next = nextStance(sim.stance, age - sim.stanceAt, currentPhase(state), rideS, throat.mouthS, throat.heartS)
-        if (next !== sim.stance) {
-          sim.stance = next
-          sim.stanceAt = age
+        const next = nextStance(stance, age - stanceAt, currentPhase(state), rideS, throat.mouthS, throat.heartS)
+        if (next !== stance) {
+          stance = next
+          stanceAt = age
           if (next === 'dive' || next === 'rear') eventBus.emit(CAMERA_TRAUMA_EVENT, RISE_TRAUMA[0], RISE_TRAUMA[1])
         }
       }
-      const since = age - sim.stanceAt
-      const stance = sim.stance
+      const since = age - stanceAt
       // Posed head down across the rails: from halfway through a dive until halfway through a rear.
       const down = stance === 'lowered' || stance === 'dive' ? stanceSwapped(stance, since) : stance === 'rear' && !stanceSwapped(stance, since)
       const standing = stance === 'stand' || stance === 'reared'
-      if (fighting) sim.downAtDefeat = down
+      if (fighting) downAtDefeat = down
 
       // Its glyphs shut through each slam while it stands, its chest buried while its head is down; its heart unborn until
       // its eyes break, then shut through the dive and the rear, open only while its head lies across the rails.
@@ -181,10 +173,10 @@ export default function TempleGuardian(props: BossProps) {
 
       const raise = fighting && standing ? slamRaise(age) : 0
       const target = Math.atan2(_cam.x - x, _cam.z - z)
-      sim.yaw = sim.placed && !(stance === 'rear' && since < GUARDIAN_DIVE.sinkS + dt)
-        ? sim.yaw + Math.atan2(Math.sin(target - sim.yaw), Math.cos(target - sim.yaw)) * (1 - Math.exp(-dt / TURN_TAU))
+      yaw = placed && !(stance === 'rear' && since < GUARDIAN_DIVE.sinkS + dt)
+        ? yaw + Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw)) * (1 - Math.exp(-dt / TURN_TAU))
         : target
-      sim.lean += ((fighting && standing ? leanTarget(age, raise) : 0) - sim.lean) * (1 - Math.exp(-dt / GUARDIAN_LEAN.tau))
+      lean += ((fighting && standing ? leanTarget(age, raise) : 0) - lean) * (1 - Math.exp(-dt / GUARDIAN_LEAN.tau))
       root.scale.setScalar(GUARDIAN_SCALE)
       root.rotation.order = 'YXZ'
       const lift = riseOffset(age) + stanceOffset(stance, since)
@@ -196,19 +188,19 @@ export default function TempleGuardian(props: BossProps) {
         root.rotation.x = pose.pitch - GUARDIAN_THROAT_DEFEAT.tilt * fall
         root.position.set(pose.x + along[0] * back, pose.y + along[1] * back + lift - GUARDIAN_THROAT_DEFEAT.sinkDepth * fall, pose.z + along[2] * back)
       } else {
-        root.rotation.y = sim.yaw
-        root.rotation.x = sim.lean + crumbleTilt(sinceDefeat)
-        root.position.set(x, sim.ground + lift + crumbleSink(sinceDefeat), z)
+        root.rotation.y = yaw
+        root.rotation.x = lean + crumbleTilt(sinceDefeat)
+        root.position.set(x, groundY + lift + crumbleSink(sinceDefeat), z)
       }
       if (mouthRef.current) mouthRef.current.visible = !down
       // Hidden, the head would be hollow round the rails as it falls.
       if (throatRef.current) throatRef.current.visible = down
       // The throat's dark section (`jungleTrack.ts`) only while its head lies across the rails, whole: not where it stands
       // on (eyes unbroken or broken late), sank away (a miss) or crumbled ahead of the car (its heart shot from down the straight).
-      DARK_GATE.value = sim.broke ? 0 : DARK_GATE.value + ((down ? 1 : 0) - DARK_GATE.value) * (1 - Math.exp(-dt / THROAT_DARK_TAU))
-      if (!sim.placed) {
-        sim.placed = true
-        burst(_p.set(x, sim.ground + 80, z), GUARDIAN_BREAK_DEATH_STYLE, RISE_TRAUMA)
+      DARK_GATE.value = broke ? 0 : DARK_GATE.value + ((down ? 1 : 0) - DARK_GATE.value) * (1 - Math.exp(-dt / THROAT_DARK_TAU))
+      if (!placed) {
+        placed = true
+        burst(_p.set(x, groundY + 80, z), GUARDIAN_BREAK_DEATH_STYLE, RISE_TRAUMA)
       }
 
       const jaw = jawRef.current
@@ -230,33 +222,32 @@ export default function TempleGuardian(props: BossProps) {
           const fist = fistRefs.current[i]
           if (!fist) continue
           burst(fist.getWorldPosition(_p))
-          if (sim.throws < GUARDIAN_RUBBLE.max && rubble.launch(fist, SIDES[i])) sim.throws++
+          if (throws < GUARDIAN_RUBBLE.max && rubble.launch(fist, SIDES[i])) throws++
         }
       }
       // Its throat shaking round the car.
-      if (fighting && stance === 'lowered' && rideS >= throat.mouthS && age >= sim.throatRumble) {
-        sim.throatRumble = age + THROAT_RUMBLE_EVERY_S
+      if (fighting && stance === 'lowered' && rideS >= throat.mouthS && age >= throatRumble) {
+        throatRumble = age + THROAT_RUMBLE_EVERY_S
         eventBus.emit(CAMERA_TRAUMA_EVENT, THROAT_RUMBLE[0], THROAT_RUMBLE[1])
       }
 
       rubble.step(dt, camera)
 
       // Defeat: it cracks into blocks and moss, then the dust of its fall rolls out.
-      if (!fighting && !sim.broke && sinceDefeat >= (sim.downAtDefeat ? GUARDIAN_THROAT_DEFEAT.recoilS : GUARDIAN_DEFEAT.breakS)) {
-        sim.broke = true
-        const points = sim.downAtDefeat ? GUARDIAN_THROAT_BREAK_POINTS : GUARDIAN_BREAK_POINTS
+      if (!fighting && !broke && sinceDefeat >= (downAtDefeat ? GUARDIAN_THROAT_DEFEAT.recoilS : GUARDIAN_DEFEAT.breakS)) {
+        broke = true
+        const points = downAtDefeat ? GUARDIAN_THROAT_BREAK_POINTS : GUARDIAN_BREAK_POINTS
         for (const p of points) burst(_p.set(p[0], p[1], p[2]).applyMatrix4(root.matrixWorld), GUARDIAN_BREAK_DEATH_STYLE)
         eventBus.emit(CAMERA_TRAUMA_EVENT, BREAK_TRAUMA[0], BREAK_TRAUMA[1])
       }
-      if (!fighting && !sim.dusted && sinceDefeat >= GUARDIAN_DEFEAT.dustS) {
-        sim.dusted = true
-        if (sim.downAtDefeat) _from.set(B.head[0], B.head[1], B.head[2]).applyMatrix4(root.matrixWorld)
-        else _from.set(x, sim.ground + 200, z)
-        for (const f of sim.downAtDefeat ? GUARDIAN_THROAT_DUST_ALONG : GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+      if (!fighting && !dusted && sinceDefeat >= GUARDIAN_DEFEAT.dustS) {
+        dusted = true
+        if (downAtDefeat) _from.set(B.head[0], B.head[1], B.head[2]).applyMatrix4(root.matrixWorld)
+        else _from.set(x, groundY + 200, z)
+        for (const f of downAtDefeat ? GUARDIAN_THROAT_DUST_ALONG : GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
-    },
-    [camera, groundFn, heartKey, sim, rubble, track],
-  )
+    }
+  }, [camera, groundFn, heartKey, rubble, track])
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
     const s = GLYPH_SCALE[w.id] ?? 1

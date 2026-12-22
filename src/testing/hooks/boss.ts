@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { BOSS_PROJECTILE_PREFIX, type E2EBossStage, e2eBoss } from '../e2eState'
 import { _v, isBossTarget, probe } from './shared'
 import { defineHook } from './defineHook'
+import { FROST_SMEAR_EVENT, SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import { BLIMP_CRASH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 declare module '../e2eHook' {
@@ -27,8 +28,9 @@ declare module '../e2eHook' {
      *  holds while it rises into place); null is normal play. */
     bossStep: number | null
     /** Counts of 'boss:spawn' / 'boss:hit' / 'boss:defeated' since load, of each boss's tell event (`BossSpec.tell.event`)
-     *  by name, and of the tow's hand-off (#1890): 'blimp:setDown', 'blimp:release' and 'blimp:crash'. */
-    bossEvents: { spawn: number; hit: number; defeated: number; tell: Record<string, number>; setDown: number; release: number; crash: number }
+     *  by name, of the tow's hand-off (#1890): 'blimp:setDown', 'blimp:release' and 'blimp:crash', and of what got through on
+     *  level 4 (#2261): the Yeti's snowballs (`splat`) and the brutes' thrown snowmen (`smear`). */
+    bossEvents: { spawn: number; hit: number; defeated: number; tell: Record<string, number>; setDown: number; release: number; crash: number; splat: number; smear: number }
   }
 }
 
@@ -137,6 +139,8 @@ export default defineHook({
     eventBus.on(BLIMP_SET_DOWN_EVENT, () => { api.bossEvents.setDown += 1 })
     eventBus.on(BLIMP_RELEASE_EVENT, () => { api.bossEvents.release += 1 })
     eventBus.on(BLIMP_CRASH_EVENT, () => { api.bossEvents.crash += 1 })
+    eventBus.on(SNOWBALL_SPLAT_EVENT, () => { api.bossEvents.splat += 1 })
+    eventBus.on(FROST_SMEAR_EVENT, () => { api.bossEvents.smear += 1 })
     for (const event of new Set(Object.values(BOSS_SPECS).map((s) => s.tell.event))) {
       if (event !== undefined) eventBus.on(event, () => { api.bossEvents.tell[event] = (api.bossEvents.tell[event] ?? 0) + 1 })
     }
@@ -146,7 +150,7 @@ export default defineHook({
       bossHit,
       projectileHit,
       bossStep: null,
-      bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {}, setDown: 0, release: 0, crash: 0 },
+      bossEvents: { spawn: 0, hit: 0, defeated: 0, tell: {}, setDown: 0, release: 0, crash: 0, splat: 0, smear: 0 },
     }
   },
 })

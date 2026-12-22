@@ -8,8 +8,6 @@ import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_DEFEAT_DEATH_STYLE, SNOWBALL_DEATH_STYL
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { AURORA_DEFAULT_INTENSITY, AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
-import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
-import { breakCombo } from '@/combat/comboRuntime.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, weakPointHp, type WeakPointSpec } from './bossModel'
@@ -22,10 +20,12 @@ import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perc
 import { aimAtRider } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
-  YETI_FRAME, YETI_PERCH, YETI_RISE, YETI_STAND, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAM, YETI_ROAR, YETI_THROW, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, restingFistsInSight,
+  YETI_FRAME, YETI_PERCH, YETI_RISE, YETI_STAND, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAM, YETI_ROAR, YETI_THROW, YETI_WARNING, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, restingFistsInSight,
   frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
 } from './yetiMotion.hot'
 import type { Point3 } from './bossProjectile.hot'
+import { THROWING } from '@/entities/enemies/bruteThrow.hot'
+import { snowballLetBy } from './yetiSnowball'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 import {
@@ -138,13 +138,10 @@ const SNOWBALLS: BossProjectileKind = {
   deathStyle: SNOWBALL_DEATH_STYLE,
   spin: { x: 4, xPerSlot: 1, y: 3, yPerSlot: 0.5 },
   passTrauma: SPLAT_TRAUMA,
-  onPass: (side) => {
-    eventBus.emit(SNOWBALL_SPLAT_EVENT, side)
-    breakCombo()
-  },
+  onPass: snowballLetBy,
 }
 
-/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; a snowball shot down is a bonus kill, one let by breaks the combo. */
+/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; a snowball shot down is a bonus kill, one let by splats and, from the second on, breaks the combo. */
 export default function Yeti(props: BossProps) {
   const { id, track, groundFn, active } = props
   const camera = useThree((s) => s.camera)
@@ -156,6 +153,7 @@ export default function Yeti(props: BossProps) {
 
   useEffect(() => () => {
     eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_DEFAULT_INTENSITY)
+    THROWING.held = false
     if (isE2E) e2eBoss.aboard = null
   }, [])
 
@@ -284,6 +282,7 @@ export default function Yeti(props: BossProps) {
     // The tell: snow puffs off the ridge it will climb (the aurora's flare is `YETI.tell.event`).
     const tell = (dt: number) => {
       tellT += dt
+      THROWING.held = true
       aim(dt, true)
       if (tellT >= nextPuff) {
         nextPuff += PUFF_EVERY_S
@@ -367,10 +366,10 @@ export default function Yeti(props: BossProps) {
       const lost = age - seenAt >= YETI_ROAM.unseenS
       // The rider closing in will soon have its head over the top of the frame: on before it does, roar or not.
       // So will its crown, once it has shrunk to `leaveScale` to keep it in (#2179).
-      const crowded = placed && fighting && lopeStart < 0 && throwArm < 0 && (standScale < YETI_FRAME.leaveScale
+      const crowded = placed && fighting && lopeStart < 0 && (throwArm < 0 || openingThrow) && (standScale < YETI_FRAME.leaveScale
         || (age - holdStart >= YETI_ROAM.unseenS && !inFrame(camera, groundFn, anchorX, anchorZ, feetCap, YETI_ROAM.holdTop, YETI_ROAM.holdSide, YETI_ROAM.closeIn, null, standScale, liveFists)))
-      // A roar the rider can't see is no use: lost, it lopes on even through one.
-      if (!boarding && placed && fighting && lopeStart < 0 && throwArm < 0 && (lost || crowded || (!roaring && timeToWindow(roarW, roarT) > YETI_ROAM.lopeS))) {
+      // A roar the rider can't see is no use: lost, it lopes on even through one, but never before its warning throw (#2261).
+      if (!boarding && placed && fighting && throws > 0 && lopeStart < 0 && (throwArm < 0 || openingThrow) && (lost || crowded || (!roaring && timeToWindow(roarW, roarT) > YETI_ROAM.lopeS))) {
         const dx = anchorX - _cam.x
         const dz = anchorZ - _cam.z
         const ahead = dx * look.heading.x + dz * look.heading.z
@@ -498,7 +497,7 @@ export default function Yeti(props: BossProps) {
         snowBurst(x, centre, z, RISE_TRAUMA)
       }
 
-      if (fighting && throwArm < 0 && !roaring && lopeStart < 0 && age >= Math.max(nextThrow, YETI_RISE.riseS)
+      if (fighting && throwArm < 0 && !roaring && lopeStart < 0 && age >= Math.max(nextThrow, throws === 0 ? YETI_WARNING.readyS : YETI_RISE.riseS)
         && throws < YETI_SNOWBALL.max) {
         const opening = opensWithThrow(lastPhase, throws, roarT)
         const arm = opening || timeToWindow(roarW, roarT) > THROW_S
@@ -514,14 +513,16 @@ export default function Yeti(props: BossProps) {
       }
       if (throwArm >= 0) {
         const u = age - throwStart
+        const T = openingThrow ? YETI_WARNING : YETI_THROW
         const fist = parts.get(FISTS[throwArm])
         if (!fighting || weakPointHp(state, FISTS[throwArm]) <= 0) throwArm = -1
-        else if (!thrown && u >= YETI_THROW.windupS && fist) {
+        else if (!thrown && u >= T.windupS && fist) {
           thrown = true
           throws += 1
-          if (balls.launch(fist, nextSide)) nextSide = -nextSide as 1 | -1
+          if (openingThrow) balls.launch(fist, 0, YETI_WARNING)
+          else if (balls.launch(fist, nextSide)) nextSide = -nextSide as 1 | -1
         }
-        if (throwArm >= 0 && u >= THROW_S) {
+        if (throwArm >= 0 && u >= T.windupS + T.followS) {
           throwArm = -1
           nextThrow = age + YETI_THROW.gapS
         }
@@ -535,7 +536,7 @@ export default function Yeti(props: BossProps) {
       for (let s = 0; s < 2; s++) {
         const side = FIST_SIDE[s]
         // Hand over hand along the car tops while it climbs.
-        const swing = throwArm === s ? throwSwing(age - throwStart) : climb * Math.sin(age * 9 + s * Math.PI)
+        const swing = throwArm === s ? throwSwing(age - throwStart, openingThrow ? YETI_WARNING : YETI_THROW) : climb * Math.sin(age * 9 + s * Math.PI)
         fistPose(fistAt, side, roar, swing, age, (s === 0 ? leftAlive : rightAlive) ? guard : 0)
         elbowPose(elbowAt, side, fistAt)
         setLimb(limbs, n++, side * B.shoulder[0], B.shoulder[1], B.shoulder[2], elbowAt.x, elbowAt.y, elbowAt.z, B.upperArmRadius)
