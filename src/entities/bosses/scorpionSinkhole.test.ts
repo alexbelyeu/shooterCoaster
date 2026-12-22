@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
-import { FALL, fallLift, fallPitch, offSinkhole, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { FALL, fallLift, fallPitch, HOLES, offSinkhole, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const D = 180 / Math.PI
 
@@ -21,46 +24,77 @@ describe('scorpionSinkhole', () => {
     return { p, fx: q.x - p.x, fz: q.z - p.z }
   }
 
-  it('keeps ground clutter off its mouth and lip', () => {
-    expect(offSinkhole({ x: SINKHOLE.x + 8, z: SINKHOLE.z })).toBe(false)
-    expect(offSinkhole({ x: SINKHOLE.x, z: SINKHOLE.z + SINKHOLE.radius + SINKHOLE.lip - 1 })).toBe(false)
-    expect(offSinkhole({ x: SINKHOLE.x, z: SINKHOLE.z + SINKHOLE.radius + SINKHOLE.lip + 1 })).toBe(true)
-  })
-
-  it('keeps the funnel and its lip off the rails', () => {
-    let nearest = Infinity
-    for (let i = 0; i <= 4000; i++) {
-      const p = curve.getPointAt(i / 4000)
-      nearest = Math.min(nearest, Math.hypot(p.x - SINKHOLE.x, p.z - SINKHOLE.z))
-    }
-    expect(nearest).toBeGreaterThan(SINKHOLE.radius + SINKHOLE.lip + 20)
-  })
-
-  it('puts the stinger ahead of the rider from the earliest dive (diveFromT) through the final lift to 51.5 s', () => {
-    // The earliest the stinger can stand in the throat: the ride reaches `diveFromT` and the dive takes `diveS`.
-    let diveAt = 0
-    while (profile[Math.round(diveAt * rate)] / table.length < SINKHOLE.diveFromT) diveAt += 0.05
-    expect(diveAt, 'the dive can start no sooner than the final lift').toBeGreaterThan(43)
+  /** When the ride reaches track fraction `t`, s. */
+  const reaches = (t: number) => {
+    let s = 0
+    while (profile[Math.round(s * rate)] / table.length < t) s += 0.05
+    return s
+  }
+  /** The widest the stinger stands off the rider's heading at `hole` over `from`..`to` s, degrees. */
+  const widest = (hole: (typeof HOLES)[number], from: number, to: number) => {
     const perch = { x: 0, z: 0 }
     let worst = 0
-    for (let s = diveAt + SINKHOLE.diveS; s <= 51.5; s += 0.25) {
+    for (let s = from; s <= to; s += 0.25) {
       const { p, fx, fz } = at(s)
-      sinkholePerch(perch, p.x, p.z, fx, fz)
+      sinkholePerch(perch, hole, p, { x: fx, z: fz }, SINKHOLE.slide)
       const dx = perch.x - p.x
       const dz = perch.z - p.z
       const cos = (fx * dx + fz * dz) / (Math.hypot(fx, fz) * Math.hypot(dx, dz))
       worst = Math.max(worst, Math.acos(Math.min(1, cos)) * D)
     }
+    return worst
+  }
+
+  it('keeps ground clutter off the mouth and lip of both holes', () => {
+    for (const { x, z } of HOLES) {
+      expect(offSinkhole({ x: x + 8, z })).toBe(false)
+      expect(offSinkhole({ x, z: z + SINKHOLE.radius + SINKHOLE.lip - 1 })).toBe(false)
+      expect(offSinkhole({ x, z: z + SINKHOLE.radius + SINKHOLE.lip + 1 })).toBe(true)
+    }
+  })
+
+  it('keeps the funnel and its lip off the rails, the landmarks and the mesas', () => {
+    const ground = createTerrainSurface(createHeightFunction('desert', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('desert'))
+    const obstacles = desertObstacles(layoutDesert(ground, table).mesas)
+    for (const { x, z } of HOLES) {
+      let nearest = Infinity
+      for (let i = 0; i <= 4000; i++) {
+        const p = curve.getPointAt(i / 4000)
+        nearest = Math.min(nearest, Math.hypot(p.x - x, p.z - z))
+      }
+      expect(nearest).toBeGreaterThan(SINKHOLE.radius + SINKHOLE.lip + 20)
+      for (const o of obstacles) expect(Math.hypot(o.x - x, o.z - z) - o.r).toBeGreaterThan(SINKHOLE.radius + SINKHOLE.lip)
+    }
+  })
+
+  it('puts the stinger ahead of the rider from the earliest dive (fromT) through the final lift to 51.5 s', () => {
+    // The earliest the stinger can stand in the throat: the ride reaches `fromT` and the dive takes `diveS`.
+    const diveAt = reaches(HOLES[0].fromT[0])
+    expect(diveAt, 'the dive can start no sooner than the final lift').toBeGreaterThan(43)
     // Inside a 16:9 frame's ~56° half width, with the frame's margin.
-    expect(worst).toBeLessThan(48)
+    expect(widest(HOLES[0], diveAt + SINKHOLE.diveS, 51.5)).toBeLessThan(48)
+  })
+
+  it("opens a second hole as the first leaves the view, ahead to the run's end (#2335)", () => {
+    // It goes under in the first (`diveS`), then takes `diveS` to come up in the second.
+    // Half widths off the heading, and the first's angle there: the camera looks ~9° into the turn, which adds to the first's.
+    for (const [view, half, left] of [[0, 56, 40], [1, 29, 11]] as const) {
+      const leaveAt = reaches(HOLES[1].fromT[view])
+      expect(widest(HOLES[0], leaveAt, leaveAt), 'the first is at the edge of the frame').toBeGreaterThan(left)
+      const upAt = leaveAt + 2 * SINKHOLE.diveS
+      expect(widest(HOLES[1], upAt + 0.5, view === 0 ? RUN_SECONDS : 57)).toBeLessThan(half)
+      expect(RUN_SECONDS - upAt, 'time to beat it').toBeGreaterThan(5)
+    }
   })
 
   it('keeps the perch in the throat', () => {
     const perch = { x: 0, z: 0 }
-    sinkholePerch(perch, SINKHOLE.x + 900, SINKHOLE.z, 0, 1)
-    expect(Math.hypot(perch.x - SINKHOLE.x, perch.z - SINKHOLE.z)).toBeCloseTo(SINKHOLE.slide)
-    sinkholePerch(perch, SINKHOLE.x + 900, SINKHOLE.z + 20, -1, 0)
-    expect(Math.hypot(perch.x - SINKHOLE.x, perch.z - SINKHOLE.z)).toBeCloseTo(20)
+    for (const hole of HOLES) {
+      sinkholePerch(perch, hole, { x: hole.x + 900, z: hole.z }, { x: 0, z: 1 }, SINKHOLE.slide)
+      expect(Math.hypot(perch.x - hole.x, perch.z - hole.z)).toBeCloseTo(SINKHOLE.slide)
+      sinkholePerch(perch, hole, { x: hole.x + 900, z: hole.z + 20 }, { x: -1, z: 0 }, SINKHOLE.slide)
+      expect(Math.hypot(perch.x - hole.x, perch.z - hole.z)).toBeCloseTo(20)
+    }
   })
 
   it('opens from the dive', () => {

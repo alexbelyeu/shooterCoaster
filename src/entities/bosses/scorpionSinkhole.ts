@@ -10,40 +10,45 @@
  */
 import { smooth } from './bossCycle.hot'
 
+type XZ = { x: number; z: number }
+
 export const SINKHOLE = {
-  /** World XZ of its centre. */
-  x: -620,
-  z: 380,
   /** The funnel's mouth, where it meets the ground. */
-  radius: 190,
+  radius: 250,
   /** The sand heaped round the mouth, out to `radius + lip`, covering the edge of the hole cut in the ground. */
   lip: 40,
   lipHeight: 14,
   /** Below the ground at the throat, fully open. */
-  depth: 120,
+  depth: 140,
   /** How far its throat lets the stinger slide towards the rider's view. */
-  slide: 100,
+  slide: 140,
   /** Seconds the dive takes (sinking at its last perch) before it bursts out of the throat; the funnel opens over it.
    * Short, and `diveFromT` late enough that the funnel is ahead when it is up: the stinger is out of sight briefly (#1864). */
   diveS: 0.6,
   openS: 1.8,
-  /**
-   * The ride's track fraction (`rideProgress`) from which the dive may start: the final lift, where the stinger comes
-   * out of the throat (`diveS` later) in the rider's frame. Before it the funnel is beside or behind the rider
-   * (40–45 s): a scorpion that burrowed sooner stays under, and the crows carry the wait (#2322).
-   */
-  diveFromT: 0.872,
-  /** The same for an upright phone, whose narrower view the turn brings the funnel into later (#2286). */
-  narrowDiveFromT: 0.883,
 } as const
 
-/** Whether ground clutter at `p` stands clear of the funnel's mouth and lip, so nothing hangs over the hole when it opens. */
-export function offSinkhole(p: { x: number; z: number }): boolean {
-  return Math.hypot(p.x - SINKHOLE.x, p.z - SINKHOLE.z) > SINKHOLE.radius + SINKHOLE.lip
+/**
+ * Where it opens, world XZ, and the ride's track fraction (`rideProgress`) from which its dive may start, the second
+ * for an upright phone, whose narrower view the turn brings a funnel into later (#2286).
+ * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame. Before
+ * it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner stays under, and the crows carry
+ * the wait (#2322). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
+ * alive, it closes, and the one funnel opens again where the ride's last straight heads, in the frame to the run's end.
+ */
+export const HOLES = [
+  { x: -730, z: 262, fromT: [0.872, 0.883] },
+  { x: -20, z: -410, fromT: [0.94, 0.929] },
+] as const
+
+/** Whether ground clutter at `p` stands clear of either funnel's mouth and lip, so nothing hangs over the hole when it opens. */
+export function offSinkhole(p: XZ): boolean {
+  return HOLES.every((h) => Math.hypot(p.x - h.x, p.z - h.z) > SINKHOLE.radius + SINKHOLE.lip)
 }
 
-/** Its fall (#2322), in seconds from the kill: thrown up whole out of the throat, then dragged under tail first. */
-export const FALL = { heaveS: 0.35, dragS: 0.6, goneS: 2.6, up: 40, down: 380 } as const
+/** Its fall (#2322), in seconds from the kill: thrown up whole out of the throat, `back` from the rider and
+ * up to `slide` off its centre towards the middle of the frame (#2335), then dragged under tail first. */
+export const FALL = { heaveS: 0.35, dragS: 0.7, goneS: 2.7, up: 40, down: 380, back: 60, slide: 190 } as const
 
 /** How far over its fighting stand it is `t` s into its fall. */
 export function fallLift(t: number): number {
@@ -53,9 +58,9 @@ export function fallLift(t: number): number {
 /** Head down in the throat, rad. */
 export const FUNNEL_PITCH = 0.35
 
-/** Its pitch then, rad (`FUNNEL_PITCH` before the kill, `t` < 0): level as it is thrown up, its head to the sky (negative) as it goes. */
+/** Its pitch then, rad (`FUNNEL_PITCH` before the kill, `t` < 0): rearing as it is thrown up, its head to the sky (negative) before it goes, so its claws reach up, not at the rider (#2335). */
 export function fallPitch(t: number): number {
-  return FUNNEL_PITCH * (1 - smooth(t / FALL.heaveS)) - 1.1 * smooth(t / FALL.goneS)
+  return FUNNEL_PITCH * (1 - smooth(t / FALL.heaveS)) - 1.1 * smooth(t / FALL.dragS)
 }
 
 /** How open the funnel is, 0..1, `sinceDive` s after the dive (< 0: not yet). It stays open through the fall: the run ends on it. */
@@ -79,19 +84,17 @@ export function sinkholeHeight(r: number, open: number): number {
 }
 
 /**
- * Where the stinger stands in the throat for a rider at `cam` looking along `fwd` (XZ, any length): the point of the
+ * Where the stinger stands in the throat of the funnel at `hole` for a rider at `cam` looking along `fwd` (XZ, any length): the point of the
  * throat's disc (`slide` round the centre) nearest the rider's line of sight, so it slides towards the middle of the frame.
  */
-export function sinkholePerch(out: { x: number; z: number }, camX: number, camZ: number, fwdX: number, fwdZ: number): void {
-  const S = SINKHOLE
-  const len = Math.hypot(fwdX, fwdZ) || 1
-  const fx = fwdX / len
-  const fz = fwdZ / len
-  const along = Math.max(0, (S.x - camX) * fx + (S.z - camZ) * fz)
-  const dx = camX + fx * along - S.x
-  const dz = camZ + fz * along - S.z
-  const d = Math.hypot(dx, dz)
-  const k = d > S.slide ? S.slide / d : 1
-  out.x = S.x + dx * k
-  out.z = S.z + dz * k
+export function sinkholePerch(out: XZ, hole: XZ, cam: XZ, fwd: XZ, slide: number): void {
+  const len = Math.hypot(fwd.x, fwd.z) || 1
+  const fx = fwd.x / len
+  const fz = fwd.z / len
+  const along = Math.max(0, (hole.x - cam.x) * fx + (hole.z - cam.z) * fz)
+  const dx = cam.x + fx * along - hole.x
+  const dz = cam.z + fz * along - hole.z
+  const k = Math.min(1, slide / (Math.hypot(dx, dz) || 1))
+  out.x = hole.x + dx * k
+  out.z = hole.z + dz * k
 }
