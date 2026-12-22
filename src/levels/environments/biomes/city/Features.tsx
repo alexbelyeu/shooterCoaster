@@ -1,12 +1,10 @@
 import { useMemo } from 'react'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
-import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { layoutHeroTower } from './cityLayout'
 import { createHighwayMaterial, highwayGeometry } from './highwayGeometry'
 import { HIGHWAY, highwayPylons } from './highwayLayout'
-import { createNeonMaterial, createTowerGeometry, neonGeometry, towerMatrix, useNeonClock } from './cityNeon'
-import { createTowerMaterial } from './cityShaders'
-import { LANDMARK_SITE } from './config'
+import { createNeonMaterial } from './cityNeon'
+import Towers from './Towers'
 import BigScreen from './BigScreen'
 import { useDispose } from '../../shared/useDispose'
 
@@ -18,27 +16,18 @@ import { useDispose } from '../../shared/useDispose'
  */
 export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
   const hero = useMemo(layoutHeroTower, [])
-  const towerGeometry = useMemo(createTowerGeometry, [])
-  // The hero tower is on its generator through Grid Down (#1406); the highway's neon is on the mains
-  const towerMaterial = useMemo(() => createTowerMaterial({ generator: true }), [])
-  const heroNeonMaterial = useMemo(() => createNeonMaterial({ generator: true }), [])
-  const neonMaterial = useMemo(createNeonMaterial, [])
-  const neon = useMemo(() => neonGeometry(hero.neon), [hero])
-  const ground = groundFn(LANDMARK_SITE.x, LANDMARK_SITE.z)
-  const matrices = useMemo(() => hero.tiers.map((t) => towerMatrix(t, ground)), [hero, ground])
   // `terrainNoise`'s city is flat out past the skyline
-  const highway = useMemo(() => highwayGeometry(HIGHWAY, highwayPylons(HIGHWAY, track), groundFn(0, 0)), [track, groundFn])
+  const ground = groundFn(0, 0)
+  const highway = useMemo(() => highwayGeometry(HIGHWAY, highwayPylons(HIGHWAY, track), ground), [track, ground])
   const highwayMaterial = useMemo(createHighwayMaterial, [])
-  useNeonClock()
+  // On the mains, unlike the hero tower's
+  const neonMaterial = useMemo(createNeonMaterial, [])
 
-  useDispose(towerGeometry, towerMaterial, heroNeonMaterial, neonMaterial, neon, highwayMaterial, highway)
+  useDispose(neonMaterial, highwayMaterial, highway)
 
   return (
     <>
-      <group name="hero-tower">
-        <StaticInstances matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
-      </group>
-      <mesh name="hero-neon" geometry={neon} material={heroNeonMaterial} position-y={ground} />
+      <Towers name="hero" towers={hero.tiers} signs={hero.neon} ground={ground} generator />
       <BigScreen track={track} ground={ground} />
       <mesh geometry={highway.structure} material={highwayMaterial} />
       <mesh geometry={highway.neon} material={neonMaterial} />

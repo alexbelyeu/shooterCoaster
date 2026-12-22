@@ -1,40 +1,23 @@
 import { useMemo } from 'react'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import { trackExtent } from '@/levels/environments/shared/trackScatter'
-import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { CITY_REACH, layoutCity, streetTowers } from './cityLayout'
-import { createNeonMaterial, createTowerGeometry, neonGeometry, towerMatrix, useNeonClock } from './cityNeon'
-import { createTowerMaterial } from './cityShaders'
+import Towers from './Towers'
 import Traffic from './Traffic'
 import { laneRuns, layoutTraffic } from './trafficPaths'
-import { useDispose } from '../../shared/useDispose'
 
 /** The city (#323): the towers and skyline in one instanced draw call, all the neon in one more, the traffic (#324) in a third. */
 export default function CityDecorations({ groundFn, track }: BiomeDecorationsProps) {
   const extent = useMemo(() => trackExtent(track), [track])
   const layout = useMemo(() => layoutCity(track, extent), [track, extent])
-  const traffic = useMemo(() => {
-    // `terrainNoise`'s city is flat out past the skyline
-    return layoutTraffic(laneRuns(track, extent * CITY_REACH, streetTowers(layout)), groundFn(0, 0))
-  }, [track, extent, layout, groundFn])
-  useNeonClock()
-  const towerGeometry = useMemo(createTowerGeometry, [])
-  const towerMaterial = useMemo(createTowerMaterial, [])
-  const neonMaterial = useMemo(createNeonMaterial, [])
-  const neon = useMemo(() => neonGeometry(layout.signs), [layout])
-  const matrices = useMemo(
-    () => [...layout.towers, ...layout.skyline].map((t) => towerMatrix(t, groundFn(t.x, t.z))),
-    [layout, groundFn],
-  )
-
-  useDispose(towerGeometry, towerMaterial, neonMaterial, neon)
+  // `terrainNoise`'s city is flat out past the skyline
+  const ground = groundFn(0, 0)
+  const traffic = useMemo(() => layoutTraffic(laneRuns(track, extent * CITY_REACH, streetTowers(layout)), ground), [track, extent, layout, ground])
+  const towers = useMemo(() => [...layout.towers, ...layout.skyline], [layout])
 
   return (
     <>
-      <group name="city-towers">
-        <StaticInstances matrices={matrices} geometry={towerGeometry} material={towerMaterial} />
-      </group>
-      <mesh name="city-neon" geometry={neon} material={neonMaterial} />
+      <Towers name="city" towers={towers} signs={layout.signs} ground={ground} />
       <Traffic traffic={traffic} />
     </>
   )
