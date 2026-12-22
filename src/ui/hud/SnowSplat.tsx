@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { eventBus } from '@/core/EventBus'
 
-/** Emitted by the Yeti with the side (+1 the view's right, −1 its left) when an unshot snowball goes past the camera. */
+/** Emitted by the Yeti with the side (+1 the view's right, −1 its left, 0 straight on) when an unshot snowball reaches the camera. */
 export const SNOWBALL_SPLAT_EVENT = 'snowball:splat'
 /** Emitted by the Kraken when a slam throws the sea at the camera: the side as above, 0 for both edges. */
 export const SEA_SPRAY_EVENT = 'sea:spray'
@@ -11,7 +11,7 @@ export const STORM_FLASH_EVENT = 'storm:flash'
 export const FROST_SMEAR_EVENT = 'frost:smear'
 
 type Kind = 'snow' | 'sea' | 'storm' | 'frost'
-const SHOW_MS: Record<Kind, number> = { snow: 450, sea: 700, storm: 400, frost: 1000 }
+const SHOW_MS: Record<Kind, number> = { snow: 900, sea: 700, storm: 400, frost: 1000 }
 const SIDE_CLASS = { [-1]: 'is-left', 0: 'is-both', 1: 'is-right' } as const
 
 /**

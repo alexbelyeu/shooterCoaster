@@ -20,6 +20,10 @@ export interface LobFlight {
   overshoot: number
   /** How many can be in the air at once. */
   pool: number
+  /** Its size, drawn and hit, over its kind's (1). */
+  scale?: number
+  /** The fraction of the flight by which it has swung onto the middle of the view and flies down it (#2261); unset, it never does. */
+  centredBy?: number
 }
 
 /** Its place at `s` (0 thrown … 1 at the rider); past 1 it keeps going the same way. */
@@ -28,6 +32,15 @@ export function lobAt(out: Point3, from: Point3, to: Point3, s: number, arc: num
   out.y = from.y + (to.y - from.y) * s + 4 * arc * s * (1 - s)
   out.z = from.z + (to.z - from.z) * s
   return out
+}
+
+/** Draws `p` in towards the camera's line of sight, `k` (0–1) of the way, keeping how far ahead it is. */
+export function drawToCentre(p: Point3, camera: Point3, forward: Point3, k: number): Point3 {
+  const ahead = (p.x - camera.x) * forward.x + (p.y - camera.y) * forward.y + (p.z - camera.z) * forward.z
+  p.x += (camera.x + forward.x * ahead - p.x) * k
+  p.y += (camera.y + forward.y * ahead - p.y) * k
+  p.z += (camera.z + forward.z * ahead - p.z) * k
+  return p
 }
 
 /** Where a lob aims: `aim.side` to the camera's right (`side` +1) or left (−1) and `aim.drop` below it, into `out`. */
