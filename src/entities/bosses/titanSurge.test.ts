@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TITAN_BODY } from './bossBodies'
 import {
-  PROFILE_ROWS, SURGE, SURGE_LIP, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, wavePoint, type Surge,
+  PROFILE_ROWS, SURGE, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, wavePoint, type Surge,
 } from './titanSurge.hot'
 
 const fresh = (): Surge => {
@@ -54,19 +54,19 @@ describe('the Titan\'s surge', () => {
     expect(surgeHeat(SURGE.crustS)).toBe(0)
   })
 
-  it('keeps his crown in the rider\'s frame from its furthest to where it reforms', () => {
+  it('stands him out of the lake from the chest up, his crown in the rider\'s frame however near he comes', () => {
     // The eye is ~25 over the lake on level 5's backwards stretch; the frame's top is 40 degrees up (BASE_VERTICAL_FOV 80).
     const eyeOverLake = 25
-    for (const gap of [SURGE.reformGap, SURGE.startGap, SURGE.maxGap]) {
-      for (const heartLive of [true, false]) {
-        const crownOverEye = SURGE.crest - rideDepth(heartLive) + TITAN_BODY.crown[1] - eyeOverLake
-        const pitch = Math.atan2(crownOverEye, gap + SURGE_LIP) * (180 / Math.PI)
-        expect(pitch).toBeLessThan(32)
-        expect(crownOverEye).toBeGreaterThan(0)
-      }
+    for (const gap of [100, SURGE.reformGap, SURGE.startGap, SURGE.maxGap]) {
+      const distance = gap + SURGE.stand
+      const depth = rideDepth(distance, eyeOverLake)
+      const crownOverEye = TITAN_BODY.crown[1] - depth - eyeOverLake
+      expect(crownOverEye).toBeGreaterThan(0)
+      expect(crownOverEye / distance).toBeLessThanOrEqual(SURGE.crownSlope + 1e-9)
+      if (gap >= SURGE.startGap) expect(TITAN_BODY.heart[1] - depth).toBeGreaterThan(eyeOverLake)
     }
-    // The heart rides over the crest while it is up.
-    expect(SURGE.crest - rideDepth(true) + TITAN_BODY.heart[1]).toBeGreaterThan(SURGE.crest)
+    // The wave stands behind him: its lip never reaches his back.
+    expect(SURGE.behind).toBeGreaterThan(SURGE.crest)
   })
 
   it('draws a wave that rears from the lake to its crest, its lip in front', () => {
@@ -80,7 +80,7 @@ describe('the Titan\'s surge', () => {
     }
     expect(top).toBeGreaterThan(0.95 * SURGE.crest)
     expect(top).toBeLessThanOrEqual(1.05 * SURGE.crest)
-    expect(front).toBeCloseTo(SURGE_LIP, -1)
+    expect(front).toBeCloseTo(SURGE.crest, -1)
     expect(wavePoint(p, 0, 0, SURGE.crest, 0).y).toBeLessThan(0)
     expect(wavePoint(p, 0, 0, 0, 3).y).toBeCloseTo(0)
     // Its ends trail behind and lower.

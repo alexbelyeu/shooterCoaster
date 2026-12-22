@@ -30,13 +30,14 @@ import {
   TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_PERCH, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse, pickRiverSpot,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,
 } from './titanMotion.hot'
-import { SURGE, SURGE_LIP, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
+import { SURGE, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
 import { createSurgeGeometry, shapeSurge } from './titanSurgeMesh'
 import { TITAN_BODY } from './bossBodies'
 
 const B = TITAN_BODY
 const SIDES = [1, -1] as const
 const WEAK_POINTS = MAGMA_TITAN.weakPoints
+const CROWN_HP = WEAK_POINTS.find((w) => w.id === 'crown')!.hp
 /** A shut vent sinks into its shoulder. */
 const SHUT_SCALE: [number, number, number] = [0.8, 0.35, 0.8]
 const HIP: [number, number, number] = [170, 420, 0]
@@ -85,7 +86,6 @@ const SURGE_INTENSITY = 1.7
 const CRUST_INTENSITY = 0.15
 /** The surge follows where the rider looks, eased so the track's sway doesn't swing it. */
 const HEADING_TAU = 0.6
-const DEPTH_TAU = 0.4
 
 function totalHp(state: BossState): number {
   let hp = 0
@@ -155,6 +155,7 @@ export default function MagmaTitan(props: BossProps) {
       hz: -1,
       hp: 0,
       depth: 0,
+      raised: 0,
       gapAtDefeat: 0,
       waveT: 0,
       /** Each weak point's last `retract`, for its opening tell. */
@@ -258,9 +259,12 @@ export default function MagmaTitan(props: BossProps) {
         sim.pos.x = sim.spot.x
         sim.pos.z = sim.spot.z
         sim.holdStart = age
-        if (resurface) {
+        // Barely out of the lava yet: the same climb goes on at the new spot, so the turntable doesn't start it over (#2292).
+        if (resurface && age - sim.riseFrom >= sim.riseS / 2) {
           sim.riseFrom = age
           sim.riseS = TITAN_RISE.resurfaceS
+        }
+        if (resurface) {
           sim.awayFor = 0
           sim.wading = false
           lavaBurst(sim.pos.x, groundFn(sim.pos.x, sim.pos.z) + 40, sim.pos.z)
@@ -268,7 +272,7 @@ export default function MagmaTitan(props: BossProps) {
       }
 
       // Each weak point opens and shuts on the beat (`titanShut`), shut while it climbs out of the lava that hides it (#2013).
-      const climbing = age - sim.riseFrom < sim.riseS
+      const climbing = age - sim.riseFrom < sim.riseS * TITAN_RISE.openShare
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const w = WEAK_POINTS[i].id
         shutOnBeat(frame, sim.shut, i, fighting && weakPointHp(state, w) > 0 && (climbing || titanShut(w, age, heartLive)), fighting)
@@ -336,7 +340,7 @@ export default function MagmaTitan(props: BossProps) {
   )
 
   /**
-   * The dive and the surge (#1389): it sinks into the lake, then rides the crest of a wall of lava after the backwards car,
+   * The dive and the surge (#1389): it sinks into the lake, then bursts out of a wall of lava after the backwards car,
    * the front closing on it and knocked back by each hit (`surgeStep`); reaching the car it breaks over it (a heat flash,
    * trauma, the combo lost) and rears again further back. Its defeat carries the front on and crusts it black.
    */
@@ -357,7 +361,6 @@ export default function MagmaTitan(props: BossProps) {
         sim.hx = _view.x
         sim.hz = _view.z
         sim.hp = totalHp(state)
-        sim.depth = rideDepth(heartLive)
       }
       if (sim.mode === DIVING) {
         // Arms up over its head, under the lava.
@@ -387,17 +390,17 @@ export default function MagmaTitan(props: BossProps) {
         }
         sim.hp = hp
         sim.gapAtDefeat = sim.surge.gap
-        sim.depth += (rideDepth(heartLive) - sim.depth) * (1 - Math.exp(-dt / DEPTH_TAU))
       }
       // Still once crusted: the car rides on away from it.
       if (sinceDefeat < SURGE.crustS) {
-        const back = (fighting ? sim.surge.gap : crustedGap(sim.gapAtDefeat, sinceDefeat)) + SURGE_LIP
+        const back = (fighting ? sim.surge.gap : crustedGap(sim.gapAtDefeat, sinceDefeat)) + SURGE.stand
         sim.pos.x = _cam.x + sim.hx * back
         sim.pos.z = _cam.z + sim.hz * back
         sim.waveT = age
       }
       const { x, z } = sim.pos
-      const crest = surgeCrest(age - sim.surge.rearAt)
+      const sinceRear = age - sim.surge.rearAt
+      const crest = surgeCrest(sinceRear)
       // On the lake, or on the rock where the plain stands over it, so the ridges by the rails don't hide it.
       const base = Math.max(OVERFLOW.high, groundFn(x, z))
       sim.yaw = Math.atan2(-sim.hx, -sim.hz)
@@ -406,13 +409,17 @@ export default function MagmaTitan(props: BossProps) {
       root.rotation.z = 0
       root.rotation.x = fighting ? 0 : -0.15 * Math.min(1, sinceDefeat / TITAN_DEFEAT.darkS)
       const bob = fighting ? Math.sin(age * 2.1) * SURGE.bob : 0
-      root.position.set(x, base + crest - sim.depth + bob + defeatSink(sinceDefeat), z)
-      // Arms out, riding it.
+      // Still where he fell: his stoop follows the car only while he fights.
+      if (fighting) sim.depth = rideDepth(Math.hypot(x - _cam.x, z - _cam.z), _cam.y - base)
+      root.position.set(x, base - sim.depth - SURGE.rearFrom * (1 - smooth(sinceRear / SURGE.riseS)) + bob + defeatSink(sinceDefeat), z)
+      // Arms out, riding it, then both fists over his head as his crown fails; they drop as he dies.
+      const raise = fighting && weakPointHp(state, 'crown') <= SURGE.raiseAt * CROWN_HP ? 1 : 0
+      sim.raised += (raise - sim.raised) * (1 - Math.exp(-dt / SURGE.raiseTau))
       for (let i = 0; i < 2; i++) {
         const arm = armRefs.current[i]
         if (arm) {
-          arm.rotation.x = -0.5 + Math.sin(age * 1.3 + i * Math.PI) * 0.15
-          arm.rotation.z = SIDES[i] * 0.95
+          arm.rotation.x = -0.5 - 2.2 * sim.raised + Math.sin(age * 1.3 + i * Math.PI) * 0.15
+          arm.rotation.z = SIDES[i] * (0.95 - 0.7 * sim.raised)
         }
         const leg = legRefs.current[i]
         if (leg) leg.rotation.x = 0
@@ -421,7 +428,7 @@ export default function MagmaTitan(props: BossProps) {
       const mesh = waveRef.current
       if (!mesh) return
       mesh.visible = true
-      mesh.position.set(x, base, z)
+      mesh.position.set(x + sim.hx * SURGE.behind, base, z + sim.hz * SURGE.behind)
       mesh.rotation.y = sim.yaw
       shapeSurge(wave.geo, crest, sim.waveT)
       wave.mat.uniforms.uTime.value = sim.waveT
