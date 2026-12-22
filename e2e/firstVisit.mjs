@@ -5,6 +5,24 @@ export const FIRST_VISIT_STAGES = [
   { key: 'killMs', name: 'first kill' },
 ]
 
+/** The wait between PLAY and the ride (#2295): each part runs from its phase to the next one's, the countdown to the ride's first frame. */
+const RIDE_PARTS = [
+  { key: 'loadingMs', name: 'loading', phase: 'loading' },
+  { key: 'tourMs', name: 'intro tour', phase: 'intro' },
+  { key: 'countdownMs', name: 'countdown', phase: 'countdown' },
+]
+
+/** `runLog` is the test hook's phase changes (`{ ms, phase }`, ms from navigation); a part that never began or never ended is null. */
+export function firstVisitParts(runLog, rideMs) {
+  const at = (phase) => runLog.find((e) => e.phase === phase)?.ms
+  return Object.fromEntries(RIDE_PARTS.map(({ key, phase }, i) => {
+    const next = RIDE_PARTS[i + 1]
+    const from = at(phase)
+    const to = next ? at(next.phase) : rideMs
+    return [key, Number.isFinite(from) && Number.isFinite(to) ? to - from : null]
+  }))
+}
+
 /** `limits` is budgets.json `firstVisit` (`{ desktop: { killMs }, phone: … }`); a stage with no limit there is only reported. */
 export function firstVisitProblems(viewport, times, limits) {
   const problems = []
@@ -17,7 +35,10 @@ export function firstVisitProblems(viewport, times, limits) {
   return problems
 }
 
-export function firstVisitSummary({ viewport, times, killLevelTime }) {
-  const stages = FIRST_VISIT_STAGES.map(({ key, name }) => `${name} ${Number.isFinite(times[key]) ? `${(times[key] / 1000).toFixed(1)} s` : '-'}`)
+const seconds = (ms) => (Number.isFinite(ms) ? `${(ms / 1000).toFixed(1)} s` : '-')
+
+export function firstVisitSummary({ viewport, times, parts, killLevelTime }) {
+  const wait = RIDE_PARTS.map(({ key, name }) => `${name} ${seconds(parts[key])}`).join(', ')
+  const stages = FIRST_VISIT_STAGES.map(({ key, name }) => `${name} ${seconds(times[key])}${key === 'rideMs' ? ` (${wait})` : ''}`)
   return `${viewport}, from the link: ${stages.join(', ')} (${killLevelTime == null ? '-' : `${killLevelTime.toFixed(1)} s`} of level time)`
 }
