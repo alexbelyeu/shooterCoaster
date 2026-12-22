@@ -107,6 +107,7 @@ import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudg
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
 import { runStep } from './runStep.mjs'
+import { loadStallCheck } from './loadStall.mjs'
 import { gotoPage } from './gotoPage.mjs'
 import { createRideDeadline } from './rideDeadline.mjs'
 import { firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
@@ -6469,6 +6470,30 @@ async function run() {
     }, 'chunkRetry', first)
   }
 
+  // 6a'. A load that stops, and WebGL lost or missing: the boards and their ways on (load-stalled-*.png, graphics-*.png)
+  if (has('loadStall') && first) {
+    await step(async () => {
+      const open = async (query, prepare) => {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+        const page = await ctx.newPage()
+        const errors = []
+        collectErrors(page, errors)
+        await prepare?.(page)
+        await gotoPage(page, `${base}/?${query}`, { waitUntil: 'load' }, { onRetry: () => { errors.length = 0 } })
+        await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+        // three, React Three Fiber and the composer (its `alpha`, which R3F reports though a boundary caught it) complain
+        // of the context they lost or never got: the point here.
+        const close = async () => {
+          await ctx.close()
+          return errors.filter((e) => !/WebGL|context|reading 'alpha'/i.test(e))
+        }
+        return { page, close }
+      }
+      const r = await loadStallCheck({ open, levelId: first, seed: SEED, out: OUT, shotTimeout: SHOT_TIMEOUT })
+      return { ...r, errors: [], ok: r.problems.length === 0 }
+    }, 'loadStall', first)
+  }
+
   // 6b. Spawn choreography: the crow wave's tell, then its V flying in (level2-wave.png)
   if (has('wave') && wanted.includes(WAVE_CHECK.level)) await pageStep('wave', WAVE_CHECK.level, waveCheck)
 
@@ -6619,6 +6644,8 @@ async function run() {
           ` ducked=${r.engine.ducked} layers ${r.engine.layers ? `up ${r.engine.layers.rise.join('->')} paused ${r.engine.layers.paused} resumed ${r.engine.layers.resumed} down ${r.engine.layers.fall.join('->')}` : 'none'} paused at ${r.engine.pausedHeld?.at.toFixed(1)}s (${r.engine.pausedHeld?.after2s.toFixed(1)} 2 s later, resumed ${r.engine.pausedHeld?.resumedAt?.toFixed(1)}) results=${r.engine.results}`
       : r.id === 'chunkRetry'
         ? ` ${r.level}: the level chunk's first request aborted, ${r.requests} request(s) over ${r.loads} page load(s); runs started 0-2 tasks into the title's fade`
+      : r.id === 'loadStall'
+        ? ` ${r.level}: a hung world chunk, hung audio, WebGL lost loading and playing, no WebGL`
       : r.speed
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.mobile

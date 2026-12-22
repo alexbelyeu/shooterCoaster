@@ -97,7 +97,9 @@ export type PadCommand = 'pause' | 'confirm' | 'back'
  * title does nothing: Escape there opens the worlds, which is forward, not back; with the title's Settings dialog
  * open (`dialogOpen`) it closes it.
  */
-export function padAction(command: PadCommand, phase: GamePhase, dialogOpen: boolean): PadAction {
+export function padAction(command: PadCommand, phase: GamePhase, dialogOpen: boolean, alertOpen = false): PadAction {
+  // A blocking board (stalled load, lost graphics) owns the pad in any phase: Start must not resume the run behind it.
+  if (alertOpen) return command === 'back' ? 'back' : 'confirm'
   if (command === 'pause') {
     if (phase === 'playing') return 'pause'
     if (phase === 'paused') return 'resume'
@@ -119,6 +121,7 @@ export function navTarget(phase: GamePhase, focused: boolean): 'key' | 'focus' {
 }
 
 /** Whether the d-pad / left stick moves focus in this phase. */
-export function navActive(phase: GamePhase): boolean {
+export function navActive(phase: GamePhase, alertOpen = false): boolean {
+  if (alertOpen) return true
   return inMenu(phase) && phase !== 'intro'
 }

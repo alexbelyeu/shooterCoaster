@@ -66,6 +66,11 @@ function topDialog(): Element | null {
   return dialogs.length > 0 ? dialogs[dialogs.length - 1] : null
 }
 
+/** A blocking alertdialog (the stalled-load and lost-graphics boards) is up. */
+function alertOpen(): boolean {
+  return topDialog()?.getAttribute('role') === 'alertdialog'
+}
+
 /** Send a key the way the keyboard does: to the focused element, bubbling to the window's listeners. */
 function sendKey(key: string): boolean {
   const target = document.activeElement ?? document.body
@@ -98,7 +103,7 @@ function moveFocus(key: NavKey) {
 
 function act(command: PadCommand) {
   const store = useGameStore.getState()
-  switch (padAction(command, store.phase, topDialog() !== null)) {
+  switch (padAction(command, store.phase, topDialog() !== null, alertOpen())) {
     case 'pause':
       store.setPhase('paused')
       return
@@ -153,7 +158,7 @@ function poll(t: number) {
   }
   for (let i = 0; i < BINDABLE_PAD_BUTTONS; i++) wasDown[i] = pressed(pad, i)
 
-  const dir = navActive(useGameStore.getState().phase)
+  const dir = navActive(useGameStore.getState().phase, alertOpen())
     ? navDirection(pressed(pad, PAD.UP), pressed(pad, PAD.DOWN), pressed(pad, PAD.LEFT), pressed(pad, PAD.RIGHT), pad.axes[0] ?? 0, pad.axes[1] ?? 0)
     : null
   if (dir && dir !== navHeld) moveFocus(dir)
