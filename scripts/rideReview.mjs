@@ -7,7 +7,8 @@
  * Renders the run in virtual time (`virtualTime.mjs`, like `npm run clip`), playing it as the pacing gate does
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
- * boss is framed. Writes to e2e-results/review/<level>/:
+ * boss is framed. Writes to e2e-results/review/<level>/ (`<level>-phone/` with
+ * `--phone`, `<level>-<size>/` at any other `--size`):
  *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`, and `px`: each one's drawn size on screen by type, #2141) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes on the pacing gate's measure (`flicker.mjs` `sceneFlicker`, #2079: a scene region that
@@ -15,7 +16,7 @@
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each labelled with its time, track and counts (a red
  *     label: nothing shootable), the first thing to look at;
  *   - `frames/`: the sheet's frames at full size.
- * Options: --level level6 --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
+ * Options: --level level6 --phone (an upright phone, 390x844) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
  *   --seed 1337 --quality low --no-fire (nothing shot: every enemy stays) --seconds <cap> --url <preview>
  */
 import { execFileSync } from 'node:child_process'
@@ -24,20 +25,23 @@ import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
 import { PLAYER_HITS_PER_SECOND, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
+import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
+import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
+import { REVIEW_DEFAULTS, reviewFolder, reviewSize, sheetColumns, wrapLabel } from './reviewRun.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
-const SIZE = arg('size', '960x540')
-const STEP_MS = Number(arg('step', 100))
+const SIZE = reviewSize(arg('size'), process.argv.includes('--phone'))
+const STEP_MS = Number(arg('step', REVIEW_DEFAULTS.stepMs))
 const EVERY_S = Number(arg('every', 2))
-const SEED = Number(arg('seed', 1337))
-const QUALITY = arg('quality', 'low')
+const SEED = Number(arg('seed', REVIEW_DEFAULTS.seed))
+const QUALITY = arg('quality', REVIEW_DEFAULTS.quality)
 const FIRE = !process.argv.includes('--no-fire')
 /** Hits a game second (#1746: `--hits 1.5` plays as a weaker player, to see what the combo pays one); the pacing gate's rate by default. */
-const HITS = Number(arg('hits', PLAYER_HITS_PER_SECOND))
-const CAP_S = Number(arg('seconds', 600))
+const HITS = Number(arg('hits', REVIEW_DEFAULTS.playerHits))
+const CAP_S = Number(arg('seconds', REVIEW_DEFAULTS.capSeconds))
 const [WIDTH, HEIGHT] = SIZE.split('x').map(Number)
-const OUT = path.resolve('e2e-results/review', LEVEL)
+const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE))
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
@@ -57,6 +61,7 @@ async function run(browser, url) {
   await page.clock.install({ time: EPOCH })
   await page.clock.pauseAt(EPOCH + 1000)
   await page.addInitScript(virtualFrames, SEED)
+  await page.addInitScript(`window.__wrapLabel = ${wrapLabel}`)
   const cdp = await page.context().newCDPSession(page)
   const started = Date.now()
   const hook = (fn, a) => page.evaluate(fn, a)
@@ -100,8 +105,12 @@ async function run(browser, url) {
     label.id = 'review-label'
     label.style.cssText =
       'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:2147483647;pointer-events:none;' +
-      'font:600 15px/1.2 system-ui,sans-serif;color:#fff;padding:3px 10px;border-radius:4px;white-space:nowrap'
+      'font:600 15px/1.2 system-ui,sans-serif;color:#fff;padding:3px 10px;border-radius:4px;white-space:pre;text-align:center'
     document.body.append(label)
+    const measure = document.createElement('canvas').getContext('2d')
+    measure.font = getComputedStyle(label).font
+    // The label's padding and a 6 px margin each side.
+    window.__labelFits = (line) => measure.measureText(line).width <= innerWidth - 32
   }, [FIRE, HITS, FLICKER_PROBE])
 
   const samples = []
@@ -110,7 +119,7 @@ async function run(browser, url) {
   let nextSheet = 0
   for (let step = 0; ; step++) {
     await frame(STEP_MS)
-    const s = await hook(([fire, crackPerStep, strikesPerStep]) => {
+    const { exposed, ...row } = await hook(([fire, crackPerStep, strikesPerStep]) => {
       const t = window.__SC_TEST__
       const st = t.stats()
       const w = t.nextWave()
@@ -158,9 +167,7 @@ async function run(browser, url) {
         squads: t.runTally().squads,
         grid: t.grid(),
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
-        // #1749: which weak points are open to shots, and how near the view's centre the nearest of them is (NDC, the larger axis).
-        bossOpen: boss.exposed.filter((e) => e.open).map((e) => e.id).join(','),
-        bossCentre: boss.exposed.reduce((m, e) => (e.open && e.onScreen ? Math.min(m ?? 1, Math.max(Math.abs(e.ndcX), Math.abs(e.ndcY))) : m), null),
+        exposed: boss.exposed.map(({ id, open, onScreen, ndcX, ndcY }) => ({ id, open, onScreen, ndcX, ndcY })),
         bossAimAt: boss.exposed.filter((e) => e.open).map((e) => [e.ndcX, e.ndcY].map((v) => Math.round(v * 100) / 100)),
         bossTell: boss.stage === 'incoming',
         // #2261: the boss's projectiles in the air, how many of them the rider can shoot, and what has got through so far.
@@ -219,21 +226,21 @@ async function run(browser, url) {
       if (sight.ids.includes('dune-slip-crack')) row.slip = { crack: true, shot: fire && t.slipDune() }
       const label = document.getElementById('review-label')
       if (label && row.t != null) {
-        const cropText = row.bossStage === 'active' && row.bossCrown > 1 ? ', CUT OFF at the top' : ''
-        const bossText = row.bossStage === 'active' ? ` · boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}${cropText}` : ''
-        const barkerText = row.barker ? ` · ${row.barker.colour} called ${row.barker.called}` : ''
-        const windText = row.wind ? ` · gust ${row.wind > 0 ? '→' : '←'} ${Math.round(Math.abs(row.wind) * 100)}%` : ''
-        const gridText = row.grid ? ` · city ${Math.round(row.grid.litShare * 100)}% lit` : ''
-        const ramText = row.whale?.ramHeld ? ' · WHALE RAM, eye held open' : ''
-        const aboardText = row.bossAboard != null ? ` · YETI ABOARD car ${row.bossAboard + 1}` : ''
-        const jellyText = row.charged ? ` · ${row.charged} jelly charged` : ''
-        const catchText = row.catch && row.catch.stage !== 'waiting' ? ` · climber ${row.catch.stage}` : ''
-        label.textContent =
-          `${row.t.toFixed(1)} s · track ${row.track.toFixed(3)} · shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})${bossText}${barkerText}${windText}${jellyText}${catchText}${ramText}${aboardText}${gridText}`
+        const parts = [`${row.t.toFixed(1)} s`, `track ${row.track.toFixed(3)}`, `shootable ${row.targets} (hidden ${row.occluded}, specks ${row.tiny}, live ${row.live})`]
+        if (row.bossStage === 'active') parts.push(`boss ${row.bossFramed ? 'framed' : 'OUT OF SIGHT'}${row.bossCrown > 1 ? ', CUT OFF at the top' : ''}`)
+        if (row.barker) parts.push(`${row.barker.colour} called ${row.barker.called}`)
+        if (row.wind) parts.push(`gust ${row.wind > 0 ? '→' : '←'} ${Math.round(Math.abs(row.wind) * 100)}%`)
+        if (row.charged) parts.push(`${row.charged} jelly charged`)
+        if (row.catch && row.catch.stage !== 'waiting') parts.push(`climber ${row.catch.stage}`)
+        if (row.whale?.ramHeld) parts.push('WHALE RAM, eye held open')
+        if (row.bossAboard != null) parts.push(`YETI ABOARD car ${row.bossAboard + 1}`)
+        if (row.grid) parts.push(`city ${Math.round(row.grid.litShare * 100)}% lit`)
+        label.textContent = window.__wrapLabel(parts, window.__labelFits).join('\n')
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
     }, [FIRE, (MAMMOTH_HITS_PER_SECOND * STEP_MS) / 1000, (HITS * STEP_MS) / 1000])
+    const s = { ...row, ...bossAimSample(exposed) }
     if (s.phase !== 'playing' || s.t == null) {
       if (samples.length) break
       continue
@@ -263,7 +270,7 @@ async function run(browser, url) {
 }
 
 function contactSheet(sheet) {
-  const cols = 5
+  const cols = sheetColumns(sheet.length, WIDTH, HEIGHT)
   const rows = Math.ceil(sheet.length / cols)
   const file = path.join(OUT, 'sheet.jpg')
   const w = 384
@@ -281,8 +288,10 @@ let preview, browser
 try {
   const given = arg('url')
   if (!given) preview = await startPreview()
+  const url = given ?? preview.url
+  const build = buildFingerprint(await (await fetch(`${url}/`)).text())
   browser = await launchBrowser()
-  const r = await run(browser, given ?? preview.url)
+  const r = await run(browser, url)
   const pacing = pacingMetrics(r.samples, r.end)
   const cards = cardMetrics(r.samples)
   const boss = bossFraming(r.samples, r.end)
@@ -292,16 +301,18 @@ try {
   const flicker = sceneFlicker(r.probes)
   // Not gated: a strobe faster than the gate's 0.5 s (#2029).
   const flickerEveryStep = sceneFlicker(r.probes, STEP_MS / 1000).slice(0, 5)
+  // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
+  const lost = chainLosses(r.samples.filter((s) => s.t !== null))
   const report = {
-    level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, cards, boss, bossAim: aim, bossTail: tail, challenge, hits: r.result.hits, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
+    level: LEVEL, build, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
+    pacing, cards, boss, bossAim: aim, chainLosses: lost, bossTail: tail, challenge, hits: r.result.hits, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
   }
   fs.writeFileSync(path.join(OUT, 'review.json'), JSON.stringify(report, null, 1))
   const sheetFile = contactSheet(r.sheet)
-  console.log(`review: ${LEVEL}, ${r.samples.length} steps in ${r.renderSeconds} s, ${FIRE ? 'firing' : 'unfired'}`)
+  console.log(`review: ${LEVEL} at ${SIZE}, ${r.samples.length} steps in ${r.renderSeconds} s, ${FIRE ? 'firing' : 'unfired'}`)
   console.log(`  nothing shootable ${(pacing.noTargetShare * 100).toFixed(0)}% of ${pacing.runSeconds.toFixed(0)} s; gaps ≥ 1 s:`)
   for (const g of pacing.gaps) console.log(`    ${g.start.toFixed(1)} s for ${g.seconds.toFixed(1)} s (track ${g.track.toFixed(3)})`)
   if (boss) {
@@ -323,8 +334,6 @@ try {
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
   console.log(`  wave cards: a full-size card up ${(cards.share * 100).toFixed(0)}% of 0-${CARD_WINDOW_SECONDS} s (at most ${CARD_SHARE_MAX * 100}%), longest ${cards.longestSeconds.toFixed(1)} s`)
-  // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
-  const lost = chainLosses(r.samples.filter((s) => s.t !== null))
   console.log(`  combo lost: ${lost.map((l) => `${l.t.toFixed(1)} s (${l.chain}, boss ${l.bossStage}${l.lapsed ? '' : ', a hazard'})`).join(', ') || 'never'}`)
   const bossChain = bossChainProblems(LEVEL, lost)
   // Gated for the default player only: a weaker one (`--hits`) may still lose it.
@@ -488,7 +497,7 @@ try {
       console.log(`  relit by hub hits: ${shown.map((s) => `${s.t.toFixed(1)} s ${s.grid.districts} → ${Math.round(s.grid.litShare * 100)}%`).join(', ')}; at the kill ${lit.at(-1).grid.districts} districts, ${Math.round(lit.at(-1).grid.litShare * 100)}%`)
     }
   }
-  console.log(`  ${flickerSummary(LEVEL, flicker, BUDGETS.pacing?.[LEVEL])}`)
+  console.log(`  ${flickerSummary(LEVEL, flicker, SIZE === PHONE_SIZE ? undefined : BUDGETS.pacing?.[LEVEL])}`)
   for (const f of flicker.slice(0, 5)) console.log(`    ${f.region} ${f.count} spikes at ${f.times.slice(0, 6).map((t) => `${t} s`).join(', ')} (Δ${f.peak.toFixed(0)})`)
   const fast = flickerEveryStep[0]
   if (fast) console.log(`    every ${STEP_MS} ms step (not gated, a faster strobe): worst ${fast.count} (${fast.region}, first at ${fast.first.toFixed(1)} s)`)

@@ -1,0 +1,57 @@
+/** Pure rules of the ride review (`rideReview.mjs`) and its table (`reviewTable.mjs`): what a review rides at, where it writes, its sheet's labels. */
+import { PLAYER_HITS_PER_SECOND } from '../e2e/pacingMetric.mjs'
+import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
+
+export const DESKTOP_SIZE = '960x540'
+export const REVIEW_DEFAULTS = { seed: 1337, stepMs: 100, quality: 'low', fired: true, playerHits: PLAYER_HITS_PER_SECOND, capSeconds: 600 }
+
+/** The size a review rides at, from its `--size` (undefined when absent) and `--phone` flags. */
+export function reviewSize(size, phone) {
+  if (phone && size !== undefined && size !== PHONE_SIZE) throw new Error(`--phone rides at ${PHONE_SIZE}; drop --size ${size}`)
+  const wanted = phone ? PHONE_SIZE : (size ?? DESKTOP_SIZE)
+  if (!/^[1-9]\d*x[1-9]\d*$/.test(wanted)) throw new Error(`--size ${wanted}: want <width>x<height>`)
+  return wanted
+}
+
+/** A review's folder under e2e-results/review/: one per size, so no size overwrites another's. */
+export function reviewFolder(level, size) {
+  if (size === DESKTOP_SIZE) return level
+  return `${level}-${size === PHONE_SIZE ? 'phone' : size}`
+}
+
+/** Whether a review.json was ridden with these settings; the table reuses it then instead of riding again. */
+export function sameSettings(report, settings) {
+  return Object.entries(settings).every(([k, v]) => JSON.stringify(report[k]) === JSON.stringify(v))
+}
+
+/**
+ * A frame label's lines: broken between `parts` first, and between words only inside a part too wide for a line of its own.
+ * Self-contained: the review sends its source into the page, where `fits` measures the label's own font.
+ * @param {string[]} parts
+ * @param {(line: string) => boolean} fits
+ */
+export function wrapLabel(parts, fits) {
+  const lines = []
+  let line = ''
+  for (const part of parts) {
+    if (line && fits(`${line} · ${part}`)) {
+      line += ` · ${part}`
+      continue
+    }
+    if (line) lines.push(line)
+    line = ''
+    for (const word of part.split(' ')) {
+      if (line && !fits(`${line} ${word}`)) {
+        lines.push(line)
+        line = word
+      } else line = line ? `${line} ${word}` : word
+    }
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+/** Contact sheet columns: five for landscape frames; upright ones as many as keep the sheet about square, so its labels stay legible. */
+export function sheetColumns(frames, width, height) {
+  return width >= height ? 5 : Math.ceil(Math.sqrt((frames * height) / width))
+}
