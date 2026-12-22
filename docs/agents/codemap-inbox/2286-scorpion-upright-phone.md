@@ -4,3 +4,4 @@
   dives into the sinkhole only once the turn brings that into the narrow view (`SINKHOLE.narrowDiveFromT`). A wide view keeps the old path.
   Pinned by `scorpionMotion.test.ts` "standNarrow"; measured by `npm run review -- --level level2 --size 390x844` (`boss aim`).
 - `src/entities/bosses/`: `groundBurst.ts` is the burst of sand or snow, with its camera shake, that the Giant Scorpion and the Yeti share.
+- `src/entities/bosses/`: the Giant Scorpion's `weakPointSeen` is now `openSeen` (it also finds the middle of the open parts), and its sight check is `bossAim.hot.ts` `pointInFrame`.
