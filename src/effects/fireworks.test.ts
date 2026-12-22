@@ -27,10 +27,11 @@ function velocities(pattern: (typeof PATTERN_ORDER)[number], normal = v3(0, 0, -
 }
 
 describe('rocketsForStreak', () => {
-  it('fires on every 5th consecutive kill, two from 15 on', () => {
+  it('fires on every 5th consecutive kill, two from 15 on, three at a milestone', () => {
     expect([1, 4, 6, 9, 11, 14, 16].map(rocketsForStreak)).toEqual([0, 0, 0, 0, 0, 0, 0])
     expect([5, 10].map(rocketsForStreak)).toEqual([1, 1])
     expect([15, 20, 45].map(rocketsForStreak)).toEqual([2, 2, 2])
+    expect([25, 50, 75, 100, 150].map(rocketsForStreak)).toEqual([3, 3, 3, 3, 3])
   })
 
   it('ignores bad counts', () => {

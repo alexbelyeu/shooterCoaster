@@ -20,6 +20,7 @@ import { runStars } from '@/levels/scoring'
 import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import type { BossDefeatedEvent, BossHitEvent, BossSpawnEvent } from '@/entities/bosses/BossBase'
 import { FROST_SMEAR_EVENT, SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
+import { COMBO_MILESTONE_EVENT, milestoneRank } from '@/combat/comboMilestones'
 import { BYSTANDER_HIT_EVENT, type BystanderHitEvent } from '@/combat/bystanders'
 import { BELAY_SAVED_EVENT } from '@/combat/belayEvent'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
@@ -65,6 +66,8 @@ const onKilled = (e: unknown) => {
 const onWaveIncoming = () => sfx().waveIncoming()
 /** A new Barker's Call (#1367, `GameTimer`): the showman's hand bell. */
 const onBarkerCall = () => sfx().barkerCall()
+/** A long chain's milestone (#2262): the world's star chimes, 25 the first, 50 the second, 75 and up the third. */
+const onMilestone = (milestone: unknown) => sfx().starChime(milestoneRank(milestone as number) - 1)
 const onComboBreak = () => sfx().comboBreak()
 const _at = new Vector3()
 const onBystanderHit = (e: unknown) => {
@@ -119,6 +122,7 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   ['wave:incoming', onWaveIncoming],
   ['barker:call', onBarkerCall],
   ['combo:broken', onComboBreak],
+  [COMBO_MILESTONE_EVENT, onMilestone],
   [BYSTANDER_HIT_EVENT, onBystanderHit],
   [BELAY_SAVED_EVENT, onClimberSaved],
   ['combo:frenzy', onFrenzy],
