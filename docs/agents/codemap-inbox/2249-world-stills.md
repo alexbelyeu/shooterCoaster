@@ -1,0 +1,2 @@
+- `src/ui/`: level select's open boards and the Daily Run's ticket show the world's own frame, `public/worlds/<level id>.webp` (`worldStill` in `levelSelectModel.ts`; `levelSelectModel.test.ts` fails when a level has none), printed over `LevelPostcard`'s drawing, which stays if the picture fails to load; boarded boards, the Boss Rush and Grand Tour tickets and the loading card keep the drawing (#2249).
+- `scripts/`: `world-stills.mjs` (`npm run stills`) renders those pictures; `webpUnder` and `waitFrames`, shared with `og-image.mjs`, are in `headless.mjs`.

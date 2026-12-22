@@ -26,6 +26,7 @@ import {
   totalStars,
   wallColumns,
   withPreviewWorlds,
+  worldStill,
   type DailyCard,
   type RushCard,
   type TourCard,
@@ -259,7 +260,12 @@ export default function LevelSelectScreen() {
               onClick={() => select(i)}
             >
               <FairBoard as="span" className="level-board" shadowClassName="level-board-shadow">
-                <LevelPostcard biome={card.biome} boarded={!card.unlocked} nightSky={night ? nightPostcardSky(card.biome) : null} />
+                <LevelPostcard
+                  biome={card.biome}
+                  boarded={!card.unlocked}
+                  nightSky={night ? nightPostcardSky(card.biome) : null}
+                  still={card.unlocked ? worldStill(card.id) : null}
+                />
                 <span className="level-plate">{card.name}</span>
                 <span className="level-card-body">
                   <span className="level-card-desc">{card.description}</span>
@@ -407,7 +413,7 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
           <span className="level-ticket-title">Daily Run</span>
           <span className="level-ticket-date">{date}</span>
         </span>
-        <LevelPostcard biome={card.biome} />
+        <LevelPostcard biome={card.biome} still={worldStill(card.levelId)} />
         <span className="level-card-body">
           <span className="level-card-desc">{card.levelName}, the same ride for everyone today</span>
           <span className="level-card-meta">

@@ -167,8 +167,7 @@
       "noTargetShare": 0.1,
       "bossFramedShare": 0.6,
       "afterBossSecondsMax": 3,
-      "flickerSpikesMax": 15,
-      "chainKnownOver": "#2192"
+      "flickerSpikesMax": 15
     },
     "level5": {
       "longestGapSeconds": 3,
