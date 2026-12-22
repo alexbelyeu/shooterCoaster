@@ -9,11 +9,10 @@ const LEAVE_SECONDS = 0.2
 
 interface Notice {
   text: string
-  /** Counts up, so a label shown again gets its own card and its own full time. */
+  /** Not the text: a label shown again gets its own full time. */
   id: number
 }
 
-/** The latest notice of one size, gone `WAVE_CARD_SECONDS` after it came, its exit included. */
 function useNotice(size: WaveCardSize) {
   const [notice, setNotice] = useState<Notice | null>(null)
   useEffect(() => {
@@ -24,11 +23,7 @@ function useNotice(size: WaveCardSize) {
   return [notice, setNotice] as const
 }
 
-/**
- * A wave's name: the show card for a new enemy, a set piece or the boss, a small line for a repeat (`waveCardSize`), each in
- * its own place so a line never takes a card down. It comes with the tell (`wave:incoming`, 1 s before the wave, with a
- * vermilion frame's flash); the arrival (`wave:announce`) shows it only when no tell did.
- */
+/** A wave's name, as the show card or the small line (`waveCardSize`), each in its own place so a line never takes a card down. */
 export default function WaveAnnouncement() {
   const [card, setCard] = useNotice('card')
   const [line, setLine] = useNotice('line')
