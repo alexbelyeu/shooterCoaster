@@ -1,7 +1,7 @@
 /**
  * The Giant Scorpion's sinkhole (#1365), pure: once both claws and the tail are broken it dives, and a funnel of sand
  * opens beside level 2's final lift; its stinger is fought from the funnel's throat while the lift climbs past the rim,
- * and the kill fills it in again. Where the funnel is, its shape over time and where the stinger stands in it.
+ * and the kill drags it under. Where the funnel is, its shape over time and where the stinger stands in it.
  *
  * The funnel sits on the outside of the final lift's climbing turn, where the lift is heading, not at the turn's
  * centre: a point inside a turn stays at right angles to the rider's view, out of the frame, while this one is ahead
@@ -27,8 +27,6 @@ export const SINKHOLE = {
    * Short, and `diveFromT` late enough that the funnel is ahead when it is up: the stinger is out of sight briefly (#1864). */
   diveS: 0.6,
   openS: 1.8,
-  /** Filling in, once the scorpion has gone under (`FALL.goneS`). */
-  collapseS: 1.0,
   /**
    * The ride's track fraction (`rideProgress`) from which the dive may start: the final lift, where the stinger comes
    * out of the throat (`diveS` later) in the rider's frame. Before it the funnel is beside or behind the rider
@@ -52,16 +50,17 @@ export function fallLift(t: number): number {
   return FALL.up * smooth(t / FALL.heaveS) - FALL.down * smooth((t - FALL.dragS) / (FALL.goneS - FALL.dragS))
 }
 
-/** Its pitch then, rad: level as it is thrown up, its head to the sky (negative) as it goes. */
+/** Head down in the throat, rad. */
+export const FUNNEL_PITCH = 0.35
+
+/** Its pitch then, rad (`FUNNEL_PITCH` before the kill, `t` < 0): level as it is thrown up, its head to the sky (negative) as it goes. */
 export function fallPitch(t: number): number {
-  return 0.35 * (1 - smooth(t / FALL.heaveS)) - 1.1 * smooth((t - 0.2) / FALL.goneS)
+  return FUNNEL_PITCH * (1 - smooth(t / FALL.heaveS)) - 1.1 * smooth(t / FALL.goneS)
 }
 
-/** How open the funnel is, 0..1: opening from the dive, filling in after the fall (`sinceDefeat` < 0 while it fights). */
-export function sinkholeOpen(sinceDive: number, sinceDefeat: number): number {
-  if (sinceDive < 0) return 0
-  const open = smooth(sinceDive / SINKHOLE.openS)
-  return sinceDefeat < 0 ? open : open * (1 - smooth((sinceDefeat - FALL.goneS) / SINKHOLE.collapseS))
+/** How open the funnel is, 0..1, `sinceDive` s after the dive (< 0: not yet). It stays open through the fall: the run ends on it. */
+export function sinkholeOpen(sinceDive: number): number {
+  return smooth(sinceDive / SINKHOLE.openS)
 }
 
 /**

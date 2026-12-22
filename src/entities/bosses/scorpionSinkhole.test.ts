@@ -63,13 +63,10 @@ describe('scorpionSinkhole', () => {
     expect(Math.hypot(perch.x - SINKHOLE.x, perch.z - SINKHOLE.z)).toBeCloseTo(20)
   })
 
-  it('opens from the dive and fills in after the kill', () => {
-    expect(sinkholeOpen(-1, -1)).toBe(0)
-    expect(sinkholeOpen(0, -1)).toBe(0)
-    expect(sinkholeOpen(SINKHOLE.openS, -1)).toBe(1)
-    expect(sinkholeOpen(10, 0)).toBe(1)
-    expect(sinkholeOpen(10, BOSS_KILL_HOLD_SECONDS), 'the hole is still there as the run ends').toBe(1)
-    expect(sinkholeOpen(10, FALL.goneS + SINKHOLE.collapseS)).toBe(0)
+  it('opens from the dive', () => {
+    expect(sinkholeOpen(-1)).toBe(0)
+    expect(sinkholeOpen(0)).toBe(0)
+    expect(sinkholeOpen(SINKHOLE.openS)).toBe(1)
   })
 
   it('throws the beaten scorpion up, then drags it under, still going 1.5 s after the kill (#2322)', () => {
@@ -77,6 +74,7 @@ describe('scorpionSinkhole', () => {
     expect(fallLift(1.5)).toBeLessThan(fallLift(1))
     expect(fallLift(1.5)).toBeGreaterThan(FALL.up - FALL.down)
     expect(fallLift(FALL.goneS)).toBeCloseTo(FALL.up - FALL.down)
+    expect(FALL.goneS, 'it and the hole are still there as the run ends').toBeGreaterThan(BOSS_KILL_HOLD_SECONDS)
     expect(fallPitch(0)).toBeGreaterThan(0)
     expect(fallPitch(FALL.goneS)).toBeLessThan(-0.8)
   })

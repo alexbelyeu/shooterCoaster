@@ -27,7 +27,7 @@ import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { smooth } from './bossCycle.hot'
-import { FALL, fallLift, fallPitch, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { FALL, FUNNEL_PITCH, fallLift, fallPitch, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
@@ -48,7 +48,6 @@ const STINGER_REACH = 150
 const RISE_TRAUMA = [0.35, 500] as const
 const LUNGE_TRAUMA = [0.3, 350] as const
 const DEFEAT_TRAUMA = [0.7, 900] as const
-const EXIT_SECONDS = FALL.goneS + SINKHOLE.collapseS
 
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
@@ -123,12 +122,11 @@ function tailAimed(camera: THREE.Camera, groundFn: HeightFunction, frame: BossFr
  * under the near wall, towards the rider. `FUNNEL_TAIL` is the stub's place on the pitched body: [up, back].
  */
 const STUB_RISE = 150
-const FUNNEL_PITCH = 0.35
 const FUNNEL_TAIL = [
   B.tailBase[0] * Math.cos(FUNNEL_PITCH) - B.tailBase[1] * Math.sin(FUNNEL_PITCH),
   B.tailBase[1] * Math.cos(FUNNEL_PITCH) + B.tailBase[0] * Math.sin(FUNNEL_PITCH),
 ] as const
-const POUR_EVERY_S = 0.3
+const POUR_EVERY_S = 0.25
 /** Seconds its furrow takes from where it burrowed to the sinkhole. */
 const FURROW_S = 1.5
 const FUNNEL_RINGS = 16
@@ -353,29 +351,23 @@ export default function GiantScorpion(props: BossProps) {
       }
       const burrowed = sim.burrowFrom >= 0 && !sim.inFunnel
       const falling = sim.inFunnel && !fighting
-      // Its furrow runs from where it burrowed to where the sinkhole will open.
-      if (burrowed && age >= sim.nextPour) {
-        sim.nextPour = age + POUR_EVERY_S / 2
-        const k = Math.min(1, (age - sim.burrowFrom) / FURROW_S)
-        const px = sim.lastX + (SINKHOLE.x - sim.lastX) * k
-        const pz = sim.lastZ + (SINKHOLE.z - sim.lastZ) * k
-        sandBurst(px, groundFn(px, pz), pz)
-      }
-      const open = sinkholeOpen(sinceDive, sinceDefeat)
+      const open = sinkholeOpen(sinceDive)
       const funnelMesh = funnelRef.current
-      const showFunnel = sinceDive >= 0 && (fighting || open > 0)
-      if (funnelMesh && (showFunnel || funnelMesh.visible)) {
-        funnelMesh.visible = showFunnel
+      const showFunnel = sinceDive >= 0
+      if (funnelMesh && showFunnel) {
+        funnelMesh.visible = true
         if (open !== sim.funnelOpen) layFunnel(funnel, open)
         sim.funnelOpen = open
-        SINKHOLE_HOLE.value.set(SINKHOLE.x, SINKHOLE.z, showFunnel ? SINKHOLE.radius + SINKHOLE.lip / 2 : 0)
-        if (showFunnel && age >= sim.nextPour) {
-          sim.nextPour = age + POUR_EVERY_S
-          const r = SINKHOLE.radius * 0.85
-          const px = SINKHOLE.x + Math.cos(age * 2.3) * r
-          const pz = SINKHOLE.z + Math.sin(age * 2.3) * r
-          sandBurst(px, groundFn(px, pz), pz)
-        }
+        SINKHOLE_HOLE.value.set(SINKHOLE.x, SINKHOLE.z, SINKHOLE.radius + SINKHOLE.lip / 2)
+      }
+      // Sand pours over the open rim; before that its furrow runs from where it burrowed to where the sinkhole will open.
+      if ((burrowed || showFunnel) && age >= sim.nextPour) {
+        sim.nextPour = age + POUR_EVERY_S
+        const r = SINKHOLE.radius * 0.85
+        const k = showFunnel ? 1 : smooth((age - sim.burrowFrom) / FURROW_S)
+        const px = sim.lastX + (SINKHOLE.x + Math.cos(age * 2.3) * r - sim.lastX) * k
+        const pz = sim.lastZ + (SINKHOLE.z + Math.sin(age * 2.3) * r - sim.lastZ) * k
+        sandBurst(px, groundFn(px, pz), pz)
       }
       if (sim.inFunnel) {
         // Through its fall too, or the turn leaves it at the frame's edge.
@@ -406,7 +398,7 @@ export default function GiantScorpion(props: BossProps) {
       sim.yaw = sim.placed ? approachAngle(sim.yaw, target, 1 - Math.exp(-dt / TURN_TAU)) : target
       root.rotation.order = 'YXZ'
       root.rotation.y = sim.yaw
-      root.rotation.x = falling ? fallPitch(sinceDefeat) : sim.inFunnel ? FUNNEL_PITCH : 0
+      root.rotation.x = sim.inFunnel ? fallPitch(sinceDefeat) : 0
       const cy = Math.cos(sim.yaw)
       const sy = Math.sin(sim.yaw)
       if (fighting) sim.gait = advanceGait(sim.gait, Math.hypot(x - sim.lastX, z - sim.lastZ), dt)
@@ -420,7 +412,7 @@ export default function GiantScorpion(props: BossProps) {
         centre += sinkholeHeight(Math.hypot(x - SINKHOLE.x, z - SINKHOLE.z), open)
         ground = centre + STUB_RISE - FUNNEL_TAIL[0]
         // Beaten, it is thrown up whole into the middle of the throat, then dragged under.
-        const back = falling ? FUNNEL_TAIL[1] * (1 - smooth(sinceDefeat / FALL.heaveS)) : FUNNEL_TAIL[1]
+        const back = FUNNEL_TAIL[1] * (1 - smooth(sinceDefeat / FALL.heaveS))
         root.position.x = x - sy * back
         root.position.z = z - cy * back
       } else {
@@ -579,7 +571,7 @@ export default function GiantScorpion(props: BossProps) {
       tell={tell}
       body={body}
       renderWeakPoint={renderWeakPoint}
-      exitSeconds={EXIT_SECONDS}
+      exitSeconds={FALL.goneS}
       defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
       deathStyle={SCORPION_SHARD_DEATH_STYLE}
     >
