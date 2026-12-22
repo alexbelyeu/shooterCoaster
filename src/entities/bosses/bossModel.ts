@@ -151,11 +151,14 @@ export function bossMaxScore(spec: BossSpec): number {
   return spec.weakPoints.reduce((sum, w) => sum + w.score, spec.reward)
 }
 
-/** The share of a part's points, and of the reward, paid out over the hits; its break, or the kill, pays the rest (#2252). */
-export const HIT_SHARE = 0.5
+/**
+ * The shares paid out over the hits (#2252): of a part's points, its break paying the rest, and of the reward, the kill paying
+ * the rest. At half the reward a weak player who never beats the boss came within 5% of level 2's second star.
+ */
+export const HIT_SHARE = { part: 0.5, reward: 0.25 } as const
 
 /** What one of `hits` equal hits pays of `points`: whole points, the rounding left to the lump at the end. */
-const perHit = (points: number, hits: number) => (hits > 0 ? Math.floor((points * HIT_SHARE) / hits) : 0)
+const perHit = (points: number, hits: number) => (hits > 0 ? Math.floor(points / hits) : 0)
 
 /** The hits the reward is paid over: those on parts with no points of their own (every boss's last phase). */
 const rewardHits = (spec: BossSpec) => spec.weakPoints.reduce((sum, w) => sum + (w.score === 0 ? w.hp : 0), 0)
@@ -170,8 +173,8 @@ export function hitScore(before: BossState, after: BossState, id: string): numbe
   const w = weakPoints.find((p) => p.id === id)
   if (!w) return 0
   const hits = rewardHits(after.spec)
-  const rewardHit = perHit(reward, hits)
-  const partHit = perHit(w.score, w.hp)
+  const rewardHit = perHit(reward * HIT_SHARE.reward, hits)
+  const partHit = perHit(w.score * HIT_SHARE.part, w.hp)
   let points = w.score === 0 ? rewardHit : partHit
   if (weakPointHp(after, id) <= 0) points += w.score - partHit * w.hp
   if (isDefeated(after)) points += reward - rewardHit * hits

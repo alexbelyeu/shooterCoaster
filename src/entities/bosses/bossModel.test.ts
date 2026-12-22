@@ -80,7 +80,7 @@ describe('bossModel', () => {
       s = next
       return points
     })
-    expect(paid).toEqual([2, 8, 10, 16, 16, 68])
+    expect(paid).toEqual([2, 8, 10, 8, 8, 84])
     expect(hitScore(s, applyHit(s, 'core'), 'core')).toBe(0)
     expect(bossMaxScore(spec)).toBe(120)
   })

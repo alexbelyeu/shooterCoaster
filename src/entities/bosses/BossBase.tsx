@@ -138,7 +138,8 @@ export default function BossBase({
   const hitScale = useRef(1)
   /** The weak points `retract` changed during this frame's `move` (e2e only). */
   const flipped = useRef(new Set<string>()).current
-  const clock = useRef({ age: 0, defeatedAt: -1, told: false, placed: false, announced: false })
+  /** `killer`: the weak point whose hit beat it. */
+  const clock = useRef({ age: 0, defeatedAt: -1, killer: -1, told: false, placed: false, announced: false })
   const frame = useRef({} as BossFrame).current
   // Two clocks: the fight's starts on the arrival frame (that frame moves 0), whatever the tell already ran.
   const [gameStep] = useState(gameClockStep)
@@ -171,6 +172,7 @@ export default function BossBase({
       const points = hitScore(before, after, wpId)
       const { multiplier } = store.combo
       if (destroyed) {
+        if (isDefeated(after)) clock.current.killer = index
         startKillPop(partFx.pop, part, points)
         syncRef.current(after)
         setPhaseVersion((v) => v + 1)
@@ -312,7 +314,7 @@ export default function BossBase({
       pop.active = false
       // The last pop to end defeats it: a part shot just before the final one can still be popping.
       const defeats = isDefeated(stateRef.current) && clock.current.defeatedAt < 0 && !fx.some((f) => f.pop.active)
-      finishKillPop(pop, part, part.getWorldPosition(new THREE.Vector3()), deathStyle, defeats ? { bossPart: w.id, big: true } : { bossPart: w.id })
+      finishKillPop(pop, part, part.getWorldPosition(new THREE.Vector3()), deathStyle, index === clock.current.killer ? { bossPart: w.id, big: true } : { bossPart: w.id })
       if (!defeats) return
       clock.current.defeatedAt = clock.current.age
       publishHud(stateRef.current, true)
