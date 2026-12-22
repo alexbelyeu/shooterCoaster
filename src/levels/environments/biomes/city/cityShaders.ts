@@ -138,7 +138,7 @@ const towerFragmentBody = /* glsl */ `
 export function createTowerMaterial({ generator = false } = {}): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ color: 0x1a1a26, roughness: 0.38, metalness: 0.55 })
   if (generator) material.defines = { CITY_GENERATOR: '' }
-  patchShader(material, `city-tower-windows-${generator}`, GRID_UNIFORMS, {
+  patchShader(material, `city-tower-${generator}`, GRID_UNIFORMS, {
     common: towerVaryings + gridLitGlsl,
     begin_vertex: towerVertexBody,
   }, {
@@ -194,7 +194,7 @@ const asphaltRoughness = /* glsl */ `
 /** The city's ground: wet asphalt streets and pale pavement blocks on the vertex-coloured terrain (`COLOR_RAMP`). */
 export function createAsphaltMaterial(): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 })
-  patchShader(material, 'city-wet-asphalt', {}, {
+  patchShader(material, 'city-street', {}, {
     common: asphaltVertexHead,
     begin_vertex: asphaltVertexBody,
   }, {
