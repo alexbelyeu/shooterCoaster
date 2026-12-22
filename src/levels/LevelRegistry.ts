@@ -661,13 +661,14 @@ const LEVELS: LevelConfig[] = [
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
     // beside the track where its walls hide the toucans; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
     // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of two every second
-    // through the dark passage (#1238, 21–25 s; the last at the curtain, #1504), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
+    // through the dark passage (#1238, 21–25 s; the last at the door, #1504), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
     // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
-    // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), a pack of six temple spiders crossing the
+    // one aim-assist circle. Toucans again out of the east door: a ring waiting past it, framed in the doorway from
+    // 25.4 s (#2328), and a V behind the curtain (26 s), a pack of six temple spiders crossing the
     // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
     // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), small Vs over the rails round the helix up to its first window
-    // (`HELIX_TOUCANS`, #2289), then a few through the guardian's fight (`FIGHT_PAIR`, `FIGHT_LEFT` / `FIGHT_RIGHT`, #1183),
+    // (`HELIX_TOUCANS`, #2289, from 34 s: an upright phone had nothing from 35.6 to 36.5 s, #2328), then a few through the guardian's fight (`FIGHT_PAIR`, `FIGHT_LEFT` / `FIGHT_RIGHT`, #1183),
     // for when its glyphs are shut: more take the rider's hits off it.
     // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
     // rails ahead, each hatches three temple spiders unless it is shot in the air.
@@ -685,18 +686,18 @@ const LEVELS: LevelConfig[] = [
         { ...PASSAGE_SPIDERS, waveLabel: 'In the Dark!' },
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
+        // Out at 24 s for the door at 26 s (#2328): nothing can be hit until its fly-in ends, and the doorway shows them from 25.4 s.
+        { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'ring', formationOrigin: { ahead: 420, side: -120, up: 5 }, formationSpread: 0.5, weight: 0.01 },
         PASSAGE_SPIDERS,
-        // The last pair at the curtain, with the near V (#1504): the V is still hidden behind the passage's end there.
-        { ...PASSAGE_SPIDERS, weight: 0.01 },
-        { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'v', formationOrigin: { ahead: 500, side: 0, up: 40 }, formationSpread: 3.5, weight: 1 },
+        PASSAGE_SPIDERS,
         { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 1 },
         { type: 'templeSpider', count: 6, bridge: true, weight: 1 },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 5, weight: 3 },
-        { type: 'toucan', count: 14, formation: 'ring', formationSpread: 6, weight: 2 },
+        { type: 'toucan', count: 10, formation: 'ring', formationSpread: 6, weight: 2 },
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
       ],
       boss: 'templeGuardian',
-    }), [35, 36, 37, 38], HELIX_TOUCANS), [45, 47], FIGHT_PAIR), [50, 55], FIGHT_RIGHT), [53, 57], FIGHT_LEFT),
+    }), [34, 35, 36, 37, 38], HELIX_TOUCANS), [45, 47], FIGHT_PAIR), [50, 55], FIGHT_RIGHT), [53, 57], FIGHT_LEFT),
     starThresholds: STAR_SHARES,
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
