@@ -181,7 +181,7 @@ export default function MineWyrm(props: BossProps) {
     let beat = 0
     let beatAt = 0
     let passed = 1
-    const head3 = { at: new THREE.Vector3(), back: new THREE.Vector3() }
+    const headNow = { at: new THREE.Vector3(), back: new THREE.Vector3() }
     const headFrom = { at: new THREE.Vector3(), back: new THREE.Vector3() }
     const ring: CoilFrame = { cx: 0, cy: 0, cz: 0, nx: 0, nz: 0, bx: 0, by: 0, bz: 0, inner: 0, half: 0 }
     const coilAt: CoilPose = { radius: 0, away: 0, down: 0 }
@@ -245,8 +245,8 @@ export default function MineWyrm(props: BossProps) {
       if (phase > beat + 1) {
         beat = phase - 1
         beatAt = sinceCoil
-        headFrom.at.copy(head3.at)
-        headFrom.back.copy(head3.back)
+        headFrom.at.copy(headNow.at)
+        headFrom.back.copy(headNow.back)
         if (!COIL_BEATS[beat].heart) {
           passed = age - heardAt < HEARD_TURN_S ? Math.sign(_look.copy(_aim).sub(_cam).dot(_right)) || 1 : -passed
           eventBus.emit(CAMERA_TRAUMA_EVENT, ...PULSE_TRAUMA)
@@ -254,12 +254,12 @@ export default function MineWyrm(props: BossProps) {
       }
       const since = sinceCoil - beatAt
       const opens = COIL_BEATS[beat].heart
-      const lunge = headPose(head3, headFrom, beat, since, passed, WYRM_COIL.heartAhead / camera.projectionMatrix.elements[0])
+      const lunge = headPose(headNow, headFrom, beat, since, passed, WYRM_COIL.heartAhead / camera.projectionMatrix.elements[0])
       showOnly(retract, beatOpen(beat, since) ? beat + 1 : 0)
       root.rotation.set(0, 0, 0)
       root.updateMatrixWorld()
-      _d.copy(head3.at).applyMatrix4(_frame)
-      _face.copy(head3.back).applyMatrix4(_frame).sub(_cam)
+      _d.copy(headNow.at).applyMatrix4(_frame)
+      _face.copy(headNow.back).applyMatrix4(_frame).sub(_cam)
       // The heart turns to the last echo (it still hunts by sound), else to the rider, and swells on the tell.
       const heart = opens && parts.get(COIL_PARTS[beat][0])
       if (heart) {
