@@ -29,6 +29,7 @@ const SNAKE_LIGHT = /* glsl */ `
 `
 
 // Each shard (an instance, or the piece round `aShard`) draws out from her heart as she cracks, then tumbles and falls.
+// It turns after its instance matrix, whose uneven scale would shear it (#2341).
 const FALL = /* glsl */ `
 vec3 seed = aShard;
 #ifdef USE_INSTANCING
@@ -37,11 +38,13 @@ seed += instanceMatrix[3].xyz;
 vec3 dice = fract(sin(seed.yzx * 12.9 + seed.zxy * 78.2) * 437.5);
 float t = max(0.0, uFall - ${MEDUSA_DEFEAT.breakS} - 0.25 * dice.x);
 float turn = t * (dice.y - 0.5) * 9.0;
-transformed -= aShard;
-transformed.yz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * transformed.yz;
-transformed += aShard;
-#include <project_vertex>
-mvPosition += modelViewMatrix * vec4(seed * (0.05 * min(uFall, ${MEDUSA_DEFEAT.breakS}) + 2.0 * t * dice.z), 0.0);
+vec4 mvPosition = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+mvPosition = instanceMatrix * mvPosition;
+#endif
+mvPosition.yz = seed.yz + mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * (mvPosition.yz - seed.yz);
+mvPosition.xyz += seed * (0.05 * min(uFall, ${MEDUSA_DEFEAT.breakS}) + 2.0 * t * dice.z);
+mvPosition = modelViewMatrix * mvPosition;
 mvPosition.y -= 1300.0 * t * t;
 gl_Position = projectionMatrix * mvPosition;
 `
@@ -475,6 +478,9 @@ export const MEDUSA_CROWN_HEAD_GEO = mergePainted([
 ])
 
 export const MEDUSA_SNAKE_HEAD_MAT = medusaMaterial({ vertexColors: true, roughness: 0.4 }, 0.4, SNAKE_KEY)
+/** A shut or shot snake's colour over its own: only what can be shot is bright. */
+export const MEDUSA_SHUT_BRIGHT = 0.35
+export const MEDUSA_SHUT_HEAD_MAT = medusaMaterial({ vertexColors: true, roughness: 0.4, color: new THREE.Color().setScalar(MEDUSA_SHUT_BRIGHT) }, 0.4, SNAKE_KEY)
 
 /** A star outline over the Starr's points (unit outer radius, in its xy plane), which glows and turns in her tell. */
 export const MEDUSA_STAR_GLOW_GEO = (() => {
@@ -506,6 +512,7 @@ export const MEDUSA_WARMUP: readonly Warmable[] = [
   MEDUSA_GAZE_MAT,
   MEDUSA_SNAKE_MAT,
   MEDUSA_SNAKE_HEAD_MAT,
+  MEDUSA_SHUT_HEAD_MAT,
   MEDUSA_STAR_GLOW_MAT,
   MEDUSA_HUB_MAT,
 ]
