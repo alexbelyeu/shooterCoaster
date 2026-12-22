@@ -745,7 +745,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Bats, ghost lanterns and skeletons in a haunted mine',
     order: 10,
     biome: 'mine',
-    // 162 bats (12 of them roosting, each shot asleep for QUIET; 108 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4635) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413)
+    // 162 bats (12 of them roosting, each shot asleep for QUIET; 108 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413)
     maxScore: 162 * 15 + 12 * 10 + 108 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
@@ -763,7 +763,9 @@ const LEVELS: LevelConfig[] = [
     // shot the model player had, and the Wyrm never fell, #2028); more than the player can shoot (#1058). The miners and the ghosts
     // they free leave more alive in the drift and over the lake, so those flocks fly wider (`challenge` bunching, #1339). Two roosts (#1610) hang
     // under the drift's sets ahead as the car runs it (9 and 15 s, the second on free sets past the first's, #1636; at 11 and 15 s, before it kept off them, their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
-    ...withWavesAt(withWavesAt(paceLevel({
+    // The ride into the Wyrm (#2290): a ring at 35 s, then a flock its tell drives out of the roof (`COLONY_FLEES`), near enough
+    // that the car is past them by its first window, where any left would take the shots meant for its crystals.
+    ...withWavesAt(withWavesAt(withWavesAt(withWavesAt(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
@@ -783,13 +785,13 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 1, echo: true },
-        { type: 'bat', count: 14, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3, echo: true },
+        { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3, echo: true },
         // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
         // the line, every other one freeing a ghost lantern (#1338) as it does (`breakOut`, `biomes/mine/ghostShift.ts`).
         { type: 'ghostLantern', count: 6, waveLabel: "Shift's On!", breakOut: true, weight: 3 },
-        { type: 'bat', count: 8, waveLabel: 'Over the Lake!', formation: 'ring', formationSpread: 3.5, weight: 2, echo: true },
-        { type: 'bat', count: 8, formation: 'v', formationSpread: 4, weight: 2, echo: true },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 2, echo: true },
+        { type: 'bat', count: 6, waveLabel: 'Over the Lake!', formation: 'ring', formationSpread: 3.5, weight: 2, echo: true },
+        { type: 'bat', count: 6, formation: 'v', formationSpread: 4, weight: 2, echo: true },
+        { type: 'bat', count: 6, formation: 'ring', formationSpread: 4, weight: 2, echo: true },
         { type: 'bat', count: 6, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 1, echo: true },
         // Two rings of 8, not one of 16 (#1458): a ring's radius is its spread whatever its count, so sixteen on one
         // circle crowd an aim-assist circle and keep crossing it into the Wyrm's fight.
@@ -798,6 +800,8 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'mineWyrm',
     }), [41, 47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, weight: 1, echo: true }), ROOSTS_AT, { type: 'bat', count: 6, roost: true }),
+      [35], { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, weight: 1, echo: true }),
+      [36], { type: 'bat', count: 5, formation: 'ring', formationSpread: 2, formationOrigin: { ahead: 420, side: 0, up: 40 }, releasedBy: 'wyrm:stirs', weight: 1, echo: true }),
     starThresholds: STAR_SHARES,
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
     environment: { hasTrees: false, hasWater: false },
