@@ -1,4 +1,5 @@
 /** Combo-streak fireworks (#182): numbers, launch rules and burst patterns for `Fireworks.tsx`. Pure, for Node tests. */
+import { milestoneReached } from '@/combat/comboMilestones'
 import type { Vec3 } from '@/utils/vec3'
 
 /** The most rockets one frame's combo streaks launch. */
@@ -16,7 +17,7 @@ export const POINTS_PER_SLOT = SPARKS_PER_BURST * (1 + SPARK_GHOSTS) + TRAIL_POI
 /** Rocket flight, game seconds. */
 export const FLIGHT_S = 1.1
 export const STREAK_STEP = 5
-/** From this streak on, two go up at once. */
+/** From this streak on, two go up at once; a milestone (#2262) sends `MAX_ROCKETS`. */
 export const DOUBLE_FROM = 15
 /** The second rocket of a pair: launch delay, sideways spread of the pair (world units). */
 export const PAIR_DELAY_S = 0.3
@@ -71,6 +72,7 @@ export const WILLOW_COLORS: [string, string] = ['#ffcc55', '#ff7a2e']
 /** Rockets to launch for a kill that made the streak `combo` (0 for most kills). */
 export function rocketsForStreak(combo: number): number {
   if (!Number.isInteger(combo) || combo < STREAK_STEP || combo % STREAK_STEP !== 0) return 0
+  if (milestoneReached(combo - 1, combo) > 0) return MAX_ROCKETS
   return combo >= DOUBLE_FROM ? 2 : 1
 }
 

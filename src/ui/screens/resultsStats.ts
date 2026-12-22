@@ -1,5 +1,6 @@
 /** Pure numbers and lines behind the results board (no React / DOM, unit-tested). */
 import type { SfxEngine } from '@/audio/sfx'
+import { milestoneAt } from '@/combat/comboMilestones'
 import { starPrize, type PrizeKind } from './prizeShelf'
 
 export function accuracyPercent(hits: number, shotsFired: number): number | null {
@@ -15,6 +16,13 @@ export function formatAccuracy(hits: number, shotsFired: number): string {
 /** `×14`, the HUD's multiplier sign, or a dash for a run without a combo: the results line and the score card both say it so. */
 export function formatBestCombo(bestCombo: number): string {
   return bestCombo > 0 ? `×${bestCombo}` : '—'
+}
+
+/** "Best combo ×87, the 75 call": short enough for one line on a 360 px phone. */
+function bestComboLine(bestCombo: number): string {
+  if (!(bestCombo > 0)) return 'No combo this time'
+  const milestone = milestoneAt(bestCombo)
+  return `Best combo ${formatBestCombo(bestCombo)}${milestone > 0 ? `, the ${milestone} call` : ''}`
 }
 
 export function isNewRecord(score: number, previousBest: number): boolean {
@@ -73,7 +81,7 @@ export function runLines(run: RunLineInput): RunLine[] {
   const lines: RunLine[] = [
     { stat: 'hits', text: `${run.targetsHit} of ${run.totalEnemies} hit` },
     { stat: 'accuracy', text: pct === null ? 'Not a shot fired' : `${pct}% of shots on target` },
-    { stat: 'combo', text: run.bestCombo > 0 ? `Best combo ${formatBestCombo(run.bestCombo)}` : 'No combo this time' },
+    { stat: 'combo', text: bestComboLine(run.bestCombo) },
   ]
   const b = run.bystanders
   if (b && b.total > 0) lines.push({ stat: 'spared', text: `${Math.max(0, b.total - b.hit)} of ${b.total} ${b.noun} spared` })
