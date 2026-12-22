@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { VIEWMODEL_DEPTH_RANGE } from '@/core/cameraLayers'
+import { LUMA } from '@/canvas/post/colourGrade'
 import { WEAPONS } from './weapons/weaponTypes'
 
 // Model space: barrel along -Z, receiver centre at the origin, ~1.4 units long.
@@ -21,6 +22,27 @@ interface Part {
   color: THREE.Color
   pos: [number, number, number]
   rotX?: number
+}
+
+/** `aFace` on the barrel's cylinders: far from any edge. */
+const NO_EDGE = [1, 1, 2, 2] as const
+
+/** Per vertex: its place on its box face, then the face's size, in model units. */
+function faceAttribute(geo: THREE.BufferGeometry): THREE.BufferAttribute {
+  const { uv } = geo.attributes
+  const out = new Float32Array(uv.count * 4)
+  if (geo instanceof THREE.BoxGeometry) {
+    const { width: w, height: h, depth: d } = geo.parameters
+    // BoxGeometry's faces, 4 vertices each: +x, -x, +y, -y, +z, -z
+    const sizes = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]
+    for (let i = 0; i < uv.count; i++) {
+      const [su, sv] = sizes[Math.floor(i / 4)]
+      out.set([uv.getX(i) * su, uv.getY(i) * sv, su, sv], i * 4)
+    }
+  } else {
+    for (let i = 0; i < uv.count; i++) out.set(NO_EDGE, i * 4)
+  }
+  return new THREE.BufferAttribute(out, 4)
 }
 
 export function buildWeaponGeometry(): THREE.BufferGeometry {
@@ -50,6 +72,7 @@ export function buildWeaponGeometry(): THREE.BufferGeometry {
     const col = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) color.toArray(col, i * 3)
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+    geo.setAttribute('aFace', faceAttribute(geo))
     return geo
   })
   const merged = mergeGeometries(geos, false)
@@ -60,24 +83,66 @@ export function buildWeaponGeometry(): THREE.BufferGeometry {
   return merged
 }
 
-export function createWeaponMaterial(): THREE.MeshStandardMaterial {
+/**
+ * The gun's light floor (#2294), a `max` over the world's own light so well-lit worlds keep their look. The horizon's
+ * hue is taken at equal brightness, so a dark world lights the gun as well as a bright one.
+ */
+const FLOOR = {
+  /** Share of the horizon's hue in the light, the rest white, so the gun is never red on a red world. */
+  hue: 0.22,
+  /** Fill on the paint, and the least a black part gets (linear). */
+  fill: 0.6,
+  base: 0.012,
+  /** Extra share of the fill facing up, lost facing down, so the top reads apart from the side. */
+  fromAbove: 0.45,
+  /** The edge line's radiance (linear) and width (model units). */
+  edge: 0.075,
+  edgeWidth: 0.014,
+} as const
+
+const FLOOR_PARS = /* glsl */ `
+uniform vec3 uHorizon;
+varying vec4 vFace;
+`
+
+const FLOOR_APPLY = /* glsl */ `
+{
+  vec3 light = mix(vec3(1.0), uHorizon / max(dot(uHorizon, vec3(${LUMA.join()})), 1e-4), ${FLOOR.hue.toFixed(3)});
+  vec2 toEdge = min(vFace.xy, vFace.zw - vFace.xy);
+  float d = min(toEdge.x, toEdge.y);
+  float width = max(${FLOOR.edgeWidth.toFixed(3)}, 1.5 * fwidth(d));
+  float edge = 1.0 - smoothstep(0.2 * width, width, d);
+  edge = max(edge, pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0));
+  float fill = ${FLOOR.fill.toFixed(3)} * (1.0 + ${FLOOR.fromAbove.toFixed(3)} * normal.y);
+  outgoingLight = max(outgoingLight, light * (diffuseColor.rgb * fill + ${FLOOR.base.toFixed(3)} + edge * ${FLOOR.edge.toFixed(3)}));
+}
+#include <opaque_fragment>
+`
+
+/** `horizon` is read live: the owner keeps it on the scene's fog colour. */
+export function createWeaponMaterial(horizon: THREE.Color): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.42,
     metalness: 0.3,
-    // Floor so the gun never goes pure black in dark biomes / back-lit turns.
-    emissive: new THREE.Color('#1a1e26'),
     fog: false,
   })
   mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace(
-      '#include <project_vertex>',
-      /* glsl */ `#include <project_vertex>
+    shader.uniforms.uHorizon = { value: horizon }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 aFace;\nvarying vec4 vFace;')
+      .replace(
+        '#include <project_vertex>',
+        /* glsl */ `#include <project_vertex>
+      vFace = aFace;
       // Front of the depth range: draws over the world, still self-occludes.
       gl_Position.z = (gl_Position.z + gl_Position.w) * ${VIEWMODEL_DEPTH_RANGE.toFixed(3)} - gl_Position.w;`,
-    )
+      )
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${FLOOR_PARS}`)
+      .replace('#include <opaque_fragment>', FLOOR_APPLY)
   }
-  mat.customProgramCacheKey = () => 'sc-weapon-viewmodel-v1'
+  mat.customProgramCacheKey = () => 'sc-weapon-viewmodel-v2'
   return mat
 }
 
