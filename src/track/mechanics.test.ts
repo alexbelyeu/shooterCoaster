@@ -9,7 +9,7 @@ import { buildTrackGeometry } from './trackGeometry'
 import { getTrackDimensions } from './trackDimensions'
 import { dropPieceLength, trackGaps, withMechanics } from './mechanics'
 import { backwardsTurn, dropPiecePosition } from './mechanics.hot'
-import { buildMechanicsGeometry } from './mechanicsGeometry'
+import { buildDropGuideEdges, buildMechanicsGeometry } from './mechanicsGeometry'
 import { BEAT_TOLERANCE_SECONDS, buildRidePlan, RIDE_V2_DEFAULTS, type RidePlan } from './rideV2'
 import { planDistance, planSpeed, planStopShare, planTimeAt } from './rideV2.hot'
 import { rideModel, rideProfile } from './ridePhysics'
@@ -161,6 +161,19 @@ describe('drop track (#699)', () => {
     const geometry = buildMechanicsGeometry(ride.curve, table, [drop], dims, new THREE.Color(1, 0, 0))
     expect(geometry?.attributes.position.count).toBeGreaterThan(0)
     geometry?.dispose()
+  })
+
+  it('edges the guide posts a little outside them on every side (#2325)', () => {
+    const posts = buildMechanicsGeometry(ride.curve, table, [drop], dims, new THREE.Color(1, 0, 0))!
+    const edges = buildDropGuideEdges(ride.curve, drop, dims)
+    posts.computeBoundingBox()
+    edges.computeBoundingBox()
+    const inner = posts.boundingBox!
+    const outer = edges.boundingBox!
+    expect(outer.containsBox(inner)).toBe(true)
+    expect(outer.max.y - inner.max.y).toBeCloseTo(dims.eyeHeight * 0.014, 3)
+    posts.dispose()
+    edges.dispose()
   })
 })
 

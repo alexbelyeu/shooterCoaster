@@ -221,7 +221,7 @@ export default function TrackMesh({
       {breakableRails && breakable.length > 0 && <breakableRails.Mount geometry={geometry} spans={breakable} ranges={spanRanges} />}
       <SupportTowers curve={curve} table={table} dims={dims} groundFn={groundFn} gaps={gaps} />
       {mechanics?.length ? (
-        <RideMechanics curve={curve} table={table} mechanics={mechanics} dims={dims} color1={color1} color2={color2} trackMaterial={material} />
+        <RideMechanics curve={curve} table={table} mechanics={mechanics} dims={dims} color1={color1} color2={color2} glow={glow} trackMaterial={material} />
       ) : null}
       {table.tunnels?.length ? (
         <TrackTunnels curve={curve} table={table} trackScale={dims.trackScale} color1={color1} color2={color2} groundFn={tunnelGround} />

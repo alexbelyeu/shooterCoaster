@@ -5,7 +5,7 @@ import type { RideMechanic } from '@/types/level'
 import type { TrackCurve } from './curves/TrackCurve'
 import type { ArcTable } from './arcLength'
 import type { TrackDimensions } from './trackDimensions'
-import { buildDropPieceGeometry, buildMechanicsGeometry } from './mechanicsGeometry'
+import { buildDropGuideEdges, buildDropPieceGeometry, buildMechanicsGeometry } from './mechanicsGeometry'
 import { stationTint } from './stationGeometry'
 import { dropHeading, dropPiecePosition } from './mechanics.hot'
 import { dropPieceLength, junctionOf } from './mechanics'
@@ -21,6 +21,8 @@ interface RideMechanicsProps {
   dims: TrackDimensions
   color1: RGB
   color2: RGB
+  /** `TrackParams.glow`: a glowing track's drop towers have edges lit in `color2`. */
+  glow: number
   /** The rails' own material: the drop track's piece is a run of the same track. */
   trackMaterial: THREE.Material
 }
@@ -47,11 +49,19 @@ function DropPiece({ curve, table, drop, geometry, material, dims }: {
   return <mesh ref={ref} name="drop-piece" geometry={geometry} material={material} quaternion={rotation} />
 }
 
+function DropGuideEdges({ curve, drop, dims, color }: { curve: TrackCurve; drop: RideMechanic; dims: TrackDimensions; color: RGB }) {
+  const geometry = useMemo(() => buildDropGuideEdges(curve, drop, dims), [curve, drop, dims])
+  const material = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(...color), side: THREE.BackSide }), [color])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(() => () => material.dispose(), [material])
+  return <mesh name="drop-edges" geometry={geometry} material={material} />
+}
+
 /**
  * The track's special mechanics (#699): the station and its fins, the drop tracks' guides and pieces, the turntables, a
  * junction's switch sign (#702, the world's `TrackSwitch`; its branch's rails are `TrackMesh`'s).
  */
-export default function RideMechanics({ curve, table, mechanics, dims, color1, color2, trackMaterial }: RideMechanicsProps) {
+export default function RideMechanics({ curve, table, mechanics, dims, color1, color2, glow, trackMaterial }: RideMechanicsProps) {
   const { TrackSwitch } = useWorld()
   const structures = useMemo(
     () => buildMechanicsGeometry(curve, table, mechanics, dims, stationTint(color1, color2)),
@@ -71,6 +81,7 @@ export default function RideMechanics({ curve, table, mechanics, dims, color1, c
           <DropPiece key={i} curve={curve} table={table} drop={drop} geometry={piece} material={trackMaterial} dims={dims} />
         ))
         : null}
+      {glow > 0 && drops.map((drop, i) => <DropGuideEdges key={i} curve={curve} drop={drop} dims={dims} color={color2} />)}
       {TrackSwitch && mechanics.map((m, i) =>
         m.kind === 'junction' ? <TrackSwitch key={`switch-${i}`} main={curve} junction={junctionOf(curve, m)} eyeHeight={dims.eyeHeight} /> : null,
       )}
