@@ -116,7 +116,8 @@ describe("level 10's ride from the brief and its cave (#1341)", () => {
     const seconds = planTimeAt(plan, last.s) - planTimeAt(plan, first.s)
     expect(seconds).toBeGreaterThan(5)
     expect(seconds).toBeLessThan(8)
-    expect(planTimeAt(plan, first.s)).toBeGreaterThan(second('drift'))
+    // From the shaft's foot, as the car levels out (#2257): the miners waiting on it stay in the frame down the drop
+    expect(planTimeAt(plan, first.s)).toBeGreaterThan(second('drift') - 0.2)
     expect(planTimeAt(plan, last.s)).toBeLessThan(second('cavern'))
     for (const p of rail) expect(Math.abs(nearest(p).d - SIDE_RAIL.offset)).toBeLessThan(6)
   })
