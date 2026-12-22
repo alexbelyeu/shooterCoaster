@@ -13,10 +13,10 @@ type RGB = [number, number, number]
 
 const STEEL = '#9aa3ad'
 const FIN = '#d8893a'
-const TURNTABLE = '#3b3f45'
-/** A tow's rails' ends (#1888), in the fair's paint (`docs/art/PERSONALITY.md`): vermilion for the danger, on cream. */
+/** The fair's paint (`docs/art/PERSONALITY.md`): a tow's rails' ends (#1888) and a turntable's wedges (#2258: in dark steel its disc read as a hole in the lava). */
 const VERMILION = '#d9301f'
 const CREAM = '#f6e7c1'
+const TURNTABLE_WEDGES = 12
 const PENNANTS = ['#d9301f', '#e9b53d', '#63b7e6'] as const
 
 const point = new THREE.Vector3()
@@ -116,7 +116,11 @@ export function buildMechanicsGeometry(
     trackFrame(curve, t, point, forward, right, up)
     point.addScaledVector(up, dims.spineOffset - dims.eyeHeight * 0.1)
     matrix.makeBasis(right, up, forward).setPosition(point)
-    parts.push(paintedAt(new THREE.CylinderGeometry(dims.eyeHeight * 1.4, dims.eyeHeight * 1.4, dims.eyeHeight * 0.15, 24), TURNTABLE, matrix))
+    const radius = dims.eyeHeight * 1.4
+    const wedge = (2 * Math.PI) / TURNTABLE_WEDGES
+    for (let i = 0; i < TURNTABLE_WEDGES; i++) {
+      parts.push(paintedAt(new THREE.CylinderGeometry(radius, radius, dims.eyeHeight * 0.15, 2, 1, false, i * wedge, wedge), i % 2 ? CREAM : VERMILION, matrix))
+    }
   }
   for (const m of mechanics) {
     if (m.kind === 'station') parts.push(...station(curve, table, m, dims, tint))
