@@ -21,7 +21,7 @@ import { BASE_VERTICAL_FOV, MIN_HORIZONTAL_FOV } from '@/track/cameraFov.hot'
 import { EYE_HEIGHT } from '@/track/trackDimensions'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS } from './swimOrbit'
-import { bestOf, inViewScore, type NarrowView } from './narrowView'
+import { LOOK_EVERY_S, bestOf, stretchCost, type NarrowView, type OnScreen } from './narrowView'
 
 /**
  * Formation placement, pure. Slots are seeded at level load (so `spawnDigest` stays
@@ -514,47 +514,69 @@ export interface PlaceWaveInput {
   clearAir?: SpotClearer
   /** The screen's, when it is too narrow to see the wave as laid out. */
   narrow?: NarrowView
+  /** The enemies out already, which a narrow screen's wave is placed round. */
+  out?: readonly EnemyOut[]
 }
 
-/** World placements for a formation wave's slots, in slot order; on a narrow screen each group at the squeeze its view sees it best at. */
+/** World placements for a formation wave's slots, in slot order; on a narrow screen each group where its view needs it most. */
 export function placeFormationWave(input: PlaceWaveInput): Placement[] {
   const { slots, narrow } = input
   if (!narrow) return placeFormationAt(input, 1)
-  const tries = narrow.squeezes.map((squeeze) => placeFormationAt(input, squeeze))
   const groups = slots.reduce((n, s) => Math.max(n, s.group + 1), 0)
+  const step = groupStep(input.table, input.formation, groups, input.ride)
+  // A column stays in its tunnel.
+  const shifts = input.formation === 'column' ? [0] : narrow.shifts
+  const tries = shifts.flatMap((shift) => narrow.squeezes.map((squeeze) => placeFormationAt(input, squeeze, shift * step)))
   const chosen = pickInView(input, narrow, Array.from({ length: groups }, (_, group) =>
     tries.map((placed) => placed.filter((_p, i) => slots[i].group === group).map((p) => p.position))))
   return slots.map((slot, i) => tries[chosen[slot.group]][i])
 }
 
-/** Seconds between the looks a narrow screen's wave is judged by, and how long after its window the last is. */
-const LOOK_EVERY_S = 0.25
+/** How long after a wave's window its last look is. */
 const LOOK_PAST_S = 2
+/** The wave's own first look: its members are flying in before it. */
+const FIRST_LOOK = Math.ceil(ENTRY_SECONDS / LOOK_EVERY_S)
 
-/** For each part of a wave (a group, a trackside enemy) in turn, which try best fills the looks of its window with the parts already placed. */
+/** An enemy already out as a wave is placed: what a narrow screen's rider shoots besides it. */
+export interface EnemyOut {
+  position: Vec3
+  type: EnemyType
+}
+
+/** For each part of a wave (a group, a trackside enemy) in turn, which try leaves the rider the best stretch with the enemies already out and the wave's other parts. */
 function pickInView(
-  { table, riderIndex, type, groundFn, ride }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'type' | 'groundFn' | 'ride'>,
+  { table, riderIndex, type, groundFn, ride, out = [] }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'type' | 'groundFn' | 'ride' | 'out'>,
   narrow: NarrowView, parts: readonly (readonly (readonly Vec3[])[])[],
 ): number[] {
   const { riddenAfter, seconds = 0, trackScale, inPlace } = ride
-  const reach = maxReadableDistance(type)
   const looks: RiderFrame[] = []
-  for (let t = inPlace ? 0 : ENTRY_SECONDS; riddenAfter && t <= seconds + LOOK_PAST_S; t += LOOK_EVERY_S) {
+  for (let t = 0; riddenAfter && t <= seconds + LOOK_PAST_S; t += LOOK_EVERY_S) {
     looks.push(riderFrame(table, indexAhead(table, riderIndex, riddenAfter(t)), trackScale))
   }
-  let seen = looks.map(() => 0)
-  return parts.map((tries) => {
-    const counts = tries.map((spots) => looks.map((look, i) => seen[i] + spots.filter((p) =>
-      inFrustum(look, p, reach, narrow.tanAcross, narrow.tanUp) && terrainClear(look.eye, p, groundFn)).length))
-    const best = bestOf(counts.map(inViewScore))
-    seen = counts[best]
-    return best
-  })
+  const first = inPlace ? 0 : FIRST_LOOK
+  const seenBy = (p: Vec3, of: EnemyType, from: number) => {
+    const reach = maxReadableDistance(of)
+    return looks.map((look, i): OnScreen | null => {
+      if (i < from || !inFrustum(look, p, reach, narrow.tanAcross, narrow.tanUp) || !terrainClear(look.eye, p, groundFn)) return null
+      const d = sub(p, look.eye)
+      const depth = dot(d, look.dir)
+      return { across: dot(d, look.right) / depth, up: dot(d, look.up) / depth }
+    })
+  }
+  const there = out.map((e) => seenBy(e.position, e.type, 0)).filter((row) => row.some(Boolean))
+  const seen = parts.map((tries) => tries.map((spots) => spots.map((p) => seenBy(p, type, first))))
+  const chosen = parts.map(() => 0)
+  for (let k = 0; k < parts.length; k++) {
+    const others = [...there, ...seen.flatMap((tries, j) => (j === k ? [] : tries[chosen[j]]))]
+    chosen[k] = bestOf(seen[k].map((rows) => -stretchCost([...others, ...rows], narrow.tanUp)))
+  }
+  return chosen
 }
 
-/** The wave with its sideways offsets drawn in to `squeeze` of themselves. */
-function placeFormationAt(input: PlaceWaveInput, squeeze: number): Placement[] {
-  const { table, riderIndex, camera, formation, type, groundFn, ride, bounds, clearAir } = input
+/** The wave with its sideways offsets drawn in to `squeeze` of themselves, its groups framed `shift` further along the ride. */
+function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Placement[] {
+  const { table, riderIndex, camera, formation, type, groundFn, bounds, clearAir } = input
+  const ride = shift ? { ...input.ride, entry: Math.max(0, input.ride.entry + shift) } : input.ride
   const slots = squeeze === 1 ? input.slots : input.slots.map((s) => ({ ...s, local: { ...s.local, x: s.local.x * squeeze } }))
   const laidOut = input.origin ?? FORMATIONS[formation].origin
   const origin = { ...laidOut, side: laidOut.side * squeeze }
@@ -804,9 +826,11 @@ export interface PlaceTracksideInput {
   clearGround?: SpotClearer
   /** The screen's, when it is too narrow to see the wave as laid out. */
   narrow?: NarrowView
+  /** The enemies out already, which a narrow screen's wave is placed round. */
+  out?: readonly EnemyOut[]
 }
 
-export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, slots, ride, bounds, keepOff = [], clearGround, narrow }: PlaceTracksideInput): Vec3[] {
+export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, slots, ride, bounds, keepOff = [], clearGround, narrow, out }: PlaceTracksideInput): Vec3[] {
   const { surface, roam = 0 } = ENEMY_PLACEMENT[type]
   const reach = maxReadableDistance(type)
   const { sideMin } = tracksideBand(surface)
@@ -819,8 +843,8 @@ export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, 
       ? clearGround(settle(p, surface, groundFn), (q) => eyesSeeing(table, riderIndex, at.ahead, settle(q, surface, groundFn), reach, ride.trackScale, groundFn))
       : p
     const placed = outsideNearField(settle(open, surface, groundFn), camera)
-    const out = surface === 'ground' ? groundedOutsideNearField(placed, camera, groundFn) : placed
-    return bounds && !insideBounds(out, bounds) ? settle(clampToBounds(out, bounds), surface, groundFn) : out
+    const clear = surface === 'ground' ? groundedOutsideNearField(placed, camera, groundFn) : placed
+    return bounds && !insideBounds(clear, bounds) ? settle(clampToBounds(clear, bounds), surface, groundFn) : clear
   }
   // Its search already looks across the track, so the mirrored tries would find the same spots.
   const squeezes = narrow ? narrow.squeezes.filter((k) => k > 0) : [1]
@@ -829,7 +853,7 @@ export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, 
     return squeezes.map((k) => placeAt(ahead, k === 1 ? slot.side : Math.sign(slot.side) * (sideMin + (Math.abs(slot.side) - sideMin) * k)))
   })
   if (!narrow) return tries.map(([laidOut]) => laidOut)
-  const chosen = pickInView({ table, riderIndex, type, groundFn, ride }, narrow, tries.map((spots) => spots.map((p) => [p])))
+  const chosen = pickInView({ table, riderIndex, type, groundFn, ride, out }, narrow, tries.map((spots) => spots.map((p) => [p])))
   return tries.map((spots, i) => spots[chosen[i]])
 }
 
