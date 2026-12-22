@@ -76,11 +76,12 @@ const RUBBLE: BossProjectileKind = {
 /**
  * Jungle Ruins finale (#1180): a carved stone colossus tears out of a buried temple dead ahead of the finale's straight
  * (`GUARDIAN_SITE`) and leans over the track. Shoot its gold glyphs, chest then eyes, each open only between its slams; the
- * rubble each slam hurls is a bonus kill. Its chest broken, it wades in and tears up again far nearer for its eyes (#2289). Swallowed (#1419): with its eyes broken it drops its head across the rails at the
- * straight's end (`guardianThroat.ts`) and the car rides into its mouth, its heart glowing in the back of its throat. Beaten
- * there, it cracks round the car, wrenches its head back off the rails and topples back into the ground (#2004); missed, it
- * sinks away and rears up at its site, its heart on its brow. Beaten standing, it crumbles into the ground. A cloud of dust
- * rolls out over the ride either way, and the run ends on its fall (`endsRun`).
+ * rubble each slam hurls is a bonus kill. Its chest broken, it wades in and tears up again far nearer for its eyes (#2289).
+ * Swallowed (#1419): with its eyes broken it drops its head across the rails at the straight's end (`guardianThroat.ts`) and
+ * the car rides into its mouth, its heart glowing in the back of its throat. Beaten there, it cracks round the car, wrenches
+ * its head back off the rails and topples back into the ground (#2004); missed, it sinks away and rears up at its site, its
+ * heart on its brow. Beaten standing, it crumbles into the ground. A cloud of dust rolls out over the ride either way, and
+ * the run ends on its fall (`endsRun`).
  */
 export default function TempleGuardian(props: BossProps) {
   const { id, groundFn, active, track } = props
@@ -173,7 +174,7 @@ export default function TempleGuardian(props: BossProps) {
       for (const target of getCollisionTargets()) if (target.id === heartKey) target.radiusSq = radius * radius
       const heart = parts.get(HEART)
       if (heart && heartOnBrow(stance, down)) {
-        heart.position.set(B.brow[0], B.brow[1], B.brow[2])
+        heart.position.fromArray(B.brow)
         heart.scale.setScalar(HEART_REARED_SCALE)
       }
 
@@ -218,7 +219,7 @@ export default function TempleGuardian(props: BossProps) {
         const arm = armRefs.current[i]
         if (!arm) continue
         arm.rotation.x = ARM_REST + raise * (ARM_RAISED - ARM_REST)
-        arm.rotation.z = SIDES[i] * (0.12 + 0.1 * Math.max(0, raise))
+        arm.rotation.z = SIDES[i] * (0.12 + 0.1 * raise)
       }
 
       // A slam's impact: the ground jolts, dust bursts off its fists and each fist hurls a block at the rider.
@@ -243,12 +244,12 @@ export default function TempleGuardian(props: BossProps) {
       if (!fighting && !broke && sinceDefeat >= (downAtDefeat ? GUARDIAN_THROAT_DEFEAT.recoilS : GUARDIAN_DEFEAT.breakS)) {
         broke = true
         const points = downAtDefeat ? GUARDIAN_THROAT_BREAK_POINTS : GUARDIAN_BREAK_POINTS
-        for (const p of points) burst(_p.set(p[0], p[1], p[2]).applyMatrix4(root.matrixWorld), GUARDIAN_BREAK_DEATH_STYLE)
+        for (const p of points) burst(_p.fromArray(p).applyMatrix4(root.matrixWorld), GUARDIAN_BREAK_DEATH_STYLE)
         eventBus.emit(CAMERA_TRAUMA_EVENT, BREAK_TRAUMA[0], BREAK_TRAUMA[1])
       }
       if (!fighting && !dusted && sinceDefeat >= GUARDIAN_DEFEAT.dustS) {
         dusted = true
-        if (downAtDefeat) _from.set(B.head[0], B.head[1], B.head[2]).applyMatrix4(root.matrixWorld)
+        if (downAtDefeat) _from.fromArray(B.head).applyMatrix4(root.matrixWorld)
         else _from.set(x, groundY + 200, z)
         for (const f of downAtDefeat ? GUARDIAN_THROAT_DUST_ALONG : GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }

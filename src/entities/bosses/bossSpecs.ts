@@ -267,7 +267,7 @@ export const GUARDIAN_RUBBLE = { score: 20, max: 16, radius: 70 } as const
 /**
  * The chest glyphs, then the eyes, each shut while it slams (`guardianShut`, #1059), then the heart in its throat once its head
  * is down across the rails (#1419). The chest falls to four hits, so it wades in (#2289, `GUARDIAN_NEAR`) early in the
- * straight; the 24 in all are a fight of 13 to 16 s at the pacing step's `PLAYER_HITS_PER_SECOND`, and a 2 hits/s player's
+ * straight; the 22 in all are a fight of 13 to 16 s at the pacing step's `PLAYER_HITS_PER_SECOND`, and a 2 hits/s player's
  * eyes break in time for the throat and its heart before it rears.
  * The run ends on its fall (#2004).
  */
@@ -281,7 +281,7 @@ export const TEMPLE_GUARDIAN: BossSpec = {
     guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 4, 1),
     guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 4, 1),
     // Radius 30 is `GUARDIAN_HEART_RADIUS.throat` (guardianMotion.test.ts holds them equal).
-    guardianGlyph('heart', GUARDIAN_BODY.heart, 1, 30, 12, 2, 0),
+    guardianGlyph('heart', GUARDIAN_BODY.heart, 1, 30, 10, 2, 0),
   ],
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },
   endsRun: true,

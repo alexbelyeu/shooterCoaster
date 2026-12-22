@@ -85,10 +85,7 @@ export const GUARDIAN_BODY_GEO = mergePainted([
   // The temple's top tier it tears out of, worn round its chest, broken at the corners.
   block([1000, 90, 560], [0, 45, 0], [0, 0, 0], TEMPLE_STONE),
   block([840, 70, 470], [0, 125, -10], [0, 0, 0], TEMPLE_STONE),
-  ...SIDES.flatMap((side) => [
-    block([140, 90, 120], [side * 450, 120, 230], [0.2, side * 0.4, side * 0.3], TEMPLE_STONE),
-    block([110, 70, 100], [side * 300, 180, 250], [-0.3, side * 0.2, side * 0.5], TEMPLE_STONE),
-  ]),
+  ...SIDES.map((side) => block([140, 90, 120], [side * 450, 120, 230], [0.2, side * 0.4, side * 0.3], TEMPLE_STONE)),
   // Torso and its carved chest plate.
   block([620, 300, 330], [0, 260, 0]),
   block([560, 230, 40], [0, 225, 165]),
