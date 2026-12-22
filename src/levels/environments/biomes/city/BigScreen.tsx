@@ -19,6 +19,7 @@ import {
   type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
 import { LANDMARK_SITE } from './config'
+import { HASH } from './cityShaders'
 import { useDispose } from '../../shared/useDispose'
 
 /**
@@ -27,7 +28,7 @@ import { useDispose } from '../../shared/useDispose'
  */
 const FEED_LAYER = 4
 /** The track, the ground, the towers and their neon: what the drone's camera sees round the car. */
-const FEED_MESHES = new Set(['track', 'track-towers', 'track-footings', 'terrain', 'city-towers', 'city-neon', 'hero-tower', 'hero-neon'])
+const FEED_MESHES = new Set(['track', 'track-towers', 'track-footings', 'terrain', 'city-towers', 'city-neon', 'hero-towers', 'hero-neon'])
 const MAX_DRONES = 64
 /** The lower third's canvas: the still card on top (256 × 128), the lower third's strip under it (256 × 32). */
 const CARD = { width: 256, face: 128, strip: 32 } as const
@@ -93,7 +94,8 @@ function drawCard(canvas: HTMLCanvasElement, score: number): void {
   g.fillText(score.toLocaleString('en-US'), width - 12, y + (strip - 8) / 2 + 1)
 }
 
-const vertexShader = /* glsl */ `
+/** A quad with its `vUv`: the screen's and Grid Down's arc's. */
+export const quadVertex = /* glsl */ `
 varying vec2 vUv;
 void main() {
   vUv = uv;
@@ -106,10 +108,9 @@ uniform sampler2D feed;
 uniform sampler2D card;
 uniform float mode;
 uniform float time;
-uniform float strip;
-uniform float gain;
 varying vec2 vUv;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+${HASH}
+const float strip = ${STRIP_SHARE.toFixed(4)};
 void main() {
   if (!gl_FrontFacing) {
     gl_FragColor = vec4(0.03, 0.03, 0.04, 1.0);
@@ -119,18 +120,18 @@ void main() {
   if (mode < 0.5) {
     picture = texture2D(feed, vUv).rgb;
   } else if (mode < 1.5) {
-    float n = hash(floor(vUv * vec2(96.0, 54.0)) + floor(time * 24.0));
+    float n = cityHash(floor(vUv * vec2(96.0, 54.0)) + floor(time * 24.0));
     float roll = smoothstep(0.0, 0.08, abs(fract(vUv.y - time * 0.7) - 0.5));
     picture = vec3(n * (0.45 + 0.55 * roll));
   } else {
     picture = texture2D(card, vec2(vUv.x, strip + vUv.y * (1.0 - strip))).rgb;
   }
-  picture *= 0.86 + 0.14 * sin(vUv.y * 108.0 * 3.14159);
+  picture *= 0.86 + 0.14 * sin(vUv.y * 339.0);
   if (vUv.y < strip) {
     vec4 third = texture2D(card, vUv);
     picture = mix(picture, third.rgb, third.a);
   }
-  gl_FragColor = vec4(picture * gain, 1.0);
+  gl_FragColor = vec4(picture * 1.25, 1.0);
 }`
 
 /**
@@ -172,10 +173,8 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       card: { value: card },
       mode: { value: MODE.card },
       time: { value: 0 },
-      strip: { value: STRIP_SHARE },
-      gain: { value: 1.25 },
     }
-    const material = new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.DoubleSide })
+    const material = new THREE.ShaderMaterial({ uniforms, vertexShader: quadVertex, fragmentShader, side: THREE.DoubleSide })
     const geometry = new THREE.PlaneGeometry(BIG_SCREEN.width, BIG_SCREEN.height)
     return { target, canvas, card, camera, car, material, geometry, uniforms }
   })

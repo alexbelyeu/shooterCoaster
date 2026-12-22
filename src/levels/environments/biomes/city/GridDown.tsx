@@ -8,9 +8,11 @@ import type { BossDefeatedEvent, BossHitEvent } from '@/entities/bosses/BossBase
 import type { ArcTable } from '@/track/arcLength'
 import { DUSK } from '../../shared/dusk'
 import { trackExtent } from '../../shared/trackScatter'
+import { quadVertex } from './BigScreen'
 import { CITY_REACH } from './cityLayout'
-import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, litShare, LOCKDOWN_AT, RELIGHT, relightDistrict, stepGrid } from './grid'
-import { LIVE_GRID, LOCKDOWN_AGE, resetGrid, writeGridUniforms } from './gridLights'
+import { STREET_GRID } from './config'
+import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, LOCKDOWN_AT, RELIGHT, relightDistrict, stepGrid } from './grid'
+import { LIVE_GRID, liveLitAt, LOCKDOWN_AGE, resetGrid, writeGridUniforms } from './gridLights'
 import { useDispose } from '../../shared/useDispose'
 
 /** The arc's quad (units across) at the substation, ~1500 from the crest: the flash and its sparks. */
@@ -18,21 +20,14 @@ const ARC_SIZE = 520
 /** How far past white the arc burns at its peak, for the bloom. */
 const ARC_GAIN = 6
 
-const arcVertex = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv * 2.0 - 1.0;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`
-
 // A blue-white core and a burst of spark streaks round it, all scaled by the strike's envelope
 const arcFragment = /* glsl */ `
 uniform float uFlash;
 varying vec2 vUv;
 void main() {
-  float r = length(vUv);
-  float a = atan(vUv.y, vUv.x);
+  vec2 p = vUv * 2.0 - 1.0;
+  float r = length(p);
+  float a = atan(p.y, p.x);
   float core = exp(-r * r * 40.0) + 0.35 * exp(-r * r * 6.0);
   float rays = pow(abs(cos(a * 5.0 + 0.7)) * abs(cos(a * 3.0 - 1.3)), 24.0) * smoothstep(1.0, 0.1, r) * step(0.08, r);
   float glow = (core + rays * 0.8) * uFlash * ${ARC_GAIN.toFixed(1)};
@@ -49,14 +44,17 @@ void main() {
  */
 export default function GridDown({ track }: { track: ArcTable }) {
   const reach = useMemo(() => trackExtent(track) * CITY_REACH, [track])
-  useEffect(() => layoutDistricts(LIVE_GRID, reach), [reach])
+  useEffect(() => {
+    layoutDistricts(LIVE_GRID, reach)
+    if (isE2E) e2eGrid.city = { litAt: liveLitAt, pitch: STREET_GRID.pitch, reach }
+  }, [reach])
   const fell = useRef<{ at: number; x: number; z: number } | null>(null)
   const lastT = useRef<number | null>(null)
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
         uniforms: { uFlash: { value: 0 } },
-        vertexShader: arcVertex,
+        vertexShader: quadVertex,
         fragmentShader: arcFragment,
         blending: THREE.AdditiveBlending,
         transparent: true,
@@ -90,7 +88,7 @@ export default function GridDown({ track }: { track: ArcTable }) {
     () => () => {
       resetGrid()
       DUSK.value = 0
-      if (isE2E) e2eGrid.mounted = false
+      if (isE2E) e2eGrid.city = null
     },
     [],
   )
@@ -117,8 +115,6 @@ export default function GridDown({ track }: { track: ArcTable }) {
     if (lastT.current !== null && lastT.current < GRID_DOWN.at && t >= GRID_DOWN.at) eventBus.emit('wave:announce', GRID_DOWN.label)
     lastT.current = t
     if (isE2E) {
-      e2eGrid.mounted = true
-      e2eGrid.litShare = litShare(LIVE_GRID, reach)
       e2eGrid.dusk = DUSK.value
       e2eGrid.flash = flash
       e2eGrid.relit = f !== null

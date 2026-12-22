@@ -14,7 +14,7 @@ import { SNOWBALLED } from '@/levels/scoring'
 import { FROST_SMEAR_EVENT } from '@/ui/hud/SnowSplat'
 import type { KillBonus } from './killPop'
 import {
-  AMMO_STAGE, ammoPose, createAmmo, endThrow, inFlight, joinAmmo, leaveAmmo, postAmmo, takeSplat, type CameraFrame,
+  AMMO_STAGE, THROWING, ammoPose, createAmmo, endThrow, inFlight, joinAmmo, leaveAmmo, postAmmo, takeSplat, type CameraFrame,
 } from './bruteThrow.hot'
 import { SNOWMAN_ARM_GEO, SNOWMAN_GEO, SNOWMAN_MAT, SNOWMAN_SHOULDER } from './arcticEnemyAssets'
 import { snowWobble } from './snowFamily'
@@ -60,7 +60,8 @@ export default function Snowman(props: EnemyProps) {
         const stage = ammoPose(ammo, time, cam, heightFn(mesh.position.x, mesh.position.z) + 26, _pose)
         // Before the spent return: a long frame that carries it past the camera and out still splats.
         if (takeSplat(ammo)) {
-          breakCombo()
+          // One thrown before the boss's tell lands as its fight opens: it smears the view, but the chain rides on (#2321).
+          if (!THROWING.held) breakCombo()
           eventBus.emit(FROST_SMEAR_EVENT, ammo.side)
         }
         if (stage === AMMO_STAGE.spent) return 'escaped'
