@@ -30,9 +30,11 @@ import {
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, behind, dragAlong, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
-  segmentRadius, slamImpactBetween, spotAt, surfacing, tentacleFrame, tippedEye, turnToward, UNDER_EYE,
+  armsLetGo, behind, dragAlong, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
+  segmentRadius, sideShare, slamImpactBetween, spotAt, surfacing, tentacleFrame, tippedEye, turnToward, UNDER_EYE,
 } from './krakenMotion.hot'
+import { isNarrow } from './bossAim.hot'
+import { smooth } from './bossCycle.hot'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const T = KRAKEN_TENTACLE
@@ -202,6 +204,8 @@ export default function Kraken(props: BossProps) {
       underDone: false,
       /** How far it has surfaced at the climb out (`surfacing`). */
       rise: 0,
+      /** Its eye along the stretch, `UNDER.lead` ahead of the rider until it is beaten (`fallAlong`). */
+      eyeAlong: 0,
       /** Seconds the rider has been under the sea with the head there: the eye's open / shut cycle. */
       underT: 0,
       /** Free the Whale (#1380): the freed whale's ram has set off (#1486), `ramT` its own clock on the eye's. */
@@ -211,6 +215,8 @@ export default function Kraken(props: BossProps) {
       lastAlong: -Infinity,
       taken: tentacles.map((r) => r.spot),
       noTaken: [] as Spot[],
+      /** `SpotInput.viewHalf`. */
+      viewHalf: Infinity,
       chain: createChain(),
       tentacle: { emerge: 0, bend: 0, yaw: 0 } as TentacleFrame,
       headPose: { emerge: 0, y: 0 } as HeadFrame,
@@ -234,6 +240,7 @@ export default function Kraken(props: BossProps) {
         // A tentacle's own old spot is in the list too: it surfaces somewhere new.
         taken: kind === 'tentacle' ? sim.taken : sim.noTaken,
         avoid: world.avoid,
+        viewHalf: sim.viewHalf,
       }
       const sea = MAELSTROM_NOW
       const fromEye = kind === 'tentacle' && !sim.eyeTried && sea.radius > 0 && spotAt(run.spot, input, sea.x, sea.z)
@@ -254,11 +261,12 @@ export default function Kraken(props: BossProps) {
     run.tau += dt
     if (run.tau < run.sinkAt && run.tau > upMin) {
       const { x, z } = run.spot
-      if (behind(x, z, _camXZ, _fwd.x, _fwd.z) || Math.hypot(x - _cam.x, z - _cam.z) > LEFT_BEHIND) run.sinkAt = run.tau
+      const outOfNarrow = sideShare(_camXZ, _fwd.x, _fwd.z, sim.viewHalf, x, z, 0) > 1
+      if (outOfNarrow || behind(x, z, _camXZ, _fwd.x, _fwd.z) || Math.hypot(x - _cam.x, z - _cam.z) > LEFT_BEHIND) run.sinkAt = run.tau
     }
     if (!alive) run.sinkAt = Math.min(run.sinkAt, run.tau)
     return run.tau < run.sinkAt + run.sinkS
-  }, [])
+  }, [sim])
 
   const move = useCallback(
     ({ root, parts, camera, state, dt, age, sinceDefeat, retract, forfeit }: BossFrame) => {
@@ -275,6 +283,7 @@ export default function Kraken(props: BossProps) {
       _camXZ.x = _cam.x
       _camXZ.y = _cam.y
       _camXZ.z = _cam.z
+      sim.viewHalf = isNarrow(camera) ? 1 / camera.projectionMatrix.elements[0] : Infinity
 
       const span = world.span
       const along = span ? dragAlong(span, _cam.x, _cam.z) : -Infinity
@@ -315,7 +324,8 @@ export default function Kraken(props: BossProps) {
             headRun.tau = 0
             headRun.sinkAt = Infinity
             sim.rise = surfacing(span, along)
-            headUnder(_under, span, Math.max(along + UNDER.lead, UNDER.lead / 2), sim.rise)
+            sim.eyeAlong = Math.max(along + UNDER.lead, UNDER.lead / 2)
+            headUnder(_under, span, sim.eyeAlong, sim.rise)
             headRun.spot.x = _under.x
             headRun.spot.z = _under.z
             root.position.set(_under.x, 0, _under.z)
@@ -327,9 +337,10 @@ export default function Kraken(props: BossProps) {
         }
       } else if (sim.under && span) {
         headRun.tau += dt
-        // It keeps its lead as it falls too, still stepping off the rails' line if the rider is climbing out (#2075).
+        // Beaten, it drops back and in to the rails' line as it sinks (#2287), still tipping up if the rider is climbing out (#2075).
         sim.rise = surfacing(span, along)
-        headUnder(_under, span, Math.max(along + UNDER.lead, UNDER.lead / 2), sim.rise)
+        sim.eyeAlong = eyeAlive ? Math.max(along + UNDER.lead, UNDER.lead / 2) : fallAlong(sim.eyeAlong, dt)
+        headUnder(_under, span, sim.eyeAlong, sim.rise, eyeAlive ? 0 : smooth((headRun.tau - headRun.sinkAt) / headRun.sinkS))
         headRun.spot.x = _under.x
         headRun.spot.z = _under.z
         root.position.set(_under.x, 0, _under.z)
