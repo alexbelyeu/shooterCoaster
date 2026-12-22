@@ -197,9 +197,17 @@ describe.each(worlds.map((w) => [w.level.id, w] as const))('%s formation waves',
     }
   })
 
+  it.each(waves.filter((w) => ENEMY_PLACEMENT[w.type].surface === 'ground').map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: a ground pest hangs at its height only when its formation gives one (#2260)', (_name, wave) => {
+    const formation = wave.formation as ChoreographedFormation
+    const slots = formationSlots(formation, wave.count, createRng(1337))
+    const riderIndex = Math.round(0.7 * (table.count - 1))
+    const placed = placeFormationWave({ table, riderIndex, camera: trackPoint(table, riderIndex), formation, origin: wave.formationOrigin, type: wave.type, groundFn, slots, ride: rideFor(wave), bounds })
+    for (const { position, floor } of placed) expect(floor?.y).toBe(wave.formationOrigin?.up ? position.y : undefined)
+  })
+
   // Skips `releasedBy` waves on purpose, not to loosen the guard: such a wave is placed from where the car is when its event comes
-  // (level 6's stare rats under the Medusa's drag, level 5's Eruption), never from a turn, so there is no turn view to check it
-  // against. The ride review checks those in its frames instead (`stone pests:` for the stare rats).
+  // (level 6's stare pests under the Medusa's drag, level 5's Eruption), never from a turn, so there is no turn view to check it
+  // against. The ride review checks those in its frames instead (`stone pests:` for the stare pests).
   it.each(waves.filter((w) => !w.releasedBy).map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: activated on a turn, each group lands inside the view the rider has when it gets there', (_name, wave) => {
     const formation = wave.formation as ChoreographedFormation
     const slots = formationSlots(formation, wave.count, createRng(1337))

@@ -169,12 +169,13 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
       radiusSq: DUNE_SLIP.hitRadius ** 2,
       onHit: () => {
         const s = state.current
-        if (!s.armed) return
+        if (!s.armed) return false
         s.armed = false
         s.registered = false
         age.current = 0
         unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
         sfx().duneSlip(placeSound(at))
+        return true
       },
     }
   }, [site, crestY])

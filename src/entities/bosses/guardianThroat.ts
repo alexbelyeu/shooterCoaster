@@ -27,6 +27,13 @@ export const GUARDIAN_THROAT = {
   endMargin: 20,
 } as const
 
+/**
+ * Its mouth at the lips (#2130), in the same frame: the opening a rounded rectangle (a superellipse of power `round`) round the
+ * rails, `rx` by `ry` about `cy`, the lips `lip` thick and standing `depth` proud of `mouthZ`, their carved bead `bead` inside
+ * the opening. It narrows to the throat behind the lips; the opening keeps clear of the car as the throat does.
+ */
+export const GUARDIAN_MAW = { rx: 178, ry: 42, cy: 412, lip: 30, depth: 60, round: 4, bead: 3 } as const
+
 export interface ThroatPose {
   x: number
   y: number

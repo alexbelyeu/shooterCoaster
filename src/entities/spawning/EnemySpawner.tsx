@@ -529,7 +529,7 @@ export default function EnemySpawner({
       })
       return members.map((e, i) => {
         const p = placed[i]
-        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, orbit: orbit?.(p.position, e.id), scale: wave.scale }]
+        return [e.id, { position: toVector3(p.position), entry: { from: p.from, spin: p.spin, seconds: p.entrySeconds }, motion: p.motion, floor: p.floor, orbit: orbit?.(p.position, e.id), scale: wave.scale }]
       })
     },
     [groundFn, bounds, keepOff, clearAir, clearGround, walls, runSeed, darkSections, perch, slip, roost, roosts, breakOut, bridge, pads, trackScale, spill, surf, planWake],

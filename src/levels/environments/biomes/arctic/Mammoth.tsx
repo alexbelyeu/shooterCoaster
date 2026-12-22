@@ -218,16 +218,19 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       radiusSq: BLOCK_SIZE.hitRadius ** 2,
       onHit: () => {
         const at = placeSound(run.centre)
+        const t = levelSeconds()
+        const open = iceOpen(run.state, t)
         run.shake = 1
-        if (!crack(run.state, levelSeconds())) {
+        if (!crack(run.state, t)) {
           sfx().hit(1, at)
-          return
+          return open
         }
         unregisterCollisionTarget(ICE_BLOCK_ID)
         run.iceUp = false
         getExplosionPool()?.explode(run.centre, SNOW_BURST_DEATH_STYLE)
         sfx().kill(1, 'shatter', at)
         sfx().bossArrival(at)
+        return true
       },
     }),
     [run],
