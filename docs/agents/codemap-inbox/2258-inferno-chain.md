@@ -1,2 +1,2 @@
-- `src/levels/LevelRegistry.ts`: level 5's golem lines and drakes alternate from 27 s, with two drake `v`s at 34 and 35 s (`TELL_DRAKES`, `withWavesAt`), so a 5x chain reaches the Titan's tell (#2258). Its caught bombs burst before that tell: `biomes/volcanic/lavaBomb.test.ts`.
+- `src/levels/LevelRegistry.ts`: level 5's golem lines and drakes alternate from 27 s, the last drakes at 33 s placed over the turn to the turntable (`TELL_DRAKES`), so a 5x chain reaches the Titan's tell (#2258). Its caught bombs burst before that tell: `biomes/volcanic/lavaBomb.test.ts`.
 - `src/track/`: a turntable's disc is painted in cream and vermilion wedges (`mechanicsGeometry.ts` `TURNTABLE_WEDGES`, #2258); dark steel read as a hole in level 5's lava.
