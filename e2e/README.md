@@ -497,7 +497,8 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   `phone`, `phone-mid` and `phone-late` (#2288, also `extra`) play the `pacing` parts' levels again at 390x844 and end their log with a table: nothing
   shootable, longest gap, killed, central boss windows and chain losses per level (`rideFigures.mjs` `figuresTable`; whole in `pacing.json`). They hold no
   ceiling, and the verdict leaves them out, so a broken one only warns. Locally: `node e2e/smoke.mjs --steps pacing --levels <id> --phone`.
-  Compare a phone figure with another nightly's: the ride review steps every 0.1 s, these every 0.5 s.
+  Compare a phone figure only with another nightly's: these runs sample every 0.5 s and the review every 0.1 s, and on 22 Dec level 1 read 23% with nothing
+  shootable here, 35% in the review (level 9: 7%, 19%).
   The parts check out **the commit production serves** (the `prod-ref` job, `scripts/deployedRef.cjs`: the newest `Production`
   deployment whose newest status is `success`; main's head if none is found), not main's head: production deploys once a day,
   so main's newer checks would otherwise run against an older build and fail on what it never had (#1074). A fix to a check
