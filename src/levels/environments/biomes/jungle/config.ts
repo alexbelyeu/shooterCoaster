@@ -115,6 +115,11 @@ export const TEMPLE_HEIGHT = TEMPLE.tiers * TEMPLE.tierHeight + 110
  * is 2 km off, 70–100° right of the finale's view, so the guardian wakes in a buried temple of its own here, its top tier on its shoulders (`guardianAssets.ts`).
  */
 export const GUARDIAN_SITE = { x: -700, z: -50 } as const
+/**
+ * Where it tears out again for its eyes (#2289): much nearer the rider, in the gap between the lift hill and the ride
+ * home, buried to the chest (`y`) so its head stands in the frame (`guardianMotion.test.ts`).
+ */
+export const GUARDIAN_NEAR = { x: -20, y: -240, z: 25 } as const
 
 /**
  * The dark ride's passage through the bottom tier (#1238), model frame: straight along x from the west face to the east,

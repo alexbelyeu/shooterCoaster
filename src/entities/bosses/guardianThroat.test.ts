@@ -63,8 +63,8 @@ describe("the Temple Guardian's throat (#1419)", () => {
     const { mouthS, heartS } = throat
     const { sinkS, riseS, lateAhead, rearAhead } = GUARDIAN_DIVE
     const far = heartS - lateAhead - 1
-    expect(nextStance('stand', 5, 1, far, mouthS, heartS)).toBe('stand')
-    expect(nextStance('stand', 5, 2, far, mouthS, heartS)).toBe('dive')
+    expect(nextStance('near', 5, 1, far, mouthS, heartS)).toBe('near')
+    expect(nextStance('near', 5, 2, far, mouthS, heartS)).toBe('dive')
     expect(nextStance('stand', 5, 1, heartS - 10, mouthS, heartS)).toBe('stand')
     expect(nextStance('stand', 5, 2, heartS - lateAhead, mouthS, heartS)).toBe('reared')
     expect(nextStance('dive', sinkS + riseS - 0.01, 2, far, mouthS, heartS)).toBe('dive')

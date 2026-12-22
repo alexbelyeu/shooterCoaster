@@ -85,10 +85,7 @@ export const GUARDIAN_BODY_GEO = mergePainted([
   // The temple's top tier it tears out of, worn round its chest, broken at the corners.
   block([1000, 90, 560], [0, 45, 0], [0, 0, 0], TEMPLE_STONE),
   block([840, 70, 470], [0, 125, -10], [0, 0, 0], TEMPLE_STONE),
-  ...SIDES.flatMap((side) => [
-    block([140, 90, 120], [side * 450, 120, 230], [0.2, side * 0.4, side * 0.3], TEMPLE_STONE),
-    block([110, 70, 100], [side * 300, 180, 250], [-0.3, side * 0.2, side * 0.5], TEMPLE_STONE),
-  ]),
+  ...SIDES.map((side) => block([140, 90, 120], [side * 450, 120, 230], [0.2, side * 0.4, side * 0.3], TEMPLE_STONE)),
   // Torso and its carved chest plate.
   block([620, 300, 330], [0, 260, 0]),
   block([560, 230, 40], [0, 225, 165]),
@@ -116,7 +113,6 @@ export const GUARDIAN_BODY_GEO = mergePainted([
   block([310, 50, 260], [0, 750, 30]),
   ...[-2, -1, 0, 1, 2].map((k) => block([64, 130, 34], [k * 62, 820 - Math.abs(k) * 18, 60], [0, 0, -k * 0.22])),
   mossClump([90, 776, 60], 70),
-  mossClump([-120, 728, -60], 80),
   // Vines off the crown, the brow and the shoulders.
   ...[-150, -70, 40, 130].map((x, k) => vine([x, 690, 190], 120 + (k % 2) * 90, 0.08)),
   ...SIDES.flatMap((side) => [vine([side * 160, 720, 160], 260, side * 0.05), vine([side * (S[0] + 60), S[1] + 110, 140], 220, 0.1)]),
