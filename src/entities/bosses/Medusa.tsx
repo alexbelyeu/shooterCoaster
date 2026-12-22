@@ -22,7 +22,7 @@ import { MEDUSA } from './bossSpecs'
 import {
   MEDUSA_BODY_GEO, MEDUSA_GAZE_GEO, MEDUSA_GAZE_MAT, MEDUSA_CROWN_HEAD_GEO, MEDUSA_CROWN_SNAKE_COLOR, MEDUSA_FALL, MEDUSA_HAIR_GEO, MEDUSA_HAIR_MAT, MEDUSA_HUB_GEO, MEDUSA_HUB_MAT,
   MEDUSA_JEWELS_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS, MEDUSA_STARE_SNAKE_COLOR,
-  MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT, MEDUSA_STONE,
+  MEDUSA_SHUT_BRIGHT, MEDUSA_SHUT_HEAD_MAT, MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT, MEDUSA_STONE,
 } from './medusaAssets'
 import { MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
@@ -53,9 +53,8 @@ const BREAK_TRAUMA = [0.45, 600] as const
 /** Her phases: two of snakes, her stare (its two snakes, #1395, #1752), the crown snake. */
 const STARE = 2
 const CROWN = 3
-/** An open snake's colour over its own, and a shut or shot one's: only what can be shot is bright. */
+/** An open snake's colour over its own (`MEDUSA_SHUT_BRIGHT` a shut one's). */
 const OPEN_BRIGHT = 1.4
-const SHUT_BRIGHT = 0.35
 
 /** The star's front at its hub (world), and the way it faces. */
 const HUB = new THREE.Vector3(...MEDUSA_HUB)
@@ -258,20 +257,26 @@ export default function Medusa(props: BossProps) {
         const w = MEDUSA.weakPoints[i]
         const alive = weakPointHp(state, w.id) > 0
         const grown = alive ? snakeLength(s, s.phase <= phase ? sim.phaseAt[s.phase] : null, age, true) : SNAKE.stub
+        const head = heads.get(w.id)
+        const inPhase = alive && s.phase === phase
         // Still uncoiling inside her curls, or coiled between strikes (`snakeShut`): not a target.
-        const open = alive && s.phase === phase
+        const shut = inPhase && (grown < SNAKE_TARGET_GROWN || snakeShut(i, age, state.hp))
+        // Before the head's material changes: it ends a hit flash, which would put the old one back.
+        retract(w.id, shut)
+        const open = inPhase && !shut
         if (spine && sim.open[i] !== open) {
           sim.open[i] = open
-          _color.copy(SNAKE_COLORS[i]).multiplyScalar(open ? OPEN_BRIGHT : SHUT_BRIGHT)
+          _color.copy(SNAKE_COLORS[i]).multiplyScalar(open ? OPEN_BRIGHT : MEDUSA_SHUT_BRIGHT)
           for (let k = 0; k < N; k++) spine.setColorAt(i * N + k, _color)
           spine.instanceColor!.needsUpdate = true
+          // A shot one's head keeps its own through its pop.
+          if (head && alive) (head.children[0] as THREE.Mesh).material = open ? MEDUSA_SNAKE_HEAD_MAT : MEDUSA_SHUT_HEAD_MAT
         }
-        retract(w.id, open && (grown < SNAKE_TARGET_GROWN || snakeShut(i, age, state.hp)))
         _a.subVectors(_camLocal, _a.fromArray(s.root)).normalize().toArray(_dir)
         const p = points[i]
         laySnake(s, age, grown, alive, _dir, p)
         if (narrow) {
-          const most = open ? SNAKE_LEAN.most * s.length * grown : 0
+          const most = inPhase ? SNAKE_LEAN.most * s.length * grown : 0
           leanIntoView(_a.fromArray(p, N * 3), _camLocal, root, camera, most, _lean)
           bendSnake(p, sim.leans[i].lerp(_lean, follow))
         }
@@ -291,7 +296,6 @@ export default function Medusa(props: BossProps) {
           spine.setMatrixAt(i * N + k, _m.compose(_s, _q, _p.set(r, len * 0.62 + r * 0.2, r)))
         }
         const part = parts.get(w.id)
-        const head = heads.get(w.id)
         if (!part || !head) continue
         part.position.fromArray(p, N * 3)
         _b.subVectors(part.position, _b.fromArray(p, N * 3 - 3))
