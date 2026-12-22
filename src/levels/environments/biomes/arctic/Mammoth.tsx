@@ -6,7 +6,9 @@ import { useGameStore } from '@/store/useGameStore'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { withRim } from '@/entities/enemies/enemyRim'
 import { SNOW_BURST_DEATH_STYLE } from '@/effects/deathStyles'
+import { rideProgress } from '@/track/rideProgress.hot'
 import { feedbackSeconds, isE2E, type E2EMammothState } from '@/testing/e2eState'
 import { createRng } from '@/utils/rng'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -24,6 +26,7 @@ import {
   iceOpen,
   mammothPose,
   resetMammoth,
+  rideSeconds,
   type MammothPose,
 } from './mammoth'
 import { useDispose } from '../../shared/useDispose'
@@ -37,18 +40,13 @@ declare global {
 /** What the e2e hook's `mammoth()` reads (`window.__scMammoth`, set while mounted under `?e2e=1`). */
 const e2eMammoth: E2EMammothState = { hits: 0, freedAt: null, running: false, flung: 0, at: [0, 0, 0] }
 
-const FUR = ['#6b4426', '#7a4f2c', '#5b3820']
-const FUR_SHADE = ['#3f2714', '#4a2e18', '#35200f']
-const SKIN = '#3a2617'
-const IVORY = '#efe4c8'
+/** Lighter than a true mammoth brown, which level 4's low backlight turns black. */
+const FUR = ['#a8693a', '#b87a48', '#925630']
+const FUR_SHADE = ['#7a4826', '#6b3d20']
+const SKIN = '#8f6548'
+const IVORY = '#fff3d6'
 
-/** The legs' hips (model space: facing +z, feet at y 0), the leg's length and the lope's beat. */
-const HIPS: readonly [number, number][] = [
-  [-10, 22],
-  [10, 22],
-  [-10, -18],
-  [10, -18],
-]
+const LEGS = 4
 const LEG = { length: 26, radius: 6 } as const
 /** The middle of its body over the ground: the point the e2e hook checks is on screen. */
 const MAMMOTH_MID_Y = 34
@@ -56,13 +54,18 @@ const LOPE_HZ = 2.2
 const CRACK_LINES = 14
 const CRACK_STEPS = 4
 
+/** `geometry` (along +y from its root) painted, rooted at `at` and pointing along the unit `dir`. */
+function along(geometry: THREE.BufferGeometry, color: string, at: THREE.Vector3, dir: THREE.Vector3) {
+  const q = new THREE.Quaternion().setFromUnitVectors(THREE.Object3D.DEFAULT_UP, dir)
+  return paintedAt(geometry, color, new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(at))
+}
+
 /** A four-sided fur shard rooted on the body at `at`, hanging along `normal` bent down by `droop`. */
 function tuft(at: THREE.Vector3, normal: THREE.Vector3, length: number, droop: number, colors: string[], rng: () => number) {
   const dir = normal.clone().multiplyScalar(1 - droop).add(new THREE.Vector3(0, -droop, 0)).normalize()
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)
   const cone = new THREE.ConeGeometry(length * 0.45, length, 4, 1, true).translate(0, length / 2, 0).rotateY(rng() * Math.PI)
   const tone = colors[Math.floor(rng() * colors.length)]
-  return paintedAt(cone, tone, new THREE.Matrix4().compose(at.clone().addScaledVector(normal, -length * 0.3), q, new THREE.Vector3(1, 1, 1)))
+  return along(cone, tone, at.clone().addScaledVector(normal, -length * 0.3), dir)
 }
 
 /** Tufts over an ellipsoid (centre, radii), from the top down to `to` (a fraction of pi), shade below the middle. */
@@ -80,18 +83,17 @@ function coat(seed: number, centre: THREE.Vector3, radii: THREE.Vector3, length:
   return out
 }
 
-/** A curled tusk: a chain of tapering segments sweeping forward, out and up. */
-function tusk(side: number): THREE.BufferGeometry[] {
+/** A curl of tapering segments sweeping forward and up from the face: a tusk (`side` ±1, bowed outward) or the raised trunk (0). */
+function curl(side: number): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = []
-  const at = new THREE.Vector3(side * 5, 34, 36)
+  const at = new THREE.Vector3(side * 7, 34, 38)
+  const thick = side ? 2.6 : 4.4
   for (let i = 0; i < 5; i++) {
-    const a = 0.5 + i * 0.42
-    const dir = new THREE.Vector3(side * 0.35 * Math.cos(a * 0.6), -Math.cos(a), Math.sin(a) * 0.9 + 0.25).normalize()
-    const len = 7 - i * 0.6
-    const seg = new THREE.CylinderGeometry(1.3 - i * 0.22, 1.9 - i * 0.22, len, 5).translate(0, len / 2, 0)
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)
-    parts.push(paintedAt(seg, IVORY, new THREE.Matrix4().compose(at.clone(), q, new THREE.Vector3(1, 1, 1))))
-    at.addScaledVector(dir, len * 0.92)
+    const a = (side ? 0.5 : 1.2) + i * 0.45
+    const dir = new THREE.Vector3(side * 0.5 * Math.cos(a * 0.8), -Math.cos(a), Math.sin(a) + 0.2).normalize()
+    const seg = new THREE.CylinderGeometry(thick * (0.84 - i * 0.14), thick * (1 - i * 0.14), 9, 6).translate(0, 4.5, 0)
+    parts.push(along(seg, side ? IVORY : SKIN, at, dir))
+    at.addScaledVector(dir, 8)
   }
   return parts
 }
@@ -103,16 +105,13 @@ function bodyGeometry(): THREE.BufferGeometry {
     painted(ball(1).scale(19, 17, 27), SKIN, [0, 34, 0]),
     painted(ball(1).scale(13, 12, 14), SKIN, [0, 46, 12]),
     painted(ball(11), SKIN, [0, 40, 30]),
-    painted(new THREE.CylinderGeometry(3, 5, 14, 6), SKIN, [0, 30, 40], [0.25, 0, 0]),
-    painted(new THREE.CylinderGeometry(2, 3, 12, 6), SKIN, [0, 18, 43], [-0.15, 0, 0]),
-    painted(new THREE.CylinderGeometry(1.5, 2, 6, 6), SKIN, [0, 10, 41], [-0.9, 0, 0]),
-    painted(new THREE.CylinderGeometry(6, 6, 2, 6), SKIN, [-11, 42, 26], [0, 0, 1.3]),
-    painted(new THREE.CylinderGeometry(6, 6, 2, 6), SKIN, [11, 42, 26], [0, 0, -1.3]),
-    painted(new THREE.OctahedronGeometry(1.4), '#0d0806', [-6, 44, 38]),
-    painted(new THREE.OctahedronGeometry(1.4), '#0d0806', [6, 44, 38]),
-    ...tusk(-1),
-    ...tusk(1),
-    ...coat(1383, new THREE.Vector3(0, 35, 0), new THREE.Vector3(20, 18, 28), 11, 90, 0.78),
+    ...curl(0),
+    ...[-1, 1].flatMap((side) => [
+      painted(new THREE.CylinderGeometry(6, 6, 2, 6), SKIN, [side * 11, 42, 26], [0, 0, side * -1.3]),
+      painted(new THREE.OctahedronGeometry(1.4), '#000', [side * 6, 44, 38]),
+      ...curl(side),
+    ]),
+    ...coat(1383, new THREE.Vector3(0, 35, 0), new THREE.Vector3(20, 18, 28), 11, 90, 0.62),
     ...coat(1384, new THREE.Vector3(0, 46, 12), new THREE.Vector3(14, 13, 15), 8, 22, 0.4),
     ...coat(1385, new THREE.Vector3(0, 42, 29), new THREE.Vector3(11, 11, 10), 6, 16, 0.35),
   ]
@@ -124,7 +123,7 @@ function legGeometry(): THREE.BufferGeometry {
   const rng = createRng(7)
   const parts = [
     painted(new THREE.CylinderGeometry(LEG.radius, LEG.radius * 0.9, LEG.length, 6), SKIN, [0, -LEG.length / 2, 0]),
-    painted(new THREE.CylinderGeometry(LEG.radius * 1.15, LEG.radius * 1.2, 3, 8), '#2a1b10', [0, -LEG.length + 1.5, 0]),
+    painted(new THREE.CylinderGeometry(LEG.radius * 1.15, LEG.radius * 1.2, 3, 6), '#5b3820', [0, -LEG.length + 1.5, 0]),
   ]
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2
@@ -177,7 +176,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       leg: legGeometry(),
       ice: new THREE.IcosahedronGeometry(1, 1).scale(BLOCK_SIZE.halfWidth, BLOCK_CENTRE_Y, BLOCK_SIZE.halfWidth).translate(0, BLOCK_CENTRE_Y, 0),
       cracks: crackGeometry(),
-      material: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
+      material: withRim(new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }), { intensity: 0.3, fog: 0.25, key: 0.6 }),
       iceMaterial: new THREE.MeshPhongMaterial({
         color: '#c0e8ff',
         emissive: '#9fd8ff',
@@ -206,7 +205,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       iceUp: false,
       shake: 0,
       centre: new THREE.Vector3(BLOCK.x, blockY + BLOCK_CENTRE_Y, BLOCK.z),
-      pose: { x: 0, z: 0, heading: 0, running: false } as MammothPose,
+      pose: { x: 0, z: 0, heading: 0, scale: 1, running: false } as MammothPose,
     }),
     [blockY],
   )
@@ -277,16 +276,18 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       block.position.set(BLOCK.x + Math.sin(t * 90) * run.shake * 1.5, blockY, BLOCK.z)
     }
 
-    const p = mammothPose(t, state.freedAt, run.pose)
+    const ride = rideSeconds(rideProgress())
+    const p = mammothPose(ride, state.freedAt, run.pose)
     root.position.set(p.x, groundFn(p.x, p.z), p.z)
     root.rotation.y = p.heading
+    root.scale.setScalar(p.scale)
     // The lope: the body rocks and bobs, the legs swing in diagonal pairs.
-    const beat = p.running ? t * LOPE_HZ * Math.PI * 2 : 0
+    const beat = p.running ? ride * LOPE_HZ * Math.PI * 2 : 0
     body.position.y = p.running ? Math.abs(Math.sin(beat)) * 3 : 0
     body.rotation.x = p.running ? Math.sin(beat) * 0.06 : 0
-    for (let i = 0; i < HIPS.length; i++) {
+    for (let i = 0; i < LEGS; i++) {
       const swing = p.running ? Math.sin(beat + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5 : 0
-      _m.makeRotationFromQuaternion(_q.setFromAxisAngle(_axis, swing)).setPosition(HIPS[i][0], LEG.length, HIPS[i][1])
+      _m.makeRotationFromQuaternion(_q.setFromAxisAngle(_axis, swing)).setPosition(i % 2 ? 10 : -10, LEG.length, i < 2 ? 22 : -18)
       legs.setMatrixAt(i, _m)
     }
     legs.instanceMatrix.needsUpdate = true
@@ -309,7 +310,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       e2eMammoth.freedAt = state.freedAt
       e2eMammoth.running = p.running
       e2eMammoth.at[0] = p.x
-      e2eMammoth.at[1] = root.position.y + MAMMOTH_MID_Y
+      e2eMammoth.at[1] = root.position.y + MAMMOTH_MID_Y * p.scale
       e2eMammoth.at[2] = p.z
     }
   })
@@ -319,7 +320,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       <group ref={rootRef}>
         <group ref={bodyRef}>
           <mesh geometry={assets.body} material={assets.material} />
-          <instancedMesh ref={legsRef} args={[assets.leg, assets.material, HIPS.length]} frustumCulled={false} />
+          <instancedMesh ref={legsRef} args={[assets.leg, assets.material, LEGS]} frustumCulled={false} />
         </group>
       </group>
       <group ref={blockRef} rotation={[0, FROZEN_HEADING, 0]}>

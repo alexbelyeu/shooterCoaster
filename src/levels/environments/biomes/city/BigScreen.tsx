@@ -19,7 +19,7 @@ import {
   type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
 import { LANDMARK_SITE } from './config'
-import { HASH } from './cityShaders'
+import { HASH, quadVertex } from './cityShaders'
 import { useDispose } from '../../shared/useDispose'
 
 /**
@@ -93,14 +93,6 @@ function drawCard(canvas: HTMLCanvasElement, score: number): void {
   g.font = `400 15px ${FONT.display}`
   g.fillText(score.toLocaleString('en-US'), width - 12, y + (strip - 8) / 2 + 1)
 }
-
-/** A quad with its `vUv`: the screen's and Grid Down's arc's. */
-export const quadVertex = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`
 
 /** The picture (the feed, static or the still card) under the lower third; scanlines; lit like a screen, no fog; its back dark. */
 const fragmentShader = /* glsl */ `
@@ -256,7 +248,8 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       run.shotId = null
       run.renders = 0
     }
-    parts.uniforms.time.value = sceneSeconds(state.clock.elapsedTime)
+    const elapsed = sceneSeconds(state.clock.elapsedTime)
+    parts.uniforms.time.value = elapsed
     // Paused, or before and after the run: the screen holds what it shows
     if (phase !== 'playing') return
     const now = levelSeconds()
@@ -302,7 +295,6 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       run.lastDraw = -Infinity
     }
     run.inView = inView
-    const elapsed = sceneSeconds(state.clock.elapsedTime)
     if (mode === 'live' && elapsed - run.lastDraw >= 1 / FEED_FPS) {
       run.lastDraw = elapsed
       const { camera, car, target } = parts
@@ -333,7 +325,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       <mesh
         geometry={parts.geometry}
         material={parts.material}
-        position={[run.centre.x, run.centre.y, run.centre.z]}
+        position={run.centre}
         rotation-y={BIG_SCREEN.yaw}
       />
       <primitive object={parts.car} />

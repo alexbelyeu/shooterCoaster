@@ -4,8 +4,8 @@ import { GRID_UNIFORMS, gridLitGlsl } from './gridLights'
 import { patchShader } from '../../shared/patchShader'
 
 /**
- * Neon Metropolis's two patched materials (#323): the towers' window grid and the wet asphalt with its street grid.
- * Both work in world units from the fragment's world position, so every tower and street matches at any scale.
+ * Neon Metropolis's two patched materials (#323), the towers' window grid and the wet asphalt with its street grid, and
+ * the GLSL its other shaders share. Both materials work in world units from the fragment's world position, so every tower and street matches at any scale.
  */
 
 export const HASH = /* glsl */ `
@@ -16,26 +16,34 @@ float cityHash(vec2 p) {
 }
 `
 
+/** A quad with its `vUv`: the Big Screen's and Grid Down's arc's. */
+export const quadVertex = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`
+
 // The normal and the tower are `flat`: they seed the window hashes, which turn interpolation's rounding into speckle (#2323).
 const towerVaryings = /* glsl */ `
 varying vec3 vCityPos;
 flat varying vec3 vCityNormal;
 flat varying vec3 vCityTower; // x: seed, y: base, z: top
-varying vec2 vCityLocal; // the unit box's x, z: -0.5 to 0.5 across the footprint
+varying float vCityAcross; // -0.5 to 0.5 across the face
 varying float vGridLit;
 `
 
-// The towers are an axis-aligned unit box scaled per instance, so the object normal names the face.
+// The towers are an axis-aligned unit box scaled per instance in world space: the object normal names the face.
 const towerVertexBody = /* glsl */ `
-vCityPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+vCityPos = (instanceMatrix * vec4(transformed, 1.0)).xyz;
 vCityNormal = normal;
-vCityLocal = transformed.xz;
+vCityAcross = dot(transformed.zx, abs(normal.xz));
 vCityTower = vec3(
   fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453),
   instanceMatrix[3].y,
-  instanceMatrix[3].y + length(instanceMatrix[1].xyz)
+  instanceMatrix[3].y + instanceMatrix[1].y
 );
-vGridLit = gridLit((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz);
+vGridLit = gridLit(instanceMatrix[3].xz);
 `
 
 const towerFragmentHead = /* glsl */ `
@@ -71,7 +79,8 @@ vec3 cityShops(vec2 p, float salt) {
 // and the rim stay lit. In the dark (#2099) a moonlit roof line (never under 1.5 px, so the far skyline doesn't shimmer)
 // and steady red aircraft lamps on tall towers' corners (faded before they go sub-pixel) keep it readable.
 // Close up (#2323) a window is a room in a frame with a sill, or dark glass holding the sky, and the lowest two storeys
-// are shopfronts; both fade by `fwidth` to the plain grid, and go out with the block.
+// are shopfronts; both fade by `fwidth` to the plain grid, and go out with the block, the shops
+// first: their lettering is the finest detail.
 const towerFragmentBody = /* glsl */ `
 {
   float seed = vCityTower.x;
@@ -105,7 +114,7 @@ const towerFragmentBody = /* glsl */ `
   vec3 windows = mix(vec3(1.0, 0.72, 0.42) * litShare * 0.33, pane * mix(tint * lit, room, close), aa);
   float below = vCityTower.z - vCityPos.y;
   float rim = step(0.55, seed) * step(below, 2.5);
-  float edge = abs(facesX ? vCityLocal.y : vCityLocal.x);
+  float edge = abs(vCityAcross);
 #ifdef CITY_GENERATOR
   windows *= mix(step(0.78, cityHash(vec2(cell.y, seed * 7.0))), 1.0, vGridLit);
 #else
@@ -125,7 +134,7 @@ const towerFragmentBody = /* glsl */ `
   // Close up: a sill under each window, a line at each floor, the wall paler towards the lit street
   float sill = step(abs(f.y - 0.25), 0.02) * step(abs(f.x - 0.5), 0.36);
   facade *= mix(1.0, 0.65 + 0.7 * exp(-pos.y / 90.0) + 0.9 * sill - 0.5 * step(f.y, 0.05), close);
-  float street = step(cell.y, 1.0) * (1.0 - smoothstep(0.1, 0.35, px)) * vGridLit;
+  float street = step(cell.y, 1.0) * (1.0 - smoothstep(0.04, 0.12, px)) * vGridLit;
   vec3 shops = cityShops(cellUv * 0.5, salt);
   totalEmissiveRadiance += wall * (mix(facade * mix(0.35, 1.0, vGridLit) + windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4));
 }

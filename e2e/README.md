@@ -234,6 +234,8 @@ For each level with a Night Ride in the run (`STEP_LEVELS.night`: level1 to leve
 rides it (`startLevel(id, seed, 'night')`, `variant()`) to the ride step's moment: the run must be `night`, the sky band (top 30%)
 dark (`NIGHT_CHECK.maxSkyLuma`), the enemies as readable as the ride's probe asks (`<id>-night-enemy.png`) and the scene inside
 the level's `scene` budget (`<id>-night.png`); its line ends with `programs after warm-up: +N` (failed under `--gate-programs`).
+The step looks at that one moment; `npm run review -- --level <id> --night` rides the whole Night Ride, and `npm run review:table -- --night`
+sets all eight beside their day rides (#2329).
 When level6 is in the run, a `switch` step (#702, on the PR in the `level6` shard) checks the shoot-to-switch junction
 (`trackSwitch()`): it starts the level held at its start from its first frame (`timerStep` and `rideRate` 0 until
 `levelReady`: ridden on the frame time, a slow runner's car passed the sign while the scene warmed up, and a switch the car

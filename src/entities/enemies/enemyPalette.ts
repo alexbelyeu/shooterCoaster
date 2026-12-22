@@ -133,8 +133,8 @@ export const MANTA_EDGE = '#ffc93a'
 
 // mineEnemyAssets.ts
 export const BAT_FUR = '#4a2244'
-export const BAT_WING = '#2c1430'
-export const BAT_RED = '#ff2a2a'
+export const BAT_WING = '#ff5a26'
+export const BAT_EYE = '#ffa050'
 export const BAT_FANG = '#f2e6dc'
 export const GHOST_GLOW = '#7dffb0'
 export const GHOST_IRON = '#2a2e2c'

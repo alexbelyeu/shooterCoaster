@@ -1,6 +1,6 @@
 /**
  * The Medusa of the Starr's motion, pure and allocation-free per frame (the specs it reads are in `medusaMotion.ts`). She
- * rises out of the hub, leans out for her second phase, ducks back for her last, and laughs and sinks back on defeat; each
+ * rises out of the hub, leans out for her second phase, ducks back for her last, and turns to stone and falls apart on defeat; each
  * snake grows from a slot in her curls, sways, rears and strikes at the camera; her arms reach for the wall beside her.
  */
 
@@ -22,25 +22,19 @@ export function riseAmount(age: number): number {
   return smooth(age / MEDUSA_RISE.riseS)
 }
 
-/** 0 while she fights → 1 sunk back into the star, after her laugh. */
-export function defeatSink(sinceDefeat: number): number {
-  return sinceDefeat < 0 ? 0 : smooth((sinceDefeat - MEDUSA_DEFEAT.laughS) / MEDUSA_DEFEAT.sinkS)
+/** How far down from her crown she is stone (world units), 0 while she fights. */
+export function stoneReach(sinceDefeat: number): number {
+  return MEDUSA_DEFEAT.reach * smooth(sinceDefeat / MEDUSA_DEFEAT.stoneS)
 }
 
-/** Her laugh: a shake of the shoulders that fades out over `laughS`, 0 while she fights. */
-export function laughShake(sinceDefeat: number): number {
-  if (sinceDefeat < 0 || sinceDefeat > MEDUSA_DEFEAT.laughS) return 0
-  return Math.sin(sinceDefeat * 34) * (1 - sinceDefeat / MEDUSA_DEFEAT.laughS)
-}
-
-/** Root-local placement: rise, lean (0..1), duck (0..1) and sink folded into an offset and a scale. */
-export function bodyPlacement(age: number, lean: number, duck: number, sinceDefeat: number, out: { y: number; z: number; scale: number; pitch: number }) {
-  const r = riseAmount(age) * (1 - defeatSink(sinceDefeat))
+/** Root-local placement: rise, lean (0..1) and duck (0..1) folded into an offset and a scale. */
+export function bodyPlacement(age: number, lean: number, duck: number, out: { y: number; z: number; scale: number; pitch: number }) {
+  const r = riseAmount(age)
   const [, fy, fz] = MEDUSA_RISE.from
   out.y = fy - fy * r - MEDUSA_RISE.duck * duck * r
   out.z = MEDUSA_BODY.out * r + fz * (1 - r) + MEDUSA_RISE.leanOut * lean * r
   out.scale = MEDUSA_RISE.fromScale + (1 - MEDUSA_RISE.fromScale) * r
-  out.pitch = MEDUSA_RISE.leanPitch * lean - (sinceDefeat >= 0 ? 0.35 * smooth(sinceDefeat / 0.3) * (1 - defeatSink(sinceDefeat)) : 0)
+  out.pitch = MEDUSA_RISE.leanPitch * lean
 }
 
 /** Its strike cycle at `t` seconds: −windup..0 rearing back, 0..1 the strike out towards the camera. */
@@ -158,10 +152,9 @@ export function bendSnake(points: Float32Array, by: Vector3): void {
   for (let i = 0; i < points.length; i++) points[i] += by.getComponent(i % 3) * smooth(Math.floor(i / 3) / SNAKE.segments)
 }
 
-/** 0 at her sides → 1 pinned to the wall: planted late in her rise, let go once she has laughed and starts to sink. */
-export function armPlant(age: number, sinceDefeat: number): number {
-  const planted = smooth((age - MEDUSA_ARM.plantAt) / MEDUSA_ARM.plantS)
-  return sinceDefeat < 0 ? planted : planted * (1 - smooth((sinceDefeat - MEDUSA_DEFEAT.laughS) / MEDUSA_ARM.letGoS))
+/** 0 at her sides → 1 pinned to the wall: planted late in her rise. */
+export function armPlant(age: number): number {
+  return smooth((age - MEDUSA_ARM.plantAt) / MEDUSA_ARM.plantS)
 }
 
 /**
@@ -173,21 +166,16 @@ export function hubToRoot(x: number, y: number, z: number, pose: RootPose, out: 
     y -= pose.y
     z -= pose.z
   }
-  // Undo her turn, then her pitch, then her roll (`Medusa.tsx` sets them in YXZ order).
+  // Undo her turn, then her pitch (`Medusa.tsx` sets them in YXZ order).
   let c = Math.cos(pose.yaw)
   let s = Math.sin(pose.yaw)
-  const x1 = x * c - z * s
+  const k = point ? 1 / pose.scale : 1
+  out[0] = (x * c - z * s) * k
   const z1 = x * s + z * c
   c = Math.cos(pose.pitch)
   s = Math.sin(pose.pitch)
-  const y2 = y * c + z1 * s
-  const z2 = -y * s + z1 * c
-  c = Math.cos(pose.roll)
-  s = Math.sin(pose.roll)
-  const k = point ? 1 / pose.scale : 1
-  out[0] = (x1 * c + y2 * s) * k
-  out[1] = (-x1 * s + y2 * c) * k
-  out[2] = z2 * k
+  out[1] = (y * c + z1 * s) * k
+  out[2] = (z1 * c - y * s) * k
 }
 
 /**

@@ -8,7 +8,7 @@
  * (`PLAYER_HITS_PER_SECOND` on what the rider can shoot), and every step
  * reads what the rider can actually shoot (`__SC_TEST__.sight()`: in view, big enough, not behind the world) and whether the
  * boss is framed. Writes to e2e-results/review/<level>/ (`<level>-phone/` with
- * `--phone`, `<level>-<size>/` at any other `--size`):
+ * `--phone`, `<level>-<size>/` at any other `--size`; `<level>-night…/` with `--night`):
  *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`, and `px`: each one's drawn size on screen by type, #2141) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes on the pacing gate's measure (`flicker.mjs` `sceneFlicker`, #2079: a scene region that
@@ -16,7 +16,7 @@
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each labelled with its time, track and counts (a red
  *     label: nothing shootable), the first thing to look at;
  *   - `frames/`: the sheet's frames at full size.
- * Options: --level level6 --phone (an upright phone, 390x844) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
+ * Options: --level level6 --phone (an upright phone, 390x844) --night (the level's Night Ride, #2329) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
  *   --seed 1337 --quality low --no-fire (nothing shot: every enemy stays) --seconds <cap> --url <preview>
  */
 import { execFileSync } from 'node:child_process'
@@ -27,11 +27,12 @@ import { virtualFrames } from './virtualTime.mjs'
 import { PLAYER_HITS_PER_SECOND, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
-import { REVIEW_DEFAULTS, reviewFolder, reviewSize, sheetColumns, wrapLabel } from './reviewRun.mjs'
+import { REVIEW_DEFAULTS, reviewFolder, reviewSize, reviewVariant, sheetColumns, wrapLabel } from './reviewRun.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
 const SIZE = reviewSize(arg('size'), process.argv.includes('--phone'))
+const VARIANT = reviewVariant(LEVEL, process.argv.includes('--night'))
 const STEP_MS = Number(arg('step', REVIEW_DEFAULTS.stepMs))
 const EVERY_S = Number(arg('every', 2))
 const SEED = Number(arg('seed', REVIEW_DEFAULTS.seed))
@@ -41,7 +42,7 @@ const FIRE = !process.argv.includes('--no-fire')
 const HITS = Number(arg('hits', REVIEW_DEFAULTS.playerHits))
 const CAP_S = Number(arg('seconds', REVIEW_DEFAULTS.capSeconds))
 const [WIDTH, HEIGHT] = SIZE.split('x').map(Number)
-const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE))
+const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE, VARIANT))
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
@@ -83,7 +84,7 @@ async function run(browser, url) {
   await settle('the game to boot', 50, () => window.__SC_TEST__?.levels().length > 0 && window.__SC_TEST__.frames >= 3)
   const known = await hook((id) => window.__SC_TEST__.levels().some((l) => l.id === id), LEVEL)
   if (!known) throw new Error(`review: unknown level ${LEVEL}`)
-  await hook((id) => window.__SC_TEST__.startLevel(id), LEVEL)
+  await hook(([id, variant]) => window.__SC_TEST__.startLevel(id, undefined, variant), [LEVEL, VARIANT])
   // Held at the start while the level's chunk and shaders load (`clip.mjs`), so the run starts with the full timer.
   await hook(() => {
     const t = window.__SC_TEST__
@@ -304,7 +305,7 @@ try {
   // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
   const lost = chainLosses(r.samples.filter((s) => s.t !== null))
   const report = {
-    level: LEVEL, build, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
+    level: LEVEL, build, seed: SEED, size: SIZE, variant: VARIANT, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
     pacing, cards, boss, bossAim: aim, chainLosses: lost, bossTail: tail, challenge, hits: r.result.hits, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
@@ -312,7 +313,7 @@ try {
   }
   fs.writeFileSync(path.join(OUT, 'review.json'), JSON.stringify(report, null, 1))
   const sheetFile = contactSheet(r.sheet)
-  console.log(`review: ${LEVEL} at ${SIZE}, ${r.samples.length} steps in ${r.renderSeconds} s, ${FIRE ? 'firing' : 'unfired'}`)
+  console.log(`review: ${LEVEL}${VARIANT === 'night' ? ' Night Ride' : ''} at ${SIZE}, ${r.samples.length} steps in ${r.renderSeconds} s, ${FIRE ? 'firing' : 'unfired'}`)
   console.log(`  nothing shootable ${(pacing.noTargetShare * 100).toFixed(0)}% of ${pacing.runSeconds.toFixed(0)} s; gaps ≥ 1 s:`)
   for (const g of pacing.gaps) console.log(`    ${g.start.toFixed(1)} s for ${g.seconds.toFixed(1)} s (track ${g.track.toFixed(3)})`)
   if (boss) {
@@ -497,7 +498,9 @@ try {
       console.log(`  relit by hub hits: ${shown.map((s) => `${s.t.toFixed(1)} s ${s.grid.districts} → ${Math.round(s.grid.litShare * 100)}%`).join(', ')}; at the kill ${lit.at(-1).grid.districts} districts, ${Math.round(lit.at(-1).grid.litShare * 100)}%`)
     }
   }
-  console.log(`  ${flickerSummary(LEVEL, flicker, SIZE === PHONE_SIZE ? undefined : BUDGETS.pacing?.[LEVEL])}`)
+  // The gate's ceiling is measured on the desktop day ride.
+  const ceiling = SIZE === PHONE_SIZE || VARIANT === 'night' ? undefined : BUDGETS.pacing?.[LEVEL]
+  console.log(`  ${flickerSummary(LEVEL, flicker, ceiling)}`)
   for (const f of flicker.slice(0, 5)) console.log(`    ${f.region} ${f.count} spikes at ${f.times.slice(0, 6).map((t) => `${t} s`).join(', ')} (Δ${f.peak.toFixed(0)})`)
   const fast = flickerEveryStep[0]
   if (fast) console.log(`    every ${STEP_MS} ms step (not gated, a faster strobe): worst ${fast.count} (${fast.region}, first at ${fast.first.toFixed(1)} s)`)

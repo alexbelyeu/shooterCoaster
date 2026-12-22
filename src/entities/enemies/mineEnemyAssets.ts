@@ -6,7 +6,7 @@ import { withEmissivePatch, withRim } from './enemyRim'
 import type { Warmable } from './warmable'
 import { cartGeometry } from '@/levels/environments/biomes/mine/mineGeometry'
 import {
-  BAT_FANG, BAT_FUR, BAT_RED, BAT_WING, GHOST_FACE, GHOST_GLOW, GHOST_IRON, GHOST_TAIL,
+  BAT_EYE, BAT_FANG, BAT_FUR, BAT_WING, GHOST_FACE, GHOST_GLOW, GHOST_IRON, GHOST_TAIL,
   MINER_BONE, MINER_HAFT, MINER_HELMET, MINER_IRON, MINER_LAMP, MINER_SOCKET,
 } from './enemyPalette'
 
@@ -43,14 +43,14 @@ function membrane(): THREE.BufferGeometry {
   return g
 }
 
-/** A thin bone from `a` to `b` in the wing's plane, mirrored by `side`: the arm's leading edge, painted the glowing red. */
+/** A thin bone from `a` to `b` in the wing's plane, mirrored by `side`: the arm's leading edge, dark against the lit membrane. */
 function bone(side: 1 | -1, a: readonly [number, number], b: readonly [number, number], thick: number): THREE.BufferGeometry {
   const [ax, bx] = [a[0] * side, b[0] * side]
   const len = Math.hypot(bx - ax, b[1] - a[1])
-  return painted(new THREE.BoxGeometry(len, thick, thick), BAT_RED, [(ax + bx) / 2, (a[1] + b[1]) / 2, 0.05], [0, 0, Math.atan2(b[1] - a[1], bx - ax)])
+  return painted(new THREE.BoxGeometry(len, thick, thick), BAT_FUR, [(ax + bx) / 2, (a[1] + b[1]) / 2, 0.05], [0, 0, Math.atan2(b[1] - a[1], bx - ax)])
 }
 
-/** One wing: the dark membrane and its red leading edge, mirrored for the left (`side` -1). */
+/** One wing: the glowing membrane and its dark leading edge, mirrored for the left (`side` -1). */
 function wing(side: 1 | -1): THREE.BufferGeometry[] {
   return [
     paintedAt(membrane(), BAT_WING, pose([0, 0, 0], [0, 0, 0], [side, 1, 1])),
@@ -59,86 +59,76 @@ function wing(side: 1 | -1): THREE.BufferGeometry[] {
   ]
 }
 
-/** The bat: a round plum body and head, tall ears, glowing red eyes, two fangs, wings out. */
+/** The bat: a round plum body and head, tall ears, big glowing eyes, two fangs, wings out. */
 export const BAT_GEO = sunShaded(mergePainted([
   painted(new THREE.CapsuleGeometry(0.95, 1.3, 3, 8), BAT_FUR, [0, -0.3, 0]),
   painted(new THREE.SphereGeometry(0.85, 10, 8), BAT_FUR, [0, 1.45, 0.3]),
   ...[1, -1].map((s) => painted(new THREE.ConeGeometry(0.34, 1.1, 5), BAT_FUR, [0.45 * s, 2.4, 0.15], [0, 0, -0.3 * s])),
-  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.24, 6, 4), BAT_RED, [0.33 * s, 1.62, 1.02])),
+  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.36, 6, 4), BAT_EYE, [0.38 * s, 1.62, 0.98])),
   ...[1, -1].map((s) => painted(new THREE.ConeGeometry(0.08, 0.32, 4), BAT_FANG, [0.16 * s, 1.0, 1.0], [Math.PI, 0, 0])),
   ...wing(1),
   ...wing(-1),
 ]))
 
-// The fur and wings are dark (no channel above ~0.07 linear) and the eyes and wing bones a saturated red: a red vertex
-// colour drops its lit diffuse and burns at 2x, unlit, for the bloom to take (VISION "Readable in the dark").
+// The fur is dark (no channel above ~0.07 linear), the membranes and eyes saturated embers: a red vertex colour drops its lit
+// diffuse and glows unlit, the wings at about their own colour so their shape holds against the lit rock (#2324), the
+// paler eyes at 2x for the bloom to take (VISION "Readable in the dark"). A sleeper's folded wings are banked low (`vBatWing`).
 const BAT_GLOW_APPLY = /* glsl */ `{
   float glow = smoothstep(0.4, 0.7, vColor.r - max(vColor.g, vColor.b));
   diffuseColor.rgb *= 1.0 - glow;
-  totalEmissiveRadiance += vColor.rgb * glow * 2.0;
+  totalEmissiveRadiance += vColor.rgb * glow * mix(1.0, 2.0, smoothstep(0.15, 0.3, vColor.g)) * max(vBatWing, vEchoEye);
 }`
 
 /** Game seconds, which the bats flap on: each bat sets it as it moves (`Bat.tsx`). */
 export const BAT_TIME = { value: 0 }
 
-/** Wing beats a second, in radians, and how far each wing swings up and down about its shoulder. */
-const FLAP = { rate: 15, arm: 0.75, hand: 0.55 } as const
-
-/** A roosting bat's folded wing (#1610): turned down about the shoulder (radians), drawn in to these shares across and along, and wrapped forward. */
-const FOLD = { turn: 1.25, narrow: 0.3, length: 0.55, wrap: 0.35 } as const
-
 // Each bat flaps on its own phase, from where it is (its instance's place in the fleet, or its own mesh's): the arm
 // about the shoulder, the hand lagging about the wrist so the wing whips. One drawn mirrored (`Bat.tsx`: a roosting bat,
 // the model symmetric, so only the sign shows) holds its wings folded down its body instead, still.
+// Its numbers sit in the GLSL, not in constants, to keep the world's chunk inside its budget.
+// Echo (#1410): `vEcho` is the fleet's `instanceEcho` (0..1, how strongly a ring has outlined it; -1 for a bat from no wave
+// in the dark, which the dark never hides) and, off the fleet, -1. `vEchoEye` marks its eyes: the glow at the head's height.
 const BAT_WING_VERTEX = /* glsl */ `
 #ifdef USE_INSTANCING
-  vec3 batOrigin = instanceMatrix[3].xyz;
-  bool batFolded = determinant(mat3(instanceMatrix)) < 0.0;
-#else
-  vec3 batOrigin = modelMatrix[3].xyz;
-  bool batFolded = determinant(mat3(modelMatrix)) < 0.0;
-#endif
-if (batFolded && abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
-  float side = sign(transformed.x);
-  vec2 shoulder = vec2(side * ${SHOULDER.x.toFixed(1)}, ${SHOULDER.y.toFixed(1)});
-  float a = -side * ${FOLD.turn.toFixed(2)};
-  vec2 d = mat2(cos(a), sin(a), -sin(a), cos(a)) * (transformed.xy - shoulder);
-  transformed.z += abs(d.x) * ${FOLD.wrap.toFixed(2)};
-  transformed.xy = shoulder + vec2(d.x * ${FOLD.narrow.toFixed(2)}, d.y * ${FOLD.length.toFixed(2)});
-} else if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
-  float side = sign(transformed.x);
-  float beat = uBatTime * ${FLAP.rate.toFixed(1)} + dot(batOrigin, vec3(0.031, 0.017, 0.023));
-  vec2 q = transformed.xy;
-  vec2 wrist = vec2(side * ${WRIST.x.toFixed(1)}, ${WRIST.y.toFixed(1)});
-  if (abs(q.x) > ${WRIST.x.toFixed(1)}) {
-    float h = side * ${FLAP.hand.toFixed(2)} * sin(beat - 0.9);
-    q = wrist + mat2(cos(h), sin(h), -sin(h), cos(h)) * (q - wrist);
-  }
-  vec2 shoulder = vec2(side * ${SHOULDER.x.toFixed(1)}, ${SHOULDER.y.toFixed(1)});
-  float a = side * ${FLAP.arm.toFixed(2)} * sin(beat);
-  transformed.xy = shoulder + mat2(cos(a), sin(a), -sin(a), cos(a)) * (q - shoulder);
-}
-`
-
-// Echo (#1410): the fleet's `instanceEcho` (0..1, how strongly a ring has outlined it; -1 for a bat from no wave in the
-// dark, which the dark never hides) and, off the fleet, -1. Its eyes are the red at the head's height, between the shoulders.
-const BAT_ECHO_VERTEX = /* glsl */ `
-#ifdef USE_INSTANCING
+  mat4 batSeat = instanceMatrix;
   vEcho = instanceEcho;
 #else
+  mat4 batSeat = modelMatrix;
   vEcho = -1.0;
 #endif
 vEchoEye = step(1.3, position.y) * step(abs(position.x), 0.8);
+bool batFolded = determinant(mat3(batSeat)) < 0.0;
+vBatWing = batFolded ? 0.15 : 1.0;
+if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
+  float side = sign(transformed.x);
+  vec2 shoulder = vec2(side * ${SHOULDER.x.toFixed(1)}, ${SHOULDER.y.toFixed(1)});
+  vec2 q = transformed.xy;
+  float beat = uBatTime * 15.0 + dot(batSeat[3].xyz, vec3(0.031, 0.017, 0.023));
+  if (!batFolded && abs(q.x) > ${WRIST.x.toFixed(1)}) {
+    vec2 wrist = vec2(side * ${WRIST.x.toFixed(1)}, ${WRIST.y.toFixed(1)});
+    float h = side * 0.55 * sin(beat - 0.9);
+    q = wrist + mat2(cos(h), sin(h), -sin(h), cos(h)) * (q - wrist);
+  }
+  float a = side * (batFolded ? -1.25 : 0.75 * sin(beat));
+  q = mat2(cos(a), sin(a), -sin(a), cos(a)) * (q - shoulder);
+  if (batFolded) {
+    transformed.z += abs(q.x) * 0.35;
+    q *= vec2(0.3, 0.55);
+  }
+  transformed.xy = shoulder + q;
+}
 `
 
-// In a dark section (`DARKNESS`) an unpinged echo bat is only its eyes: its lit body, rim and wing bones fade out. Outlined, it
+// In a dark section (`DARKNESS`) an unpinged echo bat is its eyes and a smoulder of its wings: its lit body fades out. Outlined, it
 // shows whole with a cyan fresnel edge and a faint cyan fill.
 const BAT_ECHO_FRAGMENT = /* glsl */ `{
-  outgoingLight = mix(outgoingLight, totalEmissiveRadiance * vEchoEye, uEchoDark * (1.0 - abs(vEcho)) * 0.94);
+  outgoingLight = mix(outgoingLight, totalEmissiveRadiance * max(vEchoEye, 0.4), uEchoDark * (1.0 - abs(vEcho)) * 0.94);
   float echoNdV = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
   outgoingLight += vec3(0.3, 0.95, 1.0) * max(vEcho, 0.0) * (2.4 * pow(1.0 - echoNdV, 1.6) + 0.12);
 }
 #include <opaque_fragment>`
+
+const BAT_VARYINGS = '#include <common>\nvarying float vEcho, vEchoEye, vBatWing;\n'
 
 /** Flaps the bat's wings on `BAT_TIME` and hides it in the dark till an echo shows it; every material built the same way shares one program. */
 function withBatWings<T extends THREE.Material>(material: T): T {
@@ -151,25 +141,25 @@ function withBatWings<T extends THREE.Material>(material: T): T {
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform float uBatTime;\nvarying float vEcho;\nvarying float vEchoEye;\n#ifdef USE_INSTANCING\nattribute float instanceEcho;\n#endif',
+        `${BAT_VARYINGS}uniform float uBatTime;\n#ifdef USE_INSTANCING\nattribute float instanceEcho;\n#endif`,
       )
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BAT_ECHO_VERTEX}${BAT_WING_VERTEX}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BAT_WING_VERTEX}`)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uEchoDark;\nvarying float vEcho;\nvarying float vEchoEye;')
+      .replace('#include <common>', `${BAT_VARYINGS}uniform float uEchoDark;`)
       .replace('#include <opaque_fragment>', BAT_ECHO_FRAGMENT)
   }
   material.customProgramCacheKey = () => `${baseKey}-bat-wing`
   return material
 }
 
-/** Plum fur and leathery wings under a red rim: the dark bat reads by its edge, its eyes and its wing bones. */
+/** Plum fur between ember wings under a warm rim: the bat reads by its lit wings, its edge and its eyes. */
 export const BAT_MAT = withBatWings(withEmissivePatch(withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.8,
   metalness: 0,
   flatShading: true,
   side: THREE.DoubleSide,
-}), { color: '#ff5a4a', intensity: 0.9, power: 2.2 }), 'bat-glow', {}, '', BAT_GLOW_APPLY))
+}), { color: '#ff8a4a', intensity: 0.9, power: 2.2 }), 'bat-glow', {}, '', BAT_GLOW_APPLY))
 
 /** Every live bat in one draw call: a swarm puts 20 on screen. */
 export const BAT_FLEET = new EnemyFleet(BAT_GEO, BAT_MAT, FLEET_SIZE, true)

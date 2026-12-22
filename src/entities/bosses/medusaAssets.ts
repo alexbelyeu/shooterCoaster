@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
-import { withRim } from '@/entities/enemies/enemyRim'
+import { withEmissivePatch, withRim } from '@/entities/enemies/enemyRim'
+import { withPetrify } from '@/effects/petrifyShader'
 import { createRng } from '@/utils/rng'
-import { MEDUSA_BUST } from './medusaMotion'
+import { MEDUSA_BUST, MEDUSA_DEFEAT } from './medusaMotion'
 import type { Warmable } from '@/entities/enemies/warmable'
 
 // ── The Medusa of the Starr (Climbing Gym) ──
@@ -12,6 +13,70 @@ import type { Warmable } from '@/entities/enemies/warmable'
 // jewel each side of it (lit by her stare, never a target), almond eyes with a sideways, mischievous glance, curly dark hair.
 // Realistic, flattering proportions, carved in flat facets like the gym's volumes with her bone structure defined (#930);
 // faceted curls, and snakes with ridged spines and skulls.
+
+/** Her own stone (#2326): `xyz` over her crown, where her snakes' light hangs too, `w` how far down from it she has turned. */
+export const MEDUSA_STONE = { value: new THREE.Vector4() }
+/** Seconds since her defeat: her stone cracks open, then falls (`MEDUSA_DEFEAT.breakS`). */
+export const MEDUSA_FALL = { value: 0 }
+
+// The snakes' green light, from over her crown down her face and shoulders, and round her edges; gone where she is stone.
+const SNAKE_LIGHT = /* glsl */ `
+{
+  float crownLit = 0.5 + 0.5 * dot(normal, normalize((viewMatrix * vec4(uPetrify.xyz - vPetrifyPos, 0.0)).xyz));
+  float edge = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
+  totalEmissiveRadiance += vec3(0.25, 1.0, 0.5) * uSnakeLight * (crownLit * crownLit * diffuseColor.rgb + 0.7 * edge * edge * edge);
+}
+`
+
+// Each shard (an instance, or the piece round `aShard`) draws out from her heart as she cracks, then tumbles and falls.
+const FALL = /* glsl */ `
+vec3 seed = aShard;
+#ifdef USE_INSTANCING
+seed += instanceMatrix[3].xyz;
+#endif
+vec3 dice = fract(sin(seed.yzx * 12.9 + seed.zxy * 78.2) * 437.5);
+float t = max(0.0, uFall - ${MEDUSA_DEFEAT.breakS} - 0.25 * dice.x);
+float turn = t * (dice.y - 0.5) * 9.0;
+transformed -= aShard;
+transformed.yz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * transformed.yz;
+transformed += aShard;
+#include <project_vertex>
+mvPosition += modelViewMatrix * vec4(seed * (0.05 * min(uFall, ${MEDUSA_DEFEAT.breakS}) + 2.0 * t * dice.z), 0.0);
+mvPosition.y -= 1300.0 * t * t;
+gl_Position = projectionMatrix * mvPosition;
+`
+
+/** A material lit by her snakes (`light` 0..1), turned to stone by `MEDUSA_STONE` and broken up by `MEDUSA_FALL`; `key` is its own face-on lift (`withRim`). */
+function medusaMaterial(params: THREE.MeshStandardMaterialParameters, light: number, key = 0): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial(params)
+  // No rim: it would outlast the stone.
+  withRim(material, { intensity: 0, key })
+  withPetrify(withEmissivePatch(material, 'medusa', { uSnakeLight: { value: light }, uFall: MEDUSA_FALL }, 'uniform float uSnakeLight;', SNAKE_LIGHT), MEDUSA_STONE, { value: 0 })
+  const base = material.onBeforeCompile
+  material.onBeforeCompile = (shader, renderer) => {
+    base.call(material, shader, renderer)
+    shader.vertexShader = 'attribute vec3 aShard;\nuniform float uFall;\n' + shader.vertexShader.replace('#include <project_vertex>', FALL)
+  }
+  return material
+}
+
+/** Unlit light in `color`, unseen until its opacity is raised. */
+const glow = (color: string) => new THREE.MeshBasicMaterial({
+  color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+})
+
+/** About how wide a piece of her is as she breaks up, root-local. */
+const SHARD = 46
+/** Splits non-indexed `g` into the pieces she breaks into: each triangle's `aShard` is the middle of the cell it lies in. */
+function sharded(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const pos = g.attributes.position.array
+  const shard = new Float32Array(pos.length)
+  for (let i = 0; i < pos.length; i++) {
+    const tri = i - (i % 9) + (i % 3)
+    shard[i] = (Math.floor((pos[tri] + pos[tri + 3] + pos[tri + 6]) / 3 / SHARD) + 0.5) * SHARD
+  }
+  return g.setAttribute('aShard', new THREE.BufferAttribute(shard, 3))
+}
 
 const SKIN_LOW = new THREE.Color('#4f2b19')
 const SKIN_HIGH = new THREE.Color('#9b5f3c')
@@ -275,9 +340,7 @@ export const MEDUSA_GAZE_GEO = (() => {
   for (const e of eyes) e.dispose()
   return g
 })()
-export const MEDUSA_GAZE_MAT = new THREE.MeshBasicMaterial({
-  color: '#b9ffe4', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
-})
+export const MEDUSA_GAZE_MAT = glow('#b9ffe4')
 
 /** A brow from her nose's bridge outwards, tapering to its tail. */
 function brow(side: number, raise: number, tilt: number): THREE.BufferGeometry {
@@ -292,7 +355,7 @@ function brow(side: number, raise: number, tilt: number): THREE.BufferGeometry {
 }
 
 /** Root at the star's hub, +z towards the rider: carved bust, collarbones, neck and tendons, head and face (her arms are `MEDUSA_ARM_GEO`). */
-export const MEDUSA_BODY_GEO = mergePainted([
+export const MEDUSA_BODY_GEO = sharded(mergePainted([
   // Carved shoulders with deltoid caps and collarbones, and a jewel-purple gown with a gold neckline.
   skinBall(MEDUSA_BUST.shoulders.at, MEDUSA_BUST.shoulders.radii, 2),
   ...[-1, 1].flatMap((side) => [
@@ -321,7 +384,7 @@ export const MEDUSA_BODY_GEO = mergePainted([
   // A warm, knowing closed smile: a full crescent, a touch higher on her glancing side.
   paintedAt(new THREE.CircleGeometry(1, 20, Math.PI, Math.PI), LIP, pose([2, -5, 55.5], [-0.25, 0, 0.08], [21, 9, 1])),
   paintedAt(new THREE.TorusGeometry(1, 0.14, 6, 20, Math.PI), '#5e1f2d', pose([2, -5, 56], [-0.25, 0, Math.PI + 0.08], [21, 9, 9])),
-])
+]))
 
 /**
  * One bone of her arms (#952), drawn instanced over her upper arms and forearms (`medusaMotion.ts` `MEDUSA_ARM`): a
@@ -339,10 +402,7 @@ export const MEDUSA_ARM_GEO = (() => {
  */
 export const MEDUSA_HAND_GEOS = [-1, 1].map((side) => mergePainted(hand(-side))) as [THREE.BufferGeometry, THREE.BufferGeometry]
 
-export const MEDUSA_SKIN_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 }),
-  { color: '#ffe2c4', intensity: 0.45, power: 2.6 },
-)
+export const MEDUSA_SKIN_MAT = medusaMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }, 0.5, 0.5)
 
 /** Her curls: faceted clusters round the back, top and sides of her head, falling to her shoulders; laid from a fixed seed. */
 export const MEDUSA_HAIR_GEO = (() => {
@@ -366,13 +426,10 @@ export const MEDUSA_HAIR_GEO = (() => {
   for (const side of [-1, 1]) {
     for (let k = 0; k < 16; k++) curl(side * rand.range(76, 102), 34 - k * 8, rand.range(-34, 0) - k, rand.range(16, 24))
   }
-  return mergePainted(parts)
+  return sharded(mergePainted(parts))
 })()
 
-export const MEDUSA_HAIR_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1, flatShading: true }),
-  { color: '#ffd9b0', intensity: 0.5, power: 2.2 },
-)
+export const MEDUSA_HAIR_MAT = medusaMaterial({ vertexColors: true, roughness: 0.45, flatShading: true, side: THREE.DoubleSide }, 0.3, 0.5)
 
 /** A jewel each side of the bridge of her nose, in one draw; never a target (#1752), they blaze while she stares (Medusa.tsx). */
 export const MEDUSA_JEWELS_GEO = (() => {
@@ -381,9 +438,9 @@ export const MEDUSA_JEWELS_GEO = (() => {
   for (const j of jewels) j.dispose()
   return g
 })()
-export const MEDUSA_JEWEL_MAT = new THREE.MeshStandardMaterial({
+export const MEDUSA_JEWEL_MAT = medusaMaterial({
   color: '#7ff6ff', emissive: '#3fe8ff', emissiveIntensity: 1.6, roughness: 0.15, metalness: 0.3, flatShading: true,
-})
+}, 0)
 
 /**
  * One vertebra of a snake's body, stretched along y between two points of it (instance colour per snake): a faceted
@@ -402,10 +459,9 @@ export const MEDUSA_SNAKE_SEGMENT_GEO = (() => {
   }
   return carved(g)
 })()
-export const MEDUSA_SNAKE_MAT = withRim(
-  new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.05 }),
-  { color: '#e8ffd0', intensity: 0.6, power: 2.2 },
-)
+/** Her open snakes' own light, face on: they are what to shoot, the brightest thing on her. */
+const SNAKE_KEY = 0.8
+export const MEDUSA_SNAKE_MAT = medusaMaterial({ roughness: 0.45 }, 0.4, SNAKE_KEY)
 export const MEDUSA_SNAKE_COLORS = ['#2fb36a', '#25a593', '#7cc63a', '#3ec28a'] as const
 export const MEDUSA_CROWN_SNAKE_COLOR = '#d8b03a'
 /** The snakes of her stare: the pale jade of her eyes' glow (`MEDUSA_GAZE_MAT`). */
@@ -453,10 +509,7 @@ export const MEDUSA_CROWN_HEAD_GEO = mergePainted([
   }),
 ])
 
-export const MEDUSA_SNAKE_HEAD_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.05 }),
-  { color: '#e8ffd0', intensity: 0.7, power: 2.2 },
-)
+export const MEDUSA_SNAKE_HEAD_MAT = medusaMaterial({ vertexColors: true, roughness: 0.4 }, 0.4, SNAKE_KEY)
 
 /** A star outline over the Starr's points (unit outer radius, in its xy plane), which glows and turns in her tell. */
 export const MEDUSA_STAR_GLOW_GEO = (() => {
@@ -474,15 +527,11 @@ export const MEDUSA_STAR_GLOW_GEO = (() => {
   return new THREE.ShapeGeometry(shape).deleteAttribute('uv')
 })()
 
-export const MEDUSA_STAR_GLOW_MAT = new THREE.MeshBasicMaterial({
-  color: '#ffd23f', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
-})
+export const MEDUSA_STAR_GLOW_MAT = glow('#ffd23f')
 
 /** The hub opening in her tell: a violet glow she rises out of. */
 export const MEDUSA_HUB_GEO = new THREE.CircleGeometry(1, 32).deleteAttribute('uv')
-export const MEDUSA_HUB_MAT = new THREE.MeshBasicMaterial({
-  color: '#c46bff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
-})
+export const MEDUSA_HUB_MAT = glow('#c46bff')
 
 /** For ShaderWarmup (`warmable.ts`). */
 export const MEDUSA_WARMUP: readonly Warmable[] = [

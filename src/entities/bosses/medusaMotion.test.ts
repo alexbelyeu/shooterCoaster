@@ -5,9 +5,9 @@ import { MEDUSA } from './bossSpecs'
 import {
   MEDUSA_ARM, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, SNAKE_LEAN, type RootPose,
 } from './medusaMotion'
-import { SNAKE_SLOTS } from './bossBodies'
+import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  armPlant, bendSnake, bodyPlacement, defeatSink, gazeBreak, gazeEdge, gazeEyes, gazeReach, handBasis, hubToRoot, laughShake, laySnake, leanIntoView, riseAmount, snakeLength, snakeShut, solveArm,
+  armPlant, bendSnake, bodyPlacement, gazeBreak, gazeEdge, gazeEyes, gazeReach, handBasis, hubToRoot, laySnake, leanIntoView, riseAmount, snakeLength, snakeShut, solveArm, stoneReach,
   strikeLandsBetween, strikePose,
 } from './medusaMotion.hot'
 
@@ -116,29 +116,30 @@ describe('snakeShut', () => {
 describe('her rise, lean, duck and defeat', () => {
   it('rises out of the hub small and lands out in front of the star at full size', () => {
     const p = { y: 0, z: 0, scale: 0, pitch: 0 }
-    bodyPlacement(0, 0, 0, -1, p)
+    bodyPlacement(0, 0, 0, p)
     expect(p).toMatchObject({ y: MEDUSA_RISE.from[1], z: MEDUSA_RISE.from[2], scale: MEDUSA_RISE.fromScale })
-    bodyPlacement(MEDUSA_RISE.riseS, 0, 0, -1, p)
+    bodyPlacement(MEDUSA_RISE.riseS, 0, 0, p)
     expect(p).toMatchObject({ y: 0, z: MEDUSA_BODY.out, scale: 1, pitch: 0 })
-    bodyPlacement(10, 1, 0, -1, p)
+    bodyPlacement(10, 1, 0, p)
     expect(p.z).toBe(MEDUSA_BODY.out + MEDUSA_RISE.leanOut)
     expect(p.pitch).toBeCloseTo(MEDUSA_RISE.leanPitch)
     expect(p.y).toBe(0)
-    bodyPlacement(10, 0, 1, -1, p)
+    bodyPlacement(10, 0, 1, p)
     expect(p).toMatchObject({ y: -MEDUSA_RISE.duck, z: MEDUSA_BODY.out, pitch: 0 })
     expect(riseAmount(MEDUSA_RISE.riseS / 2)).toBeCloseTo(0.5)
   })
 
-  it('laughs (head back, shaking), then sinks back into the hub', () => {
-    const p = { y: 0, z: 0, scale: 0, pitch: 0 }
-    bodyPlacement(10, 0, 1, 0.5, p)
-    expect(p.pitch).toBeLessThan(0)
-    expect(Math.abs(laughShake(0.05))).toBeGreaterThan(0)
-    expect(laughShake(MEDUSA_DEFEAT.laughS + 0.1)).toBe(0)
-    expect(laughShake(-1)).toBe(0)
-    expect(defeatSink(MEDUSA_DEFEAT.laughS)).toBe(0)
-    bodyPlacement(10, 0, 1, MEDUSA_DEFEAT.laughS + MEDUSA_DEFEAT.sinkS, p)
-    expect(p).toMatchObject({ y: MEDUSA_RISE.from[1], z: MEDUSA_RISE.from[2], scale: MEDUSA_RISE.fromScale })
+  it('turns to stone from the crown to her furthest hand, cracks, and breaks with time to fall before the run ends', () => {
+    const { stoneS, breakS, goneS, crown, reach } = MEDUSA_DEFEAT
+    expect(stoneReach(-1)).toBe(0)
+    expect(stoneReach(stoneS)).toBe(reach)
+    const { grip, rest } = MEDUSA_ARM
+    // The stone's front fades in over its last 70 units (`petrifyShader`).
+    for (const p of [grip, rest]) expect(MEDUSA_SIZE * Math.hypot(...p.map((v, k) => v - crown[k])) + 70).toBeLessThan(reach)
+    expect(stoneS).toBeLessThan(0.5)
+    expect(stoneS).toBeLessThan(breakS)
+    expect(breakS).toBeLessThan(1.5)
+    expect(goneS).toBeGreaterThan(1.9)
   })
 })
 
@@ -248,8 +249,8 @@ describe('her arms (#952)', () => {
   const wall = [0, 0, 0]
   /** Her arm on `side` solved to its grip on the wall, risen, leant out or ducked, turned `yaw`; `wall` the wall's normal. */
   const solve = (side: number, lean: number, duck: number, yaw: number) => {
-    bodyPlacement(5, lean, duck, -1, place)
-    const pose: RootPose = { ...place, yaw, roll: 0 }
+    bodyPlacement(5, lean, duck, place)
+    const pose: RootPose = { ...place, yaw }
     hubToRoot(0, 0, 1, pose, wall, false)
     hubToRoot(side * MEDUSA_ARM.grip[0], MEDUSA_ARM.grip[1], MEDUSA_ARM.grip[2], pose, grip)
     const shoulder = [side * MEDUSA_ARM.shoulder[0], MEDUSA_ARM.shoulder[1], MEDUSA_ARM.shoulder[2]]
@@ -259,11 +260,11 @@ describe('her arms (#952)', () => {
   const poses = [[0, 0], [1, 0], [0, 1]].flatMap(([lean, duck]) =>
     [-1, 1].flatMap((side) => [-1, -0.5, 0, 0.5, 1].map((k) => [side, lean, duck, k * MEDUSA_MAX_YAW] as const)))
 
-  it('takes a point from the hub into her root the way three places her (YXZ turn, pitch, roll, offset, scale)', () => {
-    const pose: RootPose = { y: -30, z: 50, scale: 0.7, pitch: 0.2, yaw: -0.3, roll: 0.05 }
+  it('takes a point from the hub into her root the way three places her (YXZ turn, pitch, offset, scale)', () => {
+    const pose: RootPose = { y: -30, z: 50, scale: 0.7, pitch: 0.2, yaw: -0.3 }
     const root = new THREE.Object3D()
     root.rotation.order = 'YXZ'
-    root.rotation.set(pose.pitch, pose.yaw, pose.roll)
+    root.rotation.set(pose.pitch, pose.yaw, 0)
     root.position.set(0, pose.y, pose.z)
     root.scale.setScalar(pose.scale)
     root.updateMatrixWorld()
@@ -326,12 +327,10 @@ describe('her arms (#952)', () => {
     expect(worst).toBeLessThan(1e-9)
   })
 
-  it('plants her hands late in her rise and lets go once she has laughed, as she sinks', () => {
-    expect(armPlant(0, -1)).toBe(0)
-    expect(armPlant(MEDUSA_ARM.plantAt, -1)).toBe(0)
-    expect(armPlant(MEDUSA_RISE.riseS, -1)).toBeGreaterThan(0.5)
-    expect(armPlant(MEDUSA_ARM.plantAt + MEDUSA_ARM.plantS, -1)).toBe(1)
-    expect(armPlant(20, MEDUSA_DEFEAT.laughS)).toBe(1)
-    expect(armPlant(20, MEDUSA_DEFEAT.laughS + MEDUSA_ARM.letGoS)).toBe(0)
+  it('plants her hands late in her rise ', () => {
+    expect(armPlant(0)).toBe(0)
+    expect(armPlant(MEDUSA_ARM.plantAt)).toBe(0)
+    expect(armPlant(MEDUSA_RISE.riseS)).toBeGreaterThan(0.5)
+    expect(armPlant(MEDUSA_ARM.plantAt + MEDUSA_ARM.plantS)).toBe(1)
   })
 })

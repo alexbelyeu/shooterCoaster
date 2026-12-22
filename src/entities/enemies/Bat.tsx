@@ -31,7 +31,7 @@ const _shot = new THREE.Vector3()
 const _pose: RoostPose = { x: 0, y: 0, z: 0, fold: 1, flip: 1 }
 
 /**
- * A bat (brief: docs/art/ENEMIES.md, #1184): a plum cave bat with glowing red eyes and wing bones, fluttering a loose,
+ * A bat (brief: docs/art/ENEMIES.md, #1184): a plum cave bat with glowing ember wings and eyes, fluttering a loose,
  * jinking loop round where it was placed, its face to the rider, its wings beating on the game clock (`BAT_TIME`).
  * One of a `roost` (#1610, `batRoost.ts`) hangs folded and upside down under a timber set's cap until a shot near the
  * roost wakes it: it drops, unfolds and swarms at the car. Shot while still asleep, it pays `QUIET`. A bat of an `echo`
@@ -68,7 +68,7 @@ export default function Bat(props: EnemyProps) {
         if (lastShot.serial !== roost.serial) {
           _shot.set(lastShot.x, lastShot.y, 0.5).unproject(camera).sub(camera.position).normalize()
           const { x, y, z } = camera.position
-          judgeShot(roost, lastShot.serial, time, radius * ROOST.scale * AIMED_MARGIN, x, y, z, _shot.x, _shot.y, _shot.z)
+          judgeShot(roost, lastShot.serial, time, radius * ROOST.scale * ROOST.hit * AIMED_MARGIN, x, y, z, _shot.x, _shot.y, _shot.z)
         }
         roostPose(_pose, bat, time, spawnPos.x, spawnPos.y, spawnPos.z, camera.matrixWorld.elements)
         mesh.position.set(_pose.x, _pose.y, _pose.z)
@@ -113,7 +113,7 @@ export default function Bat(props: EnemyProps) {
   })
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus}>
+    <EnemyBase {...props} radiusScale={roost ? ROOST.hit : 1} updatePosition={updatePosition} killBonus={killBonus}>
       <group ref={modelRef} scale={BAT_MODEL_SCALE}>
         <mesh ref={meshRef} geometry={BAT_GEO} material={BAT_MAT} />
       </group>

@@ -11,8 +11,11 @@ import { UNCORKED } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { MechanicProps } from '@/levels/levelMechanics'
+import type { ParticleFieldPreset } from '../../shared/types'
+import ParticleField from '../../shared/ParticleField'
+import { VOLCANO_SITE } from '../../volcanoGeometry'
 import { CONE_FLOOD, volcanoBaseY } from './volcanoShared'
-import { PLUG, PLUG_AXIS, SEAM_COUNT, UNCORKED_LABEL, coneEntryT, dropFloorT, plugBlow, plugCentre, seamPoints, seamsOpen, type Uncorked } from './plug'
+import { INFERNO_TOWER, PLUG, PLUG_AXIS, SEAM_COUNT, UNCORKED_LABEL, coneEntryT, dropFloorT, plugBlow, plugCentre, seamPoints, seamsOpen, type Uncorked } from './plug'
 import { feedbackSeconds, sceneSeconds } from '@/testing/e2eState'
 
 const seamId = (i: number) => `volcano-seam-${i}`
@@ -32,6 +35,15 @@ const ERUPTION_FOG_FAR = 2600
 const BLOW_STYLE = { ...DEATH_STYLES.lavaGolem, scale: 9, lift: 0 }
 const SMALL_BLOW_STYLE = { ...DEATH_STYLES.lavaGolem, scale: 5, lift: 0 }
 const CRACK_STYLE = { ...DEATH_STYLES.emberWisp, scale: 3 }
+
+/** Ash and embers rising past the car inside the cone (#2325). */
+const UPDRAUGHT: ParticleFieldPreset = {
+  count: 700,
+  box: [700, 700, 600],
+  primary: { color: 0x9a6a50, opacity: 0.6, size: 3, maxPixels: 8, velocity: [6, 45, 0], sway: 9, flicker: 0, additive: false },
+  secondary: { color: 0xff7a20, opacity: 1, size: 4, maxPixels: 9, velocity: [0, 90, 0], sway: 14, flicker: 0.6, additive: true },
+  secondaryShare: 0.7,
+}
 
 interface PlugState {
   cracked: boolean[]
@@ -65,6 +77,8 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
   const foundBlown = useRef<Uncorked>({ byRider: false, at: { x: 0, y: 0, z: 0 } })
   const floorT = useMemo(() => dropFloorT(track, baseY), [track, baseY])
   const entryT = useMemo(() => coneEntryT(track, baseY), [track, baseY])
+
+  const updraughtAt = useMemo((): [number, number, number] => [(INFERNO_TOWER.x + VOLCANO_SITE.x) / 2, baseY + UPDRAUGHT.box[1] / 2, INFERNO_TOWER.z], [baseY])
 
   const frame = useMemo(() => {
     const c = plugCentre(baseY)
@@ -212,6 +226,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
         ))}
       </group>
       <mesh ref={vent} geometry={assets.vent} material={assets.ventMaterial} position={frame.hole} quaternion={frame.turn} visible={false} />
+      <ParticleField preset={UPDRAUGHT} anchor={updraughtAt} />
     </>
   )
 }
