@@ -184,8 +184,10 @@ export interface FormationFrame {
 
 /** What the ride does after a wave activates, from the level's ride profile (`track/ridePhysics.ts`). */
 export interface RideAhead {
-  /** Arc distance the rider covers while the wave flies in (`ENTRY_SECONDS_MAX`). */
+  /** Arc distance the rider covers while the wave flies in (`ENTRY_SECONDS_MAX`); 0 for a wave `inPlace`. */
   entry: number
+  /** Live from GO: its members wait at their spots, with no fly-in, so the first shot has a target (#2297). */
+  inPlace?: boolean
   /** Arc distance the rider covers over the wave's window (until the next wave, the boss or the end of the run), less `RIDE_PACE_SLACK`. */
   window: number
   /** The level's structure scale: the rig looks `LOOK_AHEAD_UNITS` × this ahead. */
@@ -219,7 +221,7 @@ export function spreadsAlongRide(w: Pick<EnemyWave, 'route' | 'tunnel' | 'roost'
 }
 
 /**
- * Each wave's `RideAhead`: the ride a run takes from GO, over the wave's fly-in and its window (`waveWindows` of the waves
+ * Each wave's `RideAhead`: the ride a run takes from GO, over the wave's fly-in (none for a wave live from GO) and its window (`waveWindows` of the waves
  * every run meets: a hard-route wave never cuts another's window short). A hard-route wave's window is where it arrives
  * to its junction's merge, known only then (`rideToMerge`). A tunnel or roost wave hangs where it is
  * (`spreadsAlongRide`), so it takes no window and cuts none short either.
@@ -236,8 +238,10 @@ export function rideAheadOfWaves(
   let everyRun = 0
   return waves.map((wave) => {
     const [from, to] = spreadsAlongRide(wave) ? windows[everyRun++] : [wave.spawnDelay ?? 0, wave.spawnDelay ?? 0]
+    const inPlace = from === 0
     return {
-      entry: riddenBetween(profile, from, from + ENTRY_SECONDS_MAX),
+      entry: inPlace ? 0 : riddenBetween(profile, from, from + ENTRY_SECONDS_MAX),
+      inPlace,
       window: RIDE_PACE_SLACK * riddenBetween(profile, from, to),
       trackScale,
       seconds: to - from,
@@ -532,10 +536,10 @@ function pickInView(
   { table, riderIndex, type, groundFn, ride }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'type' | 'groundFn' | 'ride'>,
   narrow: NarrowView, parts: readonly (readonly (readonly Vec3[])[])[],
 ): number[] {
-  const { riddenAfter, seconds = 0, trackScale } = ride
+  const { riddenAfter, seconds = 0, trackScale, inPlace } = ride
   const reach = maxReadableDistance(type)
   const looks: RiderFrame[] = []
-  for (let t = ENTRY_SECONDS; riddenAfter && t <= seconds + LOOK_PAST_S; t += LOOK_EVERY_S) {
+  for (let t = inPlace ? 0 : ENTRY_SECONDS; riddenAfter && t <= seconds + LOOK_PAST_S; t += LOOK_EVERY_S) {
     looks.push(riderFrame(table, indexAhead(table, riderIndex, riddenAfter(t)), trackScale))
   }
   let seen = looks.map(() => 0)
