@@ -10,6 +10,7 @@
  * Every snowman alive joins `AMMO` (`joinAmmo`) and posts where it is each frame while it walks (`postAmmo`); one that
  * stops posting (shot, sunk) is never picked. Times are game seconds.
  */
+import { clamp01, smooth } from '@/entities/bosses/bossCycle.hot'
 import { aimPoint, lobAt, lobSpent, passedCamera, type LobFlight, type Point3 } from '@/entities/bosses/bossProjectile.hot'
 
 export const BRUTE_THROW = {
@@ -182,15 +183,13 @@ export function dropThrow(t: Thrower, time: number): void {
   }
 }
 
-const smooth = (u: number) => u * u * (3 - 2 * u)
-const clamp01 = (u: number) => (u < 0 ? 0 : u > 1 ? 1 : u)
 const _hold: Point3 = { x: 0, y: 0, z: 0 }
 const _to: Point3 = { x: 0, y: 0, z: 0 }
 
 /** Held over its brute `u` of the way through the wind-up, into `out`. */
 export function holdPoint(t: Thrower, u: number, out: Point3): Point3 {
   out.x = t.x
-  out.y = t.y + BRUTE_THROW.holdFrom + (BRUTE_THROW.holdUp - BRUTE_THROW.holdFrom) * smooth(clamp01(u))
+  out.y = t.y + BRUTE_THROW.holdFrom + (BRUTE_THROW.holdUp - BRUTE_THROW.holdFrom) * smooth(u)
   out.z = t.z
   return out
 }
@@ -253,7 +252,7 @@ export function ammoPose(a: Ammo, time: number, cam: CameraFrame, groundY: numbe
 
 /** Its hop from where it stood to the brute's hands. */
 function fetchPose(a: Ammo, t: Thrower, u: number, out: Point3): AmmoStage {
-  lobAt(out, a.from, holdPoint(t, 0, _hold), smooth(clamp01(u)), BRUTE_THROW.fetchArc)
+  lobAt(out, a.from, holdPoint(t, 0, _hold), smooth(u), BRUTE_THROW.fetchArc)
   return place(a, out)
 }
 
