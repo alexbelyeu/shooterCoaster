@@ -30,9 +30,10 @@ import {
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, behind, dragAlong, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, narrowView, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
+  armsLetGo, behind, dragAlong, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
   segmentRadius, sideShare, slamImpactBetween, spotAt, surfacing, tentacleFrame, tippedEye, turnToward, UNDER_EYE,
 } from './krakenMotion.hot'
+import { isNarrow } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
@@ -214,7 +215,8 @@ export default function Kraken(props: BossProps) {
       lastAlong: -Infinity,
       taken: tentacles.map((r) => r.spot),
       noTaken: [] as Spot[],
-      viewHalf: 1,
+      /** `SpotInput.viewHalf`. */
+      viewHalf: Infinity,
       chain: createChain(),
       tentacle: { emerge: 0, bend: 0, yaw: 0 } as TentacleFrame,
       headPose: { emerge: 0, y: 0 } as HeadFrame,
@@ -259,7 +261,7 @@ export default function Kraken(props: BossProps) {
     run.tau += dt
     if (run.tau < run.sinkAt && run.tau > upMin) {
       const { x, z } = run.spot
-      const outOfNarrow = narrowView(sim.viewHalf) && sideShare(_camXZ, _fwd.x, _fwd.z, sim.viewHalf, x, z, 0) > 1
+      const outOfNarrow = sideShare(_camXZ, _fwd.x, _fwd.z, sim.viewHalf, x, z, 0) > 1
       if (outOfNarrow || behind(x, z, _camXZ, _fwd.x, _fwd.z) || Math.hypot(x - _cam.x, z - _cam.z) > LEFT_BEHIND) run.sinkAt = run.tau
     }
     if (!alive) run.sinkAt = Math.min(run.sinkAt, run.tau)
@@ -281,7 +283,7 @@ export default function Kraken(props: BossProps) {
       _camXZ.x = _cam.x
       _camXZ.y = _cam.y
       _camXZ.z = _cam.z
-      sim.viewHalf = 1 / camera.projectionMatrix.elements[0]
+      sim.viewHalf = isNarrow(camera) ? 1 / camera.projectionMatrix.elements[0] : Infinity
 
       const span = world.span
       const along = span ? dragAlong(span, _cam.x, _cam.z) : -Infinity

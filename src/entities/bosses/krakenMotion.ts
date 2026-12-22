@@ -24,7 +24,7 @@ export const SPOTS = {
 } as const
 
 /**
- * On a view narrower than the spots' `yaw` (an upright phone, #2287) an arm must also still stand within `aim` of the
+ * On a narrow view (`isNarrow`, an upright phone, #2287) an arm must also still stand within `aim` of the
  * view's half-width once the rider is `ahead` further on: an arm to the side of the rails slides out of a narrow view as
  * the rider nears it. One that leaves the view anyway goes down, to come up again ahead.
  */
@@ -67,7 +67,7 @@ export interface SpotInput {
   forwardZ: number
   rng: Rng
   kind: 'tentacle' | 'head'
-  /** Tangent of half the view's horizontal angle. */
+  /** Tangent of half a narrow view's horizontal angle; Infinity on a wide one, which every spot stays in (`NARROW`). */
   viewHalf: number
   taken: readonly Spot[]
   avoid: readonly { x: number; z: number; r: number }[]

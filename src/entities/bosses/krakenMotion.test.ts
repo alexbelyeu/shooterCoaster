@@ -17,14 +17,14 @@ import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
 import { FALL, GRIP, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, dragAlong, eyeShut, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, narrowView, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, sideShare, slamBend, slamImpactBetween, surfacing, tippedEye, turnToward,
+  armsLetGo, dragAlong, eyeShut, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, sideShare, slamBend, slamImpactBetween, surfacing, tippedEye, turnToward,
   tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
 const T = KRAKEN_TENTACLE
 const LENGTH = T.segments * T.segLen
 const viewHalfAt = (aspect: number) => Math.tan((horizontalFov(fovForAspect(BASE_VERTICAL_FOV, aspect), aspect) * Math.PI) / 360)
-const DESKTOP = viewHalfAt(960 / 540)
+const DESKTOP = Infinity
 const PHONE = viewHalfAt(390 / 844)
 const frame = () => ({ emerge: 0, bend: 0, yaw: 0 })
 
@@ -196,8 +196,6 @@ describe('surfacing spots (level 3)', () => {
   })
 
   it('on an upright phone two arms at a time find room where they stay by the aim as the rider nears them (#2287)', () => {
-    expect(narrowView(PHONE)).toBe(true)
-    expect(narrowView(DESKTOP)).toBe(false)
     // The run in to the drag, where the arms come up (38-40 s): straight, along +x.
     const camera = { x: -300, y: 70, z: 150 }
     for (let seed = 0; seed < 20; seed++) {

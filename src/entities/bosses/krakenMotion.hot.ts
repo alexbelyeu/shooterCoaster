@@ -131,11 +131,6 @@ function spotTaken(taken: readonly Spot[], x: number, z: number, spacing: number
 const SLAM_TURNS = [0, 0.9, -0.9]
 const HEAD_TURNS = [0]
 
-/** Whether the view is too narrow for the arms' whole `SPOTS` yaw (`NARROW`). */
-export function narrowView(viewHalf: number): boolean {
-  return NARROW.aim * viewHalf < Math.tan(SPOTS.tentacle.yaw)
-}
-
 /** How far to the side of the view (x, z) is, as a share of its half-width (over 1 out of it), the rider `ahead` further on. */
 export function sideShare(camera: Vec3, fx: number, fz: number, viewHalf: number, x: number, z: number, ahead: number): number {
   const dx = x - camera.x
@@ -145,7 +140,7 @@ export function sideShare(camera: Vec3, fx: number, fz: number, viewHalf: number
 }
 
 function leavesNarrowView({ camera, forwardX, forwardZ, viewHalf, kind }: SpotInput, x: number, z: number): boolean {
-  return kind === 'tentacle' && narrowView(viewHalf) && sideShare(camera, forwardX, forwardZ, viewHalf, x, z, NARROW.ahead) > NARROW.aim
+  return kind === 'tentacle' && sideShare(camera, forwardX, forwardZ, viewHalf, x, z, NARROW.ahead) > NARROW.aim
 }
 
 /** A surfacing spot in front of the rider, clear of the track (also where the slam lands), in the water and off the stacks; false if none. */
