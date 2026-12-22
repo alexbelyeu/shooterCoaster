@@ -15,9 +15,11 @@ import {
   BLOCK_CENTRE_Y,
   BLOCK_SIZE,
   CRACK_HITS,
+  FLING_RADIUS,
   ICE_BLOCK_ID,
   ICE_WINDOW,
   RUN,
+  STOP_S,
   crack,
   crackFraction,
   createMammoth,
@@ -25,10 +27,11 @@ import {
   iceOpen,
   mammothPose,
   resetMammoth,
+  rideSeconds,
   type MammothPose,
 } from './mammoth'
 
-const pose = (): MammothPose => ({ x: 0, z: 0, heading: 0, running: false })
+const pose = (): MammothPose => ({ x: 0, z: 0, heading: 0, scale: 1, running: false })
 
 describe('the Mammoth in the Glacier (#1383)', () => {
   it('bursts at CRACK_HITS hits inside its window, and takes none outside it', () => {
@@ -63,7 +66,7 @@ describe('the Mammoth in the Glacier (#1383)', () => {
     const p = mammothPose(34, 25, pose())
     expect(flings(p, p.x + 30, 36, p.z, 0)).toBe(true)
     expect(flings(p, p.x + 30, 120, p.z, 0)).toBe(false)
-    expect(flings(p, p.x + 80, 36, p.z, 0)).toBe(false)
+    expect(flings(p, p.x + FLING_RADIUS, 36, p.z, 0)).toBe(false)
   })
 })
 
@@ -112,19 +115,37 @@ describe('the Mammoth on level 4’s ride', () => {
     expect(railGap(BLOCK.x, BLOCK.z, 200)).toBeGreaterThan(BLOCK_SIZE.halfWidth + 40)
   })
 
+  it('runs on the ride’s own clock (#2330): `rideSeconds` keeps the shipped ride’s time from the break-out to the boss', () => {
+    for (let s = 29; s <= 41; s += 0.5) expect(rideSeconds(tAtLoopDistance(table, profile[Math.round(s * 10)])), `${s} s`).toBeCloseTo(s, 0)
+  })
+
+  it('shows the seat its flank round the ring, and is behind the seat before the Yeti rises (#2330)', () => {
+    const p = pose()
+    for (let s = 32.5; s <= RUN.until; s += 0.25) {
+      const i = indexAt(s)
+      mammothPose(s, 25, p)
+      const off = p.heading - Math.atan2(p.x - table.x[i], p.z - table.z[i])
+      expect(Math.abs(Math.sin(off)), `${s} s`).toBeGreaterThan(0.9)
+    }
+    const slowMoLag = 1
+    for (let s = level.boss!.at! - slowMoLag; s <= 43; s += 0.5) {
+      mammothPose(s, 25, p)
+      expect(sight(s, p.x, 0, p.z).yaw, `${s} s`).toBeGreaterThan(90)
+    }
+  })
+
   it('leads the car round the helix in view from 32 s, clear of the rails it could hit', () => {
     const p = pose()
     let hidden = 0
     for (let s = 32; s <= RUN.until; s += 0.25) {
       mammothPose(s, 25, p)
       const v = sight(s, p.x, groundFn(p.x, p.z) + 25, p.z)
-      // Ahead of the car round the outer floor: the middle of the view (a landscape view's half-width is over 50).
       expect(v.yaw, `${s.toFixed(2)} s`).toBeLessThan(25)
       if (v.hidden) hidden += 0.25
     }
     // Its legs dip behind a rise of the outer floor for a moment near the end (~37.75 s); the probe sights 25 up.
     expect(hidden).toBeLessThanOrEqual(0.5)
-    for (let s = RUN.from; s <= RUN.until + 2; s += 0.1) {
+    for (let s = RUN.from; s <= RUN.until + STOP_S; s += 0.1) {
       mammothPose(s, 25, p)
       expect(railGap(p.x, p.z, 70), `${s.toFixed(1)} s`).toBeGreaterThan(60)
     }
@@ -148,7 +169,7 @@ describe('the Mammoth on level 4’s ride', () => {
     const p = pose()
     // Once they have risen out of the snow; a brute stands 36 over the ground.
     const flung = placed.filter(({ position: b }) => {
-      for (let s = wave.spawnDelay! + ENTRY_SECONDS_MAX - 0.5; s < RUN.until + 1; s += 0.05) {
+      for (let s = wave.spawnDelay! + ENTRY_SECONDS_MAX - 0.5; s < RUN.until + STOP_S; s += 0.05) {
         if (flings(mammothPose(s, 25, p), b.x, groundFn(b.x, b.z) + 36, b.z, groundFn(b.x, b.z))) return true
       }
       return false
