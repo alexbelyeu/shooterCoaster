@@ -41,9 +41,13 @@ export const HELI = {
   weaveRate: 0.35,
   /** It eases to its anchor over this; `HELI_HEADING` leads the turn by about as much, so through a turn it holds in view. */
   followTau: 0.25,
-  /** It drops in from `dropIn` above its anchor over `dropSeconds` (the tell's beam comes from up there). */
+  /**
+   * It drops in from `dropIn` above its anchor over `dropSeconds`, starting `dropLead` before it arrives: the tell's beam
+   * comes down with it, and its searchlight and tail rotor are near the middle of the view soon after they can be shot (#2259).
+   */
   dropIn: 260,
   dropSeconds: 1.6,
+  dropLead: 1,
   /** Turned off facing the rider so its side (the tail rotor) shows: a three-quarter view. */
   quarter: 0.65,
   /** Rotor spins, radians a second. */
@@ -114,9 +118,9 @@ export interface HeliPose {
   drop: number
 }
 
-/** Extra height while it drops in after its arrival: `dropIn` at 0 s, eased to 0 by `dropSeconds`. */
+/** Extra height while it drops in, `age` s after its arrival (negative in the tell): `dropIn` until `dropLead` before it, eased to 0 over `dropSeconds`. */
 export function dropInHeight(age: number): number {
-  return HELI.dropIn * (1 - smooth(clamp01(age / HELI.dropSeconds)))
+  return HELI.dropIn * (1 - smooth(clamp01((age + HELI.dropLead) / HELI.dropSeconds)))
 }
 
 /** The angle it has spun through `t` s after its defeat: the rate ramps up linearly, then holds. */
@@ -195,8 +199,10 @@ export function railRise(table: ArcTable, t: number): number {
 /**
  * It climbs out of the canyon ahead of the car (#1408): never lower than `above` over the rail `lead` further along, so
  * as a climb comes within `lead` of the car it rises up the tower's face before the car does and is over the top first.
+ * The floor lifts it at most `lift` over its place in the frame (`climbOutHeight`): the car still looks level at the
+ * climb's foot, and on the bare floor its hub stood at the top edge of the view until the car pitched up (#2259).
  */
-export const CLIMB_OUT = { lead: 200, above: 60 } as const
+export const CLIMB_OUT = { lead: 200, above: 60, lift: 40 } as const
 
 /**
  * The least height it hovers at with the car at track parameter `t` (`CLIMB_OUT`); none where the rail ahead doesn't
@@ -205,6 +211,11 @@ export const CLIMB_OUT = { lead: 200, above: 60 } as const
 export function climbFloor(table: ArcTable, t: number): number {
   const ahead = table.y[indexAtT(table, tAtDistance(table, distanceAtT(table, t) + CLIMB_OUT.lead))]
   return ahead > table.y[indexAtT(table, t)] ? ahead + CLIMB_OUT.above : -Infinity
+}
+
+/** Its height out of the canyon: `framed` (`anchorAt`'s) raised towards the climb's `floor`, by `CLIMB_OUT.lift` at most. */
+export function climbOutHeight(framed: number, floor: number): number {
+  return Math.min(Math.max(framed, floor), framed + CLIMB_OUT.lift)
 }
 
 /**

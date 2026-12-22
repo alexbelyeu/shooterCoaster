@@ -4,7 +4,7 @@ import { bossMaxScore, currentPhase, applyHit, createBossState, exposedWeakPoint
 import { HELICOPTER } from './bossSpecs'
 import {
   BEAM, CLIMB_OUT, FACE_DOWN, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, ROOF_ORBIT, TAIL_LOST_WOBBLE, anchorAt, beamSpot,
-  climbFloor, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, railRise, spotAt,
+  climbFloor, climbOutHeight, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, railRise, spotAt,
   turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
 } from './helicopterMotion.hot'
 import { fallDrop as fallDropUnder, lookSlope } from './bossAim.hot'
@@ -75,10 +75,13 @@ describe('the Helicopter motion', () => {
     expect(swing(true)).toBeGreaterThan(swing(false) + TAIL_LOST_WOBBLE.amplitude)
   })
 
-  it('drops in from above its anchor over its first seconds', () => {
-    expect(dropInHeight(0)).toBe(HELI.dropIn)
-    expect(dropInHeight(HELI.dropSeconds / 2)).toBeLessThan(HELI.dropIn)
-    expect(dropInHeight(HELI.dropSeconds)).toBe(0)
+  it('drops in from above its anchor, starting in the tell', () => {
+    expect(dropInHeight(-HELICOPTER.tell.seconds)).toBe(HELI.dropIn)
+    expect(dropInHeight(-HELI.dropLead)).toBe(HELI.dropIn)
+    // Arriving it is most of the way down, so its first weak points are soon near the middle of the view (#2259)
+    expect(dropInHeight(0)).toBeGreaterThan(0)
+    expect(dropInHeight(0)).toBeLessThan(HELI.dropIn / 2)
+    expect(dropInHeight(HELI.dropSeconds - HELI.dropLead)).toBeCloseTo(0, 6)
     expect(dropInHeight(30)).toBe(0)
   })
 
@@ -258,6 +261,25 @@ describe('the Helicopter climbs out (#1408)', () => {
     // It starts up only as the climb comes (46 s), not from the face-off's start (40 s)
     const heliOff = secs.find((s) => climbFloor(table, tAt(s)) >= railY(s) + CLIMB_OUT.above + 30)!
     expect(heliOff).toBeGreaterThan(43)
+  })
+
+  it("waits at the climb's foot with its hub in the middle of a level look, and still tops the climb before the car (#2259)", () => {
+    // The middle 60% of the view's height (`AIM_CENTRAL`), for a camera of 80°
+    const central = 0.6 * Math.tan((40 * Math.PI) / 180)
+    const at = new THREE.Vector3()
+    const height = (sec: number, slope: number) => {
+      const t = tAt(sec)
+      camAt(cam, sec)
+      return climbOutHeight(anchorAt(at, cam, tangent(sec), 0, () => 0, slope, railRise(table, t)).y, climbFloor(table, t))
+    }
+    const hub = HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.offset[1]
+    for (let s = 42; s <= 46.5; s += 0.5) {
+      // Its bob at its highest
+      const rise = height(s, 0) + hub + 16 - (railY(s) + EYE)
+      expect(rise / HELI.ahead, `the hub's height in the view at ${s} s`).toBeLessThan(central)
+    }
+    const climbing = Math.tan((60 * Math.PI) / 180)
+    expect(height(48.5, climbing), 'over the top with the car on the climb').toBeGreaterThan(railY(51))
   })
 
   it('circles the rooftop circuit with the car, round its middle at one distance, ahead in its view and above its eye', () => {

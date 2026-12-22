@@ -185,7 +185,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
     }
 
     const burst = (b: Bomb) => {
-      if (!b.live) return
+      if (!b.live) return false
       const dropped = b.stage === 'dropped'
       if (isE2E && b.stage !== 'thrown') runTally.drakeCatches.push(dropped ? 'dropped' : 'shot in the claws')
       drop(b)
@@ -210,6 +210,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
         runTally.airbursts.push(kills)
         runTally.scoreBy.airbursts = (runTally.scoreBy.airbursts ?? 0) + bonus * store.combo.multiplier
       }
+      return true
     }
 
     /** The live enemies ahead of the rider within the aim's range: where a bomb can aim. */

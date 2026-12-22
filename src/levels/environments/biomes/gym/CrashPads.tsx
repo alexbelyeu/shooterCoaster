@@ -52,6 +52,7 @@ export default function CrashPads() {
           PAD_OPENED[i] = true
           ages[i] = 0
           sfx().striker(0.4, null)
+          return true
         },
       })
     })

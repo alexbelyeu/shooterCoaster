@@ -223,7 +223,7 @@ export interface FormationOrigin {
   ahead: number
   /** + = right of travel; later groups alternate sides. */
   side: number
-  /** Height above the track. */
+  /** Height above the track. A ground pest given one other than 0 hangs there (level 6's dust in the Medusa's stare, #2260). */
   up: number
 }
 
@@ -246,7 +246,7 @@ export interface EnemyWave {
   formation?: Formation
   /** Overrides the formation's default anchor. */
   formationOrigin?: FormationOrigin
-  /** A formation wave's members drawn (and hit) at this share of their size (default 1): level 6's stare rats, far out on the pit floor in stone (#1904). */
+  /** A formation wave's members drawn (and hit) at this share of their size (default 1): level 6's stare pests, stone in front of the Medusa (#1904). */
   scale?: number
   /** Scales the formation's spacing, a trackside wave's far side or a swarm's disc (default 1): a wider spread puts fewer members in one aim-assist circle (#1059). */
   formationSpread?: number

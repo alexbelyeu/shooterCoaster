@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
+import { registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
 import { placeSound, sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { DEATH_STYLES } from '@/effects/deathStyles'
@@ -34,7 +34,6 @@ const _p = new THREE.Vector3()
  * The floats are targets only while the car is in the glass tunnel (`floatsOpen`): registered as it enters, dropped as it
  * leaves. Reset each run (`runId`).
  */
-type FloatTarget = Omit<CollisionTarget, 'hitThisFrame' | 'firstHitThisFrame' | 'hitInFrenzy' | 'windReadThisFrame'>
 
 export default function NettedWhale({ config: spec, track }: MechanicProps<WhaleRescueSpec>) {
   const site = useMemo(() => rescueSite(track, spec), [track, spec])
@@ -54,7 +53,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
   const net = useRef<THREE.Mesh>(null)
   const floats = useRef<THREE.InstancedMesh>(null)
   const state = useMemo(
-    () => ({ shot: [] as boolean[], targets: [] as FloatTarget[], stage: 'waiting' as 'waiting' | 'open' | 'closed', freedAge: -1, pose: {} as WhaleRescuePose }),
+    () => ({ shot: [] as boolean[], targets: [] as TargetSpec[], stage: 'waiting' as 'waiting' | 'open' | 'closed', freedAge: -1, pose: {} as WhaleRescuePose }),
     [],
   )
 
@@ -79,7 +78,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
         getPosition: () => at,
         radiusSq: FLOAT.hitRadius ** 2,
         onHit: () => {
-          if (state.shot[i] || state.stage !== 'open' || !floatsOpen(site, distanceAtT(track, rideProgress()))) return
+          if (state.shot[i] || state.stage !== 'open' || !floatsOpen(site, distanceAtT(track, rideProgress()))) return false
           state.shot[i] = true
           unregisterCollisionTarget(floatId(i))
           hide()
@@ -89,12 +88,13 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
           scoreKill(points)
           emitKill(at, points, DEATH_STYLES.jellyfish, freed ? { label: FREED_LABEL } : undefined)
           if (isE2E) Object.assign(e2eWhale, { shot, freed })
-          if (!freed) return
+          if (!freed) return true
           state.freedAge = 0
           useGameStore.getState().freeWhale()
           _p.copy(site)
           sfx().whaleSong(placeSound(_p))
           eventBus.emit('wave:announce', FREED_LABEL)
+          return true
         },
       }
     })
