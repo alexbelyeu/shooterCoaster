@@ -1,4 +1,6 @@
 /** Pure numbers and lines behind the results board (no React / DOM, unit-tested). */
+import type { SfxEngine } from '@/audio/sfx'
+import { starPrize, type PrizeKind } from './prizeShelf'
 
 export function accuracyPercent(hits: number, shotsFired: number): number | null {
   if (!(shotsFired > 0)) return null
@@ -17,6 +19,33 @@ export function formatBestCombo(bestCombo: number): string {
 
 export function isNewRecord(score: number, previousBest: number): boolean {
   return score > 0 && score > previousBest
+}
+
+export interface RunMoment {
+  kind: 'firstThree' | 'firstStar' | 'newBest'
+  title: string
+  line: string
+  /** Never the wave tell or the FRENZY sting: some worlds, like the mine, voice those as warnings. */
+  cue: keyof Pick<SfxEngine, 'bossDefeat' | 'pickup'>
+  prize?: PrizeKind
+}
+
+/**
+ * The run's one lead moment (#2250) against the progress saved before it: the world's first 3★, then its first star, then
+ * a new best. A first run has no best to beat, and a Daily Run wins no campaign star.
+ */
+export function runMoment(
+  run: { score: number; stars: number; previousBest: number; previousStars: number; daily: boolean },
+  format: (n: number) => string,
+): RunMoment | null {
+  const { score, stars, previousBest, previousStars, daily } = run
+  if (!daily && stars >= 3 && previousStars < 3)
+    return { kind: 'firstThree', title: 'Plush won!', line: 'First three stars here', cue: 'bossDefeat', prize: starPrize(3) }
+  if (!daily && stars >= 1 && previousStars < 1)
+    return { kind: 'firstStar', title: 'Pennant won!', line: 'Your first star here', cue: 'pickup', prize: starPrize(1) }
+  if (previousBest > 0 && isNewRecord(score, previousBest))
+    return { kind: 'newBest', title: 'New best!', line: `${format(Math.round(score - previousBest))} over your old one`, cue: 'pickup' }
+  return null
 }
 
 export interface RunLineInput {
