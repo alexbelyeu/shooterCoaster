@@ -115,33 +115,18 @@ function signsFor(t: Tower, tx: number, tz: number, dist: number, rng: Rng, out:
   // Along-face unit vector (local +x after the yaw)
   const ax = nz
   const az = -nx
-  const color = NEON[Math.floor(rng() * NEON.length)]
+  // A slab `along` the face from its middle and `off` the tower's centre
+  const put = (along: number, off: number, y: number, w: number, h: number, d: number, color: NeonColor) =>
+    out.push({ x: t.x + nx * off + ax * along, y, z: t.z + nz * off + az * along, w, h, d, yaw, color })
+  const pick = () => NEON[Math.floor(rng() * NEON.length)]
+  const color = pick()
   const bladeH = Math.min(110, t.h * rng.range(0.3, 0.5))
   const bladeY = rng.range(Math.max(bladeH / 2 + 12, t.h * 0.3), t.h - bladeH / 2 - 4)
-  const blade = { w: 3, d: Math.min(26, dist - reach - SIGN_CLEARANCE) }
-  const edge = half - 6
-  if (blade.d >= MIN_BLADE) out.push({
-    x: t.x + nx * (reach + blade.d / 2) + ax * side * edge,
-    y: bladeY,
-    z: t.z + nz * (reach + blade.d / 2) + az * side * edge,
-    w: blade.w,
-    h: bladeH,
-    d: blade.d,
-    yaw,
-    color,
-  })
+  const bladeD = Math.min(26, dist - reach - SIGN_CLEARANCE)
+  if (bladeD >= MIN_BLADE) put(side * (half - 6), reach + bladeD / 2, bladeY, 3, bladeH, bladeD, color)
   if (rng() < 0.6) {
-    const bandW = half * 2 * rng.range(0.5, 0.85)
-    out.push({
-      x: t.x + nx * (reach + 1.5),
-      y: rng.range(t.h * 0.45, t.h - 10),
-      z: t.z + nz * (reach + 1.5),
-      w: bandW,
-      h: rng.range(8, 16),
-      d: 2,
-      yaw,
-      color: NEON[Math.floor(rng() * NEON.length)],
-    })
+    const w = half * 2 * rng.range(0.5, 0.85)
+    put(0, reach + 1.5, rng.range(t.h * 0.45, t.h - 10), w, rng.range(8, 16), 2, pick())
   }
 }
 
