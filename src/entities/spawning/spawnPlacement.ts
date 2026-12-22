@@ -188,6 +188,8 @@ export interface RideAhead {
   entry: number
   /** Live from GO: its members wait at their spots, with no fly-in, so the first shot has a target (#2297). */
   inPlace?: boolean
+  /** Comes with the boss out, whose weak points the rider shoots besides it. */
+  inFight?: boolean
   /** Arc distance the rider covers over the wave's window (until the next wave, the boss or the end of the run), less `RIDE_PACE_SLACK`. */
   window: number
   /** The level's structure scale: the rig looks `LOOK_AHEAD_UNITS` × this ahead. */
@@ -242,6 +244,7 @@ export function rideAheadOfWaves(
     return {
       entry: inPlace ? 0 : riddenBetween(profile, from, from + ENTRY_SECONDS_MAX),
       inPlace,
+      inFight: from >= (bossAt ?? Infinity),
       window: RIDE_PACE_SLACK * riddenBetween(profile, from, to),
       trackScale,
       seconds: to - from,
@@ -524,8 +527,8 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
   if (!narrow) return placeFormationAt(input, 1)
   const groups = slots.reduce((n, s) => Math.max(n, s.group + 1), 0)
   const step = groupStep(input.table, input.formation, groups, input.ride)
-  // A column stays in its tunnel.
-  const shifts = input.formation === 'column' ? [0] : narrow.shifts
+  // A column stays in its tunnel; in a fight the empty stretches are the boss's to fill.
+  const shifts = input.formation === 'column' || input.ride.inFight ? [0] : narrow.shifts
   const tries = shifts.flatMap((shift) => narrow.squeezes.map((squeeze) => placeFormationAt(input, squeeze, shift * step)))
   const chosen = pickInView(input, narrow, Array.from({ length: groups }, (_, group) =>
     tries.map((placed) => placed.filter((_p, i) => slots[i].group === group).map((p) => p.position))))
