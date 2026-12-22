@@ -316,52 +316,51 @@ function pickFrom(out: Perch, input: PerchInput, config: PerchConfig, mustSee: b
 }
 
 /**
- * Where it stands in a view narrower than `aspect` (#2286: an upright phone has `PERCH`'s slots at its edges): `ahead` of the
- * rider (`far` first, `near` for the bare stub), its open parts `side`, and at most `off`, of that from the middle of the look.
+ * Where it stands in a narrow view (`isNarrow`, #2286: an upright phone has `PERCH`'s slots at its edges): `nearest` to
+ * `farthest` ahead of the rider (`far` first, `near` for the bare stub), its open parts at most `off` of that from the look.
  */
 export const NARROW = {
-  aspect: 1,
-  ahead: [600, 700, 850, 1000, 1150, 1300],
-  side: [0, 0.07, -0.07, 0.14, -0.14],
+  nearest: 600,
+  farthest: 1300,
+  step: 100,
+  side: 0.08,
   far: 1000,
   near: 700,
   off: 0.12,
 } as const
 
 /**
- * Lays `perch` so that its open parts, `lean` to the right of its body, stand in the middle of the look: at `stand` while that
- * is clear and seen, else at the spot nearest to it and to `best` ahead; false (and both unchanged) when there is none.
+ * Lays `perch` so that its open parts, (`openX`, `openZ`) off its body, stand in the middle of the look: at `stand` while
+ * that is clear and they are seen, else at the spot nearest to it and to `best` ahead; false (and both unchanged) when there is none.
  */
-export function standNarrow(stand: StrikePlant, perch: Perch, input: PerchInput, lean: number, best: number): boolean {
+export function standNarrow(stand: StrikePlant, perch: Perch, input: PerchInput, openX: number, openZ: number, best: number): boolean {
   const { camera, forwardX, forwardZ } = input
+  const lean = openZ * forwardX - openX * forwardZ
   let cost = Infinity
-  if (!stand.on || Math.abs(stand.side + lean) > NARROW.off * stand.ahead || !standsAt(input, stand.ahead, stand.side)) {
+  if (!stand.on || Math.abs(stand.side + lean) > NARROW.off * stand.ahead || !standsAt(input, stand, openX, openZ)) {
     const from = stand.on ? stand.ahead : best
-    let ahead = 0
-    let side = 0
-    for (let i = 0; i < NARROW.ahead.length; i++) {
-      const a = NARROW.ahead[i]
-      for (let j = 0; j < NARROW.side.length; j++) {
-        const c = Math.abs(a - from) + Math.abs(a - best) / 2 + Math.abs(NARROW.side[j]) * 2000
-        if (c >= cost || !standsAt(input, a, NARROW.side[j] * a - lean)) continue
+    for (_spot.ahead = NARROW.nearest; _spot.ahead <= NARROW.farthest; _spot.ahead += NARROW.step) {
+      for (let off = -3; off <= 3; off++) {
+        const c = Math.abs(_spot.ahead - from) + Math.abs(_spot.ahead - best) / 2 + Math.abs(off) * NARROW.step
+        _spot.side = off * NARROW.side * _spot.ahead - lean
+        if (c >= cost || !standsAt(input, _spot, openX, openZ)) continue
         cost = c
-        ahead = a
-        side = NARROW.side[j] * a - lean
+        stand.ahead = _spot.ahead
+        stand.side = _spot.side
+        stand.on = true
       }
     }
     if (cost === Infinity) return false
-    stand.ahead = ahead
-    stand.side = side
-    stand.on = true
   }
   plantedAt(perch, stand, camera.x, camera.z, forwardX, forwardZ)
   return true
 }
 
-function standsAt(input: PerchInput, ahead: number, side: number): boolean {
-  const x = input.camera.x + input.forwardX * ahead - input.forwardZ * side
-  const z = input.camera.z + input.forwardZ * ahead + input.forwardX * side
-  return perchClear(input, x, z) && (input.seen === undefined || input.seen(x, z))
+const _spot: StrikePlant = { ahead: 0, side: 0, on: true }
+
+function standsAt(input: PerchInput, spot: StrikePlant, openX: number, openZ: number): boolean {
+  plantedAt(_at, spot, input.camera.x, input.camera.z, input.forwardX, input.forwardZ)
+  return perchClear(input, _at.x, _at.z) && (!input.seen || input.seen(_at.x + openX, _at.z + openZ))
 }
 
 /** Its first slot, clear or not: where it goes while no slot has been clear yet. */

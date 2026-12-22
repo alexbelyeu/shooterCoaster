@@ -35,6 +35,8 @@ export const SINKHOLE = {
    * stinger on the sand until then; before it, the funnel is beside or behind the rider (40–45 s).
    */
   diveFromT: 0.878,
+  /** The same for an upright phone, whose narrower view the turn brings the funnel into later (#2286). */
+  narrowDiveFromT: 0.89,
 } as const
 
 /** Whether ground clutter at `p` stands clear of the funnel's mouth and lip, so nothing hangs over the hole when it opens. */

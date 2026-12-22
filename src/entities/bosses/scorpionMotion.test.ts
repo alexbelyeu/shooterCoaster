@@ -320,32 +320,32 @@ describe('standNarrow (#2286)', () => {
     const s = stand()
     const p = perch()
     const input = open()
-    expect(standNarrow(s, p, input, 200, NARROW.far)).toBe(true)
+    expect(standNarrow(s, p, input, 200, 0, NARROW.far)).toBe(true)
     expect([p.x, p.z]).toEqual([-200, -NARROW.far])
     input.forwardX = 1
     input.forwardZ = 0
-    standNarrow(s, p, input, 200, NARROW.far)
+    standNarrow(s, p, input, 0, 200, NARROW.far)
     expect([p.x, p.z]).toEqual([NARROW.far, -200])
   })
 
   it('holds its spot through a small sway of its parts and steps over for a big one', () => {
     const s = stand()
     const p = perch()
-    standNarrow(s, p, open(), 0, NARROW.far)
-    standNarrow(s, p, open(), NARROW.far * NARROW.off * 0.9, NARROW.far)
+    standNarrow(s, p, open(), 0, 0, NARROW.far)
+    standNarrow(s, p, open(), NARROW.far * NARROW.off * 0.9, 0, NARROW.far)
     expect(s.side).toBeCloseTo(0)
-    standNarrow(s, p, open(), 300, NARROW.far)
+    standNarrow(s, p, open(), 300, 0, NARROW.far)
     expect(s.side).toBeCloseTo(-300)
   })
 
   it('walks to the nearest clear, seen spot, and stays put when there is none', () => {
     const s = stand()
     const p = perch()
-    standNarrow(s, p, open(), 0, NARROW.far)
-    expect(standNarrow(s, p, { ...open((_x, z) => z < -900), seen: (_x, z) => z < -650 }, 0, NARROW.far)).toBe(true)
-    expect([s.ahead, s.side]).toEqual([850, 0])
-    expect(standNarrow(s, p, open(() => true), 0, NARROW.far)).toBe(false)
-    expect([s.ahead, p.z]).toEqual([850, -850])
+    standNarrow(s, p, open(), 0, 0, NARROW.far)
+    expect(standNarrow(s, p, { ...open((_x, z) => z < -950), seen: (_x, z) => z < -650 }, 0, 0, NARROW.far)).toBe(true)
+    expect([s.ahead, s.side]).toEqual([900, 0])
+    expect(standNarrow(s, p, open(() => true), 0, 0, NARROW.far)).toBe(false)
+    expect([s.ahead, p.z]).toEqual([900, -900])
   })
 })
 

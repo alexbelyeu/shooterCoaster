@@ -159,16 +159,11 @@ export const SCORPION_MOUND_GEO = (() => {
   const dome = new THREE.SphereGeometry(1, 28, 9, 0, Math.PI * 2, 0, Math.PI / 2)
   const pos = dome.attributes.position
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i)
-    const z = pos.getZ(i)
-    const bump = 1 + 0.12 * Math.sin(x * 7.1 + z * 3.3) * Math.cos(z * 6.2 - x * 2.1)
-    pos.setXYZ(i, x * bump, pos.getY(i) * bump, z * bump)
+    pos.setY(i, pos.getY(i) * (1 + 0.12 * Math.sin(pos.getX(i) * 7.1 + pos.getZ(i) * 9)))
   }
   // Darker than the terrain ramp: the dome faces the sun more than the ground and read pale.
   const sand = ['#a8864c', '#9a7842', '#b08e54']
-  const g = paintedAt(dome, (x, _y, z) => sand[Math.abs(Math.floor(x * 13 + z * 7)) % sand.length], new THREE.Matrix4())
-  g.computeVertexNormals()
-  return g
+  return paintedAt(dome, (x, _y, z) => sand[Math.abs(Math.floor(x * 13 + z * 7)) % sand.length], new THREE.Matrix4())
 })()
 
 export const SCORPION_MOUND_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, flatShading: true })
