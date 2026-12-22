@@ -28,6 +28,8 @@ const OUT = path.resolve(args.out ?? 'e2e-results')
 const LEVEL = args.level ?? 'level1'
 const SEED = Number(args.seed ?? 1337)
 const SHOT_TIMEOUT = 120000
+/** `STILL_CACHE` in src/sw/worldStills.ts. */
+const STILL_CACHE = 'world-stills'
 const ALL_CHECKS = ['assets', 'routes', 'title', 'level', 'phone', 'offline']
 const CHECKS = args.checks ? args.checks.split(',') : ALL_CHECKS
 const unknown = CHECKS.filter((c) => !ALL_CHECKS.includes(c))
@@ -68,7 +70,7 @@ function distFiles() {
     .map((d) => '/' + path.relative(DIST, path.join(d.parentPath, d.name)).split(path.sep).join('/'))
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain', '.xml': 'application/xml' }
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain', '.xml': 'application/xml' }
 
 function serveDist() {
   const files = new Set(distFiles())
@@ -262,7 +264,7 @@ async function phoneCheck(browser, base) {
   return { problems, summary: `${LEVEL} tap shots=${shots} kills=${after.kills - before.kills}` }
 }
 
-/** The service worker (#999): once it controls the page, the game loads and rides with the network off. */
+/** The service worker (#999): once it controls the page, the game loads, shows its level select pictures (#2264) and rides with the network off. */
 async function offlineCheck(browser, base) {
   const { ctx, page, errors } = await openPage(browser, base, 'e2e=1&sw=1')
   const problems = []
@@ -271,12 +273,22 @@ async function offlineCheck(browser, base) {
     await ctx.close()
     return { problems: ['no service worker took control of the page in 60 s'] }
   }
+  await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+  const unsaved = () => page.evaluate(async (cacheName) => {
+    const saved = (await (await caches.open(cacheName)).keys()).map((r) => new URL(r.url).pathname)
+    return window.__SC_TEST__.levels().map((l) => `/worlds/${l.id}.webp`).filter((p) => !saved.includes(p))
+  }, STILL_CACHE)
+  if (!(await pollFor(page, async () => (await unsaved()).length === 0, 20000))) problems.push(`level select left pictures unsaved: ${(await unsaved()).join(', ')}`)
   const online = errors.length
   await ctx.setOffline(true)
   await page.reload({ waitUntil: 'load' })
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 60000 })
   if (!(await waitVisible(page, '.title-screen .title-play'))) problems.push('offline: no PLAY button')
   await page.screenshot({ path: path.join(OUT, 'prod-offline-title.png'), timeout: SHOT_TIMEOUT })
+  await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+  const pictured = () => page.evaluate(() => (document.querySelector('.level-card[data-level] .level-postcard-still')?.naturalWidth ?? 0) > 0)
+  if (!(await pollFor(page, pictured, 20000))) problems.push('offline: no world picture on the level select')
+  await page.screenshot({ path: path.join(OUT, 'prod-offline-worlds.png'), timeout: SHOT_TIMEOUT })
   await page.evaluate(([id, seed]) => window.__SC_TEST__.startLevel(id, seed), [LEVEL, SEED])
   const wait = await waitFrames(page, 10, { minMs: 4000, maxMs: 40000, pollMs: 500 })
   if (!(await pollFor(page, async () => (await stats(page)).onScreenEnemies > 0, 40000))) problems.push(`offline: no enemy on screen in ${LEVEL}`)

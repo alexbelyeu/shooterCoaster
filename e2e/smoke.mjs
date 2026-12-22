@@ -5927,6 +5927,8 @@ async function runMobile(browser, base) {
   // Level select -> level 1 (tap)
   const card = `.level-card[data-level="${MOBILE_LEVEL}"]`
   if (!(await waitVisible(page, card))) problems.push('level card never appeared')
+  const pictured = page.waitForFunction((sel) => document.querySelector(sel)?.naturalWidth > 0, `${card} .level-postcard-still`, { timeout: 10000 })
+  await pictured.catch(() => problems.push(`phone: ${MOBILE_LEVEL}'s card never showed its world's picture`))
   await page.screenshot({ path: path.join(OUT, 'mobile-level-select.png'), timeout: SHOT_TIMEOUT })
   const selectLayout = await page.evaluate(() => {
     const root = document.querySelector('.level-select')

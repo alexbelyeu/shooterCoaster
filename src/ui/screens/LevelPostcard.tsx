@@ -234,7 +234,7 @@ function NightStars() {
   )
 }
 
-/** The world's own frame, printed over the drawn postcard, which shows until it loads and stays if it can't (offline). */
+/** The world's own frame, printed over the drawn postcard, which shows until it loads and stays if it can't. */
 function WorldStill({ src }: { src: string }) {
   const [failed, setFailed] = useState(false)
   if (failed) return null

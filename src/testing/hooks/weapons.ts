@@ -1,4 +1,5 @@
 /** The run's gun and weapon pickups. */
+import * as THREE from 'three'
 import { activeWeapon, pickupRemaining } from '@/combat/weapons/weaponTypes'
 import { gameTime } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
@@ -12,6 +13,8 @@ declare module '../e2eHook' {
      *  bounding box of its projected bounds and the muzzle tip. null before the
      *  first level frame. */
     weapon: E2EWeaponOnScreen | null
+    /** Takes the gun out of the picture until the page reloads (`scripts/world-stills.mjs`); false when there is none yet. */
+    hideGun: () => boolean
     // ── Weapon pickups (issue #185) ──
     /** The run's gun: the active weapon id, the pickup's id (null with none) and its remaining fraction 1 → 0. */
     weaponState: () => { active: string; pickup: string | null; remaining: number }
@@ -77,6 +80,13 @@ function readPickups(): E2EPickup[] {
 export default defineHook({
   install: () => ({
     weapon: null,
+    hideGun: () => {
+      const gun = probe.scene?.getObjectByName('weapon-viewmodel')
+      if (!(gun instanceof THREE.Mesh)) return false
+      // Its material, not the mesh: `WeaponViewModel` sets the mesh's `visible` every frame.
+      gun.material.visible = false
+      return true
+    },
     weaponState: () => {
       const { weapon } = useGameStore.getState()
       const now = gameTime()
