@@ -66,6 +66,8 @@ const EXIT_EMBERS = { ahead: 400, side: 0, up: 30 }
 /** From the drop tower's top: further than the track's fall and floor turn stay in view, so the line stands across the cone's
  *  floor straight ahead of where the stopped car looks (`formationFrame`'s fallback), not under it (#2174). */
 const TOWER_IMPS = { ahead: 1000, side: 0, up: 0 }
+/** Level 5's last drakes, over the turn to the turntable, up until the Titan's tell holds the combo (#2258). */
+const TELL_DRAKES = { type: 'infernalDrake', formation: 'v', formationSpread: 3 } as const
 
 /**
  * Level 3's jellyfish (#937): a small line every 2 s, each placed in view where the rider is when it arrives, so one is
@@ -404,19 +406,18 @@ const LEVELS: LevelConfig[] = [
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
-    ...paceLevel({
+    ...withWavesAt(withWavesAt(paceLevel({
       waves: [
         // A wave to each stretch of the storyboard (weights in seconds of the 45 s wave span), so no element rides empty
         // (#937): the tube, up the lift, its top at the volcano's flank, the drop tower, out of the cone, the camelbacks,
         // then the turntable, where what is left stands along the track the car faces once it turns. Spread so no more than two sit
         // in one aim-assist circle (#1059): spirals 3x their formation's spacing (the near one 2x: wider, its embers leave the
-        // frame before the Eruption shows; the Eruption 3.5x), imp lines 4x, golem lines 3x, the last drakes' `v` 3x, in two
-        // groups a second apart so some are still up as the tell starts; a column stays single file on the rails, so the tube's
+        // frame before the Eruption shows; the Eruption 3.5x), imp lines 4x, golem lines 3x, the later drakes' `v`s 3x; a column stays single file on the rails, so the tube's
         // and the exit hole's come as two columns of 4 a second or so apart. Most waves a full group (12 embers, 7 in a line, 9 in a `v`), so each lasts
         // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`). The base score
         // sat on the challenge ceiling (80% of max on CI, #1254), so points moved from what a player always clears to what it
         // can't: the second and near spirals carry 19 and 16, the Eruption 23 (more than a player clears before they rise),
-        // while the drop tower's column is 8, the last golem line 5 and the last drakes' `v` 2 (pacing step: base 72%).
+        // while the drop tower's column is 8, and the last golem line 5 (review: base 72%).
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
         // runs down the rails into the entry hole between them, the one place the flank leaves in view there; the imps
@@ -426,7 +427,8 @@ const LEVELS: LevelConfig[] = [
         // track ahead of the exit hole, then a column through it (single file down the rails, the one shape the rider sees in
         // there), coming a second sooner so it is in view as the car turns at the floor, the eruption's embers still flying in (#2174),
         // then the imps out on the plain, a little sooner than they were, as the first golem line is shot (#2174: a second with nothing
-        // on the first camelback). The tube's own wave is a column too: anything off the rails' line is in the rock.
+        // on the first camelback). From the camelbacks on, golem lines and drakes alternate, each in view before the last is
+        // shot, so a 5x chain holds until the Titan's tell holds it (#2258). The tube's own wave is a column too: anything off the rails' line is in the rock.
         { type: 'emberWisp', count: 4, waveLabel: 'Embers Rise!', formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 3 },
@@ -439,26 +441,25 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
-        { type: 'infernalDrake', count: 4, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
+        { type: 'infernalDrake', count: 3, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
         { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 4, weight: 1.8 },
-        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 2.2 },
-        { type: 'lavaGolem', count: 6, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 4, weight: 1 },
-        { type: 'lavaGolem', count: 6, formation: 'line', formationSpread: 3, weight: 1 },
-        { type: 'lavaGolem', count: 5, formation: 'line', formationSpread: 3, weight: 1 },
-        { type: 'infernalDrake', count: 5, formation: 'v', formationSpread: 3, weight: 1 },
-        { type: 'infernalDrake', count: 2, formation: 'v', formationSpread: 3, weight: 12 },
+        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: .8 },
+        { type: 'lavaGolem', count: 6, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 4, weight: 1.6 },
+        { type: 'lavaGolem', count: 6, formation: 'line', formationSpread: 3, weight: 1.6 },
+        { type: 'infernalDrake', count: 3, formation: 'v', formationSpread: 3, weight: 1.2 },
+        { type: 'lavaGolem', count: 5, formation: 'line', formationSpread: 3, weight: 13 },
       ],
       boss: 'magmaTitan',
-    }),
+    }), [34], { ...TELL_DRAKES, count: 3 }), [35], { ...TELL_DRAKES, count: 2 }),
     // The crater's lava bombs (#1377), each into the thickest knot of enemies ahead: two up the lift among the ember spirals, six
     // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
-    // Two are the drakes' (#1387): one of "Drakes Descend!" takes the 31 s bomb, one of the last `v` the 33 s bomb, each flung
-    // short of the rails before the Titan arrives unless the rider shoots it first. The first was the 26 s bomb (#2174): its
-    // drake carried it over the camelbacks, in view half a second behind the nearer golems, and its fling broke every chain.
+    // Two are the drakes' (#1387), the 27 and 29 s bombs, each flung short of the rails unless the rider shoots it first, and
+    // before the Titan's banner (#2258: the 31 s one landed under it and took the chain into the fight). Not the 26 s bomb
+    // (#2174): its drake carried it over the camelbacks, in view half a second behind the nearer golems, and broke every chain.
     // The plug (#1379) on the cone's wall blows to start the eruption; the Overflow (#1386): the lava rises over the plain
     // from 22 s to 40 s, round the rails, after the plug blows.
     mechanics: {
-      lavaBombs: { at: [4, 11, 23, 26, 28, 31, 33, 35], caught: [31, 33] },
+      lavaBombs: { at: [4, 11, 23, 25, 27, 29, 32, 35], caught: [27, 29] },
       volcanoPlug: true,
       overflow: true,
     },

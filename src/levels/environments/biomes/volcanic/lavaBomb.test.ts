@@ -3,6 +3,7 @@ import type { Point3 } from '@/entities/bosses/bossProjectile.hot'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { AIRBURST, airburstBonus } from '@/levels/scoring'
 import { shippedLevel } from '@/levels/shippedLevels'
+import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
@@ -125,14 +126,15 @@ describe("level 5's drakes catch the bombs (#1387)", () => {
   const caught = level.mechanics!.lavaBombs!.caught!
   const catchAt = (t: number) => t + LAVA_BOMB.flightS * LAVA_BOMB.rise
 
-  it("catches one or two of the plain's bombs at 24–36 s, each flung and burst before the Titan arrives", () => {
+  it("catches one or two of the plain's bombs at 24–36 s, each flung and burst before the Titan's banner is up (#2258)", () => {
     expect(caught.length).toBeGreaterThanOrEqual(1)
     expect(caught.length).toBeLessThanOrEqual(2)
     for (const t of caught) {
       expect(at).toContain(t)
       expect(catchAt(t)).toBeGreaterThanOrEqual(24)
       expect(catchAt(t)).toBeLessThanOrEqual(36)
-      expect(t + CAUGHT_FLIGHT_S).toBeLessThan(level.boss!.at)
+      // A bomb leaves up to a second after its whole second.
+      expect(t + 1 + CAUGHT_FLIGHT_S).toBeLessThan(level.boss!.at - BOSS_SPECS.magmaTitan.tell.seconds)
       // The pool holds a caught bomb up for the whole of its flight with the others thrown meanwhile.
       expect(at.filter((u) => u >= t && u < t + CAUGHT_FLIGHT_S).length).toBeLessThanOrEqual(LAVA_BOMB.pool)
     }
