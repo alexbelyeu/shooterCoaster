@@ -6,8 +6,9 @@
  * The block faces the approach to the helix (the straight east along z -1156), the only stretch that looks into the
  * helix: once the car circles it, the helix's floor sits beside the rider, not ahead. Each hit on the block cracks it;
  * `CRACK_HITS` before `ICE_WINDOW` closes and it bursts. From `RUN.from` the mammoth breaks out of the helix and leads
- * the car round its outer floor, dead ahead from the seat, and flings the snowmen in its way: each one the rider's kill. Not freed, it stays frozen. Times are level seconds; places are world units on the arctic
- * ride (`arcticTrack.ts`).
+ * the car round its outer floor, side-on ahead of the seat, and flings the snowmen in its way: each one the rider's kill.
+ * Not freed, it stays frozen. The ice keeps level seconds, the run the ride's (`rideSeconds`); places are world units on
+ * the arctic ride (`arcticTrack.ts`).
  */
 import { smoothstep } from '@/utils/ease'
 
@@ -25,10 +26,15 @@ const polar = (phaseDeg: number, r: number, out: { x: number; z: number }) => {
   out.z = HELIX.z + r * Math.sin(phaseDeg * DEG)
 }
 
+/**
+ * The ride's seconds on the helix from its track parameter (`rideProgress`): slow-mo holds the car back and not the level
+ * timer, and a mammoth on level time runs far ahead of a late car and pulls up in front of the Yeti.
+ */
+export const rideSeconds = (progress: number) => 40 + (progress - 0.494) / 0.013
+
 /** The block, on the helix's east floor: ahead of the approach (`approachSight` in the test) from 23 s, clear of the rails. */
-const BLOCK_PHASE = 0
 const BLOCK_R = 110
-export const BLOCK = { x: HELIX.x + BLOCK_R * Math.cos(BLOCK_PHASE * DEG), z: HELIX.z + BLOCK_R * Math.sin(BLOCK_PHASE * DEG) } as const
+export const BLOCK = { x: HELIX.x + BLOCK_R, z: HELIX.z } as const
 /** The block's measures (half its width and its height, from the ground), and its hit radius about `BLOCK_CENTRE_Y` up. */
 export const BLOCK_SIZE = { halfWidth: 44, height: 64, hitRadius: 46 } as const
 export const BLOCK_CENTRE_Y = 32
@@ -73,37 +79,36 @@ export function crackFraction(s: MammothState): number {
 }
 
 /**
- * The stampede: it turns from the block toward the car's way round over `JOIN`, keeping inside the rails (the helix's
- * exit runs out under its upper turn at phase 0–45), then breaks out under the upper turn, where the rails are over its
- * back, to `RING_R`, outside the rails and `LEAD` degrees ahead of the car: dead ahead from the seat, round the helix's
- * outer floor where the brutes walk out to trackside (~35.5–38 s). It pulls up at `until` + `STOP_S`, before the exit.
+ * The stampede, in ride seconds: over `JOIN` it keeps inside the rails, then breaks out where they are over its back; from
+ * `until` it pulls up over `STOP_S`, so the car is past it before the Yeti rises.
  */
-export const RUN = { from: 29.2, until: 38.6 } as const
+export const RUN = { from: 29.2, until: 36.4 } as const
 const JOIN = { until: 32.2, outFrom: 0.5 } as const
-const STOP_S = 1
+export const STOP_S = 2.1
 export const RING_R = 380
-const LEAD = 40
+/** Degrees ahead of the car: less, and it misses the brutes as they rise. */
+const LEAD = 52
+/** Turned this far in from its way (radians), so the seat sees its flank, tusks and trunk, not its rump. */
+const DRIFT = 0.4
+/** Its size once out: the block only fits it at 1. */
+const LOOSE_SCALE = 1.5
 
 const ringPhase = (t: number) => RIDER_PHASE_AT_29 + RIDER_DEG_PER_S * (t - 29) + LEAD
 
 /** The mammoth's place at `t` (frozen in its block before the run, or not freed). */
 function placeAt(t: number, out: { x: number; z: number }): void {
   if (t <= RUN.from) {
-    polar(BLOCK_PHASE, BLOCK_R, out)
+    polar(0, BLOCK_R, out)
     return
   }
   if (t < JOIN.until) {
     const u = (t - RUN.from) / (JOIN.until - RUN.from)
-    polar(BLOCK_PHASE + (ringPhase(t) - BLOCK_PHASE) * smoothstep(u), BLOCK_R + (RING_R - BLOCK_R) * smoothstep((u - JOIN.outFrom) / (1 - JOIN.outFrom)), out)
-    return
-  }
-  const over = Math.min(STOP_S, t - RUN.until)
-  if (over <= 0) {
-    polar(ringPhase(t), RING_R, out)
+    polar(ringPhase(t) * smoothstep(u), BLOCK_R + (RING_R - BLOCK_R) * smoothstep((u - JOIN.outFrom) / (1 - JOIN.outFrom)), out)
     return
   }
   // Pulling up: the car's pace easing to a stand over `STOP_S`.
-  polar(ringPhase(RUN.until) + RIDER_DEG_PER_S * over * (1 - over / (2 * STOP_S)), RING_R, out)
+  const over = Math.max(0, t - RUN.until)
+  polar(ringPhase(t) - (RIDER_DEG_PER_S * over * over) / (2 * STOP_S), RING_R, out)
 }
 
 export interface MammothPose {
@@ -111,6 +116,7 @@ export interface MammothPose {
   z: number
   /** Its heading, radians about +y from +z (three.js yaw for a model facing +z). */
   heading: number
+  scale: number
   /** Whether it is on the move. */
   running: boolean
 }
@@ -120,28 +126,23 @@ const _ahead = { x: 0, z: 0 }
 /** Frozen, it faces the approach (south-west, toward the car at ~25 s): the block's cracks spread over that side. */
 export const FROZEN_HEADING = Math.atan2(1360 - BLOCK.x, -1156 - BLOCK.z)
 
-/** Where the mammoth stands at `t`, freed at `freedAt` (null: frozen in the block, facing the approach). */
+/** Where the mammoth stands at ride second `t`, freed at `freedAt` (null: frozen in the block, facing the approach). */
 export function mammothPose(t: number, freedAt: number | null, out: MammothPose): MammothPose {
   const end = RUN.until + STOP_S
   const moved = freedAt !== null && t > RUN.from
   out.running = moved && t < end
-  placeAt(moved ? t : RUN.from, out)
-  if (!moved) {
-    out.heading = FROZEN_HEADING
-    return out
-  }
-  // Its heading along the way, or the way it came once it has pulled up.
-  const from = Math.min(t, end - 0.05)
-  placeAt(from, _ahead)
-  const x0 = _ahead.x
-  const z0 = _ahead.z
-  placeAt(from + 0.05, _ahead)
-  out.heading = Math.atan2(_ahead.x - x0, _ahead.z - z0)
+  // Held just short of its stop once it has pulled up, so its heading stays the way it came.
+  const at = moved ? Math.min(t, end - 0.05) : RUN.from
+  placeAt(at, out)
+  const loose = smoothstep((at - RUN.from) / (JOIN.until - RUN.from))
+  out.scale = 1 + (LOOSE_SCALE - 1) * loose
+  placeAt(at + 0.05, _ahead)
+  out.heading = moved ? Math.atan2(_ahead.x - out.x, _ahead.z - out.z) - DRIFT * loose : FROZEN_HEADING
   return out
 }
 
 /** How near (XZ) its path a snowman must stand to be flung, and how far over the ground it can be (no skua). */
-export const FLING_RADIUS = 80
+export const FLING_RADIUS = 80 * LOOSE_SCALE
 export const FLING_HEIGHT = 50
 
 /** Whether the mammoth at `m` flings an enemy at (`x`, `y`, `z`), the ground there at `groundY`. */
