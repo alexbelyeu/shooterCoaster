@@ -103,7 +103,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
   const catchThem = () => {
     const levelTime = gameTime() + useGameStore.getState().runStartAt
     const sinceFall = levelTime - state.fallAt
-    if (!state.open || !canCatch(sinceFall)) return
+    if (!state.open || !canCatch(sinceFall)) return false
     state.caughtAt = sinceFall
     state.open = false
     unregisterCollisionTarget(QUICKDRAW_ID)
@@ -117,10 +117,11 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
     sfx().ropeBite(at)
     sfx().cheer(at)
     if (isE2E) Object.assign(e2eCatch, { caughtAt: levelSeconds(), stage: 'caught' })
+    return true
   }
 
   const quickdrawTarget = useMemo(
-    () => ({ id: QUICKDRAW_ID, kind: 'prop' as const, getPosition: () => state.draw, radiusSq: CATCH.drawHitRadius ** 2, onHit: () => catchThem() }),
+    () => ({ id: QUICKDRAW_ID, kind: 'prop' as const, getPosition: () => state.draw, radiusSq: CATCH.drawHitRadius ** 2, onHit: catchThem }),
     // `catchThem` reads only `state` and the store, both stable.
     [state],
   )
