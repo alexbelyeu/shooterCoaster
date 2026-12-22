@@ -1,3 +1,5 @@
+import type { Camera, PerspectiveCamera } from 'three'
+
 /**
  * Field-of-view helpers for the coaster camera (pure, unit-tested).
  *
@@ -74,4 +76,9 @@ export function fovWithSpeed(
   const kick = (SPEED_FOV_DEG * clamp01(speedNorm) + DROP_FOV_DEG * clamp01(drop) + TUNNEL_FOV_DEG * clamp01(tunnel)
     + LAUNCH_FOV_DEG * clamp01(launch)) * clamp01(scale)
   return Math.max(screenFov, Math.min(screenFov + kick, maxVertical))
+}
+
+/** A view taller than it is wide: an upright phone. */
+export function isNarrow(camera: Camera): boolean {
+  return (camera as PerspectiveCamera).aspect < 1
 }

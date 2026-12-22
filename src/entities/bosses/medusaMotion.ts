@@ -106,10 +106,9 @@ export const SNAKE_LEAN = {
   /** A head further off the middle of the view than this (NDC, 1 its edge) leans in to it. */
   within: 0.6,
   /** The furthest a head leans, of its snake's length. */
-  most: 1.9,
-  /** Towards the eye for each unit leant across, so it passes in front of her face; never past `nearest` of the way there. */
-  forward: 0.6,
-  nearest: 0.45,
+  most: 2.1,
+  /** The share of the way to the eye it comes for each NDC leant, so it passes in front of her face. */
+  forward: 0.25,
   /** Seconds it takes to follow the view. */
   tau: 0.15,
 } as const

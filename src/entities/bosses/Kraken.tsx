@@ -33,7 +33,7 @@ import {
   armsLetGo, behind, dragAlong, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
   segmentRadius, sideShare, slamImpactBetween, spotAt, surfacing, tentacleFrame, tippedEye, turnToward, UNDER_EYE,
 } from './krakenMotion.hot'
-import { isNarrow } from './bossAim.hot'
+import { isNarrow } from '@/track/cameraFov.hot'
 import { smooth } from './bossCycle.hot'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 

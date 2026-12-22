@@ -27,11 +27,6 @@ export function aimAtRider(camera: THREE.Object3D, cam: THREE.Vector3, aim: { he
   input.forwardZ = aim.heading.z
 }
 
-/** A view taller than it is wide: an upright phone. */
-export function isNarrow(camera: THREE.Camera): boolean {
-  return (camera as THREE.PerspectiveCamera).aspect < 1
-}
-
 /** The camera's pitch from its world direction `dir`: rise over run, 0 when it looks straight up or down. */
 export function lookSlope(dir: { x: number; y: number; z: number }): number {
   const run = Math.hypot(dir.x, dir.z)

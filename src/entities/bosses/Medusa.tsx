@@ -14,7 +14,7 @@ import { installRideDrag } from '@/track/rideDrag.hot'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
-import { isNarrow } from './bossAim.hot'
+import { isNarrow } from '@/track/cameraFov.hot'
 import { smooth } from './bossCycle.hot'
 import { currentPhase, weakPointHp, type WeakPointSpec } from './bossModel'
 import { MEDUSA } from './bossSpecs'
@@ -77,12 +77,14 @@ const _dir: [number, number, number] = [0, 0, 1]
 const _place = { y: 0, z: 0, scale: 1, pitch: 0 }
 const _pose: RootPose = { y: 0, z: 0, scale: 1, pitch: 0, yaw: 0, roll: 0 }
 const _lean = new THREE.Vector3()
-const SIDES = [-1, 1] as const
-const _shoulder = [0, 0, 0]
+/** `MEDUSA_ARM`'s points for each arm, x by its side. */
+const ARMS = [-1, 1].map((side) => {
+  const at = ([x, y, z]: readonly number[]) => [side * x, y, z]
+  return { shoulder: at(MEDUSA_ARM.shoulder), grip: at(MEDUSA_ARM.grip), rest: at(MEDUSA_ARM.rest), pole: at(MEDUSA_ARM.pole) }
+})
 const _target = [0, 0, 0]
 const _grip = [0, 0, 0]
 const _wall = [0, 0, 0]
-const _pole = [0, 0, 0]
 const _elbow = [0, 0, 0]
 const _wrist = [0, 0, 0]
 const _handX = [0, 0, 0]
@@ -207,38 +209,29 @@ export default function Medusa(props: BossProps) {
       const yaw = yawToward(_p.x * FACING.z - _p.z * FACING.x, _p.x * FACING.x + _p.z * FACING.z)
       const shake = laughShake(sinceDefeat)
       root.rotation.order = 'YXZ'
-      root.rotation.set(_place.pitch + shake * 0.03, FACING_YAW + yaw, shake * 0.04)
-      root.scale.setScalar(_place.scale * MEDUSA_SIZE)
-      root.position.copy(HUB).addScaledVector(FACING, _place.z * MEDUSA_SIZE)
-      root.position.y += (_place.y + Math.abs(shake) * 4) * MEDUSA_SIZE
-      root.updateMatrixWorld()
-
-      // Her arms: her hands pinned to the wall beside her (from late in her rise until she sinks), elbows solved to them.
       _pose.y = _place.y + Math.abs(shake) * 4
       _pose.z = _place.z
       _pose.scale = _place.scale
       _pose.pitch = _place.pitch + shake * 0.03
       _pose.yaw = yaw
       _pose.roll = shake * 0.04
+      root.rotation.set(_pose.pitch, FACING_YAW + yaw, _pose.roll)
+      root.scale.setScalar(_pose.scale * MEDUSA_SIZE)
+      root.position.copy(HUB).addScaledVector(FACING, _pose.z * MEDUSA_SIZE)
+      root.position.y += _pose.y * MEDUSA_SIZE
+      root.updateMatrixWorld()
+
+      // Her arms: her hands pinned to the wall beside her (from late in her rise until she sinks), elbows solved to them.
       const plant = armPlant(age, sinceDefeat)
       const arms = armsRef.current
       hubToRoot(0, 0, 1, _pose, _wall, false)
       for (let i = 0; i < 2; i++) {
-        const side = SIDES[i]
-        const { shoulder, grip, rest, pole } = MEDUSA_ARM
-        _shoulder[0] = side * shoulder[0]
-        _shoulder[1] = shoulder[1]
-        _shoulder[2] = shoulder[2]
-        _pole[0] = side * pole[0]
-        _pole[1] = pole[1]
-        _pole[2] = pole[2]
-        hubToRoot(side * grip[0], grip[1], grip[2], _pose, _grip)
-        _target[0] = side * rest[0] + (_grip[0] - side * rest[0]) * plant
-        _target[1] = rest[1] + (_grip[1] - rest[1]) * plant
-        _target[2] = rest[2] + (_grip[2] - rest[2]) * plant
-        solveArm(_shoulder, _target, _pole, MEDUSA_ARM.upper, MEDUSA_ARM.fore, _elbow, _wrist)
+        const { shoulder, grip, rest, pole } = ARMS[i]
+        hubToRoot(grip[0], grip[1], grip[2], _pose, _grip)
+        for (let k = 0; k < 3; k++) _target[k] = rest[k] + (_grip[k] - rest[k]) * plant
+        solveArm(shoulder, _target, pole, MEDUSA_ARM.upper, MEDUSA_ARM.fore, _elbow, _wrist)
         if (arms) {
-          layBone(arms, i * 2, _shoulder, _elbow, MEDUSA_ARM.upperRadius)
+          layBone(arms, i * 2, shoulder, _elbow, MEDUSA_ARM.upperRadius)
           layBone(arms, i * 2 + 1, _elbow, _wrist, MEDUSA_ARM.foreRadius)
         }
         // The hand on the wrist: its back turned from the rider to out of the wall as it plants, its fingers along the forearm.
@@ -246,12 +239,7 @@ export default function Medusa(props: BossProps) {
         if (!hand) continue
         handBasis(_wall, _elbow, _wrist, plant, _handX, _handY, _handZ)
         hand.position.fromArray(_wrist)
-        hand.quaternion.setFromRotationMatrix(_m.set(
-          _handX[0], _handY[0], _handZ[0], 0,
-          _handX[1], _handY[1], _handZ[1], 0,
-          _handX[2], _handY[2], _handZ[2], 0,
-          0, 0, 0, 1,
-        ))
+        hand.quaternion.setFromRotationMatrix(_m.makeBasis(_a.fromArray(_handX), _b.fromArray(_handY), _s.fromArray(_handZ)))
       }
       if (arms) arms.instanceMatrix.needsUpdate = true
 
@@ -320,15 +308,12 @@ export default function Medusa(props: BossProps) {
         const grown = alive ? snakeLength(s, s.phase <= phase ? sim.phaseAt[s.phase] : null, age, true) : SNAKE.stub * (1 - sunk)
         // Still uncoiling inside her curls, or coiled between strikes (`snakeShut`): not a target.
         retract(w.id, fighting && alive && s.phase === phase && (grown < SNAKE_TARGET_GROWN || snakeShut(i, age, state.hp)))
-        _b.set(_camLocal.x - s.root[0], _camLocal.y - s.root[1], _camLocal.z - s.root[2]).normalize()
-        _dir[0] = _b.x
-        _dir[1] = _b.y
-        _dir[2] = _b.z
+        _a.subVectors(_camLocal, _a.fromArray(s.root)).normalize().toArray(_dir)
         const p = points[i]
         laySnake(s, age, grown, alive, _dir, p)
         if (narrow) {
-          if (fighting && alive && s.phase === phase) leanIntoView(_a.fromArray(p, N * 3), _camLocal, root, camera, SNAKE_LEAN.most * s.length * grown, _lean)
-          else _lean.set(0, 0, 0)
+          const most = fighting && alive && s.phase === phase ? SNAKE_LEAN.most * s.length * grown : 0
+          leanIntoView(_a.fromArray(p, N * 3), _camLocal, root, camera, most, _lean)
           bendSnake(p, sim.leans[i].lerp(_lean, follow))
         }
         // A vertebra per segment, stretched over it and overlapping the next.
@@ -337,9 +322,9 @@ export default function Medusa(props: BossProps) {
             spine.setMatrixAt(i * N + k, ZERO)
             continue
           }
-          _a.set(p[k * 3], p[k * 3 + 1], p[k * 3 + 2])
-          _b.set(p[k * 3 + 3], p[k * 3 + 4], p[k * 3 + 5])
-          _s.addVectors(_a, _b).multiplyScalar(0.5)
+          _a.fromArray(p, k * 3)
+          _b.fromArray(p, k * 3 + 3)
+          _s.lerpVectors(_a, _b, 0.5)
           _b.sub(_a)
           const len = _b.length()
           if (len > 1e-6) _q.setFromUnitVectors(Y_AXIS, _b.divideScalar(len))
@@ -349,8 +334,8 @@ export default function Medusa(props: BossProps) {
         const part = parts.get(w.id)
         const head = heads.get(w.id)
         if (!part || !head) continue
-        part.position.set(p[N * 3], p[N * 3 + 1], p[N * 3 + 2])
-        _b.set(p[N * 3] - p[N * 3 - 3], p[N * 3 + 1] - p[N * 3 - 2], p[N * 3 + 2] - p[N * 3 - 1])
+        part.position.fromArray(p, N * 3)
+        _b.subVectors(part.position, _b.fromArray(p, N * 3 - 3))
         if (_b.lengthSq() > 1e-6) part.quaternion.setFromUnitVectors(Z_AXIS, _b.normalize())
         head.scale.setScalar((s.phase === CROWN ? CROWN_HEAD_SCALE : 1) * Math.max(0.001, Math.min(1, grown * 1.5)))
         if (fighting && alive && grown > 0.95 && !hissed && strikeLandsBetween(s, age - dt, age)) {
