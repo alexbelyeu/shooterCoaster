@@ -65,6 +65,7 @@
  *   node e2e/smoke.mjs --dist dist-portal --base /nested/path/ --steps title,ride,shot,results --levels level1   # the portal zip under a sub-path
  *   node e2e/smoke.mjs --shard level3                   # one CI shard (e2e/shards.mjs), with its smokeSeconds budget
  *   node e2e/smoke.mjs --steps ride,boss --levels level2   # just those steps (names in e2e/shards.mjs)
+ *   node e2e/smoke.mjs --steps pacing --levels level2 --phone   # the same at an upright phone's size: figures only, no ceiling (#2288)
  *   node e2e/smoke.mjs --steps pacing --levels level2   # time with nothing to shoot over a whole run (pacing.json)
  *   node e2e/smoke.mjs --nightly-part deep --url <site>   # one of the nightly's parallel parts (e2e/shards.mjs NIGHTLY_PARTS)
  *   node e2e/smoke.mjs --nightly-part slow              # level1 + level3 ride and results under cpu 4x, programs after warm-up gated (throttle.json, #539)
@@ -100,7 +101,8 @@ import { planLevels, planRun, STEP_LEVELS } from './shards.mjs'
 import { growthMoments, programGateProblem, throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, runnerMeasure, watchdogSeconds } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
-import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossChainGate, bossChainProblems, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { PHONE_SIZE, bossAimSample, figuresTable } from './rideFigures.mjs'
+import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossAim, bossChainGate, bossChainProblems, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { FLICKER_PROBE, flickerGate, flickerProblems, flickerSummary, sceneFlicker } from '../scripts/flicker.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
@@ -164,12 +166,15 @@ const results = [] // module scope so the time-budget watchdog can write what ra
 let buildAtStart = null // a --url run's deployed build (#822), fetched again when the run fails
 let PLAN
 try {
-  PLAN = planRun({ shard: arg('shard'), nightlyPart: arg('nightly-part'), steps: arg('steps'), levels: arg('levels'), mobile: arg('mobile') !== undefined, skipDesktop: arg('skip-desktop') !== undefined })
+  PLAN = planRun({ shard: arg('shard'), nightlyPart: arg('nightly-part'), steps: arg('steps'), levels: arg('levels'), mobile: arg('mobile') !== undefined, skipDesktop: arg('skip-desktop') !== undefined, phone: arg('phone') !== undefined })
 } catch (e) {
   console.error(`smoke: ${e.message}`)
   process.exit(2)
 }
 const has = (step) => PLAN.steps.has(step)
+const PLAN_SIZE = PLAN.phone ? PHONE_SIZE : '1280x720'
+const [PLAN_WIDTH, PLAN_HEIGHT] = PLAN_SIZE.split('x').map(Number)
+const PLAN_VIEWPORT = { width: PLAN_WIDTH, height: PLAN_HEIGHT }
 // --cpu-throttle <rate> (or the nightly `slow` part): the ride step on a slow machine (#536), CDP's CPU throttling for the ride (the boss step runs whole under it, #2241);
 // records its longest frame and its frames of 100 ms or more per level, from the end of the warm-up (#541), into throttle.json (#539).
 const CPU_THROTTLE = Number(arg('cpu-throttle', PLAN.cpuThrottle ?? 1))
@@ -3159,6 +3164,7 @@ async function pacingCheck(page, id) {
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
           combo: st.combo, lapses: st.comboLapses,
+          exposed: s.boss().exposed.map(({ id, open, onScreen, ndcX, ndcY }) => ({ id, open, onScreen, ndcX, ndcY })),
         })
         run.probes.push({ t: v.levelTime, luma: s.sceneLuma() })
         // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
@@ -3211,10 +3217,16 @@ async function pacingCheck(page, id) {
   if (!samples.length) return { id: 'pacing', level: id, problems: [...problems, 'no playing frame sampled'], pacing: null, timeline: [] }
   const pacing = pacingMetrics(samples, end)
   pacing.boss = bossFraming(samples, end)
+  pacing.bossAim = bossAim(samples.map(({ exposed, ...s }) => ({ ...s, ...bossAimSample(exposed) })), pacing.boss)
   pacing.bossTail = bossTail(samples, PACING_STEP)
+  pacing.chainLosses = chainLosses(samples)
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
   pacing.flicker = sceneFlicker(probes)
   const shaders = await programsAfterWarmup(page)
+  if (samplingCutShort(samples, end, PACING_STEP)) problems.push(`sampling stopped at ${samples.at(-1).t.toFixed(1)} s of ${end.toFixed(0)} s`)
+  const report = { id: 'pacing', level: id, problems, samples: samples.length, heldFrames: stepper.heldFrames, pacing, timeline: pacingTimeline(samples), shaders }
+  // The phone report (#2288) has no ceilings: only a broken run is a problem.
+  if (PLAN.phone) return report
   gatePrograms(problems, shaders)
   // Overgrowth (#1415): the player cuts creepers on a level that grows them, and no other level grows one.
   const creepers = await page.evaluate((lid) => ({
@@ -3224,7 +3236,6 @@ async function pacingCheck(page, id) {
   pacing.overgrowth = creepers
   if (creepers.grows && creepers.cut === 0) problems.push(`overgrowth: ${creepers.grown} creepers grown, none cut`)
   if (!creepers.grows && creepers.grown > 0) problems.push(`overgrowth: ${creepers.grown} creepers grown on a level without it`)
-  if (samplingCutShort(samples, end, PACING_STEP)) problems.push(`sampling stopped at ${samples.at(-1).t.toFixed(1)} s of ${end.toFixed(0)} s`)
   const budget = BUDGETS.pacing?.[id]
   // A placeholder is filled by the caller once the page's errors are counted too (`fillPlaceholderBudget`).
   const placeholder = isPlaceholder(budget) ? pacing : null
@@ -3234,7 +3245,7 @@ async function pacingCheck(page, id) {
   if (warn.length) console.log(`     WARN pacing over budget (known, ${budget.knownOver}): ${warn.join('; ')}`)
   problems.push(...fail)
   // A boss fight never runs the chain out (#2170, #2182): a 2×+ chain that lapses with the boss active fails.
-  const chain = bossChainGate(budget, bossChainProblems(id, chainLosses(samples)))
+  const chain = bossChainGate(budget, bossChainProblems(id, pacing.chainLosses))
   if (chain.warn.length) console.log(`     WARN chain lost in the boss fight (known, ${budget.chainKnownOver}): ${chain.warn.join('; ')}`)
   problems.push(...chain.fail)
   const challenge = challengeBudget(BUDGETS, id)
@@ -3254,7 +3265,7 @@ async function pacingCheck(page, id) {
   }
   // A run that fails with its boss standing prints the fight step by step (#1273): CI's log names the stall's cause.
   if (problems.length && pacing.boss && pacing.boss.beatenAt == null) for (const line of bossTrace(samples)) console.log(`     ${line}`)
-  return { id: 'pacing', level: id, problems, placeholder, samples: samples.length, heldFrames: stepper.heldFrames, pacing, timeline: pacingTimeline(samples), shaders }
+  return { ...report, placeholder }
 }
 
 /**
@@ -6228,7 +6239,7 @@ async function run() {
 
   /** `whileLoading(page)` runs from the navigation's commit, before the page has loaded; its result comes back as `loading`. */
   const newPage = async (query = 'e2e=1', options = {}, whileLoading = null) => {
-    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...options })
+    const ctx = await browser.newContext({ viewport: PLAN_VIEWPORT, ...options })
     // The results Share check reads back what it copied (#87).
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'])
     // Settled level steps for the ride and pacing (`settledSteps.mjs`): defined before React loads.
@@ -6564,10 +6575,10 @@ async function run() {
       if (r.placeholder) r.problems.push(...fillPlaceholderBudget('pacing', id, r.placeholder, r.problems))
       delete r.placeholder
     })
-    if (!r.threw) pacing[id] = { ...r.pacing, timeline: r.timeline }
+    if (!r.threw && r.pacing) pacing[id] = { ...r.pacing, timeline: r.timeline }
     delete r.timeline
   }
-  if (Object.keys(pacing).length) fs.writeFileSync(path.join(OUT, 'pacing.json'), JSON.stringify({ step: PACING_STEP, seed: SEED, levels: pacing }))
+  if (Object.keys(pacing).length) fs.writeFileSync(path.join(OUT, 'pacing.json'), JSON.stringify({ step: PACING_STEP, seed: SEED, size: PLAN_SIZE, levels: pacing }))
 
   // 7. The first visit and the touch playtest on a phone viewport (--mobile)
   if (has('mobileFirstVisit')) await step(() => firstVisitCheck(browser, base, 'mobileFirstVisit', 'phone'), 'mobileFirstVisit')
@@ -6659,7 +6670,7 @@ async function run() {
       : r.id === 'night'
         ? ` ${r.level} skyLuma=${r.skyLuma} draws=${r.drawCalls} tris=${r.triangles}${sceneSummary(r.scene)} enemiesOnScreen=${r.enemies?.onScreen ?? '-'} readable=${r.enemies?.readable ?? '-'} largestPx=${r.enemies?.largestPx ?? '-'}${programGrowthSummary(r.programs)}`
       : r.id === 'pacing'
-        ? ` ${r.pacing ? `${pacingSummary(r.level, r.pacing)}; ${challengeSummary(r.pacing.challenge)}; ${flickerSummary(r.level, r.pacing.flicker, BUDGETS.pacing?.[r.level])}` : r.level} (${r.samples ?? 0} steps, ${r.heldFrames ?? 0} held frames)${programGrowthSummary(r.shaders)}`
+        ? ` ${r.pacing ? `${pacingSummary(r.level, r.pacing)}; ${challengeSummary(r.pacing.challenge)}; ${flickerSummary(r.level, r.pacing.flicker, PLAN.phone ? undefined : BUDGETS.pacing?.[r.level])}` : r.level} (${r.samples ?? 0} steps, ${r.heldFrames ?? 0} held frames)${programGrowthSummary(r.shaders)}`
       : r.engine
         ? ` title=${r.engine.title} nodes ${r.engine.nodes.join('->')} position ${r.engine.position.map((p) => p.toFixed(1)).join('->')}s` +
           ` sfxNodes ${r.engine.sfxNodes.join('->')} voices ${r.engine.voices ? `peak ${r.engine.voices.peak}/${r.engine.voices.budget} stolen ${r.engine.voices.stolen} dropped ${r.engine.voices.rejected}` : 'none'}` +
@@ -6682,6 +6693,7 @@ async function run() {
     if (r.perfGate?.knownOver && r.perfGate.over.length) console.log(`     WARN over budget (known, ${r.perfGate.knownOver}): ${r.perfGate.over.join(', ')}`)
     for (const e of r.errors.slice(0, 5)) console.log(`     ${e}`)
   }
+  if (PLAN.phone) console.log(`Phone figures at ${PHONE_SIZE}, a report with no ceilings (#2288):\n${figuresTable(wanted.map((level) => ({ level, runs: [pacing[level] ?? null] })))}`)
   console.log(`Screenshots + results.json in ${OUT} (total ${((Date.now() - runStarted) / 1000).toFixed(0)}s)`)
   process.exit(redeploy ? INCONCLUSIVE_EXIT : failed ? 1 : 0)
 }

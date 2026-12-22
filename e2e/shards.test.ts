@@ -69,7 +69,7 @@ describe('smoke shards (#353, #372)', () => {
     expect(matrix).not.toBeNull()
     expect(matrix![1].split(',').map((s) => s.trim()).sort()).toEqual(Object.keys(NIGHTLY_PARTS).sort())
     const combine = wf.match(/node scripts\/nightlyParts\.cjs \S+ \S+ (\S+)/)
-    expect(combine![1].split(',').sort()).toEqual(Object.keys(NIGHTLY_PARTS).sort())
+    expect(combine![1].split(',').sort()).toEqual(names.filter((p) => !('phone' in NIGHTLY_PARTS[p])).sort())
     const cmd = wf.match(/node e2e\/smoke\.mjs ([^\n]*)/)
     expect(cmd).not.toBeNull()
     expect(cmd![1]).toContain('--nightly-part "${{ matrix.part }}"')
@@ -89,6 +89,16 @@ describe('the throttled nightly pass (#539)', () => {
     expect(planRun({ nightlyPart: 'pacing-late' }).gatePrograms).toBe(true)
     expect(planRun({ nightlyPart: 'main' })).toMatchObject({ cpuThrottle: 1, gatePrograms: false, gateLongFrames: false })
     expect(planRun({ nightlyPart: 'pacing' }).gateLongFrames).toBe(false)
+  })
+
+  it('rides every level once more at the phone size, a report that gates nothing (#2288)', () => {
+    const withNew = [...levels, 'level99']
+    const plans = ['phone', 'phone-mid', 'phone-late'].map((p) => planRun({ nightlyPart: p }))
+    expect(plans.flatMap((p) => stepLevelPairs(p as Plan, withNew) as Pair[]).map(key)).toEqual(withNew.map((l) => `pacing@${l}`))
+    for (const p of plans) expect(p).toMatchObject({ phone: true, gatePrograms: false, gateLongFrames: false })
+    expect(planRun({ nightlyPart: 'pacing' }).phone).toBe(false)
+    expect(planRun({ steps: 'pacing', phone: true }).phone).toBe(true)
+    expect(() => planRun({ steps: 'ride', phone: true })).toThrow('--phone')
   })
 
   it('splits the rides between `main`, `modes`, `rides` and `rides-late`, a level added later going to `rides-late` (#1046, #1693)', () => {
