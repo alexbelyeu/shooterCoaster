@@ -23,6 +23,13 @@ export const SPOTS = {
   attempts: 40,
 } as const
 
+/**
+ * On a narrow view (`isNarrow`, an upright phone, #2287) an arm must also still stand within `aim` of the
+ * view's half-width once the rider is `ahead` further on: an arm to the side of the rails slides out of a narrow view as
+ * the rider nears it. One that leaves the view anyway goes down, to come up again ahead.
+ */
+export const NARROW = { aim: 0.6, ahead: 350 } as const
+
 export interface TentacleFrame {
   /** 0 under water … 1 fully out (slightly past 1 during the eruption). */
   emerge: number
@@ -60,6 +67,8 @@ export interface SpotInput {
   forwardZ: number
   rng: Rng
   kind: 'tentacle' | 'head'
+  /** Tangent of half a narrow view's horizontal angle; Infinity on a wide one, which every spot stays in (`NARROW`). */
+  viewHalf: number
   taken: readonly Spot[]
   avoid: readonly { x: number; z: number; r: number }[]
 }
@@ -98,11 +107,6 @@ export const GRIP = {
 } as const
 
 /**
- * The head over the run: its eye `lead` ahead of the rider along the span at `eyeY` (just under the surface, over the
- * rider's eye), the head tipped `tilt` face down, once the rider is within `reach` of the sea's edge; the eye opens `openS` then shuts `shutS`, round and round, while the
- * rider is under.
- */
-/**
  * An arm stands lower in the water while its pad would stand high in the rider's view (#2031): on the run in to the
  * Maelstrom the rider rides low and looks down at the sea, and a pad at its full `top` over the water sat above the aim.
  * It sinks until the pad is `ndc` up the view (NDC y, under the review's central 0.6), by at most `maxDrop` of `top`,
@@ -115,6 +119,11 @@ export const PAD_LOW = {
   rate: 0.75,
 } as const
 
+/**
+ * The head over the run: its eye `lead` ahead of the rider along the span at `eyeY` (just under the surface, over the
+ * rider's eye), the head tipped `tilt` face down, once the rider is within `reach` of the sea's edge; the eye opens `openS` then shuts `shutS`, round and round, while the
+ * rider is under.
+ */
 export const UNDER = { reach: 400, lead: 200, side: 60, eyeY: -4, tilt: 0.9, openS: 2.6, shutS: 0.4 } as const
 
 /**
@@ -125,6 +134,13 @@ export const UNDER = { reach: 400, lead: 200, side: 60, eyeY: -4, tilt: 0.9, ope
  * pace and fights on where it stands, the surface way.
  */
 export const SURFACE = { from: -20, to: 60, side: 250, follow: 120 } as const
+
+/**
+ * The beaten head's fall by the run's surfacing stretch (#2287): it drops back from the rider at `rate` units a second as far
+ * as `along` the span (short of the shore), and in from `SURFACE.side` to the rails' line as it sinks, so the last of it
+ * goes under ahead of the rider, in view on a phone too.
+ */
+export const FALL = { along: 475, rate: 120 } as const
 
 /**
  * The freed whale's ram (#1486, Free the Whale #1380), timed on the same clock as the eye: it sets off `chargeS` before

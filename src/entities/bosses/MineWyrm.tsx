@@ -8,6 +8,7 @@ import { ECHO_LISTENER, ECHO_PINGS } from '@/combat/echo.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
 import { WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
+import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import { CAVE_BOUNDS } from '@/levels/environments/biomes/mine/caveShell'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, type WeakPointSpec } from './bossModel'
@@ -26,7 +27,7 @@ import {
   WYRM_HEART_GEO, WYRM_RIDGE_GEO, WYRM_ROCK_GEO, WYRM_SEGMENT_GEO, WYRM_STONE_MAT, WYRM_VIOLET_OPEN_GEO, flareEars,
 } from './wyrmAssets'
 import {
-  CRYSTAL_SEGMENTS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, bodyPoint, clampToFrame,
+  COLONY_FLEES, CRYSTAL_SEGMENTS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, bodyPoint, clampToFrame,
   crystalsShut, earFlare, heartDive, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
   swayAt, tailAt, tellBegan, type HuntState,
 } from './wyrmMotion.hot'
@@ -98,17 +99,30 @@ const _up = new THREE.Vector3()
 const _q = new THREE.Quaternion()
 const _m = new THREE.Matrix4()
 
+const STIRS: WaveRelease = { at: _p }
+
 function burst(at: THREE.Vector3, style = WYRM_DUST_DEATH_STYLE, trauma?: readonly [number, number]) {
   getExplosionPool()?.explode(at, style)
   if (trauma) eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
 }
 
+/** Segment `i` and its ridge at `_p`, turned as `_m`, stretched to reach the last one (`_prev`); leaves `_p` relative to `root` and its turn in `_q`. */
+function placeSegment(seg: THREE.InstancedMesh | null, ridge: THREE.InstancedMesh | null, i: number, g: number, root: THREE.Vector3) {
+  _q.setFromRotationMatrix(_m)
+  _s.set(g, g, Math.max(g, _prev.distanceTo(_p) / (WYRM.segment * 0.95)))
+  _prev.copy(_p)
+  _p.sub(root)
+  _m.compose(_p, _q, _s)
+  seg?.setMatrixAt(i, _m)
+  ridge?.setMatrixAt(i, _m)
+}
+
 /** New instance matrices drawn, and its bounds recomputed from them (the boss check measures its width by them). */
-function refreshInstances(mesh: THREE.InstancedMesh | null) {
-  if (!mesh) return
-  mesh.instanceMatrix.needsUpdate = true
-  mesh.boundingBox = null
-  mesh.boundingSphere = null
+function refreshInstances(seg: THREE.InstancedMesh | null, ridge: THREE.InstancedMesh | null) {
+  if (!seg || !ridge) return
+  seg.instanceMatrix.needsUpdate = ridge.instanceMatrix.needsUpdate = true
+  seg.boundingBox = ridge.boundingBox = null
+  seg.boundingSphere = ridge.boundingSphere = null
 }
 
 /** Haunted Mine finale, first phase (#1337): a blind rock worm that strikes at the newest echo; the rules are in `wyrmMotion.hot.ts`. */
@@ -143,7 +157,7 @@ export default function MineWyrm(props: BossProps) {
     let nextVolley = 0
     let bursts = 0
     let tellT = 0
-    let nextDust = 0
+    let grit = 0
     const launcher = new THREE.Object3D()
     let coiled = false
     let lastSinceCoil = 0
@@ -163,17 +177,18 @@ export default function MineWyrm(props: BossProps) {
       if (rocks.launch(launcher, side)) throws++
     }
 
-    // The tell: grit raining from the roof ahead and the rock rumbling.
+    // The tell: grit raining from the roof ahead, bats fleeing out of it where the first falls (#2290), and the rock rumbling.
     const tell = (dt: number) => {
       tellT += dt
-      if (tellT < nextDust) return
-      const k = Math.round(nextDust / TELL_DUST_EVERY_S)
-      nextDust += TELL_DUST_EVERY_S
+      if (tellT < grit * TELL_DUST_EVERY_S) return
+      const k = grit++
       camera.getWorldPosition(_cam)
       flatForward(camera, _fwd)
-      _p.copy(_cam).addScaledVector(_fwd, 700 + Math.sin(k * 2.3) * 200)
+      // Nearer, a falling lump could cross the eye and black out the view.
+      _p.copy(_cam).addScaledVector(_fwd, 1100 + Math.sin(k * 2.3) * 200)
       _p.x += Math.cos(k * 1.7) * 260
       _p.y += 300
+      if (k === 0) eventBus.emit(COLONY_FLEES, STIRS)
       burst(_p, WYRM_DUST_DEATH_STYLE, k % 2 === 0 ? TELL_RUMBLE : undefined)
     }
 
@@ -238,17 +253,10 @@ export default function MineWyrm(props: BossProps) {
         // Never nearer the eye than `clearEye`: a coil passing the car filled the view with its plates.
         if (_p.distanceTo(_cam) < WYRM_COIL.clearEye) _p.sub(_cam).setLength(WYRM_COIL.clearEye).add(_cam)
         _m.lookAt(_prev, _p, UP)
-        _q.setFromRotationMatrix(_m)
-        _s.set(g, g, Math.max(g, _prev.distanceTo(_p) / (WYRM.segment * 0.95)))
-        _prev.copy(_p)
         if (next < SLACK_BURSTS.length && SLACK_BURSTS[next] === j) places[1 + (next++ % CRYSTALS)].copy(_p)
-        _p.sub(root.position)
-        _m.compose(_p, _q, _s)
-        seg?.setMatrixAt(i, _m)
-        ridge?.setMatrixAt(i, _m)
+        placeSegment(seg, ridge, i, g, root.position)
       }
-      refreshInstances(seg)
-      refreshInstances(ridge)
+      refreshInstances(seg, ridge)
       places[0].copy(root.position)
 
       if (fighting) {
@@ -358,14 +366,8 @@ export default function MineWyrm(props: BossProps) {
         bodyPoint(_p, _tan, _a, _b, _c, _d, segmentT(i))
         if (_tan.lengthSq() < 1e-6) _tan.copy(_face)
         _m.lookAt(_tan.add(_p), _p, UP)
-        _q.setFromRotationMatrix(_m)
         const g = segmentGirth(i)
-        _s.set(g, g, Math.max(g, _prev.distanceTo(_p) / (WYRM.segment * 0.95)))
-        _prev.copy(_p)
-        _p.sub(root.position)
-        _m.compose(_p, _q, _s)
-        seg?.setMatrixAt(i, _m)
-        ridge?.setMatrixAt(i, _m)
+        placeSegment(seg, ridge, i, g, root.position)
         if (crystal < CRYSTALS && CRYSTAL_SEGMENTS[crystal] === i) {
           const part = parts.get(`crystal-${crystal}`)
           if (part) {
@@ -377,8 +379,7 @@ export default function MineWyrm(props: BossProps) {
           crystal++
         }
       }
-      refreshInstances(seg)
-      refreshInstances(ridge)
+      refreshInstances(seg, ridge)
       places[0].copy(root.position)
       const heart = parts.get('heart')
       if (heart && head) {

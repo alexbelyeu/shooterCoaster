@@ -6,21 +6,26 @@ import { withDragUnder } from '@/track/setPieces'
 import { WATER_Y } from '@/entities/spawning/enemyPlacement'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { BASE_VERTICAL_FOV, fovForAspect, horizontalFov } from '@/track/cameraFov.hot'
+import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { createRng } from '@/utils/rng'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/seaPlacement'
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { KRAKEN, BOSS_SPECS } from './bossSpecs'
 import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
-import { GRIP, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
+import { FALL, GRIP, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, dragAlong, eyeShut, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, slamBend, slamImpactBetween, surfacing, tippedEye, turnToward,
+  armsLetGo, dragAlong, eyeShut, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, sideShare, slamBend, slamImpactBetween, surfacing, tippedEye, turnToward,
   tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
 const T = KRAKEN_TENTACLE
 const LENGTH = T.segments * T.segLen
+const viewHalfAt = (aspect: number) => Math.tan((horizontalFov(fovForAspect(BASE_VERTICAL_FOV, aspect), aspect) * Math.PI) / 360)
+const DESKTOP = Infinity
+const PHONE = viewHalfAt(390 / 844)
 const frame = () => ({ emerge: 0, bend: 0, yaw: 0 })
 
 describe('tentacle cycle', () => {
@@ -143,7 +148,7 @@ describe('surfacing spots (level 3)', () => {
     const taken: Spot[] = []
     for (let n = 0; n < T.count; n++) {
       const spot: Spot = { x: 0, z: 0, outX: 0, outZ: 0 }
-      if (pickSpot(spot, { ...v, index, groundFn, rng, kind: 'tentacle', taken, avoid })) taken.push(spot)
+      if (pickSpot(spot, { ...v, index, groundFn, rng, kind: 'tentacle', taken, avoid, viewHalf: DESKTOP })) taken.push(spot)
     }
     return { ...v, taken }
   })
@@ -159,7 +164,7 @@ describe('surfacing spots (level 3)', () => {
       let tries = 1
       for (let at = start; ; tries++) {
         const head: Spot = { x: 0, z: 0, outX: 0, outZ: 0 }
-        if (pickSpot(head, { ...view(at), index, groundFn, rng, kind: 'head', taken: [], avoid })) {
+        if (pickSpot(head, { ...view(at), index, groundFn, rng, kind: 'head', taken: [], avoid, viewHalf: DESKTOP })) {
           expect(index.near(head.x, head.z, 45 + KRAKEN_HEAD.rx * 0.65)).toBe(false)
           break
         }
@@ -188,6 +193,31 @@ describe('surfacing spots (level 3)', () => {
         for (let j = i + 1; j < taken.length; j++)
           expect(Math.hypot(taken[i].x - taken[j].x, taken[i].z - taken[j].z)).toBeGreaterThanOrEqual(170)
     }
+  })
+
+  it('on an upright phone two arms at a time find room where they stay by the aim as the rider nears them (#2287)', () => {
+    // The run in to the drag, where the arms come up (38-40 s): straight, along +x.
+    const camera = { x: -300, y: 70, z: 150 }
+    for (let seed = 0; seed < 20; seed++) {
+      const input = { camera, forwardX: 1, forwardZ: 0, index, groundFn, rng: createRng(seed), kind: 'tentacle' as const, avoid, viewHalf: PHONE }
+      const taken: Spot[] = []
+      for (let tries = 0; tries < 10 && taken.length < T.count; tries++) {
+        const spot: Spot = { x: 0, z: 0, outX: 0, outZ: 0 }
+        if (pickSpot(spot, { ...input, taken })) taken.push(spot)
+      }
+      expect(taken.length).toBeGreaterThanOrEqual(2)
+      for (const { x, z } of taken) {
+        expect(sideShare(camera, 1, 0, PHONE, x, z, NARROW.ahead)).toBeLessThanOrEqual(NARROW.aim)
+        expect(sideShare(camera, 1, 0, PHONE, x, z, 0)).toBeLessThan(NARROW.aim)
+      }
+    }
+  })
+
+  it('counts a point level with the rider or behind as out of the view', () => {
+    const at = { x: 0, y: 0, z: 0 }
+    expect(sideShare(at, 1, 0, 0.5, 100, 25, 0)).toBeCloseTo(0.5)
+    expect(sideShare(at, 1, 0, 0.5, 100, -25, 50)).toBeCloseTo(1)
+    expect(sideShare(at, 1, 0, 0.5, 100, 0, 100)).toBe(Infinity)
   })
 })
 
@@ -337,6 +367,22 @@ describe('Dragged Under (#1376)', () => {
     const upright = tippedEye({ y: 0, out: 0 }, 0)
     expect(upright.y).toBeCloseTo(KRAKEN_HEAD.eyeUp)
     expect(upright.out).toBeCloseTo(KRAKEN_HEAD.eyeOut)
+  })
+
+  it('beaten, it drops back to its resting place and in to the rails as it sinks, still going under when the run ends (#2287)', () => {
+    const { rx, ry, depth, defeatSinkS } = KRAKEN_HEAD
+    expect(BOSS_KILL_HOLD_SECONDS).toBeLessThan(defeatSinkS)
+    const straight = { x: 0, z: 0, dirX: 1, dirZ: 0, length: 155 }
+    for (let s = 0; s <= 1; s += 0.02) {
+      const head = headUnder({ x: 0, y: 0, z: 0 }, straight, 400, 1, s)
+      // The dome's half-width at the rails' height, about 30 over the sea on the climb out.
+      const up = (30 + depth * s) / ry
+      expect(Math.abs(head.z)).toBeGreaterThan(up < 1 ? rx * Math.sqrt(1 - up * up) : 0)
+    }
+    expect(Math.abs(headUnder({ x: 0, y: 0, z: 0 }, straight, 400, 1, 1).z)).toBeCloseTo(UNDER.side)
+    expect(fallAlong(300, 0.5)).toBeCloseTo(300 + FALL.rate / 2)
+    expect(fallAlong(300, 60)).toBe(FALL.along)
+    expect(fallAlong(FALL.along + 40, 1)).toBe(FALL.along + 40)
   })
 
   it('turns the short way round', () => {
