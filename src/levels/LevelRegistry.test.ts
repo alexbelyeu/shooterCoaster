@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIMP_PRIZE, BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
@@ -34,6 +34,8 @@ const expectedMaxScore = (l: LevelConfig) =>
   (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) +
   crosswindBonus(l.crosswind) +
   mooringsMaxScore(l) +
+  // Level 1's prize balloons (#2256, `mechanics.blimpPrizes`).
+  (l.mechanics?.blimpPrizes ? BLIMP_PRIZE.count * BLIMP_PRIZE.score : 0) +
   thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
   // Level 5's plug (#1379, `mechanics.volcanoPlug`).
@@ -100,10 +102,10 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 4958, Yeti 3340, Magma Titan 3818, Medusa 3971, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
+  it('the finales and maxScores: Blimp 3989, Giant Scorpion 3705, Kraken 4958, Yeti 3340, Magma Titan 3818, Medusa 3971, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
-      ['level1', 'goldenBlimp', 3749],
+      ['level1', 'goldenBlimp', 3989],
       ['level2', 'giantScorpion', 3705],
       ['level3', 'kraken', 4958],
       ['level4', 'yeti', 3340],
@@ -115,7 +117,7 @@ describe('LevelRegistry', () => {
       ['level10', 'mineWyrm', 4725],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
-    expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp))
+    expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score)
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
     expect(levels.filter((l) => l.mechanics?.moorings).map((l) => l.id)).toEqual(['level9'])
   })
@@ -432,20 +434,20 @@ describe('computeStars', () => {
     expect(runStars(0, level)).toBe(0)
   })
 
-  // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337, 21 Dec 2026) for a
+  // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337, 22 Dec 2026, every boss hit paying, #2252) for a
   // weak player (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare,
   // the default one the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
-    level1: { weak: 0.89, default: 3.16 },
-    level2: { weak: 1.15, default: 3.4 },
-    level3: { weak: 0.6, default: 3.15 },
-    level4: { weak: 0.56, default: 2.81 },
+    level1: { weak: 0.92, default: 3.16 },
+    level2: { weak: 1.25, default: 3.4 },
+    level3: { weak: 0.65, default: 3.19 },
+    level4: { weak: 0.58, default: 2.8 },
     level5: { weak: 0.6, default: 2.71 },
-    level6: { weak: 1.05, default: 3.25 },
-    level7: { weak: 0.63, default: 2.92 },
-    level8: { weak: 0.57, default: 3.51 },
-    level9: { weak: 0.72, default: 3.45 },
-    level10: { weak: 0.96, default: 2.99 },
+    level6: { weak: 1.12, default: 3.47 },
+    level7: { weak: 0.69, default: 2.92 },
+    level8: { weak: 0.57, default: 3.5 },
+    level9: { weak: 0.76, default: 3.47 },
+    level10: { weak: 1.04, default: 2.98 },
   }
   const MARGIN = 1.1
 

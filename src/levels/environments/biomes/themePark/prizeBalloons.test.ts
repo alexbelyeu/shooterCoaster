@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { Vector3 } from 'three'
+import { BLIMP_PRIZE } from '@/levels/scoring'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { buildArcTable } from '@/track/arcLength'
+import { indexAtT } from '@/track/arcLength.hot'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { FLIGHT, LAST_LEAVES, MIN_GAP, RISE, SIDE, prizeAt, prizeLeaves, prizePlace } from './prizeBalloons.hot'
+
+const all = Array.from({ length: BLIMP_PRIZE.count }, (_, i) => i)
+
+describe("the Golden Blimp's prize balloons (#2256)", () => {
+  it('pour from the kill to the end of the run, with no gap of 1.5 s, whenever the blimp is beaten', () => {
+    for (const beatenAt of [47, 50, 54.4, 56]) {
+      const out = all.map((i) => beatenAt + prizeLeaves(i, beatenAt))
+      expect(out[0] - beatenAt).toBeLessThan(0.5)
+      for (const i of all.slice(1)) expect(out[i] - out[i - 1]).toBeLessThan(1.5)
+      expect(RUN_SECONDS - out[out.length - 1]).toBeCloseTo(LAST_LEAVES)
+    }
+  })
+
+  it('still all leave, one by one, after a late kill', () => {
+    const out = all.map((i) => prizeLeaves(i, RUN_SECONDS - 1))
+    for (const i of all.slice(1)) expect(out[i] - out[i - 1]).toBeCloseTo(MIN_GAP)
+  })
+
+  it('fly from the hold over to their place, climbing, and on up', () => {
+    const from = new Vector3(0, 300, 0)
+    const place = new Vector3(100, 80, 400)
+    const at = (age: number) => prizeAt(age, from, place, new Vector3())
+    expect(at(0).distanceTo(from)).toBeLessThan(1e-9)
+    expect(at(FLIGHT).distanceTo(place)).toBeCloseTo(RISE * FLIGHT)
+    expect(at(FLIGHT + 1).y - at(FLIGHT).y).toBeCloseTo(RISE)
+  })
+
+  it('stream past both sides of the car, never at the rider', () => {
+    const table = buildArcTable(createTrackCurve(shippedLevel('level1').track))
+    const t = 0.93
+    const a = indexAtT(table, t)
+    const car = new Vector3(table.x[a], table.y[a], table.z[a])
+    const ahead = new Vector3(table.x[a + 1], table.y[a + 1], table.z[a + 1]).sub(car).setY(0).normalize()
+    const sides = all.map((i) => {
+      const off = prizePlace(i, table, t, new Vector3()).sub(car)
+      return off.x * -ahead.z + off.z * ahead.x
+    })
+    expect(Math.min(...sides.map(Math.abs))).toBeGreaterThanOrEqual(SIDE - 1)
+    expect(sides.filter((s) => s > 0)).toHaveLength(all.length / 2)
+  })
+})

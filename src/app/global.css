@@ -3424,6 +3424,16 @@ canvas {
   color: var(--fair-sky);
 }
 
+/* A hit on a boss's weak point (#2252): beside it, smaller than a kill's; its size is `HIT_POPUP` in `effects/hitPopupPlace.ts`. */
+.score-popup--hit {
+  font-family: 'Big Shoulders', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 28px;
+  color: var(--fair-cream);
+  text-shadow: 0 2px 0 var(--fair-tar);
+}
+
 .score-popup--big {
   font-size: 2.6rem;
   font-weight: 800;

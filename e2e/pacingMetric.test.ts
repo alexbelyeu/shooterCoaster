@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -298,6 +298,19 @@ describe('challengeMetrics', () => {
     expect(challengeGate(c, challengeBudget(budgets, 'level2'))).toEqual({ fail: [], warn: fail })
     expect(challengeGate(c, challengeBudget(budgets, 'level3')).fail).toHaveLength(2)
     expect(challengeSummary(c)).toBe('score 90% of max (base 70%), killed 80% (40 of 50), bunching p90 5 (4+ for 4 s from 10 s), boss down in 7.5 s')
+  })
+})
+
+describe('bossScoreStill (#2252)', () => {
+  const run = (rows: [number, number | null][]) => rows.map(([score, bossHp], i) => ({ t: 40 + i / 2, score, bossHp }))
+
+  it('times the hits that paid nothing, up to the last before the score moved', () => {
+    const still = bossScoreStill(run([[100, 1], [100, 0.8], [100, 0.8], [100, 0.6], [150, 0.4]]), 0.5)
+    expect(still).toEqual({ start: 40.5, seconds: 1.5, hitGap: 1 })
+  })
+
+  it('is 0 when every hit pays, and a lull with no hits is not a stall', () => {
+    expect(bossScoreStill(run([[100, null], [100, 1], [110, 0.8], [110, 0.8], [110, 0.8], [120, 0.6]]), 0.5).seconds).toBe(0)
   })
 })
 

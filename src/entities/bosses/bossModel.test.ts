@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  applyHit, bossMaxScore, createBossState, currentPhase, destroyScore, exposedWeakPoints, forfeitWeakPoint, hpFraction,
+  applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, forfeitWeakPoint, hitScore, hpFraction,
   BOSS_CALL, calledArrival, isDefeated, isExposed, maxHp, RIDE_ARRIVAL_GRACE_S, setRetracted, stageDue, weakPointHp, type BossSpec, type BossState,
 } from './bossModel'
 import { BLIMP_LAYOUT, BOSS_SPECS, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
@@ -72,17 +72,16 @@ describe('bossModel', () => {
     expect(applyHit(s, 'core')).toBe(s)
   })
 
-  it('scores a weak point when destroyed, and the reward with the last one', () => {
+  it('pays every hit, the rest of a part on its break and the rest of the reward on the kill (#2252)', () => {
     let s = createBossState(spec)
-    let next = applyHit(s, 'a')
-    expect(destroyScore(s, next, 'a')).toBe(0)
-    s = next
-    next = applyHit(s, 'a')
-    expect(destroyScore(s, next, 'a')).toBe(10)
-    s = applyHit(next, 'b')
-    s = hitAll(s, 'core', 2)
-    next = applyHit(s, 'core')
-    expect(destroyScore(s, next, 'core')).toBe(100)
+    const paid = ['a', 'a', 'b', 'core', 'core', 'core'].map((id) => {
+      const next = applyHit(s, id)
+      const points = hitScore(s, next, id)
+      s = next
+      return points
+    })
+    expect(paid).toEqual([2, 8, 10, 8, 8, 84])
+    expect(hitScore(s, applyHit(s, 'core'), 'core')).toBe(0)
     expect(bossMaxScore(spec)).toBe(120)
   })
 
@@ -135,6 +134,22 @@ describe('bossSpecs', () => {
     expect(boss.tell.seconds).toBeGreaterThan(0)
   })
 
+  it.each(Object.entries(BOSS_SPECS))('%s: every hit pays, a full fight adds up to bossMaxScore, and the kill pays the most (#2252)', (_type, boss) => {
+    let s = createBossState(boss)
+    const paid: number[] = []
+    while (!isDefeated(s)) {
+      const { id } = exposedWeakPoints(s)[0]
+      const next = applyHit(s, id)
+      paid.push(hitScore(s, next, id))
+      s = next
+    }
+    const kill = paid.pop()!
+    for (const points of paid) expect(points).toBeGreaterThan(0)
+    expect(paid.every(Number.isInteger)).toBe(true)
+    expect(kill).toBeGreaterThan(Math.max(...paid))
+    expect(paid.reduce((sum, points) => sum + points, kill)).toBe(bossMaxScore(boss))
+  })
+
   it('a retracted weak point is not exposed, keeps its phase and takes no hits until shown again', () => {
     const cleared = hitAll(hitAll(createBossState(spec), 'a', 2), 'b', 1)
     const hidden = setRetracted(cleared, 'core', true)
@@ -155,7 +170,7 @@ describe('bossSpecs', () => {
     let t = s
     for (const w of exposedWeakPoints(s)) t = hitAll(t, w.id, w.hp)
     expect(ids(t)).toEqual(['cell-0', 'cell-1', 'gondola'])
-    expect(exposedWeakPoints(t).map((w) => w.hp)).toEqual([7, 7, 6])
+    expect(exposedWeakPoints(t).map((w) => w.hp)).toEqual([8, 8, 6])
     for (const w of exposedWeakPoints(t)) t = hitAll(t, w.id, w.hp)
     expect(isDefeated(t)).toBe(true)
   })

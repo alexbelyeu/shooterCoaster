@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
-import { BOSS_DEFEAT_DEATH_STYLE, GOLDEN_TARGET_DEATH_STYLE, PARK_DUST_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
+import { BLIMP_CRASH_DEATH_STYLE, BOSS_DEFEAT_DEATH_STYLE, GOLDEN_TARGET_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { eventBus } from '@/core/EventBus'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -9,14 +9,14 @@ import BossBase, { type BossFrame, type BossHitEvent, type BossProps } from './B
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
 import { BLIMP_LAYOUT, GOLDEN_BLIMP, blimpHullRadius } from './bossSpecs'
 import {
-  BLIMP_BALLOON_MAT, BLIMP_BULB_DARK_MAT, BLIMP_BULB_GEOS, BLIMP_BULB_LIT_MAT, BLIMP_BULLSEYE_GEO, BLIMP_BULLSEYE_MAT, BLIMP_HATCH_DOOR_GEO, BLIMP_HATCH_HINGE_Z, BLIMP_TARGET, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_CELL_GEO, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO,
+  BLIMP_BALLOON_MAT, BLIMP_BULB_DARK_MAT, BLIMP_BULB_GEOS, BLIMP_BULB_LIT_MAT, BLIMP_BULLSEYE_GEO, BLIMP_BULLSEYE_MAT, BLIMP_HATCH_DOOR_GEO, BLIMP_HATCH_HINGE_Z, TARGET_RADIUS, TARGET_Y, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_CELL_GEO, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO,
   BLIMP_GONDOLA_MAT, BLIMP_GLINT_GEO, BLIMP_GRAPPLE_GEO, BLIMP_GLINT_MAT, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
 import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
 import { hatchShut, hatchSwing, hatchTell, towStage, waitsForTow } from './blimpMotion.hot'
 import { BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
-import { BLIMP_TOW as TOW, BLIMP_HANDOFF, crashDrift, crippledDrop, crippledPitch, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
+import { BLIMP_TOW as TOW, BLIMP_HANDOFF, beatenBlimp, crashDrift, crippledDrop, crippledPitch, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 /**
@@ -32,7 +32,6 @@ const DEFLATE_SECONDS = 0.8
 /** A blimp that crashed off the tow lies deflated beside the track this much longer, in the rider's view (#1890). */
 const WRECK_SECONDS = 2
 const FLAT = 0.3
-const LANDING_DUST = scaleDeathStyle(PARK_DUST_DEATH_STYLE, 4)
 /** The crash's burst at the hull's middle, on top of its dust (#1890). */
 const CRASH_BURST = scaleDeathStyle(BOSS_DEFEAT_DEATH_STYLE, 0.6)
 /** Propeller, radians a second; it winds down as the blimp falls. */
@@ -45,8 +44,9 @@ const GLINT_OPACITY = 0.7
 const { hullX, hullRx, hullR } = BLIMP_LAYOUT
 const DUST_AT = [hullX - hullRx * 0.6, hullX, hullX + hullRx * 0.6] as const
 /**
- * Shown only once it has the car (`waitsForTow`): phase 1 can't be beaten before the tow. The gondola is not in it: its
- * hatch decides its retraction, and two calls a frame disagreeing would commit a React render on every frame.
+ * Shown as its line comes down to the car (`BLIMP_TOW.shows`), the gondola only once it has it (`waitsForTow`), so phase 1
+ * can't be beaten before the tow. The gondola is not in it: its hatch decides its retraction, and two calls a frame
+ * disagreeing would commit a React render on every frame.
  */
 const TOW_POINTS = GOLDEN_BLIMP.weakPoints.filter((w) => w.phase === 1 && w.id !== 'gondola').map((w) => w.id)
 
@@ -131,7 +131,7 @@ export default function GoldenBlimp(props: BossProps) {
       landedAt = sinceDefeat
       fallSpeed = 0
       root.updateMatrixWorld()
-      for (const x of DUST_AT) getExplosionPool()?.explode(root.localToWorld(_dust.set(x, -hullR, 0)), LANDING_DUST)
+      for (const x of DUST_AT) getExplosionPool()?.explode(root.localToWorld(_dust.set(x, -hullR, 0)), BLIMP_CRASH_DEATH_STYLE)
       getExplosionPool()?.explode(root.localToWorld(_dust.set(hullX, 0, 0)), CRASH_BURST)
       eventBus.emit(BLIMP_CRASH_EVENT, _dust)
     }
@@ -236,6 +236,8 @@ export default function GoldenBlimp(props: BossProps) {
         if (landedAt < 0 && root.position.y <= ground) land(root, sinceDefeat)
       }
 
+      if (sinceDefeat >= 0) beatenBlimp.root = root
+
       // Its line drops to the car through the "Hold on!" and takes it as the rails end (#1888).
       const reach = tow && (stage === 'holdOn' || stage === 'carried' || setDownAt >= 0) ? grappleReach(t, tow.from, TOW.drop / track.length) : 0
       if (grapple.current && hook.current) hangGrapple(grapple.current, hook.current, root, _camPos, h.x, h.z, tow?.cable ?? 0, reach, whip)
@@ -259,7 +261,7 @@ export default function GoldenBlimp(props: BossProps) {
       }
       // Its balloons gone and the car on its cable, the gondola's hatch opens and shuts on its beat until the blimp falls.
       const waiting = waits && !towed && sinceDefeat < 0
-      for (let i = 0; i < TOW_POINTS.length; i++) retract(TOW_POINTS[i], waiting)
+      for (let i = 0; i < TOW_POINTS.length; i++) retract(TOW_POINTS[i], waiting && reach < TOW.shows)
       if (sinceDefeat < 0 && !waiting && exposedAt < 0 && currentPhase(state) === 1) exposedAt = age
       const hatchLive = !waiting && sinceDefeat < 0 && exposedAt >= 0
       const sinceExposed = age - exposedAt
@@ -301,19 +303,21 @@ export default function GoldenBlimp(props: BossProps) {
 
   useEffect(() => {
     eventBus.on('boss:hit', onHit)
-    return () => eventBus.off('boss:hit', onHit)
+    return () => {
+      eventBus.off('boss:hit', onHit)
+      beatenBlimp.root = null
+    }
   }, [onHit])
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
     const material = exposed ? BLIMP_GONDOLA_EXPOSED_MAT : BLIMP_GONDOLA_MAT
     if (w.id === 'gondola') {
-      const { radius, y } = BLIMP_TARGET
       return (
         <group ref={gondola}>
           <mesh geometry={BLIMP_GONDOLA_GEO} material={material} />
           <mesh geometry={BLIMP_BULLSEYE_GEO} material={BLIMP_BULLSEYE_MAT} />
-          <mesh ref={doorL} geometry={BLIMP_HATCH_DOOR_GEO} material={BLIMP_GONDOLA_MAT} position={[-radius, y, BLIMP_HATCH_HINGE_Z]} />
-          <mesh ref={doorR} geometry={BLIMP_HATCH_DOOR_GEO} material={BLIMP_GONDOLA_MAT} position={[radius, y, BLIMP_HATCH_HINGE_Z]} rotation-y={Math.PI} />
+          <mesh ref={doorL} geometry={BLIMP_HATCH_DOOR_GEO} material={BLIMP_GONDOLA_MAT} position={[-TARGET_RADIUS, TARGET_Y, BLIMP_HATCH_HINGE_Z]} />
+          <mesh ref={doorR} geometry={BLIMP_HATCH_DOOR_GEO} material={BLIMP_GONDOLA_MAT} position={[TARGET_RADIUS, TARGET_Y, BLIMP_HATCH_HINGE_Z]} rotation-y={Math.PI} />
           <mesh ref={bulbsA} geometry={BLIMP_BULB_GEOS[0]} material={BLIMP_BULB_DARK_MAT} />
           <mesh ref={bulbsB} geometry={BLIMP_BULB_GEOS[1]} material={BLIMP_BULB_DARK_MAT} />
         </group>

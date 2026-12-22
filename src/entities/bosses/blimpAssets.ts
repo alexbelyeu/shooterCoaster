@@ -153,13 +153,18 @@ export const BLIMP_GLINT_MAT = new THREE.MeshBasicMaterial({
  * gallery bullseye on a board ringed with marquee bulbs, under a hatch of two doors. Layers 1 unit apart, the board on the
  * windows' faces.
  */
-export const BLIMP_TARGET = { y: -6, radius: 28, board: 37, bulbRing: 33, bulbs: 16, z: 23.4 } as const
+export const TARGET_Y = -6
+export const TARGET_RADIUS = 28
+const TARGET_BOARD = 37
+const TARGET_Z = 23.4
+const BULB_RING = 33
+const BULBS = 16
 const TAR = '#24140c'
 const OXBLOOD = '#5a1420'
 
 export const BLIMP_GONDOLA_GEO = mergePainted([
   painted(new THREE.BoxGeometry(GONDOLA_HALF * 2, 38, 44), CREAM),
-  painted(new THREE.CircleGeometry(BLIMP_TARGET.board, 28), TAR, [0, BLIMP_TARGET.y, BLIMP_TARGET.z]),
+  painted(new THREE.CircleGeometry(TARGET_BOARD, 28), TAR, [0, TARGET_Y, TARGET_Z]),
   // A row of windows down each side, cream mullions between.
   ...[-1, 1].flatMap((side) =>
     [-45, -27, -9, 9, 27, 45].map((x) => painted(new THREE.BoxGeometry(13, 12, 2), WINDOW, [x, 4, side * 22.2])),
@@ -190,8 +195,8 @@ export const BLIMP_GONDOLA_EXPOSED_MAT = withRim(
 
 /** The bullseye on the board: its own unlit mesh, so the open gondola's glow doesn't wash its rings out. */
 export const BLIMP_BULLSEYE_GEO = mergePainted(
-  [BLIMP_TARGET.radius, 22, 15, 8, 3.5].map((r, i) =>
-    painted(new THREE.CircleGeometry(r, 28), i === 4 ? GOLD : i % 2 ? CREAM : CRIMSON, [0, BLIMP_TARGET.y, BLIMP_TARGET.z + 1 + i]),
+  [TARGET_RADIUS, 22, 15, 8, 3.5].map((r, i) =>
+    painted(new THREE.CircleGeometry(r, 28), i === 4 ? GOLD : i % 2 ? CREAM : CRIMSON, [0, TARGET_Y, TARGET_Z + 1 + i]),
   ),
 )
 export const BLIMP_BULLSEYE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true })
@@ -201,19 +206,18 @@ export const BLIMP_BULLSEYE_MAT = new THREE.MeshBasicMaterial({ vertexColors: tr
  * dark whatever the gondola's state, so a shut hatch reads shut. Drawn with `BLIMP_GONDOLA_MAT`.
  */
 export const BLIMP_HATCH_DOOR_GEO = mergePainted([
-  painted(new THREE.BoxGeometry(BLIMP_TARGET.radius, BLIMP_TARGET.radius * 2, 2), OXBLOOD, [BLIMP_TARGET.radius / 2, 0, 0]),
-  ...[-0.6, 0.6].map((y) => painted(new THREE.BoxGeometry(BLIMP_TARGET.radius * 0.8, 3, 3), BRASS, [BLIMP_TARGET.radius * 0.4, y * BLIMP_TARGET.radius, 0])),
+  painted(new THREE.BoxGeometry(TARGET_RADIUS, TARGET_RADIUS * 2, 2), OXBLOOD, [TARGET_RADIUS / 2, 0, 0]),
+  ...[-0.6, 0.6].map((y) => painted(new THREE.BoxGeometry(TARGET_RADIUS * 0.8, 3, 3), BRASS, [TARGET_RADIUS * 0.4, y * TARGET_RADIUS, 0])),
 ])
 
 /** The hatch's doors' hinges, either side of the target, in front of it; a door swings out towards the rider. */
-export const BLIMP_HATCH_HINGE_Z = BLIMP_TARGET.z + 7
+export const BLIMP_HATCH_HINGE_Z = TARGET_Z + 7
 
 function bulbsGeo(half: 0 | 1): THREE.BufferGeometry {
-  const { bulbs, bulbRing, y, z } = BLIMP_TARGET
   return mergePainted(
-    Array.from({ length: bulbs / 2 }, (_, i) => {
-      const a = ((2 * i + half) / bulbs) * Math.PI * 2
-      return painted(new THREE.SphereGeometry(3.6, 8, 6), '#ffffff', [Math.cos(a) * bulbRing, y + Math.sin(a) * bulbRing, z + 2])
+    Array.from({ length: BULBS / 2 }, (_, i) => {
+      const a = ((2 * i + half) / BULBS) * Math.PI * 2
+      return painted(new THREE.SphereGeometry(3.6, 8, 6), '#ffffff', [Math.cos(a) * BULB_RING, TARGET_Y + Math.sin(a) * BULB_RING, TARGET_Z + 2])
     }),
   )
 }

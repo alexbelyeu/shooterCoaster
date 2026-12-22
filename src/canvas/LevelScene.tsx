@@ -29,6 +29,9 @@ import BulletPool from '@/combat/projectiles/BulletPool'
 import Pickups from '@/combat/pickups/Pickups'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
+import type { BossHitEvent } from '@/entities/bosses/BossBase'
+import { projectedPx } from '@/entities/enemies/enemyReadability'
+import { hitPopupPlace } from '@/effects/hitPopupPlace'
 import type { PlacedSlip } from '@/entities/spawning/slipSpec'
 import { breakableSpans, hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
@@ -52,7 +55,7 @@ import type { EnemyWave } from '@/types/level'
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
 const NO_WAVES: EnemyWave[] = []
 
-/** Projects 'enemy:killed', bystander-hit, belay duty's (#1391), statue-shattered and no-kill bonus (`BONUS_SCORED_EVENT`) 3D events to screen coords for HTML score popups */
+/** Projects 'enemy:killed', bystander-hit, belay duty's (#1391), statue-shattered, no-kill bonus (`BONUS_SCORED_EVENT`) and boss hit (#2252) 3D events to screen coords for HTML score popups */
 function KillProjector() {
   const { camera, size } = useThree()
   const vec = useMemo(() => new THREE.Vector3(), [])
@@ -84,6 +87,17 @@ function KillProjector() {
       const d = data as StatueShatteredEvent
       emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
     }
+    const onBossHit = (data: unknown) => {
+      const { score, multiplier, position, radius } = data as BossHitEvent
+      if (score <= 0) return
+      const distance = camera.position.distanceTo(position)
+      vec.copy(position).project(camera)
+      if (vec.z > 1) return
+      const r = projectedPx(radius, distance, size.height, (camera as THREE.PerspectiveCamera).fov)
+      const at = hitPopupPlace(((vec.x + 1) / 2) * size.width, ((1 - vec.y) / 2) * size.height, r, size.width)
+      eventBus.emit('score-popup:screen', { screenX: at.x, screenY: at.y, multiplier, score, hit: true })
+    }
+    eventBus.on('boss:hit', onBossHit)
     eventBus.on('enemy:killed', onKilled)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
     eventBus.on(BELAY_SAVED_EVENT, onSaved)
@@ -91,6 +105,7 @@ function KillProjector() {
     eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
     eventBus.on(BONUS_SCORED_EVENT, onKilled)
     return () => {
+      eventBus.off('boss:hit', onBossHit)
       eventBus.off('enemy:killed', onKilled)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
       eventBus.off(BELAY_SAVED_EVENT, onSaved)
