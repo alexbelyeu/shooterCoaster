@@ -22,6 +22,7 @@ const build = [
   '/robots.txt',
   '/sitemap.xml',
   '/social/og-1200x630.jpg',
+  '/worlds/level1.webp',
 ]
 
 describe('precacheList', () => {
@@ -37,8 +38,8 @@ describe('precacheList', () => {
     }
   })
 
-  it('never the 404 page, the worker, crawl files, the share card or licences', () => {
-    for (const f of ['/404.html', '/sw.js', '/robots.txt', '/sitemap.xml', '/social/og-1200x630.jpg', '/fonts/OFL-Lobster.txt']) expect(list).not.toContain(f)
+  it('never the 404 page, the worker, crawl files, the share card, licences or the level select pictures', () => {
+    for (const f of ['/404.html', '/sw.js', '/robots.txt', '/sitemap.xml', '/social/og-1200x630.jpg', '/fonts/OFL-Lobster.txt', '/worlds/level1.webp']) expect(list).not.toContain(f)
   })
 
   it('is sorted whatever order the build lists its files in', () => {

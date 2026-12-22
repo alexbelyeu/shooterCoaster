@@ -1290,6 +1290,18 @@ canvas {
   height: 100%;
 }
 
+/* The world's own frame, printed on the postcard with its cream border; laid over the drawing, so it moves nothing. */
+.level-postcard-still {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 4px solid var(--fair-cream);
+  border-radius: inherit;
+}
+
 .level-postcard-planks {
   position: absolute;
   inset: 0;
@@ -1545,6 +1557,11 @@ canvas {
   filter: brightness(0.55) saturate(0.7);
 }
 
+/* A day picture seen after dark: dimmed and blued, its border with it. */
+.level-postcard.is-night .level-postcard-still {
+  filter: brightness(0.5) saturate(0.55) hue-rotate(12deg);
+}
+
 .level-postcard-stars {
   position: absolute;
   inset: 0;
@@ -1619,6 +1636,11 @@ canvas {
   grid-area: art;
   border-radius: 4px;
   box-shadow: inset 0 0 0 2px var(--fair-oxblood);
+}
+
+/* The ticket is cream already: a cream border would only fray the picture's corners. */
+.level-ticket .level-postcard-still {
+  border: 0;
 }
 
 .level-ticket .level-card-body {

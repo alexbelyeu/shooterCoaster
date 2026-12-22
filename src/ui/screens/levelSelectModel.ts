@@ -52,6 +52,9 @@ export function nightPostcardSky(biome: BiomeType): string | null {
   return sky ? `linear-gradient(180deg, ${hex(sky.zenith)} 0%, ${hex(sky.horizon)} 100%)` : null
 }
 
+/** A world's still from its day ride (`npm run stills`, #2249); relative to the build's base, so the portal zip finds it too. */
+export const worldStill = (levelId: string) => `${import.meta.env.BASE_URL}worlds/${levelId}.webp`
+
 export function buildLevelCards(
   levels: readonly LevelSelectSource[],
   savedScores: Record<string, ScoreEntry | undefined>,

@@ -4112,6 +4112,18 @@ async function levelSelectCheck(page, levels) {
   if (!(await waitVisible(page, '.level-select-back'))) problems.push('level select never appeared')
   await page.waitForTimeout(800) // fade-in
   await waitFrames(page, 2, { maxMs: 10000 })
+  // #2249: each open card shows its world's own frame; a boarded one keeps the drawn postcard. (The Daily Run's ticket hides its picture at this size.)
+  await page
+    .waitForFunction(() => [...document.querySelectorAll('.level-card[data-level] .level-postcard-still')].every((i) => i.complete), null, { timeout: 10000 })
+    .catch(() => {})
+  const wrongStills = await page.evaluate(() =>
+    [...document.querySelectorAll('.level-card[data-level]')].flatMap((c) => {
+      const open = c.dataset.locked !== 'true'
+      const shown = (c.querySelector('.level-postcard-still')?.naturalWidth ?? 0) > 0
+      return open === shown ? [] : [`${c.dataset.level} (${open ? 'open' : 'boarded'}) shows ${shown ? 'one' : 'none'}`]
+    }),
+  )
+  if (wrongStills.length) problems.push(`world pictures: ${wrongStills.join(', ')}`)
   await page.screenshot({ path: path.join(OUT, 'levelSelect.png'), timeout: SHOT_TIMEOUT })
 
   const layout = await page.evaluate(() => {
