@@ -15,7 +15,8 @@ import {
   SHELL_ID_PREFIX,
   STRIKER_PAD_ID,
   STRIKER,
-  STRIKER_SIZE,
+  BELL_Y,
+  PAD_Y,
   STRIKE_GAP_S,
   apexAt,
   createStriker,
@@ -156,8 +157,8 @@ describe('Ring the Bell on level 1\u2019s ride', () => {
 
   it('stands the striker ahead of the rider up the lift, its pad and bell in view, clear of the rails', () => {
     const foot = groundFn(STRIKER.x, STRIKER.z)
-    const pad = { x: STRIKER.x, y: foot + STRIKER_SIZE.padY, z: STRIKER.z }
-    const bell = { x: STRIKER.x, y: foot + STRIKER_SIZE.bellY, z: STRIKER.z }
+    const pad = { x: STRIKER.x, y: foot + PAD_Y, z: STRIKER.z }
+    const bell = { x: STRIKER.x, y: foot + BELL_Y, z: STRIKER.z }
     // The lift's climb (east along z 150), from the foot of the hill to the last 80 units before its top.
     const lift = where((x, y, z) => Math.abs(z - 150) < 2 && x > -100 && x < 230 && y > 25)
     expect(lift.length).toBeGreaterThan(50)
