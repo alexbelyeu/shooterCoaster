@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
-import { GRID_UNIFORMS, gridLitGlsl } from './gridLights'
+import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE } from './gridLights'
 import type { NeonColor, NeonSign, Tower } from './cityLayout'
 import { sceneSeconds } from '@/testing/e2eState'
 import { patchShader } from '../../shared/patchShader'
@@ -12,8 +12,8 @@ export const NEON_RGB: Record<NeonColor, number> = { magenta: 0xff2fb0, cyan: 0x
 /** How far past white the neon burns, so the bloom picks it up. */
 export const NEON_GAIN = 2.2
 
-/** How a sign lights (#324): steady, light bands chasing along it, blinking on and off, or steady with a stutter now and then. */
-const NEON_PATTERNS = ['steady', 'chase', 'blink', 'flicker'] as const
+/** How a sign lights (#324): steady, light bands chasing along it, blinking on and off, steady with a stutter now and then, or an `alarm`: dark until `along` seconds into the lockdown, then steady (#2291). */
+const NEON_PATTERNS = ['steady', 'chase', 'blink', 'flicker', 'alarm'] as const
 export type NeonPattern = (typeof NEON_PATTERNS)[number]
 
 function hash01(i: number, salt: number): number {
@@ -85,6 +85,7 @@ vGridLit = gridLit((modelMatrix * vec4(transformed, 1.0)).xz);
 // The patterns in `NEON_PATTERNS` order
 const neonFragmentHead = /* glsl */ `
 uniform float uNeonTime;
+uniform float uLockdownAge;
 varying vec4 vNeon;
 varying float vGridLit;
 float neonLevel(vec4 n, float t) {
@@ -92,6 +93,7 @@ float neonLevel(vec4 n, float t) {
   if (n.w < 0.5) return 1.0;
   if (n.w < 1.5) return 0.25 + 0.75 * step(0.45, fract(n.x / 16.0 - t * (0.9 + seed)));
   if (n.w < 2.5) return 0.12 + 0.88 * step(0.3, fract(t * (0.45 + 0.35 * seed) + seed));
+  if (n.w > 3.5) return clamp((uLockdownAge - n.x) / 0.15, 0.0, 1.0);
   // Flicker: a stutter of a few frames every few seconds
   float stutter = step(0.86, fract(t * 0.21 + seed));
   float h = fract(sin(floor(t * 15.0) * 12.9898 + seed * 78.233) * 43758.5453);
@@ -107,7 +109,7 @@ export function createNeonMaterial({ generator = false } = {}): THREE.MeshBasicM
   const material = new THREE.MeshBasicMaterial({ vertexColors: true })
   material.color.setScalar(NEON_GAIN)
   if (generator) material.defines = { CITY_GENERATOR: '' }
-  patchShader(material, generator ? 'city-neon-generator' : 'city-neon', { uNeonTime: neonTime, ...GRID_UNIFORMS }, {
+  patchShader(material, generator ? 'city-neon-generator' : 'city-neon', { uNeonTime: neonTime, uLockdownAge: LOCKDOWN_AGE, ...GRID_UNIFORMS }, {
     common: neonVertexHead,
     begin_vertex: neonVertexBody,
   }, {

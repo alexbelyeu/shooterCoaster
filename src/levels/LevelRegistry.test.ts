@@ -548,11 +548,11 @@ describe('nextStar', () => {
 })
 
 /**
- * Few enemies at the end of the last wave's window, up to the boss's arrival: level 7's stragglers (#2259), level 8's small Vs
+ * Few enemies at the end of the last wave's window, up to the boss's arrival: level 7's stragglers (#2259, #2291), level 8's small Vs
  * round the helix (#2289, moved out of its boss's fight), level 10's fleeing bats (#2290).
  */
 const LULL: Record<string, { from: number; count: number }> = {
-  level7: { from: 36, count: 2 },
+  level7: { from: 34, count: 3 },
   level8: { from: 35, count: 4 },
   level10: { from: 35, count: 6 },
 }

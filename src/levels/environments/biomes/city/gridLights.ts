@@ -16,6 +16,9 @@ export const GRID_UNIFORMS = {
   uGridDistricts: { value: Array.from({ length: DISTRICT.max }, () => new THREE.Vector4()) },
 }
 
+/** Seconds since the lockdown's first signal came on (`LOCKDOWN_AT`), for the neon's `alarm` pattern; negative before. */
+export const LOCKDOWN_AGE = { value: -1 }
+
 /** Writes `LIVE_GRID`'s fronts into the shared uniforms. */
 export function writeGridUniforms(): void {
   const { down, up } = LIVE_GRID
@@ -33,6 +36,7 @@ export function resetGrid(): void {
   Object.assign(LIVE_GRID.down, createGridState().down)
   Object.assign(LIVE_GRID.up, createGridState().up)
   clearDistricts(LIVE_GRID)
+  LOCKDOWN_AGE.value = -1
   writeGridUniforms()
 }
 resetGrid()
