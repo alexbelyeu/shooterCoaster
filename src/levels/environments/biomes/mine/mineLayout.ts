@@ -91,6 +91,11 @@ function inDrift(t: ArcTable, i: number): boolean {
   return t.x[i] < HEADFRAME.x + 300 && t.z[i] < HEADFRAME.z + 60
 }
 
+/** Is sample `i` on the shaft's foot, still dropping within 60 of the floor? */
+function atFoot(t: ArcTable, i: number): boolean {
+  return t.y[i] < FLOOR_Y + 60 && tangent(t, i)[1] < -0.05
+}
+
 /**
  * The arc samples of the timber sets down the shaft and along the drift, `SET.every` apart. None on the shaft's foot, where
  * the track still drops within 60 of the floor (#2173): the car comes out of the drop pitched down, and a set there filled
@@ -101,7 +106,7 @@ function driftSets(t: ArcTable): number[] {
   let next = 0
   for (let i = 0; i < t.count; i++) {
     if (inDrift(t, i) && t.s[i] >= next) {
-      if (!(t.y[i] < FLOOR_Y + 60 && tangent(t, i)[1] < -0.05)) at.push(i)
+      if (!atFoot(t, i)) at.push(i)
       next = t.s[i] + SET.every
     }
   }
@@ -169,6 +174,20 @@ function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: b
   if (lit) lanterns.push(add(add(p, right, SET.half - 7), up, SET.cap - 7))
   if (lit && both) lanterns.push(add(add(p, right, 7 - SET.half), up, SET.cap - 7))
   if (rng && air) setAir(p, up, right, rng, air)
+}
+
+/** The lanterns on posts down the rider's left at the shaft's foot, in place of its sets (#2257): 44 off the rails, one every 45, whipping past the car as it lands. */
+function footPosts(t: ArcTable, beams: Beam[], lanterns: V3[]) {
+  let next = 0
+  for (let i = 0; i < t.count; i++) {
+    if (!inDrift(t, i) || !atFoot(t, i) || t.s[i] < next) continue
+    next = t.s[i] + 45
+    const { right } = frameAt(t, i)
+    const x = t.x[i] - right[0] * 44
+    const z = t.z[i] - right[2] * 44
+    beam(beams, [x, FLOOR_Y, z], [x, FLOOR_Y + 36, z], 4)
+    lanterns.push([x, FLOOR_Y + 42, z])
+  }
 }
 
 /** A drip off the cap beside one or both posts of the set at `p`. */
@@ -474,6 +493,7 @@ export function mineLayout(t: ArcTable): MineLayout {
     }
   }
   for (const i of driftSets(t)) timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60, false, rng, air)
+  footPosts(t, beams, lanterns)
   for (let i = 0; i < t.count; i++) {
     if (onLift(t, i) && t.s[i] >= nextBent) {
       trestleBent(t, i, beams, lanterns, bents++ % 2 === 1)

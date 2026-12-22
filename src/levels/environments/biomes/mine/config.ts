@@ -1,32 +1,15 @@
 import * as THREE from 'three'
-import type { ColorRamp, TerrainGlow } from '@/levels/environments/shared/types'
+import type { ColorRamp } from '@/levels/environments/shared/types'
 import { type HeightFunction, segmentDistance } from '@/utils/terrainNoise'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 
 // Haunted Mine (#1184), north being -z: every place the ride and the props agree on; `mineTrack.test.ts` holds the
 // ride clear of them.
 
-/** The cave's floor (the terrain mesh): dark wet rock, the lake bed darker under the water. */
+/** The cave's floor (the terrain mesh): one dark rock, paler on the lake's banks; `floorMaterial` draws its form (#2257). */
 export const COLOR_RAMP: ColorRamp = {
-  stops: [
-    { height: -60, color: new THREE.Color(0x14121c) },
-    { height: 0, color: new THREE.Color(0x52464e) },
-    { height: 20, color: new THREE.Color(0x7a6658) },
-  ],
+  stops: [{ height: 0, color: new THREE.Color(0x52464e) }],
   cliffColor: new THREE.Color(0x7a6658),
-}
-
-/**
- * The floor's own glow (#2030): the crystals' cold light it holds, brightest on the lake's shore where they stand. The
- * drift and the cavern ride dark (`darkSections`), which dims every lit surface; this keeps the rock under the track
- * there from going flat black.
- */
-export const FLOOR_GLOW: TerrainGlow = {
-  color: 0x4a3e66,
-  intensity: 0.6,
-  // Mottled, so the rock keeps a grain where the lights no longer reach it
-  sample: (x, z) =>
-    (0.35 + 0.65 * Math.max(0, 1 - Math.abs(lakeDepthShare(x, z)) / 0.5)) * (0.7 + 0.3 * Math.sin(x * 0.013 + Math.sin(z * 0.009) * 2) * Math.cos(z * 0.011)),
 }
 
 /** The hall's inside (world units, centred on the origin): it holds the whole track, towers and ride. */
@@ -105,7 +88,7 @@ export const PULLEY_SCALE = 0.13
  * The side rail beside the drift (#1339): `offset` to the car's right, from `start` units past the drift's foot, `length`
  * long. Its carts wait close enough to the foot that the rider sees them, a frame tall, as the car comes out of the drop (#2173).
  */
-export const SIDE_RAIL = { offset: 64, gauge: 7, start: 120, length: 960 } as const
+export const SIDE_RAIL = { offset: 64, gauge: 7, start: 60, length: 1020 } as const
 
 /** Room round the rails on the helix's last turns for the Wyrm's coils (#1414): no prop inside it (`mineTrack.test.ts`). */
 export const COIL_CLEARANCE = 90

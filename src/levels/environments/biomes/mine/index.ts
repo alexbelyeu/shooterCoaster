@@ -1,15 +1,16 @@
 import type { BiomeDefinition } from '@/levels/environments/shared/types'
 import { PARTICLE_PRESETS } from '@/levels/environments/shared/particlePresets'
 import { CAVE_BOUNDS } from './caveShell'
-import { COLOR_RAMP, FLOOR_GLOW, FLOOR_Y, SPIRE, hallFloor } from './config'
+import { COLOR_RAMP, FLOOR_Y, SPIRE, hallFloor } from './config'
 import Features from './Features'
+import { floorMaterial } from './mineMaterials'
 import { DRIFT_ROOST, shiftBell } from './mineLayout'
 import { shiftGhosts, shiftLanterns } from './ghostShift'
 
 /** Haunted Mine (#1184): an interior cave hall; its lake is its own still, misty mirror (`Features.tsx`, #1340), not the Ocean's water. */
 export const mine: BiomeDefinition = {
   colorRamp: COLOR_RAMP,
-  terrainGlow: FLOOR_GLOW,
+  createTerrainMaterial: floorMaterial,
   trees: null,
   Features,
   particles: PARTICLE_PRESETS.mineDust,
