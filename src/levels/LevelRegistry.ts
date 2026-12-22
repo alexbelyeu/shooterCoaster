@@ -172,15 +172,15 @@ const LEVELS: LevelConfig[] = [
     biome: 'themePark',
     // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
     // Barker's Call's 429 (a fifth of the 165 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-    // and reward (bossSpecs.ts) = 3749
-    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400,
+    // and reward (bossSpecs.ts) + the 16 prize balloons it spills (`BLIMP_PRIZE`) = 3989
+    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400 + 16 * 15,
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
     ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 } },
     goldenBalloons: 3,
     barkerCall: true,
-    mechanics: { highStriker: true },
+    mechanics: { highStriker: true, blimpPrizes: true },
     ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.

@@ -54,7 +54,8 @@ const blimpCells: WeakPointSpec[] = BLIMP_LAYOUT.cells.map(([x, y], i) => ({
   id: `cell-${i}`,
   radius: 45,
   offset: [x, y, 0],
-  hp: 7,
+  // 8, not 7 (#2256): they show a second before the tow takes the car, and the run still ends within its budget of the kill.
+  hp: 8,
   // Like the gondola: the fight's points are its balloons and reward, so `maxScore` stays as it was.
   score: 0,
   phase: 1,

@@ -209,6 +209,15 @@ export const PARK_DUST_DEATH_STYLE: DeathStyle = {
   lifetime: 1.9, scale: 4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
+/** The Golden Blimp down: soft dust and small gold and crimson splinters (the park dust at this size filled the view with flat slabs, #2256). */
+export const BLIMP_CRASH_DEATH_STYLE: DeathStyle = {
+  layers: [
+    layer({ shape: 'dust', count: 14, colors: ['#c8b48a', '#b39d72', '#d9c9a3'], glow: 0.9, speed: [40, 190], up: 70, drag: 1.8, gravity: 10, size: 100, spin: 1, hold: 0.4 }),
+    layer({ shape: 'chunk', count: 10, colors: ['#d9a521', '#c8102e', '#8b5a2b'], speed: [90, 260], up: 200, drag: 0.5, gravity: 260, size: 11, spin: 8, hold: 0.7 }),
+  ],
+  lifetime: 2.4, scale: 1, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+}
+
 /** The runaway wheel's axle giving: a puff of steam off the hub and a few sparks. */
 export const AXLE_STEAM_DEATH_STYLE: DeathStyle = {
   layers: [
