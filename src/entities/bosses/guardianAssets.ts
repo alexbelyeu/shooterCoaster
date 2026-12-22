@@ -164,10 +164,10 @@ const lipBand = (inset: number, thick: number, deep: number, shades?: readonly s
   )
 })
 
-/** The gullet's stone lofted from outline `from` at `z0` back to `to` at `z1`, facing in, a shade per facet. */
+/** The gullet's stone lofted from outline `from` at `z0` back to `to` at `z1`, facing in; its floor a paler tongue, or the view flickers black to bright and back as the head pulls away. */
 const loft = (from: number[][], z0: number, to: number[][], z1: number) => from.map((a, i) => {
   const j = (i + 1) % 28
-  return paintedPolygon([...a, z0, ...from[j], z0, ...to[j], z1, ...a, z0, ...to[j], z1, ...to[i], z1], GULLET[i % 3])
+  return paintedPolygon([...a, z0, ...from[j], z0, ...to[j], z1, ...a, z0, ...to[j], z1, ...to[i], z1], (i > 18 && i < 23 ? STONE : GULLET)[i % 3])
 })
 
 /** x along the lip and length, off the upper lip and the lower in turn: they interlock, not meet point to point. */
@@ -189,7 +189,6 @@ export const GUARDIAN_THROAT_GEO = mergePainted([
     mossClump([side * 70, LIP_TOP, LIP_FRONT - 24], 34),
     mossClump([side * 160, LIP_TOP - 12, LIP_FRONT - 30], 30),
     vine([side * 132, LIP_TOP - 8, LIP_FRONT + 4], 46, side * 0.06),
-    vine([side * 178, M.cy + 10, LIP_FRONT - 4], 64, side * 0.1),
   ]),
   // Jagged cracks across its lips' faces, up the upper one and down the lower in turn.
   ...[-150, -104, -36, 40, 96, 150].flatMap((x, k) => [0, 1, 2].map((j) => flat(
