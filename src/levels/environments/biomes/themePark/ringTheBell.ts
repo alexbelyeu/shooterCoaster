@@ -41,18 +41,15 @@ const FACES = { x: 60, z: 150 } as const
 /** Its yaw (radians about +y) that turns its +z face to the rider. */
 export const STRIKER_YAW = Math.atan2(FACES.x - STRIKER.x, FACES.z - STRIKER.z)
 
-/** The striker's measures, world units up from its foot. */
-export const STRIKER_SIZE = {
-  /** The pad's centre and radius (drawn), and its hit radius: the whole plate and a little more, as an enemy's is. */
-  padY: 22,
-  padRadius: 14,
-  padHitRadius: 24,
-  /** The column's scale, from its bottom (the puck's rest) to the bell's underside. */
-  scaleFrom: 30,
-  scaleTo: 150,
-  bellY: 158,
-  bellRadius: 10,
-} as const
+// The striker's measures, world units up from its foot.
+/** The pad's centre and radius (drawn), and its hit radius: the whole plate and a little more, as an enemy's is. */
+export const PAD_Y = 22
+export const PAD_RADIUS = 14
+export const PAD_HIT_RADIUS = 24
+/** The top of the column's scale, at the bell's underside. */
+export const SCALE_TO = 150
+export const BELL_Y = 158
+export const BELL_RADIUS = 10
 
 /** The puck's run: where it stands, in notches, and when that was; when the bell rang (null until it does). */
 export interface StrikerState {
@@ -63,12 +60,6 @@ export interface StrikerState {
 
 export function createStriker(): StrikerState {
   return { notches: 0, at: 0, rungAt: null }
-}
-
-export function resetStriker(s: StrikerState): void {
-  s.notches = 0
-  s.at = 0
-  s.rungAt = null
 }
 
 /** The puck's height in notches at level time `t`: fallen back since the last hit, at the top once rung. */

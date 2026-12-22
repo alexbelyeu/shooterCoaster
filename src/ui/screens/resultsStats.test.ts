@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { accuracyPercent, bulbRing, bulbStar, counterWheels, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, type RunLineInput } from './resultsStats'
+import { accuracyPercent, bulbRing, bulbStar, counterWheels, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, runMoment, type RunLineInput } from './resultsStats'
+import { buildPrizeShelf } from './prizeShelf'
 
 describe('accuracy', () => {
   it('is hits / shots as a whole percent', () => {
@@ -41,6 +42,16 @@ const text = (run: RunLineInput) => runLines(run).map((l) => `${l.stat}=${l.text
 describe('runLines', () => {
   it("says the run in the showman's voice", () => {
     expect(text(RUN)).toEqual(['hits=12 of 86 hit', 'accuracy=64% of shots on target', 'combo=Best combo ×3', 'time=50 seconds to spare'])
+  })
+
+  it('names the last milestone the best chain was called for', () => {
+    const combo = (bestCombo: number) => runLines({ ...RUN, bestCombo }).find((l) => l.stat === 'combo')?.text
+    expect([24, 25, 87, 163].map(combo)).toEqual([
+      'Best combo ×24',
+      'Best combo ×25, the 25 call',
+      'Best combo ×87, the 75 call',
+      'Best combo ×163, the 150 call',
+    ])
   })
 
   it('has a line for no shots, no combo, one second and none left', () => {
@@ -95,5 +106,51 @@ describe('bulbRing', () => {
     const runs = [0, 0, 0]
     for (let i = 0; i < 30; i++) runs[bulbStar(i, 30)]++
     expect(runs).toEqual([10, 10, 10])
+  })
+})
+
+describe('runMoment', () => {
+  const run = { score: 5000, stars: 0, previousBest: 0, previousStars: 0, daily: false }
+  const moment = (over: Partial<typeof run>) => runMoment({ ...run, ...over }, String)
+
+  it('is nothing for a run that beat nothing', () => {
+    expect(moment({ score: 0 })).toBeNull()
+    expect(moment({ previousBest: 5000 })).toBeNull()
+    expect(moment({ stars: 3, previousStars: 3, previousBest: 9000 })).toBeNull()
+  })
+
+  it('a very first run has no best to beat: only a star makes it a moment', () => {
+    expect(moment({})).toBeNull()
+    expect(moment({ stars: 1 })?.kind).toBe('firstStar')
+    expect(moment({ stars: 3 })?.kind).toBe('firstThree')
+  })
+
+  it('a new best alone says by how much, and wins no prize', () => {
+    expect(moment({ previousBest: 3800 })).toMatchObject({ kind: 'newBest', line: '1200 over your old one' })
+    expect(moment({ stars: 2, previousStars: 1, previousBest: 3800 })?.kind).toBe('newBest')
+    expect(moment({ previousBest: 3800 })?.prize).toBeUndefined()
+  })
+
+  it('leads with the first three stars, then the first star, over the new best they come with', () => {
+    expect(moment({ stars: 3, previousStars: 0, previousBest: 100 })?.kind).toBe('firstThree')
+    expect(moment({ stars: 3, previousStars: 2, previousBest: 100 })?.kind).toBe('firstThree')
+    expect(moment({ stars: 2, previousStars: 0, previousBest: 100 })?.kind).toBe('firstStar')
+  })
+
+  it('shows the prize the shelf then hangs for that star', () => {
+    const hung = buildPrizeShelf([{ id: 'level1', stars: 3, medals: [] }]).hooks.map((h) => h.prize)
+    expect(moment({ stars: 1 })?.prize).toBe(hung[0])
+    expect(moment({ stars: 3 })?.prize).toBe(hung[2])
+  })
+
+  it('a Daily Run wins no campaign star: only its new best counts', () => {
+    expect(moment({ daily: true, stars: 3 })).toBeNull()
+    expect(moment({ daily: true, stars: 3, previousBest: 100 })?.kind).toBe('newBest')
+  })
+
+  it("keeps the world's big major close for the first three stars", () => {
+    expect(moment({ stars: 3 })?.cue).toBe('bossDefeat')
+    expect(moment({ stars: 1 })?.cue).toBe('pickup')
+    expect(moment({ previousBest: 1 })?.cue).toBe('pickup')
   })
 })

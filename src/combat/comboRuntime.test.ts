@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useGameStore } from '@/store/useGameStore'
+import * as THREE from 'three'
+import { BOSS_RUSH, GRAND_TOUR, useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { comboTime, gameTime } from '@/core/gameClock'
+import { processHit, registerCollisionTarget, unregisterCollisionTarget } from './CollisionManager'
 import { FRENZY } from './comboTiers'
 import { COMBO_HOLD, COMBO_LAPSES, breakCombo, resetComboRuntime, tickCombo } from './comboRuntime.hot'
 import { resetSlowMo, setTimeScaleOverride, tickSlowMo } from './slowMo.hot'
@@ -111,6 +113,44 @@ describe('boss fight (#2170)', () => {
   })
 })
 
+describe('set piece (#2255)', () => {
+  afterEach(() => unregisterCollisionTarget('prop'))
+
+  /** A prop that takes `working` hits, then is spent. */
+  const prop = (working: number) =>
+    registerCollisionTarget({ id: 'prop', kind: 'prop', getPosition: () => new THREE.Vector3(), radiusSq: 1, onHit: () => working-- > 0 })
+
+  it('hits that work a prop carry a chain past its window, with no link added', () => {
+    const target = prop(5)
+    kills(16)
+    for (let i = 0; i < 5; i++) {
+      processHit(target)
+      tick(0.4)
+    }
+    expect(store().combo.count).toBe(16)
+    expect(broken).not.toHaveBeenCalled()
+  })
+
+  it("a working hit doesn't revive a lapsed chain", () => {
+    const target = prop(1)
+    kills(5)
+    tick(2)
+    processHit(target)
+    expect(store().combo).toEqual({ count: 0, multiplier: 1, lastKillTime: 0 })
+  })
+
+  it("holding fire on a spent prop doesn't hold the chain", () => {
+    const target = prop(1)
+    kills(5)
+    for (let i = 0; i < 20; i++) {
+      processHit(target)
+      tick(0.1)
+    }
+    expect(store().combo.count).toBe(0)
+    expect(broken).toHaveBeenCalledOnce()
+  })
+})
+
 describe('boss arrival (#2128)', () => {
   it('a chain survives a boss arrival longer than its window, and the window then runs on from where it stood', () => {
     kills(5)
@@ -148,6 +188,49 @@ describe('boss arrival (#2128)', () => {
     COMBO_HOLD.boss = true
     resetComboRuntime()
     expect(COMBO_HOLD.boss).toBe(false)
+  })
+})
+
+describe('boss defeat (#2253)', () => {
+  it('holds the chain for the rest of the run, and a later kill still links', () => {
+    kills(5)
+    COMBO_HOLD.won = true
+    for (let i = 0; i < 100; i++) tick(0.1)
+    expect(store().combo.count).toBe(5)
+    store().registerKill()
+    expect(store().combo.count).toBe(6)
+    expect(broken).not.toHaveBeenCalled()
+  })
+
+  it('lapses as ever before it', () => {
+    kills(5)
+    tick(2)
+    expect(store().combo.count).toBe(0)
+    expect(broken).toHaveBeenCalledOnce()
+  })
+
+  it('a bystander hit after it still breaks the chain', () => {
+    kills(5)
+    COMBO_HOLD.won = true
+    breakCombo()
+    expect(store().combo.count).toBe(0)
+    expect(broken).toHaveBeenCalledOnce()
+  })
+
+  it.each([['Boss Rush', BOSS_RUSH], ['Grand Tour', GRAND_TOUR]])('a %s stage starts with no chain and no hold from the last', (_name, mode) => {
+    store().startRun('level1', { mode })
+    kills(5)
+    COMBO_HOLD.won = true
+    store().setBoss({ name: 'Boss', hp: [1], maxHp: [1], defeated: false })
+    store().setBoss({ name: 'Boss', hp: [0], maxHp: [1], defeated: true })
+    store().endRun(40)
+    resetComboRuntime()
+    expect(store().runMode).toMatchObject({ mode: mode.mode, stage: 1 })
+    expect(store().combo.count).toBe(0)
+    expect(COMBO_HOLD.won).toBe(false)
+    kills(5)
+    tick(2)
+    expect(store().combo.count).toBe(0)
   })
 })
 

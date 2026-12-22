@@ -140,12 +140,13 @@ export default function Moorings({ active, airship, material }: { active: boolea
       radiusSq: SHACKLE_HIT_RADIUS ** 2,
       onHit: () => {
         const t = levelSeconds()
-        if (run.state.cut[i] || !shacklesOpen(run.state, t)) return
+        if (run.state.cut[i] || !shacklesOpen(run.state, t)) return false
         const released = cutLine(run.state, i, t)
         run.cutAt[i] = t
         unregisterCollisionTarget(shackleId(i))
         getExplosionPool()?.explode(at, DEATH_STYLES.stormPuff)
         if (released) release()
+        return true
       },
     }))
     const crates = run.crates.map((crate, i) => ({

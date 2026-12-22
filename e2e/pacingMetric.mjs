@@ -281,6 +281,32 @@ export function bossStandingProblems(level, boss) {
 }
 
 /**
+ * The longest the score stood still while the boss took hits (#2252): from the step its hp fell with no points to the
+ * score's next move, or to its last such hit if it never moved again. 0 when every hit paid. `hitGap`: the longest between
+ * two steps that hit it.
+ * @param {{ t: number, score: number, bossHp?: number | null }[]} samples
+ */
+export function bossScoreStill(samples, step) {
+  let worst = { start: 0, seconds: 0 }
+  let from = null
+  let lastHit = null
+  let hitGap = 0
+  for (let i = 1; i < samples.length; i++) {
+    const [a, b] = [samples[i - 1], samples[i]]
+    if (a.bossHp == null || b.bossHp == null) { from = null; continue }
+    const hit = b.bossHp < a.bossHp
+    if (b.score !== a.score) from = null
+    else if (hit) from ??= b.t
+    if (from !== null && hit && b.t - from + step > worst.seconds) worst = { start: from, seconds: round(b.t - from + step, 2) }
+    if (hit) {
+      if (lastHit !== null) hitGap = Math.max(hitGap, b.t - lastHit)
+      lastHit = b.t
+    }
+  }
+  return { ...worst, hitGap: round(hitGap, 2) }
+}
+
+/**
  * Where the player's chain broke (#2128, #2170): each step whose combo count fell from a 2× chain or better
  * (`COMBO_TIERS`' 4 links), with the chain it lost, the boss's stage at that step and whether it `lapsed` (its window ran
  * out: the hook's `comboLapses` rose) rather than a hazard broke it (a Yeti's snowball let by, the Titan's surge).
@@ -299,12 +325,12 @@ export function chainLosses(samples) {
 }
 
 /**
- * A boss fight never runs the chain out (#2170): its open weak points' hits keep it alive, so a 2×+ chain that lapses while
- * the boss is active fails. A hazard's break is the boss's own rule and passes.
+ * A boss fight never runs the chain out (#2170) and its defeat banks it (#2253), so a 2×+ chain that lapses from the boss's
+ * arrival on fails. A hazard's break is the boss's own rule and passes.
  */
 export function bossChainProblems(level, losses) {
-  return losses.filter((l) => l.lapsed && l.bossStage === 'active')
-    .map((l) => `${level} lost a ${l.chain}-link chain at ${l.t.toFixed(1)} s with the boss active`)
+  return losses.filter((l) => l.lapsed && ['active', 'defeated', 'done'].includes(l.bossStage))
+    .map((l) => `${level} lost a ${l.chain}-link chain at ${l.t.toFixed(1)} s with the boss ${l.bossStage}`)
 }
 
 /**

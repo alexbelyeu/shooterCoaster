@@ -46,33 +46,24 @@ function buildMirrorFrame(): THREE.BufferGeometry {
  * `v` across each face, so the shaft's texture fades along it and to each face's edges.
  */
 function buildShaftGeometry(): THREE.BufferGeometry {
-  const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]
-  const positions: number[] = []
-  const uvs: number[] = []
-  const index: number[] = []
-  for (let f = 0; f < 4; f++) {
-    const [y0, z0] = corners[f]
-    const [y1, z1] = corners[(f + 1) % 4]
-    const base = f * 4
-    positions.push(0, y0, z0, 1, y0, z0, 1, y1, z1, 0, y1, z1)
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1)
-    index.push(base, base + 1, base + 2, base, base + 2, base + 3)
-  }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-  geometry.setIndex(index)
-  return geometry
+  return mergePainted([0, 1, 2, 3].map((f) => new THREE.PlaneGeometry(1, 1).translate(0.5, 0, -0.5).rotateX((f * Math.PI) / 2)))
+}
+
+/** A `w` × `h` canvas and the texture that shows it. */
+function canvasTexture(w: number, h: number): [CanvasRenderingContext2D, THREE.CanvasTexture] {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return [canvas.getContext('2d')!, texture]
 }
 
 /** Sunlight in dust: streaks along the shaft, faded to each face's edges and down its length. */
 function buildShaftTexture(): THREE.CanvasTexture {
   const w = 128
   const h = 64
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const ctx = canvas.getContext('2d')!
+  const [ctx, texture] = canvasTexture(w, h)
   const img = ctx.createImageData(w, h)
   for (let y = 0; y < h; y++) {
     const v = y / (h - 1)
@@ -88,17 +79,12 @@ function buildShaftTexture(): THREE.CanvasTexture {
     }
   }
   ctx.putImageData(img, 0, 0)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
   return texture
 }
 
 /** Gilt glyphs on a dark ground: rows of eyes, birds, ankhs, reeds and waves, drawn at load. */
 function buildGlyphTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 128
-  const ctx = canvas.getContext('2d')!
+  const [ctx, texture] = canvasTexture(256, 128)
   ctx.fillStyle = '#2a1c0c'
   ctx.fillRect(0, 0, 256, 128)
   ctx.strokeStyle = '#ffcc66'
@@ -146,8 +132,6 @@ function buildGlyphTexture(): THREE.CanvasTexture {
     ctx.stroke()
   }
   for (let row = 0; row < 2; row++) for (let col = 0; col < 5; col++) cell(col * 2 + row * 3, 30 + col * 49, 38 + row * 52)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
   return texture
 }
 
@@ -242,13 +226,14 @@ export default function SunMirror({
       getPosition: () => centre,
       radiusSq: SUN_MIRROR.hitRadius ** 2,
       onHit: () => {
-        if (!armed.current || !mirrorOpen(rideProgress(), doorT)) return
+        if (!armed.current || !mirrorOpen(rideProgress(), doorT)) return false
         armed.current = false
         age.current = 0
         unregisterCollisionTarget(TARGET_ID)
         sfx().trackSwitch()
         sfx().starChime(1)
         eventBus.emit('wave:announce', LIT_LABEL)
+        return true
       },
     })
     return () => {

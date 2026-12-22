@@ -118,17 +118,18 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
       getPosition: () => wrapAt[i],
       radiusSq: ROPE_BRIDGE.ropeHitRadius ** 2,
       onHit: () => {
-        if (!armed.current[i]) return
+        if (!armed.current[i]) return false
         disarm(i)
         cut.current[i] = true
         BRIDGE.cuts += 1
         if (isE2E) e2eBridge.cuts = BRIDGE.cuts
         drawnAge.current = -1
         sfx().trackSwitch()
-        if (BRIDGE.cuts < ANCHOR_ROPES) return
+        if (BRIDGE.cuts < ANCHOR_ROPES) return true
         BRIDGE.cutAt = gameTime()
         if (isE2E) e2eBridge.cutAt = e2eLevelTime
         sfx().starChime(1)
+        return true
       },
     })
   }

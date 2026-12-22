@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, paintedAt, paintedPolygon, pose } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
 import type { Warmable } from '@/entities/enemies/warmable'
 import { GUARDIAN_BODY } from './bossBodies'
-import { GUARDIAN_THROAT } from './guardianThroat'
+import { GUARDIAN_MAW, GUARDIAN_THROAT } from './guardianThroat'
 
 // ── The Temple Guardian (Jungle Ruins, #1180) ──
 // A toy-scale carved stone colossus, head and shoulders: blocky mossy grey-green stone, moss on whatever faces up, vines
@@ -30,7 +30,7 @@ const _col = new THREE.Color()
  * Stone placed by `matrix`, painted per quad (two triangles in turn, as a box or cylinder lays them out): moss where it faces
  * up, else one of `shades` hashed by position, so a block cut into courses reads as laid masonry.
  */
-function stone(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, shades: readonly string[] = STONE): THREE.BufferGeometry {
+function stone(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, shades: readonly string[] = STONE, shadow?: string): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo
   if (g !== geo) geo.dispose()
   g.deleteAttribute('uv')
@@ -49,7 +49,7 @@ function stone(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, shades: readonl
       _b.fromBufferAttribute(pos, t + 1)
       _c.fromBufferAttribute(pos, t + 2)
       const up = _b.sub(_a).cross(_c.sub(_a)).normalize().y
-      _col.set(up > 0.55 ? MOSS[hash % MOSS.length] : shades[hash % shades.length])
+      _col.set(shadow && Math.abs(up) > 0.55 ? shadow : up > 0.55 ? MOSS[hash % MOSS.length] : shades[hash % shades.length])
       for (let k = 0; k < 3; k++) _col.toArray(colors, (t + k) * 3)
     }
   }
@@ -64,10 +64,11 @@ const COURSE = 75
 
 const courses = (length: number) => Math.max(1, Math.round(length / COURSE))
 
-const block = (size: V3, at: V3, rotation: V3 = [0, 0, 0], shades?: readonly string[]) =>
-  stone(new THREE.BoxGeometry(size[0], size[1], size[2], courses(size[0]), courses(size[1]), courses(size[2])), pose(at, rotation), shades)
+/** A block cut into courses; `shadow`, if given, paints whatever faces up or down. */
+const block = (size: V3, at: V3, rotation: V3 = [0, 0, 0], shades?: readonly string[], shadow?: string) =>
+  stone(new THREE.BoxGeometry(size[0], size[1], size[2], courses(size[0]), courses(size[1]), courses(size[2])), pose(at, rotation), shades, shadow)
 
-const flat = (geo: THREE.BufferGeometry, color: string, at: V3, rotation: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]) =>
+const flat = (geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, at: V3, rotation: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]) =>
   paintedAt(geo, color, pose(at, rotation, scale))
 
 /** A vine hanging `length` from `at`, swaying out at its foot. */
@@ -125,23 +126,91 @@ export const GUARDIAN_BODY_GEO = mergePainted([
 export const GUARDIAN_MOUTH_GEO = mergePainted([flat(new THREE.BoxGeometry(250, 36, 40), SHADOW, [0, 440, 168])])
 
 const T = GUARDIAN_THROAT
-const THROAT_LEN = T.mouthZ - T.heartZ + 4
-const THROAT_MID = (T.mouthZ + T.heartZ - 4) / 2
-const WALL = 140
 
-/**
- * Its throat while its head lies across the rails (#1419): a stone tunnel from its lips back to the wall its heart is set in,
- * wide walls either side filling the mouth, and teeth round its lips clear of the rails' way through.
- */
+// ── Swallowed (#1419, #2130): its head down across the rails, the car riding into its mouth ──
+
+/** Near black, so the mouth reads as a hole and the fangs stand out of it. */
+const GULLET = ['#15170f', '#23271a', '#11130c'] as const
+
+const M = GUARDIAN_MAW
+const LIP_FRONT = T.mouthZ + M.depth
+const LIP_TOP = M.cy + M.ry + M.lip
+/** Where the mouth's funnel narrows into the gullet, a tunnel from here back to the heart: ahead of the head's and torso's blocks, which would show through it. */
+const FUNNEL_Z = T.mouthZ - 6
+const GULLET_Y = (T.floorY + T.roofY) / 2
+
+/** How far above (and below) its centre line the mouth's edge is at `x`. */
+const mawHalfHeight = (x: number) => M.ry * (1 - (x / M.rx) ** M.round) ** (1 / M.round)
+
+/** A superellipse outline `rx` by `ry` about height `cy`, counter-clockwise from the right. */
+const outline = (rx: number, ry: number, cy: number) => Array.from({ length: 28 }, (_, i) => {
+  const c = Math.cos(i * Math.PI / 14)
+  const s = Math.sin(i * Math.PI / 14)
+  const r = (c ** M.round + s ** M.round) ** (-1 / M.round)
+  return [rx * r * c, cy + ry * r * s]
+})
+const MAW_OUTLINE = outline(M.rx, M.ry, M.cy)
+const GULLET_OUTLINE = outline(T.halfWidth + 2, T.roofY - GULLET_Y, GULLET_Y)
+
+/** A block per edge of the mouth, `thick` outward from `inset`; shadowed inside, so the fangs stand out of it. */
+const lipBand = (inset: number, thick: number, deep: number, shades?: readonly string[]) => MAW_OUTLINE.map(([x0, y0], i) => {
+  const [x1, y1] = MAW_OUTLINE[(i + 1) % 28]
+  const a = Math.atan2(y1 - y0, x1 - x0)
+  const out = inset + thick / 2
+  return block(
+    [Math.hypot(x1 - x0, y1 - y0) + thick * 0.4, thick, deep],
+    [(x0 + x1) / 2 + Math.sin(a) * out, (y0 + y1) / 2 - Math.cos(a) * out, T.mouthZ + deep / 2],
+    [0, 0, a], shades, GULLET[1],
+  )
+})
+
+/** The gullet's stone lofted from outline `from` at `z0` back to `to` at `z1`, facing in; its floor a paler tongue, or the view flickers black to bright and back as the head pulls away. */
+const loft = (from: number[][], z0: number, to: number[][], z1: number) => from.map((a, i) => {
+  const j = (i + 1) % 28
+  return paintedPolygon([...a, z0, ...from[j], z0, ...to[j], z1, ...a, z0, ...to[j], z1, ...to[i], z1], (i > 18 && i < 23 ? STONE : GULLET)[i % 3])
+})
+
+/** x along the lip and length, off the upper lip and the lower in turn: they interlock, not meet point to point. */
+const FANGS = [[48, 24], [64, 26], [82, 32], [100, 34], [118, 58], [136, 50], [152, 22], [166, 16]] as const
+
+/** The heart's light on the gullet at `z`, dying out toward the lips; over-bright (`gain`), so it glows in the lit stone's draw. */
+const heartLit = (z: number, gain: number) =>
+  new THREE.Color('#20231a').lerp(_col.set('#ffb347').multiplyScalar(gain), (1 - (z - T.heartZ) / (T.mouthZ - T.heartZ)) ** 1.6)
+
+/** Shown only while its head is down. */
 export const GUARDIAN_THROAT_GEO = mergePainted([
-  block([2 * (T.halfWidth + WALL), 10, THROAT_LEN], [0, T.floorY - 5, THROAT_MID]),
-  block([2 * (T.halfWidth + WALL), 10, THROAT_LEN], [0, T.roofY + 5, THROAT_MID]),
-  ...SIDES.map((side) => block([WALL, T.roofY - T.floorY, THROAT_LEN], [side * (T.halfWidth + WALL / 2), (T.floorY + T.roofY) / 2, THROAT_MID])),
-  block([2 * T.halfWidth, T.roofY - T.floorY, 10], [0, (T.floorY + T.roofY) / 2, T.heartZ - 9]),
-  ...SIDES.flatMap((side) => [44, 84, 124].flatMap((x) => [
-    flat(new THREE.ConeGeometry(11, 26, 4).rotateX(Math.PI), TOOTH, [side * x, T.roofY - 13, T.mouthZ + 2]),
-    flat(new THREE.ConeGeometry(11, 26, 4), TOOTH, [side * x, T.floorY + 13, T.mouthZ + 2]),
-  ])),
+  ...lipBand(0, M.lip, M.depth),
+  ...lipBand(-M.bead, 11, M.depth + 12, TEMPLE_STONE),
+  ...SIDES.flatMap((side) => [
+    ...FANGS.map(([x, length], k) => flat(
+      new THREE.CylinderGeometry(5 + length / 5, 2, length, 5).translate(0, -length / 2, 0), TOOTH,
+      [side * x, M.cy + (k % 2 ? -1 : 1) * (mawHalfHeight(x) + 6), LIP_FRONT - 22], [k % 2 ? Math.PI : 0, 0, 0],
+    )),
+    mossClump([side * 70, LIP_TOP, LIP_FRONT - 24], 34),
+    mossClump([side * 160, LIP_TOP - 12, LIP_FRONT - 30], 30),
+    vine([side * 132, LIP_TOP - 8, LIP_FRONT + 4], 46, side * 0.06),
+  ]),
+  // Jagged cracks across its lips' faces, up the upper one and down the lower in turn.
+  ...[-150, -104, -36, 40, 96, 150].flatMap((x, k) => [0, 1, 2].map((j) => flat(
+    new THREE.BoxGeometry(3.5, 13, 1.5), SHADOW,
+    [x + (j % 2 ? 2 : -2), M.cy + (k % 2 ? -1 : 1) * (mawHalfHeight(x) + 7 + j * 10), LIP_FRONT + 0.8], [0, 0, j % 2 ? 0.4 : -0.4],
+  ))),
+  ...loft(MAW_OUTLINE, LIP_FRONT - 26, GULLET_OUTLINE, FUNNEL_Z),
+  ...loft(GULLET_OUTLINE, FUNNEL_Z, GULLET_OUTLINE, T.heartZ - 4),
+  ...loft(GULLET_OUTLINE, T.heartZ - 4, outline(0, 0, GULLET_Y), T.heartZ - 4),
+  // Its ribs, and the heart's gold running along them in jagged veins.
+  ...[0, 1, 2, 3, 4, 5].flatMap((j) => {
+    const z = T.heartZ + 12 + j * 20
+    return [
+      flat(new THREE.BoxGeometry(2 * T.halfWidth, 4, 7), heartLit(z, 0.3), [0, T.roofY - 2, z]),
+      ...SIDES.flatMap((side) => [
+        flat(new THREE.BoxGeometry(4, T.roofY - T.floorY, 7), heartLit(z, 0.3), [side * (T.halfWidth - 2), GULLET_Y, z]),
+        ...[-11, 0, 11].map((y) => flat(
+          new THREE.BoxGeometry(1, 1.5, 21), heartLit(z, 3), [side * (T.halfWidth - 4), GULLET_Y + y + (j % 2 ? 3 : -3), z + 10], [j % 2 ? 0.3 : -0.3, 0, 0],
+        )),
+      ]),
+    ]
+  }),
 ])
 
 /** About its hinge at the back of the mouth (`GUARDIAN_JAW_AT`); +x rotation grinds it open. */
@@ -164,8 +233,7 @@ export const GUARDIAN_ARM_GEO = mergePainted([
 export const GUARDIAN_GLYPH_OPEN_GEO = mergePainted([
   flat(new THREE.CylinderGeometry(40, 44, 18, 12).rotateX(Math.PI / 2), GOLD_HOT, [0, 0, 12]),
   flat(new THREE.TorusGeometry(56, 9, 4, 14), GOLD, [0, 0, 10]),
-  ...[0, 1, 2, 3].map((k) =>
-    flat(new THREE.BoxGeometry(18, 34, 14), GOLD, [Math.cos(k * Math.PI / 2 + Math.PI / 4) * 76, Math.sin(k * Math.PI / 2 + Math.PI / 4) * 76, 8], [0, 0, k * Math.PI / 2 + Math.PI / 4 - Math.PI / 2])),
+  ...[0, 1, 2, 3].map((k) => flat(new THREE.BoxGeometry(18, 34, 14).translate(0, 76, 8), GOLD, [0, 0, 0], [0, 0, (k + 0.5) * Math.PI / 2])),
 ])
 
 /** A shut glyph: a stone plate over it. */
@@ -181,18 +249,18 @@ export const GUARDIAN_RUBBLE_GEO = mergePainted([stone(new THREE.DodecahedronGeo
 const GUARDIAN_FOG = 0.1
 
 export const GUARDIAN_STONE_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.95, flatShading: true }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
   { color: '#ffe2a0', intensity: 0.45, power: 2.6, fog: GUARDIAN_FOG },
 )
 
-/** Its throat's stone: the same shader with its rim all but out, so the tunnel's grazing walls stay dark round the heart. */
+/** The same shader with its rim all but out, so the gullet's grazing walls and the upper lip's underside stay dark. */
 export const GUARDIAN_THROAT_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.95, flatShading: true }),
-  { color: '#ffb84a', intensity: 0.06, power: 2.6, fog: GUARDIAN_FOG },
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
+  { color: '#ffe2a0', intensity: 0.06, power: 2.6, fog: GUARDIAN_FOG },
 )
 
 export const GUARDIAN_GLYPH_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.4, emissive: GOLD, emissiveIntensity: 1.5 }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: GOLD, emissiveIntensity: 1.5 }),
   { color: GOLD_HOT, intensity: 0.9, power: 2, fog: GUARDIAN_FOG },
 )
 

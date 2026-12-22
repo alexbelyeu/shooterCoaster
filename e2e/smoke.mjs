@@ -107,6 +107,7 @@ import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudg
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
 import { runStep } from './runStep.mjs'
+import { loadStallCheck } from './loadStall.mjs'
 import { gotoPage } from './gotoPage.mjs'
 import { createRideDeadline } from './rideDeadline.mjs'
 import { firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
@@ -1260,6 +1261,13 @@ async function resultsScreenProblems(page, id, stats, { share }) {
       })(),
       medals: [...el.querySelectorAll('.results-medal')].map((m) => m.dataset.medal), medalsWon: s.medalsWon(),
       killCam: el.querySelector('.results-killcam') !== null,
+      moment: (() => {
+        const m = el.querySelector('.results-moment')
+        if (!m) return null
+        const boxes = [...m.children].map((c) => c.getBoundingClientRect())
+        const inView = boxes.length > 0 && boxes.every((r) => r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight)
+        return { kind: m.dataset.moment, prize: m.querySelector('.prize-hook')?.dataset.prize ?? null, inView }
+      })(),
       saved: Object.keys(JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state?.savedMedals ?? {}),
     }
   })
@@ -1272,6 +1280,10 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   // #2206: under three stars the results say how far the next one is; with all three, a bow.
   const nextLine = screen.stars < 3 ? /^[\d,]+ more for the (first|second|third) star$/ : /^All three stars/
   if (!nextLine.test(screen.nextStar)) problems.push(`results next-star line "${screen.nextStar}" doesn't fit ${screen.stars} star(s)`)
+  // #2250: the fresh save's first ride leads with its first star (or first three) and the prize that star won; without a star, nothing.
+  const [kind, prize] = screen.stars >= 3 ? ['firstThree', 'plush'] : screen.stars > 0 ? ['firstStar', 'pennant'] : []
+  if (kind ? screen.moment?.kind !== kind || screen.moment.prize !== prize || !screen.moment.inView : screen.moment)
+    problems.push(`results moment ${JSON.stringify(screen.moment)}, expected ${kind ? `${kind} with its ${prize} in view` : 'none'} on ${screen.stars} star(s)`)
   // #844: the run's best, kept on the level, leaves a ghost for its next ride.
   if (stats.score > 0 && !(await page.evaluate((lid) => localStorage.getItem(`shootercoaster-ghost:${lid}`), id))) problems.push(`no ghost stored for ${id}'s best run`)
   if (share) {
@@ -3404,6 +3416,7 @@ async function bossCheck(page, check) {
   // `BOSS_BULLET_STEP` a frame, and the hit awaited in the page for the bullet's lifetime in those steps, whatever the
   // frame rate (#1939: the Magma Titan stands ~10 steps out, and a wall-clock wait of 8 s gave a slow runner too few frames).
   const target = before.exposed.find((e) => e.onScreen)
+  let hitPopup = null
   let bulletHit = false
   let bulletKills = 0
   let bulletFlight = null
@@ -3413,6 +3426,7 @@ async function bossCheck(page, check) {
     bulletFlight = await page.evaluate(({ x, y, step, maxFrames, deadlineMs }) => new Promise((resolve) => {
       const s = window.__SC_TEST__
       const hitsBefore = s.bossEvents.hit
+      s.holdFeedback = true
       s.bulletStep = step
       s.bulletsHitOnly = 'boss:'
       const fired = s.fireShot(x, y)
@@ -3432,6 +3446,20 @@ async function bossCheck(page, check) {
     }), { x: target.ndcX, y: target.ndcY, step: BOSS_BULLET_STEP, maxFrames: BOSS_BULLET_FRAMES, deadlineMs: FRAME_DEADLINE_MS })
     bulletHit = bulletFlight.hit
     bulletKills = (await getStats(page)).kills - killsBefore
+    // A hit that breaks nothing pays too (#2252): its small popup, clear of the weak point's middle.
+    if (bulletHit && target.hp > 1) {
+      await waitVisible(page, '.score-popup--hit', 5000)
+      await waitFrames(page, 2, { minMs: 1000, maxMs: 8000, pollMs: 100 })
+      hitPopup = await page.evaluate((id) => {
+        const el = document.querySelector('.score-popup--hit')
+        const at = window.__SC_TEST__.boss().exposed.find((e) => e.id === id)
+        if (!el || !at) return null
+        const r = el.getBoundingClientRect()
+        return { text: el.textContent, covers: at.x > r.left && at.x < r.right && at.y > r.top && at.y < r.bottom }
+      }, target.id)
+      await page.screenshot({ path: path.join(OUT, `${level}-boss-hit.png`), timeout: SHOT_TIMEOUT })
+    }
+    await page.evaluate(() => { window.__SC_TEST__.holdFeedback = false })
   }
 
   // Clear the first phase through processHit: what is left of its hp, in rounds while a weak point shut for now (`retract`:
@@ -3557,7 +3585,7 @@ async function bossCheck(page, check) {
 
   const result = {
     level, spawned, settled, surfaced, onScreenAtStart: before.exposed.filter((e) => e.onScreen).length, tell, bar, drawCalls, widthFrac: before.box?.widthFrac ?? 0, exposedAtStart: before.exposed.map((e) => e.id),
-    ramHeldAfter, bulletHit, phaseOneHits, exposedMidway: midway.exposed.map((e) => e.id), lastHits, hpMidway: midway.hpFraction,
+    ramHeldAfter, bulletHit, phaseOneHits, exposedMidway: midway.exposed.map((e) => e.id), lastHits, hitPopup, hpMidway: midway.hpFraction,
     stage: after.stage, kills: end.kills - startStats.kills, score: end.score - startStats.score, popup, skipped: false, projectiles,
   }
   const hits = [...before.exposed, ...midway.exposed].reduce((sum, e) => sum + e.hp, midHits)
@@ -3586,6 +3614,10 @@ async function bossCheck(page, check) {
   if (!target) problems.push('no exposed weak point on screen to shoot')
   else if (!bulletHit)
     problems.push(`a real bullet at an exposed weak point never hit it (boss:hit)${bulletFlight.fired ? ` in ${bulletFlight.frames} steps of ${BOSS_BULLET_STEP} s (${bulletFlight.inFlight} still in flight)` : ': fireShot fired nothing'}${bulletKills ? `: it killed ${bulletKills} other enemy in its way` : ''}`)
+  if (bulletHit && target.hp > 1) {
+    if (!hitPopup) problems.push(`no small score popup for a hit on the boss (${level}-boss-hit.png)`)
+    else if (hitPopup.covers) problems.push(`the hit's popup ${hitPopup.text} covers the weak point (${level}-boss-hit.png)`)
+  }
   if (JSON.stringify(result.exposedMidway) !== JSON.stringify(lastPhase))
     problems.push(`after the first phase the exposed weak points are [${result.exposedMidway}] (want [${lastPhase}])`)
   if (!(midway.hpFraction < before.hpFraction)) problems.push(`hp did not drop (${before.hpFraction} -> ${midway.hpFraction})`)
@@ -3600,6 +3632,8 @@ async function bossCheck(page, check) {
     if (projectiles.hpMoved) problems.push('shooting its projectiles moved the boss hp')
   }
   if (!popup.length) problems.push('no big score popup for the defeat')
+  // Every boss keeps at least 300 for the kill (#2252); less is another part's points, still popping.
+  else if (!popup.some((text) => parseInt(text.slice(1), 10) >= 300)) problems.push(`the defeat's big popup shows ${popup}, not the kill's reward`)
   if (killCam) {
     const clip = await killCamCheck(page, level)
     result.killCam = clip.result
@@ -6470,6 +6504,30 @@ async function run() {
     }, 'chunkRetry', first)
   }
 
+  // 6a'. A load that stops, and WebGL lost or missing: the boards and their ways on (load-stalled-*.png, graphics-*.png)
+  if (has('loadStall') && first) {
+    await step(async () => {
+      const open = async (query, prepare) => {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+        const page = await ctx.newPage()
+        const errors = []
+        collectErrors(page, errors)
+        await prepare?.(page)
+        await gotoPage(page, `${base}/?${query}`, { waitUntil: 'load' }, { onRetry: () => { errors.length = 0 } })
+        await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+        // three, React Three Fiber and the composer (its `alpha`, which R3F reports though a boundary caught it) complain
+        // of the context they lost or never got: the point here.
+        const close = async () => {
+          await ctx.close()
+          return errors.filter((e) => !/WebGL|context|reading 'alpha'/i.test(e))
+        }
+        return { page, close }
+      }
+      const r = await loadStallCheck({ open, levelId: first, seed: SEED, out: OUT, shotTimeout: SHOT_TIMEOUT })
+      return { ...r, errors: [], ok: r.problems.length === 0 }
+    }, 'loadStall', first)
+  }
+
   // 6b. Spawn choreography: the crow wave's tell, then its V flying in (level2-wave.png)
   if (has('wave') && wanted.includes(WAVE_CHECK.level)) await pageStep('wave', WAVE_CHECK.level, waveCheck)
 
@@ -6620,6 +6678,8 @@ async function run() {
           ` ducked=${r.engine.ducked} layers ${r.engine.layers ? `up ${r.engine.layers.rise.join('->')} paused ${r.engine.layers.paused} resumed ${r.engine.layers.resumed} down ${r.engine.layers.fall.join('->')}` : 'none'} paused at ${r.engine.pausedHeld?.at.toFixed(1)}s (${r.engine.pausedHeld?.after2s.toFixed(1)} 2 s later, resumed ${r.engine.pausedHeld?.resumedAt?.toFixed(1)}) results=${r.engine.results}`
       : r.id === 'chunkRetry'
         ? ` ${r.level}: the level chunk's first request aborted, ${r.requests} request(s) over ${r.loads} page load(s); runs started 0-2 tasks into the title's fade`
+      : r.id === 'loadStall'
+        ? ` ${r.level}: a hung world chunk, hung audio, WebGL lost loading and playing, no WebGL`
       : r.speed
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.mobile

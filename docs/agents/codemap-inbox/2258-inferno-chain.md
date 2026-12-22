@@ -1,0 +1,2 @@
+- `src/levels/LevelRegistry.ts`: level 5's golem lines and drakes overlap from 27 s, and a ring of embers hangs over the turn to the turntable from 33 s (`TELL_EMBERS`), so a 5x chain reaches the Titan's tell (#2258). Its caught bombs burst before that tell: `biomes/volcanic/lavaBomb.test.ts`.
+- `src/track/`: a turntable's disc is painted in cream and vermilion wedges (`mechanicsGeometry.ts` `TURNTABLE_WEDGES`, #2258); dark steel read as a hole in level 5's lava.

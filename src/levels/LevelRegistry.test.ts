@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIMP_PRIZE, BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
@@ -34,6 +34,8 @@ const expectedMaxScore = (l: LevelConfig) =>
   (l.jellyCharge ? jellyChargeBonus(l.enemies) : 0) +
   crosswindBonus(l.crosswind) +
   mooringsMaxScore(l) +
+  // Level 1's prize balloons (#2256, `mechanics.blimpPrizes`).
+  (l.mechanics?.blimpPrizes ? BLIMP_PRIZE.count * BLIMP_PRIZE.score : 0) +
   thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
   // Level 5's plug (#1379, `mechanics.volcanoPlug`).
@@ -100,22 +102,22 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 4958, Yeti 3340, Magma Titan 3818, Medusa 3971, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
+  it('the finales and maxScores: Blimp 3989, Giant Scorpion 3705, Kraken 4958, Yeti 3520, Magma Titan 3830, Medusa 3950, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
-      ['level1', 'goldenBlimp', 3749],
+      ['level1', 'goldenBlimp', 3989],
       ['level2', 'giantScorpion', 3705],
       ['level3', 'kraken', 4958],
-      ['level4', 'yeti', 3340],
-      ['level5', 'magmaTitan', 3818],
-      ['level6', 'medusa', 3971],
+      ['level4', 'yeti', 3520],
+      ['level5', 'magmaTitan', 3830],
+      ['level6', 'medusa', 3950],
       ['level7', 'helicopter', 3985],
       ['level8', 'templeGuardian', 3755],
       ['level9', 'stormRoc', 3580],
       ['level10', 'mineWyrm', 4725],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
-    expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp))
+    expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score)
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
     expect(levels.filter((l) => l.mechanics?.moorings).map((l) => l.id)).toEqual(['level9'])
   })
@@ -129,8 +131,9 @@ describe('LevelRegistry', () => {
     '%s: waves from 0 s, the last one shootable by 35 s, then a 18–28 s boss fight (or a finale wave) ending the run',
     (_id, level) => {
       expect(RUN_SECONDS).toBe(60)
-      // A hard-route wave is timed by its junction, outside the waves every run meets, and a fight wave (#1059) by the boss.
-      const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
+      // A hard-route wave is timed by its junction, outside the waves every run meets, and a fight wave (#1059) or a straggler
+      // of the lull before it (#2259) by the boss.
+      const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
       expect([...delays].sort((a, b) => a - b)).toEqual(delays)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
@@ -155,7 +158,7 @@ describe('LevelRegistry', () => {
     }
   })
 
-  it('only formation waves are drawn at a scale, and only the Medusa stare rats (#1904)', () => {
+  it('only formation waves are drawn at a scale, and only the Medusa stare pests (#1904)', () => {
     const scaled = levels.flatMap((l) => l.enemies.filter((w) => w.scale !== undefined).map((w) => ({ level: l.id, w })))
     expect(scaled.length).toBeGreaterThan(0)
     for (const { level, w } of scaled) {
@@ -432,20 +435,20 @@ describe('computeStars', () => {
     expect(runStars(0, level)).toBe(0)
   })
 
-  // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337, 21 Dec 2026) for a
+  // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337, 22 Dec 2026, every boss hit paying, #2252) for a
   // weak player (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare,
   // the default one the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
-    level1: { weak: 0.89, default: 3.16 },
-    level2: { weak: 1.15, default: 3.4 },
-    level3: { weak: 0.6, default: 3.15 },
-    level4: { weak: 0.56, default: 2.81 },
-    level5: { weak: 0.6, default: 2.71 },
-    level6: { weak: 1.05, default: 3.25 },
-    level7: { weak: 0.63, default: 2.92 },
-    level8: { weak: 0.57, default: 3.51 },
-    level9: { weak: 0.72, default: 3.45 },
-    level10: { weak: 0.96, default: 2.99 },
+    level1: { weak: 0.92, default: 3.16 },
+    level2: { weak: 1.25, default: 3.4 },
+    level3: { weak: 0.65, default: 3.19 },
+    level4: { weak: 0.55, default: 3.39 },
+    level5: { weak: 0.81, default: 3.48 },
+    level6: { weak: 1.12, default: 3.47 },
+    level7: { weak: 0.72, default: 3 },
+    level8: { weak: 0.57, default: 3.5 },
+    level9: { weak: 0.76, default: 3.47 },
+    level10: { weak: 1.04, default: 2.98 },
   }
   const MARGIN = 1.1
 
@@ -532,6 +535,12 @@ describe('nextStar', () => {
     }
   })
 })
+
+/** Level 7's stragglers (#2259): a few enemies at the end of the last wave's window, up to the boss's arrival. */
+function inLull(level: LevelConfig, wave: EnemyWave): boolean {
+  const at = wave.spawnDelay ?? 0
+  return level.id === 'level7' && wave.count <= 2 && at > 35 && at <= level.boss!.at
+}
 
 /** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059). */
 function inFight(level: LevelConfig, wave: EnemyWave): boolean {

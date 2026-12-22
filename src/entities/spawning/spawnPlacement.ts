@@ -417,6 +417,8 @@ export interface Placement {
   spin: number
   entrySeconds: number
   motion?: FormationMotion
+  /** The height a ground pest hangs at, its formation's origin given an `up` (#2260). */
+  floor?: { y: number; heading: number }
 }
 
 /**
@@ -508,7 +510,9 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
   const { table, riderIndex, camera, formation, type, groundFn, slots, ride, bounds, clearAir } = input
   // Inside an interior's walls, back on its surface (a clamped air slot keeps its clearance under the roof).
   const keepIn = (p: Vec3) => (bounds ? clampToBounds(settle(clampToBounds(p, bounds), surface, groundFn), bounds) : p)
-  const surface = ENEMY_PLACEMENT[type].surface
+  // A ground pest given a height (level 6's dust in the Medusa's stare, #2260) hangs there.
+  const hung = ENEMY_PLACEMENT[type].surface === 'ground' && !!input.origin?.up
+  const surface = hung ? 'air' : ENEMY_PLACEMENT[type].surface
   const reach = maxReadableDistance(type)
   const groups = slots.reduce((n, s) => Math.max(n, s.group + 1), 0)
   const step = groupStep(table, formation, groups, ride)
@@ -554,6 +558,7 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
       spin,
       entrySeconds: ENTRY_SECONDS + (ENTRY_STAGGER * slot.index) / Math.max(1, slot.groupSize - 1),
       motion,
+      floor: hung ? { y: placed.y, heading: 0 } : undefined,
     }
   })
 }

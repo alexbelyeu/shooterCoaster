@@ -23,7 +23,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossTail, bossTailSummary, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossScoreStill, bossTail, bossTailSummary, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
@@ -127,6 +127,8 @@ async function run(browser, url) {
         tiny: sight.tiny,
         live: st.liveEnemies,
         kills: st.kills,
+        score: st.score,
+        bossHp: boss.stage === 'active' ? boss.hpFraction : null,
         combo: st.combo,
         lapses: st.comboLapses,
         saved: st.climbersSaved,
@@ -159,6 +161,11 @@ async function run(browser, url) {
         bossCentre: boss.exposed.reduce((m, e) => (e.open && e.onScreen ? Math.min(m ?? 1, Math.max(Math.abs(e.ndcX), Math.abs(e.ndcY))) : m), null),
         bossAimAt: boss.exposed.filter((e) => e.open).map((e) => [e.ndcX, e.ndcY].map((v) => Math.round(v * 100) / 100)),
         bossTell: boss.stage === 'incoming',
+        // #2261: the boss's projectiles in the air, how many of them the rider can shoot, and what has got through so far.
+        balls: boss.projectiles.map((p) => [p.ndcX, p.ndcY].map((v) => Math.round(v * 100) / 100)),
+        ballsOpen: sight.ids.filter((id) => id.startsWith('boss-projectile:')).length,
+        splats: t.bossEvents.splat,
+        smears: t.bossEvents.smear,
         // #2005: how tall the boss's body stands on screen (CSS px, its projected box clipped to the viewport).
         bossPx: boss.box ? Math.round(Math.max(0, Math.min(boss.box.maxY, innerHeight) - Math.max(boss.box.minY, 0))) : null,
       }
@@ -305,6 +312,10 @@ try {
     const cut = crowns.filter((s) => s.bossCrown > 1)
     const top = Math.max(...crowns.map((s) => s.bossCrown))
     console.log(`  boss crown: highest ${top.toFixed(2)} up the frame, cut off ${cut.length} of ${crowns.length} steps${cut.length ? ` (${cut.slice(0, 6).map((s) => `${s.t.toFixed(1)} s`).join(', ')})` : ''}`)
+  }
+  if (boss) {
+    const still = bossScoreStill(r.samples, STEP_MS / 1000)
+    console.log(`  boss score: ${still.seconds > 0 ? `longest still under fire ${still.seconds.toFixed(1)} s from ${still.start.toFixed(1)} s` : 'moved with every hit'}; hits landed every ${still.hitGap.toFixed(1)} s at worst`)
   }
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)

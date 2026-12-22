@@ -54,7 +54,8 @@ const blimpCells: WeakPointSpec[] = BLIMP_LAYOUT.cells.map(([x, y], i) => ({
   id: `cell-${i}`,
   radius: 45,
   offset: [x, y, 0],
-  hp: 7,
+  // 8, not 7 (#2256): they show a second before the tow takes the car, and the run still ends within its budget of the kill.
+  hp: 8,
   // Like the gondola: the fight's points are its balloons and reward, so `maxScore` stays as it was.
   score: 0,
   phase: 1,
@@ -126,7 +127,7 @@ const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0
 
 /**
  * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
- * unshot it splats over the view and breaks the combo, as a brute's thrown snowman does (#1746).
+ * unshot it splats over the view and, from the second one let by, breaks the combo (`yetiSnowball.ts`, #2261), as a brute's thrown snowman does (#1746).
  */
 export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65, label: 'Dodged!' } as const
 

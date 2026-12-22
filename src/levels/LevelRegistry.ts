@@ -23,6 +23,13 @@ function skuas(waveLabel?: string, count = 8): PacedWave {
   return { type: 'skua', count, waveLabel, formation: 'ring', formationOrigin: { ahead: 600, side: 200, up: 120 }, formationSpread: 1.25, weight: 2 }
 }
 
+/**
+ * The Yeti's skuas (#2261): four every two seconds of the first half of its fight, something else to shoot (later ones outlived it and held up the run's end). Out
+ * past it, not before it, so it stays the nearer mark and its fists are not hidden behind them; they fly in for ~1.5 s.
+ */
+const YETI_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 1500, side: 0, up: 250 }, formationSpread: 3 }
+const YETI_SKUAS_AT = [41, 43, 45]
+
 /** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
 const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 
@@ -46,6 +53,13 @@ const ESCORTS_AT = [42, 46, 50]
  * fly into view, so each comes about that long before the frame would empty.
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
+/**
+ * Stragglers in the canyon as the Helicopter's searchlight comes in (#2259), at each of these seconds: a pair where
+ * the car looks round the last of the helix, so the lull between the last ring and its arrival is a chase. On the street
+ * rings' anchor, and in a ring, the towers or the turn took them out of view.
+ */
+const STRAGGLERS_AT = [36, 37, 38]
+const STRAGGLERS = { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 280, side: 120, up: 60 }, formationSpread: 3 } as const
 /** Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and near in it (#2104). */
 const UNDER_DECK = { ahead: 150, side: 0, up: 5 } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
@@ -66,6 +80,8 @@ const EXIT_EMBERS = { ahead: 400, side: 0, up: 30 }
 /** From the drop tower's top: further than the track's fall and floor turn stay in view, so the line stands across the cone's
  *  floor straight ahead of where the stopped car looks (`formationFrame`'s fallback), not under it (#2174). */
 const TOWER_IMPS = { ahead: 1000, side: 0, up: 0 }
+/** Level 5's last embers: right of the turn to the turntable, in view until the Titan's tell holds the combo (#2258). */
+const TELL_EMBERS = { ahead: 1000, side: 400, up: 60 }
 
 /**
  * Level 3's jellyfish (#937): a small line every 2 s, each placed in view where the rider is when it arrives, so one is
@@ -148,17 +164,22 @@ const TUNNEL_BALLOONS_AT = 14
  */
 const ROOSTS_AT = [9, 15]
 /**
- * Level 6's rats let loose by the Medusa's stare (#1892): two lines of three on the pit floor left of the rails, as near the car
- * as the floor shows while she holds the view, clear of the combo ring (her dais hides the floor behind it, #1900). The stone
- * holds them there through the stare. `formationOrigin` is from where the car is as the stone leaves her eyes, the same each run.
+ * Level 6's pests let loose by the Medusa's stare (#1892), each `formationOrigin` from where the car is as her eyes open: a line of
+ * rats on the pit floor left of the rails, as near the car as the floor shows while she holds the view, clear of the combo ring (her
+ * dais hides the floor behind it, #1900), and a row of dust in the air between the car and her, nearer than her snakes, so the
+ * rider meets stone pests on the way to breaking the stare (#2260).
  */
 const STARE_RATS = 3
+const STARE_DUST = 4
 /**
  * Drawn this much larger, spaced wider to match (#1904): her stare holds the view ~850 units out, where a rat at its own size is
  * a ten-pixel fleck that reads as rubble on the pit floor. Their hit spheres grow with them.
  */
 const STARE_RAT_LOOK = { scale: 3, formationSpread: 1.5 }
-const STARE_RAT_SPOTS = [{ ahead: 690, side: -340, up: 0 }, { ahead: 740, side: -240, up: 0 }]
+const STARE_WAVES = [
+  { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin: { ahead: 780, side: -420, up: 0 }, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK },
+  { type: 'dustBunny', count: STARE_DUST, formation: 'line', formationOrigin: { ahead: 500, side: 0, up: -50 }, releasedBy: STONE_GAZE.event, scale: 1.6, formationSpread: 1.8 },
+] satisfies PacedWave[]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -169,15 +190,15 @@ const LEVELS: LevelConfig[] = [
     biome: 'themePark',
     // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
     // Barker's Call's 429 (a fifth of the 165 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-    // and reward (bossSpecs.ts) = 3749
-    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400,
+    // and reward (bossSpecs.ts) + the 16 prize balloons it spills (`BLIMP_PRIZE`) = 3989
+    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400 + 16 * 15,
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
     ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 } },
     goldenBalloons: 3,
     barkerCall: true,
-    mechanics: { highStriker: true },
+    mechanics: { highStriker: true, blimpPrizes: true },
     ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
@@ -336,14 +357,14 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 88 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2820 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3340
+    maxScore: 24 * 15 + 100 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 3000 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3520
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
     // brutes. The shelf break (#1384): at the airtime crest the ice shelf cracks into floes and black water for the rest of the run.
     mechanics: { mammoth: true, shelfBreak: true },
     // The ride kit's (#866, `arcticTrack.ts`).
-    ...withLastWave(paceLevel({
+    ...withWavesAt(withLastWave(paceLevel({
       waves: [
         // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
         // wheeling in front of the chain lift (#1060), scouts to the crest, snowmen thawing out of the ice cave's walls, skuas out of it,
@@ -384,7 +405,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'yeti',
     }),
     // Throws allies (#1609): snowmen among the brutes, for them to hurl at the car (`bruteThrow.hot.ts`).
-    { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }),
+    { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }), YETI_SKUAS_AT, YETI_SKUAS),
     starThresholds: STAR_SHARES,
     // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
     combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
@@ -399,8 +420,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Descend into the volcanic depths',
     order: 5,
     biome: 'volcanic',
-    // 3018 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3698, + "Uncorked!" (the volcano's plug, #1379) = 3818
-    maxScore: 95 * 12 + 21 * 18 + 24 * 35 + 11 * 60 + 3 * 60 + UNCORKED.score + 500,
+    // 3030 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3710, + "Uncorked!" (the volcano's plug, #1379) = 3830
+    maxScore: 106 * 12 + 21 * 18 + 24 * 35 + 9 * 60 + 3 * 60 + UNCORKED.score + 500,
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
@@ -410,13 +431,13 @@ const LEVELS: LevelConfig[] = [
         // (#937): the tube, up the lift, its top at the volcano's flank, the drop tower, out of the cone, the camelbacks,
         // then the turntable, where what is left stands along the track the car faces once it turns. Spread so no more than two sit
         // in one aim-assist circle (#1059): spirals 3x their formation's spacing (the near one 2x: wider, its embers leave the
-        // frame before the Eruption shows; the Eruption 3.5x), imp lines 4x, golem lines 3x, the last drakes' `v` 3x, in two
-        // groups a second apart so some are still up as the tell starts; a column stays single file on the rails, so the tube's
-        // and the exit hole's come as two columns of 4 a second or so apart. Most waves a full group (12 embers, 7 in a line, 9 in a `v`), so each lasts
+        // frame before the Eruption shows), imp and golem lines 4x (the last 3x), the later drakes' `v`s 3x; a column stays single
+        // file on the rails, so the tube's and the exit hole's come as two columns of 4 a second or so apart. Most waves a full
+        // group (12 embers, 7 in a line, 9 in a `v`), so each lasts
         // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`). The base score
         // sat on the challenge ceiling (80% of max on CI, #1254), so points moved from what a player always clears to what it
-        // can't: the second and near spirals carry 19 and 16, the Eruption 23 (more than a player clears before they rise),
-        // while the drop tower's column is 8, the last golem line 5 and the last drakes' `v` 2 (pacing step: base 72%).
+        // can't: the second spiral and the Eruption carry 19 each (more than a player clears before they rise),
+        // while the drop tower's column is 8, and the last golem lines 4 each (pacing step: base 70%).
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
         // runs down the rails into the entry hole between them, the one place the flank leaves in view there; the imps
@@ -426,39 +447,43 @@ const LEVELS: LevelConfig[] = [
         // track ahead of the exit hole, then a column through it (single file down the rails, the one shape the rider sees in
         // there), coming a second sooner so it is in view as the car turns at the floor, the eruption's embers still flying in (#2174),
         // then the imps out on the plain, a little sooner than they were, as the first golem line is shot (#2174: a second with nothing
-        // on the first camelback). The tube's own wave is a column too: anything off the rails' line is in the rock.
+        // on the first camelback). From the camelbacks on, each golem line or `v` of drakes is in view before the last
+        // is shot, so a 5x chain holds until the Titan's tell holds it (#2258).
+        // The tube's own wave is a column too: anything off the rails' line is in the rock.
         { type: 'emberWisp', count: 4, waveLabel: 'Embers Rise!', formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 3 },
         { type: 'emberWisp', count: 19, formation: 'spiral', formationSpread: 3, weight: 4 },
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2.6, formationOrigin: NEAR_EMBERS, weight: 4 },
         { type: 'emberWisp', count: 8, formation: 'column', weight: 2 },
-        { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
+        { type: 'emberWisp', count: 19, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
         { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
         { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
-        { type: 'infernalDrake', count: 4, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
+        { type: 'infernalDrake', count: 3, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
         { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 4, weight: 1.8 },
-        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 2.2 },
-        { type: 'lavaGolem', count: 6, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 4, weight: 1 },
-        { type: 'lavaGolem', count: 6, formation: 'line', formationSpread: 3, weight: 1 },
-        { type: 'lavaGolem', count: 5, formation: 'line', formationSpread: 3, weight: 1 },
-        { type: 'infernalDrake', count: 5, formation: 'v', formationSpread: 3, weight: 1 },
-        { type: 'infernalDrake', count: 2, formation: 'v', formationSpread: 3, weight: 12 },
+        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.8 },
+        { type: 'lavaGolem', count: 5, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 4, weight: 1 },
+        { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4, weight: 1 },
+        { type: 'infernalDrake', count: 3, formation: 'v', formationSpread: 3, weight: 1.2 },
+        { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4, weight: 1.6 },
+        { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 3, weight: 1 },
+        { type: 'infernalDrake', count: 3, formation: 'v', formationSpread: 3, weight: 0.1 },
+        { type: 'emberWisp', count: 10, formation: 'ring', formationSpread: 6, formationOrigin: TELL_EMBERS, weight: 11.8 },
       ],
       boss: 'magmaTitan',
     }),
     // The crater's lava bombs (#1377), each into the thickest knot of enemies ahead: two up the lift among the ember spirals, six
     // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
-    // Two are the drakes' (#1387): one of "Drakes Descend!" takes the 31 s bomb, one of the last `v` the 33 s bomb, each flung
-    // short of the rails before the Titan arrives unless the rider shoots it first. The first was the 26 s bomb (#2174): its
-    // drake carried it over the camelbacks, in view half a second behind the nearer golems, and its fling broke every chain.
+    // Two are the drakes' (#1387), the 27 and 29 s bombs, each flung short of the rails unless the rider shoots it first, and
+    // before the Titan's banner (#2258: the 31 s one landed under it and took the chain into the fight). Not the 26 s bomb
+    // (#2174): its drake carried it over the camelbacks, in view half a second behind the nearer golems, and broke every chain.
     // The plug (#1379) on the cone's wall blows to start the eruption; the Overflow (#1386): the lava rises over the plain
     // from 22 s to 40 s, round the rails, after the plug blows.
     mechanics: {
-      lavaBombs: { at: [4, 11, 23, 26, 28, 31, 33, 35], caught: [31, 33] },
+      lavaBombs: { at: [4, 11, 23, 25, 27, 29, 32, 35], caught: [27, 29] },
       volcanoPlug: true,
       overflow: true,
     },
@@ -474,8 +499,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Ride the walls of the climbing gym',
     order: 6,
     biome: 'gym',
-    // 2418 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3438, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3763, + the catch (#1393, `THE_CATCH`) = 3863, + her stare's six rats (#1892) = 3971
-    maxScore: 54 * 15 + (14 + 36) * 12 + (44 + 12 + 2 * STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
+    // 2418 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3438, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3763, + the catch (#1393, `THE_CATCH`) = 3863, + her stare's three rats and four dust bunnies (#1892, #2260) = 3965, then five of the pack's rats for the Shield top's five lanternflies (#2260) = 3950
+    maxScore: 59 * 15 + (14 + 36 + STARE_DUST) * 12 + (39 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -494,9 +519,10 @@ const LEVELS: LevelConfig[] = [
     // rider looks as it lands (`placeWallSwarm`), then on the roof the car looks up into as it rolls over the top (#948),
     // the last ones on the Starr and the Shield the car looks at from the Shield's top and on the auto belay's fall
     // (#957), six more from 23 s in two groups between the swarm's (#1187: the climb had a second and a half with
-    // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, 30 of them so
-    // more are in sight on the way down into the pit, from 25 s, as the last
-    // lanternflies are shot (#1033), 14 of them, then 16 more at 33 s as the car turns up out of the pit, eight sitting on
+    // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, 25 of them so
+    // more are in sight on the way down into the pit, from 25 s, as the last lanternflies are shot (#1033), nine of them,
+    // five lanternflies at 29 s while the car waits on the Shield's top (#2260: nothing to shoot there for 0.9 s; five of the
+    // pack's rats went to them), then 16 more rats at 33 s as the car turns up out of the pit, eight sitting on
     // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`) and eight ahead on the climb out and the helix,
     // where the run had its one gap (36.8 s).
     // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
@@ -507,9 +533,9 @@ const LEVELS: LevelConfig[] = [
     // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
     // and a whipper (the combo) if not; climbers come with the start's dust, the mats' rats, the lanternflies landing on
     // Alaska beside the climbing car (23 s) and the pack.
-    // Her stare lets six rats loose as the stone leaves her eyes (#1892): it catches them where they land, stone pests, one hit
-    // each. They wait from her fight's first second.
-    ...STARE_RAT_SPOTS.reduce<PacedLevel>((paced, formationOrigin) => withWavesAt(paced, [41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK }), paceLevel({
+    // Her stare lets `STARE_WAVES` loose as her eyes open (#1892): the stone catches them where they land, one hit each. They wait
+    // from her fight's first second.
+    ...STARE_WAVES.reduce<PacedLevel>((paced, wave) => withWavesAt(paced, [41], wave), paceLevel({
       waves: [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
@@ -522,7 +548,8 @@ const LEVELS: LevelConfig[] = [
         { type: 'lanternfly', count: 9, weight: 1, formationSpread: 3, swarmLead: [7] },
         { type: 'lanternfly', count: 39, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
         { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
-        { type: 'rat', count: 14, waveLabel: 'The Pack!', weight: 8, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'rat', count: 9, waveLabel: 'The Pack!', weight: 4, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'lanternfly', count: 5, weight: 4, formationSpread: 2 },
         { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],
       boss: 'medusa',
@@ -537,7 +564,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
+    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 6 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
     // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3985
     maxScore: 149 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
@@ -561,7 +588,7 @@ const LEVELS: LevelConfig[] = [
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them:
     // rings of nine and a longer Street March once Alex found it easier than the others (#1734, #1753), and escorts in the fight.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
-    ...withWavesAt(paceLevel({
+    ...withWavesAt(withWavesAt(paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 1, formationSpread: 4, repairCrew: 1 },
@@ -582,12 +609,13 @@ const LEVELS: LevelConfig[] = [
         { ...FILL_RING, weight: 1 },
         { ...NEAR_RING, weight: 2, count: 9 },
         { ...NEAR_RING, weight: 2, count: 9 },
-        { ...NEAR_RING, weight: 2, count: 9 },
-        { ...NEAR_RING, weight: 2, count: 9 },
-        { ...NEAR_RING, weight: 12, count: 8 },
+        // The last three rings two short: their drones come as the Helicopter's stragglers (#2259)
+        { ...NEAR_RING, weight: 2, count: 7 },
+        { ...NEAR_RING, weight: 2, count: 7 },
+        { ...NEAR_RING, weight: 12, count: 6 },
       ],
       boss: 'helicopter',
-    }), ESCORTS_AT, ESCORT_RING),
+    }), STRAGGLERS_AT, STRAGGLERS), ESCORTS_AT, ESCORT_RING),
     starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
@@ -743,12 +771,12 @@ const LEVELS: LevelConfig[] = [
         // Wider than the other early rings (#2185): two of its survivors and two of the trestle's and the shaft's drifted into one
         // aim circle at 24 s, a 4+ bunch across two seconds of the `challenge` line.
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 4.5, weight: 1 },
-        { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
+        { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
         // The skeleton miners (#1339) wait on the side rail beside the drift and race the car along it (9.8-15 s on the
-        // ride). Where their carts sit follows the car (`minerRace.hot.ts`), not the wave's time: at 10 s, not 9, the banner
-        // lands as they come into view with the car levelling out of the shaft, in the middle of the frame by 10.6 s,
-        // not at its top edge on the bend (#2185). The shaft's spiral takes the extra second from the drift's ring.
-        { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 1 },
+        // ride). Where their carts sit follows the car (`minerRace.hot.ts`), not the wave's time: at 9 s they stand on the
+        // rail's start, in the frame all the way down the shaft, so the banner names what the rider sees (#2257; at 10 s
+        // it was all but over before they came).
+        { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 2 },
         // Six, not eight, in the drift's two flocks (#1610): its roosts are the rest.
         { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, weight: 1, echo: true },
         { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, weight: 1, echo: true },

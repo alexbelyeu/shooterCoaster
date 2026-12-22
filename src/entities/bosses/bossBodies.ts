@@ -143,11 +143,12 @@ const slot = (root: V3, out: V3, phase: number, period: number, offset: number, 
  * Four from the sides of her curls first, four more (faster) from below and atop them, the two of her stare over her
  * brow (#1752), then the crown snake: it dips forwards over her brow before it rears, so its head stands low enough
  * over hers to stay in the rider's view (#856). The two atop her curls and the two of her stare hang forwards and down
- * before they rear, so their heads stand either side of her face, not at the top of the frame (#2032).
+ * before they rear, so their heads stand either side of her face, not at the top of the frame (#2032). Of the first four, the
+ * two on her left (+x) open first, while the ride faces her: from ~43.5 s it swings away and they leave the middle of the view (#2260).
  */
 export const SNAKE_SLOTS: readonly SnakeSlot[] = [
-  slot([95, 75, 15], [0.85, 0.45, 0.35], 0, 3, 0),
-  slot([-95, 75, 15], [-0.85, 0.45, 0.35], 0, 3, 1.5),
+  slot([95, 75, 15], [0.85, 0.45, 0.35], 0, 3, 1.5),
+  slot([-95, 75, 15], [-0.85, 0.45, 0.35], 0, 3, 0),
   slot([62, 135, 10], [0.5, 0.8, 0.35], 0, 3, 0.75),
   slot([-62, 135, 10], [-0.5, 0.8, 0.35], 0, 3, 2.25),
   slot([112, 15, 0], [0.95, 0.05, 0.35], 1, 2.2, 0.3),

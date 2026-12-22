@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
 import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP } from './config'
+import { FLOOR_MAP_SIZE } from './caveShell'
 import { GEODE_SONG } from './singingGeode'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { patchShader } from '../../shared/patchShader'
@@ -11,6 +12,11 @@ import { patchShader } from '../../shared/patchShader'
 // about its surface); each copy's fragment finds where the ray from the camera through it meets the surface, is dropped
 // when that is off the lake, and takes the surface's depth there, so whatever stands between the rider and the water
 // still hides it, and the lake bed under the water never does.
+
+/** A slab of the floor's rock, world units across. */
+const SLAB = '30.0'
+/** The floor's own glow (linear), so the rock keeps its form in the drift and the cavern, which ride dark (`darkSections`, #2030). */
+const FLOOR_GLOW = '0.1, 0.065, 0.09'
 
 /** How far in from the shore (in `lakeDepthShare`) the mirror fades up to full. */
 const SHORE_FADE = 0.08
@@ -113,6 +119,52 @@ float g = vnoise(q * 0.05);
 float w = 0.01 + fwidth(g);
 diffuseColor.rgb *= 0.75 + 0.3 * (g + 0.6 * vnoise(q.yx * 0.17));
 diffuseColor.rgb += max(0.0, w - abs(g - 0.5)) * 0.01 / (w * w) * (vRock.x > 0.0 ? vec3(0.55, 0.9, 1) : vec3(1, 0.62, 0.25)) * (0.08 + 1.8 * diffuseColor.g);`,
+  })
+  return material
+}
+
+/** The floor's baked light (`buildFloorLight`): the floor's material reads it, the Features that place the lights write it. */
+export const FLOOR_LIGHT: { value: THREE.Texture | null } = { value: null }
+
+/**
+ * The cave's floor (#2257): split slabs of rock, each tilted its own way so it catches the light on its own (the muzzle
+ * flash too), dark cracks between them, grit on top, ochre and slate in broad stains, and wet patches that catch the
+ * lanterns; lit by `FLOOR_LIGHT` over `FLOOR_GLOW`. Slabs, cracks and grit narrower than a pixel fade out
+ * rather than shimmer.
+ */
+export function floorMaterial(): THREE.MeshPhongMaterial {
+  const material = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x666666 })
+  patchShader(material, 'mine-floor', { uFloorLight: FLOOR_LIGHT }, {
+    common: 'varying vec2 vFloor;',
+    begin_vertex: 'vFloor = transformed.xz;',
+  }, {
+    common: `uniform sampler2D uFloorLight;\nvarying vec2 vFloor;\n${valueNoiseGlsl}`,
+    color_fragment: /* glsl */ `vec2 cell = vFloor / ${SLAB};
+float blur = length(fwidth(cell));
+vec2 slab;
+vec2 within;
+vec2 nearest = vec2(9.0);
+for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+  vec2 id = floor(cell) + vec2(float(i), float(j));
+  vec2 off = cell - id - vec2(hash(id), hash(id + 31.7));
+  float d = length(off);
+  if (d < nearest.x) { nearest = vec2(d, nearest.x); slab = id; within = off; }
+  else nearest.y = min(nearest.y, d);
+}
+float sharp = 1.0 - smoothstep(0.25, 1.1, blur);
+vec2 tilt = (vec2(hash(slab), hash(slab + 31.7)) - 0.5) * sharp;
+float crack = (1.0 - smoothstep(0.0, 0.05 + blur, nearest.y - nearest.x)) * sharp;
+float grit = (vnoise(vFloor * 0.17) + vnoise(vFloor.yx * 0.5) - 1.0) * max(0.0, 1.0 - 5.0 * blur);
+float stain = vnoise(vFloor * 0.007);
+float wet = smoothstep(0.5, 0.75, vnoise(vFloor.yx * 0.011 + 40.0));
+vec3 rock = mix(vec3(0.62, 0.6, 0.8), vec3(1.35, 0.95, 0.62), stain) * max(0.35, 0.9 + 0.95 * (tilt.x + dot(within, tilt)) + 0.85 * grit) * (1.0 - 0.55 * crack) * (1.0 - 0.35 * wet);
+diffuseColor.rgb *= rock;`,
+    specularmap_fragment: 'specularStrength = 0.15 + wet * (1.0 - crack);',
+    normal_fragment_begin: 'normal = normalize(normal + (viewMatrix * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz * 0.8);',
+    emissivemap_fragment: /* glsl */ `vec3 pool = texture2D(uFloorLight, vFloor / ${FLOOR_MAP_SIZE}.0 + 0.5).rgb;
+pool *= 0.1 + max(pool.r, pool.b);
+float graze = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+totalEmissiveRadiance += rock * (vec3(${FLOOR_GLOW}) + pool * (0.18 + 0.4 * wet * graze));`,
   })
   return material
 }

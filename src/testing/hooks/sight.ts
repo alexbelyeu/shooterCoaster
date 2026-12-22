@@ -11,7 +11,7 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { callIndexAt } from '@/levels/barkerCall'
 import { CRATE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipIds'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
+import { BLIMP_PRIZE, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import * as THREE from 'three'
 import { type E2EBossStage, e2eBoss, e2eFreeze, e2eGolemFeeds, e2eJellies, e2eLevelTime, e2eMirrors, enemyRegistry, isBossId } from '../e2eState'
@@ -210,12 +210,12 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
 }
 
 /**
- * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks and level 9's cargo crates (bonus
- * targets, #1527). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
+ * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks, level 9's cargo crates and level 1's prize balloons (bonus
+ * targets, #1527, #2256). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
  * (the pacing step killed 96 of 163, not 105, and read bunching p90 3), nor the hidden golden target.
  */
 function isSetPieceTarget(t: CollisionTarget) {
-  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix) || t.id.startsWith(CRATE_ID_PREFIX)
+  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix) || t.id.startsWith(CRATE_ID_PREFIX) || t.id.startsWith(BLIMP_PRIZE.idPrefix)
 }
 
 function shootablePoints(n: number): { x: number; y: number; hitPx: number }[] {

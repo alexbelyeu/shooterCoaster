@@ -47,7 +47,7 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
       radiusSq: GEODE_SONG.hitRadius ** 2,
       onHit: () => {
         const s = state.current
-        if (s.sangAt >= 0) return
+        if (s.sangAt >= 0) return false
         s.sangAt = gameTime()
         s.registered = false
         unregisterCollisionTarget(GEODE_TARGET_ID)
@@ -56,6 +56,7 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
         emitBonus(centre, { points: GEODE_SINGS.score, label: 'The Geode Sings!' }, { big: true })
         eventBus.emit(BOSS_CALL.event)
         if (isE2E) e2eGeode.sangAt = RUN_SECONDS - useGameStore.getState().timeRemaining
+        return true
       },
     }),
     [centre],

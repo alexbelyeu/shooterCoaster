@@ -6,7 +6,8 @@ import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/Col
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import type { DeathStyle } from '@/effects/deathStyles'
 import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
-import { aimPoint, lobAt, lobSpent, passedCamera, type LobFlight } from './bossProjectile.hot'
+import { smooth } from './bossCycle.hot'
+import { aimPoint, drawToCentre, lobAt, lobSpent, passedCamera, type LobFlight } from './bossProjectile.hot'
 
 /** What a boss throws: how it flies, what shooting it is worth, how it tumbles and what it does as it passes the rider. */
 export interface BossProjectileKind {
@@ -21,17 +22,20 @@ export interface BossProjectileKind {
   spin: { x: number; xPerSlot: number; y: number; yPerSlot: number }
   /** The camera's jolt as an unshot one passes. */
   passTrauma: readonly [number, number]
-  /** Anything else as it passes, with the side it passed on. */
-  onPass?: (side: 1 | -1) => void
+  /** Anything else as it passes: the side it passed on (0: flown at the camera) and how many the fight has let by, this one included. */
+  onPass?: (side: LobSide, letBy: number) => void
 }
+
+/** The side of the camera a projectile passes on: its right (+1), its left (−1), or neither, straight at it. */
+export type LobSide = 1 | 0 | -1
 
 interface Slot {
   id: string
   live: boolean
   age: number
   prevS: number
-  /** Passes the camera on its right (+1) or left (−1). */
-  side: 1 | -1
+  side: LobSide
+  flight: LobFlight
   from: THREE.Vector3
   pos: THREE.Vector3
 }
@@ -43,7 +47,8 @@ const _to = new THREE.Vector3()
 const _m = new THREE.Matrix4()
 const _q = new THREE.Quaternion()
 const _e = new THREE.Euler()
-const _one = new THREE.Vector3(1, 1, 1)
+const _forward = new THREE.Vector3()
+const _scale = new THREE.Vector3()
 
 /**
  * A boss's projectiles (#1180): a pool of `kind.flight.pool` slots drawn by one InstancedMesh (`ref`, `count` 0), each a
@@ -54,13 +59,15 @@ const _one = new THREE.Vector3(1, 1, 1)
 export function useBossProjectiles(id: string, kind: BossProjectileKind) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const api = useMemo(() => {
-    const { flight, spin } = kind
-    const slots = Array.from({ length: flight.pool }, (_, i): Slot => ({
+    const { spin } = kind
+    let letBy = 0
+    const slots = Array.from({ length: kind.flight.pool }, (_, i): Slot => ({
       id: `${BOSS_PROJECTILE_PREFIX}${id}:${i}`,
       live: false,
       age: 0,
       prevS: 0,
       side: 1,
+      flight: kind.flight,
       from: new THREE.Vector3(),
       pos: new THREE.Vector3(),
     }))
@@ -73,7 +80,7 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
         const b = slots[i]
         if (!b.live) continue
         _q.setFromEuler(_e.set(b.age * (spin.x + i * spin.xPerSlot), b.age * (spin.y + i * spin.yPerSlot), 0))
-        mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _one))
+        mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _scale.setScalar(b.flight.scale ?? 1)))
       }
       mesh.count = n
       mesh.instanceMatrix.needsUpdate = true
@@ -97,8 +104,8 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
       ref,
       slots,
       drop,
-      /** Throws one from `from` to pass the rider on `side`; false when all are in the air. */
-      launch(from: THREE.Object3D, side: 1 | -1): boolean {
+      /** Throws one from `from` to pass the rider on `side`, flying as `flight`; false when all are in the air. */
+      launch(from: THREE.Object3D, side: LobSide, flight: LobFlight = kind.flight): boolean {
         const b = slots.find((s) => !s.live)
         if (!b) return false
         from.getWorldPosition(b.from)
@@ -107,10 +114,11 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
         b.age = 0
         b.prevS = 0
         b.side = side
+        b.flight = flight
         registerCollisionTarget({
           id: b.id,
           getPosition: () => b.pos,
-          radiusSq: kind.radius * kind.radius,
+          radiusSq: (kind.radius * (flight.scale ?? 1)) ** 2,
           onHit: () => shoot(b),
         })
         return true
@@ -120,14 +128,17 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
         camera.getWorldPosition(_cam)
         _right.setFromMatrixColumn(camera.matrixWorld, 0)
         _up.setFromMatrixColumn(camera.matrixWorld, 1)
+        _forward.setFromMatrixColumn(camera.matrixWorld, 2).negate()
         for (const b of slots) {
           if (!b.live) continue
           b.age += dt
+          const { flight } = b
           const s = b.age / flight.flightS
           lobAt(b.pos, b.from, aimPoint(_to, _cam, _right, _up, b.side, flight), s, flight.arc)
+          if (flight.centredBy) drawToCentre(b.pos, _cam, _forward, smooth(s / flight.centredBy))
           if (passedCamera(b.prevS, s)) {
             eventBus.emit(CAMERA_TRAUMA_EVENT, kind.passTrauma[0], kind.passTrauma[1])
-            kind.onPass?.(b.side)
+            kind.onPass?.(b.side, ++letBy)
           }
           b.prevS = s
           if (lobSpent(flight, s)) drop(b)

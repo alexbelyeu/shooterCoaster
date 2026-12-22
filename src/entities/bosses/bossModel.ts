@@ -125,7 +125,7 @@ export function applyHit(state: BossState, id: string): BossState {
 }
 
 /**
- * `id` given up unhit: down to 0 hp, which scores nothing (`destroyScore` is only asked on a hit), so the fight moves on
+ * `id` given up unhit: down to 0 hp, which scores nothing (`hitScore` is only asked on a hit), so the fight moves on
  * to its next phase. The same state back if it is already down or it is the last weak point standing: a forfeit never
  * defeats the boss.
  */
@@ -151,9 +151,32 @@ export function bossMaxScore(spec: BossSpec): number {
   return spec.weakPoints.reduce((sum, w) => sum + w.score, spec.reward)
 }
 
-/** Points for the hit `before` → `after` on `id`: its score if that destroyed it, plus the reward if it defeated the boss. */
-export function destroyScore(before: BossState, after: BossState, id: string): number {
-  const w = after.spec.weakPoints.find((p) => p.id === id)
-  if (!w || weakPointHp(before, id) <= 0 || weakPointHp(after, id) > 0) return 0
-  return w.score + (isDefeated(after) ? after.spec.reward : 0)
+/**
+ * The shares paid out over the hits (#2252): of a part's points, its break paying the rest, and of the reward, the kill paying
+ * the rest. At half the reward a weak player who never beats the boss came within 5% of level 2's second star.
+ */
+export const HIT_SHARE = { part: 0.5, reward: 0.25 } as const
+
+/** What one of `hits` equal hits pays of `points`: whole points, the rounding left to the lump at the end. */
+const perHit = (points: number, hits: number) => (hits > 0 ? Math.floor(points / hits) : 0)
+
+/** The hits the reward is paid over: those on parts with no points of their own (every boss's last phase). */
+const rewardHits = (spec: BossSpec) => spec.weakPoints.reduce((sum, w) => sum + (w.score === 0 ? w.hp : 0), 0)
+
+/**
+ * Points for the hit `before` → `after` on `id` (#2252): a hit's share of the part's score, or of the reward on a part with
+ * none; the rest of the score when it breaks, the rest of the reward when the boss falls. A full fight adds up to `bossMaxScore`.
+ */
+export function hitScore(before: BossState, after: BossState, id: string): number {
+  if (after === before) return 0
+  const { weakPoints, reward } = after.spec
+  const w = weakPoints.find((p) => p.id === id)
+  if (!w) return 0
+  const hits = rewardHits(after.spec)
+  const rewardHit = perHit(reward * HIT_SHARE.reward, hits)
+  const partHit = perHit(w.score * HIT_SHARE.part, w.hp)
+  let points = w.score === 0 ? rewardHit : partHit
+  if (weakPointHp(after, id) <= 0) points += w.score - partHit * w.hp
+  if (isDefeated(after)) points += reward - rewardHit * hits
+  return points
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import {
+  BLIMP_CRASH_DEATH_STYLE,
   BOSS_DEFEAT_BURST_OFFSETS,
   BOSS_DEFEAT_DEATH_STYLE,
   BOSS_PART_DEATH_STYLE,
@@ -65,6 +66,7 @@ const ALL: [string, DeathStyle][] = [
   ['sandBurst', SAND_BURST_DEATH_STYLE],
   ['duneSlideDust', DUNE_SLIDE_DUST_STYLE],
   ['parkDust', PARK_DUST_DEATH_STYLE],
+  ['blimpCrash', BLIMP_CRASH_DEATH_STYLE],
   ['axleSteam', AXLE_STEAM_DEATH_STYLE],
   ['yetiPart', YETI_PART_DEATH_STYLE],
   ['snowBurst', SNOW_BURST_DEATH_STYLE],

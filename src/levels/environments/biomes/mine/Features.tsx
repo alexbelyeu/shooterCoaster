@@ -17,7 +17,7 @@ import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
 import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE } from './config'
-import { type BakedLight, buildCaveShell, buildGeode } from './caveShell'
+import { type BakedLight, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
 import { type MineLayout, mineLayout, mirrorY, mirrored, shiftBell } from './mineLayout'
 import { machineStart, scoreMeter } from './ghostShift'
 import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } from './ghostShift.hot'
@@ -32,7 +32,7 @@ import {
   unitCrystal,
   wheelGeometry,
 } from './mineGeometry'
-import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial, rockMaterial, timberMaterial } from './mineMaterials'
+import { type MachineUniforms, POINT_KIND, FLOOR_LIGHT, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial, rockMaterial, timberMaterial } from './mineMaterials'
 import { sceneSeconds } from '@/testing/e2eState'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
@@ -198,9 +198,11 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     cartPlaces(0, machineUniforms.uCart.value)
     stampLifts(-1, STAMP_METER.beats, machineUniforms.uLift.value)
     const dot = buildDotTexture()
+    FLOOR_LIGHT.value = buildFloorLight(lights)
     return {
       shell: mergePainted([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
       shellMat: rockMaterial(),
+      floorLight: FLOOR_LIGHT.value,
       beam: unitBeam(),
       beamMat: timberMaterial(),
       beamMatrices: layout.beams.map(beamMatrix),

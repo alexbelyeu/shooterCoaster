@@ -10,10 +10,10 @@ import { BLIMP_LAYOUT } from './bossSpecs'
  * `holdOn` units of track before the tow, and it is on its tow place from then; its line drops towards the car over the
  * last `drop` units of them (`grappleReach`), so the rider sees the hook come down and take the car as the rails end
  * (#1888). At the tow's end it sets the car down on the rails and lets go (`BLIMP_HANDOFF`). The Golden Blimp waits for
- * the tow only when it arrives within `reach`. Beaten on the cable it goes down at once (`BLIMP_CRIPPLED`), still holding
+ * the tow only when it arrives within `reach`, and shows its gas cells once its line is `shows` of the way down (#2256). Beaten on the cable it goes down at once (`crippledDrop`), still holding
  * the car to the tow's end before it lets go and crashes.
  */
-export const BLIMP_TOW = { ahead: 520, above: 150, holdOn: 250, drop: 150, reach: 900, blendTau: 0.7 } as const
+export const BLIMP_TOW = { ahead: 520, above: 150, holdOn: 250, drop: 150, reach: 900, shows: 0.9, blendTau: 0.7 } as const
 
 /**
  * Where the hook takes the car, as shares of the tow's cable (the rig's scale): `up` over the rider's eye and `ahead` of
@@ -24,26 +24,29 @@ export const BLIMP_HOOK = { up: 0.1, ahead: 0.5 } as const
 
 /**
  * Beaten on the cable it goes down at once (16 Dec: hovering on to the tow's end read as a blimp that wouldn't die): a
- * `lurch` down at the kill, then a sink that never stops, towards `drop` under its tow place (time constant `sinkTau`),
- * its nose going over to `pitch` in `pitchSeconds`. It still holds the car; it lets go and falls at the rails.
+ * lurch down at the kill, then a sink that never stops, towards `CRIPPLED_DROP` under its tow place (time constant
+ * `SINK_TAU`), its nose going over to `CRIPPLED_PITCH` in `PITCH_SECONDS`. It still holds the car; it lets go and falls at the rails.
  */
-export const BLIMP_CRIPPLED = { lurch: 60, lurchSeconds: 0.4, drop: 110, sinkTau: 2.5, pitch: 0.45, pitchSeconds: 1.2 } as const
+export const CRIPPLED_LURCH = 60
+export const LURCH_SECONDS = 0.4
+export const CRIPPLED_DROP = 110
+const SINK_TAU = 2.5
+export const CRIPPLED_PITCH = 0.45
+export const PITCH_SECONDS = 1.2
 
-/** How far under its tow place a blimp beaten `since` seconds ago on the cable has sunk (0 at the kill, under `drop`). */
+/** How far under its tow place a blimp beaten `since` seconds ago on the cable has sunk (0 at the kill, under `CRIPPLED_DROP`). */
 export function crippledDrop(since: number): number {
   if (since <= 0) return 0
-  const { lurch, lurchSeconds, drop, sinkTau } = BLIMP_CRIPPLED
-  const l = Math.min(1, since / lurchSeconds)
-  const lurched = lurch * (1 - (1 - l) * (1 - l))
-  return lurched + (drop - lurch) * (1 - Math.exp(-Math.max(0, since - lurchSeconds) / sinkTau))
+  const l = Math.min(1, since / LURCH_SECONDS)
+  const lurched = CRIPPLED_LURCH * (1 - (1 - l) * (1 - l))
+  return lurched + (CRIPPLED_DROP - CRIPPLED_LURCH) * (1 - Math.exp(-Math.max(0, since - LURCH_SECONDS) / SINK_TAU))
 }
 
 /** How far its nose has gone over (radians), `since` seconds after it was beaten on the cable. */
 export function crippledPitch(since: number): number {
   if (since <= 0) return 0
-  const { pitch, pitchSeconds } = BLIMP_CRIPPLED
-  const p = Math.min(1, since / pitchSeconds)
-  return pitch * p * (2 - p)
+  const p = Math.min(1, since / PITCH_SECONDS)
+  return CRIPPLED_PITCH * p * (2 - p)
 }
 
 /**
@@ -73,6 +76,9 @@ export function crashDrift(sinceFall: number): number {
 export function escapeClimb(since: number): number {
   return since <= 0 ? 0 : 0.5 * BLIMP_HANDOFF.climb * since * since
 }
+
+/** The Golden Blimp's body once it is beaten, null until then: the prize balloons pour from it (#2256, `themePark/PrizeBalloons.tsx`). */
+export const beatenBlimp: { root: THREE.Object3D | null } = { root: null }
 
 const UP = new THREE.Vector3(0, 1, 0)
 const _line = new THREE.Vector3()

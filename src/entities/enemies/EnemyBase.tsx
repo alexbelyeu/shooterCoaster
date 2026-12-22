@@ -55,7 +55,7 @@ export interface EnemyProps {
   shoal?: Shoal
   /** Every shoal of the run (#1921): a swimming shark sets off any it comes near. */
   shoals?: readonly Shoal[]
-  /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a perch's height, `spawning/perch.ts`) instead of the terrain. */
+  /** Stands on this floor (a dark section's, `spawning/darkFloor.ts`, facing down it; or a height it hangs at: a perch's, `spawning/perch.ts`, or its formation's `up`) instead of the terrain. */
   floor?: EnemyFloor
   /** Game seconds after it mounts that it appears (a swarm's later group, #928; a break-out wave's member, #1382): hidden, no target and still until then. */
   after?: number

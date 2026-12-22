@@ -17,7 +17,9 @@ import {
 import { seedFromQuery } from '@/utils/rng'
 import { comboTime, gameTime } from '@/core/gameClock'
 import { markStartup } from '@/core/startupMarks'
+import { COMBO_MILESTONE_EVENT, milestoneReached } from '@/combat/comboMilestones'
 import { comboExpired, comboMultiplier, keptAliveAt, type FrenzyStage } from '@/combat/comboTiers'
+import { eventBus } from '@/core/EventBus'
 import { startPhaseFor } from './startPhase'
 import { resetLoad } from '@/core/loadProgress'
 import { NO_PICKUP, applyPickup, type PickupWeaponId, type WeaponState } from '@/combat/weapons/weaponTypes'
@@ -151,7 +153,7 @@ interface GameState {
   registerKill: () => void
   /** A hit that feeds the chain without a kill (a jelly's charging hit, #2073): counts in the combo, not in `kills`. */
   registerChainHit: () => void
-  /** A hit on an open boss weak point (#2170): restarts a live chain's window, as a kill does, without a link. */
+  /** A hit on an open boss weak point (#2170) or one that works a set piece (#2255): restarts a live chain's window, as a kill does, without a link. */
   keepChain: () => void
   resetCombo: () => void
 
@@ -261,6 +263,11 @@ function chained({ combo: { count, lastKillTime }, bestCombo }: Pick<GameState, 
   const now = comboTime()
   const next = comboExpired(count, lastKillTime, now) ? 1 : count + 1
   return { bestCombo: Math.max(bestCombo, next), combo: { count: next, multiplier: comboMultiplier(next), lastKillTime: now } }
+}
+
+function callMilestone(from: number, to: number) {
+  const milestone = milestoneReached(from, to)
+  if (milestone > 0) eventBus.emit(COMBO_MILESTONE_EVENT, milestone)
 }
 
 /** The per-run state a fresh store and every `startRun` begin from. */
@@ -462,8 +469,16 @@ export const useGameStore = create<GameState>()(
       },
       addWhipper: () => set((s) => ({ whippers: s.whippers + 1 })),
 
-      registerKill: () => set((s) => ({ kills: s.kills + 1, ...chained(s) })),
-      registerChainHit: () => set(chained),
+      registerKill: () => {
+        const from = get().combo.count
+        set((s) => ({ kills: s.kills + 1, ...chained(s) }))
+        callMilestone(from, get().combo.count)
+      },
+      registerChainHit: () => {
+        const from = get().combo.count
+        set(chained)
+        callMilestone(from, get().combo.count)
+      },
       keepChain: () =>
         set((s) => {
           const lastKillTime = keptAliveAt(s.combo.count, s.combo.lastKillTime, comboTime())

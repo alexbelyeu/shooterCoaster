@@ -3,7 +3,7 @@ import { createRng } from '@/utils/rng'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
-import { GEODE, GEODE_CENTRE, HALL, HALL_BOUNDS, HALL_COLORS, geodeRim } from './config'
+import { FLOOR_Y, GEODE, GEODE_CENTRE, HALL, HALL_BOUNDS, HALL_COLORS, geodeRim } from './config'
 
 // The Haunted Mine's rock shell (#1184): a lumpy superellipsoid seen from inside, its light baked once into its vertex
 // colours, so the whole cave is one unlit draw call with no runtime light.
@@ -141,17 +141,43 @@ function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLigh
   _rock.lerp(OCHRE, Math.max(0, Math.sin(cx * 0.0031 + Math.cos(cz * 0.0023) * 2.5) * Math.sin(cz * 0.0027 + cy * 0.004)) * 0.6)
   _lit.copy(AMBIENT).add(_tmp.copy(KEY_COLOR).multiplyScalar(Math.max(0, _n.dot(KEY))))
   _lit.add(_tmp.copy(BOUNCE).multiplyScalar(Math.max(0, -_n.y)))
+  addLights(cx, cy, cz, lights)
+  _rock.multiply(_lit)
+}
+
+/** Adds to `_lit` what `lights` throw on a face at (x, y, z) with normal `_n`. */
+function addLights(x: number, y: number, z: number, lights: readonly BakedLight[]): void {
   for (const l of lights) {
-    const lx = l.x - cx
-    const ly = l.y - cy
-    const lz = l.z - cz
+    const lx = l.x - x
+    const ly = l.y - y
+    const lz = l.z - z
     const d = Math.hypot(lx, ly, lz)
     if (d > l.reach) continue
     const facing = Math.max(0, (_n.x * lx + _n.y * ly + _n.z * lz) / d)
     const fall = 1 - d / l.reach
     _lit.add(_tmp.copy(l.color).multiplyScalar(l.strength * facing * fall * fall))
   }
-  _rock.multiply(_lit)
+}
+
+/** The side of the square the floor's baked light covers, centred on the origin like the hall. */
+export const FLOOR_MAP_SIZE = 4800
+
+/** What `lights` throw on the cave's floor (#2257), for `floorMaterial`: the lanterns' warm pools and the crystals' cold ones. Caller disposes. */
+export function buildFloorLight(lights: readonly BakedLight[]): THREE.DataTexture {
+  const texels = 128
+  const at = (i: number) => ((i + 0.5) / texels - 0.5) * FLOOR_MAP_SIZE
+  const data = new Uint8ClampedArray(texels * texels * 4)
+  _n.set(0, 1, 0)
+  for (let i = 0; i < texels * texels; i++) {
+    _lit.setScalar(0)
+    addLights(at(i % texels), FLOOR_Y, at(Math.floor(i / texels)), lights)
+    // Full at 9, brighter than any pool but the lamp room's
+    _lit.multiplyScalar(255 / 9).toArray(data, i * 4)
+  }
+  const map = new THREE.DataTexture(data, texels, texels)
+  map.magFilter = map.minFilter = THREE.LinearFilter
+  map.needsUpdate = true
+  return map
 }
 
 /**

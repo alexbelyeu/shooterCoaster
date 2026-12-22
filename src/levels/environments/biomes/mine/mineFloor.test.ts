@@ -31,11 +31,11 @@ describe("level 10's floor (#1840)", () => {
     for (const c of layout.carts) expect(rubble(c.x, c.z)).toBeLessThan(1)
   })
 
-  it('dresses the floor beside the ride with rubble, old rails and timber, off the rails and out of the lake', () => {
+  it('dresses the floor beside the ride with heaps of ore, off the rails and out of the lake', () => {
     const dressing: Beam[] = []
     floorDressing(table, dressing, [])
     expect(dressing.length).toBeGreaterThan(200)
-    expect(dressing.some((b) => b.iron) && dressing.some((b) => b.ore)).toBe(true)
+    expect(dressing.every((b) => b.ore)).toBe(true)
     for (const { a, b } of dressing) {
       for (const [x, , z] of [a, b]) {
         expect(index.near(x, z, 40), `beam at ${Math.round(x)}, ${Math.round(z)}`).toBe(false)

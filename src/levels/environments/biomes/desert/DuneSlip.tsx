@@ -70,17 +70,8 @@ function buildCornice(site: SlipSite, groundFn: HeightFunction): { lip: THREE.Bu
     crack.push(top, surfaceY(site, groundFn, top, v) + 1.5, v, bottom, surfaceY(site, groundFn, bottom, v) + 1.5, v)
   }
   const strip = (positions: number[], across: number) => {
-    const geo = new THREE.BufferGeometry()
+    const geo = new THREE.PlaneGeometry(1, 1, across - 1, LIP_SAMPLES)
     geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    const index: number[] = []
-    for (let k = 0; k < LIP_SAMPLES; k++) {
-      for (let j = 0; j < across - 1; j++) {
-        const a = k * across + j
-        const b = a + across
-        index.push(a, b, a + 1, a + 1, b, b + 1)
-      }
-    }
-    geo.setIndex(index)
     geo.computeVertexNormals()
     return geo
   }
@@ -169,12 +160,13 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
       radiusSq: DUNE_SLIP.hitRadius ** 2,
       onHit: () => {
         const s = state.current
-        if (!s.armed) return
+        if (!s.armed) return false
         s.armed = false
         s.registered = false
         age.current = 0
         unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
         sfx().duneSlip(placeSound(at))
+        return true
       },
     }
   }, [site, crestY])
