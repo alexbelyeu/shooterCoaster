@@ -105,7 +105,7 @@ const scorpionTail: WeakPointSpec[] = Array.from({ length: SCORPION_TAIL.segment
   phase: 0,
 }))
 
-/** Claws 5 and the stinger 9 (#1365), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger the final lift beside the sinkhole. The run ends on its fall (#2012). */
+/** Claws 5 and the stinger 8 (#1365), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger only the sinkhole beside the final lift (#2322). The run ends on its fall (#2012). */
 const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
 
 export const GIANT_SCORPION: BossSpec = {
@@ -117,7 +117,7 @@ export const GIANT_SCORPION: BossSpec = {
     scorpionClaw('claw-l'),
     scorpionClaw('claw-r'),
     ...scorpionTail,
-    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 },
+    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 8, score: 0, phase: 1 },
   ],
   endsRun: true,
 }

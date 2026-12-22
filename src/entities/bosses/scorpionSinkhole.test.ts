@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
-import { offSinkhole, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { FALL, fallLift, fallPitch, offSinkhole, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const D = 180 / Math.PI
 
@@ -35,14 +36,14 @@ describe('scorpionSinkhole', () => {
     expect(nearest).toBeGreaterThan(SINKHOLE.radius + SINKHOLE.lip + 20)
   })
 
-  it('puts the stinger ahead of the rider from the earliest dive (diveFromT) through the final lift to 53 s', () => {
+  it('puts the stinger ahead of the rider from the earliest dive (diveFromT) through the final lift to 51.5 s', () => {
     // The earliest the stinger can stand in the throat: the ride reaches `diveFromT` and the dive takes `diveS`.
     let diveAt = 0
     while (profile[Math.round(diveAt * rate)] / table.length < SINKHOLE.diveFromT) diveAt += 0.05
     expect(diveAt, 'the dive can start no sooner than the final lift').toBeGreaterThan(43)
     const perch = { x: 0, z: 0 }
     let worst = 0
-    for (let s = diveAt + SINKHOLE.diveS; s <= 53; s += 0.25) {
+    for (let s = diveAt + SINKHOLE.diveS; s <= 51.5; s += 0.25) {
       const { p, fx, fz } = at(s)
       sinkholePerch(perch, p.x, p.z, fx, fz)
       const dx = perch.x - p.x
@@ -67,7 +68,17 @@ describe('scorpionSinkhole', () => {
     expect(sinkholeOpen(0, -1)).toBe(0)
     expect(sinkholeOpen(SINKHOLE.openS, -1)).toBe(1)
     expect(sinkholeOpen(10, 0)).toBe(1)
-    expect(sinkholeOpen(10, SINKHOLE.collapseS)).toBe(0)
+    expect(sinkholeOpen(10, BOSS_KILL_HOLD_SECONDS), 'the hole is still there as the run ends').toBe(1)
+    expect(sinkholeOpen(10, FALL.goneS + SINKHOLE.collapseS)).toBe(0)
+  })
+
+  it('throws the beaten scorpion up, then drags it under, still going 1.5 s after the kill (#2322)', () => {
+    expect(fallLift(FALL.heaveS)).toBeCloseTo(FALL.up)
+    expect(fallLift(1.5)).toBeLessThan(fallLift(1))
+    expect(fallLift(1.5)).toBeGreaterThan(FALL.up - FALL.down)
+    expect(fallLift(FALL.goneS)).toBeCloseTo(FALL.up - FALL.down)
+    expect(fallPitch(0)).toBeGreaterThan(0)
+    expect(fallPitch(FALL.goneS)).toBeLessThan(-0.8)
   })
 
   it('shapes a funnel down to its depth, back to the ground at the mouth, a lip beyond', () => {
