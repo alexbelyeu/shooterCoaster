@@ -37,10 +37,8 @@ seed += instanceMatrix[3].xyz;
 vec3 dice = fract(sin(seed.yzx * 12.9 + seed.zxy * 78.2) * 437.5);
 float t = max(0.0, uFall - ${MEDUSA_DEFEAT.breakS} - 0.25 * dice.x);
 float turn = t * (dice.y - 0.5) * 9.0;
-mat2 tumble = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
 transformed -= aShard;
-transformed.yz = tumble * transformed.yz;
-transformed.xy = tumble * transformed.xy;
+transformed.yz = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * transformed.yz;
 transformed += aShard;
 #include <project_vertex>
 mvPosition += modelViewMatrix * vec4(seed * (0.05 * min(uFall, ${MEDUSA_DEFEAT.breakS}) + 2.0 * t * dice.z), 0.0);

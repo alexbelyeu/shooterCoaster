@@ -130,13 +130,15 @@ export default function Medusa(props: BossProps) {
       burst: false,
       gazeCued: false,
       breakCued: false,
-      open: SNAKE_SLOTS.map((): boolean | null => null),
+      open: [] as boolean[],
       leans: SNAKE_SLOTS.map(() => new THREE.Vector3()),
     }),
     [],
   )
 
   useEffect(() => {
+    // Her snakes' colours exist from the mount, so the warm-up compiles their shader with them.
+    spineRef.current?.setColorAt(0, _color)
     // The stone's crawl (#1627) frees the car when her stare breaks.
     resetCrawl()
     installRideDrag(stoneCrawl)
@@ -191,7 +193,7 @@ export default function Medusa(props: BossProps) {
     if (since < MEDUSA_DEFEAT.breakS || sim.burst) return
     sim.burst = true
     for (const y of MEDUSA_DEFEAT_BURST_YS) getExplosionPool()?.explode(_p.set(0, y, 30).applyMatrix4(root.matrixWorld), MEDUSA_CHALK_BURST_DEATH_STYLE)
-    eventBus.emit(CAMERA_TRAUMA_EVENT, DEFEAT_TRAUMA[0], DEFEAT_TRAUMA[1])
+    eventBus.emit(CAMERA_TRAUMA_EVENT, ...DEFEAT_TRAUMA)
   }, [sim])
 
   const pose = useCallback((root: THREE.Object3D, age: number, dt: number) => {
@@ -232,7 +234,7 @@ export default function Medusa(props: BossProps) {
       sim.placed = true
       // Under her chest, where the star's lower points are, so the cloud never hides her face.
       getExplosionPool()?.explode(_p.copy(HUB).addScaledVector(FACING, 40 * MEDUSA_SIZE).setY(HUB.y - 100 * MEDUSA_SIZE), MEDUSA_CHALK_BURST_DEATH_STYLE)
-      eventBus.emit(CAMERA_TRAUMA_EVENT, RISE_TRAUMA[0], RISE_TRAUMA[1])
+      eventBus.emit(CAMERA_TRAUMA_EVENT, ...RISE_TRAUMA)
     }
 
     _p.fromArray(MEDUSA_DEFEAT.crown).applyMatrix4(root.matrixWorld)
@@ -269,12 +271,12 @@ export default function Medusa(props: BossProps) {
         sim.gazeCued = true
         eventBus.emit('wave:announce', MEDUSA_GAZE.label)
         eventBus.emit(STONE_GAZE.event, STARE_RELEASE)
-        eventBus.emit(CAMERA_TRAUMA_EVENT, GAZE_TRAUMA[0], GAZE_TRAUMA[1])
+        eventBus.emit(CAMERA_TRAUMA_EVENT, ...GAZE_TRAUMA)
       }
       if (sinceBreak >= 0) releaseCrawl()
       if (sinceBreak >= 0 && since >= 0 && !sim.breakCued) {
         sim.breakCued = true
-        eventBus.emit(CAMERA_TRAUMA_EVENT, BREAK_TRAUMA[0], BREAK_TRAUMA[1])
+        eventBus.emit(CAMERA_TRAUMA_EVENT, ...BREAK_TRAUMA)
       }
       const broken = gazeBreak(sinceBreak)
       const reach = broken >= MEDUSA_GAZE.reach ? 0 : gazeReach(since)
@@ -309,7 +311,7 @@ export default function Medusa(props: BossProps) {
           sim.open[i] = open
           _color.copy(SNAKE_COLORS[i]).multiplyScalar(open ? OPEN_BRIGHT : SHUT_BRIGHT)
           for (let k = 0; k < N; k++) spine.setColorAt(i * N + k, _color)
-          if (spine.instanceColor) spine.instanceColor.needsUpdate = true
+          spine.instanceColor!.needsUpdate = true
         }
         retract(w.id, open && (grown < SNAKE_TARGET_GROWN || snakeShut(i, age, state.hp)))
         _a.subVectors(_camLocal, _a.fromArray(s.root)).normalize().toArray(_dir)
@@ -344,7 +346,7 @@ export default function Medusa(props: BossProps) {
         head.scale.setScalar((s.phase === CROWN ? CROWN_HEAD_SCALE : 1) * Math.max(0.001, Math.min(1, grown * 1.5)))
         if (alive && grown > 0.95 && !hissed && strikeLandsBetween(s, age - dt, age)) {
           hissed = true
-          eventBus.emit(CAMERA_TRAUMA_EVENT, STRIKE_TRAUMA[0], STRIKE_TRAUMA[1])
+          eventBus.emit(CAMERA_TRAUMA_EVENT, ...STRIKE_TRAUMA)
           sfx().kill(0, 'hiss', placeSound(part.getWorldPosition(_p)))
         }
       }
