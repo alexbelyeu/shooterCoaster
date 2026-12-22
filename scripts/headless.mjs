@@ -69,3 +69,39 @@ export async function launchBrowser(extraArgs = []) {
   })
   return browser
 }
+
+/** Wait until `n` more frames have rendered and at least `minMs` passed. */
+export async function waitFrames(page, n, minMs = 0) {
+  const start = Date.now()
+  const f0 = await page.evaluate(() => window.__SC_TEST__.frames)
+  await page.waitForFunction(
+    ([f, t, ms]) => window.__SC_TEST__.frames >= f && Date.now() - t >= ms,
+    [f0 + n, start, minMs],
+    { timeout: 120_000, polling: 100 },
+  )
+}
+
+/** A screenshot PNG drawn at `width` × `height`, as WebP at the best quality that fits `maxBytes` (encoded in the page). */
+export async function webpUnder(page, png, { width, height, maxBytes }) {
+  const out = await page.evaluate(
+    async ([b64, w, h, cap]) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${b64}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = h
+      const ctx = c.getContext('2d')
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(img, 0, 0, w, h)
+      for (const quality of [0.8, 0.72, 0.64, 0.56, 0.48]) {
+        const data = c.toDataURL('image/webp', quality).split(',')[1]
+        if (data.length * 0.75 <= cap) return { data, quality }
+      }
+      return null
+    },
+    [png.toString('base64'), width, height, maxBytes],
+  )
+  if (!out) throw new Error(`a ${width}x${height} WebP is over ${maxBytes / 1024} KB even at quality 0.48`)
+  return { webp: Buffer.from(out.data, 'base64'), quality: out.quality }
+}

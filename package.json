@@ -17,6 +17,7 @@
     "prod-check": "node e2e/prod-check.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "og": "node scripts/og-image.mjs",
+    "stills": "node scripts/world-stills.mjs",
     "review": "node scripts/rideReview.mjs",
     "review:table": "node scripts/reviewTable.mjs",
     "clip": "node scripts/clip.mjs",

@@ -5090,3 +5090,147 @@ branch and the verified look (21 Dec review, 54 and 56 s) are kept for that run.
 enough jungle room for the full maw on top of the lit passage, #2130 can come back in M4 without a raise.
 **Consequences:** level 8's finale keeps the flat olive face until M5 (or until #2151 frees room). That costs less than a
 pledge that gives way on the third ask. M5's jungle budget should allow for the full maw as built (~1.2 KB), not the bare one.
+
+## 2026-12-21 — A boss fight keeps the chain; its hits are not links (Builder, #2170)
+
+**Context:** The default player lost a 2×+ chain mid-fight on every level: weak-point hits were not kills, so the window ran out between parts.
+**Decision:** A hit on an open weak point restarts a live chain's window but adds no link (`keepChain`), and the chain's clock holds whenever the standing boss has no weak point open (`COMBO_HOLD.boss`, as #2128 did for its arrival). Counting each hit as a link would make a boss's hp a combo farm and move each level's score by its boss's hp. A hazard's `breakCombo` (a Yeti snowball let by, the Titan's surge) still breaks it.
+**Consequences:** Review scores rose 3–27% (the band check holds); the ride review exits 1 when the default player's chain lapses with the boss active.
+
+## 2026-12-21 — Ride shard `smokeSeconds` re-baselined from their own runs (Director, #2198)
+
+**Context:** Most level shards' `smokeSeconds` still came from the 7 Nov PR-depth runs. On main's last ten
+CI runs (20-21 Dec, `Smoke shard <name>` step time) the medians were level1 289, level3 226, level5 188,
+level7 389, level8 278, level9 309, level10 198 s against budgets of 240/180/180/210/180/180/180: every run
+warned and the green ones passed only on the slow-runner scaling (level8 failed run 50811393815 at 282 s).
+
+**Decision:** Apply #1148's rule (median of the shard's last ten CI runs on main, rounded up to 30 s) to the
+shards over budget: level1 300, level3 240, level5 210, level7 390, level9 330, level10 210. level8 240: its
+median less the ~40 s of falls shots PR #2197 moves to the nightly. level2 (140), level4 (167) and level6
+(337) are within budget and stay. `smokeRideMsPerFrame` is unchanged.
+
+**Consequences:** A shard warns again only when it grows past its current normal time. level8 warns until
+#2197 merges. level7's 390 is the largest step (it was 266 s on a normal runner on 18 Dec); a builder seeing
+it climb further should look at what level 7's shard does, not ask for another raise. `e2e/shardTime.test.ts`
+now pins level7's old 210 for the #1934 cases instead of reading the live budget.
+
+## 2026-12-21 — Week 10: M4 is a release candidate waiting on Alex; M5 "Ready to show" opens (Director, #2203)
+
+**Context:** Week 9 cleared the merge gate (#1829 stopped on 16 Dec) and landed ~200 PRs: every 7 Dec playtest note, both new bosses (the Kite Fortress, the Mine Wyrm), the Maelstrom, level 10's Echo without strobes, levels 8–10 on the pacing targets. The Director's playtest on `main` @ a874b288 passes the ride step on all ten levels. What M4 still lacks is Alex's: his replay verdict, theme picks for levels 8–10 (#1436), and the telemetry migrations for the phone criterion. Meanwhile real players (W50 metrics) finished 28 runs and 23 of them ended at 0★. And every budget sits at its ceiling: week 9 spent fifteen Director budget PRs on a few hundred bytes each.
+
+**Decision:**
+- M4 stays due 7 Jan, framed as a release candidate: Alex's sign-off is one `needs-alex` issue (#2203) listing what changed since 7 Dec. The studio keeps polishing and doesn't wait on it.
+- M5 "Ready to show" (GitHub milestone 4, due 31 Jan) opens now. Its exit criteria are in VISION.md: the first public post, a new player who gets it in 30 seconds and earns a star, and phones measured from real telemetry. The phone criterion moves from M4 to M5 if the migrations haven't run by 7 Jan.
+- Budgets: no raise this week. #2204 reclaims room (shared JS ≤ 520 KB gz, each world 1 KB under its budget) and lowers the ceilings to match. Until it lands, a polish PR pays for its bytes by trimming. A raise needs a player-visible reason the trim can't cover.
+- Stars: 1★ is calibrated to a weak player (`--hits 1` in the ride review) and 2★ to the default player, pinned by a test (#2206).
+
+**Consequences:** fewer budget PRs and churn, and room for M5's first-time-player work. The idea backlog in VISION.md is rewritten: its "Night Rides for levels 8 and 9" item had already shipped in #1298, so #2178 is closed.
+
+## 2026-12-21 — The build empties three's and postprocessing's shaders the game never uses (Builder, #2204)
+
+**Context:** Shared JS sat at 527.4 / 528 KB gz. Three's `WebGLPrograms` keeps every `ShaderLib` program and
+postprocessing's `blendFunctions` map keeps all ~30 blend shaders, whatever the game draws with, so tree-shaking
+can't drop them.
+**Decision:** `vite.config.ts`'s `minify-glsl` plugin empties, in builds only, the GLSL of three's toon, matcap,
+normal, dashed-line, sprite and shadow-catcher programs (`dropUnusedThreeChunks`) and of every postprocessing blend
+function but ADD, NORMAL and SRC (`dropUnusedBlendFunctions`), both in `scripts/glslMinify.mjs`. Each throws if a
+three / postprocessing upgrade moves what it cuts. `scripts/shaderCuts.test.ts` fails if `src/` starts using one of
+those materials or another blend function. Also: `build.target` lost its `es2020` entry, which made esbuild lower
+class fields to `__publicField` calls in every browser; and `use-sync-external-store/shim/with-selector` aliases to
+the non-shim build (React 19 has `useSyncExternalStore`). Together: shared JS 527.4 -> 525.2 KB gz, startup 319 -> 317.
+**Consequences:** Using `MeshToonMaterial`, `MeshMatcapMaterial`, `MeshNormalMaterial`, `LineDashedMaterial`,
+`Sprite`, `ShadowMaterial` or a new `BlendFunction` means removing it from the cut list in `glslMinify.mjs` in the
+same PR (the test says so). `npm run dev` is unaffected (the plugin is build-only).
+
+## 2026-12-21 — Mine flash fade 0.8 s -> 1.2 s (Builder, #2200)
+
+Once shot flashes age on the level step under the stepper (#2200), level10's pacing step read 12-13 flicker spikes against a ceiling of 11 (the old wall-clock aging hid them). The cave's `flashFade` goes from 0.8 to 1.2 s so a 0.5 s step no longer drops the glow back inside one step: pacing step 13 -> 9 locally, seed 1337. No budget changed.
+
+## 2026-12-21 — Stars on one scale with the combo in it: 0.08 / 1.4 / 4 × maxScore (builder, #2206)
+
+**Context:** W50: 23 of 28 real finishes ended at 0★. Thresholds were 20-30% / 50-60% / 80-90% of `maxScore`, clamped at 1, while a run's score carries the combo (up to 5x) and `maxScore` is the base. The ride review (seed 1337) put the weak player (`--hits 1`) at 0.56-1.15x `maxScore` and the default one (3 hits/s) at 2.7-3.5x: both already 2★-3★, so the stars said nothing about the combo and the first star sat above what real first runs score.
+**Decision:** one rule for every level, `scoring.ts` `STAR_SHARES`, unclamped: 1★ at 0.08 (under a player who hits a quarter of every wave and never chains; level 3 is the floor, 0.09, its jelly charge bonuses being much of its `maxScore`), 2★ at 1.4 (between the review's weak and default players), 3★ at 4 (over the default player; ~80% of a perfect run at 5x, so it asks for more kills and a kept 5x through the bonuses). Rejected: per-level tuned thresholds (the ten levels' measured shares fit one rule with margin, and one number per level drifts as rosters change); a `maxScore` that counts an expected combo (moves the leaderboard limits and `api/_lib/levelLimits.ts`); keeping the clamp (no threshold under 1 can keep the default player off 3★).
+**Consequences:** points, combo and `maxScore` are unchanged, so the leaderboards are too. Saved stars are stored, not recomputed: nobody loses a star, a Night Ride or the Boss Rush / Grand Tour ticket already earned, but new 3★ runs (which open those) are much harder than the old 0.9x. A run of exactly `maxScore` now shows 1★. `LevelRegistry.test.ts` `REVIEWED` holds the measured shares: re-measure with `npm run review -- --level <id> [--hits 1]` (it prints `stars:`) when a roster or scoring changes.
+
+## 2026-12-21 — The UI's fades run on the Web Animations API, not framer-motion's animation features (Builder, #2213)
+
+**Context:** #2213 asked for shared JS ≤ 520 KB gz (525.3 on main). framer-motion's `domAnimation` features (the lazy
+`motionFeatures` + `MainThreadAnimation` chunks, ~18 KB gz) plus its `m` / `LazyMotion` / `MotionConfig` code at startup
+drove a dozen opacity fades and short slides, and the late-loading features caused #367 / #938's stuck presences.
+
+**Decision:** `src/ui/Animated.tsx` plays each element's enter, rest changes and exit with `element.animate()` and framer's
+ease curves by name; framer-motion stays only for `AnimatePresence` (its presence bookkeeping, which `Animated` completes).
+Shared JS 525.3 → 501.1 KB gz, startup 317 → 310.7; budgets lowered to 502 / 312 / 810.
+
+**Consequences:** Don't bring back `m.*` elements or `LazyMotion`: a new animated UI element is an `Animated` (or CSS).
+Under reduced motion the caller drops the translate (framer skipped positional values; opacity, scale and blur still play).
+The Web Animations fades follow the document clock, so `npm run clip`'s fake clock no longer steps them frame by frame.
+
+## 2026-12-21 — level7 flicker ceiling 17 → 20; jungle chunk stays at 33 KB (Director, #2218)
+
+**Context:** #2211 makes the pacing run deterministic (PR #2219). Two budgets then read over: level 7's
+`flickerSpikesMax` (bottom 4/8 reads 18 every run, seed 1337; main read 16 with random spark jitter) and
+`worldChunkGzipKB.jungle` (33,814 B against 33,792, 22 B over, from three small time reads in the jungle chunk).
+**Decision:** level7 `flickerSpikesMax` 17 → 20: most of the region's spikes are the track's crossbeams under the
+camera lining up every other 0.5 s step at 37–40 s, ride geometry aliasing at the step rather than a flicker a rider
+sees, and a deterministic run no longer needs the ×1.5 jitter margin, so 18 + 2 for CI's browser. The jungle raise is
+**refused**: 2026-12-20 (#2041) made 33 the jungle chunk's last raise for M4, and 22 B is a trim, not a budget. #2219
+funds it inside world-jungle in the same PR (a dead branch, a duplicated constant or string, a shared helper).
+**Consequences:** level 7 fails again only if a real flicker adds 3 spikes to a region. If the crossbeam aliasing
+should stop counting, that is a `scripts/flicker.mjs` change, not another raise. Jungle work keeps funding itself.
+
+## 2026-12-21 — Minified chunks name their imports and exports by the shared name (builder, #2222)
+
+**Context:** Every world chunk needs 1 KB gz of room under its budget. A chunk's import and export lists read `import{de as a,a0 as i}`: random letter pairs, 0.6-1.0 KB gz of each world.
+**Decision:** After Vite's terser, `linkNamesPlugin` (`vite.config.ts`, `scripts/linkNames.mjs`) mangles each chunk once more, names only, with the shared one- or two-letter names fixed, so most entries become `de,a0`. Worlds are 96-435 B gz smaller.
+**Consequences:** It must stay an *output* plugin: Vite's terser runs after every ordinary plugin and would pick its own names again. Measured and not built: mangling the game's own property names (360-650 B a world for every name found only in `src/`, 84-378 B for names found only in biome, boss and enemy code). A name read through a computed key, saved or sent would break only in builds, so that needs its own decision.
+
+## 2026-12-21 — Builds shorten the shaders' local names (Builder, #2222)
+**Context:** The world chunks need ~1 KB gz each back. Shader literals ship with their locals' names as written, which the JS minifier can't touch.
+**Decision:** `scripts/glslMinify.mjs` renames parameters and locals to one lower-case letter, only inside a whole function or bare block and only when nothing outside it can mean the name. Lower case only: postprocessing's tone mapping defines `A` to `F` as macros. `f`, `glslVec3`, `glslColor` and `glslLinear` in a `${…}` are taken to return plain numbers or colours, so never give those names to a helper that returns shader code reading a local.
+**Consequences:** Shared JS and every world shrink (up to ~200 B gz a world). A shader error from a build names the short locals; the dev server keeps the source's names. A code patch that searches a game shader's text for a local's name won't find it in builds.
+
+## 2026-12-21 — Builds swap `const` for `let` inside functions, and terser keeps calls (builder, #2222)
+
+**Context:** Every world chunk needs 1 KB gz of room under its budget, and the source cuts left are small ones.
+**Decision:** `vite.config.ts` turns `const` declarations inside functions into `let` before terser (`scripts/constToLet.mjs`), so terser joins them and gzip meets one keyword; terser runs three passes instead of two and `inline: 1` (a helper with arguments stays a call). Total JS is 3.4 KB gz smaller, each world 81-273 B.
+**Consequences:** Module-level `const`s stay on purpose: swapping them too saves another 0.4 KB, but V8 folds a module-level `const` into hot code and reloads a `let`, and three's matrix maths ran ~10% slower in Node 22 (30.5 against 27.8 ms, 7 runs each; the function-level swap measured the same as no swap). Don't widen the swap to them to win bytes. Also measured and not worth doing: turning function declarations into arrows (every world bigger), sorting import lines (-40..+43 B a world).
+
+## 2026-12-21 — World chunk budgets 0.5–1 KB lower, in half-KB steps (Builder, #2222)
+
+**Context:** #2222's six slices took every world's chunk at least 1.0 KB gz under its `worldChunkGzipKB` budget.
+Left where they were, the ceilings would let the bytes creep back.
+**Decision:** each world's budget is main's measure plus 0.5 KB, rounded up to the next half KB (volcanic 30 → 29, the
+other nine down 0.5); `jsTotalGzipKB` follows as the sum, 810 → 804.5. Whole KB would have left most worlds where they were.
+**Consequences:** a world has 0.5–0.8 KB of room, so new set pieces still trim to pay for themselves. Raising one
+stays the Director's call. PR #2248 (desert) measures 26.45 KB with main merged, 56 B under the new 26.5.
+
+## 2026-12-22 — Every hit on a boss pays, most of the reward stays on the kill (Builder, #2252)
+
+**Context:** A weak point paid only when it broke and most bosses' last part had no points, so the score stood still for seconds in the finale.
+**Decision:** Half of a part's points are paid over its hits and the rest on its break; a quarter of the boss's reward is paid over the hits on parts with no points of their own and the rest on the kill (`HIT_SHARE`). `bossMaxScore`, `maxScore` and the server limits don't move. Half the reward over the hits was tried first: the weak reviewed player, who never beats level 2's boss, scored 1.34x `maxScore` there, inside the 1.1 margin under the second star (1.4x); at a quarter it is 1.25x.
+**Consequences:** A player who runs out of time on a boss keeps what they shot: the weak reviewed player gained up to 0.1x `maxScore` over the last recorded figures, and no reviewed player's stars changed. Hits are still no combo links (#2170).
+
+## 2026-12-22 — A stalled load and a lost WebGL context recover by reloading into the ride (builder, #2254)
+
+**Context:** The browser answers every `import()` of a URL with the request already in flight, so a hung chunk can't be asked for again from the same page. three re-creates its GPU objects after a restored context, but what was rendered once into a target (the baked sky environment) is gone.
+**Decision:** Try again and Reload both reload the page; `app/rideAgain.ts` leaves the run in sessionStorage and the new page starts it. The lost-graphics board stays up even if the browser restores the context.
+**Consequences:** No in-page retry or context-restore path to maintain. A run lost mid-play starts from its beginning, and the new page is silent until the first press unlocks audio.
+
+## 2026-12-22 — A hit that works a set piece keeps the chain; it is not a link (Builder, #2255)
+
+**Context:** Cutting level 8's rope bridge took about a second of fire and cost the default player a 70 chain.
+**Decision:** A `kind: 'prop'` target's `onHit` returns whether the hit worked the set piece, and `processHit` restarts a live chain's window on true, as a boss's open weak point does (#2170), with no link added. The return value is required by the type because "still registered" isn't enough: a prop can be registered while shut, and the mammoth's ice takes several hits.
+**Consequences:** Level 8's review holds its chain through the bridge (13160 to 13325); level 2 doesn't move and level 6 barely does (13762 to 13834). On level 5 the longer chain changes which enemies the model player leaves standing, which put its bunching p90 at 3 against a ceiling of 2, so its exit-hole ember columns and last two golem lines stand wider (same enemies, same times); its review goes from 10338 to 11776 with the kept chain, and to 14439 with the wider waves, which no longer lose the chain at 37.4 s. The two `kind: 'bonus'` targets that score nothing (Ring the Bell's pad, the sluice glyph) still neither link nor keep the chain.
+
+## 2026-12-22 — The Golden Blimp's prize balloons count in level 1's maxScore; its gas cells take 8 hits (builder, #2256)
+
+**Context:** Level 1 ended on 5.6 s with nothing to shoot, and the blimp was out of sight for 1.9 s before the tow.
+**Decision:** The 16 prize balloons (15 points each) are in `maxScore` (3749 to 3989), as level 9's crates are, so three stars ask for some of them. The gas cells show about 0.8 s earlier, as the grapple comes down, and take 8 hits instead of 7, so the pacing player still beats the blimp within `afterBossSecondsMax` of the run's end.
+**Consequences:** A rider who never beats the blimp can't reach those 240 points, as with its 400 reward. The park chunk paid for the balloons by turning option objects (the striker's and the hatch target's sizes, the crippled blimp's sink) into plain constants, which terser inlines.
+
+## 2026-12-22 — The Yeti's first snowball warns; brutes stop throwing as it comes (Builder, #2261)
+
+**Context:** Level 4's chain broke at 41.3 s of the default review, two seconds into the Yeti's fight. #2261 blamed its first snowball, but the review's new `smears` count shows it was a snowman thrown by a brute left over from the last wave, hidden behind the snow until it landed; the Yeti's first ball came at 45 s.
+**Decision:** Brutes start no throw from the Yeti's tell on (`THROWING.held`), so its opening ball is the first thing thrown in the fight. That ball is slower, bigger and flown down the middle of the view, and the first ball let by (whichever it is) splats without breaking the chain. The fight's skuas come past the Yeti, not in front of it, so a player's nearest mark is still the Yeti.
+**Consequences:** The default player keeps its chain to the end, so level 4 scores 11,935 (was 9,358), under the median level's 12,960; its share of `maxScore`, 3.39, is the median's. Later skua waves outlive the fight and break `afterBossSecondsMax`.

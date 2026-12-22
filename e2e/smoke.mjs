@@ -108,6 +108,7 @@ import { FLICKER_PROBE, flickerGate, flickerProblems, flickerSummary, sceneFlick
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
+import { copyProblems, watchAnswer } from './shareAnswer.mjs'
 import { runStep } from './runStep.mjs'
 import { loadStallCheck } from './loadStall.mjs'
 import { gotoPage } from './gotoPage.mjs'
@@ -1635,40 +1636,6 @@ async function scoreCardProblems(page, prefix, fileName, { photo = false } = {})
     sizes[size] = { bytes: png.length }
   }
   return { problems, sizes }
-}
-
-/** Watches the share menu for share item `target`'s answer to its next click, from before the click (#464): the share
- *  anchor's `data-answer` (`<target> copied|failed <n>`), which stays after the plate's 2 s "Copied!", and the plate's
- *  label in that same commit (#2055: a slow runner's look for the 2 s label missed it while the copy had worked).
- *  The returned wait gives `{ ok, label }`, or null when the click got no answer in `timeout` ms. */
-async function watchAnswer(page, target) {
-  await page.evaluate((t) => {
-    const anchor = document.querySelector('.share-anchor')
-    const answers = (window.__SC_SHARE_ANSWER__ ??= {})
-    answers[t] = null
-    if (!anchor) return
-    const before = anchor.dataset.answer
-    const observer = new MutationObserver(() => {
-      const a = anchor.dataset.answer
-      if (a === before || !a?.startsWith(`${t} `)) return
-      answers[t] = { ok: a.split(' ')[1] === 'copied', label: document.querySelector(`.share-menu [data-target="${t}"]`)?.textContent ?? null }
-      observer.disconnect()
-    })
-    observer.observe(anchor, { attributes: true, attributeFilter: ['data-answer'] })
-  }, target)
-  return (timeout) =>
-    page.waitForFunction((t) => window.__SC_SHARE_ANSWER__[t], target, { timeout, polling: 100 }).then((h) => h.jsonValue(), () => null)
-}
-
-/** Which half of a watched copy went wrong (#2055): no answer, a failed copy, a plate not reading "Copied!", or (with
- *  `want`) the clipboard. */
-function copyProblems(label, answer, timeout, clip, want) {
-  const clipboard = want === undefined ? '' : ` (clipboard ${clip === want ? 'right' : JSON.stringify(clip)})`
-  if (!answer) return [`${label}: the click got no answer in ${timeout / 1000} s${clipboard}`]
-  if (!answer.ok) return [`${label}: the copy failed, its plate read ${JSON.stringify(answer.label)}${clipboard}`]
-  if (answer.label !== 'Copied!') return [`${label}: copied, but its plate read ${JSON.stringify(answer.label)}, not "Copied!"`]
-  if (want !== undefined && clip !== want) return [`${label}: clipboard ${JSON.stringify(clip)}, expected ${JSON.stringify(want)}`]
-  return []
 }
 
 /** #271: the share menu (every target, in the viewport, off the other buttons, keyboard); never clicks a network link,
@@ -4123,6 +4090,18 @@ async function levelSelectCheck(page, levels) {
   if (!(await waitVisible(page, '.level-select-back'))) problems.push('level select never appeared')
   await page.waitForTimeout(800) // fade-in
   await waitFrames(page, 2, { maxMs: 10000 })
+  // #2249: each open card shows its world's own frame; a boarded one keeps the drawn postcard. (The Daily Run's ticket hides its picture at this size.)
+  await page
+    .waitForFunction(() => [...document.querySelectorAll('.level-card[data-level] .level-postcard-still')].every((i) => i.complete), null, { timeout: 10000 })
+    .catch(() => {})
+  const wrongStills = await page.evaluate(() =>
+    [...document.querySelectorAll('.level-card[data-level]')].flatMap((c) => {
+      const open = c.dataset.locked !== 'true'
+      const shown = (c.querySelector('.level-postcard-still')?.naturalWidth ?? 0) > 0
+      return open === shown ? [] : [`${c.dataset.level} (${open ? 'open' : 'boarded'}) shows ${shown ? 'one' : 'none'}`]
+    }),
+  )
+  if (wrongStills.length) problems.push(`world pictures: ${wrongStills.join(', ')}`)
   await page.screenshot({ path: path.join(OUT, 'levelSelect.png'), timeout: SHOT_TIMEOUT })
 
   const layout = await page.evaluate(() => {

@@ -1,3 +1,4 @@
+import { existsSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from '@/levels/LevelRegistry'
 import type { ScoreEntry } from '@/types/game'
@@ -15,6 +16,7 @@ import {
   totalStars,
   wallColumns,
   withPreviewWorlds,
+  worldStill,
   type CardRect,
   type LevelSelectSource,
 } from './levelSelectModel'
@@ -253,5 +255,13 @@ describe('the board wall at ten worlds (#1191)', () => {
     const cards = buildLevelCards(wall, { c: entry('c', 10, 1) }, (id) => levels.some((l) => l.id === id), {})
     expect(cards.slice(3).map((c) => [c.unlocked, c.unlockedBy])).toEqual([[false, 'Charlie'], [false, 'World 4']])
     expect(withPreviewWorlds(levels, 0)).toEqual(levels)
+  })
+})
+
+describe('worldStill', () => {
+  it.each(getAllLevels().map((l) => l.id))('%s has its picture in public/ (missing? `npm run build && npm run stills -- --only <id>`)', (id) => {
+    const file = `public${worldStill(id)}`
+    expect(existsSync(file)).toBe(true)
+    expect(statSync(file).size).toBeLessThanOrEqual(32 * 1024)
   })
 })
