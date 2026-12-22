@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { Vector3, type BufferGeometry } from 'three'
 import { HALL, PIT, toWorld } from './blockout'
 import { GYM_SCALE } from './scale'
-import { WALL_TOP, gymFloor } from './config'
-import { buildHall } from './hallGeometry'
+import { HEADWALL_FACE, gymFloor } from './config'
+import { buildHall, holdGeometry } from './hallGeometry'
 import { rides } from './rides'
 import { goldenTargetPosition, GOLDEN_TARGET_HIT_RADIUS } from '@/entities/enemies/goldenTarget'
 import { RUN_SECONDS } from '@/levels/pacing'
@@ -36,12 +36,16 @@ describe('the Climbing Gym hall', () => {
     }
     expect(bad).toBe(0)
     expect(outside).toBe(0)
-    const holdTriangles = hall.holds.matrices.length * 20
+    const holdTriangles = hall.holds.matrices.length * triangles(holdGeometry())
     expect(triangles(hall.solid) + triangles(hall.light) + triangles(hall.glass) + holdTriangles).toBeLessThan(120_000)
   })
 
   it('paints every vertex', () => {
     expect(hall.solid.attributes.color.count).toBe(hall.solid.attributes.position.count)
+  })
+
+  it('draws no hold face that looks into its wall', () => {
+    expect(triangles(holdGeometry())).toBe(12)
   })
 
   it('studs the climbing faces with holds', () => {
@@ -59,7 +63,7 @@ describe('the Climbing Gym hall', () => {
     for (let i = 0; i < p.count; i++) nearest = Math.min(nearest, point.fromBufferAttribute(p, i).distanceTo(spot))
     for (const m of hall.holds.matrices) nearest = Math.min(nearest, point.setFromMatrixPosition(m).distanceTo(spot))
     expect(nearest).toBeGreaterThan(GOLDEN_TARGET_HIT_RADIUS)
-    expect(toWorld({ x: 0, y: 0, z: HALL.d - WALL_TOP.headwall.face }).z).toBeGreaterThan(spot.z + GOLDEN_TARGET_HIT_RADIUS / 2)
+    expect(toWorld({ x: 0, y: 0, z: HALL.d - HEADWALL_FACE }).z).toBeGreaterThan(spot.z + GOLDEN_TARGET_HIT_RADIUS / 2)
   })
 
   it("gives the solid its faces' normals, wound to face out: its sky light is read per vertex (#1153)", () => {

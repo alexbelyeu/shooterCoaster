@@ -33,8 +33,9 @@ describe('gym walls', () => {
 
   it('have perches: the roof deck over Alaska’s top (#948), facing down inside the hall, and the cave’s boulder walls (#2141)', () => {
     const perches = GYM_WALLS.filter((w) => w.perch)
-    expect(perches.map((w) => w.id)).toEqual(['roof-alaska', 'b-training', 'b-training-n'])
-    const [roof, back, north] = perches
+    expect(perches.map((w) => w.id)).toEqual(['roof-alaska', 'north-piers', 'b-training', 'b-training-n'])
+    const [roof, piers, back, north] = perches
+    expect(cross(piers.right, piers.up).x).toBe(1)
     expect(cross(roof.right, roof.up)).toEqual({ x: 0, y: -1, z: 0 })
     expect(roof.origin.y).toBe(HALL.h * GYM_SCALE)
     for (const [u, v] of [[0, 0], [roof.width, roof.height]]) {

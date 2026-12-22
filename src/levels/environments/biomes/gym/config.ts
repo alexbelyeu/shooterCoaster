@@ -148,16 +148,10 @@ export const MURALS = {
   ],
 }
 
-/** The top of the wall the car passes at 25–31 s (#2296), blockout metres: the headwall's `face` stands proud of the maroon steel and behind the golden target. */
-export const WALL_TOP = {
-  paint: ['#2f6db5', '#e8eae5', '#f2c230', '#1f8f8a', '#d9822b', '#5b55b0'],
-  headwall: { x0: 0.5, x1: 40.5, y0: 17.6, y1: HALL.h - 0.4, face: 0.7 },
-  roof: { x0: 0.5, x1: 44, z0: 26, z1: HALL.d - 0.8 },
-  piers: { y0: 12.6, y1: 20.6, paint: ['#2f6db5', '#d9822b', '#1f8f8a', '#5b55b0'] },
-  banner: { z: 29.5, y: 21.75, pixel: 0.34, cloth: '#1d1d1f', ink: '#f2c230' },
-  nearFrom: 14,
-  ropes: [3.5, 9.5, 14, 19.5, 27, 31],
-}
+/** Metres the headwall over the west rope walls (#2296) stands off the hall's wall: proud of the maroon steel, behind the golden target. */
+export const HEADWALL_FACE = 0.7
+/** Its panels' paint, the roof climb's and the north wall's piers'. */
+export const HEADWALL_PAINT = ['#2f6db5', '#e8eae5', '#f2c230', '#1f8f8a', '#d9822b', '#5b55b0']
 /** The sign's letters, a pixel a character. */
 export const BANNER_ART = [
   '### ### #   # ##    # ###',
