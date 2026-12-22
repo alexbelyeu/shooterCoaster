@@ -1,5 +1,5 @@
 import { clamp01, inWindow, smooth, windowCycle } from './bossCycle.hot'
-import type { Point3 } from './bossProjectile.hot'
+import type { LobFlight, Point3 } from './bossProjectile.hot'
 import type { PerchConfig } from './scorpionMotion.hot'
 import { YETI_BODY } from './bossBodies'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
@@ -46,6 +46,24 @@ export const YETI_THROW = {
 } as const
 
 export const THROW_S = YETI_THROW.windupS + YETI_THROW.followS
+
+/**
+ * Its opening throw is a fair warning (#2261): wound up twice as long as the rest, slower and bigger, and flown down the middle
+ * of the view at the rider, not past their side. It starts `readyS` into the rise, and the Yeti stays on
+ * its first ridge until it has thrown: a lope then put the first ball off until after the first roar, 5 s in.
+ */
+export const YETI_WARNING = {
+  ...YETI_THROW,
+  windupS: 1.1,
+  flightS: 3,
+  arc: 120,
+  side: 0,
+  drop: 0,
+  overshoot: 0,
+  scale: 1.7,
+  centredBy: 0.5,
+  readyS: 0.3,
+} as const satisfies LobFlight & Record<string, number>
 
 export const YETI_RISE = {
   /** More than its ~900 height: it climbs up from behind the ridge. */
@@ -160,9 +178,8 @@ export function throwArmAlive(preferred: number, leftAlive: boolean, rightAlive:
 }
 
 /** −1 wound up behind the head … 0 rest … +1 thrown forward. */
-export function throwSwing(u: number): number {
-  const T = YETI_THROW
-  if (u <= 0 || u >= THROW_S) return 0
+export function throwSwing(u: number, T: { windupS: number; followS: number } = YETI_THROW): number {
+  if (u <= 0 || u >= T.windupS + T.followS) return 0
   if (u < T.windupS) return -smooth(u / (T.windupS * 0.8))
   const v = (u - T.windupS) / T.followS
   return v < 0.25 ? -1 + 2 * smooth(v / 0.25) : 1 - smooth((v - 0.25) / 0.75)

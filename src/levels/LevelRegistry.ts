@@ -23,6 +23,13 @@ function skuas(waveLabel?: string, count = 8): PacedWave {
   return { type: 'skua', count, waveLabel, formation: 'ring', formationOrigin: { ahead: 600, side: 200, up: 120 }, formationSpread: 1.25, weight: 2 }
 }
 
+/**
+ * The Yeti's skuas (#2261): four every two seconds of the first half of its fight, something else to shoot (later ones outlived it and held up the run's end). Out
+ * past it, not before it, so it stays the nearer mark and its fists are not hidden behind them; they fly in for ~1.5 s.
+ */
+const YETI_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 1500, side: 0, up: 250 }, formationSpread: 3 }
+const YETI_SKUAS_AT = [41, 43, 45]
+
 /** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
 const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
 
@@ -350,14 +357,14 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 88 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2820 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3340
+    maxScore: 24 * 15 + 100 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 3000 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3520
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
     // brutes. The shelf break (#1384): at the airtime crest the ice shelf cracks into floes and black water for the rest of the run.
     mechanics: { mammoth: true, shelfBreak: true },
     // The ride kit's (#866, `arcticTrack.ts`).
-    ...withLastWave(paceLevel({
+    ...withWavesAt(withLastWave(paceLevel({
       waves: [
         // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
         // wheeling in front of the chain lift (#1060), scouts to the crest, snowmen thawing out of the ice cave's walls, skuas out of it,
@@ -398,7 +405,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'yeti',
     }),
     // Throws allies (#1609): snowmen among the brutes, for them to hurl at the car (`bruteThrow.hot.ts`).
-    { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }),
+    { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }), YETI_SKUAS_AT, YETI_SKUAS),
     starThresholds: STAR_SHARES,
     // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
     combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },

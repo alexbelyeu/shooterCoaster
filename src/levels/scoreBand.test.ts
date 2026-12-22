@@ -95,11 +95,12 @@ describe('final score band (#2073)', () => {
     expect(finalBandProblems(after)).toEqual([])
   })
 
-  it('passes all ten reviews once level 5 keeps its chain into the Titan (#2258, 22 Dec)', () => {
+  it('keeps Antarctica, whose chain now lasts through the Yeti, in the band and no higher than the median score (#2261, with level 5 keeping its chain, #2258, 22 Dec)', () => {
     const after = runs({
-      level1: [11830, 3749], level2: [12595, 3705], level3: [15801, 4958], level4: [9358, 3340], level5: [13324, 3830],
-      level6: [13834, 3971], level7: [11645, 3985], level8: [13325, 3755], level9: [12410, 3580], level10: [14080, 4725],
+      level1: [11830, 3749], level2: [12595, 3705], level3: [15801, 4958], level4: [11935, 3520], level5: [13324, 3830],
+      level6: [13707, 3950], level7: [11955, 3985], level8: [13325, 3755], level9: [12410, 3580], level10: [14080, 4725],
     })
     expect(finalBandProblems(after)).toEqual([])
+    expect(bandShares(Object.fromEntries(Object.entries(after).map(([id, r]) => [id, r.score]))).level4).toBeLessThanOrEqual(1)
   })
 })
