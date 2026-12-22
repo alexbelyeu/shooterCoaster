@@ -23,7 +23,7 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, firstRiseHeld, standGround, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, holdPlant, type StrikePlant, type FootStep, type Perch, type PerchInput,
+  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, firstRiseHeld, standGround, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, holdPlant, NARROW, standNarrow, type StrikePlant, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider, lookSlope, riderLook } from './bossAim.hot'
@@ -39,6 +39,7 @@ const FOLLOW_TAU = 1
 const STUB_FOLLOW_TAU = 0.35
 /** Planted for a strike (`plantStrike`) it keeps up with the rider's look closely. */
 const PLANT_FOLLOW_TAU = 0.12
+const NARROW_FOLLOW_TAU = 0.25
 const TURN_TAU = 0.6
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
@@ -87,11 +88,15 @@ function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: n
 
 const _wp = new THREE.Vector3()
 
-/**
- * One of its live, open weak points of this phase inside the rider's frame, no dune between: what the rider can shoot
- * (#937). Not one shut between strikes (#1059): a raised tail over a dune with the open claws behind it is a fight the
- * rider can't touch until the next strike.
- */
+const isNarrow = (camera: THREE.Camera) => (camera as THREE.PerspectiveCamera).aspect < NARROW.aspect
+
+/** The turn has nearly brought the sinkhole into an upright phone's view: it is in it once the dive is over. */
+function sinkholeAhead(camera: THREE.Camera, groundFn: HeightFunction): boolean {
+  _seen.set(SINKHOLE.x, groundFn(SINKHOLE.x, SINKHOLE.z), SINKHOLE.z).project(camera)
+  return _seen.z < 1 && Math.abs(_seen.x) < 1.1
+}
+
+/** What the rider can shoot (#937): a live, open weak point in the frame, no dune between; one shut between strikes doesn't count. */
 function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: BossFrame, strike: number): boolean {
   const { parts, state } = frame
   // By index, not `for…of parts`: that allocates an iterator and an entry array per weak point every frame (hard rule 8).
@@ -106,6 +111,31 @@ function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: Bo
     if (pointInFrame(camera, groundFn, _wp.x, _wp.y + wps[i].radius, _wp.z, WEAK_POINT_NDC)) return true
   }
   return false
+}
+
+/** How far the middle of its open weak points is from its body (at `x`, `z`) on the rider's look: `lean` right, `reach` on. */
+function openMiddle(out: { lean: number; reach: number }, frame: BossFrame | null, strike: number, x: number, z: number): void {
+  out.lean = 0
+  out.reach = 0
+  if (!frame) return
+  const { parts, state } = frame
+  const wps = state.spec.weakPoints
+  const phase = currentPhase(state)
+  let n = 0
+  let dx = 0
+  let dz = 0
+  for (let i = 0; i < wps.length; i++) {
+    if (state.hp[i] <= 0 || wps[i].phase !== phase || scorpionPartShut(wps, state.hp, i, strike)) continue
+    const part = parts.get(wps[i].id)
+    if (!part) continue
+    part.getWorldPosition(_wp)
+    dx += _wp.x - x
+    dz += _wp.z - z
+    n++
+  }
+  if (n === 0) return
+  out.lean = (dz * riderLook.x - dx * riderLook.z) / n
+  out.reach = (dx * riderLook.x + dz * riderLook.z) / n
 }
 
 /** A live tail segment in the middle of the rider's view, no dune between; true when tail and claws no longer take turns. */
@@ -253,6 +283,9 @@ export default function GiantScorpion(props: BossProps) {
       /** It has burst out on the bare stub. */
       stubbed: false,
       turn: 0,
+      /** `openMiddle`. */
+      lean: 0,
+      reach: 0,
       lookYaw: 0,
       tell: 0,
       nextPuff: 0,
@@ -280,19 +313,40 @@ export default function GiantScorpion(props: BossProps) {
     [input, camera, groundFn, sim],
   )
 
-  /** Keeps a clear perch ahead of the rider; once it has one it stays put when every slot is blocked. True when it should
-   * burrow and burst out again at a new perch: none of its exposed weak points has been in the rider's frame for
-   * `BURROW_AFTER_S` and a slot in the frame, against the rider's look as it is now, is clear (#937: on level 2's final
-   * stretch the view turns faster than it can scuttle after it, and a late fight spent the rest of the run out of sight). */
+  /** For `standNarrow`: its open parts, not its body, in the frame. */
+  const narrowInput = useMemo<PerchInput>(
+    () => ({
+      ...input,
+      camera: { x: 0, z: 0 },
+      seen: (x, z) => {
+        const px = x - riderLook.z * sim.lean + riderLook.x * sim.reach
+        const pz = z + riderLook.x * sim.lean + riderLook.z * sim.reach
+        return pointInFrame(camera, groundFn, px, groundFn(px, pz) + CLAW_HEIGHT, pz, SEEN_NDC)
+      },
+    }),
+    [input, camera, groundFn, sim],
+  )
+
+  /** Keeps a clear perch ahead of the rider, or the one it has when every slot is blocked. True when it should burrow and
+   * burst out at a new perch (#937: on level 2's final stretch the view turns faster than it can scuttle after it). */
   const aim = useCallback(
     (dt: number, frame: BossFrame | null): boolean => {
       aimAtRider(camera, _cam, sim, input, dt)
+      const narrow = isNarrow(camera)
+      if (narrow) {
+        narrowInput.camera.x = input.camera.x
+        narrowInput.camera.z = input.camera.z
+        narrowInput.forwardX = riderLook.x
+        narrowInput.forwardZ = riderLook.z
+        openMiddle(sim, frame, sim.strike, sim.lastX, sim.lastZ)
+      }
       sim.unseen = !frame || !sim.placed || weakPointSeen(camera, groundFn, frame, sim.strike) ? 0 : sim.unseen + dt
       const risen = frame !== null && frame.age - sim.riseFrom > SCORPION_RISE.riseS
       const offAim = !sim.reperched && !sim.tailCentral && sim.strikeHeld > STRIKE_HOLD.reperchS
       const stub = frame !== null && currentPhase(frame.state) > 0
-      // The stinger out of the frame as the last claw or tail segment breaks bursts out at once (#1864).
-      if (risen && (sim.unseen > (stub && !sim.stubbed ? 0 : BURROW_AFTER_S) || offAim)) {
+      const best = stub ? NARROW.near : NARROW.far
+      // The stinger out of the frame as the last claw or tail segment breaks bursts out at once (#1864); an upright phone's walks there.
+      if (risen && (sim.unseen > (stub && !sim.stubbed && !narrow ? 0 : BURROW_AFTER_S) || offAim)) {
         sim.reperched ||= offAim
         sim.stubbed ||= stub
         sim.top = stub ? STUB_HEIGHT : STINGER_HEIGHT
@@ -307,17 +361,19 @@ export default function GiantScorpion(props: BossProps) {
         seenInput.camera.z = input.camera.z
         seenInput.forwardX = sim.lead.x
         seenInput.forwardZ = sim.lead.z
-        if (pickSeenPerch(sim.perch, seenInput)) return true
+        if (narrow) sim.plant.on = false
+        if (narrow ? standNarrow(sim.plant, sim.perch, narrowInput, sim.lean, best) : pickSeenPerch(sim.perch, seenInput)) return true
       }
-      // The bare stub keeps its slot on the rider's look as it is now, so it scuttles along as the view turns rather than
-      // standing where the view left it at the frame's edge (#1864).
+      if (narrow && standNarrow(sim.plant, sim.perch, narrowInput, sim.lean, best)) {
+        sim.perched = true
+        return false
+      }
+      // The bare stub's slot turns with the rider's look, or it is left at the frame's edge (#1864).
       if (stub) {
         sim.plant.on = false
         if (pickPerch(sim.perch, input, SEEN_PERCH)) sim.perched = true
         return false
       }
-      // It plants its feet for a strike where the windup found its tail in the middle of the view, held on the rider's look
-      // (#2176): scuttling on to its slot beside the ride carried the struck tail to the frame's edge in a second.
       if (holdPlant(sim.plant, sim.perch, input, frame ? sim.strike : -1, riderLook.x, riderLook.z, sim.lastX, sim.lastZ)) return false
       // A far slot (`SEEN_PERCH` only) is held: `pickPerch` doesn't know it and would pull the perch back under the frame.
       // Once the ride has passed it, it gives way to `pickPerch` rather than waiting on a seen slot that may not come.
@@ -326,7 +382,7 @@ export default function GiantScorpion(props: BossProps) {
       else if (!sim.perched) firstSlot(sim.perch, input)
       return false
     },
-    [camera, sim, input, seenInput, groundFn],
+    [camera, sim, input, seenInput, narrowInput, groundFn],
   )
 
   // The tell: the dune heaves where it will burst out (`GIANT_SCORPION.tell.event` boosts the desert dust).
@@ -363,7 +419,7 @@ export default function GiantScorpion(props: BossProps) {
       // The dive (#1365): with the claws and the tail broken and the ride on the final lift, it sinks where it stands, the
       // sinkhole opens and it bursts out of the throat, where its stinger is fought. Broken sooner, the stinger is fought
       // on the sand until then.
-      if (fighting && sim.diveFrom < 0 && currentPhase(state) > 0 && rideProgress() >= SINKHOLE.diveFromT) sim.diveFrom = age
+      if (fighting && sim.diveFrom < 0 && currentPhase(state) > 0 && rideProgress() >= SINKHOLE.diveFromT && (!isNarrow(camera) || sinkholeAhead(camera, groundFn))) sim.diveFrom = age
       const sinceDive = sim.diveFrom < 0 ? -1 : age - sim.diveFrom
       if (!sim.inFunnel && sinceDive >= SINKHOLE.diveS) {
         sim.inFunnel = true
@@ -405,7 +461,7 @@ export default function GiantScorpion(props: BossProps) {
         sim.lastX = p.x
         sim.lastZ = p.z
       } else if (fighting) {
-        const tau = sim.plant.on ? PLANT_FOLLOW_TAU : !sim.inFunnel && currentPhase(state) > 0 ? STUB_FOLLOW_TAU : FOLLOW_TAU
+        const tau = isNarrow(camera) ? NARROW_FOLLOW_TAU : sim.plant.on ? PLANT_FOLLOW_TAU : !sim.inFunnel && currentPhase(state) > 0 ? STUB_FOLLOW_TAU : FOLLOW_TAU
         const k = 1 - Math.exp(-dt / tau)
         follow.x += (p.x - follow.x) * k
         follow.z += (p.z - follow.z) * k

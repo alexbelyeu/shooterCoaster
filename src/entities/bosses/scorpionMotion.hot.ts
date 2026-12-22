@@ -315,6 +315,55 @@ function pickFrom(out: Perch, input: PerchInput, config: PerchConfig, mustSee: b
   return false
 }
 
+/**
+ * Where it stands in a view narrower than `aspect` (#2286: an upright phone has `PERCH`'s slots at its edges): `ahead` of the
+ * rider (`far` first, `near` for the bare stub), its open parts `side`, and at most `off`, of that from the middle of the look.
+ */
+export const NARROW = {
+  aspect: 1,
+  ahead: [600, 700, 850, 1000, 1150, 1300],
+  side: [0, 0.07, -0.07, 0.14, -0.14],
+  far: 1000,
+  near: 700,
+  off: 0.12,
+} as const
+
+/**
+ * Lays `perch` so that its open parts, `lean` to the right of its body, stand in the middle of the look: at `stand` while that
+ * is clear and seen, else at the spot nearest to it and to `best` ahead; false (and both unchanged) when there is none.
+ */
+export function standNarrow(stand: StrikePlant, perch: Perch, input: PerchInput, lean: number, best: number): boolean {
+  const { camera, forwardX, forwardZ } = input
+  let cost = Infinity
+  if (!stand.on || Math.abs(stand.side + lean) > NARROW.off * stand.ahead || !standsAt(input, stand.ahead, stand.side)) {
+    const from = stand.on ? stand.ahead : best
+    let ahead = 0
+    let side = 0
+    for (let i = 0; i < NARROW.ahead.length; i++) {
+      const a = NARROW.ahead[i]
+      for (let j = 0; j < NARROW.side.length; j++) {
+        const c = Math.abs(a - from) + Math.abs(a - best) / 2 + Math.abs(NARROW.side[j]) * 2000
+        if (c >= cost || !standsAt(input, a, NARROW.side[j] * a - lean)) continue
+        cost = c
+        ahead = a
+        side = NARROW.side[j] * a - lean
+      }
+    }
+    if (cost === Infinity) return false
+    stand.ahead = ahead
+    stand.side = side
+    stand.on = true
+  }
+  plantedAt(perch, stand, camera.x, camera.z, forwardX, forwardZ)
+  return true
+}
+
+function standsAt(input: PerchInput, ahead: number, side: number): boolean {
+  const x = input.camera.x + input.forwardX * ahead - input.forwardZ * side
+  const z = input.camera.z + input.forwardZ * ahead + input.forwardX * side
+  return perchClear(input, x, z) && (input.seen === undefined || input.seen(x, z))
+}
+
 /** Its first slot, clear or not: where it goes while no slot has been clear yet. */
 export function firstSlot(out: { x: number; z: number }, input: PerchInput, config: PerchConfig = PERCH): void {
   slotAt(input, config, 0, 1, out)
