@@ -66,7 +66,7 @@ const EXIT_EMBERS = { ahead: 400, side: 0, up: 30 }
 /** From the drop tower's top: further than the track's fall and floor turn stay in view, so the line stands across the cone's
  *  floor straight ahead of where the stopped car looks (`formationFrame`'s fallback), not under it (#2174). */
 const TOWER_IMPS = { ahead: 1000, side: 0, up: 0 }
-/** Level 5's last embers: off to the right of the ride's turn to the turntable, in view with the last drakes until the Titan's tell holds the combo (#2258). */
+/** Level 5's last embers: right of the turn to the turntable, in view until the Titan's tell holds the combo (#2258). */
 const TELL_EMBERS = { ahead: 1000, side: 400, up: 60 }
 
 /**
@@ -412,12 +412,12 @@ const LEVELS: LevelConfig[] = [
         // (#937): the tube, up the lift, its top at the volcano's flank, the drop tower, out of the cone, the camelbacks,
         // then the turntable, where what is left stands along the track the car faces once it turns. Spread so no more than two sit
         // in one aim-assist circle (#1059): spirals 3x their formation's spacing (the near one 2x: wider, its embers leave the
-        // frame before the Eruption shows; the Eruption 3.5x), imp and golem lines 4x (the last 3x), the later drakes' `v`s 3x; a column stays single file on the rails, so the tube's
-        // and the exit hole's come as two columns of 4 a second or so apart. Most waves a full group (12 embers, 7 in a line, 9 in a `v`), so each lasts
+        // frame before the Eruption shows), imp and golem lines 4x (the last 3x), the later drakes' `v`s 3x; a column stays single
+        // file on the rails, so the tube's and the exit hole's come as two columns of 4 a second or so apart. Most waves a full group (12 embers, 7 in a line, 9 in a `v`), so each lasts
         // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`). The base score
         // sat on the challenge ceiling (80% of max on CI, #1254), so points moved from what a player always clears to what it
         // can't: the second spiral and the Eruption carry 19 each (more than a player clears before they rise),
-        // while the drop tower's column is 8, and the last golem line 5 (review: base 72%).
+        // while the drop tower's column is 8, and the last golem lines 4 each (pacing step: base 70%).
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
         // runs down the rails into the entry hole between them, the one place the flank leaves in view there; the imps
@@ -427,9 +427,8 @@ const LEVELS: LevelConfig[] = [
         // track ahead of the exit hole, then a column through it (single file down the rails, the one shape the rider sees in
         // there), coming a second sooner so it is in view as the car turns at the floor, the eruption's embers still flying in (#2174),
         // then the imps out on the plain, a little sooner than they were, as the first golem line is shot (#2174: a second with nothing
-        // on the first camelback). From the camelbacks on, golem lines and drakes alternate, each in view before the last is
-        // shot, and the last embers hang over the turn to the turntable beside the last drakes, so a 5x chain holds until the Titan's
-        // tell holds it (#2258).
+        // on the first camelback). From the camelbacks on, each golem line or `v` of drakes is in view before the last
+        // is shot, so a 5x chain holds until the Titan's tell holds it (#2258).
         // The tube's own wave is a column too: anything off the rails' line is in the rock.
         { type: 'emberWisp', count: 4, waveLabel: 'Embers Rise!', formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.5 },

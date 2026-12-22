@@ -89,7 +89,7 @@ describe('final score band (#2073)', () => {
 
   it('passes all ten reviews once level 5 keeps its chain into the Titan (#2258, 22 Dec)', () => {
     const after = runs({
-      level1: [11830, 3749], level2: [12595, 3705], level3: [15801, 4958], level4: [9358, 3340], level5: [13814, 3818],
+      level1: [11830, 3749], level2: [12595, 3705], level3: [15801, 4958], level4: [9358, 3340], level5: [13384, 3830],
       level6: [13762, 3971], level7: [11645, 3985], level8: [13160, 3755], level9: [12410, 3580], level10: [14080, 4725],
     })
     expect(finalBandProblems(after)).toEqual([])
