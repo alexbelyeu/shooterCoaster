@@ -7,7 +7,7 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { towOf } from '@/track/mechanics'
 import { GUARDIAN_DIVE } from '@/entities/bosses/guardianMotion.hot'
 import { guardianThroat } from '@/entities/bosses/guardianThroat'
-import { SINKHOLE } from '@/entities/bosses/scorpionSinkhole'
+import { HOLES } from '@/entities/bosses/scorpionSinkhole'
 import { BOSS_CHECKS } from './bossChecks.mjs'
 import { BOSS_FIGHT_SECONDS } from './pacingMetric.mjs'
 
@@ -84,7 +84,8 @@ describe('the boss step rides to its boss (#769)', () => {
 
   it("level2: lastRideTo reaches the Giant Scorpion's dive, before the run ends", () => {
     const check = BOSS_CHECKS.find((c) => c.level === 'level2')!
-    expect(check.lastRideTo).toBeGreaterThanOrEqual(SINKHOLE.diveFromT)
+    expect(check.lastRideTo).toBeGreaterThanOrEqual(HOLES[0].fromT[0])
+    expect(check.lastRideTo, 'in the first hole').toBeLessThan(HOLES[1].fromT[0])
     expect(secondsAt(lapFractions('level2'), check.lastRideTo!)).toBeLessThanOrEqual(RUN_SECONDS)
   })
 })
