@@ -129,7 +129,7 @@ export function windupDue(clock: number, dt: number): boolean {
 /**
  * It fights back (#1059): its tail takes hits only while it strikes, and its claws only between strikes (raised to guard
  * while it does), so the rider shoots each in its moment and never the whole of it at once. A part never shuts when it is
- * all that is left to shoot (`othersLive` false: the other group is broken; the stinger, alone on the bare stub), or the
+ * all that is left to shoot (`othersLive` false: the other group is broken; the stinger, alone in the sinkhole), or the
  * rider would have nothing to shoot half the fight.
  */
 export function scorpionShut(id: string, age: number, othersLive: boolean): boolean {
@@ -171,16 +171,6 @@ export function firstRiseHeld(age: number, slope: number): boolean {
   return age < FIRST_RISE.maxS && slope < FIRST_RISE.slope
 }
 
-export const STUB_STAND = { clear: 90, rearMax: 140 } as const
-
-/** The bare stub's body over `ground`, raised (at most `rearMax`) so its stinger stands `clear` over the sand under it (#2176: it sank into a dune flank); it stands at `x`, `z` facing yaw (`sin`, `cos`). */
-export function stubStand(ground: number, groundFn: (x: number, z: number) => number, x: number, z: number, sin: number, cos: number): number {
-  const [tailY, tailZ] = SCORPION_BODY.tailBase
-  const behind = groundFn(x + sin * tailZ, z + cos * tailZ)
-  return Math.max(ground, Math.min(behind + STUB_STAND.clear - tailY, ground + STUB_STAND.rearMax))
-}
-
-/** Where a ground boss may stand: [ahead, side] of the rider in preference order, on either side, and its footprint. */
 export interface PerchConfig {
   slots: readonly (readonly [number, number])[]
   footprint: number
@@ -207,17 +197,13 @@ export const PERCH: PerchConfig = {
 }
 
 /** For the scuttle back into the frame (`pickSeenPerch`): `PERCH`'s slots, then farther ones for a view pitched up a lift,
- * where the nearer sand is under the frame (#937), and nearer ones for the bare stub, in front of a dune that hides the
+ * where the nearer sand is under the frame (#937), and nearer ones in front of a dune that hides the
  * farther sand from a rider low in a valley (#1059: level 2's final lift). Never in `pickPerch`'s fallback: a normal fight
  * keeps to its own sand. */
 export const SEEN_PERCH: PerchConfig = {
   ...PERCH,
   slots: [...PERCH.slots, [1600, 420], [2000, 560], [2400, 700], [480, 300], [560, 160], [420, 460]],
 }
-
-/** The bare stub tries `SEEN_PERCH`'s near slot closest to the look first (#1864): held on the rider's look as the view
- * turns, it stays in the middle of the frame. */
-export const STUB_SLOT = PERCH.slots.length + 4
 
 interface Circle {
   x: number
@@ -317,7 +303,7 @@ function pickFrom(out: Perch, input: PerchInput, config: PerchConfig, mustSee: b
 
 /**
  * Where it stands in a narrow view (`isNarrow`, #2286: an upright phone has `PERCH`'s slots at its edges): `nearest` to
- * `farthest` ahead of the rider (`far` first, `near` for the bare stub), its open parts at most `off` of that from the look.
+ * `farthest` ahead of the rider (`far` first), its open parts at most `off` of that from the look.
  */
 export const NARROW = {
   nearest: 600,
@@ -325,7 +311,6 @@ export const NARROW = {
   step: 100,
   side: 0.08,
   far: 1000,
-  near: 700,
   off: 0.12,
 } as const
 
@@ -458,11 +443,11 @@ const MAX_BELLY_DIP = 90
 
 /**
  * Its body's height at `x`, `z` facing yaw (`sin`, `cos`), with `centre` the sand there: on the sand under its feet (each
- * foot's into `footGround`), not on a crest under its middle (its belly may brush that); raised by `stubStand` for the bare stub.
+ * foot's into `footGround`), not on a crest under its middle (its belly may brush that).
  */
 export function standGround(
   footGround: Float32Array, step: FootStep, gait: number, groundFn: (x: number, z: number) => number,
-  x: number, z: number, sin: number, cos: number, centre: number, stub: boolean,
+  x: number, z: number, sin: number, cos: number, centre: number,
 ): number {
   const feet = SCORPION_BODY.feet
   let sum = centre
@@ -477,8 +462,7 @@ export function standGround(
       sum += g
     }
   }
-  const ground = Math.max(sum / (2 * feet.length + 1), centre - MAX_BELLY_DIP)
-  return stub ? stubStand(ground, groundFn, x, z, sin, cos) : ground
+  return Math.max(sum / (2 * feet.length + 1), centre - MAX_BELLY_DIP)
 }
 
 /** Gait phase after moving `dist` in `dt` seconds. */
