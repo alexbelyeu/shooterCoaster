@@ -16,12 +16,14 @@ export const TITAN_BEAT = {
 export const TITAN_RISE = {
   /** More than its ~1400 height: it climbs out of the lava from below. */
   depth: 1500,
-  riseS: 1.7,
+  riseS: 1,
+  /** Its weak points open this far through the climb, once its shoulders stand clear of the hills: in reach within a second (#2292). */
+  openShare: 0.7,
   /**
    * Climbing out again mid-fight after the rider's view left it (level 5's turntable, #1101): quicker, so its weak points are
-   * back in the frame about a second after it went.
+   * back in the frame within a second of it going.
    */
-  resurfaceS: 1.1,
+  resurfaceS: 0.9,
   /** Waist-deep in the lava (and on the rock once it wades out), so its vents stand in the middle half of the view (#2013). */
   wadeDepth: 430,
 } as const

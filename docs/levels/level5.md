@@ -63,9 +63,9 @@ sheet on the lava shader's `sheet`, three flows over the rim, flames on the tree
 camelbacks' valleys, `overflowRumble`); the enemies and the Titan wade it (`standOn`), golems rise out of it.
 
 **(d) The boss: the Titan's surge** (#1389, 40–57 s). Phase 1 as today. Then he dives into the lake and rides a wall of
-lava after the backwards car, his crown on its crest; a booster fires and the car races him, facing back. Crown hits
-knock the wave back; let it close and it breaks over the car (heat flash, combo lost). His death crusts the wave black a
-car's length from the rails, and the run ends there, not 10 s later.
+lava after the backwards car, out of its face from the chest up; a booster fires and the car races him, facing back. Crown hits
+knock the wave back; let it close and it breaks over the car (heat flash, combo lost). His death crusts the wave black well short
+of the car, and the run ends there, not 10 s later.
 Built (#1389; the booster and the wave's height over the trackside banks, #1743): the car crawls north facing him through
 phase 1, and at 48 s, as he dives, a booster on the backwards stretch (`infernoTrack.ts` `BOOST`, a v2 launch zone and its
 own beat) races it away at about three times the speed; `titanSurge.hot.ts` (the
@@ -73,7 +73,9 @@ front's gap, closing at `SURGE.closeSpeed`, `pushBack` per hit, the catch at the
 the ride in `MagmaTitan.tsx` (one lava mesh from the lava shader's `streak`, `titanSurgeMesh.ts`, reshaped on game time),
 "He's Coming!" as he dives, once the vents and heart are out or at `SURGE.latestS` (9 s into the fight); the crown's hp
 (15) holds the fight to ~13 s, inside the boss step's 20 s at 2 hits a second (#1781); `MAGMA_TITAN.endsRun`, so the run ends on his fall. The tell is "The Lake Heaves!" (no second
-eruption). A caught surge is an airburst of lava in the rider's face, trauma and the combo lost (`breakCombo`), never the run.
+eruption). He bursts out of the wave's face, chest up, the crest curling behind him (`SURGE.stand`, `behind`, #2292), stoops as he nears so
+his crown stays in the frame (`rideDepth`), and raises both fists over his head for the last of its hp (`raiseAt`): the biggest he
+is all fight. A caught surge is an airburst of lava in the rider's face, trauma and the combo lost (`breakCombo`), never the run.
 
 ## Variety row
 
