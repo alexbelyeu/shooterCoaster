@@ -436,8 +436,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Descend into the volcanic depths',
     order: 5,
     biome: 'volcanic',
-    // 3018 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3698, + "Uncorked!" (the volcano's plug, #1379) = 3818
-    maxScore: 108 * 12 + 19 * 18 + 24 * 35 + 9 * 60 + 3 * 60 + UNCORKED.score + 500,
+    // 3024 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3704, + "Uncorked!" (the volcano's plug, #1379) = 3824
+    maxScore: 107 * 12 + 20 * 18 + 24 * 35 + 9 * 60 + 3 * 60 + UNCORKED.score + 500,
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
@@ -456,8 +456,8 @@ const LEVELS: LevelConfig[] = [
         // while the last golem lines are 4 each (pacing step: base 70%).
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
-        // runs down the rails into the entry hole between them, the one place the flank leaves in view there, 11 long so the
-        // climb's end never runs dry, and only 5 imps after it, or the rider is still shooting them when the plug's seams want shooting (#2325); the imps
+        // runs down the rails into the entry hole between them, the one place the flank leaves in view there, 10 long so the
+        // climb's end never runs dry (1.4x apart, or three sit in one aim-assist circle), and only 6 imps after it, or the rider is still shooting them when the plug's seams want shooting (#2325); the imps
         // come as the car stops on the drop tower's top, across the cone's floor straight ahead of it (`ahead` past where the track
         // leaves the view, so they stand where the rider looks, #2174: placed along the track they stood under the car, out of
         // sight, and the hold showed a bare wall for 1.4 s), shot through the hold and the fall; a spiral straight down the
@@ -472,9 +472,9 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 3 },
         { type: 'emberWisp', count: 19, formation: 'spiral', formationSpread: 3, weight: 5 },
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2.6, formationOrigin: NEAR_EMBERS, weight: 3 },
-        { type: 'emberWisp', count: 11, formation: 'column', weight: 2 },
+        { type: 'emberWisp', count: 10, formation: 'column', formationSpread: 1.4, weight: 2 },
         { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
-        { type: 'fireImp', count: 5, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
+        { type: 'fireImp', count: 6, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
         { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
