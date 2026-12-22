@@ -3556,7 +3556,8 @@ canvas {
   line-height: 1.2;
 }
 
-@media (max-width: 720px) {
+/* Portrait only: on a small landscape phone the drop would put the card on the combo meter. */
+@media (max-width: 720px) and (orientation: portrait) {
   .wave-announcement { --wave-line-top: calc(max(14px, env(safe-area-inset-top)) + 168px); }
 }
 
