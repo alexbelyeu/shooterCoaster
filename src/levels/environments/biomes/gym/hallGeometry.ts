@@ -3,7 +3,7 @@ import { createRng, hashString } from '@/utils/rng'
 import { mergePainted, paintedAt as paint, type Paint } from '../../shared/paintedParts'
 import { HALL, PIECES, PIT, blockRings, floorAt, footprint, piece, pieceAxes, type Panel, type PieceOf } from './blockout'
 import { GYM_SCALE } from './scale'
-import { BUILDING, COLUMN_HALF, FLOOR, GRIME, HIDDEN_PIECES, HOLD_COLORS, MURALS, STRIP_LIGHTS, TREE_PAINT, VOLUME_COLORS, WALL_PAINT, WALL_STYLE, stripLightXs, stripLightY, wallColumns } from './config'
+import { BANNER_ART, BUILDING, COLUMN_HALF, FLOOR, GRIME, HEADWALL_FACE, HEADWALL_PAINT, HIDDEN_PIECES, HOLD_COLORS, MURALS, STRIP_LIGHTS, TREE_PAINT, VOLUME_COLORS, WALL_PAINT, WALL_STYLE, stripLightXs, stripLightY, wallColumns } from './config'
 import { graffitiPiece, tag, type MuralShape } from './murals'
 import { scatterOn, type ClimbSurface } from './holds'
 import { buildTreeWood, treePanelSpecs } from './treeTrunk'
@@ -24,6 +24,8 @@ interface Parts {
   light: THREE.BufferGeometry[]
   glass: THREE.BufferGeometry[]
   climb: ClimbSurface[]
+  /** Each climbing wall's own surface in `climb`, by its piece. */
+  climbed: Map<string, ClimbSurface>
 }
 
 export interface HoldInstances {
@@ -31,9 +33,21 @@ export interface HoldInstances {
   colors: THREE.Color[]
 }
 
-/** One hold, drawn at each of `HoldInstances.matrices`. */
+/** The triangles of `positions` with a vertex whose `axis` is over `min`. */
+function trianglesOver(positions: ArrayLike<number>, axis: number, min: number): number[] {
+  const out: number[] = []
+  for (let i = 0; i < positions.length; i += 9) {
+    if (Math.max(positions[i + axis], positions[i + axis + 3], positions[i + axis + 6]) > min) for (let k = 0; k < 9; k++) out.push(positions[i + k])
+  }
+  return out
+}
+
+/** One hold, drawn at each of `HoldInstances.matrices`: an icosahedron without the eight faces sunk in its wall. */
 export function holdGeometry(): THREE.BufferGeometry {
-  return new THREE.IcosahedronGeometry(1, 0)
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(trianglesOver(new THREE.IcosahedronGeometry(1, 0).attributes.position.array, 2, 0.01), 3))
+  g.computeVertexNormals()
+  return g
 }
 
 export interface Hall {
@@ -131,7 +145,9 @@ function climbingWall(p: PieceOf<'sport' | 'boulder'>, out: Parts): void {
   const g = panelGeometry(wall, colour, spec.seed, frame(p))
   out.solid.push(g)
   const boulder = p.kind === 'boulder'
-  out.climb.push({ positions: g.attributes.position.array, accept: facingSide(pieceAxes(p.rot).facing), density: boulder ? 0.9 : 0.6, volumes: boulder ? 0.05 : 0.012 })
+  const surface: ClimbSurface = { positions: g.attributes.position.array, accept: facingSide(pieceAxes(p.rot).facing), density: boulder ? 0.9 : 0.6, volumes: boulder ? 0.05 : 0.012 }
+  out.climb.push(surface)
+  out.climbed.set(p.id, surface)
 }
 
 /** Triangle soup → geometry, each triangle wound so its normal agrees with its `hint`. */
@@ -519,6 +535,45 @@ function building(out: Parts): void {
   for (const g of MURALS.tags) mural(tag(g.seed, g.w, g.h, g.colour), frame(g), out.solid)
 }
 
+/** A flat run of triangle panels painted in diagonal bands, its face at `m`'s z 0. */
+function paintedPanels(id: string, length: number, height: number, m: THREE.Matrix4, accept: ClimbSurface['accept'], out: Parts): void {
+  const seed = hashString(id)
+  const wall = buildWallPanels({ length, profile: [{ len: height, angle: 0 }], back: 0.25, seed, bottom: true, triangles: 0.8 })
+  const g = panelGeometry(wall, (i) => HEADWALL_PAINT[Math.floor((i.along + length + i.y) / 3 + Math.max(0, i.half)) % HEADWALL_PAINT.length], seed, m)
+  out.solid.push(g)
+  out.climb.push({ positions: g.attributes.position.array, accept, density: 0.5, volumes: 0 })
+}
+
+/** What the car passes over the top of Alaska and the Shield, 25–31 s (#2296). */
+function wallTop(out: Parts): void {
+  const { d: D, h: H } = HALL
+  const face = D - HEADWALL_FACE
+  paintedPanels('headwall', 40, H - 18, frame({ x: 20.5, z: face, rot: 180, base: 17.6 }), facingSide({ x: 0, z: -1 }), out)
+  paintedPanels('roof-climb', 43.5, 13.2, new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(22.25, H - 0.25, 26), (_x, y) => y < -0.6, out)
+  for (const x of [3.5, 9.5, 14, 19.5, 27, 31]) hallBox(x - 0.015, x + 0.015, 17.6, H - 0.4, face - 0.12, face - 0.09, HOLD_COLORS[Math.floor(x) % 5], out.solid)
+  // Painted piers between the north windows.
+  const win = piece('windows', 'win-starr')
+  const pitch = win.length / win.count
+  for (let i = 1; i < win.count; i++) {
+    const z = win.z - win.length / 2 + i * pitch
+    const pier = hallBox(0, 0.1, 12.6, 20.6, z - 1, z + 1, HEADWALL_PAINT[2 + (i % 4)], out.solid)
+    out.climb.push({ positions: pier.attributes.position.array, accept: (nx) => nx > 0.7, density: 0.8, volumes: 0 })
+  }
+  // The sign stands clear of the ring beam, its letters running along −z as the hall reads them.
+  const px = 0.34
+  const top = 22.94
+  hallBox(0.45, 0.5, top - 7 * px, top, 34 - 27 * px, 34, '#1d1d1f', out.solid)
+  BANNER_ART.forEach((row, j) => {
+    for (const run of row.matchAll(/#+/g)) {
+      const z = 34 - (run.index + 1) * px
+      hallBox(0.5, 0.56, top - (j + 2) * px, top - (j + 1) * px, z - run[0].length * px, z, '#f2c230', out.light)
+    }
+  })
+  // Alaska's top passes an arm's length off the car, where the wall's own density leaves a panel bare.
+  const { positions, accept } = out.climbed.get('w-alaska-n')!
+  out.climb.push({ positions: trianglesOver(positions, 1, 14), accept, density: 2, volumes: 0 })
+}
+
 const toWorld = new THREE.Matrix4().makeTranslation((-HALL.w / 2) * GYM_SCALE, 0, (-HALL.d / 2) * GYM_SCALE).multiply(new THREE.Matrix4().makeScale(GYM_SCALE, GYM_SCALE, GYM_SCALE))
 
 const merge = (list: THREE.BufferGeometry[]) => mergePainted(list).applyMatrix4(toWorld)
@@ -546,7 +601,7 @@ function instances(surfaces: readonly ClimbSurface[], key: 'density' | 'volumes'
 
 /** Build the whole hall in world units (call once per level mount; the caller disposes the geometries). */
 export function buildHall(): Hall {
-  const out: Parts = { solid: [], light: [], glass: [], climb: [] }
+  const out: Parts = { solid: [], light: [], glass: [], climb: [], climbed: new Map() }
   for (const p of PIECES) {
     if (HIDDEN_PIECES.has(p.id)) continue
     switch (p.kind) {
@@ -590,6 +645,7 @@ export function buildHall(): Hall {
     }
   }
   building(out)
+  wallTop(out)
   const holds = instances(out.climb, 'density', 5170, [0.12, 0.3], HOLD_COLORS)
   // The volumes go into the walls' mesh (one draw call less than their own instances, #544).
   const volumes = instances(out.climb, 'volumes', 5171, [0.5, 1.1], VOLUME_COLORS)

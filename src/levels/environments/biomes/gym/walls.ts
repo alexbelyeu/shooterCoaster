@@ -2,7 +2,7 @@
  * The gym's sport walls as climbable `WallSurface`s (#518, pure): Alaska, the Lagoon, the Shield and the Starr, where its
  * climbers (bystanders) go up. A surface is flat, so an overhanging profile gets the plane from its foot to its top,
  * stood off the foot far enough that no panel of the real profile comes through it. Plus perches, where only the
- * lanternflies land: the roof over Alaska's top (#948) and the Training Area cave's boulder walls (#2141).
+ * lanternflies land: the roof over Alaska's top (#948), the north wall's piers (#2296) and the Training Area cave's boulder walls (#2141).
  */
 import type { WallSurface } from '@/types/level'
 import { HALL, PIECES, STAR, pieceAxes, pieceToBlockout, toWorld, type BlockoutPiece, type Panel } from './blockout'
@@ -83,6 +83,19 @@ function roofPerch(): WallSurface {
  * one it turns along (~18 s), both face-on where the cave's roof (#1187's perch) was edge-on. */
 const CAVE_WALLS = ['b-training', 'b-training-n']
 
+/** The north wall's painted piers over the Starr (#2296), in frame while the car's nose is up past the crest (~28 s) and the Starr is not. */
+function northPerch(): WallSurface {
+  return {
+    id: 'north-piers',
+    origin: toWorld({ x: 0.1, y: 14, z: HALL.d - 2 }),
+    right: { x: 0, y: 0, z: -1 },
+    up: { x: 0, y: 1, z: 0 },
+    width: (HALL.d - 4) * GYM_SCALE,
+    height: 6.5 * GYM_SCALE,
+    perch: true,
+  }
+}
+
 export const GYM_WALLS: readonly WallSurface[] = [
   ...CLIMBED.flatMap((id) => {
     const p = sportWall(id)
@@ -92,6 +105,7 @@ export const GYM_WALLS: readonly WallSurface[] = [
     return [surface(p, -half, star - STAR_CLEAR, '-left'), surface(p, star + STAR_CLEAR, half, '-right')]
   }),
   roofPerch(),
+  northPerch(),
   ...CAVE_WALLS.map((id) => {
     const p = sportWall(id, 'boulder')
     return { ...surface(p, -p.length / 2, p.length / 2), perch: true }

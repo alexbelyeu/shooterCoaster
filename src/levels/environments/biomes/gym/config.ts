@@ -148,6 +148,19 @@ export const MURALS = {
   ],
 }
 
+/** Metres the headwall over the west rope walls (#2296) stands off the hall's wall: proud of the maroon steel, behind the golden target. */
+export const HEADWALL_FACE = 0.7
+/** Its panels' paint, the roof climb's and the north wall's piers'. */
+export const HEADWALL_PAINT = ['#2f6db5', '#e8eae5', '#f2c230', '#1f8f8a', '#d9822b', '#5b55b0']
+/** The sign's letters, a pixel a character. */
+export const BANNER_ART = [
+  '### ### #   # ##    # ###',
+  '#   #   ##  # # #   #  # ',
+  '### ##  # # # # #   #  # ',
+  '  # #   #  ## # #   #  # ',
+  '### ### #   # ##    #  # ',
+]
+
 /** Hold colours: the route-setters' tape colours. */
 export const HOLD_COLORS = ['#ff3d7f', '#ffd23f', '#3fcf6a', '#2f7bff', '#9b5cff', '#ff8a1f', '#f4f4f4', '#e8322c', '#1f1f22']
 /** Volumes: big black and blue shapes on the boulders. */
