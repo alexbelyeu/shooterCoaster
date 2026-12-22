@@ -11,7 +11,7 @@ import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated,
 import { inWindow } from './bossCycle.hot'
 import {
   LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SEEN_PERCH, SCORPION_RISE, approachAngle, createTailPose, faceYaw, footStep, layTail,
-  lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STUB_STAND, standGround, stubStand, plantStrike, plantedAt, PLANT_SIDE, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, STUB_SLOT, type Perch, type TailPose, type PerchInput,
+  lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STUB_STAND, standGround, stubStand, NARROW, standNarrow, type StrikePlant, plantStrike, plantedAt, PLANT_SIDE, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, STUB_SLOT, type Perch, type TailPose, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 
@@ -305,6 +305,47 @@ describe('perch (level 2)', () => {
     const perch: Perch = { x: 1, z: 2, slot: 3, sign: -1 }
     expect(pickPerch(perch, blocked)).toBe(false)
     expect(perch).toEqual({ x: 1, z: 2, slot: 3, sign: -1 })
+  })
+})
+
+describe('standNarrow (#2286)', () => {
+  const open = (blocked: (x: number, z: number) => boolean = () => false): PerchInput => ({
+    index: { near: (x: number, z: number) => blocked(x, z) } as unknown as PerchInput['index'],
+    avoid: [], camera: { x: 0, z: 0 }, forwardX: 0, forwardZ: -1,
+  })
+  const stand = (): StrikePlant => ({ ahead: 0, side: 0, on: false })
+  const perch = (): Perch => ({ x: 0, z: 0, slot: 0, sign: 1 })
+
+  it('puts its open parts, not its body, on the look, and keeps them there as the look turns', () => {
+    const s = stand()
+    const p = perch()
+    const input = open()
+    expect(standNarrow(s, p, input, 200, 0, NARROW.far)).toBe(true)
+    expect([p.x, p.z]).toEqual([-200, -NARROW.far])
+    input.forwardX = 1
+    input.forwardZ = 0
+    standNarrow(s, p, input, 0, 200, NARROW.far)
+    expect([p.x, p.z]).toEqual([NARROW.far, -200])
+  })
+
+  it('holds its spot through a small sway of its parts and steps over for a big one', () => {
+    const s = stand()
+    const p = perch()
+    standNarrow(s, p, open(), 0, 0, NARROW.far)
+    standNarrow(s, p, open(), NARROW.far * NARROW.off * 0.9, 0, NARROW.far)
+    expect(s.side).toBeCloseTo(0)
+    standNarrow(s, p, open(), 300, 0, NARROW.far)
+    expect(s.side).toBeCloseTo(-300)
+  })
+
+  it('walks to the nearest clear, seen spot, and stays put when there is none', () => {
+    const s = stand()
+    const p = perch()
+    standNarrow(s, p, open(), 0, 0, NARROW.far)
+    expect(standNarrow(s, p, { ...open((_x, z) => z < -950), seen: (_x, z) => z < -650 }, 0, 0, NARROW.far)).toBe(true)
+    expect([s.ahead, s.side]).toEqual([900, 0])
+    expect(standNarrow(s, p, open(() => true), 0, 0, NARROW.far)).toBe(false)
+    expect([s.ahead, p.z]).toEqual([900, -900])
   })
 })
 

@@ -315,6 +315,54 @@ function pickFrom(out: Perch, input: PerchInput, config: PerchConfig, mustSee: b
   return false
 }
 
+/**
+ * Where it stands in a narrow view (`isNarrow`, #2286: an upright phone has `PERCH`'s slots at its edges): `nearest` to
+ * `farthest` ahead of the rider (`far` first, `near` for the bare stub), its open parts at most `off` of that from the look.
+ */
+export const NARROW = {
+  nearest: 600,
+  farthest: 1300,
+  step: 100,
+  side: 0.08,
+  far: 1000,
+  near: 700,
+  off: 0.12,
+} as const
+
+/**
+ * Lays `perch` so that its open parts, (`openX`, `openZ`) off its body, stand in the middle of the look: at `stand` while
+ * that is clear and they are seen, else at the spot nearest to it and to `best` ahead; false (and both unchanged) when there is none.
+ */
+export function standNarrow(stand: StrikePlant, perch: Perch, input: PerchInput, openX: number, openZ: number, best: number): boolean {
+  const { camera, forwardX, forwardZ } = input
+  const lean = openZ * forwardX - openX * forwardZ
+  let cost = Infinity
+  if (!stand.on || Math.abs(stand.side + lean) > NARROW.off * stand.ahead || !standsAt(input, stand, openX, openZ)) {
+    const from = stand.on ? stand.ahead : best
+    for (_spot.ahead = NARROW.nearest; _spot.ahead <= NARROW.farthest; _spot.ahead += NARROW.step) {
+      for (let off = -3; off <= 3; off++) {
+        const c = Math.abs(_spot.ahead - from) + Math.abs(_spot.ahead - best) / 2 + Math.abs(off) * NARROW.step
+        _spot.side = off * NARROW.side * _spot.ahead - lean
+        if (c >= cost || !standsAt(input, _spot, openX, openZ)) continue
+        cost = c
+        stand.ahead = _spot.ahead
+        stand.side = _spot.side
+        stand.on = true
+      }
+    }
+    if (cost === Infinity) return false
+  }
+  plantedAt(perch, stand, camera.x, camera.z, forwardX, forwardZ)
+  return true
+}
+
+const _spot: StrikePlant = { ahead: 0, side: 0, on: true }
+
+function standsAt(input: PerchInput, spot: StrikePlant, openX: number, openZ: number): boolean {
+  plantedAt(_at, spot, input.camera.x, input.camera.z, input.forwardX, input.forwardZ)
+  return perchClear(input, _at.x, _at.z) && (!input.seen || input.seen(_at.x + openX, _at.z + openZ))
+}
+
 /** Its first slot, clear or not: where it goes while no slot has been clear yet. */
 export function firstSlot(out: { x: number; z: number }, input: PerchInput, config: PerchConfig = PERCH): void {
   slotAt(input, config, 0, 1, out)
