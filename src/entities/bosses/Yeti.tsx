@@ -3,6 +3,7 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
+import { groundBurst } from './groundBurst'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_DEFEAT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, YETI_PART_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
@@ -126,8 +127,7 @@ function onFrame(camera: THREE.Camera, x: number, y: number, z: number, top: num
 const _fit = { scale: 1 }
 
 function snowBurst(x: number, y: number, z: number, trauma: readonly [number, number]) {
-  getExplosionPool()?.explode(_p.set(x, y, z), SNOW_BURST_DEATH_STYLE)
-  eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
+  groundBurst(SNOW_BURST_DEATH_STYLE, x, y, z, trauma)
 }
 
 const SNOWBALLS: BossProjectileKind = {
