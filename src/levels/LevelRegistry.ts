@@ -565,7 +565,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'lanternfly', count: 37, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
         { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 9, waveLabel: 'The Pack!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
-        { type: 'lanternfly', count: 4, weight: 2, formationSpread: 2 },
+        { type: 'lanternfly', count: 4, weight: 2, formationSpread: 4.5 },
         { type: 'lanternfly', count: 3, weight: 4, formationSpread: 2 },
         { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],
