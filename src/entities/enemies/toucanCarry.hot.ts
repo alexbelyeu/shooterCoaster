@@ -8,6 +8,7 @@
  * Times are game seconds, distances world units along the ride (`ArcTable`).
  */
 import type { ArcTable } from '@/track/arcLength'
+import { tAtDistance } from '@/track/arcLength.hot'
 import { CLUTCH, CLUTCH_STAGE, type Carry } from './toucanCarry'
 
 export const CARRY = {
@@ -51,16 +52,10 @@ const AT: RailPoint = { x: 0, y: 0, z: 0, fx: 0, fz: 1 }
 
 /** The rails' line at ride distance `s` (clamped to the track), interpolated between the table's samples. */
 export function railAt(table: ArcTable, s: number, out: RailPoint): RailPoint {
-  const { count } = table
-  let lo = 0
-  let hi = count - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (table.s[mid] < s) lo = mid
-    else hi = mid
-  }
-  const span = table.s[hi] - table.s[lo]
-  const f = span > 0 ? Math.min(1, Math.max(0, (s - table.s[lo]) / span)) : 0
+  const at = tAtDistance(table, s) * (table.count - 1)
+  const lo = Math.min(Math.floor(at), table.count - 2)
+  const hi = lo + 1
+  const f = at - lo
   out.x = table.x[lo] + (table.x[hi] - table.x[lo]) * f
   out.y = table.y[lo] + (table.y[hi] - table.y[lo]) * f
   out.z = table.z[lo] + (table.z[hi] - table.z[lo]) * f

@@ -96,7 +96,7 @@ for (const ride of rides) {
     ? `\nexport const ${ride.walls.to}: readonly WallSurface[] = ${JSON.stringify(roundNumbers(mod[ride.walls.from]))}\n`
     : ''
   const extra = ride.extra
-    ? `\n/** ${ride.extra.doc} */\nexport const ${ride.extra.from}: ${ride.extra.type} = ${JSON.stringify(ride.extra.build ? mod[ride.extra.build](shipped) : mod[ride.extra.from])}\n`
+    ? `\n/** ${ride.extra.doc} */\nexport const ${ride.extra.from}: ${ride.extra.type} = ${JSON.stringify(roundNumbers(ride.extra.build ? mod[ride.extra.build](shipped) : mod[ride.extra.from]))}\n`
     : ''
   const types = ['LevelRide', 'TrackParams', ...(ride.walls ? ['WallSurface'] : [])].sort()
   const extraType = ride.extra ? `\nimport type { ${ride.extra.type} } from '${ride.extra.typeFrom}'` : ''
