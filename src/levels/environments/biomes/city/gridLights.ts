@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { STREET_GRID } from './config'
-import { clearDistricts, createGridState, DISTRICT, fadeWidth, GRID_DOWN, litAt, RELIGHT } from './grid'
+import { createGridState, DISTRICT, fadeWidth, GRID_DOWN, litAt, RELIGHT } from './grid'
 
 /**
  * Grid Down's live state (#1406): the fronts now, which `GridDown.tsx` steps every frame (`grid.ts` `stepGrid`) and
@@ -33,9 +33,7 @@ export function writeGridUniforms(): void {
 
 /** Back to "never reached": the city lit (the level unmounting). */
 export function resetGrid(): void {
-  Object.assign(LIVE_GRID.down, createGridState().down)
-  Object.assign(LIVE_GRID.up, createGridState().up)
-  clearDistricts(LIVE_GRID)
+  Object.assign(LIVE_GRID, createGridState())
   LOCKDOWN_AGE.value = -1
   writeGridUniforms()
 }

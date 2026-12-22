@@ -16,7 +16,7 @@ import { useDispose } from '../../shared/useDispose'
  */
 export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
   const hero = useMemo(layoutHeroTower, [])
-  // `terrainNoise`'s city is flat out past the skyline
+  // `terrainNoise`'s city is flat out to the skyline ring
   const ground = groundFn(0, 0)
   const highway = useMemo(() => highwayGeometry(HIGHWAY, highwayPylons(HIGHWAY, track), ground), [track, ground])
   const highwayMaterial = useMemo(createHighwayMaterial, [])
@@ -27,7 +27,7 @@ export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
 
   return (
     <>
-      <Towers name="hero" towers={hero.tiers} signs={hero.neon} ground={ground} generator />
+      <Towers name="hero" towers={hero.tiers} signs={hero.neon} groundFn={groundFn} generator />
       <BigScreen track={track} ground={ground} />
       <mesh geometry={highway.structure} material={highwayMaterial} />
       <mesh geometry={highway.neon} material={neonMaterial} />

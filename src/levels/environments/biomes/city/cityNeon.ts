@@ -5,6 +5,8 @@ import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE } from './gridLights'
 import type { NeonColor, NeonSign, Tower } from './cityLayout'
 import { sceneSeconds } from '@/testing/e2eState'
 import { patchShader } from '../../shared/patchShader'
+import { groundedBaseY } from '../../shared/trackScatter'
+import type { HeightFunction } from '@/utils/terrainNoise'
 
 /** sRGB neon; the material scales them past the bloom threshold. */
 export const NEON_RGB: Record<NeonColor, number> = { magenta: 0xff2fb0, cyan: 0x2ee8ff, amber: 0xffa424 }
@@ -78,7 +80,7 @@ vNeon = aNeon;
 #ifdef CITY_GENERATOR
 vGridLit = 1.0;
 #else
-vGridLit = gridLit((modelMatrix * vec4(transformed, 1.0)).xz);
+vGridLit = gridLit(transformed.xz);
 #endif
 `
 
@@ -128,7 +130,11 @@ const _p = new THREE.Vector3()
 const _s = new THREE.Vector3()
 const _q = new THREE.Quaternion()
 
-/** A tower's instance matrix, its base `sink` below the ground at `baseY` so it never floats on a swell. */
-export function towerMatrix(t: Tower, baseY: number, sink = 4): THREE.Matrix4 {
-  return new THREE.Matrix4().compose(_p.set(t.x, baseY - sink, t.z), _q, _s.set(t.w, t.h + sink, t.d))
+/** How far below its lowest ground a tower's base sits. */
+const SINK = 4
+
+/** A tower's instance matrix, its base `SINK` under the lowest ground of its footprint: the skyline stands on slopes (#2334). */
+export function towerMatrix(t: Tower, groundFn: HeightFunction): THREE.Matrix4 {
+  const base = groundedBaseY(groundFn, t.x, t.z, Math.hypot(t.w, t.d) / 2, SINK)
+  return new THREE.Matrix4().compose(_p.set(t.x, base, t.z), _q, _s.set(t.w, t.h + SINK, t.d))
 }
