@@ -1,0 +1,2 @@
+- `src/sw/worldStills.ts`: the level select's pictures offline (#2264). `keepStills` (called as `LevelSelectScreen` mounts, once a service worker is active) saves every world's still in the `world-stills` cache, boarded worlds' too; `swRoute` answers `/worlds/*.webp` as `still`: network-first, that copy as fallback (`swRoute.test.ts`; prod-check's `offline`).
+- `src/testing/hooks/weapons.ts`: `hideGun()` takes the gun out of the picture for `scripts/world-stills.mjs` (#2264).
