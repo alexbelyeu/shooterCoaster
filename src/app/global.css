@@ -442,6 +442,11 @@ canvas {
   animation: hud-combo-shake 0.45s ease-out;
 }
 
+.hud-combo.is-won {
+  --combo-color: var(--fair-gilt);
+  animation: hud-combo-stamp 0.22s ease-in;
+}
+
 .hud-combo-ring,
 .hud-weapon-ring {
   position: relative;
@@ -529,6 +534,13 @@ canvas {
   40% { transform: translate(-50%, 0) rotate(5deg); }
   65% { transform: translate(-50%, 0) rotate(-2.5deg); }
   85% { transform: translate(-50%, 0) rotate(1deg); }
+}
+
+/* pressed on like a rubber stamp: down hard, one small rebound */
+@keyframes hud-combo-stamp {
+  0% { transform: translate(-50%, 0) scale(1.3) rotate(-4deg); }
+  60% { transform: translate(-50%, 0) scale(0.95); }
+  100% { transform: translate(-50%, 0); }
 }
 
 /* Top-tier slow-mo: "×5 Frenzy" on a gilt show card over the combo meter, and a gilt frame painted round the screen. */
@@ -819,9 +831,10 @@ canvas {
   .hud-combo-count,
   .hud-combo-mult,
   .hud-combo.is-lost,
+  .hud-combo.is-won,
   .hud-frenzy-edge { animation: none; }
 }
-.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-frenzy-edge) {
+.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-combo.is-won, .hud-frenzy-edge) {
   animation: none;
 }
 

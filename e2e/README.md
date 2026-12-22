@@ -310,7 +310,7 @@ the ride review counts its own run the same way, #2079): a region of the 8×6 gr
 The line ends `level8 flicker: worst 9 / ceiling 9 (bottom 4/8, first at 14.1 s)` (`— over` past it),
 `pacing.json` keeps each level's `flicker` regions, and a level with a region over its `pacing.flickerSpikesMax` fails naming the
 region and its first three spike times (`flickerProblems`); `flickerKnownOver: "#<open issue>"` warns instead (`flickerGate`).
-**Boss chain** (#2170, #2182): each sample keeps the run's `combo` and `comboLapses`, and a 2×+ chain that lapses with the boss active fails
+**Boss chain** (#2170, #2182): each sample keeps the run's `combo` and `comboLapses`, and a 2×+ chain that lapses with the boss active or beaten (#2253) fails
 (`level9 lost a 40-link chain at 43.5 s with the boss active`, `chainLosses` / `bossChainProblems`); `pacing.chainKnownOver: "#<open issue>"` warns
 instead (`bossChainGate`). The model player keeps its chain as a player would: once two more hits no longer fit in the window, an open boss
 weak point takes its first hit (pure `src/testing/chainKeeper.ts` `chainAtRisk`).
