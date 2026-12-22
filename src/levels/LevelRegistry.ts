@@ -452,16 +452,16 @@ const LEVELS: LevelConfig[] = [
         // group (12 embers, 7 in a line, 9 in a `v`), so each lasts
         // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`). The base score
         // sat on the challenge ceiling (80% of max on CI, #1254), so points moved from what a player always clears to what it
-        // can't: the second spiral and the Eruption carry 19 each (more than a player clears before they rise),
-        // while the drop tower's column is 8, and the last golem lines 4 each (pacing step: base 70%).
+        // can't: the second spiral carries 19 and the Eruption 16 (more than a player clears before they rise),
+        // while the last golem lines are 4 each (pacing step: base 70%).
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
-        // runs down the rails into the entry hole between them, the one place the flank leaves in view there; the imps
+        // runs down the rails into the entry hole between them, the one place the flank leaves in view there, 11 long to last to it (#2325); the imps
         // come as the car stops on the drop tower's top, across the cone's floor straight ahead of it (`ahead` past where the track
         // leaves the view, so they stand where the rider looks, #2174: placed along the track they stood under the car, out of
-        // sight, and the hold showed a bare wall for 1.4 s), shot through the hold and the fall; a spiral straight down the
-        // track ahead of the exit hole, then a column through it (single file down the rails, the one shape the rider sees in
-        // there), coming a second sooner so it is in view as the car turns at the floor, the eruption's embers still flying in (#2174),
+        // sight, and the hold showed a bare wall for 1.4 s), shot through the hold and the fall, five of them so a rider has time for the plug's seams (#2325); a spiral straight down the
+        // track ahead of the exit hole, then a column through it (single file down the rails, the one
+        // shape the rider sees in there), coming a second sooner so it is in view as the car turns at the floor, the eruption's embers still flying in (#2174),
         // then the imps out on the plain, a little sooner than they were, as the first golem line is shot (#2174: a second with nothing
         // on the first camelback). From the camelbacks on, each golem line or `v` of drakes is in view before the last
         // is shot, so a 5x chain holds until the Titan's tell holds it (#2258).
@@ -469,15 +469,15 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 4, waveLabel: 'Embers Rise!', formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.5 },
         { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 3 },
-        { type: 'emberWisp', count: 19, formation: 'spiral', formationSpread: 3, weight: 4 },
-        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2.6, formationOrigin: NEAR_EMBERS, weight: 4 },
-        { type: 'emberWisp', count: 8, formation: 'column', weight: 2 },
-        { type: 'emberWisp', count: 19, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
-        { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
+        { type: 'emberWisp', count: 19, formation: 'spiral', formationSpread: 3, weight: 5 },
+        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2.6, formationOrigin: NEAR_EMBERS, weight: 3 },
+        { type: 'emberWisp', count: 11, formation: 'column', weight: 2 },
+        { type: 'emberWisp', count: 16, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
+        { type: 'fireImp', count: 5, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
         { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
-        { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
+        { type: 'fireImp', count: 9, formation: 'line', formationSpread: 4, weight: 0.5 },
         { type: 'infernalDrake', count: 3, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
         { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 4, weight: 1.8 },
         { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.8 },

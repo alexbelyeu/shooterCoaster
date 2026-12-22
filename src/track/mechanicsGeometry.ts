@@ -52,8 +52,8 @@ function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: Trac
   return parts
 }
 
-/** Two guide posts either side of the shaft, from the bottom's rails to above the top's. */
-function dropGuides(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions): THREE.BufferGeometry[] {
+/** Two guide posts either side of the shaft, from the bottom's rails to above the top's; `margin` grows each on every side. */
+function dropGuides(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions, margin = 0): THREE.BufferGeometry[] {
   const top = curve.getPointAt(m.from).clone()
   const bottom = curve.getPointAt(m.to).clone()
   const heading = curve.getTangentAt(m.from).clone().setY(0).normalize()
@@ -61,15 +61,21 @@ function dropGuides(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions): 
   const height = top.y - bottom.y + dims.eyeHeight * 2
   const reach = dims.railGauge + dims.eyeHeight * 0.6
   const along = dropPieceLength(dims.eyeHeight) / 2
+  const width = dims.eyeHeight * 0.2 + margin * 2
   const parts: THREE.BufferGeometry[] = []
   for (const s of [1, -1]) {
     for (const f of [1, -1]) {
       const at = top.clone().setY(bottom.y + height / 2).addScaledVector(across, s * reach).addScaledVector(heading, f * along)
       matrix.makeBasis(across, THREE.Object3D.DEFAULT_UP, heading).setPosition(at)
-      parts.push(paintedAt(new THREE.BoxGeometry(dims.eyeHeight * 0.2, height, dims.eyeHeight * 0.2), STEEL, matrix))
+      parts.push(paintedAt(new THREE.BoxGeometry(width, height + margin * 2, width), STEEL, matrix))
     }
   }
   return parts
+}
+
+/** A drop track's guide posts, a little bigger: drawn back faces only, in a glowing colour, they edge the posts with light (#2325). */
+export function buildDropGuideEdges(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions): THREE.BufferGeometry {
+  return mergePainted(dropGuides(curve, m, dims, dims.eyeHeight * 0.014))
 }
 
 /**
