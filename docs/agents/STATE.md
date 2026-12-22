@@ -98,7 +98,7 @@ bundle ceiling (#2204, #2222), level 6's empty opening (#2205) and level 9's clo
 
 1. **Production nightly** (#1203, `agent:prod-broken`): the 21 Dec run's only failing step was level 1's world-share
    "Copy link" check, which gave up before a busy page could answer (#2298, in QA). `deep` finished inside its cap; the
-   new `deep-late` part first runs once a deploy carries #2164. #1203 closes on the next green nightly.
+   new `deep-late` part first runs in the 22 Dec nightly. #1203 closes on the next green nightly.
 2. **Telemetry dead**: no real-player frame data, so M4's phone criterion can't be measured.
 
 ## Tech debt / architecture notes
