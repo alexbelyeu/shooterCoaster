@@ -109,7 +109,7 @@ export function createNeonMaterial({ generator = false } = {}): THREE.MeshBasicM
   const material = new THREE.MeshBasicMaterial({ vertexColors: true })
   material.color.setScalar(NEON_GAIN)
   if (generator) material.defines = { CITY_GENERATOR: '' }
-  patchShader(material, generator ? 'city-neon-generator' : 'city-neon', { uNeonTime: neonTime, uLockdownAge: LOCKDOWN_AGE, ...GRID_UNIFORMS }, {
+  patchShader(material, `city-neon-${generator}`, { uNeonTime: neonTime, uLockdownAge: LOCKDOWN_AGE, ...GRID_UNIFORMS }, {
     common: neonVertexHead,
     begin_vertex: neonVertexBody,
   }, {

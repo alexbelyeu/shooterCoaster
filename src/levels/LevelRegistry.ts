@@ -24,11 +24,11 @@ function skuas(waveLabel?: string, count = 8): PacedWave {
 }
 
 /**
- * The Yeti's skuas (#2261): four every two seconds of the first half of its fight, something else to shoot (later ones outlived it and held up the run's end). Out
- * past it, not before it, so it stays the nearer mark and its fists are not hidden behind them; they fly in for ~1.5 s.
+ * The Yeti's skuas (#2261): four in the first half of its fight, something else to shoot. Out past it, so its fists are not hidden behind them as they
+ * come. One wave (#2321): three kept up to six of them nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
  */
 const YETI_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 1500, side: 0, up: 250 }, formationSpread: 3 }
-const YETI_SKUAS_AT = [41, 43, 45]
+const YETI_SKUAS_AT = [41]
 
 /** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
 const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
@@ -253,7 +253,7 @@ const LEVELS: LevelConfig[] = [
     description: 'A murder of Crows',
     order: 2,
     biome: 'desert',
-    maxScore: 34 * 20 + 144 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400, // 3025 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3705
+    maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780
     message: 'Ready for this one?',
     nextLevel: 'level3',
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -269,9 +269,9 @@ const LEVELS: LevelConfig[] = [
       // out of the Pyramid (14 and 17 s: a V takes ~2 s to fly into view, so the first is there as the car leaves the east
       // face, #1130), More Crows over the airtime crest (22 s);
       // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
-      // at 32 s: its claws and tail across the flats' slalom, then it dives and its stinger is fought from the sinkhole
+      // at 34 s: its claws and tail across the flats' slalom, then it burrows and its stinger is fought only from the sinkhole
       // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), the run ending 2 s after the kill (`endsRun`, #2012); a
-      // small V of crows every 3 s of it.
+      // small V of crows every 2-3 s of it carries the wait while it is under the sand (#2322).
       // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
@@ -299,8 +299,8 @@ const LEVELS: LevelConfig[] = [
         { type: 'scorpion', count: 3, formationSpread: 4, weight: 16 },
       ],
       boss: 'giantScorpion',
-      bossAt: 32,
-    }), [37, 40, 43, 46], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
+      bossAt: 34,
+    }), [37, 40, 42, 45, 47], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
     starThresholds: STAR_SHARES,
     environment: {},
     // The haboob (#1363) rolls in ahead of the sandstorm wave; the dune slip (#1364) buries its `slip` wave's scorpions.
@@ -373,7 +373,7 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 100 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 3000 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3520
+    maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the

@@ -220,19 +220,3 @@ export function arcFlash(t: number): number {
   if (age < 0 || age > 0.9) return 0
   return clamp01(Math.min(1, age / 0.04) * Math.exp(-age * 7))
 }
-
-/** The share of the city's blocks lit, out to `reach` units from the centre (the test hook's reading; not per frame). */
-export function litShare(state: GridState, reach: number): number {
-  const { pitch } = STREET_GRID
-  const n = Math.ceil(reach / pitch)
-  let lit = 0
-  let all = 0
-  for (let i = -n; i <= n; i++) {
-    for (let j = -n; j <= n; j++) {
-      if (Math.hypot(i * pitch, j * pitch) > reach) continue
-      lit += litAt(state, i * pitch, j * pitch)
-      all++
-    }
-  }
-  return all ? lit / all : 1
-}

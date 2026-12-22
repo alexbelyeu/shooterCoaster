@@ -4,9 +4,11 @@ import { HELICOPTER } from '@/entities/bosses/bossSpecs'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { trackExtent } from '../../shared/trackScatter'
+import { litShare as shareOf } from '@/testing/litShare'
 import { CITY_REACH } from './cityLayout'
+import { STREET_GRID } from './config'
 import {
-  arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt, GRID_DOWN, layoutDistricts, litAt, litShare, RELIGHT,
+  arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt, GRID_DOWN, type GridState, layoutDistricts, litAt, RELIGHT,
   relightDistrict, stepGrid, upRadius,
 } from './grid'
 
@@ -15,6 +17,8 @@ const { substation } = GRID_DOWN
 const CREST = { x: 59, z: -840 }
 const REACH = 2400
 const table = buildArcTable(createTrackCurve(shippedLevel('level7').track))
+
+const litShare = (state: GridState, reach: number) => shareOf({ litAt: (x, z) => litAt(state, x, z), pitch: STREET_GRID.pitch, reach })
 
 describe('Grid Down (#1406)', () => {
   it("strikes at the airtime crest's beat, on a level that asks for it", () => {

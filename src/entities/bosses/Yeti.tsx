@@ -377,6 +377,7 @@ export default function Yeti(props: BossProps) {
       // Aboard, its last stand, the chest stays open to the fall (#2172): shut a second between roars, the review's frame at 52 s had nothing to shoot.
       retract('chest', !landed && chestRetracted(lastPhase, roarT))
 
+      for (const f of FISTS) retract(f, age < YETI_RISE.openS)
       const leftAlive = weakPointHp(state, FISTS[0]) > 0
       const rightAlive = weakPointHp(state, FISTS[1]) > 0
       // Both fists stand in for its body once neither is left.
