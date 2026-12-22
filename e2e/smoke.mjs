@@ -3632,6 +3632,8 @@ async function bossCheck(page, check) {
     if (projectiles.hpMoved) problems.push('shooting its projectiles moved the boss hp')
   }
   if (!popup.length) problems.push('no big score popup for the defeat')
+  // Every boss keeps at least 300 for the kill (#2252); less is another part's points, still popping.
+  else if (!popup.some((text) => parseInt(text.slice(1), 10) >= 300)) problems.push(`the defeat's big popup shows ${popup}, not the kill's reward`)
   if (killCam) {
     const clip = await killCamCheck(page, level)
     result.killCam = clip.result
