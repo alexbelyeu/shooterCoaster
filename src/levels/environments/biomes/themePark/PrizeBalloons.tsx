@@ -70,11 +70,13 @@ export default function PrizeBalloons({ track, speeds, trackParams, groundFn }: 
     }
     for (let i = 0; i < run.left; i++) {
       const b = run.balloons[i]
-      if (b.leftAt >= 0) {
+      if (b.leftAt < 0) _m.makeScale(0, 0, 0)
+      else {
         prizeAt(t - b.leftAt, b.from, b.place, b.at)
         b.at.y = Math.max(b.at.y, groundFn(b.at.x, b.at.z) + PRIZE_HIT_RADIUS)
+        _m.makeTranslation(b.at)
       }
-      mesh.current.setMatrixAt(i, b.leftAt < 0 ? _m.makeScale(0, 0, 0) : _m.makeTranslation(b.at))
+      mesh.current.setMatrixAt(i, _m)
     }
     mesh.current.count = run.left
     mesh.current.instanceMatrix.needsUpdate = true

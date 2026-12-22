@@ -62,12 +62,6 @@ export function createStriker(): StrikerState {
   return { notches: 0, at: 0, rungAt: null }
 }
 
-export function resetStriker(s: StrikerState): void {
-  s.notches = 0
-  s.at = 0
-  s.rungAt = null
-}
-
 /** The puck's height in notches at level time `t`: fallen back since the last hit, at the top once rung. */
 export function notchesAt(s: StrikerState, t: number): number {
   if (s.rungAt !== null) return RING_NOTCHES
