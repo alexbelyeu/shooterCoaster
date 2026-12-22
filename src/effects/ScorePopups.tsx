@@ -17,6 +17,8 @@ interface ScorePopup {
   big: boolean
   /** An ice statue shot to pieces (Flash Freeze, #1381): its bonus under "Shatter!". */
   shatter: boolean
+  /** A boss hit's (#2252): small, beside the weak point. */
+  hit: boolean
   /** Test hold (`holdFeedback`): stays at full opacity until released. */
   held: boolean
 }
@@ -24,20 +26,31 @@ interface ScorePopup {
 let nextId = 0
 
 const MAX_POPUPS = 6
+/** Of them, boss hits': a fast gun's never push a kill's out. */
+const MAX_HIT_POPUPS = 3
 const POPUP_MS = 1000
 /** A penalty's warning stays long enough to read. */
 const LABELLED_POPUP_MS = 2000
+
+/** The newest popups within both caps. */
+function capPopups(popups: ScorePopup[]): ScorePopup[] {
+  let extraHits = popups.filter((p) => p.hit).length - MAX_HIT_POPUPS
+  const kept = extraHits > 0 ? popups.filter((p) => !p.hit || extraHits-- <= 0) : popups
+  return kept.length > MAX_POPUPS ? kept.slice(kept.length - MAX_POPUPS) : kept
+}
+
 function popupClass(popup: ScorePopup): string {
   // A penalty, or a cost that takes no points (a whipper, #1391).
   if (popup.score < 0 || (popup.score === 0 && popup.label)) return 'score-popup score-popup--penalty'
   if (popup.shatter) return 'score-popup score-popup--shatter'
+  if (popup.hit) return 'score-popup score-popup--hit'
   return popup.big ? 'score-popup score-popup--big' : 'score-popup'
 }
 
 /**
  * Renders floating score popups projected from 3D kill positions.
- * Listens to 'score-popup:screen' events: a kill's, a bystander hit's (a red penalty), belay duty's (#1391) or a shattered statue's
- * popup at screen coords.
+ * Listens to 'score-popup:screen' events: a kill's, a bystander hit's (a red penalty), belay duty's (#1391), a shattered statue's
+ * or a boss hit's (#2252) popup at screen coords.
  * Batches rapid kills into a single state update to avoid AnimatePresence thrashing.
  */
 export default function ScorePopups() {
@@ -49,7 +62,7 @@ export default function ScorePopups() {
   const mountedRef = useRef(true)
 
   const handleKill = useCallback((data: unknown) => {
-    const { screenX, screenY, multiplier, score, label, big = false, shatter = false } = data as {
+    const { screenX, screenY, multiplier, score, label, big = false, shatter = false, hit = false } = data as {
       screenX: number
       screenY: number
       multiplier: number
@@ -57,10 +70,11 @@ export default function ScorePopups() {
       label?: string
       big?: boolean
       shatter?: boolean
+      hit?: boolean
     }
 
     const id = nextId++
-    pendingRef.current.push({ id, score, multiplier, screenX, screenY, label, big, shatter, held: isFeedbackHeld() })
+    pendingRef.current.push({ id, score, multiplier, screenX, screenY, label, big, shatter, hit, held: isFeedbackHeld() })
 
     // Schedule removal (re-armed while a test holds feedback)
     const remove = () => {
@@ -78,10 +92,7 @@ export default function ScorePopups() {
         const batch = pendingRef.current
         pendingRef.current = []
         flushScheduled.current = false
-        setPopups((prev) => {
-          const next = [...prev, ...batch]
-          return next.length > MAX_POPUPS ? next.slice(next.length - MAX_POPUPS) : next
-        })
+        setPopups((prev) => capPopups([...prev, ...batch]))
       })
     }
   }, [])
@@ -118,7 +129,7 @@ export default function ScorePopups() {
                 {popup.label && <span className="score-popup-label"> · {popup.label}</span>}
               </>
             )}
-            {popup.multiplier > 1 && (
+            {popup.multiplier > 1 && !popup.hit && (
               <span className="score-popup-combo">×{popup.multiplier}</span>
             )}
           </Animated>

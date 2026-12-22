@@ -15,7 +15,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import {
-  applyHit, createBossState, currentPhase, destroyScore, forfeitWeakPoint, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
+  applyHit, createBossState, currentPhase, forfeitWeakPoint, hitScore, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
   type BossSpec, type BossState, type WeakPointSpec,
 } from './bossModel'
 
@@ -94,8 +94,12 @@ export interface BossHitEvent {
   weakPoint: string
   hpFraction: number
   destroyed: boolean
-  /** The weak point hit. */
+  /** What the hit added, at `multiplier`; 0 when it destroyed the part, whose `enemy:killed` reports its points. */
+  score: number
+  multiplier: number
+  /** The weak point hit, and its hit radius. */
   position: THREE.Vector3
+  radius: number
 }
 export interface BossDefeatedEvent {
   id: string
@@ -134,7 +138,8 @@ export default function BossBase({
   const hitScale = useRef(1)
   /** The weak points `retract` changed during this frame's `move` (e2e only). */
   const flipped = useRef(new Set<string>()).current
-  const clock = useRef({ age: 0, defeatedAt: -1, told: false, placed: false, announced: false })
+  /** `killer`: the weak point whose hit beat it. */
+  const clock = useRef({ age: 0, defeatedAt: -1, killer: -1, told: false, placed: false, announced: false })
   const frame = useRef({} as BossFrame).current
   // Two clocks: the fight's starts on the arrival frame (that frame moves 0), whatever the tell already ran.
   const [gameStep] = useState(gameClockStep)
@@ -158,22 +163,31 @@ export default function BossBase({
       if (after === before) return
       stateRef.current = after
       // A hit on an open weak point keeps the chain alive, as a kill does (#2170); a shut or armoured part never reaches here.
-      useGameStore.getState().keepChain()
+      const store = useGameStore.getState()
+      store.keepChain()
       const index = spec.weakPoints.findIndex((w) => w.id === wpId)
       const part = parts.get(wpId)
       const partFx = fx[index]
       const destroyed = weakPointHp(after, wpId) <= 0
+      const points = hitScore(before, after, wpId)
+      const { multiplier } = store.combo
       if (destroyed) {
-        startKillPop(partFx.pop, part, destroyScore(before, after, wpId))
+        if (isDefeated(after)) clock.current.killer = index
+        startKillPop(partFx.pop, part, points)
         syncRef.current(after)
         setPhaseVersion((v) => v + 1)
       } else {
+        store.addScore(points)
         partFx.flashMs = BOSS_HIT_FLASH_MS
         part?.traverse(flashMesh)
       }
       publishHud(after, false)
       const position = part?.getWorldPosition(_eventAt) ?? bodyRef.current?.getWorldPosition(_eventAt) ?? _eventAt
-      const event: BossHitEvent = { id, weakPoint: wpId, hpFraction: hpFraction(after), destroyed, position }
+      const event: BossHitEvent = {
+        id, weakPoint: wpId, hpFraction: hpFraction(after), destroyed,
+        score: destroyed ? 0 : points * multiplier, multiplier,
+        position, radius: spec.weakPoints[index].radius * hitScale.current,
+      }
       eventBus.emit('boss:hit', event)
     },
     [id, spec, parts, fx, publishHud],
@@ -302,7 +316,7 @@ export default function BossBase({
       pop.active = false
       // The last pop to end defeats it: a part shot just before the final one can still be popping.
       const defeats = isDefeated(stateRef.current) && clock.current.defeatedAt < 0 && !fx.some((f) => f.pop.active)
-      finishKillPop(pop, part, part.getWorldPosition(new THREE.Vector3()), deathStyle, defeats ? { bossPart: w.id, big: true } : { bossPart: w.id })
+      finishKillPop(pop, part, part.getWorldPosition(new THREE.Vector3()), deathStyle, index === clock.current.killer ? { bossPart: w.id, big: true } : { bossPart: w.id })
       if (!defeats) return
       clock.current.defeatedAt = clock.current.age
       publishHud(stateRef.current, true)
