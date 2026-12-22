@@ -42,7 +42,8 @@ export const KRAKEN_HEAD = {
   riseS: 1.8,
   upS: 7,
   sinkS: 1.2,
-  defeatSinkS: 2.2,
+  /** The run ends 2 s after the kill (`BOSS_KILL_HOLD_SECONDS`): the last of it is still going under then (#2287). */
+  defeatSinkS: 3,
   gapS: 0.4,
   rx: 230,
   ry: 150,

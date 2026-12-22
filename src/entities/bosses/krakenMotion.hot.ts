@@ -2,7 +2,7 @@
 import type { Vec3 } from '@/utils/vec3'
 import { smooth } from './bossCycle.hot'
 import {
-  GRIP, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
+  FALL, GRIP, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
   type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
@@ -131,6 +131,23 @@ function spotTaken(taken: readonly Spot[], x: number, z: number, spacing: number
 const SLAM_TURNS = [0, 0.9, -0.9]
 const HEAD_TURNS = [0]
 
+/** Whether the view is too narrow for the arms' whole `SPOTS` yaw (`NARROW`). */
+export function narrowView(viewHalf: number): boolean {
+  return NARROW.aim * viewHalf < Math.tan(SPOTS.tentacle.yaw)
+}
+
+/** How far to the side of the view (x, z) is, as a share of its half-width (over 1 out of it), the rider `ahead` further on. */
+export function sideShare(camera: Vec3, fx: number, fz: number, viewHalf: number, x: number, z: number, ahead: number): number {
+  const dx = x - camera.x
+  const dz = z - camera.z
+  const depth = dx * fx + dz * fz - ahead
+  return depth <= 0 ? Infinity : Math.abs(dz * fx - dx * fz) / (depth * viewHalf)
+}
+
+function leavesNarrowView({ camera, forwardX, forwardZ, viewHalf, kind }: SpotInput, x: number, z: number): boolean {
+  return kind === 'tentacle' && narrowView(viewHalf) && sideShare(camera, forwardX, forwardZ, viewHalf, x, z, NARROW.ahead) > NARROW.aim
+}
+
 /** A surfacing spot in front of the rider, clear of the track (also where the slam lands), in the water and off the stacks; false if none. */
 export function pickSpot(out: Spot, input: SpotInput): boolean {
   const { camera, forwardX, forwardZ, rng, kind, taken } = input
@@ -146,6 +163,7 @@ export function pickSpot(out: Spot, input: SpotInput): boolean {
     const nz = forwardX * Math.sin(yaw) + forwardZ * Math.cos(yaw)
     const x = camera.x + nx * dist
     const z = camera.z + nz * dist
+    if (leavesNarrowView(input, x, z)) continue
     if (spotTaken(taken, x, z, range.spacing)) continue
     if (!clear(input, x, z, footprint)) continue
     if (faceClear(out, input, x, z, nx, nz, head ? HEAD_TURNS : SLAM_TURNS, !head)) return true
@@ -285,16 +303,22 @@ export function turnToward(from: number, to: number, share: number): number {
 
 /**
  * The head's centre over the span, its eye `eyeAlong` along it, facing back along it at the rider: tipped face down with its
- * eye at `UNDER.eyeY` while under (`rise` 0); `rise` (`surfacing`) of the way to its surface pose, `SURFACE.side` to the right.
+ * eye at `UNDER.eyeY` while under (`rise` 0); `rise` (`surfacing`) of the way to its surface pose, `SURFACE.side` to the right,
+ * less as it falls (`sunk`, 0–1).
  */
-export function headUnder(out: Vec3, span: DragSpan, eyeAlong: number, rise = 0): Vec3 {
+export function headUnder(out: Vec3, span: DragSpan, eyeAlong: number, rise = 0, sunk = 0): Vec3 {
   const eye = tippedEye(_eye, UNDER.tilt * (1 - rise))
   const along = eyeAlong + eye.out
-  const side = UNDER.side + (SURFACE.side - UNDER.side) * rise
+  const side = UNDER.side + (SURFACE.side - UNDER.side) * rise * (1 - sunk)
   out.x = span.x + span.dirX * along + span.dirZ * side
   out.y = (UNDER.eyeY - eye.y) * (1 - rise)
   out.z = span.z + span.dirZ * along - span.dirX * side
   return out
+}
+
+/** The beaten head's eye along the span `dt` s after `eyeAlong` (`FALL`); one already past its resting place stays. */
+export function fallAlong(eyeAlong: number, dt: number): number {
+  return Math.max(eyeAlong, Math.min(FALL.along, eyeAlong + FALL.rate * dt))
 }
 
 export function headFrame(out: HeadFrame, tau: number, sinkAt: number, sinkS: number): HeadFrame {
