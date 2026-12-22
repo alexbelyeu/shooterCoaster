@@ -1,0 +1,1 @@
+- `e2e/`: `shareAnswer.mjs` holds what the share menu checks read of a copy's answer (`watchAnswer`, `copyProblems`); a wait that runs out asks the page once more, so a copy that worked behind a main-thread block longer than the wait isn't "no answer" (#1203, `shareAnswer.test.ts`).
