@@ -30,7 +30,8 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
   cap is per turn, not per command. Two capped runs in one command, a loop over levels or seeds, or several
   calls in one message add up (#2347: gaps of 5–9 minutes, 22 misses, 3.5M of a 7.0M run). `quiet.sh` holds one
   turn's runs to 270 s together and says when it cut one short, so a scratchpad script that renders or
-  rides goes through it too. A capped command that still returns after more than ~4.5 minutes is a
+  rides goes through it too. Pass the Bash tool `timeout: 300000` with it: by default the
+  tool moves a command to the background after 120 s, and you end up waiting for it. A capped command that still returns after more than ~4.5 minutes is a
   bug in the script's signal handling (#475: Playwright swallowed SIGTERM, `scripts/headless.mjs` now exits
   on it): file it rather than live with it.
 - **Read big files by range.** `grep -n` first, then Read with `offset`/`limit`. Never Read or `cat` a
