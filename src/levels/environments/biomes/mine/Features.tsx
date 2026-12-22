@@ -19,9 +19,8 @@ import { createRng } from '@/utils/rng'
 import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE } from './config'
 import { type BakedLight, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
 import { type MineLayout, mineLayout, mirrorY, mirrored, shiftBell } from './mineLayout'
-import { machineStart, scoreMeter } from './ghostShift'
+import { SHIFT_METER, machineStart } from './ghostShift'
 import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } from './ghostShift.hot'
-import { scores } from './scores'
 import {
   beamMatrix,
   timberLight,
@@ -51,7 +50,6 @@ const ORE = [new THREE.Color(0x3a3034), new THREE.Color(0x7a5434)] as const
 const TIMBER_WARMTH = 0.12
 const _warm = new THREE.Color()
 /** The stamp's beat when no score plays: level 10's own bar, from its score. */
-const STAMP_METER = scoreMeter(scores.level10)
 const STAMP_HEARD = 1600
 
 /**
@@ -196,7 +194,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     )
     const machineUniforms: MachineUniforms = { uCart: { value: new Float32Array(CART_LOOP.carts * 4) }, uLift: { value: new Float32Array(ORE_STAMP.heads) } }
     cartPlaces(0, machineUniforms.uCart.value)
-    stampLifts(-1, STAMP_METER.beats, machineUniforms.uLift.value)
+    stampLifts(-1, SHIFT_METER.beats, machineUniforms.uLift.value)
     const dot = buildDotTexture()
     FLOOR_LIGHT.value = buildFloorLight(lights)
     return {
@@ -264,8 +262,8 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     cartPlaces(Math.max(0, ridden - shift.carts) * CART_LOOP.pace, uCart.value)
     // On the score's beat while it plays (the audio clock), on level 10's own beat otherwise (`tickStampClock`).
     const grid = isAudioReady() ? scrimPlayer()?.musicGrid() : null
-    const beats = grid?.beats ?? STAMP_METER.beats
-    const bars = grid ? (audioNow() - grid.origin) / grid.beatS / beats : gameTime() / STAMP_METER.beatS / beats
+    const beats = grid?.beats ?? SHIFT_METER.beats
+    const bars = grid ? (audioNow() - grid.origin) / grid.beatS / beats : gameTime() / SHIFT_METER.beatS / beats
     const lands = tickStampClock(c.stamp, grid ? STAMP_CLOCK.score : STAMP_CLOCK.game, bars, ridden >= shift.stamp)
     if (playing && lands && Math.hypot(camera.position.x - ORE_STAMP.x, camera.position.z - ORE_STAMP.z) < STAMP_HEARD) {
       sfx().stampPound()

@@ -175,17 +175,16 @@ export function sinkDepth(age: number, h: HuntState, sinceDefeat: number, diving
 }
 
 /**
- * Once its back crystals are broken it dives (`diveS`) and resurfaces jaws open on its heart, open but through each dive;
- * its last volley drops a rock every `volleyEvery` s. `diving` is how deep that dive is, 0..1.
+ * Once its back crystals are broken it dives (`diveS`), and half way through bursts out as the Coil.
  */
-export const WYRM_HEART = { diveS: 1.8, volleyEvery: 1.1 } as const
+export const WYRM_HEART = { diveS: 1.8 } as const
 
 export function heartDive(sinceHeart: number): number {
   return sinceHeart < 0 || sinceHeart >= WYRM_HEART.diveS ? 0 : Math.sin(Math.PI * (sinceHeart / WYRM_HEART.diveS)) ** 0.6
 }
 
-/** Its body's cubic from the tail in the rock (`t` 0) to the head (1), into `out`, with the unnormalised tangent into `tan`. */
-export function bodyPoint(out: Point3, tan: Point3, a: Point3, b: Point3, c: Point3, d: Point3, t: number): void {
+/** Its body's cubic from the tail in the rock (`t` 0) to the head (1), into `out`. */
+export function bodyPoint(out: Point3, a: Point3, b: Point3, c: Point3, d: Point3, t: number): void {
   const u = 1 - t
   const w0 = u * u * u
   const w1 = 3 * u * u * t
@@ -194,12 +193,6 @@ export function bodyPoint(out: Point3, tan: Point3, a: Point3, b: Point3, c: Poi
   out.x = w0 * a.x + w1 * b.x + w2 * c.x + w3 * d.x
   out.y = w0 * a.y + w1 * b.y + w2 * c.y + w3 * d.y
   out.z = w0 * a.z + w1 * b.z + w2 * c.z + w3 * d.z
-  const d0 = 3 * u * u
-  const d1 = 6 * u * t
-  const d2 = 3 * t * t
-  tan.x = d0 * (b.x - a.x) + d1 * (c.x - b.x) + d2 * (d.x - c.x)
-  tan.y = d0 * (b.y - a.y) + d1 * (c.y - b.y) + d2 * (d.y - c.y)
-  tan.z = d0 * (b.z - a.z) + d1 * (c.z - b.z) + d2 * (d.z - c.z)
 }
 
 /** Segment `i`'s place along the body (0 behind the head): its curve parameter and its girth, tapering to the tail. */

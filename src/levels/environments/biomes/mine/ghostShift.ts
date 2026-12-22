@@ -70,16 +70,8 @@ export function machineStart(t: ArcTable, bellS: number, x: number, z: number): 
   return catchArc(bellS, at)
 }
 
-
 /**
- * A score's bar (docs/audio/SCORE-FORMAT.md): its beat in seconds and beats to the bar, from its header's `tempo` (beats
- * a minute) and `beats`. The stamp keeps it when the score isn't playing (`Features.tsx`); `ghostShift.test.ts` pins it to
- * the compiled score's own bar.
+ * Its score's bar, seven beats at 176 a minute, in seconds a beat: the stamp keeps it when the score isn't playing
+ * (`Features.tsx`); `ghostShift.test.ts` pins it to the compiled score's own bar.
  */
-export function scoreMeter(text: string): { beatS: number; beats: number } {
-  const header = (key: string) => Number(new RegExp(`^${key}\\s+(\\d+)`, 'm').exec(text)?.[1])
-  const tempo = header('tempo')
-  const beats = header('beats')
-  if (!(tempo > 0 && beats > 0)) throw new Error('score has no tempo or beats')
-  return { beatS: 60 / tempo, beats }
-}
+export const SHIFT_METER = { beatS: 60 / 176, beats: 7 } as const

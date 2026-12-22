@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEchoPings, emitPing } from '@/combat/echo'
 import { MINE_WYRM } from './bossSpecs'
-import { COIL_RISE } from './wyrmCoil.hot'
+import { COIL_BEATS, COIL_LUNGE, COIL_RISE } from './wyrmCoil.hot'
 import {
   HUNT_PERIOD, Stage, WYRM_FRAME, WYRM_HEAR, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, clampToFrame, crystalsShut,
   earFlare, huntAt, lungeReach, pickLungeTarget, rearAmount, sinkDepth, tellBegan, type HuntState,
@@ -93,19 +93,21 @@ describe('mine wyrm motion', () => {
 
   // 10.5 s, not #2038's 12: the second its crystals were open in the rock and the half second its heart stayed shut in
   // the Coil's rise were seconds out of sight, not fight (#2074).
-  it('lasts 10.5 s or more at 3 hits a second with its dives shut, and is done in 20 s at 2 a second', () => {
+  it('lasts 11 to 15 s at 3 hits a second with its dives and lunges shut, and is done in 20 s at 2 a second', () => {
     const fight = (hitsPerSecond: number) => {
       const crystals = MINE_WYRM.weakPoints.filter((w) => w.phase === 0).reduce((n, w) => n + w.hp, 0)
-      const heart = MINE_WYRM.weakPoints.find((w) => w.id === 'heart')!.hp
+      const coil = MINE_WYRM.weakPoints.filter((w) => w.phase > 0).reduce((n, w) => n + w.hp, 0)
+      const shut = COIL_RISE.heartOpenS + (COIL_BEATS.length - 1) * COIL_LUNGE.openS
       let t = WYRM_RISE.openS
       let hits = 0
       while (hits < crystals) {
         if (!crystalsShut(hunt(t))) hits += hitsPerSecond / 60
         t += 1 / 60
       }
-      return t + WYRM_HEART.diveS / 2 + COIL_RISE.heartOpenS + heart / hitsPerSecond
+      return t + WYRM_HEART.diveS / 2 + shut + coil / hitsPerSecond
     }
-    expect(fight(3)).toBeGreaterThanOrEqual(10.5)
+    expect(fight(3)).toBeGreaterThanOrEqual(11)
+    expect(fight(3)).toBeLessThanOrEqual(15)
     expect(fight(2)).toBeLessThanOrEqual(20)
   })
 })

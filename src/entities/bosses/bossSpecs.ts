@@ -290,22 +290,28 @@ export const TEMPLE_GUARDIAN: BossSpec = {
 /** Rocks its strikes shake off the cavern roof: a 20-point kill each; the cap is what the server allows. */
 export const WYRM_ROCK = { score: 20, max: 16, radius: 60 } as const
 
-const wyrmCrystal = (i: number): WeakPointSpec => ({ id: `crystal-${i}`, radius: 70, offset: [0, 0, 0], hp: 1, score: 60, phase: 0 })
+const wyrmPart = (id: string, phase: number, hp: number, score = 0): WeakPointSpec => ({ id, radius: id.startsWith('heart') ? 75 : 70, offset: [0, 0, 0], hp, score, phase })
 
 /**
  * The Mine Wyrm (level 10, #1337): its four back crystals, sunk and shut through each dive (`wyrmMotion.hot.ts`
- * `crystalsShut`, #1059), then the crystal heart once it resurfaces (in the Coil, held in front of the rider,
- * `wyrmCoil.hot.ts` `heartInView`). Hp for a fight of 12 s or more at the pacing step's `PLAYER_HITS_PER_SECOND` with a dive
- * shut each hunt, done before the run's 60 s at 2 hits a second too. The colony's leftovers fill the helix from ~44 s to
- * ~52 s and take every shot of a player who shoots the nearest, so the crystals break at one hit each, before they come
- * (#2038: at 3 each a 2 hits/s player broke two by 60 s), and the heart, alone in front of the car, holds the fight's
- * length at 24 (#2028: 5 and 9 left it standing at the end of the review). Its fall ends the run. Its parts are placed every frame along its body (`offset` unused).
+ * `crystalsShut`, #1059), then the Coil's five beats, a phase each (#2331, `wyrmCoil.hot.ts` `COIL_BEATS`): the heart in its
+ * jaws, two back crystals as it lunges past the car, the heart from the other side, two more, the heart from above.
+ * The colony's leftovers fill the helix from ~44 s to ~52 s and take every shot of a player who shoots the nearest, so the
+ * first crystals break at one hit each, before they come (#2038: at 3 each a 2 hits/s player broke two by 60 s), and the
+ * Coil holds the fight's length: 11-15 s at the pacing step's `PLAYER_HITS_PER_SECOND` with each beat shut
+ * `COIL_LUNGE.openS`, done before the run's 60 s at 2 hits a second too. Its fall ends the run. Its parts are placed every
+ * frame along its body (`offset` unused).
  */
 export const MINE_WYRM: BossSpec = {
   name: 'The Mine Wyrm',
   tell: { seconds: 2.5, label: 'Something Hears You!' },
   reward: 500,
-  weakPoints: [0, 1, 2, 3].map(wyrmCrystal).concat({ id: 'heart', radius: 75, offset: [0, 0, 0], hp: 24, score: 0, phase: 1 }),
+  weakPoints: [
+    ...[0, 1, 2, 3].map((i) => wyrmPart(`crystal-${i}`, 0, 1, 60)),
+    wyrmPart('heart-0', 1, 6), wyrmPart('back-0', 2, 2), wyrmPart('back-1', 2, 2),
+    wyrmPart('heart-1', 3, 5), wyrmPart('back-2', 4, 2), wyrmPart('back-3', 4, 2),
+    wyrmPart('heart', 5, 5),
+  ],
   projectiles: { score: WYRM_ROCK.score, max: WYRM_ROCK.max },
   endsRun: true,
 }

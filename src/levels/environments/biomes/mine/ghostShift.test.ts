@@ -8,7 +8,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 import { CART_LOOP, ORE_STAMP, hallFloor, lakeDepthShare } from './config'
 import { barSection, compile } from '@/audio/scrim/score'
-import { GHOST_SHIFT, catchArc, machineStart, scoreMeter, shiftGhosts, shiftLanterns } from './ghostShift'
+import { GHOST_SHIFT, catchArc, SHIFT_METER, machineStart, shiftGhosts, shiftLanterns } from './ghostShift'
 import { STAMP_CLOCK, type StampClock, cartAngle, cartPlaces, cartYaw, headPhase, stampLift, stampLifts, tickStampClock } from './ghostShift.hot'
 import { scores } from './scores'
 import { shiftBell } from './mineLayout'
@@ -82,7 +82,7 @@ describe("level 10's Ghost Shift (#1411)", () => {
 })
 
 describe("the Ghost Shift's machines (#1825)", () => {
-  const meter = scoreMeter(scores.level10)
+  const meter = SHIFT_METER
 
   it("keeps level 10's own bar when no score plays, read from its score: a seven-eight at 176", () => {
     const bar = barSection(compile(scores.level10))!
