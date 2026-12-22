@@ -514,7 +514,7 @@ const LEVELS: LevelConfig[] = [
     // Training Area's dark cave (11 s, as the last of the dust is shot) and on the mats after it,
     // 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), nine lanternflies at 15 s on
     // the cave's roof the car rides under, seven of them at once so the banner has a swarm under it (#2127), then the
-    // lanternflies (#575), 39 of them from 16 s (#1187; nine went to the V, #2205, to keep the level under 4 a second),
+    // lanternflies (#575), 35 of them from 16 s (#1187; nine went to the V, #2205, to keep the level under 4 a second, four to 27–29 s, #2296),
     // their swarm in groups landing one after another, the first two six strong (#2127),
     // the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
     // its way out of the cave, then on the Alaska walls beside the climbing car, each where the
@@ -523,8 +523,8 @@ const LEVELS: LevelConfig[] = [
     // (#957), six more from 23 s in two groups between the swarm's (#1187: the climb had a second and a half with
     // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, 25 of them so
     // more are in sight on the way down into the pit, from 25 s, as the last lanternflies are shot (#1033), nine of them,
-    // five lanternflies at 29 s while the car waits on the Shield's top (#2260: nothing to shoot there for 0.9 s; five of the
-    // pack's rats went to them), then 16 more rats at 33 s as the car turns up out of the pit, eight sitting on
+    // five lanternflies at 27 s past the headwall (#2296: one far one was all there was at 28 s) and four at 29 s while the
+    // car waits on the Shield's top (#2260: nothing to shoot there for 0.9 s; five of the pack's rats went to them), then 16 more rats at 33 s as the car turns up out of the pit, eight sitting on
     // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`) and eight ahead on the climb out and the helix,
     // where the run had its one gap (36.8 s).
     // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
@@ -548,10 +548,11 @@ const LEVELS: LevelConfig[] = [
         { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
         { type: 'lanternfly', count: 9, weight: 1, formationSpread: 3, swarmLead: [7] },
-        { type: 'lanternfly', count: 39, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
+        { type: 'lanternfly', count: 35, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
         { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
-        { type: 'rat', count: 9, waveLabel: 'The Pack!', weight: 4, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
-        { type: 'lanternfly', count: 5, weight: 4, formationSpread: 2 },
+        { type: 'rat', count: 9, waveLabel: 'The Pack!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'lanternfly', count: 5, weight: 2, formationSpread: 2 },
+        { type: 'lanternfly', count: 4, weight: 4, formationSpread: 2 },
         { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],
       boss: 'medusa',

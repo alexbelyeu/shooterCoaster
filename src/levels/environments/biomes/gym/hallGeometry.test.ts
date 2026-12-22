@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { Vector3, type BufferGeometry } from 'three'
 import { HALL, PIT, toWorld } from './blockout'
 import { GYM_SCALE } from './scale'
-import { gymFloor } from './config'
+import { WALL_TOP, gymFloor } from './config'
 import { buildHall } from './hallGeometry'
+import { rides } from './rides'
+import { goldenTargetPosition, GOLDEN_TARGET_HIT_RADIUS } from '@/entities/enemies/goldenTarget'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { buildArcTable } from '@/track/arcLength'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { scatterOn } from './holds'
 
 const hall = buildHall()
@@ -41,6 +47,19 @@ describe('the Climbing Gym hall', () => {
   it('studs the climbing faces with holds', () => {
     expect(hall.holds.matrices.length).toBeGreaterThan(800)
     expect(hall.holds.colors).toHaveLength(hall.holds.matrices.length)
+  })
+
+  it('keeps the headwall and its holds behind the golden target it passes (#2296)', () => {
+    const { track, goldenTarget } = rides.level6
+    const table = buildArcTable(createTrackCurve(track))
+    const spot = goldenTargetPosition(table, rideProfile(table, rideModel(track, table), RUN_SECONDS), goldenTarget!, new Vector3())
+    const p = hall.solid.attributes.position
+    const point = new Vector3()
+    let nearest = Infinity
+    for (let i = 0; i < p.count; i++) nearest = Math.min(nearest, point.fromBufferAttribute(p, i).distanceTo(spot))
+    for (const m of hall.holds.matrices) nearest = Math.min(nearest, point.setFromMatrixPosition(m).distanceTo(spot))
+    expect(nearest).toBeGreaterThan(GOLDEN_TARGET_HIT_RADIUS)
+    expect(toWorld({ x: 0, y: 0, z: HALL.d - WALL_TOP.headwall.face }).z).toBeGreaterThan(spot.z + GOLDEN_TARGET_HIT_RADIUS / 2)
   })
 
   it("gives the solid its faces' normals, wound to face out: its sky light is read per vertex (#1153)", () => {

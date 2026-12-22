@@ -3,7 +3,7 @@ import { createRng, hashString } from '@/utils/rng'
 import { mergePainted, paintedAt as paint, type Paint } from '../../shared/paintedParts'
 import { HALL, PIECES, PIT, blockRings, floorAt, footprint, piece, pieceAxes, type Panel, type PieceOf } from './blockout'
 import { GYM_SCALE } from './scale'
-import { BUILDING, COLUMN_HALF, FLOOR, GRIME, HIDDEN_PIECES, HOLD_COLORS, MURALS, STRIP_LIGHTS, TREE_PAINT, VOLUME_COLORS, WALL_PAINT, WALL_STYLE, stripLightXs, stripLightY, wallColumns } from './config'
+import { BANNER_ART, BUILDING, COLUMN_HALF, FLOOR, GRIME, HIDDEN_PIECES, HOLD_COLORS, MURALS, STRIP_LIGHTS, TREE_PAINT, VOLUME_COLORS, WALL_PAINT, WALL_STYLE, WALL_TOP, stripLightXs, stripLightY, wallColumns } from './config'
 import { graffitiPiece, tag, type MuralShape } from './murals'
 import { scatterOn, type ClimbSurface } from './holds'
 import { buildTreeWood, treePanelSpecs } from './treeTrunk'
@@ -24,6 +24,8 @@ interface Parts {
   light: THREE.BufferGeometry[]
   glass: THREE.BufferGeometry[]
   climb: ClimbSurface[]
+  /** Each climbing wall's own surface in `climb`, by its piece. */
+  climbed: Map<string, ClimbSurface>
 }
 
 export interface HoldInstances {
@@ -131,7 +133,9 @@ function climbingWall(p: PieceOf<'sport' | 'boulder'>, out: Parts): void {
   const g = panelGeometry(wall, colour, spec.seed, frame(p))
   out.solid.push(g)
   const boulder = p.kind === 'boulder'
-  out.climb.push({ positions: g.attributes.position.array, accept: facingSide(pieceAxes(p.rot).facing), density: boulder ? 0.9 : 0.6, volumes: boulder ? 0.05 : 0.012 })
+  const surface: ClimbSurface = { positions: g.attributes.position.array, accept: facingSide(pieceAxes(p.rot).facing), density: boulder ? 0.9 : 0.6, volumes: boulder ? 0.05 : 0.012 }
+  out.climb.push(surface)
+  out.climbed.set(p.id, surface)
 }
 
 /** Triangle soup → geometry, each triangle wound so its normal agrees with its `hint`. */
@@ -519,6 +523,50 @@ function building(out: Parts): void {
   for (const g of MURALS.tags) mural(tag(g.seed, g.w, g.h, g.colour), frame(g), out.solid)
 }
 
+/** A flat run of triangle panels painted in diagonal bands, its face at `m`'s z 0. */
+function paintedPanels(id: string, length: number, height: number, m: THREE.Matrix4, normal: V3, out: Parts): void {
+  const { paint: paints } = WALL_TOP
+  const seed = hashString(id)
+  const wall = buildWallPanels({ length, profile: [{ len: height, angle: 0 }], back: 0.25, seed, bottom: true, triangles: 0.8 })
+  const g = panelGeometry(wall, (i) => paints[Math.floor((i.along + length + i.y) / 3 + Math.max(0, i.half)) % paints.length], seed, m)
+  out.solid.push(g)
+  out.climb.push({ positions: g.attributes.position.array, accept: (x, y, z) => x * normal[0] + y * normal[1] + z * normal[2] > 0.6, density: 0.5, volumes: 0 })
+}
+
+/** The top of the wall (`WALL_TOP`, #2296). */
+function wallTop(out: Parts): void {
+  const { headwall: h, roof: r, piers, banner: b, ropes } = WALL_TOP
+  const face = HALL.d - h.face
+  paintedPanels('headwall', h.x1 - h.x0, h.y1 - h.y0, frame({ x: (h.x0 + h.x1) / 2, z: face, rot: 180, base: h.y0 }), [0, 0, -1], out)
+  const down = new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition((r.x0 + r.x1) / 2, HALL.h - 0.25, r.z0)
+  paintedPanels('roof-climb', r.x1 - r.x0, r.z1 - r.z0, down, [0, -1, 0], out)
+  ropes.forEach((x, i) => hallBox(x - 0.015, x + 0.015, h.y0, h.y1, face - 0.12, face - 0.09, HOLD_COLORS[i % HOLD_COLORS.length], out.solid))
+  const win = piece('windows', 'win-starr')
+  const pitch = win.length / win.count
+  for (let i = 1; i < win.count; i++) {
+    const z = win.z - win.length / 2 + i * pitch
+    const half = (pitch - win.winW) / 2 - 0.15
+    const pier = hallBox(0, 0.1, piers.y0, piers.y1, z - half, z + half, piers.paint[i % piers.paint.length], out.solid)
+    out.climb.push({ positions: pier.attributes.position.array, accept: (nx) => nx > 0.7, density: 0.8, volumes: 0 })
+  }
+  // The sign stands clear of the ring beam, its letters running along −z as the hall reads them.
+  const w = (BANNER_ART[0].length + 2) * b.pixel
+  const top = b.y + 3.5 * b.pixel
+  hallBox(0.45, 0.5, b.y - 3.5 * b.pixel, top, b.z - w / 2, b.z + w / 2, b.cloth, out.solid)
+  BANNER_ART.forEach((row, j) => {
+    for (const run of row.matchAll(/#+/g)) {
+      const z = b.z + w / 2 - (run.index + 1) * b.pixel
+      const y = top - (j + 1) * b.pixel
+      hallBox(0.5, 0.56, y - b.pixel, y, z - run[0].length * b.pixel, z, b.ink, out.light)
+    }
+  })
+  // Alaska's top passes an arm's length off the car, where the wall's own density leaves a panel bare.
+  const { positions, accept } = out.climbed.get('w-alaska-n')!
+  const near: number[] = []
+  for (let i = 0; i < positions.length; i += 9) if (positions[i + 1] > WALL_TOP.nearFrom) for (let k = 0; k < 9; k++) near.push(positions[i + k])
+  out.climb.push({ positions: near, accept, density: 2, volumes: 0 })
+}
+
 const toWorld = new THREE.Matrix4().makeTranslation((-HALL.w / 2) * GYM_SCALE, 0, (-HALL.d / 2) * GYM_SCALE).multiply(new THREE.Matrix4().makeScale(GYM_SCALE, GYM_SCALE, GYM_SCALE))
 
 const merge = (list: THREE.BufferGeometry[]) => mergePainted(list).applyMatrix4(toWorld)
@@ -546,7 +594,7 @@ function instances(surfaces: readonly ClimbSurface[], key: 'density' | 'volumes'
 
 /** Build the whole hall in world units (call once per level mount; the caller disposes the geometries). */
 export function buildHall(): Hall {
-  const out: Parts = { solid: [], light: [], glass: [], climb: [] }
+  const out: Parts = { solid: [], light: [], glass: [], climb: [], climbed: new Map() }
   for (const p of PIECES) {
     if (HIDDEN_PIECES.has(p.id)) continue
     switch (p.kind) {
@@ -590,6 +638,7 @@ export function buildHall(): Hall {
     }
   }
   building(out)
+  wallTop(out)
   const holds = instances(out.climb, 'density', 5170, [0.12, 0.3], HOLD_COLORS)
   // The volumes go into the walls' mesh (one draw call less than their own instances, #544).
   const volumes = instances(out.climb, 'volumes', 5171, [0.5, 1.1], VOLUME_COLORS)
