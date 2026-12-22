@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import type { BiomeType } from '@/types/level'
 import { biomeTheme, type BiomeUITheme } from '@/ui/theme'
 
@@ -234,11 +234,20 @@ function NightStars() {
   )
 }
 
+/** The world's own frame, printed over the drawn postcard, which shows until it loads and stays if it can't (offline). */
+function WorldStill({ src }: { src: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return null
+  // `loading` before `src`: React sets them in this order, and the browser reads `loading` as the fetch starts.
+  return <img className="level-postcard-still" loading="lazy" decoding="async" alt="" src={src} onError={() => setFailed(true)} />
+}
+
 /**
  * Tiny inline-SVG "postcard" of a biome's hero landmark on its sky; `boarded`: planked up, a ride not open yet;
- * `nightSky`: the Night Ride's sky (`nightPostcardSky`), under stars with the landmark dimmed to the dark (#1057).
+ * `nightSky`: the Night Ride's sky (`nightPostcardSky`), under stars with the landmark dimmed to the dark (#1057);
+ * `still`: the world's rendered frame (`worldStill`) over the drawing (#2249).
  */
-export default function LevelPostcard({ biome, boarded = false, nightSky = null }: { biome: BiomeType; boarded?: boolean; nightSky?: string | null }) {
+export default function LevelPostcard({ biome, boarded = false, nightSky = null, still = null }: { biome: BiomeType; boarded?: boolean; nightSky?: string | null; still?: string | null }) {
   return (
     <span
       className={`level-postcard${nightSky ? ' is-night' : ''}`}
@@ -247,6 +256,7 @@ export default function LevelPostcard({ biome, boarded = false, nightSky = null 
     >
       {nightSky && <NightStars />}
       <PostcardArt biome={biome} />
+      {still && <WorldStill key={still} src={still} />}
       {boarded && <Planks />}
     </span>
   )
