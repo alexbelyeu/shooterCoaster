@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { DESKTOP_SIZE, REVIEW_DEFAULTS, reviewFolder, reviewSize, sameSettings, sheetColumns, wrapLabel } from './reviewRun.mjs'
+import { DESKTOP_SIZE, NIGHT_LEVELS, REVIEW_DEFAULTS, reviewFolder, reviewSize, reviewVariant, sameSettings, sheetColumns, wrapLabel } from './reviewRun.mjs'
 import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
+import { getAllLevels } from '@/levels/LevelRegistry'
+import { hasNightRide } from '@/levels/environments/nightPreset'
 
 describe('the ride review size and folder (#2288)', () => {
   it('rides at the desktop size unless told, at the phone size with --phone', () => {
@@ -17,10 +19,25 @@ describe('the ride review size and folder (#2288)', () => {
     expect(reviewFolder('level1', '1280x720')).toBe('level1-1280x720')
   })
 
+  it('gives the Night Ride folders of its own (#2329)', () => {
+    expect(reviewFolder('level4', DESKTOP_SIZE, 'night')).toBe('level4-night')
+    expect(reviewFolder('level4', PHONE_SIZE, 'night')).toBe('level4-night-phone')
+    expect(reviewFolder('level4', '1280x720', 'night')).toBe('level4-night-1280x720')
+    expect(reviewFolder('level4', DESKTOP_SIZE, 'day')).toBe('level4')
+  })
+
+  it('rides at night only where the game has a Night Ride (#2329)', () => {
+    expect(reviewVariant('level4', true)).toBe('night')
+    expect(reviewVariant('level7', false)).toBe('day')
+    expect(() => reviewVariant('level7', true)).toThrow('level7 has no Night Ride')
+    expect(NIGHT_LEVELS).toEqual(getAllLevels().filter((l) => hasNightRide(l.biome)).map((l) => l.id))
+  })
+
   it('reuses only a review of the same build at the same settings', () => {
-    const settings = { ...REVIEW_DEFAULTS, size: PHONE_SIZE, build: { entry: '/assets/a.js', preloads: ['/assets/b.js'] } }
+    const settings = { ...REVIEW_DEFAULTS, size: PHONE_SIZE, variant: 'day', build: { entry: '/assets/a.js', preloads: ['/assets/b.js'] } }
     const report = { ...JSON.parse(JSON.stringify(settings)), level: 'level1' }
     expect(sameSettings(report, settings)).toBe(true)
+    expect(sameSettings({ ...report, variant: 'night' }, settings)).toBe(false)
     expect(sameSettings({ ...report, playerHits: 1.5 }, settings)).toBe(false)
     expect(sameSettings({ ...report, build: { entry: '/assets/c.js', preloads: [] } }, settings)).toBe(false)
     expect(sameSettings({ level: 'level1' }, settings)).toBe(false)

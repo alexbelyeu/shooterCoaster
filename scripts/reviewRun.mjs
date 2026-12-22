@@ -1,8 +1,11 @@
 /** Pure rules of the ride review (`rideReview.mjs`) and its table (`reviewTable.mjs`): what a review rides at, where it writes, its sheet's labels. */
 import { PLAYER_HITS_PER_SECOND } from '../e2e/pacingMetric.mjs'
 import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
+import { STEP_LEVELS } from '../e2e/shards.mjs'
 
 export const DESKTOP_SIZE = '960x540'
+/** The levels with a Night Ride: the nightly `night` step's. */
+export const NIGHT_LEVELS = STEP_LEVELS.night
 export const REVIEW_DEFAULTS = { seed: 1337, stepMs: 100, quality: 'low', fired: true, playerHits: PLAYER_HITS_PER_SECOND, capSeconds: 600 }
 
 /** The size a review rides at, from its `--size` (undefined when absent) and `--phone` flags. */
@@ -13,10 +16,17 @@ export function reviewSize(size, phone) {
   return wanted
 }
 
-/** A review's folder under e2e-results/review/: one per size, so no size overwrites another's. */
-export function reviewFolder(level, size) {
-  if (size === DESKTOP_SIZE) return level
-  return `${level}-${size === PHONE_SIZE ? 'phone' : size}`
+/** The ride variant a review plays, from its `--night` flag. */
+export function reviewVariant(level, night) {
+  if (night && !NIGHT_LEVELS.includes(level)) throw new Error(`--night: ${level} has no Night Ride (${NIGHT_LEVELS.join(', ')} have one)`)
+  return night ? 'night' : 'day'
+}
+
+/** A review's folder under e2e-results/review/: one per variant and size, so none overwrites another's. */
+export function reviewFolder(level, size, variant = 'day') {
+  const ride = variant === 'night' ? `${level}-night` : level
+  if (size === DESKTOP_SIZE) return ride
+  return `${ride}-${size === PHONE_SIZE ? 'phone' : size}`
 }
 
 /** Whether a review.json was ridden with these settings; the table reuses it then instead of riding again. */
