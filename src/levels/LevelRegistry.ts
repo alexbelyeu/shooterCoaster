@@ -218,7 +218,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'balloonAnimal', count: 5, formation: 'v', formationSpread: 4, weight: 3 },
         // At 26 and 29 s (#2175): the first is in view as the Barker calls at 27 s, the second before the first is popped.
         // The second's spread 5: at 3.5 it met the 32 s V and the spill four in one aim circle (bunching p90 3).
-        { type: 'balloon', count: 16, waveLabel: 'Final Wave!', formation: 'v', formationOrigin: FINAL_VS, formationSpread: 3.5, weight: 3 },
+        { type: 'balloon', count: 16, waveLabel: "Keep 'Em Coming!", formation: 'v', formationOrigin: FINAL_VS, formationSpread: 3.5, weight: 3 },
         { type: 'balloon', count: 16, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 5, weight: 3 },
         // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
         // flung from wherever it has got to at 33 s. A second spill wave before it slowed the pacing player's boss kill to 19.5 s

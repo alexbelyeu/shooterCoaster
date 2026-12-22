@@ -42,6 +42,7 @@ import { releasedEntry, type WaveRelease } from './waveRelease'
 import {
   ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, needWalls, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
+import { waveCardSize } from './waveCard'
 import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWaves } from './waveSchedule'
 import type { HardRoute, TowMechanic } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
@@ -596,10 +597,13 @@ export default function EnemySpawner({
   }
 
   const [activeWaveIndex, setActiveWaveIndex] = useState(initialActiveWave)
-  const [waveAnnouncement, setWaveAnnouncement] = useState<string | null>(
-    phase === 'playing' ? waves[0]?.waveLabel ?? null : null,
+  /** The labelled wave that has just arrived. */
+  const [announcedWave, setAnnouncedWave] = useState<number | null>(
+    phase === 'playing' && waves[0]?.waveLabel ? 0 : null,
   )
   const waveProgress = useRef(newWaveProgress(waves.length))
+  /** Waves whose tell went out: a route wave's stays quiet while the switch is open. */
+  const toldWaves = useRef(new Set<number>())
   /** Level time of the last wave tick, for the e2e probe. */
   const lastWaveTick = useRef<number | null>(null)
   /** The latest of each `releasedBy` event heard this run. */
@@ -669,9 +673,10 @@ export default function EnemySpawner({
     if (runRef.current === runId) return
     runRef.current = runId
     setActiveWaveIndex(initialActiveWave)
-    setWaveAnnouncement(null)
+    setAnnouncedWave(null)
     firstWaveAnnounced.current = false
     waveProgress.current = newWaveProgress(waves.length)
+    toldWaves.current.clear()
     lastWaveTick.current = null
     released.current.clear()
     goneEnemies.current.clear()
@@ -694,7 +699,7 @@ export default function EnemySpawner({
   useEffect(() => {
     if (phase !== 'playing' || firstWaveAnnounced.current) return
     firstWaveAnnounced.current = true
-    setWaveAnnouncement(waves[0]?.waveLabel ?? null)
+    setAnnouncedWave(waves[0]?.waveLabel ? 0 : null)
   }, [phase, runId, waves])
 
 
@@ -704,10 +709,10 @@ export default function EnemySpawner({
   }, [totalEnemyCount, setEnemyCounts])
 
   useEffect(() => {
-    if (!waveAnnouncement) return
-    const t = setTimeout(() => setWaveAnnouncement(null), 2000)
+    if (announcedWave === null) return
+    const t = setTimeout(() => setAnnouncedWave(null), 2000)
     return () => clearTimeout(t)
-  }, [waveAnnouncement])
+  }, [announcedWave])
 
   const publishCounts = useCallback(() => {
     const spawned = totalEnemyCount + joinedEnemies.current
@@ -744,7 +749,7 @@ export default function EnemySpawner({
         return next
       })
       setActiveWaveIndex((a) => Math.max(a, i))
-      if (waves[i].waveLabel) setWaveAnnouncement(waves[i].waveLabel!)
+      if (waves[i].waveLabel) setAnnouncedWave(i)
       if (waves[i].weather) eventBus.emit('weather:start', waves[i].weather)
       if (waves[i].route) {
         joinedEnemies.current += waves[i].count
@@ -798,7 +803,9 @@ export default function EnemySpawner({
     return () => registerE2EWaves(null)
   }, [waveDelays, roosts, trackTable])
   const tellWave = useCallback((i: number) => {
-    if (onRoute(waves[i], useGameStore.getState().route)) eventBus.emit('wave:incoming', waves[i].waveLabel)
+    if (!onRoute(waves[i], useGameStore.getState().route)) return
+    toldWaves.current.add(i)
+    eventBus.emit('wave:incoming', waves[i].waveLabel, waveCardSize(waves, i))
   }, [waves])
   // On the level timer like the boss, so a pause holds them; the rendered phase keeps a restart from reading the last run's timer.
   useFrame(() => {
@@ -877,10 +884,9 @@ export default function EnemySpawner({
   )
 
   useEffect(() => {
-    if (waveAnnouncement) {
-      eventBus.emit('wave:announce', waveAnnouncement)
-    }
-  }, [waveAnnouncement])
+    if (announcedWave === null) return
+    eventBus.emit('wave:announce', waves[announcedWave].waveLabel, waveCardSize(waves, announcedWave), toldWaves.current.has(announcedWave))
+  }, [announcedWave, waves])
 
   return (
     <>

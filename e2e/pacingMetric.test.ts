@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, cardMetrics } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -94,6 +94,15 @@ describe('pacingTimeline', () => {
     const snake = (hp: number, verdict: string) => ({ phase: 1, parts: [{ id: 'snake-6', hp, verdict }] })
     const rows = pacingTimeline(ride(1, () => 1, 0.5, (t) => ({ bossStage: 'active', boss: t === 0 ? snake(2, 'shootable') : snake(1, 'offscreen') })))
     expect(rows[0]).toMatchObject({ bossPhase: 1, bossParts: ['snake-6 1 offscreen'] })
+  })
+})
+
+describe('cardMetrics', () => {
+  const card = (t) => (t >= 2 && t < 4 ? 'Bats!' : t >= 4 && t < 5 ? 'Miners!' : t >= 40 ? 'The Wyrm!' : null)
+
+  it('shares the time before the boss with a full-size card up, two cards in a row counted apart', () => {
+    const samples = Array.from({ length: 90 }, (_, i) => ({ t: i * 0.5, card: card(i * 0.5) }))
+    expect(cardMetrics(samples)).toEqual({ share: 0.079, longestSeconds: 2 })
   })
 })
 

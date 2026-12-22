@@ -300,7 +300,7 @@ shootable enemies in one aim-assist circle, `sight().bunch`: 44 px of a 720 px v
 limits: `_default` (`baseScoreShareMax`: the final score's combo multiplier takes it to 1.7–4.3 times `maxScore`, so the ceiling is on the base share; `bunchingP90Max`, `bossSecondsMin`) under each level's own entry; a level over them fails, unless its
 entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, so it never excuses a `pacing` ceiling) (`challengeGate`).
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
-why. Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
+why. It also prints `wave cards:`, the share of 0-38 s with a full-size wave card up (`cardMetrics` on `waveCards()`: the `card` and small `line` on screen; at most 35%, not gated, #2285). Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
 the review as `after the boss:` with the enemies alive at the defeat and at the end. The pacing step fails a level whose run
 goes on longer than its `pacing.afterBossSecondsMax` after the boss falls (`bossTailProblems`, #2010), and one whose boss arrived and never fell (`bossStandingProblems`, #2033: a boss problem, so
 `knownOverOnly: "boss"` warns it while the gap and share still hold).

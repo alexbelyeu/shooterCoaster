@@ -70,6 +70,30 @@ export function pacingMetrics(samples, end) {
   }
 }
 
+/** The fight that wave cards must stay out of (#2285): up to the boss, and the most of it that may have a full-size card up. */
+export const CARD_WINDOW_SECONDS = 38
+export const CARD_SHARE_MAX = 0.35
+
+/**
+ * The share of the first `CARD_WINDOW_SECONDS` with a full-size wave card up, and the longest one stayed.
+ * @param {{ t: number, card?: string | null }[]} samples in level-time order
+ */
+export function cardMetrics(samples) {
+  let up = 0
+  let total = 0
+  let longest = 0
+  let run = 0
+  samples.forEach((s, i) => {
+    if (s.t >= CARD_WINDOW_SECONDS || i + 1 === samples.length) return
+    const dt = Math.min(samples[i + 1].t, CARD_WINDOW_SECONDS) - s.t
+    total += dt
+    run = s.card ? (s.card === samples[i - 1]?.card ? run : 0) + dt : 0
+    if (s.card) up += dt
+    longest = Math.max(longest, run)
+  })
+  return { share: total > 0 ? round(up / total, 3) : 0, longestSeconds: round(longest, 2) }
+}
+
 /** One row a level second, for pacing.json (`bunch`: the most shootable enemies in one aim-assist circle that second). */
 export function pacingTimeline(samples) {
   const rows = []

@@ -23,7 +23,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossScoreStill, bossTail, bossTailSummary, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
@@ -141,6 +141,8 @@ async function run(browser, url) {
         bunch: sight.bunch,
         golden: sight.goldenTarget,
         barker: sight.barker,
+        card: t.waveCards().card,
+        waveLine: t.waveCards().line,
         wind: sight.wind,
         windReads: sight.windReads,
         charged: sight.chargedJellies,
@@ -282,6 +284,7 @@ try {
   browser = await launchBrowser()
   const r = await run(browser, given ?? preview.url)
   const pacing = pacingMetrics(r.samples, r.end)
+  const cards = cardMetrics(r.samples)
   const boss = bossFraming(r.samples, r.end)
   const tail = bossTail(r.samples, STEP_MS / 1000)
   const aim = bossAim(r.samples, boss)
@@ -291,7 +294,7 @@ try {
   const flickerEveryStep = sceneFlicker(r.probes, STEP_MS / 1000).slice(0, 5)
   const report = {
     level: LEVEL, seed: SEED, size: SIZE, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, renderSeconds: r.renderSeconds,
-    pacing, boss, bossAim: aim, bossTail: tail, challenge, hits: r.result.hits, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
+    pacing, cards, boss, bossAim: aim, bossTail: tail, challenge, hits: r.result.hits, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -319,6 +322,7 @@ try {
   }
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
+  console.log(`  wave cards: a full-size card up ${(cards.share * 100).toFixed(0)}% of 0-${CARD_WINDOW_SECONDS} s (at most ${CARD_SHARE_MAX * 100}%), longest ${cards.longestSeconds.toFixed(1)} s`)
   // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
   const lost = chainLosses(r.samples.filter((s) => s.t !== null))
   console.log(`  combo lost: ${lost.map((l) => `${l.t.toFixed(1)} s (${l.chain}, boss ${l.bossStage}${l.lapsed ? '' : ', a hazard'})`).join(', ') || 'never'}`)

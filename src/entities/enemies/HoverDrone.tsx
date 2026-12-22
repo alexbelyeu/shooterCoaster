@@ -98,7 +98,7 @@ export default function HoverDrone(props: EnemyProps) {
       _lamp.z = mesh.position.z
       const car = camera.position
       if (watch(squad, time, beamOnCar(_lamp, aimBeam(_lamp, car, squadSweep(squad, time), _dir), car))) {
-        eventBus.emit('wave:announce', SPOTTED_LABEL)
+        eventBus.emit('wave:announce', SPOTTED_LABEL, 'line')
         aimBeam(_lamp, car, 0, _dir)
       }
       beam.position.set(_lamp.x, _lamp.y, _lamp.z)

@@ -24,6 +24,8 @@ declare module '../e2eHook' {
     waveTellSeconds: number
     /** Every `wave:incoming` (tell) and `wave:announce` (arrival) since load; a tell is on time when `lastTick < due - waveTellSeconds <= levelTime`. */
     waveEvents: { kind: 'incoming' | 'announce'; label: string; ms: number; levelTime: number | null; due: number | null; lastTick: number | null }[]
+    /** The wave names on screen now, fading ones included: the full-size `card` (the newest when two overlap) and the small `line`; null when none. */
+    waveCards: () => { card: string | null; line: string | null }
     /**
      * Enemies whose centre is inside the view frustum, largest first, with screen
      * position (CSS px, origin top-left) and projected silhouette size in px.
@@ -66,6 +68,8 @@ function enemiesOnScreen(): E2EEnemyOnScreen[] {
   return out.sort((a, b) => b.px - a.px)
 }
 
+const lastText = (selector: string) => [...document.querySelectorAll(selector)].pop()?.textContent ?? null
+
 function squadTally() {
   const states = [...e2eSquads.values()].map((q) => q.state)
   const count = (...of: string[]) => states.filter((st) => of.includes(st)).length
@@ -87,6 +91,7 @@ export default defineHook({
       rideLevelTime: () => rideLevelTime(waveProbe?.()?.levelTime, e2eLevelTime),
       waveTellSeconds: WAVE_TELL_SECONDS,
       waveEvents: [],
+      waveCards: () => ({ card: lastText('.wave-card'), line: lastText('.wave-line') }),
       enemies: enemiesOnScreen,
     }
   },
