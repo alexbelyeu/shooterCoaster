@@ -24,10 +24,10 @@ interface Part {
   rotX?: number
 }
 
-/** `aFace` of a surface with no edge to light (the barrel's cylinders): its middle, far from any edge. */
+/** `aFace` on the barrel's cylinders: far from any edge. */
 const NO_EDGE = [1, 1, 2, 2] as const
 
-/** Per vertex: where it sits on its box face and the face's size (both in model units), so the shader can light the edges. */
+/** Per vertex: its place on its box face, then the face's size, in model units. */
 function faceAttribute(geo: THREE.BufferGeometry): THREE.BufferAttribute {
   const { uv } = geo.attributes
   const out = new Float32Array(uv.count * 4)
@@ -84,19 +84,18 @@ export function buildWeaponGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * The gun's light floor (#2294): no part draws darker than its own paint under a fill in the world's horizon hue, with
- * its edges picked out in the same hue. The hue is taken at equal brightness in every world, so a dark horizon lights
- * the gun as well as a bright one, and where the world's own lights already do better the floor changes nothing.
+ * The gun's light floor (#2294), a `max` over the world's own light so well-lit worlds keep their look. The horizon's
+ * hue is taken at equal brightness, so a dark world lights the gun as well as a bright one.
  */
 const FLOOR = {
-  /** Share of the horizon's hue in the light, the rest white: enough to belong, never red on a red world. */
+  /** Share of the horizon's hue in the light, the rest white, so the gun is never red on a red world. */
   hue: 0.22,
   /** Fill on the paint, and the least a black part gets (linear). */
   fill: 0.6,
   base: 0.012,
-  /** How much more of the fill a surface facing up gets, and one facing down loses, so the top reads apart from the side. */
+  /** Extra share of the fill facing up, lost facing down, so the top reads apart from the side. */
   fromAbove: 0.45,
-  /** The edge line's radiance (linear) and width (model units); the round barrel gets it at its silhouette. */
+  /** The edge line's radiance (linear) and width (model units). */
   edge: 0.075,
   edgeWidth: 0.014,
 } as const
@@ -120,7 +119,7 @@ const FLOOR_APPLY = /* glsl */ `
 #include <opaque_fragment>
 `
 
-/** The gun's paint; `horizon` is read live, so the owner keeps it on the scene's fog colour. */
+/** `horizon` is read live: the owner keeps it on the scene's fog colour. */
 export function createWeaponMaterial(horizon: THREE.Color): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
