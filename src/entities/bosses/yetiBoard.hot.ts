@@ -1,4 +1,5 @@
 import type { ArcTable } from '@/track/arcLength'
+import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { clamp01, smooth } from './bossCycle.hot'
 
 /**
@@ -43,11 +44,6 @@ export const YETI_BOARD = {
   rock: 0.06,
   jolt: 1.6,
   joltS: 0.5,
-  /** Toppled off the side: it rolls over `toppleS`, then drops into the water between the floes over `sinkS`. */
-  toppleS: 1.3,
-  sinkS: 1.5,
-  /** How far out past the car's side it falls: clear of the car at its size aboard. */
-  toppleOut: 16,
 } as const
 
 /** The car ahead of the rider's: the nearest the Yeti comes. */
@@ -166,36 +162,103 @@ export function carLoad(seat: number, car: number): number {
   return Math.max(0, 1 - Math.abs(seat - car))
 }
 
-export interface Topple {
-  /** Its roll onto its side (radians), how far out past the car's middle, and 0 … 1 of its drop into the water. */
-  roll: number
-  out: number
-  drop: number
+/**
+ * Beaten, it is thrown up the valley, growing back as it goes, to land head first beside the rails and bring the slope down:
+ * off the side of the car it was out of view 1 s into the 3 the run still has (#2293).
+ */
+export const YETI_FALL = {
+  /** Where it lands: this far ahead of the seat at the kill (the seat rides ~390 of it by the run's end) and `landOut` out on the rails' left. */
+  ahead: 620,
+  out: 75,
+  /** Where the seat is about as it lands: `landOut` reads the bend from there. */
+  bendAhead: 260,
+  /** Its scale there: ~180 units tall. */
+  scale: 0.2,
+  flyS: 1.4,
+  hops: 2,
+  hopHeight: 90,
+  /** Backward turns in the air: a half over, so it lands upside down. */
+  turns: 1.5,
+  /** Its middle over the snow, as a share of its half height: buried to the shoulders. */
+  stuck: 0.55,
+  kick: 0.16,
+  /** If the ride goes on, the snow closes over it before the rider is alongside. */
+  sinkAt: 3.2,
+  sinkS: 0.8,
+  /** The avalanche: lumps set off over `slideDelayS`, each sliding for `slideS` from up the slope, `slideUp` out past it, across `slideWide` either way. */
+  lumps: 110,
+  slideDelayS: 0.7,
+  slideS: 1,
+  slideUp: 170,
+  slideWide: 100,
+} as const
+
+/** How far out it lands, `bend` radians round from `bendAhead`: wider past the valley's hairpin (50 s), or an upright phone swung in late to it. */
+export function landOut(bend: number): number {
+  return YETI_FALL.out * (2 - Math.cos(bend))
 }
 
-export function toppleAside(out: Topple, sinceDefeat: number): Topple {
-  const B = YETI_BOARD
-  const t = clamp01(sinceDefeat / B.toppleS)
-  out.roll = (Math.PI / 2) * 0.92 * t * t
-  out.out = B.toppleOut * smooth(t)
-  out.drop = smooth((sinceDefeat - B.toppleS * 0.6) / B.sinkS)
+export interface Fall {
+  /** 0 where it was beaten … 1 where it lands. */
+  t: number
+  lift: number
+  scale: number
+  /** Its pitch, and its legs' kicking (roll) once it is stuck. */
+  pitch: number
+  roll: number
+  /** 0 … 1 of its sinking under the snow. */
+  sink: number
+}
+
+/** `u` seconds after its defeat, thrown from scale `from`. */
+export function fallAt(out: Fall, u: number, from: number): Fall {
+  const F = YETI_FALL
+  const s = clamp01(u / F.flyS)
+  const stuckFor = Math.max(0, u - F.flyS)
+  out.t = smooth(s)
+  // Grows ahead of its distance, so it is never a speck between the car and the snow.
+  out.scale = from + (F.scale - from) * out.t * (1.7 - 0.7 * out.t)
+  out.lift = Math.abs(Math.sin(s * Math.PI * F.hops)) * F.hopHeight * out.t
+  out.pitch = -2 * Math.PI * F.turns * s
+  out.roll = F.kick * Math.sin(stuckFor * 13)
+  out.sink = smooth((u - F.sinkAt) / F.sinkS)
+  return out
+}
+
+export interface Lump {
+  /** Along the rails from where the Yeti landed, and out from it up the slope. */
+  along: number
+  out: number
+  /** 0 until it is set off. */
+  radius: number
+  roll: number
+}
+
+/** 0 … 1, scattered over lumps by `step`. */
+function scatter(i: number, step: number): number {
+  return (i * step) % 1
+}
+
+/** Lump `i` of the avalanche `u` seconds after the Yeti lands. */
+export function lumpAt(out: Lump, i: number, u: number): Lump {
+  const F = YETI_FALL
+  const p = clamp01((u - F.slideDelayS * scatter(i, 0.29)) / F.slideS)
+  const run = p * Math.sqrt(p)
+  const rest = 100 * scatter(i, 0.413) - 50
+  out.along = F.slideWide * (2 * scatter(i, 0.618) - 1)
+  out.out = rest + (F.slideUp * (0.5 + 0.5 * scatter(i, 0.755)) - rest) * (1 - run)
+  out.radius = (4 + 10 * scatter(i, 0.867) ** 2) * Math.min(1, p * 5)
+  out.roll = run * 14
   return out
 }
 
 /** The track's point at arc distance `dist`, between the table's samples; any distance wraps around the seam, as `tAtLoopDistance` does. */
 export function pointAtLoopDistance<P extends { x: number; y: number; z: number }>(table: ArcTable, dist: number, out: P): P {
-  const len = table.length
-  const d = len > 0 ? ((dist % len) + len) % len : 0
-  const { s } = table
-  let lo = 0
-  let hi = table.count - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (s[mid] <= d) lo = mid
-    else hi = mid
-  }
-  const span = s[hi] - s[lo]
-  const k = span > 0 ? (d - s[lo]) / span : 0
+  // The table samples t evenly.
+  const at = tAtLoopDistance(table, dist) * (table.count - 1)
+  const lo = Math.min(Math.floor(at), table.count - 2)
+  const hi = lo + 1
+  const k = at - lo
   out.x = table.x[lo] + (table.x[hi] - table.x[lo]) * k
   out.y = table.y[lo] + (table.y[hi] - table.y[lo]) * k
   out.z = table.z[lo] + (table.z[hi] - table.z[lo]) * k

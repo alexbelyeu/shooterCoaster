@@ -14,7 +14,7 @@ import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, weakPointHp, type WeakPointSpec } from './bossModel'
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import {
-  SNOWBALL_GEO, SNOWBALL_MAT, TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
+  SNOWBALL_GEO, SNOWBALL_MAT, SNOW_LUMP_GEO, SNOW_LUMP_MAT, TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
   YETI_FUR_MAT, YETI_HEAD_GEO, YETI_LIMB_GEO, YETI_MOUTH_GEO, YETI_MOUTH_OFFSET,
 } from './yetiAssets'
 import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
@@ -22,7 +22,7 @@ import { aimAtRider } from './bossAim.hot'
 import { inWindow, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
   YETI_FRAME, YETI_PERCH, YETI_RISE, YETI_STAND, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAM, YETI_ROAR, YETI_THROW, YETI_WARNING, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, restingFistsInSight,
-  frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle, toppleSink, type Lope,
+  frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, throwArmAlive, throwSwing, type Lope,
 } from './yetiMotion.hot'
 import type { Point3 } from './bossProjectile.hot'
 import { THROWING } from '@/entities/enemies/bruteThrow.hot'
@@ -31,7 +31,7 @@ import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 import {
   YETI_BOARD, boardClimb, boardHit, boardLand, boundAt, carAhead, carLoad, climbing, createBoard, landJolt, pointAtLoopDistance, seatOf, stagger,
-  toppleAside, type Bound, type Topple,
+  YETI_FALL, fallAt, landOut, lumpAt, type Bound, type Fall, type Lump,
 } from './yetiBoard.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { distanceAtT } from '@/track/arcLength.hot'
@@ -47,7 +47,11 @@ const RISE_TRAUMA = [0.3, 450] as const
 const LAND_TRAUMA = [0.12, 250] as const
 const SPLAT_TRAUMA = [0.25, 300] as const
 const FALL_TRAUMA = [0.7, 900] as const
-const EXIT_SECONDS = YETI_RISE.toppleS + YETI_RISE.sinkS + 0.5
+/** The snow off its fall: at the ridge's size its chunks crossed the camera as slabs (#2293). */
+const FALL_SNOW = scaleDeathStyle(SNOW_BURST_DEATH_STYLE, 0.45)
+const EXIT_SECONDS = YETI_FALL.sinkAt + YETI_FALL.sinkS
+/** Half its height at scale 1. */
+const HALF_HEIGHT = 450
 /** Its defeat confetti aboard, at its size on the car: full size the bursts flew past the rider as slabs (#2122). */
 const ABOARD_BURST = scaleDeathStyle(BOSS_DEFEAT_DEATH_STYLE, YETI_BOARD.scale)
 
@@ -90,6 +94,26 @@ function placeTrain(cars: THREE.InstancedMesh, track: BossProps['track'], rideS:
     cars.setMatrixAt(c, _car.matrix)
   }
   cars.instanceMatrix.needsUpdate = true
+}
+
+const _lump: Lump = { along: 0, out: 0, radius: 0, roll: 0 }
+
+/** The avalanche `u` seconds after the Yeti lands at (`x`, `z`) beside rails heading `yaw`. */
+function placeLumps(lumps: THREE.InstancedMesh, groundFn: HeightFunction, x: number, z: number, yaw: number, u: number, sink: number): void {
+  for (let i = 0; i < YETI_FALL.lumps; i++) {
+    const l = lumpAt(_lump, i, u)
+    const p = _car.position.set(l.out, 0, l.along).applyEuler(_car.rotation.set(0, yaw, 0))
+    p.x += x
+    p.z += z
+    p.y = groundFn(p.x, p.z) - 40 * sink
+    _car.rotation.z = l.roll
+    _car.scale.set(l.radius * 1.5, l.radius, l.radius)
+    _car.updateMatrix()
+    lumps.setMatrixAt(i, _car.matrix)
+  }
+  _car.scale.setScalar(1)
+  lumps.count = YETI_FALL.lumps
+  lumps.instanceMatrix.needsUpdate = true
 }
 
 /**
@@ -149,6 +173,7 @@ export default function Yeti(props: BossProps) {
   const headRef = useRef<THREE.Group>(null)
   const mouthRef = useRef<THREE.Mesh>(null)
   const carsRef = useRef<THREE.InstancedMesh>(null)
+  const lumpsRef = useRef<THREE.InstancedMesh>(null)
   const balls = useBossProjectiles(id, SNOWBALLS)
 
   useEffect(() => () => {
@@ -205,13 +230,13 @@ export default function Yeti(props: BossProps) {
     let throws = 0
     let tellT = 0
     let nextPuff = 0
-    let fell = false
     const fistAt: Point3 = { x: 0, y: 0, z: 0 }
     const elbowAt: Point3 = { x: 0, y: 0, z: 0 }
     /** Where it stood last frame. */
     let lastX = 0
     let lastY = 0
     let lastZ = 0
+    let lastScale = 1
     /** The Yeti Boards (#1385): when its bound off the ridge began (-1 before; from `fromX/Y/Z`), and once it has landed on the train. */
     let boardAt = -1
     let fromY = 0
@@ -221,10 +246,13 @@ export default function Yeti(props: BossProps) {
     const bound: Bound = { t: 0, lift: 0, scale: 1 }
     /** Its roar windows aboard, counted as they open. */
     let roarWindow = -1
-    /** Beaten aboard: where it went over the side from, and the side (the track's right at that car). */
-    let toppling = false
-    const topple: Topple = { roll: 0, out: 0, drop: 0 }
+    /** Beaten: the car and scale it was thrown from (`fromX/Y/Z` off that car, still mid-bound), and where it lands (`YETI_FALL`). */
+    const fall: Fall = { t: 0, lift: 0, scale: 1, pitch: 0, roll: 0, sink: 0 }
     let fellSeat = 0
+    let fellScale = 1
+    let landX = 0
+    let landZ = 0
+    let landYaw = 0
     let burst = false
     /** The eased highest its crown may stand in the world, and the scale on its ridge that keeps it there (`YETI_FRAME`). */
     let crownCeil = Infinity
@@ -293,13 +321,16 @@ export default function Yeti(props: BossProps) {
     const move = ({ root, parts, state, dt, age, sinceDefeat, retract, scaleHits }: BossFrame) => {
       const limbs = limbsRef.current
       const cars = carsRef.current
+      const lumps = lumpsRef.current
       const head = headRef.current
       const mouth = mouthRef.current
-      if (!limbs || !head || !mouth || !cars) return
+      if (!limbs || !head || !mouth || !cars || !lumps) return
       const fighting = sinceDefeat < 0
-      if (!fighting && !burst) {
+      const beaten = !fighting && !burst
+      if (beaten) {
         // Its own defeat burst (not BossBase's `defeatBurst`), so it can shrink with it aboard; shared JS has no room (#2122).
         burst = true
+        nextPuff = 0
         const k = landed ? YETI_BOARD.scale : 1
         root.getWorldPosition(_p)
         for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(k).add(_p), landed ? ABOARD_BURST : BOSS_DEFEAT_DEATH_STYLE)
@@ -411,19 +442,35 @@ export default function Yeti(props: BossProps) {
       let climb = 0
       let seat = -1
       let jolt = 0
-      if (boarding && !fighting) {
-        if (!toppling) {
-          toppling = true
-          fellSeat = landed ? seatOf(board, age) : 0
+      if (!fighting) {
+        if (beaten) {
+          if (landed) fellSeat = seatOf(board, age)
+          fellScale = lastScale
+          const bendYaw = placeOnTrain(track, rideS + YETI_FALL.bendAhead, YETI_BOARD.cars).yaw
+          landYaw = placeOnTrain(track, rideS + YETI_FALL.ahead, YETI_BOARD.cars).yaw
+          const out = landOut(landYaw - bendYaw)
+          landX = _at.x + Math.cos(landYaw) * out
+          landZ = _at.z - Math.sin(landYaw) * out
         }
-        // The base stays on the car it fell from as the train rolls on, so the rider sees the roll and the splash.
-        const h = placeOnTrain(track, rideS, fellSeat)
-        const tp = toppleAside(topple, sinceDefeat)
-        x = _at.x + Math.cos(h.yaw) * tp.out
-        z = _at.z - Math.sin(h.yaw) * tp.out
-        const baseY = _at.y + YETI_BOARD.carTop - YETI_BOARD.dip
-        y = baseY + (groundFn(x, z) - 2 - baseY) * tp.drop
-        scale = landed ? YETI_BOARD.scale : bound.scale
+        placeOnTrain(track, rideS, fellSeat)
+        y = _at.y + YETI_BOARD.carTop - YETI_BOARD.dip
+        if (beaten) {
+          if (landed) fromX = fromY = fromZ = 0
+          else {
+            fromX = lastX - _at.x
+            fromY = lastY - y
+            fromZ = lastZ - _at.z
+          }
+        }
+        // Thrown from the car as it rolls on, so it is ahead of the rider all the way.
+        fallAt(fall, sinceDefeat, fellScale)
+        scale = fall.scale
+        x = _at.x + fromX
+        x += (landX - x) * fall.t
+        z = _at.z + fromZ
+        z += (landZ - z) * fall.t
+        y += fromY
+        y += (groundFn(x, z) - y) * fall.t + fall.lift
       } else if (boarding && !landed) {
         const b = boundAt(bound, age - boardAt, standScale)
         placeOnTrain(track, rideS, 0)
@@ -447,7 +494,7 @@ export default function Yeti(props: BossProps) {
       }
 
       const target = Math.atan2(_cam.x - x, _cam.z - z)
-      if (!toppling) yaw = placed ? approachAngle(yaw, target, 1 - Math.exp(-dt / TURN_TAU)) : target
+      if (fighting) yaw = placed ? approachAngle(yaw, target, 1 - Math.exp(-dt / TURN_TAU)) : target
       const cy = Math.cos(yaw)
       const sy = Math.sin(yaw)
       // On the snow under its feet, not on a crest under its middle.
@@ -476,17 +523,24 @@ export default function Yeti(props: BossProps) {
         y += raise
         standScale = scale
       }
-      if (!boarding) y += Math.min(0, riseOffset(age)) + lift + toppleSink(sinceDefeat)
-      if (!(boarding && !fighting)) scaleHits(scale * hitK)
+      if (!boarding) y += Math.min(0, riseOffset(age)) + lift
+      if (fighting) scaleHits(scale * hitK)
       root.scale.setScalar(scale)
       root.rotation.order = 'YXZ'
       root.rotation.y = yaw
-      root.rotation.x = boarding ? lean : toppleAngle(sinceDefeat)
-      root.rotation.z = toppling ? topple.roll : 0
+      root.rotation.x = fighting ? lean : fall.pitch
+      root.rotation.z = fighting ? 0 : fall.roll
       root.position.set(x, y, z)
+      if (!fighting) {
+        // It tumbles about its middle, not its feet.
+        const half = scale * HALF_HEIGHT
+        root.position.y += half * (1 + (YETI_FALL.stuck - 1) * fall.t - 3 * fall.sink)
+        root.position.sub(_p.set(0, half, 0).applyEuler(root.rotation))
+      }
       lastX = x
       lastY = y
       lastZ = z
+      lastScale = scale
       placeTrain(cars, track, rideS, seat, jolt, age)
       if (isE2E) {
         e2eBoss.aboard = landed && fighting ? Math.round(seatOf(board, age)) : null
@@ -554,14 +608,14 @@ export default function Yeti(props: BossProps) {
 
       balls.step(dt, camera)
 
-      if (toppling && !fell && topple.drop >= 0.5) {
-        fell = true
-        snowBurst(x, groundFn(x, z), z, FALL_TRAUMA)
-      } else if (!fighting && !fell && sinceDefeat >= YETI_RISE.toppleS) {
-        fell = true
-        const back = 650 // its head and shoulders land behind it
-        snowBurst(x - sy * back, groundFn(x - sy * back, z - cy * back), z - cy * back, FALL_TRAUMA)
-        snowBurst(x, ground, z, FALL_TRAUMA)
+      const slide = sinceDefeat - YETI_FALL.flyS
+      if (slide >= 0) {
+        if (slide >= nextPuff) {
+          // Its landing, then the snow coming down over it.
+          groundBurst(FALL_SNOW, landX, groundFn(landX, landZ), landZ, nextPuff > 0 ? KNOCK_TRAUMA : FALL_TRAUMA)
+          nextPuff += PUFF_EVERY_S
+        }
+        placeLumps(lumps, groundFn, landX, landZ, landYaw, slide, fall.sink)
       }
     }
 
@@ -596,6 +650,7 @@ export default function Yeti(props: BossProps) {
       deathStyle={YETI_PART_DEATH_STYLE}
     >
       <instancedMesh ref={balls.ref} args={[SNOWBALL_GEO, SNOWBALL_MAT, YETI_THROW.pool]} visible={active} frustumCulled={false} count={0} />
+      <instancedMesh ref={lumpsRef} args={[SNOW_LUMP_GEO, SNOW_LUMP_MAT, YETI_FALL.lumps]} frustumCulled={false} count={0} />
       <instancedMesh ref={carsRef} args={[TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BOARD.cars]} visible={active} frustumCulled={false} />
     </BossBase>
   )

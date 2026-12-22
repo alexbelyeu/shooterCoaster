@@ -202,10 +202,15 @@ export const SNOWBALL_MAT = withRim(
   { color: '#8fe0ff', intensity: 1.1, power: 1.8 },
 )
 
+/** The avalanche's snow (#2293), radius 1. No rim: ringed in it, the lumps looked like bubbles. */
+export const SNOW_LUMP_GEO = new THREE.IcosahedronGeometry()
+
+export const SNOW_LUMP_MAT = new THREE.MeshStandardMaterial({ color: '#f4f8ff', flatShading: true, emissive: '#394356' })
+
 /** A coaster car of the train ahead of the rider's seat (the Yeti Boards, #1385): the title coaster's car at scale 1, navy with a blue seat back, no riders. */
 export const TRAIN_CAR_GEO = buildCarGeometry({ body: NAVY, seat: FACE_BLUE }, 1, false)
 
 export const TRAIN_CAR_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const YETI_WARMUP: readonly Warmable[] = [YETI_FUR_MAT, YETI_CHEST_MAT, YETI_CHEST_EXPOSED_MAT, SNOWBALL_MAT, TRAIN_CAR_MAT]
+export const YETI_WARMUP: readonly Warmable[] = [YETI_FUR_MAT, YETI_CHEST_MAT, YETI_CHEST_EXPOSED_MAT, SNOWBALL_MAT, SNOW_LUMP_MAT, TRAIN_CAR_MAT]

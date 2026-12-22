@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { ArcTable } from '@/track/arcLength'
+import { buildArcTable, type ArcTable } from '@/track/arcLength'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { riddenAt } from '@/track/ridePhysics.hot'
+import { biomeHeightFunction } from '@/levels/environments/biomeRegistry'
+import { ARCTIC_TRACK } from '@/levels/environments/biomes/arctic/arcticTrack'
+import { BOSS_WIN_HOLD_SECONDS } from '@/levels/bossWin'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath, sightClear } from '@/utils/terrainNoise'
 import { YETI_BODY } from './bossBodies'
 import { YETI_STAND } from './yetiMotion.hot'
 import {
-  NEAREST_CAR, YETI_BOARD, boardClimb, boardHit, boardLand, boundAt, carAhead, createBoard, landJolt, pointAtLoopDistance, seatOf, toppleAside,
-  type Board, type Bound, type Topple,
+  NEAREST_CAR, YETI_BOARD, YETI_FALL, boardClimb, boardHit, boardLand, boundAt, carAhead, createBoard, landJolt, fallAt, landOut, lumpAt, pointAtLoopDistance, seatOf,
+  type Board, type Bound, type Fall, type Lump,
 } from './yetiBoard.hot'
 
 /** A straight track north (-z) along the floe valley, sampled every unit. */
@@ -150,16 +158,79 @@ describe('the Yeti boards the train (#1385)', () => {
       expect(Math.atan2(floor + h * YETI_BOARD.scale - EYE, carAhead(NEAREST_CAR))).toBeLessThan(V_HALF / 3)
     }
   })
+})
 
-  it('beaten, it topples off the side into the water', () => {
-    const out: Topple = { roll: 0, out: 0, drop: 0 }
-    toppleAside(out, 0)
-    expect(out.roll).toBe(0)
-    expect(out.drop).toBe(0)
-    toppleAside(out, YETI_BOARD.toppleS * 0.6 + YETI_BOARD.sinkS)
-    expect(out.roll).toBeGreaterThan(1.3)
-    expect(out.out).toBeGreaterThan(YETI_BOARD.carWidth / 2)
-    expect(out.drop).toBe(1)
+describe('its fall (#2293)', () => {
+  const F = YETI_FALL
+  const newFall = (): Fall => ({ t: 0, lift: 0, scale: 0, pitch: 0, roll: 0, sink: 0 })
+  const TALL = 900
+
+  it('is thrown from where it was beaten and lands upside down, still stuck there when the run ends', () => {
+    const start = fallAt(newFall(), 0, YETI_BOARD.scale)
+    expect(start).toMatchObject({ t: 0, lift: 0, scale: YETI_BOARD.scale })
+    expect(start.pitch).toBeCloseTo(0)
+    const end = fallAt(newFall(), BOSS_WIN_HOLD_SECONDS, YETI_BOARD.scale)
+    expect(end.t).toBe(1)
+    expect(end.scale).toBeCloseTo(F.scale)
+    expect(Math.cos(end.pitch)).toBeCloseTo(-1)
+    expect(end.sink).toBe(0)
+  })
+
+  it('stays ahead of the rider, in view and in sight, from any second of the fight, on a wide view and (but for the swing out of the hairpin) an upright phone', () => {
+    const curve = createTrackCurve(ARCTIC_TRACK)
+    const table = buildArcTable(curve)
+    const ground = createTerrainSurface(biomeHeightFunction('arctic', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('arctic'))
+    const profile = rideProfile(table, rideModel(ARCTIC_TRACK, table), RUN_SECONDS)
+    const phoneHalf = Math.tan(V_HALF) * (390 / 844)
+    const point = (d: number) => pointAtLoopDistance(table, d, { x: 0, y: 0, z: 0 })
+    const heading = (d: number) => Math.atan2(point(d + 2).x - point(d).x, point(d + 2).z - point(d).z)
+    for (let kill = 45; kill <= 57; kill += 0.25) {
+      const s0 = riddenAt(profile, kill)
+      const rail = point(s0 + F.ahead)
+      const yaw = heading(s0 + F.ahead)
+      const out = landOut(yaw - heading(s0 + F.bendAhead))
+      const x = rail.x + Math.cos(yaw) * out
+      const z = rail.z - Math.sin(yaw) * out
+      for (let u = F.flyS; u <= BOSS_WIN_HOLD_SECONDS; u += 0.2) {
+        const s = riddenAt(profile, kill + u)
+        const eye = point(s)
+        const h = heading(s)
+        const ahead = (x - eye.x) * Math.sin(h) + (z - eye.z) * Math.cos(h)
+        const side = Math.abs((x - eye.x) * Math.cos(h) - (z - eye.z) * Math.sin(h))
+        const label = `beaten at ${kill} s, ${u.toFixed(1)} s on`
+        expect(ahead, label).toBeGreaterThan(200)
+        expect(sightClear(ground, eye.x, eye.y + EYE, eye.z, x, ground(x, z) + TALL * F.scale * 0.7, z), label).toBe(true)
+        const body = (YETI_BODY.shoulder[0] * F.scale) / ahead
+        expect(side / ahead, label).toBeLessThan(Math.tan(H_HALF))
+        const hairpin = kill >= 50 && kill <= 51.5 && u < 2
+        if (!hairpin) expect(side / ahead - body, label).toBeLessThan(phoneHalf)
+      }
+    }
+  })
+
+  it('never swells over the camera as it leaves the car', () => {
+    for (let u = 0; u <= F.flyS; u += 0.02) {
+      const f = fallAt(newFall(), u, YETI_BOARD.scale)
+      const ahead = carAhead(NEAREST_CAR) * (1 - f.t) + (F.ahead - SPEED * u) * f.t
+      expect(ahead, `${u.toFixed(2)} s`).toBeGreaterThan((TALL / 2) * f.scale * 1.2)
+    }
+  })
+
+  it('the avalanche comes down the slope to it and stops clear of the rails', () => {
+    const l: Lump = { along: 0, out: 0, radius: 0, roll: 0 }
+    for (let i = 0; i < F.lumps; i++) {
+      expect(lumpAt(l, i, 0).radius).toBe(0)
+      const from = l.out
+      lumpAt(l, i, F.slideDelayS + F.slideS)
+      expect(l.out).toBeLessThan(from)
+      expect(F.out + l.out - l.radius * 1.5).toBeGreaterThan(YETI_BOARD.carWidth / 2)
+    }
+  })
+
+  it('is under the snow before a ride that goes on comes alongside', () => {
+    const gone = F.sinkAt + F.sinkS
+    expect(fallAt(newFall(), gone, YETI_BOARD.scale).sink).toBe(1)
+    expect(F.ahead - SPEED * gone).toBeGreaterThan(0)
   })
 })
 
