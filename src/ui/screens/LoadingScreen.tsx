@@ -1,11 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '@/store/useGameStore'
 import { phaseAfterLoading } from '@/store/startPhase'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 import { loadPlayScreens } from '@/app/lazyScreens'
 import { isAudioReady } from '@/audio/AudioEngine'
-import { loadFraction, reportLoad } from '@/core/loadProgress'
+import { beatLoad, loadFraction, loadMoves, pendingStage, reportLoad, type LoadStage } from '@/core/loadProgress'
+import { createLoadWatchdog, stalledStage } from '@/core/loadWatchdog'
+import { reloadIntoRide } from '@/app/rideAgain'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { FairBoard } from '@/ui/Fair'
 import LevelPostcard from './LevelPostcard'
@@ -16,16 +18,36 @@ import LevelPostcard from './LevelPostcard'
  */
 const SETTLE_FRAMES = 3
 
+const DOWNLOAD_STALLED = "Part of this ride hasn't turned up. Check your connection, then try again."
+const SETUP_STALLED = "The ride stopped halfway through setting up. Try again and we'll build it from scratch."
+
+function StalledPlates() {
+  const again = useRef<HTMLButtonElement>(null)
+  useEffect(() => again.current?.focus({ preventScroll: true }), [])
+  return (
+    <div className="loading-plates">
+      <button ref={again} className="fair-plate fair-go" onClick={reloadIntoRide}>
+        Try again
+      </button>
+      <button className="fair-plate" onClick={() => useGameStore.getState().setPhase('title')}>
+        Back to the title
+      </button>
+    </div>
+  )
+}
+
 /**
  * The run's loading screen (#674): a fair board with the level's postcard and name over a gilt track filling for what
  * it waits on (`core/loadProgress.ts`: the level chunk, the scene's mount, the whole shader warm-up and, once audio is
  * unlocked, the SFX bake and the score's start). It ends once all of it is done and the level has drawn, so nothing heavy runs in the intro or the
- * countdown after it.
+ * countdown after it. A load that stops (`core/loadWatchdog.ts`, #2254) says so and offers Try again and the way back,
+ * until it moves again; when only the audio has stopped, the ride starts and the sound joins when it can.
  */
 export default function LoadingScreen() {
   const levelId = useGameStore((s) => s.currentLevel)
   const level = levelId ? getLevelConfig(levelId) : undefined
   const bar = useRef<HTMLDivElement>(null)
+  const [stalled, setStalled] = useState<LoadStage | null>(null)
 
   useEffect(() => {
     let live = true
@@ -33,7 +55,12 @@ export default function LoadingScreen() {
     // `app/lazyScreens.tsx`). A failure returns to the title, where `app/staleReload.ts` reloads the page (#888).
     const biome = levelId ? getLevelConfig(levelId)?.biome : undefined
     if (biome) {
-      Promise.all([loadLevelScene().then((core) => core.loadWorld(biome)), loadPlayScreens()]).then(
+      const beat = () => beatLoad(levelId)
+      const world = loadLevelScene().then((core) => {
+        beat()
+        return core.loadWorld(biome)
+      })
+      Promise.all([world.then(beat), loadPlayScreens().then(beat)]).then(
         () => live && reportLoad(levelId, 'chunk', 1),
         () => {
           const s = useGameStore.getState()
@@ -41,14 +68,20 @@ export default function LoadingScreen() {
         },
       )
     }
+    const dog = createLoadWatchdog()
+    let audioLate = false
     let settled = 0
     let frame = 0
-    const tick = () => {
+    const tick = (now: number) => {
       const s = useGameStore.getState()
       if (s.phase !== 'loading' || s.currentLevel !== levelId) return
-      const fraction = loadFraction(isAudioReady() ? undefined : 'audio')
-      if (bar.current) bar.current.style.transform = `scaleX(${fraction})`
-      settled = fraction >= 1 - 1e-9 && s.sceneReady ? settled + 1 : 0
+      const skip = audioLate || !isAudioReady() ? 'audio' : undefined
+      if (bar.current) bar.current.style.transform = `scaleX(${loadFraction(skip)})`
+      const waitingOn = pendingStage(skip) ?? (s.sceneReady ? null : 'shaders')
+      const stuck = waitingOn && stalledStage(dog, now, loadMoves(), waitingOn)
+      if (stuck === 'audio') audioLate = true
+      else setStalled(stuck)
+      settled = waitingOn === null ? settled + 1 : 0
       if (settled > SETTLE_FRAMES) s.setPhase(phaseAfterLoading(s.skipIntro, prefersReducedMotion()))
       else frame = requestAnimationFrame(tick)
     }
@@ -64,10 +97,12 @@ export default function LoadingScreen() {
       <FairBoard className="loading-card" shadowClassName="loading-board-shadow fair-arrive">
         {level && <LevelPostcard biome={level.biome} />}
         <h2 className="fair-title loading-name">{level?.name}</h2>
-        {level && <p className="loading-desc">{level.description}</p>}
+        {level && !stalled && <p className="loading-desc">{level.description}</p>}
+        {stalled && <p className="loading-desc">{stalled === 'chunk' ? DOWNLOAD_STALLED : SETUP_STALLED}</p>}
         <div className="loading-bar" aria-hidden="true">
           <div ref={bar} className="loading-bar-fill" />
         </div>
+        {stalled && <StalledPlates />}
       </FairBoard>
     </div>
   )

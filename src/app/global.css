@@ -3483,6 +3483,22 @@ canvas {
 }
 .reduce-motion .loading-bar-fill { transition: none; }
 
+/* A stalled load's plates (#2254), and the lost-graphics board's one. */
+.loading-plates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-top: 1.4rem;
+}
+
+/* The plates need the postcard's room on a landscape phone. */
+@media (max-height: 560px) {
+  .loading-card:has(.loading-plates) .level-postcard { display: none; }
+  .loading-card:has(.loading-plates) h2.loading-name { margin-top: 0; }
+  .loading-plates { flex-direction: row; }
+  .loading-plates .fair-plate { flex: 1; }
+}
+
 /* Short landscape phones: the name and track keep the board inside the screen without the postcard. */
 @media (max-height: 380px) {
   .loading-card .level-postcard { display: none; }

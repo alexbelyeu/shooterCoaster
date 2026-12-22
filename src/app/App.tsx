@@ -6,13 +6,14 @@ import { isLevelActive } from '@/store/startPhase'
 import TitleScreen from '@/ui/screens/TitleScreen'
 import { introStartedAt, subscribeIntroClock } from '@/core/introShot'
 import LoadingScreen from '@/ui/screens/LoadingScreen'
+import GraphicsGoneScreen, { type GraphicsGone } from '@/ui/screens/GraphicsGoneScreen'
 import MuteButton from '@/ui/MuteButton'
 import Crosshair from '@/combat/Crosshair'
 import { startTitleMusic, stopTitleMusic } from '@/audio/titleMusic'
 import { sfx } from '@/audio/sfx'
 import { whenAudioReady } from '@/audio/AudioEngine'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
-import { usePauseOnHidden } from './usePauseOnHidden'
+import { pauseRun, usePauseOnHidden } from './usePauseOnHidden'
 import { useGamepad } from '@/input/gamepadInput'
 import { useHaptics } from '@/input/useHaptics'
 import Animated, { type Timing } from '@/ui/Animated'
@@ -58,6 +59,9 @@ export default function App() {
   const photo = useGameStore((s) => s.photo)
   const [showSettings, setShowSettings] = useState(false)
   const [veiled, setVeiled] = useState(false)
+  const [gone, setGone] = useState<GraphicsGone | null>(null)
+  // The results are all DOM: they stay up, initials and all, until the player leaves them.
+  const goneShown = gone !== null && phase !== 'results'
   const veilTimer = useRef<number | undefined>(undefined)
   usePauseOnHidden()
   useGamepad()
@@ -96,7 +100,8 @@ export default function App() {
 
   // Not over the intro's tour, the countdown over its end included: nothing to aim at yet.
   const touring = useSyncExternalStore(subscribeIntroClock, () => introStartedAt() !== null)
-  const showCrosshair = phase === 'title' || phase === 'levelSelect' || (inPlay && phase !== 'intro' && !touring) || resuming
+  const showCrosshair =
+    !goneShown && (phase === 'title' || phase === 'levelSelect' || (inPlay && phase !== 'intro' && !touring) || resuming)
   useEffect(() => {
     const el = document.documentElement
     if (showCrosshair) {
@@ -123,9 +128,24 @@ export default function App() {
     }
   }, [inPlay])
 
+  function onGraphicsGone(kind: GraphicsGone) {
+    pauseRun()
+    setGone(kind)
+  }
+  const canvas = <GameCanvas onGraphicsGone={onGraphicsGone} />
+
+  if (goneShown) {
+    return (
+      <>
+        {canvas}
+        <GraphicsGoneScreen gone={gone} />
+      </>
+    )
+  }
+
   return (
     <>
-      <GameCanvas />
+      {canvas}
 
       <AnimatePresence mode="wait">
         {phase === 'title' && !showSettings && (
