@@ -126,6 +126,16 @@ describe('yetiMotion', () => {
     expect(riseOffset(10)).toBeCloseTo(0)
   })
 
+  it('opens its fists only once it has hauled itself over the ridge (#2321)', () => {
+    expect(YETI_RISE.openS).toBeLessThan(YETI_RISE.riseS)
+    expect(riseOffset(YETI_RISE.openS)).toBeGreaterThan(-0.05 * YETI_RISE.depth)
+  })
+
+  it("leaves a player at 2 hits a second time for all of it, beside its skuas' and snowballs' shots (#2321)", () => {
+    const hits = YETI.weakPoints.reduce((sum, w) => sum + w.hp, 0)
+    expect(hits / 2).toBeLessThanOrEqual(14)
+  })
+
   it('lopes in hops to its next ridge', () => {
     const lope = { t: 0, lift: 0 }
     expect(lopeAt(lope, 0).t).toBe(0)

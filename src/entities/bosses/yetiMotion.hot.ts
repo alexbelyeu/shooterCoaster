@@ -69,6 +69,8 @@ export const YETI_RISE = {
   /** More than its ~900 height: it climbs up from behind the ridge. */
   depth: 950,
   riseS: 1.2,
+  /** Its fists take shots from here (#2321): behind the ridge till then, they are shut, so the combo clock holds. */
+  openS: 0.9,
 } as const
 
 /**

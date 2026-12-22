@@ -122,8 +122,8 @@ export const GIANT_SCORPION: BossSpec = {
   endsRun: true,
 }
 
-/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 10 and chest 10 (#1385, #2005): it fights on aboard the train; the boss step's fight is 5 s plus hp at 2 hits a second, so 30 hp fills its 20 s window, and the review's fight reaches `bossSecondsMin` through the reel before its last roar (`YETI_REEL_S`), not hp. */
-const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 10, score: 60, phase: 0 })
+/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 9 and chest 10 (#2321): with four skuas in its fight it falls at 57.2 s to a player at 2 hits a second, and the default player's 3 take 12.1 s, just over `bossSecondsMin`; a hit point is 0.5 s to one and 0.3 s to the other. */
+const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 9, score: 60, phase: 0 })
 
 /**
  * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
