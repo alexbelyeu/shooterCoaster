@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { smoothstep } from '@/utils/ease'
 import { createGrassTexture, GRASS_TILE, grassMean } from './grass'
+import type { AtmosphereConfig } from '../atmosphere'
 import { patchShader } from './patchShader'
 
 // The lawn's shader on the grass texture (#1278, #1738), its own module so the worlds that draw it (level 1's terrain,
@@ -42,6 +43,11 @@ export const lawnGrain = (lumaRatio: number, strength: number, fade: number) => 
 const LAWN_EDGE: [number, number] = [0.85, 1.6]
 const LAWN_EDGE_BREAK = 0.9
 
+/** The sky's light on level 1's lawn, lifted so slopes facing away from the sun stay green, not near black (#2327); it scales the sky light, so a dark section stays dark. */
+const LAWN_SKY_LIFT = 1.5
+/** The Night Ride's lawn against the day's: the moonlit green it had before the day's ramp was brightened (#2327). */
+const LAWN_NIGHT = 0.42
+
 const f = (n: number) => n.toFixed(5)
 const vertexHead = 'varying vec2 vLawnXZ;'
 const vertexBody = 'vLawnXZ = (modelMatrix * vec4(transformed, 1.0)).xz;'
@@ -71,7 +77,11 @@ const fragmentBody = /* glsl */ `
 `
 
 /** Level 1's terrain: smooth-shaded and matte, unlike the other biomes, whose flat facets made the lawn read as blocks (#1728). */
-export const createLawnTerrainMaterial = () => lawnMaterial(false)
+export function createLawnTerrainMaterial(atmosphere?: Pick<AtmosphereConfig, 'lampGlow'>) {
+  const material = lawnMaterial(false)
+  if (atmosphere?.lampGlow) material.color.setScalar(LAWN_NIGHT)
+  return material
+}
 /** Sky Harbour's island turf (#1839): flat-shaded so its hummocks read by their facets, and unmown. */
 export const createIslandTurfMaterial = () => lawnMaterial(true)
 
@@ -87,6 +97,7 @@ function lawnMaterial(island: boolean): THREE.MeshPhongMaterial {
   }, {
     common: fragmentHead,
     color_fragment: fragmentBody,
+    lights_fragment_end: island ? '' : `reflectedLight.indirectDiffuse *= ${f(LAWN_SKY_LIFT)};`,
   })
   material.addEventListener('dispose', () => map.dispose())
   return material

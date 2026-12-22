@@ -203,10 +203,10 @@ export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
 /** Level 1's runaway wheel (#1372) through a stall or into the carousel: lawn dust and splinters of painted board. */
 export const PARK_DUST_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'mote', count: 36, colors: ['#c8b48a', '#b39d72', '#d9c9a3'], glow: 0.9, speed: [15, 60], up: 40, drag: 1.8, gravity: 15, size: 8, hold: 0.45 }),
+    layer({ shape: 'dust', count: 10, colors: ['#c8b48a', '#b39d72', '#d9c9a3'], glow: 0.9, speed: [10, 32], up: 14, drag: 1.8, gravity: 5, size: 16, spin: 1, hold: 0.2 }),
     layer({ shape: 'chunk', count: 10, colors: ['#ff4444', '#ffaa00', '#f5e6c8', '#8b5a2b'], speed: [30, 80], up: 90, drag: 0.5, gravity: 170, size: 5, spin: 8, hold: 0.7 }),
   ],
-  lifetime: 1.9, scale: 4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+  lifetime: 1.3, scale: 4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'crunch',
 }
 
 /** The Golden Blimp down: soft dust and small gold and crimson splinters (the park dust at this size filled the view with flat slabs, #2256). */
