@@ -3,9 +3,9 @@ import { clamp01, smooth } from './bossCycle.hot'
 
 /**
  * The Magma Titan's last phase, the surge (#1389), pure and allocation-free per frame. He dives into the Overflow's lake
- * and comes up riding a wall of lava after the backwards car: its front closes on the car, each hit on him knocks it back,
+ * and comes up out of the face of a wall of lava that runs after the backwards car: its front closes on the car, each hit on him knocks it back,
  * and once it reaches the car it breaks over it (the combo lost) and rears up again further back. His defeat crusts it
- * black a little short of the car.
+ * black well short of the car.
  *
  * Distances are on the lake, from the rider's eye along where it looks (the car faces back here, so that is behind it).
  * The wave's local frame is the Titan's: +z towards the rider, +y up from the lake, +x across.

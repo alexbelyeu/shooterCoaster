@@ -340,7 +340,7 @@ export default function MagmaTitan(props: BossProps) {
   )
 
   /**
-   * The dive and the surge (#1389): it sinks into the lake, then rides the crest of a wall of lava after the backwards car,
+   * The dive and the surge (#1389): it sinks into the lake, then bursts out of a wall of lava after the backwards car,
    * the front closing on it and knocked back by each hit (`surgeStep`); reaching the car it breaks over it (a heat flash,
    * trauma, the combo lost) and rears again further back. Its defeat carries the front on and crusts it black.
    */
