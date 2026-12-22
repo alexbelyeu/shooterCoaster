@@ -67,7 +67,8 @@ subagents, weighted tokens / turns / peak context per agent).
 - Don't poll or `sleep` waiting for CI, merges or a backgrounded smoke: a gap of over
   ~5 minutes between turns expires the prompt cache, and the next turn pays for the whole
   context again. Run long commands in the foreground through `quiet.sh`, capped under the cache's
-  5 minutes (`bash scripts/quiet.sh timeout 270 …`: a longer command is the same idle gap); don't wait for CI at all.
+  5 minutes (`bash scripts/quiet.sh timeout 270 …`: a longer command is the same idle gap;
+  `quiet.sh` holds all of one turn's runs to 270 s together, so send one long run per message); don't wait for CI at all.
   The watchdog files any run over 5M weighted tokens as a `studio-health` issue (a run with subagents only
   when one agent in it is over 3M, #1481).
 

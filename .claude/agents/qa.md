@@ -47,7 +47,7 @@ claims against the code/screenshots and that nothing outside `docs/` changed.
    - CI red: the red check names the job. A red `smoke (<shard>)`: build and run that shard,
      `bash scripts/quiet.sh node e2e/smoke.mjs --shard <shard>`; anything else, or CI missing, or still running after
      ~15 minutes (it takes ~5; `verify` itself only appears once the shards end):
-     `bash scripts/quiet.sh npm ci && bash scripts/quiet.sh npm run verify`. Find the failure.
+     `bash scripts/quiet.sh npm ci && QUIET_CAP=0 bash scripts/quiet.sh npm run verify`. Find the failure.
    **Look at the screenshots** that show the change (e.g. `<id>.png` for scenery,
    `<id>-combat.png` for weapons and hits, `mobile-*.png` for touch/HUD), not every PNG.
    Compare against `main` when it matters (check out `main`, rebuild, re-run smoke for that level).
@@ -56,7 +56,7 @@ claims against the code/screenshots and that nothing outside `docs/` changed.
    `<id>-angles.png` and `<id>-motion.png` against the PR's before/after, and judge the look against the enemy's
    brief in `docs/art/ENEMIES.md`.
    A PR that changes a ride, its waves, a boss or a level's effects (`src/track/**`, `src/levels/**`, `src/entities/spawning/**`,
-   `src/entities/bosses/**`): run `bash scripts/quiet.sh timeout 280 npm run review -- --level <id>` (after the build) and look
+   `src/entities/bosses/**`): run `bash scripts/quiet.sh timeout 270 npm run review -- --level <id>` (after the build) and look
    at `e2e-results/review/<id>/sheet.jpg` against `docs/RIDE-KIT.md` "What the rider must see": red labels (nothing shootable),
    set pieces against blank walls, the boss out of frame, effects that look wrong from the seat, the `flicker` list in
    `review.json`. A ride that reads badly there is changes-requested even with every gate green.
