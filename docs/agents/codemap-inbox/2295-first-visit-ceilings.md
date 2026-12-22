@@ -1,0 +1,1 @@
+- `e2e/`: the first visits (`firstVisit`, `mobileFirstVisit`) fail over the ceilings in `budgets.json` `firstVisit`, no longer report only; `firstVisitParts` in `e2e/firstVisit.mjs` splits PLAY to the ride into loading, intro tour and countdown from the hook's `runLog` (#2295, `firstVisit.test.ts`).

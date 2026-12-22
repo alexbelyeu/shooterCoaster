@@ -113,7 +113,7 @@ import { runStep } from './runStep.mjs'
 import { loadStallCheck } from './loadStall.mjs'
 import { gotoPage } from './gotoPage.mjs'
 import { createRideDeadline } from './rideDeadline.mjs'
-import { firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
+import { firstVisitParts, firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
 
 const SECONDS = Number(arg('seconds', 10))
 const OUT = path.resolve(arg('out', 'e2e-results'))
@@ -6188,11 +6188,12 @@ async function firstVisitCheck(browser, base, id, viewport) {
     const riding = await reached(() => window.__SC_TEST__.initTimings().firstPlayingFrame !== undefined, FIRST_VISIT_WAIT_MS.ride)
     if (riding && (await reached(() => window.__firstKill, FIRST_VISIT_WAIT_MS.kill))) kill = await page.evaluate(() => window.__firstKill)
   }
-  const { startup, level, phase } = await page.evaluate(() => {
+  const { startup, runLog, level, phase } = await page.evaluate(() => {
     const api = window.__SC_TEST__
-    return { startup: api?.initTimings() ?? {}, level: api?.stats().currentLevel, phase: api?.phase() }
+    return { startup: api?.initTimings() ?? {}, runLog: api?.runLog ?? [], level: api?.stats().currentLevel, phase: api?.phase() }
   })
   const times = { titleMs: startup.playReady ?? null, rideMs: startup.firstPlayingFrame ?? null, killMs: kill?.ms ?? null }
+  const parts = firstVisitParts(runLog, times.rideMs)
   problems.push(...firstVisitProblems(viewport, times, BUDGETS.firstVisit))
   const shot = await page.screenshot({ path: path.join(OUT, phone ? 'mobile-first-kill.png' : 'first-kill.png'), timeout: SHOT_TIMEOUT })
   if (kill) {
@@ -6204,7 +6205,7 @@ async function firstVisitCheck(browser, base, id, viewport) {
   errors.push(...(await page.evaluate(() => window.__SC_TEST__?.errors ?? [])))
   if (errors.length) problems.push(`${errors.length} error(s)`)
   await ctx.close()
-  return { id, ok: problems.length === 0, problems, errors, firstVisit: { viewport, times, killLevelTime: kill?.levelTime ?? null, startup } }
+  return { id, ok: problems.length === 0, problems, errors, firstVisit: { viewport, times, parts, killLevelTime: kill?.levelTime ?? null, startup } }
 }
 
 async function run() {
