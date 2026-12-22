@@ -4,9 +4,10 @@
  * snake grows from a slot in her curls, sways, rears and strikes at the camera; her arms reach for the wall beside her.
  */
 
+import type { Camera, Object3D, Vector3 } from 'three'
 import { smooth } from './bossCycle.hot'
 import {
-  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE,
+  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
   type RootPose, type V3,
 } from './medusaMotion'
 import { SNAKE_SLOTS, type SnakeSlot } from './bossBodies'
@@ -137,6 +138,26 @@ export function laySnake(s: SnakeSlot, t: number, grown: number, alive: boolean,
   }
 }
 
+/**
+ * Where a snake's `head` (root-local) leans to on a narrow view, as an offset written to `out`: in to `SNAKE_LEAN.within`
+ * of the view across and on towards `eye`, at most `most` long; none for a head already inside it or behind the camera.
+ */
+export function leanIntoView(head: Vector3, eye: Vector3, root: Object3D, camera: Camera, most: number, out: Vector3): Vector3 {
+  out.copy(head).applyMatrix4(root.matrixWorld).project(camera)
+  const x = Math.max(-SNAKE_LEAN.within, Math.min(SNAKE_LEAN.within, out.x))
+  const past = Math.abs(out.x - x)
+  if (!past || out.z > 1) return out.set(0, 0, 0)
+  out.x = x
+  root.worldToLocal(out.unproject(camera))
+  out.lerp(eye, SNAKE_LEAN.forward * past)
+  return out.sub(head).clampLength(0, most)
+}
+
+/** Bends a laid snake's `points` so its head moves by `by`, its root staying put. */
+export function bendSnake(points: Float32Array, by: Vector3): void {
+  for (let i = 0; i < points.length; i++) points[i] += by.getComponent(i % 3) * smooth(Math.floor(i / 3) / SNAKE.segments)
+}
+
 /** 0 at her sides → 1 pinned to the wall: planted late in her rise, let go once she has laughed and starts to sink. */
 export function armPlant(age: number, sinceDefeat: number): number {
   const planted = smooth((age - MEDUSA_ARM.plantAt) / MEDUSA_ARM.plantS)
@@ -206,6 +227,11 @@ export function solveArm(
   elbow[2] = shoulder[2] + dz * along + pz * h
 }
 
+function unit(v: number[]): void {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1
+  for (let k = 0; k < 3; k++) v[k] /= l
+}
+
 /**
  * Her hand's basis on the wrist (#1135), written to `x`, `y`, `z` (unit, root-local): its back `y` turned from
  * `MEDUSA_REST_BACK` to `wall` (the wall's normal, unit) as it plants (`plant` 0..1), its fingers `z` on along the
@@ -216,33 +242,17 @@ export function handBasis(
   x: number[], y: number[], z: number[],
 ): void {
   const r = MEDUSA_REST_BACK
-  let yx = r[0] + (wall[0] - r[0]) * plant
-  let yy = r[1] + (wall[1] - r[1]) * plant
-  let yz = r[2] + (wall[2] - r[2]) * plant
-  const yl = Math.hypot(yx, yy, yz) || 1
-  yx /= yl
-  yy /= yl
-  yz /= yl
-  let zx = wrist[0] - elbow[0]
-  let zy = wrist[1] - elbow[1]
-  let zz = wrist[2] - elbow[2]
-  const d = zx * yx + zy * yy + zz * yz
-  zx -= d * yx
-  zy -= d * yy
-  zz -= d * yz
-  const zl = Math.hypot(zx, zy, zz) || 1
-  zx /= zl
-  zy /= zl
-  zz /= zl
-  y[0] = yx
-  y[1] = yy
-  y[2] = yz
-  z[0] = zx
-  z[1] = zy
-  z[2] = zz
-  x[0] = yy * zz - yz * zy
-  x[1] = yz * zx - yx * zz
-  x[2] = yx * zy - yy * zx
+  for (let k = 0; k < 3; k++) {
+    y[k] = r[k] + (wall[k] - r[k]) * plant
+    z[k] = wrist[k] - elbow[k]
+  }
+  unit(y)
+  const along = z[0] * y[0] + z[1] * y[1] + z[2] * y[2]
+  for (let k = 0; k < 3; k++) z[k] -= along * y[k]
+  unit(z)
+  x[0] = y[1] * z[2] - y[2] * z[1]
+  x[1] = y[2] * z[0] - y[0] * z[2]
+  x[2] = y[0] * z[1] - y[1] * z[0]
 }
 
 /** 0..1: her eyes open, `since` seconds after her stare begins (its phase), shut again `sinceBreak` after both its snakes are shot. */

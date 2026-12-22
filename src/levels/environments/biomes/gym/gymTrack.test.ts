@@ -14,18 +14,19 @@ import { buildIntroTour } from '@/track/introTour'
 import { type JunctionMechanic, buildJunction, switchPose } from '@/track/mechanics'
 import { gymFloor } from './config'
 import { STONE_CRAWL } from './stoneCrawl.hot'
-import { BASE_VERTICAL_FOV, MIN_HORIZONTAL_FOV } from '@/track/cameraFov.hot'
+import { BASE_VERTICAL_FOV, fovForAspect, MIN_HORIZONTAL_FOV } from '@/track/cameraFov.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import {
   MEDUSA_BODY,
   MEDUSA_HUB,
   MEDUSA_RISE,
+  SNAKE_LEAN,
   SNAKE,
   bustClearance,
 } from '@/entities/bosses/medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS, type SnakeSlot } from '@/entities/bosses/bossBodies'
-import { bodyPlacement, laySnake, yawToward } from '@/entities/bosses/medusaMotion.hot'
+import { bodyPlacement, laySnake, leanIntoView, yawToward } from '@/entities/bosses/medusaMotion.hot'
 import {
   ARCH,
   BLOCKOUT_BOXES,
@@ -62,6 +63,8 @@ const STARE_SECONDS = [49.5, 52.5] as const
 /** The ride review's `boss aim` (`e2e/pacingMetric.mjs` `AIM_CENTRAL`): a weak point in the middle 60% of its 16:9 view each way. */
 const AIM_CENTRAL = 0.6
 const REVIEW_ASPECT = 16 / 9
+/** Level seconds from the Medusa's second four snakes opening to her crown snake's fight, for riders of 2.6 to 3.3 hits a second (#2315). */
+const PHONE_FIGHT_SECONDS = [45, 54] as const
 const N = 4000
 const DEG = 180 / Math.PI
 
@@ -292,6 +295,7 @@ describe('the gym track', () => {
     const head = new THREE.Vector3()
     const points = new Float32Array((SNAKE.segments + 1) * 3)
     const n = SNAKE.segments * 3
+    const by = new THREE.Vector3()
     return {
       face(eye: THREE.Vector3) {
         toEye.subVectors(eye, hub)
@@ -303,6 +307,11 @@ describe('the gym track', () => {
         toEye.set(eyeLocal.x - s.root[0], eyeLocal.y - s.root[1], eyeLocal.z - s.root[2]).normalize()
         laySnake(s, f * s.period - s.offset, 1, true, [toEye.x, toEye.y, toEye.z], points)
         return head.set(points[n], points[n + 1], points[n + 2]).applyMatrix4(root.matrixWorld)
+      },
+      /** `head`, leant into `camera`'s narrow view, once it has settled there. */
+      leantHead(s: SnakeSlot, f: number, camera: THREE.Camera) {
+        root.worldToLocal(this.head(s, f))
+        return head.add(leanIntoView(head, eyeLocal, root, camera, SNAKE_LEAN.most * s.length, by)).applyMatrix4(root.matrixWorld)
       },
     }
   }
@@ -320,6 +329,7 @@ describe('the gym track', () => {
     const v = { eye: new THREE.Vector3(), forward: new THREE.Vector3(), right: new THREE.Vector3(), up: new THREE.Vector3() }
     const ahead = new THREE.Vector3()
     const to = new THREE.Vector3()
+    const phone = new THREE.PerspectiveCamera(fovForAspect(BASE_VERTICAL_FOV, 390 / 844), 390 / 844, 1, 1e5)
     return {
       at(k: number) {
         const s = profile[k] % table.length
@@ -334,6 +344,13 @@ describe('the gym track', () => {
         v.right.crossVectors(v.forward, THREE.Object3D.DEFAULT_UP).normalize()
         v.up.crossVectors(v.right, v.forward)
         return v.eye
+      },
+      /** The ride review's upright phone (`--phone`, 390x844) from here. */
+      phone() {
+        phone.position.copy(v.eye)
+        phone.lookAt(to.copy(v.eye).add(v.forward))
+        phone.updateMatrixWorld()
+        return phone
       },
       /** In the narrowest view (narrow screens only widen it vertically). */
       sees(p: { x: number; y: number; z: number }) {
@@ -403,6 +420,27 @@ describe('the gym track', () => {
       }
     }
     expect(off, 'moments a stare snake is out of the middle of the view').toEqual([])
+  })
+
+  it("holds each of the Medusa's later snakes in an upright phone's view, however late it is shot (#2315)", () => {
+    const later = SNAKE_SLOTS.filter((s) => s.phase === 1 || s.phase === 2)
+    const medusa = medusaAt(1, 0)
+    const off: string[] = []
+    let unleant = 0
+    for (let k = PHONE_FIGHT_SECONDS[0] * 10; k <= PHONE_FIGHT_SECONDS[1] * 10; k++) {
+      medusa.face(view.at(k))
+      const phone = view.phone()
+      const across = (p: THREE.Vector3) => Math.abs(p.project(phone).x)
+      for (let f = 0; f < SNAKE.strikeAt; f += 0.05) {
+        for (const s of later) {
+          if (across(medusa.head(s, f)) > 1) unleant++
+          const leant = across(medusa.leantHead(s, f, phone))
+          if (leant > 1) off.push(`${k / 10} s, slot ${SNAKE_SLOTS.indexOf(s)}, ${f.toFixed(2)} of its strike: ${leant.toFixed(2)}`)
+        }
+      }
+    }
+    expect(unleant, 'the same moments without the lean').toBeGreaterThan(100)
+    expect(off, 'moments a snake is off the side of the screen').toEqual([])
   })
 
   it("keeps the rails and the camera clear of the Medusa's bust from her rise to the run's end, leant out, ducked or not", () => {
