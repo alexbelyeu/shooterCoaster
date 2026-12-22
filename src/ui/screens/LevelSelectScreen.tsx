@@ -10,6 +10,7 @@ import { levelMedals } from '@/levels/medals'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { prepareSfx, sfx } from '@/audio/sfx'
 import { e2eLevelSelect, isE2E } from '@/testing/e2eState'
+import { keepStills } from '@/sw/worldStills'
 import LevelPostcard from './LevelPostcard'
 import { buildPrizeShelf, shelfLine, type PrizeShelf } from './prizeShelf'
 import {
@@ -116,6 +117,7 @@ export default function LevelSelectScreen() {
   useEffect(() => {
     cardRefs.current[focusIndex]?.focus({ preventScroll: true })
     void prepareSfx(null, 'themePark')
+    keepStills(getAllLevels().map((l) => worldStill(l.id))).catch(() => {}) // no worker or storage here: the drawings stay
   }, [])
 
   /** A mouse over a card selects it, as the arrow keys do, so the prize ticket shows the card under the pointer. */

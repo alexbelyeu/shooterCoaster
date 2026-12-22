@@ -1,6 +1,11 @@
-/** How the service worker (#999) answers a request: `network` leaves it alone, `shell` is network-first with the cached page as fallback, `cache` is cache-first. */
+import { isStillPath } from './worldStills'
 
-export type SwRoute = 'network' | 'shell' | 'cache'
+/**
+ * How the service worker (#999) answers a request: `network` leaves it alone, `shell` is network-first with the cached page as fallback,
+ * `cache` is cache-first, `still` (a level select picture, #2264) is network-first with its last saved copy as fallback.
+ */
+
+export type SwRoute = 'network' | 'shell' | 'cache' | 'still'
 
 export interface SwRequest {
   url: string
@@ -18,6 +23,7 @@ export function swRoute({ url, method, mode }: SwRequest, origin: string, precac
   if (from !== origin || pathname.startsWith('/api/')) return 'network'
   // A fetch of the page itself (`app/staleReload.ts` asks whether a deploy happened) must reach the server.
   if (isShellPath(pathname)) return mode === 'navigate' ? 'shell' : 'network'
+  if (isStillPath(pathname)) return 'still'
   return pathname.startsWith('/assets/') || precached.has(pathname) ? 'cache' : 'network'
 }
 
