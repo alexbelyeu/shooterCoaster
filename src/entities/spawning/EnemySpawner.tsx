@@ -540,9 +540,9 @@ export default function EnemySpawner({
   const placeWave = useCallback(
     (waveIdx: number, riderIndex: number, camera: Vec3): [string, Placed][] => {
       const wave = waves[waveIdx]
-      // Read as the wave is placed, never watched: turning the phone moves nothing already out. Not for a `releasedBy` wave: it comes off the timetable its looks would be judged by.
+      // Read as the wave is placed, never watched: turning the phone moves nothing already out. Not for a `releasedBy` wave (it comes off the timetable its looks would be judged by) or an interior, whose walls already hold its waves in (level 6 only lost by it).
       const { width, height } = getThree().size
-      const narrow = wave.releasedBy ? undefined : narrowView(width / height)
+      const narrow = wave.releasedBy || bounds ? undefined : narrowView(width / height)
       // A hard-route wave lines the branch: both tables sample the ride's t alike, so the rider's index holds on either.
       const table = wave.route ? hardRoute!.table : trackTable
       const ride = wave.route ? rideToMerge(hardRoute!, riderIndex, rideAhead[waveIdx]) : rideAhead[waveIdx]
@@ -574,7 +574,7 @@ export default function EnemySpawner({
       ])
       return [...placedMembers, ...placedBystanders]
     },
-    [waves, enemies, rideAhead, placeMembers, trackTable, hardRoute, walls, getThree],
+    [waves, enemies, rideAhead, placeMembers, trackTable, hardRoute, walls, getThree, bounds],
   )
 
   // -1 with no waves (a Boss Rush stage, #1011): nothing is live from the start.
