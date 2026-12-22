@@ -29,7 +29,7 @@ export const ENEMY_SILHOUETTE: Record<EnemyType | 'goldenBalloon', number> = {
   billboardBot: 52, // x8: a sign ~52 wide on legs, ~60 tall
   repairDrone: 40, // x7: a ~25-wide body between rotor rings ~55 across, its arm ~30 down
   kiteRaider: 90, // x8: a sail ~67 across, ~150 tall from its top to the raider's boots
-  bat: 60, // x8: wings ~93 across, a body ~30 tall
+  bat: 90, // x12: wings ~140 across, a body ~45 tall
   ghostLantern: 44, // x10: ~24 wide, ~58 tall from its wisp's tip to the flame's
   skeletonMiner: 40, // a cart ~22 long x17 tall, the skeleton to ~40 over the rail
   skyManta: 154, // x11: wings ~157 across, a body ~51 long and its tail ~70 behind
@@ -54,8 +54,11 @@ export function projectedPx(
   return (worldSize * viewportH) / (2 * halfTan * Math.max(distance, 1e-3))
 }
 
-/** Farthest camera distance at which this enemy is still ≥ MIN_ENEMY_PX on the reference viewport. */
+/** An enemy placed, and kept, nearer than `MIN_ENEMY_PX` asks: a bat is thin wings, and one smaller than this is a speck (#2324). */
+const BAT_READS_FROM_PX = 18
+
+/** Farthest camera distance at which this enemy still reads: ≥ `MIN_ENEMY_PX` (18 px for a bat, `BAT_READS_FROM_PX`) on the reference viewport. */
 export function maxReadableDistance(type: EnemyType | 'goldenBalloon'): number {
   const halfTan = Math.tan((REFERENCE_FOV_DEG * Math.PI) / 360)
-  return (ENEMY_SILHOUETTE[type] * REFERENCE_VIEWPORT_H) / (2 * halfTan * MIN_ENEMY_PX)
+  return (ENEMY_SILHOUETTE[type] * REFERENCE_VIEWPORT_H) / (2 * halfTan * (type === 'bat' ? BAT_READS_FROM_PX : MIN_ENEMY_PX))
 }

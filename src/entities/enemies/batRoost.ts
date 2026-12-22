@@ -7,7 +7,7 @@
  */
 
 /** `Bat.tsx` draws its model at this size, before an `EnemyProps.scale`. */
-export const BAT_MODEL_SCALE = 8
+export const BAT_MODEL_SCALE = 12
 
 export const ROOST = {
   /** A shot line this close (world units) to a sleeper wakes the roost. */
@@ -27,7 +27,9 @@ export const ROOST = {
   /** A roost hangs from the first set at least this far (arc units) ahead of the rider when its wave comes. */
   ahead: 450,
   /** Its bats' size (`EnemyProps.scale`): one folded fits under a cap with the car passing beneath. */
-  scale: 0.55,
+  scale: 0.367,
+  /** Its bats are hit this much wider than that (`EnemyProps.radiusScale`), so a small sleeper is no harder to hit. */
+  hit: 1.5,
   /** The bat's feet over its origin at a size of 1. */
   feet: 1.9 * BAT_MODEL_SCALE,
 } as const

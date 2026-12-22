@@ -105,7 +105,7 @@ const ENEMIES: Read[] = [
   enemy('dustBunny', 'dustBunny', 'gym', A.DUST_BUNNY_MAT, P.DUST_GREY, P.DUST_CHALK),
   enemy('lanternfly', 'lanternfly', 'gym', A.LANTERNFLY_MAT, P.LANTERNFLY_FOREWING, P.LANTERNFLY_RED, P.LANTERNFLY_BODY),
   enemy('kiteRaider', 'kiteRaider', 'sky', A.KITE_MAT, P.KITE_SAIL, P.KITE_COAT),
-  enemy('bat', 'bat', 'mine', A.BAT_MAT, P.BAT_FUR, P.BAT_WING, glowColour(0, hex(P.BAT_RED), 2)),
+  enemy('bat', 'bat', 'mine', A.BAT_MAT, P.BAT_FUR, P.BAT_WING, glowColour(0, hex(P.BAT_EYE), 2)),
   enemy('ghostLantern', 'ghostLantern', 'mine', A.GHOST_MAT, P.GHOST_IRON, glowColour(0, hex(P.GHOST_GLOW), 1.5), P.GHOST_GLOW),
   enemy('skeletonMiner', 'skeletonMiner', 'mine', A.MINER_MAT, P.MINER_BONE, P.MINER_HELMET, glowColour(0, hex(P.MINER_LAMP), 2)),
   enemy('stormPuff', 'stormPuff', 'sky', A.PUFF_MAT, P.PUFF_BODY, P.PUFF_BELLY, A.PUFF_BOLT_MAT),
@@ -173,9 +173,9 @@ function failures(vision: Vision, min: number): string[] {
       if (d < min) out.push(`${t} ${fmt(tc)} vs climber ${part} ${fmt(bc)}: ${d.toFixed(3)}`)
     }
   }
-  // The ghost lantern's green glow vs what shares the mine's dark with it (#1338): the bats' red and the crystals' cyan.
+  // The ghost lantern's green glow vs what shares the mine's dark with it (#1338): the bats' embers and the crystals' cyan.
   const ghost = glowColour(0, hex(P.GHOST_GLOW), 1.5)
-  const beside = { 'bat red': glowColour(0, hex(P.BAT_RED), 2), 'crystal cyan': HALL_COLORS.crystalCyan }
+  const beside = { 'bat wing': hex(P.BAT_WING), 'bat eye': glowColour(0, hex(P.BAT_EYE), 2), 'crystal cyan': HALL_COLORS.crystalCyan }
   for (const [name, c] of Object.entries(beside)) {
     const d = deltaE(ghost, c, vision)
     if (d < min) out.push(`ghostLantern ${fmt(ghost)} vs ${name} ${fmt(c)}: ${d.toFixed(3)}`)
