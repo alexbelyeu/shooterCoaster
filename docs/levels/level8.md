@@ -75,7 +75,8 @@ sun shafts through the gaps, all clear of every stretch of the ride, the jump's 
 trees went from 400 to 360 to pay for its triangles. The smoke's nightly `bloom` step shoots `level8-bloom-before.png` and
 `level8-bloom.png`. Not done here: toucan waves re-placed to dive in through the gaps (the pacing gate passes without it).
 
-**(d) The boss: Swallowed** (#1419). The chest and eye phases as today. When both eyes break, the Guardian drops its head
+**(d) The boss: Swallowed** (#1419). Its chest broken, the Guardian wades in under the lift hill and tears up again far nearer,
+chest deep, for its eyes (#2289, `GUARDIAN_NEAR`). When both eyes break, the Guardian drops its head
 across the rails ahead and grinds its jaw open, and the car rides **into its mouth**: a short stone throat, dark but for
 its gold heart (the last weak point, where the brow's sun disc was), rubble shaking loose overhead. Break the heart and
 the head splits round the car, which bursts out through the crumbling crown into daylight and onto the brake run: the run

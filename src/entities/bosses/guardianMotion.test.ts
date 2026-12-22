@@ -5,10 +5,12 @@ import { buildArcTable } from '@/track/arcLength'
 import { tAtDistance } from '@/track/arcLength.hot'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { PROFILE_RATE } from '@/track/ridePhysics.hot'
-import { GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
+import { GUARDIAN_NEAR, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
+import { GUARDIAN_BODY } from './bossBodies'
 import { TEMPLE_GUARDIAN } from './bossSpecs'
+import { guardianThroat } from './guardianThroat'
 import {
-  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DUST_ALONG, GUARDIAN_RISE, GUARDIAN_SLAM, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, crumbleSink, guardianShut, HEART_AT, heartRadius, riseOffset, slamImpactBetween, slamRaise,
+  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, crumbleSink, guardianShut, HEART_AT, heartRadius, nextStance, riseOffset, slamImpactBetween, slamRaise, stanceOffset, stancePlace, stanceSwapped,
 } from './guardianMotion.hot'
 
 describe('temple guardian motion', () => {
@@ -60,6 +62,50 @@ describe('temple guardian motion', () => {
     }
     expect(nearest).toBeGreaterThan(400)
     expect(TEMPLE_GUARDIAN.weakPoints.map((w) => w.phase)).toEqual([0, 0, 1, 1, 2])
+  })
+})
+
+describe('the Temple Guardian wades in (#2289)', () => {
+  const level = shippedLevel('level8')
+  const curve = createTrackCurve(level.track)
+  const table = buildArcTable(curve)
+  const { mouthS, heartS } = guardianThroat(table)!
+  const next = (stance: Parameters<typeof nextStance>[0], since: number, phase: number, rideS: number) => nextStance(stance, since, phase, rideS, mouthS, heartS)
+  const moveS = GUARDIAN_DIVE.sinkS + GUARDIAN_DIVE.riseS
+
+  it('comes for its eyes once its chest breaks, sunk out of sight as it changes place, then dives for the rails', () => {
+    const early = heartS - GUARDIAN_DIVE.lateAhead - 1
+    expect(next('stand', 5, 0, early)).toBe('stand')
+    expect(next('stand', 5, 1, early)).toBe('wade')
+    expect(stanceSwapped('wade', 0)).toBe(false)
+    expect(stanceSwapped('wade', GUARDIAN_DIVE.sinkS)).toBe(true)
+    expect(stanceOffset('wade', GUARDIAN_DIVE.sinkS)).toBeLessThan(-GUARDIAN_RISE.depth * 0.95)
+    expect(next('wade', moveS, 1, early)).toBe('near')
+    expect(next('near', 0, 1, early)).toBe('near')
+    expect(next('near', 3, 2, early)).toBe('dive')
+    expect((['stand', 'near', 'lowered'] as const).map(stancePlace)).toEqual(['site', 'near', 'throat'])
+  })
+
+  it('stays at its site when the chest breaks late, and backs off to it with the car too near', () => {
+    const late = heartS - GUARDIAN_DIVE.lateAhead
+    expect(next('stand', 5, 1, late)).toBe('stand')
+    expect(next('stand', 5, 2, late)).toBe('reared')
+    expect(next('near', 3, 2, late)).toBe('rear')
+    expect(next('near', 3, 1, late)).toBe('near')
+    expect(next('near', 3, 1, heartS - GUARDIAN_DIVE.nearAhead)).toBe('rear')
+    // A dive begun as late as it may is done short of its lips at the finale's 51 a second.
+    expect(late + moveS * 51).toBeLessThan(mouthS)
+  })
+
+  it('tears up clear of the rails, its eyes low enough in the rider\'s view until it backs off', () => {
+    const head = GUARDIAN_NEAR.y + 400 * GUARDIAN_SCALE
+    for (let i = 0; i < table.count; i++) {
+      if (table.y[i] < head) continue
+      expect(Math.hypot(table.x[i] - GUARDIAN_NEAR.x, table.z[i] - GUARDIAN_NEAR.z), `rail at ${table.s[i]}`).toBeGreaterThan(200 * GUARDIAN_SCALE)
+    }
+    const p = curve.getPointAt(tAtDistance(table, heartS - GUARDIAN_DIVE.nearAhead))
+    const eyeY = GUARDIAN_NEAR.y + GUARDIAN_BODY.eye[1] * GUARDIAN_SCALE
+    expect(Math.atan2(eyeY - p.y, p.x - GUARDIAN_NEAR.x)).toBeLessThan(0.45)
   })
 })
 

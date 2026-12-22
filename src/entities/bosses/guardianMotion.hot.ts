@@ -1,5 +1,5 @@
 import { GUARDIAN_BODY } from './bossBodies'
-import { clamp01, smooth, windowAmount, windowCycle, type ExposureWindow } from './bossCycle.hot'
+import { clamp01, inWindow, smooth, windowAmount, windowCycle, type ExposureWindow } from './bossCycle.hot'
 
 // The Temple Guardian's motion (level 8, #1180), pure: it tears out of the ground, leans over the track, slams its fists
 // with its glyphs shut and hurls the rubble they knock loose, then crumbles.
@@ -11,9 +11,9 @@ import { clamp01, smooth, windowAmount, windowCycle, type ExposureWindow } from 
 export const GUARDIAN_SCALE = 0.95
 
 export const GUARDIAN_RISE = {
-  /** More than its ~790 height in the world: it tears out of the ground from below. */
+  /** More than its ~790 height in the world: it tears out of the ground from below, and sinks as deep to change place. */
   depth: 850,
-  riseS: 2.2,
+  riseS: 2,
   /** Its glyphs open once this share of the rise is done (its chest clear of the ground). */
   openAt: 0.6,
   /** The judder of stone grinding up through stone. */
@@ -25,8 +25,8 @@ export const GUARDIAN_RISE = {
  * (`openS`, the window's length): its glyphs shut for the whole slam (#1059), open the rest of the cycle.
  */
 export const GUARDIAN_SLAM: ExposureWindow & { raiseS: number; impactS: number } = {
-  first: 3.2,
-  period: 5.4,
+  first: 3.6,
+  period: 4.5,
   openS: 1.0,
   rampS: 0.2,
   raiseS: 0.7,
@@ -103,11 +103,15 @@ export const GUARDIAN_THROAT_DUST_ALONG: readonly number[] = [-0.3, -0.7]
 /** Its own bursts at once on defeat, for the effects pool (`deathStyles.test.ts`). */
 export const GUARDIAN_DEFEAT_BURSTS = GUARDIAN_BREAK_POINTS.length + GUARDIAN_DUST_ALONG.length
 
-/** Below the ground at first, tearing up through it over `riseS`, juddering until it is out. */
+/** Its height as it tears up out of the ground, `t` of the way (0 to 1) at `clock` s, juddering until it is out. */
+function tearUp(t: number, clock: number): number {
+  const { depth, shudder } = GUARDIAN_RISE
+  return depth * (smooth(t) - 1) + Math.sin(clock * 47) * shudder * (1 - t)
+}
+
+/** Below the ground at first, tearing up through it over `riseS`. */
 export function riseOffset(age: number): number {
-  const { depth, riseS, shudder } = GUARDIAN_RISE
-  const t = clamp01(age / riseS)
-  return -depth * (1 - smooth(t)) + (t < 1 ? Math.sin(age * 47) * shudder * (1 - t) : 0)
+  return tearUp(clamp01(age / GUARDIAN_RISE.riseS), age)
 }
 
 /** Its fists: 0 at rest, 1 raised over its head, below 0 smashed into the ground at the impact. */
@@ -128,11 +132,12 @@ export function slamImpactBetween(prev: number, now: number): boolean {
   return b < a ? b >= at : a < at && b >= at
 }
 
+const buried = (age: number) => age < GUARDIAN_RISE.riseS * GUARDIAN_RISE.openAt
+
 /** Every glyph is shut while it is still tearing out of the ground and through each slam (#1059). */
 export function guardianShut(age: number): boolean {
-  if (age < GUARDIAN_RISE.riseS * GUARDIAN_RISE.openAt) return true
-  const u = windowCycle(GUARDIAN_SLAM, age)
-  return u >= 0 && u < GUARDIAN_SLAM.openS
+  if (buried(age)) return true
+  return inWindow(GUARDIAN_SLAM, age)
 }
 
 /** How far it leans over the track (radians, top towards the rider): none until it has risen. */
@@ -143,7 +148,7 @@ export function leanTarget(age: number, raise: number): number {
 
 /** Its jaw's opening (radians): ground open between slams, clenched through them. */
 export function jawAngle(age: number): number {
-  if (age < GUARDIAN_RISE.riseS * GUARDIAN_RISE.openAt) return 0
+  if (buried(age)) return 0
   const open = 1 - windowAmount(GUARDIAN_SLAM, age)
   const { open: wide, grind, grindHz } = GUARDIAN_JAW
   return open * (wide + grind * Math.sin(age * grindHz * 2 * Math.PI))
@@ -162,23 +167,31 @@ export function crumbleTilt(sinceDefeat: number): number {
 }
 
 /**
- * Swallowed (#1419): once its eyes break it sinks where it stands and tears up head
+ * It comes for the rider (#2289): its chest broken, it wades under the ground and tears up again at half the distance
+ * (`GUARDIAN_NEAR`) for its eyes. Swallowed (#1419): once they break it sinks where it stands and tears up head
  * first across the rails (`guardianThroat.ts`), its jaw dropped and its throat open, its heart open in the back of it.
  * Unbroken when the car is about to reach it, it sinks away and rears up at its site for the last of the fight.
  */
-export type GuardianStance = 'stand' | 'dive' | 'lowered' | 'rear' | 'reared'
+export type GuardianStance = 'stand' | 'wade' | 'near' | 'dive' | 'lowered' | 'rear' | 'reared'
+export type GuardianPlace = 'site' | 'near' | 'throat'
+
+/** Where a stance stands, once `stanceSwapped`. */
+export function stancePlace(stance: GuardianStance): GuardianPlace {
+  if (stance === 'wade' || stance === 'near') return 'near'
+  return stance === 'dive' || stance === 'lowered' ? 'throat' : 'site'
+}
 
 export const GUARDIAN_DIVE = {
   sinkS: 0.6,
   riseS: 0.9,
-  /** Its crown is ~400 over the rails while its head is down: deep enough to bury it whole. */
-  depth: 850,
-  shudder: 10,
   /**
    * Its eyes broken with the car nearer its heart than this (arc), too late to lie down in front of it (the dive done short
-   * of its lips at the finale's 51 a second), it fights on standing, its heart on its brow.
+   * of its lips at the finale's 51 a second), it fights on standing at its site, its heart on its brow. Its chest broken
+   * this late, it never wades in.
    */
-  lateAhead: 300,
+  lateAhead: 260,
+  /** Its eyes unbroken with the car this far short of its heart, it backs off to its site: nearer, they'd leave the frame. */
+  nearAhead: 190,
   /** Unbroken with the car this far short of its heart, it sinks away and rears up at its site (a miss). */
   rearAhead: 30,
   /** Its jaw while its head is down: dropped and swung open, clear under the throat's floor. */
@@ -208,12 +221,18 @@ export function heartRadius(stance: GuardianStance, down: boolean): number {
 
 /** Its stance after this frame: `since` s in `stance`, the fight's `phase`, the car at arc `rideS` against its throat's. */
 export function nextStance(stance: GuardianStance, since: number, phase: number, rideS: number, mouthS: number, heartS: number): GuardianStance {
-  const { sinkS, riseS, lateAhead, rearAhead } = GUARDIAN_DIVE
+  const { sinkS, riseS, lateAhead, nearAhead, rearAhead } = GUARDIAN_DIVE
   const done = since >= sinkS + riseS
+  const late = rideS >= heartS - lateAhead
   switch (stance) {
     case 'stand':
-      if (phase >= 2 && rideS >= heartS - lateAhead) return 'reared'
-      return phase >= 2 && rideS < heartS - lateAhead ? 'dive' : 'stand'
+      if (late) return phase >= 2 ? 'reared' : 'stand'
+      return phase >= 1 ? 'wade' : 'stand'
+    case 'wade':
+      return done ? 'near' : 'wade'
+    case 'near':
+      if (phase >= 2) return late ? 'rear' : 'dive'
+      return rideS >= heartS - nearAhead ? 'rear' : 'near'
     case 'dive':
       return done ? 'lowered' : 'dive'
     case 'lowered':
@@ -225,19 +244,22 @@ export function nextStance(stance: GuardianStance, since: number, phase: number,
   }
 }
 
-/** Whether a dive or a rear has sunk out of sight and comes up in its new place. */
-export function stanceSwapped(stance: GuardianStance, since: number): boolean {
-  if (stance === 'dive' || stance === 'rear') return since >= GUARDIAN_DIVE.sinkS
-  return stance === 'lowered' || stance === 'reared'
+/** Whether it is changing place: sinking, then tearing up. */
+export function stanceMoving(stance: GuardianStance): boolean {
+  return stance === 'wade' || stance === 'dive' || stance === 'rear'
 }
 
-/** Its height through a dive or a rear: sinking where it was, then tearing up, juddering, where it goes. */
+/** Whether it has sunk out of sight and comes up in (or stands at) its stance's place. */
+export function stanceSwapped(stance: GuardianStance, since: number): boolean {
+  return !stanceMoving(stance) || since >= GUARDIAN_DIVE.sinkS
+}
+
+/** Its height through a wade, a dive or a rear: sinking where it was, then tearing up, juddering, where it goes. */
 export function stanceOffset(stance: GuardianStance, since: number): number {
-  if (stance !== 'dive' && stance !== 'rear') return 0
-  const { sinkS, riseS, depth, shudder } = GUARDIAN_DIVE
-  if (since < sinkS) return -depth * smooth(since / sinkS)
-  const t = clamp01((since - sinkS) / riseS)
-  return -depth * (1 - smooth(t)) + (t < 1 ? Math.sin(since * 47) * shudder * (1 - t) : 0)
+  if (!stanceMoving(stance)) return 0
+  const { sinkS, riseS } = GUARDIAN_DIVE
+  if (since < sinkS) return -GUARDIAN_RISE.depth * smooth(since / sinkS)
+  return tearUp(clamp01((since - sinkS) / riseS), since)
 }
 
 /** Where it breaks with its head down, once pulled back: by its ear spools, framing its face rather than hiding it. */

@@ -202,7 +202,8 @@ describe('LevelRegistry', () => {
 
   it('every level comes at 2–4 enemies a second of the waves before the finale', () => {
     for (const l of levels) {
-      const waves = l.boss ? l.enemies.filter((w) => !inFight(l, w)) : l.enemies.slice(0, -1)
+      // Level 8's run-up waves count with the fight they came out of (`inLull`).
+      const waves = l.boss ? l.enemies.filter((w) => !inFight(l, w) && !(l.id === 'level8' && inLull(l, w))) : l.enemies.slice(0, -1)
       const perSecond = waves.reduce((n, w) => n + w.count, 0) / pacingTimes().bossAt
       expect(perSecond, l.id).toBeGreaterThanOrEqual(2)
       expect(perSecond, l.id).toBeLessThanOrEqual(4)
@@ -546,8 +547,15 @@ describe('nextStar', () => {
   })
 })
 
-/** Few enemies at the end of the last wave's window, up to the boss's arrival: level 7's stragglers (#2259), level 10's fleeing bats (#2290). */
-const LULL: Record<string, { from: number; count: number }> = { level7: { from: 36, count: 2 }, level10: { from: 35, count: 6 } }
+/**
+ * Few enemies at the end of the last wave's window, up to the boss's arrival: level 7's stragglers (#2259), level 8's small Vs
+ * round the helix (#2289, moved out of its boss's fight), level 10's fleeing bats (#2290).
+ */
+const LULL: Record<string, { from: number; count: number }> = {
+  level7: { from: 36, count: 2 },
+  level8: { from: 35, count: 4 },
+  level10: { from: 35, count: 6 },
+}
 function inLull(level: LevelConfig, wave: EnemyWave): boolean {
   const at = wave.spawnDelay ?? 0
   const lull = LULL[level.id]
