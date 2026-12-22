@@ -1,37 +1,55 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import Animated from '@/ui/Animated'
 import { eventBus } from '@/core/EventBus'
+import { WAVE_CARD_SECONDS, type WaveCardSize } from '@/entities/spawning/waveCard'
 import { FairBoard } from '@/ui/Fair'
 
-const SHOW_MS = 2000
+const LEAVE_SECONDS = 0.2
 
-/** The wave's show card, up for 2 s; `wave:incoming`, 1 s before a wave, shows it early with a vermilion frame's flash. */
+interface Notice {
+  text: string
+  /** Not the text: a label shown again gets its own full time. */
+  id: number
+}
+
+function useNotice(size: WaveCardSize) {
+  const [notice, setNotice] = useState<Notice | null>(null)
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), (WAVE_CARD_SECONDS[size] - LEAVE_SECONDS) * 1000)
+    return () => clearTimeout(timer)
+  }, [notice, size])
+  return [notice, setNotice] as const
+}
+
+/** A wave's name, as the show card or the small line (`waveCardSize`), each in its own place so a line never takes a card down. */
 export default function WaveAnnouncement() {
-  const [text, setText] = useState<string | null>(null)
+  const [card, setCard] = useNotice('card')
+  const [line, setLine] = useNotice('line')
   const [tells, setTells] = useState(0)
-  const clearTextTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    const handler = (label: unknown) => {
+    let id = 0
+    const show = (label: unknown, size: unknown) => {
       if (typeof label !== 'string' || !label) return
-      setText(label)
-      if (clearTextTimeoutRef.current) clearTimeout(clearTextTimeoutRef.current)
-      clearTextTimeoutRef.current = setTimeout(() => setText(null), SHOW_MS)
+      const set = size === 'line' ? setLine : setCard
+      set({ text: label, id: ++id })
     }
-    const incoming = (label: unknown) => {
+    const incoming = (label: unknown, size: unknown) => {
       setTells((n) => n + 1)
-      handler(label)
+      show(label, size)
     }
-    eventBus.on('wave:announce', handler)
+    const announce = (label: unknown, size: unknown, told: unknown) => {
+      if (!told) show(label, size)
+    }
+    eventBus.on('wave:announce', announce)
     eventBus.on('wave:incoming', incoming)
     return () => {
-      if (clearTextTimeoutRef.current) clearTimeout(clearTextTimeoutRef.current)
-      clearTextTimeoutRef.current = null
-      eventBus.off('wave:announce', handler)
+      eventBus.off('wave:announce', announce)
       eventBus.off('wave:incoming', incoming)
     }
-  }, [])
+  }, [setCard, setLine])
 
   return (
     <>
@@ -39,11 +57,20 @@ export default function WaveAnnouncement() {
       {tells > 0 && <div key={tells} className="wave-tell" aria-hidden />}
       <div className="wave-announcement">
         <AnimatePresence>
-          {text && (
-            <Animated key={text} className="wave-banner" exit={{ opacity: 0 }} leave={{ duration: 0.2 }}>
+          {card && (
+            <Animated key={card.id} className="wave-banner" exit={{ opacity: 0 }} leave={{ duration: LEAVE_SECONDS }}>
               <FairBoard className="wave-card" shadowClassName="wave-card-shadow fair-hook">
-                <span className="wave-banner-text fair-title">{text}</span>
+                <span className="wave-banner-text fair-title">{card.text}</span>
               </FairBoard>
+            </Animated>
+          )}
+        </AnimatePresence>
+      </div>
+      <div className="wave-announcement wave-announcement--line">
+        <AnimatePresence>
+          {line && (
+            <Animated key={line.id} className="wave-line fair-over-ride" exit={{ opacity: 0 }} leave={{ duration: LEAVE_SECONDS }}>
+              {line.text}
             </Animated>
           )}
         </AnimatePresence>

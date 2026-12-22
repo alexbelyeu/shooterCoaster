@@ -3534,16 +3534,31 @@ canvas {
   text-shadow: 0 0 18px rgba(255, 200, 0, 0.95), 0 2px 6px rgba(0, 0, 0, 0.7);
 }
 
-/* Wave announcement: a show card hung over the ride, its name in gilt (`WaveAnnouncement`). */
+/* Wave announcement: a show card hung over the ride, its name in gilt (`WaveAnnouncement`).
+   A repeat wave's name is a small line above it, both under the Barker's board and the boss bar. */
 .wave-announcement {
+  --wave-line-top: calc(max(14px, env(safe-area-inset-top)) + 64px);
   position: fixed;
-  top: 24%;
+  top: max(24%, calc(var(--wave-line-top) + 36px));
   left: 0;
   right: 0;
   display: flex;
   justify-content: center;
   pointer-events: none;
   z-index: 15;
+}
+
+.wave-announcement--line { top: var(--wave-line-top); }
+
+.wave-line {
+  font-family: 'Ultra', serif;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+/* Portrait only: on a small landscape phone the drop would put the card on the combo meter. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .wave-announcement { --wave-line-top: calc(max(14px, env(safe-area-inset-top)) + 168px); }
 }
 
 .fair-board-shadow.wave-card-shadow {
