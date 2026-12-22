@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
-import { BLIMP_CRIPPLED as C, BLIMP_HANDOFF as H, BLIMP_TOW, crashDrift, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
+import { BLIMP_HANDOFF as H, BLIMP_TOW, CRIPPLED_DROP, CRIPPLED_LURCH, CRIPPLED_PITCH, LURCH_SECONDS, PITCH_SECONDS, crashDrift, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -69,19 +69,19 @@ describe('the Golden Blimp carries the car over the tow (#1426)', () => {
 describe('a Blimp beaten on the cable (16 Dec)', () => {
   it('goes down at once: lurches, keeps sinking to its drop and never past it, its nose going over', () => {
     expect(crippledDrop(0)).toBe(0)
-    expect(crippledDrop(0.2)).toBeGreaterThan(C.lurch * 0.5)
-    expect(crippledDrop(C.lurchSeconds)).toBeCloseTo(C.lurch, 5)
-    let last = crippledDrop(C.lurchSeconds)
+    expect(crippledDrop(0.2)).toBeGreaterThan(CRIPPLED_LURCH * 0.5)
+    expect(crippledDrop(LURCH_SECONDS)).toBeCloseTo(CRIPPLED_LURCH, 5)
+    let last = crippledDrop(LURCH_SECONDS)
     for (const t of [1, 2, 4, 8]) {
       const d = crippledDrop(t)
       expect(d).toBeGreaterThan(last)
-      expect(d).toBeLessThan(C.drop)
+      expect(d).toBeLessThan(CRIPPLED_DROP)
       last = d
     }
     expect(crippledPitch(0)).toBe(0)
     expect(crippledPitch(0.3)).toBeGreaterThan(0.15)
-    expect(crippledPitch(C.pitchSeconds)).toBeCloseTo(C.pitch, 5)
-    expect(crippledPitch(10)).toBeCloseTo(C.pitch, 5)
+    expect(crippledPitch(PITCH_SECONDS)).toBeCloseTo(CRIPPLED_PITCH, 5)
+    expect(crippledPitch(10)).toBeCloseTo(CRIPPLED_PITCH, 5)
   })
 })
 

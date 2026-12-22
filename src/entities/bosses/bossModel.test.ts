@@ -155,7 +155,7 @@ describe('bossSpecs', () => {
     let t = s
     for (const w of exposedWeakPoints(s)) t = hitAll(t, w.id, w.hp)
     expect(ids(t)).toEqual(['cell-0', 'cell-1', 'gondola'])
-    expect(exposedWeakPoints(t).map((w) => w.hp)).toEqual([7, 7, 6])
+    expect(exposedWeakPoints(t).map((w) => w.hp)).toEqual([8, 8, 6])
     for (const w of exposedWeakPoints(t)) t = hitAll(t, w.id, w.hp)
     expect(isDefeated(t)).toBe(true)
   })
