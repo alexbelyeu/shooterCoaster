@@ -1,0 +1,2 @@
+- `src/entities/bosses/`: the beaten Yeti's fall (#2293, replaces `toppleAside` and the ridge topple): `yetiBoard.hot.ts` `YETI_FALL`, `fallAt`, `landOut` throw it off the car up the valley to land head first beside the rails, 200+ ahead of the rider when the run ends; `lumpAt` is the avalanche it sets off (one instanced mesh, `yetiAssets.ts` `SNOW_LUMP_*`). `yetiBoard.test.ts` holds it in view and in sight on level 4's real ride for a kill at any second from 45 to 57.
+- `src/levels/environments/`: the arctic world's components dispose through `shared/useDispose.ts`.

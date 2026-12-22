@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '../../shared/types'
 import { scatterNearTrack, settleOnGround, trackExtent } from '../../shared/trackScatter'
@@ -14,6 +14,7 @@ import { roundCaster, type ShadowCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
+import { useDispose } from '../../shared/useDispose'
 
 interface ClusterSet {
   matrices: THREE.Matrix4[]
@@ -88,13 +89,7 @@ export default function IceCrystals({ groundFn, track }: BiomeDecorationsProps) 
   const splays = useMemo(() => placeClusters({ groundFn, track }, SPLAYS), [groundFn, track])
   useContactShadows(useMemo(() => [...spires.shadows, ...splays.shadows], [spires, splays]))
 
-  useEffect(() => {
-    return () => {
-      spireGeo.dispose()
-      splayGeo.dispose()
-      material.dispose()
-    }
-  }, [spireGeo, splayGeo, material])
+  useDispose(spireGeo, splayGeo, material)
 
   return (
     <>

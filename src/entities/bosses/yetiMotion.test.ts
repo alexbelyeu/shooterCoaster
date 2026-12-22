@@ -17,7 +17,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import {
   CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
-  YETI_FRAME, YETI_STAND, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, restingFistsInSight, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
+  YETI_FRAME, YETI_STAND, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, restingFistsInSight, opensWithThrow, riseOffset, throwArmAlive, throwSwing,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -121,11 +121,9 @@ describe('yetiMotion', () => {
     expect(elbow.x).toBeGreaterThan(0)
   })
 
-  it('climbs up from below the ridge and topples backwards', () => {
+  it('climbs up from below the ridge', () => {
     expect(riseOffset(0)).toBeLessThan(-500)
     expect(riseOffset(10)).toBeCloseTo(0)
-    expect(toppleAngle(-1)).toBe(0)
-    expect(toppleAngle(10)).toBeLessThan(-1.2)
   })
 
   it('lopes in hops to its next ridge', () => {

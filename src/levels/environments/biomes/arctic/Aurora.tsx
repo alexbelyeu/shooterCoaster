@@ -9,6 +9,7 @@ import {
   createAuroraMaterial,
 } from './aurora'
 import { sceneSeconds } from '@/testing/e2eState'
+import { useDispose } from '../../shared/useDispose'
 
 /** `glow` scales the whole curtain, the Yeti's tell and roar included: a Night Ride's polar night burns it brighter (#994). */
 export default function Aurora({ glow = 1 }: { glow?: number }) {
@@ -31,12 +32,7 @@ export default function Aurora({ glow = 1 }: { glow?: number }) {
     return () => eventBus.off(AURORA_INTENSITY_EVENT, onIntensity)
   }, [])
 
-  useEffect(() => {
-    return () => {
-      geometry.dispose()
-      material.dispose()
-    }
-  }, [geometry, material])
+  useDispose(geometry, material)
 
   useFrame(({ camera, clock }, delta) => {
     mesh.position.copy(camera.position)

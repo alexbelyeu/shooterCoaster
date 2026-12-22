@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '../../shared/types'
 import { scatterNearTrack, settleOnGround, trackExtent } from '../../shared/trackScatter'
@@ -7,6 +7,7 @@ import { COLOR_RAMP } from './config'
 import StaticInstances from '../../shared/StaticInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
 import { DRIFT_HALF_LENGTH, DRIFT_HEIGHT, createDriftGeometry } from './iceProps'
+import { useDispose } from '../../shared/useDispose'
 
 /** Prevailing wind (yaw): drifts line up with it. */
 const WIND_YAW = 0.7
@@ -52,12 +53,7 @@ export default function SnowDrifts({ groundFn, track }: BiomeDecorationsProps) {
     return drifts.map((d) => yawScaleMatrix(d, WIND_YAW + (rng() - 0.5) * 0.8, d.scale))
   }, [groundFn, track])
 
-  useEffect(() => {
-    return () => {
-      geometry.dispose()
-      material.dispose()
-    }
-  }, [geometry, material])
+  useDispose(geometry, material)
 
   return <StaticInstances matrices={matrices} geometry={geometry} material={material} />
 }

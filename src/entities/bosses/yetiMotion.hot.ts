@@ -69,9 +69,6 @@ export const YETI_RISE = {
   /** More than its ~900 height: it climbs up from behind the ridge. */
   depth: 950,
   riseS: 1.2,
-  toppleS: 1.3,
-  sinkS: 0.9,
-  sinkDepth: 260,
 } as const
 
 /**
@@ -224,16 +221,6 @@ export function riseOffset(age: number): number {
   const c = 1.4
   const up = 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
   return -YETI_RISE.depth * (1 - up)
-}
-
-export function toppleAngle(sinceDefeat: number): number {
-  if (sinceDefeat < 0) return 0
-  const t = clamp01(sinceDefeat / YETI_RISE.toppleS)
-  return -(Math.PI / 2) * 0.92 * t * t
-}
-
-export function toppleSink(sinceDefeat: number): number {
-  return -YETI_RISE.sinkDepth * smooth((sinceDefeat - YETI_RISE.toppleS) / YETI_RISE.sinkS)
 }
 
 export interface Lope {

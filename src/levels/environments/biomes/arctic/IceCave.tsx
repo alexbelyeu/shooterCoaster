@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { ArcTable } from '@/track/arcLength'
@@ -15,6 +15,7 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import { buildIceCaveGeometry, iceCaveSpan } from './iceCaveGeometry'
 import { THAW, thawSlots, type ThawSlot } from './iceCaveThaw'
 import { patchShader } from '../../shared/patchShader'
+import { useDispose } from '../../shared/useDispose'
 
 /** Faceted, vertex-coloured ice whose veins (`aEmissive`) glow as the ride goes dark (`DARKNESS`). Caller disposes. */
 function createIceCaveMaterial(clear: boolean): THREE.MeshStandardMaterial {
@@ -67,7 +68,7 @@ function burst(slot: ThawSlot) {
 function Thaw({ table, slots }: { table: ArcTable; slots: readonly ThawSlot[] }) {
   const frozenRef = useRef<THREE.InstancedMesh>(null)
   const frozenMat = useMemo(createFrozenMaterial, [])
-  useEffect(() => () => frozenMat.dispose(), [frozenMat])
+  useDispose(frozenMat)
   // Whether each slot has broken out, and whether the frozen shapes need writing.
   const broke = useMemo(() => new Uint8Array(slots.length), [slots])
   const dirty = useRef(true)
@@ -108,8 +109,7 @@ export default function IceCave({ table, section, groundFn }: { table: ArcTable;
   const shellMat = useMemo(() => createIceCaveMaterial(false), [])
   const iceMat = useMemo(() => createIceCaveMaterial(true), [])
   const slots = useMemo(() => thawSlots(table, section, groundFn), [table, section, groundFn])
-  useEffect(() => () => { shell.dispose(); ice.dispose() }, [shell, ice])
-  useEffect(() => () => { shellMat.dispose(); iceMat.dispose() }, [shellMat, iceMat])
+  useDispose(shell, ice, shellMat, iceMat)
   return (
     <>
       <mesh name="ice-cave" geometry={shell} material={shellMat} />
