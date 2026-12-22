@@ -10,20 +10,22 @@ import { beatenBlimp } from '@/entities/bosses/blimpTow.hot'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
 import type { MechanicProps } from '@/levels/levelMechanics'
+import { soonestEnd, towSetDownAt } from '@/levels/bossWin'
 import { BLIMP_PRIZE } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { PRIZE_HIT_RADIUS, prizeAt, prizeLeaves, prizePlace, prizeShare } from './prizeBalloons.hot'
 
-const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 const _m = new THREE.Matrix4()
 
 /**
  * The Golden Blimp's prize balloons (#2256): from its kill they pour out of its hold, wherever it is (sagging on the cable,
  * falling, crashed), and stream up past the car to the end of the run. Bonus targets (`kind: 'bonus'`), one instanced draw.
  */
-export default function PrizeBalloons({ track, groundFn }: MechanicProps<true>) {
+export default function PrizeBalloons({ track, speeds, trackParams, groundFn }: MechanicProps<true>) {
   const mesh = useRef<THREE.InstancedMesh>(null)
+  const runId = useGameStore((s) => s.runId)
+  // A fresh set each run (`runId`), not once `beatenBlimp` is null again: the wreck unmounts before the run ends (#2275).
   const run = useMemo(() => {
     const balloons = Array.from({ length: BLIMP_PRIZE.count }, (_, i) => {
       const balloon = {
@@ -46,8 +48,8 @@ export default function PrizeBalloons({ track, groundFn }: MechanicProps<true>) 
       }
       return balloon
     })
-    return { balloons, beatenAt: 0, left: 0 }
-  }, [])
+    return { balloons, setDownAt: towSetDownAt(track, speeds, trackParams.mechanics), beatenAt: 0, left: 0 }
+  }, [track, speeds, trackParams, runId])
 
   useEffect(() => () => run.balloons.forEach((b) => unregisterCollisionTarget(b.id)), [run])
 
@@ -55,12 +57,10 @@ export default function PrizeBalloons({ track, groundFn }: MechanicProps<true>) 
     if (!mesh.current) return
     const t = levelSeconds()
     const { root } = beatenBlimp
-    if (!root) {
-      // The next run's blimp, not beaten yet.
-      for (; run.left > 0; run.left--) unregisterCollisionTarget(run.balloons[run.left - 1].id)
-    } else if (useGameStore.getState().phase === 'playing') {
+    if (root && useGameStore.getState().phase === 'playing') {
       if (!run.left) run.beatenAt = t
-      for (; run.left < BLIMP_PRIZE.count && t - run.beatenAt >= prizeLeaves(run.left, run.beatenAt); run.left++) {
+      const endsAt = soonestEnd(run.beatenAt, run.setDownAt)
+      for (; run.left < BLIMP_PRIZE.count && t - run.beatenAt >= prizeLeaves(run.left, run.beatenAt, endsAt); run.left++) {
         const b = run.balloons[run.left]
         b.leftAt = t
         root.localToWorld(b.from.set(BLIMP_LAYOUT.hullX + prizeShare(run.left) * BLIMP_LAYOUT.hullRx, -BLIMP_LAYOUT.hullR, 0))
@@ -68,18 +68,19 @@ export default function PrizeBalloons({ track, groundFn }: MechanicProps<true>) 
         registerCollisionTarget(b)
       }
     }
-    mesh.current.visible = run.left > 0
     for (let i = 0; i < run.left; i++) {
       const b = run.balloons[i]
-      if (b.leftAt >= 0) {
+      if (b.leftAt < 0) _m.makeScale(0, 0, 0)
+      else {
         prizeAt(t - b.leftAt, b.from, b.place, b.at)
         b.at.y = Math.max(b.at.y, groundFn(b.at.x, b.at.z) + PRIZE_HIT_RADIUS)
+        _m.makeTranslation(b.at)
       }
-      mesh.current.setMatrixAt(i, b.leftAt < 0 ? HIDDEN : _m.makeTranslation(b.at))
+      mesh.current.setMatrixAt(i, _m)
     }
     mesh.current.count = run.left
     mesh.current.instanceMatrix.needsUpdate = true
   })
 
-  return <instancedMesh ref={mesh} args={[BALLOON_GEO, BLIMP_BALLOON_MAT, BLIMP_PRIZE.count]} frustumCulled={false} visible={false} />
+  return <instancedMesh ref={mesh} args={[BALLOON_GEO, BLIMP_BALLOON_MAT, BLIMP_PRIZE.count]} frustumCulled={false} />
 }

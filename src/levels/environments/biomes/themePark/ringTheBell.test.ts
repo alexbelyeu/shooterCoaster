@@ -23,7 +23,6 @@ import {
   launchAt,
   notchesAt,
   puckFraction,
-  resetStriker,
   shellApex,
   shellPosition,
   strike,
@@ -71,9 +70,6 @@ describe('the High Striker (#1368)', () => {
     expect(s.rungAt).toBeCloseTo(t - STRIKE_GAP_S)
     expect(puckFraction(s, 11)).toBe(1)
     expect(strike(s, 11)).toBe('lost')
-    resetStriker(s)
-    expect(s.rungAt).toBeNull()
-    expect(notchesAt(s, 6)).toBe(0)
   })
 
   it('rings in a short contest: seconds of hitting, inside the window for a weaker player, never on a trickle (#2009)', () => {

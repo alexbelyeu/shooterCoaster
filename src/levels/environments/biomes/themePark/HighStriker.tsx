@@ -34,7 +34,6 @@ import {
   notchesAt,
   padOpen,
   puckFraction,
-  resetStriker,
   shellId,
   shellPosition,
   strike,
@@ -88,7 +87,6 @@ function buildShell(): THREE.BufferGeometry {
   ])
 }
 
-const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 const _m = new THREE.Matrix4()
 const _launch: FireworkLaunch = { flightS: RISE_S, timeScale: 1 }
 
@@ -118,6 +116,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
 
   const puckRef = useRef<THREE.Mesh>(null)
   const shellsRef = useRef<THREE.InstancedMesh>(null)
+  const runId = useGameStore((s) => s.runId)
   const run = useMemo(() => {
     const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), STRIKER_YAW)
     const foot = new THREE.Vector3(STRIKER.x, strikerY, STRIKER.z)
@@ -125,7 +124,6 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
     return {
       yaw,
       striker: createStriker(),
-      runId: -1,
       padUp: false,
       pad: local(0, PAD_Y, 12),
       bell: local(0, BELL_Y, 2),
@@ -134,7 +132,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
       fizzle: new THREE.Vector3(BATTERY.x, batteryY + 20, BATTERY.z),
       shells: Array.from({ length: SHELL_COUNT }, () => ({ state: 'waiting' as ShellState, at: new THREE.Vector3() })),
     }
-  }, [strikerY, batteryY])
+  }, [strikerY, batteryY, runId])
 
   const targets = useMemo(() => {
     const pad = {
@@ -173,7 +171,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
   }, [run])
 
   useEffect(() => {
-    if (isE2E) Object.assign(e2eStriker, { mounted: true, ringAt: RING_NOTCHES })
+    if (isE2E) Object.assign(e2eStriker, { mounted: true, ringAt: RING_NOTCHES, launched: 0, shot: 0, burst: 0, fizzled: 0 })
     return () => {
       unregisterCollisionTarget(STRIKER_PAD_ID)
       targets.shells.forEach((s) => unregisterCollisionTarget(s.id))
@@ -185,16 +183,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
     const shells = shellsRef.current
     const puck = puckRef.current
     if (!shells || !puck) return
-    const { phase, runId, timeScale } = useGameStore.getState()
-    if (runId !== run.runId) {
-      run.runId = runId
-      resetStriker(run.striker)
-      for (let i = 0; i < SHELL_COUNT; i++) {
-        run.shells[i].state = 'waiting'
-        unregisterCollisionTarget(targets.shells[i].id)
-      }
-      if (isE2E) e2eStriker.launched = e2eStriker.shot = e2eStriker.burst = e2eStriker.fizzled = 0
-    }
+    const { phase, timeScale } = useGameStore.getState()
     const t = levelSeconds()
     const playing = phase === 'playing'
 
@@ -228,7 +217,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
         live += 1
         continue
       }
-      shells.setMatrixAt(i, HIDDEN)
+      shells.setMatrixAt(i, _m.makeScale(0, 0, 0))
       // Past its apex, `shell.at` is the apex, even when one long frame launched it too.
       if (shell.state === 'flying' && playing) {
         shell.state = 'gone'

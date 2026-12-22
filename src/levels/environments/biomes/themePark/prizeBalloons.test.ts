@@ -2,26 +2,40 @@ import { describe, expect, it } from 'vitest'
 import { Vector3 } from 'three'
 import { BLIMP_PRIZE } from '@/levels/scoring'
 import { shippedLevel } from '@/levels/shippedLevels'
+import { BOSS_WIN_HOLD_SECONDS, soonestEnd, towSetDownAt } from '@/levels/bossWin'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { buildArcTable } from '@/track/arcLength'
 import { indexAtT } from '@/track/arcLength.hot'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { rideModel } from '@/track/ridePhysics'
 import { FLIGHT, LAST_LEAVES, MIN_GAP, RISE, SIDE, prizeAt, prizeLeaves, prizePlace } from './prizeBalloons.hot'
 
 const all = Array.from({ length: BLIMP_PRIZE.count }, (_, i) => i)
+const { track } = shippedLevel('level1')
+const table = buildArcTable(createTrackCurve(track))
+const setDownAt = towSetDownAt(table, rideModel(track, table), track.mechanics)
 
 describe("the Golden Blimp's prize balloons (#2256)", () => {
-  it('pour from the kill to the end of the run, with no gap of 1.5 s, whenever the blimp is beaten', () => {
-    for (const beatenAt of [47, 50, 54.4, 56]) {
-      const out = all.map((i) => beatenAt + prizeLeaves(i, beatenAt))
+  it('pour from the kill to the soonest the run can end, with no gap of 1.5 s, whenever the blimp is beaten', () => {
+    for (const beatenAt of [47, 50, 54.4, 56, 56.9, 57]) {
+      const endsAt = soonestEnd(beatenAt, setDownAt)
+      const out = all.map((i) => beatenAt + prizeLeaves(i, beatenAt, endsAt))
       expect(out[0] - beatenAt).toBeLessThan(0.5)
       for (const i of all.slice(1)) expect(out[i] - out[i - 1]).toBeLessThan(1.5)
-      expect(RUN_SECONDS - out[out.length - 1]).toBeCloseTo(LAST_LEAVES)
+      expect(endsAt - out[out.length - 1]).toBeCloseTo(LAST_LEAVES)
     }
   })
 
+  it('reckon with a cleared run (#2275): over its hold after the tow sets the car down, or after a later kill', () => {
+    expect(setDownAt).toBeGreaterThan(54)
+    expect(setDownAt + BOSS_WIN_HOLD_SECONDS).toBeLessThan(RUN_SECONDS)
+    expect(soonestEnd(47, setDownAt)).toBeCloseTo(setDownAt + BOSS_WIN_HOLD_SECONDS)
+    expect(soonestEnd(56.5, setDownAt)).toBeCloseTo(56.5 + BOSS_WIN_HOLD_SECONDS)
+    expect(soonestEnd(58, setDownAt)).toBe(RUN_SECONDS)
+  })
+
   it('still all leave, one by one, after a late kill', () => {
-    const out = all.map((i) => prizeLeaves(i, RUN_SECONDS - 1))
+    const out = all.map((i) => prizeLeaves(i, RUN_SECONDS - 1, RUN_SECONDS))
     for (const i of all.slice(1)) expect(out[i] - out[i - 1]).toBeCloseTo(MIN_GAP)
   })
 
@@ -35,7 +49,6 @@ describe("the Golden Blimp's prize balloons (#2256)", () => {
   })
 
   it('stream past both sides of the car, never at the rider', () => {
-    const table = buildArcTable(createTrackCurve(shippedLevel('level1').track))
     const t = 0.93
     const a = indexAtT(table, t)
     const car = new Vector3(table.x[a], table.y[a], table.z[a])

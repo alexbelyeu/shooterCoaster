@@ -8,8 +8,9 @@ import { RUN_SECONDS } from './pacing'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT, indexAtT, tAtDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
+import { towOf } from '@/track/mechanics'
 import { riddenAt, riddenBetween, secondsAtRidden } from '@/track/ridePhysics.hot'
-import type { EnemyType } from '@/types/level'
+import type { EnemyType, TrackParams } from '@/types/level'
 import type { Vec3 } from '@/utils/vec3'
 import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 import { BASE_VERTICAL_FOV, MAX_FOV_KICK_DEG, MAX_VERTICAL_FOV, MIN_HORIZONTAL_FOV, horizontalFov } from '@/track/cameraFov.hot'
@@ -35,6 +36,17 @@ export function nothingLeft(bossBeaten: boolean, enemies: number, golden: number
 export function bossWinEndsAt(clearedAt: number, runSeconds = RUN_SECONDS, hold = BOSS_WIN_HOLD_SECONDS): number | null {
   const at = clearedAt + hold
   return at < runSeconds ? at : null
+}
+
+/** Level time the ride's tow sets the car down on the rails, 0 without one: a run is cleared no sooner (#1890). */
+export function towSetDownAt(table: ArcTable, speeds: RideSpeeds, mechanics: TrackParams['mechanics']): number {
+  const tow = towOf(mechanics)
+  return tow ? secondsAtRidden(rideProfile(table, speeds, RUN_SECONDS), distanceAtT(table, tow.to)) : 0
+}
+
+/** The soonest a run whose boss was beaten at `beatenAt` can end (level time, #2275), its tow's set-down at `setDownAt`. */
+export function soonestEnd(beatenAt: number, setDownAt: number): number {
+  return bossWinEndsAt(Math.max(beatenAt, setDownAt)) ?? RUN_SECONDS
 }
 
 /**
