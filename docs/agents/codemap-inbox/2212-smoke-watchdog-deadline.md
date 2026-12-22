@@ -1,1 +1,0 @@
-- `e2e/`: a CI shard's watchdog stops at `WATCHDOG_FACTOR` times its budget or `JOB_END_MARGIN` s before the job timeout, whichever is sooner (`shardTime.mjs` `watchdogSeconds`, deadline from ci.yml's `SC_JOB_DEADLINE`; `shardTime.test.ts` pins it and that the deadline matches the smoke job's `timeout-minutes`).

@@ -1,1 +1,0 @@
-- `src/combat/`: a hit that works a set piece keeps the chain (#2255): a `kind: 'prop'` target's `onHit` returns whether the hit did anything (`CollisionManager.ts` `PropTarget`, so the compiler asks every prop), and `processHit` calls the store's `keepChain` when it did; a spent or shut prop returns false (`comboRuntime.test.ts`).

@@ -19,6 +19,7 @@
     "og": "node scripts/og-image.mjs",
     "stills": "node scripts/world-stills.mjs",
     "review": "node scripts/rideReview.mjs",
+    "review:table": "node scripts/reviewTable.mjs",
     "clip": "node scripts/clip.mjs",
     "new-world": "node scripts/new-world.mjs",
     "turntable": "node scripts/turntable.mjs",
