@@ -93,8 +93,7 @@ export const ENEMY_ICE_MAT = withRim(new THREE.MeshPhongMaterial({
 }), { color: '#f2fbff', intensity: 0.9, power: 1.8 })
 
 // A pest in the Medusa's gaze (#1892) wears this until the stone cracks off: a darker grey than the stone she spreads over the
-// hall (`petrifyShader.ts`), with a bright chalk rim, so a statue reads on the pale floor and against her. Only the
-// gym warms it (`gymEnemyAssets.ts`), no other level has the gaze.
+// hall (`petrifyShader.ts`), with a bright chalk rim, so a statue reads on the pale floor and against her.
 export const ENEMY_STONE_MAT = withRim(new THREE.MeshPhongMaterial({
   color: '#5e5a54',
   emissive: '#2a2825',
@@ -106,6 +105,7 @@ export const ENEMY_STONE_MAT = withRim(new THREE.MeshPhongMaterial({
 /** For ShaderWarmup (`warmable.ts`). */
 export const SHARED_ENEMY_WARMUP: readonly Warmable[] = [
   ENEMY_ICE_MAT,
+  ENEMY_STONE_MAT,
   BALLOON_BODY_MATS,
   BALLOON_STRING_MAT,
   GOLDEN_BODY_MAT,

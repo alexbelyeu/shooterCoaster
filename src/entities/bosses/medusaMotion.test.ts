@@ -106,7 +106,6 @@ describe('snakeShut', () => {
   })
 
   it('opens the two on her left (+x) before the two on her right, so none is left when the ride swings away from that side (#2260)', () => {
-    // From uncoiled to 2.2 s: the first swing, her face mid-frame.
     const open = [0, 0, 0, 0]
     for (let t = SNAKE.emergeS; t < 2.2; t += 0.05) for (let i = 0; i < 4; i++) if (!snakeShut(i, t, alive)) open[i] += 0.05
     const side = (sign: number) => open.reduce((n, s, i) => n + (Math.sign(SNAKE_SLOTS[i].root[0]) === sign ? s : 0), 0)
