@@ -425,8 +425,8 @@ const LEVELS: LevelConfig[] = [
         // then the turntable, where what is left stands along the track the car faces once it turns. Spread so no more than two sit
         // in one aim-assist circle (#1059): spirals 3x their formation's spacing (the near one 2x: wider, its embers leave the
         // frame before the Eruption shows), imp and golem lines 4x (the last 3x), the later drakes' `v`s 3x; a column stays single
-        // file on the rails, so the tube's and the exit hole's come as two columns of 4 a second or so apart (the hole's at 2x:
-        // closer, three embers shared a circle on the way out). Most waves a full group (12 embers, 7 in a line, 9 in a `v`), so each lasts
+        // file on the rails, so the tube's and the exit hole's come as two columns of 4 a second or so apart. Most waves a full
+        // group (12 embers, 7 in a line, 9 in a `v`), so each lasts
         // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`). The base score
         // sat on the challenge ceiling (80% of max on CI, #1254), so points moved from what a player always clears to what it
         // can't: the second spiral and the Eruption carry 19 each (more than a player clears before they rise),
@@ -452,8 +452,8 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 19, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
         { type: 'fireImp', count: 7, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
         { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
-        { type: 'emberWisp', count: 4, formation: 'column', formationSpread: 2, weight: 0.75 },
-        { type: 'emberWisp', count: 4, formation: 'column', formationSpread: 2, weight: 0.75 },
+        { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
+        { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
         { type: 'infernalDrake', count: 3, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
         { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 4, weight: 1.8 },
@@ -464,7 +464,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4, weight: 1.6 },
         { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 3, weight: 1 },
         { type: 'infernalDrake', count: 3, formation: 'v', formationSpread: 3, weight: 0.1 },
-        { type: 'emberWisp', count: 10, formation: 'ring', formationSpread: 4, formationOrigin: TELL_EMBERS, weight: 11.8 },
+        { type: 'emberWisp', count: 10, formation: 'ring', formationSpread: 6, formationOrigin: TELL_EMBERS, weight: 11.8 },
       ],
       boss: 'magmaTitan',
     }),
