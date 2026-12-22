@@ -1,1 +1,0 @@
-- `src/levels/environments/`: Sky Harbour's `skyDressing.ts` dresses an island through `dresser()`, a function of closures rather than a class: Terser can't shorten `this.` members, which cost world-sky ~0.4 KB gz. `skyGeometry.ts` `between(a, b)` lays a part between two points, for the island ropes and the Kite Fortress's beams and chains.

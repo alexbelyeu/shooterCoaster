@@ -1,1 +1,0 @@
-- `src/testing/`: `e2eState.ts` `feedbackSeconds(delta)` is what a frame ages the shot's look by (muzzle flash, its light in a dark section, recoil, kill pop): the level step while a test steps the level (`timerStep`), else the frame time, so the pacing step's flicker probe draws the same frame on any runner (#2200).

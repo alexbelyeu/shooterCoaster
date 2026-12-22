@@ -1,3 +1,0 @@
-- `src/entities/bosses/`: every hit on a boss pays (#2252): pure `bossModel.ts` `hitScore` (`HIT_SHARE`: half a part's points and a quarter of the reward over the hits, the rest on the break and the kill; a full fight still adds up to `bossMaxScore`, pinned for every boss by `bossModel.test.ts`), paid in `BossBase` `hit`; `boss:hit` carries `score` / `multiplier` / `radius`.
-- `src/effects/`: a boss hit's small popup (`ScorePopups` `hit`, at most 3) goes beside the weak point, placed by pure `hitPopupPlace.ts` (`hitPopupPlace.test.ts`) from `LevelScene`'s `KillProjector`.
-- `e2e/`: the ride review prints `boss score:`, the longest the score stood still while the boss took hits (`pacingMetric.mjs` `bossScoreStill`).
