@@ -6,7 +6,6 @@ import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
 import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
-import { stitchRings, toGeometry } from '@/levels/environments/biomes/desert/mesaRock'
 import { SINKHOLE_HOLE } from '@/levels/environments/biomes/desert/sandRipples'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -27,7 +26,7 @@ import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { smooth } from './bossCycle.hot'
-import { FALL, FUNNEL_PITCH, fallLift, fallPitch, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
@@ -138,43 +137,35 @@ interface Funnel {
   radius: Float32Array
 }
 
-/** The sinkhole's funnel (#1365): rings out to its lip on the drawn ground, laid by `layFunnel`; deeper sand is darker. */
-function buildFunnel(groundFn: HeightFunction): Funnel {
+/** The sinkhole's funnel (#1365): rings out to its lip round its own centre, seated by `seatFunnel`, laid by `layFunnel`; deeper sand is darker. */
+function buildFunnel(): Funnel {
   const outer = SINKHOLE.radius + SINKHOLE.lip
-  const count = 1 + FUNNEL_RINGS * FUNNEL_SEGMENTS
-  const ground = new Float32Array(count)
+  const geo = new THREE.RingGeometry(0, outer, FUNNEL_SEGMENTS, FUNNEL_RINGS).rotateX(-Math.PI / 2)
+  const count = geo.attributes.position.count
   const radius = new Float32Array(count)
-  const pos: number[] = []
   const colors: number[] = []
   const rim = new THREE.Color('#b08e54')
   const throat = new THREE.Color('#5e4526')
   const c = new THREE.Color()
   for (let v = 0; v < count; v++) {
-    const ring = v === 0 ? 0 : 1 + Math.floor((v - 1) / FUNNEL_SEGMENTS)
-    const a = ((v - 1) % FUNNEL_SEGMENTS) * ((Math.PI * 2) / FUNNEL_SEGMENTS) + ring * 0.37
-    const r = (outer * ring) / FUNNEL_RINGS
-    const x = SINKHOLE.x + Math.cos(a) * r
-    const z = SINKHOLE.z + Math.sin(a) * r
-    radius[v] = r
-    ground[v] = groundFn(x, z)
-    pos.push(x, ground[v], z)
-    c.copy(throat).lerp(rim, Math.min(1, r / SINKHOLE.radius) ** 0.7).toArray(colors, v * 3)
+    radius[v] = (outer * Math.floor(v / (FUNNEL_SEGMENTS + 1))) / FUNNEL_RINGS
+    c.copy(throat).lerp(rim, Math.min(1, radius[v] / SINKHOLE.radius) ** 0.7).toArray(colors, v * 3)
   }
-  const index: number[] = []
-  stitchRings(index, 1, FUNNEL_RINGS, FUNNEL_SEGMENTS)
-  // Its rings run outwards, so the stitched faces are turned to look up.
-  index.reverse()
-  for (let k = 0; k < FUNNEL_SEGMENTS; k++) index.push(0, 1 + ((k + 1) % FUNNEL_SEGMENTS), 1 + k)
-  return { geo: toGeometry(pos, colors, index), ground, radius }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  return { geo, ground: new Float32Array(count), radius }
 }
 
-/** The funnel `open` 0..1; its outer ring tucked just under the ground round the hole. */
+/** Puts the funnel on the ground drawn at `hole`. */
+function seatFunnel(mesh: THREE.Mesh, { geo, ground }: Funnel, groundFn: HeightFunction, hole: { x: number; z: number }) {
+  const pos = geo.attributes.position
+  mesh.position.set(hole.x, 0, hole.z)
+  for (let v = 0; v < ground.length; v++) ground[v] = groundFn(hole.x + pos.getX(v), hole.z + pos.getZ(v))
+}
+
+/** The funnel `open` 0..1; its outer ring (height 0) tucked just under the ground round the hole. */
 function layFunnel({ geo, ground, radius }: Funnel, open: number) {
   const pos = geo.attributes.position as THREE.BufferAttribute
-  const outer = SINKHOLE.radius + SINKHOLE.lip
-  for (let v = 0; v < ground.length; v++) {
-    pos.setY(v, ground[v] + (radius[v] >= outer - 1e-3 ? -2 : sinkholeHeight(radius[v], open)))
-  }
+  for (let v = 0; v < ground.length; v++) pos.setY(v, ground[v] + (sinkholeHeight(radius[v], open) || -2))
   pos.needsUpdate = true
 }
 
@@ -192,7 +183,7 @@ export default function GiantScorpion(props: BossProps) {
   const limbsRef = useRef<THREE.Group>(null)
   const moundRef = useRef<THREE.Mesh>(null)
   const funnelRef = useRef<THREE.Mesh>(null)
-  const funnel = useMemo(() => buildFunnel(groundFn), [groundFn])
+  const funnel = useMemo(buildFunnel, [])
   useDispose(funnel.geo)
   useEffect(() => () => void SINKHOLE_HOLE.value.set(0, 0, 0), [])
 
@@ -244,6 +235,8 @@ export default function GiantScorpion(props: BossProps) {
       burrowFrom: -1,
       diveFrom: -1,
       inFunnel: false,
+      /** Which of `HOLES` (#2335). */
+      hole: 0,
       /** How open the funnel was last laid (-1: never), so it is uploaded only while it moves. */
       funnelOpen: -1,
       throat: { x: 0, z: 0 },
@@ -342,37 +335,52 @@ export default function GiantScorpion(props: BossProps) {
       // The dive (#1365): the claws and the tail broken, it burrows where it stands and its furrow makes for the final lift;
       // there the sinkhole opens and it bursts out of the throat. Its stinger is only ever shot in it, so the sinkhole is the end of every fight (#2322).
       if (fighting && sim.burrowFrom < 0 && currentPhase(state) > 0) sim.burrowFrom = age
-      if (fighting && sim.diveFrom < 0 && sim.burrowFrom >= 0 && rideProgress() >= (isNarrow(camera) ? SINKHOLE.narrowDiveFromT : SINKHOLE.diveFromT)) sim.diveFrom = age
+      const view = isNarrow(camera) ? 1 : 0
+      const ridden = rideProgress()
+      const waiting = fighting && sim.burrowFrom >= 0
+      // Its second chance (#2335): the ride past the first hole, it burrows again there (so after `diveFrom`), the hole closing, for the second.
+      if (waiting && !sim.hole && ridden >= HOLES[1].fromT[view]) {
+        if (sim.inFunnel && sim.burrowFrom <= sim.diveFrom) sim.burrowFrom = age
+        if (!sim.inFunnel || age >= sim.burrowFrom + SINKHOLE.diveS) {
+          sim.hole = 1
+          sim.inFunnel = false
+          sim.diveFrom = sim.funnelOpen = -1
+        }
+      }
+      const hole = HOLES[sim.hole]
+      if (waiting && sim.diveFrom < 0 && ridden >= hole.fromT[view]) sim.diveFrom = age
       const sinceDive = sim.diveFrom < 0 ? -1 : age - sim.diveFrom
       if (!sim.inFunnel && sinceDive >= SINKHOLE.diveS) {
         sim.inFunnel = true
         sim.placed = false
         sim.riseFrom = age
       }
-      const burrowed = sim.burrowFrom >= 0 && !sim.inFunnel
+      const burrowed = sim.burrowFrom >= 0 && (!sim.inFunnel || sim.burrowFrom > sim.diveFrom)
+      const sunk = burrowed ? smooth((age - sim.burrowFrom) / SINKHOLE.diveS) : 0
       const falling = sim.inFunnel && !fighting
-      const open = sinkholeOpen(sinceDive)
+      const open = sinkholeOpen(sinceDive) * (sim.inFunnel ? 1 - sunk : 1)
       const funnelMesh = funnelRef.current
       const showFunnel = sinceDive >= 0
       if (funnelMesh && showFunnel) {
+        if (sim.funnelOpen < 0) seatFunnel(funnelMesh, funnel, groundFn, hole)
         funnelMesh.visible = true
         if (open !== sim.funnelOpen) layFunnel(funnel, open)
         sim.funnelOpen = open
-        SINKHOLE_HOLE.value.set(SINKHOLE.x, SINKHOLE.z, SINKHOLE.radius + SINKHOLE.lip / 2)
+        SINKHOLE_HOLE.value.set(hole.x, hole.z, SINKHOLE.radius + SINKHOLE.lip / 2)
       }
       // Sand pours over the open rim; before that its furrow runs from where it burrowed to where the sinkhole will open.
       if ((burrowed || showFunnel) && age >= sim.nextPour) {
         sim.nextPour = age + POUR_EVERY_S
         const r = SINKHOLE.radius * 0.85
         const k = showFunnel ? 1 : smooth((age - sim.burrowFrom) / FURROW_S)
-        const px = sim.lastX + (SINKHOLE.x + Math.cos(age * 2.3) * r - sim.lastX) * k
-        const pz = sim.lastZ + (SINKHOLE.z + Math.sin(age * 2.3) * r - sim.lastZ) * k
+        const px = sim.lastX + (hole.x + Math.cos(age * 2.3) * r - sim.lastX) * k
+        const pz = sim.lastZ + (hole.z + Math.sin(age * 2.3) * r - sim.lastZ) * k
         sandBurst(px, groundFn(px, pz), pz)
       }
       if (sim.inFunnel) {
         // Through its fall too, or the turn leaves it at the frame's edge.
         aimAtRider(camera, _cam, sim, input, dt)
-        sinkholePerch(sim.perch, input.camera.x, input.camera.z, input.forwardX, input.forwardZ)
+        sinkholePerch(sim.perch, hole, _cam, falling ? riderLook : sim.heading, falling ? FALL.slide : SINKHOLE.slide)
       } else if (fighting && !burrowed && aim(dt, frame)) {
         sim.placed = false
         sim.riseFrom = age
@@ -409,17 +417,16 @@ export default function GiantScorpion(props: BossProps) {
       let ground = centre
       if (sim.inFunnel) {
         // The stub stands `STUB_RISE` over the throat's sand; the body and legs are buried under the near wall.
-        centre += sinkholeHeight(Math.hypot(x - SINKHOLE.x, z - SINKHOLE.z), open)
+        centre += sinkholeHeight(Math.hypot(x - hole.x, z - hole.z), open)
         ground = centre + STUB_RISE - FUNNEL_TAIL[0]
-        // Beaten, it is thrown up whole into the middle of the throat, then dragged under.
-        const back = FUNNEL_TAIL[1] * (1 - smooth(sinceDefeat / FALL.heaveS))
+        // Beaten, it is thrown up whole into the back of the throat, then dragged under.
+        const back = FUNNEL_TAIL[1] + (FALL.back - FUNNEL_TAIL[1]) * smooth(sinceDefeat / FALL.heaveS)
         root.position.x = x - sy * back
         root.position.z = z - cy * back
       } else {
         ground = standGround(sim.footGround, sim.step, sim.gait, groundFn, x, z, sy, cy, centre)
       }
-      const dive = burrowed ? -SCORPION_RISE.depth * smooth((age - sim.burrowFrom) / SINKHOLE.diveS) : 0
-      root.position.y = ground + (falling ? fallLift(sinceDefeat) : riseOffset(age - sim.riseFrom, sinceDefeat) + dive)
+      root.position.y = ground + (falling ? fallLift(sinceDefeat) : riseOffset(age - sim.riseFrom, sinceDefeat) - SCORPION_RISE.depth * sunk)
       if (!sim.placed && !sim.holding) {
         sim.placed = true
         sandBurst(x, centre, z, RISE_TRAUMA)

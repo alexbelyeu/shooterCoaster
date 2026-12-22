@@ -64,6 +64,8 @@ final lift's turn cave in: a funnel of pouring sand opens, cacti and the last sc
 out of the centre while the final lift climbs round the rim, the rider looking down into it. Until the lift
 it stays under the sand, so the stinger is only ever fought here (#2322). The kill throws it up out of the throat and the
 funnel drags it under, and the run ends on that, not 10 s later (#1365).
+A player who hasn't beaten it as that hole leaves the view gets one second chance (#2335): it burrows there, its furrow
+runs ahead, and the hole opens again ahead of the ride with the damage it has taken kept.
 
 ## Variety row
 
@@ -97,5 +99,5 @@ All P1, M4, `agent:blocked` until this brief merges. Each PR shows the review sh
 3. #1363 The haboob, the mid-run twist. **Built**: `mechanics.haboob` on the level (`desert/mechanics/haboob.ts`), `desert/haboob.hot.ts` (timing, from the sandstorm wave's start on level time), `desert/Haboob.tsx` (the wall, `DUSK`), the desert's `AtmosphereConfig.dusk`.
 4. #1364 The dune slip, shoot to bury a pack. **Built**: `desert/DuneSlip.tsx` (the dune, cornice, crack target, slide sheet and dust), pure rules in `duneSlip.ts` (where the dune stands from the `slip` wave's start, its shape, the pack's spots) and `duneSlip.hot.ts` (the front, the kill test); `EnemyWave.slip` on the esses' second pack, `BURIED` in `scoring.ts`. The variety table's term is `dune-slip`.
 5. (after #1361).
-5. #1365 The sinkhole, the boss's ride-changing phase, and the run ending on the fight (after #1363). **Built**: pure rules in `bosses/scorpionSinkhole.ts` (where, its shape over time, the stinger's place in the throat), the dive and the funnel in `GiantScorpion.tsx`, the hole in the ground in `desert/sandRipples.ts` (`SINKHOLE_HOLE`). The funnel sits on the outside of the final lift's turn, where the lift heads: a point inside the turn stays at right angles to the rider's view. The desert's clutter keeps off its mouth (`offSinkhole`), and the crows still up scatter at the kill (`CROW_FLEE.scatters`), so the run ends ~4.5 s after it. Cacti tipping in and the last scorpions sliding in are not built.
+5. #1365 The sinkhole, the boss's ride-changing phase, and the run ending on the fight (after #1363). **Built**: pure rules in `bosses/scorpionSinkhole.ts` (where, its shape over time, the stinger's place in the throat), the dive and the funnel in `GiantScorpion.tsx`, the hole in the ground in `desert/sandRipples.ts` (`SINKHOLE_HOLE`). It opens at `HOLES[0]`, and for a slow player again at `HOLES[1]` (#2335). The funnel sits on the outside of the final lift's turn, where the lift heads: a point inside the turn stays at right angles to the rider's view. The desert's clutter keeps off its mouth (`offSinkhole`), and the crows still up scatter at the kill (`CROW_FLEE.scatters`), so the run ends ~4.5 s after it. Cacti tipping in and the last scorpions sliding in are not built.
 6. #1366 Carrion, crows that answer a scorpion kill (after #1361). **Built** (pure `entities/enemies/carrion.hot.ts`: who answers, the spiral, the ring, the lift-off; `Scorpion.tsx` calls `answerKill`, `FlapBird.tsx` poses the crow).
