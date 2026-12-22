@@ -14,10 +14,10 @@ import { createRng } from '@/utils/rng'
 import type { EnemyType, EnemyWave, RiddenLevel } from '@/types/level'
 import { maxReadableDistance } from '../enemies/enemyReadability'
 import { ENEMY_PLACEMENT } from './enemyPlacement'
-import { NARROW_BELOW, bestOf, inViewScore, narrowView, type NarrowView } from './narrowView'
+import { NARROW_BELOW, bestOf, narrowView, stretchCost, type NarrowView, type OnScreen } from './narrowView'
 import {
   ENTRY_SECONDS, NEAR_FIELD, formationSlots, indexAhead, placeFormationWave, placeTracksideWave, rideAheadOfWaves, riderFrame, trackPoint, tracksideSlots,
-  type ChoreographedFormation, type RiderFrame,
+  type ChoreographedFormation, type EnemyOut, type RiderFrame,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
 
@@ -45,9 +45,9 @@ function world(level: RiddenLevel) {
   /** Where the rider is as the wave activates. */
   const startOf = (wave: EnemyWave) => indexAhead(table, 0, riddenAt(profile, wave.spawnDelay ?? 0))
   /** Where the wave's members land, from the same seeded slots whatever the view; null for a wave neither in formation nor trackside. */
-  const place = (wave: EnemyWave, narrow?: NarrowView): Vec3[] | null => {
+  const place = (wave: EnemyWave, narrow?: NarrowView, out: readonly EnemyOut[] = []): Vec3[] | null => {
     const riderIndex = startOf(wave)
-    const at = { table: wave.route ? hardTable! : table, riderIndex, camera: trackPoint(table, riderIndex), type: wave.type, groundFn, ride: rides[level.enemies.indexOf(wave)], bounds, narrow }
+    const at = { table: wave.route ? hardTable! : table, riderIndex, camera: trackPoint(table, riderIndex), type: wave.type, groundFn, ride: rides[level.enemies.indexOf(wave)], bounds, narrow, out }
     const { surface, scatter } = ENEMY_PLACEMENT[wave.type]
     if (wave.formation && wave.formation !== 'scatter') {
       const formation: ChoreographedFormation = wave.formation
@@ -76,9 +76,22 @@ describe('narrowView', () => {
 })
 
 describe('the pick', () => {
-  it('fills an empty look before it crowds a full one', () => {
-    expect(inViewScore([1, 1, 1])).toBeGreaterThan(inViewScore([3, 0, 0]))
-    expect(inViewScore([2, 1])).toBeGreaterThan(inViewScore([1, 1]))
+  const ahead: OnScreen = { across: 0, up: 0 }
+  const aside: OnScreen = { across: 0.4, up: 0 }
+  const seenIn = (from: number, to: number, at = ahead) => Array.from({ length: 12 }, (_, i) => (i >= from && i < to ? at : null))
+
+  it('fills an empty stretch before it crowds a full one', () => {
+    const early = seenIn(0, 6)
+    expect(stretchCost([early, seenIn(6, 12)], 1)).toBeLessThan(stretchCost([early, early], 1))
+  })
+
+  it('counts a target as gone once there was time to shoot it', () => {
+    expect(stretchCost([seenIn(0, 12)], 1)).toBeGreaterThan(stretchCost([seenIn(8, 12)], 1))
+  })
+
+  it('spreads targets out rather than stack them in one aim circle', () => {
+    const stacked = Array.from({ length: 6 }, () => seenIn(0, 12))
+    expect(stretchCost([...stacked.slice(3), ...stacked.slice(3).map(() => seenIn(0, 12, aside))], 1)).toBeLessThan(stretchCost(stacked, 1))
   })
 
   it('keeps the first of equals: the wave as laid out', () => {
@@ -91,21 +104,24 @@ describe.each(shippedLevels().map((l) => [l.id, world(l)] as const))('%s on an u
   const waves = level.enemies.filter((w) => !w.route && !w.releasedBy && place(w))
 
   it('a wide screen places every wave as with no view at all', () => {
-    for (const wave of level.enemies) expect(place(wave, narrowView(960 / 540))).toEqual(place(wave))
+    for (const wave of level.enemies) expect(place(wave, narrowView(960 / 540), [{ position: { x: 0, y: 0, z: 0 }, type: wave.type }])).toEqual(place(wave))
   })
 
   it.skipIf(!!bounds)('a rider shooting what is in the picture has nothing to shoot for less of the run, and nothing lands in the near field', () => {
     const emptySteps = (narrow?: NarrowView) => {
-      const live = waves.flatMap((wave) => {
-        const eye = trackPoint(table, startOf(wave))
-        return place(wave, narrow)!.map((p) => {
-          expect(Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z)).toBeGreaterThanOrEqual(NEAR_FIELD - 1e-6)
-          return { p, type: wave.type, from: (wave.spawnDelay ?? 0) + ENTRY_SECONDS }
-        })
-      })
+      const live: (EnemyOut & { from: number })[] = []
+      const due = [...waves].sort((a, b) => (a.spawnDelay ?? 0) - (b.spawnDelay ?? 0))
       let empty = 0
       for (let t = 0; t < level.boss!.at; t += SHOT_EVERY_S) {
-        const target = live.findIndex((e) => t >= e.from && inPictureAt(t, e.type, e.p))
+        while (due.length && (due[0].spawnDelay ?? 0) <= t) {
+          const wave = due.shift()!
+          const eye = trackPoint(table, startOf(wave))
+          live.push(...place(wave, narrow, live)!.map((position) => {
+            expect(Math.hypot(position.x - eye.x, position.y - eye.y, position.z - eye.z)).toBeGreaterThanOrEqual(NEAR_FIELD - 1e-6)
+            return { position, type: wave.type, from: (wave.spawnDelay ?? 0) + ENTRY_SECONDS }
+          }))
+        }
+        const target = live.findIndex((e) => t >= e.from && inPictureAt(t, e.type, e.position))
         if (target < 0) empty++
         else live.splice(target, 1)
       }

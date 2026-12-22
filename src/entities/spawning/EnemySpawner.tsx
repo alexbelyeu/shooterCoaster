@@ -35,7 +35,7 @@ import { ENEMY_RADII } from './enemyRadii'
 import {
   clampToBounds, formationSlots, outsideNearField, placeFormationWave, placeTracksideWave, firstLanding, placeWallClimbers, placeWallSwarm, rideAheadOfWaves, rideToMerge,
   trackPoint, tracksideSlots,
-  type FormationMotion, type FormationSlot, type SpotClearer, type KeepOff, type PlacementBounds, type RideAhead, type TracksideSlot,
+  type EnemyOut, type FormationMotion, type FormationSlot, type SpotClearer, type KeepOff, type PlacementBounds, type RideAhead, type TracksideSlot,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
 import { releasedEntry, type WaveRelease } from './waveRelease'
@@ -437,7 +437,7 @@ export default function EnemySpawner({
   }, [waves, roost, runSeed, generation])
 
   const placeMembers = useCallback(
-    (table: ArcTable, wave: EnemyWave, ride: RideAhead, members: SpawnedEnemy[], riderIndex: number, camera: Vec3, narrow: NarrowView | undefined): [string, Placed][] => {
+    (table: ArcTable, wave: EnemyWave, ride: RideAhead, members: SpawnedEnemy[], riderIndex: number, camera: Vec3, narrow: NarrowView | undefined, out: readonly EnemyOut[]): [string, Placed][] => {
       // A shark's circle, clear of the rails, the stacks and the shore (#922), for a trackside shoal or a formation line (#1186):
       // its own stream, so the placement's is unchanged. Undefined for a type that doesn't circle.
       const band = ORBITS[wave.type]
@@ -487,7 +487,7 @@ export default function EnemySpawner({
       }
       if (members[0]?.trackside) {
         const placed = placeTracksideWave({
-          table, riderIndex, camera, type: wave.type, groundFn, slots: members.map((e) => e.trackside!), ride, bounds, keepOff, clearGround, narrow,
+          table, riderIndex, camera, type: wave.type, groundFn, slots: members.map((e) => e.trackside!), ride, bounds, keepOff, clearGround, narrow, out,
         })
         const wakeWorld = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
         if (!pads && members.some((e) => e.seat !== undefined)) throw new Error("a pads wave needs the biome's crash pads")
@@ -529,6 +529,7 @@ export default function EnemySpawner({
         bounds,
         clearAir,
         narrow,
+        out,
       })
       return members.map((e, i) => {
         const p = placed[i]
@@ -539,22 +540,26 @@ export default function EnemySpawner({
   )
 
   const placeWave = useCallback(
-    (waveIdx: number, riderIndex: number, camera: Vec3): [string, Placed][] => {
+    (waveIdx: number, riderIndex: number, camera: Vec3, there: ReadonlyMap<string, Placed>): [string, Placed][] => {
       const wave = waves[waveIdx]
       // Read as the wave is placed, never watched: turning the phone moves nothing already out. Not for a `releasedBy` wave (it comes off the timetable its looks would be judged by) or an interior, whose walls already hold its waves in (level 6 only lost by it).
       const { width, height } = getThree().size
       const narrow = wave.releasedBy || bounds ? undefined : narrowView(width / height)
+      const out = narrow ? enemies.flatMap((e): EnemyOut[] => {
+        const at = e.bystander ? undefined : there.get(e.id)
+        return at ? [{ position: at.position, type: e.type as EnemyType }] : []
+      }) : []
       // A hard-route wave lines the branch: both tables sample the ride's t alike, so the rider's index holds on either.
       const table = wave.route ? hardRoute!.table : trackTable
       const ride = wave.route ? rideToMerge(hardRoute!, riderIndex, rideAhead[waveIdx]) : rideAhead[waveIdx]
       const inWave = enemies.filter((e) => e.waveIndex === waveIdx)
       const members = inWave.filter((e) => !e.bystander && !e.hunter)
       const bystanders = inWave.filter((e) => e.bystander)
-      const placedMembers = placeMembers(table, wave, ride, members, riderIndex, camera, narrow)
+      const placedMembers = placeMembers(table, wave, ride, members, riderIndex, camera, narrow, out)
       if (wave.shoal) {
         const hunters = inWave.filter((e) => e.hunter)
         const hunterWave: EnemyWave = { type: 'shark', count: hunters.length, formation: 'line', formationOrigin: wave.shoal.hunter }
-        placedMembers.push(...placeMembers(table, hunterWave, ride, hunters, riderIndex, camera, narrow))
+        placedMembers.push(...placeMembers(table, hunterWave, ride, hunters, riderIndex, camera, narrow, out))
       }
       if (bystanders.length === 0) return placedMembers
       // Floor pests: the climbers go on the wall beside them, for belay duty (#1391).
@@ -589,7 +594,7 @@ export default function EnemySpawner({
     const start = trackPoint(trackTable, 0)
     const m = new Map<string, Placed>()
     for (let i = 0; i <= initialActiveWave; i++) {
-      for (const [id, p] of placeWave(i, 0, start)) m.set(id, p)
+      for (const [id, p] of placeWave(i, 0, start, m)) m.set(id, p)
     }
     return m
   }, [placeWave, initialActiveWave, trackTable, runId])
@@ -748,7 +753,8 @@ export default function EnemySpawner({
         const first = enemies.find((e) => e.waveIndex === i)
         if (!first || prev.has(first.id)) return prev
         const next = new Map(prev)
-        for (const [id, placed] of placeWave(i, riderIndex, camera)) {
+        const there = new Map([...prev].filter(([id]) => !goneEnemies.current.has(id) && !leaving.current.has(id)))
+        for (const [id, placed] of placeWave(i, riderIndex, camera, there)) {
           next.set(id, release && placed.entry ? { ...placed, entry: releasedEntry(placed.entry, release) } : placed)
         }
         return next
