@@ -23,7 +23,7 @@ export const SINKHOLE = {
   /** How far its throat lets the stinger slide towards the rider's view. */
   slide: 140,
   /** Seconds the dive takes (sinking at its last perch) before it bursts out of the throat; the funnel opens over it.
-   * Short, and `diveFromT` late enough that the funnel is ahead when it is up: the stinger is out of sight briefly (#1864). */
+   * Short, and `fromT` (`HOLES`) late enough that the funnel is ahead when it is up: the stinger is out of sight briefly (#1864). */
   diveS: 0.6,
   openS: 1.8,
 } as const
@@ -34,7 +34,7 @@ export const SINKHOLE = {
  * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame. Before
  * it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner stays under, and the crows carry
  * the wait (#2322). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
- * alive, it closes, and the one funnel opens again where the ride's last straight heads, in the frame to the run's end.
+ * alive, it closes, and the one funnel opens again where the ride's last straight heads, in a wide frame to the run's end.
  */
 export const HOLES = [
   { x: -730, z: 262, fromT: [0.872, 0.883] },
