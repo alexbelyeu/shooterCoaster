@@ -299,12 +299,12 @@ export function chainLosses(samples) {
 }
 
 /**
- * A boss fight never runs the chain out (#2170): its open weak points' hits keep it alive, so a 2×+ chain that lapses while
- * the boss is active fails. A hazard's break is the boss's own rule and passes.
+ * A boss fight never runs the chain out (#2170) and its defeat banks it (#2253), so a 2×+ chain that lapses from the boss's
+ * arrival on fails. A hazard's break is the boss's own rule and passes.
  */
 export function bossChainProblems(level, losses) {
-  return losses.filter((l) => l.lapsed && l.bossStage === 'active')
-    .map((l) => `${level} lost a ${l.chain}-link chain at ${l.t.toFixed(1)} s with the boss active`)
+  return losses.filter((l) => l.lapsed && ['active', 'defeated', 'done'].includes(l.bossStage))
+    .map((l) => `${level} lost a ${l.chain}-link chain at ${l.t.toFixed(1)} s with the boss ${l.bossStage}`)
 }
 
 /**

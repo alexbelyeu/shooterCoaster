@@ -324,10 +324,17 @@ describe('chainLosses / bossChainProblems (#2170)', () => {
   it("passes a chain lost outside the fight, a 1× chain lost in it, a hazard's break and a chain that only climbs", () => {
     const samples = [
       step(30, 75, 'waiting'), step(30.9, 0, 'waiting', 1), step(41, 3, 'active', 1), step(41.5, 0, 'active', 2),
-      step(42, 5, 'active', 2), step(43, 9, 'active', 2), step(43.1, 0, 'active', 2), step(50, 40, 'active', 2), step(56.3, 0, 'defeated', 3),
+      step(42, 5, 'active', 2), step(43, 9, 'active', 2), step(43.1, 0, 'active', 2), step(50, 40, 'active', 2),
     ]
-    expect(chainLosses(samples).map((l) => [l.bossStage, l.lapsed])).toEqual([['waiting', true], ['active', false], ['defeated', true]])
+    expect(chainLosses(samples).map((l) => [l.bossStage, l.lapsed])).toEqual([['waiting', true], ['active', false]])
     expect(bossChainProblems('level4', chainLosses(samples))).toEqual([])
+  })
+
+  it('fails a chain that lapses after the defeat (#2253)', () => {
+    const samples = [step(50, 118, 'active'), step(56.3, 0, 'defeated', 1), step(57, 6, 'done', 1), step(58, 0, 'done', 2)]
+    expect(bossChainProblems('level1', chainLosses(samples))).toEqual([
+      'level1 lost a 118-link chain at 56.3 s with the boss defeated', 'level1 lost a 6-link chain at 58.0 s with the boss done',
+    ])
   })
 })
 

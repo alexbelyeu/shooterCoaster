@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useGameStore } from '@/store/useGameStore'
+import { BOSS_RUSH, GRAND_TOUR, useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { comboTime, gameTime } from '@/core/gameClock'
 import { FRENZY } from './comboTiers'
@@ -148,6 +148,49 @@ describe('boss arrival (#2128)', () => {
     COMBO_HOLD.boss = true
     resetComboRuntime()
     expect(COMBO_HOLD.boss).toBe(false)
+  })
+})
+
+describe('boss defeat (#2253)', () => {
+  it('holds the chain for the rest of the run, and a later kill still links', () => {
+    kills(5)
+    COMBO_HOLD.won = true
+    for (let i = 0; i < 100; i++) tick(0.1)
+    expect(store().combo.count).toBe(5)
+    store().registerKill()
+    expect(store().combo.count).toBe(6)
+    expect(broken).not.toHaveBeenCalled()
+  })
+
+  it('lapses as ever before it', () => {
+    kills(5)
+    tick(2)
+    expect(store().combo.count).toBe(0)
+    expect(broken).toHaveBeenCalledOnce()
+  })
+
+  it('a bystander hit after it still breaks the chain', () => {
+    kills(5)
+    COMBO_HOLD.won = true
+    breakCombo()
+    expect(store().combo.count).toBe(0)
+    expect(broken).toHaveBeenCalledOnce()
+  })
+
+  it.each([['Boss Rush', BOSS_RUSH], ['Grand Tour', GRAND_TOUR]])('a %s stage starts with no chain and no hold from the last', (_name, mode) => {
+    store().startRun('level1', { mode })
+    kills(5)
+    COMBO_HOLD.won = true
+    store().setBoss({ name: 'Boss', hp: [1], maxHp: [1], defeated: false })
+    store().setBoss({ name: 'Boss', hp: [0], maxHp: [1], defeated: true })
+    store().endRun(40)
+    resetComboRuntime()
+    expect(store().runMode).toMatchObject({ mode: mode.mode, stage: 1 })
+    expect(store().combo.count).toBe(0)
+    expect(COMBO_HOLD.won).toBe(false)
+    kills(5)
+    tick(2)
+    expect(store().combo.count).toBe(0)
   })
 })
 
