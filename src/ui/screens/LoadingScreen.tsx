@@ -93,12 +93,17 @@ export default function LoadingScreen() {
   }, [levelId])
 
   return (
-    <div className="loading-screen" role="status" aria-label={`Loading ${level?.name ?? 'level'}`}>
+    <div
+      className="loading-screen"
+      {...(stalled
+        ? { role: 'alertdialog', 'aria-modal': true, 'aria-labelledby': 'loading-stalled-title', 'aria-describedby': 'loading-stalled-text' }
+        : { role: 'status', 'aria-label': `Loading ${level?.name ?? 'level'}` })}
+    >
       <FairBoard className="loading-card" shadowClassName="loading-board-shadow fair-arrive">
         {level && <LevelPostcard biome={level.biome} />}
-        <h2 className="fair-title loading-name">{level?.name}</h2>
+        <h2 id="loading-stalled-title" className="fair-title loading-name">{level?.name}</h2>
         {level && !stalled && <p className="loading-desc">{level.description}</p>}
-        {stalled && <p className="loading-desc">{stalled === 'chunk' ? DOWNLOAD_STALLED : SETUP_STALLED}</p>}
+        {stalled && <p id="loading-stalled-text" className="loading-desc">{stalled === 'chunk' ? DOWNLOAD_STALLED : SETUP_STALLED}</p>}
         <div className="loading-bar" aria-hidden="true">
           <div ref={bar} className="loading-bar-fill" />
         </div>

@@ -82,12 +82,15 @@ function AdaptiveDpr() {
  */
 class LostContextBoundary extends Component<{ gl: THREE.WebGLRenderer; children: ReactNode }, { error: unknown }> {
   state = { error: null }
+  /** Decided once when the error lands: a restored context must not re-throw and blank the page behind the board. */
+  private lost = false
   static getDerivedStateFromError(error: unknown) {
     return { error }
   }
   render() {
     if (this.state.error === null) return this.props.children
-    if (this.props.gl.getContext().isContextLost()) return null
+    this.lost ||= this.props.gl.getContext().isContextLost()
+    if (this.lost) return null
     throw this.state.error
   }
 }
