@@ -536,6 +536,56 @@ canvas {
   85% { transform: translate(-50%, 0) rotate(1deg); }
 }
 
+/* A long chain's prize rosette round the ring (#2262), and the milestone's call stamped under the meter. */
+.hud-combo-ring svg { overflow: visible; }
+.hud-combo.is-dressed .hud-combo-ring { margin-right: 10px; }
+
+.hud-combo-rosette {
+  transform-origin: 32px 32px;
+  animation: hud-combo-pin 0.22s ease-in;
+}
+
+.hud-combo-ring .hud-combo-pleat-edge { stroke: var(--fair-tar); stroke-width: 11; }
+.hud-combo-ring .hud-combo-pleats {
+  stroke: var(--fair-gilt);
+  stroke-width: 7;
+  stroke-dasharray: 1.4 0.6;
+}
+.hud-combo-rosette.is-cream .hud-combo-pleats { stroke: var(--fair-cream); }
+.hud-combo-ring .hud-combo-pleats.is-outer { stroke: var(--fair-cream); }
+
+.hud-combo-tails {
+  fill: var(--fair-gilt);
+  stroke: var(--fair-tar);
+  stroke-width: 2;
+}
+
+.hud-combo-call {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: 50%;
+  font-family: 'Ultra', serif;
+  font-size: 1.75rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--fair-gilt);
+  text-shadow: var(--hud-ink);
+  transform: translateX(-50%) rotate(-3deg);
+  animation: hud-combo-call 0.22s ease-in;
+}
+
+@keyframes hud-combo-pin {
+  0% { transform: scale(1.35) rotate(-20deg); }
+  60% { transform: scale(0.95); }
+  100% { transform: none; }
+}
+
+@keyframes hud-combo-call {
+  0% { transform: translateX(-50%) scale(1.5) rotate(-8deg); }
+  60% { transform: translateX(-50%) scale(0.94) rotate(-3deg); }
+  100% { transform: translateX(-50%) rotate(-3deg); }
+}
+
 /* pressed on like a rubber stamp: down hard, one small rebound */
 @keyframes hud-combo-stamp {
   0% { transform: translate(-50%, 0) scale(1.3) rotate(-4deg); }
@@ -811,6 +861,8 @@ canvas {
 @media (max-width: 480px) {
   /* bottom row between pause and mute, clear of the first-person gun (#223) */
   .hud-combo { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  /* no room under the bottom row */
+  .hud-combo-call { top: auto; bottom: calc(100% + 16px); }
   .hud-weapon {
     right: auto;
     left: calc(12px + env(safe-area-inset-left));
@@ -832,9 +884,11 @@ canvas {
   .hud-combo-mult,
   .hud-combo.is-lost,
   .hud-combo.is-won,
+  .hud-combo-rosette,
+  .hud-combo-call,
   .hud-frenzy-edge { animation: none; }
 }
-.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-combo.is-won, .hud-frenzy-edge) {
+.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-combo.is-won, .hud-combo-rosette, .hud-combo-call, .hud-frenzy-edge) {
   animation: none;
 }
 

@@ -44,6 +44,16 @@ describe('runLines', () => {
     expect(text(RUN)).toEqual(['hits=12 of 86 hit', 'accuracy=64% of shots on target', 'combo=Best combo ×3', 'time=50 seconds to spare'])
   })
 
+  it('names the last milestone the best chain was called for', () => {
+    const combo = (bestCombo: number) => runLines({ ...RUN, bestCombo }).find((l) => l.stat === 'combo')?.text
+    expect([24, 25, 87, 163].map(combo)).toEqual([
+      'Best combo ×24',
+      'Best combo ×25, the 25 call',
+      'Best combo ×87, the 75 call',
+      'Best combo ×163, the 150 call',
+    ])
+  })
+
   it('has a line for no shots, no combo, one second and none left', () => {
     const lines = text({ ...RUN, shotsFired: 0, bestCombo: 0, timeRemaining: 0.4 })
     expect(lines).toEqual(['hits=12 of 86 hit', 'accuracy=Not a shot fired', 'combo=No combo this time', 'time=1 second to spare'])
