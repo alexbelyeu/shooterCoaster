@@ -7,6 +7,11 @@ export type PrizeKind = 'pennant' | 'goldfish' | 'plush' | 'duck'
 
 const STAR_PRIZES: readonly PrizeKind[] = ['pennant', 'goldfish', 'plush']
 
+/** The prize a world's `star`th star (1 to 3) wins: the shelf hangs it and the results board shows it won (#2250). */
+export function starPrize(star: number): PrizeKind {
+  return STAR_PRIZES[star - 1]
+}
+
 export interface PrizeHook {
   prize: PrizeKind | null
   levelId: string | null
@@ -32,8 +37,8 @@ export function buildPrizeShelf(cards: readonly ShelfCard[]): PrizeShelf {
   let gold = 0
   for (const card of cards) {
     const earned = Math.max(0, Math.min(STARS_PER_LEVEL, card.stars))
-    for (let s = 0; s < earned; s++) {
-      won.push({ prize: STAR_PRIZES[s], levelId: card.id, spare: false })
+    for (let s = 1; s <= earned; s++) {
+      won.push({ prize: starPrize(s), levelId: card.id, spare: false })
     }
     stars += earned
     if (card.medals.some((m) => m.id === HIDDEN_GOLD_ID && m.earned)) {

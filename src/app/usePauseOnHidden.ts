@@ -2,21 +2,23 @@ import { useEffect } from 'react'
 import { useGameStore } from '@/store/useGameStore'
 import { isLevelActive } from '@/store/startPhase'
 
-/** Pauses a run (its countdown, or a resume countdown) when the tab is hidden or the window loses focus; only the player resumes it. */
+/** Pauses a run (its intro, its countdown, or a resume countdown); nothing to do outside one. */
+export function pauseRun() {
+  const { phase, resuming, setPhase } = useGameStore.getState()
+  if (isLevelActive(phase) || resuming) setPhase('paused')
+}
+
+/** Pauses a run when the tab is hidden or the window loses focus; only the player resumes it. */
 export function usePauseOnHidden() {
   useEffect(() => {
-    const pause = () => {
-      const { phase, resuming, setPhase } = useGameStore.getState()
-      if (isLevelActive(phase) || resuming) setPhase('paused')
-    }
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') pause()
+      if (document.visibilityState === 'hidden') pauseRun()
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
-    window.addEventListener('blur', pause)
+    window.addEventListener('blur', pauseRun)
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange)
-      window.removeEventListener('blur', pause)
+      window.removeEventListener('blur', pauseRun)
     }
   }, [])
 }

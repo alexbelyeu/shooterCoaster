@@ -239,7 +239,9 @@ export default function BossBase({
     })
     // Its own lull holds the chain, as its arrival does (#2128): from its banner to its first open window, and from each
     // window's shutting to the next's opening (#2170). An open window's hits keep the chain alive (`hit`).
-    COMBO_HOLD.boss = !open && !isDefeated(state)
+    const beaten = isDefeated(state)
+    COMBO_HOLD.boss = !open && !beaten
+    if (beaten) COMBO_HOLD.won = true
   }
 
   const targetKeys = useMemo(() => spec.weakPoints.map((w) => targetId(w.id)), [spec, targetId])

@@ -1,5 +1,5 @@
-import { lazy, Suspense, useRef, useState } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Component, lazy, Suspense, useRef, useState, type ReactNode } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Stats } from '@react-three/drei'
 import * as THREE from 'three'
 import SceneManager from './SceneManager'
@@ -15,6 +15,7 @@ import { perfRequested } from '@/perf/perfFlag'
 import { loadLevelScene } from './loadLevelScene'
 import { installAerialFog } from '@/levels/environments/shared/aerialFog'
 import { installDarkLightSkip } from './darkLightSkip'
+import type { GraphicsGone } from '@/ui/screens/GraphicsGoneScreen'
 
 // Before any program compiles: three caches a built-in material's program by its parameters, not its source
 installAerialFog()
@@ -75,20 +76,63 @@ function AdaptiveDpr() {
   return null
 }
 
-export default function GameCanvas() {
+/**
+ * Three objects built on a lost context throw (the composer, as a level mounts), which would blank the whole page: the
+ * scene goes instead, under the board (#2254). Any other error passes through.
+ */
+class LostContextBoundary extends Component<{ gl: THREE.WebGLRenderer; children: ReactNode }, { error: unknown }> {
+  state = { error: null }
+  /** Decided once when the error lands: a restored context must not re-throw and blank the page behind the board. */
+  private lost = false
+  static getDerivedStateFromError(error: unknown) {
+    return { error }
+  }
+  render() {
+    if (this.state.error === null) return this.props.children
+    this.lost ||= this.props.gl.getContext().isContextLost()
+    if (this.lost) return null
+    throw this.state.error
+  }
+}
+
+function Scene() {
+  const gl = useThree((s) => s.gl)
+  return (
+    <LostContextBoundary gl={gl}>
+      <SceneManager />
+    </LostContextBoundary>
+  )
+}
+
+type RendererProps = ConstructorParameters<typeof THREE.WebGLRenderer>[0]
+
+export default function GameCanvas({ onGraphicsGone }: { onGraphicsGone: (gone: GraphicsGone) => void }) {
   const showFPS = useSettingsStore((s) => s.showFPS)
   const adaptive = useSettingsStore((s) => s.quality === 'auto') && !isE2E
   const dpr = useCanvasDpr()
   const [poster, setPoster] = useState(posterShown)
 
+  /** The only place a browser without WebGL shows itself: R3F leaves the throw unhandled. */
+  function createRenderer(props: RendererProps) {
+    try {
+      // The EffectComposer renders into its own multisampled target, so canvas MSAA is wasted.
+      const gl = new THREE.WebGLRenderer({ ...props, antialias: false, alpha: false })
+      gl.domElement.addEventListener('webglcontextlost', () => onGraphicsGone('lost'))
+      return gl
+    } catch (err) {
+      onGraphicsGone('none')
+      throw err
+    }
+  }
+
   return (
     <Canvas
-      // The EffectComposer renders into its own multisampled target, so canvas MSAA is wasted.
-      gl={{ antialias: false, alpha: false, toneMapping: THREE.NoToneMapping }}
+      gl={createRenderer}
+      flat // no tone mapping: the post chain grades
       dpr={dpr}
       style={{ position: 'fixed', inset: 0 }}
     >
-      <SceneManager />
+      <Scene />
       {poster && <PosterHandoff onDone={() => setPoster(false)} />}
       {adaptive && <AdaptiveDpr />}
       {showFPS && <Stats />}

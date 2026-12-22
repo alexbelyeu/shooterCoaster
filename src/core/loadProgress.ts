@@ -12,6 +12,8 @@ const WEIGHTS: Record<LoadStage, number> = { chunk: 0.15, scene: 0.1, shaders: 0
 const STAGES = Object.keys(WEIGHTS) as LoadStage[]
 
 let level: string | null = null
+/** Goes up each time the load moves: `core/loadWatchdog.ts` tells a stalled load from a slow one by it. */
+let moves = 0
 const done: Record<LoadStage, number> = { chunk: 0, scene: 0, shaders: 0, audio: 0 }
 
 /** A new level starts loading: every stage back to 0. */
@@ -31,7 +33,22 @@ export function unloadLevel(levelId: string | null): void {
 /** `stage` of `levelId` is `fraction` (0–1) done; a bar never goes back, and a report for another level is dropped. */
 export function reportLoad(levelId: string | null, stage: LoadStage, fraction: number): void {
   if (levelId !== level) return
-  done[stage] = Math.max(done[stage], Math.min(Math.max(fraction, 0), 1))
+  const next = Math.min(Math.max(fraction, 0), 1)
+  if (next <= done[stage]) return
+  done[stage] = next
+  moves++
+}
+
+/** `levelId`'s load moved in a way the bar doesn't show: one of a stage's chunks in, one more program linked. */
+export function beatLoad(levelId: string | null): void {
+  if (levelId === level) moves++
+}
+
+export const loadMoves = (): number => moves
+
+/** The stage the load waits on: the first not done. `skip` counts as done, as in `loadFraction`; null once all are. */
+export function pendingStage(skip?: LoadStage): LoadStage | null {
+  return STAGES.find((stage) => stage !== skip && done[stage] < 1) ?? null
 }
 
 /** How far a stage of the loading level has got (0–1). */

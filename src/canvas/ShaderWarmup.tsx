@@ -16,7 +16,7 @@ import { markStartup } from '@/core/startupMarks'
 import { whenProgramsReady } from './programReadiness'
 import { composerSceneTarget } from './post/composerTargets'
 import { chunk, runInFrameSlices } from './frameSlices'
-import { reportLoad, unloadLevel } from '@/core/loadProgress'
+import { beatLoad, reportLoad, unloadLevel } from '@/core/loadProgress'
 
 /** Compile work per frame (#597); the loading screen only needs to keep its bar moving (#674). */
 const SLICE_BUDGET_MS = 60
@@ -264,7 +264,7 @@ export default function ShaderWarmup({ levelId }: { levelId: string }) {
       runInFrameSlices(units, compileStep, {
         budgetMs,
         cancelled,
-        done: () => whenProgramsReady(gl, materials, cancelled, () => draw(objects)),
+        done: () => whenProgramsReady(gl, materials, cancelled, () => draw(objects), () => beatLoad(levelId)),
       })
     }
     const afterEnvBake = requestAnimationFrame(() => {
