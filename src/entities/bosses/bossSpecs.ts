@@ -308,9 +308,9 @@ export const MINE_WYRM: BossSpec = {
   reward: 500,
   weakPoints: [
     ...[0, 1, 2, 3].map((i) => wyrmPart(`crystal-${i}`, 0, 1, 60)),
-    wyrmPart('heart-0', 1, 6), wyrmPart('back-0', 2, 2), wyrmPart('back-1', 2, 2),
-    wyrmPart('heart-1', 3, 5), wyrmPart('back-2', 4, 2), wyrmPart('back-3', 4, 2),
-    wyrmPart('heart', 5, 5),
+    wyrmPart('heart-0', 1, 5), wyrmPart('back-0', 2, 2), wyrmPart('back-1', 2, 1),
+    wyrmPart('heart-1', 3, 4), wyrmPart('back-2', 4, 2), wyrmPart('back-3', 4, 1),
+    wyrmPart('heart', 5, 4),
   ],
   projectiles: { score: WYRM_ROCK.score, max: WYRM_ROCK.max },
   endsRun: true,
