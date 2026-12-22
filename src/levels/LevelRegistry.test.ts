@@ -445,7 +445,7 @@ describe('computeStars', () => {
     level4: { weak: 0.58, default: 2.8 },
     level5: { weak: 0.6, default: 2.71 },
     level6: { weak: 1.12, default: 3.47 },
-    level7: { weak: 0.69, default: 2.92 },
+    level7: { weak: 0.72, default: 3 },
     level8: { weak: 0.57, default: 3.5 },
     level9: { weak: 0.76, default: 3.47 },
     level10: { weak: 1.04, default: 2.98 },
