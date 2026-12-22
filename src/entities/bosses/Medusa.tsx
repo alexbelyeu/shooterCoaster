@@ -14,6 +14,7 @@ import { installRideDrag } from '@/track/rideDrag.hot'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
+import { isNarrow } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
 import { currentPhase, weakPointHp, type WeakPointSpec } from './bossModel'
 import { MEDUSA } from './bossSpecs'
@@ -22,10 +23,10 @@ import {
   MEDUSA_JEWELS_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS, MEDUSA_STARE_SNAKE_COLOR,
   MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT,
 } from './medusaAssets'
-import { MEDUSA_ARM, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, MEDUSA_RISE, SNAKE, MEDUSA_HUB, type RootPose } from './medusaMotion'
+import { MEDUSA_ARM, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, MEDUSA_RISE, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  armPlant, bodyPlacement, defeatSink, gazeBreak, gazeEdge, gazeEyes, gazeReach, handBasis, hubToRoot, laughShake, laySnake, yawToward, snakeLength, snakeRadius, snakeShut, solveArm,
+  armPlant, bendSnake, bodyPlacement, defeatSink, gazeBreak, gazeEdge, gazeEyes, gazeReach, handBasis, hubToRoot, laughShake, laySnake, leanIntoView, yawToward, snakeLength, snakeRadius, snakeShut, solveArm,
   strikeLandsBetween,
 } from './medusaMotion.hot'
 
@@ -75,6 +76,7 @@ const _p = new THREE.Vector3()
 const _dir: [number, number, number] = [0, 0, 1]
 const _place = { y: 0, z: 0, scale: 1, pitch: 0 }
 const _pose: RootPose = { y: 0, z: 0, scale: 1, pitch: 0, yaw: 0, roll: 0 }
+const _lean = new THREE.Vector3()
 const SIDES = [-1, 1] as const
 const _shoulder = [0, 0, 0]
 const _target = [0, 0, 0]
@@ -123,6 +125,7 @@ export default function Medusa(props: BossProps) {
       burst: false,
       gazeCued: false,
       breakCued: false,
+      leans: SNAKE_SLOTS.map(() => new THREE.Vector3()),
     }),
     [],
   )
@@ -306,6 +309,8 @@ export default function Medusa(props: BossProps) {
       // The camera, root-local: what the snakes strike at.
       _camLocal.copy(_cam)
       root.worldToLocal(_camLocal)
+      const narrow = isNarrow(camera)
+      const follow = 1 - Math.exp(-dt / SNAKE_LEAN.tau)
       const spine = spineRef.current
       let hissed = false
       for (let i = 0; i < SNAKE_SLOTS.length; i++) {
@@ -321,6 +326,11 @@ export default function Medusa(props: BossProps) {
         _dir[2] = _b.z
         const p = points[i]
         laySnake(s, age, grown, alive, _dir, p)
+        if (narrow) {
+          if (fighting && alive && s.phase === phase) leanIntoView(_a.fromArray(p, N * 3), _camLocal, root, camera, SNAKE_LEAN.most * s.length * grown, _lean)
+          else _lean.set(0, 0, 0)
+          bendSnake(p, sim.leans[i].lerp(_lean, follow))
+        }
         // A vertebra per segment, stretched over it and overlapping the next.
         for (let k = 0; spine && k < N; k++) {
           if (grown < 0.02) {

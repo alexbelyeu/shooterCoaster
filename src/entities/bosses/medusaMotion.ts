@@ -98,6 +98,22 @@ export const SNAKE = {
   recoilAt: 0.88,
 } as const
 
+/**
+ * On an upright phone (`isNarrow`) her open snakes lean into the rider's view: she stands wider than it at the finale, and
+ * a stage's last snake would hang past its edge until the run ends (#2315).
+ */
+export const SNAKE_LEAN = {
+  /** A head further off the middle of the view than this (NDC, 1 its edge) leans in to it. */
+  within: 0.6,
+  /** The furthest a head leans, of its snake's length. */
+  most: 1.9,
+  /** Towards the eye for each unit leant across, so it passes in front of her face; never past `nearest` of the way there. */
+  forward: 0.6,
+  nearest: 0.45,
+  /** Seconds it takes to follow the view. */
+  tau: 0.15,
+} as const
+
 /** Her root's pose against the hub (her units, as `Medusa.tsx` places it): `bodyPlacement`'s offset, scale and pitch, her turn and roll. */
 export interface RootPose {
   y: number

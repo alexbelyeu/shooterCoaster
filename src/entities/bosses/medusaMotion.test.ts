@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, maxHp } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, type RootPose,
+  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, SNAKE_LEAN, type RootPose,
 } from './medusaMotion'
 import { SNAKE_SLOTS } from './bossBodies'
 import {
-  armPlant, bodyPlacement, defeatSink, gazeBreak, gazeEdge, gazeEyes, gazeReach, handBasis, hubToRoot, laughShake, laySnake, riseAmount, snakeLength, snakeShut, solveArm,
+  armPlant, bendSnake, bodyPlacement, defeatSink, gazeBreak, gazeEdge, gazeEyes, gazeReach, handBasis, hubToRoot, laughShake, laySnake, leanIntoView, riseAmount, snakeLength, snakeShut, solveArm,
   strikeLandsBetween, strikePose,
 } from './medusaMotion.hot'
 
@@ -204,6 +204,39 @@ describe('snakes', () => {
     laySnake(s, t, 1, true, FORWARD, pts)
     const struck = head()
     expect(struck[2] - rest[2]).toBeGreaterThan(s.length)
+  })
+})
+
+describe('her snakes on an upright phone (#2315)', () => {
+  const camera = new THREE.PerspectiveCamera(100, 390 / 844, 1, 5000)
+  camera.position.set(0, 60, 600)
+  camera.updateMatrixWorld()
+  const root = new THREE.Object3D()
+  const lean = (at: THREE.Vector3, most = Infinity) => leanIntoView(at, camera.position, root, camera, most, new THREE.Vector3())
+  const across = (p: THREE.Vector3) => p.clone().project(camera).x
+
+  it('leaves a head inside the view alone, and one behind the camera', () => {
+    expect(lean(new THREE.Vector3(100, 60, 0)).length()).toBe(0)
+    expect(lean(new THREE.Vector3(900, 60, 900)).length()).toBe(0)
+  })
+
+  it('leans one outside it in to `within` of the middle, nearer the eye, no further than the snake can', () => {
+    for (const x of [-450, 450]) {
+      const at = new THREE.Vector3(x, 60, 0)
+      const by = lean(at)
+      expect(across(at.clone().add(by))).toBeCloseTo(Math.sign(x) * SNAKE_LEAN.within)
+      expect(by.z).toBeGreaterThan(0)
+      expect(lean(at, 50).length()).toBeCloseTo(50)
+    }
+  })
+
+  it('bends from the root to the head', () => {
+    const s = SNAKE_SLOTS[5]
+    laySnake(s, 0, 1, true, FORWARD, pts)
+    const before = head()
+    bendSnake(pts, new THREE.Vector3(100, 0, 40))
+    expect([pts[0], pts[1], pts[2]]).toEqual([...s.root])
+    expect(dist(head(), [before[0] + 100, before[1], before[2] + 40])).toBeLessThan(1e-3)
   })
 })
 
