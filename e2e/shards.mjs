@@ -56,6 +56,8 @@ const PHONE_STEPS = ['mobileFirstVisit', 'mobile', 'mobileMenus']
  * took 36 min one night and stopped at the cap the next, and `pacing-late` with levels 6–10 took 3532 s (#1693); before
  * that, one part with 8 levels' rides stopped at the cap on level 8 (#1046), `rides` with levels 5–10 did (3 Dec), and
  * `pacing` with levels 1–7 did (#1203).
+ * `phone`, `phone-mid` and `phone-late` (#2288) are extra passes of the `pacing` parts' levels at an upright phone's size: they
+ * print the figures and gate none, and prod-smoke.yml leaves them out of the nightly's verdict.
  * `slow` is an extra pass (#539): level1 and level3's ride under `--cpu-throttle 4`, for the long-frame trend (throttle.json);
  * `gateLongFrames` fails a level whose longest frame is over its budgets.json `throttle` ceiling (#848).
  */
@@ -78,6 +80,9 @@ export const NIGHTLY_PARTS = {
   pacing: { steps: ['pacing'], levels: PACING_LEVELS, gatePrograms: true },
   'pacing-mid': { steps: ['pacing'], levels: PACING_MID_LEVELS, gatePrograms: true },
   'pacing-late': { steps: ['pacing'], exceptLevels: [...PACING_LEVELS, ...PACING_MID_LEVELS], gatePrograms: true },
+  phone: { steps: ['pacing'], levels: PACING_LEVELS, phone: true, extra: true },
+  'phone-mid': { steps: ['pacing'], levels: PACING_MID_LEVELS, phone: true, extra: true },
+  'phone-late': { steps: ['pacing'], exceptLevels: [...PACING_LEVELS, ...PACING_MID_LEVELS], phone: true, extra: true },
   slow: { steps: ['ride', 'results'], levels: ['level1', 'level3'], cpuThrottle: 4, gatePrograms: true, gateLongFrames: true, extra: true },
 }
 
@@ -103,9 +108,10 @@ export const SHARDS = {
 }
 
 /**
- * Steps + levels (null = all) from the smoke's flags, plus a nightly part's `cpuThrottle`, `gatePrograms` and `gateLongFrames`; the default is every desktop step, plus the phone run with --mobile.
+ * Steps + levels (null = all) from the smoke's flags, plus a nightly part's `cpuThrottle`, `gatePrograms`, `gateLongFrames` and `phone` (`--phone` with `--steps pacing`); the default is every desktop step, plus the phone run with --mobile.
  */
-export function planRun({ shard, nightlyPart, steps, levels, mobile, skipDesktop } = {}) {
+export function planRun({ shard, nightlyPart, steps, levels, mobile, skipDesktop, phone } = {}) {
+  if (phone && steps !== 'pacing') throw new Error('--phone is the pacing step at a phone size: use it with --steps pacing')
   if (nightlyPart !== undefined) {
     const spec = NIGHTLY_PARTS[nightlyPart]
     if (!spec) throw new Error(`unknown nightly part "${nightlyPart}" (parts: ${Object.keys(NIGHTLY_PARTS).join(', ')})`)
@@ -116,6 +122,7 @@ export function planRun({ shard, nightlyPart, steps, levels, mobile, skipDesktop
       cpuThrottle: spec.cpuThrottle ?? 1,
       gatePrograms: !!spec.gatePrograms,
       gateLongFrames: !!spec.gateLongFrames,
+      phone: !!spec.phone,
     }
   }
   if (shard !== undefined) {
@@ -125,7 +132,7 @@ export function planRun({ shard, nightlyPart, steps, levels, mobile, skipDesktop
     return checked(new Set(spec.steps), spec.levels ?? null)
   }
   const wantedLevels = levels === undefined ? null : levels.split(',')
-  if (steps !== undefined) return checked(new Set(steps.split(',')), wantedLevels)
+  if (steps !== undefined) return { ...checked(new Set(steps.split(',')), wantedLevels), phone: !!phone }
   if (skipDesktop) return checked(new Set(mobile ? ['title', ...PHONE_STEPS] : ['title']), wantedLevels)
   return checked(new Set(STEPS.filter((s) => !PHONE_STEPS.includes(s) || mobile)), wantedLevels)
 }

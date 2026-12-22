@@ -484,7 +484,7 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   Back-to-back deploys: the job's concurrency group cancels the older run, which reports nothing.
 - **Nightly full smoke** (06:00 UTC): every step on every level, so it is also where the deep checks the PR shards leave
   out run (#372, "Two depths" above). One run outgrew its 60 min cap once level 6 joined every deep step (#570), so it runs
-  as nine parallel jobs (plus `slow`), each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|modes|rides|rides-late|deep|deep-late|pacing|pacing-mid|pacing-late> --url <site> --seconds 10`
+  as nine parallel jobs (plus `slow` and the three `phone` parts), each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|modes|rides|rides-late|deep|deep-late|pacing|pacing-mid|pacing-late> --url <site> --seconds 10`
   (`e2e/shards.mjs` `NIGHTLY_PARTS`: `main` the title / landing / level select / settings, first-level and phone steps and level 1's ride / tour / shot / results / share,
   `modes` the daily, Boss Rush and Grand Tour and the same five steps on levels 2–4, `rides` on levels 5–7 and `rides-late` on every later level,
   `deep` wave / weather / bloom / boss, `deep-late` pickup / split / switch / dark / audio / night (one `deep` hit the cap on 20 Dec), `pacing` levels 1–4's whole runs, `pacing-mid` levels 5–7's and `pacing-late` every later level's.
@@ -494,6 +494,11 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   Each step prints a `step <id> ok|failed <s>s (<s>s in)` line as it ends, so a part stopped at its cap still logs where its time went.
   A ninth, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
   (the part sets it), writing `throttle.json`. `slow` and the three `pacing` parts set `gatePrograms`: a shader compiled after the warm-up fails the level.
+  `phone`, `phone-mid` and `phone-late` (#2288, also `extra`) play the `pacing` parts' levels again at 390x844 and end their log with a table: nothing
+  shootable, longest gap, killed, central boss windows and chain losses per level (`rideFigures.mjs` `figuresTable`; whole in `pacing.json`). They hold no
+  ceiling, and the verdict leaves them out, so a broken one only warns. Locally: `node e2e/smoke.mjs --steps pacing --levels <id> --phone`.
+  Compare a phone figure only with another nightly's: these runs sample every 0.5 s and the review every 0.1 s, and on 22 Dec level 1 read 23% with nothing
+  shootable here, 35% in the review (level 9: 7%, 19%).
   The parts check out **the commit production serves** (the `prod-ref` job, `scripts/deployedRef.cjs`: the newest `Production`
   deployment whose newest status is `success`; main's head if none is found), not main's head: production deploys once a day,
   so main's newer checks would otherwise run against an older build and fail on what it never had (#1074). A fix to a check
