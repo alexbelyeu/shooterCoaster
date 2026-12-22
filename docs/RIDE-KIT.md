@@ -247,6 +247,8 @@ across the hall all counted. These rules come from that playtest; each says how 
 `e2e-results/review/<id>/sheet.jpg` (a frame every 2 s, each labelled with its time, track and what is shootable, red when
 nothing is) and `review.json` (the timeline, gaps, the boss's framing, flicker). Look at the whole sheet before shipping,
 put its summary lines in the PR body, and QA looks at it again.
+Add `--phone` for the same ride on an upright phone (390x844, in `<id>-phone/`), which sees far less to each side: what is
+shootable on the desktop may never enter its view. `npm run review:table` sets every level's phone figures beside its desktop's (#2288).
 
 - Clearance from **everything solid**, railings, stairs and props included, never only the
   blockout's pieces (level 6 rode through the pit's railing on 19 Nov because they weren't checked).
