@@ -55,10 +55,10 @@ export function projectedPx(
 }
 
 /** An enemy placed, and kept, nearer than `MIN_ENEMY_PX` asks: a bat is thin wings, and one smaller than this is a speck (#2324). */
-const READS_FROM_PX: Partial<Record<EnemyType | 'goldenBalloon', number>> = { bat: 18 }
+const BAT_READS_FROM_PX = 18
 
-/** Farthest camera distance at which this enemy still reads: ≥ `MIN_ENEMY_PX` (or its own `READS_FROM_PX`) on the reference viewport. */
+/** Farthest camera distance at which this enemy still reads: ≥ `MIN_ENEMY_PX` (18 px for a bat, `BAT_READS_FROM_PX`) on the reference viewport. */
 export function maxReadableDistance(type: EnemyType | 'goldenBalloon'): number {
   const halfTan = Math.tan((REFERENCE_FOV_DEG * Math.PI) / 360)
-  return (ENEMY_SILHOUETTE[type] * REFERENCE_VIEWPORT_H) / (2 * halfTan * (READS_FROM_PX[type] ?? MIN_ENEMY_PX))
+  return (ENEMY_SILHOUETTE[type] * REFERENCE_VIEWPORT_H) / (2 * halfTan * (type === 'bat' ? BAT_READS_FROM_PX : MIN_ENEMY_PX))
 }
