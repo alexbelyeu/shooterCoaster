@@ -1871,7 +1871,8 @@ canvas {
   rotate: 4deg;
 }
 
-.results-screen[data-sequence='running'] .results-record {
+.results-screen[data-sequence='running'] .results-record,
+.results-screen[data-sequence='running'] .results-moment-card {
   animation: results-card-slap 220ms ease-out;
 }
 
@@ -2000,6 +2001,54 @@ canvas {
   }
 }
 
+/* The run's moment (#2250): the prize a first star or first three stars won, on its hook beside a card; a new best has
+   the card alone, in sky. Its height is held from the start, so nothing moves when it lands. */
+.results-moment {
+  --hook: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  height: var(--hook);
+  margin-top: 0.7rem;
+}
+
+.results-moment[data-moment='firstThree'] {
+  --hook: 5rem;
+}
+
+.results-moment .prize-hook {
+  flex: none;
+  width: calc(var(--hook) * 0.85);
+  height: var(--hook);
+}
+
+.results-moment-card {
+  margin: 0;
+  padding: 0.4rem 0.7rem 0.3rem;
+  border-radius: 3px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  box-shadow: 3px 4px 0 var(--fair-tar);
+  rotate: 2deg;
+}
+
+.results-moment-card strong {
+  display: block;
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+}
+
+.results-moment[data-moment='newBest'] .results-moment-card {
+  background: var(--fair-sky);
+  rotate: -3deg;
+}
+
 .results-next,
 .results-best {
   margin-top: 0.4rem;
@@ -2105,12 +2154,13 @@ canvas {
 @media (prefers-reduced-motion: reduce) {
   .results-bulbs.is-chasing i,
   .results-screen[data-sequence] .results-record,
+  .results-screen[data-sequence] .results-moment-card,
   .results-screen[data-sequence] .results-print,
   .results-screen[data-sequence] .results-stars .earned {
     animation: none;
   }
 }
-.reduce-motion :is(.results-bulbs.is-chasing i, .results-screen[data-sequence] .results-record, .results-screen[data-sequence] .results-print, .results-screen[data-sequence] .results-stars .earned) { animation: none; }
+.reduce-motion :is(.results-bulbs.is-chasing i, .results-screen[data-sequence] .results-record, .results-screen[data-sequence] .results-moment-card, .results-screen[data-sequence] .results-print, .results-screen[data-sequence] .results-stars .earned) { animation: none; }
 
 /* Share menu (src/ui/ShareMenu.tsx): a small fair board of plates popping out of the Share plate, fixed to the
    viewport where popoverPlacement.ts puts it (below the button when it fits beside Next), over the results screen. */
@@ -2471,6 +2521,17 @@ canvas {
   }
 }
 
+/* Half a small phone's board on its side: the moment's card keeps to its title, wrapped beside a prize. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
+  .results-moment-card {
+    white-space: normal;
+  }
+
+  .results-moment-card span {
+    display: none;
+  }
+}
+
 /* A small phone on its side has no width to spare: the prints go on a line of their own under the row. */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
   .results-card.has-prints {
@@ -2502,6 +2563,17 @@ canvas {
 
 /* Phone landscape: tighter, so the board and the leaderboard fit 390 px. */
 @media (orientation: landscape) and (max-height: 520px) {
+  .results-moment[data-moment] {
+    --hook: 3.4rem;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+  }
+
+  .results-moment-card {
+    padding-inline: 0.45rem;
+    font-size: 0.95rem;
+  }
+
   .results-card {
     gap: 1rem;
   }

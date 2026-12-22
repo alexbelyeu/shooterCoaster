@@ -1261,6 +1261,13 @@ async function resultsScreenProblems(page, id, stats, { share }) {
       })(),
       medals: [...el.querySelectorAll('.results-medal')].map((m) => m.dataset.medal), medalsWon: s.medalsWon(),
       killCam: el.querySelector('.results-killcam') !== null,
+      moment: (() => {
+        const m = el.querySelector('.results-moment')
+        if (!m) return null
+        const boxes = [...m.children].map((c) => c.getBoundingClientRect())
+        const inView = boxes.length > 0 && boxes.every((r) => r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight)
+        return { kind: m.dataset.moment, prize: m.querySelector('.prize-hook')?.dataset.prize ?? null, inView }
+      })(),
       saved: Object.keys(JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state?.savedMedals ?? {}),
     }
   })
@@ -1273,6 +1280,10 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   // #2206: under three stars the results say how far the next one is; with all three, a bow.
   const nextLine = screen.stars < 3 ? /^[\d,]+ more for the (first|second|third) star$/ : /^All three stars/
   if (!nextLine.test(screen.nextStar)) problems.push(`results next-star line "${screen.nextStar}" doesn't fit ${screen.stars} star(s)`)
+  // #2250: the fresh save's first ride leads with its first star (or first three) and the prize that star won; without a star, nothing.
+  const [kind, prize] = screen.stars >= 3 ? ['firstThree', 'plush'] : screen.stars > 0 ? ['firstStar', 'pennant'] : []
+  if (kind ? screen.moment?.kind !== kind || screen.moment.prize !== prize || !screen.moment.inView : screen.moment)
+    problems.push(`results moment ${JSON.stringify(screen.moment)}, expected ${kind ? `${kind} with its ${prize} in view` : 'none'} on ${screen.stars} star(s)`)
   // #844: the run's best, kept on the level, leaves a ghost for its next ride.
   if (stats.score > 0 && !(await page.evaluate((lid) => localStorage.getItem(`shootercoaster-ghost:${lid}`), id))) problems.push(`no ghost stored for ${id}'s best run`)
   if (share) {
