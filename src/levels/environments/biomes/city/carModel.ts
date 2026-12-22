@@ -38,7 +38,7 @@ export function createCarMaterial(): THREE.MeshBasicMaterial {
   material.color.setScalar(NEON_GAIN)
   patchShader(material, 'city-car-lights', GRID_UNIFORMS, {
     common: carVertexHead,
-    begin_vertex: 'vGridLit = gridLit((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz);',
+    begin_vertex: 'vGridLit = gridLit(instanceMatrix[3].xz);',
   }, {
     common: 'varying float vGridLit;',
     color_fragment: carLights,

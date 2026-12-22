@@ -1,0 +1,1 @@
+- `src/levels/environments/biomes/city/`: `towerMatrix` (`cityNeon.ts`) seats each tower under the lowest ground of its own footprint (`groundedBaseY`), so the skyline ring stands on the hills past the flat streets (`cityLayout.test.ts`, #2334). `quadVertex`, the Big Screen's and Grid Down's arc's vertex shader, is in `cityShaders.ts` beside `HASH`.

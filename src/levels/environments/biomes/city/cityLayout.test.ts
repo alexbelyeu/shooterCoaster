@@ -6,11 +6,14 @@ import { trackExtent } from '../../shared/trackScatter'
 import { buildTrackIndex } from '../../shared/trackClearance'
 import { createRng } from '@/utils/rng'
 import { cityTowers, clearOfTowers, footprintDistance, KERB_OFFSET, layoutCity, onPavement, streetAxis, TRACK_CLEARANCE, type Tower } from './cityLayout'
+import { towerMatrix } from './cityNeon'
 import { HERO_SHOT, STREET_GRID } from './config'
 import { orbitPose } from '@/track/introCamera.hot'
 import { PASS_OUT } from '@/track/introTour'
+import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 
-const table = buildArcTable(createTrackCurve(shippedLevel('level7').track))
+const curve = createTrackCurve(shippedLevel('level7').track)
+const table = buildArcTable(curve)
 const extent = trackExtent(table)
 const layout = layoutCity(table, extent)
 
@@ -31,9 +34,13 @@ describe('layoutCity', () => {
     expect(Math.min(...heights)).toBeLessThan(120)
     expect(Math.max(...heights)).toBeGreaterThan(340)
     // Off the rails by the clearance, the ride's streets lined with them (#871)
-    const clearance = (t: Tower) => Math.min(...Array.from({ length: table.count }, (_, i) => footprintDistance(t, table.x[i], table.z[i])))
-    expect(layout.towers.filter((t) => clearance(t) < TRACK_CLEARANCE)).toEqual([])
-    expect(layout.towers.filter((t) => clearance(t) < 2 * TRACK_CLEARANCE).length).toBeGreaterThan(40)
+    const clearances = layout.towers.map((t) => {
+      let min = Infinity
+      for (let i = 0; i < table.count; i++) min = Math.min(min, footprintDistance(t, table.x[i], table.z[i]))
+      return min
+    })
+    expect(clearances.filter((c) => c < TRACK_CLEARANCE)).toEqual([])
+    expect(clearances.filter((c) => c < 2 * TRACK_CLEARANCE).length).toBeGreaterThan(40)
   })
 
   it('keeps every tower inside its block, off the streets', () => {
@@ -51,6 +58,16 @@ describe('layoutCity', () => {
   it('rings the city with a taller skyline beyond the towers', () => {
     const farthest = Math.max(...layout.towers.map((t) => Math.hypot(t.x, t.z)))
     for (const s of layout.skyline) expect(Math.hypot(s.x, s.z)).toBeGreaterThan(farthest)
+  })
+
+  it("seats every tower on its own ground, the skyline's on the hills: no corner floats, none sinks deep (#2334)", () => {
+    const groundFn = createTerrainSurface(createHeightFunction('city', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('city'))
+    for (const t of [...layout.towers, ...layout.skyline]) {
+      const base = towerMatrix(t, groundFn).elements[13]
+      const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => groundFn(t.x + (sx * t.w) / 2, t.z + (sz * t.d) / 2)))
+      expect(Math.min(...corners)).toBeGreaterThan(base)
+      expect(groundFn(t.x, t.z) - base).toBeLessThan(15)
+    }
   })
 
   it('hangs neon signs in every colour on towers near the ride', () => {

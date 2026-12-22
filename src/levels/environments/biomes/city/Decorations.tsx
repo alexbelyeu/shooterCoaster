@@ -10,14 +10,14 @@ import { laneRuns, layoutTraffic } from './trafficPaths'
 export default function CityDecorations({ groundFn, track }: BiomeDecorationsProps) {
   const extent = useMemo(() => trackExtent(track), [track])
   const layout = useMemo(() => layoutCity(track, extent), [track, extent])
-  // `terrainNoise`'s city is flat out past the skyline
+  // `terrainNoise`'s city is flat out to the skyline ring
   const ground = groundFn(0, 0)
   const traffic = useMemo(() => layoutTraffic(laneRuns(track, extent * CITY_REACH, streetTowers(layout)), ground), [track, extent, layout, ground])
   const towers = useMemo(() => [...layout.towers, ...layout.skyline], [layout])
 
   return (
     <>
-      <Towers name="city" towers={towers} signs={layout.signs} ground={ground} />
+      <Towers name="city" towers={towers} signs={layout.signs} groundFn={groundFn} />
       <Traffic traffic={traffic} />
     </>
   )
