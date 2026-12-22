@@ -148,17 +148,22 @@ const TUNNEL_BALLOONS_AT = 14
  */
 const ROOSTS_AT = [9, 15]
 /**
- * Level 6's rats let loose by the Medusa's stare (#1892): two lines of three on the pit floor left of the rails, as near the car
- * as the floor shows while she holds the view, clear of the combo ring (her dais hides the floor behind it, #1900). The stone
- * holds them there through the stare. `formationOrigin` is from where the car is as the stone leaves her eyes, the same each run.
+ * Level 6's pests let loose by the Medusa's stare (#1892), each `formationOrigin` from where the car is as her eyes open: a line of
+ * rats on the pit floor left of the rails, as near the car as the floor shows while she holds the view, clear of the combo ring (her
+ * dais hides the floor behind it, #1900), and a row of dust in the air between the car and her, nearer than her snakes, so the
+ * rider meets stone pests on the way to breaking the stare (#2260).
  */
 const STARE_RATS = 3
+const STARE_DUST = 4
 /**
  * Drawn this much larger, spaced wider to match (#1904): her stare holds the view ~850 units out, where a rat at its own size is
  * a ten-pixel fleck that reads as rubble on the pit floor. Their hit spheres grow with them.
  */
 const STARE_RAT_LOOK = { scale: 3, formationSpread: 1.5 }
-const STARE_RAT_SPOTS = [{ ahead: 690, side: -340, up: 0 }, { ahead: 740, side: -240, up: 0 }]
+const STARE_WAVES = [
+  { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin: { ahead: 780, side: -420, up: 0 }, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK },
+  { type: 'dustBunny', count: STARE_DUST, formation: 'line', formationOrigin: { ahead: 500, side: 0, up: -50 }, releasedBy: STONE_GAZE.event, scale: 1.6, formationSpread: 1.8 },
+] satisfies PacedWave[]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -474,8 +479,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Ride the walls of the climbing gym',
     order: 6,
     biome: 'gym',
-    // 2418 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3438, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3763, + the catch (#1393, `THE_CATCH`) = 3863, + her stare's six rats (#1892) = 3971
-    maxScore: 54 * 15 + (14 + 36) * 12 + (44 + 12 + 2 * STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
+    // 2418 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3438, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3763, + the catch (#1393, `THE_CATCH`) = 3863, + her stare's three rats and four dust bunnies (#1892, #2260) = 3965, then five of the pack's rats for the Shield top's five lanternflies (#2260) = 3950
+    maxScore: 59 * 15 + (14 + 36 + STARE_DUST) * 12 + (39 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -494,9 +499,10 @@ const LEVELS: LevelConfig[] = [
     // rider looks as it lands (`placeWallSwarm`), then on the roof the car looks up into as it rolls over the top (#948),
     // the last ones on the Starr and the Shield the car looks at from the Shield's top and on the auto belay's fall
     // (#957), six more from 23 s in two groups between the swarm's (#1187: the climb had a second and a half with
-    // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, 30 of them so
-    // more are in sight on the way down into the pit, from 25 s, as the last
-    // lanternflies are shot (#1033), 14 of them, then 16 more at 33 s as the car turns up out of the pit, eight sitting on
+    // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, 25 of them so
+    // more are in sight on the way down into the pit, from 25 s, as the last lanternflies are shot (#1033), nine of them,
+    // five lanternflies at 29 s while the car waits on the Shield's top (#2260: nothing to shoot there for 0.9 s; five of the
+    // pack's rats went to them), then 16 more rats at 33 s as the car turns up out of the pit, eight sitting on
     // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`) and eight ahead on the climb out and the helix,
     // where the run had its one gap (36.8 s).
     // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
@@ -507,9 +513,9 @@ const LEVELS: LevelConfig[] = [
     // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
     // and a whipper (the combo) if not; climbers come with the start's dust, the mats' rats, the lanternflies landing on
     // Alaska beside the climbing car (23 s) and the pack.
-    // Her stare lets six rats loose as the stone leaves her eyes (#1892): it catches them where they land, stone pests, one hit
-    // each. They wait from her fight's first second.
-    ...STARE_RAT_SPOTS.reduce<PacedLevel>((paced, formationOrigin) => withWavesAt(paced, [41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK }), paceLevel({
+    // Her stare lets `STARE_WAVES` loose as her eyes open (#1892): the stone catches them where they land, one hit each. They wait
+    // from her fight's first second.
+    ...STARE_WAVES.reduce<PacedLevel>((paced, wave) => withWavesAt(paced, [41], wave), paceLevel({
       waves: [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
@@ -522,7 +528,8 @@ const LEVELS: LevelConfig[] = [
         { type: 'lanternfly', count: 9, weight: 1, formationSpread: 3, swarmLead: [7] },
         { type: 'lanternfly', count: 39, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
         { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
-        { type: 'rat', count: 14, waveLabel: 'The Pack!', weight: 8, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'rat', count: 9, waveLabel: 'The Pack!', weight: 4, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'lanternfly', count: 5, weight: 4, formationSpread: 2 },
         { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],
       boss: 'medusa',

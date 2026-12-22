@@ -4,7 +4,7 @@ import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, su
 import { wingTagged } from './enemyPaint'
 import { withRim } from './enemyRim'
 import { CLIMBER_SHIRT, CLIMBER_TROUSERS, RAT_FUR, RAT_BELLY, DUST_GREY, DUST_LIGHT, DUST_DARK, DUST_CHALK, LANTERNFLY_FOREWING, LANTERNFLY_RED, LANTERNFLY_BODY } from './enemyPalette'
-import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
+import { ENEMY_HIT_FLASH_MAT, ENEMY_STONE_MAT } from './SharedEnemyAssets'
 import type { Warmable } from './warmable'
 
 type Vec3 = [number, number, number]
@@ -276,8 +276,8 @@ export const DUST_BUNNY_MAT = withEyeGloss(withRim(new THREE.MeshStandardMateria
   flatShading: true,
 }), { color: '#e8e4dc', intensity: 0.35, power: 2.2 }))
 
-/** Only for ShaderWarmup: the roll is a morph, so its paint and its hit flash compile a morph variant of their programs. */
-export const DUST_BUNNY_SPECIMENS = [DUST_BUNNY_MAT, ENEMY_HIT_FLASH_MAT].map((m) => new THREE.Mesh(DUST_BUNNY_GEO, m))
+/** Only for ShaderWarmup: the roll is a morph, so its paint, its hit flash and its stone compile a morph variant of their programs. */
+export const DUST_BUNNY_SPECIMENS = [DUST_BUNNY_MAT, ENEMY_HIT_FLASH_MAT, ENEMY_STONE_MAT].map((m) => new THREE.Mesh(DUST_BUNNY_GEO, m))
 
 // ── Spotted lanternfly (#516), built to docs/art/ENEMIES.md ──
 // Lies on a wall: head along +y, its back out of the wall along +z. One mesh, one draw call (#632): the body and each
@@ -516,6 +516,7 @@ export const GYM_ENEMY_WARMUP: readonly Warmable[] = [
   CLIMBER_ROPE_MAT,
   RAT_MAT,
   DUST_BUNNY_MAT,
+  ENEMY_STONE_MAT,
   ...DUST_BUNNY_SPECIMENS,
   LANTERNFLY_MAT,
   LANTERNFLY_FLASH_MAT,
