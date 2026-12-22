@@ -4078,6 +4078,14 @@ async function levelSelectCheck(page, levels) {
   if (!(await waitVisible(page, '.level-select-back'))) problems.push('level select never appeared')
   await page.waitForTimeout(800) // fade-in
   await waitFrames(page, 2, { maxMs: 10000 })
+  // #2249: each open card (and the Daily Run's ticket) shows its world's own frame; a boarded one keeps the drawn postcard.
+  const shownStills = () => {
+    const card = (c) => ({ id: c.dataset.level ?? 'daily', open: c.dataset.locked !== 'true', img: c.querySelector('.level-postcard-still') })
+    return [...document.querySelectorAll('.level-card[data-level], .level-card-daily')].map(card).map(({ id, open, img }) => ({ id, open, shown: !!img && img.complete && img.naturalWidth > 0 }))
+  }
+  await page.waitForFunction(() => [...document.querySelectorAll('.level-postcard-still')].every((i) => i.complete), null, { timeout: 10000 }).catch(() => {})
+  const wrongStills = (await page.evaluate(shownStills)).filter((c) => c.open !== c.shown)
+  if (wrongStills.length) problems.push(`world pictures: ${wrongStills.map((c) => `${c.id} (${c.open ? 'open' : 'boarded'}) ${c.shown ? 'shows one' : 'shows none'}`).join(', ')}`)
   await page.screenshot({ path: path.join(OUT, 'levelSelect.png'), timeout: SHOT_TIMEOUT })
 
   const layout = await page.evaluate(() => {
