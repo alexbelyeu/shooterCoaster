@@ -4843,3 +4843,250 @@ keeps all its parts, grain included (~32.8 of 33). Same rule as mine in #1991: t
 
 **Consequences:** Fourth jungle raise (27 → 29 → 32 → 33) and its last for M4, ~0.2 KB left. Later jungle work that
 doesn't fit funds itself from jungle code in the same PR, or drops parts; the Director won't raise jungle again before M5.
+
+## 2026-12-20 — A flicker ceiling per level in the pacing step, counted on the scene canvas (Builder, #2035)
+
+**Context:** RIDE-KIT rule 8 (no flicker) was only seen in the ride review, by hand. The pacing step plays every level's
+whole run on CI (a PR's `pacing (<level>)` jobs) and nightly, so it holds the gate, with the review's own count
+(`scripts/flicker.mjs` `flickerSpikes`).
+**Decision:** each settled step draws the scene canvas (no HUD) down to 96×54 once, after the render of its second held
+frame (`src/testing/hooks/sceneProbe.ts`; a draw reads the whole canvas back, ~50 ms on SwiftShader: drawn on every held
+frame the step took 11% longer, once a step ~2%). `budgets.json` `pacing.<level>.flickerSpikesMax` is the measured worst
+region ×1.5 rounded up: at 0.5 s steps camera swings and kill pops alone give 5–11 spikes a region, moving by ~2 run to
+run (wall-clock shaders), so neither the gun's region nor kill pops are excluded; the margin carries them.
+`flickerKnownOver` is its own key, so it never excuses a pacing ceiling.
+**Consequences:** the gate catches a light or sprite that blinks across 0.5 s steps, not a strobe faster than that:
+level 10's (#2029, 20 a region in the review's 0.1 s steps) reads 7 here. Level 6 has no ceiling until the nightly's
+`pacing.json` gives one (its step runs past a local session's cap).
+
+## 2026-12-20 — world-ocean budget 27 -> 28 KB for the Kraken pad fix (Director, #2044)
+
+**Context:** `world-ocean` had 6 B of headroom (27,642 of 27,648 B gz). #2045 (the Kraken's arms lower, for #2031's
+pads opening out of the rider's aim, P2) adds ~150 B. A builder searched the chunk for a cut (#2044): #2066 takes the
+last behaviour-neutral one (untagged GLSL, -50 B); what remains is hand-tuned boss and art code, so a 0.1-1 KB cut
+would mean reworking it.
+**Decision:** raise `worldChunkGzipKB.ocean` to 28 KB and `jsTotalGzipKB` 828 -> 829 (their sum, `bundleBudgets.test.ts`).
+A readable boss fight on level 3 is worth 1 KB of a lazy world chunk that only level 3 loads.
+**Consequences:** ~0.8 KB headroom after #2045. This is the ocean chunk's last raise for M4: later ocean work funds
+itself with its own cuts, and the Director refuses further ocean raises this milestone.
+
+## 2026-12-20 — One score scale: a jelly's charging hit is a combo link (builder, #2073)
+
+**Context:** The combo pays 55-75% of a run, and its multiplier climbs with kills. In the ride review (seed 1337) level 3 scored 5,937 (109% of `maxScore`) against a median level's ~9,800 (~240%): its jellies take three shots each (Charge the Jelly, #1374), so the same three hits a second made half the kills and the chain rarely left 1x-2x. Every other level sat within 0.78-1.26x of the median on both score and share; level 3 was the only one out (0.60x, 0.46x).
+**Decision:** Fix the cause, not the scale: each charging hit on a jelly counts in the chain (`registerChainHit`), so a level of three-shot enemies feeds the combo at the player's hit rate like the others. Rejected: a per-level combo scale or tier pace (a tuned number per level that drifts as waves change, and the tiers are read by the HUD, audio, shake and frenzy from the count), a `maxScore` with an expected combo (changes every level's stars and fixes the share but not the leaderboard score), and a lower multiplier ramp (squeezes everyone toward level 3 but leaves its share out of the band). `scoreBand.ts` `chainLinks` models it and `finalBandProblems` checks the measured reviews against `FINAL_BAND` (0.7-1.4x).
+**Consequences:** Level 3 reviews at 9,742 (180%), 0.99x the median score and 0.75x its share; no other level changes. Old level 3 bests (scored without the chain) are easy to beat; they are not migrated. Level 3's Tidal Chain medal ("Chain 25 hits in a row") now counts the charging hits its wording names. No CI gate on the final score yet: the pacing step reviews one level at a time, and the band needs all ten.
+
+## 2026-12-20 — The ride review counts flicker as the pacing gate does (Builder, #2079)
+
+**Context:** the review counted flicker on a page screenshot (HUD and its own red/green label included) every 0.1 s step;
+the pacing gate on the scene canvas every 0.5 s. Level 8 read 27 in the review against a ceiling of 9 set on the gate,
+so a builder couldn't tell from the review whether the gate would pass.
+**Decision:** both go through `scripts/flicker.mjs` `sceneFlicker`: the review draws the scene canvas down with the same
+hook (`probeScene` / `sceneLuma`, `FLICKER_PROBE`) and its 0.1 s probes are thinned to one per 0.5 s of level time before
+counting. The gate stays at 0.5 s (counting at 0.1 s would mean 5× the steps on CI). The review keeps an ungated
+`every 100 ms step` line, since the gate is blind to a strobe faster than 0.5 s (#2029). On the unified measure level 8
+reads 9 (two runs), every level is at or under its ceiling, and level 6 gets `flickerSpikesMax` 14 (9 ×1.5, #2058).
+**Consequences:** the review's verdict line is the gate's; a fast strobe shows only on the review's ungated line.
+
+## 2026-12-20 — world-sky budget 31 -> 32 KB for level 9's island keels (Director, #2089)
+
+**Context:** `world-sky` had 22 B of headroom (31,722 of 31,744 B gz). #2078 (P2, from Alex's playtest #1735) replaces
+every island's one brown cone with a seeded rock keel (strata, crags, a leaning spire) and adds ~490 B gz after cutting
+the keel from ~930 B and deleting the cone. The builder found no behaviour-neutral ~0.5 KB cut elsewhere in the chunk.
+**Decision:** raise `worldChunkGzipKB.sky` to 32 KB and `jsTotalGzipKB` 829 -> 830 (their sum, `bundleBudgets.test.ts`).
+Islands that read as floating rock are level 9's whole silhouette, and the cost lands in a lazy chunk only level 9 loads.
+**Consequences:** ~0.5 KB headroom after #2078. This is the sky chunk's last raise for M4: later sky work funds itself,
+starting with #1821's refactors (the dressing's `Dresser` class to closures, one parametrised terrace/crag/pond builder,
+~0.5 KB), and the Director refuses further sky raises this milestone.
+
+## 2026-12-20 — A boss the sun backlights gets a material key light, not a scene light (Builder, #2097)
+
+**Context:** Level 4's sun (`atmosphere.ts` arctic `sunDirection`) stands behind the Yeti through its fight, so its front was lit only by the violet hemisphere and its pale rim; it read as a see-through ghost. A real light added for the fight changes the light counts of every material in the scene and recompiles them all mid-ride; moving the sun changes the whole level's look.
+**Decision:** `withRim`'s `key` adds Lambert light from the camera (N·V, the rim's own term) to that material only. It shades by facing, not flat emissive. It lives in the rim shader every enemy already shares, rather than a separate patch, because the shared JS and `world-arctic` budgets were within bytes of their caps (a chained patch with its own direction uniform cost ~250 B gz).
+**Consequences:** The boss is lit the same from any seat (on the turntable too, a little brighter there). Reuse `key` for any boss the sun backlights before reaching for emissive or a scene light.
+
+## 2026-12-20 — world-volcanic budget 29 -> 30 KB for level 5's caldera light; no shared JS raise (Director, #2107)
+
+**Context:** #2098 (P1, from Alex's playtest #1732: no black void round the Magma Titan's fight) adds ~373 B gz to
+`world-volcanic` (29,470 of 29,696 B on main; branch 29,843 B): the Overflow's lake lighting the slopes, the caldera
+glow and the cone's flood shader, already hand-minified. It also adds ~70 B to shared JS (a volcanic `dusk` entry in
+`atmosphere.ts`), and main's shared JS measures 528.0 KB against `sharedJsGzipKB` 528.
+**Decision:** raise `worldChunkGzipKB.volcanic` to 30 KB and `jsTotalGzipKB` 830 -> 831 (their sum, `bundleBudgets.test.ts`):
+the fight is the level's finale and the cost lands in a lazy chunk only level 5 loads. **No shared JS raise**, as on
+2026-12-18 (#1948): shared JS is what every player downloads, and the builder searched only the volcanic chunk for cuts.
+#2098 funds its ~70 B from shared JS itself (a behaviour-neutral trim anywhere in the shared chunks, or the caldera's
+look supplied from the volcanic chunk if that costs shared JS less than the table entry).
+**Consequences:** ~0.85 KB volcanic headroom after #2098. Shared JS stays 528; the next shared ask is answered the same way.
+
+## 2026-12-20 — world-city budget 24 -> 25 KB for level 7's Grid Down payoff (Director, #2112)
+
+**Context:** `world-city` had 40 B of headroom (24,536 of 24,576 B gz). #2099 (P1, from the 20 Dec ride review) makes
+Grid Down pay off: hub hits relight whole districts (relit at the kill 3% -> 89%) and the dark city stays readable by
+moonlit roof lines and red aircraft lamps. Draft PR #2111 adds ~356 B gz after cutting emergency floors, a roof sheen,
+a fade parameter and ~0.5 KB of rooftop searchlights; the builder found no behaviour-neutral ~0.3 KB cut in the chunk,
+and moving code out of it would land in shared JS, which is held at 528 KB.
+**Decision:** raise `worldChunkGzipKB.city` to 25 KB and `jsTotalGzipKB` by 1 (their sum, `bundleBudgets.test.ts`).
+Level 7's set piece is invisible today, the cost lands in a lazy chunk only level 7 loads, and draws are unchanged.
+**Consequences:** ~0.3 KB headroom after #2111. This is the city chunk's last raise for M4: later city work funds itself,
+and the Director refuses further city raises this milestone.
+
+## 2026-12-20 — world-themePark budget 24 -> 26 KB for level 1's Hall of Mirrors glass (Director, #2116)
+
+**Context:** #2102 (P2, from the 20 Dec ride review: level 1's Hall of Mirrors reads as "a black box with flat white
+slabs") adds ~1.5 KB gz to `world-themePark` in PR #2117 (main 23.9 KB of 24; branch 25,969 B): a fragment shader that
+traces the hall repeated behind each panel (no render target), funhouse warps per panel pair, a striped canopy (+1 draw).
+Trims already made: old glass geometry deleted, canopy from three's cylinder, GLSL tagged for minification. Shared JS
+stays at main's 528.0. The builder found no behaviour-neutral ~1.4 KB cut elsewhere in the chunk.
+**Decision:** raise `worldChunkGzipKB.themePark` to 26 KB and `jsTotalGzipKB` by 2 (their sum, `bundleBudgets.test.ts`;
+834 stacked on #2113's city raise). Level 1 is every player's first ride and the funhouse sits 16 s in, inside the
+first-30-seconds window the vision optimises for; the cost is in level 1's lazy chunk, not shared JS. 26 rather than 25
+because the branch measures 25,969 B, over 25,600.
+**Consequences:** ~0.6 KB themePark headroom after #2117. This is the themePark chunk's **last raise for M4**: later
+themePark work funds itself. Because level 1 is the chunk new players download first, treat it as near-shared: prefer cuts.
+
+## 2026-12-20 — Daily Run rotates all ten worlds from 2027-01-01, through dated rotations (builder, #2125)
+
+**Context:** The Daily rotated levels 1–3 by `dayNumber % 3` forever (#184). Alex (#1347) wants more variety. A plain `day % registryLength` would change the level of every past day (and of today, mid-day, on the deploy that ships a new world), breaking old daily boards and ghosts and refusing scores from clients still on the old build.
+
+**Decision:** `DAILY_ROTATIONS` in `src/levels/daily.ts` (and the same table in `api/_lib/daily.ts`) lists `{ from, worlds }` entries: from each UTC day on, the daily cycles through the registry's first `worlds` levels in campaign order. The first entry, from 1970-01-01 with 3 worlds, is exactly the old rotation; the second starts all ten on 2027-01-01, safely after this PR's deploy. The level ids come from the registry (the api from the generated `LEVEL_LIMITS` keys), never a hand list. A campaign-locked world is playable as the Daily; a daily never unlocks a world or awards medals (unchanged).
+
+**Consequences:** Shipping an eleventh world fails `daily.test.ts` until someone adds a rotation dated after its deploy (in both files); never edit an existing entry or reorder the registry's first levels, or past days change level.
+
+## 2026-12-20 — world-arctic budget 24 -> 25 KB for level 4's Yeti Boards seen (Director, #2134)
+
+**Context:** `world-arctic` sat on its budget (~24,576 of 24,576 B gz). #2122 (P1, M3) makes the Yeti Boards read:
+the Yeti climbs the train toward the rider (40 px at 52 s today -> >= 220 px aboard), its car lands with a jolt, and
+its defeat burst is sized to it instead of slabs flying past. Draft PR #2135 adds ~0.17 KB gz (branch 24,743 B) after
+dropping `boardWindowEnd` and the jolt's spring; the builder found no behaviour-neutral ~0.2 KB cut in the chunk.
+Draws are unchanged and level 4's empty share falls 11% -> 7% with no gap >= 1 s.
+**Decision:** raise `worldChunkGzipKB.arctic` to 25 KB and `jsTotalGzipKB` 834 -> 835 (their sum, `bundleBudgets.test.ts`).
+The cost is small, lands in a lazy chunk only level 4 loads, and fixes a boss moment players can't currently see.
+**Consequences:** ~0.85 KB headroom after #2135. This is the arctic chunk's last raise for M4: later arctic work funds
+itself, and the Director refuses further arctic raises this milestone.
+
+## 2026-12-21 — The combo holds through a boss's arrival, and only that lull (builder, #2128)
+
+**Context:** In the 20 Dec ride reviews (seed 1337) chains of ×5 died just before the boss on levels 3, 6, 8 and 10: the boss's banner (its tell) clears the waves and nothing is open to shots until it arrives, longer than any tier's window (1.4-2.0 s). Losing the chain to the game's own pacing at the finale read as a punishment.
+**Decision:** A second clock, `comboTime()` in `core/gameClock.ts`, times every chain (`combo.lastKillTime`, the store's `chained`, `tickCombo`'s expiry, the HUD ring). `advanceGameTime` moves it with the game clock unless `tickCombo` holds it: `BossSpawner` sets `COMBO_HOLD.boss` with its banner and `BossBase` clears it when it registers its first open weak point (a shot target, not a shut shield); every run's `resetComboRuntime` clears it too. The window then runs on from where it stood. The HUD ring, the break sound / "combo lost" and the frenzy all read the same store chain, so nothing shows a drop then a restore. Kills during the hold still chain. No per-frame work beyond one flag read (rule 8).
+Rejected: releasing only once an open weak point is inside the camera's view (it measured the same on levels 3 and 10 and cost shared-JS bytes the budget has no room for); a generic "nothing shootable" pause. Collision targets register at spawn, off-screen ones included, so the target list cannot say what the rider can shoot without the e2e sight probe's per-target projection and occlusion; and ordinary gaps between waves are part of each level's pacing and of the score scale (#2073), so pausing on them would move every level's score. Other scripted lulls (a ride-changing set piece) keep the window running for the same reason; only the boss's arrival is the game clearing the field on purpose.
+**Consequences:** Re-reviewed all ten levels (21 Dec, seed 1337): no chain breaks between any boss's banner and its first open window. Scores moved on levels 3 (10,119), 5 (10,105), 6 (13,322), 7 (8,425), 8 (10,860) and 10 (11,480); all inside `FINAL_BAND` (`scoreBand.test.ts` holds the new runs). Chains still break during the open fight on levels 3, 8, 9 and 10, because a weak point takes more hits than one window and only its destruction is a link: making boss hits links would reopen the score scale and is left out. `npm run review` now prints a `combo lost:` line (each 2×+ break with the boss's stage).
+
+## 2026-12-21 — world-jungle budget held at 33 KB; #2124 pays for itself (Director, #2139)
+
+**Context:** #2139 asked to raise `worldChunkGzipKB.jungle` from 33 to 34 KB for draft PR #2138 (#2124, P2: level 8's
+"In the Dark!" passage as a lit shrine; +~457 B gz, branch 34,216 B against main's 33,759 B). On 2026-12-20 (#2041)
+the jungle chunk got its last raise for M4, and that entry says later jungle work pays for itself.
+**Decision:** refuse. The budget stays at 33 KB. #2124 goes back to `agent:ready` and must pay for itself inside the
+jungle chunk. A cut that changes behaviour is fine if the ride review shows level 8 no worse. Options, in order: build the
+shrine mask's death style from an existing one (scale or recolour it, as `STONE_SHATTER_DEATH_STYLE` does) rather than
+new layers; light the passage liner more cheaply (walls only, or one falloff shared by every torch); as a last resort,
+cut a jungle piece that level 8's review shows barely seen, named in the PR with before and after frames.
+**Consequences:** a pledge to stop raising a chunk only means something if it holds. Arctic got its raise (#2134) because
+it had no pledge yet. This is the first refusal under one. Further jungle raises this milestone are refused the same way.
+
+## 2026-12-21 — Lanternflies draw at x10, but spot, hop and hit figures stay at x7 (builder, #2141)
+
+**Context:** At x7 the scouts drew ~12 px on the cave's back wall at 16 s. Taking every lanternfly figure to x10
+(silhouette 74, hit radius 93, `HOP` ×10/7) also widens `maxReadableDistance`, so `bestSwarmSpot` sends swarms to far
+walls (nothing shootable 6% → 7%, and #1187's first-group test fails).
+**Decision:** `LANTERNFLY_SCALE` is 10. `ENEMY_SILHOUETTE.lanternfly` (52), `ENEMY_RADII.lanternfly` (65), `HOP` and
+`SWARM_SPACING` keep their x7 values, so the bug is drawn larger but where it lands, how it hops and how it is hit
+don't change. `review.json`'s `px` for lanternflies reads ×7/10 of what's drawn.
+**Consequences:** Don't "fix" the silhouette up to the x10 figure without re-checking where swarms land
+(`spawnPlacement.test.ts`' level 6 tests) and the level 6 ride review's nothing shootable.
+
+## 2026-12-21 — A swarm's spot is scored by how square-on the rider sees it, not only how often (Builder, #2141)
+
+**Context:** `bestSwarmSpot` picked the spot in frame in the most of a group's views. On level 6 that sent the first
+lanternflies to the cave's roof (#1187), in frame all along the run-in but seen at a facing of ~0.1: they drew 8–15 px.
+Weighting by nearness (tried in #2141's first run) sent every group to the cave and broke #768's spread.
+**Decision:** each view that passes the facing floor (`SWARM_MIN_FACING`) and the frame counts its facing cosine
+instead of 1. The cave's roof perch is dropped for the cave's back and north boulder walls, which the car runs at
+(facing 0.6–0.9).
+**Consequences:** every level's swarms now prefer face-on walls among those seen as long; the unit tests for every
+level's swarm placement pass unchanged but level 6's, which now pin the cave walls. The lanternflies at 16 s are
+face-on but still ~10–12 px drawn (the back wall is ~800 units off): reading 24 px there needs a bigger lanternfly
+(see the PR's follow-up).
+
+## 2026-12-21 — world-desert budget 26 -> 27 KB for level 2's sandstone mesas (Director, #2143)
+
+**Context:** `world-desert` had 24 B left (26,600 of 26,624 B gz). #2126 (P3, M4) makes level 2's canyon rocks read as
+layered sandstone instead of flat red blocks: `biomes/desert/mesaRock.ts` replaces the shared ringed prism for the
+desert with strata rows, cap-rock lips over undercuts, flutes, varnish streaks and fallen blocks. Its draft PR adds
+~0.8 KB gz (branch 27,423 B). It is geometry only: no shader, no texture, no new draw call (125 draws at the level2
+10 s shot). Triangles rise 6.4%, under the issue's 10% cap. The old per-band palette in `Mesas.tsx` is deleted, and the
+builder found no behaviour-neutral ~0.8 KB cut elsewhere in the chunk.
+**Decision:** raise `worldChunkGzipKB.desert` to 27 KB and `jsTotalGzipKB` 835 -> 836 (their sum, `bundleBudgets.test.ts`).
+The desert chunk had no "last raise" pledge yet, which is the same position arctic was in (#2134). The cost lands in a
+lazy chunk that only level 2 loads, and level 2 is the second ride every new player takes.
+**Consequences:** ~0.2 KB headroom after #2126. This is the desert chunk's last raise for M4: later desert work funds
+itself, and the Director refuses further desert raises this milestone (as with jungle, #2139). Shared JS is not raised
+here. #2143 notes that main's `check:bundle` sits at shared JS 528.0 KB ("0.0 KB over"). That is the Maintainer's to
+fix, not a reason to raise the budget.
+
+## 2026-12-21 — Shared JS 528 -> 529 KB to unbreak main's bundle gate and fund #2128; #2149 takes it back (Director, #2147)
+
+**Context:** After #2133, `main` measures shared JS at 540,681 B gz against `sharedJsGzipKB` 528 (540,672 B): 9 B over,
+so `unit + build` fails on every PR, including approved budget PR #2146. #2128 (the combo holds from a boss's banner
+until its first weak point opens, levels 3, 6, 8, 10; draft PR #2148) adds 54 B on top. Its builder already dropped the
+separate hold/release functions, the unmount effect and an in-view check, and found no behaviour-neutral cut of that size in
+the files it touches. The 2026-12-18 decisions said to resist shared JS growth and refuse asks over 531; 529 stays under that.
+**Decision:** raise `sharedJsGzipKB` 528 -> 529 and `jsTotalGzipKB` by 1 (their sum, `bundleBudgets.test.ts`), in the
+same PR as the desert raise (#2143), so one merge turns the gate green. File #2149 (P2, M4): take back at least 1 KB of
+shared JS (shipped `throw` messages in `levels/pacing.ts` and the ride builders, single-world code moved into world chunks
+that have room) and lower the budget to 528 again.
+**Consequences:** This is shared JS's last raise for M4. Later shared-JS growth pays for itself or waits for #2149.
+Per-world code still goes to world chunks.
+
+## 2026-12-21 — Shipped builds throw `<file>:<line>` tags, not the error prose (builder, #2149)
+
+**Context:** #2147 raised shared JS 528 → 529 KB. The game's ~100 `throw new Error("…")` sites (level config and track checks in `pacing.ts`, `mechanics.ts`, `setPieces.ts`, `EnemySpawner.tsx`, `worlds.ts`, …) shipped their explanations to every player, ~1.4 KB gz in shared JS, though the checks guard authored data the unit tests already run.
+
+**Decision:** A build-only Vite transform (`scripts/errorTags.mjs`, `tagThrowsPlugin`) replaces each literal thrown message in `src/` with `<file>:<line>` (basename without extension). The checks still run in production; only the message is shorter. Dev, the unit tests (they run the source), the e2e hook (`src/testing/`) and the turntable (`src/dev/`) keep full messages. Shortening the messages by hand, or moving checks to dev-only paths, was rejected: it loses the prose where it helps (dev, tests) or drops checks from the build.
+
+**Consequences:** shared JS 540,664 → 539,562 B gz (-1,102 B), back under 528 KB; world chunks shrink a little too. A production error (telemetry, a smoke `pageerror`) reads e.g. `Error: mechanics:21`: look the line up at the build's commit (`__APP_VERSION__`). Throwing files need unique basenames for the tag to be unambiguous (true today). A message built from a variable or call is left as it is.
+
+## 2026-12-21 — world-jungle stays at 33 KB; #2124 is split, the lit passage moves to #2151 (Director, #2150)
+
+**Context:** #2150 reported the jungle chunk after #2139's ruling was applied to draft PR #2138 (#2124). Steps 1 and 2
+(the masks reuse `RUBBLE_DEATH_STYLE`, a cheaper liner) brought the PR from 34,216 B to 34,132 B gz, still 340 B over
+33 KB. In step 3, cutting the ruins' stone heads (-149 B) and the daytime god rays (#1193, -99 B) together still leaves the
+PR 92 B over. On those numbers the options were: raise to 34 KB, cut both pieces plus ~100 B more, or split.
+**Decision:** split (option 3). The budget stays at 33 KB, as the pledge in #2041/#2139 says. #2124 ships only the shard
+fixes: spider kills throw dust, mask kills throw rubble, the flat beige shards are gone (0 B in world-jungle). The lit passage
+moves to #2151 (P3, M4). It must first free ≥ 400 B gz in the jungle chunk with no visible change (the candidate is
+re-encoding the generated ride data). No visible piece is cut to pay for it.
+**Consequences:** level 8's 22–28 s frames stop showing broken-looking shards now, but they stay dark until #2151 lands. That
+is a smaller loss than deleting two features players see in daylight. Removing visible content to pay for other visible
+content is not a trade this studio makes under a pledge. A third jungle budget ask in M4 is refused without review.
+
+## 2026-12-21 — world-mine budget held at 31 KB; #2129 pays for itself (Director, #2154)
+
+**Context:** #2154 asked to raise `worldChunkGzipKB.mine` from 31 to 32 KB for draft PR #2155 (#2129, P2: level 10's
+tunnels and cavern roof as broken rock; +768 B gz, branch 32,343 B against main's 31,575 B, 599 B over). On 2026-12-19
+(#1991) the mine chunk got its last raise for M4, and that entry says later mine work pays for itself.
+**Decision:** refuse, as for jungle (#2139). The budget stays at 31 KB. #2129 goes back to `agent:ready` and must find
+~0.6 KB inside the mine chunk. The roof criterion asks for depth; stalactites and recesses are examples, not both
+required. Options, in order: derive the veins from the grain noise already in the rock shader (one threshold, no second
+noise); build stalactites from a stock cone merged into the shell, or drop them if baked recesses alone give the roof
+depth in the 24–40 s frames; as a last resort, cut a mine piece the level 10 review shows barely seen, named in the PR
+with before and after frames.
+**Consequences:** the mine has ~169 B of headroom on main and keeps it. Further mine raises this milestone are refused
+the same way.
+
+## 2026-12-21 — world-jungle stays at 33 KB; #2130's Swallowed maw is parked for M5 (Director, #2160)
+
+**Context:** #2160 measured draft PR #2159 (#2130, P2: level 8's Swallowed maw as a carved stone mouth) at 34,954 B gz
+in `world-jungle`, 1,162 B over 33 KB. With the glow, moss, creepers and cracks cut, the bare maw (lips, fangs, funnel,
+ribs) is still 714 B over. #2150 found no behaviour-neutral jungle cut of that size, and the one candidate (re-encoding the
+ride data) is #2151's. This is the third jungle ask in M4, and #2150 said a third one would be refused without review.
+This entry is that review.
+**Decision:** park (option 4). The budget stays at 33 KB. Option 1 breaks the pledge from #2041/#2139/#2150, which already
+cost #2124 its lit passage for 340 B. Raising the budget now for 1.2 KB would make that refusal arbitrary. Option 2 is a
+dodge, not a saving: a lazy chunk named `world-jungle-*` still counts against jungle (`scripts/bundleBudgets.mjs`), and
+any other name lands in shared JS, which already had its last raise for M4 (#2147). Option 3 needs ~720 B that doesn't
+exist. #2130 leaves M4 and is first in line for jungle room when M5's budgets are set. PR #2159 stays as a draft so its
+branch and the verified look (21 Dec review, 54 and 56 s) are kept for that run. One exception: if #2151's re-encoding frees
+enough jungle room for the full maw on top of the lit passage, #2130 can come back in M4 without a raise.
+**Consequences:** level 8's finale keeps the flat olive face until M5 (or until #2151 frees room). That costs less than a
+pledge that gives way on the third ask. M5's jungle budget should allow for the full maw as built (~1.2 KB), not the bare one.

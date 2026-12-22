@@ -26,11 +26,12 @@
  * `jungleTrack.test.ts` holds it to the beats, the drop's framing, the jump over the ravine and its clearances (the temple,
  * the falls, itself).
  */
-import type { DarkSectionSpec, RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams } from '@/types/level'
+import type { DarkSectionSpec, RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams, TrackParams } from '@/types/level'
 import { buildArcTable } from '@/track/arcLength'
 import { tAtDistance } from '@/track/arcLength.hot'
 import { GUARDIAN_DIVE } from '@/entities/bosses/guardianMotion.hot'
-import { guardianThroat } from '@/entities/bosses/guardianThroat'
+import { guardianThroat, type GuardianThroat } from '@/entities/bosses/guardianThroat'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
 import { RideBuilder, type MarkerKind } from '@/track/elements/rideBuilder'
 import { airtimeHill, bankedTurn, helix } from '@/track/elements/elements'
@@ -214,10 +215,21 @@ export function buildJungleRide(): JungleRide {
  */
 const THROAT_DARK = { ramp: 30, flashReach: 120, reach: 300 } as const
 
-function guardianThroatDark(curve: ReturnType<typeof createSplineCurve>): DarkSectionSpec {
-  const table = buildArcTable(curve)
+function throatOn(table: ReturnType<typeof buildArcTable>): GuardianThroat {
   const throat = guardianThroat(table)
   if (!throat) throw new Error('jungle ride: no straight for the guardian to lay its head across')
+  return throat
+}
+
+/**
+ * The throat on the ride the game ships (`gen-ride-levels.mjs` bakes it into `jungleLevel.ts` as `JUNGLE_GUARDIAN_THROAT`, so
+ * `TempleGuardian.tsx` reads numbers and the jungle's chunk carries no `guardianThroat`, #2151).
+ */
+export const shippedGuardianThroat = (track: TrackParams) => throatOn(buildArcTable(createTrackCurve(track)))
+
+function guardianThroatDark(curve: ReturnType<typeof createSplineCurve>): DarkSectionSpec {
+  const table = buildArcTable(curve)
+  const throat = throatOn(table)
   const { ramp, flashReach, reach } = THROAT_DARK
   const at = (s: number) => tAtDistance(table, s)
   return {

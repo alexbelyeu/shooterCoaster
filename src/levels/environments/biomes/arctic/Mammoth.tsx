@@ -7,7 +7,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { SNOW_BURST_DEATH_STYLE } from '@/effects/deathStyles'
-import { isE2E, type E2EMammothState } from '@/testing/e2eState'
+import { feedbackSeconds, isE2E, type E2EMammothState } from '@/testing/e2eState'
 import { createRng } from '@/utils/rng'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { mergePainted, painted, paintedAt } from '../../shared/paintedParts'
@@ -71,9 +71,9 @@ function coat(seed: number, centre: THREE.Vector3, radii: THREE.Vector3, length:
   for (let k = 0; k < count; k++) {
     const phi = Math.acos(1 - (1 - Math.cos(Math.PI * to)) * ((k + 0.5) / count))
     const theta = k * 2.39996
-    const u = new THREE.Vector3(Math.sin(phi) * Math.sin(theta), Math.cos(phi), Math.sin(phi) * Math.cos(theta))
-    const at = new THREE.Vector3(u.x * radii.x, u.y * radii.y, u.z * radii.z).add(centre)
-    const n = new THREE.Vector3(u.x / radii.x, u.y / radii.y, u.z / radii.z).normalize()
+    const u = new THREE.Vector3().setFromSphericalCoords(1, phi, theta)
+    const at = u.clone().multiply(radii).add(centre)
+    const n = u.clone().divide(radii).normalize()
     out.push(tuft(at, n, length * (0.8 + rng() * 0.4), u.y < 0 ? 0.85 : 0.5, u.y < -0.1 ? FUR_SHADE : FUR, rng))
   }
   return out
@@ -136,10 +136,13 @@ function legGeometry(): THREE.BufferGeometry {
 /** The cracks: lines spreading over the block's face from a few starts, drawn in order as the hits come. */
 function crackGeometry(): THREE.BufferGeometry {
   const rng = createRng(1383)
-  const points: number[] = []
-  const r = new THREE.Vector3(BLOCK_SIZE.halfWidth, BLOCK_CENTRE_Y, BLOCK_SIZE.halfWidth).multiplyScalar(1.02)
-  const onShell = (theta: number, phi: number) =>
-    new THREE.Vector3(Math.sin(phi) * Math.sin(theta) * r.x, Math.cos(phi) * r.y + BLOCK_CENTRE_Y, Math.sin(phi) * Math.cos(theta) * r.z)
+  const points: THREE.Vector3[] = []
+  const radii = new THREE.Vector3(BLOCK_SIZE.halfWidth, BLOCK_CENTRE_Y, BLOCK_SIZE.halfWidth).multiplyScalar(1.02)
+  const onShell = (theta: number, phi: number) => {
+    const p = new THREE.Vector3().setFromSphericalCoords(1, phi, theta).multiply(radii)
+    p.y += BLOCK_CENTRE_Y
+    return p
+  }
   for (let line = 0; line < CRACK_LINES; line++) {
     // Over the half that faces the approach (+z turned to `FROZEN_HEADING` by the group), wandering as ice splits.
     let theta = (rng() - 0.5) * 2.2
@@ -149,11 +152,11 @@ function crackGeometry(): THREE.BufferGeometry {
       theta += (rng() - 0.5) * 0.7
       phi += (rng() - 0.5) * 0.7
       const to = onShell(theta, phi)
-      points.push(from.x, from.y, from.z, to.x, to.y, to.z)
+      points.push(from, to)
       from = to
     }
   }
-  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+  return new THREE.BufferGeometry().setFromPoints(points)
 }
 
 const _m = new THREE.Matrix4()
@@ -266,7 +269,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       const cracked = crackFraction(state)
       assets.cracks.setDrawRange(0, 2 * Math.round(cracked * CRACK_LINES * CRACK_STEPS))
       assets.iceMaterial.emissiveIntensity = 0.35 * cracked
-      run.shake = Math.max(0, run.shake - delta * 8)
+      run.shake = Math.max(0, run.shake - feedbackSeconds(delta) * 8)
       block.position.set(BLOCK.x + Math.sin(t * 90) * run.shake * 1.5, blockY, BLOCK.z)
     }
 

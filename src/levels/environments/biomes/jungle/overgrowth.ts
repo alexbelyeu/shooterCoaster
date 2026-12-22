@@ -2,6 +2,7 @@ import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
+import { smoothstep } from '@/utils/ease'
 import type { RideDrag } from './snags.hot'
 
 /**
@@ -87,24 +88,19 @@ export function creeperCrossing(c: Creeper, was: number, t: number): 'grow' | 'r
   return null
 }
 
-const smooth = (x: number) => {
-  const u = Math.min(Math.max(x, 0), 1)
-  return u * u * (3 - 2 * u)
-}
-
 /** How far across the rails a creeper has unrolled, 0–1, `s` seconds after it starts to grow. */
 export function creeperGrowth(s: number): number {
-  return smooth(s / OVERGROWTH.grow)
+  return smoothstep(s / OVERGROWTH.grow)
 }
 
 /** The knot's scale at a growth: none until the creeper is halfway across, full by three quarters. */
 export function knotScale(growth: number): number {
-  return smooth((growth - 0.5) / 0.25)
+  return smoothstep((growth - 0.5) / 0.25)
 }
 
 /** The gap opening from the knot out to both roots, 0–1, `s` seconds after it is cut (`whip`) or torn (`tear`). */
 export function creeperGap(s: number, torn: boolean): number {
-  return smooth(s / (torn ? OVERGROWTH.tear : OVERGROWTH.whip))
+  return smoothstep(s / (torn ? OVERGROWTH.tear : OVERGROWTH.whip))
 }
 
 /**

@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergePainted, painted } from './shared/paintedParts'
 import { setLampGlow } from './shared/lampGlow'
+import { useDispose } from './shared/useDispose'
+import { feedbackSeconds } from '@/testing/e2eState'
 
 interface CarouselProps {
   position?: [number, number, number]
@@ -67,7 +69,7 @@ export default function Carousel({
     }),
     [radius, angles],
   )
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
   useEffect(() => setLampGlow(assets.painted, 0.3 * lampGlow), [assets, lampGlow])
 
   const placeHorses = useCallback(
@@ -103,8 +105,9 @@ export default function Carousel({
   )
 
   useFrame((_, delta) => {
-    timeRef.current += delta
-    if (platformRef.current) platformRef.current.rotation.y += ROTATION_SPEED * delta
+    const step = feedbackSeconds(delta)
+    timeRef.current += step
+    if (platformRef.current) platformRef.current.rotation.y += ROTATION_SPEED * step
     placeHorses(timeRef.current)
   })
 

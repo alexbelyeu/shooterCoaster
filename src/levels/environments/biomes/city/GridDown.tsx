@@ -9,8 +9,9 @@ import type { ArcTable } from '@/track/arcLength'
 import { DUSK } from '../../shared/dusk'
 import { trackExtent } from '../../shared/trackScatter'
 import { CITY_REACH } from './cityLayout'
-import { arcFlash, clearDistricts, duskAt, GRID_DOWN, litShare, RELIGHT, relightDistrict, stepGrid } from './grid'
+import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, litShare, RELIGHT, relightDistrict, stepGrid } from './grid'
 import { LIVE_GRID, resetGrid, writeGridUniforms } from './gridLights'
+import { useDispose } from '../../shared/useDispose'
 
 /** The arc's quad (units across) at the substation, ~1500 from the crest: the flash and its sparks. */
 const ARC_SIZE = 520
@@ -43,11 +44,12 @@ void main() {
  * Grid Down (#1406, pure in `grid.ts`): steps the blackout's fronts on level time (`levelTime()`, so a
  * restart starts lit and a Boss Rush stage starts dark) into `LIVE_GRID` and the city materials' uniforms, darkens the
  * run's light by the car's block (`DUSK`, the city's `AtmosphereConfig.dusk`), strikes the substation's arc, calls it,
- * relights a district under the Helicopter at each hit on its hub (#1408) and brings the rest back from where it falls,
- * "Lights On!". Puts the city back on when it unmounts.
+ * relights the dark district nearest the Helicopter at each hit on its hub (#1408, #2099) and brings the rest back from where it
+ * falls, "Lights On!". Puts the city back on when it unmounts.
  */
 export default function GridDown({ track }: { track: ArcTable }) {
   const reach = useMemo(() => trackExtent(track) * CITY_REACH, [track])
+  useEffect(() => layoutDistricts(LIVE_GRID, reach), [reach])
   const fell = useRef<{ at: number; x: number; z: number } | null>(null)
   const lastT = useRef<number | null>(null)
   const material = useMemo(
@@ -86,20 +88,19 @@ export default function GridDown({ track }: { track: ArcTable }) {
   }, [])
   useEffect(
     () => () => {
-      material.dispose()
-      geometry.dispose()
       resetGrid()
       DUSK.value = 0
       if (isE2E) e2eGrid.mounted = false
     },
-    [material, geometry],
+    [],
   )
+  useDispose(material, geometry)
 
   useFrame(({ camera }) => {
     const t = levelTime()
     // A restart: the boss hasn't fallen in this run
     if (fell.current && t < fell.current.at) fell.current = null
-    if (LIVE_GRID.relit > 0 && t < LIVE_GRID.districts[0].at) clearDistricts(LIVE_GRID)
+    if (LIVE_GRID.relit > 0 && t < LIVE_GRID.firstAt) clearDistricts(LIVE_GRID)
     const f = fell.current
     stepGrid(LIVE_GRID, t, f ? f.at : null, f?.x, f?.z)
     writeGridUniforms()

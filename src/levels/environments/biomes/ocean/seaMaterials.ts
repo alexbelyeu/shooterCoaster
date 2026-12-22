@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { WATER_WAVE_GLSL } from '../../shared/waterWaves'
+import { patchShader } from '../../shared/patchShader'
 
-/** `uTime` must be advanced with `clock.elapsedTime`, the water's clock, so foam stays on the waves. */
+/** `uTime` must be advanced with `sceneSeconds(clock.elapsedTime)`, the water's clock, so foam stays on the waves. */
 export interface AnimatedMaterial<T extends THREE.Material> {
   material: T
   uTime: { value: number }
@@ -84,14 +85,9 @@ export function createCoralMaterial(glow: number): THREE.MeshPhongMaterial {
     specular: 0x444444,
     shininess: 30,
   })
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>',
-      /* glsl */ `#include <emissivemap_fragment>
-  totalEmissiveRadiance += vColor.rgb * ${glow.toFixed(2)};`,
-    )
-  }
-  material.customProgramCacheKey = () => `sc-coral-glow-${glow}`
+  patchShader(material, `sc-coral-glow-${glow}`, {}, {}, {
+    emissivemap_fragment: /* glsl */ `  totalEmissiveRadiance += vColor.rgb * ${glow.toFixed(2)};`,
+  })
   return material
 }
 
@@ -104,42 +100,28 @@ export function createKelpMaterial(): AnimatedMaterial<THREE.MeshPhongMaterial> 
     specular: 0x223311,
     shininess: 20,
   })
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = uTime
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute float aSway;')
-      .replace(
-        '#include <begin_vertex>',
-        /* glsl */ `#include <begin_vertex>
-  {
+  patchShader(material, 'sc-kelp-sway', { uTime }, {
+    common: 'uniform float uTime;\nattribute float aSway;',
+    begin_vertex: /* glsl */ `  {
     float ph = instanceMatrix[3].x * 0.05 + instanceMatrix[3].z * 0.03;
     float bend = aSway * aSway * 4.0;
     transformed.x += sin(uTime * 1.1 + ph) * bend;
     transformed.z += cos(uTime * 0.8 + ph * 1.3) * bend * 0.6;
   }`,
-      )
-  }
-  material.customProgramCacheKey = () => 'sc-kelp-sway'
+  })
   return { material, uTime }
 }
 
 export function createGullMaterial(): AnimatedMaterial<THREE.MeshBasicMaterial> {
   const uTime = { value: 0 }
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uTime = uTime
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nattribute float aFlap;')
-      .replace(
-        '#include <begin_vertex>',
-        /* glsl */ `#include <begin_vertex>
-  {
+  patchShader(material, 'sc-gull-flap', { uTime }, {
+    common: 'uniform float uTime;\nattribute float aFlap;',
+    begin_vertex: /* glsl */ `  {
     float id = float(gl_InstanceID);
     float burst = 0.35 + 0.65 * smoothstep(-0.2, 0.6, sin(uTime * 0.6 + id * 2.3));
     transformed.y += sin(uTime * 7.0 + id * 1.7) * aFlap * 7.0 * burst;
   }`,
-      )
-  }
-  material.customProgramCacheKey = () => 'sc-gull-flap'
+  })
   return { material, uTime }
 }

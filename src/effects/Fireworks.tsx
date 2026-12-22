@@ -6,7 +6,8 @@ import { useGameStore } from '@/store/useGameStore'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { createRng } from '@/utils/rng'
-import { e2eFireworks, isE2E } from '@/testing/e2eState'
+import { e2eFireworks, feedbackSeconds, isE2E, sceneSeconds } from '@/testing/e2eState'
+import { FIREWORK_BURST_EVENT, FIREWORK_LAUNCH_EVENT, FIREWORK_SHOW_EVENT, type FireworkLaunch } from './fireworkEvents'
 import {
   BURST_AHEAD,
   BURST_COLORS,
@@ -14,10 +15,6 @@ import {
   BURST_TRAUMA_MS,
   BURST_UP,
   FALLBACK_RISE,
-  FIREWORK_BURST_EVENT,
-  FIREWORK_LAUNCH_EVENT,
-  FIREWORK_SHOW_EVENT,
-  type FireworkLaunch,
   FLIGHT_S,
   GHOST_LAG_S,
   HOLD_BURST_AGE_S,
@@ -40,6 +37,7 @@ import {
   type BurstPattern,
 } from './fireworks'
 import type { Vec3 } from '@/utils/vec3'
+import { useDispose } from '@/levels/environments/shared/useDispose'
 
 /** Age of a free slot: before any launch, so every point is hidden. */
 const IDLE_AGE = -1e4
@@ -205,8 +203,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     material.uniforms.uHalfHeightPx.value = halfHeightPx
   }, [material, halfHeightPx])
 
-  useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(() => () => material.dispose(), [material])
+  useDispose(geometry, material)
 
   useLayoutEffect(() => {
     if (pointsRef.current) pointsRef.current.visible = false
@@ -309,7 +306,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     }
     if (sim.showCount > 0) show(camera)
 
-    const dt = phase === 'playing' ? delta * timeScale : phase === 'results' ? delta : 0
+    const dt = phase === 'playing' ? feedbackSeconds(delta) * timeScale : phase === 'results' ? delta : 0
     const held = isFeedbackHeld()
     const holdAt = FLIGHT_S + HOLD_BURST_AGE_S
     const state = material.uniforms.uState.value as THREE.Vector4[]
@@ -346,7 +343,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
       }
       state[i].x = slot.age
     }
-    material.uniforms.uTime.value = clock.elapsedTime
+    material.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
     points.visible = any
     if (isE2E) {
       e2eFireworks.rocketsLive = rockets

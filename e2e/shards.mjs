@@ -5,11 +5,11 @@
 
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
-export const UI_STEPS = ['title', 'landing', 'levelSelect', 'daily', 'bossRush', 'grandTour', 'settings', 'mobile', 'mobileMenus']
+export const UI_STEPS = ['title', 'firstVisit', 'landing', 'levelSelect', 'daily', 'bossRush', 'grandTour', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
 /** On the run's first level; `frenzy` happens inside its ride and `seed` compares against that ride's spawns. */
-export const FIRST_LEVEL_STEPS = ['frenzy', 'seed', 'quality', 'pause', 'countdown', 'speed', 'chunkRetry']
-/** `tour`, `shot`, `results` and `share` check the ride's own page (`tour` before the ride, the others after its combat). */
-export const LEVEL_STEPS = ['ride', 'tour', 'shot', 'results', 'share', 'wave', 'weather', 'bloom', 'boss', 'pickup', 'split', 'switch', 'dark', 'audio', 'night', 'pacing']
+export const FIRST_LEVEL_STEPS = ['frenzy', 'seed', 'quality', 'pause', 'countdown', 'speed', 'chunkRetry', 'loadStall']
+/** `tour`, `shot`, `results`, `share` and `falls` check the ride's own page (`tour` before the ride, the others after its combat). */
+export const LEVEL_STEPS = ['ride', 'tour', 'shot', 'results', 'share', 'falls', 'wave', 'weather', 'bloom', 'boss', 'pickup', 'split', 'switch', 'dark', 'audio', 'night', 'pacing']
 export const STEPS = [...UI_STEPS, ...FIRST_LEVEL_STEPS, ...LEVEL_STEPS]
 
 /** The levels each of these steps runs on: the smoke's checks (WAVE_CHECK…) take their level from here, the boss step from BOSS_CHECKS. */
@@ -17,6 +17,8 @@ export const STEP_LEVELS = {
   wave: ['level2'],
   weather: ['level2', 'level4'],
   bloom: ['level8'],
+  // Shut the falls (#1416): nightly only, its frozen shots and the sheet drying cost the level8 PR shard ~40 s on CI (#2196).
+  falls: ['level8'],
   boss: BOSS_CHECKS.map((c) => c.level),
   pickup: ['level1'],
   split: ['level1'],
@@ -32,6 +34,7 @@ const NEEDS = {
   shot: ['ride'],
   results: ['ride'],
   share: ['ride', 'results'],
+  falls: ['ride'],
   frenzy: ['ride', 'results'],
   seed: ['ride'],
   mobileMenus: ['mobile'],
@@ -39,7 +42,7 @@ const NEEDS = {
   dark: ['switch'],
 }
 
-const PHONE_STEPS = ['mobile', 'mobileMenus']
+const PHONE_STEPS = ['mobileFirstVisit', 'mobile', 'mobileMenus']
 
 /**
  * The nightly production run of the full smoke, split into parallel jobs (prod-smoke.yml's `nightly-part` matrix, #570):
@@ -61,27 +64,33 @@ const MODES_LEVELS = ['level2', 'level3', 'level4']
 const RIDES_LEVELS = ['level5', 'level6', 'level7']
 const PACING_LEVELS = ['level1', 'level2', 'level3', 'level4']
 const PACING_MID_LEVELS = ['level5', 'level6', 'level7']
-const RIDE_STEPS = ['ride', 'tour', 'shot', 'results', 'share']
+const RIDE_STEPS = ['ride', 'tour', 'shot', 'results', 'share', 'falls']
 const MODE_STEPS = ['daily', 'bossRush', 'grandTour']
 export const NIGHTLY_PARTS = {
   main: { steps: [...UI_STEPS.filter((s) => !MODE_STEPS.includes(s)), ...FIRST_LEVEL_STEPS, ...RIDE_STEPS], levels: MAIN_LEVELS },
   modes: { steps: [...MODE_STEPS, ...RIDE_STEPS], levels: MODES_LEVELS },
   rides: { steps: RIDE_STEPS, levels: RIDES_LEVELS },
   'rides-late': { steps: RIDE_STEPS, exceptLevels: [...MAIN_LEVELS, ...MODES_LEVELS, ...RIDES_LEVELS] },
-  deep: { steps: ['wave', 'weather', 'bloom', 'boss', 'pickup', 'split', 'switch', 'dark', 'audio', 'night'] },
+  // One `deep` part hit its 60 min cap in `night` (20 Dec, 3542 s in on a slow runner; 3500 s on 18 Dec): the boss
+  // fights stay here (up to 2520 s), the rest moved to `deep-late` (up to ~2200 s on that runner).
+  deep: { steps: ['wave', 'weather', 'bloom', 'boss'] },
+  'deep-late': { steps: ['pickup', 'split', 'switch', 'dark', 'audio', 'night'] },
   pacing: { steps: ['pacing'], levels: PACING_LEVELS, gatePrograms: true },
   'pacing-mid': { steps: ['pacing'], levels: PACING_MID_LEVELS, gatePrograms: true },
   'pacing-late': { steps: ['pacing'], exceptLevels: [...PACING_LEVELS, ...PACING_MID_LEVELS], gatePrograms: true },
   slow: { steps: ['ride', 'results'], levels: ['level1', 'level3'], cpuThrottle: 4, gatePrograms: true, gateLongFrames: true, extra: true },
 }
 
-/** One `smoke (<name>)` CI job each (ci.yml matrix, budgets.json `smokeSeconds`); `shot` and `results` don't depend on the level. */
+/**
+ * One `smoke (<name>)` CI job each (ci.yml matrix, budgets.json `smokeSeconds`); `shot` and `results` don't depend on the level.
+ * The first visits (#2236) ride level 1 whatever the shard: `ui` and `mobile` had no room for a minute more.
+ */
 export const SHARDS = {
   ui: { steps: ['title', 'landing'] },
   menus: { steps: ['levelSelect', 'settings'] },
-  level1: { levels: ['level1'], steps: ['ride', 'shot', 'results'] },
+  level1: { levels: ['level1'], steps: ['firstVisit', 'ride', 'shot', 'results'] },
   'level1-steps': { levels: ['level1'], steps: ['quality', 'speed', 'chunkRetry'] },
-  level2: { levels: ['level2'], steps: ['ride'] },
+  level2: { levels: ['level2'], steps: ['ride', 'mobileFirstVisit'] },
   level3: { levels: ['level3'], steps: ['ride'] },
   level4: { levels: ['level4'], steps: ['ride'] },
   level5: { levels: ['level5'], steps: ['ride'] },

@@ -16,6 +16,7 @@ import type { Squad } from '@/entities/spawning/surveillance'
 import type { Roost, RoostBat } from '@/entities/enemies/batRoost'
 import type { ArcTable } from '@/track/arcLength'
 import { hashString } from '@/utils/rng'
+import { gameTime } from '@/core/gameClock'
 import type { SCTestApi } from './e2eHook'
 
 declare global {
@@ -44,7 +45,7 @@ export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.O
 
 /**
  * The run's enemies (#1058 `killShare`): each that came into play, and each the model player (`autoFire`'s player mode)
- * killed. Golden balloons and the hidden golden target (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's
+ * killed. Golden balloons and the hidden golden target (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's and boss hit's
  * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. `airbursts`:
  * the kills of each lava bomb shot in the air (#1377). `drakeCatches`: each drake's catch of a bomb and how it ended (#1387). `scoreBy`:
  * the run's score by where it came from (#1746): kills' base points, the combo's share of them, boss parts, each kill label, bonuses, shatters,
@@ -158,6 +159,27 @@ export function levelTimeStep(delta: number): number {
     stopStep.step = left <= 0 ? 0 : Math.min(step, left + STOP_EPSILON)
   }
   return stopStep.step
+}
+
+/**
+ * Seconds a frame of `delta` ages the shot's look (muzzle flash, its light in a dark section, recoil, kill pop) and a scene's
+ * own stepped motion (the fair's rides and fireworks, level 8's creepers, a set piece's age, #2211): the level's
+ * step while a test steps the level (`timerStep`, the settled stepper), else the frame time. On the frame time a held frame
+ * drew a shot's 0.11 s flash or not by how fast the runner drew the frames before it, and level 7's flicker probe read
+ * 3 spikes locally and 13-19 on CI (#2200).
+ */
+export function feedbackSeconds(delta: number): number {
+  return isE2E && window.__SC_TEST__?.timerStep != null ? levelTimeStep(delta) : delta
+}
+
+/**
+ * The clock a scene's ambient motion runs on (mist, waterfalls, sky, water, fire, fireworks, swaying trees): the game clock
+ * (`gameTime`, stepped with the level) while a test steps the level (`timerStep`, the settled stepper), else `elapsed`, the
+ * frame clock's seconds. On the frame clock a held frame drew the mist or the falls wherever the runner's wall time had taken
+ * them, and level 8's flicker probe read 6 to 10 spikes in one region on the same code (#2211).
+ */
+export function sceneSeconds(elapsed: number): number {
+  return isE2E && window.__SC_TEST__?.timerStep != null ? gameTime() : elapsed
 }
 
 /** True while a test holds the level timer (`holdLevelTime`); never in normal play. */
@@ -370,7 +392,9 @@ export const e2eBoss: {
   projectiles: (() => readonly THREE.Vector3[]) | null
   /** The car of the train it stands on (0 the front car), for a boss that boards it (the Yeti, #1385); null off the train. */
   aboard: number | null
-} = { summon: null, stage: 'none', told: false, tellEvent: null, handle: null, projectiles: null, aboard: null }
+  /** How far up the frame its crown stands (NDC, over 1 cut off by the top edge), for a boss that keeps itself whole in frame (the Yeti, #2172). */
+  crown: number | null
+} = { summon: null, stage: 'none', told: false, tellEvent: null, handle: null, projectiles: null, aboard: null, crown: null }
 
 export const isBossId = (id: string) => id.startsWith('boss:')
 

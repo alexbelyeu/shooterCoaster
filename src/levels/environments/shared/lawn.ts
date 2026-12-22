@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { smoothstep } from '@/utils/ease'
 import { createGrassTexture, GRASS_TILE, grassMean } from './grass'
+import { patchShader } from './patchShader'
 
 // The lawn's shader on the grass texture (#1278, #1738), its own module so the worlds that draw it (level 1's terrain,
 // Sky Harbour's island turf, #1839) share it without the title's startup chunk carrying it.
@@ -69,8 +70,6 @@ const fragmentBody = /* glsl */ `
 }
 `
 
-const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
-
 /** Level 1's terrain: smooth-shaded and matte, unlike the other biomes, whose flat facets made the lawn read as blocks (#1728). */
 export const createLawnTerrainMaterial = () => lawnMaterial(false)
 /** Sky Harbour's island turf (#1839): flat-shaded so its hummocks read by their facets, and unmown. */
@@ -82,13 +81,13 @@ function lawnMaterial(island: boolean): THREE.MeshPhongMaterial {
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0x000000, flatShading: island })
   // Mown stripes on level 1's lawn alone
   if (!island) material.defines = { LAWN_STRIPES: '' }
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uLawn = { value: map }
-    shader.uniforms.uLawnMean = { value: mean }
-    shader.vertexShader = inject(inject(shader.vertexShader, '#include <common>', vertexHead), '#include <begin_vertex>', vertexBody)
-    shader.fragmentShader = inject(inject(shader.fragmentShader, '#include <common>', fragmentHead), '#include <color_fragment>', fragmentBody)
-  }
-  material.customProgramCacheKey = () => (island ? 'island-lawn' : 'park-lawn')
+  patchShader(material, island ? 'island-lawn' : 'park-lawn', { uLawn: { value: map }, uLawnMean: { value: mean } }, {
+    common: vertexHead,
+    begin_vertex: vertexBody,
+  }, {
+    common: fragmentHead,
+    color_fragment: fragmentBody,
+  })
   material.addEventListener('dispose', () => map.dispose())
   return material
 }

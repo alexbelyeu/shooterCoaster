@@ -1,1 +1,0 @@
-- `src/levels/environments/`: level 6's strip lights (`biomes/gym/grimeShader.ts` pool) light a face turned along x from the fixture's end on its side, not only from the strip's nearest point, so a face under a strip that looks along it (Alaska-S's flank, seen at the wall ride's 26 s) is lit instead of black (#2094)

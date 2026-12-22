@@ -1,0 +1,2 @@
+- `src/entities/bosses/`: the Kite Fortress's core (`chest-gem`) is shut only while the rock it let go is out (`stormRocMotion.hot.ts` `chestOpen(carry, rockOut)`, `StormRoc.tsx` passes `rock.held || rock.falling`): once the rock is shot or lands it opens again for the rest of the carry's `after` (#2177: shut through the whole `after`, a rock shot at once left 1.4 s with nothing to shoot).
+- `src/levels/environments/`: level 9's helix (`sky/skyTrack.ts` `HELIX`) banks 20°, so with the camera's lean the horizon stays under 40° after the corkscrew (#2177).

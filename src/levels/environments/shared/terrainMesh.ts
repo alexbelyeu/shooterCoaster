@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ColorRamp, ColorStop, TerrainGlow } from './types'
+import { patchShader } from './patchShader'
 
 export function sampleColorRamp(stops: ColorStop[], t: number, tmp: THREE.Color): void {
   const clamped = Math.max(0, Math.min(1, t))
@@ -100,15 +101,12 @@ export function createTerrainMaterial(glow?: Pick<TerrainGlow, 'color' | 'intens
   if (!glow) return material
 
   const glowColor = new THREE.Color(glow.color).multiplyScalar(glow.intensity)
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uGlowColor = { value: glowColor }
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uGlowColor;\nvarying float vGlow;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowColor * vGlow;')
-  }
-  material.customProgramCacheKey = () => 'terrain-glow'
+  patchShader(material, 'terrain-glow', { uGlowColor: { value: glowColor } }, {
+    common: 'attribute float glow;\nvarying float vGlow;',
+    begin_vertex: 'vGlow = glow;',
+  }, {
+    common: 'uniform vec3 uGlowColor;\nvarying float vGlow;',
+    emissivemap_fragment: 'totalEmissiveRadiance += uGlowColor * vGlow;',
+  })
   return material
 }

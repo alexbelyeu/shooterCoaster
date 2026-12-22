@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { gameTime } from '@/core/gameClock'
 import { audioNow, isAudioReady } from '@/audio/AudioEngine'
 import { scrimPlayer } from '@/audio/musicEngine'
@@ -25,6 +24,7 @@ import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } 
 import { scores } from './scores'
 import {
   beamMatrix,
+  timberLight,
   cartGeometry,
   crystalMatrix,
   lanternGeometry,
@@ -32,7 +32,8 @@ import {
   unitCrystal,
   wheelGeometry,
 } from './mineGeometry'
-import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial, rockMaterial } from './mineMaterials'
+import { type MachineUniforms, POINT_KIND, GEODE_GLOW, crystalMaterial, lakeSurfaceMaterial, lanternMaterial, machinesMaterial, minePointsMaterial, rockMaterial, timberMaterial } from './mineMaterials'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** The lanterns' warm pool on the rock, the crystals' cold one, and the geode's violet glow round the spire's foot. */
 const LANTERN_LIGHT = { reach: 650, strength: 6 } as const
@@ -46,6 +47,9 @@ const MIRRORED_GLOW = 0.4
 const DRIP = { size: 0.07, color: new THREE.Color(0.55, 0.75, 0.85), cycle: 1.6, cycleSpread: 2.2 } as const
 /** Spilled ore: dark rock, a copper glint now and then. */
 const ORE = [new THREE.Color(0x3a3034), new THREE.Color(0x7a5434)] as const
+/** How much of the lanterns' colour their light (`timberLight`) adds to a timber's (#2173). */
+const TIMBER_WARMTH = 0.12
+const _warm = new THREE.Color()
 /** The stamp's beat when no score plays: level 10's own bar, from its score. */
 const STAMP_METER = scoreMeter(scores.level10)
 const STAMP_HEARD = 1600
@@ -93,9 +97,7 @@ function minePoints(layout: MineLayout, warm: THREE.Color): THREE.BufferGeometry
 /** A ghost cart on the loop: the skeleton miner's cart, body and skull (#1339) in one piece, riding it for good. */
 function ghostCartGeometry(): THREE.BufferGeometry {
   const head = MINER_HEAD_GEO.clone().translate(MINER_NECK[0], MINER_NECK[1], MINER_NECK[2])
-  const g = mergeGeometries([MINER_CART_GEO, MINER_BODY_GEO, head])
-  head.dispose()
-  return g
+  return mergePainted([MINER_CART_GEO.clone(), MINER_BODY_GEO.clone(), head])
 }
 
 function piece(part: THREE.BufferGeometry, index: number): THREE.BufferGeometry {
@@ -117,16 +119,14 @@ function machinesGeometry(): THREE.BufferGeometry {
     g.rotateY(ORE_STAMP.yaw).translate(ORE_STAMP.x + ax * k, FLOOR_Y + 12, ORE_STAMP.z + az * k)
     parts.push(g)
   }
-  const merged = mergeGeometries(parts)
-  for (const g of [cart, head, ...parts]) g.dispose()
-  return merged
+  cart.dispose()
+  head.dispose()
+  return mergePainted(parts)
 }
 
 /** Static pieces sharing one material, baked at their matrices into one draw. */
 function baked(pieces: readonly (readonly [THREE.BufferGeometry, readonly THREE.Matrix4[]])[]): THREE.BufferGeometry {
-  const parts = pieces.flatMap(([g, matrices]) => matrices.map((m) => g.clone().applyMatrix4(m)))
-  const merged = mergeGeometries(parts)
-  for (const g of parts) g.dispose()
+  const merged = mergePainted(pieces.flatMap(([g, matrices]) => matrices.map((m) => g.clone().applyMatrix4(m))))
   for (const [g] of pieces) g.dispose()
   return merged
 }
@@ -199,13 +199,15 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     stampLifts(-1, STAMP_METER.beats, machineUniforms.uLift.value)
     const dot = buildDotTexture()
     return {
-      shell: mergeGeometries([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
+      shell: mergePainted([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
       shellMat: rockMaterial(),
       beam: unitBeam(),
-      beamMat: new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true }),
+      beamMat: timberMaterial(),
       beamMatrices: layout.beams.map(beamMatrix),
+      // Each its own shade, then the lanterns' light on it (its material glows the colour: `timberMaterial`)
       beamColors: layout.beams.map((b) =>
-        b.iron ? iron : b.ore ? ORE[rng() < 0.2 ? 1 : 0] : timber.clone().multiplyScalar(0.75 + rng() * 0.5),
+        (b.iron ? iron.clone() : b.ore ? ORE[rng() < 0.2 ? 1 : 0].clone() : timber.clone().multiplyScalar(0.75 + rng() * 0.5))
+          .add(_warm.copy(warm).multiplyScalar(TIMBER_WARMTH * timberLight(b, layout.lanterns))),
       ),
       crystal,
       crystalMat: crystalMaterial(GEODE_GLOW),
@@ -249,7 +251,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
   const clock = useRef({ ridden: -1, stamp: { source: STAMP_CLOCK.none, offset: 0, bars: 0, bar: -1 } as StampClock })
 
   useFrame(({ clock: frame, camera }) => {
-    assets.uTime.value = frame.elapsedTime
+    assets.uTime.value = sceneSeconds(frame.elapsedTime)
     const ridden = ghostShift ? distanceAtT(track, rideProgress()) : -1
     assets.uShift.value = ridden
     const c = clock.current

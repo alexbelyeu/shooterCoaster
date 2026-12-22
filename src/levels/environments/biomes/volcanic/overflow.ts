@@ -36,6 +36,14 @@ export function overflowReaches(y: number): number {
   return OVERFLOW.from + (1 - Math.cbrt(1 - clamp01(e))) * (OVERFLOW.to - OVERFLOW.from)
 }
 
+/**
+ * How far the run's light has gone to the caldera's (`DUSK`, the volcanic `AtmosphereConfig.dusk`, #2098) at level second
+ * `t`: the lake's share of its rise, so the ash sky catches the lava's glow as it fills the plain, all of it by the Titan.
+ */
+export function calderaGlow(t: number): number {
+  return (overflowLevel(t) - OVERFLOW.low) / (OVERFLOW.high - OVERFLOW.low)
+}
+
 /** What an enemy stands on at (x, z), `ground` the terrain's there: the ground, or wading in the lava risen over it. */
 export function overflowFloor(ground: number, t: number): number {
   return Math.max(ground, overflowLevel(t) - OVERFLOW.wade)

@@ -1,9 +1,10 @@
+import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import budgets from '../budgets.json'
 import { normalProbeMsPerFrame } from './runnerProbe.mjs'
 import {
-  FAIL_FACTOR, MAX_RUNNER_SLOWNESS, NORMAL_BUILD_SECONDS, WALL_PER_RUNNER, WATCHDOG_FACTOR,
-  buildSlowness, judgeShardTime, rideMsPerFrame, runnerMeasure, runnerSlowness, wallSlowness,
+  FAIL_FACTOR, JOB_END_MARGIN, MAX_RUNNER_SLOWNESS, NORMAL_BUILD_SECONDS, WALL_PER_RUNNER, WATCHDOG_FACTOR,
+  buildSlowness, judgeShardTime, rideMsPerFrame, runnerMeasure, runnerSlowness, wallSlowness, watchdogSeconds,
 } from './shardTime.mjs'
 
 const NORMAL = 300
@@ -83,6 +84,25 @@ describe('judgeShardTime', () => {
   it('stops a run only after the latest a slow runner may pass', () => {
     expect(WATCHDOG_FACTOR).toBeGreaterThan(MAX_RUNNER_SLOWNESS * FAIL_FACTOR)
   })
+
+  it('stops a run before the CI job timeout would cancel it (#2212)', () => {
+    // level1-steps on 21 Dec: the smoke started 8.5 min into a 25 min job, with a 17.3 min watchdog.
+    const now = 1_000_000
+    const deadline = now + 16.5 * 60
+    expect(watchdogSeconds({ budget: 300, deadline, now })).toEqual({ seconds: deadline - now - JOB_END_MARGIN, byDeadline: true })
+    expect(watchdogSeconds({ budget: 300, deadline: now + 3600, now })).toEqual({ seconds: WATCHDOG_FACTOR * 300, byDeadline: false })
+    expect(watchdogSeconds({ budget: 300, deadline: null, now })).toEqual({ seconds: WATCHDOG_FACTOR * 300, byDeadline: false })
+    expect(watchdogSeconds({ budget: 300, deadline: now + 30, now }).seconds).toBe(0)
+  })
+
+  it('reads the deadline ci.yml sets from the smoke job\'s own timeout-minutes', () => {
+    const wf = fs.readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+    const job = wf.slice(wf.indexOf('\n  smoke:'), wf.indexOf('\n  smoke:') + 3000)
+    const timeout = /timeout-minutes: (\d+)/.exec(job)?.[1]
+    const deadline = /SC_JOB_DEADLINE=\$\(\( \$\(date \+%s\) \+ (\d+) \* 60 \)\)/.exec(job)?.[1]
+    expect(timeout).toBeDefined()
+    expect(deadline).toBe(timeout)
+  })
 })
 
 describe('a shard with no ride (#1804)', () => {
@@ -128,9 +148,12 @@ describe('a runner read by its build and wall time scaled past the render (#1935
     expect(wallSlowness(1.66)).toBe(MAX_RUNNER_SLOWNESS)
   })
 
+  // level7's smokeSeconds when #1934 ran (re-baselined to 390 on 21 Dec, #2198): these cases pin that run.
+  const LEVEL7_BUDGET_1934 = 210
+
   it('warns on #1934 (level7 8.9 min, ride 1493 ms/frame on a 900 normal, built in 49 s), with every check green', () => {
     const level7 = (buildSeconds: number | null) => judgeShardTime({
-      shard: 'level7', seconds: 537, budget: budgets.smokeSeconds.level7, msPerFrame: 1493,
+      shard: 'level7', seconds: 537, budget: LEVEL7_BUDGET_1934, msPerFrame: 1493,
       normalMsPerFrame: budgets.smokeRideMsPerFrame.level7, enforced: true, buildSeconds,
     })
     expect(level7(49)).toMatchObject({
@@ -153,7 +176,7 @@ describe('a runner read by its build and wall time scaled past the render (#1935
 
   it('still fails a shard that is slow on a normal-speed runner past FAIL_FACTOR times its budget', () => {
     const level7 = judgeShardTime({
-      shard: 'level7', seconds: budgets.smokeSeconds.level7 * FAIL_FACTOR + 1, budget: budgets.smokeSeconds.level7,
+      shard: 'level7', seconds: LEVEL7_BUDGET_1934 * FAIL_FACTOR + 1, budget: LEVEL7_BUDGET_1934,
       msPerFrame: budgets.smokeRideMsPerFrame.level7, normalMsPerFrame: budgets.smokeRideMsPerFrame.level7, enforced: true, buildSeconds: NORMAL_BUILD_SECONDS,
     })
     expect(level7).toMatchObject({ ok: false, level: 'error', slowness: 1, text: 'level7 shard took 5.3 min, budget 3.5, fails past 5.3' })

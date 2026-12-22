@@ -9,7 +9,7 @@ import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/Col
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BELL_RING_DEATH_STYLE, DEATH_STYLES, SHELL_FIZZLE_DEATH_STYLE } from '@/effects/deathStyles'
-import { FIREWORK_LAUNCH_EVENT, FIREWORK_SHOW_EVENT, type FireworkLaunch } from '@/effects/fireworks'
+import { FIREWORK_LAUNCH_EVENT, FIREWORK_SHOW_EVENT, type FireworkLaunch } from '@/effects/fireworkEvents'
 import { BELL_SHELL } from '@/levels/scoring'
 import { e2eStriker, isE2E } from '@/testing/e2eState'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -34,6 +34,7 @@ import {
   shellPosition,
   strike,
 } from './ringTheBell'
+import { useDispose } from '../../shared/useDispose'
 
 const COLUMN_WIDTH = 12
 /** The puck: wider than the column and dark against it, so each strike's jump reads from the lift (#2009). */
@@ -107,7 +108,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
     }),
     [strikerY, batteryY],
   )
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
 
   const puckRef = useRef<THREE.Mesh>(null)
   const shellsRef = useRef<THREE.InstancedMesh>(null)

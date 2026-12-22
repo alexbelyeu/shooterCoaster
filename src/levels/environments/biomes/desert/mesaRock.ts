@@ -9,8 +9,8 @@ const ROW = 9
 const TALUS_TOP = MESA_RINGS[1].y
 const BOULDERS = 12
 
-const SOFT = new THREE.Color(0x8e3f2a)
-const HARD = new THREE.Color(0xeab67e)
+export const SOFT = new THREE.Color(0x8e3f2a)
+export const HARD = new THREE.Color(0xeab67e)
 const TALUS = new THREE.Color(0xc4824f)
 const TOP = new THREE.Color(0xc98552)
 
@@ -65,18 +65,9 @@ export function buildMesaRock(seed = 23): THREE.BufferGeometry {
       col.push(c.r, c.g, c.b)
     }
   })
-  for (let k = 0; k + 1 < rows.length; k++) {
-    for (let i = 0; i < SIDES; i++) {
-      const p = k * SIDES + i
-      const q = k * SIDES + ((i + 1) % SIDES)
-      idx.push(p, p + SIDES, q, q, p + SIDES, q + SIDES)
-    }
-  }
+  stitchRings(idx, 0, rows.length, SIDES)
   const top = rows[rows.length - 1]
-  const centre = pos.length / 3
-  pos.push(top.ox, top.y, top.oz)
-  col.push(TOP.r, TOP.g, TOP.b)
-  for (let i = 0; i < SIDES; i++) idx.push(centre - SIDES + i, centre, centre - SIDES + ((i + 1) % SIDES))
+  capRing(pos, col, idx, top.ox, top.y, top.oz, TOP, SIDES)
 
   const block = new THREE.IcosahedronGeometry(1, 0)
   const m = new THREE.Matrix4()
@@ -92,22 +83,51 @@ export function buildMesaRock(seed = 23): THREE.BufferGeometry {
     // `MESA_FOOTPRINT` is what the track keeps clear of
     const r = Math.min(talusRadius(y, a) - size * 0.3, MESA_FOOTPRINT - s.x)
     m.compose(v.set(Math.cos(a) * r, y, Math.sin(a) * r), q.setFromEuler(e.set(rng(), rng() * 6, rng())), s)
-    c.copy(SOFT).lerp(HARD, rng() * 0.7)
-    const p = block.attributes.position
-    const base = pos.length / 3
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(m)
-      pos.push(v.x, v.y, v.z)
-      col.push(c.r, c.g, c.b)
-      idx.push(base + i)
-    }
+    pushBlock(pos, col, idx, block, m, c.copy(SOFT).lerp(HARD, rng() * 0.7))
   }
   block.dispose()
+  return toGeometry(pos, col, idx)
+}
 
+/** Closes the last ring of `sides` vertices with a flat fan around (x, y, z). */
+export function capRing(pos: number[], col: number[], idx: number[], x: number, y: number, z: number, c: THREE.Color, sides: number) {
+  const centre = pos.length / 3
+  pos.push(x, y, z)
+  col.push(c.r, c.g, c.b)
+  for (let i = 0; i < sides; i++) idx.push(centre - sides + i, centre, centre - sides + ((i + 1) % sides))
+}
+
+/** Joins `rows` rings of `sides` vertices, starting at vertex `base`, into a closed tube. */
+export function stitchRings(idx: number[], base: number, rows: number, sides: number) {
+  for (let k = 0; k + 1 < rows; k++) {
+    for (let i = 0; i < sides; i++) {
+      const p = base + k * sides + i
+      const q = base + k * sides + ((i + 1) % sides)
+      idx.push(p, p + sides, q, q, p + sides, q + sides)
+    }
+  }
+}
+
+const _v = new THREE.Vector3()
+
+/** Appends `block` (non-indexed) moved by `m`, in one colour: a fallen sandstone block. */
+export function pushBlock(pos: number[], col: number[], idx: number[], block: THREE.BufferGeometry, m: THREE.Matrix4, c: THREE.Color) {
+  const p = block.attributes.position
+  const base = pos.length / 3
+  for (let i = 0; i < p.count; i++) {
+    _v.fromBufferAttribute(p, i).applyMatrix4(m)
+    pos.push(_v.x, _v.y, _v.z)
+    col.push(c.r, c.g, c.b)
+    idx.push(base + i)
+  }
+}
+
+/** Without `idx`, each three vertices are a flat-shaded triangle. */
+export function toGeometry(pos: number[], col: number[], idx?: number[]): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  geo.setIndex(idx)
+  if (idx) geo.setIndex(idx)
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
   return geo

@@ -13,6 +13,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { CONE_FLOOD, volcanoBaseY } from './volcanoShared'
 import { PLUG, PLUG_AXIS, SEAM_COUNT, UNCORKED_LABEL, coneEntryT, dropFloorT, plugBlow, plugCentre, seamPoints, seamsOpen, type Uncorked } from './plug'
+import { feedbackSeconds, sceneSeconds } from '@/testing/e2eState'
 
 const seamId = (i: number) => `volcano-seam-${i}`
 
@@ -175,13 +176,13 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
         }
       }
       s.lastT = t
-    } else if (s.age >= 0 && phase === 'playing') s.age += delta * timeScale
+    } else if (s.age >= 0 && phase === 'playing') s.age += feedbackSeconds(delta) * timeScale
     const blown = s.age >= 0
     if (dome.current) dome.current.visible = !blown
     if (vent.current) vent.current.visible = blown
     CONE_FLOOD.uFlood.value = blown ? floodAt(s.age) * (s.byRider ? 1 : FLOOD.timerScale) : 0
     if (blown) return
-    const time = clock.elapsedTime
+    const time = sceneSeconds(clock.elapsedTime)
     for (let i = 0; i < SEAM_COUNT; i++) {
       const slit = slits.current[i]
       if (!slit) continue

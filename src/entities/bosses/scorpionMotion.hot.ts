@@ -58,6 +58,58 @@ export const STRIKE_WINDOW: ExposureWindow = {
  */
 export const STRIKE_HOLD = { ndc: 0.5, turn: 0.35, reperchS: 0.5, maxS: 2 } as const
 
+/** Where it plants its feet for a strike: [ahead, side] on the rider's look, side + to the right; `on` while planted. */
+export interface StrikePlant {
+  ahead: number
+  side: number
+  on: boolean
+}
+
+/** It steps this share of the way in from its side towards the rider's look as it plants. */
+export const PLANT_SIDE = 0.6
+
+/**
+ * Plants it for a strike (#2176) where the windup found it (`x`, `z`), on the look (`lookX`, `lookZ`, unit, flat) of a rider
+ * at `camX`, `camZ`, stepped `PLANT_SIDE` of the way in: held there on the look while it strikes, the struck tail stays in
+ * the middle of the frame, where scuttling on to its slot beside the ride carried it to the edge in a second.
+ */
+export function plantStrike(out: StrikePlant, camX: number, camZ: number, lookX: number, lookZ: number, x: number, z: number): void {
+  const dx = x - camX
+  const dz = z - camZ
+  out.ahead = dx * lookX + dz * lookZ
+  // Right of a heading (fx, fz) is (−fz, fx).
+  out.side = (dz * lookX - dx * lookZ) * PLANT_SIDE
+  out.on = true
+}
+
+/** Where `plant` stands for a rider at `camX`, `camZ` looking along `lookX`, `lookZ` now. */
+export function plantedAt(out: { x: number; z: number }, plant: StrikePlant, camX: number, camZ: number, lookX: number, lookZ: number): void {
+  out.x = camX + lookX * plant.ahead - lookZ * plant.side
+  out.z = camZ + lookZ * plant.ahead + lookX * plant.side
+}
+
+/** The look this far off the eased heading (a cosine) is a loop's flip, not a turn: a planted strike lets go. */
+const LOOP_FLIP = 0.5
+const _planted = { x: 0, z: 0 }
+
+/**
+ * Each frame of the fight on the sand: while it strikes (`strike`, its `strikeClock`; -1 with no fight), plants it where it
+ * stands (`x`, `z`) at the strike's start and lays `perch` on the plant for the rider's look (`lookX`, `lookZ`) now. False
+ * (and the plant let go) between strikes, on a loop's flip, or where the plant is on the track: its slots place it then.
+ */
+export function holdPlant(plant: StrikePlant, perch: Perch, input: PerchInput, strike: number, lookX: number, lookZ: number, x: number, z: number): boolean {
+  if (!inWindow(STRIKE_WINDOW, strike) || lookX * input.forwardX + lookZ * input.forwardZ < LOOP_FLIP) {
+    plant.on = false
+    return false
+  }
+  if (!plant.on) plantStrike(plant, input.camera.x, input.camera.z, lookX, lookZ, x, z)
+  plantedAt(_planted, plant, input.camera.x, input.camera.z, lookX, lookZ)
+  if (!perchClear(input, _planted.x, _planted.z)) return false
+  perch.x = _planted.x
+  perch.z = _planted.z
+  return true
+}
+
 /** The view's turn rate (rad/s), eased so one frame's jolt doesn't count. */
 export function easeTurn(turn: number, fromYaw: number, toYaw: number, dt: number): number {
   if (dt <= 0) return turn
@@ -110,6 +162,23 @@ export const SCORPION_RISE = {
   riseS: 0.9,
   sinkS: 1.5,
 } as const
+
+/** Bursting while the view is pitched down the last drop stood its claws at the top of the frame (#2176). */
+export const FIRST_RISE = { slope: -0.45, maxS: 0.6 } as const
+
+/** Its first burst waits, buried and shut, while the look is pitched (`lookSlope`) below `slope`, at most `maxS`. */
+export function firstRiseHeld(age: number, slope: number): boolean {
+  return age < FIRST_RISE.maxS && slope < FIRST_RISE.slope
+}
+
+export const STUB_STAND = { clear: 90, rearMax: 140 } as const
+
+/** The bare stub's body over `ground`, raised (at most `rearMax`) so its stinger stands `clear` over the sand under it (#2176: it sank into a dune flank); it stands at `x`, `z` facing yaw (`sin`, `cos`). */
+export function stubStand(ground: number, groundFn: (x: number, z: number) => number, x: number, z: number, sin: number, cos: number): number {
+  const [tailY, tailZ] = SCORPION_BODY.tailBase
+  const behind = groundFn(x + sin * tailZ, z + cos * tailZ)
+  return Math.max(ground, Math.min(behind + STUB_STAND.clear - tailY, ground + STUB_STAND.rearMax))
+}
 
 /** Where a ground boss may stand: [ahead, side] of the rider in preference order, on either side, and its footprint. */
 export interface PerchConfig {
@@ -334,6 +403,34 @@ export function footStep(out: FootStep, phase: number, leg: number, side: 1 | -1
   out.dz = -Math.cos(u) * G.step
   out.lift = Math.max(0, Math.sin(u)) * G.lift
   return out
+}
+
+/** How far its middle may sit below a crest under it. */
+const MAX_BELLY_DIP = 90
+
+/**
+ * Its body's height at `x`, `z` facing yaw (`sin`, `cos`), with `centre` the sand there: on the sand under its feet (each
+ * foot's into `footGround`), not on a crest under its middle (its belly may brush that); raised by `stubStand` for the bare stub.
+ */
+export function standGround(
+  footGround: Float32Array, step: FootStep, gait: number, groundFn: (x: number, z: number) => number,
+  x: number, z: number, sin: number, cos: number, centre: number, stub: boolean,
+): number {
+  const feet = SCORPION_BODY.feet
+  let sum = centre
+  for (let s = 0; s < 2; s++) {
+    const side = s === 0 ? 1 : -1
+    for (let leg = 0; leg < feet.length; leg++) {
+      footStep(step, gait, leg, side)
+      const lx = side * feet[leg][0]
+      const lz = feet[leg][1] + step.dz
+      const g = groundFn(x + lx * cos + lz * sin, z - lx * sin + lz * cos)
+      footGround[s * feet.length + leg] = g
+      sum += g
+    }
+  }
+  const ground = Math.max(sum / (2 * feet.length + 1), centre - MAX_BELLY_DIP)
+  return stub ? stubStand(ground, groundFn, x, z, sin, cos) : ground
 }
 
 /** Gait phase after moving `dist` in `dt` seconds. */

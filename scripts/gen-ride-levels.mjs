@@ -14,7 +14,9 @@ const KIT = { position: 0, up: 2 }
 /**
  * Each ride: its level, biome folder, track module and export, the generated module and its export, the decimals its control
  * points keep (`RidePrecision`), any climbable walls it ships and any other plain data its track module builds for the level
- * (`extra`: level 3's sea arch, which its `seaArch` mechanic stands). Level 6's hall is small, so it keeps 0.01 units (#866).
+ * (`extra`: level 3's sea arch, which its `seaArch` mechanic stands; with `build`, worked out from the shipped ride by that
+ * export of the track module: level 8's Guardian throat, so the boss's chunk needn't find it at load, #2151). Level 6's hall
+ * is small, so it keeps 0.01 units (#866).
  * `yaw` names the track module's export of the angle its ride is laid out turned by: its points pack in that frame (#864).
  */
 const RIDES = [
@@ -37,6 +39,10 @@ const RIDES = [
   {
     level: 'level8', biome: 'jungle', track: 'jungleTrack', from: 'JUNGLE_TRACK', file: 'jungleLevel', to: 'JUNGLE_LEVEL_TRACK', precision: KIT,
     walls: { module: 'walls', from: 'JUNGLE_WALLS', to: 'JUNGLE_LEVEL_WALLS' },
+    extra: {
+      from: 'JUNGLE_GUARDIAN_THROAT', build: 'shippedGuardianThroat', type: 'GuardianThroat', typeFrom: '@/entities/bosses/guardianThroat',
+      doc: "Where the Temple Guardian lays its head across this ride's rails (`guardianThroat`).",
+    },
   },
   { level: 'level9', biome: 'sky', track: 'skyTrack', from: 'SKY_TRACK', file: 'skyLevel', to: 'SKY_LEVEL_TRACK', precision: KIT },
   { level: 'level10', biome: 'mine', track: 'mineTrack', from: 'MINE_TRACK', file: 'mineLevel', to: 'MINE_LEVEL_TRACK', precision: KIT },
@@ -59,10 +65,10 @@ const biomes = '@/levels/environments/biomes'
 await build({
   stdin: {
     contents: [
-      "export { packPoints, roundNumbers } from '@/levels/rideData'",
+      "export { packPoints, roundNumbers, unpackPoints } from '@/levels/rideData'",
       ...rides.map((r) => `export { ${[r.from, r.yaw].filter(Boolean).join(', ')} } from '${biomes}/${r.biome}/${r.track}'`),
       ...rides.filter((r) => r.walls).map((r) => `export { ${r.walls.from} } from '${biomes}/${r.biome}/${r.walls.module}'`),
-      ...rides.filter((r) => r.extra).map((r) => `export { ${r.extra.from} } from '${biomes}/${r.biome}/${r.track}'`),
+      ...rides.filter((r) => r.extra).map((r) => `export { ${r.extra.build ?? r.extra.from} } from '${biomes}/${r.biome}/${r.track}'`),
     ].join('\n'),
     resolveDir: root,
     loader: 'ts',
@@ -76,18 +82,21 @@ await build({
 })
 const mod = await import(pathToFileURL(bundle).href)
 fs.rmSync(tmp, { recursive: true, force: true })
-const { packPoints, roundNumbers } = mod
+const { packPoints, roundNumbers, unpackPoints } = mod
 
 for (const ride of rides) {
   const track = mod[ride.from]
   const outFile = path.join(root, 'src/levels/environments/biomes', ride.biome, `${ride.file}.ts`)
   const rest = roundNumbers({ ...track, controlPoints: undefined })
+  const packed = packPoints(track.controlPoints, ride.precision, ride.yaw ? mod[ride.yaw] : 0)
+  // What the game rides: these very numbers, unpacked
+  const shipped = { ...rest, curve: 'spline', controlPoints: unpackPoints(packed) }
   const sources = ride.walls ? `${ride.track}.ts and ${ride.walls.module}.ts` : `${ride.track}.ts`
   const walls = ride.walls
     ? `\nexport const ${ride.walls.to}: readonly WallSurface[] = ${JSON.stringify(roundNumbers(mod[ride.walls.from]))}\n`
     : ''
   const extra = ride.extra
-    ? `\n/** ${ride.extra.doc} */\nexport const ${ride.extra.from}: ${ride.extra.type} = ${JSON.stringify(mod[ride.extra.from])}\n`
+    ? `\n/** ${ride.extra.doc} */\nexport const ${ride.extra.from}: ${ride.extra.type} = ${JSON.stringify(ride.extra.build ? mod[ride.extra.build](shipped) : mod[ride.extra.from])}\n`
     : ''
   const types = ['LevelRide', 'TrackParams', ...(ride.walls ? ['WallSurface'] : [])].sort()
   const extraType = ride.extra ? `\nimport type { ${ride.extra.type} } from '${ride.extra.typeFrom}'` : ''
@@ -100,7 +109,7 @@ import type { ${types.join(', ')} } from '@/types/level'${extraType}
 export const ${ride.to}: TrackParams = {
   ...${JSON.stringify(rest)},
   curve: 'spline',
-  controlPoints: unpackPoints(${JSON.stringify(packPoints(track.controlPoints, ride.precision, ride.yaw ? mod[ride.yaw] : 0))}),
+  controlPoints: unpackPoints(${JSON.stringify(packed)}),
 } as TrackParams
 ${walls}${extra}
 /** What ${ride.level} rides (\`LevelRide\`, #960). */

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useGameStore } from '@/store/useGameStore'
+import { BOSS_RUSH, GRAND_TOUR, useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { comboTime, gameTime } from '@/core/gameClock'
 import { FRENZY } from './comboTiers'
-import { COMBO_HOLD, resetComboRuntime, tickCombo } from './comboRuntime.hot'
+import { COMBO_HOLD, COMBO_LAPSES, breakCombo, resetComboRuntime, tickCombo } from './comboRuntime.hot'
 import { resetSlowMo, setTimeScaleOverride, tickSlowMo } from './slowMo.hot'
 
 // zustand's persist wants window.localStorage; a bare in-memory one is enough here.
@@ -86,6 +86,31 @@ describe('combo break', () => {
   })
 })
 
+describe('boss fight (#2170)', () => {
+  it("open weak point hits carry a 5× chain through a fight many windows long; a hit after it lapsed doesn't revive it", () => {
+    kills(16)
+    for (let i = 0; i < 40; i++) {
+      store().keepChain()
+      tick(0.4)
+    }
+    expect(store().combo.count).toBe(16)
+    expect(broken).not.toHaveBeenCalled()
+    tick(1.5)
+    store().keepChain()
+    expect(store().combo.count).toBe(0)
+  })
+
+  it('counts a lapse for the e2e hook, never a break by a hazard', () => {
+    const before = COMBO_LAPSES.count
+    kills(5)
+    breakCombo()
+    kills(5)
+    tick(2)
+    expect(COMBO_LAPSES.count).toBe(before + 1)
+    expect(broken).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('boss arrival (#2128)', () => {
   it('a chain survives a boss arrival longer than its window, and the window then runs on from where it stood', () => {
     kills(5)
@@ -123,6 +148,49 @@ describe('boss arrival (#2128)', () => {
     COMBO_HOLD.boss = true
     resetComboRuntime()
     expect(COMBO_HOLD.boss).toBe(false)
+  })
+})
+
+describe('boss defeat (#2253)', () => {
+  it('holds the chain for the rest of the run, and a later kill still links', () => {
+    kills(5)
+    COMBO_HOLD.won = true
+    for (let i = 0; i < 100; i++) tick(0.1)
+    expect(store().combo.count).toBe(5)
+    store().registerKill()
+    expect(store().combo.count).toBe(6)
+    expect(broken).not.toHaveBeenCalled()
+  })
+
+  it('lapses as ever before it', () => {
+    kills(5)
+    tick(2)
+    expect(store().combo.count).toBe(0)
+    expect(broken).toHaveBeenCalledOnce()
+  })
+
+  it('a bystander hit after it still breaks the chain', () => {
+    kills(5)
+    COMBO_HOLD.won = true
+    breakCombo()
+    expect(store().combo.count).toBe(0)
+    expect(broken).toHaveBeenCalledOnce()
+  })
+
+  it.each([['Boss Rush', BOSS_RUSH], ['Grand Tour', GRAND_TOUR]])('a %s stage starts with no chain and no hold from the last', (_name, mode) => {
+    store().startRun('level1', { mode })
+    kills(5)
+    COMBO_HOLD.won = true
+    store().setBoss({ name: 'Boss', hp: [1], maxHp: [1], defeated: false })
+    store().setBoss({ name: 'Boss', hp: [0], maxHp: [1], defeated: true })
+    store().endRun(40)
+    resetComboRuntime()
+    expect(store().runMode).toMatchObject({ mode: mode.mode, stage: 1 })
+    expect(store().combo.count).toBe(0)
+    expect(COMBO_HOLD.won).toBe(false)
+    kills(5)
+    tick(2)
+    expect(store().combo.count).toBe(0)
   })
 })
 

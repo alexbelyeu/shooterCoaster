@@ -51,8 +51,11 @@ const LIFT = { run: 700, topY: 300 } as const
 const CREST_RUN = 2 * SPACING
 /** The first drop, off the island's edge and into the cloud deck. */
 const DROP = { grade: 60 * DEG, top: 40, bottom: 400 } as const
-/** The dip's floor under the cloud sea's top, its run there, and the dark section's edge: the rails under `stormY` ride in the storm. */
-const DIP = { y: CLOUD_Y - 45, run: 4 * SPACING, stormY: CLOUD_Y + 150 } as const
+/**
+ * The dip's floor under the cloud sea's top, its run there, and the dark section's edges: the storm closes in from where the
+ * drop passes `enterY`, so the light changes all the way down (#2207), and lets the climb out go once it is over `stormY`.
+ */
+const DIP = { y: CLOUD_Y - 45, run: 4 * SPACING, enterY: CLOUD_Y + 450, stormY: CLOUD_Y + 150 } as const
 /** Climbing back out of the cloud deck north past `FALL_ISLE`'s waterfall, to `y` by `past` beyond it. */
 const CLIMB = { y: 130, past: 300 } as const
 /** The U-turn west onto the jump's line: two left corners. */
@@ -62,8 +65,11 @@ const JUMP = { booster: 10 * EYE, ramp: 12 * EYE, lead: 240 } as const
 const CREST = { rise: 40, crestRadius: 160, angle: 24 * DEG } as const
 /** The corkscrew round the mooring mast: its rails' height and length (one slow roll), its middle level with the mast, braked to from `slow` before it. */
 const CORK = { y: 170, length: 480, slow: 3 * SPACING } as const
-/** The helix down round Harbour Island's south-west, from `z`, ending heading east along its south shore. */
-const HELIX = { z: 680, radius: 280, turns: 1.25, drop: 60, bank: 30 * DEG } as const
+/**
+ * The helix down round Harbour Island's south-west, from `z`, ending heading east along its south shore. Banked 20°: at 30°
+ * the camera's lean held the horizon past 40° all through it, straight after the corkscrew's roll (#2177).
+ */
+const HELIX = { z: 680, radius: 280, turns: 1.25, drop: 60, bank: 20 * DEG } as const
 /** How hard the corkscrew's and the finale's brakes slow the car (units/s²): twice the ride's gravity. */
 const BRAKE_ACCEL = 2 * RIDE_V2_DEFAULTS.gravity
 /** The finale's height, eased into along its straight before the first break. */
@@ -167,10 +173,13 @@ export function buildSkyTrack(): SplineTrackParams {
   })
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
   // The dip under the cloud sea's top rides through a storm (#1175, #2100): the dark-section mechanism with the `storm` look, from
-  // the first control point under `DIP.stormY` to the last, the storm closing in and opening out over a quarter of it each way.
+  // the drop's first control point under `DIP.enterY` to the last under `DIP.stormY`, closing in and opening out over a quarter of the
+  // stretch under `DIP.stormY` each way, so it is full wherever the eye is under the cloud top.
   const under = points.flatMap((p, i) => (p.y < DIP.stormY ? [i] : []))
-  const storm = { from: share(under[0] - 1), to: share(under[under.length - 1] + 1) }
-  const darkSections = [{ ...storm, ramp: (storm.to - storm.from) / 4, flashReach: 100, look: 'storm' as const }]
+  let enter = under[0]
+  while (points[enter - 1].y < DIP.enterY) enter--
+  const storm = { from: share(enter - 1), to: share(under[under.length - 1] + 1) }
+  const darkSections = [{ ...storm, ramp: (storm.to - share(under[0] - 1)) / 4, flashReach: 100, look: 'storm' as const }]
   return {
     curve: 'spline',
     controlPoints: points,

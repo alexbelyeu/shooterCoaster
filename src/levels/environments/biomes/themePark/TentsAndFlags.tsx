@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import { type ThemeParkLayout, paletteColors } from './parkSpec'
 import StaticInstances from '../../shared/StaticInstances'
+import { useDispose } from '../../shared/useDispose'
 
 /** The park's tents and flag poles, four draw calls; the title park shares them (#493), sized by each placement's `scale`. */
 export default function TentsAndFlags({ layout }: { layout: Pick<ThemeParkLayout, 'tents' | 'flagPoles'> }) {
@@ -19,7 +20,7 @@ export default function TentsAndFlags({ layout }: { layout: Pick<ThemeParkLayout
     }),
     [],
   )
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
 
   const tentColors = useMemo(() => paletteColors(tents.map((t) => t.color)), [tents])
   const flagColors = useMemo(() => paletteColors(flagPoles.map((f) => f.color)), [flagPoles])

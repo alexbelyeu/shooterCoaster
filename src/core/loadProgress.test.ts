@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { loadFraction, loadStage, reportLoad, resetLoad, unloadLevel } from './loadProgress'
+import { beatLoad, loadFraction, loadMoves, loadStage, pendingStage, reportLoad, resetLoad, unloadLevel } from './loadProgress'
 
 describe('loadProgress', () => {
   beforeEach(() => resetLoad('level1'))
@@ -35,6 +35,24 @@ describe('loadProgress', () => {
     expect(loadFraction()).toBe(0)
     reportLoad('level1', 'scene', 1)
     expect(loadStage('scene')).toBe(1)
+  })
+
+  it('moves on a stage going forward or a beat of the loading level, and on nothing else', () => {
+    const from = loadMoves()
+    reportLoad('level1', 'shaders', 0.5)
+    beatLoad('level1')
+    expect(loadMoves()).toBe(from + 2)
+    reportLoad('level1', 'shaders', 0.5)
+    reportLoad('level2', 'shaders', 1)
+    beatLoad('level2')
+    expect(loadMoves()).toBe(from + 2)
+  })
+
+  it('waits on the first stage not done, less the skipped one', () => {
+    expect(pendingStage()).toBe('chunk')
+    for (const stage of ['chunk', 'scene', 'shaders'] as const) reportLoad('level1', stage, 1)
+    expect(pendingStage()).toBe('audio')
+    expect(pendingStage('audio')).toBeNull()
   })
 
   it('counts a skipped stage as done', () => {

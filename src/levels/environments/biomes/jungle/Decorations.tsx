@@ -1,10 +1,10 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { scatterNearTrack, settleOnGround, trackExtent } from '@/levels/environments/shared/trackScatter'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
-import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, pose, vec } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
 import { onTemple, ruinsByTheRide, STAIR_RUN, undergrowth, vineGates } from './jungleLayout'
@@ -24,6 +24,7 @@ import {
   vinesGeometry,
 } from './jungleProps'
 import { JUNGLE_LEVEL_WALLS } from './jungleLevel'
+import { useDispose } from '../../shared/useDispose'
 
 /** A broken column, unit radius and about four high: a mossy drum on a plinth, its top snapped off at a slant. */
 function columnGeometry(): THREE.BufferGeometry {
@@ -62,7 +63,7 @@ function ruinWallsGeometry(groundFn: HeightFunction): THREE.BufferGeometry {
     if (!wall.id.startsWith('ruin')) continue
     const { origin: o, right: r, up: u, width, height } = wall
     const out = new THREE.Vector3(r.y * u.z - r.z * u.y, r.z * u.x - r.x * u.z, r.x * u.y - r.y * u.x)
-    basis.makeBasis(new THREE.Vector3(r.x, r.y, r.z), new THREE.Vector3(u.x, u.y, u.z), out).setPosition(o.x, o.y, o.z)
+    basis.makeBasis(vec(r), vec(u), out).setPosition(vec(o))
     const w = width / stacks
     for (let k = 0; k < stacks; k++) {
       let low = o.y
@@ -172,18 +173,9 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     }
   }, [groundFn, track])
 
-  useEffect(
-    () => () => {
-      for (const g of Object.values(geos)) g.dispose()
-      stone.dispose()
-      leaves.dispose()
-      fronds.dispose()
-    },
-    [geos, stone, leaves, fronds],
-  )
-  useEffect(() => () => vines.dispose(), [vines])
+  useDispose(geos, stone, leaves, fronds, vines)
   const ruinWalls = useMemo(() => ruinWallsGeometry(groundFn), [groundFn])
-  useEffect(() => () => ruinWalls.dispose(), [ruinWalls])
+  useDispose(ruinWalls)
 
   return (
     <>

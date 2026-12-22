@@ -38,3 +38,16 @@ export function divingY(y: number, surfaceY: number, sunk: number): number {
 export function fleeSeenAt(seenAt: number, time: number, stay: number): number {
   return Math.min(seenAt < 0 ? time : seenAt, time - stay)
 }
+
+/**
+ * Where a shark swims (#2171): at the surface (`surfaceY`) while the rider is above the sea, down at the rider's eye
+ * (`eyeY`) while the car runs the glass tunnel under it. A shark at the surface then stood behind the sea's underside, and
+ * the tunnel's shoals were never shootable (the 21 Dec review: hidden 7-10 from 15 s to 18 s). `y` eases there at
+ * `SWIM_DEPTH_RATE` a second, so a shark glides down as the car splashes in and back up as it climbs out.
+ */
+export const SWIM_DEPTH_RATE = 1.5
+
+export function swimDepthY(y: number, eyeY: number, surfaceY: number, waterY: number, delta: number): number {
+  const target = eyeY < waterY ? eyeY : surfaceY
+  return y + (target - y) * Math.min(1, delta * SWIM_DEPTH_RATE)
+}

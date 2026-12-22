@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { ARCH_BOARD_DEPTH, ARCH_BOARD_HEIGHT, ARCH_BOARD_WIDTH, type Arch } from './parkSpec'
+import { useDispose } from '../../shared/useDispose'
 
 const TITLE = 'SHOOTER COASTER'
 /** Lobster comes from global.css; until it loads (or if it never does) the canvas uses a system face. */
@@ -73,18 +74,7 @@ export default function EntranceArch({ arch }: { arch: Arch }) {
     }
   }, [assets])
 
-  useEffect(() => {
-    return () => {
-      assets.texture.dispose()
-      assets.face.dispose()
-      assets.trim.dispose()
-      assets.board.dispose()
-      assets.post.dispose()
-      assets.postMat.dispose()
-      assets.finial.dispose()
-      assets.finialMat.dispose()
-    }
-  }, [assets])
+  useDispose(assets)
 
   const postY = arch.groundY - 2 + arch.postHeight / 2 - arch.y
   const topY = arch.groundY - 2 + arch.postHeight - arch.y

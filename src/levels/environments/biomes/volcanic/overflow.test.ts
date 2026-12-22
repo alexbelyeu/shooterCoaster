@@ -11,7 +11,7 @@ import { placeTrees } from '../../shared/treePlacement'
 import { TREES } from './config'
 import { VOLCANO_BASE_Y } from './infernoTrack'
 import { dropFloorT } from './plug'
-import { OVERFLOW, overflowFloor, overflowLevel, overflowReaches, skimValleys, treeCatches } from './overflow'
+import { OVERFLOW, calderaGlow, overflowFloor, overflowLevel, overflowReaches, skimValleys, treeCatches } from './overflow'
 import { createOverflowFlows, createOverflowSheet } from './overflowGeometry'
 
 const track = shippedLevel('level5').track
@@ -101,5 +101,15 @@ describe("level 5's Overflow (#1386)", () => {
     sheet.dispose()
     expect(cells).toBeGreaterThan(100)
     expect(cells).toBeLessThan(0.5 * (side - 1) ** 2)
+  })
+})
+
+describe('the caldera glow (#2098)', () => {
+  it('is dark before the lava rises, rises with the lake and is whole when the Titan rises out of it', () => {
+    expect(calderaGlow(0)).toBe(0)
+    expect(calderaGlow(OVERFLOW.from)).toBe(0)
+    expect(calderaGlow(OVERFLOW.to)).toBeCloseTo(1, 9)
+    expect(calderaGlow(OVERFLOW.to + 20)).toBeCloseTo(1, 9)
+    for (let t = OVERFLOW.from; t < OVERFLOW.to; t += 1) expect(calderaGlow(t + 1)).toBeGreaterThan(calderaGlow(t))
   })
 })

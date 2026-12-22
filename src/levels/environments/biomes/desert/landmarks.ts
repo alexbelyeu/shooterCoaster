@@ -3,10 +3,10 @@ import { ARCH_REACH, type ArchConfig, PYRAMID_LAYER_HEIGHT, PYRAMID_REACH } from
 /** Fixed desert landmarks, shared by Features (to draw them) and the layout (to keep clear of them). */
 
 export const ARCHES: readonly ArchConfig[] = [
-  { pos: [1200, 0, -400], rotY: 0.3, scale: 1.0 },
-  { pos: [-1000, 0, 800], rotY: 1.5, scale: 0.85 },
-  { pos: [600, 0, 1400], rotY: 2.8, scale: 1.15 },
-  { pos: [-1400, 0, -600], rotY: 4.2, scale: 0.9 },
+  { x: 1200, y: 0, z: -400, yaw: 0.3, scale: 1.0 },
+  { x: -1000, y: 0, z: 800, yaw: 1.5, scale: 0.85 },
+  { x: 600, y: 0, z: 1400, yaw: 2.8, scale: 1.15 },
+  { x: -1400, y: 0, z: -600, yaw: 4.2, scale: 0.9 },
 ]
 
 /** The Pyramid, turned (`yaw`) to face the middle of the level square on, where the ride (#864) comes at its doorway from. */
@@ -35,5 +35,5 @@ export const CANYON_MESAS: readonly { x: number; z: number }[] = [-1, 1].map((si
 /** Circles (XZ) that mesas and dust devils stay out of. */
 export const LANDMARK_FOOTPRINTS: readonly { x: number; z: number; r: number }[] = [
   { x: PYRAMID.x, z: PYRAMID.z, r: PYRAMID_REACH },
-  ...ARCHES.map((a) => ({ x: a.pos[0], z: a.pos[2], r: ARCH_REACH * a.scale })),
+  ...ARCHES.map((a) => ({ x: a.x, z: a.z, r: ARCH_REACH * a.scale })),
 ]

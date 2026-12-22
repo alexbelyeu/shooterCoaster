@@ -20,3 +20,6 @@ export function yawScaleMatrix(pos: { x: number; y: number; z: number }, yaw: nu
     _s.set(scale, scale, scale),
   )
 }
+
+/** Rotation for `pose`: lying flat on the ground, face up, turned `yaw` about the vertical. */
+export const flatOnGround = (yaw: number): [number, number, number] => [-Math.PI / 2, 0, yaw]

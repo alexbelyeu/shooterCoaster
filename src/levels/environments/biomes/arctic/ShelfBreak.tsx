@@ -42,20 +42,21 @@ const fragmentShader = /* glsl */ `
   varying vec2 vWorld;
   #include <fog_pars_fragment>
 
+  // Along the leg from a to b, signed distance off it, distance to it squared, and its length.
+  vec4 onLeg(vec2 p, vec2 a, vec2 b) {
+    vec2 d = b - a;
+    float l = length(d);
+    d /= l;
+    float t = clamp(dot(p - a, d), 0.0, l);
+    vec2 o = p - (a + d * t);
+    return vec4(t, d.x * o.y - d.y * o.x, dot(o, o), l);
+  }
+
   // Along the path (units from uA) and signed distance off it.
   vec2 onPath(vec2 p) {
-    vec2 d1 = uB - uA;
-    float l1 = length(d1);
-    d1 /= l1;
-    float a1 = clamp(dot(p - uA, d1), 0.0, l1);
-    vec2 o1 = p - (uA + d1 * a1);
-    vec2 d2 = uC - uB;
-    float l2 = length(d2);
-    d2 /= l2;
-    float a2 = clamp(dot(p - uB, d2), 0.0, l2);
-    vec2 o2 = p - (uB + d2 * a2);
-    if (dot(o1, o1) < dot(o2, o2)) return vec2(a1, d1.x * o1.y - d1.y * o1.x);
-    return vec2(l1 + a2, d2.x * o2.y - d2.y * o2.x);
+    vec4 e = onLeg(p, uA, uB);
+    vec4 f = onLeg(p, uB, uC);
+    return e.z < f.z ? e.xy : vec2(e.w + f.x, f.y);
   }
 
   void main() {
@@ -167,7 +168,7 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
     const { pose, dummy } = state
     for (let i = 0; i < floes.length; i++) {
       floePose(floes[i], t, pose)
-      dummy.position.set(pose.x, pose.y, pose.z)
+      dummy.position.copy(pose)
       dummy.rotation.set(pose.tiltX, pose.yaw, pose.tiltZ)
       dummy.scale.set(pose.scale, 1, pose.scale)
       dummy.updateMatrix()

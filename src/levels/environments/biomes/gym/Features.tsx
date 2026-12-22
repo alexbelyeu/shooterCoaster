@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
@@ -10,6 +10,7 @@ import TheCatch from './TheCatch'
 import { withHallGrime, withHoldChalk } from './grimeShader'
 import { buildHall, holdGeometry } from './hallGeometry'
 import { gymShadowCasters } from './shadows'
+import { useDispose } from '../../shared/useDispose'
 
 /** Light fittings and daylit windows: unlit and over 1, so Bloom picks them up. */
 const LIGHT_BOOST = 1.6
@@ -37,16 +38,7 @@ export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeatures
     [],
   )
   const holdShape = useMemo(holdGeometry, [])
-  useEffect(
-    () => () => {
-      hall.solid.dispose()
-      hall.light.dispose()
-      hall.glass.dispose()
-    },
-    [hall],
-  )
-  useEffect(() => () => Object.values(materials).forEach((m) => m.dispose()), [materials])
-  useEffect(() => () => holdShape.dispose(), [holdShape])
+  useDispose(hall, materials, holdShape)
 
   return (
     <>

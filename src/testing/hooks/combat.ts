@@ -11,6 +11,7 @@ import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flas
 import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
 import { fireAtNDC, showShotAtNDC } from '@/combat/useShooting'
 import { eventBus } from '@/core/EventBus'
+import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { comboTime, gameTime } from '@/core/gameClock'
 import { getPointerState } from '@/input/pointerInput'
 import { getLevelConfig } from '@/levels/LevelRegistry'
@@ -18,7 +19,9 @@ import { FULL_CHARGE } from '@/levels/jellyCharge'
 import { BYSTANDER_PENALTY } from '@/levels/scoring'
 import { targetsHit, useGameStore } from '@/store/useGameStore'
 import * as THREE from 'three'
-import { belayHunting, countsInTally, e2eBullets, e2eFreeze, runTally } from '../e2eState'
+import { COMBO_LAPSES } from '@/combat/comboRuntime.hot'
+import { belayHunting, countsInTally, e2eBoss, e2eBullets, e2eFreeze, runTally } from '../e2eState'
+import { chainAtRisk } from '../chainKeeper'
 import { _aim, _v, _w, isBonus, isBossTarget, isLive, isMounted, onScreenNDC, probe, modelPlayer } from './shared'
 import { readSight } from './sight'
 import { defineHook } from './defineHook'
@@ -86,6 +89,8 @@ export interface SCTestStats {
   targetsHit: number
   totalEnemies: number
   combo: number
+  /** Chains lapsed this page (`COMBO_LAPSES`, #2170): a fall in `combo` without one is a hazard's break. */
+  comboLapses: number
   timeRemaining: number
   phase: string
   liveEnemies: number
@@ -168,11 +173,18 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   if (useGameStore.getState().phase !== 'playing') return
   const shootable = new Set(readSight().ids)
   camera.getWorldPosition(_w)
-  const victims = getCollisionTargets()
+  const nearest = getCollisionTargets()
     .filter((t) => shootable.has(t.id))
     .map((t) => ({ t, d: t.getPosition().distanceToSquared(_w) }))
     .sort((a, b) => a.d - b.d)
-    .slice(0, due)
+  // A 2×+ chain about to lapse (#2182): the nearest open boss weak point takes the first hit, which keeps the chain (#2170).
+  const { combo } = useGameStore.getState()
+  if (chainAtRisk(combo.count, comboTime() - combo.lastKillTime, rate)) {
+    const retracted = e2eBoss.handle?.state().retracted
+    const open = nearest.findIndex(({ t }) => isBossTarget(t) && !retracted?.has(t.id.slice(t.id.lastIndexOf(':') + 1)))
+    if (open > 0) nearest.unshift(...nearest.splice(open, 1))
+  }
+  const victims = nearest.slice(0, due)
   if (!victims.length) return
   // The shot's look only: a real bullet, throttled on wall-clock time, would land extra hits
   // that depend on the runner's speed. processHit is the one path that hits here.
@@ -245,6 +257,13 @@ export default defineHook({
       const { score, multiplier, bossPart, label } = e as EnemyKilledEvent
       runTally.basePoints += score / multiplier
       tallyScore(bossPart ? 'boss' : label ?? 'kills', score / multiplier)
+      tallyScore('combo', score - score / multiplier)
+    })
+    // A boss hit's share of its part's points (#2252); a part's break is its kill's, above.
+    eventBus.on('boss:hit', (e: unknown) => {
+      const { score, multiplier } = e as BossHitEvent
+      runTally.basePoints += score / multiplier
+      tallyScore('boss', score / multiplier)
       tallyScore('combo', score - score / multiplier)
     })
     eventBus.on(STATUE_SHATTERED_EVENT, (e: unknown) => tallyScore('shatter', (e as StatueShatteredEvent).score))
@@ -325,6 +344,7 @@ export default defineHook({
           targetsHit: targetsHit(s),
           totalEnemies: s.totalEnemies,
           combo: s.combo.count,
+          comboLapses: COMBO_LAPSES.count,
           timeRemaining: s.timeRemaining,
           phase: s.phase,
           liveEnemies,

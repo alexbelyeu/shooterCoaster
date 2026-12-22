@@ -18,7 +18,10 @@ chunk; the idea backlog, emptied again in week 6, is rewritten); v8 on 2026-12-0
 levels, #1728–#1736, leads week 8: finish what exists before more set pieces (#1347); level 9's boss becomes the
 Kite Fortress, #1755; every level's score in one band, #1746); v9 on 2026-12-14 (week 8 stalled at the merge
 gate: every PR's CI cancelled from outside the repo since 11 Dec (#1829), so week 9 lands the ~16 finished PRs
-before any new set piece; three world-chunk budgets settled; the idea backlog, all shipped, is rewritten).
+before any new set piece; three world-chunk budgets settled; the idea backlog, all shipped, is rewritten); v10 on
+2026-12-21 (the gate cleared and ~200 PRs landed: M4 is a release candidate waiting on Alex's sign-off, #2203; **M5
+"Ready to show"** opens with the first public post, a first run that earns a star (#2206) and phones from real data;
+no budget raises while #2204 makes room).
 Rewritten or amended weekly; direction changes are logged in DECISIONS.md._
 
 ## Elevator pitch
@@ -77,10 +80,11 @@ code-generated, flat-shaded, saturated look:
 - **Per-frame budget**: ≤ 250 draw calls, ≤ 250k triangles per level on the smoke
   test; no per-frame allocations in hot paths; everything created is disposed.
 - **Bundle**: `budgets.json` is a ceiling, not a target: 321 KB startup, 260 KB largest chunk, and since #1509
-  a budget where each cost lands: every world's own chunk (`worldChunkGzipKB`, 16–50 KB gz), the shared code
-  every level loads (`sharedJsGzipKB`, 514), and the total (783) as their sum. A world loads in its own chunk
-  (~8–20 KB gz for an outdoor world, 39 for the gym) with its own enemies and boss (#1188), and never adds to
-  startup; a set piece that stays in its world spends only that world's room.
+  a budget where each cost lands: every world's own chunk (`worldChunkGzipKB`, 25–51 KB gz on 21 Dec), the shared
+  code every level loads (`sharedJsGzipKB`, 528), and the total (836) as their sum. A world loads in its own chunk
+  with its own enemies, boss and score (#1188, #1682), and never adds to startup; a set piece that stays in its
+  world spends only that world's room. Since 21 Dec a polish PR pays for its bytes by trimming; #2204 makes room
+  and lowers the ceilings (decision 2026-12-21).
 - **The ride is a thrill** (`docs/RIDE-KIT.md`): every level's ride is a storyboard with a start, a drop,
   airtime, a near miss and an ending, inside the comfort limits (`rideComfort.ts`).
 
@@ -191,6 +195,17 @@ lands those before anything new** (decision 2026-12-14). Left for M4 after that:
 (#1756), levels 8–10 on the pacing targets (#1345, #1504), the sea that reads as water (#1748), Alex's theme picks
 for levels 8–10 (#1436), and the phone frame data (telemetry still waits on Alex's migrations).
 
+**Status 2026-12-21 (week 9 done, ~2½ weeks left): a release candidate.** The merge gate cleared on 16 Dec (#1829)
+and ~200 PRs landed: every 7 Dec note on `main`; level 9's **Kite Fortress** and level 10's **Mine Wyrm** as their
+bosses, seen whole and beatable by a 2 hits/s player; the Maelstrom and a Kraken always in view; Echo without strobes;
+levels 8–10 on the pacing targets; a sea that reads as water, sandstone mesas, the caldera, a cave you can see; a
+fairground station at GO; world cue sets; the Daily Run over all ten worlds from 1 Jan; a boss fight never breaks the
+chain. The Director's playtest passes the ride step on all ten levels. What M4 still needs is **Alex's** (#2203): his
+replay verdict, theme picks for levels 8–10 (#1436), and the telemetry migrations. If those migrations haven't run by
+7 Jan, the phone criterion moves to M5. The studio's part this week is polish the playtest found (#2205 level 6's
+empty opening, #2207 level 9's white-out, #2208 level 1's plain box, #2209 level 2's canyon walls), room in the
+bundle (#2204), and the last ride-review follow-ups (#2176, #2177, #2185, #2192, #2200).
+
 Exit criteria:
 - **Ten levels**, each at the quality bar above (its own silhouette, palette, sky, landmark, enemies
   drawn to `docs/art/ENEMIES.md`, a set-piece, a boss finale, its own theme Alex picked), all on the
@@ -208,17 +223,38 @@ Exit criteria:
   mid-range phone at dpr 1.5 from real telemetry (once Alex's telemetry migration runs), WebGPU only
   on real data (the capability event shipped, #851) and behind a flag (rule 7).
 
+### M5 — "Ready to show" (from 21 Dec, due 31 Jan; GitHub milestone 4)
+
+M4 makes ten worlds at the bar. M5 makes the game ready for strangers, then shows it: Alex's rule (#610) is no public
+post before the game is AAA, and the W50 numbers show what strangers do today: they finish runs (61 % of starts) but
+23 of 28 finishes earn no star, and some leave on the loading screen or in the intro.
+
+Exit criteria:
+- **Alex's M4 sign-off** (#2203): every playtest issue (#1728–#1736, #1887) closed by him or its notes done.
+- **A first run earns a star** on every level, and the results say how far the next star is (#2206); the weekly
+  metrics show most real completes at 1★ or better.
+- **The first 30 seconds of a stranger's visit**: from the link to the first kill with no blank screen, no
+  unexplained wait and no text to read first, on a desktop and on a phone; measured by the smoke, not judged.
+- **Phones from real data**: 60 fps on a 2020 mid-range phone at dpr 1.5 from telemetry (moved from M4 if the
+  migrations haven't run by 7 Jan), and no level over the phone frame budget in `studio-health`.
+- **The first public post** (the three.js Showcase draft from #102, refreshed by the Marketer), placed by Alex, with its
+  `/go/` link measured in the weekly metrics.
+- Carried: WebGPU only on real data and behind a flag; Swallowed's maw (#2130, parked from M4).
+
 ## Idea backlog (pre-approved; builders may pull from the top when `agent:ready` is empty)
 
 Ranked. Each must still be filed as an issue by whoever picks it up, following the
 issue contract in PROTOCOL.md, with the milestone set. Items filed as issues are not
-repeated here. Rewritten 2026-12-14: the last list had all shipped (comfort options #1286 and reduced camera motion
-#1823, positional kills, the Grand Tour, Hidden Gold #1304). While builders keep one open PR per level (decision
-2026-12-07), prefer items that touch no level's own files.
+repeated here. Rewritten 2026-12-21: the last list's "Night Rides for levels 8 and 9" had already shipped (#1298).
+While builders keep one open PR per level (decision 2026-12-07), prefer items that touch no level's own files.
 
-1. **Night Rides for levels 8 and 9** — the jungle by moonlight and the harbour at dusk, as levels 1–6 have them
-   (levels 7 and 10 are dark already); each still readable by the quality bar's night rule.
-2. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
+1. **First-visit flow timed in the smoke** (M5) — link → title → first kill on desktop and phone as a measured step
+   with a budget in `budgets.json` (Director sets the number), and a report line; the first 30 seconds criterion's gate.
+2. **A level-select card that sells each world** (M5) — the card shows the world's own 10 s frame (pre-rendered at
+   build time like the poster, #376) and its best stars, so a stranger picks by the look.
+3. **Results that celebrate** (M5) — a new best, a first star and a first 3★ each get their own moment on the results
+   screen (fanfare from the world's cue set, the prize from item 1), within the results' reveal timing (#2062).
+4. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
    hold 250 draws by batching alone.
 
 Not doing (from the slop-newyork review, #126): unpinned three.js from a CDN,

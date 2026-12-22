@@ -8,6 +8,7 @@ import type { MechanicProps } from '@/levels/levelMechanics'
 import { levelWeather } from '../../shared/weatherPulse'
 import { HABOOB, duskBlend, wallDistance, wallHeight, wallOpacity } from './haboob.hot'
 import { PYRAMID, RIDE_FRAME } from './landmarks'
+import { useDispose } from '../../shared/useDispose'
 
 /** The curtain's half width across the ride's frame, and how much further away its ends bow (a front seen as an arc). */
 const HALF_WIDTH = 14000
@@ -144,8 +145,7 @@ function Storm({ insideAt, horizon, day }: { insideAt: number; horizon: number; 
     return g
   }, [geometry, materials])
 
-  useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(() => () => materials.forEach((m) => m.dispose()), [materials])
+  useDispose(geometry, materials)
   useEffect(
     () => () => {
       DUSK.value = 0

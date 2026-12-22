@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { CLOUD_Y } from './config'
 import { GROUND, GROUND_SITE, paintGroundBelow } from './groundBelow'
+import { patchShader } from '../../shared/patchShader'
 
 /**
  * The scene fog reaches the ground at this share of its real depth: two kilometres down and more it would be all haze,
@@ -25,13 +26,9 @@ const GroundBelow = forwardRef<THREE.Mesh, { night: boolean }>(function GroundBe
     map.anisotropy = 4
     map.needsUpdate = true
     const material = new THREE.MeshBasicMaterial({ map })
-    material.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        '#include <fog_vertex>',
-        `#include <fog_vertex>\n#ifdef USE_FOG\n  vFogDepth *= ${HAZE_DEPTH.toFixed(2)};\n#endif`,
-      )
-    }
-    material.customProgramCacheKey = () => 'sky-ground-below'
+    patchShader(material, 'sky-ground-below', {}, {
+      fog_vertex: `#ifdef USE_FOG\n  vFogDepth *= ${HAZE_DEPTH.toFixed(2)};\n#endif`,
+    })
     const geometry = new THREE.PlaneGeometry(GROUND.size, GROUND.size)
     geometry.rotateX(-Math.PI / 2)
     return { map, material, geometry }

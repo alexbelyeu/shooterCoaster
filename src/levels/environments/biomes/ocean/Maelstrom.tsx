@@ -11,6 +11,9 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
 import { FUNNEL, funnelDepth, funnelRadius, maelstromOpen, maelstromSite, type MaelstromSpec } from './maelstrom'
 import { MAELSTROM_NOW } from './maelstromNow'
+import { useDispose } from '../../shared/useDispose'
+import { feedbackSeconds, sceneSeconds } from '@/testing/e2eState'
+import { patchShader } from '../../shared/patchShader'
 
 /** Rings from the eye to the rim (closer together at the eye, where the wall is steep) and segments round it. */
 const RINGS = 24
@@ -149,17 +152,14 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
       uWreck: { value: new THREE.Color(WRECK) },
     }
     const material = new THREE.MeshLambertMaterial()
-    material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, uniforms)
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${vertexHead}`)
-        .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${normalFunnel}`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\n${vertexFunnel}`)
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${fragmentHead}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>\n${fragmentFunnel}`)
-    }
-    material.customProgramCacheKey = () => 'ocean-maelstrom'
+    patchShader(material, 'ocean-maelstrom', uniforms, {
+      common: vertexHead,
+      beginnormal_vertex: normalFunnel,
+      begin_vertex: vertexFunnel,
+    }, {
+      common: fragmentHead,
+      color_fragment: fragmentFunnel,
+    })
     return { material, uniforms }
   }, [])
   const sprayGeometry = useMemo(createSprayGeometry, [])
@@ -171,27 +171,20 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
       depthWrite: false,
       side: THREE.DoubleSide,
     })
-    spray.onBeforeCompile = (shader) => {
-      shader.uniforms.uTime = uniforms.uTime
-      shader.uniforms.uOpen = uniforms.uOpen
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${sprayVertexHead}`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\n${sprayVertex}`)
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${sprayFragmentHead}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>\n${sprayFragment}`)
-    }
-    spray.customProgramCacheKey = () => 'ocean-maelstrom-spray'
+    patchShader(spray, 'ocean-maelstrom-spray', { uTime: uniforms.uTime, uOpen: uniforms.uOpen }, {
+      common: sprayVertexHead,
+      begin_vertex: sprayVertex,
+    }, {
+      common: sprayFragmentHead,
+      color_fragment: sprayFragment,
+    })
     return spray
   }, [uniforms])
   const meshRef = useRef<THREE.Mesh>(null)
   const sprayRef = useRef<THREE.Mesh>(null)
   const fill = useRef(0)
 
-  useEffect(() => () => geometry.dispose(), [geometry])
-  useEffect(() => () => material.dispose(), [material])
-  useEffect(() => () => sprayGeometry.dispose(), [sprayGeometry])
-  useEffect(() => () => sprayMaterial.dispose(), [sprayMaterial])
+  useDispose(geometry, material, sprayGeometry, sprayMaterial)
   useEffect(
     () => () => {
       WATER_HOLE.value.set(0, 0, 0)
@@ -211,7 +204,7 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
     const radius = funnelRadius(open)
     // A new run (Replay) starts shut, with no Kraken in it yet.
     if (open <= 0) MAELSTROM_NOW.risen = false
-    fill.current = MAELSTROM_NOW.risen ? Math.min(1, fill.current + delta / FUNNEL.fillSeconds) : 0
+    fill.current = MAELSTROM_NOW.risen ? Math.min(1, fill.current + feedbackSeconds(delta) / FUNNEL.fillSeconds) : 0
     const depth = funnelDepth(open, fill.current)
     MAELSTROM_NOW.x = site.x
     MAELSTROM_NOW.z = site.z
@@ -229,7 +222,7 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
     spray.scale.set(radius * FUNNEL.hole, FUNNEL.spray * (0.4 + 0.6 * open), radius * FUNNEL.hole)
     uniforms.uOpen.value = open
     uniforms.uDepth.value = depth
-    uniforms.uTime.value = clock.elapsedTime
+    uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   return (

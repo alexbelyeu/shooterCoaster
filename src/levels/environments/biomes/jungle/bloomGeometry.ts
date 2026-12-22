@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { vec } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { LEAF, type Arch, type Flower } from './bloom'
 
@@ -39,8 +40,6 @@ function builder() {
   }
 }
 
-const v = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z)
-
 function ring(at: THREE.Vector3, u: THREE.Vector3, w: THREE.Vector3, r: number): THREE.Vector3[] {
   return Array.from({ length: SIDES }, (_, k) => {
     const a = (k / SIDES) * Math.PI * 2
@@ -54,8 +53,8 @@ function addArch(b: Builder, arch: Arch, rng: () => number) {
   for (let i = 1; i < n; i++) {
     const footward = arch.grow[i - 1] <= arch.grow[i] ? i - 1 : i
     const crownward = footward === i ? i - 1 : i
-    const from = v(arch.points[footward])
-    const to = v(arch.points[crownward])
+    const from = vec(arch.points[footward])
+    const to = vec(arch.points[crownward])
     const axis = to.clone().sub(from).normalize()
     const u = new THREE.Vector3(0, 1, 0).cross(axis)
     if (u.lengthSq() < 1e-6) u.set(1, 0, 0)
@@ -88,7 +87,7 @@ function addArch(b: Builder, arch: Arch, rng: () => number) {
 /** A flower the size of the car: six petals cupped up round a heart of stamens, two leaves under it, opening from its base. */
 function addFlower(b: Builder, f: Flower) {
   const s = f.scale
-  const base = v(f)
+  const base = vec(f)
   const heart = base.clone().add(new THREE.Vector3(0, 0.22 * s, 0))
   const petal = PETALS[Math.floor(Math.abs(f.x * 0.37 + f.z * 0.11)) % PETALS.length]
   const at = (angle: number, r: number, y: number) =>

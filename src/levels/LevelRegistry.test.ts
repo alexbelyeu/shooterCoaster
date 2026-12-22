@@ -18,6 +18,7 @@ import { shippedLevels } from './shippedLevels'
 import { thunderheadBonus } from '@/entities/enemies/puffMerge'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
+import { COMBO_TIERS } from '@/combat/comboTiers'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideModel } from '@/track/ridePhysics'
 import { planDistance } from '@/track/rideV2.hot'
@@ -42,6 +43,7 @@ const expectedMaxScore = (l: LevelConfig) =>
   // Level 10's Singing Geode (#1413, `mechanics.singingGeode`).
   (l.mechanics?.singingGeode ? GEODE_SINGS.score : 0)
 
+const TOP_MULTIPLIER = COMBO_TIERS[COMBO_TIERS.length - 1].multiplier
 describe('LevelRegistry', () => {
   it('has unique ids and unique, ascending order values', () => {
     const ids = levels.map((l) => l.id)
@@ -98,16 +100,16 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 5426, Yeti 3340, Magma Titan 3926, Medusa 3998, Helicopter 3790, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
+  it('the finales and maxScores: Blimp 3749, Giant Scorpion 3705, Kraken 4958, Yeti 3340, Magma Titan 3818, Medusa 3971, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 3749],
       ['level2', 'giantScorpion', 3705],
-      ['level3', 'kraken', 5426],
+      ['level3', 'kraken', 4958],
       ['level4', 'yeti', 3340],
-      ['level5', 'magmaTitan', 3926],
-      ['level6', 'medusa', 3998],
-      ['level7', 'helicopter', 3790],
+      ['level5', 'magmaTitan', 3818],
+      ['level6', 'medusa', 3971],
+      ['level7', 'helicopter', 3985],
       ['level8', 'templeGuardian', 3755],
       ['level9', 'stormRoc', 3580],
       ['level10', 'mineWyrm', 4725],
@@ -217,13 +219,13 @@ describe('LevelRegistry', () => {
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(
-    '%s: star thresholds are strictly ascending fractions in (0, 1]',
+    '%s: star thresholds are strictly ascending shares, the third under the top combo multiplier',
     (_id, level) => {
       const [one, two, three] = level.starThresholds
       expect(one).toBeGreaterThan(0)
       expect(two).toBeGreaterThan(one)
       expect(three).toBeGreaterThan(two)
-      expect(three).toBeLessThanOrEqual(1)
+      expect(three).toBeLessThan(TOP_MULTIPLIER)
     },
   )
 
@@ -347,7 +349,7 @@ describe('computeMaxScore', () => {
     }
     const level3 = getLevelConfig('level3')!.enemies
     expect(level3.filter((w) => w.shoal).length).toBe(1)
-    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(23)
+    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(20)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {
@@ -405,16 +407,16 @@ describe('computeStars', () => {
     expect(computeStars(100, 0, thresholds)).toBe(0)
   })
 
-  it('a perfect no-combo run earns 3 stars on every level', () => {
+  it('a perfect run at the top multiplier earns 3 stars on every level', () => {
     for (const l of levels) {
-      expect(computeStars(l.maxScore, l.maxScore, l.starThresholds), l.id).toBe(3)
+      expect(computeStars(l.maxScore * TOP_MULTIPLIER, l.maxScore, l.starThresholds), l.id).toBe(3)
     }
   })
 
-  // #1761: a stranger's first run of level 1 (20 of 22 finishes were 0★ in W50), modelled from its waves: a third of
-  // every wave hit, the combo never past ×1, the Golden Blimp not killed and no bonus. A fifth of the balloons hit pay the
-  // Barker's Call's double (any five balloons of a wave are five colours, `balloonColour`), and a popped animal's loose
-  // balloons are hit as often (its bunch bonus only when all of them are).
+  // #1761, #2206: a stranger's first run, modelled from the level's waves: a share of every wave hit, the combo never past
+  // x1, no boss part and no bonus. A fifth of the balloons hit pay the Barker's Call's double (any five balloons of a wave
+  // are five colours, `balloonColour`), and a popped animal's loose balloons are hit as often (its bunch bonus only when
+  // all of them are). A change to a roster or its points that leaves this player short of the first star fails here.
   const firstRunScore = (level: LevelConfig, hit: number) => level.enemies.reduce((n, w) => {
     const popped = w.count * hit
     if (w.type === 'balloon') return n + popped * SCORE_VALUES.balloon * (1 + (BARKER_CALL.multiplier - 1) / CALL_COLOURS)
@@ -423,15 +425,38 @@ describe('computeStars', () => {
     return n + popped * SCORE_VALUES.balloonAnimal + loose + popped * hit ** BALLOON_SPLIT.loose * BALLOON_SPLIT.bunch
   }, 0)
 
-  it('a first run of level 1 that hits a third of the balloons earns 1 star and points at 2; one that hits nothing earns 0', () => {
-    const level1 = getLevelConfig('level1')!
-    const score = shownScore(firstRunScore(level1, 1 / 3))
-    expect(score / level1.maxScore).toBeCloseTo(0.22, 2)
-    expect(runStars(score, level1)).toBe(1)
-    expect(runNextStar(score, level1)?.stars).toBe(2)
-    expect(runStars(0, level1)).toBe(0)
-    // Only the first star moved: the second and third are as #1058 tuned them.
-    expect(level1.starThresholds.slice(1)).toEqual([0.6, 0.9])
+  it.each(levels.map((l) => [l.id, l] as const))('%s: a first run that hits a quarter of every wave and never chains earns 1 star and points at 2', (_id, level) => {
+    const score = shownScore(firstRunScore(level, 1 / 4))
+    expect(runStars(score, level)).toBe(1)
+    expect(runNextStar(score, level)?.stars).toBe(2)
+    expect(runStars(0, level)).toBe(0)
+  })
+
+  // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337, 22 Dec 2026, every boss hit paying, #2252) for a
+  // weak player (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare,
+  // the default one the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
+  const REVIEWED: Record<string, { weak: number; default: number }> = {
+    level1: { weak: 0.92, default: 3.16 },
+    level2: { weak: 1.25, default: 3.4 },
+    level3: { weak: 0.65, default: 3.19 },
+    level4: { weak: 0.58, default: 2.8 },
+    level5: { weak: 0.6, default: 2.71 },
+    level6: { weak: 1.12, default: 3.47 },
+    level7: { weak: 0.69, default: 2.92 },
+    level8: { weak: 0.57, default: 3.5 },
+    level9: { weak: 0.76, default: 3.47 },
+    level10: { weak: 1.04, default: 2.98 },
+  }
+  const MARGIN = 1.1
+
+  it.each(levels.map((l) => [l.id, l] as const))('%s: the reviewed weak player earns 1 star and the default player 2, each with margin', (id, level) => {
+    const run = REVIEWED[id]
+    expect(run, `${id} has no reviewed run`).toBeDefined()
+    const [one, two, three] = level.starThresholds
+    expect(one * MARGIN).toBeLessThanOrEqual(run.weak)
+    expect(run.weak * MARGIN).toBeLessThanOrEqual(two)
+    expect(two * MARGIN).toBeLessThanOrEqual(run.default)
+    expect(run.default * MARGIN).toBeLessThanOrEqual(three)
   })
 })
 

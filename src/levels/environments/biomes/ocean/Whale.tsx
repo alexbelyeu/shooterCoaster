@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
@@ -13,6 +13,7 @@ import { createWhaleGeometry } from './seaProps'
 import {
   SPLASH_FALL, WHALE_LENGTH, breachPhase, breachSite, whalePose, type WhaleBreachSpec, type WhalePose,
 } from './whaleBreach'
+import { useDispose } from '../../shared/useDispose'
 
 /** Mild: the whale is ~3.7 km off (none with reduced motion, `effectiveShakeScale`). */
 const CRASH_TRAUMA = 0.3
@@ -31,12 +32,7 @@ export default function Whale({ config: spec, track, speeds }: MechanicProps<Wha
   const meshRef = useRef<THREE.Mesh>(null)
   const state = useMemo(() => ({ phase: -1, pose: {} as WhalePose, at: new THREE.Vector3() }), [])
 
-  useEffect(() => {
-    return () => {
-      geometry.dispose()
-      material.dispose()
-    }
-  }, [geometry, material])
+  useDispose(geometry, material)
 
   useFrame(() => {
     const mesh = meshRef.current
@@ -48,7 +44,7 @@ export default function Whale({ config: spec, track, speeds }: MechanicProps<Wha
     if (!mesh.visible) return
     const { pose, at } = state
     whalePose(site, u, pose)
-    mesh.position.set(pose.x, pose.y, pose.z)
+    mesh.position.copy(pose)
     mesh.rotation.set(-pose.pitch, Math.atan2(site.dirX, site.dirZ), pose.roll)
 
     if (u - last > MAX_PHASE_STEP) return

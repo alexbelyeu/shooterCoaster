@@ -1,2 +1,0 @@
-- `e2e/`: a boss check's `fightSeconds` (`bossChecks.mjs`) is the window the boss step's fight must fit when its level brings the boss before 40 s (level3's Kraken at 38 s: 22 s); `bossChecks.test.ts` holds every check's window to `RUN_SECONDS` less its level's `bossAt`.
-- `src/entities/bosses/`: the Kraken's eye has 15 hp (#2082): the review's player beats it in 12.3 s, and the boss step counts 6 s plus 31 hp at 2 hits a second, 21.5 s, inside level3's 22 s window.

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { m } from 'framer-motion'
 import { medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { runNextStar } from '@/levels/scoring'
@@ -12,12 +11,13 @@ import type { ShareMethod } from '@/ui/share'
 import { scoreCardRun } from '@/ui/scoreCard'
 import type { LeaderboardEntry } from '@/types/game'
 import { onlineEndpoint, onlineLeaderboard, onlinePlan, runAccuracy, worldRows, type OnlineEntry } from '@/app/onlineLeaderboard'
-import { isNewRecord, nextStarLine, runLines } from './resultsStats'
+import { isNewRecord, nextStarLine, runLines, runMoment } from './resultsStats'
 import { bystanderCount, bystanderNoun, bystanderType } from '@/combat/bystanders'
 import { initialsKey, type InitialsState } from './initialsEntry'
 import ResultsLeaderboard from './ResultsLeaderboard'
 import ResultsMarquee from './ResultsMarquee'
 import ResultsKillCam from './ResultsKillCam'
+import Animated from '@/ui/Animated'
 import { FairBoard, FairMedal, FairStars } from '@/ui/Fair'
 import { levelMedals, medalsWon } from '@/levels/medals'
 import { isReloadDue, reloadIfDue } from '@/app/staleReload'
@@ -34,6 +34,7 @@ const NO_BOARD: LeaderboardEntry[] = []
 /** The finished run, read once on mount so a Replay / Next during the exit fade doesn't repaint it. */
 function snapshotRun() {
   const s = useGameStore.getState()
+  const best = runBest(s)
   return {
     medals: s.currentLevel ? medalsWon(s.currentLevel, medalRun(s)) : [],
     levelId: s.currentLevel,
@@ -48,7 +49,8 @@ function snapshotRun() {
     bystandersHit: s.bystandersHit.length,
     bestCombo: s.bestCombo,
     timeRemaining: s.timeRemaining,
-    previousBest: runBest(s)?.score ?? 0,
+    previousBest: best?.score ?? 0,
+    previousStars: best?.stars ?? 0,
     seed: s.runSeed,
     date: Date.now(),
   }
@@ -101,6 +103,8 @@ export default function ResultsScreen() {
   const done = stage >= STAGE.done
 
   const daily = run.mode.mode === 'daily'
+  const moment = useMemo(() => runMoment({ ...run, stars, daily }, (n) => fmt.format(n)), [run, stars, daily])
+  const momentShown = moment !== null && stage >= STAGE.stats
   /** No Next Level after a daily: it is one run, not a step in the campaign. */
   const nextLevel = daily ? null : (config?.nextLevel ?? null)
   // Read live: this run's own save (below) can be what unlocks it.
@@ -196,6 +200,11 @@ export default function ResultsScreen() {
     if (!left.current && i >= 0 && i < 3 && i < stars) sfx().starChime(i)
   }, [stage, stars])
 
+  // With the stats, not the stars, so it never covers a chime; a skipped or reduced-motion reveal plays it too.
+  useEffect(() => {
+    if (momentShown && !left.current) sfx()[moment.cue](null)
+  }, [momentShown, moment])
+
   function initialsInput(key: string): void {
     if (!initials || !config) return
     const next = initialsKey(initials, key)
@@ -253,8 +262,6 @@ export default function ResultsScreen() {
 
   const nextName = nextLevel ? (getLevelConfig(nextLevel)?.name ?? nextLevel) : null
   const next = runNextStar(run.score, config)
-  const instant = { duration: 0 }
-  const reveal = (from: number) => (stage >= from ? 'shown' : 'hidden')
   const entryOpen = done && initials !== null
   const starsShown = done ? stars : Math.max(0, Math.min(stars, stage - STAGE.star + 1))
   const bystanders = bystanderType(config.enemies)
@@ -289,9 +296,9 @@ export default function ResultsScreen() {
             </h2>
             <p className="results-message">{config.message}</p>
 
-            <div className={`results-score${record ? ' has-record' : ''}`}>
+            <div className={`results-score${record && !moment ? ' has-record' : ''}`}>
               <ResultsMarquee score={run.score} stars={stars} counting={counting} lit={stage >= STAGE.star} chase={chase} done={done} />
-              {record && stage >= STAGE.stats && (
+              {record && !moment && stage >= STAGE.stats && (
                 <span className="results-record fair-showcard">{daily ? 'New best' : 'New record'}</span>
               )}
             </div>
@@ -299,6 +306,19 @@ export default function ResultsScreen() {
             <div className="results-stars">
               <FairStars earned={starsShown} label={`${stars} of 3 stars`} />
             </div>
+            {moment && (
+              <div className="results-moment" data-moment={moment.kind}>
+                {momentShown && (
+                  <>
+                    {moment.prize && <span className="prize-hook" data-prize={moment.prize} aria-hidden="true" />}
+                    <p className="results-moment-card">
+                      <strong>{moment.title}</strong>
+                      <span>{moment.line}</span>
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
             <p className="results-next" data-shown={stage >= STAGE.stats}>
               {nextStarLine(next, (n) => fmt.format(n))}
             </p>
@@ -366,12 +386,11 @@ export default function ResultsScreen() {
         )}
 
         {(!daily || world) && (
-          <m.div
+          <Animated
             className="results-board-slot"
-            initial={false}
-            variants={{ hidden: { opacity: 0, x: 24 }, shown: { opacity: 1, x: 0 } }}
-            animate={reveal(STAGE.stats)}
-            transition={done ? instant : { duration: 0.3 }}
+            from={false}
+            to={stage >= STAGE.stats ? { opacity: 1, transform: 'translateX(0px)' } : { opacity: 0, transform: `translateX(${reducedMotion ? 0 : 24}px)` }}
+            enter={done ? undefined : { duration: 0.3 }}
           >
             <ResultsLeaderboard
               board={world?.board ?? board}
@@ -381,7 +400,7 @@ export default function ResultsScreen() {
               onKey={initialsInput}
               onSlot={(slot) => initials && setInitials({ ...initials, slot })}
             />
-          </m.div>
+          </Animated>
         )}
       </div>
     </div>

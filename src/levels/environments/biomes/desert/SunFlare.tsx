@@ -1,10 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { DuskLook } from '../../atmosphere'
 import { DUSK, lerpHex } from '../../shared/dusk'
 import { sunOcclusion, type Occluder } from './sunOcclusion'
+import { useDispose } from '../../shared/useDispose'
 
 /**
  * Two additive quads: a depth-tested core billboard at the sun (the GPU hides it behind
@@ -151,23 +152,13 @@ export default function SunFlare({
     [sunDirection],
   )
 
-  useEffect(() => {
-    return () => {
-      geometry.dispose()
-      coreMat.dispose()
-      ghostMat.dispose()
-    }
-  }, [geometry, coreMat, ghostMat])
+  useDispose(geometry, coreMat, ghostMat)
 
   useFrame(({ camera, size }, delta) => {
     const { dir, forward, ndc } = state
     if (dusk) {
       const k = DUSK.value
-      dir.set(
-        sunDirection[0] + (dusk.sunDirection[0] - sunDirection[0]) * k,
-        sunDirection[1] + (dusk.sunDirection[1] - sunDirection[1]) * k,
-        sunDirection[2] + (dusk.sunDirection[2] - sunDirection[2]) * k,
-      ).normalize()
+      dir.fromArray(sunDirection).lerp(forward.fromArray(dusk.sunDirection), k).normalize()
       const colour = lerpHex(sunColor, dusk.sky.sunColor, k)
       ;(coreMat.uniforms.uColor.value as THREE.Color).setHex(colour)
       ;(ghostMat.uniforms.uColor.value as THREE.Color).setHex(colour)

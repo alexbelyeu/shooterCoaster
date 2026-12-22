@@ -22,12 +22,13 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, type FootStep, type Perch, type PerchInput,
+  lungeAmount, lungeImpactBetween, PERCH, SEEN_PERCH, STUB_SLOT, scorpionPartShut, perchBehind, pickPerch, pickSeenPerch, riseOffset, firstRiseHeld, standGround, leadLook, easeTurn, strikeClock, STRIKE_HOLD, windupDue, holdPlant, type StrikePlant, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
-import { aimAtRider } from './bossAim.hot'
+import { aimAtRider, lookSlope, riderLook } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
 import { SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
 const T = SCORPION_TAIL
@@ -36,11 +37,11 @@ const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 const FOLLOW_TAU = 1
 /** The bare stub on the sand scuttles after its perch faster, so a turning view doesn't leave it at the frame's edge (#1864). */
 const STUB_FOLLOW_TAU = 0.35
+/** Planted for a strike (`plantStrike`) it keeps up with the rider's look closely. */
+const PLANT_FOLLOW_TAU = 0.12
 const TURN_TAU = 0.6
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
-/** How far its middle may sit below a crest under it. */
-const MAX_BELLY_DIP = 90
 const MOUND_RADIUS = 300
 const MOUND_HEIGHT = 90
 const MOUND_SETTLE = 120
@@ -101,7 +102,8 @@ function weakPointSeen(camera: THREE.Camera, groundFn: HeightFunction, frame: Bo
     const part = parts.get(wps[i].id)
     if (!part) continue
     part.getWorldPosition(_wp)
-    if (pointInFrame(camera, groundFn, _wp.x, _wp.y, _wp.z, WEAK_POINT_NDC)) return true
+    // The top of its hit sphere: a stinger half in the sand is still a target, not a reason to burrow again.
+    if (pointInFrame(camera, groundFn, _wp.x, _wp.y + wps[i].radius, _wp.z, WEAK_POINT_NDC)) return true
   }
   return false
 }
@@ -220,7 +222,7 @@ export default function GiantScorpion(props: BossProps) {
   const moundRef = useRef<THREE.Mesh>(null)
   const funnelRef = useRef<THREE.Mesh>(null)
   const funnel = useMemo(() => buildFunnel(groundFn), [groundFn])
-  useEffect(() => () => funnel.geo.dispose(), [funnel])
+  useDispose(funnel.geo)
   useEffect(() => () => void SINKHOLE_HOLE.value.set(0, 0, 0), [])
 
   const input = useMemo<PerchInput>(
@@ -240,11 +242,15 @@ export default function GiantScorpion(props: BossProps) {
       headed: false,
       perch: { x: 0, z: 0, slot: 0, sign: 1 } as Perch,
       lead: { x: 0, z: -1, sign: 1 as 1 | -1 },
+      /** Where it planted its feet for this strike, [ahead, side] on the rider's look (`on` false: not planted). */
+      plant: { ahead: 0, side: 0, on: false } as StrikePlant,
       perched: false,
       placed: false,
       /** Its age when it last burst out of the sand, and how long no weak point has been in the rider's frame. */
       riseFrom: 0,
       unseen: 0,
+      /** Its first burst is still waiting for the view to come up (`firstRiseHeld`). */
+      holding: true,
       /** How tall it stands for `inFrame`: the raised tail, or the bare stub once only the stinger is left. */
       top: STINGER_HEIGHT,
       yaw: 0,
@@ -318,9 +324,13 @@ export default function GiantScorpion(props: BossProps) {
       // The bare stub keeps its slot on the rider's look as it is now, so it scuttles along as the view turns rather than
       // standing where the view left it at the frame's edge (#1864).
       if (stub) {
+        sim.plant.on = false
         if (pickPerch(sim.perch, input, SEEN_PERCH)) sim.perched = true
         return false
       }
+      // It plants its feet for a strike where the windup found its tail in the middle of the view, held on the rider's look
+      // (#2176): scuttling on to its slot beside the ride carried the struck tail to the frame's edge in a second.
+      if (holdPlant(sim.plant, sim.perch, input, frame ? sim.strike : -1, riderLook.x, riderLook.z, sim.lastX, sim.lastZ)) return false
       // A far slot (`SEEN_PERCH` only) is held: `pickPerch` doesn't know it and would pull the perch back under the frame.
       // Once the ride has passed it, it gives way to `pickPerch` rather than waiting on a seen slot that may not come.
       if (sim.perch.slot >= PERCH.slots.length && !perchBehind(sim.perch, input)) return false
@@ -361,6 +371,7 @@ export default function GiantScorpion(props: BossProps) {
         layMound(moundRef.current, sim.mound)
       }
       const fighting = sinceDefeat < 0
+      if (sim.holding && (sim.holding = fighting && firstRiseHeld(age, lookSlope(camera.getWorldDirection(_p))))) sim.riseFrom = age
       // The dive (#1365): with the claws and the tail broken and the ride on the final lift, it sinks where it stands, the
       // sinkhole opens and it bursts out of the throat, where its stinger is fought. Broken sooner, the stinger is fought
       // on the sand until then.
@@ -406,7 +417,8 @@ export default function GiantScorpion(props: BossProps) {
         sim.lastX = p.x
         sim.lastZ = p.z
       } else if (fighting) {
-        const k = 1 - Math.exp(-dt / (!sim.inFunnel && currentPhase(state) > 0 ? STUB_FOLLOW_TAU : FOLLOW_TAU))
+        const tau = sim.plant.on ? PLANT_FOLLOW_TAU : !sim.inFunnel && currentPhase(state) > 0 ? STUB_FOLLOW_TAU : FOLLOW_TAU
+        const k = 1 - Math.exp(-dt / tau)
         follow.x += (p.x - follow.x) * k
         follow.z += (p.z - follow.z) * k
       }
@@ -432,24 +444,11 @@ export default function GiantScorpion(props: BossProps) {
         root.position.x = x - sy * FUNNEL_TAIL[1]
         root.position.z = z - cy * FUNNEL_TAIL[1]
       } else {
-        // On the sand under its feet, not on a crest under its middle (its belly may brush that).
-        let sum = centre
-        for (let s = 0; s < 2; s++) {
-          const side = s === 0 ? 1 : -1
-          for (let leg = 0; leg < B.feet.length; leg++) {
-            footStep(sim.step, sim.gait, leg, side)
-            const lx = side * B.feet[leg][0]
-            const lz = B.feet[leg][1] + sim.step.dz
-            const g = groundFn(x + lx * cy + lz * sy, z - lx * sy + lz * cy)
-            sim.footGround[s * B.feet.length + leg] = g
-            sum += g
-          }
-        }
-        ground = Math.max(sum / (2 * B.feet.length + 1), centre - MAX_BELLY_DIP)
+        ground = standGround(sim.footGround, sim.step, sim.gait, groundFn, x, z, sy, cy, centre, currentPhase(state) > 0)
       }
       const dive = sinceDive >= 0 && !sim.inFunnel ? -SCORPION_RISE.depth * smooth(sinceDive / SINKHOLE.diveS) : 0
       root.position.y = ground + riseOffset(age - sim.riseFrom, sinceDefeat) + dive
-      if (!sim.placed) {
+      if (!sim.placed && !sim.holding) {
         sim.placed = true
         sandBurst(x, centre, z, RISE_TRAUMA)
       }
@@ -477,7 +476,8 @@ export default function GiantScorpion(props: BossProps) {
       sim.turn = easeTurn(sim.turn, sim.lookYaw, yaw, dt)
       sim.lookYaw = yaw
       const lastStrike = sim.strike
-      if (fighting) {
+      // Its strikes keep time from the burst, not from the arrival.
+      if (fighting && !sim.holding) {
         sim.tailCentral = !windupDue(lastStrike, dt) || tailAimed(camera, groundFn, frame)
         sim.strike = strikeClock(lastStrike, dt, sim.tailCentral && sim.turn < STRIKE_HOLD.turn, sim.strikeHeld)
         sim.strikeHeld = sim.strike === lastStrike ? sim.strikeHeld + dt : 0
@@ -486,7 +486,7 @@ export default function GiantScorpion(props: BossProps) {
       const strike = sim.strike
       const lunge = fighting ? lungeAmount(strike) : 0
       const wps = state.spec.weakPoints
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && scorpionPartShut(wps, state.hp, i, strike))
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (sim.holding || scorpionPartShut(wps, state.hp, i, strike)))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergePainted, vec } from '../../shared/paintedParts'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
@@ -11,6 +11,8 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import type { DarkSectionSpec } from '@/types/level'
 import { MIRROR_AIM, MIRROR_CENTRE, PASSAGE, SUN_MIRROR, pyramidToWorld, type SunBeam } from './sunMirror'
 import { mirrorOpen, sunBeam } from './sunMirror.hot'
+import { useDispose } from '../../shared/useDispose'
+import { feedbackSeconds } from '@/testing/e2eState'
 
 const TARGET_ID = 'sun-mirror'
 /** The fair's sign when the light goes in. */
@@ -31,16 +33,12 @@ const FACE = { dull: new THREE.Color(0.5, 0.36, 0.18), glint: 0.6, lit: new THRE
 /** The mast, the ring round the disc and its back, in the mirror's frame (the face toward -x, the mast's foot at 0). */
 function buildMirrorFrame(): THREE.BufferGeometry {
   const { mast, radius } = SUN_MIRROR
-  const parts = [
+  return mergePainted([
     new THREE.CylinderGeometry(2.2, 3.4, mast, 8).translate(0, mast / 2, 0),
     new THREE.BoxGeometry(12, 4, 12).translate(0, 2, 0),
     new THREE.TorusGeometry(radius, 2.4, 6, 24).rotateY(Math.PI / 2).translate(0, mast, 0),
     new THREE.CylinderGeometry(radius, radius, 2, 24).rotateZ(Math.PI / 2).translate(1.6, mast, 0),
-  ]
-  const merged = mergeGeometries(parts)
-  for (const p of parts) p.dispose()
-  if (!merged) throw new Error('sun mirror geometry merge failed')
-  return merged
+  ])
 }
 
 /**
@@ -166,10 +164,7 @@ function buildGlyphPanels(): THREE.BufferGeometry {
       panels.push(panel.translate(x, GLYPHS.y, side * (PASSAGE.halfWidth - 0.6)))
     }
   }
-  const merged = mergeGeometries(panels)
-  for (const p of panels) p.dispose()
-  if (!merged) throw new Error('glyph panel geometry merge failed')
-  return merged
+  return mergePainted(panels)
 }
 
 /**
@@ -225,34 +220,17 @@ export default function SunMirror({
       glyphMaterial: new THREE.MeshBasicMaterial({ map: glyphTexture, color: new THREE.Color().setScalar(GLYPHS.dim), toneMapped: false }),
     }
   }, [])
-  useEffect(
-    () => () => {
-      assets.frame.dispose()
-      assets.bronze.dispose()
-      assets.face.dispose()
-      assets.faceMaterial.dispose()
-      assets.shaft.dispose()
-      assets.shaftTexture.dispose()
-      assets.shaftMaterial.dispose()
-      assets.glyphs.dispose()
-      assets.glyphTexture.dispose()
-      assets.glyphMaterial.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   /** The thrown shaft: from the mirror's face to the doorway's mouth, along +x of its own frame. */
   const throwShaft = useMemo(() => {
-    const from = new THREE.Vector3(MIRROR_CENTRE.x, MIRROR_CENTRE.y, MIRROR_CENTRE.z)
+    const from = vec(MIRROR_CENTRE)
     const to = new THREE.Vector3(-PASSAGE.half, THROW.mouthY, 0)
     const dir = to.clone().sub(from)
     const length = dir.length()
     return { from, length, quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.normalize()) }
   }, [])
-  const centre = useMemo(() => {
-    const w = pyramidToWorld(MIRROR_CENTRE, position[1])
-    return new THREE.Vector3(w.x, w.y, w.z)
-  }, [position])
+  const centre = useMemo(() => vec(pyramidToWorld(MIRROR_CENTRE, position[1])), [position])
 
   useEffect(() => {
     age.current = -1
@@ -286,7 +264,7 @@ export default function SunMirror({
     }
     if (age.current >= 0) {
       const { phase, timeScale } = useGameStore.getState()
-      if (phase === 'playing') age.current += delta * timeScale
+      if (phase === 'playing') age.current += feedbackSeconds(delta) * timeScale
     }
     const beam = sunBeam(age.current, beamRef.current)
     DARK_LIT.value = beam.glow

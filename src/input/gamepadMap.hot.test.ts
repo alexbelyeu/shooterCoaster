@@ -89,6 +89,23 @@ describe('menu navigation', () => {
   })
 })
 
+describe('padAction with a blocking board', () => {
+  it('drives the board in the loading phase', () => {
+    expect(padAction('confirm', 'loading', true, true)).toBe('confirm')
+    expect(padAction('back', 'loading', true, true)).toBe('back')
+    expect(padAction('pause', 'loading', true, true)).toBe('confirm')
+    expect(padAction('confirm', 'loading', false)).toBeNull()
+  })
+  it('does not let Start resume or pause the run behind it', () => {
+    expect(padAction('pause', 'paused', true, true)).toBe('confirm')
+    expect(padAction('pause', 'playing', true, true)).toBe('confirm')
+  })
+  it('lets the d-pad move focus', () => {
+    expect(navActive('loading', true)).toBe(true)
+    expect(navActive('loading')).toBe(false)
+  })
+})
+
 describe('padAction', () => {
   it('Start pauses a run and resumes it', () => {
     expect(padAction('pause', 'playing', false)).toBe('pause')

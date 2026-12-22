@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { NEON_GAIN } from './cityNeon'
-import { addGridUniforms, gridLitGlsl } from './gridLights'
+import { GRID_UNIFORMS, gridLitGlsl } from './gridLights'
+import { patchShader } from '../../shared/patchShader'
 
 /** A car (#324): `trail` is how far its light rod reaches past each end. */
 const CAR = { length: 16, width: 7.5, height: 5, trail: 18, body: 0x16171f, head: 0xfff1d6, tail: 0xff1424 } as const
@@ -35,15 +36,12 @@ const carLights = /* glsl */ `
 export function createCarMaterial(): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true })
   material.color.setScalar(NEON_GAIN)
-  material.onBeforeCompile = (shader) => {
-    addGridUniforms(shader)
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${carVertexHead}`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGridLit = gridLit((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz);')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vGridLit;')
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${carLights}`)
-  }
-  material.customProgramCacheKey = () => 'city-car-lights'
+  patchShader(material, 'city-car-lights', GRID_UNIFORMS, {
+    common: carVertexHead,
+    begin_vertex: 'vGridLit = gridLit((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz);',
+  }, {
+    common: 'varying float vGridLit;',
+    color_fragment: carLights,
+  })
   return material
 }

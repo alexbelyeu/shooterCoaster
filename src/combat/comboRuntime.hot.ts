@@ -1,7 +1,9 @@
 /**
  * Combo upkeep ticked by `GameTimer` on playing frames: the game and combo clocks, lapsed chains and starting the 5× slow-mo.
- * The combo clock holds while a boss arrives (`COMBO_HOLD.boss`, from its banner until its first weak point opens
- * to shots, #2128): the game's own lull never runs a chain's window out.
+ * The combo clock holds while a boss has no weak point open to shots (`COMBO_HOLD.boss`: from its banner to its first
+ * open window, #2128, and between its windows, #2170): the game's own lull never runs a chain's window out. Through an
+ * open window a hit on it restarts the window as a kill does (`useGameStore` `keepChain`, #2170). Its defeat holds the clock
+ * for the rest of the run (`COMBO_HOLD.won`, #2253); a hazard or a bystander hit still breaks the chain.
  * Emits 'combo:broken' { count, tier } when a 2×+ chain lapses or is broken (`breakCombo`) and 'combo:frenzy' { count } on entering 5×.
  */
 import { useGameStore } from '@/store/useGameStore'
@@ -18,8 +20,10 @@ export interface ComboBrokenEvent {
 let prevTier = 0
 /** Real playing seconds since this run's last frenzy started. */
 let sinceFrenzy = Infinity
-/** `boss`: a boss is on its way (`BossSpawner`, its banner) and none of its weak points has opened to shots yet (`BossBase`). */
-export const COMBO_HOLD = { boss: false }
+/** `boss`: a boss is on its way (`BossSpawner`, its banner) or standing with none of its weak points open to shots (`BossBase`). `won`: the run's boss is beaten (`BossBase`). */
+export const COMBO_HOLD = { boss: false, won: false }
+/** Chains whose window ran out, for the e2e hook's `comboLapses` (#2170): a hazard's `breakCombo` is not a lapse. */
+export const COMBO_LAPSES = { count: 0 }
 
 const brokenEvent: ComboBrokenEvent = { count: 0, tier: 0 }
 const frenzyEvent = { count: 0 }
@@ -29,6 +33,7 @@ export function resetComboRuntime(): void {
   prevTier = 0
   sinceFrenzy = Infinity
   COMBO_HOLD.boss = false
+  COMBO_HOLD.won = false
 }
 
 export function tickCombo(delta: number): void {
@@ -46,8 +51,11 @@ export function tickCombo(delta: number): void {
   prevTier = tier
 
   // Held, the combo clock stands still, so no chain can lapse.
-  advanceGameTime(delta * store.timeScale, COMBO_HOLD.boss)
-  if (comboExpired(count, lastKillTime, comboTime())) breakCombo()
+  advanceGameTime(delta * store.timeScale, COMBO_HOLD.boss || COMBO_HOLD.won)
+  if (comboExpired(count, lastKillTime, comboTime())) {
+    COMBO_LAPSES.count++
+    breakCombo()
+  }
 }
 
 /** Ends the chain now: a lapse, or a bystander hit (`bystanderHit.ts`). */

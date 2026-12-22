@@ -22,6 +22,8 @@ export interface ClearanceSpan {
   glass?: boolean
   /** The Hall of Mirrors (`TunnelSpec.mirror`): mirror panels down its walls (`mirrorMaze.ts`). */
   mirror?: boolean
+  /** A lava tube (`TunnelSpec.lava`): lit by lava, not lamps (`lavaTunnelColours`). */
+  lava?: boolean
 }
 
 /** A tunnel's place on the track; its `reach` is the tube's and its portals'. */
@@ -91,7 +93,7 @@ export function tunnelSpans(table: ArcTable, specs: readonly TunnelSpec[], track
       if (fromS < dims.portalDepth || toS + dims.portalDepth > table.length) {
         throw new Error(`tunnel at ${spec.from} runs over the track's seam`)
       }
-      return { fromS, toS, from: sampleAtOrAfter(table, fromS), to: sampleAtOrAfter(table, toS) - 1, reach, ...(spec.glass ? { glass: true } : {}), ...(spec.mirror ? { mirror: true } : {}) }
+      return { fromS, toS, from: sampleAtOrAfter(table, fromS), to: sampleAtOrAfter(table, toS) - 1, reach, ...(spec.glass ? { glass: true } : {}), ...(spec.mirror ? { mirror: true } : {}), ...(spec.lava ? { lava: true } : {}) }
     })
     .sort((a, b) => a.fromS - b.fromS)
   for (let i = 1; i < spans.length; i++) {

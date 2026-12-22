@@ -280,6 +280,69 @@ export function bossStandingProblems(level, boss) {
   return [`${level} boss arrived at ${boss.arrivedAt.toFixed(1)} s and never fell, shootable ${boss.framedSeconds.toFixed(1)} s of its ${boss.fightSeconds.toFixed(0)} s fight`]
 }
 
+/**
+ * The longest the score stood still while the boss took hits (#2252): from the step its hp fell with no points to the
+ * score's next move, or to its last such hit if it never moved again. 0 when every hit paid. `hitGap`: the longest between
+ * two steps that hit it.
+ * @param {{ t: number, score: number, bossHp?: number | null }[]} samples
+ */
+export function bossScoreStill(samples, step) {
+  let worst = { start: 0, seconds: 0 }
+  let from = null
+  let lastHit = null
+  let hitGap = 0
+  for (let i = 1; i < samples.length; i++) {
+    const [a, b] = [samples[i - 1], samples[i]]
+    if (a.bossHp == null || b.bossHp == null) { from = null; continue }
+    const hit = b.bossHp < a.bossHp
+    if (b.score !== a.score) from = null
+    else if (hit) from ??= b.t
+    if (from !== null && hit && b.t - from + step > worst.seconds) worst = { start: from, seconds: round(b.t - from + step, 2) }
+    if (hit) {
+      if (lastHit !== null) hitGap = Math.max(hitGap, b.t - lastHit)
+      lastHit = b.t
+    }
+  }
+  return { ...worst, hitGap: round(hitGap, 2) }
+}
+
+/**
+ * Where the player's chain broke (#2128, #2170): each step whose combo count fell from a 2× chain or better
+ * (`COMBO_TIERS`' 4 links), with the chain it lost, the boss's stage at that step and whether it `lapsed` (its window ran
+ * out: the hook's `comboLapses` rose) rather than a hazard broke it (a Yeti's snowball let by, the Titan's surge).
+ * @param {{ t: number, combo?: number, lapses?: number, bossStage?: string }[]} samples
+ */
+export function chainLosses(samples) {
+  const lost = []
+  for (let i = 1; i < samples.length; i++) {
+    const [a, b] = [samples[i - 1], samples[i]]
+    const before = a.combo ?? 0
+    if (before >= 4 && (b.combo ?? 0) < before) {
+      lost.push({ t: b.t, chain: before, bossStage: b.bossStage ?? 'none', lapsed: (b.lapses ?? 0) > (a.lapses ?? 0) })
+    }
+  }
+  return lost
+}
+
+/**
+ * A boss fight never runs the chain out (#2170) and its defeat banks it (#2253), so a 2×+ chain that lapses from the boss's
+ * arrival on fails. A hazard's break is the boss's own rule and passes.
+ */
+export function bossChainProblems(level, losses) {
+  return losses.filter((l) => l.lapsed && ['active', 'defeated', 'done'].includes(l.bossStage))
+    .map((l) => `${level} lost a ${l.chain}-link chain at ${l.t.toFixed(1)} s with the boss ${l.bossStage}`)
+}
+
+/**
+ * The pacing step's boss-chain gate (#2182): `chainKnownOver: "#<open issue>"` (its own key, so it never excuses a pacing
+ * ceiling or the boss's framing) warns until that issue lands.
+ * @param {{ chainKnownOver?: string } | undefined} budget
+ * @param {string[]} problems
+ */
+export function bossChainGate(budget, problems) {
+  return budget?.chainKnownOver ? { fail: [], warn: problems } : { fail: problems, warn: [] }
+}
+
 export function bossTailSummary(tail) {
   if (!tail) return 'boss never beaten'
   const live = tail.liveAtDefeat != null ? `, ${tail.liveAtDefeat} alive at the defeat, ${tail.liveAtEnd} at the end` : ''

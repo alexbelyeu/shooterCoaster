@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import * as THREE from 'three'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitBonus } from '@/combat/bonusScore'
 import { emitPing } from '@/combat/echo'
@@ -18,6 +17,7 @@ import { MINE_LEVEL_TRACK } from './mineLevel'
 import { GEODE_GLOW as glow } from './mineMaterials'
 import { mineLayout } from './mineLayout'
 import type { MechanicProps } from '@/levels/levelMechanics'
+import { vec } from '../../shared/paintedParts'
 import { GEODE_ECHO, GEODE_SONG, geodeHitPoint, geodeHum, geodeSong, geodeWindow, type GeodeSong } from './singingGeode'
 
 /**
@@ -35,10 +35,7 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
   // A Retry keeps the scene and restarts the clock: the crystal hums again, unsung.
   const runId = useGameStore((s) => s.runId)
   const straight = useMemo(() => geodeWindow(MINE_LEVEL_TRACK.rideV2?.beats ?? []), [])
-  const centre = useMemo(() => {
-    const p = geodeHitPoint(crystal)
-    return new THREE.Vector3(p.x, p.y, p.z)
-  }, [crystal])
+  const centre = useMemo(() => vec(geodeHitPoint(crystal)), [crystal])
   const state = useRef({ registered: false, sangAt: -1, hummed: false })
   const song = useRef<GeodeSong>({ front: -1, glow: 0 }).current
 

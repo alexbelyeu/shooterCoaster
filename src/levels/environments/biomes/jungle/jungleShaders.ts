@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { FROND_LEAFLETS, FROND_SWEEP } from './foliage'
+import { patchShader } from '../../shared/patchShader'
 
 // Jungle Ruins' mist banks lying in the valleys (#870); the waterfall's sheet is `shared/waterfall.ts`.
 
@@ -188,13 +189,10 @@ transformed=aPivot+(transformed-aPivot)*clamp((uGrowth-aGrow)/${BLOOM_FRONT},0.0
 export function createBloomMaterial(): { material: THREE.MeshStandardMaterial; growth: { value: number } } {
   const growth = { value: 0 }
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, side: THREE.DoubleSide })
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uGrowth = growth
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${BLOOM_PARS}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BLOOM_GROW}`)
-  }
-  material.customProgramCacheKey = () => 'sc-jungle-bloom'
+  patchShader(material, 'sc-jungle-bloom', { uGrowth: growth }, {
+    common: BLOOM_PARS,
+    begin_vertex: BLOOM_GROW,
+  })
   return { material, growth }
 }
 

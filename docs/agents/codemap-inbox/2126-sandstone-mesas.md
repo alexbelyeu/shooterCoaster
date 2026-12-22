@@ -1,1 +1,0 @@
-- `src/levels/environments/`: the desert's mesas are built by `biomes/desert/mesaRock.ts` (`buildMesaRock`, #2126: sandstone strata, cap-rock lips over undercuts, flutes, fallen blocks on the talus, all inside `MESA_FOOTPRINT`, pinned by `mesaRock.test.ts`), not `shared/ringedRock.ts`, which still builds the sea stacks and the jungle's cliffs.

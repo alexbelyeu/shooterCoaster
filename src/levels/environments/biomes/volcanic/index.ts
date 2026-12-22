@@ -7,10 +7,15 @@ import { createLavaGlowSampler } from './lavaGlow'
 import { VOLCANO, VOLCANO_SITE } from '../../volcanoGeometry'
 import { levelTime } from '@/store/useGameStore'
 import { overflowFloor } from './overflow'
+import { createCalderaTerrainMaterial } from './lakeLight'
+
+const TERRAIN_GLOW = { color: 0xff4a10, intensity: 0.45, sample: createLavaGlowSampler() }
 
 export const volcanic: BiomeDefinition = {
   colorRamp: COLOR_RAMP,
-  terrainGlow: { color: 0xff4a10, intensity: 0.45, sample: createLavaGlowSampler() },
+  terrainGlow: TERRAIN_GLOW,
+  // The lava's glow beside its rivers, and the Overflow's lake lighting the rock round it (#2098).
+  createTerrainMaterial: () => createCalderaTerrainMaterial(TERRAIN_GLOW),
   trees: TREES,
   Decorations,
   Features,

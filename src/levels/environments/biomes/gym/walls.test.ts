@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HALL, PIECES, SLAB_THICKNESS, STAR, piece as blockoutPiece, pieceAxes, toWorld } from './blockout'
+import { HALL, PIECES, STAR, pieceAxes, toWorld } from './blockout'
 import { GYM_SCALE } from './scale'
 import { GYM_WALLS, chordOf } from './walls'
 
@@ -31,23 +31,19 @@ describe('gym walls', () => {
     }
   })
 
-  it('have two perches: the roof deck over Alaska’s top (#948), facing down inside the hall, and the cave’s roof (#1187)', () => {
+  it('have perches: the roof deck over Alaska’s top (#948), facing down inside the hall, and the cave’s boulder walls (#2141)', () => {
     const perches = GYM_WALLS.filter((w) => w.perch)
-    expect(perches.map((w) => w.id)).toEqual(['roof-alaska', 'roof-cave'])
-    const [roof, cave] = perches
+    expect(perches.map((w) => w.id)).toEqual(['roof-alaska', 'b-training', 'b-training-n'])
+    const [roof, back, north] = perches
     expect(cross(roof.right, roof.up)).toEqual({ x: 0, y: -1, z: 0 })
     expect(roof.origin.y).toBe(HALL.h * GYM_SCALE)
     for (const [u, v] of [[0, 0], [roof.width, roof.height]]) {
       expect(Math.abs(roof.origin.x + roof.right.x * u)).toBeLessThanOrEqual((HALL.w / 2) * GYM_SCALE)
       expect(Math.abs(roof.origin.z + roof.up.z * v)).toBeLessThanOrEqual((HALL.d / 2) * GYM_SCALE)
     }
-    // The cave's roof: the Training Area deck's underside, facing down over the car riding under it.
-    const deck = blockoutPiece('floor', 'ewsmmqw')
-    expect(cross(cave.right, cave.up)).toEqual({ x: 0, y: -1, z: 0 })
-    expect(cave.origin.y).toBeCloseTo((deck.base - SLAB_THICKNESS) * GYM_SCALE)
-    expect(cave.origin).toMatchObject({ x: toWorld({ x: deck.x - deck.w / 2, y: 0, z: 0 }).x, z: toWorld({ x: 0, y: 0, z: deck.z - deck.d / 2 }).z })
-    expect(cave.width).toBe(deck.w * GYM_SCALE)
-    expect(cave.height).toBeLessThanOrEqual(deck.d * GYM_SCALE)
+    // The cave's back wall faces out of the cave at the hall, its north wall across the cave toward the south.
+    expect(cross(back.right, back.up).z).toBeGreaterThan(0.5)
+    expect(cross(north.right, north.up).x).toBeGreaterThan(0.5)
   })
 
   it('leave the Starr’s star clear', () => {

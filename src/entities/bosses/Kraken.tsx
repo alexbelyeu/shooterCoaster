@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
@@ -15,7 +15,7 @@ import { createFoamMaterial, createFoamRingGeometry } from '@/levels/environment
 import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/seaPlacement'
 import { MAELSTROM_NOW } from '@/levels/environments/biomes/ocean/maelstromNow'
 import { createWhaleGeometry } from '@/levels/environments/biomes/ocean/seaProps'
-import { e2eWhale, isE2E } from '@/testing/e2eState'
+import { e2eWhale, isE2E, sceneSeconds } from '@/testing/e2eState'
 import { createRng, hashString } from '@/utils/rng'
 import { SEA_SPRAY_EVENT } from '@/ui/hud/SnowSplat'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -33,6 +33,7 @@ import {
   armsLetGo, behind, dragAlong, eyeShutUnder, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween,
   segmentRadius, slamImpactBetween, spotAt, surfacing, tentacleFrame, tippedEye, turnToward, UNDER_EYE,
 } from './krakenMotion.hot'
+import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const T = KRAKEN_TENTACLE
 const H = KRAKEN_HEAD
@@ -82,6 +83,8 @@ const _ramFrom = new THREE.Vector3()
 const _ramTo = new THREE.Vector3()
 /** The eye squashed this flat while it is shut under the sea. */
 const EYE_SHUT_SCALE = 0.15
+/** The head this far out of the sea shows its eye; lower, the eye is parked out of sight. */
+const EYE_OUT_EMERGE = 0.3
 /** The skin's camera light while the head is over the rider under the sea, fading as it surfaces (#2123). */
 const UNDER_KEY = 0.9
 /** Its arms (`KRAKEN_ARMS_GEO`) spread from this far out under the head toward the rider, this far under the sea. */
@@ -168,8 +171,7 @@ export default function Kraken(props: BossProps) {
 
   const foamGeo = useMemo(() => createFoamRingGeometry(), [])
   const foam = useMemo(() => createFoamMaterial(ATMOSPHERES.ocean.fogFar * 0.4, ATMOSPHERES.ocean.fogFar), [])
-  useEffect(() => () => foamGeo.dispose(), [foamGeo])
-  useEffect(() => () => foam.material.dispose(), [foam])
+  useDispose(foamGeo, foam.material)
   const whale = useMemo(
     () => ({
       geometry: createWhaleGeometry(RAM.length),
@@ -178,10 +180,7 @@ export default function Kraken(props: BossProps) {
     }),
     [],
   )
-  useEffect(() => () => {
-    whale.geometry.dispose()
-    whale.material.dispose()
-  }, [whale])
+  useDispose(whale.geometry, whale.material)
 
   const world = useMemo(
     () => ({ index: buildTrackIndex(track), avoid: seaObstacles(oceanLayout(groundFn, track)), span: dragSpan(track) }),
@@ -219,7 +218,7 @@ export default function Kraken(props: BossProps) {
   }, [runSeed])
 
   useFrame(({ clock }) => {
-    foam.uTime.value = clock.elapsedTime
+    foam.uTime.value = sceneSeconds(clock.elapsedTime)
   })
 
   const surface = useCallback(
@@ -363,7 +362,11 @@ export default function Kraken(props: BossProps) {
       }
       // Over the stretch under the sea it shuts every few seconds, counted from when the rider goes under.
       const eyeShutNow = eyeAlive && sim.under && eyeShutUnder(sim.underT, sim.rammed)
-      retract('eye', eyeShutNow)
+      const pose = headFrame(sim.headPose, headRun.mode === 'up' ? headRun.tau : -1, headRun.sinkAt, headRun.sinkS)
+      const eyeOut = headRun.mode === 'up' && pose.emerge > EYE_OUT_EMERGE
+      // Parked below the sea (the head waiting or still rising), the eye is shut too (#2182): nothing to shoot, so the
+      // chain holds as through its other lulls (#2170) instead of running out while the head surfaces.
+      retract('eye', eyeAlive && (eyeShutNow || !eyeOut))
       const ox = root.position.x
       const oz = root.position.z
 
@@ -464,7 +467,6 @@ export default function Kraken(props: BossProps) {
       const eye = parts.get('eye')
       const hx = headRun.spot.x - root.position.x
       const hz = headRun.spot.z - root.position.z
-      const pose = headFrame(sim.headPose, headRun.mode === 'up' ? headRun.tau : -1, headRun.sinkAt, headRun.sinkS)
       const under = sim.under && span !== null
       const facing = Math.atan2(_cam.x - headRun.spot.x, _cam.z - headRun.spot.z)
       const yaw = under ? turnToward(Math.atan2(-span.dirX, -span.dirZ), facing, sim.rise) : facing
@@ -481,7 +483,7 @@ export default function Kraken(props: BossProps) {
       foamRings.setMatrixAt(HEAD_FOAM, headRun.mode === 'up' && !(under && sim.rise === 0) ? _m.makeScale(H.rx * 0.92, 1, H.rx * 0.92).setPosition(hx, 0, hz) : ZERO)
       if (eye) {
         if (eyeAlive) eye.visible = headRun.mode === 'up'
-        if (headRun.mode === 'up' && pose.emerge > 0.3) {
+        if (eyeOut) {
           const off = tippedEye(_eyeOff, tilt)
           eye.position.set(hx + Math.sin(yaw) * off.out, headY + off.y, hz + Math.cos(yaw) * off.out)
           // It watches the rider: tipped down with the head under the sea it looked past them, showing its lid (#2123).

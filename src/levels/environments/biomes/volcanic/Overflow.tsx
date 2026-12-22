@@ -13,8 +13,11 @@ import { createLavaMaterial } from '../../LavaShader'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createFlowMaterial, volcanoBaseY } from './volcanoShared'
-import { OVERFLOW, overflowLevel, skimValleys, treeCatches } from './overflow'
+import { OVERFLOW, calderaGlow, overflowLevel, skimValleys, treeCatches } from './overflow'
+import { DUSK } from '../../shared/dusk'
+import { LAKE_LIGHT } from './lakeLight'
 import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
+import { sceneSeconds } from '@/testing/e2eState'
 
 /** The flows pour from the rim to the foot over these level seconds, ahead of the lake's rise. */
 const FLOWS = { from: OVERFLOW.from - 3, seconds: 5 } as const
@@ -41,7 +44,10 @@ const _q = new THREE.Quaternion()
 const _s = new THREE.Vector3()
 const _at = new THREE.Vector3()
 
-/** Level 5's Overflow (#1386, `overflow.ts`, its `mechanics.overflow`): one sheet, one flows mesh and one instanced flame set. */
+/**
+ * Level 5's Overflow (#1386, `overflow.ts`, its `mechanics.overflow`): one sheet, one flows mesh and one instanced flame set.
+ * It also brings the caldera's light (`DUSK`, #2098) up with the lake, and the lake's light on the rock round it (`LAKE_LIGHT`).
+ */
 export default function Overflow({ heightFn, groundFn, track, trees }: Pick<MechanicProps<true>, 'heightFn' | 'groundFn' | 'track' | 'trees'>) {
   const baseY = volcanoBaseY(heightFn)
   const octaves = useFbmOctaves()
@@ -70,6 +76,14 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
     assets.flameMat.dispose()
   }, [assets])
 
+  useEffect(
+    () => () => {
+      DUSK.value = 0
+      LAKE_LIGHT.value = 0
+    },
+    [],
+  )
+
   const burning = useMemo(
     () =>
       trees
@@ -91,9 +105,10 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
   useFrame(({ clock }) => {
     const t = levelTime()
     const level = overflowLevel(t)
+    DUSK.value = LAKE_LIGHT.value = calderaGlow(t)
     const { sheetMat, flowGeo, flowMat } = assets
-    sheetMat.uniforms.uTime.value = clock.elapsedTime
-    flowMat.uniforms.uTime.value = clock.elapsedTime
+    sheetMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
+    flowMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
     sheetMat.uniforms.uLevel.value = level
     if (sheet.current) sheet.current.position.y = level
 
@@ -105,7 +120,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
       for (let i = 0; i < burning.length; i++) {
         const { tree, at } = burning[i]
         const grown = Math.min(Math.max((t - at) / FLAME.growS, 0), 1)
-        const size = tree.height * grown * (1 + FLAME.flicker * Math.sin(clock.elapsedTime * 9 + i * 1.7))
+        const size = tree.height * grown * (1 + FLAME.flicker * Math.sin(sceneSeconds(clock.elapsedTime) * 9 + i * 1.7))
         _p.set(tree.x, Math.max(tree.y, level), tree.z)
         _s.set(size * FLAME.width, size * FLAME.height, size * FLAME.width)
         mesh.setMatrixAt(i, _m.compose(_p, _q, _s))

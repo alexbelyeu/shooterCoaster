@@ -1,24 +1,24 @@
 import { lazy, Suspense, useState, useEffect, useRef, useSyncExternalStore } from 'react'
-import { AnimatePresence, LazyMotion, MotionConfig, m } from 'framer-motion'
+import { AnimatePresence } from 'framer-motion'
 import GameCanvas from '@/canvas/GameCanvas'
 import { useGameStore } from '@/store/useGameStore'
 import { isLevelActive } from '@/store/startPhase'
 import TitleScreen from '@/ui/screens/TitleScreen'
 import { introStartedAt, subscribeIntroClock } from '@/core/introShot'
 import LoadingScreen from '@/ui/screens/LoadingScreen'
+import GraphicsGoneScreen, { type GraphicsGone } from '@/ui/screens/GraphicsGoneScreen'
 import MuteButton from '@/ui/MuteButton'
 import Crosshair from '@/combat/Crosshair'
 import { startTitleMusic, stopTitleMusic } from '@/audio/titleMusic'
 import { sfx } from '@/audio/sfx'
 import { whenAudioReady } from '@/audio/AudioEngine'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
-import { usePauseOnHidden } from './usePauseOnHidden'
+import { pauseRun, usePauseOnHidden } from './usePauseOnHidden'
 import { useGamepad } from '@/input/gamepadInput'
 import { useHaptics } from '@/input/useHaptics'
-import Screen from './Screen'
+import Animated, { type Timing } from '@/ui/Animated'
 import { perfRequested } from '@/perf/perfFlag'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
-import { lazyChunk } from '@/core/staleBuild'
 import {
   BossRushResults,
   GrandTourResults,
@@ -37,20 +37,6 @@ import {
 
 const PerfPanel = lazy(() => import('@/perf/PerfPanel'))
 const PhotoMode = lazy(() => import('@/ui/screens/PhotoMode'))
-const importMotionFeatures = lazyChunk(() => import('./motionFeatures').then((mod) => mod.default))
-/** Between two asks for the motion features: `LazyMotion` asks once, so its loader never gives up. */
-const MOTION_FEATURES_RETRY_MS = 10_000
-/**
- * framer-motion's animation features, fetched as App mounts (#861): the `m` elements start animating once they land.
- * Until then they sit at their `initial` (the title's invisible). A failed fetch reaches `app/staleReload.ts` through
- * `lazyChunk`, which reloads the page while it still serves the game (once per session, #888); until then it asks again.
- */
-function loadMotionFeatures(): ReturnType<typeof importMotionFeatures> {
-  return importMotionFeatures().catch(() =>
-    new Promise((resolve) => setTimeout(resolve, MOTION_FEATURES_RETRY_MS)).then(loadMotionFeatures),
-  )
-}
-
 /** Runs `fn` once the main thread is idle (a timer where `requestIdleCallback` is missing: Safari). */
 function whenIdle(fn: () => void): void {
   if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 3000 })
@@ -60,11 +46,8 @@ function whenIdle(fn: () => void): void {
 /** PLAY / WORLDS fade the title to black (with a whoosh) over this long, then start the run / open level select. */
 const TITLE_FADE_S = 0.4
 
-const fadeVariants = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-}
+/** A screen's fade in and out, `duration` seconds each way. */
+const fade = (duration: number) => ({ from: { opacity: 0 }, to: { opacity: 1 }, exit: { opacity: 0 }, enter: { duration } satisfies Timing })
 
 export default function App() {
   const phase = useGameStore((s) => s.phase)
@@ -76,6 +59,9 @@ export default function App() {
   const photo = useGameStore((s) => s.photo)
   const [showSettings, setShowSettings] = useState(false)
   const [veiled, setVeiled] = useState(false)
+  const [gone, setGone] = useState<GraphicsGone | null>(null)
+  // The results are all DOM: they stay up, initials and all, until the player leaves them.
+  const goneShown = gone !== null && phase !== 'results'
   const veilTimer = useRef<number | undefined>(undefined)
   usePauseOnHidden()
   useGamepad()
@@ -114,7 +100,8 @@ export default function App() {
 
   // Not over the intro's tour, the countdown over its end included: nothing to aim at yet.
   const touring = useSyncExternalStore(subscribeIntroClock, () => introStartedAt() !== null)
-  const showCrosshair = phase === 'title' || phase === 'levelSelect' || (inPlay && phase !== 'intro' && !touring) || resuming
+  const showCrosshair =
+    !goneShown && (phase === 'title' || phase === 'levelSelect' || (inPlay && phase !== 'intro' && !touring) || resuming)
   useEffect(() => {
     const el = document.documentElement
     if (showCrosshair) {
@@ -141,94 +128,108 @@ export default function App() {
     }
   }, [inPlay])
 
+  function onGraphicsGone(kind: GraphicsGone) {
+    pauseRun()
+    setGone(kind)
+  }
+  const canvas = <GameCanvas onGraphicsGone={onGraphicsGone} />
+
+  if (goneShown) {
+    return (
+      <>
+        {canvas}
+        <GraphicsGoneScreen gone={gone} />
+      </>
+    )
+  }
+
   return (
-    // Framer transitions (countdown, wave banner, screen fades) follow the toggle too, not only the OS setting.
-    <LazyMotion features={loadMotionFeatures} strict>
-      <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
-        <GameCanvas />
+    <>
+      {canvas}
 
-        <AnimatePresence mode="wait">
-          {phase === 'title' && !showSettings && (
-            <Screen
-              key="title"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, scale: 1.05, filter: 'blur(8px)' }}
-              transition={{ duration: 0.3, ease: 'easeInOut' }}
-            >
-              <TitleScreen onPlay={playFromTitle} onWorlds={worldsFromTitle} onSettings={() => setShowSettings(true)} />
-            </Screen>
-          )}
-
-          {phase === 'levelSelect' && !showSettings && (
-            <Screen key="levelSelect" {...fadeVariants} transition={{ duration: 0.3 }}>
-              <LevelSelectScreen />
-            </Screen>
-          )}
-
-          {phase === 'loading' && (
-            <Screen key="loading" {...fadeVariants} transition={{ duration: 0.3 }}>
-              <LoadingScreen />
-            </Screen>
-          )}
-
-          {(phase === 'playing' || resuming) && (
-            <Screen key="hud" {...fadeVariants} transition={{ duration: 0.2 }}>
-              <HUD />
-            </Screen>
-          )}
-
-          {phase === 'paused' && !resuming && !showSettings && !photo && (
-            <Screen key="paused" {...fadeVariants} transition={{ duration: 0.2 }}>
-              <PauseScreen onSettings={() => setShowSettings(true)} />
-            </Screen>
-          )}
-
-          {phase === 'results' && (
-            <Screen key={`results-${runId}`} {...fadeVariants} transition={{ duration: 0.4 }}>
-              {mode === 'bossRush' ? <BossRushResults /> : mode === 'grandTour' ? <GrandTourResults /> : <ResultsScreen />}
-            </Screen>
-          )}
-        </AnimatePresence>
-
-        {phase === 'intro' && <Intro />}
-        {(phase === 'countdown' || phase === 'playing' || resuming) && <Countdown />}
-
-        {/* Black over everything from PLAY / WORLDS until the loading screen or level select has mounted under it. */}
-        <AnimatePresence>
-          {veiled && (
-            <m.div
-              key="veil"
-              className="screen-veil"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: { duration: TITLE_FADE_S, ease: 'easeIn' } }}
-              exit={{ opacity: 0, transition: { duration: 0.4, delay: 0.3, ease: 'easeOut' } }}
-            />
-          )}
-        </AnimatePresence>
-
-        {showSettings && <SettingsScreen onClose={() => setShowSettings(false)} />}
-
-        {photo && (
-          <Suspense fallback={null}>
-            <PhotoMode />
-          </Suspense>
+      <AnimatePresence mode="wait">
+        {phase === 'title' && !showSettings && (
+          <Animated
+            key="title"
+            from={{ opacity: 0 }}
+            to={{ opacity: 1 }}
+            exit={{ opacity: 0, transform: 'scale(1.05)', filter: 'blur(8px)' }}
+            enter={{ duration: 0.3 }}
+          >
+            <TitleScreen onPlay={playFromTitle} onWorlds={worldsFromTitle} onSettings={() => setShowSettings(true)} />
+          </Animated>
         )}
 
-        {!photo && <MuteButton />}
-
-        {phase === 'playing' && <GhostCrosshair />}
-        {showCrosshair && <Crosshair />}
-
-        {phase === 'playing' && <ScorePopups />}
-        {phase === 'playing' && <WaveAnnouncement />}
-
-        {perfRequested() && (
-          <Suspense fallback={null}>
-            <PerfPanel />
-          </Suspense>
+        {phase === 'levelSelect' && !showSettings && (
+          <Animated key="levelSelect" {...fade(0.3)}>
+            <LevelSelectScreen />
+          </Animated>
         )}
-      </MotionConfig>
-    </LazyMotion>
+
+        {phase === 'loading' && (
+          <Animated key="loading" {...fade(0.3)}>
+            <LoadingScreen />
+          </Animated>
+        )}
+
+        {(phase === 'playing' || resuming) && (
+          <Animated key="hud" {...fade(0.2)}>
+            <HUD />
+          </Animated>
+        )}
+
+        {phase === 'paused' && !resuming && !showSettings && !photo && (
+          <Animated key="paused" {...fade(0.2)}>
+            <PauseScreen onSettings={() => setShowSettings(true)} />
+          </Animated>
+        )}
+
+        {phase === 'results' && (
+          <Animated key={`results-${runId}`} {...fade(0.4)}>
+            {mode === 'bossRush' ? <BossRushResults /> : mode === 'grandTour' ? <GrandTourResults /> : <ResultsScreen />}
+          </Animated>
+        )}
+      </AnimatePresence>
+
+      {phase === 'intro' && <Intro />}
+      {(phase === 'countdown' || phase === 'playing' || resuming) && <Countdown />}
+
+      {/* Black over everything from PLAY / WORLDS until the loading screen or level select has mounted under it. */}
+      <AnimatePresence>
+        {veiled && (
+          <Animated
+            key="veil"
+            className="screen-veil"
+            from={{ opacity: 0 }}
+            to={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            enter={{ duration: TITLE_FADE_S, ease: 'easeIn' }}
+            leave={{ duration: 0.4, delay: 0.3, ease: 'easeOut' }}
+          />
+        )}
+      </AnimatePresence>
+
+      {showSettings && <SettingsScreen onClose={() => setShowSettings(false)} />}
+
+      {photo && (
+        <Suspense fallback={null}>
+          <PhotoMode />
+        </Suspense>
+      )}
+
+      {!photo && <MuteButton />}
+
+      {phase === 'playing' && <GhostCrosshair />}
+      {showCrosshair && <Crosshair />}
+
+      {phase === 'playing' && <ScorePopups />}
+      {phase === 'playing' && <WaveAnnouncement />}
+
+      {perfRequested() && (
+        <Suspense fallback={null}>
+          <PerfPanel />
+        </Suspense>
+      )}
+    </>
   )
 }

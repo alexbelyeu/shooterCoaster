@@ -6,7 +6,8 @@ import type { TrackCurve } from './curves/TrackCurve'
 import type { ArcTable } from './arcLength'
 import { getTunnelDims, type TunnelDims } from './setPieces'
 import { useWorld } from '@/levels/environments/worlds'
-import { buildTunnelGeometry, ribFade, tunnelColours, tunnelShadowCasters, type TunnelColours } from './tunnelGeometry'
+import { buildTunnelGeometry, lavaTunnelColours, ribFade, tunnelColours, tunnelShadowCasters, type TunnelColours } from './tunnelGeometry'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 
 /**
  * Vertex-coloured, plus the per-vertex `aEmissive` the tunnel's lights glow with; `glass`: see-through. A rib's fragments
@@ -22,17 +23,14 @@ function createTunnelMaterial(glass: boolean, fade: ReturnType<typeof ribFade>):
     uRibFade: { value: new THREE.Vector2(fade.near, fade.far) },
     uRibWall: { value: fade.wall },
   }
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms)
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aEmissive;\nattribute float aNearFade;\nvarying vec3 vTunnelEmissive;\nvarying float vNearFade;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTunnelEmissive = aEmissive;\nvNearFade = aNearFade;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec2 uRibFade;\nuniform vec3 uRibWall;\nvarying vec3 vTunnelEmissive;\nvarying float vNearFade;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat ribLit = 1.0 - vNearFade * (1.0 - smoothstep(uRibFade.x, uRibFade.y, length(vViewPosition)));\ndiffuseColor.rgb = mix(uRibWall, diffuseColor.rgb, ribLit);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vTunnelEmissive * ribLit;')
-  }
-  material.customProgramCacheKey = () => (glass ? 'track-tunnel-glass' : 'track-tunnel')
+  patchShader(material, glass ? 'track-tunnel-glass' : 'track-tunnel', uniforms, {
+    common: 'attribute vec3 aEmissive;\nattribute float aNearFade;\nvarying vec3 vTunnelEmissive;\nvarying float vNearFade;',
+    begin_vertex: 'vTunnelEmissive = aEmissive;\nvNearFade = aNearFade;',
+  }, {
+    common: 'uniform vec2 uRibFade;\nuniform vec3 uRibWall;\nvarying vec3 vTunnelEmissive;\nvarying float vNearFade;',
+    color_fragment: 'float ribLit = 1.0 - vNearFade * (1.0 - smoothstep(uRibFade.x, uRibFade.y, length(vViewPosition)));\ndiffuseColor.rgb = mix(uRibWall, diffuseColor.rgb, ribLit);',
+    emissivemap_fragment: 'totalEmissiveRadiance += vTunnelEmissive * ribLit;',
+  })
   return material
 }
 
@@ -56,9 +54,10 @@ export default function TrackTunnels({
   groundFn: HeightFunction
 }) {
   const dims = useMemo(() => getTunnelDims(trackScale), [trackScale])
-  const colours = useMemo(() => tunnelColours(color1, color2), [color1, color2])
-  useContactShadows(useMemo(() => tunnelShadowCasters(table, dims, groundFn), [table, dims, groundFn]))
   const spans = table.tunnels ?? []
+  const lava = spans.some((s) => s.lava)
+  const colours = useMemo(() => (lava ? lavaTunnelColours : tunnelColours)(color1, color2), [lava, color1, color2])
+  useContactShadows(useMemo(() => tunnelShadowCasters(table, dims, groundFn), [table, dims, groundFn]))
   const { MirrorMaze } = useWorld()
   return (
     <>

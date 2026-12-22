@@ -8,13 +8,15 @@ import { DEATH_STYLES } from '@/effects/deathStyles'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { WHALE_FLOAT, WHALE_FREED } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
-import { e2eWhale, isE2E } from '@/testing/e2eState'
+import { e2eWhale, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import type { MechanicProps } from '@/levels/levelMechanics'
+import { vec } from '../../shared/paintedParts'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { createWhaleGeometry } from './seaProps'
 import { FLOAT, FLOAT_COUNT, FREED_LABEL, RESCUE_LENGTH, isFreed, rescueSite, type WhaleRescueSpec } from './whaleRescue'
 import { SWIM, floatsOpen, rescuePose, type WhaleRescuePose } from './whaleRescue.hot'
+import { useDispose } from '../../shared/useDispose'
 
 const L = RESCUE_LENGTH
 /** The net round the body's near side and top, its ends open: a lattice of dull, weathered rope. */
@@ -56,15 +58,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
     [],
   )
 
-  useEffect(
-    () => () => {
-      for (const key of ['whale', 'net', 'float'] as const) assets[key].dispose()
-      assets.whaleMaterial.dispose()
-      assets.netMaterial.dispose()
-      assets.floatMaterial.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   useEffect(() => {
     if (!site) return
@@ -72,7 +66,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
     state.freedAge = -1
     state.stage = 'waiting'
     const mesh = floats.current
-    const positions = site.floats.map((f) => new THREE.Vector3(f.x, f.y, f.z))
+    const positions = site.floats.map((f) => vec(f))
     state.targets = positions.map((at, i) => {
       mesh?.setMatrixAt(i, _m.makeTranslation(at))
       const hide = () => {
@@ -98,7 +92,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
           if (!freed) return
           state.freedAge = 0
           useGameStore.getState().freeWhale()
-          _p.set(site.x, site.y, site.z)
+          _p.copy(site)
           sfx().whaleSong(placeSound(_p))
           eventBus.emit('wave:announce', FREED_LABEL)
         },
@@ -128,11 +122,11 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
         for (let i = 0; i < FLOAT_COUNT; i++) unregisterCollisionTarget(floatId(i))
       }
     }
-    if (state.freedAge >= 0 && phase === 'playing') state.freedAge += delta * timeScale
+    if (state.freedAge >= 0 && phase === 'playing') state.freedAge += feedbackSeconds(delta) * timeScale
     const pose = rescuePose(site, state.freedAge, timeRemaining, state.pose)
     const w = whale.current
     w.visible = pose.visible
-    w.position.set(pose.x, pose.y, pose.z)
+    w.position.copy(pose)
     w.rotation.set(-pose.pitch, pose.yaw, pose.roll)
     if (net.current) {
       net.current.visible = state.freedAge < SWIM.netS

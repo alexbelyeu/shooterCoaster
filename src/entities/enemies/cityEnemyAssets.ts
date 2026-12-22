@@ -34,9 +34,9 @@ const DRONE_FRAME = [
   painted(new THREE.SphereGeometry(0.8, 8, 5), DRONE_BODY, [0, -0.2, 1.9]),
 ]
 
-/** What burns on the drone: the rotor rings and the eye in cyan, a magenta tail light. */
+/** What burns on the drone: the rotor rings (eight-sided like the puck, #2104: half its triangles were the rings) and the eye in cyan, a magenta tail light. */
 const DRONE_LIGHTS = [
-  ...ROTORS.map((p) => painted(new THREE.TorusGeometry(1.15, 0.16, 3, 14), DRONE_GLOW, [p[0], p[1] + 0.25, p[2]], [Math.PI / 2, 0, 0])),
+  ...ROTORS.map((p) => painted(new THREE.TorusGeometry(1.15, 0.16, 3, 8), DRONE_GLOW, [p[0], p[1] + 0.25, p[2]], [Math.PI / 2, 0, 0])),
   painted(new THREE.SphereGeometry(0.5, 8, 5), DRONE_GLOW, [0, -0.2, 2.45]),
   painted(new THREE.BoxGeometry(0.9, 0.3, 0.3), DRONE_TAIL, [0, 0.1, -2.35]),
 ]
@@ -107,6 +107,23 @@ export const SPOTTER_BEAM_MAT = new THREE.MeshBasicMaterial({
   // Its outside only: a car inside the cone (locked on) would see the whole inner wall wash the frame.
   fog: false,
 })
+/**
+ * View depths over which the beam's cone fades in (#2200): a sweep that passes the lens fills half the frame for one
+ * step and is gone the next, the flicker RIDE-KIT rule 8 counts. The lamp's face (local z of 2 or less) keeps its glow.
+ */
+export const SPOTTER_BEAM_NEAR_FADE: readonly [number, number] = [20, 110]
+SPOTTER_BEAM_MAT.onBeforeCompile = (shader) => {
+  const [near, far] = SPOTTER_BEAM_NEAR_FADE
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying float vBeamDepth;\nvarying float vBeamZ;')
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvBeamDepth = -mvPosition.z;\nvBeamZ = position.z;')
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vBeamDepth;\nvarying float vBeamZ;')
+    .replace(
+      '#include <opaque_fragment>',
+      `#include <opaque_fragment>\ngl_FragColor.rgb *= mix(1.0, smoothstep(${near.toFixed(1)}, ${far.toFixed(1)}, vBeamDepth), step(2.0, vBeamZ));`,
+    )
+}
 /** Every spotter's searchlight in one draw call. */
 export const SPOTTER_BEAM_FLEET = new EnemyFleet(SPOTTER_BEAM_GEO, SPOTTER_BEAM_MAT, 16)
 SPOTTER_BEAM_FLEET.renderOrder = 2

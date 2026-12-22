@@ -27,7 +27,7 @@ import {
   heartRadius, jawAngle, leanTarget, nextStance, riseOffset,
   slamImpactBetween, slamRaise, stanceOffset, stanceSwapped, throatFall, throatRecoil, type GuardianStance,
 } from './guardianMotion.hot'
-import { guardianThroat } from './guardianThroat'
+import { JUNGLE_GUARDIAN_THROAT as throat } from '@/levels/environments/biomes/jungle/jungleLevel'
 
 const B = GUARDIAN_BODY
 const SIDES = [1, -1] as const
@@ -93,7 +93,6 @@ export default function TempleGuardian(props: BossProps) {
   const mouthRef = useRef<THREE.Mesh>(null)
   const throatRef = useRef<THREE.Group>(null)
   const rubble = useBossProjectiles(id, RUBBLE)
-  const throat = useMemo(() => guardianThroat(track), [track])
   // Its throat's dark section stays lit unless it is down across the rails (`DARK_GATE`): lit again when it goes.
   useEffect(() => () => {
     DARK_GATE.value = 0
@@ -146,11 +145,9 @@ export default function TempleGuardian(props: BossProps) {
       const { x, z } = GUARDIAN_SITE
       if (!sim.placed) sim.ground = groundFn(x, z)
 
-      // Swallowed (#1419): its stance against where the car is on its way to the throat. On a track without one it fights
-      // standing to the end, its heart on its brow.
-      if (!throat && sim.stance === 'stand') sim.stance = 'reared'
-      const rideS = throat ? distanceAtT(track, rideProgress()) : 0
-      if (throat && fighting) {
+      // Swallowed (#1419): its stance against where the car is on its way to the throat (level 8's, baked by the ride's generator).
+      const rideS = distanceAtT(track, rideProgress())
+      if (fighting) {
         const next = nextStance(sim.stance, age - sim.stanceAt, currentPhase(state), rideS, throat.mouthS, throat.heartS)
         if (next !== sim.stance) {
           sim.stance = next
@@ -161,7 +158,7 @@ export default function TempleGuardian(props: BossProps) {
       const since = age - sim.stanceAt
       const stance = sim.stance
       // Posed head down across the rails: from halfway through a dive until halfway through a rear.
-      const down = throat !== null && (stance === 'lowered' || stance === 'dive' ? stanceSwapped(stance, since) : stance === 'rear' && !stanceSwapped(stance, since))
+      const down = stance === 'lowered' || stance === 'dive' ? stanceSwapped(stance, since) : stance === 'rear' && !stanceSwapped(stance, since)
       const standing = stance === 'stand' || stance === 'reared'
       if (fighting) sim.downAtDefeat = down
 
@@ -192,7 +189,7 @@ export default function TempleGuardian(props: BossProps) {
       root.scale.setScalar(GUARDIAN_SCALE)
       root.rotation.order = 'YXZ'
       const lift = riseOffset(age) + stanceOffset(stance, since)
-      if (down && throat) {
+      if (down) {
         const { pose, along } = throat
         const back = throatRecoil(sinceDefeat)
         const fall = throatFall(sinceDefeat)
@@ -238,7 +235,7 @@ export default function TempleGuardian(props: BossProps) {
         }
       }
       // Its throat shaking round the car.
-      if (fighting && stance === 'lowered' && throat && rideS >= throat.mouthS && age >= sim.throatRumble) {
+      if (fighting && stance === 'lowered' && rideS >= throat.mouthS && age >= sim.throatRumble) {
         sim.throatRumble = age + THROAT_RUMBLE_EVERY_S
         eventBus.emit(CAMERA_TRAUMA_EVENT, THROAT_RUMBLE[0], THROAT_RUMBLE[1])
       }
@@ -259,7 +256,7 @@ export default function TempleGuardian(props: BossProps) {
         for (const f of sim.downAtDefeat ? GUARDIAN_THROAT_DUST_ALONG : GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
     },
-    [camera, groundFn, heartKey, sim, rubble, throat, track],
+    [camera, groundFn, heartKey, sim, rubble, track],
   )
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {

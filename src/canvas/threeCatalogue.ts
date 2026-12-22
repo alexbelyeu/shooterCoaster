@@ -1,12 +1,10 @@
 import {
   AmbientLight,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
-  DodecahedronGeometry,
   Fog,
   Group,
   HemisphereLight,
@@ -14,7 +12,6 @@ import {
   Line,
   LineSegments,
   Mesh,
-  MeshPhongMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
   PerspectiveCamera,
@@ -24,7 +21,6 @@ import {
   PointsMaterial,
   SphereGeometry,
   SpotLight,
-  TorusGeometry,
 } from 'three'
 
 /**
@@ -35,13 +31,11 @@ import {
  */
 export const threeCatalogue = {
   AmbientLight,
-  BoxGeometry,
   BufferAttribute,
   BufferGeometry,
   ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
-  DodecahedronGeometry,
   Fog,
   Group,
   HemisphereLight,
@@ -49,7 +43,6 @@ export const threeCatalogue = {
   Line,
   LineSegments,
   Mesh,
-  MeshPhongMaterial,
   MeshStandardMaterial,
   OctahedronGeometry,
   PerspectiveCamera,
@@ -59,5 +52,4 @@ export const threeCatalogue = {
   PointsMaterial,
   SphereGeometry,
   SpotLight,
-  TorusGeometry,
 }

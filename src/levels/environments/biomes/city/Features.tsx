@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { layoutHeroTower } from './cityLayout'
@@ -8,6 +8,7 @@ import { createNeonMaterial, createTowerGeometry, neonGeometry, towerMatrix, use
 import { createTowerMaterial } from './cityShaders'
 import { LANDMARK_SITE } from './config'
 import BigScreen from './BigScreen'
+import { useDispose } from '../../shared/useDispose'
 
 /**
  * The hero tower the ride winds round (#323, #871): a stepped skyscraper with lit windows, neon crowns and a lit needle;
@@ -30,24 +31,7 @@ export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
   const highwayMaterial = useMemo(createHighwayMaterial, [])
   useNeonClock()
 
-  useEffect(
-    () => () => {
-      towerGeometry.dispose()
-      towerMaterial.dispose()
-      heroNeonMaterial.dispose()
-      neonMaterial.dispose()
-      neon.dispose()
-      highwayMaterial.dispose()
-    },
-    [towerGeometry, towerMaterial, heroNeonMaterial, neonMaterial, neon, highwayMaterial],
-  )
-  useEffect(
-    () => () => {
-      highway.structure.dispose()
-      highway.neon.dispose()
-    },
-    [highway],
-  )
+  useDispose(towerGeometry, towerMaterial, heroNeonMaterial, neonMaterial, neon, highwayMaterial, highway)
 
   return (
     <>

@@ -75,9 +75,11 @@ describe('whenProgramsReady', () => {
       }
     }
     const done = vi.fn()
-    whenProgramsReady(r.gl, ms, () => false, done, () => t)
+    const progressed = vi.fn()
+    whenProgramsReady(r.gl, ms, () => false, done, progressed, () => t)
     vi.advanceTimersByTime(10)
     expect(asked).toEqual([0, 5])
+    expect(progressed).toHaveBeenCalledTimes(1)
     expect(done).not.toHaveBeenCalled()
     vi.advanceTimersByTime(10)
     expect(asked).toEqual([0, 5, 10, 15])

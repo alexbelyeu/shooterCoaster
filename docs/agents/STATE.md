@@ -1,112 +1,114 @@
 # State of the game
 
-_Rewritten by the Director on 2026-12-14 (ninth Director run, `main` @ a17d4fb3). The
+_Rewritten by the Director on 2026-12-21 (tenth Director run, `main` @ a874b288). The
 Director rewrites this weekly; the Maintainer edits it when fixing things._
 
 ## Summary
 
-Week 8 (7 – 13 Dec) merged ~45 commits, all of them by 12 Dec 07:14 UTC. It worked through Alex's 7 Dec playtest:
-his notes on levels 1, 4, 6 and 7 are all on `main` (#1737, #1738, #1745, #1746, #1751–#1753). Level 9 got its
-dressed islands (#1754), the clouds parting (#1400) and a new score (#1757). Level 10 got its new score (#1758).
-Level 8 got Overgrowth and Swallowed, level 5 the Titan's surge and the Overflow, and level 7 repair drones.
+Week 9 (14 – 20 Dec) cleared the merge gate and then landed the most work the studio has done in one week:
+**~200 commits on `main`**, 50 of them on 20–21 Dec alone. PR CI stopped being cancelled from outside the repo on
+16 Dec (#1829), `main` went green the same day (#1812), and the sixteen finished PRs that had been waiting all merged.
+Every note from Alex's 7 Dec playtest is on `main`, and so are both missing bosses: level 9's Kite Fortress and
+level 10's Mine Wyrm. In the Director's playtest the ride step passes on all ten levels. **M4 is a release
+candidate.** What it still needs is Alex's: his replay verdict, his theme picks and the telemetry migrations (#2203).
 
-**Then the studio stalled at the merge gate.** Since 11 Dec ~10:40 UTC, every `pull_request` CI run has been
-cancelled a few seconds to minutes after it starts. The check runs say "The run was canceled by @alexbelyeu", and
-nothing in the repo sends that request (#1829). Runs on `main` aren't affected. `main` has been red since 12 Dec
-(#1812) on `world-sky`'s bundle budget (26.1 KB gz over 24, #1820). Its fix (#1822, carried by #1827 with the
-level 7 smoke fix #1826) can't get a `verify`. **Nothing has merged since 12 Dec.** Sixteen finished PRs wait,
-most of them already QA-approved or held only by a budget. Neither the Reporter's W50 report nor the Marketer's
-W50 metrics exist yet this Monday.
+Weak spots this week:
+- **Budgets at the ceiling.** Every world chunk is within 0.6 KB gz of its budget, and shared JS is 527.5 / 528. Week 9
+  took fifteen Director budget PRs (#2204).
+- **Flaky gates.** The per-level flicker ceiling and the pacing step's chain gate go red on PRs that don't touch the
+  level (#2200, #2190's level8 flicker 10 over 9). Under the "no known flakes" rule these are P1 bugs in the check.
+- **No W51 report.** The Reporter's W51 report and the Marketer's W51 metrics weren't in the repo at 16:00 UTC Monday.
+  The last of each is W50.
 
 ## What exists
 
 ### Levels (`src/levels/LevelRegistry.ts`, `shippedLevels.ts`)
 
-Every level: 60 s, waves on `levels/pacing.ts`, a boss at ~40 s whose defeat ends the run, a 10 s intro tour, a
-ride-kit v2 spline, three medals and a Hidden Gold, set pieces from #1347, an enemy behaviour of its own (#1607)
-and its own score.
+Every level runs 60 s on `levels/pacing.ts`. It has a boss whose fall ends the run, a 10 s intro tour, a ride-kit v2
+spline, three medals and a Hidden Gold, #1347's set pieces, an enemy behaviour of its own (#1607), its own score and
+cue set, a Night Ride (levels 7 and 10 are dark already) and a fairground station at GO (#2049).
 
-| Level | On `main` | Waiting to merge (PR) | Next |
+| Level | Since 14 Dec | Open now | Director's playtest, 21 Dec |
 |---|---|---|---|
-| 1 Theme Park | Blimp clear of the ground, turf lawn, Runaway Wheel, the tow | balloon animals (#1632, approved) | #1463, #1677 |
-| 2 Desert | Scorpion in its sinkhole, carrion crows, whip drum | dune slip (#1553), its rumble (#1585, approved) | #1749 (scorpion open to shots) |
-| 3 Ocean | Kraken Dragged Under, Free the Whale, Rogue Wave | the Maelstrom (#1563, approved), its roar (#1594, stacked) | #1747 (Kraken always visible), #1748 (water) |
-| 4 Antarctica | score in band, Yeti opens with a throw, shelf break | — | #1385 (the Yeti Boards), now ready |
-| 5 Inferno | Titan's surge, crown 15 hp, the Overflow | Titan weak points (#1819, approved) | — |
-| 6 Climbing Gym | rats on the mats, chalk, Medusa snakes-only, crash pads | the catch (#1704, approved) | #1475 (alarm sound), #1627 |
-| 7 Neon Metropolis | hits ≤ targets, as demanding as the rest, repair drones | drone cleanups (#1813) | — |
-| 8 Jungle Ruins | Overgrowth, Swallowed, rope bridge | the Bloom (#1542, approved; needs world-jungle 29) | #1504 (pacing share), #1612 |
-| 9 Sky Harbour | dressed islands, clouds part, thunderheads, new score | **Kite Fortress boss** (#1795) | #1531, #1555, turf (new) |
-| 10 Haunted Mine | ride, geode and lake, Echo, roosts, miners, new score; **boss still the Blimp stand-in** | **Mine Wyrm** (#1718, approved; needs themePark 21), Ghost Shift (#1817) | #1756 (Echo without strobes), floor (new), Geode / Coil |
+| 1 Theme Park | tow readable (car set down, Blimp crashes beside), Hall of Mirrors glass, no hole at 29.6 s | — | a plain beige box beside the rails in the 10 s shot (#2208) |
+| 2 Desert | light and a blue zenith, sandstone mesas and arches, the run ends on the scorpion's fall | scorpion windows central (#2176, PR #2190 approved) | open desert good; the canyon run is flat dark walls (#2209) |
+| 3 Ocean | Maelstrom and roar, Kraken always visible, its head reads under the sea, water with whitecaps and foam | — | strong |
+| 4 Antarctica | Yeti solid, lit and whole in frame; the Yeti Boards seen | Yeti hidden by a crest (#2192, PR #2194 approved) | strong (aurora, crystals) |
+| 5 Inferno | Titan's weak points framed, caldera seen, no tunnel strobe | — | the 10 s shot is inside the lava tube: fine as a moment, empty as a showcase |
+| 6 Climbing Gym | the catch, the Flame doused, lanternflies at ×10 landing face-on, Medusa's fall ends the run | — | **2 enemies on screen at 10 s (largest 18 px), 2 of 154 hit at 11 s** (#2205) |
+| 7 Neon Metropolis | Big Screen at a glance, Grid Down relights districts, busy from the first second | flicker over its ceiling on CI (#2200, PR #2202 approved) | strong |
+| 8 Jungle Ruins | the Bloom, leaves not paper, toucans drop clutches, lit "In the Dark!" shrine | Swallowed's maw parked for M5 (#2130, PR #2159 draft) | good |
+| 9 Sky Harbour | grass on hills, **Kite Fortress** seen whole and beatable, raiders launch from it, sky mantas, Into the Storm | Fortress gap at 50.6 s (#2177, PR #2188 approved) | town and kites read; **cloud section blown out at ~19 s** (#2207) |
+| 10 Haunted Mine | **Mine Wyrm** (falls, reads as scaled, the Coil), Ghost Shift, Echo without strobes, floor, cave lit | miners at 10 s (#2185, PR #2191 sent back) | reads in the dark; bats, headframe |
 
-Modes: campaign, Night Ride (levels 1–6 at 3★), Daily Run (levels 1–3; all ten filed this week), Boss Rush (every
-level's boss, from the registry), the Grand Tour. Settings already have aim-assist strength and a large crosshair
-(#1286). Reduced camera motion is waiting in #1824 (approved).
+Modes: campaign, Night Ride, Daily Run (all ten worlds from 1 Jan 2027, #2125), Boss Rush, the Grand Tour. Settings
+have aim assist, a large crosshair, reduced camera motion and remappable input.
 
 ### Systems
 
-- **Track**: every level on v2 splines; the ride kit (`src/track/elements/`, `rideV2.ts`, `mechanics.ts`),
-  `rideComfort.ts` gate, breakable spans (level 9).
-- **Gates**: the PR smoke as shards plus a `pacing (<level>)` job per level a PR changes. The pacing jobs are
-  packed by measured time (#1739). Ride-less shards are scaled by a render probe (#1804). The e2e hook is split per
-  mechanic (#1621).
-- **Enemies / bosses**: 20+ enemy types in `docs/art/ENEMIES.md`'s style (the scorpion and snow family redrawn,
-  #1798); nine bosses on `main` (level 10 borrows the Blimp until #1718).
-- **Audio**: a score of its own for every world; levels 9 and 10 rescored after the playtest. Ambience beds
-  (#1818) and world cues (#1765, draft) are waiting.
-- **App / backend**: PWA and offline, remappable input, haptics, leaderboard with Daily ghost. **Telemetry still
-  dead** until Alex runs `supabase/migrations/0002`/`0003`.
-- **Automerge**: re-runs a cancelled `verify` up to twice (#1771), then gives up. That is why the approved PRs sit.
+- **Track**: v2 splines and the ride kit (`src/track/elements/`), the `rideComfort.ts` gate, breakable spans, the GO
+  station.
+- **Gates**: PR smoke shards and a `pacing (<level>)` job per level a PR changes. The pacing step now gates flicker
+  (#2059), a boss left standing (#2048), time after the boss (#2010) and the chain through a boss fight (#2193). The
+  ride review (`npm run review`) prints score by source, enemy sizes and chain breaks. The nightly `deep` part is
+  split in two (#2164).
+- **Mechanics**: each level's mechanics register themselves (#1726, #1877); `LevelRegistry` no longer edited per
+  mechanic.
+- **Scoring**: one score scale; an escaped enemy is a miss (#2114); the combo holds through a boss's arrival and its
+  fight (#2148, #2183). Stars are 20–25 % of `maxScore` for 1★, which real players mostly miss (#2206).
+- **Audio**: every world its own score and cue set (#1765). Ambience beds are on `main`. Alex's picks for levels
+  8–10, the tow mix and the Maelstrom's loudness are pending (#1436, #1961, #2000).
+- **App / backend**: PWA and offline, haptics, leaderboard with Daily ghost. **Telemetry still dead** until Alex runs
+  `supabase/migrations/0002`/`0003`.
 
 ## Numbers
 
-Measured 14 Dec on `main` @ a17d4fb3 in this sandbox (SwiftShader; frame ms relative only). The full smoke doesn't
-finish in a Director session. Build green. `check:bundle` **red**:
+Measured 21 Dec on `main` @ a874b288 in this sandbox (SwiftShader, so frame ms is relative only). Build green.
+`check:bundle` green with no room left:
 
-- `world-sky` 26.1 KB gz against 24.
-- Shared JS 529.1 / 530.
-- Startup 321 / 321.
-- Total 771 / 802.
+- Startup 319 / 321 KB gz.
+- Shared JS 527.5 / 528.
+- Total 833 / 836.
 - Largest chunk 125 / 260.
+- Worlds at 24.4–50.9 KB, each within 0.6 KB of its budget.
 
-| Scene (ride at 10 s) | Draw calls | Triangles | Enemies on screen / readable / largest px | avg frame ms |
-|---|---|---|---|---|
-| level9 | 38 | 204,663 | 16 / 16 / 38 | 195 |
-| level10 | 42 | 174,803 | 52 / 48 / 48 | 159 |
+Ride step at 10 s (`node e2e/smoke.mjs --steps ride`). Every level PASSes:
 
-Both shards PASS. Level 9's 10 s shot shows the harbour town, the docks and kite raiders against a peach sky; the
-island ground under them is still one flat green. Level 10's shot reads in the dark (red-rimmed bats, lantern
-headframe), but the cave floor is a flat dark plane under the track. For the other levels, see the 30 Nov
-figures in git history (`git log -p docs/agents/STATE.md`).
+| Level | Draws | Triangles | On screen / readable / largest px |
+|---|---|---|---|
+| 3 | 66 | 181k | 12 / 12 / 42 |
+| 4 | 170 | 189k | 20 / 19 / 36 |
+| 5 | 154 | 117k | 31 / 23 / 36 |
+| 6 | 49 | 207k | **2 / 2 / 18** |
+| 7 | 37 | 207k | 22 / 22 / 109 |
+| 8 | 61 | 197k | 8 / 8 / 77 |
+| 9 | 40 | **233k** | 16 / 16 / 38 |
+| 10 | 40 | 179k | 51 / 49 / 48 |
+
+Levels 1 and 2 were captured in the title + ride run, which hit its time cap before printing their lines. Level 9 is
+the nearest to the 250k triangle gate.
+
+Real players, W50 (`docs/marketing/metrics/2026-W50.md`): 11 visitors, 46 starts, 28 completes (61 %), **23 of them
+at 0★**, 0 shares. No public post yet (held until M4, #610).
 
 ## Known bugs and problems (ranked)
 
-1. **PR CI cancelled from outside the repo** (#1829, `needs-alex`): from 11 Dec every PR's `verify` was cancelled
-   ("canceled by @alexbelyeu", likely a tool on his token). On 16 Dec #1858's PR run went green (06:36Z), and
-   fresh runs for the eight approved or blocked PRs were queued at 06:58Z. If those are cancelled too, it is still on.
-2. **`main` green; the nightly is down to one open fix.** The 18 Dec nightly on `0529830a` (run 50292525847) was
-   red only in `main` and `rides`. Its `main` failures (level1 world share, `hidden-pause`, the portrait settings
-   card) were fixed by #1947, #1946 and #1943 and deployed 19 Dec with `d1711004`; #1939 (`boss level5`) passed.
-   level7's results share ("Copy link did not show Copied!") was the same frame-counted Playwright click #1947 fixed
-   for the world share; #1980 moves the results share menu onto `clickWhenHit`. #1203 closes on the next green nightly.
-3. **Budgets** this run settles: world-jungle 27 → 29 for the Bloom (#1828) and world-themePark 19 → 21 for the
-   Blimp folding into its chunk (#1836), both applied by their PRs. Shared JS stays 530. The world cues (#1764)
-   fit once the Mine Wyrm takes the Blimp out of shared JS.
-4. **Level 3's Kraken fought unseen** (#1747) until the Maelstrom (#1563) lands.
-5. **Level 10's strobing Echo rings** (#1756) wait on the Mine Wyrm.
-6. **Telemetry dead**: no real-player frame data for M4's phone criterion.
+1. **Flaky pacing gates on unrelated PRs** (#2200 level 7 flicker 18 over 17; level 8 flicker 10 over 9 on #2190):
+   P1 bugs in the check, not the PRs. #2202 (approved) makes shot flashes age on the level step.
+2. **Production nightly** (#1203, `agent:prod-broken`): the 20 Dec run passed every part but hit the `deep` part's
+   60 min cap. #2164 split it, and #1203 closes on the next green nightly.
+3. **Bundle at the ceiling** (#2204).
+4. **Level 6's empty opening** (#2205), **level 9's cloud white-out** (#2207).
+5. **Telemetry dead**: no real-player frame data, so M4's phone criterion can't be measured.
 
 ## Tech debt / architecture notes
 
-- Mechanics still edit `LevelRegistry` (#1726, blocked); score limits from per-mechanic sources are in PR #1816.
 - `budgets.json`'s `_comment` fields are long histories; they should say what each field means.
 - Two issues carry the `studio-status` label (#57 live, #78 stale since 23 Oct).
-- One React component + `useFrame` per enemy for most types (#294, parked).
+- One React component + `useFrame` per enemy for most types (#294's follow-ups, parked).
+- The Director's budget decisions come one PR at a time. Decision 2026-12-21 stops raises until #2204 lands.
 
 ## Half-done / placeholders
 
-- Level 10's boss is the Blimp until #1718. The Singing Geode (#1413) and the Coil (#1414) wait on it.
-- Level 9's boss is the Storm Roc until #1795 (the Kite Fortress); #1796 (kite raiders from the fortress) follows.
-- Level 3's Maelstrom roar (#1594) is stacked on #1563's branch.
-- The sound revamp's last pieces are the ambience beds (#1818) and world cues (#1765). Alex still has to pick
-  themes for levels 8–10 on #1436.
+- Swallowed's maw (#2130, draft #2159) is parked for M5: world-jungle has no room (decision 2026-12-20).
+- Alex's theme picks for levels 8–10 (#1436) and his M4 sign-off (#2203).

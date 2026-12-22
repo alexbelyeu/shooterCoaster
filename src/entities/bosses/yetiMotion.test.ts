@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { scoreLimits } from '@/levels/scoreLimits'
 import { AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
@@ -6,10 +7,12 @@ import {
   applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, hpFraction, isDefeated, setRetracted, type BossState,
 } from './bossModel'
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
+import { YETI_BODY } from './bossBodies'
+import { sightClear } from '@/utils/terrainNoise'
 import { inWindow, timeToWindow } from './bossCycle.hot'
 import {
   CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
-  YETI_LAST_FIST_IN, openingRoarT, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
+  YETI_FRAME, YETI_STAND, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, restingFistsInSight, opensWithThrow, riseOffset, throwArmAlive, throwSwing, toppleAngle,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -167,5 +170,87 @@ describe('the opening throw (#1692)', () => {
     }
     expect(inWindow(YETI_ROAR, openingRoarT(roarT + 1 / 60, false))).toBe(true)
     expect(openingRoarT(YETI_ROAR.first + 1, false)).toBe(YETI_ROAR.first + 1)
+  })
+})
+
+describe('frameCeiling (#2172)', () => {
+  const ndcY = (cam: THREE.Camera, x: number, y: number, z: number) => new THREE.Vector3(x, y, z).project(cam).y
+
+  it('is the height that projects at the given fraction up the frame, for a level or pitched camera', () => {
+    for (const pitch of [0, 0.15, -0.2]) {
+      const cam = new THREE.PerspectiveCamera(80, 16 / 9, 1, 5000)
+      cam.position.set(30, 100, 40)
+      cam.rotation.set(pitch, 0.3, 0, 'YXZ')
+      cam.updateMatrixWorld()
+      const x = 30 - 1200 * Math.sin(0.3) + 200
+      const z = 40 - 1200 * Math.cos(0.3)
+      const y = frameCeiling(cam.matrixWorldInverse.elements, cam.projectionMatrix.elements, x, z, 0.88)
+      expect(ndcY(cam, x, y, z)).toBeCloseTo(0.88, 6)
+    }
+  })
+
+  it('is Infinity for a point behind the camera', () => {
+    const cam = new THREE.PerspectiveCamera(80, 16 / 9, 1, 5000)
+    cam.updateMatrixWorld()
+    expect(frameCeiling(cam.matrixWorldInverse.elements, cam.projectionMatrix.elements, 0, 500, 0.88)).toBe(Infinity)
+  })
+})
+
+describe('ridgeFit (#2172, #2179)', () => {
+  const R = YETI_BODY.fistRest[1]
+  const out = { scale: 0 }
+
+  it('stands full size with room, smaller and higher in the drifts under a low ceiling, its resting fists kept', () => {
+    expect(ridgeFit(out, 1e6, 0, 500, YETI_FRAME.minScale)).toBe(0)
+    expect(out.scale).toBe(YETI_STAND.scale)
+    const ceil = 1100
+    const raise = ridgeFit(out, ceil, 0, 500, YETI_FRAME.minScale)
+    expect(out.scale).toBeLessThan(YETI_STAND.scale)
+    expect(raise + out.scale * YETI_FRAME.crown).toBeCloseTo(ceil)
+    expect(raise + out.scale * R).toBeCloseTo(YETI_STAND.scale * R)
+  })
+
+  it('never stands over the snow, and no smaller than its floor, which a lower floor lets it go under to keep its crown in', () => {
+    const raise = ridgeFit(out, 0.9 * YETI_FRAME.crown, 0, 20, YETI_FRAME.minScale)
+    expect(raise).toBe(20)
+    const ceil = 944
+    const m = ridgeFit(out, ceil, 0, 500, YETI_FRAME.minScale)
+    expect(out.scale).toBe(YETI_FRAME.minScale)
+    expect(m + out.scale * YETI_FRAME.crown).toBeGreaterThan(ceil)
+    const r = ridgeFit(out, ceil, 0, 500, YETI_FRAME.cutScale)
+    expect(out.scale).toBeGreaterThan(YETI_FRAME.cutScale)
+    expect(out.scale).toBeLessThan(YETI_FRAME.minScale)
+    expect(r + out.scale * YETI_FRAME.crown).toBeCloseTo(ceil)
+  })
+})
+
+describe('restingFistsInSight (#2192)', () => {
+  // The eye at the origin, the Yeti 1000 down +z facing it; its left fist stands at -x.
+  const crest = (hides: (x: number) => boolean) => (x: number, z: number) => (Math.abs(z - 500) < 50 && hides(x) ? 1000 : 0)
+  const fists = (ground: (x: number, z: number) => number, guard = 0) => restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, 1, guard)
+
+  it('sees both on open snow', () => {
+    expect(fists(() => 0)).toBe(3)
+  })
+
+  it('sees neither behind a crest open only in front of its middle, where the line to it is clear', () => {
+    expect(fists(crest((x) => Math.abs(x) > 30))).toBe(0)
+    expect(sightClear(crest((x) => Math.abs(x) > 30), 0, 100, 0, 0, 400, 1000)).toBe(true)
+  })
+
+  it('names the fist a crest leaves in sight', () => {
+    expect(fists(crest((x) => x > 30))).toBe(1)
+    expect(fists(crest((x) => x < -30))).toBe(2)
+  })
+
+  it('draws its last fist in with its guard', () => {
+    expect(fists(crest((x) => x < -100))).toBe(2)
+    expect(fists(crest((x) => x < -100), 1)).toBe(3)
+  })
+
+  it('stands its fists wider the bigger it is', () => {
+    const ground = crest((x) => Math.abs(x) > 100)
+    expect(restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, YETI_STAND.scale)).toBe(0)
+    expect(restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, YETI_FRAME.cutScale)).toBe(3)
   })
 })

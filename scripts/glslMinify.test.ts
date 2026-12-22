@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
+import ts from 'typescript'
 import { RE_DIRECT_CALL } from '../src/canvas/darkLightSkip'
-import { minifyGlsl, stripChunkIndent } from './glslMinify.mjs'
+import { minifyGlsl, NUMBER_HELPERS, stripChunkIndent } from './glslMinify.mjs'
 
 const glsl = (body: string) => 'const S = /* glsl */ `' + body + '`\n'
 
@@ -68,6 +69,94 @@ describe('minifyGlsl', () => {
       }
     }
     expect(kept).toEqual([])
+  })
+})
+
+describe('minifyGlsl shortens locals', () => {
+  const same = (body: string) => expect(minifyGlsl(glsl(body))).toBe(glsl(body))
+
+  it("a function's parameters and locals, never a swizzle, a call or a global", () => {
+    const src = '\nuniform float uTime;\nfloat wave(vec2 spot,out float crest){\nfloat phase=spot.x+uTime,xy=2.0;\ncrest=sin(phase)*xy;\nreturn crest*spot.xy.x;\n}\n'
+    expect(minifyGlsl(glsl(src))).toBe(glsl('\nuniform float uTime;\nfloat wave(vec2 a,out float b){\nfloat c=a.x+uTime,d=2.0;\nb=sin(c)*d;\nreturn b*a.xy.x;\n}\n'))
+  })
+
+  it("a snippet's bare block, but not what it shares with the program round it", () => {
+    expect(minifyGlsl(glsl('\nfloat shade=0.0;\n{\nfloat rim=vRim*${K.toFixed(1)};\nshade=rim;\n}\n'))).toContain('float shade=0.0;\n{\n')
+    expect(minifyGlsl(glsl('\n{\nfloat rim=vRim;\nshade=rim;\n}\n'))).toBe(glsl('\n{\nfloat a=vRim;\nshade=a;\n}\n'))
+  })
+
+  it('takes no letter the function already uses', () => {
+    expect(minifyGlsl(glsl('\n{\nfloat rim=a*b;\nc=rim;\n}\n'))).toBe(glsl('\n{\nfloat d=a*b;\nc=d;\n}\n'))
+  })
+
+  it('takes no parameter from `(void)`, nor an unnamed one', () => {
+    expect(minifyGlsl(glsl('\nvoid main(void){\nfloat rim=1.0;\ngl_FragColor=vec4(rim);\n}\n'))).toBe(glsl('\nvoid main(void){\nfloat a=1.0;\ngl_FragColor=vec4(a);\n}\n'))
+    same('\nfloat one(vec2){\nreturn 1.0;\n}\n')
+  })
+
+  it.each(['x.toFixed(2)', '(A * (b[0] + 1)).toFixed(3)', '(-Math.sin(A)).toFixed(4)', 'P[1].toFixed()', 'f((2 * A) / B)', 'glslVec3([A.x, A.y, 1])', 'glslColor(P.mat)'])(
+    'past the number ${%s}',
+    (expr) => expect(minifyGlsl(glsl('\n{\nfloat rim=${' + expr + '};\nshade=rim;\n}\n'))).toBe(glsl('\n{\nfloat a=${' + expr + '};\nshade=a;\n}\n')),
+  )
+
+  it.each(['f(x) + code(y)', 'code(y) + f(x)', 'f(x) + f(y)', 'code(y) + x.toFixed(2)', 'x.toFixed(2) + code(y)', 'on ? code(y) : x.toFixed(2)', 'code(f(x))', 'half(x)'])(
+    'never past ${%s}, which may be code',
+    (expr) => same('\n{\nfloat rim=1.0;\nshade=${' + expr + '};\n}\n'),
+  )
+
+  it.each([
+    ['an outer name read in its own initialiser', '\n{\nfloat fog=fog*2.0;\nshade=fog;\n}\n'],
+    ['an outer name used past the inner scope', '\n{\nif(on){\nfloat fog=1.0;\nshade=fog;\n}\nshade=fog;\n}\n'],
+    ['a name that is also called', '\n{\nfloat noise=noise(vPos);\n}\n'],
+    ['a name a preprocessor line uses', '\n#define LIT rim*2.0\n{\nfloat rim=1.0;\nshade=LIT;\n}\n'],
+    ['an #include inside', '\nvoid main(){\nvec3 transformed=position;\n#include <project_vertex>\n}\n'],
+    ['an interpolation that may be code', '\n{\nfloat rim=1.0;\n${body}\n}\n'],
+  ])('leaves %s', (_, body) => same(body))
+})
+
+/** What `NUMBER_HELPERS` may be in `src/`, whitespace and `toFixed`'s digits aside. Add one only if all it returns is numbers. */
+const KNOWN_HELPERS = [
+  'f = (n: number) => n.toFixed(N)',
+  "glslVec3 = (v: readonly number[]) => `vec3(${v.map((n) => n.toFixed(N)).join(', ')})`",
+  'glslColor = (hex: string) => { const c = new THREE.Color(hex) return `vec3(${f(c.r)}, ${f(c.g)}, ${f(c.b)})` }',
+  'function glslLinear(hex: string): string { const c = new THREE.Color(hex) return `vec3(${c.r.toFixed(N)}, ${c.g.toFixed(N)}, ${c.b.toFixed(N)})` }',
+]
+
+/** The unknown declarations (or imports) in a module of the `NUMBER_HELPERS` its template literals call. */
+function unknownHelpers(code: string): string[] {
+  const called = new Set(NUMBER_HELPERS.filter((name) => code.includes('${' + name + '(')))
+  if (!called.size) return []
+  const unknown: string[] = []
+  const source = ts.createSourceFile('module.tsx', code, ts.ScriptTarget.Latest, true)
+  const visit = (node: ts.Node) => {
+    const declares =
+      ts.isVariableDeclaration(node) || ts.isFunctionDeclaration(node) || ts.isParameter(node) || ts.isBindingElement(node) || ts.isImportSpecifier(node) || ts.isImportClause(node)
+    if (declares && node.name && ts.isIdentifier(node.name) && called.has(node.name.text)) {
+      const text = node.getText(source).replace(/\s+/g, ' ').replace(/toFixed\(\d*\)/g, 'toFixed(N)')
+      if (!KNOWN_HELPERS.includes(text)) unknown.push(text)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(source)
+  return unknown
+}
+
+describe('the number helpers the minifier trusts by name', () => {
+  it('are plain number or colour formatters everywhere in src/', () => {
+    const files = execSync('git ls-files -co --exclude-standard -- "src/*.ts" "src/*.tsx"', { encoding: 'utf8' }).trim().split('\n')
+    const unknown = files.filter((file) => fs.existsSync(file)).flatMap((file) => unknownHelpers(fs.readFileSync(file, 'utf8')).map((text) => `${file}: ${text}`))
+    expect(unknown).toEqual([])
+  })
+
+  it.each([
+    ['a helper returning shader code', 'const f = (n: number) => `rim * ${n}`'],
+    ['a function returning shader code', 'function glslColor(hex: string) { return `rim * ${hex}` }'],
+    ['an imported one', "import { f } from './code'"],
+    ['a parameter', 'const patch = (f: (n: number) => string) => f(1)'],
+  ])('would fail on %s', (_, declaration) => {
+    const name = declaration.includes('glslColor') ? 'glslColor' : 'f'
+    expect(unknownHelpers(declaration + '\nconst S = `shade=${' + name + '(1)};`\n')).toHaveLength(1)
+    expect(unknownHelpers(declaration)).toEqual([])
   })
 })
 

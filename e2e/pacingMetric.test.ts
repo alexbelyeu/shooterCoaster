@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossTrace, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -301,6 +301,19 @@ describe('challengeMetrics', () => {
   })
 })
 
+describe('bossScoreStill (#2252)', () => {
+  const run = (rows: [number, number | null][]) => rows.map(([score, bossHp], i) => ({ t: 40 + i / 2, score, bossHp }))
+
+  it('times the hits that paid nothing, up to the last before the score moved', () => {
+    const still = bossScoreStill(run([[100, 1], [100, 0.8], [100, 0.8], [100, 0.6], [150, 0.4]]), 0.5)
+    expect(still).toEqual({ start: 40.5, seconds: 1.5, hitGap: 1 })
+  })
+
+  it('is 0 when every hit pays, and a lull with no hits is not a stall', () => {
+    expect(bossScoreStill(run([[100, null], [100, 1], [110, 0.8], [110, 0.8], [110, 0.8], [120, 0.6]]), 0.5).seconds).toBe(0)
+  })
+})
+
 describe('scoreBySource', () => {
   it('names every point when the sources add up to the score, largest first', () => {
     expect(scoreBySource(1300, { kills: 800, combo: 400, bonus: 118, bystanders: -18 })).toEqual([['kills', 800], ['combo', 400], ['bonus', 118], ['bystanders', -18]])
@@ -309,5 +322,39 @@ describe('scoreBySource', () => {
     // A bonus tallied at its multiplier twice: the tally runs over the score and `other` goes negative.
     expect(scoreBySummary(4000, { kills: 3222, bonus: 3000 })).toBe('score 4000: kills 3222, bonus 3000, other -2222')
     expect(scoreBySummary(950, { kills: 900, 'kills mid-pop': 0 })).toBe('score 950: kills 900, other 50')
+  })
+})
+
+describe('chainLosses / bossChainProblems (#2170)', () => {
+  const step = (t: number, combo: number, bossStage = 'none', lapses = 0) => ({ t, combo, bossStage, lapses })
+
+  it("fails level 1's review as it was: a 27-link chain lapsing mid-fight", () => {
+    const samples = [step(43.9, 26, 'active'), step(44.0, 27, 'active'), step(44.3, 0, 'active', 1), step(44.6, 1, 'active', 1)]
+    expect(chainLosses(samples)).toEqual([{ t: 44.3, chain: 27, bossStage: 'active', lapsed: true }])
+    expect(bossChainProblems('level1', chainLosses(samples))).toEqual(['level1 lost a 27-link chain at 44.3 s with the boss active'])
+  })
+
+  it("passes a chain lost outside the fight, a 1× chain lost in it, a hazard's break and a chain that only climbs", () => {
+    const samples = [
+      step(30, 75, 'waiting'), step(30.9, 0, 'waiting', 1), step(41, 3, 'active', 1), step(41.5, 0, 'active', 2),
+      step(42, 5, 'active', 2), step(43, 9, 'active', 2), step(43.1, 0, 'active', 2), step(50, 40, 'active', 2),
+    ]
+    expect(chainLosses(samples).map((l) => [l.bossStage, l.lapsed])).toEqual([['waiting', true], ['active', false]])
+    expect(bossChainProblems('level4', chainLosses(samples))).toEqual([])
+  })
+
+  it('fails a chain that lapses after the defeat (#2253)', () => {
+    const samples = [step(50, 118, 'active'), step(56.3, 0, 'defeated', 1), step(57, 6, 'done', 1), step(58, 0, 'done', 2)]
+    expect(bossChainProblems('level1', chainLosses(samples))).toEqual([
+      'level1 lost a 118-link chain at 56.3 s with the boss defeated', 'level1 lost a 6-link chain at 58.0 s with the boss done',
+    ])
+  })
+})
+
+describe('bossChainGate (#2182)', () => {
+  const problems = ['level4 lost a 7-link chain at 44.0 s with the boss active']
+  it('fails a lost chain, and only warns under chainKnownOver until its issue lands', () => {
+    expect(bossChainGate({ gapMax: 2 }, problems)).toEqual({ fail: problems, warn: [] })
+    expect(bossChainGate({ chainKnownOver: '#2192' }, problems)).toEqual({ fail: [], warn: problems })
   })
 })

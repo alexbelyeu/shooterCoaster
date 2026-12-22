@@ -11,7 +11,7 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { GUARDIAN_DUST_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { e2eSluice, isE2E } from '@/testing/e2eState'
+import { e2eSluice, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import { mergePainted, painted } from '../../shared/paintedParts'
 import { STONE, sluiceGateFoot } from './jungleProps'
 import {
@@ -37,6 +37,7 @@ import {
   shrinePoint,
   slabDrop,
 } from './sluice'
+import { useDispose } from '../../shared/useDispose'
 
 /** The fair's sign when the water stops. */
 const DRY_LABEL = 'The Falls Run Dry!'
@@ -135,13 +136,7 @@ export default function SluiceShrine() {
       wallAt: shrinePoint(0, SHRINE.height / 2, -2, new THREE.Vector3()),
     }
   }, [run])
-  useEffect(
-    () => () => {
-      for (const g of [assets.slab, assets.glyph, assets.halo, assets.wall, assets.mask]) g.dispose()
-      for (const m of [assets.stoneMaterial, assets.glyphMaterial, assets.haloMaterial, assets.wallMaterial, assets.maskMaterial]) m.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   const slabRef = useRef<THREE.Group>(null)
   const masksRef = useRef<THREE.InstancedMesh>(null)
@@ -221,7 +216,7 @@ export default function SluiceShrine() {
     const drop = slabDrop(sluice, t)
     glyphCentre(drop, run.glyph)
     slab.position.set(run.gateFoot.x, run.gateFoot.y + GATE.slabHeight / 2 + GATE.lift * (1 - drop), run.gateFoot.z)
-    run.flash = Math.max(0, run.flash - delta * 4)
+    run.flash = Math.max(0, run.flash - feedbackSeconds(delta) * 4)
     const shut = sluice.shutAt !== null
     assets.glyphMaterial.color.setScalar(glyphGlow(sluice, t, run.flash))
     const halo = glyphHalo(sluice, t)

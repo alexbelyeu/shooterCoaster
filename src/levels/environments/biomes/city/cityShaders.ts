@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { STREET_GRID } from './config'
-import { addGridUniforms, gridLitGlsl } from './gridLights'
+import { GRID_UNIFORMS, gridLitGlsl } from './gridLights'
+import { patchShader } from '../../shared/patchShader'
 
 /**
  * Neon Metropolis's two patched materials (#323): the towers' window grid and the wet asphalt with its street grid.
@@ -23,6 +24,7 @@ const towerVertexHead = /* glsl */ `
 varying vec3 vCityPos;
 varying vec3 vCityNormal;
 varying vec3 vCityTower; // x: seed, y: base, z: top
+varying vec2 vCityLocal; // the unit box's x, z: -0.5 to 0.5 across the footprint
 varying float vGridLit;
 ${gridLitGlsl}
 `
@@ -31,6 +33,7 @@ ${gridLitGlsl}
 const towerVertexBody = /* glsl */ `
 vCityPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
 vCityNormal = normal;
+vCityLocal = transformed.xz;
 vCityTower = vec3(
   fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453),
   instanceMatrix[3].y,
@@ -43,6 +46,7 @@ const towerFragmentHead = /* glsl */ `
 varying vec3 vCityPos;
 varying vec3 vCityNormal;
 varying vec3 vCityTower;
+varying vec2 vCityLocal;
 varying float vGridLit;
 ${HASH}
 `
@@ -50,7 +54,8 @@ ${HASH}
 // Lit windows by storey and bay, a share of them per tower; past a few pixels a window fades to the facade's average
 // glow so the far towers shimmer neither in nor out. Some towers wear a cool rim at the roof line for the dark rule.
 // Grid Down (#1406): the windows and rim go out with the tower's block; on the generator (the hero tower) a few floors
-// and the rim stay lit.
+// and the rim stay lit. In the dark (#2099) a moonlit roof line (never under 1.5 px, so the far skyline doesn't shimmer)
+// and steady red aircraft lamps on tall towers' corners (faded before they go sub-pixel) keep it readable.
 const towerFragmentBody = /* glsl */ `
 {
   float seed = vCityTower.x;
@@ -75,7 +80,21 @@ const towerFragmentBody = /* glsl */ `
 #else
   windows *= vGridLit;
   rim *= vGridLit;
+  float dark = 1.0 - vGridLit;
+  float px = fwidth(vCityPos.y);
+  float roofLine = step(vCityTower.z - max(1.6, 1.5 * px), vCityPos.y) * wall;
+  float edgeAcross = abs(vCityNormal.x) > 0.5 ? vCityLocal.y : vCityLocal.x;
+  float lamp = step(220.0, vCityTower.z - vCityTower.y) * step(0.43, abs(edgeAcross)) * wall
+    * step(vCityTower.z - 5.0, vCityPos.y) * step(vCityPos.y, vCityTower.z - 2.0) * (1.0 - smoothstep(0.8, 1.6, px));
+  totalEmissiveRadiance += dark * (vec3(0.3, 0.38, 0.62) * roofLine * 0.9 + vec3(1.0, 0.06, 0.03) * lamp * 3.0);
 #endif
+  // The wall itself (#2104): a dim frame round the panes and lit corners (never under 1.5 px), so near windows and the
+  // signs read as on a tower, not as pale panels floating against the night sky; dimmer in the blackout.
+  float cornerAcross = abs(vCityNormal.x) > 0.5 ? vCityLocal.y : vCityLocal.x;
+  float cornerW = max(0.012, 1.5 * fwidth(cornerAcross));
+  float corner = smoothstep(0.5 - cornerW - fwidth(cornerAcross), 0.5 - cornerW, abs(cornerAcross));
+  vec3 facade = vec3(0.045, 0.05, 0.12) * (0.3 + 0.7 * (1.0 - pane) * aa * ground) + vec3(0.1, 0.12, 0.23) * corner;
+  totalEmissiveRadiance += facade * wall * mix(0.35, 1.0, vGridLit);
   totalEmissiveRadiance += windows * 1.6 + rim * vec3(0.25, 0.85, 1.0) * 1.4;
 }
 `
@@ -87,16 +106,13 @@ const towerFragmentBody = /* glsl */ `
 export function createTowerMaterial({ generator = false } = {}): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ color: 0x1a1a26, roughness: 0.38, metalness: 0.55 })
   if (generator) material.defines = { CITY_GENERATOR: '' }
-  material.onBeforeCompile = (shader) => {
-    addGridUniforms(shader)
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${towerVertexHead}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${towerVertexBody}`)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${towerFragmentHead}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${towerFragmentBody}`)
-  }
-  material.customProgramCacheKey = () => (generator ? 'city-tower-windows-generator' : 'city-tower-windows')
+  patchShader(material, generator ? 'city-tower-windows-generator' : 'city-tower-windows', GRID_UNIFORMS, {
+    common: towerVertexHead,
+    begin_vertex: towerVertexBody,
+  }, {
+    common: towerFragmentHead,
+    emissivemap_fragment: towerFragmentBody,
+  })
   return material
 }
 
@@ -155,15 +171,13 @@ const asphaltRoughness = /* glsl */ `
 /** The city's ground: wet asphalt streets and pale pavement blocks on the vertex-coloured terrain (`COLOR_RAMP`). */
 export function createAsphaltMaterial(): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 })
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${asphaltVertexHead}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${asphaltVertexBody}`)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${asphaltFragmentHead}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${asphaltColour}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${asphaltRoughness}`)
-  }
-  material.customProgramCacheKey = () => 'city-wet-asphalt'
+  patchShader(material, 'city-wet-asphalt', {}, {
+    common: asphaltVertexHead,
+    begin_vertex: asphaltVertexBody,
+  }, {
+    common: asphaltFragmentHead,
+    color_fragment: asphaltColour,
+    roughnessmap_fragment: asphaltRoughness,
+  })
   return material
 }

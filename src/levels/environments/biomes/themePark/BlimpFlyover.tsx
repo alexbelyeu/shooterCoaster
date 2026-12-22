@@ -18,6 +18,7 @@ import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { Flyover } from './blimpFlyover'
 import { flyoverPose, type FlyoverPose } from './blimpFlyover.hot'
+import { feedbackSeconds } from '@/testing/e2eState'
 
 /** Radians a second, as `GoldenBlimp.tsx`'s. */
 const PROP_SPIN = 14
@@ -44,7 +45,7 @@ export default function BlimpFlyover({ track, flyover }: { track: ArcTable; flyo
     if (!pose.visible) return
     g.position.set(pose.x, pose.y, pose.z)
     g.rotation.y = pose.yaw
-    prop.current.rotation.x += PROP_SPIN * delta
+    prop.current.rotation.x += PROP_SPIN * feedbackSeconds(delta)
     _hook.set(pose.hookX, pose.hookY, pose.hookZ)
     _end.set(pose.endX, pose.endY, pose.endZ)
     stretchGrapple(l, _end, _hook, 1)

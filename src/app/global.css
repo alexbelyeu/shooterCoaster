@@ -442,6 +442,11 @@ canvas {
   animation: hud-combo-shake 0.45s ease-out;
 }
 
+.hud-combo.is-won {
+  --combo-color: var(--fair-gilt);
+  animation: hud-combo-stamp 0.22s ease-in;
+}
+
 .hud-combo-ring,
 .hud-weapon-ring {
   position: relative;
@@ -529,6 +534,13 @@ canvas {
   40% { transform: translate(-50%, 0) rotate(5deg); }
   65% { transform: translate(-50%, 0) rotate(-2.5deg); }
   85% { transform: translate(-50%, 0) rotate(1deg); }
+}
+
+/* pressed on like a rubber stamp: down hard, one small rebound */
+@keyframes hud-combo-stamp {
+  0% { transform: translate(-50%, 0) scale(1.3) rotate(-4deg); }
+  60% { transform: translate(-50%, 0) scale(0.95); }
+  100% { transform: translate(-50%, 0); }
 }
 
 /* Top-tier slow-mo: "×5 Frenzy" on a gilt show card over the combo meter, and a gilt frame painted round the screen. */
@@ -819,9 +831,10 @@ canvas {
   .hud-combo-count,
   .hud-combo-mult,
   .hud-combo.is-lost,
+  .hud-combo.is-won,
   .hud-frenzy-edge { animation: none; }
 }
-.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-frenzy-edge) {
+.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-combo.is-won, .hud-frenzy-edge) {
   animation: none;
 }
 
@@ -1871,7 +1884,8 @@ canvas {
   rotate: 4deg;
 }
 
-.results-screen[data-sequence='running'] .results-record {
+.results-screen[data-sequence='running'] .results-record,
+.results-screen[data-sequence='running'] .results-moment-card {
   animation: results-card-slap 220ms ease-out;
 }
 
@@ -2000,6 +2014,54 @@ canvas {
   }
 }
 
+/* The run's moment (#2250): the prize a first star or first three stars won, on its hook beside a card; a new best has
+   the card alone, in sky. Its height is held from the start, so nothing moves when it lands. */
+.results-moment {
+  --hook: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  height: var(--hook);
+  margin-top: 0.7rem;
+}
+
+.results-moment[data-moment='firstThree'] {
+  --hook: 5rem;
+}
+
+.results-moment .prize-hook {
+  flex: none;
+  width: calc(var(--hook) * 0.85);
+  height: var(--hook);
+}
+
+.results-moment-card {
+  margin: 0;
+  padding: 0.4rem 0.7rem 0.3rem;
+  border-radius: 3px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  box-shadow: 3px 4px 0 var(--fair-tar);
+  rotate: 2deg;
+}
+
+.results-moment-card strong {
+  display: block;
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+}
+
+.results-moment[data-moment='newBest'] .results-moment-card {
+  background: var(--fair-sky);
+  rotate: -3deg;
+}
+
 .results-next,
 .results-best {
   margin-top: 0.4rem;
@@ -2105,12 +2167,13 @@ canvas {
 @media (prefers-reduced-motion: reduce) {
   .results-bulbs.is-chasing i,
   .results-screen[data-sequence] .results-record,
+  .results-screen[data-sequence] .results-moment-card,
   .results-screen[data-sequence] .results-print,
   .results-screen[data-sequence] .results-stars .earned {
     animation: none;
   }
 }
-.reduce-motion :is(.results-bulbs.is-chasing i, .results-screen[data-sequence] .results-record, .results-screen[data-sequence] .results-print, .results-screen[data-sequence] .results-stars .earned) { animation: none; }
+.reduce-motion :is(.results-bulbs.is-chasing i, .results-screen[data-sequence] .results-record, .results-screen[data-sequence] .results-moment-card, .results-screen[data-sequence] .results-print, .results-screen[data-sequence] .results-stars .earned) { animation: none; }
 
 /* Share menu (src/ui/ShareMenu.tsx): a small fair board of plates popping out of the Share plate, fixed to the
    viewport where popoverPlacement.ts puts it (below the button when it fits beside Next), over the results screen. */
@@ -2471,6 +2534,17 @@ canvas {
   }
 }
 
+/* Half a small phone's board on its side: the moment's card keeps to its title, wrapped beside a prize. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
+  .results-moment-card {
+    white-space: normal;
+  }
+
+  .results-moment-card span {
+    display: none;
+  }
+}
+
 /* A small phone on its side has no width to spare: the prints go on a line of their own under the row. */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
   .results-card.has-prints {
@@ -2502,6 +2576,17 @@ canvas {
 
 /* Phone landscape: tighter, so the board and the leaderboard fit 390 px. */
 @media (orientation: landscape) and (max-height: 520px) {
+  .results-moment[data-moment] {
+    --hook: 3.4rem;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+  }
+
+  .results-moment-card {
+    padding-inline: 0.45rem;
+    font-size: 0.95rem;
+  }
+
   .results-card {
     gap: 1rem;
   }
@@ -3339,6 +3424,16 @@ canvas {
   color: var(--fair-sky);
 }
 
+/* A hit on a boss's weak point (#2252): beside it, smaller than a kill's; its size is `HIT_POPUP` in `effects/hitPopupPlace.ts`. */
+.score-popup--hit {
+  font-family: 'Big Shoulders', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 28px;
+  color: var(--fair-cream);
+  text-shadow: 0 2px 0 var(--fair-tar);
+}
+
 .score-popup--big {
   font-size: 2.6rem;
   font-weight: 800;
@@ -3482,6 +3577,22 @@ canvas {
   .loading-bar-fill { transition: none; }
 }
 .reduce-motion .loading-bar-fill { transition: none; }
+
+/* A stalled load's plates (#2254), and the lost-graphics board's one. */
+.loading-plates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-top: 1.4rem;
+}
+
+/* The plates need the postcard's room on a landscape phone. */
+@media (max-height: 560px) {
+  .loading-card:has(.loading-plates) .level-postcard { display: none; }
+  .loading-card:has(.loading-plates) h2.loading-name { margin-top: 0; }
+  .loading-plates { flex-direction: row; }
+  .loading-plates .fair-plate { flex: 1; }
+}
 
 /* Short landscape phones: the name and track keep the board inside the screen without the postcard. */
 @media (max-height: 380px) {
@@ -3784,4 +3895,144 @@ span:is(.fair-board-shadow, .fair-board) {
 /* The crosswind's windsock tick (#1398, Crosshair.tsx): swung about its post from a rAF loop. */
 .crosshair-svg .crosshair-windsock {
   transition: opacity 0.2s ease-out;
+}
+
+/* The level select's prize shelf (#2225): under the title, ten hooks a row, on narrow screens; beside it, in two rows, on
+   the wall layout, where a 1280x720 screen has no height to spare. */
+.prize-shelf {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.prize-shelf-line {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--fair-cream);
+}
+
+.prize-shelf-hooks {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  row-gap: 4px;
+  width: min(340px, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prize-hook {
+  position: relative;
+  height: 40px;
+}
+
+/* The plank each row of hooks hangs from: oxblood-deep on a hard tar edge, one piece across the row. */
+.prize-hook::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--fair-oxblood-deep);
+  box-shadow: 0 2px 0 var(--fair-tar);
+}
+
+.prize-hook[data-spare] {
+  display: none;
+}
+
+.prize-hook::after {
+  content: '';
+  position: absolute;
+  inset: 5px 0 0;
+  background: var(--prize) center top / contain no-repeat;
+  transform-origin: 50% 0;
+}
+
+/* The prizes are painted in the house colours (--fair-tar, gilt, gilt-block, cream, sky) as CSS, not JSX: shared JS has
+   no room for them. */
+.prize-hook {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.prize-hook[data-prize='pennant'] {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 6.5V9' stroke='%23f6e7c1' stroke-width='.9'/%3E%3Cg stroke='%231b110d' stroke-width='1.1' stroke-linejoin='round'%3E%3Crect x='3' y='8.5' width='18' height='2.2' rx='1' fill='%239a6414'/%3E%3Cpath d='M4.5 10.7h15L12 31z' fill='%23f6e7c1'/%3E%3Ccircle cx='12' cy='15.5' r='2.4' fill='%23e9b53d'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.prize-hook[data-prize='goldfish'] {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 6.5V9.5' stroke='%23f6e7c1' stroke-width='.9'/%3E%3Cg stroke='%231b110d' stroke-width='1.1' stroke-linejoin='round'%3E%3Cpath d='M10.4 9.5h3.2l-.6 3c4.6 1.6 7.5 5.2 7.5 9.6a8.5 8.5 0 0 1-17 0c0-4.4 2.9-8 7.5-9.6z' fill='%2363b7e6'/%3E%3Cpath d='M7.6 23c1.6-2.6 4.6-3 6.6-1.4l2.8-1.8v5.2l-2.8-1.8c-2 1.6-5 1.2-6.6-1.4z' fill='%23e9b53d'/%3E%3C/g%3E%3Ccircle cx='9.6' cy='22.6' r='.8' fill='%231b110d'/%3E%3C/svg%3E");
+}
+
+.prize-hook[data-prize='plush'] {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 6.5V9.5' stroke='%23f6e7c1' stroke-width='.9'/%3E%3Cg stroke='%231b110d' stroke-width='1.1' stroke-linejoin='round' fill='%239a6414'%3E%3Ccircle cx='7.6' cy='11' r='2.4'/%3E%3Ccircle cx='16.4' cy='11' r='2.4'/%3E%3Cellipse cx='12' cy='25.5' rx='6.4' ry='6.6'/%3E%3Ccircle cx='12' cy='14.6' r='5'/%3E%3Cellipse cx='12' cy='16.4' rx='2.3' ry='1.7' fill='%23f6e7c1'/%3E%3C/g%3E%3Ccircle cx='10' cy='13.6' r='.8' fill='%231b110d'/%3E%3Ccircle cx='14' cy='13.6' r='.8' fill='%231b110d'/%3E%3C/svg%3E");
+}
+
+.prize-hook[data-prize='duck'] {
+  --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 6.5V16' stroke='%23f6e7c1' stroke-width='.9'/%3E%3Cg stroke='%231b110d' stroke-width='1.1' stroke-linejoin='round' fill='%23e9b53d'%3E%3Cpath d='M4.5 22.5c0-3.6 3.6-6.2 8.4-6.2 3.2 0 5 1.6 7.6 1.2-.6 4.8-3.6 8.2-8.6 8.2H8c-2 0-3.5-1.2-3.5-3.2z'/%3E%3Ccircle cx='7.6' cy='15.4' r='3.4'/%3E%3Cpath d='M4.6 14.6 1.4 15.8l3.4 1z'/%3E%3C/g%3E%3Ccircle cx='7' cy='14.6' r='.8' fill='%231b110d'/%3E%3C/svg%3E");
+}
+
+/* A won prize swings once on its hook as the screen opens. */
+.prize-hook[data-prize]::after {
+  animation: fair-prize-swing 0.6s ease-out both;
+}
+
+@keyframes fair-prize-swing {
+  0% { transform: rotate(14deg); }
+  40% { transform: rotate(-8deg); }
+  70% { transform: rotate(3deg); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prize-hook[data-prize]::after { animation: none; }
+}
+.reduce-motion .prize-hook[data-prize]::after {
+  animation: none;
+}
+
+@media (min-width: 960px) and (min-height: 521px) {
+  .level-select-header {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 0 1.25rem;
+  }
+
+  .prize-shelf {
+    grid-column: 3;
+    grid-row: 1;
+    flex-direction: row;
+    gap: 0.75rem;
+  }
+
+  .level-select-total {
+    grid-column: 4;
+  }
+
+  .prize-shelf-line {
+    flex: none;
+    width: 6.5em;
+    text-align: right;
+  }
+
+  .prize-shelf-hooks {
+    flex: 1;
+    grid-template-columns: repeat(var(--wide-row), minmax(0, 1fr));
+    row-gap: 1px;
+    width: auto;
+  }
+
+  .level-select-header {
+    margin-bottom: 0.1rem;
+  }
+
+  .prize-hook {
+    height: 27px;
+  }
+
+  .prize-hook[data-spare] {
+    display: block;
+  }
 }

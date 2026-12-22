@@ -4,9 +4,12 @@ import path from 'path'
 import fs from 'fs'
 import { createHash } from 'crypto'
 import { build as esbuild } from 'esbuild'
-import { minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
+import { minify } from 'terser'
+import { linkNames } from './scripts/linkNames.mjs'
+import { dropUnusedBlendFunctions, dropUnusedThreeChunks, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { tagThrows } from './scripts/errorTags.mjs'
+import { constToLet } from './scripts/constToLet.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
 /**
@@ -36,9 +39,11 @@ function stripBlockoutNotes(): Plugin {
   }
 }
 
-// Strips the comments and indentation from the shaders' glsl-tagged source in builds (scripts/glslMinify.mjs): the game's,
-// and three's, three-stdlib's and drei's, which tag theirs too (drei's Sky, three's PMREM shaders). Three's shader
-// chunks are plain strings: they lose their leading tabs only (#1507).
+// Strips the comments and indentation from the shaders' glsl-tagged source in builds, and renames their functions'
+// parameters and locals to one letter, which is what a build's shader errors name (scripts/glslMinify.mjs): the
+// game's, and three's, three-stdlib's and drei's, which tag theirs too (drei's Sky, three's PMREM shaders). Three's
+// shader chunks are plain strings: they lose their leading tabs only (#1507), and the programs of materials the game
+// never uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions.
 function minifyGlslPlugin(): Plugin {
   return {
     name: 'minify-glsl',
@@ -46,10 +51,12 @@ function minifyGlslPlugin(): Plugin {
     enforce: 'pre',
     transform(code, id) {
       const game = /\/src\/.*\.tsx?$/.test(id)
+      if (id.endsWith('/node_modules/postprocessing/build/index.js')) return { code: dropUnusedBlendFunctions(code), map: null }
       if (!game && !/\/node_modules\/(three|three-stdlib|@react-three\/drei)\/.*\.js$/.test(id)) return null
       const chunks = /\/node_modules\/three\/build\/three\.(module|core)\.js$/.test(id)
       if (!chunks && !code.includes('/* glsl */')) return null
-      const out = minifyGlsl(chunks ? stripChunkIndent(code) : code)
+      const lib = id.endsWith('/three.module.js') ? dropUnusedThreeChunks(code) : code
+      const out = minifyGlsl(chunks ? stripChunkIndent(lib) : lib)
       return out === code ? null : { code: out, map: null }
     },
   }
@@ -81,6 +88,17 @@ function tagThrowsPlugin(): Plugin {
     transform(code, id) {
       if (!id.startsWith(src) || /^(testing|dev)\//.test(id.slice(src.length)) || !/\.tsx?$/.test(id) || !code.includes('throw new Error(')) return null
       return { code: tagThrows(code, path.basename(id).replace(/\.tsx?$/, '')), map: null }
+    },
+  }
+}
+
+/** Builds declare with `let` inside functions, which terser and gzip pack smaller than a mix with `const` (scripts/constToLet.mjs, #2222). */
+function constToLetPlugin(): Plugin {
+  return {
+    name: 'const-to-let',
+    apply: 'build',
+    renderChunk(code) {
+      return { code: constToLet(code, this.parse(code)), map: null }
     },
   }
 }
@@ -136,6 +154,18 @@ function serviceWorker(): Plugin {
 
 // `vite build --mode portal` (`npm run build:portal`): relative asset URLs, so the zip plays from any sub-path.
 // `vite build --mode turntable` (`npm run turntable`): only the dev pages (the enemy turntable, the ride elements), into dist-turntable/.
+/** Renames each minified chunk's imports and exports to the names the chunks share them by (scripts/linkNames.mjs, #2222). An output plugin, so it runs after Vite's terser. */
+function linkNamesPlugin(): Plugin {
+  return {
+    name: 'link-names',
+    async renderChunk(code) {
+      const nameCache = { vars: { props: linkNames(this.parse(code)) }, props: { props: {} } }
+      const out = await minify(code, { ecma: 2020, module: true, compress: false, nameCache })
+      return { code: out.code ?? code, map: null }
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const portal = mode === 'portal'
   const turntable = mode === 'turntable'
@@ -143,7 +173,7 @@ export default defineConfig(({ mode }) => {
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
   return {
     base: portal ? './' : '/',
-    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), stripScrimNotesPlugin(), tagThrowsPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
+    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), stripScrimNotesPlugin(), tagThrowsPlugin(), constToLetPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
     define: {
       // Vercel sets VERCEL=1 during its builds; gates Web Analytics (src/app/analyticsGate.ts). Portal builds never send it.
       __BUILT_ON_VERCEL__: JSON.stringify(process.env.VERCEL === '1' && !portal),
@@ -155,25 +185,30 @@ export default defineConfig(({ mode }) => {
       __BLENDER_CROW__: JSON.stringify(mode === 'development' || process.env.SC_BLENDER_CROW === '1'),
     },
     resolve: {
-      alias: {
-        '@': path.resolve(__dirname, './src'),
-      },
+      alias: [
+        { find: '@', replacement: path.resolve(__dirname, './src') },
+        // zustand's `traditional` (r3f's stores) takes useSyncExternalStore from the shim for React < 18; React 19 has it (#2204).
+        { find: /^use-sync-external-store\/shim\/with-selector(\.js)?$/, replacement: 'use-sync-external-store/with-selector.js' },
+      ],
     },
     build: {
       outDir: portal ? 'dist-portal' : turntable ? 'dist-turntable' : 'dist',
       // Vite's default floor (Chrome 87, Firefox 78, Safari 14) has esbuild lower every `?.` (a Chrome 87-90 V8 bug) and
       // class fields (Firefox 78, Safari 14). Mid-2021 browsers ship both natively: ~1.7 KB gz less JS (#834, DECISIONS).
-      target: ['es2020', 'chrome91', 'edge91', 'firefox90', 'safari15'],
+      // No `es2020` entry: it held class fields back to `__publicField` calls in every browser (#2204).
+      target: ['chrome91', 'edge91', 'firefox90', 'safari15'],
       sourcemap: false,
       // Terser over esbuild's minifier: ~24 KB gz less JS in all, ~12 of it at startup, for ~8 s more build (#1026, DECISIONS).
-      // Two passes is where it stops paying (a third saves nothing measurable). Builds drop `console.warn` / `console.log`
+      // Three passes is where it stops paying (a fourth finds ~20 B more, in one world), and `inline: 1` keeps a helper with
+      // arguments a call, which gzips smaller than its body pasted at each use (#2222, DECISIONS). Builds drop `console.warn` / `console.log`
       // calls, three's ~80 warnings with their text (~1.8 KB gz, #1507): no player reads them, the smoke and telemetry read
       // only errors, and `npm run dev` (unminified) still prints them. `console.error` stays.
       minify: 'terser',
-      terserOptions: { ecma: 2020, module: true, compress: { passes: 2, pure_funcs: ['console.warn', 'console.log'] } },
+      terserOptions: { ecma: 2020, module: true, compress: { passes: 3, inline: 1, pure_funcs: ['console.warn', 'console.log'] } },
       rollupOptions: {
         ...(turntable && { input: [path.resolve(__dirname, 'turntable.html'), path.resolve(__dirname, 'rides.html')] }),
         output: {
+          plugins: [linkNamesPlugin()],
           // Folds shared chunks under ~2.5 KB (bossAim, trackScatter, the score layers, perfRecorder, screenShake, the
           // service worker's registrar…) into a chunk that imports them: each costs its own gzip frame and import lines.
           // 1000 → 2500 saved 1.5 KB gz in all for +0.6 KB at startup (#1507; 1000 was #1030's, when startup had no room).
