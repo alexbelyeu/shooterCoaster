@@ -153,7 +153,7 @@ interface GameState {
   registerKill: () => void
   /** A hit that feeds the chain without a kill (a jelly's charging hit, #2073): counts in the combo, not in `kills`. */
   registerChainHit: () => void
-  /** A hit on an open boss weak point (#2170): restarts a live chain's window, as a kill does, without a link. */
+  /** A hit on an open boss weak point (#2170) or one that works a set piece (#2255): restarts a live chain's window, as a kill does, without a link. */
   keepChain: () => void
   resetCombo: () => void
 

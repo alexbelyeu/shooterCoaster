@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as THREE from 'three'
 import { BOSS_RUSH, GRAND_TOUR, useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { comboTime, gameTime } from '@/core/gameClock'
+import { processHit, registerCollisionTarget, unregisterCollisionTarget } from './CollisionManager'
 import { FRENZY } from './comboTiers'
 import { COMBO_HOLD, COMBO_LAPSES, breakCombo, resetComboRuntime, tickCombo } from './comboRuntime.hot'
 import { resetSlowMo, setTimeScaleOverride, tickSlowMo } from './slowMo.hot'
@@ -108,6 +110,44 @@ describe('boss fight (#2170)', () => {
     tick(2)
     expect(COMBO_LAPSES.count).toBe(before + 1)
     expect(broken).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('set piece (#2255)', () => {
+  afterEach(() => unregisterCollisionTarget('prop'))
+
+  /** A prop that takes `working` hits, then is spent. */
+  const prop = (working: number) =>
+    registerCollisionTarget({ id: 'prop', kind: 'prop', getPosition: () => new THREE.Vector3(), radiusSq: 1, onHit: () => working-- > 0 })
+
+  it('hits that work a prop carry a chain past its window, with no link added', () => {
+    const target = prop(5)
+    kills(16)
+    for (let i = 0; i < 5; i++) {
+      processHit(target)
+      tick(0.4)
+    }
+    expect(store().combo.count).toBe(16)
+    expect(broken).not.toHaveBeenCalled()
+  })
+
+  it("a working hit doesn't revive a lapsed chain", () => {
+    const target = prop(1)
+    kills(5)
+    tick(2)
+    processHit(target)
+    expect(store().combo).toEqual({ count: 0, multiplier: 1, lastKillTime: 0 })
+  })
+
+  it("holding fire on a spent prop doesn't hold the chain", () => {
+    const target = prop(1)
+    kills(5)
+    for (let i = 0; i < 20; i++) {
+      processHit(target)
+      tick(0.1)
+    }
+    expect(store().combo.count).toBe(0)
+    expect(broken).toHaveBeenCalledOnce()
   })
 })
 
