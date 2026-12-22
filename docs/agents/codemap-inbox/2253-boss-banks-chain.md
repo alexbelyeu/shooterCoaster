@@ -1,3 +1,0 @@
-- `src/combat/`: a beaten boss banks the chain (#2253): `BossBase`'s sync sets `COMBO_HOLD.won` on the last weak point's fall, which holds the combo clock until `resetComboRuntime` (every new run, Boss Rush and Grand Tour stage); kills still link and a hazard or a bystander hit still breaks it (`comboRuntime.test.ts`).
-- `src/ui/`: `hud/ComboMeter.tsx` stamps a live chain "in the bag" on `boss:defeated` (`.hud-combo.is-won`: gilt, full ring, one press; still under reduced motion).
-- `e2e/`, `scripts/`: `bossChainProblems` also fails a lapse after the defeat (#2253).

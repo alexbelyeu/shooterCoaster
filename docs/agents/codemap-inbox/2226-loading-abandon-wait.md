@@ -1,1 +1,0 @@
-- `src/app/`: `analyticsEvents.ts` `createRunEvents(clock)` buckets a loading-screen abandon by the seconds since that run's loading screen opened (`loading_0` / `_3` / `_10` / `_30`, `analyticsEvents.test.ts`); `main.tsx` supplies `performance.now()`.

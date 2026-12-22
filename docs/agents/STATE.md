@@ -93,20 +93,21 @@ at 0★**, 0 shares. No public post yet (held until M4, #610).
 
 ## Known bugs and problems (ranked)
 
-1. **Flaky pacing gates on unrelated PRs** (#2200 level 7 flicker 18 over 17; level 8 flicker 10 over 9 on #2190):
-   P1 bugs in the check, not the PRs. #2202 (approved) makes shot flashes age on the level step.
-2. **Production nightly** (#1203, `agent:prod-broken`): the 20 Dec run passed every part but hit the `deep` part's
-   60 min cap. #2164 split it, and #1203 closes on the next green nightly.
-3. **Bundle at the ceiling** (#2204).
-4. **Level 6's empty opening** (#2205), **level 9's cloud white-out** (#2207).
-5. **Telemetry dead**: no real-player frame data, so M4's phone criterion can't be measured.
+_Updated by the Maintainer on 2026-12-22. Fixed since the Director's list: the flaky pacing gates (#2200, #2211), the
+bundle ceiling (#2204, #2222), level 6's empty opening (#2205) and level 9's cloud white-out (#2207)._
+
+1. **Production nightly** (#1203, `agent:prod-broken`): the 21 Dec run's only failing step was level 1's world-share
+   "Copy link" check, which gave up before a busy page could answer (#2298, in QA). `deep` finished inside its cap; the
+   new `deep-late` part first runs once a deploy carries #2164. #1203 closes on the next green nightly.
+2. **Telemetry dead**: no real-player frame data, so M4's phone criterion can't be measured.
 
 ## Tech debt / architecture notes
 
 - `budgets.json`'s `_comment` fields are long histories; they should say what each field means.
 - Two issues carry the `studio-status` label (#57 live, #78 stale since 23 Oct).
 - One React component + `useFrame` per enemy for most types (#294's follow-ups, parked).
-- The Director's budget decisions come one PR at a time. Decision 2026-12-21 stops raises until #2204 lands.
+- The Director's budget decisions come one PR at a time. Decision 2026-12-21 stopped raises until #2204,
+  which closed on 22 Dec.
 
 ## Half-done / placeholders
 

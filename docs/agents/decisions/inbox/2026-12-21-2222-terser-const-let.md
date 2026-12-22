@@ -1,5 +1,0 @@
-## 2026-12-21 — Builds swap `const` for `let` inside functions, and terser keeps calls (builder, #2222)
-
-**Context:** Every world chunk needs 1 KB gz of room under its budget, and the source cuts left are small ones.
-**Decision:** `vite.config.ts` turns `const` declarations inside functions into `let` before terser (`scripts/constToLet.mjs`), so terser joins them and gzip meets one keyword; terser runs three passes instead of two and `inline: 1` (a helper with arguments stays a call). Total JS is 3.4 KB gz smaller, each world 81-273 B.
-**Consequences:** Module-level `const`s stay on purpose: swapping them too saves another 0.4 KB, but V8 folds a module-level `const` into hot code and reloads a `let`, and three's matrix maths ran ~10% slower in Node 22 (30.5 against 27.8 ms, 7 runs each; the function-level swap measured the same as no swap). Don't widen the swap to them to win bytes. Also measured and not worth doing: turning function declarations into arrows (every world bigger), sorting import lines (-40..+43 B a world).
