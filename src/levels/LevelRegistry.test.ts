@@ -131,8 +131,9 @@ describe('LevelRegistry', () => {
     '%s: waves from 0 s, the last one shootable by 35 s, then a 18–28 s boss fight (or a finale wave) ending the run',
     (_id, level) => {
       expect(RUN_SECONDS).toBe(60)
-      // A hard-route wave is timed by its junction, outside the waves every run meets, and a fight wave (#1059) by the boss.
-      const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w)).map((w) => w.spawnDelay ?? 0)
+      // A hard-route wave is timed by its junction, outside the waves every run meets, and a fight wave (#1059) or a straggler
+      // of the lull before it (#2259) by the boss.
+      const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
       expect([...delays].sort((a, b) => a - b)).toEqual(delays)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
@@ -534,6 +535,12 @@ describe('nextStar', () => {
     }
   })
 })
+
+/** Level 7's stragglers (#2259): a few enemies at the end of the last wave's window, up to the boss's arrival. */
+function inLull(level: LevelConfig, wave: EnemyWave): boolean {
+  const at = wave.spawnDelay ?? 0
+  return level.id === 'level7' && wave.count <= 2 && at > 35 && at <= level.boss!.at
+}
 
 /** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059). */
 function inFight(level: LevelConfig, wave: EnemyWave): boolean {

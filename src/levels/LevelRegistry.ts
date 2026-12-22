@@ -46,6 +46,13 @@ const ESCORTS_AT = [42, 46, 50]
  * fly into view, so each comes about that long before the frame would empty.
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
+/**
+ * Stragglers in the canyon as the Helicopter's searchlight comes in (#2259), at each of these seconds: a pair where
+ * the car looks round the last of the helix, so the lull between the last ring and its arrival is a chase. On the street
+ * rings' anchor, and in a ring, the towers or the turn took them out of view.
+ */
+const STRAGGLERS_AT = [36, 37, 38]
+const STRAGGLERS = { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 280, side: 120, up: 60 }, formationSpread: 3 } as const
 /** Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and near in it (#2104). */
 const UNDER_DECK = { ahead: 150, side: 0, up: 5 } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
@@ -537,7 +544,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
+    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 6 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
     // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3985
     maxScore: 149 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
@@ -561,7 +568,7 @@ const LEVELS: LevelConfig[] = [
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them:
     // rings of nine and a longer Street March once Alex found it easier than the others (#1734, #1753), and escorts in the fight.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
-    ...withWavesAt(paceLevel({
+    ...withWavesAt(withWavesAt(paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 1, formationSpread: 4, repairCrew: 1 },
@@ -582,12 +589,13 @@ const LEVELS: LevelConfig[] = [
         { ...FILL_RING, weight: 1 },
         { ...NEAR_RING, weight: 2, count: 9 },
         { ...NEAR_RING, weight: 2, count: 9 },
-        { ...NEAR_RING, weight: 2, count: 9 },
-        { ...NEAR_RING, weight: 2, count: 9 },
-        { ...NEAR_RING, weight: 12, count: 8 },
+        // The last three rings two short: their drones come as the Helicopter's stragglers (#2259)
+        { ...NEAR_RING, weight: 2, count: 7 },
+        { ...NEAR_RING, weight: 2, count: 7 },
+        { ...NEAR_RING, weight: 12, count: 6 },
       ],
       boss: 'helicopter',
-    }), ESCORTS_AT, ESCORT_RING),
+    }), STRAGGLERS_AT, STRAGGLERS), ESCORTS_AT, ESCORT_RING),
     starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and

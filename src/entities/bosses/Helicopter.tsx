@@ -16,7 +16,7 @@ import {
 import { flatForward, lookSlope } from './bossAim.hot'
 import { leadHeading, smooth } from './bossCycle.hot'
 import {
-  HELI, HELI_FALL, HELI_HEADING, anchorAt, beamSpot, climbFloor, dropInHeight, faceDown, fallOut, heliPose, hubShut,
+  HELI, HELI_FALL, HELI_HEADING, anchorAt, beamSpot, climbFloor, climbOutHeight, dropInHeight, faceDown, fallOut, heliPose, hubShut,
   lungePitch, orbitAt, orbitWeight, railRise, spotAt, turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
 } from './helicopterMotion.hot'
 
@@ -92,7 +92,7 @@ export default function Helicopter(props: BossProps) {
       flatForward(camera, _fwd)
       leadHeading(heading, _fwd.x, _fwd.z, dt, first, HELI_HEADING)
       camera.getWorldPosition(_cam)
-      anchorAt(_lamp, _cam, heading, 0, groundFn).y += HELI.dropIn
+      anchorAt(_lamp, _cam, heading, 0, groundFn).y += dropInHeight(tellAge - HELICOPTER.tell.seconds)
       const k = tellAge / HELICOPTER.tell.seconds
       spotAt(_spot, _cam, heading, beamSpot(_beam, tellAge, k), groundFn)
       layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
@@ -116,7 +116,7 @@ export default function Helicopter(props: BossProps) {
       const t = rideProgress()
       anchorAt(_anchor, _cam, heading, age, groundFn, slope, railRise(track, t))
       // Out of the canyon ahead of the car's climb, then round the rooftop circuit with it once the hub is the target (#1408)
-      _anchor.y = Math.max(_anchor.y, climbFloor(track, t))
+      _anchor.y = climbOutHeight(_anchor.y, climbFloor(track, t))
       if (exposedAt >= 0) {
         const w = orbitWeight(turnCircle(_turn, track, t).radius)
         if (w > 0) _anchor.lerp(orbitAt(_orbit, _cam, _turn), w)
