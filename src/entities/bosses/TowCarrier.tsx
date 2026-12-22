@@ -18,10 +18,13 @@ import { BLIMP_HANDOFF, BLIMP_TOW, escapeClimb, grappleReach, hangGrapple, towAn
 import { BLIMP_GRAPPLE_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 /**
- * It sails in from `ahead` units in front of the rider and `above` it, `track` units of track before the tow, and is on
- * its tow place by the "Hold on!" (`BLIMP_TOW.holdOn`); the terrain stays `clearance` under it.
+ * It sails in from `APPROACH_AHEAD` units in front of the rider and `APPROACH_ABOVE` it, `APPROACH_TRACK` units of track before the tow, and is on
+ * its tow place by the "Hold on!" (`BLIMP_TOW.holdOn`); the terrain stays `APPROACH_CLEARANCE` under it.
  */
-const APPROACH = { track: 1100, ahead: 1500, above: 320, clearance: 220 } as const
+const APPROACH_TRACK = 1100
+const APPROACH_AHEAD = 1500
+const APPROACH_ABOVE = 320
+const APPROACH_CLEARANCE = 220
 /** Once it has set the car down and let go (`BLIMP_HANDOFF`, #1890) it climbs away, gone `leave` s after the set-down. */
 const LEAVE_SECONDS = 6
 const HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0.4 }
@@ -71,7 +74,7 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
       if (!g) return
       const dt = step()
       const t = rideProgress()
-      const approachFrom = tow.from - APPROACH.track / track.length
+      const approachFrom = tow.from - APPROACH_TRACK / track.length
       const holdOn = BLIMP_TOW.holdOn / track.length
       const stage = towStage(t, tow.from, tow.to, holdOn)
       if (t < approachFrom || (stage === 'after' && left > LEAVE_SECONDS)) {
@@ -104,8 +107,8 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
       if (stage === 'before') {
         // Sailing in: from far ahead and high to its tow place, eased to rest there.
         const a = THREE.MathUtils.smoothstep(t, approachFrom, tow.from - holdOn)
-        _far.set(_eye.x + h.x * APPROACH.ahead + h.z * hullX, 0, _eye.z + h.z * APPROACH.ahead - h.x * hullX)
-        _far.y = Math.max(_eye.y + APPROACH.above, heightFn(_far.x, _far.z) + APPROACH.clearance)
+        _far.set(_eye.x + h.x * APPROACH_AHEAD + h.z * hullX, 0, _eye.z + h.z * APPROACH_AHEAD - h.x * hullX)
+        _far.y = Math.max(_eye.y + APPROACH_ABOVE, heightFn(_far.x, _far.z) + APPROACH_CLEARANCE)
         _anchor.lerpVectors(_far, _anchor, a)
       }
       _anchor.y += escapeClimb(left - BLIMP_HANDOFF.hold)

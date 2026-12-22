@@ -22,7 +22,12 @@ import {
   SHELL_HIT_RADIUS,
   STRIKER,
   STRIKER_PAD_ID,
-  STRIKER_SIZE,
+  BELL_RADIUS,
+  BELL_Y,
+  PAD_HIT_RADIUS,
+  PAD_RADIUS,
+  PAD_Y,
+  SCALE_TO,
   STRIKER_YAW,
   createStriker,
   launchAt,
@@ -38,30 +43,31 @@ import { useDispose } from '../../shared/useDispose'
 
 const COLUMN_WIDTH = 12
 /** The puck: wider than the column and dark against it, so each strike's jump reads from the lift (#2009). */
-const PUCK = { width: 26, height: 12, depth: 8 } as const
+const PUCK_WIDTH = 26
+const PUCK_HEIGHT = 12
+const PUCK_DEPTH = 8
 /** The scale's painted bands up the column, bottom to top, one every `BAND` units. */
 const BAND = 12
 const BANDS = ['#c8102e', '#f4efe6', '#ffc21a'] as const
 
 /** The striker (plinth, pad, the column and its scale, the bell) at its foot facing +z, and the battery's crate and tubes: one mesh in world space. */
 function buildProps(strikerY: number, batteryY: number): THREE.BufferGeometry {
-  const { padY, padRadius, scaleTo, bellY, bellRadius } = STRIKER_SIZE
   const striker = pose([STRIKER.x, strikerY, STRIKER.z], [0, STRIKER_YAW, 0])
   const at = (geo: THREE.BufferGeometry, color: string, position: [number, number, number], rotation?: [number, number, number]) =>
     paintedAt(geo, color, striker.clone().multiply(pose(position, rotation)))
-  const band = (_x: number, y: number) => BANDS[Math.floor(Math.max(0, y + scaleTo / 2) / BAND) % BANDS.length]
+  const band = (_x: number, y: number) => BANDS[Math.floor(Math.max(0, y + SCALE_TO / 2) / BAND) % BANDS.length]
   const face: [number, number, number] = [Math.PI / 2, 0, 0]
   const parts = [
     at(new THREE.BoxGeometry(30, 8, 22), '#8a3b2a', [0, 4, 0]),
-    at(new THREE.BoxGeometry(4, padY - 8, 4), '#5a3a22', [0, (padY + 8) / 2, 9]),
-    at(new THREE.CylinderGeometry(padRadius, padRadius, 2, 20), '#f4efe6', [0, padY, 11], face),
-    at(new THREE.CylinderGeometry(padRadius * 0.62, padRadius * 0.62, 2, 20), '#c8102e', [0, padY, 11.6], face),
-    paintedAt(new THREE.BoxGeometry(COLUMN_WIDTH, scaleTo, 6), band, striker.clone().multiply(pose([0, 8 + scaleTo / 2, 0]))),
-    at(new THREE.BoxGeometry(2, scaleTo, 2), '#ffd23f', [-(COLUMN_WIDTH / 2 + 1), 8 + scaleTo / 2, 3]),
-    at(new THREE.BoxGeometry(2, scaleTo, 2), '#ffd23f', [COLUMN_WIDTH / 2 + 1, 8 + scaleTo / 2, 3]),
-    at(new THREE.BoxGeometry(COLUMN_WIDTH + 8, 4, 8), '#8a3b2a', [0, bellY - 2, 0]),
-    at(new THREE.SphereGeometry(bellRadius, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#ffc21a', [0, bellY, 2]),
-    at(new THREE.SphereGeometry(3, 8, 6), '#c8102e', [0, bellY + bellRadius + 2, 2]),
+    at(new THREE.BoxGeometry(4, PAD_Y - 8, 4), '#5a3a22', [0, (PAD_Y + 8) / 2, 9]),
+    at(new THREE.CylinderGeometry(PAD_RADIUS, PAD_RADIUS, 2, 20), '#f4efe6', [0, PAD_Y, 11], face),
+    at(new THREE.CylinderGeometry(PAD_RADIUS * 0.62, PAD_RADIUS * 0.62, 2, 20), '#c8102e', [0, PAD_Y, 11.6], face),
+    paintedAt(new THREE.BoxGeometry(COLUMN_WIDTH, SCALE_TO, 6), band, striker.clone().multiply(pose([0, 8 + SCALE_TO / 2, 0]))),
+    at(new THREE.BoxGeometry(2, SCALE_TO, 2), '#ffd23f', [-(COLUMN_WIDTH / 2 + 1), 8 + SCALE_TO / 2, 3]),
+    at(new THREE.BoxGeometry(2, SCALE_TO, 2), '#ffd23f', [COLUMN_WIDTH / 2 + 1, 8 + SCALE_TO / 2, 3]),
+    at(new THREE.BoxGeometry(COLUMN_WIDTH + 8, 4, 8), '#8a3b2a', [0, BELL_Y - 2, 0]),
+    at(new THREE.SphereGeometry(BELL_RADIUS, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#ffc21a', [0, BELL_Y, 2]),
+    at(new THREE.SphereGeometry(3, 8, 6), '#c8102e', [0, BELL_Y + BELL_RADIUS + 2, 2]),
   ]
   const battery = pose([BATTERY.x, batteryY, BATTERY.z])
   parts.push(paintedAt(new THREE.BoxGeometry(44, 10, 26), '#6b4a2b', battery.clone().multiply(pose([0, 5, 0]))))
@@ -101,7 +107,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
   const assets = useMemo(
     () => ({
       props: buildProps(strikerY, batteryY),
-      puck: painted(new THREE.BoxGeometry(PUCK.width, PUCK.height, PUCK.depth), '#1c2147'),
+      puck: painted(new THREE.BoxGeometry(PUCK_WIDTH, PUCK_HEIGHT, PUCK_DEPTH), '#1c2147'),
       shell: buildShell(),
       material: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
       shellMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
@@ -121,10 +127,10 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
       striker: createStriker(),
       runId: -1,
       padUp: false,
-      pad: local(0, STRIKER_SIZE.padY, 12),
-      bell: local(0, STRIKER_SIZE.bellY, 2),
-      puckFrom: local(0, 8 + PUCK.height / 2, PUCK.depth / 2 + 3),
-      puckTo: local(0, STRIKER_SIZE.scaleTo + 8 - PUCK.height / 2, PUCK.depth / 2 + 3),
+      pad: local(0, PAD_Y, 12),
+      bell: local(0, BELL_Y, 2),
+      puckFrom: local(0, 8 + PUCK_HEIGHT / 2, PUCK_DEPTH / 2 + 3),
+      puckTo: local(0, SCALE_TO + 8 - PUCK_HEIGHT / 2, PUCK_DEPTH / 2 + 3),
       fizzle: new THREE.Vector3(BATTERY.x, batteryY + 20, BATTERY.z),
       shells: Array.from({ length: SHELL_COUNT }, () => ({ state: 'waiting' as ShellState, at: new THREE.Vector3() })),
     }
@@ -135,7 +141,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
       id: STRIKER_PAD_ID,
       kind: 'bonus' as const,
       getPosition: () => run.pad,
-      radiusSq: STRIKER_SIZE.padHitRadius ** 2,
+      radiusSq: PAD_HIT_RADIUS ** 2,
       onHit: () => {
         const t = levelSeconds()
         const hit = strike(run.striker, t)
