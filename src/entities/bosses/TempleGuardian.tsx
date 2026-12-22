@@ -7,7 +7,7 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
 import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
-import { GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
+import { GUARDIAN_NEAR, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { DARK_GATE } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -24,7 +24,7 @@ import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
   GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, crumbleSink, crumbleTilt, guardianShut, heartOnBrow,
   heartRadius, jawAngle, leanTarget, nextStance, riseOffset,
-  slamImpactBetween, slamRaise, stanceOffset, stanceSwapped, throatFall, throatRecoil, type GuardianStance,
+  slamImpactBetween, slamRaise, stanceOffset, stanceMoving, stancePlace, stanceSwapped, throatFall, throatRecoil, type GuardianPlace, type GuardianStance,
 } from './guardianMotion.hot'
 import { JUNGLE_GUARDIAN_THROAT as throat } from '@/levels/environments/biomes/jungle/jungleLevel'
 
@@ -76,7 +76,7 @@ const RUBBLE: BossProjectileKind = {
 /**
  * Jungle Ruins finale (#1180): a carved stone colossus tears out of a buried temple dead ahead of the finale's straight
  * (`GUARDIAN_SITE`) and leans over the track. Shoot its gold glyphs, chest then eyes, each open only between its slams; the
- * rubble each slam hurls is a bonus kill. Swallowed (#1419): with its eyes broken it drops its head across the rails at the
+ * rubble each slam hurls is a bonus kill. Its chest broken, it wades in and tears up again far nearer for its eyes (#2289). Swallowed (#1419): with its eyes broken it drops its head across the rails at the
  * straight's end (`guardianThroat.ts`) and the car rides into its mouth, its heart glowing in the back of its throat. Beaten
  * there, it cracks round the car, wrenches its head back off the rails and topples back into the ground (#2004); missed, it
  * sinks away and rears up at its site, its heart on its brow. Beaten standing, it crumbles into the ground. A cloud of dust
@@ -128,14 +128,14 @@ export default function TempleGuardian(props: BossProps) {
     let dusted = false
     let stance: GuardianStance = 'stand'
     let stanceAt = 0
+    let place: GuardianPlace = 'site'
     /** Whether it was posed head down when it was beaten: it breaks round the car. */
     let downAtDefeat = false
     let throatRumble = 0
     return ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
       const fighting = sinceDefeat < 0
       camera.getWorldPosition(_cam)
-      const { x, z } = GUARDIAN_SITE
-      if (!placed) groundY = groundFn(x, z)
+      if (!placed) groundY = groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z)
 
       // Swallowed (#1419): its stance against where the car is on its way to the throat (level 8's, baked by the ride's generator).
       const rideS = distanceAtT(track, rideProgress())
@@ -144,13 +144,19 @@ export default function TempleGuardian(props: BossProps) {
         if (next !== stance) {
           stance = next
           stanceAt = age
-          if (next === 'dive' || next === 'rear') eventBus.emit(CAMERA_TRAUMA_EVENT, RISE_TRAUMA[0], RISE_TRAUMA[1])
+          if (!stanceSwapped(next, 0)) eventBus.emit(CAMERA_TRAUMA_EVENT, RISE_TRAUMA[0], RISE_TRAUMA[1])
         }
       }
       const since = age - stanceAt
+      const goal = stancePlace(stance)
+      const moved = place !== goal && stanceSwapped(stance, since)
+      if (moved) place = goal
+      const near = place === 'near'
+      const { x, z } = near ? GUARDIAN_NEAR : GUARDIAN_SITE
+      const y = near ? GUARDIAN_NEAR.y : groundY
       // Posed head down across the rails: from halfway through a dive until halfway through a rear.
-      const down = stance === 'lowered' || stance === 'dive' ? stanceSwapped(stance, since) : stance === 'rear' && !stanceSwapped(stance, since)
-      const standing = stance === 'stand' || stance === 'reared'
+      const down = place === 'throat'
+      const standing = !down && !stanceMoving(stance)
       if (fighting) downAtDefeat = down
 
       // Its glyphs shut through each slam while it stands, its chest buried while its head is down; its heart unborn until
@@ -159,7 +165,7 @@ export default function TempleGuardian(props: BossProps) {
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const wp = WEAK_POINTS[i].id
         const buried = stance === 'lowered' && wp.startsWith('chest')
-        const unborn = wp === HEART && stance === 'stand'
+        const unborn = wp === HEART && currentPhase(state) < 2
         retract(wp, shut || buried || unborn)
       }
       // Hit as drawn: small in its throat, the old brow glyph's size on its brow (a target registered at the spec's throat size).
@@ -173,7 +179,7 @@ export default function TempleGuardian(props: BossProps) {
 
       const raise = fighting && standing ? slamRaise(age) : 0
       const target = Math.atan2(_cam.x - x, _cam.z - z)
-      yaw = placed && !(stance === 'rear' && since < GUARDIAN_DIVE.sinkS + dt)
+      yaw = placed && !moved
         ? yaw + Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw)) * (1 - Math.exp(-dt / TURN_TAU))
         : target
       lean += ((fighting && standing ? leanTarget(age, raise) : 0) - lean) * (1 - Math.exp(-dt / GUARDIAN_LEAN.tau))
@@ -190,7 +196,7 @@ export default function TempleGuardian(props: BossProps) {
       } else {
         root.rotation.y = yaw
         root.rotation.x = lean + crumbleTilt(sinceDefeat)
-        root.position.set(x, groundY + lift + crumbleSink(sinceDefeat), z)
+        root.position.set(x, y + lift + crumbleSink(sinceDefeat), z)
       }
       if (mouthRef.current) mouthRef.current.visible = !down
       // Hidden, the head would be hollow round the rails as it falls.
@@ -198,7 +204,7 @@ export default function TempleGuardian(props: BossProps) {
       // The throat's dark section (`jungleTrack.ts`) only while its head lies across the rails, whole: not where it stands
       // on (eyes unbroken or broken late), sank away (a miss) or crumbled ahead of the car (its heart shot from down the straight).
       DARK_GATE.value = broke ? 0 : DARK_GATE.value + ((down ? 1 : 0) - DARK_GATE.value) * (1 - Math.exp(-dt / THROAT_DARK_TAU))
-      if (!placed) {
+      if (!placed || (moved && near)) {
         placed = true
         burst(_p.set(x, groundY + 80, z), GUARDIAN_BREAK_DEATH_STYLE, RISE_TRAUMA)
       }

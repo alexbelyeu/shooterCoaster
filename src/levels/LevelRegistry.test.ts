@@ -192,7 +192,8 @@ describe('LevelRegistry', () => {
 
   it('every level comes at 2–4 enemies a second of the waves before the finale', () => {
     for (const l of levels) {
-      const waves = l.boss ? l.enemies.filter((w) => !inFight(l, w)) : l.enemies.slice(0, -1)
+      // Level 8's run-up waves count with the fight they came out of (`inLull`).
+      const waves = l.boss ? l.enemies.filter((w) => !inFight(l, w) && !(l.id === 'level8' && inLull(l, w))) : l.enemies.slice(0, -1)
       const perSecond = waves.reduce((n, w) => n + w.count, 0) / pacingTimes().bossAt
       expect(perSecond, l.id).toBeGreaterThanOrEqual(2)
       expect(perSecond, l.id).toBeLessThanOrEqual(4)
@@ -536,9 +537,13 @@ describe('nextStar', () => {
   })
 })
 
-/** Level 7's stragglers (#2259): a few enemies at the end of the last wave's window, up to the boss's arrival. */
+/**
+ * The lull before the boss: level 7's stragglers (#2259), a few enemies at the end of the last wave's window up to the boss's
+ * arrival, and level 8's small Vs round the helix (#2289), moved there out of its boss's fight.
+ */
 function inLull(level: LevelConfig, wave: EnemyWave): boolean {
   const at = wave.spawnDelay ?? 0
+  if (level.id === 'level8') return wave.count <= 4 && at >= 35 && at <= level.boss!.at
   return level.id === 'level7' && wave.count <= 2 && at > 35 && at <= level.boss!.at
 }
 

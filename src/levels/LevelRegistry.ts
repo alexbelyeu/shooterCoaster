@@ -68,7 +68,9 @@ const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, we
 const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSpread: 7, weight: 1 } as const
 const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -350, up: 80 } } as const
 const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
-const FIGHT_LAST = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -420, up: 120 }, formationSpread: 9 } as const
+const FIGHT_PAIR = { ...FIGHT_LEFT, count: 2 } as const
+/** Level 8's run-up to it (#2289): Vs over the rails ahead, near enough to hold the view round the helix. */
+const HELIX_TOUCANS = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 350, side: 0, up: 60 }, formationSpread: 4 } as const
 /** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
  *  well under the track, over the drop, gliding there spread wide. */
 const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOrigin: { ahead: 600, side: -180, up: -150 }, formationSpread: 3 } as const
@@ -649,11 +651,12 @@ const LEVELS: LevelConfig[] = [
     // one aim-assist circle. Toucans again at the curtain (25 s, near, and 26 s), a pack of six temple spiders crossing the
     // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
     // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
-    // (31 s) and into the boss's tell (33 s), then small Vs either side of the temple through the guardian's fight
-    // (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183), for when its eyes and glyphs are out of sight.
+    // (31 s) and into the boss's tell (33 s), small Vs over the rails round the helix up to its first window
+    // (`HELIX_TOUCANS`, #2289), then a few through the guardian's fight (`FIGHT_PAIR`, `FIGHT_LEFT` / `FIGHT_RIGHT`, #1183),
+    // for when its glyphs are shut: more take the rider's hits off it.
     // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
     // rails ahead, each hatches three temple spiders unless it is shot in the air.
-    ...withWavesAt(withWavesAt(withWavesAt(paceLevel({
+    ...withWavesAt(withWavesAt(withWavesAt(withWavesAt(paceLevel({
       waves: [
         { type: 'toucan', count: 12, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 2 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
@@ -676,7 +679,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
       ],
       boss: 'templeGuardian',
-    }), [41, 45, 49, 53], FIGHT_LEFT), [42, 47, 51, 55], FIGHT_RIGHT), [57], FIGHT_LAST),
+    }), [35, 36, 37, 38], HELIX_TOUCANS), [45, 47], FIGHT_PAIR), [50, 55], FIGHT_RIGHT), [53, 57], FIGHT_LEFT),
     starThresholds: STAR_SHARES,
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
