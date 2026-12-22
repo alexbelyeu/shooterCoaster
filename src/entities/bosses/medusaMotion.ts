@@ -5,7 +5,6 @@
 
 import { STAR, toWorld } from '@/levels/environments/biomes/gym/blockout'
 import { GYM_SCALE } from '@/levels/environments/biomes/gym/scale'
-import { MEDUSA_SIZE, norm } from './bossBodies'
 
 export type V3 = readonly [number, number, number]
 
@@ -81,7 +80,7 @@ export const MEDUSA_DEFEAT = {
   goneS: 2.6,
   /** Where the stone starts and her snakes' light hangs, root-local: over her brow, in front of her curls. */
   crown: [0, 190, 90] as V3,
-  /** World units from the crown past her furthest hand. */
+  /** World units from the crown past her shoulders. */
   reach: 1500,
 } as const
 
@@ -130,35 +129,6 @@ export interface RootPose {
   pitch: number
   yaw: number
 }
-
-/** The wall the Starr stands on, as z in the hub's frame (her units): the hub is the star's front, its depth behind. */
-const WALL_Z = -(STAR.depth * GYM_SCALE + 2) / MEDUSA_SIZE
-
-/**
- * Her arms (#952): two bones from each shoulder (root-local, x by side), solved every frame so her hands stay pinned to
- * the wall beside her while she turns, leans out and ducks. Her hands come out of the hub at her sides as she rises,
- * plant on the wall.
- */
-export const MEDUSA_ARM = {
-  shoulder: [122, -96, -4] as V3,
-  upper: 98,
-  fore: 88,
-  /** Each bone's radius at its root; it tapers to `0.75×`. */
-  upperRadius: 28,
-  foreRadius: 21,
-  /** Where her wrists pin her hands to the wall, in the hub's frame (x by side), the palm's half thickness off it. */
-  grip: [212, -62, WALL_Z + 6] as V3,
-  /** Her wrists before they plant, root-local (x by side): low at her sides. */
-  rest: [168, -200, 40] as V3,
-  /** The way her elbows bend, root-local (x by side): out and back towards the wall. */
-  pole: [0.8, 0.5, -0.6] as V3,
-  /** Seconds into her rise when her hands reach for the wall, and how long they take to plant. */
-  plantAt: 0.8,
-  plantS: 0.6,
-} as const
-
-/** Her hands' back before they plant (root-local): towards the rider, the fingers hanging. */
-export const MEDUSA_REST_BACK: V3 = norm(0, 0.4, 1)
 
 /**
  * Her stare (#1395), in seconds from when it begins and world units out from the hub: her eyes open, then the stone

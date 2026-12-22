@@ -151,25 +151,6 @@ function onShoulders(x: number, y: number, lift = 0): V3 {
   return [x, y, at[2] + radii[2] * Math.sqrt(Math.max(0, k)) + lift]
 }
 
-/**
- * Her hand gripping, in its own frame: the wrist at the origin, the fingers along +z, the back of the hand +y and her
- * thumb on `thumb`'s side of x. A carved palm, knuckles, fingers that reach on and curl down (−y) over what she grips,
- * the thumb under it and the knob of her wrist bone.
- */
-function hand(thumb: number): THREE.BufferGeometry[] {
-  const fingers = [-11, -4, 3, 10].flatMap((fx, k) => {
-    const reach = k === 0 || k === 3 ? 0.85 : 1
-    return bar([[fx, 2, 32], [fx * 1.05, -3, 32 + 15 * reach], [fx * 1.05, -17 * reach, 36 + 18 * reach]], 4.2)
-  })
-  return [
-    skin(carved(new THREE.BoxGeometry(30, 10, 30, 1, 1, 1)), pose([0, 0, 18])),
-    ...[-11, -4, 3, 10].map((fx) => skinBall([fx, 3, 32], [5.5, 5, 5.5], 0)),
-    ...fingers,
-    ...bar([[thumb * 12, -2, 8], [thumb * 19, -8, 26], [thumb * 15, -16, 34]], 5),
-    skinBall([-thumb * 13, 4, 0], [5.5, 5.5, 5.5], 0),
-  ]
-}
-
 function gown(): THREE.BufferGeometry {
   const [x, y, z] = MEDUSA_BUST.gown.at
   const [sx, sy, sz] = MEDUSA_BUST.gown.radii
@@ -354,7 +335,7 @@ function brow(side: number, raise: number, tilt: number): THREE.BufferGeometry {
   return painted(g, BROW, [side * 28, 64 + raise, onFace(side * 28, 64 + raise)[2] + 0.5], [0, side * 0.25, side * tilt])
 }
 
-/** Root at the star's hub, +z towards the rider: carved bust, collarbones, neck and tendons, head and face (her arms are `MEDUSA_ARM_GEO`). */
+/** Root at the star's hub, +z towards the rider: carved bust, collarbones, neck and tendons, head and face. */
 export const MEDUSA_BODY_GEO = sharded(mergePainted([
   // Carved shoulders with deltoid caps and collarbones, and a jewel-purple gown with a gold neckline.
   skinBall(MEDUSA_BUST.shoulders.at, MEDUSA_BUST.shoulders.radii, 2),
@@ -385,22 +366,6 @@ export const MEDUSA_BODY_GEO = sharded(mergePainted([
   paintedAt(new THREE.CircleGeometry(1, 20, Math.PI, Math.PI), LIP, pose([2, -5, 55.5], [-0.25, 0, 0.08], [21, 9, 1])),
   paintedAt(new THREE.TorusGeometry(1, 0.14, 6, 20, Math.PI), '#5e1f2d', pose([2, -5, 56], [-0.25, 0, Math.PI + 0.08], [21, 9, 9])),
 ]))
-
-/**
- * One bone of her arms (#952), drawn instanced over her upper arms and forearms (`medusaMotion.ts` `MEDUSA_ARM`): a
- * carved seven-sided limb from y 0 to 1, radius 1 at its root swelling a little and tapering to 0.75, rounded at both
- * ends so the bones meet in a knuckled elbow. Scaled (radius, length, radius) along the bone.
- */
-export const MEDUSA_ARM_GEO = (() => {
-  const profile = [[0, -0.22], [0.7, -0.17], [1, 0], [1.06, 0.3], [0.85, 0.8], [0.75, 1], [0.55, 1.12], [0, 1.17]]
-  return mergePainted([skin(carved(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 7)), new THREE.Matrix4())])
-})()
-
-/**
- * Her hands in their own frame (`hand`), for her sides −x and +x: palm to the wall behind her, fingers up, each thumb
- * points away from her.
- */
-export const MEDUSA_HAND_GEOS = [-1, 1].map((side) => mergePainted(hand(-side))) as [THREE.BufferGeometry, THREE.BufferGeometry]
 
 export const MEDUSA_SKIN_MAT = medusaMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }, 0.5, 0.5)
 
