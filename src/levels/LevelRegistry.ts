@@ -54,14 +54,20 @@ const ESCORTS_AT = [42, 46, 50]
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
 /**
- * Stragglers in the canyon as the Helicopter's searchlight comes in (#2259), at each of these seconds: a pair where
- * the car looks round the last of the helix, so the lull between the last ring and its arrival is a chase. On the street
- * rings' anchor, and in a ring, the towers or the turn took them out of view.
+ * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix: pairs down the street it
+ * turns onto, pairs close by where the car looks, then threes further round for the seconds before the Helicopter. The brightest
+ * things in the dark. On the street rings' anchor the towers or the turn took them out of view.
  */
-const STRAGGLERS_AT = [36, 37, 38]
-const STRAGGLERS = { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 280, side: 120, up: 60 }, formationSpread: 3 } as const
-/** Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and near in it (#2104). */
-const UNDER_DECK = { ahead: 150, side: 0, up: 5 } as const
+const STRAGGLERS = [
+  [[33, 34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
+  [[35, 36], { type: 'hoverDrone', count: 2, formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: -10 }, formationSpread: 1.4 }],
+  [[37, 38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
+] satisfies [number[], PacedWave][]
+/**
+ * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
+ * tight in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
+ */
+const UNDER_DECK = { formationOrigin: { ahead: 170, side: 95, up: 50 }, formationSpread: 0.9 } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
 const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
 /** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
@@ -75,6 +81,8 @@ const HELIX_TOUCANS = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 350, side: 0
  *  well under the track, over the drop, gliding there spread wide. */
 const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOrigin: { ahead: 600, side: -180, up: -150 }, formationSpread: 3 } as const
 
+/** Level 2's first scorpions (#2297): an even line, so none stands on the rails. */
+const STATION_SCORPIONS = { ahead: 500, side: 0, up: 0 } as const
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
 /** Straight down the track: out of the cone the rider sees only through its exit hole, so anything off to the side is hidden. */
@@ -119,6 +127,8 @@ function surfers(count: number, waveLabel: string): PacedWave {
  * never shootable and never seen, so never diving, alive through the fight (bunching p90 stays 3).
  */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
+/** Its first few, out in front of the station (#2297). */
+const STATION_FISH = { ahead: 450, side: 0, up: 0 } as const
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
   return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 5, weight }
 }
@@ -204,10 +214,11 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
-        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 650, side: 0, up: 50 }, formationSpread: 1.6, weight: 5 },
+        // Near and low, so at GO big balloons hang beside and under the wave's sign, not behind it (#2297).
+        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 600, side: 0, up: 10 }, formationSpread: 1.6, weight: 4 },
         // Up the lift hill (5–12 s), a ring every few seconds of the slow climb (a wave's later groups are a lift's length
         // apart): up in the sky it looks at, either side of the lift so its rails hide none of them.
-        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: LIFT_RINGS, weight: 4 },
+        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: LIFT_RINGS, weight: 5 },
         { type: 'balloon', count: 15, formation: 'ring', formationOrigin: LIFT_RINGS, weight: 4 },
         // Then Vs spread wide (#1059): a ring seen edge-on down the track, or rings lined up behind each other, stacked
         // balloons in one aim circle. More balloons than the model player can pop before they slip away (`BALLOON_FLIGHT`),
@@ -268,7 +279,9 @@ const LEVELS: LevelConfig[] = [
       // (`wakes`), furrows ploughing in to their slots to be shot at the head before they surface.
       // #1364: the esses' second pack crosses the foot of the dune slip (`slip`): shoot the cornice's crack and it buries them.
       waves: [
-        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, wakes: 4, weight: 1 },
+        // From the platform the pack is specks and wakes still under the sand, so four stand in front of the station (#2297).
+        { type: 'scorpion', count: 5, waveLabel: 'Incoming!', formationSpread: 3.5, wakes: 4, weight: 0.01 },
+        { type: 'scorpion', count: 4, formation: 'line', formationOrigin: STATION_SCORPIONS, formationSpread: 2, weight: 0.99 },
         { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
@@ -321,12 +334,13 @@ const LEVELS: LevelConfig[] = [
         // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
         // The waves end by ~32 s and the last jelly line is out at ~26 s, so the sea is clear for the Kraken at 38 s: a jelly
         // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
-        jellyfishLine(3, 7, 1, 2, 'Into the Deep!'), jellyfishLine(3, 7, -1), jellyfishLine(3, 7), jellyfishLine(3, 7, -1),
+        // Fish with the first jellies: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
+        jellyfishLine(3, 7, 1, 0.01, 'Into the Deep!'), { ...flyingFish(4, 1.99), formationOrigin: STATION_FISH, formationSpread: 2 }, jellyfishLine(3, 7, -1), jellyfishLine(3, 7), jellyfishLine(3, 7, -1),
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'),
-        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(3, 8, 1, 1.5), flyingFish(7, 2),
+        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(3, 8, 1, 1.5), flyingFish(5, 2),
         jellyfishLine(3, 8), shoal(4, 1, 10, 1), jellyfishLine(3, 8, 1, 1), jellyfishLine(3, 8, 1, 1.5),
-        flyingFish(6, 5), shoal(3, 1, 10, 14.5),
+        flyingFish(4, 5), shoal(3, 1, 10, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
@@ -567,7 +581,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 6 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
+    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 14 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
     // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3985
     maxScore: 149 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
@@ -591,7 +605,7 @@ const LEVELS: LevelConfig[] = [
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them:
     // rings of nine and a longer Street March once Alex found it easier than the others (#1734, #1753), and escorts in the fight.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
-    ...withWavesAt(withWavesAt(paceLevel({
+    ...withWavesAt(STRAGGLERS.reduce((paced, [at, wave]) => withWavesAt(paced, at, wave), paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 1, formationSpread: 4, repairCrew: 1 },
@@ -606,19 +620,19 @@ const LEVELS: LevelConfig[] = [
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },
         { ...DROP_RING, weight: 1, count: 9 },
-        { ...FILL_RING, formationOrigin: { ahead: 180, side: 0, up: 50 }, weight: 1 },
-        { ...DROP_RING, formationOrigin: UNDER_DECK, weight: 2, count: 9 },
+        { ...FILL_RING, formationOrigin: { ahead: 330, side: 0, up: 50 }, formationSpread: 1, weight: 1 },
+        { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 9 },
         { ...DROP_RING, waveLabel: 'Lockdown!', weight: 2, count: 9 },
         { ...FILL_RING, weight: 1 },
         { ...NEAR_RING, weight: 2, count: 9 },
         { ...NEAR_RING, weight: 2, count: 9 },
-        // The last three rings two short: their drones come as the Helicopter's stragglers (#2259)
-        { ...NEAR_RING, weight: 2, count: 7 },
-        { ...NEAR_RING, weight: 2, count: 7 },
-        { ...NEAR_RING, weight: 12, count: 6 },
+        // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291)
+        { ...NEAR_RING, weight: 2, count: 5 },
+        { ...NEAR_RING, weight: 2, count: 5 },
+        { ...NEAR_RING, weight: 12, count: 2 },
       ],
       boss: 'helicopter',
-    }), STRAGGLERS_AT, STRAGGLERS), ESCORTS_AT, ESCORT_RING),
+    })), ESCORTS_AT, ESCORT_RING),
     starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
@@ -659,7 +673,9 @@ const LEVELS: LevelConfig[] = [
     // rails ahead, each hatches three temple spiders unless it is shot in the air.
     ...withWavesAt(withWavesAt(withWavesAt(withWavesAt(paceLevel({
       waves: [
-        { type: 'toucan', count: 12, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 2 },
+        // Half the first flock near, in the sky either side of the wave's sign: the trees hide most of a V from the platform (#2297).
+        { type: 'toucan', count: 6, waveLabel: 'Toucans!', formation: 'line', formationOrigin: { ahead: 460, side: 0, up: 130 }, formationSpread: 1.8, weight: 0.01 },
+        { type: 'toucan', count: 6, formation: 'v', formationSpread: 2.5, weight: 1.99 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
         { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5, carriers: 2 },
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 5 },

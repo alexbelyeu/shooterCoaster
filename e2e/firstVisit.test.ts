@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
+import budgets from '../budgets.json'
+import { firstVisitParts, firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
 
 const times = { titleMs: 1200, rideMs: 14000, killMs: 19000 }
 const limits = { desktop: { titleMs: 2000, rideMs: 15000, killMs: 20000 }, phone: { killMs: 18000 } }
@@ -37,9 +38,44 @@ describe('firstVisitProblems', () => {
   })
 })
 
+describe("budgets.json's first-visit ceilings (#2295)", () => {
+  for (const viewport of ['desktop', 'phone'] as const) {
+    const ceilings = budgets.firstVisit[viewport]
+
+    it(`${viewport}: passes a visit at its ceilings, fails each stage 1 ms over`, () => {
+      expect(firstVisitProblems(viewport, ceilings, budgets.firstVisit)).toEqual([])
+      for (const key of ['titleMs', 'rideMs', 'killMs'] as const) {
+        const problems = firstVisitProblems(viewport, { ...ceilings, [key]: ceilings[key] + 1 }, budgets.firstVisit)
+        expect(problems).toHaveLength(1)
+        expect(problems[0]).toContain(`budgets.json firstVisit.${viewport}.${key}`)
+      }
+    })
+  }
+})
+
+const runLog = [
+  { ms: 1500, phase: 'loading' },
+  { ms: 6500, phase: 'intro' },
+  { ms: 11000, phase: 'countdown' },
+  { ms: 13900, phase: 'playing' },
+]
+const parts = { loadingMs: 5000, tourMs: 4500, countdownMs: 3000 }
+
+describe('firstVisitParts', () => {
+  it("splits PLAY to the ride's first frame at the phase changes", () => {
+    expect(firstVisitParts(runLog, 14000)).toEqual(parts)
+  })
+
+  it('has no figure for a part the visit skipped or never finished', () => {
+    expect(firstVisitParts(runLog.slice(0, 2), null)).toEqual({ loadingMs: 5000, tourMs: null, countdownMs: null })
+    expect(firstVisitParts(runLog.slice(0, 3), null)).toEqual({ loadingMs: 5000, tourMs: 4500, countdownMs: null })
+    expect(firstVisitParts([], null)).toEqual({ loadingMs: null, tourMs: null, countdownMs: null })
+  })
+})
+
 describe('firstVisitSummary', () => {
-  it('reads as one line, a missing stage as a dash', () => {
-    expect(firstVisitSummary({ viewport: 'phone', times, killLevelTime: 3.21 })).toBe('phone, from the link: title usable 1.2 s, ride started 14.0 s, first kill 19.0 s (3.2 s of level time)')
-    expect(firstVisitSummary({ viewport: 'desktop', times: { titleMs: 1200 }, killLevelTime: null })).toBe('desktop, from the link: title usable 1.2 s, ride started -, first kill - (- of level time)')
+  it('reads as one line, a missing stage or part as a dash', () => {
+    expect(firstVisitSummary({ viewport: 'phone', times, parts, killLevelTime: 3.21 })).toBe('phone, from the link: title usable 1.2 s, ride started 14.0 s (loading 5.0 s, intro tour 4.5 s, countdown 3.0 s), first kill 19.0 s (3.2 s of level time)')
+    expect(firstVisitSummary({ viewport: 'desktop', times: { titleMs: 1200 }, parts: { ...parts, tourMs: null, countdownMs: null }, killLevelTime: null })).toBe('desktop, from the link: title usable 1.2 s, ride started - (loading 5.0 s, intro tour -, countdown -), first kill - (- of level time)')
   })
 })

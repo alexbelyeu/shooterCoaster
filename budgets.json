@@ -51,6 +51,11 @@
     "level9": 500,
     "level10": 500
   },
+  "firstVisit": {
+    "_comment": "A stranger's first visit in ms from navigation, desktop and phone (e2e/firstVisit.mjs, #2236): a stage over its ceiling fails the smoke. Set 22 Dec 2026 by the Director (#2295), about 1.5x the slowest of two CI runs on main, whose software drawing is far slower than a real machine. Only the Director raises them.",
+    "desktop": { "titleMs": 1000, "rideMs": 52000, "killMs": 60000 },
+    "phone": { "titleMs": 1000, "rideMs": 62000, "killMs": 70000 }
+  },
   "throttle": {
     "_comment": "Ceiling on the nightly `slow` part's throttled ride (#848, e2e/slowPass.mjs throttleGateProblem): per level, its longest frame (ms) from the end of the warm-up to 10 s of level time, at `rate`x CDP CPU throttling on software GL. Set by the Director on 2026-12-01 at 1.5x the worst of the seven scheduled nightlies of 24-30 Nov (level1 1796-3051 ms, level3 1738-3291 ms), rounded up to 100 ms. Frames of 100 ms or more get no ceiling: the settled stepper draws a runner-dependent number of frames a step, so that count follows the frames drawn (a local run, faster frames, counted 55 and 62 against CI's 18-37).",
     "rate": 4,

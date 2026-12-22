@@ -23,6 +23,15 @@ export interface HighwayRoute {
  */
 export const HIGHWAY: HighwayRoute = { from: { x: 120, z: -720 }, to: { x: 2160, z: -720 }, deck: 47 }
 
+/** The street the ride takes under the deck. */
+export const CROSSING_X = 600
+/** Lockdown's gates (#2291): past the corner where the ride turns west, short of the traffic, `yaw` across their street, posts `GATE_HALF` either side. */
+export const LOCKDOWN_GATES = [
+  { x: CROSSING_X, z: -886, yaw: 0 },
+  { x: 646, z: -840, yaw: Math.PI / 2 },
+] as const
+export const GATE_HALF = 35
+
 /** The deck's cross-section (world units): road width, slab depth under the road, parapet height and thickness. */
 export const DECK = { width: 52, thickness: 7, parapet: 3.5, wall: 1.6 } as const
 /** Each ramp's length: the deck rises from the street to `deck` over this. */

@@ -61,9 +61,9 @@ new context (empty storage) opens the site with `countdown=1`, presses PLAY as s
 screen, the intro and Ready / Set / GO, and rides level 1 until the model player (3 hits a second on what is in sight, as in `pacing`)
 has its first kill. `firstVisit.times` in `results.json` holds ms from navigation to `titleMs` (`playReady`), `rideMs` (`firstPlayingFrame`) and `killMs`, `killLevelTime`
 the kill's level time, which a slow runner doesn't stretch, and `startup` every startup mark between; the report prints
-`desktop, from the link: title usable …, ride started …, first kill …`. Shots: `first-kill.png`, `mobile-first-kill.png` (HUD complete, inside the viewport). A stage
-never reached fails by name. Limits come from `budgets.json` `firstVisit` (`{ "desktop": { "titleMs", "rideMs", "killMs" }, "phone": … }`, any subset; only
-the Director sets it); a stage with none is only reported (`e2e/firstVisit.mjs`).
+`desktop, from the link: title usable …, ride started … (loading …, intro tour …, countdown …), first kill …`; the three `parts` (#2295) run from PLAY and split at the `runLog`'s phase changes. Shots: `first-kill.png`, `mobile-first-kill.png` (HUD complete, inside the viewport). A stage
+never reached fails by name. Ceilings are `budgets.json` `firstVisit` (`{ "desktop": { "titleMs", "rideMs", "killMs" }, "phone": … }`, any subset; only
+the Director raises them), for CI's software-drawn runners: a stage over its own fails, one with none is only reported (`e2e/firstVisit.mjs`).
 
 `npm run smoke` also passes `--mobile`:
 an iPhone 13-like touch context (390x844) taps WORLDS (at its centre, `tapCentre`: its pulse never settles, so no Playwright stability wait) and a level (the title music must ramp out from full and be disposed, the level music ramp in), then in portrait and

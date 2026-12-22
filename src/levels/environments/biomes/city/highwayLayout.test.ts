@@ -9,7 +9,8 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { trackExtent } from '../../shared/trackScatter'
 import { cityTowers, layoutCity } from './cityLayout'
 import { STREET_GRID } from './config'
-import { DECK, deckHeightAt, HIGHWAY, highwayObstacles, highwayPylons, nearHighway, PYLON, RAMP, routeCoords, routeLength } from './highwayLayout'
+import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
+import { DECK, deckHeightAt, GATE_HALF, HIGHWAY, LOCKDOWN_GATES, highwayObstacles, highwayPylons, nearHighway, PYLON, RAMP, routeCoords, routeLength } from './highwayLayout'
 
 // Fitting a new track: move HIGHWAY's ends or deck height until these pass (the first two are the fit)
 const level = shippedLevel('level7')
@@ -89,6 +90,16 @@ describe('the elevated highway', () => {
       const z = HIGHWAY.from.z + ((HIGHWAY.to.z - HIGHWAY.from.z) * u) / length
       const covered = obstacles.some((b) => Math.abs(x - b.x) <= b.w / 2 && Math.abs(z - b.z) <= b.d / 2 && b.h >= deckHeightAt(HIGHWAY, u))
       expect(covered).toBe(true)
+    }
+  })
+
+  it("keeps the lockdown's gates off the rails, across their streets (#2291)", () => {
+    const index = buildTrackIndex(table)
+    for (const { x, z, yaw } of LOCKDOWN_GATES) {
+      expect(2 * GATE_HALF).toBeGreaterThan(STREET_GRID.street)
+      for (let along = -GATE_HALF; along <= GATE_HALF; along += 5) {
+        expect(index.near(x + along * Math.cos(yaw), z - along * Math.sin(yaw), 25)).toBe(false)
+      }
     }
   })
 })

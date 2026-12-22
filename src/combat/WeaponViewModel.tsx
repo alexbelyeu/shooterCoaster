@@ -60,7 +60,8 @@ export default function WeaponViewModel() {
   const tracerRef = useRef<THREE.Mesh>(null)
 
   const geometry = useMemo(buildWeaponGeometry, [])
-  const material = useMemo(createWeaponMaterial, [])
+  const horizon = useMemo(() => new THREE.Color(1, 1, 1), [])
+  const material = useMemo(() => createWeaponMaterial(horizon), [horizon])
   const tracerGeometry = useMemo(buildTracerGeometry, [])
   const tracerMaterial = useMemo(createTracerMaterial, [])
   const anchor = useMemo<MuzzleAnchor>(() => ({ tip: new THREE.Vector3(0, -1, -3), size: 0.3 }), [])
@@ -122,6 +123,8 @@ export default function WeaponViewModel() {
       tracer.visible = false
       return
     }
+    // The fog is the sky's horizon colour, and follows it when an event changes the light (`shared/dusk.ts`).
+    if (frame.scene.fog) horizon.copy(frame.scene.fog.color)
     const held = isFeedbackHeld()
     const dt = held || phase === 'paused' ? 0 : feedbackSeconds(delta) * (timeScale ?? 1)
     const s = state.current
