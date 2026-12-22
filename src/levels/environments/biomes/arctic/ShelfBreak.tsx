@@ -9,6 +9,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction, TrackSample } from '@/utils/terrainNoise'
 import { CRACK_PATH, layFloes, SHELF, SHELF_BOUNDS } from './shelfBreak'
 import { crackFront, floePose, seaReach, shelfBroken, type FloePose } from './shelfBreak.hot'
+import { useDispose } from '../../shared/useDispose'
 
 /** The boom as the shelf cracks: a long, heavy shake. */
 const CRACK_TRAUMA = 0.7
@@ -136,15 +137,7 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
   const [state] = useState(() => ({ last: Number.NaN, pose: { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 1 } as FloePose, dummy: new THREE.Object3D(), at: new THREE.Vector3() }))
   const runId = useGameStore((s) => s.runId)
 
-  useEffect(() => () => {
-    sea.geometry.dispose()
-    sea.material.dispose()
-  }, [sea])
-  useEffect(() => () => floeGeometry.dispose(), [floeGeometry])
-  useEffect(() => () => floeMaterial.dispose(), [floeMaterial])
-  useEffect(() => () => {
-    floeMesh.dispose()
-  }, [floeMesh])
+  useDispose(sea, floeGeometry, floeMaterial, floeMesh)
   // A restart's boom waits for its own crest
   useEffect(() => {
     state.last = Number.NaN

@@ -26,6 +26,7 @@ import {
   resetMammoth,
   type MammothPose,
 } from './mammoth'
+import { useDispose } from '../../shared/useDispose'
 
 declare global {
   interface Window {
@@ -192,7 +193,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
     }),
     [],
   )
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
 
   const rootRef = useRef<THREE.Group>(null)
   const bodyRef = useRef<THREE.Group>(null)

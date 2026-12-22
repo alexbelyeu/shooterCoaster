@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '../../shared/types'
 import { createRng } from '@/utils/rng'
@@ -10,6 +10,7 @@ import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
 import { pose } from '../../shared/paintedParts'
 import { flatOnGround } from '../../shared/yawScaleMatrix'
+import { useDispose } from '../../shared/useDispose'
 
 /** The ice column's base radius (scale 1), which its contact shadow reads too. */
 const COLUMN_BASE_RADIUS = 4
@@ -37,7 +38,7 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
       color: '#88bbdd', emissive: '#304858', emissiveIntensity: 0.2, flatShading: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide,
     }),
   }), [])
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
 
   const { boulders, columns, ponds, casters } = useMemo(() => {
     const boulderRng = createRng(2413)

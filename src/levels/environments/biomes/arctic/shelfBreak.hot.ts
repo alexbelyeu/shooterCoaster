@@ -2,14 +2,10 @@
  * The shelf break's per-frame half (#1384; the timeline and the floe field are `shelfBreak.ts`), pure: every function takes
  * `t`, the level second now, and allocates nothing.
  */
+import { clamp01 } from '@/entities/bosses/bossCycle.hot'
+import { smoothstep } from '@/utils/ease'
 import { segmentDistance } from '@/utils/terrainNoise'
 import { CRACK_LENGTH, CRACK_PATH, SHELF, SHELF_RAVINES, type Floe } from './shelfBreak'
-
-const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1)
-const smooth = (x: number) => {
-  const k = clamp01(x)
-  return k * k * (3 - 2 * k)
-}
 
 /** Units of the crack's line drawn at level second `t` (0 before the crest, `CRACK_LENGTH` once it has run). */
 export function crackFront(t: number): number {
@@ -37,7 +33,7 @@ export function crackDistance(x: number, z: number): number {
 
 /** How far the sea has come in at a point `fromCrack` units from the crack at level second `t`: 0 before it reaches it, 1 a second after. */
 function seaIn(fromCrack: number, t: number): number {
-  return smooth(t - SHELF.splitAt - (SHELF.splitS * Math.min(fromCrack, SHELF.revealReach)) / SHELF.revealReach)
+  return smoothstep(t - SHELF.splitAt - (SHELF.splitS * Math.min(fromCrack, SHELF.revealReach)) / SHELF.revealReach)
 }
 
 /** How far a floe has come apart from the shelf at level second `t`: 0 whole, 1 adrift; it starts once the sea reaches it. */

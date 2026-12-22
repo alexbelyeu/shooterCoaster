@@ -1,10 +1,11 @@
+import { TITAN_BODY } from './bossBodies'
 import { clamp01, smooth } from './bossCycle.hot'
 
 /**
  * The Magma Titan's last phase, the surge (#1389), pure and allocation-free per frame. He dives into the Overflow's lake
- * and comes up riding a wall of lava after the backwards car: its front closes on the car, each hit on him knocks it back,
+ * and comes up out of the face of a wall of lava that runs after the backwards car: its front closes on the car, each hit on him knocks it back,
  * and once it reaches the car it breaks over it (the combo lost) and rears up again further back. His defeat crusts it
- * black a little short of the car.
+ * black well short of the car.
  *
  * Distances are on the lake, from the rider's eye along where it looks (the car faces back here, so that is behind it).
  * The wave's local frame is the Titan's: +z towards the rider, +y up from the lake, +x across.
@@ -16,44 +17,49 @@ export const SURGE = {
   diveS: 0.8,
   /** The wave rears up out of the lake with him on it. */
   riseS: 1,
-  /** The front's distance from the rider as it rears. */
-  startGap: 1250,
+  /** The front's distance from the rider as it rears: near enough that he fills the frame from the lake to its top (#2292). */
+  startGap: 1000,
   /** Closing on the car, units a second. */
-  closeSpeed: 200,
+  closeSpeed: 165,
   /** Each hit on him knocks the front back this far, up to `maxGap`. */
   pushBack: 60,
-  maxGap: 1450,
+  maxGap: 1120,
   /** Where it rears again after breaking over the car. */
-  reformGap: 1100,
-  /** His defeat carries the front on to here (or holds it, if nearer), crusting black over `crustS`. */
-  crustGap: 240,
+  reformGap: 900,
+  /** His defeat carries the front on to here (or holds it, if nearer), crusting black over `crustS`: far enough to see him fall whole. */
+  crustGap: 800,
   crustS: 0.45,
   /** The crest's height over the lake: tall enough that its face and lip stand over the banks by the backwards stretch's rails (#1743). */
-  crest: 400,
-  /** Across, between its tapered ends: drawn in over the rails' line, where the banks either side don't hide it. */
-  width: 1600,
+  crest: 460,
+  /** Across, between its tapered ends: wide enough to stand up either side of him. */
+  width: 2400,
   /** How far its ends trail behind its middle, so it curves round the rider. */
   trail: 260,
-  /** Below the crest: his feet while only the crown is left (head and crown above it); while the heart is up, his chest is out too. */
-  depthCrown: 1200,
-  depthHeart: 830,
-  /** His bob on the crest. */
+  /** He bursts out of the wave's face, this far behind its front, with the crest curling over the lake `behind` him. */
+  stand: 300,
+  behind: 480,
+  /** His feet under the lake: out of it from the chest up (#2292). */
+  depth: 810,
+  /** That much deeper as it rears: his crown just breaks the lake, so there is something to shoot from the first moment. */
+  rearFrom: 550,
+  /** The steepest his crown stands over the rider's eye, as a slope: nearer than that allows, he stoops, so it stays in the frame. */
+  crownSlope: 0.42,
+  /** Once the crown is down to this share of its hp he raises both fists over his head, eased over `raiseTau` s. */
+  raiseAt: 0.45,
+  raiseTau: 0.3,
+  /** His bob in the swell. */
   bob: 14,
 } as const
 
 /**
  * The wave's cross-section, from its back on the lake, over the crest (z 0, y 1), out to the curling lip and back under
- * to its face's foot: (z, y) in crests. The lip is `LIP_AHEAD` in front of the crest he rides.
+ * to its face's foot: (z, y) in crests. The lip is one crest in front of it.
  */
 const PROFILE: readonly (readonly [number, number])[] = [
   [-2.4, -0.1], [-1.5, 0.42], [-0.7, 0.84], [-0.2, 0.98], [0.2, 0.99], [0.55, 0.9], [0.85, 0.72], [1, 0.5],
   [0.88, 0.36], [0.62, 0.32], [0.42, 0.22], [0.34, -0.1],
 ]
 export const PROFILE_ROWS = PROFILE.length
-const LIP_AHEAD = 1
-
-/** How far in front of him its front (the lip) runs. */
-export const SURGE_LIP = LIP_AHEAD * SURGE.crest
 
 export interface Surge {
   /** The front's distance from the rider. */
@@ -104,9 +110,9 @@ export function surgeHeat(sinceDefeat: number): number {
   return sinceDefeat < 0 ? 1 : 1 - clamp01(sinceDefeat / SURGE.crustS)
 }
 
-/** Below the crest his root rides at: the crown alone over it once the heart is out, his chest too while it is up. */
-export function rideDepth(heartLive: boolean): number {
-  return heartLive ? SURGE.depthHeart : SURGE.depthCrown
+/** His root under the lake: `depth`, or deeper once he is so near (`distance` from the rider) that his crown would leave the frame. */
+export function rideDepth(distance: number, eyeOverLake: number): number {
+  return Math.max(SURGE.depth, TITAN_BODY.crown[1] - eyeOverLake - SURGE.crownSlope * distance)
 }
 
 export interface Point3 {
@@ -116,7 +122,7 @@ export interface Point3 {
 }
 
 /**
- * A point of the wave in its local frame (relative to the crest he rides, on the lake): `u` -1 … 1 across, `row` along
+ * A point of the wave in its local frame (from under its crest, on the lake): `u` -1 … 1 across, `row` along
  * `PROFILE`, `crest` its height now, `t` game seconds (it rolls and ripples on them, until `frozen`).
  */
 export function wavePoint(out: Point3, u: number, row: number, crest: number, t: number): Point3 {

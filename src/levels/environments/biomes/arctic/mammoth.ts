@@ -9,6 +9,7 @@
  * the car round its outer floor, dead ahead from the seat, and flings the snowmen in its way: each one the rider's kill. Not freed, it stays frozen. Times are level seconds; places are world units on the arctic
  * ride (`arcticTrack.ts`).
  */
+import { smoothstep } from '@/utils/ease'
 
 /** The ice block's collision target id; the e2e hook spells it out (its test pins that), so the hook doesn't pull this module into a shared chunk (the shared JS budget). */
 export const ICE_BLOCK_ID = 'mammoth-ice'
@@ -83,11 +84,6 @@ const STOP_S = 1
 export const RING_R = 380
 const LEAD = 40
 
-const smooth = (u: number) => {
-  const c = Math.min(1, Math.max(0, u))
-  return c * c * (3 - 2 * c)
-}
-
 const ringPhase = (t: number) => RIDER_PHASE_AT_29 + RIDER_DEG_PER_S * (t - 29) + LEAD
 
 /** The mammoth's place at `t` (frozen in its block before the run, or not freed). */
@@ -98,7 +94,7 @@ function placeAt(t: number, out: { x: number; z: number }): void {
   }
   if (t < JOIN.until) {
     const u = (t - RUN.from) / (JOIN.until - RUN.from)
-    polar(BLOCK_PHASE + (ringPhase(t) - BLOCK_PHASE) * smooth(u), BLOCK_R + (RING_R - BLOCK_R) * smooth((u - JOIN.outFrom) / (1 - JOIN.outFrom)), out)
+    polar(BLOCK_PHASE + (ringPhase(t) - BLOCK_PHASE) * smoothstep(u), BLOCK_R + (RING_R - BLOCK_R) * smoothstep((u - JOIN.outFrom) / (1 - JOIN.outFrom)), out)
     return
   }
   const over = Math.min(STOP_S, t - RUN.until)
