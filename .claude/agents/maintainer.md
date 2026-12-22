@@ -21,7 +21,7 @@ Work through these in order; stop early only if something is on fire.
 2. **Main health**: read the `verify` check-run on the latest `origin/main` commit (CI
    runs `verify` (the PR depth) on `main` after every auto-merge: `automerge.yml` dispatches
    `ci.yml`, and a red run opens an `agent:prod-broken` issue). Only if it is red or missing, run
-   `bash scripts/quiet.sh npm ci && bash scripts/quiet.sh npm run verify` there (with `SC_CHROME` set via
+   `bash scripts/quiet.sh npm ci && QUIET_CAP=0 bash scripts/quiet.sh npm run verify` there (with `SC_CHROME` set via
    `scripts/ensure-browser.sh`). If red, revert the culprit the same way.
 3. **Studio health**: the open `studio-health` issues (the watchdog,
    `.github/workflows/studio-health.yml`, keeps one per problem, every 2 h). For each: if a PR

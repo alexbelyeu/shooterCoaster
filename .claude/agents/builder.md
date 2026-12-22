@@ -26,8 +26,12 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
 - **No command runs past ~4.5 minutes.** A long foreground command is an idle gap like a `sleep`:
   the turn after it misses the cache. Put `timeout 270` inside `quiet.sh` on anything that can run long
   (`bash scripts/quiet.sh timeout 270 node e2e/smoke.mjs …`, the turntable, audio renders). Exit 124
-  means it hit the cap: split the work into smaller runs, never raise the cap. Never chain test + build
-  + smoke into one command. A capped command that still returns after more than ~4.5 minutes is a
+  means it hit the cap: split the work into smaller runs, never raise the cap. **One long run per message:** the
+  cap is per turn, not per command. Two capped runs in one command, a loop over levels or seeds, or several
+  calls in one message add up (#2347: gaps of 5–9 minutes, 22 misses, 3.5M of a 7.0M run). `quiet.sh` holds one
+  turn's runs to 270 s together and says when it cut one short, so a scratchpad script that renders or
+  rides goes through it too. Pass the Bash tool `timeout: 300000` with it: by default the
+  tool moves a command to the background after 120 s, and you end up waiting for it. A capped command that still returns after more than ~4.5 minutes is a
   bug in the script's signal handling (#475: Playwright swallowed SIGTERM, `scripts/headless.mjs` now exits
   on it): file it rather than live with it.
 - **Read big files by range.** `grep -n` first, then Read with `offset`/`limit`. Never Read or `cat` a
@@ -124,7 +128,7 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
    that `verify` is the gate QA reads; the deep checks run in the nightly full smoke. Push, open the PR, label it and finish; don't wait for CI.
    If it goes red, QA sends the PR back with the failing shard and Fix reproduces just that one.
    A change to a ride, its waves, a boss or a level's effects also runs the ride review,
-   `bash scripts/quiet.sh timeout 280 npm run review -- --level <id>`: look at the whole `e2e-results/review/<id>/sheet.jpg`
+   `bash scripts/quiet.sh timeout 270 npm run review -- --level <id>`: look at the whole `e2e-results/review/<id>/sheet.jpg`
    against `docs/RIDE-KIT.md` "What the rider must see" and put its summary lines in the PR body. Gates green with a
    sheet full of red labels is not done.
 
