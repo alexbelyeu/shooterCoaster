@@ -5,6 +5,7 @@ import { BLIMP_PRIZE, BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, S
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
+import { COLONY_FLEES } from '@/entities/bosses/wyrmMotion.hot'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX, spreadsAlongRide } from '@/entities/spawning/spawnPlacement'
@@ -190,6 +191,15 @@ describe('LevelRegistry', () => {
     }
   })
 
+  it("the Mine Wyrm's tell drives one flock of bats out of the roof, released on it and not before (#2290)", () => {
+    const fleeing = levels.flatMap((l) => l.enemies.filter((w) => w.releasedBy === COLONY_FLEES).map((w) => ({ l, w })))
+    expect(fleeing).toHaveLength(1)
+    const [{ l, w }] = fleeing
+    expect([l.boss?.type, w.type]).toEqual(['mineWyrm', 'bat'])
+    // Due before the tell of a Wyrm no geode called, so the event times it.
+    expect(w.spawnDelay!).toBeLessThanOrEqual(l.boss!.at - BOSS_SPECS.mineWyrm.tell.seconds)
+  })
+
   it('every level comes at 2–4 enemies a second of the waves before the finale', () => {
     for (const l of levels) {
       const waves = l.boss ? l.enemies.filter((w) => !inFight(l, w)) : l.enemies.slice(0, -1)
@@ -285,8 +295,8 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
-      'level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 14',
-      ...Array(3).fill('level10 bat 8'), 'level10 bat 6', ...Array(2).fill('level10 bat 8'), ...Array(3).fill('level10 bat 4'),
+      'level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 9',
+      ...Array(4).fill('level10 bat 6'), ...Array(2).fill('level10 bat 8'), ...Array(3).fill('level10 bat 4'), 'level10 bat 6', 'level10 bat 5',
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
     expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))
@@ -448,7 +458,7 @@ describe('computeStars', () => {
     level7: { weak: 0.72, default: 3 },
     level8: { weak: 0.57, default: 3.5 },
     level9: { weak: 0.76, default: 3.47 },
-    level10: { weak: 1.04, default: 2.98 },
+    level10: { weak: 1.04, default: 3.08 },
   }
   const MARGIN = 1.1
 
@@ -536,10 +546,12 @@ describe('nextStar', () => {
   })
 })
 
-/** Level 7's stragglers (#2259): a few enemies at the end of the last wave's window, up to the boss's arrival. */
+/** Few enemies at the end of the last wave's window, up to the boss's arrival: level 7's stragglers (#2259), level 10's fleeing bats (#2290). */
+const LULL: Record<string, { from: number; count: number }> = { level7: { from: 36, count: 2 }, level10: { from: 35, count: 6 } }
 function inLull(level: LevelConfig, wave: EnemyWave): boolean {
   const at = wave.spawnDelay ?? 0
-  return level.id === 'level7' && wave.count <= 2 && at > 35 && at <= level.boss!.at
+  const lull = LULL[level.id]
+  return !!lull && wave.count <= lull.count && at >= lull.from && at <= level.boss!.at
 }
 
 /** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059). */

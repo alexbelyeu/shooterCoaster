@@ -4,6 +4,9 @@ import type { FrameRule } from './bossAim.hot'
 import { clamp01, smooth, type FlatDir, type LeadTiming } from './bossCycle.hot'
 import type { Point3 } from './bossProjectile.hot'
 
+/** Its tell's `WaveRelease` event (#2290); `LevelRegistry` (startup JS) names it as a string, pinned by its test. */
+export const COLONY_FLEES = 'wyrm:stirs'
+
 /** The Mine Wyrm (#1337), blind: its head holds `ahead` of the rider, framed by `frameAnchor`, its body arcing back into the rock. */
 export const WYRM = {
   ahead: 900,
