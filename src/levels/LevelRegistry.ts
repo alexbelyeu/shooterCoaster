@@ -789,10 +789,10 @@ const LEVELS: LevelConfig[] = [
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 2 },
-        // Wider than the other early rings (#2185): two of its survivors and two of the trestle's and the shaft's drifted into one
-        // aim circle at 24 s, a 4+ bunch across two seconds of the `challenge` line.
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 4.5, weight: 1 },
+        { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 1 },
+        // Over the lift's crest, close and small (#2324): on the climb the seat looks up past the winding wheel, where an
+        // upright phone had nothing to shoot for 1.9 s.
+        { type: 'bat', count: 8, formation: 'ring', formationSpread: 1.2, formationOrigin: { ahead: 300, side: 0, up: 190 }, weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
         // The skeleton miners (#1339) wait on the side rail beside the drift and race the car along it (9.8-15 s on the
         // ride). Where their carts sit follows the car (`minerRace.hot.ts`), not the wave's time: at 9 s they stand on the
