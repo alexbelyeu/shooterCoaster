@@ -9,6 +9,7 @@ import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
 import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
+import { stitchRings, toGeometry } from '@/levels/environments/biomes/desert/mesaRock'
 import { SINKHOLE_HOLE } from '@/levels/environments/biomes/desert/sandRipples'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -16,9 +17,9 @@ import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
 import { GIANT_SCORPION } from './bossSpecs'
 import {
-  SCORPION_BODY_GEO, SCORPION_CLAW_GEO, SCORPION_FINGER_GEO, SCORPION_FINGER_HINGE, SCORPION_GLOW_GEO, SCORPION_GLOW_MAT,
-  SCORPION_LIMB_GEO, SCORPION_LIMB_MAT, SCORPION_MOUND_GEO, SCORPION_MOUND_MAT, SCORPION_SHELL_MAT, SCORPION_STINGER_EXPOSED_MAT,
-  SCORPION_STINGER_GEO, SCORPION_STINGER_MAT, SCORPION_TAIL_MAT, SCORPION_TAIL_SEGMENT_GEO,
+  SCORPION_BODY_GEO, SCORPION_CLAW_GEO, SCORPION_FEMUR_GEO, SCORPION_FINGER_GEO, SCORPION_FINGER_HINGE, SCORPION_GLOW_GEO, SCORPION_GLOW_MAT,
+  SCORPION_LIMB_MAT, SCORPION_MOUND_GEO, SCORPION_MOUND_MAT, SCORPION_SHELL_MAT, SCORPION_STINGER_EXPOSED_MAT,
+  SCORPION_STINGER_GEO, SCORPION_STINGER_MAT, SCORPION_TAIL_MAT, SCORPION_TAIL_SEGMENT_GEO, SCORPION_TIBIA_GEO,
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, advanceGait, approachAngle, createTailPose, faceYaw, firstSlot, footStep, layTail,
@@ -32,7 +33,6 @@ import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
 const T = SCORPION_TAIL
-const LIMB_COUNT = 20
 const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 const FOLLOW_TAU = 1
 /** The bare stub on the sand scuttles after its perch faster, so a turning view doesn't leave it at the frame's edge (#1864). */
@@ -154,8 +154,8 @@ function buildFunnel(groundFn: HeightFunction): Funnel {
   const count = 1 + FUNNEL_RINGS * FUNNEL_SEGMENTS
   const ground = new Float32Array(count)
   const radius = new Float32Array(count)
-  const pos = new Float32Array(count * 3)
-  const colors = new Float32Array(count * 3)
+  const pos: number[] = []
+  const colors: number[] = []
   const rim = new THREE.Color('#b08e54')
   const throat = new THREE.Color('#5e4526')
   const c = new THREE.Color()
@@ -167,27 +167,15 @@ function buildFunnel(groundFn: HeightFunction): Funnel {
     const z = SINKHOLE.z + Math.sin(a) * r
     radius[v] = r
     ground[v] = groundFn(x, z)
-    pos[v * 3] = x
-    pos[v * 3 + 2] = z
+    pos.push(x, 0, z)
     c.copy(throat).lerp(rim, Math.min(1, r / SINKHOLE.radius) ** 0.7).toArray(colors, v * 3)
   }
   const index: number[] = []
-  for (let ring = 0; ring < FUNNEL_RINGS; ring++) {
-    for (let s = 0; s < FUNNEL_SEGMENTS; s++) {
-      const s1 = (s + 1) % FUNNEL_SEGMENTS
-      const b0 = 1 + ring * FUNNEL_SEGMENTS
-      if (ring === 0) {
-        index.push(0, b0 + s1, b0 + s)
-        continue
-      }
-      const a0 = b0 - FUNNEL_SEGMENTS
-      index.push(a0 + s, a0 + s1, b0 + s, a0 + s1, b0 + s1, b0 + s)
-    }
-  }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  geo.setIndex(index)
+  stitchRings(index, 1, FUNNEL_RINGS, FUNNEL_SEGMENTS)
+  // Its rings run outwards, so the stitched faces are turned to look up.
+  index.reverse()
+  for (let k = 0; k < FUNNEL_SEGMENTS; k++) index.push(0, 1 + ((k + 1) % FUNNEL_SEGMENTS), 1 + k)
+  const geo = toGeometry(pos, colors, index)
   const funnel = { geo, ground, radius }
   layFunnel(funnel, 1)
   geo.computeBoundingSphere()
@@ -218,7 +206,7 @@ function sandBurst(x: number, y: number, z: number, trauma: readonly [number, nu
 export default function GiantScorpion(props: BossProps) {
   const { track, groundFn } = props
   const camera = useThree((s) => s.camera)
-  const limbsRef = useRef<THREE.InstancedMesh>(null)
+  const limbsRef = useRef<THREE.Group>(null)
   const moundRef = useRef<THREE.Mesh>(null)
   const funnelRef = useRef<THREE.Mesh>(null)
   const funnel = useMemo(() => buildFunnel(groundFn), [groundFn])
@@ -454,6 +442,8 @@ export default function GiantScorpion(props: BossProps) {
       }
       limbs.visible = !sim.inFunnel
 
+      const femurs = limbs.children[0] as THREE.InstancedMesh
+      const tibias = limbs.children[1] as THREE.InstancedMesh
       let n = 0
       for (let s = 0; s < 2 && !sim.inFunnel; s++) {
         const side = s === 0 ? 1 : -1
@@ -467,8 +457,8 @@ export default function GiantScorpion(props: BossProps) {
           const kx = side * (hx + (fx - hx) * 0.55)
           const kz = hz + (lz - hz) * 0.55
           const ky = Math.max(hy, fy) + B.kneeRise
-          setLimb(limbs, n++, side * hx, hy, hz, kx, ky, kz, B.femurRadius)
-          setLimb(limbs, n++, kx, ky, kz, lx, fy, lz, B.tibiaRadius)
+          setLimb(femurs, n, side * hx, hy, hz, kx, ky, kz, B.femurRadius)
+          setLimb(tibias, n++, kx, ky, kz, lx, fy, lz, B.tibiaRadius)
         }
       }
 
@@ -499,8 +489,8 @@ export default function GiantScorpion(props: BossProps) {
         const ex = side * B.elbow[0]
         const ey = B.elbow[1] + Math.sin(age * 1.7 + s) * 8
         const ez = B.elbow[2]
-        setLimb(limbs, n++, side * B.shoulder[0], B.shoulder[1], B.shoulder[2], ex, ey, ez, B.armRadius)
-        setLimb(limbs, n++, ex, ey, ez, wx, cyy, wz, B.armRadius * 0.85)
+        setLimb(femurs, n++, side * B.shoulder[0], B.shoulder[1], B.shoulder[2], ex, ey, ez, B.armRadius)
+        setLimb(femurs, n++, ex, ey, ez, wx, cyy, wz, B.armRadius * 0.85)
         const claw = parts.get(id)
         if (claw) {
           claw.position.set(cx, cyy, cz)
@@ -509,9 +499,9 @@ export default function GiantScorpion(props: BossProps) {
         const finger = sim.fingers.get(id)
         if (finger) finger.rotation.y = -(0.15 + 0.45 * (0.5 + 0.5 * Math.sin(age * 2.4 + s * 1.7))) * (1 - Math.max(0, lunge))
       }
-      limbs.instanceMatrix.needsUpdate = true
-      // Its bounds change every frame; recomputed only when something asks (the e2e box).
-      limbs.boundingBox = null
+      femurs.instanceMatrix.needsUpdate = tibias.instanceMatrix.needsUpdate = true
+      // Their bounds change every frame; recomputed only when something asks (the e2e box).
+      femurs.boundingBox = tibias.boundingBox = null
 
       let live = 0
       for (let i = 0; i < T.segments; i++) {
@@ -582,7 +572,10 @@ export default function GiantScorpion(props: BossProps) {
     <>
       <mesh geometry={SCORPION_BODY_GEO} material={SCORPION_SHELL_MAT} />
       <mesh geometry={SCORPION_GLOW_GEO} material={SCORPION_GLOW_MAT} />
-      <instancedMesh ref={limbsRef} args={[SCORPION_LIMB_GEO, SCORPION_LIMB_MAT, LIMB_COUNT]} frustumCulled={false} />
+      <group ref={limbsRef}>
+        <instancedMesh args={[SCORPION_FEMUR_GEO, SCORPION_LIMB_MAT, 12]} frustumCulled={false} />
+        <instancedMesh args={[SCORPION_TIBIA_GEO, SCORPION_LIMB_MAT, 8]} frustumCulled={false} />
+      </group>
     </>
   )
 
