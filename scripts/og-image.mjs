@@ -21,7 +21,7 @@
  *
  * Options: --icons, --poster (only the posters), --card (only the share card), --level level1 --seconds 8 --url http://localhost:4173 (skip vite preview)
  */
-import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
+import { arg, launchBrowser, startPreview, stopPreview, waitFrames, webpUnder } from './headless.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -42,17 +42,6 @@ const SVG_FILE = path.resolve('public/favicon.svg')
 const ICO_FILE = path.resolve('public/favicon.ico')
 const MAX_OG_BYTES = 300 * 1024
 const TIMEOUT = 120000
-
-/** Wait until `n` more frames have rendered and at least `minMs` passed. */
-async function waitFrames(page, n, minMs = 0) {
-  const start = Date.now()
-  const f0 = await page.evaluate(() => window.__SC_TEST__.frames)
-  await page.waitForFunction(
-    ([f, t, ms]) => window.__SC_TEST__.frames >= f && Date.now() - t >= ms,
-    [f0 + n, start, minMs],
-    { timeout: TIMEOUT, polling: 100 },
-  )
-}
 
 async function shootCard(page, url) {
   await page.goto(`${url}/?e2e=1`)
@@ -109,27 +98,10 @@ async function shootPoster(browser, url, { width, height, maxBytes }) {
   await page.addStyleTag({ content: 'body > :not(#root), #root > :not(:has(canvas)) { visibility: hidden !important; }' })
   await page.waitForFunction(() => window.__SC_TEST__.initTimings().titleFrame !== undefined, null, { timeout: TIMEOUT })
   await waitFrames(page, 6, 1000)
-  const png = (await page.locator('canvas').screenshot({ timeout: TIMEOUT })).toString('base64')
-  const out = await page.evaluate(
-    async ([b64, cap]) => {
-      const img = new Image()
-      img.src = `data:image/png;base64,${b64}`
-      await img.decode()
-      const c = document.createElement('canvas')
-      c.width = img.width
-      c.height = img.height
-      c.getContext('2d').drawImage(img, 0, 0)
-      for (const quality of [0.8, 0.72, 0.64, 0.56, 0.48]) {
-        const data = c.toDataURL('image/webp', quality).split(',')[1]
-        if (data.length * 0.75 <= cap) return { data, quality }
-      }
-      return null
-    },
-    [png, maxBytes],
-  )
+  const png = await page.locator('canvas').screenshot({ timeout: TIMEOUT })
+  const shot = await webpUnder(page, png, { width, height, maxBytes })
   await page.close()
-  if (!out) throw new Error(`poster ${width}x${height} is over ${maxBytes / 1024} KB even at WebP quality 0.48`)
-  return { webp: Buffer.from(out.data, 'base64'), quality: out.quality }
+  return shot
 }
 
 async function writePosters(browser, url) {
