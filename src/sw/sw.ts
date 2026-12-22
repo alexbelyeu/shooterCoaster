@@ -4,6 +4,7 @@
  * network-first, so an online load runs the deployed build whichever worker answers (decisions inbox, #999).
  */
 import { cacheable, keepAtRuntime, SHELL, staleCaches, swRoute } from './swRoute'
+import { STILL_CACHE } from './worldStills'
 
 declare const SC_PRECACHE: string[]
 declare const SC_CACHE: string
@@ -69,9 +70,26 @@ async function fromCacheThenNetwork(request: Request): Promise<Response> {
   return res
 }
 
+// A picture's URL outlives a re-render of it, so the network's copy wins and replaces the saved one.
+async function stillFromNetworkThenCache(request: Request): Promise<Response> {
+  try {
+    const res = await fetch(request)
+    if (cacheable(res)) {
+      const copy = res.clone()
+      void caches.open(STILL_CACHE).then((cache) => cache.put(request, copy))
+    }
+    return res
+  } catch (err) {
+    const saved = await caches.match(request, { cacheName: STILL_CACHE, ignoreVary: true })
+    if (saved) return saved
+    throw err
+  }
+}
+
 sw.addEventListener('fetch', (e) => {
   const { request } = e
   const route = swRoute(request, origin, precached)
   if (route === 'shell') e.respondWith(fromNetworkThenShell(request))
   else if (route === 'cache') e.respondWith(fromCacheThenNetwork(request))
+  else if (route === 'still') e.respondWith(stillFromNetworkThenCache(request))
 })

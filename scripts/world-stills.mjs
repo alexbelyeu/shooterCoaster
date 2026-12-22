@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Renders the level select's pictures from the built game: each world's own day ride about 10 s in, with no HUD, to
+ * Renders the level select's pictures from the built game: each world's own day ride about 10 s in, with no HUD or gun, to
  * public/worlds/<level id>.webp (#2249).
  *
  *   npm run build && npm run stills                 (cloud sessions: export SC_CHROME first, see docs/COMMANDS.md)
@@ -56,6 +56,7 @@ async function shootWorld(browser, url, id) {
     seconds,
     { timeout: TIMEOUT, polling: 200 },
   )
+  if (!(await page.evaluate(() => window.__SC_TEST__.hideGun()))) throw new Error(`stills: ${id} has no gun to hide`)
   await waitFrames(page, 3)
   const png = await page.locator(VIEW).screenshot({ timeout: TIMEOUT })
   const shot = await webpUnder(page, png, STILL)
