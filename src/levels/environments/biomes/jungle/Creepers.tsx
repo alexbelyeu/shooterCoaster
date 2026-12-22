@@ -153,13 +153,14 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
 
   const knotTargets = useMemo(() => {
     const cut = (i: number) => {
-      if (phase[i] !== GROWING) return
+      if (phase[i] !== GROWING) return false
       phase[i] = CUT
       gone[i] = 0
       unregisterCollisionTarget(targetId(i))
       emitBonus(assets.positions[i], CUT_BONUS, { sound: CREEPER_CUT_DEATH_STYLE.sound })
       getExplosionPool()?.explode(assets.positions[i], CREEPER_CUT_DEATH_STYLE)
       recordE2EOvergrowth('cut')
+      return true
     }
     return creepers.map((_, i) => ({
       id: targetId(i),

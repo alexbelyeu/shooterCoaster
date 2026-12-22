@@ -34,7 +34,7 @@ export function comboExpired(count: number, lastKillTime: number, now: number): 
 }
 
 /**
- * The chain's last-link time after a hit that keeps it alive without a link (an open boss weak point, #2170): `now` while
+ * The chain's last-link time after a hit that keeps it alive without a link (an open boss weak point, #2170; a set piece, #2255): `now` while
  * the chain is live, else as it was, so a lapsed chain is never revived.
  */
 export function keptAliveAt(count: number, lastKillTime: number, now: number): number {

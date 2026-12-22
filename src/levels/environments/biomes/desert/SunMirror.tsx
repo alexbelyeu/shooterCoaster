@@ -242,13 +242,14 @@ export default function SunMirror({
       getPosition: () => centre,
       radiusSq: SUN_MIRROR.hitRadius ** 2,
       onHit: () => {
-        if (!armed.current || !mirrorOpen(rideProgress(), doorT)) return
+        if (!armed.current || !mirrorOpen(rideProgress(), doorT)) return false
         armed.current = false
         age.current = 0
         unregisterCollisionTarget(TARGET_ID)
         sfx().trackSwitch()
         sfx().starChime(1)
         eventBus.emit('wave:announce', LIT_LABEL)
+        return true
       },
     })
     return () => {

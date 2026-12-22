@@ -86,4 +86,12 @@ describe('final score band (#2073)', () => {
     })
     expect(finalBandProblems(after)).toEqual([])
   })
+
+  it('passes with levels 2, 5, 6 and 8 reviewed again once a set piece keeps the chain (#2255, 22 Dec)', () => {
+    const after = runs({
+      level1: [11830, 3749], level2: [12595, 3705], level3: [15801, 4958], level4: [9358, 3340], level5: [14439, 3818],
+      level6: [13834, 3971], level7: [11645, 3985], level8: [13325, 3755], level9: [12410, 3580], level10: [14080, 4725],
+    })
+    expect(finalBandProblems(after)).toEqual([])
+  })
 })

@@ -140,13 +140,14 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
         getPosition: () => p,
         radiusSq: PLUG.seamHitRadius ** 2,
         onHit: () => {
-          if (s.cracked[i] || s.age >= 0) return
+          if (s.cracked[i] || s.age >= 0) return false
           s.cracked[i] = true
           s.hits += 1
           unregisterCollisionTarget(seamId(i))
           getExplosionPool()?.explode(p, CRACK_STYLE)
           sfx().hit(useGameStore.getState().combo.count, placeSound(p))
           if (plugBlow(s.hits, rideProgress(), floorT) === 'rider') blow(true)
+          return true
         },
       })
     })
