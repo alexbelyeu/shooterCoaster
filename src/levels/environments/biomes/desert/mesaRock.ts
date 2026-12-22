@@ -122,11 +122,12 @@ export function pushBlock(pos: number[], col: number[], idx: number[], block: TH
   }
 }
 
-export function toGeometry(pos: number[], col: number[], idx: number[]): THREE.BufferGeometry {
+/** Without `idx`, each three vertices are a flat-shaded triangle. */
+export function toGeometry(pos: number[], col: number[], idx?: number[]): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  geo.setIndex(idx)
+  if (idx) geo.setIndex(idx)
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
   return geo
