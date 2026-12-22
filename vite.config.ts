@@ -27,14 +27,15 @@ function portalHtml(): Plugin {
   }
 }
 
-/** Level 6's track puts Alex's gym blockout in the startup JS: drop his notes and pieces' names on import, leaving his file as he wrote it (#544; the names since #2077, for the gym chunk's budget). */
+/** Level 6's track puts Alex's gym blockout in the startup JS: drop his notes, pieces' names and what else the game never reads on import, leaving his file as he wrote it (#544; the names since #2077, the rest since #2326, for the gym chunk's budget). */
+const BLOCKOUT_UNREAD = ['note', 'notes', 'name', 'ropes', 'attached']
 function stripBlockoutNotes(): Plugin {
   return {
     name: 'strip-blockout-notes',
     enforce: 'pre',
     transform(code, id) {
       if (!id.endsWith('/gym/blockout.json')) return null
-      return { code: JSON.stringify(JSON.parse(code), (key, value) => (key === 'note' || key === 'notes' || key === 'name' ? undefined : value)), map: null }
+      return { code: JSON.stringify(JSON.parse(code), (key, value) => (BLOCKOUT_UNREAD.includes(key) ? undefined : value)), map: null }
     },
   }
 }

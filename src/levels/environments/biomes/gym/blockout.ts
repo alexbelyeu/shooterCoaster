@@ -28,10 +28,10 @@ interface PieceBase {
 
 export type BlockoutPiece = PieceBase &
   (
-    | { kind: 'sport' | 'boulder'; length: number; profile: Panel[]; back?: number; ropes?: number; color?: string }
+    | { kind: 'sport' | 'boulder'; length: number; profile: Panel[]; back?: number; color?: string }
     | { kind: 'tree'; width: number; trunk: number; caveDepth: number; caveHeight: number; height: number; headAngle: number; color?: string }
     | { kind: 'block'; w: number; d: number; chamfer: number; profile: Panel[]; color?: string; colorB?: string; color2?: string; colorB2?: string }
-    | { kind: 'arch'; length: number; d: number; height: number; opening: number; openingHeight: number; flare: number; attached: boolean; color?: string }
+    | { kind: 'arch'; length: number; d: number; height: number; opening: number; openingHeight: number; flare: number; color?: string }
     | { kind: 'star'; points: number; radius: number; inner: number; depth: number; colorA: string; colorB: string }
     | { kind: 'pit'; w: number; d: number; depth: number }
     | { kind: 'stairs'; w: number; steps: number; rise: number; run: number }

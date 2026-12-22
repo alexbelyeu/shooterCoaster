@@ -35,7 +35,7 @@ describe.each([
   ['level3', OCEAN_LEVEL_TRACK, OCEAN_TRACK, KIT, 0],
   ['level4', ARCTIC_LEVEL_TRACK, ARCTIC_TRACK, KIT, 0],
   ['level5', INFERNO_LEVEL_TRACK, INFERNO_TRACK, KIT, 0],
-  ['level6', GYM_LEVEL_TRACK, GYM_TRACK, { position: 2, up: 4 }, 0],
+  ['level6', GYM_LEVEL_TRACK, GYM_TRACK, { position: 2, up: 2 }, 0],
   ['level7', CITY_LEVEL_TRACK, CITY_TRACK, KIT, 0],
   ['level8', JUNGLE_LEVEL_TRACK, JUNGLE_TRACK, KIT, 0],
   ['level9', SKY_LEVEL_TRACK, SKY_TRACK, KIT, 0],

@@ -41,6 +41,9 @@ export const FIRE_FLICKER = { value: 1 }
 /** The strip lights' level, 1 = the house lights on; after hours (a Night Ride, `GymFeatures`) only the work lights' share is left. */
 export const HOUSE_LIGHTS = { value: 1 }
 
+/** 0..1: the Starr's end of the hall muted to a dark, even backdrop, so the Medusa stands out from it while she fights (#2326). */
+export const BACKDROP = { value: 0 }
+
 const vertexHead = /* glsl */ `
 varying vec3 vGrimePos;
 `
@@ -64,6 +67,7 @@ varying vec3 vGrimePos;
 uniform float uFireFlicker;
 uniform float uDarkness;
 uniform float uHouseLights;
+uniform float uBackdrop;
 ${valueNoiseGlsl}
 // A hall point in the Flame's own frame: along its length, up, across it
 vec3 fireLocal(vec3 p) {
@@ -187,6 +191,15 @@ const poolFragment = /* glsl */ `
 }
 `
 
+/** The Medusa's backdrop: the walls and holds at the Starr's end (x 0) lose their colours and most of their light. */
+const backdropFragment = /* glsl */ `
+{
+  float muted = uBackdrop * (1.0 - smoothstep(14.0, 30.0, vGrimePos.x));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.055, 0.08), muted);
+  totalEmissiveRadiance *= 1.0 - muted;
+}
+`
+
 /** The fire's flickering light from the nearest point of its source; within its shell the flames are on the surface, lighting it whichever way it faces. */
 const fireFragment = /* glsl */ `
 {
@@ -264,7 +277,7 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
     shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
     shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)
-    shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', `${worldNormal}\n${surface}`)
+    shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', `${worldNormal}\n${surface}\n${backdropFragment}`)
     if (cheapEnv) {
       const atlas = shader.envMap && shader.envMapCubeUVHeight !== null ? cubeUvDefines(shader.envMapCubeUVHeight) : ''
       shader.vertexShader = inject(shader.vertexShader, '#include <common>', atlas + hallEnvVertexHead)
@@ -276,6 +289,7 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
     shader.uniforms.uFireFlicker = FIRE_FLICKER
     shader.uniforms.uDarkness = DARKNESS
     shader.uniforms.uHouseLights = HOUSE_LIGHTS
+    shader.uniforms.uBackdrop = BACKDROP
   }
   material.customProgramCacheKey = () => key
   // The Medusa's stare turns every patched surface of the hall to stone (#1395).

@@ -12,10 +12,5 @@ export const MEDUSA_SNAKE_DEATH_STYLE: DeathStyle = {
 }
 
 /** The Medusa laughing back into the star: a big chalk cloud with gold glints, a few at once over her. */
-export const MEDUSA_CHALK_BURST_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 34, colors: ['#ffffff', '#f3f1ea', '#dedbd2'], glow: 1.15, speed: [15, 75], up: 30, drag: 2, gravity: 8, size: 8, hold: 0.5 }),
-    layer({ shape: 'spark', count: 14, colors: ['#ffd23f', '#ffffff', '#c46bff'], glow: 4, speed: [50, 140], drag: 2.5, size: 2.2 }),
-  ],
-  lifetime: 2.2, scale: 3.5, lift: 0, flash: 6, flashColor: '#ffe9a0', sound: 'chalk',
-}
+/** Her rise and her breaking up: a snake's burst, bigger. */
+export const MEDUSA_CHALK_BURST_DEATH_STYLE: DeathStyle = { ...MEDUSA_SNAKE_DEATH_STYLE, scale: 3.5 }

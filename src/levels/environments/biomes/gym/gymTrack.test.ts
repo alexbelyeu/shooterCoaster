@@ -284,7 +284,7 @@ describe('the gym track', () => {
     const hub = new THREE.Vector3(...MEDUSA_HUB)
     const facing = new THREE.Vector3(STAR.facing.x, 0, STAR.facing.z).normalize()
     const place = { y: 0, z: 0, scale: 1, pitch: 0 }
-    bodyPlacement(10, lean, duck, -1, place)
+    bodyPlacement(10, lean, duck, place)
     const root = new THREE.Object3D()
     root.rotation.order = 'YXZ'
     root.scale.setScalar(place.scale * MEDUSA_SIZE)
