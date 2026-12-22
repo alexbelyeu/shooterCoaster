@@ -2,11 +2,9 @@
 import type { Vector3 } from 'three'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT, indexAtT, tAtDistance } from '@/track/arcLength.hot'
-import { bossWinEndsAt } from '@/levels/bossWin'
-import { RUN_SECONDS } from '@/levels/pacing'
 import { BLIMP_PRIZE } from '@/levels/scoring'
 
-/** They leave evenly from the kill to this long before the run can end (`prizesEndAt`), never closer than `MIN_GAP`: beaten late, the blimp still spills some (seconds). */
+/** They leave evenly from the kill to this long before the run can end (`soonestEnd`), never closer than `MIN_GAP`: beaten late, the blimp still spills some (seconds). */
 export const LAST_LEAVES = 1.3
 export const MIN_GAP = 0.1
 /** Seconds from the hold to a balloon's place, and its climb all the while and on up as the car passes, units a second. */
@@ -20,14 +18,6 @@ const SPREAD = 130
 /** Under the rails' line, so its climb there brings it up into the view. */
 const DROP = 100
 export const PRIZE_HIT_RADIUS = 36
-
-/**
- * The soonest a run whose blimp was beaten at `beatenAt` can end (level seconds, #2275): the spawner clears it no sooner
- * than the tow sets the car down (`setDownAt`).
- */
-export function prizesEndAt(beatenAt: number, setDownAt: number): number {
-  return bossWinEndsAt(Math.max(beatenAt, setDownAt)) ?? RUN_SECONDS
-}
 
 /** Seconds after the kill at `beatenAt` that balloon `i` leaves the hold, the run ending at `endsAt` at the soonest. */
 export function prizeLeaves(i: number, beatenAt: number, endsAt: number): number {
