@@ -24,11 +24,11 @@ function skuas(waveLabel?: string, count = 8): PacedWave {
 }
 
 /**
- * The Yeti's skuas (#2261): four every two seconds of the first half of its fight, something else to shoot (later ones outlived it and held up the run's end). Out
- * past it, not before it, so it stays the nearer mark and its fists are not hidden behind them; they fly in for ~1.5 s.
+ * The Yeti's skuas (#2261): four in the first half of its fight, something else to shoot. Out past it, so its fists are not hidden behind them as they
+ * come. One wave (#2321): three kept up to six of them nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
  */
 const YETI_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 1500, side: 0, up: 250 }, formationSpread: 3 }
-const YETI_SKUAS_AT = [41, 43, 45]
+const YETI_SKUAS_AT = [41]
 
 /** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
 const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
@@ -373,7 +373,7 @@ const LEVELS: LevelConfig[] = [
     description: 'The living snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 100 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 3000 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3520
+    maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
