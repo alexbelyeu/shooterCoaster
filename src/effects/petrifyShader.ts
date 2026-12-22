@@ -46,8 +46,8 @@ const fragmentBody = /* glsl */ `
 
 const LIGHTS = /#include <lights_(physical|phong|lambert|toon)_fragment>/
 
-/** Adds the stone to `material` (keeps any earlier `onBeforeCompile`); returns the same material. */
-export function withPetrify<T extends THREE.Material>(material: T): T {
+/** Adds the stone to `material` (keeps any earlier `onBeforeCompile`), the hall's by default; returns the same material. */
+export function withPetrify<T extends THREE.Material>(material: T, stone = PETRIFY, broken = PETRIFY_BREAK): T {
   const prevCompile = material.onBeforeCompile
   const prevKey = material.customProgramCacheKey
   material.onBeforeCompile = (shader, renderer) => {
@@ -58,8 +58,8 @@ export function withPetrify<T extends THREE.Material>(material: T): T {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${fragmentHead}`)
       .replace(LIGHTS, (chunk) => `${fragmentBody}\n${chunk}`)
-    shader.uniforms.uPetrify = PETRIFY
-    shader.uniforms.uPetrifyBreak = PETRIFY_BREAK
+    shader.uniforms.uPetrify = stone
+    shader.uniforms.uPetrifyBreak = broken
   }
   material.customProgramCacheKey = () => `${prevKey.call(material)}|sc-petrify`
   return material

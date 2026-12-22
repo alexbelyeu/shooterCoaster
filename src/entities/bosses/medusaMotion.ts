@@ -71,12 +71,21 @@ export function bustClearance(p: V3, margin: number): number {
   return min
 }
 
+/**
+ * Her fall (#2326), in seconds from her last snake: her own stone takes her from the crown down, she cracks, then falls
+ * apart. The run ends 1.9 s after the kill, so she is in pieces well before it.
+ */
 export const MEDUSA_DEFEAT = {
-  laughS: 1.3,
-  sinkS: 1.5,
+  stoneS: 0.4,
+  breakS: 0.8,
+  goneS: 2.6,
+  /** Where the stone starts and her snakes' light hangs, root-local: over her brow, in front of her curls. */
+  crown: [0, 190, 90] as V3,
+  /** World units from the crown past her furthest hand. */
+  reach: 1500,
 } as const
 
-/** Her defeat's chalk bursts, at these heights up her local frame. One explosion slot each. */
+/** Her chalk bursts as she breaks, at these heights up her local frame. One explosion slot each. */
 export const MEDUSA_DEFEAT_BURST_YS: readonly number[] = [40, -60, 140]
 
 export const SNAKE = {
@@ -113,14 +122,13 @@ export const SNAKE_LEAN = {
   tau: 0.15,
 } as const
 
-/** Her root's pose against the hub (her units, as `Medusa.tsx` places it): `bodyPlacement`'s offset, scale and pitch, her turn and roll. */
+/** Her root's pose against the hub (her units, as `Medusa.tsx` places it): `bodyPlacement`'s offset, scale and pitch, and her turn. */
 export interface RootPose {
   y: number
   z: number
   scale: number
   pitch: number
   yaw: number
-  roll: number
 }
 
 /** The wall the Starr stands on, as z in the hub's frame (her units): the hub is the star's front, its depth behind. */
@@ -129,7 +137,7 @@ const WALL_Z = -(STAR.depth * GYM_SCALE + 2) / MEDUSA_SIZE
 /**
  * Her arms (#952): two bones from each shoulder (root-local, x by side), solved every frame so her hands stay pinned to
  * the wall beside her while she turns, leans out and ducks. Her hands come out of the hub at her sides as she rises,
- * plant on the wall, and let go as she sinks.
+ * plant on the wall.
  */
 export const MEDUSA_ARM = {
   shoulder: [122, -96, -4] as V3,
@@ -140,17 +148,16 @@ export const MEDUSA_ARM = {
   foreRadius: 21,
   /** Where her wrists pin her hands to the wall, in the hub's frame (x by side), the palm's half thickness off it. */
   grip: [212, -62, WALL_Z + 6] as V3,
-  /** Her wrists before they plant and once they let go, root-local (x by side): low at her sides. */
+  /** Her wrists before they plant, root-local (x by side): low at her sides. */
   rest: [168, -200, 40] as V3,
   /** The way her elbows bend, root-local (x by side): out and back towards the wall. */
   pole: [0.8, 0.5, -0.6] as V3,
-  /** Seconds into her rise when her hands reach for the wall, and how long they take to plant; to let go on defeat. */
+  /** Seconds into her rise when her hands reach for the wall, and how long they take to plant. */
   plantAt: 0.8,
   plantS: 0.6,
-  letGoS: 0.4,
 } as const
 
-/** Her hands' back before they plant and once they let go (root-local): towards the rider, the fingers hanging. */
+/** Her hands' back before they plant (root-local): towards the rider, the fingers hanging. */
 export const MEDUSA_REST_BACK: V3 = norm(0, 0.4, 1)
 
 /**
