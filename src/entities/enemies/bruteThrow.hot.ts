@@ -87,8 +87,11 @@ export function createThrower(): Thrower {
 
 /** Every snowman alive on the level. */
 export const AMMO: Ammo[] = []
-/** The brute whose throw is under way, from its call to the end of the flight. */
-export const THROWING: { current: Thrower | null } = { current: null }
+/**
+ * The brute whose throw is under way, from its call to the end of the flight, and `held`: no new one starts. The Yeti holds
+ * them from its tell on (#2261): a snowman thrown from behind the snow as it rose broke a 97 chain two seconds in.
+ */
+export const THROWING: { current: Thrower | null; held: boolean } = { current: null, held: false }
 
 export function joinAmmo(a: Ammo): void {
   AMMO.push(a)
@@ -143,7 +146,7 @@ export function pickAmmo(t: Thrower, time: number, ammo: readonly Ammo[] = AMMO)
 
 /** Whether a brute `distance` from the rider, `seen` in its look, may call a snowman now. */
 export function mayThrow(t: Thrower, distance: number, seen: boolean): boolean {
-  return seen && !t.threw && !t.ammo && THROWING.current === null && distance >= BRUTE_THROW.near && distance <= BRUTE_THROW.far
+  return seen && !THROWING.held && !t.threw && !t.ammo && THROWING.current === null && distance >= BRUTE_THROW.near && distance <= BRUTE_THROW.far
 }
 
 /** `t` calls its nearest snowman (`pickAmmo`); false when there is none. */
