@@ -20,14 +20,14 @@ import { smooth } from './bossCycle.hot'
 import { currentPhase, weakPointHp, type WeakPointSpec } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  MEDUSA_ARM_GEO, MEDUSA_BODY_GEO, MEDUSA_GAZE_GEO, MEDUSA_GAZE_MAT, MEDUSA_HAND_GEOS, MEDUSA_CROWN_HEAD_GEO, MEDUSA_CROWN_SNAKE_COLOR, MEDUSA_FALL, MEDUSA_HAIR_GEO, MEDUSA_HAIR_MAT, MEDUSA_HUB_GEO, MEDUSA_HUB_MAT,
+  MEDUSA_BODY_GEO, MEDUSA_GAZE_GEO, MEDUSA_GAZE_MAT, MEDUSA_CROWN_HEAD_GEO, MEDUSA_CROWN_SNAKE_COLOR, MEDUSA_FALL, MEDUSA_HAIR_GEO, MEDUSA_HAIR_MAT, MEDUSA_HUB_GEO, MEDUSA_HUB_MAT,
   MEDUSA_JEWELS_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS, MEDUSA_STARE_SNAKE_COLOR,
   MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT, MEDUSA_STONE,
 } from './medusaAssets'
-import { MEDUSA_ARM, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
+import { MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  armPlant, bendSnake, bodyPlacement, gazeBreak, gazeEdge, gazeEyes, gazeReach, handBasis, hubToRoot, laySnake, leanIntoView, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut, solveArm,
+  bendSnake, bodyPlacement, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
   stoneReach, strikeLandsBetween,
 } from './medusaMotion.hot'
 
@@ -81,29 +81,6 @@ const _lean = new THREE.Vector3()
 const _color = new THREE.Color()
 const SNAKE_COLORS = SNAKE_SLOTS.map((s, i) =>
   new THREE.Color(s.phase === CROWN ? MEDUSA_CROWN_SNAKE_COLOR : s.phase === STARE ? MEDUSA_STARE_SNAKE_COLOR : MEDUSA_SNAKE_COLORS[i % MEDUSA_SNAKE_COLORS.length]))
-/** `MEDUSA_ARM`'s points for each arm, x by its side. */
-const ARMS = [-1, 1].map((side) => {
-  const at = ([x, y, z]: readonly number[]) => [side * x, y, z]
-  return { shoulder: at(MEDUSA_ARM.shoulder), grip: at(MEDUSA_ARM.grip), rest: at(MEDUSA_ARM.rest), pole: at(MEDUSA_ARM.pole) }
-})
-const _target = [0, 0, 0]
-const _grip = [0, 0, 0]
-const _wall = [0, 0, 0]
-const _elbow = [0, 0, 0]
-const _wrist = [0, 0, 0]
-const _handX = [0, 0, 0]
-const _handY = [0, 0, 0]
-const _handZ = [0, 0, 0]
-
-/** Arm bone `i` of `arms` from `from` to `to`, `radius` thick at its root. */
-function layBone(arms: THREE.InstancedMesh, i: number, from: readonly number[], to: readonly number[], radius: number) {
-  _a.fromArray(from)
-  _b.fromArray(to).sub(_a)
-  const len = _b.length()
-  if (len > 1e-6) _q.setFromUnitVectors(Y_AXIS, _b.divideScalar(len))
-  arms.setMatrixAt(i, _m.compose(_a, _q, _s.set(radius, len, radius)))
-}
-
 /**
  * Climbing Gym finale: she rises out of the Starr; shoot the snakes in her curls, four and four more, then her stare turns
  * the hall to stone until both snakes framing her face are shot (#1395, #1752, #2032), then the crown snake. Beaten,
@@ -111,8 +88,6 @@ function layBone(arms: THREE.InstancedMesh, i: number, from: readonly number[], 
  */
 export default function Medusa(props: BossProps) {
   const spineRef = useRef<THREE.InstancedMesh>(null)
-  const armsRef = useRef<THREE.InstancedMesh>(null)
-  const hands = useRef<(THREE.Mesh | null)[]>([null, null]).current
   const starRef = useRef<THREE.Group>(null)
   const hubRef = useRef<THREE.Mesh>(null)
   const gazeRef = useRef<THREE.Mesh>(null)
@@ -208,28 +183,6 @@ export default function Medusa(props: BossProps) {
     root.position.y += _pose.y * MEDUSA_SIZE
     root.updateMatrixWorld()
 
-    // Her arms: her hands pinned to the wall beside her (from late in her rise), elbows solved to them.
-    const plant = armPlant(age)
-    const arms = armsRef.current
-    hubToRoot(0, 0, 1, _pose, _wall, false)
-    for (let i = 0; i < 2; i++) {
-      const { shoulder, grip, rest, pole } = ARMS[i]
-      hubToRoot(grip[0], grip[1], grip[2], _pose, _grip)
-      for (let k = 0; k < 3; k++) _target[k] = rest[k] + (_grip[k] - rest[k]) * plant
-      solveArm(shoulder, _target, pole, MEDUSA_ARM.upper, MEDUSA_ARM.fore, _elbow, _wrist)
-      if (arms) {
-        layBone(arms, i * 2, shoulder, _elbow, MEDUSA_ARM.upperRadius)
-        layBone(arms, i * 2 + 1, _elbow, _wrist, MEDUSA_ARM.foreRadius)
-      }
-      // The hand on the wrist: its back turned from the rider to out of the wall as it plants, its fingers along the forearm.
-      const hand = hands[i]
-      if (!hand) continue
-      handBasis(_wall, _elbow, _wrist, plant, _handX, _handY, _handZ)
-      hand.position.fromArray(_wrist)
-      hand.quaternion.setFromRotationMatrix(_m.makeBasis(_a.fromArray(_handX), _b.fromArray(_handY), _s.fromArray(_handZ)))
-    }
-    if (arms) arms.instanceMatrix.needsUpdate = true
-
     if (!sim.placed) {
       sim.placed = true
       // Under her chest, where the star's lower points are, so the cloud never hides her face.
@@ -244,7 +197,7 @@ export default function Medusa(props: BossProps) {
     // The star's glow from its tell fades as she rises.
     sim.spin += dt * 0.6
     showStar(sim.tell < 0 ? 0 : 1 - riseAmount(age))
-  }, [sim, hands, showStar])
+  }, [sim, showStar])
 
   const move = useCallback(
     ({ root, parts, camera, state, dt, age, sinceDefeat, retract }: BossFrame) => {
@@ -380,15 +333,7 @@ export default function Medusa(props: BossProps) {
       move={move}
       tell={tell}
       body={body}
-      rigging={
-        <>
-          <instancedMesh ref={spineRef} args={[MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_MAT, SEGMENTS]} frustumCulled={false} />
-          <instancedMesh ref={armsRef} args={[MEDUSA_ARM_GEO, MEDUSA_SKIN_MAT, 4]} frustumCulled={false} />
-          {MEDUSA_HAND_GEOS.map((geo, i) => (
-            <mesh key={i} ref={(m) => { hands[i] = m }} geometry={geo} material={MEDUSA_SKIN_MAT} />
-          ))}
-        </>
-      }
+      rigging={<instancedMesh ref={spineRef} args={[MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_MAT, SEGMENTS]} frustumCulled={false} />}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={MEDUSA_DEFEAT.goneS}
       defeatBurst={BOSS_DEFEAT_DEATH_STYLE}

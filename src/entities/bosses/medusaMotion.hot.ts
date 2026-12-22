@@ -1,14 +1,14 @@
 /**
  * The Medusa of the Starr's motion, pure and allocation-free per frame (the specs it reads are in `medusaMotion.ts`). She
  * rises out of the hub, leans out for her second phase, ducks back for her last, and turns to stone and falls apart on defeat; each
- * snake grows from a slot in her curls, sways, rears and strikes at the camera; her arms reach for the wall beside her.
+ * snake grows from a slot in her curls, sways, rears and strikes at the camera; she has no arms (Alex, 22 Dec): a bust in the star.
  */
 
 import type { Camera, Object3D, Vector3 } from 'three'
 import { smooth } from './bossCycle.hot'
 import {
-  MEDUSA_ARM, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_REST_BACK, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
-  type RootPose, type V3,
+  MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  type V3,
 } from './medusaMotion'
 import { SNAKE_SLOTS, type SnakeSlot } from './bossBodies'
 
@@ -150,97 +150,6 @@ export function leanIntoView(head: Vector3, eye: Vector3, root: Object3D, camera
 /** Bends a laid snake's `points` so its head moves by `by`, its root staying put. */
 export function bendSnake(points: Float32Array, by: Vector3): void {
   for (let i = 0; i < points.length; i++) points[i] += by.getComponent(i % 3) * smooth(Math.floor(i / 3) / SNAKE.segments)
-}
-
-/** 0 at her sides → 1 pinned to the wall: planted late in her rise. */
-export function armPlant(age: number): number {
-  return smooth((age - MEDUSA_ARM.plantAt) / MEDUSA_ARM.plantS)
-}
-
-/**
- * `(x, y, z)` in the hub's frame (her units) into her root's frame posed by `pose`, written to `out`; a direction
- * (`point` false) is only turned.
- */
-export function hubToRoot(x: number, y: number, z: number, pose: RootPose, out: number[], point = true): void {
-  if (point) {
-    y -= pose.y
-    z -= pose.z
-  }
-  // Undo her turn, then her pitch (`Medusa.tsx` sets them in YXZ order).
-  let c = Math.cos(pose.yaw)
-  let s = Math.sin(pose.yaw)
-  const k = point ? 1 / pose.scale : 1
-  out[0] = (x * c - z * s) * k
-  const z1 = x * s + z * c
-  c = Math.cos(pose.pitch)
-  s = Math.sin(pose.pitch)
-  out[1] = (y * c + z1 * s) * k
-  out[2] = (z1 * c - y * s) * k
-}
-
-/**
- * Two-bone IK: the elbow and wrist of an arm from `shoulder` (bones `upper`, `fore`) reaching for `target`, its elbow
- * bent towards `pole`; out of reach, the wrist stops on the line to the target. All in one frame, written to `elbow`
- * and `wrist`.
- */
-export function solveArm(
-  shoulder: readonly number[], target: readonly number[], pole: readonly number[], upper: number, fore: number,
-  elbow: number[], wrist: number[],
-): void {
-  let dx = target[0] - shoulder[0]
-  let dy = target[1] - shoulder[1]
-  let dz = target[2] - shoulder[2]
-  const d = Math.hypot(dx, dy, dz) || 1e-6
-  dx /= d
-  dy /= d
-  dz /= d
-  const reach = Math.min(upper + fore - 1e-3, Math.max(Math.abs(upper - fore) + 1e-3, d))
-  const cos = (upper * upper + reach * reach - fore * fore) / (2 * upper * reach)
-  const along = upper * cos
-  const h = upper * Math.sqrt(Math.max(0, 1 - cos * cos))
-  // The pole, square to the reach.
-  const pd = pole[0] * dx + pole[1] * dy + pole[2] * dz
-  let px = pole[0] - pd * dx
-  let py = pole[1] - pd * dy
-  let pz = pole[2] - pd * dz
-  const pl = Math.hypot(px, py, pz) || 1
-  px /= pl
-  py /= pl
-  pz /= pl
-  wrist[0] = shoulder[0] + dx * reach
-  wrist[1] = shoulder[1] + dy * reach
-  wrist[2] = shoulder[2] + dz * reach
-  elbow[0] = shoulder[0] + dx * along + px * h
-  elbow[1] = shoulder[1] + dy * along + py * h
-  elbow[2] = shoulder[2] + dz * along + pz * h
-}
-
-function unit(v: number[]): void {
-  const l = Math.hypot(v[0], v[1], v[2]) || 1
-  for (let k = 0; k < 3; k++) v[k] /= l
-}
-
-/**
- * Her hand's basis on the wrist (#1135), written to `x`, `y`, `z` (unit, root-local): its back `y` turned from
- * `MEDUSA_REST_BACK` to `wall` (the wall's normal, unit) as it plants (`plant` 0..1), its fingers `z` on along the
- * forearm from `elbow` to `wrist`, square to the back, and `x` = `y` × `z`.
- */
-export function handBasis(
-  wall: readonly number[], elbow: readonly number[], wrist: readonly number[], plant: number,
-  x: number[], y: number[], z: number[],
-): void {
-  const r = MEDUSA_REST_BACK
-  for (let k = 0; k < 3; k++) {
-    y[k] = r[k] + (wall[k] - r[k]) * plant
-    z[k] = wrist[k] - elbow[k]
-  }
-  unit(y)
-  const along = z[0] * y[0] + z[1] * y[1] + z[2] * y[2]
-  for (let k = 0; k < 3; k++) z[k] -= along * y[k]
-  unit(z)
-  x[0] = y[1] * z[2] - y[2] * z[1]
-  x[1] = y[2] * z[0] - y[0] * z[2]
-  x[2] = y[0] * z[1] - y[1] * z[0]
 }
 
 /** 0..1: her eyes open, `since` seconds after her stare begins (its phase), shut again `sinceBreak` after both its snakes are shot. */
