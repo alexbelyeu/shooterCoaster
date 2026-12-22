@@ -5,7 +5,7 @@ declare module '@/types/level' {
   interface LevelMechanicConfigs {
     /**
      * The Golden Blimp's prize balloons (#2256, `biomes/themePark/prizeBalloons.hot.ts`): beaten, its hold bursts and they
-     * stream up past the car to the end of the run (`BLIMP_PRIZE`, in `maxScore`). Not in Boss Rush, whose stage ends on the kill.
+     * stream up past the car to the soonest the run can end (`BLIMP_PRIZE`, in `maxScore`). Not in Boss Rush, whose stage ends on the kill.
      */
     blimpPrizes: true
   }

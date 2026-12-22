@@ -1,0 +1,1 @@
+- `src/levels/environments/`: level 1's prize balloons (#2275): the last leaves `LAST_LEAVES` before the soonest the run can end (`prizesEndAt`: the later of the kill and the tow's set-down, plus the boss win's hold), and they reset on a new `runId`, not when `beatenBlimp.root` goes null: the wreck unmounts before the run ends and the ones already out fly on.
