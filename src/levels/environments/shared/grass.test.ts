@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { ATMOSPHERES } from '../atmosphere'
+import { NIGHT_ATMOSPHERES } from '../nightPreset'
 import { grassMean, grassTexels } from './grass'
 import {
   createLawnTerrainMaterial,
@@ -73,13 +75,30 @@ function compiledLawn() {
   const shader = {
     uniforms: {} as Record<string, { value: unknown }>,
     vertexShader: '#include <common>\n#include <begin_vertex>',
-    fragmentShader: '#include <common>\n#include <color_fragment>',
+    fragmentShader: '#include <common>\n#include <color_fragment>\n#include <lights_fragment_end>',
   }
   material.onBeforeCompile(shader as never, null as never)
   const flatShading = material.flatShading
   material.dispose()
   return { ...shader, flatShading }
 }
+
+describe('the lawn is sunny by day and moonlit by night (#2327)', () => {
+  const brightness = (atmosphere: Parameters<typeof createLawnTerrainMaterial>[0]) => {
+    const material = createLawnTerrainMaterial(atmosphere)
+    material.dispose()
+    return material.color.g
+  }
+
+  it('darkens the Night Ride\'s lawn alone', () => {
+    expect(brightness(ATMOSPHERES.themePark)).toBe(1)
+    expect(brightness(NIGHT_ATMOSPHERES.themePark)).toBeLessThan(0.5)
+  })
+
+  it('lifts the sky light on the day lawn', () => {
+    expect(compiledLawn().fragmentShader).toContain('reflectedLight.indirectDiffuse *=')
+  })
+})
 
 describe('the lawn reads as turf, not facets (#1738)', () => {
   it('shades the lawn smoothly, so slopes are not one lit facet per triangle', () => {

@@ -3,14 +3,14 @@ import type { BiomeTreeConfig, ColorRamp } from '../../shared/types'
 
 export const COLOR_RAMP: ColorRamp = {
   stops: [
-    { height: 0.0, color: new THREE.Color(0x2d5a1e) },  // dark green valley
-    { height: 0.25, color: new THREE.Color(0x3a7a28) }, // green hills
-    { height: 0.5, color: new THREE.Color(0x6b8a3a) },  // light green
+    { height: 0.0, color: new THREE.Color(0x4a8a2a) },  // sunlit green valley
+    { height: 0.25, color: new THREE.Color(0x559632) }, // green hills
+    { height: 0.5, color: new THREE.Color(0x74993c) },  // light green
     { height: 0.7, color: new THREE.Color(0x8b7355) },  // brown rock
     { height: 0.85, color: new THREE.Color(0x999088) }, // grey rock
     { height: 1.0, color: new THREE.Color(0xf0f0f0) },  // snow caps
   ],
-  cliffColor: new THREE.Color(0x6b5a4a),
+  cliffColor: new THREE.Color(0x5f7f3a),
 }
 
 export const TREES: BiomeTreeConfig = {
