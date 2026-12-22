@@ -75,6 +75,8 @@ const HELIX_TOUCANS = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 350, side: 0
  *  well under the track, over the drop, gliding there spread wide. */
 const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOrigin: { ahead: 600, side: -180, up: -150 }, formationSpread: 3 } as const
 
+/** Level 2's first scorpions (#2297): an even line, so none stands on the rails. */
+const STATION_SCORPIONS = { ahead: 500, side: 0, up: 0 } as const
 /** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
 const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
 /** Straight down the track: out of the cone the rider sees only through its exit hole, so anything off to the side is hidden. */
@@ -119,6 +121,8 @@ function surfers(count: number, waveLabel: string): PacedWave {
  * never shootable and never seen, so never diving, alive through the fight (bunching p90 stays 3).
  */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
+/** Its first few, out in front of the station (#2297). */
+const STATION_FISH = { ahead: 450, side: 0, up: 0 } as const
 function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
   return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 5, weight }
 }
@@ -204,10 +208,11 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
-        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 650, side: 0, up: 50 }, formationSpread: 1.6, weight: 5 },
+        // Near and low, so at GO big balloons hang beside and under the wave's sign, not behind it (#2297).
+        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 600, side: 0, up: 10 }, formationSpread: 1.6, weight: 4 },
         // Up the lift hill (5–12 s), a ring every few seconds of the slow climb (a wave's later groups are a lift's length
         // apart): up in the sky it looks at, either side of the lift so its rails hide none of them.
-        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: LIFT_RINGS, weight: 4 },
+        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: LIFT_RINGS, weight: 5 },
         { type: 'balloon', count: 15, formation: 'ring', formationOrigin: LIFT_RINGS, weight: 4 },
         // Then Vs spread wide (#1059): a ring seen edge-on down the track, or rings lined up behind each other, stacked
         // balloons in one aim circle. More balloons than the model player can pop before they slip away (`BALLOON_FLIGHT`),
@@ -268,7 +273,9 @@ const LEVELS: LevelConfig[] = [
       // (`wakes`), furrows ploughing in to their slots to be shot at the head before they surface.
       // #1364: the esses' second pack crosses the foot of the dune slip (`slip`): shoot the cornice's crack and it buries them.
       waves: [
-        { type: 'scorpion', count: 9, waveLabel: 'Incoming!', formationSpread: 5, wakes: 4, weight: 1 },
+        // From the platform the pack is specks and wakes still under the sand, so four stand in front of the station (#2297).
+        { type: 'scorpion', count: 5, waveLabel: 'Incoming!', formationSpread: 3.5, wakes: 4, weight: 0.01 },
+        { type: 'scorpion', count: 4, formation: 'line', formationOrigin: STATION_SCORPIONS, formationSpread: 2, weight: 0.99 },
         { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
@@ -321,12 +328,13 @@ const LEVELS: LevelConfig[] = [
         // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
         // The waves end by ~32 s and the last jelly line is out at ~26 s, so the sea is clear for the Kraken at 38 s: a jelly
         // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
-        jellyfishLine(3, 7, 1, 2, 'Into the Deep!'), jellyfishLine(3, 7, -1), jellyfishLine(3, 7), jellyfishLine(3, 7, -1),
+        // Fish with the first jellies: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
+        jellyfishLine(3, 7, 1, 0.01, 'Into the Deep!'), { ...flyingFish(4, 1.99), formationOrigin: STATION_FISH, formationSpread: 2 }, jellyfishLine(3, 7, -1), jellyfishLine(3, 7), jellyfishLine(3, 7, -1),
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'),
-        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(3, 8, 1, 1.5), flyingFish(7, 2),
+        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(3, 8, 1, 1.5), flyingFish(5, 2),
         jellyfishLine(3, 8), shoal(4, 1, 10, 1), jellyfishLine(3, 8, 1, 1), jellyfishLine(3, 8, 1, 1.5),
-        flyingFish(6, 5), shoal(3, 1, 10, 14.5),
+        flyingFish(4, 5), shoal(3, 1, 10, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
@@ -658,7 +666,9 @@ const LEVELS: LevelConfig[] = [
     // rails ahead, each hatches three temple spiders unless it is shot in the air.
     ...withWavesAt(withWavesAt(withWavesAt(withWavesAt(paceLevel({
       waves: [
-        { type: 'toucan', count: 12, waveLabel: 'Toucans!', formation: 'v', formationSpread: 2.5, weight: 2 },
+        // Half the first flock near, in the sky either side of the wave's sign: the trees hide most of a V from the platform (#2297).
+        { type: 'toucan', count: 6, waveLabel: 'Toucans!', formation: 'line', formationOrigin: { ahead: 460, side: 0, up: 130 }, formationSpread: 1.8, weight: 0.01 },
+        { type: 'toucan', count: 6, formation: 'v', formationSpread: 2.5, weight: 1.99 },
         { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
         { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5, carriers: 2 },
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 5 },

@@ -66,6 +66,8 @@ const STILL: RideAhead = { entry: 0, window: 0, trackScale: 1 }
 const worlds = shippedLevels().filter((l) => l.enemies.some((w) => choreographed(w.formation))).map(world)
 const tracksideWorlds = shippedLevels().filter((l) => l.enemies.some(besideTrack)).map(world)
 
+const STATION_CLEAR = 200
+
 const RIDER_FRACTIONS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
 const dist = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 
@@ -208,7 +210,7 @@ describe.each(worlds.map((w) => [w.level.id, w] as const))('%s formation waves',
   // Skips `releasedBy` waves on purpose, not to loosen the guard: such a wave is placed from where the car is when its event comes
   // (level 6's stare pests under the Medusa's drag, level 5's Eruption), never from a turn, so there is no turn view to check it
   // against. The ride review checks those in its frames instead (`stone pests:` for the stare pests).
-  it.each(waves.filter((w) => !w.releasedBy).map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: activated on a turn, each group lands inside the view the rider has when it gets there', (_name, wave) => {
+  it.each(waves.filter((w) => !w.releasedBy && !rideFor(w).inPlace).map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: activated on a turn, each group lands inside the view the rider has when it gets there', (_name, wave) => {
     const formation = wave.formation as ChoreographedFormation
     const slots = formationSlots(formation, wave.count, createRng(1337))
     const ride = rideFor(wave)
@@ -832,6 +834,33 @@ describe('level2: the opening climb (#494)', () => {
       }).length)
     }
     expect(Math.min(...seen), seen.join(',')).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe.each(shippedLevels().map(world).map((w) => [w.level.id, w] as const))('%s: the waves live at GO (#2297)', (_id, { level, table, groundFn, rideFor, trackScale, bounds, keepOff }) => {
+  const live = level.enemies.filter((w) => (w.spawnDelay ?? 0) === 0)
+  const camera = trackPoint(table, 0)
+  const spots = (seed: number) => live.flatMap((wave) => {
+    const ride = rideFor(wave)
+    const at = { table, riderIndex: 0, camera, type: wave.type, groundFn, ride, bounds }
+    const placed: Vec3[] = choreographed(wave.formation)
+      ? placeFormationWave({ ...at, formation: wave.formation, origin: wave.formationOrigin, slots: formationSlots(wave.formation, wave.count, createRng(seed), wave.formationSpread) }).map((p) => p.position)
+      : placeTracksideWave({ ...at, keepOff, slots: tracksideSlots(wave.count, ENEMY_PLACEMENT[wave.type].surface, createRng(seed), wave.formationSpread) })
+    return placed.map((p) => ({ p, reach: maxReadableDistance(wave.type) }))
+  })
+
+  it('wait at their spots with no fly-in; only later waves fly in', () => {
+    for (const wave of level.enemies) expect(!!rideFor(wave).inPlace).toBe(live.includes(wave))
+    for (const wave of live) expect(rideFor(wave).entry).toBe(0)
+  })
+
+  it('at least two stand in the view from the platform, and none near the station', () => {
+    const view = riderFrame(table, 0, trackScale)
+    for (let seed = 1337; seed < 1357; seed++) {
+      const placed = spots(seed)
+      expect(placed.filter(({ p, reach }) => inRiderFrame(view, p, reach)).length, `seed ${seed}`).toBeGreaterThanOrEqual(2)
+      expect(Math.min(...placed.map(({ p }) => dist(p, view.eye))), `seed ${seed}`).toBeGreaterThan(STATION_CLEAR)
+    }
   })
 })
 
