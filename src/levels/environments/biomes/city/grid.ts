@@ -47,6 +47,12 @@ const districtReach = (pitch: number) => pitch * Math.SQRT1_2 + GRID_DOWN.jitter
 /** How dark the sky and lights go (`DUSK`) trails the car's block by this many seconds' fade either way. */
 const DUSK_FADE = 1.6
 
+/**
+ * "Lockdown!" (#2291): from this level second, on the street up to the deck, the red signals round the highway come on
+ * (`highwayGeometry.ts`). Slow-mo holds level time back, up to a second by the wave's banner at 22 s, so it is early.
+ */
+export const LOCKDOWN_AT = 20.2
+
 /** Nothing has failed or come back. */
 const NONE = -1e9
 

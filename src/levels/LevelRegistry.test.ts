@@ -536,10 +536,10 @@ describe('nextStar', () => {
   })
 })
 
-/** Level 7's stragglers (#2259): a few enemies at the end of the last wave's window, up to the boss's arrival. */
+/** Level 7's stragglers (#2259, #2291): twos and threes at the end of the last wave's window, up to the boss's arrival. */
 function inLull(level: LevelConfig, wave: EnemyWave): boolean {
   const at = wave.spawnDelay ?? 0
-  return level.id === 'level7' && wave.count <= 2 && at > 35 && at <= level.boss!.at
+  return level.id === 'level7' && wave.count <= 3 && at > 33 && at <= level.boss!.at
 }
 
 /** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059). */

@@ -54,14 +54,20 @@ const ESCORTS_AT = [42, 46, 50]
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
 /**
- * Stragglers in the canyon as the Helicopter's searchlight comes in (#2259), at each of these seconds: a pair where
- * the car looks round the last of the helix, so the lull between the last ring and its arrival is a chase. On the street
- * rings' anchor, and in a ring, the towers or the turn took them out of view.
+ * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix: pairs down the street it
+ * turns onto, pairs close by where the car looks, then threes further round for the seconds before the Helicopter. The brightest
+ * things in the dark. On the street rings' anchor the towers or the turn took them out of view.
  */
-const STRAGGLERS_AT = [36, 37, 38]
-const STRAGGLERS = { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 280, side: 120, up: 60 }, formationSpread: 3 } as const
-/** Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and near in it (#2104). */
-const UNDER_DECK = { ahead: 150, side: 0, up: 5 } as const
+const STRAGGLERS = [
+  [[33, 34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
+  [[35, 36], { type: 'hoverDrone', count: 2, formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: -10 }, formationSpread: 1.4 }],
+  [[37, 38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
+] satisfies [number[], PacedWave][]
+/**
+ * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
+ * tight in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
+ */
+const UNDER_DECK = { formationOrigin: { ahead: 170, side: 95, up: 50 }, formationSpread: 0.9 } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
 const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
 /** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
@@ -564,7 +570,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Drones over the city that never sleeps',
     order: 7,
     biome: 'city',
-    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 6 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
+    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 14 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
     // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3985
     maxScore: 149 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
@@ -588,7 +594,7 @@ const LEVELS: LevelConfig[] = [
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them:
     // rings of nine and a longer Street March once Alex found it easier than the others (#1734, #1753), and escorts in the fight.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
-    ...withWavesAt(withWavesAt(paceLevel({
+    ...withWavesAt(STRAGGLERS.reduce((paced, [at, wave]) => withWavesAt(paced, at, wave), paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 1, formationSpread: 4, repairCrew: 1 },
@@ -603,19 +609,19 @@ const LEVELS: LevelConfig[] = [
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },
         { ...DROP_RING, weight: 1, count: 9 },
-        { ...FILL_RING, formationOrigin: { ahead: 180, side: 0, up: 50 }, weight: 1 },
-        { ...DROP_RING, formationOrigin: UNDER_DECK, weight: 2, count: 9 },
+        { ...FILL_RING, formationOrigin: { ahead: 330, side: 0, up: 50 }, formationSpread: 1, weight: 1 },
+        { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 9 },
         { ...DROP_RING, waveLabel: 'Lockdown!', weight: 2, count: 9 },
         { ...FILL_RING, weight: 1 },
         { ...NEAR_RING, weight: 2, count: 9 },
         { ...NEAR_RING, weight: 2, count: 9 },
-        // The last three rings two short: their drones come as the Helicopter's stragglers (#2259)
-        { ...NEAR_RING, weight: 2, count: 7 },
-        { ...NEAR_RING, weight: 2, count: 7 },
-        { ...NEAR_RING, weight: 12, count: 6 },
+        // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291)
+        { ...NEAR_RING, weight: 2, count: 5 },
+        { ...NEAR_RING, weight: 2, count: 5 },
+        { ...NEAR_RING, weight: 12, count: 2 },
       ],
       boss: 'helicopter',
-    }), STRAGGLERS_AT, STRAGGLERS), ESCORTS_AT, ESCORT_RING),
+    })), ESCORTS_AT, ESCORT_RING),
     starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
