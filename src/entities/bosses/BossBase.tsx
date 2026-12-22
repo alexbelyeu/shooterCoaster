@@ -15,7 +15,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { TowMechanic } from '@/track/mechanics'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import {
-  applyHit, createBossState, currentPhase, destroyScore, forfeitWeakPoint, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
+  applyHit, createBossState, currentPhase, forfeitWeakPoint, hitScore, hpFraction, isDefeated, isExposed, setRetracted, weakPointHp,
   type BossSpec, type BossState, type WeakPointSpec,
 } from './bossModel'
 
@@ -94,8 +94,12 @@ export interface BossHitEvent {
   weakPoint: string
   hpFraction: number
   destroyed: boolean
-  /** The weak point hit. */
+  /** What the hit added, at `multiplier`; 0 when it destroyed the part, whose `enemy:killed` reports its points. */
+  score: number
+  multiplier: number
+  /** The weak point hit, and its hit radius. */
   position: THREE.Vector3
+  radius: number
 }
 export interface BossDefeatedEvent {
   id: string
@@ -158,22 +162,30 @@ export default function BossBase({
       if (after === before) return
       stateRef.current = after
       // A hit on an open weak point keeps the chain alive, as a kill does (#2170); a shut or armoured part never reaches here.
-      useGameStore.getState().keepChain()
+      const store = useGameStore.getState()
+      store.keepChain()
       const index = spec.weakPoints.findIndex((w) => w.id === wpId)
       const part = parts.get(wpId)
       const partFx = fx[index]
       const destroyed = weakPointHp(after, wpId) <= 0
+      const points = hitScore(before, after, wpId)
+      const { multiplier } = store.combo
       if (destroyed) {
-        startKillPop(partFx.pop, part, destroyScore(before, after, wpId))
+        startKillPop(partFx.pop, part, points)
         syncRef.current(after)
         setPhaseVersion((v) => v + 1)
       } else {
+        store.addScore(points)
         partFx.flashMs = BOSS_HIT_FLASH_MS
         part?.traverse(flashMesh)
       }
       publishHud(after, false)
       const position = part?.getWorldPosition(_eventAt) ?? bodyRef.current?.getWorldPosition(_eventAt) ?? _eventAt
-      const event: BossHitEvent = { id, weakPoint: wpId, hpFraction: hpFraction(after), destroyed, position }
+      const event: BossHitEvent = {
+        id, weakPoint: wpId, hpFraction: hpFraction(after), destroyed,
+        score: destroyed ? 0 : points * multiplier, multiplier,
+        position, radius: spec.weakPoints[index].radius * hitScale.current,
+      }
       eventBus.emit('boss:hit', event)
     },
     [id, spec, parts, fx, publishHud],

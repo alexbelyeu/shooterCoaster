@@ -3404,6 +3404,7 @@ async function bossCheck(page, check) {
   // `BOSS_BULLET_STEP` a frame, and the hit awaited in the page for the bullet's lifetime in those steps, whatever the
   // frame rate (#1939: the Magma Titan stands ~10 steps out, and a wall-clock wait of 8 s gave a slow runner too few frames).
   const target = before.exposed.find((e) => e.onScreen)
+  let hitPopup = null
   let bulletHit = false
   let bulletKills = 0
   let bulletFlight = null
@@ -3413,6 +3414,7 @@ async function bossCheck(page, check) {
     bulletFlight = await page.evaluate(({ x, y, step, maxFrames, deadlineMs }) => new Promise((resolve) => {
       const s = window.__SC_TEST__
       const hitsBefore = s.bossEvents.hit
+      s.holdFeedback = true
       s.bulletStep = step
       s.bulletsHitOnly = 'boss:'
       const fired = s.fireShot(x, y)
@@ -3432,6 +3434,20 @@ async function bossCheck(page, check) {
     }), { x: target.ndcX, y: target.ndcY, step: BOSS_BULLET_STEP, maxFrames: BOSS_BULLET_FRAMES, deadlineMs: FRAME_DEADLINE_MS })
     bulletHit = bulletFlight.hit
     bulletKills = (await getStats(page)).kills - killsBefore
+    // A hit that breaks nothing pays too (#2252): its small popup, clear of the weak point's middle.
+    if (bulletHit && target.hp > 1) {
+      await waitVisible(page, '.score-popup--hit', 5000)
+      await waitFrames(page, 2, { minMs: 1000, maxMs: 8000, pollMs: 100 })
+      hitPopup = await page.evaluate((id) => {
+        const el = document.querySelector('.score-popup--hit')
+        const at = window.__SC_TEST__.boss().exposed.find((e) => e.id === id)
+        if (!el || !at) return null
+        const r = el.getBoundingClientRect()
+        return { text: el.textContent, covers: at.x > r.left && at.x < r.right && at.y > r.top && at.y < r.bottom }
+      }, target.id)
+      await page.screenshot({ path: path.join(OUT, `${level}-boss-hit.png`), timeout: SHOT_TIMEOUT })
+    }
+    await page.evaluate(() => { window.__SC_TEST__.holdFeedback = false })
   }
 
   // Clear the first phase through processHit: what is left of its hp, in rounds while a weak point shut for now (`retract`:
@@ -3557,7 +3573,7 @@ async function bossCheck(page, check) {
 
   const result = {
     level, spawned, settled, surfaced, onScreenAtStart: before.exposed.filter((e) => e.onScreen).length, tell, bar, drawCalls, widthFrac: before.box?.widthFrac ?? 0, exposedAtStart: before.exposed.map((e) => e.id),
-    ramHeldAfter, bulletHit, phaseOneHits, exposedMidway: midway.exposed.map((e) => e.id), lastHits, hpMidway: midway.hpFraction,
+    ramHeldAfter, bulletHit, phaseOneHits, exposedMidway: midway.exposed.map((e) => e.id), lastHits, hitPopup, hpMidway: midway.hpFraction,
     stage: after.stage, kills: end.kills - startStats.kills, score: end.score - startStats.score, popup, skipped: false, projectiles,
   }
   const hits = [...before.exposed, ...midway.exposed].reduce((sum, e) => sum + e.hp, midHits)
@@ -3586,6 +3602,10 @@ async function bossCheck(page, check) {
   if (!target) problems.push('no exposed weak point on screen to shoot')
   else if (!bulletHit)
     problems.push(`a real bullet at an exposed weak point never hit it (boss:hit)${bulletFlight.fired ? ` in ${bulletFlight.frames} steps of ${BOSS_BULLET_STEP} s (${bulletFlight.inFlight} still in flight)` : ': fireShot fired nothing'}${bulletKills ? `: it killed ${bulletKills} other enemy in its way` : ''}`)
+  if (bulletHit && target.hp > 1) {
+    if (!hitPopup) problems.push(`no small score popup for a hit on the boss (${level}-boss-hit.png)`)
+    else if (hitPopup.covers) problems.push(`the hit's popup ${hitPopup.text} covers the weak point (${level}-boss-hit.png)`)
+  }
   if (JSON.stringify(result.exposedMidway) !== JSON.stringify(lastPhase))
     problems.push(`after the first phase the exposed weak points are [${result.exposedMidway}] (want [${lastPhase}])`)
   if (!(midway.hpFraction < before.hpFraction)) problems.push(`hp did not drop (${before.hpFraction} -> ${midway.hpFraction})`)

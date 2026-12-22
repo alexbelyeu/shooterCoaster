@@ -11,6 +11,7 @@ import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flas
 import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
 import { fireAtNDC, showShotAtNDC } from '@/combat/useShooting'
 import { eventBus } from '@/core/EventBus'
+import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { comboTime, gameTime } from '@/core/gameClock'
 import { getPointerState } from '@/input/pointerInput'
 import { getLevelConfig } from '@/levels/LevelRegistry'
@@ -256,6 +257,13 @@ export default defineHook({
       const { score, multiplier, bossPart, label } = e as EnemyKilledEvent
       runTally.basePoints += score / multiplier
       tallyScore(bossPart ? 'boss' : label ?? 'kills', score / multiplier)
+      tallyScore('combo', score - score / multiplier)
+    })
+    // A boss hit's share of its part's points (#2252); a part's break is its kill's, above.
+    eventBus.on('boss:hit', (e: unknown) => {
+      const { score, multiplier } = e as BossHitEvent
+      runTally.basePoints += score / multiplier
+      tallyScore('boss', score / multiplier)
       tallyScore('combo', score - score / multiplier)
     })
     eventBus.on(STATUE_SHATTERED_EVENT, (e: unknown) => tallyScore('shatter', (e as StatueShatteredEvent).score))
