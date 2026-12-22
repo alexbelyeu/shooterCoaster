@@ -45,6 +45,7 @@ import {
 import { enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWaves } from './waveSchedule'
 import type { HardRoute, TowMechanic } from '@/track/mechanics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
+import { narrowView, type NarrowView } from './narrowView'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'
 import type { SandWake, planWake } from './sandWake'
 import type { CrashPad } from './padFlight.hot'
@@ -435,7 +436,7 @@ export default function EnemySpawner({
   }, [waves, roost, runSeed, generation])
 
   const placeMembers = useCallback(
-    (table: ArcTable, wave: EnemyWave, ride: RideAhead, members: SpawnedEnemy[], riderIndex: number, camera: Vec3): [string, Placed][] => {
+    (table: ArcTable, wave: EnemyWave, ride: RideAhead, members: SpawnedEnemy[], riderIndex: number, camera: Vec3, narrow: NarrowView | undefined): [string, Placed][] => {
       // A shark's circle, clear of the rails, the stacks and the shore (#922), for a trackside shoal or a formation line (#1186):
       // its own stream, so the placement's is unchanged. Undefined for a type that doesn't circle.
       const band = ORBITS[wave.type]
@@ -485,7 +486,7 @@ export default function EnemySpawner({
       }
       if (members[0]?.trackside) {
         const placed = placeTracksideWave({
-          table, riderIndex, camera, type: wave.type, groundFn, slots: members.map((e) => e.trackside!), ride, bounds, keepOff, clearGround,
+          table, riderIndex, camera, type: wave.type, groundFn, slots: members.map((e) => e.trackside!), ride, bounds, keepOff, clearGround, narrow,
         })
         const wakeWorld = { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }
         if (!pads && members.some((e) => e.seat !== undefined)) throw new Error("a pads wave needs the biome's crash pads")
@@ -526,6 +527,7 @@ export default function EnemySpawner({
         ride,
         bounds,
         clearAir,
+        narrow,
       })
       return members.map((e, i) => {
         const p = placed[i]
@@ -538,17 +540,20 @@ export default function EnemySpawner({
   const placeWave = useCallback(
     (waveIdx: number, riderIndex: number, camera: Vec3): [string, Placed][] => {
       const wave = waves[waveIdx]
+      // Read as the wave is placed, never watched: turning the phone moves nothing already out. A `releasedBy` wave stands where its event's set piece needs it.
+      const { width, height } = getThree().size
+      const narrow = wave.releasedBy ? undefined : narrowView(width / height)
       // A hard-route wave lines the branch: both tables sample the ride's t alike, so the rider's index holds on either.
       const table = wave.route ? hardRoute!.table : trackTable
       const ride = wave.route ? rideToMerge(hardRoute!, riderIndex, rideAhead[waveIdx]) : rideAhead[waveIdx]
       const inWave = enemies.filter((e) => e.waveIndex === waveIdx)
       const members = inWave.filter((e) => !e.bystander && !e.hunter)
       const bystanders = inWave.filter((e) => e.bystander)
-      const placedMembers = placeMembers(table, wave, ride, members, riderIndex, camera)
+      const placedMembers = placeMembers(table, wave, ride, members, riderIndex, camera, narrow)
       if (wave.shoal) {
         const hunters = inWave.filter((e) => e.hunter)
         const hunterWave: EnemyWave = { type: 'shark', count: hunters.length, formation: 'line', formationOrigin: wave.shoal.hunter }
-        placedMembers.push(...placeMembers(table, hunterWave, ride, hunters, riderIndex, camera))
+        placedMembers.push(...placeMembers(table, hunterWave, ride, hunters, riderIndex, camera, narrow))
       }
       if (bystanders.length === 0) return placedMembers
       // Floor pests: the climbers go on the wall beside them, for belay duty (#1391).
@@ -569,7 +574,7 @@ export default function EnemySpawner({
       ])
       return [...placedMembers, ...placedBystanders]
     },
-    [waves, enemies, rideAhead, placeMembers, trackTable, hardRoute, walls],
+    [waves, enemies, rideAhead, placeMembers, trackTable, hardRoute, walls, getThree],
   )
 
   // -1 with no waves (a Boss Rush stage, #1011): nothing is live from the start.
@@ -577,7 +582,8 @@ export default function EnemySpawner({
     () => waves.reduce((max, w, i) => ((w.spawnDelay ?? 0) === 0 ? i : max), waves.length ? 0 : -1),
     [waves],
   )
-  // Waves live from the start are placed for the start of the track, where every run begins.
+  const runId = useGameStore((s) => s.runId)
+  // Waves live from the start are placed for the start of the track, where every run begins; `runId`: again each run, for the screen as it is then held.
   const initialPlacements = useMemo(() => {
     const start = trackPoint(trackTable, 0)
     const m = new Map<string, Placed>()
@@ -585,8 +591,7 @@ export default function EnemySpawner({
       for (const [id, p] of placeWave(i, 0, start)) m.set(id, p)
     }
     return m
-  }, [placeWave, initialActiveWave, trackTable])
-  const runId = useGameStore((s) => s.runId)
+  }, [placeWave, initialActiveWave, trackTable, runId])
   const [placements, setPlacements] = useState(initialPlacements)
   // A new run or seed re-places during render, before stale positions mount.
   const [placedFor, setPlacedFor] = useState({ runId, initialPlacements })

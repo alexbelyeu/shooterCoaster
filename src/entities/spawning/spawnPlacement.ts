@@ -21,6 +21,7 @@ import { BASE_VERTICAL_FOV, MIN_HORIZONTAL_FOV } from '@/track/cameraFov.hot'
 import { EYE_HEIGHT } from '@/track/trackDimensions'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS } from './swimOrbit'
+import { bestOf, inViewScore, type NarrowView } from './narrowView'
 
 /**
  * Formation placement, pure. Slots are seeded at level load (so `spawnDigest` stays
@@ -333,10 +334,14 @@ export function riderFrame(table: ArcTable, index: number, trackScale: number): 
  * and trackside slots still use `inView`'s horizontal cone, which their placement and every level's pacing are tuned to.
  */
 export function inRiderFrame(frame: RiderFrame, p: Vec3, reach: number): boolean {
+  return inFrustum(frame, p, reach, FRAME_TAN_ACROSS, FRAME_TAN_UP)
+}
+
+function inFrustum(frame: RiderFrame, p: Vec3, reach: number, tanAcross: number, tanUp: number): boolean {
   const d = sub(p, frame.eye)
   const depth = dot(d, frame.dir)
   if (depth <= 0 || Math.hypot(d.x, d.y, d.z) > reach) return false
-  return Math.abs(dot(d, frame.right)) <= FRAME_TAN_ACROSS * depth && Math.abs(dot(d, frame.up)) <= FRAME_TAN_UP * depth
+  return Math.abs(dot(d, frame.right)) <= tanAcross * depth && Math.abs(dot(d, frame.up)) <= tanUp * depth
 }
 
 export function inView(view: TrackView, p: Vec3, reach: number): boolean {
@@ -503,11 +508,52 @@ export interface PlaceWaveInput {
   bounds?: PlacementBounds
   /** Moves an air member's spot out of the world's buildings (`BiomeDefinition.clearAir`). */
   clearAir?: SpotClearer
+  /** The screen's, when it is too narrow to see the wave as laid out. */
+  narrow?: NarrowView
 }
 
-/** World placements for a formation wave's slots, in slot order. */
+/** World placements for a formation wave's slots, in slot order; on a narrow screen each group at the squeeze its view sees it best at. */
 export function placeFormationWave(input: PlaceWaveInput): Placement[] {
-  const { table, riderIndex, camera, formation, type, groundFn, slots, ride, bounds, clearAir } = input
+  const { slots, narrow } = input
+  if (!narrow) return placeFormationAt(input, 1)
+  const tries = narrow.squeezes.map((squeeze) => placeFormationAt(input, squeeze))
+  const groups = slots.reduce((n, s) => Math.max(n, s.group + 1), 0)
+  const chosen = pickInView(input, narrow, Array.from({ length: groups }, (_, group) =>
+    tries.map((placed) => placed.filter((_p, i) => slots[i].group === group).map((p) => p.position))))
+  return slots.map((slot, i) => tries[chosen[slot.group]][i])
+}
+
+/** Seconds between the looks a narrow screen's wave is judged by, and how long after its window the last is. */
+const LOOK_EVERY_S = 0.25
+const LOOK_PAST_S = 2
+
+/** For each part of a wave (a group, a trackside enemy) in turn, which try best fills the looks of its window with the parts already placed. */
+function pickInView(
+  { table, riderIndex, type, groundFn, ride }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'type' | 'groundFn' | 'ride'>,
+  narrow: NarrowView, parts: readonly (readonly (readonly Vec3[])[])[],
+): number[] {
+  const { riddenAfter, seconds = 0, trackScale } = ride
+  const reach = maxReadableDistance(type)
+  const looks: RiderFrame[] = []
+  for (let t = ENTRY_SECONDS; riddenAfter && t <= seconds + LOOK_PAST_S; t += LOOK_EVERY_S) {
+    looks.push(riderFrame(table, indexAhead(table, riderIndex, riddenAfter(t)), trackScale))
+  }
+  let seen = looks.map(() => 0)
+  return parts.map((tries) => {
+    const counts = tries.map((spots) => looks.map((look, i) => seen[i] + spots.filter((p) =>
+      inFrustum(look, p, reach, narrow.tanAcross, narrow.tanUp) && terrainClear(look.eye, p, groundFn)).length))
+    const best = bestOf(counts.map(inViewScore))
+    seen = counts[best]
+    return best
+  })
+}
+
+/** The wave with its sideways offsets drawn in to `squeeze` of themselves. */
+function placeFormationAt(input: PlaceWaveInput, squeeze: number): Placement[] {
+  const { table, riderIndex, camera, formation, type, groundFn, ride, bounds, clearAir } = input
+  const slots = squeeze === 1 ? input.slots : input.slots.map((s) => ({ ...s, local: { ...s.local, x: s.local.x * squeeze } }))
+  const laidOut = input.origin ?? FORMATIONS[formation].origin
+  const origin = { ...laidOut, side: laidOut.side * squeeze }
   // Inside an interior's walls, back on its surface (a clamped air slot keeps its clearance under the roof).
   const keepIn = (p: Vec3) => (bounds ? clampToBounds(settle(clampToBounds(p, bounds), surface, groundFn), bounds) : p)
   // A ground pest given a height (level 6's dust in the Medusa's stare, #2260) hangs there.
@@ -525,9 +571,9 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
         (c, s) => ({ x: c.x + s.local.x / members.length, y: c.y + s.local.y / members.length, z: c.z + s.local.z / members.length }),
         { x: 0, y: 0, z: 0 },
       )
-      const at = (origin?: FormationOrigin) => formationFrame(table, riderIndex, formation, group, ride, reach, step, origin, centre)
-      let f = at(input.origin)
-      if (surface === 'water') f = findWater(at, input.origin ?? FORMATIONS[formation].origin, groundFn, f)
+      const at = (from: FormationOrigin) => formationFrame(table, riderIndex, formation, group, ride, reach, step, from, centre)
+      let f = at(origin)
+      if (surface === 'water') f = findWater(at, origin, groundFn, f)
       const anchor = slotWorld(formation, f, centre)
       // `findWater` can carry a water group's anchor past `reach` of where the rider frames it (#739): start it from there all the same.
       const there = trackView(table, indexAhead(table, riderIndex, group * step + ride.entry), ride.trackScale).eye
@@ -752,13 +798,16 @@ export interface PlaceTracksideInput {
   keepOff?: readonly KeepOff[]
   /** Moves a ground spot onto open ground (`BiomeDefinition.clearGround`: the city's pavements), given the eyes that see a spot. */
   clearGround?: SpotClearer
+  /** The screen's, when it is too narrow to see the wave as laid out. */
+  narrow?: NarrowView
 }
 
-export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, slots, ride, bounds, keepOff = [], clearGround }: PlaceTracksideInput): Vec3[] {
+export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, slots, ride, bounds, keepOff = [], clearGround, narrow }: PlaceTracksideInput): Vec3[] {
   const { surface, roam = 0 } = ENEMY_PLACEMENT[type]
   const reach = maxReadableDistance(type)
-  return slots.map((slot) => {
-    const at = { ahead: tracksideAhead(table, surface, slot, ride), side: slot.side }
+  const { sideMin } = tracksideBand(surface)
+  const placeAt = (ahead: number, side: number): Vec3 => {
+    const at = { ahead, side }
     const p = surface === 'water'
       ? wetTracksidePoint(table, riderIndex, at, groundFn, reach, ride.trackScale, ORBITS[type] ? keepOff : null)
       : dryTracksidePoint(table, riderIndex, at, surface, groundFn, reach, ride.trackScale, bounds, keepOff, roam)
@@ -768,7 +817,16 @@ export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, 
     const placed = outsideNearField(settle(open, surface, groundFn), camera)
     const out = surface === 'ground' ? groundedOutsideNearField(placed, camera, groundFn) : placed
     return bounds && !insideBounds(out, bounds) ? settle(clampToBounds(out, bounds), surface, groundFn) : out
+  }
+  // Its search already looks across the track, so the mirrored tries would find the same spots.
+  const squeezes = narrow ? narrow.squeezes.filter((k) => k > 0) : [1]
+  const tries = slots.map((slot) => {
+    const ahead = tracksideAhead(table, surface, slot, ride)
+    return squeezes.map((k) => placeAt(ahead, k === 1 ? slot.side : Math.sign(slot.side) * (sideMin + (Math.abs(slot.side) - sideMin) * k)))
   })
+  if (!narrow) return tries.map(([laidOut]) => laidOut)
+  const chosen = pickInView({ table, riderIndex, type, groundFn, ride }, narrow, tries.map((spots) => spots.map((p) => [p])))
+  return tries.map((spots, i) => spots[chosen[i]])
 }
 
 /** A pushed ground enemy back on the ground (a camera close above, as over the gym's pit, pushes it down), pushed again till clear. */
