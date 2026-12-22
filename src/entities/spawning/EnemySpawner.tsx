@@ -540,7 +540,7 @@ export default function EnemySpawner({
   const placeWave = useCallback(
     (waveIdx: number, riderIndex: number, camera: Vec3): [string, Placed][] => {
       const wave = waves[waveIdx]
-      // Read as the wave is placed, never watched: turning the phone moves nothing already out. A `releasedBy` wave stands where its event's set piece needs it.
+      // Read as the wave is placed, never watched: turning the phone moves nothing already out. Not for a `releasedBy` wave: it comes off the timetable its looks would be judged by.
       const { width, height } = getThree().size
       const narrow = wave.releasedBy ? undefined : narrowView(width / height)
       // A hard-route wave lines the branch: both tables sample the ride's t alike, so the rider's index holds on either.
