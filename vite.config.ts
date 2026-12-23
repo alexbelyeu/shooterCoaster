@@ -162,9 +162,11 @@ function linkNamesPlugin(): Plugin {
     name: 'link-names',
     async renderChunk(code, chunk) {
       const nameCache = { vars: { props: linkNames(this.parse(code)) }, props: { props: {} } }
-      // Our own chunks' anonymous functions become arrows where they use no `this` (#2367). Never three's or React's: three
+      // Anonymous functions become arrows where they use no `this` (#2367), only in chunks made wholly of our own `src/` modules.
+      // A chunk with any `node_modules` module (three, r3f, and React, zustand and the rest in the main chunk) is left alone: three
       // calls some with `new` (WebGLState's buffers), which an arrow can't be, so one that is fails the build.
-      const compress = /^(three|r3f)$/.test(chunk.name) ? false : { defaults: false, unsafe_arrows: true }
+      const ours = !chunk.moduleIds.some((id) => id.includes('node_modules'))
+      const compress = ours ? { defaults: false, unsafe_arrows: true } : false
       const out = await minify(code, { ecma: 2020, module: true, compress, nameCache })
       if (/\bnew ?\((?:\([\w$,]*\)|[\w$]+)=>/.test(out.code ?? '')) this.error(`${chunk.name}: an arrow called with new`)
       return { code: out.code ?? code, map: null }

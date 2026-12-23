@@ -149,7 +149,7 @@ export function loadArcade(): Promise<ArcadeModule> {
 const silent = () => {}
 /** An engine silent but for `own`: every other play function is a no-op. */
 export const silentBut = (own: Partial<SfxEngine>): SfxEngine =>
-  new Proxy({ nodeCount: () => 0, killsPlayed: () => 0, voices: () => null, ...own } as SfxEngine, { get: (e, id) => e[id as keyof SfxEngine] ?? silent })
+  new Proxy({ nodeCount: () => 0, killsPlayed: () => 0, voices: () => null, ...own } as SfxEngine, { get: (e, id) => e[id as keyof SfxEngine] ?? (typeof id === 'string' && id !== 'then' ? silent : undefined) })
 /** A mix render's music-only stem. */
 export const silentSfx = silentBut({ prepare: () => Promise.resolve() })
 
