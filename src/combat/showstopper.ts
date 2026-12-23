@@ -4,6 +4,9 @@
  */
 import type { CollisionTarget } from './CollisionManager'
 
+/** Emitted before the blast's hits, which its sound folds in. */
+export const SHOWSTOPPER_FIRED_EVENT = 'showstopper:fired'
+
 /** The first load comes with the first milestone's call (`comboMilestones.ts`), then one more every `EVERY` links. */
 const FIRST = 25
 const EVERY = 50

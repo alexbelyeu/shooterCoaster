@@ -5,6 +5,7 @@
     "kind": "sfxSheet",
     "level": "level10",
     "kills": false,
+    "tow": false,
     "cues": true
   },
   "seed": 1,
@@ -25,73 +26,85 @@
     },
     {
       "t": 9.1,
+      "name": "Showstopper loaded"
+    },
+    {
+      "t": 10.2,
+      "name": "Showstopper: the blast, then the band"
+    },
+    {
+      "t": 13.6,
+      "name": "Showstopper into 10 kills at 5x"
+    },
+    {
+      "t": 17,
       "name": "boss arrival"
     },
     {
-      "t": 12.3,
+      "t": 20.2,
       "name": "boss hit (full hp)"
     },
     {
-      "t": 12.8,
+      "t": 20.7,
       "name": "boss hit (low hp)"
     },
     {
-      "t": 13.3,
+      "t": 21.2,
       "name": "boss defeat"
     },
     {
-      "t": 16.6,
+      "t": 24.5,
       "name": "pickup chime"
     },
     {
-      "t": 17.8,
+      "t": 25.7,
       "name": "star chime 1"
     },
     {
-      "t": 18.6,
+      "t": 26.5,
       "name": "star chime 2"
     },
     {
-      "t": 19.4,
+      "t": 27.3,
       "name": "star chime 3"
     }
   ],
   "seams": [],
   "bar": null,
   "metrics": {
-    "seconds": 21.1,
-    "integrated": -23.7,
-    "shortTermMax": -22.7,
-    "lra": 19.4,
-    "truePeak": -8.1,
+    "seconds": 29,
+    "integrated": -19.7,
+    "shortTermMax": -16.6,
+    "lra": 12.8,
+    "truePeak": -2.6,
     "clipped": 0,
-    "silence": 1.4,
-    "correlation": 0.976,
-    "below30Db": -39.3,
+    "silence": 1,
+    "correlation": 0.979,
+    "below30Db": -40.9,
     "bands": {
       "sub": {
-        "pct": 7.6,
-        "db": -11.2
+        "pct": 24.1,
+        "db": -6.2
       },
       "low": {
-        "pct": 36.5,
-        "db": -4.4
+        "pct": 26.6,
+        "db": -5.7
       },
       "mid": {
-        "pct": 54.9,
-        "db": -2.6
+        "pct": 48,
+        "db": -3.2
       },
       "presence": {
-        "pct": 1.1,
-        "db": -19.8
+        "pct": 0.8,
+        "db": -20.8
       },
       "air": {
-        "pct": 0,
-        "db": -37.9
+        "pct": 0.4,
+        "db": -23.8
       },
       "below30": {
         "pct": 0,
-        "db": -39.3
+        "db": -40.9
       }
     },
     "seamJumps": [],
@@ -101,7 +114,7 @@
         "t": 0.3,
         "name": "wave tell",
         "peakDb": -9.9,
-        "tailMs": 2150
+        "tailMs": 2000
       },
       {
         "t": 2.5,
@@ -112,55 +125,73 @@
       {
         "t": 4.9,
         "name": "FRENZY lift (held 3.6 s)",
-        "peakDb": -23,
-        "tailMs": 3789
+        "peakDb": -22.9,
+        "tailMs": 3919
       },
       {
         "t": 9.1,
+        "name": "Showstopper loaded",
+        "peakDb": -10.9,
+        "tailMs": 1097
+      },
+      {
+        "t": 10.2,
+        "name": "Showstopper: the blast, then the band",
+        "peakDb": -2.8,
+        "tailMs": 3282
+      },
+      {
+        "t": 13.6,
+        "name": "Showstopper into 10 kills at 5x",
+        "peakDb": -2.8,
+        "tailMs": 3282
+      },
+      {
+        "t": 17,
         "name": "boss arrival",
-        "peakDb": -10.8,
+        "peakDb": -10.6,
         "tailMs": 3197
       },
       {
-        "t": 12.3,
+        "t": 20.2,
         "name": "boss hit (full hp)",
         "peakDb": -12.8,
         "tailMs": 496
       },
       {
-        "t": 12.8,
+        "t": 20.7,
         "name": "boss hit (low hp)",
-        "peakDb": -12.9,
+        "peakDb": -12.8,
         "tailMs": 496
       },
       {
-        "t": 13.3,
+        "t": 21.2,
         "name": "boss defeat",
-        "peakDb": -11.9,
+        "peakDb": -14.2,
         "tailMs": 3297
       },
       {
-        "t": 16.6,
+        "t": 24.5,
         "name": "pickup chime",
-        "peakDb": -11.2,
+        "peakDb": -11.3,
         "tailMs": 1198
       },
       {
-        "t": 17.8,
+        "t": 25.7,
         "name": "star chime 1",
-        "peakDb": -13.7,
+        "peakDb": -14,
         "tailMs": 797
       },
       {
-        "t": 18.6,
+        "t": 26.5,
         "name": "star chime 2",
-        "peakDb": -12.4,
+        "peakDb": -12.7,
         "tailMs": 797
       },
       {
-        "t": 19.4,
+        "t": 27.3,
         "name": "star chime 3",
-        "peakDb": -12.5,
+        "peakDb": -12.1,
         "tailMs": 1699
       }
     ]
@@ -168,19 +199,19 @@
   "targets": [
     {
       "label": "Integrated loudness",
-      "value": -23.7,
+      "value": -19.7,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "Short-term max",
-      "value": -22.7,
+      "value": -16.6,
       "unit": "LUFS",
       "status": "info"
     },
     {
       "label": "True peak",
-      "value": -8.1,
+      "value": -2.6,
       "unit": "dBTP",
       "max": -1,
       "status": "pass"
@@ -194,27 +225,27 @@
     },
     {
       "label": "Energy below 30 Hz",
-      "value": -39.3,
+      "value": -40.9,
       "unit": "dB rel",
       "max": -30,
       "status": "pass"
     },
     {
       "label": "Stereo correlation",
-      "value": 0.976,
+      "value": 0.979,
       "unit": "",
       "min": 0,
       "status": "pass"
     },
     {
       "label": "Loudness range",
-      "value": 19.4,
+      "value": 12.8,
       "unit": "LU",
       "status": "info"
     },
     {
       "label": "Digital silence",
-      "value": 1.4,
+      "value": 1,
       "unit": "%",
       "status": "info"
     }

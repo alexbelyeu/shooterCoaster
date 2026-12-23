@@ -18,6 +18,8 @@ export interface CueSet {
   tell: Cue
   /** FRENZY entry: two beats and a tail. */
   frenzy: Cue
+  /** The band answers a Showstopper (#2367): two beats and a tail, from a beat after the blast. */
+  showstopper: Cue
   /** One bar on the score's grid, looped while the 5× tier holds; it sits far under the music (`frenzyLift` −21 dB). */
   lift: Cue
   /** The boss arrives (3.2 s): the row's boss treatment in miniature. */
@@ -66,6 +68,18 @@ export const FANFARE: CueSet = {
     chord(S, out, 'brass', t + b.beatS, b.beatS * 0.9, b, [0, 2, 4, 7], 1, 1.3)
     hitDrum(S, out, 'kick', t + b.beatS, 0.9)
     hitDrum(S, out, 'crash', t + b.beatS, 0.6)
+  },
+  // Three brass triplets on the tom, then the whole band's major chord with the glock running over it.
+  showstopper(S, out, t, b) {
+    for (let i = 0; i < 3; i++) {
+      hitDrum(S, out, 'tommid', t + (i * b.beatS) / 3, 0.9)
+      chord(S, out, 'brass', t + (i * b.beatS) / 3, b.beatS / 5, b, [0, 4], 0, 1)
+    }
+    const at = t + b.beatS
+    hitDrum(S, out, 'crash', at, 0.8)
+    hitDrum(S, out, 'kick', at, 1)
+    chord(S, out, 'brass', at, b.beatS * 1.4, major(b), [0, 2, 4, 7], 0, 1.4)
+    run(S, out, 'glock', at, 0.05, 0.1, major(b), [0, 2, 4, 7, 9, 11, 14], 1, 0.7)
   },
   // Sixteenth hats and a chip arpeggio.
   lift(S, out, t, b) {

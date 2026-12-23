@@ -25,6 +25,14 @@ export const cues = (kit: AmbienceKit): CueSet => {
       chord(S, out, 'accordion', t + b.beatS, b.beatS, b, [0, 2, 4], 0, 1)
       hitDrum(S, out, 'stomp', t + b.beatS, 0.9)
     },
+    // The harp swept up into the crash, the horns' open fifth over the hold and the ship's bell.
+    showstopper(S, out, t, b) {
+      run(S, out, 'harp', t, b.beatS / 8, 0.4, major(b), [0, 2, 4, 5, 7, 9, 11, 14], 0, 1)
+      hitDrum(S, out, 'crash', t + b.beatS, 0.8)
+      hitDrum(S, out, 'kick', t + b.beatS, 1)
+      chord(S, out, 'horn', t + b.beatS, b.beatS * 1.5, major(b), [0, 4, 7], 0, 1.4)
+      playInstrument(S, out, 'bell', t + b.beatS, b.beatS, note(b, 0, 1), 0.8)
+    },
     // The jig: the bodhrán on every pulse, a boot on the one, the fiddle's triad skipping on top.
     lift(S, out, t, b) {
       const pulse = b.beatS / 3

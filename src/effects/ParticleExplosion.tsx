@@ -29,6 +29,7 @@ import {
   nextAge,
   particleOffset,
   pickDeathSlot,
+  placeInFigure,
   particleSet,
   sizeAt,
   type ParticleSetName,
@@ -127,8 +128,7 @@ function launch(set: ParticleSet, s: number, style: DeathStyle, which: ParticleS
       let roll: number | undefined
       if (l.form) {
         _pos.z = 0
-        roll = l.form(p, jitter, _pos) ?? Math.atan2(_pos.y, _pos.x) - Math.PI / 2
-        _pos.applyQuaternion(_face)
+        roll = placeInFigure(l, l.form, p, jitter, _pos, _face)
       }
       set.vel[i * 3] = _pos.x * speed
       set.vel[i * 3 + 1] = _pos.y * speed + l.up * style.scale
@@ -254,6 +254,21 @@ export default function ParticleExplosionPool() {
   }, [])
   const lightRef = useRef<THREE.PointLight>(null)
 
+  // Apart from the handle's effect, which re-runs on a world change: the pool stays mounted through one.
+  useEffect(() => {
+    const { sets, materials, dustGeo, dustMap } = pool
+    const countDispose = () => {
+      e2eDeaths.disposed += 1
+    }
+    if (isE2E) for (const set of Object.values(sets)) set.mesh.addEventListener('dispose', countDispose)
+    return () => {
+      for (const set of Object.values(sets)) set.mesh.dispose()
+      for (const material of materials) material.dispose()
+      dustGeo.dispose()
+      dustMap.dispose()
+    }
+  }, [pool])
+
   useEffect(() => {
     const { slots, sets } = pool
     const explode = (position: THREE.Vector3, style: DeathStyle, kill = false) => {
@@ -289,10 +304,6 @@ export default function ParticleExplosionPool() {
     return () => {
       setExplosionPool(null)
       if (isE2E) e2eDeaths.mounted = false
-      for (const set of Object.values(sets)) set.mesh.dispose()
-      for (const material of pool.materials) material.dispose()
-      pool.dustGeo.dispose()
-      pool.dustMap.dispose()
     }
   }, [pool, showstopper])
 

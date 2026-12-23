@@ -1,7 +1,8 @@
 /** `npm run audio:render`'s renders of the game's own music and SFX code, and of any score through the score engine. */
 import { renderOffline, type OfflineRenderScope } from '@/audio/offlineRender'
 import { setMusicDucked, setPauseMix } from '@/audio/AudioEngine'
-import { loadArcade, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
+import { ENEMY_HIT_FLASH_MS } from '@/combat/hitFeedback'
+import { loadArcade, silentBut, silentSfx, type Placement, type SfxEngine } from '@/audio/sfx'
 import type { KillSound } from '@/audio/sfxDesign'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import { spatial } from '@/audio/spatial'
@@ -75,9 +76,9 @@ export type AudioRenderRequest =
    * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against; `'bed'`: the music with the beds
    * a kill must still read over, the ride wind and (level 3) the Maelstrom's roar. `boss`: the boss arrives at
    * `BOSS_MIX.arriveS` and falls `BOSS_MIX.defeatBeforeEndS` before the end, as `LevelAudio` plays them (#598); the
-   * section switches are the render's seams.
+   * section switches are the render's seams. `showstopper`: one is loaded in FRENZY and fired into `BLAST_MIX.kills` enemies (#2367).
    */
-  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean }
+  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean; showstopper?: boolean }
   /**
    * Score text through the ported engine alone (`renderScoreOffline`, no game chain): parity with the original page.
    * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
@@ -254,12 +255,23 @@ function towSheet(): SheetEntry[] {
   ]
 }
 
+/** A Showstopper in a mix (#2367): loaded in FRENZY, then fired between two of the script's kills into `kills` enemies at once. */
+const BLAST_MIX = { loadS: 13.5, fireS: 16.3, kills: 10 }
+
+/** A blast's `BLAST_MIX.kills` kills, all in one instant. */
+function blastKills(s: SfxEngine, combo: number) {
+  for (let n = 1; n <= BLAST_MIX.kills; n++) s.kill(combo + n, COMBO_SOUND, null)
+}
+
 /** The moments that punctuate a run, in the world's own voice (#1447): wave tell, FRENZY and its lift, the boss, pickup, stars. */
 function cueSheet(): SheetEntry[] {
   return [
     { name: 'wave tell', slotS: 2.2, play: () => sfx.waveIncoming() },
     { name: 'FRENZY sting', slotS: 2.4, play: () => sfx.frenzy() },
     { name: 'FRENZY lift (held 3.6 s)', slotS: 4.2, play: () => sfx.frenzyLift(true), holdS: 3.6, stop: () => sfx.frenzyLift(false) },
+    { name: 'Showstopper loaded', slotS: 1.1, play: () => sfx.showstopperLoaded() },
+    { name: 'Showstopper: the blast, then the band', slotS: 3.4, play: () => sfx.showstopper() },
+    { name: `Showstopper into ${BLAST_MIX.kills} kills at 5x`, slotS: 3.4, play: () => { sfx.showstopper(); blastKills(sfx, COMBO_TIERS[TOP_TIER].minCount) } },
     { name: 'boss arrival', slotS: 3.2, play: () => sfx.bossArrival(null) },
     { name: 'boss hit (full hp)', slotS: 0.5, play: () => sfx.bossHit(1, null) },
     { name: 'boss hit (low hp)', slotS: 0.5, play: () => sfx.bossHit(0.2, null) },
@@ -390,15 +402,14 @@ function maelstromScript({ at }: OfflineRenderScope, s: SfxEngine, seconds: numb
 
 /** Only the beds of `engine`: what a kill must read over besides the music. */
 function bedOf(engine: SfxEngine): SfxEngine {
-  return {
-    ...silentSfx,
+  return silentBut({
     prepare: (level, biome, ambience) => engine.prepare(level, biome, ambience),
     wind: (speed) => engine.wind(speed),
     maelstrom: (open, fill, distance, pan) => engine.maelstrom(open, fill, distance, pan),
-  }
+  })
 }
 
-function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false): Plan {
+function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false, showstopper = false): Plan {
   const biome = biomeOf(level)
   const p = scrim
   const maelstrom = getLevelConfig(level)?.mechanics?.maelstrom != null
@@ -485,6 +496,15 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
         towAt(setDownS, 'tow: the car set down', () => sfx.tow('setDown', null))
         towAt(releaseS, 'tow: the hook let go', () => sfx.tow('release', null))
         towAt(crashS, 'tow: the Golden Blimp crashes', () => sfx.tow('crash', placeAhead(crash.screenX, crash.ahead, bossAt)))
+      }
+      if (showstopper) {
+        events.push({ t: BLAST_MIX.loadS, name: 'Showstopper loaded' }, { t: BLAST_MIX.fireS, name: `Showstopper fired into ${BLAST_MIX.kills} enemies` })
+        at(BLAST_MIX.loadS, () => s.showstopperLoaded())
+        at(BLAST_MIX.fireS, () => {
+          s.showstopper()
+          duckBed?.blast()
+        })
+        at(BLAST_MIX.fireS + ENEMY_HIT_FLASH_MS / 1000, () => blastKills(s, kills))
       }
       events.push({ t: 1, name: 'autofire starts (held trigger)' })
       for (let t = 1; t < seconds - 0.5; t += AUTOFIRE_S) at(t, () => s.fire(true))
@@ -667,7 +687,7 @@ type GamePlanRequest = Exclude<AudioRenderRequest, { kind: 'score' | 'launch' }>
 const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, { kind: K }>) => Plan } = {
   music: (r) => musicPlan(scrim, r.track, r.seconds, r.seam, r.layers),
   sfxSheet: (r) => sfxSheetPlan(r.level, r.kills, r.tow, r.cues),
-  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss),
+  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss, r.showstopper),
   ride: (r) => ridePlan(r.level),
   ambience: (r) => ambiencePlan(r.level, r.seconds),
   resume: (r) => resumePlan(r.level, r.unpaused),

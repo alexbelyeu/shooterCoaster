@@ -25,7 +25,7 @@ export function createSurgeGeometry(): THREE.BufferGeometry {
   geo.setIndex(index)
   shapeSurge(geo, SURGE.crest, 0)
   // Its vertices move every frame: one sphere round every shape it takes.
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), SURGE.width)
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), SURGE.width)
   return geo
 }
 
