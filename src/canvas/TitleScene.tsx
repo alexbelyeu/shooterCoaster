@@ -1,5 +1,5 @@
-import { useRef, useMemo, useState, useCallback, useEffect, useLayoutEffect } from 'react'
-import { useFrame, useThree, type RootState } from '@react-three/fiber'
+import { lazy, startTransition, useRef, useMemo, useState, useEffect } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import FerrisWheel from '@/levels/environments/FerrisWheel'
@@ -15,11 +15,17 @@ import TitleRides, { createTitleWaterMaterial } from './TitleRides'
 import { CAROUSELS, FERRIS_WHEEL, clearOfCrossing } from './titlePark'
 import { consumeClickSwallow, isTitleAttract } from './titleAttract'
 import TitleSparkles from './TitleSparkles'
+import { useSceneCamera } from './useSceneCamera'
 import { audioNow } from '@/audio/AudioEngine'
 import { titleBeatGrid } from '@/audio/titleMusic'
+import { useGameStore } from '@/store/useGameStore'
+import { loadLevelScene } from './loadLevelScene'
 import { isUiTarget } from '@/input/pointerInput'
 import { markStartup } from '@/core/startupMarks'
 import { e2eTitleTime } from '@/testing/e2eState'
+
+/** The campaign's ending turns the park to night (#2464); its opener has the level core in hand, so this can't fail to load. */
+const EndingNight = lazy(() => loadLevelScene().then((core) => core.loadEndingNight()))
 
 const BALLOON_DRIFT_RAD_S = 0.04
 const CROSSING_LIVERY: CoasterLivery = { rail: [0.92, 0.95, 1], spine: [0.15, 0.55, 1], body: '#2f6fd6', seat: '#1d4a9a' }
@@ -77,74 +83,33 @@ function FlyByCamera({ ride, clock }: { ride: TitleRide; clock: TitleClock }) {
     cam.lookAt(target[0], target[1], target[2])
   })
 
-  const set = useThree((s) => s.set)
-  const size = useThree((s) => s.size)
-  useLayoutEffect(() => {
-    const camera = camRef.current!
-    camera.aspect = size.width / size.height
-    camera.updateProjectionMatrix()
-  }, [size])
-  // The scene's camera while the title is up; the one before it comes back after.
-  useLayoutEffect(() => {
-    let before: RootState['camera']
-    set(({ camera }) => {
-      before = camera
-      return { camera: camRef.current! }
-    })
-    return () => set({ camera: before })
-  }, [set])
+  useSceneCamera(camRef)
   return <perspectiveCamera ref={camRef} fov={55} near={1} far={CAMERA_FAR} />
 }
 
-/** Pop particle burst — small spheres that fly outward then fade */
+/** A popped balloon's sparks: small spheres that fly out, fall and shrink away before `Balloons` drops them. */
 function PopBurst({ position, color }: { position: THREE.Vector3; color: string }) {
   const groupRef = useRef<THREE.Group>(null)
-  const particlesRef = useRef<THREE.Vector3[]>([])
-  const velocitiesRef = useRef<THREE.Vector3[]>([])
-  const [visible, setVisible] = useState(true)
   const elapsed = useRef(0)
-
-  useMemo(() => {
+  const [velocities] = useState(() => {
     // eslint-disable-next-line sc/no-math-random -- cosmetic: a pop's spark directions
     const jitter = Math.random
-    const pts: THREE.Vector3[] = []
-    const vels: THREE.Vector3[] = []
-    for (let i = 0; i < 8; i++) {
-      pts.push(new THREE.Vector3())
-      vels.push(
-        new THREE.Vector3(
-          (jitter() - 0.5) * 40,
-          jitter() * 30 + 10,
-          (jitter() - 0.5) * 40,
-        ),
-      )
-    }
-    particlesRef.current = pts
-    velocitiesRef.current = vels
-  }, [])
+    return Array.from({ length: 8 }, () => new THREE.Vector3((jitter() - 0.5) * 40, jitter() * 30 + 10, (jitter() - 0.5) * 40))
+  })
 
   useFrame((_, delta) => {
-    if (!visible || !groupRef.current) return
     elapsed.current += delta
-    if (elapsed.current > 0.6) {
-      setVisible(false)
-      return
-    }
-    const children = groupRef.current.children as THREE.Mesh[]
-    for (let i = 0; i < children.length; i++) {
-      const vel = velocitiesRef.current[i]
-      children[i].position.addScaledVector(vel, delta)
-      vel.y -= 60 * delta // gravity
-      const scale = Math.max(0, 1 - elapsed.current / 0.6)
-      children[i].scale.setScalar(scale)
+    for (let i = 0; i < velocities.length; i++) {
+      const spark = groupRef.current!.children[i]
+      spark.position.addScaledVector(velocities[i], delta)
+      velocities[i].y -= 60 * delta // gravity
+      spark.scale.setScalar(Math.max(0, 1 - elapsed.current / 0.6))
     }
   })
 
-  if (!visible) return null
-
   return (
     <group ref={groupRef} position={position}>
-      {particlesRef.current.map((_, i) => (
+      {velocities.map((_, i) => (
         <mesh key={i}>
           <sphereGeometry args={[0.8, 6, 6]} />
           <meshStandardMaterial color={color} />
@@ -165,9 +130,7 @@ function ShootableBalloon({
 }) {
   const groupRef = useRef<THREE.Group>(null)
   const bobRef = useRef<THREE.Group>(null)
-  const _wp = useRef(new THREE.Vector3()).current
   const [alive, setAlive] = useState(true)
-  const popScale = useRef(1)
   const [fullyGone, setFullyGone] = useState(false)
 
   useFrame(({ clock }, delta) => {
@@ -178,25 +141,19 @@ function ShootableBalloon({
       bob.position.y = 2 * Math.sin(t)
       bob.rotation.set(0.0375 * Math.cos(t), 0.0375 * Math.sin(t), 0.015 * Math.sin(t))
     }
-    if (!alive && groupRef.current) {
-      popScale.current = Math.max(0, popScale.current - delta * 8)
-      groupRef.current.scale.setScalar(popScale.current)
-      if (popScale.current <= 0) setFullyGone(true)
+    const group = groupRef.current
+    if (!alive && group) {
+      group.scale.setScalar(Math.max(0, group.scale.x - delta * 8))
+      if (group.scale.x === 0) setFullyGone(true)
     }
   })
 
-  const handleClick = useCallback(
-    (e: THREE.Event & { stopPropagation: () => void }) => {
-      if (!alive) return
-      e.stopPropagation()
-      setAlive(false)
-      if (groupRef.current) {
-        groupRef.current.getWorldPosition(_wp)
-        onPop(_wp, color)
-      }
-    },
-    [alive, color, onPop],
-  )
+  function handleClick(e: THREE.Event & { stopPropagation: () => void }) {
+    if (!alive) return
+    e.stopPropagation()
+    setAlive(false)
+    onPop(groupRef.current!.getWorldPosition(new THREE.Vector3()), color)
+  }
 
   if (fullyGone) return null
 
@@ -240,28 +197,15 @@ function Balloons() {
 
   const [pops, setPops] = useState<{ id: number; pos: THREE.Vector3; color: string }[]>([])
   const popId = useRef(0)
-  const timeoutIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
-  const rafIdsRef = useRef<number[]>([])
 
-  const handlePop = useCallback((worldPos: THREE.Vector3, color: string) => {
+  function handlePop(pos: THREE.Vector3, color: string) {
     const id = popId.current++
-    // Next frame, so the click frame stays light.
-    const rafId = requestAnimationFrame(() => {
-      setPops((prev) => [...prev, { id, pos: worldPos.clone(), color }])
-      const timeoutId = setTimeout(() => setPops((prev) => prev.filter((p) => p.id !== id)), 700)
-      timeoutIdsRef.current.push(timeoutId)
+    // Next frame, so the click frame stays light. Left to run if the title goes first: React ignores a set after the unmount.
+    requestAnimationFrame(() => {
+      setPops((prev) => [...prev, { id, pos, color }])
+      setTimeout(() => setPops((prev) => prev.filter((p) => p.id !== id)), 700)
     })
-    rafIdsRef.current.push(rafId)
-  }, [])
-
-  useEffect(() => {
-    return () => {
-      for (const timeoutId of timeoutIdsRef.current) clearTimeout(timeoutId)
-      timeoutIdsRef.current = []
-      for (const rafId of rafIdsRef.current) cancelAnimationFrame(rafId)
-      rafIdsRef.current = []
-    }
-  }, [])
+  }
 
   // Bursts stay outside the drift, where the balloon popped.
   const driftRef = useRef<THREE.Group>(null)
@@ -304,25 +248,14 @@ function TitleClickRaycaster() {
         -(e.clientY / size.height) * 2 + 1,
       )
       raycaster.setFromCamera(ndc, camera)
-      const hits = raycaster.intersectObjects(scene.children, true)
-      if (hits.length > 0) {
-        let obj: THREE.Object3D | null = hits[0].object
-        while (obj) {
-          const handlers = (obj as unknown as Record<string, unknown>).__r3f as
-            | { eventCount?: number; handlers?: Record<string, (e: unknown) => void> }
-            | undefined
-          if (handlers?.handlers?.onClick) {
-            e.preventDefault()
-            e.stopPropagation()
-            handlers.handlers.onClick({
-              stopPropagation: () => {},
-              object: hits[0].object,
-              point: hits[0].point,
-              distance: hits[0].distance,
-            })
-            break
-          }
-          obj = obj.parent
+      const [hit] = raycaster.intersectObjects(scene.children, true)
+      for (let obj: THREE.Object3D | null = hit?.object ?? null; obj; obj = obj.parent) {
+        const onHit = (obj as { __r3f?: { handlers?: { onClick?: (e: unknown) => void } } }).__r3f?.handlers?.onClick
+        if (onHit) {
+          e.preventDefault()
+          e.stopPropagation()
+          onHit({ stopPropagation() {} })
+          break
         }
       }
     }
@@ -339,6 +272,10 @@ export default function TitleScene() {
   const crossingRide = useMemo(() => createTitleRide(CROSSING_LOOP), [])
   const clock = useRef<TitleClock>({ scene: 0 }).current
   const water = useMemo(createTitleWaterMaterial, [])
+  // In a transition, so the scene on screen keeps drawing while the night loads.
+  const ending = useGameStore((s) => s.ending !== null)
+  const [night, setNight] = useState(ending)
+  useEffect(() => startTransition(() => setNight(ending)), [ending])
   useEffect(() => () => water.dispose(), [water])
   // The title keeps its flat horizon fog (no aerial tint, #836): the poster's still is drawn from this scene
   useEffect(() => setAerialFog(AERIAL_OFF), [])
@@ -350,16 +287,21 @@ export default function TitleScene() {
     <>
       <FlyByCamera ride={ride} clock={clock} />
 
-      <fog attach="fog" args={[HORIZON_FOG.color, HORIZON_FOG.near, HORIZON_FOG.far]} />
-
-      {/* Golden hour (#2363): a low warm key from the sun's side, the dusk sky filling the shadows */}
-      <hemisphereLight color="#c8b0e8" groundColor="#7a5a48" intensity={1.9} />
-      <directionalLight position={[-20, 45, -100]} color="#ffb868" intensity={4.5} />
+      {night ? (
+        <EndingNight water={water} />
+      ) : (
+        <>
+          <fog attach="fog" args={[HORIZON_FOG.color, HORIZON_FOG.near, HORIZON_FOG.far]} />
+          {/* Golden hour (#2363): a low warm key from the sun's side, the dusk sky filling the shadows */}
+          <hemisphereLight color="#c8b0e8" groundColor="#7a5a48" intensity={1.9} />
+          <directionalLight position={[-20, 45, -100]} color="#ffb868" intensity={4.5} />
+        </>
+      )}
 
       {/* Ground, paths, midway, crowds, trees and the lake; wide enough that the chase shots never see the ground's edge */}
       <TitlePark water={water} />
       {/* The sky, and past the park: hills to the horizon, more rides, a town, their lights */}
-      <TitleHorizon />
+      <TitleHorizon sky={!night} />
 
       {/* Rides */}
       {/* The coaster runs under the wheel's rim, outside its legs (titleCoaster.test.ts). */}
