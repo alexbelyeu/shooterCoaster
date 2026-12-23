@@ -1121,6 +1121,10 @@ async function frozenEnemyTarget(page, { shootable = false } = {}) {
   }
 }
 
+/** The longest step a bullet takes in a frame (`MAX_BULLET_STEP_SEC`), and the frames of it that make up its 5 s life. */
+const FLIGHT_STEP_S = 0.5
+const FLIGHT_FRAMES = 10
+
 /**
  * Gamepad (#819): a stubbed standard-mapping pad (`navigator.getGamepads`) steers the crosshair onto an enemy with
  * the right stick and holds RT, game time frozen. The aim must reach the enemy, RT must fire and a bullet must hit;
@@ -1174,9 +1178,9 @@ async function gamepadProblems(page, id) {
     if (!(result.aimErrorPx < target.hitPx)) problems.push(`gamepad: the right stick left the crosshair ${result.aimErrorPx.toFixed(1)} px off the enemy (hit radius ${target.hitPx.toFixed(1)} px) after ${result.aimFrames} frames`)
     const before = await getStats(page)
     const hitsBefore = await page.evaluate(() => window.__SC_TEST__.combat.hits)
-    // Bullets step a fixed 0.05 s a frame while RT is held and the hit is awaited, which also turns off their 5 s
-    // wall-clock lifetime: the trigger fires on a timer while a slow runner's screenshot stalls frames for seconds, so
-    // the stream could expire or be clamped short before it reached the enemy (#1812: 269-466 shots, no hit).
+    // Bullets step a fixed 0.05 s a frame while RT is held, which also turns off their 5 s wall-clock lifetime: the trigger fires on a timer
+    // while a slow runner's screenshot stalls frames for seconds, so the stream could expire or be clamped short before it
+    // reached the enemy (#1812: 269-466 shots, no hit).
     await page.evaluate(() => {
       window.__SC_TEST__.bulletStep = 0.05
       window.__scPad.buttons[7] = { pressed: true, touched: true, value: 1 }
@@ -1186,9 +1190,16 @@ async function gamepadProblems(page, id) {
     await page.evaluate(() => { window.__scPad.buttons[7] = { pressed: false, touched: false, value: 0 } })
     await waitFrames(page, 1, { maxMs: 8000, pollMs: 40 })
     result.shots = (await getStats(page)).shotsFired - before.shotsFired
-    const hitDeadline = Date.now() + 15000
-    while (Date.now() < hitDeadline && result.hits === 0) {
-      await waitFrames(page, 1, { maxMs: 4000, pollMs: 60 })
+    // Then they fly out their life, counted in frames: a balloon 2,000 units off is 48 frames away at 0.05 s, more than
+    // a slow runner draws in any fixed wait (#2429: 350 bullets in flight, none there yet after 15 s).
+    await page.evaluate((step) => { window.__SC_TEST__.bulletStep = step }, FLIGHT_STEP_S)
+    for (let flown = 0; flown < FLIGHT_FRAMES && result.hits === 0;) {
+      const { frames } = await waitFrames(page, 1, { maxMs: 8000, pollMs: 60 })
+      if (frames === 0) {
+        problems.push(`gamepad: the page drew no frame in 8 s with the bullets ${flown} frames into their flight`)
+        break
+      }
+      flown += frames
       result.hits = (await page.evaluate(() => window.__SC_TEST__.combat.hits)) - hitsBefore
     }
     if (result.shots === 0) problems.push('gamepad: holding RT fired no shots')
