@@ -1,5 +1,0 @@
-## 2026-12-22 — The hall dims behind the Medusa, and she dies of her own stone (builder, #2326)
-
-**Context:** the gym's boss was brown on brown, black and orange panels, and her defeat was a puff while she sat there. `world-gym` had 0.1 KB of its 50.5 KB budget left.
-**Decision:** while she fights, the Starr's end of the hall loses its colours (`BACKDROP`) and her open snakes are the only bright thing on her; her skin stays brown (she is modelled on a real person), lit green only at the edges and from her crown. Her defeat replaces the laugh and the sink: stone in 0.4 s, breaking at 0.8 s, because the run ends 1.9 s after the kill. The bytes came from her old exit, a shared burst style, blockout fields no code reads, and level 6's `up` vectors at 2 decimals like every other ride.
-**Consequences:** the default player's run is the same to the point as before. Rounding level 6's positions to 0.1 units as well would save 0.2 KB more but moved a kill enough to break that player's chain at 38 s: keep them at 0.01.

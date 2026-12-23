@@ -1,2 +1,0 @@
-- `src/input/`: `padLabel` (a pad button's name) is in `bindings.ts` beside `keyLabel`, no longer in `bindingsEdit.ts`: the HUD reads it too.
-- `src/ui/hud/`: `Showstopper.tsx`'s first-ever hint names the live pad binding (#2372).
