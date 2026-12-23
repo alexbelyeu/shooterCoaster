@@ -2062,6 +2062,7 @@ canvas {
   margin-top: 0.35rem;
   font-size: 1.15rem;
   text-align: center;
+  text-wrap: balance;
 }
 
 .results-badge {
@@ -3802,7 +3803,7 @@ canvas {
 }
 
 /* The Daily Run's house rule, over the tour and clear of the countdown's letters in the middle. */
-.house-rule {
+.house-rule.fair-showcard {
   position: fixed;
   top: max(12vh, env(safe-area-inset-top));
   left: 50%;
@@ -3812,7 +3813,7 @@ canvas {
   max-width: min(34rem, calc(100vw - 32px));
   font-size: clamp(1.05rem, 2.6vw, 1.5rem);
   color: var(--fair-tar);
-  background: var(--fair-sky);
+  background: var(--fair-cream);
   text-align: center;
   text-wrap: balance;
   white-space: normal;

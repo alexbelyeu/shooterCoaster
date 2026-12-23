@@ -25,10 +25,10 @@ export const RULES_FROM = '2027-01-01'
  * `levels` once `RULES_FROM` has passed. A change needs its own list from a later day, as `DAILY_ROTATIONS` does.
  */
 export const DAILY_RULES: readonly DailyRule[] = [
-  { id: 'showstopper', line: 'a Showstopper every 25 in a chain', showstopperEvery: 25 },
-  { id: 'spread', line: 'the Spread gun all the way round', gun: 'spread' },
-  { id: 'rapid', line: 'the Rapid gun all the way round', gun: 'rapid' },
-  { id: 'piercing', line: 'the Piercing gun all the way round', gun: 'piercing' },
+  { id: 'showstopper', line: 'a Showstopper every 25 in a row', showstopperEvery: 25 },
+  { id: 'spread', line: 'the Spread gun all the way', gun: 'spread' },
+  { id: 'rapid', line: 'the Rapid gun all the way', gun: 'rapid' },
+  { id: 'piercing', line: 'the Piercing gun all the way', gun: 'piercing' },
   {
     id: 'night', line: 'today we ride by night', variant: 'night',
     levels: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level8', 'level9'],
