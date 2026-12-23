@@ -145,7 +145,7 @@ function buildFunnel(): Funnel {
   const c = new THREE.Color()
   for (let v = 0; v < count; v++) {
     radius[v] = (outer * Math.floor(v / (FUNNEL_SEGMENTS + 1))) / FUNNEL_RINGS
-    c.copy(throat).lerp(rim, Math.min(1, radius[v] / SINKHOLE.radius) ** 0.7).toArray(colors, v * 3)
+    c.lerpColors(throat, rim, Math.min(1, radius[v] / SINKHOLE.radius) ** 0.7).toArray(colors, v * 3)
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   return { geo, ground: new Float32Array(count), radius }
@@ -395,27 +395,24 @@ export default function GiantScorpion(props: BossProps) {
 
       let centre = groundFn(x, z)
       let ground = centre
+      let back = B.tailBase[1] * sunk
       if (sim.inFunnel) {
         // The stub stands `STUB_RISE` over the throat's sand; the body and legs are buried under the near wall.
         centre += sinkholeHeight(Math.hypot(x - hole.x, z - hole.z), open)
         ground = centre + STUB_RISE - FUNNEL_TAIL[0]
         // Beaten, it is thrown up whole into the back of the throat, then dragged under.
-        const back = FUNNEL_TAIL[1] + (FALL.back - FUNNEL_TAIL[1]) * smooth(sinceDefeat / FALL.heaveS)
-        root.position.x = x - sy * back
-        root.position.z = z - cy * back
+        back = FUNNEL_TAIL[1] + (FALL.back - FUNNEL_TAIL[1]) * smooth(sinceDefeat / FALL.heaveS)
       } else {
         ground = standGround(sim.footGround, sim.step, sim.gait, groundFn, x, z, sy, cy, centre)
-        if (ploughing) {
-          root.position.x = x - sy * B.tailBase[1] * sunk
-          root.position.z = z - cy * B.tailBase[1] * sunk
-          ground += (centre - ground) * sunk
-          if (moundRef.current) {
-            sim.mound = PLOUGH.height * sunk
-            moundRef.current.position.set(x, centre - 20, z)
-            layMound(moundRef.current, sim.mound, PLOUGH.radius)
-          }
+        ground += (centre - ground) * sunk
+        if (ploughing && moundRef.current) {
+          sim.mound = PLOUGH.height * sunk
+          moundRef.current.position.set(x, centre - 20, z)
+          layMound(moundRef.current, sim.mound, PLOUGH.radius)
         }
       }
+      root.position.x = x - sy * back
+      root.position.z = z - cy * back
       root.position.y = ground + (falling ? fallLift(sinceDefeat) : riseOffset(age - sim.riseFrom, sinceDefeat) - sinkDepth(sunk, sinceDive, sim.inFunnel || sim.hole > 0))
       if (!sim.placed && !sim.holding) {
         sim.placed = true
@@ -529,7 +526,7 @@ export default function GiantScorpion(props: BossProps) {
       if (w.id.startsWith('claw')) {
         return (
           // Mirrored, so its fixed finger is on the outside too.
-          <group scale={w.id === 'claw-r' ? [-1, 1, 1] : [1, 1, 1]}>
+          <group scale-x={w.id === 'claw-r' ? -1 : 1}>
             <mesh geometry={SCORPION_CLAW_GEO} material={SCORPION_SHELL_MAT} />
             <mesh
               ref={(m) => {
