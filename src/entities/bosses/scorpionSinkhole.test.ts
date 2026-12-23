@@ -7,8 +7,9 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { GIANT_SCORPION } from './bossSpecs'
 import { SCORPION_BODY, SCORPION_RISE } from './scorpionMotion.hot'
-import { FALL, fallLift, fallPitch, HOLES, offSinkhole, PLOUGH, sinkDepth, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { FALL, fallLift, fallPitch, HOLES, offSinkhole, PLOUGH, ploughSpare, sinkDepth, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const D = 180 / Math.PI
 
@@ -100,11 +101,24 @@ describe('scorpionSinkhole', () => {
 
   it('ploughs with its stinger over the sand until the hole opens, then dives; hole to hole it stays under (#2354)', () => {
     const base = SCORPION_BODY.tailBase[0] - sinkDepth(1, -1, false)
-    expect(base, "the stinger's root is at the surface, inside the furrow").toBeGreaterThan(0)
-    expect(base).toBeLessThan(PLOUGH.height)
+    expect(base, "the stinger's root clears the furrow, so a sight line reaches it").toBeGreaterThan(PLOUGH.height)
+    expect(base - 18, 'its bulb, 18 below the root, sits in the furrow').toBeLessThan(PLOUGH.height)
     expect(sinkDepth(0, -1, false)).toBe(0)
     expect(sinkDepth(1, SINKHOLE.diveS, false)).toBe(SCORPION_RISE.depth)
     expect(sinkDepth(1, 0, true)).toBe(SCORPION_RISE.depth)
+  })
+
+  it('takes a hit every 2 s in the furrow, most of its hits kept for the sinkhole (#2424)', () => {
+    const stinger = GIANT_SCORPION.weakPoints.find((w) => w.id === 'stinger')!
+    let hp = stinger.hp
+    const hits: number[] = []
+    for (let i = 1; i <= 200; i++) {
+      if (hp <= ploughSpare(i / 10)) continue
+      hp--
+      hits.push(i / 10)
+    }
+    expect(hits).toEqual([0.1, 2.1, 4.1, 6.1])
+    expect(hp).toBeGreaterThan(stinger.hp / 2)
   })
 
   it('opens from the dive', () => {

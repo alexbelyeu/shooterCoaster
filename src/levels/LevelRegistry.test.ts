@@ -104,7 +104,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4124, Giant Scorpion 3780, Kraken 5534, Yeti 3400, Magma Titan 3824, Medusa 3950, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
+  it('the finales and maxScores: Blimp 4124, Giant Scorpion 3780, Kraken 5534, Yeti 3400, Magma Titan 3824, Medusa 3944, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4124],
@@ -112,7 +112,7 @@ describe('LevelRegistry', () => {
       ['level3', 'kraken', 5534],
       ['level4', 'yeti', 3400],
       ['level5', 'magmaTitan', 4184],
-      ['level6', 'medusa', 3950],
+      ['level6', 'medusa', 3944],
       ['level7', 'helicopter', 3985],
       ['level8', 'templeGuardian', 3755],
       ['level9', 'stormRoc', 3580],
@@ -167,12 +167,12 @@ describe('LevelRegistry', () => {
     expect(thrown).toEqual([['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', dive], ['infernalDrake', dive]])
   })
 
-  it('only formation waves are drawn at a scale, and only the Medusa stare pests (#1904)', () => {
+  it('only formation waves are drawn at a scale, and only the Medusa stare pests (#1904) and the dust hung on the look (#2416)', () => {
     const scaled = levels.flatMap((l) => l.enemies.filter((w) => w.scale !== undefined).map((w) => ({ level: l.id, w })))
     expect(scaled.length).toBeGreaterThan(0)
     for (const { level, w } of scaled) {
       expect(level).toBe('level6')
-      expect(w.releasedBy).toBe(STONE_GAZE.event)
+      expect(w.releasedBy === STONE_GAZE.event || w.formationOrigin?.onLook).toBe(true)
       // `EnemySpawner` passes `scale` from a formation's placement only.
       expect(w.formation && w.formation !== 'scatter').toBe(true)
       expect(w.scale!).toBeGreaterThan(1)

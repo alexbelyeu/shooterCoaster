@@ -31,20 +31,21 @@ export function buildMesaRock(seed = 23): THREE.BufferGeometry {
   const c = new THREE.Color()
 
   const rows: { y: number; r: number; ox: number; oz: number; lip: number }[] = []
-  MESA_RINGS.forEach((b, k) => {
-    const a = MESA_RINGS[k - 1]
-    const ledge = MESA_RINGS[k + 1]?.y === b.y || k === MESA_RINGS.length - 1
+  const rings = MESA_RINGS.map((ring) => ({ ox: 0, oz: 0, ...ring }))
+  rings.forEach((b, k) => {
+    const a = rings[k - 1]
+    const ledge = rings[k + 1]?.y === b.y || k === rings.length - 1
     if (a && b.y > a.y) {
       const n = Math.ceil((b.y - a.y) / ROW)
       for (let i = 1; i < n; i++) {
         const t = i / n
         const y = a.y + (b.y - a.y) * t
-        rows.push({ y, r: a.r + (b.r - a.r) * t, ox: (a.ox ?? 0) * (1 - t) + (b.ox ?? 0) * t, oz: (a.oz ?? 0) * (1 - t) + (b.oz ?? 0) * t, lip: ledge && b.y - y < 14 ? -0.05 : 0 })
+        rows.push({ y, r: a.r + (b.r - a.r) * t, ox: a.ox * (1 - t) + b.ox * t, oz: a.oz * (1 - t) + b.oz * t, lip: ledge && b.y - y < 14 ? -0.05 : 0 })
       }
       // Under a ledge: an undercut, then the cap rock's lip
-      if (ledge) rows.push({ ...b, ox: b.ox ?? 0, oz: b.oz ?? 0, y: b.y - 2.5, lip: 0.07 })
+      if (ledge) rows.push({ ...b, y: b.y - 2.5, lip: 0.07 })
     }
-    rows.push({ ...b, ox: b.ox ?? 0, oz: b.oz ?? 0, lip: ledge ? 0.07 : 0 })
+    rows.push({ ...b, lip: ledge ? 0.07 : 0 })
   })
 
   const phase = rows.map(() => (rng() - 0.5) * 0.4)

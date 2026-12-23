@@ -11,7 +11,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
 import { groundBurst } from './groundBurst'
-import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
+import { currentPhase, type WeakPointSpec } from './bossModel'
 import { GIANT_SCORPION } from './bossSpecs'
 import {
   SCORPION_BODY_GEO, SCORPION_CLAW_GEO, SCORPION_FEMUR_GEO, SCORPION_FINGER_GEO, SCORPION_FINGER_HINGE, SCORPION_GLOW_GEO, SCORPION_GLOW_MAT,
@@ -26,7 +26,7 @@ import { SCORPION_TAIL } from './bossBodies'
 import { approachAngle, aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { smooth } from './bossCycle.hot'
-import { FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, ploughSpare, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
@@ -145,7 +145,7 @@ function buildFunnel(): Funnel {
   const c = new THREE.Color()
   for (let v = 0; v < count; v++) {
     radius[v] = (outer * Math.floor(v / (FUNNEL_SEGMENTS + 1))) / FUNNEL_RINGS
-    c.copy(throat).lerp(rim, Math.min(1, radius[v] / SINKHOLE.radius) ** 0.7).toArray(colors, v * 3)
+    c.lerpColors(throat, rim, Math.min(1, radius[v] / SINKHOLE.radius) ** 0.7).toArray(colors, v * 3)
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   return { geo, ground: new Float32Array(count), radius }
@@ -304,7 +304,7 @@ export default function GiantScorpion(props: BossProps) {
       const fighting = sinceDefeat < 0
       if (sim.holding && (sim.holding = fighting && firstRiseHeld(age, lookSlope(camera.getWorldDirection(_p))))) sim.riseFrom = age
       // The dive (#1365): the claws and the tail broken, it burrows where it stands and its furrow makes for the final lift;
-      // there the sinkhole opens and it bursts out of the throat. Its stinger is only ever shot in it, so the sinkhole is the end of every fight (#2322).
+      // there the sinkhole opens and it bursts out of the throat. Its stinger always has hits left for it (`ploughSpare`), so the sinkhole is the end of every fight (#2322).
       if (fighting && sim.burrowFrom < 0 && currentPhase(state) > 0) {
         sim.burrowFrom = age
         sim.throat.x = sim.lastX
@@ -395,34 +395,31 @@ export default function GiantScorpion(props: BossProps) {
 
       let centre = groundFn(x, z)
       let ground = centre
+      let back = B.tailBase[1] * sunk
       if (sim.inFunnel) {
         // The stub stands `STUB_RISE` over the throat's sand; the body and legs are buried under the near wall.
         centre += sinkholeHeight(Math.hypot(x - hole.x, z - hole.z), open)
         ground = centre + STUB_RISE - FUNNEL_TAIL[0]
         // Beaten, it is thrown up whole into the back of the throat, then dragged under.
-        const back = FUNNEL_TAIL[1] + (FALL.back - FUNNEL_TAIL[1]) * smooth(sinceDefeat / FALL.heaveS)
-        root.position.x = x - sy * back
-        root.position.z = z - cy * back
+        back = FUNNEL_TAIL[1] + (FALL.back - FUNNEL_TAIL[1]) * smooth(sinceDefeat / FALL.heaveS)
       } else {
         ground = standGround(sim.footGround, sim.step, sim.gait, groundFn, x, z, sy, cy, centre)
-        if (ploughing) {
-          root.position.x = x - sy * B.tailBase[1] * sunk
-          root.position.z = z - cy * B.tailBase[1] * sunk
-          ground += (centre - ground) * sunk
-          if (moundRef.current) {
-            sim.mound = PLOUGH.height * sunk
-            moundRef.current.position.set(x, centre - 20, z)
-            layMound(moundRef.current, sim.mound, PLOUGH.radius)
-          }
+        ground += (centre - ground) * sunk
+        if (ploughing && moundRef.current) {
+          sim.mound = PLOUGH.height * sunk
+          moundRef.current.position.set(x, centre - 20, z)
+          layMound(moundRef.current, sim.mound, PLOUGH.radius)
         }
       }
+      root.position.x = x - sy * back
+      root.position.z = z - cy * back
       root.position.y = ground + (falling ? fallLift(sinceDefeat) : riseOffset(age - sim.riseFrom, sinceDefeat) - sinkDepth(sunk, sinceDive, sim.inFunnel || sim.hole > 0))
       if (!sim.placed && !sim.holding) {
         sim.placed = true
         sandBurst(x, centre, z, RISE_TRAUMA)
       }
       limbs.visible = (!sim.inFunnel && sunk < 1) || falling
-      limbs.scale.y = 1 - Math.min(sunk, 0.99)
+      limbs.scale.y = 1 - sunk
 
       const femurs = limbs.children[0] as THREE.InstancedMesh
       const tibias = limbs.children[1] as THREE.InstancedMesh
@@ -458,7 +455,7 @@ export default function GiantScorpion(props: BossProps) {
       const lunge = fighting ? lungeAmount(strike) : 0
       const raised = Math.max(0, lunge)
       const wps = state.spec.weakPoints
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (sim.holding || burrowed || scorpionPartShut(wps, state.hp, i, strike)))
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (sim.holding || (burrowed && (showFunnel || sim.hole > 0 || state.hp[i] <= ploughSpare(age - sim.burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike)))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'
@@ -509,7 +506,7 @@ export default function GiantScorpion(props: BossProps) {
         const tzw = root.position.z + tz * cy
         sandBurst(tx, groundFn(tx, tzw), tzw, LUNGE_TRAUMA)
       }
-      if (isExposed(state, 'stinger')) SCORPION_STINGER_EXPOSED_MAT.emissiveIntensity = 2 + 0.8 * Math.sin(age * 7)
+      SCORPION_STINGER_EXPOSED_MAT.emissiveIntensity = 2 + 0.8 * Math.sin(age * 7)
 
       if (!fighting && !sim.defeatBurst) {
         sim.defeatBurst = true
@@ -529,12 +526,11 @@ export default function GiantScorpion(props: BossProps) {
       if (w.id.startsWith('claw')) {
         return (
           // Mirrored, so its fixed finger is on the outside too.
-          <group scale={w.id === 'claw-r' ? [-1, 1, 1] : [1, 1, 1]}>
+          <group scale-x={w.id === 'claw-r' ? -1 : 1}>
             <mesh geometry={SCORPION_CLAW_GEO} material={SCORPION_SHELL_MAT} />
             <mesh
               ref={(m) => {
                 if (m) sim.fingers.set(w.id, m)
-                else sim.fingers.delete(w.id)
               }}
               position={SCORPION_FINGER_HINGE}
               geometry={SCORPION_FINGER_GEO}
