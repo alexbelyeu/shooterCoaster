@@ -4,6 +4,8 @@ import { checkSubmission } from '../../api/_lib/rules'
 import { LEVEL_LIMITS } from '../../api/_lib/levelLimits'
 import { applyHit, createBossState, currentPhase, exposedWeakPoints, hitScore, isDefeated } from '@/entities/bosses/bossModel'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
+import { FIGURE_RADIUS } from '@/effects/deathStyles'
+import { setExplosionPool } from '@/effects/explosionPoolHandle'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { SCORE_VALUES } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
@@ -109,6 +111,19 @@ describe('firing it', () => {
     fireShowstopper(0, 0, camera)
     expect(open.count).toBe(BOSS_HITS)
     expect(left.map((h) => h.count)).toEqual([0, 0, 0, 0, 0, 0])
+  })
+
+  it("draws the world's blast once, as wide as what it hits at the nearest target", () => {
+    const showstopper = vi.fn()
+    setExplosionPool({ explode: vi.fn(), showstopper })
+    target('near', 0, 1)
+    useGameStore.setState({ showstopper: true })
+    fireShowstopper(0, 0, camera)
+    setExplosionPool(null)
+    expect(showstopper).toHaveBeenCalledTimes(1)
+    const [at, scale] = showstopper.mock.calls[0] as [THREE.Vector3, number]
+    const edge = new THREE.Vector3(0, scale * FIGURE_RADIUS, 0).add(at).project(camera)
+    expect(edge.y).toBeCloseTo(BLAST_RADIUS)
   })
 
   it('is no shot for accuracy or the ghost', () => {

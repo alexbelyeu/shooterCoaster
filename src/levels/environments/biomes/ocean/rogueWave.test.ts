@@ -12,7 +12,7 @@ import type { RiddenLevel } from '@/types/level'
 import { createRng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
 import {
-  ROGUE_WAVE, SECTION_SAMPLES, createWaveShape, shapeWave, surfPoint, waveSeconds, waveVisible, wavePoint,
+  ROGUE_WAVE, SECTION_SAMPLES, createWaveShape, crestPeak, shapeWave, surfPoint, waveSeconds, waveVisible, wavePoint,
 } from './rogueWave.hot'
 import { rogueWaveSite, surfSlots, waveSurfaceAt, type RogueWaveSpec } from './rogueWave'
 import { rideHeading } from './whaleBreach'
@@ -85,6 +85,15 @@ describe.each(WAVE_LEVELS.map((l) => [l.id, l] as const))('the Rogue Wave on %s'
     expect(site.dirX * r.heading.x + site.dirZ * r.heading.z).toBeLessThan(-0.95)
   })
 
+  it("towers over the rider's eye as it rolls in (#2360), then breaks open under the rails with its shoulders still up", () => {
+    const { eyeHeight } = getTrackDimensions(level.track)
+    const r = riderAt(spec.crestSeconds - 1.5)
+    shapeWave(site, waveSeconds(site, r.ridden), shape)
+    expect(shape.height * crestPeak(shape.tau, 0)).toBeGreaterThan(r.y + eyeHeight + 20)
+    expect(crestPeak(0, 0)).toBe(1)
+    for (const side of [-1, 1]) expect(crestPeak(0, side * ROGUE_WAVE.gap)).toBe(ROGUE_WAVE.tower)
+  })
+
   it('keeps its surfing sharks in its face, in front of the car and under the lip', () => {
     const slots = surfSlots(4, createRng(1))
     for (const t of [spec.crestSeconds - 3, spec.crestSeconds - 1]) {
@@ -93,8 +102,9 @@ describe.each(WAVE_LEVELS.map((l) => [l.id, l] as const))('the Rogue Wave on %s'
       for (const v of slots) {
         surfPoint(site, shape, v, p)
         expect((p.x - r.x) * r.heading.x + (p.z - r.z) * r.heading.z).toBeGreaterThan(10)
-        expect(p.y).toBeLessThan(shape.height)
-        expect(p.y).toBeGreaterThan(0.25 * shape.height)
+        const crest = shape.height * crestPeak(shape.tau, v)
+        expect(p.y).toBeLessThan(crest)
+        expect(p.y).toBeGreaterThan(0.25 * crest)
         // Inside: the water's top over it is above it.
         expect(waveSurfaceAt(site, shape, p.x, p.z)).toBeGreaterThan(p.y)
       }

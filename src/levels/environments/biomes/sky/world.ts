@@ -11,12 +11,14 @@ import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 import { ambience } from './ambience'
 import { cues } from './cues'
+import { showstopper } from '@/effects/worldDeathStyles/sky'
 
 /**
  * Sky Harbour's chunk (#862): its biome, its kite raiders, storm puffs and sky mantas (#1344), its boss (the Kite Fortress, #1755) and
  * level 9's ride (#1172).
  */
 export const world: World = {
+  showstopper,
   biome: sky,
   enemies: { kiteRaider: KiteRaider, stormPuff: StormPuff, skyManta: SkyManta },
   bosses: { stormRoc: StormRoc },

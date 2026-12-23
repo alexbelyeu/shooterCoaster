@@ -223,6 +223,8 @@ export default defineConfig(({ mode }) => {
           // 2500 → 6000 won back 1.4 KB of shared JS for +2 KB raw at startup (320.7 of 321 KB gz) while main was over its 530 KB (#1682, #1746).
           // Rollup only folds where it changes no side effect any entry runs.
           experimentalMinChunkSize: 6000,
+          // No empty imports of what a chunk's imports import: Vite's preload list names them all already (~30 B gz a world, #2366).
+          hoistTransitiveImports: false,
           // A world's chunk (#862, `levels/environments/worlds.ts`) is named after its biome: `world-desert-<hash>.js`.
           // A theme option waiting on Alex's pick (`audio/scores/index.ts`) is `theme-<slot>.<name>-<hash>.js`, which check:bundle's total leaves out.
           chunkFileNames: (chunk) => {
