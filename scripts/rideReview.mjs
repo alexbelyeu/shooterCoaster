@@ -257,8 +257,6 @@ async function run(browser, url) {
     }
     samples.push(s)
     probes.push({ t: s.t, luma: await hook(() => window.__SC_TEST__.sceneLuma()) })
-    // A blast gets a frame of its own, its shell open.
-    if (s.blast > 0) nextSheet = Math.min(nextSheet, s.t + 0.2)
     if (s.t >= nextSheet) {
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 })
       const file = path.join(FRAMES, `${String(sheet.length + 1).padStart(3, '0')}.jpg`)
@@ -266,6 +264,8 @@ async function run(browser, url) {
       sheet.push({ t: s.t, file })
       nextSheet = Math.floor(s.t / EVERY_S) * EVERY_S + EVERY_S
     }
+    // A blast gets a frame of its own, its figure open; after the block above, which sets the next frame when both fall on one step.
+    if (s.blast > 0) nextSheet = Math.min(nextSheet, s.t + 0.2)
     if (step % 50 === 0) console.log(`review: ${s.t.toFixed(1)} s of level time (${Math.round((Date.now() - started) / 1000)} s)`)
     if (s.t >= CAP_S) break
   }

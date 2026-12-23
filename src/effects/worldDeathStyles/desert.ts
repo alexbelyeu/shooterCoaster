@@ -42,8 +42,10 @@ const funnel: BlastForm = (p, jitter, v) => {
 }
 const TURN = { swirl: 8 }
 const DEVIL = ['#a9743a', '#8a5a2c']
+/** Paler than the tomb's walls. */
+const BLOWN = ['#ecc88a', '#d8a65c']
 export const showstopper: DeathLayer[] = [
   figure('dust', DEVIL, 32, funnel, TURN),
-  figure('dust', DEVIL, 24, funnel, TURN),
-  figure('feather', DEVIL, 8, funnel, TURN),
+  figure('dust', BLOWN, 24, funnel, TURN),
+  figure('feather', BLOWN, 8, funnel, TURN),
 ]

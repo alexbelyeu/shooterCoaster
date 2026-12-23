@@ -11,23 +11,29 @@ export const MEDUSA_SNAKE_DEATH_STYLE: DeathStyle = {
   lifetime: 1.9, scale: 2, flash: 4, flashColor: '#fff2c0', sound: 'chalk',
 }
 
-/** The Medusa laughing back into the star: a big chalk cloud with gold glints, a few at once over her. */
 /** Her rise and her breaking up: a snake's burst, bigger. */
 export const MEDUSA_CHALK_BURST_DEATH_STYLE: DeathStyle = { ...MEDUSA_SNAKE_DEATH_STYLE, scale: 3.5 }
 
 /** The gym's Showstopper: a slap of chalk, a climber's hand printed in it, and holds flying off the wall. */
+/** Thumb first: where each leaves the palm, which way it points (rad) and how long it is. */
+const FINGERS = [[-0.3, -0.5, 2.5, 0.65], [-0.29, -0.05, 1.85, 0.72], [-0.1, 0, 1.65, 0.88], [0.1, 0, 1.45, 0.82], [0.28, -0.08, 1.2, 0.62]]
 const hand: BlastForm = (p, _, v) => {
-  const finger = p % 5
-  polar(v, 0.5 + ((p / 5) | 0) * 0.25, 2.8 - finger * 0.4 - (finger && 0.4))
-  v.y -= 0.1
+  const [x, y, a, length] = FINGERS[p % 5]
+  const roll = polar(v, (length * p) / 47, a)
+  v.x += x
+  v.y += y
+  return roll
 }
-const palm: BlastForm = (_, __, v) => {
-  v.x *= 0.3
-  v.y = v.y * 0.3 - 0.15
+const palm: BlastForm = (p, _, v) => {
+  v.x = ((p % 7) / 6 - 0.5) * 0.62
+  v.y = ((p / 7) | 0) * 0.1 - 0.72
+  return 0
 }
+/** Round the hand, never over it. */
+const holds: BlastForm = (p, _, v) => polar(v, 1.2, p * 2.4)
 const CHALK = ['#e8e4dc', '#c8c2b8']
 export const showstopper: DeathLayer[] = [
-  figure('dust', CHALK, 13, hand),
-  figure('dust', CHALK, 18, palm),
-  figure('chunk', ['#ff5a4a', '#ffc21a', '#2fb86a', '#3a8fff'], 8, undefined, { spin: 6, gravity: 60 }),
+  figure('mote', CHALK, 8, hand),
+  figure('mote', CHALK, 9, palm),
+  figure('chunk', ['#ff5a4a', '#ffc21a', '#2fb86a', '#3a8fff'], 8, holds, { spin: 6, gravity: 60 }),
 ]

@@ -1,0 +1,2 @@
+- `src/combat/`: `showstopperBlast.ts` hangs the world's figure `FIGURE_AHEAD` in front of the rider, whole on screen and `FIGURE_REACH` wide (half again what the blast hits), whatever it hits and wherever the aim (`showstopper.test.ts`).
+- `src/effects/`: `ParticleExplosion`'s `showstopper` carries the figure along with the camera (`Slot.ahead`; it stands still while paused), and its slots are the last a kill's burst steals (`FIGURE_SERIAL`).

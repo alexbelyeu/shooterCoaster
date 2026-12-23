@@ -113,17 +113,18 @@ describe('firing it', () => {
     expect(left.map((h) => h.count)).toEqual([0, 0, 0, 0, 0, 0])
   })
 
-  it("draws the world's blast once, as wide as what it hits at the nearest target", () => {
+  it.each([[0, 0], [0.95, 0.95], [-0.95, -0.95]])("draws the world's figure once, whole on screen and wider than what it hits, aimed at %f, %f", (x, y) => {
     const showstopper = vi.fn()
     setExplosionPool({ explode: vi.fn(), showstopper })
-    target('near', 0, 1)
     useGameStore.setState({ showstopper: true })
-    fireShowstopper(0, 0, camera)
+    fireShowstopper(x, y, camera)
     setExplosionPool(null)
     expect(showstopper).toHaveBeenCalledTimes(1)
-    const [at, scale] = showstopper.mock.calls[0] as [THREE.Vector3, number]
-    const edge = new THREE.Vector3(0, scale * FIGURE_RADIUS, 0).add(at).project(camera)
-    expect(edge.y).toBeCloseTo(BLAST_RADIUS)
+    const [ahead, scale] = showstopper.mock.calls[0] as [THREE.Vector3, number]
+    const at = (dx: number, dy: number) => new THREE.Vector3(dx, dy, 0).multiplyScalar(scale * FIGURE_RADIUS).add(ahead).add(camera.position).project(camera)
+    const radius = at(0, 1).y - at(0, 0).y
+    expect(radius).toBeGreaterThan(BLAST_RADIUS)
+    for (const edge of [at(1, 0), at(-1, 0), at(0, 1), at(0, -1)]) expect(Math.max(Math.abs(edge.x), Math.abs(edge.y))).toBeLessThan(1.001)
   })
 
   it('is no shot for accuracy or the ghost', () => {

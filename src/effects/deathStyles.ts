@@ -149,7 +149,7 @@ export interface SlotState {
   active: boolean
   /** Expired, its instances not yet zeroed (that happens on the next frame). */
   needsZero: boolean
-  /** Activation order. */
+  /** Activation order; the lowest is stolen first. */
   serial: number
 }
 
