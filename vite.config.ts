@@ -78,7 +78,7 @@ function stripScrimNotesPlugin(): Plugin {
 
 /**
  * Builds throw `Error('<file>:<line>')` (the file's name without its extension) in place of the game's literal error
- * messages (scripts/errorTags.mjs, #2149), and three's logged misuse messages keep only their first words (#2353). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
+ * messages (scripts/errorTags.mjs, #2149), and three's logged and thrown misuse messages keep only their first words (#2353, #2377). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
  */
 function tagThrowsPlugin(): Plugin {
   const src = path.resolve(__dirname, 'src') + '/'
@@ -217,6 +217,8 @@ export default defineConfig(({ mode }) => {
           // 2500 → 6000 won back 1.4 KB of shared JS for +2 KB raw at startup (320.7 of 321 KB gz) while main was over its 530 KB (#1682, #1746).
           // Rollup only folds where it changes no side effect any entry runs.
           experimentalMinChunkSize: 6000,
+          // No empty imports of what a chunk's imports import: Vite's preload list names them all already (~30 B gz a world, #2366).
+          hoistTransitiveImports: false,
           // A world's chunk (#862, `levels/environments/worlds.ts`) is named after its biome: `world-desert-<hash>.js`.
           // A theme option waiting on Alex's pick (`audio/scores/index.ts`) is `theme-<slot>.<name>-<hash>.js`, which check:bundle's total leaves out.
           chunkFileNames: (chunk) => {

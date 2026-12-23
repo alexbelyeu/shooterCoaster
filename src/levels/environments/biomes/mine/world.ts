@@ -12,11 +12,13 @@ import { rides } from './rides'
 import { scores } from './scores'
 import { ambience } from './ambience'
 import { cues } from './cues'
+import { showstopper } from '@/effects/worldDeathStyles/mine'
 
 /**
  * The Haunted Mine's chunk (#862): its biome, its bats, ghost lanterns and skeleton miners, its boss (the Mine Wyrm, #1337) and level 10's ride (#1184).
  */
 export const world: World = {
+  showstopper,
   biome: mine,
   enemies: { bat: Bat, ghostLantern: GhostLantern, skeletonMiner: SkeletonMiner },
   bosses: { mineWyrm: MineWyrm },

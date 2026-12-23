@@ -10,12 +10,18 @@ export const ROGUE_WAVE = {
   riseSeconds: 5.5,
   breakSeconds: 2.8,
   /** Units a second it rolls at the ride. */
-  speed: 45,
+  speed: 75,
   /** The crest under the rails where the car tops it. */
   clearance: 14,
   /** Half its length along the crest; full height over the middle `fullSpan` of that. */
   halfSpan: 760,
   fullSpan: 0.4,
+  /** Rolling in it stands this many times its height under the rails; its middle then breaks open for the car, its shoulders still up. */
+  tower: 2,
+  /** Half the width of that opening, and the seconds from the crest it falls open over. */
+  gap: 130,
+  openFrom: -1.6,
+  openTo: -0.3,
   /** Its ends lag this far behind the middle, a crescent round the ride. */
   bow: 170,
   /** Back slope, face and the lip's throw, in crest heights. */
@@ -25,7 +31,7 @@ export const ROGUE_WAVE = {
 } as const
 
 /** Sharks ride this far into the face (behind its glass, under the lip) and let go once the crest is this far past the car. */
-export const SURF_INSIDE = 9
+export const SURF_INSIDE = 3
 export const SURF_RELEASE = 0.6
 /** Where in the cross-section a surfing shark rides: between the lip's underside and the face's middle. */
 const SURF_SECTION = 5.6 / 7
@@ -102,6 +108,12 @@ export function crestTaper(v: number): number {
   return 1 - MathUtils.smoothstep(a, ROGUE_WAVE.fullSpan * ROGUE_WAVE.halfSpan, ROGUE_WAVE.halfSpan)
 }
 
+/** How many times `WaveShape.height` the wave stands at `v`: `tower` all along as it rolls in, 1 under the rails as the car tops it. */
+export function crestPeak(tau: number, v: number): number {
+  const open = MathUtils.smoothstep(tau, ROGUE_WAVE.openFrom, ROGUE_WAVE.openTo) * (1 - MathUtils.smoothstep(Math.abs(v), 0.3 * ROGUE_WAVE.gap, ROGUE_WAVE.gap))
+  return ROGUE_WAVE.tower + (1 - ROGUE_WAVE.tower) * open
+}
+
 /** How far the crest at `v` lags behind its middle. */
 export function crestBow(v: number): number {
   const k = v / ROGUE_WAVE.halfSpan
@@ -159,11 +171,11 @@ export function wavePoint(site: RogueWaveSite, shape: WaveShape, i: number, v: n
 }
 
 function sectionPoint(site: RogueWaveSite, shape: WaveShape, s: number, y: number, v: number, out: Vec3): Vec3 {
-  const taper = crestTaper(v)
+  const tall = crestTaper(v) * crestPeak(shape.tau, v)
   const forward = s + crestBow(v)
   out.x = shape.x + site.dirX * forward - site.dirZ * v
   out.z = shape.z + site.dirZ * forward + site.dirX * v
-  out.y = y * taper
+  out.y = y * tall
   return out
 }
 

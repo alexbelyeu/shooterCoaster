@@ -116,7 +116,7 @@ function shoal(count: number, side: 1 | -1 = 1, formationSpread = 10, weight = 1
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
-/** Level 3's sharks in the Rogue Wave's face (#1375): a line along its crest once it has risen out of the sea (~21 s, after the earlier shoals have dived: spawned as it starts to rise, at 19 s, they stood near the horizon in one aim circle with those), riding it at the car. Weight 1, a shoal's; the bloom's two lines before it weigh 2.5 and 0.5, so its second line keeps the second it had behind the shoal this replaced. */
+/** Level 3's sharks in the Rogue Wave's face (#1375): a line along its crest once it has risen out of the sea (~21 s, after the earlier shoals have dived: spawned as it starts to rise, at 19 s, they stood near the horizon in one aim circle with those), riding it at the car. Weight 1, a shoal's. */
 function surfers(count: number, waveLabel: string): PacedWave {
   return { type: 'shark', count, waveLabel, surf: true, weight: 1 }
 }
@@ -327,7 +327,8 @@ const LEVELS: LevelConfig[] = [
         // Up the lift and down the drop (0–10 s; lines of 5 up the lift, so one is still up as the next arrives), the sharks
         // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
         // fish waiting as a shoal over the launch's crest till a lone shark sets them off (17 s, #1614), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
-        // flying fish every few seconds (18–26 s), then flying fish and a last line of sharks on to the Kraken. From 19 s there are more than the rider can
+        // flying fish every few seconds (18–26 s), then a last line of sharks and flying fish on to the Kraken (fish last, #2360: they stay in view round the
+        // turn onto the second lift, where a chain ran out). The surfers come a line after the bloom, once the Rogue Wave stands up. From 19 s there are more than the rider can
         // shoot, so what it misses dives (`SEA_DIVE`) and a clean run is a skill (#1186). A jelly takes three shots (Charge the
         // Jelly, #1374), so the lines are fewer than before it (lift lines of 7, fish lines of 12) and the bloom's jellies are
         // spread 8: what the rider leaves charging stays on screen, and more put four in one aim circle (`challenge` bunching).
@@ -340,9 +341,9 @@ const LEVELS: LevelConfig[] = [
         jellyfishLine(3, 7, 1, 0.01, 'Into the Deep!'), { ...flyingFish(4, 1.99), formationOrigin: STATION_FISH, formationSpread: 2 }, jellyfishLine(3, 7, -1), jellyfishLine(3, 7), jellyfishLine(3, 7, -1),
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'),
-        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(3, 8, 1, 1.5), flyingFish(5, 2),
+        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), surfers(4, 'Rogue Wave!'), flyingFish(5, 2),
         jellyfishLine(3, 8), shoal(4, 1, 10, 1), jellyfishLine(3, 8, 1, 1), jellyfishLine(3, 8, 1, 1.5),
-        flyingFish(4, 5), shoal(3, 1, 10, 14.5),
+        shoal(3, 1, 10, 5), flyingFish(4, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
@@ -365,7 +366,7 @@ const LEVELS: LevelConfig[] = [
        * lift, in front of the rider from the lift to the fight run, and the Kraken's first tentacle rises out of its eye.
        */
       maelstrom: { x: 170, z: -30, openSeconds: 31, fullSeconds: 38 },
-      /** Out of the glass tunnel and up the camelbacks, it rolls at the ride and passes under the car at their crest (~24.5 s). */
+      /** Out of the glass tunnel and up the camelback's chain, it towers over the ride and breaks open under the car at the crest (~24.5 s). */
       rogueWave: { crestSeconds: 24.5 },
     },
   },

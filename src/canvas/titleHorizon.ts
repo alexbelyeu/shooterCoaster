@@ -13,21 +13,23 @@ export interface HillRow {
 
 /** Valleys and ridges outward: each ridge stands higher than the last seen from the park, so they stack to the sky. */
 export const HILL_ROWS: readonly HillRow[] = [
-  { r: 950, base: -3, amp: 0, cells: 1, color: '#4f7d2f' },
-  { r: 1150, base: 18, amp: 12, cells: 22, color: '#4f7a33' },
-  { r: 1350, base: 70, amp: 55, cells: 13, color: '#477238' },
-  { r: 1620, base: 34, amp: 20, cells: 12, color: '#4c6e40' },
-  { r: 1950, base: 140, amp: 80, cells: 10, color: '#46664c' },
-  { r: 2320, base: 80, amp: 30, cells: 9, color: '#4f6a5a' },
-  { r: 2750, base: 400, amp: 190, cells: 10, color: '#5a6e80' },
+  { r: 950, base: -3, amp: 0, cells: 1, color: '#5f7d2f' },
+  { r: 1150, base: 18, amp: 12, cells: 22, color: '#66752f' },
+  { r: 1350, base: 70, amp: 55, cells: 13, color: '#5f6a38' },
+  { r: 1620, base: 34, amp: 20, cells: 12, color: '#6b6244' },
+  { r: 1950, base: 140, amp: 80, cells: 10, color: '#6a5058' },
+  { r: 2320, base: 80, amp: 30, cells: 9, color: '#744f62' },
+  { r: 2750, base: 400, amp: 190, cells: 10, color: '#7a4c70' },
 ]
 export const HILL_SEGMENTS = 128
 /** The rides stand in the valley behind the first ridge, the skyline in the one behind the second. */
 const RIDE_RING = 1620
 const SKYLINE_RING = 2320
-/** Its colour is the sky's horizon; each band out reads a step paler. */
-export const HORIZON_FOG = { color: '#aab6c3', near: 350, far: 4200 }
+/** Its colour is the sky's horizon (`TitleHorizon`'s dome); each band out reads a step paler. */
+export const HORIZON_FOG = { color: '#f0a066', near: 350, far: 4200 }
 export const CAMERA_FAR = 3500
+/** Towards the low sun, just clear of the last ridge; the light and the lake's glint come from its side. */
+export const SUN_DIR = new THREE.Vector3(-20, 25, -100).normalize()
 
 function lattice(i: number, seed: number): number {
   let h = Math.imul(i, 374761393) + Math.imul(seed, 668265263)

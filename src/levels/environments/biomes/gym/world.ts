@@ -13,9 +13,11 @@ import { GYM_ENEMY_WARMUP } from '@/entities/enemies/gymEnemyAssets'
 import { MEDUSA_WARMUP } from '@/entities/bosses/medusaAssets'
 import { ambience } from './ambience'
 import { cues } from './cues'
+import { showstopper } from '@/effects/worldDeathStyles/gym'
 
 /** The gym world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
+  showstopper,
   biome: gym,
   enemies: { climber: Climber, rat: Rat, dustBunny: DustBunny, lanternfly: Lanternfly },
   bosses: { medusa: Medusa },
