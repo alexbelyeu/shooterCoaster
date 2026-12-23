@@ -54,60 +54,22 @@ export const STRIKE_WINDOW: ExposureWindow = {
 
 /**
  * The strike waits for the rider's aim (#1749): a windup holds while the tail is outside the middle `ndc` of the view or the
- * view turns faster than `turn` rad/s (`reperchS` off the middle, it burrows into the frame once); `maxS` keeps strikes coming.
+ * view turns faster than `turn` rad/s; `maxS` keeps strikes coming.
  */
-export const STRIKE_HOLD = { ndc: 0.5, turn: 0.35, reperchS: 0.5, maxS: 2 } as const
+export const STRIKE_HOLD = { ndc: 0.5, turn: 0.35, maxS: 2 } as const
 
-/** Where it plants its feet for a strike: [ahead, side] on the rider's look, side + to the right; `on` while planted. */
-export interface StrikePlant {
+/** Where it stands: [ahead, side] on the rider's look, side + to the right; `on` while it holds that spot. */
+export interface Stand {
   ahead: number
   side: number
   on: boolean
 }
 
-/** It steps this share of the way in from its side towards the rider's look as it plants. */
-export const PLANT_SIDE = 0.6
-
-/**
- * Plants it for a strike (#2176) where the windup found it (`x`, `z`), on the look (`lookX`, `lookZ`, unit, flat) of a rider
- * at `camX`, `camZ`, stepped `PLANT_SIDE` of the way in: held there on the look while it strikes, the struck tail stays in
- * the middle of the frame, where scuttling on to its slot beside the ride carried it to the edge in a second.
- */
-export function plantStrike(out: StrikePlant, camX: number, camZ: number, lookX: number, lookZ: number, x: number, z: number): void {
-  const dx = x - camX
-  const dz = z - camZ
-  out.ahead = dx * lookX + dz * lookZ
+/** The spot `stand` is for a rider at `camX`, `camZ` looking along `lookX`, `lookZ` now. */
+export function standAt(out: { x: number; z: number }, stand: Stand, camX: number, camZ: number, lookX: number, lookZ: number): void {
   // Right of a heading (fx, fz) is (−fz, fx).
-  out.side = (dz * lookX - dx * lookZ) * PLANT_SIDE
-  out.on = true
-}
-
-/** Where `plant` stands for a rider at `camX`, `camZ` looking along `lookX`, `lookZ` now. */
-export function plantedAt(out: { x: number; z: number }, plant: StrikePlant, camX: number, camZ: number, lookX: number, lookZ: number): void {
-  out.x = camX + lookX * plant.ahead - lookZ * plant.side
-  out.z = camZ + lookZ * plant.ahead + lookX * plant.side
-}
-
-/** The look this far off the eased heading (a cosine) is a loop's flip, not a turn: a planted strike lets go. */
-const LOOP_FLIP = 0.5
-const _planted = { x: 0, z: 0 }
-
-/**
- * Each frame of the fight on the sand: while it strikes (`strike`, its `strikeClock`; -1 with no fight), plants it where it
- * stands (`x`, `z`) at the strike's start and lays `perch` on the plant for the rider's look (`lookX`, `lookZ`) now. False
- * (and the plant let go) between strikes, on a loop's flip, or where the plant is on the track: its slots place it then.
- */
-export function holdPlant(plant: StrikePlant, perch: Perch, input: PerchInput, strike: number, lookX: number, lookZ: number, x: number, z: number): boolean {
-  if (!inWindow(STRIKE_WINDOW, strike) || lookX * input.forwardX + lookZ * input.forwardZ < LOOP_FLIP) {
-    plant.on = false
-    return false
-  }
-  if (!plant.on) plantStrike(plant, input.camera.x, input.camera.z, lookX, lookZ, x, z)
-  plantedAt(_planted, plant, input.camera.x, input.camera.z, lookX, lookZ)
-  if (!perchClear(input, _planted.x, _planted.z)) return false
-  perch.x = _planted.x
-  perch.z = _planted.z
-  return true
+  out.x = camX + lookX * stand.ahead - lookZ * stand.side
+  out.z = camZ + lookZ * stand.ahead + lookX * stand.side
 }
 
 /** The view's turn rate (rad/s), eased so one frame's jolt doesn't count. */
@@ -177,7 +139,7 @@ export interface PerchConfig {
   clearance: number
 }
 
-/** [ahead, side] of the rider in preference order, on either side: the track loops over most of the sand ahead. */
+/** For when no spot on the look is clear and seen: [ahead, side] of the rider in preference order, on either side. */
 export const PERCH: PerchConfig = {
   slots: [
     [900, 420],
@@ -194,15 +156,6 @@ export const PERCH: PerchConfig = {
   /** Body and legs; the claws and tail may reach past a tower. */
   footprint: 260,
   clearance: 45,
-}
-
-/** For the scuttle back into the frame (`pickSeenPerch`): `PERCH`'s slots, then farther ones for a view pitched up a lift,
- * where the nearer sand is under the frame (#937), and nearer ones in front of a dune that hides the
- * farther sand from a rider low in a valley (#1059: level 2's final lift). Never in `pickPerch`'s fallback: a normal fight
- * keeps to its own sand. */
-export const SEEN_PERCH: PerchConfig = {
-  ...PERCH,
-  slots: [...PERCH.slots, [1600, 420], [2000, 560], [2400, 700], [480, 300], [560, 160], [420, 460]],
 }
 
 interface Circle {
@@ -226,11 +179,6 @@ export interface PerchInput {
   avoid: readonly Circle[]
   /** When set, `pickPerch` prefers a slot the rider can see (the terrain between them clear) over a hidden one. */
   seen?: (x: number, z: number) => boolean
-}
-
-/** The perch is behind the rider's look (#937: a held far slot the ride has passed gives way to `pickPerch`). */
-export function perchBehind(perch: Perch, input: PerchInput): boolean {
-  return (perch.x - input.camera.x) * input.forwardX + (perch.z - input.camera.z) * input.forwardZ < 0
 }
 
 export function perchClear(input: PerchInput, x: number, z: number, config: PerchConfig = PERCH): boolean {
@@ -278,7 +226,7 @@ export function pickPerch(out: Perch, input: PerchInput, config: PerchConfig = P
 }
 
 /** Like `pickPerch`, but only a slot `input.seen` passes: false (and `out` unchanged) when none does. */
-export function pickSeenPerch(out: Perch, input: PerchInput, config: PerchConfig = SEEN_PERCH): boolean {
+export function pickSeenPerch(out: Perch, input: PerchInput, config: PerchConfig): boolean {
   return pickFrom(out, input, config, true)
 }
 
@@ -301,33 +249,40 @@ function pickFrom(out: Perch, input: PerchInput, config: PerchConfig, mustSee: b
   return false
 }
 
-/**
- * Where it stands in a narrow view (`isNarrow`, #2286: an upright phone has `PERCH`'s slots at its edges): `nearest` to
- * `farthest` ahead of the rider (`far` first), its open parts at most `off` of that from the look.
- */
-export const NARROW = {
-  nearest: 600,
+/** Where it may stand on the rider's look in one view: `far` ahead for choice, `side` apart across it, its open parts at most `off` from it (shares of the distance). */
+export interface StandView {
+  far: number
+  side: number
+  off: number
+}
+
+/** Where it stands on the rider's look (#2286, #2354), `nearest` to `farthest` ahead: the near sand is all a rider low in a valley sees. */
+export const STAND = {
+  nearest: 400,
   farthest: 1300,
   step: 100,
-  side: 0.08,
-  far: 1000,
-  off: 0.12,
+  /** It keeps up with the look this closely, s: at 1 the turns from 38 s swing it out of the middle (#2354). */
+  followTau: 0.25,
+  wide: { far: 800, side: 0.14, off: 0.3 },
+  narrow: { far: 1000, side: 0.08, off: 0.12 },
+  /** Under the sand (`PLOUGH`), only its stinger showing. */
+  plough: { far: 500, side: 0.08, off: 0.12 },
 } as const
 
 /**
  * Lays `perch` so that its open parts, (`openX`, `openZ`) off its body, stand in the middle of the look: at `stand` while
- * that is clear and they are seen, else at the spot nearest to it and to `best` ahead; false (and both unchanged) when there is none.
+ * that is clear and they are seen, else at the spot nearest to it and to `view.far` ahead; false (and both unchanged) when there is none.
  */
-export function standNarrow(stand: StrikePlant, perch: Perch, input: PerchInput, openX: number, openZ: number, best: number): boolean {
+export function standOnLook(stand: Stand, perch: Perch, input: PerchInput, openX: number, openZ: number, view: StandView): boolean {
   const { camera, forwardX, forwardZ } = input
   const lean = openZ * forwardX - openX * forwardZ
   let cost = Infinity
-  if (!stand.on || Math.abs(stand.side + lean) > NARROW.off * stand.ahead || !standsAt(input, stand, openX, openZ)) {
-    const from = stand.on ? stand.ahead : best
-    for (_spot.ahead = NARROW.nearest; _spot.ahead <= NARROW.farthest; _spot.ahead += NARROW.step) {
+  if (!stand.on || Math.abs(stand.side + lean) > view.off * stand.ahead || !standsAt(input, stand, openX, openZ)) {
+    const from = stand.on ? stand.ahead : view.far
+    for (_spot.ahead = STAND.nearest; _spot.ahead <= STAND.farthest; _spot.ahead += STAND.step) {
       for (let off = -3; off <= 3; off++) {
-        const c = Math.abs(_spot.ahead - from) + Math.abs(_spot.ahead - best) / 2 + Math.abs(off) * NARROW.step
-        _spot.side = off * NARROW.side * _spot.ahead - lean
+        const c = Math.abs(_spot.ahead - from) + Math.abs(_spot.ahead - view.far) / 2 + Math.abs(off) * STAND.step
+        _spot.side = off * view.side * _spot.ahead - lean
         if (c >= cost || !standsAt(input, _spot, openX, openZ)) continue
         cost = c
         stand.ahead = _spot.ahead
@@ -337,14 +292,14 @@ export function standNarrow(stand: StrikePlant, perch: Perch, input: PerchInput,
     }
     if (cost === Infinity) return false
   }
-  plantedAt(perch, stand, camera.x, camera.z, forwardX, forwardZ)
+  standAt(perch, stand, camera.x, camera.z, forwardX, forwardZ)
   return true
 }
 
-const _spot: StrikePlant = { ahead: 0, side: 0, on: true }
+const _spot: Stand = { ahead: 0, side: 0, on: true }
 
-function standsAt(input: PerchInput, spot: StrikePlant, openX: number, openZ: number): boolean {
-  plantedAt(_at, spot, input.camera.x, input.camera.z, input.forwardX, input.forwardZ)
+function standsAt(input: PerchInput, spot: Stand, openX: number, openZ: number): boolean {
+  standAt(_at, spot, input.camera.x, input.camera.z, input.forwardX, input.forwardZ)
   return perchClear(input, _at.x, _at.z) && (!input.seen || input.seen(_at.x + openX, _at.z + openZ))
 }
 

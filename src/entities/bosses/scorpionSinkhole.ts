@@ -9,6 +9,7 @@
  * the shipped track).
  */
 import { smooth } from './bossCycle.hot'
+import { SCORPION_RISE } from './scorpionMotion.hot'
 
 type XZ = { x: number; z: number }
 
@@ -44,6 +45,17 @@ export const HOLES = [
 /** Whether ground clutter at `p` stands clear of either funnel's mouth and lip, so nothing hangs over the hole when it opens. */
 export function offSinkhole(p: XZ): boolean {
   return HOLES.every((h) => Math.hypot(p.x - h.x, p.z - h.z) > SINKHOLE.radius + SINKHOLE.lip)
+}
+
+/**
+ * From its last claw and tail segment to the sinkhole (#2354) it ploughs through the sand ahead of the rider: `depth` under, so only
+ * its stinger cuts the surface, out of a furrow `height` high and `radius` round.
+ */
+export const PLOUGH = { depth: 105, height: 55, radius: 150 } as const
+
+/** How deep it is: `sunk` 0..1 of its burrow, `sinceDive` s after it dived for the sinkhole (< 0: not yet); `under` when it goes from hole to hole. */
+export function sinkDepth(sunk: number, sinceDive: number, under: boolean): number {
+  return sunk * (PLOUGH.depth + (SCORPION_RISE.depth - PLOUGH.depth) * (under ? 1 : smooth(sinceDive / SINKHOLE.diveS)))
 }
 
 /** Its fall (#2322), in seconds from the kill: thrown up whole out of the throat, `back` from the rider and
