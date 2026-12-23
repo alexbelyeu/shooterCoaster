@@ -6,6 +6,7 @@ import { BLIMP_PRIZE, BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, S
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
+import { ROC } from '@/entities/bosses/stormRocMotion.hot'
 import { COLONY_FLEES } from '@/entities/bosses/wyrmMotion.hot'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
@@ -115,7 +116,7 @@ describe('LevelRegistry', () => {
       ['level6', 'medusa', 3944],
       ['level7', 'helicopter', 3985],
       ['level8', 'templeGuardian', 3755],
-      ['level9', 'stormRoc', 3580],
+      ['level9', 'stormRoc', 3670],
       ['level10', 'mineWyrm', 4725],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
@@ -189,13 +190,17 @@ describe('LevelRegistry', () => {
     expect(level5.enemies.some((w) => w.type === 'infernalDrake')).toBe(true)
   })
 
-  it("the Kite Fortress launches its fight's pair of kite raiders once it is up", () => {
-    const launched = levels.flatMap((l) => l.enemies.filter((w) => w.releasedBy === ROC_LAUNCH.event).map((w) => ({ l, w })))
-    expect(launched).toHaveLength(1)
+  it('the Kite Fortress launches pairs of kite raiders once it is up: from its hangar, and off each sail as its lantern breaks (#2460)', () => {
+    const { event, crews } = ROC_LAUNCH
+    const events = [event, ...crews.map(([, crew]) => crew)] as string[]
+    const launched = levels.flatMap((l) => l.enemies.filter((w) => events.includes(w.releasedBy ?? '')).map((w) => ({ l, w })))
+    expect(launched.map(({ w }) => w.releasedBy)).toEqual([event, event, 'fortress:right', 'fortress:left'])
     for (const { l, w } of launched) {
       expect(l.boss?.type).toBe('stormRoc')
-      expect(w.type).toBe('kiteRaider')
+      expect([w.type, w.count]).toEqual(['kiteRaider', 2])
       expect(w.spawnDelay!).toBeGreaterThan(l.boss!.at)
+      // Let go behind it, so a weak point stays the nearer shot.
+      expect(w.formationOrigin!.ahead).toBeGreaterThan(ROC.ahead)
     }
   })
 

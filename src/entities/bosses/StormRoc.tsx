@@ -23,7 +23,7 @@ import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { weakPointHp, type WeakPointSpec } from './bossModel'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import { ROC_BOLT, ROC_LAYOUT, STORM_ROC } from './bossSpecs'
-import { ROC_LAUNCH } from './rocLaunch'
+import { ROC_LAUNCH, SLIPSTREAM } from './rocLaunch'
 import {
   ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_TAIL_GLOW_GEO, ROC_GEM_MAT,
   ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_ROCK_GEO, ROC_ROCK_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
@@ -72,7 +72,12 @@ const _carry: CarryState = { stage: 'none', k: 0, n: 0 }
 const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
 const TALON = new THREE.Vector3(...ROC_CARRY.talon)
 const _hangar = new THREE.Vector3()
-const LAUNCH: WaveRelease = { at: _hangar, extra: ROC_LAUNCH.extra }
+const LAUNCH: WaveRelease = { at: _hangar }
+
+function launch(root: THREE.Group, event: string, x: number, y: number, z: number) {
+  root.localToWorld(_hangar.set(x, y, z))
+  eventBus.emit(event, LAUNCH)
+}
 
 interface Bolt {
   id: string
@@ -135,8 +140,11 @@ export default function StormRoc(props: BossProps) {
   const arcs = useRef<THREE.InstancedMesh>(null)
   const bolts = useRef<THREE.InstancedMesh>(null)
   const rockMesh = useRef<THREE.Mesh>(null)
-  // Mounted once a run: the islands its last run carried off are back.
-  useEffect(putIslandsBack, [])
+  // Mounted once a run: the islands its last run carried off are back, and no raider flies in a slipstream left live by a run quit mid-fight.
+  useEffect(() => {
+    putIslandsBack()
+    SLIPSTREAM.live = false
+  }, [])
 
   const fight = useMemo(() => {
     let placed = false
@@ -294,6 +302,8 @@ export default function StormRoc(props: BossProps) {
       _anchor.y += _pose.dy
 
       root.position.copy(_anchor)
+      SLIPSTREAM.at.lerp(_anchor, placed ? 1 - Math.exp(-dt / SLIPSTREAM.tau) : 1)
+      SLIPSTREAM.live = fighting
       if (!placed) {
         root.rotation.order = 'YXZ'
         placed = true
@@ -317,8 +327,8 @@ export default function StormRoc(props: BossProps) {
       root.updateMatrixWorld(true)
       if (fighting && age >= nextLaunch) {
         nextLaunch = age + ROC_LAUNCH.everyS
-        root.localToWorld(_hangar.fromArray(ROC_LAUNCH.hangar))
-        eventBus.emit(ROC_LAUNCH.event, LAUNCH)
+        launch(root, ROC_LAUNCH.event, ...ROC_LAUNCH.hangar)
+        for (const [lantern, event, side] of ROC_LAUNCH.crews) if (weakPointHp(state, lantern) <= 0) launch(root, event, side * ROC_LAYOUT.wingGem[0], 0, 0)
       }
 
       const gusting = fighting && flight.move === 'gust'
