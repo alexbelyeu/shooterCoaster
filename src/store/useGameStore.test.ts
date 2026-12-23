@@ -426,12 +426,12 @@ describe('boss rush (#1011)', () => {
     expect(store().bossRushBest).toEqual({ seconds: 500, stages: rushKey(stages) })
   })
 
-  it('opens once every level has 3 stars and stays open, saved, until the data is cleared (#1221)', () => {
+  it('opens once every level has a star and stays open, saved, until the data is cleared (#1221)', () => {
     const levels = getAllLevels()
-    for (const l of levels.slice(0, -1)) store().saveScore(entry(l.id, 500, 3))
+    for (const l of levels.slice(0, -1)) store().saveScore(entry(l.id, 500, 1))
     expect(store().bossRushUnlocked).toBe(false)
-    store().saveScore(entry(levels[levels.length - 1].id, 500, 3))
-    expect(store().bossRushUnlocked).toBe(true)
+    store().saveScore(entry(levels[levels.length - 1].id, 500, 1))
+    expect(store()).toMatchObject({ bossRushUnlocked: true, grandTourUnlocked: false })
     expect(JSON.parse(memoryStorage.getItem('shootercoaster-scores')!).state.bossRushUnlocked).toBe(true)
     // A level added later has no stars: the stars alone would lock the rush again, the flag keeps it open.
     useGameStore.setState({ savedScores: { ...store().savedScores, [levels[0].id]: entry(levels[0].id, 500, 0) } })
@@ -451,9 +451,54 @@ describe('boss rush (#1011)', () => {
   })
 })
 
+describe('the modes a save keeps open (#2356)', () => {
+  const load = async (state: object) => {
+    memoryStorage.setItem('shootercoaster-scores', JSON.stringify({ state, version: 0 }))
+    await useGameStore.persist.rehydrate()
+    return [store().bossRushUnlocked, store().grandTourUnlocked]
+  }
+  const everywhere = (stars: number) => Object.fromEntries(getAllLevels().map((l) => [l.id, entry(l.id, 500, stars)]))
+
+  it("an old save's one flag, or a best from any version, keeps both", async () => {
+    expect(await load({ bossRushUnlocked: true })).toEqual([true, true])
+    expect(await load({ bossRushUnlocked: true, savedScores: everywhere(1) })).toEqual([true, true])
+    expect(await load({ bossRushBest: 95 })).toEqual([true, true])
+    expect(await load({ bossRushBest: { seconds: 95, stages: 'level1' } })).toEqual([true, true])
+    expect(await load({ savedScores: everywhere(3) })).toEqual([true, true])
+  })
+
+  it("an old save's stars open what they reach under the new rules", async () => {
+    expect(await load({ bossRushUnlocked: false, savedScores: everywhere(1) })).toEqual([true, false])
+    expect(await load({ bossRushUnlocked: false, savedScores: everywhere(2) })).toEqual([true, true])
+  })
+
+  it('a new save keeps each on its own, whatever the stars say now', async () => {
+    expect(await load({ bossRushUnlocked: true, grandTourUnlocked: false })).toEqual([true, false])
+    expect(await load({ bossRushUnlocked: true, grandTourUnlocked: true })).toEqual([true, true])
+  })
+})
+
 describe('grand tour (#1299)', () => {
   const stages = tourStages(getAllLevels())
   const last = stages.length - 1
+
+  it('opens once every level has two stars and stays open, saved, until the data is cleared (#2356)', () => {
+    const levels = getAllLevels()
+    for (const l of levels) store().saveScore(entry(l.id, 500, l === levels[0] ? 1 : 2))
+    expect(store()).toMatchObject({ bossRushUnlocked: true, grandTourUnlocked: false })
+    store().saveScore(entry(levels[0].id, 900, 2))
+    expect(JSON.parse(memoryStorage.getItem('shootercoaster-scores')!).state.grandTourUnlocked).toBe(true)
+    useGameStore.setState({ savedScores: { ...store().savedScores, [levels[0].id]: entry(levels[0].id, 500, 0) } })
+    store().saveScore(entry(levels[1].id, 900, 2))
+    expect(store().grandTourUnlocked).toBe(true)
+    store().clearLocalData()
+    expect(store().grandTourUnlocked).toBe(false)
+  })
+
+  it('starts from its first world by name (#2356)', () => {
+    store().startMode('grandTour', 'results')
+    expect(store()).toMatchObject({ currentLevel: stages[0].levelId, runMode: GRAND_TOUR, runFrom: 'results', skipIntro: false })
+  })
 
   it('starts the first world from the station with its intro, by day, outside the campaign', () => {
     store().startRun('level2', { seed: 1 })
@@ -654,7 +699,7 @@ describe('saveScore', () => {
     store().addScore(42)
     store().saveScore(entry('level1', 500, 1))
     const persisted = JSON.parse(memoryStorage.getItem('shootercoaster-scores')!)
-    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'lastLevel', 'bossRushBest', 'bossRushUnlocked', 'grandTourBest'])
+    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'lastLevel', 'bossRushBest', 'bossRushUnlocked', 'grandTourUnlocked', 'grandTourBest'])
     expect(persisted.state.savedScores.level1.score).toBe(500)
   })
 })

@@ -31,6 +31,12 @@ const STAGE = { title: 0, count: 1, star: 2, stats: 5, done: 6 } as const
 const STAGE_AT_MS = [0, 350, 1700, 2050, 2400, 2800, 3500]
 const NO_BOARD: LeaderboardEntry[] = []
 
+/** The modes a run's stars can open (#2356): the store's kept flag, and the results' line and plate for it. */
+const MODES = [
+  { mode: 'bossRush', flag: 'bossRushUnlocked', line: 'A star on every ride. The Boss Rush is open.', play: 'Play Boss Rush' },
+  { mode: 'grandTour', flag: 'grandTourUnlocked', line: 'Two stars on every ride. The Grand Tour is open.', play: 'Play Grand Tour' },
+] as const
+
 /** The finished run, read once on mount so a Replay / Next during the exit fade doesn't repaint it. */
 function snapshotRun() {
   const s = useGameStore.getState()
@@ -80,6 +86,7 @@ export default function ResultsScreen() {
   const saved = useRef(false)
   const board = useGameStore((s) => (run.levelId ? s.leaderboards[run.levelId] : undefined)) ?? NO_BOARD
   const [rank, setRank] = useState<number | null>(null)
+  const [opened, setOpened] = useState<readonly (typeof MODES)[number][]>([])
   const [initials, setInitials] = useState<InitialsState | null>(null)
   const [online] = useState(worldBoard)
   const [world, setWorld] = useState<{ board: LeaderboardEntry[]; rank: number | null } | null>(null)
@@ -112,7 +119,7 @@ export default function ResultsScreen() {
   const enterTo = nextLevel === null ? 'levels' : nextOpen ? 'next' : 'replay'
 
   /** Once only, and the reveal stops: the screen lingers through its exit fade, over the next run's countdown. */
-  function leave(to: 'levels' | 'replay' | 'next') {
+  function leave(to: 'levels' | 'replay' | 'next' | (typeof MODES)[number]['mode']) {
     if (left.current) return
     left.current = true
     // A chunk failed mid-session (#823, #888): the next screen loads fresh, its sign-off sent first.
@@ -123,6 +130,7 @@ export default function ResultsScreen() {
     const store = useGameStore.getState()
     if (to === 'replay') store.restartRun('results')
     else if (to === 'next' && nextLevel) store.startRun(nextLevel, { from: 'results' })
+    else if (to === 'bossRush' || to === 'grandTour') store.startMode(to, 'results')
     else store.setPhase('levelSelect')
   }
 
@@ -140,6 +148,8 @@ export default function ResultsScreen() {
       bestCombo: run.bestCombo,
     }
     store.saveRunResult(entry)
+    const now = useGameStore.getState()
+    setOpened(MODES.filter((m) => now[m.flag] && !store[m.flag]))
     if (run.medals.length > 0) store.saveMedals(config.id, run.medals)
     const show = (top: OnlineEntry[], rank: number | null) => {
       if (!left.current) setWorld({ board: worldRows(top, config.maxScore, config.starThresholds), rank })
@@ -349,6 +359,14 @@ export default function ResultsScreen() {
             </ul>
 
             <div className="results-actions" data-shown={done}>
+              {opened.map((m) => (
+                <div key={m.mode} className="results-opened" data-opened={m.mode}>
+                  <p>{m.line}</p>
+                  <button className="fair-plate" aria-label={m.play} onClick={() => leave(m.mode)}>
+                    Play
+                  </button>
+                </div>
+              ))}
               {go && (
                 <button ref={nextRef} className="fair-plate fair-go" onClick={() => leave(go.to)}>
                   {go.label}

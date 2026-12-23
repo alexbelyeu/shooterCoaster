@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
-import { BOSS_RUSH, GRAND_TOUR, useGameStore } from '@/store/useGameStore'
+import { useGameStore } from '@/store/useGameStore'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { formatRushTime } from '@/levels/bossRush'
 import type { BiomeType } from '@/types/level'
@@ -69,6 +69,7 @@ function useUtcDayKey(): string {
 
 export default function LevelSelectScreen() {
   const startRun = useGameStore((s) => s.startRun)
+  const startMode = useGameStore((s) => s.startMode)
   const setPhase = useGameStore((s) => s.setPhase)
   const savedScores = useGameStore((s) => s.savedScores)
   const leaderboards = useGameStore((s) => s.leaderboards)
@@ -99,9 +100,10 @@ export default function LevelSelectScreen() {
     [savedScores, bossRushUnlocked, bossRushBest],
   )
   const grandTourBest = useGameStore((s) => s.grandTourBest)
+  const grandTourUnlocked = useGameStore((s) => s.grandTourUnlocked)
   const tour = useMemo(
-    () => buildTourCard(getAllLevels(), (id) => savedScores[id]?.stars ?? 0, { unlocked: bossRushUnlocked, best: grandTourBest }),
-    [savedScores, bossRushUnlocked, grandTourBest],
+    () => buildTourCard(getAllLevels(), (id) => savedScores[id]?.stars ?? 0, { unlocked: grandTourUnlocked, best: grandTourBest }),
+    [savedScores, grandTourUnlocked, grandTourBest],
   )
 
   const [launching, setLaunching] = useState<string | null>(null)
@@ -157,12 +159,12 @@ export default function LevelSelectScreen() {
       return
     }
     if (i === rushIndex) {
-      if (rush.unlocked) launch('bossRush', () => startRun(rush.first, { mode: BOSS_RUSH }))
+      if (rush.unlocked) launch('bossRush', () => startMode('bossRush', 'select'))
       else deny(i)
       return
     }
     if (i === tourIndex) {
-      if (tour.unlocked) launch('grandTour', () => startRun(tour.first, { mode: GRAND_TOUR }))
+      if (tour.unlocked) launch('grandTour', () => startMode('grandTour', 'select'))
       else deny(i)
       return
     }
@@ -438,11 +440,13 @@ interface ModeTicketProps extends TicketButtonProps {
   desc: string
   biome: BiomeType
   unlocked: boolean
+  /** What the locked ticket waits on. */
+  opens: string
   bestLine: string
 }
 
-/** A mode the stars open: the Daily Run's ticket, shut until every level has its three stars. */
-function ModeTicket({ kind, title, count, desc, biome, unlocked, bestLine, ref, focused, selected, onFocus, onClick }: ModeTicketProps) {
+/** A mode the stars open: the Daily Run's ticket, shut until every level has as many as the mode asks. */
+function ModeTicket({ kind, title, count, desc, biome, unlocked, opens, bestLine, ref, focused, selected, onFocus, onClick }: ModeTicketProps) {
   return (
     <button
       ref={ref}
@@ -451,7 +455,7 @@ function ModeTicket({ kind, title, count, desc, biome, unlocked, bestLine, ref, 
       {...{ [`data-${kind}`]: unlocked ? 'open' : 'locked' }}
       tabIndex={focused ? 0 : -1}
       aria-disabled={!unlocked}
-      aria-label={unlocked ? `${title}: ${desc}. ${bestLine}` : `${title}: locked, earn 3 stars on every level`}
+      aria-label={unlocked ? `${title}: ${desc}. ${bestLine}` : `${title}: locked. ${opens}`}
       onFocus={onFocus}
       onClick={onClick}
     >
@@ -470,7 +474,7 @@ function ModeTicket({ kind, title, count, desc, biome, unlocked, bestLine, ref, 
               </span>
             </>
           ) : (
-            <span className="level-card-locked-hint">3★ on every level opens it</span>
+            <span className="level-card-locked-hint">{opens}</span>
           )}
         </span>
       </span>
@@ -479,7 +483,7 @@ function ModeTicket({ kind, title, count, desc, biome, unlocked, bestLine, ref, 
 }
 
 /** Boss Rush (#1011): every boss back to back against the clock. */
-function RushCardButton({ bosses, best, ...rest }: TicketButtonProps & Omit<RushCard, 'first'>) {
+function RushCardButton({ bosses, best, ...rest }: TicketButtonProps & RushCard) {
   return (
     <ModeTicket
       {...rest}
@@ -493,7 +497,7 @@ function RushCardButton({ bosses, best, ...rest }: TicketButtonProps & Omit<Rush
 }
 
 /** The Grand Tour (#1299): every world's ride back to back on one score. */
-function TourCardButton({ worlds, best, ...rest }: TicketButtonProps & Omit<TourCard, 'first'>) {
+function TourCardButton({ worlds, best, ...rest }: TicketButtonProps & TourCard) {
   return (
     <ModeTicket
       {...rest}
