@@ -60,6 +60,13 @@ export function keyLabel(key: string): string {
   return key === 'Escape' ? 'Esc' : key === ' ' ? 'Space' : key.toUpperCase()
 }
 
+/** The standard mapping's names for the bindable buttons, by index (one per `BINDABLE_PAD_BUTTONS`). */
+const PAD_LABELS: readonly string[] = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'LS', 'RS']
+
+export function padLabel(button: number): string {
+  return PAD_LABELS[button]
+}
+
 export const BINDINGS_STORAGE_KEY = 'shootercoaster-bindings'
 
 /** Every action bound, to a key it may hold (its default, or a bindable one), and no two actions sharing one. */

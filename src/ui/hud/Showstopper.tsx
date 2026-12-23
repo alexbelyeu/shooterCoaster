@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { bindings, keyLabel } from '@/input/bindings'
+import { bindings, keyLabel, padLabel } from '@/input/bindings'
 import { pullShowstopper } from '@/input/showstopperTrigger'
 import { padConnected } from '@/input/gamepadInput'
 import { useGameStore } from '@/store/useGameStore'
@@ -8,7 +8,7 @@ import { touchFirst } from '@/ui/touchFirst'
 
 function howTo(): string {
   if (touchFirst()) return 'You’ve earned a Showstopper! Tap the rocket.'
-  return `You’ve earned a Showstopper! ${padConnected() ? 'Right bumper' : `Right-click or ${keyLabel(bindings().keys.showstopper)}`} sets it off.`
+  return `You’ve earned a Showstopper! ${padConnected() ? padLabel(bindings().pad.showstopper) : `Right-click or ${keyLabel(bindings().keys.showstopper)}`} sets it off.`
 }
 
 /**
