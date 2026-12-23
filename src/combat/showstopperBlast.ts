@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
-import { layer, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_DEATH_STYLE, layer, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { FIREWORK_BURST_EVENT } from '@/effects/fireworkEvents'
 import { getCollisionTargets, processHit, type CollisionTarget } from './CollisionManager'
@@ -13,15 +13,14 @@ import { BLAST_RADIUS, blastHits, inBlast } from './showstopper'
 const SPREAD = 50
 const TRAUMA = 0.7
 const TRAUMA_MS = 320
-/** How far ahead the fireworks open: at the nearest target hit, within these; at `EMPTY` with none. */
+/** How far ahead the fireworks open: at the nearest target hit, within these. */
 const NEAREST = 90
-const FARTHEST = 320
-const EMPTY = 220
+const FARTHEST = 260
 
 /** Two of the pool's bursts: a gilt shell of sparks as wide as the blast, and coloured stars inside it. No flash. */
 const BURSTS: readonly DeathStyle[] = [
   layer({ shape: 'spark', count: 48, colors: ['#ffcc55', '#ffaa00', '#ff7a2e'], glow: 2, speed: [280, 310], drag: 6, gravity: 12, size: 2.6, hold: 0.5 }),
-  layer({ shape: 'confetti', count: 48, colors: ['#ff4444', '#4488ff', '#44cc44', '#ff44ff', '#ffcc55'], glow: 1.4, speed: [60, 260], drag: 6, gravity: 24, size: 3.4, spin: 9, hold: 0.6 }),
+  layer({ shape: 'confetti', count: 48, colors: BOSS_DEFEAT_DEATH_STYLE.layers[0].colors, glow: 1.4, speed: [60, 260], drag: 6, gravity: 24, size: 3.4, spin: 9, hold: 0.6 }),
 ].map((l) => ({ layers: [l], lifetime: 1.3, scale: 1, lift: 0, flash: 0, flashColor: '#ffcc55', sound: 'pop', name: 'showstopper' }))
 
 const _p = new THREE.Vector3()
@@ -48,8 +47,7 @@ export function fireShowstopper(x: number, y: number, camera: THREE.Camera): boo
   useGameStore.setState({ showstopper: false })
 
   const targets = blastTargets(x, y, camera)
-  const nearest = Math.min(...targets.map((t) => t.getPosition().distanceTo(camera.position)), targets.length > 0 ? FARTHEST : EMPTY)
-  const distance = Math.max(NEAREST, nearest)
+  const distance = Math.max(NEAREST, Math.min(FARTHEST, ...targets.map((t) => t.getPosition().distanceTo(camera.position))))
   const at = new THREE.Vector3(x, y, 0.5).unproject(camera).sub(camera.position).setLength(distance).add(camera.position)
   const scale = (distance * BLAST_RADIUS) / camera.projectionMatrix.elements[5] / SPREAD
   for (const burst of BURSTS) getExplosionPool()?.explode(at, scaleDeathStyle(burst, scale))

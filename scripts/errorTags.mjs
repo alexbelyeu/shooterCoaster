@@ -18,8 +18,8 @@ export function tagThrows(code, file) {
 
 /** three's files whose misuse messages builds shorten (`shortThreeErrors`). */
 export const THREE_FILES = /\/node_modules\/three\/(build\/three\.(core|module)|examples\/jsm\/utils\/BufferGeometryUtils)\.js$/
-/** A logged message of plain strings and names, one line, and at most one value after it. */
-const LOGGED = /console\.error\( *(['"])(THREE\.[^\s'"]+(?: \.\w+\(\))?)(?:(?!\1).)*\1(?: \+ (?:[\w.]+|'[^']*'))*(?:, *[\w.]+)? *\)/g
+/** A logged message of plain strings and names, and at most one value after it. */
+const LOGGED = /console\.error\(\s*(['"])(THREE\.[^\s'"]+(?: \.\w+\(\))?|blur direction)(?:\\.|(?!\1).)*\1(?: \+ (?:[\w.]+|'[^']*'))*(?:, *[\w.]+)?\s*\)/g
 
 /**
  * three's `console.error('THREE.Object3D.add: object not an instance of …')` keeps only who complains (#2353): the prose

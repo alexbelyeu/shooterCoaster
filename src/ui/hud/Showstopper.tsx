@@ -5,8 +5,6 @@ import { useGameStore } from '@/store/useGameStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { touchFirst } from '@/ui/touchFirst'
 
-const HINT_MS = 4000
-
 function howTo(): string {
   if (touchFirst()) return 'You’ve earned a Showstopper! Tap the rocket.'
   return `You’ve earned a Showstopper! ${padConnected() ? 'Right bumper' : 'Right-click or Space'} sets it off.`
@@ -24,11 +22,7 @@ export default function Showstopper() {
     if (!loaded || useSettingsStore.getState().showstopperHintSeen) return
     useSettingsStore.setState({ showstopperHintSeen: true })
     setHint(true)
-    const t = setTimeout(() => setHint(false), HINT_MS)
-    return () => {
-      clearTimeout(t)
-      setHint(false)
-    }
+    return () => setHint(false)
   }, [loaded])
 
   if (!loaded) return null

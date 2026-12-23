@@ -894,7 +894,11 @@ canvas {
   transform: rotate(35deg) scale(0.8);
 }
 
-.hud-showstopper-hint { color: var(--fair-cream); }
+.hud-showstopper-hint {
+  color: var(--fair-cream);
+  /* up for four seconds, or until it is fired */
+  animation: hud-fade-in 0.25s ease-out, hud-fade-in 0.25s ease-in 4s reverse forwards;
+}
 
 @media (pointer: coarse) {
   .hud-showstopper {
@@ -3370,6 +3374,9 @@ canvas {
   .settings-groups:has(.settings-binds) > :is(:nth-child(3), .settings-group--controls) {
     break-before: column;
   }
+
+  /* Eight rows with their plates' edges close to touching. */
+  .settings-groups .settings-binds { row-gap: 1px; }
 }
 
 /* Phone portrait (#1936): a tighter board, so the whole card fits 390x844 from title to Back. */
