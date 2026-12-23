@@ -43,12 +43,12 @@ export function roundTo(v: number, digits: number): number {
   return Math.round(v * scale) / scale + 0
 }
 
-/** Every number in `value` to 6 significant digits, float dust (`-1.11e-16`) to 0: full doubles cost the startup JS ~2 KB gz
+/** Every number in `value` to `digits` significant digits, float dust (`-1.11e-16`) to 0: full doubles cost the startup JS ~2 KB gz
  * a ride. For a ride's settings (zones, beats, tunnels) and anything else it ships beside its control points. */
-export function roundNumbers<T>(value: T): T {
+export function roundNumbers<T>(value: T, digits = 6): T {
   return JSON.parse(
     JSON.stringify(value, (_key, v: unknown) =>
-      typeof v === 'number' ? Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(6)) + 0 : v,
+      typeof v === 'number' ? Number((Math.abs(v) < 1e-9 ? 0 : v).toPrecision(digits)) + 0 : v,
     ),
   ) as T
 }
