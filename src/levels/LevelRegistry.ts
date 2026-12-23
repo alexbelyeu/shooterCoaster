@@ -71,8 +71,7 @@ const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, we
 const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSpread: 7, weight: 1 } as const
 const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -200, up: 80 } } as const
 const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
-/** Level 8's run-up to it (#2289): Vs over the rails ahead, near enough to hold the view round the helix, and (The Flock,
- *  #2421) to come up under the strangler fig's first storey of leaves. */
+/** Level 8's run-up to it (#2289): Vs over the rails ahead, near enough to hold the view round the helix. */
 const HELIX_TOUCANS = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 350, side: 0, up: 60 }, formationSpread: 4 } as const
 /** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
  *  well under the track, over the drop, gliding there spread wide. */
@@ -658,7 +657,7 @@ const LEVELS: LevelConfig[] = [
     mechanics: { overgrowth: true, sluice: true, ropeBridge: true },
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider (0 s the station, 2 s the turn onto the lift,
-    // 5 s the lift, out of the strangler fig's first storey (#2421), 10 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
+    // 5.5 s the lift, out of the strangler fig's first storey (#2421), 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
     // (`TOUCAN_FLEE`, ~3 s after the rider sees it), every wave spread wide and bigger than the model player can clear
     // (#1059); the Whole Jungle's ring is spread 5, not 3: with the slower finale (#1419) the pacing step's bunching p90 read 3; the first two Vs are two groups, the second further on, so they hold until the next wave shows (#1183).
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
@@ -680,9 +679,9 @@ const LEVELS: LevelConfig[] = [
         // Half the first flock near, in the sky either side of the wave's sign: the trees hide most of a V from the platform (#2297).
         { type: 'toucan', count: 6, waveLabel: 'Toucans!', formation: 'line', formationOrigin: { ahead: 460, side: 0, up: 130 }, formationSpread: 1.8, weight: 0.01 },
         { type: 'toucan', count: 6, formation: 'v', formationSpread: 2.5, weight: 1.99 },
-        { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 3 },
-        { ...HELIX_TOUCANS, count: 12, waveLabel: 'The Flock!', weight: 5, carriers: 2 },
-        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 6 },
+        { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 3.5 },
+        { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5.5, carriers: 2 },
+        { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 5 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 2 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 2 },
         { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 3, weight: 1 },
