@@ -47,7 +47,7 @@ const GONDOLA_HALF = 62
 const BALLOON_HALF = [54, 76] as const
 const FIN = 99
 
-/** Local [x, y, z] triplets of its low points: its bunting never hang under these, nose down as it falls included. */
+/** Local [x, y, z] triplets of its low points: its bunting never hangs under these, nose down as it falls included. */
 const HULL_POINTS: number[] = []
 for (const x of [hullX - hullRx, hullX - 150, hullX - 80, hullX, hullX + 80, hullX + 150, hullX + hullRx]) HULL_POINTS.push(x, -blimpHullRadius(x), 0)
 HULL_POINTS.push(hullX, KEEL, 0)
