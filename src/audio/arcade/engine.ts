@@ -696,6 +696,10 @@ let fireVariant = 0
 
 const UI_SOUNDS: Record<UiSound, ArcadeSoundId> = { select: 'uiSelect', back: 'uiBack', launch: 'uiLaunch', whoosh: 'uiWhoosh' }
 
+/** The engine's plain one-shots: `once` at the rider, `placed` where the thing is. */
+const once = (id: ArcadeSoundId) => () => void play(id)
+const placed = (id: ArcadeSoundId) => (at: Placement | null) => void play(id, 0, 0, 1, 0, at)
+
 export const arcadeSfx: SfxEngine = {
   prepare,
   fire(auto, sound = 'blaster') {
@@ -707,15 +711,16 @@ export const arcadeSfx: SfxEngine = {
     fireVariant = (fireVariant + 1) % 2
     play('fire', 0, fireVariant, 0.96 + Math.random() * 0.08, db, null)
   },
-  pickup: () => void play('pickup'),
+  pickup: once('pickup'),
+  prize: once('prize'),
   hit: (combo, at) => void (inBlast() || play('hit', 0, 0, hitRate(combo) * (0.97 + Math.random() * 0.06), 0, at)),
   kill: (combo, sound, at) => playKill(`kill.${sound}`, combo, at),
   bossPart: (combo, partId, at) => {
     if (partId.startsWith('balloon')) playImpact('goldenBalloon', 1, 0, at)
     else playKill('kill.crunch', combo, at)
   },
-  comboBreak: () => void play('comboBreak'),
-  penalty: (at) => void play('penalty', 0, 0, 1, 0, at),
+  comboBreak: once('comboBreak'),
+  penalty: placed('penalty'),
   frenzy: () => playOnBeat('frenzy'),
   frenzyLift: setLift,
   waveIncoming: () => playOnBeat('waveTell'),
@@ -742,8 +747,8 @@ export const arcadeSfx: SfxEngine = {
     for (let i = 1; i < WHISTLE_LENGTHS_S.length; i++) if (Math.abs(WHISTLE_LENGTHS_S[i] - s) < Math.abs(WHISTLE_LENGTHS_S[v] - s)) v = i
     play('fireworkWhistle', 0, v, WHISTLE_LENGTHS_S[v] / s)
   },
-  fireworkPop: () => void play('fireworkPop'),
-  shutter: () => void play('shutter'),
+  fireworkPop: once('fireworkPop'),
+  shutter: once('shutter'),
   starChime: (index) => void play(index <= 0 ? 'star1' : index === 1 ? 'star2' : 'star3'),
   ui: (sound) => void play(UI_SOUNDS[sound]),
   countdown: (go) => void play(go ? 'countGo' : 'countReady'),
@@ -751,30 +756,30 @@ export const arcadeSfx: SfxEngine = {
   chain: setChain,
   ambience: setAmbience,
   maelstrom: setMaelstrom,
-  rideLaunch: () => void play('rideLaunch'),
-  trackSwitch: () => void play('trackSwitch'),
-  duneSlip: (at) => void play('duneSlip', 0, 0, 1, 0, at),
+  rideLaunch: once('rideLaunch'),
+  trackSwitch: once('trackSwitch'),
+  duneSlip: placed('duneSlip'),
   striker: (puck, at) => void play('strikerThunk', 0, 0, strikerRate(puck), 0, at),
-  bell: (at) => void play('bellClang', 0, 0, 1, 0, at),
-  whaleSong: (at) => void play('whaleSong', 0, 0, 1, 0, at),
-  whaleRam: (at) => void play('whaleRam', 0, 0, 1, 0, at),
-  ropeBite: (at) => void play('ropeBite', 0, 0, 1, 0, at),
-  cheer: (at) => void play('cheer', 0, 0, 1, 0, at),
-  fireBell: () => void play('fireBell'),
+  bell: placed('bellClang'),
+  whaleSong: placed('whaleSong'),
+  whaleRam: placed('whaleRam'),
+  ropeBite: placed('ropeBite'),
+  cheer: placed('cheer'),
+  fireBell: once('fireBell'),
   rain: setRain,
-  barkerCall: () => void play('barkerBell'),
-  templeHorn: (at) => void play('templeHorn', 0, 0, 1, 0, at),
-  cloudTear: () => void play('cloudTear'),
-  echoPing: () => void play('echoPing'),
-  shiftBell: () => void play('shiftBell'),
-  stampPound: () => void play('stampPound'),
-  geodeHum: (at) => void play('geodeHum', 0, 0, 1, 0, at),
-  geodeSing: (at) => void play('geodeSing', 0, 0, 1, 0, at),
-  iceBreak: (at) => void play('iceBreak', 0, 0, 1, 0, at),
-  rogueWave: () => void play('rogueWave'),
-  overflowRumble: () => void play('overflowRumble'),
+  barkerCall: once('barkerBell'),
+  templeHorn: placed('templeHorn'),
+  cloudTear: once('cloudTear'),
+  echoPing: once('echoPing'),
+  shiftBell: once('shiftBell'),
+  stampPound: once('stampPound'),
+  geodeHum: placed('geodeHum'),
+  geodeSing: placed('geodeSing'),
+  iceBreak: placed('iceBreak'),
+  rogueWave: once('rogueWave'),
+  overflowRumble: once('overflowRumble'),
   jellyCharge: (charge: number) => void play('jellyCharge', 0, charge > 1 ? 1 : 0),
-  jellyPop: () => void play('jellyPop'),
+  jellyPop: once('jellyPop'),
   tow: (cue, at) => void play(TOW_SOUNDS[cue][0], 0, TOW_SOUNDS[cue][1], 1, 0, at),
   towStrain: setStrain,
   nodeCount: () => graphNodes,

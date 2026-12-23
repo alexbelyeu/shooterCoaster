@@ -10,16 +10,16 @@ const files = [
   // themes/ holds only a listening round's options, and git drops it when it is empty
   ...(fs.existsSync(path.join(SCORES, 'themes')) ? fs.readdirSync(path.join(SCORES, 'themes')).map((f) => `themes/${f}`) : []),
 ]
-// Line numbers only label errors
-const comparable = (text: string) => JSON.stringify(compile(text), (key, value) => (key === 'ln' ? undefined : value))
+// Line numbers only label errors, the title only a render's event
+const comparable = (text: string) => JSON.stringify(compile(text), (key, value) => (key === 'ln' || key === 'title' ? undefined : value))
 
 describe('stripScrim', () => {
-  it('drops comments, the about and composer lines and empty lines, keeping a sharp note', () => {
-    expect(stripScrim('title T\ncomposer Me\nby Me\nabout prose # here\n\n# a note\nlead | C#4 D # trailing\n  bass | C2')).toBe('title T\nlead|C#4 D\nbass|C2')
+  it('drops comments, the title, about and composer lines and empty lines, keeping a sharp note', () => {
+    expect(stripScrim('title T\ncomposer Me\nby Me\nabout prose # here\n\n# a note\nlead | C#4 D # trailing\n  bass | C2')).toBe('lead|C#4 D\nbass|C2')
   })
 
   it('collapses spacing and keeps a voice named about', () => {
-    expect(stripScrim('voice lead   square  vol=0.6 # loud\nabout | C4 |\n')).toBe('voice lead square vol=0.6\nabout|C4|')
+    expect(stripScrim('voice lead   square  vol=0.6 # loud\nabout | C4 |\n')).toBe('voice lead square vol=.6\nabout|C4|')
   })
 
   it.each(files)('%s compiles to the same song stripped', (file) => {

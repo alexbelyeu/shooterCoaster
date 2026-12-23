@@ -1,0 +1,280 @@
+{
+  "name": "mix-level5-gun",
+  "kind": "mix",
+  "request": {
+    "kind": "mix",
+    "level": "level5",
+    "seconds": 12,
+    "boss": false,
+    "showstopper": false,
+    "gun": true
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "level5 music + wind"
+    },
+    {
+      "t": 1,
+      "name": "prize ring taken, its autofire starts (held trigger)"
+    },
+    {
+      "t": 1.6,
+      "name": "kills every 0.75 s, combo climbing"
+    },
+    {
+      "t": 1.68,
+      "name": "kill 1"
+    },
+    {
+      "t": 2.43,
+      "name": "kill 2"
+    },
+    {
+      "t": 3.18,
+      "name": "kill 3"
+    },
+    {
+      "t": 3.93,
+      "name": "kill 4"
+    },
+    {
+      "t": 4,
+      "name": "wave tell"
+    },
+    {
+      "t": 4.68,
+      "name": "kill 5"
+    },
+    {
+      "t": 5.43,
+      "name": "kill 6"
+    },
+    {
+      "t": 6.18,
+      "name": "kill 7"
+    },
+    {
+      "t": 6.93,
+      "name": "kill 8"
+    },
+    {
+      "t": 7.68,
+      "name": "kill 9"
+    },
+    {
+      "t": 8.43,
+      "name": "kill 10"
+    },
+    {
+      "t": 9.18,
+      "name": "kill 11"
+    },
+    {
+      "t": 9.93,
+      "name": "kill 12"
+    },
+    {
+      "t": 10.68,
+      "name": "kill 13"
+    },
+    {
+      "t": 11.43,
+      "name": "kill 14"
+    }
+  ],
+  "seams": [],
+  "bar": null,
+  "metrics": {
+    "seconds": 12,
+    "integrated": -15.1,
+    "shortTermMax": -14.6,
+    "lra": 0.7,
+    "truePeak": -1.6,
+    "clipped": 0,
+    "silence": 0.2,
+    "correlation": 0.906,
+    "below30Db": -33.4,
+    "bands": {
+      "sub": {
+        "pct": 25.3,
+        "db": -6
+      },
+      "low": {
+        "pct": 50.2,
+        "db": -3
+      },
+      "mid": {
+        "pct": 21.1,
+        "db": -6.8
+      },
+      "presence": {
+        "pct": 2.4,
+        "db": -16.2
+      },
+      "air": {
+        "pct": 1,
+        "db": -20.1
+      },
+      "below30": {
+        "pct": 0,
+        "db": -33.4
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null,
+    "killOverMusicDb": 7.7,
+    "kills": [
+      {
+        "t": 1.68,
+        "killDb": -2.2,
+        "musicDb": -10.3,
+        "overDb": 8.1
+      },
+      {
+        "t": 2.43,
+        "killDb": -2.3,
+        "musicDb": -10.4,
+        "overDb": 8.1
+      },
+      {
+        "t": 3.18,
+        "killDb": -2.3,
+        "musicDb": -10,
+        "overDb": 7.7
+      },
+      {
+        "t": 3.93,
+        "killDb": -1.8,
+        "musicDb": -9.9,
+        "overDb": 8.1
+      },
+      {
+        "t": 4.68,
+        "killDb": -1.9,
+        "musicDb": -10.2,
+        "overDb": 8.3
+      },
+      {
+        "t": 5.43,
+        "killDb": -2.1,
+        "musicDb": -10.2,
+        "overDb": 8.1
+      },
+      {
+        "t": 6.18,
+        "killDb": -1.8,
+        "musicDb": -10.2,
+        "overDb": 8.4
+      },
+      {
+        "t": 6.93,
+        "killDb": -2,
+        "musicDb": -10.2,
+        "overDb": 8.2
+      },
+      {
+        "t": 7.68,
+        "killDb": -1.8,
+        "musicDb": -10.4,
+        "overDb": 8.6
+      },
+      {
+        "t": 8.43,
+        "killDb": -1.6,
+        "musicDb": -10.4,
+        "overDb": 8.8
+      },
+      {
+        "t": 9.18,
+        "killDb": -1.8,
+        "musicDb": -10.1,
+        "overDb": 8.4
+      },
+      {
+        "t": 9.93,
+        "killDb": -2.1,
+        "musicDb": -10.3,
+        "overDb": 8.2
+      },
+      {
+        "t": 10.68,
+        "killDb": -1.6,
+        "musicDb": -10.2,
+        "overDb": 8.6
+      },
+      {
+        "t": 11.43,
+        "killDb": -1.7,
+        "musicDb": -10.4,
+        "overDb": 8.8
+      }
+    ]
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -15.1,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "Short-term max",
+      "value": -14.6,
+      "unit": "LUFS",
+      "min": -15,
+      "max": -13,
+      "status": "pass"
+    },
+    {
+      "label": "True peak",
+      "value": -1.6,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -33.4,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.906,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Kill peak over the music around it",
+      "value": 7.7,
+      "unit": "dB",
+      "min": 6,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 0.7,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 0.2,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

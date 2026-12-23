@@ -185,8 +185,9 @@ export function keyNote(key: MusicKey, degree: number, octave = 0): number {
 
 export type ArcadeSoundId =
   | 'fire'
-  | `fire.${SharedGunId}`
+  | `fire.${SharedGunId | 'prize'}`
   | 'pickup'
+  | 'prize'
   | 'hit'
   | `kill.${KillSound}`
   | 'kill.thump'
@@ -267,7 +268,9 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   'fire.spread': { prio: PRIO.fire, db: -12, send: 0 },
   'fire.rapid': { prio: PRIO.fire, db: -17, send: 0 },
   'fire.piercing': { prio: PRIO.fire, db: -12, send: 0 },
+  'fire.prize': { prio: PRIO.fire, db: -12, send: 0 },
   pickup: { prio: PRIO.event, db: -9, send: 0.3 },
+  prize: { prio: PRIO.event, db: -7, send: 0.3 },
   hit: { prio: PRIO.hit, db: -15, send: 0.05 },
   'kill.pop': { prio: PRIO.kill, db: -3, send: 0.12 },
   'kill.flutter': { prio: PRIO.kill, db: -3, send: 0.12 },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { shortThreeErrors, tagThrows } from './errorTags.mjs'
+import fs from 'node:fs'
+import { shortThreeErrors, tagScoreErrors, tagThrows } from './errorTags.mjs'
 
 describe('tagThrows', () => {
   it('swaps each literal thrown message for its file and line', () => {
@@ -30,6 +31,18 @@ describe('tagThrows', () => {
       "throw new Error('it\\'s quoted')",
     ].join('\n')
     expect(tagThrows(src, 'f')).toBe(src.replace("throw new Error('it\\'s quoted')", 'throw new Error("f:5")'))
+  })
+})
+
+describe('tagScoreErrors', () => {
+  it('swaps a complaint about a line for its position and keeps those about a bar', () => {
+    const src = ["if (!kv) err(ln, `no \"${opt}\"`)", "err(lines[0].ln, 'can\\'t')", 'ctx.err(`% in ${where}`)', 'err(at, m)'].join('\n')
+    expect(tagScoreErrors(src)).toBe(["if (!kv) err(ln, 'score:1')", "err(lines[0].ln, 'score:2')", 'ctx.err(`% in ${where}`)', 'err(at, m)'].join('\n'))
+  })
+
+  it('finds them in the score compiler', () => {
+    const src = fs.readFileSync('src/audio/scrim/score.ts', 'utf8')
+    expect(tagScoreErrors(src).length).toBeLessThan(src.length - 900)
   })
 })
 

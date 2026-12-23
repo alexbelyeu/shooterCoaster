@@ -112,7 +112,7 @@ export default function Pickups({ levelId, ids, gun, pointAt, trackScale }: Pick
           p.popAge = 0
           unregisterCollisionTarget(p.targetId)
           useGameStore.getState().pickUpWeapon(p.id)
-          sfx().pickup()
+          sfx()[WEAPONS[p.id].sound === 'prize' ? 'prize' : 'pickup']()
         },
       })
     })

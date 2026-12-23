@@ -8,7 +8,7 @@ import { minify } from 'terser'
 import { linkNames } from './scripts/linkNames.mjs'
 import { dropUnusedBlendFunctions, dropUnusedThreeChunks, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
-import { THREE_FILES, shortThreeErrors, tagThrows } from './scripts/errorTags.mjs'
+import { THREE_FILES, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
 import { constToLet } from './scripts/constToLet.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
@@ -88,6 +88,7 @@ function tagThrowsPlugin(): Plugin {
     enforce: 'pre',
     transform(code, id) {
       if (THREE_FILES.test(id)) return { code: shortThreeErrors(code), map: null }
+      if (id === `${src}audio/scrim/score.ts`) return { code: tagScoreErrors(code), map: null }
       if (!id.startsWith(src) || /^(testing|dev)\//.test(id.slice(src.length)) || !/\.tsx?$/.test(id) || !code.includes('throw new Error(')) return null
       return { code: tagThrows(code, path.basename(id).replace(/\.tsx?$/, '')), map: null }
     },

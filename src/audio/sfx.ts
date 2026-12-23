@@ -36,6 +36,8 @@ export interface SfxEngine {
   prepare(level: string | null, biome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void>
   fire(auto: boolean, sound?: WeaponType['sound']): void
   pickup(): void
+  /** The ring held the world's prize gun (#2426). */
+  prize(): void
   hit(combo: number, at: Placement | null): void
   kill(combo: number, sound: KillSound, at: Placement | null): void
   bossPart(combo: number, partId: string, at: Placement | null): void

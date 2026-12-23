@@ -10,10 +10,17 @@ const THROW = /throw new Error\(\s*(`(?:[^`\\]|\\.)*`|"(?:[^"\\\n]|\\.)*"|'(?:[^
 
 /** `code` with each literal thrown message replaced by `<file>:<line>`, the line the `throw` starts on. */
 export function tagThrows(code, file) {
-  return code.replace(THROW, (_match, _message, offset) => {
-    const line = code.slice(0, offset).split('\n').length
-    return `throw new Error(${JSON.stringify(`${file}:${line}`)})`
-  })
+  return code.replace(THROW, (_match, _message, offset) => `throw new Error("${file}:${lineAt(code, offset)}")`)
+}
+
+const lineAt = (code, offset) => code.slice(0, offset).split('\n').length
+
+/** The score compiler's complaints; a bar's own (`ctx.err`) keep their words, which its caller reads the bar number from. */
+const COMPLAINT = /(?<!\.)\berr\(([\w.[\]]+), (`[^`]*`|'(?:[^'\\\n]|\\.)*')\)/g
+
+/** `scrim/score.ts` with each complaint about a score line replaced by its source position: the unit tests, which run the source, are what a composer reads. */
+export function tagScoreErrors(code) {
+  return code.replace(COMPLAINT, (_match, line, _message, offset) => `err(${line}, 'score:${lineAt(code, offset)}')`)
 }
 
 /** three's files whose misuse messages builds shorten (`shortThreeErrors`). */

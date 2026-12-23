@@ -1,0 +1,202 @@
+{
+  "name": "sfx-sheet-level3-gun",
+  "kind": "sfx",
+  "request": {
+    "kind": "sfxSheet",
+    "level": "level3",
+    "kills": false,
+    "tow": false,
+    "cues": false,
+    "gun": true
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.3,
+      "name": "fire (single shot)"
+    },
+    {
+      "t": 0.7,
+      "name": "beside it: spread pickup"
+    },
+    {
+      "t": 1.1,
+      "name": "beside it: rapid pickup"
+    },
+    {
+      "t": 1.5,
+      "name": "beside it: piercing pickup"
+    },
+    {
+      "t": 2.1,
+      "name": "fire (prize gun)"
+    },
+    {
+      "t": 2.7,
+      "name": "prize gun held (1 s)"
+    },
+    {
+      "t": 4.3,
+      "name": "kill 1x"
+    },
+    {
+      "t": 5.1,
+      "name": "prize ring taken"
+    }
+  ],
+  "seams": [],
+  "bar": null,
+  "metrics": {
+    "seconds": 7.3,
+    "integrated": -24.6,
+    "shortTermMax": -23,
+    "lra": 9.8,
+    "truePeak": -4.3,
+    "clipped": 0,
+    "silence": 31.9,
+    "correlation": 0.987,
+    "below30Db": -47.2,
+    "bands": {
+      "sub": {
+        "pct": 0.9,
+        "db": -20.3
+      },
+      "low": {
+        "pct": 15.4,
+        "db": -8.1
+      },
+      "mid": {
+        "pct": 80,
+        "db": -1
+      },
+      "presence": {
+        "pct": 3.2,
+        "db": -15
+      },
+      "air": {
+        "pct": 0.6,
+        "db": -22.4
+      },
+      "below30": {
+        "pct": 0,
+        "db": -47.2
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null,
+    "gunTailMs": 100,
+    "sounds": [
+      {
+        "t": 0.3,
+        "name": "fire (single shot)",
+        "peakDb": -15.5,
+        "tailMs": 100
+      },
+      {
+        "t": 0.7,
+        "name": "beside it: spread pickup",
+        "peakDb": -14,
+        "tailMs": 180
+      },
+      {
+        "t": 1.1,
+        "name": "beside it: rapid pickup",
+        "peakDb": -19.9,
+        "tailMs": 45
+      },
+      {
+        "t": 1.5,
+        "name": "beside it: piercing pickup",
+        "peakDb": -14.8,
+        "tailMs": 195
+      },
+      {
+        "t": 2.1,
+        "name": "fire (prize gun)",
+        "peakDb": -14,
+        "tailMs": 95
+      },
+      {
+        "t": 2.7,
+        "name": "prize gun held (1 s)",
+        "peakDb": -17.7,
+        "tailMs": 1052
+      },
+      {
+        "t": 4.3,
+        "name": "kill 1x",
+        "peakDb": -4.4,
+        "tailMs": 777
+      },
+      {
+        "t": 5.1,
+        "name": "prize ring taken",
+        "peakDb": -8.9,
+        "tailMs": 2200
+      }
+    ]
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -24.6,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "Short-term max",
+      "value": -23,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -4.3,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -47.2,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.987,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Gun to silence (−60 dB)",
+      "value": 100,
+      "unit": "ms",
+      "max": 150,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 9.8,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 31.9,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

@@ -8,9 +8,11 @@ import { ENEMY_HIT_FLASH_MS } from '@/combat/hitFeedback'
 import { spatial, SPATIAL } from '../spatial'
 import { RECIPES } from './recipes'
 import { AMBIENCE_KIT } from './ambience'
+import { ambience as arcticAmbience } from '@/levels/environments/biomes/arctic/ambience'
 import { ambience as desertAmbience } from '@/levels/environments/biomes/desert/ambience'
 import { ambience as gymAmbience } from '@/levels/environments/biomes/gym/ambience'
 import { ambience as mineAmbience } from '@/levels/environments/biomes/mine/ambience'
+import { ambience as skyAmbience } from '@/levels/environments/biomes/sky/ambience'
 import { ambience as themeParkAmbience } from '@/levels/environments/biomes/themePark/ambience'
 import { ambience as volcanicAmbience } from '@/levels/environments/biomes/volcanic/ambience'
 import { SFX_COLOUR, SFX_COLOUR_PLACEHOLDER, type SfxColour } from '../sfxColour'
@@ -152,16 +154,16 @@ describe('rates', () => {
 
 describe('recipes', () => {
   it('every arcade sound has exactly one recipe (the shared ones or a world\'s own), and every kill timbre a body', () => {
-    const worlds = [desertAmbience, gymAmbience, mineAmbience, themeParkAmbience, volcanicAmbience].flatMap((draw) => draw(AMBIENCE_KIT).sounds ?? [])
+    const worlds = [arcticAmbience, desertAmbience, gymAmbience, mineAmbience, skyAmbience, themeParkAmbience, volcanicAmbience].flatMap((draw) => draw(AMBIENCE_KIT).sounds ?? [])
     const ids = [...RECIPES, ...worlds].map((r) => r.id).sort()
     expect(ids).toEqual((Object.keys(ARCADE_SOUNDS) as ArcadeSoundId[]).sort())
     for (const sound of KILL_SOUNDS) expect(ids).toContain(`kill.${sound}`)
   })
 
-  it('guns stay dry and short, so they are silent within 150 ms', () => {
-    const fire = RECIPES.find((r) => r.id === 'fire')!
+  it.each(['fire', 'fire.prize'] as const)('%s stays dry and short, so it is silent within 150 ms', (id) => {
+    const fire = RECIPES.find((r) => r.id === id)!
     const spec = { key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome: 'themePark' as const, boss: false, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false, duneSlip: false }
-    expect(ARCADE_SOUNDS.fire.send).toBe(0)
+    expect(ARCADE_SOUNDS[id].send).toBe(0)
     expect(fire.lengthS(spec, 0)).toBeLessThanOrEqual(0.16)
   })
 
@@ -176,7 +178,7 @@ describe('recipes', () => {
     expect(ARCADE_SOUNDS['kill.pop'].prio).toBeGreaterThan(ARCADE_SOUNDS.hit.prio)
     expect(ARCADE_SOUNDS.hit.prio).toBeGreaterThan(ARCADE_SOUNDS.fire.prio)
     expect(ARCADE_SOUNDS.waveTell.prio).toBeGreaterThan(ARCADE_SOUNDS['kill.payout'].prio)
-    expect(ARCADE_SOUNDS['kill.pop'].db).toBeGreaterThanOrEqual(ARCADE_SOUNDS.fire.db + 6)
+    for (const id of ['fire', 'fire.prize'] as const) expect(ARCADE_SOUNDS['kill.pop'].db).toBeGreaterThanOrEqual(ARCADE_SOUNDS[id].db + 6)
   })
 })
 
@@ -213,7 +215,7 @@ describe('world colours (#1445)', () => {
   const spec = (biome: BiomeType) => ({ key: { tonic: 60, minor: false }, beatS: 0.4, beats: 4, biome, boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false, duneSlip: false })
   // A cue only one world plays (Ocean's jellyfish, whale song and Rogue Wave) is that world's own, not its colour: leave it out.
   const worldCue = (r: (typeof RECIPES)[number]) => !!r.when && new Set(BIOME_TYPES.map((b) => r.when!(spec(b)))).size > 1
-  const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam', 'ropeBite', 'cheer', 'fireBell', 'cloudTear']
+  const LEVEL_CUES = ['jellyCharge', 'jellyPop', 'whaleSong', 'whaleRam', 'ropeBite', 'cheer', 'fireBell']
   const bakeS = (biome: BiomeType) => RECIPES.reduce((s, r) => s + (LEVEL_CUES.includes(r.id) || worldCue(r) || (r.when && !r.when(spec(biome))) ? 0 : (r.variants ?? 1) * r.lengthS(spec(biome), 0)), 0)
 
   it('no two worlds share a gun, a hit, a kill accent, a tier instrument or a thump', () => {

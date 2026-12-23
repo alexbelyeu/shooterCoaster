@@ -1,15 +1,15 @@
 /**
- * Build-time strip of a `.scrim` score's notes (`vite.config.ts`, `?raw` imports): the `#` comments and the `about` and
- * `composer` (or `by`) lines, prose the game never reads (`src/audio/scrim/score.ts` parses them but nothing shows them).
+ * Build-time strip of a `.scrim` score's notes (`vite.config.ts`, `?raw` imports): the `#` comments and the `title`, `about`
+ * and `composer` (or `by`) lines, prose the game never reads (`src/audio/scrim/score.ts` parses them but nothing shows them).
  * Comments follow the parser's own rule: a `#` at the start of a line or after whitespace runs to its end.
- * Indentation and runs of spaces collapse, the spaces beside a bar line `|` go (the parser trims each cell), and lines left
+ * Indentation and runs of spaces collapse, the spaces beside a bar line `|` go (the parser trims each cell), `=0.5` is `=.5`, and lines left
  * empty go too; the parser skips them. The `about` line goes, a voice
- * named `about` (`about | C4 |`) stays, and the same for `composer` and `by`. Only error messages' line numbers change, and the shipped scores have none.
+ * named `about` (`about | C4 |`) stays, and the same for the others. Only error messages' line numbers change, and the shipped scores have none.
  */
 export function stripScrim(text) {
   return text
     .split('\n')
-    .map((raw) => raw.replace(/(^|\s)#.*$/, '').trim().replace(/[ \t]+/g, ' ').replace(/ ?\| ?/g, '|'))
-    .filter((line) => line !== '' && !/^(about|composer|by)\b(?!\s*\|)/i.test(line))
+    .map((raw) => raw.replace(/(^|\s)#.*$/, '').trim().replace(/[ \t]+/g, ' ').replace(/ ?\| ?/g, '|').replace(/=0\./g, '=.'))
+    .filter((line) => line !== '' && !/^(title|about|composer|by)\b(?!\s*\|)/i.test(line))
     .join('\n')
 }
