@@ -259,8 +259,6 @@ canvas {
 
 /* HUD: painted on the car, no panels (docs/art/PERSONALITY.md "Over the ride"); the keyline keeps it readable on any sky. */
 .hud {
-  --hud-accent: #ffd23f;
-  --hud-glow: rgba(255, 210, 63, 0.55);
   --hud-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.45);
   --hud-ink:
     -2px -2px 0 var(--fair-tar), 0 -2px 0 var(--fair-tar), 2px -2px 0 var(--fair-tar), 2px 0 0 var(--fair-tar),
@@ -899,6 +897,8 @@ canvas {
 @media (max-width: 480px) {
   /* bottom row between pause and mute, clear of the first-person gun (#223) */
   .hud-combo { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  /* the word under the multiplier, so "in the bag" stays clear of the sound button */
+  .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
   /* no room under the bottom row */
   .hud-combo-call { top: auto; bottom: calc(100% + 16px); }
   .hud-weapon {
@@ -1610,6 +1610,86 @@ canvas {
   color: var(--fair-gilt);
 }
 
+/* What lives in a boarded world peeks through the gap between its planks (#2364), one drawing each in ui/screens/peeks.
+   Half of each drawing is empty: --peek-away shows that half, --peek-out the creature. */
+.level-card[data-level="level2"] { --peek: url('../ui/screens/peeks/level2.svg'); }
+.level-card[data-level="level3"] { --peek: url('../ui/screens/peeks/level3.svg'); }
+.level-card[data-level="level4"] { --peek: url('../ui/screens/peeks/level4.svg'); }
+.level-card[data-level="level5"] { --peek: url('../ui/screens/peeks/level5.svg'); }
+.level-card[data-level="level6"] { --peek: url('../ui/screens/peeks/level6.svg'); }
+.level-card[data-level="level7"] { --peek: url('../ui/screens/peeks/level7.svg'); }
+.level-card[data-level="level8"] { --peek: url('../ui/screens/peeks/level8.svg'); }
+.level-card[data-level="level9"] { --peek: url('../ui/screens/peeks/level9.svg'); }
+.level-card[data-level="level10"] { --peek: url('../ui/screens/peeks/level10.svg'); }
+.level-card.locked {
+  --peek-away: 0 0;
+  --peek-out: 0 100%;
+}
+
+.level-card.locked:is([data-level="level6"], [data-level="level7"], [data-level="level10"]) {
+  --peek-away: 0 100%;
+  --peek-out: 0 0;
+}
+
+.level-card.locked:is([data-level="level8"], [data-level="level9"]) {
+  --peek-out: 100% 0;
+}
+
+/* ::before, so the planks paint over it. */
+.level-card.locked .level-postcard::before {
+  content: '';
+  position: absolute;
+  top: 28%;
+  right: 8%;
+  height: 45%;
+  aspect-ratio: 44 / 45;
+  background: var(--peek, none) var(--peek-away) / 100% 200% no-repeat;
+  transition: background-position 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.level-card.locked:is([data-level="level8"], [data-level="level9"]) .level-postcard::before {
+  right: 0;
+  background-size: 200% 100%;
+}
+
+.level-card.locked:is(:hover, :focus) .level-postcard::before {
+  background-position: var(--peek-out);
+}
+
+/* A phone has no hover: the creature comes out as its board scrolls through the middle of the screen. */
+@media (hover: none) {
+  @supports (animation-timeline: view()) {
+    .level-card.locked {
+      view-timeline: --boarded;
+    }
+
+    .level-card.locked .level-postcard::before {
+      animation: level-peek linear both;
+      animation-timeline: --boarded;
+    }
+  }
+}
+
+@keyframes level-peek {
+  0%, 30% { background-position: var(--peek-away); }
+  42%, 72% { background-position: var(--peek-out); }
+  84%, 100% { background-position: var(--peek-away); }
+}
+
+/* Standing still, it is already out. */
+@media (prefers-reduced-motion: reduce) {
+  .level-card.locked .level-postcard::before {
+    background-position: var(--peek-out);
+    transition: none;
+    animation: none;
+  }
+}
+.reduce-motion .level-card.locked .level-postcard::before {
+  background-position: var(--peek-out);
+  transition: none;
+  animation: none;
+}
+
 /* The tickets have no FairBoard, so they cast the same hard tar shadow themselves. */
 .level-card-daily,
 .level-card-rush,
@@ -1952,7 +2032,8 @@ canvas {
 
 .results-panel h2.fair-title {
   margin: 0;
-  font-size: 2.5rem;
+  /* "Theme Park" on one line down to a 360 px phone */
+  font-size: min(2.25rem, 9.3vw);
   text-align: center;
 }
 
@@ -2489,6 +2570,19 @@ canvas {
   text-align: center;
 }
 
+/* While it takes initials the stars hang over the score: three 44 px tiles leave no room for a fourth column. */
+.results-board li:has(button) {
+  grid-template-columns: 1.4rem auto 1fr;
+}
+
+.results-board li:has(button) :is(.results-board-stars, .results-board-score) {
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+
+.results-board li:has(button) .results-board-stars { align-self: start; }
+.results-board li:has(button) .results-board-score { align-self: end; }
+
 /* The run's row while it takes initials: three letters slotted into a ticket counter, the active tile lined in gilt. */
 .results-board-initials button {
   min-width: 44px;
@@ -2837,6 +2931,10 @@ canvas {
 
   .results-board-stars {
     display: none;
+  }
+
+  .results-board li:has(button) .results-board-score {
+    align-self: center;
   }
 
   .results-board-initials button {

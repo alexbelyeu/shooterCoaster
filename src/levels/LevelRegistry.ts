@@ -116,7 +116,7 @@ function shoal(count: number, side: 1 | -1 = 1, formationSpread = 10, weight = 1
   return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
-/** Level 3's sharks in the Rogue Wave's face (#1375): a line along its crest once it has risen out of the sea (~21 s, after the earlier shoals have dived: spawned as it starts to rise, at 19 s, they stood near the horizon in one aim circle with those), riding it at the car. Weight 1, a shoal's; the bloom's two lines before it weigh 2.5 and 0.5, so its second line keeps the second it had behind the shoal this replaced. */
+/** Level 3's sharks in the Rogue Wave's face (#1375): a line along its crest once it has risen out of the sea (~21 s, after the earlier shoals have dived: spawned as it starts to rise, at 19 s, they stood near the horizon in one aim circle with those), riding it at the car. Weight 1, a shoal's. */
 function surfers(count: number, waveLabel: string): PacedWave {
   return { type: 'shark', count, waveLabel, surf: true, weight: 1 }
 }
@@ -199,7 +199,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level1',
     name: 'Theme Park',
-    description: 'Fun at the fair',
+    description: 'Pop my golden blimp',
     order: 1,
     biome: 'themePark',
     // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
@@ -252,7 +252,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level2',
     name: 'Desert',
-    description: 'A murder of Crows',
+    description: 'Sand full of scorpions',
     order: 2,
     biome: 'desert',
     maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780
@@ -311,7 +311,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level3',
     name: 'Ocean',
-    description: 'Aim for the snout!',
+    description: 'The Kraken wants you',
     order: 3,
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 3168 + the Kraken's 5 sucker pads and
@@ -327,7 +327,8 @@ const LEVELS: LevelConfig[] = [
         // Up the lift and down the drop (0–10 s; lines of 5 up the lift, so one is still up as the next arrives), the sharks
         // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
         // fish waiting as a shoal over the launch's crest till a lone shark sets them off (17 s, #1614), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
-        // flying fish every few seconds (18–26 s), then flying fish and a last line of sharks on to the Kraken. From 19 s there are more than the rider can
+        // flying fish every few seconds (18–26 s), then a last line of sharks and flying fish on to the Kraken (fish last, #2360: they stay in view round the
+        // turn onto the second lift, where a chain ran out). The surfers come a line after the bloom, once the Rogue Wave stands up. From 19 s there are more than the rider can
         // shoot, so what it misses dives (`SEA_DIVE`) and a clean run is a skill (#1186). A jelly takes three shots (Charge the
         // Jelly, #1374), so the lines are fewer than before it (lift lines of 7, fish lines of 12) and the bloom's jellies are
         // spread 8: what the rider leaves charging stays on screen, and more put four in one aim circle (`challenge` bunching).
@@ -340,9 +341,9 @@ const LEVELS: LevelConfig[] = [
         jellyfishLine(3, 7, 1, 0.01, 'Into the Deep!'), { ...flyingFish(4, 1.99), formationOrigin: STATION_FISH, formationSpread: 2 }, jellyfishLine(3, 7, -1), jellyfishLine(3, 7), jellyfishLine(3, 7, -1),
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'),
-        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), surfers(4, 'Rogue Wave!'), jellyfishLine(3, 8, 1, 1.5), flyingFish(5, 2),
+        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), surfers(4, 'Rogue Wave!'), flyingFish(5, 2),
         jellyfishLine(3, 8), shoal(4, 1, 10, 1), jellyfishLine(3, 8, 1, 1), jellyfishLine(3, 8, 1, 1.5),
-        flyingFish(4, 5), shoal(3, 1, 10, 14.5),
+        shoal(3, 1, 10, 5), flyingFish(4, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
@@ -365,14 +366,14 @@ const LEVELS: LevelConfig[] = [
        * lift, in front of the rider from the lift to the fight run, and the Kraken's first tentacle rises out of its eye.
        */
       maelstrom: { x: 170, z: -30, openSeconds: 31, fullSeconds: 38 },
-      /** Out of the glass tunnel and up the camelbacks, it rolls at the ride and passes under the car at their crest (~24.5 s). */
+      /** Out of the glass tunnel and up the camelback's chain, it towers over the ride and breaks open under the car at the crest (~24.5 s). */
       rogueWave: { crestSeconds: 24.5 },
     },
   },
   {
     id: 'level4',
     name: 'Antarctica',
-    description: 'The living snowmen',
+    description: 'Snowmen hurl snowmen',
     order: 4,
     biome: 'arctic',
     maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400
@@ -435,7 +436,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level5',
     name: 'Inferno',
-    description: 'Descend into the volcanic depths',
+    description: "Pop the volcano's cork, then ride backwards",
     order: 5,
     biome: 'volcanic',
     // 3024 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3704, + "Uncorked!" (the volcano's plug, #1379) = 3824
@@ -516,7 +517,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level6',
     name: 'Climbing Gym',
-    description: 'Ride the walls of the climbing gym',
+    description: "Spare the climbers, shoot Medusa's snakes",
     order: 6,
     biome: 'gym',
     // 2418 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3438, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3763, + the catch (#1393, `THE_CATCH`) = 3863, + her stare's three rats and four dust bunnies (#1892, #2260) = 3965, then five of the pack's rats for the Shield top's five lanternflies (#2260) = 3950
@@ -582,7 +583,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level7',
     name: 'Neon Metropolis',
-    description: 'Drones over the city that never sleeps',
+    description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
     // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 14 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
@@ -647,7 +648,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level8',
     name: 'Jungle Ruins',
-    description: 'Toucans, snapjaws and spiders in the ruins',
+    description: 'Toucans up top, plants that bite below',
     order: 8,
     biome: 'jungle',
     maxScore: 195 * 15 + 2 * 45 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3755
@@ -709,7 +710,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level9',
     name: 'Sky Harbour',
-    description: 'Kite raiders and storm puffs over a sea of cloud',
+    description: 'No ground up here, just kites and thunder',
     order: 9,
     biome: 'sky',
     // 148 kites and puffs paced and 2 in the fight (2250) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
@@ -767,7 +768,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level10',
     name: 'Haunted Mine',
-    description: 'Bats, ghost lanterns and skeletons in a haunted mine',
+    description: 'Pitch dark, but every shot lights up the bats',
     order: 10,
     biome: 'mine',
     // 162 bats (12 of them roosting, each shot asleep for QUIET; 108 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413)

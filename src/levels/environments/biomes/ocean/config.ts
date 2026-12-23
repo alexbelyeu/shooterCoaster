@@ -19,5 +19,5 @@ export const COLOR_RAMP: ColorRamp = {
 /** Ocean has no trees (the level's treeCount is ignored). */
 export const TREES = null
 
-/** Sea stacks keep clear of it. */
-export const SUNKEN_CITY_POSITION: [number, number, number] = [1800, -15, -1400]
+/** In open water past the ride's south-west corner, dead ahead up the camelback (#2360). Sea stacks keep clear of it. */
+export const SUNKEN_CITY_POSITION: [number, number, number] = [-870, -15, -490]

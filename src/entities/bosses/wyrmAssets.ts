@@ -110,7 +110,7 @@ export const WYRM_ROCK_GEO = mergePainted([paintedAt(new THREE.DodecahedronGeome
  * turned whole faces orange (#2121).
  */
 export const WYRM_STONE_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.7 }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
   { color: '#ff9a3c', intensity: 1, power: 3, key: 0.4 },
 )
 
