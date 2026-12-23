@@ -2,54 +2,130 @@ import type { Vector3 } from 'three'
 import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtDistance } from '@/track/arcLength.hot'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { clamp01, inWindow, smooth, windowCycle, type ExposureWindow, type FlatDir } from './bossCycle.hot'
-import { fallDrop, frameAnchor } from './bossAim.hot'
+import { clamp01, smooth, type FlatDir } from './bossCycle.hot'
+import { fallDrop, frameAnchor, type FrameRule } from './bossAim.hot'
 
 /**
  * The Kite Fortress's motion (Sky Harbour's finale, #1755; the Storm Roc's before it, #1174, whose `ROC_` names it keeps),
  * pure and on game time so a test can sample it. Local frame: +z faces the rider, +y up. Distances are world units, angles
- * radians. Its sails' "beat" is a shudder, its "glide" a steady pull.
+ * radians. It flies as a kite does (#2361): it hangs on the wind, a gust throws it wide, it swoops back low across the rails, and
+ * its lanterns gone it climbs, stalls and hangs belly-on.
  */
 export const ROC = {
-  /**
-   * Its anchor ahead of the rider on the rider's heading, `above` the point the camera looks at that far ahead (the
-   * Helicopter's rule, #966), never lower than `minClearance` over the floor under it (the cloud sea, or the harbour's turf).
-   * Far enough that its whole silhouette, wing tips, cupola and crane claws, stands in the view with sky round it (#2081):
-   * at 640 one sail panel filled the frame.
-   */
+  /** How far ahead it rises: its whole silhouette stands in the view with sky round it (#2081). */
   ahead: 800,
-  above: 90,
+  /** Never lower than this over the floor under it (the cloud sea, or the harbour's turf). */
   minClearance: 160,
   maxLookSlope: 0.4,
-  /**
-   * It circles a point ahead in the rider's frame: `side` across and `depth` along the heading, one lap every
-   * `2π / circleRate` s, banking into the turn.
-   */
-  side: 100,
-  depth: 120,
-  circleRate: 0.5,
-  bank: 0.35,
-  followTau: 0.3,
+  /** Its course eases onto each move's over this, seconds, so a move may start from anywhere. */
+  courseTau: 0.28,
   headingTau: 0.25,
-  /** It rises up through the hole in the cloud sea (#1400): from `riseDepth` under its anchor over `riseSeconds`, wings held high. */
+  /** It rises up through the hole in the cloud sea (#1400): from `riseDepth` under its place over `riseSeconds`, wings held high. */
   riseDepth: 1000,
   riseSeconds: 1.2,
+  /** Its first lantern is lit once it is up in the view. */
+  shutS: 0.65,
 } as const
 
-/**
- * Its sails shudder in a gust for `period - openS` s of every `period`, and its lanterns are shut while they do (#1059):
- * lit while its sails hold steady between. The cycle starts steady, so its lanterns are lit as it rises out of the clouds.
- */
-export const ROC_BEAT: ExposureWindow = { first: 0, period: 3.6, openS: 3.25, rampS: 0.25 }
-/** Shudders in one gust, and how hard each one shakes a sail (`RocPose.flap`). */
-export const BEAT_STROKES = 2
+/** Shakes of its sails in one gust, and how hard each one shakes them (`RocPose.flap`). */
+export const BEAT_STROKES = 4
 export const BEAT_SWING = 0.75
 
 /**
- * Its dive at the car, every `period` s from `first`: the tell (a lightning flash and arcs crackling between its outer cells)
- * for `tellS`, the dive in to `near` ahead and `drop` lower over `diveS`, then the climb back over `climbS`.
+ * A move's course: keys of `[seconds, x, y, ahead, roll, yaw, pitch]`. `x` and `y` are where the weak point it shows stands on
+ * the screen (-1 to 1 each way), so an upright phone sees the same moves as a desktop; `ahead` its distance.
  */
-export const ROC_DIVE = { first: 5.5, period: 8, tellS: 0.9, diveS: 1.1, climbS: 1.7, near: 680, drop: 110 } as const
+export type CourseKey = readonly [t: number, x: number, y: number, ahead: number, roll: number, yaw: number, pitch: number]
+
+/** Up out of the clouds, hanging on the wind and drifting across it, its first lantern lit. */
+export const HANG: readonly CourseKey[] = [
+  [0, 0.1, 0.13, ROC.ahead, 0.15, 0.25, 0],
+  [3.4, -0.3, 0.3, 950, -0.3, -0.3, 0.1],
+]
+/** Thrown wide and away by a gust, its sails shuddering and its lanterns shut: whole in the view, even an upright phone's. */
+export const GUST: readonly CourseKey[] = [[0, 0.4, 0.35, 1500, -0.9, -0.5, 0.2], [0.9, 0.4, 0.3, 1400, -0.9, -0.5, 0.2]]
+/** Back in low across the rails from where the gust threw it, near enough to fill the view, a lantern lit. */
+export const SWOOP: readonly CourseKey[] = [
+  [0, 0.35, 0, 900, 0.35, 0.4, 0.3],
+  [0.9, 0, -0.1, 690, 0.4, 0.3, 0.15],
+  [2, -0.35, -0.05, 700, 0.2, -0.1, 0],
+  [3.2, -0.4, 0.05, 760, 0.1, -0.2, -0.1],
+]
+/** A carry (`ROC_CARRY`): the climb with a rock torn off the islands, the stall, the hang belly-on, then up again to let it go. */
+export const CARRY: readonly CourseKey[] = [
+  [0, 0, 0.3, 1600, 0.1, 0, -0.5],
+  [1, 0, 0.45, 1300, -0.1, 0, -0.9],
+  [2.6, 0.12, 0.12, 760, 0.3, 0.1, -0.9],
+  [3.6, -0.12, 0.15, 740, -0.3, -0.1, -0.7],
+  [4.5, 0, 0.5, 900, 0, 0, -0.3],
+  [6, 0, 0.1, 1000, 0, 0, 0],
+]
+
+const lastT = (keys: readonly CourseKey[]) => keys[keys.length - 1][0]
+
+export interface Manoeuvre {
+  move: 'hang' | 'gust' | 'swoop' | 'carry'
+  /** Seconds into the move. */
+  u: number
+  /** Which way the last gust threw it: 1 right, -1 left; the move's course is mirrored by it. */
+  dir: 1 | -1
+  /** The lantern it shows, by the side of its wing: 1 `wing-gem-r`, -1 `wing-gem-l`. */
+  lantern: 1 | -1
+}
+
+/** The gusts come at the end of a move even with its lantern whole, so a slow player sees every move and both lanterns. */
+export function flyManoeuvre(m: Manoeuvre, dt: number, rightUp: boolean, leftUp: boolean): void {
+  m.u += dt
+  if (m.move === 'carry') return
+  if (!rightUp && !leftUp) {
+    m.move = 'carry'
+    m.u = 0
+  } else if (m.move === 'gust') {
+    if (m.u < lastT(GUST)) return
+    m.move = 'swoop'
+    m.u = 0
+  } else if (m.u >= lastT(m.move === 'hang' ? HANG : SWOOP) || !(m.lantern > 0 ? rightUp : leftUp)) {
+    m.move = 'gust'
+    m.u = 0
+    m.dir = -m.dir as 1 | -1
+    if (m.lantern > 0 ? leftUp : rightUp) m.lantern = -m.lantern as 1 | -1
+  }
+}
+
+export function lanternsShut(m: Manoeuvre, age: number): boolean {
+  return m.move === 'gust' || age < ROC.shutS
+}
+
+/** Its place in the view and its lean, eased from move to move; `gem` is how far out along its wing the point it shows hangs. */
+export interface Course {
+  x: number
+  y: number
+  ahead: number
+  roll: number
+  yaw: number
+  pitch: number
+  gem: number
+}
+
+/** `carryU`: seconds into its carry; `wingGem`: how far out its lanterns hang; `snap` sets the course outright. */
+export function followCourse(c: Course, m: Manoeuvre, carryU: number, wingGem: number, dt: number, snap: boolean): void {
+  const keys = m.move === 'hang' ? HANG : m.move === 'gust' ? GUST : m.move === 'swoop' ? SWOOP : CARRY
+  const u = m.move === 'carry' ? carryU : m.u
+  let i = 0
+  while (i < keys.length - 2 && keys[i + 1][0] <= u) i++
+  const a = keys[i]
+  const b = keys[i + 1]
+  const s = clamp01((u - a[0]) / (b[0] - a[0]))
+  const k = snap ? 1 : 1 - Math.exp(-dt / ROC.courseTau)
+  const d = m.dir
+  c.x += ((a[1] + (b[1] - a[1]) * s) * d - c.x) * k
+  c.y += (a[2] + (b[2] - a[2]) * s - c.y) * k
+  c.ahead += (a[3] + (b[3] - a[3]) * s - c.ahead) * k
+  c.roll += ((a[4] + (b[4] - a[4]) * s) * d - c.roll) * k
+  c.yaw += ((a[5] + (b[5] - a[5]) * s) * d - c.yaw) * k
+  c.pitch += (a[6] + (b[6] - a[6]) * s - c.pitch) * k
+  c.gem += ((m.move === 'hang' || m.move === 'swoop' ? wingGem * m.lantern : 0) - c.gem) * k
+}
 
 /** Its ball lightning, from its core while its sails hold steady, passing the camera `side` to one side (alternating) and `drop` below. */
 export const ROC_THROW = { every: 2.4, flightS: 2.2, side: 90, drop: 20, wobble: 26, overshoot: 0.12, pool: 6 } as const
@@ -71,46 +147,10 @@ export interface RocPose {
   drop: number
 }
 
-/** Whether its gems are shut `age` s into its fight: while its wings beat. */
-export function gemsShut(age: number): boolean {
-  return !inWindow(ROC_BEAT, age)
-}
-
 /** Each wing sail's shudder `age` s into its fight: `BEAT_STROKES` shakes in a gust, a slow sway while it holds steady. */
-export function wingFlap(age: number): number {
-  const u = windowCycle(ROC_BEAT, age)
-  const beatS = ROC_BEAT.period - ROC_BEAT.openS
-  if (u >= ROC_BEAT.openS) return BEAT_SWING * Math.sin(((u - ROC_BEAT.openS) / beatS) * BEAT_STROKES * Math.PI * 2)
+export function wingFlap(age: number, m: Manoeuvre): number {
+  if (m.move === 'gust') return BEAT_SWING * Math.sin((m.u / lastT(GUST)) * BEAT_STROKES * Math.PI * 2)
   return 0.14 + 0.08 * Math.sin(age * 1.3)
-}
-
-export interface DiveState {
-  /** 0 at its circle, 1 at the bottom of the dive. */
-  k: number
-  /** In the dive's tell: the flash and the arcs. */
-  tell: boolean
-  /** Descending (pitched down) rather than climbing. */
-  diving: boolean
-}
-
-/** Its dive `age` s into its fight. */
-export function diveAt(out: DiveState, age: number): DiveState {
-  const { first, period, tellS, diveS, climbS } = ROC_DIVE
-  out.k = 0
-  out.tell = false
-  out.diving = false
-  const u = age - first
-  if (u < 0) return out
-  const c = u % period
-  if (c < tellS) {
-    out.tell = true
-  } else if (c < tellS + diveS) {
-    out.k = smooth((c - tellS) / diveS)
-    out.diving = true
-  } else if (c < tellS + diveS + climbS) {
-    out.k = 1 - smooth((c - tellS - diveS) / climbS)
-  }
-  return out
 }
 
 /** Extra height while it rises out of the clouds: `-riseDepth` at 0 s, eased to 0 by `riseSeconds`. */
@@ -119,17 +159,16 @@ export function riseHeight(age: number): number {
 }
 
 /**
- * Its pose `age` s into its fight, given its dive: a bob in its glide, banked into its circle, pitched down into the dive
- * and up out of it, its sails straining in the rise and still in the dive; `sinceDefeat` ≥ 0 its tumble and fall, its wing
- * sails folding shut.
+ * Its pose `age` s into its fight on its course: a bob, its lean, its sails straining in the rise and shuddering in a gust;
+ * `sinceDefeat` ≥ 0 its tumble and fall, its wing sails folding shut.
  */
-export function rocPose(out: RocPose, age: number, dive: DiveState, sinceDefeat: number): RocPose {
+export function rocPose(out: RocPose, age: number, c: Course, m: Manoeuvre, sinceDefeat: number): RocPose {
   const rising = 1 - smooth(clamp01(age / ROC.riseSeconds))
-  out.dy = Math.sin(age * 1.4) * 14 + riseHeight(age) - ROC_DIVE.drop * dive.k
-  out.pitch = (dive.diving ? 0.45 : -0.3) * dive.k - 0.35 * rising
-  out.roll = -ROC.bank * Math.cos(age * ROC.circleRate)
-  out.yaw = 0.3 * Math.cos(age * ROC.circleRate)
-  out.flap = wingFlap(age) * (1 - dive.k) + 0.6 * rising
+  out.dy = Math.sin(age * 1.4) * 14 + riseHeight(age)
+  out.pitch = c.pitch - 0.35 * rising
+  out.roll = c.roll
+  out.yaw = c.yaw
+  out.flap = wingFlap(age, m) + 0.6 * rising
   out.fold = 0
   out.drop = 0
   if (sinceDefeat >= 0) {
@@ -142,26 +181,28 @@ export function rocPose(out: RocPose, age: number, dive: DiveState, sinceDefeat:
   return out
 }
 
+const _rule: FrameRule = { above: 0, minClearance: ROC.minClearance, maxLookSlope: ROC.maxLookSlope }
+
 /**
- * Where it flies `age` s into its fight: ahead of the camera on the rider's heading `h`, circling a point there, drawn in to
- * `ROC_DIVE.near` by a dive's `k`. `slope` is the camera's pitch as rise over run (`lookSlope()`), 0 for a level look; the
- * framing is `frameAnchor`'s.
+ * Where its course puts it, ahead of the camera on the rider's heading `h`, so the weak point it shows stands at the course's
+ * place in the view. `halfW` / `halfH` are the view's half extents at distance 1; `slope` the camera's pitch as rise over
+ * run (`lookSlope()`), 0 for a level look; the framing is `frameAnchor`'s.
  */
-export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, age: number, diveK: number, ground: HeightFunction, slope = 0, hover = 0): Vector3 {
-  const a = age * ROC.circleRate
-  const circle = ROC.ahead + ROC.depth * Math.cos(a)
-  return frameAnchor(out, cam, h, circle + (ROC_DIVE.near - circle) * diveK, ROC.side * Math.sin(a) * (1 - diveK) * (1 - hover), ROC, ground, slope)
+export function rocAnchor(out: Vector3, cam: Vector3, h: FlatDir, c: Course, halfW: number, halfH: number, ground: HeightFunction, slope = 0): Vector3 {
+  _rule.above = c.y * c.ahead * halfH - c.gem * Math.sin(c.roll)
+  return frameAnchor(out, cam, h, c.ahead, c.x * c.ahead * halfW - c.gem * Math.cos(c.roll) * Math.cos(c.yaw), _rule, ground, slope)
 }
 
 /**
- * Its carries (#1402): once both storm lanterns are broken it stops diving and throwing, and every `period` s from `lead` after
- * the wings fall it swoops low and tears a rock off the islands below (`grabS`: the island itself, flown up into its claws by
- * `islandGrabAt` (#1531), or past the last island a rock rising `rise` into its claws from under it), then hovers over the track ahead with it, climbing `climb` (`holdS`), and drops
- * it onto the rails: shootable as it falls (`gravity`), it smashes the track if it lands. `talon` is where the rock's turf
- * hangs in its claws, in its local frame, the rock `rockRadius` across; it lands on the track no further than `reach` along it ahead.
+ * Its carries (#1402): once both storm lanterns are broken every `period` s from `lead` after the wings fall it climbs
+ * (`CARRY`) and tears a rock off the islands below (`grabS`: the island itself, flown up into its claws by
+ * `islandGrabAt` (#1531), or past the last island a rock rising `rise` into its claws from under it), hangs over the track
+ * ahead with it (`holdS`), and drops it onto the rails: shootable as it falls (`gravity`), it smashes the track if it lands.
+ * `talon` is where the rock's turf hangs in its claws, in its local frame, the rock `rockRadius` across; it lands on the
+ * track no further than `reach` along it ahead.
  */
 export const ROC_CARRY = {
-  lead: 0.4, grabS: 1, holdS: 3.5, period: 6, dip: 60, climb: 400, rise: 420,
+  lead: 0.4, grabS: 1, holdS: 3.5, period: 6, rise: 420,
   talon: [0, -262, 0], rockRadius: 90, gravity: 260, reach: 1600, spanLead: 150,
 } as const
 
@@ -212,19 +253,6 @@ export function carryAt(out: CarryState, sinceWings: number): CarryState {
 /** Its core is shut only while the rock it let go is out (`rockOut`: held or falling), so a rock shot at once leaves no gap (#2177). */
 export function chestOpen(c: CarryState, rockOut: boolean): boolean {
   return c.stage === 'grab' || c.stage === 'hold' || (c.stage === 'after' && !rockOut)
-}
-
-/** How far it has drawn in over the track ahead (0 its circle, 1 straight ahead on the rider's heading: `rocAnchor`'s `hover`). */
-export function carryHover(c: CarryState): number {
-  return c.stage === 'grab' ? smooth(c.k) : c.stage === 'hold' ? 1 : c.stage === 'after' ? 1 - smooth(c.k) : 0
-}
-
-/** Height added to its anchor through a carry: a dip to grab the rock, the climb holding it, easing back after the drop. */
-export function carryLift(c: CarryState): number {
-  const { dip, climb } = ROC_CARRY
-  if (c.stage === 'grab') return -dip * Math.sin(Math.PI * c.k)
-  if (c.stage === 'hold') return climb * smooth(c.k)
-  return c.stage === 'after' ? climb * (1 - smooth(c.k)) : 0
 }
 
 /** The shortest fall, and the longest: one rock serves the carry, so a drop must land before the next grab starts. */

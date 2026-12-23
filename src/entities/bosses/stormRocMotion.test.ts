@@ -3,15 +3,20 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints } from './bossModel'
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  BEAT_SWING, ROC, ROC_BEAT, ROC_CARRY, ROC_DIVE, ROC_FALL, ROC_THROW, ROCK_KEEL, boltAt, carryAt, carryHover, chestOpen, carryLift, diveAt, gemsShut,
-  islandGrabAt, landingIndex, riseHeight, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap, type CarryState, type DiveState, type RocPose,
+  BEAT_SWING, CARRY, GUST, HANG, ROC, ROC_CARRY, ROC_FALL, ROC_THROW, ROCK_KEEL, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse,
+  islandGrabAt, landingIndex, lanternsShut, riseHeight, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap,
+  type CarryState, type Course, type Manoeuvre, type RocPose,
 } from './stormRocMotion.hot'
 import type { ArcTable } from '@/track/arcLength'
 import { fallDrop } from './bossAim.hot'
 
 const times = (from: number, to: number, step = 0.05) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step)
 const pose = (): RocPose => ({ dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, drop: 0 })
-const dive = (): DiveState => ({ k: 0, tell: false, diving: false })
+const flight = (): Manoeuvre => ({ move: 'hang', u: 0, dir: 1, lantern: 1 })
+const level = (): Course => ({ x: 0, y: 0, ahead: ROC.ahead, roll: 0, yaw: 0, pitch: 0, gem: 0 })
+const GEM = ROC_LAYOUT.wingGem[0]
+/** Half extents of the view at distance 1: a 16:9 desktop at 80 degrees, and an upright phone at 100. */
+const VIEWS = [{ name: 'desktop', w: 1.49, h: 0.84 }, { name: 'upright phone', w: 0.55, h: 1.19 }]
 /** Under the camera, the cloud sea's top; the camera ahead of it looking along -z. */
 const CLOUDS = () => -260
 const CAM = new THREE.Vector3(0, 120, 0)
@@ -38,79 +43,125 @@ describe('the Storm Roc spec', () => {
   })
 })
 
-describe('the Storm Roc fights back (#1059)', () => {
-  it('shuts its gems while its wings beat and opens them in its glides, open from its rise', () => {
-    expect(gemsShut(0)).toBe(false)
-    expect(gemsShut(ROC_BEAT.openS + 0.01)).toBe(true)
-    expect(gemsShut(ROC_BEAT.period + 0.01)).toBe(false)
-    const shut = times(0, 20).filter(gemsShut).length / times(0, 20).length
-    // Open enough of the fight for level 9's `bossFramedShare` floor (budgets.json), with the dive's frames to spare.
-    expect(shut).toBeLessThan(0.17)
+/** Flies `seconds` of its fight at 60 a second, breaking its lanterns at `rightAt` and `leftAt` s, and calls `see` each frame. */
+function fly(seconds: number, rightAt: number, leftAt: number, see: (m: Manoeuvre, c: Course, age: number) => void) {
+  const m = flight()
+  const c = level()
+  for (let i = 0; i <= seconds * 60; i++) {
+    const age = i / 60
+    flyManoeuvre(m, i ? 1 / 60 : 0, age < rightAt, age < leftAt)
+    followCourse(c, m, Math.max(0, m.u - ROC_CARRY.lead) % ROC_CARRY.period, GEM, 1 / 60, i === 0)
+    see(m, c, age)
+  }
+}
+
+describe('the Kite Fortress manoeuvres (#2361)', () => {
+  const moves = (rightAt: number, leftAt: number) => {
+    const seen: string[] = []
+    fly(14, rightAt, leftAt, (m) => {
+      const now = m.move === 'swoop' || m.move === 'hang' ? `${m.move} ${m.lantern > 0 ? 'r' : 'l'}` : m.move
+      if (seen[seen.length - 1] !== now) seen.push(now)
+    })
+    return seen
+  }
+
+  it('is thrown wide once its lantern breaks, swoops back with the other lit, then climbs to carry', () => {
+    expect(moves(2.5, 5)).toEqual(['hang r', 'gust', 'swoop l', 'carry'])
   })
 
-  it('beats its wings hard while they are shut and flexes them gently in a glide', () => {
-    const beating = times(0, 20, 0.01).filter(gemsShut).map((t) => Math.abs(wingFlap(t)))
-    const gliding = times(0, 20, 0.01).filter((t) => !gemsShut(t)).map((t) => Math.abs(wingFlap(t)))
-    expect(Math.max(...beating)).toBeGreaterThan(0.9 * BEAT_SWING)
-    expect(Math.max(...gliding)).toBeLessThan(0.25)
+  it('never waits for a slow player: the gusts come anyway, its lanterns taking turns, and the last one left stays the lit one', () => {
+    expect(moves(99, 99).slice(0, 6)).toEqual(['hang r', 'gust', 'swoop l', 'gust', 'swoop r', 'gust'])
+    expect(moves(1, 99)).toEqual(['hang r', 'gust', 'swoop l', 'gust', 'swoop l', 'gust', 'swoop l', 'gust'])
+  })
+
+  it('shuts its lanterns while it is out of the clouds\' reach of the view and in a gust, under a second each', () => {
+    let shut = 0
+    let longest = 0
+    fly(20, 99, 99, (m, _, age) => {
+      shut = lanternsShut(m, age) ? shut + 1 / 60 : 0
+      longest = Math.max(longest, shut)
+    })
+    expect(longest).toBeLessThan(1)
+    expect(GUST[GUST.length - 1][0]).toBeGreaterThan(0.6)
+  })
+
+  it('shudders its sails hard in a gust and flexes them gently on the wind', () => {
+    let hard = 0
+    let gentle = 0
+    fly(20, 99, 99, (m, _, age) => {
+      const flap = Math.abs(wingFlap(age, m))
+      if (m.move === 'gust') hard = Math.max(hard, flap)
+      else gentle = Math.max(gentle, flap)
+    })
+    expect(hard).toBeGreaterThan(0.9 * BEAT_SWING)
+    expect(gentle).toBeLessThan(0.25)
+  })
+
+  it.each(VIEWS)('keeps the lit lantern in the middle of the view, whole swoop and all: $name', ({ w, h }) => {
+    const out = new THREE.Vector3()
+    let central = 0
+    let lit = 0
+    fly(20, 99, 99, (m, c, age) => {
+      if (age < ROC.riseSeconds || lanternsShut(m, age)) return
+      rocAnchor(out, CAM, NORTH, c, w, h, () => -1e4)
+      const ahead = -out.z
+      const x = (out.x + m.lantern * GEM * Math.cos(c.roll) * Math.cos(c.yaw)) / (ahead * w)
+      const y = (out.y - CAM.y + m.lantern * GEM * Math.sin(c.roll)) / (ahead * h)
+      lit++
+      if (Math.max(Math.abs(x), Math.abs(y)) < 0.6) central++
+    })
+    expect(central / lit).toBeGreaterThan(0.9)
+  })
+
+  it.each(VIEWS)('stands whole in the view in each gust, wing tip to wing tip: $name', ({ w, h }) => {
+    const out = new THREE.Vector3()
+    const tip = ROC_LAYOUT.shoulder[0] + ROC_LAYOUT.wingTip[0]
+    let whole = false
+    const gusts: boolean[] = []
+    fly(20, 99, 99, (m, c) => {
+      if (m.move !== 'gust') {
+        if (whole) gusts.push(true)
+        whole = false
+        return
+      }
+      rocAnchor(out, CAM, NORTH, c, w, h, () => -1e4)
+      const x = (Math.abs(out.x) + tip * Math.cos(c.roll) * Math.cos(c.yaw)) / (-out.z * w)
+      const y = (Math.abs(out.y - CAM.y) + tip * Math.abs(Math.sin(c.roll))) / (-out.z * h)
+      if (x < 1 && y < 1) whole = true
+    })
+    expect(gusts.length).toBeGreaterThanOrEqual(4)
   })
 })
 
 describe('the Storm Roc motion', () => {
   it('rises out of the cloud sea ahead: under it at its arrival, at its anchor once risen', () => {
     const out = new THREE.Vector3()
-    rocAnchor(out, CAM, NORTH, 0, 0, CLOUDS)
+    const c = level()
+    followCourse(c, flight(), 0, GEM, 0, true)
+    rocAnchor(out, CAM, NORTH, c, VIEWS[0].w, VIEWS[0].h, CLOUDS)
     expect(out.y + riseHeight(0)).toBeLessThan(CLOUDS())
     expect(riseHeight(ROC.riseSeconds)).toBeCloseTo(0)
   })
 
-  it('circles ahead of the rider, in front and across the frame, never nearer than its dive', () => {
-    const out = new THREE.Vector3()
-    const d = dive()
-    for (const t of times(0, 25)) {
-      diveAt(d, t)
-      rocAnchor(out, CAM, NORTH, t, d.k, CLOUDS)
-      const ahead = -(out.z - CAM.z)
-      expect(ahead).toBeGreaterThanOrEqual(ROC_DIVE.near - 1e-6)
-      expect(Math.abs(out.x) / ahead).toBeLessThan(0.45)
-      expect(out.y).toBeGreaterThan(CAM.y)
-    }
-  })
-
-  it('dives at the car after its tell and climbs back: in to `near` at the bottom, at its circle between dives', () => {
-    const d = dive()
-    const { first, tellS, diveS, climbS, period } = ROC_DIVE
-    expect(diveAt(d, first - 0.1).k).toBe(0)
-    expect(diveAt(d, first + 0.1).tell).toBe(true)
-    expect(diveAt(d, first + tellS + diveS * 0.5).diving).toBe(true)
-    expect(diveAt(d, first + tellS + diveS).k).toBeCloseTo(1, 5)
-    expect(diveAt(d, first + tellS + diveS + climbS + 0.1).k).toBe(0)
-    expect(diveAt(d, first + period + 0.1).tell).toBe(true)
-    const out = new THREE.Vector3()
-    rocAnchor(out, CAM, NORTH, first + tellS + diveS, 1, CLOUDS)
-    expect(-out.z).toBeCloseTo(ROC_DIVE.near)
-  })
-
-  it('glides beak to the rider within a gentle bank, its wings held high as it rises and swept back in its dive', () => {
+  it('leans no further than a kite on its edge, never jumps, and holds its sails high as it rises', () => {
     const p = pose()
-    const d = dive()
-    for (const t of times(ROC.riseSeconds, 20)) {
-      rocPose(p, t, diveAt(d, t), -1)
-      expect(Math.abs(p.roll)).toBeLessThanOrEqual(ROC.bank + 1e-9)
-      expect(Math.abs(p.yaw)).toBeLessThan(0.5)
-      expect(Math.abs(p.pitch)).toBeLessThan(0.6)
-    }
-    expect(rocPose(p, 0, dive(), -1).flap).toBeGreaterThan(0.6)
-    const bottom = ROC_DIVE.first + ROC_DIVE.tellS + ROC_DIVE.diveS
-    expect(rocPose(p, bottom, diveAt(d, bottom), -1).fold).toBe(0)
-    expect(rocPose(p, 30, dive(), ROC_FALL.foldS).fold).toBeCloseTo(ROC_FALL.fold)
+    let prev = HANG[0][4]
+    fly(20, 3, 6, (m, c, age) => {
+      rocPose(p, age, c, m, -1)
+      expect(Math.abs(p.roll)).toBeLessThan(1)
+      expect(Math.abs(p.roll - prev)).toBeLessThan(0.1)
+      prev = p.roll
+    })
+    expect(rocPose(p, 0, level(), flight(), -1).flap).toBeGreaterThan(0.6)
+    expect(p.fold).toBe(0)
+    expect(rocPose(p, 30, level(), flight(), ROC_FALL.foldS).fold).toBeCloseTo(ROC_FALL.fold)
   })
 
   it('tumbles back through the cloud sea before it leaves', () => {
     const p = pose()
-    rocPose(p, 30, dive(), ROC_FALL.exitSeconds - 0.5)
+    rocPose(p, 30, level(), flight(), ROC_FALL.exitSeconds - 0.5)
     // From a little over the rider's height, down past the cloud sea's top and under it.
-    expect(CAM.y + ROC.above - fallDrop(ROC_FALL.exitSeconds - 0.5, ROC_FALL.gravity)).toBeLessThan(CLOUDS() - ROC_FALL.under)
+    expect(CAM.y + ROC.ahead * HANG[0][2] - fallDrop(ROC_FALL.exitSeconds - 0.5, ROC_FALL.gravity)).toBeLessThan(CLOUDS() - ROC_FALL.under)
     expect(p.drop).toBe(fallDrop(ROC_FALL.exitSeconds - 0.5, ROC_FALL.gravity))
   })
 
@@ -175,26 +226,14 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     expect(rockFallSeconds(0)).toBeGreaterThan(0)
   })
 
-  it('hovers straight ahead on the rider\'s heading while it holds the rock, climbing, and eases back after the drop', () => {
-    const c = carry()
-    const out = new THREE.Vector3()
-    for (const t of times(lead + grabS, lead + grabS + holdS - 0.01, 0.1)) {
-      carryAt(c, t)
-      expect(carryHover(c)).toBe(1)
-      rocAnchor(out, CAM, NORTH, t + 3, 0, CLOUDS, 0, carryHover(c))
-      expect(Math.abs(out.x)).toBeLessThan(1e-6)
-      expect(out.z).toBeLessThanOrEqual(-ROC.ahead + ROC.depth)
-    }
-    expect(carryLift(carryAt(c, lead + grabS + holdS - 0.01))).toBeCloseTo(ROC_CARRY.climb, 0)
-    expect(carryLift(carryAt(c, lead + period - 0.001))).toBeCloseTo(0, 0)
-    expect(carryHover(carryAt(c, lead + period - 0.001))).toBeCloseTo(0, 2)
-    // No jump at its stage changes.
-    let prev = carryLift(carryAt(c, 0))
-    for (const t of times(0, lead + 2 * period, 0.01)) {
-      const lift = carryLift(carryAt(c, t))
-      expect(Math.abs(lift - prev)).toBeLessThan(5)
-      prev = lift
-    }
+  it('climbs through the grab, hangs belly-on with the rock, and lets it go high over the rails ahead', () => {
+    const { grabS, holdS, period } = ROC_CARRY
+    expect(CARRY[CARRY.length - 1][0]).toBe(period)
+    const drop = CARRY.find((k) => k[0] === grabS + holdS)!
+    expect(drop[1]).toBe(0)
+    expect(Math.min(...CARRY.filter((k) => k[0] >= grabS && k[0] <= 3.6).map((k) => -k[6]))).toBeGreaterThan(0.6)
+    // At each view, its rock starts well above the rail it lands on.
+    for (const { h } of VIEWS) expect(drop[2] * drop[3] * h + ROC_CARRY.talon[1] * Math.cos(drop[6]) - ROCK_KEEL).toBeGreaterThan(40)
   })
 
   it('drops the rock to land on the rails it hovers over, falling faster as it goes', () => {
@@ -206,12 +245,6 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     const firstHalf = from.y - rockAt(out, from, to, 0.5).y
     expect(firstHalf).toBeLessThan((from.y - to.y) / 2)
     expect(rockFallSeconds(ROC_CARRY.gravity / 2)).toBeCloseTo(1, 6)
-  })
-
-  it('the dropped rock starts well above the rail it lands on', () => {
-    const drop = ROC.above + ROC_CARRY.climb + ROC_CARRY.talon[1] - ROCK_KEEL
-    expect(drop).toBeGreaterThan(120)
-    expect(rockFallSeconds(drop)).toBeGreaterThan(0.9)
   })
 
   it('lands on the track ahead of the car, never on a stretch of the loop behind it', () => {
