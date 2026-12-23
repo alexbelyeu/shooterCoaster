@@ -25,22 +25,22 @@ export function pacingTimes(runSeconds = RUN_SECONDS): PacingTimes {
 /** `weight` (default 1): the wave's share of the wave span before the next one arrives. */
 export type PacedWave = Omit<EnemyWave, 'spawnDelay'> & { weight?: number }
 
-export interface Roster {
+interface RosterWaves {
   waves: PacedWave[]
-  boss?: BossType
   /**
    * The boss's second, when the template's (2/3 of the run) leaves it too little of the ride in view: level 3's Kraken from
    * 38 s, so a fight of 12 s or more ends before the track dives under the sea at ~52 s (#1059). After the last wave.
    */
   bossAt?: number
-  /** For a level without a boss: arrives in the boss's place. */
-  finale?: Omit<EnemyWave, 'spawnDelay'>
   /**
    * The hard route's own wave (#720), outside the weighted waves: it arrives at level second `at`, timed to the junction's
    * branch (after its switch sign, before its merge), and only on a run that took it (`EnemyWave.route`).
    */
   branch?: Omit<EnemyWave, 'spawnDelay' | 'route'> & { at: number }
 }
+
+/** With a boss or, on a level without one, a `finale` wave that arrives in its place: never both. */
+export type Roster = RosterWaves & ({ boss?: BossType; finale?: never } | { boss?: never; finale?: Omit<EnemyWave, 'spawnDelay'> })
 
 export interface PacedLevel {
   enemies: EnemyWave[]
@@ -50,16 +50,15 @@ export interface PacedLevel {
 /** Whole seconds: the spawner reads the stored timer, which changes once a second. */
 export function paceLevel(roster: Roster, runSeconds = RUN_SECONDS): PacedLevel {
   const { waves, boss, finale, branch, waveSpan, lastWaveBy, bossAt } = { ...pacingTimes(runSeconds), ...roster }
-  if (boss && finale) throw new Error('a boss or a finale, not both')
   const total = waves.reduce((sum, { weight = 1 }) => sum + weight, 0)
   let before = 0
   const enemies: EnemyWave[] = waves.map(({ weight = 1, ...wave }) => {
-    if (!(weight > 0)) throw new Error('a weight must be positive')
+    if (!(weight > 0)) throw new Error(`weight ${weight}: must be positive`)
     const spawnDelay = Math.round((waveSpan * before) / total)
     before += weight
     return { ...wave, spawnDelay }
   })
-  const last = enemies[enemies.length - 1].spawnDelay!
+  const last = enemies.slice(-1)[0].spawnDelay!
   if (last > lastWaveBy) throw new Error(`last wave at ${last} s, after ${lastWaveBy} s`)
   if (bossAt % 1 || bossAt <= last) throw new Error(`boss at ${bossAt} s: a whole second after the last wave`)
   if (finale) enemies.push({ ...finale, spawnDelay: bossAt })

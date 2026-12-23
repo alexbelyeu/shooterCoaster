@@ -137,7 +137,7 @@ function flyingFish(count: number, weight: number): PacedWave {
  * from where the rider is as it arrives, so a second apart the shark would start a ride's second down the track). Spread 3,
  * not 0.5 (#2075): packed tighter, the burst's seven leapt in one aim circle from 19.5 s for five seconds (`challenge` bunching).
  */
-const FISH_SHOAL: PacedWave = { type: 'flyingFish', count: 7, waveLabel: 'Flying Fish!', shoal: { hunter: { ahead: 900, side: -470, up: 0 } }, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 3 }
+const FISH_SHOAL: PacedWave = { ...flyingFish(7, 1), waveLabel: 'Flying Fish!', shoal: { hunter: { ahead: 900, side: -470, up: 0 } }, formationSpread: 3 }
 
 /**
  * Level 4's waves (#937): nine snowmen (eight scouts, which hold the scene's draw calls at 10 s) every ~2 s, standing in lines across the rider's view at three times a line's
@@ -161,7 +161,7 @@ function withWavesAt(paced: PacedLevel, seconds: number[], wave: PacedWave): Pac
 
 /** `wave` with the paced roster's last one, at its second (after the paced waves, so they keep their seeded slots). */
 function withLastWave(paced: PacedLevel, wave: PacedWave): PacedLevel {
-  return withWavesAt(paced, [paced.enemies[paced.enemies.length - 1].spawnDelay!], wave)
+  return withWavesAt(paced, [paced.enemies.slice(-1)[0].spawnDelay!], wave)
 }
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
