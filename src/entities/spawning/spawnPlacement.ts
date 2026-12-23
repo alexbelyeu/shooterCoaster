@@ -216,10 +216,10 @@ export const RIDE_PACE_SLACK = 0.85
 
 /**
  * A wave every run meets that spreads along the ride over its window: not a hard-route wave (timed by its junction), a
- * tunnel wave (#1369, hung in its tube) or a roost (#1610, hung under the drift's sets).
+ * tunnel wave (#1369, hung in its tube), a roost (#1610, hung under the drift's sets) or a row hung on the look (#2416).
  */
-export function spreadsAlongRide(w: Pick<EnemyWave, 'route' | 'tunnel' | 'roost'>): boolean {
-  return !w.route && !w.tunnel && !w.roost
+export function spreadsAlongRide(w: Pick<EnemyWave, 'route' | 'tunnel' | 'roost' | 'formationOrigin'>): boolean {
+  return !w.route && !w.tunnel && !w.roost && !w.formationOrigin?.onLook
 }
 
 /**
@@ -231,7 +231,7 @@ export function spreadsAlongRide(w: Pick<EnemyWave, 'route' | 'tunnel' | 'roost'
 export function rideAheadOfWaves(
   table: ArcTable,
   speeds: RideSpeeds,
-  waves: readonly Pick<EnemyWave, 'spawnDelay' | 'route' | 'tunnel' | 'roost'>[],
+  waves: readonly Pick<EnemyWave, 'spawnDelay' | 'route' | 'tunnel' | 'roost' | 'formationOrigin'>[],
   bossAt: number | undefined,
   trackScale: number,
 ): RideAhead[] {
@@ -382,12 +382,12 @@ export function formationFrame(
   centre: Vec3 = { x: 0, y: 0, z: 0 },
 ): FormationFrame {
   const view = trackView(table, indexAhead(table, riderIndex, group * step + ride.entry), ride.trackScale)
-  const { ahead, up } = origin
+  const { ahead, up, onLook } = origin
   const back = facingBack(table, view.index)
   const along = back ? -Math.max(ahead, group * step) : ahead
   const preferred = origin.side * (group % 2 === 0 ? 1 : -1)
   const sides = preferred === 0 ? [0] : [preferred, -preferred]
-  for (let k = 0; k <= ANCHOR_SEARCH_STEPS; k++) {
+  for (let k = 0; k <= ANCHOR_SEARCH_STEPS && !onLook; k++) {
     const i = indexAhead(table, view.index, along * (1 + ((ANCHOR_SEARCH - 1) * k) / ANCHOR_SEARCH_STEPS))
     const track = trackPoint(table, i)
     const d = sub(track, view.eye)
@@ -400,7 +400,7 @@ export function formationFrame(
       if (inView(view, formation === 'column' ? columnSlot(table, f, centre) : slotWorld(formation, f, centre), reach)) return f
     }
   }
-  // The track doubles back (hairpin, loop): anchor straight ahead of where the rider looks.
+  // `onLook`, or the track doubles back (hairpin, loop): anchor straight ahead of where the rider looks.
   const look = horizontal(view.dir)
   const track = { x: view.eye.x + look.x * ahead, y: view.eye.y, z: view.eye.z + look.z * ahead }
   return frameAt(indexAhead(table, view.index, Math.abs(along)), track, look, preferred, up, false)
