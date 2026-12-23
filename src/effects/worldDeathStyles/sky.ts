@@ -41,8 +41,8 @@ const kites = (tail: number): BlastForm => (p, _, v) => {
   const kite = p % 8
   const bow = tail * ((p >> 3) + 2)
   polar(v, Math.sqrt((kite + 0.5) / 8), kite * 2.4)
-  v.x -= bow * 0.07
-  v.y -= bow * 0.09
+  v.x -= bow * 0.06
+  v.y -= bow * 0.08
   return Math.PI / 4 + bow
 }
 const KITES = ['#ff4a3a', '#ffc21a', '#2f9fff', '#b04aff']

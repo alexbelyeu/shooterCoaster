@@ -4,7 +4,7 @@ import { figure, polar, type BlastForm, type DeathLayer } from '@/effects/deathS
 /** Antarctica's Showstopper: a burst of ice, a six-armed snowflake; `barb` leans its needles off the arms. */
 const flake = (barb: number): BlastForm => (p, _, v) => {
   const side = p % 12 < 6 ? barb : -barb
-  return polar(v, 0.13 + 0.27 * barb + ((p / 6) | 0) * 0.095, (p % 6) * 1.047 + 0.52 + side * 0.15, side)
+  return polar(v, 0.13 + 0.27 * barb + p / 65, (p % 6) * 1.047 + 0.52 + side * 0.15, side)
 }
 const ICE = ['#ffffff', '#7fd4ff']
 export const showstopper: DeathLayer[] = [

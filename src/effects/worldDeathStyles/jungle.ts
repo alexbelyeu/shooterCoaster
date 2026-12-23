@@ -23,8 +23,9 @@ export const RUBBLE_DEATH_STYLE: DeathStyle = {
 }
 
 /** The jungle's Showstopper: a rush of leaves whirling out in a spiral, petals among them. */
-const whirl: BlastForm = (p, jitter, v) => polar(v, p / 48, p * 2.2 + jitter() * 0.3, 1.9)
+const whirl: BlastForm = (p, _, v) => polar(v, p / 48, p * 2.2, 1.9)
+const LEAVES = ['#3fa83a', '#8fd43a', '#1f7a34', '#ff5aa0']
 export const showstopper: DeathLayer[] = [
-  figure('feather', ['#3fa83a', '#8fd43a', '#1f7a34'], 12, whirl),
-  figure('feather', ['#8fd43a', '#ff5aa0'], 8, whirl),
+  figure('feather', LEAVES, 12, whirl),
+  figure('feather', LEAVES, 8, whirl),
 ]
