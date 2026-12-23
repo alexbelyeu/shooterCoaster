@@ -176,8 +176,9 @@ describe.each(worlds.map((w) => [w.level.id, w] as const))('%s formation waves',
       let ahead = 0
       placed.forEach((p, i) => {
         const ground = groundFn(p.position.x, p.position.z)
-        // A column rides the rails' line, under the ground where the rails are (a tunnel), never below them.
-        if (formation === 'column') expect(p.position.y).toBeGreaterThan(Math.min(ground, trackPoint(table, nearestIndex(table, p.position)).y))
+        // A column rides the rails' line, under the ground where the rails are (a tunnel), never below them unless its
+        // wave hangs it there (level3's dragged jellyfish, held to the sea below).
+        if (formation === 'column') expect(p.position.y).toBeGreaterThan(Math.min(ground, trackPoint(table, nearestIndex(table, p.position)).y) + Math.min(0, wave.formationOrigin?.up ?? 0))
         else if (surface === 'air') expect(p.position.y).toBeGreaterThanOrEqual(ground + AIR_CLEARANCE - 1e-6)
         else if (surface === 'water') expect(p.position.y).toBeGreaterThanOrEqual(WATER_Y)
         else expect(p.position.y).toBeGreaterThan(ground)
@@ -290,6 +291,21 @@ describe('level3 flying fish line', () => {
       }
     }
     expect(wet / total).toBeGreaterThan(0.95)
+  })
+})
+
+describe('level3 dragged jellyfish (#2422)', () => {
+  it('hang under the sea and off its bed where the fight places them', () => {
+    const { level, table, groundFn, rideFor } = worlds.find((w) => w.level.id === 'level3')!
+    const under = level.enemies.filter((w) => (w.formationOrigin?.up ?? 0) < 0)
+    expect(under.length).toBe(1)
+    const [wave] = under
+    const riderIndex = indexAhead(table, 0, riddenAt(rideProfile(table, rideModel(level.track, table), RUN_SECONDS), wave.spawnDelay!))
+    const placed = placeFormationWave({ table, riderIndex, camera: trackPoint(table, riderIndex), formation: 'column', origin: wave.formationOrigin, type: wave.type, groundFn, slots: formationSlots('column', wave.count, createRng(7)), ride: rideFor(wave) })
+    for (const { position: p } of placed) {
+      expect(p.y).toBeLessThan(WATER_Y)
+      expect(p.y).toBeGreaterThan(groundFn(p.x, p.z))
+    }
   })
 })
 
@@ -433,8 +449,8 @@ describe('level6: dust hung on the look (#2416)', () => {
       const looks = Array.from({ length: 16 }, (_, i) => riderFrame(table, indexAhead(table, riderIndex, ride.riddenAfter!(1.2 + i / 10)), ride.trackScale))
       expect(placed.every(({ position }) => insideBounds(position, bounds!))).toBe(true)
       const toRails = Math.min(...placed.map(({ position }) => dist(position, trackPoint(table, nearestIndex(table, position)))))
-      expect(toRails).toBeGreaterThan((ENEMY_SILHOUETTE[wave.type] / 2) * wave.scale!)
-      expect(looks.some((look) => placed.some(({ position }) => inRiderFrame(look, position, maxReadableDistance(wave.type) * wave.scale!)))).toBe(true)
+      expect(toRails).toBeGreaterThan((ENEMY_SILHOUETTE[wave.type] / 2) * (wave.scale ?? 1))
+      expect(looks.some((look) => placed.some(({ position }) => inRiderFrame(look, position, maxReadableDistance(wave.type) * (wave.scale ?? 1))))).toBe(true)
     }
   })
 })

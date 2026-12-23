@@ -2,6 +2,8 @@
 import { setTimeScaleOverride } from '@/combat/slowMo.hot'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
+import { dailyKey } from '@/levels/daily'
+import type { DailyRule } from '@/levels/dailyRules'
 import { tourStages } from '@/levels/grandTour'
 import { useGameStore } from '@/store/useGameStore'
 import type { GamePhase, RideVariant } from '@/types/game'
@@ -17,6 +19,8 @@ declare module '../e2eHook' {
     levels: () => { id: string; name: string; maxScore: number; starThresholds: [number, number, number]; nextLevel: string | null; unlocked: boolean; weather: E2ELevelWeather | null; overgrowth: boolean }[]
     /** Start a level; `seed` pins the run seed (enemy spawns), else `?seed=` or a fresh one; `variant` a Night Ride (#829). */
     startLevel: (id: string, seed?: number, variant?: RideVariant) => void
+    /** Start a Daily Run of a level under a house rule (#2417), whatever the date. The caller brings the rule: a hook importing `dailyRules.ts` would lift it into the startup JS. */
+    startRuled: (id: string, rule: DailyRule) => void
     /** Start the Grand Tour on stage `stage` (0-based) with `score` carried in, as a stage's end moves it on (#1299). */
     startTourStage: (stage: number, score: number) => void
     /** The current run's `runVariant`: day, or the level's Night Ride. */
@@ -99,6 +103,10 @@ export default defineHook({
       startLevel: (id: string, seed?: number, variant?: RideVariant) => {
         resetRunTally()
         useGameStore.getState().startRun(id, { seed, variant })
+      },
+      startRuled: (id, rule) => {
+        resetRunTally()
+        useGameStore.getState().startRun(id, { mode: { mode: 'daily', dateKey: dailyKey(new Date()), rule } })
       },
       startTourStage: (stage, score) => {
         resetRunTally()

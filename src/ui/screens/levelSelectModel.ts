@@ -1,7 +1,6 @@
 /** Pure data + keyboard navigation behind the level select (no React / DOM, unit-tested). */
 import type { BiomeType } from '@/types/level'
 import type { LeaderboardEntry, ScoreEntry } from '@/types/game'
-import { currentStreak, dailyKey, dailyLevel, type DailyStreak } from '@/levels/daily'
 import { previousLevel } from '@/levels/LevelRegistry'
 import { RUSH_STARS, bestOn, ridesLeft, rushKey, rushStages, rushUnlocked, type RushBest, type RushLevel } from '@/levels/bossRush'
 import { TOUR_STARS, tourBestOn, tourKey, tourStages, tourUnlocked, type TourBest } from '@/levels/grandTour'
@@ -108,37 +107,6 @@ export const WALL_COLUMNS = 5
 /** Worlds to a row on a wide screen: an even two rows (eight make two of four), at most `WALL_COLUMNS`. */
 export function wallColumns(worlds: number): number {
   return Math.max(1, Math.min(WALL_COLUMNS, Math.ceil(worlds / 2)))
-}
-
-export interface DailyCard {
-  dateKey: string
-  levelId: string
-  levelName: string
-  biome: BiomeType
-  /** Today's best daily score, 0 when not played yet. */
-  bestScore: number
-  /** Consecutive days with a finished daily, 0 once a day is missed. */
-  streak: number
-}
-
-/** The Daily Run card for `now`'s UTC day; never locked, whatever the campaign progress. */
-export function buildDailyCard(
-  now: Date,
-  levels: readonly LevelSelectSource[],
-  savedDaily: Record<string, ScoreEntry | undefined>,
-  streak: DailyStreak,
-): DailyCard {
-  const dateKey = dailyKey(now)
-  const levelId = dailyLevel(dateKey)
-  const level = levels.find((l) => l.id === levelId)
-  return {
-    dateKey,
-    levelId,
-    levelName: level?.name ?? levelId,
-    biome: level?.biome ?? 'themePark',
-    bestScore: Math.max(0, savedDaily[dateKey]?.score ?? 0),
-    streak: currentStreak(streak, dateKey),
-  }
 }
 
 /** What a locked mode still waits on, in the words of a locked ride's board; the last ride left is named. */

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { withEmissivePatch, withRim } from '@/entities/enemies/enemyRim'
 import { withPetrify } from '@/effects/petrifyShader'
@@ -228,11 +228,8 @@ function faceTint(p: THREE.Vector3, c: THREE.Color): void {
 
 /** The head ellipsoid sculpted by `HEAD_RELIEF` and its jaw, carved in facets. */
 function sculptedHead(): THREE.BufferGeometry {
-  const ico = new THREE.IcosahedronGeometry(1, HEAD_FACETS)
-  ico.deleteAttribute('normal')
-  ico.deleteAttribute('uv')
-  const g = mergeVertices(ico)
-  ico.dispose()
+  const g = new THREE.IcosahedronGeometry(1, HEAD_FACETS)
+  g.deleteAttribute('uv')
   const pos = g.attributes.position
   const [cx, cy, cz] = HEAD.at
   const [rx, ry, rz] = HEAD.radii

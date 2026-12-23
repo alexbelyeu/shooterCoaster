@@ -1,0 +1,129 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { hasNightRide } from '@/levels/environments/nightPreset'
+import { WEAPONS, activeWeapon } from '@/combat/weapons/weaponTypes'
+import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
+import { applyHit, createBossState, exposedWeakPoints, hitScore, isDefeated } from '@/entities/bosses/bossModel'
+import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
+import { useGameStore } from '@/store/useGameStore'
+import { checkSubmission } from '../../api/_lib/rules'
+import { dayLevel } from '../../api/_lib/daily'
+import { dailyLevel } from './daily'
+import { DAILY_RULES, RULES_FROM, dailyMode, dailyRule } from './dailyRules'
+import { getAllLevels, getLevelConfig } from './LevelRegistry'
+import { SCORE_VALUES } from './scoring'
+
+// zustand's persist wants window.localStorage; a bare in-memory one is enough here.
+vi.hoisted(() => {
+  const data = new Map<string, string>()
+  ;(globalThis as { window?: unknown }).window = {
+    localStorage: {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    },
+  }
+})
+
+const store = () => useGameStore.getState()
+const days = Array.from({ length: 400 }, (_, i) => new Date(Date.parse(RULES_FROM) + i * 86_400_000).toISOString().slice(0, 10))
+const rules = days.map((d) => dailyRule(d)!)
+
+describe("the day's house rule (#2417)", () => {
+  it('is none before the start date', () => {
+    for (const day of ['2026-10-31', '2026-12-23', '2026-12-31']) expect(dailyRule(day), day).toBeUndefined()
+  })
+
+  it('stays what the first days had', () => {
+    expect(rules.slice(0, 14).map((r) => r.id)).toEqual([
+      'night', 'piercing', 'showstopper', 'rapid', 'piercing', 'night', 'showstopper', 'rapid', 'piercing', 'spread', 'night', 'rapid', 'spread', 'showstopper',
+    ])
+  })
+
+  it('never comes twice in a row, and every rule gets its share of days', () => {
+    for (let i = 1; i < rules.length; i++) expect(rules[i], days[i]).not.toBe(rules[i - 1])
+    for (const rule of DAILY_RULES) expect(rules.filter((r) => r === rule).length, rule.id).toBeGreaterThan(400 / DAILY_RULES.length / 2)
+  })
+
+  it('is allowed on the world it falls on, the night only where there is a Night Ride', () => {
+    days.forEach((day, i) => {
+      const level = getLevelConfig(dailyLevel(day))!
+      if (rules[i].levels) expect(rules[i].levels, day).toContain(level.id)
+      if (rules[i].variant === 'night') expect(hasNightRide(level.biome), day).toBe(true)
+      expect(dayLevel(day)).toBe(level.id)
+    })
+  })
+})
+
+describe('a run under a house rule', () => {
+  const ruled = (id: string) => ({ mode: 'daily', dateKey: RULES_FROM, rule: DAILY_RULES.find((r) => r.id === id) }) as const
+  beforeEach(() => store().startRun('level1'))
+
+  it('holds its gun from GO to the end, through a restart, and hands it back for the next campaign run', () => {
+    for (const id of ['spread', 'rapid', 'piercing'] as const) {
+      store().startRun('level1', { mode: ruled(id) })
+      expect(activeWeapon(store().weapon, 1e6)).toBe(WEAPONS[id])
+      store().restartRun('results')
+      expect(activeWeapon(store().weapon, 1e6)).toBe(WEAPONS[id])
+    }
+    store().startRun('level1')
+    expect(activeWeapon(store().weapon, 0)).toBe(WEAPONS.blaster)
+  })
+
+  it('loads a Showstopper every 25 links, and every 50 on any other run', () => {
+    const loads = () =>
+      Array.from({ length: 130 }, (_, i) => {
+        useGameStore.setState({ showstopper: false })
+        store().registerKill()
+        return store().showstopper ? i + 1 : 0
+      }).filter(Boolean)
+    store().startRun('level1', { mode: ruled('showstopper') })
+    expect(loads()).toEqual([25, 50, 75, 100, 125])
+    store().startRun('level1')
+    expect(loads()).toEqual([25, 75, 125])
+  })
+
+  it('rides by night, and the next daily by day', () => {
+    store().startRun('level1', { mode: ruled('night') })
+    expect(store().runVariant).toBe('night')
+    store().restartRun('results')
+    expect(store().runVariant).toBe('night')
+    store().startRun('level1', { mode: ruled('spread') })
+    expect(store().runVariant).toBe('day')
+  })
+
+  it.each(DAILY_RULES.map((r) => [r.id, r] as const))('stays inside the server limits with every kill at the top multiplier: %s', (_, rule) => {
+    const top = COMBO_TIERS[TOP_TIER].multiplier
+    for (const level of getAllLevels()) {
+      if (rule.levels && !rule.levels.includes(level.id)) continue
+      store().startRun(level.id, { mode: { mode: 'daily', dateKey: RULES_FROM, rule } })
+      // The chain is already at its longest, so each kill pays the most the store ever does.
+      useGameStore.setState({ combo: { count: 999, multiplier: top, lastKillTime: 0 } })
+      const kill = (points: number) => {
+        store().registerKill()
+        store().addScore(points)
+      }
+      for (const wave of level.enemies) for (let i = 0; i < wave.count; i++) kill(SCORE_VALUES[wave.type])
+      let bossPoints = 0
+      if (level.boss) {
+        let boss = createBossState(BOSS_SPECS[level.boss.type])
+        for (let hits = 0; !isDefeated(boss) && hits < 999; hits++) {
+          const part = exposedWeakPoints(boss)[0]
+          const after = applyHit(boss, part.id)
+          bossPoints += hitScore(boss, after, part.id)
+          boss = after
+        }
+        expect(isDefeated(boss)).toBe(true)
+      }
+      const kills = store().kills + (level.boss ? BOSS_SPECS[level.boss.type].weakPoints.length : 0)
+      const score = store().score + bossPoints * top
+      expect(checkSubmission({ level: level.id, initials: 'AAA', score, seed: 1, kills, accuracy: 1, version: 'dev' }), level.id).toMatchObject({ ok: true })
+    }
+  })
+})
+
+describe('dailyMode', () => {
+  it('starts the day with its rule', () => {
+    expect(dailyMode('2027-01-05')).toEqual({ mode: 'daily', dateKey: '2027-01-05', rule: dailyRule('2027-01-05') })
+    expect(dailyMode('2026-12-31')).toMatchObject({ mode: 'daily', rule: undefined })
+  })
+})

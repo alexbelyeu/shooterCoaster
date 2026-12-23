@@ -3,6 +3,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { subscribePointer } from '@/input/pointerInput'
 import { INTRO_HANDOFF_SECONDS, isIntroSkipKey, setIntroStartedAt } from '@/core/introShot'
 import { touchFirst } from '@/ui/touchFirst'
+import HouseRule from './HouseRule'
 
 /**
  * The intro (#674): the camera tours the level into the seat (`CoasterCamera`, #675) on its own clock, the same length
@@ -48,8 +49,11 @@ export default function Intro() {
   }, [])
 
   return (
-    <div className="intro-hint" aria-hidden="true">
-      {hint}
-    </div>
+    <>
+      <HouseRule />
+      <div className="intro-hint" aria-hidden="true">
+        {hint}
+      </div>
+    </>
   )
 }

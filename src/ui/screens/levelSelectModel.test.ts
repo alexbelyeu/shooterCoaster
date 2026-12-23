@@ -5,8 +5,8 @@ import type { ScoreEntry } from '@/types/game'
 import { dailyLevel } from '@/levels/daily'
 import { levelMedals } from '@/levels/medals'
 import { rushKey, rushStages } from '@/levels/bossRush'
+import { buildDailyCard } from './dailyCard'
 import {
-  buildDailyCard,
   buildRushCard,
   buildTourCard,
   buildLevelCards,
@@ -249,6 +249,12 @@ describe('buildDailyCard', () => {
     const last = all[all.length - 1]
     const card = buildDailyCard(new Date('2027-01-10T08:00:00Z'), all, {}, { count: 0, lastKey: null })
     expect(card).toMatchObject({ levelId: last.id, levelName: last.name, biome: last.biome })
+  })
+
+  it("prints the day's house rule from 2027 on (#2417)", () => {
+    const rule = (day: string) => buildDailyCard(new Date(`${day}T08:00:00Z`), all, {}, { count: 0, lastKey: null }).rule
+    expect(rule('2026-12-31')).toBeNull()
+    expect(rule('2027-01-01')).toBe('today we ride by night')
   })
 
   it('reads 0 for a best from another day and for a broken streak', () => {
