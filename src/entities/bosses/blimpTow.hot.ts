@@ -111,8 +111,6 @@ export const TOW_BEATS = [
   [0.87, 0, 0, 0, 0],
 ] as const
 
-const _beat = [0, 0, 0, 0, 0]
-
 /** Moves `at`, a blimp's tow place (`towAnchor`, its local x `centre` in the view), by its beat at share `u`, `weight` of it; returns its turn. */
 export function flyBeat(at: THREE.Vector3, u: number, weight: number, hx: number, hz: number, centre: number): number {
   let i = 1
@@ -120,12 +118,13 @@ export function flyBeat(at: THREE.Vector3, u: number, weight: number, hx: number
   const a = TOW_BEATS[i - 1]
   const b = TOW_BEATS[i]
   const k = THREE.MathUtils.smoothstep(u, a[0], b[0])
-  for (let j = 1; j < 5; j++) _beat[j] = (a[j] + (b[j] - a[j]) * k) * weight
-  const turn = _beat[4]
+  const m = (1 - k) * weight
+  const n = k * weight
+  const turn = a[4] * m + b[4] * n
   // It turns about `centre`, so that stays where the rider is looking.
-  const across = _beat[3] + centre * (1 - Math.cos(turn))
-  const along = _beat[1] - centre * Math.sin(turn)
-  at.set(at.x + hx * along - hz * across, at.y + _beat[2], at.z + hz * along + hx * across)
+  const across = a[3] * m + b[3] * n + centre * (1 - Math.cos(turn))
+  const along = a[1] * m + b[1] * n - centre * Math.sin(turn)
+  at.set(at.x + hx * along - hz * across, at.y + a[2] * m + b[2] * n, at.z + hz * along + hx * across)
   return turn
 }
 
