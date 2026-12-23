@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
+import type { WeaponType } from './weapons/weaponTypes'
 
 interface TargetBase {
   id: string
@@ -44,6 +45,8 @@ interface HitMarks {
   hitInFrenzy: boolean
   /** Whether the bullet that hit it this frame was carried onto it by a gust (#1398, `crosswind.ts` `readsTheWind`). */
   windReadThisFrame: boolean
+  /** The gun whose hit on it this frame spreads to others (`splash.hot.ts` reads and clears it). */
+  splash: WeaponType | null
 }
 
 export type CollisionTarget = TargetSpec & HitMarks
@@ -86,7 +89,7 @@ function removeTarget(id: string): void {
 /** Returns the registered target (a copy of `target`), for a caller that changes its radius as it goes. */
 export function registerCollisionTarget(target: TargetSpec): CollisionTarget {
   removeTarget(target.id)
-  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false }
+  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false, splash: null }
   targetList.push(registered)
   if (target.kind === 'statue') statues++
   return registered

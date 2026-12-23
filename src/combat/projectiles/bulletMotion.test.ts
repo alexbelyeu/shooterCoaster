@@ -169,6 +169,23 @@ describe('collideSegment', () => {
     expect(hits(bullet(2), [target('climber', -100, 'bystander'), target('pest', -300)])).toEqual({ order: ['pest', 'climber'], spent: true })
   })
 
+  it('takes one boss weak point with a line shot, and everything else on its path (#2411)', () => {
+    const boss = () => [target('a', -100), { ...target('boss:1', -200), weakPoint: true as const }, { ...target('boss:2', -300), weakPoint: true as const }, target('b', -400)]
+    const line = { ...bullet(16), hitTargets: new Array<T | null>(16).fill(null), weapon: { shot: { kind: 'line' } } }
+    expect(hits(line, boss())).toEqual({ order: ['a', 'boss:1', 'b'], spent: false })
+    // Its next frame, on past the hit.
+    const later = boss().slice(2)
+    expect(hits(line, later).order).toEqual(['b'])
+    expect(hits(bullet(3), boss()).order).toEqual(['a', 'boss:1', 'boss:2'])
+  })
+
+  it('widens the lane of a wide shot for enemies only (#2411)', () => {
+    const aside = (t: T) => ({ ...t, at: { ...t.at, x: 15 } })
+    const near = [aside(target('enemy', -100)), aside(target('climber', -200, 'bystander')), aside(target('ring', -200, 'pickup')), { ...aside(target('boss', -300)), weakPoint: true as const }]
+    const wide = { ...bullet(16), hitTargets: new Array<T | null>(16).fill(null), weapon: { hitWidth: 2 } }
+    expect(hits(wide, near).order).toEqual(['enemy'])
+  })
+
   it('skips targets already hit, and ids outside the e2e prefix', () => {
     const b = bullet(3)
     const enemy = target('enemy', -300)

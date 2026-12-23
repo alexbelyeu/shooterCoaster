@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
 import type { CollisionTarget } from '@/combat/CollisionManager'
+import type { WeaponType } from '@/combat/weapons/weaponTypes'
 import type { PierceState } from './bulletMotion.hot'
 
 export interface Bullet extends PierceState<CollisionTarget> {
@@ -11,8 +12,11 @@ export interface Bullet extends PierceState<CollisionTarget> {
   direction: THREE.Vector3
   /** World units per second. */
   speed: number
+  weapon: WeaponType
   /** Multiplier on target hit radii for this bullet (touch shots get a little slack). */
   hitScale: number
+  /** The muzzle, then each target it hits: a `line`'s rope is drawn on from here. */
+  lastHit: THREE.Vector3
   /** Drawn position minus hit-test position at birth (muzzle tip − camera). */
   muzzleOffset: THREE.Vector3
   /** The pool sets muzzleOffset on the first frame, once the gun has turned to the shot. */
@@ -31,7 +35,7 @@ export interface Bullet extends PierceState<CollisionTarget> {
 
 export interface BulletPoolHandle {
   /** Returns true if a bullet left the barrel (false when the pool is full); `fireAtNDC` paces the trigger. */
-  fire: (origin: THREE.Vector3, direction: THREE.Vector3, hitScale?: number, pierce?: number, windDir?: THREE.Vector3, wind?: number, windReadable?: boolean) => boolean
+  fire: (origin: THREE.Vector3, direction: THREE.Vector3, hitScale?: number, weapon?: WeaponType, windDir?: THREE.Vector3, wind?: number, windReadable?: boolean) => boolean
   getLiveBullets: () => Bullet[]
   getLiveBulletCount: () => number
 }

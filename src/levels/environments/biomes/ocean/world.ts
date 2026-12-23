@@ -16,6 +16,7 @@ import { showstopper } from '@/effects/worldDeathStyles/ocean'
 /** The ocean world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
   showstopper,
+  gun: 'harpoon',
   biome: ocean,
   enemies: { shark: Shark, jellyfish: Jellyfish, flyingFish: FlyingFish },
   bosses: { kraken: Kraken },

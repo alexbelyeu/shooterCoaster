@@ -1,4 +1,4 @@
-import type { PickupWeaponId } from '@/combat/weapons/weaponTypes'
+import type { SharedGunId } from '@/combat/weapons/weaponTypes'
 import type { Gust } from '@/combat/crosswind'
 
 /** Every biome id, the one list (#509): anything per biome is a `Record<BiomeType, …>`, so a missing one fails `tsc -b`. */
@@ -395,8 +395,8 @@ export interface LevelConfig {
   jellyCharge?: boolean
   /** The level's mechanics by id, each a module in its world's `mechanics/` folder (`levels/levelMechanics.ts`, #1726). */
   mechanics?: LevelMechanics
-  /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. */
-  pickups?: PickupWeaponId[]
+  /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. A world's own gun takes the last one's ring. */
+  pickups?: SharedGunId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */
   combat?: {
     bulletColor?: string

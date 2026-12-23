@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import type { BiomeType } from '@/types/level'
 import { lazyChunk } from '@/core/staleBuild'
-import type { WeaponId } from '@/combat/weapons/weaponTypes'
+import type { WeaponType } from '@/combat/weapons/weaponTypes'
 import type { WorldAmbienceDraw } from './arcade/ambience'
 import { dropSound } from './soundGuard'
 import type { KillSound } from './sfxDesign'
@@ -34,7 +34,7 @@ export type TowCue = 'grapple' | 'hatchOpen' | 'hatchShut' | 'setDown' | 'releas
 export interface SfxEngine {
   /** `level` null: the menus' sounds. `ambience`: the level's world's (`World.ambience`, #1446), none without it. */
   prepare(level: string | null, biome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void>
-  fire(auto: boolean, weapon?: WeaponId): void
+  fire(auto: boolean, sound?: WeaponType['sound']): void
   pickup(): void
   hit(combo: number, at: Placement | null): void
   kill(combo: number, sound: KillSound, at: Placement | null): void

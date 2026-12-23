@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
-import { WEAPONS, type PickupWeaponId } from '@/combat/weapons/weaponTypes'
+import { WEAPONS, type PickupWeaponId, type SharedGunId, type WorldGunId } from '@/combat/weapons/weaponTypes'
 import { useGameStore } from '@/store/useGameStore'
 import { gameClockStep } from '@/core/gameClock'
 import { sfx } from '@/audio/sfx'
@@ -21,7 +21,9 @@ const PARKED_Y = -9999
 
 interface PickupsProps {
   levelId: string
-  ids?: readonly PickupWeaponId[]
+  ids?: readonly SharedGunId[]
+  /** The world's own (`World.gun`). */
+  gun?: WorldGunId
   pointAt: (t: number) => THREE.Vector3
   trackScale: number
 }
@@ -65,14 +67,14 @@ const _white = new THREE.Color(1, 1, 1)
 const UP = new THREE.Vector3(0, 1, 0)
 
 /** Weapon pickups (#185): one instanced draw call; a shot one pops and stays gone until the next run. */
-export default function Pickups({ levelId, ids, pointAt, trackScale }: PickupsProps) {
+export default function Pickups({ levelId, ids, gun, pointAt, trackScale }: PickupsProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const runId = useGameStore((s) => s.runId)
   const geometry = useMemo(() => buildPickupGeometry(trackScale), [trackScale])
   const material = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), [])
   const pickups = useMemo<LivePickup[]>(
     () =>
-      placePickups(levelId, ids, pointAt, trackScale).map(({ id, t, position }, i) => ({
+      placePickups(levelId, ids, pointAt, trackScale, gun).map(({ id, t, position }, i) => ({
         id,
         t,
         home: new THREE.Vector3(position.x, position.y, position.z),
@@ -80,7 +82,7 @@ export default function Pickups({ levelId, ids, pointAt, trackScale }: PickupsPr
         targetId: `pickup:${i}`,
         popAge: -1,
       })),
-    [levelId, ids, pointAt, trackScale],
+    [levelId, ids, gun, pointAt, trackScale],
   )
   const clock = useRef(0)
   const [gameStep] = useState(gameClockStep)

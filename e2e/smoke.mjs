@@ -3739,7 +3739,7 @@ async function killCamCheck(page, level) {
   return { problems, result }
 }
 
-const PICKUP_CHECK = { level: STEP_LEVELS.pickup[0], min: 2, max: 4, weapon: 'spread', bullets: 3, pauseMs: 3000 }
+const PICKUP_CHECK = { level: STEP_LEVELS.pickup[0], min: 2, max: 4, weapon: 'spread', gun: 'confetti', bullets: 3, pauseMs: 3000 }
 /** The Night Ride (#829, #880): its levels, and the brightest the sky band (top 30% of the frame, mean luma 0-255) may be. */
 const NIGHT_CHECK = { levels: STEP_LEVELS.night, maxSkyLuma: 80 }
 
@@ -3786,7 +3786,7 @@ const PICKUP_LEADS = [0.006, 0.01, 0.015, 0.004, 0.02, 0.03]
 
 /** Weapon pickups (#185): shoot the first, then the spread fan, badge, pause-safe expiry and restart (level1-pickup.png). */
 async function pickupCheck(page) {
-  const { level, min, max, weapon, bullets, pauseMs } = PICKUP_CHECK
+  const { level, min, max, weapon, gun, bullets, pauseMs } = PICKUP_CHECK
   const problems = []
   const api = (fn, arg) => page.evaluate(fn, arg)
   const weaponState = () => api(() => window.__SC_TEST__.weaponState())
@@ -3797,6 +3797,7 @@ async function pickupCheck(page) {
   let pickups = await api(() => window.__SC_TEST__.pickups())
   const result = { count: pickups.length, ids: pickups.map((p) => p.id), lead: null, px: null }
   if (pickups.length < min || pickups.length > max) problems.push(`${pickups.length} pickups (want ${min}–${max})`)
+  if (result.ids.at(-1) !== gun) problems.push(`the last pickup is ${result.ids.at(-1)} (want the world's own ${gun})`)
   const first = pickups[0]
   let target = null
   if (first) {

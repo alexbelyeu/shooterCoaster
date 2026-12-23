@@ -3,6 +3,7 @@ import { createContext, useContext, type ComponentType } from 'react'
 import type { BiomeType, BossType, EnemyType, LevelRide } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { SCORES } from '@/audio/scores/table'
+import type { WorldGunId } from '@/combat/weapons/weaponTypes'
 import type { DeathLayer } from '@/effects/deathStyles'
 import type { EnemyProps } from '@/entities/enemies/EnemyBase'
 import type { BossProps } from '@/entities/bosses/BossBase'
@@ -65,6 +66,8 @@ export interface World {
   railShader?: <T extends THREE.Material>(material: T) => T
   /** What its Showstopper looks like (#2366): a pool slot per layer, drawn by `ParticleExplosion`. What it hits is the same everywhere. */
   showstopper: readonly DeathLayer[]
+  /** The prize gun only it hands out (#2411, `combat/weapons/weaponTypes.ts`), in the ring of its rides' last pickup. */
+  gun?: WorldGunId
   /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */
   ambience: WorldAmbienceDraw
   /** Its levels' mechanics by id (`levels/levelMechanics.ts`, #1726): `LevelScene` mounts those a level lists. */

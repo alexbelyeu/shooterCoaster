@@ -1,0 +1,3 @@
+- `src/combat/`: a world's prize gun (#2411, `World.gun`, a row in `weapons/weaponTypes.ts` with a `shot`: `burst`, `chain` or `line`) takes the last ring (`pickups/pickupPlacement.ts`). `splash.hot.ts` `splashHits` flags a burst's or chain's extra targets between `BulletPool`'s hit test and `processFlaggedHits` (spares what `blastHits` does and every weak point; `splash.test.ts`), and its `screenSpot` also serves the Showstopper's blast. `collideSegment` gives a `line` one weak point and widens `hitWidth` for enemies only.
+- `src/combat/`: `projectiles/ShotLinks.tsx` draws the streamers, rope and arcs from the fixed pool in `shotLinks.hot.ts`: one draw call, invisible while no link is out.
+- `src/testing/`: `hooks/weapons.ts` `pickUp(id)` hands over a pickup's gun.

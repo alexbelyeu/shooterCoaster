@@ -41,7 +41,7 @@ export function showShotAtNDC(x: number, y: number, shots = 1, wind = 0): void {
   if (store.phase !== 'playing') return
   const weapon = activeWeapon(store.weapon, gameTime())
   store.registerShot(shots)
-  sfx().fire(true, weapon.id)
+  sfx().fire(true, weapon.sound)
   recordShot(x, y, weapon.id, wind)
   eventBus.emit('weapon:fire')
 }
@@ -79,12 +79,12 @@ export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale =
   let fired = 0
   for (const angle of fanAngles(weapon, _fan)) {
     _pellet.copy(_direction).applyAxisAngle(_up, angle)
-    if (pool.fire(_origin, _pellet, hitScale, weapon.pierce, _right, wind, windReadable)) fired++
+    if (pool.fire(_origin, _pellet, hitScale, weapon, _right, wind, windReadable)) fired++
   }
   if (fired === 0) return false
   lastFireAt = now
   store.registerShot(fired)
-  sfx().fire(auto, weapon.id)
+  sfx().fire(auto, weapon.sound)
   // Weapon view-model (recoil, muzzle flash, tracer) aims at this shot. Touch
   // aim assist passes the assisted NDC in here, so the tracer follows the bullet.
   recordShot(x, y, weapon.id, wind)

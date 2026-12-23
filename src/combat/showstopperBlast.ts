@@ -5,6 +5,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { FIGURE_RADIUS } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { getCollisionTargets, processHit, type CollisionTarget } from './CollisionManager'
+import { screenSpot, type ScreenSpot } from './splash.hot'
 import { CAMERA_TRAUMA_EVENT } from './screenShake.hot'
 import { BLAST_RADIUS, SHOWSTOPPER_FIRED_EVENT, blastHits, inBlast } from './showstopper'
 
@@ -14,20 +15,14 @@ const TRAUMA_MS = 320
 const NEAREST = 90
 const FARTHEST = 260
 
-const _p = new THREE.Vector3()
+const _spot: ScreenSpot = { x: 0, y: 0, r: 0, depth: 0 }
 
 /** The targets a blast at NDC (x, y) would hit, now: on screen, and touching it. */
 export function blastTargets(x: number, y: number, camera: THREE.Camera): CollisionTarget[] {
   const e = camera.projectionMatrix.elements
-  return getCollisionTargets().filter((t) => {
-    if (blastHits(t) === 0) return false
-    const depth = -_p.copy(t.getPosition()).applyMatrix4(camera.matrixWorldInverse).z
-    if (depth <= 0) return false
-    _p.applyMatrix4(camera.projectionMatrix)
-    if (Math.abs(_p.x) > 1 || Math.abs(_p.y) > 1) return false
-    // The projection's y scale over its x scale is the screen's aspect.
-    return inBlast((_p.x - x) * (e[5] / e[0]), _p.y - y, (Math.sqrt(t.radiusSq) * e[5]) / depth)
-  })
+  // The projection's y scale over its x scale is the screen's aspect.
+  const aimX = (x * e[5]) / e[0]
+  return getCollisionTargets().filter((t) => blastHits(t) > 0 && screenSpot(t, camera, _spot) && inBlast(_spot.x - aimX, _spot.y - y, _spot.r))
 }
 
 /** Spends the loaded Showstopper on a blast at NDC (x, y). False when none is loaded or the ride isn't on. */

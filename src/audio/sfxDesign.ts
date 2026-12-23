@@ -1,7 +1,7 @@
 /** Sound design data for the arcade SFX (`audio/arcade/`); no Web Audio, so it stays unit-testable. */
 import type { BiomeType } from '@/types/level'
 import { comboTierIndex } from '@/combat/comboTiers'
-import type { PickupWeaponId } from '@/combat/weapons/weaponTypes'
+import type { SharedGunId } from '@/combat/weapons/weaponTypes'
 
 /** What a kill sounds like, by death style (`effects/deathStyles.ts`): a bright pop, wing flutter, a low crunch, a wash, a hiss, a chalk puff, a toy squeak, a bug's snap, a sign's glass shatter, a thundercloud's electric crackle. */
 export const KILL_SOUNDS = ['pop', 'flutter', 'crunch', 'splash', 'hiss', 'chalk', 'squeak', 'snap', 'shatter', 'zap'] as const
@@ -185,7 +185,7 @@ export function keyNote(key: MusicKey, degree: number, octave = 0): number {
 
 export type ArcadeSoundId =
   | 'fire'
-  | `fire.${PickupWeaponId}`
+  | `fire.${SharedGunId}`
   | 'pickup'
   | 'hit'
   | `kill.${KillSound}`
