@@ -4308,6 +4308,11 @@ span:is(.fair-board-shadow, .fair-board) {
     gap: 0 1.25rem;
   }
 
+  .level-select-ending {
+    grid-column: 5;
+    grid-row: 1;
+  }
+
   .prize-shelf {
     grid-column: 3;
     grid-row: 1;

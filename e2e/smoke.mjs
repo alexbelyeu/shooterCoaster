@@ -4189,8 +4189,18 @@ async function endingCheck(newPage, levels) {
     }
     const stars = Object.values(savedScores).reduce((sum, s) => sum + s.stars, 0)
     if (!figures[name]?.startsWith(`${stars} of ${levels.length * 3} stars`)) problems.push(`${name}: the ending counts "${figures[name]}", the save has ${stars} stars`)
-    if (name === 'desktop') await closed('its last page')
-    else {
+    if (name === 'desktop') {
+      await closed('its last page')
+      await page.screenshot({ path: path.join(OUT, 'ending-levelSelect.png'), timeout: SHOT_TIMEOUT })
+      const wall = await page.evaluate(() => {
+        const bottom = () => Math.max(...[...document.querySelectorAll('.level-card')].map((c) => c.getBoundingClientRect().bottom))
+        const withPlate = bottom()
+        document.querySelector('.level-select-ending').style.display = 'none'
+        return { withPlate, without: bottom() }
+      })
+      if (Math.abs(wall.withPlate - wall.without) > 1) problems.push(`the ending's plate moves the 1280x720 wall: ${JSON.stringify(wall)}`)
+      figures.wall = wall
+    } else {
       await page.mouse.click(195, 300)
       await closed('a tap')
       await open()
