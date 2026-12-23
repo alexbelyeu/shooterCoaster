@@ -1,6 +1,8 @@
 /** Saves: best scores, leaderboards (local and online), the Daily Run and medals. */
 import { setOnlineEndpointOverride } from '@/app/onlineLeaderboard'
 import { type DailyStreak, dailyKey, dailyLevel, dailySeed } from '@/levels/daily'
+import { eventBus } from '@/core/EventBus'
+import type { MedalRun } from '@/levels/medals'
 import { medalRun, useGameStore } from '@/store/useGameStore'
 import type { LeaderboardEntry, RunMode, ScoreEntry } from '@/types/game'
 import { e2eLevelSelect } from '../e2eState'
@@ -28,13 +30,15 @@ declare module '../e2eHook' {
     medalsReady: () => boolean
     /** The medal ids the current run has won so far (`levels/medals.ts` `medalsWon`, #879). */
     medalsWon: () => string[]
+    /** What the current run did that medals read; null on a daily. */
+    medalRun: () => MedalRun | null
     /** A level's medal ids in order, and the saved medals to put in the store (and so localStorage). */
     levelMedalIds: (levelId: string) => string[]
     setSavedMedals: (medals: Record<string, string[]>) => void
     /** Board up `n` stand-in worlds past the last on the level select opened next (#1191: its wall at ten worlds); 0 clears them. */
     setExtraWorlds: (n: number) => void
-    /** The longest chain any medal asks for (`levels/medals.ts`): a run primed to it wins its level's combo medal. */
-    longestComboMedal: number
+    /** Sends the current level's world medal its set piece's word, as often as it asks, so the run wins it (#2463). */
+    primeWorldMedal: () => void
   }
 }
 
@@ -70,12 +74,15 @@ export default defineHook({
         }
       },
       medalsReady: () => medals !== null,
+      medalRun: () => medalRun(useGameStore.getState()),
       medalsWon: () => {
         const s = useGameStore.getState()
         return s.currentLevel ? loadedMedals().medalsWon(s.currentLevel, medalRun(s)) : []
       },
-      get longestComboMedal() {
-        return loadedMedals().LONGEST_COMBO_MEDAL
+      primeWorldMedal: () => {
+        const world = loadedMedals().levelMedals(useGameStore.getState().currentLevel ?? '').find((m) => m.feat.kind === 'setPiece')
+        if (world?.feat.kind !== 'setPiece') return
+        for (let i = 0; i < world.feat.count; i++) eventBus.emit('wave:announce', world.feat.word)
       },
       levelMedalIds: (levelId) => loadedMedals().levelMedals(levelId).map((m) => m.id),
       setSavedMedals: (medals) => useGameStore.setState({ savedMedals: medals }),

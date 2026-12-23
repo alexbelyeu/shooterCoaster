@@ -134,12 +134,9 @@ interface GameState {
   /** Shots and hits while a FRENZY's slow-mo is on (`frenzy` not 'off'), for the Frenzy medals (#879). */
   frenzyShots: number
   frenzyHits: number
-  /** Theme Park's golden balloons popped this run. */
-  goldens: number
-  popGolden: () => void
-  /** The world's hidden golden target hit this run, for its Hidden Gold medal (#1304). */
-  goldenTarget: boolean
-  hitGoldenTarget: () => void
+  /** What the run did that a medal may name (#2463): the word each set piece, bonus or golden thing sends, once per time. */
+  feats: readonly string[]
+  addFeat: (word: string) => void
   /** Level 3's netted whale freed this run (#1380): it rams the Kraken under the sea (#1486, `Kraken.tsx`). */
   whaleFreed: boolean
   freeWhale: () => void
@@ -294,8 +291,7 @@ const FRESH_RUN = {
   hits: 0,
   frenzyShots: 0,
   frenzyHits: 0,
-  goldens: 0,
-  goldenTarget: false,
+  feats: [],
   whaleFreed: false,
   bossArrivedAt: null,
   bossSeconds: null,
@@ -334,14 +330,12 @@ export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDa
 export function medalRun(s: GameState): MedalRun | null {
   if (s.runMode.mode !== 'campaign') return null
   return {
-    kills: s.kills,
     shotsFired: s.shotsFired,
     hits: s.hits,
     bestCombo: s.bestCombo,
     bystandersHit: s.bystandersHit.length,
     route: s.route,
-    goldens: s.goldens,
-    goldenTarget: s.goldenTarget,
+    feats: s.feats,
     frenzyShots: s.frenzyShots,
     frenzyHits: s.frenzyHits,
     bossSeconds: s.bossSeconds,
@@ -473,8 +467,7 @@ export const useGameStore = create<GameState>()(
       registerShot: (bullets = 1) =>
         set((s) => ({ shotsFired: s.shotsFired + bullets, frenzyShots: s.frenzyShots + (s.frenzy === 'off' ? 0 : bullets) })),
       registerHit: (inFrenzy) => set((s) => ({ hits: s.hits + 1, frenzyHits: s.frenzyHits + (inFrenzy ? 1 : 0) })),
-      popGolden: () => set((s) => ({ goldens: s.goldens + 1 })),
-      hitGoldenTarget: () => set({ goldenTarget: true }),
+      addFeat: (word) => set((s) => ({ feats: [...s.feats, word] })),
       freeWhale: () => set({ whaleFreed: true }),
       hitBystander: (id, penalty) => {
         const s = get()
