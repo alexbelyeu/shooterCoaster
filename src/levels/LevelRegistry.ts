@@ -263,8 +263,9 @@ const LEVELS: LevelConfig[] = [
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
     ...withWavesAt(paceLevel({
       // Weights are seconds (45 over the wave span). Two scorpion packs so the straight run to the lift doesn't put all of
-      // them in view (#864: draws); Vs of nine up the lift hill (1, 4 and 7 s: a player shoots about two a second, so
-      // each is still up as the next arrives, and the last holds the sky to the crest, #1130); a small second pack on the
+      // them in view (#864: draws); up the lift hill, crows bursting off the avenue of colossi (`colossi.ts`, #2415), each
+      // ring's centre where the car sees a king's head: between the gate's pair (0 s), round the bowed king (2 s) and the last
+      // (4 s), each out before the car is past the one before; then a V of nine (7 s) holds the sky to the crest (#1130); a small second pack on the
       // sand before the door (9 s, in view over the drop: a big one is still there as the rider reaches the door, in line
       // with the passage), and three on the passage's floor in the dark at 12, 13 and 15 s (in the sun mirror's beam when the
       // rider has shot it on the drop, #1362), the first standing inside the
@@ -285,9 +286,10 @@ const LEVELS: LevelConfig[] = [
       waves: [
         // From the platform the pack is specks and wakes still under the sand, so four stand in front of the station (#2297).
         { type: 'scorpion', count: 5, waveLabel: 'Incoming!', formationSpread: 3.5, wakes: 4, weight: 0.01 },
-        { type: 'scorpion', count: 4, formation: 'line', formationOrigin: STATION_SCORPIONS, formationSpread: 2, weight: 0.99 },
-        { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 3 },
-        { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 3 },
+        { type: 'scorpion', count: 4, formation: 'line', formationOrigin: STATION_SCORPIONS, formationSpread: 2, weight: 0.01 },
+        { type: 'crow', count: 4, formation: 'ring', formationOrigin: { ahead: 500, side: 0, up: 150 }, formationSpread: 0.5, weight: 2 },
+        { type: 'crow', count: 7, waveLabel: 'Over the Top!', formation: 'ring', formationOrigin: { ahead: 290, side: 80, up: 80 }, formationSpread: 0.7, weight: 2 },
+        { type: 'crow', count: 7, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 60 }, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, wakes: 3, weight: 3 },
         { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },
