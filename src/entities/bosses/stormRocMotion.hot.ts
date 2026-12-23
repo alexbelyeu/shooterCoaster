@@ -2,8 +2,8 @@ import type { Vector3 } from 'three'
 import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtDistance } from '@/track/arcLength.hot'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { clamp01, smooth, type FlatDir } from './bossCycle.hot'
-import { fallDrop, frameAnchor, type FrameRule } from './bossAim.hot'
+import { clamp01, smooth } from './bossCycle.hot'
+import { fallDrop, frameAnchor, type FrameRule, type FlatDir } from './bossAim.hot'
 
 /**
  * The Kite Fortress's motion (Sky Harbour's finale, #1755; the Storm Roc's before it, #1174, whose `ROC_` names it keeps),

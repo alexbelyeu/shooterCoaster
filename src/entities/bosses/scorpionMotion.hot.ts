@@ -1,6 +1,7 @@
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import { inWindow, smooth, type ExposureWindow } from './bossCycle.hot'
 import { SCORPION_TAIL } from './bossBodies'
+import { wrap } from './bossAim.hot'
 
 /** The Giant Scorpion's motion, pure and allocation-free per frame. Local frame: +z its head, +y up, +x its left. */
 
@@ -449,14 +450,9 @@ export function advanceGait(phase: number, dist: number, dt: number): number {
   return (phase + (dist / G.stride + dt * G.idleHz) * Math.PI * 2) % (Math.PI * 1e4)
 }
 
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
 /** It looks at the rider, turned `blend` of the way to the way it rides: a three-quarter view of claws and tail. */
 export function faceYaw(yawToRider: number, yawHeading: number, blend: number): number {
   return yawToRider + wrap(yawHeading - yawToRider) * blend
 }
 
-/** `current` turned `k` (0..1) of the shortest way to `target`. */
-export function approachAngle(current: number, target: number, k: number): number {
-  return current + wrap(target - current) * k
-}

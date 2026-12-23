@@ -6,7 +6,6 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { groundBurst } from './groundBurst'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_DEFEAT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, YETI_PART_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
-import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { AURORA_DEFAULT_INTENSITY, AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -14,15 +13,14 @@ import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, weakPointHp, type WeakPointSpec } from './bossModel'
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import {
-  SNOWBALL_GEO, SNOWBALL_MAT, SNOW_LUMP_GEO, SNOW_LUMP_MAT, TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
+  SLAB_GEO, SLAB_MAT, SNOWBALL_GEO, SNOWBALL_MAT, SNOW_LUMP_GEO, SNOW_LUMP_MAT, TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
   YETI_FUR_MAT, YETI_HEAD_GEO, YETI_LIMB_GEO, YETI_MOUTH_GEO, YETI_MOUTH_OFFSET,
 } from './yetiAssets'
-import { approachAngle, firstSlot, leadLook, pickPerch, pickSeenPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
-import { aimAtRider } from './bossAim.hot'
-import { inWindow, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
+import { approachAngle } from './bossAim.hot'
+import { inWindow, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
-  YETI_FRAME, YETI_PERCH, YETI_RISE, YETI_STAND, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAM, YETI_ROAR, YETI_THROW, YETI_WARNING, THROW_S, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt, restingFistsInSight,
-  frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, throwArmAlive, throwSwing, type Lope,
+  SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_RISE, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, THROW_S,
+  chestRetracted, heldRoarT, elbowPose, fistPose, leapAt, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, slabPose, throwArmAlive, throwSwing, type Leap,
 } from './yetiMotion.hot'
 import type { Point3 } from './bossProjectile.hot'
 import { THROWING } from '@/entities/enemies/bruteThrow.hot'
@@ -62,8 +60,6 @@ const _ndc = new THREE.Vector3()
 const _car = new THREE.Object3D()
 const _at: Point3 = { x: 0, y: 0, z: 0 }
 const _ahead: Point3 = { x: 0, y: 0, z: 0 }
-const _now: Point3 = { x: 0, y: 0, z: 0 }
-const _later: Point3 = { x: 0, y: 0, z: 0 }
 const BOARD_TRAUMA = [0.5, 450] as const
 const KNOCK_TRAUMA = [0.15, 200] as const
 const _heading = { yaw: 0, pitch: 0 }
@@ -116,38 +112,6 @@ function placeLumps(lumps: THREE.InstancedMesh, groundFn: HeightFunction, x: num
   lumps.instanceMatrix.needsUpdate = true
 }
 
-/**
- * Whether its raised fists stand at most `top` up the frame (1 is the top edge) and `side` across it, with its resting fists in sight.
- * `later` (the rider's eye `YETI_ROAM.sightAhead` on) must see the resting fists too, so a ridge isn't lost round the turn (#2179).
- * `live` masks the fists that count; `all` wants every one clear of the snow, else any (#2192).
- */
-function inFrame(
-  camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, cap: number, top: number, side: number, nearer = 0, later: Point3 | null = null,
-  scale: number = YETI_FRAME.minScale, live = 3, all = false,
-): boolean {
-  const feet = Math.min(groundFn(x, z) - YETI_STAND.wade, cap)
-  const raised = feet + YETI_STAND.scale * YETI_BODY.fistRoar[1]
-  const rest = feet + YETI_STAND.scale * YETI_BODY.fistRest[1]
-  if (!onFrame(camera, x, raised, z, top, side)) return false
-  // As the rider `nearer` would see it: that much nearer along the same line (at or past the eye, never in frame).
-  const k = nearer / Math.hypot(x - _cam.x, z - _cam.z)
-  return (nearer <= 0 || onFrame(camera, x + (_cam.x - x) * k, raised, z + (_cam.z - z) * k, YETI_ROAM.holdTop, Infinity))
-    && fistsSeen(groundFn, _cam, x, rest, z, scale, live, all)
-    && (later === null || fistsSeen(groundFn, later, x, rest, z, scale, live, all))
-}
-
-/** Whether the snow leaves all, or any, of its `live` fists (a `restingFistsInSight` mask) in sight from `eye`. */
-function fistsSeen(groundFn: HeightFunction, eye: Point3, x: number, fistY: number, z: number, scale: number, live: number, all: boolean): boolean {
-  const seen = restingFistsInSight(groundFn, eye.x, eye.y, eye.z, x, fistY, z, scale, live === 3 ? 0 : 1) & live
-  return all ? seen === live : seen !== 0
-}
-
-/** Whether a point stands in front of the camera, at most `top` up the frame and `side` across it from the middle (NDC). */
-function onFrame(camera: THREE.Camera, x: number, y: number, z: number, top: number, side: number): boolean {
-  _ndc.set(x, y, z).project(camera)
-  return _ndc.z <= 1 && _ndc.y <= top && Math.abs(_ndc.x) <= side
-}
-
 const _fit = { scale: 1 }
 
 function snowBurst(x: number, y: number, z: number, trauma: readonly [number, number]) {
@@ -157,13 +121,15 @@ function snowBurst(x: number, y: number, z: number, trauma: readonly [number, nu
 const SNOWBALLS: BossProjectileKind = {
   flight: YETI_THROW,
   score: YETI_SNOWBALL.score,
-  label: YETI_SNOWBALL.label,
-  radius: YETI_SNOWBALL.radius,
+  label: 'Dodged!',
+  radius: 65,
   deathStyle: SNOWBALL_DEATH_STYLE,
   spin: { x: 4, xPerSlot: 1, y: 3, yPerSlot: 0.5 },
   passTrauma: SPLAT_TRAUMA,
   onPass: snowballLetBy,
 }
+
+const SLAB: BossProjectileKind = { ...SNOWBALLS, flight: YETI_SLAB, label: 'Cracked!', radius: 130 }
 
 /** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; a snowball shot down is a bonus kill, one let by splats and, from the second on, breaks the combo. */
 export default function Yeti(props: BossProps) {
@@ -175,6 +141,7 @@ export default function Yeti(props: BossProps) {
   const carsRef = useRef<THREE.InstancedMesh>(null)
   const lumpsRef = useRef<THREE.InstancedMesh>(null)
   const balls = useBossProjectiles(id, SNOWBALLS)
+  const slab = useBossProjectiles(`${id}-slab`, SLAB)
 
   useEffect(() => () => {
     eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_DEFAULT_INTENSITY)
@@ -183,34 +150,22 @@ export default function Yeti(props: BossProps) {
   }, [])
 
   const { move, tell } = useMemo(() => {
-    const look = { heading: new THREE.Vector3(), headed: false }
-    const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
-    /** Where it lays its slots: the rider's look turned on into the turn it is in (`leadLook`). */
-    const turnLead: { x: number; z: number; sign: 1 | -1 } = { x: 0, z: -1, sign: 1 }
+    /** Its stand (`YETI_STANDS`), and where on the snow it is. */
+    let stand = 0
     let placed = false
     let anchorX = 0
     let anchorZ = 0
-    let holdStart = 0
-    /** Last game age its chest was in the rider's look and sight (or it was on its way to a new ridge). */
-    let seenAt = 0
-    /** Its weak points' hp last frame: a hit since means the rider has it in sight, whatever its head height says. */
-    let lastHp = 0
     /** When its chest last took a hit, for `heldRoarT`. */
     let lastChestHp = 0
     let chestHitAt = -Infinity
-    /** How far up the frame `input.seen` lets its raised fists stand (one of `YETI_ROAM.pickTops`): the last ridge's, once picked. */
-    let pickTop: number = 1
-    /** How much nearer the rider may come before its head must still stand under `holdTop` (`YETI_ROAM.closeIn` while picking). */
-    let closeIn: number = 0
-    /** Whether `input.seen` also wants its resting fists clear of the snow from where the rider will be (`YETI_ROAM.sightAhead`). */
-    let fromLater = false
-    /** Its live fists (a `restingFistsInSight` mask), and whether `input.seen` wants all of them clear of the snow or any one (#2192). */
-    let liveFists = 3
-    let allFists = true
-    let lopeStart = -1
+    let leapStart = -1
     let fromX = 0
     let fromZ = 0
-    const lope: Lope = { t: 0, lift: 0 }
+    const leap: Leap = { t: 0, lift: 0 }
+    /** When it tore the slab up (-1 not in hand), the scale it holds it at, and how many chunks are left. */
+    let slabAt = -1
+    const slabFlight = { ...YETI_SLAB, scale: 1 }
+    let chunks = 0
     let yaw = 0
     let roarEpoch = 0
     let wasRoaring = false
@@ -256,69 +211,29 @@ export default function Yeti(props: BossProps) {
     let burst = false
     /** The eased highest its crown may stand in the world, and the scale on its ridge that keeps it there (`YETI_FRAME`). */
     let crownCeil = Infinity
-    /** The same at `YETI_FRAME.cutTop`, the most its crown may stand before it is cut off. */
-    let cutCeil = Infinity
     let standScale: number = YETI_STAND.scale
 
-    const input: PerchInput = {
-      index: buildTrackIndex(track),
-      avoid: [],
-      camera: { x: 0, z: 0 },
-      forwardX: 0,
-      forwardZ: -1,
-      seen: (x, z) => inFrame(camera, groundFn, x, z, feetCap, pickTop, YETI_ROAM.pickSide, closeIn, fromLater ? _later : null, YETI_FRAME.minScale, liveFists, allFists),
+    /** Its anchor for stand `i`, laid off the rails ahead of the seat. */
+    const takeStand = (i: number) => {
+      stand = i
+      const { ahead, across } = YETI_STANDS[i]
+      const { yaw: rails } = placeOnTrain(track, distanceAtT(track, rideProgress()) + ahead, YETI_BOARD.cars)
+      anchorX = _at.x + Math.cos(rails) * across
+      anchorZ = _at.z - Math.sin(rails) * across
     }
 
-    /**
-     * `repick` moves `perch` to a clear ridge ahead; `lead` lays its slots ahead of the turn the rider is in, for the rise only:
-     * past the helix, the eased heading's lag points at the turn just made (#937).
-     */
-    const aim = (dt: number, repick: boolean, lead = false) => {
-      const lagX = look.heading.x
-      const lagZ = look.heading.z
-      aimAtRider(camera, _cam, look, input, dt)
-      if (!repick) return
-      const lookX = input.forwardX
-      const lookZ = input.forwardZ
-      if (lead) {
-        leadLook(turnLead, lagX, lagZ, lookX, lookZ, perch.sign)
-        perch.sign = turnLead.sign
-        input.forwardX = turnLead.x
-        input.forwardZ = turnLead.z
-      }
-      const rideS = distanceAtT(track, rideProgress())
-      pointAtLoopDistance(track, rideS, _now)
-      pointAtLoopDistance(track, rideS + YETI_ROAM.sightAhead, _later)
-      _later.y += _cam.y - _now.y
-      let seen = false
-      for (let c = 0; c < 6 && !seen; c++) {
-        closeIn = c % 2 === 0 ? YETI_ROAM.closeIn : 0
-        allFists = c < 2
-        fromLater = c < 4
-        for (let i = 0; i < YETI_ROAM.pickTops.length && !seen; i++) {
-          pickTop = YETI_ROAM.pickTops[i]
-          seen = pickSeenPerch(perch, input, YETI_PERCH)
-        }
-      }
-      closeIn = 0
-      fromLater = false
-      if (!seen && !pickPerch(perch, input, YETI_PERCH)) firstSlot(perch, input, YETI_PERCH)
-      input.forwardX = lookX
-      input.forwardZ = lookZ
-    }
-
-    // The tell: snow puffs off the ridge it will climb (the aurora's flare is `YETI.tell.event`).
+    // The tell: snow puffs where it will climb up (the aurora's flare is `YETI.tell.event`).
     const tell = (dt: number) => {
       tellT += dt
       THROWING.held = true
-      aim(dt, true)
+      takeStand(0)
       if (tellT >= nextPuff) {
         nextPuff += PUFF_EVERY_S
-        getExplosionPool()?.explode(_p.set(perch.x, groundFn(perch.x, perch.z) + 40, perch.z), SNOW_BURST_DEATH_STYLE)
+        getExplosionPool()?.explode(_p.set(anchorX, groundFn(anchorX, anchorZ) + 40, anchorZ), SNOW_BURST_DEATH_STYLE)
       }
     }
 
-    const move = ({ root, parts, state, dt, age, sinceDefeat, retract, scaleHits }: BossFrame) => {
+    const move = ({ root, parts, state, dt, age, sinceDefeat, retract, forfeit, scaleHits }: BossFrame) => {
       const limbs = limbsRef.current
       const cars = carsRef.current
       const lumps = lumpsRef.current
@@ -335,14 +250,15 @@ export default function Yeti(props: BossProps) {
         root.getWorldPosition(_p)
         for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(k).add(_p), landed ? ABOARD_BURST : BOSS_DEFEAT_DEATH_STYLE)
       }
-      aim(dt, false)
+      camera.getWorldPosition(_cam)
+      if (fighting && age >= YETI_BOARD_BY_S) for (const f of FISTS) forfeit(f)
 
       const lastPhase = currentPhase(state) === 1
       // Its fists broken, it bounds off its ridge for the front car (#1385), and roars with its chest open once it has reeled (`YETI_REEL_S`).
       if (lastPhase && !wasLastPhase) {
         wasLastPhase = true
         throwArm = -1
-        lopeStart = -1
+        leapStart = -1
         boardAt = age
         fromX = lastX
         fromY = lastY
@@ -377,61 +293,42 @@ export default function Yeti(props: BossProps) {
       // Aboard, its last stand, the chest stays open to the fall (#2172): shut a second between roars, the review's frame at 52 s had nothing to shoot.
       retract('chest', !landed && chestRetracted(lastPhase, roarT))
 
-      for (const f of FISTS) retract(f, age < YETI_RISE.openS)
       const leftAlive = weakPointHp(state, FISTS[0]) > 0
       const rightAlive = weakPointHp(state, FISTS[1]) > 0
-      // Both fists stand in for its body once neither is left.
-      liveFists = leftAlive === rightAlive ? 3 : leftAlive ? 1 : 2
-      const hp = weakPointHp(state, FISTS[0]) + weakPointHp(state, FISTS[1]) + weakPointHp(state, 'chest')
-      if (!placed) feetCap = camera.getWorldPosition(_cam).y - YETI_STAND.underEye
       if (!placed) {
-        look.headed = false
-        aim(0, true, true)
-        anchorX = perch.x
-        anchorZ = perch.z
-        holdStart = age
-        seenAt = age
-      } else if (lopeStart >= 0 || hp < lastHp || inFrame(camera, groundFn, anchorX, anchorZ, feetCap, Math.max(YETI_ROAM.holdTop, pickTop), YETI_ROAM.holdSide, 0, null, standScale, liveFists)) {
-        seenAt = age
+        feetCap = _cam.y - YETI_STAND.underEye
+        takeStand(0)
       }
-      lastHp = hp
-      const lost = age - seenAt >= YETI_ROAM.unseenS
-      // The rider closing in will soon have its head over the top of the frame: on before it does, roar or not.
-      // So will its crown, once it has shrunk to `leaveScale` to keep it in (#2179).
-      const crowded = placed && fighting && lopeStart < 0 && (throwArm < 0 || openingThrow) && (standScale < YETI_FRAME.leaveScale
-        || (age - holdStart >= YETI_ROAM.unseenS && !inFrame(camera, groundFn, anchorX, anchorZ, feetCap, YETI_ROAM.holdTop, YETI_ROAM.holdSide, YETI_ROAM.closeIn, null, standScale, liveFists)))
-      // A roar the rider can't see is no use: lost, it lopes on even through one, but never before its warning throw (#2261).
-      if (!boarding && placed && fighting && throws > 0 && lopeStart < 0 && (throwArm < 0 || openingThrow) && (lost || crowded || (!roaring && timeToWindow(roarW, roarT) > YETI_ROAM.lopeS))) {
-        const dx = anchorX - _cam.x
-        const dz = anchorZ - _cam.z
-        const ahead = dx * look.heading.x + dz * look.heading.z
-        const side = dz * look.heading.x - dx * look.heading.z
-        if (lost || crowded || needsRelocate(YETI_ROAM, age - holdStart, ahead, side)) {
-          // Lost behind a wall or a turn: the eased heading still points the old way, so take the rider's look as it is now.
-          if (lost) look.headed = false
-          aim(0, true)
-          fromX = anchorX
-          fromZ = anchorZ
-          anchorX = perch.x
-          anchorZ = perch.z
-          lopeStart = age
-        }
+      const next = stand + 1
+      if (fighting && !boarding && leapStart < 0 && next < YETI_STANDS.length && (age >= YETI_STANDS[next].at || (slabAt >= 0 && chunks <= YETI_SLAB.drops))) {
+        slabAt = -1
+        fromX = anchorX
+        fromZ = anchorZ
+        takeStand(next)
+        leapStart = age
+        snowBurst(fromX, groundFn(fromX, fromZ), fromZ, LAND_TRAUMA)
       }
 
       let x = anchorX
       let z = anchorZ
       let lift = 0
-      if (lopeStart >= 0) {
-        lopeAt(lope, age - lopeStart)
-        x = fromX + (anchorX - fromX) * lope.t
-        z = fromZ + (anchorZ - fromZ) * lope.t
-        lift = lope.lift
-        if (age - lopeStart >= YETI_ROAM.lopeS) {
-          lopeStart = -1
-          holdStart = age
+      if (leapStart >= 0) {
+        leapAt(leap, age - leapStart)
+        x = fromX + (anchorX - fromX) * leap.t
+        z = fromZ + (anchorZ - fromZ) * leap.t
+        lift = leap.lift
+        if (age - leapStart >= YETI_LEAP.s) {
+          leapStart = -1
           snowBurst(x, groundFn(x, z), z, LAND_TRAUMA)
+          if (stand === SLAB_STAND) {
+            slabAt = age
+            slabFlight.scale = standScale
+            for (let i = 0; i < YETI_SLAB.pool; i++) slab.launch(root, i % 2 ? 1 : -1, slabFlight)
+          }
         }
       }
+      const shielded = slabAt >= 0
+      for (const f of FISTS) retract(f, age < YETI_RISE.openS || shielded)
 
       // Aboard, everything is placed by ride distance ahead of the rider's seat, so the moving car frames it.
       const rideS = distanceAtT(track, rideProgress())
@@ -439,7 +336,7 @@ export default function Yeti(props: BossProps) {
       let scale: number = fighting ? YETI_STAND.scale : standScale
       // Its weak points are hit at this many times its drawn size.
       let hitK = 1
-      let lean = 0
+      let lean = YETI_LEAP.lean * lift / YETI_LEAP.height
       let climb = 0
       let seat = -1
       let jolt = 0
@@ -503,23 +400,18 @@ export default function Yeti(props: BossProps) {
       const ground = Math.max((centre + groundFn(x + 112 * cy, z - 112 * sy) + groundFn(x - 112 * cy, z + 112 * sy)) / 3, centre - 60)
       // Its rise's overshoot counts in the fit, so it doesn't climb over the top as it hauls itself up.
       if (!boarding) y = Math.min(ground - YETI_STAND.wade, feetCap) + Math.max(0, riseOffset(age))
-      // Whole in the frame (#2172): on a ridge, a lope or the bound, it stands smaller rather than put its crown over `YETI_FRAME.top`.
+      // Whole in the frame (#2172): at a stand, in a leap or the bound, it stands smaller rather than put its crown over `YETI_FRAME.top`.
       const view = camera.matrixWorldInverse.elements
       const proj = camera.projectionMatrix.elements
-      const ceil = frameCeiling(view, proj, x, z, YETI_FRAME.top)
-      const cut = frameCeiling(view, proj, x, z, YETI_FRAME.cutTop)
+      const ceil = frameCeiling(view, proj, x, z, proj[0] > proj[5] ? YETI_FRAME.tallTop : YETI_FRAME.top)
       const ease = 1 - Math.exp(-dt / YETI_FRAME.easeS)
       const snap = !placed || !Number.isFinite(crownCeil) || !Number.isFinite(ceil)
       crownCeil = snap ? ceil : crownCeil + (ceil - crownCeil) * ease
-      cutCeil = snap || !Number.isFinite(cutCeil) || !Number.isFinite(cut) ? cut : cutCeil + (cut - cutCeil) * ease
-      if (fighting && boarding && !landed) scale = Math.min(scale, (crownCeil - y) / YETI_FRAME.crown)
+      if (fighting && boarding) scale = Math.min(scale, (crownCeil - y) / YETI_FRAME.crown)
       else if (fighting && !boarding) {
-        // Smaller, it stands higher in the drifts (never over the snow), its resting fists where they stood at full size: its
-        // ridge was picked and is held on them (`inFrame`), and stood lower, a valley wall hid all but its head. A lope's hop counts.
-        // Where even `minScale` would cut its crown off (level 4's turn at 41 s, where only near ridges are in sight, #2179), it
-        // shrinks on to `cutScale` to keep it under `cutTop`.
-        let raise = ridgeFit(_fit, crownCeil - lift, y, ground, YETI_FRAME.minScale)
-        if (y + raise + _fit.scale * YETI_FRAME.crown > cutCeil - lift) raise = ridgeFit(_fit, cutCeil - lift, y, ground, YETI_FRAME.cutScale)
+        // Smaller, it stands higher in the drifts (never over the snow), its resting fists where they stood at full size: stood
+        // lower, a valley wall hid all but its head. A leap's height counts.
+        const raise = ridgeFit(_fit, crownCeil - lift, y, ground)
         scale = _fit.scale
         y += raise
         standScale = scale
@@ -552,7 +444,7 @@ export default function Yeti(props: BossProps) {
         snowBurst(x, centre, z, RISE_TRAUMA)
       }
 
-      if (fighting && throwArm < 0 && !roaring && lopeStart < 0 && age >= Math.max(nextThrow, throws === 0 ? YETI_WARNING.readyS : YETI_RISE.riseS)
+      if (fighting && throwArm < 0 && !roaring && !shielded && age >= Math.max(nextThrow, throws === 0 ? YETI_WARNING.readyS : YETI_RISE.riseS)
         && throws < YETI_SNOWBALL.max) {
         const opening = opensWithThrow(lastPhase, throws, roarT)
         const arm = opening || timeToWindow(roarW, roarT) > THROW_S
@@ -591,8 +483,8 @@ export default function Yeti(props: BossProps) {
       for (let s = 0; s < 2; s++) {
         const side = FIST_SIDE[s]
         // Hand over hand along the car tops while it climbs.
-        const swing = throwArm === s ? throwSwing(age - throwStart, openingThrow ? YETI_WARNING : YETI_THROW) : climb * Math.sin(age * 9 + s * Math.PI)
-        fistPose(fistAt, side, roar, swing, age, (s === 0 ? leftAlive : rightAlive) ? guard : 0)
+        const swing = shielded ? 1 : throwArm === s ? throwSwing(age - throwStart, openingThrow ? YETI_WARNING : YETI_THROW) : climb * Math.sin(age * 9 + s * Math.PI)
+        fistPose(fistAt, side, roar, swing, age, !shielded && (s === 0 ? leftAlive : rightAlive) ? guard : 0)
         elbowPose(elbowAt, side, fistAt)
         setLimb(limbs, n++, side * B.shoulder[0], B.shoulder[1], B.shoulder[2], elbowAt.x, elbowAt.y, elbowAt.z, B.upperArmRadius)
         setLimb(limbs, n++, elbowAt.x, elbowAt.y, elbowAt.z, fistAt.x, fistAt.y, fistAt.z, B.forearmRadius)
@@ -608,6 +500,19 @@ export default function Yeti(props: BossProps) {
       if (isExposed(state, 'chest')) YETI_CHEST_EXPOSED_MAT.emissiveIntensity = 2 + 0.8 * Math.sin(age * 7)
 
       balls.step(dt, camera)
+      chunks = 0
+      if (shielded) root.updateMatrixWorld()
+      for (let i = 0; i < slab.slots.length; i++) {
+        const chunk = slab.slots[i]
+        if (!chunk.live) continue
+        chunks += 1
+        // In its hands, its flight waits to start.
+        if (shielded) {
+          chunk.age = 0
+          slabPose(chunk.from, i, age - slabAt).applyMatrix4(root.matrixWorld)
+        }
+      }
+      slab.step(dt, camera)
 
       const slide = sinceDefeat - YETI_FALL.flyS
       if (slide >= 0) {
@@ -621,7 +526,7 @@ export default function Yeti(props: BossProps) {
     }
 
     return { move, tell }
-  }, [track, groundFn, camera, balls])
+  }, [track, groundFn, camera, balls, slab])
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
     if (w.id === 'chest') return <mesh geometry={YETI_CHEST_GEO} material={exposed ? YETI_CHEST_EXPOSED_MAT : YETI_CHEST_MAT} />
@@ -651,6 +556,7 @@ export default function Yeti(props: BossProps) {
       deathStyle={YETI_PART_DEATH_STYLE}
     >
       <instancedMesh ref={balls.ref} args={[SNOWBALL_GEO, SNOWBALL_MAT, YETI_THROW.pool]} visible={active} frustumCulled={false} count={0} />
+      <instancedMesh ref={slab.ref} args={[SLAB_GEO, SLAB_MAT, YETI_SLAB.pool]} visible={active} frustumCulled={false} count={0} />
       <instancedMesh ref={lumpsRef} args={[SNOW_LUMP_GEO, SNOW_LUMP_MAT, YETI_FALL.lumps]} frustumCulled={false} count={0} />
       <instancedMesh ref={carsRef} args={[TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BOARD.cars]} visible={active} frustumCulled={false} />
     </BossBase>

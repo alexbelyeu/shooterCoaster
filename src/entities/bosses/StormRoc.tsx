@@ -28,9 +28,9 @@ import {
   ROC_ARCS, ROC_ARC_GEO, ROC_ARC_SEGMENTS, ROC_BODY_GEO, ROC_BOLT_GEO, ROC_CHEST_GEM_GEO, ROC_TAIL_GLOW_GEO, ROC_GEM_MAT,
   ROC_GEM_SHUT_MAT, ROC_GLOW_MAT, ROC_MAT, ROC_ROCK_GEO, ROC_ROCK_MAT, ROC_WING_GEM_GEO, ROC_WING_GEO,
 } from './stormRocAssets'
-import { flatForward, lookSlope } from './bossAim.hot'
+import { flatForward, lookSlope, followHeading } from './bossAim.hot'
 import { aimPoint } from './bossProjectile.hot'
-import { followHeading, smooth } from './bossCycle.hot'
+import { smooth } from './bossCycle.hot'
 import {
   ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse, landingIndex, lanternsShut, passedCamera,
   spanLandingIndex, islandGrabAt, rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type Course, type Manoeuvre, type RocPose,

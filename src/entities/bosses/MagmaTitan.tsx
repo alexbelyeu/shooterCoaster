@@ -23,9 +23,9 @@ import {
   TITAN_ARM_GEO, TITAN_BODY_GEO, TITAN_CRACK_UNIFORMS, TITAN_CROWN_GEO, TITAN_HEAD_GEO, TITAN_HEART_OPEN_GEO,
   TITAN_HEART_SHUT_GEO, TITAN_LEG_GEO, TITAN_OBSIDIAN_MAT, TITAN_OPEN_MAT, TITAN_OPEN_PAINT, TITAN_SHUT_MAT, TITAN_VENT_GEO,
 } from './titanAssets'
-import { approachAngle, firstSlot, pickPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
-import { flatForward } from './bossAim.hot'
-import { needsRelocate, smooth, windowAmount } from './bossCycle.hot'
+import { firstSlot, pickPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
+import { approachAngle, flatForward, needsRelocate } from './bossAim.hot'
+import { smooth, windowAmount } from './bossCycle.hot'
 import {
   TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_PERCH, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse, pickRiverSpot,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { getLevelConfig } from '@/levels/LevelRegistry'
+import { RUN_SECONDS } from '@/levels/pacing'
 import { scoreLimits } from '@/levels/scoreLimits'
 import { AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
 import {
@@ -8,7 +9,6 @@ import {
 } from './bossModel'
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { YETI_BODY } from './bossBodies'
-import { sightClear } from '@/utils/terrainNoise'
 import { inWindow, smooth, timeToWindow } from './bossCycle.hot'
 import { drawToCentre, lobAt } from './bossProjectile.hot'
 import { snowballLetBy } from './yetiSnowball'
@@ -16,8 +16,8 @@ import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import {
-  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_ROAM, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, chestRetracted, heldRoarT, elbowPose, fistPose, lopeAt,
-  YETI_FRAME, YETI_STAND, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, restingFistsInSight, opensWithThrow, riseOffset, throwArmAlive, throwSwing,
+  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, chestRetracted, heldRoarT, elbowPose, fistPose, leapAt,
+  SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, slabPose, throwArmAlive, throwSwing,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -82,8 +82,8 @@ describe('the Yeti spec', () => {
 })
 
 describe('yetiMotion', () => {
-  it('leaves room between roars for a throw and a lope', () => {
-    expect(YETI_ROAR.period - YETI_ROAR.openS).toBeGreaterThan(THROW_S + YETI_ROAM.lopeS)
+  it('leaves room between roars for a throw', () => {
+    expect(YETI_ROAR.period - YETI_ROAR.openS).toBeGreaterThan(THROW_S)
   })
 
   it('shuts the last phase chest at most a second between roars, its fists gone and nothing else to shoot (#1288)', () => {
@@ -131,16 +131,10 @@ describe('yetiMotion', () => {
     expect(riseOffset(YETI_RISE.openS)).toBeGreaterThan(-0.05 * YETI_RISE.depth)
   })
 
-  it("leaves a player at 2 hits a second time for all of it, beside its skuas' and snowballs' shots (#2321)", () => {
-    const hits = YETI.weakPoints.reduce((sum, w) => sum + w.hp, 0)
-    expect(hits / 2).toBeLessThanOrEqual(14)
-  })
-
-  it('lopes in hops to its next ridge', () => {
-    const lope = { t: 0, lift: 0 }
-    expect(lopeAt(lope, 0).t).toBe(0)
-    expect(lopeAt(lope, YETI_ROAM.lopeS).t).toBe(1)
-    expect(lopeAt(lope, YETI_ROAM.lopeS / (2 * YETI_ROAM.hops)).lift).toBeCloseTo(YETI_ROAM.hopHeight)
+  it('gives up its fists in time for a player at 2 hits a second to beat its chest before the run ends (#2321, #2414)', () => {
+    const arrives = 39.3
+    const chestS = hpOf('chest') / 2
+    expect(arrives + YETI_BOARD_BY_S + YETI_REEL_S + chestS).toBeLessThan(RUN_SECONDS - 1)
   })
 
   it('draws its last fist in towards its midline (#2005)', () => {
@@ -197,10 +191,10 @@ describe('the warning throw (#2261)', () => {
     expect(throwSwing(YETI_WARNING.windupS + YETI_WARNING.followS, YETI_WARNING)).toBe(0)
   })
 
-  it('is on the middle of the view, whole, for at least 1.2 s before it lands, from as far off the look as its ridge may stand', () => {
+  it('is on the middle of the view, whole, for at least 1.2 s before it lands, from well off the look', () => {
     const camera = { x: 0, y: 0, z: 0 }
     const forward = { x: 0, y: 0, z: -1 }
-    const from = { x: 1400 * YETI_ROAM.pickSide, y: 1400 * 0.6, z: -1400 }
+    const from = { x: 1400 * 0.4, y: 1400 * 0.6, z: -1400 }
     const out = { x: 0, y: 0, z: 0 }
     let centredS = 0
     for (let t = 0; t < YETI_WARNING.flightS; t += 1 / 60) {
@@ -250,61 +244,62 @@ describe('frameCeiling (#2172)', () => {
   })
 })
 
-describe('ridgeFit (#2172, #2179)', () => {
+describe('ridgeFit (#2172, #2414)', () => {
   const R = YETI_BODY.fistRest[1]
   const out = { scale: 0 }
 
   it('stands full size with room, smaller and higher in the drifts under a low ceiling, its resting fists kept', () => {
-    expect(ridgeFit(out, 1e6, 0, 500, YETI_FRAME.minScale)).toBe(0)
+    expect(ridgeFit(out, 1e6, 0, 500)).toBe(0)
     expect(out.scale).toBe(YETI_STAND.scale)
     const ceil = 1100
-    const raise = ridgeFit(out, ceil, 0, 500, YETI_FRAME.minScale)
+    const raise = ridgeFit(out, ceil, 0, 500)
     expect(out.scale).toBeLessThan(YETI_STAND.scale)
     expect(raise + out.scale * YETI_FRAME.crown).toBeCloseTo(ceil)
     expect(raise + out.scale * R).toBeCloseTo(YETI_STAND.scale * R)
   })
 
-  it('never stands over the snow, and no smaller than its floor, which a lower floor lets it go under to keep its crown in', () => {
-    const raise = ridgeFit(out, 0.9 * YETI_FRAME.crown, 0, 20, YETI_FRAME.minScale)
-    expect(raise).toBe(20)
-    const ceil = 944
-    const m = ridgeFit(out, ceil, 0, 500, YETI_FRAME.minScale)
+  it('never stands over the snow, and no smaller than its floor', () => {
+    expect(ridgeFit(out, 0.9 * YETI_FRAME.crown, 0, 20)).toBe(20)
+    ridgeFit(out, 0, 0, 500)
     expect(out.scale).toBe(YETI_FRAME.minScale)
-    expect(m + out.scale * YETI_FRAME.crown).toBeGreaterThan(ceil)
-    const r = ridgeFit(out, ceil, 0, 500, YETI_FRAME.cutScale)
-    expect(out.scale).toBeGreaterThan(YETI_FRAME.cutScale)
-    expect(out.scale).toBeLessThan(YETI_FRAME.minScale)
-    expect(r + out.scale * YETI_FRAME.crown).toBeCloseTo(ceil)
   })
 })
 
-describe('restingFistsInSight (#2192)', () => {
-  // The eye at the origin, the Yeti 1000 down +z facing it; its left fist stands at -x.
-  const crest = (hides: (x: number) => boolean) => (x: number, z: number) => (Math.abs(z - 500) < 50 && hides(x) ? 1000 : 0)
-  const fists = (ground: (x: number, z: number) => number, guard = 0) => restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, 1, guard)
-
-  it('sees both on open snow', () => {
-    expect(fists(() => 0)).toBe(3)
+describe('its stands (#2414)', () => {
+  it('leaps from wall to wall, then to the middle: each stand on another side of the rails', () => {
+    for (let i = 1; i < YETI_STANDS.length; i++) expect(Math.sign(YETI_STANDS[i].across)).not.toBe(Math.sign(YETI_STANDS[i - 1].across))
   })
 
-  it('sees neither behind a crest open only in front of its middle, where the line to it is clear', () => {
-    expect(fists(crest((x) => Math.abs(x) > 30))).toBe(0)
-    expect(sightClear(crest((x) => Math.abs(x) > 30), 0, 100, 0, 0, 400, 1000)).toBe(true)
+  it('has landed from each leap before the next, the last before it boards the train', () => {
+    const leaves = [...YETI_STANDS.map((s) => s.at), YETI_BOARD_BY_S]
+    for (let i = 1; i < leaves.length; i++) expect(leaves[i] - leaves[i - 1]).toBeGreaterThan(YETI_LEAP.s)
   })
 
-  it('names the fist a crest leaves in sight', () => {
-    expect(fists(crest((x) => x > 30))).toBe(1)
-    expect(fists(crest((x) => x < -30))).toBe(2)
+  it('a leap goes high over the rails and lands on the snow', () => {
+    const leap = { t: 0, lift: 0 }
+    expect(leapAt(leap, 0)).toEqual({ t: 0, lift: 0 })
+    expect(leapAt(leap, YETI_LEAP.s / 2).lift).toBeCloseTo(YETI_LEAP.height)
+    expect(leapAt(leap, YETI_LEAP.s).t).toBe(1)
+    expect(leap.lift).toBeCloseTo(0)
+  })
+})
+
+describe('the slab (#2414)', () => {
+  it('two chunks or more are up to shoot while its fists are shut behind it', () => {
+    expect(YETI_SLAB.drops + 1).toBeGreaterThanOrEqual(2)
+    expect(YETI_SLAB.pool).toBeGreaterThan(YETI_SLAB.drops)
   })
 
-  it('draws its last fist in with its guard', () => {
-    expect(fists(crest((x) => x < -100))).toBe(2)
-    expect(fists(crest((x) => x < -100), 1)).toBe(3)
+  it('is held long enough for a player at 2 hits a second to break it', () => {
+    const heldS = YETI_STANDS[SLAB_STAND + 1].at - YETI_STANDS[SLAB_STAND].at - YETI_LEAP.s
+    expect(heldS).toBeGreaterThan((YETI_SLAB.pool - YETI_SLAB.drops) / 2)
   })
 
-  it('stands its fists wider the bigger it is', () => {
-    const ground = crest((x) => Math.abs(x) > 100)
-    expect(restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, YETI_STAND.scale)).toBe(0)
-    expect(restingFistsInSight(ground, 0, 100, 0, 0, 400, 1000, YETI_FRAME.cutScale)).toBe(3)
+  it('comes up from the floes to stand before its fists, a chunk in each quarter', () => {
+    const at = (i: number, u: number) => slabPose({ x: 0, y: 0, z: 0 }, i, u)
+    expect(at(0, 0).y).toBeLessThan(at(0, YETI_SLAB.riseS).y - 400)
+    const quarters = [0, 1, 2, 3].map((i) => at(i, 1))
+    expect(new Set(quarters.map((p) => `${Math.sign(p.x)},${Math.sign(p.y - YETI_SLAB.y)}`)).size).toBe(4)
+    for (const p of quarters) expect(p.z).toBeGreaterThan(YETI_BODY.fistForward[2])
   })
 })
