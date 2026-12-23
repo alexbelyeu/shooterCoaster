@@ -543,6 +543,12 @@ function planScatter(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
     if (index.near(x, z, 15) || hitsAny(occupied, x, z, 4)) continue
     flagPoles.push({ x, y: ground(x, z), z, yaw: rand() * Math.PI * 2, color })
   }
+  // The far fairground the first hill's top looks over (#2412), round the wheel that faces it.
+  for (let i = 0; i < 14; i++) {
+    const x = 620 + ((i * 7) % 5) * 75
+    const z = 60 + i * 28
+    tents.push({ x, y: ground(x, z), z, yaw: i, color: i % PALETTE.length })
+  }
   return { tents, hedges, flagPoles }
 }
 

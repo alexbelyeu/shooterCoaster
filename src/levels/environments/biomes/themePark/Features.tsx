@@ -31,12 +31,9 @@ export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, a
       {RIDES.filter((r) => r !== RUNAWAY_WHEEL).map((r) => {
         const Ride = RIDE[r.kind]
         return (
-          <Ride
-            key={`${r.x},${r.z}`}
-            position={[r.x, groundFn(r.x, r.z), r.z]}
-            radius={r.radius}
-            lampGlow={atmosphere.lampGlow}
-          />
+          <group key={`${r.x},${r.z}`} position={[r.x, groundFn(r.x, r.z), r.z]} rotation-y={r.yaw ?? 0}>
+            <Ride position={[0, 0, 0]} radius={r.radius} lampGlow={atmosphere.lampGlow} />
+          </group>
         )
       })}
       <RunawayWheel track={track} roll={roll} stalls={stalls} groundFn={groundFn} lampGlow={atmosphere.lampGlow} />

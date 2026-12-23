@@ -16,7 +16,7 @@ export function themeParkShadowCasters(layout: ThemeParkLayout): ShadowCaster[] 
     if (r.role === 'runaway') continue
     out.push(
       r.kind === 'ferrisWheel'
-        ? { x: r.x, z: r.z, halfX: r.radius * 0.4, halfZ: 7, radius: 3, spread: r.radius * 0.25, strength: 0.65 }
+        ? { x: r.x, z: r.z, halfX: r.radius * 0.4, halfZ: 7, yaw: r.yaw, radius: 3, spread: r.radius * 0.25, strength: 0.65 }
         : roundCaster(r.x, r.z, r.radius + 2, 0.8, 0.5),
     )
   }
