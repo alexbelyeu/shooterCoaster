@@ -18,10 +18,10 @@ import { DARK_LIT } from '@/track/darkSection.hot'
 import { sceneSeconds } from '@/testing/e2eState'
 
 interface PyramidProps {
-  position?: [number, number, number]
-  yaw?: number
+  position: [number, number, number]
+  yaw: number
   /** A passage through tier `layer` along the Pyramid's x (#864): `width` wide, `height` up from the tier's floor, torchlit. */
-  passage?: { layer: number; width: number; height: number }
+  passage: { layer: number; width: number; height: number }
   /** The atmosphere's `lampGlow`: torches burning on every layer's corners and the stone warm under them at night (#880). */
   lampGlow?: number
 }
@@ -37,7 +37,7 @@ const TORCH_RADIUS = 10
 const TORCH_HEIGHT = 34
 
 /** Stepped sandstone pyramid with glowing hieroglyph panels and a spinning golden capstone, and the avenue of colossi up to it. */
-export default function Pyramid({ position = [800, 0, -600], yaw = 0, passage, lampGlow = 0 }: PyramidProps) {
+export default function Pyramid({ position, yaw, passage, lampGlow = 0 }: PyramidProps) {
   const capstoneRef = useRef<THREE.Mesh>(null)
 
   const { torches, cornerTorches, ...built } = useMemo(() => {
@@ -49,7 +49,7 @@ export default function Pyramid({ position = [800, 0, -600], yaw = 0, passage, l
       const size = PYRAMID_BASE_SIZE * PYRAMID_SHRINK ** i
       const floor = i * PYRAMID_LAYER_HEIGHT
       const y = floor + PYRAMID_LAYER_HEIGHT / 2
-      const cut = i === passage?.layer
+      const cut = i === passage.layer
       if (cut) {
         // Two side blocks and a lintel round the passage's rock lining; torches along both walls.
         const width = passage.width + 2 * PASSAGE_RELIEF
@@ -85,7 +85,7 @@ export default function Pyramid({ position = [800, 0, -600], yaw = 0, passage, l
       torch: new THREE.ConeGeometry(TORCH_RADIUS, TORCH_HEIGHT, 6).translate(0, TORCH_HEIGHT / 2, 0),
       torchMaterial: new THREE.MeshBasicMaterial({ toneMapped: false }),
       dot,
-      rock: passage && buildPassageRock(PYRAMID_BASE_SIZE * PYRAMID_SHRINK ** passage.layer, passage.width, passage.height, passage.layer * PYRAMID_LAYER_HEIGHT, torches),
+      rock: buildPassageRock(PYRAMID_BASE_SIZE * PYRAMID_SHRINK ** passage.layer, passage.width, passage.height, passage.layer * PYRAMID_LAYER_HEIGHT, torches),
       rockMaterial: new THREE.MeshBasicMaterial({ vertexColors: true }),
       stone: buildPyramidStone(blocks),
       king: buildPyramidStone(KING, 48),
@@ -127,17 +127,13 @@ export default function Pyramid({ position = [800, 0, -600], yaw = 0, passage, l
       <StaticInstances matrices={COLOSSI} geometry={built.king} material={built.stoneMaterial} />
       <mesh geometry={built.glyphs} material={built.glyphMaterial} />
 
-      {built.rock && (
-        <>
-          <mesh geometry={built.rock} material={built.rockMaterial} />
-          {/* Flames, and their glow round them: emissive, no lights (the dark section's muzzle flash is the only one). */}
-          <points>
-            {torchPoints}
-            <pointsMaterial map={built.dot} color="#ffe2a0" size={PASSAGE_TORCH.flame} transparent depthWrite={false} toneMapped={false} />
-          </points>
-          <points material={built.glowMaterial}>{torchPoints}</points>
-        </>
-      )}
+      <mesh geometry={built.rock} material={built.rockMaterial} />
+      {/* Flames, and their glow round them: emissive, no lights (the dark section's muzzle flash is the only one). */}
+      <points>
+        {torchPoints}
+        <pointsMaterial map={built.dot} color="#ffe2a0" size={PASSAGE_TORCH.flame} transparent depthWrite={false} toneMapped={false} />
+      </points>
+      <points material={built.glowMaterial}>{torchPoints}</points>
 
       <mesh
         ref={capstoneRef}
