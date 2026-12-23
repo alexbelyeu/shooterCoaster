@@ -1,7 +1,7 @@
 import { createElement, useLayoutEffect, useRef, type ButtonHTMLAttributes } from 'react'
-import { PresenceContext, usePresence } from 'framer-motion'
+import { PresenceContext, usePresence } from './Presence'
 
-/** framer-motion's named curves, so the timings read as they did under it. */
+/** The named curves the timings use. */
 const EASE = {
   easeIn: 'cubic-bezier(.42,0,1,1)',
   easeOut: 'cubic-bezier(0,0,.58,1)',
@@ -41,7 +41,7 @@ export default function Animated({ as = 'div', from, to, exit, enter, leave = en
   const ref = useRef<HTMLElement>(null)
   const playing = useRef<Animation | null>(null)
   const mounted = useRef(false)
-  const [isPresent, safeToRemove] = usePresence(exit !== undefined)
+  const { isPresent, safeToRemove } = usePresence()
   const target = isPresent ? to : exit
   const targetKey = JSON.stringify(target)
 
