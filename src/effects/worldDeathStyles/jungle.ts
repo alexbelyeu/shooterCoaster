@@ -1,5 +1,6 @@
 /** Death styles only the jungle world uses: here, not in `deathStyles.ts`, they load in its world chunk, not the shared JS (#1712). */
 import { type DeathStyle, layer, STONE_CHUNKS, STONE_DUST, GUARDIAN_STONE, figure, polar, type DeathLayer, type BlastForm } from '@/effects/deathStyles'
+import { CREEPER_LEAVES } from '@/levels/environments/biomes/jungle/creeperStyles'
 
 /** A Temple Guardian glyph shot out: gold sparks off a crack of stone. */
 export const GUARDIAN_PART_DEATH_STYLE: DeathStyle = {
@@ -23,8 +24,8 @@ export const RUBBLE_DEATH_STYLE: DeathStyle = {
 }
 
 /** The jungle's Showstopper: a rush of leaves whirling out in a spiral, petals among them. */
-const whirl: BlastForm = (p, _, v) => polar(v, p / 48, p * 2.2, 1.9)
-const LEAVES = ['#3fa83a', '#8fd43a', '#1f7a34', '#ff5aa0']
+const whirl: BlastForm = (p, jitter, v) => polar(v, p / 48, p * 2.2 + jitter(), 1.9)
+const LEAVES = [...CREEPER_LEAVES, '#ff5aa0']
 export const showstopper: DeathLayer[] = [
   figure('feather', LEAVES, 12, whirl),
   figure('feather', LEAVES, 8, whirl),

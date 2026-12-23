@@ -1,7 +1,7 @@
 import { layer, type DeathStyle } from '@/effects/deathStyles'
 
 // In the jungle's own chunk (not `effects/deathStyles.ts`, shared JS): only `Creepers.tsx` plays them.
-const CREEPER_LEAVES = ['#2f6a22', '#4f8f2e', '#6fa83a']
+export const CREEPER_LEAVES = ['#2f6a22', '#4f8f2e', '#6fa83a']
 const CREEPER_FIBRES = ['#6b5a2e', '#8a7a44', '#4a5a22']
 
 /**
