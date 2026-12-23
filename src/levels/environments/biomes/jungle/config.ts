@@ -50,7 +50,7 @@ export const TREES: BiomeTreeConfig = {
     {
       trunkColor: '#4a3a28',
       canopyColors: (rng) => `hsl(${rng.range(112, 140)}, ${rng.range(50, 68)}%, ${rng.range(23, 32)}%)`,
-      canopyGeoFactory: () => wrapNormals(new THREE.DodecahedronGeometry(1, 0)),
+      canopyGeoFactory: () => wrapNormals(new THREE.DodecahedronGeometry()),
       canopyShading: leafCanopy,
       heightRange: [38, 62],
     },

@@ -18,6 +18,7 @@ import { DUSK } from '../../shared/dusk'
 import { LAKE_LIGHT } from './lakeLight'
 import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
 import { sceneSeconds } from '@/testing/e2eState'
+import { useDispose } from '../../shared/useDispose'
 
 /** The flows pour from the rim to the foot over these level seconds, ahead of the lake's rise. */
 const FLOWS = { from: OVERFLOW.from - 3, seconds: 5 } as const
@@ -70,14 +71,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
       flameMat: new THREE.MeshBasicMaterial({ color: FLAME.color, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
     }
   }, [groundFn, octaves])
-  useEffect(() => () => {
-    assets.sheetGeo.dispose()
-    assets.sheetMat.dispose()
-    assets.flowGeo.dispose()
-    assets.flowMat.dispose()
-    assets.flameGeo.dispose()
-    assets.flameMat.dispose()
-  }, [assets])
+  useDispose(assets)
 
   useEffect(
     () => () => {

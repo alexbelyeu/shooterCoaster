@@ -4,6 +4,7 @@ import { eventBus } from '@/core/EventBus'
 import { levelTime, useGameStore } from '@/store/useGameStore'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import type { BiomeFeaturesProps } from '../../shared/types'
+import { useDispose } from '../../shared/useDispose'
 import Volcano from '../../Volcano'
 import { CONE_HOLE, VOLCANO_SITE, coneCrossings } from '../../volcanoGeometry'
 import { createLavaMaterial } from '../../LavaShader'
@@ -43,13 +44,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
   const holes = useMemo(() => coneCrossings(track, volcanoY).map((p) => ({ x: p.x, y: p.y + CONE_HOLE.centreUp, z: p.z })), [track, volcanoY])
   const lavaRiverGeos = useMemo(() => createLavaRiverGeometries(groundFn), [groundFn])
 
-  useEffect(() => {
-    return () => {
-      lavaRiverMat.dispose()
-      lavaFlowMat.dispose()
-      lavaRiverGeos.forEach(g => g.dispose())
-    }
-  }, [lavaRiverMat, lavaFlowMat, lavaRiverGeos])
+  useDispose(lavaRiverMat, lavaFlowMat, lavaRiverGeos)
 
   useEffect(() => {
     const onEruption = (fogFar: unknown) => {
