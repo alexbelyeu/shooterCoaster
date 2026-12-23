@@ -67,9 +67,14 @@ out, the cars stop in strings of red brake lights. Only the hero tower (on its g
 drones' cyan eyes, the bots' magenta faces, the spotters' beams. From 26 s on the brightest things on screen are what the
 rider shoots, and the city after the crest is not the one seen from the lift.
 
+**The surges** (#2461, built: `grid.ts` `SURGES`, `gridLights.ts` `surgeGlsl`): through the helix, transformers overload one after
+another on the corners the car is about to look at. The blocks round each swell up lit, the blast washes walls and street in its own
+colour (amber, green, gold, rose, green) and they die again, 2.4 s each, a slow swell and never a blink. The grid stays down: sky, traffic and
+the rest of the city are dark throughout. They step on game time, as the ride does, so they stay with the view through slow-mo.
+
 **"Lockdown!"** (#2291, 22 s; built: `highwayGeometry.ts` `lockdown`). As the car goes under the highway, red slats light up across the
 deck's underside and a red-X gate and striped boom stand across each street the ride turns away from; a tight ring of drones hangs over
-the closed corner. In the last of the blackout (33–38 s) pairs and threes of drones wait where the helix looks (`STRAGGLERS`).
+the closed corner. In the last of the blackout (30–38 s) pairs and threes of drones wait where the helix looks (`STRAGGLERS`).
 
 **(d) The boss: the Helicopter climbs out** (#1407 the track, #1408 the fight). Phase 1 stays in the canyon, the Helicopter
 low between the towers ahead. When its tail rotor goes it yaws about and climbs out of the canyon, and the car follows it
