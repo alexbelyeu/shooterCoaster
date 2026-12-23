@@ -16,7 +16,7 @@ import { flatForward } from './bossAim.hot'
 import { leadHeading, type LeadTiming } from './bossCycle.hot'
 import { hatchShut, hatchSwing, hatchTell, towStage, waitsForTow } from './blimpMotion.hot'
 import { BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
-import { BLIMP_TOW as TOW, BLIMP_HANDOFF, beatenBlimp, crashDrift, crippledDrop, crippledPitch, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
+import { BLIMP_TOW as TOW, BLIMP_HANDOFF, crashDrift, crewLobbed, crippledDrop, crippledPitch, escapeClimb, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 /**
@@ -49,6 +49,9 @@ const DUST_AT = [hullX - hullRx * 0.6, hullX, hullX + hullRx * 0.6] as const
  * disagreeing would commit a React render on every frame.
  */
 const TOW_POINTS = GOLDEN_BLIMP.weakPoints.filter((w) => w.phase === 1 && w.id !== 'gondola').map((w) => w.id)
+
+/** Where the two gas cells start in `BossState.hp`: after the balloons. */
+const CELLS_AT = BLIMP_LAYOUT.balloons.length
 
 const _fwd = new THREE.Vector3()
 const _anchor = new THREE.Vector3()
@@ -179,16 +182,21 @@ export default function GoldenBlimp(props: BossProps) {
       // Summoned on the tow or its "Hold on!", it is already on its tow place.
       if (!placed && carrying) blend = 1
       blend += ((carrying ? 1 : 0) - blend) * (1 - Math.exp(-dt / TOW.blendTau))
+      let turn = 0
       if (blend > 0.001) {
         const wanted = settling ? hullX - BLIMP_HANDOFF.side : currentPhase(state) === 0 ? (balloonsX + BALLOONS_X) / 2 : hullX + GONDOLA_ASIDE
         centre += (wanted - centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), centre)
+        // It fights to shake the car off, until it is beaten (#2359).
+        if (tow && towed) turn = flyBeat(_towAnchor, (t - tow.from) / (tow.to - tow.from), sinceDefeat < 0 ? 1 : Math.exp(-sinceDefeat / TOW.blendTau), h.x, h.z, centre)
         if (sinceDefeat >= 0) _towAnchor.y -= crippledDrop(sinceDefeat)
         if (escaping) _towAnchor.y += escapeClimb(age - releasedAt)
         _anchor.lerp(_towAnchor, blend)
       }
 
-      root.rotation.y = Math.atan2(-h.x, -h.z)
+      root.rotation.y = Math.atan2(-h.x, -h.z) + turn
+      pose.rx = Math.cos(root.rotation.y)
+      pose.rz = -Math.sin(root.rotation.y)
       root.rotation.x = Math.sin(age * 0.5) * 0.03
       // Beaten, its nose goes over at once and it rocks on the cable (`crippledPitch`); it falls from that pitch at the rails.
       const sag = sinceDefeat < 0 ? 0 : crippledPitch(sinceDefeat) + (sinceFall < 0 ? Math.sin(age * 5) * 0.05 * Math.exp(-sinceDefeat) : 0)
@@ -236,8 +244,6 @@ export default function GoldenBlimp(props: BossProps) {
         if (landedAt < 0 && root.position.y <= ground) land(root, sinceDefeat)
       }
 
-      if (sinceDefeat >= 0) beatenBlimp.root = root
-
       // Its line drops to the car through the "Hold on!" and takes it as the rails end (#1888).
       const reach = tow && (stage === 'holdOn' || stage === 'carried' || setDownAt >= 0) ? grappleReach(t, tow.from, TOW.drop / track.length) : 0
       if (grapple.current && hook.current) hangGrapple(grapple.current, hook.current, root, _camPos, h.x, h.z, tow?.cable ?? 0, reach, whip)
@@ -264,10 +270,14 @@ export default function GoldenBlimp(props: BossProps) {
       for (let i = 0; i < TOW_POINTS.length; i++) retract(TOW_POINTS[i], waiting && reach < TOW.shows)
       if (sinceDefeat < 0 && !waiting && exposedAt < 0 && currentPhase(state) === 1) exposedAt = age
       const hatchLive = !waiting && sinceDefeat < 0 && exposedAt >= 0
-      const sinceExposed = age - exposedAt
+      // With the last gas cell its hatch bursts open for good (#2359): its last hits are never kept waiting behind the doors.
+      const sinceExposed = state.hp[CELLS_AT] + state.hp[CELLS_AT + 1] > 0 ? age - exposedAt : 0
       const shut = waiting || (hatchLive && hatchShut(sinceExposed))
       retract('gondola', shut)
       if (isExposed(state, 'gondola')) BLIMP_GONDOLA_EXPOSED_MAT.emissiveIntensity = 1 + 0.6 * Math.sin(age * 7)
+      prizeHold.root = towed || sinceDefeat >= 0 ? root : null
+      prizeHold.beaten = sinceDefeat >= 0
+      if (hatchLive) prizeHold.lobbed = crewLobbed(age - exposedAt)
       if (hatchLive && shut !== wasShut) {
         wasShut = shut
         eventBus.emit(BLIMP_HATCH_EVENT, shut ? 'shut' : 'open')
@@ -305,7 +315,8 @@ export default function GoldenBlimp(props: BossProps) {
     eventBus.on('boss:hit', onHit)
     return () => {
       eventBus.off('boss:hit', onHit)
-      beatenBlimp.root = null
+      prizeHold.root = null
+      prizeHold.lobbed = 0
     }
   }, [onHit])
 

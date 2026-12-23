@@ -54,8 +54,9 @@ const blimpCells: WeakPointSpec[] = BLIMP_LAYOUT.cells.map(([x, y], i) => ({
   id: `cell-${i}`,
   radius: 45,
   offset: [x, y, 0],
-  // 8, not 7 (#2256): they show a second before the tow takes the car, and the run still ends within its budget of the kill.
-  hp: 8,
+  // The tail's holds longer: it hangs in the view through the set-down's swing (#2359). With the gondola's 3 and the balloons its
+  // crew lob, the default player beats it as the tow ends, and the run ends within its budget of the kill.
+  hp: i ? 5 : 8,
   // Like the gondola: the fight's points are its balloons and reward, so `maxScore` stays as it was.
   score: 0,
   phase: 1,
@@ -68,7 +69,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   weakPoints: [
     ...blimpBalloons,
     ...blimpCells,
-    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1, glances: true },
+    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 3, score: 0, phase: 1, glances: true },
   ],
 }
 

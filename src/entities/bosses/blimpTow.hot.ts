@@ -77,8 +77,54 @@ export function escapeClimb(since: number): number {
   return since <= 0 ? 0 : 0.5 * BLIMP_HANDOFF.climb * since * since
 }
 
-/** The Golden Blimp's body once it is beaten, null until then: the prize balloons pour from it (#2256, `themePark/PrizeBalloons.tsx`). */
-export const beatenBlimp: { root: THREE.Object3D | null } = { root: null }
+/**
+ * The Golden Blimp's hold, which the prize balloons come out of (`themePark/PrizeBalloons.tsx`): its body while it has the car
+ * (null otherwise), how many its crew have lobbed so far (`crewLobbed`, #2359), and whether it is beaten and pours the rest (#2256).
+ */
+export const prizeHold: { root: THREE.Object3D | null; lobbed: number; beaten: boolean } = { root: null, lobbed: 0, beaten: false }
+
+/** When its crew lob each prize balloon at the car (#2359), seconds into the hatch's beat (`BLIMP_HATCH`): mostly as it shuts, so there is always something to shoot. */
+export const CREW_LOBS = [2, 2.2, 2.4, 5, 5.2, 5.4, 6.4, 6.8, 7.2, 7.6] as const
+
+/** How many balloons the crew have lobbed `sinceExposed` s into the hatch's beat. */
+export function crewLobbed(sinceExposed: number): number {
+  let n = 0
+  while (n < CREW_LOBS.length && sinceExposed >= CREW_LOBS[n]) n++
+  return n
+}
+
+/**
+ * How it fights to shake the car off (#2359), by the share of the tow ridden: [share, units further ahead, higher, to the
+ * right, radians its nose turns away from the rider], eased between. It hauls the car away on its tow place, swoops in close
+ * across the view, climbs off with its tail to the rider, then drops low in front of the car, swinging its broadside past, and is on its tow
+ * place again for the set-down (`BLIMP_HANDOFF`). Only it moves: the car's own swing is the track's (`rideComfort.ts`).
+ */
+export const TOW_BEATS = [
+  [0, 0, 0, 0, 0],
+  [0.05, 0, 0, 0, 0],
+  [0.19, -200, -90, 40, -0.9],
+  [0.4, 230, 50, 90, 1],
+  [0.6, -190, -200, 40, 0.3],
+  [0.75, -190, -200, 40, -0.3],
+  [0.87, 0, 0, 0, 0],
+] as const
+
+/** Moves `at`, a blimp's tow place (`towAnchor`, its local x `centre` in the view), by its beat at share `u`, `weight` of it; returns its turn. */
+export function flyBeat(at: THREE.Vector3, u: number, weight: number, hx: number, hz: number, centre: number): number {
+  let i = 1
+  while (i < TOW_BEATS.length - 1 && u > TOW_BEATS[i][0]) i++
+  const a = TOW_BEATS[i - 1]
+  const b = TOW_BEATS[i]
+  const k = THREE.MathUtils.smoothstep(u, a[0], b[0])
+  const ease = (j: 1 | 2 | 3 | 4) => (a[j] + (b[j] - a[j]) * k) * weight
+  const ahead = ease(1)
+  const turn = ease(4)
+  // It turns about `centre`, so that stays where the rider is looking.
+  const across = ease(3) + centre * (1 - Math.cos(turn))
+  const along = ahead - centre * Math.sin(turn)
+  at.set(at.x + hx * along - hz * across, at.y + ease(2), at.z + hz * along + hx * across)
+  return turn
+}
 
 const UP = new THREE.Vector3(0, 1, 0)
 const _line = new THREE.Vector3()
