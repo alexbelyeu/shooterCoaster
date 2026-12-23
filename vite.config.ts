@@ -9,6 +9,7 @@ import { linkNames } from './scripts/linkNames.mjs'
 import { dropUnusedBlendFunctions, dropUnusedThreeChunks, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { THREE_FILES, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
+import { cutUnusedThree } from './scripts/threeCuts.mjs'
 import { constToLet } from './scripts/constToLet.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
@@ -44,7 +45,8 @@ function stripBlockoutNotes(): Plugin {
 // parameters and locals to one letter, which is what a build's shader errors name (scripts/glslMinify.mjs): the
 // game's, and three's, three-stdlib's and drei's, which tag theirs too (drei's Sky, three's PMREM shaders). Three's
 // shader chunks are plain strings: they lose their leading tabs only (#1507), and the programs of materials the game
-// never uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions.
+// never uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions; the rest lose the branches of the
+// features the game never turns on, and three its WebXR and shadow map code (`cutUnusedThree`, #2462).
 function minifyGlslPlugin(): Plugin {
   return {
     name: 'minify-glsl',
@@ -56,7 +58,7 @@ function minifyGlslPlugin(): Plugin {
       if (!game && !/\/node_modules\/(three|three-stdlib|@react-three\/drei)\/.*\.js$/.test(id)) return null
       const chunks = /\/node_modules\/three\/build\/three\.(module|core)\.js$/.test(id)
       if (!chunks && !code.includes('/* glsl */')) return null
-      const lib = id.endsWith('/three.module.js') ? dropUnusedThreeChunks(code) : code
+      const lib = id.endsWith('/three.module.js') ? cutUnusedThree(dropUnusedThreeChunks(code)) : code
       const out = minifyGlsl(chunks ? stripChunkIndent(lib) : lib)
       return out === code ? null : { code: out, map: null }
     },
