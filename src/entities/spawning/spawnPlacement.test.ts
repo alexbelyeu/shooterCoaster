@@ -33,7 +33,7 @@ import {
 import { CLIMB } from '../enemies/climbMotion'
 import { HOP } from '../enemies/hopGlideMotion'
 import { BIOMES, biomeHeightFunction } from '@/levels/environments/biomeRegistry'
-import { REFERENCE_FOV_DEG, maxReadableDistance } from '../enemies/enemyReadability'
+import { REFERENCE_FOV_DEG, ENEMY_SILHOUETTE, maxReadableDistance } from '../enemies/enemyReadability'
 import { DRONE_CLEARANCE } from '../enemies/hoverDroneMotion'
 import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import { cityTowers } from '@/levels/environments/biomes/city/cityLayout'
@@ -161,7 +161,8 @@ const HALF_FOV_COS = Math.cos((MIN_HORIZONTAL_FOV * Math.PI) / 360)
 describe.each(worlds.map((w) => [w.level.id, w] as const))('%s formation waves', (_id, { level, table, groundFn, rideFor, trackScale, bounds }) => {
   const waves = level.enemies.filter((w) => choreographed(w.formation))
 
-  it.each(waves.map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: first group ahead of the rider once it has flown in, nothing in the near field or under the ground', (_name, wave) => {
+  // A row hung on the look (#2416) is laid for its own second of the ride: its own test, below.
+  it.each(waves.filter((w) => !w.formationOrigin?.onLook).map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: first group ahead of the rider once it has flown in, nothing in the near field or under the ground', (_name, wave) => {
     const formation = wave.formation as ChoreographedFormation
     const slots = formationSlots(formation, wave.count, createRng(1337))
     const surface = ENEMY_PLACEMENT[wave.type].surface
@@ -210,7 +211,7 @@ describe.each(worlds.map((w) => [w.level.id, w] as const))('%s formation waves',
   // Skips `releasedBy` waves on purpose, not to loosen the guard: such a wave is placed from where the car is when its event comes
   // (level 6's stare pests under the Medusa's drag, level 5's Eruption), never from a turn, so there is no turn view to check it
   // against. The ride review checks those in its frames instead (`stone pests:` for the stare pests).
-  it.each(waves.filter((w) => !w.releasedBy && !rideFor(w).inPlace).map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: activated on a turn, each group lands inside the view the rider has when it gets there', (_name, wave) => {
+  it.each(waves.filter((w) => !w.releasedBy && !w.formationOrigin?.onLook && !rideFor(w).inPlace).map((w) => [`${w.type} ${w.formation}`, w] as const))('%s: activated on a turn, each group lands inside the view the rider has when it gets there', (_name, wave) => {
     const formation = wave.formation as ChoreographedFormation
     const slots = formationSlots(formation, wave.count, createRng(1337))
     const ride = rideFor(wave)
@@ -407,6 +408,34 @@ describe.each(tracksideWorlds.map((w) => [w.level.id, w] as const))('%s tracksid
       })
     }
     expect(inFront / total).toBeGreaterThan(IN_FRONT_SHARE)
+  })
+})
+
+describe('level6: dust hung on the look (#2416)', () => {
+  const { level, table, groundFn, rideFor, bounds } = world(shippedLevels().find((l) => l.id === 'level6')!)
+  const rows = level.enemies.filter((w) => w.formationOrigin?.onLook)
+  const profile = rideProfile(table, rideModel(level.track, table), RUN_SECONDS)
+
+  it('takes no window from the waves round it', () => {
+    const rest = level.enemies.filter((w) => !rows.includes(w))
+    const { trackScale } = getTrackDimensions(level.track)
+    const alone = rideAheadOfWaves(table, rideModel(level.track, table), rest, level.boss!.at, trackScale)
+    expect(rest.map((w) => rideFor(w).window)).toEqual(alone.map((r) => r.window))
+  })
+
+  it.each(rows.map((w) => [w.spawnDelay!, w] as const))('the row at %s s hangs in the hall, clear of the rails and in the narrowest view', (at, wave) => {
+    const ride = rideFor(wave)
+    // The spawner may place it up to a frame or two after its second.
+    for (const late of [0, 1]) {
+      const riderIndex = indexAhead(table, 0, profile[at * 10 + late])
+      const slots = formationSlots('line', wave.count, createRng(1337), wave.formationSpread)
+      const placed = placeFormationWave({ table, riderIndex, camera: trackPoint(table, riderIndex), formation: 'line', origin: wave.formationOrigin, type: wave.type, groundFn, slots, ride, bounds })
+      const looks = Array.from({ length: 16 }, (_, i) => riderFrame(table, indexAhead(table, riderIndex, ride.riddenAfter!(1.2 + i / 10)), ride.trackScale))
+      expect(placed.every(({ position }) => insideBounds(position, bounds!))).toBe(true)
+      const toRails = Math.min(...placed.map(({ position }) => dist(position, trackPoint(table, nearestIndex(table, position)))))
+      expect(toRails).toBeGreaterThan((ENEMY_SILHOUETTE[wave.type] / 2) * wave.scale!)
+      expect(looks.some((look) => placed.some(({ position }) => inRiderFrame(look, position, maxReadableDistance(wave.type) * wave.scale!)))).toBe(true)
+    }
   })
 })
 
