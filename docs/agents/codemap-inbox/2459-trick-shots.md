@@ -1,0 +1,5 @@
+- `src/combat/`: `trickShots.ts` names a kill a trick (Two for One, Last Chance, Long Shot: `TRICKS`, one a kill, `TRICK_GAP_S` apart; `trickShots.test.ts`) from what `trickView.hot.ts` reads off the view (`BulletPool` keeps one 0.2-0.4 s old to tell what is on its way out; `trickView.test.ts`). `HitInfo.pull` is the trigger pull behind a hit, null for a Showstopper's, a burst's extras or a set piece's, which never earn one.
+- `src/entities/enemies/`: `EnemyBase` adds a trick to a kill with no bonus of its own; `killPop.ts` counts it (`countTrick`, the results' `tricks` line) and sends it as `EnemyKilledEvent.trick`.
+- `src/effects/`: `ScorePopups` shows a trick's call over its points, placed by `trickPopupPlace`; every popup is drawn under the HUD's boards and the wave cards.
+- `src/levels/scoreSources/`: `tricks.ts` bounds them for the server (one every gap).
+- `e2e/`, `scripts/`: the ride review's `tricks:` line (`trickMetrics`: share of the score, calls by kind, the closest two); `scoreBy.tricks` is at the multiplier.

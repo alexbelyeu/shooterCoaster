@@ -22,6 +22,8 @@ export interface Bullet extends PierceState<CollisionTarget> {
   travelled: number
   /** Fired while FRENZY was on: its hit counts toward the FRENZY medals by when it was fired, not when it lands (#904). */
   firedInFrenzy: boolean
+  /** The trigger pull that fired it (`lastShot.serial`, one for a whole fan). */
+  pull: number
   /** Crosswind (#1398): the view's unit right at the shot, and the gust's signed strength then (0: a straight shot). */
   windDir: THREE.Vector3
   wind: number

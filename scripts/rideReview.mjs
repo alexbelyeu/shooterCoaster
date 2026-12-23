@@ -24,7 +24,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary, trickMetrics, trickSummary } from '../e2e/pacingMetric.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
 import { REVIEW_DEFAULTS, reviewFolder, reviewSize, dailyRule, reviewVariant, sheetColumns, wrapLabel } from './reviewRun.mjs'
@@ -320,7 +320,7 @@ try {
   const lost = chainLosses(r.samples.filter((s) => s.t !== null))
   const report = {
     level: LEVEL, build, seed: SEED, size: SIZE, variant: VARIANT, rule: RULE?.id ?? null, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
-    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, bossTail: tail, challenge, hits: r.result.hits, still, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
+    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, bossTail: tail, challenge, hits: r.result.hits, still, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, tricks: trickMetrics(r.result.score, r.result.scoreBy ?? {}, r.result.tricks ?? []), golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -361,6 +361,7 @@ try {
   }
   // Where the score came from (#1746): the largest source first, what no source tallied as `other`.
   console.log(`  ${scoreBySummary(r.result.score, r.result.scoreBy ?? {})}`)
+  console.log(`  ${trickSummary(report.tricks)}`)
   // The stars the run earns (#2206): its score over maxScore against the level's star thresholds, combo included.
   const share = r.result.maxScore > 0 ? Math.round(r.result.score) / r.result.maxScore : 0
   console.log(`  stars: ${r.result.starThresholds.filter((t) => share >= t).length} of 3 (score ${share.toFixed(2)}x maxScore; thresholds ${r.result.starThresholds.join(' / ')})`)

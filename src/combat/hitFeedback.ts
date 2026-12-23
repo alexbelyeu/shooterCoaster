@@ -27,6 +27,8 @@ export interface EnemyKilledEvent {
   big?: true
   /** Its popup's label: why it scored more than its type (a sand wake "Unearthed!", #1361; "Read the Wind!", #1398). */
   label?: string
+  /** Of its points before the multiplier, a trick shot's (#2459, `trickShots.ts`): its label is the trick's call. */
+  trick?: number
 }
 
 /** Points that are no kill (`emitBonus`): a labelled popup and an optional kill timbre, no combo, hitmarker or kick; `score` is what it added, as a kill's. */

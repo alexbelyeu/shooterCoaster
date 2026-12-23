@@ -147,6 +147,9 @@ interface GameState {
   bystandersHit: readonly string[]
   /** Takes `penalty` off the score (floored at 0) once per bystander: the points actually taken, null when `id` was already hit. */
   hitBystander: (id: string, penalty: number) => number | null
+  /** Trick shots called this run (#2459, `combat/trickShots.ts`). */
+  tricks: number
+  countTrick: () => void
   /** Belay duty (#1391): climbers saved from a pest this run, and the whippers (a pest reached its climber). */
   climbersSaved: number
   whippers: number
@@ -300,6 +303,7 @@ const FRESH_RUN = {
   bossArrivedAt: null,
   bossSeconds: null,
   bystandersHit: [] as readonly string[],
+  tricks: 0,
   climbersSaved: 0,
   whippers: 0,
   bestCombo: 0,
@@ -483,6 +487,7 @@ export const useGameStore = create<GameState>()(
         set({ score, bystandersHit: [...s.bystandersHit, id] })
         return s.score - score
       },
+      countTrick: () => set((s) => ({ tricks: s.tricks + 1 })),
       saveClimber: (points) => {
         get().addScore(points)
         set((s) => ({ climbersSaved: s.climbersSaved + 1 }))

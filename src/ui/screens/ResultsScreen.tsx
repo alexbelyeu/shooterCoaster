@@ -53,6 +53,7 @@ function snapshotRun() {
     shotsFired: s.shotsFired,
     bystandersHit: s.bystandersHit.length,
     bestCombo: s.bestCombo,
+    tricks: s.tricks,
     timeRemaining: s.timeRemaining,
     previousBest: best?.score ?? 0,
     previousStars: best?.stars ?? 0,

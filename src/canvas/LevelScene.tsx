@@ -64,7 +64,7 @@ function KillProjector() {
   useEffect(() => {
     const emitAt = (
       position: { x: number; y: number; z: number },
-      popup: { multiplier: number; score: number; label?: string; big?: true; shatter?: true },
+      popup: { multiplier: number; score: number; label?: string; big?: true; shatter?: true; trick?: number },
     ) => {
       vec.set(position.x, position.y, position.z).project(camera)
       const screenX = ((vec.x + 1) / 2) * size.width
@@ -73,7 +73,7 @@ function KillProjector() {
     }
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big, label: d.label })
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big, label: d.label, trick: d.trick })
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent

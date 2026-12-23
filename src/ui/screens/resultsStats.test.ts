@@ -36,7 +36,7 @@ describe('isNewRecord', () => {
   })
 })
 
-const RUN: RunLineInput = { targetsHit: 12, totalEnemies: 86, hits: 16, shotsFired: 25, bestCombo: 3, timeRemaining: 49.2, bystanders: null }
+const RUN: RunLineInput = { targetsHit: 12, totalEnemies: 86, hits: 16, shotsFired: 25, bestCombo: 3, tricks: 0, timeRemaining: 49.2, bystanders: null }
 const text = (run: RunLineInput) => runLines(run).map((l) => `${l.stat}=${l.text}`)
 
 describe('runLines', () => {
@@ -52,6 +52,11 @@ describe('runLines', () => {
       'Best combo ×87, the 75 call',
       'Best combo ×163, the 150 call',
     ])
+  })
+
+  it('counts the trick shots called, and says nothing of none (#2459)', () => {
+    const tricks = (n: number) => runLines({ ...RUN, tricks: n }).find((l) => l.stat === 'tricks')?.text
+    expect([0, 1, 7].map(tricks)).toEqual([undefined, '1 trick shot called', '7 trick shots called'])
   })
 
   it('has a line for no shots, no combo, one second and none left', () => {

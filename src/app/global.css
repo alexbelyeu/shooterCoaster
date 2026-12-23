@@ -3643,7 +3643,8 @@ canvas {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 15;
+  /* under the HUD's boards, the Showstopper and the wave cards: a popup never covers one (#2459) */
+  z-index: 9;
   overflow: hidden;
 }
 
@@ -3691,6 +3692,20 @@ canvas {
 .score-popup-shatter {
   font-size: 1.7rem;
   color: var(--fair-sky);
+}
+
+/* A trick shot (#2459): the same layout, its call in gilt; its size is `TRICK_POPUP` in `effects/hitPopupPlace.ts`. */
+.score-popup--trick {
+  width: 200px;
+  line-height: 28px;
+  text-shadow:
+    -1.5px -1.5px 0 var(--fair-tar), 1.5px -1.5px 0 var(--fair-tar), -1.5px 1.5px 0 var(--fair-tar),
+    1.5px 1.5px 0 var(--fair-tar), 2px 3px 0 var(--fair-tar);
+}
+
+.score-popup--trick .score-popup-shatter {
+  font-size: 1.5rem;
+  color: var(--fair-gilt);
 }
 
 /* A hit on a boss's weak point (#2252): beside it, smaller than a kill's; its size is `HIT_POPUP` in `effects/hitPopupPlace.ts`. */

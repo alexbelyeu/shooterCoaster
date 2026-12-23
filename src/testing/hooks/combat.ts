@@ -167,6 +167,8 @@ let playerRate: number | null = null
 /** The settled stepper fires (`playerFire`), not the frame. */
 let playerOnSettle = false
 let lastPlayerHit = 0
+/** Its last pull, counted down from 0 so none is a real shot's (`lastShot.serial`). */
+let playerPull = 0
 
 /** `killNearest`'s most hits on one victim: a jellyfish at full charge pops on its third (#1374). */
 const KILL_NEAREST_MAX_HITS = FULL_CHARGE
@@ -219,7 +221,8 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
     }
     const read = readsTheWind(wind, bendAt(Math.sqrt(d), wind), Math.sqrt(t.radiusSq))
     if (read) modelPlayer.windReads++
-    processHit(t, true, useGameStore.getState().frenzy !== 'off', read)
+    // Each of its hits is a pull of its own, however many a long frame brings: never a Two for One (#2459).
+    processHit(t, true, useGameStore.getState().frenzy !== 'off', read, --playerPull)
   }
   // A kill unregisters its target at once (`EnemyBase.kill`).
   for (const t of enemies) if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
@@ -285,10 +288,14 @@ export default defineHook({
     })
     eventBus.on('enemy:killed', (e: unknown) => {
       api.combat.kills += 1
-      const { score, multiplier, bossPart, label } = e as EnemyKilledEvent
-      runTally.basePoints += score / multiplier
-      tallyScore(bossPart ? 'boss' : label ?? 'kills', score / multiplier)
-      tallyScore('combo', score - score / multiplier)
+      const { score, multiplier, bossPart, label, trick = 0 } = e as EnemyKilledEvent
+      // A trick shot's points are a bonus on the kill, at the multiplier like `BONUS_SCORED_EVENT`'s (#2459).
+      const base = score / multiplier - trick
+      runTally.basePoints += base
+      tallyScore(bossPart ? 'boss' : trick ? 'kills' : label ?? 'kills', base)
+      tallyScore('combo', base * (multiplier - 1))
+      tallyScore('tricks', trick * multiplier)
+      if (trick) runTally.tricks.push({ call: label!, at: Math.round(gameTime() * 100) / 100 })
     })
     // A boss hit's share of its part's points (#2252); a part's break is its kill's, above.
     eventBus.on('boss:hit', (e: unknown) => {

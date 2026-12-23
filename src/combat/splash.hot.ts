@@ -77,6 +77,7 @@ export function splashHits(targets: readonly CollisionTarget[], camera: THREE.Ca
       next.firstHitThisFrame = false
       next.hitInFrenzy = first.hitInFrenzy
       next.windReadThisFrame = false
+      next.pull = null
       addShotLink(from.getPosition(), next.getPosition(), weapon)
       if (shot.kind === 'chain') {
         from = next
