@@ -21,8 +21,13 @@ const phaseIn = (page, phases, timeout) =>
     .waitForFunction((want) => want.includes(window.__SC_TEST__?.phase()), phases, { timeout, polling: 100 })
     .then(() => true, () => false)
 
+/** Keeps the extension: a lost context's `getExtension` answers null, so `restoreContext` can't ask for it again. */
 const loseContext = (page) =>
-  page.evaluate(() => document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext())
+  page.evaluate(() => {
+    window.__loseContext = document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context')
+    window.__loseContext.loseContext()
+  })
+const restoreContext = (page) => page.evaluate(() => window.__loseContext.restoreContext())
 
 /** Clicks a board's plate that reloads the page, and waits for the new page's hook. */
 async function clickToReload(page, name) {
@@ -86,7 +91,7 @@ export async function loadStallCheck({ open, levelId, seed, out, shotTimeout }) 
     const phase = await page.evaluate(() => window.__SC_TEST__.phase())
     if (phase !== 'paused') problems.push(`the run went on behind the board (${phase})`)
     // A restored context plus a resize must not blank the page behind the board.
-    await page.evaluate(() => document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').restoreContext())
+    await restoreContext(page)
     await page.setViewportSize({ width: 700, height: 500 })
     await page.waitForTimeout(500)
     if (!(await appears(page, '.loading-plates', 5_000))) problems.push('the board vanished after the context was restored and the window resized')
