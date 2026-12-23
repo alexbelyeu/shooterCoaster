@@ -15,13 +15,13 @@ export const RIDE_EYE = getTrackDimensions({ scalar: RIDE_SCALAR }).eyeHeight
 
 export const COLOR_RAMP: ColorRamp = {
   stops: [
-    { height: 0.0, color: new THREE.Color(0x1f3a12) }, // valley floor: wet leaf litter under the canopy
-    { height: 0.25, color: new THREE.Color(0x285616) }, // undergrowth
-    { height: 0.55, color: new THREE.Color(0x22521c) }, // forested slopes
-    { height: 0.85, color: new THREE.Color(0x356a26) }, // hilltops
-    { height: 1.0, color: new THREE.Color(0x4f7a34) }, // mossy crowns
+    { height: 0.0, color: new THREE.Color(0x35603a) }, // valley floor: wet leaf litter under the canopy
+    { height: 0.25, color: new THREE.Color(0x36703a) }, // undergrowth
+    { height: 0.55, color: new THREE.Color(0x337040) }, // forested slopes
+    { height: 0.85, color: new THREE.Color(0x4c8648) }, // hilltops
+    { height: 1.0, color: new THREE.Color(0x76a052) }, // mossy crowns
   ],
-  cliffColor: new THREE.Color(0x4a4c3a), // wet stone
+  cliffColor: new THREE.Color(0x6a7560), // wet stone
 }
 
 /** An emergent tree's crown: a broad, flat-topped umbrella of leaf clumps (unit height, about two wide). */
@@ -41,7 +41,7 @@ export const TREES: BiomeTreeConfig = {
     // Emergents: tall, their flat crowns over the rest
     {
       trunkColor: '#6b5a44',
-      canopyColors: (rng) => `hsl(${rng.range(92, 118)}, ${rng.range(55, 72)}%, ${rng.range(22, 31)}%)`,
+      canopyColors: (rng) => `hsl(${rng.range(92, 118)}, ${rng.range(55, 72)}%, ${rng.range(29, 39)}%)`,
       canopyGeoFactory: umbrellaCrown,
       canopyShading: leafCanopy,
       heightRange: [65, 95],
@@ -49,7 +49,7 @@ export const TREES: BiomeTreeConfig = {
     // The canopy layer: dense round crowns, darker and bluer
     {
       trunkColor: '#4a3a28',
-      canopyColors: (rng) => `hsl(${rng.range(112, 140)}, ${rng.range(50, 68)}%, ${rng.range(16, 24)}%)`,
+      canopyColors: (rng) => `hsl(${rng.range(112, 140)}, ${rng.range(50, 68)}%, ${rng.range(23, 32)}%)`,
       canopyGeoFactory: () => wrapNormals(new THREE.DodecahedronGeometry(1, 0)),
       canopyShading: leafCanopy,
       heightRange: [38, 62],

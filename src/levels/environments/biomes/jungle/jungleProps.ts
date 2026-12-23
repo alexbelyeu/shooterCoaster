@@ -191,7 +191,7 @@ export function raysGeometry(
   const axis = new THREE.Vector3(...sunDir).normalize()
   const across = axis.clone().cross(_up).normalize()
   const sides = [across, across.clone().cross(axis)]
-  const glow = new THREE.Color(tint).multiplyScalar(0.2)
+  const glow = new THREE.Color(tint).multiplyScalar(0.2).toArray()
   const position: number[] = []
   const color: number[] = []
   for (const s of shafts) {
@@ -199,19 +199,16 @@ export function raysGeometry(
     const top = foot.clone().addScaledVector(axis, s.height)
     for (const side of sides) {
       for (const [x0, x1] of [[-1, 0], [0, 1]]) {
-        const corners = [[x0, foot], [x1, foot], [x1, top], [x0, foot], [x1, top], [x0, top]] as const
-        for (const [x, at] of corners) {
+        for (const [x, at] of [[x0, foot], [x1, foot], [x1, top], [x0, foot], [x1, top], [x0, top]] as const) {
           position.push(...at.clone().addScaledVector(side, x * s.width).toArray())
-          const k = x === 0 && at === foot ? 1 : 0
-          color.push(glow.r * k, glow.g * k, glow.b * k)
+          color.push(...(x === 0 && at === foot ? glow : [0, 0, 0]))
         }
       }
     }
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
-  return g
+  return new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+    .setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
 }
 
 /** Level 8's rope bridge (#1417): its four carved posts, two on each rim, feet sunk into the ground. Static, so they join the temple's stone mesh. */

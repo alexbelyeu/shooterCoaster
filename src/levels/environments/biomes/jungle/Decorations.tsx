@@ -116,7 +116,7 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     }),
     [],
   )
-  const stone = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }), [])
+  const stone = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, flatShading: true }), [])
   const leaves = useMemo(
     () => withLeafShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })),
     [],
