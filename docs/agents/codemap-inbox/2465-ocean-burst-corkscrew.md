@@ -1,0 +1,2 @@
+- `src/effects/`: `ParticleExplosion` holds an unlit burst piece (not a Showstopper's figure, a lit chunk or dust) to `NEAR_PIECE_SHARE` of the frame's longer side as it nears the camera, and to nothing at the lens: pure `nearSizeCap` in `deathStyles.ts` (`deathStyles.test.ts`). A charged jelly bursts into cyan and pink drops.
+- `src/levels/LevelRegistry.ts`: level 3's arch and corkscrew (27-38 s) are shot at jelly columns (`jellyColumn`) by the rails ahead, in the middle of the view through the roll.
