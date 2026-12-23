@@ -2,10 +2,11 @@ import { useCallback, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
+import FleetMesh from './FleetMesh'
 import { useEnemyRandom } from './enemyRandom'
 import {
-  EMBER_WISP_CORE_GEO, EMBER_WISP_CORE_MAT, EMBER_WISP_FLICKER, EMBER_WISP_HEAT,
-  EMBER_WISP_RIBBON_MAT, EMBER_WISP_RIBBON_ROOT, EMBER_WISP_RIBBONS_GEO, tagHotFlash,
+  EMBER_WISP_CORE_FLEET, EMBER_WISP_FLICKER, EMBER_WISP_HEAT,
+  EMBER_WISP_RIBBON_FLEET, EMBER_WISP_RIBBON_MAT, EMBER_WISP_RIBBON_ROOT, tagHotFlash,
 } from './infernoEnemyAssets'
 import { setFlashMaterial } from './hitFlash'
 import { EMBER_RISE } from './slipAway.hot'
@@ -91,8 +92,8 @@ export default function EmberWisp(props: EnemyProps) {
     <EnemyBase {...props} updatePosition={updatePosition}>
       <group ref={tagModel} scale={[8, 8, 8]}>
         <group ref={leanRef}>
-          <mesh geometry={EMBER_WISP_CORE_GEO} material={EMBER_WISP_CORE_MAT} />
-          <mesh ref={ribbonsRef} position={EMBER_WISP_RIBBON_ROOT} geometry={EMBER_WISP_RIBBONS_GEO} material={EMBER_WISP_RIBBON_MAT} />
+          <FleetMesh fleet={EMBER_WISP_CORE_FLEET} />
+          <FleetMesh ref={ribbonsRef} fleet={EMBER_WISP_RIBBON_FLEET} position={EMBER_WISP_RIBBON_ROOT} />
         </group>
       </group>
     </EnemyBase>

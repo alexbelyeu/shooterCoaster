@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { bent, darkUnder, grin, recolor } from './enemyPaint'
+import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
 import { setFlashMaterial } from './hitFlash'
 import { IMP_ORANGE, IMP_DARK, OBSIDIAN as OBSIDIAN_HEX, LAVA, LAVA_HOT, DRAKE_CHARCOAL, DRAKE_MEMBRANE, DRAKE_GLOW, WISP_EMBER, WISP_FLAME, WISP_WHITE, WISP_RIM, WISP_RIBBON_ROOT, WISP_RIBBON_TIP } from './enemyPalette'
@@ -12,6 +13,17 @@ import { patchShader } from '@/levels/environments/shared/patchShader'
 // rider (the drake's snout, where it flies), +y is up. Only the volcanic world imports it (its `INFERNO_ENEMY_WARMUP` in `World.warmup`), so ShaderWarmup compiles every material here.
 
 type Vec3 = [number, number, number]
+
+/** Live wisps, or imps, and live golems, their fleets draw at once (#2365: one fleet per moving part); any past it draw themselves. */
+const FLEET_SIZE = 64
+const GOLEM_FLEET_SIZE = 16
+
+/** Culled: a pack of golems left behind the car would still cost its four draws. */
+function infernoFleet(geometry: THREE.BufferGeometry, material: THREE.Material, size: number): EnemyFleet {
+  const fleet = new EnemyFleet(geometry, material, size)
+  fleet.frustumCulled = true
+  return fleet
+}
 
 /** Hash of a point to [0, 1): per-triangle jitter that is the same on every load. */
 function hash3(x: number, y: number, z: number): number {
@@ -107,16 +119,23 @@ export const EMBER_WISP_RIBBONS_GEO = mergePainted([ribbon(2.4, 0, 0), ribbon(2,
 /** Game seconds, shared by every wisp's ribbons (the flicker wave runs on it). */
 export const EMBER_WISP_FLICKER = { value: 0 }
 
-/** Additive and unlit: the ribbons glow over the ash sky; each wave's phase comes from the wisp's world position. */
+/**
+ * Additive and unlit: the ribbons glow over the ash sky; each wave's phase comes from the wisp's world position.
+ * `forceSinglePass`: added light needs no back faces first, so the second pass was a wasted draw.
+ */
 export const EMBER_WISP_RIBBON_MAT = (() => {
   const material = new THREE.MeshBasicMaterial({
     vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    blending: THREE.AdditiveBlending, fog: false,
+    blending: THREE.AdditiveBlending, fog: false, forceSinglePass: true,
   })
   patchShader(material, 'sc-wisp-ribbon', { uFlicker: EMBER_WISP_FLICKER }, {
     common: 'uniform float uFlicker;\nattribute float aRibbon;',
     begin_vertex: /* glsl */ `{
-  float ph = uFlicker * 7.0 + dot(modelMatrix[3].xyz, vec3(0.013, 0.007, 0.011)) - aRibbon * 4.0 + position.x * 0.4;
+  vec4 root = modelMatrix[3];
+#ifdef USE_INSTANCING
+  root = modelMatrix * instanceMatrix[3];
+#endif
+  float ph = uFlicker * 7.0 + dot(root.xyz, vec3(0.013, 0.007, 0.011)) - aRibbon * 4.0 + position.x * 0.4;
   float a = aRibbon * aRibbon;
   transformed.x += sin(ph) * 0.9 * a;
   transformed.z += cos(ph * 0.8) * 0.5 * a;
@@ -124,6 +143,11 @@ export const EMBER_WISP_RIBBON_MAT = (() => {
   })
   return material
 })()
+
+export const EMBER_WISP_CORE_FLEET = infernoFleet(EMBER_WISP_CORE_GEO, EMBER_WISP_CORE_MAT, FLEET_SIZE)
+export const EMBER_WISP_RIBBON_FLEET = infernoFleet(EMBER_WISP_RIBBONS_GEO, EMBER_WISP_RIBBON_MAT, FLEET_SIZE)
+// A fleet sorts by the scene's origin, not its wisps: this keeps it over the lava pools and the plume.
+EMBER_WISP_RIBBON_FLEET.renderOrder = 1
 
 // ── Fire Imp: pear body, big grinning head, curved horns, stubby arms, whip tail ──
 
@@ -187,7 +211,12 @@ export const FIRE_IMP_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.55, metalness: 0.05, flatShading: true,
   emissive: '#ff4a10', emissiveIntensity: 0.12,
 }), IMP_RIM)
-export const FIRE_IMP_EYE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+const FIRE_IMP_EYE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+
+export const FIRE_IMP_BODY_FLEET = infernoFleet(FIRE_IMP_BODY_GEO, FIRE_IMP_MAT, FLEET_SIZE)
+export const FIRE_IMP_EYES_FLEET = infernoFleet(FIRE_IMP_EYES_GEO, FIRE_IMP_EYE_MAT, FLEET_SIZE)
+export const FIRE_IMP_ARMS_FLEET = infernoFleet(FIRE_IMP_ARMS_GEO, FIRE_IMP_MAT, FLEET_SIZE)
+export const FIRE_IMP_TAIL_FLEET = infernoFleet(FIRE_IMP_TAIL_GEO, FIRE_IMP_MAT, FLEET_SIZE)
 
 // ── Hit flash (#2007) ──
 // The shared flash is flat unlit white: on the ash sky a drake or an imp read as a white cut-out for a review step.
@@ -322,6 +351,11 @@ export const LAVA_GOLEM_FED_GLOW: readonly { value: number }[] = [{ value: 1.8 }
 export const LAVA_GOLEM_FED_MATS: readonly THREE.Material[] = LAVA_GOLEM_FED_GLOW.map((glow) => golemMaterial(glow, 0.12))
 /** Its hit flash: the seams flare and the rock warms (same program as `LAVA_GOLEM_MAT`); a hotter rock washed it to a pale cut-out (#2007). */
 export const LAVA_GOLEM_FLARE_MAT = golemMaterial({ value: 4 }, 0.12)
+
+export const LAVA_GOLEM_BODY_FLEET = infernoFleet(LAVA_GOLEM_BODY_GEO, LAVA_GOLEM_MAT, GOLEM_FLEET_SIZE)
+export const LAVA_GOLEM_LEG_FLEET = infernoFleet(LAVA_GOLEM_LEG_GEO, LAVA_GOLEM_MAT, 2 * GOLEM_FLEET_SIZE)
+export const LAVA_GOLEM_LEFT_ARM_FLEET = infernoFleet(LAVA_GOLEM_LEFT_ARM_GEO, LAVA_GOLEM_MAT, GOLEM_FLEET_SIZE)
+export const LAVA_GOLEM_RIGHT_ARM_FLEET = infernoFleet(LAVA_GOLEM_RIGHT_ARM_GEO, LAVA_GOLEM_MAT, GOLEM_FLEET_SIZE)
 
 // ── Infernal Drake: a long-necked dragon on bat wings, a spade tail, horns and glowing eyes ──
 // One material for every part: a charcoal body and membrane wings whose scalloped trailing edges glow, as do the
@@ -571,4 +605,14 @@ export const INFERNO_ENEMY_WARMUP: readonly Warmable[] = [
   LAVA_GOLEM_FLARE_MAT,
   ...LAVA_GOLEM_FED_MATS,
   DRAKE_MAT,
+  EMBER_WISP_CORE_FLEET,
+  EMBER_WISP_RIBBON_FLEET,
+  FIRE_IMP_BODY_FLEET,
+  FIRE_IMP_EYES_FLEET,
+  FIRE_IMP_ARMS_FLEET,
+  FIRE_IMP_TAIL_FLEET,
+  LAVA_GOLEM_BODY_FLEET,
+  LAVA_GOLEM_LEG_FLEET,
+  LAVA_GOLEM_LEFT_ARM_FLEET,
+  LAVA_GOLEM_RIGHT_ARM_FLEET,
 ]

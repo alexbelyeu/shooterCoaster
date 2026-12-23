@@ -2,11 +2,12 @@ import { useCallback, useContext, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
+import FleetMesh from './FleetMesh'
 import { useEnemyRandom } from './enemyRandom'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import {
-  FIRE_IMP_ARMS_GEO, FIRE_IMP_BODY_GEO, FIRE_IMP_EYE_MAT, FIRE_IMP_EYES_GEO, FIRE_IMP_MAT,
-  FIRE_IMP_RUMP, FIRE_IMP_SHOULDER, FIRE_IMP_TAIL_GEO, tagHotFlash,
+  FIRE_IMP_ARMS_FLEET, FIRE_IMP_BODY_FLEET, FIRE_IMP_EYES_FLEET,
+  FIRE_IMP_RUMP, FIRE_IMP_SHOULDER, FIRE_IMP_TAIL_FLEET, tagHotFlash,
 } from './infernoEnemyAssets'
 import { FIRE_IMP_LIFT, FIRE_IMP_SCALE, HOP_HEIGHT, HOP_RATE, fireImpHop, hopScaleXZ, hopScaleY, type HopPose } from './fireImpHop.hot'
 import { leashedHeading } from './wanderLeash.hot'
@@ -105,10 +106,10 @@ export default function FireImp(props: EnemyProps) {
     <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
       <group ref={tagModel} position-y={-FIRE_IMP_LIFT} scale={FIRE_IMP_SCALE}>
         <group ref={hopRef}>
-          <mesh geometry={FIRE_IMP_BODY_GEO} material={FIRE_IMP_MAT} />
-          <mesh geometry={FIRE_IMP_EYES_GEO} material={FIRE_IMP_EYE_MAT} />
-          <mesh ref={armsRef} position={FIRE_IMP_SHOULDER} geometry={FIRE_IMP_ARMS_GEO} material={FIRE_IMP_MAT} />
-          <mesh ref={tailRef} position={FIRE_IMP_RUMP} geometry={FIRE_IMP_TAIL_GEO} material={FIRE_IMP_MAT} />
+          <FleetMesh fleet={FIRE_IMP_BODY_FLEET} />
+          <FleetMesh fleet={FIRE_IMP_EYES_FLEET} />
+          <FleetMesh ref={armsRef} fleet={FIRE_IMP_ARMS_FLEET} position={FIRE_IMP_SHOULDER} />
+          <FleetMesh ref={tailRef} fleet={FIRE_IMP_TAIL_FLEET} position={FIRE_IMP_RUMP} />
         </group>
       </group>
     </EnemyBase>
