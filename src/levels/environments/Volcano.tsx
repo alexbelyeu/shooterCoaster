@@ -5,6 +5,7 @@ import SmokeColumn from './SmokeColumn'
 import { createTerrainMaterial } from './shared/terrainMesh'
 import { CONE_HOLE, VOLCANO, buildLavaStreaks, buildVolcanoRock } from './volcanoGeometry'
 import { magmaGlsl } from './biomes/volcanic/magmaGlsl'
+import { WAKE } from './biomes/volcanic/wake'
 import { sceneSeconds } from '@/testing/e2eState'
 
 interface VolcanoProps {
@@ -31,7 +32,7 @@ const FLOOD = { color: new THREE.Color(0xff5a18).multiplyScalar(1.6), reach: 240
 /** Holes the rock's shader cuts; unused slots sit far away. */
 const MAX_HOLES = 4
 
-/** The rock cut round `holes` (`CONE_HOLE.radius`), two-sided for the hollow cone, its seams, wall foot and hole lips lit by lava (#2325). */
+/** The rock cut round `holes` (`CONE_HOLE.radius`), two-sided for the hollow cone, its seams, wall foot and hole lips lit by lava (#2325), the flank by the crack up the climb (#2420). */
 function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number; y: number; z: number }[], flood: VolcanoFlood): void {
   if (holes.length > MAX_HOLES) throw new Error(`volcano: at most ${MAX_HOLES} holes`)
   const centres = Array.from({ length: MAX_HOLES }, (_, i) => (holes[i] ? new THREE.Vector3(holes[i].x, holes[i].y, holes[i].z) : new THREE.Vector3(0, -1e9, 0)))
@@ -39,7 +40,7 @@ function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number
   material.side = THREE.DoubleSide
   material.onBeforeCompile = (shader, renderer) => {
     glow(shader, renderer)
-    Object.assign(shader.uniforms, flood, { uHoles: { value: centres }, uFloodColor: { value: FLOOD.color } })
+    Object.assign(shader.uniforms, flood, { uWake: WAKE, uHoles: { value: centres }, uFloodColor: { value: FLOOD.color } })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHoleWorld;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvHoleWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;')
@@ -54,8 +55,8 @@ function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-vec3 c=fromSite(vHoleWorld);vec2 p=vec2(atan(c.x,c.z)*8.,c.y/110.);p=plates(p,length(fwidth(p)));
-totalEmissiveRadiance+=MAGMA*((gl_FrontFacing?.4*p.x:.5*p.x+.65*p.y*exp(-c.y/400.))+2.*(1.-smoothstep(0.,9.,lip)));
+vec3 c=fromSite(vHoleWorld);vec2 m=wake(c),p=vec2(atan(c.x,c.z)*8.,c.y/110.);p=plates(p,length(fwidth(p)));
+totalEmissiveRadiance+=MAGMA*((gl_FrontFacing?.4*p.x+3.*m.x+m.y*dot(p,vec2(1.,.18)):.5*p.x+.65*p.y*exp(-c.y/400.))+2.*(1.-smoothstep(0.,9.,lip)));
 if(!gl_FrontFacing){vec3 r=vHoleWorld-uFloodAt;float b=fract(r.y/130.+.12*(sin(r.x*.013+r.z*.004)+.7*sin(r.z*.031-r.x*.017)));totalEmissiveRadiance+=uFloodColor*uFlood*(.2+.8*max(dot(normal,normalize((viewMatrix*vec4(uFloodAt,1.)).xyz+vViewPosition)),0.))*mix(1.,.08,smoothstep(0.,600.,r.y))*(1.-.7*smoothstep(0.,${FLOOD.reach}.,length(r)))*mix(.3,.75+.25*b,smoothstep(.35,.5,b));}`,
       )
   }

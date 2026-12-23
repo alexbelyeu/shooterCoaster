@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { eventBus } from '@/core/EventBus'
-import { useGameStore } from '@/store/useGameStore'
+import { levelTime, useGameStore } from '@/store/useGameStore'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import type { BiomeFeaturesProps } from '../../shared/types'
 import Volcano from '../../Volcano'
@@ -10,6 +10,7 @@ import { createLavaMaterial } from '../../LavaShader'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createLavaRiverGeometries } from './lavaRivers'
 import { CONE_FLOOD, createFlowMaterial, volcanoBaseY } from './volcanoShared'
+import { WAKE, wakeFront } from './wake'
 import { sceneSeconds } from '@/testing/e2eState'
 
 const ERUPTION_TRAUMA = 0.8
@@ -81,6 +82,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
     const t = sceneSeconds(clock.elapsedTime)
     lavaRiverMat.uniforms.uTime.value = t
     lavaFlowMat.uniforms.uTime.value = t
+    WAKE.value = wakeFront(levelTime())
 
     const river = riverPulseRef.current
     if (river.active) {

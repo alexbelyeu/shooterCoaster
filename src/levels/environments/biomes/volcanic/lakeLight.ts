@@ -4,6 +4,7 @@ import { createTerrainMaterial } from '../../shared/terrainMesh'
 import { VOLCANO } from '../../volcanoGeometry'
 import { magmaGlsl } from './magmaGlsl'
 import { OVERFLOW } from './overflow'
+import { WAKE } from './wake'
 
 /**
  * The Overflow's lake lighting the rock round it (#2098), in the lava's orange (linear): the ground within 30 units over the
@@ -17,13 +18,14 @@ export const LAKE_LIGHT = { value: 0 }
 /** The ground's rock plates, world units across. */
 const PLATE = 70
 
-/** The default flat-shaded terrain with its lava `glow`, the lake's light and the volcano's cracked, burning floor (#2325); without `glow`, for the rock shards: lit only at the foot. Caller disposes. */
+/** The default flat-shaded terrain with its lava `glow`, the lake's light and the volcano's cracked, burning floor (#2325); all of it lit by the crack up the climb (`WAKE`, #2420) on the faces turned to it; without `glow`, for the rock shards: the lake lights only the foot. Caller disposes. */
 export function createCalderaTerrainMaterial(glow?: TerrainGlow): THREE.MeshPhongMaterial {
   const material = createTerrainMaterial(glow)
   const terrainGlow = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {
     terrainGlow(shader, renderer)
     shader.uniforms.uLakeLight = LAKE_LIGHT
+    shader.uniforms.uWake = WAKE
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvGround=(modelMatrix*q).xyz;')
@@ -32,10 +34,10 @@ export function createCalderaTerrainMaterial(glow?: TerrainGlow): THREE.MeshPhon
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-float a=vGround.y-${OVERFLOW.high}.,h=smoothstep(0.,360.,a);vec2 g=fromSite(vGround).xz/${PLATE}.;float w=length(fwidth(g));vec2 q=plates(g,w);
+float a=vGround.y-${OVERFLOW.high}.,h=smoothstep(0.,360.,a);vec3 c=fromSite(vGround);vec2 g=c.xz/${PLATE}.,m=wake(c);float w=length(fwidth(g));vec2 q=plates(g,w);
 float k=q.y*mix(mix(.35,1.5,smoothstep(0.,.3,fract(vGround.y/18.+gnoise(g*1.3)))*(.2+smoothstep(-.1,.1,gnoise(g*7.))*.8+gnoise(g*23.)*.6)),1.,smoothstep(.2,.7,w));diffuseColor.rgb*=mix(1.,k*1.5,uLakeLight);
 totalEmissiveRadiance+=vec3(1.,.1,.01)*uLakeLight*k*mix(1.,.1,max(dot(normal,normalize(viewMatrix[1].xyz)),0.))*(.51-${glow ? '.35*smoothstep(0.,30.,a)-.16*h' : '.51*smoothstep(0.,16.,a)'})
-+MAGMA*dot(q,length(g)<${VOLCANO.baseRadius / PLATE}?vec2(1.4,.2):vec2(uLakeLight*(1.-h),0.));`,
++MAGMA*(${glow ? '3.*m.x+' : ''}m.y*(.5-.5*sign(c.z)*inverseTransformDirection(normal,viewMatrix).z)*dot(q,vec2(1.8,.35))+dot(q,length(g)<${VOLCANO.baseRadius / PLATE}?vec2(1.4,.2):vec2(uLakeLight*(1.-h),0.)));`,
       )
   }
   material.customProgramCacheKey = () => `lake-magma-${!glow}`

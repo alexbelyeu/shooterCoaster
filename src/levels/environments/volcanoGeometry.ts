@@ -114,7 +114,6 @@ export function buildVolcanoRock(): THREE.BufferGeometry {
   const merged = mergeGeometries([cone, rim])
   cone.dispose()
   rim.dispose()
-  if (!merged) throw new Error('volcano rock: merge failed')
   return merged
 }
 
@@ -142,37 +141,22 @@ const STREAK_ROWS = 40
 
 /** All streaks in one geometry for the lava shader; `uv.y` counts up from the bottom so the flow runs downhill. Caller disposes. */
 export function buildLavaStreaks(): THREE.BufferGeometry {
-  const positions: number[] = []
-  const uvs: number[] = []
-  const indices: number[] = []
   const top = VOLCANO.height - VOLCANO.rimTube * 0.5
-
-  for (const s of LAVA_STREAKS) {
-    const base = positions.length / 3
-    let v = 0
-    let prevX = 0, prevY = 0, prevZ = 0
-    for (let i = 0; i <= STREAK_ROWS; i++) {
-      const t = i / STREAK_ROWS // 0 = bottom, 1 = crater
-      const y = s.bottomY + (top - s.bottomY) * t
+  const strips = LAVA_STREAKS.map(({ angle, bottomY, width }) => {
+    const strip = new THREE.PlaneGeometry(1, 1, 1, STREAK_ROWS)
+    const { position, uv } = strip.attributes
+    const slant = Math.hypot(top - bottomY, coneRadius(top) - coneRadius(bottomY))
+    for (let i = 0; i < position.count; i++) {
+      const t = Math.floor(i / 2) / STREAK_ROWS // 0 = bottom, 1 = crater
+      const y = bottomY + (top - bottomY) * t
       const r = coneRadius(y) + STREAK_LIFT
-      const a = s.angle + Math.sin(t * 5 + s.angle * 3) * 0.035
-      const halfAngle = (s.width * (0.5 + 0.5 * t)) / 2 / r
-      const cx = Math.cos(a) * r, cz = Math.sin(a) * r
-      if (i > 0) v += Math.hypot(cx - prevX, y - prevY, cz - prevZ) / s.width
-      prevX = cx; prevY = y; prevZ = cz
-      positions.push(Math.cos(a - halfAngle) * r, y, Math.sin(a - halfAngle) * r)
-      positions.push(Math.cos(a + halfAngle) * r, y, Math.sin(a + halfAngle) * r)
-      uvs.push(0, v, 1, v)
-      if (i < STREAK_ROWS) {
-        const b = base + i * 2
-        indices.push(b, b + 2, b + 1, b + 1, b + 2, b + 3)
-      }
+      const a = angle + Math.sin(t * 5 + angle * 3) * 0.035 + ((i % 2) - 0.5) * ((width * (0.5 + 0.5 * t)) / r)
+      position.setXYZ(i, Math.cos(a) * r, y, Math.sin(a) * r)
+      uv.setY(i, (t * slant) / width)
     }
-  }
-
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-  geo.setIndex(indices)
+    return strip
+  })
+  const geo = mergeGeometries(strips)
+  strips.forEach((strip) => strip.dispose())
   return geo
 }
