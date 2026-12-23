@@ -7,6 +7,7 @@ import { useSettingsStore } from '@/store/useSettingsStore'
 import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { getPointerState, subscribePointer } from '@/input/pointerInput'
+import { SHOWSTOPPER_PULL_EVENT } from '@/input/showstopperTrigger'
 import { recordShot } from './hitFeedback'
 import { findAssistTargetNDC, type AssistedShot } from './AimSystem'
 import { assistRadiusPx, hitScaleFor } from './aimAssist'
@@ -141,9 +142,15 @@ export function useShooting() {
         if (isDown.current) fireShot(false)
       } else if (type === 'up') {
         isDown.current = false
-      } else if (type === 'showstopper') fireShowstopper(aimNDC.current.x, aimNDC.current.y, camera)
+      }
     })
-  }, [fireShot, camera])
+  }, [fireShot])
+
+  useEffect(() => {
+    const onPull = () => fireShowstopper(aimNDC.current.x, aimNDC.current.y, camera)
+    eventBus.on(SHOWSTOPPER_PULL_EVENT, onPull)
+    return () => eventBus.off(SHOWSTOPPER_PULL_EVENT, onPull)
+  }, [camera])
 
   // Re-timed every pull, so a pickup changes the cadence.
   useEffect(() => {
