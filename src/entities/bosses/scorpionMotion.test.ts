@@ -1,14 +1,20 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath, sightClear } from '@/utils/terrainNoise'
+import { tAtLoopDistance } from '@/track/arcLength.hot'
+import { BASE_VERTICAL_FOV, SPEED_FOV_DEG } from '@/track/cameraFov.hot'
+import { LOOK_AHEAD_UNITS, lookAheadDirection } from '@/track/cameraRig.hot'
+import { getTrackDimensions } from '@/track/trackDimensions'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { BOSS_SPECS, GIANT_SCORPION } from './bossSpecs'
 import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated, type BossState } from './bossModel'
+import { pointInFrame } from './bossAim.hot'
 import { inWindow } from './bossCycle.hot'
 import {
   LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, approachAngle, createTailPose, faceYaw, footStep, layTail,
@@ -289,7 +295,7 @@ describe('perch (level 2)', () => {
     const at = (s: number) => profile[Math.round((s * (profile.length - 1)) / 70)]
     const arrives = shippedLevel('level2').boss!.at
     for (const [shape, halfWidth] of [[STAND.wide, 1.4], [STAND.narrow, 0.55]] as const) {
-      const stand: Stand = { ahead: 0, side: 0, on: false }
+      const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
       const body = { x: NaN, z: NaN }
       const off: number[] = []
       for (let s = arrives; s < 45; s += 0.1) {
@@ -313,6 +319,61 @@ describe('perch (level 2)', () => {
     }
   })
 
+  it('keeps its distance in a wide view through the turns of its fight, its open parts in the frame (#2371)', () => {
+    const track = shippedLevel('level2').track
+    const { eyeHeight, trackScale } = getTrackDimensions(track)
+    const profile = rideProfile(table, rideModel(track, table), 70)
+    const arrives = shippedLevel('level2').boss!.at
+    const railAt = (s: number) => curve.getPointAt(tAtLoopDistance(table, s)).clone()
+    const pose = createTailPose()
+    for (const fov of [BASE_VERTICAL_FOV, BASE_VERTICAL_FOV + SPEED_FOV_DEG]) {
+      const camera = new THREE.PerspectiveCamera(fov, 16 / 9, 1, 1e5)
+      const seesPoint = (x: number, up: number, z: number, ndc: number) => pointInFrame(camera, camera.position, groundFn, x, groundFn(x, z) + up, z, ndc)
+      const input: PerchInput = {
+        index, avoid, camera: camera.position, forwardX: 0, forwardZ: -1,
+        seen: (x, z, whole) => seesPoint(x, 80, z, 0.75) && (!whole || seesPoint(x, 480, z, 0.75)),
+      }
+      const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
+      const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
+      const body = { x: 0, z: 0, yaw: 0 }
+      const steps: string[] = []
+      const frames = (45 - arrives) * 60
+      let inView = 0
+      let crowded = 0
+      for (let f = 0; f < frames; f++) {
+        const age = f / 60
+        const k = Math.floor((arrives + age) * 10)
+        const s = profile[k] + (profile[k + 1] - profile[k]) * ((arrives + age) * 10 - k)
+        const eye = railAt(s)
+        const look = lookAheadDirection(curve.getTangentAt(tAtLoopDistance(table, s)).clone(), railAt(s + LOOK_AHEAD_UNITS * trackScale).sub(eye).normalize(), new THREE.Vector3())
+        camera.position.copy(eye).y += eyeHeight
+        camera.lookAt(look.x + camera.position.x, look.y + camera.position.y, look.z + camera.position.z)
+        camera.updateMatrixWorld()
+        input.forwardX = look.x / Math.hypot(look.x, look.z)
+        input.forwardZ = look.z / Math.hypot(look.x, look.z)
+
+        layTail(pose, SCORPION_TAIL.segments, lungeAmount(age), 0)
+        const striking = inWindow(STRIKE_WINDOW, age)
+        const openZ = striking ? pose.z.slice(0, pose.count).reduce((a, b) => a + b) / pose.count : SCORPION_BODY.claw[2]
+        const was = stand.on ? stand.ahead : 0
+        const reach = f > 0 ? openZ : 0
+        if (!standOnLook(stand, perch, input, Math.sin(body.yaw) * reach, Math.cos(body.yaw) * reach, STAND.wide, 1 / 60)) stand.on = false
+        if (was && Math.abs(stand.ahead - was) >= 200) steps.push(`${(arrives + age).toFixed(2)} s: ${was} > ${stand.ahead}`)
+        const follow = f > 0 ? 1 - Math.exp(-1 / 60 / STAND.followTau) : 1
+        body.x += (perch.x - body.x) * follow
+        body.z += (perch.z - body.z) * follow
+        const toRider = Math.atan2(camera.position.x - body.x, camera.position.z - body.z)
+        body.yaw = approachAngle(body.yaw, faceYaw(toRider, Math.atan2(input.forwardX, input.forwardZ), 0.35), f > 0 ? 1 - Math.exp(-1 / 60 / 0.6) : 1)
+        const partSeen = (z: number, up: number) => seesPoint(body.x + Math.sin(body.yaw) * z, up, body.z + Math.cos(body.yaw) * z, 0.9)
+        if (striking ? [0, 1, 2, 3].some((i) => partSeen(pose.z[i], pose.y[i])) : partSeen(openZ, SCORPION_BODY.claw[1])) inView++
+        if (Math.hypot(body.x - camera.position.x, body.z - camera.position.z) < 550) crowded++
+      }
+      expect(steps.length, steps.join(', ')).toBeLessThanOrEqual(2)
+      expect(inView / frames).toBeGreaterThan(0.95)
+      expect(crowded / 60).toBeLessThan(1.6)
+    }
+  })
+
   it('leaves the perch untouched when nothing is clear', () => {
     const blocked: PerchInput = { ...view(riders[0]), index: { table, near: () => true } }
     const perch: Perch = { x: 1, z: 2, slot: 3, sign: -1 }
@@ -326,7 +387,7 @@ describe('standOnLook (#2286, #2354)', () => {
     index: { near: (x: number, z: number) => blocked(x, z) } as unknown as PerchInput['index'],
     avoid: [], camera: { x: 0, z: 0 }, forwardX: 0, forwardZ: -1,
   })
-  const stand = (): Stand => ({ ahead: 0, side: 0, on: false })
+  const stand = (): Stand => ({ ahead: 0, side: 0, on: false, backS: 0 })
   const perch = (): Perch => ({ x: 0, z: 0, slot: 0, sign: 1 })
 
   it('puts its open parts, not its body, on the look, and keeps them there as the look turns', () => {
@@ -349,6 +410,35 @@ describe('standOnLook (#2286, #2354)', () => {
     expect(s.side).toBeCloseTo(0)
     standOnLook(s, p, open(), 300, 0, STAND.narrow)
     expect(s.side).toBeCloseTo(-300)
+  })
+
+  it('bursts out where it shows whole, then holds that spot while its claws are seen (#2371)', () => {
+    const s = stand()
+    const p = perch()
+    const wholeFrom = (far: number) => ({ ...open(), seen: (_x: number, z: number, whole?: boolean) => !whole || z <= -far })
+    expect(standOnLook(s, p, wholeFrom(1100), 0, 0, STAND.wide)).toBe(true)
+    expect(s.ahead).toBe(1100)
+    standOnLook(s, p, wholeFrom(1300), 0, 0, STAND.wide)
+    expect(s.ahead).toBe(1100)
+    s.on = false
+    expect(standOnLook(s, p, wholeFrom(Infinity), 0, 0, STAND.wide)).toBe(true)
+    expect(s.ahead).toBe(STAND.wide.far)
+  })
+
+  it('backs off from the near sand once a spot farther off stays clear (#2371)', () => {
+    const s = stand()
+    const p = perch()
+    const seenFrom = (from: number, to: number) => ({ ...open(), seen: (_x: number, z: number) => z <= -from && z >= -to })
+    const step = (input: PerchInput) => standOnLook(s, p, input, 0, 0, STAND.wide, 0.1)
+    step(seenFrom(400, 600))
+    expect(s.ahead).toBe(600)
+    step(seenFrom(400, 1300))
+    expect(s.ahead).toBe(600)
+    step(seenFrom(400, 600))
+    step(seenFrom(400, 1300))
+    expect(s.ahead).toBe(600)
+    step(seenFrom(400, 1300))
+    expect(s.ahead).toBe(STAND.wide.far)
   })
 
   it('walks to the nearest clear, seen spot, and stays put when there is none', () => {
