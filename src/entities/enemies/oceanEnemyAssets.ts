@@ -296,23 +296,12 @@ export const FFISH_GEO = sunShaded(mergePainted([
 ]))
 
 // Silver with a wet sheen (VISION: flying fish read silver).
-const FFISH_RIM = { color: '#f0faff', intensity: 0.65, power: 2.5 }
-export const FFISH_MAT = withRim(new THREE.MeshPhongMaterial({
-  vertexColors: true,
-  specular: '#e0f2ff',
-  shininess: 55,
-  flatShading: true,
-  side: THREE.DoubleSide,
-}), FFISH_RIM)
-export const FFISH_WING_MAT = withRim(new THREE.MeshPhongMaterial({
-  vertexColors: true,
-  specular: '#e0f2ff',
-  shininess: 40,
-  transparent: true,
-  opacity: 0.85,
-  flatShading: true,
-  side: THREE.DoubleSide,
-}), FFISH_RIM)
+const ffishMaterial = (look: THREE.MeshPhongMaterialParameters) => withRim(
+  new THREE.MeshPhongMaterial({ vertexColors: true, specular: '#e0f2ff', flatShading: true, side: THREE.DoubleSide, ...look }),
+  { color: '#f0faff', intensity: 0.65, power: 2.5 },
+)
+export const FFISH_MAT = ffishMaterial({ shininess: 55 })
+export const FFISH_WING_MAT = ffishMaterial({ shininess: 40, transparent: true, opacity: 0.85 })
 
 /** A flying-fish shoal waiting under the water (#1614, `ShoalShimmer`): one dark patch over the swell's crests (no z-fight), a unit disc in the xz plane. */
 export const SHOAL_SHIMMER_GEO = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2)
