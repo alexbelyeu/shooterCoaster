@@ -17,6 +17,8 @@ interface SettingsState {
   reducedMotion: boolean
   /** The don't-shoot hint has shown once (`ui/hud/BystanderHint`, #518). */
   bystanderHintSeen: boolean
+  /** The Showstopper's how-to line has been shown (#2353). */
+  showstopperHintSeen: boolean
   /** Draw the level's best run's aim beside the player's (`ui/hud/GhostCrosshair`, #844). */
   ghost: boolean
   /** Phone haptics on kills and boss hits (`input/useHaptics`, #995); reduced motion forces it off. */
@@ -53,6 +55,7 @@ export const useSettingsStore = create<SettingsState>()(
       quality: 'auto',
       reducedMotion: false,
       bystanderHintSeen: false,
+      showstopperHintSeen: false,
       ghost: true,
       vibration: true,
       aimAssist: 'normal',

@@ -11,6 +11,7 @@ import ComboMeter from './ComboMeter'
 import FrenzyFlash from './FrenzyFlash'
 import SnowSplat from './SnowSplat'
 import BossBar from './BossBar'
+import Showstopper from './Showstopper'
 import WeaponBadge from './WeaponBadge'
 import BystanderHint from './BystanderHint'
 import BarkerBoard from './BarkerBoard'
@@ -97,6 +98,7 @@ export default function HUD() {
       <SnowSplat />
       <ComboMeter />
       <WeaponBadge />
+      <Showstopper />
       <BystanderHint levelId={currentLevel} />
       <BarkerBoard />
       <TrackRadar levelId={currentLevel} />

@@ -107,6 +107,12 @@ describe('padAction with a blocking board', () => {
 })
 
 describe('padAction', () => {
+  it('fires the Showstopper on the ride alone, and never behind a blocking board', () => {
+    expect(padAction('showstopper', 'playing', false)).toBe('showstopper')
+    for (const phase of ['title', 'countdown', 'paused', 'results'] as const) expect(padAction('showstopper', phase, false), phase).toBeNull()
+    expect(padAction('showstopper', 'playing', true, true)).toBeNull()
+  })
+
   it('Start pauses a run and resumes it', () => {
     expect(padAction('pause', 'playing', false)).toBe('pause')
     expect(padAction('pause', 'paused', true)).toBe('resume')
