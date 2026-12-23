@@ -63,7 +63,7 @@ the rest of the run. The canyon, the esses and the boss all happen in the storm'
 **(d) The boss: the sinkhole.** With both claws and the tail broken, the Giant Scorpion dives and the flats inside the
 final lift's turn cave in: a funnel of pouring sand opens, cacti and the last scorpions slide in, and its stinger rears
 out of the centre while the final lift climbs round the rim, the rider looking down into it. Until the lift
-it stays under the sand, so the stinger is only ever fought here (#2322). The kill throws it up out of the throat and the
+it ploughs on ahead of the rider, its stinger open a hit every 2 s (#2424) with most of its hits kept for here (#2322). The kill throws it up out of the throat and the
 funnel drags it under, and the run ends on that, not 10 s later (#1365).
 A player who hasn't beaten it as that hole leaves the view gets one second chance (#2335): it burrows there, its furrow
 runs ahead, and the hole opens again ahead of the ride with the damage it has taken kept.

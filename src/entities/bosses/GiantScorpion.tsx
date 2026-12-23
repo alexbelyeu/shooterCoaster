@@ -11,7 +11,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
 import { groundBurst } from './groundBurst'
-import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
+import { currentPhase, type WeakPointSpec } from './bossModel'
 import { GIANT_SCORPION } from './bossSpecs'
 import {
   SCORPION_BODY_GEO, SCORPION_CLAW_GEO, SCORPION_FEMUR_GEO, SCORPION_FINGER_GEO, SCORPION_FINGER_HINGE, SCORPION_GLOW_GEO, SCORPION_GLOW_MAT,
@@ -26,7 +26,7 @@ import { SCORPION_TAIL } from './bossBodies'
 import { approachAngle, aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { smooth } from './bossCycle.hot'
-import { FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, ploughSpare, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
@@ -304,7 +304,7 @@ export default function GiantScorpion(props: BossProps) {
       const fighting = sinceDefeat < 0
       if (sim.holding && (sim.holding = fighting && firstRiseHeld(age, lookSlope(camera.getWorldDirection(_p))))) sim.riseFrom = age
       // The dive (#1365): the claws and the tail broken, it burrows where it stands and its furrow makes for the final lift;
-      // there the sinkhole opens and it bursts out of the throat. Its stinger is only ever shot in it, so the sinkhole is the end of every fight (#2322).
+      // there the sinkhole opens and it bursts out of the throat. Its stinger always has hits left for it (`ploughSpare`), so the sinkhole is the end of every fight (#2322).
       if (fighting && sim.burrowFrom < 0 && currentPhase(state) > 0) {
         sim.burrowFrom = age
         sim.throat.x = sim.lastX
@@ -422,7 +422,7 @@ export default function GiantScorpion(props: BossProps) {
         sandBurst(x, centre, z, RISE_TRAUMA)
       }
       limbs.visible = (!sim.inFunnel && sunk < 1) || falling
-      limbs.scale.y = 1 - Math.min(sunk, 0.99)
+      limbs.scale.y = 1 - sunk
 
       const femurs = limbs.children[0] as THREE.InstancedMesh
       const tibias = limbs.children[1] as THREE.InstancedMesh
@@ -458,7 +458,7 @@ export default function GiantScorpion(props: BossProps) {
       const lunge = fighting ? lungeAmount(strike) : 0
       const raised = Math.max(0, lunge)
       const wps = state.spec.weakPoints
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (sim.holding || burrowed || scorpionPartShut(wps, state.hp, i, strike)))
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (sim.holding || (burrowed && (showFunnel || sim.hole > 0 || state.hp[i] <= ploughSpare(age - sim.burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike)))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'
@@ -509,7 +509,7 @@ export default function GiantScorpion(props: BossProps) {
         const tzw = root.position.z + tz * cy
         sandBurst(tx, groundFn(tx, tzw), tzw, LUNGE_TRAUMA)
       }
-      if (isExposed(state, 'stinger')) SCORPION_STINGER_EXPOSED_MAT.emissiveIntensity = 2 + 0.8 * Math.sin(age * 7)
+      SCORPION_STINGER_EXPOSED_MAT.emissiveIntensity = 2 + 0.8 * Math.sin(age * 7)
 
       if (!fighting && !sim.defeatBurst) {
         sim.defeatBurst = true
@@ -534,7 +534,6 @@ export default function GiantScorpion(props: BossProps) {
             <mesh
               ref={(m) => {
                 if (m) sim.fingers.set(w.id, m)
-                else sim.fingers.delete(w.id)
               }}
               position={SCORPION_FINGER_HINGE}
               geometry={SCORPION_FINGER_GEO}
