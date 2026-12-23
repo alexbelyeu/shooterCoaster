@@ -1,6 +1,5 @@
-import { useRef, useMemo, useState, useCallback, useEffect } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
-import { PerspectiveCamera, Float } from '@react-three/drei'
+import { useRef, useMemo, useState, useCallback, useEffect, useLayoutEffect } from 'react'
+import { useFrame, useThree, type RootState } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import FerrisWheel from '@/levels/environments/FerrisWheel'
@@ -78,7 +77,23 @@ function FlyByCamera({ ride, clock }: { ride: TitleRide; clock: TitleClock }) {
     cam.lookAt(target[0], target[1], target[2])
   })
 
-  return <PerspectiveCamera ref={camRef} makeDefault fov={55} near={1} far={CAMERA_FAR} />
+  const set = useThree((s) => s.set)
+  const size = useThree((s) => s.size)
+  useLayoutEffect(() => {
+    const camera = camRef.current!
+    camera.aspect = size.width / size.height
+    camera.updateProjectionMatrix()
+  }, [size])
+  // The scene's camera while the title is up; the one before it comes back after.
+  useLayoutEffect(() => {
+    let before: RootState['camera']
+    set(({ camera }) => {
+      before = camera
+      return { camera: camRef.current! }
+    })
+    return () => set({ camera: before })
+  }, [set])
+  return <perspectiveCamera ref={camRef} fov={55} near={1} far={CAMERA_FAR} />
 }
 
 /** Pop particle burst — small spheres that fly outward then fade */
@@ -149,12 +164,20 @@ function ShootableBalloon({
   onPop: (worldPos: THREE.Vector3, color: string) => void
 }) {
   const groupRef = useRef<THREE.Group>(null)
+  const bobRef = useRef<THREE.Group>(null)
   const _wp = useRef(new THREE.Vector3()).current
   const [alive, setAlive] = useState(true)
   const popScale = useRef(1)
   const [fullyGone, setFullyGone] = useState(false)
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
+    const bob = bobRef.current
+    if (bob) {
+      // Each bobs out of step with the others, by where it hangs.
+      const t = (position[0] * 7 + position[2] + clock.elapsedTime) * 0.375
+      bob.position.y = 2 * Math.sin(t)
+      bob.rotation.set(0.0375 * Math.cos(t), 0.0375 * Math.sin(t), 0.015 * Math.sin(t))
+    }
     if (!alive && groupRef.current) {
       popScale.current = Math.max(0, popScale.current - delta * 8)
       groupRef.current.scale.setScalar(popScale.current)
@@ -178,7 +201,7 @@ function ShootableBalloon({
   if (fullyGone) return null
 
   return (
-    <Float speed={1.5} rotationIntensity={0.3} floatIntensity={2} floatingRange={[-1, 1]}>
+    <group ref={bobRef}>
       <group ref={groupRef} position={position} onClick={handleClick}>
         {/* Balloon body — larger hitbox sphere */}
         <mesh>
@@ -196,7 +219,7 @@ function ShootableBalloon({
           <meshStandardMaterial color="#999999" />
         </mesh>
       </group>
-    </Float>
+    </group>
   )
 }
 

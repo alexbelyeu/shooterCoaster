@@ -6,7 +6,7 @@ Moved out of CLAUDE.md on 4 Dec 2026 (read on demand: grep for what you touch).
 
 React 19 + @react-three/fiber 9 + drei + postprocessing, three 0.172,
 Web Audio (procedural music and SFX, no audio library), zustand (state),
-framer-motion's `AnimatePresence` (UI presence; the fades themselves run on the Web Animations API, `ui/Animated.tsx`), Vite 6, TypeScript strict. Fonts (Ultra, Big Shoulders; Lobster for the logo) are self-hosted from `public/fonts/` (OFL, Ultra Apache 2.0); the game makes no
+the UI's own `AnimatePresence` (`ui/Presence.tsx`; the fades run on the Web Animations API, `ui/Animated.tsx`), Vite 6, TypeScript strict. Fonts (Ultra, Big Shoulders; Lobster for the logo) are self-hosted from `public/fonts/` (OFL, Ultra Apache 2.0); the game makes no
 third-party request at runtime. `vite build --mode portal` (`build:portal`) is the same game with `base: './'` for web portals. Deployed on Vercel at **https://scoaster.com** (www.scoaster.com redirects there; https://shooter-coaster.vercel.app also still serves it).
 A merge to `main` is **not** live at once: `deploy.yml` (`scripts/deploy.cjs`) ships main's head, started by the control center's autopilot
 once a day after 05:00 UTC and at once while the deploy check's `agent:prod-broken` issue is open (a green `main` only; a red nightly or
