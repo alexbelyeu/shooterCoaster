@@ -20,8 +20,8 @@ const EMPTY = 220
 
 /** Two of the pool's bursts: a gilt shell of sparks as wide as the blast, and coloured stars inside it. No flash. */
 const BURSTS: readonly DeathStyle[] = [
-  layer({ shape: 'spark', count: 48, colors: ['#ffcc55', '#ffaa00', '#ff7a2e'], glow: 2, speed: [135, 150], drag: 2.9, gravity: 12, size: 2.6, hold: 0.5 }),
-  layer({ shape: 'confetti', count: 48, colors: ['#ff4444', '#4488ff', '#44cc44', '#ff44ff', '#ffcc55'], glow: 1.4, speed: [30, 125], drag: 2.9, gravity: 24, size: 3.4, spin: 9, hold: 0.6 }),
+  layer({ shape: 'spark', count: 48, colors: ['#ffcc55', '#ffaa00', '#ff7a2e'], glow: 2, speed: [280, 310], drag: 6, gravity: 12, size: 2.6, hold: 0.5 }),
+  layer({ shape: 'confetti', count: 48, colors: ['#ff4444', '#4488ff', '#44cc44', '#ff44ff', '#ffcc55'], glow: 1.4, speed: [60, 260], drag: 6, gravity: 24, size: 3.4, spin: 9, hold: 0.6 }),
 ].map((l) => ({ layers: [l], lifetime: 1.3, scale: 1, lift: 0, flash: 0, flashColor: '#ffcc55', sound: 'pop', name: 'showstopper' }))
 
 const _p = new THREE.Vector3()

@@ -58,8 +58,9 @@ declare module '../e2eHook' {
     playerFire: () => void
     /** A Showstopper (#2353): whether one is loaded; set it to load or empty it. */
     showstopper: boolean
-    /** Fires a loaded one round whichever enemy the rider can shoot puts the most of them in the blast; returns how many, 0 unfired with fewer than `atLeast`. */
-    fireShowstopper: (atLeast: number) => number
+    /** Fires a loaded one round whichever enemy the rider can shoot puts the most of them in the blast; returns how many, 0 unfired
+     *  with fewer than `atLeast`. `onBoss`: only round the boss's weak points open to shots, counting those. */
+    fireShowstopper: (atLeast: number, onBoss?: boolean) => number
     /** Kill the n nearest live enemies (on-screen ones first; never a boss weak point, see bossHit). Fires one real shot
      *  at the first on-screen victim (bullet, muzzle flash, weapon recoil; may be
      *  throttled by the fire delay), then resolves each victim through
@@ -221,10 +222,10 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   for (const t of enemies) if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
 }
 
-function fireBestShowstopper(camera: THREE.Camera, atLeast: number): number {
+function fireBestShowstopper(camera: THREE.Camera, atLeast: number, onBoss: boolean): number {
   if (!useGameStore.getState().showstopper) return 0
   const shootable = new Set(readSight().ids)
-  const seen = getCollisionTargets().filter((t) => shootable.has(t.id) && isEnemyTarget(t) && !isBossTarget(t))
+  const seen = getCollisionTargets().filter((t) => shootable.has(t.id) && isEnemyTarget(t) && isBossTarget(t) === onBoss)
   let best = 0
   let at = { x: 0, y: 0 }
   for (const t of seen) {
@@ -327,7 +328,7 @@ export default defineHook({
       set showstopper(showstopper: boolean) {
         useGameStore.setState({ showstopper })
       },
-      fireShowstopper: (atLeast: number) => (probe.camera ? fireBestShowstopper(probe.camera, atLeast) : 0),
+      fireShowstopper: (atLeast: number, onBoss = false) => (probe.camera ? fireBestShowstopper(probe.camera, atLeast, onBoss) : 0),
       killNearest: (n: number) => {
         const victims = liveTargetsByDistance(probe.camera).slice(0, Math.max(0, n))
         const first = victims[0]

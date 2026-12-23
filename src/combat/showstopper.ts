@@ -9,8 +9,8 @@ const FIRST = 25
 const EVERY = 50
 /** The blast's radius in half screen heights: a third of the screen's height across. */
 export const BLAST_RADIUS = 1 / 3
-/** What one blast is worth on an open boss weak point. */
-export const BOSS_HITS = 5
+/** What one blast is worth on an open boss weak point. Five took level 5's Titan down in 9.9 s, under the 10 s a boss must last. */
+export const BOSS_HITS = 4
 /** More hits than any armour takes (a charging jelly, a fed golem, a thunderhead). */
 const KILL_HITS = 12
 

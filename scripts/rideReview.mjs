@@ -42,8 +42,9 @@ const FIRE = !process.argv.includes('--no-fire')
 const HITS = Number(arg('hits', REVIEW_DEFAULTS.playerHits))
 const CAP_S = Number(arg('seconds', REVIEW_DEFAULTS.capSeconds))
 const [WIDTH, HEIGHT] = SIZE.split('x').map(Number)
-/** Fire each loaded Showstopper (#2353) once this many enemies are in its reach; by default the player never does, so the figures stay the gate's. */
+/** Fire each loaded Showstopper (#2353) once this many enemies are in its reach; by default the player never does, so the figures stay the gate's. `--showstopper boss`: at the boss's open weak points instead. */
 const SHOWSTOPPER_AT = process.argv.includes('--showstopper') ? 4 : 0
+const BLAST_BOSS = arg('showstopper') === 'boss'
 const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE, VARIANT) + (SHOWSTOPPER_AT ? '-showstopper' : ''))
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
@@ -122,9 +123,9 @@ async function run(browser, url) {
   let nextSheet = 0
   for (let step = 0; ; step++) {
     await frame(STEP_MS)
-    const { exposed, ...row } = await hook(([fire, crackPerStep, strikesPerStep, showstopperAt]) => {
+    const { exposed, ...row } = await hook(([fire, crackPerStep, strikesPerStep, showstopperAt, blastBoss]) => {
       const t = window.__SC_TEST__
-      const blast = showstopperAt ? t.fireShowstopper(showstopperAt) : 0
+      const blast = showstopperAt ? t.fireShowstopper(showstopperAt, blastBoss) : 0
       const st = t.stats()
       const w = t.nextWave()
       const sight = t.sight()
@@ -244,7 +245,7 @@ async function run(browser, url) {
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
-    }, [FIRE, (MAMMOTH_HITS_PER_SECOND * STEP_MS) / 1000, (HITS * STEP_MS) / 1000, SHOWSTOPPER_AT])
+    }, [FIRE, (MAMMOTH_HITS_PER_SECOND * STEP_MS) / 1000, (HITS * STEP_MS) / 1000, BLAST_BOSS ? 1 : SHOWSTOPPER_AT, BLAST_BOSS])
     const s = { ...row, ...bossAimSample(exposed) }
     if (s.phase !== 'playing' || s.t == null) {
       if (samples.length) break
@@ -252,6 +253,8 @@ async function run(browser, url) {
     }
     samples.push(s)
     probes.push({ t: s.t, luma: await hook(() => window.__SC_TEST__.sceneLuma()) })
+    // A blast gets a frame of its own, its shell open.
+    if (s.blast > 0) nextSheet = Math.min(nextSheet, s.t + 0.2)
     if (s.t >= nextSheet) {
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 })
       const file = path.join(FRAMES, `${String(sheet.length + 1).padStart(3, '0')}.jpg`)
