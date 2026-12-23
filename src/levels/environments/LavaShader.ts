@@ -129,9 +129,6 @@ export const lavaFragmentShader = /* glsl */ `
   }
 `
 
-/** The `uv.x` in from a strip's edge where the shader's `edgeFade` brings its alpha to 0.9; a sheet fades by depth, over its shore. */
-const SOLID_FROM = { streak: 0.13, channel: 0.052, sheet: 0 }
-
 /**
  * Lava material: geometry `uv.x` 0..1 across a strip, `uv.y` the distance along it in strip widths (round crust cells); flows towards lower `uv.y`.
  * `kind`: a `streak` (the volcano's flows); a `channel`, a river lying in the ground, bright down its middle and crusted
@@ -141,7 +138,7 @@ const SOLID_FROM = { streak: 0.13, channel: 0.052, sheet: 0 }
  */
 export function createLavaMaterial(flowSpeed: number, intensity: number, kind: 'streak' | 'channel' | 'sheet', octaves: number): THREE.ShaderMaterial {
   const lying = kind !== 'streak'
-  const material = new THREE.ShaderMaterial({
+  return new THREE.ShaderMaterial({
     defines: {
       FBM_OCTAVES: octaves,
       ...(kind === 'channel' && { LAVA_CHANNEL: '' }),
@@ -162,8 +159,7 @@ export function createLavaMaterial(flowSpeed: number, intensity: number, kind: '
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    // It writes no depth, so this tells the sight count (`lineOfSight.ts`) what it hides: a streak from where `edgeFade` brings its alpha to 0.9.
+    userData: { solidFrom: lying ? 0 : 0.13 },
   })
-  // It writes no depth, so the sight count needs telling that it hides what is behind it (`lineOfSight.ts`).
-  material.userData.solidFrom = SOLID_FROM[kind]
-  return material
 }
