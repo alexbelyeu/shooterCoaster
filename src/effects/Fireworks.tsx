@@ -141,17 +141,17 @@ function createGeometry(): THREE.BufferGeometry {
 }
 
 function createMaterial(): THREE.ShaderMaterial {
-  const vec3s = () => Array.from({ length: MAX_SLOTS }, () => new THREE.Vector3())
+  const perSlot = <T,>(make: () => T) => ({ value: Array.from({ length: MAX_SLOTS }, make) })
   return new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
     uniforms: {
-      uOrigin: { value: vec3s() },
-      uBurst: { value: vec3s() },
-      uState: { value: Array.from({ length: MAX_SLOTS }, () => new THREE.Vector4(IDLE_AGE, 1, 0, 1)) },
-      uLook: { value: Array.from({ length: MAX_SLOTS }, () => new THREE.Vector2()) },
-      uColorA: { value: Array.from({ length: MAX_SLOTS }, () => new THREE.Color()) },
-      uColorB: { value: Array.from({ length: MAX_SLOTS }, () => new THREE.Color()) },
+      uOrigin: perSlot(() => new THREE.Vector3()),
+      uBurst: perSlot(() => new THREE.Vector3()),
+      uState: perSlot(() => new THREE.Vector4(IDLE_AGE, 1, 0, 1)),
+      uLook: perSlot(() => new THREE.Vector2()),
+      uColorA: perSlot(() => new THREE.Color()),
+      uColorB: perSlot(() => new THREE.Color()),
       uTrailColor: { value: TRAIL_COLOR },
       uFlight: { value: FLIGHT_S },
       uTrailS: { value: TRAIL_POINTS * TRAIL_LAG_S },

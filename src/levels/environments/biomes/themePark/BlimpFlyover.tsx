@@ -16,8 +16,8 @@ import { stretchGrapple } from '@/entities/bosses/blimpTow.hot'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import type { Flyover } from './blimpFlyover'
-import { flyoverPose, type FlyoverPose } from './blimpFlyover.hot'
+import { newFlyoverPose, type Flyover } from './blimpFlyover'
+import { flyoverPose } from './blimpFlyover.hot'
 import { feedbackSeconds } from '@/testing/e2eState'
 
 /** Radians a second, as `GoldenBlimp.tsx`'s. */
@@ -26,15 +26,12 @@ const PROP_SPIN = 14
 const LINE_WIDTH = 2.5
 const GONDOLA_AT: [number, number, number] = [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0]
 
-const _hook = new THREE.Vector3()
-const _end = new THREE.Vector3()
-
 /** The Golden Blimp's distant pass (#1463): the boss's shared module-level assets (never disposed), no events or collision targets. */
 export default function BlimpFlyover({ track, flyover }: { track: ArcTable; flyover: Flyover }) {
   const root = useRef<THREE.Group>(null)
   const prop = useRef<THREE.Mesh>(null)
   const line = useRef<THREE.Mesh>(null)
-  const pose = useMemo(() => ({}) as FlyoverPose, [])
+  const pose = useMemo(newFlyoverPose, [])
 
   useFrame((_, delta) => {
     const g = root.current
@@ -43,12 +40,10 @@ export default function BlimpFlyover({ track, flyover }: { track: ArcTable; flyo
     flyoverPose(flyover, distanceAtT(track, rideProgress()), pose)
     g.visible = l.visible = pose.visible
     if (!pose.visible) return
-    g.position.set(pose.x, pose.y, pose.z)
+    g.position.copy(pose.at)
     g.rotation.y = pose.yaw
     prop.current.rotation.x += PROP_SPIN * feedbackSeconds(delta)
-    _hook.set(pose.hookX, pose.hookY, pose.hookZ)
-    _end.set(pose.endX, pose.endY, pose.endZ)
-    stretchGrapple(l, _end, _hook, 1)
+    stretchGrapple(l, pose.end, pose.hook, 1)
     l.scale.x = l.scale.z = LINE_WIDTH
   })
 

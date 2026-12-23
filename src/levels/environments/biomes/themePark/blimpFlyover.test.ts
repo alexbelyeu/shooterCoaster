@@ -11,8 +11,8 @@ import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleT
 import { BLIMP_LAYOUT } from '@/entities/bosses/bossSpecs'
 import { RUNAWAY, RUNAWAY_WHEEL, runawayRoll } from './runawayWheel'
 import { rollPhase, wheelPose, type WheelPose } from './runawayWheel.hot'
-import { FLYOVER, blimpFlyover } from './blimpFlyover'
-import { flyoverPose, type FlyoverPose } from './blimpFlyover.hot'
+import { FLYOVER, blimpFlyover, newFlyoverPose } from './blimpFlyover'
+import { flyoverPose } from './blimpFlyover.hot'
 
 const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
@@ -23,7 +23,7 @@ const speeds = rideModel(level.track, table)
 const flyover = blimpFlyover(table, speeds, groundFn)
 const roll = runawayRoll(table, speeds, [])
 const profile = rideProfile(table, speeds, 60)
-const at = (seconds: number) => ({ ...flyoverPose(flyover, riddenAt(profile, seconds), {} as FlyoverPose) })
+const at = (seconds: number) => flyoverPose(flyover, riddenAt(profile, seconds), newFlyoverPose())
 
 /** Degrees off the rider's heading, in plan, to the hull's middle at `seconds`. */
 function offHeading(seconds: number): number {
@@ -32,8 +32,8 @@ function offHeading(seconds: number): number {
   const seat = curve.getPointAt(t)
   const ahead = curve.getTangentAt(t)
   const mid = BLIMP_LAYOUT.hullX
-  const dx = p.x + Math.cos(p.yaw) * mid - seat.x
-  const dz = p.z - Math.sin(p.yaw) * mid - seat.z
+  const dx = p.at.x + Math.cos(p.yaw) * mid - seat.x
+  const dz = p.at.z - Math.sin(p.yaw) * mid - seat.z
   const a = Math.atan2(dz, dx) - Math.atan2(ahead.z, ahead.x)
   return Math.abs((Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI)
 }
@@ -43,22 +43,23 @@ describe("the Golden Blimp's distant pass (#1463)", () => {
     const top = wheelPose(roll, rollPhase(roll, riddenAt(profile, RUNAWAY.snapSeconds - 0.05)), groundFn, {} as WheelPose)
     for (const s of [FLYOVER.catchSeconds + 0.05, RUNAWAY.snapSeconds - 0.05]) {
       const p = at(s)
-      expect(p.line).toBe(1)
-      expect(p.endX).toBeCloseTo(top.x, 5)
-      expect(p.endY).toBeCloseTo(top.y + RUNAWAY_WHEEL.radius, 5)
-      expect(p.endZ).toBeCloseTo(top.z, 5)
-      expect(p.hookY - p.endY).toBeGreaterThanOrEqual(FLYOVER.drop)
-      expect(Math.hypot(p.hookX - top.x, p.hookZ - top.z)).toBeLessThan(FLYOVER.trail + FLYOVER.speed)
+      expect(p.end.x).toBeCloseTo(top.x, 5)
+      expect(p.end.y).toBeCloseTo(top.y + RUNAWAY_WHEEL.radius, 5)
+      expect(p.end.z).toBeCloseTo(top.z, 5)
+      expect(p.hook.y - p.end.y).toBeGreaterThanOrEqual(FLYOVER.drop)
+      expect(Math.hypot(p.hook.x - top.x, p.hook.z - top.z)).toBeLessThan(FLYOVER.trail + FLYOVER.speed)
     }
   })
 
   it('trails its line free onto the wheel at the catch, and it parts at the snap', () => {
     const before = at(FLYOVER.catchSeconds - 0.02)
-    expect(before.line).toBe(0)
-    expect(Math.hypot(before.endX - flyover.snag.x, before.endY - flyover.snag.y, before.endZ - flyover.snag.z)).toBeLessThan(10)
+    expect(before.end.distanceTo(before.hook)).toBeCloseTo(
+      Math.hypot(FLYOVER.trail, FLYOVER.drop),
+      3,
+    )
+    expect(before.end.distanceTo(flyover.snag)).toBeLessThan(10)
     const parted = at(RUNAWAY.snapSeconds + FLYOVER.recoilSeconds + 0.1)
-    expect(parted.line).toBe(2)
-    expect(Math.hypot(parted.endX - parted.hookX, parted.endY - parted.hookY, parted.endZ - parted.hookZ)).toBeCloseTo(
+    expect(parted.end.distanceTo(parted.hook)).toBeCloseTo(
       FLYOVER.stub * Math.hypot(FLYOVER.trail, FLYOVER.drop),
       3,
     )
