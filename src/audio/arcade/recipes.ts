@@ -317,10 +317,12 @@ const KILL_ACCENTS: Record<KillAccent, (S: SynthCore, out: AudioNode, t: number,
   },
   // An anvil's clang and a burst of steam.
   anvil(S, out, t) {
-    partial(S, out, t, 940, { a: 0.0005, tau: 0.09, peak: 0.45 })
-    partial(S, out, t, 2590, { a: 0.0005, tau: 0.05, peak: 0.3 })
-    partial(S, out, t, 4120, { a: 0.0005, tau: 0.03, peak: 0.2 })
-    noise(S, out, t + 0.03, { type: 'highpass', f: 4800, q: 0.5, a: 0.025, tau: 0.07, peak: 0.5 })
+    strike([
+      tone('sine', 940, 0.0005, 0.09, 0.45),
+      tone('sine', 2590, 0.0005, 0.05, 0.3),
+      tone('sine', 4120, 0.0005, 0.03, 0.2),
+      hiss('highpass', 4800, 0.5, 0.025, 0.07, 0.5, 0.03),
+    ], S, out, t)
   },
   // A rep counted: a gated-snare thwack and a cowbell ping.
   rep(S, out, t) {
@@ -454,22 +456,25 @@ export const RECIPES: readonly Recipe[] = [
   } },
   // Pickup guns (#185), each under the world's transient. Spread: a sawtooth buzz over a wide noise burst and a deeper punch.
   { id: 'fire.spread', lengthS: fixed(0.2), render(S, out, t, b) {
-    strike(gunOf(b).click, S, out, t)
-    noise(S, out, t, { type: 'lowpass', f: 2600, q: 0.6, a: 0.0005, tau: 0.03, peak: 0.8 })
-    zap(S, out, t, 'sawtooth', 760, 120, 0.09, 0.03, 0.5)
-    partial(S, out, t, 48, { a: 0.001, tau: 0.035, peak: 0.9, bend: 3, bendTau: 0.014 })
+    strike([
+      ...gunOf(b).click,
+      hiss('lowpass', 2600, 0.6, 0.0005, 0.03, 0.8),
+      fall('sawtooth', 760, 120, 0.09, 0.03, 0.5),
+      tone('sine', 48, 0.001, 0.035, 0.9, 3, 0.014),
+    ], S, out, t)
   } },
   // Rapid: a tight square tick an octave up.
   { id: 'fire.rapid', lengthS: fixed(0.08), render(S, out, t, b) {
-    strike(gunOf(b).click, S, out, t)
-    zap(S, out, t, 'square', 1900, 800, 0.03, 0.01, 0.5)
+    strike([...gunOf(b).click, fall('square', 1900, 800, 0.03, 0.01, 0.5)], S, out, t)
   } },
   // Piercing: a long falling triangle laser with a glassy top.
   { id: 'fire.piercing', lengthS: fixed(0.26), render(S, out, t, b) {
-    strike(gunOf(b).click, S, out, t)
-    zap(S, out, t, 'triangle', 2600, 380, 0.16, 0.05, 0.7)
-    partial(S, out, t, 5200, { a: 0.0005, tau: 0.03, peak: 0.25, bend: 0.5, bendTau: 0.05 })
-    partial(S, out, t, 70, { a: 0.001, tau: 0.03, peak: 0.6, bend: 2.5, bendTau: 0.012 })
+    strike([
+      ...gunOf(b).click,
+      fall('triangle', 2600, 380, 0.16, 0.05, 0.7),
+      tone('sine', 5200, 0.0005, 0.03, 0.25, 0.5, 0.05),
+      tone('sine', 70, 0.001, 0.03, 0.6, 2.5, 0.012),
+    ], S, out, t)
   } },
   // Pickup shot: the world's run up the key (`cues.ts`).
   { id: 'pickup', lengthS: fixed(1.2), render: cue('pickup') },
@@ -530,11 +535,13 @@ export const RECIPES: readonly Recipe[] = [
   } },
   // Its blast: a crack, a body falling to the sub, a roll away, sparks.
   { id: 'showstopper', lengthS: fixed(2.2), when: (b) => b.boss, render(S, out, t) {
-    noise(S, out, t, { type: 'highpass', f: 2200, q: 0.7, a: 0.0005, tau: 0.018, peak: 0.9 })
-    noise(S, out, t, { type: 'bandpass', f: 900, q: 0.6, a: 0.001, tau: 0.07, peak: 1 })
-    partial(S, out, t, 46, { a: 0.002, tau: 0.3, peak: 1.2, bend: 3.5, bendTau: 0.05 })
-    noise(S, out, t, { type: 'lowpass', f: 420, q: 0.5, a: 0.01, tau: 0.45, peak: 0.8 })
-    for (let i = 0; i < 12; i++) noise(S, out, t + 0.3 + i * 0.08 + (i % 3) * 0.023, { type: 'highpass', f: 5000, q: 0.5, a: 0.0005, tau: 0.012, peak: 0.3 - i * 0.02 })
+    strike([
+      hiss('highpass', 2200, 0.7, 0.0005, 0.018, 0.9),
+      hiss('bandpass', 900, 0.6, 0.001, 0.07, 1),
+      tone('sine', 46, 0.002, 0.3, 1.2, 3.5, 0.05),
+      hiss('lowpass', 420, 0.5, 0.01, 0.45, 0.8),
+      ...layers(12, (i) => hiss('highpass', 5000, 0.5, 0.0005, 0.012, 0.3 - i * 0.02, 0.3 + i * 0.08 + (i % 3) * 0.023)),
+    ], S, out, t)
   } },
   { id: 'showstopperSting', lengthS: (b) => b.beatS * 2 + 1.2, when: (b) => b.boss, render: cue('showstopper') },
   // The Golden Blimp's balloon: the pop, then coins up the key and a bell on the octave.
@@ -592,26 +599,32 @@ export const RECIPES: readonly Recipe[] = [
   } },
   { id: 'rideChain', variants: 2, lengthS: fixed(0.12), render(S, out, t, _b, v) {
     const f = v ? 1.06 : 1
-    partial(S, out, t, 1250 * f, { a: 0.0005, tau: 0.02, peak: 0.5 })
-    partial(S, out, t, 1980 * f, { a: 0.0005, tau: 0.012, peak: 0.35 })
-    partial(S, out, t, 3150 * f, { a: 0.0005, tau: 0.007, peak: 0.25 })
-    partial(S, out, t, 180, { type: 'triangle', a: 0.001, tau: 0.03, peak: 0.6 })
-    noise(S, out, t, { type: 'bandpass', f: 2500, q: 1.2, a: 0.0005, tau: 0.008, peak: 0.6 })
+    strike([
+      tone('sine', 1250 * f, 0.0005, 0.02, 0.5),
+      tone('sine', 1980 * f, 0.0005, 0.012, 0.35),
+      tone('sine', 3150 * f, 0.0005, 0.007, 0.25),
+      tone('triangle', 180, 0.001, 0.03, 0.6),
+      hiss('bandpass', 2500, 1.2, 0.0005, 0.008, 0.6),
+    ], S, out, t)
   } },
   // A junction's switch (#702): the points thrown, a low iron clunk and the latch's clack after it.
   { id: 'trackSwitch', lengthS: fixed(0.5), render(S, out, t) {
     hitDrum(S, out, 'kick', t, 0.7)
-    partial(S, out, t, 95, { type: 'triangle', a: 0.002, tau: 0.09, peak: 0.7 })
-    partial(S, out, t, 610, { a: 0.001, tau: 0.035, peak: 0.35 })
-    noise(S, out, t, { type: 'bandpass', f: 900, q: 1.5, a: 0.001, tau: 0.03, peak: 0.5 })
-    partial(S, out, t + 0.09, 1450, { a: 0.0005, tau: 0.015, peak: 0.35 })
-    noise(S, out, t + 0.09, { type: 'bandpass', f: 3000, q: 1.2, a: 0.0005, tau: 0.01, peak: 0.45 })
+    strike([
+      tone('triangle', 95, 0.002, 0.09, 0.7),
+      tone('sine', 610, 0.001, 0.035, 0.35),
+      hiss('bandpass', 900, 1.5, 0.001, 0.03, 0.5),
+      tone('sine', 1450, 0.0005, 0.015, 0.35, 0, 0, 0.09),
+      hiss('bandpass', 3000, 1.2, 0.0005, 0.01, 0.45, 0.09),
+    ], S, out, t)
   } },
   // Ring the Bell (#1368): the striker's mallet on its pad, a hollow wooden thunk (pitched up the scale as it plays).
   { id: 'strikerThunk', lengthS: fixed(0.3), when: (b) => b.fireworks, render(S, out, t) {
-    partial(S, out, t, 150, { type: 'triangle', a: 0.001, tau: 0.06, peak: 0.8 })
-    partial(S, out, t, 420, { a: 0.001, tau: 0.03, peak: 0.35 })
-    noise(S, out, t, { type: 'bandpass', f: 700, q: 1.4, a: 0.0005, tau: 0.02, peak: 0.6 })
+    strike([
+      tone('triangle', 150, 0.001, 0.06, 0.8),
+      tone('sine', 420, 0.001, 0.03, 0.35),
+      hiss('bandpass', 700, 1.4, 0.0005, 0.02, 0.6),
+    ], S, out, t)
   } },
   // The puck rings the bell: a bright clang on the bell and glock over a crash, the fair's prize sound.
   { id: 'bellClang', lengthS: fixed(2.4), when: (b) => b.fireworks, render(S, out, t, b) {
@@ -735,8 +748,7 @@ export const RECIPES: readonly Recipe[] = [
   // Last of the shared ones: the bake draws its noise in order, so a recipe put in earlier re-rolls every sound after it.
   // The world's prize gun (#2426), under its transient as the pickup guns are.
   { id: 'fire.prize', lengthS: fixed(0.16), when: inLevel, render(S, out, t, b) {
-    strike(gunOf(b).click, S, out, t)
-    strike(gunOf(b).prize, S, out, t)
+    strike([...gunOf(b).click, ...gunOf(b).prize], S, out, t)
   } },
   // Its ring taken: you won the prize. The world's pickup run, then its results stars on the fifth and the octave.
   { id: 'prize', lengthS: fixed(2), when: inLevel, render(S, out, t, b) {

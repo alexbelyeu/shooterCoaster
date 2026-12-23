@@ -2,3 +2,4 @@
 - `src/audio/`: `arcade/layers.ts` holds the shapes the guns, hit ticks and kill bodies are lists of (`tone`, `hiss`, `layers`, and the prize guns' `thump`, `ring`, `glide`, `puff`, `flecks`), played by `strike`.
 - `src/audio/`: Antarctica's `iceBreak` and Sky Harbour's `cloudTear` are drawn in their worlds (`biomes/<biome>/sounds.ts`, `WorldAmbience.sounds`).
 - `scripts/`: `audio:render --gun` (its sheet, or held through a `--mix`). `scrimStrip.mjs` also drops a score's `title` line and the zero of `=0.5`.
+- `scripts/`: `errorTags.mjs` `tagScoreErrors` swaps the score compiler's complaints about a line for their source position in builds (`score:330`), so `audio:render --score` names the line and the rule, and the unit tests give the words.
