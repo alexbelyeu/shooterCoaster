@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
+import { pose } from '../../shared/paintedParts'
 import { MESA_FOOTPRINT, MESA_RINGS } from './desertLayout'
 
 // A mesa as eroded sandstone (#2126): strata, cap-rock lips over undercuts, flutes and fallen blocks; scale 1, base at y 0.
@@ -69,23 +70,16 @@ export function buildMesaRock(seed = 23): THREE.BufferGeometry {
   const top = rows[rows.length - 1]
   capRing(pos, col, idx, top.ox, top.y, top.oz, TOP, SIDES)
 
-  const block = new THREE.IcosahedronGeometry(1, 0)
-  const m = new THREE.Matrix4()
-  const q = new THREE.Quaternion()
-  const e = new THREE.Euler()
-  const v = new THREE.Vector3()
-  const s = new THREE.Vector3()
   for (let b = 0; b < BOULDERS; b++) {
     const a = rng() * Math.PI * 2
     const size = 4 + rng() * 7
     const y = 6 + rng() * (TALUS_TOP - 16)
-    s.set(size * (1 + rng() * 0.5), size * 0.7, size)
+    const width = size * (1 + rng() * 0.5)
     // `MESA_FOOTPRINT` is what the track keeps clear of
-    const r = Math.min(talusRadius(y, a) - size * 0.3, MESA_FOOTPRINT - s.x)
-    m.compose(v.set(Math.cos(a) * r, y, Math.sin(a) * r), q.setFromEuler(e.set(rng(), rng() * 6, rng())), s)
-    pushBlock(pos, col, idx, block, m, c.copy(SOFT).lerp(HARD, rng() * 0.7))
+    const r = Math.min(talusRadius(y, a) - size * 0.3, MESA_FOOTPRINT - width)
+    const m = pose([Math.cos(a) * r, y, Math.sin(a) * r], [rng(), rng() * 6, rng()], [width, size * 0.7, size])
+    pushBlock(pos, col, idx, m, c.copy(SOFT).lerp(HARD, rng() * 0.7))
   }
-  block.dispose()
   return toGeometry(pos, col, idx)
 }
 
@@ -108,11 +102,13 @@ export function stitchRings(idx: number[], base: number, rows: number, sides: nu
   }
 }
 
+/** Only its positions are read, so it is never uploaded. */
+const BLOCK = new THREE.IcosahedronGeometry(1, 0)
 const _v = new THREE.Vector3()
 
-/** Appends `block` (non-indexed) moved by `m`, in one colour: a fallen sandstone block. */
-export function pushBlock(pos: number[], col: number[], idx: number[], block: THREE.BufferGeometry, m: THREE.Matrix4, c: THREE.Color) {
-  const p = block.attributes.position
+/** Appends a fallen sandstone block, posed by `m`, in one colour. */
+export function pushBlock(pos: number[], col: number[], idx: number[], m: THREE.Matrix4, c: THREE.Color) {
+  const p = BLOCK.attributes.position
   const base = pos.length / 3
   for (let i = 0; i < p.count; i++) {
     _v.fromBufferAttribute(p, i).applyMatrix4(m)
@@ -129,6 +125,5 @@ export function toGeometry(pos: number[], col: number[], idx?: number[]): THREE.
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
   if (idx) geo.setIndex(idx)
   geo.computeVertexNormals()
-  geo.computeBoundingSphere()
   return geo
 }
