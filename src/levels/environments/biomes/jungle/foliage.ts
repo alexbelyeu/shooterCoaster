@@ -7,7 +7,7 @@
 export function foliageTint(ny: number): [number, number, number] {
   const t = Math.min(1, Math.max(0, (ny + 0.6) / 1.4))
   const s = t * t * (3 - 2 * t)
-  return [0.52 + s * 0.66, 0.62 + s * 0.46, 0.7 + s * 0.1]
+  return [0.66 + s * 0.72, 0.86 + s * 0.4, 0.84]
 }
 
 /** Leaflets per side of a fern frond, and how far they sweep toward its tip from rib to edge (`jungleShaders.ts` cuts them). */

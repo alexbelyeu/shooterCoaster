@@ -93,12 +93,13 @@ at 0★**, 0 shares. No public post yet (held until M4, #610).
 
 ## Known bugs and problems (ranked)
 
-_Updated by the Maintainer on 2026-12-22. Fixed since the Director's list: the flaky pacing gates (#2200, #2211), the
+_Updated by the Maintainer on 2026-12-23. Fixed since the Director's list: the flaky pacing gates (#2200, #2211), the
 bundle ceiling (#2204, #2222), level 6's empty opening (#2205) and level 9's cloud white-out (#2207)._
 
-1. **Production nightly** (#1203, `agent:prod-broken`): the 21 Dec run's only failing step was level 1's world-share
-   "Copy link" check, which gave up before a busy page could answer (#2298, in QA). `deep` finished inside its cap; the
-   new `deep-late` part first runs in the 22 Dec nightly. #1203 closes on the next green nightly.
+1. **Production nightly** (#1203, `agent:prod-broken`): the 22 Dec run had three red steps, none of them a broken game.
+   `loadStall` asked a lost WebGL context for its extension again, which always failed, and the results reveal of levels 6
+   and 7 outlasted the check's 30 s at ~1 s a frame. Both are fixed in the PR that wrote this line. Level 7's screen was
+   also still at opacity 0 when the check gave up; that didn't reproduce, so look there first if it comes back.
 2. **Telemetry dead**: no real-player frame data, so M4's phone criterion can't be measured.
 
 ## Tech debt / architecture notes

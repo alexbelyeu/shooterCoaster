@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { TEMPLE, templeToWorld, templeTurn, worldToTemple } from './config'
+import { createGroundMaterial } from './jungleShaders'
+import { ATMOSPHERES } from '../../atmosphere'
+import { NIGHT_ATMOSPHERES } from '../../nightPreset'
 
 describe('the temple model frame', () => {
   it('round-trips a point world → model → world and model → world → model', () => {
@@ -22,5 +25,28 @@ describe('the temple model frame', () => {
     const toOrigin = Math.hypot(TEMPLE.x, TEMPLE.z)
     expect(stair.x).toBeCloseTo(-TEMPLE.x / toOrigin, 9)
     expect(stair.z).toBeCloseTo(-TEMPLE.z / toOrigin, 9)
+  })
+})
+
+describe('the jungle is daylit by day and moonlit by night (#2355)', () => {
+  const ground = (atmosphere: Parameters<typeof createGroundMaterial>[0]) => {
+    const material = createGroundMaterial(atmosphere)
+    const shader = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common>\n#include <lights_fragment_end>' }
+    material.onBeforeCompile(shader as never, null as never)
+    material.dispose()
+    return { brightness: material.color.g, shader: shader.fragmentShader }
+  }
+
+  it('breaks the sun into patches by day, leaving the sky light alone', () => {
+    const day = ground(ATMOSPHERES.jungle)
+    expect(day.brightness).toBe(1)
+    expect(day.shader).toContain('reflectedLight.directDiffuse *=')
+    expect(day.shader).not.toContain('indirectDiffuse')
+  })
+
+  it("darkens the Night Ride's ground, with no sun patches", () => {
+    const night = ground(NIGHT_ATMOSPHERES.jungle!)
+    expect(night.brightness).toBeLessThan(0.5)
+    expect(night.shader).not.toContain('directDiffuse')
   })
 })

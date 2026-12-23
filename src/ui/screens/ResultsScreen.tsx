@@ -24,11 +24,10 @@ import { isReloadDue, reloadIfDue } from '@/app/staleReload'
 import { encodeGhost, saveGhost } from '@/combat/ghost'
 import { recording } from '@/combat/ghostTrack.hot'
 import { bindings, matchesKey } from '@/input/bindings'
+import { STAGE, STAGE_AT_MS, stageDue } from './resultsReveal'
 
 const fmt = new Intl.NumberFormat('en-US')
 
-const STAGE = { title: 0, count: 1, star: 2, stats: 5, done: 6 } as const
-const STAGE_AT_MS = [0, 350, 1700, 2050, 2400, 2800, 3500]
 const NO_BOARD: LeaderboardEntry[] = []
 
 /** The modes a run's stars can open (#2356): the store's kept flag, and the results' line and plate for it. */
@@ -99,6 +98,8 @@ export default function ResultsScreen() {
    * render waits for a frame, which at ~1 s a frame would add to each gap and stretch the 3.5 s reveal to ~30 s (#2054).
    */
   const revealStart = useRef<number | null>(null)
+  /** The last star that chimed. */
+  const chimed = useRef(-1)
   const nextRef = useRef<HTMLButtonElement>(null)
   /** Only once the submission placed the run (#445): never block Share on it. */
   const worldRank = world?.rank ?? null
@@ -196,18 +197,22 @@ export default function ResultsScreen() {
 
   useEffect(() => {
     if (done) return
-    revealStart.current ??= performance.now()
+    const from = (revealStart.current ??= performance.now())
     const timer = setTimeout(() => {
       if (left.current) return
-      if (stage + 1 === STAGE.star) setChase(true)
-      setStage(stage + 1)
-    }, STAGE_AT_MS[stage + 1] - (performance.now() - revealStart.current))
+      const next = stageDue(stage, performance.now() - from)
+      if (stage < STAGE.star && next >= STAGE.star) setChase(true)
+      setStage(next)
+    }, STAGE_AT_MS[stage + 1] - (performance.now() - from))
     return () => clearTimeout(timer)
   }, [stage, done])
 
   useEffect(() => {
-    const i = stage - STAGE.star
-    if (!left.current && i >= 0 && i < 3 && i < stars) sfx().starChime(i)
+    // A late timer can land past a star: the last one lit still chimes. A skipped reveal has none.
+    const i = Math.min(stage - STAGE.star, stars - 1)
+    if (left.current || stage >= STAGE.done || i <= chimed.current) return
+    chimed.current = i
+    sfx().starChime(i)
   }, [stage, stars])
 
   // With the stats, not the stars, so it never covers a chime; a skipped or reduced-motion reveal plays it too.
