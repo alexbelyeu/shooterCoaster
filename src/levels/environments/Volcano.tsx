@@ -56,7 +56,7 @@ function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 vec3 c=fromSite(vHoleWorld);vec2 m=wake(c),p=vec2(atan(c.x,c.z)*8.,c.y/110.);p=plates(p,length(fwidth(p)));
-totalEmissiveRadiance+=MAGMA*((gl_FrontFacing?.4*p.x+3.*m.x+m.y*dot(p,vec2(2.,.45)):.5*p.x+.65*p.y*exp(-c.y/400.))+2.*(1.-smoothstep(0.,9.,lip)));
+totalEmissiveRadiance+=MAGMA*((gl_FrontFacing?.4*p.x+3.*m.x+m.y*dot(p,vec2(1.,.18)):.5*p.x+.65*p.y*exp(-c.y/400.))+2.*(1.-smoothstep(0.,9.,lip)));
 if(!gl_FrontFacing){vec3 r=vHoleWorld-uFloodAt;float b=fract(r.y/130.+.12*(sin(r.x*.013+r.z*.004)+.7*sin(r.z*.031-r.x*.017)));totalEmissiveRadiance+=uFloodColor*uFlood*(.2+.8*max(dot(normal,normalize((viewMatrix*vec4(uFloodAt,1.)).xyz+vViewPosition)),0.))*mix(1.,.08,smoothstep(0.,600.,r.y))*(1.-.7*smoothstep(0.,${FLOOD.reach}.,length(r)))*mix(.3,.75+.25*b,smoothstep(.35,.5,b));}`,
       )
   }
