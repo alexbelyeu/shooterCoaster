@@ -2,9 +2,7 @@ import * as THREE from 'three'
 import { gradientNoiseGlsl } from './shared/noiseGlsl'
 
 export const lavaVertexShader = /* glsl */ `
-  uniform float uTime;
   varying vec2 vUv;
-  varying vec3 vWorldPosition;
   #ifdef LAVA_SHEET
   attribute float aGround;
   varying float vGround;
@@ -15,11 +13,7 @@ export const lavaVertexShader = /* glsl */ `
     #ifdef LAVA_SHEET
     vGround = aGround;
     #endif
-    vec3 pos = position;
-
-    vec4 worldPos = modelMatrix * vec4(pos, 1.0);
-    vWorldPosition = worldPos.xyz;
-    gl_Position = projectionMatrix * viewMatrix * worldPos;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `
 
@@ -29,7 +23,6 @@ export const lavaFragmentShader = /* glsl */ `
   uniform float uIntensity;
 
   varying vec2 vUv;
-  varying vec3 vWorldPosition;
   #ifdef LAVA_SHEET
   uniform float uLevel;
   varying float vGround;

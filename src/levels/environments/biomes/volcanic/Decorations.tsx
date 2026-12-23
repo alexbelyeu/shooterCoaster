@@ -6,26 +6,13 @@ import { scatterPositions } from '../../shared/scatter'
 import { roundCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
-import { mergePainted, painted } from '../../shared/paintedParts'
 import { scatterNearTrack } from '../../shared/trackScatter'
 import { VOLCANO, VOLCANO_SITE } from '../../volcanoGeometry'
 import { createCalderaTerrainMaterial } from './lakeLight'
+import { fangs, shardGroup } from './wake'
 
-const ROCK = '#0c0a0c'
 /** A shard group's footprint at scale 1, for its contact shadow. */
 const SHARD_RADIUS = 16
-
-/** Six leaning spikes, the tallest (55 high at scale 1) in the middle, each lower and further out than the last, and two boulders at their feet. */
-function shardGroup(): THREE.BufferGeometry {
-  const spikes = Array.from({ length: 6 }, (_, i) => {
-    const h = 55 - i * 8
-    const a = i * 2.4
-    const x = Math.cos(a) * a
-    const z = Math.sin(a) * a
-    return painted(new THREE.ConeGeometry(7 - i * 0.6, h, 5, 1, true), ROCK, [x, h / 2, z], [z * 0.035 + 0.1, a, -x * 0.035])
-  })
-  return mergePainted([...spikes, ...[7, 4].map((r) => painted(new THREE.DodecahedronGeometry(r), ROCK, [r * 2, 6, r * 4 - 28]))])
-}
 
 export default function VolcanicDecorations({ heightFn, groundFn, track }: BiomeDecorationsProps) {
   const assets = useMemo(() => ({
@@ -47,6 +34,7 @@ export default function VolcanicDecorations({ heightFn, groundFn, track }: Biome
         const scale = 0.5 + rng() ** 2 * 1.3
         return { ...p, y: p.y - 5 * scale, yaw: rng() * Math.PI * 2, scale }
       })
+      .concat(fangs(groundFn))
   }, [groundFn, track])
 
   const pools = useMemo(() => {

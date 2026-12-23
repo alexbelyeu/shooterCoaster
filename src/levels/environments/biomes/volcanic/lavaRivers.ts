@@ -19,8 +19,8 @@ export function createLavaRiverGeometries(groundFn: HeightFunction): THREE.Buffe
   const cols = RIVER_COLUMNS + 1
   return RIVER_CONFIGS.map(cfg => {
     const count = (RIVER_SEGMENTS + 1) * cols
-    const position = new Float32Array(count * 3)
-    const uv = new Float32Array(count * 2)
+    const geo = new THREE.PlaneGeometry(1, 1, RIVER_COLUMNS, RIVER_SEGMENTS)
+    const position = geo.attributes.position.array
     const width = cfg.halfWidth * 2
     let v = 0
     let prevX = 0, prevZ = 0
@@ -34,12 +34,11 @@ export function createLavaRiverGeometries(groundFn: HeightFunction): THREE.Buffe
         const x = cx + px * off
         const z = cz + pz * off
         const k = i * cols + j
-        position.set([x, groundFn(x, z) + LIFT, z], k * 3)
-        uv.set([u, v], k * 2)
+        geo.attributes.position.setXYZ(k, x, groundFn(x, z) + LIFT, z)
+        geo.attributes.uv.setY(k, v)
       }
     }
 
-    const index: number[] = []
     const lift = new Float32Array(count)
     const p = (k: number, c: number) => position[k * 3 + c]
     for (let i = 0; i < RIVER_SEGMENTS; i++) {
@@ -48,7 +47,6 @@ export function createLavaRiverGeometries(groundFn: HeightFunction): THREE.Buffe
         const b = a + 1
         const d = a + cols
         const e = d + 1
-        index.push(a, d, b, b, d, e)
         // Worst deficit of each triangle (abd, bde) against the drawn ground, sampled over it.
         let lowAbd = 0
         let lowBde = 0
@@ -75,10 +73,6 @@ export function createLavaRiverGeometries(groundFn: HeightFunction): THREE.Buffe
     }
     for (let k = 0; k < count; k++) position[k * 3 + 1] += lift[k]
 
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(position, 3))
-    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
-    geo.setIndex(index)
     return geo
   })
 }
