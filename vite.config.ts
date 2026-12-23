@@ -106,9 +106,8 @@ function constToLetPlugin(): Plugin {
 }
 
 /**
- * Marks our modules' scratch vectors, matrices and colours (`const _v = new THREE.Vector3()`) as free of side effects. Rollup can't
- * see into three's constructors, and one such line was enough to keep a small shared module (`bossLimbs`, `useSlipAway`) from
- * folding into another chunk (`experimentalMinChunkSize` below). ~0.3 KB gz less shared JS and ~0.5 KB less at startup (#2452).
+ * Marks our module-level scratch vectors, matrices and colours as free of side effects, which Rollup can't tell from three's
+ * constructors: unmarked, one keeps a small shared module (`bossLimbs`, `useSlipAway`) from folding under `experimentalMinChunkSize` (#2452).
  */
 function pureThreeMath(): Plugin {
   const scratch = /^((?:export )?const \w+ = )(?=new THREE\.(?:Vector[23]|Matrix[34]|Quaternion|Euler|Color|Box3|Raycaster)\()/gm
