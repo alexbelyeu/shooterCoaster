@@ -1,9 +1,16 @@
 import type { AmbienceKit } from '@/audio/arcade/ambience'
 import type { CueSet } from '@/audio/arcade/cues'
+import type { SynthCore } from '@/audio/scrim/synth'
 
 /** Level 8: the drum ensemble. The talking drum calls, log drums, tumba and congas answer with a shout; marimba. */
 export const cues = (kit: AmbienceKit): CueSet => {
   const { chord, run, note, major, hitDrum, playInstrument } = kit
+  /** Every drum together and a "HEY!". */
+  function everyone(S: SynthCore, out: AudioNode, t: number) {
+    hitDrum(S, out, 'tumba', t, 1)
+    hitDrum(S, out, 'conga', t, 1)
+    hitDrum(S, out, 'shout', t, 1)
+  }
   return {
     // The talking drum's call, bent down from the fifth, then the ensemble's answer and a "hey!".
     tell(S, out, t, b) {
@@ -27,6 +34,14 @@ export const cues = (kit: AmbienceKit): CueSet => {
       chord(S, out, 'marimba', t + b.beatS, b.beatS, b, [0, 2, 4, 7], 0, 1.2)
       hitDrum(S, out, 'shout', t + b.beatS, 1)
       for (let p = 4; p < 9; p++) hitDrum(S, out, 'shaker', t + p * pulse, 0.5)
+    },
+    // The talking drum rolls up, then every drum and a "HEY!" twice, the marimba's chord ringing.
+    showstopper(S, out, t, b) {
+      run(S, out, 'talkingdrum', t, b.beatS / 6, 0.12, b, [0, 0, 2, 2, 4], -1, 1)
+      for (const k of [1, 5 / 3]) {
+        everyone(S, out, t + b.beatS * k)
+        chord(S, out, 'marimba', t + b.beatS * k, b.beatS, b, [0, 2, 4, 7], 0, 1.2)
+      }
     },
     // The bell timeline over the bar's twelve pulses, a shaker on each, the marimba on the beats.
     lift(S, out, t, b) {
@@ -63,9 +78,7 @@ export const cues = (kit: AmbienceKit): CueSet => {
     // Every drum together and a "HEY!", the marimba running up the major key, the log drums on the triad.
     defeat(S, out, t, b) {
       const m = major(b)
-      hitDrum(S, out, 'tumba', t, 1)
-      hitDrum(S, out, 'conga', t, 1)
-      hitDrum(S, out, 'shout', t, 1)
+      everyone(S, out, t)
       run(S, out, 'marimba', t + 0.15, 0.06, 0.2, m, [0, 2, 4, 7, 9, 11, 14], 0, 0.9)
       for (const [i, deg] of [0, 2, 4].entries()) playInstrument(S, out, 'logdrum', t + 0.7 + i * 0.18, 0.3, note(m, deg, -1), 0.9)
       hitDrum(S, out, 'shout', t + 1.25, 0.8)

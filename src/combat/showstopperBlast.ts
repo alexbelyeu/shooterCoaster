@@ -4,10 +4,9 @@ import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { BOSS_DEFEAT_DEATH_STYLE, layer, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { FIREWORK_BURST_EVENT } from '@/effects/fireworkEvents'
 import { getCollisionTargets, processHit, type CollisionTarget } from './CollisionManager'
 import { CAMERA_TRAUMA_EVENT } from './screenShake.hot'
-import { BLAST_RADIUS, blastHits, inBlast } from './showstopper'
+import { BLAST_RADIUS, SHOWSTOPPER_FIRED_EVENT, blastHits, inBlast } from './showstopper'
 
 /** How far from the aim's point the bursts' sparks spread, world units: they are scaled to fill the blast on screen. */
 const SPREAD = 50
@@ -51,7 +50,7 @@ export function fireShowstopper(x: number, y: number, camera: THREE.Camera): boo
   const at = new THREE.Vector3(x, y, 0.5).unproject(camera).sub(camera.position).setLength(distance).add(camera.position)
   const scale = (distance * BLAST_RADIUS) / camera.projectionMatrix.elements[5] / SPREAD
   for (const burst of BURSTS) getExplosionPool()?.explode(at, scaleDeathStyle(burst, scale))
-  eventBus.emit(FIREWORK_BURST_EVENT)
+  eventBus.emit(SHOWSTOPPER_FIRED_EVENT)
   eventBus.emit(CAMERA_TRAUMA_EVENT, TRAUMA, TRAUMA_MS)
 
   // Not a shot: it counts for nothing in accuracy. A boss part that opens as another breaks isn't in `targets`, so it takes nothing.

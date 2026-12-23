@@ -5,8 +5,8 @@
  *   npm run build && npm run audio:render -- --music <title|level1..5|results-win|results-lose|<slot>.<theme>> [--seconds 30] [--seam]
  *     [--layers 0..3|ramp]  (the score's intensity layers, 0–3 held, or `ramp` up through them and down again)
  *   npm run audio:render -- --sfx-sheet [--level level1] [--kills | --tow | --cues]   (--kills: the world's guns, hit, combo tiers and every kill sound, its own sheet; --tow: the blimp tow's sounds, #1891;
- *     --cues: the world's wave tell, FRENZY sting and lift, boss arrival / hits / defeat, pickup and stars)
- *   npm run audio:render -- --mix level1 [--seconds 20] [--boss] [--theme <name>] [--kills-over-bed]   (--theme: a theme option in its slot's place, `?theme=`;
+ *     --cues: the world's wave tell, FRENZY sting and lift, Showstopper, boss arrival / hits / defeat, pickup and stars)
+ *   npm run audio:render -- --mix level1 [--seconds 20] [--boss] [--showstopper] [--theme <name>] [--kills-over-bed]   (--theme: a theme option in its slot's place, `?theme=`;
  *     --kills-over-bed: each kill measured against the music with the ride wind and level 3's Maelstrom roar, not the music alone)
  *   npm run audio:render -- --ride level1   (the ride's sounds: GO's launch whoosh, a chain lift, the drop's wind and rumble to top speed)
  *   npm run audio:render -- --ambience level2 [--seconds 30]   (the world's ambience bed and details alone, its loop seams marked, then gone with the results)
@@ -85,9 +85,11 @@ if (flag('music')) {
 } else if (flag('mix')) {
   // --boss: the boss arrives and falls mid-render, switching the score to its boss section and the sting (#598).
   const boss = argv.includes('--boss')
-  request = { kind: 'mix', level: flag('mix'), seconds: num('seconds') ?? (boss ? 30 : undefined), boss }
+  // --showstopper: one is loaded in FRENZY and fired into ten enemies, over the boss section (#2367).
+  const showstopper = argv.includes('--showstopper')
+  request = { kind: 'mix', level: flag('mix'), seconds: num('seconds') ?? (boss ? 30 : undefined), boss, showstopper }
   kind = 'mix'
-  defaultName = `${theme ? `theme-${flag('mix')}-${theme}-mix` : `mix-${flag('mix')}`}${boss ? '-boss' : ''}${killsOverBed ? '-bed' : ''}`
+  defaultName = `${theme ? `theme-${flag('mix')}-${theme}-mix` : `mix-${flag('mix')}`}${boss ? '-boss' : ''}${showstopper ? '-showstopper' : ''}${killsOverBed ? '-bed' : ''}`
 } else if (flag('ride')) {
   request = { kind: 'ride', level: flag('ride') }
   kind = 'sfx'
@@ -119,7 +121,7 @@ if (flag('music')) {
   kind = 'music'
   defaultName = `score-${chain === 'game' ? 'game' : original ? 'original' : 'port'}-${label}${seam ? '-seam' : sting ? '-sting' : ''}`
 } else {
-  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills | --tow | --cues] | --mix <level> [--boss] [--theme <name>] [--kills-over-bed] | --ride <level> | --ambience <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--chain game [--seam | --sting]] [--name n] [--out dir] [--seed n]')
+  console.error('usage: npm run audio:render -- --music <title|level1..level5|results-win|results-lose|<slot>.<theme>> [--seam] | --sfx-sheet [--level <id>] [--kills | --tow | --cues] | --mix <level> [--boss] [--showstopper] [--theme <name>] [--kills-over-bed] | --ride <level> | --ambience <level> | --launch <level> | --resume <level> [--unpaused] | --score <file|vendored:N> [--engine port|original] [--chain game [--seam | --sting]] [--name n] [--out dir] [--seed n]')
   process.exit(2)
 }
 const NAME = flag('name') ?? defaultName

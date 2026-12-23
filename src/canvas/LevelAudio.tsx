@@ -13,6 +13,7 @@ import { rushComplete, rushStages } from '@/levels/bossRush'
 import { isInRun, isLevelActive } from '@/store/startPhase'
 import { reportLoad } from '@/core/loadProgress'
 import { loadWorld } from '@/levels/environments/worlds'
+import { SHOWSTOPPER_FIRED_EVENT } from '@/combat/showstopper'
 import { FIREWORK_BURST_EVENT, FIREWORK_LAUNCH_EVENT } from '@/effects/fireworkEvents'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
 import { RESULTS_CUTS, resultsCut, type ResultsCut } from '@/audio/scores/resultsCut'
@@ -131,6 +132,7 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   [FROST_SMEAR_EVENT, onSnowSplat],
   [FIREWORK_LAUNCH_EVENT, onFireworkLaunch],
   [FIREWORK_BURST_EVENT, onFireworkBurst],
+  [SHOWSTOPPER_FIRED_EVENT, () => sfx().showstopper()],
   [BLIMP_GRAPPLE_EVENT, onGrapple],
   [BLIMP_HATCH_EVENT, onHatch],
   [BLIMP_SET_DOWN_EVENT, onSetDown],
@@ -138,7 +140,7 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   [BLIMP_CRASH_EVENT, onBlimpCrash],
 ]
 
-/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / firework / blimp tow sounds (the cable's strain while the car hangs on it), slow-mo and pause duck, music intensity, the world's ambience bed. */
+/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / firework / Showstopper / blimp tow sounds (the cable's strain while the car hangs on it), slow-mo and pause duck, music intensity, the world's ambience bed. */
 export default function LevelAudio() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const camera = useThree((s) => s.camera)
@@ -154,6 +156,7 @@ export default function LevelAudio() {
     const unfollow = useGameStore.subscribe((s, prev) => {
       if (s.runId !== prev.runId) onCable = false
       if (!isAudioReady()) return
+      if (s.showstopper && !prev.showstopper) sfx().showstopperLoaded()
       // A restart mid-boss takes the score back to its loop (from the pause menu: in place, before it resumes).
       if (s.runId !== prev.runId) withScrim((p) => p.playSection(level, 'main'))
       // Results → the next level: that level's own effect opens its score once its scene mounts (#236).

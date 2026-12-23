@@ -25,6 +25,15 @@ export const cues = (kit: AmbienceKit): CueSet => {
       playInstrument(S, out, 'vocoder', t + b.beatS, b.beatS * 0.35, note(b, 4, 0), 0.8)
       playInstrument(S, out, 'vocoder', t + b.beatS * 1.5, b.beatS * 0.6, note(b, 7, 0), 0.9)
     },
+    // The toms' fill down, then the synth brass and the cowbell on the gate.
+    showstopper(S, out, t, b) {
+      for (const [i, tom] of ['syntomhi', 'syntomhi', 'syntommid', 'syntomlo'].entries()) hitDrum(S, out, tom, t + (i * b.beatS) / 4, 1)
+      for (const at of [b.beatS, b.beatS * 1.5]) {
+        chord(S, out, 'synbrass', t + at, b.beatS * 0.4, major(b), [0, 2, 4, 7], 0, 1.3)
+        hitDrum(S, out, 'gatesnare', t + at, 1)
+        hitDrum(S, out, 'cowbell', t + at, 0.7)
+      }
+    },
     // The workout pocket: the slap bass's octaves on the sixteenths, claps on two and four, a cowbell on the offbeats.
     lift(S, out, t, b) {
       const step = b.beatS / 4
