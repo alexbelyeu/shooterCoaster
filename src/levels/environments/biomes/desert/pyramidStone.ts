@@ -13,14 +13,14 @@ export interface StoneBlock {
   size: readonly [number, number, number]
 }
 
-export function buildPyramidStone(blocks: readonly StoneBlock[]): THREE.BufferGeometry {
+export function buildPyramidStone(blocks: readonly StoneBlock[], courseHeight = COURSE): THREE.BufferGeometry {
   const rng = createRng(61)
   const pos: number[] = []
   const col: number[] = []
   const c = new THREE.Color()
   const v = new THREE.Vector3()
   for (const { pos: at, size: [w, h, d] } of blocks) {
-    const box = new THREE.BoxGeometry(w, h, d, Math.ceil(w / BLOCK), Math.ceil(h / COURSE), Math.ceil(d / BLOCK)).translate(...at)
+    const box = new THREE.BoxGeometry(w, h, d, Math.ceil(w / BLOCK), Math.ceil(h / courseHeight), Math.ceil(d / BLOCK)).translate(...at)
     const { position, normal } = box.attributes
     const index = box.index!
     // Six corners a block; the first two span its height.
@@ -28,7 +28,7 @@ export function buildPyramidStone(blocks: readonly StoneBlock[]): THREE.BufferGe
       const p = index.getX(i)
       if (i % 6 === 0) {
         const y = Math.min(position.getY(p), position.getY(index.getX(i + 1)))
-        const course = Math.round(y / COURSE) % 2
+        const course = Math.round(y / courseHeight) % 2
         c.copy(SOFT).lerp(HARD, (normal.getY(p) || course ? 0.82 : 0.35) + (rng() - 0.5) * 0.25)
       }
       v.fromBufferAttribute(position, p)

@@ -137,7 +137,7 @@ function flyingFish(count: number, weight: number): PacedWave {
  * from where the rider is as it arrives, so a second apart the shark would start a ride's second down the track). Spread 3,
  * not 0.5 (#2075): packed tighter, the burst's seven leapt in one aim circle from 19.5 s for five seconds (`challenge` bunching).
  */
-const FISH_SHOAL: PacedWave = { type: 'flyingFish', count: 7, waveLabel: 'Flying Fish!', shoal: { hunter: { ahead: 900, side: -470, up: 0 } }, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 3 }
+const FISH_SHOAL: PacedWave = { ...flyingFish(7, 1), waveLabel: 'Flying Fish!', shoal: { hunter: { ahead: 900, side: -470, up: 0 } }, formationSpread: 3 }
 
 /**
  * Level 4's waves (#937): nine snowmen (eight scouts, which hold the scene's draw calls at 10 s) every ~2 s, standing in lines across the rider's view at three times a line's
@@ -161,7 +161,7 @@ function withWavesAt(paced: PacedLevel, seconds: number[], wave: PacedWave): Pac
 
 /** `wave` with the paced roster's last one, at its second (after the paced waves, so they keep their seeded slots). */
 function withLastWave(paced: PacedLevel, wave: PacedWave): PacedLevel {
-  return withWavesAt(paced, [paced.enemies[paced.enemies.length - 1].spawnDelay!], wave)
+  return withWavesAt(paced, [paced.enemies.slice(-1)[0].spawnDelay!], wave)
 }
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
@@ -257,8 +257,9 @@ const LEVELS: LevelConfig[] = [
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
     ...withWavesAt(paceLevel({
       // Weights are seconds (45 over the wave span). Two scorpion packs so the straight run to the lift doesn't put all of
-      // them in view (#864: draws); Vs of nine up the lift hill (1, 4 and 7 s: a player shoots about two a second, so
-      // each is still up as the next arrives, and the last holds the sky to the crest, #1130); a small second pack on the
+      // them in view (#864: draws); up the lift hill, crows bursting off the avenue of colossi (`colossi.ts`, #2415), each
+      // ring's centre where the car sees a king's head: between the gate's pair (0 s), round the bowed king (2 s) and the last
+      // (4 s), each out before the car is past the one before; then a V of nine (7 s) holds the sky to the crest (#1130); a small second pack on the
       // sand before the door (9 s, in view over the drop: a big one is still there as the rider reaches the door, in line
       // with the passage), and three on the passage's floor in the dark at 12, 13 and 15 s (in the sun mirror's beam when the
       // rider has shot it on the drop, #1362), the first standing inside the
@@ -279,9 +280,10 @@ const LEVELS: LevelConfig[] = [
       waves: [
         // From the platform the pack is specks and wakes still under the sand, so four stand in front of the station (#2297).
         { type: 'scorpion', count: 5, waveLabel: 'Incoming!', formationSpread: 3.5, wakes: 4, weight: 0.01 },
-        { type: 'scorpion', count: 4, formation: 'line', formationOrigin: STATION_SCORPIONS, formationSpread: 2, weight: 0.99 },
-        { type: 'crow', count: 9, waveLabel: 'Over the Top!', formation: 'v', formationSpread: 3, weight: 3 },
-        { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 3 },
+        { type: 'scorpion', count: 4, formation: 'line', formationOrigin: STATION_SCORPIONS, formationSpread: 2, weight: 0.01 },
+        { type: 'crow', count: 4, formation: 'ring', formationOrigin: { ahead: 500, side: 0, up: 150 }, formationSpread: 0.5, weight: 2 },
+        { type: 'crow', count: 7, waveLabel: 'Over the Top!', formation: 'ring', formationOrigin: { ahead: 290, side: 80, up: 80 }, formationSpread: 0.7, weight: 2 },
+        { type: 'crow', count: 7, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 60 }, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, wakes: 3, weight: 3 },
         { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },

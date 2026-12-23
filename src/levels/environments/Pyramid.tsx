@@ -12,6 +12,7 @@ import {
 import { buildDotTexture } from './shared/lampGlow'
 import { useDispose } from './shared/useDispose'
 import { buildPassageRock, PASSAGE_RELIEF } from './biomes/desert/passageRock'
+import { COLOSSI, KING } from './biomes/desert/colossi'
 import { buildPyramidStone, createPyramidStoneMaterial, type StoneBlock } from './biomes/desert/pyramidStone'
 import { DARK_LIT } from '@/track/darkSection.hot'
 import { sceneSeconds } from '@/testing/e2eState'
@@ -35,7 +36,7 @@ const PASSAGE_ROCK = { dim: 0.6, lit: 1.5 } as const
 const TORCH_RADIUS = 10
 const TORCH_HEIGHT = 34
 
-/** Stepped sandstone pyramid with glowing hieroglyph panels and a spinning golden capstone. */
+/** Stepped sandstone pyramid with glowing hieroglyph panels and a spinning golden capstone, and the avenue of colossi up to it. */
 export default function Pyramid({ position = [800, 0, -600], yaw = 0, passage, lampGlow = 0 }: PyramidProps) {
   const capstoneRef = useRef<THREE.Mesh>(null)
 
@@ -87,6 +88,7 @@ export default function Pyramid({ position = [800, 0, -600], yaw = 0, passage, l
       rock: passage && buildPassageRock(PYRAMID_BASE_SIZE * PYRAMID_SHRINK ** passage.layer, passage.width, passage.height, passage.layer * PYRAMID_LAYER_HEIGHT, torches),
       rockMaterial: new THREE.MeshBasicMaterial({ vertexColors: true }),
       stone: buildPyramidStone(blocks),
+      king: buildPyramidStone(KING, 48),
       stoneMaterial: createPyramidStoneMaterial(lampGlow),
       glyphs: buildPyramidStone(glyphs),
       glyphMaterial: new THREE.MeshStandardMaterial({ color: '#ffaa00', emissive: '#ffaa00', toneMapped: false }),
@@ -122,6 +124,7 @@ export default function Pyramid({ position = [800, 0, -600], yaw = 0, passage, l
   return (
     <group position={position} rotation-y={yaw}>
       <mesh geometry={built.stone} material={built.stoneMaterial} />
+      <StaticInstances matrices={COLOSSI} geometry={built.king} material={built.stoneMaterial} />
       <mesh geometry={built.glyphs} material={built.glyphMaterial} />
 
       {built.rock && (

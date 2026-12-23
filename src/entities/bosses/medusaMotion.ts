@@ -111,8 +111,8 @@ export const SNAKE = {
  * a stage's last snake would hang past its edge until the run ends (#2315).
  */
 export const SNAKE_LEAN = {
-  /** A head further off the middle of the view than this (NDC, 1 its edge) leans in to it. */
-  within: 0.6,
+  /** A head further off the middle of the view than this (NDC, 1 its edge) leans in to it; well inside the central 0.6 the ride review counts, since a swaying head trails its lean (#2416). */
+  within: 0.45,
   /** The furthest a head leans, of its snake's length. */
   most: 2.1,
   /** The share of the way to the eye it comes for each NDC leant, so it passes in front of her face. */
