@@ -1,9 +1,9 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
+import { useFaceRider } from './useFaceRider'
+import { FleetMesh } from './useFleetSeat'
 import { useEnemyRandom } from './enemyRandom'
-import { setFlashMaterial } from './hitFlash'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { LAVA_SINK } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
@@ -15,8 +15,8 @@ import {
   absorbFeedHit, createFeedingGolem, golemDied, golemGlow, golemScale, golemWorth, joinGolems, leaveGolems, postGolem,
 } from './golemFeed.hot'
 import {
-  LAVA_GOLEM_BODY_GEO, LAVA_GOLEM_FED_GLOW, LAVA_GOLEM_FED_MATS, LAVA_GOLEM_FLARE_MAT, LAVA_GOLEM_GLOW, LAVA_GOLEM_HIP, LAVA_GOLEM_LEFT_ARM_GEO,
-  LAVA_GOLEM_LEG_GEO, LAVA_GOLEM_MAT, LAVA_GOLEM_RIGHT_ARM_GEO, LAVA_GOLEM_SHOULDER,
+  LAVA_GOLEM_BODY_FLEET, LAVA_GOLEM_FED_GLOW, LAVA_GOLEM_FED_MATS, LAVA_GOLEM_FLARE_MAT, LAVA_GOLEM_GLOW, LAVA_GOLEM_HIP,
+  LAVA_GOLEM_LEFT_ARM_FLEET, LAVA_GOLEM_LEG_FLEET, LAVA_GOLEM_MAT, LAVA_GOLEM_RIGHT_ARM_FLEET, LAVA_GOLEM_SHOULDER,
 } from './infernoEnemyAssets'
 
 /** Stride (radians of walk phase per game second: a step every half cycle), and the legs' and arms' swing (radians). */
@@ -29,17 +29,12 @@ const EMERGE = { depth: 14, seconds: 1 } as const
 const [HIP_X, HIP_Y, HIP_Z] = LAVA_GOLEM_HIP
 const [SHOULDER_X, SHOULDER_Y, SHOULDER_Z] = LAVA_GOLEM_SHOULDER
 
-/** On a hit its seams flare white-hot instead of the white flash. */
-const tagFlare = (o: THREE.Object3D) => {
-  if ((o as THREE.Mesh).isMesh) setFlashMaterial(o as THREE.Mesh, LAVA_GOLEM_FLARE_MAT)
-}
-
 /**
  * A hulking cracked-rock brute on legs (brief: docs/art/ENEMIES.md), turned to the rider: a slow, heavy two-step
  * walk, dropping onto each foot and leaning over it, arms swinging against the legs, its lava seams pulsing.
- * Five draw calls (body, two legs, two arms), one material and program. One left too long once seen sinks back into the
- * lava crust (`LAVA_SINK`, #1059); it wades up out of it when it appears (`EMERGE`). Fire imps feed it (#1611, `golemFeed.hot.ts`): each one swallowed makes it glow hotter,
- * grow and take one more hit, and its kill pays for every imp in it; each hit it takes on that stored heat cools it a step.
+ * All the unfed golems draw in four calls (`FleetMesh`); a fed or flared one's five parts draw themselves. It wades up out
+ * of the lava crust when it appears (`EMERGE`), and one left too long once seen sinks back into it (`LAVA_SINK`, #1059).
+ * Fire imps feed it (#1611, `golemFeed.hot.ts`): each one swallowed makes it glow hotter, grow and take one more hit, and its kill pays for every imp in it; each hit it takes on that stored heat cools it a step.
  */
 export default function LavaGolem(props: EnemyProps) {
   const { theta, moveSpeed, stepOffset } = useEnemyRandom(props.id, (rng) => {
@@ -56,7 +51,6 @@ export default function LavaGolem(props: EnemyProps) {
   const rightLegRef = useRef<THREE.Mesh>(null)
   const leftArmRef = useRef<THREE.Mesh>(null)
   const rightArmRef = useRef<THREE.Mesh>(null)
-  const camera = useThree((s) => s.camera)
   const heightFn = useContext(TerrainContext)
   const sink = useSlipAway(LAVA_SINK)
   const bornAt = useRef(-1)
@@ -124,26 +118,19 @@ export default function LavaGolem(props: EnemyProps) {
     [theta, moveSpeed, stepOffset, heightFn, sink, golem],
   )
 
-  // Again after a feed: a new size wraps the model in EnemyBase's scale group, which mounts it afresh.
-  useEffect(() => modelRef.current?.traverse(tagFlare), [feeds])
-
-  useFrame(() => {
-    const model = modelRef.current
-    const at = placeRef.current
-    if (!model || !at) return
-    model.rotation.y = Math.atan2(camera.position.x - at.position.x, camera.position.z - at.position.z)
-  })
+  useFaceRider(modelRef, { place: placeRef })
 
   const mat = heat > 0 ? LAVA_GOLEM_FED_MATS[heat - 1] : LAVA_GOLEM_MAT
+  const look = { material: mat, flash: LAVA_GOLEM_FLARE_MAT }
   return (
     <EnemyBase {...props} updatePosition={updatePosition} absorbHit={absorbHit} pointsAtHit={pointsAtHit} scale={(props.scale ?? 1) * golemScale(feeds)}>
       <group ref={modelRef} scale={[9, 9, 9]}>
         <group ref={rigRef}>
-          <mesh geometry={LAVA_GOLEM_BODY_GEO} material={mat} />
-          <mesh ref={leftLegRef} position={[-HIP_X, HIP_Y, HIP_Z]} geometry={LAVA_GOLEM_LEG_GEO} material={mat} />
-          <mesh ref={rightLegRef} position={[HIP_X, HIP_Y, HIP_Z]} geometry={LAVA_GOLEM_LEG_GEO} material={mat} />
-          <mesh ref={leftArmRef} position={[-SHOULDER_X, SHOULDER_Y, SHOULDER_Z]} geometry={LAVA_GOLEM_LEFT_ARM_GEO} material={mat} />
-          <mesh ref={rightArmRef} position={[SHOULDER_X, SHOULDER_Y, SHOULDER_Z]} geometry={LAVA_GOLEM_RIGHT_ARM_GEO} material={mat} />
+          <FleetMesh fleet={LAVA_GOLEM_BODY_FLEET} {...look} />
+          <FleetMesh ref={leftLegRef} position={[-HIP_X, HIP_Y, HIP_Z]} fleet={LAVA_GOLEM_LEG_FLEET} {...look} />
+          <FleetMesh ref={rightLegRef} position={[HIP_X, HIP_Y, HIP_Z]} fleet={LAVA_GOLEM_LEG_FLEET} {...look} />
+          <FleetMesh ref={leftArmRef} position={[-SHOULDER_X, SHOULDER_Y, SHOULDER_Z]} fleet={LAVA_GOLEM_LEFT_ARM_FLEET} {...look} />
+          <FleetMesh ref={rightArmRef} position={[SHOULDER_X, SHOULDER_Y, SHOULDER_Z]} fleet={LAVA_GOLEM_RIGHT_ARM_FLEET} {...look} />
         </group>
       </group>
     </EnemyBase>
