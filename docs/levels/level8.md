@@ -23,6 +23,8 @@ of 140, bunching p90 3). #1183 is already on the pacing and challenge numbers; t
   are.
 - **2–12 s, the lift.** Toucan Vs, a ring, FRENZY at 8 s: well fed (4–8 targets), but it is level 1's rings and level 2's
   crow Vs up a lift, in toucan colours. The temple is a shape on the horizon.
+  *Since #2421 the lift climbs up through a strangler fig, two trunks and three storeys of leaves
+  (`stranglerFig.ts`; before and after in `level8-first-climb-before-after.jpg`).*
 - **14–18 s, the drop and the cut.** "Temple Run!" spirals into the trees: at 14 s nothing is shootable and 12–19 toucans
   are hidden behind the canopy. The snapjaws in the cut (16–18 s) are the level's best idea, a plant that rears at the car,
   but they sink back unscored like every level's slip-away (`SNAPJAW_SINK`, beside `SAND_BURROW`, `SNOW_SINK`,

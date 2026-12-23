@@ -59,10 +59,9 @@ function ruinWallsGeometry(): THREE.BufferGeometry {
       const top = height * (0.9 + 0.1 * rng()) + BURY
       const courses = Math.ceil(top / COURSE)
       const stack = new THREE.BoxGeometry(w + 2, top, DEPTH, 1, courses, 1)
-      const shade = rng() < 0.5 ? 0 : 1
       const paint = (_x: number, y: number) => {
         if (y > top / 2 - 6) return MOSS
-        return (Math.floor((y + top / 2) / COURSE) + shade) % 2 ? STONE : STONE_DARK
+        return Math.floor((y + top / 2) / COURSE) % 2 ? STONE : STONE_DARK
       }
       const at = pose([w * (k + 0.5), top / 2 - BURY, -DEPTH / 2 + (rng() - 0.5) * 4])
       parts.push(paintedAt(stack, paint, basis.clone().multiply(at)))

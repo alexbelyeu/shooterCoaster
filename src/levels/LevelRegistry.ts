@@ -698,7 +698,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
       ],
       boss: 'templeGuardian',
-    }), [34, 35, 36, 37, 38], HELIX_TOUCANS), [50, 55], FIGHT_RIGHT), [45, 53, 57], FIGHT_LEFT),
+    }), [34, 35, 36, 37, 38], HELIX_TOUCANS), [50, 55], FIGHT_RIGHT), [46, 53, 57], FIGHT_LEFT),
     starThresholds: STAR_SHARES,
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
