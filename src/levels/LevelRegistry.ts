@@ -218,28 +218,30 @@ const LEVELS: LevelConfig[] = [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
         // Near and low, so at GO big balloons hang beside and under the wave's sign, not behind it (#2297).
         { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 600, side: 0, up: 10 }, formationSpread: 1.6, weight: 4 },
-        // Up the lift hill (5–12 s), a ring every few seconds of the slow climb (a wave's later groups are a lift's length
-        // apart): up in the sky it looks at, either side of the lift so its rails hide none of them.
-        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: LIFT_RINGS, weight: 5 },
-        { type: 'balloon', count: 15, formation: 'ring', formationOrigin: LIFT_RINGS, weight: 4 },
+        // Up the lift hill, a ring at 4, 7 and 10 s: up in the sky it looks at, either side of the lift so its rails hide none
+        // of them. Each flies in before the last is popped; the 10 s one is placed for the view over the top (#2412).
+        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: LIFT_RINGS, weight: 3 },
+        { type: 'balloon', count: 10, formation: 'ring', formationOrigin: LIFT_RINGS, weight: 3 },
+        { type: 'balloon', count: 9, formation: 'ring', formationOrigin: LIFT_RINGS, weight: 3 },
         // Then Vs spread wide (#1059): a ring seen edge-on down the track, or rings lined up behind each other, stacked
         // balloons in one aim circle. More balloons than the model player can pop before they slip away (`BALLOON_FLIGHT`),
         // and the last waves split so a few Vs are in view at a time, not the whole finale.
         // Eight of them hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
-        { type: 'balloon', count: 18, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
+        { type: 'balloon', count: 12, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
         // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
         { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
-        { type: 'balloon', count: 16, formation: 'v', formationSpread: 4, weight: 5 },
-        { type: 'balloonAnimal', count: 5, formation: 'v', formationSpread: 4, weight: 3 },
-        // At 26 and 29 s (#2175): the first is in view as the Barker calls at 27 s, the second before the first is popped.
-        // The second's spread 5: at 3.5 it met the 32 s V and the spill four in one aim circle (bunching p90 3).
-        { type: 'balloon', count: 16, waveLabel: "Keep 'Em Coming!", formation: 'v', formationOrigin: FINAL_VS, formationSpread: 3.5, weight: 3 },
-        { type: 'balloon', count: 16, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 5, weight: 3 },
+        { type: 'balloon', count: 14, formation: 'v', formationSpread: 4, weight: 4 },
+        { type: 'balloonAnimal', count: 5, formation: 'v', formationSpread: 4, weight: 4 },
+        // At 26 and 28 s (#2175): the first is in view as the Barker calls at 27 s, the second before the first is popped.
+        // The second's spread 5: at 3.5 it met the waves after it four in one aim circle (bunching p90 3).
+        { type: 'balloon', count: 12, waveLabel: "Keep 'Em Coming!", formation: 'v', formationOrigin: FINAL_VS, formationSpread: 3.5, weight: 2 },
+        { type: 'balloon', count: 13, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 5, weight: 3 },
         // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
-        // flung from wherever it has got to at 33 s. A second spill wave before it slowed the pacing player's boss kill to 19.5 s
-        // (the tow phase left the blimp unframed 55 s on, level1's pacing gate): a plain V stands in its place.
-        { type: 'balloon', count: 8, weight: 1 },
-        { type: 'balloon', count: 8, spill: true, weight: 12 },
+        // flung from wherever it has got to at 31 s. A second spill wave slowed the pacing player's boss kill to 19.5 s (the
+        // tow phase left the blimp unframed 55 s on, level1's pacing gate): plain Vs follow instead, three of them (over 18
+        // balloons) spread along the 7 s to the boss, so a phone has one in view up to the tell (#2412).
+        { type: 'balloon', count: 8, spill: true, weight: 2 },
+        { type: 'balloon', count: 19, formation: 'v', formationSpread: 4, weight: 12 },
       ],
       boss: 'goldenBlimp',
     }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),

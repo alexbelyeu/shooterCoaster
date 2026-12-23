@@ -1,0 +1,2 @@
+- `src/levels/environments/`: level 1's far fairground past the first hill's top (#2412) is a `RIDES` entry in `themePark/parkSpec.ts` with a `yaw` (a wheel that faces the rider; a ride with a `yaw` stays off `PATH_RIDES`) and 14 tents at the end of `themePark/layout.ts` `planScatter`, placed without the seeded draws so the rest of the park keeps its places.
+- `src/levels/LevelRegistry.ts`: level 1's lift rings come at 4, 7 and 10 s, the Runaway Wheel's spill at 31 s and three Vs at 33 s (#2412).
