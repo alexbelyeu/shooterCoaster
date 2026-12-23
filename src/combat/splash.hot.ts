@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { CollisionTarget } from './CollisionManager'
 import { addShotLink } from './projectiles/shotLinks.hot'
 import { blastHits } from './showstopper'
-import type { WeaponType } from './weapons/weaponTypes'
+import type { Shot, WeaponType } from './weapons/weaponTypes'
 
 /** A target on screen, in half screen heights from its middle; `r` its radius there. */
 export interface ScreenSpot {
@@ -13,6 +13,9 @@ export interface ScreenSpot {
   /** World units ahead of the camera. */
   depth: number
 }
+
+/** How far off the first target's level (or its plumb line) a `row` (or a `column`) still touches, in half screen heights. */
+const BAND = 0.1
 
 const _p = new THREE.Vector3()
 const _from: ScreenSpot = { x: 0, y: 0, r: 0, depth: 0 }
@@ -37,15 +40,18 @@ export function spreads(target: CollisionTarget, weapon: WeaponType): boolean {
   return !!weapon.shot?.reach && blastHits(target) > 0
 }
 
-/** The unhit target nearest `from` on screen within `reach`, at most twice as far off or as near (a speck on the horizon isn't beside it): never a boss's weak point (one pull, one hit), nor what a blast spares. */
-function nearest(targets: readonly CollisionTarget[], from: ScreenSpot, reach: number, camera: THREE.Camera): CollisionTarget | null {
+/** The unhit target nearest `from` on screen within the shot's reach, at most twice as far off or as near (a speck on the horizon isn't beside it): never a boss's weak point (one pull, one hit), nor what a blast spares. */
+function nearest(targets: readonly CollisionTarget[], from: ScreenSpot, { kind, reach = 0 }: Shot, camera: THREE.Camera): CollisionTarget | null {
   let best: CollisionTarget | null = null
   let bestGap = reach
   for (let i = 0; i < targets.length; i++) {
     const t = targets[i]
     if (t.hitThisFrame || t.weakPoint || blastHits(t) === 0 || !screenSpot(t, camera, _spot)) continue
     if (Math.abs(Math.log2(_spot.depth / from.depth)) > 1) continue
-    const gap = Math.hypot(_spot.x - from.x, _spot.y - from.y) - _spot.r
+    const dx = Math.abs(_spot.x - from.x)
+    const dy = Math.abs(_spot.y - from.y)
+    if ((kind === 'row' ? dy : kind === 'column' ? dx : 0) > BAND + _spot.r) continue
+    const gap = Math.hypot(dx, dy) - _spot.r
     if (gap <= bestGap) {
       best = t
       bestGap = gap
@@ -65,7 +71,7 @@ export function splashHits(targets: readonly CollisionTarget[], camera: THREE.Ca
     if (!shot?.reach || !shot.targets || !screenSpot(first, camera, _from)) continue
     let from = first
     for (let n = 0; n < shot.targets; n++) {
-      const next = nearest(targets, _from, shot.reach, camera)
+      const next = nearest(targets, _from, shot, camera)
       if (!next) break
       next.hitThisFrame = true
       next.firstHitThisFrame = false

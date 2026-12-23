@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, collideSegment, hasHit, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet, iceMet, nearestIceOnSegment, type IceCandidate, type PierceState,
+  BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, collideSegment, hitWidthOn, hasHit, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet, iceMet, nearestIceOnSegment, type IceCandidate, type PierceState,
 } from './bulletMotion.hot'
 
 /** Simulate `seconds` of flight at a fixed frame rate; return the distance covered. */
@@ -184,6 +184,13 @@ describe('collideSegment', () => {
     const near = [aside(target('enemy', -100)), aside(target('climber', -200, 'bystander')), aside(target('ring', -200, 'pickup')), { ...aside(target('boss', -300)), weakPoint: true as const }]
     const wide = { ...bullet(16), hitTargets: new Array<T | null>(16).fill(null), weapon: { hitWidth: 2 } }
     expect(hits(wide, near).order).toEqual(['enemy'])
+  })
+
+  it('judges a wide shot by its own lane on an enemy, by the target alone on anything else (#2425)', () => {
+    expect(hitWidthOn({}, { hitWidth: 2.5 })).toBe(2.5)
+    expect(hitWidthOn({}, undefined)).toBe(1)
+    expect(hitWidthOn({ kind: 'pickup' }, { hitWidth: 2.5 })).toBe(1)
+    expect(hitWidthOn({ weakPoint: true }, { hitWidth: 2.5 })).toBe(1)
   })
 
   it('skips targets already hit, and ids outside the e2e prefix', () => {

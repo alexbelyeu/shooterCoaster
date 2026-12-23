@@ -53,7 +53,7 @@ export default function EchoPings() {
         const along = _to.subVectors(target.getPosition(), origin).dot(direction)
         if (along > 0 && along < best && _to.lengthSq() - along * along <= target.radiusSq) best = along
       }
-      _at.copy(direction).multiplyScalar(best).add(origin)
+      _ray.ray.at(best, _at)
       if (emitPing(ECHO_PINGS, _at.x, _at.y, _at.z, gameTime())) sfx().echoPing()
     }
     eventBus.on('weapon:fire', onFire)
