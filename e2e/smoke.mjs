@@ -108,6 +108,7 @@ import { FLICKER_PROBE, flickerGate, flickerProblems, flickerSummary, sceneFlick
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
+import { boxesTouch, showstopperHudProblems } from './showstopperHud.mjs'
 import { copyProblems, watchAnswer } from './shareAnswer.mjs'
 import { runStep } from './runStep.mjs'
 import { loadStallCheck } from './loadStall.mjs'
@@ -591,6 +592,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   // check proper is the sweep's fixed aims, game time frozen, under the widest live meter (5x, two digits).
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
   problems.push(...(await weaponAimSweepProblems(page, 'desktop', COMBO_WIDEST_PRIME)))
+  if (id === 'level1') problems.push(...(await showstopperHudProblems(page, 'desktop', [[960, 540], [1280, 720]], { stamp: true })).problems)
   // 4:3 (#1083): the row between the meter and the mute button is too short for the full-size gun.
   const desktopViewport = page.viewportSize()
   await page.setViewportSize({ width: 1024, height: 768 })
@@ -1459,9 +1461,6 @@ async function worldShareProblems(page, id, rank) {
   return problems
 }
 
-/** Local leaderboard (#40): a run seeded to place at `rank` takes initials by keyboard (R and S are letters there) and persists them. */
-const boxesTouch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
-
 /** Wide, short and narrow screens the row being signed must fit on (#2362). */
 const ENTRY_VIEWPORTS = [[1280, 720], [1920, 1080], [844, 390], [390, 844], [360, 740]]
 
@@ -1501,6 +1500,7 @@ async function entryRowProblems(page) {
   return problems
 }
 
+/** Local leaderboard (#40): a run seeded to place at `rank` takes initials by keyboard (R and S are letters there) and persists them. */
 async function leaderboardEntryProblems(page, id, rank, online, score) {
   const problems = []
   const read = () => page.evaluate((lid) => {
@@ -6165,6 +6165,7 @@ async function runMobile(browser, base) {
   const portrait = await hudLayoutProblems(page, 'portrait 390x844')
   problems.push(...portrait.problems)
   problems.push(...(await longChainProblems(page)))
+  problems.push(...(await showstopperHudProblems(page, 'phone', [[390, 844], [360, 740], [844, 390], [667, 375]])).problems)
   problems.push(...(await weaponAimSweepProblems(page, 'portrait 390x844')))
 
   await page.setViewportSize({ width: 844, height: 390 })

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { bindings, keyLabel, padLabel } from '@/input/bindings'
 import { pullShowstopper } from '@/input/showstopperTrigger'
 import { padConnected } from '@/input/gamepadInput'
 import { useGameStore } from '@/store/useGameStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { touchFirst } from '@/ui/touchFirst'
+import { watchShowstopperHint } from './showstopperHint'
 
 function howTo(): string {
   if (touchFirst()) return 'You’ve earned a Showstopper! Tap the rocket.'
@@ -13,18 +14,15 @@ function howTo(): string {
 
 /**
  * The loaded Showstopper (#2353), a painted rocket by the combo meter; on touch it is the button that fires it, by the
- * thumb. The first one ever comes with a line on how to fire it.
+ * thumb. A line on how to fire it hangs over it until the player has had time to read it once (`showstopperHint.ts`).
  */
 export default function Showstopper() {
   const loaded = useGameStore((s) => s.showstopper)
-  const [hint, setHint] = useState(false)
+  const hint = useSettingsStore((s) => !s.showstopperHintSeen)
 
   useEffect(() => {
-    if (!loaded || useSettingsStore.getState().showstopperHintSeen) return
-    useSettingsStore.setState({ showstopperHintSeen: true })
-    setHint(true)
-    return () => setHint(false)
-  }, [loaded])
+    if (loaded && hint) return watchShowstopperHint()
+  }, [loaded, hint])
 
   if (!loaded) return null
   return (
@@ -35,7 +33,7 @@ export default function Showstopper() {
         </svg>
       </button>
       {hint && (
-        <div className="hud-bystander-hint hud-showstopper-hint" role="status">
+        <div className="hud-showstopper-hint" role="status">
           {howTo()}
         </div>
       )}

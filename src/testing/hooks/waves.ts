@@ -26,6 +26,8 @@ declare module '../e2eHook' {
     waveEvents: { kind: 'incoming' | 'announce'; label: string; ms: number; levelTime: number | null; due: number | null; lastTick: number | null }[]
     /** The wave names on screen now, fading ones included: the full-size `card` (the newest when two overlap) and the small `line`; null when none. */
     waveCards: () => { card: string | null; line: string | null }
+    /** Hang a wave card with this name, as a wave's arrival does. */
+    announceWave: (label: string) => void
     /**
      * Enemies whose centre is inside the view frustum, largest first, with screen
      * position (CSS px, origin top-left) and projected silhouette size in px.
@@ -88,6 +90,7 @@ export default defineHook({
       runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], drakeCatches: [...runTally.drakeCatches], scoreBy: Object.fromEntries(Object.entries({ ...runTally.scoreBy, 'kills mid-pop': runTally.midPop }).map(([k, v]) => [k, Math.round(v)])), squads: squadTally() }),
       spawnDigest: () => spawnDigest,
       nextWave: () => waveProbe?.() ?? null,
+      announceWave: (label) => eventBus.emit('wave:announce', label),
       rideLevelTime: () => rideLevelTime(waveProbe?.()?.levelTime, e2eLevelTime),
       waveTellSeconds: WAVE_TELL_SECONDS,
       waveEvents: [],
