@@ -27,7 +27,7 @@ const SLOT_JITTER = 0.6
 export const MIN_PICKUPS = 2
 export const MAX_PICKUPS = 4
 
-/** One per slot of the span, in config order, the last the world's own gun (#2411) if it has one; the layout rng is seeded from the level id. */
+/** One per slot of the span, in config order, the second the world's own gun (#2411) if it has one (level 1's last floats over the Hall of Mirrors' roof, unseen); the layout rng is seeded from the level id. */
 export function placePickups(
   levelId: string,
   ids: readonly SharedGunId[] = PICKUP_WEAPONS,
@@ -43,7 +43,7 @@ export function placePickups(
   for (let i = 0; i < n; i++) {
     const t = from + slot * (i + 0.5 + (rng() - 0.5) * SLOT_JITTER)
     const p = pointAt(t)
-    spots.push({ id: gun && i === n - 1 ? gun : ids[i], t, position: { x: p.x, y: p.y + PICKUP_HEIGHT * trackScale, z: p.z } })
+    spots.push({ id: gun && i === 1 ? gun : ids[i], t, position: { x: p.x, y: p.y + PICKUP_HEIGHT * trackScale, z: p.z } })
   }
   return spots
 }

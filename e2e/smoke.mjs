@@ -3797,7 +3797,7 @@ async function pickupCheck(page) {
   let pickups = await api(() => window.__SC_TEST__.pickups())
   const result = { count: pickups.length, ids: pickups.map((p) => p.id), lead: null, px: null }
   if (pickups.length < min || pickups.length > max) problems.push(`${pickups.length} pickups (want ${min}–${max})`)
-  if (result.ids.at(-1) !== gun) problems.push(`the last pickup is ${result.ids.at(-1)} (want the world's own ${gun})`)
+  if (result.ids[1] !== gun) problems.push(`the second pickup is ${result.ids[1]} (want the world's own ${gun})`)
   const first = pickups[0]
   let target = null
   if (first) {

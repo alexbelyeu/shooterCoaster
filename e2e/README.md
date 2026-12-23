@@ -221,7 +221,7 @@ the level timer (`holdLevelTime`, put back as it found it), so `level9-boss-down
 Every boss must fit its fight window (#452: the boss arrives at 40 s of the 60 s run): the game seconds it moved before
 each phase was on screen plus every weak point's hp at 2 hits a second must be ≤ 20 s (`fight` on the summary line), or
 the check's `fightSeconds` when its level brings the boss earlier (level3's Kraken at 38 s: 22 s; `bossChecks.test.ts` holds it to `bossAt`).
-When level1 is in the run, a `pickup` step checks its 2–4 weapon pickups (`pickups()`, the last the world's own gun, #2411), parks the coaster behind the first
+When level1 is in the run, a `pickup` step checks its 2–4 weapon pickups (`pickups()`, the second the world's own gun, #2411), parks the coaster behind the first
 (spread) with time frozen and shoots it with a real bullet: `weaponState()` must report the spread gun, the next pull must
 count 3 shots and draw 3 bullets, and `level1-pickup.png` holds the tinted tracer with the `.hud-weapon` badge clear of the HUD;
 the pickup must hold through a pause, expire on game time, and a restart must bring back the blaster and every pickup.

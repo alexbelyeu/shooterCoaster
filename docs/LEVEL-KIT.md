@@ -26,7 +26,7 @@ without them is a level that isn't finished.
 | The **hero landmark(s)** and set-piece (Pyramid, Volcano, the gym's Starr and Flame) | **Placement**: where a wave lands, from the camera's look direction at activation (#451, `spawnPlacement.ts`); trackside / water / wall bands per enemy (`ENEMY_PLACEMENT`) |
 | **Enemy designs** (brief in `docs/art/ENEMIES.md`) and their death style and kill sound | **Enemy motion patterns**: fly, walk, swim, surface, climb (`climbMotion.ts`, #453) are shared modules an enemy picks |
 | **The Showstopper's look** (`World.showstopper`, #2366): a figure of its own in `effects/worldDeathStyles/<world>.ts`, nameable from the blast alone | **What it hits**, its size and its input (`combat/showstopper.ts`) |
-| **The prize gun** (`World.gun`, #2411): which gun only this world hands out, and its `biomes/<world>/gun.ts` (name, colour, icon, the shot's numbers) | **How it hits**: the three shots (`burst`, `chain`, `line`), what they spare and the drawn links; its ring (the ride's last); worlds without one keep the three shared rings |
+| **The prize gun** (`World.gun`, #2411): which gun only this world hands out, and its `biomes/<world>/gun.ts` (name, colour, icon, the shot's numbers) | **How it hits**: the three shots (`burst`, `chain`, `line`), what they spare and the drawn links; its ring (the ride's second); worlds without one keep the three shared rings |
 | **Bosses** (spec + choreography) | **Boss framework** (weak points, phases, retract, projectiles, tell, HUD): `bossModel.ts` |
 | **Music** (its own row in the sound bible's world table, #1430) | **Score slot, key table, layers lint** |
 | A world's **props** (what a cactus, a hold, a lamppost looks like) | **Scatter**: seeded placement off the track and its towers (`trackClearance.ts`, `StaticInstances`) |
@@ -169,7 +169,7 @@ brief writes its level's planned row; the PR that ships an idea moves its term t
 once the brief's ideas are all built, `none`). The ten briefs were reconciled on 2 Dec 2026 (#1360): see the end of
 the section.
 
-Common to every level, so in no cell: GO's station launch, the 60 s run, the golden target (#1304), the pickups (the last ring
+Common to every level, so in no cell: GO's station launch, the 60 s run, the golden target (#1304), the pickups (the second ring
 is the world's own gun where it has one, #2411), and a
 boss that arrives on a tell with weak points that shut between windows (#1059).
 

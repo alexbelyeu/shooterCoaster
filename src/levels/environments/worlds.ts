@@ -66,7 +66,7 @@ export interface World {
   railShader?: <T extends THREE.Material>(material: T) => T
   /** What its Showstopper looks like (#2366): a pool slot per layer, drawn by `ParticleExplosion`. What it hits is the same everywhere. */
   showstopper: readonly DeathLayer[]
-  /** The prize gun only it hands out (#2411), in the ring of its rides' last pickup; `loadWorld` puts it in `WEAPONS`. */
+  /** The prize gun only it hands out (#2411), in the ring of its rides' second pickup; `loadWorld` puts it in `WEAPONS`. */
   gun?: WorldGun
   /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */
   ambience: WorldAmbienceDraw
