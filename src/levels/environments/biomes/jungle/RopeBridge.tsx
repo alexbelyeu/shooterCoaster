@@ -9,6 +9,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { e2eBridge, e2eLevelTime, isE2E } from '@/testing/e2eState'
 import type { Vec3 } from '@/utils/vec3'
 import type { MechanicProps } from '@/levels/levelMechanics'
+import { useDispose } from '../../shared/useDispose'
 import { BRIDGE_WOOD } from './jungleProps'
 import {
   ANCHOR_ROPES, ROPE_BRIDGE, SWING, deckPoint, deckSlope, restPose, ropeWrap, swingBridge,
@@ -78,9 +79,10 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
   const glinted = useRef(-1)
 
   const assets = useMemo(
-    () => ({ box: new THREE.BoxGeometry(1, 1, 1), material: new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }) }),
+    () => ({ box: new THREE.BoxGeometry(), material: new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }) }),
     [],
   )
+  useDispose(assets)
   // Before the first frame draws, so the material compiles once, with its instance colours.
   useLayoutEffect(() => {
     const mesh = parts.current
@@ -92,16 +94,8 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
         mesh.setColorAt(i, color)
       }
     }
-    return () => {
-      assets.box.dispose()
-      assets.material.dispose()
-    }
   }, [assets])
-  const wrapAt = useMemo(() => SIDES.map((side) => {
-    const p = new THREE.Vector3()
-    ropeWrap(side, p)
-    return p
-  }), [])
+  const wrapAt = useMemo(() => SIDES.map((side) => ropeWrap(side, new THREE.Vector3())), [])
 
   const pose = useRef(restPose()).current
 
@@ -194,7 +188,7 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
     }
     for (let i = 0; i < SIDES.length; i++) {
       deckPoint(pose, 0, SIDES[i], RAIL, _b)
-      setSegment(mesh, TIE + i, ropeWrap(SIDES[i], _a), _b, cut.current[i])
+      setSegment(mesh, TIE + i, wrapAt[i], _b, cut.current[i])
       // A cut wrap is gone with its rope.
       _o.position.copy(wrapAt[i])
       _o.rotation.set(0, 0, 0)

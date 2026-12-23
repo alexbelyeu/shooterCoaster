@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '../../shared/types'
 import { createRng } from '@/utils/rng'
@@ -6,6 +6,7 @@ import { scatterPositions } from '../../shared/scatter'
 import { roundCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
+import { useDispose } from '../../shared/useDispose'
 import { scatterNearTrack } from '../../shared/trackScatter'
 import { VOLCANO, VOLCANO_SITE } from '../../volcanoGeometry'
 import { createCalderaTerrainMaterial } from './lakeLight'
@@ -22,7 +23,7 @@ export default function VolcanicDecorations({ heightFn, groundFn, track }: Biome
     poolGeo: new THREE.CircleGeometry(1, 24).scale(1, 0.8, 1).rotateX(-Math.PI / 2),
     poolMat: new THREE.MeshBasicMaterial({ color: '#e63000', transparent: true, opacity: 0.85 }),
   }), [])
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  useDispose(assets)
 
   const shards = useMemo(() => {
     const rng = createRng(2510)

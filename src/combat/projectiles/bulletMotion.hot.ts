@@ -159,11 +159,16 @@ export interface SegmentTarget {
 
 /** What the collision pass reads of a bullet: the segment it swept this frame and its pierce state. */
 export interface SegmentBullet<T> extends PierceState<T> {
-  /** A `line` shot (#2411) goes through a whole boss but takes one weak point. */
-  readonly weapon?: { readonly hitWidth?: number; readonly shot?: { readonly kind: string } }
+  /** A world's gun (#2411), the one with a `shot`, takes one boss weak point at most, however many targets it goes through. */
+  readonly weapon?: { readonly hitWidth?: number; readonly shot?: { readonly kind: string; readonly ice?: true } }
   readonly prev: Vec3Like
   readonly position: Vec3Like
   readonly hitScale: number
+}
+
+/** How much wider than its own hit radius a target is to this gun: only a plain enemy is. */
+export function hitWidthOn(target: Pick<SegmentTarget, 'kind' | 'weakPoint'>, weapon: { readonly hitWidth?: number } | undefined): number {
+  return target.kind || target.weakPoint ? 1 : (weapon?.hitWidth ?? 1)
 }
 
 /**
@@ -173,9 +178,9 @@ export interface SegmentBullet<T> extends PierceState<T> {
  * can read the bullet's earlier hits) and must set `hitThisFrame`. `only` (the e2e hook) skips ids without that prefix.
  * Flash Freeze (#1381), when `iceStands`: the nearest ice statue the segment crosses takes the shot, piercing or not;
  * nothing behind it is hit. A statue another bullet hit this frame still stands in the way: it shatters once, but stops
- * both. A test's `only` bullet passes through ice, which isn't the target it names.
+ * both. A test's `only` bullet passes through ice, which isn't the target it names. To an `ice` shot (#2425) a statue is a target like any other.
  * A bystander (#1391) or shield (#1889) the segment crosses is hit only if nothing else is: a shot at a pest beside a climber
- * hits the pest, one at the Golden Blimp's gas cell past its shut hatch hits the cell.
+ * hits the pest, one at the Golden Blimp's gas cell past its shut hatch hits the cell. A world's gun never hits a bystander (#2425).
  * Returns true when the bullet is spent.
  */
 export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<T>>(
@@ -188,24 +193,24 @@ export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<
   const a = bullet.prev
   const b = bullet.position
   const scaleSq = bullet.hitScale * bullet.hitScale
-  const width = bullet.weapon?.hitWidth ?? 1
-  const iceIndex = iceStands && only === null ? nearestIceOnSegment(a.x, a.y, a.z, b.x, b.y, b.z, targets, bullet.hitScale, 2) : -1
+  const shot = bullet.weapon?.shot
+  const iceIndex = iceStands && !shot?.ice && only === null ? nearestIceOnSegment(a.x, a.y, a.z, b.x, b.y, b.z, targets, bullet.hitScale, 2) : -1
   const iceAt = iceIndex >= 0 ? iceMet.at : 2
   let spared = -1
   for (let pass = 0; pass < 2; pass++) {
     const decoys = pass === 1
     for (let t = 0; t < targets.length; t++) {
       const target = targets[t]
-      if (target.kind === 'statue' || (target.kind === 'decoy') !== decoys) continue
+      if ((target.kind === 'statue' && !shot?.ice) || (target.kind === 'decoy') !== decoys) continue
       if (target.hitThisFrame || hasHit(bullet, target)) continue
-      if (target.weakPoint && bullet.weapon?.shot?.kind === 'line' && !noCountedHit(bullet, isWeakPoint)) continue
+      if (target.weakPoint && shot && !noCountedHit(bullet, isWeakPoint)) continue
       if (only !== null && !target.id.startsWith(only)) continue
       const c = target.getPosition()
-      const widthSq = target.kind || target.weakPoint ? 1 : width * width
-      const at = segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, target.radiusSq * scaleSq * widthSq)
+      const width = hitWidthOn(target, bullet.weapon)
+      const at = segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, target.radiusSq * scaleSq * width * width)
       if (at < 0 || at > iceAt) continue
       if (target.kind === 'bystander' || target.kind === 'shield') {
-        spared = t
+        if (!shot || target.kind === 'shield') spared = t
         continue
       }
       onHit(target, bullet)

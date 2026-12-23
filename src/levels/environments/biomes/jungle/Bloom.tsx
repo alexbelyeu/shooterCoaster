@@ -49,7 +49,7 @@ export default function Bloom({
       geometry: bloomGeometry(bloomArches(track, groundFn, span), bloomFlowers(track, groundFn, span)),
     }
   }, [track, groundFn, span])
-  useDispose(a.geometry, a.material)
+  useDispose(a)
 
   const shafts = useMemo(() => {
     if (night) return null
@@ -58,19 +58,14 @@ export default function Bloom({
       material: new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, opacity: 0 }),
     }
   }, [night, track, groundFn, span, atmosphere])
-  useEffect(() => () => {
-    shafts?.geometry.dispose()
-    shafts?.material.dispose()
-  }, [shafts])
+  useDispose(shafts)
 
   const flies = useMemo(() => {
     if (!night) return null
     const dot = buildDotTexture()
     return { dot, geometry: fireflyGeometry(naveFireflies(track, groundFn, span)), material: createFireflyMaterial(dot, NAVE_FLY_SIZE) }
   }, [night, track, groundFn, span])
-  useEffect(() => () => {
-    if (flies) Object.values(flies).forEach((r) => r.dispose())
-  }, [flies])
+  useDispose(flies)
   const { particleScale } = useQualityProfile()
   useEffect(() => {
     if (flies) flies.geometry.setDrawRange(0, fireflyCount(flies.geometry.getAttribute('position').count, isCoarsePointer, particleScale))

@@ -17,6 +17,7 @@ import { VOLCANO_SITE } from '../../volcanoGeometry'
 import { CONE_FLOOD, volcanoBaseY } from './volcanoShared'
 import { INFERNO_TOWER, PLUG, PLUG_AXIS, SEAM_COUNT, UNCORKED_LABEL, coneEntryT, dropFloorT, plugBlow, plugCentre, seamPoints, seamsOpen, type Uncorked } from './plug'
 import { feedbackSeconds, sceneSeconds } from '@/testing/e2eState'
+import { useDispose } from '../../shared/useDispose'
 
 const seamId = (i: number) => `volcano-seam-${i}`
 
@@ -108,17 +109,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
     }),
     [],
   )
-  useEffect(
-    () => () => {
-      assets.dome.dispose()
-      assets.crust.dispose()
-      assets.slit.dispose()
-      assets.slitMaterials.forEach((m) => m.dispose())
-      assets.vent.dispose()
-      assets.ventMaterial.dispose()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   useEffect(() => {
     const s = state.current

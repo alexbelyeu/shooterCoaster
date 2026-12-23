@@ -36,7 +36,7 @@ export function postFoot(side: number, out: Vec3): Vec3 {
 }
 
 /** The frayed wrap round a post, the rope's end the shot cuts: two thirds of the way up it. */
-export function ropeWrap(side: number, out: Vec3): Vec3 {
+export function ropeWrap<T extends Vec3>(side: number, out: T): T {
   postFoot(side, out)
   out.y += ROPE_BRIDGE.postHeight * 0.65
   return out

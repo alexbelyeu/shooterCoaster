@@ -11,12 +11,14 @@ import { ARCTIC_ENEMY_WARMUP } from '@/entities/enemies/arcticEnemyAssets'
 import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { YETI_WARMUP } from '@/entities/bosses/yetiAssets'
 import { ambience } from './ambience'
+import { gun } from './gun'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/arctic'
 
 /** The arctic world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
   showstopper,
+  gun,
   biome: arctic,
   enemies: { snowman: Snowman, snowmanScout: SnowmanScout, snowmanBrute: SnowmanBrute, skua: Skua },
   bosses: { yeti: Yeti },

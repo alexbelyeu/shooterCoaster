@@ -9,13 +9,14 @@ import { SCORE_VALUES } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { getCollisionTargets, processFlaggedHits, registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from './CollisionManager'
 import { splashHits, spreads } from './splash.hot'
-import { gun as liveWire } from '@/levels/environments/biomes/city/gun'
-import { gun as confetti } from '@/levels/environments/biomes/themePark/gun'
+import { collideSegment, type SegmentTarget } from './projectiles/bulletMotion.hot'
+import { WORLD_GUNS } from '@/testing/worldGuns'
 import { WEAPONS, type WorldGunId } from './weapons/weaponTypes'
 import { addWorldGun } from './weapons/worldGun'
 
-addWorldGun(confetti)
-addWorldGun(liveWire)
+const GUNS = Object.values(WORLD_GUNS)
+GUNS.forEach(addWorldGun)
+const SPREADING = GUNS.filter((g) => g.shot.reach).map((g) => g.id)
 
 // zustand's persist wants window.localStorage; a bare in-memory one is enough here.
 vi.hoisted(() => {
@@ -34,9 +35,10 @@ camera.updateMatrixWorld()
 
 let hit: string[] = []
 
-/** A target `across` half screen heights right of the middle of the view, `depth` units ahead. */
-function target(id: string, across: number, extra: Partial<TargetSpec> = {}, depth = 200) {
-  const at = new THREE.Vector3((across * depth) / camera.projectionMatrix.elements[5], 0, -depth)
+/** A target `across` half screen heights right (and `up` above) of the middle of the view, `depth` units ahead. */
+function target(id: string, across: number, extra: Partial<TargetSpec> = {}, depth = 200, up = 0) {
+  const halfHeight = depth / camera.projectionMatrix.elements[5]
+  const at = new THREE.Vector3(across * halfHeight, up * halfHeight, -depth)
   registerCollisionTarget({
     id, getPosition: () => at, radiusSq: 1,
     onHit: () => {
@@ -93,7 +95,81 @@ describe('a chain', () => {
   })
 })
 
-describe.each(['confetti', 'liveWire'] as const)('%s', (gun) => {
+describe('a row and a column', () => {
+  beforeEach(() => {
+    target('a', 0)
+    target('left', -1)
+    target('right', 1.2)
+    target('above', 0.05, {}, 200, 0.7)
+    target('below', 0, {}, 200, -0.6)
+    target('corner', 0.5, {}, 200, 0.5)
+  })
+
+  it('takes what is level with the target hit', () => {
+    expect(shoot('sidewinder', 'a')).toEqual(['a', 'left', 'right'])
+  })
+
+  it('takes what is straight above and below it', () => {
+    expect(shoot('chalkLine', 'a')).toEqual(['a', 'above', 'below'])
+  })
+})
+
+describe('the three other chains', () => {
+  it('Wildfire crosses a dense pack but not a gap the Live Wire jumps', () => {
+    for (let i = 0; i < 12; i++) target(`t${i}`, i * 0.12)
+    expect(shoot('wildfire', 't0')).toHaveLength(10)
+    target('lone', -0.7)
+    expect(shoot('wildfire', 'lone')).toEqual(['lone'])
+    expect(shoot('liveWire', 'lone')).toHaveLength(5)
+  })
+
+  it('the Canary goes on to the nearest two, however far across the screen', () => {
+    target('a', -1.6)
+    target('b', 1.6)
+    target('c', 0, {}, 200, 0.9)
+    target('d', 1.7)
+    expect(shoot('canary', 'a')).toEqual(['a', 'b', 'c'])
+  })
+
+  it('the Twin Fang takes one beside what it bites', () => {
+    target('a', 0)
+    target('b', 0.2)
+    target('c', 0.4)
+    expect(shoot('twinFang', 'a')).toEqual(['a', 'b'])
+  })
+})
+
+describe.each(GUNS.map((g) => g.id))('a bullet of the %s', (gun) => {
+  /** One bullet's hits along a line down the middle of `targets`, 100 units apart. */
+  function fly(targets: { id: string; kind?: string; weakPoint?: true }[]): string[] {
+    const order: string[] = []
+    const line = targets.map((t, i) => ({ ...t, radiusSq: 100, hitThisFrame: false, getPosition: () => ({ x: 0, y: 0, z: -100 * (i + 1) }) }))
+    const bullet = {
+      prev: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: -1000 }, hitScale: 1, weapon: WEAPONS[gun],
+      pierce: WEAPONS[gun].pierce, hitCount: 0, hitTargets: new Array<SegmentTarget | null>(16).fill(null),
+    }
+    collideSegment(bullet, line, null, (t) => {
+      t.hitThisFrame = true
+      order.push(t.id)
+    }, true)
+    return order
+  }
+
+  it('takes one hit off a boss, however many weak points it crosses', () => {
+    expect(fly([{ id: 'boss:1', weakPoint: true }, { id: 'boss:2', weakPoint: true }, { id: 'boss:3', weakPoint: true }])).toEqual(['boss:1'])
+  })
+
+  it('never hits a climber, even one shot at', () => {
+    expect(fly([{ id: 'climber', kind: 'bystander' }])).toEqual([])
+    expect(fly([{ id: 'climber', kind: 'bystander' }, { id: 'pest' }])).toEqual(['pest'])
+  })
+
+  it('is stopped by an ice statue, unless it is the Snowball, which smashes it and rolls on', () => {
+    expect(fly([{ id: 'ice', kind: 'statue' }, { id: 'penguin' }])).toEqual(gun === 'snowball' ? ['ice', 'penguin'] : ['ice'])
+  })
+})
+
+describe.each(SPREADING)('%s', (gun) => {
   it('leaves alone what a Showstopper does, and every weak point but the one shot', () => {
     target('a', 0)
     for (const kind of ['bystander', 'decoy', 'shield', 'pickup', 'switch', 'prop'] as const) target(kind, 0.05, { kind } as Partial<TargetSpec>)
