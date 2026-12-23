@@ -39,7 +39,7 @@ export interface WeaponType {
   tracerWidth: number
   /** The pickup and its HUD badge. */
   uiColor: string
-  /** A world's gun's (`worldGun.ts`); the shared ones are drawn in `WeaponBadge`. */
+  /** The badge's stroked path, in a 24 × 24 box. */
   icon?: string
 }
 
@@ -56,23 +56,23 @@ export const WEAPONS = {
   spread: {
     id: 'spread', label: 'Spread', fireIntervalMs: 60, spread: { count: 3, angleDeg: 4 }, pierce: 1, sound: 'spread',
     duration: PICKUP_DURATION_S, tracerColor: [1, 0.78, 0.1], muzzleColor: [1, 0.7, 0.05], tracerWidth: 1.2,
-    uiColor: '#ffc21f',
+    uiColor: '#ffc21f', icon: 'M12 20V5M12 20 5 7M12 20l7-13',
   },
   rapid: {
     id: 'rapid', label: 'Rapid', fireIntervalMs: 30, spread: { count: 1, angleDeg: 0 }, pierce: 1, sound: 'rapid',
     duration: PICKUP_DURATION_S, tracerColor: [0.15, 0.85, 1], muzzleColor: [0.2, 0.75, 1], tracerWidth: 0.8,
-    uiColor: '#3ee3ff',
+    uiColor: '#3ee3ff', icon: 'M6 18l6-6-6-6M12 18l6-6-6-6',
   },
   piercing: {
     id: 'piercing', label: 'Piercing', fireIntervalMs: 60, spread: { count: 1, angleDeg: 0 }, pierce: 3, sound: 'piercing',
     duration: PICKUP_DURATION_S, tracerColor: [1, 0.25, 0.85], muzzleColor: [1, 0.3, 0.9], tracerWidth: 1.8,
-    uiColor: '#ff52dc',
+    uiColor: '#ff52dc', icon: 'M5.8 12a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 1 0-6.4 0M12.8 12a3.2 3.2 0 1 0 6.4 0 3.2 3.2 0 1 0-6.4 0M2 12h20l-3.5-3.5M22 12l-3.5 3.5',
   },
 } as unknown as Record<WeaponId, WeaponType>
 
 export const PICKUP_WEAPONS: readonly SharedGunId[] = ['spread', 'rapid', 'piercing']
 
-/** The run's pickup: `until` is game time (`core/gameClock.ts`), so a pause holds it. */
+/** The run's pickup: `until` is game time (`core/gameClock.ts`), so a pause holds it; `Infinity` for a daily's house gun (#2417). */
 export interface WeaponState {
   id: PickupWeaponId | null
   until: number

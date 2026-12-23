@@ -4,6 +4,8 @@ import { getAllLevels } from '@/levels/LevelRegistry'
 import { formatRushTime } from '@/levels/bossRush'
 import type { BiomeType } from '@/types/level'
 import { dailyKey, dailyLevel, msUntilNextUtcDay } from '@/levels/daily'
+import { dailyMode } from '@/levels/dailyRules'
+import { buildDailyCard, type DailyCard } from './dailyCard'
 import { biomeTheme } from '@/ui/theme'
 import { FairBoard, FairMedal, FairStar, FairStars } from '@/ui/Fair'
 import { levelMedals } from '@/levels/medals'
@@ -15,7 +17,6 @@ import LevelPostcard from './LevelPostcard'
 import { buildPrizeShelf, shelfLine, type PrizeShelf } from './prizeShelf'
 import {
   STARS_PER_LEVEL,
-  buildDailyCard,
   buildRushCard,
   buildTourCard,
   buildLevelCards,
@@ -28,7 +29,6 @@ import {
   wallColumns,
   withPreviewWorlds,
   worldStill,
-  type DailyCard,
   type RushCard,
   type TourCard,
   type LevelCard,
@@ -155,7 +155,7 @@ export default function LevelSelectScreen() {
     if (i === dailyIndex) {
       // Today's key at the tap, not the card's: the screen may have been open since before midnight UTC.
       const dateKey = dailyKey(new Date())
-      launch('daily', () => startRun(dailyLevel(dateKey), { mode: { mode: 'daily', dateKey } }))
+      launch('daily', () => startRun(dailyLevel(dateKey), { mode: dailyMode(dateKey) }))
       return
     }
     if (i === rushIndex) {
@@ -398,6 +398,7 @@ interface TicketButtonProps {
 function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: TicketButtonProps & { card: DailyCard }) {
   const date = dateFmt.format(new Date())
   const best = card.bestScore > 0 ? `Best today ${fmt.format(card.bestScore)}` : 'Not played yet'
+  const desc = card.rule ? `${card.levelName}. House rule: ${card.rule}` : `${card.levelName}, the same ride for everyone today`
   const streak = card.streak > 0 ? `${card.streak}-day streak` : null
   return (
     <button
@@ -407,7 +408,7 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
       data-daily={card.dateKey}
       tabIndex={focused ? 0 : -1}
       title={rolloverHint(card.dateKey)}
-      aria-label={`Daily Run, ${date}: ${card.levelName}. ${best}${streak ? `, ${streak}` : ''}`}
+      aria-label={`Daily Run, ${date}: ${desc}. ${best}${streak ? `, ${streak}` : ''}`}
       onFocus={onFocus}
       onClick={onClick}
     >
@@ -418,7 +419,7 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
         </span>
         <LevelPostcard biome={card.biome} still={worldStill(card.levelId)} />
         <span className="level-card-body">
-          <span className="level-card-desc">{card.levelName}, the same ride for everyone today</span>
+          <span className="level-card-desc">{desc}</span>
           <span className="level-card-meta">
             <span className="level-card-best">{best}</span>
             {streak && <span className="level-card-streak">{streak}</span>}
