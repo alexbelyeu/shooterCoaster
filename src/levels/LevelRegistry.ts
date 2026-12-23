@@ -103,17 +103,13 @@ function jellyfishLine(count: number, formationSpread: number, side: 1 | -1 = 1,
   return { type: 'jellyfish', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
 }
 
-/** Jellyfish hanging in the wreck's ribs up level 3's first lift (#2413): a column up the rails on one side, over the rider's head. */
-function wreckJellies(side: number): PacedWave {
-  return { ...jellyfishLine(3, 1.2), formation: 'column', formationOrigin: { ahead: 200, side, up: 24 } }
-}
-
 /**
- * Jellyfish the Kraken drags under with the car (#2422): a pair strung down the rails, `up` over them, on the right, clear of
- * its eye on the left. Two a wave: three drew so many of a phone rider's shots that the eye was out of view before it fell.
+ * Jellyfish in a column down the rails on one side, `up` over them: by default hanging in the wreck's ribs up level 3's first lift
+ * (#2413), over the rider's head. The Kraken drags pairs under with the car (#2422), on the right, clear of its eye on the left:
+ * threes drew so many of a phone rider's shots that the eye was out of view before it fell.
  */
-function draggedJellies(ahead: number, up: number, formationSpread = 4): PacedWave {
-  return { ...jellyfishLine(2, formationSpread), formation: 'column', formationOrigin: { ahead, side: 50, up } }
+function jellyColumn(side: number, ahead = 200, up = 24, count = 3, formationSpread = 1.2): PacedWave {
+  return { ...jellyfishLine(count, formationSpread), formation: 'column', formationOrigin: { ahead, side, up } }
 }
 
 /**
@@ -162,14 +158,9 @@ function snowmen(type: EnemyType, waveLabel?: string, count = 9): PacedWave {
  * level 2's crows over the Giant Scorpion's slalom), or timed to a set-piece (#1369: level 1's balloons in the Hall of Mirrors). Not a `Roster` field, to keep `paceLevel` out of the startup JS budget's way; their seconds
  * are checked in LevelRegistry.test.ts.
  */
-function withWavesAt(paced: PacedLevel, seconds: number[], wave: PacedWave): PacedLevel {
-  for (const spawnDelay of seconds) paced.enemies.push({ ...wave, spawnDelay })
+function withWavesAt(paced: PacedLevel, ...waves: [seconds: number[], wave: PacedWave][]): PacedLevel {
+  for (const [seconds, wave] of waves) for (const spawnDelay of seconds) paced.enemies.push({ ...wave, spawnDelay })
   return paced
-}
-
-/** `wave` with the paced roster's last one, at its second (after the paced waves, so they keep their seeded slots). */
-function withLastWave(paced: PacedLevel, wave: PacedWave): PacedLevel {
-  return withWavesAt(paced, [paced.enemies.slice(-1)[0].spawnDelay!], wave)
 }
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
@@ -193,9 +184,9 @@ const STARE_DUST = 4
  */
 const STARE_RAT_LOOK = { scale: 3, formationSpread: 1.5 }
 const STARE_WAVES = [
-  { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin: { ahead: 780, side: -420, up: 0 }, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK },
-  { type: 'dustBunny', count: STARE_DUST, formation: 'line', formationOrigin: { ahead: 500, side: 0, up: -50 }, releasedBy: STONE_GAZE.event, scale: 1.6, formationSpread: 1.8 },
-] satisfies PacedWave[]
+  [[41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin: { ahead: 780, side: -420, up: 0 }, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK }],
+  [[41], { type: 'dustBunny', count: STARE_DUST, formation: 'line', formationOrigin: { ahead: 500, side: 0, up: -50 }, releasedBy: STONE_GAZE.event, scale: 1.6, formationSpread: 1.8 }],
+] satisfies [number[], PacedWave][]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -246,7 +237,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'balloon', count: 19, formation: 'v', formationSpread: 4, weight: 12 },
       ],
       boss: 'goldenBlimp',
-    }), [TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }),
+    }), [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }]),
     starThresholds: STAR_SHARES,
     environment: {
       hasTrees: true,
@@ -308,7 +299,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'giantScorpion',
       bossAt: 34,
-    }), [37, 40, 42, 45, 47], { type: 'crow', count: 5, formation: 'v', formationSpread: 5, weight: 1 }),
+    }), [[37, 40, 42, 45, 47], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }]),
     starThresholds: STAR_SHARES,
     environment: {},
     // The haboob (#1363) rolls in ahead of the sandstorm wave; the dune slip (#1364) buries its `slip` wave's scorpions.
@@ -328,7 +319,7 @@ const LEVELS: LevelConfig[] = [
     nextLevel: 'level4',
     jellyCharge: true,
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
-    ...withWavesAt(withWavesAt(paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         // Up the lift and down the drop (0–10 s; up the lift they hang in the wreck's ribs, #2413, then lie on the sea over the crest), the sharks
         // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
@@ -344,7 +335,7 @@ const LEVELS: LevelConfig[] = [
         // The waves end by ~32 s and the last jelly line is out at ~29 s, after the last sharks so one is still up out of the arch (#2413), so the sea is clear for the Kraken at 38 s: a jelly
         // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
         // Fish with the first jellies, out in front of the station: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
-        { ...wreckJellies(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), formationOrigin: { ahead: 450, side: 0, up: 0 }, formationSpread: 2 }, wreckJellies(34), wreckJellies(-34), wreckJellies(34),
+        { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), formationOrigin: { ahead: 450, side: 0, up: 0 }, formationSpread: 2 }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), FISH_SHOAL,
         jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
@@ -354,7 +345,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'kraken',
       bossAt: 38,
       // Two pairs over the sea, then one under it, below the rails as they climb out, where the rider looks from 47 s to 50 s.
-    }), [41, 44], draggedJellies(400, 10)), [45], draggedJellies(340, -44, 1)),
+    }), [[41, 44], jellyColumn(50, 400, 10, 2, 4)], [[45], jellyColumn(50, 340, -44, 2, 1)]),
     starThresholds: STAR_SHARES,
     environment: { hasWater: true },
     mechanics: {
@@ -390,7 +381,7 @@ const LEVELS: LevelConfig[] = [
     // brutes. The shelf break (#1384): at the airtime crest the ice shelf cracks into floes and black water for the rest of the run.
     mechanics: { mammoth: true, shelfBreak: true },
     // The ride kit's (#866, `arcticTrack.ts`).
-    ...withWavesAt(withLastWave(paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
         // wheeling in front of the chain lift (#1060), scouts to the crest, snowmen thawing out of the ice cave's walls, skuas out of it,
@@ -430,8 +421,8 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'yeti',
     }),
-    // Throws allies (#1609): snowmen among the brutes, for them to hurl at the car (`bruteThrow.hot.ts`).
-    { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }), YETI_SKUAS_AT, YETI_SKUAS),
+    // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
+    [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [YETI_SKUAS_AT, YETI_SKUAS]),
     starThresholds: STAR_SHARES,
     // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
     combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
@@ -563,7 +554,7 @@ const LEVELS: LevelConfig[] = [
     // Alaska beside the climbing car (23 s) and the pack.
     // Her stare lets `STARE_WAVES` loose as her eyes open (#1892): the stone catches them where they land, one hit each. They wait
     // from her fight's first second.
-    ...STARE_WAVES.reduce<PacedLevel>((paced, wave) => withWavesAt(paced, [41], wave), paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
@@ -583,7 +574,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'medusa',
       branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
-    })),
+    }), ...STARE_WAVES),
     starThresholds: STAR_SHARES,
     environment: {},
   },
@@ -617,7 +608,7 @@ const LEVELS: LevelConfig[] = [
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them:
     // rings of nine and a longer Street March once Alex found it easier than the others (#1734, #1753), and escorts in the fight.
     // paceLevel reads the weights as shares of `waveSpan`; they sum to it (45 s), so each is the seconds to the next wave.
-    ...withWavesAt(STRAGGLERS.reduce((paced, [at, wave]) => withWavesAt(paced, at, wave), paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 1, formationSpread: 4, repairCrew: 1 },
@@ -644,7 +635,7 @@ const LEVELS: LevelConfig[] = [
         { ...NEAR_RING, weight: 12, count: 2 },
       ],
       boss: 'helicopter',
-    })), ESCORTS_AT, ESCORT_RING),
+    }), ...STRAGGLERS, [ESCORTS_AT, ESCORT_RING]),
     starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
@@ -684,7 +675,7 @@ const LEVELS: LevelConfig[] = [
     // for when its glyphs are shut: more take the rider's hits off it.
     // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
     // rails ahead, each hatches three temple spiders unless it is shot in the air.
-    ...withWavesAt(withWavesAt(withWavesAt(withWavesAt(paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         // Half the first flock near, in the sky either side of the wave's sign: the trees hide most of a V from the platform (#2297).
         { type: 'toucan', count: 6, waveLabel: 'Toucans!', formation: 'line', formationOrigin: { ahead: 460, side: 0, up: 130 }, formationSpread: 1.8, weight: 0.01 },
@@ -709,7 +700,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
       ],
       boss: 'templeGuardian',
-    }), [34, 35, 36, 37, 38], HELIX_TOUCANS), [45, 47], FIGHT_PAIR), [50, 55], FIGHT_RIGHT), [53, 57], FIGHT_LEFT),
+    }), [[34, 35, 36, 37, 38], HELIX_TOUCANS], [[45, 47], FIGHT_PAIR], [[50, 55], FIGHT_RIGHT], [[53, 57], FIGHT_LEFT]),
     starThresholds: STAR_SHARES,
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
@@ -758,7 +749,7 @@ const LEVELS: LevelConfig[] = [
         { ...SKY_MANTAS, weight: 12 },
       ],
       boss: 'stormRoc',
-    }), [44], { type: 'kiteRaider', count: 2, formation: 'v', formationSpread: 4, releasedBy: 'fortress:launch', weight: 1 }),
+    }), [[44], { type: 'kiteRaider', count: 2, formation: 'v', formationSpread: 4, releasedBy: 'fortress:launch' }]),
     // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
     // the storm in the cloud deck (16–17 s) or the Kite Fortress's fight.
     crosswind: [
@@ -798,7 +789,7 @@ const LEVELS: LevelConfig[] = [
     // under the drift's sets ahead as the car runs it (9 and 15 s, the second on free sets past the first's, #1636; at 11 and 15 s, before it kept off them, their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
     // The ride into the Wyrm (#2290): a ring at 35 s, then a flock its tell drives out of the roof (`COLONY_FLEES`), near enough
     // that the car is past them by its first window, where any left would take the shots meant for its crystals.
-    ...withWavesAt(withWavesAt(withWavesAt(withWavesAt(paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
@@ -832,9 +823,9 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 12, echo: true },
       ],
       boss: 'mineWyrm',
-    }), [41, 47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, weight: 1, echo: true }), ROOSTS_AT, { type: 'bat', count: 6, roost: true }),
-      [35], { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, weight: 1, echo: true }),
-      [36], { type: 'bat', count: 5, formation: 'ring', formationSpread: 2, formationOrigin: { ahead: 420, side: 0, up: 40 }, releasedBy: 'wyrm:stirs', weight: 1, echo: true }),
+    }), [[41, 47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
+      [[35], { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, echo: true }],
+      [[36], { type: 'bat', count: 5, formation: 'ring', formationSpread: 2, formationOrigin: { ahead: 420, side: 0, up: 40 }, releasedBy: 'wyrm:stirs', echo: true }]),
     starThresholds: STAR_SHARES,
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
     environment: { hasTrees: false, hasWater: false },
