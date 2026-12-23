@@ -48,6 +48,8 @@ describe('popupClimb', () => {
     const card = { offsetWidth: 270, offsetTop: 200, offsetHeight: 80 }
     expect(popupClimb({ screenX: 400, screenY: 120 }, 844, [card])).toEqual({ startY: 120, endY: 60 })
     expect(popupClimb({ screenX: 400, screenY: 240 }, 844, [card]).endY).toBeGreaterThan(280)
+    // A trick's points would hang behind the card (#2459).
+    expect(popupClimb({ screenX: 400, screenY: 150, trick: 30 }, 844, [card]).endY).toBeGreaterThan(280)
   })
 
   it('leaves one off the top of the screen where it is', () => {

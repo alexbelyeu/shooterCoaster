@@ -33,9 +33,9 @@ const BOARD_GAP = 12
 /** A board hung top centre (the Barker's, the boss's, a wave's card), as laid out: its drop on the hook doesn't count. */
 export type TopBoard = Pick<HTMLElement, 'offsetWidth' | 'offsetTop' | 'offsetHeight'>
 
-/** The tops a popup climbs between, stopping under any of `boards` it would cross; one above a board climbs on from it. One off the top of the screen stays there. */
+/** The tops a popup climbs between, stopping under any of `boards` it would cross; one above a board climbs on from it (a trick's is taller: its call, its points and the multiplier). One off the top of the screen stays there. */
 export function popupClimb(
-  { screenX, screenY, hit }: { screenX: number; screenY: number; hit?: boolean },
+  { screenX, screenY, hit, trick }: { screenX: number; screenY: number; hit?: boolean; trick?: number },
   frameWidth: number,
   boards: Iterable<TopBoard>,
 ): { startY: number; endY: number } {
@@ -43,7 +43,7 @@ export function popupClimb(
   if (screenY > 0)
     for (const { offsetWidth, offsetTop, offsetHeight } of boards) {
       const left = (frameWidth - offsetWidth) / 2
-      if (screenY + HIT_POPUP.height > offsetTop && screenX < left + offsetWidth && screenX + (hit ? HIT_POPUP.width : POPUP_WIDTH) > left) endY = Math.max(endY, offsetTop + offsetHeight + BOARD_GAP)
+      if (screenY + (trick ? TRICK_POPUP.height : 0) + HIT_POPUP.height > offsetTop && screenX < left + offsetWidth && screenX + (hit ? HIT_POPUP.width : POPUP_WIDTH) > left) endY = Math.max(endY, offsetTop + offsetHeight + BOARD_GAP)
     }
   return { startY: Math.max(screenY, endY), endY }
 }

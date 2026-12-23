@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LAST_CHANCE_S, LONG_SHOT_DEPTH, TRICKS, TRICK_GAP_S, trickFor, type TrickView } from './trickShots'
+import { LAST_CHANCE_S, LONG_SHOT_DEPTH, SAME_TRICK_GAP_S, TRICKS, TRICK_GAP_S, trickFor, type TrickView } from './trickShots'
 
 /** A near target on no way out of the view: no trick. */
 const PLAIN: TrickView = { depth: 300, leavesIn: Infinity }
@@ -44,10 +44,17 @@ describe('trickFor', () => {
   it('leaves a gap between two calls of over a second, and starts over with the clock on a new run', () => {
     expect(TRICK_GAP_S).toBeGreaterThan(1)
     expect(call(FAR)).toBe('Long Shot!')
-    expect(trickFor(FAR, ++pull, now + TRICK_GAP_S - 0.01)).toBeNull()
-    expect(trickFor(FAR, ++pull, now + TRICK_GAP_S)).toBe('Long Shot!')
+    expect(trickFor(FAR, ++pull, now + SAME_TRICK_GAP_S - 0.01)).toBeNull()
+    expect(trickFor(FAR, ++pull, now + SAME_TRICK_GAP_S)).toBe('Long Shot!')
     now = 0
     expect(trickFor(FAR, ++pull, now)).toBe('Long Shot!')
+  })
+
+  it('calls another trick sooner than the same one again', () => {
+    expect(call(FAR)).toBe('Long Shot!')
+    expect(trickFor(LEAVING, ++pull, now + TRICK_GAP_S - 0.01)).toBeNull()
+    expect(trickFor(FAR, ++pull, now + TRICK_GAP_S)).toBeNull()
+    expect(trickFor(LEAVING, ++pull, now + TRICK_GAP_S)).toBe('Last Chance!')
   })
 
   it('has calls of three words at most', () => {

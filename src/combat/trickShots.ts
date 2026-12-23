@@ -28,9 +28,12 @@ export const LONG_SHOT_DEPTH = 650
 /** Game seconds of view left, at most, for a Last Chance. */
 export const LAST_CHANCE_S = 1
 /** Game seconds from one trick to the next: each call is read before the next, and tricks stay a treat on top of the chain. */
-export const TRICK_GAP_S = 5
+export const TRICK_GAP_S = 4
+/** The same trick again waits longer, so the commonest on a level leaves room for the others. */
+export const SAME_TRICK_GAP_S = 6
 
 let lastAt = -Infinity
+let lastCall: string | null = null
 let lastPull: number | null = null
 
 /**
@@ -41,12 +44,14 @@ export function trickFor(view: TrickView, pull: number | null, now: number): str
   if (pull === null) return null
   const again = pull === lastPull
   lastPull = pull
-  // A new run's clock starts over.
-  if (now >= lastAt && now - lastAt < TRICK_GAP_S) return null
   const trick = again ? TRICKS.twoForOne
     : view.leavesIn <= LAST_CHANCE_S ? TRICKS.lastChance
     : view.depth >= LONG_SHOT_DEPTH ? TRICKS.longShot
     : null
-  if (trick) lastAt = now
+  const gap = trick === lastCall ? SAME_TRICK_GAP_S : TRICK_GAP_S
+  // A clock behind the last call's is a new run's.
+  if (!trick || (now >= lastAt && now - lastAt < gap)) return null
+  lastAt = now
+  lastCall = trick
   return trick
 }
