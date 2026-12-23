@@ -15,7 +15,7 @@ import { BLIMP_PRIZE, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import * as THREE from 'three'
 import { type E2EBossStage, e2eBoss, e2eFreeze, e2eGolemFeeds, e2eJellies, e2eLevelTime, e2eMirrors, enemyRegistry, isBossId } from '../e2eState'
-import { type SightCounts, type SightTarget, type SightVerdict, collectOccluders, countSight, drawnCentre, judgeTarget, largestCluster } from '../lineOfSight'
+import { type SightCounts, type SightOccluders, type SightTarget, type SightVerdict, countSight, drawnCentre, judgeTarget, largestCluster, sightOccluders } from '../lineOfSight'
 import { _v, isBonus, isLive, isMounted, probe, modelPlayer } from './shared'
 import { defineHook } from './defineHook'
 
@@ -103,13 +103,16 @@ SEA_SURFACE.position.y = WATER_Y
 SEA_SURFACE.updateMatrixWorld()
 const _eye = new THREE.Vector3()
 
-/** `collectOccluders`, with the sea's surface while the rider is under it on a level with a sea. */
-function occludersFor(scene: THREE.Object3D, cam: THREE.Camera, skip: ReadonlySet<THREE.Object3D>): THREE.Mesh[] {
-  const occluders = collectOccluders(scene, cam, skip)
+/** `sightOccluders`, with the sea's surface while the rider is under it on a level with a sea. */
+function occludersFor(scene: THREE.Object3D, cam: THREE.Camera): SightOccluders {
+  const own = new Set<THREE.Object3D>(e2eFreeze.standing)
+  for (const { object } of enemyRegistry.values()) own.add(object)
+  const { handle } = e2eBoss
+  const { enemy, boss, setPiece } = sightOccluders(scene, cam, own, handle ? [handle.body, ...handle.parts.values()] : [])
   const { currentLevel } = useGameStore.getState()
   const sea = currentLevel ? getLevelConfig(currentLevel)?.environment?.hasWater : false
-  if (sea && cam.getWorldPosition(_eye).y < WATER_Y) occluders.push(SEA_SURFACE)
-  return occluders
+  if (!sea || cam.getWorldPosition(_eye).y >= WATER_Y) return { enemy, boss, setPiece }
+  return { enemy: [...enemy, SEA_SURFACE], boss: [...boss, SEA_SURFACE], setPiece: [...setPiece, SEA_SURFACE] }
 }
 
 /** Enemies wearing the Medusa's stone this moment (#1892). */
@@ -123,16 +126,9 @@ export function readSight(): E2ESight {
   const cam = probe.camera
   const scene = probe.scene
   if (!cam || !scene) return { ...NO_SIGHT, levelTime: e2eLevelTime, bossStage: e2eBoss.stage, bossAboard: e2eBoss.aboard, bossCrown: e2eBoss.crown }
-  const skip = new Set<THREE.Object3D>(e2eFreeze.standing)
-  for (const { object } of enemyRegistry.values()) skip.add(object)
-  if (e2eBoss.handle) {
-    skip.add(e2eBoss.handle.body)
-    // A weak point is a target, not an occluder: the Kraken's eye (its pupil and glint stand past its hit radius) hid itself.
-    for (const part of e2eBoss.handle.parts.values()) skip.add(part)
-  }
   const targets = getCollisionTargets().filter((t) => isLive(t) || isSetPieceTarget(t)).map(sightTarget)
   const golden = getCollisionTargets().find(isBonus)
-  const occluders = occludersFor(scene, cam, skip)
+  const occluders = occludersFor(scene, cam)
   const counts = countSight(targets, cam, occluders)
   const bossFramed = e2eBoss.stage === 'active' && counts.ids.some((id) => isBossId(id))
   const byType: Record<string, number> = {}
@@ -165,6 +161,7 @@ function sightTarget(t: CollisionTarget): SightTarget {
   const body = enemy ? drawnCentre(enemy.object, new THREE.Vector3()) : null
   return {
     id: t.id,
+    kind: isBossId(t.id) ? 'boss' : enemy ? 'enemy' : 'setPiece',
     position: t.getPosition().clone(),
     // A drawn-small enemy (`EnemyProps.scale`, #1369) at its own size; `radius` is already its hit radius.
     size: type && type !== 'bonus' && ENEMY_SILHOUETTE[type] !== undefined ? ENEMY_SILHOUETTE[type] * enemy.scale : 2 * radius,
@@ -174,7 +171,7 @@ function sightTarget(t: CollisionTarget): SightTarget {
 }
 
 /** The phase's weak points left standing and each one's verdict, so a fight that stalls names why (#1273). */
-function bossSight(targets: readonly SightTarget[], cam: THREE.Camera, occluders: readonly THREE.Mesh[]): E2EBossSight | null {
+function bossSight(targets: readonly SightTarget[], cam: THREE.Camera, occluders: SightOccluders): E2EBossSight | null {
   const handle = e2eBoss.handle
   if (e2eBoss.stage !== 'active' || !handle) return null
   const state = handle.state()
@@ -222,10 +219,7 @@ function shootablePoints(n: number): { x: number; y: number; hitPx: number }[] {
   const cam = probe.camera
   const scene = probe.scene
   if (!cam || !scene) return []
-  const skip = new Set<THREE.Object3D>(e2eFreeze.standing)
-  for (const { object } of enemyRegistry.values()) skip.add(object)
-  if (e2eBoss.handle) skip.add(e2eBoss.handle.body)
-  const occluders = occludersFor(scene, cam, skip)
+  const occluders = occludersFor(scene, cam)
   const fov = cam instanceof THREE.PerspectiveCamera ? cam.fov : 80
   const found: { x: number; y: number; hitPx: number; d: number }[] = []
   for (const t of getCollisionTargets()) {

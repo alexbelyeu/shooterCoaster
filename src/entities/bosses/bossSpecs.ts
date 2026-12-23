@@ -3,6 +3,9 @@ import type { BossType } from '@/types/level'
 import type { BossSpec, WeakPointSpec } from './bossModel'
 import { GUARDIAN_BODY, KRAKEN_HEAD, KRAKEN_TENTACLE, MEDUSA_SIZE, SCORPION_TAIL, SNAKE_SLOTS, TITAN_BODY, YETI_BODY } from './bossBodies'
 
+/** A weak point its boss places every frame, so it needs no offset. */
+const ON_ITS_PART: WeakPointSpec['offset'] = [0, 0, 0]
+
 /** Local frame: +x = nose; the root sits near the middle of hull + tow chain. */
 export const BLIMP_LAYOUT = {
   hullX: 250,
@@ -71,11 +74,10 @@ export const GOLDEN_BLIMP: BossSpec = {
   ],
 }
 
-/** Placed every frame on its tentacle (Kraken.tsx), so no offset. */
 const krakenPads: WeakPointSpec[] = Array.from({ length: KRAKEN_TENTACLE.count }, (_, i) => ({
   id: `pad-${i}`,
   radius: 40,
-  offset: [0, 0, 0],
+  offset: ON_ITS_PART,
   hp: 4,
   score: 60,
   phase: 0,
@@ -83,14 +85,14 @@ const krakenPads: WeakPointSpec[] = Array.from({ length: KRAKEN_TENTACLE.count }
 
 /**
  * The pads first (each shut while its arm slams, `padShut`, #1059), then the eye. Hp for a fight of 12 s or more at the pacing
- * step's `PLAYER_HITS_PER_SECOND`. Its fall ends the run (#2073): waiting for the last sea creatures left the run ending 4 s
+ * step's `PLAYER_HITS_PER_SECOND`, and an eye that falls before it leaves the view at ~54 s (#2442). Its fall ends the run (#2073): waiting for the last sea creatures left the run ending 4 s
  * after it, over level3's `afterBossSecondsMax`.
  */
 export const KRAKEN: BossSpec = {
   name: 'The Kraken',
   tell: { seconds: 2, label: 'The Kraken Rises!' },
   reward: 400,
-  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: [0, 0, 0], hp: 12, score: 0, phase: 1 }],
+  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: ON_ITS_PART, hp: 10, score: 0, phase: 1 }],
   endsRun: true,
 }
 
@@ -98,14 +100,14 @@ export const KRAKEN: BossSpec = {
 const scorpionTail: WeakPointSpec[] = Array.from({ length: SCORPION_TAIL.segments }, (_, i) => ({
   id: `tail-${i}`,
   radius: 58,
-  offset: [0, 0, 0],
+  offset: ON_ITS_PART,
   hp: 1,
   score: 40,
   phase: 0,
 }))
 
 /** Claws 7 (#2354) and the stinger 9 (#1365, #2335), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger only the sinkhole beside the final lift (#2322), or its second opening (#2335). The run ends on its fall (#2012). */
-const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 7, score: 60, phase: 0 })
+const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: ON_ITS_PART, hp: 7, score: 60, phase: 0 })
 
 export const GIANT_SCORPION: BossSpec = {
   name: 'The Giant Scorpion',
@@ -116,13 +118,13 @@ export const GIANT_SCORPION: BossSpec = {
     scorpionClaw('claw-l'),
     scorpionClaw('claw-r'),
     ...scorpionTail,
-    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 9, score: 0, phase: 1, glances: true },
+    { id: 'stinger', radius: 62, offset: ON_ITS_PART, hp: 9, score: 0, phase: 1, glances: true },
   ],
   endsRun: true,
 }
 
 /** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 8 and chest 13 (#2414): most of the fight's hits land aboard the train, so its stand there reads (2.5 s and more to the default player's 3 a second), and all 29 stay inside the boss step's 20 s at 2 a second. A hit point is 0.5 s to one and 0.3 s to the other. */
-const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 8, score: 60, phase: 0 })
+const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: ON_ITS_PART, hp: 8, score: 60, phase: 0 })
 
 /**
  * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
@@ -183,10 +185,10 @@ export const MEDUSA: BossSpec = {
   reward: 500,
   weakPoints: SNAKE_SLOTS.map((s, i): WeakPointSpec =>
     s.phase === 3
-      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 4, score: 0, phase: 3 }
+      ? { id: 'crown', radius: 58 * MEDUSA_SIZE, offset: ON_ITS_PART, hp: 4, score: 0, phase: 3 }
       : s.phase === 2
-        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 3, score: 0, phase: 2 }
-        : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: [0, 0, 0], hp: 2, score: 50, phase: s.phase },
+        ? { id: `stare-${s.root[0] > 0 ? 'l' : 'r'}`, radius: 46 * MEDUSA_SIZE, offset: ON_ITS_PART, hp: 3, score: 0, phase: 2 }
+        : { id: `snake-${i}`, radius: 42 * MEDUSA_SIZE, offset: ON_ITS_PART, hp: 2, score: 50, phase: s.phase },
   ),
   endsRun: true,
 }
@@ -288,7 +290,7 @@ export const TEMPLE_GUARDIAN: BossSpec = {
 /** Rocks its strikes shake off the cavern roof: a 20-point kill each; the cap is what the server allows. */
 export const WYRM_ROCK = { score: 20, max: 16, radius: 60 } as const
 
-const wyrmPart = (id: string, phase: number, hp: number, score = 0): WeakPointSpec => ({ id, radius: id.startsWith('heart') ? 75 : 70, offset: [0, 0, 0], hp, score, phase })
+const wyrmPart = (id: string, phase: number, hp: number, score = 0): WeakPointSpec => ({ id, radius: id.startsWith('heart') ? 75 : 70, offset: ON_ITS_PART, hp, score, phase })
 
 /**
  * The Mine Wyrm (level 10, #1337): its four back crystals, sunk and shut through each dive (`wyrmMotion.hot.ts`

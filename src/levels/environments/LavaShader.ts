@@ -159,5 +159,7 @@ export function createLavaMaterial(flowSpeed: number, intensity: number, kind: '
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
+    // It writes no depth, so this tells the sight count (`lineOfSight.ts`) what it hides: a streak from where `edgeFade` brings its alpha to 0.9.
+    userData: { solidFrom: lying ? 0 : 0.13 },
   })
 }

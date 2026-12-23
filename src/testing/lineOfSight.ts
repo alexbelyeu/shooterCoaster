@@ -1,6 +1,6 @@
 /**
  * What a rider can actually shoot (#925): the pacing gate and the ride review count a target only when it is inside the
- * view, big enough to read (`MIN_ENEMY_PX`) and not hidden behind the world. Counting every live enemy whose centre
+ * view, big enough to read (`MIN_ENEMY_PX`) and not hidden (`SightOccluders`). Counting every live enemy whose centre
  * projects into the viewport passed the gym's ride with stretches where every enemy was behind a wall, across the hall
  * as a speck, or under the floor (Alex's playtest, 23 Nov).
  *
@@ -12,6 +12,8 @@ import { MIN_ENEMY_PX, REFERENCE_VIEWPORT_H, projectedPx } from '@/entities/enem
 /** One live target to judge: its centre, the world size it reads at, and the objects that draw it (left out as occluders). */
 export interface SightTarget {
   id: string
+  /** Which of `SightOccluders` can hide it. */
+  kind: keyof SightOccluders
   position: THREE.Vector3
   /** World units across: an enemy's silhouette (`ENEMY_SILHOUETTE`), a weak point's hit diameter. */
   size: number
@@ -23,6 +25,16 @@ export interface SightTarget {
    * when either line is clear.
    */
   body?: THREE.Vector3
+}
+
+/** The meshes that hide each kind of target (#2442). */
+export interface SightOccluders {
+  /** The world, solid-looking lava and the boss. */
+  enemy: readonly THREE.Mesh[]
+  /** A boss's weak point or projectile: the world. Its own body would hide it, and the Titan fights out of lava. */
+  boss: readonly THREE.Mesh[]
+  /** A set piece's target (a prop, a crate, the golden target): the world and solid-looking lava. */
+  setPiece: readonly THREE.Mesh[]
 }
 
 export type SightVerdict = 'shootable' | 'offscreen' | 'tiny' | 'occluded'
@@ -43,26 +55,30 @@ const _dir = new THREE.Vector3()
 const _ndc = new THREE.Vector3()
 const _hits: THREE.Intersection[] = []
 
+/** How far in from its `uv.x` edges a lava material looks solid though it writes no depth (`createLavaMaterial`); undefined for any other. */
+const solidFrom = (m: THREE.Material | THREE.Material[]): number | undefined => (Array.isArray(m) ? undefined : m.userData.solidFrom)
+
 /** A material that hides what is behind it: drawn, writing depth, not see-through. */
 function opaque(m: THREE.Material): boolean {
   return m.visible && m.depthWrite && m.colorWrite && (!m.transparent || m.opacity >= 0.9) && !m.alphaTest
 }
 
 /**
- * A drawn opaque mesh, unless it is marked `userData.seeThrough`: the death debris (`ParticleExplosion`), which a player
+ * A drawn mesh that is opaque or looks it (`solidFrom`), unless it is marked `userData.seeThrough`: the death debris (`ParticleExplosion`), which a player
  * shoots through and which ages on the frame's time, so the sight it took depended on the runner's frame rate (#1107).
  */
 function occludes(o: THREE.Object3D, camera: THREE.Camera): boolean {
   if (!(o instanceof THREE.Mesh) || !o.layers.test(camera.layers) || o.userData.seeThrough) return false
   const m = o.material as THREE.Material | THREE.Material[]
-  return Array.isArray(m) ? m.some(opaque) : opaque(m)
+  if (Array.isArray(m)) return m.some(opaque)
+  return opaque(m) || (m.visible && solidFrom(m) !== undefined)
 }
 
 /**
- * The scene's visible opaque meshes, skipping `skip`'s subtrees (the targets themselves, the boss's body) and anything
+ * The scene's visible meshes that look solid, skipping `skip`'s subtrees (the targets themselves, the boss) and anything
  * hidden or hung on the camera (the weapon).
  */
-export function collectOccluders(scene: THREE.Object3D, camera: THREE.Camera, skip: ReadonlySet<THREE.Object3D>): THREE.Mesh[] {
+function collectOccluders(scene: THREE.Object3D, camera: THREE.Camera, skip: ReadonlySet<THREE.Object3D>): THREE.Mesh[] {
   const out: THREE.Mesh[] = []
   const walk = (o: THREE.Object3D) => {
     if (!o.visible || skip.has(o) || o === camera) return
@@ -77,11 +93,26 @@ export function collectOccluders(scene: THREE.Object3D, camera: THREE.Camera, sk
   return out
 }
 
+/** `own`: the enemies' objects, which hide nothing. `boss`: its body and parts. */
+export function sightOccluders(
+  scene: THREE.Object3D,
+  camera: THREE.Camera,
+  own: ReadonlySet<THREE.Object3D>,
+  boss: readonly THREE.Object3D[],
+): SightOccluders {
+  const setPiece = collectOccluders(scene, camera, new Set([...own, ...boss]))
+  return {
+    enemy: boss.length > 0 ? collectOccluders(scene, camera, own) : setPiece,
+    boss: setPiece.filter((o) => solidFrom(o.material) === undefined),
+    setPiece,
+  }
+}
+
 /** Whether a target is shootable from `camera`, and if not, why. */
 export function judgeTarget(
   t: SightTarget,
   camera: THREE.Camera,
-  occluders: readonly THREE.Mesh[],
+  occluders: SightOccluders,
 ): SightVerdict {
   camera.getWorldPosition(_cam)
   _ndc.copy(t.position).project(camera)
@@ -93,8 +124,9 @@ export function judgeTarget(
   const fov = camera instanceof THREE.PerspectiveCamera ? camera.fov : 80
   // `MIN_ENEMY_PX` is px of a 720 px tall view: the same share of any viewport.
   if (projectedPx(t.size, distance, REFERENCE_VIEWPORT_H, fov) < MIN_ENEMY_PX) return 'tiny'
-  if (clearLine(t.position, t.radius, occluders)) return 'shootable'
-  return t.body && clearLine(t.body, t.radius, occluders) ? 'shootable' : 'occluded'
+  const meshes = occluders[t.kind]
+  if (clearLine(t.position, t.radius, meshes)) return 'shootable'
+  return t.body && clearLine(t.body, t.radius, meshes) ? 'shootable' : 'occluded'
 }
 
 /** No occluder between the camera (`_cam`) and `point`, short of `radius` before it. */
@@ -107,7 +139,8 @@ function clearLine(point: THREE.Vector3, radius: number, occluders: readonly THR
   for (const o of occluders) {
     _hits.length = 0
     o.raycast(_ray, _hits)
-    if (_hits.some((h) => h.distance <= _ray.far)) return false
+    const edge = solidFrom(o.material) ?? 0
+    if (_hits.some((h) => h.distance <= _ray.far && (!edge || !h.uv || Math.abs(h.uv.x - 0.5) <= 0.5 - edge))) return false
   }
   return true
 }
@@ -130,7 +163,7 @@ export function drawnCentre(object: THREE.Object3D, out: THREE.Vector3): THREE.V
 export function countSight(
   targets: readonly SightTarget[],
   camera: THREE.Camera,
-  occluders: readonly THREE.Mesh[],
+  occluders: SightOccluders,
 ): SightCounts {
   const out: SightCounts = { shootable: 0, occluded: 0, tiny: 0, ids: [] }
   for (const t of targets) {

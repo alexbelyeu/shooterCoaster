@@ -117,11 +117,7 @@ describe('Kraken spec', () => {
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['pad-0', 'pad-1', 'pad-2', 'pad-3', 'pad-4'])
     for (const w of KRAKEN.weakPoints.filter((p) => p.phase === 0)) for (let h = 0; h < w.hp; h++) state = applyHit(state, w.id)
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['eye'])
-    // 15 (#2075): at 9 the review's player had it down in 10.3 s, under the 12 s a fight is held to. #1376 cut it from 12
-    // to 9 when the eye phase began under the sea and the pacing player left the sea with it still up; since #1747 the
-    // eye opens on the fight run before the dive, and at 15 that player shoots it under the sea at ~50.4 s, ahead of the
-    // head's sink before the climb out.
-    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(12)
+    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(10)
     expect(BOSS_SPECS.kraken).toBe(KRAKEN)
   })
 })
