@@ -34,7 +34,7 @@ export const LAST_CHANCE_S = 1
 export const TRICK_GAP_S = 5
 
 let lastAt = -Infinity
-let lastPull = -1
+let lastPull: number | null = null
 
 /**
  * The trick a kill earns, or null. `pull` is the trigger pull that made it, null for a kill nobody aimed (a Showstopper's, a
