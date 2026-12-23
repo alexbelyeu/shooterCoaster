@@ -4602,7 +4602,7 @@ async function modeOpensCheck(newPage) {
 
 /**
  * Boss Rush (#1011): with a star on every level its ticket opens and the Grand Tour's stays shut (#2356); the first stage starts near its boss with no waves, beating
- * the boss moves on to the next level's stage, the timer running out there ends the rush on its results (`bossrush-results.png`),
+ * the boss moves on to the next level's stage with the death-effect pool kept (#2395), the timer running out there ends the rush on its results (`bossrush-results.png`),
  * and nothing reaches the campaign saves or boards.
  */
 async function bossRushCheck(newPage) {
@@ -4634,6 +4634,7 @@ async function bossRushCheck(newPage) {
   await ready()
   const first = await run()
   if (first.mode?.mode !== 'bossRush' || first.mode.stage !== 0) problems.push(`the ticket started ${JSON.stringify(first.mode)}, expected Boss Rush stage 0`)
+  const disposedBefore = await page.evaluate(() => window.__SC_TEST__.deaths().disposed)
   if (first.enemies !== 0) problems.push(`a rush stage shows ${first.enemies} wave enemies, expected the boss alone`)
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
   const fell = await pollUntil(page, async () => {
@@ -4651,6 +4652,8 @@ async function bossRushCheck(newPage) {
   await waitFrames(page, 3, { maxMs: 20000 })
   const second = await run()
   if (!moved || second.level === first.level) problems.push(`beating the boss did not move on to stage 2: ${JSON.stringify(second)}`)
+  const deaths = await page.evaluate(() => window.__SC_TEST__.deaths())
+  if (!deaths.mounted || deaths.disposed !== disposedBefore) problems.push(`the move to stage 2's world disposed ${deaths.disposed - disposedBefore} death-effect meshes still in the scene (pool mounted: ${deaths.mounted})`)
   if (!(second.mode?.seconds > 0)) problems.push(`stage 2 carries no time from stage 1: ${JSON.stringify(second.mode)}`)
   if (!second.strip?.startsWith('Boss 2 of')) problems.push(`the HUD's stage strip reads "${second.strip}", expected "Boss 2 of …"`)
   // The timer runs out on stage 2: the rush ends there.
