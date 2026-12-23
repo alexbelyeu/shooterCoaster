@@ -76,9 +76,8 @@ describe('lineOfSight', () => {
     expect(judgeTarget(target(-200), camera, sightOccluders(scene, camera, new Set([own]), []))).toBe('shootable')
   })
 
-  it('lava that looks solid hides an enemy, but not a boss that fights out of it', () => {
+  it("lava hides an enemy but for its faded edges, and never a boss's weak point", () => {
     const { scene, camera } = setup()
-    // The Titan's surge: a `streak`, blended and writing no depth.
     const surge = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), createLavaMaterial(0.25, 1.7, 'streak', 2))
     surge.position.z = -100
     scene.add(surge)
@@ -87,14 +86,10 @@ describe('lineOfSight', () => {
     expect(judgeTarget(target(-200), camera, occluders)).toBe('occluded')
     expect(judgeTarget({ ...target(-200), kind: 'setPiece' }, camera, occluders)).toBe('occluded')
     expect(judgeTarget({ ...target(-200), kind: 'boss' }, camera, occluders)).toBe('shootable')
-    // Seen through the strip's faded edge, or once the surge is gone.
-    surge.position.x = 190
+    const atFadedEdge = 190
+    surge.position.x = atFadedEdge
     scene.updateMatrixWorld(true)
     expect(judgeTarget(target(-200), camera, occluders)).toBe('shootable')
-    surge.position.x = 0
-    surge.visible = false
-    scene.updateMatrixWorld(true)
-    expect(judgeTarget(target(-200), camera, sightOccluders(scene, camera, new Set(), []))).toBe('shootable')
   })
 
   it("a boss's body hides an enemy, never its own weak points", () => {

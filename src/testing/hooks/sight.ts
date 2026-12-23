@@ -103,7 +103,7 @@ SEA_SURFACE.position.y = WATER_Y
 SEA_SURFACE.updateMatrixWorld()
 const _eye = new THREE.Vector3()
 
-/** What hides each kind of target now, with the sea's surface while the rider is under it on a level with a sea. */
+/** `sightOccluders`, with the sea's surface while the rider is under it on a level with a sea. */
 function occludersFor(scene: THREE.Object3D, cam: THREE.Camera): SightOccluders {
   const own = new Set<THREE.Object3D>(e2eFreeze.standing)
   for (const { object } of enemyRegistry.values()) own.add(object)

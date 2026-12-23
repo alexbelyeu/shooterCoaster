@@ -163,7 +163,7 @@ export function createLavaMaterial(flowSpeed: number, intensity: number, kind: '
     depthWrite: false,
     side: THREE.DoubleSide,
   })
-  // Blended and writing no depth, yet it hides what is behind it but for its faded edges (`lineOfSight.ts`, #2442).
+  // It writes no depth, so the sight count needs telling that it hides what is behind it (`lineOfSight.ts`).
   material.userData.solidFrom = SOLID_FROM[kind]
   return material
 }

@@ -1,6 +1,6 @@
 /**
  * What a rider can actually shoot (#925): the pacing gate and the ride review count a target only when it is inside the
- * view, big enough to read (`MIN_ENEMY_PX`) and not hidden behind the world. Counting every live enemy whose centre
+ * view, big enough to read (`MIN_ENEMY_PX`) and not hidden (`SightOccluders`). Counting every live enemy whose centre
  * projects into the viewport passed the gym's ride with stretches where every enemy was behind a wall, across the hall
  * as a speck, or under the floor (Alex's playtest, 23 Nov).
  *
@@ -31,7 +31,7 @@ export interface SightTarget {
 export interface SightOccluders {
   /** The world, solid-looking lava and the boss. */
   enemy: readonly THREE.Mesh[]
-  /** A boss's weak point or projectile: only the world. Not the boss, whose own parts would hide it, nor lava, which the Titan fights out of. */
+  /** A boss's weak point or projectile: the world. Its own body would hide it, and the Titan fights out of lava. */
   boss: readonly THREE.Mesh[]
   /** A set piece's target (a prop, a crate, the golden target): the world and solid-looking lava. */
   setPiece: readonly THREE.Mesh[]
@@ -55,10 +55,7 @@ const _dir = new THREE.Vector3()
 const _ndc = new THREE.Vector3()
 const _hits: THREE.Intersection[] = []
 
-/**
- * How far in from either `uv.x` edge a blended material that writes no depth still looks solid (`createLavaMaterial`'s
- * `userData.solidFrom`, #2442); undefined for any other material.
- */
+/** How far in from its `uv.x` edges a lava material looks solid though it writes no depth (`createLavaMaterial`); undefined for any other. */
 const solidFrom = (m: THREE.Material | THREE.Material[]): number | undefined => (Array.isArray(m) ? undefined : m.userData.solidFrom)
 
 /** A material that hides what is behind it: drawn, writing depth, not see-through. */
@@ -96,7 +93,7 @@ function collectOccluders(scene: THREE.Object3D, camera: THREE.Camera, skip: Rea
   return out
 }
 
-/** What hides each kind of target, given the enemies' own objects (`own`, never occluders) and the `boss`'s body and parts. */
+/** `own`: the enemies' objects, which hide nothing. `boss`: its body and parts. */
 export function sightOccluders(
   scene: THREE.Object3D,
   camera: THREE.Camera,
