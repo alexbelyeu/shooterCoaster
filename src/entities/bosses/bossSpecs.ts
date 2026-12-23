@@ -234,7 +234,7 @@ export const ROC_LAYOUT = {
   chestGem: [0, 0, 40],
 } as const
 
-/** Ball lightning: a 20-point kill each; ~8 fit in its fight, the cap is what the server allows. */
+/** Ball lightning: a 20-point kill each, one every `ROC_THROW.every` s and three as its lanterns shut; `max` is what the server allows. */
 export const ROC_BOLT = { score: 20, max: 14, radius: 60 } as const
 
 /**

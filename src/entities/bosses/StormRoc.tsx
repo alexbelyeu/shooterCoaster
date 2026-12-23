@@ -122,12 +122,11 @@ const renderWeakPoint = (w: WeakPointSpec, exposed: boolean) => (
 /**
  * Sky Harbour's finale, the Kite Fortress (#1755, in the Storm Roc's place, #1174): the kite raiders' mothership rises out
  * of the cloud sea ahead on its anchor chains and rides the storm in the rider's frame, its sails shuddering in the gusts,
- * thrown wide by them and swooping back low across the rails (#2361), throwing ball lightning from its storm core. Shoot the
- * storm lanterns on its wing sails, lit one at a time while its sails hold steady. Then its crane claws carry rocks (#1402): it
- * climbs, tears one off the islands below, hangs belly-on over the track ahead with it and drops it on the rails: shoot it
- * apart as it falls or it smashes onto the
- * track ahead. Its core is open all through, but while the rock falls. Struck down, it lets go, its wing sails fold and it
- * falls into the clouds.
+ * thrown wide by them and swooping back low across the rails (#2361), throwing ball lightning from its storm core, three
+ * at once as its lanterns shut. Shoot the storm lanterns on its wing sails, lit one at a time while its sails hold steady. Then
+ * its crane claws carry rocks (#1402): it climbs, tears one off the islands below, hangs belly-on over the track ahead with it,
+ * climbs again and drops it on the rails: shoot it apart as it falls or it smashes onto the track. Its core is open all
+ * through, but while the rock falls. Struck down, it lets go, its wing sails fold and it falls into the clouds.
  */
 export default function StormRoc(props: BossProps) {
   const { id, active, groundFn, track } = props
@@ -142,6 +141,8 @@ export default function StormRoc(props: BossProps) {
   const fight = useMemo(() => {
     let placed = false
     const heading = { x: 0, z: -1 }
+    /** The camera's pitch it hangs at (`lookSlope`), eased like its heading so a camera shake doesn't shake it. */
+    let slope = 0
     const flight: Manoeuvre = { move: 'hang', u: 0, dir: 1, lantern: 1 }
     const course: Course = { x: 0, y: 0, ahead: ROC.ahead, roll: 0, yaw: 0, pitch: 0, gem: 0 }
     let wasMove = flight.move
@@ -206,9 +207,10 @@ export default function StormRoc(props: BossProps) {
       layBolts()
     }
 
-    const throwBolt = (from: THREE.Vector3) => {
+    /** False with the whole pool in the air. */
+    const throwBolt = (from: THREE.Vector3): boolean => {
       const b = pool.find((s) => !s.live)
-      if (!b) return
+      if (!b) return false
       b.from.copy(from)
       b.pos.copy(from)
       b.live = true
@@ -222,13 +224,13 @@ export default function StormRoc(props: BossProps) {
         radiusSq: ROC_BOLT.radius * ROC_BOLT.radius,
         onHit: () => shootBolt(b),
       })
+      return true
     }
 
     /** Capped at `ROC_BOLT.max`, the kills the server's score limits allow (`api/_lib/levelLimits.ts`). */
     const loose = (root: THREE.Group, x = 0) => {
       if (throws >= ROC_BOLT.max) return
-      throws += 1
-      throwBolt(root.localToWorld(_a.copy(BOLT_FROM).setX(x)))
+      if (throwBolt(root.localToWorld(_a.copy(BOLT_FROM).setX(x)))) throws += 1
     }
 
     /** The rock stops falling: shot apart in the air, or smashed onto the rails (`landed`). */
@@ -274,7 +276,7 @@ export default function StormRoc(props: BossProps) {
       // Its gusts and ball lightning are its lanterns' phase; then it carries rocks.
       const wings = flight.move !== 'carry'
       carryAt(_carry, fighting && !wings ? flight.u : -1)
-      if (fighting) followCourse(course, flight, Math.max(0, flight.u - ROC_CARRY.lead) % ROC_CARRY.period, ROC_LAYOUT.wingGem[0], dt, !placed)
+      if (fighting) followCourse(course, flight, ROC_LAYOUT.wingGem[0], dt, !placed)
       rocPose(_pose, age, course, flight, sinceDefeat)
       // It fights back (#1059): its lanterns shut in a gust, then its core while the rock it let go falls.
       const shut = fighting && (wings ? lanternsShut(flight, age) : !chestOpen(_carry, rockHeld || rockFalling))
@@ -282,7 +284,8 @@ export default function StormRoc(props: BossProps) {
       retract('wing-gem-l', shut || flight.lantern > 0)
       retract('chest-gem', shut)
 
-      const slope = lookSlope(camera.getWorldDirection(_fwd))
+      const look = lookSlope(camera.getWorldDirection(_fwd))
+      slope += (look - slope) * (placed ? 1 - Math.exp(-dt / ROC.headingTau) : 1)
       flatForward(camera, _fwd)
       followHeading(heading, _fwd.x, _fwd.z, dt, !placed, ROC.headingTau)
       camera.getWorldPosition(_cam)

@@ -50,7 +50,7 @@ function fly(seconds: number, rightAt: number, leftAt: number, see: (m: Manoeuvr
   for (let i = 0; i <= seconds * 60; i++) {
     const age = i / 60
     flyManoeuvre(m, i ? 1 / 60 : 0, age < rightAt, age < leftAt)
-    followCourse(c, m, Math.max(0, m.u - ROC_CARRY.lead) % ROC_CARRY.period, GEM, 1 / 60, i === 0)
+    followCourse(c, m, GEM, 1 / 60, i === 0)
     see(m, c, age)
   }
 }
@@ -137,7 +137,7 @@ describe('the Storm Roc motion', () => {
   it('rises out of the cloud sea ahead: under it at its arrival, at its anchor once risen', () => {
     const out = new THREE.Vector3()
     const c = level()
-    followCourse(c, flight(), 0, GEM, 0, true)
+    followCourse(c, flight(), GEM, 0, true)
     rocAnchor(out, CAM, NORTH, c, VIEWS[0].w, VIEWS[0].h, CLOUDS)
     expect(out.y + riseHeight(0)).toBeLessThan(CLOUDS())
     expect(riseHeight(ROC.riseSeconds)).toBeCloseTo(0)
@@ -226,14 +226,32 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     expect(rockFallSeconds(0)).toBeGreaterThan(0)
   })
 
-  it('climbs through the grab, hangs belly-on with the rock, and lets it go high over the rails ahead', () => {
-    const { grabS, holdS, period } = ROC_CARRY
+  it('climbs through the grab and hangs belly-on with the rock', () => {
     expect(CARRY[CARRY.length - 1][0]).toBe(period)
-    const drop = CARRY.find((k) => k[0] === grabS + holdS)!
-    expect(drop[1]).toBe(0)
-    expect(Math.min(...CARRY.filter((k) => k[0] >= grabS && k[0] <= 3.6).map((k) => -k[6]))).toBeGreaterThan(0.6)
-    // At each view, its rock starts well above the rail it lands on.
-    for (const { h } of VIEWS) expect(drop[2] * drop[3] * h + ROC_CARRY.talon[1] * Math.cos(drop[6]) - ROCK_KEEL).toBeGreaterThan(40)
+    expect(Math.min(...CARRY.filter((k) => k[0] >= grabS && k[0] <= grabS + holdS).map((k) => -k[6]))).toBeGreaterThan(0.6)
+  })
+
+  it.each(VIEWS)('lets each rock go high over rails level with the camera, in the view, for a fall of ~0.9 s or more: $name', ({ w, h }) => {
+    const out = new THREE.Vector3()
+    const talon = new THREE.Vector3()
+    const lean = new THREE.Euler(0, 0, 0, 'YXZ')
+    const p = pose()
+    const c = carry()
+    const falls: number[] = []
+    let held = false
+    fly(6 + 3 * period, 3, 6, (m, course, age) => {
+      const holding = carryAt(c, m.move === 'carry' ? m.u : -1).stage === 'hold'
+      if (held && !holding) {
+        rocPose(p, age, course, m, -1)
+        rocAnchor(out, CAM, NORTH, course, w, h, () => -1e4)
+        expect(Math.abs(out.y - CAM.y) / (-out.z * h)).toBeLessThan(0.6)
+        talon.fromArray(ROC_CARRY.talon).applyEuler(lean.set(p.pitch, p.yaw, p.roll)).add(out)
+        falls.push(rockFallSeconds(talon.y + p.dy - CAM.y - ROCK_KEEL))
+      }
+      held = holding
+    })
+    expect(falls.length).toBeGreaterThanOrEqual(2)
+    expect(Math.min(...falls)).toBeGreaterThanOrEqual(0.9)
   })
 
   it('drops the rock to land on the rails it hovers over, falling faster as it goes', () => {
