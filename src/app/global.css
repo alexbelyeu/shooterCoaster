@@ -899,6 +899,8 @@ canvas {
 @media (max-width: 480px) {
   /* bottom row between pause and mute, clear of the first-person gun (#223) */
   .hud-combo { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  /* the word under the multiplier, so "in the bag" stays clear of the sound button */
+  .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
   /* no room under the bottom row */
   .hud-combo-call { top: auto; bottom: calc(100% + 16px); }
   .hud-weapon {
@@ -1952,7 +1954,8 @@ canvas {
 
 .results-panel h2.fair-title {
   margin: 0;
-  font-size: 2.5rem;
+  /* "Theme Park" on one line down to a 360 px phone */
+  font-size: min(2.25rem, 9.3vw);
   text-align: center;
 }
 
@@ -2489,6 +2492,19 @@ canvas {
   text-align: center;
 }
 
+/* While it takes initials the stars hang over the score: three 44 px tiles leave no room for a fourth column. */
+.results-board li:has(button) {
+  grid-template-columns: 1.4rem auto 1fr;
+}
+
+.results-board li:has(button) :is(.results-board-stars, .results-board-score) {
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+
+.results-board li:has(button) .results-board-stars { align-self: start; }
+.results-board li:has(button) .results-board-score { align-self: end; }
+
 /* The run's row while it takes initials: three letters slotted into a ticket counter, the active tile lined in gilt. */
 .results-board-initials button {
   min-width: 44px;
@@ -2837,6 +2853,10 @@ canvas {
 
   .results-board-stars {
     display: none;
+  }
+
+  .results-board li:has(button) .results-board-score {
+    align-self: center;
   }
 
   .results-board-initials button {
