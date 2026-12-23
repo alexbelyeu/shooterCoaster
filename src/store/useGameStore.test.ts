@@ -847,17 +847,18 @@ describe('medal stats (#879)', () => {
     store().registerShot(3)
     store().registerHit(true)
     store().setSlowMo(1, 'off')
-    store().popGolden()
-    expect(store()).toMatchObject({ shotsFired: 5, hits: 2, frenzyShots: 3, frenzyHits: 1, goldens: 1 })
+    store().addFeat('goldenBalloon')
+    expect(store()).toMatchObject({ shotsFired: 5, hits: 2, frenzyShots: 3, frenzyHits: 1, feats: ['goldenBalloon'] })
   })
 
-  it('records the hidden golden target for the Hidden Gold medal, and a new run forgets it (#1304)', () => {
+  it('records the word of each set piece for the medals, and a new run forgets them (#2463)', () => {
     store().startRun('level1')
-    expect(medalRun(store())?.goldenTarget).toBe(false)
-    store().hitGoldenTarget()
-    expect(medalRun(store())?.goldenTarget).toBe(true)
+    store().addFeat('goldenTarget')
+    store().addFeat('Blind!')
+    store().addFeat('Blind!')
+    expect(medalRun(store())?.feats).toEqual(['goldenTarget', 'Blind!', 'Blind!'])
     store().startRun('level1')
-    expect(store().goldenTarget).toBe(false)
+    expect(medalRun(store())?.feats).toEqual([])
   })
 
   it('remembers the whale freed for the Kraken to read, and a new run nets it again (#1486)', () => {
@@ -883,7 +884,7 @@ describe('medal stats (#879)', () => {
     store().setBoss(null)
     expect(store().bossSeconds).toBeCloseTo(11)
     store().startRun('level1')
-    expect(store()).toMatchObject({ bossArrivedAt: null, bossSeconds: null, goldens: 0, frenzyShots: 0 })
+    expect(store()).toMatchObject({ bossArrivedAt: null, bossSeconds: null, feats: [], frenzyShots: 0 })
   })
 
   it('keeps every medal a level has won, and Clear local data wipes them', () => {

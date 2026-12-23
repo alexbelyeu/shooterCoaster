@@ -71,8 +71,11 @@ function KillProjector() {
       const screenY = ((-vec.y + 1) / 2) * size.height
       eventBus.emit('score-popup:screen', { screenX, screenY, ...popup })
     }
+    // The words set pieces send are what the world medals read (#2463).
+    const onWord = (word: unknown) => useGameStore.getState().addFeat(word as string)
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
+      if (d.label) onWord(d.label)
       emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big, label: d.label })
     }
     const onBystander = (data: unknown) => {
@@ -100,6 +103,7 @@ function KillProjector() {
     }
     eventBus.on('boss:hit', onBossHit)
     eventBus.on('enemy:killed', onKilled)
+    eventBus.on('wave:announce', onWord)
     eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
     eventBus.on(BELAY_SAVED_EVENT, onSaved)
     eventBus.on(BELAY_WHIPPER_EVENT, onWhipper)
@@ -108,6 +112,7 @@ function KillProjector() {
     return () => {
       eventBus.off('boss:hit', onBossHit)
       eventBus.off('enemy:killed', onKilled)
+      eventBus.off('wave:announce', onWord)
       eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
       eventBus.off(BELAY_SAVED_EVENT, onSaved)
       eventBus.off(BELAY_WHIPPER_EVENT, onWhipper)

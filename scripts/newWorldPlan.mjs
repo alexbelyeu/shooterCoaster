@@ -93,9 +93,9 @@ function hslHex(h, s, l) {
 }
 
 /** Air enemies any world can host, ending on a finale wave (no boss fits every world). */
-/** The level's starter medals (#879): feats any starter roster reaches (no boss, goldens or junction); renamed for the world by hand. */
+/** The level's starter medals (#879): feats any starter roster reaches (no boss, set piece or junction); renamed for the world by hand, the chain swapped for its set piece (#2463). */
 export const STARTER_MEDALS = [
-  { id: 'hotHand', name: 'Hot Hand', line: 'Chain 20 hits in a row', feat: { kind: 'combo', count: 20 } },
+  { id: 'hotHand', name: 'Hot Hand', line: 'Chain 75 hits in a row', feat: { kind: 'combo', count: 75 } },
   { id: 'sharpEye', name: 'Sharp Eye', line: 'Hit 7 shots in 10, firing 30 or more', feat: { kind: 'accuracy', percent: 70, minShots: 30 } },
   { id: 'steadyNerve', name: 'Steady Nerve', line: 'Miss nothing through a Frenzy', feat: { kind: 'frenzyClean' } },
 ]
