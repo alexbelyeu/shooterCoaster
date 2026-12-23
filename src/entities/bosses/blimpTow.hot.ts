@@ -3,7 +3,17 @@
  * in for it on a run with no boss over the tow (`TowCarrier.tsx`, a Grand Tour stage, #1501).
  */
 import * as THREE from 'three'
+import type { LeadTiming } from './bossCycle.hot'
 import { BLIMP_LAYOUT } from './bossSpecs'
+
+/**
+ * A blimp's heading leads the rider's turn by the heading's own lag, so through the finale's helix (a turn every six seconds,
+ * #937) it stays in front instead of trailing round behind the rider.
+ */
+export const BLIMP_HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0.4 }
+
+/** Shots pass it and `lineOfSight.ts` sees past it: the cables, and all of a blimp that is no target (`TowCarrier.tsx`). */
+export const SEE_THROUGH = { seeThrough: true }
 
 /**
  * It flies `ahead` of the car and `above` it, broadside with the local x it centres in the rider's view. "Hold on!" comes
@@ -78,20 +88,13 @@ export function escapeClimb(since: number): number {
 }
 
 /**
- * The Golden Blimp's hold, which the prize balloons come out of (`themePark/PrizeBalloons.tsx`): its body while it has the car
- * (null otherwise), how many its crew have lobbed so far (`crewLobbed`, #2359), and whether it is beaten and pours the rest (#2256).
+ * The Golden Blimp's hold, which the prize balloons come out of (`themePark/PrizeBalloons.tsx`): its body (null when there is
+ * no blimp), how many seconds into its hatch's beat it is (`CREW_LOBS`, -1 before), and whether it is beaten and pours the rest (#2256).
  */
-export const prizeHold: { root: THREE.Object3D | null; lobbed: number; beaten: boolean } = { root: null, lobbed: 0, beaten: false }
+export const prizeHold: { root: THREE.Object3D | null; since: number; beaten: boolean } = { root: null, since: -1, beaten: false }
 
 /** When its crew lob each prize balloon at the car (#2359), seconds into the hatch's beat (`BLIMP_HATCH`): mostly as it shuts, so there is always something to shoot. */
 export const CREW_LOBS = [2, 2.2, 2.4, 5, 5.2, 5.4, 6.4, 6.8, 7.2, 7.6] as const
-
-/** How many balloons the crew have lobbed `sinceExposed` s into the hatch's beat. */
-export function crewLobbed(sinceExposed: number): number {
-  let n = 0
-  while (n < CREW_LOBS.length && sinceExposed >= CREW_LOBS[n]) n++
-  return n
-}
 
 /**
  * How it fights to shake the car off (#2359), by the share of the tow ridden: [share, units further ahead, higher, to the
@@ -100,7 +103,6 @@ export function crewLobbed(sinceExposed: number): number {
  * place again for the set-down (`BLIMP_HANDOFF`). Only it moves: the car's own swing is the track's (`rideComfort.ts`).
  */
 export const TOW_BEATS = [
-  [0, 0, 0, 0, 0],
   [0.05, 0, 0, 0, 0],
   [0.19, -200, -90, 40, -0.9],
   [0.4, 230, 50, 90, 1],
@@ -109,6 +111,8 @@ export const TOW_BEATS = [
   [0.87, 0, 0, 0, 0],
 ] as const
 
+const _beat = [0, 0, 0, 0, 0]
+
 /** Moves `at`, a blimp's tow place (`towAnchor`, its local x `centre` in the view), by its beat at share `u`, `weight` of it; returns its turn. */
 export function flyBeat(at: THREE.Vector3, u: number, weight: number, hx: number, hz: number, centre: number): number {
   let i = 1
@@ -116,13 +120,12 @@ export function flyBeat(at: THREE.Vector3, u: number, weight: number, hx: number
   const a = TOW_BEATS[i - 1]
   const b = TOW_BEATS[i]
   const k = THREE.MathUtils.smoothstep(u, a[0], b[0])
-  const ease = (j: 1 | 2 | 3 | 4) => (a[j] + (b[j] - a[j]) * k) * weight
-  const ahead = ease(1)
-  const turn = ease(4)
+  for (let j = 1; j < 5; j++) _beat[j] = (a[j] + (b[j] - a[j]) * k) * weight
+  const turn = _beat[4]
   // It turns about `centre`, so that stays where the rider is looking.
-  const across = ease(3) + centre * (1 - Math.cos(turn))
-  const along = ahead - centre * Math.sin(turn)
-  at.set(at.x + hx * along - hz * across, at.y + ease(2), at.z + hz * along + hx * across)
+  const across = _beat[3] + centre * (1 - Math.cos(turn))
+  const along = _beat[1] - centre * Math.sin(turn)
+  at.set(at.x + hx * along - hz * across, at.y + _beat[2], at.z + hz * along + hx * across)
   return turn
 }
 

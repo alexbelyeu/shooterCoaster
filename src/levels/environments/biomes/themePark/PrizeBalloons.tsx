@@ -6,7 +6,7 @@ import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/Col
 import { GOLDEN_BALLOON_DEATH_STYLE } from '@/effects/deathStyles'
 import { BLIMP_BALLOON_MAT } from '@/entities/bosses/blimpAssets'
 import { BLIMP_LAYOUT } from '@/entities/bosses/bossSpecs'
-import { prizeHold } from '@/entities/bosses/blimpTow.hot'
+import { CREW_LOBS, prizeHold } from '@/entities/bosses/blimpTow.hot'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
 import type { MechanicProps } from '@/levels/levelMechanics'
@@ -25,7 +25,7 @@ const _m = new THREE.Matrix4()
 export default function PrizeBalloons({ track, speeds, trackParams, groundFn }: MechanicProps<true>) {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const runId = useGameStore((s) => s.runId)
-  // A fresh set each run (`runId`), not once `beatenBlimp` is null again: the wreck unmounts before the run ends (#2275).
+  // A fresh set each run (`runId`), not once `prizeHold` is empty again: the wreck unmounts before the run ends (#2275).
   const run = useMemo(() => {
     const balloons = Array.from({ length: BLIMP_PRIZE.count }, (_, i) => {
       const balloon = {
@@ -56,14 +56,14 @@ export default function PrizeBalloons({ track, speeds, trackParams, groundFn }: 
   useFrame(() => {
     if (!mesh.current) return
     const t = levelSeconds()
-    const { root, lobbed, beaten } = prizeHold
+    const { root, since, beaten } = prizeHold
     if (root && useGameStore.getState().phase === 'playing') {
       if (!beaten) {
         run.beatenAt = t
         run.lobbed = run.left
       }
       const endsAt = soonestEnd(run.beatenAt, run.setDownAt)
-      for (; run.left < BLIMP_PRIZE.count && (beaten ? t - run.beatenAt >= prizeLeaves(run.left, run.beatenAt, endsAt, run.lobbed) : run.left < lobbed); run.left++) {
+      for (; run.left < BLIMP_PRIZE.count && (beaten ? t - run.beatenAt >= prizeLeaves(run.left, run.beatenAt, endsAt, run.lobbed) : since >= CREW_LOBS[run.left]); run.left++) {
         const b = run.balloons[run.left]
         b.leftAt = t
         root.localToWorld(b.from.set(BLIMP_LAYOUT.hullX + prizeShare(run.left) * BLIMP_LAYOUT.hullRx, -BLIMP_LAYOUT.hullR, 0))

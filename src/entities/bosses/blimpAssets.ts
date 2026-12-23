@@ -131,23 +131,6 @@ export const BLIMP_PROP_GEO = mergePainted([
   }),
 ])
 
-/** The glint sweeping along the hull: an arc over the top of a unit ring, placed and scaled each frame (GoldenBlimp.tsx). */
-export const BLIMP_GLINT_GEO = (() => {
-  // An open cylinder about y laid along x: θ in (π, 2π) ends up on top.
-  const g = new THREE.CylinderGeometry(1.03, 1.03, 1, 16, 1, true, Math.PI - 0.5, Math.PI + 1)
-  g.rotateZ(-Math.PI / 2)
-  return g
-})()
-
-export const BLIMP_GLINT_MAT = new THREE.MeshBasicMaterial({
-  color: '#fff3c4',
-  transparent: true,
-  opacity: 0,
-  blending: THREE.AdditiveBlending,
-  depthWrite: false,
-  side: THREE.DoubleSide,
-})
-
 /**
  * The gondola's target (#1889), on its side to the rider (+z: the blimp flies broadside on, ahead of the car): a painted
  * gallery bullseye on a board ringed with marquee bulbs, under a hatch of two doors. Layers 1 unit apart, the board on the
@@ -165,10 +148,8 @@ const OXBLOOD = '#5a1420'
 export const BLIMP_GONDOLA_GEO = mergePainted([
   painted(new THREE.BoxGeometry(GONDOLA_HALF * 2, 38, 44), CREAM),
   painted(new THREE.CircleGeometry(TARGET_BOARD, 28), TAR, [0, TARGET_Y, TARGET_Z]),
-  // A row of windows down each side, cream mullions between.
-  ...[-1, 1].flatMap((side) =>
-    [-45, -27, -9, 9, 27, 45].map((x) => painted(new THREE.BoxGeometry(13, 12, 2), WINDOW, [x, 4, side * 22.2])),
-  ),
+  // A row of windows down the side the rider sees, cream mullions between.
+  ...[-45, -27, -9, 9, 27, 45].map((x) => painted(new THREE.BoxGeometry(13, 12, 2), WINDOW, [x, 4, 22.2])),
   painted(new THREE.BoxGeometry(GONDOLA_HALF * 2 + 6, 5, 50), GOLD, [0, 21, 0]),
   painted(new THREE.BoxGeometry(GONDOLA_HALF * 2 + 4, 7, 48), CRIMSON, [0, -20, 0]),
   // A rounded brass keel.
@@ -275,7 +256,6 @@ export const BLIMP_CELL_GEO = mergePainted([
 /** For ShaderWarmup (`warmable.ts`). */
 export const BLIMP_WARMUP: readonly Warmable[] = [
   BLIMP_HULL_MAT,
-  BLIMP_GLINT_MAT,
   BLIMP_GONDOLA_MAT,
   BLIMP_GONDOLA_EXPOSED_MAT,
   BLIMP_BALLOON_MAT,

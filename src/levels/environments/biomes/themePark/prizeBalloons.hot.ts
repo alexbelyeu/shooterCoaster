@@ -21,7 +21,7 @@ export const PRIZE_HIT_RADIUS = 36
 
 /**
  * Seconds after the kill at `beatenAt` that balloon `i` leaves the hold, the run ending at `endsAt` at the soonest and
- * `lobbed` of them gone already at its crew's hands (`crewLobbed`, #2359).
+ * `lobbed` of them gone already at its crew's hands (`CREW_LOBS`, #2359).
  */
 export function prizeLeaves(i: number, beatenAt: number, endsAt: number, lobbed = 0): number {
   return (i - lobbed) * Math.max(MIN_GAP, (endsAt - LAST_LEAVES - beatenAt) / (BLIMP_PRIZE.count - 1 - lobbed))

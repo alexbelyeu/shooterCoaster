@@ -14,7 +14,7 @@ import { BLIMP_CELL_GEO, BLIMP_GONDOLA_GEO, BLIMP_HULL_GEO } from './blimpAssets
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { leadHeading } from './bossCycle.hot'
 import { towStage } from './blimpMotion.hot'
-import { BLIMP_TOW, towAnchor } from './blimpTow.hot'
+import { BLIMP_TOW, flyBeat, towAnchor } from './blimpTow.hot'
 import { BLIMP_FLOOR, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, pointsFloor, type BlimpPose } from './blimpFlight.hot'
 
 const level = shippedLevel('level1')
@@ -84,7 +84,14 @@ function rideTheFinale() {
     const carrying = stage === 'holdOn' || stage === 'carried'
     blend += ((carrying ? 1 : 0) - blend) * (1 - Math.exp(-dt / BLIMP_TOW.blendTau))
     if (blend > 0.001) {
-      towAnchor(towAt, eye, heading.x, heading.z, look, carried ? hullX : -150)
+      const centre = carried ? hullX : -150
+      towAnchor(towAt, eye, heading.x, heading.z, look, centre)
+      if (carried) {
+        // Its beats (#2359) turn and move it over the rides.
+        const turn = flyBeat(towAt, (share - tow.from) / (tow.to - tow.from), 1, heading.x, heading.z, centre)
+        pose.rx = pose.rx * Math.cos(turn) + heading.x * Math.sin(turn)
+        pose.rz = pose.rz * Math.cos(turn) + heading.z * Math.sin(turn)
+      }
       pose.x += (towAt.x - pose.x) * blend
       pose.z += (towAt.z - pose.z) * blend
       target += (towAt.y - target) * blend
