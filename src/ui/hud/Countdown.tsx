@@ -12,6 +12,7 @@ import {
   setIntroStartedAt,
   subscribeIntroClock,
 } from '@/core/introShot'
+import HouseRule from './HouseRule'
 
 /** GO! sets `playing` and stays up over the HUD for `goHoldMs`: 2.5 s in all on a warm start, ~1.6 s on a resume. */
 const SEQUENCES = {
@@ -103,6 +104,7 @@ export default function Countdown() {
 
   return (
     <div className="countdown">
+      {counting && mode === 'start' && <HouseRule />}
       {step !== null && (
         // Keyed per step, so each sign drops in on its hook afresh (`fair-hook-drop`).
         <div key={step} className={`countdown-step fair-hook${step === go ? ' countdown-step--go' : ''}`}>

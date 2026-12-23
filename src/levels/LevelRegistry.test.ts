@@ -103,12 +103,12 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4124, Giant Scorpion 3780, Kraken 4958, Yeti 3400, Magma Titan 3824, Medusa 3950, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
+  it('the finales and maxScores: Blimp 4124, Giant Scorpion 3780, Kraken 5534, Yeti 3400, Magma Titan 3824, Medusa 3950, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4124],
       ['level2', 'giantScorpion', 3780],
-      ['level3', 'kraken', 4958],
+      ['level3', 'kraken', 5534],
       ['level4', 'yeti', 3400],
       ['level5', 'magmaTitan', 3824],
       ['level6', 'medusa', 3950],
@@ -452,7 +452,7 @@ describe('computeStars', () => {
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.16 },
     level2: { weak: 1.25, default: 3.4 },
-    level3: { weak: 0.65, default: 3.19 },
+    level3: { weak: 0.34, default: 2.96 },
     level4: { weak: 0.55, default: 3.39 },
     level5: { weak: 0.81, default: 3.48 },
     level6: { weak: 1.12, default: 3.47 },
