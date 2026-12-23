@@ -18,7 +18,7 @@ describe('minifyGlsl', () => {
         gl_FragColor = vec4(1.0); // white
       }
     `)
-    expect(minifyGlsl(src)).toBe(glsl('\nuniform float uRim;\nvoid main(){\ngl_FragColor=vec4(1.0);\n}\n'))
+    expect(minifyGlsl(src)).toBe(glsl('\nuniform float uRim;\nvoid main(){\ngl_FragColor=vec4(1.);\n}\n'))
   })
 
   it('keeps preprocessor lines on their own line', () => {
@@ -27,7 +27,7 @@ describe('minifyGlsl', () => {
 
   it('keeps the spaces and newlines that touch an interpolation', () => {
     const src = glsl('\n  float ${name} = 1.0;\n  ${chunk}\n  x += 1.0;  // c\n')
-    expect(minifyGlsl(src)).toBe(glsl('\nfloat ${name} = 1.0;\n${chunk}\nx +=1.0;\n'))
+    expect(minifyGlsl(src)).toBe(glsl('\nfloat ${name} = 1.;\n${chunk}\nx +=1.;\n'))
   })
 
   it('leaves a literal alone when a comment runs into an interpolation or one nests a template', () => {
@@ -49,7 +49,12 @@ describe('minifyGlsl', () => {
 
   it('drops the spaces around punctuation, never beside + - or on a preprocessor line', () => {
     const src = glsl('\n  #define F (x)\n  float d = max( a,  b ) * 2.0 / c;\n  y = a - -b + +c;\n  z = p < q ? r : s;\n')
-    expect(minifyGlsl(src)).toBe(glsl('\n#define F (x)\nfloat d=max(a,b)*2.0/c;\ny=a - -b + +c;\nz=p<q?r:s;\n'))
+    expect(minifyGlsl(src)).toBe(glsl('\n#define F (x)\nfloat d=max(a,b)*2./c;\ny=a - -b + +c;\nz=p<q?r:s;\n'))
+  })
+
+  it("drops a number's idle zeros, but not where an interpolation may go on with it", () => {
+    const src = glsl('\n  a = vec4(0.25, 10.0, 0.0, 1.05) - (b + 20.5) + c.x0;\n  d = 1.0${more};\n')
+    expect(minifyGlsl(src)).toBe(glsl('\na=vec4(.25,10.,.0,1.05)-(b+20.5)+c.x0;\nd = 1.0${more};\n'))
   })
 
   it('touches only glsl-tagged literals', () => {
@@ -76,12 +81,12 @@ describe('minifyGlsl shortens locals', () => {
   const same = (body: string) => expect(minifyGlsl(glsl(body))).toBe(glsl(body))
 
   it("a function's parameters and locals, never a swizzle, a call or a global", () => {
-    const src = '\nuniform float uTime;\nfloat wave(vec2 spot,out float crest){\nfloat phase=spot.x+uTime,xy=2.0;\ncrest=sin(phase)*xy;\nreturn crest*spot.xy.x;\n}\n'
-    expect(minifyGlsl(glsl(src))).toBe(glsl('\nuniform float uTime;\nfloat wave(vec2 a,out float b){\nfloat c=a.x+uTime,d=2.0;\nb=sin(c)*d;\nreturn b*a.xy.x;\n}\n'))
+    const src = '\nuniform float uTime;\nfloat wave(vec2 spot,out float crest){\nfloat phase=spot.x+uTime,xy=2.;\ncrest=sin(phase)*xy;\nreturn crest*spot.xy.x;\n}\n'
+    expect(minifyGlsl(glsl(src))).toBe(glsl('\nuniform float uTime;\nfloat wave(vec2 a,out float b){\nfloat c=a.x+uTime,d=2.;\nb=sin(c)*d;\nreturn b*a.xy.x;\n}\n'))
   })
 
   it("a snippet's bare block, but not what it shares with the program round it", () => {
-    expect(minifyGlsl(glsl('\nfloat shade=0.0;\n{\nfloat rim=vRim*${K.toFixed(1)};\nshade=rim;\n}\n'))).toContain('float shade=0.0;\n{\n')
+    expect(minifyGlsl(glsl('\nfloat shade=0.;\n{\nfloat rim=vRim*${K.toFixed(1)};\nshade=rim;\n}\n'))).toContain('float shade=0.;\n{\n')
     expect(minifyGlsl(glsl('\n{\nfloat rim=vRim;\nshade=rim;\n}\n'))).toBe(glsl('\n{\nfloat a=vRim;\nshade=a;\n}\n'))
   })
 
@@ -90,8 +95,8 @@ describe('minifyGlsl shortens locals', () => {
   })
 
   it('takes no parameter from `(void)`, nor an unnamed one', () => {
-    expect(minifyGlsl(glsl('\nvoid main(void){\nfloat rim=1.0;\ngl_FragColor=vec4(rim);\n}\n'))).toBe(glsl('\nvoid main(void){\nfloat a=1.0;\ngl_FragColor=vec4(a);\n}\n'))
-    same('\nfloat one(vec2){\nreturn 1.0;\n}\n')
+    expect(minifyGlsl(glsl('\nvoid main(void){\nfloat rim=1.;\ngl_FragColor=vec4(rim);\n}\n'))).toBe(glsl('\nvoid main(void){\nfloat a=1.;\ngl_FragColor=vec4(a);\n}\n'))
+    same('\nfloat one(vec2){\nreturn 1.;\n}\n')
   })
 
   it.each(['x.toFixed(2)', '(A * (b[0] + 1)).toFixed(3)', '(-Math.sin(A)).toFixed(4)', 'P[1].toFixed()', 'f((2 * A) / B)', 'glslVec3([A.x, A.y, 1])', 'glslColor(P.mat)'])(
@@ -101,16 +106,16 @@ describe('minifyGlsl shortens locals', () => {
 
   it.each(['f(x) + code(y)', 'code(y) + f(x)', 'f(x) + f(y)', 'code(y) + x.toFixed(2)', 'x.toFixed(2) + code(y)', 'on ? code(y) : x.toFixed(2)', 'code(f(x))', 'half(x)'])(
     'never past ${%s}, which may be code',
-    (expr) => same('\n{\nfloat rim=1.0;\nshade=${' + expr + '};\n}\n'),
+    (expr) => same('\n{\nfloat rim=1.;\nshade=${' + expr + '};\n}\n'),
   )
 
   it.each([
-    ['an outer name read in its own initialiser', '\n{\nfloat fog=fog*2.0;\nshade=fog;\n}\n'],
-    ['an outer name used past the inner scope', '\n{\nif(on){\nfloat fog=1.0;\nshade=fog;\n}\nshade=fog;\n}\n'],
+    ['an outer name read in its own initialiser', '\n{\nfloat fog=fog*2.;\nshade=fog;\n}\n'],
+    ['an outer name used past the inner scope', '\n{\nif(on){\nfloat fog=1.;\nshade=fog;\n}\nshade=fog;\n}\n'],
     ['a name that is also called', '\n{\nfloat noise=noise(vPos);\n}\n'],
-    ['a name a preprocessor line uses', '\n#define LIT rim*2.0\n{\nfloat rim=1.0;\nshade=LIT;\n}\n'],
+    ['a name a preprocessor line uses', '\n#define LIT rim*2.\n{\nfloat rim=1.;\nshade=LIT;\n}\n'],
     ['an #include inside', '\nvoid main(){\nvec3 transformed=position;\n#include <project_vertex>\n}\n'],
-    ['an interpolation that may be code', '\n{\nfloat rim=1.0;\n${body}\n}\n'],
+    ['an interpolation that may be code', '\n{\nfloat rim=1.;\n${body}\n}\n'],
   ])('leaves %s', (_, body) => same(body))
 })
 

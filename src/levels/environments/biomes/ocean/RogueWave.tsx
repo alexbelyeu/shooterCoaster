@@ -26,7 +26,7 @@ const ROGUE_SPRAY_DEATH_STYLE: DeathStyle = {
     layer({ shape: 'drop', count: 44, colors: ['#ffffff', '#c8f8ff', '#5fe8f8'], glow: 1.9, speed: [6, 22], up: 40, drag: 1.6, gravity: 60, size: 0.7, hold: 0.6 }),
     layer({ shape: 'mote', count: 4, colors: ['#eafcff', '#9ff4ff'], glow: 1.4, speed: [8, 20], drag: 2.5, size: 1.6, hold: 0.3 }),
   ],
-  lifetime: 1.6, scale: 4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'splash',
+  lifetime: 1.6, scale: 4, sound: 'splash',
 }
 
 /** Rows along the crest. */

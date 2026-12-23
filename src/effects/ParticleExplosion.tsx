@@ -6,6 +6,7 @@ import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { e2eDeaths, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
+import { useWorld } from '@/levels/environments/worlds'
 import { setExplosionPool } from './explosionPoolHandle'
 import {
   CHUNKS_PER_SLOT,
@@ -95,6 +96,9 @@ function colorOf(hex: string): THREE.Color {
 }
 
 const _color = new THREE.Color()
+const _pos = new THREE.Vector3()
+/** The camera's turn, as of the last frame. */
+const _face = new THREE.Quaternion()
 
 /**
  * The burst's cosmetic jitter (directions, spins, sizes, colours). Under the test hook each burst draws it from a seed of
@@ -119,16 +123,23 @@ function launch(set: ParticleSet, s: number, style: DeathStyle, which: ParticleS
       const a = jitter() * Math.PI * 2
       const r = Math.sqrt(1 - z * z)
       const speed = (l.speed[0] + jitter() * (l.speed[1] - l.speed[0])) * style.scale
-      set.vel[i * 3] = r * Math.cos(a) * speed
-      set.vel[i * 3 + 1] = r * Math.sin(a) * speed + l.up * style.scale
-      set.vel[i * 3 + 2] = z * speed
+      _pos.set(r * Math.cos(a), r * Math.sin(a), z)
+      let roll: number | undefined
+      if (l.form) {
+        _pos.z = 0
+        roll = l.form(p, jitter, _pos) ?? Math.atan2(_pos.y, _pos.x) - Math.PI / 2
+        _pos.applyQuaternion(_face)
+      }
+      set.vel[i * 3] = _pos.x * speed
+      set.vel[i * 3 + 1] = _pos.y * speed + l.up * style.scale
+      set.vel[i * 3 + 2] = _pos.z * speed
       const az = jitter() * 2 - 1
       const aa = jitter() * Math.PI * 2
       const ar = Math.sqrt(1 - az * az)
       set.axis[i * 3] = ar * Math.cos(aa)
       set.axis[i * 3 + 1] = ar * Math.sin(aa)
       set.axis[i * 3 + 2] = az
-      set.phase[i] = jitter() * Math.PI * 2
+      set.phase[i] = roll ?? jitter() * Math.PI * 2
       set.spin[i] = (jitter() * 2 - 1) * l.spin
       set.size[i] = l.size * style.scale * (0.7 + jitter() * 0.6)
       set.layer[i] = li
@@ -144,14 +155,14 @@ function launch(set: ParticleSet, s: number, style: DeathStyle, which: ParticleS
 const _m = new THREE.Matrix4()
 const _q = new THREE.Quaternion()
 const _axis = new THREE.Vector3()
-const _pos = new THREE.Vector3()
 const _scale = new THREE.Vector3()
 const _off = { x: 0, y: 0, z: 0 }
 const ZERO_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0)
 const VIEW_AXIS = new THREE.Vector3(0, 0, 1)
+const UP = new THREE.Vector3(0, 1, 0)
 
-/** `face`, the camera's turn, is given for the dust: each puff faces the camera (never seen edge-on), rolling about the view. */
-function place(set: ParticleSet, s: number, count: number, slot: Slot, life: number, face?: THREE.Quaternion): void {
+/** Dust and a figure's particles face the camera (never seen edge-on), rolling about the view. */
+function place(set: ParticleSet, s: number, count: number, slot: Slot, life: number): void {
   const base = s * set.perSlot
   const { style, age, origin } = slot
   for (let n = 0; n < count; n++) {
@@ -159,16 +170,16 @@ function place(set: ParticleSet, s: number, count: number, slot: Slot, life: num
     const l = style.layers[set.layer[i]]
     _axis.set(set.vel[i * 3], set.vel[i * 3 + 1], set.vel[i * 3 + 2])
     particleOffset(_off, _axis, l.drag, l.gravity * style.scale, age)
-    _pos.set(origin.x + _off.x, origin.y + _off.y, origin.z + _off.z)
-    if (face) {
-      _q.setFromAxisAngle(VIEW_AXIS, set.phase[i] + set.spin[i] * age).premultiply(face)
-      _scale.setScalar(set.size[i] * dustSize(life, l.hold))
-      set.mesh.setMatrixAt(i, _m.compose(_pos, _q, _scale))
-      continue
-    }
-    _axis.set(set.axis[i * 3], set.axis[i * 3 + 1], set.axis[i * 3 + 2])
+    _pos.set(_off.x, _off.y, _off.z)
+    if (l.swirl) _pos.applyAxisAngle(UP, l.swirl * age)
+    _pos.add(origin)
+    const dust = l.shape === 'dust'
+    const flat = dust || l.form
+    if (flat) _axis.copy(VIEW_AXIS)
+    else _axis.set(set.axis[i * 3], set.axis[i * 3 + 1], set.axis[i * 3 + 2])
     _q.setFromAxisAngle(_axis, set.phase[i] + set.spin[i] * age)
-    const k = set.size[i] * sizeAt(life, l.hold)
+    if (flat) _q.premultiply(_face)
+    const k = set.size[i] * (dust ? dustSize : sizeAt)(life, l.hold)
     const st = SHAPE_STRETCH[l.shape]
     _scale.set(st[0] * k, st[1] * k, st[2] * k)
     _m.compose(_pos, _q, _scale)
@@ -214,6 +225,7 @@ function styleName(scaled: DeathStyle): string {
 
 /** Every death effect: three InstancedMeshes shared by all slots (unlit glow shapes, lit chunks, soft dust puffs), ageing on the frame's time scaled by the slow-mo, so they play out on the results screen too. */
 export default function ParticleExplosionPool() {
+  const { showstopper } = useWorld()
   const pool = useMemo(() => {
     const glowMat = new THREE.MeshBasicMaterial({ toneMapped: false })
     const chunkMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, flatShading: true })
@@ -253,7 +265,7 @@ export default function ParticleExplosionPool() {
       slot.age = 0
       slot.serial = ++pool.serial
       slot.style = style
-      slot.origin.set(position.x, position.y + style.lift, position.z)
+      slot.origin.set(position.x, position.y + (style.lift ?? 0), position.z)
       if (isE2E) jitter = createRng(burstSeed(position))
       slot.counts.glow = launch(sets.glow, s, style, 'glow')
       slot.counts.chunks = launch(sets.chunks, s, style, 'chunks')
@@ -267,7 +279,12 @@ export default function ParticleExplosionPool() {
         e2eDeaths.last.copy(slot.origin)
       }
     }
-    setExplosionPool({ explode })
+    setExplosionPool({
+      explode,
+      showstopper: (at, scale) => {
+        for (const l of showstopper) explode(at, { layers: [l], lifetime: 1.4, scale, sound: 'pop', name: 'showstopper' })
+      },
+    })
     if (isE2E) Object.assign(e2eDeaths, { mounted: true, spawned: 0, live: 0, lastStyle: '', killStyle: '', hasLast: false })
     return () => {
       setExplosionPool(null)
@@ -277,9 +294,10 @@ export default function ParticleExplosionPool() {
       pool.dustGeo.dispose()
       pool.dustMap.dispose()
     }
-  }, [pool])
+  }, [pool, showstopper])
 
   useFrame(({ camera }, delta) => {
+    _face.copy(camera.quaternion)
     const { phase, timeScale } = useGameStore.getState()
     const dt = phase === 'paused' ? 0 : feedbackSeconds(delta) * timeScale
     const held = isFeedbackHeld()
@@ -308,9 +326,9 @@ export default function ParticleExplosionPool() {
       const life = slot.age / slot.style.lifetime
       place(sets.glow, s, slot.counts.glow, slot, life)
       place(sets.chunks, s, slot.counts.chunks, slot, life)
-      place(sets.dust, s, slot.counts.dust, slot, life, camera.quaternion)
+      place(sets.dust, s, slot.counts.dust, slot, life)
       dirty = true
-      if (slot.style.flash > 0 && (!flash || slot.serial > flash.serial)) flash = slot
+      if (slot.style.flash && (!flash || slot.serial > flash.serial)) flash = slot
     }
 
     if (dirty) {
@@ -325,8 +343,8 @@ export default function ParticleExplosionPool() {
     if (light) {
       if (flash) {
         light.position.copy(flash.origin)
-        light.color.copy(colorOf(flash.style.flashColor))
-        light.intensity = flashIntensity(flash.age, flash.style.flash)
+        light.color.copy(colorOf(flash.style.flashColor ?? '#fff'))
+        light.intensity = flashIntensity(flash.age, flash.style.flash ?? 0)
       } else {
         light.intensity = 0
       }

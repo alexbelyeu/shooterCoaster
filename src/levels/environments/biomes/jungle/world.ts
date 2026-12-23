@@ -11,12 +11,14 @@ import { JUNGLE_ENEMY_WARMUP } from '@/entities/enemies/jungleEnemyAssets'
 import { GUARDIAN_WARMUP } from '@/entities/bosses/guardianAssets'
 import { ambience } from './ambience'
 import { cues } from './cues'
+import { showstopper } from '@/effects/worldDeathStyles/jungle'
 
 /**
  * Jungle Ruins's chunk (#862): its biome, its toucans, snapjaws (#1179) and temple spiders (#1195), its boss (the temple guardian, #1180)
  * and level 8's ride (#1009).
  */
 export const world: World = {
+  showstopper,
   biome: jungle,
   enemies: { toucan: Toucan, snapjaw: Snapjaw, templeSpider: TempleSpider },
   bosses: { templeGuardian: TempleGuardian },

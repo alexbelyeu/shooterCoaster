@@ -10,9 +10,11 @@ import { DESERT_ENEMY_WARMUP } from '@/entities/enemies/desertEnemyAssets'
 import { GIANT_SCORPION_WARMUP } from '@/entities/bosses/giantScorpionAssets'
 import { ambience } from './ambience'
 import { cues } from './cues'
+import { showstopper } from '@/effects/worldDeathStyles/desert'
 
 /** The desert world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
+  showstopper,
   biome: desert,
   enemies: { crow: Crow, scorpion: Scorpion },
   bosses: { giantScorpion: GiantScorpion },
