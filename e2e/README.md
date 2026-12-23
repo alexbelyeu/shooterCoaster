@@ -457,7 +457,8 @@ minutes of work waited ~2.5 h for a runner); anything shared runs every shard, a
 levels in jobs of at most ~15 fast-runner minutes (`pacingGroups`, from each level's measured time: #1739), each level in turn. Any other PR runs the full gate. `portal` (the portal build smoked under `/nested/path/`) runs only on a PR touching
 `vite.config.ts`, `index.html`, `public/`, `scripts/portal/`, `package*.json` or `ci.yml`, on a hand-started run, and in the
 nightly run on `main` (`schedule`, the full gate plus `portal`, its own concurrency group). Merges to `main` run the full gate
-without `portal`. `offline (service worker)` (#1004) is the one PR job that registers the service worker (the smoke loads `?e2e=1`,
+without `portal`; a merge doesn't cancel main's run in progress, it waits behind it, and a newer merge takes its place.
+`offline (service worker)` (#1004) is the one PR job that registers the service worker (the smoke loads `?e2e=1`,
 Lighthouse runs on `vite preview`): `node e2e/prod-check.mjs --checks assets,routes,offline` on the job's own `dist/` ("Production"
 below; ~1 min, artifact `e2e-results-offline`). `verify` requires it where it is planned: a PR touching `src/sw/`,
 `scripts/swPrecache.mjs`, `src/app/serviceWorker.ts`, `vite.config.ts`, `vercel.json`, `e2e/prod-check.mjs` or `ci.yml` (`SW_INPUT`,
