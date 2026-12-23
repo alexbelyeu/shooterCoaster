@@ -1,4 +1,4 @@
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from '@/levels/LevelRegistry'
 import type { ScoreEntry } from '@/types/game'
@@ -110,7 +110,7 @@ describe('buildLevelCards', () => {
 
 describe('nightPostcardSky', () => {
   it("paints a night preset's zenith down to its horizon, and nothing for a biome without one", () => {
-    expect(nightPostcardSky('themePark')).toBe('linear-gradient(180deg, #060a1f 0%, #26305a 100%)')
+    expect(nightPostcardSky('themePark')).toBe('linear-gradient(#060a1f, #26305a)')
     expect(nightPostcardSky('city')).toBeNull()
   })
 })
@@ -283,5 +283,22 @@ describe('worldStill', () => {
     const file = `public${worldStill(id)}`
     expect(existsSync(file)).toBe(true)
     expect(statSync(file).size).toBeLessThanOrEqual(32 * 1024)
+  })
+})
+
+describe("a boarded world's peek (#2364)", () => {
+  const css = readFileSync('src/app/global.css', 'utf8')
+  const boarded = getAllLevels().flatMap((l) => (l.nextLevel ? [l.nextLevel] : []))
+
+  it.each(boarded)('%s has its own drawing between the planks', (id) => {
+    expect(css).toContain(`.level-card[data-level="${id}"] { --peek: url('../ui/screens/peeks/${id}.svg'); }`)
+    expect(existsSync(`src/ui/screens/peeks/${id}.svg`)).toBe(true)
+  })
+})
+
+describe("the worlds' lines (#2364)", () => {
+  it.each(getAllLevels().map((l) => [l.id, l.description]))('%s: "%s" fits its board and is read as one sentence', (_id, line) => {
+    expect(line.length).toBeLessThanOrEqual(45)
+    expect(line).not.toMatch(/[.!]$/) // the card's label adds the full stop
   })
 })
