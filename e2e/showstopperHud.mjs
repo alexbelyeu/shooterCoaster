@@ -1,0 +1,111 @@
+/** The Showstopper's place on the HUD (#2410): its rocket clear of the combo meter, its how-to line clear of everything that shares the screen with it. */
+
+/** Two boxes `{ x, y, w, h }` sharing any area. */
+export const boxesTouch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/** Levels 2 and 3's cards, where the first Showstopper met one, and the longest name a wave has. */
+const CARDS = ['In the Tomb!', 'Sharks!', 'Something Stirs Beneath!']
+const TOUCH_TARGET = 44
+
+/** Runs in the page: loads the first Showstopper ever under a wave card and the longest meter, and boxes what is on screen. */
+async function boxesOnScreen(card) {
+  const t = window.__SC_TEST__
+  const $ = (sel) => document.querySelector(sel)
+  const until = async (what, ok) => {
+    const deadline = Date.now() + 15000
+    while (!ok()) {
+      if (Date.now() > deadline) throw new Error(`Showstopper HUD: timed out waiting for ${what}`)
+      await new Promise((r) => setTimeout(r, 10))
+    }
+  }
+  t.showstopper = false
+  t.showstopperHintSeen = false
+  t.primeCombo(138)
+  await until('the rocket to go', () => !$('.hud-showstopper') && $('.hud-combo.is-dressed .hud-combo-count')?.textContent === '138')
+  t.showstopper = true
+  t.announceWave(card)
+  await until(`the hint and the card "${card}"`, () => $('.hud-showstopper-hint') && [...document.querySelectorAll('.wave-card')].at(-1)?.textContent === card)
+  // No await below: the card and the hint are on timers and would leave before they are measured.
+  const box = (name, el) => {
+    const r = el.getBoundingClientRect()
+    return { name, x: r.left, y: r.top, w: r.width, h: r.height }
+  }
+  const settled = (el) => {
+    for (const a of el.getAnimations({ subtree: true })) a.finish()
+    return el
+  }
+  // A card still fading out holds a place in the row and pushes the new one aside.
+  const banners = [...document.querySelectorAll('.wave-banner')]
+  const banner = settled(banners.pop())
+  for (const old of banners) old.style.display = 'none'
+  // What only a boss, a pickup or a bystander brings, written in with its own classes.
+  const standIns = document.createElement('div')
+  standIns.innerHTML =
+    '<div class="hud-boss"><div class="hud-boss-name">The Golden Blimp</div><div class="hud-boss-bar"><div class="hud-boss-seg" style="flex-grow:1"></div></div></div>' +
+    '<div class="hud-weapon is-visible"><div class="hud-weapon-ring"><svg width="52" height="52"></svg></div><span class="hud-weapon-label">Piercing</span></div>' +
+    '<div class="hud-bystander-hint">Penguins are friends. Don\'t shoot them!</div>'
+  $('.hud').append(standIns)
+  const [boss, weapon, bystander] = [...standIns.children].map(settled)
+  const hint = box('the hint', $('.hud-showstopper-hint'))
+  const rocket = box('the rocket', settled($('.hud-showstopper')))
+  const others = [
+    box(`the wave card "${card}"`, banner.querySelector('.wave-card')),
+    box('the boss bar', boss),
+    box('the pickup badge', weapon),
+    box('the bystander hint', bystander),
+    box('the timer', $('.hud-timer')),
+    box('the score', $('.hud-score')),
+    box('the pause button', $('.hud-pause-button')),
+    box('the sound button', $('.mute-button')),
+    { name: 'the crosshair', x: innerWidth / 2 - 32, y: innerHeight / 2 - 32, w: 64, h: 64 },
+  ]
+  // The boss is beaten: "in the bag", at rest and at the stamp's widest, its first frame.
+  const combo = $('.hud-combo')
+  const word = $('.hud-combo-word').firstChild
+  const was = word.data
+  const meter = (when) => ['.hud-combo-rosette', '.hud-combo-label'].map((sel) => box(`${sel} ${when}`, $(sel)))
+  word.data = 'in the bag'
+  settled(combo)
+  const atRest = meter('at rest')
+  combo.classList.add('is-won')
+  for (const a of combo.getAnimations()) {
+    a.pause()
+    a.currentTime = 0
+  }
+  const stamped = meter('as it is stamped')
+  combo.classList.remove('is-won')
+  word.data = was
+  standIns.remove()
+  return { hint, rocket, others, atRest, stamped, vw: innerWidth, vh: innerHeight }
+}
+
+/**
+ * At each viewport and wave card: the hint in view and clear of everything else, the rocket clear of a won chain of 138.
+ * `stamp`: also while the meter is stamped, which on a phone's short bottom row it may reach for a moment. Game time must be frozen.
+ */
+export async function showstopperHudProblems(page, label, viewports, { stamp = false } = {}) {
+  const problems = new Set()
+  const viewport = page.viewportSize()
+  const { combo } = await page.evaluate(() => window.__SC_TEST__.stats())
+  const figures = []
+  for (const [width, height] of viewports) {
+    await page.setViewportSize({ width, height })
+    for (const card of CARDS) {
+      const at = `${label} ${width}x${height}`
+      const b = await page.evaluate(boxesOnScreen, card)
+      const meter = stamp ? [...b.atRest, ...b.stamped] : b.atRest
+      for (const o of [...b.others, ...meter, b.rocket]) if (boxesTouch(b.hint, o)) problems.add(`${at}: the Showstopper's hint overlaps ${o.name}`)
+      for (const o of meter) if (boxesTouch(b.rocket, o)) problems.add(`${at}: the Showstopper's rocket overlaps ${o.name}`)
+      for (const o of [b.hint, b.rocket]) if (o.x < 0 || o.y < 0 || o.x + o.w > b.vw || o.y + o.h > b.vh) problems.add(`${at}: ${o.name} is outside the screen`)
+      if (Math.min(b.rocket.w, b.rocket.h) < TOUCH_TARGET) problems.add(`${at}: the rocket is under ${TOUCH_TARGET} px`)
+      figures.push({ at, card, ...b })
+    }
+  }
+  await page.setViewportSize(viewport)
+  await page.evaluate((n) => {
+    window.__SC_TEST__.showstopper = false
+    window.__SC_TEST__.showstopperHintSeen = true
+    window.__SC_TEST__.primeCombo(n)
+  }, combo)
+  return { problems: [...problems], figures }
+}

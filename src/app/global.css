@@ -850,10 +850,11 @@ canvas {
   text-shadow: var(--hud-ink-thin);
 }
 
-/* The loaded Showstopper (#2353): right of the combo meter; on touch, a button by the thumb, over the sound button */
+/* The loaded Showstopper (#2353): right of the combo meter at its widest, 138 "in the bag" as it is stamped (#2410); on
+   touch, a button by the thumb, over the sound button */
 .hud-showstopper {
   position: absolute;
-  left: calc(50% + 120px);
+  left: calc(50% + 170px);
   bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
   width: 64px;
   height: 64px;
@@ -873,17 +874,37 @@ canvas {
   transform: rotate(35deg) scale(0.8);
 }
 
+/* Hung over its rocket, clear of the wave cards, the bystander hint and the middle of the screen (#2410) */
 .hud-showstopper-hint {
+  position: absolute;
+  left: calc(50% + 170px);
+  bottom: max(152px, calc(env(safe-area-inset-bottom) + 144px));
+  max-width: min(13em, calc(50% - 186px));
+  font-size: clamp(1.1rem, 2.4vw, 1.4rem);
+  line-height: 1.15;
   color: var(--fair-cream);
-  /* up for four seconds, or until it is fired */
+  text-shadow: var(--hud-ink-thin);
+  pointer-events: none;
+  /* up for four seconds (`HINT_READ_MS`), or until it is fired */
   animation: hud-fade-in 0.25s ease-out, hud-fade-in 0.25s ease-in 4s reverse forwards;
+}
+
+@media (pointer: coarse), (max-width: 720px) {
+  .hud-showstopper,
+  .hud-showstopper-hint {
+    left: auto;
+    right: calc(1rem + env(safe-area-inset-right));
+  }
+  .hud-showstopper { bottom: calc(1rem + 64px + env(safe-area-inset-bottom)); }
+  .hud-showstopper-hint {
+    bottom: calc(148px + env(safe-area-inset-bottom));
+    max-width: 13em;
+    text-align: right;
+  }
 }
 
 @media (pointer: coarse) {
   .hud-showstopper {
-    left: auto;
-    right: calc(1rem + env(safe-area-inset-right));
-    bottom: calc(1rem + 64px + env(safe-area-inset-bottom));
     pointer-events: auto;
     touch-action: none;
   }
@@ -907,8 +928,8 @@ canvas {
     bottom: max(72px, calc(env(safe-area-inset-bottom) + 72px));
   }
   .hud-weapon-label { display: none; }
-  .hud-showstopper { left: auto; right: calc(1rem + env(safe-area-inset-right)); }
   .hud-frenzy { bottom: max(162px, calc(env(safe-area-inset-bottom) + 154px)); }
+  .hud-showstopper-hint { bottom: calc(244px + env(safe-area-inset-bottom)); }
 }
 
 /* landscape phones: above the combo meter would cover the crosshair */

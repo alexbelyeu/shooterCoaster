@@ -4,6 +4,7 @@ import { type CollisionTarget, getCollisionTargets, isEnemyTarget, processHit } 
 import { BELAY_SAVED_EVENT, type BelayEvent } from '@/combat/belayEvent'
 import { BYSTANDER_HIT_EVENT, bystanderCount, type BystanderHitEvent } from '@/combat/bystanders'
 import { comboMultiplier } from '@/combat/comboTiers'
+import { useSettingsStore } from '@/store/useSettingsStore'
 import { bendAt, readsTheWind } from '@/combat/crosswind'
 import { windNow } from '@/combat/crosswind.hot'
 import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
@@ -58,6 +59,8 @@ declare module '../e2eHook' {
     playerFire: () => void
     /** A Showstopper (#2353): whether one is loaded; set it to load or empty it. */
     showstopper: boolean
+    /** Whether the Showstopper's how-to line counts as seen (#2410); set it false to have the next one loaded show it. */
+    showstopperHintSeen: boolean
     /** Fires a loaded one round whichever enemy the rider can shoot puts the most of them in the blast; returns how many, 0 unfired
      *  with fewer than `atLeast`. `onBoss`: only round the boss's weak points open to shots, counting those. */
     fireShowstopper: (atLeast: number, onBoss?: boolean) => number
@@ -327,6 +330,12 @@ export default defineHook({
       },
       set showstopper(showstopper: boolean) {
         useGameStore.setState({ showstopper })
+      },
+      get showstopperHintSeen() {
+        return useSettingsStore.getState().showstopperHintSeen
+      },
+      set showstopperHintSeen(showstopperHintSeen: boolean) {
+        useSettingsStore.setState({ showstopperHintSeen })
       },
       fireShowstopper: (atLeast: number, onBoss = false) => (probe.camera ? fireBestShowstopper(probe.camera, atLeast, onBoss) : 0),
       killNearest: (n: number) => {
