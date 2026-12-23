@@ -7,10 +7,7 @@ import { trackExtent } from '../../shared/trackScatter'
 import { litShare as shareOf } from '@/testing/litShare'
 import { CITY_REACH } from './cityLayout'
 import { STREET_GRID } from './config'
-import {
-  arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt, GRID_DOWN, type GridState, layoutDistricts, litAt, RELIGHT,
-  relightDistrict, stepGrid, upRadius,
-} from './grid'
+import { arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt, GRID_DOWN, layoutDistricts, litAt, RELIGHT, relightDistrict, stepGrid, SURGE, surgeLevel, SURGES, type GridState, upRadius } from './grid'
 
 const { substation } = GRID_DOWN
 /** The crest at 26 s (`cityTrack.ts`), riding west along z = -840. */
@@ -138,5 +135,30 @@ describe('Grid Down (#1406)', () => {
     expect(litShare(stepGrid(state, 53, 51, 0, -600), reach)).toBe(1)
     clearDistricts(state)
     expect(litShare(dark(60), reach)).toBe(0)
+  })
+})
+
+describe('the surges (#2461)', () => {
+  const life = SURGE.every
+
+  it('come one at a time in the blackout, and are over soon after the Helicopter arrives', () => {
+    expect(SURGE.from).toBeGreaterThan(GRID_DOWN.at + 2)
+    expect(SURGE.rise + SURGE.fall).toBeLessThan(life)
+    expect(SURGE.from + life * SURGES.length).toBeLessThan(41)
+  })
+
+  it('swell and die, never a blink: at most a fifth of full light in a tenth of a second', () => {
+    expect(surgeLevel(0)).toBe(0)
+    expect(surgeLevel(SURGE.rise)).toBe(1)
+    expect(surgeLevel(life)).toBe(0)
+    for (let age = 0; age < life; age += 0.05) expect(Math.abs(surgeLevel(age + 0.1) - surgeLevel(age))).toBeLessThan(0.2)
+  })
+
+  it('leave the grid down: the blocks stay out for the traffic and the sky', () => {
+    const { x, z } = SURGES[2]
+    const state = stepGrid(createGridState(), SURGE.from + 2 * life + SURGE.rise, null)
+    expect(state.surge).toBe(2)
+    expect(state.surgeLevel).toBeCloseTo(1)
+    expect(litAt(state, x, z)).toBe(0)
   })
 })
