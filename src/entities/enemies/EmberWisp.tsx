@@ -1,14 +1,13 @@
 import { useCallback, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
-import FleetMesh from './FleetMesh'
+import { useFaceRider } from './useFaceRider'
+import { FleetMesh } from './useFleetSeat'
 import { useEnemyRandom } from './enemyRandom'
 import {
   EMBER_WISP_CORE_FLEET, EMBER_WISP_FLICKER, EMBER_WISP_HEAT,
-  EMBER_WISP_RIBBON_FLEET, EMBER_WISP_RIBBON_MAT, EMBER_WISP_RIBBON_ROOT, tagHotFlash,
+  EMBER_WISP_RIBBON_FLEET, EMBER_WISP_RIBBON_MAT, EMBER_WISP_RIBBON_ROOT, HOT_FLASH_MAT,
 } from './infernoEnemyAssets'
-import { setFlashMaterial } from './hitFlash'
 import { EMBER_RISE } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
 
@@ -29,13 +28,6 @@ export default function EmberWisp(props: EnemyProps) {
   const modelRef = useRef<THREE.Group>(null)
   const leanRef = useRef<THREE.Group>(null)
   const ribbonsRef = useRef<THREE.Mesh>(null)
-  /** Its hit flash is the warm one (#2007); the ribbons keep their own glow (a flash material would snap their sway still). */
-  const tagModel = useCallback((model: THREE.Group | null) => {
-    modelRef.current = model
-    model?.traverse(tagHotFlash)
-    if (ribbonsRef.current) setFlashMaterial(ribbonsRef.current, EMBER_WISP_RIBBON_MAT)
-  }, [])
-  const camera = useThree((s) => s.camera)
   // The velocity the ribbons trail, in the model's frame, eased so they lag behind a turn.
   const trail = useRef({ x: 0, z: 0, px: NaN, pz: NaN })
   const rise = useSlipAway(EMBER_RISE)
@@ -82,18 +74,15 @@ export default function EmberWisp(props: EnemyProps) {
     [driftAngle, driftSpeed, phase, rise],
   )
 
-  useFrame(() => {
-    const model = modelRef.current
-    if (!model?.parent) return
-    model.rotation.y = Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
-  })
+  useFaceRider(modelRef)
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition}>
-      <group ref={tagModel} scale={[8, 8, 8]}>
+      <group ref={modelRef} scale={[8, 8, 8]}>
         <group ref={leanRef}>
-          <FleetMesh fleet={EMBER_WISP_CORE_FLEET} />
-          <FleetMesh ref={ribbonsRef} fleet={EMBER_WISP_RIBBON_FLEET} position={EMBER_WISP_RIBBON_ROOT} />
+          <FleetMesh fleet={EMBER_WISP_CORE_FLEET} flash={HOT_FLASH_MAT} />
+          {/* The ribbons keep their own glow: a flash material would snap their sway still. */}
+          <FleetMesh ref={ribbonsRef} fleet={EMBER_WISP_RIBBON_FLEET} flash={EMBER_WISP_RIBBON_MAT} position={EMBER_WISP_RIBBON_ROOT} />
         </group>
       </group>
     </EnemyBase>
