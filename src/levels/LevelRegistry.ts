@@ -51,15 +51,18 @@ const ESCORTS_AT = [42, 46, 50]
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
 /**
- * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix: pairs down the street it
- * turns onto, pairs close by where the car looks, then threes further round for the seconds before the Helicopter. The brightest
- * things in the dark. On the street rings' anchor the towers or the turn took them out of view.
+ * Stragglers round the helix for the last of the blackout (#2259, #2291, #2461): threes a second apart, close by where the car looks as
+ * they arrive, then one further round for the second before the Helicopter. On the street rings' anchor the towers or the turn hid them.
  */
+const HELIX_RING = { ...NEAR_RING, count: 3, formationOrigin: { ahead: 230, side: -60, up: 100 }, formationSpread: 1.4 } as const
 const STRAGGLERS = [
-  [[33, 34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
-  [[35, 36], { type: 'hoverDrone', count: 2, formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: -10 }, formationSpread: 1.4 }],
-  [[37, 38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
+  [[33, 34, 35, 36, 37], HELIX_RING],
+  [[38], { ...HELIX_RING, formationOrigin: { ahead: 330, side: -60, up: 20 } }],
 ] satisfies [number[], PacedWave][]
+/** On the rails down the avenue as the car launches, between the first bots and the V (#2461). */
+const START_LINE = { type: 'hoverDrone', count: 5, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 25 }, formationSpread: 1 } as const
+/** Up the sky the climb points at (#2461), between two rings of escorts. */
+const CLIMB_RING = { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 0, onLook: true }, formationSpread: 1.2 } as const
 /**
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
  * tight in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
@@ -605,10 +608,10 @@ const LEVELS: LevelConfig[] = [
     description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
-    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 14 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
+    // 156 drones (15 of them the Helicopter's escorts, 15 the fill rings, 18 the stragglers, 11 the start line and the climb) and 26 bots, 2860, + 58 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3985
-    maxScore: 149 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
+    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4090
+    maxScore: 156 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -632,7 +635,8 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
-        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, repairCrew: 1 },
+        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, repairCrew: 1, weight: 0.4 },
+        { ...START_LINE, weight: 0.6 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
         { ...FILL_RING },
         { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2, formationSpread: 2.5, spotter: true },
@@ -641,22 +645,22 @@ const LEVELS: LevelConfig[] = [
         { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, formationSpread: 3.5, spotter: true },
         { ...FILL_RING, weight: 0.5 },
         { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 3, formationSpread: 4, repairCrew: 1 },
-        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
+        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 7 },
         { ...DROP_RING, weight: 2, count: 9 },
         { ...DROP_RING, count: 9 },
         { ...FILL_RING, formationOrigin: { ahead: 330, side: 0, up: 50 }, formationSpread: 1 },
         { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 9 },
         { ...DROP_RING, waveLabel: 'Lockdown!', weight: 2, count: 9 },
         { ...FILL_RING },
-        { ...NEAR_RING, weight: 2, count: 9 },
-        { ...NEAR_RING, weight: 2, count: 9 },
-        // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291)
         { ...NEAR_RING, weight: 2, count: 5 },
-        { ...NEAR_RING, weight: 2, count: 5 },
-        { ...NEAR_RING, weight: 12, count: 2 },
+        { ...NEAR_RING, weight: 2, count: 7 },
+        // From the blackout on the rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
+        { ...NEAR_RING, count: 5 },
+        { ...NEAR_RING, formationOrigin: { ahead: 300, side: 0, up: 80 }, formationSpread: 1.6, weight: 2, count: 4 },
+        { ...HELIX_RING, weight: 13 },
       ],
       boss: 'helicopter',
-    }), ...STRAGGLERS, [ESCORTS_AT, ESCORT_RING]),
+    }), ...STRAGGLERS, [ESCORTS_AT, ESCORT_RING], [[48, 49], CLIMB_RING]),
     starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { STREET_GRID } from './config'
 import type { NeonSign } from './cityLayout'
 import { NEON_RGB } from './cityNeon'
-import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE } from './gridLights'
+import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE, surgeGlsl } from './gridLights'
 import { CROSSING_X, HIGHWAY } from './highwayLayout'
 import { patchShader } from '../../shared/patchShader'
 
@@ -65,6 +65,7 @@ vGridLit = gridLit(instanceMatrix[3].xz);
 
 const towerFragmentHead = /* glsl */ `
 ${SHOPS}
+${surgeGlsl}
 // A window bay's width and a storey's height (world units)
 const vec2 BAY = vec2(11.0, 13.0);
 // The street level, two storeys of shopfronts: p along the wall and up it, in shops (the lowest 0.15 is in the ground)
@@ -148,7 +149,8 @@ const towerFragmentBody = /* glsl */ `
   facade *= mix(1.0, 0.65 + 0.7 * exp(-pos.y / 90.0) + 0.9 * sill - 0.5 * step(f.y, 0.05), close);
   float street = step(cell.y, 1.0) * (1.0 - smoothstep(0.04, 0.12, px)) * vGridLit;
   vec3 shops = cityShops(cellUv * 0.5, shopHash(cellUv.x * 0.5, pos.z, vCityNormal.x + vCityNormal.z));
-  totalEmissiveRadiance += wall * (mix(facade * mix(0.35, 1.0, vGridLit) + windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4));
+  totalEmissiveRadiance += wall * (mix(facade * mix(0.35, 1.0, vGridLit) + windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4)
+    + surgeLight(vCityPos, vCityNormal) * (1.0 - 0.6 * pane * aa));
 }
 `
 
@@ -215,6 +217,7 @@ varying float vGridLit;
 uniform sampler2D uSigns;
 uniform float uLockdownAge;
 ${SHOPS}
+${surgeGlsl}
 const float HALF = ${(STREET_GRID.street / 2).toFixed(1)};
 const float WALL = HALF + 4.0;
 // How far from a street's centre line, by side
@@ -275,7 +278,7 @@ float puddle;
   light = (light + vec3(0.065, 0.04, 0.105) * streetMask) * (1.0 + smoothstep(120.0, 500.0, far));
   float red = clamp(uLockdownAge / 0.6, 0.0, 1.0) * smoothstep(620.0, 200.0, distance(p, vec2(${CROSSING_X.toFixed(1)}, ${HIGHWAY.from.z.toFixed(1)})));
   light = mix(light, vec3(1.0, 0.05, 0.03) * (0.1 * wet + dot(light, vec3(0.6))), red);
-  totalEmissiveRadiance += light * (1.0 + paint) * vGridLit;
+  totalEmissiveRadiance += light * (1.0 + paint) * vGridLit + surgeLight(vStreetPos, vec3(0.0, 1.0, 0.0)) * (0.6 + wet);
 }
 `
 
