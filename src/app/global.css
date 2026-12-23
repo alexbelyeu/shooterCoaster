@@ -898,7 +898,7 @@ canvas {
   .hud-showstopper { bottom: calc(1rem + 64px + env(safe-area-inset-bottom)); }
   .hud-showstopper-hint {
     bottom: calc(148px + env(safe-area-inset-bottom));
-    max-width: 13em;
+    max-width: 12em;
     text-align: right;
   }
 }
