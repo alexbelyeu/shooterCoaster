@@ -1,3 +1,5 @@
+import type { DailyRule } from '@/levels/dailyRules'
+
 /**
  * A run opens with `loading` (the level chunk, its scene, the shader warm-up and the audio, behind the loading screen),
  * then `intro` (the fixed-length tour of the level into the seat, #674, #675), then `countdown` (Ready / Set / GO in the seat); the clock,
@@ -6,18 +8,19 @@
 export type GamePhase = 'title' | 'levelSelect' | 'loading' | 'intro' | 'countdown' | 'playing' | 'paused' | 'results'
 
 /**
- * How a run was started: the campaign, the Daily Run of a UTC day (`levels/daily.ts`), or a Boss Rush stage
+ * How a run was started: the campaign, the Daily Run of a UTC day (`levels/daily.ts`) with its house
+ * rule, if the day has one (`levels/dailyRules.ts`, #2417), or a Boss Rush stage
  * (`levels/bossRush.ts`, #1011): `stage` is its index in `rushStages`, `seconds` the level seconds of the stages behind
  * it (on the results, the whole rush's), or a Grand Tour stage (`levels/grandTour.ts`, #1299): `stage` is its index in
  * `tourStages`, `score` the score carried in from the stages behind it (on the results, the whole tour's).
  */
 export type RunMode =
   | { mode: 'campaign' }
-  | { mode: 'daily'; dateKey: string }
+  | { mode: 'daily'; dateKey: string; rule?: DailyRule }
   | { mode: 'bossRush'; stage: number; seconds: number }
   | { mode: 'grandTour'; stage: number; score: number }
 
-/** A campaign run's look (#829): the level as built, or its Night Ride (`levels/environments/nightPreset.ts`). */
+/** A run's look (#829): the level as built, or its Night Ride (`levels/environments/nightPreset.ts`). */
 export type RideVariant = 'day' | 'night'
 
 /** Which screen started a run (`level_start`'s `from`): title PLAY, a level select card, the results screen or the pause menu. */

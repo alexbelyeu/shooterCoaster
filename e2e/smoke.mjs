@@ -4408,13 +4408,14 @@ async function startDailyFromCard(page, savedScores) {
     window.__SC_TEST__.setPhase('levelSelect')
   }, savedScores)
   if (!(await waitVisible(page, '.level-card-daily'))) return { run: null, digest: null }
+  const ticket = await page.locator('.level-card-daily').textContent()
   await page.locator('.level-card-daily').click({ timeout: 30000 })
   await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 30000 }).catch(() => {})
   const run = await page.evaluate(() => {
     const s = window.__SC_TEST__
     return { ...s.daily(), phase: s.phase(), runSeed: s.stats().runSeed, currentLevel: s.stats().currentLevel }
   })
-  return { run, digest: await nextSpawnDigest(page, null) }
+  return { run, ticket, digest: await nextSpawnDigest(page, null) }
 }
 
 /**
@@ -4455,6 +4456,10 @@ async function dailyCheck(newPage) {
     if (run.runSeed !== run.seed) problems.push(`daily run seed ${run.runSeed}, expected dailySeed(${run.dateKey}) = ${run.seed}`)
     if (run.currentLevel !== run.level) problems.push(`daily started ${run.currentLevel}, expected ${run.level}`)
   }
+  // #2417: from 2027 the ticket and the results say the day's house rule, and the run is under it.
+  const rule = run?.runMode?.rule?.line
+  if (run && !!rule !== run.dateKey >= '2027-01-01') problems.push(`the daily of ${run.dateKey} runs under ${JSON.stringify(rule)}`)
+  if (rule && !a.ticket?.includes(rule)) problems.push(`the Daily ticket says ${JSON.stringify(a.ticket)}, not the house rule "${rule}"`)
   if (!a.digest) problems.push('spawnDigest() never reported the daily spawns')
   await first.page.waitForFunction(() => document.querySelector('.ghost-crosshair')?.hidden === false, null, { timeout: 8000, polling: 50 }).catch(() => {})
   const worldGhost = await readGhost(first.page)
@@ -4483,6 +4488,7 @@ async function dailyCheck(newPage) {
     return {
       mode: el?.dataset.mode ?? null,
       badge: el?.querySelector('.results-badge')?.textContent ?? null,
+      message: el?.querySelector('.results-message')?.textContent ?? null,
       record: el?.querySelector('.results-record')?.textContent ?? null,
       buttons: [...(el?.querySelectorAll('.results-actions button') ?? [])].map((b) => b.textContent),
       entry: !!el?.querySelector('.results-initials-ok, .results-board[data-editing]'),
@@ -4495,6 +4501,7 @@ async function dailyCheck(newPage) {
   const savedDay = run ? results.daily.savedDaily[run.dateKey] : undefined
   if (!resultsShown) problems.push(`daily results screen never finished its reveal (${await revealStall(first.page)})`)
   if (results.mode !== 'daily' || !results.badge) problems.push(`daily results lack the Daily badge (mode ${results.mode})`)
+  if (rule && !results.message?.includes(rule)) problems.push(`daily results say "${results.message}", not the house rule "${rule}"`)
   if (results.score > 0 && results.record !== 'New best') problems.push(`first daily result shows "${results.record}", expected New best`)
   if (results.buttons.includes('Next Level')) problems.push('daily results offer Next Level')
   // #317: a daily never enters the campaign leaderboard and opens no initials entry; #854: its new best goes up once
