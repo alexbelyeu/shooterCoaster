@@ -1,0 +1,1 @@
+- `vite.config.ts`: `pureThreeMath` marks module-level `const _v = new THREE.Vector3()` (and the other maths classes) side-effect free in builds, so small shared chunks fold (#2452). Measured by `npm run check:bundle`.
