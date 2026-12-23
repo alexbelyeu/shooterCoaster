@@ -48,6 +48,10 @@ describe("inferno enemies (#463): the briefs' triangle caps", () => {
 })
 
 describe('inferno enemy models', () => {
+  it("reads each wisp's place from its instance when a fleet draws its ribbons, or every ribbon flickers in step (#2365)", () => {
+    expect(compiled(EMBER_WISP_RIBBON_MAT).vertexShader).toMatch(/#ifdef USE_INSTANCING\s+root = instanceMatrix\[3\];/)
+  })
+
   it('give the golem legs: they reach the ground from the hips', () => {
     expect(box(LAVA_GOLEM_LEG_GEO).min.y).toBeLessThan(-8.5)
     expect(box(LAVA_GOLEM_BODY_GEO).min.y).toBeGreaterThan(7)

@@ -12,17 +12,18 @@ export interface FleetSeat {
  * layers while the fleet draws it. The fleet gathers its instances as the renderer updates the scene's matrices, so
  * they follow every transform made before the draw: one per enemy shown plain, a waiting or hidden one left out, a
  * flashed one or one past the fleet's size drawing itself. In the scene while it has a seat; ShaderWarmup compiles
- * the instanced program of every fleet its world's asset modules list (`World.warmup`).
+ * the instanced program of every fleet its world's asset modules list (`World.warmup`). Never culled unless
+ * it is built `culled`: then by one sphere round all its instances (#2365).
  */
 export class EnemyFleet extends THREE.InstancedMesh {
   private readonly seats: FleetSeat[] = []
   /** Each instance's echo outline (#1410), from its mesh's `userData.echo`: the geometry's `instanceEcho`, on a fleet built with it. */
   private readonly echo?: THREE.InstancedBufferAttribute
 
-  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, echo = false) {
+  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, echo = false, culled = false) {
     super(geometry, plain, size)
     this.count = 0
-    this.frustumCulled = false
+    this.frustumCulled = culled
     this.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     if (echo) {
       this.echo = new THREE.InstancedBufferAttribute(new Float32Array(size), 1).setUsage(THREE.DynamicDrawUsage)
@@ -67,6 +68,7 @@ export class EnemyFleet extends THREE.InstancedMesh {
       this.setMatrixAt(this.count++, mesh.matrixWorld)
       mesh.layers.mask = 0
     }
+    this.boundingSphere = null // three's own, round the instances just gathered, when a culled world's draw asks (#2365)
     this.instanceMatrix.needsUpdate = true
     if (this.echo) this.echo.needsUpdate = true
   }

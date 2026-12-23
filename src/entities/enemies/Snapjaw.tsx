@@ -1,8 +1,8 @@
 import { useCallback, useContext, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
+import { useFaceRider } from './useFaceRider'
 import { useSlipAway } from './useSlipAway'
 import { SNAPJAW, SNAPJAW_SINK, newSnapjawPose, snapjawPose } from './snapjawMotion.hot'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
@@ -23,7 +23,6 @@ const CENTRE = 45
 export default function Snapjaw(props: EnemyProps) {
   const { phase } = useEnemyRandom(props.id, (rng) => ({ phase: rng() * SNAPJAW.cycle }))
   const heightFn = useContext(TerrainContext)
-  const camera = useThree((s) => s.camera)
   const pose = useRef(newSnapjawPose()).current
   const startedAt = useRef<number | null>(null)
   const facing = useRef<THREE.Group>(null)
@@ -51,12 +50,7 @@ export default function Snapjaw(props: EnemyProps) {
   )
 
   // Turned to the car, so it is always the open mouth the rider sees.
-  useFrame(() => {
-    const model = facing.current
-    const parent = model?.parent
-    if (!model || !parent) return
-    model.rotation.y = Math.atan2(camera.position.x - parent.position.x, camera.position.z - parent.position.z)
-  })
+  useFaceRider(facing)
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition}>
