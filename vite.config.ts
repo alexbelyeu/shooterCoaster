@@ -160,9 +160,13 @@ function serviceWorker(): Plugin {
 function linkNamesPlugin(): Plugin {
   return {
     name: 'link-names',
-    async renderChunk(code) {
+    async renderChunk(code, chunk) {
       const nameCache = { vars: { props: linkNames(this.parse(code)) }, props: { props: {} } }
-      const out = await minify(code, { ecma: 2020, module: true, compress: false, nameCache })
+      // Our own chunks' anonymous functions become arrows where they use no `this` (#2367). Never three's or React's: three
+      // calls some with `new` (WebGLState's buffers), which an arrow can't be, so one that is fails the build.
+      const compress = /^(three|r3f)$/.test(chunk.name) ? false : { defaults: false, unsafe_arrows: true }
+      const out = await minify(code, { ecma: 2020, module: true, compress, nameCache })
+      if (/\bnew ?\((?:\([\w$,]*\)|[\w$]+)=>/.test(out.code ?? '')) this.error(`${chunk.name}: an arrow called with new`)
       return { code: out.code ?? code, map: null }
     },
   }

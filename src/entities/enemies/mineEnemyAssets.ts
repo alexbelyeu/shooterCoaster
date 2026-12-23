@@ -156,7 +156,6 @@ function withBatWings<T extends THREE.Material>(material: T): T {
 export const BAT_MAT = withBatWings(withEmissivePatch(withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.8,
-  metalness: 0,
   flatShading: true,
   side: THREE.DoubleSide,
 }), { color: '#ff8a4a', intensity: 0.9, power: 2.2 }), 'bat-glow', {}, '', BAT_GLOW_APPLY))

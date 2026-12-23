@@ -68,7 +68,6 @@ export const SNAPJAW_LOWER_GEO = jaw(-1)
 export const SNAPJAW_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.5,
-  metalness: 0,
   flatShading: true,
 }), { color: '#f4ffe0', intensity: 0.5, power: 2.5 })
 
@@ -154,7 +153,6 @@ export const CLUTCH_GEO = (() => {
 export const TEMPLE_SPIDER_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.45,
-  metalness: 0,
   flatShading: true,
 }), { color: '#ffd9b0', intensity: 0.7, power: 2.2 })
 
