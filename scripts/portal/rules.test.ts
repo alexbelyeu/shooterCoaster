@@ -30,13 +30,16 @@ describe('portalProblems', () => {
     expect(portalProblems([ok, css])).toHaveLength(2)
   })
 
-  it("passes an inline SVG's namespace, but not a URL the SVG loads", () => {
+  it.each([
+    ['written in the CSS', ' '],
+    ['inlined from a file by Vite', '%20'],
+  ])("passes an inline SVG's namespace, but not a URL the SVG loads: %s", (_source, space) => {
     const css = (body: string) => {
-      const text = `a{--prize:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E${body}%3C/svg%3E")}`
+      const text = `a{--prize:url("data:image/svg+xml,%3Csvg${space}xmlns='http://www.w3.org/2000/svg'%3E${body}%3C/svg%3E")}`
       return { path: 'a.css', bytes: text.length, text }
     }
-    expect(portalProblems([ok, css("%3Cpath d='M0 0'/%3E")])).toEqual([])
-    expect(portalProblems([ok, css("%3Cimage href='http://cdn.example/x.png'/%3E")])).toEqual(['a.css: other-origin reference `http://`'])
+    expect(portalProblems([ok, css(`%3Cpath${space}d='M0 0'/%3E`)])).toEqual([])
+    expect(portalProblems([ok, css(`%3Cimage${space}href='http://cdn.example/x.png'/%3E`)])).toEqual(['a.css: other-origin reference `http://`'])
   })
 
   it('rejects the share link anywhere: the portal build has no Share button', () => {
