@@ -45,11 +45,12 @@ for (const [file, mod] of Object.entries(drawn)) SETS.set(file.split('/').slice(
 const DRAWN = BIOME_TYPES.filter((biome) => biome === 'themePark' || SETS.get(biome) !== FANFARE)
 
 type CueId = keyof CueSet
-const CUES: CueId[] = ['tell', 'frenzy', 'lift', 'arrival', 'hit', 'defeat', 'pickup', 'star']
+const CUES: CueId[] = ['tell', 'frenzy', 'showstopper', 'lift', 'arrival', 'hit', 'defeat', 'pickup', 'star']
 /** Where each cue's last note may start: the recipes' bake lengths (`recipes.ts`) less a tail to ring in. */
 const LAST_START_S: Record<CueId, (b: BakeSpec) => number> = {
   tell: (b) => b.beatS * 2 + 0.6,
   frenzy: (b) => b.beatS * 2 + 0.9,
+  showstopper: (b) => b.beatS * 2 + 0.9,
   lift: (b) => b.beatS * b.beats,
   arrival: () => 3,
   hit: () => 0.05,

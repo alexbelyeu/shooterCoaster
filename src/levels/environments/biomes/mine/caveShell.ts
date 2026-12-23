@@ -213,7 +213,6 @@ export function buildCaveShell(lights: readonly BakedLight[], detail = 20): THRE
   sphere.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   sphere.deleteAttribute('uv')
   sphere.deleteAttribute('normal')
-  sphere.computeBoundingSphere()
   return sphere
 }
 

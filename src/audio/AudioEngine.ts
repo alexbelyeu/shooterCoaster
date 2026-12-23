@@ -82,6 +82,10 @@ export function audioNow(): number {
 const DUCK_OPEN_HZ = 20000
 const DUCK_CLOSED_HZ = 800
 const DUCK_RAMP_S = 0.25
+const DIP_DB = -8
+const DIP_ATTACK_S = 0.01
+const DIP_HOLD_S = 0.5
+const DIP_RELEASE_S = 0.25
 const PAUSE_MUSIC_DB = -12
 const PAUSE_RAMP_S = 0.2
 const VOLUME_RAMP_S = 0.08
@@ -197,6 +201,14 @@ export function setMusicDucked(on: boolean, immediate = false): void {
 
 function applyDuck(c: MasterChain, immediate: boolean) {
   rampParam(c.duck.frequency, ducked || pauseMix ? DUCK_CLOSED_HZ : DUCK_OPEN_HZ, immediate ? 0 : DUCK_RAMP_S, true)
+}
+
+/** The music steps back for a Showstopper's blast and its answer, then comes up. A pause ramps over it (`rampParam`). */
+export function dipMusic(): void {
+  if (!chain || pauseMix) return
+  const now = audioNow()
+  chain.musicPause.gain.setTargetAtTime(dbToGain(DIP_DB), now, DIP_ATTACK_S)
+  chain.musicPause.gain.setTargetAtTime(1, now + DIP_HOLD_S, DIP_RELEASE_S)
 }
 
 export function isMusicDucked(): boolean {
