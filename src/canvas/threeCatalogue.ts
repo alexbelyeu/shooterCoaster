@@ -1,5 +1,4 @@
 import {
-  AmbientLight,
   BufferAttribute,
   BufferGeometry,
   ConeGeometry,
@@ -30,7 +29,6 @@ import {
  * so a missing entry only breaks a build). `Line` is here because the SVG `<line>` shares its tag.
  */
 export const threeCatalogue = {
-  AmbientLight,
   BufferAttribute,
   BufferGeometry,
   ConeGeometry,

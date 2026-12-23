@@ -1,8 +1,8 @@
 /**
  * The Grand Tour (#1299): every world's ride back to back in campaign order, waves on, one score. Only the last world's
- * boss comes out; every other stage runs its ride to the timer's end. Opened by the same 3 stars everywhere as the Boss Rush.
+ * boss comes out; every other stage runs its ride to the timer's end. Opened by 2 stars on every level (#2356).
  */
-import { rushKey, rushUnlocked, type RushLevel } from './bossRush'
+import { ridesLeft, rushKey, type RushLevel } from './bossRush'
 
 export interface TourStage {
   levelId: string
@@ -15,8 +15,12 @@ export function tourStages(levels: readonly RushLevel[]): TourStage[] {
   return levels.map((l, i) => ({ levelId: l.id, boss: i === levels.length - 1 && l.boss !== undefined }))
 }
 
-/** 3 stars on every level, as for the rush; the store keeps it open once it has opened (`bossRushUnlocked`, #1221). */
-export const tourUnlocked = rushUnlocked
+export const TOUR_STARS = 2
+
+/** Whether the stars open the tour now; the store keeps it open once it has opened (`grandTourUnlocked`), as it does the rush. */
+export function tourUnlocked(levels: readonly Pick<RushLevel, 'id'>[], stars: (levelId: string) => number): boolean {
+  return levels.length > 0 && ridesLeft(levels, stars, TOUR_STARS).length === 0
+}
 
 /** The worlds a score was set over: a best from before a world was added counts as none on today's tour. */
 export const tourKey = rushKey

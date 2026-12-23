@@ -1,0 +1,5 @@
+## 2026-12-23 — Boss Rush opens with a star on every ride, the Grand Tour with two (Builder, #2356; rule by the Director)
+
+**Context:** Both modes needed 3★ on every level. On the one star scale (#2206) 3★ sits above what the review's default player scores, so almost nobody would open them.
+**Decision:** The Boss Rush opens with 1★ on every level (the end of the campaign), the Grand Tour with 2★ on every level. Each has its own kept flag (`bossRushUnlocked`, `grandTourUnlocked`), so a later level locks neither (#1221). A save with no `grandTourUnlocked` is from before this change, when one flag opened both: it takes the rush's flag, never the 1★ rule. The locked tickets say "Opens with a star on 3 more rides" rather than "3 more rides to finish", because a ride ridden to its end with no star doesn't count, and the ride boards already say "Opens with a star on …".
+**Consequences:** 3★ no longer opens a mode; it still wins the ride's prizes and its Night Ride. Don't drop the missing-key fallback in the store's `merge`: old saves would lose the Grand Tour.

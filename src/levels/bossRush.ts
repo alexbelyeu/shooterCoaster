@@ -4,7 +4,8 @@ import type { BossType } from '@/types/level'
 /** Seconds of ride each stage starts before its boss arrives: the boss's tell and a look at the track. */
 export const STAGE_LEAD_SECONDS = 5
 
-export const RUSH_STARS = 3
+/** The stars every level needs to open the rush: one each, so reaching the end of the campaign opens it (#2356). */
+export const RUSH_STARS = 1
 
 export interface RushLevel {
   id: string
@@ -22,9 +23,14 @@ export function rushStages(levels: readonly RushLevel[]): RushStage[] {
   return levels.flatMap((l) => (l.boss ? [{ levelId: l.id, startAt: Math.max(0, l.boss.at - STAGE_LEAD_SECONDS) }] : []))
 }
 
+/** The levels still short of `need` stars: what a mode's locked ticket waits on. */
+export function ridesLeft<L extends Pick<RushLevel, 'id'>>(levels: readonly L[], stars: (levelId: string) => number, need: number): L[] {
+  return levels.filter((l) => stars(l.id) < need)
+}
+
 /** Whether the stars open the rush now. A new level asks again, so the store keeps the rush open once it has opened (#1221). */
 export function rushUnlocked(levels: readonly Pick<RushLevel, 'id'>[], stars: (levelId: string) => number): boolean {
-  return levels.length > 0 && levels.every((l) => stars(l.id) >= RUSH_STARS)
+  return levels.length > 0 && ridesLeft(levels, stars, RUSH_STARS).length === 0
 }
 
 /** The stage list a time was set on (#1221): a time over other stages is no best on these. The Grand Tour keys its best the same way. */

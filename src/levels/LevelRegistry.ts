@@ -90,6 +90,8 @@ const EXIT_EMBERS = { ahead: 400, side: 0, up: 30 }
 /** From the drop tower's top: further than the track's fall and floor turn stay in view, so the line stands across the cone's
  *  floor straight ahead of where the stopped car looks (`formationFrame`'s fallback), not under it (#2174). */
 const TOWER_IMPS = { ahead: 1000, side: 0, up: 0 }
+/** Level 5's embers up the turn to the turntable: on the rails, where an upright phone looks as the golems and drakes leave its frame (#2358). */
+const TURN_EMBERS = { ahead: 500, side: 0, up: 30 }
 /** Level 5's last embers: right of the turn to the turntable, in view until the Titan's tell holds the combo (#2258). */
 const TELL_EMBERS = { ahead: 1000, side: 400, up: 60 }
 
@@ -486,9 +488,10 @@ const LEVELS: LevelConfig[] = [
         { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4, weight: 1 },
         { type: 'infernalDrake', count: 3, formation: 'v', formationSpread: 3, weight: 1.2 },
         { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4, weight: 1.6 },
-        { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 3, weight: 1 },
+        { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 3, weight: 0.7 },
+        { type: 'emberWisp', count: 4, formation: 'column', formationOrigin: TURN_EMBERS, weight: 0.3 },
         { type: 'infernalDrake', count: 3, formation: 'v', formationSpread: 3, weight: 0.1 },
-        { type: 'emberWisp', count: 10, formation: 'ring', formationSpread: 6, formationOrigin: TELL_EMBERS, weight: 11.8 },
+        { type: 'emberWisp', count: 6, formation: 'ring', formationSpread: 6, formationOrigin: TELL_EMBERS, weight: 11.8 },
       ],
       boss: 'magmaTitan',
     }),

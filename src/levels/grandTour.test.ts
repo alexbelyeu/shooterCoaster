@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels } from './LevelRegistry'
-import { RUSH_STARS } from './bossRush'
-import { isNewTourBest, sanitizeTourBest, tourBestAfter, tourBestOn, tourKey, tourStages, tourUnlocked } from './grandTour'
+import { TOUR_STARS, isNewTourBest, sanitizeTourBest, tourBestAfter, tourBestOn, tourKey, tourStages, tourUnlocked } from './grandTour'
 
 describe('grand tour', () => {
   it('has a stage for every shipped level in campaign order, the last world alone with its boss', () => {
@@ -20,11 +19,11 @@ describe('grand tour', () => {
     expect(tourStages([])).toEqual([])
   })
 
-  it('opens with 3 stars on every level', () => {
+  it('opens with two stars on every level (#2356)', () => {
     const levels = [{ id: 'a' }, { id: 'b' }]
-    expect(tourUnlocked(levels, () => RUSH_STARS)).toBe(true)
-    expect(tourUnlocked(levels, (id) => (id === 'b' ? RUSH_STARS - 1 : RUSH_STARS))).toBe(false)
-    expect(tourUnlocked([], () => RUSH_STARS)).toBe(false)
+    expect(tourUnlocked(levels, () => TOUR_STARS)).toBe(true)
+    expect(tourUnlocked(levels, (id) => (id === 'b' ? TOUR_STARS - 1 : 3))).toBe(false)
+    expect(tourUnlocked([], () => 3)).toBe(false)
   })
 
   it('keeps the highest score, and a best set over other worlds counts as none', () => {

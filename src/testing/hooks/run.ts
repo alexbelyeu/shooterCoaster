@@ -49,6 +49,8 @@ declare module '../e2eHook' {
     titleAttractIdleMs: number | null
     /** Force the results phase. */
     endLevel: () => void
+    /** The run's score, for a results screen with the stars a step needs. */
+    setScore: (score: number) => void
     /** Override the game time scale (0 freezes camera + enemies; 1 hands it back to the slow-mo envelopes, `combat/slowMo.hot.ts`). */
     setTimeScale: (s: number) => void
     /** The current level's lazy scene has loaded, mounted and warmed up: `startLevel` enters `playing` before that (#464). */
@@ -125,6 +127,7 @@ export default defineHook({
         modelPlayer.autoFire = false
         useGameStore.getState().setPhase('results')
       },
+      setScore: (score: number) => useGameStore.setState({ score }),
       setTimeScale: (s: number) => setTimeScaleOverride(s === 1 ? null : s),
     }
   },

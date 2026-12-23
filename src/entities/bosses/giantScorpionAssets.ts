@@ -87,10 +87,10 @@ const chitinMat = (emissive: string, intensity: number, power = 2.2) =>
 
 export const SCORPION_SHELL_MAT = chitinMat('#1a0610', 0.55, 2.5)
 
-export const SCORPION_GLOW_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: '#ff8a1a', emissiveIntensity: 1.5 }),
-  { color: '#ffe0b0', intensity: 0.5, power: 2 },
-)
+const glowMat = (roughness: number, metalness: number, emissive: string, emissiveIntensity: number, color: string, intensity: number, power = 2) =>
+  withRim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness, metalness, emissive, emissiveIntensity }), { color, intensity, power })
+
+export const SCORPION_GLOW_MAT = glowMat(0.5, 0, '#ff8a1a', 1.5, '#ffe0b0', 0.5)
 
 /** The leg's upper half, and both halves of the arm. */
 export const SCORPION_FEMUR_GEO = limb(
@@ -144,15 +144,9 @@ export const SCORPION_STINGER_GEO = mergePainted([
   painted(new THREE.OctahedronGeometry(9, 0), '#ffe08a', [0, 162, 42]),
 ])
 
-export const SCORPION_STINGER_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.1, emissive: '#ff3a10', emissiveIntensity: 0.9 }),
-  { color: '#ffc0a0', intensity: 0.6, power: 2.2 },
-)
+export const SCORPION_STINGER_MAT = glowMat(0.35, 0.1, '#ff3a10', 0.9, '#ffc0a0', 0.6, 2.2)
 
-export const SCORPION_STINGER_EXPOSED_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1, emissive: '#ff3300', emissiveIntensity: 2 }),
-  { color: '#ffd0a0', intensity: 1, power: 2 },
-)
+export const SCORPION_STINGER_EXPOSED_MAT = glowMat(0.3, 0.1, '#ff3300', 2, '#ffd0a0', 1)
 
 /** The tell's dune: mesh scale (radius, height, radius). */
 export const SCORPION_MOUND_GEO = (() => {
@@ -166,7 +160,7 @@ export const SCORPION_MOUND_GEO = (() => {
   return paintedAt(dome, (x, _y, z) => sand[Math.abs(Math.floor(x * 13 + z * 7)) % sand.length], new THREE.Matrix4())
 })()
 
-export const SCORPION_MOUND_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, flatShading: true })
+export const SCORPION_MOUND_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true })
 
 /** For ShaderWarmup (`warmable.ts`). */
 export const GIANT_SCORPION_WARMUP: readonly Warmable[] = [

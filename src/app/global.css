@@ -88,9 +88,17 @@ canvas {
   align-items: center;
   justify-content: center;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.35);
   font-family: 'Big Shoulders', sans-serif;
-  transition: background-color 0.8s ease;
+}
+
+/* A soft shade behind the words only (#2363), never over the park; index.html's .poster-title draws the same. */
+.title-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(min(27rem, 75vw) 17rem, rgb(27 17 13 / 0.55), rgb(27 17 13 / 0.48) 55%, transparent);
+  transition: opacity 0.8s ease;
 }
 
 /* The logo (#476, ui/logoArt.ts): one inline SVG sized in em. index.html's .poster-logo repeats these numbers, so the
@@ -109,7 +117,7 @@ canvas {
 
 /* Attract mode (#419): the menu steps aside for the cinematic loop; letterbox bars and a prompt come in. */
 .title-screen > * { transition: opacity 0.8s ease; }
-.title-screen.is-attract { background-color: transparent; }
+.title-screen.is-attract::before { opacity: 0; }
 .title-screen.is-attract > :not(.title-attract) {
   opacity: 0 !important;
   pointer-events: none;
@@ -239,33 +247,6 @@ canvas {
     left: calc(1rem + env(safe-area-inset-left));
     bottom: calc(0.75rem + env(safe-area-inset-bottom));
   }
-}
-
-.play-button {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 1rem clamp(1.5rem, 6vw, 3rem);
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #000;
-  background: linear-gradient(135deg, #ffd700, #ff8c00);
-  border: none;
-  border-radius: 50px;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-}
-
-@media (hover: hover) {
-  .play-button:hover {
-    transform: scale(1.05);
-    box-shadow: 0 0 30px rgba(255, 200, 0, 0.6);
-  }
-}
-
-.play-button:active {
-  transform: scale(0.96);
 }
 
 /* PLAY's fade to black, over every screen and button. */
@@ -2286,6 +2267,31 @@ canvas {
   flex: 1;
 }
 
+/* A mode this run opened (#2356): the prize counter's slip, its own plate at the end of the line. */
+.results-actions > .results-opened {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.5rem 0.55rem 0.8rem;
+  border-radius: 3px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  box-shadow: 3px 4px 0 var(--fair-tar);
+}
+
+.results-opened p {
+  flex: 1;
+  margin: 0;
+}
+
+.results-opened .fair-plate {
+  padding-inline: 0.9rem;
+}
+
 .results-keys {
   margin-top: 1rem;
   font-size: 1.05rem;
@@ -2711,6 +2717,11 @@ canvas {
 
 /* Phone landscape: tighter, so the board and the leaderboard fit 390 px. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* A run that opened both modes: their two slips take the stats' room, so every plate stays on screen. */
+  .results-side:has(.results-opened + .results-opened) .results-stats {
+    display: none;
+  }
+
   .results-moment[data-moment] {
     --hook: 3.4rem;
     gap: 0.5rem;
