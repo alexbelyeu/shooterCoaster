@@ -199,7 +199,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level1',
     name: 'Theme Park',
-    description: 'Fun at the fair',
+    description: 'Pop my golden blimp',
     order: 1,
     biome: 'themePark',
     // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
@@ -252,7 +252,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level2',
     name: 'Desert',
-    description: 'A murder of Crows',
+    description: 'Sand full of scorpions',
     order: 2,
     biome: 'desert',
     maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780
@@ -311,7 +311,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level3',
     name: 'Ocean',
-    description: 'Aim for the snout!',
+    description: 'The Kraken wants you',
     order: 3,
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 3168 + the Kraken's 5 sucker pads and
@@ -372,7 +372,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level4',
     name: 'Antarctica',
-    description: 'The living snowmen',
+    description: 'Snowmen throw snowmen',
     order: 4,
     biome: 'arctic',
     maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400
@@ -435,7 +435,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level5',
     name: 'Inferno',
-    description: 'Descend into the volcanic depths',
+    description: "Pop the volcano's cork, then ride backwards",
     order: 5,
     biome: 'volcanic',
     // 3024 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3704, + "Uncorked!" (the volcano's plug, #1379) = 3824
@@ -516,7 +516,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level6',
     name: 'Climbing Gym',
-    description: 'Ride the walls of the climbing gym',
+    description: "Spare the climbers, shoot Medusa's snakes",
     order: 6,
     biome: 'gym',
     // 2418 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3438, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3763, + the catch (#1393, `THE_CATCH`) = 3863, + her stare's three rats and four dust bunnies (#1892, #2260) = 3965, then five of the pack's rats for the Shield top's five lanternflies (#2260) = 3950
@@ -582,7 +582,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level7',
     name: 'Neon Metropolis',
-    description: 'Drones over the city that never sleeps',
+    description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
     // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 14 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
@@ -647,7 +647,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level8',
     name: 'Jungle Ruins',
-    description: 'Toucans, snapjaws and spiders in the ruins',
+    description: 'Toucans up top, plants that bite below',
     order: 8,
     biome: 'jungle',
     maxScore: 195 * 15 + 2 * 45 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3755
@@ -709,7 +709,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level9',
     name: 'Sky Harbour',
-    description: 'Kite raiders and storm puffs over a sea of cloud',
+    description: 'No ground up here, just kites and thunder',
     order: 9,
     biome: 'sky',
     // 148 kites and puffs paced and 2 in the fight (2250) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
@@ -767,7 +767,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level10',
     name: 'Haunted Mine',
-    description: 'Bats, ghost lanterns and skeletons in a haunted mine',
+    description: 'Pitch dark, but every shot lights up the bats',
     order: 10,
     biome: 'mine',
     // 162 bats (12 of them roosting, each shot asleep for QUIET; 108 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413)

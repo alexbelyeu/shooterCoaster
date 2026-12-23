@@ -49,7 +49,7 @@ const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 /** A card flipped to its Night Ride (#1057) paints its postcard on the night preset's sky, zenith to horizon; null without one. */
 export function nightPostcardSky(biome: BiomeType): string | null {
   const sky = NIGHT_ATMOSPHERES[biome]?.sky
-  return sky ? `linear-gradient(180deg, ${hex(sky.zenith)} 0%, ${hex(sky.horizon)} 100%)` : null
+  return sky ? `linear-gradient(${hex(sky.zenith)}, ${hex(sky.horizon)})` : null
 }
 
 /** A world's still from its day ride (`npm run stills`, #2249); relative to the build's base, so the portal zip finds it too. */

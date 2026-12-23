@@ -92,12 +92,6 @@ function hslHex(h, s, l) {
   return '#' + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join('')
 }
 
-function hslRgba(h, s, l, alpha) {
-  const hex = hslHex(h, s, l)
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`
-}
-
 /** Air enemies any world can host, ending on a finale wave (no boss fits every world). */
 /** The level's starter medals (#879): feats any starter roster reaches (no boss, goldens or junction); renamed for the world by hand. */
 export const STARTER_MEDALS = [
@@ -292,7 +286,6 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
   const hue = hash(biome) % 360
   const themeEntry = `  ${biome}: theme({
     accent: '${hslHex(hue, 0.8, 0.6)}', // scaffolded: pick the world's accent
-    glow: '${hslRgba(hue, 0.8, 0.6, 0.55)}',
     accent2: '${hslHex((hue + 150) % 360, 0.85, 0.6)}',
     sky: [['${hslHex(hue, 0.5, 0.2)}', 0], ['${hslHex(hue, 0.45, 0.45)}', 0.6], ['${hslHex(hue, 0.6, 0.85)}', 1]],
   }),
@@ -419,7 +412,7 @@ function checklist({ id, biome, kind }, previous) {
     'Read .claude/skills/shooter-coaster-level-design and docs/art/ENEMIES.md.',
     `Track: tune ${id}'s curve in LevelRegistry.ts inside the extent formula (or author a ride from the ride kit: a scripts/gen-ride-levels.mjs row, its generated ride in a ${dir}/rides.ts that world.ts hands on as \`rides\`, and no \`ride\` in the registry, docs/LEVEL-KIT.md)${kind === 'interior' ? `, and size HALL in ${dir}/config.ts around it (terrainNoise.test.ts "track corridor for ${id}" fails until the ride clears the hall floor)` : ''}.`,
     `Look: ${dir}/config.ts palette, ATMOSPHERES.${biome} (atmosphere.ts), the hero landmark in Features.tsx and its hero shot in index.ts, props in Decorations.tsx (seeded, off the track), contact shadows.`,
-    `Level select: draw the landmark in LevelPostcard.tsx SCENES.${biome}, pick the BIOME_UI.${biome} accent (theme.ts).`,
+    `Level select: draw the landmark in LevelPostcard.tsx SCENES.${biome}, pick the BIOME_UI.${biome} accent (theme.ts), draw what peeks between its planks (ui/screens/peeks, global.css --peek).`,
     `Roster: swap the starter waves for the world's own enemies; a boss goes in LevelConfig.boss. maxScore and the finales row in LevelRegistry.test.ts follow, then node scripts/gen-level-limits.mjs.`,
     `New enemies: their geometry and materials in an asset module only this world imports (\`src/entities/enemies/<world>EnemyAssets.ts\`, a boss's \`src/entities/bosses/<boss>Assets.ts\`; SharedEnemyAssets.ts is the core's, for what every world shares), ${dir}/world.ts (its chunk: the components, a boss too, and their \`*_WARMUP\` lists in \`warmup\`, #1188), enemyComponents.ts (the turntable's), ENEMY_PLACEMENT, SCORE_VALUES, deathStyles.ts, sfxDesign.ts, the turntable subjects.ts, a brief in docs/art/ENEMIES.md.`,
     `Music: src/audio/scores/${id}.scrim is a copy, so scores/variety.test.ts "no new twins" fails until a theme round for Alex (Listen: issue) replaces it, with its SCORE_KEYS row.`,
