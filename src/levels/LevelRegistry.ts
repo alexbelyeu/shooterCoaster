@@ -450,7 +450,7 @@ const LEVELS: LevelConfig[] = [
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
-    ...withWavesAt(withWavesAt(withWavesAt(paceLevel({
+    ...withWavesAt(paceLevel({
       waves: [
         // A wave to each stretch of the storyboard (weights in seconds of the 45 s wave span), so no element rides empty
         // (#937): the tube, up the lift, its top at the volcano's flank, the drop tower, out of the cone, the camelbacks,
@@ -501,7 +501,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 6, formation: 'ring', formationSpread: 6, formationOrigin: TELL_EMBERS, weight: 11.8 },
       ],
       boss: 'magmaTitan',
-    }), [41], { ...TITAN_EMBERS, count: 7, releasedBy: 'titan:pound' }), [41], { ...TITAN_EMBERS, count: 3, releasedBy: 'titan:dive' }), [41, 49], TITAN_DRAKES),
+    }), [[41], { ...TITAN_EMBERS, count: 7, releasedBy: 'titan:pound' }], [[41], { ...TITAN_EMBERS, count: 3, releasedBy: 'titan:dive' }], [[41, 49], TITAN_DRAKES]),
     // The crater's lava bombs (#1377), each into the thickest knot of enemies ahead: two up the lift among the ember spirals, six
     // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
     // Two are the drakes' (#1387), the 27 and 29 s bombs, each flung short of the rails unless the rider shoots it first, and
