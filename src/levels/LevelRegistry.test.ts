@@ -191,10 +191,11 @@ describe('LevelRegistry', () => {
   })
 
   it('the Kite Fortress launches pairs of kite raiders once it is up: from its hangar, and off each sail as its lantern breaks (#2460)', () => {
-    const { event, crews } = ROC_LAUNCH
-    const events = [event, ...crews.map(([, crew]) => crew)] as string[]
+    const { event, crew } = ROC_LAUNCH
+    const lanterns = BOSS_SPECS.stormRoc.weakPoints.filter((p) => p.phase === 0).map((p) => crew + p.id)
+    const events: string[] = [event, ...lanterns]
     const launched = levels.flatMap((l) => l.enemies.filter((w) => events.includes(w.releasedBy ?? '')).map((w) => ({ l, w })))
-    expect(launched.map(({ w }) => w.releasedBy)).toEqual([event, event, 'fortress:right', 'fortress:left'])
+    expect(launched.map(({ w }) => w.releasedBy)).toEqual([event, event, ...lanterns])
     for (const { l, w } of launched) {
       expect(l.boss?.type).toBe('stormRoc')
       expect([w.type, w.count]).toEqual(['kiteRaider', 2])

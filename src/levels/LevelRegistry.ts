@@ -773,8 +773,8 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'stormRoc',
     }), [[44, 48], { ...FORTRESS_PAIR, formationSpread: 3, formationOrigin: { ahead: 1250, side: 0, up: -340, onLook: true }, releasedBy: 'fortress:launch' }],
-      [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: 360, onLook: true }, releasedBy: 'fortress:right' }],
-      [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -220, onLook: true }, releasedBy: 'fortress:left' }]),
+      [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: 360, onLook: true }, releasedBy: 'fortress:wing-gem-r' }],
+      [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -220, onLook: true }, releasedBy: 'fortress:wing-gem-l' }]),
     // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
     // the storm in the cloud deck (16–17 s) or the Kite Fortress's fight.
     crosswind: [

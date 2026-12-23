@@ -47,10 +47,12 @@ export default function KiteRaider(props: EnemyProps) {
       const right = camera.matrixWorld.elements
       const plan = Math.hypot(right[0], right[2]) || 1
       const drift = (wind * GUST.drift) / plan
-      mesh.position.x = spawnPos.x + Math.sin(f) * SWOOP.x * hand + right[0] * drift
-      mesh.position.z = spawnPos.z + Math.sin(2 * f) * SWOOP.z + right[2] * drift
-      // Dips at the ends of each swing, climbs through the middle
-      mesh.position.y = spawnPos.y + Math.cos(2 * f) * SWOOP.y + fled
+      mesh.position.set(
+        spawnPos.x + Math.sin(f) * SWOOP.x * hand + right[0] * drift,
+        // Dips at the ends of each swing, climbs through the middle
+        spawnPos.y + Math.cos(2 * f) * SWOOP.y + fled,
+        spawnPos.z + Math.sin(2 * f) * SWOOP.z + right[2] * drift,
+      )
       if (from) mesh.position.add(SLIPSTREAM.at).sub(from)
       const model = modelRef.current
       if (model) {

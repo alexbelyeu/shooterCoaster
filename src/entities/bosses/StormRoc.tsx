@@ -5,7 +5,7 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import {
   ROC_BOLT_DEATH_STYLE,
   ROC_CLOUD_DEATH_STYLE,
@@ -58,7 +58,6 @@ const _up = new THREE.Vector3()
 const _to = new THREE.Vector3()
 const _at = new THREE.Vector3()
 const _a = new THREE.Vector3()
-const _b = new THREE.Vector3()
 const _tipR = new THREE.Vector3()
 const _tipL = new THREE.Vector3()
 const _m = new THREE.Matrix4()
@@ -66,16 +65,18 @@ const _q = new THREE.Quaternion()
 const _e = new THREE.Euler()
 const _s = new THREE.Vector3()
 const _yAxis = new THREE.Vector3(0, 1, 0)
-const _one = new THREE.Vector3(1, 1, 1)
 const _pose: RocPose = { dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, drop: 0 }
 const _carry: CarryState = { stage: 'none', k: 0, n: 0 }
 const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
 const TALON = new THREE.Vector3(...ROC_CARRY.talon)
-const _hangar = new THREE.Vector3()
-const LAUNCH: WaveRelease = { at: _hangar }
+const LAUNCH = { at: new THREE.Vector3() } satisfies WaveRelease
 
-function launch(root: THREE.Group, event: string, x: number, y: number, z: number) {
-  root.localToWorld(_hangar.set(x, y, z))
+function burst(at: THREE.Vector3, style: DeathStyle) {
+  getExplosionPool()?.explode(at, style)
+}
+
+function launch(root: THREE.Group, event: string, from: readonly number[]) {
+  root.localToWorld(LAUNCH.at.fromArray(from))
   eventBus.emit(event, LAUNCH)
 }
 
@@ -114,7 +115,7 @@ function layArc(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, b: THREE
     _s.subVectors(_to, _at)
     const len = _s.length()
     _q.setFromUnitVectors(_yAxis, _s.divideScalar(Math.max(len, 1e-3)))
-    _fwd.addVectors(_at, _to).multiplyScalar(0.5)
+    _fwd.lerpVectors(_at, _to, 0.5)
     mesh.setMatrixAt(k * n + i - 1, _m.compose(_fwd, _q, _s.set(5, len, 5)))
     _at.copy(_to)
   }
@@ -200,7 +201,7 @@ export default function StormRoc(props: BossProps) {
         if (!b.live) continue
         _q.setFromEuler(_e.set(b.age * 7, b.age * 5 + i, 0))
         // eslint-disable-next-line sc/no-math-random -- cosmetic: ball lightning flickers in size
-        mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _s.copy(_one).multiplyScalar(0.85 + 0.3 * Math.random())))
+        mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _s.setScalar(0.85 + 0.3 * Math.random())))
       }
       mesh.count = n
       mesh.instanceMatrix.needsUpdate = true
@@ -246,17 +247,13 @@ export default function StormRoc(props: BossProps) {
       if (!rockFalling) return
       rockFalling = false
       unregisterCollisionTarget(rockId)
-      const bursts = getExplosionPool()
-      if (landed) {
-        bursts?.explode(rockTo, GUARDIAN_BREAK_DEATH_STYLE)
-        bursts?.explode(rockTo, GUARDIAN_DUST_CLOUD_DEATH_STYLE)
-        eventBus.emit(CAMERA_TRAUMA_EVENT, SMASH_TRAUMA[0], SMASH_TRAUMA[1])
-        // On a breakable span the rails there are gone: the car jumps the break (#1498).
-        breakSpanAt(track.t[toIndex])
-      } else {
-        // It pays nothing: its points are its lanterns and core, and shooting the rock saves the rails.
-        bursts?.explode(rockMid, GUARDIAN_BREAK_DEATH_STYLE)
-      }
+      // Shot apart, it pays nothing: its points are its lanterns and core, and shooting the rock saves the rails.
+      burst(landed ? rockTo : rockMid, GUARDIAN_BREAK_DEATH_STYLE)
+      if (!landed) return
+      burst(rockTo, GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+      eventBus.emit(CAMERA_TRAUMA_EVENT, SMASH_TRAUMA[0], SMASH_TRAUMA[1])
+      // On a breakable span the rails there are gone: the car jumps the break (#1498).
+      breakSpanAt(track.t[toIndex])
     }
 
     /** Lets the rock go where it is now, to fall onto the rails ahead of the car. */
@@ -302,7 +299,7 @@ export default function StormRoc(props: BossProps) {
       _anchor.y += _pose.dy
 
       root.position.copy(_anchor)
-      SLIPSTREAM.at.lerp(_anchor, placed ? 1 - Math.exp(-dt / SLIPSTREAM.tau) : 1)
+      SLIPSTREAM.at.lerp(_anchor, placed ? 1 - Math.exp(-dt / ROC_LAUNCH.slipTau) : 1)
       SLIPSTREAM.live = fighting
       if (!placed) {
         root.rotation.order = 'YXZ'
@@ -311,11 +308,13 @@ export default function StormRoc(props: BossProps) {
       if (fighting) {
         fallFrom = root.position.y
       } else {
+        const { x, z } = root.position
+        const floor = groundFn(x, z)
         root.position.y = fallFrom - _pose.drop
-        if (!under && root.position.y < groundFn(root.position.x, root.position.z) - ROC_FALL.under) {
+        if (!under && root.position.y < floor - ROC_FALL.under) {
           under = true
           root.visible = false
-          getExplosionPool()?.explode(_at.set(root.position.x, groundFn(root.position.x, root.position.z), root.position.z), ROC_CLOUD_DEATH_STYLE)
+          burst(_at.set(x, floor, z), ROC_CLOUD_DEATH_STYLE)
         }
       }
       // Its face (+z) at the rider. Its sails shudder about their middle spar, where the lanterns hang, so a lantern stays
@@ -327,8 +326,8 @@ export default function StormRoc(props: BossProps) {
       root.updateMatrixWorld(true)
       if (fighting && age >= nextLaunch) {
         nextLaunch = age + ROC_LAUNCH.everyS
-        launch(root, ROC_LAUNCH.event, ...ROC_LAUNCH.hangar)
-        for (const [lantern, event, side] of ROC_LAUNCH.crews) if (weakPointHp(state, lantern) <= 0) launch(root, event, side * ROC_LAYOUT.wingGem[0], 0, 0)
+        launch(root, ROC_LAUNCH.event, ROC_LAUNCH.hangar)
+        for (const w of STORM_ROC.weakPoints) if (weakPointHp(state, w.id) <= 0) launch(root, ROC_LAUNCH.crew + w.id, w.offset)
       }
 
       const gusting = fighting && flight.move === 'gust'
@@ -345,7 +344,7 @@ export default function StormRoc(props: BossProps) {
       if (!fighting && !thundered) {
         thundered = true
         flash(0, THUNDER_TRAUMA)
-        getExplosionPool()?.explode(root.getWorldPosition(_at), ROC_THUNDER_DEATH_STYLE)
+        burst(root.position, ROC_THUNDER_DEATH_STYLE)
       }
 
       if (fighting && (_carry.stage === 'grab' || _carry.stage === 'hold')) {
@@ -355,7 +354,7 @@ export default function StormRoc(props: BossProps) {
           grabbedAt = age
           isle = carriedIsland(_carry.n)
           takeIsland(_carry.n)
-          if (isle) getExplosionPool()?.explode(_at.set(isle.x, isle.top, isle.z), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+          if (isle) burst(_at.set(isle.x, isle.top, isle.z), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
         }
         root.localToWorld(rockPos.copy(TALON))
         if (_carry.stage === 'grab') {
@@ -388,10 +387,8 @@ export default function StormRoc(props: BossProps) {
       if (arcMesh) {
         arcMesh.visible = gusting
         if (arcMesh.visible && wingR.current && wingL.current) {
-          wingR.current.localToWorld(_tipR.copy(TIP))
-          wingL.current.localToWorld(_tipL.copy(TIP))
-          root.worldToLocal(_tipR)
-          root.worldToLocal(_tipL)
+          _tipR.copy(TIP).applyMatrix4(wingR.current.matrix)
+          _tipL.copy(TIP).applyMatrix4(wingL.current.matrix)
           for (let i = 0; i < ROC_ARCS; i++) layArc(arcMesh, i, _tipL, _tipR)
           arcMesh.instanceMatrix.needsUpdate = true
         }
@@ -408,7 +405,7 @@ export default function StormRoc(props: BossProps) {
         if (!b.live) continue
         b.age += dt
         const s = b.age / ROC_THROW.flightS
-        boltAt(b.pos, b.from, aimPoint(_b, _cam, _right, _up, b.side, ROC_THROW), s, b.seed)
+        boltAt(b.pos, b.from, aimPoint(_a, _cam, _right, _up, b.side, ROC_THROW), s, b.seed)
         if (passedCamera(b.prevS, s)) flash(b.side, BOLT_TRAUMA)
         b.prevS = s
         if (s >= 1 + ROC_THROW.overshoot || !fighting) dropBolt(b)
@@ -435,15 +432,16 @@ export default function StormRoc(props: BossProps) {
     }
   }, [fight])
 
+  const wing = <mesh geometry={ROC_WING_GEO} material={ROC_MAT} />
   const body = (
     <>
       <mesh geometry={ROC_BODY_GEO} material={ROC_MAT} />
       <mesh geometry={ROC_TAIL_GLOW_GEO} material={ROC_GLOW_MAT} />
       <group ref={wingR} position={[...ROC_LAYOUT.shoulder]}>
-        <mesh geometry={ROC_WING_GEO} material={ROC_MAT} />
+        {wing}
       </group>
       <group ref={wingL} position={[-ROC_LAYOUT.shoulder[0], ROC_LAYOUT.shoulder[1], ROC_LAYOUT.shoulder[2]]} scale={[-1, 1, 1]}>
-        <mesh geometry={ROC_WING_GEO} material={ROC_MAT} />
+        {wing}
       </group>
       <instancedMesh
         ref={arcs}
