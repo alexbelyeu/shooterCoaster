@@ -3,10 +3,11 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { withCoil } from '@/track/setPieces'
 import { MINE_LEVEL_TRACK } from '@/levels/environments/biomes/mine/mineLevel'
-import { COIL_CAR, COIL_REACH, WYRM_COIL, buildCoil } from './wyrmCoil'
+import { MINE_WYRM } from './bossSpecs'
+import { COIL_CAR, COIL_REACH, WYRM_COIL, buildCoil, type CoilFrame } from './wyrmCoil'
 import {
-  COIL_HEAD, COIL_PULSE, COIL_RISE, COIL_SLACK, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, heartInView,
-  pulseBetween, pulseTell, type CoilFrame, type CoilPose,
+  COIL_BEATS, COIL_HEAD, COIL_LUNGE, COIL_PULSE, COIL_RISE, COIL_SLACK, beatOpen, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, headPose, heartInView,
+  pulseBetween, pulseTell, type CoilPose,
 } from './wyrmCoil.hot'
 
 const table = withCoil(buildArcTable(createTrackCurve(MINE_LEVEL_TRACK)), MINE_LEVEL_TRACK.coil)
@@ -50,7 +51,7 @@ describe('the Wyrm coil (#1414)', () => {
     expect(coil.to - coil.from).toBeGreaterThan(800)
     expect(buildCoil(buildArcTable(createTrackCurve({ ...MINE_LEVEL_TRACK, coil: undefined })))).toBeNull()
     // Where the helix runs under its last turns the spiral wraps both
-    expect(Math.max(...coil.half)).toBeGreaterThan(40)
+    expect(Math.max(...coil.frames.map((c) => c.half))).toBeGreaterThan(40)
   })
 
   it('keeps every segment clear of the car path as it closes and while it fights', () => {
@@ -129,5 +130,52 @@ describe('the Wyrm coil (#1414)', () => {
     expect(mean(slack, (q) => q.y)).toBeLessThan(mean(fighting, (q) => q.y) - 250)
     expect(mean(slack, toPath)).toBeGreaterThan(mean(fighting, toPath) + 150)
     expect(coilPose(pose(), 6, COIL_SLACK.seconds, 0).down).toBeGreaterThan(300)
+  })
+
+  describe('its beats (#2331)', () => {
+    /** The view's half-width and half-height at the heart, desktop. */
+    const FIT = [300, 170] as const
+    const head = () => ({ at: P(), back: P() })
+    const settled = (beat: number, side: number) => {
+      const out = head()
+      headPose(out, head(), beat, 5, side, FIT[0])
+      return out
+    }
+
+    it('have a phase of the spec each, a heart or two back crystals, shut for under a second between', () => {
+      const phases = COIL_BEATS.map((_, i) => MINE_WYRM.weakPoints.filter((w) => w.phase === i + 1).map((w) => w.id.split('-')[0]))
+      expect(phases).toEqual(COIL_BEATS.map((b) => (b.heart ? ['heart'] : ['back', 'back'])))
+      expect(new Set(MINE_WYRM.weakPoints.map((w) => w.phase)).size).toBe(COIL_BEATS.length + 1)
+      for (let i = 1; i < COIL_BEATS.length; i++) expect([beatOpen(i, 0), beatOpen(i, 0.95)]).toEqual([false, true])
+    })
+
+    it('hold each heart in the middle 60% of the view, on the side the lunge did not pass', () => {
+      for (const side of [1, -1]) {
+        COIL_BEATS.forEach((b, i) => {
+          if (!b.heart) return
+          const { at, back } = settled(i, side)
+          const x = (at.x - back.x * COIL_HEAD.behind) / FIT[0]
+          const y = (at.y - back.y * COIL_HEAD.behind) / FIT[1]
+          expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(0.5)
+          if (b.heart[0]) expect(Math.sign(x)).toBe(-side)
+        })
+      }
+    })
+
+    it('lunge past the car and come round again without the head coming near the eye', () => {
+      for (const side of [1, -1]) {
+        for (let i = 1; i < COIL_BEATS.length; i++) {
+          const from = settled(i - 1, side)
+          const out = head()
+          let near = Infinity
+          for (let t = 0; t <= COIL_LUNGE.moveS; t += 0.02) {
+            headPose(out, from, i, t, side, FIT[0])
+            near = Math.min(near, Math.hypot(out.at.x, out.at.y, out.at.z))
+          }
+          expect(near).toBeGreaterThan(WYRM_COIL.clearEye)
+          if (!COIL_BEATS[i].heart) expect([out.at.z < 0, Math.sign(out.at.x)]).toEqual([true, side])
+        }
+      }
+    })
   })
 })

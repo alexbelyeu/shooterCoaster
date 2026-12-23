@@ -1,4 +1,6 @@
 import type { ArcTable } from '@/track/arcLength'
+import { sampleAtOrAfter } from '@/track/setPieces'
+import { clamp01, smooth } from './bossCycle.hot'
 
 /**
  * The Coil (#1414): the Mine Wyrm's last phase wraps its body round the track's `coil` span (`TrackParams.coil`, level 10's
@@ -46,64 +48,47 @@ const UNDER = { near: 40, far: 160, deep: 300, skip: 300 } as const
 export const COIL_STEP = 10
 
 /**
- * The coil's frames every `COIL_STEP` along the track from `start` (`before` the span) to the track's end: the
- * spiral's centre (`cx`…, the car's middle, dropped by `half` where the track runs under itself), its plane (`n` the rails'
- * right, horizontal, and `b` their up), the helix's inner side (`inner`, ±1 along `n`) and `half`, the spiral's widening.
+ * One of the coil's frames: the spiral's centre (`cx`…, the car's middle, dropped by `half` where the track runs under itself),
+ * its plane (`n` the rails' right, horizontal, and `b` their up), the helix's inner side (`inner`, ±1 along `n`) and `half`,
+ * the spiral's widening.
  */
+export interface CoilFrame {
+  cx: number
+  cy: number
+  cz: number
+  nx: number
+  nz: number
+  bx: number
+  by: number
+  bz: number
+  inner: number
+  half: number
+}
+
+/** The frames every `COIL_STEP` along the track from `start` (`before` the span) to the track's end. */
 export interface WyrmCoil {
   from: number
   to: number
   start: number
-  count: number
-  cx: Float32Array
-  cy: Float32Array
-  cz: Float32Array
-  nx: Float32Array
-  nz: Float32Array
-  bx: Float32Array
-  by: Float32Array
-  bz: Float32Array
-  inner: Float32Array
-  half: Float32Array
+  frames: CoilFrame[]
 }
 
 /** Frames this far before the span: the heart holds ahead of the car on the helix's first turn too, should it get there early. */
 const BEFORE = 2000
 
-function sampleAt(t: ArcTable, dist: number): number {
-  const d = Math.min(t.length, Math.max(0, dist))
-  let lo = 0
-  let hi = t.count - 1
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1
-    if (t.s[mid] <= d) lo = mid
-    else hi = mid
-  }
-  return lo
-}
-
-function smoothstep(a: number, b: number, x: number): number {
-  const k = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return k * k * (3 - 2 * k)
-}
-
-/** The track's `coil` span as the spiral's frames, or null on a track without one (it fights with its jaws open, #1337). */
+/** The track's `coil` span as the spiral's frames, or null on a track without one. */
 export function buildCoil(t: ArcTable): WyrmCoil | null {
   if (!t.coil) return null
   const from = t.s[t.coil.from]
   const to = t.s[t.coil.to]
   const start = Math.max(0, from - BEFORE)
   const count = Math.floor((t.length - start) / COIL_STEP) + 1
-  const arr = () => new Float32Array(count)
-  const c: WyrmCoil = {
-    from, to, start, count,
-    cx: arr(), cy: arr(), cz: arr(), nx: arr(), nz: arr(), bx: arr(), by: arr(), bz: arr(), inner: arr(), half: arr(),
-  }
+  const frames: CoilFrame[] = []
   for (let k = 0; k < count; k++) {
     const s = start + k * COIL_STEP
-    const i = sampleAt(t, s)
-    const a = sampleAt(t, s - 20)
-    const z = sampleAt(t, s + 20)
+    const i = sampleAtOrAfter(t, s)
+    const a = sampleAtOrAfter(t, s - 20)
+    const z = sampleAtOrAfter(t, s + 20)
     let tx = t.x[z] - t.x[a]
     let ty = t.y[z] - t.y[a]
     let tz = t.z[z] - t.z[a]
@@ -111,23 +96,17 @@ export function buildCoil(t: ArcTable): WyrmCoil | null {
     tx /= tl
     ty /= tl
     tz /= tl
-    // Right of the rails, level (T × up), and the rails' up (N × T)
+    // Right of the rails, level (T × up)
     const hl = Math.hypot(tx, tz) || 1
     const nx = -tz / hl
     const nz = tx / hl
-    c.nx[k] = nx
-    c.nz[k] = nz
-    c.bx[k] = -nz * ty
-    c.by[k] = nz * tx - nx * tz
-    c.bz[k] = nx * ty
     // The helix's inner side: the way the track bends
     const bend = (t.x[a] + t.x[z] - 2 * t.x[i]) * nx + (t.z[a] + t.z[z] - 2 * t.z[i]) * nz
-    c.inner[k] = bend >= 0 ? 1 : -1
     // Track ridden earlier that runs under this point: the spiral wraps both
     let under = 0
     let gap = 0
     let best = Infinity
-    for (let j = sampleAt(t, start - BEFORE); j < t.count && t.s[j] < s - UNDER.skip; j++) {
+    for (let j = sampleAtOrAfter(t, start - BEFORE); j < t.count && t.s[j] < s - UNDER.skip; j++) {
       const g = t.y[i] - t.y[j]
       if (g <= 0 || g > UNDER.deep) continue
       const h = Math.hypot(t.x[j] - t.x[i], t.z[j] - t.z[i])
@@ -136,11 +115,14 @@ export function buildCoil(t: ArcTable): WyrmCoil | null {
         gap = g
       }
     }
-    if (best < UNDER.far) under = 1 - smoothstep(UNDER.near, UNDER.far, best)
-    c.half[k] = (under * gap) / 2
-    c.cx[k] = t.x[i]
-    c.cy[k] = t.y[i] + WYRM_COIL.axisUp - c.half[k]
-    c.cz[k] = t.z[i]
+    if (best < UNDER.far) under = 1 - smooth(clamp01((best - UNDER.near) / (UNDER.far - UNDER.near)))
+    const half = (under * gap) / 2
+    // `b`, the rails' up, is N × T
+    frames.push({
+      cx: t.x[i], cy: t.y[i] + WYRM_COIL.axisUp - half, cz: t.z[i],
+      nx, nz, bx: -nz * ty, by: nz * tx - nx * tz, bz: nx * ty,
+      inner: bend >= 0 ? 1 : -1, half,
+    })
   }
-  return c
+  return { from, to, start, frames }
 }

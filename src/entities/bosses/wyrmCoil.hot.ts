@@ -1,6 +1,7 @@
 import { clamp01, smooth } from './bossCycle.hot'
 import type { Point3 } from './bossProjectile.hot'
-import { COIL_STEP, WYRM_COIL, type WyrmCoil } from './wyrmCoil'
+import { COIL_STEP, WYRM_COIL, type CoilFrame, type WyrmCoil } from './wyrmCoil'
+import { bodyPoint } from './wyrmMotion.hot'
 
 /** The Coil's per-frame rules (#1414); `wyrmCoil.ts` lays its frames along the track. */
 
@@ -19,6 +20,74 @@ export const COIL_RISE = { riseS: 1.2, burst: 300, under: 250, heartOpenS: 0.1 }
  * rider square on, the snout's ring hid the jaw behind it).
  */
 export const COIL_HEAD = { behind: 2.1 * 95 * WYRM_COIL.headGirth, under: 220, riseS: 0.45, lift: 120 } as const
+
+/**
+ * The coil's beats, in the order of its weak points' phases after the first (#2331): its heart square on, a lunge past the car,
+ * the heart from the other side, another lunge, the heart hung from above. On a heart beat `heart` is where it opens off the
+ * view's centre (across in NDC, on the side the lunge did not pass, so a phone's narrow view holds it; up in units) and `back` the way its neck runs from its jaws, in the
+ * rider's view (right, up, ahead); a lunge's `heart` is null.
+ */
+export interface CoilBeat {
+  heart: readonly [number, number] | null
+  back: readonly [number, number, number]
+}
+const PASS_BACK = [0.25, 0, 0.97] as const
+export const COIL_BEATS: readonly CoilBeat[] = [
+  { heart: [0, 0], back: [0, 0, 1] },
+  { heart: null, back: PASS_BACK },
+  { heart: [0.36, 10], back: [0.75, 0.15, 0.64] },
+  { heart: null, back: PASS_BACK },
+  { heart: [0, 36], back: [0, 0.75, 0.66] },
+]
+
+/**
+ * Between beats its head moves over `moveS` and the next weak points open `openS` in. It lunges by `via` to `past`, beside and
+ * behind the rider; it comes round behind them by `round`, or over them by `over`, to open again (all in the view: across,
+ * up, ahead). Lunging, the middle of its neck crosses the view at `neck`, its back turned to the rider.
+ */
+export const COIL_LUNGE = {
+  moveS: 0.8, openS: 0.6, via: [360, 40, 330], past: [430, 60, -260], round: [700, 60, -500], over: [0, 700, -300], neck: [0, 60, 400],
+} as const
+
+/** Whether beat `beat`'s weak points are open `since` s into it. */
+export function beatOpen(beat: number, since: number): boolean {
+  return since >= (beat === 0 ? COIL_RISE.heartOpenS : COIL_LUNGE.openS)
+}
+
+const _via = { x: 0, y: 0, z: 0 }
+const _way = { x: 0, y: 0, z: 0 }
+const _to = { x: 0, y: 0, z: 0 }
+
+/** Its head in the rider's view (x right, y up, z ahead) and the way its neck runs back from it. */
+export interface HeadPose {
+  at: Point3
+  back: Point3
+}
+
+/**
+ * Its head `since` s into `beat`, moving from where the last beat left it (`from`). `side` is where the last lunge passed
+ * (±1); `fit` is the view's half-width at the heart. Returns how far it is into a lunge, 0..1.
+ */
+export function headPose(out: HeadPose, from: HeadPose, beat: number, since: number, side: number, fit: number): number {
+  const { heart, back } = COIL_BEATS[beat]
+  const k = beat === 0 ? 1 : smooth(clamp01(since / COIL_LUNGE.moveS))
+  const across = heart ? -side : side
+  const [vx, vy, vz] = !heart ? COIL_LUNGE.via : heart[0] ? COIL_LUNGE.round : COIL_LUNGE.over
+  const [px, py, pz] = COIL_LUNGE.past
+  const reach = COIL_HEAD.behind
+  _via.x = across * vx
+  _via.y = vy
+  _via.z = vz
+  _way.x = -side * back[0]
+  _way.y = back[1]
+  _way.z = back[2]
+  _to.x = heart ? across * heart[0] * fit + _way.x * reach : across * px
+  _to.y = heart ? heart[1] + _way.y * reach : py
+  _to.z = heart ? WYRM_COIL.heartAhead + _way.z * reach : pz
+  bodyPoint(out.at, from.at, _via, _via, _to, k)
+  bodyPoint(out.back, from.back, from.back, _way, _way, k)
+  return heart ? (beat === 0 ? 0 : 1 - k) : k
+}
 
 /** The heart pulses every `every` s from `first` s after the coil closes; the coils clench through the `tellS` before each. */
 export const COIL_PULSE = { first: COIL_RISE.riseS, every: 2.6, tellS: 0.8 } as const
@@ -84,39 +153,14 @@ export function coilSegmentS(coil: WyrmCoil, i: number): number {
   return coil.to - ((i + 0.5) / WYRM_COIL.segments) * (coil.to - coil.from)
 }
 
-
-/** One of the coil's frames, between its samples (see `WyrmCoil`). */
-export interface CoilFrame {
-  cx: number
-  cy: number
-  cz: number
-  nx: number
-  nz: number
-  bx: number
-  by: number
-  bz: number
-  inner: number
-  half: number
-}
-
-function lerpAt(a: Float32Array, i: number, k: number): number {
-  return a[i] + (a[i + 1] - a[i]) * k
-}
-
-export function coilFrame(out: CoilFrame, coil: WyrmCoil, s: number): CoilFrame {
-  const u = Math.min(coil.count - 1, Math.max(0, (s - coil.start) / COIL_STEP))
-  const i = Math.min(coil.count - 2, Math.floor(u))
-  const k = u - i
-  out.cx = lerpAt(coil.cx, i, k)
-  out.cy = lerpAt(coil.cy, i, k)
-  out.cz = lerpAt(coil.cz, i, k)
-  out.nx = lerpAt(coil.nx, i, k)
-  out.nz = lerpAt(coil.nz, i, k)
-  out.bx = lerpAt(coil.bx, i, k)
-  out.by = lerpAt(coil.by, i, k)
-  out.bz = lerpAt(coil.bz, i, k)
-  out.inner = coil.inner[k < 0.5 ? i : i + 1]
-  out.half = lerpAt(coil.half, i, k)
+/** The coil's frame at track distance `s`, between its two nearest. */
+export function coilFrame(out: CoilFrame, { start, frames }: WyrmCoil, s: number): CoilFrame {
+  const u = Math.min(frames.length - 1.001, Math.max(0, (s - start) / COIL_STEP))
+  const i = Math.floor(u)
+  const a = frames[i]
+  const b = frames[i + 1]
+  let key: keyof CoilFrame
+  for (key in out) out[key] = a[key] + (b[key] - a[key]) * (u - i)
   return out
 }
 
