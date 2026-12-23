@@ -324,6 +324,10 @@ These are measured on offline renders, at default settings, with nothing else pl
   room on the SFX send (`BIOME_REVERB`): the desert's slapback off the dunes, the open sea's air with
   next to no early reflections, the volcano's cavern behind a long pre-delay, the Gym's dense hard hall.
   Guns stay dry.
+- Each world's prize gun (#2426) has a shot of its own: `prize` beside the world's gun in `GUN_VOICES` (`recipes.ts`), three to
+  five of the shapes in `src/audio/arcade/layers.ts` (`thump`, `ring`, `glide`, `puff`, `flecks`) under the world's transient.
+  Its ring plays `prize`, the world's pickup run into its results stars. `--sfx-sheet --gun` sets it beside the guns it has
+  to differ from; `--mix <level> --gun` holds its trigger over the level's music.
 
 ## How we check sound, since no agent can hear
 

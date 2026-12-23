@@ -33,6 +33,7 @@ describe('weapon table', () => {
     for (const id of WORLD_GUNS) {
       expect(WEAPONS[id].fireIntervalMs).toBe(WEAPONS.blaster.fireIntervalMs)
       expect(WEAPONS[id].spread.count).toBe(1)
+      expect(WEAPONS[id].sound).toBe('prize')
       for (const other of PICKUP_WEAPONS) {
         const apart = Math.abs(hue(id) - hue(other))
         expect(Math.min(apart, 360 - apart), `${id} / ${other}`).toBeGreaterThan(30)

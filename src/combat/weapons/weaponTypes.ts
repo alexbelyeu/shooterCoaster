@@ -33,8 +33,8 @@ export interface WeaponType {
   /** Multiplier on an enemy's hit radius; a boss's weak point, a bystander or a pickup keeps its own. */
   hitWidth?: number
   shot?: Shot
-  /** Whose fire sound it plays. */
-  sound: 'blaster' | SharedGunId
+  /** Whose fire sound it plays; `prize`: the world's prize gun's (#2426). */
+  sound: 'blaster' | SharedGunId | 'prize'
   /** Game seconds. */
   duration: number
   /** Linear RGB 0–1. */

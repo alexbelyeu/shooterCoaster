@@ -1,4 +1,5 @@
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
+import { sounds } from './sounds'
 
 /** The sky's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
 export const ambience: WorldAmbienceDraw = (kit) => {
@@ -26,5 +27,6 @@ export const ambience: WorldAmbienceDraw = (kit) => {
         noise(S, out, t + 0.07, { type: 'bandpass', f: 900, tau: 0.03, peak: 0.4 })
       },
     ],
+    sounds: sounds(kit),
   }
 }

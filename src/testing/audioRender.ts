@@ -69,16 +69,17 @@ export type AudioRenderRequest =
   /**
    * Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the
    * main sheet leaves out; `tow`: the blimp tow's sounds (#1891), in the order a tow plays them; `cues`: the world's cue set (#1447)
-   * alone, each with room to ring out.
+   * alone, each with room to ring out; `gun`: the world's prize gun (#2426) after the guns it stands beside, its held trigger and its ring.
    */
-  | { kind: 'sfxSheet'; level?: string; kills?: boolean; tow?: boolean; cues?: boolean }
+  | { kind: 'sfxSheet'; level?: string; kills?: boolean; tow?: boolean; cues?: boolean; gun?: boolean }
   /**
    * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against; `'bed'`: the music with the beds
    * a kill must still read over, the ride wind and (level 3) the Maelstrom's roar. `boss`: the boss arrives at
    * `BOSS_MIX.arriveS` and falls `BOSS_MIX.defeatBeforeEndS` before the end, as `LevelAudio` plays them (#598); the
    * section switches are the render's seams. `showstopper`: one is loaded in FRENZY and fired into `BLAST_MIX.kills` enemies (#2367).
+   * `gun`: the ring is taken as the trigger goes down, and the world's prize gun fires all through.
    */
-  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean; showstopper?: boolean }
+  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean; showstopper?: boolean; gun?: boolean }
   /**
    * Score text through the ported engine alone (`renderScoreOffline`, no game chain): parity with the original page.
    * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
@@ -263,6 +264,20 @@ function blastKills(s: SfxEngine, combo: number) {
   for (let n = 1; n <= BLAST_MIX.kills; n++) s.kill(combo + n, COMBO_SOUND, null)
 }
 
+/** The world's prize gun (#2426) beside its other guns, then held as `useShooting` auto-fires it, a kill over it, and its ring taken. */
+function gunSheet(): SheetEntry[] {
+  return [
+    { name: 'fire (single shot)', slotS: 0.4, play: () => sfx.fire(false) },
+    { name: 'beside it: spread pickup', slotS: 0.4, play: () => sfx.fire(false, 'spread') },
+    { name: 'beside it: rapid pickup', slotS: 0.4, play: () => sfx.fire(false, 'rapid') },
+    { name: 'beside it: piercing pickup', slotS: 0.6, play: () => sfx.fire(false, 'piercing') },
+    { name: 'fire (prize gun)', slotS: 0.6, play: () => sfx.fire(false, 'prize') },
+    { name: 'prize gun held (1 s)', slotS: 1.6, play: () => sfx.fire(true, 'prize'), repeat: Math.round(1 / AUTOFIRE_S) },
+    { name: 'kill 1x', slotS: 0.8, play: () => sfx.kill(1, COMBO_SOUND, null) },
+    { name: 'prize ring taken', slotS: 2.2, play: () => sfx.prize() },
+  ]
+}
+
 /** The moments that punctuate a run, in the world's own voice (#1447): wave tell, FRENZY and its lift, the boss, pickup, stars. */
 function cueSheet(): SheetEntry[] {
   return [
@@ -283,11 +298,11 @@ function cueSheet(): SheetEntry[] {
   ]
 }
 
-function sfxSheetPlan(level = 'level1', kills = false, tow = false, cues = false): Plan {
+function sfxSheetPlan(level = 'level1', kills = false, tow = false, cues = false, gun = false): Plan {
   const biome = biomeOf(level)
   const s = sfx
   // Each sound alone in its own slot.
-  const sheet: SheetEntry[] = tow ? towSheet() : kills ? killSheet() : cues ? cueSheet() : [
+  const sheet: SheetEntry[] = tow ? towSheet() : kills ? killSheet() : cues ? cueSheet() : gun ? gunSheet() : [
     { name: 'fire (single shot)', slotS: 0.35, play: () => s.fire(false) },
     { name: 'fire (auto, held trigger)', slotS: 0.35, play: () => s.fire(true) },
     { name: 'autofire burst (6 shots, 100 ms apart)', slotS: 0.8, play: () => s.fire(true), repeat: 6 },
@@ -409,7 +424,7 @@ function bedOf(engine: SfxEngine): SfxEngine {
   })
 }
 
-function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false, showstopper = false): Plan {
+function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false, showstopper = false, gun = false): Plan {
   const biome = biomeOf(level)
   const p = scrim
   const maelstrom = getLevelConfig(level)?.mechanics?.maelstrom != null
@@ -506,8 +521,9 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
         })
         at(BLAST_MIX.fireS + ENEMY_HIT_FLASH_MS / 1000, () => blastKills(s, kills))
       }
-      events.push({ t: 1, name: 'autofire starts (held trigger)' })
-      for (let t = 1; t < seconds - 0.5; t += AUTOFIRE_S) at(t, () => s.fire(true))
+      events.push({ t: 1, name: `${gun ? 'prize ring taken, its ' : ''}autofire starts (held trigger)` })
+      if (gun) at(1, () => s.prize())
+      for (let t = 1; t < seconds - 0.5; t += AUTOFIRE_S) at(t, () => s.fire(true, gun ? 'prize' : 'blaster'))
       const wave = 4
       events.push({ t: wave, name: 'wave tell' })
       at(wave, () => s.waveIncoming())
@@ -686,8 +702,8 @@ type GamePlanRequest = Exclude<AudioRenderRequest, { kind: 'score' | 'launch' }>
 
 const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, { kind: K }>) => Plan } = {
   music: (r) => musicPlan(scrim, r.track, r.seconds, r.seam, r.layers),
-  sfxSheet: (r) => sfxSheetPlan(r.level, r.kills, r.tow, r.cues),
-  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss, r.showstopper),
+  sfxSheet: (r) => sfxSheetPlan(r.level, r.kills, r.tow, r.cues, r.gun),
+  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss, r.showstopper, r.gun),
   ride: (r) => ridePlan(r.level),
   ambience: (r) => ambiencePlan(r.level, r.seconds),
   resume: (r) => resumePlan(r.level, r.unpaused),

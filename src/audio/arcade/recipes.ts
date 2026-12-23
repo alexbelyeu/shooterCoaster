@@ -8,6 +8,7 @@ import { createRng } from '@/utils/rng'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
 import { FANFARE, chord, run, type CueSet } from './cues'
 import { AMBIENCE_RECIPES, pour, type WorldAmbience } from './ambience'
+import { flecks, glide, hiss, layers, puff, ring, strike, thump, tone, type Layer, type Voice } from './layers'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
 
@@ -53,6 +54,8 @@ function zap(S: SynthCore, out: AudioNode, t: number, type: OscillatorType, from
   o.connect(lp)
 }
 
+/** Not the menus' bank: only a level hands out a prize gun. */
+const inLevel = (b: BakeSpec) => !!b.ambience
 const onTow = (b: BakeSpec) => b.biome === 'themePark'
 
 /** A sawtooth gliding `from`→`to` over `len`, through parallel bandpasses, its gain ramping through `env` (share of `len`, level). */
@@ -83,173 +86,200 @@ function sweep(S: SynthCore, out: AudioNode, t: number, s: number, fromHz: numbe
 const fixed = (s: number) => () => s
 /** The world's set, or level 1's `FANFARE` for a bank baked without its ambience (the title, the results, a world not loaded yet). */
 const cues = (b: BakeSpec): CueSet => b.ambience?.cues ?? FANFARE
+/** A recipe that is one of them. */
+const cue = (id: Exclude<keyof CueSet, 'star'>): Recipe['render'] => (S, out, t, b) => cues(b)[id](S, out, t, b)
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12)
-type Strike = (S: SynthCore, out: AudioNode, t: number) => void
 
-/** Each world's gun (#1445): a transient (`click`, which the pickup guns take too), then a body and a short tail. All gone in 150 ms; guns stay dry. */
-const GUN_VOICES: Record<GunVoice, { click: Strike; body: (S: SynthCore, out: AudioNode, t: number, k: number) => void }> = {
+/** A falling zap, the other shape a gun is built from (`layers.ts`). */
+const fall = (type: OscillatorType, from: number, to: number, sweepS: number, tau: number, peak: number): Layer =>
+  (S, out, t, k) => zap(S, out, t, type, from * k, to * k, sweepS, tau, peak)
+
+/** Each world's gun (#1445): a transient (`click`, which the pickup guns take too), then a body and a short tail; `prize`, its prize gun's body (#2426). All gone in 150 ms; guns stay dry. */
+const GUN_VOICES: Record<GunVoice, { click: Voice; body: Voice; prize: Voice }> = {
   // The blaster: a click, a square zap falling 1.1 kHz → 170 Hz, a sub punch and a breath of air.
   blaster: {
-    click: (S, out, t) => noise(S, out, t, { type: 'highpass', f: 3500, q: 0.7, a: 0.0005, tau: 0.003, peak: 0.9 }),
-    body(S, out, t, k) {
-      zap(S, out, t, 'square', 1100 * k, 170 * k, 0.06, 0.02, 0.55)
-      partial(S, out, t, 58 * k, { a: 0.001, tau: 0.026, peak: 0.8, bend: 3, bendTau: 0.012 })
-      noise(S, out, t + 0.004, { type: 'bandpass', f: 2200, q: 1.2, a: 0.001, tau: 0.016, peak: 0.35 })
-    },
+    click: [hiss('highpass', 3500, 0.7, 0.0005, 0.003, 0.9)],
+    body: [
+      fall('square', 1100, 170, 0.06, 0.02, 0.55),
+      tone('sine', 58, 0.001, 0.026, 0.8, 3, 0.012),
+      hiss('bandpass', 2200, 1.2, 0.001, 0.016, 0.35, 0.004),
+    ],
+    // Confetti: a party popper's cork, then paper streamers fluttering out.
+    prize: [thump(185), ...flecks('bandpass', 5200, 3)],
   },
   // A six-gun: a hard crack, a wooden bark, a thin ricochet whine falling off it.
   sixgun: {
-    click: (S, out, t) => noise(S, out, t, { type: 'highpass', f: 2400, q: 0.9, a: 0.0003, tau: 0.004, peak: 1 }),
-    body(S, out, t, k) {
-      noise(S, out, t + 0.002, { type: 'bandpass', f: 950 * k, q: 2.2, a: 0.0008, tau: 0.012, peak: 0.85 })
-      partial(S, out, t, 72 * k, { a: 0.001, tau: 0.02, peak: 0.75, bend: 2.6, bendTau: 0.01 })
-      partial(S, out, t + 0.012, 2300 * k, { type: 'triangle', a: 0.002, tau: 0.018, peak: 0.22, bend: 1.45, bendTau: 0.03 })
-    },
+    click: [hiss('highpass', 2400, 0.9, 0.0003, 0.004, 1)],
+    body: [
+      hiss('bandpass', 950, 2.2, 0.0008, 0.012, 0.85, 0.002),
+      tone('sine', 72, 0.001, 0.02, 0.75, 2.6, 0.01),
+      tone('triangle', 2300, 0.002, 0.018, 0.22, 1.45, 0.03, 0.012),
+    ],
+    // The Sidewinder: a rattlesnake's rattle over a slither down.
+    prize: [glide('triangle', 420, 3, 0.7), ...flecks('bandpass', 3400, 3)],
   },
   // A wet bloop: a rising sine bubble over a soft square drop.
   bubble: {
-    click: (S, out, t) => noise(S, out, t, { type: 'highpass', f: 4200, q: 0.6, a: 0.0005, tau: 0.002, peak: 0.7 }),
-    body(S, out, t, k) {
-      partial(S, out, t, 420 * k, { a: 0.001, tau: 0.02, peak: 0.85, bend: 0.4, bendTau: 0.012 })
-      zap(S, out, t, 'square', 760 * k, 210 * k, 0.05, 0.016, 0.3)
-      partial(S, out, t, 62 * k, { a: 0.001, tau: 0.022, peak: 0.7, bend: 2.4, bendTau: 0.01 })
-      noise(S, out, t + 0.006, { type: 'bandpass', f: 1300, q: 1.6, a: 0.002, tau: 0.012, peak: 0.25 })
-    },
+    click: [hiss('highpass', 4200, 0.6, 0.0005, 0.002, 0.7)],
+    body: [
+      tone('sine', 420, 0.001, 0.02, 0.85, 0.4, 0.012),
+      fall('square', 760, 210, 0.05, 0.016, 0.3),
+      tone('sine', 62, 0.001, 0.022, 0.7, 2.4, 0.01),
+      hiss('bandpass', 1300, 1.6, 0.002, 0.012, 0.25, 0.006),
+    ],
+    // The Harpoon: the launcher's thunk, the bolt's steel ring, the rope zipping out after it.
+    prize: [thump(88), ring('sine', 1175), ring('sine', 1890), glide('sawtooth', 1500, 0.3, 0.25)],
   },
   // Glassy and light: a very high snap, a bright triangle zap, inharmonic glass partials and only a breath of low end.
   icicle: {
-    click: (S, out, t) => noise(S, out, t, { type: 'highpass', f: 6500, q: 0.8, a: 0.0003, tau: 0.003, peak: 1 }),
-    body(S, out, t, k) {
-      zap(S, out, t, 'triangle', 3400 * k, 950 * k, 0.05, 0.016, 0.6)
-      partial(S, out, t, 5300 * k, { a: 0.0005, tau: 0.014, peak: 0.3 })
-      partial(S, out, t, 7450 * k, { a: 0.0005, tau: 0.009, peak: 0.2 })
-      partial(S, out, t, 110 * k, { a: 0.001, tau: 0.014, peak: 0.4, bend: 2, bendTau: 0.008 })
-    },
+    click: [hiss('highpass', 6500, 0.8, 0.0003, 0.003, 1)],
+    body: [
+      fall('triangle', 3400, 950, 0.05, 0.016, 0.6),
+      tone('sine', 5300, 0.0005, 0.014, 0.3),
+      tone('sine', 7450, 0.0005, 0.009, 0.2),
+      tone('sine', 110, 0.001, 0.014, 0.4, 2, 0.008),
+    ],
+    // The Snowball: a soft heavy whump and the snow's crunch, nothing that rings.
+    prize: [thump(96), puff('lowpass', 520, 0.002, 1), ...flecks('bandpass', 1900, 2)],
   },
   // Heavy and gritty: a grinding transient, a low sawtooth fall, a deep sub and a hammer's metal ring.
   forge: {
-    click: (S, out, t) => noise(S, out, t, { type: 'bandpass', f: 1800, q: 0.7, a: 0.0005, tau: 0.005, peak: 1 }),
-    body(S, out, t, k) {
-      zap(S, out, t, 'sawtooth', 620 * k, 95 * k, 0.07, 0.02, 0.7)
-      partial(S, out, t, 46 * k, { a: 0.001, tau: 0.024, peak: 0.95, bend: 3, bendTau: 0.012 })
-      partial(S, out, t, 1260 * k, { a: 0.0005, tau: 0.012, peak: 0.22 })
-      partial(S, out, t, 1830 * k, { a: 0.0005, tau: 0.009, peak: 0.16 })
-    },
+    click: [hiss('bandpass', 1800, 0.7, 0.0005, 0.005, 1)],
+    body: [
+      fall('sawtooth', 620, 95, 0.07, 0.02, 0.7),
+      tone('sine', 46, 0.001, 0.024, 0.95, 3, 0.012),
+      tone('sine', 1260, 0.0005, 0.012, 0.22),
+      tone('sine', 1830, 0.0005, 0.009, 0.16),
+    ],
+    // Wildfire: a gout of flame that swells after the strike, a low growl, embers cracking.
+    prize: [puff('bandpass', 620, 0.014, 3), glide('sawtooth', 72, 3, 1), ...flecks('bandpass', 4200, 3)],
   },
   // A rubber band's thwip: a clap's three slaps, a fast-falling sine snap and a snare's crack.
   rubber: {
-    click(S, out, t) {
-      for (let i = 0; i < 3; i++) noise(S, out, t + i * 0.006, { type: 'bandpass', f: 1250, q: 1.1, a: 0.0005, tau: 0.003, peak: 0.85 - i * 0.15 })
-    },
-    body(S, out, t, k) {
-      partial(S, out, t, 210 * k, { a: 0.001, tau: 0.02, peak: 0.85, bend: 3.2, bendTau: 0.008 })
-      noise(S, out, t + 0.002, { type: 'highpass', f: 2200, q: 0.6, a: 0.001, tau: 0.012, peak: 0.45 })
-      partial(S, out, t, 330 * k, { type: 'triangle', a: 0.001, tau: 0.012, peak: 0.3 })
-    },
+    click: [
+      hiss('bandpass', 1250, 1.1, 0.0005, 0.003, 0.85),
+      hiss('bandpass', 1250, 1.1, 0.0005, 0.003, 0.7, 0.006),
+      hiss('bandpass', 1250, 1.1, 0.0005, 0.003, 0.55, 0.012),
+    ],
+    body: [
+      tone('sine', 210, 0.001, 0.02, 0.85, 3.2, 0.008),
+      hiss('highpass', 2200, 0.6, 0.001, 0.012, 0.45, 0.002),
+      tone('triangle', 330, 0.001, 0.012, 0.3),
+    ],
+    // The Chalk Line: the taut string snapped, a puff of chalk off it.
+    prize: [glide('sawtooth', 294, 1.5, 0.5), ring('triangle', 882), puff('highpass', 4800, 0.004, 0.4)],
   },
   // Crushed and filtered: a band-limited tick, a muffled square zap and a narrow telephone-band crackle.
   lofi: {
-    click: (S, out, t) => noise(S, out, t, { type: 'bandpass', f: 2800, q: 2.4, a: 0.0005, tau: 0.003, peak: 1 }),
-    body(S, out, t, k) {
-      zap(S, out, t, 'square', 820 * k, 150 * k, 0.06, 0.018, 0.45)
-      noise(S, out, t + 0.003, { type: 'bandpass', f: 1500, q: 3, a: 0.001, tau: 0.014, peak: 0.45 })
-      partial(S, out, t, 55 * k, { a: 0.001, tau: 0.022, peak: 0.75, bend: 2.5, bendTau: 0.012 })
-    },
+    click: [hiss('bandpass', 2800, 2.4, 0.0005, 0.003, 1)],
+    body: [
+      fall('square', 820, 150, 0.06, 0.018, 0.45),
+      hiss('bandpass', 1500, 3, 0.001, 0.014, 0.45, 0.003),
+      tone('sine', 55, 0.001, 0.022, 0.75, 2.5, 0.012),
+    ],
+    // The Live Wire: a spark jumping up, two close tones buzzing against each other, crackle.
+    prize: [glide('sawtooth', 2600, 0.15, 0.4), ring('square', 1976, 0.2), ring('square', 2093, 0.2), ring('sawtooth', 100, 0.6), ...flecks('highpass', 6000, 2)],
   },
   // A blowpipe: a breathy puff, a hollow wooden knock and a soft thud.
   blowpipe: {
-    click: (S, out, t) => noise(S, out, t, { type: 'bandpass', f: 1700, q: 0.7, a: 0.003, tau: 0.008, peak: 0.9 }),
-    body(S, out, t, k) {
-      partial(S, out, t + 0.002, 540 * k, { type: 'triangle', a: 0.001, tau: 0.016, peak: 0.75 })
-      partial(S, out, t + 0.002, 1490 * k, { a: 0.0005, tau: 0.008, peak: 0.3 })
-      partial(S, out, t, 85 * k, { a: 0.001, tau: 0.02, peak: 0.6, bend: 1.8, bendTau: 0.01 })
-    },
+    click: [hiss('bandpass', 1700, 0.7, 0.003, 0.008, 0.9)],
+    body: [
+      tone('triangle', 540, 0.001, 0.016, 0.75, 0, 0, 0.002),
+      tone('sine', 1490, 0.0005, 0.008, 0.3, 0, 0, 0.002),
+      tone('sine', 85, 0.001, 0.02, 0.6, 1.8, 0.01),
+    ],
+    // The Twin Fang: two darts a hair apart, the second a fourth lower.
+    prize: [ring('triangle', 880, 0.9), ring('triangle', 660, 0.9, 0.03), ...flecks('bandpass', 2600, 2), thump(110)],
   },
   // A flintlock: the flint's snap, a powder whoomph and a low boom.
   flintlock: {
-    click: (S, out, t) => noise(S, out, t, { type: 'highpass', f: 5200, q: 0.7, a: 0.0003, tau: 0.002, peak: 0.9 }),
-    body(S, out, t, k) {
-      noise(S, out, t + 0.004, { type: 'lowpass', f: 1300 * k, q: 0.6, a: 0.002, tau: 0.018, peak: 0.95 })
-      partial(S, out, t + 0.004, 50 * k, { a: 0.002, tau: 0.022, peak: 0.85, bend: 2.6, bendTau: 0.012 })
-      noise(S, out, t + 0.004, { type: 'bandpass', f: 3000, q: 1, a: 0.001, tau: 0.01, peak: 0.35 })
-    },
+    click: [hiss('highpass', 5200, 0.7, 0.0003, 0.002, 0.9)],
+    body: [
+      hiss('lowpass', 1300, 0.6, 0.002, 0.018, 0.95, 0.004),
+      tone('sine', 50, 0.002, 0.022, 0.85, 2.6, 0.012, 0.004),
+      hiss('bandpass', 3000, 1, 0.001, 0.01, 0.35, 0.004),
+    ],
+    // The Skyrocket: the fuse's fizz and a whistle climbing off a small thump.
+    prize: [thump(150), glide('triangle', 3200, 0.4, 1), puff('bandpass', 3800, 0.004, 2)],
   },
   // A pickaxe on ore: a hard metallic clink, a puff of rock dust and a dull thud.
   pickaxe: {
-    click(S, out, t) {
-      partial(S, out, t, 3150, { a: 0.0003, tau: 0.012, peak: 0.6 })
-      partial(S, out, t, 4870, { a: 0.0003, tau: 0.007, peak: 0.4 })
-    },
-    body(S, out, t, k) {
-      noise(S, out, t + 0.002, { type: 'lowpass', f: 900 * k, q: 0.7, a: 0.001, tau: 0.016, peak: 0.8 })
-      partial(S, out, t, 66 * k, { a: 0.001, tau: 0.02, peak: 0.75, bend: 2, bendTau: 0.012 })
-      noise(S, out, t + 0.01, { type: 'bandpass', f: 2600, q: 1.5, a: 0.002, tau: 0.01, peak: 0.25 })
-    },
+    click: [
+      tone('sine', 3150, 0.0003, 0.012, 0.6),
+      tone('sine', 4870, 0.0003, 0.007, 0.4),
+    ],
+    body: [
+      hiss('lowpass', 900, 0.7, 0.001, 0.016, 0.8, 0.002),
+      tone('sine', 66, 0.001, 0.02, 0.75, 2, 0.012),
+      hiss('bandpass', 2600, 1.5, 0.002, 0.01, 0.25, 0.01),
+    ],
+    // The Canary: two quick chirps, the second higher, over a hollow knock.
+    prize: [glide('sine', 2100, 0.7, 0.7), glide('sine', 2800, 0.7, 0.6, 0.03), ring('triangle', 330, 0.7)],
   },
 }
 
-const gunClick = (b: BakeSpec) => GUN_VOICES[SFX_COLOUR[b.biome].gun].click
+const gunOf = (b: BakeSpec) => GUN_VOICES[SFX_COLOUR[b.biome].gun]
 
 /** Each world's hit tick (#1445): short, high and dry, under the kills. */
-const HIT_VOICES: Record<HitVoice, Strike> = {
+const HIT_VOICES: Record<HitVoice, Voice> = {
   // A bright metallic tink.
-  tink(S, out, t) {
-    partial(S, out, t, 2900, { a: 0.0005, tau: 0.014, peak: 0.6 })
-    partial(S, out, t, 4350, { a: 0.0005, tau: 0.008, peak: 0.35 })
-    partial(S, out, t, 1450, { type: 'triangle', a: 0.0005, tau: 0.01, peak: 0.3 })
-    noise(S, out, t, { type: 'bandpass', f: 6000, q: 1.5, a: 0.0005, tau: 0.004, peak: 0.5 })
-  },
+  tink: [
+    tone('sine', 2900, 0.0005, 0.014, 0.6),
+    tone('sine', 4350, 0.0005, 0.008, 0.35),
+    tone('triangle', 1450, 0.0005, 0.01, 0.3),
+    hiss('bandpass', 6000, 1.5, 0.0005, 0.004, 0.5),
+  ],
   // A ricochet's falling ping.
-  ricochet(S, out, t) {
-    noise(S, out, t, { type: 'highpass', f: 4500, q: 0.7, a: 0.0003, tau: 0.003, peak: 0.6 })
-    partial(S, out, t, 2500, { type: 'triangle', a: 0.001, tau: 0.018, peak: 0.6, bend: 1.6, bendTau: 0.02 })
-  },
+  ricochet: [
+    hiss('highpass', 4500, 0.7, 0.0003, 0.003, 0.6),
+    tone('triangle', 2500, 0.001, 0.018, 0.6, 1.6, 0.02),
+  ],
   // A drop into water: a sine rising fast.
-  plip(S, out, t) {
-    partial(S, out, t, 1900, { a: 0.0008, tau: 0.016, peak: 0.7, bend: 0.45, bendTau: 0.008 })
-    noise(S, out, t, { type: 'highpass', f: 6000, q: 0.5, a: 0.0005, tau: 0.003, peak: 0.3 })
-  },
+  plip: [
+    tone('sine', 1900, 0.0008, 0.016, 0.7, 0.45, 0.008),
+    hiss('highpass', 6000, 0.5, 0.0005, 0.003, 0.3),
+  ],
   // Struck glass: high inharmonic partials.
-  glass(S, out, t) {
-    partial(S, out, t, 4100, { a: 0.0004, tau: 0.02, peak: 0.55 })
-    partial(S, out, t, 6150, { a: 0.0004, tau: 0.012, peak: 0.35 })
-    partial(S, out, t, 8900, { a: 0.0004, tau: 0.008, peak: 0.25 })
-  },
+  glass: [
+    tone('sine', 4100, 0.0004, 0.02, 0.55),
+    tone('sine', 6150, 0.0004, 0.012, 0.35),
+    tone('sine', 8900, 0.0004, 0.008, 0.25),
+  ],
   // Iron on iron, lower and denser than the tink.
-  clank(S, out, t) {
-    partial(S, out, t, 1240, { type: 'triangle', a: 0.0005, tau: 0.014, peak: 0.55 })
-    partial(S, out, t, 1770, { a: 0.0005, tau: 0.011, peak: 0.4 })
-    partial(S, out, t, 2950, { a: 0.0005, tau: 0.008, peak: 0.3 })
-    noise(S, out, t, { type: 'bandpass', f: 3000, q: 1.2, a: 0.0005, tau: 0.005, peak: 0.5 })
-  },
+  clank: [
+    tone('triangle', 1240, 0.0005, 0.014, 0.55),
+    tone('sine', 1770, 0.0005, 0.011, 0.4),
+    tone('sine', 2950, 0.0005, 0.008, 0.3),
+    hiss('bandpass', 3000, 1.2, 0.0005, 0.005, 0.5),
+  ],
   // A rubber smack: a slap of noise and a short square bump.
-  smack(S, out, t) {
-    noise(S, out, t, { type: 'bandpass', f: 1500, q: 1.4, a: 0.0005, tau: 0.007, peak: 0.9 })
-    partial(S, out, t, 620, { type: 'square', a: 0.0005, tau: 0.01, peak: 0.25, bend: 1.7, bendTau: 0.006 })
-  },
+  smack: [
+    hiss('bandpass', 1500, 1.4, 0.0005, 0.007, 0.9),
+    tone('square', 620, 0.0005, 0.01, 0.25, 1.7, 0.006),
+  ],
   // A filtered rim tick.
-  rimtick(S, out, t) {
-    partial(S, out, t, 1700, { type: 'triangle', a: 0.0005, tau: 0.008, peak: 0.6 })
-    noise(S, out, t, { type: 'bandpass', f: 2400, q: 4, a: 0.0005, tau: 0.007, peak: 0.8 })
-  },
+  rimtick: [
+    tone('triangle', 1700, 0.0005, 0.008, 0.6),
+    hiss('bandpass', 2400, 4, 0.0005, 0.007, 0.8),
+  ],
   // A wood block, high.
-  woodblock(S, out, t) {
-    partial(S, out, t, 1180, { a: 0.0005, tau: 0.014, peak: 0.7 })
-    partial(S, out, t, 3200, { a: 0.0005, tau: 0.006, peak: 0.25 })
-    noise(S, out, t, { type: 'bandpass', f: 1200, q: 5, a: 0.0005, tau: 0.008, peak: 0.3 })
-  },
+  woodblock: [
+    tone('sine', 1180, 0.0005, 0.014, 0.7),
+    tone('sine', 3200, 0.0005, 0.006, 0.25),
+    hiss('bandpass', 1200, 5, 0.0005, 0.008, 0.3),
+  ],
   // A taut stay plucked by the round: a short twang and a timber knock.
-  rope(S, out, t) {
-    partial(S, out, t, 690, { type: 'sawtooth', a: 0.0005, tau: 0.014, peak: 0.3, bend: 1.08, bendTau: 0.01 })
-    partial(S, out, t, 1660, { a: 0.0005, tau: 0.01, peak: 0.4 })
-    noise(S, out, t, { type: 'bandpass', f: 2600, q: 1.5, a: 0.0005, tau: 0.005, peak: 0.55 })
-  },
+  rope: [
+    tone('sawtooth', 690, 0.0005, 0.014, 0.3, 1.08, 0.01),
+    tone('sine', 1660, 0.0005, 0.01, 0.4),
+    hiss('bandpass', 2600, 1.5, 0.0005, 0.005, 0.55),
+  ],
   // A chip off rock: a dull tick and grit.
-  stone(S, out, t) {
-    noise(S, out, t, { type: 'lowpass', f: 2600, q: 0.8, a: 0.0005, tau: 0.007, peak: 0.9 })
-    partial(S, out, t, 940, { a: 0.0005, tau: 0.009, peak: 0.45 })
-    partial(S, out, t, 2750, { a: 0.0005, tau: 0.005, peak: 0.3 })
-  },
+  stone: [
+    hiss('lowpass', 2600, 0.8, 0.0005, 0.007, 0.9),
+    tone('sine', 940, 0.0005, 0.009, 0.45),
+    tone('sine', 2750, 0.0005, 0.005, 0.3),
+  ],
 }
 
 /** How loud a world's accent sits against a kill family's body. */
@@ -327,78 +357,78 @@ const KILL_ACCENTS: Record<KillAccent, (S: SynthCore, out: AudioNode, t: number,
 }
 
 /** By death style (`effects/deathStyles.ts`): what the enemy is made of. */
-const KILL_BODIES: Record<KillSound, { lengthS: number; render: (S: SynthCore, out: AudioNode, t: number) => void }> = {
+const KILL_BODIES: Record<KillSound, { lengthS: number; voice: Voice }> = {
   // Balloon: a rubbery snap, a pitched plip and a punch.
-  pop: { lengthS: 0.45, render(S, out, t) {
-    noise(S, out, t, { type: 'highpass', f: 5000, q: 0.5, a: 0.0005, tau: 0.012, peak: 0.7 })
-    noise(S, out, t, { type: 'bandpass', f: 1600, q: 0.6, a: 0.0005, tau: 0.035, peak: 1 })
-    partial(S, out, t, 1320, { type: 'triangle', a: 0.001, tau: 0.06, peak: 0.45, bend: 1.5, bendTau: 0.015 })
-    partial(S, out, t, 95, { a: 0.001, tau: 0.05, peak: 0.8, bend: 2.2, bendTau: 0.01 })
-  } },
+  pop: { lengthS: 0.45, voice: [
+    hiss('highpass', 5000, 0.5, 0.0005, 0.012, 0.7),
+    hiss('bandpass', 1600, 0.6, 0.0005, 0.035, 1),
+    tone('triangle', 1320, 0.001, 0.06, 0.45, 1.5, 0.015),
+    tone('sine', 95, 0.001, 0.05, 0.8, 2.2, 0.01),
+  ] },
   // Bird: a burst of wing flaps falling in pitch.
-  flutter: { lengthS: 0.4, render(S, out, t) {
-    for (let i = 0; i < 6; i++) noise(S, out, t + i * 0.026, { type: 'bandpass', f: 1250 - i * 110, q: 1.1, a: 0.002, tau: 0.012, peak: 0.85 * (1 - i * 0.12) })
-    noise(S, out, t, { type: 'highpass', f: 4000, q: 0.5, a: 0.0005, tau: 0.01, peak: 0.6 })
-    partial(S, out, t, 760, { type: 'triangle', a: 0.001, tau: 0.04, peak: 0.35, bend: 1.3, bendTau: 0.02 })
-    partial(S, out, t, 110, { a: 0.001, tau: 0.045, peak: 0.7, bend: 2, bendTau: 0.01 })
-  } },
+  flutter: { lengthS: 0.4, voice: [
+    ...layers(6, (i) => hiss('bandpass', 1250 - i * 110, 1.1, 0.002, 0.012, 0.85 * (1 - i * 0.12), i * 0.026)),
+    hiss('highpass', 4000, 0.5, 0.0005, 0.01, 0.6),
+    tone('triangle', 760, 0.001, 0.04, 0.35, 1.3, 0.02),
+    tone('sine', 110, 0.001, 0.045, 0.7, 2, 0.01),
+  ] },
   // Stone, snow, scale: a tight low crunch with grit.
-  crunch: { lengthS: 0.4, render(S, out, t) {
-    for (let i = 0; i < 4; i++) noise(S, out, t + i * 0.011, { type: 'lowpass', f: 2200 - i * 300, q: 0.7, a: 0.0005, tau: 0.02, peak: 0.9 - i * 0.15 })
-    partial(S, out, t, 230, { type: 'triangle', a: 0.001, tau: 0.07, peak: 0.6, bend: 1.4, bendTau: 0.02 })
-    partial(S, out, t, 72, { a: 0.002, tau: 0.08, peak: 0.9, bend: 2, bendTau: 0.015 })
-  } },
+  crunch: { lengthS: 0.4, voice: [
+    ...layers(4, (i) => hiss('lowpass', 2200 - i * 300, 0.7, 0.0005, 0.02, 0.9 - i * 0.15, i * 0.011)),
+    tone('triangle', 230, 0.001, 0.07, 0.6, 1.4, 0.02),
+    tone('sine', 72, 0.002, 0.08, 0.9, 2, 0.015),
+  ] },
   // Water: a splash wash with falling bubbles.
-  splash: { lengthS: 0.55, render(S, out, t) {
-    noise(S, out, t, { type: 'lowpass', f: 3200, q: 0.5, a: 0.002, tau: 0.11, peak: 0.85 })
-    noise(S, out, t, { type: 'highpass', f: 5000, q: 0.5, a: 0.001, tau: 0.04, peak: 0.45 })
-    for (let i = 0; i < 4; i++) partial(S, out, t + 0.02 + i * 0.045, 980 - i * 140, { a: 0.002, tau: 0.03, peak: 0.35, bend: 0.6, bendTau: 0.02 })
-    partial(S, out, t, 90, { a: 0.002, tau: 0.06, peak: 0.7, bend: 2, bendTau: 0.012 })
-  } },
+  splash: { lengthS: 0.55, voice: [
+    hiss('lowpass', 3200, 0.5, 0.002, 0.11, 0.85),
+    hiss('highpass', 5000, 0.5, 0.001, 0.04, 0.45),
+    ...layers(4, (i) => tone('sine', 980 - i * 140, 0.002, 0.03, 0.35, 0.6, 0.02, 0.02 + i * 0.045)),
+    tone('sine', 90, 0.002, 0.06, 0.7, 2, 0.012),
+  ] },
   // Fire: a flare of hiss over a dull thump.
-  hiss: { lengthS: 0.55, render(S, out, t) {
-    noise(S, out, t, { type: 'highpass', f: 3800, q: 0.5, a: 0.003, tau: 0.13, peak: 0.75 })
-    noise(S, out, t, { type: 'bandpass', f: 1400, q: 0.8, a: 0.001, tau: 0.04, peak: 0.7 })
-    partial(S, out, t, 2600, { a: 0.001, tau: 0.02, peak: 0.25 })
-    partial(S, out, t, 80, { a: 0.002, tau: 0.06, peak: 0.8, bend: 2.4, bendTau: 0.012 })
-  } },
+  hiss: { lengthS: 0.55, voice: [
+    hiss('highpass', 3800, 0.5, 0.003, 0.13, 0.75),
+    hiss('bandpass', 1400, 0.8, 0.001, 0.04, 0.7),
+    tone('sine', 2600, 0.001, 0.02, 0.25),
+    tone('sine', 80, 0.002, 0.06, 0.8, 2.4, 0.012),
+  ] },
   // Climber: a dry toy pop off the wall, then a soft puff of chalk dust.
-  chalk: { lengthS: 0.5, render(S, out, t) {
-    noise(S, out, t, { type: 'bandpass', f: 2100, q: 0.9, a: 0.0005, tau: 0.018, peak: 0.9 })
-    partial(S, out, t, 880, { type: 'triangle', a: 0.001, tau: 0.03, peak: 0.4, bend: 1.4, bendTau: 0.012 })
-    partial(S, out, t, 120, { a: 0.001, tau: 0.04, peak: 0.7, bend: 2, bendTau: 0.01 })
-    noise(S, out, t + 0.012, { type: 'highpass', f: 4500, q: 0.4, a: 0.02, tau: 0.12, peak: 0.5 })
-    noise(S, out, t + 0.012, { type: 'bandpass', f: 900, q: 0.5, a: 0.015, tau: 0.08, peak: 0.3 })
-  } },
+  chalk: { lengthS: 0.5, voice: [
+    hiss('bandpass', 2100, 0.9, 0.0005, 0.018, 0.9),
+    tone('triangle', 880, 0.001, 0.03, 0.4, 1.4, 0.012),
+    tone('sine', 120, 0.001, 0.04, 0.7, 2, 0.01),
+    hiss('highpass', 4500, 0.4, 0.02, 0.12, 0.5, 0.012),
+    hiss('bandpass', 900, 0.5, 0.015, 0.08, 0.3, 0.012),
+  ] },
   // Lanternfly: the stomp's crisp shell snap, a papery rustle of wings and a soft tick.
-  snap: { lengthS: 0.35, render(S, out, t) {
-    noise(S, out, t, { type: 'highpass', f: 3200, q: 0.7, a: 0.0003, tau: 0.008, peak: 0.9 })
-    partial(S, out, t, 2200, { type: 'triangle', a: 0.0005, tau: 0.015, peak: 0.4, bend: 1.6, bendTau: 0.006 })
-    for (let i = 0; i < 4; i++) noise(S, out, t + 0.015 + i * 0.022, { type: 'bandpass', f: 2600 - i * 260, q: 1.4, a: 0.002, tau: 0.01, peak: 0.5 * (1 - i * 0.18) })
-    partial(S, out, t, 140, { a: 0.001, tau: 0.03, peak: 0.55, bend: 2, bendTau: 0.008 })
-  } },
+  snap: { lengthS: 0.35, voice: [
+    hiss('highpass', 3200, 0.7, 0.0003, 0.008, 0.9),
+    tone('triangle', 2200, 0.0005, 0.015, 0.4, 1.6, 0.006),
+    ...layers(4, (i) => hiss('bandpass', 2600 - i * 260, 1.4, 0.002, 0.01, 0.5 * (1 - i * 0.18), 0.015 + i * 0.022)),
+    tone('sine', 140, 0.001, 0.03, 0.55, 2, 0.008),
+  ] },
   // Rat: a rubber toy's two-note squeak rising, a soft pop and a puff of fur.
-  squeak: { lengthS: 0.4, render(S, out, t) {
-    partial(S, out, t, 1900, { type: 'triangle', a: 0.002, tau: 0.035, peak: 0.45, bend: 0.6, bendTau: 0.02 })
-    partial(S, out, t + 0.06, 2500, { type: 'triangle', a: 0.002, tau: 0.045, peak: 0.4, bend: 0.65, bendTau: 0.025 })
-    noise(S, out, t, { type: 'bandpass', f: 1800, q: 0.8, a: 0.0005, tau: 0.015, peak: 0.7 })
-    partial(S, out, t, 130, { a: 0.001, tau: 0.04, peak: 0.6, bend: 2, bendTau: 0.01 })
-    noise(S, out, t + 0.01, { type: 'highpass', f: 4000, q: 0.4, a: 0.01, tau: 0.07, peak: 0.35 })
-  } },
+  squeak: { lengthS: 0.4, voice: [
+    tone('triangle', 1900, 0.002, 0.035, 0.45, 0.6, 0.02),
+    tone('triangle', 2500, 0.002, 0.045, 0.4, 0.65, 0.025, 0.06),
+    hiss('bandpass', 1800, 0.8, 0.0005, 0.015, 0.7),
+    tone('sine', 130, 0.001, 0.04, 0.6, 2, 0.01),
+    hiss('highpass', 4000, 0.4, 0.01, 0.07, 0.35, 0.01),
+  ] },
   // Billboard bot: a tube's pop, the lit panel cracking and a tinkle of glass falling.
-  shatter: { lengthS: 0.5, render(S, out, t) {
-    noise(S, out, t, { type: 'highpass', f: 4200, q: 0.6, a: 0.0003, tau: 0.02, peak: 0.85 })
-    partial(S, out, t, 110, { a: 0.001, tau: 0.04, peak: 0.6, bend: 2, bendTau: 0.01 })
-    for (let i = 0; i < 5; i++) partial(S, out, t + 0.02 + i * 0.03, 3400 + ((i * 1370) % 2100), { a: 0.0005, tau: 0.03, peak: 0.28 * (1 - i * 0.12) })
-    noise(S, out, t + 0.015, { type: 'bandpass', f: 6500, q: 1.2, a: 0.004, tau: 0.08, peak: 0.4 })
-  } },
+  shatter: { lengthS: 0.5, voice: [
+    hiss('highpass', 4200, 0.6, 0.0003, 0.02, 0.85),
+    tone('sine', 110, 0.001, 0.04, 0.6, 2, 0.01),
+    ...layers(5, (i) => tone('sine', 3400 + ((i * 1370) % 2100), 0.0005, 0.03, 0.28 * (1 - i * 0.12), 0, 0, 0.02 + i * 0.03)),
+    hiss('bandpass', 6500, 1.2, 0.004, 0.08, 0.4, 0.015),
+  ] },
   // Storm puff: an electric crackle, a falling zap and a soft roll of toy thunder under it.
-  zap: { lengthS: 0.6, render(S, out, t) {
-    for (let i = 0; i < 5; i++) noise(S, out, t + i * 0.017 + (i % 2) * 0.006, { type: 'highpass', f: 3600 + i * 300, q: 0.7, a: 0.0003, tau: 0.007, peak: 0.85 * (1 - i * 0.12) })
-    partial(S, out, t, 900, { type: 'square', a: 0.001, tau: 0.05, peak: 0.18, bend: 2.5, bendTau: 0.05 })
-    noise(S, out, t + 0.03, { type: 'lowpass', f: 380, q: 0.6, a: 0.03, tau: 0.16, peak: 0.6 })
-    partial(S, out, t, 85, { a: 0.002, tau: 0.07, peak: 0.75, bend: 2, bendTau: 0.012 })
-  } },
+  zap: { lengthS: 0.6, voice: [
+    ...layers(5, (i) => hiss('highpass', 3600 + i * 300, 0.7, 0.0003, 0.007, 0.85 * (1 - i * 0.12), i * 0.017 + (i % 2) * 0.006)),
+    tone('square', 900, 0.001, 0.05, 0.18, 2.5, 0.05),
+    hiss('lowpass', 380, 0.6, 0.03, 0.16, 0.6, 0.03),
+    tone('sine', 85, 0.002, 0.07, 0.75, 2, 0.012),
+  ] },
 }
 
 function killBody(sound: KillSound): Recipe {
@@ -407,7 +437,7 @@ function killBody(sound: KillSound): Recipe {
     id: `kill.${sound}`,
     lengthS: fixed(body.lengthS),
     render(S, out, t, b) {
-      body.render(S, out, t)
+      strike(body.voice, S, out, t)
       const accent = G(S, ACCENT_GAIN)
       accent.connect(out)
       KILL_ACCENTS[SFX_COLOUR[b.biome].kill](S, accent, t, b)
@@ -418,36 +448,34 @@ function killBody(sound: KillSound): Recipe {
 export const RECIPES: readonly Recipe[] = [
   // The world's gun (`SFX_COLOUR`), the second variant a shade lower. Dry and short.
   { id: 'fire', variants: 2, lengthS: fixed(0.16), render(S, out, t, b, variant) {
-    const gun = GUN_VOICES[SFX_COLOUR[b.biome].gun]
-    gun.click(S, out, t)
-    gun.body(S, out, t, variant ? 0.93 : 1)
+    const gun = gunOf(b)
+    strike(gun.click, S, out, t)
+    strike(gun.body, S, out, t, variant ? 0.93 : 1)
   } },
   // Pickup guns (#185), each under the world's transient. Spread: a sawtooth buzz over a wide noise burst and a deeper punch.
   { id: 'fire.spread', lengthS: fixed(0.2), render(S, out, t, b) {
-    gunClick(b)(S, out, t)
+    strike(gunOf(b).click, S, out, t)
     noise(S, out, t, { type: 'lowpass', f: 2600, q: 0.6, a: 0.0005, tau: 0.03, peak: 0.8 })
     zap(S, out, t, 'sawtooth', 760, 120, 0.09, 0.03, 0.5)
     partial(S, out, t, 48, { a: 0.001, tau: 0.035, peak: 0.9, bend: 3, bendTau: 0.014 })
   } },
   // Rapid: a tight square tick an octave up.
   { id: 'fire.rapid', lengthS: fixed(0.08), render(S, out, t, b) {
-    gunClick(b)(S, out, t)
+    strike(gunOf(b).click, S, out, t)
     zap(S, out, t, 'square', 1900, 800, 0.03, 0.01, 0.5)
   } },
   // Piercing: a long falling triangle laser with a glassy top.
   { id: 'fire.piercing', lengthS: fixed(0.26), render(S, out, t, b) {
-    gunClick(b)(S, out, t)
+    strike(gunOf(b).click, S, out, t)
     zap(S, out, t, 'triangle', 2600, 380, 0.16, 0.05, 0.7)
     partial(S, out, t, 5200, { a: 0.0005, tau: 0.03, peak: 0.25, bend: 0.5, bendTau: 0.05 })
     partial(S, out, t, 70, { a: 0.001, tau: 0.03, peak: 0.6, bend: 2.5, bendTau: 0.012 })
   } },
   // Pickup shot: the world's run up the key (`cues.ts`).
-  { id: 'pickup', lengthS: fixed(1.2), render(S, out, t, b) {
-    cues(b).pickup(S, out, t, b)
-  } },
+  { id: 'pickup', lengthS: fixed(1.2), render: cue('pickup') },
   // The world's hit tick.
   { id: 'hit', lengthS: fixed(0.08), render(S, out, t, b) {
-    HIT_VOICES[SFX_COLOUR[b.biome].hit](S, out, t)
+    strike(HIT_VOICES[SFX_COLOUR[b.biome].hit], S, out, t)
   } },
   killBody('pop'),
   killBody('flutter'),
@@ -490,15 +518,9 @@ export const RECIPES: readonly Recipe[] = [
     zap(S, out, t + 0.2, 'sawtooth', 87, 75, 0.26, 0.13, 0.45)
   } },
   // The world's cues (#1447, `cues.ts`): FRENZY's two beats and its looping one-bar lift, the wave tell's two beats, all on the beat.
-  { id: 'frenzy', lengthS: (b) => b.beatS * 2 + 1.2, render(S, out, t, b) {
-    cues(b).frenzy(S, out, t, b)
-  } },
-  { id: 'frenzyLift', lengthS: (b) => b.beatS * b.beats + 0.6, loopS: (b) => b.beatS * b.beats, render(S, out, t, b) {
-    cues(b).lift(S, out, t, b)
-  } },
-  { id: 'waveTell', lengthS: (b) => b.beatS * 2 + 0.9, render(S, out, t, b) {
-    cues(b).tell(S, out, t, b)
-  } },
+  { id: 'frenzy', lengthS: (b) => b.beatS * 2 + 1.2, render: cue('frenzy') },
+  { id: 'frenzyLift', lengthS: (b) => b.beatS * b.beats + 0.6, loopS: (b) => b.beatS * b.beats, render: cue('lift') },
+  { id: 'waveTell', lengthS: (b) => b.beatS * 2 + 0.9, render: cue('tell') },
   // The Showstopper (#2367): a shell drops down the mortar and its fuse catches, two notes up to the tonic.
   { id: 'showstopperLoad', lengthS: fixed(0.9), when: (b) => b.boss, render(S, out, t, b) {
     partial(S, out, t, 120, { a: 0.001, tau: 0.05, peak: 1, bend: 1.8, bendTau: 0.02 })
@@ -514,25 +536,17 @@ export const RECIPES: readonly Recipe[] = [
     noise(S, out, t, { type: 'lowpass', f: 420, q: 0.5, a: 0.01, tau: 0.45, peak: 0.8 })
     for (let i = 0; i < 12; i++) noise(S, out, t + 0.3 + i * 0.08 + (i % 3) * 0.023, { type: 'highpass', f: 5000, q: 0.5, a: 0.0005, tau: 0.012, peak: 0.3 - i * 0.02 })
   } },
-  { id: 'showstopperSting', lengthS: (b) => b.beatS * 2 + 1.2, when: (b) => b.boss, render(S, out, t, b) {
-    cues(b).showstopper(S, out, t, b)
-  } },
+  { id: 'showstopperSting', lengthS: (b) => b.beatS * 2 + 1.2, when: (b) => b.boss, render: cue('showstopper') },
   // The Golden Blimp's balloon: the pop, then coins up the key and a bell on the octave.
   { id: 'goldenBalloon', lengthS: fixed(1.4), when: (b) => b.boss, render(S, out, t, b) {
-    KILL_BODIES.pop.render(S, out, t)
+    strike(KILL_BODIES.pop.voice, S, out, t)
     run(S, out, 'glock', t + 0.04, 0.045, 0.08, b, [0, 2, 4, 7, 9], 1, 1)
     playInstrument(S, out, 'bell', t + 0.27, 0.3, keyNote(b.key, 7, 1), 0.8)
   } },
   // The boss in the world's band: its arrival, a hit, its defeat.
-  { id: 'bossArrival', lengthS: fixed(3.2), when: (b) => b.boss, render(S, out, t, b) {
-    cues(b).arrival(S, out, t, b)
-  } },
-  { id: 'bossHit', lengthS: fixed(0.4), when: (b) => b.boss, render(S, out, t, b) {
-    cues(b).hit(S, out, t, b)
-  } },
-  { id: 'bossDefeat', lengthS: fixed(3.2), when: (b) => b.boss, render(S, out, t, b) {
-    cues(b).defeat(S, out, t, b)
-  } },
+  { id: 'bossArrival', lengthS: fixed(3.2), when: (b) => b.boss, render: cue('arrival') },
+  { id: 'bossHit', lengthS: fixed(0.4), when: (b) => b.boss, render: cue('hit') },
+  { id: 'bossDefeat', lengthS: fixed(3.2), when: (b) => b.boss, render: cue('defeat') },
   // Firework rocket: a whistle rising through a narrow band; baked at three lengths.
   { id: 'fireworkWhistle', variants: WHISTLE_LENGTHS_S.length, lengthS: (_b, v) => WHISTLE_LENGTHS_S[v] + 0.15, when: (b) => b.fireworks,
     render(S, out, t, _b, v) {
@@ -633,29 +647,6 @@ export const RECIPES: readonly Recipe[] = [
     playInstrument(S, out, 'horn', t + 1.4, 1.2, keyNote(b.key, 4, -2), 0.5)
     noise(S, out, t + 0.6, { type: 'bandpass', f: 2400, q: 0.7, a: 1.8, tau: 0.9, peak: 0.22 })
   } },
-  // The shelf breaks (#1384): a deep boom, the ice splitting in a run of sharp cracks, and a long groan falling under it.
-  { id: 'iceBreak', lengthS: fixed(2.6), when: (b) => b.shelfBreak, render(S, out, t) {
-    hitDrum(S, out, 'kick', t, 1)
-    noise(S, out, t, { type: 'lowpass', f: 240, q: 0.6, a: 0.01, tau: 0.6, peak: 1 })
-    for (let i = 0; i < 6; i++) noise(S, out, t + 0.02 + i * 0.07 + (i % 2) * 0.025, { type: 'highpass', f: 2400 + i * 260, q: 0.7, a: 0.0004, tau: 0.02, peak: 0.7 * (1 - i * 0.1) })
-    partial(S, out, t + 0.15, 62, { type: 'triangle', a: 0.12, tau: 0.9, peak: 0.55, bend: 1.5, bendTau: 0.6 })
-  } },
-  // The clouds part (#1400): a roar of wind through a band of noise swept up and back down as the cloud sea tears, and a
-  // pressure drop under it, a low sine falling away with a rumble of low noise. Only Sky Harbour's bank.
-  { id: 'cloudTear', lengthS: fixed(3.6), when: (b) => b.biome === 'sky', render(S, out, t) {
-    const roar = F(S, 'bandpass', 280, 0.9)
-    const amp = G(S)
-    roar.connect(amp).connect(out)
-    roar.frequency.setValueAtTime(280, t)
-    roar.frequency.exponentialRampToValueAtTime(1500, t + 1.1)
-    roar.frequency.exponentialRampToValueAtTime(420, t + 3.4)
-    amp.gain.setValueAtTime(0, t)
-    amp.gain.linearRampToValueAtTime(0.8, t + 0.8)
-    amp.gain.setTargetAtTime(0, t + 1.3, 0.6)
-    noiseSrc(S, t, t + 3.6).connect(roar)
-    partial(S, out, t, 34, { a: 0.2, tau: 0.9, peak: 0.7, bend: 2.2, bendTau: 0.7 })
-    noise(S, out, t, { type: 'lowpass', f: 110, q: 0.7, a: 0.35, tau: 0.8, peak: 0.9 })
-  } },
   // Ocean's Rogue Wave (#1375): a roar of surf swelling and brightening for the 5.5 s it takes to reach the crest the car
   // tops, then the lip's crash. The ocean only.
   { id: 'rogueWave', lengthS: fixed(7.5), when: (b) => b.biome === 'ocean', render(S, out, t) {
@@ -740,6 +731,19 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'countGo', lengthS: fixed(0.9), render(S, out, t, b) {
     chord(S, out, 'chip', t, 0.35, b, [0, 4, 7], 1, 1.4)
     hitDrum(S, out, 'crash', t, 0.4)
+  } },
+  // Last of the shared ones: the bake draws its noise in order, so a recipe put in earlier re-rolls every sound after it.
+  // The world's prize gun (#2426), under its transient as the pickup guns are.
+  { id: 'fire.prize', lengthS: fixed(0.16), when: inLevel, render(S, out, t, b) {
+    strike(gunOf(b).click, S, out, t)
+    strike(gunOf(b).prize, S, out, t)
+  } },
+  // Its ring taken: you won the prize. The world's pickup run, then its results stars on the fifth and the octave.
+  { id: 'prize', lengthS: fixed(2), when: inLevel, render(S, out, t, b) {
+    const c = cues(b)
+    c.pickup(S, out, t, b)
+    c.star(S, out, t + 0.3, b, 4, 0)
+    c.star(S, out, t + 0.48, b, 7, 2)
   } },
   ...AMBIENCE_RECIPES,
 ]

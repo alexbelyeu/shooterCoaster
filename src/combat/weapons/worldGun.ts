@@ -11,5 +11,5 @@ export interface WorldGun extends Pick<WeaponType, 'label' | 'uiColor'>, Partial
 
 /** Puts a world's gun in the table, once its chunk is in and before a ring can hand it out. */
 export function addWorldGun(gun: WorldGun): void {
-  WEAPONS[gun.id] = { ...WEAPONS.piercing, pierce: 1, tracerColor: [1, 1, 1], muzzleColor: [1, 1, 1], ...gun }
+  WEAPONS[gun.id] = { ...WEAPONS.piercing, pierce: 1, sound: 'prize', tracerColor: [1, 1, 1], muzzleColor: [1, 1, 1], ...gun }
 }
