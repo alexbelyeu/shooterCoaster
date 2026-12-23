@@ -12,14 +12,14 @@ import { CITY_REACH } from './cityLayout'
 import { quadVertex } from './cityShaders'
 import { STREET_GRID } from './config'
 import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, LOCKDOWN_AT, RELIGHT, relightDistrict, stepGrid, SURGES } from './grid'
-import { LIVE_GRID, liveLitAt, LOCKDOWN_AGE, resetGrid, SURGE_Y, writeGridUniforms } from './gridLights'
+import { GRID_UNIFORMS, LIVE_GRID, liveLitAt, LOCKDOWN_AGE, resetGrid, writeGridUniforms } from './gridLights'
 import { useDispose } from '../../shared/useDispose'
 
 /** The arc's quad (units across) at the substation, ~1500 from the crest: the flash and its sparks. */
 const ARC_SIZE = 520
 /** How far past white the arc burns at its peak, for the bloom. */
 const ARC_GAIN = 6
-const ARC_TINT = [0.72, 0.84, 1]
+const ARC_TINT = [0.7, 0.8, 1]
 /** A surge's share of the arc's glow: on the street, a fifth as far away. */
 const SURGE_FLASH = 0.25
 
@@ -58,7 +58,7 @@ export default function GridDown({ track }: { track: ArcTable }) {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: { uFlash: { value: 0 }, uTint: { value: new THREE.Color() } },
+        uniforms: { uFlash: { value: 0 }, uTint: { value: new THREE.Vector3() } },
         vertexShader: quadVertex,
         fragmentShader: arcFragment,
         blending: THREE.AdditiveBlending,
@@ -112,13 +112,11 @@ export default function GridDown({ track }: { track: ArcTable }) {
 
     const flash = arcFlash(t)
     const { surge, surgeLevel } = LIVE_GRID
-    const { x, z, color } = SURGES[surge]
     material.uniforms.uFlash.value = flash + SURGE_FLASH * surgeLevel
-    material.uniforms.uTint.value.fromArray(flash ? ARC_TINT : color)
+    material.uniforms.uTint.value.fromArray(flash ? ARC_TINT : SURGES[surge].color)
     if (arc.current) {
       arc.current.visible = flash + surgeLevel > 0
-      if (flash) arc.current.position.copy(GRID_DOWN.substation)
-      else arc.current.position.set(x, SURGE_Y, z)
+      arc.current.position.copy(flash ? GRID_DOWN.substation : GRID_UNIFORMS.uSurgeAt.value)
       arc.current.quaternion.copy(camera.quaternion)
     }
     // The showman calls it as the arc strikes (not on a Boss Rush stage that starts past it)

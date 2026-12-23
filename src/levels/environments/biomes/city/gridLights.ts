@@ -16,14 +16,14 @@ export const GRID_UNIFORMS = {
   uGridDistricts: { value: Array.from({ length: DISTRICT.max }, () => new THREE.Vector4()) },
   /** The surge's place (y the height its light comes from) and its light, dimmed to its level. */
   uSurgeAt: { value: new THREE.Vector3() },
-  uSurge: { value: new THREE.Color(0) },
+  uSurge: { value: new THREE.Vector3() },
 }
 
 /** Seconds since the lockdown's first signal came on (`LOCKDOWN_AT`), for the neon's `alarm` pattern; negative before. */
 export const LOCKDOWN_AGE = { value: -1 }
 
 /** How high over the street a surge's light burns. */
-export const SURGE_Y = 60
+const SURGE_Y = 60
 
 /** Writes `LIVE_GRID`'s fronts into the shared uniforms. */
 export function writeGridUniforms(): void {
@@ -59,8 +59,7 @@ uniform vec3 uSurgeAt;
 uniform vec3 uSurge;
 vec3 surgeLight(vec3 p, vec3 n) {
   vec3 to = uSurgeAt - p;
-  float d = length(to);
-  return uSurge * max(dot(n, to) / d, 0.0) * exp(-d / 260.0) * 2.8;
+  return uSurge * max(dot(n, normalize(to)), 0.0) * exp(-length(to) / 260.0) * 2.8;
 }
 `
 
@@ -79,7 +78,7 @@ float gridPassed(vec4 front, vec2 xz) {
 float gridLit(vec2 xz) {
   float back = gridPassed(uGridUp, xz);
   for (int i = 0; i < ${DISTRICT.max}; i++) back = max(back, gridPassed(uGridDistricts[i], xz));
-  if (distance(floor(xz / ${PITCH} + 0.5) * ${PITCH}, uSurgeAt.xz) < ${SURGE.radius.toFixed(1)}) back = max(back, max(uSurge.r, uSurge.g));
+  if (distance(floor(xz / ${PITCH} + 0.5) * ${PITCH}, uSurgeAt.xz) < ${SURGE.radius}.0) back = max(back, min(length(uSurge), 1.0));
   return max(1.0 - gridPassed(uGridDown, xz), back);
 }
 `

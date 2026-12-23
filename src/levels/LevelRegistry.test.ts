@@ -113,7 +113,7 @@ describe('LevelRegistry', () => {
       ['level4', 'yeti', 3400],
       ['level5', 'magmaTitan', 4184],
       ['level6', 'medusa', 3944],
-      ['level7', 'helicopter', 4090],
+      ['level7', 'helicopter', 4075],
       ['level8', 'templeGuardian', 3755],
       ['level9', 'stormRoc', 3580],
       ['level10', 'mineWyrm', 4725],

@@ -50,14 +50,14 @@ const districtReach = (pitch: number) => pitch * Math.SQRT1_2 + GRID_DOWN.jitter
  * where the helix looks as it peaks, on a street corner; the colours keep off the drones' cyan.
  */
 export const SURGES = [
-  { at: 28.5, x: -600, z: -960, color: [1, 0.45, 0.1] },
-  { at: 30.9, x: -1080, z: -1080, color: [0.25, 1, 0.4] },
-  { at: 33.3, x: -840, z: -120, color: [1, 0.7, 0.2] },
-  { at: 35.7, x: -600, z: -840, color: [0.7, 0.12, 0.35] },
-  { at: 38.1, x: -1080, z: -840, color: [0.3, 1, 0.3] },
+  { x: -600, z: -960, color: [1, 0.45, 0.1] },
+  { x: -1080, z: -1080, color: [0.25, 1, 0.4] },
+  { x: -840, z: -120, color: [1, 0.7, 0.2] },
+  { x: -600, z: -840, color: [0.7, 0.12, 0.35] },
+  { x: -1080, z: -840, color: [0.3, 1, 0.3] },
 ] as const
-/** A surge's swell: seconds up, held and down (slow, never a blink; one is out before the next), and its reach in units. */
-export const SURGE = { rise: 0.6, hold: 1.1, fall: 0.7, radius: 300 } as const
+/** The first surge's level second, the seconds each has (one is out as the next starts), its swell up and down (slow, never a blink), and its reach in units. */
+export const SURGE = { from: 28.5, every: 2.4, rise: 0.6, fall: 0.7, radius: 300 } as const
 
 /** How dark the sky and lights go (`DUSK`) trails the car's block by this many seconds' fade either way. */
 const DUSK_FADE = 1.6
@@ -207,8 +207,7 @@ function passed(front: Front, x: number, z: number, width: number): number {
 
 /** A surge's level `age` seconds after it starts, 0 to 1. */
 export function surgeLevel(age: number): number {
-  const s = clamp01(Math.min(age / SURGE.rise, (SURGE.rise + SURGE.hold + SURGE.fall - age) / SURGE.fall))
-  return s * s * (3 - 2 * s)
+  return clamp01(Math.min(age / SURGE.rise, (SURGE.every - age) / SURGE.fall))
 }
 
 /** The lit amount at (x, z): 1 powered, 0 out; the relight and the districts win over the failure. A surge is only
@@ -233,9 +232,9 @@ export function stepGrid(state: GridState, t: number, fellAt: number | null, x =
   state.up.radius = upRadius(fellAt, t)
   state.up.x = x
   state.up.z = z
-  state.surge = 0
-  while (state.surge < SURGES.length - 1 && t >= SURGES[state.surge + 1].at) state.surge++
-  state.surgeLevel = surgeLevel(t - SURGES[state.surge].at)
+  const age = t - SURGE.from
+  state.surge = Math.min(Math.max(Math.floor(age / SURGE.every), 0), SURGES.length - 1)
+  state.surgeLevel = surgeLevel(age - state.surge * SURGE.every)
   const full = districtReach(state.pitch)
   for (let i = 0; i < state.cellCount; i++) state.districts[i].radius = districtRadius(state.districts[i].at, t, full)
   return state
@@ -248,5 +247,5 @@ export function stepGrid(state: GridState, t: number, fellAt: number | null, x =
 export function arcFlash(t: number): number {
   const age = t - GRID_DOWN.at
   if (age < 0 || age > 0.9) return 0
-  return clamp01(Math.min(1, age / 0.04) * Math.exp(-age * 7))
+  return Math.min(1, age / 0.04) * Math.exp(-age * 7)
 }

@@ -278,7 +278,7 @@ float puddle;
   light = (light + vec3(0.065, 0.04, 0.105) * streetMask) * (1.0 + smoothstep(120.0, 500.0, far));
   float red = clamp(uLockdownAge / 0.6, 0.0, 1.0) * smoothstep(620.0, 200.0, distance(p, vec2(${CROSSING_X.toFixed(1)}, ${HIGHWAY.from.z.toFixed(1)})));
   light = mix(light, vec3(1.0, 0.05, 0.03) * (0.1 * wet + dot(light, vec3(0.6))), red);
-  totalEmissiveRadiance += light * (1.0 + paint) * vGridLit + surgeLight(vStreetPos, vec3(0.0, 1.0, 0.0)) * (0.6 + wet);
+  totalEmissiveRadiance += light * (1.0 + paint) * vGridLit + surgeLight(vStreetPos, vec3(0.0, 1.0, 0.0));
 }
 `
 

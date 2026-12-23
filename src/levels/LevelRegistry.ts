@@ -608,10 +608,10 @@ const LEVELS: LevelConfig[] = [
     description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
-    // 156 drones (15 of them the Helicopter's escorts, 15 the fill rings, 18 the stragglers, 11 the start line and the climb) and 26 bots, 2860, + 58 drones shot blind (the V's, the lift rings' and
+    // 155 drones (15 of them the Helicopter's escorts, 15 the fill rings, 18 the stragglers, 11 the start line and the climb) and 26 bots, 2845, + 58 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4090
-    maxScore: 156 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
+    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4075
+    maxScore: 155 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -653,7 +653,7 @@ const LEVELS: LevelConfig[] = [
         { ...DROP_RING, waveLabel: 'Lockdown!', weight: 2, count: 9 },
         { ...FILL_RING },
         { ...NEAR_RING, weight: 2, count: 5 },
-        { ...NEAR_RING, weight: 2, count: 7 },
+        { ...NEAR_RING, weight: 2, count: 6 },
         // From the blackout on the rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
         { ...NEAR_RING, count: 5 },
         { ...NEAR_RING, formationOrigin: { ahead: 300, side: 0, up: 80 }, formationSpread: 1.6, weight: 2, count: 4 },

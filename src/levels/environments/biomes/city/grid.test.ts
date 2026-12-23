@@ -139,26 +139,26 @@ describe('Grid Down (#1406)', () => {
 })
 
 describe('the surges (#2461)', () => {
-  const life = SURGE.rise + SURGE.hold + SURGE.fall
+  const life = SURGE.every
 
   it('come one at a time in the blackout, and are over soon after the Helicopter arrives', () => {
-    expect(SURGES[0].at).toBeGreaterThan(GRID_DOWN.at + 2)
-    for (let i = 1; i < SURGES.length; i++) expect(SURGES[i].at).toBeGreaterThanOrEqual(SURGES[i - 1].at + life - 1e-6)
-    expect(SURGES[SURGES.length - 1].at + life).toBeLessThan(41)
+    expect(SURGE.from).toBeGreaterThan(GRID_DOWN.at + 2)
+    expect(SURGE.rise + SURGE.fall).toBeLessThan(life)
+    expect(SURGE.from + life * SURGES.length).toBeLessThan(41)
   })
 
-  it('swell and die, never a blink: at most a third of full light in a tenth of a second', () => {
+  it('swell and die, never a blink: at most a fifth of full light in a tenth of a second', () => {
     expect(surgeLevel(0)).toBe(0)
     expect(surgeLevel(SURGE.rise)).toBe(1)
     expect(surgeLevel(life)).toBe(0)
-    for (let age = 0; age < life; age += 0.05) expect(Math.abs(surgeLevel(age + 0.1) - surgeLevel(age))).toBeLessThan(0.34)
+    for (let age = 0; age < life; age += 0.05) expect(Math.abs(surgeLevel(age + 0.1) - surgeLevel(age))).toBeLessThan(0.2)
   })
 
   it('leave the grid down: the blocks stay out for the traffic and the sky', () => {
-    const { at, x, z } = SURGES[2]
-    const state = stepGrid(createGridState(), at + SURGE.rise, null)
+    const { x, z } = SURGES[2]
+    const state = stepGrid(createGridState(), SURGE.from + 2 * life + SURGE.rise, null)
     expect(state.surge).toBe(2)
-    expect(state.surgeLevel).toBe(1)
+    expect(state.surgeLevel).toBeCloseTo(1)
     expect(litAt(state, x, z)).toBe(0)
   })
 })
