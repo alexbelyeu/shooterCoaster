@@ -1,4 +1,4 @@
-import { useRef, useMemo, useState, useCallback, useEffect } from 'react'
+import { lazy, startTransition, useRef, useMemo, useState, useCallback, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { PerspectiveCamera, Float } from '@react-three/drei'
 import * as THREE from 'three'
@@ -18,9 +18,14 @@ import { consumeClickSwallow, isTitleAttract } from './titleAttract'
 import TitleSparkles from './TitleSparkles'
 import { audioNow } from '@/audio/AudioEngine'
 import { titleBeatGrid } from '@/audio/titleMusic'
+import { useGameStore } from '@/store/useGameStore'
+import { loadLevelScene } from './loadLevelScene'
 import { isUiTarget } from '@/input/pointerInput'
 import { markStartup } from '@/core/startupMarks'
 import { e2eTitleTime } from '@/testing/e2eState'
+
+/** The campaign's ending turns the park to night (#2464); its opener has the level core in hand, so this can't fail to load. */
+const EndingNight = lazy(() => loadLevelScene().then((core) => core.loadEndingNight()))
 
 const BALLOON_DRIFT_RAD_S = 0.04
 const CROSSING_LIVERY: CoasterLivery = { rail: [0.92, 0.95, 1], spine: [0.15, 0.55, 1], body: '#2f6fd6', seat: '#1d4a9a' }
@@ -316,6 +321,10 @@ export default function TitleScene() {
   const crossingRide = useMemo(() => createTitleRide(CROSSING_LOOP), [])
   const clock = useRef<TitleClock>({ scene: 0 }).current
   const water = useMemo(createTitleWaterMaterial, [])
+  // In a transition, so the scene on screen keeps drawing while the night loads.
+  const ending = useGameStore((s) => s.ending !== null)
+  const [night, setNight] = useState(ending)
+  useEffect(() => startTransition(() => setNight(ending)), [ending])
   useEffect(() => () => water.dispose(), [water])
   // The title keeps its flat horizon fog (no aerial tint, #836): the poster's still is drawn from this scene
   useEffect(() => setAerialFog(AERIAL_OFF), [])
@@ -327,16 +336,21 @@ export default function TitleScene() {
     <>
       <FlyByCamera ride={ride} clock={clock} />
 
-      <fog attach="fog" args={[HORIZON_FOG.color, HORIZON_FOG.near, HORIZON_FOG.far]} />
-
-      {/* Golden hour (#2363): a low warm key from the sun's side, the dusk sky filling the shadows */}
-      <hemisphereLight color="#c8b0e8" groundColor="#7a5a48" intensity={1.9} />
-      <directionalLight position={[-20, 45, -100]} color="#ffb868" intensity={4.5} />
+      {night ? (
+        <EndingNight water={water} />
+      ) : (
+        <>
+          <fog attach="fog" args={[HORIZON_FOG.color, HORIZON_FOG.near, HORIZON_FOG.far]} />
+          {/* Golden hour (#2363): a low warm key from the sun's side, the dusk sky filling the shadows */}
+          <hemisphereLight color="#c8b0e8" groundColor="#7a5a48" intensity={1.9} />
+          <directionalLight position={[-20, 45, -100]} color="#ffb868" intensity={4.5} />
+        </>
+      )}
 
       {/* Ground, paths, midway, crowds, trees and the lake; wide enough that the chase shots never see the ground's edge */}
       <TitlePark water={water} />
       {/* The sky, and past the park: hills to the horizon, more rides, a town, their lights */}
-      <TitleHorizon />
+      <TitleHorizon sky={!night} />
 
       {/* Rides */}
       {/* The coaster runs under the wheel's rim, outside its legs (titleCoaster.test.ts). */}
