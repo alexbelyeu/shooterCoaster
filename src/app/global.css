@@ -249,33 +249,6 @@ canvas {
   }
 }
 
-.play-button {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 1rem clamp(1.5rem, 6vw, 3rem);
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #000;
-  background: linear-gradient(135deg, #ffd700, #ff8c00);
-  border: none;
-  border-radius: 50px;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-}
-
-@media (hover: hover) {
-  .play-button:hover {
-    transform: scale(1.05);
-    box-shadow: 0 0 30px rgba(255, 200, 0, 0.6);
-  }
-}
-
-.play-button:active {
-  transform: scale(0.96);
-}
-
 /* PLAY's fade to black, over every screen and button. */
 .screen-veil {
   position: fixed;

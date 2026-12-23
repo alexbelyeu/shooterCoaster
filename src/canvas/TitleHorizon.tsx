@@ -100,7 +100,7 @@ export default function TitleHorizon() {
   const assets = useMemo(() => {
     const { rides, skyline } = buildTitleHorizon()
     return {
-      sky: new THREE.SphereGeometry(3200, 24, 12),
+      sky: new THREE.IcosahedronGeometry(3200, 2),
       skyMat: new THREE.ShaderMaterial({
         vertexShader: skyVertex,
         fragmentShader: skyFragment,
