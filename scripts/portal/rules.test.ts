@@ -36,6 +36,9 @@ describe('portalProblems', () => {
       return { path: 'a.css', bytes: text.length, text }
     }
     expect(portalProblems([ok, css("%3Cpath d='M0 0'/%3E")])).toEqual([])
+    // The minifier writes `%20xmlns=`: no word boundary before it.
+    const minified = "a{--p:url(data:image/svg+xml,%3csvg%20xmlns='http://www.w3.org/2000/svg'%3e%3c/svg%3e)}"
+    expect(portalProblems([ok, { path: 'a.css', bytes: minified.length, text: minified }])).toEqual([])
     expect(portalProblems([ok, css("%3Cimage href='http://cdn.example/x.png'/%3E")])).toEqual(['a.css: other-origin reference `http://`'])
   })
 

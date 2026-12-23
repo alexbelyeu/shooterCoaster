@@ -21,8 +21,8 @@ export function useFleetSeat(fleet: EnemyFleet | null) {
 
 type FleetMeshProps = Omit<ThreeElements['mesh'], 'ref' | 'geometry'> & {
   fleet: EnemyFleet
-  /** Its hit flash, in place of the shared white one. */
-  flash: THREE.Material
+  /** Its hit flash, in place of the shared white one; the fleet's own material when left out (a glow a flash would still). */
+  flash?: THREE.Material
   ref?: Ref<THREE.Mesh>
 }
 
@@ -30,7 +30,7 @@ type FleetMeshProps = Omit<ThreeElements['mesh'], 'ref' | 'geometry'> & {
  * One moving part of an enemy, seated in `fleet`. The seat lives and dies with the mesh: a bare `useFleetSeat` in the
  * enemy would keep the old mesh's when its model mounts afresh (a fed golem's new size).
  */
-export function FleetMesh({ fleet, flash, ref, ...props }: FleetMeshProps) {
+export function FleetMesh({ fleet, flash = fleet.plain, ref, ...props }: FleetMeshProps) {
   const seat = useFleetSeat(fleet)
   useImperativeHandle(ref, () => seat.current!)
   useLayoutEffect(() => setFlashMaterial(seat.current!, flash), [seat, flash])

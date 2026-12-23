@@ -121,15 +121,16 @@ export default function LavaGolem(props: EnemyProps) {
   useFaceRider(modelRef, { place: placeRef })
 
   const mat = heat > 0 ? LAVA_GOLEM_FED_MATS[heat - 1] : LAVA_GOLEM_MAT
+  const look = { material: mat, flash: LAVA_GOLEM_FLARE_MAT }
   return (
     <EnemyBase {...props} updatePosition={updatePosition} absorbHit={absorbHit} pointsAtHit={pointsAtHit} scale={(props.scale ?? 1) * golemScale(feeds)}>
       <group ref={modelRef} scale={[9, 9, 9]}>
         <group ref={rigRef}>
-          <FleetMesh fleet={LAVA_GOLEM_BODY_FLEET} material={mat} flash={LAVA_GOLEM_FLARE_MAT} />
-          <FleetMesh ref={leftLegRef} position={[-HIP_X, HIP_Y, HIP_Z]} fleet={LAVA_GOLEM_LEG_FLEET} material={mat} flash={LAVA_GOLEM_FLARE_MAT} />
-          <FleetMesh ref={rightLegRef} position={[HIP_X, HIP_Y, HIP_Z]} fleet={LAVA_GOLEM_LEG_FLEET} material={mat} flash={LAVA_GOLEM_FLARE_MAT} />
-          <FleetMesh ref={leftArmRef} position={[-SHOULDER_X, SHOULDER_Y, SHOULDER_Z]} fleet={LAVA_GOLEM_LEFT_ARM_FLEET} material={mat} flash={LAVA_GOLEM_FLARE_MAT} />
-          <FleetMesh ref={rightArmRef} position={[SHOULDER_X, SHOULDER_Y, SHOULDER_Z]} fleet={LAVA_GOLEM_RIGHT_ARM_FLEET} material={mat} flash={LAVA_GOLEM_FLARE_MAT} />
+          <FleetMesh fleet={LAVA_GOLEM_BODY_FLEET} {...look} />
+          <FleetMesh ref={leftLegRef} position={[-HIP_X, HIP_Y, HIP_Z]} fleet={LAVA_GOLEM_LEG_FLEET} {...look} />
+          <FleetMesh ref={rightLegRef} position={[HIP_X, HIP_Y, HIP_Z]} fleet={LAVA_GOLEM_LEG_FLEET} {...look} />
+          <FleetMesh ref={leftArmRef} position={[-SHOULDER_X, SHOULDER_Y, SHOULDER_Z]} fleet={LAVA_GOLEM_LEFT_ARM_FLEET} {...look} />
+          <FleetMesh ref={rightArmRef} position={[SHOULDER_X, SHOULDER_Y, SHOULDER_Z]} fleet={LAVA_GOLEM_RIGHT_ARM_FLEET} {...look} />
         </group>
       </group>
     </EnemyBase>

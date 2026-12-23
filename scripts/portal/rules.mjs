@@ -7,7 +7,7 @@ const THIRD_PARTY = /googleapis|gstatic|googletagmanager|google-analytics/
 
 const ABSOLUTE_REF = /\b(?:src|href)\s*=\s*["']?\/|url\(\s*["']?\//
 // An `xmlns` is a name, never fetched, and an inline SVG `data:` image doesn't draw without it.
-const OTHER_ORIGIN = /(?<!\bxmlns=\\?["'])https?:\/\//
+const OTHER_ORIGIN = /(?<!xmlns=\\?["'])https?:\/\//
 // The share link: the portal build has no Share button (#254), so ShareMenu must be tree-shaken out of it.
 const SHARE_LINK = 'go/share'
 // Portals serve the zip from their own origin and paths: a service worker there would cache under their scope (#999).

@@ -6,7 +6,7 @@ import { FleetMesh } from './useFleetSeat'
 import { useEnemyRandom } from './enemyRandom'
 import {
   EMBER_WISP_CORE_FLEET, EMBER_WISP_FLICKER, EMBER_WISP_HEAT,
-  EMBER_WISP_RIBBON_FLEET, EMBER_WISP_RIBBON_MAT, EMBER_WISP_RIBBON_ROOT, HOT_FLASH_MAT,
+  EMBER_WISP_RIBBON_FLEET, EMBER_WISP_RIBBON_ROOT, HOT_FLASH_MAT,
 } from './infernoEnemyAssets'
 import { EMBER_RISE } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
@@ -82,7 +82,7 @@ export default function EmberWisp(props: EnemyProps) {
         <group ref={leanRef}>
           <FleetMesh fleet={EMBER_WISP_CORE_FLEET} flash={HOT_FLASH_MAT} />
           {/* The ribbons keep their own glow: a flash material would snap their sway still. */}
-          <FleetMesh ref={ribbonsRef} fleet={EMBER_WISP_RIBBON_FLEET} flash={EMBER_WISP_RIBBON_MAT} position={EMBER_WISP_RIBBON_ROOT} />
+          <FleetMesh ref={ribbonsRef} fleet={EMBER_WISP_RIBBON_FLEET} position={EMBER_WISP_RIBBON_ROOT} />
         </group>
       </group>
     </EnemyBase>
