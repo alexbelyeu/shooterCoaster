@@ -30,6 +30,8 @@ it (`palette-groove`), scores in `../palette/`, rendered with `--score <file> --
 (`--sfx-sheet`, `--mix <level>`): every sound alone, then 20 s of combat over the
 level score; the kills have their own sheet, `sfx-sheet-level1-kills` (`--sfx-sheet --kills`: the world's guns and hit tick, the combo tiers, then every
 other sound in `KILL_SOUNDS`, so a new kill sound is in it without an edit, #525), one mix per level (`mix-level6-boss` … `mix-level9-boss`: the Medusa's, the helicopter's, the temple guardian's or the Storm Roc's arrival, boss section and sting, `--mix <level> --boss`); compare them with `baseline-sfx-sheet-*` / `baseline-mix-*`.
+`sfx-sheet-level<n>-gun` is the world's prize gun (#2426, `--sfx-sheet --gun`): the blaster and the three shared pickup guns, then it alone, held for a second, a kill
+and its ring taken; `mix-level<n>-gun` is its trigger held through 12 s of combat (`--mix <level> --gun --seconds 12`; level 8's is 20 s).
 `ride-level1` / `ride-level6` are the ride's own sounds (#697, `--ride <level>`): the countdown, GO's launch whoosh, a crawl,
 a chain lift clanking, then the drop's wind and rail rumble up to top speed and easing off. `mix-level1` was re-rendered with them.
 `music-title`, `music-level1…5`, `mix-level1…5` and `sfx-sheet-level1` were re-rendered for #416 on the
