@@ -224,12 +224,16 @@ export default defineConfig(({ mode }) => {
           chunkFileNames: (chunk) => {
             const biome = /\/biomes\/(\w+)\/world\.ts$/.exec(chunk.facadeModuleId ?? '')?.[1]
             if (biome) return `assets/world-${biome}-[hash].js`
+            // The level core keeps its name whatever rollup folds into it: the smoke's chunk routes and the bundle budgets find it by `LevelScene-` (the fold named it `waterfall-` once, #2396).
+            if (chunk.moduleIds.some((id) => id.endsWith('/canvas/LevelScene.tsx'))) return 'assets/LevelScene-[hash].js'
             const theme = /\/audio\/scores\/themes\/([\w-]+\.[\w-]+)\.scrim/.exec(chunk.facadeModuleId ?? '')?.[1]
             return theme ? `assets/theme-${theme}-[hash].js` : 'assets/[name]-[hash].js'
           },
           manualChunks: {
             three: ['three'],
             r3f: ['@react-three/fiber', '@react-three/drei'],
+            // Two modules every enemy world imports, as one chunk: one import line a world, not two (#2396).
+            enemyKit: ['enemyPaint', 'useFaceRider', 'hitFlash'].map((m) => path.resolve(__dirname, `src/entities/enemies/${m}.ts`)),
           },
         },
       },

@@ -1,7 +1,5 @@
 import * as THREE from 'three'
 
-const _sphere = new THREE.Sphere()
-
 /** A seated enemy's mesh and the layers it draws on whenever it draws itself. */
 export interface FleetSeat {
   mesh: THREE.Mesh
@@ -15,21 +13,17 @@ export interface FleetSeat {
  * they follow every transform made before the draw: one per enemy shown plain, a waiting or hidden one left out, a
  * flashed one or one past the fleet's size drawing itself. In the scene while it has a seat; ShaderWarmup compiles
  * the instanced program of every fleet its world's asset modules list (`World.warmup`). Never culled unless
- * its world sets `frustumCulled`: then by one sphere round all its instances (#2365).
+ * it is built `culled`: then by one sphere round all its instances (#2365).
  */
 export class EnemyFleet extends THREE.InstancedMesh {
   private readonly seats: FleetSeat[] = []
   /** Each instance's echo outline (#1410), from its mesh's `userData.echo`: the geometry's `instanceEcho`, on a fleet built with it. */
   private readonly echo?: THREE.InstancedBufferAttribute
 
-  /** Round the gathered instances; assigned to `boundingSphere` at each gather, since `testing/lineOfSight.ts` clears that. */
-  private readonly reach = new THREE.Sphere()
-
-  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, echo = false) {
+  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, echo = false, culled = false) {
     super(geometry, plain, size)
     this.count = 0
-    this.frustumCulled = false
-    geometry.computeBoundingSphere()
+    this.frustumCulled = culled
     this.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
     if (echo) {
       this.echo = new THREE.InstancedBufferAttribute(new Float32Array(size), 1).setUsage(THREE.DynamicDrawUsage)
@@ -59,7 +53,6 @@ export class EnemyFleet extends THREE.InstancedMesh {
   override updateMatrixWorld(force?: boolean) {
     super.updateMatrixWorld(force)
     this.count = 0
-    this.boundingSphere = this.reach.makeEmpty()
     for (let i = 0; i < this.seats.length; i++) {
       const seat = this.seats[i]
       const { mesh } = seat
@@ -73,9 +66,9 @@ export class EnemyFleet extends THREE.InstancedMesh {
       mesh.updateWorldMatrix(true, false)
       this.echo?.setX(this.count, mesh.userData.echo ?? 0)
       this.setMatrixAt(this.count++, mesh.matrixWorld)
-      this.reach.union(_sphere.copy(this.geometry.boundingSphere!).applyMatrix4(mesh.matrixWorld))
       mesh.layers.mask = 0
     }
+    this.boundingSphere = null // three's own, round the instances just gathered, when a culled world's draw asks (#2365)
     this.instanceMatrix.needsUpdate = true
     if (this.echo) this.echo.needsUpdate = true
   }

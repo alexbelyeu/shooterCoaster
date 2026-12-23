@@ -32,7 +32,7 @@ type FleetMeshProps = Omit<ThreeElements['mesh'], 'ref' | 'geometry'> & {
  */
 export function FleetMesh({ fleet, flash, ref, ...props }: FleetMeshProps) {
   const seat = useFleetSeat(fleet)
-  useImperativeHandle(ref, () => seat.current as THREE.Mesh, [seat])
-  useLayoutEffect(() => setFlashMaterial(seat.current as THREE.Mesh, flash), [seat, flash])
+  useImperativeHandle(ref, () => seat.current!)
+  useLayoutEffect(() => setFlashMaterial(seat.current!, flash), [seat, flash])
   return <mesh material={fleet.plain} {...props} ref={seat} geometry={fleet.geometry} />
 }

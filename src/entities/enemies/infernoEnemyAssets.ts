@@ -20,8 +20,7 @@ const FLEETS: EnemyFleet[] = []
  * behind the car would still cost its four draws.
  */
 function infernoFleet(geometry: THREE.BufferGeometry, material: THREE.Material): EnemyFleet {
-  const fleet = new EnemyFleet(geometry, material, 64)
-  fleet.frustumCulled = true
+  const fleet = new EnemyFleet(geometry, material, 64, false, true)
   FLEETS.push(fleet)
   return fleet
 }

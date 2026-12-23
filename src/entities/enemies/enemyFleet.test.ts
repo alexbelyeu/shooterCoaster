@@ -56,9 +56,11 @@ describe('EnemyFleet', () => {
     hidden.group.visible = false
     for (const { mesh } of [a, b, hidden]) fleet.join(mesh, scene)
     scene.updateMatrixWorld()
+    fleet.computeBoundingSphere()
     const both = { x: fleet.boundingSphere!.center.x, radius: fleet.boundingSphere!.radius }
     b.group.visible = false
     scene.updateMatrixWorld()
+    fleet.computeBoundingSphere()
     const corner = Math.sqrt(3) / 2 // the unit box's
     expect(both.x).toBeCloseTo(0)
     expect(both.radius).toBeCloseTo(10 + corner)
