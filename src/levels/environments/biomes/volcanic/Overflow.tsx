@@ -23,8 +23,10 @@ import { sceneSeconds } from '@/testing/e2eState'
 const FLOWS = { from: OVERFLOW.from - 3, seconds: 5 } as const
 /** The lake under the rivers' glow (1.7): it fills the plain's view, so it burns lower. */
 const SHEET_INTENSITY = 1.3
-/** A burning tree's flame: grows over `growS`, its height a share of the tree's, flickering by `flicker`. */
-const FLAME = { growS: 1.2, height: 0.75, width: 0.3, flicker: 0.12, color: new THREE.Color(1, 0.42, 0.08).multiplyScalar(2.4) } as const
+/** A burning tree's flame: grows over `growS`, its height a share of the tree's, flickering by `flicker`; added over the red dusk, so a brighter colour clips to pale yellow (#2358). */
+const FLAME = { growS: 1.2, height: 0.9, width: 0.16, flicker: 0.12, color: new THREE.Color(0.5, 0.12, 0.01) } as const
+/** Its outline (radius, height), a tongue of fire that fades to nothing at the tip. */
+const TONGUE = [[0.5, 0], [1, 0.2], [0.4, 0.6], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y))
 /** The sparks fly as the car is this far (track share) short of a valley's floor, so the rider sees them under the nose. */
 const SPARK_LEAD = 0.002
 /** A level-second jump past this (a run started part way) fires none of the one-shot cues it skipped. */
@@ -55,8 +57,9 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
   const sheet = useRef<THREE.Mesh>(null)
   const flames = useRef<THREE.InstancedMesh>(null)
   const assets = useMemo(() => {
-    const flameGeo = new THREE.ConeGeometry(1, 1, 5, 1, true)
-    flameGeo.translate(0, 0.5, 0)
+    const flameGeo = new THREE.LatheGeometry(TONGUE, 6)
+    const at = flameGeo.attributes.position
+    flameGeo.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: at.count * 3 }, (_, i) => 1 - at.getY(Math.floor(i / 3))), 3))
     return {
       sheetGeo: createOverflowSheet(groundFn, getTerrainMeshSize('volcanic')),
       sheetMat: createLavaMaterial(0.05, SHEET_INTENSITY, 'sheet', octaves),
@@ -64,7 +67,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
       // The flanks' streaks, as the volcano's own flows draw them.
       flowMat: createFlowMaterial(octaves),
       flameGeo,
-      flameMat: new THREE.MeshBasicMaterial({ color: FLAME.color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+      flameMat: new THREE.MeshBasicMaterial({ color: FLAME.color, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
     }
   }, [groundFn, octaves])
   useEffect(() => () => {
