@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
+import { createTerrainMaterial } from '@/levels/environments/shared/terrainMesh'
+import type { AtmosphereConfig } from '../../atmosphere'
 import { FROND_LEAFLETS, FROND_SWEEP } from './foliage'
 import { patchShader } from '../../shared/patchShader'
 
@@ -76,24 +78,13 @@ export interface MistBank {
 /** One quad per bank, every corner at its bank's centre: the vertex shader spreads them to face the camera. */
 export function mistGeometry(banks: readonly MistBank[]): THREE.BufferGeometry {
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]
-  const position = new Float32Array(banks.length * 18)
-  const corner = new Float32Array(banks.length * 12)
-  const half = new Float32Array(banks.length * 12)
-  const seed = new Float32Array(banks.length * 6)
-  banks.forEach((b, i) => {
-    corners.forEach(([cx, cy], k) => {
-      const v = i * 6 + k
-      position.set([b.x, b.y, b.z], v * 3)
-      corner.set([cx, cy], v * 2)
-      half.set([b.halfWidth, b.halfHeight], v * 2)
-      seed[v] = (i * 0.618) % 1
-    })
-  })
+  const each = (size: number, at: (b: MistBank, corner: number[], i: number) => number[]) =>
+    new THREE.Float32BufferAttribute(banks.flatMap((b, i) => corners.flatMap((c) => at(b, c, i))), size)
   const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.BufferAttribute(position, 3))
-  geo.setAttribute('aCorner', new THREE.BufferAttribute(corner, 2))
-  geo.setAttribute('aHalfSize', new THREE.BufferAttribute(half, 2))
-  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+    .setAttribute('position', each(3, (b) => [b.x, b.y, b.z]))
+    .setAttribute('aCorner', each(2, (_b, c) => c))
+    .setAttribute('aHalfSize', each(2, (b) => [b.halfWidth, b.halfHeight]))
+    .setAttribute('aSeed', each(1, (_b, _c, i) => [(i * 0.618) % 1]))
   // The quads spread far past their centres: bound them generously so they are never culled while in view
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5)
   return geo
@@ -156,15 +147,9 @@ export function createFireflyMaterial(dot: THREE.Texture, size: number): THREE.S
 
 /** One point per fly, its `aPhase` the fly's own. */
 export function fireflyGeometry(flies: readonly { x: number; y: number; z: number; phase: number }[]): THREE.BufferGeometry {
-  const position = new Float32Array(flies.length * 3)
-  const phase = new Float32Array(flies.length)
-  flies.forEach((f, i) => {
-    position.set([f.x, f.y, f.z], i * 3)
-    phase[i] = f.phase
-  })
   return new THREE.BufferGeometry()
-    .setAttribute('position', new THREE.BufferAttribute(position, 3))
-    .setAttribute('aPhase', new THREE.BufferAttribute(phase, 1))
+    .setAttribute('position', new THREE.Float32BufferAttribute(flies.flatMap((f) => [f.x, f.y, f.z]), 3))
+    .setAttribute('aPhase', new THREE.Float32BufferAttribute(flies.map((f) => f.phase), 1))
 }
 
 // The Bloom (#1418): its creepers, leaves and flowers in one mesh grown in the vertex shader. Each piece scales up from its
@@ -189,7 +174,7 @@ transformed=aPivot+(transformed-aPivot)*clamp((uGrowth-aGrow)/${BLOOM_FRONT},0.0
 export function createBloomMaterial(): { material: THREE.MeshStandardMaterial; growth: { value: number } } {
   const growth = { value: 0 }
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, side: THREE.DoubleSide })
-  patchShader(material, 'sc-jungle-bloom', { uGrowth: growth }, {
+  patchShader(material, 'sc-bloom', { uGrowth: growth }, {
     common: BLOOM_PARS,
     begin_vertex: BLOOM_GROW,
   })
@@ -222,6 +207,8 @@ vFrond = frond;
 #endif
 `
 
+const LEAF_VERTEX_PATCH = { common: LEAF_VERTEX_PARS, project_vertex: LEAF_VERTEX }
+
 const LEAF_FRAGMENT_PARS = /* glsl */ `
 varying vec3 vLeafWorld;
 #ifdef SC_FROND
@@ -234,7 +221,7 @@ ${valueNoiseGlsl}
 const LEAF_FRAGMENT = /* glsl */ `
 {
   float up = smoothstep(-0.6, 0.8, dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
-  diffuseColor.rgb *= vec3(0.52, 0.62, 0.7) + up * vec3(0.66, 0.46, 0.1);
+  diffuseColor.rgb *= vec3(0.66, 0.86, 0.84) + up * vec3(0.72, 0.4, 0.0);
   vec3 q = vLeafWorld * ${LEAF_GRAIN};
   float grain = (vnoise(q.xz) + vnoise(q.xy + 17.0) + vnoise(q.zy + 31.0)) / 3.0;
   float fine = clamp(length(fwidth(q)) * 1.5, 0.0, 1.0);
@@ -259,18 +246,16 @@ const LEAF_FRAGMENT = /* glsl */ `
  */
 export function withLeafShade<T extends THREE.Material>(material: T, frond = false): T {
   const before = material.onBeforeCompile.bind(material)
-  const beforeKey = material.customProgramCacheKey.bind(material)
   if (frond) material.defines = { ...material.defines, SC_FROND: '' }
+  patchShader(material, `${material.customProgramCacheKey()}+sc-leaf`, {}, LEAF_VERTEX_PATCH, {
+    common: LEAF_FRAGMENT_PARS,
+    color_fragment: LEAF_FRAGMENT,
+  })
+  const leaf = material.onBeforeCompile
   material.onBeforeCompile = (shader, renderer) => {
     before(shader, renderer)
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${LEAF_VERTEX_PARS}`)
-      .replace('#include <project_vertex>', `#include <project_vertex>\n${LEAF_VERTEX}`)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${LEAF_FRAGMENT_PARS}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${LEAF_FRAGMENT}`)
+    leaf(shader, renderer)
   }
-  material.customProgramCacheKey = () => `${beforeKey()}+sc-leaf${frond ? '-frond' : ''}`
   return material
 }
 
@@ -278,4 +263,25 @@ export function withLeafShade<T extends THREE.Material>(material: T, frond = fal
 export function leafCanopy(material: THREE.MeshPhongMaterial): void {
   material.flatShading = false
   withLeafShade(material)
+}
+
+/** The Night Ride's ground against the day's ramp: lower it if the ramp gets brighter (#2355). */
+const GROUND_NIGHT = 0.42
+
+const GROUND_SUN = /* glsl */ `
+{
+  vec2 q = vLeafWorld.xz / 46.0;
+  float n = 0.65 * vnoise(q) + 0.35 * vnoise(q * 2.9);
+  reflectedLight.directDiffuse *= 0.5 + 2.3 * smoothstep(0.48, 0.6, n);
+}
+`
+
+/** Level 8's terrain (#2355): by day the sun comes through the canopy in patches. */
+export function createGroundMaterial({ lampGlow }: Pick<AtmosphereConfig, 'lampGlow'>): THREE.MeshPhongMaterial {
+  const material = createTerrainMaterial()
+  if (lampGlow) {
+    material.color.setScalar(GROUND_NIGHT)
+    return material
+  }
+  return patchShader(material, 'sc-ground', {}, LEAF_VERTEX_PATCH, { common: LEAF_FRAGMENT_PARS, lights_fragment_end: GROUND_SUN })
 }

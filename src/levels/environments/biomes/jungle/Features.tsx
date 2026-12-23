@@ -102,7 +102,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
     return mergePainted([temple, cliff, ...(withSluice ? [sluiceStoneGeometry()] : []), ...(withBridge ? [bridgePostsGeometry()] : [])])
   }, [withSluice, withBridge])
   const stoneMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow }),
+    () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow }),
     [glow],
   )
 
