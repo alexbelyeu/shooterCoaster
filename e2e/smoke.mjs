@@ -1458,6 +1458,47 @@ async function worldShareProblems(page, id, rank) {
 }
 
 /** Local leaderboard (#40): a run seeded to place at `rank` takes initials by keyboard (R and S are letters there) and persists them. */
+const boxesTouch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/** Wide, short and narrow screens the row being signed must fit on (#2362). */
+const ENTRY_VIEWPORTS = [[1280, 720], [1920, 1080], [844, 390], [390, 844], [360, 740]]
+
+/** The row being signed (#2362): its rank, letters, stars and a five-figure score never touch, and stay inside the row. */
+async function entryRowProblems(page) {
+  const problems = []
+  const viewport = page.viewportSize()
+  for (const [width, height] of ENTRY_VIEWPORTS) {
+    await page.setViewportSize({ width, height })
+    const boxes = await page.evaluate(() => {
+      const row = document.querySelector('.results-board li.is-new')
+      const text = row?.querySelector('.results-board-score')?.firstChild
+      if (!text) return null
+      const score = text.data
+      text.data = '88,888'
+      const box = (el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const r = range.getBoundingClientRect()
+        return { name: el.className, x: r.left, y: r.top, w: r.width, h: r.height }
+      }
+      const r = row.getBoundingClientRect()
+      const parts = [...row.children].map(box).filter((b) => b.w > 0)
+      text.data = score
+      return { left: r.left, right: r.right, parts }
+    })
+    if (!boxes) {
+      problems.push(`${width}x${height}: no row to sign on the leaderboard`)
+      continue
+    }
+    boxes.parts.forEach((a, i) => {
+      if (a.x < boxes.left || a.x + a.w > boxes.right) problems.push(`${width}x${height}: ${a.name} runs out of the row being signed`)
+      for (const b of boxes.parts.slice(i + 1)) if (boxesTouch(a, b)) problems.push(`${width}x${height}: ${a.name} overlaps ${b.name} in the row being signed`)
+    })
+  }
+  await page.setViewportSize(viewport)
+  return problems
+}
+
 async function leaderboardEntryProblems(page, id, rank, online, score) {
   const problems = []
   const read = () => page.evaluate((lid) => {
@@ -1493,6 +1534,7 @@ async function leaderboardEntryProblems(page, id, rank, online, score) {
   if (opened.rows !== 10) problems.push(`leaderboard shows ${opened.rows} rows, expected 10`)
   if (!opened.editing) problems.push('leaderboard: no initials entry on a placing run')
   if (opened.initials !== 'AAA') problems.push(`initials entry starts at "${opened.initials}", expected the last used (AAA)`)
+  problems.push(...(await entryRowProblems(page)))
   await page.keyboard.press(INITIALS_KEYS[0])
   const cycled = await initialsShown('BAA')
   if (!cycled) problems.push('ArrowUp did not cycle the first letter')
@@ -1902,10 +1944,51 @@ async function hudLayoutProblems(page, label, selectors = HUD_SELECTORS) {
     for (let j = i + 1; j < placed.length; j++) {
       const a = placed[i]
       const b = placed[j]
-      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)
+      if (boxesTouch(a, b))
         problems.push(`${label}: ${a.sel} overlaps ${b.sel}`)
     }
   return { problems, rects }
+}
+
+/**
+ * A long chain on an upright phone (#2362): 138 with its rosette and each of the meter's longest words (written in, no boss
+ * needs to fall) stays clear of pause and of the sound button at its widest, with its key hint. Game time must be frozen.
+ */
+async function longChainProblems(page) {
+  const problems = []
+  const viewport = page.viewportSize()
+  const { combo } = await getStats(page)
+  await page.evaluate(() => window.__SC_TEST__.primeCombo(138))
+  const shown = await page.waitForFunction(() => {
+    const meter = document.querySelector('.hud-combo.is-dressed')
+    return meter?.querySelector('.hud-combo-count').textContent === '138' && meter.getAnimations({ subtree: true }).every((a) => a.playState !== 'running')
+  }, null, { timeout: 15000, polling: 100 }).then(() => true, () => false)
+  if (!shown) problems.push('phone: the combo meter never showed a chain of 138')
+  else for (const [width, height] of [[390, 844], [360, 740]]) {
+    await page.setViewportSize({ width, height })
+    const { meter, buttons } = await page.evaluate(() => {
+      const box = (sel) => {
+        const r = document.querySelector(sel).getBoundingClientRect()
+        return { name: sel, x: r.left, y: r.top, w: r.width, h: r.height }
+      }
+      const word = document.querySelector('.hud-combo-word').firstChild
+      const hint = document.querySelector('.mute-key-hint')
+      const was = word.data
+      hint.style.display = 'inline'
+      const meter = ['in the bag', 'combo lost'].flatMap((w) => {
+        word.data = w
+        return ['.hud-combo-rosette', '.hud-combo-label'].map((sel) => ({ ...box(sel), word: w }))
+      })
+      const buttons = ['.hud-pause-button', '.mute-button'].map(box)
+      word.data = was
+      hint.style.display = ''
+      return { meter, buttons }
+    })
+    for (const m of meter) for (const b of buttons) if (boxesTouch(m, b)) problems.push(`phone ${width}x${height}: ${m.name} ("${m.word}", 138) overlaps ${b.name}`)
+  }
+  await page.setViewportSize(viewport)
+  await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), combo)
+  return problems
 }
 
 // ── Camera aspect + offset touch taps (issue #66) ──
@@ -6076,6 +6159,7 @@ async function runMobile(browser, base) {
 
   const portrait = await hudLayoutProblems(page, 'portrait 390x844')
   problems.push(...portrait.problems)
+  problems.push(...(await longChainProblems(page)))
   problems.push(...(await weaponAimSweepProblems(page, 'portrait 390x844')))
 
   await page.setViewportSize({ width: 844, height: 390 })
