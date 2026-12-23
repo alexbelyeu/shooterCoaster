@@ -5,7 +5,7 @@ import type { SeabedProp } from './seaPlacement'
 import { ROCK_RINGS, STACK_RINGS } from './seaDimensions'
 import { profileRadiusAt, type RockRing } from '../../shared/ringedRock'
 import { createBreachingRockGeometry, createSeaStackGeometry } from './seaProps'
-import { createFoamMaterial, createFoamRingGeometry } from './seaMaterials'
+import { createFoamMaterial, createFoamRingGeometry, createRockMaterial } from './seaMaterials'
 import StaticInstances from '../../shared/StaticInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
 import { useDispose } from '../../shared/useDispose'
@@ -29,16 +29,7 @@ export default function SeaStacks({
   const stackGeo = useMemo(() => createSeaStackGeometry(), [])
   const rockGeo = useMemo(() => createBreachingRockGeometry(), [])
   const foamGeo = useMemo(() => createFoamRingGeometry(), [])
-  const rockMat = useMemo(
-    () =>
-      new THREE.MeshPhongMaterial({
-        vertexColors: true,
-        flatShading: true,
-        specular: 0x333333,
-        shininess: 18,
-      }),
-    [],
-  )
+  const rockMat = useMemo(() => createRockMaterial(), [])
   const foam = useMemo(() => createFoamMaterial(fadeFar * 0.4, fadeFar), [fadeFar])
 
   const foamMatrices = useMemo(

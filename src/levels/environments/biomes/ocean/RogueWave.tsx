@@ -64,9 +64,9 @@ function sectionColour(p: number, out: THREE.Color): number {
 }
 
 function createWaveGeometry(): THREE.BufferGeometry {
-  const geometry = new THREE.BufferGeometry()
-  const count = ROWS * SECTION_SAMPLES
-  const colours = new Float32Array(count * 4)
+  // A grid, a row a section: its frame loop sets where each vertex is.
+  const geometry = new THREE.PlaneGeometry(1, 1, SECTION_SAMPLES - 1, ROWS - 1)
+  const colours = new Float32Array(ROWS * SECTION_SAMPLES * 4)
   const c = new THREE.Color()
   for (let r = 0; r < ROWS; r++) {
     const fade = crestTaper(rowV(r))
@@ -81,17 +81,8 @@ function createWaveGeometry(): THREE.BufferGeometry {
       colours[o + 3] = alpha * Math.min(1, fade * 3)
     }
   }
-  const index: number[] = []
-  for (let r = 0; r < ROWS - 1; r++) {
-    for (let i = 0; i < SECTION_SAMPLES - 1; i++) {
-      const a = r * SECTION_SAMPLES + i
-      const b = a + SECTION_SAMPLES
-      index.push(a, b, a + 1, a + 1, b, b + 1)
-    }
-  }
-  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage))
+  ;(geometry.attributes.position as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage)
   geometry.setAttribute('color', new THREE.BufferAttribute(colours, 4))
-  geometry.setIndex(index)
   return geometry
 }
 

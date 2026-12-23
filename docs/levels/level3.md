@@ -24,7 +24,7 @@ brought it to 3 (pacing step `--match-ci`, seed 1337: 8% of 60 s, longest gap 1.
 
 | Seconds | What happens | What is wrong |
 |---|---|---|
-| 0–10 | Station, "Into the Deep!", the lift: six lines of seven jellyfish hanging in the sky either side | Lines up the lift: the Desert's crow Vs (2) and the Park's balloon rings (1) in another colour. Jellyfish in the air, not the sea |
+| 0–10 | Station, "Into the Deep!", the lift: six lines of seven jellyfish hanging in the sky either side | Lines up the lift: the Desert's crow Vs (2) and the Park's balloon rings (1) in another colour. Jellyfish in the air, not the sea. Since #2413 the lift climbs through a galleon's wreck, jellyfish hanging in her ribs, and out between two sea stacks (`level3-first-lift-before-after.jpg`) |
 | 11–13 | Over the top, the whale breaching far out, the first drop to the splashdown | The whale is 4000 units away and scenery; the splashdown is the run's best moment and lasts a second |
 | 13–18 | The glass tunnel under the sea, "Sharks!": shark lines circling it | 0 shootable at 14 s; the dark section every level has (Desert's tomb, the Park's tunnel, Antarctica's ice cave, Jungle's temple) |
 | 18–28 | "Flying Fish!", "Jellyfish Bloom!" over the camelbacks | The same flat blue sea and far specks in every frame (20–28 s); the golden target (12–21 s) is every level's |

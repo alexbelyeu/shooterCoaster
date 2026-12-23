@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { GeometryWriter, buildRingedRock } from '../../shared/ringedRock'
-import { mergePainted, paintedAt, paintedPolygon, pose } from '../../shared/paintedParts'
+import { mergePainted, painted, paintedAt, paintedPolygon, pose } from '../../shared/paintedParts'
 import { ARCH_DEPTH, ARCH_JITTER, ARCH_LEG_ANGLE, ARCH_TUBE, seaArchShape, type SeaArchSpec } from './seaArch'
 import { KELP_HEIGHT, ROCK_CAP_RISE, ROCK_RINGS, STACK_CAP_RISE, STACK_RINGS } from './seaDimensions'
 
@@ -38,46 +38,20 @@ export function createBreachingRockGeometry(): THREE.BufferGeometry {
 
 /** A brain-coral dome, a fan of branching coral and a few tube sponges. */
 export function createCoralClusterGeometry(): THREE.BufferGeometry {
-  const parts: { geo: THREE.BufferGeometry; color: THREE.Color }[] = []
-  const brain = new THREE.IcosahedronGeometry(6, 0)
-  brain.scale(1, 0.6, 1)
-  brain.translate(-3, 1.5, 2)
-  parts.push({ geo: brain, color: c(0xff7a1f) })
-
-  for (let i = 0; i < 5; i++) {
+  const brain = painted(new THREE.IcosahedronGeometry(6, 0).scale(1, 0.6, 1), 0xff7a1f, [-3, 1.5, 2])
+  const branches = Array.from({ length: 5 }, (_, i) => {
     const h = 11 + (i % 3) * 2.5
     const branch = new THREE.ConeGeometry(1.5, h, 5, 1, true)
-    branch.translate(0, h / 2, 0)
-    branch.rotateZ(0.25 + (i % 2) * 0.25)
-    branch.rotateY((i / 5) * Math.PI * 2)
-    branch.translate(5, 0, -3)
-    parts.push({ geo: branch, color: c(0xff3b4e) })
-  }
-
-  for (let i = 0; i < 3; i++) {
+    branch.translate(0, h / 2, 0).rotateZ(0.25 + (i % 2) * 0.25)
+    return painted(branch, 0xff3b4e, [5, 0, -3], [0, (i / 5) * Math.PI * 2, 0])
+  })
+  const tubes = Array.from({ length: 3 }, (_, i) => {
     const h = 7 + i * 2
-    const tube = new THREE.CylinderGeometry(1.8, 2.3, h, 5, 1, true)
-    tube.translate(-6 + i * 3.2, h / 2, -6 + (i % 2) * 2.5)
-    parts.push({ geo: tube, color: c(0xffc21f) })
-  }
-
-  const w = new GeometryWriter()
-  const a = new THREE.Vector3()
-  const b = new THREE.Vector3()
-  const cc = new THREE.Vector3()
-  for (const { geo, color } of parts) {
-    const flat = geo.index ? geo.toNonIndexed() : geo
-    const p = flat.attributes.position
-    for (let i = 0; i < p.count; i += 3) {
-      a.fromBufferAttribute(p, i)
-      b.fromBufferAttribute(p, i + 1)
-      cc.fromBufferAttribute(p, i + 2)
-      w.tri(a, b, cc, color)
-    }
-    if (flat !== geo) flat.dispose()
-    geo.dispose()
-  }
-  return w.build()
+    return painted(new THREE.CylinderGeometry(1.8, 2.3, h, 5, 1, true), 0xffc21f, [-6 + i * 3.2, h / 2, -6 + (i % 2) * 2.5])
+  })
+  const geo = mergePainted([brain, ...branches, ...tubes])
+  geo.computeVertexNormals() // flat, a facet a face
+  return geo
 }
 
 /** Three twisting blades; `aSway` runs 0 at the root to 1 at the tallest tip. */
@@ -127,16 +101,12 @@ export function createGullGeometry(): THREE.BufferGeometry {
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
   const w = new GeometryWriter()
 
-  const nose = v(0, 0, 6)
-  const tail = v(0, 0.4, -6)
-  const top = v(0, 1.2, 0)
-  const belly = v(0, -1, 0)
-  const left = v(-1.3, 0, 0)
-  const right = v(1.3, 0, 0)
-  for (const [a, b] of [[left, top], [top, right], [right, belly], [belly, left]] as const) {
-    w.tri(nose, a, b, white, [0, 0, 0])
-    w.tri(tail, b, a, white, [0, 0, 0])
-  }
+  const waist = [v(-1.3, 0, 0), v(0, 1.2, 0), v(1.3, 0, 0), v(0, -1, 0)]
+  waist.forEach((a, i) => {
+    const b = waist[(i + 1) % 4]
+    w.tri(v(0, 0, 6), a, b, white, [0, 0, 0])
+    w.tri(v(0, 0.4, -6), b, a, white, [0, 0, 0])
+  })
 
   for (const s of [-1, 1]) {
     const front = v(s * 1, 0.3, 2.2)

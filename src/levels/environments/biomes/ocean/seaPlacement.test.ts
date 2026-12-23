@@ -19,7 +19,7 @@ import {
   STACK_HEIGHT,
   STACK_RINGS,
 } from './seaDimensions'
-import { layoutOcean, maxGroundUnder } from './seaPlacement'
+import { LIFT_STACKS, layoutOcean, maxGroundUnder } from './seaPlacement'
 
 const level = shippedLevel('level3')
 const curve = createTrackCurve(level.track)
@@ -39,7 +39,7 @@ describe('layoutOcean (level 3)', () => {
   })
 
   it('stands 6–10 sea stacks in open water beyond the track, clear of the city', () => {
-    const { stacks } = layout
+    const stacks = layout.stacks.slice(0, -LIFT_STACKS.length)
     expect(stacks.length).toBeGreaterThanOrEqual(6)
     expect(stacks.length).toBeLessThanOrEqual(10)
     for (const s of stacks) {
