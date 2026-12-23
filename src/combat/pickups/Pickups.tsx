@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { WEAPONS, type PickupWeaponId, type SharedGunId, type WorldGunId } from '@/combat/weapons/weaponTypes'
-import { useGameStore } from '@/store/useGameStore'
+import { houseRule, useGameStore } from '@/store/useGameStore'
 import { gameClockStep } from '@/core/gameClock'
 import { sfx } from '@/audio/sfx'
 import { e2ePickups, isE2E } from '@/testing/e2eState'
@@ -65,10 +65,11 @@ const _c = new THREE.Color()
 const _white = new THREE.Color(1, 1, 1)
 const UP = new THREE.Vector3(0, 1, 0)
 
-/** Weapon pickups (#185): one instanced draw call; a shot one pops and stays gone until the next run. */
+/** Weapon pickups (#185): one instanced draw call; a shot one pops and stays gone until the next run, and all of them stay away from a daily's house gun (#2417). */
 export default function Pickups({ levelId, ids, gun, pointAt, trackScale }: PickupsProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const runId = useGameStore((s) => s.runId)
+  const away = useGameStore((s) => houseRule(s.runMode)?.gun !== undefined)
   const geometry = useMemo(() => buildPickupGeometry(trackScale), [trackScale])
   const material = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), [])
   const pickups = useMemo<LivePickup[]>(
@@ -97,9 +98,10 @@ export default function Pickups({ levelId, ids, gun, pointAt, trackScale }: Pick
   useEffect(() => {
     const mesh = meshRef.current
     pickups.forEach((p, i) => {
-      p.popAge = -1
+      p.popAge = away ? POP_S : -1
       p.position.copy(p.home)
       if (mesh) mesh.setColorAt(i, _c.set(WEAPONS[p.id].uiColor).multiplyScalar(GLOW))
+      if (away) return
       registerCollisionTarget({
         id: p.targetId,
         kind: 'pickup',
@@ -120,7 +122,7 @@ export default function Pickups({ levelId, ids, gun, pointAt, trackScale }: Pick
       for (const p of pickups) unregisterCollisionTarget(p.targetId)
       if (isE2E) e2ePickups.list = []
     }
-  }, [pickups, runId, trackScale])
+  }, [pickups, runId, trackScale, away])
 
   useFrame(() => {
     const mesh = meshRef.current

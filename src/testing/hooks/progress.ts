@@ -15,7 +15,7 @@ declare module '../e2eHook' {
     leaderboards: () => { boards: Record<string, LeaderboardEntry[]>; lastInitials: string }
     /** Point the results screen's online board at `endpoint` (the smoke stubs it with `page.route`); null turns it off again. */
     onlineBoard: (endpoint: string | null) => void
-    /** The Daily Run: today's UTC key, seed and level, the current run's mode, the saved daily bests and the streak. */
+    /** The Daily Run: today's UTC key, seed and level, the current run's mode (with its house rule), the saved daily bests and the streak. */
     daily: () => {
       dateKey: string
       seed: number

@@ -30,7 +30,7 @@ brought it to 3 (pacing step `--match-ci`, seed 1337: 8% of 60 s, longest gap 1.
 | 18–28 | "Flying Fish!", "Jellyfish Bloom!" over the camelbacks | The same flat blue sea and far specks in every frame (20–28 s); the golden target (12–21 s) is every level's |
 | 28–32 | The corkscrew through the sea arch | The arch is a black silhouette for one frame; 16 shootable and 5 in one circle at 32 s, the run's bunching peak |
 | 35–40 | The second lift, "The Kraken Rises!" | Nothing tells you it is coming; it appears on cue |
-| 40–49 | The Kraken: tentacles surface round the fight run, their sucker pads shot, then the head and its eye | A big thing hovering ahead with weak points to cut, like the Golden Blimp (1) or the Yeti (4); the ride doesn't change. Down in 10.6 s |
+| 40–49 | The Kraken: tentacles surface round the fight run, their sucker pads shot, then the head and its eye | A big thing hovering ahead with weak points to cut, like the Golden Blimp (1) or the Yeti (4); the ride doesn't change. Down in 10.6 s. Since #2422 jellyfish are dragged under beside it: three pairs down the right of the rails from 42 s, the last under the sea (`level3-kraken-company-before-after.jpg`) |
 | 49–53 | After the Kraken sinks: 4.3 s to the end (was 11.3, #1466) | The sea's creatures dive with it (29 still up at the defeat, never met), so the boss win ends the run on the defeat's hold, not a cruise (`RIDE-KIT.md` rule 4) |
 
 The sea never changes from the first frame to the last, and nothing the rider does changes it.

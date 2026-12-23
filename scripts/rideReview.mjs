@@ -16,7 +16,7 @@
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each labelled with its time, track and counts (a red
  *     label: nothing shootable), the first thing to look at;
  *   - `frames/`: the sheet's frames at full size.
- * Options: --level level6 --phone (an upright phone, 390x844) --night (the level's Night Ride, #2329) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
+ * Options: --level level6 --rule <id> (a Daily Run under that house rule, #2417: `DAILY_RULES` in src/levels/dailyRules.ts; the folder ends in the id) --phone (an upright phone, 390x844) --night (the level's Night Ride, #2329) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
  *   --seed 1337 --quality low --no-fire (nothing shot: every enemy stays) --seconds <cap> --url <preview>
  */
 import { execFileSync } from 'node:child_process'
@@ -27,12 +27,14 @@ import { virtualFrames } from './virtualTime.mjs'
 import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary } from '../e2e/pacingMetric.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
-import { REVIEW_DEFAULTS, reviewFolder, reviewSize, reviewVariant, sheetColumns, wrapLabel } from './reviewRun.mjs'
+import { REVIEW_DEFAULTS, reviewFolder, reviewSize, dailyRule, reviewVariant, sheetColumns, wrapLabel } from './reviewRun.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 
 const LEVEL = arg('level', 'level6')
 const SIZE = reviewSize(arg('size'), process.argv.includes('--phone'))
 const VARIANT = reviewVariant(LEVEL, process.argv.includes('--night'))
+/** A Daily Run's house rule (#2417), or none. */
+const RULE = arg('rule') ? await dailyRule(arg('rule')) : null
 const STEP_MS = Number(arg('step', REVIEW_DEFAULTS.stepMs))
 const EVERY_S = Number(arg('every', 2))
 const SEED = Number(arg('seed', REVIEW_DEFAULTS.seed))
@@ -45,7 +47,7 @@ const [WIDTH, HEIGHT] = SIZE.split('x').map(Number)
 /** Fire each loaded Showstopper (#2353) once this many enemies are in its reach; by default the player never does, so the figures stay the gate's. `--showstopper boss`: at the boss's open weak points instead. */
 const SHOWSTOPPER_AT = process.argv.includes('--showstopper') ? 4 : 0
 const BLAST_BOSS = arg('showstopper') === 'boss'
-const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE, VARIANT) + (SHOWSTOPPER_AT ? '-showstopper' : ''))
+const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE, VARIANT) + (RULE ? `-${RULE.id}` : '') + (SHOWSTOPPER_AT ? '-showstopper' : ''))
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
@@ -87,7 +89,8 @@ async function run(browser, url) {
   await settle('the game to boot', 50, () => window.__SC_TEST__?.levels().length > 0 && window.__SC_TEST__.frames >= 3)
   const known = await hook((id) => window.__SC_TEST__.levels().some((l) => l.id === id), LEVEL)
   if (!known) throw new Error(`review: unknown level ${LEVEL}`)
-  await hook(([id, variant]) => window.__SC_TEST__.startLevel(id, undefined, variant), [LEVEL, VARIANT])
+  if (RULE) await hook(([id, rule]) => window.__SC_TEST__.startRuled(id, rule), [LEVEL, RULE])
+  else await hook(([id, variant]) => window.__SC_TEST__.startLevel(id, undefined, variant), [LEVEL, VARIANT])
   // Held at the start while the level's chunk and shaders load (`clip.mjs`), so the run starts with the full timer.
   await hook(() => {
     const t = window.__SC_TEST__
@@ -314,7 +317,7 @@ try {
   // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
   const lost = chainLosses(r.samples.filter((s) => s.t !== null))
   const report = {
-    level: LEVEL, build, seed: SEED, size: SIZE, variant: VARIANT, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
+    level: LEVEL, build, seed: SEED, size: SIZE, variant: VARIANT, rule: RULE?.id ?? null, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
     pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, bossTail: tail, challenge, hits: r.result.hits, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
