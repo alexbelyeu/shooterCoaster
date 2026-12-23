@@ -8,9 +8,10 @@ import {
   keyLabel,
   loadBindings,
   matchesKey,
+  padLabel,
   type Bindings,
 } from './bindings'
-import { bindKey, bindPadButton, padLabel, saveBindings } from './bindingsEdit'
+import { bindKey, bindPadButton, saveBindings } from './bindingsEdit'
 import { PAD } from './gamepadMap.hot'
 
 function memoryStorage(initial?: string) {
@@ -71,6 +72,7 @@ describe('a set saved before the Showstopper (#2353)', () => {
     expect(old(pad)).toEqual({ keys: { ...DEFAULT_BINDINGS.keys, mute: 'x' }, pad: DEFAULT_BINDINGS.pad })
     const taken = old({ ...pad, fire: PAD.RB })
     expect(taken.pad).toEqual({ ...pad, fire: PAD.RB, showstopper: PAD.LT })
+    expect(padLabel(taken.pad.showstopper)).toBe('LT')
     allBound(taken)
   })
 })

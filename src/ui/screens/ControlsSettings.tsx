@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { DEFAULT_BINDINGS, bindings, keyLabel, subscribeBindings, type KeyAction, type PadBindAction } from '@/input/bindings'
-import { bindKey, bindPadButton, isDefault, padLabel, setBindings } from '@/input/bindingsEdit'
+import { DEFAULT_BINDINGS, bindings, keyLabel, padLabel, subscribeBindings, type KeyAction, type PadBindAction } from '@/input/bindings'
+import { bindKey, bindPadButton, isDefault, setBindings } from '@/input/bindingsEdit'
 import { capturePadButton } from '@/input/gamepadInput'
 
 const LABELS: Record<KeyAction | PadBindAction, string> = {
