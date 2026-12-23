@@ -1,7 +1,7 @@
 /**
- * Build-time cuts to three (`vite.config.ts`, #2462): code the game can never run, which tree shaking can't see because
+ * Build-time cuts to three (`vite.config.ts`, #2479): code the game can never run, which tree shaking can't see because
  * it hangs off a runtime value. Throws when three no longer has the text it cuts, so an upgrade fails the build instead
- * of shipping a broken renderer. `threeCuts.test.ts` holds `src/` to what is left.
+ * of shipping a broken renderer. `threeCuts.test.ts` holds `src/` and the model files to what is left.
  */
 
 /**

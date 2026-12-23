@@ -45,8 +45,9 @@ function stripBlockoutNotes(): Plugin {
 // parameters and locals to one letter, which is what a build's shader errors name (scripts/glslMinify.mjs): the
 // game's, and three's, three-stdlib's and drei's, which tag theirs too (drei's Sky, three's PMREM shaders). Three's
 // shader chunks are plain strings: they lose their leading tabs only (#1507), and the programs of materials the game
-// never uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions; the rest lose the branches of the
-// features the game never turns on, and three its WebXR and shadow map code (`cutUnusedThree`, #2462).
+// never uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions; the rest
+// lose the branches of the features the game never turns on, and three its WebXR and shadow map code
+// (`cutUnusedThree`, #2479).
 function minifyGlslPlugin(): Plugin {
   return {
     name: 'minify-glsl',

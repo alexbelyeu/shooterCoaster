@@ -3,12 +3,56 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
 import { UNUSED_SHADER_DEFINES, cutUnusedThree, foldUnusedDefines } from './threeCuts.mjs'
+import { RE_DIRECT_CALL } from '../src/canvas/darkLightSkip'
 
-const src = execSync('git ls-files src', { encoding: 'utf8' })
-  .split('\n')
+const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n')
+const src = files
+  .filter((f) => f.startsWith('src/'))
   .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
   .map((f) => fs.readFileSync(f, 'utf8'))
   .join('\n')
+
+/** The defines each glTF material key turns on through `GLTFLoader`, which sets the material without a line in `src/`. */
+const MODEL_DEFINES: Record<string, string[]> = {
+  normalTexture: ['USE_NORMALMAP', 'USE_NORMALMAP_TANGENTSPACE'],
+  occlusionTexture: ['USE_AOMAP'],
+  metallicRoughnessTexture: ['USE_ROUGHNESSMAP', 'USE_METALNESSMAP'],
+  bumpTexture: ['USE_BUMPMAP'],
+  KHR_materials_clearcoat: ['USE_CLEARCOAT'],
+  clearcoatTexture: ['USE_CLEARCOATMAP'],
+  clearcoatRoughnessTexture: ['USE_CLEARCOAT_ROUGHNESSMAP'],
+  clearcoatNormalTexture: ['USE_CLEARCOAT_NORMALMAP'],
+  KHR_materials_sheen: ['USE_SHEEN'],
+  sheenColorTexture: ['USE_SHEEN_COLORMAP'],
+  sheenRoughnessTexture: ['USE_SHEEN_ROUGHNESSMAP'],
+  KHR_materials_transmission: ['USE_TRANSMISSION'],
+  transmissionTexture: ['USE_TRANSMISSIONMAP'],
+  thicknessTexture: ['USE_THICKNESSMAP'],
+  KHR_materials_dispersion: ['USE_DISPERSION'],
+  KHR_materials_anisotropy: ['USE_ANISOTROPY'],
+  anisotropyTexture: ['USE_ANISOTROPYMAP'],
+  iridescenceTexture: ['USE_IRIDESCENCEMAP'],
+  iridescenceThicknessTexture: ['USE_IRIDESCENCE_THICKNESSMAP'],
+  specularTexture: ['USE_SPECULAR_INTENSITYMAP'],
+  specularColorTexture: ['USE_SPECULAR_COLORMAP'],
+}
+
+/** The JSON of a `.gltf`, or of a `.glb`: its first chunk, after the 12-byte header and the chunk's own length and type. */
+function modelJson(file: Buffer): { materials?: unknown[] } {
+  const glb = file.toString('latin1', 0, 4) === 'glTF'
+  return JSON.parse(glb ? file.toString('utf8', 20, 20 + file.readUInt32LE(12)) : file.toString('utf8'))
+}
+
+/** The keys in a model's materials, at any depth, that turn on a feature the build cuts. */
+function cutKeys(model: { materials?: unknown[] }): string[] {
+  const keys = new Set<string>()
+  JSON.stringify(model.materials ?? [], (key, value) => {
+    keys.add(key)
+    return value
+  })
+  return [...keys].filter((key) => MODEL_DEFINES[key]?.some((define) => define in UNUSED_SHADER_DEFINES))
+}
+
 const three = fs.readFileSync(path.resolve('node_modules/three/build/three.module.js'), 'utf8')
 const cut = cutUnusedThree(three)
 
@@ -45,6 +89,31 @@ describe('three cuts', () => {
     expect(src.match(use)?.[0]).toBeUndefined()
   })
 
+  it.each(files.filter((f) => /\.(glb|gltf)$/i.test(f)))('%s turns on nothing the build cuts', (file) => {
+    const model = modelJson(fs.readFileSync(file))
+    expect(model.materials?.length).toBeGreaterThan(0)
+    expect(cutKeys(model)).toEqual([])
+  })
+
+  it('finds a cut feature in a model, as .gltf or .glb', () => {
+    const json = Buffer.from(
+      JSON.stringify({ materials: [{ normalTexture: { index: 0 }, extensions: { KHR_materials_sheen: {}, KHR_materials_ior: { ior: 1.4 } } }] }),
+    )
+    const header = Buffer.alloc(20)
+    header.write('glTF')
+    header.writeUInt32LE(json.length, 12)
+    for (const file of [json, Buffer.concat([header, json, Buffer.from('binary chunk')])]) {
+      expect(cutKeys(modelJson(file))).toEqual(['normalTexture', 'KHR_materials_sheen'])
+    }
+  })
+
+  it('knows every map GLTFLoader can put on a material', () => {
+    const loader = fs.readFileSync('node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'utf8')
+    const textures = [...loader.matchAll(/assignTexture\( materialParams, '\w+', [\w.]+\.(\w+)/g)].map((m) => m[1])
+    expect(textures.length).toBeGreaterThan(15)
+    expect(textures.filter((t) => !(t in MODEL_DEFINES) && t !== 'baseColorTexture' && t !== 'emissiveTexture')).toEqual([])
+  })
+
   it('src/ never opens a WebXR session', () => {
     expect(src.match(/\.xr\b|navigator\.xr/)?.[0]).toBeUndefined()
   })
@@ -66,6 +135,13 @@ describe('three cuts', () => {
     }
     expect(shorter).toBeGreaterThan(40)
     expect(three.length - cut.length).toBeGreaterThan(60_000)
+  })
+
+  it("keeps the light loops the game's dark-light skip patches (src/canvas/darkLightSkip.ts, silent when they are gone)", () => {
+    const loops = shaders(cut).get('lights_fragment_begin')!
+    expect(loops.split(RE_DIRECT_CALL)).toHaveLength(4)
+    expect(loops).toContain('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )')
+    expect(loops).toContain('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )')
   })
 
   it('folds a condition it can settle and keeps one that turns on something else', () => {
