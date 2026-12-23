@@ -77,10 +77,10 @@ export function flickerGate(budget, problems) {
 }
 
 /**
- * Spikes on a run's `__SC_TEST__.sceneLuma()` probes, one counted every `step` of level time, so the review's 0.1 s steps meet the gate's frames.
+ * A run's `__SC_TEST__.sceneLuma()` probes decoded, one every `step` of level time.
  * @param {{ t: number, luma: string }[]} probes in time order ('' before the first draw)
  */
-export function sceneFlicker(probes, step = FLICKER_STEP_S) {
+export function probesEvery(probes, step) {
   const kept = []
   let next = -Infinity
   for (const p of probes) {
@@ -88,7 +88,12 @@ export function sceneFlicker(probes, step = FLICKER_STEP_S) {
     kept.push({ t: p.t, ...FLICKER_PROBE, luma: Buffer.from(p.luma, 'base64') })
     next = p.t + step
   }
-  return flickerSpikes(kept)
+  return kept
+}
+
+/** Spikes on `sceneLuma()` probes, one counted every `step` of level time, so the review's 0.1 s steps meet the gate's frames. */
+export function sceneFlicker(probes, step = FLICKER_STEP_S) {
+  return flickerSpikes(probesEvery(probes, step))
 }
 
 /** The pacing step's and the review's line: `level8 flicker: worst 27 / ceiling 9 — over (bottom 5/8, first at 12.5 s)`. */
