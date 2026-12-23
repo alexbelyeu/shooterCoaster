@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, paintedPolygon, pose, vec } from '@/levels/environments/shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import type { Prop, Shaft, VineGate } from './jungleLayout'
+import type { Shaft, VineGate } from './jungleLayout'
 import type { StranglerFig } from './stranglerFig'
 import { CLIFF } from './config'
 import { withFronds, wrapNormals } from './foliageGeometry'
