@@ -239,10 +239,9 @@ export const ROC_BOLT = { score: 20, max: 14, radius: 60 } as const
 
 /**
  * Sky Harbour's finale (#1174, the Kite Fortress since #1755): the two storm lanterns on its wing sails, then its storm
- * core, each shut while its sails shudder (`gemsShut`, #1059). Hp for a fight of 12 s or more at the pacing step's
- * `PLAYER_HITS_PER_SECOND`, done before the run's 60 s at 2 hits a second (#2105): the core outlasts its first open
- * beat (4.5 s) at 3 hits a second, and light lanterns open it in time for the slower player, who spends hits on the
- * raiders still in the sky as the fight starts.
+ * core. The lanterns are lit one at a time, shut in the gusts that throw it wide (`flyManoeuvre`, #2361). Hp for a fight of
+ * ~12 s at the pacing step's `PLAYER_HITS_PER_SECOND`, done before the run's 60 s at 2 hits a second (#2105): a lantern
+ * lasts long enough to see the swoop that brings it, and the core the climb, the stall and the hang.
  */
 export const STORM_ROC: BossSpec = {
   name: 'The Kite Fortress',
