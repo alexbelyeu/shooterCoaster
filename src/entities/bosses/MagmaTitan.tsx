@@ -25,7 +25,7 @@ import {
   TITAN_HEART_SHUT_GEO, TITAN_LEG_GEO, TITAN_OBSIDIAN_MAT, TITAN_OPEN_MAT, TITAN_OPEN_PAINT, TITAN_SHUT_MAT, TITAN_VENT_GEO,
 } from './titanAssets'
 import { firstSlot, pickPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
-import { approachAngle, flatForward, needsRelocate } from './bossAim.hot'
+import { approachAngle, flatForward, needsRelocate, type RelocateConfig } from './bossAim.hot'
 import { smooth, windowAmount } from './bossCycle.hot'
 import {
   TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_PERCH, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse, pickRiverSpot,
@@ -106,6 +106,13 @@ function lavaBurst(x: number, y: number, z: number, trauma?: readonly [number, n
 
 function perchAhead(perch: Perch, input: PerchInput) {
   if (!pickPerch(perch, input, TITAN_PERCH)) firstSlot(perch, input, TITAN_PERCH)
+}
+
+/** `needsRelocate` for a spot against where the rider looks now (`locateRider`). */
+function outOfPlace(bounds: RelocateConfig, holdAge: number, spot: Point2) {
+  const dx = spot.x - _cam.x
+  const dz = spot.z - _cam.z
+  return needsRelocate(bounds, holdAge, dx * _view.x + dz * _view.z, dz * _view.x - dx * _view.z)
 }
 
 function throwCompany(event: string, root: THREE.Object3D, extra = 0) {
@@ -231,17 +238,6 @@ export default function MagmaTitan(props: BossProps) {
     sim.spot.z = sim.perch.z
   }, [sim, input])
 
-  /** Whether a spot is ahead of where the rider looks now, within `RESURFACE_VIEW`. */
-  const inRiderView = useCallback(
-    (x: number, z: number) => {
-      const dx = x - _cam.x
-      const dz = z - _cam.z
-      const ahead = dx * _view.x + dz * _view.z
-      return !needsRelocate(RESURFACE_VIEW, 0, ahead, dz * _view.x - dx * _view.z)
-    },
-    [],
-  )
-
   // The tell: the lava heaving where it will climb out (the final eruption is `MAGMA_TITAN.tell.event`).
   const tell = useCallback(
     (dt: number) => {
@@ -266,7 +262,7 @@ export default function MagmaTitan(props: BossProps) {
       // climbs out of a river ahead of the new view, at once while it is still climbing out, else once it has been
       // out of view for `RESURFACE_AWAY_S`.
       const risen = age - sim.riseFrom >= sim.riseS
-      const away = sim.placed && fighting && !inRiderView(sim.pos.x, sim.pos.z)
+      const away = sim.placed && fighting && outOfPlace(RESURFACE_VIEW, 0, sim.pos)
       sim.awayFor = away ? sim.awayFor + dt : 0
       const resurface = away && (!risen || sim.awayFor >= RESURFACE_AWAY_S)
       if (!sim.placed || resurface) {
@@ -301,13 +297,9 @@ export default function MagmaTitan(props: BossProps) {
 
       // Wades after the rider between beats, once it has climbed out.
       if (fighting && sim.placed && !sim.wading && risen && open === 0) {
-        const dx = sim.pos.x - _cam.x
-        const dz = sim.pos.z - _cam.z
         // Judged and re-picked against where the rider looks now, like `pickSpot`: an eased heading still lagged the
         // turntable's turn 3 s on and sent it wading over the rider's shoulder, out of the frame (#937).
-        const ahead = dx * _view.x + dz * _view.z
-        const side = dz * _view.x - dx * _view.z
-        if (needsRelocate(TITAN_WADE, age - sim.holdStart, ahead, side)) {
+        if (outOfPlace(TITAN_WADE, age - sim.holdStart, sim.pos)) {
           perchAhead(sim.perch, input)
           sim.wading = true
         }
@@ -349,7 +341,7 @@ export default function MagmaTitan(props: BossProps) {
         if (leg) leg.rotation.x = Math.sin(stride + i * Math.PI) * 0.35 * walking
       }
     },
-    [pickSpot, inRiderView, groundFn, sim, input],
+    [pickSpot, groundFn, sim, input],
   )
 
   /**
