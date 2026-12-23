@@ -117,8 +117,9 @@ function jellyColumn(side: number, ahead = 200, up = 24, count = 3, formationSpr
   return { ...jellyfishLine(count, formationSpread), formation: 'column', formationOrigin: { ahead, side, up } }
 }
 
-/** Jellyfish by the rails through level 3's corkscrew (#2465). */
+/** Jellyfish and flying fish by the rails through level 3's corkscrew (#2465). */
 const ROLL_JELLIES = jellyColumn(40, 300, 10, 2, 4)
+const ROLL_FISH = { formationOrigin: { ahead: 450, side: 40, up: 0 } }
 
 /**
  * Level 3's sharks (#1059, #1186): a line of a few across the view round the glass tunnel, alternate lines on either side
@@ -339,10 +340,10 @@ const LEVELS: LevelConfig[] = [
     description: 'The Kraken wants you',
     order: 3,
     biome: 'ocean',
-    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4320 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 6110
+    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4128 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 5954
     // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-    maxScore: 45 * 24 * 4 + 34 * 25 + 20 * 12 + 5 * 60 + 400,
+    maxScore: 43 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -360,21 +361,20 @@ const LEVELS: LevelConfig[] = [
         // Jelly lines of three, each jelly worth 24 (a line pays what a line of four did, `scoreBand.ts`), and fish lines
         // spread 5 (#2171): at 3 hits a second the rider pops a jelly a second, so lines of five dived unshot and a line's
         // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
-        // Through the arch and the corkscrew (27-38 s) they hang in columns by the rails ahead, the middle of the view whichever way
-        // up the car is, and the last fish leap there too (#2465): lines off to the side had rolled out of view. The last pair comes at
-        // 35 s; a jelly left charging beside the Kraken draws three of the shots it needs before its eye leaves the view (~52 s).
+        // Through the arch and the corkscrew (27-38 s) jellies hang by the rails ahead, the middle of the view whichever way up the car
+        // is, and fish close it at 35 s: a jelly left charging then draws the shots the Kraken needs before its eye leaves the view (~52 s).
         // Fish with the first jellies, out in front of the station: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
         { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), formationOrigin: { ahead: 450, side: 0, up: 0 }, formationSpread: 2 }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), FISH_SHOAL,
         jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
         jellyfishLine(3, 8), shoal(3, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, { ...ROLL_JELLIES, weight: 1 }, shoal(4),
-        { ...jellyColumn(-40, 300, 10, 3, 4), weight: 2.7 }, { ...ROLL_JELLIES, weight: 1.3 }, { ...flyingFish(4, 14.5), formationOrigin: { ahead: 450, side: 40, up: 0 } },
+        { ...jellyColumn(-40, 300, 10, 3, 4), weight: 2.7 }, { ...ROLL_JELLIES, weight: 1.3 }, { ...flyingFish(4, 14.5), ...ROLL_FISH },
       ],
       boss: 'kraken',
       bossAt: 38,
       // Two pairs over the sea, then one under it, below the rails as they climb out, where the rider looks from 47 s to 50 s.
-    }), [[35], ROLL_JELLIES], [[41, 44], jellyColumn(50, 400, 10, 2, 4)], [[45], jellyColumn(50, 340, -44, 2, 1)]),
+    }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41, 44], jellyColumn(50, 400, 10, 2, 4)], [[45], jellyColumn(50, 340, -44, 2, 1)]),
     starThresholds: STAR_SHARES,
     environment: { hasWater: true },
     mechanics: {

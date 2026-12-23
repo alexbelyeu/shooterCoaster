@@ -135,10 +135,7 @@ export function flashIntensity(age: number, peak: number): number {
 /** The widest an unlit burst piece's side is drawn, as a share of the frame's longer side: a cube's corners then span 6%. */
 export const NEAR_PIECE_SHARE = 0.035
 
-/**
- * The largest an unlit piece may be `depth` in front of the camera (#2465: a jellyfish popped beside the car threw slabs over
- * a third of the view); 0 at the lens and behind it. `zoom` is the smaller focal term of the camera's projection matrix.
- */
+/** The largest an unlit piece may be `depth` in front of the camera; `zoom` is the smaller focal term of its projection matrix. */
 export function nearSizeCap(depth: number, zoom: number): number {
   return Math.max(0, (2 * NEAR_PIECE_SHARE * depth) / zoom)
 }
