@@ -13,7 +13,7 @@ const DOM_TAGS = new Set(
     'section small span strong style svg text textarea ul').split(' '),
 )
 
-/** What the drei components the game imports render (Sky, PerspectiveCamera, Float). */
+/** What the drei components the game imports render (PerspectiveCamera, Float). */
 const LIBRARY_TAGS = ['group', 'perspectiveCamera']
 
 function jsxTags(): Set<string> {

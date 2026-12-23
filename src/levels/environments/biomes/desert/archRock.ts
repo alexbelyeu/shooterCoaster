@@ -6,6 +6,7 @@ import {
   ARCH_PILLAR_RADIUS,
   ARCH_RADIUS,
 } from '../../landmarkDimensions'
+import { pose } from '../../shared/paintedParts'
 import { capRing, HARD, pushBlock, SOFT, stitchRings, toGeometry } from './mesaRock'
 
 // A rock arch as the mesas' sandstone (#2145): two banded pillars under a half ring cut through the same strata, and two
@@ -70,16 +71,9 @@ export function buildArchRock(): THREE.BufferGeometry {
   stitchRings(idx, span, SPAN_ROWS + 1, SIDES)
 
   // Fallen blocks either side of the span
-  const block = new THREE.IcosahedronGeometry(1, 0)
-  const m = new THREE.Matrix4()
-  const q = new THREE.Quaternion()
-  const e = new THREE.Euler()
-  const v = new THREE.Vector3()
-  const s = new THREE.Vector3()
   for (const side of [-1, 1]) {
-    m.compose(v.set(side * ARCH_RADIUS * 0.6, 12, side * 20), q.setFromEuler(e.set(rng(), rng() * 6, rng())), s.set(17, 12, 15))
-    pushBlock(pos, col, idx, block, m, c.copy(SOFT).lerp(HARD, 0.2 + rng() * 0.5))
+    const m = pose([side * ARCH_RADIUS * 0.6, 12, side * 20], [rng(), rng() * 6, rng()], [17, 12, 15])
+    pushBlock(pos, col, idx, m, c.copy(SOFT).lerp(HARD, 0.2 + rng() * 0.5))
   }
-  block.dispose()
   return toGeometry(pos, col, idx)
 }

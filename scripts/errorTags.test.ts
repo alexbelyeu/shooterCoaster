@@ -44,10 +44,16 @@ describe('shortThreeErrors', () => {
     expect(shortThreeErrors(`console.error( 'THREE.WebGLState: Invalid blending: ', blending );`)).toBe(`console.error('THREE.WebGLState:');`)
   })
 
+  it('keeps the throw of a thrown one', () => {
+    expect(shortThreeErrors(`throw new Error( 'THREE.Matrix4.makePerspective(): Invalid coordinate system: ' + coordinateSystem );`))
+      .toBe(`throw new Error('THREE.Matrix4.makePerspective():');`)
+  })
+
   it('leaves what a player\'s machine can cause', () => {
     for (const code of [
       `console.error( 'THREE.WebGLRenderer: A WebGL context could not be created. Reason: ' + why );`,
       `console.error( 'THREE.WebGLProgram: Shader Error ' + gl.getError() );`,
+      `throw new Error( 'THREE.WebGLRenderer: WebGL 1 is not supported since r163.' );`,
     ]) expect(shortThreeErrors(code)).toBe(code)
   })
 })
