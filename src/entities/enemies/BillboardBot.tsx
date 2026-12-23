@@ -1,5 +1,4 @@
 import { useCallback, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
@@ -8,6 +7,7 @@ import { useEnemyRandom } from './enemyRandom'
 import { WADDLE_RATE } from './billboardBotMotion'
 import { BOT_FLEET, BOT_GEO, BOT_HEIGHT, BOT_MAT } from './cityEnemyAssets'
 import { STREET_DROP } from './slipAway.hot'
+import { useFaceRider } from './useFaceRider'
 import { useFleetSeat } from './useFleetSeat'
 import { useSlipAway } from './useSlipAway'
 import { streetAxis } from '@/levels/environments/biomes/city/cityLayout'
@@ -28,7 +28,6 @@ export default function BillboardBot(props: EnemyProps) {
     marchPhase: rng() * Math.PI * 2,
   }))
   const modelRef = useRef<THREE.Group>(null)
-  const camera = useThree((s) => s.camera)
   const axis = streetAxis(props.spawnPosition.x, props.spawnPosition.z)
   const drop = useSlipAway(STREET_DROP)
   const { rebuilt } = props
@@ -60,11 +59,7 @@ export default function BillboardBot(props: EnemyProps) {
     if (at) callRepair(at.x, ground, at.z, gameTime())
   }, [ground])
 
-  useFrame(() => {
-    const model = modelRef.current
-    if (!model?.parent) return
-    model.rotation.y = Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
-  })
+  useFaceRider(modelRef)
   const meshRef = useFleetSeat(BOT_FLEET)
 
   return (

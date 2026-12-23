@@ -107,6 +107,11 @@ console.log(`Startup JS: ${startupKb.toFixed(0)} KB gz, ${startupGz} B (budget $
 console.log(`Total JS: ${totalKb.toFixed(0)} KB gz, ${totalGz} B, without the e2e hook and theme options (budget ${budgets.jsTotalGzipKB} KB); largest chunk ${largestKb.toFixed(0)} KB gz (budget ${budgets.jsLargestChunkGzipKB} KB)`)
 
 let ok = true
+// The smoke's chunk routes (chunkRetry, the slow-chunk check) and the budgets find the level core by its name; rollup's folding once named it `waterfall-` (#2396, vite.config.ts pins it).
+if (!chunkFiles.some((f) => /^LevelScene-[^/]*\.js$/.test(path.basename(f)))) {
+  console.error('FAIL: no LevelScene-*.js chunk: the level core lost its name (vite.config.ts chunkFileNames), so the smoke\'s chunk routes never match it')
+  ok = false
+}
 for (const failure of perChunk.failures) {
   console.error(`FAIL: ${failure}`)
   ok = false
