@@ -1,0 +1,3 @@
+- `src/effects/`: a score popup stops its climb under the Barker's board and the boss bar (`hitPopupPlace.ts` `popupClimb`, pinned by `hitPopupPlace.test.ts`); `ScorePopups` reads where they hang (`.hud-barker`, `.hud-boss`) once per batch of popups (#2362).
+- `src/ui/`: the leaderboard row being signed hangs its stars over the score (`.results-board li:has(button)`), and up to 480 px wide the combo meter's word sits under its multiplier, clear of the sound button (#2362).
+- `e2e/`: `entryRowProblems` (level 1's `results` step, five viewports, a five-figure score) and `longChainProblems` (the `mobile` step, a chain of 138 with the longest words, 390 and 360 px wide) measure that the boxes don't touch (#2362).
