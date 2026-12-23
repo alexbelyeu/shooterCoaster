@@ -2062,6 +2062,7 @@ canvas {
   margin-top: 0.35rem;
   font-size: 1.15rem;
   text-align: center;
+  text-wrap: balance;
 }
 
 .results-badge {
@@ -3799,6 +3800,24 @@ canvas {
 
 .countdown-step--go {
   font-size: clamp(4rem, min(16vw, 26vh), 7.5rem);
+}
+
+/* The Daily Run's house rule, over the tour and clear of the countdown's letters in the middle. */
+.house-rule.fair-showcard {
+  position: fixed;
+  top: max(12vh, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  z-index: 50;
+  width: max-content;
+  max-width: min(34rem, calc(100vw - 32px));
+  font-size: clamp(1.05rem, 2.6vw, 1.5rem);
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+  pointer-events: none;
 }
 
 /* The run's loading screen (#674): the track is painted like the HUD's bars, a tar edge round a well filled with gold leaf. */

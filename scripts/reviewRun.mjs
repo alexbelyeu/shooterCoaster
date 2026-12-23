@@ -1,7 +1,10 @@
 /** Pure rules of the ride review (`rideReview.mjs`) and its table (`reviewTable.mjs`): what a review rides at, where it writes, its sheet's labels. */
+import { fileURLToPath } from 'node:url'
 import { PLAYER_HITS_PER_SECOND } from '../e2e/pacingMetric.mjs'
 import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
 import { STEP_LEVELS } from '../e2e/shards.mjs'
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
 export const DESKTOP_SIZE = '960x540'
 /** The levels with a Night Ride: the nightly `night` step's. */
@@ -14,6 +17,19 @@ export function reviewSize(size, phone) {
   const wanted = phone ? PHONE_SIZE : (size ?? DESKTOP_SIZE)
   if (!/^[1-9]\d*x[1-9]\d*$/.test(wanted)) throw new Error(`--size ${wanted}: want <width>x<height>`)
   return wanted
+}
+
+/** A house rule of the Daily Run (#2417) by its id, read from `src/levels/dailyRules.ts`. */
+export async function dailyRule(id) {
+  const { build } = await import('esbuild')
+  const { outputFiles } = await build({
+    stdin: { contents: "export { DAILY_RULES } from '@/levels/dailyRules'", resolveDir: ROOT, loader: 'ts' },
+    bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': `${ROOT}src` }, logLevel: 'error',
+  })
+  const { DAILY_RULES } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`)
+  const rule = DAILY_RULES.find((r) => r.id === id)
+  if (!rule) throw new Error(`--rule ${id}: want one of ${DAILY_RULES.map((r) => r.id).join(', ')}`)
+  return rule
 }
 
 /** The ride variant a review plays, from its `--night` flag. */

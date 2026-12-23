@@ -50,7 +50,7 @@ export interface StartRunOptions {
   mode?: RunMode
   replay?: boolean
   from?: RunFrom
-  /** A campaign run's Night Ride (#829); a daily is always by day. */
+  /** A campaign run's Night Ride (#829); a daily's comes from its house rule. */
   variant?: RideVariant
 }
 
@@ -86,7 +86,7 @@ interface GameState {
   runId: number
   runMode: RunMode
   runFrom: RunFrom
-  /** Day, or the level's Night Ride (#829): set by every `startRun` (day unless asked), kept by a restart. */
+  /** Day, or the level's Night Ride (#829): set by every `startRun` (day unless asked, or a daily's house rule), kept by a restart. */
   runVariant: RideVariant
   /** Level time the run's ride and timer start at: 0, or a Boss Rush stage's start a few seconds before its boss. */
   runStartAt: number
@@ -269,13 +269,16 @@ export function freeFrames(frames: readonly { width: number; height: number }[])
 
 const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
 
-type Chain = Pick<GameState, 'combo' | 'bestCombo' | 'showstopper'>
+type Chain = Pick<GameState, 'combo' | 'bestCombo' | 'showstopper' | 'runMode'>
+
+/** A Daily Run's house rule (#2417). */
+export const houseRule = (mode: RunMode) => (mode.mode === 'daily' ? mode.rule : undefined)
 
 /** The chain one more link long (or restarted, if it lapsed), the best chain of the run, and the Showstopper it holds or loads. */
-function chained({ combo: { count, lastKillTime }, bestCombo, showstopper }: Chain): Chain {
+function chained({ combo: { count, lastKillTime }, bestCombo, showstopper, runMode }: Chain): Partial<Chain> {
   const now = comboTime()
   const next = comboExpired(count, lastKillTime, now) ? 1 : count + 1
-  return { bestCombo: Math.max(bestCombo, next), showstopper: showstopper || loadsShowstopper(count, next), combo: { count: next, multiplier: comboMultiplier(next), lastKillTime: now } }
+  return { bestCombo: Math.max(bestCombo, next), showstopper: showstopper || loadsShowstopper(count, next, houseRule(runMode)?.showstopperEvery), combo: { count: next, multiplier: comboMultiplier(next), lastKillTime: now } }
 }
 
 function callMilestone(from: number, to: number) {
@@ -391,6 +394,7 @@ export const useGameStore = create<GameState>()(
       startRun: (levelId, { seed, mode = CAMPAIGN, replay = false, from = 'select', variant = 'day' } = {}) => {
         markStartup('runStart')
         const fallback = mode.mode === 'daily' ? dailySeed(mode.dateKey) : Date.now()
+        const rule = houseRule(mode)
         const s = get()
         // A new level isn't warmed up yet: the outgoing level's `sceneReady` must not end its loading screen (#597).
         const warm = levelId === s.currentLevel && s.sceneReady
@@ -406,11 +410,12 @@ export const useGameStore = create<GameState>()(
         set({
           ...FRESH_RUN,
           score: mode.mode === 'grandTour' ? mode.score : 0,
+          weapon: rule?.gun ? { id: rule.gun, until: Infinity } : NO_PICKUP,
           currentLevel: levelId,
           runSeed: (seed ?? urlSeed() ?? fallback) >>> 0,
           runMode: mode,
           runFrom: from,
-          runVariant: mode.mode === 'campaign' ? variant : 'day',
+          runVariant: mode.mode === 'campaign' ? variant : (rule?.variant ?? 'day'),
           runStartAt: mode.mode === 'bossRush' ? (rushStages(getAllLevels())[mode.stage]?.startAt ?? 0) : 0,
           lastLevel: mode.mode === 'campaign' ? levelId : s.lastLevel,
           runId: s.runId + 1,

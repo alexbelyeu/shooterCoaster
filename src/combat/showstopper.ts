@@ -7,7 +7,7 @@ import type { CollisionTarget } from './CollisionManager'
 /** Emitted before the blast's hits, which its sound folds in. */
 export const SHOWSTOPPER_FIRED_EVENT = 'showstopper:fired'
 
-/** The first load comes with the first milestone's call (`comboMilestones.ts`), then one more every `EVERY` links. */
+/** The first load comes with the first milestone's call (`comboMilestones.ts`), then one more every `EVERY` links (a daily house rule can shorten it, #2417). */
 const FIRST = 25
 const EVERY = 50
 /** The blast's radius in half screen heights: a third of the screen's height across. */
@@ -17,9 +17,9 @@ export const BOSS_HITS = 4
 /** More hits than any armour takes (a charging jelly, a fed golem, a thunderhead). */
 const KILL_HITS = 12
 
-/** Whether a chain growing from `from` to `to` links loads one: at 25, 75, 125 and on. */
-export function loadsShowstopper(from: number, to: number): boolean {
-  const loads = (n: number) => Math.floor((n - FIRST) / EVERY)
+/** Whether a chain growing from `from` to `to` links loads one: at 25, 75, 125 and on by default. */
+export function loadsShowstopper(from: number, to: number, every = EVERY): boolean {
+  const loads = (n: number) => Math.floor((n - FIRST) / every)
   return to >= FIRST && loads(to) > loads(from)
 }
 

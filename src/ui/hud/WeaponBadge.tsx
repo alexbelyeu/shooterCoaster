@@ -6,35 +6,7 @@ import { WEAPONS, pickupRemaining, type PickupWeaponId } from '@/combat/weapons/
 const RING_R = 22
 const RING_C = 2 * Math.PI * RING_R
 
-function WeaponIcon({ id }: { id: PickupWeaponId }) {
-  const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round' as const }
-  switch (id) {
-    case 'spread':
-      return (
-        <g {...common}>
-          <path d="M12 20 L12 5 M12 20 L5 7 M12 20 L19 7" />
-        </g>
-      )
-    case 'rapid':
-      return (
-        <g {...common} strokeLinejoin="round">
-          <path d="M6 18 L12 12 L6 6 M12 18 L18 12 L12 6" />
-        </g>
-      )
-    case 'piercing':
-      return (
-        <g {...common} strokeLinejoin="round">
-          <circle cx="9" cy="12" r="3.2" strokeWidth={1.8} />
-          <circle cx="16" cy="12" r="3.2" strokeWidth={1.8} />
-          <path d="M2 12 L22 12 M18.5 8.5 L22 12 L18.5 15.5" />
-        </g>
-      )
-    default:
-      return <path {...common} d={WEAPONS[id].icon} />
-  }
-}
-
-/** The pickup gun (#185) beside the combo meter; its ring drains on the game clock, so a pause holds it. */
+/** The pickup gun (#185) beside the combo meter; its ring drains on the game clock, so a pause holds it, and stays full for a daily's house gun (#2417). */
 export default function WeaponBadge() {
   const weapon = useGameStore((s) => s.weapon)
   const [shown, setShown] = useState<PickupWeaponId | null>(null)
@@ -56,6 +28,7 @@ export default function WeaponBadge() {
         setLive(false)
         return
       }
+      if (weapon.until === Infinity) return
       raf = requestAnimationFrame(draw)
     }
     draw()
@@ -74,7 +47,7 @@ export default function WeaponBadge() {
         </svg>
         {shown && (
           <svg className="hud-weapon-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-            <WeaponIcon id={shown} />
+            <path d={WEAPONS[shown].icon} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}
       </div>

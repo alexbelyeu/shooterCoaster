@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
+import { houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { runNextStar } from '@/levels/scoring'
 import { sfx } from '@/audio/sfx'
@@ -111,6 +111,7 @@ export default function ResultsScreen() {
   const done = stage >= STAGE.done
 
   const daily = run.mode.mode === 'daily'
+  const rule = houseRule(run.mode)
   const moment = useMemo(() => runMoment({ ...run, stars, daily }, (n) => fmt.format(n)), [run, stars, daily])
   const momentShown = moment !== null && stage >= STAGE.stats
   /** No Next Level after a daily: it is one run, not a step in the campaign. */
@@ -305,11 +306,11 @@ export default function ResultsScreen() {
         <FairBoard className="results-panel" shadowClassName="results-panel-shadow fair-arrive" role="region" aria-labelledby="results-title">
           <div className="results-main">
             {daily && <p className="results-badge fair-showcard">Daily Run</p>}
-            {run.variant === 'night' && <p className="results-badge fair-showcard">Night Ride</p>}
+            {run.variant === 'night' && !daily && <p className="results-badge fair-showcard">Night Ride</p>}
             <h2 id="results-title" className="fair-title">
               {config.name}
             </h2>
-            <p className="results-message">{config.message}</p>
+            <p className="results-message">{rule ? `House rule: ${rule.line}` : config.message}</p>
 
             <div className={`results-score${record && !moment ? ' has-record' : ''}`}>
               <ResultsMarquee score={run.score} stars={stars} counting={counting} lit={stage >= STAGE.star} chase={chase} done={done} />
