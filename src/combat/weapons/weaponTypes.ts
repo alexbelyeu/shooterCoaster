@@ -2,19 +2,23 @@
 
 export type SharedGunId = 'spread' | 'rapid' | 'piercing'
 /** One world's own prize gun (#2411), named by its `World.gun`. */
-export type WorldGunId = 'confetti' | 'harpoon' | 'liveWire'
+export type WorldGunId =
+  | 'confetti' | 'sidewinder' | 'harpoon' | 'snowball' | 'wildfire' | 'chalkLine' | 'liveWire' | 'twinFang' | 'skyrocket' | 'canary'
 export type PickupWeaponId = SharedGunId | WorldGunId
 export type WeaponId = 'blaster' | PickupWeaponId
 
 /**
  * What a world's gun does past the target its bullet meets (#2411). A `line` goes on through everything (`pierce`), taking
  * one boss weak point at most. The others also hit up to `targets` more, each within `reach` (half screen heights, edge to
- * edge): a `burst` measures from the first target, a `chain` from the last one it jumped to (`splash.hot.ts`).
+ * edge): a `burst` measures from the first target, a `chain` from the last one it jumped to; a `row` is a burst that takes only
+ * what is level with the first target, a `column` only what is above or below it (`splash.hot.ts`).
  */
 export interface Shot {
-  kind: 'line' | 'burst' | 'chain'
+  kind: 'line' | 'burst' | 'chain' | 'row' | 'column'
   reach?: number
   targets?: number
+  /** An ice statue (Flash Freeze) is one more target on its way: it shatters and the shot goes on. */
+  ice?: true
 }
 
 export interface WeaponType {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
@@ -13,6 +13,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
+import { useDispose } from '@/levels/environments/shared/useDispose'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
@@ -215,7 +216,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       crystalColors: crystals.map((c, i) => (i % real === layout.singing ? singing : c.violet ? violet : cyan)),
       lantern,
       lanternMat: lanternMaterial(uShift),
-      lanternMatrices: [...layout.lanterns, ...layout.shift.map((l) => l.at)].map(([x, y, z]) => new THREE.Matrix4().makeTranslation(x, y, z)),
+      lanternMatrices: [...layout.lanterns, ...layout.shift.map((l) => l.at)].map(([x, y, z]) => yawScaleMatrix({ x, y, z }, 0)),
       lake: new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(LAKE.rx, 1, LAKE.rz).translate(LAKE.x, LAKE_SURFACE.y, LAKE.z),
       lakeMat: lakeSurfaceMaterial(uTime),
       points: minePoints(layout, warm),
@@ -231,8 +232,8 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
         [
           wheelGeometry(),
           [
-            new THREE.Matrix4().makeTranslation(HEADFRAME.x, HEADFRAME.y, HEADFRAME.z),
-            ...layout.pulleys.map(([x, y, z]) => new THREE.Matrix4().makeScale(PULLEY_SCALE, PULLEY_SCALE, PULLEY_SCALE).setPosition(x, y, z)),
+            yawScaleMatrix(HEADFRAME, 0),
+            ...layout.pulleys.map(([x, y, z]) => yawScaleMatrix({ x, y, z }, 0, PULLEY_SCALE)),
           ],
         ],
       ]),
@@ -240,13 +241,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     }
   }, [layout])
 
-  useEffect(
-    () => () => {
-      // Every geometry, material and texture here, and nothing else, has a `dispose`
-      for (const a of Object.values(assets)) (a as { dispose?: () => void }).dispose?.()
-    },
-    [assets],
-  )
+  useDispose(assets)
 
   const clock = useRef({ ridden: -1, stamp: { source: STAMP_CLOCK.none, offset: 0, bars: 0, bar: -1 } as StampClock })
 

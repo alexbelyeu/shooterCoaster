@@ -241,6 +241,11 @@ across the hall all counted. These rules come from that playtest; each says how 
    view, the blaster's touch snap), so one sweep never clears a wave; and its boss takes at least `bossSecondsMin` (12 s)
    to beat. The kill share (enemies killed over enemies that came into play) is reported beside them: an enemy that
    escapes is part of the challenge.
+10. **The picture keeps changing** (reported by the review, not gated, #2418): `same picture longest:` is the longest stretch in
+   which every frame has the same composition, `same picture longest in the boss fight:` the same for the fight, and beside
+   them stands the share of the fight with at most one thing to shoot. A long one is a climb into empty sky or a boss hanging
+   in one place: look at those seconds on the sheet. It judges the whole frame, not the boss alone: one who moves about before a
+   backdrop that holds still counts as the same picture.
 
 **Every PR that changes a ride, its waves, a boss or a level's effects runs the ride review and posts it**:
 `npm run build && npm run review -- --level <id>` (`scripts/rideReview.mjs`, about 3 minutes in a cloud session) writes

@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { Color } from 'three'
-import { gun as liveWire } from '@/levels/environments/biomes/city/gun'
-import { gun as harpoon } from '@/levels/environments/biomes/ocean/gun'
-import { gun as confetti } from '@/levels/environments/biomes/themePark/gun'
+import { WORLD_GUNS as GUNS_BY_WORLD } from '@/testing/worldGuns'
 import {
   MAX_PIERCE, NO_PICKUP, PICKUP_WEAPONS, WEAPONS, activeWeapon, applyPickup, fanAngles, pickupRemaining,
   type PickupWeaponId,
 } from './weaponTypes'
 import { addWorldGun } from './worldGun'
 
-const GUNS = [confetti, harpoon, liveWire]
+const GUNS = Object.values(GUNS_BY_WORLD)
 GUNS.forEach(addWorldGun)
 const WORLD_GUNS = GUNS.map((g) => g.id)
 
@@ -24,14 +22,20 @@ describe('weapon table', () => {
     for (const id of [...PICKUP_WEAPONS, ...WORLD_GUNS]) expect(WEAPONS[id].duration).toBe(10)
   })
 
-  it("a world's gun fires as fast as the blaster and glows in a colour of its own (#2411)", () => {
+  it('every world has a gun of its own, and no two play the same (#2425)', () => {
+    expect(new Set(WORLD_GUNS).size).toBe(10)
+    expect(new Set(GUNS.map((g) => g.label)).size).toBe(10)
+    expect(new Set(WORLD_GUNS.map((id) => JSON.stringify([WEAPONS[id].shot, WEAPONS[id].pierce, WEAPONS[id].hitWidth]))).size).toBe(10)
+  })
+
+  it("a world's gun fires as fast as the blaster, in a colour no other ring of its ride has (#2411)", () => {
     const hue = (id: PickupWeaponId) => new Color(WEAPONS[id].uiColor).getHSL({ h: 0, s: 0, l: 0 }).h * 360
     for (const id of WORLD_GUNS) {
       expect(WEAPONS[id].fireIntervalMs).toBe(WEAPONS.blaster.fireIntervalMs)
       expect(WEAPONS[id].spread.count).toBe(1)
-      for (const other of [...PICKUP_WEAPONS, ...WORLD_GUNS]) {
+      for (const other of PICKUP_WEAPONS) {
         const apart = Math.abs(hue(id) - hue(other))
-        if (other !== id) expect(Math.min(apart, 360 - apart), `${id} / ${other}`).toBeGreaterThan(30)
+        expect(Math.min(apart, 360 - apart), `${id} / ${other}`).toBeGreaterThan(30)
       }
     }
     expect(WEAPONS.harpoon.pierce).toBeGreaterThanOrEqual(MAX_PIERCE)

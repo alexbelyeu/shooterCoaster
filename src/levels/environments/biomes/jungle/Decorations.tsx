@@ -98,12 +98,8 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     [],
   )
   const stone = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, flatShading: true }), [])
-  const leaves = useMemo(
-    () => withLeafShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })),
-    [],
-  )
-  const fronds = useMemo(
-    () => withLeafShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), true),
+  const [leaves, fronds] = useMemo(
+    () => [false, true].map((leaflets) => withLeafShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), leaflets)),
     [],
   )
 
@@ -153,9 +149,8 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     }
   }, [groundFn, track])
 
-  useDispose(geos, stone, leaves, fronds, vines)
   const ruinWalls = useMemo(() => ruinWallsGeometry(), [])
-  useDispose(ruinWalls)
+  useDispose(geos, stone, leaves, fronds, vines, ruinWalls)
 
   return (
     <>

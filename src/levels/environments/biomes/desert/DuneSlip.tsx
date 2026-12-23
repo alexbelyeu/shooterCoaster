@@ -78,42 +78,42 @@ function buildCornice(site: SlipSite, groundFn: HeightFunction): { lip: THREE.Bu
   return { lip: strip(lip, 4).translate(0, -surfaceY(site, groundFn, 0, 0), 0), crack: strip(crack, 2) }
 }
 
+/** How far down the run row `r` of the slide's sheet is. */
+const rowU = (r: number) => (r / SHEET_GRID.u) * RUN
+
+/** The sheet's settled height on its centre line, at the row nearest `front`. */
+function sheetY(base: Float32Array, front: number): number {
+  const row = Math.min(SHEET_GRID.u, Math.round((front / RUN) * SHEET_GRID.u))
+  return base[row * (SHEET_GRID.v + 1) + SHEET_GRID.v / 2]
+}
+
 /** The slide's sheet: rows down the run from the crest to the fan's end (index ordered by row, so a draw range reveals it from the crest). */
-function buildSheet(site: SlipSite, groundFn: HeightFunction): { geo: THREE.BufferGeometry; base: Float32Array; depth: Float32Array; u: Float32Array } {
+function buildSheet(site: SlipSite, groundFn: HeightFunction): { geo: THREE.BufferGeometry; base: Float32Array; depth: Float32Array } {
   const cols = SHEET_GRID.v + 1
   const rows = SHEET_GRID.u + 1
   const positions = new Float32Array(rows * cols * 3)
   const base = new Float32Array(rows * cols)
   const depth = new Float32Array(rows * cols)
-  const us = new Float32Array(rows)
   for (let r = 0; r < rows; r++) {
-    const u = (r / SHEET_GRID.u) * RUN
-    us[r] = u
+    const u = rowU(r)
     const half = slideHalfWidth(u)
     const out = Math.max(0, (u - DUNE_SLIP.face) / DUNE_SLIP.runout)
     const settled = u <= DUNE_SLIP.face ? SHEET.faceDepth : SHEET.faceDepth + (SHEET.toeDepth - SHEET.faceDepth) * (1 - out) ** 1.5
     for (let c = 0; c < cols; c++) {
       const across = (c / SHEET_GRID.v) * 2 - 1
-      const v = across * half
+      // The plane's faces look up when its columns run toward -v
+      const v = -across * half
       const i = r * cols + c
       base[i] = surfaceY(site, groundFn, u, v) + SHEET.lift
       depth[i] = settled * (1 - across * across)
       positions.set([u, base[i], v], i * 3)
     }
   }
-  const geo = new THREE.BufferGeometry()
+  const geo = new THREE.PlaneGeometry(1, 1, SHEET_GRID.v, SHEET_GRID.u)
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-  const index: number[] = []
-  for (let r = 0; r < rows - 1; r++) {
-    for (let c = 0; c < cols - 1; c++) {
-      const a = r * cols + c
-      index.push(a, a + 1, a + cols, a + 1, a + cols + 1, a + cols)
-    }
-  }
-  geo.setIndex(index)
   geo.setDrawRange(0, 0)
   geo.computeVertexNormals()
-  return { geo, base, depth, u: us }
+  return { geo, base, depth }
 }
 
 /**
@@ -205,18 +205,16 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
     const dt = delta * timeScale
     age.current += dt
     const front = slideFront(age.current)
-    const { geo, base, depth, u: rowU } = assets.sheet
+    const { geo, base, depth } = assets.sheet
     const cols = SHEET_GRID.v + 1
-    const mid = SHEET_GRID.v / 2
     const c = cornice.current
     if (c) {
       if (front < 0) {
         c.rotation.z = -0.45 * Math.min(1, age.current / DUNE_SLIP.breakS) ** 2
       } else {
-        const row = Math.min(SHEET_GRID.u, Math.round((front / RUN) * SHEET_GRID.u))
         const left = 1 - front / DUNE_SLIP.face
         c.visible = left > 0
-        c.position.set(front, base[row * cols + mid] - SHEET.lift, 0)
+        c.position.set(front, sheetY(base, front) - SHEET.lift, 0)
         c.scale.setScalar(Math.max(left, 1e-3))
       }
     }
@@ -227,7 +225,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
     const wave = SHEET.bulge * Math.sqrt(1 - front / RUN)
     const pos = geo.attributes.position as THREE.BufferAttribute
     for (let r = 0; r <= rows; r++) {
-      const ahead = (rowU[r] - front) / SHEET.bulgeLength
+      const ahead = (rowU(r) - front) / SHEET.bulgeLength
       const lift = wave * Math.exp(-ahead * ahead)
       for (let k = 0; k < cols; k++) {
         const i = r * cols + k
@@ -258,8 +256,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
       s.dustIn = DUST_EVERY
       s.dustSide = (s.dustSide + 1) % 3
       const v = (s.dustSide - 1) * 0.6 * slideHalfWidth(front)
-      const row = Math.min(SHEET_GRID.u, Math.round((front / RUN) * SHEET_GRID.u))
-      dust.set(site.x + site.fx * front - site.fz * v, base[row * cols + mid] + SHEET.bulge, site.z + site.fz * front + site.fx * v)
+      dust.set(site.x + site.fx * front - site.fz * v, sheetY(base, front) + SHEET.bulge, site.z + site.fz * front + site.fx * v)
       getExplosionPool()?.explode(dust, DUNE_SLIDE_DUST_STYLE)
     }
     if (front >= RUN) {

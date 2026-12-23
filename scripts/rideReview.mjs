@@ -12,7 +12,7 @@
  *   - `review.json`: the timeline (a row per step: level time, track, shootable (and `byType`, and `px`: each one's drawn size on screen by type, #2141) / occluded / tiny, boss, `golden`: the hidden golden target's verdict, #1304; `barker`: the call paying and its shootable balloons, #1367; `striker`: Ring the Bell's pad and shells on screen, the puck's notches and when it rang, #1368, #2009; `screen`: level 7's Big Screen in view, its mode, feed pictures and cuts, #1520 (never in view 23-29 s fails the review); `charged`: the shootable jellyfish charged, #1374; `moorings`: Slip the Moorings' release, crates falling and shot, #1399; `saved` / `whippers`: belay duty's running counts, #1391; `mammoth`: the Mammoth in the Glacier's block, burst and flings, #1383; `sluice`: Shut the falls' glyph and masks on screen, #1416; `squads`: level 7's spotter squads so far, #1404; `whale`: Free the Whale's floats shot, #1380; `grid`: Grid Down's lit share, darkness, arc flash, #1406), the gaps with
  *     nothing shootable (`pacingMetrics`), the boss's framing (`bossFraming`) and the run after its defeat (`bossTail`, #1006), how hard the run was for the player
  *     (`challengeMetrics`, #1058: score and kill shares, bunching, the boss's time to kill), and the flicker spikes on the pacing gate's measure (`flicker.mjs` `sceneFlicker`, #2079: a scene region that
- *     jumps in brightness for one step and comes back, the next step);
+ *     jumps in brightness for one step and comes back, the next step), and how long one picture is held (`still`, `stillPicture.mjs`, #2418);
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each labelled with its time, track and counts (a red
  *     label: nothing shootable), the first thing to look at;
  *   - `frames/`: the sheet's frames at full size.
@@ -29,6 +29,7 @@ import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
 import { REVIEW_DEFAULTS, reviewFolder, reviewSize, dailyRule, reviewVariant, sheetColumns, wrapLabel } from './reviewRun.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
+import { stillLines, stillMetrics } from './stillPicture.mjs'
 
 const LEVEL = arg('level', 'level6')
 const SIZE = reviewSize(arg('size'), process.argv.includes('--phone'))
@@ -312,13 +313,14 @@ try {
   const aim = bossAim(r.samples, boss)
   const challenge = challengeMetrics(r.samples, r.result, boss)
   const flicker = sceneFlicker(r.probes)
+  const still = stillMetrics(r.samples, r.probes)
   // Not gated: a strobe faster than the gate's 0.5 s (#2029).
   const flickerEveryStep = sceneFlicker(r.probes, STEP_MS / 1000).slice(0, 5)
   // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
   const lost = chainLosses(r.samples.filter((s) => s.t !== null))
   const report = {
     level: LEVEL, build, seed: SEED, size: SIZE, variant: VARIANT, rule: RULE?.id ?? null, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
-    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, bossTail: tail, challenge, hits: r.result.hits, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
+    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, bossTail: tail, challenge, hits: r.result.hits, still, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -343,9 +345,10 @@ try {
     console.log(`  boss crown: highest ${top.toFixed(2)} up the frame, cut off ${cut.length} of ${crowns.length} steps${cut.length ? ` (${cut.slice(0, 6).map((s) => `${s.t.toFixed(1)} s`).join(', ')})` : ''}`)
   }
   if (boss) {
-    const still = bossScoreStill(r.samples, STEP_MS / 1000)
-    console.log(`  boss score: ${still.seconds > 0 ? `longest still under fire ${still.seconds.toFixed(1)} s from ${still.start.toFixed(1)} s` : 'moved with every hit'}; hits landed every ${still.hitGap.toFixed(1)} s at worst`)
+    const score = bossScoreStill(r.samples, STEP_MS / 1000)
+    console.log(`  boss score: ${score.seconds > 0 ? `longest still under fire ${score.seconds.toFixed(1)} s from ${score.start.toFixed(1)} s` : 'moved with every hit'}; hits landed every ${score.hitGap.toFixed(1)} s at worst`)
   }
+  for (const line of stillLines(still)) console.log(`  ${line}`)
   console.log(`  after the boss: ${bossTailSummary(tail)}`)
   console.log(`  challenge: ${challengeSummary(challenge)}`)
   console.log(`  wave cards: a full-size card up ${(cards.share * 100).toFixed(0)}% of 0-${CARD_WINDOW_SECONDS} s (at most ${CARD_SHARE_MAX * 100}%), longest ${cards.longestSeconds.toFixed(1)} s`)
