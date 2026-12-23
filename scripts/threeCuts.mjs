@@ -90,8 +90,7 @@ function evaluate(expr) {
 }
 
 /**
- * One GLSL source without the `#if` branches the unused defines never compile: what is left preprocesses to the same
- * program. A condition that also turns on something else keeps its line, and an `#elif` chain is left whole.
+ * GLSL without the `#if` branches the unused defines never compile; an `#elif` chain is left whole.
  * @param {string} glsl
  * @returns {string}
  */
@@ -132,7 +131,7 @@ function hasElif(lines, from) {
   throw new Error('foldUnusedDefines: an #if without its #endif')
 }
 
-/** The game never opens a WebXR session: the manager as it stands with none, which is all the renderer and r3f read of it. */
+/** What the renderer and r3f read of the manager when no session is open. */
 const NO_XR = `class WebXRManager extends EventDispatcher {
 	enabled = false;
 	isPresenting = false;
@@ -141,7 +140,7 @@ const NO_XR = `class WebXRManager extends EventDispatcher {
 	dispose() {}
 }`
 
-/** The game draws its own contact shadows: the shadow map as three has it switched off (r3f sets `enabled` and `type`). */
+/** The shadow map as three has it switched off; r3f sets `enabled` and `type`. */
 const NO_SHADOW_MAP = `function WebGLShadowMap() {
 	this.enabled = false;
 	this.autoUpdate = true;
@@ -150,7 +149,6 @@ const NO_SHADOW_MAP = `function WebGLShadowMap() {
 	this.render = () => {};
 }`
 
-/** three's `build/three.module.js` without the shader branches, WebXR and shadow maps the game never uses. */
 export function cutUnusedThree(code) {
   const shaders = code.replace(/\n(const|var) ([\w$]+) = ("(?:[^"\\\n]|\\.)*");/g, (all, kind, name, literal) => {
     const glsl = JSON.parse(literal)
@@ -160,7 +158,6 @@ export function cutUnusedThree(code) {
   return replaceTopLevel(replaceTopLevel(shaders, 'class WebXRManager ', NO_XR), 'function WebGLShadowMap(', NO_SHADOW_MAP)
 }
 
-/** Swaps the top-level function or class that starts with `head` for `body`. */
 function replaceTopLevel(code, head, body) {
   const start = code.indexOf(`\n${head}`) + 1
   const end = code.indexOf('\n}\n', start) + 2

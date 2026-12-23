@@ -12,7 +12,7 @@ const src = files
   .map((f) => fs.readFileSync(f, 'utf8'))
   .join('\n')
 
-/** The defines each glTF material key turns on through `GLTFLoader`, which sets the material without a line in `src/`. */
+/** The defines each glTF material key turns on through `GLTFLoader`, with no line in `src/`. */
 const MODEL_DEFINES: Record<string, string[]> = {
   normalTexture: ['USE_NORMALMAP', 'USE_NORMALMAP_TANGENTSPACE'],
   occlusionTexture: ['USE_AOMAP'],
@@ -37,13 +37,12 @@ const MODEL_DEFINES: Record<string, string[]> = {
   specularColorTexture: ['USE_SPECULAR_COLORMAP'],
 }
 
-/** The JSON of a `.gltf`, or of a `.glb`: its first chunk, after the 12-byte header and the chunk's own length and type. */
+/** A `.glb`'s JSON is its first chunk: a 12-byte header, the chunk's length and type, then the text. */
 function modelJson(file: Buffer): { materials?: unknown[] } {
   const glb = file.toString('latin1', 0, 4) === 'glTF'
   return JSON.parse(glb ? file.toString('utf8', 20, 20 + file.readUInt32LE(12)) : file.toString('utf8'))
 }
 
-/** The keys in a model's materials, at any depth, that turn on a feature the build cuts. */
 function cutKeys(model: { materials?: unknown[] }): string[] {
   const keys = new Set<string>()
   JSON.stringify(model.materials ?? [], (key, value) => {
@@ -122,7 +121,6 @@ describe('three cuts', () => {
     const before = shaders(three)
     const after = shaders(cut)
     const names = [...new Set([...before.values()].join('\n').match(/\b[A-Z][A-Z_\d]{2,}\b/g))].filter((n) => !(n in UNUSED_SHADER_DEFINES))
-    // Every define on, every one off, and forty mixes of them.
     const mixes = Array.from({ length: 42 }, (_, i) =>
       Object.fromEntries(names.filter((_n, j) => i === 0 || (i > 1 && (j * 7919 + i * 104729) % 97 < 48)).map((n) => [n, 1])),
     )
