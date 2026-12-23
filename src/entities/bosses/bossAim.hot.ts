@@ -71,3 +71,11 @@ export function pointInFrame(camera: THREE.Camera, cam: THREE.Vector3, groundFn:
   const samples = Math.min(SIGHT_SAMPLES_MAX, Math.max(16, Math.ceil(Math.hypot(x - cam.x, z - cam.z) / SIGHT_STEP)))
   return sightClear(groundFn, cam.x, cam.y, cam.z, x, y, z, samples, SIGHT_MARGIN)
 }
+
+/** An angle (rad) within half a turn of 0. */
+export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+
+/** `current` turned `k` (0..1) of the shortest way to `target`. */
+export function approachAngle(current: number, target: number, k: number): number {
+  return current + wrap(target - current) * k
+}

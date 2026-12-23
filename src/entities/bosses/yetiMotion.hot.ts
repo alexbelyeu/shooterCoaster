@@ -1,8 +1,6 @@
 import { clamp01, inWindow, smooth, windowCycle } from './bossCycle.hot'
 import type { LobFlight, Point3 } from './bossProjectile.hot'
-import type { PerchConfig } from './scorpionMotion.hot'
 import { YETI_BODY } from './bossBodies'
-import { sightClear, type HeightFunction } from '@/utils/terrainNoise'
 
 /** The Yeti's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left. */
 
@@ -49,8 +47,7 @@ export const THROW_S = YETI_THROW.windupS + YETI_THROW.followS
 
 /**
  * Its opening throw is a fair warning (#2261): wound up twice as long as the rest, slower and bigger, and flown down the middle
- * of the view at the rider, not past their side. It starts `readyS` into the rise, and the Yeti stays on
- * its first ridge until it has thrown: a lope then put the first ball off until after the first roar, 5 s in.
+ * of the view at the rider, not past their side. It starts `readyS` into the rise.
  */
 export const YETI_WARNING = {
   ...YETI_THROW,
@@ -70,7 +67,7 @@ export const YETI_RISE = {
   depth: 950,
   riseS: 1.2,
   /** Its fists take shots from here (#2321): behind the ridge till then, they are shut, so the combo clock holds. */
-  openS: 0.9,
+  openS: 0.5,
 } as const
 
 /**
@@ -83,56 +80,55 @@ export const YETI_RISE = {
  */
 export const YETI_STAND = { scale: 1.4, wade: 220, underEye: 260 } as const
 
-/** Holds a ridge until the rider is about to pass it, loses sight of it (`unseenS`) or `holdS` is up, then lopes to the next. */
-export const YETI_ROAM = {
-  holdS: 10,
-  lopeS: 1.6,
-  hops: 3,
-  hopHeight: 70,
-  minAhead: 520,
-  maxOffAngle: 1.05,
-  /** Out of the rider's frame (`holdTop`, `holdSide`) or hidden by the snow this long, it lopes to a ridge in sight (#937). 2 s until level 4's snowmen stood in lines (#1059): then its fight ran into the blind turn at track 0.63 (beaten at 58 s, shootable half of it); at 1 s it is down at 53 s, shootable 73%. */
-  unseenS: 1,
-  /**
-   * How far up the frame from its middle (NDC, 1 is the top edge) its raised fists may stand on the ridge it picks: the
-   * first of these any slot meets. Its fists, not its head (#2005): 1.4 times its size its head looms over the top, and
-   * measured on its head a slot that kept it in frame put its roaring fists over the top edge as the rider closed in.
-   */
-  pickTops: [0.4, 0.55, 0.7],
-  /** … and how far across (NDC) its spot may stand from the middle when it picks: wider, its outer fist wound up off the edge (#2005). */
-  pickSide: 0.4,
-  /** … and while it holds one (or as high as it picked): past it the rider closing in has its fists over the top of
-   * the frame, and once it has been there `unseenS` it lopes on. */
-  holdTop: 0.65,
-  /** … and across: past it the rider has turned away from it (#937 held it within 0.7 rad of the look). */
-  holdSide: 0.75,
-  /** A ridge it picks keeps its raised fists under `holdTop` until the rider is this much nearer when one does (#1145): level 4's
-   * valley rides at ~150 a second under ridges ~850 above the eye, so the nearest seen slot went over the top of the frame
-   * in a second or two, and it lost the rider mid-roar. */
-  closeIn: 450,
-  /** … and it picks a ridge whose resting fists the rider will still see from this far on down the track, when one is (#2179):
-   * through level 4's turn at 41 s a ridge in sight as it was picked went behind the valley wall a second later. */
-  sightAhead: 300,
-} as const
+/**
+ * Where it makes each stand (#2414), `ahead` of the rider's seat along the rails as it leaves the last one and `across` them
+ * (+ the rider's left), and the fight second it leaves for it. It holds the spot while the rider closes in: up the left
+ * wall of the valley, over the rails to the right one, down onto the floes in front with a slab of ice for a shield, then
+ * up the left wall again, close, once the slab is broken (or at `at`).
+ */
+export const YETI_STANDS = [
+  { at: 0, ahead: 1300, across: 220 },
+  { at: 2.3, ahead: 1050, across: -150 },
+  { at: 5.3, ahead: 1000, across: 0 },
+  { at: 9, ahead: 850, across: 150 },
+] as const
 
-/** Its ridges, [ahead, across] of the rider: 1.25 times as far ahead and 0.8 as far across as they were before it stood 1.4 times its size (#2005), so its raised fists fit the frame and its outer fist stays off the edge. */
-export const YETI_PERCH: PerchConfig = {
-  slots: [
-    [1440, 420],
-    [1620, 370],
-    [1310, 510],
-    [1810, 450],
-    [1220, 400],
-    [1560, 610],
-    [2000, 380],
-    [1380, 690],
-    // Down the valley floor ahead, for when the walls hide every ridge (level 4 from 40 s, #937).
-    [1750, 240],
-    [2000, 260],
-    [2190, 260],
-  ],
-  footprint: 230,
-  clearance: 45,
+/** The stand it holds the slab at. */
+export const SLAB_STAND = 2
+
+/** Its leap from stand to stand: one bound high over the rails. */
+export const YETI_LEAP = { s: 0.9, height: 170, lean: 0.3 } as const
+
+/**
+ * Its fists not broken by now, it gives them up and boards the train: past the valley's end no stand stays in view, and a
+ * player at 2 hits a second still has time for its chest.
+ */
+export const YETI_BOARD_BY_S = 10.6
+
+/**
+ * The slab it tears off the floes: four chunks held before its fists, which are shut behind it. Broken down to `drops`
+ * chunks, or held too long, it hurls what is left at the rider.
+ */
+export const YETI_SLAB = {
+  ...YETI_THROW,
+  pool: 4,
+  /** Body-local: each chunk's middle `x` either side and `y` ± `half` up, `z` out in front; it comes up from `rise` under in `riseS`. */
+  x: 125,
+  y: 400,
+  half: 130,
+  z: 330,
+  rise: 500,
+  riseS: 0.25,
+  drops: 1,
+} as const satisfies LobFlight & Record<string, number>
+
+/** Chunk `i`'s place before its body, `u` seconds into the tear. */
+export function slabPose<P extends Point3>(out: P, i: number, u: number): P {
+  const S = YETI_SLAB
+  out.x = i % 2 ? S.x : -S.x
+  out.y = S.y + (i < 2 ? S.half : -S.half) - S.rise * (1 - smooth(clamp01(u / S.riseS)))
+  out.z = S.z
+  return out
 }
 
 /**
@@ -225,39 +221,33 @@ export function riseOffset(age: number): number {
   return -YETI_RISE.depth * (1 - up)
 }
 
-export interface Lope {
+export interface Leap {
   t: number
   lift: number
 }
 
-export function lopeAt(out: Lope, u: number): Lope {
-  const R = YETI_ROAM
-  const s = clamp01(u / R.lopeS)
+export function leapAt(out: Leap, u: number): Leap {
+  const s = clamp01(u / YETI_LEAP.s)
   out.t = smooth(s)
-  out.lift = Math.abs(Math.sin(s * Math.PI * R.hops)) * R.hopHeight
+  out.lift = Math.sin(s * Math.PI) * YETI_LEAP.height
   return out
 }
 
+/**
+ * Whole in the frame (#2172): its crown (the tufts on its head, `crown` over its feet at scale 1) never stands over `top` of
+ * the way up the frame (NDC), `tallTop` on an upright screen, whose health bar hangs lower (#2414). Where its spot would put
+ * it higher, it stands smaller, no smaller than `minScale`. The cap eases over `easeS` so it doesn't ride the camera's shake.
+ */
+export const YETI_FRAME = { crown: 980, top: 0.7, tallTop: 0.52, minScale: 0.35, easeS: 0.05 } as const
 
 /**
- * Whole in the frame (#2172): its crown (the tufts on its head, `crown` over its feet at scale 1) never stands over `top`
- * of the way up the frame (NDC). Measured on its raised fists alone, its head stood over the top edge for most of its
- * ridge fight, a pale cut-off face, and its bound onto the train left only its legs in view. Where its ridge or the bound
- * would put the crown higher, it stands smaller (on a ridge no smaller than `minScale`, from `YETI_STAND.scale`): deeper in
- * the drifts instead, a valley wall hid all but its head. The cap eases over `easeS` so it doesn't ride the camera's shake.
- * Where even `minScale` would cut its crown off (#2179: level 4's turn at 41 s, where only ridges ~1100 away are in sight),
- * it shrinks on, to `cutScale` at least, to keep the crown under `cutTop`; once a ridge has it under `leaveScale`, the rider
- * is closing in on it, and it lopes on.
+ * Its scale at a stand (into `out.scale`, from `YETI_STAND.scale` down to `YETI_FRAME.minScale`) that keeps its crown under
+ * `ceil`, its feet at `y`: smaller, it stands higher in the drifts (never over the `ground`), its resting fists where they
+ * stood at full size. Returns that raise.
  */
-export const YETI_FRAME = { crown: 980, top: 0.72, minScale: 0.75, easeS: 0.1, cutTop: 0.95, cutScale: 0.55, leaveScale: 0.65 } as const
-
-/**
- * Its scale on a ridge (into `out.scale`, from `YETI_STAND.scale` down to `floor`) that keeps its crown under `ceil`, its
- * feet at `y`: smaller, it stands higher in the drifts (never over the `ground`), its resting fists where they stood at full
- * size. Returns that raise.
- */
-export function ridgeFit(out: { scale: number }, ceil: number, y: number, ground: number, floor: number): number {
+export function ridgeFit(out: { scale: number }, ceil: number, y: number, ground: number): number {
   const R = YETI_BODY.fistRest[1]
+  const floor = YETI_FRAME.minScale
   const s = Math.min(YETI_STAND.scale, Math.max(floor, (ceil - y - YETI_STAND.scale * R) / (YETI_FRAME.crown - R)))
   const raise = Math.min((YETI_STAND.scale - s) * R, Math.max(0, ground - y))
   out.scale = Math.min(YETI_STAND.scale, Math.max(floor, (ceil - y - raise) / YETI_FRAME.crown))
@@ -279,23 +269,4 @@ export function frameCeiling(view: ArrayLike<number>, proj: ArrayLike<number>, x
   if (k <= 0) return Infinity
   const y = -(p5 * ay + p9t * az) / k
   return az + view[6] * y < 0 ? y : Infinity
-}
-
-/**
- * Which resting fists (at height `fistY`) the snow leaves in sight of the eye, standing at (`x`, `z`) facing it: 1 its left, 2 its right (#2192).
- * Not the line to its middle: a crest between its fists hid both from level 4's valley at 42-44 s while that line stayed clear.
- */
-export function restingFistsInSight(
-  ground: HeightFunction, ex: number, ey: number, ez: number, x: number, fistY: number, z: number, scale: number, guard = 0,
-): number {
-  const dx = ex - x
-  const dz = ez - z
-  const d = Math.hypot(dx, dz)
-  if (d === 0) return 3
-  const ahead = (YETI_BODY.fistRest[2] * scale) / d
-  const across = (YETI_BODY.fistRest[0] * scale * (1 - YETI_LAST_FIST_IN * guard)) / d
-  const fx = x + dx * ahead
-  const fz = z + dz * ahead
-  return (sightClear(ground, ex, ey, ez, fx + dz * across, fistY, fz - dx * across) ? 1 : 0)
-    | (sightClear(ground, ex, ey, ez, fx - dz * across, fistY, fz + dx * across) ? 2 : 0)
 }

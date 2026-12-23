@@ -121,14 +121,14 @@ export const GIANT_SCORPION: BossSpec = {
   endsRun: true,
 }
 
-/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 9 and chest 10 (#2321): with four skuas in its fight it falls at 57.2 s to a player at 2 hits a second, and the default player's 3 take 12.1 s, just over `bossSecondsMin`; a hit point is 0.5 s to one and 0.3 s to the other. */
-const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 9, score: 60, phase: 0 })
+/** Placed every frame at the ends of its arms (Yeti.tsx); the chest on its body. Fists 8 and chest 13 (#2414): most of the fight's hits land aboard the train, so its stand there reads (2.5 s and more to the default player's 3 a second), and all 29 stay inside the boss step's 20 s at 2 a second. A hit point is 0.5 s to one and 0.3 s to the other. */
+const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: [0, 0, 0], hp: 8, score: 60, phase: 0 })
 
 /**
  * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
  * unshot it splats over the view and, from the second one let by, breaks the combo (`yetiSnowball.ts`, #2261), as a brute's thrown snowman does (#1746).
  */
-export const YETI_SNOWBALL = { score: 20, max: 16, radius: 65, label: 'Dodged!' } as const
+export const YETI_SNOWBALL = { score: 20, max: 16 } as const
 
 export const YETI: BossSpec = {
   name: 'The Yeti',
@@ -138,7 +138,7 @@ export const YETI: BossSpec = {
   weakPoints: [
     yetiFist('fist-l'),
     yetiFist('fist-r'),
-    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 10, score: 0, phase: 1 },
+    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 13, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
   arriveOnRide: true,
