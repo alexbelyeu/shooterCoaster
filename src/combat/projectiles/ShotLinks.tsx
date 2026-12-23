@@ -46,8 +46,10 @@ export default function ShotLinks() {
       if (link.age >= LINK_S) continue
       const { from, to, weapon } = link
       const length = from.distanceTo(to)
-      const bow = (weapon.shot?.bow ?? 0) * length
-      const jag = (weapon.shot?.jag ?? 0) * length
+      // A burst's streamers bow up; a chain's arc is ragged.
+      const chain = weapon.shot?.kind === 'chain'
+      const bow = chain ? 0 : 0.25 * length
+      const jag = chain ? 0.12 * length : 0
       const fade = WIDTH * (1 - link.age / LINK_S)
       _a.copy(from)
       for (let k = 1; k <= SEGMENTS; k++) {
@@ -70,7 +72,6 @@ export default function ShotLinks() {
       link.age += dt
     }
     mesh.count = n
-    mesh.visible = n > 0
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
   })

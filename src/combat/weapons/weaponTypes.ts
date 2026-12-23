@@ -15,9 +15,6 @@ export interface Shot {
   kind: 'line' | 'burst' | 'chain'
   reach?: number
   targets?: number
-  /** The link drawn to a target it takes (`ShotLinks.tsx`), as shares of its length: how far it bows up, and how ragged it is. */
-  bow?: number
-  jag?: number
 }
 
 export interface WeaponType {

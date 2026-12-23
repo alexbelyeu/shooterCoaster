@@ -55,8 +55,7 @@ function buildPickupGeometry(scale: number): THREE.BufferGeometry {
   const merged = mergeGeometries([gem, ring])
   gem.dispose()
   ring.dispose()
-  if (!merged) throw new Error('merge failed')
-  return merged
+  return merged!
 }
 
 const _m = new THREE.Matrix4()
@@ -160,7 +159,6 @@ export default function Pickups({ levelId, ids, gun, pointAt, trackScale }: Pick
   return (
     <instancedMesh
       ref={meshRef}
-      name="weapon-pickups"
       args={[geometry, material, pickups.length]}
       frustumCulled={false}
     />

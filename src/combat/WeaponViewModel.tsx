@@ -240,7 +240,6 @@ export default function WeaponViewModel() {
       />
       <mesh
         ref={tracerRef}
-        name="weapon-tracer"
         geometry={tracerGeometry}
         material={tracerMaterial}
         visible={false}

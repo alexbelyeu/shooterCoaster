@@ -101,7 +101,6 @@ export default function WindStreaks({ drive }: { drive: StreakDrive }) {
   return (
     <mesh
       ref={meshRef}
-      name="wind-streaks"
       geometry={geometry}
       material={material}
       visible={false}

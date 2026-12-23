@@ -13,9 +13,7 @@ import { bulbsAlong } from './layout'
 import { RIDES, STALL_DEPTH, STALL_WIDTH, type Stall, type ThemeParkLayout } from './parkSpec'
 
 function ride(role: 'runaway' | 'restCarousel') {
-  const r = RIDES.find((x) => x.role === role)
-  if (!r) throw new Error(`no ${role} ride`)
-  return r
+  return RIDES.find((x) => x.role === role)!
 }
 
 /** The park's biggest Ferris wheel, the one that runs away. */
