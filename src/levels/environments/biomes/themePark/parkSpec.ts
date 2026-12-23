@@ -7,6 +7,8 @@ interface Ride {
   x: number
   z: number
   radius: number
+  /** Turned about y; a wheel's disc faces z without it. */
+  yaw?: number
   /** Named where other code finds the ride: `runaway`, the big wheel that rolls away, and `restCarousel`, where it stops (#1372). */
   role?: 'runaway' | 'restCarousel'
 }
@@ -15,6 +17,8 @@ interface Ride {
 export const RIDES: Ride[] = [
   { kind: 'ferrisWheel', x: 510, z: -90, radius: 80, role: 'runaway' },
   { kind: 'ferrisWheel', x: -636, z: 130, radius: 60 },
+  // Past the top of the first hill, facing the rider who comes over it (#2412).
+  { kind: 'ferrisWheel', x: 820, z: -70, radius: 120, yaw: Math.PI / 2 },
   { kind: 'carousel', x: -450, z: -220, radius: 25 },
   { kind: 'carousel', x: 220, z: 380, radius: 20 },
   { kind: 'carousel', x: 360, z: 320, radius: 20, role: 'restCarousel' },
@@ -24,8 +28,8 @@ export const RIDES: Ride[] = [
   { kind: 'teacups', x: -80, z: 10, radius: 25 },
 ]
 
-/** The big rides the path loops through; the swing ride and the teacups stand off it. */
-export const PATH_RIDES = RIDES.filter((r) => r.kind !== 'swingRide' && r.kind !== 'teacups')
+/** The big rides the path loops through; the swing ride, the teacups and the wheel past the first hill stand off it. */
+export const PATH_RIDES = RIDES.filter((r) => r.kind !== 'swingRide' && r.kind !== 'teacups' && !r.yaw)
 
 export const PALETTE = ['#ff4444', '#ffaa00', '#4488ff', '#44cc44', '#ff44ff', '#ff7a2e']
 
