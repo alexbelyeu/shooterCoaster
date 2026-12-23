@@ -106,6 +106,23 @@ function constToLetPlugin(): Plugin {
 }
 
 /**
+ * Marks our modules' scratch vectors, matrices and colours (`const _v = new THREE.Vector3()`) as free of side effects. Rollup can't
+ * see into three's constructors, and one such line was enough to keep a small shared module (`bossLimbs`, `useSlipAway`) from
+ * folding into another chunk (`experimentalMinChunkSize` below). ~0.3 KB gz less shared JS and ~0.5 KB less at startup (#2452).
+ */
+function pureThreeMath(): Plugin {
+  const scratch = /^((?:export )?const \w+ = )(?=new THREE\.(?:Vector[23]|Matrix[34]|Quaternion|Euler|Color|Box3|Raycaster)\()/gm
+  return {
+    name: 'pure-three-math',
+    apply: 'build',
+    transform(code, id) {
+      if (!id.startsWith(path.resolve(__dirname, 'src'))) return null
+      return { code: code.replace(scratch, '$1/* @__PURE__ */ '), map: null }
+    },
+  }
+}
+
+/**
  * r3f's `Canvas` runs `extend(THREE)`, which keeps every three.js export in the bundle. Builds register only the classes
  * the game's JSX builds instead (`src/canvas/threeCatalogue.ts`, #1189). Fails the build if r3f no longer has that line.
  */
@@ -181,7 +198,7 @@ export default defineConfig(({ mode }) => {
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
   return {
     base: portal ? './' : '/',
-    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), stripScrimNotesPlugin(), tagThrowsPlugin(), constToLetPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
+    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), pureThreeMath(), stripScrimNotesPlugin(), tagThrowsPlugin(), constToLetPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
     define: {
       // Vercel sets VERCEL=1 during its builds; gates Web Analytics (src/app/analyticsGate.ts). Portal builds never send it.
       __BUILT_ON_VERCEL__: JSON.stringify(process.env.VERCEL === '1' && !portal),

@@ -75,9 +75,7 @@ function createWaveGeometry(): THREE.BufferGeometry {
       // Lighter water drawn up it in slanting streaks, so it reads as a sea moving and not a sheet.
       c.lerp(STREAK, 0.45 * Math.max(0, Math.sin(r * 2.3 + i * 0.3) * Math.sin(r * 0.71 - i * 0.17)))
       const o = (r * SECTION_SAMPLES + i) * 4
-      colours[o] = c.r
-      colours[o + 1] = c.g
-      colours[o + 2] = c.b
+      c.toArray(colours, o)
       colours[o + 3] = alpha * Math.min(1, fade * 3)
     }
   }
