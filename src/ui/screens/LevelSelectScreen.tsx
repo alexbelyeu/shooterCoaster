@@ -237,6 +237,7 @@ export default function LevelSelectScreen() {
       <div className="level-grid" role="group" aria-label="Levels" onKeyDown={onGridKeyDown}>
         {cards.map((card, i) => {
           const night = card.nightRide && nightPicks.has(card.id)
+          const opens = card.unlockedBy ? `Opens with a star on ${card.unlockedBy}` : 'Not open yet'
           const classes = ['level-card']
           if (!card.unlocked) classes.push('locked')
           if (launching === card.id) classes.push('is-selected')
@@ -256,8 +257,8 @@ export default function LevelSelectScreen() {
               aria-disabled={!card.unlocked}
               aria-label={
                 card.unlocked
-                  ? `${card.name}${night ? ', Night Ride' : ''}: ${card.stars} of ${STARS_PER_LEVEL} stars${card.bestScore > 0 ? `, best ${card.bestScore}${card.bestInitials ? ` by ${card.bestInitials}` : ''}` : ''}, ${medalsLine(card.medals)}`
-                  : `${card.name}: locked${card.unlockedBy ? `, earn a star on ${card.unlockedBy}` : ''}`
+                  ? `${card.name}${night ? ', Night Ride' : ''}. ${card.description}. ${card.stars} of ${STARS_PER_LEVEL} stars${card.bestScore > 0 ? `, best ${card.bestScore}${card.bestInitials ? ` by ${card.bestInitials}` : ''}` : ''}, ${medalsLine(card.medals)}`
+                  : `${card.name}. ${card.description}. ${opens}`
               }
               onFocus={() => setFocusIndex(i)}
               onPointerEnter={(e) => pointTo(e, i)}
@@ -291,9 +292,7 @@ export default function LevelSelectScreen() {
                       </span>
                     </span>
                   ) : (
-                    <span className="level-card-locked-hint">
-                      {card.unlockedBy ? `Opens with a star on ${card.unlockedBy}` : 'Not open yet'}
-                    </span>
+                    <span className="level-card-locked-hint">{opens}</span>
                   )}
                 </span>
               </FairBoard>
