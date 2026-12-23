@@ -30,9 +30,6 @@ function skuas(waveLabel?: string, count = 8): PacedWave {
 const YETI_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 1500, side: 0, up: 250 }, formationSpread: 3 }
 const YETI_SKUAS_AT = [41]
 
-/** Nearer the track than a line's default, so one placed straight ahead where the track doubles back is still in view. */
-const JELLYFISH_LINE = { ahead: 600, side: 240, up: 0 }
-
 /**
  * Level 7's near drone rings, spread into each wave with its count and weight: nearer than a ring's default 700, since
  * further off a ring of six fits in one aim-assist circle (#1059). Nine to a ring (#1753, seven in #1185), spread wider than the street: the
@@ -98,11 +95,17 @@ const TELL_EMBERS = { ahead: 1000, side: 400, up: 60 }
 /**
  * Level 3's jellyfish (#937): a small line every 2 s, each placed in view where the rider is when it arrives, so one is
  * coming up as the last is shot (a scattered wave of twenty was cleared in 4 s up the lift, and nothing until the sharks).
- * `side` -1 puts it on the track's other side, so the next line up the lift doesn't stack behind the last (#1186).
+ * Nearer the track than a line's default, so one straight ahead where the track doubles back is still in view; `side` -1
+ * puts it on the track's other side, so the next line up the lift doesn't stack behind the last (#1186).
  */
-function jellyfishLine(count: number, formationSpread = 3, side: 1 | -1 = 1, weight = 2, waveLabel?: string): PacedWave {
-  const formationOrigin = { ...JELLYFISH_LINE, side: JELLYFISH_LINE.side * side }
+function jellyfishLine(count: number, formationSpread: number, side: 1 | -1 = 1, weight = 2, waveLabel?: string): PacedWave {
+  const formationOrigin = { ahead: 600, side: 240 * side, up: 0 }
   return { type: 'jellyfish', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
+}
+
+/** Jellyfish hanging in the wreck's ribs up level 3's first lift (#2413): a column up the rails on one side, over the rider's head. */
+function wreckJellies(side: number): PacedWave {
+  return { ...jellyfishLine(3, 1.2), formation: 'column', formationOrigin: { ahead: 200, side, up: 24 } }
 }
 
 /**
@@ -110,16 +113,12 @@ function jellyfishLine(count: number, formationSpread = 3, side: 1 | -1 = 1, wei
  * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle. Spread 10, not 4.5 (#1380): with the
  * rider's shots on Free the Whale's floats at 14–16 s, the lines left alive in the tunnel bunched four in one aim circle.
  */
-const SHARK_LINE = { ahead: 700, side: 300, up: 0 }
-function shoal(count: number, side: 1 | -1 = 1, formationSpread = 10, weight = 1.5, waveLabel?: string): PacedWave {
-  const formationOrigin = { ...SHARK_LINE, side: SHARK_LINE.side * side }
-  return { type: 'shark', count, waveLabel, formation: 'line', formationOrigin, formationSpread, weight }
+function shoal(count: number, side: 1 | -1 = 1, weight = 1.5, waveLabel?: string): PacedWave {
+  return { ...jellyfishLine(count, 10, side, weight, waveLabel), type: 'shark', formationOrigin: { ahead: 700, side: 300 * side, up: 0 } }
 }
 
 /** Level 3's sharks in the Rogue Wave's face (#1375): a line along its crest once it has risen out of the sea (~21 s, after the earlier shoals have dived: spawned as it starts to rise, at 19 s, they stood near the horizon in one aim circle with those), riding it at the car. Weight 1, a shoal's. */
-function surfers(count: number, waveLabel: string): PacedWave {
-  return { type: 'shark', count, waveLabel, surf: true, weight: 1 }
-}
+const SURFERS: PacedWave = { type: 'shark', count: 4, waveLabel: 'Rogue Wave!', surf: true }
 
 /**
  * Level 3's flying fish (#1059, #1186): a wide line across the view, on the side the sharks' first line isn't. Spread 8, not
@@ -129,10 +128,8 @@ function surfers(count: number, waveLabel: string): PacedWave {
  * never shootable and never seen, so never diving, alive through the fight (bunching p90 stays 3).
  */
 const FLYING_FISH_LINE = { ahead: 700, side: -300, up: 0 }
-/** Its first few, out in front of the station (#2297). */
-const STATION_FISH = { ahead: 450, side: 0, up: 0 } as const
-function flyingFish(count: number, weight: number, waveLabel?: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 5, weight }
+function flyingFish(count: number, weight: number): PacedWave {
+  return { type: 'flyingFish', count, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 5, weight }
 }
 
 /**
@@ -140,10 +137,7 @@ function flyingFish(count: number, weight: number, waveLabel?: string): PacedWav
  * from where the rider is as it arrives, so a second apart the shark would start a ride's second down the track). Spread 3,
  * not 0.5 (#2075): packed tighter, the burst's seven leapt in one aim circle from 19.5 s for five seconds (`challenge` bunching).
  */
-const HUNTER_LINE = { ahead: 900, side: -470, up: 0 }
-function fishShoal(count: number, waveLabel: string): PacedWave {
-  return { type: 'flyingFish', count, waveLabel, shoal: { hunter: HUNTER_LINE }, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 3 }
-}
+const FISH_SHOAL: PacedWave = { type: 'flyingFish', count: 7, waveLabel: 'Flying Fish!', shoal: { hunter: { ahead: 900, side: -470, up: 0 } }, formation: 'line', formationOrigin: FLYING_FISH_LINE, formationSpread: 3 }
 
 /**
  * Level 4's waves (#937): nine snowmen (eight scouts, which hold the scene's draw calls at 10 s) every ~2 s, standing in lines across the rider's view at three times a line's
@@ -328,7 +322,7 @@ const LEVELS: LevelConfig[] = [
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
     ...paceLevel({
       waves: [
-        // Up the lift and down the drop (0–10 s; lines of 5 up the lift, so one is still up as the next arrives), the sharks
+        // Up the lift and down the drop (0–10 s; up the lift they hang in the wreck's ribs, #2413, then lie on the sea over the crest), the sharks
         // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
         // fish waiting as a shoal over the launch's crest till a lone shark sets them off (17 s, #1614), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
         // flying fish every few seconds (18–26 s), then a last line of sharks and flying fish on to the Kraken (fish last, #2360: they stay in view round the
@@ -339,15 +333,15 @@ const LEVELS: LevelConfig[] = [
         // Jelly lines of three, each jelly worth 24 (a line pays what a line of four did, `scoreBand.ts`), and fish lines
         // spread 5 (#2171): at 3 hits a second the rider pops a jelly a second, so lines of five dived unshot and a line's
         // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
-        // The waves end by ~32 s and the last jelly line is out at ~26 s, so the sea is clear for the Kraken at 38 s: a jelly
+        // The waves end by ~32 s and the last jelly line is out at ~29 s, after the last sharks so one is still up out of the arch (#2413), so the sea is clear for the Kraken at 38 s: a jelly
         // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
-        // Fish with the first jellies: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
-        jellyfishLine(3, 7, 1, 0.01, 'Into the Deep!'), { ...flyingFish(4, 1.99), formationOrigin: STATION_FISH, formationSpread: 2 }, jellyfishLine(3, 7, -1), jellyfishLine(3, 7), jellyfishLine(3, 7, -1),
+        // Fish with the first jellies, out in front of the station: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
+        { ...wreckJellies(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), formationOrigin: { ahead: 450, side: 0, up: 0 }, formationSpread: 2 }, wreckJellies(34), wreckJellies(-34), wreckJellies(34),
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
-        shoal(4, 1, 10, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), fishShoal(7, 'Flying Fish!'),
-        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), surfers(4, 'Rogue Wave!'), flyingFish(5, 2),
-        jellyfishLine(3, 8), shoal(4, 1, 10, 1), jellyfishLine(3, 8, 1, 1), jellyfishLine(3, 8, 1, 1.5),
-        shoal(3, 1, 10, 5), flyingFish(4, 14.5),
+        shoal(4, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), FISH_SHOAL,
+        jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
+        jellyfishLine(3, 8), shoal(3, 1, 1), jellyfishLine(3, 8), shoal(4),
+        jellyfishLine(3, 8, 1, 4), flyingFish(4, 14.5),
       ],
       boss: 'kraken',
       bossAt: 38,
