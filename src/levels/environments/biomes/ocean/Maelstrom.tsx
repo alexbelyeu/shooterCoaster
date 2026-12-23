@@ -32,7 +32,7 @@ function createFunnelGeometry(): THREE.BufferGeometry {
     pos.setXYZ(i, pos.getX(i) * bunch, 0, pos.getZ(i) * bunch)
   }
   // The shader moves it down by up to the depth; keep it from being culled while the rim is in view.
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1)
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1)
   return geo
 }
 
@@ -92,9 +92,7 @@ diffuseColor.rgb = mix(funnel, uFoam, foam * 0.9);
 
 /** An open band one high round a unit circle, its foot at y 0; scaled to the rim and `FUNNEL.spray` high. */
 function createSprayGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.CylinderGeometry(1, 1, 1, SEGMENTS, 1, true)
-  geo.translate(0, 0.5, 0)
-  return geo
+  return new THREE.CylinderGeometry(1, 1, 1, SEGMENTS, 1, true).translate(0, 0.5, 0)
 }
 
 const sprayVertexHead = /* glsl */ `
