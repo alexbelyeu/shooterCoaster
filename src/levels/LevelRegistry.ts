@@ -60,7 +60,7 @@ const STRAGGLERS = [
   [[38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
 ] satisfies [number[], PacedWave][]
 /** On the rails down the avenue as the car launches, between the first bots and the V (#2461). */
-const START_LINE = { type: 'hoverDrone', count: 4, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 25 }, formationSpread: 1 } as const
+const START_LINE = { type: 'hoverDrone', count: 4, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 25 }, formationSpread: 2.6 } as const
 /** Up the sky the climb points at (#2461), between two rings of escorts. */
 const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 300, side: 0, up: 0, onLook: true }, formationSpread: 1.2 } as const
 /**
