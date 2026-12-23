@@ -113,7 +113,7 @@ describe('LevelRegistry', () => {
       ['level4', 'yeti', 3400],
       ['level5', 'magmaTitan', 4184],
       ['level6', 'medusa', 3944],
-      ['level7', 'helicopter', 4060],
+      ['level7', 'helicopter', 4000],
       ['level8', 'templeGuardian', 3755],
       ['level9', 'stormRoc', 3580],
       ['level10', 'mineWyrm', 4725],
@@ -341,7 +341,7 @@ describe('computeMaxScore', () => {
     for (const level of levels) {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
-    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(58)
+    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(52)
   })
 
   it('spider clutches come only with a formation toucan wave (#1612): its first `carriers` toucans', () => {

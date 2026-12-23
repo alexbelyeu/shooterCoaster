@@ -51,12 +51,10 @@ const ESCORTS_AT = [42, 46, 50]
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
 /**
- * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix: one round its first turn as the
- * street rings run out (#2461), pairs down the street it turns onto, threes close by where the car looks, the last further round for
+ * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix (#2461): pairs down the street it turns onto, threes close by where the car looks, the last further round for
  * the second before the Helicopter. On the street rings' anchor the towers or the turn took them out of view.
  */
 const STRAGGLERS = [
-  [[30], { ...NEAR_RING, count: 3, formationOrigin: { ahead: 300, side: 0, up: 80 }, formationSpread: 1.6 }],
   [[33, 34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
   [[35, 36, 37], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: 45 }, formationSpread: 1.4 }],
   [[38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
@@ -610,10 +608,10 @@ const LEVELS: LevelConfig[] = [
     description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
-    // 154 drones (15 of them the Helicopter's escorts, 15 the fill rings, 19 the stragglers, 9 the start line and the climb) and 26 bots, 2830, + 58 drones shot blind (the V's, the lift rings' and
-    // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4060
-    maxScore: 154 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
+    // 154 drones (15 of them the Helicopter's escorts, 15 the fill rings, 16 the stragglers, 9 the start line and the climb) and 26 bots, 2830, + 52 drones shot blind (the V's, the lift rings' and
+    // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
+    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4000
+    maxScore: 154 * 15 + 26 * 20 + 52 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -648,16 +646,18 @@ const LEVELS: LevelConfig[] = [
         { ...FILL_RING, weight: 0.5 },
         { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 3, formationSpread: 4, repairCrew: 1 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 7 },
-        { ...DROP_RING, weight: 2, count: 9 },
-        { ...DROP_RING, count: 9 },
+        { ...DROP_RING, weight: 2, count: 7 },
+        { ...DROP_RING, count: 7 },
         { ...FILL_RING, formationOrigin: { ahead: 330, side: 0, up: 50 }, formationSpread: 1 },
-        { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 9 },
+        { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 7 },
         { ...DROP_RING, waveLabel: 'Lockdown!', weight: 2, count: 9 },
         { ...FILL_RING },
-        { ...NEAR_RING, weight: 2, count: 5 },
-        { ...NEAR_RING, weight: 2, count: 6 },
-        // From the blackout on the rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
-        { ...NEAR_RING, weight: 2, count: 5 },
+        { ...NEAR_RING, weight: 2, count: 9 },
+        { ...NEAR_RING, weight: 2, count: 9 },
+        // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
+        { ...NEAR_RING, count: 5 },
+        // Round the helix's first turn, as the street rings run out (#2461)
+        { ...NEAR_RING, formationOrigin: { ahead: 300, side: 0, up: 80 }, formationSpread: 1.6, count: 2 },
         { ...NEAR_RING, weight: 2, count: 5 },
         { ...NEAR_RING, weight: 12, count: 2 },
       ],
