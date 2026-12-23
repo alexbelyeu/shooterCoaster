@@ -2,8 +2,8 @@ import type { Vector3 } from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT, indexAtT, tAtDistance } from '@/track/arcLength.hot'
-import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow, type FlatDir, type LeadTiming } from './bossCycle.hot'
-import { fallDrop, frameAnchor } from './bossAim.hot'
+import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow } from './bossCycle.hot'
+import { fallDrop, frameAnchor, type FlatDir, type LeadTiming } from './bossAim.hot'
 
 /**
  * The Helicopter's motion (Neon Metropolis's finale, #325), pure and on game time so a test can sample it.

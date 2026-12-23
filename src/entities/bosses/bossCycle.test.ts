@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { HEADING_TAU, followHeading, inWindow, leadHeading, type LeadHeading, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
+import { needsRelocate, HEADING_TAU, followHeading, leadHeading, type LeadHeading } from './bossAim.hot'
+import { inWindow, timeToWindow, windowAmount } from './bossCycle.hot'
 import { TITAN_BEAT, TITAN_WADE } from './titanMotion.hot'
 import { YETI_ROAR } from './yetiMotion.hot'
 

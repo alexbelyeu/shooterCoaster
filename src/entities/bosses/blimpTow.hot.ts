@@ -3,7 +3,7 @@
  * in for it on a run with no boss over the tow (`TowCarrier.tsx`, a Grand Tour stage, #1501).
  */
 import * as THREE from 'three'
-import type { LeadTiming } from './bossCycle.hot'
+import type { LeadTiming } from './bossAim.hot'
 import { BLIMP_LAYOUT } from './bossSpecs'
 
 /**
