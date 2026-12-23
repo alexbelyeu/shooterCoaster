@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from '@/ui/Presence'
 import Animated from '@/ui/Animated'
 import { eventBus } from '@/core/EventBus'
 import { WAVE_CARD_SECONDS, type WaveCardSize } from '@/entities/spawning/waveCard'
