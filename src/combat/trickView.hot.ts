@@ -11,10 +11,12 @@ const newer = new THREE.Matrix4()
 let olderAt = -Infinity
 let newerAt = -Infinity
 const _p = new THREE.Vector3()
+let cam = new THREE.Camera()
 const _view: TrickView = { depth: 0, leavesIn: Infinity }
 
 /** Each playing frame: keeps a view 0.2 to 0.4 s old. */
 export function watchTrickView(camera: THREE.Camera): void {
+  cam = camera
   const now = gameTime()
   if (now >= newerAt && now - newerAt < SAMPLE_S) return
   older.copy(newer)
@@ -25,16 +27,16 @@ export function watchTrickView(camera: THREE.Camera): void {
 }
 
 /** How far from the middle of a view a point is: 1 at the nearest edge, over 1 outside it. */
-function edgeIn(view: THREE.Matrix4, at: THREE.Vector3, camera: THREE.Camera): number {
-  _p.copy(at).applyMatrix4(view).applyMatrix4(camera.projectionMatrix)
+function edgeIn(view: THREE.Matrix4, at: THREE.Vector3): number {
+  _p.copy(at).applyMatrix4(view).applyMatrix4(cam.projectionMatrix)
   return Math.max(Math.abs(_p.x), Math.abs(_p.y))
 }
 
-/** A target at `at`, as the rider sees it now. One object, reused. */
-export function trickView(at: THREE.Vector3, camera: THREE.Camera): TrickView {
-  _view.depth = -_p.copy(at).applyMatrix4(camera.matrixWorldInverse).z
-  const edge = edgeIn(camera.matrixWorldInverse, at, camera)
-  const outward = (edge - edgeIn(older, at, camera)) / (gameTime() - olderAt)
+/** A target at `at`, as the rider sees it now (the camera last watched). One object, reused. */
+export function trickView(at: THREE.Vector3): TrickView {
+  _view.depth = -_p.copy(at).applyMatrix4(cam.matrixWorldInverse).z
+  const edge = edgeIn(cam.matrixWorldInverse, at)
+  const outward = (edge - edgeIn(older, at)) / (gameTime() - olderAt)
   _view.leavesIn = outward > 0 ? (1 - edge) / outward : Infinity
   return _view
 }

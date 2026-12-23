@@ -9,7 +9,7 @@ const LEAVING: TrickView = { ...PLAIN, leavesIn: LAST_CHANCE_S }
 let pull = 0
 let now = 0
 /** The call for a kill by a pull of its own, long after the last one. */
-const call = (view: TrickView) => trickFor(view, ++pull, (now += 60))?.label ?? null
+const call = (view: TrickView) => trickFor(view, ++pull, (now += 60))
 
 describe('trickFor', () => {
   it('names no plain kill', () => {
@@ -28,7 +28,7 @@ describe('trickFor', () => {
 
   it("calls Two for One on a pull's second kill, whatever the view, and not on its third", () => {
     expect(call(PLAIN)).toBeNull()
-    expect(trickFor(PLAIN, pull, now)?.label).toBe('Two for One!')
+    expect(trickFor(PLAIN, pull, now)).toBe('Two for One!')
     expect(trickFor(PLAIN, pull, now + 0.1)).toBeNull()
   })
 
@@ -45,12 +45,12 @@ describe('trickFor', () => {
     expect(TRICK_GAP_S).toBeGreaterThan(1)
     expect(call(FAR)).toBe('Long Shot!')
     expect(trickFor(FAR, ++pull, now + TRICK_GAP_S - 0.01)).toBeNull()
-    expect(trickFor(FAR, ++pull, now + TRICK_GAP_S)?.label).toBe('Long Shot!')
+    expect(trickFor(FAR, ++pull, now + TRICK_GAP_S)).toBe('Long Shot!')
     now = 0
-    expect(trickFor(FAR, ++pull, now)?.label).toBe('Long Shot!')
+    expect(trickFor(FAR, ++pull, now)).toBe('Long Shot!')
   })
 
   it('has calls of three words at most', () => {
-    for (const { label } of Object.values(TRICKS)) expect(label.split(' ').length).toBeLessThanOrEqual(3)
+    for (const label of Object.values(TRICKS)) expect(label.split(' ').length).toBeLessThanOrEqual(3)
   })
 })

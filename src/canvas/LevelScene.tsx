@@ -64,7 +64,7 @@ function KillProjector() {
   useEffect(() => {
     const emitAt = (
       position: { x: number; y: number; z: number },
-      popup: { multiplier: number; score: number; label?: string; big?: true; shatter?: true; trick?: number },
+      popup: { multiplier: number; score: number; label?: string; big?: true; trick?: number; call?: string },
     ) => {
       vec.set(position.x, position.y, position.z).project(camera)
       const screenX = ((vec.x + 1) / 2) * size.width
@@ -73,7 +73,7 @@ function KillProjector() {
     }
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big, label: d.label, trick: d.trick })
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big, trick: d.trick, [d.trick ? 'call' : 'label']: d.label })
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent
@@ -86,7 +86,7 @@ function KillProjector() {
     const onWhipper = (data: unknown) => emitAt((data as BelayEvent).position, { multiplier: 1, score: 0, label: WHIPPER_WORD })
     const onShattered = (data: unknown) => {
       const d = data as StatueShatteredEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, shatter: true })
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, call: 'Shatter!' })
     }
     const onBossHit = (data: unknown) => {
       const { score, multiplier, position, radius } = data as BossHitEvent

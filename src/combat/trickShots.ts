@@ -5,18 +5,15 @@
 
 export type TrickId = 'twoForOne' | 'lastChance' | 'longShot'
 
-export interface Trick {
-  /** Points on top of the kill's, before the combo multiplier. */
-  points: number
-  /** The showman's call, over the kill's popup. */
-  label: string
+/** Each trick's call, over the kill's popup. */
+export const TRICKS: Readonly<Record<TrickId, string>> = {
+  twoForOne: 'Two for One!',
+  lastChance: 'Last Chance!',
+  longShot: 'Long Shot!',
 }
 
-export const TRICKS: Readonly<Record<TrickId, Trick>> = {
-  twoForOne: { points: 30, label: 'Two for One!' },
-  lastChance: { points: 30, label: 'Last Chance!' },
-  longShot: { points: 30, label: 'Long Shot!' },
-}
+/** Points any trick pays on top of the kill's, before the combo multiplier. */
+export const TRICK_POINTS = 30
 
 /** A target as the rider sees it. */
 export interface TrickView {
@@ -37,10 +34,10 @@ let lastAt = -Infinity
 let lastPull: number | null = null
 
 /**
- * The trick a kill earns, or null. `pull` is the trigger pull that made it, null for a kill nobody aimed (a Showstopper's, a
+ * The call of the trick a kill earns, or null. `pull` is the trigger pull that made it, null for a kill nobody aimed (a Showstopper's, a
  * burst's extras, one a set piece made): never a trick. The gap keeps a pull's third kill from paying again.
  */
-export function trickFor(view: TrickView, pull: number | null, now: number): Trick | null {
+export function trickFor(view: TrickView, pull: number | null, now: number): string | null {
   if (pull === null) return null
   const again = pull === lastPull
   lastPull = pull

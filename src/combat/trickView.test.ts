@@ -31,28 +31,28 @@ afterEach(resetGameTime)
 
 describe('trickView', () => {
   it('reads how far off a target stands', () => {
-    const v = trickView(at(-0.5, 0.8, 400), camera)
+    const v = trickView(at(-0.5, 0.8, 400))
     expect(v.depth).toBeCloseTo(400)
   })
 
   it('has nothing on its way out of a view that stands still', () => {
     ride(0, 0)
-    expect(trickView(at(0.9, 0, 400), camera).leavesIn).toBe(Infinity)
+    expect(trickView(at(0.9, 0, 400)).leavesIn).toBe(Infinity)
   })
 
   it('times the way out as the ride runs past a target', () => {
     ride(0, 100)
     // 400 ahead of where the camera is now, at 0.9 of the way out: it leaves once 40 of them are gone, 0.4 s.
     const p = at(0.9, 0, 400).add(camera.position)
-    expect(trickView(p, camera).leavesIn).toBeGreaterThan(0.35)
-    expect(trickView(p, camera).leavesIn).toBeLessThan(0.55)
+    expect(trickView(p).leavesIn).toBeGreaterThan(0.35)
+    expect(trickView(p).leavesIn).toBeLessThan(0.55)
   })
 
   it('knows the side a turn leaves behind from the one it brings in', () => {
     ride(0.5, 0)
     const spot = (x: number) => at(x, 0, 400).applyQuaternion(camera.quaternion)
-    expect(trickView(spot(0.9), camera).leavesIn).toBeLessThan(0.5)
-    expect(trickView(spot(-0.9), camera).leavesIn).toBe(Infinity)
+    expect(trickView(spot(0.9)).leavesIn).toBeLessThan(0.5)
+    expect(trickView(spot(-0.9)).leavesIn).toBe(Infinity)
   })
 
   it("keeps nothing of the last run's view when the clock starts over", () => {
@@ -61,6 +61,6 @@ describe('trickView', () => {
     watchTrickView(camera)
     camera.rotateY(1)
     camera.updateMatrixWorld()
-    expect(trickView(at(0.9, 0, 400).applyQuaternion(camera.quaternion), camera).leavesIn).toBe(Infinity)
+    expect(trickView(at(0.9, 0, 400).applyQuaternion(camera.quaternion)).leavesIn).toBe(Infinity)
   })
 })

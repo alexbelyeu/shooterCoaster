@@ -16,11 +16,11 @@ interface ScorePopupEvent {
   label?: string
   /** A boss defeat's (`EnemyKilledEvent.big`). */
   big?: boolean
-  /** An ice statue shot to pieces (Flash Freeze, #1381): its bonus under "Shatter!". */
-  shatter?: boolean
+  /** The showman's call over the points: "Shatter!" for an ice statue shot to pieces (Flash Freeze, #1381), or a trick shot's. */
+  call?: string
   /** A boss hit's (#2252): small, beside the weak point. */
   hit?: boolean
-  /** A trick shot's (#2459): `label` is the showman's call, over the points. */
+  /** A trick shot's (#2459) points. */
   trick?: number
 }
 
@@ -53,22 +53,18 @@ function capPopups(popups: ScorePopup[]): ScorePopup[] {
 
 function popupClass(popup: ScorePopup): string {
   // A penalty, or a cost that takes no points (a whipper, #1391).
-  if (popup.score < 0 || (popup.score === 0 && popup.label)) return 'score-popup score-popup--penalty'
-  if (popup.trick) return 'score-popup score-popup--shatter score-popup--trick'
-  if (popup.shatter) return 'score-popup score-popup--shatter'
-  if (popup.hit) return 'score-popup score-popup--hit'
-  return popup.big ? 'score-popup score-popup--big' : 'score-popup'
+  const kind = popup.score < 0 || (popup.score === 0 && popup.label) ? 'penalty'
+    : popup.trick ? 'shatter score-popup--trick'
+    : popup.call ? 'shatter'
+    : popup.hit ? 'hit'
+    : popup.big ? 'big' : ''
+  return `score-popup score-popup--${kind}`
 }
 
-/**
- * What a popup keeps clear of: the Barker's and the boss's boards, a wave's card and its line. Those two hang in a fixed
- * strip, which has their top.
- */
-function topBoards(): TopBoard[] {
-  const boards = [...document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss')]
-  const cards = [...document.querySelectorAll<HTMLElement>('.wave-banner, .wave-line')]
-  return [...boards, ...cards.map(({ offsetWidth, offsetHeight, parentElement }) => ({ offsetWidth, offsetHeight, offsetTop: parentElement!.offsetTop }))]
-}
+/** What a popup keeps clear of: the Barker's and the boss's boards, a wave's card and its line (those two hang in a fixed strip that has their top). */
+const topBoards = (): TopBoard[] =>
+  Array.from(document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss, .wave-banner, .wave-line'), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
+    ({ offsetWidth, offsetHeight, offsetTop: offsetTop + parentElement!.offsetTop }))
 
 /**
  * Renders floating score popups projected from 3D kill positions.
@@ -122,13 +118,13 @@ export default function ScorePopups() {
             from={{ opacity: 1, transform: `translate(${popup.screenX}px,${reducedMotion ? popup.endY : popup.startY}px) scale(.5)` }}
             to={{ opacity: popup.held || popup.trick ? 1 : 0, transform: `translate(${popup.screenX}px,${popup.endY}px) scale(1)` }}
             exit={{ opacity: 0 }}
-            enter={{ duration: popup.label && !popup.trick ? 1.9 : 0.9, ease: 'easeOut' }}
+            enter={{ duration: popup.label ? 1.9 : 0.9, ease: 'easeOut' }}
           >
-            {(popup.shatter || popup.trick) && <span className="score-popup-shatter">{popup.shatter ? 'Shatter!' : popup.label}</span>}
+            {popup.call && <span className="score-popup-shatter">{popup.call}</span>}
             {popup.score === 0 && popup.label ? popup.label : (
               <>
                 {popup.score < 0 ? `−${-popup.score}` : `+${popup.score}`}
-                {popup.label && !popup.trick && <span className="score-popup-label"> · {popup.label}</span>}
+                {popup.label && <span className="score-popup-label"> · {popup.label}</span>}
               </>
             )}
             {popup.multiplier > 1 && !popup.hit && (
