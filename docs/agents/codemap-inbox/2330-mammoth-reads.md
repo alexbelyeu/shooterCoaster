@@ -1,1 +1,0 @@
-- `src/levels/environments/`: level 4's Mammoth runs on the ride's clock, not the level timer (`arctic/mammoth.ts` `rideSeconds`, from `rideProgress`), side-on to the seat, and is behind the car before the Yeti rises; its fur takes the enemies' rim with a key light (`withRim`) so the low sun doesn't turn it black (#2330, `mammoth.test.ts`).

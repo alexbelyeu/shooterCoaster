@@ -4,7 +4,7 @@
  * The finales the boss check summons: Theme Park's Golden Blimp (#181), Desert's Giant Scorpion (#318),
  * Ocean's Kraken (#183), Antarctica's Yeti (#319), Inferno's Magma Titan (#320), the Climbing Gym's Medusa (#521), Neon Metropolis's Helicopter (#325), Jungle Ruins's Temple Guardian (#1180) and Sky Harbour's Kite Fortress (#1755). `minOnScreen` first-phase weak points
  * must be on screen after the boss alone has moved `settleS` s (the scorpion bursts out of the sand, the Kraken's tentacles
- * rise out of the water, the Yeti has climbed its ridge and thrown, the Titan has climbed out of the lava and opened its heart, the Helicopter has dropped in, the Guardian has torn out of the ground, the Kite Fortress has risen out of the clouds and lit its lanterns); `midSettleS` lets the last phase surface before `midShot`.
+ * rise out of the water, the Yeti has climbed its ridge and thrown, the Titan has climbed out of the lava and opened its heart, the Helicopter has dropped in, the Guardian has torn out of the ground, the Kite Fortress has risen out of the clouds and lit its first lantern); `midSettleS` lets the last phase surface before `midShot`.
  * `firstPhase`: the id prefix(es) of the first phase. `minProjectiles`: thrown things (the Yeti's snowballs) on screen
  * in <level>-boss.png, each then shot through processHit as a normal kill that leaves the boss's hp alone. `midPhases`: phases
  * between the first and the last, each cleared after `midSettleS`. `midShots`: per mid phase, null or `{ name, ids }`: once it
@@ -59,7 +59,7 @@ export const BOSS_CHECKS = [
   { level: 'level6', minWidthFrac: 0.15, weakPoints: 11, firstPhase: 'snake-', midPhases: 2, midShots: [null, { name: 'boss-stare', ids: ['stare-'] }], lastPhase: ['crown'], midShot: 'boss-crown', minOnScreen: 2, settleS: 2, midSettleS: 1, rideTo: 0.695, passShots: [0.71, 0.73] },
   { level: 'level7', minWidthFrac: 0.15, weakPoints: 3, firstPhase: ['searchlight', 'tail-rotor'], lastPhase: ['hub'], midShot: 'boss-hub', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.67 },
   { level: 'level8', minWidthFrac: 0.15, weakPoints: 5, firstPhase: 'chest-', midPhases: 1, lastPhase: ['heart'], midShot: 'boss-lowered', minOnScreen: 2, settleS: 2, midSettleS: 1, minProjectiles: 1, rideTo: 0.82, lastShot: { at: 0.898, name: 'boss-inside' } },
-  { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 2, settleS: 2, midSettleS: 0, rideTo: 0.8,
+  { level: 'level9', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'wing-gem-', lastPhase: ['chest-gem'], midShot: 'boss-chest', minOnScreen: 1, settleS: 2, midSettleS: 0, rideTo: 0.8,
     breakAt: [0.843], passShots: [0.843], holdLevelTime: true },
   // The Wyrm's midSettleS covers the longest wait between its beats: the dive's first half and the heart opening (1 s), #2331.
   { level: 'level10', minWidthFrac: 0.15, weakPoints: 11, firstPhase: 'crystal-', midPhases: 4, midShots: [null, { name: 'boss-lunge', ids: ['back-'] }, { name: 'boss-side', ids: ['heart-1'] }], lastPhase: ['heart'], midShot: 'boss-heart', minOnScreen: 2, settleS: 2, midSettleS: 1.2, rideTo: 0.62, lastRideTo: 0.735 },

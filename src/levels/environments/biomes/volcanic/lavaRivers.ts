@@ -79,7 +79,6 @@ export function createLavaRiverGeometries(groundFn: HeightFunction): THREE.Buffe
     geo.setAttribute('position', new THREE.BufferAttribute(position, 3))
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
     geo.setIndex(index)
-    geo.computeBoundingSphere()
     return geo
   })
 }

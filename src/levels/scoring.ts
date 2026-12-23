@@ -100,10 +100,10 @@ export const GOLDEN_TARGET_ID = 'golden-target'
 /** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `mechanics.highStriker`): a bonus outside `maxScore`. */
 export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
 /**
- * The Golden Blimp's prize balloons (#2256, level 1, `mechanics.blimpPrizes`): they pour from its hold once it is beaten, each
+ * The Golden Blimp's prize balloons (#2256, level 1, `mechanics.blimpPrizes`): its crew lob some on the tow and the rest pour out once it is beaten, each
  * a kill counted in `maxScore`. Their ids' prefix is here so the e2e sight names them without the park's chunk.
  */
-export const BLIMP_PRIZE = { count: 16, score: 15, idPrefix: 'blimp-prize-' } as const
+export const BLIMP_PRIZE = { count: 25, score: 15, idPrefix: 'blimp-prize-' } as const
 /** Each of Free the Whale's net floats (#1380, level 3, `biomes/ocean/whaleRescue.ts`) and the fourth's rescue: bonuses outside `maxScore`. */
 export const WHALE_FLOAT = { score: 20 } as const
 export const WHALE_FREED = { score: 100 } as const

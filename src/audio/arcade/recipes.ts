@@ -499,6 +499,24 @@ export const RECIPES: readonly Recipe[] = [
   { id: 'waveTell', lengthS: (b) => b.beatS * 2 + 0.9, render(S, out, t, b) {
     cues(b).tell(S, out, t, b)
   } },
+  // The Showstopper (#2367): a shell drops down the mortar and its fuse catches, two notes up to the tonic.
+  { id: 'showstopperLoad', lengthS: fixed(0.9), when: (b) => b.boss, render(S, out, t, b) {
+    partial(S, out, t, 120, { a: 0.001, tau: 0.05, peak: 1, bend: 1.8, bendTau: 0.02 })
+    noise(S, out, t, { type: 'bandpass', f: 700, q: 2, a: 0.0005, tau: 0.02, peak: 0.8 })
+    for (const [i, deg] of [4, 7].entries()) partial(S, out, t + 0.12 + i * 0.12, hz(keyNote(b.key, deg, 1)), { type: 'triangle', a: 0.002, tau: 0.09, peak: 0.6 })
+    noise(S, out, t + 0.1, { type: 'highpass', f: 5000, q: 0.5, a: 0.15, tau: 0.13, peak: 0.3 })
+  } },
+  // Its blast: a crack, a body falling to the sub, a roll away, sparks.
+  { id: 'showstopper', lengthS: fixed(2.2), when: (b) => b.boss, render(S, out, t) {
+    noise(S, out, t, { type: 'highpass', f: 2200, q: 0.7, a: 0.0005, tau: 0.018, peak: 0.9 })
+    noise(S, out, t, { type: 'bandpass', f: 900, q: 0.6, a: 0.001, tau: 0.07, peak: 1 })
+    partial(S, out, t, 46, { a: 0.002, tau: 0.3, peak: 1.2, bend: 3.5, bendTau: 0.05 })
+    noise(S, out, t, { type: 'lowpass', f: 420, q: 0.5, a: 0.01, tau: 0.45, peak: 0.8 })
+    for (let i = 0; i < 12; i++) noise(S, out, t + 0.3 + i * 0.08 + (i % 3) * 0.023, { type: 'highpass', f: 5000, q: 0.5, a: 0.0005, tau: 0.012, peak: 0.3 - i * 0.02 })
+  } },
+  { id: 'showstopperSting', lengthS: (b) => b.beatS * 2 + 1.2, when: (b) => b.boss, render(S, out, t, b) {
+    cues(b).showstopper(S, out, t, b)
+  } },
   // The Golden Blimp's balloon: the pop, then coins up the key and a bell on the octave.
   { id: 'goldenBalloon', lengthS: fixed(1.4), when: (b) => b.boss, render(S, out, t, b) {
     KILL_BODIES.pop.render(S, out, t)

@@ -2,6 +2,7 @@
  * Per-enemy-type death effects drawn by the pooled `ParticleExplosion`; pure, so unit-tested. A style only one world uses
  * (a boss's parts, a set piece's burst) goes in `worldDeathStyles/<world>.ts`, so it loads in that world's chunk (#1712).
  */
+import type { Quaternion, Vector3 } from 'three'
 import type { EnemyType } from '@/types/level'
 import type { KillSound } from '@/audio/sfxDesign'
 import type { Vec3 } from '@/utils/vec3'
@@ -30,9 +31,9 @@ export interface DeathLayer {
   spin: number
   /** Fraction of the lifetime spent at full size before shrinking away. */
   hold: number
-  /** Turns the layer's particles into a figure facing the rider (a world's Showstopper). */
+  /** Turns the layer's particles into a figure (a world's Showstopper) facing the rider, or upright if it swirls. */
   form?: BlastForm
-  /** Turns its particles about the upright through the burst's centre, rad / s. */
+  /** Turns its particles about the world's upright through the burst's centre, rad / s. */
   swirl?: number
 }
 
@@ -189,6 +190,13 @@ export function polar(v: Vec3, r: number, a: number, lean = 0): number {
   v.x = r * Math.cos(a)
   v.y = r * Math.sin(a)
   return a - Math.PI / 2 + lean
+}
+
+/** `form` in world axes, turned to the rider by the camera's `face`; a figure that swirls stands upright instead, so it turns on its foot. */
+export function placeInFigure(l: DeathLayer, form: BlastForm, p: number, jitter: () => number, v: Vector3, face: Quaternion): number {
+  const roll = form(p, jitter, v) ?? Math.atan2(v.y, v.x) - Math.PI / 2
+  if (!l.swirl) v.applyQuaternion(face)
+  return roll
 }
 
 /** A layer of a world's Showstopper, a pool slot's worth of particles: its drag flings them into the figure in ~0.3 s, where they hang. */

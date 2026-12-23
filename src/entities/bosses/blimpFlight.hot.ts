@@ -18,7 +18,7 @@ export const BLIMP_HOVER = {
 
 export const BLIMP_FLOOR = {
   /** The least gap under its lowest point while it flies, units. */
-  clearance: 40,
+  clearance: 41,
   /** Its hover keeps the lowest point this high before the weave dips it, so the weave seldom meets the floor. */
   air: BLIMP_WEAVE.up + 70,
   /** It also clears the ground this many seconds along its way, so it climbs before a rise rather than into it. */
@@ -44,24 +44,20 @@ const { hullX, hullRx, hullR, gondolaY, cells, balloons } = BLIMP_LAYOUT
 const KEEL = gondolaY - 43
 const GONDOLA_TIPS = 85
 const GONDOLA_HALF = 62
-const CELL_HALF = [50, 30] as const
 const BALLOON_HALF = [54, 76] as const
-const FIN_X = [34, 72] as const
 const FIN = 99
-const BUNTING = [[98, -115], [134, -123], [170, -111], [214, -83], [343, -99], [374, -92]] as const
 
-/** Local [x, y, z] triplets of its low points. */
+/** Local [x, y, z] triplets of its low points: its bunting never hangs under these, nose down as it falls included. */
 const HULL_POINTS: number[] = []
 for (const x of [hullX - hullRx, hullX - 150, hullX - 80, hullX, hullX + 80, hullX + 150, hullX + hullRx]) HULL_POINTS.push(x, -blimpHullRadius(x), 0)
-for (const [x, y] of cells) HULL_POINTS.push(x - CELL_HALF[0], y, 0, x, y - CELL_HALF[1], 0, x + CELL_HALF[0], y, 0)
 HULL_POINTS.push(hullX, KEEL, 0)
+for (const [x, y] of cells) HULL_POINTS.push(x, y - 30, 0)
 for (const s of [-1, 1]) {
   HULL_POINTS.push(hullX, 0, s * hullR, hullX, -hullR * 0.7, s * hullR * 0.7)
   HULL_POINTS.push(hullX + s * GONDOLA_TIPS, gondolaY, 0, hullX + s * (GONDOLA_HALF - 8), KEEL, 0)
   HULL_POINTS.push(hullX + s * GONDOLA_HALF, gondolaY - 24, 25, hullX + s * GONDOLA_HALF, gondolaY - 24, -25)
 }
-for (const x of FIN_X) HULL_POINTS.push(x, -FIN, 0, x, 0, FIN, x, 0, -FIN)
-for (const [x, y] of BUNTING) HULL_POINTS.push(x, y, 0)
+for (const x of [34, 72]) HULL_POINTS.push(x, -FIN, 0, x, 0, FIN, x, 0, -FIN)
 
 const BALLOON_POINTS: number[] = []
 for (const [x, y] of balloons) BALLOON_POINTS.push(x, y - BALLOON_HALF[1], 0, x - BALLOON_HALF[0], y, 0, x + BALLOON_HALF[0], y, 0)

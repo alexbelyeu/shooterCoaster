@@ -1,55 +1,23 @@
 /** The Golden Blimp's distant pass each frame (#1463), from its plan (`blimpFlyover.ts`): allocation-free, filled into `out`. */
 import { MathUtils } from 'three'
 import { secondsAtRidden } from '@/track/ridePhysics.hot'
-import { FLYOVER, FLYOVER_HOOK, type Flyover } from './blimpFlyover'
-
-export interface FlyoverPose {
-  seconds: number
-  visible: boolean
-  x: number
-  y: number
-  z: number
-  yaw: number
-  hookX: number
-  hookY: number
-  hookZ: number
-  endX: number
-  endY: number
-  endZ: number
-  /** 0 trailing free, 1 caught on the wheel's top, 2 parted. */
-  line: 0 | 1 | 2
-}
+import { FLYOVER, FLYOVER_HOOK, type Flyover, type FlyoverPose } from './blimpFlyover'
 
 export function flyoverPose(f: Flyover, ridden: number, out: FlyoverPose): FlyoverPose {
   const s = secondsAtRidden(f.profile, ridden)
   const { dirX, dirZ, snag } = f
+  const { at, hook, end } = out
   // A straight line that puts the trailing end on the wheel's top at the catch.
   const along = FLYOVER.trail + FLYOVER.speed * (s - FLYOVER.catchSeconds)
-  out.seconds = s
   out.visible = s >= FLYOVER.appearSeconds && s < FLYOVER.goneSeconds
-  out.hookX = snag.x + dirX * along
-  out.hookY = snag.y + FLYOVER.drop
-  out.hookZ = snag.z + dirZ * along
-  out.x = out.hookX - dirX * FLYOVER_HOOK.x
-  out.y = out.hookY - FLYOVER_HOOK.y
-  out.z = out.hookZ - dirZ * FLYOVER_HOOK.x
   out.yaw = Math.atan2(-dirZ, dirX)
-  if (s < FLYOVER.catchSeconds) {
-    out.line = 0
-    out.endX = out.hookX - dirX * FLYOVER.trail
-    out.endY = out.hookY - FLYOVER.drop
-    out.endZ = out.hookZ - dirZ * FLYOVER.trail
-  } else if (s < FLYOVER.snapSeconds) {
-    out.line = 1
-    out.endX = snag.x
-    out.endY = snag.y
-    out.endZ = snag.z
-  } else {
-    const e = MathUtils.smoothstep(s, FLYOVER.snapSeconds, FLYOVER.snapSeconds + FLYOVER.recoilSeconds)
-    out.line = 2
-    out.endX = MathUtils.lerp(snag.x, out.hookX - dirX * FLYOVER.trail * FLYOVER.stub, e)
-    out.endY = MathUtils.lerp(snag.y, out.hookY - FLYOVER.drop * FLYOVER.stub, e)
-    out.endZ = MathUtils.lerp(snag.z, out.hookZ - dirZ * FLYOVER.trail * FLYOVER.stub, e)
-  }
+  hook.set(snag.x + dirX * along, snag.y + FLYOVER.drop, snag.z + dirZ * along)
+  at.set(hook.x - dirX * FLYOVER_HOOK.x, hook.y - FLYOVER_HOOK.y, hook.z - dirZ * FLYOVER_HOOK.x)
+  // The line's end trails free until the catch, holds the wheel's top until the snap, then whips back to its stub.
+  const trailing = s < FLYOVER.catchSeconds
+  const free = trailing ? 1 : MathUtils.smoothstep(s, FLYOVER.snapSeconds, FLYOVER.snapSeconds + FLYOVER.recoilSeconds)
+  const left = trailing ? 1 : FLYOVER.stub
+  end.set(hook.x - dirX * FLYOVER.trail * left, hook.y - FLYOVER.drop * left, hook.z - dirZ * FLYOVER.trail * left)
+  end.lerpVectors(snag, end, free)
   return out
 }

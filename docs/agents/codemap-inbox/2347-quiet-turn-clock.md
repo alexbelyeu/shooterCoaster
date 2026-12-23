@@ -1,1 +1,0 @@
-- `e2e/`, `scripts/`: `quiet.sh` holds one turn's runs to a shared 270 s clock (`QUIET_CAP`, 0 = off; #2347), pinned by `quiet.test.ts` on a fake clock.

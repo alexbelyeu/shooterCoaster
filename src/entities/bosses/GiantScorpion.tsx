@@ -49,7 +49,7 @@ const DEFEAT_TRAUMA = [0.7, 900] as const
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
 
-/** A perch it can burst out on: its claws and its raised stinger both well inside the rider's frame as it looks now, no dune
+/** A perch it can burst out on: its claws and, `whole`, its raised stinger too well inside the rider's frame as it looks now, no dune
  * between. Near slots put a tail ~480 tall over the top of the frame, and a lift's pitch puts the near sand under it (#937). */
 const SEEN_NDC = 0.75
 const CLAW_HEIGHT = 80
@@ -57,9 +57,9 @@ const STINGER_HEIGHT = 480
 /** No weak point in the frame this long, it burrows and bursts out again in it. */
 const BURROW_AFTER_S = 0.5
 const WEAK_POINT_NDC = 0.9
-function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, top: number): boolean {
+function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, whole: boolean): boolean {
   const ground = groundFn(x, z)
-  return pointInFrame(camera, _cam, groundFn, x, ground + CLAW_HEIGHT, z, SEEN_NDC) && pointInFrame(camera, _cam, groundFn, x, ground + top, z, SEEN_NDC)
+  return pointInFrame(camera, _cam, groundFn, x, ground + CLAW_HEIGHT, z, SEEN_NDC) && (!whole || pointInFrame(camera, _cam, groundFn, x, ground + STINGER_HEIGHT, z, SEEN_NDC))
 }
 
 const _wp = new THREE.Vector3()
@@ -199,9 +199,7 @@ export default function GiantScorpion(props: BossProps) {
       heading: new THREE.Vector3(),
       headed: false,
       perch: { x: 0, z: 0, slot: 0, sign: 1 } as Perch,
-      stand: { ahead: 0, side: 0, on: false } as Stand,
-      /** `seenInput`: how high over the sand the rider must see it. */
-      top: STINGER_HEIGHT,
+      stand: { ahead: 0, side: 0, on: false, backS: 0 } as Stand,
       perched: false,
       placed: false,
       /** Its age when it last burst out of the sand, and how long no weak point has been in the rider's frame. */
@@ -248,9 +246,9 @@ export default function GiantScorpion(props: BossProps) {
   const seenInput = useMemo<PerchInput>(
     () => ({
       ...input,
-      seen: (x, z) => inFrame(camera, groundFn, x, z, sim.top),
+      seen: (x, z, whole = false) => inFrame(camera, groundFn, x, z, whole),
     }),
-    [input, camera, groundFn, sim],
+    [input, camera, groundFn],
   )
 
   /** Keeps it on the rider's look, or on a clear perch ahead where no spot on the look will do. True when it should burrow
@@ -264,13 +262,8 @@ export default function GiantScorpion(props: BossProps) {
       const risen = frame !== null && frame.age - sim.riseFrom > SCORPION_RISE.riseS
       const burrow = risen && sim.unseen > BURROW_AFTER_S
       if (burrow) sim.stand.on = false
-      const narrow = isNarrow(camera)
-      const ploughs = sim.burrowFrom >= 0
-      const standView = ploughs ? STAND.plough : narrow ? STAND.narrow : STAND.wide
-      // A wide view's frame is low: whole if it can be, else its claws.
-      sim.top = narrow || ploughs ? CLAW_HEIGHT : STINGER_HEIGHT
-      let onLook = false
-      while (!(onLook = standOnLook(sim.stand, sim.perch, seenInput, sim.openX, sim.openZ, standView)) && sim.top > CLAW_HEIGHT) sim.top = CLAW_HEIGHT
+      const standView = sim.burrowFrom >= 0 ? STAND.plough : isNarrow(camera) ? STAND.narrow : STAND.wide
+      const onLook = standOnLook(sim.stand, sim.perch, seenInput, sim.openX, sim.openZ, standView, dt)
       if (!onLook) sim.stand.on = false
       if (onLook || pickPerch(sim.perch, input)) sim.perched = true
       else if (!sim.perched) firstSlot(sim.perch, input)

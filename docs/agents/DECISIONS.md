@@ -5234,3 +5234,127 @@ stays the Director's call. PR #2248 (desert) measures 26.45 KB with main merged,
 **Context:** Level 4's chain broke at 41.3 s of the default review, two seconds into the Yeti's fight. #2261 blamed its first snowball, but the review's new `smears` count shows it was a snowman thrown by a brute left over from the last wave, hidden behind the snow until it landed; the Yeti's first ball came at 45 s.
 **Decision:** Brutes start no throw from the Yeti's tell on (`THROWING.held`), so its opening ball is the first thing thrown in the fight. That ball is slower, bigger and flown down the middle of the view, and the first ball let by (whichever it is) splats without breaking the chain. The fight's skuas come past the Yeti, not in front of it, so a player's nearest mark is still the Yeti.
 **Consequences:** The default player keeps its chain to the end, so level 4 scores 11,935 (was 9,358), under the median level's 12,960; its share of `maxScore`, 3.39, is the median's. Later skua waves outlive the fight and break `afterBossSecondsMax`.
+
+## 2026-12-22 — Level select shows each world's own frame; boarded cards and offline play keep the drawing (builder, #2249)
+
+**Context:** A player should pick a world by how it looks, and the drawn postcards show a biome, not the ride.
+**Decision:** Open boards and the Daily Run's ticket print a still of the world's day ride (`npm run stills`, `public/worlds/`) over the drawn postcard. A boarded card keeps the drawing under its planks, so opening a world is what shows its picture. The Boss Rush and Grand Tour tickets keep it too: they are no single world. A card flipped to its Night Ride dims and blues the day still rather than shipping a second set. The service worker doesn't precache the stills: ~165 KB on every install for a menu that has a drawing to fall back on.
+**Consequences:** A new world needs its still (`levelSelectModel.test.ts` fails without it), and a world whose look or opening ride changes should be re-shot with `-- --only <id>`. Each is shot about 10 s in, at a moment listed in `SECONDS_OF`; level 6 is at 6.5 s because it rolls over from 10 to 12 s.
+
+## 2026-12-22 — The level select's pictures are saved for offline play when it opens, not at install (builder, #2264)
+
+**Context:** #2249 kept the pictures out of the service worker's precache, so offline play fell back to the drawings. #2264 wants them offline after a first visit, but loaded only when the level select opens.
+**Decision:** Opening the level select online saves all ten (~175 KB), boarded worlds' too since one can open while offline, in a cache of their own that deploys don't clear. The worker answers them network-first, so a re-rendered picture shows on the next online visit. This replaces the offline part of #2249's entry; the precache still leaves them out.
+**Consequences:** A player who has never opened the level select online still sees the drawings offline.
+
+## 2026-12-22 — A narrow screen's waves are placed inside its own view (builder, #2284)
+
+**Context:** an upright phone sees ~57° across, so much of every wave, laid out for a wide screen, flew past outside the picture (level 1: nothing to shoot 35% of the run, 8% on desktop).
+**Decision:** on a screen narrower than 4:3, each formation group and trackside enemy is also tried with its sideways offsets drawn in (to no less than the share of a 16:9 view that screen sees) and across the track, and lands where the rider's looks over the wave's window see it best (`src/entities/spawning/narrowView.ts`, `pickInView`). One shared rule, no per-level numbers; a `releasedBy` wave keeps its place, since it comes when its event does, not when the ride's timetable says, so the looks would be judged from the wrong track. An interior's waves (`BiomeDefinition.bounds`: levels 6 and 10) keep theirs too: the walls already hold them near the ride, and drawn in, level 6's gave the rider nothing more before the boss and cost the default player the Medusa. The screen is read as a wave is placed, so turning the phone moves nothing already out. Scaling every wave by one share was tried first and rejected: it emptied more of level 7 (19% to 23% of the run) and cost level 4 kills (48% to 42%).
+**Consequences:** a wide screen's placement is unchanged to the last digit. The seeded slots are drawn the same everywhere, so a Daily Run has the same enemies and waves on every screen; only where they stand beside the track differs. A wave tuned at 960x540 needs its upright review too (`npm run review -- --level <id> --size 390x844`; `--size 195x422` gives the same figures faster).
+
+## 2026-12-22 — The nightly's phone pacing is a report outside the verdict (Builder, #2288)
+
+**Context:** every gate rides at a landscape size, so level 1 reached 35% with nothing to shoot on an upright phone and no check went red.
+**Decision:** three extra nightly parts (`phone`, `phone-mid`, `phone-late`) play every level's pacing at 390x844 with no ceilings, and `prod-smoke.yml` leaves them out of `nightlyParts.cjs`'s verdict.
+**Consequences:** a phone regression shows only in the parts' logs and `pacing.json` until the Director sets ceilings; the parts then need gates in `pacingCheck` and their names in the verdict call.
+
+## 2026-12-22 — A stranger's first visit has ceilings (Director's numbers, Builder, #2295)
+
+**Context:** #2236 timed the first visit but only reported it, so a slower one went unnoticed.
+**Decision:** `budgets.json` `firstVisit`, in ms from navigation: desktop title 1000, ride 52000, first kill 60000; phone 1000, 62000, 70000. A ceiling was to stay report-only if any of the last ten green `main` runs came within 15% of it; none did (slowest: desktop ride 42.7 s, kill 45.8 s; phone 50.3 s, 54.6 s; titles 0.2 s).
+**Consequences:** a stage over its ceiling fails the `level1` or `level2` shard and the nightly's `main` part. PR runners have a longer tail than those ten runs: over about 70 visits each on 21-22 Dec, all under the ceilings, the slowest were desktop 49.2 s and 52.3 s, phone 55.3 s and 60.4 s. If a red comes from the runner and not the change, the Director moves that number or drops it to report-only.
+
+## 2026-12-22 — The first wave waits at its spots instead of flying in (Builder, #2297)
+
+**Context:** An enemy can't be shot until its fly-in ends, and the clock for that starts at GO, so every level opening on a formation had nothing to shoot for its first 1.3 s or more.
+**Decision:** A wave live from GO skips the fly-in and is placed for the view from the platform. Rejected: letting enemies be shot in mid fly-in, since a line starts under the ground and a V beyond readable range; and running the fly-in over the countdown, which a tap can skip.
+**Consequences:** The first wave can be seen, still, through the tour and the countdown. A level's first wave must hold something that pops in one shot and reads from the platform.
+
+## 2026-12-22 — On a narrow screen a wave's groups also move along the ride, round the enemies still out (builder, #2303)
+
+**Context:** #2284 moves a wave only sideways and judges it alone, so an upright phone kept gaps over 1.5 s on levels 1 and 3 and aim-circle clumps (p90 of 4) on levels 5 and 7.
+**Decision:** each formation group is also tried half a group's step earlier and later along the ride, and every part of a wave is picked by playing its window as the ride review's player (3 hits a second) on what is in view, the wave and the enemies still out: an empty stretch costs its length squared, a clump what it holds over 3 (`narrowView.ts` `stretchCost`). One shared rule, no per-level numbers. A column stays put: moved, it left level 5's tunnel. So does a wave that comes with the boss out, since the pick doesn't see the boss's weak points: moved, level 2's crows left the Giant Scorpion's fight 2.6 points emptier. Interiors and `releasedBy` waves keep their exemption (#2284).
+**Tried and rejected:** moving groups with the old score (level 1's p90 went to 5, level 3 kept its gap); moves of a third and two thirds (level 1 or 3 lost its chain at one weight, level 5 went back to p90 4 at the next); moving trackside enemies too (no better on any level, and three times the placement work on levels 4 and 7).
+**Consequences:** on a narrow screen a wave's place now depends on what the rider has left alive, so two upright runs of one Daily Run can meet a wave in slightly different places; its enemies, count and timing stay the same. A wide screen is unchanged. Levels 3 and 8 read bunching p90 4 upright, up from 3.
+
+## 2026-12-22 — The Yeti falls to a player at 2 hits a second (builder, #2321)
+
+**Context:** At 2 hits a second the Yeti stood with a third of his health when the run ended. Up to six skuas flew nearer than his fists for 8 s, and the chain lapsed as he climbed out from behind his ridge, so a new frenzy's slow-mo took ~2 s of the fight.
+**Decision:** One wave of four skuas in the fight, not three; fists 9 hp, not 10; his fists shut until he has risen (0.9 s), which holds the combo clock. A snowman a brute threw before his tell no longer breaks the chain as it lands. Level 4's `maxScore` drops 3520 to 3400.
+**Consequences:** He falls at 57.2 s at 2 hits a second and in 12.1 s at 3, against a 12 s floor (`bossSecondsMin`): one hit point is 0.5 s to the slow player and 0.3 s to the default one, so there is no room to change his health alone either way.
+
+## 2026-12-22 — Level 10's bats are drawn 1.5x bigger but hit, placed and dropped as before (Builder, #2324)
+
+**Context:** the bats were 18 px dark shapes on lit purple rock. Widening their hit radius with the model lifted the median level's modelled score enough to push level 3 out of `SCORE_BAND`, and their longer readable range kept 57 bats alive at the Wyrm's defeat, not 38, bunching four to an aim circle.
+**Decision:** `ENEMY_RADII.bat` stays 55, and `BAT_READS_FROM_PX` is 18 px, which is the old readable distance at the new size.
+**Consequences:** difficulty is unchanged and a spread wing's tip reaches past the hit circle. Raising the radius means retuning the score band; dropping `BAT_READS_FROM_PX` brings the distant bats back into the boss fight.
+
+## 2026-12-22 — The hall dims behind the Medusa, and she dies of her own stone (builder, #2326)
+
+**Context:** the gym's boss was brown on brown, black and orange panels, and her defeat was a puff while she sat there. `world-gym` had 0.1 KB of its 50.5 KB budget left.
+**Decision:** while she fights, the Starr's end of the hall loses its colours (`BACKDROP`) and her open snakes are the only bright thing on her; her skin stays brown (she is modelled on a real person), lit green only at the edges and from her crown. Her defeat replaces the laugh and the sink: stone in 0.4 s, breaking at 0.8 s, because the run ends 1.9 s after the kill. The bytes came from her old exit, a shared burst style, blockout fields no code reads, and level 6's `up` vectors at 2 decimals like every other ride.
+**Consequences:** the default player's run is the same to the point as before. Rounding level 6's positions to 0.1 units as well would save 0.2 KB more but moved a kill enough to break that player's chain at 38 s: keep them at 0.01.
+
+## 2026-12-22 — The Mine Wyrm's heart is broken in three, with a lunge past the car between (builder, #2331)
+
+**Context:** the campaign's last boss held one 24 hp heart still in the middle of the view for its last 8 s. `world-mine` had 0.1 KB of its 30.5 KB budget left.
+**Decision:** the Coil is five weak-point phases, not one part shut on a timer: each beat ends when the player breaks it, so every player sees all five, and a slow one is never shut out of a heart. It lunges to the side it last heard an echo on, and opens again on the other. The new parts score nothing themselves (the reward is paid over their hits), so the boss's `maxScore` stays as it was. The Coil has 19 hp, not 24, to pay for the four times it shuts: at 22 the `pacing` step's player ran out of ride with 2 hp left. The bytes came from the unused fight without a coil, the coil's ten typed arrays, a second track sampler and the score-header parser.
+**Consequences:** the boss is 11 kills, not 5, so the level's kill count and server limits go up. In the review a 2 hits/s player beats it at 53.5 s (54.0 s before), and in the `pacing` step the default player at 58 s (60 s before): more hp here would cost the win. At 17 hp the run ended a second sooner and `bunching p90` went from 2 to 3 (six bunched seconds of 59, not of 60), so it has little room below 19 either.
+
+## 2026-12-22 — One turn's `quiet.sh` runs share 270 s (Builder, #2347)
+
+**Context:** A Builders run cost 7.0M weighted tokens, half of it 22 prompt-cache misses, all idle. The ledger shows
+gaps of 5–9 minutes there, and up to 12 in that day's other runs, after commands already under `timeout 270`. The
+likeliest cause (inferred from the ledger, not from a transcript) is several capped runs in one turn: a chain, a loop,
+or parallel calls. The written rule against chaining didn't hold.
+**Decision:** `scripts/quiet.sh` keeps a clock per working directory. A run that starts within a second of the last
+one's end is the same turn and gets what is left of 270 s, or isn't started. `QUIET_CAP=0` lifts it.
+**Consequences:** Exit 124 can mean "sent with other runs": send it alone. Runs that must be longer
+(`npm run verify` by QA and the Maintainer) set `QUIET_CAP=0`. A long command not run through `quiet.sh` isn't counted.
+
+## 2026-12-22 — world-city budget 24.5 -> 26 KB for level 7's wet streets (Director, #2378)
+
+**Context:** #2357 makes level 7's streets mirror the shops and neon. Its draft PR #2376 measures 26,109 to 26,154 B gz
+in `world-city` with main merged, about 1.0 KB over 24.5 KB (25,088 B); main itself is 25,019 B. #2112 called 25 KB the
+city chunk's last raise for M4, and #2357 said to pay by trimming. The builder tried: sharing Big Screen code (~10 B), a
+tighter GLSL minifier (~100 B, breaks 28 of its tests) and more terser passes (bigger). The feature's own small parts
+(lockdown red ~80 B, crossings ~26 B) don't cover it, and the Director knows of no 1 KB of city content worth less.
+**Decision:** raise `worldChunkGzipKB.city` to 26 KB and `jsTotalGzipKB` 804.5 -> 806 (their sum, `bundleBudgets.test.ts`).
+This breaks #2112's pledge on purpose, under the later rule (#2203): a raise needs a player-visible reason the trim can't
+cover. Wet asphalt reflecting the neon is level 7's look in VISION.md, the ground is up to half the picture when the ride
+is low, and the branch also cuts the worst 100 ms strobe from 34 to 22. The bytes load only with level 7, and the total
+stays 30 KB under the 836 KB it was before #2204. 25.5 KB would leave 3 B or be 42 B over, depending on the build.
+**Consequences:** ~0.5 KB of city room after #2376, for fixes and not for another set piece. Other worlds' refusals stand:
+this is not a general reopening of M4's budgets, and the next city feature needs a cut named before it is built.
+
+## 2026-12-23 — The Showstopper: a second verb, loaded by the chain (Builder, #2353)
+
+**Context:** The default player reaches ×5 in 5–6 s and stays there for about 90% of a run, so a long chain paid out nothing more and the rider had no choice to make.
+**Decision:** A chain loads one Showstopper at 25 links and every 50 after (25, 75, 125…, so not at each called milestone). One is held at a time and it survives a lost chain; a new run (each Boss Rush or Grand Tour stage too) starts empty. The blast is a third of the screen's height across. It kills any enemy it touches, whatever its armour, through the ordinary hit path, so score, chain and the server's limits need no new case. It leaves alone bystanders, decoys, shut hatches, pickups, the junction and set-piece props. On an open boss weak point it is worth 4 hits: 5 had level 5's Titan down in 9.9 s (4: 10.3 s), under the 10 s a boss must last. It is no shot: accuracy and the ghost don't count it. It fires even with nothing in reach. The review's and the pacing gate's player never fires it unless asked (`--showstopper`).
+Its ~1 KB of shared JS is paid for in part by cutting three's logged misuse messages to their first words in builds; no budget moved.
+**Consequences:** Every new multi-hit enemy must take under `KILL_HITS` (12) hits; a boss part registered outside `BossBase` must set `weakPoint`, or a blast kills it. A boss tuned near 10 s needs a `--showstopper boss` review.
+
+## 2026-12-23 — The Giant Scorpion fights on the rider's look at every size (builder, #2354)
+
+**Context:** #2336 moved his arrival from 32 to 34 s, so his strikes fell in the turns from 38 s, where slots laid beside the ride swing out of the frame. Tuning slots to a time breaks again with the next change of arrival.
+**Decision:** desktop drops the slots, the planted strike and the led re-perch for the upright phone's rule (#2305): he stands on the look, wherever the ride is. Claws take 7 hits (were 5), so the sand fight lasts nearer to the sinkhole. Until it opens he ploughs on ahead, stinger showing but shut (shots glance off): the sinkhole stays the only place it can be shot (#2322).
+**Consequences:** his arrival can move without retuning perches. A quick player follows the shut stinger for up to ~5 s on an upright phone, with crows to shoot.
+
+## 2026-12-23 — Boss Rush opens with a star on every ride, the Grand Tour with two (Builder, #2356; rule by the Director)
+
+**Context:** Both modes needed 3★ on every level. On the one star scale (#2206) 3★ sits above what the review's default player scores, so almost nobody would open them.
+**Decision:** The Boss Rush opens with 1★ on every level (the end of the campaign), the Grand Tour with 2★ on every level. Each has its own kept flag (`bossRushUnlocked`, `grandTourUnlocked`), so a later level locks neither (#1221). A save with no `grandTourUnlocked` is from before this change, when one flag opened both: it takes the rush's flag, never the 1★ rule. The locked tickets say "Opens with a star on 3 more rides" rather than "3 more rides to finish", because a ride ridden to its end with no star doesn't count, and the ride boards already say "Opens with a star on …".
+**Consequences:** 3★ no longer opens a mode; it still wins the ride's prizes and its Night Ride. Don't drop the missing-key fallback in the store's `merge`: old saves would lose the Grand Tour.
+
+## 2026-12-23 — The title is golden hour, with no sheet over it (builder, #2363)
+
+**Context:** The title sat under a full-screen 35% black sheet with a grey Preetham sky (drei's `Sky`), whose colour depends on the camera facing the sun; most shots faced away.
+**Decision:** The title has its own small gradient dome (coloured in every direction, cheaper to shade, and it took drei's `Sky` out of the startup JS). The levels' `SkyDome` stays in the level core: importing it would pull the biome atmosphere code into startup. Words read by their hard keyline, with a soft radial shade only behind the column.
+**Consequences:** A change to the title's sky, light or `HORIZON_FOG` needs `npm run og -- --poster` in the same PR. The shade is written twice (`global.css` `.title-screen::before`, `index.html` `.poster-title`) and must stay the same, or the poster's hand-off flickers.
+
+## 2026-12-23 — A boarded world is teased by its creature, in CSS (builder, #2364)
+
+**Context:** A new player sees nine boarded cards. Opening a world is what shows its real picture (#2249), so the tease can't be the still.
+**Decision:** Each boarded world has one small drawing of something you meet there, which peeks through the gap between the planks. The nine SVGs are inlined in the stylesheet rather than drawn in JSX or fetched: no JS, no extra requests, and they work offline. On touch screens a CSS view timeline brings each out as its board scrolls through the middle; a browser without view timelines shows it on tap. Reduced motion shows it already out, standing still. The stylesheet grows by about 1.5 KB gzipped. Theme Park is never boarded, so it has none.
+**Consequences:** A new world needs its peek and a line of at most 45 characters (`levelSelectModel.test.ts`). The unused `--hud-accent` / `--hud-glow` variables and the themes' `glow` went to pay for the JS bytes.

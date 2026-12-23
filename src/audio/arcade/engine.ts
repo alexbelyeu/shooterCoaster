@@ -3,15 +3,15 @@ import type { BiomeType } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { createRng, hashString } from '@/utils/rng'
 import { comboTierIndex } from '@/combat/comboTiers'
-import { arcadeChannel, arcadeUiChannel, audioContext, audioNow as clock, isAudioReady } from '../AudioEngine'
+import { arcadeChannel, arcadeUiChannel, audioContext, audioNow as clock, dipMusic, isAudioReady } from '../AudioEngine'
 import { scrimPlayer } from '../musicEngine'
 import { dropSound } from '../soundGuard'
 import { barSection, compile } from '../scrim/score'
 import { upmixPanner } from '../scrim/synth'
 import { SCORES, scoreIdFor } from '../scores'
 import {
-  ARCADE_SOUNDS, AUTO_FIRE_DB, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
-  CHAIN, RAIN, ROAR, ROAR_BIOMES, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
+  ARCADE_SOUNDS, AUTO_FIRE_DB, BLAST, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
+  blastImpactAt, CHAIN, RAIN, ROAR, ROAR_BIOMES, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
   roarGain, roarHz, roarLevel, roarUpdateDue, rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
   type ArcadeSoundId, type BiomeReverb, type RoarAim, type VoiceState, type WindRamp,
 } from '../sfxDesign'
@@ -403,6 +403,13 @@ function duckBedForBoss() {
   if (isAudioReady()) bed.bossUntil = clock() + AMBIENCE_DUCK.bossHoldS
 }
 
+function duckForBlast() {
+  if (!isAudioReady()) return
+  dipMusic()
+  duckBedForBoss()
+  duckRoarForKill()
+}
+
 /**
  * The bed's ducks without the sounds that set them (#1978): an offline render's music and bed stems leave out the FRENZY
  * lift, the boss cues and the kills but keep the duck they put on the beds, so each kill is measured against the bed the mix hears.
@@ -412,6 +419,7 @@ export const bedDuckOnly = {
     bed.frenzy = on
   },
   boss: duckBedForBoss,
+  blast: duckForBlast,
   kill: duckRoarForKill,
 }
 
@@ -585,10 +593,10 @@ function play(id: ArcadeSoundId, at = 0, variant = 0, rate = 1, db = 0, place: P
 const beat = { t: 0, beatInBar: 0 }
 
 /** Null with no score playing: the cue plays at once. */
-function onBeat(): typeof beat | null {
+function onBeat(leadS = BEAT_LEAD_S): typeof beat | null {
   const grid = scrimPlayer()?.musicGrid()
   if (!grid) return null
-  return nextBeat(clock(), grid.origin, grid.beatS, grid.beats, BEAT_LEAD_S, beat)
+  return nextBeat(clock(), grid.origin, grid.beatS, grid.beats, leadS, beat)
 }
 
 function playOnBeat(id: ArcadeSoundId, place: Placement | null = null) {
@@ -656,11 +664,26 @@ const TOW_SOUNDS: Record<TowCue, [ArcadeSoundId, number]> = {
   crash: ['blimpCrash', 0],
 }
 
+let blastAt = -Infinity
+let blastImpacts = 0
+let impactAt = 0
+const inBlast = () => clock() - blastAt < BLAST.foldS
+
+/** A kill or a boss hit, folded into a Showstopper it lands with (`BLAST`). False when nothing sounds. */
+function playImpact(id: ArcadeSoundId, rate: number, db: number, at: Placement | null): boolean {
+  if (!inBlast()) return !!play(id, 0, 0, rate, db, at)
+  const t = blastImpactAt(blastImpacts++, impactAt, clock())
+  if (t < 0) return false
+  impactAt = t
+  return !!play(id, t, 0, rate, db + BLAST.db, at)
+}
+
 let killsPlayed = 0
 
 function playKill(body: ArcadeSoundId, combo: number, at: Placement | null) {
   const db = bankSpec ? killKeyTrimDb(bankSpec.key) : 0
-  if (play(body, 0, 0, killRate(combo), db, at)) killsPlayed++
+  if (playImpact(body, killRate(combo), db, at)) killsPlayed++
+  if (inBlast()) return
   duckRoarForKill()
   // The combo tier: 0 = the body (1×), 1 = + thump (2×), 2 = + ring (3×), 3 = + payout (5×).
   const tier = comboTierIndex(combo)
@@ -685,10 +708,10 @@ export const arcadeSfx: SfxEngine = {
     play('fire', 0, fireVariant, 0.96 + Math.random() * 0.08, db, null)
   },
   pickup: () => void play('pickup'),
-  hit: (combo, at) => void play('hit', 0, 0, hitRate(combo) * (0.97 + Math.random() * 0.06), 0, at),
+  hit: (combo, at) => void (inBlast() || play('hit', 0, 0, hitRate(combo) * (0.97 + Math.random() * 0.06), 0, at)),
   kill: (combo, sound, at) => playKill(`kill.${sound}`, combo, at),
   bossPart: (combo, partId, at) => {
-    if (partId.startsWith('balloon')) play('goldenBalloon', 0, 0, 1, 0, at)
+    if (partId.startsWith('balloon')) playImpact('goldenBalloon', 1, 0, at)
     else playKill('kill.crunch', combo, at)
   },
   comboBreak: () => void play('comboBreak'),
@@ -696,11 +719,19 @@ export const arcadeSfx: SfxEngine = {
   frenzy: () => playOnBeat('frenzy'),
   frenzyLift: setLift,
   waveIncoming: () => playOnBeat('waveTell'),
+  showstopperLoaded: () => playOnBeat('showstopperLoad'),
+  showstopper() {
+    if (!play('showstopper')) return
+    blastAt = impactAt = clock()
+    blastImpacts = 0
+    duckForBlast()
+    play('showstopperSting', onBeat(BLAST.answerS)?.t ?? blastAt + BLAST.answerS)
+  },
   bossArrival: (at) => {
     duckBedForBoss()
     playOnBeat('bossArrival', at)
   },
-  bossHit: (hpFraction, at) => void play('bossHit', 0, 0, bossHitRate(hpFraction), 0, at),
+  bossHit: (hpFraction, at) => void playImpact('bossHit', bossHitRate(hpFraction), 0, at),
   bossDefeat: (at) => {
     duckBedForBoss()
     play('bossDefeat', 0, 0, 1, 0, at)

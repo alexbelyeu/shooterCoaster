@@ -1,0 +1,3 @@
+- `src/input/`: `showstopperTrigger.ts` `pullShowstopper` emits `SHOWSTOPPER_PULL_EVENT` on the bus (heard by `useShooting`); the right mouse button (`pointerInput`), the pad and the HUD's button call it. The Showstopper is no longer a pointer event and `pointerInput` no longer reads the store. `onChordedButton` reads a button pressed while another is held; the mouse buttons are pinned by `pointerInput.test.ts`.
+- `src/input/`: `bindings.ts` `KEY_ACTIONS` has `showstopper` (Space, rebindable in Settings; no other action may hold Space, `mayHoldKey`). A set saved before it gets Space.
+- `src/ui/hud/`: `HUD.tsx` handles the Showstopper's key and stops the right-click's context menu, in `playing` only.

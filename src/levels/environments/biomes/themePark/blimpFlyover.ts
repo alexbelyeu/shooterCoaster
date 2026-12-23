@@ -2,6 +2,7 @@
  * Level 1's foreshadowing (#1463): the Golden Blimp's distant pass, whose anchor line snags the runaway wheel's top and
  * parts at the snap. Timed on ride distance like the roll; the per-frame pose is `blimpFlyover.hot.ts`.
  */
+import { Vector3 } from 'three'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -32,18 +33,30 @@ export interface Flyover {
   profile: Float64Array
   dirX: number
   dirZ: number
-  snag: { x: number; y: number; z: number }
+  snag: Vector3
 }
+
+export interface FlyoverPose {
+  visible: boolean
+  yaw: number
+  /** The blimp's own origin. */
+  at: Vector3
+  /** The line's two ends: on the blimp, and loose or caught on the wheel's top. */
+  hook: Vector3
+  end: Vector3
+}
+
+export const newFlyoverPose = (): FlyoverPose => ({ visible: false, yaw: 0, at: new Vector3(), hook: new Vector3(), end: new Vector3() })
 
 export function blimpFlyover(table: ArcTable, speeds: RideSpeeds, groundFn: HeightFunction): Flyover {
   return {
     profile: rideProfile(table, speeds, FLYOVER.goneSeconds),
     dirX: Math.cos(FLYOVER.heading),
     dirZ: Math.sin(FLYOVER.heading),
-    snag: {
-      x: RUNAWAY_WHEEL.x,
-      y: groundFn(RUNAWAY_WHEEL.x, RUNAWAY_WHEEL.z) + STAND_HUB + RUNAWAY_WHEEL.radius,
-      z: RUNAWAY_WHEEL.z,
-    },
+    snag: new Vector3(
+      RUNAWAY_WHEEL.x,
+      groundFn(RUNAWAY_WHEEL.x, RUNAWAY_WHEEL.z) + STAND_HUB + RUNAWAY_WHEEL.radius,
+      RUNAWAY_WHEEL.z,
+    ),
   }
 }

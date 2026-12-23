@@ -1,1 +1,0 @@
-- `src/entities/bosses/` (Medusa, #2341): only a snake that is a target is bright: one still uncoiling or `snakeShut` is painted `medusaAssets.ts` `MEDUSA_SHUT_BRIGHT`, its head in `MEDUSA_SHUT_HEAD_MAT`. In her fall (`FALL`) a snake segment turns after its instance matrix, so its uneven scale doesn't shear it.

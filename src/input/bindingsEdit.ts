@@ -1,28 +1,21 @@
 /**
- * Changing the controls (#998), for Settings alone: rebinding with conflicts (taking a key or button another action
- * holds swaps the two, so no action is ever unbound), the pad's button names, and saving. Kept apart from
- * `bindings.ts` so the title's startup JS, which only reads the bindings, carries none of it.
+ * Changing the controls (#998), for Settings alone: rebinding (a key or button another action holds swaps the two, so
+ * no action is ever unbound) and saving. Apart from `bindings.ts` to keep it out of the title's startup JS.
  */
 
 import { browserStorage, type FlagStorage } from '@/app/analyticsGate'
 import {
   BINDINGS_STORAGE_KEY,
   DEFAULT_BINDINGS,
-  isBindableKey,
   isBindablePadButton,
+  KEY_ACTIONS,
+  mayHoldKey,
   normalizeKey,
   replaceBindings,
   type Bindings,
   type KeyAction,
   type PadBindAction,
 } from './bindings'
-
-/** The standard mapping's names for the bindable buttons, by index (one per `BINDABLE_PAD_BUTTONS`). */
-const PAD_LABELS: readonly string[] = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'LS', 'RS']
-
-export function padLabel(button: number): string {
-  return PAD_LABELS[button]
-}
 
 /** `map` with `action` on `value`; the action that held `value` takes `action`'s old one (a swap), so none is left unbound. */
 function rebind<A extends string, V>(map: Readonly<Record<A, V>>, action: A, value: V): Record<A, V> {
@@ -32,13 +25,12 @@ function rebind<A extends string, V>(map: Readonly<Record<A, V>>, action: A, val
 }
 
 /**
- * Bind `key` to `action`; returns `b` itself when refused: an unbindable key, or a swap that would hand another
- * action Escape (pause's default, which no press can bind: it cancels the prompt).
+ * Bind `key` to `action`; returns `b` itself when refused: a key `action` may not hold, or a swap that would hand
+ * another action one it may not (pause's Escape, the Showstopper's Space).
  */
 export function bindKey(b: Bindings, action: KeyAction, key: string): Bindings {
-  const k = normalizeKey(key)
-  const keys = rebind(b.keys, action, k)
-  return !isBindableKey(k) || (keys.pause !== 'Escape' && Object.values(keys).includes('Escape')) ? b : { ...b, keys }
+  const keys = rebind(b.keys, action, normalizeKey(key))
+  return KEY_ACTIONS.every((a) => mayHoldKey(a, keys[a])) ? { ...b, keys } : b
 }
 
 /**

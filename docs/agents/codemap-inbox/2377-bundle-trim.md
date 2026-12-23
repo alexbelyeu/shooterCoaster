@@ -1,1 +1,0 @@
-- `scripts/`: `errorTags.mjs` `shortThreeErrors` cuts the messages three throws as well as those it logs (`errorTags.test.ts`).

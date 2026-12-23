@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { DEFAULT_BINDINGS, bindings, keyLabel, subscribeBindings, type KeyAction, type PadBindAction } from '@/input/bindings'
-import { bindKey, bindPadButton, isDefault, padLabel, setBindings } from '@/input/bindingsEdit'
+import { DEFAULT_BINDINGS, bindings, keyLabel, padLabel, subscribeBindings, type KeyAction, type PadBindAction } from '@/input/bindings'
+import { bindKey, bindPadButton, isDefault, setBindings } from '@/input/bindingsEdit'
 import { capturePadButton } from '@/input/gamepadInput'
 
 const LABELS: Record<KeyAction | PadBindAction, string> = {
@@ -25,7 +25,7 @@ const NONE = { fixed: '' }
 
 const ROWS: readonly ControlRow[] = [
   { label: LABELS.fire, key: { fixed: 'Click' }, pad: 'fire' },
-  { label: LABELS.showstopper, key: { fixed: 'Space' }, pad: 'showstopper' },
+  { label: LABELS.showstopper, key: 'showstopper', pad: 'showstopper' },
   { label: LABELS.pause, key: 'pause', pad: 'pause' },
   { label: LABELS.confirm, key: { fixed: 'Enter' }, pad: 'confirm' },
   { label: LABELS.back, key: { fixed: 'Esc' }, pad: 'back' },
@@ -51,7 +51,7 @@ export default function ControlsSettings() {
   }
 
   // While a plate waits, every key goes to it first (capture phase on window: no screen, Settings' own Esc or the
-  // mute key sees it). Esc backs out; a key the menus keep, or a swap that would hand Esc to another action, is refused.
+  // mute key sees it). Esc backs out; a key the menus keep, or a swap that would hand Esc or Space to another action, is refused.
   useEffect(() => {
     if (!waiting) return
     const onKey = (e: KeyboardEvent) => {

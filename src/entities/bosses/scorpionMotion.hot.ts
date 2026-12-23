@@ -63,10 +63,12 @@ export interface Stand {
   ahead: number
   side: number
   on: boolean
+  /** How long it has stood too near with a spot farther off clear, s (`STAND.backAfterS`). */
+  backS: number
 }
 
 /** The spot `stand` is for a rider at `camX`, `camZ` looking along `lookX`, `lookZ` now. */
-export function standAt(out: { x: number; z: number }, stand: Stand, camX: number, camZ: number, lookX: number, lookZ: number): void {
+export function standAt(out: { x: number; z: number }, stand: { ahead: number; side: number }, camX: number, camZ: number, lookX: number, lookZ: number): void {
   // Right of a heading (fx, fz) is (−fz, fx).
   out.x = camX + lookX * stand.ahead - lookZ * stand.side
   out.z = camZ + lookZ * stand.ahead + lookX * stand.side
@@ -177,8 +179,8 @@ export interface PerchInput {
   forwardX: number
   forwardZ: number
   avoid: readonly Circle[]
-  /** When set, `pickPerch` prefers a slot the rider can see (the terrain between them clear) over a hidden one. */
-  seen?: (x: number, z: number) => boolean
+  /** When set, `pickPerch` prefers a slot the rider can see (the terrain between them clear) over a hidden one. `whole`: up to its raised stinger, not just its claws. */
+  seen?: (x: number, z: number, whole?: boolean) => boolean
 }
 
 export function perchClear(input: PerchInput, x: number, z: number, config: PerchConfig = PERCH): boolean {
@@ -249,11 +251,12 @@ function pickFrom(out: Perch, input: PerchInput, config: PerchConfig, mustSee: b
   return false
 }
 
-/** Where it may stand on the rider's look in one view: `far` ahead for choice, `side` apart across it, its open parts at most `off` from it (shares of the distance). */
+/** Where it may stand on the rider's look in one view: `far` ahead for choice, `side` apart across it, its open parts at most `off` from it (shares of the distance); `whole`: it bursts out where all of it shows if it can. */
 export interface StandView {
   far: number
   side: number
   off: number
+  whole: boolean
 }
 
 /** Where it stands on the rider's look (#2286, #2354), `nearest` to `farthest` ahead: the near sand is all a rider low in a valley sees. */
@@ -263,44 +266,64 @@ export const STAND = {
   step: 100,
   /** It keeps up with the look this closely, s: at 1 the turns from 38 s swing it out of the middle (#2354). */
   followTau: 0.25,
-  wide: { far: 800, side: 0.14, off: 0.3 },
-  narrow: { far: 1000, side: 0.08, off: 0.12 },
+  /** Nearer than this in a wide view its legs fill the frame: it backs off once a spot from `far` on has been clear this long, s; some last a frame or two (#2371). */
+  crowds: 700,
+  backAfterS: 0.15,
+  wide: { far: 800, side: 0.14, off: 0.3, whole: true },
+  narrow: { far: 1000, side: 0.08, off: 0.12, whole: false },
   /** Under the sand (`PLOUGH`), only its stinger showing. */
-  plough: { far: 500, side: 0.08, off: 0.12 },
+  plough: { far: 500, side: 0.08, off: 0.12, whole: false },
 } as const
 
 /**
  * Lays `perch` so that its open parts, (`openX`, `openZ`) off its body, stand in the middle of the look: at `stand` while
  * that is clear and they are seen, else at the spot nearest to it and to `view.far` ahead; false (and both unchanged) when there is none.
+ * It needs a `whole` view only to burst out: held to one, it flipped between near and far as its top left the frame (#2371).
  */
-export function standOnLook(stand: Stand, perch: Perch, input: PerchInput, openX: number, openZ: number, view: StandView): boolean {
+export function standOnLook(stand: Stand, perch: Perch, input: PerchInput, openX: number, openZ: number, view: StandView, dt = 0): boolean {
   const { camera, forwardX, forwardZ } = input
   const lean = openZ * forwardX - openX * forwardZ
-  let cost = Infinity
-  if (!stand.on || Math.abs(stand.side + lean) > view.off * stand.ahead || !standsAt(input, stand, openX, openZ)) {
-    const from = stand.on ? stand.ahead : view.far
-    for (_spot.ahead = STAND.nearest; _spot.ahead <= STAND.farthest; _spot.ahead += STAND.step) {
-      for (let off = -3; off <= 3; off++) {
-        const c = Math.abs(_spot.ahead - from) + Math.abs(_spot.ahead - view.far) / 2 + Math.abs(off) * STAND.step
-        _spot.side = off * view.side * _spot.ahead - lean
-        if (c >= cost || !standsAt(input, _spot, openX, openZ)) continue
-        cost = c
-        stand.ahead = _spot.ahead
-        stand.side = _spot.side
-        stand.on = true
-      }
-    }
-    if (cost === Infinity) return false
-  }
+  if (stand.on && Math.abs(stand.side + lean) <= view.off * stand.ahead && standsAt(input, stand, openX, openZ, false)) {
+    const crowded = view.whole && stand.ahead < STAND.crowds
+    stand.backS = crowded && findSpot(stand, input, openX, openZ, lean, view, view.far, false) ? stand.backS + dt : 0
+    if (stand.backS > STAND.backAfterS) take(stand)
+  } else if ((view.whole && !stand.on && findSpot(stand, input, openX, openZ, lean, view, STAND.nearest, true)) || findSpot(stand, input, openX, openZ, lean, view, STAND.nearest, false)) {
+    take(stand)
+  } else return false
   standAt(perch, stand, camera.x, camera.z, forwardX, forwardZ)
   return true
 }
 
-const _spot: Stand = { ahead: 0, side: 0, on: true }
+const _spot = { ahead: 0, side: 0 }
+const _best = { ahead: 0, side: 0 }
 
-function standsAt(input: PerchInput, spot: Stand, openX: number, openZ: number): boolean {
+function take(stand: Stand): void {
+  stand.ahead = _best.ahead
+  stand.side = _best.side
+  stand.on = true
+  stand.backS = 0
+}
+
+/** Into `_best`: the clear, seen spot from `nearest` ahead on that is nearest to `stand` and to `view.far`. */
+function findSpot(stand: Stand, input: PerchInput, openX: number, openZ: number, lean: number, view: StandView, nearest: number, whole: boolean): boolean {
+  const from = stand.on ? stand.ahead : view.far
+  let cost = Infinity
+  for (_spot.ahead = nearest; _spot.ahead <= STAND.farthest; _spot.ahead += STAND.step) {
+    for (let off = -3; off <= 3; off++) {
+      const c = Math.abs(_spot.ahead - from) + Math.abs(_spot.ahead - view.far) / 2 + Math.abs(off) * STAND.step
+      _spot.side = off * view.side * _spot.ahead - lean
+      if (c >= cost || !standsAt(input, _spot, openX, openZ, whole)) continue
+      cost = c
+      _best.ahead = _spot.ahead
+      _best.side = _spot.side
+    }
+  }
+  return cost < Infinity
+}
+
+function standsAt(input: PerchInput, spot: { ahead: number; side: number }, openX: number, openZ: number, whole: boolean): boolean {
   standAt(_at, spot, input.camera.x, input.camera.z, input.forwardX, input.forwardZ)
-  return perchClear(input, _at.x, _at.z) && (!input.seen || input.seen(_at.x + openX, _at.z + openZ))
+  return perchClear(input, _at.x, _at.z) && (!input.seen || input.seen(_at.x + openX, _at.z + openZ, whole))
 }
 
 /** Its first slot, clear or not: where it goes while no slot has been clear yet. */

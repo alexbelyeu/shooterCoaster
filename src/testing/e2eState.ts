@@ -377,6 +377,8 @@ export const e2eDeaths = {
   mounted: false,
   spawned: 0,
   live: 0,
+  /** Pool meshes disposed since the page loaded: none while a run moves from world to world (#2395). */
+  disposed: 0,
   lastStyle: '',
   /** The newest enemy kill's burst (`emitKill`): ambient bursts (a repair drone's weld sparks) don't overwrite it (#1905). */
   killStyle: '',

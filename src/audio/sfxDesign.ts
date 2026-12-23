@@ -197,6 +197,9 @@ export type ArcadeSoundId =
   | 'frenzy'
   | 'frenzyLift'
   | 'waveTell'
+  | 'showstopperLoad'
+  | 'showstopper'
+  | 'showstopperSting'
   | 'goldenBalloon'
   | 'bossArrival'
   | 'bossHit'
@@ -284,6 +287,10 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   frenzy: { prio: PRIO.event, db: -6.5, send: 0.3 },
   frenzyLift: { prio: PRIO.event, db: -21, send: 0.1 },
   waveTell: { prio: PRIO.event, db: -8, send: 0.25 },
+  // The Showstopper (#2367): the shell loaded, the blast over every kill, the world's band answering it.
+  showstopperLoad: { prio: PRIO.event, db: -9, send: 0.15 },
+  showstopper: { prio: PRIO.event, db: 0, send: 0.3 },
+  showstopperSting: { prio: PRIO.event, db: -6, send: 0.3 },
   goldenBalloon: { prio: PRIO.event, db: -6, send: 0.3 },
   // Placed at the boss (#802): 3 dB under their unplaced level, which `panGain` gives back at the centre.
   bossArrival: { prio: PRIO.event, db: -9, send: 0.35 },
@@ -353,6 +360,16 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
 
 /** Voices playing at once; the e2e `audioBurst(64, 32)` must never take more. */
 export const VOICE_BUDGET = 24
+
+/**
+ * Every kill and boss hit within `foldS` of a Showstopper is part of it (a kill sounds after its 80 ms pop, longer in slow-mo):
+ * `kills` of them crackle `stepS` apart, `db` down, and the rest are the blast. The world's band answers `answerS` later at the soonest.
+ */
+export const BLAST = { foldS: 0.35, kills: 4, stepS: 0.075, db: -12, answerS: 0.25 } as const
+
+/** When a blast's `n`th impact sounds, `last` the one before it (the blast at first); -1 for one the blast swallows. */
+export const blastImpactAt = (n: number, last: number, now: number) => (n < BLAST.kills ? Math.max(now, last + BLAST.stepS) : -1)
+
 export const STEAL_FADE_S = 0.004
 export const AUTO_FIRE_DB = -4
 

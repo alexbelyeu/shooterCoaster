@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ARCADE_SOUNDS, KILL_SOUNDS, PRIO, VOICE_BUDGET, bossHitRate, hitRate, keyNote, killRate, nextBeat, panGain, pickVoice, placedSend,
+  ARCADE_SOUNDS, BLAST, KILL_SOUNDS, PRIO, VOICE_BUDGET, blastImpactAt, bossHitRate, hitRate, keyNote, killRate, nextBeat, panGain, pickVoice, placedSend,
   type ArcadeSoundId, type VoiceState,
 } from '../sfxDesign'
+import { FRENZY } from '@/combat/comboTiers'
+import { ENEMY_HIT_FLASH_MS } from '@/combat/hitFeedback'
 import { spatial, SPATIAL } from '../spatial'
 import { RECIPES } from './recipes'
 import { AMBIENCE_KIT } from './ambience'
@@ -175,6 +177,34 @@ describe('recipes', () => {
     expect(ARCADE_SOUNDS.hit.prio).toBeGreaterThan(ARCADE_SOUNDS.fire.prio)
     expect(ARCADE_SOUNDS.waveTell.prio).toBeGreaterThan(ARCADE_SOUNDS['kill.payout'].prio)
     expect(ARCADE_SOUNDS['kill.pop'].db).toBeGreaterThanOrEqual(ARCADE_SOUNDS.fire.db + 6)
+  })
+})
+
+describe('the Showstopper (#2367)', () => {
+  const amp = (db: number) => Math.pow(10, db / 20)
+
+  it.each([0, 0.08, 0.3])('spaces out a few of ten kills landing %f s after it and swallows the rest', (now) => {
+    const at: number[] = []
+    for (let n = 0; n < 10; n++) {
+      const t = blastImpactAt(n, at[at.length - 1] ?? 0, now)
+      if (t >= 0) at.push(t)
+    }
+    expect(at).toHaveLength(BLAST.kills)
+    expect(at[0]).toBeGreaterThanOrEqual(now)
+    for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeCloseTo(BLAST.stepS)
+  })
+
+  it('folds in a kill whose pop runs in FRENZY slow-mo', () => {
+    expect(BLAST.foldS).toBeGreaterThan(ENEMY_HIT_FLASH_MS / 1000 / FRENZY.timeScale)
+  })
+
+  it('stands over its kills even if every one it lets through peaked at once', () => {
+    const kills = BLAST.kills * amp(ARCADE_SOUNDS['kill.pop'].db + BLAST.db)
+    expect(kills).toBeLessThan(amp(ARCADE_SOUNDS.showstopper.db))
+  })
+
+  it('no gun, hit or kill steals its voice', () => {
+    for (const id of ['showstopper', 'showstopperLoad', 'showstopperSting'] as const) expect(ARCADE_SOUNDS[id].prio).toBeGreaterThan(PRIO.kill)
   })
 })
 

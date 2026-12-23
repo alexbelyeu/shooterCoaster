@@ -1,4 +1,0 @@
-- `src/levels/bossRush.ts`: `rushUnlocked` needs `RUSH_STARS` (1) on every level, not 3; `ridesLeft` lists the levels still short, for either mode (#2356).
-- `src/levels/grandTour.ts`: `tourUnlocked` is its own rule, `TOUR_STARS` (2) on every level, kept by the store's own `grandTourUnlocked`; a save from before #2356 (no such key) takes `bossRushUnlocked` (`useGameStore.test.ts`).
-- `src/store/`: `startMode` starts the Boss Rush or the Grand Tour from its first stage (the tickets, the results' line, a restart).
-- `src/ui/`: a locked mode ticket's line is `opensLine` (`levelSelectModel.ts`); `ResultsScreen.tsx` shows a `.results-opened` line with a Play plate for each mode the run's save opened. The smoke's `bossRush` step plays that run (`modeOpens-*.png`).
