@@ -17,8 +17,8 @@ export default function SeaArch() {
   useDispose(geometry, wreck, material, wreckMaterial)
   return (
     <>
-      <mesh geometry={geometry} material={material} position={[spec.x, seaArchShape(spec).centreY, spec.z]} castShadow receiveShadow />
-      <mesh geometry={wreck} material={wreckMaterial} position={WRECK.position} rotation={WRECK.rotation} castShadow receiveShadow />
+      <mesh geometry={geometry} material={material} position={[spec.x, seaArchShape(spec).centreY, spec.z]} />
+      <mesh geometry={wreck} material={wreckMaterial} position={WRECK.position} rotation={WRECK.rotation} />
     </>
   )
 }
