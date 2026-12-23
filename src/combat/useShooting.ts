@@ -12,6 +12,7 @@ import { findAssistTargetNDC, type AssistedShot } from './AimSystem'
 import { assistRadiusPx, hitScaleFor } from './aimAssist'
 import { activeWeapon, fanAngles } from './weapons/weaponTypes'
 import { gameTime } from '@/core/gameClock'
+import { fireShowstopper } from './showstopperBlast'
 import { windNow } from './crosswind.hot'
 
 const _raycaster = new THREE.Raycaster()
@@ -140,9 +141,9 @@ export function useShooting() {
         if (isDown.current) fireShot(false)
       } else if (type === 'up') {
         isDown.current = false
-      }
+      } else if (type === 'showstopper') fireShowstopper(aimNDC.current.x, aimNDC.current.y, camera)
     })
-  }, [fireShot])
+  }, [fireShot, camera])
 
   // Re-timed every pull, so a pickup changes the cadence.
   useEffect(() => {

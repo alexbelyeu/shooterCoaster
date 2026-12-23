@@ -42,7 +42,9 @@ const FIRE = !process.argv.includes('--no-fire')
 const HITS = Number(arg('hits', REVIEW_DEFAULTS.playerHits))
 const CAP_S = Number(arg('seconds', REVIEW_DEFAULTS.capSeconds))
 const [WIDTH, HEIGHT] = SIZE.split('x').map(Number)
-const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE, VARIANT))
+/** Fire each loaded Showstopper (#2353) once this many enemies are in its reach; by default the player never does, so the figures stay the gate's. */
+const SHOWSTOPPER_AT = process.argv.includes('--showstopper') ? 4 : 0
+const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE, VARIANT) + (SHOWSTOPPER_AT ? '-showstopper' : ''))
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
@@ -120,8 +122,9 @@ async function run(browser, url) {
   let nextSheet = 0
   for (let step = 0; ; step++) {
     await frame(STEP_MS)
-    const { exposed, ...row } = await hook(([fire, crackPerStep, strikesPerStep]) => {
+    const { exposed, ...row } = await hook(([fire, crackPerStep, strikesPerStep, showstopperAt]) => {
       const t = window.__SC_TEST__
+      const blast = showstopperAt ? t.fireShowstopper(showstopperAt) : 0
       const st = t.stats()
       const w = t.nextWave()
       const sight = t.sight()
@@ -129,6 +132,7 @@ async function run(browser, url) {
       const row = {
         t: w ? sight.levelTime : null,
         phase: st.phase,
+        blast,
         track: t.rideProgress,
         targets: sight.shootable,
         byType: sight.byType,
@@ -240,7 +244,7 @@ async function run(browser, url) {
         label.style.background = row.targets > 0 ? 'rgba(20,90,40,.85)' : 'rgba(170,20,20,.9)'
       }
       return row
-    }, [FIRE, (MAMMOTH_HITS_PER_SECOND * STEP_MS) / 1000, (HITS * STEP_MS) / 1000])
+    }, [FIRE, (MAMMOTH_HITS_PER_SECOND * STEP_MS) / 1000, (HITS * STEP_MS) / 1000, SHOWSTOPPER_AT])
     const s = { ...row, ...bossAimSample(exposed) }
     if (s.phase !== 'playing' || s.t == null) {
       if (samples.length) break
@@ -294,6 +298,7 @@ try {
   browser = await launchBrowser()
   const r = await run(browser, url)
   const pacing = pacingMetrics(r.samples, r.end)
+  const blasts = r.samples.filter((s) => s.blast > 0).map((s) => `${s.blast} at ${s.t.toFixed(1)} s`)
   const cards = cardMetrics(r.samples)
   const boss = bossFraming(r.samples, r.end)
   const tail = bossTail(r.samples, STEP_MS / 1000)
@@ -314,6 +319,7 @@ try {
   fs.writeFileSync(path.join(OUT, 'review.json'), JSON.stringify(report, null, 1))
   const sheetFile = contactSheet(r.sheet)
   console.log(`review: ${LEVEL}${VARIANT === 'night' ? ' Night Ride' : ''} at ${SIZE}, ${r.samples.length} steps in ${r.renderSeconds} s, ${FIRE ? 'firing' : 'unfired'}`)
+  if (SHOWSTOPPER_AT) console.log(`  Showstoppers: ${blasts.join(', ') || 'none fired'}`)
   console.log(`  nothing shootable ${(pacing.noTargetShare * 100).toFixed(0)}% of ${pacing.runSeconds.toFixed(0)} s; gaps ≥ 1 s:`)
   for (const g of pacing.gaps) console.log(`    ${g.start.toFixed(1)} s for ${g.seconds.toFixed(1)} s (track ${g.track.toFixed(3)})`)
   if (boss) {

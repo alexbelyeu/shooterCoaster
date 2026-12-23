@@ -6,6 +6,8 @@ interface TargetBase {
   id: string
   getPosition: () => THREE.Vector3
   radiusSq: number
+  /** A boss's open weak point: a Showstopper's blast takes several hits off it, not its life (`showstopper.ts`, #2353). */
+  weakPoint?: true
 }
 
 interface PlainTarget extends TargetBase {

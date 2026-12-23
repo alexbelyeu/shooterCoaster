@@ -15,7 +15,7 @@
 
 import { useEffect } from 'react'
 import { useGameStore } from '@/store/useGameStore'
-import { gamepadAim, gamepadTrigger, getPointerState } from './pointerInput'
+import { gamepadAim, gamepadTrigger, getPointerState, pullShowstopper } from './pointerInput'
 import { photoPad } from '@/track/photoInput'
 import { BINDABLE_PAD_BUTTONS, bindings } from './bindings'
 import {
@@ -34,7 +34,7 @@ import {
 
 const FOCUSABLE = 'button:not([disabled]),a[href],input:not([disabled]),[tabindex="0"]'
 /** Commands read as presses (edge-triggered) on their bound buttons; fire is read as a held value. */
-const COMMANDS: readonly PadCommand[] = ['confirm', 'back', 'pause']
+const COMMANDS: readonly PadCommand[] = ['showstopper', 'confirm', 'back', 'pause']
 
 const vel: Vec2 = { x: 0, y: 0 }
 const cursor: Vec2 = { x: 0, y: 0 }
@@ -104,6 +104,9 @@ function moveFocus(key: NavKey) {
 function act(command: PadCommand) {
   const store = useGameStore.getState()
   switch (padAction(command, store.phase, topDialog() !== null, alertOpen())) {
+    case 'showstopper':
+      pullShowstopper()
+      return
     case 'pause':
       store.setPhase('paused')
       return

@@ -871,6 +871,41 @@ canvas {
   text-shadow: var(--hud-ink-thin);
 }
 
+/* The loaded Showstopper (#2353): right of the combo meter; on touch, a button by the thumb, over the sound button */
+.hud-showstopper {
+  position: absolute;
+  left: calc(50% + 120px);
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  background: var(--fair-gilt);
+  border: 3px solid var(--fair-tar);
+  border-radius: 50%;
+  box-shadow: 0 5px 0 var(--fair-gilt-block), 0 5px 0 3px var(--fair-tar);
+  /* over a mouse's view it is a sign, not a button: the shot goes through it */
+  pointer-events: none;
+  animation: hud-combo-pin 0.22s ease-in;
+}
+
+.hud-showstopper svg {
+  display: block;
+  fill: var(--fair-oxblood);
+  transform: rotate(35deg) scale(0.8);
+}
+
+.hud-showstopper-hint { color: var(--fair-cream); }
+
+@media (pointer: coarse) {
+  .hud-showstopper {
+    left: auto;
+    right: calc(1rem + env(safe-area-inset-right));
+    bottom: calc(1rem + 64px + env(safe-area-inset-bottom));
+    pointer-events: auto;
+    touch-action: none;
+  }
+}
+
 @keyframes hud-tick {
   from { transform: translateY(-0.2em); }
   to { transform: none; }
@@ -887,6 +922,7 @@ canvas {
     bottom: max(72px, calc(env(safe-area-inset-bottom) + 72px));
   }
   .hud-weapon-label { display: none; }
+  .hud-showstopper { left: auto; right: calc(1rem + env(safe-area-inset-right)); }
   .hud-frenzy { bottom: max(162px, calc(env(safe-area-inset-bottom) + 154px)); }
 }
 
@@ -904,9 +940,10 @@ canvas {
   .hud-combo.is-won,
   .hud-combo-rosette,
   .hud-combo-call,
+  .hud-showstopper,
   .hud-frenzy-edge { animation: none; }
 }
-.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-combo.is-won, .hud-combo-rosette, .hud-combo-call, .hud-frenzy-edge) {
+.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-combo.is-won, .hud-combo-rosette, .hud-combo-call, .hud-showstopper, .hud-frenzy-edge) {
   animation: none;
 }
 
