@@ -57,6 +57,8 @@ interface Slot extends SlotState {
   age: number
   style: DeathStyle
   origin: THREE.Vector3
+  /** A Showstopper's figure rides along this far from the camera; the ride would pass it before it is read. */
+  ahead?: THREE.Vector3
   counts: Record<ParticleSetName, number>
 }
 
@@ -98,8 +100,11 @@ function colorOf(hex: string): THREE.Color {
 
 const _color = new THREE.Color()
 const _pos = new THREE.Vector3()
-/** The camera's turn, as of the last frame. */
+/** The camera's turn and place, as of the last frame. */
 const _face = new THREE.Quaternion()
+const _eye = new THREE.Vector3()
+/** Added to a figure's `serial`: ten kills in its 1.4 s would else take its slots, the oldest live (#2447). */
+const FIGURE_SERIAL = 1e6
 
 /**
  * The burst's cosmetic jitter (directions, spins, sizes, colours). Under the test hook each burst draws it from a seed of
@@ -271,14 +276,15 @@ export default function ParticleExplosionPool() {
 
   useEffect(() => {
     const { slots, sets } = pool
-    const explode = (position: THREE.Vector3, style: DeathStyle, kill = false) => {
+    const explode = (position: THREE.Vector3, style: DeathStyle, kill = false, ahead?: THREE.Vector3) => {
       const { index: s, clear } = pickDeathSlot(slots)
       if (clear) zeroSlot(sets, s)
       const slot = slots[s]
       slot.active = true
       slot.needsZero = false
       slot.age = 0
-      slot.serial = ++pool.serial
+      slot.serial = ++pool.serial + (ahead ? FIGURE_SERIAL : 0)
+      slot.ahead = ahead
       slot.style = style
       slot.origin.set(position.x, position.y + (style.lift ?? 0), position.z)
       if (isE2E) jitter = createRng(burstSeed(position))
@@ -296,8 +302,9 @@ export default function ParticleExplosionPool() {
     }
     setExplosionPool({
       explode,
-      showstopper: (at, scale) => {
-        for (const l of showstopper) explode(at, { layers: [l], lifetime: 1.4, scale, sound: 'pop', name: 'showstopper' })
+      showstopper: (ahead, scale) => {
+        const at = ahead.clone().add(_eye)
+        for (const l of showstopper) explode(at, { layers: [l], lifetime: 1.4, scale, sound: 'pop', name: 'showstopper' }, false, ahead)
       },
     })
     if (isE2E) Object.assign(e2eDeaths, { mounted: true, spawned: 0, live: 0, lastStyle: '', killStyle: '', hasLast: false })
@@ -309,6 +316,7 @@ export default function ParticleExplosionPool() {
 
   useFrame(({ camera }, delta) => {
     _face.copy(camera.quaternion)
+    _eye.copy(camera.position)
     const { phase, timeScale } = useGameStore.getState()
     const dt = phase === 'paused' ? 0 : feedbackSeconds(delta) * timeScale
     const held = isFeedbackHeld()
@@ -334,6 +342,8 @@ export default function ParticleExplosionPool() {
         continue
       }
       live++
+      // Not while paused, when photo mode flies the camera.
+      if (slot.ahead && phase !== 'paused') slot.origin.addVectors(_eye, slot.ahead)
       const life = slot.age / slot.style.lifetime
       place(sets.glow, s, slot.counts.glow, slot, life)
       place(sets.chunks, s, slot.counts.chunks, slot, life)

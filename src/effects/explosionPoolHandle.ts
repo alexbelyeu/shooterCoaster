@@ -4,8 +4,8 @@ import type { DeathStyle } from './deathStyles'
 export interface ExplosionPoolHandle {
   /** `kill`: this burst is an enemy kill's own (`emitKill`); the e2e hook reports its style apart from ambient bursts. */
   explode: (position: THREE.Vector3, style: DeathStyle, kill?: boolean) => void
-  /** The world's own Showstopper (`World.showstopper`), `scale` × `FIGURE_RADIUS` from its centre to its edge. */
-  showstopper: (position: THREE.Vector3, scale: number) => void
+  /** The world's own Showstopper (`World.showstopper`), carried along `ahead` of the rider, `scale` × `FIGURE_RADIUS` from its centre to its edge. */
+  showstopper: (ahead: THREE.Vector3, scale: number) => void
 }
 
 let poolHandle: ExplosionPoolHandle | null = null
