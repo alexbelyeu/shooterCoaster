@@ -69,14 +69,16 @@ const UNDER_DECK = { formationOrigin: { ahead: 170, side: 95, up: 50 }, formatio
 const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5 } as const
 /** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
 const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSpread: 7 } as const
-const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -350, up: 80 } } as const
+const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -200, up: 80 } } as const
 const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
-const FIGHT_PAIR = { ...FIGHT_LEFT, count: 2 } as const
 /** Level 8's run-up to it (#2289): Vs over the rails ahead, near enough to hold the view round the helix. */
 const HELIX_TOUCANS = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 350, side: 0, up: 60 }, formationSpread: 4 } as const
 /** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
  *  well under the track, over the drop, gliding there spread wide. */
 const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOrigin: { ahead: 600, side: -180, up: -150 }, formationSpread: 3 } as const
+
+/** The Kite Fortress's raiders (#2460): the right sail's pair flies over it, the left's and its hangar's under it, clear of its lanterns and core. */
+const FORTRESS_PAIR = { type: 'kiteRaider', count: 2, formation: 'line', formationSpread: 5 } as const
 
 /** Level 2's first scorpions (#2297): an even line, so none stands on the rails. */
 const STATION_SCORPIONS = { ahead: 500, side: 0, up: 0 } as const
@@ -679,7 +681,7 @@ const LEVELS: LevelConfig[] = [
     mechanics: { overgrowth: true, sluice: true, ropeBridge: true },
     // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
     // Toucans over the canopy in Vs, rings and spirals ahead of the rider (0 s the station, 2 s the turn onto the lift,
-    // 6 s the lift, 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
+    // 5.5 s the lift, out of the strangler fig's first storey (#2421), 11 s ahead of the crest and drop), each arriving as the last is shot down or flies off unscored
     // (`TOUCAN_FLEE`, ~3 s after the rider sees it), every wave spread wide and bigger than the model player can clear
     // (#1059); the Whole Jungle's ring is spread 5, not 3: with the slower finale (#1419) the pacing step's bunching p90 read 3; the first two Vs are two groups, the second further on, so they hold until the next wave shows (#1183).
     // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
@@ -692,7 +694,7 @@ const LEVELS: LevelConfig[] = [
     // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
     // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), small Vs over the rails round the helix up to its first window
-    // (`HELIX_TOUCANS`, #2289, from 34 s: an upright phone had nothing from 35.6 to 36.5 s, #2328), then a few through the guardian's fight (`FIGHT_PAIR`, `FIGHT_LEFT` / `FIGHT_RIGHT`, #1183),
+    // (`HELIX_TOUCANS`, #2289, from 34 s: an upright phone had nothing from 35.6 to 36.5 s, #2328), then a few through the guardian's fight (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183; the left near enough the middle that an upright phone sees it, #2421),
     // for when its glyphs are shut: more take the rider's hits off it.
     // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
     // rails ahead, each hatches three temple spiders unless it is shot in the air.
@@ -701,8 +703,8 @@ const LEVELS: LevelConfig[] = [
         // Half the first flock near, in the sky either side of the wave's sign: the trees hide most of a V from the platform (#2297).
         { type: 'toucan', count: 6, waveLabel: 'Toucans!', formation: 'line', formationOrigin: { ahead: 460, side: 0, up: 130 }, formationSpread: 1.8, weight: 0.01 },
         { type: 'toucan', count: 6, formation: 'v', formationSpread: 2.5, weight: 1.99 },
-        { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 4 },
-        { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5, carriers: 2 },
+        { type: 'toucan', count: 16, waveLabel: 'Over the Canopy!', formation: 'ring', formationSpread: 3, weight: 3.5 },
+        { type: 'toucan', count: 12, waveLabel: 'The Flock!', formation: 'v', formationSpread: 3.5, weight: 5.5, carriers: 2 },
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 5 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 2 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 2 },
@@ -721,7 +723,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
       ],
       boss: 'templeGuardian',
-    }), [[34, 35, 36, 37, 38], HELIX_TOUCANS], [[45, 47], FIGHT_PAIR], [[50, 55], FIGHT_RIGHT], [[53, 57], FIGHT_LEFT]),
+    }), [[34, 35, 36, 37, 38], HELIX_TOUCANS], [[50, 55], FIGHT_RIGHT], [[46, 53, 57], FIGHT_LEFT]),
     starThresholds: STAR_SHARES,
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
@@ -732,11 +734,11 @@ const LEVELS: LevelConfig[] = [
     description: 'No ground up here, just kites and thunder',
     order: 9,
     biome: 'sky',
-    // 148 kites and puffs paced and 2 in the fight (2250) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
-    // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3190, + the crosswind's
-    // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3430, + six thunderheads (#1401, two in each
-    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3580
-    maxScore: 150 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20,
+    // 148 kites and puffs paced and 8 in the fight (2340) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
+    // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3280, + the crosswind's
+    // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3520, + six thunderheads (#1401, two in each
+    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3670
+    maxScore: 156 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -747,10 +749,9 @@ const LEVELS: LevelConfig[] = [
     // at 33 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
     // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
     // (the first puff wave introduces the puff alone, before its gust).
-    // A pair of kite raiders in the Fortress's fight (#1498): the finale's slow straight and its jumps outlast the Fortress's
-    // carries, and the rider had nothing to shoot while it flew off with a rock. It launches them out of its central cell
-    // (#1796, `ROC_LAUNCH.event`). One pair, not two Vs of five (#2105): a 2 hits/s player was still breaking the lanterns
-    // when they came and spent half its hits on them, so the storm core opened too late to fall before the run ended.
+    // Kite raiders in the Fortress's fight, a pair at a time: off each wing sail as its lantern breaks (#2460) and out of its
+    // central cell (#1796), all `ROC_LAUNCH`. They fly in its slipstream further off than it is, so a 2 hits/s player's shots still go to its
+    // lanterns and core, and it falls before the run ends (#2105).
     // Sky mantas (#1344) rise out of the hole once the clouds have parted, under the corkscrew (31 s) and the helix (33 s).
     ...withWavesAt(paceLevel({
       waves: [
@@ -770,7 +771,9 @@ const LEVELS: LevelConfig[] = [
         { ...SKY_MANTAS, weight: 12 },
       ],
       boss: 'stormRoc',
-    }), [[44], { type: 'kiteRaider', count: 2, formation: 'v', formationSpread: 4, releasedBy: 'fortress:launch' }]),
+    }), [[44, 48], { ...FORTRESS_PAIR, formationSpread: 3, formationOrigin: { ahead: 1250, side: 0, up: -340, onLook: true }, releasedBy: 'fortress:launch' }],
+      [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: 360, onLook: true }, releasedBy: 'fortress:wing-gem-r' }],
+      [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -220, onLook: true }, releasedBy: 'fortress:wing-gem-l' }]),
     // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
     // the storm in the cloud deck (16–17 s) or the Kite Fortress's fight.
     crosswind: [

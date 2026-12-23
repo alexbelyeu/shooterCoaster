@@ -20,7 +20,9 @@ on:
 concurrency:
   # The nightly run has its own group: it never cancels, or is cancelled by, the run of a merge.
   group: ci-${{ github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
-  cancel-in-progress: true
+  # A new push cancels a PR's run, but main's run goes on: only the newest merge waits behind it. Cancelled by every
+  # merge, main had no finished green run from 00:19 to 07:20 UTC on 23 Dec 2026, and the daily deploy waits for one.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   # The required check `verify` (main's ruleset, automerge.cjs, studio-status.cjs) is the gate job at the end (#353).

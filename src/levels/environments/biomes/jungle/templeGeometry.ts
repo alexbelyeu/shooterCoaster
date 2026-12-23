@@ -87,7 +87,7 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
   parts.push(painted(new THREE.CylinderGeometry(shrineW * 0.25, shrineW * 1.1, 24, 4, 1).rotateY(Math.PI / 4), STONE[2], [0, topY + 92, 0]))
   parts.push(box(shrineW * 1.1, 32, 10, [0, topY + 118, 0], STONE[1]))
 
-  // Vines down the faces and fallen blocks on the ledges, seeded
+  // Vines down the faces, seeded
   const rng = createRng(870)
   for (let n = 0; n < 46; n++) {
     const tier = Math.floor(rng() * TEMPLE.tiers)
@@ -103,19 +103,7 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
     const [sx, sz] = [Math.sin(yaw), Math.cos(yaw)]
     // A face's outward normal is (sx, sz); `along` runs across it.
     const at: [number, number, number] = [sx * (w + 2) + sz * along, top - length / 2, sz * (w + 2) - sx * along]
-    parts.push(box(6 + rng() * 6, length, 3, at, rng() < 0.5 ? VINE : MOSS_DARK, yaw))
-  }
-  for (let n = 0; n < 14; n++) {
-    const tier = 1 + Math.floor(rng() * (TEMPLE.tiers - 2))
-    const w = tierHalfWidth(tier)
-    const a = rng() * Math.PI * 2
-    const r = w - 20 - rng() * 10
-    const x = Math.cos(a) * r
-    const z = Math.sin(a) * r
-    if (Math.abs(x) < STAIR_CLEAR && z > 0) continue
-    const s = 14 + rng() * 14
-    parts.push(paintedAt(new THREE.BoxGeometry(s * 1.4, s, s), STONE[Math.floor(rng() * STONE.length)],
-      pose([x, (tier + 1) * h + s * 0.4, z], [rng() * 0.4, rng() * Math.PI, rng() * 0.3])))
+    parts.push(box(6 + rng() * 6, length, 3, at, VINE, yaw))
   }
   return mergePainted(parts)
 }
