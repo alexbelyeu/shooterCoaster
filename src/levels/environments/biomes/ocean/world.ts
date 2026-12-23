@@ -11,9 +11,11 @@ import { OCEAN_ENEMY_WARMUP } from '@/entities/enemies/oceanEnemyAssets'
 import { KRAKEN_WARMUP } from '@/entities/bosses/krakenAssets'
 import { ambience } from './ambience'
 import { cues } from './cues'
+import { showstopper } from '@/effects/worldDeathStyles/ocean'
 
 /** The ocean world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
+  showstopper,
   biome: ocean,
   enemies: { shark: Shark, jellyfish: Jellyfish, flyingFish: FlyingFish },
   bosses: { kraken: Kraken },

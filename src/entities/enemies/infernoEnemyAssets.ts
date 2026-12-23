@@ -197,7 +197,7 @@ export const FIRE_IMP_EYE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true
 /** One volcanic hit flash; the drake's needs its own (its pose uniforms). */
 export function createHotFlashMaterial(): THREE.MeshStandardMaterial {
   return withRim(new THREE.MeshStandardMaterial({
-    color: '#ffc890', roughness: 0.5, metalness: 0, flatShading: true, emissive: '#ff6a20', emissiveIntensity: 0.45,
+    color: '#ffc890', roughness: 0.5, flatShading: true, emissive: '#ff6a20', emissiveIntensity: 0.45,
   }), { color: '#fff0c0', intensity: 1.4, power: 2 })
 }
 export const HOT_FLASH_MAT = createHotFlashMaterial()

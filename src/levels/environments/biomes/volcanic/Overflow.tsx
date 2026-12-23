@@ -37,7 +37,7 @@ const WHEEL_SPARKS: DeathStyle = {
     layer({ shape: 'spark', count: 26, colors: ['#ffffff', '#ffe28a', '#ffa030'], glow: 4, speed: [40, 120], up: 70, drag: 1.4, gravity: 200, size: 0.8 }),
     layer({ shape: 'mote', count: 8, colors: ['#ff7a20', '#ff4a10'], glow: 2.2, speed: [10, 35], up: 30, drag: 2, gravity: -10, size: 2.5 }),
   ],
-  lifetime: 1, scale: 1, lift: 2, flash: 0, flashColor: '#ffffff', sound: 'crunch',
+  lifetime: 1, scale: 1, lift: 2, sound: 'crunch',
 }
 
 const _m = new THREE.Matrix4()

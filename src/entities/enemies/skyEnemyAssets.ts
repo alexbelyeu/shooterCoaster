@@ -191,7 +191,7 @@ export const THUNDERHEAD_DEATH_STYLE: DeathStyle = {
     layer({ shape: 'mote', count: 14, colors: ['#3a3466', '#4c4680', '#6a63a0'], glow: 1, speed: [10, 45], up: 6, drag: 2, gravity: -3, size: 9, hold: 0.5 }),
     layer({ shape: 'spark', count: 12, colors: ['#ffd23a', '#fff4b0'], glow: 3, speed: [70, 150], drag: 3.5, size: 1.8 }),
   ],
-  lifetime: 2.4, scale: 2.2, lift: 0, flash: 8, flashColor: '#ffe27a', sound: 'zap', name: 'thunderhead',
+  lifetime: 2.4, scale: 2.2, flash: 8, flashColor: '#ffe27a', sound: 'zap', name: 'thunderhead',
 }
 
 /** Every thunderhead's tower in one draw call (its lightning rides the puffs' bolt fleet). */
