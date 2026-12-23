@@ -8,7 +8,7 @@ import { minify } from 'terser'
 import { linkNames } from './scripts/linkNames.mjs'
 import { dropUnusedBlendFunctions, dropUnusedThreeChunks, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
-import { tagThrows } from './scripts/errorTags.mjs'
+import { THREE_FILES, shortThreeErrors, tagThrows } from './scripts/errorTags.mjs'
 import { constToLet } from './scripts/constToLet.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
@@ -78,7 +78,7 @@ function stripScrimNotesPlugin(): Plugin {
 
 /**
  * Builds throw `Error('<file>:<line>')` (the file's name without its extension) in place of the game's literal error
- * messages (scripts/errorTags.mjs, #2149). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
+ * messages (scripts/errorTags.mjs, #2149), and three's logged misuse messages keep only their first words (#2353). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
  */
 function tagThrowsPlugin(): Plugin {
   const src = path.resolve(__dirname, 'src') + '/'
@@ -87,6 +87,7 @@ function tagThrowsPlugin(): Plugin {
     apply: 'build',
     enforce: 'pre',
     transform(code, id) {
+      if (THREE_FILES.test(id)) return { code: shortThreeErrors(code), map: null }
       if (!id.startsWith(src) || /^(testing|dev)\//.test(id.slice(src.length)) || !/\.tsx?$/.test(id) || !code.includes('throw new Error(')) return null
       return { code: tagThrows(code, path.basename(id).replace(/\.tsx?$/, '')), map: null }
     },

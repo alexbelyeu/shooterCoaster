@@ -10,6 +10,7 @@ import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
 import { nearestIceOnSegment } from '@/combat/projectiles/bulletMotion.hot'
 import { fireAtNDC, showShotAtNDC } from '@/combat/useShooting'
+import { blastTargets, fireShowstopper } from '@/combat/showstopperBlast'
 import { eventBus } from '@/core/EventBus'
 import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { comboTime, gameTime } from '@/core/gameClock'
@@ -55,6 +56,11 @@ declare module '../e2eHook' {
      * target on another, the hit went elsewhere, and level 6's Medusa fight ran late enough on CI to stall (#1273).
      */
     playerFire: () => void
+    /** A Showstopper (#2353): whether one is loaded; set it to load or empty it. */
+    showstopper: boolean
+    /** Fires a loaded one round whichever enemy the rider can shoot puts the most of them in the blast; returns how many, 0 unfired
+     *  with fewer than `atLeast`. `onBoss`: only round the boss's weak points open to shots, counting those. */
+    fireShowstopper: (atLeast: number, onBoss?: boolean) => number
     /** Kill the n nearest live enemies (on-screen ones first; never a boss weak point, see bossHit). Fires one real shot
      *  at the first on-screen victim (bullet, muzzle flash, weapon recoil; may be
      *  throttled by the fire delay), then resolves each victim through
@@ -216,6 +222,28 @@ function playerFireTick(camera: THREE.Camera, rate: number) {
   for (const t of enemies) if (countsInTally(t.id) && !live.includes(t)) runTally.killed.add(t.id)
 }
 
+function fireBestShowstopper(camera: THREE.Camera, atLeast: number, onBoss: boolean): number {
+  if (!useGameStore.getState().showstopper) return 0
+  const shootable = new Set(readSight().ids)
+  const seen = getCollisionTargets().filter((t) => shootable.has(t.id) && isEnemyTarget(t) && isBossTarget(t) === onBoss)
+  let best = 0
+  let at = { x: 0, y: 0 }
+  for (const t of seen) {
+    if (!onScreenNDC(t, camera, _aim)) continue
+    const taken = blastTargets(_aim.x, _aim.y, camera)
+    const n = seen.filter((s) => taken.includes(s)).length
+    if (n > best) {
+      best = n
+      at = { x: _aim.x, y: _aim.y }
+    }
+  }
+  if (best < atLeast) return 0
+  const enemies = getCollisionTargets().filter(isEnemyTarget)
+  if (!fireShowstopper(at.x, at.y, camera)) return 0
+  for (const t of enemies) if (countsInTally(t.id) && !getCollisionTargets().includes(t)) runTally.killed.add(t.id)
+  return best
+}
+
 function autoFireTick(camera: THREE.Camera) {
   if (playerRate) {
     if (!playerOnSettle) playerFireTick(camera, playerRate)
@@ -294,6 +322,13 @@ export default defineHook({
       playerFire: () => {
         if (playerRate && probe.camera) playerFireTick(probe.camera, playerRate)
       },
+      get showstopper() {
+        return useGameStore.getState().showstopper
+      },
+      set showstopper(showstopper: boolean) {
+        useGameStore.setState({ showstopper })
+      },
+      fireShowstopper: (atLeast: number, onBoss = false) => (probe.camera ? fireBestShowstopper(probe.camera, atLeast, onBoss) : 0),
       killNearest: (n: number) => {
         const victims = liveTargetsByDistance(probe.camera).slice(0, Math.max(0, n))
         const first = victims[0]

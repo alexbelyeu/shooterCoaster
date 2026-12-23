@@ -5,6 +5,7 @@ import { capturePadButton } from '@/input/gamepadInput'
 
 const LABELS: Record<KeyAction | PadBindAction, string> = {
   fire: 'Fire',
+  showstopper: 'Showstopper',
   pause: 'Pause',
   mute: 'Mute',
   replay: 'Ride again',
@@ -24,6 +25,7 @@ const NONE = { fixed: '' }
 
 const ROWS: readonly ControlRow[] = [
   { label: LABELS.fire, key: { fixed: 'Click' }, pad: 'fire' },
+  { label: LABELS.showstopper, key: { fixed: 'Space' }, pad: 'showstopper' },
   { label: LABELS.pause, key: 'pause', pad: 'pause' },
   { label: LABELS.confirm, key: { fixed: 'Enter' }, pad: 'confirm' },
   { label: LABELS.back, key: { fixed: 'Esc' }, pad: 'back' },

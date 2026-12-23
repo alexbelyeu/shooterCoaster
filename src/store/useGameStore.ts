@@ -18,6 +18,7 @@ import { seedFromQuery } from '@/utils/rng'
 import { comboTime, gameTime } from '@/core/gameClock'
 import { markStartup } from '@/core/startupMarks'
 import { COMBO_MILESTONE_EVENT, milestoneReached } from '@/combat/comboMilestones'
+import { loadsShowstopper } from '@/combat/showstopper'
 import { comboExpired, comboMultiplier, keptAliveAt, type FrenzyStage } from '@/combat/comboTiers'
 import { eventBus } from '@/core/EventBus'
 import { startPhaseFor } from './startPhase'
@@ -149,6 +150,8 @@ interface GameState {
 
   // Combo (tiers and windows: combat/comboTiers.ts; expiry: combat/comboRuntime.hot.ts)
   combo: ComboState
+  /** A Showstopper is loaded (#2353): the chain loads one (`combat/showstopper.ts`), and it stays through a lost chain until fired. */
+  showstopper: boolean
   /** Call before `addScore`, so the kill scores at the tier it reaches. */
   registerKill: () => void
   /** A hit that feeds the chain without a kill (a jelly's charging hit, #2073): counts in the combo, not in `kills`. */
@@ -258,11 +261,13 @@ export function freeFrames(frames: readonly { width: number; height: number }[])
 
 const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
 
-/** The chain one more link long (or restarted, if it lapsed), and the best chain of the run. */
-function chained({ combo: { count, lastKillTime }, bestCombo }: Pick<GameState, 'combo' | 'bestCombo'>): Pick<GameState, 'combo' | 'bestCombo'> {
+type Chain = Pick<GameState, 'combo' | 'bestCombo' | 'showstopper'>
+
+/** The chain one more link long (or restarted, if it lapsed), the best chain of the run, and the Showstopper it holds or loads. */
+function chained({ combo: { count, lastKillTime }, bestCombo, showstopper }: Chain): Chain {
   const now = comboTime()
   const next = comboExpired(count, lastKillTime, now) ? 1 : count + 1
-  return { bestCombo: Math.max(bestCombo, next), combo: { count: next, multiplier: comboMultiplier(next), lastKillTime: now } }
+  return { bestCombo: Math.max(bestCombo, next), showstopper: showstopper || loadsShowstopper(count, next), combo: { count: next, multiplier: comboMultiplier(next), lastKillTime: now } }
 }
 
 function callMilestone(from: number, to: number) {
@@ -288,6 +293,7 @@ const FRESH_RUN = {
   whippers: 0,
   bestCombo: 0,
   combo: NO_COMBO,
+  showstopper: false,
   timeScale: 1,
   frenzy: 'off',
   boss: null,

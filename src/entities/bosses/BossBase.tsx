@@ -230,6 +230,7 @@ export default function BossBase({
           getPosition: () => parts.get(w.id)?.getWorldPosition(position) ?? position.set(0, -9999, 0),
           radiusSq: (w.radius * hitScale.current) ** 2,
           onHit: () => hit(w.id),
+          weakPoint: true,
         })
         registered.set(key, target)
       } else if (!want && registered.has(key)) {

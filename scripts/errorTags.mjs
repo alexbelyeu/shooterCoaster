@@ -15,3 +15,16 @@ export function tagThrows(code, file) {
     return `throw new Error(${JSON.stringify(`${file}:${line}`)})`
   })
 }
+
+/** three's files whose misuse messages builds shorten (`shortThreeErrors`). */
+export const THREE_FILES = /\/node_modules\/three\/(build\/three\.(core|module)|examples\/jsm\/utils\/BufferGeometryUtils)\.js$/
+/** A logged message of plain strings and names, and at most one value after it. */
+const LOGGED = /console\.error\(\s*(['"])(THREE\.[^\s'"]+(?: \.\w+\(\))?|blur direction)(?:\\.|(?!\1).)*\1(?: \+ (?:[\w.]+|'[^']*'))*(?:, *[\w.]+)?\s*\)/g
+
+/**
+ * three's `console.error('THREE.Object3D.add: object not an instance of …')` keeps only who complains (#2353): the prose
+ * explains a misuse to whoever is writing the code. What a player's machine can cause (a shader, a lost context) keeps its words.
+ */
+export function shortThreeErrors(code) {
+  return code.replace(LOGGED, (all, _quote, who) => (/shader|context/i.test(all) ? all : `console.error('${who}')`))
+}
