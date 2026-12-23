@@ -1,7 +1,8 @@
 import type { EchoPing } from '@/combat/echo'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { FrameRule } from './bossAim.hot'
-import { clamp01, smooth, type FlatDir, type LeadTiming } from './bossCycle.hot'
+import type { FlatDir, LeadTiming } from './bossAim.hot'
+import { clamp01, smooth } from './bossCycle.hot'
 import type { Point3 } from './bossProjectile.hot'
 
 /** Its tell's `WaveRelease` event (#2290); `LevelRegistry` (startup JS) names it as a string, pinned by its test. */

@@ -12,8 +12,7 @@ import {
   BLIMP_BALLOON_MAT, BLIMP_BULB_DARK_MAT, BLIMP_BULB_GEOS, BLIMP_BULB_LIT_MAT, BLIMP_BULLSEYE_GEO, BLIMP_BULLSEYE_MAT, BLIMP_HATCH_DOOR_GEO, BLIMP_HATCH_HINGE_Z, TARGET_RADIUS, TARGET_Y, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_CELL_GEO, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO,
   BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
-import { flatForward } from './bossAim.hot'
-import { leadHeading } from './bossCycle.hot'
+import { flatForward, leadHeading } from './bossAim.hot'
 import { hatchShut, hatchSwing, hatchTell, towStage, waitsForTow } from './blimpMotion.hot'
 import { BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
 import { BLIMP_TOW as TOW, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crashDrift, crippledDrop, crippledPitch, escapeClimb, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'

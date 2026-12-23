@@ -13,8 +13,8 @@ import {
   HELI_ROTOR_AT, HELI_ROTOR_BLUR_GEO, HELI_ROTOR_BLUR_MAT, HELI_SEARCHLIGHT_GEO, HELI_SPOT_GEO, HELI_TAIL_BLUR_SCALE,
   HELI_TAIL_ROTOR_GEO,
 } from './helicopterAssets'
-import { flatForward, lookSlope } from './bossAim.hot'
-import { leadHeading, smooth } from './bossCycle.hot'
+import { flatForward, lookSlope, leadHeading } from './bossAim.hot'
+import { smooth } from './bossCycle.hot'
 import {
   HELI, HELI_FALL, HELI_HEADING, anchorAt, beamSpot, climbFloor, climbOutHeight, dropInHeight, faceDown, fallOut, heliPose, hubShut,
   lungePitch, orbitAt, orbitWeight, railRise, spotAt, turnCircle, type BeamSpot, type HeliPose, type TurnCircle,

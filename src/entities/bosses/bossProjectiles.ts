@@ -150,7 +150,9 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
 
   useEffect(() => {
     const { slots, drop } = api
-    if (isE2E) e2eBoss.projectiles = () => slots.filter((b) => b.live).map((b) => b.pos)
+    // A boss may throw two kinds (the Yeti's snowballs and its slab): each lists its own after the other's.
+    const others = isE2E ? e2eBoss.projectiles : null
+    if (isE2E) e2eBoss.projectiles = () => [...(others?.() ?? []), ...slots.filter((b) => b.live).map((b) => b.pos)]
     return () => {
       for (const b of slots) if (b.live) drop(b)
       if (isE2E) e2eBoss.projectiles = null

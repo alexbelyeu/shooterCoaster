@@ -12,7 +12,7 @@ import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleT
 import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
 import { BLIMP_CELL_GEO, BLIMP_GONDOLA_GEO, BLIMP_HULL_GEO } from './blimpAssets'
 import { BLIMP_LAYOUT } from './bossSpecs'
-import { leadHeading } from './bossCycle.hot'
+import { leadHeading } from './bossAim.hot'
 import { towStage } from './blimpMotion.hot'
 import { BLIMP_TOW, flyBeat, towAnchor } from './blimpTow.hot'
 import { BLIMP_FLOOR, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, pointsFloor, type BlimpPose } from './blimpFlight.hot'

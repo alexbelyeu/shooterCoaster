@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RUN_SECONDS, paceLevel, pacingTimes } from './pacing'
+import { type Roster, RUN_SECONDS, paceLevel, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
 
 const balloons = (n: number, weight?: number) => ({ type: 'balloon' as const, count: n, ...(weight ? { weight } : {}) })
@@ -54,10 +54,15 @@ describe('paceLevel', () => {
     expect(() => paceLevel({ waves: [balloons(1)], boss: 'kraken', bossAt: 38.5 })).toThrow(/whole second/)
   })
 
-  it('refuses a last wave too late to be shot before the boss, an empty roster, a bad weight, a boss and a finale', () => {
+  it('refuses a last wave too late to be shot before the boss, an empty roster and a bad weight', () => {
     expect(() => paceLevel({ waves: [balloons(1), balloons(1), balloons(1), balloons(1)] })).toThrow(/after 33 s/)
     expect(() => paceLevel({ waves: [] })).toThrow()
     expect(() => paceLevel({ waves: [balloons(1, -1)] })).toThrow(/positive/)
-    expect(() => paceLevel({ waves: [balloons(1)], boss: 'kraken', finale: { type: 'crow', count: 1 } })).toThrow(/not both/)
+  })
+
+  it('takes a boss or a finale, never both, by its type', () => {
+    // @ts-expect-error both at once
+    const both: Roster = { waves: [balloons(1)], boss: 'kraken', finale: { type: 'crow', count: 1 } }
+    expect(both.waves).toHaveLength(1)
   })
 })

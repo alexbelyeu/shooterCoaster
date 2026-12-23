@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { HEADING_TAU, followHeading, inWindow, leadHeading, type LeadHeading, needsRelocate, timeToWindow, windowAmount } from './bossCycle.hot'
+import { needsRelocate, HEADING_TAU, followHeading, leadHeading, type LeadHeading } from './bossAim.hot'
+import { inWindow, timeToWindow, windowAmount } from './bossCycle.hot'
 import { TITAN_BEAT, TITAN_WADE } from './titanMotion.hot'
-import { YETI_ROAM, YETI_ROAR } from './yetiMotion.hot'
+import { YETI_ROAR } from './yetiMotion.hot'
 
 describe.each([['the Yeti roar', YETI_ROAR], ['the Titan beat', TITAN_BEAT]])('%s window', (_, w) => {
   const { first, period, openS } = w
@@ -32,11 +33,13 @@ describe.each([['the Yeti roar', YETI_ROAR], ['the Titan beat', TITAN_BEAT]])('%
 })
 
 describe('needsRelocate', () => {
-  it('the Yeti moves on when the rider nears its ridge, it slips off the view or has held it long', () => {
-    expect(needsRelocate(YETI_ROAM, 1, 1200, 400)).toBe(false)
-    expect(needsRelocate(YETI_ROAM, YETI_ROAM.holdS, 1200, 400)).toBe(true)
-    expect(needsRelocate(YETI_ROAM, 1, YETI_ROAM.minAhead - 1, 0)).toBe(true)
-    expect(needsRelocate(YETI_ROAM, 1, 600, 1200)).toBe(true)
+  const STAND = { holdS: 10, minAhead: 520, maxOffAngle: 1.05 }
+
+  it('a boss moves on when the rider nears its stand, it slips off the view or has held it long', () => {
+    expect(needsRelocate(STAND, 1, 1200, 400)).toBe(false)
+    expect(needsRelocate(STAND, STAND.holdS, 1200, 400)).toBe(true)
+    expect(needsRelocate(STAND, 1, STAND.minAhead - 1, 0)).toBe(true)
+    expect(needsRelocate(STAND, 1, 600, 1200)).toBe(true)
   })
 
   it('the Titan wades on once behind or off to the side, or after holding', () => {

@@ -11,8 +11,7 @@ import { BLIMP_LAYOUT } from './bossSpecs'
 import {
   BLIMP_CABLE_MAT, BLIMP_GONDOLA_GEO, BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
-import { flatForward } from './bossAim.hot'
-import { leadHeading } from './bossCycle.hot'
+import { flatForward, leadHeading } from './bossAim.hot'
 import { towStage } from './blimpMotion.hot'
 import { BLIMP_HANDOFF, BLIMP_HEADING, BLIMP_TOW, SEE_THROUGH, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_GRAPPLE_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
