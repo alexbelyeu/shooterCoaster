@@ -51,18 +51,20 @@ const ESCORTS_AT = [42, 46, 50]
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
 /**
- * Stragglers round the helix for the last of the blackout (#2259, #2291, #2461): threes a second apart, close by where the car looks as
- * they arrive, then one further round for the second before the Helicopter. On the street rings' anchor the towers or the turn hid them.
+ * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix: one round its first turn as the
+ * street rings run out (#2461), pairs down the street it turns onto, threes close by where the car looks, the last further round for
+ * the second before the Helicopter. On the street rings' anchor the towers or the turn took them out of view.
  */
-const HELIX_RING = { ...NEAR_RING, count: 3, formationOrigin: { ahead: 230, side: -60, up: 100 }, formationSpread: 1.4 } as const
 const STRAGGLERS = [
-  [[33, 34, 35, 36, 37], HELIX_RING],
-  [[38], { ...HELIX_RING, formationOrigin: { ahead: 330, side: -60, up: 20 } }],
+  [[30], { ...NEAR_RING, count: 3, formationOrigin: { ahead: 300, side: 0, up: 80 }, formationSpread: 1.6 }],
+  [[33, 34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
+  [[35, 36, 37], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: 45 }, formationSpread: 1.4 }],
+  [[38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
 ] satisfies [number[], PacedWave][]
 /** On the rails down the avenue as the car launches, between the first bots and the V (#2461). */
-const START_LINE = { type: 'hoverDrone', count: 5, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 25 }, formationSpread: 1 } as const
+const START_LINE = { type: 'hoverDrone', count: 4, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 25 }, formationSpread: 1 } as const
 /** Up the sky the climb points at (#2461), between two rings of escorts. */
-const CLIMB_RING = { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 0, onLook: true }, formationSpread: 1.2 } as const
+const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 300, side: 0, up: 0, onLook: true }, formationSpread: 1.2 } as const
 /**
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
  * tight in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
@@ -608,10 +610,10 @@ const LEVELS: LevelConfig[] = [
     description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
-    // 155 drones (15 of them the Helicopter's escorts, 15 the fill rings, 18 the stragglers, 11 the start line and the climb) and 26 bots, 2845, + 58 drones shot blind (the V's, the lift rings' and
+    // 154 drones (15 of them the Helicopter's escorts, 15 the fill rings, 19 the stragglers, 9 the start line and the climb) and 26 bots, 2830, + 58 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4075
-    maxScore: 155 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
+    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4060
+    maxScore: 154 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -655,12 +657,12 @@ const LEVELS: LevelConfig[] = [
         { ...NEAR_RING, weight: 2, count: 5 },
         { ...NEAR_RING, weight: 2, count: 6 },
         // From the blackout on the rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
-        { ...NEAR_RING, count: 5 },
-        { ...NEAR_RING, formationOrigin: { ahead: 300, side: 0, up: 80 }, formationSpread: 1.6, weight: 2, count: 4 },
-        { ...HELIX_RING, weight: 13 },
+        { ...NEAR_RING, weight: 2, count: 5 },
+        { ...NEAR_RING, weight: 2, count: 5 },
+        { ...NEAR_RING, weight: 12, count: 2 },
       ],
       boss: 'helicopter',
-    }), ...STRAGGLERS, [ESCORTS_AT, ESCORT_RING], [[48, 49], CLIMB_RING]),
+    }), ...STRAGGLERS, [ESCORTS_AT, ESCORT_RING], [[48], CLIMB_RING]),
     starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and

@@ -59,7 +59,7 @@ uniform vec3 uSurgeAt;
 uniform vec3 uSurge;
 vec3 surgeLight(vec3 p, vec3 n) {
   vec3 to = uSurgeAt - p;
-  return uSurge * max(dot(n, normalize(to)), 0.0) * exp(-length(to) / 260.0) * 2.8;
+  return uSurge * max(dot(n, normalize(to)), 0.0) * exp(-length(to) / 260.0) * 3.4;
 }
 `
 

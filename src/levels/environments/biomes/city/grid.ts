@@ -53,7 +53,7 @@ export const SURGES = [
   { x: -600, z: -960, color: [1, 0.45, 0.1] },
   { x: -1080, z: -1080, color: [0.25, 1, 0.4] },
   { x: -840, z: -120, color: [1, 0.7, 0.2] },
-  { x: -600, z: -840, color: [0.7, 0.12, 0.35] },
+  { x: -600, z: -840, color: [1, 0.2, 0.45] },
   { x: -1080, z: -840, color: [0.3, 1, 0.3] },
 ] as const
 /** The first surge's level second, the seconds each has (one is out as the next starts), its swell up and down (slow, never a blink), and its reach in units. */
