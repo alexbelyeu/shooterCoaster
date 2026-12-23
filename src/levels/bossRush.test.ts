@@ -40,13 +40,13 @@ describe('boss rush', () => {
     ])
   })
 
-  it('opens only with every level at three stars', () => {
+  it('opens with one star on every level (#2356)', () => {
     const levels = getAllLevels()
     const all = (n: number) => () => n
     expect(rushUnlocked(levels, all(RUSH_STARS))).toBe(true)
     expect(rushUnlocked(levels, all(RUSH_STARS - 1))).toBe(false)
     const last = levels[levels.length - 1].id
-    expect(rushUnlocked(levels, (id) => (id === last ? 2 : 3))).toBe(false)
+    expect(rushUnlocked(levels, (id) => (id === last ? 0 : 3))).toBe(false)
     expect(rushUnlocked([], all(RUSH_STARS))).toBe(false)
   })
 

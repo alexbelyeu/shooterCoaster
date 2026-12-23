@@ -3,8 +3,8 @@ import type { BiomeType } from '@/types/level'
 import type { LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { currentStreak, dailyKey, dailyLevel, type DailyStreak } from '@/levels/daily'
 import { previousLevel } from '@/levels/LevelRegistry'
-import { bestOn, rushKey, rushStages, rushUnlocked, type RushBest, type RushLevel } from '@/levels/bossRush'
-import { tourBestOn, tourKey, tourStages, tourUnlocked, type TourBest } from '@/levels/grandTour'
+import { RUSH_STARS, bestOn, ridesLeft, rushKey, rushStages, rushUnlocked, type RushBest, type RushLevel } from '@/levels/bossRush'
+import { TOUR_STARS, tourBestOn, tourKey, tourStages, tourUnlocked, type TourBest } from '@/levels/grandTour'
 import { NIGHT_ATMOSPHERES, hasNightRide } from '@/levels/environments/nightPreset'
 import type { Medal } from '@/levels/medals'
 
@@ -141,12 +141,19 @@ export function buildDailyCard(
   }
 }
 
+/** What a locked mode still waits on, in the words of a locked ride's board; the last ride left is named. */
+export function opensLine(levels: readonly LevelSelectSource[], stars: (levelId: string) => number, need: number): string {
+  const left = ridesLeft(levels, stars, need)
+  return `Opens with ${need === 1 ? 'a star' : `${need} stars`} on ${left.length === 1 ? left[0].name : `${left.length} more rides`}`
+}
+
 export interface RushCard {
-  first: string
   /** The last stage's biome, the ticket's colours. */
   biome: BiomeType
   bosses: number
   unlocked: boolean
+  /** The locked ticket's line. */
+  opens: string
   /** The saved best on these stages; null when it was set on others (#1221). */
   best: number | null
 }
@@ -157,7 +164,7 @@ export interface RushSave {
   best: RushBest | null
 }
 
-/** The Boss Rush ticket (#1011): its stages from every level with a boss, open once every level has all its stars and from then on. */
+/** The Boss Rush ticket (#1011): its stages from every level with a boss, open once every level has a star and from then on. */
 export function buildRushCard(
   levels: readonly (LevelSelectSource & RushLevel)[],
   stars: (levelId: string) => number,
@@ -166,25 +173,26 @@ export function buildRushCard(
   const stages = rushStages(levels)
   const last = levels.find((l) => l.id === stages[stages.length - 1]?.levelId)
   return {
-    first: stages[0]?.levelId ?? '',
     biome: last?.biome ?? 'themePark',
     bosses: stages.length,
     unlocked: stages.length > 0 && (saved.unlocked || rushUnlocked(levels, stars)),
+    opens: opensLine(levels, stars, RUSH_STARS),
     best: bestOn(saved.best, rushKey(stages)),
   }
 }
 
 export interface TourCard {
-  first: string
   /** The last world's biome, the ticket's colours. */
   biome: BiomeType
   worlds: number
   unlocked: boolean
+  /** The locked ticket's line. */
+  opens: string
   /** The saved best over these worlds; null when it was set over others. */
   best: number | null
 }
 
-/** The Grand Tour ticket (#1299): every world in turn, opened by the same stars as the rush and its kept flag. */
+/** The Grand Tour ticket (#1299): every world in turn, open once every level has two stars and from then on. */
 export function buildTourCard(
   levels: readonly (LevelSelectSource & RushLevel)[],
   stars: (levelId: string) => number,
@@ -192,10 +200,10 @@ export function buildTourCard(
 ): TourCard {
   const stages = tourStages(levels)
   return {
-    first: stages[0]?.levelId ?? '',
     biome: levels[levels.length - 1]?.biome ?? 'themePark',
     worlds: stages.length,
     unlocked: stages.length > 0 && (saved.unlocked || tourUnlocked(levels, stars)),
+    opens: opensLine(levels, stars, TOUR_STARS),
     best: tourBestOn(saved.best, tourKey(stages)),
   }
 }

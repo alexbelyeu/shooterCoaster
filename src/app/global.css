@@ -2286,6 +2286,31 @@ canvas {
   flex: 1;
 }
 
+/* A mode this run opened (#2356): the prize counter's slip, its own plate at the end of the line. */
+.results-actions > .results-opened {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.5rem 0.55rem 0.8rem;
+  border-radius: 3px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  box-shadow: 3px 4px 0 var(--fair-tar);
+}
+
+.results-opened p {
+  flex: 1;
+  margin: 0;
+}
+
+.results-opened .fair-plate {
+  padding-inline: 0.9rem;
+}
+
 .results-keys {
   margin-top: 1rem;
   font-size: 1.05rem;
@@ -2711,6 +2736,11 @@ canvas {
 
 /* Phone landscape: tighter, so the board and the leaderboard fit 390 px. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* A run that opened both modes: their two slips take the stats' room, so every plate stays on screen. */
+  .results-side:has(.results-opened + .results-opened) .results-stats {
+    display: none;
+  }
+
   .results-moment[data-moment] {
     --hook: 3.4rem;
     gap: 0.5rem;
