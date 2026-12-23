@@ -11,7 +11,7 @@ import { useDispose } from '../../shared/useDispose'
 import StaticInstances from '../../shared/StaticInstances'
 import { pose } from '../../shared/paintedParts'
 
-/** Desert ground clutter: rocks, tumbleweeds, bones, skulls, flowers. */
+/** Desert ground clutter: rocks, tumbleweeds, bones, skulls. */
 function DesertProps({ heightFn }: Pick<BiomeDecorationsProps, 'heightFn'>) {
   const { props, rockCasters } = useMemo(() => {
     /** `count` sites off the sinkhole between `minR` and `maxR` (seed `seed`), each placed by `at` drawing on its own seed + 5. */
@@ -46,11 +46,6 @@ function DesertProps({ heightFn }: Pick<BiomeDecorationsProps, 'heightFn'>) {
         prop(new THREE.SphereGeometry(1, 6, 6), '#e8dcc8', scatter(2333, 20, 400, 2500, (p, rng) => {
           const s = 2 + rng() * 2
           return pose([p.x, p.y + s * 0.4, p.z], [rng() * 0.3, rng() * Math.PI * 2, rng() * 0.3], [s, s * 0.8, s * 0.9])
-        })),
-        // Flowers
-        prop(new THREE.ConeGeometry(0.6, 1.2, 5), '#ff6644', scatter(2334, 15, 300, 2200, (p, rng) => {
-          const s = 2 + rng() * 3
-          return pose([p.x, p.y + s * 0.5, p.z], [0, 0, 0], [s, s, s])
         })),
       ],
     }

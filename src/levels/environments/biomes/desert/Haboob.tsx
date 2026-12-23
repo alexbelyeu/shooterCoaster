@@ -130,20 +130,19 @@ export default function Haboob({ waves, atmosphere }: Pick<MechanicProps<true>, 
  * `day` false (a Night Ride) keeps the dusk and draws no wall.
  */
 function Storm({ insideAt, horizon, day }: { insideAt: number; horizon: number; day: boolean }) {
-  const geometry = useMemo(() => new THREE.PlaneGeometry(1, 1, 64, 1).translate(0.5, 0.5, 0), [])
-  const materials = useMemo(() => LAYERS.map((l) => createLayerMaterial(l, horizon)), [horizon])
-  const group = useMemo(() => {
-    const g = new THREE.Group()
-    g.rotation.y = PYRAMID.yaw
-    g.name = 'Haboob'
+  const { group, geometry, materials } = useMemo(() => {
+    const geometry = new THREE.PlaneGeometry(1, 1, 64, 1).translate(0.5, 0.5, 0)
+    const materials = LAYERS.map((l) => createLayerMaterial(l, horizon))
+    const group = new THREE.Group()
+    group.rotation.y = PYRAMID.yaw
     for (const material of materials) {
       const mesh = new THREE.Mesh(geometry, material)
       mesh.frustumCulled = false
       mesh.renderOrder = RENDER_ORDER
-      g.add(mesh)
+      group.add(mesh)
     }
-    return g
-  }, [geometry, materials])
+    return { group, geometry, materials }
+  }, [horizon])
 
   useDispose(geometry, materials)
   useEffect(

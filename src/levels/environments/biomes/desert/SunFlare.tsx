@@ -103,44 +103,29 @@ export default function SunFlare({
   /** How much of the sun something not in `occluders` hides now, 0–1: the haboob's wall, its dust after. */
   veil?: () => number
 }) {
-  const geometry = useMemo(() => new THREE.PlaneGeometry(2, 2), [])
-  const coreMat = useMemo(
-    () =>
-      additive({
-        vertexShader: coreVertex,
-        fragmentShader: coreFragment,
-        uniforms: { uColor: { value: new THREE.Color(sunColor) } },
-      }),
-    [sunColor],
-  )
-  const ghostMat = useMemo(
-    () =>
+  const { core, ghosts, owned } = useMemo(() => {
+    const geometry = new THREE.PlaneGeometry(2, 2)
+    const flareMesh = (material: THREE.ShaderMaterial, renderOrder: number) => {
+      const mesh = new THREE.Mesh(geometry, material)
+      mesh.frustumCulled = false
+      mesh.renderOrder = renderOrder
+      return mesh
+    }
+    const uColor = { value: new THREE.Color(sunColor) }
+    const core = flareMesh(additive({ vertexShader: coreVertex, fragmentShader: coreFragment, uniforms: { uColor } }), 10)
+    core.scale.setScalar(CORE_SIZE / 2)
+    const ghosts = flareMesh(
       additive({
         vertexShader: ghostVertex,
         fragmentShader: ghostFragment,
-        uniforms: {
-          uSun: { value: new THREE.Vector2() },
-          uAspect: { value: 1 },
-          uStrength: { value: 0 },
-          uColor: { value: new THREE.Color(sunColor) },
-        },
+        uniforms: { uSun: { value: new THREE.Vector2() }, uAspect: { value: 1 }, uStrength: { value: 0 }, uColor },
         depthTest: false,
       }),
-    [sunColor],
-  )
-  const { core, ghosts } = useMemo(() => {
-    const coreMesh = new THREE.Mesh(geometry, coreMat)
-    coreMesh.scale.setScalar(CORE_SIZE / 2)
-    coreMesh.frustumCulled = false
-    coreMesh.renderOrder = 10
-    coreMesh.name = 'SunFlareCore'
-    const ghostMesh = new THREE.Mesh(geometry, ghostMat)
-    ghostMesh.frustumCulled = false
-    ghostMesh.renderOrder = 11
-    ghostMesh.visible = false
-    ghostMesh.name = 'SunFlareGhosts'
-    return { core: coreMesh, ghosts: ghostMesh }
-  }, [geometry, coreMat, ghostMat])
+      11,
+    )
+    ghosts.visible = false
+    return { core, ghosts, owned: [geometry, core.material, ghosts.material] }
+  }, [sunColor])
 
   const state = useMemo(
     () => ({
@@ -152,16 +137,15 @@ export default function SunFlare({
     [sunDirection],
   )
 
-  useDispose(geometry, coreMat, ghostMat)
+  useDispose(owned)
 
   useFrame(({ camera, size }, delta) => {
     const { dir, forward, ndc } = state
+    const { uniforms } = ghosts.material
     if (dusk) {
       const k = DUSK.value
       dir.fromArray(sunDirection).lerp(forward.fromArray(dusk.sunDirection), k).normalize()
-      const colour = lerpHex(sunColor, dusk.sky.sunColor, k)
-      ;(coreMat.uniforms.uColor.value as THREE.Color).setHex(colour)
-      ;(ghostMat.uniforms.uColor.value as THREE.Color).setHex(colour)
+      uniforms.uColor.value.setHex(lerpHex(sunColor, dusk.sky.sunColor, k))
     }
     core.position.copy(camera.position).addScaledVector(dir, CORE_DISTANCE)
     core.quaternion.copy(camera.quaternion)
@@ -174,12 +158,12 @@ export default function SunFlare({
       const onScreen = 1 - THREE.MathUtils.smoothstep(edge, 0.8, 1.2)
       if (onScreen > 0) {
         target = onScreen * (1 - sunOcclusion(camera.position, dir, groundFn, occluders)) * (1 - (veil?.() ?? 0))
-        ;(ghostMat.uniforms.uSun.value as THREE.Vector2).set(ndc.x, ndc.y)
+        uniforms.uSun.value.set(ndc.x, ndc.y)
       }
     }
     state.strength += (target - state.strength) * Math.min(1, delta * FADE_RATE)
-    ghostMat.uniforms.uStrength.value = state.strength
-    ghostMat.uniforms.uAspect.value = size.width / Math.max(1, size.height)
+    uniforms.uStrength.value = state.strength
+    uniforms.uAspect.value = size.width / Math.max(1, size.height)
     ghosts.visible = state.strength > 0.01
   })
 

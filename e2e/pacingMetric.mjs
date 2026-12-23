@@ -70,6 +70,29 @@ export function pacingMetrics(samples, end) {
   }
 }
 
+/**
+ * The longest stretch with nothing to shoot that touches the boss's tell, null for none (#2416): `pacingMetrics` leaves the
+ * tell out and splits a stretch that runs through it, so its gaps never show the seconds as the boss arrives.
+ * @param {{ t: number, targets: number, bossTell?: boolean }[]} samples in level-time order
+ */
+export function arrivalGap(samples) {
+  let best = null
+  let open = null
+  const close = (t) => {
+    if (open?.tell && (!best || t - open.start > best.seconds)) best = { start: round(open.start, 2), seconds: round(t - open.start, 2) }
+    open = null
+  }
+  for (const s of samples) {
+    if (s.targets > 0) close(s.t)
+    else {
+      open ??= { start: s.t, tell: false }
+      open.tell ||= !!s.bossTell
+    }
+  }
+  if (samples.length) close(samples.at(-1).t)
+  return best
+}
+
 /** The fight that wave cards must stay out of (#2285): up to the boss, and the most of it that may have a full-size card up. */
 export const CARD_WINDOW_SECONDS = 38
 export const CARD_SHARE_MAX = 0.35

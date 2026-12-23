@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, cardMetrics } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, cardMetrics } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -41,6 +41,12 @@ describe('pacingMetrics', () => {
     expect(m.countedSeconds).toBe(55)
     expect(m.gaps.map((g: { start: number; seconds: number }) => [g.start, g.seconds])).toEqual([[40, 5], [48, 12]])
     expect(m.longestGapSeconds).toBe(12)
+  })
+
+  it('shows the whole stretch round the tell as the boss arrives, and no other', () => {
+    const tell = (t: number) => ({ bossTell: t >= 38 && t < 40 })
+    expect(arrivalGap(ride(60, (t) => ((t >= 10 && t < 20) || (t >= 37.5 && t < 41) ? 0 : 1), 0.5, tell))).toEqual({ start: 37.5, seconds: 3.5 })
+    expect(arrivalGap(ride(60, (t) => (t >= 10 && t < 20 ? 0 : 1), 0.5, tell))).toBeNull()
   })
 
   it('counts a wave tell like any other time', () => {
