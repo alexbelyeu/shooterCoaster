@@ -633,7 +633,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const photo = await ridePhotoProblems(page, id)
   problems.push(...photo.problems)
   if (fallsStep) problems.push(...(await fallsShot(page, id)).problems)
-  // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
+  // The kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
     await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
@@ -646,12 +646,12 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       t.holdLevelTime = false
       const phase = t.phase()
       if (phase !== 'playing') return { phase, rank: null }
-      // #879: for the results board, one more kill on a chain primed to the longest medal chain wins the level's combo medal.
-      let noMedalKill = false
+      // #879: the results board needs a score to show (one kill) and a medal: the world's set piece sends its word (#2463).
+      let noKill = false
       let golden = null
       if (medal) {
-        t.primeCombo(t.longestComboMedal - 1)
-        noMedalKill = t.killNearest(1) === 0
+        t.primeWorldMedal()
+        noKill = t.killNearest(1) === 0
         // #1304: the world's hidden golden target is out, and hitting it wins its Hidden Gold (the board shows and saves it below).
         // A stray bullet of the shot steps (the pad's RT stream flies on past its balloon) may have won it already: then it is gone.
         golden = t.medalsWon().includes('hiddenGold')
@@ -668,13 +668,13 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
         t.setLeaderboards({ [lid]: [...above, ...below].map(row) }, 'AAA')
       }
       t.endLevel()
-      return { phase, rank: seeded ? above.length : null, noMedalKill, golden }
+      return { phase, rank: seeded ? above.length : null, noKill, golden }
     },
     [id, leaderboard, online ? ONLINE_ENDPOINT : null, resultsScreen],
   )
   // With the level timer held this can't happen; if it does, say so instead of failing the board checks on it.
   if (seeding.phase !== 'playing') problems.push(`level left play (${seeding.phase}) before the results checks, with the level timer held`)
-  if (seeding.noMedalKill) problems.push('no enemy left to win the combo medal (killNearest found none)')
+  if (seeding.noKill) problems.push('no enemy left to score on (killNearest found none)')
   if (seeding.golden && !seeding.golden.earlier && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
     problems.push(`hidden golden target ${JSON.stringify(seeding.golden)}, expected out, hit and its Hidden Gold won`)
   const seededRank = seeding.rank
@@ -1330,7 +1330,7 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   if (!screen.photo) problems.push('results screen shows no on-ride photo')
   else if (!screen.photo.loaded || !screen.photo.inView) problems.push(`results on-ride photo ${screen.photo.loaded ? 'not inside the viewport' : 'not loaded'}`)
   if (/NaN|undefined|Infinity/.test(text)) problems.push(`results screen shows NaN/undefined: "${text}"`)
-  // #879: the board shows the medals the run won (the run primed a medal chain, so at least one) and saves them.
+  // #879: the board shows the medals the run won (the run primed its world medal, so at least one) and saves them.
   if (screen.medals.length === 0) problems.push(`results board shows no medal (the run won ${JSON.stringify(screen.medalsWon)})`)
   if (JSON.stringify(screen.medals) !== JSON.stringify(screen.medalsWon)) problems.push(`results medals ${JSON.stringify(screen.medals)} != won ${JSON.stringify(screen.medalsWon)}`)
   if (screen.medals.length > 0 && !screen.saved.includes(id)) problems.push(`${id}'s medals ${JSON.stringify(screen.medals)} weren't saved`)

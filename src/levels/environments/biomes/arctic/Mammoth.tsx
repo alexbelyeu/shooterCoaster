@@ -226,6 +226,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
           return open
         }
         unregisterCollisionTarget(ICE_BLOCK_ID)
+        useGameStore.getState().addFeat('mammoth')
         run.iceUp = false
         getExplosionPool()?.explode(run.centre, SNOW_BURST_DEATH_STYLE)
         sfx().kill(1, 'shatter', at)

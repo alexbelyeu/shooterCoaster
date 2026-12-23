@@ -12,7 +12,7 @@ import { BULLSEYE_RINGS, GLINT_COLOR, GOLDEN_TARGET_HIT_RADIUS, bullseyeTriangle
 const NO_KILL = () => {}
 /** The hit wins the world's Hidden Gold (#1304) and rings the results' third-star bell over the burst's pop. */
 const onHit = () => {
-  useGameStore.getState().hitGoldenTarget()
+  useGameStore.getState().addFeat('goldenTarget')
   sfx().starChime(2)
 }
 
