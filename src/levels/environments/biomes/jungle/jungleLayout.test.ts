@@ -12,16 +12,16 @@ import {
   fireflies,
   fireflyCount,
   godRays,
+  headsByTheRide,
   mistBanks,
   onTemple,
   RAVINE_MIST,
   ravineMist,
-  ruinsByTheRide,
   SHAFT_LATERAL,
   TRENCH_MIST,
   undergrowth,
   UNDERGROWTH_MIN_DIST,
-  VALLEY_BANKS,
+  VALLEY_MIST,
   VINE_EYE_CLEARANCE,
   vineGates,
 } from './jungleLayout'
@@ -68,8 +68,8 @@ describe('mistBanks', () => {
 
   it('keeps every valley bank off the rails, so it never veils a target', () => {
     // Then eight round the temple and in the waterfall's spray, placed by hand, the ravine's, and last the trench's
-    expect(banks.length).toBe(VALLEY_BANKS + 8 + ravine.length + TRENCH_MIST.count)
-    expect(closestToRails(banks.slice(0, VALLEY_BANKS))).toBeGreaterThan(130)
+    expect(banks.length).toBe(VALLEY_MIST.count + 8 + ravine.length + TRENCH_MIST.count)
+    expect(closestToRails(banks.slice(0, VALLEY_MIST.count))).toBeGreaterThan(130)
   })
 
   it('fills the ravine to under its rims, down its length and clear of the rails the jump crosses on (#1228)', () => {
@@ -167,11 +167,10 @@ describe('vine gates', () => {
 describe('the temple (#1238)', () => {
   it('has no scenery in its stone or its dark passage', () => {
     const u = undergrowth(table, groundFn)
-    const ruins = ruinsByTheRide(table, groundFn)
     const props = [
       ...u.ferns, ...u.shrubs, ...u.rocks, ...u.giants,
       ...vineGates(table, groundFn).flatMap((g) => g.giants),
-      ...ruins.heads, ...ruins.stairs,
+      ...headsByTheRide(table, groundFn),
     ]
     expect(props.filter((p) => onTemple(p.x, p.z, 0))).toEqual([])
     // The rails do run through it: the passage
@@ -179,14 +178,12 @@ describe('the temple (#1238)', () => {
   })
 })
 
-describe('ruins by the ride', () => {
-  const ruins = ruinsByTheRide(table, groundFn)
-
-  it('sets heads and stairs in view of the rails, never on them', () => {
-    expect(ruins.heads.length).toBeGreaterThanOrEqual(8)
-    expect(ruins.stairs.length).toBeGreaterThanOrEqual(4)
-    expect(closestToRails([...ruins.heads, ...ruins.stairs])).toBeGreaterThan(44)
-    expect(Math.max(...[...ruins.heads, ...ruins.stairs].map((p) => closestToRails([p])))).toBeLessThan(121)
+describe('statue heads', () => {
+  it('stand in view of the rails, never on them', () => {
+    const heads = headsByTheRide(table, groundFn)
+    expect(heads.length).toBeGreaterThanOrEqual(8)
+    expect(closestToRails(heads)).toBeGreaterThan(44)
+    expect(Math.max(...heads.map((p) => closestToRails([p])))).toBeLessThan(121)
   })
 })
 

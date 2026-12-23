@@ -38,7 +38,7 @@ const RIDES = [
   { level: 'level7', biome: 'city', track: 'cityTrack', from: 'CITY_TRACK', file: 'cityLevel', to: 'CITY_LEVEL_TRACK', precision: KIT },
   {
     level: 'level8', biome: 'jungle', track: 'jungleTrack', from: 'JUNGLE_TRACK', file: 'jungleLevel', to: 'JUNGLE_LEVEL_TRACK', precision: KIT,
-    walls: { module: 'walls', from: 'JUNGLE_WALLS', to: 'JUNGLE_LEVEL_WALLS' },
+    walls: { module: 'walls', from: 'JUNGLE_WALLS', to: 'JUNGLE_LEVEL_WALLS', digits: 4 },
     extra: {
       from: 'JUNGLE_GUARDIAN_THROAT', build: 'shippedGuardianThroat', type: 'GuardianThroat', typeFrom: '@/entities/bosses/guardianThroat',
       doc: "Where the Temple Guardian lays its head across this ride's rails (`guardianThroat`).",
@@ -93,7 +93,7 @@ for (const ride of rides) {
   const shipped = { ...rest, curve: 'spline', controlPoints: unpackPoints(packed) }
   const sources = ride.walls ? `${ride.track}.ts and ${ride.walls.module}.ts` : `${ride.track}.ts`
   const walls = ride.walls
-    ? `\nexport const ${ride.walls.to}: readonly WallSurface[] = ${JSON.stringify(roundNumbers(mod[ride.walls.from]))}\n`
+    ? `\nexport const ${ride.walls.to}: readonly WallSurface[] = ${JSON.stringify(roundNumbers(mod[ride.walls.from], ride.walls.digits))}\n`
     : ''
   const extra = ride.extra
     ? `\n/** ${ride.extra.doc} */\nexport const ${ride.extra.from}: ${ride.extra.type} = ${JSON.stringify(roundNumbers(ride.extra.build ? mod[ride.extra.build](shipped) : mod[ride.extra.from]))}\n`
