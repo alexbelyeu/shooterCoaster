@@ -2,7 +2,7 @@ import { TITAN_THROWS } from '@/entities/bosses/titanMotion.hot'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIMP_PRIZE, BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, REPAIR, SCORE_VALUES, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIMP_PRIZE, BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, OVERGROWTH_BONUS, REPAIR, SCORE_VALUES, SHRINE_MASK, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
@@ -22,6 +22,7 @@ import { thunderheadBonus } from '@/entities/enemies/puffMerge'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { COMBO_TIERS } from '@/combat/comboTiers'
+import { TRICKS_PER_RUN, TRICK_POINTS } from '@/combat/trickShots'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideModel } from '@/track/ridePhysics'
 import { planDistance } from '@/track/rideV2.hot'
@@ -30,7 +31,7 @@ import { partingTimes } from './environments/shared/partingTimes'
 const levels = getAllLevels()
 
 
-/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), Sky Harbour's thunderheads (#1401), level 5's Uncorked! (#1379), level 6's catch (#1393), every climber saved (#1391) and level 10's Singing Geode (#1413). */
+/** Σ(count × SCORE_VALUES) plus the boss, the Barker's Call's bonus on a level that calls (#1367), every jelly charged on one that charges (#1374), the crosswind's bonus (#1398), Slip the Moorings' cargo (#1399), Sky Harbour's thunderheads (#1401), level 5's Uncorked! (#1379), level 6's catch (#1393), every climber saved (#1391), level 10's Singing Geode (#1413), level 8's masks (#1416) and creepers (#1415), and a run's worth of trick shots (#2459). */
 const expectedMaxScore = (l: LevelConfig) =>
   computeMaxScore(l.enemies, l.boss && BOSS_SPECS[l.boss.type]) +
   (l.barkerCall ? barkerCallBonus(l.enemies) : 0) +
@@ -45,6 +46,10 @@ const expectedMaxScore = (l: LevelConfig) =>
   (l.mechanics?.volcanoPlug ? UNCORKED.score : 0) +
   // The gym's catch (#1393, `biomes/gym/TheCatch.tsx`, on every gym ride).
   (l.biome === 'gym' ? THE_CATCH.score : 0) +
+  // Level 8's masks (#1416) and creepers (#1415).
+  (l.mechanics?.sluice ? SHRINE_MASK.count * SHRINE_MASK.score : 0) +
+  (l.mechanics?.overgrowth ? OVERGROWTH_BONUS : 0) +
+  TRICKS_PER_RUN * TRICK_POINTS +
   // Level 10's Singing Geode (#1413, `mechanics.singingGeode`).
   (l.mechanics?.singingGeode ? GEODE_SINGS.score : 0)
 
@@ -99,28 +104,28 @@ describe('LevelRegistry', () => {
   })
 
   it.each(levels.map((l) => [l.id, l] as const))(
-    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss, the Barker's Call, Charge the Jelly, the crosswind and Uncorked!",
+    "%s: maxScore equals Σ(count × SCORE_VALUES) plus the boss, the Barker's Call, Charge the Jelly, the crosswind, Uncorked!, tricks and every other bonus it counts",
     (_id, level) => {
       expect(level.maxScore).toBe(expectedMaxScore(level))
     },
   )
 
-  it('the finales and maxScores: Blimp 4124, Giant Scorpion 3780, Kraken 5534, Yeti 3400, Magma Titan 3824, Medusa 3944, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
+  it('the finales and maxScores: Blimp 4604, Giant Scorpion 4260, Kraken 6014, Yeti 3880, Magma Titan 4664, Medusa 4424, Helicopter 4480, Temple Guardian 4570, Sky Harbour 4150, Mine Wyrm 5205', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
-      ['level1', 'goldenBlimp', 4124],
-      ['level2', 'giantScorpion', 3780],
-      ['level3', 'kraken', 5534],
-      ['level4', 'yeti', 3400],
-      ['level5', 'magmaTitan', 4184],
-      ['level6', 'medusa', 3944],
-      ['level7', 'helicopter', 3985],
-      ['level8', 'templeGuardian', 3755],
-      ['level9', 'stormRoc', 3670],
-      ['level10', 'mineWyrm', 4725],
+      ['level1', 'goldenBlimp', 4604],
+      ['level2', 'giantScorpion', 4260],
+      ['level3', 'kraken', 6014],
+      ['level4', 'yeti', 3880],
+      ['level5', 'magmaTitan', 4664],
+      ['level6', 'medusa', 4424],
+      ['level7', 'helicopter', 4480],
+      ['level8', 'templeGuardian', 4570],
+      ['level9', 'stormRoc', 4150],
+      ['level10', 'mineWyrm', 5205],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
-    expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score)
+    expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS)
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
     expect(levels.filter((l) => l.mechanics?.moorings).map((l) => l.id)).toEqual(['level9'])
   })
@@ -347,7 +352,7 @@ describe('computeMaxScore', () => {
     for (const level of levels) {
       for (const w of level.enemies.filter((e) => e.spotter)) expect([w.type, w.formation !== 'scatter' && !!w.formation], level.id).toEqual(['hoverDrone', true])
     }
-    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(58)
+    expect(getLevelConfig('level7')!.enemies.filter((w) => w.spotter).reduce((n, w) => n + w.count - 1, 0)).toBe(52)
   })
 
   it('spider clutches come only with a formation toucan wave (#1612): its first `carriers` toucans', () => {

@@ -2,6 +2,7 @@
  * Trick shots (#2459): how a kill was made pays, not only how often. Pure: names a kill from what the game knows the moment it
  * lands. `trickView.hot.ts` reads that off the view; `EnemyBase` pays the trick on the kill's own points and popup.
  */
+import { RUN_SECONDS } from '@/levels/pacing'
 
 export type TrickId = 'twoForOne' | 'lastChance' | 'longShot'
 
@@ -31,6 +32,8 @@ export const LAST_CHANCE_S = 1
 export const TRICK_GAP_S = 4
 /** The same trick again waits longer, so the commonest on a level leaves room for the others. */
 export const SAME_TRICK_GAP_S = 6
+/** The most calls a run has room for: every level's `maxScore` counts this many. */
+export const TRICKS_PER_RUN = Math.floor(RUN_SECONDS / TRICK_GAP_S) + 1
 
 let lastAt = -Infinity
 let lastCall: string | null = null

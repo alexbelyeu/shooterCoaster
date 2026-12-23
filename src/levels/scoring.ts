@@ -136,7 +136,7 @@ export function mooringsMaxScore(level: Pick<LevelConfig, 'mechanics'>): number 
 }
 
 /**
- * Each of the shrine's masks behind level 8's dry falls (#1416, the `sluice` mechanic): a bonus outside `maxScore`. Its
+ * Each of the shrine's masks behind level 8's dry falls (#1416, the `sluice` mechanic), counted in `maxScore`. Its
  * targets' ids, and the sluice gate's glyph's, are here so the e2e hook names them without the jungle's chunk.
  */
 export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix: 'shrine-mask-' } as const
@@ -160,7 +160,7 @@ export function airburstBonus(kills: number): number {
  */
 export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
 
-/** The creepers' share of the leaderboard's score bound (`scoreLimits.ts`): every one cut (`CREEPER_CUT.count * CREEPER_CUT.score`, pinned by `overgrowth.test.ts`). Lives here so the shared score bound doesn't pull the jungle's `overgrowth.ts` in (`CREEPER_SECONDS.length` is `count`, pinned by its test). */
+/** The creepers' share of level 8's `maxScore`: every one cut (`CREEPER_CUT.count * CREEPER_CUT.score`, pinned by `overgrowth.test.ts`). Lives here so the registry's test doesn't pull the jungle's `overgrowth.ts` in (`CREEPER_SECONDS.length` is `count`, pinned by its test). */
 export const OVERGROWTH_BONUS = 125
 /**
  * A snowman a brute threw at the car, shot in flight (#1609, `entities/enemies/bruteThrow.hot.ts`): its kill plus this,

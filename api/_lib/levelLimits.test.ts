@@ -4,7 +4,6 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES } from '@/levels/scoring'
 import { SHELL_COUNT } from '@/levels/environments/biomes/themePark/ringTheBell'
 import { stonePests } from '@/levels/scoreSources'
-import { tricks } from '@/levels/scoreSources'
 import { LEVEL_LIMITS } from './levelLimits'
 
 describe('api level limits', () => {
@@ -18,7 +17,7 @@ describe('api level limits', () => {
     expect(level1.mechanics?.highStriker).toBeTruthy()
     // 135 wave balloons and the balloon animals' 30 loose ones (#1608).
     const balloons = (135 + 30) * SCORE_VALUES.balloon
-    expect(scoreLimits(level1).maxScore).toBe((level1.maxScore + 3 * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + balloons - balloons / 5 + SHELL_COUNT * BELL_SHELL.score + tricks.maxScore!(level1)) * 5)
+    expect(scoreLimits(level1).maxScore).toBe((level1.maxScore + 3 * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + balloons - balloons / 5 + SHELL_COUNT * BELL_SHELL.score) * 5)
   })
 
   it("allow the gym's hard route (#720): the V8's rats in its kills and its score", () => {
@@ -29,6 +28,6 @@ describe('api level limits', () => {
     const medusa = scoreLimits({ ...level6, enemies: [] }).maxKills
     expect(LEVEL_LIMITS.level6.maxKills).toBe(everyRun + v8[0].count + medusa)
     // Stone pests (#1892): any of its pests shattered in the Medusa's gaze.
-    expect(LEVEL_LIMITS.level6.maxScore).toBe((level6.maxScore + GOLDEN_TARGET.score + stonePests.maxScore!(level6) + tricks.maxScore!(level6)) * 5)
+    expect(LEVEL_LIMITS.level6.maxScore).toBe((level6.maxScore + GOLDEN_TARGET.score + stonePests.maxScore!(level6)) * 5)
   })
 })

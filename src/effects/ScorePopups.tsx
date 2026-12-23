@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from '@/ui/Presence'
 import Animated from '@/ui/Animated'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'

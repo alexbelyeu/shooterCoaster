@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect, useRef, useSyncExternalStore } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { AnimatePresence } from '@/ui/Presence'
 import GameCanvas from '@/canvas/GameCanvas'
 import { useGameStore } from '@/store/useGameStore'
 import { isLevelActive } from '@/store/startPhase'
@@ -147,7 +147,7 @@ export default function App() {
     <>
       {canvas}
 
-      <AnimatePresence mode="wait">
+      <AnimatePresence wait>
         {phase === 'title' && !showSettings && (
           <Animated
             key="title"

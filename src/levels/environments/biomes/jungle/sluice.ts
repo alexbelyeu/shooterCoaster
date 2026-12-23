@@ -1,6 +1,6 @@
 /**
  * Shut the falls (#1416), pure: `HITS_TO_SHUT` hits on the sluice gate's glyph inside `GATE_WINDOW` shut it, the sheet
- * dries from the lip down over `DRY_S`, then the shrine's masks behind it are live bonus targets (outside `maxScore`).
+ * dries from the lip down over `DRY_S`, then the shrine's masks behind it are live bonus targets (counted in `maxScore`).
  * Places are a bearing from the cliff's centre (`RideBuilder`'s headings) and a radius out from it. Drawn by `SluiceShrine.tsx`.
  */
 import { SHRINE_MASK } from '@/levels/scoring'

@@ -51,15 +51,18 @@ const ESCORTS_AT = [42, 46, 50]
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
 /**
- * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix: pairs down the street it
- * turns onto, pairs close by where the car looks, then threes further round for the seconds before the Helicopter. The brightest
- * things in the dark. On the street rings' anchor the towers or the turn took them out of view.
+ * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix (#2461): pairs down the street it turns onto, threes close by where the car looks, the last further round for
+ * the second before the Helicopter. On the street rings' anchor the towers or the turn took them out of view.
  */
 const STRAGGLERS = [
   [[33, 34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
-  [[35, 36], { type: 'hoverDrone', count: 2, formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: -10 }, formationSpread: 1.4 }],
-  [[37, 38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
+  [[35, 36, 37], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: 45 }, formationSpread: 1.4 }],
+  [[38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
 ] satisfies [number[], PacedWave][]
+/** On the rails down the avenue as the car launches, between the first bots and the V (#2461). */
+const START_LINE = { type: 'hoverDrone', count: 4, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 25 }, formationSpread: 2.6 } as const
+/** Up the sky the climb points at (#2461), between two rings of escorts. */
+const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 300, side: 0, up: 0, onLook: true }, formationSpread: 1.2 } as const
 /**
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
  * tight in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
@@ -219,8 +222,8 @@ const LEVELS: LevelConfig[] = [
     biome: 'themePark',
     // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
     // Barker's Call's 429 (a fifth of the 165 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-    // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4124
-    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400 + 25 * 15,
+    // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4124, + tricks = 4604
+    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 30,
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
@@ -272,7 +275,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Sand full of scorpions',
     order: 2,
     biome: 'desert',
-    maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780
+    maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 30, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780, + tricks = 4260
     message: 'Ready for this one?',
     nextLevel: 'level3',
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -334,9 +337,9 @@ const LEVELS: LevelConfig[] = [
     order: 3,
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 3744 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5534
+    // reward (bossSpecs.ts) = 5534, + tricks = 6014
     // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-    maxScore: 39 * 24 * 4 + 34 * 25 + 20 * 12 + 5 * 60 + 400,
+    maxScore: 39 * 24 * 4 + 34 * 25 + 20 * 12 + 5 * 60 + 400 + 16 * 30,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -396,7 +399,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Snowmen hurl snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400
+    maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 30, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400, + tricks = 3880
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
@@ -459,8 +462,8 @@ const LEVELS: LevelConfig[] = [
     description: "Pop the volcano's cork, then ride backwards",
     order: 5,
     biome: 'volcanic',
-    // 3384 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4064, + "Uncorked!" (the volcano's plug, #1379) = 4184
-    maxScore: 117 * 12 + 20 * 18 + 24 * 35 + 13 * 60 + 3 * 60 + UNCORKED.score + 500,
+    // 3384 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4064, + "Uncorked!" (the volcano's plug, #1379) = 4184, + tricks = 4664
+    maxScore: 117 * 12 + 20 * 18 + 24 * 35 + 13 * 60 + 3 * 60 + UNCORKED.score + 500 + 16 * 30,
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
@@ -541,8 +544,8 @@ const LEVELS: LevelConfig[] = [
     order: 6,
     biome: 'gym',
     // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
-    // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944
-    maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
+    // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944, + tricks = 4424
+    maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score + 16 * 30,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -607,10 +610,10 @@ const LEVELS: LevelConfig[] = [
     description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
-    // 149 drones (15 of them the Helicopter's escorts, 15 the fill rings, 14 the stragglers) and 26 bots, 2755, + 58 drones shot blind (the V's, the lift rings' and
-    // the drop rings' but their spotters, #1404), 580, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3985
-    maxScore: 149 * 15 + 26 * 20 + 58 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
+    // 154 drones (15 of them the Helicopter's escorts, 15 the fill rings, 16 the stragglers, 9 the start line and the climb) and 26 bots, 2830, + 52 drones shot blind (the V's, the lift rings' and
+    // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
+    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4000, + tricks = 4480
+    maxScore: 154 * 15 + 26 * 20 + 52 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400 + 16 * 30,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -634,7 +637,8 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
-        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, repairCrew: 1 },
+        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, repairCrew: 1, weight: 0.4 },
+        { ...START_LINE, weight: 0.6 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
         { ...FILL_RING },
         { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2, formationSpread: 2.5, spotter: true },
@@ -643,22 +647,24 @@ const LEVELS: LevelConfig[] = [
         { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, formationSpread: 3.5, spotter: true },
         { ...FILL_RING, weight: 0.5 },
         { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 3, formationSpread: 4, repairCrew: 1 },
-        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
-        { ...DROP_RING, weight: 2, count: 9 },
-        { ...DROP_RING, count: 9 },
+        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 7 },
+        { ...DROP_RING, weight: 2, count: 7 },
+        { ...DROP_RING, count: 7 },
         { ...FILL_RING, formationOrigin: { ahead: 330, side: 0, up: 50 }, formationSpread: 1 },
-        { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 9 },
+        { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 7 },
         { ...DROP_RING, waveLabel: 'Lockdown!', weight: 2, count: 9 },
         { ...FILL_RING },
         { ...NEAR_RING, weight: 2, count: 9 },
         { ...NEAR_RING, weight: 2, count: 9 },
-        // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291)
-        { ...NEAR_RING, weight: 2, count: 5 },
+        // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
+        { ...NEAR_RING, count: 5 },
+        // Round the helix's first turn, as the street rings run out (#2461)
+        { ...NEAR_RING, formationOrigin: { ahead: 300, side: 0, up: 80 }, formationSpread: 1.6, count: 2 },
         { ...NEAR_RING, weight: 2, count: 5 },
         { ...NEAR_RING, weight: 12, count: 2 },
       ],
       boss: 'helicopter',
-    }), ...STRAGGLERS, [ESCORTS_AT, ESCORT_RING]),
+    }), ...STRAGGLERS, [ESCORTS_AT, ESCORT_RING], [[48], CLIMB_RING]),
     starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
@@ -672,7 +678,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans up top, plants that bite below',
     order: 8,
     biome: 'jungle',
-    maxScore: 195 * 15 + 2 * 45 + 4 * 60 + 500, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3755
+    maxScore: 195 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 30, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3755, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4090, + tricks = 4570
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
@@ -737,8 +743,8 @@ const LEVELS: LevelConfig[] = [
     // 148 kites and puffs paced and 8 in the fight (2340) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
     // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3280, + the crosswind's
     // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3520, + six thunderheads (#1401, two in each
-    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3670
-    maxScore: 156 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20,
+    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3670, + tricks = 4150
+    maxScore: 156 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20 + 16 * 30,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -793,8 +799,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Pitch dark, but every shot lights up the bats',
     order: 10,
     biome: 'mine',
-    // 162 bats (12 of them roosting, each shot asleep for QUIET; 108 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413)
-    maxScore: 162 * 15 + 12 * 10 + 108 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
+    // 162 bats (12 of them roosting, each shot asleep for QUIET; 108 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4725, + tricks = 5205
+    maxScore: 162 * 15 + 12 * 10 + 108 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score + 16 * 30,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // Every shot pings in the dark (Echo, #1410); the shift bell lights the cavern's dead lanterns and starts its machines
