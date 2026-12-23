@@ -188,11 +188,7 @@ const STARE_WAVES = [
   [[41], { type: 'dustBunny', count: STARE_DUST, formation: 'line', formationOrigin: { ahead: 500, side: 0, up: -50 }, releasedBy: STONE_GAZE.event, scale: 1.6, formationSpread: 1.8 }],
 ] satisfies [number[], PacedWave][]
 
-/**
- * The Magma Titan's company (#2423), thrown out of him (`TITAN_THROWS`): his pounding fists throw embers that land once the heart
- * they bare is shot, his dive a few more to shoot while he is under the lava, and the surge two pairs of drakes circling over its
- * crest just beyond him: a shot goes to what is nearest, so embers take hits off him and drakes mostly don't.
- */
+/** The Magma Titan's company (#2423), thrown on `TITAN_THROWS`: near embers take hits off him, drakes circle just beyond him so shots still go to his crown. */
 const TITAN_EMBERS = { type: 'emberWisp', formation: 'ring', formationSpread: 1.5, formationOrigin: { ahead: 650, side: 0, up: 130 } } as const
 const TITAN_DRAKES = { type: 'infernalDrake', count: 2, formation: 'line', formationSpread: 6, formationOrigin: { ahead: 1350, side: 0, up: 450 }, releasedBy: 'titan:dive' } as const
 

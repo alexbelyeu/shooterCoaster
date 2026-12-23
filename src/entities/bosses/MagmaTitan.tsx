@@ -104,12 +104,10 @@ function lavaBurst(x: number, y: number, z: number, trauma?: readonly [number, n
   if (trauma) shake(trauma)
 }
 
-/** The first clear slot ahead of the rider, else the first of them. */
 function perchAhead(perch: Perch, input: PerchInput) {
   if (!pickPerch(perch, input, TITAN_PERCH)) firstSlot(perch, input, TITAN_PERCH)
 }
 
-/** The company waiting on `event` (level 5's fight waves) bursts out of his chest. */
 function throwCompany(event: string, root: THREE.Object3D, extra = 0) {
   THROW.extra = extra
   THROW.at.copy(root.position).y += B.heart[1]
@@ -211,7 +209,7 @@ export default function MagmaTitan(props: BossProps) {
     return () => eventBus.off('boss:hit', onHit)
   }, [props.id])
 
-  /** Where the rider is and looks this frame, into `_cam`, `_view` and `input`. */
+  /** Once a frame, before anything reads `_cam`, `_view` or `input`. */
   const locateRider = useCallback(() => {
     camera.getWorldPosition(_cam)
     input.camera.x = _cam.x

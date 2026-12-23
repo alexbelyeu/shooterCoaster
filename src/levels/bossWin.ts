@@ -58,7 +58,7 @@ export const FOLLOWS_RIDER: ReadonlySet<string> = new Set<EnemyType>(['crow', 't
 /**
  * Enemies that slip away once out of reach (#2173): a bat the rest of the run never has in range, in view and in sight
  * (`outOfReach`) flies off into the dark, a miss, instead of hanging on behind the rider to the end. Level 10's swarms
- * left 70 alive at the Mine Wyrm's fall, every one drawn and ticked for nothing. Level 5's four too (#2423): 27 rode through the Titan's fight unseen.
+ * left 70 alive at the Mine Wyrm's fall, every one drawn and ticked for nothing.
  */
 export const LEAVES_UNSEEN: ReadonlySet<string> = new Set<EnemyType>(['bat', 'emberWisp', 'fireImp', 'infernalDrake', 'lavaGolem'])
 
