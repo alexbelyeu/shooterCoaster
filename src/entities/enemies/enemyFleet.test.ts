@@ -49,4 +49,22 @@ describe('EnemyFleet', () => {
     fleet.leave(seatB)
     expect({ full, flashed, parent: fleet.parent, mask: b.mesh.layers.mask }).toEqual({ full: [1, 0, 1], flashed: [1, 1, 0], parent: null, mask: 1 })
   })
+
+  it('keeps one sphere round its shown instances, so a culled fleet is dropped only with all of them out of the frame', () => {
+    const { fleet, scene, enemy } = setup()
+    const [a, b, hidden] = [enemy(-10), enemy(10), enemy(500)]
+    hidden.group.visible = false
+    for (const { mesh } of [a, b, hidden]) fleet.join(mesh, scene)
+    scene.updateMatrixWorld()
+    fleet.computeBoundingSphere()
+    const both = { x: fleet.boundingSphere!.center.x, radius: fleet.boundingSphere!.radius }
+    b.group.visible = false
+    scene.updateMatrixWorld()
+    fleet.computeBoundingSphere()
+    const corner = Math.sqrt(3) / 2 // the unit box's
+    expect(both.x).toBeCloseTo(0)
+    expect(both.radius).toBeCloseTo(10 + corner)
+    expect(fleet.boundingSphere!.center.x).toBeCloseTo(-10)
+    expect(fleet.boundingSphere!.radius).toBeCloseTo(corner)
+  })
 })
