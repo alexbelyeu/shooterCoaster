@@ -25,26 +25,12 @@ const _eye = new THREE.Vector3()
 
 /** A unit disc in x / z, its rings bunched toward the centre; the shader sinks it into the funnel. */
 function createFunnelGeometry(): THREE.BufferGeometry {
-  const positions: number[] = [0, 0, 0]
-  for (let ring = 1; ring <= RINGS; ring++) {
-    const r = Math.pow(ring / RINGS, 1.4)
-    for (let s = 0; s < SEGMENTS; s++) {
-      const a = (s / SEGMENTS) * Math.PI * 2
-      positions.push(Math.cos(a) * r, 0, Math.sin(a) * r)
-    }
+  const geo = new THREE.RingGeometry(0, 1, SEGMENTS, RINGS).rotateX(-Math.PI / 2)
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const bunch = Math.hypot(pos.getX(i), pos.getZ(i)) ** 0.4
+    pos.setXYZ(i, pos.getX(i) * bunch, 0, pos.getZ(i) * bunch)
   }
-  const index: number[] = []
-  const at = (ring: number, s: number) => 1 + (ring - 1) * SEGMENTS + (s % SEGMENTS)
-  for (let s = 0; s < SEGMENTS; s++) index.push(0, at(1, s + 1), at(1, s))
-  for (let ring = 1; ring < RINGS; ring++) {
-    for (let s = 0; s < SEGMENTS; s++) {
-      index.push(at(ring, s), at(ring, s + 1), at(ring + 1, s), at(ring, s + 1), at(ring + 1, s + 1), at(ring + 1, s))
-    }
-  }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geo.setIndex(index)
-  geo.computeVertexNormals()
   // The shader moves it down by up to the depth; keep it from being culled while the rim is in view.
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1)
   return geo

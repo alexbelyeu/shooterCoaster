@@ -21,29 +21,18 @@ export function maxGroundUnder(groundFn: HeightFunction, x: number, z: number, r
   return max
 }
 
-export interface SeaStackOptions {
-  count: number
-  minRadius: number
-  maxRadius: number
-  footprint: number
-  scaleRange: [number, number]
-  spacing: number
-  avoid: readonly { x: number; z: number; r: number }[]
-  rng: () => number
-}
-
-/** The whole footprint must be at least 6 under the surface, so every stack stands in open water. */
-export function placeSeaStacks(groundFn: HeightFunction, opts: SeaStackOptions): SeabedProp[] {
-  const { count, minRadius, maxRadius, footprint, scaleRange, spacing, avoid, rng } = opts
+/** Eight stacks round a track of `extent`. The whole footprint must be at least 6 under the surface, so each stands in open water. */
+function placeSeaStacks(groundFn: HeightFunction, extent: number, avoid: readonly { x: number; z: number; r: number }[]): SeabedProp[] {
+  const rng = createRng(21)
   const out: SeabedProp[] = []
-  for (let attempts = 0; out.length < count && attempts < count * 80; attempts++) {
+  for (let attempts = 0; out.length < 8 && attempts < 640; attempts++) {
     const theta = rng() * Math.PI * 2
-    const r = minRadius + rng() * (maxRadius - minRadius)
+    const r = extent * 1.3 + rng() * (extent * 2.3 - extent * 1.3)
     const x = Math.cos(theta) * r
     const z = Math.sin(theta) * r
-    const scale = scaleRange[0] + rng() * (scaleRange[1] - scaleRange[0])
-    const radius = footprint * scale
-    if (out.some((p) => Math.hypot(p.x - x, p.z - z) < spacing)) continue
+    const scale = 0.85 + rng() * 0.5
+    const radius = STACK_FOOTPRINT * scale
+    if (out.some((p) => Math.hypot(p.x - x, p.z - z) < 380)) continue
     if (avoid.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + radius)) continue
     if (maxGroundUnder(groundFn, x, z, radius) > -6) continue
     out.push({ x, y: groundedBaseY(groundFn, x, z, radius, 4), z, scale, yaw: rng() * Math.PI * 2 })
@@ -51,73 +40,58 @@ export function placeSeaStacks(groundFn: HeightFunction, opts: SeaStackOptions):
   return out
 }
 
-export interface BreachingRockOptions {
-  count: number
-  track: ArcTable
-  minDist: number
-  maxDist: number
-  maxRadius: number
-  footprint: number
-  height: number
-  topRange: [number, number]
-  spacing: number
-  rng: () => number
-}
-
-/** Each rock is scaled so its top lands `topRange` above the water, whatever the depth. */
-export function placeBreachingRocks(groundFn: HeightFunction, opts: BreachingRockOptions): SeabedProp[] {
-  const { count, footprint, height, topRange, spacing, rng } = opts
+/** 18 rocks breaking the surface near the rails, each scaled so its top lands 5–22 above the water, whatever the depth. */
+function placeBreachingRocks(groundFn: HeightFunction, track: ArcTable, extent: number): SeabedProp[] {
+  const rng = createRng(2101)
   const candidates = scatterNearTrack({
-    ...opts,
-    count: count * 4,
+    count: 72,
+    track,
+    minDist: 90,
+    maxDist: 450,
+    maxRadius: extent * 1.15,
     heightFn: groundFn,
     maxSlope: Math.PI / 3,
     bias: 1.4,
+    rng,
   })
   const out: SeabedProp[] = []
   for (const p of candidates) {
-    if (out.length === count) break
-    if (out.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < spacing)) continue
-    const top = topRange[0] + rng() * (topRange[1] - topRange[0])
+    if (out.length === 18) break
+    if (out.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 70)) continue
+    const top = 5 + rng() * 17
     // Two passes: the footprint (and so the base) depends on the scale.
-    let base = groundedBaseY(groundFn, p.x, p.z, footprint, 3)
-    let scale = (top - base) / height
-    base = groundedBaseY(groundFn, p.x, p.z, footprint * scale, 3)
-    scale = (top - base) / height
-    if (maxGroundUnder(groundFn, p.x, p.z, footprint * scale) > -10) continue
+    let base = 0
+    let scale = 1
+    for (let pass = 0; pass < 2; pass++) {
+      base = groundedBaseY(groundFn, p.x, p.z, ROCK_FOOTPRINT * scale, 3)
+      scale = (top - base) / ROCK_HEIGHT
+    }
+    if (maxGroundUnder(groundFn, p.x, p.z, ROCK_FOOTPRINT * scale) > -10) continue
     out.push({ x: p.x, y: base, z: p.z, scale, yaw: rng() * Math.PI * 2 })
   }
   return out
 }
 
-export interface ReefOptions {
-  count: number
-  track: ArcTable
-  minDist: number
-  maxDist: number
-  maxRadius: number
-  maxGroundY: number
-  scaleRange: [number, number]
-  rng: () => number
-}
-
-export function placeReef(groundFn: HeightFunction, opts: ReefOptions): SeabedProp[] {
-  const { count, maxGroundY, scaleRange, rng } = opts
-  const candidates = scatterNearTrack({
-    ...opts,
+/** `count` corals or kelps near the rails, on ground under `maxGroundY`, each between `minScale` and `minScale + scaleSpan`. */
+function placeReef(
+  groundFn: HeightFunction, track: ArcTable, extent: number,
+  count: number, minDist: number, maxGroundY: number, minScale: number, scaleSpan: number, seed: number,
+): SeabedProp[] {
+  const rng = createRng(seed)
+  return scatterNearTrack({
     count: count * 2,
+    track,
+    minDist,
+    maxDist: 600,
+    maxRadius: extent * 1.25,
     heightFn: groundFn,
     maxSlope: Math.PI / 5,
     bias: 1.2,
+    rng,
   })
-  const out: SeabedProp[] = []
-  for (const p of candidates) {
-    if (out.length === count) break
-    if (p.y > maxGroundY) continue
-    const scale = scaleRange[0] + rng() * (scaleRange[1] - scaleRange[0])
-    out.push({ x: p.x, y: p.y - 1, z: p.z, scale, yaw: rng() * Math.PI * 2 })
-  }
-  return out
+    .filter((p) => p.y <= maxGroundY)
+    .slice(0, count)
+    .map((p) => ({ x: p.x, y: p.y - 1, z: p.z, scale: minScale + rng() * scaleSpan, yaw: rng() * Math.PI * 2 }))
 }
 
 /** `speed` in rad/s; its sign is the direction of travel. */
@@ -130,32 +104,13 @@ export interface GullOrbit {
   phase: number
 }
 
-export function placeGullOrbits(
-  stacks: readonly { x: number; z: number; top: number }[],
-  count: number,
-  flocks: number,
-  rng: () => number,
-): GullOrbit[] {
-  const out: GullOrbit[] = []
-  const used = stacks.slice(0, flocks)
-  if (used.length === 0) return out
-  for (let i = 0; i < count; i++) {
-    const flock = i % used.length
-    const s = used[flock]
-    const dir = flock % 2 === 0 ? 1 : -1
-    out.push({
-      cx: s.x + (rng() - 0.5) * 40,
-      cz: s.z + (rng() - 0.5) * 40,
-      radius: 70 + rng() * 90,
-      y: s.top + 30 + rng() * 70,
-      speed: dir * (0.25 + rng() * 0.2),
-      phase: rng() * Math.PI * 2,
-    })
-  }
-  return out
-}
-
 const KELP_TIP_DEPTH = 6
+
+/** Either side of the first lift's top (#2413): the wreck's bow is wedged between them and the rider climbs through the gap. */
+export const LIFT_STACKS: readonly SeabedProp[] = [
+  { x: 95, y: -44, z: 412, scale: 0.95, yaw: 4.6 },
+  { x: 150, y: -44, z: 288, scale: 1, yaw: 1.5 },
+]
 
 export interface OceanLayout {
   stacks: SeabedProp[]
@@ -172,54 +127,26 @@ export function layoutOcean(
   avoid: readonly { x: number; z: number; r: number }[],
 ): OceanLayout {
   const extent = trackExtent(track)
-  const stacks = placeSeaStacks(groundFn, {
-    count: 8,
-    minRadius: extent * 1.3,
-    maxRadius: extent * 2.3,
-    footprint: STACK_FOOTPRINT,
-    scaleRange: [0.85, 1.35],
-    spacing: 380,
-    avoid,
-    rng: createRng(21),
+  const stacks = placeSeaStacks(groundFn, extent, avoid)
+  const rocks = placeBreachingRocks(groundFn, track, extent)
+  // Three flocks, circling the stacks nearest the ride; further out they shrink to specks.
+  const nearest = [...stacks].sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))
+  const rng = createRng(2102)
+  const gulls = Array.from({ length: 10 }, (_, i): GullOrbit => {
+    const s = nearest[i % 3]
+    return {
+      cx: s.x + (rng() - 0.5) * 40,
+      cz: s.z + (rng() - 0.5) * 40,
+      radius: 70 + rng() * 90,
+      y: s.y + STACK_HEIGHT * s.scale + 30 + rng() * 70,
+      speed: (i % 3 === 1 ? -1 : 1) * (0.25 + rng() * 0.2),
+      phase: rng() * Math.PI * 2,
+    }
   })
-  const rocks = placeBreachingRocks(groundFn, {
-    count: 18,
-    track,
-    minDist: 90,
-    maxDist: 450,
-    maxRadius: extent * 1.15,
-    footprint: ROCK_FOOTPRINT,
-    height: ROCK_HEIGHT,
-    topRange: [5, 22],
-    spacing: 70,
-    rng: createRng(2101),
-  })
-  // Gulls circle the stacks nearest the ride; further out they shrink to specks.
-  const nearest = [...stacks]
-    .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))
-    .map((s) => ({ x: s.x, z: s.z, top: s.y + STACK_HEIGHT * s.scale }))
-  const gulls = placeGullOrbits(nearest, 10, 3, createRng(2102))
-  const coral = placeReef(groundFn, {
-    count: 110,
-    track,
-    minDist: 30,
-    maxDist: 600,
-    maxRadius: extent * 1.25,
-    maxGroundY: -15,
-    scaleRange: [1, 1.9],
-    rng: createRng(2103),
-  })
-  const kelp = placeReef(groundFn, {
-    count: 90,
-    track,
-    minDist: 40,
-    maxDist: 600,
-    maxRadius: extent * 1.25,
-    maxGroundY: -20,
-    scaleRange: [0.8, 1.2],
-    rng: createRng(2104),
-  }).map((p) => ({ ...p, scale: Math.min(p.scale, (-KELP_TIP_DEPTH - p.y) / KELP_HEIGHT) }))
-  return { stacks, rocks, gulls, coral, kelp }
+  const coral = placeReef(groundFn, track, extent, 110, 30, -15, 1, 0.9, 2103)
+  const kelp = placeReef(groundFn, track, extent, 90, 40, -20, 0.8, 0.4, 2104)
+    .map((p) => ({ ...p, scale: Math.min(p.scale, (-KELP_TIP_DEPTH - p.y) / KELP_HEIGHT) }))
+  return { stacks: [...stacks, ...LIFT_STACKS], rocks, gulls, coral, kelp }
 }
 
 const SUNKEN_CITY_AVOID = [{ x: SUNKEN_CITY_POSITION[0], z: SUNKEN_CITY_POSITION[2], r: 320 }]

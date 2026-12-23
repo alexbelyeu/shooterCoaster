@@ -4,7 +4,8 @@
  * The storyboard, with the second each beat lands (`BEATS`):
  *
  * - **0 s, the station** on the lagoon's north side: GO launches it east.
- * - **3–10 s, the lift hill**: a chain straight east along the north side, the lagoon and the islands opening up.
+ * - **3–10 s, the lift hill**: a chain straight east along the north side, up through the wreck (#2413, `wreck.ts`),
+ *   out between two sea stacks at 8 s, the lagoon and the islands opening up.
  * - **10–12 s, over the top**: round onto the east side and a crawl south along the crest, the whale breaching dead
  *   ahead out in the south channel (`mechanics.whale`).
  * - **12–13 s, the first drop** straight down at the sea, and **the splashdown**: its foot skims the surface (spray, a

@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
+import { pose } from './shared/paintedParts'
 import StaticInstances from './shared/StaticInstances'
 import { sceneSeconds } from '@/testing/e2eState'
 
@@ -20,9 +21,10 @@ const PILLAR_CAP_GEO = new THREE.CylinderGeometry(12, 8, 8, 6)
 const WALL_GEO = new THREE.BoxGeometry(80, 40, 6)
 
 // Materials — brighter to be visible underwater
-const STONE_MAT = new THREE.MeshPhongMaterial({ color: '#7a9a8a', flatShading: true })
-const COLUMN_MAT = new THREE.MeshPhongMaterial({ color: '#8aaa9a', flatShading: true })
-const FLOOR_MAT = new THREE.MeshPhongMaterial({ color: '#6a8a7a', flatShading: true })
+const stone = (color: string) => new THREE.MeshPhongMaterial({ color, flatShading: true })
+const STONE_MAT = stone('#7a9a8a')
+const COLUMN_MAT = stone('#8aaa9a')
+const FLOOR_MAT = stone('#6a8a7a')
 const DOME_MAT = new THREE.MeshPhongMaterial({
   color: '#6a9a8a',
   flatShading: true,
@@ -33,7 +35,6 @@ const DOME_MAT = new THREE.MeshPhongMaterial({
 const RUNE_MAT = new THREE.MeshStandardMaterial({
   color: '#00ffaa',
   emissive: '#00ffaa',
-  emissiveIntensity: 4,
   toneMapped: false,
 })
 const CRYSTAL_MAT = new THREE.MeshStandardMaterial({
@@ -44,28 +45,16 @@ const CRYSTAL_MAT = new THREE.MeshStandardMaterial({
   transparent: true,
   opacity: 0.9,
 })
-const WALL_MAT = new THREE.MeshPhongMaterial({ color: '#5a7a6a', flatShading: true })
+const WALL_MAT = stone('#5a7a6a')
 
-function placed(
-  [x, y, z]: [number, number, number],
-  [rx, ry, rz]: [number, number, number] = [0, 0, 0],
-  [sx, sy, sz]: [number, number, number] = [1, 1, 1],
-): THREE.Matrix4 {
-  return new THREE.Matrix4().compose(
-    new THREE.Vector3(x, y, z),
-    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
-    new THREE.Vector3(sx, sy, sz),
-  )
-}
-
-/** The towers that break the surface: where each stands, its height over the city's floor and its girth in columns. */
+/** The towers that break the surface: x, z, height over the city's floor and girth in columns. */
 const TOWERS = [
-  { x: 70, z: 95, height: 250, girth: 2.6 },
-  { x: 60, z: -75, height: 190, girth: 2.8 },
-  { x: -40, z: 175, height: 170, girth: 2.4 },
-  { x: -60, z: -170, height: 230, girth: 2.6 },
-  { x: -120, z: 40, height: 290, girth: 3 },
-] as const
+  [70, 95, 250, 2.6],
+  [60, -75, 190, 2.8],
+  [-40, 175, 170, 2.4],
+  [-60, -170, 230, 2.6],
+  [-120, 40, 290, 3],
+]
 
 /** One instanced draw call per repeated part. */
 function layoutCity() {
@@ -78,19 +67,19 @@ function layoutCity() {
     const x = Math.cos(angle) * 130
     const z = Math.sin(angle) * 130
     const height = rng() > 0.5 ? 30 + rng() * 40 : 90
-    columns.push(placed([x, height / 2 - 30, z], undefined, [1, height, 1]))
-    if (height > 60) caps.push(placed([x, height - 30, z]))
+    columns.push(pose([x, height / 2 - 30, z], undefined, [1, height, 1]))
+    if (height > 60) caps.push(pose([x, height - 30, z]))
   }
 
-  for (const { x, z, height, girth } of TOWERS) {
-    columns.push(placed([x, height / 2 - 30, z], undefined, [girth, height, girth]))
-    caps.push(placed([x, height - 30, z], undefined, [girth, girth, girth]))
+  for (const [x, z, height, girth] of TOWERS) {
+    columns.push(pose([x, height / 2 - 30, z], undefined, [girth, height, girth]))
+    caps.push(pose([x, height - 30, z], undefined, [girth, girth, girth]))
   }
 
   const arches: THREE.Matrix4[] = []
   for (let i = 0; i < 4; i++) {
     const angle = (i / 4) * Math.PI * 2
-    arches.push(placed([Math.cos(angle) * 130, 25, Math.sin(angle) * 130], [0, angle + Math.PI / 2, 0]))
+    arches.push(pose([Math.cos(angle) * 130, 25, Math.sin(angle) * 130], [0, angle + Math.PI / 2, 0]))
   }
 
   const walls: THREE.Matrix4[] = []
@@ -98,7 +87,7 @@ function layoutCity() {
     const angle = ((i + 0.5) / 6) * Math.PI * 2
     const height = 20 + rng() * 30
     walls.push(
-      placed(
+      pose(
         [Math.cos(angle) * 160, height / 2 - 25, Math.sin(angle) * 160],
         [0, angle, rng() * 0.1],
         [1, height / 40, 1],
@@ -107,20 +96,20 @@ function layoutCity() {
   }
 
   const floors = [
-    placed([40, -30, 30], [0.08, 0.2, 0.04]),
-    placed([-50, -35, -20], [-0.05, -0.4, 0.03], [0.7, 1, 0.8]),
+    pose([40, -30, 30], [0.08, 0.2, 0.04]),
+    pose([-50, -35, -20], [-0.05, -0.4, 0.03], [0.7, 1, 0.8]),
   ]
 
   // Glowing runes on the dome surface, then on the columns
   const runes: THREE.Matrix4[] = []
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2
-    runes.push(placed([Math.cos(angle) * 145, -10 + rng() * 40, Math.sin(angle) * 145], [0, angle, 0]))
+  const ring = (count: number, radius: number, low: number, rise: number) => {
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2
+      runes.push(pose([Math.cos(angle) * radius, low + rng() * rise, Math.sin(angle) * radius], [0, angle, 0]))
+    }
   }
-  for (let i = 0; i < 6; i++) {
-    const angle = (i / 6) * Math.PI * 2
-    runes.push(placed([Math.cos(angle) * 128, 10 + rng() * 20, Math.sin(angle) * 128], [0, angle, 0]))
-  }
+  ring(8, 145, -10, 40)
+  ring(6, 128, 10, 20)
 
   return { columns, caps, arches, walls, floors, runes }
 }
