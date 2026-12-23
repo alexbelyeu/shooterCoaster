@@ -66,9 +66,9 @@ const STRAGGLERS = [
  */
 const UNDER_DECK = { formationOrigin: { ahead: 170, side: 95, up: 50 }, formationSpread: 0.9 } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
-const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5, weight: 1 } as const
+const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5 } as const
 /** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
-const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSpread: 7, weight: 1 } as const
+const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSpread: 7 } as const
 const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -350, up: 80 } } as const
 const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
 const FIGHT_PAIR = { ...FIGHT_LEFT, count: 2 } as const
@@ -187,6 +187,22 @@ const STARE_WAVES = [
   [[41], { type: 'rat', count: STARE_RATS, formation: 'line', formationOrigin: { ahead: 780, side: -420, up: 0 }, releasedBy: STONE_GAZE.event, ...STARE_RAT_LOOK }],
   [[41], { type: 'dustBunny', count: STARE_DUST, formation: 'line', formationOrigin: { ahead: 500, side: 0, up: -50 }, releasedBy: STONE_GAZE.event, scale: 1.6, formationSpread: 1.8 }],
 ] satisfies [number[], PacedWave][]
+/**
+ * Level 6's dust hung in the air where an upright phone looks with nothing else to shoot (#2416): over the turn off the launch, into
+ * and out of the dark cave, over the climb out of the pit, a row a second round the helix's pan onto the Medusa (a spot is in
+ * view for about a second), and beside her in the fight. Each row: its seconds, how many, then how far ahead along the rider's
+ * look, and to the side of and above the eye.
+ */
+const HUNG_DUST = [
+  [[1], 2, 700, -300, 60],
+  [[13], 1, 700, 0, 60],
+  [[19], 2, 700, 0, 60],
+  [[34], 5, 1000, 0, 260],
+  [[36, 37, 38], 3, 600, -400, 160],
+  [[43, 50], 3, 600, 0, 160],
+].map(([seconds, count, ahead, side, up]) => [
+  seconds, { type: 'dustBunny', count, formation: 'line', formationOrigin: { ahead, side, up, onLook: true }, formationSpread: 1.5, scale: 1.6 },
+]) as [number[], PacedWave][]
 
 const LEVELS: LevelConfig[] = [
   {
@@ -267,9 +283,9 @@ const LEVELS: LevelConfig[] = [
       // out of the Pyramid (14 and 17 s: a V takes ~2 s to fly into view, so the first is there as the car leaves the east
       // face, #1130), More Crows over the airtime crest (22 s);
       // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
-      // at 34 s: its claws and tail across the flats' slalom, then it ploughs on under the sand, its stinger showing (#2354), and that is fought only from the sinkhole
+      // at 34 s: its claws and tail across the flats' slalom, then it ploughs on under the sand, its stinger up for a hit every 2 s (#2354, #2424), and that falls only in the sinkhole
       // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), or, missed there, opens again ahead (#2335), the run ending 2 s after the kill (`endsRun`, #2012); a
-      // small V of crows every 2-3 s of it carries the wait while it is under the sand (#2322).
+      // small V of crows, 2 s from sight, every 2 s to 45 s carries the wait while it is under the sand (#2322, #2424).
       // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
@@ -285,21 +301,21 @@ const LEVELS: LevelConfig[] = [
         { type: 'crow', count: 7, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 60 }, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, wakes: 3, weight: 3 },
-        { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true, weight: 1 },
-        { type: 'scorpion', count: 3, darkFloor: true, weight: 1 },
-        { type: 'crow', count: 26, waveLabel: 'Haboob!', formation: 'v', formationSpread: 6, weather: 'sandstorm', weight: 1 },
+        { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true },
+        { type: 'scorpion', count: 3, darkFloor: true },
+        { type: 'crow', count: 26, waveLabel: 'Haboob!', formation: 'v', formationSpread: 6, weather: 'sandstorm' },
         { type: 'scorpion', count: 3, darkFloor: true, weight: 2 },
         { type: 'crow', count: 26, formation: 'v', formationSpread: 6, weight: 5 },
-        { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3, weight: 1 },
+        { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3 },
         { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
-        { type: 'crow', count: 18, formation: 'v', formationSpread: 5, weight: 1 },
+        { type: 'crow', count: 18, formation: 'v', formationSpread: 5 },
         { type: 'scorpion', count: 4, waveLabel: 'Dune Slip!', slip: true, weight: 2 },
-        { type: 'crow', count: 18, formation: 'v', formationSpread: 5, weight: 1 },
+        { type: 'crow', count: 18, formation: 'v', formationSpread: 5 },
         { type: 'scorpion', count: 3, formationSpread: 4, weight: 16 },
       ],
       boss: 'giantScorpion',
       bossAt: 34,
-    }), [[37, 40, 42, 45, 47], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }]),
+    }), [[37, 39, 41, 43, 45], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }]),
     starThresholds: STAR_SHARES,
     environment: {},
     // The haboob (#1363) rolls in ahead of the sandstorm wave; the dune slip (#1364) buries its `slip` wave's scorpions.
@@ -476,15 +492,15 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 10, formation: 'column', formationSpread: 1.4, weight: 2 },
         { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
         { type: 'fireImp', count: 6, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
-        { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS, weight: 1 },
+        { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
         { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.5 },
-        { type: 'infernalDrake', count: 3, waveLabel: 'Drakes Descend!', formation: 'v', weight: 1 },
+        { type: 'infernalDrake', count: 3, waveLabel: 'Drakes Descend!', formation: 'v' },
         { type: 'lavaGolem', count: 7, waveLabel: 'Golems Awaken!', formation: 'line', formationSpread: 4, weight: 1.8 },
         { type: 'fireImp', count: 7, formation: 'line', formationSpread: 4, weight: 0.8 },
-        { type: 'lavaGolem', count: 5, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 4, weight: 1 },
-        { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4, weight: 1 },
+        { type: 'lavaGolem', count: 5, waveLabel: 'Golems Return!', formation: 'line', formationSpread: 4 },
+        { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4 },
         { type: 'infernalDrake', count: 3, formation: 'v', formationSpread: 3, weight: 1.2 },
         { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 4, weight: 1.6 },
         { type: 'lavaGolem', count: 4, formation: 'line', formationSpread: 3, weight: 0.7 },
@@ -518,16 +534,17 @@ const LEVELS: LevelConfig[] = [
     description: "Spare the climbers, shoot Medusa's snakes",
     order: 6,
     biome: 'gym',
-    // 2418 (the V8’s rats included) + eight rats flipped off the crash pads (#1394, `FLIPPED`) + the Medusa’s eight snakes and reward (bossSpecs.ts) = 3438, + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) = 3763, + the catch (#1393, `THE_CATCH`) = 3863, + her stare's three rats and four dust bunnies (#1892, #2260) = 3965, then five of the pack's rats for the Shield top's five lanternflies (#2260) = 3950
-    maxScore: 59 * 15 + (14 + 36 + STARE_DUST) * 12 + (39 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
+    // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
+    // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944
+    maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
     // Every enemy is a gym pest: no birds indoors (#664). Climbers are bystanders (#518): the first wave brings some, to
     // teach the don't-shoot rule from the start. The waves follow the storyboard (#768): dust over the launch, more from
     // 5 s round the Flame's top and up in its fire's updraft (#945, the gym's `perch`), in sight on the climb to it and all
-    // through the roll across it, and a V of them on the floor close ahead at 6 s (#2205: perched pests are out of sight
-    // from the station, so a car still there at 10 s, as in the smoke's ride shot, had two far ones to shoot), rats in the
+    // through the roll across it, and three hung past it at 6 s (#2205: perched pests are out of sight from the station, so a
+    // car still there at 10 s, as in the smoke's ride shot, had two far ones to shoot; #2416: a V of nine there was never in view), rats in the
     // Training Area's dark cave (11 s, as the last of the dust is shot) and on the mats after it,
     // 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), nine lanternflies at 15 s on
     // the cave's roof the car rides under, seven of them at once so the banner has a swarm under it (#2127), then the
@@ -538,12 +555,12 @@ const LEVELS: LevelConfig[] = [
     // rider looks as it lands (`placeWallSwarm`), then on the roof the car looks up into as it rolls over the top (#948),
     // the last ones on the Starr and the Shield the car looks at from the Shield's top and on the auto belay's fall
     // (#957), six more from 23 s in two groups between the swarm's (#1187: the climb had a second and a half with
-    // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, 25 of them so
-    // more are in sight on the way down into the pit, from 25 s, as the last lanternflies are shot (#1033), nine of them,
+    // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, twelve of them so
+    // more are in sight on the way down into the pit, from 25 s, as the last lanternflies are shot (#1033), four of them,
     // four lanternflies at 27 s past the headwall (#2296: one far one was all there was at 28 s) and three at 29 s while the
-    // car waits on the Shield's top (#2260: nothing to shoot there for 0.9 s; five of the pack's rats went to them), then 16 more rats at 33 s as the car turns up out of the pit, eight sitting on
-    // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`) and eight ahead on the climb out and the helix,
-    // where the run had its one gap (36.8 s).
+    // car waits on the Shield's top (#2260: nothing to shoot there for 0.9 s; five of the pack's rats went to them), then eight more rats at 33 s as the car turns up out of the pit, sitting on
+    // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`), and dust hung ahead over the climb out and round the helix
+    // (`HUNG_DUST`, #2416).
     // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
     // until the car reaches it, ~20 s), they line the branch ahead (ridden 20.2–22.5 s), and only that run meets them.
     // A skill again (#1059): the dust and the rats come a few at a time (the perch's 27 in three, the mats' 14 in two),
@@ -558,23 +575,23 @@ const LEVELS: LevelConfig[] = [
       waves: [
         { type: 'dustBunny', count: 7, waveLabel: 'Chalk Dust!', weight: 2.5, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
         { type: 'dustBunny', count: 7, weight: 2.5, formationSpread: 2 },
-        { type: 'dustBunny', count: 9, waveLabel: 'Dust Bunnies!', weight: 1, perch: true },
-        { type: 'dustBunny', count: 9, weight: 1, formation: 'v', formationOrigin: { ahead: 250, side: 0, up: 0 } },
+        { type: 'dustBunny', count: 9, waveLabel: 'Dust Bunnies!', perch: true },
+        { type: 'dustBunny', count: 3, formation: 'line', formationOrigin: { ahead: 900, side: 0, up: 60, onLook: true }, formationSpread: 3 },
         { type: 'dustBunny', count: 9, weight: 3, perch: true },
-        { type: 'dustBunny', count: 9, weight: 1, perch: true },
+        { type: 'dustBunny', count: 9, perch: true },
         { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
-        { type: 'lanternfly', count: 9, weight: 1, formationSpread: 3, swarmLead: [7] },
+        { type: 'lanternfly', count: 9, formationSpread: 3, swarmLead: [7] },
         { type: 'lanternfly', count: 37, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
         { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
-        { type: 'rat', count: 9, waveLabel: 'The Pack!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+        { type: 'rat', count: 4, waveLabel: 'The Pack!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
         { type: 'lanternfly', count: 4, weight: 2, formationSpread: 4.5 },
         { type: 'lanternfly', count: 3, weight: 4, formationSpread: 2 },
-        { type: 'rat', count: 16, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
+        { type: 'rat', count: 8, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
       ],
       boss: 'medusa',
       branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
-    }), ...STARE_WAVES),
+    }), ...HUNG_DUST, ...STARE_WAVES),
     starThresholds: STAR_SHARES,
     environment: {},
   },
@@ -611,22 +628,22 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
-        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', weight: 1, formationSpread: 4, repairCrew: 1 },
-        { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', weight: 1, formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
-        { ...FILL_RING, weight: 1 },
+        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, repairCrew: 1 },
+        { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
+        { ...FILL_RING },
         { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2, formationSpread: 2.5, spotter: true },
-        { ...FILL_RING, weight: 1 },
+        { ...FILL_RING },
         { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2, formationSpread: 2.5, spotter: true },
         { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, formationSpread: 3.5, spotter: true },
         { ...FILL_RING, weight: 0.5 },
         { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 3, formationSpread: 4, repairCrew: 1 },
         { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 9 },
         { ...DROP_RING, weight: 2, count: 9 },
-        { ...DROP_RING, weight: 1, count: 9 },
-        { ...FILL_RING, formationOrigin: { ahead: 330, side: 0, up: 50 }, formationSpread: 1, weight: 1 },
+        { ...DROP_RING, count: 9 },
+        { ...FILL_RING, formationOrigin: { ahead: 330, side: 0, up: 50 }, formationSpread: 1 },
         { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 9 },
         { ...DROP_RING, waveLabel: 'Lockdown!', weight: 2, count: 9 },
-        { ...FILL_RING, weight: 1 },
+        { ...FILL_RING },
         { ...NEAR_RING, weight: 2, count: 9 },
         { ...NEAR_RING, weight: 2, count: 9 },
         // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291)
@@ -685,7 +702,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 36, waveLabel: 'Temple Run!', formation: 'spiral', formationSpread: 7, weight: 5 },
         { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', formationSpread: 3, weight: 2 },
         { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', formationSpread: 3, weight: 2 },
-        { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 3, weight: 1 },
+        { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 3 },
         { ...PASSAGE_SPIDERS, waveLabel: 'In the Dark!' },
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
@@ -693,8 +710,8 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'ring', formationOrigin: { ahead: 420, side: -120, up: 5 }, formationSpread: 0.5, weight: 0.01 },
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
-        { type: 'toucan', count: 9, formation: 'v', formationSpread: 5, weight: 1 },
-        { type: 'templeSpider', count: 6, bridge: true, weight: 1 },
+        { type: 'toucan', count: 9, formation: 'v', formationSpread: 5 },
+        { type: 'templeSpider', count: 6, bridge: true },
         { type: 'toucan', count: 19, waveLabel: 'The Whole Jungle!', formation: 'ring', formationSpread: 5, weight: 3 },
         { type: 'toucan', count: 10, formation: 'ring', formationSpread: 6, weight: 2 },
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
@@ -744,8 +761,8 @@ const LEVELS: LevelConfig[] = [
         { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
         { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 2 },
-        { ...SKY_MANTAS, waveLabel: 'Sky Mantas!', weight: 1 },
-        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 1, merge: true },
+        { ...SKY_MANTAS, waveLabel: 'Sky Mantas!' },
+        { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, merge: true },
         { ...SKY_MANTAS, weight: 12 },
       ],
       boss: 'stormRoc',
@@ -793,7 +810,7 @@ const LEVELS: LevelConfig[] = [
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
-        { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3, weight: 1 },
+        { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3 },
         // Over the lift's crest, close and small (#2324): on the climb the seat looks up past the winding wheel, where an
         // upright phone had nothing to shoot for 1.9 s.
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 1.2, formationOrigin: { ahead: 300, side: 0, up: 190 }, weight: 2 },
@@ -804,11 +821,11 @@ const LEVELS: LevelConfig[] = [
         // it was all but over before they came).
         { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 2 },
         // Six, not eight, in the drift's two flocks (#1610): its roosts are the rest.
-        { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, weight: 1, echo: true },
-        { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, weight: 1, echo: true },
+        { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, echo: true },
+        { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, echo: true },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
-        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 1, echo: true },
+        { type: 'bat', count: 8, formation: 'v', formationSpread: 3, echo: true },
         { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3, echo: true },
         // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
         // the line, every other one freeing a ghost lantern (#1338) as it does (`breakOut`, `biomes/mine/ghostShift.ts`).
@@ -816,7 +833,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 6, waveLabel: 'Over the Lake!', formation: 'ring', formationSpread: 3.5, weight: 2, echo: true },
         { type: 'bat', count: 6, formation: 'v', formationSpread: 4, weight: 2, echo: true },
         { type: 'bat', count: 6, formation: 'ring', formationSpread: 4, weight: 2, echo: true },
-        { type: 'bat', count: 6, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, weight: 1, echo: true },
+        { type: 'bat', count: 6, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, echo: true },
         // Two rings of 8, not one of 16 (#1458): a ring's radius is its spread whatever its count, so sixteen on one
         // circle crowd an aim-assist circle and keep crossing it into the Wyrm's fight.
         { type: 'bat', count: 8, waveLabel: 'The Spire!', formation: 'ring', formationSpread: 4, weight: 2, echo: true },

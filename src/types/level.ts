@@ -225,6 +225,8 @@ export interface FormationOrigin {
   side: number
   /** Height above the track. A ground pest given one other than 0 hangs there (level 6's dust in the Medusa's stare, #2260). */
   up: number
+  /** Anchored `ahead` along the rider's look, `side` and `up` of the eye, rather than of the track: where the view swings faster than the rails do (#2416). */
+  onLook?: true
 }
 
 export type WeatherKind = 'sandstorm' | 'blizzard'

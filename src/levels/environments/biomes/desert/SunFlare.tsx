@@ -101,7 +101,7 @@ export default function SunFlare({
   /** The sun the run's dusk ends on (#1363): the flare follows it by `DUSK`. */
   dusk?: DuskLook
   /** How much of the sun something not in `occluders` hides now, 0–1: the haboob's wall, its dust after. */
-  veil?: () => number
+  veil: () => number
 }) {
   const { core, ghosts, owned } = useMemo(() => {
     const geometry = new THREE.PlaneGeometry(2, 2)
@@ -157,7 +157,7 @@ export default function SunFlare({
       const edge = Math.max(Math.abs(ndc.x), Math.abs(ndc.y))
       const onScreen = 1 - THREE.MathUtils.smoothstep(edge, 0.8, 1.2)
       if (onScreen > 0) {
-        target = onScreen * (1 - sunOcclusion(camera.position, dir, groundFn, occluders)) * (1 - (veil?.() ?? 0))
+        target = onScreen * (1 - sunOcclusion(camera.position, dir, groundFn, occluders)) * (1 - veil())
         uniforms.uSun.value.set(ndc.x, ndc.y)
       }
     }

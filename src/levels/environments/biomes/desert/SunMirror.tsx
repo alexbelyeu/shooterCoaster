@@ -82,56 +82,30 @@ function buildShaftTexture(): THREE.CanvasTexture {
   return texture
 }
 
-/** Gilt glyphs on a dark ground: rows of eyes, birds, ankhs, reeds and waves, drawn at load. */
+/** The gilt glyphs as SVG paths, each round its cell's centre: an eye, a bird, an ankh, reeds and water. */
+const GLYPH_PATHS = [
+  'M16 0A16 8 0 1 1-16 0 16 8 0 1 1 16 0M4 0A4 4 0 1 1-4 0 4 4 0 1 1 4 0M-6 8l-4 10',
+  'M-14 14L-4-4 4-12 12-8M-4-4L10 14',
+  'M6-10A6 8 0 1 1-6-10 6 8 0 1 1 6-10M0-2V18M-12 2H12',
+  'M-8 18V-14M0 18V-14M8 18V-14',
+  'M-16-8l4-5 8 10 8-10 8 10 8-10M-16 4l4-5 8 10 8-10 8 10 8-10M-16 16l4-5 8 10 8-10 8 10 8-10',
+]
+
+/** The glyphs in two rows on a dark ground, drawn at load. */
 function buildGlyphTexture(): THREE.CanvasTexture {
   const [ctx, texture] = canvasTexture(256, 128)
   ctx.fillStyle = '#2a1c0c'
   ctx.fillRect(0, 0, 256, 128)
   ctx.strokeStyle = '#ffcc66'
-  ctx.fillStyle = '#ffcc66'
   ctx.lineWidth = 5
   ctx.lineCap = 'round'
   ctx.strokeRect(6, 6, 244, 116)
-  const cell = (k: number, cx: number, cy: number) => {
-    ctx.beginPath()
-    switch (k % 5) {
-      case 0: // an eye
-        ctx.ellipse(cx, cy, 16, 8, 0, 0, Math.PI * 2)
-        ctx.moveTo(cx + 4, cy)
-        ctx.arc(cx, cy, 4, 0, Math.PI * 2)
-        ctx.moveTo(cx - 6, cy + 8)
-        ctx.lineTo(cx - 10, cy + 18)
-        break
-      case 1: // a bird
-        ctx.moveTo(cx - 14, cy + 14)
-        ctx.lineTo(cx - 4, cy - 4)
-        ctx.lineTo(cx + 4, cy - 12)
-        ctx.lineTo(cx + 12, cy - 8)
-        ctx.moveTo(cx - 4, cy - 4)
-        ctx.lineTo(cx + 10, cy + 14)
-        break
-      case 2: // an ankh
-        ctx.ellipse(cx, cy - 10, 6, 8, 0, 0, Math.PI * 2)
-        ctx.moveTo(cx, cy - 2)
-        ctx.lineTo(cx, cy + 18)
-        ctx.moveTo(cx - 12, cy + 2)
-        ctx.lineTo(cx + 12, cy + 2)
-        break
-      case 3: // reeds
-        for (const dx of [-8, 0, 8]) {
-          ctx.moveTo(cx + dx, cy + 18)
-          ctx.lineTo(cx + dx, cy - 14)
-        }
-        break
-      default: // water
-        for (const dy of [-8, 4, 16]) {
-          ctx.moveTo(cx - 16, cy + dy)
-          for (let x = -16; x <= 16; x += 8) ctx.lineTo(cx + x + 4, cy + dy + (x % 16 === 0 ? -5 : 5))
-        }
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 5; col++) {
+      ctx.setTransform(1, 0, 0, 1, 30 + col * 49, 38 + row * 52)
+      ctx.stroke(new Path2D(GLYPH_PATHS[(col * 2 + row * 3) % 5]))
     }
-    ctx.stroke()
   }
-  for (let row = 0; row < 2; row++) for (let col = 0; col < 5; col++) cell(col * 2 + row * 3, 30 + col * 49, 38 + row * 52)
   return texture
 }
 

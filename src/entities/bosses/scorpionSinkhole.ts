@@ -33,8 +33,8 @@ export const SINKHOLE = {
  * Where it opens, world XZ, and the ride's track fraction (`rideProgress`) from which its dive may start, the second
  * for an upright phone, whose narrower view the turn brings a funnel into later (#2286).
  * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame. Before
- * it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner stays under, and the crows carry
- * the wait (#2322). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
+ * it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner ploughs on ahead, its stinger open
+ * a hit at a time (`ploughSpare`) and the crows with it (#2322, #2424). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
  * alive, it closes, and the one funnel opens again where the ride's last straight heads, in a wide frame to the run's end.
  */
 export const HOLES = [
@@ -48,10 +48,13 @@ export function offSinkhole(p: XZ): boolean {
 }
 
 /**
- * From its last claw and tail segment to the sinkhole (#2354) it ploughs through the sand ahead of the rider: `depth` under, so only
- * its stinger cuts the surface, out of a furrow `height` high and `radius` round.
+ * From its last claw and tail segment to the sinkhole (#2354) it ploughs through the sand ahead of the rider: `depth` under, so its
+ * back and its stinger cut the surface, the stinger clear of a furrow `height` high and `radius` round.
  */
-export const PLOUGH = { depth: 105, height: 55, radius: 150 } as const
+export const PLOUGH = { depth: 60, height: 55, radius: 150 } as const
+
+/** The stinger's hits kept back `t` s into the furrow (#2424): it takes one more every 2 s, so it lasts a phone's long wait and still falls in the sinkhole. */
+export const ploughSpare = (t: number) => Math.max(5, 9 - t / 2)
 
 /** How deep it is: `sunk` 0..1 of its burrow, `sinceDive` s after it dived for the sinkhole (< 0: not yet); `under` when it goes from hole to hole. */
 export function sinkDepth(sunk: number, sinceDive: number, under: boolean): number {

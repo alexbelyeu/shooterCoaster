@@ -1,0 +1,2 @@
+- `src/entities/bosses/`: while the Giant Scorpion ploughs to the sinkhole its stinger can be shot, one hit every 2 s and at most 4 of its 9 (`scorpionSinkhole.ts` `ploughSpare`), and `PLOUGH.depth` keeps its root clear of the furrow so a sight line reaches it (`scorpionSinkhole.test.ts`). Replaces "only ever fought from the sinkhole".
+- `src/levels/LevelRegistry.ts`: level 2's fight crows come every 2 s, 37-45 s.
