@@ -12,9 +12,9 @@ import {
   BLIMP_CABLE_MAT, BLIMP_GONDOLA_GEO, BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
 import { flatForward } from './bossAim.hot'
-import { leadHeading, type LeadTiming } from './bossCycle.hot'
+import { leadHeading } from './bossCycle.hot'
 import { towStage } from './blimpMotion.hot'
-import { BLIMP_HANDOFF, BLIMP_TOW, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
+import { BLIMP_HANDOFF, BLIMP_HEADING, BLIMP_TOW, SEE_THROUGH, escapeClimb, grappleReach, hangGrapple, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_GRAPPLE_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 /**
@@ -27,11 +27,8 @@ const APPROACH_ABOVE = 320
 const APPROACH_CLEARANCE = 220
 /** Once it has set the car down and let go (`BLIMP_HANDOFF`, #1890) it climbs away, gone `leave` s after the set-down. */
 const LEAVE_SECONDS = 6
-const HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0.4 }
 const PROP_SPIN = 14
 const { hullX, gondolaY } = BLIMP_LAYOUT
-/** Shots pass it, as they do the Golden Blimp's cables: it is no target and hides none. */
-const SEE_THROUGH = { seeThrough: true }
 
 const _fwd = new THREE.Vector3()
 const _eye = new THREE.Vector3()
@@ -101,7 +98,7 @@ export default function TowCarrier({ tow, track }: TowCarrierProps) {
       }
 
       flatForward(camera, _fwd)
-      leadHeading(h, _fwd.x, _fwd.z, dt, !placed, HEADING)
+      leadHeading(h, _fwd.x, _fwd.z, dt, !placed, BLIMP_HEADING)
       camera.getWorldPosition(_eye)
       towAnchor(_anchor, _eye, h.x, h.z, camera.getWorldDirection(_look), hullX)
       if (stage === 'before') {

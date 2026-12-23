@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Vector3 } from 'three'
 import { BLIMP_PRIZE } from '@/levels/scoring'
+import { CREW_LOBS } from '@/entities/bosses/blimpTow.hot'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { BOSS_WIN_HOLD_SECONDS, soonestEnd, towSetDownAt } from '@/levels/bossWin'
 import { RUN_SECONDS } from '@/levels/pacing'
@@ -17,11 +18,12 @@ const setDownAt = towSetDownAt(table, rideModel(track, table), track.mechanics)
 
 describe("the Golden Blimp's prize balloons (#2256)", () => {
   it('pour from the kill to the soonest the run can end, with no gap of 1.5 s, whenever the blimp is beaten', () => {
-    for (const beatenAt of [47, 50, 54.4, 56, 56.9, 57]) {
+    // The crew have lobbed some by then (#2359), up to all of `CREW_LOBS`.
+    for (const [beatenAt, lobbed] of [[47, 0], [50, 3], [54.4, CREW_LOBS.length], [56, CREW_LOBS.length], [56.9, CREW_LOBS.length]]) {
       const endsAt = soonestEnd(beatenAt, setDownAt)
-      const out = all.map((i) => beatenAt + prizeLeaves(i, beatenAt, endsAt))
+      const out = all.slice(lobbed).map((i) => beatenAt + prizeLeaves(i, beatenAt, endsAt, lobbed))
       expect(out[0] - beatenAt).toBeLessThan(0.5)
-      for (const i of all.slice(1)) expect(out[i] - out[i - 1]).toBeLessThan(1.5)
+      for (let i = 1; i < out.length; i++) expect(out[i] - out[i - 1]).toBeLessThan(1.5)
       expect(endsAt - out[out.length - 1]).toBeCloseTo(LAST_LEAVES)
     }
   })
@@ -58,6 +60,6 @@ describe("the Golden Blimp's prize balloons (#2256)", () => {
       return off.x * -ahead.z + off.z * ahead.x
     })
     expect(Math.min(...sides.map(Math.abs))).toBeGreaterThanOrEqual(SIDE - 1)
-    expect(sides.filter((s) => s > 0)).toHaveLength(all.length / 2)
+    expect(sides.filter((s) => s > 0)).toHaveLength(Math.ceil(all.length / 2))
   })
 })
