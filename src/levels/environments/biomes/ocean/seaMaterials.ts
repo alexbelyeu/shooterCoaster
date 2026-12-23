@@ -77,6 +77,11 @@ export function createFoamMaterial(fadeNear: number, fadeFar: number): AnimatedM
   return { material, uTime }
 }
 
+/** The sea stacks', rocks' and arch's stone. */
+export function createRockMaterial(): THREE.MeshPhongMaterial {
+  return new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x333333, shininess: 18 })
+}
+
 /** Glows in its own vertex × instance colour so it stays saturated under the teal water. */
 export function createCoralMaterial(glow: number): THREE.MeshPhongMaterial {
   const material = new THREE.MeshPhongMaterial({

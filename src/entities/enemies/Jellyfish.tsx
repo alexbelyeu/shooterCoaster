@@ -58,7 +58,9 @@ export default function Jellyfish(props: EnemyProps) {
   const pointsAtHit = useCallback(() => jellyWorth(scoreValue, FULL_CHARGE), [scoreValue])
 
   const updatePosition = useCallback(
-    (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
+    (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number, delta: number) => {
+      // One placed over the sea (#2413: in the wreck's ribs) floats at that height, and drops into the sea when it dives.
+      const top = spawnPos.y + maxY
       const dt = delta * 60
       JELLY_SWIM.value = time
       const sea = MAELSTROM_NOW
@@ -78,7 +80,7 @@ export default function Jellyfish(props: EnemyProps) {
         mesh.position.x = sea.x + Math.cos(p.angle) * p.r
         mesh.position.z = sea.z + Math.sin(p.angle) * p.r
         // From the height it was caught at (still rising, or sinking away) to its bob over the first second.
-        const bob = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2
+        const bob = top + Math.sin(time * 1.5 + wobbleOffset) * 2
         const hover = swirl.y0 + (bob - swirl.y0) * Math.min(1, time - swirl.t0)
         mesh.position.y = funnelY(p.r, sea.radius, sea.depth) + hover * (1 - p.s)
       } else {
@@ -88,11 +90,11 @@ export default function Jellyfish(props: EnemyProps) {
         if (sunk >= 1) return 'escaped' as const
 
         if (sunk > 0) {
-          mesh.position.y = divingY(mesh.position.y, maxY + Math.sin(time * 1.5 + wobbleOffset) * 2, sunk)
-        } else if (mesh.position.y < maxY) {
+          mesh.position.y = divingY(mesh.position.y, top + Math.sin(time * 1.5 + wobbleOffset) * 2, sunk * (1 + spawnPos.y / SEA_DIVE.depth))
+        } else if (mesh.position.y < top) {
           mesh.position.y += riseSpeed * dt
         } else {
-          mesh.position.y = maxY + Math.sin(time * 1.5 + wobbleOffset) * 2
+          mesh.position.y = top + Math.sin(time * 1.5 + wobbleOffset) * 2
         }
 
         mesh.position.x += Math.sin(time * 2 + wobbleOffset) * 0.15 * dt
