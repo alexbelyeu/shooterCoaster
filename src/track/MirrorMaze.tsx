@@ -290,11 +290,11 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
 
   return (
     <>
-      <primitive object={frames} name="mirror-frames" />
-      <primitive object={glass} name="mirror-glass" />
-      <primitive object={bulbs} name="mirror-bulbs" />
-      <primitive object={canopy} name="mirror-canopy" />
-      <primitive object={reflections} name="mirror-reflections" />
+      <primitive object={frames} />
+      <primitive object={glass} />
+      <primitive object={bulbs} />
+      <primitive object={canopy} />
+      <primitive object={reflections} />
     </>
   )
 }

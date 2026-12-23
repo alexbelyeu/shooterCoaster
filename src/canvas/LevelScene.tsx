@@ -27,6 +27,7 @@ import {
 } from '@/utils/terrainNoise'
 import BulletPool from '@/combat/projectiles/BulletPool'
 import Pickups from '@/combat/pickups/Pickups'
+import ShotLinks from '@/combat/projectiles/ShotLinks'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
 import type { BossHitEvent } from '@/entities/bosses/BossBase'
@@ -281,7 +282,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         </ContactShadows>
         <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} />
         <ParticleExplosionPool />
-        <Pickups levelId={levelId} ids={pickups} pointAt={pointAt} trackScale={trackDims.trackScale} />
+        <ShotLinks />
+        <Pickups levelId={levelId} ids={pickups} gun={world.gun?.id} pointAt={pointAt} trackScale={trackDims.trackScale} />
         {/* Before EnemySpawner: its mount effect announces the first wave, and the
             stinger listener must already be subscribed. */}
         <LevelAudio />

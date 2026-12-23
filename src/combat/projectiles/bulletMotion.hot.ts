@@ -122,6 +122,8 @@ export interface PierceState<T> {
   hitTargets: (T | null)[]
 }
 
+const isWeakPoint = (t: SegmentTarget) => t.weakPoint === true
+
 export function hasHit<T>(p: PierceState<T>, target: T): boolean {
   for (let i = 0; i < p.hitCount; i++) if (p.hitTargets[i] === target) return true
   return false
@@ -148,6 +150,7 @@ export function resetPierce<T>(p: PierceState<T>, pierce: number): void {
 /** What the collision pass reads of a target (`CollisionTarget` has more). */
 export interface SegmentTarget {
   readonly id: string
+  readonly weakPoint?: true
   readonly kind?: string
   readonly radiusSq: number
   readonly hitThisFrame: boolean
@@ -156,6 +159,8 @@ export interface SegmentTarget {
 
 /** What the collision pass reads of a bullet: the segment it swept this frame and its pierce state. */
 export interface SegmentBullet<T> extends PierceState<T> {
+  /** A `line` shot (#2411) goes through a whole boss but takes one weak point. */
+  readonly weapon?: { readonly hitWidth?: number; readonly shot?: { readonly kind: string } }
   readonly prev: Vec3Like
   readonly position: Vec3Like
   readonly hitScale: number
@@ -183,6 +188,7 @@ export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<
   const a = bullet.prev
   const b = bullet.position
   const scaleSq = bullet.hitScale * bullet.hitScale
+  const width = bullet.weapon?.hitWidth ?? 1
   const iceIndex = iceStands && only === null ? nearestIceOnSegment(a.x, a.y, a.z, b.x, b.y, b.z, targets, bullet.hitScale, 2) : -1
   const iceAt = iceIndex >= 0 ? iceMet.at : 2
   let spared = -1
@@ -192,9 +198,11 @@ export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<
       const target = targets[t]
       if (target.kind === 'statue' || (target.kind === 'decoy') !== decoys) continue
       if (target.hitThisFrame || hasHit(bullet, target)) continue
+      if (target.weakPoint && bullet.weapon?.shot?.kind === 'line' && !noCountedHit(bullet, isWeakPoint)) continue
       if (only !== null && !target.id.startsWith(only)) continue
       const c = target.getPosition()
-      const at = segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, target.radiusSq * scaleSq)
+      const widthSq = target.kind || target.weakPoint ? 1 : width * width
+      const at = segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, target.radiusSq * scaleSq * widthSq)
       if (at < 0 || at > iceAt) continue
       if (target.kind === 'bystander' || target.kind === 'shield') {
         spared = t

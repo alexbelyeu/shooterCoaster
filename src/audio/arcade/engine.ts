@@ -698,10 +698,10 @@ const UI_SOUNDS: Record<UiSound, ArcadeSoundId> = { select: 'uiSelect', back: 'u
 
 export const arcadeSfx: SfxEngine = {
   prepare,
-  fire(auto, weapon = 'blaster') {
+  fire(auto, sound = 'blaster') {
     const db = auto ? AUTO_FIRE_DB : 0
-    if (weapon !== 'blaster') {
-      play(`fire.${weapon}`, 0, 0, 0.96 + Math.random() * 0.08, db, null)
+    if (sound !== 'blaster') {
+      play(`fire.${sound}`, 0, 0, 0.96 + Math.random() * 0.08, db, null)
       return
     }
     fireVariant = (fireVariant + 1) % 2

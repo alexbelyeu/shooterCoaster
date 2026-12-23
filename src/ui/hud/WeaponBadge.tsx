@@ -29,6 +29,8 @@ function WeaponIcon({ id }: { id: PickupWeaponId }) {
           <path d="M2 12 L22 12 M18.5 8.5 L22 12 L18.5 15.5" />
         </g>
       )
+    default:
+      return <path {...common} d={WEAPONS[id].icon} />
   }
 }
 

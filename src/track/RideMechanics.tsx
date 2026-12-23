@@ -46,7 +46,7 @@ function DropPiece({ curve, table, drop, geometry, material, dims }: {
     const mesh = ref.current
     if (mesh) dropPiecePosition(curve, drop, rideProgress(), pieceShare, mesh.position)
   })
-  return <mesh ref={ref} name="drop-piece" geometry={geometry} material={material} quaternion={rotation} />
+  return <mesh ref={ref} geometry={geometry} material={material} quaternion={rotation} />
 }
 
 function DropGuideEdges({ curve, drop, dims, color }: { curve: TrackCurve; drop: RideMechanic; dims: TrackDimensions; color: RGB }) {
@@ -54,7 +54,7 @@ function DropGuideEdges({ curve, drop, dims, color }: { curve: TrackCurve; drop:
   const material = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(...color), side: THREE.BackSide }), [color])
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => material.dispose(), [material])
-  return <mesh name="drop-edges" geometry={geometry} material={material} />
+  return <mesh geometry={geometry} material={material} />
 }
 
 /**
@@ -75,7 +75,7 @@ export default function RideMechanics({ curve, table, mechanics, dims, color1, c
   useEffect(() => () => piece?.dispose(), [piece])
   return (
     <>
-      {structures ? <mesh name="ride-mechanics" geometry={structures} material={structureMaterial} /> : null}
+      {structures ? <mesh geometry={structures} material={structureMaterial} /> : null}
       {piece
         ? drops.map((drop, i) => (
           <DropPiece key={i} curve={curve} table={table} drop={drop} geometry={piece} material={trackMaterial} dims={dims} />

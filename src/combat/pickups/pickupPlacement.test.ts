@@ -23,6 +23,13 @@ describe('placePickups', () => {
     }
   })
 
+  it("hands the second ring to the world's own gun and leaves the others where they were (#2411)", () => {
+    const shared = placePickups('level1', undefined, flat, 2)
+    const own = placePickups('level1', undefined, flat, 2, 'confetti')
+    expect(own.map((s) => s.id)).toEqual(['spread', 'confetti', 'piercing'])
+    expect(own.map((s) => s.position)).toEqual(shared.map((s) => s.position))
+  })
+
   it('is the same every run of a level and differs between levels', () => {
     const a = placePickups('level2', undefined, flat, 1).map((s) => s.t)
     expect(placePickups('level2', undefined, flat, 1).map((s) => s.t)).toEqual(a)

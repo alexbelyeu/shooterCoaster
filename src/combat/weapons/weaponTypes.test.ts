@@ -1,18 +1,40 @@
 import { describe, expect, it } from 'vitest'
+import { Color } from 'three'
+import { gun as liveWire } from '@/levels/environments/biomes/city/gun'
+import { gun as harpoon } from '@/levels/environments/biomes/ocean/gun'
+import { gun as confetti } from '@/levels/environments/biomes/themePark/gun'
 import {
   MAX_PIERCE, NO_PICKUP, PICKUP_WEAPONS, WEAPONS, activeWeapon, applyPickup, fanAngles, pickupRemaining,
+  type PickupWeaponId,
 } from './weaponTypes'
+import { addWorldGun } from './worldGun'
+
+const GUNS = [confetti, harpoon, liveWire]
+GUNS.forEach(addWorldGun)
+const WORLD_GUNS = GUNS.map((g) => g.id)
 
 describe('weapon table', () => {
   it('rapid halves the fire interval, spread fires 3, piercing hits 3', () => {
     expect(WEAPONS.rapid.fireIntervalMs).toBe(WEAPONS.blaster.fireIntervalMs / 2)
     expect(WEAPONS.spread.spread.count).toBe(3)
     expect(WEAPONS.piercing.pierce).toBe(3)
-    expect(MAX_PIERCE).toBe(3)
   })
 
   it('every pickup lasts 10 s', () => {
-    for (const id of PICKUP_WEAPONS) expect(WEAPONS[id].duration).toBe(10)
+    for (const id of [...PICKUP_WEAPONS, ...WORLD_GUNS]) expect(WEAPONS[id].duration).toBe(10)
+  })
+
+  it("a world's gun fires as fast as the blaster and glows in a colour of its own (#2411)", () => {
+    const hue = (id: PickupWeaponId) => new Color(WEAPONS[id].uiColor).getHSL({ h: 0, s: 0, l: 0 }).h * 360
+    for (const id of WORLD_GUNS) {
+      expect(WEAPONS[id].fireIntervalMs).toBe(WEAPONS.blaster.fireIntervalMs)
+      expect(WEAPONS[id].spread.count).toBe(1)
+      for (const other of [...PICKUP_WEAPONS, ...WORLD_GUNS]) {
+        const apart = Math.abs(hue(id) - hue(other))
+        if (other !== id) expect(Math.min(apart, 360 - apart), `${id} / ${other}`).toBeGreaterThan(30)
+      }
+    }
+    expect(WEAPONS.harpoon.pierce).toBeGreaterThanOrEqual(MAX_PIERCE)
   })
 })
 

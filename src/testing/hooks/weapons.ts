@@ -1,6 +1,6 @@
 /** The run's gun and weapon pickups. */
 import * as THREE from 'three'
-import { activeWeapon, pickupRemaining } from '@/combat/weapons/weaponTypes'
+import { activeWeapon, pickupRemaining, type PickupWeaponId } from '@/combat/weapons/weaponTypes'
 import { gameTime } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
 import { e2ePickups } from '../e2eState'
@@ -18,6 +18,8 @@ declare module '../e2eHook' {
     // ── Weapon pickups (issue #185) ──
     /** The run's gun: the active weapon id, the pickup's id (null with none) and its remaining fraction 1 → 0. */
     weaponState: () => { active: string; pickup: string | null; remaining: number }
+    /** Hands the player a pickup's gun, as shooting its ring does. */
+    pickUp: (id: PickupWeaponId) => void
     /** The level's pickups: id, track parameter, collected? (and popped), and where it is on screen (CSS px, NDC). */
     pickups: () => E2EPickup[]
   }
@@ -92,6 +94,7 @@ export default defineHook({
       const now = gameTime()
       return { active: activeWeapon(weapon, now).id, pickup: weapon.id, remaining: pickupRemaining(weapon, now) }
     },
+    pickUp: (id) => useGameStore.getState().pickUpWeapon(id),
     pickups: readPickups,
   }),
 })

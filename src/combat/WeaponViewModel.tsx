@@ -16,7 +16,7 @@ import {
   createWeaponMaterial,
 } from './weaponModel'
 import {
-  SHOT_AIM_HOLD_MS, TRACER_MS, TRACER_RANGE, WEAPON_RECOIL_BACK, WEAPON_RECOIL_MS, WEAPON_RECOIL_SCALE,
+  SHOT_AIM_HOLD_MS, TRACER_MS, TRACER_RANGE, WEAPON_RECOIL_BACK, WEAPON_RECOIL_MS, WEAPON_RECOIL_SCALE, WORLD_GUN_RECOIL,
   WEAPON_MIN_AIM_DIST, WEAPON_RECOIL_PITCH, clampWeaponAim, recoilEnvelope, recoilKickAxis, weaponDepth, weaponLayout,
   type WeaponDepth, type WeaponLayout,
 } from './weaponLayout'
@@ -95,7 +95,7 @@ export default function WeaponViewModel() {
       const s = state.current
       const weapon = WEAPONS[lastShot.weapon]
       s.recoilMs = WEAPON_RECOIL_MS
-      s.recoilScale = WEAPON_RECOIL_SCALE[weapon.id]
+      s.recoilScale = WEAPON_RECOIL_SCALE[weapon.id] ?? WORLD_GUN_RECOIL
       s.aimHoldMs = SHOT_AIM_HOLD_MS
       s.tracerPending = true
       s.tracerX = lastShot.x
@@ -240,7 +240,6 @@ export default function WeaponViewModel() {
       />
       <mesh
         ref={tracerRef}
-        name="weapon-tracer"
         geometry={tracerGeometry}
         material={tracerMaterial}
         visible={false}

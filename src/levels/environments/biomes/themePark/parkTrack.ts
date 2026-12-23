@@ -130,8 +130,7 @@ export function buildParkTrack(): SplineTrackParams {
   const share = (i: number) => curve.knotT(i)
   const zones: SpeedZone[] = ride.zones.map((z) => ({ ...z, from: share(z.from), to: share(z.to) }))
   const beats: RideBeat[] = BEATS.map(({ kind, second, nth = 0, at }) => {
-    const m = ride.markers.filter((k) => k.kind === kind)[nth]
-    if (!m) throw new Error(`park ride: no ${kind} for its beat`)
+    const m = ride.markers.filter((k) => k.kind === kind)[nth]! // parkTrack.test.ts pins every beat's marker
     return { at: share(at === 'end' ? m.to : at === 'middle' ? Math.round((m.from + m.to) / 2) : m.from), second }
   })
   const rideV2: RideV2Spec = { zones, beats, drag: RIDE_V2_DEFAULTS.drag / 2 }
