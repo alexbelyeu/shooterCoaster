@@ -56,6 +56,10 @@ export const NO_RUN: MedalRun = {
 /** `id` is the saved key of a level's slot and never changes: a medal won under an older feat counts for the one that replaced it (#2463). */
 const medal = (id: string, name: string, line: string, feat: Feat): Medal => ({ id, name, line, feat })
 const setPiece = (id: string, name: string, line: string, word: string, count = 1): Medal => medal(id, name, line, { kind: 'setPiece', word, count })
+/** The world's boss beaten within `seconds` of arriving. */
+const boss = (id: string, name: string, how: string, seconds: number): Medal => medal(id, name, `${how} in ${seconds} seconds`, { kind: 'boss', seconds })
+const steady = (id: string, name: string): Medal => medal(id, name, 'Miss nothing through a Frenzy', { kind: 'frenzyClean' })
+const sharp = (id: string, name: string, how: string, percent: number): Medal => medal(id, name, `${how}, firing 30 or more`, { kind: 'accuracy', percent, minShots: 30 })
 /** The id of every world's fourth medal, its Hidden Gold (#1304). */
 export const HIDDEN_GOLD_ID = 'hiddenGold'
 /** Every world's fourth medal (#1304): its line names the world, never where on the ride the target is. */
@@ -65,62 +69,62 @@ const hiddenGold = (line: string): Medal => setPiece(HIDDEN_GOLD_ID, 'Hidden Gol
 export const LEVEL_MEDALS: Readonly<Record<string, readonly [Medal, Medal, Medal, Medal]>> = {
   level1: [
     setPiece('goldRush', 'Gold Rush', 'Pop all 3 golden balloons', 'goldenBalloon', 3),
-    medal('blimpBuster', 'Blimp Buster', 'Bring the Golden Blimp down in 12 seconds', { kind: 'boss', seconds: 12 }),
+    boss('blimpBuster', 'Blimp Buster', 'Bring the Golden Blimp down', 12),
     medal('hotStreak', 'Hot Streak', 'Chain 100 hits in a row', { kind: 'combo', count: 100 }),
     hiddenGold('Spot the gold bullseye in the park'),
   ],
   level2: [
-    medal('scorpionWrangler', 'Scorpion Wrangler', 'Beat the Giant Scorpion in 14 seconds', { kind: 'boss', seconds: 14 }),
-    medal('deadEye', 'Dead Eye', 'Hit 7 shots in 10, firing 30 or more', { kind: 'accuracy', percent: 70, minShots: 30 }),
+    boss('scorpionWrangler', 'Scorpion Wrangler', 'Beat the Giant Scorpion', 14),
+    sharp('deadEye', 'Dead Eye', 'Hit 7 shots in 10', 70),
     setPiece('sandstorm', 'Sun Catcher', 'Light the pyramid with the sun mirror', 'Let There Be Light!'),
     hiddenGold('Spot the gold bullseye in the sand'),
   ],
   level3: [
-    medal('krakenTamer', 'Kraken Tamer', 'Beat the Kraken in 14 seconds', { kind: 'boss', seconds: 14 }),
-    medal('steadyHand', 'Steady Hand', 'Miss nothing through a Frenzy', { kind: 'frenzyClean' }),
+    boss('krakenTamer', 'Kraken Tamer', 'Beat the Kraken', 14),
+    steady('steadyHand', 'Steady Hand'),
     setPiece('tidalChain', 'Whale of a Time', 'Cut the whale free of her net', 'Whale Freed!'),
     hiddenGold('Spot the gold bullseye by the sea'),
   ],
   level4: [
-    medal('yetiHunter', 'Yeti Hunter', 'Beat the Yeti in 14 seconds', { kind: 'boss', seconds: 14 }),
-    medal('coldEye', 'Cold Eye', 'Hit 3 shots in 4, firing 30 or more', { kind: 'accuracy', percent: 75, minShots: 30 }),
+    boss('yetiHunter', 'Yeti Hunter', 'Beat the Yeti', 14),
+    sharp('coldEye', 'Cold Eye', 'Hit 3 shots in 4', 75),
     setPiece('avalanche', 'Ice Breaker', 'Let the mammoth out of the ice', 'mammoth'),
     hiddenGold('Spot the gold bullseye in the snow'),
   ],
   level5: [
-    medal('titanBreaker', 'Titan Breaker', 'Beat the Magma Titan in 15 seconds', { kind: 'boss', seconds: 15 }),
-    medal('coolHead', 'Cool Head', 'Miss nothing through a Frenzy', { kind: 'frenzyClean' }),
+    boss('titanBreaker', 'Titan Breaker', 'Beat the Magma Titan', 15),
+    steady('coolHead', 'Cool Head'),
     setPiece('firestorm', 'Cork Popper', 'Shoot the cork out of the volcano', 'Uncorked!'),
     hiddenGold('Spot the gold bullseye by the lava'),
   ],
   level6: [
     medal('cleanClimb', 'Clean Climb', 'Take the V8 way round and hit no climber', { kind: 'cleanRoute' }),
-    medal('snakeCharmer', 'Snake Charmer', 'Beat Medusa in 15 seconds', { kind: 'boss', seconds: 15 }),
+    boss('snakeCharmer', 'Snake Charmer', 'Beat Medusa', 15),
     setPiece('ratRace', 'Safe Hands', 'Catch the climber who falls', 'Caught!'),
     hiddenGold('Spot the gold bullseye in the gym'),
   ],
   level7: [
-    medal('chopperDown', 'Chopper Down', 'Ground the Helicopter in 12 seconds', { kind: 'boss', seconds: 12 }),
-    medal('neonEye', 'Neon Eye', 'Hit 3 shots in 4, firing 30 or more', { kind: 'accuracy', percent: 75, minShots: 30 }),
+    boss('chopperDown', 'Chopper Down', 'Ground the Helicopter', 12),
+    sharp('neonEye', 'Neon Eye', 'Hit 3 shots in 4', 75),
     setPiece('gridlock', 'Lights Out', 'Down the spotters, then 8 of their drones', 'Blind!', 8),
     hiddenGold('Spot the gold bullseye in the city'),
   ],
   level8: [
-    medal('birdwatcher', 'Temple Raider', 'Beat the Temple Guardian in 15 seconds', { kind: 'boss', seconds: 15 }),
-    medal('stillWater', 'Still Water', 'Miss nothing through a Frenzy', { kind: 'frenzyClean' }),
+    boss('birdwatcher', 'Temple Raider', 'Beat the Temple Guardian', 15),
+    steady('stillWater', 'Still Water'),
     setPiece('canopyChain', 'Dry Spell', 'Run the falls dry', 'The Falls Run Dry!'),
     hiddenGold('Spot the gold bullseye in the ruins'),
   ],
   level9: [
-    medal('kiteCutter', 'Kite Cutter', 'Beat the Kite Fortress in 13 seconds', { kind: 'boss', seconds: 13 }),
-    medal('lookout', 'Lookout', 'Hit 7 shots in 10, firing 30 or more', { kind: 'accuracy', percent: 70, minShots: 30 }),
-    setPiece('fairWinds', 'Cast Off', 'Shoot the airship loose from her moorings', 'Cargo Away!'),
+    boss('kiteCutter', 'Kite Cutter', 'Beat the Kite Fortress', 13),
+    sharp('lookout', 'Lookout', 'Hit 7 shots in 10', 70),
+    setPiece('fairWinds', 'Cast Off', 'Shoot the airship off her moorings', 'Cargo Away!'),
     hiddenGold('Spot the gold bullseye in the clouds'),
   ],
   level10: [
     setPiece('hotHand', 'Rock Song', 'Shoot the geode and make it sing', 'The Geode Sings!'),
-    medal('sharpEye', 'Wyrm Turner', 'Beat the Mine Wyrm in 13 seconds', { kind: 'boss', seconds: 13 }),
-    medal('steadyNerve', 'Steady Nerve', 'Miss nothing through a Frenzy', { kind: 'frenzyClean' }),
+    boss('sharpEye', 'Wyrm Turner', 'Beat the Mine Wyrm', 13),
+    steady('steadyNerve', 'Steady Nerve'),
     hiddenGold('Spot the gold bullseye down the mine'),
   ],
 }
