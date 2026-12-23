@@ -4,7 +4,7 @@
  * The finales the boss check summons: Theme Park's Golden Blimp (#181), Desert's Giant Scorpion (#318),
  * Ocean's Kraken (#183), Antarctica's Yeti (#319), Inferno's Magma Titan (#320), the Climbing Gym's Medusa (#521), Neon Metropolis's Helicopter (#325), Jungle Ruins's Temple Guardian (#1180) and Sky Harbour's Kite Fortress (#1755). `minOnScreen` first-phase weak points
  * must be on screen after the boss alone has moved `settleS` s (the scorpion bursts out of the sand, the Kraken's tentacles
- * rise out of the water, the Yeti has climbed its ridge and thrown, the Titan has climbed out of the lava and opened its heart, the Helicopter has dropped in, the Guardian has torn out of the ground, the Kite Fortress has risen out of the clouds and lit its lanterns); `midSettleS` lets the last phase surface before `midShot`.
+ * rise out of the water, the Yeti has climbed its ridge and thrown, the Titan has climbed out of the lava and opened its heart, the Helicopter has dropped in, the Guardian has torn out of the ground, the Kite Fortress has risen out of the clouds and lit its first lantern); `midSettleS` lets the last phase surface before `midShot`.
  * `firstPhase`: the id prefix(es) of the first phase. `minProjectiles`: thrown things (the Yeti's snowballs) on screen
  * in <level>-boss.png, each then shot through processHit as a normal kill that leaves the boss's hp alone. `midPhases`: phases
  * between the first and the last, each cleared after `midSettleS`. `midShots`: per mid phase, null or `{ name, ids }`: once it

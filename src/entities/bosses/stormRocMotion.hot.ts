@@ -51,13 +51,17 @@ export const SWOOP: readonly CourseKey[] = [
   [2, -0.35, -0.05, 700, 0.2, -0.1, 0],
   [3.2, -0.4, 0.05, 760, 0.1, -0.2, -0.1],
 ]
-/** A carry (`ROC_CARRY`): the climb with a rock torn off the islands, the stall, the hang belly-on, then up again to let it go. */
+/**
+ * A carry (`ROC_CARRY`): the climb with a rock torn off the islands, the stall, the hang belly-on, then up again to let it go.
+ * Its height is held past the drop, as the course lags its keys (`courseTau`) and the rock needs ~0.9 s to be shot in.
+ */
 export const CARRY: readonly CourseKey[] = [
   [0, 0, 0.3, 1600, 0.1, 0, -0.5],
   [1, 0, 0.45, 1300, -0.1, 0, -0.9],
-  [2.6, 0.12, 0.12, 760, 0.3, 0.1, -0.9],
-  [3.6, -0.12, 0.15, 740, -0.3, -0.1, -0.7],
-  [4.5, 0, 0.5, 900, 0, 0, -0.3],
+  [2.4, 0.12, 0.12, 760, 0.3, 0.1, -0.9],
+  [3.2, -0.12, 0.15, 740, -0.3, -0.1, -0.7],
+  [4, 0, 0.58, 920, 0, 0, -0.65],
+  [4.6, 0, 0.58, 920, 0, 0, -0.6],
   [6, 0, 0.1, 1000, 0, 0, 0],
 ]
 
@@ -107,10 +111,10 @@ export interface Course {
   gem: number
 }
 
-/** `carryU`: seconds into its carry; `wingGem`: how far out its lanterns hang; `snap` sets the course outright. */
-export function followCourse(c: Course, m: Manoeuvre, carryU: number, wingGem: number, dt: number, snap: boolean): void {
+/** `wingGem`: how far out its lanterns hang; `snap` sets the course outright. */
+export function followCourse(c: Course, m: Manoeuvre, wingGem: number, dt: number, snap: boolean): void {
   const keys = m.move === 'hang' ? HANG : m.move === 'gust' ? GUST : m.move === 'swoop' ? SWOOP : CARRY
-  const u = m.move === 'carry' ? carryU : m.u
+  const u = m.move === 'carry' ? Math.max(0, carrySeconds(m.u)) : m.u
   let i = 0
   while (i < keys.length - 2 && keys[i + 1][0] <= u) i++
   const a = keys[i]
@@ -127,14 +131,14 @@ export function followCourse(c: Course, m: Manoeuvre, carryU: number, wingGem: n
   c.gem += ((m.move === 'hang' || m.move === 'swoop' ? wingGem * m.lantern : 0) - c.gem) * k
 }
 
-/** Its ball lightning, from its core while its sails hold steady, passing the camera `side` to one side (alternating) and `drop` below. */
+/** Its ball lightning, from its core while its sails hold steady and three at once as its lanterns shut, passing the camera `side` to one side (alternating) and `drop` below. */
 export const ROC_THROW = { every: 2.4, flightS: 2.2, side: 90, drop: 20, wobble: 26, overshoot: 0.12, pool: 6 } as const
 
 /** Its defeat: struck by its own thunder, its wing sails fold shut (`fold` radians over `foldS`) and it tumbles into the cloud sea. */
 export const ROC_FALL = { gravity: 240, tumble: 1.6, pitch: 1.1, exitSeconds: 3.5, under: 300, fold: 1.3, foldS: 0.9 } as const
 
 export interface RocPose {
-  /** Added to its anchor's height (the bob, the rise, the dive's drop). */
+  /** Added to its anchor's height (the bob and the rise). */
   dy: number
   pitch: number
   roll: number
@@ -227,16 +231,26 @@ export interface CarryState {
   n: number
 }
 
+/** Which carry it is in `sinceWings` s after both storm lanterns broke, from 0; negative before the first. */
+function carryIndex(sinceWings: number): number {
+  return Math.floor((sinceWings - ROC_CARRY.lead) / ROC_CARRY.period)
+}
+
+/** Seconds into that carry; negative before the first. */
+function carrySeconds(sinceWings: number): number {
+  const u = sinceWings - ROC_CARRY.lead
+  return u < 0 ? u : u - carryIndex(sinceWings) * ROC_CARRY.period
+}
+
 /** Its carry `sinceWings` s after both storm lanterns broke (negative before). */
 export function carryAt(out: CarryState, sinceWings: number): CarryState {
-  const { lead, grabS, holdS, period } = ROC_CARRY
-  const u = sinceWings - lead
+  const { grabS, holdS, period } = ROC_CARRY
+  const c = carrySeconds(sinceWings)
   out.stage = 'none'
   out.k = 0
   out.n = 0
-  if (sinceWings < 0 || u < 0) return out
-  out.n = Math.floor(u / period)
-  const c = u - out.n * period
+  if (c < 0) return out
+  out.n = carryIndex(sinceWings)
   if (c < grabS) {
     out.stage = 'grab'
     out.k = c / grabS

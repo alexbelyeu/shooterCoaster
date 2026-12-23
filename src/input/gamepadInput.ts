@@ -15,7 +15,8 @@
 
 import { useEffect } from 'react'
 import { useGameStore } from '@/store/useGameStore'
-import { gamepadAim, gamepadTrigger, getPointerState, pullShowstopper } from './pointerInput'
+import { gamepadAim, gamepadTrigger, getPointerState } from './pointerInput'
+import { pullShowstopper } from './showstopperTrigger'
 import { photoPad } from '@/track/photoInput'
 import { BINDABLE_PAD_BUTTONS, bindings } from './bindings'
 import {

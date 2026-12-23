@@ -44,7 +44,7 @@ function allBound(b: Bindings) {
 
 describe('defaults', () => {
   it('are the keys and buttons the game used before bindings', () => {
-    expect(DEFAULT_BINDINGS.keys).toEqual({ pause: 'Escape', mute: 's', replay: 'r', worlds: 'w' })
+    expect(DEFAULT_BINDINGS.keys).toEqual({ showstopper: ' ', pause: 'Escape', mute: 's', replay: 'r', worlds: 'w' })
     expect(DEFAULT_BINDINGS.pad).toEqual({ fire: PAD.RT, showstopper: PAD.RB, pause: PAD.START, confirm: PAD.A, back: PAD.B })
     allBound(DEFAULT_BINDINGS)
   })
@@ -59,6 +59,7 @@ describe('defaults', () => {
   it('label keys and buttons', () => {
     expect(keyLabel('Escape')).toBe('Esc')
     expect(keyLabel('s')).toBe('S')
+    expect(keyLabel(' ')).toBe('Space')
     expect(padLabel(PAD.START)).toBe('Start')
     expect(padLabel(PAD.RT)).toBe('RT')
     expect(Array.from({ length: BINDABLE_PAD_BUTTONS }, (_, i) => padLabel(i)).every(Boolean)).toBe(true)
@@ -66,8 +67,8 @@ describe('defaults', () => {
 })
 
 describe('a set saved before the Showstopper (#2353)', () => {
-  const old = (pad: object) => loadBindings(memoryStorage(JSON.stringify({ keys: { ...DEFAULT_BINDINGS.keys, mute: 'x' }, pad })))
-  it('keeps its own buttons and gives the Showstopper RB, or the next free one', () => {
+  const old = (pad: object) => loadBindings(memoryStorage(JSON.stringify({ keys: { pause: 'Escape', mute: 'x', replay: 'r', worlds: 'w' }, pad })))
+  it('keeps its own keys and buttons and gives the Showstopper Space, and RB or the next free button', () => {
     const pad = { fire: PAD.RT, pause: PAD.START, confirm: PAD.A, back: PAD.B }
     expect(old(pad)).toEqual({ keys: { ...DEFAULT_BINDINGS.keys, mute: 'x' }, pad: DEFAULT_BINDINGS.pad })
     const taken = old({ ...pad, fire: PAD.RB })
@@ -92,6 +93,14 @@ describe('bindKey', () => {
 
   it('refuses a swap that would hand Escape to another action', () => {
     expect(bindKey(DEFAULT_BINDINGS, 'pause', 's')).toBe(DEFAULT_BINDINGS)
+  })
+
+  it('moves the Showstopper off Space and back, and never hands Space to another action', () => {
+    const b = bindKey(DEFAULT_BINDINGS, 'showstopper', 'E')
+    expect(b.keys.showstopper).toBe('e')
+    expect(bindKey(b, 'showstopper', ' ')).toEqual(DEFAULT_BINDINGS)
+    expect(bindKey(b, 'mute', ' ')).toBe(b)
+    expect(bindKey(DEFAULT_BINDINGS, 'showstopper', 's')).toBe(DEFAULT_BINDINGS)
   })
 
   it('refuses the menus’ and the way out’s keys', () => {
@@ -155,6 +164,7 @@ describe('load / save', () => {
       'null',
       '{"keys":{}}',
       JSON.stringify({ keys: { ...DEFAULT_BINDINGS.keys, mute: 'r' }, pad: DEFAULT_BINDINGS.pad }),
+      JSON.stringify({ keys: { ...DEFAULT_BINDINGS.keys, showstopper: 'e', mute: ' ' }, pad: DEFAULT_BINDINGS.pad }),
       JSON.stringify({ keys: { ...DEFAULT_BINDINGS.keys, mute: 'Enter' }, pad: DEFAULT_BINDINGS.pad }),
       JSON.stringify({ keys: DEFAULT_BINDINGS.keys, pad: { ...DEFAULT_BINDINGS.pad, fire: 13 } }),
       JSON.stringify({ keys: DEFAULT_BINDINGS.keys, pad: { ...DEFAULT_BINDINGS.pad, fire: '7' } }),
