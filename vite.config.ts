@@ -78,7 +78,7 @@ function stripScrimNotesPlugin(): Plugin {
 
 /**
  * Builds throw `Error('<file>:<line>')` (the file's name without its extension) in place of the game's literal error
- * messages (scripts/errorTags.mjs, #2149), and three's logged misuse messages keep only their first words (#2353). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
+ * messages (scripts/errorTags.mjs, #2149), and three's logged and thrown misuse messages keep only their first words (#2353, #2377). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
  */
 function tagThrowsPlugin(): Plugin {
   const src = path.resolve(__dirname, 'src') + '/'
