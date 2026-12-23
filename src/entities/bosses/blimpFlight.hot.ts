@@ -18,7 +18,7 @@ export const BLIMP_HOVER = {
 
 export const BLIMP_FLOOR = {
   /** The least gap under its lowest point while it flies, units. */
-  clearance: 40,
+  clearance: 41,
   /** Its hover keeps the lowest point this high before the weave dips it, so the weave seldom meets the floor. */
   air: BLIMP_WEAVE.up + 70,
   /** It also clears the ground this many seconds along its way, so it climbs before a rise rather than into it. */

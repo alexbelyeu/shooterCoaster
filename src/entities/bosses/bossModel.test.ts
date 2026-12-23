@@ -163,14 +163,14 @@ describe('bossSpecs', () => {
     expect(applyHit(setRetracted(createBossState(spec), 'core', true), 'a').retracted.has('core')).toBe(true)
   })
 
-  it('the Golden Blimp: 5 golden balloons of 3 hits, then two 7-hit gas cells and a 6-hit gondola (#1059, #1426)', () => {
+  it('the Golden Blimp: 5 golden balloons of 3 hits, then gas cells of 8 and 5 hits and a 3-hit gondola (#1059, #1426, #2359)', () => {
     const s = createBossState(GOLDEN_BLIMP)
     expect(ids(s)).toEqual(['balloon-0', 'balloon-1', 'balloon-2', 'balloon-3', 'balloon-4'])
     expect(exposedWeakPoints(s).map((w) => w.hp)).toEqual([3, 3, 3, 3, 3])
     let t = s
     for (const w of exposedWeakPoints(s)) t = hitAll(t, w.id, w.hp)
     expect(ids(t)).toEqual(['cell-0', 'cell-1', 'gondola'])
-    expect(exposedWeakPoints(t).map((w) => w.hp)).toEqual([8, 8, 6])
+    expect(exposedWeakPoints(t).map((w) => w.hp)).toEqual([8, 5, 3])
     for (const w of exposedWeakPoints(t)) t = hitAll(t, w.id, w.hp)
     expect(isDefeated(t)).toBe(true)
   })

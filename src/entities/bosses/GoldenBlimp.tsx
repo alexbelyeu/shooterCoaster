@@ -33,15 +33,14 @@ const CRASH_BURST = scaleDeathStyle(BOSS_DEFEAT_DEATH_STYLE, 0.6)
 const PROP_SPIN = 14
 const { hullX, hullRx, hullR } = BLIMP_LAYOUT
 const DUST_AT = [hullX - hullRx * 0.6, hullX, hullX + hullRx * 0.6] as const
+/** Where the two gas cells start in `BossState.hp` and the spec's weak points: after the balloons. */
+const CELLS_AT = BLIMP_LAYOUT.balloons.length
 /**
  * Shown as its line comes down to the car (`BLIMP_TOW.shows`), the gondola only once it has it (`waitsForTow`), so phase 1
  * can't be beaten before the tow. The gondola is not in it: its hatch decides its retraction, and two calls a frame
  * disagreeing would commit a React render on every frame.
  */
-const TOW_POINTS = GOLDEN_BLIMP.weakPoints.filter((w) => w.phase === 1 && w.id !== 'gondola').map((w) => w.id)
-
-/** Where the two gas cells start in `BossState.hp`: after the balloons. */
-const CELLS_AT = BLIMP_LAYOUT.balloons.length
+const TOW_POINTS = GOLDEN_BLIMP.weakPoints.slice(CELLS_AT, CELLS_AT + 2).map((w) => w.id)
 
 const _fwd = new THREE.Vector3()
 const _anchor = new THREE.Vector3()

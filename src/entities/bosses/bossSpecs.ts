@@ -32,9 +32,7 @@ export const BLIMP_LAYOUT = {
 export function blimpHullRadius(x: number): number {
   const { hullX, hullRx, hullR } = BLIMP_LAYOUT
   const u = (x - hullX) / hullRx
-  if (Math.abs(u) >= 1) return 0
-  const round = 1 - u * u
-  return hullR * (u >= 0 ? Math.sqrt(round) : round ** 0.75)
+  return hullR * Math.max(0, 1 - u * u) ** (u >= 0 ? 0.5 : 0.75)
 }
 
 /** 5× a balloon, like EnemySpawner's bonus golden balloons. */
