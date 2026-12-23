@@ -250,7 +250,7 @@ export const STORM_ROC: BossSpec = {
   weakPoints: [
     { id: 'wing-gem-r', radius: 55, offset: [...ROC_LAYOUT.wingGem], hp: 4, score: 60, phase: 0 },
     { id: 'wing-gem-l', radius: 55, offset: [-ROC_LAYOUT.wingGem[0], ROC_LAYOUT.wingGem[1], ROC_LAYOUT.wingGem[2]], hp: 4, score: 60, phase: 0 },
-    { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 14, score: 0, phase: 1 },
+    { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 11, score: 0, phase: 1 },
   ],
   projectiles: { score: ROC_BOLT.score, max: ROC_BOLT.max },
   endsRun: true,
