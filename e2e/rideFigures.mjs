@@ -13,6 +13,8 @@ export function bossAimSample(exposed) {
   return { bossOpen: open.map((e) => e.id).join(','), bossCentre: off.length ? Math.min(1, ...off) : null }
 }
 
+const stillCell = (still) => (still ? `${still.seconds.toFixed(1)} s` : 'none')
+
 const COLUMNS = [
   ['nothing shootable', (r) => `${(r.noTargetShare * 100).toFixed(0)}%`],
   ['longest gap', (r) => `${r.longestGapSeconds.toFixed(1)} s`],
@@ -21,15 +23,23 @@ const COLUMNS = [
   ['chain losses', (r) => `${r.chainLosses.length}`],
 ]
 
+/** The review's own (#2418), left out of a table no run of which measured them (the nightly's phone report). */
+const STILL_COLUMNS = [
+  ['same picture', (r) => stillCell(r.still.ride)],
+  ['in the fight', (r) => stillCell(r.still.fight)],
+  ['fight with ≤1 target', (r) => (r.still.fightThinShare === null ? 'no fight' : `${(r.still.fightThinShare * 100).toFixed(0)}%`)],
+]
+
 /**
  * A row a level; a cell holds each of its `runs`' figure, ` / ` between, `-` for a run not made.
- * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought) and `chainLosses`.
- * @param {{ level: string, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[] } | null)[] }[]} rows
+ * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought), `chainLosses` and, from a review, `still` (`stillMetrics`).
+ * @param {{ level: string, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[], still?: { ride: { seconds: number } | null, fight: { seconds: number } | null, fightThinShare: number | null } } | null)[] }[]} rows
  */
 export function figuresTable(rows) {
+  const columns = rows.some(({ runs }) => runs.some((r) => r?.still)) ? [...COLUMNS, ...STILL_COLUMNS] : COLUMNS
   const cells = [
-    ['level', ...COLUMNS.map(([name]) => name)],
-    ...rows.map(({ level, runs }) => [level, ...COLUMNS.map(([, figure]) => runs.map((r) => (r ? figure(r) : '-')).join(' / '))]),
+    ['level', ...columns.map(([name]) => name)],
+    ...rows.map(({ level, runs }) => [level, ...columns.map(([, figure]) => runs.map((r) => (r ? figure(r) : '-')).join(' / '))]),
   ]
   const widths = cells[0].map((_, i) => Math.max(...cells.map((row) => row[i].length)))
   return cells.map((row) => row.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd()).join('\n')
