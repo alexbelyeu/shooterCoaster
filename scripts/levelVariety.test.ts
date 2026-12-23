@@ -114,7 +114,7 @@ describe('levelVariety: docs/LEVEL-KIT.md "Variety table"', () => {
   })
 
   it('fails a level that loses its only own behaviour to another level', () => {
-    const copied = parseVariety(withCell(doc, 'level9', ENEMIES, 'dodges, flutters, startles-roost, formation-v'))
-    expect(compareOwnToBaseline(withoutOwnBehaviour(copied.rows), baseline).added).toEqual(['Enemy behaviours: no own: level10'])
+    const copied = parseVariety(withCell(doc, 'level9', ENEMIES, 'dodges, flutters, repairs-others, formation-v'))
+    expect(compareOwnToBaseline(withoutOwnBehaviour(copied.rows), baseline).added).toEqual(['Enemy behaviours: no own: level7'])
   })
 })
