@@ -1,2 +1,0 @@
-- `src/levels/environments/`: level 3's camelback (19–26 s) is a slow chain climb, its start a storyboard beat (`biomes/ocean/oceanTrack.ts`), so the car is low as the Rogue Wave rolls in. The wave stands `ROGUE_WAVE.tower` times its height under the rails until `crestPeak` (`biomes/ocean/rogueWave.hot.ts`) breaks its middle open for the car (`rogueWave.test.ts`).
-- `src/levels/environments/`: the sunken city (`SUNKEN_CITY_POSITION`, `SunkenCity.tsx`) stands past the ride's south-west corner, its `TOWERS` out of the sea dead ahead up the camelback.

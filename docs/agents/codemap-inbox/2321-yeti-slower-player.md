@@ -1,3 +1,0 @@
-- `src/entities/bosses/`: the Yeti's fists are shut (`retract`) until `yetiMotion.hot.ts` `YETI_RISE.openS`, so the combo clock holds until they can be shot over the ridge; fists 9 hp, chest 10, so a player at 2 hits a second beats it (#2321, `yetiMotion.test.ts`).
-- `src/entities/enemies/`: a brute's snowman that lands once the Yeti's tell holds the throws (`THROWING.held`) smears the view without breaking the chain (`Snowman.tsx`, #2321).
-- `src/levels/LevelRegistry.ts`: level 4's boss fight has one wave of four skuas (`YETI_SKUAS_AT`), not three; its `maxScore` is 3400 (#2321).

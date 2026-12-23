@@ -1,1 +1,0 @@
-- `src/entities/bosses/`: the Mine Wyrm's tell emits `COLONY_FLEES` (`wyrmMotion.hot.ts`, a `WaveRelease` at its first grit), which releases level 10's flock of fleeing bats (`releasedBy: 'wyrm:stirs'`, due from 36 s, #2290); `LevelRegistry.test.ts` pins the event and its `LULL` lists the levels with waves in the lull before the boss.
