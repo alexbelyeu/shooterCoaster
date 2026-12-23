@@ -18,7 +18,8 @@ From the sheet and `review.json` (57 s ridden, 7% with nothing shootable, boss d
 - **0–3 s, the station.** Two scorpions in reach, seven more too small to shoot. A walk-on of enemies on sand, as level
   1's balloons are a walk-on over grass. Nothing says desert but the colour.
 - **3–11 s, the lift hill.** Crow Vs against the sky, well paced (5–6 targets), but it is level 1's lift with crows for
-  balloons: a chain up, birds in formation ahead.
+  balloons: a chain up, birds in formation ahead. Since #2415 it climbs an avenue of broken colossi, crows
+  bursting off their heads (`level2-first-lift-before-after.jpg`).
 - **11–17 s, the drop and the tomb.** The best idea in the level and its emptiest stretch: 0.7 targets on average at
   14–16 s, frames nearly black except two torches. It is the same torchlit passage with glyphs that level 8's temple has
   (`TemplePassage.tsx`), and the scorpions on its floor are only seen in the muzzle flash.

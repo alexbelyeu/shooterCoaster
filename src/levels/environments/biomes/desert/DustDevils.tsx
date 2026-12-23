@@ -62,9 +62,7 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
       foot: { x: 0, z: 0 },
       matrix: new THREE.Matrix4(),
       position: new THREE.Vector3(),
-      quaternion: new THREE.Quaternion(),
       scale: new THREE.Vector3(),
-      up: new THREE.Vector3(0, 1, 0),
     }),
     [],
   )
@@ -75,7 +73,7 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
     const mesh = meshRef.current
     if (!mesh) return
     const t = sceneSeconds(clock.elapsedTime)
-    const { foot, matrix, position, quaternion, scale, up } = tmp
+    const { foot, matrix, position, scale } = tmp
     for (let d = 0; d < devils.length; d++) {
       const devil = devils[d]
       dustDevilCenter(devil, t, foot)
@@ -94,9 +92,7 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
         )
         const r = devil.radius * (0.2 + 0.8 * Math.pow(u, 1.3)) * (1 + 0.08 * Math.sin(t * 2.3 + k))
         scale.set(r, segment * 1.3, r)
-        quaternion.setFromAxisAngle(up, devil.spin * t + k * 0.5)
-        matrix.compose(position, quaternion, scale)
-        mesh.setMatrixAt(d * RINGS + k, matrix)
+        mesh.setMatrixAt(d * RINGS + k, matrix.makeRotationY(devil.spin * t + k * 0.5).scale(scale).setPosition(position))
       }
     }
     mesh.instanceMatrix.needsUpdate = true
