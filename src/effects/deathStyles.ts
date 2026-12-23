@@ -132,8 +132,8 @@ export function flashIntensity(age: number, peak: number): number {
   return left > 0 ? peak * left * left : 0
 }
 
-/** The widest an unlit burst piece's side is drawn, as a share of the frame's longer side: a cube's corners then span 6%. */
-export const NEAR_PIECE_SHARE = 0.035
+/** The widest an unlit burst piece's side is drawn, as a share of the frame's longer side: a tilted one spans about 6% at the frame's edge, where perspective stretches it. */
+export const NEAR_PIECE_SHARE = 0.029
 
 /** The largest an unlit piece may be `depth` in front of the camera; `zoom` is the smaller focal term of its projection matrix. */
 export function nearSizeCap(depth: number, zoom: number): number {

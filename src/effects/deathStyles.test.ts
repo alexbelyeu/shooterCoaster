@@ -257,9 +257,9 @@ describe('nearSizeCap (#2465)', () => {
   const down = 1 / Math.tan((75 / 2) * (Math.PI / 180))
   const across = down / (16 / 9)
 
-  it.each([5, 40, 300])('draws a cube at most ~6%% of the frame wide, corner to corner, %d units off', (depth) => {
+  it.each([5, 40, 300])('draws a cube at most 5.1%% of the frame wide mid-frame, corner to corner, %d units off', (depth) => {
     const cornerToCorner = Math.sqrt(3) * nearSizeCap(depth, across)
-    expect((cornerToCorner * across) / (2 * depth)).toBeLessThanOrEqual(0.061)
+    expect((cornerToCorner * across) / (2 * depth)).toBeLessThanOrEqual(0.051)
   })
 
   it('draws nothing at the lens or behind it', () => {
