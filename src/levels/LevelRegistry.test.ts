@@ -1,3 +1,4 @@
+import { TITAN_THROWS } from '@/entities/bosses/titanMotion.hot'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
@@ -110,7 +111,7 @@ describe('LevelRegistry', () => {
       ['level2', 'giantScorpion', 3780],
       ['level3', 'kraken', 4958],
       ['level4', 'yeti', 3400],
-      ['level5', 'magmaTitan', 3824],
+      ['level5', 'magmaTitan', 4184],
       ['level6', 'medusa', 3950],
       ['level7', 'helicopter', 3985],
       ['level8', 'templeGuardian', 3755],
@@ -157,6 +158,13 @@ describe('LevelRegistry', () => {
         if (ENEMY_PLACEMENT[w.type].surface === 'wall') expect(w.formation ?? 'scatter', `${level.id} ${w.type}`).toBe('scatter')
       }
     }
+  })
+
+  it('the Magma Titan throws his own company: embers on the pound, embers and drakes from the dive on (#2423)', () => {
+    const level5 = getLevelConfig('level5')!
+    const thrown = level5.enemies.filter((w) => inFight(level5, w)).map((w) => [w.type, w.releasedBy])
+    const { pound, dive } = TITAN_THROWS
+    expect(thrown).toEqual([['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', dive], ['infernalDrake', dive]])
   })
 
   it('only formation waves are drawn at a scale, and only the Medusa stare pests (#1904)', () => {

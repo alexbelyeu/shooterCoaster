@@ -13,6 +13,17 @@ export const TITAN_BEAT = {
   rampS: 0.3,
 } as const
 
+/**
+ * The bus events that throw company out of him (#2423), the `releasedBy` of level 5's fight waves: each pound of his fists,
+ * and every frame from his dive on. `LevelRegistry` (startup JS) names them as strings; a test pins them to these.
+ */
+export const TITAN_THROWS = {
+  pound: 'titan:pound',
+  dive: 'titan:dive',
+  /** Quicker than a formation's own entry: the first ember is there to shoot 0.5 s into the dive, while he is under the lava. */
+  diveExtra: -0.7,
+} as const
+
 export const TITAN_RISE = {
   /** More than its ~1400 height: it climbs out of the lava from below. */
   depth: 1500,

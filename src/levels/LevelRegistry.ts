@@ -189,6 +189,14 @@ const STARE_WAVES = [
   { type: 'dustBunny', count: STARE_DUST, formation: 'line', formationOrigin: { ahead: 500, side: 0, up: -50 }, releasedBy: STONE_GAZE.event, scale: 1.6, formationSpread: 1.8 },
 ] satisfies PacedWave[]
 
+/**
+ * The Magma Titan's company (#2423), thrown out of him (`TITAN_THROWS`): his pounding fists throw embers that land once the heart
+ * they bare is shot, his dive a few more to shoot while he is under the lava, and the surge two pairs of drakes circling over its
+ * crest just beyond him: a shot goes to what is nearest, so embers take hits off him and drakes mostly don't.
+ */
+const TITAN_EMBERS = { type: 'emberWisp', formation: 'ring', formationSpread: 1.5, formationOrigin: { ahead: 650, side: 0, up: 130 } } as const
+const TITAN_DRAKES = { type: 'infernalDrake', count: 2, formation: 'line', formationSpread: 6, formationOrigin: { ahead: 1350, side: 0, up: 450 }, releasedBy: 'titan:dive' } as const
+
 const LEVELS: LevelConfig[] = [
   {
     id: 'level1',
@@ -437,12 +445,12 @@ const LEVELS: LevelConfig[] = [
     description: "Pop the volcano's cork, then ride backwards",
     order: 5,
     biome: 'volcanic',
-    // 3024 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 3704, + "Uncorked!" (the volcano's plug, #1379) = 3824
-    maxScore: 107 * 12 + 20 * 18 + 24 * 35 + 9 * 60 + 3 * 60 + UNCORKED.score + 500,
+    // 3384 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4064, + "Uncorked!" (the volcano's plug, #1379) = 4184
+    maxScore: 117 * 12 + 20 * 18 + 24 * 35 + 13 * 60 + 3 * 60 + UNCORKED.score + 500,
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
-    ...paceLevel({
+    ...withWavesAt(withWavesAt(withWavesAt(paceLevel({
       waves: [
         // A wave to each stretch of the storyboard (weights in seconds of the 45 s wave span), so no element rides empty
         // (#937): the tube, up the lift, its top at the volcano's flank, the drop tower, out of the cone, the camelbacks,
@@ -493,7 +501,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 6, formation: 'ring', formationSpread: 6, formationOrigin: TELL_EMBERS, weight: 11.8 },
       ],
       boss: 'magmaTitan',
-    }),
+    }), [41], { ...TITAN_EMBERS, count: 7, releasedBy: 'titan:pound' }), [41], { ...TITAN_EMBERS, count: 3, releasedBy: 'titan:dive' }), [41, 49], TITAN_DRAKES),
     // The crater's lava bombs (#1377), each into the thickest knot of enemies ahead: two up the lift among the ember spirals, six
     // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
     // Two are the drakes' (#1387), the 27 and 29 s bombs, each flung short of the rails unless the rider shoots it first, and
