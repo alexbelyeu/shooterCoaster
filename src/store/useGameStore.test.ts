@@ -695,11 +695,21 @@ describe('saveScore', () => {
     expect(store().savedScores.level1).toMatchObject({ score: 500, bestCombo: 3 })
   })
 
+  it('opens the ending over the level select, seen from then on and kept in the save', () => {
+    store().setEnding('opening')
+    expect(store()).toMatchObject({ phase: 'levelSelect', ending: 'opening', endingSeen: true })
+    store().setEnding(null)
+    expect(store()).toMatchObject({ phase: 'levelSelect', ending: null, endingSeen: true })
+    expect(JSON.parse(memoryStorage.getItem('shootercoaster-scores')!).state.endingSeen).toBe(true)
+    store().clearLocalData()
+    expect(store().endingSeen).toBe(false)
+  })
+
   it('persists only saved scores and medals, leaderboards, initials, the daily record, the last level and the Boss Rush best (not score, combo or phase)', () => {
     store().addScore(42)
     store().saveScore(entry('level1', 500, 1))
     const persisted = JSON.parse(memoryStorage.getItem('shootercoaster-scores')!)
-    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'lastLevel', 'bossRushBest', 'bossRushUnlocked', 'grandTourUnlocked', 'grandTourBest'])
+    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'lastLevel', 'bossRushBest', 'bossRushUnlocked', 'grandTourUnlocked', 'grandTourBest', 'endingSeen'])
     expect(persisted.state.savedScores.level1.score).toBe(500)
   })
 })

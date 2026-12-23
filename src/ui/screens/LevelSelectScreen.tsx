@@ -13,6 +13,8 @@ import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { prepareSfx, sfx } from '@/audio/sfx'
 import { e2eLevelSelect, isE2E } from '@/testing/e2eState'
 import { keepStills } from '@/sw/worldStills'
+import { loadLevelScene } from '@/canvas/loadLevelScene'
+import EndingScreen from './EndingScreen'
 import LevelPostcard from './LevelPostcard'
 import { buildPrizeShelf, shelfLine, type PrizeShelf } from './prizeShelf'
 import {
@@ -67,10 +69,17 @@ function useUtcDayKey(): string {
   return key
 }
 
+/** The level select, or the campaign's ending over it (#2464), which closes onto it. */
 export default function LevelSelectScreen() {
+  const ending = useGameStore((s) => s.ending !== null)
+  return ending ? <EndingScreen /> : <LevelWall />
+}
+
+function LevelWall() {
   const startRun = useGameStore((s) => s.startRun)
   const startMode = useGameStore((s) => s.startMode)
   const setPhase = useGameStore((s) => s.setPhase)
+  const endingSeen = useGameStore((s) => s.endingSeen)
   const savedScores = useGameStore((s) => s.savedScores)
   const leaderboards = useGameStore((s) => s.leaderboards)
   const savedMedals = useGameStore((s) => s.savedMedals)
@@ -222,6 +231,12 @@ export default function LevelSelectScreen() {
           <FairStar earned /> {total.earned} / {total.max}
         </p>
         <PrizeShelfRow shelf={shelf} />
+        {endingSeen && (
+          // Only once the level core is in: the night park is drawn from it.
+          <button className="fair-plate level-select-ending" disabled={!!launching} onClick={() => void loadLevelScene().then(() => useGameStore.getState().setEnding('opening'), () => {})}>
+            See the Ending
+          </button>
+        )}
       </header>
 
       {/* The focused ride's medals (#978) on one prize ticket over the grid, where no card is (#1057); a phone hangs each under its board. */}

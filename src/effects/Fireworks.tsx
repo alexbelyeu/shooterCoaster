@@ -292,7 +292,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     const points = pointsRef.current
     if (!points) return
     const { phase, timeScale } = useGameStore.getState()
-    const live = phase === 'playing' || phase === 'paused' || phase === 'results'
+    const live = phase === 'playing' || phase === 'paused' || phase === 'results' || phase === 'levelSelect' // the ending's show (#2464)
     if (!live) {
       sim.pending = 0
       sim.showCount = 0
@@ -306,7 +306,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     }
     if (sim.showCount > 0) show(camera)
 
-    const dt = phase === 'playing' ? feedbackSeconds(delta) * timeScale : phase === 'results' ? delta : 0
+    const dt = phase === 'playing' ? feedbackSeconds(delta) * timeScale : phase === 'paused' ? 0 : delta
     const held = isFeedbackHeld()
     const holdAt = FLIGHT_S + HOLD_BURST_AGE_S
     const state = material.uniforms.uState.value as THREE.Vector4[]

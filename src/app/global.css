@@ -1206,6 +1206,12 @@ canvas {
   padding-inline: 1.1rem;
 }
 
+.level-select-ending {
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding-inline: 1.1rem;
+}
+
 /* The stars won so far, on a small plate. */
 .level-select-total {
   justify-self: end;
@@ -4302,6 +4308,11 @@ span:is(.fair-board-shadow, .fair-board) {
     gap: 0 1.25rem;
   }
 
+  .level-select-ending {
+    grid-column: 5;
+    grid-row: 1;
+  }
+
   .prize-shelf {
     grid-column: 3;
     grid-row: 1;
@@ -4337,4 +4348,158 @@ span:is(.fair-board-shadow, .fair-board) {
   .prize-hook[data-spare] {
     display: block;
   }
+}
+
+/* The campaign's ending (#2464), over the title park at night: tar until the night has drawn, then the park shows. */
+.ending {
+  touch-action: pan-y;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  overflow: hidden auto;
+  padding: calc(8vh + env(safe-area-inset-top)) 1rem calc(1.5rem + env(safe-area-inset-bottom));
+  font-family: 'Big Shoulders', sans-serif;
+  color: var(--fair-cream);
+  background: var(--fair-tar);
+  transition: background-color 0.8s ease-out;
+}
+
+.ending[data-open='true'] {
+  background: transparent;
+}
+
+.ending[data-open='false'] > * {
+  visibility: hidden;
+}
+
+.ending-goodnight {
+  text-align: center;
+}
+
+.ending h2 {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 4rem);
+}
+
+.ending-goodnight p {
+  max-width: 24ch;
+  margin: 1rem auto 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* The worlds' postcards on one string, pulled past from right to left. */
+.ending-worlds {
+  --card: 230px;
+  --gap: 28px;
+  align-self: flex-start;
+  display: flex;
+  gap: var(--gap);
+  margin: auto 0;
+  padding: 0;
+  list-style: none;
+  animation: ending-pass var(--pass) linear both;
+}
+
+@keyframes ending-pass {
+  from {
+    transform: translateX(60vw);
+  }
+
+  to {
+    transform: translateX(calc(40vw - var(--worlds) * (var(--card) + var(--gap))));
+  }
+}
+
+.ending-worlds li {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  width: var(--card);
+}
+
+.ending-worlds .level-postcard {
+  width: 100%;
+  border-radius: 4px;
+  box-shadow: 5px 6px 0 var(--fair-tar);
+}
+
+.ending-worlds .level-plate {
+  position: relative;
+}
+
+.ending-best {
+  padding: 0.25rem 0.6rem 0.15rem;
+  border-radius: 5px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--fair-oxblood-deep);
+}
+
+.ending-board {
+  padding: 1.75rem 1.5rem 1.5rem;
+  text-align: center;
+}
+
+.ending-board h2 {
+  font-size: 2.2rem;
+}
+
+.ending-total {
+  margin: 0.9rem 0 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.ending-left {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.ending-levels {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  min-width: 9rem;
+}
+
+/* The still page: everything at once, the postcards on a wall. */
+.ending[data-page='still'] {
+  justify-content: flex-start;
+}
+
+.ending[data-page='still'] .ending-worlds {
+  --card: 150px;
+  --gap: 14px;
+  align-self: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 860px;
+  margin: 0;
+  animation: none;
+}
+
+.ending[data-page='still'] .level-plate {
+  font-size: 0.95rem;
+}
+
+.ending[data-page='still'] .fair-stars svg {
+  width: 24px;
+  height: 24px;
 }
