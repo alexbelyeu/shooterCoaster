@@ -78,20 +78,19 @@ function drawCard(canvas: HTMLCanvasElement, score: number): void {
   g.fillText('NEON 7 NEWS', 128, 92)
   // The lower third: LIVE in its red box, the station, the rider's score
   const y = face + 4
+  const mid = face + strip / 2 + 1
   g.fillStyle = FAIR.vermilion
   g.fillRect(6, y, 44, strip - 8)
   g.fillStyle = FAIR.tar
   g.fillRect(50, y, width - 56, strip - 8)
   g.fillStyle = FAIR.cream
-  g.textBaseline = 'middle'
-  g.textAlign = 'center'
   g.font = `800 17px ${FONT.body}`
-  g.fillText('LIVE', 28, y + (strip - 8) / 2 + 1)
+  g.fillText('LIVE', 28, mid)
   g.textAlign = 'left'
-  g.fillText('NEON 7 NEWS', 58, y + (strip - 8) / 2 + 1)
+  g.fillText('NEON 7 NEWS', 58, mid)
   g.textAlign = 'right'
   g.font = `400 15px ${FONT.display}`
-  g.fillText(score.toLocaleString('en-US'), width - 12, y + (strip - 8) / 2 + 1)
+  g.fillText(score.toLocaleString('en-US'), width - 12, mid)
 }
 
 /** The picture (the feed, static or the still card) under the lower third; scanlines; lit like a screen, no fog; its back dark. */
@@ -147,7 +146,6 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     const target = new THREE.WebGLRenderTarget(FEED_SIZE.width, FEED_SIZE.height, {
       type: like?.texture.type ?? THREE.HalfFloatType,
       format: like?.texture.format,
-      depthBuffer: true,
       stencilBuffer: like?.stencilBuffer ?? false,
       samples: like?.samples ?? 0,
     })
@@ -229,9 +227,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     }
     eventBus.on('enemy:hit', onHit)
     if (isE2E) {
-      e2eBigScreen.read = () => ({
-        droneId: run.feed.droneId, mode: run.mode, inView: run.inView, renders: run.renders, cuts: run.feed.cuts, kills: run.feed.kills,
-      })
+      e2eBigScreen.read = () => ({ ...run.feed, mode: run.mode, inView: run.inView, renders: run.renders })
     }
     return () => {
       eventBus.off('enemy:hit', onHit)
@@ -261,8 +257,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
     carFrame.position.set(track.x[i], track.y[i], track.z[i])
     carFrame.forward.set(track.x[b] - track.x[a], track.y[b] - track.y[a], track.z[b] - track.z[a]).normalize()
     const ups = track.ups
-    if (ups) run.up.set(ups.x[i], ups.y[i], ups.z[i])
-    else run.up.set(0, 1, 0)
+    run.up.set(ups?.x[i] ?? 0, ups?.y[i] ?? 1, ups?.z[i] ?? 0)
 
     let count = 0
     const targets = getCollisionTargets()

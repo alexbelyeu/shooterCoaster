@@ -1,11 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { type ThemeParkLayout, paletteColors } from './parkSpec'
 import StaticInstances from '../../shared/StaticInstances'
+import { setLampGlow } from '../../shared/lampGlow'
 import { useDispose } from '../../shared/useDispose'
 
-/** The park's tents and flag poles, four draw calls; the title park shares them (#493), sized by each placement's `scale`. */
-export default function TentsAndFlags({ layout }: { layout: Pick<ThemeParkLayout, 'tents' | 'flagPoles'> }) {
+/** The park's tents and flag poles, four draw calls; the title park shares them (#493), sized by each placement's `scale`. `lampGlow` lights the tents from inside. */
+export default function TentsAndFlags({ layout, lampGlow = 0 }: { layout: Pick<ThemeParkLayout, 'tents' | 'flagPoles'>; lampGlow?: number }) {
   const { tents, flagPoles } = layout
   const assets = useMemo(
     () => ({
@@ -21,6 +22,7 @@ export default function TentsAndFlags({ layout }: { layout: Pick<ThemeParkLayout
     [],
   )
   useDispose(assets)
+  useEffect(() => setLampGlow(assets.white, 0.35 * lampGlow), [assets, lampGlow])
 
   const tentColors = useMemo(() => paletteColors(tents.map((t) => t.color)), [tents])
   const flagColors = useMemo(() => paletteColors(flagPoles.map((f) => f.color)), [flagPoles])
