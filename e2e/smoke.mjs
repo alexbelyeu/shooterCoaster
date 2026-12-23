@@ -716,6 +716,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const end = await getStats(page)
   const results = resultsScreen ? await resultsScreenProblems(page, id, end, { share }) : { problems: [], screen: null }
   problems.push(...results.problems)
+  // The board is the same on every level: once is enough.
+  if (resultsScreen && resultsShown && id === 'level1') problems.push(...(await entryRowProblems(page)))
   if (results.screen && resultsShown) results.screen.revealMs = revealMs
   if (seededRank !== null) {
     const entry = await leaderboardEntryProblems(page, id, seededRank, online, Math.round(end.score))
@@ -1470,7 +1472,7 @@ async function entryRowProblems(page) {
   for (const [width, height] of ENTRY_VIEWPORTS) {
     await page.setViewportSize({ width, height })
     const boxes = await page.evaluate(() => {
-      const row = document.querySelector('.results-board li.is-new')
+      const row = document.querySelector('.results-board[data-editing] li.is-new')
       const text = row?.querySelector('.results-board-score')?.firstChild
       if (!text) return null
       const score = text.data
@@ -1534,7 +1536,6 @@ async function leaderboardEntryProblems(page, id, rank, online, score) {
   if (opened.rows !== 10) problems.push(`leaderboard shows ${opened.rows} rows, expected 10`)
   if (!opened.editing) problems.push('leaderboard: no initials entry on a placing run')
   if (opened.initials !== 'AAA') problems.push(`initials entry starts at "${opened.initials}", expected the last used (AAA)`)
-  problems.push(...(await entryRowProblems(page)))
   await page.keyboard.press(INITIALS_KEYS[0])
   const cycled = await initialsShown('BAA')
   if (!cycled) problems.push('ArrowUp did not cycle the first letter')

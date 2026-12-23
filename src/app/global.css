@@ -2427,8 +2427,6 @@ canvas {
 }
 
 .fair-board.results-board {
-  /* it opens for initials scrolled into view: its OK clear of the sound button */
-  scroll-margin-bottom: 4.5rem;
   padding: 1.35rem 1.25rem 1.3rem;
 }
 

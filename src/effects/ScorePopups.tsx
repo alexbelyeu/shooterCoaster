@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import Animated from '@/ui/Animated'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
@@ -64,37 +64,36 @@ function popupClass(popup: ScorePopup): string {
 export default function ScorePopups() {
   const [popups, setPopups] = useState<ScorePopup[]>([])
   const reducedMotion = usePrefersReducedMotion()
-  const pendingRef = useRef<PendingPopup[]>([])
-  const timeoutIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
-
-  const handleKill = useCallback((data: unknown) => {
-    const popup = data as ScorePopupEvent
-    const id = nextId++
-    // Schedule removal (re-armed while a test holds feedback)
-    const remove = () => {
-      if (isFeedbackHeld()) timeoutIdsRef.current.push(setTimeout(remove, POPUP_MS))
-      else setPopups((prev) => prev.filter((p) => p.id !== id))
-    }
-    timeoutIdsRef.current.push(setTimeout(remove, popup.label ? LABELLED_POPUP_MS : POPUP_MS))
-
-    // Batch: the first popup pending flushes them all in one microtask
-    if (pendingRef.current.push({ ...popup, id, held: isFeedbackHeld() }) === 1) {
-      queueMicrotask(() => {
-        const boards = document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss')
-        const batch = pendingRef.current.map((p) => ({ ...p, ...popupClimb(p, innerWidth, boards) }))
-        pendingRef.current = []
-        setPopups((prev) => capPopups([...prev, ...batch]))
-      })
-    }
-  }, [])
 
   useEffect(() => {
-    eventBus.on('score-popup:screen', handleKill)
-    return () => {
-      for (const timeoutId of timeoutIdsRef.current) clearTimeout(timeoutId)
-      eventBus.off('score-popup:screen', handleKill)
+    const timeouts: ReturnType<typeof setTimeout>[] = []
+    let pending: PendingPopup[] = []
+    const onPopup = (data: unknown) => {
+      const popup = data as ScorePopupEvent
+      const id = nextId++
+      // Schedule removal (re-armed while a test holds feedback)
+      const remove = () => {
+        if (isFeedbackHeld()) timeouts.push(setTimeout(remove, POPUP_MS))
+        else setPopups((prev) => prev.filter((p) => p.id !== id))
+      }
+      timeouts.push(setTimeout(remove, popup.label ? LABELLED_POPUP_MS : POPUP_MS))
+
+      // Batch: the first popup pending flushes them all in one microtask
+      if (pending.push({ ...popup, id, held: isFeedbackHeld() }) === 1) {
+        queueMicrotask(() => {
+          const boards = document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss')
+          const batch = pending.map((p) => ({ ...p, ...popupClimb(p, innerWidth, boards) }))
+          pending = []
+          setPopups((prev) => capPopups([...prev, ...batch]))
+        })
+      }
     }
-  }, [handleKill])
+    eventBus.on('score-popup:screen', onPopup)
+    return () => {
+      for (const timeoutId of timeouts) clearTimeout(timeoutId)
+      eventBus.off('score-popup:screen', onPopup)
+    }
+  }, [])
 
   return (
     <div className="score-popups-container">
