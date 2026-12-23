@@ -73,6 +73,11 @@ describe('ciPlan', () => {
     expect(smoke).toContain('fromJSON(needs.changes.outputs.smoke')
   })
 
+  it("ci.yml lets main's run finish when another merge lands, so a busy night still tests main", () => {
+    const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
+    expect(ci).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}")
+  })
+
   it('ci.yml closes a red-main issue only from a green run on main\'s current head, and reports to the same issues it closes (#1141)', () => {
     const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')
     const step = (name: string) => ci.split(/\n {6}- name: /).find((b) => b.startsWith(name))!
