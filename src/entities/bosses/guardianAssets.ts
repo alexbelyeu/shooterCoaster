@@ -75,7 +75,7 @@ const flat = (geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, at: V
 const vine = (at: V3, length: number, lean: number) =>
   flat(new THREE.CylinderGeometry(6, 9, length, 5).translate(0, -length / 2, 0), VINE, at, [lean, 0, lean * 0.5])
 
-const mossClump = (at: V3, r: number) => flat(new THREE.IcosahedronGeometry(1, 0), MOSS[2], at, [0, at[0], 0], [r, r * 0.35, r])
+const mossClump = (at: V3, r: number) => flat(new THREE.IcosahedronGeometry(), MOSS[2], at, [0, at[0], 0], [r, r * 0.35, r])
 
 const S = GUARDIAN_BODY.shoulder
 const SIDES = [1, -1] as const

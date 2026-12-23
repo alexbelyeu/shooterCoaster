@@ -47,7 +47,7 @@ export function fernGeometry(): THREE.BufferGeometry {
 
 /** A broadleaf clump, unit radius on the ground, one soft mass of leaves (#2014). */
 export function shrubGeometry(): THREE.BufferGeometry {
-  return wrapNormals(paintedAt(new THREE.IcosahedronGeometry(1, 0), '#2c6a24', pose([0, 0.55, 0], [0, 0, 0], [1, 0.75, 1])), 0.75)
+  return wrapNormals(paintedAt(new THREE.IcosahedronGeometry(), '#2c6a24', pose([0, 0.55, 0], [0, 0, 0], [1, 0.75, 1])), 0.75)
 }
 
 /** A buttress-rooted giant, unit height: a slim trunk on four root fins, two layers of crown. */
@@ -64,14 +64,14 @@ export function giantGeometry(): THREE.BufferGeometry {
     [0.16, 0.8, 0.08, 0.2, '#357a26'],
     [-0.14, 0.68, -0.1, 0.18, '#24581d'],
   ]
-  const crown = crowns.map(([x, y, z, r, color]) => paintedAt(new THREE.IcosahedronGeometry(1, 0), color, pose([x, y, z], [0, x * 4, 0], [r, r * 0.42, r])))
+  const crown = crowns.map(([x, y, z, r, color]) => paintedAt(new THREE.IcosahedronGeometry(), color, pose([x, y, z], [0, x * 4, 0], [r, r * 0.42, r])))
   parts.push(wrapNormals(mergePainted(crown), 0.6))
   return mergePainted(parts)
 }
 
 /** Wet stone, unit radius: a knobbly boulder, moss on its crown, sunk by whoever places it. */
 export function rockGeometry(): THREE.BufferGeometry {
-  const g = new THREE.DodecahedronGeometry(1, 0)
+  const g = new THREE.DodecahedronGeometry()
   const pos = g.attributes.position
   // Squash and skew by position (not by vertex), so shared corners move together and the rock stays closed
   for (let i = 0; i < pos.count; i++) {

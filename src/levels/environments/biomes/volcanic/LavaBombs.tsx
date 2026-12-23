@@ -26,6 +26,7 @@ import {
   flingAt, flingStart, inBlast, landingDistance, leaveAt, nearestDistance, swoopAt, type LavaBombSpec,
 } from './lavaBomb'
 import { volcanoBaseY } from './volcanoShared'
+import { useDispose } from '../../shared/useDispose'
 
 /** Embers drawn behind each bomb, a flight-fraction step apart, shrinking and dimming. */
 const TRAIL = 6
@@ -134,10 +135,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
     () => ({ geometry: buildBombGeometry(), material: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }) }),
     [],
   )
-  useEffect(() => () => {
-    assets.geometry.dispose()
-    assets.material.dispose()
-  }, [assets])
+  useDispose(assets)
 
   const api = useMemo(() => {
     const profile = rideProfile(track, speeds, RUN_SECONDS)

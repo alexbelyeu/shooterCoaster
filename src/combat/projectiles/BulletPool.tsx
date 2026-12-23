@@ -10,7 +10,7 @@ import { muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
-import { BULLET_SPEED_PER_SEC, collideSegment, noCountedHit, resetPierce, segmentDistanceSq, stepBullet } from './bulletMotion.hot'
+import { BULLET_SPEED_PER_SEC, collideSegment, hitWidthOn, noCountedHit, resetPierce, segmentDistanceSq, stepBullet } from './bulletMotion.hot'
 import { driftAt, readsTheWind } from '@/combat/crosswind'
 import { BULLET_RADIUS_PER_SIZE, drawnBulletRadius, muzzleOffsetWeight, screenRadiusFraction } from './bulletVisual'
 
@@ -53,7 +53,7 @@ function flagHit(target: CollisionTarget, bullet: Bullet): void {
     bullet.lastHit.copy(at)
   }
   if (target.kind !== 'statue') {
-    target.windReadThisFrame = bullet.windReadable && readsTheWind(bullet.wind, straightMiss(bullet, target.getPosition()), bullet.hitScale * Math.sqrt(target.radiusSq))
+    target.windReadThisFrame = bullet.windReadable && readsTheWind(bullet.wind, straightMiss(bullet, target.getPosition()), bullet.hitScale * hitWidthOn(target, bullet.weapon) * Math.sqrt(target.radiusSq))
   }
 }
 

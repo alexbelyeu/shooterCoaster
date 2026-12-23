@@ -1,0 +1,2 @@
+- `src/combat/`: every world has its prize gun (#2425). `splash.hot.ts` also takes a `row` (level with the first target) and a `column` (above and below it). `collideSegment` lets an `ice` shot (the Snowball) smash statues and go on, lets no gun with a `shot` hit a bystander, and gives it one boss weak point at most; `hitWidthOn` is the lane width on a target, which "Read the Wind!" reads too.
+- `src/testing/`: `worldGuns.ts` lists all ten guns by world, for the tests that hold them to one rule (`splash.test.ts`, `weaponTypes.test.ts`).

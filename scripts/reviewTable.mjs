@@ -32,12 +32,12 @@ const RUNS = NIGHT
   : [DESKTOP_SIZE, PHONE_SIZE].map((size) => ({ size, variant: 'day' }))
 const build = buildFingerprint(fs.readFileSync('dist/index.html', 'utf8'))
 
-/** The level's review of `run` when it is this build's at the default settings, else null. */
+/** The level's review of `run` when it is this build's at the default settings, else null (as is one from before `still`, #2418). */
 function review(level, run) {
   const file = path.join(REVIEWS, reviewFolder(level, run.size, run.variant), 'review.json')
   if (!fs.existsSync(file)) return null
   const report = JSON.parse(fs.readFileSync(file, 'utf8'))
-  return sameSettings(report, { ...REVIEW_DEFAULTS, ...run, build }) ? report : null
+  return report.still && sameSettings(report, { ...REVIEW_DEFAULTS, ...run, build }) ? report : null
 }
 
 const figures = (level, run) => {
