@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, paintedPolygon, pose, vec } from '@/levels/environments/shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import type { Prop, Shaft, VineGate } from './jungleLayout'
+import type { Shaft, VineGate } from './jungleLayout'
+import type { StranglerFig } from './stranglerFig'
 import { CLIFF } from './config'
 import { withFronds, wrapNormals } from './foliageGeometry'
 import { ROPE_BRIDGE, postFoot } from './ropeBridge'
@@ -102,26 +103,6 @@ export function headGeometry(): THREE.BufferGeometry {
   ]).translate(0, -0.38, 0)
 }
 
-const STEPS = 8
-
-/** A stone stair, unit rise, `run` deep and 24 wide: its foot at the origin, climbing away from +z, a plinth each side. */
-export function stairGeometry(run: number): THREE.BufferGeometry {
-  const tread = run / STEPS
-  const parts: THREE.BufferGeometry[] = []
-  for (let k = 0; k < STEPS; k++) {
-    const top = (k + 1) / STEPS
-    const bottom = -0.35
-    parts.push(painted(new THREE.BoxGeometry(24, top - bottom, tread), k % 3 === 2 ? MOSS : STONE, [0, (top + bottom) / 2, -(k + 0.5) * tread]))
-  }
-  for (const x of [-14, 14]) parts.push(painted(new THREE.BoxGeometry(4, 0.6, 5), STONE_DARK, [x, 0.15, -2.5]))
-  return mergePainted(parts)
-}
-
-/** A stair's placement: turned to the rails, its rise in y only. */
-export function stairMatrix(p: Prop): THREE.Matrix4 {
-  return pose([p.x, p.y, p.z], [0, p.yaw, 0], [1, p.scale, 1])
-}
-
 const _up = new THREE.Vector3(0, 1, 0)
 
 /** Stood on a slope: turned `yaw`, leant `lean` of the way to the ground's normal, sunk `sink` of its scale. */
@@ -140,10 +121,10 @@ export function slopeMatrix(
   return new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y - sink * scale, p.z), q, new THREE.Vector3(scale, scale, scale))
 }
 
-/** A three-sided strand from `a` to `b`, `r` thick. */
-function strand(a: THREE.Vector3, b: THREE.Vector3, r: number, color: string): THREE.BufferGeometry {
+/** A strand from `a` to `b`, `r` thick. */
+function strand(a: THREE.Vector3, b: THREE.Vector3, r: number, color: string, sides = 3): THREE.BufferGeometry {
   const len = a.distanceTo(b)
-  const g = new THREE.CylinderGeometry(r, r * 0.8, len, 3, 1, true)
+  const g = new THREE.CylinderGeometry(r * 0.8, r, len, sides, 1, true)
   const q = new THREE.Quaternion().setFromUnitVectors(_up, b.clone().sub(a).normalize())
   return paintedAt(g, color, new THREE.Matrix4().compose(a.clone().lerp(b, 0.5), q, new THREE.Vector3(1, 1, 1)))
 }
@@ -156,9 +137,9 @@ function leaf(p: THREE.Vector3, size: number, yaw: number): THREE.BufferGeometry
   ).rotateY(yaw).translate(p.x, p.y, p.z)
 }
 
-/** Every gate's vines and strands, leaves along them, in world space: one geometry. */
-export function vinesGeometry(gates: readonly VineGate[]): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = []
+/** Every gate's vines and strands, leaves along them, and the strangler fig's `limbs`, in world space: one geometry. */
+export function vinesGeometry(gates: readonly VineGate[], limbs: StranglerFig['limbs']): THREE.BufferGeometry {
+  const parts = limbs.map(([a, b, r]) => strand(vec(a), vec(b), r, BRIDGE_WOOD, 6))
   let n = 0
   for (const gate of gates) {
     for (const rope of gate.ropes) {
