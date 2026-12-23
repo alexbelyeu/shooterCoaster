@@ -1,10 +1,10 @@
 {
-  "glow": 9,
+  "glow": 8,
   "frosted": 2,
   "gradientSurface": 1,
-  "pill": 1,
-  "tracking": 1,
-  "allCaps": 1,
+  "pill": 0,
+  "tracking": 0,
+  "allCaps": 0,
   "edgeAccent": 0,
   "defaultSans": 0,
   "middleDot": 10

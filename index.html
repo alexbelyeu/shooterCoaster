@@ -77,11 +77,11 @@
         position: fixed;
         inset: 0;
         z-index: 5;
-        background: url('/poster/title-landscape.webp') center / cover no-repeat, linear-gradient(#56718f, #c4cfd8 46%, #21401a 46%, #172e10);
+        background: url('/poster/title-landscape.webp') center / cover no-repeat, linear-gradient(#4a5596, #e0a07a 46%, #3f4a1e 46%, #2a3214);
         transition: opacity 0.6s ease-out;
       }
       @media (orientation: portrait) {
-        #poster { background-image: url('/poster/title-portrait.webp'), linear-gradient(#56718f, #c4cfd8 46%, #21401a 46%, #172e10); }
+        #poster { background-image: url('/poster/title-portrait.webp'), linear-gradient(#4a5596, #e0a07a 46%, #3f4a1e 46%, #2a3214); }
       }
       #poster.is-leaving { opacity: 0; pointer-events: none; }
       .poster-title {
@@ -91,7 +91,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        background: rgba(0, 0, 0, 0.35);
+        background: radial-gradient(min(27rem, 75vw) 17rem, rgb(27 17 13 / 0.55), rgb(27 17 13 / 0.48) 55%, transparent);
         color: #f6e7c1;
         font-family: 'Big Shoulders', sans-serif;
       }

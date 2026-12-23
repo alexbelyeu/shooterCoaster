@@ -7,6 +7,7 @@ import { mergePainted, painted } from '@/levels/environments/shared/paintedParts
 import { audioNow } from '@/audio/AudioEngine'
 import { titleBeatGrid } from '@/audio/titleMusic'
 import { DROP_BARS, DROP_TOWER, DROP_TOWER_HEIGHT, GROUND_Y, SWING_RIDE, dropCarHeight, flumePoint } from './titlePark'
+import { SUN_DIR } from './titleHorizon'
 import type { TitleClock } from './TitleCoaster'
 import SwingRide from '@/levels/environments/SwingRide'
 
@@ -28,8 +29,8 @@ export function createTitleWaterMaterial(): THREE.ShaderMaterial {
     uniforms: {
       uTime: { value: 0 },
       uDeep: { value: new THREE.Color('#1d5a78') },
-      uSky: { value: new THREE.Color('#bcd6e8') },
-      uSunDir: { value: new THREE.Vector3(50, 10, -100).normalize() },
+      uSky: { value: new THREE.Color('#e8a088') },
+      uSunDir: { value: SUN_DIR },
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorld;
@@ -219,7 +220,7 @@ export default function TitleRides({ clock, water }: { clock: TitleClock; water:
   return (
     <>
       <DropTower clock={clock} />
-      <SwingRide position={[SWING_RIDE.x, GROUND_Y, SWING_RIDE.z]} />
+      <SwingRide position={[SWING_RIDE.x, GROUND_Y, SWING_RIDE.z]} lampGlow={1} />
       <LogFlume clock={clock} water={water} />
     </>
   )

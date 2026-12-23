@@ -1,6 +1,6 @@
 import { useRef, useMemo, useState, useCallback, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Sky, PerspectiveCamera, Float } from '@react-three/drei'
+import { PerspectiveCamera, Float } from '@react-three/drei'
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import FerrisWheel from '@/levels/environments/FerrisWheel'
@@ -327,25 +327,22 @@ export default function TitleScene() {
     <>
       <FlyByCamera ride={ride} clock={clock} />
 
-      {/* Golden-hour sunset sky */}
-      <Sky distance={4500} sunPosition={[50, 10, -100]} />
       <fog attach="fog" args={[HORIZON_FOG.color, HORIZON_FOG.near, HORIZON_FOG.far]} />
 
-      {/* Warm lighting */}
-      <hemisphereLight color="#fff0e0" groundColor="#553311" intensity={0.8} />
-      <directionalLight position={[50, 80, -40]} color="#ffd4a0" intensity={1.5} castShadow={false} />
-      <ambientLight intensity={0.3} />
+      {/* Golden hour (#2363): a low warm key from the sun's side, the dusk sky filling the shadows */}
+      <hemisphereLight color="#c8b0e8" groundColor="#7a5a48" intensity={1.9} />
+      <directionalLight position={[-20, 45, -100]} color="#ffb868" intensity={4.5} />
 
       {/* Ground, paths, midway, crowds, trees and the lake; wide enough that the chase shots never see the ground's edge */}
       <TitlePark water={water} />
-      {/* Past the park: hills to the horizon, more rides, a town, their lights */}
+      {/* The sky, and past the park: hills to the horizon, more rides, a town, their lights */}
       <TitleHorizon />
 
       {/* Rides */}
       {/* The coaster runs under the wheel's rim, outside its legs (titleCoaster.test.ts). */}
-      <FerrisWheel position={[FERRIS_WHEEL.x, 0, FERRIS_WHEEL.z]} radius={FERRIS_WHEEL.radius} />
+      <FerrisWheel position={[FERRIS_WHEEL.x, 0, FERRIS_WHEEL.z]} radius={FERRIS_WHEEL.radius} lampGlow={0.5} />
       {CAROUSELS.map((c) => (
-        <Carousel key={c.x} position={[c.x, 0, c.z]} radius={c.radius} />
+        <Carousel key={c.x} position={[c.x, 0, c.z]} radius={c.radius} lampGlow={0.4} />
       ))}
       <TitleRides clock={clock} water={water} />
 
