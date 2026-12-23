@@ -1,7 +1,6 @@
 /**
- * Changing the controls (#998), for Settings alone: rebinding with conflicts (taking a key or button another action
- * holds swaps the two, so no action is ever unbound), the pad's button names, and saving. Kept apart from
- * `bindings.ts` so the title's startup JS, which only reads the bindings, carries none of it.
+ * Changing the controls (#998), for Settings alone: rebinding (a key or button another action holds swaps the two, so
+ * no action is ever unbound) and saving. Apart from `bindings.ts` to keep it out of the title's startup JS.
  */
 
 import { browserStorage, type FlagStorage } from '@/app/analyticsGate'
@@ -16,13 +15,6 @@ import {
   type KeyAction,
   type PadBindAction,
 } from './bindings'
-
-/** The standard mapping's names for the bindable buttons, by index (one per `BINDABLE_PAD_BUTTONS`). */
-const PAD_LABELS: readonly string[] = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'LS', 'RS']
-
-export function padLabel(button: number): string {
-  return PAD_LABELS[button]
-}
 
 /** `map` with `action` on `value`; the action that held `value` takes `action`'s old one (a swap), so none is left unbound. */
 function rebind<A extends string, V>(map: Readonly<Record<A, V>>, action: A, value: V): Record<A, V> {
