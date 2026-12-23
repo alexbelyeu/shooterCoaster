@@ -5,6 +5,8 @@ import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
 import { biomeTheme } from '@/ui/theme'
 import { bindings, matchesKey } from '@/input/bindings'
+import { isUiTarget } from '@/input/pointerInput'
+import { pullShowstopper } from '@/input/showstopperTrigger'
 import ScoreDisplay from './ScoreDisplay'
 import TimerBar from './TimerBar'
 import ComboMeter from './ComboMeter'
@@ -71,14 +73,28 @@ export default function HUD() {
     [theme],
   )
 
-  // The pause key (Escape unless rebound, `bindings.ts`) pauses; the developer's backtick (`) freezes / unfreezes for screenshots
+  // The player's keys (`bindings.ts`), and the developer's backtick (`), which freezes / unfreezes for screenshots.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (matchesKey(bindings(), 'pause', e.key)) useGameStore.getState().setPhase('paused')
       if (e.key === '`') setTimeScaleOverride(timeScaleOverride() === 0 ? null : 0)
+      // The HUD is up through a resume's countdown too, where Space is still the menus' key.
+      if (matchesKey(bindings(), 'showstopper', e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && useGameStore.getState().phase === 'playing') {
+        // Or Space would press a control left focused, such as the sound button.
+        e.preventDefault()
+        if (!e.repeat) pullShowstopper()
+      }
+    }
+    // The right mouse button fires the Showstopper.
+    const handleContextMenu = (e: MouseEvent) => {
+      if (useGameStore.getState().phase === 'playing' && !isUiTarget(e.target)) e.preventDefault()
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    window.addEventListener('contextmenu', handleContextMenu)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('contextmenu', handleContextMenu)
+    }
   }, [])
 
   if (!config || !currentLevel) return null

@@ -5,14 +5,14 @@
  * `bindingsEdit.ts`, which only Settings imports, so the title's startup JS carries none of it.
  *
  * Fixed on purpose: Escape is always the way out (closes Settings, the capture prompt, the pause board, the
- * title's worlds), Enter / Space / Tab / arrows stay the menus' keys, the d-pad and left stick stay the pad's menu
- * moves, and the developer's backtick stays the time freeze.
+ * title's worlds), Enter / Space / Tab / arrows stay the menus' keys (Space is also the Showstopper's, on the ride
+ * alone), the d-pad and left stick stay the pad's menu moves, and the developer's backtick stays the time freeze.
  */
 
 import { browserStorage, type FlagStorage } from '@/app/analyticsGate'
 import { PAD } from './gamepadMap.hot'
 
-export const KEY_ACTIONS = ['pause', 'mute', 'replay', 'worlds'] as const
+export const KEY_ACTIONS = ['showstopper', 'pause', 'mute', 'replay', 'worlds'] as const
 export type KeyAction = (typeof KEY_ACTIONS)[number]
 
 /** `pause` is Start: pause / resume in a run, confirm on a screen (`padAction`). */
@@ -25,7 +25,7 @@ export interface Bindings {
 }
 
 export const DEFAULT_BINDINGS: Bindings = {
-  keys: { pause: 'Escape', mute: 's', replay: 'r', worlds: 'w' },
+  keys: { showstopper: ' ', pause: 'Escape', mute: 's', replay: 'r', worlds: 'w' },
   pad: { fire: PAD.RT, showstopper: PAD.RB, pause: PAD.START, confirm: PAD.A, back: PAD.B },
 }
 
@@ -38,8 +38,13 @@ export function normalizeKey(key: string): string {
 }
 
 /** Whether a pressed key can be bound: one printable character, not Space and not the dev backtick. Named keys (Escape, Enter, Tab, arrows, F-keys) keep their jobs. */
-export function isBindableKey(key: string): boolean {
+function isBindableKey(key: string): boolean {
   return key.length === 1 && key !== ' ' && key !== '`'
+}
+
+/** Whether `action` may be on `key`: its default, or a bindable key as `normalizeKey` spells it. */
+export function mayHoldKey(action: KeyAction, key: string): boolean {
+  return key === DEFAULT_BINDINGS.keys[action] || (isBindableKey(key) && normalizeKey(key) === key)
 }
 
 export function isBindablePadButton(button: number): boolean {
@@ -52,24 +57,25 @@ export function matchesKey(b: Bindings, action: KeyAction, key: string): boolean
 }
 
 export function keyLabel(key: string): string {
-  return key === 'Escape' ? 'Esc' : key.toUpperCase()
+  return key === 'Escape' ? 'Esc' : key === ' ' ? 'Space' : key.toUpperCase()
 }
 
 export const BINDINGS_STORAGE_KEY = 'shootercoaster-bindings'
 
 /** Every action bound, to a key it may hold (its default, or a bindable one), and no two actions sharing one. */
 function validate(raw: Bindings): Bindings | null {
-  const keys = KEY_ACTIONS.map((a) => raw.keys[a])
-  // Saved before the Showstopper (#2353): it takes its default button, or the first free one.
+  // Saved before the Showstopper (#2353): it takes Space, and its default button or the first free one.
+  const keyMap = { ...raw.keys, showstopper: raw.keys.showstopper ?? DEFAULT_BINDINGS.keys.showstopper }
+  const keys = KEY_ACTIONS.map((a) => keyMap[a])
   const padMap = { ...DEFAULT_BINDINGS.pad, ...raw.pad }
   if (!('showstopper' in raw.pad)) while (Object.values(raw.pad).includes(padMap.showstopper)) padMap.showstopper = (padMap.showstopper + 1) % BINDABLE_PAD_BUTTONS
   const pad = PAD_ACTIONS.map((a) => padMap[a])
   const ok =
-    keys.every((k, i) => k === DEFAULT_BINDINGS.keys[KEY_ACTIONS[i]] || (isBindableKey(k) && normalizeKey(k) === k)) &&
+    KEY_ACTIONS.every((a) => mayHoldKey(a, keyMap[a])) &&
     pad.every(isBindablePadButton) &&
     new Set(keys).size === keys.length &&
     new Set(pad).size === pad.length
-  return ok ? { keys: raw.keys, pad: padMap } : null
+  return ok ? { keys: keyMap, pad: padMap } : null
 }
 
 /** The saved bindings, or the defaults when there are none, storage throws, or what is saved is not a whole, valid set. */

@@ -17,17 +17,15 @@
  * - A gamepad (`gamepadInput.ts`) drives the same state through `gamepadAim` / `gamepadTrigger`, as a mouse:
  *   whichever moved last owns the aim, and a held mouse button keeps the trigger until it lifts.
  *
- * - The Showstopper (#2353) is a second trigger that never touches the first: the right mouse button, Space on the ride,
- *   the pad's button and the HUD's (`pullShowstopper`). A mouse sends one `pointerdown` for the first button and one
- *   `pointerup` for the last, so a button pressed or let go while another is held is read off its `pointermove`.
+ * - The right mouse button pulls the Showstopper (`showstopperTrigger.ts`) and never touches the trigger.
  *
  * Coordinates are CSS pixels in the viewport (clientX / clientY).
  */
 
-import { useGameStore } from '@/store/useGameStore'
+import { pullShowstopper } from './showstopperTrigger'
 
 export type PointerKind = 'mouse' | 'touch' | 'pen'
-export type PointerEventType = 'move' | 'down' | 'up' | 'showstopper'
+export type PointerEventType = 'move' | 'down' | 'up'
 
 export interface AimPointerState {
   /** Client X of the aim point, CSS px. */
@@ -72,7 +70,8 @@ function emit(type: PointerEventType) {
 
 function onPointerDown(e: PointerEvent) {
   // Secondary pointers never take over while one is held.
-  if (activeId !== null || !e.isPrimary || rightPressed(e)) return
+  if (activeId !== null || !e.isPrimary) return
+  if (e.pointerType === 'mouse' && e.button === 2) return onRightPress(e)
   const kind = toKind(e.pointerType)
   if (isUiTarget(e.target)) {
     // A mouse over a button still aims; it just doesn't fire.
@@ -93,24 +92,33 @@ function onPointerDown(e: PointerEvent) {
   emit('down')
 }
 
-/** The mouse's right button going down: fires the Showstopper, unless it is on a control. */
-function rightPressed(e: PointerEvent): boolean {
-  if (e.pointerType !== 'mouse' || e.button !== 2) return false
-  if ((e.buttons & 2) !== 0 && !isUiTarget(e.target)) {
-    state.x = e.clientX
-    state.y = e.clientY
-    state.kind = 'mouse'
-    pullShowstopper()
+function onRightPress(e: PointerEvent) {
+  if (isUiTarget(e.target)) return
+  state.x = e.clientX
+  state.y = e.clientY
+  state.kind = 'mouse'
+  emit('move')
+  pullShowstopper()
+}
+
+/**
+ * A mouse sends one `pointerdown` for the first button and one `pointerup` for the last: a button pressed or let go
+ * while another is held arrives as a `pointermove`. True when `e` was one of those and is dealt with.
+ */
+function onChordedButton(e: PointerEvent): boolean {
+  if (e.pointerType !== 'mouse') return false
+  if (e.button === 0) {
+    if ((e.buttons & 1) !== 0) onPointerDown(e)
+    else onPointerUp(e)
+    return true
   }
+  if (e.button !== 2 || (e.buttons & 2) === 0) return false
+  onRightPress(e)
   return true
 }
 
 function onPointerMove(e: PointerEvent) {
-  if (e.pointerType === 'mouse' && e.button >= 0 && !rightPressed(e) && e.button === 0) {
-    if ((e.buttons & 1) !== 0) onPointerDown(e)
-    else onPointerUp(e)
-    return
-  }
+  if (onChordedButton(e)) return
   if (activeId !== null) {
     if (e.pointerId !== activeId) return
   } else if (e.pointerType === 'touch' || !e.isPrimary) {
@@ -142,16 +150,8 @@ function onVisibilityChange() {
 }
 
 function onContextMenu(e: Event) {
-  // Long-press on a touchscreen opens a context menu, and so does the Showstopper's right-click; never during play.
-  if ((state.kind === 'touch' || useGameStore.getState().phase === 'playing') && !isUiTarget(e.target)) e.preventDefault()
-}
-
-/** Space fires the Showstopper on the ride alone: everywhere else it is the menus' key and skips the intro. */
-function onKeyDown(e: KeyboardEvent) {
-  if (e.key !== ' ' || useGameStore.getState().phase !== 'playing') return
-  // Or it would press a control left focused, such as the sound button.
-  e.preventDefault()
-  if (!e.repeat) pullShowstopper()
+  // Long-press on a touchscreen opens a context menu; the ride's right-click is the HUD's to stop.
+  if (state.kind === 'touch' && !isUiTarget(e.target)) e.preventDefault()
 }
 
 function install() {
@@ -162,7 +162,6 @@ function install() {
   window.addEventListener('blur', release)
   document.addEventListener('visibilitychange', onVisibilityChange)
   window.addEventListener('contextmenu', onContextMenu)
-  window.addEventListener('keydown', onKeyDown)
 }
 
 function uninstall() {
@@ -173,7 +172,6 @@ function uninstall() {
   window.removeEventListener('blur', release)
   document.removeEventListener('visibilitychange', onVisibilityChange)
   window.removeEventListener('contextmenu', onContextMenu)
-  window.removeEventListener('keydown', onKeyDown)
   activeId = null
   padHeld = false
   state.down = false
@@ -190,11 +188,6 @@ export function subscribePointer(listener: PointerListener): () => void {
     listeners.delete(listener)
     if (listeners.size === 0) uninstall()
   }
-}
-
-/** The Showstopper's trigger was pulled: it goes off where the aim is, if one is loaded (`combat/showstopperBlast.ts`). */
-export function pullShowstopper() {
-  emit('showstopper')
 }
 
 /** Current aim pointer state (read-only snapshot reference). */

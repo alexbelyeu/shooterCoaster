@@ -8,8 +8,9 @@ import { browserStorage, type FlagStorage } from '@/app/analyticsGate'
 import {
   BINDINGS_STORAGE_KEY,
   DEFAULT_BINDINGS,
-  isBindableKey,
   isBindablePadButton,
+  KEY_ACTIONS,
+  mayHoldKey,
   normalizeKey,
   replaceBindings,
   type Bindings,
@@ -32,13 +33,12 @@ function rebind<A extends string, V>(map: Readonly<Record<A, V>>, action: A, val
 }
 
 /**
- * Bind `key` to `action`; returns `b` itself when refused: an unbindable key, or a swap that would hand another
- * action Escape (pause's default, which no press can bind: it cancels the prompt).
+ * Bind `key` to `action`; returns `b` itself when refused: a key `action` may not hold, or a swap that would hand
+ * another action one it may not (pause's Escape, the Showstopper's Space).
  */
 export function bindKey(b: Bindings, action: KeyAction, key: string): Bindings {
-  const k = normalizeKey(key)
-  const keys = rebind(b.keys, action, k)
-  return !isBindableKey(k) || (keys.pause !== 'Escape' && Object.values(keys).includes('Escape')) ? b : { ...b, keys }
+  const keys = rebind(b.keys, action, normalizeKey(key))
+  return KEY_ACTIONS.every((a) => mayHoldKey(a, keys[a])) ? { ...b, keys } : b
 }
 
 /**

@@ -25,7 +25,7 @@ const NONE = { fixed: '' }
 
 const ROWS: readonly ControlRow[] = [
   { label: LABELS.fire, key: { fixed: 'Click' }, pad: 'fire' },
-  { label: LABELS.showstopper, key: { fixed: 'Space' }, pad: 'showstopper' },
+  { label: LABELS.showstopper, key: 'showstopper', pad: 'showstopper' },
   { label: LABELS.pause, key: 'pause', pad: 'pause' },
   { label: LABELS.confirm, key: { fixed: 'Enter' }, pad: 'confirm' },
   { label: LABELS.back, key: { fixed: 'Esc' }, pad: 'back' },
@@ -51,7 +51,7 @@ export default function ControlsSettings() {
   }
 
   // While a plate waits, every key goes to it first (capture phase on window: no screen, Settings' own Esc or the
-  // mute key sees it). Esc backs out; a key the menus keep, or a swap that would hand Esc to another action, is refused.
+  // mute key sees it). Esc backs out; a key the menus keep, or a swap that would hand Esc or Space to another action, is refused.
   useEffect(() => {
     if (!waiting) return
     const onKey = (e: KeyboardEvent) => {
