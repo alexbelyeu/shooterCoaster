@@ -140,9 +140,9 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
       lip,
       crack,
       sheet: buildSheet(site, groundFn),
-      sand: new THREE.MeshStandardMaterial({ color: DUNE_SAND, roughness: 1 }),
-      fresh: new THREE.MeshStandardMaterial({ color: FRESH_SAND, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-      crackMaterial: new THREE.MeshStandardMaterial({ color: CRACK, roughness: 1 }),
+      sand: new THREE.MeshStandardMaterial({ color: DUNE_SAND }),
+      fresh: new THREE.MeshStandardMaterial({ color: FRESH_SAND, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      crackMaterial: new THREE.MeshStandardMaterial({ color: CRACK }),
     }
   }, [site, groundFn])
   useDispose(assets)
