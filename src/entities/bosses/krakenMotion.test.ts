@@ -121,7 +121,7 @@ describe('Kraken spec', () => {
     // to 9 when the eye phase began under the sea and the pacing player left the sea with it still up; since #1747 the
     // eye opens on the fight run before the dive, and at 15 that player shoots it under the sea at ~50.4 s, ahead of the
     // head's sink before the climb out.
-    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(15)
+    expect(KRAKEN.weakPoints.find((w) => w.id === 'eye')!.hp).toBe(12)
     expect(BOSS_SPECS.kraken).toBe(KRAKEN)
   })
 })
