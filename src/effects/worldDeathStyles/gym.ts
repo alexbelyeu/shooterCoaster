@@ -25,9 +25,9 @@ const palm: BlastForm = (_, __, v) => {
   v.x *= 0.3
   v.y = v.y * 0.3 - 0.15
 }
-const CHALK = ['#b8b2a8', '#a09a90']
+const CHALK = ['#e8e4dc', '#c8c2b8']
 export const showstopper: DeathLayer[] = [
-  figure('dust', CHALK, 11, hand),
+  figure('dust', CHALK, 13, hand),
   figure('dust', CHALK, 18, palm),
   figure('chunk', ['#ff5a4a', '#ffc21a', '#2fb86a', '#3a8fff'], 8, undefined, { spin: 6, gravity: 60 }),
 ]

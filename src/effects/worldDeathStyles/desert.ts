@@ -35,7 +35,7 @@ export const DUNE_SLIDE_DUST_STYLE: DeathStyle = {
 /** The desert's Showstopper: a dust devil, a funnel of sand turning on its foot. */
 const funnel: BlastForm = (p, jitter, v) => {
   const s = (p % 16) / 15
-  polar(v, 0.06 + 0.75 * s * s, jitter() * 7)
+  polar(v, 0.06 + 0.5 * s * s, jitter() * 7)
   v.z = v.y
   v.y = s * 2 - 1
   return 1.3
