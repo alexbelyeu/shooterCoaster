@@ -1,10 +1,40 @@
-/** The world beyond the title park (#459): hills, ride silhouettes, the far skyline and their lights; four draw calls. */
+/** The world beyond the title park (#459): the golden-hour sky (#2363), hills, ride silhouettes, the far skyline and their lights; five draw calls. */
 import { useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { type FlatWriter, buildHillGrid, buildTitleHorizon } from './titleHorizon'
+import { type FlatWriter, HORIZON_FOG, SUN_DIR, buildHillGrid, buildTitleHorizon } from './titleHorizon'
 
-const LIGHT_PX = 3.2
+const LIGHT_PX = 4
+
+const skyVertex = /* glsl */ `
+  varying vec3 vDir;
+
+  void main() {
+    vDir = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+/** Peach at the horizon (the fog's colour), rose, then dusk blue overhead, with the sun and its glow. */
+const skyFragment = /* glsl */ `
+  uniform vec3 uHorizon;
+  uniform vec3 uRose;
+  uniform vec3 uDusk;
+  uniform vec3 uSun;
+  varying vec3 vDir;
+
+  void main() {
+    vec3 d = normalize(vDir);
+    vec3 col = mix(uHorizon, uRose, smoothstep(0.08, 0.3, d.y));
+    col = mix(col, uDusk, smoothstep(0.14, 0.5, d.y));
+    float s = clamp(dot(d, uSun), 0.0, 1.0);
+    col += vec3(1.0, 0.5, 0.16) * (0.5 * pow(s, 6.0) + 0.6 * pow(s, 90.0));
+    col = mix(col, vec3(2.4, 1.3, 0.4), smoothstep(0.9990, 0.9993, s));
+    gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
 
 const lightVertex = /* glsl */ `
   uniform float uSize;
@@ -70,6 +100,19 @@ export default function TitleHorizon() {
   const assets = useMemo(() => {
     const { rides, skyline } = buildTitleHorizon()
     return {
+      sky: new THREE.SphereGeometry(3200, 24, 12),
+      skyMat: new THREE.ShaderMaterial({
+        vertexShader: skyVertex,
+        fragmentShader: skyFragment,
+        uniforms: {
+          uHorizon: { value: new THREE.Color(HORIZON_FOG.color) },
+          uRose: { value: new THREE.Color('#c8607a') },
+          uDusk: { value: new THREE.Color('#34509a') },
+          uSun: { value: SUN_DIR },
+        },
+        side: THREE.BackSide,
+        depthWrite: false,
+      }),
       hills: hillGeometry(),
       hillMat: new THREE.MeshLambertMaterial({ vertexColors: true }),
       rides: flatGeometry(rides),
@@ -92,6 +135,7 @@ export default function TitleHorizon() {
 
   return (
     <>
+      <mesh name="title-sky" geometry={assets.sky} material={assets.skyMat} />
       <mesh name="title-hills" geometry={assets.hills} material={assets.hillMat} />
       <mesh name="title-rides-far" geometry={assets.rides} material={assets.silhouetteMat} />
       <mesh name="title-skyline" geometry={assets.skyline} material={assets.silhouetteMat} />

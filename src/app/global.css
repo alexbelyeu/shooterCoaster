@@ -88,9 +88,17 @@ canvas {
   align-items: center;
   justify-content: center;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.35);
   font-family: 'Big Shoulders', sans-serif;
-  transition: background-color 0.8s ease;
+}
+
+/* A soft shade behind the words only (#2363), never over the park; index.html's .poster-title draws the same. */
+.title-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(min(27rem, 75vw) 17rem, rgb(27 17 13 / 0.55), rgb(27 17 13 / 0.48) 55%, transparent);
+  transition: opacity 0.8s ease;
 }
 
 /* The logo (#476, ui/logoArt.ts): one inline SVG sized in em. index.html's .poster-logo repeats these numbers, so the
@@ -109,7 +117,7 @@ canvas {
 
 /* Attract mode (#419): the menu steps aside for the cinematic loop; letterbox bars and a prompt come in. */
 .title-screen > * { transition: opacity 0.8s ease; }
-.title-screen.is-attract { background-color: transparent; }
+.title-screen.is-attract::before { opacity: 0; }
 .title-screen.is-attract > :not(.title-attract) {
   opacity: 0 !important;
   pointer-events: none;
