@@ -9,7 +9,13 @@ import { SCORE_VALUES } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { getCollisionTargets, processFlaggedHits, registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from './CollisionManager'
 import { splashHits, spreads } from './splash.hot'
+import { gun as liveWire } from '@/levels/environments/biomes/city/gun'
+import { gun as confetti } from '@/levels/environments/biomes/themePark/gun'
 import { WEAPONS, type WorldGunId } from './weapons/weaponTypes'
+import { addWorldGun } from './weapons/worldGun'
+
+addWorldGun(confetti)
+addWorldGun(liveWire)
 
 // zustand's persist wants window.localStorage; a bare in-memory one is enough here.
 vi.hoisted(() => {

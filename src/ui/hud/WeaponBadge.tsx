@@ -29,12 +29,8 @@ function WeaponIcon({ id }: { id: PickupWeaponId }) {
           <path d="M2 12 L22 12 M18.5 8.5 L22 12 L18.5 15.5" />
         </g>
       )
-    case 'confetti':
-      return <path {...common} d="M12 12h.01M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2" />
-    case 'harpoon':
-      return <path {...common} d="M3 21 20 4M13 4h7v7M9 11v4h4" />
-    case 'liveWire':
-      return <path {...common} d="M14 2 6 13h5l-1 9 8-12h-5z" />
+    default:
+      return <path {...common} d={WEAPONS[id].icon} />
   }
 }
 

@@ -55,7 +55,7 @@ function buildPickupGeometry(scale: number): THREE.BufferGeometry {
   const merged = mergeGeometries([gem, ring])
   gem.dispose()
   ring.dispose()
-  if (!merged) throw new Error('pickup geometry merge failed')
+  if (!merged) throw new Error('merge failed')
   return merged
 }
 

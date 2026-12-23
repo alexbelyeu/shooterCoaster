@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { countsForAccuracy, getCollisionTargets, processFlaggedHits, statueCount, type CollisionTarget } from '@/combat/CollisionManager'
-import { MAX_PIERCE, WEAPONS } from '@/combat/weapons/weaponTypes'
+import { MAX_PIERCE, WEAPONS, type WeaponType } from '@/combat/weapons/weaponTypes'
 import { splashHits, spreads } from '@/combat/splash.hot'
 import { addShotLink } from './shotLinks.hot'
 import { muzzleTip } from '@/combat/hitFeedback'
@@ -72,7 +72,6 @@ export default function BulletPool({
         position: new THREE.Vector3(0, -9999, 0),
         prev: new THREE.Vector3(0, -9999, 0),
         direction: new THREE.Vector3(0, 0, -1),
-        speed: BULLET_SPEED_PER_SEC,
         weapon: WEAPONS.blaster,
         hitScale: 1,
         lastHit: new THREE.Vector3(),
@@ -93,14 +92,12 @@ export default function BulletPool({
   }, [])
 
   const liveBulletBuffer = useRef<Bullet[]>(new Array(POOL_SIZE))
-  const liveBulletCount = useRef(0)
   const nextFreeIndex = useRef(0)
   const tempMatrix = useMemo(() => new THREE.Matrix4(), [])
-  const tempColor = useMemo(() => new THREE.Color(bulletColor), [bulletColor])
   const scaleVec = useRef(new THREE.Vector3()).current
 
   const fire = useCallback(
-    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale = 1, weapon = WEAPONS.blaster, windDir?: THREE.Vector3, wind = 0, windReadable = true): boolean => {
+    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale: number, weapon: WeaponType, windDir: THREE.Vector3, wind: number, windReadable: boolean): boolean => {
       // Scan from last known free index, wrapping around once
       let bullet: Bullet | null = null
       for (let i = 0; i < POOL_SIZE; i++) {
@@ -118,14 +115,13 @@ export default function BulletPool({
       bullet.position.copy(origin)
       bullet.prev.copy(origin)
       bullet.direction.copy(direction).normalize()
-      bullet.speed = BULLET_SPEED_PER_SEC
       bullet.weapon = weapon
       bullet.hitScale = hitScale
       bullet.muzzlePending = true
       bullet.travelled = 0
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
-      bullet.wind = windDir ? wind : 0
-      if (windDir) bullet.windDir.copy(windDir)
+      bullet.wind = wind
+      bullet.windDir.copy(windDir)
       bullet.windReadable = windReadable
       bullet.travelledPrev = 0
       resetPierce(bullet, weapon.pierce)
@@ -134,17 +130,15 @@ export default function BulletPool({
     [bullets],
   )
 
-  const getLiveBullets = useCallback(() => liveBulletBuffer.current, [])
-  const getLiveBulletCount = useCallback(() => liveBulletCount.current, [])
 
   useEffect(() => {
     if (meshRef.current) meshRef.current.count = 0
   }, [])
 
   useEffect(() => {
-    setBulletPool({ fire, getLiveBullets, getLiveBulletCount })
+    setBulletPool({ fire })
     return () => setBulletPool(null)
-  }, [fire, getLiveBullets, getLiveBulletCount])
+  }, [fire])
 
   useFrame(({ camera }, delta) => {
     if (!meshRef.current || useGameStore.getState().phase !== 'playing') return
@@ -182,7 +176,7 @@ export default function BulletPool({
       }
       // Time-based (not per-frame) travel; the hit test below sweeps prev → position.
       bullet.prev.copy(bullet.position)
-      stepBullet(bullet.position, bullet.direction, bullet.speed, testStep ?? delta)
+      stepBullet(bullet.position, bullet.direction, BULLET_SPEED_PER_SEC, testStep ?? delta)
       const step = bullet.prev.distanceTo(bullet.position)
       bullet.travelledPrev = bullet.travelled
       bullet.travelled += step
@@ -209,8 +203,6 @@ export default function BulletPool({
 
     mesh.count = drawn
     mesh.instanceMatrix.needsUpdate = true
-    const count = drawn
-    liveBulletCount.current = count
     if (isE2E) {
       e2eBullets.drawn = drawn
       e2eBullets.screenFrac = maxFrac
@@ -220,10 +212,10 @@ export default function BulletPool({
 
     // Centralized collision pass — flag hits first, process after
     const targets = getCollisionTargets()
-    if (targets.length > 0 && count > 0) {
+    if (targets.length > 0 && drawn > 0) {
       // Phase 1: pure math — flag hits, no side effects
       const iceStands = statueCount() > 0
-      for (let b = count - 1; b >= 0; b--) {
+      for (let b = drawn - 1; b >= 0; b--) {
         const bullet = liveBulletBuffer.current[b]
         if (!bullet.alive) continue
         if (collideSegment(bullet, targets, testHitOnly, flagHit, iceStands)) {
@@ -244,8 +236,8 @@ export default function BulletPool({
     <instancedMesh ref={meshRef} args={[undefined, undefined, POOL_SIZE]} frustumCulled={false}>
       <sphereGeometry args={[1, 8, 8]} />
       <meshStandardMaterial
-        color={tempColor}
-        emissive={tempColor}
+        color={bulletColor}
+        emissive={bulletColor}
         emissiveIntensity={2}
         toneMapped={false}
       />

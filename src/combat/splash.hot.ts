@@ -14,9 +14,6 @@ export interface ScreenSpot {
   depth: number
 }
 
-/** How many times as far off, or as near, the next target may be: a speck on the horizon isn't beside it. */
-const DEPTH_RATIO = 2
-
 const _p = new THREE.Vector3()
 const _from: ScreenSpot = { x: 0, y: 0, r: 0, depth: 0 }
 const _spot: ScreenSpot = { x: 0, y: 0, r: 0, depth: 0 }
@@ -37,17 +34,17 @@ export function screenSpot(t: Pick<CollisionTarget, 'getPosition' | 'radiusSq'>,
 
 /** Whether a gun's hit on `target` goes on to others: not off what a blast leaves alone. */
 export function spreads(target: CollisionTarget, weapon: WeaponType): boolean {
-  return weapon.shot !== undefined && weapon.shot.kind !== 'line' && blastHits(target) > 0
+  return !!weapon.shot?.reach && blastHits(target) > 0
 }
 
-/** The unhit target nearest `from` on screen within `reach`: never a boss's weak point (one pull, one hit), nor what a blast spares. */
+/** The unhit target nearest `from` on screen within `reach`, at most twice as far off or as near (a speck on the horizon isn't beside it): never a boss's weak point (one pull, one hit), nor what a blast spares. */
 function nearest(targets: readonly CollisionTarget[], from: ScreenSpot, reach: number, camera: THREE.Camera): CollisionTarget | null {
   let best: CollisionTarget | null = null
   let bestGap = reach
   for (let i = 0; i < targets.length; i++) {
     const t = targets[i]
     if (t.hitThisFrame || t.weakPoint || blastHits(t) === 0 || !screenSpot(t, camera, _spot)) continue
-    if (_spot.depth > from.depth * DEPTH_RATIO || _spot.depth * DEPTH_RATIO < from.depth) continue
+    if (Math.abs(Math.log2(_spot.depth / from.depth)) > 1) continue
     const gap = Math.hypot(_spot.x - from.x, _spot.y - from.y) - _spot.r
     if (gap <= bestGap) {
       best = t
@@ -65,7 +62,7 @@ export function splashHits(targets: readonly CollisionTarget[], camera: THREE.Ca
     if (weapon === null) continue
     first.splash = null
     const shot = weapon.shot
-    if (!shot || shot.kind === 'line' || !screenSpot(first, camera, _from)) continue
+    if (!shot?.reach || !shot.targets || !screenSpot(first, camera, _from)) continue
     let from = first
     for (let n = 0; n < shot.targets; n++) {
       const next = nearest(targets, _from, shot.reach, camera)

@@ -283,7 +283,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} />
         <ParticleExplosionPool />
         <ShotLinks />
-        <Pickups levelId={levelId} ids={pickups} gun={world.gun} pointAt={pointAt} trackScale={trackDims.trackScale} />
+        <Pickups levelId={levelId} ids={pickups} gun={world.gun?.id} pointAt={pointAt} trackScale={trackDims.trackScale} />
         {/* Before EnemySpawner: its mount effect announces the first wave, and the
             stinger listener must already be subscribed. */}
         <LevelAudio />

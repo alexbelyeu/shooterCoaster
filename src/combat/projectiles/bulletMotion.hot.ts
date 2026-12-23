@@ -122,10 +122,7 @@ export interface PierceState<T> {
   hitTargets: (T | null)[]
 }
 
-function hasHitWeakPoint(p: PierceState<SegmentTarget>): boolean {
-  for (let i = 0; i < p.hitCount; i++) if (p.hitTargets[i]?.weakPoint) return true
-  return false
-}
+const isWeakPoint = (t: SegmentTarget) => t.weakPoint === true
 
 export function hasHit<T>(p: PierceState<T>, target: T): boolean {
   for (let i = 0; i < p.hitCount; i++) if (p.hitTargets[i] === target) return true
@@ -201,7 +198,7 @@ export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<
       const target = targets[t]
       if (target.kind === 'statue' || (target.kind === 'decoy') !== decoys) continue
       if (target.hitThisFrame || hasHit(bullet, target)) continue
-      if (target.weakPoint && bullet.weapon?.shot?.kind === 'line' && hasHitWeakPoint(bullet)) continue
+      if (target.weakPoint && bullet.weapon?.shot?.kind === 'line' && !noCountedHit(bullet, isWeakPoint)) continue
       if (only !== null && !target.id.startsWith(only)) continue
       const c = target.getPosition()
       const widthSq = target.kind || target.weakPoint ? 1 : width * width

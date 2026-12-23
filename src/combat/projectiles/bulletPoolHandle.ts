@@ -10,8 +10,6 @@ export interface Bullet extends PierceState<CollisionTarget> {
   /** Position at the start of this frame's step (the swept hit test runs prev → position). */
   prev: THREE.Vector3
   direction: THREE.Vector3
-  /** World units per second. */
-  speed: number
   weapon: WeaponType
   /** Multiplier on target hit radii for this bullet (touch shots get a little slack). */
   hitScale: number
@@ -35,9 +33,7 @@ export interface Bullet extends PierceState<CollisionTarget> {
 
 export interface BulletPoolHandle {
   /** Returns true if a bullet left the barrel (false when the pool is full); `fireAtNDC` paces the trigger. */
-  fire: (origin: THREE.Vector3, direction: THREE.Vector3, hitScale?: number, weapon?: WeaponType, windDir?: THREE.Vector3, wind?: number, windReadable?: boolean) => boolean
-  getLiveBullets: () => Bullet[]
-  getLiveBulletCount: () => number
+  fire: (origin: THREE.Vector3, direction: THREE.Vector3, hitScale: number, weapon: WeaponType, windDir: THREE.Vector3, wind: number, windReadable: boolean) => boolean
 }
 
 let poolHandle: BulletPoolHandle | null = null

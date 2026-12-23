@@ -11,10 +11,13 @@ export type WeaponId = 'blaster' | PickupWeaponId
  * one boss weak point at most. The others also hit up to `targets` more, each within `reach` (half screen heights, edge to
  * edge): a `burst` measures from the first target, a `chain` from the last one it jumped to (`splash.hot.ts`).
  */
-export type Shot = ({ kind: 'line' } | { kind: 'burst' | 'chain'; reach: number; targets: number }) & {
-  /** The link drawn between two targets it takes (`ShotLinks.tsx`), as shares of its length: how far it bows up, and how ragged it is. */
-  bow: number
-  jag: number
+export interface Shot {
+  kind: 'line' | 'burst' | 'chain'
+  reach?: number
+  targets?: number
+  /** The link drawn to a target it takes (`ShotLinks.tsx`), as shares of its length: how far it bows up, and how ragged it is. */
+  bow?: number
+  jag?: number
 }
 
 export interface WeaponType {
@@ -39,13 +42,16 @@ export interface WeaponType {
   tracerWidth: number
   /** The pickup and its HUD badge. */
   uiColor: string
+  /** A world's gun's (`worldGun.ts`); the shared ones are drawn in `WeaponBadge`. */
+  icon?: string
 }
 
 export const PICKUP_DURATION_S = 10
-/** More than any wave lines up. */
-const LINE_PIERCE = 16
+/** The most targets a bullet remembers, so the most it hits: more than any wave lines up. */
+export const MAX_PIERCE = 16
 
-export const WEAPONS: Record<WeaponId, WeaponType> = {
+/** A world's gun is here once its world has loaded (`worldGun.ts`). */
+export const WEAPONS = {
   blaster: {
     id: 'blaster', label: 'Blaster', fireIntervalMs: 60, spread: { count: 1, angleDeg: 0 }, pierce: 1, duration: 0, sound: 'blaster',
     tracerColor: [1, 0.55, 0.15], muzzleColor: [1, 0.55, 0.15], tracerWidth: 1, uiColor: '#ff9a3c',
@@ -65,29 +71,9 @@ export const WEAPONS: Record<WeaponId, WeaponType> = {
     duration: PICKUP_DURATION_S, tracerColor: [1, 0.25, 0.85], muzzleColor: [1, 0.3, 0.9], tracerWidth: 1.8,
     uiColor: '#ff52dc',
   },
-  confetti: {
-    id: 'confetti', label: 'Confetti', fireIntervalMs: 60, spread: { count: 1, angleDeg: 0 }, pierce: 1, sound: 'piercing',
-    shot: { kind: 'burst', reach: 0.3, targets: 5, bow: 0.25, jag: 0.05 },
-    duration: PICKUP_DURATION_S, tracerColor: [1, 0.9, 0.7], muzzleColor: [1, 0.35, 0.25], tracerWidth: 2.4,
-    uiColor: '#ff4a3d',
-  },
-  harpoon: {
-    id: 'harpoon', label: 'Harpoon', fireIntervalMs: 60, spread: { count: 1, angleDeg: 0 }, pierce: LINE_PIERCE, sound: 'piercing',
-    hitWidth: 2.2, shot: { kind: 'line', bow: 0, jag: 0 },
-    duration: PICKUP_DURATION_S, tracerColor: [0.75, 1, 0.9], muzzleColor: [0.3, 1, 0.65], tracerWidth: 3.2,
-    uiColor: '#35f29a',
-  },
-  liveWire: {
-    id: 'liveWire', label: 'Live Wire', fireIntervalMs: 60, spread: { count: 1, angleDeg: 0 }, pierce: 1, sound: 'piercing',
-    shot: { kind: 'chain', reach: 0.9, targets: 4, bow: 0, jag: 0.16 },
-    duration: PICKUP_DURATION_S, tracerColor: [0.95, 1, 0.8], muzzleColor: [0.75, 1, 0.2], tracerWidth: 1.4,
-    uiColor: '#c4ff2e',
-  },
-}
+} as unknown as Record<WeaponId, WeaponType>
 
 export const PICKUP_WEAPONS: readonly SharedGunId[] = ['spread', 'rapid', 'piercing']
-
-export const MAX_PIERCE = Math.max(...Object.values(WEAPONS).map((w) => w.pierce))
 
 /** The run's pickup: `until` is game time (`core/gameClock.ts`), so a pause holds it. */
 export interface WeaponState {

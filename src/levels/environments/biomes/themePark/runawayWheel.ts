@@ -14,7 +14,7 @@ import { RIDES, STALL_DEPTH, STALL_WIDTH, type Stall, type ThemeParkLayout } fro
 
 function ride(role: 'runaway' | 'restCarousel') {
   const r = RIDES.find((x) => x.role === role)
-  if (!r) throw new Error(`parkSpec RIDES has no ${role} ride`)
+  if (!r) throw new Error(`no ${role} ride`)
   return r
 }
 

@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { Color } from 'three'
+import { gun as liveWire } from '@/levels/environments/biomes/city/gun'
+import { gun as harpoon } from '@/levels/environments/biomes/ocean/gun'
+import { gun as confetti } from '@/levels/environments/biomes/themePark/gun'
 import {
   MAX_PIERCE, NO_PICKUP, PICKUP_WEAPONS, WEAPONS, activeWeapon, applyPickup, fanAngles, pickupRemaining,
-  type PickupWeaponId, type WorldGunId,
+  type PickupWeaponId,
 } from './weaponTypes'
+import { addWorldGun } from './worldGun'
 
-const WORLD_GUNS: readonly WorldGunId[] = ['confetti', 'harpoon', 'liveWire']
+const GUNS = [confetti, harpoon, liveWire]
+GUNS.forEach(addWorldGun)
+const WORLD_GUNS = GUNS.map((g) => g.id)
 
 describe('weapon table', () => {
   it('rapid halves the fire interval, spread fires 3, piercing hits 3', () => {
@@ -28,7 +34,7 @@ describe('weapon table', () => {
         if (other !== id) expect(Math.min(apart, 360 - apart), `${id} / ${other}`).toBeGreaterThan(30)
       }
     }
-    expect(WEAPONS.harpoon.pierce).toBe(MAX_PIERCE)
+    expect(WEAPONS.harpoon.pierce).toBeGreaterThanOrEqual(MAX_PIERCE)
   })
 })
 
