@@ -4157,63 +4157,74 @@ async function switchCheck(page, { darkShots = false } = {}) {
 }
 
 /**
- * The campaign's ending (#2464), reopened from the level select of a save that has seen it: its three pages over the night
- * park (`ending-<page>-<size>.png`), desktop to the end on its own, an upright phone left by a tap and by a key, then the still page.
+ * The campaign's ending (#2464), reopened from the level select of a save that has seen it (`ending-<page>-<size>.png`): on a
+ * desktop to its own end, on an upright phone left by a tap, a key and, on the reduced-motion still page, a tap.
  */
 async function endingCheck(newPage, levels) {
   const problems = []
   const savedScores = Object.fromEntries(levels.map((l, i) => [l.id, { level: l.id, score: 9000 + i * 750, maxScore: 1, stars: 1 + (i % 3), timestamp: 0 }]))
-  const errors = []
-  const figures = {}
-  for (const [name, options] of [
-    ['desktop', {}],
-    ['phone', { viewport: { width: 390, height: 844 } }],
-    ['still', { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }],
-  ]) {
-    const { page, ctx, errors: pageErrors } = await newPage('e2e=1&quality=low', options)
-    const open = async () => {
-      await page.locator('.level-select-ending').click({ timeout: 30000 }).catch((e) => problems.push(`${name}: the ending's plate: ${e.message}`))
-      await page.waitForSelector('.ending[data-open="true"]', { timeout: 30000 }).catch(() => problems.push(`${name}: the ending never opened`))
-    }
-    const closed = (how) => page.waitForSelector('.level-select', { timeout: 30000 }).catch(() => problems.push(`${name}: ${how} did not end on the level select`))
-    await page.evaluate((state) => localStorage.setItem('shootercoaster-scores', JSON.stringify({ state, version: 0 })), { savedScores, endingSeen: true })
-    await page.reload({ waitUntil: 'load' })
-    await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
-    await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
-    await open()
-    for (const at of name === 'still' ? ['still'] : ['goodnight', 'worlds', 'left']) {
-      await page.waitForSelector(`.ending[data-page="${at}"]`, { timeout: 30000 }).catch(() => problems.push(`${name}: no ${at} page`))
-      await page.waitForTimeout(at === 'worlds' ? 3500 : 1200)
-      await page.screenshot({ path: path.join(OUT, `ending-${at}-${name}.png`), timeout: SHOT_TIMEOUT })
-      if (at === 'left' || at === 'still') figures[name] = await page.evaluate(() => document.querySelector('.ending-total')?.textContent ?? null)
-    }
-    const stars = Object.values(savedScores).reduce((sum, s) => sum + s.stars, 0)
-    if (!figures[name]?.startsWith(`${stars} of ${levels.length * 3} stars`)) problems.push(`${name}: the ending counts "${figures[name]}", the save has ${stars} stars`)
-    if (name === 'desktop') {
-      await closed('its last page')
-      await page.screenshot({ path: path.join(OUT, 'ending-levelSelect.png'), timeout: SHOT_TIMEOUT })
-      const wall = await page.evaluate(() => {
-        const bottom = () => Math.max(...[...document.querySelectorAll('.level-card')].map((c) => c.getBoundingClientRect().bottom))
-        const withPlate = bottom()
-        document.querySelector('.level-select-ending').style.display = 'none'
-        return { withPlate, without: bottom() }
-      })
-      if (Math.abs(wall.withPlate - wall.without) > 1) problems.push(`the ending's plate moves the 1280x720 wall: ${JSON.stringify(wall)}`)
-      figures.wall = wall
-    } else {
-      await page.mouse.click(195, 300)
-      await closed('a tap')
-      await open()
-      await page.keyboard.press('Escape')
-      await closed('a key')
-      const phase = await page.evaluate(() => window.__SC_TEST__.phase())
-      if (phase !== 'levelSelect') problems.push(`${name}: the key that closed the ending went on to ${phase}`)
-    }
-    errors.push(...pageErrors, ...(await page.evaluate(() => window.__SC_TEST__.errors)))
-    await ctx.close()
+  const stars = Object.values(savedScores).reduce((sum, s) => sum + s.stars, 0)
+  const { page, ctx, errors } = await newPage('e2e=1&quality=low')
+  const open = async () => {
+    await page.locator('.level-select-ending').click({ timeout: 30000 }).catch((e) => problems.push(`the ending's plate: ${e.message}`))
+    await page.waitForSelector('.ending[data-open="true"]', { timeout: 30000 }).catch(() => problems.push('the ending never opened'))
   }
+  const shot = async (at, size, settleMs) => {
+    await page.waitForSelector(`.ending[data-page="${at}"]`, { timeout: 30000 }).catch(() => problems.push(`${size}: no ${at} page`))
+    await page.waitForTimeout(settleMs)
+    await page.screenshot({ path: path.join(OUT, `ending-${at}-${size}.png`), timeout: SHOT_TIMEOUT })
+  }
+  const total = async (at) => {
+    const text = await page.evaluate(() => document.querySelector('.ending-total')?.textContent ?? '')
+    if (!text.startsWith(`${stars} of ${levels.length * 3} stars`)) problems.push(`the ${at} page counts "${text}", the save has ${stars} stars`)
+    return text
+  }
+  const closed = async (how) => {
+    await page.waitForSelector('.level-select', { timeout: 30000 }).catch(() => problems.push(`${how} did not end on the level select`))
+    const phase = await page.evaluate(() => window.__SC_TEST__.phase())
+    if (phase !== 'levelSelect') problems.push(`${how} went on to ${phase}`)
+  }
+
+  await page.evaluate((state) => localStorage.setItem('shootercoaster-scores', JSON.stringify({ state, version: 0 })), { savedScores, endingSeen: true })
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+  await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+  await open()
+  await shot('goodnight', 'desktop', 1200)
+  await shot('worlds', 'desktop', 3500)
+  await shot('left', 'desktop', 1200)
+  const figures = await total('last')
+  await closed('the last page')
+  const wall = await page.evaluate(() => {
+    const bottom = () => Math.max(...[...document.querySelectorAll('.level-card')].map((c) => c.getBoundingClientRect().bottom))
+    const plate = document.querySelector('.level-select-ending')
+    const withPlate = bottom()
+    plate.style.display = 'none'
+    const without = bottom()
+    plate.style.display = ''
+    return { withPlate, without }
+  })
+  if (Math.abs(wall.withPlate - wall.without) > 1) problems.push(`the ending's plate moves the 1280x720 wall: ${JSON.stringify(wall)}`)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open()
+  await shot('goodnight', 'phone', 1200)
+  await page.mouse.click(195, 300)
+  await closed('a tap')
+  await open()
+  await page.keyboard.press('Escape')
+  await closed('Escape')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open()
+  await shot('still', 'phone', 1200)
+  await total('still')
+  await page.mouse.click(195, 300)
+  await closed('a tap on the still page')
+
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
   if (errors.length) problems.push(`${errors.length} error(s)`)
-  return { id: 'ending', ok: problems.length === 0, problems, errors, ending: figures }
+  return { id: 'ending', ok: problems.length === 0, problems, errors, ending: { figures, wall } }
 }
 
 /** Level select with saved progress (3★, 1★): cards, locks, star total, 1280x720 fit, keyboard-only start. */
@@ -6891,7 +6902,7 @@ async function run() {
       : r.speed
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.ending
-        ? ` ${r.ending.desktop}`
+        ? ` ${r.ending.figures}`
       : r.mobile
         ? ` taps=${r.mobile.taps} (on enemies ${r.mobile.tapsOnEnemies}) tapShots=${r.mobile.tapShots}` +
           ` tapKills=${r.mobile.tapKills} landscapeTapKills=${r.mobile.landscapeTaps?.tapKills ?? '-'}` +

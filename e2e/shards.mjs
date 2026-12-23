@@ -91,8 +91,8 @@ export const NIGHTLY_PARTS = {
  * The first visits (#2236) ride level 1 whatever the shard: `ui` and `mobile` had no room for a minute more.
  */
 export const SHARDS = {
-  ui: { steps: ['title', 'landing'] },
-  menus: { steps: ['levelSelect', 'ending', 'settings'] },
+  ui: { steps: ['title', 'landing', 'ending'] },
+  menus: { steps: ['levelSelect', 'settings'] },
   level1: { levels: ['level1'], steps: ['firstVisit', 'ride', 'shot', 'results'] },
   'level1-steps': { levels: ['level1'], steps: ['quality', 'speed', 'chunkRetry'] },
   level2: { levels: ['level2'], steps: ['ride', 'mobileFirstVisit'] },

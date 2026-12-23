@@ -14,11 +14,7 @@ import { ENDING_PAGES, endingFigures } from './ending'
 const OPEN_ANYWAY_MS = 8000
 const NOT_A_SKIP = ['Shift', 'Control', 'Alt', 'Meta', 'Tab']
 
-/**
- * The campaign's ending (#2464): the showman's goodnight over the title park at night, the worlds' postcards going by,
- * then what is left to do, and out to the level select. Any tap, key or pad button skips it; with reduced motion it is
- * one still page that waits for the player.
- */
+/** The campaign's ending (#2464) over the title park at night; with reduced motion, one still page that waits for the player. */
 export default function EndingScreen() {
   const still = usePrefersReducedMotion()
   const open = useGameStore((s) => s.ending === 'open')

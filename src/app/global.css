@@ -4352,6 +4352,7 @@ span:is(.fair-board-shadow, .fair-board) {
 
 /* The campaign's ending (#2464), over the title park at night: tar until the night has drawn, then the park shows. */
 .ending {
+  touch-action: pan-y;
   position: fixed;
   inset: 0;
   z-index: 100;
