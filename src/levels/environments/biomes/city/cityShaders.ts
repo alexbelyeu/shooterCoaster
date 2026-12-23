@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { STREET_GRID } from './config'
-import { GRID_UNIFORMS, gridLitGlsl } from './gridLights'
+import type { NeonSign } from './cityLayout'
+import { NEON_RGB } from './cityNeon'
+import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE } from './gridLights'
+import { CROSSING_X, HIGHWAY } from './highwayLayout'
 import { patchShader } from '../../shared/patchShader'
 
 /**
@@ -13,6 +16,20 @@ float cityHash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
   p3 += dot(p3, p3.yzx + 33.33);
   return fract((p3.x + p3.y) * p3.z);
+}
+`
+
+/** The windows' and shops' colours, and a shopfront's own hash: the towers draw the shops, the wet street mirrors them (#2357). */
+const SHOPS = /* glsl */ `
+${HASH}
+// Mostly warm, some cold as a television, a few pink
+vec3 cityTint(float h) {
+  return h < 0.62 ? vec3(1.0, 0.72, 0.42) : (h < 0.9 ? vec3(0.45, 0.8, 1.0) : vec3(1.0, 0.35, 0.8));
+}
+// The shop at p (in shops) along the face of normal n, 'into' the block (world units)
+const float PITCH = ${STREET_GRID.pitch.toFixed(1)};
+float shopHash(float p, float into, float n) {
+  return cityHash(vec2(floor(p), 2.0 * floor(into / PITCH + 0.5) + n));
 }
 `
 
@@ -47,17 +64,12 @@ vGridLit = gridLit(instanceMatrix[3].xz);
 `
 
 const towerFragmentHead = /* glsl */ `
-${HASH}
+${SHOPS}
 // A window bay's width and a storey's height (world units)
 const vec2 BAY = vec2(11.0, 13.0);
-// Mostly warm, some cold as a television, a few pink
-vec3 cityTint(float h) {
-  return h < 0.62 ? vec3(1.0, 0.72, 0.42) : (h < 0.9 ? vec3(0.45, 0.8, 1.0) : vec3(1.0, 0.35, 0.8));
-}
 // The street level, two storeys of shopfronts: p along the wall and up it, in shops (the lowest 0.15 is in the ground)
-vec3 cityShops(vec2 p, float salt) {
+vec3 cityShops(vec2 p, float h) {
   float x = fract(p.x);
-  float h = cityHash(vec2(floor(p.x), salt));
   vec3 sign = cityTint(0.3 + 0.7 * h);
   sign *= sign;
   // Goods on shelves in a warm window, a door to one side
@@ -135,7 +147,7 @@ const towerFragmentBody = /* glsl */ `
   float sill = step(abs(f.y - 0.25), 0.02) * step(abs(f.x - 0.5), 0.36);
   facade *= mix(1.0, 0.65 + 0.7 * exp(-pos.y / 90.0) + 0.9 * sill - 0.5 * step(f.y, 0.05), close);
   float street = step(cell.y, 1.0) * (1.0 - smoothstep(0.04, 0.12, px)) * vGridLit;
-  vec3 shops = cityShops(cellUv * 0.5, salt);
+  vec3 shops = cityShops(cellUv * 0.5, shopHash(cellUv.x * 0.5, pos.z, vCityNormal.x + vCityNormal.z));
   totalEmissiveRadiance += wall * (mix(facade * mix(0.35, 1.0, vGridLit) + windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4));
 }
 `
@@ -157,53 +169,123 @@ export function createTowerMaterial({ generator = false } = {}): THREE.MeshStand
   return material
 }
 
+/** The signs' map the asphalt mirrors, set by the city that hangs them (`Decorations.tsx`), and its side in texels. */
+export const SIGN_MAP: { value: THREE.Texture | null } = { value: null }
+const MAP = 128
+
+/**
+ * Where the neon hangs, for the street to mirror (#2357): a texel per half block, wrapping round the city's middle, the
+ * faces across z half the map on from those across x, their axes swapped. Each holds a sign's colour and, in alpha, how
+ * far along its half block it is. Caller disposes.
+ */
+export function signMap(signs: readonly NeonSign[]): THREE.DataTexture {
+  const data = new Uint8Array(MAP * MAP * 4)
+  const half = STREET_GRID.pitch / 2
+  for (const s of signs) {
+    const acrossX = Math.abs(Math.sin(s.yaw)) > 0.5
+    const texel = (v: number) => (Math.floor(v / half) + (acrossX ? 0 : MAP / 2)) & (MAP - 1)
+    const along = acrossX ? s.z : s.x
+    const rgb = NEON_RGB[s.color]
+    data.set([rgb >> 16, rgb >> 8, rgb, (along / half - Math.floor(along / half)) * 255], (texel(along) * MAP + texel(acrossX ? s.x : s.z)) * 4)
+  }
+  const map = new THREE.DataTexture(data, MAP, MAP)
+  map.wrapS = map.wrapT = THREE.RepeatWrapping
+  map.colorSpace = THREE.SRGBColorSpace
+  map.needsUpdate = true
+  return map
+}
+
 const asphaltVertexHead = /* glsl */ `
 varying vec3 vStreetPos;
+varying float vGridLit;
+${gridLitGlsl}
 `
 
 const asphaltVertexBody = /* glsl */ `
 vStreetPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vGridLit = gridLit(vStreetPos.xz);
 `
 
+// The light the buildings throw on the street. `streetLight` is one pair of walls, those either side of the street that
+// runs along p.y: a pool at the foot of each shop, and the shops and signs mirrored where the ray, turned up by the wet
+// road, meets the wall, smeared up its height. Shops narrower than a few pixels fade to their average.
 const asphaltFragmentHead = /* glsl */ `
 varying vec3 vStreetPos;
-${HASH}
+varying float vGridLit;
+uniform sampler2D uSigns;
+uniform float uLockdownAge;
+${SHOPS}
+const float HALF = ${(STREET_GRID.street / 2).toFixed(1)};
+const float WALL = HALF + 4.0;
+// How far from a street's centre line, by side
+vec2 fromStreet(vec2 p) {
+  return mod(p, PITCH) - PITCH * 0.5;
+}
+// At p.y along the wall of the block at p.x, whose face looks along n; none where another street crosses
+vec3 shopLight(vec2 p, float n) {
+  float u = p.y / 22.0;
+  float h = shopHash(u, p.x, n);
+  vec3 sign = cityTint(0.3 + 0.7 * h);
+  vec3 shop = (vec3(0.18, 0.1, 0.05) + sign * sign * 0.56) * (h < 0.8 ? 1.0 : 0.15) * smoothstep(0.5, 0.3, abs(fract(u) - 0.5));
+  return mix(shop, vec3(0.3, 0.2, 0.24), smoothstep(0.2, 0.7, fwidth(u)));
+}
+vec3 streetLight(vec2 p, vec3 ray, float wet, float map) {
+  float side = fromStreet(p).x;
+  float n = ray.x < 0.0 ? -1.0 : 1.0;
+  float t = (WALL * n - side) / (ray.x + 1e-4 * n);
+  vec2 hit = p + ray.xz * t;
+  float up = abs(ray.y * t);
+  vec2 lot = hit / PITCH * 2.0;
+  vec4 neon = texture2D(uSigns, (floor(lot) + 0.5) / ${MAP.toFixed(1)} + map);
+  float width = 7.0 + fwidth(hit.y);
+  float d = (fract(lot.y) - neon.a) * PITCH * 0.5 / width;
+  vec2 block = smoothstep(HALF - 4.0, WALL, abs(fromStreet(vec2(p.y, hit.y))));
+  return shopLight(p, -sign(side)) * exp(-abs(WALL - abs(side)) / 11.0) * block.x * 0.3
+    + (shopLight(hit, -n) * exp(-up / 24.0) + neon.rgb * exp(-d * d) * 14.0 / width * exp(-up / 90.0)) * block.y * wet * step(abs(side), WALL);
+}
 `
 
-// Distance from the nearest street's centre line, per axis: streets run along x and z every pitch, offset half a
-// pitch so the blocks centre on the grid points the towers use.
+// Streets run along x and z every pitch, offset half a pitch so the blocks centre on the grid points the towers use. The
+// centre line is solid: dashes strobe under the rails. The light goes out with the block in Grid Down, and turns red
+// round the highway in the lockdown (#2291); a sheen of the city's haze lies over it, and it is brighter from afar, so
+// from above the streets are lines of light.
 const asphaltColour = /* glsl */ `
-float streetMask = 0.0;
+float streetMask;
+float puddle;
 {
-  const float PITCH = ${STREET_GRID.pitch.toFixed(1)};
-  const float HALF = ${(STREET_GRID.street / 2).toFixed(1)};
-  vec2 fromCentre = abs(mod(vStreetPos.xz, PITCH) - PITCH * 0.5); // 0 on a street's centre line
-  // A kerb band on the block side of each street, the dashed amber centre line down the middle
+  vec2 p = vStreetPos.xz;
+  vec2 fromCentre = abs(fromStreet(p));
   vec2 onBlock = step(vec2(HALF), fromCentre);
   streetMask = 1.0 - onBlock.x * onBlock.y;
-  float kerb = (1.0 - streetMask) * step(min(fromCentre.x, fromCentre.y), HALF + 4.0);
-  // A dash only where the other street isn't crossing
-  vec2 dash = step(fromCentre, vec2(1.2)) * step(0.5, fract(vStreetPos.zx / 24.0)) * onBlock.yx;
-  float aa = 1.0 - smoothstep(0.6, 2.0, fwidth(vStreetPos.x) + fwidth(vStreetPos.z));
-  float grit = 0.85 + 0.3 * cityHash(floor(vStreetPos.xz / 3.0));
-  diffuseColor.rgb *= mix(1.6, 0.75, streetMask) * grit;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.17, 0.2), kerb * aa);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.38, 0.08), max(dash.x, dash.y) * aa);
+  float aa = 1.0 - smoothstep(0.6, 2.0, fwidth(p.x) + fwidth(p.y));
+  // A kerb band on the block side of each street, a crossing's bars at each corner, the amber centre line between them
+  float kerb = (1.0 - streetMask) * step(min(fromCentre.x, fromCentre.y), HALF + 3.0);
+  vec2 bars = step(abs(fromCentre.yx - HALF - 9.0), vec2(5.0)) * step(0.5, fract(p / 8.0)) * (1.0 - onBlock);
+  vec2 line = step(abs(fromCentre - 1.6), vec2(0.6)) * step(vec2(HALF + 18.0), fromCentre.yx);
+  float pale = max(kerb, max(bars.x, bars.y));
+  float paint = max(pale, max(line.x, line.y)) * aa;
+  puddle = smoothstep(0.1, 0.5, sin(p.x * 0.09 + 2.0 * sin(p.y * 0.05)) * sin(p.y * 0.07 + 2.0 * sin(p.x * 0.04)));
+  diffuseColor.rgb *= mix(1.6, 0.75, streetMask) * mix(1.0, 0.85 + 0.3 * cityHash(floor(p / 3.0)), aa);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.6, 0.38, 0.08), vec3(0.3, 0.29, 0.34), pale), paint);
+  vec3 ray = vStreetPos - cameraPosition;
+  float far = length(ray);
+  ray /= far;
+  float wet = mix(0.35, 1.0, puddle) * (1.0 + 0.75 * ray.y);
+  vec3 light = streetLight(p, ray, wet, 0.0) + streetLight(p.yx, ray.zyx, wet, 0.5);
+  light = (light + vec3(0.065, 0.04, 0.105) * streetMask) * (1.0 + smoothstep(120.0, 500.0, far));
+  float red = clamp(uLockdownAge / 0.6, 0.0, 1.0) * smoothstep(620.0, 200.0, distance(p, vec2(${CROSSING_X.toFixed(1)}, ${HIGHWAY.from.z.toFixed(1)})));
+  light = mix(light, vec3(1.0, 0.05, 0.03) * (0.1 * wet + dot(light, vec3(0.6))), red);
+  totalEmissiveRadiance += light * (1.0 + paint) * vGridLit;
 }
 `
 
-// Wet: the streets nearly a mirror for the sky's haze, the pavements rougher, puddles in the low cells
-const asphaltRoughness = /* glsl */ `
-{
-  float puddle = smoothstep(0.55, 0.7, cityHash(floor(vStreetPos.xz / 40.0)));
-  roughnessFactor = mix(0.62, mix(0.22, 0.06, puddle), streetMask);
-}
-`
+// Wet: the streets nearly a mirror for the sky's haze, the pavements rougher
+const asphaltRoughness = 'roughnessFactor = mix(0.62, mix(0.22, 0.06, puddle), streetMask);'
 
-/** The city's ground: wet asphalt streets and pale pavement blocks on the vertex-coloured terrain (`COLOR_RAMP`). */
+/** The city's ground: wet asphalt streets that mirror the shops and signs, and pale pavement blocks, on the vertex-coloured terrain (`COLOR_RAMP`). */
 export function createAsphaltMaterial(): THREE.MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35 })
-  patchShader(material, 'city-street', {}, {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35 })
+  patchShader(material, 'city-street', { uSigns: SIGN_MAP, uLockdownAge: LOCKDOWN_AGE, ...GRID_UNIFORMS }, {
     common: asphaltVertexHead,
     begin_vertex: asphaltVertexBody,
   }, {
