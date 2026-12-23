@@ -60,7 +60,7 @@ export const FOLLOWS_RIDER: ReadonlySet<string> = new Set<EnemyType>(['crow', 't
  * (`outOfReach`) flies off into the dark, a miss, instead of hanging on behind the rider to the end. Level 10's swarms
  * left 70 alive at the Mine Wyrm's fall, every one drawn and ticked for nothing.
  */
-export const LEAVES_UNSEEN: ReadonlySet<string> = new Set<EnemyType>(['bat'])
+export const LEAVES_UNSEEN: ReadonlySet<string> = new Set<EnemyType>(['bat', 'emberWisp', 'fireImp', 'infernalDrake', 'lavaGolem'])
 
 /** How much faster than the ride a follower flies back (`leftBehind.hot.ts`: 1.8 units a 60 Hz frame), units a second. */
 export const FLY_BACK_GAIN = 108

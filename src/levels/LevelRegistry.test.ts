@@ -1,3 +1,4 @@
+import { TITAN_THROWS } from '@/entities/bosses/titanMotion.hot'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
@@ -110,7 +111,7 @@ describe('LevelRegistry', () => {
       ['level2', 'giantScorpion', 3780],
       ['level3', 'kraken', 5534],
       ['level4', 'yeti', 3400],
-      ['level5', 'magmaTitan', 3824],
+      ['level5', 'magmaTitan', 4184],
       ['level6', 'medusa', 3944],
       ['level7', 'helicopter', 3985],
       ['level8', 'templeGuardian', 3755],
@@ -157,6 +158,13 @@ describe('LevelRegistry', () => {
         if (ENEMY_PLACEMENT[w.type].surface === 'wall') expect(w.formation ?? 'scatter', `${level.id} ${w.type}`).toBe('scatter')
       }
     }
+  })
+
+  it('the Magma Titan throws his own company: embers on the pound, embers and drakes from the dive on (#2423)', () => {
+    const level5 = getLevelConfig('level5')!
+    const thrown = level5.enemies.filter((w) => inFight(level5, w)).map((w) => [w.type, w.releasedBy])
+    const { pound, dive } = TITAN_THROWS
+    expect(thrown).toEqual([['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', dive], ['infernalDrake', dive]])
   })
 
   it('only formation waves are drawn at a scale, and only the Medusa stare pests (#1904) and the dust hung on the look (#2416)', () => {
@@ -454,7 +462,7 @@ describe('computeStars', () => {
     level2: { weak: 1.25, default: 3.4 },
     level3: { weak: 0.34, default: 2.96 },
     level4: { weak: 0.55, default: 3.39 },
-    level5: { weak: 0.81, default: 3.48 },
+    level5: { weak: 0.83, default: 3.53 },
     level6: { weak: 1.12, default: 3.47 },
     level7: { weak: 0.72, default: 3 },
     level8: { weak: 0.57, default: 3.5 },
