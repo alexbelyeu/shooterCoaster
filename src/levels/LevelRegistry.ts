@@ -109,6 +109,14 @@ function wreckJellies(side: number): PacedWave {
 }
 
 /**
+ * Jellyfish the Kraken drags under with the car (#2422): a pair strung down the rails, `up` over them, on the right, clear of
+ * its eye on the left. Two a wave: three drew so many of a phone rider's shots that the eye was out of view before it fell.
+ */
+function draggedJellies(ahead: number, up: number, formationSpread = 4): PacedWave {
+  return { ...jellyfishLine(2, formationSpread), formation: 'column', formationOrigin: { ahead, side: 50, up } }
+}
+
+/**
  * Level 3's sharks (#1059, #1186): a line of a few across the view round the glass tunnel, alternate lines on either side
  * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle. Spread 10, not 4.5 (#1380): with the
  * rider's shots on Free the Whale's floats at 14–16 s, the lines left alive in the tunnel bunched four in one aim circle.
@@ -310,15 +318,15 @@ const LEVELS: LevelConfig[] = [
     description: 'The Kraken wants you',
     order: 3,
     biome: 'ocean',
-    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 3168 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 4958
+    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 3744 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 5534
     // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-    maxScore: 33 * 24 * 4 + 34 * 25 + 20 * 12 + 5 * 60 + 400,
+    maxScore: 39 * 24 * 4 + 34 * 25 + 20 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
     // The ride kit's (#865, `oceanTrack.ts`): a lift, a splashdown into a glass tunnel under the sea, through a sea arch.
-    ...paceLevel({
+    ...withWavesAt(withWavesAt(paceLevel({
       waves: [
         // Up the lift and down the drop (0–10 s; up the lift they hang in the wreck's ribs, #2413, then lie on the sea over the crest), the sharks
         // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
@@ -343,7 +351,8 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'kraken',
       bossAt: 38,
-    }),
+      // Two pairs over the sea, then one under it, below the rails as they climb out, where the rider looks from 47 s to 50 s.
+    }), [41, 44], draggedJellies(400, 10)), [45], draggedJellies(340, -44, 1)),
     starThresholds: STAR_SHARES,
     environment: { hasWater: true },
     mechanics: {

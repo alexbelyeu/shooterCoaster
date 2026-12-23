@@ -1,0 +1,2 @@
+- `src/levels/LevelRegistry.ts`: level 3's Kraken has company (#2422): `draggedJellies`, pairs of jellyfish in a `column` down the right of the rails at 41, 44 and 45 s (`withWavesAt`), the eye on the left; the last pair hangs under the sea (a negative `up`), held between the surface and the seabed by `spawnPlacement.test.ts`.
+- `src/entities/bosses/bossSpecs.ts`: the Kraken's eye has 12 hp, not 15 (#2422; replaces #2082's figure): the jellyfish take some of the shots, and on a phone the eye leaves the view at ~51 s.
