@@ -1,9 +1,8 @@
-import { useEffect, useMemo, type CSSProperties } from 'react'
+import { useEffect, useMemo } from 'react'
 import { targetsHit, useGameStore } from '@/store/useGameStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
-import { biomeTheme } from '@/ui/theme'
 import { bindings, matchesKey } from '@/input/bindings'
 import { isUiTarget } from '@/input/pointerInput'
 import { pullShowstopper } from '@/input/showstopperTrigger'
@@ -67,11 +66,6 @@ export default function HUD() {
   const rushStage = useGameStore((s) => (s.runMode.mode === 'bossRush' ? s.runMode.stage : null))
   const tourStage = useGameStore((s) => (s.runMode.mode === 'grandTour' ? s.runMode.stage : null))
   const config = currentLevel ? getLevelConfig(currentLevel) : null
-  const theme = biomeTheme(config?.biome)
-  const style = useMemo(
-    () => ({ '--hud-accent': theme.accent, '--hud-glow': theme.glow }) as CSSProperties,
-    [theme],
-  )
 
   // The player's keys (`bindings.ts`), and the developer's backtick (`), which freezes / unfreezes for screenshots.
   useEffect(() => {
@@ -100,7 +94,7 @@ export default function HUD() {
   if (!config || !currentLevel) return null
 
   return (
-    <div className="hud" style={style}>
+    <div className="hud">
       <div className="hud-panel hud-panel--left">
         <ScoreDisplay />
         {rushStage === null ? <KillStrip /> : <RushStrip stage={rushStage} />}
