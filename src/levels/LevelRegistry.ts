@@ -372,7 +372,7 @@ const LEVELS: LevelConfig[] = [
   {
     id: 'level4',
     name: 'Antarctica',
-    description: 'Snowmen throw snowmen',
+    description: 'Snowmen hurl snowmen',
     order: 4,
     biome: 'arctic',
     maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400
