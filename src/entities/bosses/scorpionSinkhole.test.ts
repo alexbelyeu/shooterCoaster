@@ -7,7 +7,8 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
-import { FALL, fallLift, fallPitch, HOLES, offSinkhole, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { SCORPION_BODY, SCORPION_RISE } from './scorpionMotion.hot'
+import { FALL, fallLift, fallPitch, HOLES, offSinkhole, PLOUGH, sinkDepth, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const D = 180 / Math.PI
 
@@ -95,6 +96,15 @@ describe('scorpionSinkhole', () => {
       sinkholePerch(perch, hole, { x: hole.x + 900, z: hole.z + 20 }, { x: -1, z: 0 }, SINKHOLE.slide)
       expect(Math.hypot(perch.x - hole.x, perch.z - hole.z)).toBeCloseTo(20)
     }
+  })
+
+  it('ploughs with its stinger over the sand until the hole opens, then dives; hole to hole it stays under (#2354)', () => {
+    const base = SCORPION_BODY.tailBase[0] - sinkDepth(1, -1, false)
+    expect(base, "the stinger's root is at the surface, inside the furrow").toBeGreaterThan(0)
+    expect(base).toBeLessThan(PLOUGH.height)
+    expect(sinkDepth(0, -1, false)).toBe(0)
+    expect(sinkDepth(1, SINKHOLE.diveS, false)).toBe(SCORPION_RISE.depth)
+    expect(sinkDepth(1, 0, true)).toBe(SCORPION_RISE.depth)
   })
 
   it('opens from the dive', () => {

@@ -26,7 +26,7 @@ const ROGUE_SPRAY_DEATH_STYLE: DeathStyle = {
     layer({ shape: 'drop', count: 44, colors: ['#ffffff', '#c8f8ff', '#5fe8f8'], glow: 1.9, speed: [6, 22], up: 40, drag: 1.6, gravity: 60, size: 0.7, hold: 0.6 }),
     layer({ shape: 'mote', count: 4, colors: ['#eafcff', '#9ff4ff'], glow: 1.4, speed: [8, 20], drag: 2.5, size: 1.6, hold: 0.3 }),
   ],
-  lifetime: 1.6, scale: 4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'splash',
+  lifetime: 1.6, scale: 4, sound: 'splash',
 }
 
 /** Rows along the crest. */
@@ -40,8 +40,9 @@ const SPRAY_SIDES = [-80, 80] as const
 
 /** Lit through under the lip, the sea's own shades down the face and the back, foam along the crest. */
 const LIT = new THREE.Color(0x5ff0d8)
-const FACE = new THREE.Color(WATER_COLOURS.shallow)
+const FACE = new THREE.Color(WATER_COLOURS.deep)
 const BACK = new THREE.Color(WATER_COLOURS.mid)
+const STREAK = new THREE.Color(WATER_COLOURS.shallow)
 const FOAM = new THREE.Color(WATER_COLOURS.foam)
 
 /** Colour and alpha down the section (0 the back's foot, 1 the face's), lighter toward the lip and fading into the sea at both feet. */
@@ -56,10 +57,10 @@ function sectionColour(p: number, out: THREE.Color): number {
     out.copy(FOAM)
     return 0.92
   }
-  // Down the face: glassy and lit through near the lip (a shark shows through it), the sea's colour at its foot.
-  const k = THREE.MathUtils.smoothstep(p, lip, 1)
+  // Down the face: lit through under the lip, then the deep's dark wall, fading into the sea at its foot.
+  const k = THREE.MathUtils.smoothstep(p, lip, 0.8)
   out.copy(LIT).lerp(FACE, k)
-  return 0.5 - 0.35 * k
+  return 0.82 * (1 - THREE.MathUtils.smoothstep(p, 0.9, 1))
 }
 
 function createWaveGeometry(): THREE.BufferGeometry {
@@ -69,14 +70,14 @@ function createWaveGeometry(): THREE.BufferGeometry {
   const c = new THREE.Color()
   for (let r = 0; r < ROWS; r++) {
     const fade = crestTaper(rowV(r))
-    // Streaks down the face, so the glass reads as water moving and not a sheet.
-    const streak = 0.92 + 0.08 * Math.sin(r * 2.3) * Math.sin(r * 0.71)
     for (let i = 0; i < SECTION_SAMPLES; i++) {
       const alpha = sectionColour(i / (SECTION_SAMPLES - 1), c)
+      // Lighter water drawn up it in slanting streaks, so it reads as a sea moving and not a sheet.
+      c.lerp(STREAK, 0.45 * Math.max(0, Math.sin(r * 2.3 + i * 0.3) * Math.sin(r * 0.71 - i * 0.17)))
       const o = (r * SECTION_SAMPLES + i) * 4
-      colours[o] = c.r * streak
-      colours[o + 1] = c.g * streak
-      colours[o + 2] = c.b * streak
+      colours[o] = c.r
+      colours[o + 1] = c.g
+      colours[o + 2] = c.b
       colours[o + 3] = alpha * Math.min(1, fade * 3)
     }
   }

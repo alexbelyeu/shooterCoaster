@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tagThrows } from './errorTags.mjs'
+import { shortThreeErrors, tagThrows } from './errorTags.mjs'
 
 describe('tagThrows', () => {
   it('swaps each literal thrown message for its file and line', () => {
@@ -30,5 +30,30 @@ describe('tagThrows', () => {
       "throw new Error('it\\'s quoted')",
     ].join('\n')
     expect(tagThrows(src, 'f')).toBe(src.replace("throw new Error('it\\'s quoted')", 'throw new Error("f:5")'))
+  })
+})
+
+describe('shortThreeErrors', () => {
+  it('keeps who complains and drops the prose', () => {
+    expect(shortThreeErrors(`console.error( 'THREE.BufferGeometryUtils: .mergeGeometries() failed with geometry at index ' + i + '. Make sure.' );`))
+      .toBe(`console.error('THREE.BufferGeometryUtils: .mergeGeometries()');`)
+    expect(shortThreeErrors(`console.error( 'THREE.Raycaster: Unsupported camera type: ' + camera.type );`)).toBe(`console.error('THREE.Raycaster:');`)
+  })
+
+  it('drops the one value logged after the prose', () => {
+    expect(shortThreeErrors(`console.error( 'THREE.WebGLState: Invalid blending: ', blending );`)).toBe(`console.error('THREE.WebGLState:');`)
+  })
+
+  it('keeps the throw of a thrown one', () => {
+    expect(shortThreeErrors(`throw new Error( 'THREE.Matrix4.makePerspective(): Invalid coordinate system: ' + coordinateSystem );`))
+      .toBe(`throw new Error('THREE.Matrix4.makePerspective():');`)
+  })
+
+  it('leaves what a player\'s machine can cause', () => {
+    for (const code of [
+      `console.error( 'THREE.WebGLRenderer: A WebGL context could not be created. Reason: ' + why );`,
+      `console.error( 'THREE.WebGLProgram: Shader Error ' + gl.getError() );`,
+      `throw new Error( 'THREE.WebGLRenderer: WebGL 1 is not supported since r163.' );`,
+    ]) expect(shortThreeErrors(code)).toBe(code)
   })
 })

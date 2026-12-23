@@ -10,6 +10,7 @@ import type { GamePhase } from '@/types/game'
 export const PAD = {
   A: 0,
   B: 1,
+  RB: 5,
   LT: 6,
   RT: 7,
   START: 9,
@@ -81,7 +82,7 @@ export function navDirection(up: boolean, down: boolean, left: boolean, right: b
   return v < 0 ? 'ArrowUp' : 'ArrowDown'
 }
 
-export type PadAction = 'pause' | 'resume' | 'confirm' | 'back' | null
+export type PadAction = 'showstopper' | 'pause' | 'resume' | 'confirm' | 'back' | null
 
 /** Phases where the face buttons and d-pad drive the screen's controls. Countdown is #818's (out of #819's scope). */
 function inMenu(phase: GamePhase): boolean {
@@ -89,7 +90,7 @@ function inMenu(phase: GamePhase): boolean {
 }
 
 /** The pad actions a press can trigger; which button is which is the player's (`bindings.ts`). */
-export type PadCommand = 'pause' | 'confirm' | 'back'
+export type PadCommand = 'showstopper' | 'pause' | 'confirm' | 'back'
 
 /**
  * What pressing a command's button does in a phase. The pause button (Start) pauses and resumes a run (the Escape
@@ -98,6 +99,8 @@ export type PadCommand = 'pause' | 'confirm' | 'back'
  * open (`dialogOpen`) it closes it.
  */
 export function padAction(command: PadCommand, phase: GamePhase, dialogOpen: boolean, alertOpen = false): PadAction {
+  // The Showstopper (#2353) is a shot: only on the ride.
+  if (command === 'showstopper') return phase === 'playing' && !alertOpen ? command : null
   // A blocking board (stalled load, lost graphics) owns the pad in any phase: Start must not resume the run behind it.
   if (alertOpen) return command === 'back' ? 'back' : 'confirm'
   if (command === 'pause') {

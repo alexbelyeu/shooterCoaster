@@ -16,7 +16,7 @@ export const KEY_ACTIONS = ['pause', 'mute', 'replay', 'worlds'] as const
 export type KeyAction = (typeof KEY_ACTIONS)[number]
 
 /** `pause` is Start: pause / resume in a run, confirm on a screen (`padAction`). */
-export const PAD_ACTIONS = ['fire', 'pause', 'confirm', 'back'] as const
+export const PAD_ACTIONS = ['fire', 'showstopper', 'pause', 'confirm', 'back'] as const
 export type PadBindAction = (typeof PAD_ACTIONS)[number]
 
 export interface Bindings {
@@ -26,7 +26,7 @@ export interface Bindings {
 
 export const DEFAULT_BINDINGS: Bindings = {
   keys: { pause: 'Escape', mute: 's', replay: 'r', worlds: 'w' },
-  pad: { fire: PAD.RT, pause: PAD.START, confirm: PAD.A, back: PAD.B },
+  pad: { fire: PAD.RT, showstopper: PAD.RB, pause: PAD.START, confirm: PAD.A, back: PAD.B },
 }
 
 /** Standard-mapping buttons 0–11 are a player's to bind: the face, shoulder, trigger, Back / Start and stick buttons (`padLabel`). The d-pad (12–15) moves through menus and Home (16) belongs to the system. */
@@ -55,18 +55,28 @@ export function keyLabel(key: string): string {
   return key === 'Escape' ? 'Esc' : key.toUpperCase()
 }
 
+/** The standard mapping's names for the bindable buttons, by index (one per `BINDABLE_PAD_BUTTONS`). */
+const PAD_LABELS: readonly string[] = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'LS', 'RS']
+
+export function padLabel(button: number): string {
+  return PAD_LABELS[button]
+}
+
 export const BINDINGS_STORAGE_KEY = 'shootercoaster-bindings'
 
 /** Every action bound, to a key it may hold (its default, or a bindable one), and no two actions sharing one. */
 function validate(raw: Bindings): Bindings | null {
   const keys = KEY_ACTIONS.map((a) => raw.keys[a])
-  const pad = PAD_ACTIONS.map((a) => raw.pad[a])
+  // Saved before the Showstopper (#2353): it takes its default button, or the first free one.
+  const padMap = { ...DEFAULT_BINDINGS.pad, ...raw.pad }
+  if (!('showstopper' in raw.pad)) while (Object.values(raw.pad).includes(padMap.showstopper)) padMap.showstopper = (padMap.showstopper + 1) % BINDABLE_PAD_BUTTONS
+  const pad = PAD_ACTIONS.map((a) => padMap[a])
   const ok =
     keys.every((k, i) => k === DEFAULT_BINDINGS.keys[KEY_ACTIONS[i]] || (isBindableKey(k) && normalizeKey(k) === k)) &&
     pad.every(isBindablePadButton) &&
     new Set(keys).size === keys.length &&
     new Set(pad).size === pad.length
-  return ok ? { keys: raw.keys, pad: raw.pad } : null
+  return ok ? { keys: raw.keys, pad: padMap } : null
 }
 
 /** The saved bindings, or the defaults when there are none, storage throws, or what is saved is not a whole, valid set. */

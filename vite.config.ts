@@ -8,7 +8,7 @@ import { minify } from 'terser'
 import { linkNames } from './scripts/linkNames.mjs'
 import { dropUnusedBlendFunctions, dropUnusedThreeChunks, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
-import { tagThrows } from './scripts/errorTags.mjs'
+import { THREE_FILES, shortThreeErrors, tagThrows } from './scripts/errorTags.mjs'
 import { constToLet } from './scripts/constToLet.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
@@ -78,7 +78,7 @@ function stripScrimNotesPlugin(): Plugin {
 
 /**
  * Builds throw `Error('<file>:<line>')` (the file's name without its extension) in place of the game's literal error
- * messages (scripts/errorTags.mjs, #2149). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
+ * messages (scripts/errorTags.mjs, #2149), and three's logged and thrown misuse messages keep only their first words (#2353, #2377). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
  */
 function tagThrowsPlugin(): Plugin {
   const src = path.resolve(__dirname, 'src') + '/'
@@ -87,6 +87,7 @@ function tagThrowsPlugin(): Plugin {
     apply: 'build',
     enforce: 'pre',
     transform(code, id) {
+      if (THREE_FILES.test(id)) return { code: shortThreeErrors(code), map: null }
       if (!id.startsWith(src) || /^(testing|dev)\//.test(id.slice(src.length)) || !/\.tsx?$/.test(id) || !code.includes('throw new Error(')) return null
       return { code: tagThrows(code, path.basename(id).replace(/\.tsx?$/, '')), map: null }
     },
@@ -159,9 +160,15 @@ function serviceWorker(): Plugin {
 function linkNamesPlugin(): Plugin {
   return {
     name: 'link-names',
-    async renderChunk(code) {
+    async renderChunk(code, chunk) {
       const nameCache = { vars: { props: linkNames(this.parse(code)) }, props: { props: {} } }
-      const out = await minify(code, { ecma: 2020, module: true, compress: false, nameCache })
+      // Anonymous functions become arrows where they use no `this` (#2367), only in chunks made wholly of our own `src/` modules.
+      // A chunk with any `node_modules` module (three, r3f, and React, zustand and the rest in the main chunk) is left alone: three
+      // calls some with `new` (WebGLState's buffers), which an arrow can't be, so one that is fails the build.
+      const ours = !chunk.moduleIds.some((id) => id.includes('node_modules'))
+      const compress = ours ? { defaults: false, unsafe_arrows: true } : false
+      const out = await minify(code, { ecma: 2020, module: true, compress, nameCache })
+      if (/\bnew ?\((?:\([\w$,]*\)|[\w$]+)=>/.test(out.code ?? '')) this.error(`${chunk.name}: an arrow called with new`)
       return { code: out.code ?? code, map: null }
     },
   }
@@ -216,6 +223,8 @@ export default defineConfig(({ mode }) => {
           // 2500 → 6000 won back 1.4 KB of shared JS for +2 KB raw at startup (320.7 of 321 KB gz) while main was over its 530 KB (#1682, #1746).
           // Rollup only folds where it changes no side effect any entry runs.
           experimentalMinChunkSize: 6000,
+          // No empty imports of what a chunk's imports import: Vite's preload list names them all already (~30 B gz a world, #2366).
+          hoistTransitiveImports: false,
           // A world's chunk (#862, `levels/environments/worlds.ts`) is named after its biome: `world-desert-<hash>.js`.
           // A theme option waiting on Alex's pick (`audio/scores/index.ts`) is `theme-<slot>.<name>-<hash>.js`, which check:bundle's total leaves out.
           chunkFileNames: (chunk) => {

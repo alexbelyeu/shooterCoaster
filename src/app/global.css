@@ -88,9 +88,17 @@ canvas {
   align-items: center;
   justify-content: center;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.35);
   font-family: 'Big Shoulders', sans-serif;
-  transition: background-color 0.8s ease;
+}
+
+/* A soft shade behind the words only (#2363), never over the park; index.html's .poster-title draws the same. */
+.title-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(min(27rem, 75vw) 17rem, rgb(27 17 13 / 0.55), rgb(27 17 13 / 0.48) 55%, transparent);
+  transition: opacity 0.8s ease;
 }
 
 /* The logo (#476, ui/logoArt.ts): one inline SVG sized in em. index.html's .poster-logo repeats these numbers, so the
@@ -109,7 +117,7 @@ canvas {
 
 /* Attract mode (#419): the menu steps aside for the cinematic loop; letterbox bars and a prompt come in. */
 .title-screen > * { transition: opacity 0.8s ease; }
-.title-screen.is-attract { background-color: transparent; }
+.title-screen.is-attract::before { opacity: 0; }
 .title-screen.is-attract > :not(.title-attract) {
   opacity: 0 !important;
   pointer-events: none;
@@ -241,33 +249,6 @@ canvas {
   }
 }
 
-.play-button {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 1rem clamp(1.5rem, 6vw, 3rem);
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #000;
-  background: linear-gradient(135deg, #ffd700, #ff8c00);
-  border: none;
-  border-radius: 50px;
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-}
-
-@media (hover: hover) {
-  .play-button:hover {
-    transform: scale(1.05);
-    box-shadow: 0 0 30px rgba(255, 200, 0, 0.6);
-  }
-}
-
-.play-button:active {
-  transform: scale(0.96);
-}
-
 /* PLAY's fade to black, over every screen and button. */
 .screen-veil {
   position: fixed;
@@ -278,8 +259,6 @@ canvas {
 
 /* HUD: painted on the car, no panels (docs/art/PERSONALITY.md "Over the ride"); the keyline keeps it readable on any sky. */
 .hud {
-  --hud-accent: #ffd23f;
-  --hud-glow: rgba(255, 210, 63, 0.55);
   --hud-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.45);
   --hud-ink:
     -2px -2px 0 var(--fair-tar), 0 -2px 0 var(--fair-tar), 2px -2px 0 var(--fair-tar), 2px 0 0 var(--fair-tar),
@@ -871,6 +850,45 @@ canvas {
   text-shadow: var(--hud-ink-thin);
 }
 
+/* The loaded Showstopper (#2353): right of the combo meter; on touch, a button by the thumb, over the sound button */
+.hud-showstopper {
+  position: absolute;
+  left: calc(50% + 120px);
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  background: var(--fair-gilt);
+  border: 3px solid var(--fair-tar);
+  border-radius: 50%;
+  box-shadow: 0 5px 0 var(--fair-gilt-block), 0 5px 0 3px var(--fair-tar);
+  /* over a mouse's view it is a sign, not a button: the shot goes through it */
+  pointer-events: none;
+  animation: hud-combo-pin 0.22s ease-in;
+}
+
+.hud-showstopper svg {
+  display: block;
+  fill: var(--fair-oxblood);
+  transform: rotate(35deg) scale(0.8);
+}
+
+.hud-showstopper-hint {
+  color: var(--fair-cream);
+  /* up for four seconds, or until it is fired */
+  animation: hud-fade-in 0.25s ease-out, hud-fade-in 0.25s ease-in 4s reverse forwards;
+}
+
+@media (pointer: coarse) {
+  .hud-showstopper {
+    left: auto;
+    right: calc(1rem + env(safe-area-inset-right));
+    bottom: calc(1rem + 64px + env(safe-area-inset-bottom));
+    pointer-events: auto;
+    touch-action: none;
+  }
+}
+
 @keyframes hud-tick {
   from { transform: translateY(-0.2em); }
   to { transform: none; }
@@ -879,6 +897,8 @@ canvas {
 @media (max-width: 480px) {
   /* bottom row between pause and mute, clear of the first-person gun (#223) */
   .hud-combo { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  /* the word under the multiplier, so "in the bag" stays clear of the sound button */
+  .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
   /* no room under the bottom row */
   .hud-combo-call { top: auto; bottom: calc(100% + 16px); }
   .hud-weapon {
@@ -887,6 +907,7 @@ canvas {
     bottom: max(72px, calc(env(safe-area-inset-bottom) + 72px));
   }
   .hud-weapon-label { display: none; }
+  .hud-showstopper { left: auto; right: calc(1rem + env(safe-area-inset-right)); }
   .hud-frenzy { bottom: max(162px, calc(env(safe-area-inset-bottom) + 154px)); }
 }
 
@@ -904,9 +925,10 @@ canvas {
   .hud-combo.is-won,
   .hud-combo-rosette,
   .hud-combo-call,
+  .hud-showstopper,
   .hud-frenzy-edge { animation: none; }
 }
-.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-combo.is-won, .hud-combo-rosette, .hud-combo-call, .hud-frenzy-edge) {
+.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-combo.is-won, .hud-combo-rosette, .hud-combo-call, .hud-showstopper, .hud-frenzy-edge) {
   animation: none;
 }
 
@@ -1588,6 +1610,86 @@ canvas {
   color: var(--fair-gilt);
 }
 
+/* What lives in a boarded world peeks through the gap between its planks (#2364), one drawing each in ui/screens/peeks.
+   Half of each drawing is empty: --peek-away shows that half, --peek-out the creature. */
+.level-card[data-level="level2"] { --peek: url('../ui/screens/peeks/level2.svg'); }
+.level-card[data-level="level3"] { --peek: url('../ui/screens/peeks/level3.svg'); }
+.level-card[data-level="level4"] { --peek: url('../ui/screens/peeks/level4.svg'); }
+.level-card[data-level="level5"] { --peek: url('../ui/screens/peeks/level5.svg'); }
+.level-card[data-level="level6"] { --peek: url('../ui/screens/peeks/level6.svg'); }
+.level-card[data-level="level7"] { --peek: url('../ui/screens/peeks/level7.svg'); }
+.level-card[data-level="level8"] { --peek: url('../ui/screens/peeks/level8.svg'); }
+.level-card[data-level="level9"] { --peek: url('../ui/screens/peeks/level9.svg'); }
+.level-card[data-level="level10"] { --peek: url('../ui/screens/peeks/level10.svg'); }
+.level-card.locked {
+  --peek-away: 0 0;
+  --peek-out: 0 100%;
+}
+
+.level-card.locked:is([data-level="level6"], [data-level="level7"], [data-level="level10"]) {
+  --peek-away: 0 100%;
+  --peek-out: 0 0;
+}
+
+.level-card.locked:is([data-level="level8"], [data-level="level9"]) {
+  --peek-out: 100% 0;
+}
+
+/* ::before, so the planks paint over it. */
+.level-card.locked .level-postcard::before {
+  content: '';
+  position: absolute;
+  top: 28%;
+  right: 8%;
+  height: 45%;
+  aspect-ratio: 44 / 45;
+  background: var(--peek, none) var(--peek-away) / 100% 200% no-repeat;
+  transition: background-position 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.level-card.locked:is([data-level="level8"], [data-level="level9"]) .level-postcard::before {
+  right: 0;
+  background-size: 200% 100%;
+}
+
+.level-card.locked:is(:hover, :focus) .level-postcard::before {
+  background-position: var(--peek-out);
+}
+
+/* A phone has no hover: the creature comes out as its board scrolls through the middle of the screen. */
+@media (hover: none) {
+  @supports (animation-timeline: view()) {
+    .level-card.locked {
+      view-timeline: --boarded;
+    }
+
+    .level-card.locked .level-postcard::before {
+      animation: level-peek linear both;
+      animation-timeline: --boarded;
+    }
+  }
+}
+
+@keyframes level-peek {
+  0%, 30% { background-position: var(--peek-away); }
+  42%, 72% { background-position: var(--peek-out); }
+  84%, 100% { background-position: var(--peek-away); }
+}
+
+/* Standing still, it is already out. */
+@media (prefers-reduced-motion: reduce) {
+  .level-card.locked .level-postcard::before {
+    background-position: var(--peek-out);
+    transition: none;
+    animation: none;
+  }
+}
+.reduce-motion .level-card.locked .level-postcard::before {
+  background-position: var(--peek-out);
+  transition: none;
+  animation: none;
+}
+
 /* The tickets have no FairBoard, so they cast the same hard tar shadow themselves. */
 .level-card-daily,
 .level-card-rush,
@@ -1930,7 +2032,8 @@ canvas {
 
 .results-panel h2.fair-title {
   margin: 0;
-  font-size: 2.5rem;
+  /* "Theme Park" on one line down to a 360 px phone */
+  font-size: min(2.25rem, 9.3vw);
   text-align: center;
 }
 
@@ -2245,6 +2348,31 @@ canvas {
   flex: 1;
 }
 
+/* A mode this run opened (#2356): the prize counter's slip, its own plate at the end of the line. */
+.results-actions > .results-opened {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.5rem 0.55rem 0.8rem;
+  border-radius: 3px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  box-shadow: 3px 4px 0 var(--fair-tar);
+}
+
+.results-opened p {
+  flex: 1;
+  margin: 0;
+}
+
+.results-opened .fair-plate {
+  padding-inline: 0.9rem;
+}
+
 .results-keys {
   margin-top: 1rem;
   font-size: 1.05rem;
@@ -2441,6 +2569,19 @@ canvas {
   font-size: 1.1rem;
   text-align: center;
 }
+
+/* While it takes initials the stars hang over the score: three 44 px tiles leave no room for a fourth column. */
+.results-board li:has(button) {
+  grid-template-columns: 1.4rem auto 1fr;
+}
+
+.results-board li:has(button) :is(.results-board-stars, .results-board-score) {
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+
+.results-board li:has(button) .results-board-stars { align-self: start; }
+.results-board li:has(button) .results-board-score { align-self: end; }
 
 /* The run's row while it takes initials: three letters slotted into a ticket counter, the active tile lined in gilt. */
 .results-board-initials button {
@@ -2670,6 +2811,11 @@ canvas {
 
 /* Phone landscape: tighter, so the board and the leaderboard fit 390 px. */
 @media (orientation: landscape) and (max-height: 520px) {
+  /* A run that opened both modes: their two slips take the stats' room, so every plate stays on screen. */
+  .results-side:has(.results-opened + .results-opened) .results-stats {
+    display: none;
+  }
+
   .results-moment[data-moment] {
     --hook: 3.4rem;
     gap: 0.5rem;
@@ -2785,6 +2931,10 @@ canvas {
 
   .results-board-stars {
     display: none;
+  }
+
+  .results-board li:has(button) .results-board-score {
+    align-self: center;
   }
 
   .results-board-initials button {
@@ -3333,6 +3483,9 @@ canvas {
   .settings-groups:has(.settings-binds) > :is(:nth-child(3), .settings-group--controls) {
     break-before: column;
   }
+
+  /* Eight rows with their plates' edges close to touching. */
+  .settings-groups .settings-binds { row-gap: 1px; }
 }
 
 /* Phone portrait (#1936): a tighter board, so the whole card fits 390x844 from title to Back. */

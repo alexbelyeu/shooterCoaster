@@ -58,6 +58,15 @@ function placed(
   )
 }
 
+/** The towers that break the surface: where each stands, its height over the city's floor and its girth in columns. */
+const TOWERS = [
+  { x: 70, z: 95, height: 250, girth: 2.6 },
+  { x: 60, z: -75, height: 190, girth: 2.8 },
+  { x: -40, z: 175, height: 170, girth: 2.4 },
+  { x: -60, z: -170, height: 230, girth: 2.6 },
+  { x: -120, z: 40, height: 290, girth: 3 },
+] as const
+
 /** One instanced draw call per repeated part. */
 function layoutCity() {
   const rng = createRng(2120)
@@ -71,6 +80,11 @@ function layoutCity() {
     const height = rng() > 0.5 ? 30 + rng() * 40 : 90
     columns.push(placed([x, height / 2 - 30, z], undefined, [1, height, 1]))
     if (height > 60) caps.push(placed([x, height - 30, z]))
+  }
+
+  for (const { x, z, height, girth } of TOWERS) {
+    columns.push(placed([x, height / 2 - 30, z], undefined, [girth, height, girth]))
+    caps.push(placed([x, height - 30, z], undefined, [girth, girth, girth]))
   }
 
   const arches: THREE.Matrix4[] = []

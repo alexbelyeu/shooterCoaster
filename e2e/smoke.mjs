@@ -716,6 +716,8 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const end = await getStats(page)
   const results = resultsScreen ? await resultsScreenProblems(page, id, end, { share }) : { problems: [], screen: null }
   problems.push(...results.problems)
+  // The board is the same on every level: once is enough.
+  if (resultsScreen && resultsShown && id === 'level1') problems.push(...(await entryRowProblems(page)))
   if (results.screen && resultsShown) results.screen.revealMs = revealMs
   if (seededRank !== null) {
     const entry = await leaderboardEntryProblems(page, id, seededRank, online, Math.round(end.score))
@@ -1458,6 +1460,47 @@ async function worldShareProblems(page, id, rank) {
 }
 
 /** Local leaderboard (#40): a run seeded to place at `rank` takes initials by keyboard (R and S are letters there) and persists them. */
+const boxesTouch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/** Wide, short and narrow screens the row being signed must fit on (#2362). */
+const ENTRY_VIEWPORTS = [[1280, 720], [1920, 1080], [844, 390], [390, 844], [360, 740]]
+
+/** The row being signed (#2362): its rank, letters, stars and a five-figure score never touch, and stay inside the row. */
+async function entryRowProblems(page) {
+  const problems = []
+  const viewport = page.viewportSize()
+  for (const [width, height] of ENTRY_VIEWPORTS) {
+    await page.setViewportSize({ width, height })
+    const boxes = await page.evaluate(() => {
+      const row = document.querySelector('.results-board[data-editing] li.is-new')
+      const text = row?.querySelector('.results-board-score')?.firstChild
+      if (!text) return null
+      const score = text.data
+      text.data = '88,888'
+      const box = (el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const r = range.getBoundingClientRect()
+        return { name: el.className, x: r.left, y: r.top, w: r.width, h: r.height }
+      }
+      const r = row.getBoundingClientRect()
+      const parts = [...row.children].map(box).filter((b) => b.w > 0)
+      text.data = score
+      return { left: r.left, right: r.right, parts }
+    })
+    if (!boxes) {
+      problems.push(`${width}x${height}: no row to sign on the leaderboard`)
+      continue
+    }
+    boxes.parts.forEach((a, i) => {
+      if (a.x < boxes.left || a.x + a.w > boxes.right) problems.push(`${width}x${height}: ${a.name} runs out of the row being signed`)
+      for (const b of boxes.parts.slice(i + 1)) if (boxesTouch(a, b)) problems.push(`${width}x${height}: ${a.name} overlaps ${b.name} in the row being signed`)
+    })
+  }
+  await page.setViewportSize(viewport)
+  return problems
+}
+
 async function leaderboardEntryProblems(page, id, rank, online, score) {
   const problems = []
   const read = () => page.evaluate((lid) => {
@@ -1902,10 +1945,51 @@ async function hudLayoutProblems(page, label, selectors = HUD_SELECTORS) {
     for (let j = i + 1; j < placed.length; j++) {
       const a = placed[i]
       const b = placed[j]
-      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)
+      if (boxesTouch(a, b))
         problems.push(`${label}: ${a.sel} overlaps ${b.sel}`)
     }
   return { problems, rects }
+}
+
+/**
+ * A long chain on an upright phone (#2362): 138 with its rosette and each of the meter's longest words (written in, no boss
+ * needs to fall) stays clear of pause and of the sound button at its widest, with its key hint. Game time must be frozen.
+ */
+async function longChainProblems(page) {
+  const problems = []
+  const viewport = page.viewportSize()
+  const { combo } = await getStats(page)
+  await page.evaluate(() => window.__SC_TEST__.primeCombo(138))
+  const shown = await page.waitForFunction(() => {
+    const meter = document.querySelector('.hud-combo.is-dressed')
+    return meter?.querySelector('.hud-combo-count').textContent === '138' && meter.getAnimations({ subtree: true }).every((a) => a.playState !== 'running')
+  }, null, { timeout: 15000, polling: 100 }).then(() => true, () => false)
+  if (!shown) problems.push('phone: the combo meter never showed a chain of 138')
+  else for (const [width, height] of [[390, 844], [360, 740]]) {
+    await page.setViewportSize({ width, height })
+    const { meter, buttons } = await page.evaluate(() => {
+      const box = (sel) => {
+        const r = document.querySelector(sel).getBoundingClientRect()
+        return { name: sel, x: r.left, y: r.top, w: r.width, h: r.height }
+      }
+      const word = document.querySelector('.hud-combo-word').firstChild
+      const hint = document.querySelector('.mute-key-hint')
+      const was = word.data
+      hint.style.display = 'inline'
+      const meter = ['in the bag', 'combo lost'].flatMap((w) => {
+        word.data = w
+        return ['.hud-combo-rosette', '.hud-combo-label'].map((sel) => ({ ...box(sel), word: w }))
+      })
+      const buttons = ['.hud-pause-button', '.mute-button'].map(box)
+      word.data = was
+      hint.style.display = ''
+      return { meter, buttons }
+    })
+    for (const m of meter) for (const b of buttons) if (boxesTouch(m, b)) problems.push(`phone ${width}x${height}: ${m.name} ("${m.word}", 138) overlaps ${b.name}`)
+  }
+  await page.setViewportSize(viewport)
+  await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), combo)
+  return problems
 }
 
 // ── Camera aspect + offset touch taps (issue #66) ──
@@ -4466,8 +4550,59 @@ async function dailyCheck(newPage) {
 }
 
 /**
- * Boss Rush (#1011): with 3 stars on every level its ticket opens; the first stage starts near its boss with no waves, beating
- * the boss moves on to the next level's stage, the timer running out there ends the rush on its results (`bossrush-results.png`),
+ * The run that opens the modes (#2356): with two stars on every ride but one, the Boss Rush ticket names that ride; two stars
+ * there open both modes at once (the fullest results), a line for each at desktop and phone size (`modeOpens-*.png`), and the
+ * Boss Rush's plate starts it. `bossRushCheck` has a star everywhere open the rush alone.
+ */
+async function modeOpensCheck(newPage) {
+  const problems = []
+  const { page, errors, ctx } = await newPage()
+  const first = await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    const [first, ...rest] = s.levels()
+    s.setSavedScores(Object.fromEntries(rest.map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 2, timestamp: 0 }])))
+    s.setPhase('levelSelect')
+    return { id: first.id, name: first.name }
+  })
+  await waitVisible(page, '.level-card-rush')
+  const hint = await page.locator('.level-card-rush .level-card-locked-hint').textContent({ timeout: 10000 }).catch(() => null)
+  if (hint !== `Opens with a star on ${first.name}`) problems.push(`the locked Boss Rush ticket reads "${hint}", expected it to name ${first.name}`)
+  await page.screenshot({ path: path.join(OUT, 'modeOpens-tickets.png'), timeout: SHOT_TIMEOUT })
+  await page.locator(`.level-card[data-level="${first.id}"]`).click({ timeout: 30000 }).catch((e) => problems.push(`click ${first.id}: ${e.message}`))
+  await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 30000 }).catch(() => {})
+  await page.waitForFunction(() => window.__SC_TEST__.levelReady(), null, { timeout: 120000 }).catch(() => {})
+  await page.evaluate(() => {
+    window.__SC_TEST__.setScore(12000)
+    window.__SC_TEST__.endLevel()
+  })
+  await page
+    .waitForFunction(() => document.querySelector('.results-screen')?.dataset.sequence === 'done', null, { timeout: 60000, polling: 250 })
+    .catch(() => problems.push('the results never finished their reveal'))
+  await page.keyboard.press('Enter') // signs the board entry
+  const desktop = page.viewportSize()
+  for (const [name, size] of [['desktop', desktop], ['phone', { width: 390, height: 844 }], ['phone-landscape', { width: 844, height: 390 }]]) {
+    await page.setViewportSize(size)
+    await page.waitForTimeout(1000)
+    await page.locator('.results-opened').first().scrollIntoViewIfNeeded({ timeout: 10000 }).catch(() => {})
+    problems.push(...(await resultsActionsProblems(page, `${name} ${size.width}x${size.height}`)))
+    await page.screenshot({ path: path.join(OUT, `modeOpens-${name}.png`), timeout: SHOT_TIMEOUT })
+  }
+  await page.setViewportSize(desktop)
+  const opened = await page.evaluate(() => [...document.querySelectorAll('.results-opened')].map((el) => el.dataset.opened))
+  if (opened.join() !== 'bossRush,grandTour') problems.push(`the results say ${JSON.stringify(opened)} opened, expected the Boss Rush and the Grand Tour`)
+  await page.locator('[data-opened="bossRush"] button').click({ timeout: 30000 }).catch((e) => problems.push(`click the opened Boss Rush: ${e.message}`))
+  await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 30000 }).catch(() => {})
+  const mode = await page.evaluate(() => window.__SC_TEST__.daily().runMode)
+  if (mode?.mode !== 'bossRush' || mode.stage !== 0) problems.push(`the results' plate started ${JSON.stringify(mode)}, expected Boss Rush stage 0`)
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'bossRush-opens', ok: problems.length === 0, problems, errors, modeOpens: { hint, opened } }
+}
+
+/**
+ * Boss Rush (#1011): with a star on every level its ticket opens and the Grand Tour's stays shut (#2356); the first stage starts near its boss with no waves, beating
+ * the boss moves on to the next level's stage with the death-effect pool kept (#2395), the timer running out there ends the rush on its results (`bossrush-results.png`),
  * and nothing reaches the campaign saves or boards.
  */
 async function bossRushCheck(newPage) {
@@ -4481,12 +4616,13 @@ async function bossRushCheck(newPage) {
   })
   const stars = await page.evaluate(() => {
     const s = window.__SC_TEST__
-    const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 3, timestamp: 0 }]))
+    const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 1, timestamp: 0 }]))
     s.setSavedScores(saved)
     s.setPhase('levelSelect')
     return saved
   })
-  if (!(await waitVisible(page, '.level-card-rush[data-rush="open"]'))) problems.push('no open Boss Rush ticket with 3 stars on every level')
+  if (!(await waitVisible(page, '.level-card-rush[data-rush="open"]'))) problems.push('no open Boss Rush ticket with a star on every level')
+  if (!(await page.locator('.level-card-tour[data-tour="locked"]').count())) problems.push('a star on every level opened the Grand Tour too')
   await page.locator('.level-card-rush').click({ timeout: 30000 }).catch((e) => problems.push(`click Boss Rush: ${e.message}`))
   const run = () => page.evaluate(() => {
     const s = window.__SC_TEST__
@@ -4498,6 +4634,7 @@ async function bossRushCheck(newPage) {
   await ready()
   const first = await run()
   if (first.mode?.mode !== 'bossRush' || first.mode.stage !== 0) problems.push(`the ticket started ${JSON.stringify(first.mode)}, expected Boss Rush stage 0`)
+  const disposedBefore = await page.evaluate(() => window.__SC_TEST__.deaths().disposed)
   if (first.enemies !== 0) problems.push(`a rush stage shows ${first.enemies} wave enemies, expected the boss alone`)
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
   const fell = await pollUntil(page, async () => {
@@ -4515,6 +4652,8 @@ async function bossRushCheck(newPage) {
   await waitFrames(page, 3, { maxMs: 20000 })
   const second = await run()
   if (!moved || second.level === first.level) problems.push(`beating the boss did not move on to stage 2: ${JSON.stringify(second)}`)
+  const deaths = await page.evaluate(() => window.__SC_TEST__.deaths())
+  if (!deaths.mounted || deaths.disposed !== disposedBefore) problems.push(`the move to stage 2's world disposed ${deaths.disposed - disposedBefore} death-effect meshes still in the scene (pool mounted: ${deaths.mounted})`)
   if (!(second.mode?.seconds > 0)) problems.push(`stage 2 carries no time from stage 1: ${JSON.stringify(second.mode)}`)
   if (!second.strip?.startsWith('Boss 2 of')) problems.push(`the HUD's stage strip reads "${second.strip}", expected "Boss 2 of …"`)
   // The timer runs out on stage 2: the rush ends there.
@@ -4549,7 +4688,7 @@ async function bossRushCheck(newPage) {
 }
 
 /**
- * Grand Tour (#1299): with 3 stars on every level its ticket opens; the first world rides with its waves and no boss to the
+ * Grand Tour (#1299): with 2 stars on every level its ticket opens; the first world rides with its waves and no boss to the
  * timer's end, then the next world takes the score on (its chunk requested while the first played); the hook jumps to the
  * last world (`grandTour-stage.png`: its HUD stage and the carried score), whose boss's defeat ends the tour on its results
  * (`grandTour-results.png`) with the score saved as the best, and nothing reaches the campaign saves or boards.
@@ -4564,13 +4703,13 @@ async function grandTourCheck(newPage) {
   })
   const stars = await page.evaluate(() => {
     const s = window.__SC_TEST__
-    const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 3, timestamp: 0 }]))
+    const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 2, timestamp: 0 }]))
     s.setSavedScores(saved)
     s.setPhase('levelSelect')
     return saved
   })
   const worlds = Object.keys(stars).length
-  if (!(await waitVisible(page, '.level-card-tour[data-tour="open"]'))) problems.push('no open Grand Tour ticket with 3 stars on every level')
+  if (!(await waitVisible(page, '.level-card-tour[data-tour="open"]'))) problems.push('no open Grand Tour ticket with 2 stars on every level')
   await page.locator('.level-card-tour').click({ timeout: 30000 }).catch((e) => problems.push(`click Grand Tour: ${e.message}`))
   const run = () => page.evaluate(() => {
     const s = window.__SC_TEST__
@@ -6024,6 +6163,7 @@ async function runMobile(browser, base) {
 
   const portrait = await hudLayoutProblems(page, 'portrait 390x844')
   problems.push(...portrait.problems)
+  problems.push(...(await longChainProblems(page)))
   problems.push(...(await weaponAimSweepProblems(page, 'portrait 390x844')))
 
   await page.setViewportSize({ width: 844, height: 390 })
@@ -6302,9 +6442,12 @@ async function run() {
   // 1b'. Daily Run from its card: today's seed, same spawns on a second load, daily results, campaign saves untouched
   if (has('daily')) await step(() => dailyCheck(newPage), 'daily')
 
-  // 1b''. Boss Rush (#1011): opened by 3 stars everywhere, two stages, the rush's results, campaign saves untouched
-  if (has('bossRush')) await step(() => bossRushCheck(newPage), 'bossRush')
-  // 1b'''. Grand Tour (#1299): the same stars open it, a stage change carries the score, the last boss ends it on its results
+  // 1b''. Boss Rush (#1011): opened by the run that puts a star everywhere, two stages, the rush's results, campaign saves untouched
+  if (has('bossRush')) {
+    await step(() => modeOpensCheck(newPage), 'bossRush-opens')
+    await step(() => bossRushCheck(newPage), 'bossRush')
+  }
+  // 1b'''. Grand Tour (#1299): 2 stars everywhere open it, a stage change carries the score, the last boss ends it on its results
   if (has('grandTour')) await step(() => grandTourCheck(newPage), 'grandTour')
 
   // 1c. Settings from the title (settings.png): layout, Esc, persisted across a reload
@@ -6598,6 +6741,8 @@ async function run() {
         ? ` ${r.landing.requested} -> ${r.landing.pathname}${r.landing.search} phase=${r.landing.phase} internal marker=${r.landing.marker} failed requests=${r.landing.failed}`
       : r.grandTour
         ? ` stages ${r.grandTour.stages.join(' -> ')}, ${r.grandTour.carried} carried into the last world, ${r.grandTour.score} at the end, ready ${r.grandTour.switchMs} ms after the first switch`
+      : r.modeOpens
+        ? ` ticket "${r.modeOpens.hint}", results opened ${r.modeOpens.opened.join(',') || 'nothing'}`
       : r.bossRush
         ? ` stages ${r.bossRush.stages.join(' -> ')}, ${r.bossRush.seconds?.toFixed(1) ?? '-'} s carried into stage 2, ready ${r.bossRush.switchMs} ms after the switch`
       : r.daily

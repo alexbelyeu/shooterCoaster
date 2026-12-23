@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GROUND_SIZE, GROUND_Y } from './titlePark'
-import { CAMERA_FAR, HILL_ROWS, HILL_SEGMENTS, HORIZON_FOG, buildHillGrid, buildTitleHorizon, hillHeight } from './titleHorizon'
+import { CAMERA_FAR, HILL_ROWS, HILL_SEGMENTS, HORIZON_FOG, SUN_DIR, buildHillGrid, buildTitleHorizon, hillHeight } from './titleHorizon'
 
 const horizon = buildTitleHorizon()
 const ANGLES = Array.from({ length: 720 }, (_, i) => (i / 720) * Math.PI * 2)
@@ -34,6 +34,13 @@ describe('title horizon', () => {
     expect(last + 220).toBeLessThan(CAMERA_FAR)
     expect(HORIZON_FOG.far).toBeGreaterThan(last)
     expect(HORIZON_FOG.near).toBeGreaterThanOrEqual(330)
+  })
+
+  it('keeps the sun low but clear of the last ridge', () => {
+    const ridge = Math.max(...[-0.05, 0, 0.05].map((d) => hillHeight(ridges[2], Math.atan2(SUN_DIR.z, SUN_DIR.x) + d)))
+    const elevation = Math.asin(SUN_DIR.y)
+    expect(elevation).toBeGreaterThan(Math.atan2(ridge, HILL_ROWS[ridges[2]].r))
+    expect(elevation).toBeLessThan(0.35)
   })
 
   it('fits the title triangle budget with room to spare', () => {

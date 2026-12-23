@@ -77,8 +77,8 @@ export default function TitlePark({ water }: { water: THREE.Material }) {
   return (
     <>
       <mesh name="title-ground" geometry={assets.ground} material={assets.groundMat} position={[0, GROUND_Y, 0]} />
-      <Midway layout={layout} />
-      <TentsAndFlags layout={layout} />
+      <Midway layout={layout} lampGlow={1} />
+      <TentsAndFlags layout={layout} lampGlow={1} />
       <StaticInstances placements={layout.people} colors={shirts} geometry={assets.body} material={assets.tintedMat} />
       <StaticInstances placements={layout.people} colors={skins} geometry={assets.head} material={assets.tintedMat} />
       <StaticInstances placements={layout.trees} colors={treeTints} geometry={assets.tree} material={assets.treeMat} />

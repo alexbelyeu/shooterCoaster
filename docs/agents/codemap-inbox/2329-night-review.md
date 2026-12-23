@@ -1,1 +1,0 @@
-- `e2e/`, `scripts/`: `npm run review -- --night` rides a level's Night Ride (#2329): `reviewVariant`, `NIGHT_LEVELS` (`STEP_LEVELS.night`, pinned to `hasNightRide`) and the `-night` folders in `scripts/reviewRun.mjs` (`reviewRun.test.ts`); `scripts/reviewTable.mjs --night` prints day against night.

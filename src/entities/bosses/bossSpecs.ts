@@ -32,9 +32,7 @@ export const BLIMP_LAYOUT = {
 export function blimpHullRadius(x: number): number {
   const { hullX, hullRx, hullR } = BLIMP_LAYOUT
   const u = (x - hullX) / hullRx
-  if (Math.abs(u) >= 1) return 0
-  const round = 1 - u * u
-  return hullR * (u >= 0 ? Math.sqrt(round) : round ** 0.75)
+  return hullR * Math.max(0, 1 - u * u) ** (u >= 0 ? 0.5 : 0.75)
 }
 
 /** 5× a balloon, like EnemySpawner's bonus golden balloons. */
@@ -54,8 +52,9 @@ const blimpCells: WeakPointSpec[] = BLIMP_LAYOUT.cells.map(([x, y], i) => ({
   id: `cell-${i}`,
   radius: 45,
   offset: [x, y, 0],
-  // 8, not 7 (#2256): they show a second before the tow takes the car, and the run still ends within its budget of the kill.
-  hp: 8,
+  // The tail's holds longer: it hangs in the view through the set-down's swing (#2359). With the gondola's 3 and the balloons its
+  // crew lob, the default player beats it as the tow ends, and the run ends within its budget of the kill.
+  hp: i ? 5 : 8,
   // Like the gondola: the fight's points are its balloons and reward, so `maxScore` stays as it was.
   score: 0,
   phase: 1,
@@ -68,7 +67,7 @@ export const GOLDEN_BLIMP: BossSpec = {
   weakPoints: [
     ...blimpBalloons,
     ...blimpCells,
-    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 6, score: 0, phase: 1, glances: true },
+    { id: 'gondola', radius: 60, offset: [BLIMP_LAYOUT.hullX, BLIMP_LAYOUT.gondolaY, 0], hp: 3, score: 0, phase: 1, glances: true },
   ],
 }
 
@@ -105,8 +104,8 @@ const scorpionTail: WeakPointSpec[] = Array.from({ length: SCORPION_TAIL.segment
   phase: 0,
 }))
 
-/** Claws 5 and the stinger 9 (#1365, #2335), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger only the sinkhole beside the final lift (#2322), or its second opening (#2335). The run ends on its fall (#2012). */
-const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 5, score: 60, phase: 0 })
+/** Claws 7 (#2354) and the stinger 9 (#1365, #2335), each open only in its moment of the strike (`scorpionShut`): the claws and tail hold the slalom, the stinger only the sinkhole beside the final lift (#2322), or its second opening (#2335). The run ends on its fall (#2012). */
+const scorpionClaw = (id: string): WeakPointSpec => ({ id, radius: 80, offset: [0, 0, 0], hp: 7, score: 60, phase: 0 })
 
 export const GIANT_SCORPION: BossSpec = {
   name: 'The Giant Scorpion',
@@ -117,7 +116,7 @@ export const GIANT_SCORPION: BossSpec = {
     scorpionClaw('claw-l'),
     scorpionClaw('claw-r'),
     ...scorpionTail,
-    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 9, score: 0, phase: 1 },
+    { id: 'stinger', radius: 62, offset: [0, 0, 0], hp: 9, score: 0, phase: 1, glances: true },
   ],
   endsRun: true,
 }
@@ -239,10 +238,9 @@ export const ROC_BOLT = { score: 20, max: 14, radius: 60 } as const
 
 /**
  * Sky Harbour's finale (#1174, the Kite Fortress since #1755): the two storm lanterns on its wing sails, then its storm
- * core, each shut while its sails shudder (`gemsShut`, #1059). Hp for a fight of 12 s or more at the pacing step's
- * `PLAYER_HITS_PER_SECOND`, done before the run's 60 s at 2 hits a second (#2105): the core outlasts its first open
- * beat (4.5 s) at 3 hits a second, and light lanterns open it in time for the slower player, who spends hits on the
- * raiders still in the sky as the fight starts.
+ * core. The lanterns are lit one at a time, shut in the gusts that throw it wide (`flyManoeuvre`, #2361). Hp for a fight of
+ * ~12 s at the pacing step's `PLAYER_HITS_PER_SECOND`, done before the run's 60 s at 2 hits a second (#2105): a lantern
+ * lasts long enough to see the swoop that brings it, and the core the climb, the stall and the hang.
  */
 export const STORM_ROC: BossSpec = {
   name: 'The Kite Fortress',
@@ -251,7 +249,7 @@ export const STORM_ROC: BossSpec = {
   weakPoints: [
     { id: 'wing-gem-r', radius: 55, offset: [...ROC_LAYOUT.wingGem], hp: 4, score: 60, phase: 0 },
     { id: 'wing-gem-l', radius: 55, offset: [-ROC_LAYOUT.wingGem[0], ROC_LAYOUT.wingGem[1], ROC_LAYOUT.wingGem[2]], hp: 4, score: 60, phase: 0 },
-    { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 14, score: 0, phase: 1 },
+    { id: 'chest-gem', radius: 65, offset: [...ROC_LAYOUT.chestGem], hp: 11, score: 0, phase: 1 },
   ],
   projectiles: { score: ROC_BOLT.score, max: ROC_BOLT.max },
   endsRun: true,

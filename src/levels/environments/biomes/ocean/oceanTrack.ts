@@ -11,7 +11,8 @@
  *   kick, the splash) and dives on into…
  * - **13–18 s, the glass tunnel**: under the water round the south-east corner and west along the south side, the
  *   jellyfish bobbing on the surface overhead.
- * - **19–26 s, the camelbacks**: up out of the sea into the airtime hills west along the south side (25 s).
+ * - **19–26 s, the camelback**: up out of the sea and slowly up a chain to the airtime crest west along the south side
+ *   (25 s), low under the Rogue Wave as it rolls in, the sunken city's towers dead ahead behind it (#2360).
  * - **28–34 s, the sea arch**: round the south-west corner and north in a slow corkscrew through a rock arch (31 s, the
  *   near miss: the arch's crown a few metres over the rider's head as they roll under it).
  * - **35–40 s, the second lift** east across the lagoon, cresting as the Kraken rises (40 s).
@@ -50,7 +51,7 @@ const EAST = Math.PI / 2
 
 /** Speeds, world units a second. */
 const SPEED = {
-  launch: 130, lift: 70, crest: 45, tunnel: 80, relaunch: 220, cork: 90, lift2: 75, helix: 90, home: 90, brake: 50, fight: 50, drag: 50, rise: 60,
+  launch: 130, lift: 70, crest: 45, tunnel: 80, relaunch: 130, camel: 40, cork: 90, lift2: 75, helix: 90, home: 90, brake: 50, fight: 50, drag: 50, rise: 60,
 } as const
 
 const STATION = { x: -480, y: 12, z: 350 } as const
@@ -83,6 +84,7 @@ const HOME = { x: -560, radius: 80 } as const
 /** The storyboard's beats: the second the car reaches the `nth` element of a kind, its start or (`middle`) its middle. */
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [
   { kind: 'liftHill', second: 3 },
+  { kind: 'airtimeHill', second: 18.7 },
   { kind: 'airtimeHill', second: 25, at: 'middle' },
   { kind: 'corkscrew', second: 31, at: 'middle' },
   { kind: 'liftHill', nth: 1, second: 40, at: 'end' },
@@ -130,7 +132,7 @@ export function buildOceanRide(): OceanRide {
   })
   zone('launch', SPEED.relaunch, () => b.mark('straight', () => straightTo(b, 'x', DEEP.outX, { rise: DEEP.outY - y(), ease: 4 * EYE })))
   const tunnelTo = b.points.length - 1
-  airtimeHill(b, { rise: CAMEL.rise, crestRadius: CAMEL.crest, angle: CAMEL.angle })
+  zone('lift', SPEED.camel, () => airtimeHill(b, { rise: CAMEL.rise, crestRadius: CAMEL.crest, angle: CAMEL.angle }))
   b.mark('straight', () => straightTo(b, 'x', CAMEL.toX))
   turn(Math.PI / 2, CAMEL.toX - WEST_X, CORK.y - y())
   b.mark('straight', () => straightTo(b, 'z', CORK.fromZ))

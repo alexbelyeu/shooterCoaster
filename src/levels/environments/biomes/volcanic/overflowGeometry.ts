@@ -47,7 +47,7 @@ export function createOverflowSheet(groundFn: HeightFunction, size: number): THR
   geo.setAttribute('aGround', new THREE.BufferAttribute(ground, 1))
   geo.setIndex(index)
   // Its bounds are the lake's at any level: raised by its mesh, from under the plain to the rails.
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), half * Math.SQRT2 + OVERFLOW.high)
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), half * Math.SQRT2 + OVERFLOW.high)
   return geo
 }
 

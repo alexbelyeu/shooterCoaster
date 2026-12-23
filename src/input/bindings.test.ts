@@ -8,9 +8,10 @@ import {
   keyLabel,
   loadBindings,
   matchesKey,
+  padLabel,
   type Bindings,
 } from './bindings'
-import { bindKey, bindPadButton, padLabel, saveBindings } from './bindingsEdit'
+import { bindKey, bindPadButton, saveBindings } from './bindingsEdit'
 import { PAD } from './gamepadMap.hot'
 
 function memoryStorage(initial?: string) {
@@ -44,7 +45,7 @@ function allBound(b: Bindings) {
 describe('defaults', () => {
   it('are the keys and buttons the game used before bindings', () => {
     expect(DEFAULT_BINDINGS.keys).toEqual({ pause: 'Escape', mute: 's', replay: 'r', worlds: 'w' })
-    expect(DEFAULT_BINDINGS.pad).toEqual({ fire: PAD.RT, pause: PAD.START, confirm: PAD.A, back: PAD.B })
+    expect(DEFAULT_BINDINGS.pad).toEqual({ fire: PAD.RT, showstopper: PAD.RB, pause: PAD.START, confirm: PAD.A, back: PAD.B })
     allBound(DEFAULT_BINDINGS)
   })
 
@@ -61,6 +62,18 @@ describe('defaults', () => {
     expect(padLabel(PAD.START)).toBe('Start')
     expect(padLabel(PAD.RT)).toBe('RT')
     expect(Array.from({ length: BINDABLE_PAD_BUTTONS }, (_, i) => padLabel(i)).every(Boolean)).toBe(true)
+  })
+})
+
+describe('a set saved before the Showstopper (#2353)', () => {
+  const old = (pad: object) => loadBindings(memoryStorage(JSON.stringify({ keys: { ...DEFAULT_BINDINGS.keys, mute: 'x' }, pad })))
+  it('keeps its own buttons and gives the Showstopper RB, or the next free one', () => {
+    const pad = { fire: PAD.RT, pause: PAD.START, confirm: PAD.A, back: PAD.B }
+    expect(old(pad)).toEqual({ keys: { ...DEFAULT_BINDINGS.keys, mute: 'x' }, pad: DEFAULT_BINDINGS.pad })
+    const taken = old({ ...pad, fire: PAD.RB })
+    expect(taken.pad).toEqual({ ...pad, fire: PAD.RB, showstopper: PAD.LT })
+    expect(padLabel(taken.pad.showstopper)).toBe('LT')
+    allBound(taken)
   })
 })
 

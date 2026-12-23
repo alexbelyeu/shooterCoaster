@@ -12,9 +12,11 @@ import { DRAKE_ROAR_WARMUP } from '@/entities/enemies/drakeRoar'
 import { TITAN_WARMUP } from '@/entities/bosses/titanAssets'
 import { ambience } from './ambience'
 import { cues } from './cues'
+import { showstopper } from '@/effects/worldDeathStyles/volcanic'
 
 /** The volcanic world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
+  showstopper,
   biome: volcanic,
   enemies: { emberWisp: EmberWisp, lavaGolem: LavaGolem, fireImp: FireImp, infernalDrake: InfernalDrake },
   bosses: { magmaTitan: MagmaTitan },

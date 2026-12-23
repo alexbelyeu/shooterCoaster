@@ -23,6 +23,15 @@ export const cues = (kit: AmbienceKit): CueSet => {
       echoes(t + b.beatS, b.beatS * 0.75, 2, 0.5, (at, v) => chord(S, out, 'melodica', at, 0.18, b, [0, 2, 4], 1, 1.1 * v))
       hitDrum(S, out, 'rim', t + b.beatS, 0.9)
     },
+    // The melodica's chord thrown into its echo over the sub, the siren rising through it.
+    showstopper(S, out, t, b) {
+      hitDrum(S, out, 'kick808', t, 1)
+      playInstrument(S, out, 'siren', t, b.beatS * 2, note(b, 4, 0), 0.7)
+      echoes(t, b.beatS * 0.75, 4, 0.6, (at, v) => {
+        chord(S, out, 'melodica', at, 0.2, b, [0, 2, 4, 7], 0, 1.4 * v)
+        hitDrum(S, out, 'rim', at, v)
+      })
+    },
     // The skank on every offbeat, the rim on three with its echo.
     lift(S, out, t, b) {
       for (let i = 0; i < b.beats; i++) chord(S, out, 'organ', t + (i + 0.5) * b.beatS, b.beatS * 0.15, b, [0, 2, 4], 0, 0.8)

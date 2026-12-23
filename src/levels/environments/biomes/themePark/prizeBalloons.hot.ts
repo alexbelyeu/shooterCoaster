@@ -1,4 +1,4 @@
-/** The prize balloons pouring from the beaten Golden Blimp (#2256): when each leaves its hold and how it flies past the car. */
+/** The prize balloons the Golden Blimp's crew lob on the tow (#2359) and that pour from it beaten (#2256): when each leaves its hold and how it flies past the car. */
 import type { Vector3 } from 'three'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT, indexAtT, tAtDistance } from '@/track/arcLength.hot'
@@ -19,9 +19,12 @@ const SPREAD = 130
 const DROP = 100
 export const PRIZE_HIT_RADIUS = 36
 
-/** Seconds after the kill at `beatenAt` that balloon `i` leaves the hold, the run ending at `endsAt` at the soonest. */
-export function prizeLeaves(i: number, beatenAt: number, endsAt: number): number {
-  return i * Math.max(MIN_GAP, (endsAt - LAST_LEAVES - beatenAt) / (BLIMP_PRIZE.count - 1))
+/**
+ * Seconds after the kill at `beatenAt` that balloon `i` leaves the hold, the run ending at `endsAt` at the soonest and
+ * `lobbed` of them gone already at its crew's hands (`CREW_LOBS`, #2359).
+ */
+export function prizeLeaves(i: number, beatenAt: number, endsAt: number, lobbed = 0): number {
+  return (i - lobbed) * Math.max(MIN_GAP, (endsAt - LAST_LEAVES - beatenAt) / (BLIMP_PRIZE.count - 1 - lobbed))
 }
 
 /**

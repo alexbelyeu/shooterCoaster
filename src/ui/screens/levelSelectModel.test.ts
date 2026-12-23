@@ -1,4 +1,4 @@
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from '@/levels/LevelRegistry'
 import type { ScoreEntry } from '@/types/game'
@@ -8,6 +8,7 @@ import { rushKey, rushStages } from '@/levels/bossRush'
 import {
   buildDailyCard,
   buildRushCard,
+  buildTourCard,
   buildLevelCards,
   medalsLine,
   navigateCards,
@@ -109,7 +110,7 @@ describe('buildLevelCards', () => {
 
 describe('nightPostcardSky', () => {
   it("paints a night preset's zenith down to its horizon, and nothing for a biome without one", () => {
-    expect(nightPostcardSky('themePark')).toBe('linear-gradient(180deg, #060a1f 0%, #26305a 100%)')
+    expect(nightPostcardSky('themePark')).toBe('linear-gradient(#060a1f, #26305a)')
     expect(nightPostcardSky('city')).toBeNull()
   })
 })
@@ -196,10 +197,10 @@ describe('buildRushCard', () => {
   const all = getAllLevels()
   const bossLevels = all.filter((l) => l.boss)
 
-  it('starts on the first boss level, wears the last one\'s biome and opens at 3 stars everywhere', () => {
-    const open = buildRushCard(all, () => 3, NEVER_OPENED)
-    expect(open).toEqual({ first: bossLevels[0].id, biome: bossLevels[bossLevels.length - 1].biome, bosses: bossLevels.length, unlocked: true, best: null })
-    expect(buildRushCard(all, (id) => (id === all[0].id ? 2 : 3), NEVER_OPENED).unlocked).toBe(false)
+  it('wears the last boss level\'s biome and opens at a star everywhere', () => {
+    const open = buildRushCard(all, () => 1, NEVER_OPENED)
+    expect(open).toMatchObject({ biome: bossLevels[bossLevels.length - 1].biome, bosses: bossLevels.length, unlocked: true, best: null })
+    expect(buildRushCard(all, (id) => (id === all[0].id ? 0 : 3), NEVER_OPENED).unlocked).toBe(false)
   })
 
   it('stays open once opened when a new level has no stars yet, and shows only a best set on these stages (#1221)', () => {
@@ -212,6 +213,25 @@ describe('buildRushCard', () => {
   it('stays locked with no boss level', () => {
     const noBoss = [{ id: 'a', name: 'A', description: '', biome: 'ocean' as const, nextLevel: null }]
     expect(buildRushCard(noBoss, () => 3, { unlocked: true, best: null })).toMatchObject({ bosses: 0, unlocked: false })
+  })
+})
+
+describe("the locked modes' line (#2356)", () => {
+  const all = getAllLevels()
+  const done = (n: number, stars: number) => (id: string) => (all.findIndex((l) => l.id === id) < n ? stars : 0)
+  const rush = (stars: (id: string) => number) => buildRushCard(all, stars, { unlocked: false, best: null })
+  const tour = (stars: (id: string) => number) => buildTourCard(all, stars, { unlocked: false, best: null })
+
+  it('counts the rides left and names the last one', () => {
+    expect(rush(done(all.length - 3, 1)).opens).toBe('Opens with a star on 3 more rides')
+    expect(rush(done(all.length - 1, 1)).opens).toBe(`Opens with a star on ${all[all.length - 1].name}`)
+    expect(tour(done(all.length - 3, 2)).opens).toBe('Opens with 2 stars on 3 more rides')
+  })
+
+  it('a star everywhere opens the rush and leaves the tour counting; two open both', () => {
+    expect([rush(() => 1).unlocked, tour(() => 1).unlocked]).toEqual([true, false])
+    expect(tour(() => 1).opens).toBe(`Opens with 2 stars on ${all.length} more rides`)
+    expect([rush(() => 2).unlocked, tour(() => 2).unlocked]).toEqual([true, true])
   })
 })
 
@@ -263,5 +283,22 @@ describe('worldStill', () => {
     const file = `public${worldStill(id)}`
     expect(existsSync(file)).toBe(true)
     expect(statSync(file).size).toBeLessThanOrEqual(32 * 1024)
+  })
+})
+
+describe("a boarded world's peek (#2364)", () => {
+  const css = readFileSync('src/app/global.css', 'utf8')
+  const boarded = getAllLevels().flatMap((l) => (l.nextLevel ? [l.nextLevel] : []))
+
+  it.each(boarded)('%s has its own drawing between the planks', (id) => {
+    expect(css).toContain(`.level-card[data-level="${id}"] { --peek: url('../ui/screens/peeks/${id}.svg'); }`)
+    expect(existsSync(`src/ui/screens/peeks/${id}.svg`)).toBe(true)
+  })
+})
+
+describe("the worlds' lines (#2364)", () => {
+  it.each(getAllLevels().map((l) => [l.id, l.description]))('%s: "%s" fits its board and is read as one sentence', (_id, line) => {
+    expect(line.length).toBeLessThanOrEqual(45)
+    expect(line).not.toMatch(/[.!]$/) // the card's label adds the full stop
   })
 })

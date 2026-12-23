@@ -1,17 +1,24 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath, sightClear } from '@/utils/terrainNoise'
+import { tAtLoopDistance } from '@/track/arcLength.hot'
+import { BASE_VERTICAL_FOV, SPEED_FOV_DEG } from '@/track/cameraFov.hot'
+import { LOOK_AHEAD_UNITS, lookAheadDirection } from '@/track/cameraRig.hot'
+import { getTrackDimensions } from '@/track/trackDimensions'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
 import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
 import { BOSS_SPECS, GIANT_SCORPION } from './bossSpecs'
 import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated, type BossState } from './bossModel'
+import { pointInFrame } from './bossAim.hot'
 import { inWindow } from './bossCycle.hot'
 import {
-  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SEEN_PERCH, SCORPION_RISE, approachAngle, createTailPose, faceYaw, footStep, layTail,
-  lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, standGround, NARROW, standNarrow, type StrikePlant, plantStrike, plantedAt, PLANT_SIDE, perchBehind, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type TailPose, type PerchInput,
+  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, approachAngle, createTailPose, faceYaw, footStep, layTail,
+  lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, standGround, STAND, standOnLook, type Stand, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type TailPose, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
 
@@ -43,9 +50,9 @@ describe('Giant Scorpion spec', () => {
     expect(isDefeated(s)).toBe(true)
   })
 
-  it('claws take 5 hits for 60, tail segments 1 for 40, the stinger 9 for the 400 reward (#1059, #1365, #2335)', () => {
+  it('claws take 7 hits for 60, tail segments 1 for 40, the stinger 9 for the 400 reward (#1059, #1365, #2335, #2354)', () => {
     const wp = (id: string) => GIANT_SCORPION.weakPoints.find((w) => w.id === id)!
-    expect([wp('claw-l').hp, wp('claw-l').score]).toEqual([5, 60])
+    expect([wp('claw-l').hp, wp('claw-l').score]).toEqual([7, 60])
     expect([wp('tail-2').hp, wp('tail-2').score]).toEqual([1, 40])
     expect([wp('stinger').hp, wp('stinger').score]).toEqual([9, 0])
     expect(bossMaxScore(GIANT_SCORPION)).toBe(2 * 60 + 4 * 40 + 400)
@@ -217,26 +224,16 @@ describe('perch (level 2)', () => {
     return { index, avoid, camera: { x: table.x[at], z: table.z[at] }, forwardX: t.x / h, forwardZ: t.z / h }
   }
 
-  it('SEEN_PERCH is PERCH with farther and nearer slots after it, so a normal fight keeps to its own sand', () => {
-    expect(SEEN_PERCH.slots.slice(0, PERCH.slots.length)).toEqual(PERCH.slots)
-    const farthest = Math.max(...PERCH.slots.map(([ahead]) => ahead))
-    const nearest = Math.min(...PERCH.slots.map(([ahead]) => ahead))
-    const extra = SEEN_PERCH.slots.slice(PERCH.slots.length)
-    expect(extra.filter(([ahead]) => ahead > farthest).length).toBeGreaterThan(0)
-    expect(extra.filter(([ahead]) => ahead < nearest).length).toBeGreaterThan(0)
-    expect(extra.every(([ahead]) => ahead > farthest || ahead < nearest)).toBe(true)
-  })
-
   it('pickSeenPerch takes only a slot the rider sees, and leaves the perch be when none is', () => {
     const at = riders[10]
     const perch: Perch = { x: 1, z: 2, slot: 0, sign: 1 }
-    expect(pickSeenPerch(perch, { ...view(at), seen: () => false })).toBe(false)
+    expect(pickSeenPerch(perch, { ...view(at), seen: () => false }, PERCH)).toBe(false)
     expect(perch).toEqual({ x: 1, z: 2, slot: 0, sign: 1 })
     const left = (x: number, z: number) => {
       const v = view(at)
       return (x - v.camera.x) * v.forwardZ - (z - v.camera.z) * v.forwardX > 0
     }
-    expect(pickSeenPerch(perch, { ...view(at), seen: left })).toBe(true)
+    expect(pickSeenPerch(perch, { ...view(at), seen: left }, PERCH)).toBe(true)
     expect(left(perch.x, perch.z)).toBe(true)
   })
 
@@ -292,6 +289,91 @@ describe('perch (level 2)', () => {
     expect([hidden.slot, hidden.sign]).toEqual([2, 1])
   })
 
+  it('keeps up with the look through the turns of its fight, inside the middle 60% of either view (#2354)', () => {
+    const track = shippedLevel('level2').track
+    const profile = rideProfile(table, rideModel(track, table), 70)
+    const at = (s: number) => profile[Math.round((s * (profile.length - 1)) / 70)]
+    const arrives = shippedLevel('level2').boss!.at
+    for (const [shape, halfWidth] of [[STAND.wide, 1.4], [STAND.narrow, 0.55]] as const) {
+      const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
+      const body = { x: NaN, z: NaN }
+      const off: number[] = []
+      for (let s = arrives; s < 45; s += 0.1) {
+        const input = view(indexAhead(table, 0, at(s)))
+        const rider = curve.getPointAt(Math.min(1, at(s) / table.length))
+        const seen = (x: number, z: number) => sightClear(groundFn, rider.x, rider.y + 60, rider.z, x, groundFn(x, z) + 80, z, 32, 10)
+        const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
+        if (!standOnLook(stand, perch, { ...input, seen }, 0, 0, shape)) {
+          off.push(Infinity)
+          continue
+        }
+        const k = Number.isNaN(body.x) ? 1 : 1 - Math.exp(-0.1 / STAND.followTau)
+        body.x = k === 1 ? perch.x : body.x + (perch.x - body.x) * k
+        body.z = k === 1 ? perch.z : body.z + (perch.z - body.z) * k
+        const dx = body.x - input.camera.x
+        const dz = body.z - input.camera.z
+        const ahead = dx * input.forwardX + dz * input.forwardZ
+        off.push(Math.abs(dz * input.forwardX - dx * input.forwardZ) / ahead / halfWidth)
+      }
+      expect(off.filter((o) => o <= 0.6).length / off.length).toBeGreaterThan(0.9)
+    }
+  })
+
+  it('keeps its distance in a wide view through the turns of its fight, its open parts in the frame (#2371)', () => {
+    const track = shippedLevel('level2').track
+    const { eyeHeight, trackScale } = getTrackDimensions(track)
+    const profile = rideProfile(table, rideModel(track, table), 70)
+    const arrives = shippedLevel('level2').boss!.at
+    const railAt = (s: number) => curve.getPointAt(tAtLoopDistance(table, s)).clone()
+    const pose = createTailPose()
+    for (const fov of [BASE_VERTICAL_FOV, BASE_VERTICAL_FOV + SPEED_FOV_DEG]) {
+      const camera = new THREE.PerspectiveCamera(fov, 16 / 9, 1, 1e5)
+      const seesPoint = (x: number, up: number, z: number, ndc: number) => pointInFrame(camera, camera.position, groundFn, x, groundFn(x, z) + up, z, ndc)
+      const input: PerchInput = {
+        index, avoid, camera: camera.position, forwardX: 0, forwardZ: -1,
+        seen: (x, z, whole) => seesPoint(x, 80, z, 0.75) && (!whole || seesPoint(x, 480, z, 0.75)),
+      }
+      const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
+      const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
+      const body = { x: 0, z: 0, yaw: 0 }
+      const steps: string[] = []
+      const frames = (45 - arrives) * 60
+      let inView = 0
+      let crowded = 0
+      for (let f = 0; f < frames; f++) {
+        const age = f / 60
+        const k = Math.floor((arrives + age) * 10)
+        const s = profile[k] + (profile[k + 1] - profile[k]) * ((arrives + age) * 10 - k)
+        const eye = railAt(s)
+        const look = lookAheadDirection(curve.getTangentAt(tAtLoopDistance(table, s)).clone(), railAt(s + LOOK_AHEAD_UNITS * trackScale).sub(eye).normalize(), new THREE.Vector3())
+        camera.position.copy(eye).y += eyeHeight
+        camera.lookAt(look.x + camera.position.x, look.y + camera.position.y, look.z + camera.position.z)
+        camera.updateMatrixWorld()
+        input.forwardX = look.x / Math.hypot(look.x, look.z)
+        input.forwardZ = look.z / Math.hypot(look.x, look.z)
+
+        layTail(pose, SCORPION_TAIL.segments, lungeAmount(age), 0)
+        const striking = inWindow(STRIKE_WINDOW, age)
+        const openZ = striking ? pose.z.slice(0, pose.count).reduce((a, b) => a + b) / pose.count : SCORPION_BODY.claw[2]
+        const was = stand.on ? stand.ahead : 0
+        const reach = f > 0 ? openZ : 0
+        if (!standOnLook(stand, perch, input, Math.sin(body.yaw) * reach, Math.cos(body.yaw) * reach, STAND.wide, 1 / 60)) stand.on = false
+        if (was && Math.abs(stand.ahead - was) >= 200) steps.push(`${(arrives + age).toFixed(2)} s: ${was} > ${stand.ahead}`)
+        const follow = f > 0 ? 1 - Math.exp(-1 / 60 / STAND.followTau) : 1
+        body.x += (perch.x - body.x) * follow
+        body.z += (perch.z - body.z) * follow
+        const toRider = Math.atan2(camera.position.x - body.x, camera.position.z - body.z)
+        body.yaw = approachAngle(body.yaw, faceYaw(toRider, Math.atan2(input.forwardX, input.forwardZ), 0.35), f > 0 ? 1 - Math.exp(-1 / 60 / 0.6) : 1)
+        const partSeen = (z: number, up: number) => seesPoint(body.x + Math.sin(body.yaw) * z, up, body.z + Math.cos(body.yaw) * z, 0.9)
+        if (striking ? [0, 1, 2, 3].some((i) => partSeen(pose.z[i], pose.y[i])) : partSeen(openZ, SCORPION_BODY.claw[1])) inView++
+        if (Math.hypot(body.x - camera.position.x, body.z - camera.position.z) < 550) crowded++
+      }
+      expect(steps.length, steps.join(', ')).toBeLessThanOrEqual(2)
+      expect(inView / frames).toBeGreaterThan(0.95)
+      expect(crowded / 60).toBeLessThan(1.6)
+    }
+  })
+
   it('leaves the perch untouched when nothing is clear', () => {
     const blocked: PerchInput = { ...view(riders[0]), index: { table, near: () => true } }
     const perch: Perch = { x: 1, z: 2, slot: 3, sign: -1 }
@@ -300,52 +382,73 @@ describe('perch (level 2)', () => {
   })
 })
 
-describe('standNarrow (#2286)', () => {
+describe('standOnLook (#2286, #2354)', () => {
   const open = (blocked: (x: number, z: number) => boolean = () => false): PerchInput => ({
     index: { near: (x: number, z: number) => blocked(x, z) } as unknown as PerchInput['index'],
     avoid: [], camera: { x: 0, z: 0 }, forwardX: 0, forwardZ: -1,
   })
-  const stand = (): StrikePlant => ({ ahead: 0, side: 0, on: false })
+  const stand = (): Stand => ({ ahead: 0, side: 0, on: false, backS: 0 })
   const perch = (): Perch => ({ x: 0, z: 0, slot: 0, sign: 1 })
 
   it('puts its open parts, not its body, on the look, and keeps them there as the look turns', () => {
     const s = stand()
     const p = perch()
     const input = open()
-    expect(standNarrow(s, p, input, 200, 0, NARROW.far)).toBe(true)
-    expect([p.x, p.z]).toEqual([-200, -NARROW.far])
+    expect(standOnLook(s, p, input, 200, 0, STAND.narrow)).toBe(true)
+    expect([p.x, p.z]).toEqual([-200, -STAND.narrow.far])
     input.forwardX = 1
     input.forwardZ = 0
-    standNarrow(s, p, input, 0, 200, NARROW.far)
-    expect([p.x, p.z]).toEqual([NARROW.far, -200])
+    standOnLook(s, p, input, 0, 200, STAND.narrow)
+    expect([p.x, p.z]).toEqual([STAND.narrow.far, -200])
   })
 
   it('holds its spot through a small sway of its parts and steps over for a big one', () => {
     const s = stand()
     const p = perch()
-    standNarrow(s, p, open(), 0, 0, NARROW.far)
-    standNarrow(s, p, open(), NARROW.far * NARROW.off * 0.9, 0, NARROW.far)
+    standOnLook(s, p, open(), 0, 0, STAND.narrow)
+    standOnLook(s, p, open(), STAND.narrow.far * STAND.narrow.off * 0.9, 0, STAND.narrow)
     expect(s.side).toBeCloseTo(0)
-    standNarrow(s, p, open(), 300, 0, NARROW.far)
+    standOnLook(s, p, open(), 300, 0, STAND.narrow)
     expect(s.side).toBeCloseTo(-300)
+  })
+
+  it('bursts out where it shows whole, then holds that spot while its claws are seen (#2371)', () => {
+    const s = stand()
+    const p = perch()
+    const wholeFrom = (far: number) => ({ ...open(), seen: (_x: number, z: number, whole?: boolean) => !whole || z <= -far })
+    expect(standOnLook(s, p, wholeFrom(1100), 0, 0, STAND.wide)).toBe(true)
+    expect(s.ahead).toBe(1100)
+    standOnLook(s, p, wholeFrom(1300), 0, 0, STAND.wide)
+    expect(s.ahead).toBe(1100)
+    s.on = false
+    expect(standOnLook(s, p, wholeFrom(Infinity), 0, 0, STAND.wide)).toBe(true)
+    expect(s.ahead).toBe(STAND.wide.far)
+  })
+
+  it('backs off from the near sand once a spot farther off stays clear (#2371)', () => {
+    const s = stand()
+    const p = perch()
+    const seenFrom = (from: number, to: number) => ({ ...open(), seen: (_x: number, z: number) => z <= -from && z >= -to })
+    const step = (input: PerchInput) => standOnLook(s, p, input, 0, 0, STAND.wide, 0.1)
+    step(seenFrom(400, 600))
+    expect(s.ahead).toBe(600)
+    step(seenFrom(400, 1300))
+    expect(s.ahead).toBe(600)
+    step(seenFrom(400, 600))
+    step(seenFrom(400, 1300))
+    expect(s.ahead).toBe(600)
+    step(seenFrom(400, 1300))
+    expect(s.ahead).toBe(STAND.wide.far)
   })
 
   it('walks to the nearest clear, seen spot, and stays put when there is none', () => {
     const s = stand()
     const p = perch()
-    standNarrow(s, p, open(), 0, 0, NARROW.far)
-    expect(standNarrow(s, p, { ...open((_x, z) => z < -950), seen: (_x, z) => z < -650 }, 0, 0, NARROW.far)).toBe(true)
+    standOnLook(s, p, open(), 0, 0, STAND.narrow)
+    expect(standOnLook(s, p, { ...open((_x, z) => z < -950), seen: (_x, z) => z < -650 }, 0, 0, STAND.narrow)).toBe(true)
     expect([s.ahead, s.side]).toEqual([900, 0])
-    expect(standNarrow(s, p, open(() => true), 0, 0, NARROW.far)).toBe(false)
+    expect(standOnLook(s, p, open(() => true), 0, 0, STAND.narrow)).toBe(false)
     expect([s.ahead, p.z]).toEqual([900, -900])
-  })
-})
-
-describe('perchBehind', () => {
-  const input = { camera: { x: 10, z: 0 }, forwardX: 0, forwardZ: -1 } as PerchInput
-  it('is true only for a perch the rider has passed', () => {
-    expect(perchBehind({ x: 10, z: -500, slot: 9, sign: 1 }, input)).toBe(false)
-    expect(perchBehind({ x: 400, z: 300, slot: 9, sign: 1 }, input)).toBe(true)
   })
 })
 
@@ -366,22 +469,6 @@ describe('leadLook', () => {
     expect(out.sign).toBe(-1)
     leadLook(out, 0, -1, 1, 0, 1)
     expect(Math.atan2(out.x, -out.z)).toBeCloseTo(Math.PI / 2 + 0.6)
-  })
-})
-
-describe('plantStrike (#2176)', () => {
-  it('holds a strike on the rider look, stepped in towards it, as the view turns and the rider rides on', () => {
-    const plant = { ahead: 0, side: 0, on: false }
-    // Rider at the origin looking down +z; it stands 900 ahead, 400 to the right (right of +z is −x).
-    plantStrike(plant, 0, 0, 0, 1, -400, 900)
-    expect(plant).toEqual({ ahead: 900, side: 400 * PLANT_SIDE, on: true })
-    const at = { x: 0, z: 0 }
-    // The rider rides on 300 and the view turns a quarter left (+x): the plant comes round with it.
-    plantedAt(at, plant, 0, 300, 1, 0)
-    expect(at.x).toBeCloseTo(900)
-    expect(at.z).toBeCloseTo(300 + 400 * PLANT_SIDE)
-    // Its bearing off the look is narrower than where the windup found it.
-    expect(Math.atan2(plant.side, plant.ahead)).toBeLessThan(Math.atan2(400, 900))
   })
 })
 

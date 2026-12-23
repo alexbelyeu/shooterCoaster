@@ -75,7 +75,7 @@ const TIMBER_GLOW = 0.65
  * against the rock.
  */
 export function timberMaterial(): THREE.MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, flatShading: true })
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true })
   patchShader(material, 'mine-timber', {}, {}, {
     emissivemap_fragment: /* glsl */ `#ifdef USE_COLOR
 totalEmissiveRadiance += vColor.rgb * ${TIMBER_GLOW.toFixed(2)};

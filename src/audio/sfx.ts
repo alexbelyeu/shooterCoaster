@@ -45,6 +45,10 @@ export interface SfxEngine {
   frenzy(): void
   frenzyLift(on: boolean): void
   waveIncoming(): void
+  /** The chain loaded a Showstopper (#2353). */
+  showstopperLoaded(): void
+  /** It is fired: the blast, then the world's band on a beat. Call it before the blast's hits, which it folds into itself. */
+  showstopper(): void
   bossArrival(at: Placement | null): void
   bossHit(hpFraction: number, at: Placement | null): void
   bossDefeat(at: Placement | null): void
@@ -143,23 +147,14 @@ export function loadArcade(): Promise<ArcadeModule> {
 }
 
 const silent = () => {}
+/** An engine silent but for `own`: every other play function is a no-op. */
+export const silentBut = (own: Partial<SfxEngine>): SfxEngine =>
+  new Proxy({ nodeCount: () => 0, killsPlayed: () => 0, voices: () => null, ...own } as SfxEngine, { get: (e, id) => e[id as keyof SfxEngine] ?? (typeof id === 'string' && id !== 'then' ? silent : undefined) })
 /** A mix render's music-only stem. */
-export const silentSfx: SfxEngine = {
-  prepare: () => Promise.resolve(),
-  fire: silent, pickup: silent, hit: silent, kill: silent, bossPart: silent, comboBreak: silent, penalty: silent, frenzy: silent, frenzyLift: silent,
-  waveIncoming: silent, bossArrival: silent, bossHit: silent, bossDefeat: silent,
-  fireworkWhistle: silent, fireworkPop: silent, shutter: silent, starChime: silent, ui: silent, countdown: silent, wind: silent, chain: silent, ambience: silent, maelstrom: silent, shiftBell: silent, stampPound: silent, rideLaunch: silent, trackSwitch: silent, duneSlip: silent, striker: silent, ropeBite: silent, cheer: silent, fireBell: silent, rain: silent, bell: silent, whaleSong: silent, whaleRam: silent, barkerCall: silent, echoPing: silent, templeHorn: silent, geodeHum: silent, geodeSing: silent, iceBreak: silent, jellyCharge: silent, jellyPop: silent, rogueWave: silent, overflowRumble: silent, cloudTear: silent, tow: silent, towStrain: silent,
-  nodeCount: () => 0,
-  killsPlayed: () => 0,
-  voices: () => null,
-  dispose: silent,
-}
+export const silentSfx = silentBut({ prepare: () => Promise.resolve() })
 
 /** Until the arcade chunk has loaded. */
-const pendingArcade: SfxEngine = {
-  ...silentSfx,
-  prepare: (level, biome, ambience) => loadArcade().then((m) => m.arcadeSfx.prepare(level, biome, ambience)),
-}
+const pendingArcade = silentBut({ prepare: (level, biome, ambience) => loadArcade().then((m) => m.arcadeSfx.prepare(level, biome, ambience)) })
 
 let active: SfxEngine = pendingArcade
 

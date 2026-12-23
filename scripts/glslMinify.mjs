@@ -71,8 +71,9 @@ function splitTemplate(code, start) {
 function tightenLine(line) {
   return line
     .replace(/ {2,}/g, ' ')
-    .replace(/ ?([=,;(){}*/<>?:]|&&|\|\|) ?/g, '$1')
+    // Before the brackets lose theirs: `) + (` has a space each side only till then
     .replace(/([^+\- ]) ([+-]) (?=[^+\- ])/g, '$1$2')
+    .replace(/ ?([=,;(){}*/<>?:]|&&|\|\|) ?/g, '$1')
 }
 
 /**
@@ -99,7 +100,13 @@ function minifyPart(text, afterExpr, beforeExpr) {
     // the newline after a `${…}` stays. Only the inner lines left empty go.
     if (line !== '' || k === 0 || k === last) out.push(line)
   })
-  return out.join('\n')
+  return shortenNumbers(out.join('\n'), beforeExpr)
+}
+
+/** `0.25` → `.25` and `1.0` → `1.`, which GLSL reads the same. A number touching the `${…}` after it may go on there: it stays. @param {string} text @param {boolean} beforeExpr */
+function shortenNumbers(text, beforeExpr) {
+  const end = beforeExpr ? '(?![\\w.]|$)' : '(?![\\w.])'
+  return text.replace(/(?<![\w.])0(?=\.\d)/g, '').replace(new RegExp(`(?<![\\w.])(\\d+\\.)0${end}`, 'g'), '$1')
 }
 
 const TYPE = '(?:float|u?int|bool|[biu]?vec[234]|mat[234])'

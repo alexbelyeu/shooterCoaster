@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { BLIMP_HOOK, grappleReach, hookPoint, stretchGrapple } from './blimpTow.hot'
+import { BLIMP_PRIZE } from '@/levels/scoring'
+import { BLIMP_HATCH } from './blimpMotion.hot'
+import { CREW_LOBS, flyBeat, BLIMP_HOOK, grappleReach, hookPoint, stretchGrapple } from './blimpTow.hot'
 
 describe('the grapple before the catch (#1888)', () => {
   const from = 0.87
@@ -48,5 +50,58 @@ describe('the grapple before the catch (#1888)', () => {
     // The line's +y runs from the gondola to the car.
     const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(line.quaternion)
     expect(dir.distanceTo(to.clone().sub(from).normalize())).toBeLessThan(1e-9)
+  })
+})
+
+describe('the fight over the tow changes as it goes (#2359)', () => {
+  const beatAt = (u: number, weight = 1, centre = 0) => {
+    const at = new THREE.Vector3()
+    const turn = flyBeat(at, u, weight, 0, -1, centre)
+    return { ahead: -at.z, up: at.y, right: at.x, turn }
+  }
+
+  it('catches and sets the car down on its tow place', () => {
+    for (const u of [0, 0.05, 0.9, 1]) {
+      const b = beatAt(u, 1, 300)
+      expect(Math.hypot(b.ahead, b.up, b.right, b.turn)).toBeCloseTo(0)
+    }
+  })
+
+  it('swoops in nose first, climbs off tail first, then drops low in front of the car', () => {
+    const [swoop, climb, drop] = [0.19, 0.4, 0.6].map((u) => beatAt(u))
+    expect(swoop.ahead).toBeLessThan(-150)
+    expect(swoop.turn).toBeLessThan(-0.7)
+    expect(climb.ahead).toBeGreaterThan(150)
+    expect(climb.turn).toBeGreaterThan(0.7)
+    expect(drop.ahead).toBeLessThan(-150)
+    expect(drop.up).toBeLessThan(swoop.up)
+  })
+
+  it('never jumps, and stops fighting once it is beaten', () => {
+    let last = beatAt(0)
+    for (let u = 0.005; u <= 1; u += 0.005) {
+      const b = beatAt(u)
+      expect(Math.hypot(b.ahead - last.ahead, b.up - last.up, b.right - last.right)).toBeLessThan(25)
+      last = b
+    }
+    expect(beatAt(0.6, 0).ahead).toBeCloseTo(0)
+  })
+
+  it('turns about the point the rider looks at', () => {
+    const centre = 300
+    const { ahead, right, turn } = beatAt(0.4, 1, centre)
+    const plain = beatAt(0.4)
+    // Its local x `centre` in the world, less where that was before the turn.
+    expect(ahead + centre * Math.sin(turn)).toBeCloseTo(plain.ahead)
+    expect(right + centre * Math.cos(turn)).toBeCloseTo(plain.right + centre)
+  })
+
+  it('has its crew lob balloons, in order, while its hatch is shut the first two times', () => {
+    expect([...CREW_LOBS].sort((a, b) => a - b)).toEqual([...CREW_LOBS])
+    for (const n of [0, 1]) {
+      const from = n * BLIMP_HATCH.period + BLIMP_HATCH.openS
+      expect(CREW_LOBS.filter((t) => t >= from && t < from + BLIMP_HATCH.period - BLIMP_HATCH.openS).length).toBeGreaterThanOrEqual(3)
+    }
+    expect(CREW_LOBS.length).toBeLessThan(BLIMP_PRIZE.count / 2)
   })
 })

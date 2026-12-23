@@ -3,7 +3,7 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { rideModel } from '@/track/ridePhysics'
 import { shippedLevel } from '@/levels/shippedLevels'
-import { ROC } from '@/entities/bosses/stormRocMotion.hot'
+import { HANG, ROC } from '@/entities/bosses/stormRocMotion.hot'
 import { partingTimes } from '@/levels/environments/shared/partingTimes'
 import { EDGE, EDGE_FRAY, PARTING, holeEdge, holeRadius, tearsNow } from './cloudParting'
 import { CLOUD_Y } from './config'
@@ -80,7 +80,7 @@ describe('the clouds part (#1400)', () => {
     const z = table.z[i] + (dz / l) * ROC.ahead
     expect(Math.hypot(x - PARTING.x, z - PARTING.z)).toBeLessThan(holeEdge(PARTING.radius, angleOf(x, z)) * (1 - EDGE_FRAY) - 100)
     // It starts well under the cloud sea's top, so it is seen rising up through the hole
-    expect(table.y[i] + ROC.above - ROC.riseDepth).toBeLessThan(CLOUD_Y - 400)
+    expect(table.y[i] + ROC.ahead * HANG[0][2] - ROC.riseDepth).toBeLessThan(CLOUD_Y - 400)
   })
 
   it('roars and shakes only as the hole opens during play, never on a run that starts with it open', () => {

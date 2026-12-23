@@ -1,7 +1,7 @@
 import { layer, type DeathStyle } from '@/effects/deathStyles'
 
 // In the jungle's own chunk (not `effects/deathStyles.ts`, shared JS): only `Creepers.tsx` plays them.
-const CREEPER_LEAVES = ['#2f6a22', '#4f8f2e', '#6fa83a']
+export const CREEPER_LEAVES = ['#2f6a22', '#4f8f2e', '#6fa83a']
 const CREEPER_FIBRES = ['#6b5a2e', '#8a7a44', '#4a5a22']
 
 /**
@@ -15,7 +15,7 @@ export const CREEPER_CUT_DEATH_STYLE: DeathStyle = {
     layer({ shape: 'chunk', count: 8, colors: ['#e8662a', '#c4421e'], speed: [30, 75], up: 35, drag: 0.8, gravity: 120, size: 2.6, spin: 9, hold: 0.5 }),
     layer({ shape: 'dust', count: 6, colors: ['#c9c98a', '#a8b070'], speed: [8, 25], drag: 2.5, gravity: -4, size: 4, hold: 0.3 }),
   ],
-  lifetime: 1.8, scale: 1.4, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'snap',
+  lifetime: 1.8, scale: 1.4, sound: 'snap',
 }
 
 /** The car tearing through a creeper (#1415): a burst of big leaves slapped across the view, just ahead of the seat. */
@@ -23,5 +23,5 @@ export const CREEPER_SNAG_DEATH_STYLE: DeathStyle = {
   layers: [
     layer({ shape: 'feather', count: 40, colors: CREEPER_LEAVES, glow: 1, speed: [15, 50], up: 10, drag: 3.5, gravity: 10, size: 4, spin: 10, hold: 0.5 }),
   ],
-  lifetime: 1.2, scale: 1, lift: 0, flash: 0, flashColor: '#ffffff', sound: 'flutter',
+  lifetime: 1.2, scale: 1, sound: 'flutter',
 }
