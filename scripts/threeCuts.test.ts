@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+import { execSync } from 'node:child_process'
+import { UNUSED_SHADER_DEFINES, cutUnusedThree, foldUnusedDefines } from './threeCuts.mjs'
+import { RE_DIRECT_CALL } from '../src/canvas/darkLightSkip'
+
+const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n')
+const src = files
+  .filter((f) => f.startsWith('src/'))
+  .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+  .map((f) => fs.readFileSync(f, 'utf8'))
+  .join('\n')
+
+/** The defines each glTF material key turns on through `GLTFLoader`, with no line in `src/`. */
+const MODEL_DEFINES: Record<string, string[]> = {
+  normalTexture: ['USE_NORMALMAP', 'USE_NORMALMAP_TANGENTSPACE'],
+  occlusionTexture: ['USE_AOMAP'],
+  metallicRoughnessTexture: ['USE_ROUGHNESSMAP', 'USE_METALNESSMAP'],
+  bumpTexture: ['USE_BUMPMAP'],
+  KHR_materials_clearcoat: ['USE_CLEARCOAT'],
+  clearcoatTexture: ['USE_CLEARCOATMAP'],
+  clearcoatRoughnessTexture: ['USE_CLEARCOAT_ROUGHNESSMAP'],
+  clearcoatNormalTexture: ['USE_CLEARCOAT_NORMALMAP'],
+  KHR_materials_sheen: ['USE_SHEEN'],
+  sheenColorTexture: ['USE_SHEEN_COLORMAP'],
+  sheenRoughnessTexture: ['USE_SHEEN_ROUGHNESSMAP'],
+  KHR_materials_transmission: ['USE_TRANSMISSION'],
+  transmissionTexture: ['USE_TRANSMISSIONMAP'],
+  thicknessTexture: ['USE_THICKNESSMAP'],
+  KHR_materials_dispersion: ['USE_DISPERSION'],
+  KHR_materials_anisotropy: ['USE_ANISOTROPY'],
+  anisotropyTexture: ['USE_ANISOTROPYMAP'],
+  iridescenceTexture: ['USE_IRIDESCENCEMAP'],
+  iridescenceThicknessTexture: ['USE_IRIDESCENCE_THICKNESSMAP'],
+  specularTexture: ['USE_SPECULAR_INTENSITYMAP'],
+  specularColorTexture: ['USE_SPECULAR_COLORMAP'],
+}
+
+/** A `.glb`'s JSON is its first chunk: a 12-byte header, the chunk's length and type, then the text. */
+function modelJson(file: Buffer): { materials?: unknown[] } {
+  const glb = file.toString('latin1', 0, 4) === 'glTF'
+  return JSON.parse(glb ? file.toString('utf8', 20, 20 + file.readUInt32LE(12)) : file.toString('utf8'))
+}
+
+function cutKeys(model: { materials?: unknown[] }): string[] {
+  const keys = new Set<string>()
+  JSON.stringify(model.materials ?? [], (key, value) => {
+    keys.add(key)
+    return value
+  })
+  return [...keys].filter((key) => MODEL_DEFINES[key]?.some((define) => define in UNUSED_SHADER_DEFINES))
+}
+
+const three = fs.readFileSync(path.resolve('node_modules/three/build/three.module.js'), 'utf8')
+const cut = cutUnusedThree(three)
+
+const shaders = (code: string) =>
+  new Map([...code.matchAll(/\n(?:const|var) ([\w$]+) = ("(?:[^"\\\n]|\\.)*");/g)].map((m) => [m[1], JSON.parse(m[2]) as string]))
+
+/** The lines a GLSL compiler keeps under `defines`; a name with no value there counts as 0 in a comparison. */
+function preprocess(glsl: string, defines: Record<string, number>): string[] {
+  const holds = (expr: string) => {
+    const js = expr
+      .replace(/defined\s*\(\s*(\w+)\s*\)/g, (_m, name: string) => String(name in defines))
+      .replace(/\b[A-Z]\w*\b/g, (name) => String(defines[name] ?? 0))
+    return Boolean(new Function(`return (${js})`)())
+  }
+  const open: { live: boolean; done: boolean }[] = []
+  return glsl.split('\n').filter((line) => {
+    const [, directive, rest = ''] = /^\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)$/.exec(line) ?? []
+    if (!directive) return line.trim() !== '' && open.every((o) => o.live)
+    if (directive === 'endif') open.pop()
+    else if (directive.startsWith('if')) {
+      const live = directive === 'if' ? holds(rest) : rest.trim() in defines === (directive === 'ifdef')
+      open.push({ live, done: live })
+    } else {
+      const top = open[open.length - 1]
+      top.live = !top.done && (directive === 'else' || holds(rest))
+      top.done ||= top.live
+    }
+    return false
+  })
+}
+
+describe('three cuts', () => {
+  it.each(Object.entries(UNUSED_SHADER_DEFINES))('src/ never turns on %s: if it now does, take its line out of UNUSED_SHADER_DEFINES', (_define, use) => {
+    expect(src.match(use)?.[0]).toBeUndefined()
+  })
+
+  it.each(files.filter((f) => /\.(glb|gltf)$/i.test(f)))('%s turns on nothing the build cuts', (file) => {
+    const model = modelJson(fs.readFileSync(file))
+    expect(model.materials?.length).toBeGreaterThan(0)
+    expect(cutKeys(model)).toEqual([])
+  })
+
+  it('finds a cut feature in a model, as .gltf or .glb', () => {
+    const json = Buffer.from(
+      JSON.stringify({ materials: [{ normalTexture: { index: 0 }, extensions: { KHR_materials_sheen: {}, KHR_materials_ior: { ior: 1.4 } } }] }),
+    )
+    const header = Buffer.alloc(20)
+    header.write('glTF')
+    header.writeUInt32LE(json.length, 12)
+    for (const file of [json, Buffer.concat([header, json, Buffer.from('binary chunk')])]) {
+      expect(cutKeys(modelJson(file))).toEqual(['normalTexture', 'KHR_materials_sheen'])
+    }
+  })
+
+  it('knows every map GLTFLoader can put on a material', () => {
+    const loader = fs.readFileSync('node_modules/three/examples/jsm/loaders/GLTFLoader.js', 'utf8')
+    const textures = [...loader.matchAll(/assignTexture\( materialParams, '\w+', [\w.]+\.(\w+)/g)].map((m) => m[1])
+    expect(textures.length).toBeGreaterThan(15)
+    expect(textures.filter((t) => !(t in MODEL_DEFINES) && t !== 'baseColorTexture' && t !== 'emissiveTexture')).toEqual([])
+  })
+
+  it('src/ never opens a WebXR session', () => {
+    expect(src.match(/\.xr\b|navigator\.xr/)?.[0]).toBeUndefined()
+  })
+
+  it('leaves every shader the same program under the defines the game can have', () => {
+    const before = shaders(three)
+    const after = shaders(cut)
+    const names = [...new Set([...before.values()].join('\n').match(/\b[A-Z][A-Z_\d]{2,}\b/g))].filter((n) => !(n in UNUSED_SHADER_DEFINES))
+    const mixes = Array.from({ length: 42 }, (_, i) =>
+      Object.fromEntries(names.filter((_n, j) => i === 0 || (i > 1 && (j * 7919 + i * 104729) % 97 < 48)).map((n) => [n, 1])),
+    )
+    let shorter = 0
+    for (const [name, glsl] of before) {
+      const folded = after.get(name)
+      if (folded === undefined || folded === glsl) continue
+      shorter++
+      for (const defines of mixes) expect(preprocess(folded, defines), name).toEqual(preprocess(glsl, defines))
+    }
+    expect(shorter).toBeGreaterThan(40)
+    expect(three.length - cut.length).toBeGreaterThan(60_000)
+  })
+
+  it("keeps the light loops the game's dark-light skip patches (src/canvas/darkLightSkip.ts, silent when they are gone)", () => {
+    const loops = shaders(cut).get('lights_fragment_begin')!
+    expect(loops.split(RE_DIRECT_CALL)).toHaveLength(4)
+    expect(loops).toContain('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )')
+    expect(loops).toContain('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )')
+  })
+
+  it('folds a condition it can settle and keeps one that turns on something else', () => {
+    expect(foldUnusedDefines('#ifdef USE_SHEEN\na\n#else\nb\n#endif')).toBe('b')
+    expect(foldUnusedDefines('#ifndef USE_SHEEN\na\n#endif')).toBe('a')
+    expect(foldUnusedDefines('#if defined( USE_SHEEN ) && NUM_X > 0\na\n#endif\nb')).toBe('b')
+    const kept = '#if defined( USE_SHEEN ) || defined( USE_MAP )\na\n#endif'
+    expect(foldUnusedDefines(kept)).toBe(kept)
+  })
+
+  it("throws when three's build has moved", () => {
+    expect(() => cutUnusedThree('')).toThrow('no shader chunks')
+    expect(() => cutUnusedThree(three.replace('\nclass WebXRManager ', '\nclass XRManager '))).toThrow('WebXRManager')
+  })
+})
