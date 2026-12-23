@@ -1,12 +1,13 @@
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import Animated from '@/ui/Animated'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
+import { popupClimb } from './hitPopupPlace'
 
-interface ScorePopup {
-  id: number
+/** What 'score-popup:screen' carries. */
+interface ScorePopupEvent {
   score: number
   multiplier: number
   screenX: number
@@ -14,14 +15,21 @@ interface ScorePopup {
   /** A penalty's warning (negative `score`, #518). */
   label?: string
   /** A boss defeat's (`EnemyKilledEvent.big`). */
-  big: boolean
+  big?: boolean
   /** An ice statue shot to pieces (Flash Freeze, #1381): its bonus under "Shatter!". */
-  shatter: boolean
+  shatter?: boolean
   /** A boss hit's (#2252): small, beside the weak point. */
-  hit: boolean
+  hit?: boolean
+}
+
+interface PendingPopup extends ScorePopupEvent {
+  id: number
   /** Test hold (`holdFeedback`): stays at full opacity until released. */
   held: boolean
 }
+
+/** With its climb, clear of the HUD's top boards (`popupClimb`). */
+type ScorePopup = PendingPopup & ReturnType<typeof popupClimb>
 
 let nextId = 0
 
@@ -56,58 +64,36 @@ function popupClass(popup: ScorePopup): string {
 export default function ScorePopups() {
   const [popups, setPopups] = useState<ScorePopup[]>([])
   const reducedMotion = usePrefersReducedMotion()
-  const pendingRef = useRef<ScorePopup[]>([])
-  const flushScheduled = useRef(false)
-  const timeoutIdsRef = useRef<ReturnType<typeof setTimeout>[]>([])
-  const mountedRef = useRef(true)
-
-  const handleKill = useCallback((data: unknown) => {
-    const { screenX, screenY, multiplier, score, label, big = false, shatter = false, hit = false } = data as {
-      screenX: number
-      screenY: number
-      multiplier: number
-      score: number
-      label?: string
-      big?: boolean
-      shatter?: boolean
-      hit?: boolean
-    }
-
-    const id = nextId++
-    pendingRef.current.push({ id, score, multiplier, screenX, screenY, label, big, shatter, hit, held: isFeedbackHeld() })
-
-    // Schedule removal (re-armed while a test holds feedback)
-    const remove = () => {
-      if (!mountedRef.current) return
-      if (isFeedbackHeld()) timeoutIdsRef.current.push(setTimeout(remove, POPUP_MS))
-      else setPopups((prev) => prev.filter((p) => p.id !== id))
-    }
-    timeoutIdsRef.current.push(setTimeout(remove, label ? LABELLED_POPUP_MS : POPUP_MS))
-
-    // Batch: flush pending popups once per microtask
-    if (!flushScheduled.current) {
-      flushScheduled.current = true
-      queueMicrotask(() => {
-        if (!mountedRef.current) return
-        const batch = pendingRef.current
-        pendingRef.current = []
-        flushScheduled.current = false
-        setPopups((prev) => capPopups([...prev, ...batch]))
-      })
-    }
-  }, [])
 
   useEffect(() => {
-    eventBus.on('score-popup:screen', handleKill)
-    return () => {
-      mountedRef.current = false
-      for (const timeoutId of timeoutIdsRef.current) clearTimeout(timeoutId)
-      timeoutIdsRef.current = []
-      pendingRef.current = []
-      flushScheduled.current = false
-      eventBus.off('score-popup:screen', handleKill)
+    const timeouts: ReturnType<typeof setTimeout>[] = []
+    let pending: PendingPopup[] = []
+    const onPopup = (data: unknown) => {
+      const popup = data as ScorePopupEvent
+      const id = nextId++
+      // Schedule removal (re-armed while a test holds feedback)
+      const remove = () => {
+        if (isFeedbackHeld()) timeouts.push(setTimeout(remove, POPUP_MS))
+        else setPopups((prev) => prev.filter((p) => p.id !== id))
+      }
+      timeouts.push(setTimeout(remove, popup.label ? LABELLED_POPUP_MS : POPUP_MS))
+
+      // Batch: the first popup pending flushes them all in one microtask
+      if (pending.push({ ...popup, id, held: isFeedbackHeld() }) === 1) {
+        queueMicrotask(() => {
+          const boards = document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss')
+          const batch = pending.map((p) => ({ ...p, ...popupClimb(p, innerWidth, boards) }))
+          pending = []
+          setPopups((prev) => capPopups([...prev, ...batch]))
+        })
+      }
     }
-  }, [handleKill])
+    eventBus.on('score-popup:screen', onPopup)
+    return () => {
+      for (const timeoutId of timeouts) clearTimeout(timeoutId)
+      eventBus.off('score-popup:screen', onPopup)
+    }
+  }, [])
 
   return (
     <div className="score-popups-container">
@@ -117,8 +103,8 @@ export default function ScorePopups() {
             key={popup.id}
             className={popupClass(popup)}
             // Reduced motion: it fades and grows where it ends, without the rise.
-            from={{ opacity: 1, transform: `translate(${popup.screenX}px,${popup.screenY - (reducedMotion ? 60 : 0)}px) scale(.5)` }}
-            to={{ opacity: popup.held ? 1 : 0, transform: `translate(${popup.screenX}px,${popup.screenY - 60}px) scale(1)` }}
+            from={{ opacity: 1, transform: `translate(${popup.screenX}px,${reducedMotion ? popup.endY : popup.startY}px) scale(.5)` }}
+            to={{ opacity: popup.held ? 1 : 0, transform: `translate(${popup.screenX}px,${popup.endY}px) scale(1)` }}
             exit={{ opacity: 0 }}
             enter={{ duration: popup.label ? 1.9 : 0.9, ease: 'easeOut' }}
           >
