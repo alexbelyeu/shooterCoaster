@@ -111,6 +111,8 @@ and requires one card per level plus the Daily card, each top's initials on its 
 inside 1280×720 with no sideways scroll, exactly one medal ticket out (#978: the focused card's, its three feat lines inside the viewport and over no card, switch or Back, at open and after ArrowLeft), the crosshair drawn over the screen and the 3-star first level's Night Ride switch on its board's top corner turning that board to night (#1057, `levelSelect-night.png`), the board wall at ten worlds (#1191: reopened with the hook's `setExtraWorlds` stand-ins up to ten, every card inside 1280×720, none over another, ArrowRight from the first reaching every world and both booths, `levelSelect-wall.png`), and keyboard-only play (arrows move focus, Enter on a
 locked card does nothing, Enter on an open one plays the launch transition and starts that level);
 the phone run checks its cards fit 390 px and every open card shows its medal ticket.
+An `ending` step (#2464) reopens the campaign's ending from the level select of a save that has seen it (`ending-<page>-<size>.png`): its three pages on a desktop,
+out to the level select on its own, on an upright phone skipped by a tap and by Escape (which must not go on to the title), and the reduced-motion still page; the star count must be the save's.
 A `daily` step (two fresh pages, no `?seed=`) clicks the Daily card: the run must be today's `daily()` level and seed in
 daily mode, a second load must give the same `spawnDigest()`, the results must show the Daily badge, New best, no Next Level and no initials entry (the campaign boards stay empty),
 send the new best once to the stubbed online board with `daily` = today and the last initials and show the day's World board it answers (#854, `data-source="today"`, `daily-results.png`); the second load's
@@ -384,7 +386,7 @@ check takes its level from; `boss`'s are `e2e/bossChecks.mjs`'s). A step that ru
 desktop step runs, plus `mobileFirstVisit`, `mobile` and `mobileMenus` with `--mobile`; `--skip-desktop` leaves `title`, plus the phone run with `--mobile`.
 
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
-job each (`ci.yml` matrix): `ui` (title, landing), `menus` (levelSelect, settings), `level1` (firstVisit, ride, shot, results), `level1-steps`
+job each (`ci.yml` matrix): `ui` (title, landing), `menus` (levelSelect, ending, settings), `level1` (firstVisit, ride, shot, results), `level1-steps`
 (quality, speed, chunkRetry), `level2`…`level5` (ride; `level2` also mobileFirstVisit) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
 `shards.mjs`: daily, frenzy, seed, pause, countdown, loadStall, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either

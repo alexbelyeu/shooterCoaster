@@ -1,6 +1,6 @@
 /** The title park after dark, for the campaign's ending (#2464): the fair's night sky, moonlight, its own camera and the park's fireworks. */
-import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentType } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, type ComponentType } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { FIREWORK_SHOW_EVENT } from '@/effects/fireworkEvents'
@@ -11,6 +11,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { createRng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
+import { useSceneCamera } from './useSceneCamera'
 
 const NIGHT = atmosphereFor('themePark', 'night')
 /** Past the sky dome, which is far bigger than the title's own sky. */
@@ -27,25 +28,10 @@ const SHELL_EVERY_S = 0.8
 const _shell = new THREE.Vector3()
 
 function EndingNight({ water, Fireworks }: { water: THREE.ShaderMaterial; Fireworks?: World['Fireworks'] }) {
-  const set = useThree((s) => s.set)
-  const size = useThree((s) => s.size)
-  const camera = useMemo(() => new THREE.PerspectiveCamera(55, 1, 1, CAMERA_FAR), [])
+  const cameraRef = useRef<THREE.PerspectiveCamera>(null)
+  useSceneCamera(cameraRef)
   const still = useMemo(prefersReducedMotion, [])
   const show = useRef({ t: 0, nextShell: 0, rng: createRng(0x2464) }).current
-
-  useLayoutEffect(() => {
-    camera.aspect = size.width / size.height
-    camera.updateProjectionMatrix()
-  }, [camera, size])
-
-  useLayoutEffect(() => {
-    let previous: THREE.Camera | undefined
-    set((s) => {
-      previous = s.camera
-      return { camera }
-    })
-    return () => set({ camera: previous as typeof camera })
-  }, [set, camera])
 
   useEffect(() => {
     const sky = water.uniforms.uSky.value as THREE.Color
@@ -62,6 +48,7 @@ function EndingNight({ water, Fireworks }: { water: THREE.ShaderMaterial; Firewo
   useFrame((_, delta) => {
     const { ending, setEnding } = useGameStore.getState()
     if (ending === 'opening') setEnding('open')
+    const camera = cameraRef.current!
     show.t += Math.min(delta, 0.1)
     camera.position.lerpVectors(CAMERA_FROM, CAMERA_TO, still ? 0.5 : THREE.MathUtils.smoothstep(show.t, 0, RISE_S))
     camera.lookAt(LOOK_AT)
@@ -73,6 +60,7 @@ function EndingNight({ water, Fireworks }: { water: THREE.ShaderMaterial; Firewo
 
   return (
     <>
+      <perspectiveCamera ref={cameraRef} fov={55} near={1} far={CAMERA_FAR} />
       <SkyDome atmosphere={NIGHT} />
       <fog attach="fog" args={[NIGHT.sky.horizon, NIGHT.fogNear, NIGHT.fogFar]} />
       <hemisphereLight color={NIGHT.hemiSkyColor} groundColor={NIGHT.hemiGroundColor} intensity={NIGHT.hemiIntensity} />
