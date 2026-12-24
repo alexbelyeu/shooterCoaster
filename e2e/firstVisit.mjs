@@ -5,11 +5,8 @@ export const FIRST_VISIT_STAGES = [
   { key: 'killMs', name: 'first kill' },
 ]
 
-/**
- * Shader programs a first ride may still link behind its loading screen once the title has built the shared ones (#2558):
- * 38 when set, 60 before. A few over for a feature's own; more means programs level 1 can't draw, or a near-twin.
- */
-export const MAX_FIRST_RIDE_PROGRAMS = 42
+/** 26 when set, 60 before #2558: a few over for a feature's own; more means programs level 1 can't draw, a near-twin, or a title lit unlike a level. */
+export const MAX_FIRST_RIDE_PROGRAMS = 30
 
 /** `linked` counts `linkProgram` calls from PLAY to the end of the warm-up, null when either was never reached. */
 export function firstRideProgramProblems(linked, max = MAX_FIRST_RIDE_PROGRAMS) {

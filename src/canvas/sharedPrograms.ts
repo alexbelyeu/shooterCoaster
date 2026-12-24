@@ -1,8 +1,6 @@
 /**
- * The shader programs every world draws with, built on the title one at a time (#2558), so a first ride's loading
- * screen finds them linked. A program's key takes in the scene's lights, fog and environment and the output target's
- * colour space, so they compile against a stand-in scene lit like a level's; one that stops matching is only built
- * again behind the loading screen, as before (the smoke's `firstVisit` step counts those).
+ * The shader programs every world draws with, built on the title one at a time (#2558). One whose key (lights, fog,
+ * environment, target) stops matching a level's is built again behind the loading screen: the smoke's `programs` step counts them.
  */
 import * as THREE from 'three'
 import { createMuzzleFlashMaterial } from '@/combat/muzzleFlashMaterial'
@@ -74,11 +72,7 @@ function sharedSpecimens(box: THREE.BufferGeometry): THREE.Object3D[] {
 let specimens: THREE.Object3D[] | null = null
 const built = new Set<boolean>()
 
-/**
- * Builds them for `levelId`, each once the last is linked and the page idle. Returns its cancel. Whether a level has
- * dark sections, and so their light, is in its ride: one another world carries (not level 1's) has that world fetched
- * first, which its run needs anyway.
- */
+/** Returns its cancel. A level's ride says whether it has dark sections, and so their light: one in a world's chunk (not level 1's) has that fetched first. */
 export function buildSharedPrograms(gl: THREE.WebGLRenderer, levelId: string, done: () => void): () => void {
   let cancel = () => {}
   let cancelled = false
