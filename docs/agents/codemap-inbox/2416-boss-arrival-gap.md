@@ -1,2 +1,0 @@
-- `e2e/`, `scripts/`: `arrivalGap` (`e2e/pacingMetric.mjs`, pinned in `pacingMetric.test.ts`) is the longest stretch with nothing to shoot that touches the boss's tell; the ride review prints it ("as the boss arrives") and writes it to `review.json`, since `pacingMetrics` leaves the tell out of its share and gaps. Reported, not gated (#2416).
-- `src/entities/bosses/`: on an upright phone the Medusa's open snakes lean in to 0.45 of the view (`SNAKE_LEAN.within`), so a swaying head stays in the central 0.6 that `bossAim` counts (#2416).

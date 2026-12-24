@@ -1,2 +1,0 @@
-- `src/ui/`: `Presence.tsx` is the game's own `AnimatePresence` (its `withLeaving` pinned by `Presence.test.ts`) and `usePresence`, which `Animated` reads: a child with a key stays mounted until its exit is done, `wait` holds the next one until then. framer-motion is gone (#2462).
-- `src/canvas/`: the title's camera and its balloons' bob are a few lines in `TitleScene.tsx`, not drei's `PerspectiveCamera` and `Float` (#2462).

@@ -23,8 +23,9 @@ const COLUMNS = [
   ['chain losses', (r) => `${r.chainLosses.length}`],
 ]
 
-/** The review's own (#2418), left out of a table no run of which measured them (the nightly's phone report). */
-const STILL_COLUMNS = [
+/** The review's own (#2418, #2518), left out of a table no run of which measured them (the nightly's phone report). */
+const REVIEW_COLUMNS = [
+  ['≤1 target before the boss', (r) => (r.thin.shareBeforeBoss === null ? 'no ride' : `${(r.thin.shareBeforeBoss * 100).toFixed(0)}%`)],
   ['same picture', (r) => stillCell(r.still.ride)],
   ['in the fight', (r) => stillCell(r.still.fight)],
   ['fight with ≤1 target', (r) => (r.still.fightThinShare === null ? 'no fight' : `${(r.still.fightThinShare * 100).toFixed(0)}%`)],
@@ -32,11 +33,11 @@ const STILL_COLUMNS = [
 
 /**
  * A row a level; a cell holds each of its `runs`' figure, ` / ` between, `-` for a run not made.
- * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought), `chainLosses` and, from a review, `still` (`stillMetrics`).
- * @param {{ level: string, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[], still?: { ride: { seconds: number } | null, fight: { seconds: number } | null, fightThinShare: number | null } } | null)[] }[]} rows
+ * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought), `chainLosses` and, from a review, `still` (`stillMetrics`) and `thin` (`thinMetrics`).
+ * @param {{ level: string, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[], still?: { ride: { seconds: number } | null, fight: { seconds: number } | null, fightThinShare: number | null }, thin?: { shareBeforeBoss: number | null } } | null)[] }[]} rows
  */
 export function figuresTable(rows) {
-  const columns = rows.some(({ runs }) => runs.some((r) => r?.still)) ? [...COLUMNS, ...STILL_COLUMNS] : COLUMNS
+  const columns = rows.some(({ runs }) => runs.some((r) => r?.still)) ? [...COLUMNS, ...REVIEW_COLUMNS] : COLUMNS
   const cells = [
     ['level', ...columns.map(([name]) => name)],
     ...rows.map(({ level, runs }) => [level, ...columns.map(([, figure]) => runs.map((r) => (r ? figure(r) : '-')).join(' / '))]),
