@@ -511,7 +511,7 @@ const LEVELS: LevelConfig[] = [
     order: 5,
     biome: 'volcanic',
     // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020
-    maxScore: 130 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + UNCORKED.score + 500 + 16 * 35,
+    maxScore: 130 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score,
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
@@ -520,13 +520,14 @@ const LEVELS: LevelConfig[] = [
         // A wave to each stretch of the storyboard (weights in seconds of the 45 s wave span), so no element rides empty
         // (#937): the tube, up the lift, its top at the volcano's flank, the drop tower, out of the cone, the camelbacks,
         // then the turntable, where what is left stands along the track the car faces once it turns. Spread so no more than two sit
-        // in one aim-assist circle (#1059): spirals 3x their formation's spacing (the near one 2x: wider, its embers leave the
-        // frame before the Eruption shows), imp and golem lines 4x (the last 3x), the later drakes' `v`s 3x; a column stays single
-        // file on the rails, so the tube's and the exit hole's come as two columns a second or so apart (the tube's first 6 long, so one is still ahead as the car comes out, #2420). Most waves a full
+        // in one aim-assist circle (#1059): spirals 3x their formation's spacing (the one inside the ribs 1x), imp and golem
+        // lines 4x (the last 3x), the later drakes' `v`s 3x; a column stays single file on the rails, so the exit hole's come as
+        // two columns a second or so apart (the tube's is 6 long at 3.5x: closer, the first
+        // two seconds are one bunch; wider, its last fly in among the next spiral). The climb's embers fly in the dead dragon's jaws and round the inside of its ribs, its bones hiding what is further out (#2519). Most waves a full
         // group (12 embers, 7 in a line, 9 in a `v`), so each lasts
         // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`). The base score
         // sat on the challenge ceiling (80% of max on CI, #1254), so points moved from what a player always clears to what it
-        // can't: the second spiral carries 19 and the Eruption 18 (more than a player clears before they rise),
+        // can't: the climb's spirals carry 39 and the Eruption 18 (more than a player clears before they rise),
         // while the last golem lines are 4 each (pacing step: base 70%).
         // The Eruption rises out of the cone over the drop tower, low enough to be seen through the flank's hole, as the last
         // near embers leave the top of the frame on the approach to it (a second sooner than it was, the same spot), and a column
@@ -541,12 +542,13 @@ const LEVELS: LevelConfig[] = [
         // on the first camelback). From the camelbacks on, each golem line or `v` of drakes is in view before the last
         // is shot, so a 5x chain holds until the Titan's tell holds it (#2258).
         // The tube's own wave is a column too: anything off the rails' line is in the rock.
-        { type: 'emberWisp', count: 6, waveLabel: 'Embers Rise!', formation: 'column', weight: 0.5 },
-        { type: 'emberWisp', count: 2, formation: 'column', weight: 0.5 },
-        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 3, weight: 3 },
-        { type: 'emberWisp', count: 19, formation: 'spiral', formationSpread: 3, weight: 5 },
-        { type: 'emberWisp', count: 12, formation: 'spiral', formationSpread: 2.6, formationOrigin: NEAR_EMBERS, weight: 3 },
-        { type: 'emberWisp', count: 10, formation: 'column', formationSpread: 1.4, weight: 2 },
+        { type: 'emberWisp', count: 6, waveLabel: 'Embers Rise!', formation: 'column', formationSpread: 3.5 },
+        { type: 'emberWisp', count: 8, formation: 'spiral', formationSpread: 3 },
+        { type: 'emberWisp', count: 4, formation: 'column', formationSpread: 4, formationOrigin: EXIT_EMBERS, weight: 2 },
+        { type: 'emberWisp', count: 13, formation: 'spiral', formationSpread: 3, weight: 3 },
+        { type: 'emberWisp', count: 6, formation: 'spiral', formationOrigin: EXIT_EMBERS, weight: 3 },
+        { type: 'emberWisp', count: 14, formation: 'spiral', formationSpread: 3, formationOrigin: NEAR_EMBERS, weight: 2 },
+        { type: 'emberWisp', count: 10, formation: 'column', formationSpread: 1.7, weight: 2 },
         { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
         { type: 'fireImp', count: 6, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
         { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS },
@@ -594,7 +596,7 @@ const LEVELS: LevelConfig[] = [
     biome: 'gym',
     // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
     // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944, + tricks = 4504
-    maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score + 16 * 35,
+    maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -671,10 +673,11 @@ const LEVELS: LevelConfig[] = [
     description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
+    rareSight: true,
     // 154 drones (15 of them the Helicopter's escorts, 15 the fill rings, 16 the stragglers, 9 the start line and the climb) and 26 bots, 2830, + 52 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
     // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4000, + tricks = 4560
-    maxScore: 154 * 15 + 26 * 20 + 52 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400 + 16 * 35,
+    maxScore: 154 * 15 + 26 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -806,7 +809,7 @@ const LEVELS: LevelConfig[] = [
     // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3280, + the crosswind's
     // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3520, + six thunderheads (#1401, two in each
     // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3670, + tricks = 4230
-    maxScore: 156 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20 + 16 * 35,
+    maxScore: 156 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 16 * 35 + 40 * SKY_MANTAS.count,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -861,6 +864,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Pitch dark, but every shot lights up the bats',
     order: 10,
     biome: 'mine',
+    rareSight: true,
     // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410
     maxScore: 167 * 15 + 12 * 10 + 113 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score + 16 * 35,
     message: 'You cleared the Haunted Mine!',

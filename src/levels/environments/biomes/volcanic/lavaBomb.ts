@@ -107,24 +107,21 @@ export function coneSurfaceY(x: number, z: number): number {
  * the knot nearest `from` (the rider) on a tie. Returns how many that is, `out` untouched when it is under `aimMin`.
  */
 export function aimAt(points: readonly Point3[], from: Point3, out: Point3): number {
-  const r2 = LAVA_BOMB.aimRadius * LAVA_BOMB.aimRadius
-  let best = -1
+  const near = (p: Point3, q: Point3) => dist2(p, q) <= LAVA_BOMB.aimRadius ** 2
+  let best = from
   let bestN = 0
-  let bestD = Infinity
-  for (let i = 0; i < points.length; i++) {
+  for (const p of points) {
     let n = 0
-    for (const q of points) if (dist2(points[i], q) <= r2) n++
-    const d = dist2(points[i], from)
-    if (n > bestN || (n === bestN && d < bestD)) {
-      best = i
+    for (const q of points) if (near(p, q)) n++
+    if (n > bestN || (n === bestN && dist2(p, from) < dist2(best, from))) {
+      best = p
       bestN = n
-      bestD = d
     }
   }
   if (bestN < LAVA_BOMB.aimMin) return bestN
   out.x = out.y = out.z = 0
   for (const q of points) {
-    if (dist2(points[best], q) > r2) continue
+    if (!near(best, q)) continue
     out.x += q.x / bestN
     out.y += q.y / bestN
     out.z += q.z / bestN

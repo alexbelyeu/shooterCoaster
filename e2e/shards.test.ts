@@ -109,7 +109,7 @@ describe('the throttled nightly pass (#539)', () => {
     expect(ridden('rides')).toEqual(['level5', 'level6', 'level7'])
     expect([...ridden('main'), ...ridden('modes'), ...ridden('rides'), ...ridden('rides-late')]).toEqual(withNew)
     const steps = (p: string) => [...planRun({ nightlyPart: p }).steps]
-    expect(steps('modes')).toEqual(expect.arrayContaining(['daily', 'bossRush', 'grandTour', 'calledRule']))
+    expect(steps('modes')).toEqual(expect.arrayContaining(['daily', 'bossRush', 'grandTour', 'calledRule', 'dare']))
     expect(steps('main')).toEqual(expect.arrayContaining(['title', 'mobile', 'mobileMenus', 'frenzy', 'pause']))
   })
 

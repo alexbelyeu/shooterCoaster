@@ -36,6 +36,7 @@ const RUN: ScoreCardRun = {
   daily: null,
   rule: null,
   worldRank: null,
+  dare: 'level1.12345.1',
 }
 
 const texts = (run: ScoreCardRun, size: CardSize) => layoutScoreCard(run, size, measure).items.filter((i): i is CardText => i.kind === 'text')
@@ -185,14 +186,14 @@ describe('scoreCardRun', () => {
   it('reads the level, stars and stats of a campaign run', () => {
     const level = getAllLevels()[0]
     const threeStars = Math.ceil(level.starThresholds[2] * level.maxScore)
-    const run = scoreCardRun({ levelId: level.id, score: threeStars + 0.4, bestCombo: 9, hits: 3, shotsFired: 4, mode: { mode: 'campaign' } })
+    const run = scoreCardRun({ levelId: level.id, score: threeStars + 0.4, bestCombo: 9, hits: 3, shotsFired: 4, mode: { mode: 'campaign' }, seed: 1, variant: 'day' })
     expect(run).toMatchObject({ levelName: level.name, biome: level.biome, score: threeStars, stars: 3, bestCombo: 9, accuracy: '75%', daily: null, worldRank: null })
   })
 
   it('earns the star the shown score earns, as the results screen and its music do, 0.4 under a threshold (#797)', () => {
     for (const level of getAllLevels()) {
       const score = Math.ceil(level.starThresholds[1] * level.maxScore) - 0.4
-      const run = scoreCardRun({ levelId: level.id, score, bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'campaign' } })
+      const run = scoreCardRun({ levelId: level.id, score, bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'campaign' }, seed: 1, variant: 'day' })
       expect(run?.stars, level.id).toBe(2)
       expect(runStars(score, level), level.id).toBe(2)
     }
@@ -200,17 +201,17 @@ describe('scoreCardRun', () => {
 
   it('carries a campaign run\'s World rank, never a daily\'s', () => {
     const run = { levelId: 'level1', score: 100, bestCombo: 0, hits: 0, shotsFired: 0, worldRank: 2 }
-    expect(scoreCardRun({ ...run, mode: { mode: 'campaign' } })?.worldRank).toBe(2)
-    expect(scoreCardRun({ ...run, mode: { mode: 'daily', dateKey: '2026-11-04' } })?.worldRank).toBeNull()
+    expect(scoreCardRun({ ...run, mode: { mode: 'campaign' }, seed: 1, variant: 'day' })?.worldRank).toBe(2)
+    expect(scoreCardRun({ ...run, mode: { mode: 'daily', dateKey: '2026-11-04' }, seed: 1, variant: 'day' })?.worldRank).toBeNull()
   })
 
   it('dates a daily run and dashes accuracy with no shots', () => {
-    const run = scoreCardRun({ levelId: 'level1', score: 0, bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'daily', dateKey: '2026-11-04' } })
+    const run = scoreCardRun({ levelId: 'level1', score: 0, bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'daily', dateKey: '2026-11-04' }, seed: 1, variant: 'day' })
     expect(run).toMatchObject({ score: 0, stars: 0, accuracy: '—', daily: 'Nov 4, 2026' })
   })
 
   it('is null for an unknown level', () => {
-    expect(scoreCardRun({ levelId: 'nope', score: 1, bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'campaign' } })).toBeNull()
+    expect(scoreCardRun({ levelId: 'nope', score: 1, bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'campaign' }, seed: 1, variant: 'day' })).toBeNull()
   })
 })
 

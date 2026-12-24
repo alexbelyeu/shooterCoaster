@@ -47,28 +47,17 @@ export function createLavaRiverGeometries(groundFn: HeightFunction): THREE.Buffe
         const b = a + 1
         const d = a + cols
         const e = d + 1
-        // Worst deficit of each triangle (abd, bde) against the drawn ground, sampled over it.
-        let lowAbd = 0
-        let lowBde = 0
-        for (let q = 0; q <= QUAD_SAMPLES; q++) {
-          for (let s = 0; s <= QUAD_SAMPLES - q; s++) {
-            const fs = s / QUAD_SAMPLES
-            const ft = q / QUAD_SAMPLES
-            const over = (o: number, m: number, n: number) => {
-              const x = p(o, 0) + fs * (p(m, 0) - p(o, 0)) + ft * (p(n, 0) - p(o, 0))
-              const z = p(o, 2) + fs * (p(m, 2) - p(o, 2)) + ft * (p(n, 2) - p(o, 2))
-              const y = p(o, 1) + fs * (p(m, 1) - p(o, 1)) + ft * (p(n, 1) - p(o, 1))
-              return groundFn(x, z) + LIFT - y
+        // Each triangle's corners rise by its worst deficit against the drawn ground, sampled over it.
+        for (const [o, m, n] of [[a, b, d], [e, d, b]]) {
+          let low = 0
+          for (let q = 0; q <= QUAD_SAMPLES; q++) {
+            for (let s = 0; s <= QUAD_SAMPLES - q; s++) {
+              const at = (c: number) => p(o, c) + (s / QUAD_SAMPLES) * (p(m, c) - p(o, c)) + (q / QUAD_SAMPLES) * (p(n, c) - p(o, c))
+              low = Math.max(low, groundFn(at(0), at(2)) + LIFT - at(1))
             }
-            lowAbd = Math.max(lowAbd, over(a, b, d))
-            lowBde = Math.max(lowBde, over(e, d, b))
           }
+          for (const k of [o, m, n]) lift[k] = Math.max(lift[k], low)
         }
-        const both = Math.max(lowAbd, lowBde)
-        lift[a] = Math.max(lift[a], lowAbd)
-        lift[b] = Math.max(lift[b], both)
-        lift[d] = Math.max(lift[d], both)
-        lift[e] = Math.max(lift[e], lowBde)
       }
     }
     for (let k = 0; k < count; k++) position[k * 3 + 1] += lift[k]

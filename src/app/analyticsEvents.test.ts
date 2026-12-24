@@ -40,6 +40,15 @@ describe('analyticsEventFor', () => {
     expect(analyticsEventFor(snap('results'), snap('countdown', { ...called, runFrom: 'results' }))).toEqual(event)
   })
 
+  it("tags any start on a shared link's dare as challenge, a daily's and one without a score too (#2559)", () => {
+    const event = { name: 'level_start', props: { level: 'level1', from: 'challenge' } }
+    const modes: RunSnapshot['runMode'][] = [{ mode: 'campaign', beat: 900, guest: true }, { mode: 'campaign', beat: 0 }, { mode: 'daily', dateKey: '2026-10-31', beat: 900 }]
+    for (const runMode of modes) {
+      expect(analyticsEventFor(snap('title'), snap('loading', { runMode, runFrom: 'title' }))).toEqual(event)
+      expect(analyticsEventFor(snap('results'), snap('countdown', { runMode, runFrom: 'results' }))).toEqual(event)
+    }
+  })
+
   it('sends nothing for a Boss Rush or Grand Tour stage: its start, its end or a quit (#1011, #1299)', () => {
     const rush = { runMode: { mode: 'bossRush', stage: 1, seconds: 20 } } as const
     const tour = { runMode: { mode: 'grandTour', stage: 1, score: 900 } } as const

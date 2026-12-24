@@ -12,12 +12,14 @@ import { HELICOPTER_WARMUP } from '@/entities/bosses/helicopterAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { cues } from './cues'
+import { rareSight } from './rareSight'
 import { showstopper } from '@/effects/worldDeathStyles/city'
 
 /** The city world's chunk (#862): its biome, the enemies its levels spawn and its boss, and level 7's ride (#871, #960). */
 export const world: World = {
   showstopper,
   gun,
+  rareSight,
   biome: city,
   enemies: { hoverDrone: HoverDrone, billboardBot: BillboardBot, repairDrone: RepairDrone },
   bosses: { helicopter: Helicopter },

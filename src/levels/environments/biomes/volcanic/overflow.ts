@@ -75,15 +75,9 @@ export function skimValleys(table: Pick<ArcTable, 't' | 'x' | 'y' | 'z' | 'count
   for (let i = span; i < table.count - span; i++) {
     const y = table.y[i]
     if (y - OVERFLOW.high > OVERFLOW.sparkReach || ground(table.x[i], table.z[i]) >= OVERFLOW.high) continue
-    let lowest = true
-    let before = y
-    let after = y
-    for (let k = 1; k <= span && lowest; k++) {
-      if (table.y[i - k] < y || table.y[i + k] <= y) lowest = false
-      before = Math.max(before, table.y[i - k])
-      after = Math.max(after, table.y[i + k])
-    }
-    if (lowest && Math.max(before, after) - y >= VALLEY.rise) out.push({ t: table.t[i], x: table.x[i], y, z: table.z[i] })
+    const near = table.y.slice(i - span, i + span + 1)
+    // The first of equal lows is the valley.
+    if (near.every((v, k) => (k > span ? v > y : v >= y)) && Math.max(...near) - y >= VALLEY.rise) out.push({ t: table.t[i], x: table.x[i], y, z: table.z[i] })
   }
   return out
 }

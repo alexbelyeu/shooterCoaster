@@ -38,9 +38,11 @@ interface NightSightsProps {
   sight: NightSight
   track: ArcTable
   speeds: RideSpeeds
+  /** False: this run doesn't have it, but its program is warmed for the next one, which may. */
+  out: boolean
 }
 
-/** What comes out only after dark (#2510): the world's sight at each of its visits, a `prop` target that pays `NIGHT_SIGHT` once a visit. */
+/** What comes out only after dark (#2510) or only on some rides (#2561): the world's sight at each of its visits, a `prop` target that pays `NIGHT_SIGHT` once a visit. */
 export default function NightSights(props: NightSightsProps) {
   const { sight, track, speeds } = props
   const runId = useGameStore((s) => s.runId)
@@ -53,14 +55,14 @@ export default function NightSights(props: NightSightsProps) {
   return sight.visits.map((visit) => <Visit key={`${runId}-${visit.from}`} {...props} {...assets} visit={visit} profile={profile} />)
 }
 
-interface VisitProps extends Pick<NightSightsProps, 'sight' | 'track'> {
+interface VisitProps extends Pick<NightSightsProps, 'sight' | 'track' | 'out'> {
   visit: NightVisit
   profile: Float64Array
   geometry: THREE.BufferGeometry
   material: THREE.Material
 }
 
-function Visit({ sight, visit, track, profile, geometry, material }: VisitProps) {
+function Visit({ sight, out, visit, track, profile, geometry, material }: VisitProps) {
   const camera = useThree((s) => s.camera)
   const mesh = useRef<THREE.Mesh>(null)
   const stage = useRef<'waiting' | 'out' | 'gone'>('waiting')
@@ -80,6 +82,7 @@ function Visit({ sight, visit, track, profile, geometry, material }: VisitProps)
         if (stage.current !== 'out') return false
         end()
         emitBonus(at, { points: NIGHT_SIGHT.score, label: sight.label }, { sound: sight.sound, big: true })
+        sight.hit?.(at)
         if (sight.burst) getExplosionPool()?.explode(at, sight.burst)
         if (sight.blast) blast(spec, sight.blast, camera, share())
         return true
@@ -98,7 +101,7 @@ function Visit({ sight, visit, track, profile, geometry, material }: VisitProps)
 
   useFrame(() => {
     const m = mesh.current
-    if (!m || stage.current === 'gone') return
+    if (!out || !m || stage.current === 'gone') return
     const k = target.share()
     if (k < 0) return
     const playing = useGameStore.getState().phase === 'playing'

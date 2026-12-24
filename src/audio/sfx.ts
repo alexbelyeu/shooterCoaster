@@ -115,6 +115,8 @@ export interface SfxEngine {
   geodeHum(at: Placement | null): void
   /** The Singing Geode shot: its deep note with a long tail, and the cavern's crystals ringing after it. */
   geodeSing(at: Placement | null): void
+  /** The mine's rare canary, shot (#2561): a run of whistled notes and a trill. */
+  canarySong(at: Placement | null): void
   /** Antarctica's ice shelf breaks under the airtime crest (#1384): a boom and the ice splitting. */
   iceBreak(at: Placement | null): void
   /** Ocean's Rogue Wave stands up (#1375): its roar, rising to the crest the car tops, and the lip's crash. */
