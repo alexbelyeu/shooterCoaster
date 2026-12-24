@@ -103,7 +103,7 @@ const onBlimpCrash = (e: unknown) => {
 }
 
 const COMBAT_MIX: CombatMixTargets = {
-  duck: (on) => setMusicDucked(on),
+  duck: setMusicDucked,
   frenzyLift: (on) => sfx().frenzyLift(on),
   intensity: (n) => scrimPlayer()?.setIntensity(n),
 }
