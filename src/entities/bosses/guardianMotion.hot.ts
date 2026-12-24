@@ -79,7 +79,6 @@ export const GUARDIAN_THROAT_DEFEAT = {
 
 /** World units. */
 export function throatRecoil(sinceDefeat: number): number {
-  if (sinceDefeat < 0) return 0
   return GUARDIAN_THROAT_DEFEAT.recoil * smooth(clamp01(sinceDefeat / GUARDIAN_THROAT_DEFEAT.recoilS))
 }
 
@@ -156,19 +155,17 @@ export function jawAngle(age: number): number {
 
 /** Sinking into the ground on defeat. */
 export function crumbleSink(sinceDefeat: number): number {
-  if (sinceDefeat < 0) return 0
   return -GUARDIAN_DEFEAT.sinkDepth * smooth(clamp01((sinceDefeat - GUARDIAN_DEFEAT.breakS) / GUARDIAN_DEFEAT.sinkS))
 }
 
 /** Tipping forward as it crumbles. */
 export function crumbleTilt(sinceDefeat: number): number {
-  if (sinceDefeat < 0) return 0
   return GUARDIAN_DEFEAT.tilt * smooth(clamp01(sinceDefeat / GUARDIAN_DEFEAT.sinkS))
 }
 
 /**
  * It fights across the valley (#2507): out of the ground on the left of the rails, over them to the right once its chest breaks,
- * back and nearer once an eye does, each at the latest after a slam (`GUARDIAN_WADE.holdS`), so the picture turns over for a
+ * back and nearer once an eye does, each at the latest after a slam there (`GUARDIAN_STANCES`), so the picture turns over for a
  * slow player too. Swallowed (#1419): its eyes broken, it lunges head first across the rails (`guardianThroat.ts`), its jaw
  * dropped and its throat open, its heart in the back of it. Unbroken when the car is about to reach it, it sinks away and rears
  * up at its site for the last of the fight.
@@ -176,17 +173,6 @@ export function crumbleTilt(sinceDefeat: number): number {
 export type GuardianStance = 'left' | 'wade' | 'right' | 'return' | 'near' | 'dive' | 'lowered' | 'rear' | 'reared'
 export type GuardianBank = 'left' | 'right' | 'near'
 export type GuardianPlace = GuardianBank | 'site' | 'throat'
-
-/** Where a stance stands, or is on its way to. */
-export function stancePlace(stance: GuardianStance): GuardianPlace {
-  switch (stance) {
-    case 'left': return 'left'
-    case 'wade': case 'right': return 'right'
-    case 'return': case 'near': return 'near'
-    case 'dive': case 'lowered': return 'throat'
-    default: return 'site'
-  }
-}
 
 /** Its wade over the rails from bank to bank: `strides` footfalls in `seconds`, its glyphs open all the way. */
 export const GUARDIAN_WADE = {
@@ -198,8 +184,6 @@ export const GUARDIAN_WADE = {
   swing: 0.6,
   /** It gives ground to a car this near, its glyphs still in the frame. */
   keepAway: 560,
-  /** How long it holds a bank at the most: just past the slam there (`slamClock`). */
-  holdS: { left: 4.7, right: 2.7 },
   /** Its slam clock starts this far on where it wades to, so it slams soon after it gets there. */
   slamLead: 2,
 } as const
@@ -207,10 +191,6 @@ export const GUARDIAN_WADE = {
 /** The time its slams run on (`GUARDIAN_SLAM`), `since` s into a stance. */
 export function slamClock(stance: GuardianStance, since: number): number {
   return stance === 'right' || stance === 'near' ? since + GUARDIAN_WADE.slamLead : since
-}
-
-export function guardianWading(stance: GuardianStance): boolean {
-  return stance === 'wade' || stance === 'return'
 }
 
 /** Whether a stride of a wade landed between `prev` and `now` (s into it). */
@@ -258,34 +238,32 @@ export function heartRadius(stance: GuardianStance, down: boolean): number {
   return heartOnBrow(stance, down) ? GUARDIAN_HEART_RADIUS.brow : GUARDIAN_HEART_RADIUS.throat
 }
 
-/** Its stance after this frame: `since` s in `stance`, its glyphs broken so far, the car at arc `rideS` against its throat's heart. */
+/**
+ * Each stance: where it stands or is on its way to, and the stance after it `afterS` s on, or as soon as `broken` of its glyphs
+ * are. It holds a bank just past its slam there (`slamClock`) at the most.
+ */
+export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; next?: GuardianStance; afterS?: number; broken?: number }> = {
+  left: { place: 'left', next: 'wade', afterS: 4.7, broken: 2 },
+  wade: { place: 'right', next: 'right', afterS: GUARDIAN_WADE.seconds },
+  right: { place: 'right', next: 'return', afterS: 2.7, broken: 3 },
+  return: { place: 'near', next: 'near', afterS: GUARDIAN_WADE.seconds },
+  near: { place: 'near' },
+  dive: { place: 'throat', next: 'lowered', afterS: GUARDIAN_DIVE.lungeS },
+  lowered: { place: 'throat' },
+  rear: { place: 'site', next: 'reared', afterS: GUARDIAN_DIVE.sinkS + GUARDIAN_DIVE.riseS },
+  reared: { place: 'site' },
+}
+
+/** Its stance after this frame: `since` s in `stance`, `broken` of its glyphs gone, the car at arc `rideS` against its throat's heart. */
 export function nextStance(stance: GuardianStance, since: number, broken: number, rideS: number, heartS: number): GuardianStance {
-  const { sinkS, riseS, lungeS, lateAhead, rearAhead } = GUARDIAN_DIVE
-  const { seconds, holdS } = GUARDIAN_WADE
-  switch (stance) {
-    case 'dive':
-      return since >= lungeS ? 'lowered' : 'dive'
-    case 'lowered':
-      return rideS >= heartS - rearAhead ? 'rear' : 'lowered'
-    case 'rear':
-      return since >= sinkS + riseS ? 'reared' : 'rear'
-    case 'reared':
-      return stance
+  const { place, next = stance, afterS = Infinity, broken: enough = Infinity } = GUARDIAN_STANCES[stance]
+  const ahead = heartS - rideS
+  if (stance === 'lowered') return ahead <= GUARDIAN_DIVE.rearAhead ? 'rear' : stance
+  if (place !== 'throat' && place !== 'site') {
+    if (ahead <= GUARDIAN_DIVE.lateAhead) return 'rear'
+    if (broken >= HEART_AT) return 'dive'
   }
-  if (rideS >= heartS - lateAhead) return 'rear'
-  if (broken >= 4) return 'dive'
-  switch (stance) {
-    case 'left':
-      return broken >= 2 || since >= holdS.left ? 'wade' : 'left'
-    case 'right':
-      return broken >= 3 || since >= holdS.right ? 'return' : 'right'
-    case 'wade':
-      return since >= seconds ? 'right' : 'wade'
-    case 'return':
-      return since >= seconds ? 'near' : 'return'
-    default:
-      return stance
-  }
+  return since >= afterS || broken >= enough ? next : stance
 }
 
 /** Whether it has sunk out of sight on a miss and comes up at (or stands at) its site. */

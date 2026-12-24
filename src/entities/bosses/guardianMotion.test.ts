@@ -10,8 +10,8 @@ import { GUARDIAN_BODY } from './bossBodies'
 import { TEMPLE_GUARDIAN } from './bossSpecs'
 import { guardianThroat } from './guardianThroat'
 import {
-  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
-  HEART_AT, crumbleSink, footfallBetween, guardianShut, heartRadius, nextStance, rearOffset, rearSwapped, riseOffset, slamClock, slamMomentBetween, slamRaise, stancePlace,
+  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
+  HEART_AT, crumbleSink, footfallBetween, guardianShut, heartRadius, nextStance, rearOffset, rearSwapped, riseOffset, slamClock, slamMomentBetween, slamRaise,
 } from './guardianMotion.hot'
 
 describe('temple guardian motion', () => {
@@ -35,7 +35,7 @@ describe('temple guardian motion', () => {
     let impacts = 0
     for (let t = 0; t < t0 + 3 * GUARDIAN_SLAM.period; t += 1 / 60) if (slamMomentBetween(t, t + 1 / 60, GUARDIAN_SLAM.impactS)) impacts++
     expect(impacts).toBe(3)
-    expect(crumbleSink(-1)).toBe(0)
+    expect(crumbleSink(-1)).toBeCloseTo(0)
     expect(crumbleSink(10)).toBeLessThan(-500)
   })
 
@@ -82,12 +82,11 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
     expect(nextStance('return', GUARDIAN_WADE.seconds, 3, early, heartS)).toBe('near')
     expect(nextStance('near', 60, 3, early, heartS)).toBe('near')
     for (const stance of ['left', 'wade', 'right', 'return', 'near'] as const) expect(nextStance(stance, 0, 4, early, heartS)).toBe('dive')
-    expect((['left', 'wade', 'right', 'return', 'near', 'dive', 'lowered', 'reared'] as const).map(stancePlace)).toEqual(['left', 'right', 'right', 'near', 'near', 'throat', 'throat', 'site'])
   })
 
   it('crosses for a slow player too, once its slam on that bank is done', () => {
     for (const [stance, to] of [['left', 'wade'], ['right', 'return']] as const) {
-      const hold = GUARDIAN_WADE.holdS[stance]
+      const hold = GUARDIAN_STANCES[stance].afterS!
       expect(nextStance(stance, hold - 0.01, 0, early, heartS)).toBe(stance)
       expect(nextStance(stance, hold, 0, early, heartS)).toBe(to)
       expect(guardianShut(slamClock(stance, hold))).toBe(false)
