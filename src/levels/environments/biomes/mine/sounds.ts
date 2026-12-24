@@ -32,6 +32,11 @@ export function sounds({ partial, noise, hitDrum, playInstrument, note }: Ambien
         partial(S, out, at, RING[i] * 2.76, { a: 0.002, tau: 0.25, peak: 0.03 })
       }
     } },
+    // The rare canary (#2561): a quick run of whistled notes and a trill.
+    { id: 'canarySong', lengthS: fixed(2), render(S, out, t) {
+      const SONG = [2093, 2637, 3136, 2637, 3520, 3136, 3520, 3136, 3520, 4186]
+      SONG.forEach((f, i) => partial(S, out, t + i * 0.13, f, { a: 0.02, tau: 0.09, peak: 0.5 }))
+    } },
     // The Ghost Shift (#1411): the shift bell, three slow strokes on the tonic down low, each a struck iron bell's hum and its inharmonic ring.
     { id: 'shiftBell', lengthS: fixed(4.4), render(S, out, t, b) {
       for (let i = 0; i < 3; i++) {

@@ -13,6 +13,7 @@ import { scores } from './scores'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { cues } from './cues'
+import { rareSight } from './rareSight'
 import { showstopper } from '@/effects/worldDeathStyles/mine'
 
 /**
@@ -21,6 +22,7 @@ import { showstopper } from '@/effects/worldDeathStyles/mine'
 export const world: World = {
   showstopper,
   gun,
+  rareSight,
   biome: mine,
   enemies: { bat: Bat, ghostLantern: GhostLantern, skeletonMiner: SkeletonMiner },
   bosses: { mineWyrm: MineWyrm },
