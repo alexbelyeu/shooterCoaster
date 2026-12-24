@@ -47,8 +47,9 @@ export function trickPopupPlace(x: number, y: number, frameWidth: number, frameH
   const lefts = [x - width / 2]
   const tops = [y - height / 2]
   for (const b of [target, ...keepOut, ...boards]) {
-    lefts.push(b.x - width, b.x + b.w)
-    tops.push(b.y - height, b.y + b.h + rise)
+    // On whole pixels: the browser can round a call set on a fractional edge to just over it (#2549).
+    lefts.push(Math.floor(b.x) - width, Math.ceil(b.x + b.w))
+    tops.push(Math.floor(b.y) - height, Math.ceil(b.y + b.h) + rise)
   }
   let best = { screenX: 0, startY: 0, endY: 0 }
   let least = Infinity
