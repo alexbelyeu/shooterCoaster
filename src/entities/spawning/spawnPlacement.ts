@@ -21,7 +21,7 @@ import { BASE_VERTICAL_FOV, MIN_HORIZONTAL_FOV } from '@/track/cameraFov.hot'
 import { EYE_HEIGHT } from '@/track/trackDimensions'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS } from './swimOrbit'
-import { LOOK_EVERY_S, bestOf, stretchCost, type NarrowView, type OnScreen } from './narrowView'
+import { LOOK_EVERY_S, WIDE_TANS, bestOf, stretchCost, type NarrowView, type OnScreen } from './narrowView'
 
 /**
  * Formation placement, pure. Slots are seeded at level load (so `spawnDigest` stays
@@ -549,14 +549,12 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
 
 /** Seconds after its wave activates that a spot among buildings is looked at from: in once it has flown in, out as a drone climbs away (`DRONE_FLEE`). */
 const CLEAR_LOOKS_S = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
-/** What the 16:9 screen the waves are tuned on sees, a tenth in from its edges. */
-const WIDE_VIEW = { tanAcross: 0.9 * Math.tan((BASE_VERTICAL_FOV * Math.PI) / 360) * (16 / 9), tanUp: 0.9 * Math.tan((BASE_VERTICAL_FOV * Math.PI) / 360) }
 
 /** The eyes that have a spot in frame `CLEAR_LOOKS_S` after its wave activates (`further` along the ride for a later group), which the biome's buildings may hide it from. */
 function eyesOverTime(
-  { table, riderIndex, ride, narrow }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'ride' | 'narrow'>, reach: number, further: number,
+  { table, riderIndex, ride, narrow }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'ride' | 'narrow'>, reach: number, further = 0,
 ): (q: Vec3) => Vec3[] {
-  const { tanAcross, tanUp } = narrow ?? WIDE_VIEW
+  const { tanAcross, tanUp } = narrow ?? WIDE_TANS
   const looks = CLEAR_LOOKS_S.map((t) => riderFrame(table, indexAhead(table, riderIndex, further + (ride.riddenAfter?.(t) ?? ride.entry)), ride.trackScale))
   return (q) => looks.filter((look) => inFrustum(look, q, reach, tanAcross, tanUp) && !underDeck(look, q)).map((look) => look.eye)
 }
@@ -811,6 +809,8 @@ export interface TracksideSlot {
   ahead: number
   /** Signed horizontal offset to the right of the track. */
   side: number
+  /** A repair drone's (`EnemyWave.repairCrew`): the biome posts it by the wave's others. */
+  crew?: boolean
 }
 
 /**
@@ -835,10 +835,10 @@ export function tracksideSlots(count: number, surface: Surface, rng: Rng, spread
 export function tracksideAhead(table: ArcTable, surface: Surface, slot: TracksideSlot, ride: RideAhead): number {
   const { aheadMin, aheadMax, spread } = tracksideBand(surface)
   if (!spread) return slot.ahead
-  if (ride.within) return ride.within[0] + ((slot.ahead - aheadMin) / (aheadMax - aheadMin)) * (ride.within[1] - ride.within[0])
   const stretch = Math.max(aheadMax - aheadMin, Math.min(ride.window, MAX_LEAD_SHARE * table.length - aheadMin))
   const span = ride.until === undefined ? stretch : Math.max(0, Math.min(stretch, ride.until - aheadMin))
-  return aheadMin + ((slot.ahead - aheadMin) / (aheadMax - aheadMin)) * span
+  const [from, to] = ride.within ?? [aheadMin, aheadMin + span]
+  return from + ((slot.ahead - aheadMin) / (aheadMax - aheadMin)) * (to - from)
 }
 
 export interface PlaceTracksideInput {
@@ -864,19 +864,17 @@ export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, 
   const reach = maxReadableDistance(type)
   const { sideMin } = tracksideBand(surface)
   const clearer = surface === 'ground' ? clearGround : undefined
-  const seenFrom = eyesOverTime({ table, riderIndex, ride, narrow }, reach, 0)
-  // The clearer already goes by the narrow view
+  const seenFrom = eyesOverTime({ table, riderIndex, ride, narrow }, reach)
+  // The clearer already goes by the narrow view.
   const view = clearer ? undefined : narrow
   const standing: Vec3[] = []
-  const placeAt = (ahead: number, side: number): Vec3 => {
+  const placeAt = (ahead: number, side: number, crew?: boolean): Vec3 => {
     const at = { ahead, side }
     const p = surface === 'water'
       ? wetTracksidePoint(table, riderIndex, at, groundFn, reach, ride.trackScale, ORBITS[type] ? keepOff : null)
       : dryTracksidePoint(table, riderIndex, at, surface, groundFn, reach, ride.trackScale, bounds, keepOff, roam)
-    const open = clearer
-      ? clearer(settle(p, surface, groundFn), (q) => seenFrom(settle(q, surface, groundFn)), standing)
-      : p
-    const placed = outsideNearField(settle(open, surface, groundFn), camera)
+    const settled = settle(p, surface, groundFn)
+    const placed = outsideNearField(clearer ? settle(clearer(settled, seenFrom, standing, crew), surface, groundFn) : settled, camera)
     const clear = surface === 'ground' ? groundedOutsideNearField(placed, camera, groundFn) : placed
     const spot = bounds && !insideBounds(clear, bounds) ? settle(clampToBounds(clear, bounds), surface, groundFn) : clear
     standing.push(spot)
@@ -886,7 +884,7 @@ export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, 
   const squeezes = view ? view.squeezes.filter((k) => k > 0) : [1]
   const tries = slots.map((slot) => {
     const ahead = tracksideAhead(table, surface, slot, ride)
-    return squeezes.map((k) => placeAt(ahead, k === 1 ? slot.side : Math.sign(slot.side) * (sideMin + (Math.abs(slot.side) - sideMin) * k)))
+    return squeezes.map((k) => placeAt(ahead, k === 1 ? slot.side : Math.sign(slot.side) * (sideMin + (Math.abs(slot.side) - sideMin) * k), slot.crew))
   })
   if (!view) return tries.map(([laidOut]) => laidOut)
   const chosen = pickInView({ table, riderIndex, type, groundFn, ride, out }, view, tries.map((spots) => spots.map((p) => [p])))
@@ -978,8 +976,8 @@ function whereTheApproachLooks(
  * biome can pick the one its own buildings hide least; without it (a scatter wave has no approach) the nearest clear spot.
  */
 export interface SpotClearer {
-  /** `taken`: where the wave's others stand already. */
-  (p: Vec3, eyesSeeing?: (q: Vec3) => Vec3[], taken?: readonly Vec3[]): Vec3
+  /** `taken`: where the wave's others stand already; a `crew` spot goes by the ones of them the rider sees. */
+  (p: Vec3, eyesSeeing?: (q: Vec3) => Vec3[], taken?: readonly Vec3[], crew?: boolean): Vec3
   /** Whether the biome's buildings stand between `eye` and `p`: a narrow screen's wave is laid out by what they leave in sight (#2508). */
   hides?: (eye: Vec3, p: Vec3) => boolean
 }

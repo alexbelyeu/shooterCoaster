@@ -26,6 +26,7 @@ import {
   type ChoreographedFormation, type RideAhead,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
+import { REPAIR_CREW } from '@/entities/enemies/botRepair.hot'
 import { narrowView } from './narrowView'
 import {
   ENEMY_PLACEMENT, SWARM_SPACING, WALL_START_SPREAD, WATER_DEPTH, WATER_Y, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint,
@@ -1123,8 +1124,10 @@ describe('level7 hover drones keep out of the towers (#323)', () => {
     expect(open / all).toBeGreaterThan(0.5)
   })
 
+  /** Height over its foot of a bot's face. */
+  const BOT_FACE = 25
+
   it.each([['960x540', undefined], ['390x844', narrowView(390 / 844)]] as const)('the street bots seldom stand behind a tower in the frame, and none on top of another, at %s (#2525)', (_size, narrow) => {
-    const BOT_FACE = 25
     let closest = Infinity
     let hiddenLooks = 0
     const clearGround = BIOMES.city.clearGround!(groundFn, table)
@@ -1141,6 +1144,24 @@ describe('level7 hover drones keep out of the towers (#323)', () => {
     }
     expect(hiddenLooks).toBeLessThan(13)
     expect(closest).toBeGreaterThan(50)
+  })
+
+  it.each([['960x540', undefined], ['390x844', narrowView(390 / 844)]] as const)('a repair drone hovers in the rider\'s sight, by at least two bots the rider sees, at %s (#2525)', (_size, narrow) => {
+    const clearGround = BIOMES.city.clearGround!(groundFn, table)
+    const waves = level.enemies.filter((w) => w.repairCrew)
+    expect(waves).toHaveLength(2)
+    for (const wave of waves) {
+      const riderIndex = indexAhead(table, 0, riddenTo(wave.spawnDelay ?? 0))
+      const ride = rideFor(wave)
+      const slots = tracksideSlots(wave.count + 1, 'ground', createRng(1337), wave.formationSpread).map((s, i) => ({ ...s, crew: i === wave.count }))
+      const bots = placeTracksideWave({ table, riderIndex, camera: trackPoint(table, riderIndex), type: wave.type, groundFn, ride, clearGround, narrow, slots })
+      const [drone] = bots.splice(-1)
+      const looks = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((t) => riderFrame(table, indexAhead(table, riderIndex, ride.riddenAfter!(t)), ride.trackScale))
+      const seen = (p: Vec3, up: number) => looks.filter((l) => inRiderFrame(l, p, 1500) && !clearAir.hides!(l.eye, { ...p, y: p.y + up })).length
+      expect(seen(drone, REPAIR_CREW.hover), wave.waveLabel).toBeGreaterThanOrEqual(3)
+      const mendable = bots.filter((b) => Math.hypot(b.x - drone.x, b.z - drone.z) < REPAIR_CREW.reach && seen(b, BOT_FACE) >= 3)
+      expect(mendable.length, wave.waveLabel).toBeGreaterThanOrEqual(2)
+    }
   })
 })
 

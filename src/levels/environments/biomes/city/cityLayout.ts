@@ -376,14 +376,14 @@ export function hidden(towers: readonly Tower[], eye: Point, q: Point, ground: n
  * nearest of equals; `PAVEMENT_PASSES` widens the search where the rails take every kerb in reach. Else `p`, which the
  * trackside placement already put clear of the rails.
  */
-export function onPavement(towers: readonly Tower[], index: TrackIndex, p: Point, eyesSeeing: (q: Point) => Point[] = () => [], taken: readonly Point[] = []): Point {
+export function onPavement(towers: readonly Tower[], index: TrackIndex, p: Point, eyesSeeing: (q: Point) => Point[] = () => [], taken: readonly Point[] = [], spacing = BOT_SPACING): Point {
   const clearance = { x: PAVEMENT_TOWER_CLEARANCE, y: 0, z: PAVEMENT_TOWER_CLEARANCE }
   for (const [rails, reach] of PAVEMENT_PASSES) {
     const best = mostSeen(towers, p, p.y, FACE_HEIGHT, eyesSeeing, (offer) =>
       ALONG_STREET.forEach((x) => ALONG_STREET.forEach((z) => {
         if (x && z) return
         acrossStreets({ x: p.x + x, y: p.y, z: p.z + z }, reach, KERBS, (q) => {
-          if (!index.near(q.x, q.z, rails) && clearOf(towers, q, p.y, clearance) && !taken.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < BOT_SPACING)) offer(q)
+          if (!index.near(q.x, q.z, rails) && clearOf(towers, q, p.y, clearance) && !taken.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < spacing)) offer(q)
         })
       })),
       HIDDEN_COST,
@@ -391,6 +391,28 @@ export function onPavement(towers: readonly Tower[], index: TrackIndex, p: Point
     if (best !== p) return best
   }
   return p
+}
+
+/** How near its bots a repair drone is posted: `REPAIR_CREW.reach` (420) less the bots' march. */
+const CREW_REACH = 360
+/** How far from the nearest it keeps, hovering over their heads: less than bots keep from each other, so its kerb is one they are seen on. */
+const CREW_SPACING = 110
+
+/**
+ * The kerb spot a wave's repair drone hovers over (#1613): by the bot of `bots` with the most looks at it and at the bots a
+ * wreck of theirs could call the drone from, since bots alone on a street the rider never sees leave it nothing to mend (#2525).
+ * With none in sight, a kerb by `p`.
+ */
+export function crewPost(towers: readonly Tower[], index: TrackIndex, p: Point, eyesSeeing: (q: Point) => Point[] = () => [], bots: readonly Point[] = []): Point {
+  const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z) < CREW_REACH
+  const looks = bots.map((b) => eyesSeeing(b).filter((eye) => !hidden(towers, eye, b, b.y, FACE_HEIGHT)).length)
+  let most = 0
+  let post = p
+  bots.forEach((b, i) => {
+    const worth = looks[i] && bots.reduce((n, o, j) => n + (near(b, o) ? looks[j] : 0), 0)
+    if (worth > most) [most, post] = [worth, b]
+  })
+  return onPavement(towers, index, post, (q) => (near(q, post) ? eyesSeeing(q) : []), bots, CREW_SPACING)
 }
 
 /** Which way the street under a spot runs (the one along x where two cross); null inside a block. */

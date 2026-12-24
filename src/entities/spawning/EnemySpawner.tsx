@@ -197,11 +197,6 @@ interface JoinedEnemy {
   rebuilt?: boolean
 }
 
-/** Whether a trackside wave's slot `i` is one of its `crew` repair drones (#1613): from the third on, where the rider sees bots either side within its reach (`REPAIR_CREW.reach`, #2525). */
-function crewSlot(i: number, crew: number): boolean {
-  return i >= 2 && i < 2 + crew
-}
-
 /** Every enemy of the level: scatter positions now, formation and trackside slots for placement at activation. */
 function generateEnemies(
   waves: EnemyWave[],
@@ -216,12 +211,11 @@ function generateEnemies(
   const enemies: SpawnedEnemy[] = []
   let id = 0
   let spills = 0
-  // Numbered in wave order, and coloured by number: a wave's balloons run round the colour wheel (`balloonColour`).
-  const next = () => ({ id: `enemy-${id}`, colour: balloonColour(id++) })
-
   for (let waveIdx = 0; waveIdx < waves.length; waveIdx++) {
     const wave = waves[waveIdx]
-    const base = { type: wave.type, scoreValue: SCORE_VALUES[wave.type], radius: ENEMY_RADII[wave.type], waveIndex: waveIdx }
+    const base = { position: null, slot: null, trackside: null, type: wave.type, scoreValue: SCORE_VALUES[wave.type], radius: ENEMY_RADII[wave.type], waveIndex: waveIdx }
+    // Numbered in wave order, and coloured by number: a wave's balloons run round the colour wheel (`balloonColour`).
+    const add = (its: Partial<SpawnedEnemy>) => enemies.push({ ...base, id: `enemy-${id}`, colour: balloonColour(id++), ...its })
     const { surface, scatter } = ENEMY_PLACEMENT[wave.type]
     if (wave.bystanders) {
       const { type, count } = wave.bystanders
@@ -229,87 +223,87 @@ function generateEnemies(
       // Their wall is picked when the wave activates, like a swarm's.
       for (const swarm of bystanderSlots(count, rng)) {
         enemies.push({
-          id: `bystander-${id++}`, type, position: null, slot: null, trackside: null, swarm, scoreValue: 0, radius: ENEMY_RADII[type], waveIndex: waveIdx, bystander: true,
+          ...base, id: `bystander-${id++}`, type, swarm, scoreValue: 0, radius: ENEMY_RADII[type], bystander: true,
         })
       }
     }
     if (wave.tunnel) {
       for (const tubeSlot of tubeSlots(wave.count, rng)) {
-        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, tubeSlot, ...base })
+        add({ tubeSlot })
       }
       continue
     }
     if (wave.roost) {
       if (wave.type !== 'bat' || (wave.formation && wave.formation !== 'scatter')) throw new Error('a roost hangs bats, no formation')
-      for (let roostSlot = 0; roostSlot < wave.count; roostSlot++) enemies.push({ ...next(), position: null, slot: null, trackside: null, roostSlot, ...base })
+      for (let roostSlot = 0; roostSlot < wave.count; roostSlot++) add({ roostSlot })
       continue
     }
     if (wave.darkFloor) {
       for (const floorSlot of darkFloorSlots(wave.count, rng)) {
-        enemies.push({ ...next(), position: null, slot: null, trackside: null, floorSlot, ...base })
+        add({ floorSlot })
       }
       continue
     }
     if (wave.slip) {
       if (!slip) throw new Error("a slip wave needs the biome's slip")
       for (const slipSlot of slip.spec.slots(wave.count, rng)) {
-        enemies.push({ ...next(), position: null, slot: null, trackside: null, slipSlot, ...base })
+        add({ slipSlot })
       }
       continue
     }
     if (wave.surf) {
       if (!surf) throw new Error("a surf wave needs the biome's Rogue Wave")
       for (const surfSlot of surf.slots(wave.count, rng)) {
-        enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, surfSlot, ...base })
+        add({ surfSlot })
       }
       continue
     }
     if (wave.breakOut) {
-      for (let i = 0; i < wave.count; i++) enemies.push({ id: `enemy-${id++}`, position: null, slot: null, trackside: null, breakOut: true, ...base })
+      for (let i = 0; i < wave.count; i++) add({ breakOut: true })
       continue
     }
     if (wave.perch) {
       for (const perchSlot of perchSlots(wave.count, rng)) {
-        enemies.push({ ...next(), position: null, slot: null, trackside: null, perchSlot, ...base })
+        add({ perchSlot })
       }
       continue
     }
     if (wave.spill) {
       for (const spillSlot of spillSlots(wave.count, spills++, rng)) {
-        enemies.push({ ...next(), position: null, slot: null, trackside: null, spillSlot, ...base })
+        add({ spillSlot })
       }
       continue
     }
     if (wave.bridge) {
       if (!bridge) throw new Error("a bridge wave needs the biome's bridge")
       for (const bridgeSlot of bridge.slots(wave.count, rng)) {
-        enemies.push({ ...next(), position: null, slot: null, trackside: null, bridgeSlot, ...base })
+        add({ bridgeSlot })
       }
       continue
     }
     if (scatter === 'wall') {
       for (const wall of wallSlots(wave.count, walls, rng)) {
         const position = toVector3(wallPoint(wall.wall, wall.u, wall.v, WALL_STANDOFF, { x: 0, y: 0, z: 0 }))
-        enemies.push({ ...next(), position, slot: null, trackside: null, wall, ...base })
+        add({ position, wall })
       }
       continue
     }
     if (scatter === 'swarm') {
       needWalls(walls)
       for (const swarm of swarmSlots(wave.count, rng, wave.formationSpread)) {
-        enemies.push({ ...next(), position: null, slot: null, trackside: null, swarm, ...base })
+        add({ swarm })
       }
       continue
     }
     if (wave.formation && wave.formation !== 'scatter') {
       formationSlots(wave.formation, wave.count, rng, wave.formationSpread).forEach((slot, i) => {
         // A spotter wave's first member carries the searchlight (#1404): the V's point drone; a toucan wave's first `carriers`, spider clutches (#1612).
-        enemies.push({ ...next(), position: null, slot, trackside: null, ...base, spotter: wave.spotter && i === 0, carries: i < (wave.carriers ?? 0) })
+        add({ slot, spotter: wave.spotter && i === 0, carries: i < (wave.carriers ?? 0) })
       })
       // A shoal's hunter (#1921): a line of one of its own, placed apart from the fish when the wave activates.
       if (wave.shoal) {
         for (const slot of formationSlots('line', 1, rng)) {
-          enemies.push({ ...next(), position: null, slot, trackside: null, ...base, type: 'shark', scoreValue: SCORE_VALUES.shark, radius: ENEMY_RADII.shark, hunter: true })
+          add({ slot, type: 'shark', scoreValue: SCORE_VALUES.shark, radius: ENEMY_RADII.shark, hunter: true })
         }
       }
       continue
@@ -319,20 +313,19 @@ function generateEnemies(
       const wakes = wakeCount(wave)
       const pads = padCount(wave)
       const crew = wave.repairCrew ?? 0
-      let own = 0
       tracksideSlots(wave.count + crew, surface, rng, wave.formationSpread).forEach((trackside, i) => {
-        if (crewSlot(i, crew)) {
-          enemies.push({ ...next(), position: null, slot: null, trackside, ...base, type: REPAIR.crew, scoreValue: SCORE_VALUES[REPAIR.crew], radius: ENEMY_RADII[REPAIR.crew] })
-          return
-        }
-        const j = own++
-        enemies.push({ ...next(), position: null, slot: null, trackside, ...base, underSand: j < wakes, seat: j < pads ? j : undefined })
+        // Its repair drones (#1613) come last: they are posted by the bots placed before them.
+        const repairs = i >= wave.count
+        add({
+          trackside: { ...trackside, crew: repairs }, underSand: i < wakes, seat: i < pads ? i : undefined,
+          ...(repairs && { type: REPAIR.crew, scoreValue: SCORE_VALUES[REPAIR.crew], radius: ENEMY_RADII[REPAIR.crew] }),
+        })
       })
       continue
     }
     for (let i = 0; i < wave.count; i++) {
       const position = toVector3(readableScatterSpawn(wave.type, scatter, surface, table, heightFn, rng))
-      enemies.push({ ...next(), position, slot: null, trackside: null, ...base })
+      add({ position })
     }
   }
 
