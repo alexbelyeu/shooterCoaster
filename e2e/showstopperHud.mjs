@@ -31,7 +31,8 @@ async function boxesOnScreen(card) {
     return { name, x: r.left, y: r.top, w: r.width, h: r.height }
   }
   const settled = (el) => {
-    for (const a of el.getAnimations({ subtree: true })) a.finish()
+    // The whole page, not just the box: the meter and the HUD round it move too, and a slow runner measures them mid-flight.
+    for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish()
     return el
   }
   // A card still fading out holds a place in the row and pushes the new one aside.
@@ -180,6 +181,8 @@ export async function hudCallProblems(page, label, viewports) {
   const figures = []
   for (const [width, height, small] of viewports) {
     await page.setViewportSize({ width, height })
+    // Let the HUD re-lay out at the new size before anything is measured (a slow runner needs more than one frame).
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 100)))))
     const at = `${label} ${width}x${height}`
     const b = await page.evaluate(callsOnScreen)
     const checks = b.milestones.map((m) => [m.call, m.others])
