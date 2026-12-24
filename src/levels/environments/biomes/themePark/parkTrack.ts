@@ -9,8 +9,10 @@
  * - **13 s, the first drop**: round onto the east side at the top and down past the big Ferris wheel's rim into the
  *   tunnel under the midway.
  * - **17–25 s, the camelbacks**: two airtime hills west along the park's south side, the balloons on the crests.
- * - **28 s, the Ferris wheel**: up round the south-west corner and north past the small wheel, its gondolas sweeping by
+ * - **26 s, the Ferris wheel**: up round the south-west corner and north past the small wheel, its gondolas sweeping by
  *   a few metres off the rider's shoulder (the near miss).
+ * - **27–32 s, the loop** (#2557): right over at one steady speed, balloons hung round its inside, then flung round the
+ *   north-west corner.
  * - **34–40 s, the second lift** east along the park's north edge, cresting as the Golden Blimp arrives (40 s).
  * - **40–46 s, the U-turn** off the north edge and back west, braking to the tow's speed at its end.
  * - **46–56 s, the tow** (#1370): the rails end and the car is carried west on a cable over the park, swinging slowly,
@@ -22,7 +24,7 @@
 import type { RideBeat, RideMechanic, RideV2Spec, SpeedZone, SplineTrackParams, TunnelSpec } from '@/types/level'
 import { createSplineCurve } from '@/track/curves/SplineCurve'
 import { RideBuilder, type MarkerKind } from '@/track/elements/rideBuilder'
-import { airtimeHill, bankedTurn } from '@/track/elements/elements'
+import { airtimeHill, bankedTurn, verticalLoop } from '@/track/elements/elements'
 import { straightTo, trimUnrolledUps } from '@/track/elements/climbing'
 import { placeMechanics, station, tow } from '@/track/elements/mechanicElements'
 import { getTrackDimensions } from '@/track/trackDimensions'
@@ -40,7 +42,7 @@ const DEG = Math.PI / 180
 const EAST = Math.PI / 2
 
 /** Speeds, world units a second. */
-const SPEED = { launch: 140, lift: 60, crest: 45, lift2: 55, tow: 37, brake: 40 } as const
+const SPEED = { launch: 140, lift: 60, crest: 45, loop: 98, whip: 150, lift2: 98, crest2: 50, tow: 37, brake: 40 } as const
 
 const STATION = { x: -350, y: 12, z: 150 } as const
 const LIFT = { from: -150, to: 310, topY: 200 } as const
@@ -54,7 +56,9 @@ const WEST_X = -700
 const WHEEL_Y = 64
 /** The small Ferris wheel's plane (`parkSpec.ts`), and how far either side of it the near miss is marked. */
 const WHEEL = { z: 130, pass: 60 } as const
-const NORTH = { z: 520, liftFrom: -450, liftTo: 0, topY: 150 } as const
+/** The loop (#2557), past the wheel: where it starts, its mean radius, and how far to the left it lets the car out. */
+const LOOP = { z: 250, radius: 66, offset: 26, teardrop: 0.12, spacing: 24 } as const
+const NORTH = { z: 520, liftFrom: -530, liftTo: 0, topY: 150 } as const
 const RETURN_Z = 250
 const FINALE = { turnY: 110, pickup: 30 } as const
 /** The Golden Blimp's tow (#1370), west over the park: units of ground and height, the cable and its swing. */
@@ -65,7 +69,8 @@ const HOME_X = -440
 const BEATS: { kind: MarkerKind; second: number; nth?: number; at?: 'middle' | 'end' }[] = [
   { kind: 'liftHill', second: 3 },
   { kind: 'airtimeHill', second: 17, at: 'middle' },
-  { kind: 'headChopper', second: 28, at: 'middle' },
+  { kind: 'airtimeHill', nth: 1, second: 19.95, at: 'end' },
+  { kind: 'headChopper', second: 26.3, at: 'middle' },
   { kind: 'liftHill', nth: 1, second: 40, at: 'end' },
   { kind: 'tow', second: 46 },
   { kind: 'tow', second: 56, at: 'end' },
@@ -107,10 +112,19 @@ export function buildParkRide(): ParkRide {
   turn(Math.PI / 2, CAMEL.toX - WEST_X, WHEEL_Y - y())
   b.mark('straight', () => straightTo(b, 'z', WHEEL.z - WHEEL.pass))
   b.mark('headChopper', () => straightTo(b, 'z', WHEEL.z + WHEEL.pass))
-  b.mark('straight', () => straightTo(b, 'z', NORTH.z - 150))
-  turn(Math.PI / 2, 150)
-  b.mark('straight', () => straightTo(b, 'x', NORTH.liftFrom))
+  b.mark('straight', () => straightTo(b, 'z', LOOP.z))
+  // Carried round at one speed: falling free off the top, the car would come out three times as fast as it went in.
+  zone('carry', SPEED.loop, () => b.spaced(LOOP.spacing, () => verticalLoop(b, LOOP)))
+  zone('launch', SPEED.whip, () => {
+    b.mark('straight', () => straightTo(b, 'z', NORTH.z - 150))
+    turn(Math.PI / 2, 150)
+    b.mark('straight', () => straightTo(b, 'x', NORTH.liftFrom))
+  })
   zone('lift', SPEED.lift2, () => b.mark('liftHill', () => straightTo(b, 'x', NORTH.liftTo, { rise: NORTH.topY - y(), ease: 8 * EYE })))
+  // The chain lets go two points short of the top, so the car slows over it into the turn, not flung round it to the tow.
+  const top = zones[zones.length - 1]
+  zones.push({ ...top, from: top.to - 2, speed: SPEED.crest2 })
+  top.to -= 2
   // Round and back west, braking only at the end, to be at the tow's speed as the grapple takes it.
   zone('brake', SPEED.tow, () => turn(Math.PI, (NORTH.z - RETURN_Z) / 2, FINALE.turnY - y()), FINALE.pickup, true)
   mechanics.push(tow(b, { speed: SPEED.tow, ...TOW }))

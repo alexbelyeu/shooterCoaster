@@ -61,6 +61,7 @@ import { placeSpill, spillSlots, SPILL_ENTRY_SECONDS, type SpillRing, type Spill
 import type { BridgeSlot, BridgeSpec } from './bridgeSpec'
 import type { SurfSpec } from './surfSpec'
 import { TUBE_BALLOON_SCALE, placeInTube, tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
+import { LOOP_BALLOON_SCALE, placeInLoop } from '@/track/loopBalloons'
 import { ENEMY_JOIN, type EnemyJoinEvent, unjoinedIds } from './joinEnemy'
 import { BREAK_OUT_SECONDS, placeBreakOut, type BreakOutSlot } from './breakOut'
 
@@ -140,7 +141,7 @@ interface SpawnedEnemy {
   breakOut?: true
   /** A `bridge` wave's member: its spot on level 8's rope bridge (#1417). */
   bridgeSlot?: BridgeSlot
-  /** A `tunnel` wave's member: its spot in the tube, placed when the wave activates. */
+  /** A `tunnel` or `loop` wave's member: its spot in the tube or round the loop, placed when the wave activates. */
   tubeSlot?: TubeSlot
   /** A `roost` wave's member: its place in the roost (one to a set), hung when the wave activates. */
   roostSlot?: number
@@ -173,7 +174,7 @@ interface Placed {
   surf?: number
   /** Seconds after it mounts that it appears (a break-out wave's member waits for the rider). */
   after?: number
-  /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` wave's, to fit the tube, or a formation wave's `scale`. */
+  /** Drawn at this share of its size (`EnemyProps.scale`): a `tunnel` or `loop` wave's, to fit the ride, or a formation wave's `scale`. */
   scale?: number
   wake?: SandWake
   pad?: CrashPad
@@ -227,7 +228,7 @@ function generateEnemies(
         })
       }
     }
-    if (wave.tunnel) {
+    if (wave.tunnel || wave.loop) {
       for (const tubeSlot of tubeSlots(wave.count, rng)) {
         add({ tubeSlot })
       }
@@ -437,8 +438,10 @@ export default function EnemySpawner({
       const orbit = band && ((at: Vec3, id: string) =>
         placeOrbit(at, band, { index: buildTrackIndex(table), keepOff: keepOff ?? [], groundFn }, createRng(runSeed ^ hashString(`orbit:${id}`))))
       if (members[0]?.tubeSlot) {
-        const placed = placeInTube(table, riderIndex, trackScale, members.map((e) => e.tubeSlot!))
-        return members.map((e, i) => [e.id, { position: toVector3(placed[i]), motion: { kind: 'hang' }, scale: TUBE_BALLOON_SCALE * trackScale }])
+        const slots = members.map((e) => e.tubeSlot!)
+        const placed = wave.loop ? placeInLoop(table, riderIndex, trackScale, wave.loop, slots) : placeInTube(table, riderIndex, trackScale, slots)
+        const scale = (wave.loop ? LOOP_BALLOON_SCALE : TUBE_BALLOON_SCALE) * trackScale
+        return members.map((e, i) => [e.id, { position: toVector3(placed[i]), motion: { kind: 'hang' }, scale }])
       }
       if (members[0]?.roostSlot !== undefined) {
         if (!roost) throw new Error("a roost wave needs the biome's roost")
