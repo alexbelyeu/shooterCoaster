@@ -4157,6 +4157,52 @@ async function switchCheck(page, { darkShots = false } = {}) {
 }
 
 /**
+ * #2486, in a context whose save has seen the ending: Back before a held level core arrives stays on the title; the reload
+ * for a failed park chunk waits for the ending to close; Enter held since the plate doesn't click the focused Levels button.
+ */
+async function endingLoadsCheck(ctx) {
+  const problems = []
+  const page = await ctx.newPage()
+  let release
+  const held = new Promise((r) => (release = r))
+  await page.route(/\/LevelScene-[^/]*\.js$/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.route(/\/world-themePark-[^/]*\.js$/, (route) => route.abort())
+  const pageCheck = page.waitForResponse((r) => new URL(r.url()).pathname === '/' && r.request().resourceType() === 'fetch', { timeout: 60000 }).catch(() => null)
+  await page.goto(page.context().pages()[0].url())
+  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+  const toWall = () => page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+
+  await toWall()
+  await page.locator('.level-select-ending').click({ timeout: 30000 })
+  await page.locator('.level-select-back').click({ timeout: 30000 })
+  const core = page.waitForResponse(/\/LevelScene-/, { timeout: 30000 })
+  release()
+  await (await core).finished()
+  await page.waitForTimeout(1000)
+  const late = await page.evaluate(() => ({ phase: window.__SC_TEST__.phase(), ending: !!document.querySelector('.ending') }))
+  if (late.phase !== 'title' || late.ending) return [`the level core arriving after Back opened the ending: ${JSON.stringify(late)}`]
+
+  await toWall()
+  await page.locator('.level-select-ending').focus({ timeout: 30000 })
+  await page.keyboard.down('Enter')
+  await page.waitForSelector('.ending[data-open="true"]', { timeout: 30000 }).catch(() => problems.push('the ending never opened without its park chunk'))
+  const focused = await page.evaluate(() => document.activeElement?.className ?? '')
+  if (!focused.includes('ending-levels')) problems.push(`the open ending's focus is on "${focused}", not Levels`)
+  await page.keyboard.down('Enter')
+  if (!(await pageCheck)) problems.push('the failed park chunk never had the page checked')
+  await page.waitForTimeout(1000)
+  if (!(await page.locator('.ending').count())) problems.push('a held Enter closed the ending, or the page reloaded over it')
+  await page.keyboard.up('Enter')
+  const reloaded = page.waitForEvent('load', { timeout: 30000 }).catch(() => problems.push('the page never reloaded once the ending closed'))
+  await page.keyboard.press('Escape')
+  await reloaded
+  return problems
+}
+
+/**
  * The campaign's ending (#2464), reopened from the level select of a save that has seen it (`ending-<page>-<size>.png`): on a
  * desktop to its own end, on an upright phone left by a tap, a key and, on the reduced-motion still page, a tap.
  */
@@ -4233,6 +4279,7 @@ async function endingCheck(newPage, levels) {
   await closed('a tap on the still page')
 
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  problems.push(...(await endingLoadsCheck(ctx)))
   await ctx.close()
   if (errors.length) problems.push(`${errors.length} error(s)`)
   return { id: 'ending', ok: problems.length === 0, problems, errors, ending: { figures, wall } }
