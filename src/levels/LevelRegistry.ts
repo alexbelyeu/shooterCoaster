@@ -566,6 +566,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level6',
     name: 'Climbing Gym',
     description: "Spare the climbers, shoot Medusa's snakes",
+    nightDescription: 'Somebody hung up a mirror ball',
     order: 6,
     biome: 'gym',
     // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
@@ -764,6 +765,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level9',
     name: 'Sky Harbour',
     description: 'No ground up here, just kites and thunder',
+    nightDescription: 'A ghost ship is out on the clouds',
     order: 9,
     biome: 'sky',
     // 148 kites and puffs paced and 8 in the fight (2340) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
