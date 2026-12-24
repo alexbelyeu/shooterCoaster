@@ -7,7 +7,7 @@ export const TERRAIN_CELL = getTerrainMeshSize('volcanic') / TERRAIN_MESH_SEGMEN
 
 /**
  * An arc round the plain's centre from `rStart` at `angle`, turning `bend` radians out to `rEnd`; never along a sightline,
- * where it stood up the view as a glowing wall (#331). The first is in the backwards stretch's view, for the Titan.
+ * where it stood up the view as a glowing wall (#331). The first is in the backwards stretch's view.
  */
 export interface LavaRiverConfig {
   angle: number
