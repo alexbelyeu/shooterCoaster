@@ -1,0 +1,5 @@
+- `src/levels/`: `dare.ts` reads a shared link's `?dare=<level>.<score>.<seed>[.n | .<UTC day>[r]]` (null for an edited one) and says what it is now (`dareNow`: a daily's link is a plain ride once its day is over); `ui/share.ts` `dareToken` writes it. `dare.test.ts` pins both ways (#2559).
+- `src/store/`: `dare` holds the link's dare while the title offers it; any `startRun` and the level select drop it. `startDare` rides it: `RunMode` `beat` is the score to beat (0 for none; `dareScore(mode)`), so a restart keeps it and its seed. `guest` (`guestRide(mode)`) marks one on a locked world: `countsForCampaign` is false and nothing is saved, `lastLevel` included.
+- `src/ui/`: the title says the dare in the tagline's and hint's places and adds Skip the Dare; `hud/ScoreDisplay.tsx` shows the score to beat instead of the best; the results answer with `resultsStats.ts` `dareLine`.
+- `src/app/`: `analyticsEvents.ts` sends `level_start` with `from: 'challenge'` for any start on a dare.
+- `e2e/`, `scripts/`: the nightly `dare` step (part `modes`).

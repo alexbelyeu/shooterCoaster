@@ -53,6 +53,6 @@ export function dailyRule(key: string): DailyRule | undefined {
 }
 
 /** The mode a Daily Run of `dateKey` starts in, its rule with it. */
-export function dailyMode(dateKey: string): RunMode {
+export function dailyMode(dateKey: string): Extract<RunMode, { mode: 'daily' }> {
   return { mode: 'daily', dateKey, rule: dailyRule(dateKey) }
 }

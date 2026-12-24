@@ -1316,7 +1316,8 @@ async function resultsScreenProblems(page, id, stats, { share }) {
       if (line[1] !== screen.score) problems.push(`share score ${line[1]} != results score ${screen.score}`)
       if ((line[2].match(/★/g) ?? []).length !== screen.stars) problems.push(`share stars ${line[2]} != ${screen.stars} earned`)
       if (line[3] !== screen.levelName) problems.push(`share level "${line[3]}" != "${screen.levelName}"`)
-      if (line[4] !== SHARE_URL) problems.push(`share link ${line[4]} != ${SHARE_URL}`)
+      const link = `${SHARE_URL}&dare=${id}.${stats.score}.${stats.runSeed}`
+      if (line[4] !== link) problems.push(`share link ${line[4]} != ${link}`)
     }
     // #271: desktop Share opens our menu (headless Chromium has no share sheet anyway); Copy link fills the clipboard.
     const menu = await shareMenuProblems(page, 'desktop', { shot: `${id}-share.png`, expectClipboard: screen.shareText, download: `shootercoaster-${id}-${stats.score}.png` })
@@ -1657,7 +1658,7 @@ async function frenzyEndProblems(page, id, online) {
   return { result, problems }
 }
 
-/** The results-screen share link (#87, src/ui/share.ts). */
+/** The results-screen share link (#87, src/ui/share.ts), before its dare (#2559). */
 const SHARE_URL = 'https://scoaster.com/go/share?utm_source=share&utm_medium=organic&utm_campaign=share_copy'
 /** Menu items in order (#271; the image ones #272). Copy image needs ClipboardItem, which headless Chromium has. */
 const SHARE_TARGETS = ['image_download', 'image_copy', 'copy', 'x', 'reddit', 'bluesky', 'threads', 'whatsapp', 'facebook', 'linkedin', 'email']
@@ -4292,6 +4293,90 @@ async function endingCheck(newPage, levels) {
 }
 
 /**
+ * A shared link's dare (#2559, `dare-*.png` at 960x540, 390x844 and 844x390) on a world the visitor hasn't opened: the title says it, PLAY
+ * rides it with the sender's seed, the HUD and results answer it, Replay keeps it, Levels drops it and the save stays as it was.
+ * Then the way past it, and a broken link's ordinary title.
+ */
+async function dareCheck(newPage, levels) {
+  const problems = []
+  const { id, name } = levels[4]
+  const { page, ctx, errors } = await newPage(`e2e=1&quality=low&dare=${id}.9000.4242`)
+  const both = async (shot) => {
+    for (const [size, width, height] of [['phone', 390, 844], ['landscape', 844, 390], ['desktop', 960, 540]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(300)
+      const spill = await page.evaluate(() => [...document.querySelectorAll('.title-screen > *, .results-dare, .results-panel, .hud-best')].filter((e) => {
+        const r = e.getBoundingClientRect()
+        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
+      }).map((e) => e.className))
+      if (spill.length) problems.push(`${shot} at ${width}x${height}: ${spill.join(', ')} off the screen`)
+      await page.screenshot({ path: path.join(OUT, `dare-${shot}-${size}.png`), timeout: SHOT_TIMEOUT })
+    }
+  }
+  const says = async (sel, want) => {
+    const text = await page.locator(sel).first().textContent({ timeout: 30000 }).catch(() => null)
+    if (!text?.includes(want)) problems.push(`${sel} says ${JSON.stringify(text)}, expected "${want}"`)
+  }
+  const kept = () =>
+    page.evaluate(() => {
+      const { savedScores, savedMedals, leaderboards, lastLevel } = JSON.parse(localStorage.getItem('shootercoaster-scores')).state
+      return JSON.stringify({ savedScores, savedMedals, leaderboards, lastLevel })
+    })
+  const ride = async (what) => {
+    await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 90000, polling: 100 }).catch(() => problems.push(`${what}: never playing`))
+    const run = await page.evaluate(() => ({ ...window.__SC_TEST__.stats(), mode: window.__SC_TEST__.daily().runMode }))
+    if (run.currentLevel !== id || run.runSeed !== 4242 || run.mode.beat !== 9000 || !run.mode.guest) problems.push(`${what} rode ${run.currentLevel} seed ${run.runSeed} ${JSON.stringify(run.mode)}`)
+  }
+  const finish = async (score) => {
+    await page.evaluate((s) => {
+      window.__SC_TEST__.setScore(s)
+      window.__SC_TEST__.endLevel()
+    }, score)
+    await page.waitForFunction(() => document.querySelector('.results-screen')?.dataset.sequence === 'done', null, { timeout: 60000, polling: 250 }).catch(() => problems.push('the results never settled'))
+  }
+
+  await page.waitForSelector('.title-skip-dare', { timeout: 30000 }).catch(() => problems.push('the title offers no way past the dare'))
+  await page.waitForTimeout(2500)
+  await says('.title-tagline', `Beat 9,000 on ${name}.`)
+  await both('title')
+  await page.keyboard.press('Enter')
+  await ride('Enter on the title')
+  await says('.hud-best', '9,000 to beat')
+  await both('hud')
+  await finish(8680)
+  await says('.results-dare', '9,000 still stands. You were 320 short.')
+  await both('results')
+  await page.locator('.results-actions button', { hasText: 'Replay' }).click()
+  await ride('Replay')
+  await finish(9100)
+  await says('.results-dare', 'You beat 9,000 by 100.')
+  const save = await kept()
+  if (save !== '{"savedScores":{},"savedMedals":{},"leaderboards":{},"lastLevel":null}') problems.push(`a guest ride saved ${save}`)
+  await page.locator('.results-actions button', { hasText: 'Levels' }).click()
+  await page.waitForSelector('.level-card', { timeout: 30000 }).catch(() => problems.push('Levels never opened the level select'))
+  if (!(await page.locator(`.level-card[data-level="${id}"]`).isDisabled())) problems.push(`the dare opened ${id}`)
+  await page.evaluate(() => window.__SC_TEST__.setPhase('title'))
+  await page.waitForSelector('.title-screen', { timeout: 30000 })
+  if (await page.locator('.title-skip-dare').count()) problems.push('the title still offers the dare after the level select')
+
+  await page.reload({ waitUntil: 'load' })
+  await page.locator('.title-skip-dare').click({ timeout: 30000 }).catch((e) => problems.push(`Skip the Dare: ${e.message}`))
+  await page.waitForFunction(() => window.__SC_TEST__?.phase() === 'playing', null, { timeout: 90000, polling: 100 }).catch(() => problems.push('Skip the Dare started nothing'))
+  const own = await page.evaluate(() => ({ level: window.__SC_TEST__.stats().currentLevel, mode: window.__SC_TEST__.daily().runMode }))
+  if (own.level !== levels[0].id || 'beat' in own.mode) problems.push(`Skip the Dare rode ${JSON.stringify(own)}`)
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+
+  const broken = await newPage(`e2e=1&quality=low&dare=${encodeURIComponent(`${id}.999999.1<img src=x>`)}`)
+  await broken.page.waitForSelector('.title-play', { timeout: 30000 })
+  if (await broken.page.locator('.title-skip-dare').count()) problems.push('a broken link offers a dare')
+  errors.push(...broken.errors, ...(await broken.page.evaluate(() => window.__SC_TEST__.errors)))
+  await broken.ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'dare', ok: problems.length === 0, problems, errors, dare: `${id} rode as a guest, beaten on the replay` }
+}
+
+/**
  * A house rule called on a finished ride (#2516, `rule-*.png`): no switch before the ending, then by gamepad from the board to a ride
  * under the rule, whose results leave the campaign's save, boards and ghosts as they were; Replay keeps it, Levels drops it.
  */
@@ -6790,6 +6875,7 @@ async function run() {
   // 1b'''. Grand Tour (#1299): 2 stars everywhere open it, a stage change carries the score, the last boss ends it on its results
   if (has('grandTour')) await step(() => grandTourCheck(newPage), 'grandTour')
   if (has('calledRule')) await step(() => calledRuleCheck(newPage, levels), 'calledRule')
+  if (has('dare')) await step(() => dareCheck(newPage, levels), 'dare')
 
   // 1c. Settings from the title (settings.png): layout, Esc, persisted across a reload
   if (has('settings')) await pageStep('settings', null, settingsCheck)
@@ -7153,6 +7239,8 @@ async function run() {
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.ending
         ? ` ${r.ending.figures}`
+      : r.dare
+        ? ` ${r.dare}`
       : r.calledRule
         ? ` ${r.calledRule.switches} switches, level1 rode under ${r.calledRule.run}`
       : r.mobile

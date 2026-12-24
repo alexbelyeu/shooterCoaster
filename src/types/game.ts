@@ -13,10 +13,12 @@ export type GamePhase = 'title' | 'levelSelect' | 'loading' | 'intro' | 'countdo
  * (`levels/bossRush.ts`, #1011): `stage` is its index in `rushStages`, `seconds` the level seconds of the stages behind
  * it (on the results, the whole rush's), or a Grand Tour stage (`levels/grandTour.ts`, #1299): `stage` is its index in
  * `tourStages`, `score` the score carried in from the stages behind it (on the results, the whole tour's).
+ * `beat` is set on a ride from a shared link (#2559, `levels/dare.ts`): the score to beat, 0 for none. `guest` marks one
+ * on a world its rider hadn't opened: it saves nothing.
  */
 export type RunMode =
-  | { mode: 'campaign'; rule?: DailyRule }
-  | { mode: 'daily'; dateKey: string; rule?: DailyRule }
+  | { mode: 'campaign'; rule?: DailyRule; beat?: number; guest?: boolean }
+  | { mode: 'daily'; dateKey: string; rule?: DailyRule; beat?: number }
   | { mode: 'bossRush'; stage: number; seconds: number }
   | { mode: 'grandTour'; stage: number; score: number }
 
