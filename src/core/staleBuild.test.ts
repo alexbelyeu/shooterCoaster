@@ -50,7 +50,13 @@ describe('the served page', () => {
 describe('when to reload', () => {
   it('only between runs, on the title or level select', () => {
     const phases: GamePhase[] = ['title', 'levelSelect', 'loading', 'intro', 'countdown', 'playing', 'paused', 'results']
-    expect(phases.filter(isReloadSafe)).toEqual(['title', 'levelSelect'])
+    expect(phases.filter((phase) => isReloadSafe({ phase, ending: null }))).toEqual(['title', 'levelSelect'])
+  })
+
+  it('not while the ending plays over the level select, but on the title its screen gave up to', () => {
+    expect(isReloadSafe({ phase: 'levelSelect', ending: 'opening' })).toBe(false)
+    expect(isReloadSafe({ phase: 'levelSelect', ending: 'open' })).toBe(false)
+    expect(isReloadSafe({ phase: 'title', ending: 'opening' })).toBe(true)
   })
 
   it('once per session', () => {
