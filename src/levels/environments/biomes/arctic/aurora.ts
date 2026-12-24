@@ -34,44 +34,37 @@ const SEGMENTS = 128
 
 /** All ribbons in one geometry (one draw call). uv = (along 0..1, up 0..1). */
 export function createAuroraGeometry(): THREE.BufferGeometry {
-  const verts = SEGMENTS + 1
-  const positions = new Float32Array(RIBBONS.length * verts * 2 * 3)
-  const uvs = new Float32Array(RIBBONS.length * verts * 2 * 2)
-  const ribbon = new Float32Array(RIBBONS.length * verts * 2 * 2)
+  const positions: number[] = []
+  const uvs: number[] = []
+  const ribbon: number[] = []
   const indices: number[] = []
 
-  RIBBONS.forEach((r, ri) => {
-    const first = ri * verts * 2
+  for (const r of RIBBONS) {
     let along = 0
     let px = 0
     let pz = 0
     for (let i = 0; i <= SEGMENTS; i++) {
       const t = i / SEGMENTS
       const a = r.azimuth + (t - 0.5) * r.span
-      const rad = r.radius + Math.sin(t * Math.PI * 2 * r.foldFreq + r.seed) * r.foldAmp
+      const fold = Math.sin(t * Math.PI * 2 * r.foldFreq + r.seed)
+      const rad = r.radius + fold * r.foldAmp
       const x = Math.cos(a) * rad
       const z = Math.sin(a) * rad
       if (i > 0) along += Math.hypot(x - px, z - pz) / 1000 // km, for ray frequency
       px = x
       pz = z
-      const sag = Math.sin(t * Math.PI * 2 * r.foldFreq + r.seed) * 250
-      for (let k = 0; k < 2; k++) {
-        const v = first + i * 2 + k
-        positions.set([x, k === 0 ? r.base - sag : r.top, z], v * 3)
-        uvs.set([t, k], v * 2)
-        ribbon.set([along, r.seed], v * 2)
-      }
-      if (i < SEGMENTS) {
-        const v = first + i * 2
-        indices.push(v, v + 1, v + 2, v + 1, v + 3, v + 2)
-      }
+      const v = positions.length / 3
+      if (i < SEGMENTS) indices.push(v, v + 1, v + 2, v + 1, v + 3, v + 2)
+      positions.push(x, r.base - fold * 250, z, x, r.top, z)
+      uvs.push(t, 0, t, 1)
+      ribbon.push(along, r.seed, along, r.seed)
     }
-  })
+  }
 
   const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
-  geo.setAttribute('aRibbon', new THREE.BufferAttribute(ribbon, 2))
+    .setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+    .setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+    .setAttribute('aRibbon', new THREE.Float32BufferAttribute(ribbon, 2))
   geo.setIndex(indices)
   return geo
 }
@@ -105,12 +98,10 @@ const vertexShader = /* glsl */ `
   void main() {
     vUv = uv;
     vRibbon = aRibbon;
-    float s = aRibbon.x;
-    float seed = aRibbon.y;
     // w1: where the curtain is bright; w2 (warped by w1): edge height and ray bend
-    vec2 q = vec2(s * 0.35 + seed, uTime * 0.04);
+    vec2 q = vec2(aRibbon.x * 0.35 + aRibbon.y, uTime * 0.04);
     float w1 = fbm(q + vec2(uTime * 0.02, 0.0), 4);
-    float w2 = fbm(q * 1.7 + vec2(w1 * 1.8, seed - uTime * 0.03), 4);
+    float w2 = fbm(q * 1.7 + vec2(w1 * 1.8, aRibbon.y - uTime * 0.03), 4);
     vWarp = vec2(w1, w2);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
@@ -128,15 +119,10 @@ const fragmentShader = /* glsl */ `
   ${noiseGlsl}
 
   void main() {
-    float s = vRibbon.x;
-    float seed = vRibbon.y;
     float h = vUv.y;
-    float t = uTime;
-    float w1 = vWarp.x;
-    float w2 = vWarp.y;
 
     // sharp bright edge, soft fade up, faint violet band near the top
-    float lower = 0.12 + 0.2 * w2;
+    float lower = 0.12 + 0.2 * vWarp.y;
     float above = h - lower;
     float vertical = smoothstep(0.0, 0.06, above) * exp(-max(above, 0.0) * 2.4);
     // haze below the edge so the curtain doesn't float over a dark gap
@@ -144,14 +130,14 @@ const fragmentShader = /* glsl */ `
     vertical = max(vertical, 0.45 * smoothstep(0.25, 0.6, above) * (1.0 - smoothstep(0.6, 1.0, h)));
     vertical *= 1.0 - smoothstep(0.8, 1.0, h);
 
-    float patches = smoothstep(0.32, 0.62, w1);
+    float patches = smoothstep(0.32, 0.62, vWarp.x);
     float ends = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
 
     float envelope = vertical * (0.25 + 0.75 * patches) * ends * uIntensity;
     // most of the ribbon area is empty sky: skip the noise there
     if (envelope < 0.004) discard;
 
-    float rays = fbm(vec2(s * 4.0 + w2 * 4.0 + t * 0.12, h * 0.8 - t * 0.08 + seed), 3);
+    float rays = fbm(vec2((vRibbon.x + vWarp.y) * 4.0 + uTime * 0.12, h * 0.8 - uTime * 0.08 + vRibbon.y), 3);
     float a = (0.45 + 0.75 * smoothstep(0.3, 0.75, rays)) * envelope;
 
     vec3 col = mix(uLow, uMid, smoothstep(0.08, 0.4, above));

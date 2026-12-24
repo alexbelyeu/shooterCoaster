@@ -1,14 +1,17 @@
+import { MeshPhongMaterial } from 'three'
 import type { BiomeDefinition } from '../../shared/types'
 import { PARTICLE_PRESETS } from '../../shared/particlePresets'
 import { COLOR_RAMP, FORTRESS_SITE, TREES } from './config'
 import Decorations from './Decorations'
 import Features from './Features'
 import { levelTime } from '@/store/useGameStore'
+import { snow } from './snow'
 import { shelfFloor } from './shelfBreak.hot'
 import { arcticBreakOut } from './iceCaveThaw'
 
 export const arctic: BiomeDefinition = {
   colorRamp: COLOR_RAMP,
+  createTerrainMaterial: () => snow(new MeshPhongMaterial({ vertexColors: true, flatShading: true })),
   trees: TREES,
   Decorations,
   Features,
