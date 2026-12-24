@@ -1,18 +1,16 @@
 import { useCallback, useContext, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { useSlipAway } from './useSlipAway'
 import { SNOW_SINK } from './slipAway.hot'
-import { isDown } from './enemyDown'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { useMarch } from './useMarch'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
 import { FleetMesh } from './useFleetSeat'
 import { SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET, SNOWMAN_SCOUT_FLEET, SNOWMAN_SCOUT_SHOULDER } from './arcticEnemyAssets'
-import { snowWobble } from './snowFamily'
+import { snowWobble, useSnowFacing } from './snowFamily'
 
 /** Per 60 fps frame: slow enough that a rank is still ahead when the rider reaches it. */
 const MARCH_SPEED = 0.6
@@ -28,7 +26,6 @@ export default function SnowmanScout(props: EnemyProps) {
   const bodyRef = useRef<THREE.Group>(null)
   const leftArmRef = useRef<THREE.Mesh>(null)
   const rightArmRef = useRef<THREE.Mesh>(null)
-  const camera = useThree((s) => s.camera)
   const heightFn = useContext(TerrainContext)
   const sink = useSlipAway(SNOW_SINK)
 
@@ -61,14 +58,7 @@ export default function SnowmanScout(props: EnemyProps) {
 
   const onHit = useCallback(() => snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current), [])
 
-  useFrame(() => {
-    const parent = modelRef.current?.parent
-    // Shot down, it stays as it fell: a Flash Freeze statue doesn't swivel with the ride (#1381).
-    if (!modelRef.current || !parent || isDown(parent)) return
-    const dx = camera.position.x - parent.position.x
-    const dz = camera.position.z - parent.position.z
-    modelRef.current.rotation.y = Math.atan2(dx, dz)
-  })
+  useSnowFacing(modelRef)
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>

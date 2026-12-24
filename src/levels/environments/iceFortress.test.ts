@@ -3,14 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { buildFortress, sortPieces } from './IceFortress'
 
 /** The pieces' depths along `view`, in the order the index draws them. */
-function drawnDepths({ geometry, first, centres }: ReturnType<typeof buildFortress>, view: THREE.Vector3): number[] {
+function drawnDepths({ geometry, pieces }: ReturnType<typeof buildFortress>, view: THREE.Vector3): number[] {
   const index = geometry.index!
   const depths: number[] = []
   for (let at = 0; at < index.count;) {
-    const piece = first.indexOf(index.getX(at))
-    expect(piece).toBeGreaterThanOrEqual(0)
-    depths.push(centres[piece].dot(view))
-    at += first[piece + 1] - first[piece]
+    const { centre, from, to } = pieces.find((p) => p.from === index.getX(at))!
+    depths.push(centre.dot(view))
+    at += to - from
   }
   return depths
 }
@@ -22,7 +21,7 @@ describe('Ice Fortress (#2467)', () => {
       const view = new THREE.Vector3(x, y, z).normalize()
       sortPieces(fortress, view)
       const depths = drawnDepths(fortress, view)
-      expect(depths).toHaveLength(fortress.centres.length)
+      expect(depths).toHaveLength(fortress.pieces.length)
       expect(depths).toEqual([...depths].sort((a, b) => b - a))
       expect(new Set(fortress.geometry.index!.array).size).toBe(fortress.geometry.attributes.position.count)
     }
@@ -31,8 +30,11 @@ describe('Ice Fortress (#2467)', () => {
   it('writes the index again only when the order changes', () => {
     const fortress = buildFortress()
     const view = new THREE.Vector3(0.6, 0, 0.8)
-    expect(sortPieces(fortress, view)).toBe(true)
-    expect(sortPieces(fortress, view)).toBe(false)
+    const { index } = fortress.geometry
+    sortPieces(fortress, view)
+    expect(index!.version).toBe(1)
+    sortPieces(fortress, view)
+    expect(index!.version).toBe(1)
   })
 
   it("carries each piece's opacity in its colour", () => {

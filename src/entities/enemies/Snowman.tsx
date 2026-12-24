@@ -1,11 +1,10 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { useSlipAway } from './useSlipAway'
 import { SNOW_SINK } from './slipAway.hot'
-import { isDown } from './enemyDown'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { eventBus } from '@/core/EventBus'
@@ -19,7 +18,7 @@ import {
 import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
 import { FleetMesh } from './useFleetSeat'
 import { SNOWMAN_FLEET, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET, SNOWMAN_SHOULDER } from './arcticEnemyAssets'
-import { snowWobble } from './snowFamily'
+import { snowWobble, useSnowFacing } from './snowFamily'
 
 const SNOWBALLED_BONUS: KillBonus = { points: SNOWBALLED.score, label: SNOWBALLED.label }
 /** Turns a second as it tumbles through the air. */
@@ -92,14 +91,7 @@ export default function Snowman(props: EnemyProps) {
     snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current)
   }, [ammo])
 
-  useFrame(() => {
-    const parent = modelRef.current?.parent
-    // Shot down, it stays as it fell: a Flash Freeze statue doesn't swivel with the ride (#1381).
-    if (!modelRef.current || !parent || isDown(parent)) return
-    const dx = camera.position.x - parent.position.x
-    const dz = camera.position.z - parent.position.z
-    modelRef.current.rotation.y = Math.atan2(dx, dz)
-  })
+  useSnowFacing(modelRef)
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} noStatue={noStatue} onHit={onHit}>

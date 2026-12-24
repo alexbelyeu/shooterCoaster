@@ -26,7 +26,7 @@ export class EnemyFleet extends THREE.InstancedMesh {
   private readonly seats: FleetSeat[] = []
   private readonly owned?: THREE.InstancedBufferAttribute
 
-  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, private readonly own: InstanceOwn | null = null, culled = false) {
+  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, private readonly own?: InstanceOwn, culled = false) {
     super(geometry, plain, size)
     this.count = 0
     this.frustumCulled = culled

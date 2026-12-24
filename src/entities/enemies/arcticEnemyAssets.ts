@@ -128,13 +128,8 @@ export const SNOWMAN_MAT = withEmissivePatch(withRim(new THREE.MeshPhongMaterial
 /** Mirrored in its geometry, not by its mesh's scale: three flips the winding for a mesh, never for one instance. */
 const SNOWMAN_LEFT_ARM_GEO = flipWinding(SNOWMAN_ARM_GEO.clone().scale(-1, 1, 1))
 
-const FLEETS: EnemyFleet[] = []
 /** Every live one of a part in one draw call (#2467); culled, or those behind the car would still be drawn. */
-function arcticFleet(geometry: THREE.BufferGeometry, material: THREE.Material, own: InstanceOwn | null = null): EnemyFleet {
-  const fleet = new EnemyFleet(geometry, material, 64, own, true)
-  FLEETS.push(fleet)
-  return fleet
-}
+const arcticFleet = (geometry: THREE.BufferGeometry, material: THREE.Material, own?: InstanceOwn) => new EnemyFleet(geometry, material, 64, own, true)
 
 export const SNOWMAN_FLEET = arcticFleet(SNOWMAN_GEO, SNOWMAN_MAT)
 export const SNOWMAN_SCOUT_FLEET = arcticFleet(SNOWMAN_SCOUT_GEO, SNOWMAN_MAT)
@@ -149,4 +144,6 @@ export const SKUA_FLEET = arcticFleet(SKUA_GEO, BIRD_FEATHER_MAT, {
 export const SKUA_EYES_FLEET = arcticFleet(SKUA_EYES_GEO, BIRD_EYE_MAT)
 
 /** For ShaderWarmup (`warmable.ts`). */
-export const ARCTIC_ENEMY_WARMUP: readonly Warmable[] = [SNOWMAN_MAT, ...FLEETS]
+export const ARCTIC_ENEMY_WARMUP: readonly Warmable[] = [
+  SNOWMAN_MAT, SNOWMAN_FLEET, SNOWMAN_SCOUT_FLEET, SNOWMAN_BRUTE_FLEET, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET, SKUA_FLEET, SKUA_EYES_FLEET,
+]

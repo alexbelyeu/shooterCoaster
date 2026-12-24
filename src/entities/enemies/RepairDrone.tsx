@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
@@ -12,6 +11,7 @@ import { REPAIR_FLEET, REPAIR_GEO, REPAIR_MAT, REPAIR_TIP_AT } from './cityEnemy
 import { DRONE_BOB } from './hoverDroneMotion'
 import { REPAIR_GLOW, REPAIR_TIP } from './enemyPalette'
 import { DRONE_FLEE } from './slipAway.hot'
+import { useFaceRider } from './useFaceRider'
 import { useFleetSeat } from './useFleetSeat'
 import { useSlipAway } from './useSlipAway'
 
@@ -51,7 +51,6 @@ const _at = new THREE.Vector3()
 export default function RepairDrone(props: EnemyProps) {
   const { phase, bobRate } = useEnemyRandom(props.id, (rng) => ({ phase: rng() * Math.PI * 2, bobRate: 1.8 + rng() * 0.8 }))
   const modelRef = useRef<THREE.Group>(null)
-  const camera = useThree((s) => s.camera)
   const flee = useSlipAway(DRONE_FLEE)
   const repairer = useRef(createRepairer()).current
   const lastSpark = useRef(-1)
@@ -102,11 +101,7 @@ export default function RepairDrone(props: EnemyProps) {
     getExplosionPool()?.explode(_at, SCRAP_SPARKS)
   }, [repairer])
 
-  useFrame(() => {
-    const model = modelRef.current
-    if (!model?.parent) return
-    model.rotation.y = Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
-  })
+  useFaceRider(modelRef)
   const meshRef = useFleetSeat(REPAIR_FLEET)
 
   return (
