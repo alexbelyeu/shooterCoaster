@@ -89,7 +89,7 @@ export default function FallSpray({ fall }: { fall: Waterfall }) {
     toFall.set(fall.x, Math.min(Math.max(y, fall.top - fall.length / 2), fall.top), fall.z).applyMatrix4(camera.matrixWorldInverse).normalize()
     const from = material.uniforms.uFrom.value as THREE.Vector2
     if (toFall.z > 0) from.set(Math.sign(toFall.x) * 1.5, 0)
-    else from.set(THREE.MathUtils.clamp(toFall.x * 2, -1.5, 1.5), THREE.MathUtils.clamp(toFall.y * 2, -1.2, 1.2))
+    else from.set(toFall.x, toFall.y).multiplyScalar(2)
     material.uniforms.uStrength.value = state.level
     material.uniforms.uAspect.value = size.width / Math.max(1, size.height)
   })

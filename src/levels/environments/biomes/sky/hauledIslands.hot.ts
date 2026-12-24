@@ -28,14 +28,14 @@ export function resetHauls(): void {
 export const HAULED_ISLES = [
   [0, 200, 0, 152, 330, 0.35],
   [1, 250, 265, 130, 150, 1.6],
-  [1, 270, -265, 110, 150, 1.6],
-  [1, 560, 370, 120, 200, 1.6],
-  [1, 600, -370, 150, 200, 1.6],
-  [1, 1500, 560, 430, 330, 2],
-  [1, 1500, -560, 370, 330, 2],
+  [1, 250, -265, 110, 150, 1.6],
+  [1, 600, 370, 130, 200, 1.6],
+  [1, 600, -370, 110, 200, 1.6],
+  [1, 1500, 560, 400, 330, 2],
+  [1, 1500, -560, 330, 330, 2],
 ] as const
 /** Each haul's islands come from this far ahead and above, and go this far as the next begins. */
-const PATHS = [[1500, 150, -900, 300], [200, -900, 0, 900]] as const
+const PATHS = [[1500, 150, -900, 200], [200, -900, 0, 900]] as const
 const HAUL_S = 1.4
 
 /** How far haul `n` has come at game second `t`, 0 to 1. */

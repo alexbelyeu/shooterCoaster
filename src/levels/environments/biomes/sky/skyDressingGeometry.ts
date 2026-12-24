@@ -39,8 +39,7 @@ function cottage(wall: string, roof: string): THREE.BufferGeometry[] {
     gable(22, 12, 30, 2.5, roof, 16),
     box(4, 12, 4, '#8a7c70', [6, 18, 8]),
     box(1, 10, 6, '#5a4230', [11.2, 0, 0]),
-    box(1, 5, 5, GLASS, [11.2, 6, -9]),
-    box(1, 5, 5, GLASS, [11.2, 6, 9]),
+    ...[-9, 9].map((z) => box(1, 5, 5, GLASS, [11.2, 6, z])),
   ]
 }
 
@@ -48,8 +47,7 @@ function warehouse(wall: string, roof: string): THREE.BufferGeometry[] {
   return [
     box(40, 28, 80, wall),
     gable(40, 10, 80, 2, roof, 28),
-    box(1, 20, 16, '#3b2f28', [20.2, 0, -20]),
-    box(1, 20, 16, '#3b2f28', [20.2, 0, 20]),
+    ...[-20, 20].map((z) => box(1, 20, 16, '#3b2f28', [20.2, 0, z])),
     // A hoist beam over the doors
     box(8, 2, 2, DARK_WOOD, [23, 24, 0]),
   ]
@@ -116,8 +114,7 @@ function dock(): THREE.BufferGeometry[] {
   const parts = [
     box(16, 1.4, len, '#93693f', [0, deck - 1.4, mid]),
     box(16, deck - 1.4, 4, DARK_WOOD, [0, 0, -back + 2]),
-    ...[-1, 1].map((s) => box(0.6, 0.6, out, '#7d5735', [s * 7.6, deck + 4, out / 2])),
-    ...[-1, 1].map((s) => cylinder(1.2, 1.4, 3, 6, IRON, [s * 5.5, deck, out - 4])),
+    ...[-1, 1].flatMap((s) => [box(0.6, 0.6, out, '#7d5735', [s * 7.6, deck + 4, out / 2]), cylinder(1.2, 1.4, 3, 6, IRON, [s * 5.5, deck, out - 4])]),
   ]
   for (const z of [24, 46, out - 2]) {
     for (const s of [-1, 1]) {
