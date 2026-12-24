@@ -376,6 +376,8 @@ export interface LevelConfig {
   description: string
   /** The board's line with the Night Ride on, where its world has something that comes out only then (#2510, `World.nightSight`). */
   nightDescription?: string
+  /** Its world has a rare visitor (#2561, `World.rareSight`): no board says so, but the server's limits allow its bonus. */
+  rareSight?: true
   order: number
   biome: BiomeType
   /**

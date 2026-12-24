@@ -669,6 +669,7 @@ const LEVELS: LevelConfig[] = [
     description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
+    rareSight: true,
     // 154 drones (15 of them the Helicopter's escorts, 15 the fill rings, 16 the stragglers, 9 the start line and the climb) and 26 bots, 2830, + 52 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
     // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4000, + tricks = 4560
@@ -859,6 +860,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Pitch dark, but every shot lights up the bats',
     order: 10,
     biome: 'mine',
+    rareSight: true,
     // 162 bats (12 of them roosting, each shot asleep for QUIET; 108 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4725, + tricks = 5285
     maxScore: 162 * 15 + 12 * 10 + 108 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score + 16 * 35,
     message: 'You cleared the Haunted Mine!',

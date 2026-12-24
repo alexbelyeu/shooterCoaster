@@ -74,6 +74,8 @@ export interface World {
   gun?: WorldGun
   /** What comes out only on its Night Ride (#2510); without one the night rides as the day does. */
   nightSight?: NightSight
+  /** What comes out on about one ride in four (#2561, `rareSightOut`). Its levels say `rareSight` too, for the server's limits. */
+  rareSight?: NightSight
   /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */
   ambience: WorldAmbienceDraw
   /** Its levels' mechanics by id (`levels/levelMechanics.ts`, #1726): `LevelScene` mounts those a level lists. */

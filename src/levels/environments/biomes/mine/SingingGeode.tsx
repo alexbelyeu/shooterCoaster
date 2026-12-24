@@ -15,6 +15,7 @@ import { e2eGeode, isE2E } from '@/testing/e2eState'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { MINE_LEVEL_TRACK } from './mineLevel'
 import { GEODE_GLOW as glow } from './mineMaterials'
+import { CANARY } from './rareSight'
 import { mineLayout } from './mineLayout'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { vec } from '../../shared/paintedParts'
@@ -50,6 +51,7 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
         if (s.sangAt >= 0) return false
         s.sangAt = gameTime()
         s.registered = false
+        glow.uSing.value.set(centre.x, centre.y, centre.z, 0)
         unregisterCollisionTarget(GEODE_TARGET_ID)
         emitPing(ECHO_PINGS, centre.x, centre.y, centre.z, s.sangAt, GEODE_ECHO)
         sfx().geodeSing(placeSound(centre))
@@ -63,6 +65,7 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
   )
 
   useEffect(() => {
+    CANARY.sangAt = -1
     Object.assign(state.current, { registered: false, sangAt: -1, hummed: false })
     glow.uSing.value.set(centre.x, centre.y, centre.z, -1)
     glow.uSingGlow.value = 0
@@ -83,6 +86,10 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
       glow.uHum.value = 0
       return
     }
+    // The rare canary's song (#2561) lights the crystals from where it was hit, and is over before the geode's straight.
+    geodeSong(CANARY.sangAt < 0 ? -1 : gameTime() - CANARY.sangAt, song)
+    glow.uSing.value.w = song.glow > 0 ? song.front : -1
+    glow.uSingGlow.value = song.glow
     const t = rideProgress()
     const open = t >= straight.from && t < straight.to
     if (open && !s.registered) {

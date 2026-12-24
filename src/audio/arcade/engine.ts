@@ -778,6 +778,7 @@ export const arcadeSfx: SfxEngine = {
   stampPound: once('stampPound'),
   geodeHum: placed('geodeHum'),
   geodeSing: placed('geodeSing'),
+  canarySong: placed('canarySong'),
   iceBreak: placed('iceBreak'),
   rogueWave: once('rogueWave'),
   overflowRumble: once('overflowRumble'),

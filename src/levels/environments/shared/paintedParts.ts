@@ -54,6 +54,13 @@ export function paintedAt(
   return g
 }
 
+/** A flat plate: colour, middle, half sizes, turn and corners. */
+export type Plate = readonly [color: string, x: number, y: number, w: number, h: number, turn: number, corners: number]
+
+/** A flat creature facing +z out of `plates`, back to front, a unit apart. */
+export const plated = (plates: readonly Plate[]): THREE.BufferGeometry =>
+  mergePainted(plates.map(([color, x, y, w, h, turn, corners], k) => painted(new THREE.CircleGeometry(1, corners), color, [x, y, k], [0, 0, turn], [w, h, 1])))
+
 /** `p` as a new three vector. */
 export const vec = (p: THREE.Vector3Like): THREE.Vector3 => new THREE.Vector3().copy(p)
 
