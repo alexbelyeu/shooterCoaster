@@ -67,7 +67,9 @@ function finGeo(): THREE.BufferGeometry {
   return new THREE.ExtrudeGeometry(shape, { depth: 5, bevelEnabled: false }).translate(0, hullR * 0.55, -2.5)
 }
 
-const cable = (from: THREE.Vector3, to: THREE.Vector3, radius: number, color: string) => strand(from, to, radius, color, 4, 1, false)
+function cable(from: THREE.Vector3, to: THREE.Vector3, radius: number, color: string): THREE.BufferGeometry {
+  return strand(from, to, radius, color, 4, 1, false)
+}
 
 /** A flat pennant hanging point down, facing the side. */
 const pennant = (at: THREE.Vector3, color: string) =>

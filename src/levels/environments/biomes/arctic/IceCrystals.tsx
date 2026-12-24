@@ -38,7 +38,7 @@ function placeClusters(site: Pick<BiomeDecorationsProps, 'groundFn' | 'track'>, 
   const rng = createRng(seed)
   const props = settleNearTrack(site, {
     ...placement,
-    height: shards[0].height,
+    height: shards[0][0],
     maxDist: 900,
     maxSlope: Math.PI / 6,
     bias: 1.8,
