@@ -91,7 +91,7 @@ const SKIN_TONES = 4
 /** Seeded so the park looks the same every ride. */
 const SEED = 1
 /** The circus big tops beside the second half (#2466): past the bend at 30 s, and beside the second lift at 37 s, 40 clear of the rails so no canvas fills the view. */
-const BIG_TOPS = [
+export const BIG_TOPS = [
   { x: -725, z: 595, color: 0, scale: 3.3 },
   { x: -100, z: 690, color: 4, scale: 4 },
 ]

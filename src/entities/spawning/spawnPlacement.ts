@@ -218,10 +218,10 @@ export const RIDE_PACE_SLACK = 0.85
 
 /**
  * A wave every run meets that spreads along the ride over its window: not a hard-route wave (timed by its junction), a
- * tunnel wave (#1369, hung in its tube), a roost (#1610, hung under the drift's sets) or a row hung on the look (#2416).
+ * tunnel wave (#1369, hung in its tube), a loop wave (#2557, hung round its loop), a roost (#1610, hung under the drift's sets) or a row hung on the look (#2416).
  */
-export function spreadsAlongRide(w: Pick<EnemyWave, 'route' | 'tunnel' | 'roost' | 'formationOrigin'>): boolean {
-  return !w.route && !w.tunnel && !w.roost && !w.formationOrigin?.onLook
+export function spreadsAlongRide(w: Pick<EnemyWave, 'route' | 'tunnel' | 'loop' | 'roost' | 'formationOrigin'>): boolean {
+  return !w.route && !w.tunnel && !w.loop && !w.roost && !w.formationOrigin?.onLook
 }
 
 /**
@@ -233,7 +233,7 @@ export function spreadsAlongRide(w: Pick<EnemyWave, 'route' | 'tunnel' | 'roost'
 export function rideAheadOfWaves(
   table: ArcTable,
   speeds: RideSpeeds,
-  waves: readonly Pick<EnemyWave, 'spawnDelay' | 'route' | 'tunnel' | 'roost' | 'formationOrigin' | 'within'>[],
+  waves: readonly Pick<EnemyWave, 'spawnDelay' | 'route' | 'tunnel' | 'loop' | 'roost' | 'formationOrigin' | 'within'>[],
   bossAt: number | undefined,
   trackScale: number,
 ): RideAhead[] {

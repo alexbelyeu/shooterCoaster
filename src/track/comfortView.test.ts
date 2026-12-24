@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { riddenAt } from './ridePhysics.hot'
+import { rideModel, rideProfile } from './ridePhysics'
+import { buildArcTable } from './arcLength'
+import { createTrackCurve } from './curves/createTrackCurve'
+import { shippedLevels } from '@/levels/shippedLevels'
 import { COMFORT_MAX_PITCH_DEG, comfortLook, createComfortHeading, resetComfortHeading, viewUp } from './comfortView.hot'
 import { fovWithSpeed } from './cameraFov.hot'
 import { effectiveShakeScale } from '@/combat/screenShake.hot'
@@ -70,5 +75,24 @@ describe('comfortView (#1823)', () => {
       expect(scale).toBe(0)
       expect(fovWithSpeed(80, 1, scale, 1, 1, 1)).toBe(80)
     }
+  })
+})
+
+describe('reduced camera motion on the shipped rides (#2557)', () => {
+  it.each(shippedLevels().map((l) => [l.id, l.track] as const))('%s: the held view faces the way the car goes whenever it is upright', (_id, track) => {
+    const curve = createTrackCurve(track)
+    const table = buildArcTable(curve)
+    const profile = rideProfile(table, rideModel(track, table), 60)
+    const heading = createComfortHeading()
+    const out = { x: 0, y: 0, z: 0 }
+    const backwards: number[] = []
+    for (let k = 0; k < 59 * 60; k++) {
+      const t = (riddenAt(profile, k / 60) / table.length) % 1
+      const look = curve.getTangentAt(t)
+      comfortLook(look, heading, out)
+      const upright = !curve.getUpAt || curve.getUpAt(t).y > 0.5
+      if (upright && Math.abs(look.y) < 0.5 && look.x * out.x + look.z * out.z < 0) backwards.push(k / 60)
+    }
+    expect(backwards).toEqual([])
   })
 })
