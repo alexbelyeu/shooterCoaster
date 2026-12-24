@@ -6,7 +6,7 @@ import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
 import type { LevelConfig, LevelRide } from '@/types/level'
 import NightSights from './NightSights'
-import { nightSightOut } from '@/levels/environments/shared/nightSight'
+import { nightSightOut, rareSightOut } from '@/levels/environments/shared/nightSight'
 import { mountedConfigs, runMechanics } from '@/levels/levelMechanics'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import TrackMesh from '@/track/TrackMesh'
@@ -165,6 +165,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416)
   // are the day ride's (a mechanic says so itself, `LevelMechanic.dayOnly`).
   const night = useGameStore((s) => s.runVariant === 'night')
+  const rareOut = useGameStore((s) => rareSightOut(s.runMode.mode, s.runSeed, levelId in s.savedScores))
+  const sight = nightSightOut(runMode.mode, night) ? world.nightSight : world.rareSight
   // A Grand Tour stage (#1299) keeps its waves; only the last world's boss comes out.
   const tourStage = runMode.mode === 'grandTour' ? tourStages(getAllLevels())[runMode.stage] : undefined
   const stageBoss = tourStage && !tourStage.boss ? undefined : boss
@@ -328,7 +330,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             planWake={def.wake}
           />
         </TerrainContext.Provider>
-        {world.nightSight && nightSightOut(runMode.mode, night) && <NightSights sight={world.nightSight} track={trackTable} speeds={speeds} />}
+        {sight && <NightSights sight={sight} out={sight !== world.rareSight || rareOut} track={trackTable} speeds={speeds} />}
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />
         <GameTimer />

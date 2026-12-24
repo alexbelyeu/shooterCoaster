@@ -1,0 +1,4 @@
+- `src/levels/environments/`: a rare visitor (#2561) is a `NightSight` a world gives as `World.rareSight`, in its chunk: `biomes/city/rareSight.ts` (a neon koi), `biomes/mine/rareSight.ts` (a canary of light; a hit lights the crystals through `SingingGeode.tsx`). Its rule is `rareSightOut` in `shared/nightSight.ts`: a campaign run, one seed in four, never before the level has a saved result; pinned by `nightSight.test.ts`. A level whose world has one says `rareSight: true`, for the server's limits.
+- `src/levels/environments/`: `plated` in `shared/paintedParts.ts` builds a flat creature from rows of coloured plates.
+- `src/canvas/`: `NightSights.tsx` runs both kinds; with `out` false it stays mounted but hidden, so the next ride of a warm level doesn't compile its program mid-ride.
+- `scripts/`: `rideReview.mjs --rare` rides as a player who has finished the level before (seeds 1 and 5 have the visitor, 1337 doesn't), into `<id>-rare/`.

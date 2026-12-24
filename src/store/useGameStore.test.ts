@@ -7,7 +7,9 @@ import { loadFraction, reportLoad } from '@/core/loadProgress'
 import { advanceGameTime, resetGameTime } from '@/core/gameClock'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import type { ScoreEntry } from '@/types/game'
-import { dailySeed } from '@/levels/daily'
+import { dailyLevel, dailySeed } from '@/levels/daily'
+import { dailyMode } from '@/levels/dailyRules'
+import type { Dare } from '@/levels/dare'
 import { campaignScoreLimits } from '@/levels/scoreLimits'
 import { buildLevelCards, nextLevelIndex } from '@/ui/screens/levelSelectModel'
 import { runLines } from '@/ui/screens/resultsStats'
@@ -355,6 +357,74 @@ describe('daily runs', () => {
     store().saveDailyScore(entry('level1', 1, 0), '2026-09-01')
     store().saveDailyScore(entry('level1', 1, 0), '2026-10-31')
     expect(Object.keys(store().savedDaily)).toEqual(['2026-10-31'])
+  })
+})
+
+describe("a shared link's dare (#2559)", () => {
+  const DARE: Dare = { levelId: 'level5', score: 9_000, seed: 4242, night: true, dateKey: null, ruled: false }
+  const saves = () => JSON.stringify(Object.fromEntries(Object.entries(store()).filter(([k]) => /^(saved|leaderboards|daily|lastLevel|bossRush|grandTour)/.test(k))))
+
+  it("starts the sender's ride, and a Replay keeps its seed, score and night", async () => {
+    useGameStore.setState({ dare: DARE })
+    await store().startDare()
+    const ride = { currentLevel: 'level5', runSeed: 4242, runVariant: 'night', runMode: { mode: 'campaign', beat: 9_000, guest: true } }
+    expect(store()).toMatchObject({ ...ride, phase: 'loading', dare: null })
+    store().restartRun('results')
+    expect(store()).toMatchObject(ride)
+  })
+
+  it('saves nothing from a world still locked, and opens neither it nor the next', async () => {
+    const before = saves()
+    useGameStore.setState({ dare: DARE })
+    await store().startDare()
+    store().saveRunResult(entry('level5', 9_500, 3))
+    expect(saves()).toBe(before)
+    expect(store().isLevelUnlocked('level5')).toBe(false)
+    expect(store().isLevelUnlocked('level6')).toBe(false)
+    expect(runBest(store())).toBeUndefined()
+    expect(medalRun(store())).toBeNull()
+  })
+
+  it('saves a run on an open world as any campaign run', async () => {
+    useGameStore.setState({ dare: { ...DARE, levelId: 'level1', night: false } })
+    await store().startDare()
+    expect(store()).toMatchObject({ runVariant: 'day', lastLevel: 'level1', runMode: { guest: false } })
+    store().saveRunResult(entry('level1', 9_500, 1))
+    expect(store().savedScores.level1.score).toBe(9_500)
+    expect(store().isLevelUnlocked('level2')).toBe(true)
+  })
+
+  it("opens the day's Daily Run, its rule and saves with it, until the day is over", async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2027, 0, 5, 12) })
+    try {
+      const dateKey = '2027-01-05'
+      const daily: Dare = { levelId: dailyLevel(dateKey), score: 9_000, seed: dailySeed(dateKey), night: false, dateKey, ruled: true }
+      useGameStore.setState({ dare: daily })
+      await store().startDare()
+      expect(store()).toMatchObject({ currentLevel: daily.levelId, runSeed: daily.seed, runMode: { ...dailyMode(dateKey), beat: 9_000 } })
+      store().saveRunResult(entry(daily.levelId, 9_500, 2))
+      expect(store().savedDaily[dateKey].score).toBe(9_500)
+
+      vi.setSystemTime(Date.UTC(2027, 0, 6, 12))
+      useGameStore.setState({ dare: daily })
+      await store().startDare()
+      expect(store()).toMatchObject({ currentLevel: daily.levelId, runSeed: daily.seed, runMode: { mode: 'campaign', beat: 0 } })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('is dropped by the next level, an ordinary start and the level select', async () => {
+    useGameStore.setState({ dare: DARE })
+    await store().startDare()
+    store().startRun('level6', { from: 'results' })
+    expect(store().runMode).toEqual({ mode: 'campaign' })
+    useGameStore.setState({ dare: DARE })
+    store().setPhase('levelSelect')
+    expect(store().dare).toBeNull()
+    useGameStore.setState({ dare: DARE })
+    store().startNextRun('title')
+    expect(store()).toMatchObject({ dare: null, currentLevel: 'level1', runMode: { mode: 'campaign' } })
   })
 })
 

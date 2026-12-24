@@ -89,8 +89,13 @@ export default function App() {
     sfx().ui('whoosh')
     veilTimer.current = window.setTimeout(then, TITLE_FADE_S * 1000)
   }
-  // One press from the title to the ride (#329): the player's next level, the worlds a button away.
-  const playFromTitle = () => leaveTitle(() => useGameStore.getState().startNextRun('title'))
+  // One press from the title to the ride (#329): the player's next level or the dare a shared link brought, the worlds a button away.
+  const playFromTitle = (takeDare: boolean) =>
+    leaveTitle(() => {
+      const { startDare, startNextRun } = useGameStore.getState()
+      if (takeDare) void startDare()
+      else startNextRun('title')
+    })
   const worldsFromTitle = () => leaveTitle(() => setPhase('levelSelect'))
 
   // Not over the intro's tour, the countdown over its end included: nothing to aim at yet.

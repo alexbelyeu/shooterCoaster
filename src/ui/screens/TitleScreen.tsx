@@ -14,6 +14,8 @@ import TitleLogo from './TitleLogo'
 import { LOGO_TEXT } from '@/ui/logoArt'
 import { touchFirst } from '@/ui/touchFirst'
 import { bindings } from '@/input/bindings'
+import { getLevelConfig } from '@/levels/LevelRegistry'
+import { dareNow } from '@/levels/dare'
 
 const SUBTITLE_WORDS = ['Ride.', 'Aim.', 'Shoot.']
 /** The title has landed by here; PLAY and the rest follow. */
@@ -25,9 +27,27 @@ let hintShownThisLoad = false
 const WAKE_EVENTS = ['pointerdown', 'pointermove', 'wheel', 'focusin'] as const
 
 
+const fmt = new Intl.NumberFormat('en-US')
+
+/** The dare a shared link brought (#2559), in the tagline's and the hint's places; null without one. */
+function dareWords(): { line: string; hint: string } | null {
+  const { dare, isLevelUnlocked } = useGameStore.getState()
+  if (!dare) return null
+  const { daily, beat } = dareNow(dare)
+  const world = getLevelConfig(dare.levelId)?.name
+  return {
+    line: beat > 0 ? `Beat ${fmt.format(beat)} on ${world}.` : `A friend sent you to ${world}.`,
+    hint: daily
+      ? "It's today's Daily Run, the same for everyone."
+      : isLevelUnlocked(dare.levelId)
+        ? 'The very same ride your friend had.'
+        : "It's boarded up, but this ride is on the house.",
+  }
+}
+
 interface TitleScreenProps {
-  /** PLAY (and press any key): the player's next level, straight into its run. */
-  onPlay: () => void
+  /** PLAY (and press any key): straight into a run, the shared link's dare if `takeDare`, else the player's next level. */
+  onPlay: (takeDare: boolean) => void
   /** WORLDS (W, Escape): the level select. */
   onWorlds: () => void
   onSettings: () => void
@@ -49,6 +69,8 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
   const [internal] = useState(isInternalThisLoad)
   const [showHint] = useState(() => !hintShownThisLoad)
   const [hint] = useState(() => (touchFirst() ? 'Tap Play to start.' : 'Press any key to start.'))
+  // Read once: PLAY drops the dare while this screen still fades out.
+  const [dare] = useState(dareWords)
   const reduced = usePrefersReducedMotion()
   // Over index.html's poster the wordmark, tagline and plates are already on screen: the title takes them over in the
   // same frame (the poster's copy goes before paint, no crossfade) and only the logo's build-in plays, as on a return.
@@ -99,14 +121,14 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
     }
   }, [])
 
-  async function leave(action: TitleAction) {
+  async function leave(action: TitleAction | 'skipDare') {
     if (started.current) return
     started.current = true
     // A browser that refuses audio, or a slow network, still gets to play.
     const audio = startAudio().catch(() => {})
     await Promise.race([audio, new Promise((r) => window.setTimeout(r, PLAY_AUDIO_WAIT_MS))])
-    if (action === 'play') onPlay()
-    else onWorlds()
+    if (action === 'worlds') onWorlds()
+    else onPlay(dare !== null && action === 'play')
   }
 
   useEffect(() => {
@@ -149,7 +171,7 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
       </Animated>
 
       <p className="title-tagline fair-over-ride">
-        {SUBTITLE_WORDS.map((word, i) => (
+        {(dare ? [dare.line] : SUBTITLE_WORDS).map((word, i) => (
           <Animated
             as="span"
             key={word}
@@ -195,9 +217,14 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
         >
           Settings
         </Animated>
+        {dare && (
+          <button className="fair-plate title-skip-dare" onClick={() => void leave('skipDare')}>
+            Skip the Dare
+          </button>
+        )}
       </div>
 
-      {showHint && (
+      {(dare || showHint) && (
         <Animated
           as="p"
           className="title-hint fair-over-ride"
@@ -205,7 +232,7 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
           to={{ opacity: 1 }}
           enter={{ duration: 0.4, delay: playIn + 0.6 }}
         >
-          {hint}
+          {dare?.hint ?? hint}
         </Animated>
       )}
 

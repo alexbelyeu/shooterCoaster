@@ -1,6 +1,7 @@
 import type * as THREE from 'three'
 import type { GoldenTargetSpot } from '@/types/level'
 import type { KillSound } from '@/audio/sfxDesign'
+import { createRng } from '@/utils/rng'
 import { layer, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
 
 /** One coming of a Night Ride's sight: `from` level seconds, where it stands (`goldenTargetPosition`). */
@@ -8,7 +9,7 @@ export interface NightVisit extends GoldenTargetSpot {
   from: number
 }
 
-/** What comes out in a world only on its Night Ride (#2510), `World.nightSight` in its chunk; `canvas/NightSights.tsx` runs it. */
+/** What comes out in a world only on its Night Ride (#2510, `World.nightSight`), or only on some rides (#2561, `World.rareSight`), in its chunk; `canvas/NightSights.tsx` runs it. */
 export interface NightSight {
   /** The fair's sign over a hit. */
   label: string
@@ -26,6 +27,8 @@ export interface NightSight {
   sound?: KillSound
   /** What the player sees of a hit, unless its `end` shows it. */
   burst?: DeathStyle
+  /** The rider's shot landed on it at `at`. */
+  hit?(at: THREE.Vector3): void
   /** A visit is over at `at`, shot or not. */
   end?(at: THREE.Vector3): void
   /** Its sound as a visit starts. */
@@ -46,4 +49,12 @@ export function visitShare(t: number, from: number, seconds: number): number {
 /** Whether a run has its world's sight out: a campaign Night Ride's alone (the Daily's `night` rule rides the same dark without it). */
 export function nightSightOut(mode: string, night: boolean): boolean {
   return mode === 'campaign' && night
+}
+
+/**
+ * Whether a run has its world's rare visitor out (#2561): a campaign run on one seed in four (the Daily is one board for
+ * everyone), once the world has been `ridden` to its results. `~seed`: a draw of its own, not the spawner's first.
+ */
+export function rareSightOut(mode: string, seed: number, ridden: boolean): boolean {
+  return mode === 'campaign' && ridden && createRng(~seed)() < 0.25
 }
