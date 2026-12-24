@@ -4175,7 +4175,8 @@ async function endingCheck(newPage, levels) {
     await page.screenshot({ path: path.join(OUT, `ending-${at}-${size}.png`), timeout: SHOT_TIMEOUT })
   }
   const total = async (at) => {
-    // The count renders a beat after the page does (it was "" on a slow CI runner): wait for its text.
+    // Read it the moment the last page shows, before any screenshot: the page lasts 6.5 s and then
+    // the ending closes by itself, so a slow runner's screenshot left "" behind (the element was gone).
     await page.waitForFunction(() => document.querySelector('.ending-total')?.textContent, null, { timeout: 15000 }).catch(() => {})
     const text = await page.evaluate(() => document.querySelector('.ending-total')?.textContent ?? '')
     if (!text.startsWith(`${stars} of ${levels.length * 3} stars`)) problems.push(`the ${at} page counts "${text}", the save has ${stars} stars`)
@@ -4194,8 +4195,9 @@ async function endingCheck(newPage, levels) {
   await open()
   await shot('goodnight', 'desktop', 1200)
   await shot('worlds', 'desktop', 3500)
-  await shot('left', 'desktop', 1200)
+  await page.waitForSelector('.ending[data-page="left"]', { timeout: 30000 }).catch(() => problems.push('desktop: no left page'))
   const figures = await total('last')
+  await shot('left', 'desktop', 0)
   await closed('the last page')
   const wall = await page.evaluate(() => {
     const bottom = () => Math.max(...[...document.querySelectorAll('.level-card')].map((c) => c.getBoundingClientRect().bottom))
