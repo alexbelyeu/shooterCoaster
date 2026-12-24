@@ -101,6 +101,17 @@ export function placedParts(parts: [geo: THREE.BufferGeometry, position: Vec3, r
   return g
 }
 
+/** Lays a part standing along y with its middle at the origin from `a` to `b`, stretched `stretch` along it. */
+export function alongMatrix(a: THREE.Vector3, b: THREE.Vector3, stretch = 1): THREE.Matrix4 {
+  const q = new THREE.Quaternion().setFromUnitVectors(THREE.Object3D.DEFAULT_UP, b.clone().sub(a).normalize())
+  return new THREE.Matrix4().compose(a.clone().lerp(b, 0.5), q, new THREE.Vector3(1, stretch, 1))
+}
+
+/** A strand from `a` to `b`, `r` thick at `a` and `taper` of that at `b`, `open` at its ends. */
+export function strand(a: THREE.Vector3, b: THREE.Vector3, r: number, color: Paint, sides = 3, taper = 0.8, open = true): THREE.BufferGeometry {
+  return paintedAt(new THREE.CylinderGeometry(r * taper, r, a.distanceTo(b), sides, 1, open), color, alongMatrix(a, b))
+}
+
 /** Merges the parts (painted, or any whose attributes match) and disposes them. */
 export function mergePainted(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const g = mergeGeometries(parts)

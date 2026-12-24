@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { mergePainted, painted, vec } from '../../shared/paintedParts'
+import { alongMatrix, mergePainted, painted, vec } from '../../shared/paintedParts'
 import { patchShader } from '../../shared/patchShader'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
@@ -106,8 +106,6 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
     const matrices: THREE.Matrix4[] = []
     const a = new THREE.Vector3()
     const b = new THREE.Vector3()
-    const up = new THREE.Vector3(0, 1, 0)
-    const q = new THREE.Quaternion()
     const reach = OVERGROWTH.reach * RIDE_EYE
     creepers.forEach((c, k) => {
       const groundL = groundFn(c.x - c.rightX * reach, c.z - c.rightZ * reach) - 2
@@ -115,9 +113,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
       for (let s = 0; s < SEGMENTS; s++) {
         creeperPoint(c, s / SEGMENTS, reach, groundL, groundR, a)
         creeperPoint(c, (s + 1) / SEGMENTS, reach, groundL, groundR, b)
-        const length = a.distanceTo(b)
-        q.setFromUnitVectors(up, b.clone().sub(a).normalize())
-        matrices.push(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), q, new THREE.Vector3(1, length * 1.15, 1)))
+        matrices.push(alongMatrix(a, b, a.distanceTo(b) * 1.15))
         vine[(k * SEGMENTS + s) * 2] = k
         vine[(k * SEGMENTS + s) * 2 + 1] = (s + 0.5) / SEGMENTS
       }

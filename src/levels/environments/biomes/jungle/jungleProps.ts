@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, paintedPolygon, pose, vec } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Shaft, VineGate } from './jungleLayout'
 import type { StranglerFig } from './stranglerFig'
@@ -119,14 +119,6 @@ export function slopeMatrix(
   const tilt = new THREE.Quaternion().setFromUnitVectors(_up, _up.clone().lerp(normal, lean).normalize())
   const q = tilt.multiply(new THREE.Quaternion().setFromAxisAngle(_up, yaw))
   return new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y - sink * scale, p.z), q, new THREE.Vector3(scale, scale, scale))
-}
-
-/** A strand from `a` to `b`, `r` thick. */
-function strand(a: THREE.Vector3, b: THREE.Vector3, r: number, color: string, sides = 3): THREE.BufferGeometry {
-  const len = a.distanceTo(b)
-  const g = new THREE.CylinderGeometry(r * 0.8, r, len, sides, 1, true)
-  const q = new THREE.Quaternion().setFromUnitVectors(_up, b.clone().sub(a).normalize())
-  return paintedAt(g, color, new THREE.Matrix4().compose(a.clone().lerp(b, 0.5), q, new THREE.Vector3(1, 1, 1)))
 }
 
 /** A leaf hung at `p`, `size` long, turned `yaw`. */
