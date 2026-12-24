@@ -3,6 +3,6 @@ import { FANFARE, type CueSet } from '@/audio/arcade/cues'
 /**
  * __NAME__'s cue set (#1447): level 1's `FANFARE` until its brief in SOUND-BIBLE.md "World briefs" is drawn. The drawn set plays the
  * world's score instruments in its key, with no other world's voicing of any cue (`cues.test.ts`, which lets this placeholder through);
- * the kit is `AMBIENCE_KIT`, as `biomes/gym/cues.ts` uses it.
+ * each cue is handed a `Band` of players, as in `biomes/gym/cues.ts`.
  */
-export const cues = (): CueSet => FANFARE
+export const cues: CueSet = FANFARE

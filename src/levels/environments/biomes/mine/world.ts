@@ -25,7 +25,7 @@ export const world: World = {
   enemies: { bat: Bat, ghostLantern: GhostLantern, skeletonMiner: SkeletonMiner },
   bosses: { mineWyrm: MineWyrm },
   warmup: [...MINE_ENEMY_WARMUP, ...WYRM_WARMUP, ECHO_FLARE],
-  ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
+  ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
   scores,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.

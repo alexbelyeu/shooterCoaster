@@ -6,8 +6,7 @@ import { scoreSlot } from '../scores/scoreSlot'
 import { barSection, compile } from '../scrim/score'
 import { SCORE_KEYS } from '../sfxDesign'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS, type SynthCore } from '../scrim/synth'
-import { AMBIENCE_KIT, type AmbienceKit } from './ambience'
-import { FANFARE, type CueSet } from './cues'
+import { FANFARE, bandFor, type CueSet } from './cues'
 import type { BakeSpec } from './recipes'
 
 interface Struck { name: string; t: number; midi: number | null }
@@ -42,9 +41,9 @@ for (const { id, biome } of getAllLevels()) {
 const spec = (biome: BiomeType) => SPECS.get(biome)!
 
 /** Each world's own set, drawn in its chunk (`biomes/<biome>/cues.ts`); level 1's is the shared `FANFARE`. */
-const drawn = import.meta.glob<{ cues: (kit: AmbienceKit) => CueSet }>('../../levels/environments/biomes/*/cues.ts', { eager: true })
+const drawn = import.meta.glob<{ cues: CueSet }>('../../levels/environments/biomes/*/cues.ts', { eager: true })
 const SETS = new Map<string, CueSet>([['themePark', FANFARE]])
-for (const [file, mod] of Object.entries(drawn)) SETS.set(file.split('/').slice(-2)[0], mod.cues(AMBIENCE_KIT))
+for (const [file, mod] of Object.entries(drawn)) SETS.set(file.split('/').slice(-2)[0], mod.cues)
 
 /** The worlds whose set is drawn: a new world's scaffold (`scripts/new-world/<kind>/cues.ts`) plays level 1's `FANFARE` until its brief is. */
 const DRAWN = BIOME_TYPES.filter((biome) => biome === 'themePark' || SETS.get(biome) !== FANFARE)
@@ -67,10 +66,9 @@ const LAST_START_S: Record<CueId, (b: BakeSpec) => number> = {
 function strike(biome: BiomeType, cue: CueId, b = spec(biome)): Struck[] {
   struck.length = 0
   const set = SETS.get(biome)!
-  const S = {} as SynthCore
-  const out = {} as AudioNode
-  if (cue === 'star') for (const [i, deg] of [2, 4, 7].entries()) set.star(S, out, 0, b, deg, i)
-  else set[cue](S, out, 0, b)
+  const band = bandFor({} as SynthCore, {} as AudioNode, 0, b)
+  if (cue === 'star') for (const [i, deg] of [2, 4, 7].entries()) set.star(band, deg, i)
+  else set[cue](band, b)
   return struck.slice()
 }
 

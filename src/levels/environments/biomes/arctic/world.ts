@@ -23,7 +23,7 @@ export const world: World = {
   enemies: { snowman: Snowman, snowmanScout: SnowmanScout, snowmanBrute: SnowmanBrute, skua: Skua },
   bosses: { yeti: Yeti },
   warmup: [...ARCTIC_ENEMY_WARMUP, ...BIRD_WARMUP, ...YETI_WARMUP],
-  ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
+  ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),

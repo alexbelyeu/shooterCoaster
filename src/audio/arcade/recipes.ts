@@ -6,7 +6,7 @@ import {
 import { SFX_COLOUR, type GunVoice, type HitVoice, type KillAccent } from '../sfxColour'
 import { createRng } from '@/utils/rng'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
-import { FANFARE, chord, run, type CueSet } from './cues'
+import { FANFARE, bandFor, chord, run, type CueSet } from './cues'
 import { AMBIENCE_RECIPES, pour, type WorldAmbience } from './ambience'
 import { flecks, glide, hiss, layers, puff, ring, strike, thump, tone, type Layer, type Voice } from './layers'
 
@@ -87,7 +87,7 @@ const fixed = (s: number) => () => s
 /** The world's set, or level 1's `FANFARE` for a bank baked without its ambience (the title, the results, a world not loaded yet). */
 const cues = (b: BakeSpec): CueSet => b.ambience?.cues ?? FANFARE
 /** A recipe that is one of them. */
-const cue = (id: Exclude<keyof CueSet, 'star'>): Recipe['render'] => (S, out, t, b) => cues(b)[id](S, out, t, b)
+const cue = (id: Exclude<keyof CueSet, 'star'>): Recipe['render'] => (S, out, t, b) => cues(b)[id](bandFor(S, out, t, b), b)
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12)
 
 /** A falling zap, the other shape a gun is built from (`layers.ts`). */
@@ -574,7 +574,7 @@ export const RECIPES: readonly Recipe[] = [
   } },
   // Results stars on the third, fifth and octave, in the world's voice.
   ...[2, 4, 7].map((deg, i): Recipe => ({ id: `star${i + 1}` as ArcadeSoundId, lengthS: fixed(1.6), render(S, out, t, b) {
-    cues(b).star(S, out, t, b, deg, i)
+    cues(b).star(bandFor(S, out, t, b), deg, i)
   } })),
   // Menus: a chip blip, a two-note back, a rising launch over a whoosh, and the title's PLAY whoosh alone.
   { id: 'uiSelect', lengthS: fixed(0.12), render(S, out, t, b) {
@@ -753,9 +753,9 @@ export const RECIPES: readonly Recipe[] = [
   // Its ring taken: you won the prize. The world's pickup run, then its results stars on the fifth and the octave.
   { id: 'prize', lengthS: fixed(2), when: inLevel, render(S, out, t, b) {
     const c = cues(b)
-    c.pickup(S, out, t, b)
-    c.star(S, out, t + 0.3, b, 4, 0)
-    c.star(S, out, t + 0.48, b, 7, 2)
+    c.pickup(bandFor(S, out, t, b), b)
+    c.star(bandFor(S, out, t + 0.3, b), 4, 0)
+    c.star(bandFor(S, out, t + 0.48, b), 7, 2)
   } },
   ...AMBIENCE_RECIPES,
 ]

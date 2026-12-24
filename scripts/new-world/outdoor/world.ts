@@ -19,7 +19,7 @@ export const world: World = {
   enemies: { balloon: Balloon, crow: Crow },
   bosses: {},
   warmup: [...BIRD_WARMUP],
-  ambience: (kit) => ({ ...ambience(kit), cues: cues() }),
+  ambience: (kit) => ({ ...ambience(kit), cues }),
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }
