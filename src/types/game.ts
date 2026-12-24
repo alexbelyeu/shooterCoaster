@@ -8,14 +8,14 @@ import type { DailyRule } from '@/levels/dailyRules'
 export type GamePhase = 'title' | 'levelSelect' | 'loading' | 'intro' | 'countdown' | 'playing' | 'paused' | 'results'
 
 /**
- * How a run was started: the campaign, the Daily Run of a UTC day (`levels/daily.ts`) with its house
+ * How a run was started: the campaign, with the house rule its player called on it, if any (#2516), the Daily Run of a UTC day (`levels/daily.ts`) with its house
  * rule, if the day has one (`levels/dailyRules.ts`, #2417), or a Boss Rush stage
  * (`levels/bossRush.ts`, #1011): `stage` is its index in `rushStages`, `seconds` the level seconds of the stages behind
  * it (on the results, the whole rush's), or a Grand Tour stage (`levels/grandTour.ts`, #1299): `stage` is its index in
  * `tourStages`, `score` the score carried in from the stages behind it (on the results, the whole tour's).
  */
 export type RunMode =
-  | { mode: 'campaign' }
+  | { mode: 'campaign'; rule?: DailyRule }
   | { mode: 'daily'; dateKey: string; rule?: DailyRule }
   | { mode: 'bossRush'; stage: number; seconds: number }
   | { mode: 'grandTour'; stage: number; score: number }

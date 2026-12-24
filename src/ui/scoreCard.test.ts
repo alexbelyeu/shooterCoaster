@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
+import { DAILY_RULES } from '@/levels/dailyRules'
 import { runStars } from '@/levels/scoring'
 import { VIEWBOX } from '@/ui/logoArt'
 import {
@@ -33,6 +34,7 @@ const RUN: ScoreCardRun = {
   bestCombo: 14,
   accuracy: '87%',
   daily: null,
+  rule: null,
   worldRank: null,
 }
 
@@ -66,6 +68,7 @@ describe('score card layout', () => {
   it.each(SIZES)('keeps every item inside the safe margins (%s)', (size) => {
     expectInsideSafe(RUN, size)
     expectInsideSafe({ ...RUN, daily: 'Nov 4, 2026' }, size)
+    for (const { line } of DAILY_RULES) expectInsideSafe({ ...RUN, rule: line }, size)
     expectInsideSafe({ ...RUN, worldRank: 9 }, size)
   })
 

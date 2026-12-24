@@ -6,7 +6,7 @@ const SHARE_PATH = 'go/share'
 
 /** What the share line says: the score card's own run (#375), so the line, the card and the `share` event can't disagree.
  *  `worldRank` is null when the run didn't place (or the online board never answered); `daily` is the Daily Run's date. */
-export type ShareRun = Pick<ScoreCardRun, 'levelName' | 'score' | 'stars' | 'daily' | 'worldRank'>
+export type ShareRun = Pick<ScoreCardRun, 'levelName' | 'score' | 'stars' | 'daily' | 'rule' | 'worldRank'>
 
 export interface SharePayload {
   title: string
@@ -53,9 +53,10 @@ export function rankLabel(rank: number): string {
 const fmt = new Intl.NumberFormat('en-US')
 
 /** A Daily Run says so (#268): its hook is the same ride for everyone that day. A daily never carries a World rank. */
-function shareLine({ levelName, score, stars, daily, worldRank }: ShareRun): string {
+function shareLine({ levelName, score, stars, daily, rule, worldRank }: ShareRun): string {
   const result = `${fmt.format(Math.round(score))} ${starString(stars)}`
   if (daily !== null) return `I scored ${result} on the ${daily} Daily Run (${levelName}) in ShooterCoaster 🎢 — same ride for everyone, beat me:`
+  if (rule !== null) return `I scored ${result} on ${levelName} in ShooterCoaster 🎢 with the house rule: ${rule}. Beat me:`
   if (worldRank !== null) return `I'm ${rankLabel(worldRank)} in the world on ${levelName} — ${result} in ShooterCoaster 🎢 — beat me:`
   return `I scored ${result} on ${levelName} in ShooterCoaster 🎢 — beat me:`
 }
