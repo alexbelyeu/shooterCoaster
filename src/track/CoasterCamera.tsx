@@ -205,7 +205,9 @@ export default function CoasterCamera({
     cam.updateProjectionMatrix()
   }, [size.width, size.height, enabled, fov, near, far])
 
-  useEffect(() => {
+  // Before any frame of the level: from a passive effect it could land frames after the enemies mounted, and level 1's
+  // balloons were then seen, and slipped away, by R3F's placeholder camera (#2527).
+  useLayoutEffect(() => {
     if (cameraRef.current && enabled) set({ camera: cameraRef.current })
   }, [set, enabled])
 

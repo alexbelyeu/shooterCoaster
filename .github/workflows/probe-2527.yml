@@ -1,5 +1,5 @@
-# Diagnostic, this branch only, never merged (#2527): level 1's first 16 s of the pacing step, several times on CI's own
-# runner and Chrome, with every target's position printed per step. At most 2 runners at once (ciPlan.cjs `parallelism`).
+# Diagnostic, this branch only, never merged (#2527): level 1's whole pacing step with the ride camera fix, a different number of held frames per job, on CI's own
+# runner and Chrome, with every probe of the scene printed. At most 2 runners at once (ciPlan.cjs `parallelism`).
 name: probe 2527
 on:
   push:
@@ -14,7 +14,13 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        n: [1, 2, 3, 4, 5, 6]
+        include:
+          - { n: 1, held: 3 }
+          - { n: 2, held: 5 }
+          - { n: 3, held: 3 }
+          - { n: 4, held: 4 }
+          - { n: 5, held: 6 }
+          - { n: 6, held: 8 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,9 +33,8 @@ jobs:
       - name: Probe
         run: |
           lscpu | grep -E 'Model name|^CPU\(s\)|Flags' | cut -c1-900
-          for i in 1 2 3 4; do
-            echo "PROBERUN $i"
-            node e2e/smoke.mjs --levels level1 --steps pacing || true
-          done
+          sed -i "s/const MIN_HELD_FRAMES = 3$/const MIN_HELD_FRAMES = ${{ matrix.held }}/" e2e/settledSteps.mjs
+          grep -n 'const MIN_HELD_FRAMES' e2e/settledSteps.mjs
+          node e2e/smoke.mjs --levels level1 --steps pacing || true
         env:
-          PROBE_UNTIL: '16'
+          PROBE_LUMA: '1'

@@ -3294,6 +3294,10 @@ async function pacingCheck(page, id) {
   pacing.chainLosses = chainLosses(samples)
   pacing.challenge = challengeMetrics(samples, { score, maxScore, ...tally }, pacing.boss)
   pacing.flicker = sceneFlicker(probes)
+  if (process.env.PROBE_LUMA) {
+    console.log(`PROBESPIKES ${JSON.stringify(pacing.flicker)}`)
+    for (const p of probes) console.log(`PROBELUMA ${p.t} ${p.luma}`)
+  }
   const shaders = await programsAfterWarmup(page)
   if (samplingCutShort(samples, end, PACING_STEP)) problems.push(`sampling stopped at ${samples.at(-1).t.toFixed(1)} s of ${end.toFixed(0)} s`)
   const report = { id: 'pacing', level: id, problems, samples: samples.length, heldFrames: stepper.heldFrames, pacing, timeline: pacingTimeline(samples), shaders }
