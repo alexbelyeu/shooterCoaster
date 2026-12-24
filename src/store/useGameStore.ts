@@ -22,6 +22,7 @@ import { COMBO_MILESTONE_EVENT, milestoneReached } from '@/combat/comboMilestone
 import { loadsShowstopper } from '@/combat/showstopper'
 import { comboExpired, comboMultiplier, keptAliveAt, type FrenzyStage } from '@/combat/comboTiers'
 import { eventBus } from '@/core/EventBus'
+import { useSettingsStore } from './useSettingsStore'
 import { startPhaseFor } from './startPhase'
 import { resetLoad } from '@/core/loadProgress'
 import { NO_PICKUP, applyPickup, type PickupWeaponId, type WeaponState } from '@/combat/weapons/weaponTypes'
@@ -632,6 +633,7 @@ export const useGameStore = create<GameState>()(
         }),
       clearLocalData: () => {
         clearGhosts()
+        useSettingsStore.getState().setGunFinish('house')
         set({
           savedScores: {},
           savedMedals: {},

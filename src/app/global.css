@@ -4348,6 +4348,80 @@ span:is(.fair-board-shadow, .fair-board) {
   --prize: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 31'%3E%3Cpath d='M12 3v1.2a2.3 2.3 0 1 1-2.3 2.3' fill='none' stroke='%239a6414' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M12 6.5V16' stroke='%23f6e7c1' stroke-width='.9'/%3E%3Cg stroke='%231b110d' stroke-width='1.1' stroke-linejoin='round' fill='%23e9b53d'%3E%3Cpath d='M4.5 22.5c0-3.6 3.6-6.2 8.4-6.2 3.2 0 5 1.6 7.6 1.2-.6 4.8-3.6 8.2-8.6 8.2H8c-2 0-3.5-1.2-3.5-3.2z'/%3E%3Ccircle cx='7.6' cy='15.4' r='3.4'/%3E%3Cpath d='M4.6 14.6 1.4 15.8l3.4 1z'/%3E%3C/g%3E%3Ccircle cx='7' cy='14.6' r='.8' fill='%231b110d'/%3E%3C/svg%3E");
 }
 
+/* The booth's gun finishes (#2560), beside the shelf: a painted gun each, the locked ones with the stars they take. */
+.gun-finishes {
+  position: relative;
+  outline: none;
+  grid-column: 1 / -1;
+}
+
+.gun-finish-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 4px;
+}
+
+.gun-finish-row > p {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.gun-finish-plate {
+  display: none;
+}
+
+.gun-finish {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 46px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.gun-finish > svg,
+.gun-finish-plate svg {
+  width: 38px;
+  filter: drop-shadow(1px 2px 0 var(--fair-tar));
+}
+
+.gun-finish[aria-checked='true'] {
+  border-color: var(--fair-gilt);
+  background: var(--fair-oxblood-deep);
+}
+
+.gun-finish:focus-visible {
+  outline: 3px solid var(--fair-cream);
+}
+
+.gun-finish:disabled {
+  pointer-events: none;
+}
+
+.gun-finish:disabled > svg {
+  opacity: 0.45;
+}
+
+.gun-finish span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: 600 1.0625rem / 1 'Big Shoulders', sans-serif;
+  color: var(--fair-cream);
+}
+
+.gun-finish span svg {
+  width: 14px;
+  fill: var(--fair-gilt);
+}
+
 /* A won prize swings once on its hook as the screen opens. */
 .prize-hook[data-prize]::after {
   animation: fair-prize-swing 0.6s ease-out both;
@@ -4369,12 +4443,12 @@ span:is(.fair-board-shadow, .fair-board) {
 
 @media (min-width: 960px) and (min-height: 521px) {
   .level-select-header {
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
     gap: 0 1.25rem;
   }
 
   .level-select-ending {
-    grid-column: 5;
+    grid-column: 6;
     grid-row: 1;
   }
 
@@ -4386,10 +4460,37 @@ span:is(.fair-board-shadow, .fair-board) {
   }
 
   .level-select-total {
-    grid-column: 4;
+    grid-column: 5;
   }
 
-  .prize-shelf-line {
+  /* No height to spare here: the row opens over the prize ticket, from a plate with the picked gun on it. */
+  .gun-finishes {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  .gun-finish-plate {
+    display: block;
+    width: 62px;
+  }
+
+  .gun-finish-row {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 360px;
+    padding: 10px 6px;
+    border-radius: 5px;
+    background: var(--fair-oxblood);
+    box-shadow: 6px 8px 0 var(--fair-tar);
+  }
+
+  .gun-finish-plate[aria-expanded='false'] + .gun-finish-row {
+    display: none;
+  }
+
+  .prize-shelf > .prize-shelf-line {
     flex: none;
     width: 6.5em;
     text-align: right;

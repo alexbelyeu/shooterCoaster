@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { GUN_FINISHES } from './gunFinish'
 import { buildWeaponGeometry, createWeaponMaterial } from './weaponModel'
 
 describe('the gun reads in the dark (#2294)', () => {
@@ -26,6 +27,17 @@ describe('the gun reads in the dark (#2294)', () => {
     expect(shader.uniforms).toMatchObject({ uHorizon: { value: horizon } })
     expect(shader.vertexShader).toContain('vFace = aFace;')
     expect(shader.fragmentShader).toContain('outgoingLight = max(outgoingLight,')
+    expect(shader.fragmentShader).toContain('diffuseColor.rgb = mix(diffuseColor.rgb, uMark, mark);')
     material.dispose()
+  })
+
+  it('draws every finish on one program and the same geometry (#2560)', () => {
+    const made = GUN_FINISHES.map((f) => ({ material: createWeaponMaterial(new THREE.Color(), f), geo: buildWeaponGeometry(f) }))
+    expect(new Set(made.map(({ material }) => material.customProgramCacheKey())).size).toBe(1)
+    expect(new Set(made.map(({ geo }) => geo.attributes.position.count)).size).toBe(1)
+    for (const { material, geo } of made) {
+      material.dispose()
+      geo.dispose()
+    }
   })
 })

@@ -2,6 +2,8 @@
 import { setOnlineEndpointOverride } from '@/app/onlineLeaderboard'
 import { type DailyStreak, dailyKey, dailyLevel, dailySeed } from '@/levels/daily'
 import { eventBus } from '@/core/EventBus'
+import type { GunFinish } from '@/combat/gunFinish'
+import { useSettingsStore } from '@/store/useSettingsStore'
 import type { MedalRun } from '@/levels/medals'
 import { medalRun, useGameStore } from '@/store/useGameStore'
 import type { LeaderboardEntry, RunMode, ScoreEntry } from '@/types/game'
@@ -35,6 +37,8 @@ declare module '../e2eHook' {
     /** A level's medal ids in order, and the saved medals to put in the store (and so localStorage). */
     levelMedalIds: (levelId: string) => string[]
     setSavedMedals: (medals: Record<string, string[]>) => void
+    /** Fit a gun finish (#2560), won or not, mid-ride too. */
+    setGunFinish: (id: GunFinish['id']) => void
     /** Board up `n` stand-in worlds past the last on the level select opened next (#1191: its wall at ten worlds); 0 clears them. */
     setExtraWorlds: (n: number) => void
     /** Sends the current level's world medal its set piece's word, as often as it asks, so the run wins it (#2463). */
@@ -85,6 +89,7 @@ export default defineHook({
         for (let i = 0; i < world.feat.count; i++) eventBus.emit('wave:announce', world.feat.word)
       },
       levelMedalIds: (levelId) => loadedMedals().levelMedals(levelId).map((m) => m.id),
+      setGunFinish: (id) => useSettingsStore.getState().setGunFinish(id),
       setSavedMedals: (medals) => useGameStore.setState({ savedMedals: medals }),
       setExtraWorlds: (n) => {
         e2eLevelSelect.extraWorlds = n
