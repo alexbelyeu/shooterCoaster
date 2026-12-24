@@ -1,0 +1,1 @@
+- `e2e/`: `revealWait.mjs` `createRevealWait` decides when the smoke gives up on the results screen: 30 s and 20 frames, whichever is later, or no frame for 40 s (`revealWait.test.ts`, #1203). `revealFrames` is in `results.json` beside `revealMs`.
