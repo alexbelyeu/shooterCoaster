@@ -112,7 +112,7 @@ inside 1280×720 with no sideways scroll, exactly one medal ticket out (#978: th
 locked card does nothing, Enter on an open one plays the launch transition and starts that level);
 the phone run checks its cards fit 390 px and every open card shows its medal ticket.
 An `ending` step (#2464) reopens the campaign's ending from the level select of a save that has seen it (`ending-<page>-<size>.png`): its three pages on a desktop,
-out to the level select on its own, on an upright phone skipped by a tap and by Escape (which must not go on to the title), and the reduced-motion still page; the star count must be the save's.
+out to the level select on its own, on an upright phone skipped by a tap and by Escape (which must not go on to the title), and the reduced-motion still page; the star count must be the save's. Pages are noted by a `MutationObserver` as they come up, so a slow screenshot cannot miss one (#2489).
 A `daily` step (two fresh pages, no `?seed=`) clicks the Daily card: the run must be today's `daily()` level and seed in
 daily mode, a second load must give the same `spawnDigest()`, the results must show the Daily badge, New best, no Next Level and no initials entry (the campaign boards stay empty),
 send the new best once to the stubbed online board with `daily` = today and the last initials and show the day's World board it answers (#854, `data-source="today"`, `daily-results.png`); the second load's

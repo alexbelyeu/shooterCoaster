@@ -21,6 +21,10 @@ import { useDispose } from '../../shared/useDispose'
 
 const seamId = (i: number) => `volcano-seam-${i}`
 
+function unregisterSeams() {
+  for (let i = 0; i < SEAM_COUNT; i++) unregisterCollisionTarget(seamId(i))
+}
+
 /** The seams' glow: a slow hiss of a pulse while whole, white-hot once cracked (HDR, so Bloom takes them). */
 const SEAM = { whole: new THREE.Color(0xff6a1a), cracked: new THREE.Color(0xffe08a), pulse: 0.5, glow: 3.5, crackedGlow: 5 } as const
 /** A seam's slit, world units: long across the dome, thin, a little proud of the crust. */
@@ -30,8 +34,6 @@ const SLIT = { length: 110, width: 18, depth: 10, crackedWidth: 2 } as const
  * erupting volcano keeps; left to blow on its own, all of it smaller.
  */
 const FLOOD = { riseS: 0.3, holdS: 5, fadeS: 6, peak: 1, after: 0.4, timerScale: 0.55 } as const
-/** How far the eruption's fog closes in (`eruption:start`): the cone's far wall stays in it. */
-const ERUPTION_FOG_FAR = 2600
 /** The blow-out's burst (a golem's, scaled up) and a seam's crack (an ember's). */
 const BLOW_STYLE = { ...DEATH_STYLES.lavaGolem, scale: 9, lift: 0 }
 const SMALL_BLOW_STYLE = { ...DEATH_STYLES.lavaGolem, scale: 5, lift: 0 }
@@ -125,7 +127,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
     const blow = (byRider: boolean) => {
       s.age = 0
       s.byRider = byRider
-      for (let i = 0; i < SEAM_COUNT; i++) unregisterCollisionTarget(seamId(i))
+      unregisterSeams()
       getExplosionPool()?.explode(frame.mouth, byRider ? BLOW_STYLE : SMALL_BLOW_STYLE)
       const store = useGameStore.getState()
       sfx().kill(store.combo.count, 'crunch', placeSound(frame.mouth))
@@ -135,7 +137,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
       }
       const uncorked: Uncorked = { byRider, at: foundBlown.current.at }
       eventBus.emit(UNCORKED.event, uncorked)
-      eventBus.emit('eruption:start', ERUPTION_FOG_FAR)
+      eventBus.emit('eruption:start')
     }
     blowRef.current = blow
     openRef.current = () => frame.seams.forEach((p, i) => {
@@ -157,7 +159,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
       })
     })
     return () => {
-      for (let i = 0; i < SEAM_COUNT; i++) unregisterCollisionTarget(seamId(i))
+      unregisterSeams()
       CONE_FLOOD.uFlood.value = 0
     }
   }, [frame, floorT, runId])
@@ -176,7 +178,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
         if (s.lastT >= 0 && s.lastT < floorT) blowRef.current(false)
         else {
           s.age = FLOOD.riseS + FLOOD.holdS + FLOOD.fadeS
-          for (let i = 0; i < SEAM_COUNT; i++) unregisterCollisionTarget(seamId(i))
+          unregisterSeams()
           // Its wave still comes (a jump past the floor meets the waves it passed), with no eruption to see.
           eventBus.emit(UNCORKED.event, foundBlown.current)
         }
