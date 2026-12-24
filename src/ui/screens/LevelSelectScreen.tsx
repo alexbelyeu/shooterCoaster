@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
-import { useGameStore } from '@/store/useGameStore'
+import { ruleKey, useGameStore } from '@/store/useGameStore'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { formatRushTime } from '@/levels/bossRush'
 import type { BiomeType } from '@/types/level'
 import { dailyKey, dailyLevel, msUntilNextUtcDay } from '@/levels/daily'
-import { dailyMode } from '@/levels/dailyRules'
+import { dailyMode, type DailyRule } from '@/levels/dailyRules'
 import { buildDailyCard, type DailyCard } from './dailyCard'
 import { biomeTheme } from '@/ui/theme'
 import { FairBoard, FairMedal, FairStar, FairStars } from '@/ui/Fair'
@@ -16,6 +16,7 @@ import { keepStills } from '@/sw/worldStills'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 import EndingScreen from './EndingScreen'
 import LevelPostcard from './LevelPostcard'
+import { nextRule, slotStep } from './ruleSwitch'
 import { buildPrizeShelf, shelfLine, type PrizeShelf } from './prizeShelf'
 import {
   STARS_PER_LEVEL,
@@ -81,6 +82,7 @@ function LevelWall() {
   const setPhase = useGameStore((s) => s.setPhase)
   const endingSeen = useGameStore((s) => s.endingSeen)
   const savedScores = useGameStore((s) => s.savedScores)
+  const savedRuleScores = useGameStore((s) => s.savedRuleScores)
   const leaderboards = useGameStore((s) => s.leaderboards)
   const savedMedals = useGameStore((s) => s.savedMedals)
   const isLevelUnlocked = useGameStore((s) => s.isLevelUnlocked)
@@ -118,6 +120,8 @@ function LevelWall() {
   const [launching, setLaunching] = useState<string | null>(null)
   /** Cards whose Night Ride toggle is down (#829): their next launch rides at night. */
   const [nightPicks, setNightPicks] = useState<ReadonlySet<string>>(() => new Set())
+  /** The house rule called on a card (#2516), for its next launch: gone once this screen is. */
+  const [rulePicks, setRulePicks] = useState<Readonly<Record<string, DailyRule | undefined>>>({})
   const [focusIndex, setFocusIndex] = useState(() => nextLevelIndex(cards, useGameStore.getState().lastLevel))
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([])
   const [endingAsked, setEndingAsked] = useState(false)
@@ -200,6 +204,11 @@ function LevelWall() {
       deny(i)
       return
     }
+    const rule = rulePicks[card.id]
+    if (rule) {
+      launch(card.id, () => startRun(card.id, { mode: { mode: 'campaign', rule } }))
+      return
+    }
     const variant = card.nightRide && nightPicks.has(card.id) ? 'night' : 'day'
     launch(card.id, () => startRun(card.id, { variant }))
   }
@@ -209,14 +218,17 @@ function LevelWall() {
     if (!prefersReducedMotion()) cardRefs.current[i]?.animate(DENIED_SHAKE, { duration: 280, easing: 'ease-out' })
   }
 
-  function toggleNight(id: string) {
+  /** A card rides under one thing at a time: the Night Ride switch and a called rule each take the other off. */
+  function pick(id: string, night: boolean, rule?: DailyRule) {
     if (launching) return
     sfx().ui('select')
     setNightPicks((picks) => {
       const next = new Set(picks)
-      if (!next.delete(id)) next.add(id)
+      if (night) next.add(id)
+      else next.delete(id)
       return next
     })
+    setRulePicks((picks) => ({ ...picks, [id]: rule }))
   }
 
   function onGridKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -227,6 +239,15 @@ function LevelWall() {
     }
     if (!isNavKey(e.key) || launching) return
     e.preventDefault()
+    if (endingSeen && e.target instanceof Element) {
+      const slot = [...(e.target.closest('.level-slot')?.querySelectorAll('button') ?? [])]
+      const step = slot[slotStep(slot.findIndex((el) => el === e.target), slot.length, e.key)]
+      if (step) {
+        sfx().ui('select')
+        step.focus()
+        return
+      }
+    }
     const rects = cardRefs.current.map((el) => {
       const r = el?.getBoundingClientRect()
       return { x: r?.left ?? 0, y: r?.top ?? 0, width: r?.width ?? 0, height: r?.height ?? 0 }
@@ -267,13 +288,18 @@ function LevelWall() {
 
       <div className="level-grid" role="group" aria-label="Levels" onKeyDown={onGridKeyDown}>
         {cards.map((card, i) => {
-          const night = card.nightRide && nightPicks.has(card.id)
-          const description = (night && card.nightDescription) || card.description
+          const ruleOpen = endingSeen && card.unlocked && savedScores[card.id] !== undefined
+          const rule = ruleOpen ? rulePicks[card.id] : undefined
+          const night = rule ? rule.variant === 'night' : card.nightRide && nightPicks.has(card.id)
+          const description = rule ? `House rule: ${rule.line}` : (night && card.nightDescription) || card.description
+          const best = rule ? (savedRuleScores[ruleKey(card.id, rule)]?.score ?? 0) : card.bestScore
+          const initials = rule ? null : card.bestInitials
           const opens = card.unlockedBy ? `Opens with a star on ${card.unlockedBy}` : 'Not open yet'
           const classes = ['level-card']
           if (!card.unlocked) classes.push('locked')
           if (launching === card.id) classes.push('is-selected')
           if (night) classes.push('is-night')
+          if (rule) classes.push('has-rule')
           const board = (
             <button
               key={card.id}
@@ -289,7 +315,7 @@ function LevelWall() {
               aria-disabled={!card.unlocked}
               aria-label={
                 card.unlocked
-                  ? `${card.name}${night ? ', Night Ride' : ''}. ${description}. ${card.stars} of ${STARS_PER_LEVEL} stars${card.bestScore > 0 ? `, best ${card.bestScore}${card.bestInitials ? ` by ${card.bestInitials}` : ''}` : ''}, ${medalsLine(card.medals)}`
+                  ? `${card.name}${night ? ', Night Ride' : ''}. ${description}. ${card.stars} of ${STARS_PER_LEVEL} stars${best > 0 ? `, best ${best}${initials ? ` by ${initials}` : ''}` : ''}, ${medalsLine(card.medals)}`
                   : `${card.name}. ${card.description}. ${opens}`
               }
               onFocus={() => setFocusIndex(i)}
@@ -310,9 +336,9 @@ function LevelWall() {
                     <span className="level-card-meta">
                       <FairStars earned={card.stars} label={`${card.stars} of ${STARS_PER_LEVEL} stars`} />
                       <span className="level-card-best">
-                        {card.bestScore > 0 ? `Best ${fmt.format(card.bestScore)}` : 'Not ridden yet'}
-                        {card.bestScore > 0 && card.bestInitials && (
-                          <span className="level-card-initials">{card.bestInitials}</span>
+                        {best > 0 ? `Best ${fmt.format(best)}` : rule ? 'No best under it yet' : 'Not ridden yet'}
+                        {best > 0 && initials && (
+                          <span className="level-card-initials">{initials}</span>
                         )}
                       </span>
                       <span className="level-medals" aria-hidden="true">
@@ -336,24 +362,40 @@ function LevelWall() {
               )}
             </button>
           )
-          if (!card.nightRide) return board
+          if (!card.nightRide && !ruleOpen) return board
           // The Night Ride's sun/moon switch (#1057) sits on the board's top corner, beside the button: a button can't hold another.
           return (
             <div key={card.id} className="level-slot">
               {board}
-              <button
-                type="button"
-                role="switch"
-                className="level-night"
-                aria-checked={night}
-                aria-label="Night Ride"
-                title={night ? 'Night Ride on' : 'Night Ride off'}
-                data-night={card.id}
-                disabled={!!launching}
-                onClick={() => toggleNight(card.id)}
-              >
-                <SunMoon />
-              </button>
+              {ruleOpen && (
+                <button
+                  type="button"
+                  className="level-rule"
+                  aria-label={`House rule on ${card.name}: ${rule?.line ?? 'none'}`}
+                  title={rule ? `House rule: ${rule.line}` : 'Call a house rule'}
+                  data-rule={rule?.id ?? 'none'}
+                  disabled={!!launching}
+                  onFocus={() => setFocusIndex(i)}
+                  onClick={() => pick(card.id, false, nextRule(card.id, rule))}
+                >
+                  <span>Rule</span>
+                </button>
+              )}
+              {card.nightRide && (
+                <button
+                  type="button"
+                  role="switch"
+                  className="level-night"
+                  aria-checked={night}
+                  aria-label="Night Ride"
+                  title={night ? 'Night Ride on' : 'Night Ride off'}
+                  data-night={card.id}
+                  disabled={!!launching}
+                  onClick={() => pick(card.id, !night)}
+                >
+                  <SunMoon />
+                </button>
+              )}
             </div>
           )
         })}

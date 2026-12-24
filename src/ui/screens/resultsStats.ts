@@ -1,4 +1,5 @@
 /** Pure numbers and lines behind the results board (no React / DOM, unit-tested). */
+import type { RunMode } from '@/types/game'
 import type { SfxEngine } from '@/audio/sfx'
 import { milestoneAt } from '@/combat/comboMilestones'
 import { starPrize, type PrizeKind } from './prizeShelf'
@@ -40,20 +41,26 @@ export interface RunMoment {
 
 /**
  * The run's one lead moment (#2250) against the progress saved before it: the world's first 3★, then its first star, then
- * a new best. A first run has no best to beat, and a Daily Run wins no campaign star.
+ * a new best. A first run has no best to beat, and a run `apart` from the campaign (a Daily Run, a called house rule) wins no star of it.
  */
 export function runMoment(
-  run: { score: number; stars: number; previousBest: number; previousStars: number; daily: boolean },
+  run: { score: number; stars: number; previousBest: number; previousStars: number; apart: boolean },
   format: (n: number) => string,
 ): RunMoment | null {
-  const { score, stars, previousBest, previousStars, daily } = run
-  if (!daily && stars >= 3 && previousStars < 3)
+  const { score, stars, previousBest, previousStars, apart } = run
+  if (!apart && stars >= 3 && previousStars < 3)
     return { kind: 'firstThree', title: 'Plush won!', line: 'First three stars here', cue: 'bossDefeat', prize: starPrize(3) }
-  if (!daily && stars >= 1 && previousStars < 1)
+  if (!apart && stars >= 1 && previousStars < 1)
     return { kind: 'firstStar', title: 'Pennant won!', line: 'Your first star here', cue: 'pickup', prize: starPrize(1) }
   if (previousBest > 0 && isNewRecord(score, previousBest))
     return { kind: 'newBest', title: 'New best!', line: `${format(Math.round(score - previousBest))} over your old one`, cue: 'pickup' }
   return null
+}
+
+/** Where a finished run may be written beside its mode's own best: the level's local ghost (a new best's alone) and board, and the world board. */
+export function runWrites(mode: RunMode, record: boolean): { ghost: boolean; board: boolean; world: boolean } {
+  const campaign = mode.mode === 'campaign' && !mode.rule
+  return { ghost: campaign && record, board: campaign, world: campaign || mode.mode === 'daily' }
 }
 
 export interface RunLineInput {
