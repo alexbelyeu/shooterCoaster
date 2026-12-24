@@ -5,8 +5,12 @@ import type { Vec3Like } from './cameraRig.hot'
 /** The steepest the held view pitches (degrees): short of vertical, where a world-up view has no heading. */
 export const COMFORT_MAX_PITCH_DEG = 60
 
-/** Below this horizontal share the look is near vertical and the heading holds; from `HEADING_FULL` it follows the look. */
-const HEADING_HOLD = 0.05
+/**
+ * Below this horizontal share the look is near vertical and the heading holds; from `HEADING_FULL` it follows the look. A loop
+ * that lets the car out to one side leans that much at the vertical (level 1's: 0.09), and a heading that follows the lean
+ * swings round and comes out backwards (#2557).
+ */
+const HEADING_HOLD = 0.12
 const HEADING_FULL = 0.3
 
 const DEG = Math.PI / 180

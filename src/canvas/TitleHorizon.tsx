@@ -2,7 +2,6 @@
 import { useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { type FlatWriter, HORIZON_FOG, SUN_DIR, buildHillGrid, buildTitleHorizon } from './titleHorizon'
 
 const LIGHT_PX = 4
@@ -70,13 +69,17 @@ const lightFragment = /* glsl */ `
 `
 
 function flatGeometry(w: FlatWriter): THREE.BufferGeometry {
-  const g = geometryOf({ position: w.positions, color: w.colors })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(w.positions, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(w.colors, 3))
   g.computeBoundingSphere()
   return g
 }
 
 function lightsGeometry(writers: FlatWriter[]): THREE.BufferGeometry {
-  const g = geometryOf({ position: writers.flatMap((w) => w.lights), color: writers.flatMap((w) => w.lightColors) })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(writers.flatMap((w) => w.lights), 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(writers.flatMap((w) => w.lightColors), 3))
   g.computeBoundingSphere()
   return g
 }

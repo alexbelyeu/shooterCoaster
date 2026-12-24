@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
 import type { DarkSectionSpec } from '@/types/level'
@@ -120,14 +119,14 @@ const BACKLIT = [1, 1, 1, 1]
 
 /** Flat-faceted triangles with a colour and an `aEmissive` glow per vertex. */
 function facetBuffer() {
-  const position: number[] = []
-  const color: number[] = []
-  const aEmissive: number[] = []
+  const positions: number[] = []
+  const colours: number[] = []
+  const emissive: number[] = []
   const tri = (corners: readonly Vec3[], colour: THREE.Color, glow: THREE.Color, e: readonly number[]) =>
     corners.forEach((p, k) => {
-      position.push(p.x, p.y, p.z)
-      color.push(colour.r, colour.g, colour.b)
-      aEmissive.push(glow.r * e[k], glow.g * e[k], glow.b * e[k])
+      positions.push(p.x, p.y, p.z)
+      colours.push(colour.r, colour.g, colour.b)
+      emissive.push(glow.r * e[k], glow.g * e[k], glow.b * e[k])
     })
   return {
     quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, colour: THREE.Color, glow = VEIN, e = UNLIT) {
@@ -135,7 +134,10 @@ function facetBuffer() {
       tri([a, c, d], colour, glow, [e[0], e[2], e[3]])
     },
     build() {
-      const geometry = geometryOf({ position, color, aEmissive })
+      const geometry = new THREE.BufferGeometry()
+        .setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+        .setAttribute('color', new THREE.Float32BufferAttribute(colours, 3))
+        .setAttribute('aEmissive', new THREE.Float32BufferAttribute(emissive, 3))
       geometry.computeVertexNormals()
       return geometry
     },

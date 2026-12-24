@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { geometryOf, mergePainted, painted, type Paint } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, pose, type Paint } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
 
@@ -35,7 +35,7 @@ function stoneMossed(top: number, seed: number): Paint {
 }
 
 function box(w: number, h: number, d: number, at: [number, number, number], paint: Paint, yaw = 0): THREE.BufferGeometry {
-  return painted(new THREE.BoxGeometry(w, h, d), paint, at, [0, yaw, 0])
+  return paintedAt(new THREE.BoxGeometry(w, h, d), paint, pose(at, [0, yaw, 0]))
 }
 
 export function buildTempleGeometry(): THREE.BufferGeometry {
@@ -75,8 +75,8 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
   const slope = Math.atan2(topY, zFoot - zTop)
   const run = Math.hypot(topY, zFoot - zTop)
   for (const side of [-1, 1]) {
-    parts.push(painted(new THREE.BoxGeometry(16, 22, run), STONE[3],
-      [side * (STAIR_HALF_WIDTH + 8), topY / 2 + 8, (zFoot + zTop) / 2], [slope, 0, 0]))
+    parts.push(paintedAt(new THREE.BoxGeometry(16, 22, run), STONE[3],
+      pose([side * (STAIR_HALF_WIDTH + 8), topY / 2 + 8, (zFoot + zTop) / 2], [slope, 0, 0])))
   }
 
   // The shrine on top: walls, a dark doorway facing the stair, a stepped roof and its comb
@@ -210,5 +210,7 @@ export function passageLinerGeometry(torches: readonly number[]): THREE.BufferGe
       }
     }
   }
-  return geometryOf({ position, color })
+  return new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+    .setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
 }

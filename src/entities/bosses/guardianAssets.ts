@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedPolygon, pose } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, paintedAt, paintedPolygon, pose } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
 import type { Warmable } from '@/entities/enemies/warmable'
 import { GUARDIAN_BODY } from './bossBodies'
@@ -23,6 +23,7 @@ const GOLD_HOT = '#fff0a8'
 
 const _a = new THREE.Vector3()
 const _b = new THREE.Vector3()
+const _c = new THREE.Vector3()
 const _col = new THREE.Color()
 
 /**
@@ -30,20 +31,30 @@ const _col = new THREE.Color()
  * up, else one of `shades` hashed by position, so a block cut into courses reads as laid masonry.
  */
 function stone(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, shades: readonly string[] = STONE, shadow?: string): THREE.BufferGeometry {
-  const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(matrix)
+  const g = geo.index ? geo.toNonIndexed() : geo
   if (g !== geo) geo.dispose()
+  g.deleteAttribute('uv')
+  g.applyMatrix4(matrix)
   g.computeVertexNormals()
-  const { position, normal } = g.attributes
-  let corner = 0
-  return painted(g, () => {
-    // The ends of the diagonal its two triangles share: their middle is the quad's
-    const quad = corner - (corner % 6)
-    _a.fromBufferAttribute(position, quad + 1).add(_b.fromBufferAttribute(position, quad + 2)).divideScalar(2)
-    const up = normal.getY(corner)
-    corner += 3
-    const tones = up > 0.55 ? MOSS : shades
-    return shadow && Math.abs(up) > 0.55 ? shadow : tones[Math.abs(Math.floor(_a.x * 0.031 + _a.y * 0.017 + _a.z * 0.023)) % tones.length]
-  })
+  const pos = g.attributes.position
+  const colors = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i += 6) {
+    const n = Math.min(6, pos.count - i)
+    _a.set(0, 0, 0)
+    for (let k = 0; k < n; k++) _a.add(_b.fromBufferAttribute(pos, i + k))
+    _a.divideScalar(n)
+    const hash = Math.abs(Math.floor(_a.x * 0.031 + _a.y * 0.017 + _a.z * 0.023))
+    for (let t = i; t < i + n; t += 3) {
+      _a.fromBufferAttribute(pos, t)
+      _b.fromBufferAttribute(pos, t + 1)
+      _c.fromBufferAttribute(pos, t + 2)
+      const up = _b.sub(_a).cross(_c.sub(_a)).normalize().y
+      _col.set(shadow && Math.abs(up) > 0.55 ? shadow : up > 0.55 ? MOSS[hash % MOSS.length] : shades[hash % shades.length])
+      for (let k = 0; k < 3; k++) _col.toArray(colors, (t + k) * 3)
+    }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  return g
 }
 
 type V3 = [number, number, number]
@@ -57,11 +68,14 @@ const courses = (length: number) => Math.max(1, Math.round(length / COURSE))
 const block = (size: V3, at: V3, rotation: V3 = [0, 0, 0], shades?: readonly string[], shadow?: string) =>
   stone(new THREE.BoxGeometry(size[0], size[1], size[2], courses(size[0]), courses(size[1]), courses(size[2])), pose(at, rotation), shades, shadow)
 
+const flat = (geo: THREE.BufferGeometry, color: THREE.ColorRepresentation, at: V3, rotation: V3 = [0, 0, 0], scale: V3 = [1, 1, 1]) =>
+  paintedAt(geo, color, pose(at, rotation, scale))
+
 /** A vine hanging `length` from `at`, swaying out at its foot. */
 const vine = (at: V3, length: number, lean: number) =>
-  painted(new THREE.CylinderGeometry(6, 9, length, 5).translate(0, -length / 2, 0), VINE, at, [lean, 0, lean * 0.5])
+  flat(new THREE.CylinderGeometry(6, 9, length, 5).translate(0, -length / 2, 0), VINE, at, [lean, 0, lean * 0.5])
 
-const mossClump = (at: V3, r: number) => painted(new THREE.IcosahedronGeometry(), MOSS[2], at, [0, at[0], 0], [r, r * 0.35, r])
+const mossClump = (at: V3, r: number) => flat(new THREE.IcosahedronGeometry(), MOSS[2], at, [0, at[0], 0], [r, r * 0.35, r])
 
 const S = GUARDIAN_BODY.shoulder
 const SIDES = [1, -1] as const
@@ -89,9 +103,9 @@ export const GUARDIAN_BODY_GEO = mergePainted([
   block([360, 52, 56], [0, 575, 214]),
   block([84, 110, 60], [0, 510, 214]),
   ...SIDES.flatMap((side) => [
-    painted(new THREE.BoxGeometry(120, 62, 20), SHADOW, [side * GUARDIAN_BODY.eye[0], GUARDIAN_BODY.eye[1], 186]),
+    flat(new THREE.BoxGeometry(120, 62, 20), SHADOW, [side * GUARDIAN_BODY.eye[0], GUARDIAN_BODY.eye[1], 186]),
     stone(new THREE.CylinderGeometry(75, 75, 34, 10).rotateX(Math.PI / 2), pose([side * 195, 520, 60])),
-    painted(new THREE.CylinderGeometry(32, 32, 36, 8).rotateX(Math.PI / 2), SHADOW, [side * 195, 520, 62]),
+    flat(new THREE.CylinderGeometry(32, 32, 36, 8).rotateX(Math.PI / 2), SHADOW, [side * 195, 520, 62]),
     block([60, 160, 220], [side * 175, 520, 20]),
   ]),
   // Its crown: two stepped tiers like the temple's, carved slabs fanned on top.
@@ -105,7 +119,7 @@ export const GUARDIAN_BODY_GEO = mergePainted([
 ])
 
 /** The mouth's dark hollow over the jaw, while it stands. */
-export const GUARDIAN_MOUTH_GEO = mergePainted([painted(new THREE.BoxGeometry(250, 36, 40), SHADOW, [0, 440, 168])])
+export const GUARDIAN_MOUTH_GEO = mergePainted([flat(new THREE.BoxGeometry(250, 36, 40), SHADOW, [0, 440, 168])])
 
 const T = GUARDIAN_THROAT
 
@@ -164,7 +178,7 @@ export const GUARDIAN_THROAT_GEO = mergePainted([
   ...lipBand(0, M.lip, M.depth),
   ...lipBand(-M.bead, 11, M.depth + 12, TEMPLE_STONE),
   ...SIDES.flatMap((side) => [
-    ...FANGS.map(([x, length], k) => painted(
+    ...FANGS.map(([x, length], k) => flat(
       new THREE.CylinderGeometry(5 + length / 5, 2, length, 5).translate(0, -length / 2, 0), TOOTH,
       [side * x, M.cy + (k % 2 ? -1 : 1) * (mawHalfHeight(x) + 6), LIP_FRONT - 22], [k % 2 ? Math.PI : 0, 0, 0],
     )),
@@ -173,7 +187,7 @@ export const GUARDIAN_THROAT_GEO = mergePainted([
     vine([side * 132, LIP_TOP - 8, LIP_FRONT + 4], 46, side * 0.06),
   ]),
   // Jagged cracks across its lips' faces, up the upper one and down the lower in turn.
-  ...[-150, -104, -36, 40, 96, 150].flatMap((x, k) => [0, 1, 2].map((j) => painted(
+  ...[-150, -104, -36, 40, 96, 150].flatMap((x, k) => [0, 1, 2].map((j) => flat(
     new THREE.BoxGeometry(3.5, 13, 1.5), SHADOW,
     [x + (j % 2 ? 2 : -2), M.cy + (k % 2 ? -1 : 1) * (mawHalfHeight(x) + 7 + j * 10), LIP_FRONT + 0.8], [0, 0, j % 2 ? 0.4 : -0.4],
   ))),
@@ -184,10 +198,10 @@ export const GUARDIAN_THROAT_GEO = mergePainted([
   ...[0, 1, 2, 3, 4, 5].flatMap((j) => {
     const z = T.heartZ + 12 + j * 20
     return [
-      painted(new THREE.BoxGeometry(2 * T.halfWidth, 4, 7), heartLit(z, 0.3), [0, T.roofY - 2, z]),
+      flat(new THREE.BoxGeometry(2 * T.halfWidth, 4, 7), heartLit(z, 0.3), [0, T.roofY - 2, z]),
       ...SIDES.flatMap((side) => [
-        painted(new THREE.BoxGeometry(4, T.roofY - T.floorY, 7), heartLit(z, 0.3), [side * (T.halfWidth - 2), GULLET_Y, z]),
-        ...[-11, 0, 11].map((y) => painted(
+        flat(new THREE.BoxGeometry(4, T.roofY - T.floorY, 7), heartLit(z, 0.3), [side * (T.halfWidth - 2), GULLET_Y, z]),
+        ...[-11, 0, 11].map((y) => flat(
           new THREE.BoxGeometry(1, 1.5, 21), heartLit(z, 3), [side * (T.halfWidth - 4), GULLET_Y + y + (j % 2 ? 3 : -3), z + 10], [j % 2 ? 0.3 : -0.3, 0, 0],
         )),
       ]),
@@ -198,8 +212,8 @@ export const GUARDIAN_THROAT_GEO = mergePainted([
 /** About its hinge at the back of the mouth (`GUARDIAN_JAW_AT`); +x rotation grinds it open. */
 export const GUARDIAN_JAW_GEO = mergePainted([
   block([290, 90, 230], [0, -45, 115]),
-  painted(new THREE.BoxGeometry(240, 16, 170), SHADOW, [0, 2, 125]),
-  ...[-2, -1, 0, 1, 2].map((k) => painted(new THREE.BoxGeometry(30, 26, 22), TOOTH, [k * 48, 8, 214])),
+  flat(new THREE.BoxGeometry(240, 16, 170), SHADOW, [0, 2, 125]),
+  ...[-2, -1, 0, 1, 2].map((k) => flat(new THREE.BoxGeometry(30, 26, 22), TOOTH, [k * 48, 8, 214])),
 ])
 
 export const GUARDIAN_JAW_AT: V3 = [0, 455, -40]
@@ -213,9 +227,9 @@ export const GUARDIAN_ARM_GEO = mergePainted([
 
 /** A glyph burning gold: a sun disc in a ring, four rays; its face is +z from its weak point. */
 export const GUARDIAN_GLYPH_OPEN_GEO = mergePainted([
-  painted(new THREE.CylinderGeometry(40, 44, 18, 12).rotateX(Math.PI / 2), GOLD_HOT, [0, 0, 12]),
-  painted(new THREE.TorusGeometry(56, 9, 4, 14), GOLD, [0, 0, 10]),
-  ...[0, 1, 2, 3].map((k) => painted(new THREE.BoxGeometry(18, 34, 14).translate(0, 76, 8), GOLD, [0, 0, 0], [0, 0, (k + 0.5) * Math.PI / 2])),
+  flat(new THREE.CylinderGeometry(40, 44, 18, 12).rotateX(Math.PI / 2), GOLD_HOT, [0, 0, 12]),
+  flat(new THREE.TorusGeometry(56, 9, 4, 14), GOLD, [0, 0, 10]),
+  ...[0, 1, 2, 3].map((k) => flat(new THREE.BoxGeometry(18, 34, 14).translate(0, 76, 8), GOLD, [0, 0, 0], [0, 0, (k + 0.5) * Math.PI / 2])),
 ])
 
 /** A shut glyph: a stone plate over it. */

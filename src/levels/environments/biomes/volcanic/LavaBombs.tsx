@@ -14,7 +14,7 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { airburstBonus } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
-import { recordAirburst, recordDrakeCatch } from '@/testing/e2eState'
+import { isE2E, runTally } from '@/testing/e2eState'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProfile } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
@@ -185,7 +185,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
     const burst = (b: Bomb) => {
       if (!b.live) return false
       const dropped = b.stage === 'dropped'
-      if (b.stage !== 'thrown') recordDrakeCatch(dropped ? 'dropped' : 'shot in the claws')
+      if (isE2E && b.stage !== 'thrown') runTally.drakeCatches.push(dropped ? 'dropped' : 'shot in the claws')
       drop(b)
       // Every enemy in the blast is hit as a shot would hit it (scored, `enemy:hit`), with no shot to count for accuracy.
       // Walked backwards: each kill unregisters its target. Boss parts and a boss's projectiles are never in it.
@@ -204,7 +204,10 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       getExplosionPool()?.explode(b.pos, LAVA_BOMB_AIRBURST_DEATH_STYLE)
       sfx().fireworkPop()
       sfx().kill(1, 'crunch', placeSound(b.pos))
-      recordAirburst(kills, bonus * store.combo.multiplier)
+      if (isE2E) {
+        runTally.airbursts.push(kills)
+        runTally.scoreBy.airbursts = (runTally.scoreBy.airbursts ?? 0) + bonus * store.combo.multiplier
+      }
       return true
     }
 
@@ -264,7 +267,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       b.drake = best
       b.from.copy(best.pos)
       b.claimS = s
-      recordDrakeCatch('sent')
+      if (isE2E) runTally.drakeCatches.push('sent')
     }
 
     /** At the top of the climb, the drake has it: its pass to beside the track ahead, and the fling's landing, short of the rails. */
@@ -278,7 +281,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       const start = flingStart(track, distance, landing)
       b.end.set(start.x, start.y, start.z)
       b.vel.set(0, 0, 0)
-      recordDrakeCatch('caught')
+      if (isE2E) runTally.drakeCatches.push('caught')
     }
 
     const launch = (levelTime: number, caught: boolean) => {
@@ -319,7 +322,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       eventBus.emit(CAMERA_TRAUMA_EVENT, DRAKE_CATCH.flingTrauma, LANDING_TRAUMA_MS)
       breakCombo()
       sfx().kill(1, 'crunch', placeSound(b.to))
-      recordDrakeCatch('flung')
+      if (isE2E) runTally.drakeCatches.push('flung')
     }
 
     /** The pass is over: the bomb goes in at the rails, the drake on along its pass and up, out of the fight. */

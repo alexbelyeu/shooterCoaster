@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import { sceneSeconds } from '@/testing/e2eState'
-import { flipWinding, mergePainted, painted } from './shared/paintedParts'
+import { flipWinding, mergePainted, paintedAt, pose } from './shared/paintedParts'
 import { useDispose } from './shared/useDispose'
 
 type Vec3 = [number, number, number]
@@ -56,7 +56,7 @@ export function buildFortress() {
   const alpha: number[] = []
   const parts: THREE.BufferGeometry[] = []
   const pieces = fortressPieces().map(([shape, [colour, opacity, bothSides], at, rotation, scale]) => {
-    const near = painted(shape, colour, at, rotation, scale)
+    const near = paintedAt(shape, colour, pose(at, rotation, scale))
     const from = alpha.length
     for (const side of bothSides ? [flipWinding(near.clone()), near] : [near]) {
       parts.push(side)

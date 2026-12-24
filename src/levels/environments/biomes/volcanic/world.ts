@@ -12,7 +12,6 @@ import { DRAKE_ROAR_WARMUP } from '@/entities/enemies/drakeRoar'
 import { TITAN_WARMUP } from '@/entities/bosses/titanAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
-import { nightSight } from './nightSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/volcanic'
 
@@ -20,7 +19,6 @@ import { showstopper } from '@/effects/worldDeathStyles/volcanic'
 export const world: World = {
   showstopper,
   gun,
-  nightSight,
   biome: volcanic,
   enemies: { emberWisp: EmberWisp, lavaGolem: LavaGolem, fireImp: FireImp, infernalDrake: InfernalDrake },
   bosses: { magmaTitan: MagmaTitan },

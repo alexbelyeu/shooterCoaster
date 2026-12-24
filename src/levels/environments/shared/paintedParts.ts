@@ -11,15 +11,14 @@ const _p = new THREE.Vector3()
 const _s = new THREE.Vector3(1, 1, 1)
 const _c = new THREE.Color()
 
-/** Non-indexed copy of `geo` (which is disposed), painted, scaled, rotated then moved. */
+/** Non-indexed copy of `geo` (which is disposed), painted, rotated then moved. */
 export function painted(
   geo: THREE.BufferGeometry,
-  color: Paint,
+  color: THREE.ColorRepresentation,
   position: [number, number, number] = [0, 0, 0],
-  rotation?: [number, number, number],
-  scale?: [number, number, number],
+  rotation: [number, number, number] = [0, 0, 0],
 ): THREE.BufferGeometry {
-  return paintedAt(geo, color, pose(position, rotation, scale, _m))
+  return paintedAt(geo, color, pose(position, rotation, undefined, _m))
 }
 
 /** One colour, or one per triangle picked by its centroid in the part's own frame (before the matrix). */
@@ -85,16 +84,10 @@ export function flipWinding(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g
 }
 
-/** A geometry of `attributes`' values, vertex after vertex: three to a vertex, or as many as `sizes` says. */
-export function geometryOf(attributes: Record<string, ArrayLike<number>>, sizes: Record<string, number> = {}): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry()
-  for (const [name, values] of Object.entries(attributes)) g.setAttribute(name, new THREE.Float32BufferAttribute(values, sizes[name] ?? 3))
-  return g
-}
-
 /** Flat polygon from triangle corners [x, y, z, ...]. */
 export function paintedPolygon(corners: number[], color: THREE.ColorRepresentation): THREE.BufferGeometry {
-  const g = geometryOf({ position: corners })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3))
   g.computeVertexNormals()
   return painted(g, color)
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { flipWinding, geometryOf, mergePainted, painted, paintedAt, paintedPolygon, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { bent, darkUnder, grin, recolor } from './enemyPaint'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
@@ -45,7 +45,7 @@ export const EMBER_WISP_RIBBON_ROOT: Vec3 = [0, 3.2, -1]
 export const EMBER_WISP_CORE_GEO = mergePainted([
   recolor(
     // The tip curls back, so the teardrop reads as a flame leaning into its drift.
-    painted(bent(new THREE.LatheGeometry(WISP_TEARDROP, 8), (h) => [0, -0.05 * Math.max(0, h - 3) ** 2]), '#ffffff', [0, 0, 0]),
+    paintedAt(bent(new THREE.LatheGeometry(WISP_TEARDROP, 8), (h) => [0, -0.05 * Math.max(0, h - 3) ** 2]), '#ffffff', pose([0, 0, 0])),
     (_x, y, z, c) => c.setRGB(THREE.MathUtils.clamp(0.95 - (y + 3.2) / 8 + z * 0.04, 0, 1), 1, 0),
   ),
   ...[-1, 1].map((s) => painted(new THREE.SphereGeometry(0.5, 4, 2), '#000000', [s * 1.05, 0.4, 2.62], [0, s * 0.35, 0])),
@@ -106,7 +106,11 @@ function ribbon(width: number, yaw: number, roll: number): THREE.BufferGeometry 
     at(t0, -1); at(t0, 1); at(t1, 1)
     at(t0, -1); at(t1, 1); at(t1, -1)
   }
-  return geometryOf({ position: positions, color: colors, aRibbon: along }, { aRibbon: 1 }).applyMatrix4(pose([0, 0, 0], [0, yaw, roll]))
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  g.setAttribute('aRibbon', new THREE.Float32BufferAttribute(along, 1))
+  return g.applyMatrix4(pose([0, 0, 0], [0, yaw, roll]))
 }
 
 /** Three ribbons from `EMBER_WISP_RIBBON_ROOT` (their origin): one straight back, two fanned out. */
@@ -163,16 +167,16 @@ const IMP_PEAR = [
 /** A horn curving out to `side` and back, base at its origin, bone fading to charcoal at the tip. */
 function impHorn(side: 1 | -1): THREE.BufferGeometry {
   const g = bent(new THREE.ConeGeometry(0.55, 3, 5, 3).translate(0, 1.5, 0), (h) => [side * 0.2 * h * h, -0.12 * h * h])
-  return recolor(painted(g, IMP_BONE, [side * 1.25, 7.8, 0.1], [0.25, 0, side * -0.45]), (_x, y, _z, c) =>
+  return recolor(paintedAt(g, IMP_BONE, pose([side * 1.25, 7.8, 0.1], [0.25, 0, side * -0.45])), (_x, y, _z, c) =>
     c.lerp(HORN_TIP, THREE.MathUtils.smoothstep(y, 8.6, 10.4)))
 }
 
 export const FIRE_IMP_BODY_GEO = darkUnder(sunShaded(mergePainted([
-  painted(new THREE.LatheGeometry(IMP_PEAR, 8), IMP_ORANGE, [0, 0, 0]),
-  painted(new THREE.SphereGeometry(2.3, 8, 5), IMP_ORANGE, [0, 6.4, 0.35], [0, 0, 0], [1.12, 0.95, 1]),
-  ...[-1, 1].map((s) => painted(new THREE.IcosahedronGeometry(1, 0), IMP_DARK, [s * 1.1, 0.4, 0.5], [0, 0, 0], [0.8, 0.45, 1.1])),
+  paintedAt(new THREE.LatheGeometry(IMP_PEAR, 8), IMP_ORANGE, pose([0, 0, 0])),
+  paintedAt(new THREE.SphereGeometry(2.3, 8, 5), IMP_ORANGE, pose([0, 6.4, 0.35], [0, 0, 0], [1.12, 0.95, 1])),
+  ...[-1, 1].map((s) => paintedAt(new THREE.IcosahedronGeometry(1, 0), IMP_DARK, pose([s * 1.1, 0.4, 0.5], [0, 0, 0], [0.8, 0.45, 1.1]))),
   // A wide grin, its corners bent up, and two fangs.
-  painted(grin(new THREE.SphereGeometry(1, 8, 3)), IMP_MOUTH, [0, 5.75, 2.25], [0, 0, 0], [1.6, 0.42, 0.5]),
+  paintedAt(grin(new THREE.SphereGeometry(1, 8, 3)), IMP_MOUTH, pose([0, 5.75, 2.25], [0, 0, 0], [1.6, 0.42, 0.5])),
   ...[-1, 1].map((s) => painted(new THREE.ConeGeometry(0.22, 0.65, 4), IMP_FANG, [s * 0.6, 5.72, 2.62], [Math.PI, 0, 0])),
   // Angry brows, inner ends low.
   ...[-1, 1].map((s) => painted(new THREE.BoxGeometry(1.2, 0.32, 0.5), IMP_DARK, [s * 0.75, 7.35, 2.2], [0.2, 0, s * 0.38])),
@@ -181,24 +185,24 @@ export const FIRE_IMP_BODY_GEO = darkUnder(sunShaded(mergePainted([
 
 /** Yellow eyes with slit pupils; unlit, so they read in the dark. */
 export const FIRE_IMP_EYES_GEO = mergePainted([-1, 1].flatMap((s) => [
-  painted(new THREE.SphereGeometry(0.52, 5, 3), '#ffe040', [s * 0.78, 6.75, 2.15], [0, s * 0.3, 0], [1, 1.15, 0.6]),
+  paintedAt(new THREE.SphereGeometry(0.52, 5, 3), '#ffe040', pose([s * 0.78, 6.75, 2.15], [0, s * 0.3, 0], [1, 1.15, 0.6])),
   painted(new THREE.BoxGeometry(0.13, 0.55, 0.1), '#140400', [s * 0.8, 6.75, 2.47], [0, s * 0.3, 0]),
 ]))
 
 /** Both arms, about `FIRE_IMP_SHOULDER` (their origin): stubby, clawed fists. */
 export const FIRE_IMP_ARMS_GEO = sunShaded(mergePainted([-1, 1].flatMap((s) => [
   painted(new THREE.CapsuleGeometry(0.42, 1.1, 1, 5), IMP_ORANGE, [s * 2.25, -0.7, 0.2], [0.3, 0, s * 0.75]),
-  painted(new THREE.IcosahedronGeometry(0.6, 0), IMP_DARK, [s * 2.75, -1.55, 0.55]),
+  paintedAt(new THREE.IcosahedronGeometry(0.6, 0), IMP_DARK, pose([s * 2.75, -1.55, 0.55])),
 ])))
 
 /** The whip tail from `FIRE_IMP_RUMP` (its origin): an S-curve back and up, ending in a spade. */
 export const FIRE_IMP_TAIL_GEO = (() => {
   const length = 4.6
   const wave = (h: number): [number, number] => [0.45 * Math.sin(h * 1.3), 0.07 * h * h]
-  const whip = painted(bent(new THREE.ConeGeometry(0.32, length, 4, 5).translate(0, length / 2, 0), wave), IMP_ORANGE, [0, 0, 0], [-Math.PI / 2, 0, 0])
+  const whip = paintedAt(bent(new THREE.ConeGeometry(0.32, length, 4, 5).translate(0, length / 2, 0), wave), IMP_ORANGE, pose([0, 0, 0], [-Math.PI / 2, 0, 0]))
   const [tx, tz] = wave(length)
   // Rotated -90° about x: the curve's z becomes height, its length runs to -z.
-  const spade = painted(new THREE.OctahedronGeometry(0.75, 0), IMP_DARK, [tx, tz, -length], [0, 0, 0], [0.75, 0.2, 1])
+  const spade = paintedAt(new THREE.OctahedronGeometry(0.75, 0), IMP_DARK, pose([tx, tz, -length], [0, 0, 0], [0.75, 0.2, 1]))
   return darkUnder(mergePainted([whip, spade]), -0.5, 1.5, 0.6)
 })()
 
@@ -294,13 +298,13 @@ export const LAVA_GOLEM_BODY_GEO = mergePainted([
   ...[-1, 1].flatMap((s) => rock([s * 5, 17.2, 0.2], [2.7, 2.4, 2.6], [0.3, s * 0.4, s * 0.2])),
   ...rock([0, 17.5, 3], [1.7, 1.5, 1.6], [0.2, 0, 0]),
   ...rock([0, 18.4, 3.6], [1.9, 0.55, 1], [0.35, 0, 0]),
-  ...[-1, 1].map((s) => painted(new THREE.OctahedronGeometry(0.55, 0), LAVA_HOT, [s * 0.72, 17.7, 4.5], [0, 0, s * 0.3], [1.3, 0.75, 0.6])),
+  ...[-1, 1].map((s) => paintedAt(new THREE.OctahedronGeometry(0.55, 0), LAVA_HOT, pose([s * 0.72, 17.7, 4.5], [0, 0, s * 0.3], [1.3, 0.75, 0.6]))),
 ])
 
 /** One leg from its hip (its origin): thigh, a glowing knee, a heavy foot. */
 export const LAVA_GOLEM_LEG_GEO = mergePainted([
   ...rock([0, -2.4, 0], [2, 2.9, 2]),
-  painted(new THREE.IcosahedronGeometry(1.3, 0), LAVA, [0, -5.5, 0.1]),
+  paintedAt(new THREE.IcosahedronGeometry(1.3, 0), LAVA, pose([0, -5.5, 0.1])),
   ...rock([0, -7.4, 0.5], [2, 1.8, 2.6]),
 ])
 
@@ -308,7 +312,7 @@ export const LAVA_GOLEM_LEG_GEO = mergePainted([
 function golemArm(side: 1 | -1): THREE.BufferGeometry {
   return mergePainted([
     ...rock([side * 0.6, -3, 0], [1.6, 2.8, 1.6], [0, 0, side * 0.1]),
-    painted(new THREE.IcosahedronGeometry(1, 0), LAVA, [side * 0.8, -5.7, 0.3]),
+    paintedAt(new THREE.IcosahedronGeometry(1, 0), LAVA, pose([side * 0.8, -5.7, 0.3])),
     ...rock([side * 0.95, -7.8, 0.6], [2.2, 2.4, 2.2], [0.2, 0, 0]),
   ])
 }
@@ -417,8 +421,8 @@ const DRAKE_TORSO = [[0, -5], [1.2, -4.6], [2.1, -3], [2.6, -0.5], [2.5, 1.8], [
 
 /** Torso (a warmer belly), tucked hind legs and a ridge of spines. */
 const DRAKE_BODY_GEO = drakePart([
-  recolor(painted(new THREE.LatheGeometry(DRAKE_TORSO.map(([r, z]) => new THREE.Vector2(r, z)), 8), DRAKE_CHARCOAL,
-    [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.85]), (_x, y, _z, c) => c.lerp(DRAKE_BELLY, 1 - THREE.MathUtils.smoothstep(y, -1.6, -0.6))),
+  recolor(paintedAt(new THREE.LatheGeometry(DRAKE_TORSO.map(([r, z]) => new THREE.Vector2(r, z)), 8), DRAKE_CHARCOAL,
+    pose([0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.85])), (_x, y, _z, c) => c.lerp(DRAKE_BELLY, 1 - THREE.MathUtils.smoothstep(y, -1.6, -0.6))),
   ...[-1, 1].flatMap((s) => [
     painted(new THREE.CapsuleGeometry(0.45, 1.6, 1, 4), DRAKE_CHARCOAL, [s * 1.3, -1.9, -2.4], [-1.1, 0, 0]),
     painted(new THREE.ConeGeometry(0.4, 0.8, 4), DRAKE_BONE, [s * 1.3, -2.5, -3.6], [-2.1, 0, 0]),
@@ -451,20 +455,20 @@ function drakeHorn(side: 1 | -1): THREE.BufferGeometry {
 /** Neck and head, about `DRAKE_NECK_ROOT` (its origin): horns, brows, glowing eyes, the upper jaw. */
 const DRAKE_NECK_GEO = (() => {
   const [x, y, z] = DRAKE_HEAD
-  const neck = painted(bent(new THREE.CylinderGeometry(0.75, 1.2, NECK_LENGTH, 6, 4).translate(0, NECK_LENGTH / 2, 0), neckBend),
-    DRAKE_CHARCOAL, [0, 0, 0], [NECK_LEAN, 0, 0])
+  const neck = paintedAt(bent(new THREE.CylinderGeometry(0.75, 1.2, NECK_LENGTH, 6, 4).translate(0, NECK_LENGTH / 2, 0), neckBend),
+    DRAKE_CHARCOAL, pose([0, 0, 0], [NECK_LEAN, 0, 0]))
   return drakePart([
     neck,
-    painted(new THREE.SphereGeometry(1, 6, 4), DRAKE_CHARCOAL, [x, y, z], [0, 0, 0], [1.05, 0.85, 1.3]),
-    painted(new THREE.CylinderGeometry(0.4, 0.75, 2.4, 5), DRAKE_CHARCOAL, [x, y - 0.1, z + 1.7], [Math.PI / 2, 0, 0], [1, 1, 0.8]),
+    paintedAt(new THREE.SphereGeometry(1, 6, 4), DRAKE_CHARCOAL, pose([x, y, z], [0, 0, 0], [1.05, 0.85, 1.3])),
+    paintedAt(new THREE.CylinderGeometry(0.4, 0.75, 2.4, 5), DRAKE_CHARCOAL, pose([x, y - 0.1, z + 1.7], [Math.PI / 2, 0, 0], [1, 1, 0.8])),
     ...[-1, 1].map((s) => painted(new THREE.BoxGeometry(0.75, 0.25, 0.9), DRAKE_CHARCOAL, [x + s * 0.5, y + 0.55, z + 0.6], [0.25, 0, s * -0.3])),
     drakeHorn(-1), drakeHorn(1),
-  ], [-1, 1].map((s) => painted(new THREE.OctahedronGeometry(0.28, 0), DRAKE_EYE, [x + s * 0.72, y + 0.3, z + 0.75], [0, 0, 0], [1, 0.7, 1])))
+  ], [-1, 1].map((s) => paintedAt(new THREE.OctahedronGeometry(0.28, 0), DRAKE_EYE, pose([x + s * 0.72, y + 0.3, z + 0.75], [0, 0, 0], [1, 0.7, 1]))))
 })()
 
 /** The lower jaw about `DRAKE_JAW_HINGE` (its origin), glowing inside: shown when it roars. */
 const DRAKE_JAW_GEO = drakePart(
-  [painted(new THREE.CylinderGeometry(0.3, 0.6, 2.4, 5), DRAKE_CHARCOAL, [0, -0.15, 1.3], [Math.PI / 2, 0, 0], [1, 1, 0.6])],
+  [paintedAt(new THREE.CylinderGeometry(0.3, 0.6, 2.4, 5), DRAKE_CHARCOAL, pose([0, -0.15, 1.3], [Math.PI / 2, 0, 0], [1, 1, 0.6]))],
   [painted(new THREE.BoxGeometry(0.6, 0.1, 1.9), DRAKE_GLOW, [0, 0.05, 1.3])],
 )
 
@@ -472,11 +476,11 @@ const DRAKE_JAW_GEO = drakePart(
 const DRAKE_TAIL_GEO = (() => {
   const length = 9
   const curl = (h: number): [number, number] => [0.4 * Math.sin(h * 0.55), 0.03 * h * h]
-  const tail = painted(bent(new THREE.ConeGeometry(0.85, length, 4, 6).translate(0, length / 2, 0), curl), DRAKE_CHARCOAL,
-    [0, 0, 0], [-Math.PI / 2, 0, 0])
+  const tail = paintedAt(bent(new THREE.ConeGeometry(0.85, length, 4, 6).translate(0, length / 2, 0), curl), DRAKE_CHARCOAL,
+    pose([0, 0, 0], [-Math.PI / 2, 0, 0]))
   const [tx, ty] = curl(length)
   // Rotated -90° about x: the curl's z becomes height, the tail's length runs to -z.
-  const spade = painted(new THREE.OctahedronGeometry(1, 0), DRAKE_MEMBRANE, [tx, ty, -length - 0.4], [0, 0, 0], [1.1, 0.18, 1.5])
+  const spade = paintedAt(new THREE.OctahedronGeometry(1, 0), DRAKE_MEMBRANE, pose([tx, ty, -length - 0.4], [0, 0, 0], [1.1, 0.18, 1.5]))
   return drakePart([tail, spade])
 })()
 

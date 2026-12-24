@@ -25,8 +25,9 @@ build issues hold it with margin.
 | 13–15 | The first drop past the big Ferris wheel | The wheel is a backdrop; nothing on the drop to shoot |
 | 15.5–17 | The tunnel under the midway | A black tube, 0 shootable for 1.4 s (the run's one gap); the dark section every level has (Desert's tomb, Ocean's glass tunnel, Antarctica's ice cave, Jungle's temple, Sky Harbour's whiteout), and the emptiest |
 | 17–26 | Camelbacks, balloon Vs, the golden target (17–20 s) | The V from here to 40 s is the same formation ten times |
-| 28 | The near miss past the small wheel's gondolas | A thrill with nothing on it (`RIDE-KIT.md` rule 3) |
-| 30–40 | Second lift between a circus big top and the park, rings of five over the rails, the Blimp crossing low overhead on its way in (#2466) | Was the same Vs in a park that never changed; the Blimp overhead is now its own moment |
+| 26 (28 before #2557) | The near miss past the small wheel's gondolas | A thrill with nothing on it (`RIDE-KIT.md` rule 3) |
+| 27–32 | The loop (#2557): right over, balloons hung round its inside and on into the bend. Frames: `level1-sheet-loop.jpg`, `level1-sheet-loop-phone.jpg` | Was a level line north |
+| 34–40 (30–40 before #2557) | Second lift between a circus big top and the park, rings of five over the rails, the Blimp crossing low overhead on its way in (#2466) | Was the same Vs in a park that never changed; the Blimp overhead is now its own moment |
 | 40–51 | The Golden Blimp: five golden balloons, then its gondola | A big thing hovering ahead with weak points to cut, like the Kraken (3) or the Yeti (4); the ride doesn't change |
 | 51–60 | After the blimp falls: 9.2 s to the end | 0 shootable in the 52, 54, 56 and 58 s frames; the run ends on a cruise, not the fight (rule 4) |
 
@@ -61,10 +62,10 @@ Shipped (#1372) with the axle giving on its own at 30 s (a snap and a puff of st
 line, and the wheel rolling south through the midway's east row to the carousel at (360, 320); its balloons are a `spill`
 wave flung toward the rider from the second lift. Sheet after it: `level1-sheet-wheel.jpg`.
 The blimp's snag shipped (#1463): a distant, unshootable pass of the boss's own hull (`themePark/blimpFlyover.ts`, timed
-on ride distance) comes on behind the rider at 20 s and crosses the view's left side at 22–26 s, its anchor line
+on ride distance) comes on behind the rider at 20 s and crosses the view's left side at 22–25 s, its anchor line
 trailing; the line catches the wheel's top at 29.3 s, holds until the axle gives at 30 s and parts, and the blimp
 carries on south, back in view at 34–36 s, gone at 38 s. The snag itself is behind the rider (the car is facing north
-up the straight, then in its turn); the sheet shows the approach and the parted line.
+up the straight, then upside down in the loop); the sheet shows the approach and the parted line.
 
 **(d) The boss: the Golden Blimp's tow** (#1370, 40–58 s). Phase 1 as today, its golden balloons cut. Then "Hold on!":
 its grapple drops onto the train and lifts the car off the rails. The rider hangs under it, swinging slowly over the

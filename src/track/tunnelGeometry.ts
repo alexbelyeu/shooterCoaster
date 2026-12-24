@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ShadowCaster } from '@/levels/environments/shared/contactShadows'
 import type { TrackCurve } from './curves/TrackCurve'
@@ -114,7 +113,12 @@ class MeshBuilder {
   }
 
   build(): THREE.BufferGeometry {
-    const geometry = geometryOf({ position: this.positions, normal: this.normals, color: this.colours, aEmissive: this.emissive, aNearFade: this.nearFade }, { aNearFade: 1 })
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3))
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(this.colours, 3))
+    geometry.setAttribute('aEmissive', new THREE.Float32BufferAttribute(this.emissive, 3))
+    geometry.setAttribute('aNearFade', new THREE.Float32BufferAttribute(this.nearFade, 1))
     geometry.computeBoundingSphere()
     return geometry
   }

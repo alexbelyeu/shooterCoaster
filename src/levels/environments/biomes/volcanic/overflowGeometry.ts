@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { geometryOf } from '../../shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { VOLCANO, coneRadius } from '../../volcanoGeometry'
 import { OVERFLOW } from './overflow'
@@ -42,7 +41,10 @@ export function createOverflowSheet(groundFn: HeightFunction, size: number): THR
       index.push(a, a + side, a + 1, a + 1, a + side, a + side + 1)
     }
   }
-  const geo = geometryOf({ position, uv, aGround: ground }, { uv: 2, aGround: 1 })
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(position, 3))
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
+  geo.setAttribute('aGround', new THREE.BufferAttribute(ground, 1))
   geo.setIndex(index)
   // Its bounds are the lake's at any level: raised by its mesh, from under the plain to the rails.
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), half * Math.SQRT2 + OVERFLOW.high)
@@ -96,7 +98,9 @@ export function createOverflowFlows(): THREE.BufferGeometry {
       index.push(b, b + 2, b + 1, b + 1, b + 2, b + 3)
     }
   }
-  const geo = geometryOf({ position: positions, uv: uvs }, { uv: 2 })
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
   geo.setIndex(index)
   geo.computeBoundingSphere()
   geo.setDrawRange(0, 0)

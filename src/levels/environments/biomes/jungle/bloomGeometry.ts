@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { geometryOf, vec } from '@/levels/environments/shared/paintedParts'
+import { vec } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { LEAF, type Arch, type Flower } from './bloom'
 
@@ -32,7 +32,8 @@ function builder() {
       }
     },
     geometry(): THREE.BufferGeometry {
-      const g = geometryOf(attrs, { aGrow: 1 })
+      const g = new THREE.BufferGeometry()
+      for (const [name, values] of Object.entries(attrs)) g.setAttribute(name, new THREE.Float32BufferAttribute(values, name === 'aGrow' ? 1 : 3))
       g.computeBoundingSphere()
       return g
     },

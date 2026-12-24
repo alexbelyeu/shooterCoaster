@@ -61,18 +61,6 @@ export const countsInTally = (id: string) => {
 /** This run's creepers (#1415, level 8's Overgrowth): grown across the rails, cut at the knot, torn through by the car. */
 export const overgrowthTally = { grown: 0, cut: 0, snagged: 0 }
 export const recordE2EOvergrowth = (kind: keyof typeof overgrowthTally) => { if (isE2E) overgrowthTally[kind]++ }
-
-/** A lava bomb shot in the air: its kills and their points. */
-export function recordAirburst(kills: number, points: number): void {
-  if (!isE2E) return
-  runTally.airbursts.push(kills)
-  runTally.scoreBy.airbursts = (runTally.scoreBy.airbursts ?? 0) + points
-}
-
-/** How a drake's catch of a lava bomb went. */
-export function recordDrakeCatch(how: string): void {
-  if (isE2E) runTally.drakeCatches.push(how)
-}
 export function resetRunTally() {
   overgrowthTally.grown = 0
   overgrowthTally.cut = 0
@@ -257,13 +245,10 @@ export const e2eFireworks = {
 export const e2eWhale = { mounted: false, shot: 0, floats: 0, freed: false, rammed: false, ramHeld: false }
 
 /**
- * Level 4's Mammoth (`biomes/arctic/Mammoth.tsx`, #1383) sets `window.__scMammoth` to this on mount when the e2e flag is on, and `mammoth()`
+ * Level 4's Mammoth (`biomes/arctic/Mammoth.tsx`, #1383) writes this to `window.__scMammoth` on mount when the e2e flag is on, and `mammoth()`
  * reads it: a window property rather than a module value, so the shared chunk (the shared JS budget) carries none of it.
  */
-export interface E2EMammothState {
-  run: { state: { hits: number; freedAt: number | null }; pose: { scale: number; running: boolean }; flung: number }
-  root: { current: THREE.Group | null }
-}
+export interface E2EMammothState { hits: number; freedAt: number | null; running: boolean; flung: number; at: number[] }
 
 /** Written by level 1's High Striker (`biomes/themePark/HighStriker.tsx`, #1368) when the e2e flag is on; read through `striker()`. */
 export const e2eStriker = {

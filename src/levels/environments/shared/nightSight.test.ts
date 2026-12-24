@@ -3,19 +3,16 @@ import * as THREE from 'three'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { scoreLimits } from '@/levels/scoreLimits'
 import { NIGHT_SIGHT } from '@/levels/scoring'
-import { nightSight as arctic } from '../biomes/arctic/nightSight'
 import { nightSight as desert } from '../biomes/desert/nightSight'
 import { nightSight as gym } from '../biomes/gym/nightSight'
-import { nightSight as jungle } from '../biomes/jungle/nightSight'
 import { nightSight as ocean } from '../biomes/ocean/nightSight'
 import { nightSight as sky } from '../biomes/sky/nightSight'
 import { nightSight as themePark } from '../biomes/themePark/nightSight'
-import { nightSight as volcanic } from '../biomes/volcanic/nightSight'
 import { hasNightRide } from '../nightPreset'
 import { WORLD_CHUNKS } from '../worlds'
 import { nightSightOut, visitShare } from './nightSight'
 
-const SIGHTS = { arctic, desert, gym, jungle, ocean, sky, themePark, volcanic }
+const SIGHTS = { desert, gym, ocean, sky, themePark }
 
 describe('what comes out only after dark (#2510)', () => {
   it('comes out on a campaign Night Ride alone', () => {

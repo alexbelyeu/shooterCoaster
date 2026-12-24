@@ -16,9 +16,6 @@ declare module '../e2eHook' {
 /** `ICE_BLOCK_ID` of `biomes/arctic/mammoth.ts`, spelled out: importing it would pull that module into a shared chunk (`mammoth.test.ts` pins them equal). */
 const ICE_BLOCK_ID = 'mammoth-ice'
 
-/** The middle of its body over its feet, model units. */
-const MID_Y = 34
-
 export interface E2EMammoth {
   hits: number
   freedAt: number | null
@@ -37,15 +34,14 @@ function readMammoth(): E2EMammoth | null {
   let onScreen = false
   if (probe.camera) {
     probe.camera.getWorldDirection(_fwd)
-    _aim.copy(m.root.current!.position)
-    _aim.y += MID_Y * m.run.pose.scale
+    _aim.fromArray(m.at)
     if (_v.copy(_aim).sub(probe.camera.position).dot(_fwd) > 0) {
       _aim.project(probe.camera)
       onScreen = _aim.z < 1 && Math.abs(_aim.x) <= 1 && Math.abs(_aim.y) <= 1
     }
   }
-  const { state, pose, flung } = m.run
-  return { hits: state.hits, freedAt: state.freedAt, running: pose.running, flung, blockOnScreen, onScreen }
+  const { hits, freedAt, running, flung } = m
+  return { hits, freedAt, running, flung, blockOnScreen, onScreen }
 }
 
 export default defineHook({

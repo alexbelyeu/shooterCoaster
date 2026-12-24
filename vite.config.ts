@@ -6,7 +6,7 @@ import { createHash } from 'crypto'
 import { build as esbuild } from 'esbuild'
 import { minify } from 'terser'
 import { linkNames } from './scripts/linkNames.mjs'
-import { dropUnusedBlendFunctions, dropUnusedThreeChunks, joinGlslLines, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
+import { dropUnusedBlendFunctions, dropUnusedThreeChunks, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { THREE_FILES, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
 import { cutUnusedThree } from './scripts/threeCuts.mjs'
@@ -60,7 +60,7 @@ function minifyGlslPlugin(): Plugin {
       const chunks = /\/node_modules\/three\/build\/three\.(module|core)\.js$/.test(id)
       if (!chunks && !code.includes('/* glsl */')) return null
       const lib = id.endsWith('/three.module.js') ? cutUnusedThree(dropUnusedThreeChunks(code)) : code
-      const out = joinGlslLines(minifyGlsl(chunks ? stripChunkIndent(lib) : lib))
+      const out = minifyGlsl(chunks ? stripChunkIndent(lib) : lib)
       return out === code ? null : { code: out, map: null }
     },
   }

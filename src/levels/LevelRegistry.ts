@@ -9,17 +9,11 @@ import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
 /**
- * Level 1's last two Vs before the Runaway Wheel (#2175): nearer than a V's default and left of the rails, over the straight
- * before the bend right at ~31 s. On the default (900 ahead, right) they stood past the bend behind its hill, and the rider
- * had nothing to shoot for 1.7 s from 29.6 s.
- */
-const FINAL_VS = { ahead: 600, side: -200, up: 60 }
-/**
  * Level 1's small rings over the rails (#2466), where an upright phone sees them too: one balloon of each colour, in view by
  * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp.
  */
 const RAIL_RINGS = { ahead: 550, side: 0, up: 170 }
-const RAIL_RINGS_AT = [19, 25, 30, 31, 32, 34, 35, 36]
+const RAIL_RINGS_AT = [19, 25, 32, 34, 35, 36]
 
 /**
  * Level 4's skuas (#1060, #937), up in the sky a climb looks at: the car pitches ~34° up the chain lift and up onto the ridge,
@@ -134,10 +128,6 @@ function jellyColumn(side: number, ahead = 200, up = 24, count = 3, formationSpr
   return { ...jellyfishLine(count, formationSpread), formation: 'column', formationOrigin: { ahead, side, up } }
 }
 
-/** Jellyfish abreast between the car and the Kraken's head as he drags it under and as it climbs out (#2514): any further off, his head hides them. */
-const jellyInGrip = (count: number, side: number, up: number): PacedWave =>
-  ({ ...jellyfishLine(count, 1.5), formationOrigin: { ahead: 250, side, up, onLook: true } })
-
 /** Jellyfish and flying fish by the rails through level 3's corkscrew (#2465). */
 const ROLL_JELLIES = jellyColumn(40, 300, 10, 2, 4)
 const ROLL_FISH = { formationOrigin: { ahead: 450, side: 40, up: 0 } }
@@ -195,6 +185,14 @@ function withWavesAt(paced: PacedLevel, ...waves: [seconds: number[], wave: Pace
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
 const TUNNEL_BALLOONS_AT = 14
+/**
+ * Level 1's balloons round the inside of the loop (#2557): the way up's hang from before the car goes in (27.3 s), the way
+ * down's and the way out's while those are still over its head, out of view: none is popped from below on the way in or
+ * appears in front of the rider.
+ */
+const LOOP_UP_AT = 26
+const LOOP_DOWN_AT = 28
+const LOOP_OUT_AT = 30
 /**
  * Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. The
  * second comes at 15 s, while six free sets are still ahead of the car (#1636: from 19 s it fell back onto sets behind it).
@@ -264,10 +262,10 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Pop my fireworks',
     order: 1,
     biome: 'themePark',
-    // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
-    // Barker's Call's 429 (a fifth of the 165 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-    // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4124, + tricks = 4684
-    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35,
+    // 140 balloons and 10 balloon animals (2020) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
+    // Barker's Call's 442 (a fifth of the 170 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
+    // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4202, + tricks = 4762
+    maxScore: 140 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (170 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35,
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
@@ -293,17 +291,14 @@ const LEVELS: LevelConfig[] = [
         // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
         { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
         { type: 'balloon', count: 8, formation: 'v', formationSpread: 4, weight: 3 },
-        { type: 'balloonAnimal', count: 5, formation: 'v', formationOrigin: { ahead: 600, side: 100, up: 60 }, formationSpread: 2, weight: 6 },
-        // At 27 and 28 s (#2175), between `RAIL_RINGS`.
-        { type: 'balloon', count: 5, waveLabel: "Keep 'Em Coming!", formation: 'v', formationOrigin: FINAL_VS, formationSpread: 4, weight: 1 },
-        { type: 'balloon', count: 5, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 4, weight: 3 },
+        { type: 'balloonAnimal', count: 5, formation: 'v', formationOrigin: { ahead: 600, side: 100, up: 60 }, formationSpread: 2, weight: 10 },
         // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
         // flung from wherever it has got to at 31 s. A second spill wave slowed the pacing player's boss kill to 19.5 s (the
         // tow phase left the blimp unframed 55 s on, level1's pacing gate): `RAIL_RINGS` follow instead.
         { type: 'balloon', count: 8, spill: true, weight: 14 },
       ],
       boss: 'goldenBlimp',
-    }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }]),
+    }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }]),
     starThresholds: STAR_SHARES,
     environment: {
       hasTrees: true,
@@ -379,10 +374,10 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Something bright swims under the rails',
     order: 3,
     biome: 'ocean',
-    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4224 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 6050, + tricks = 6610
+    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4128 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 5954, + tricks = 6514
     // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-    maxScore: 44 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35,
+    maxScore: 43 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -412,9 +407,8 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'kraken',
       bossAt: 38,
-      // A pair over the sea, one in his grip as the car goes under (nothing was in view there till his eye came round, #2514), one under
-      // the sea below the rails, where the rider looks from 47 s, and one beside his eye as the car climbs out.
-    }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)]),
+      // Two pairs over the sea, then one under it, below the rails as they climb out, where the rider looks from 47 s to 50 s.
+    }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41, 44], jellyColumn(50, 400, 10, 2, 4)], [[45], jellyColumn(50, 340, -44, 2, 1)]),
     starThresholds: STAR_SHARES,
     environment: { hasWater: true },
     mechanics: {
@@ -441,7 +435,6 @@ const LEVELS: LevelConfig[] = [
     id: 'level4',
     name: 'Antarctica',
     description: 'Snowmen hurl snowmen',
-    nightDescription: 'A ribbon falls off the northern lights',
     order: 4,
     biome: 'arctic',
     maxScore: 24 * 15 + 92 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2960 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3480, + tricks = 4040
@@ -505,7 +498,6 @@ const LEVELS: LevelConfig[] = [
     id: 'level5',
     name: 'Inferno',
     description: "Pop the volcano's cork, then ride backwards",
-    nightDescription: 'The volcano blows rings of blue fire',
     order: 5,
     biome: 'volcanic',
     // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020
@@ -733,7 +725,6 @@ const LEVELS: LevelConfig[] = [
     id: 'level8',
     name: 'Jungle Ruins',
     description: 'Toucans up top, plants that bite below',
-    nightDescription: 'The fireflies have made a moth',
     order: 8,
     biome: 'jungle',
     maxScore: 202 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 173 toucans, 10 snapjaws and 19 temple spiders, 3030, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3860, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4195, + tricks = 4755

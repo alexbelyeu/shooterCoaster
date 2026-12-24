@@ -134,14 +134,14 @@ export const YETI_HEAD_GEO = mergePainted([
   furBall([0, 140, -30], [70, 45, 70], 0),
   // A crown of tufts and a mane framing the face.
   ...tuftCoat(21, [0, 30, -10], [120, 116, 116], 46, { from: 0.05, to: 0.7, droop: 0.45, split: -0.6, skip: (p) => p.z > 20 && Math.abs(p.x) < 95 && p.y < 95 }),
-  painted(new THREE.SphereGeometry(1, 12, 8), FACE_BLUE, [0, 10, 82], [0, 0, 0], [80, 72, 42]),
+  paintedAt(new THREE.SphereGeometry(1, 12, 8), FACE_BLUE, pose([0, 10, 82], [0, 0, 0], [80, 72, 42])),
   painted(new THREE.BoxGeometry(110, 24, 30), NAVY_DEEP, [0, 48, 108], [0.25, 0, 0]),
   ...[-1, 1].map((side) => painted(new THREE.SphereGeometry(13, 8, 6), ICE, [side * 30, 30, 118])),
 ])
 
 /** Its mouth, scaled open on y by the roar. */
 export const YETI_MOUTH_GEO = mergePainted([
-  painted(new THREE.SphereGeometry(1, 10, 6), '#5a1424', [0, 0, 0], [0, 0, 0], [40, 22, 14]),
+  paintedAt(new THREE.SphereGeometry(1, 10, 6), '#5a1424', pose([0, 0, 0], [0, 0, 0], [40, 22, 14])),
   ...[-1, 1].map((side) => painted(new THREE.ConeGeometry(6, 18, 4), '#f2f6ff', [side * 22, 14, 6], [Math.PI, 0, 0])),
 ])
 
@@ -157,14 +157,14 @@ export const YETI_LIMB_GEO = mergePainted([
 export const YETI_FIST_GEO = mergePainted([
   furBall([0, 55, -10], [70, 50, 70], -0.3),
   ...tuftRings(41, [0, -10], 66, [70], 38),
-  painted(new THREE.IcosahedronGeometry(1, 1), FACE_BLUE, [0, 0, 10], [0, 0, 0], [66, 62, 72]),
+  paintedAt(new THREE.IcosahedronGeometry(1, 1), FACE_BLUE, pose([0, 0, 10], [0, 0, 0], [66, 62, 72])),
   ...[-1, 0, 1].map((k) => painted(new THREE.ConeGeometry(11, 46, 5).rotateX(Math.PI / 2), NAVY_DEEP, [k * 30, -20, 82], [0.4, 0, 0])),
 ])
 
 /** An ice heart in a navy plate: dim while it hides, blazing while it roars. */
 export const YETI_CHEST_GEO = mergePainted([
-  painted(new THREE.SphereGeometry(1, 14, 8), NAVY, [0, 0, -12], [0, 0, 0], [92, 100, 30]),
-  painted(new THREE.OctahedronGeometry(1, 0), ICE, [0, 0, 14], [0, 0, 0], [46, 60, 22]),
+  paintedAt(new THREE.SphereGeometry(1, 14, 8), NAVY, pose([0, 0, -12], [0, 0, 0], [92, 100, 30])),
+  paintedAt(new THREE.OctahedronGeometry(1, 0), ICE, pose([0, 0, 14], [0, 0, 0], [46, 60, 22])),
 ])
 
 export const YETI_CHEST_MAT = withRim(

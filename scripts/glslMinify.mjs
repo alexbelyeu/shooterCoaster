@@ -190,17 +190,9 @@ function shortenFunction(fn, bodyAt, reserved) {
   return fn.replace(/(?<![\w.])[A-Za-z_]\w*/g, (name) => short.get(name) ?? name)
 }
 
-/** Three's chunks at the end of a fragment shader, and every name of a shader's own they read or declare (`fog_fragment` as `aerialFog.ts` patches it). */
-export const OUTPUT_CHUNKS = {
-  tonemapping_fragment: [],
-  colorspace_fragment: [],
-  fog_fragment: ['fogFactor', 'fogColor', 'fogDensity', 'fogNear', 'fogFar', 'vFogDepth', 'vAerial'],
-}
-const OUTPUT_INCLUDE = new RegExp(`#include <(?:${Object.keys(OUTPUT_CHUNKS).join('|')})>`, 'g')
-
 /**
  * Shortens the parameters and locals of the functions written whole in one shader literal (#2222). A function is left as it is
- * when text from elsewhere may land in it and name a local: an `#include` (but for `OUTPUT_CHUNKS`, whose names are known), a `#define`, or a `${…}` that isn't a number (`NUMBER_EXPR`).
+ * when text from elsewhere may land in it and name a local: an `#include`, a `#define`, or a `${…}` that isn't a number (`NUMBER_EXPR`).
  * @param {string[]} quasis
  * @param {string[]} exprs
  * @returns {string[]}
@@ -211,7 +203,6 @@ function shortenLocals(quasis, exprs) {
   const text = quasis.join(HOLE)
   const holeAt = (at) => text.slice(0, at).split(HOLE).length - 1
   const reserved = new Set((text.match(/^\s*#.*$/gm) ?? []).join(' ').match(/[A-Za-z_]\w*/g) ?? [])
-  for (const name of Object.values(OUTPUT_CHUNKS).flat()) reserved.add(name)
   let out = ''
   let from = 0
   SCOPE.lastIndex = 0
@@ -222,7 +213,7 @@ function shortenLocals(quasis, exprs) {
     const fn = text.slice(start, end)
     const bodyAt = SCOPE.lastIndex - start
     SCOPE.lastIndex = end
-    if (/#\s*(?:include|define)/.test(fn.replace(OUTPUT_INCLUDE, '')) || exprs.slice(holeAt(start), holeAt(end)).some((e) => !NUMBER_EXPR.test(e))) continue
+    if (/#\s*(?:include|define)/.test(fn) || exprs.slice(holeAt(start), holeAt(end)).some((e) => !NUMBER_EXPR.test(e))) continue
     out += text.slice(from, start) + shortenFunction(fn, bodyAt, reserved)
     from = end
   }
@@ -257,37 +248,6 @@ export function minifyGlsl(code) {
     from = end
   }
   return out + code.slice(from)
-}
-
-/**
- * Joins `minifyGlsl`'s lines where one ends in `;`, `{`, `}` or `,`: GLSL reads no line but a preprocessor's. The first and
- * last of each part stay apart, as what the literal is put into, or a `${…}`, may be such a line.
- * @param {string} code
- * @returns {string}
- */
-export function joinGlslLines(code) {
-  let out = ''
-  let from = 0
-  TAG.lastIndex = 0
-  for (let m; (m = TAG.exec(code)); ) {
-    const bodyStart = m.index + m[0].length
-    const parts = splitTemplate(code, bodyStart)
-    if (!parts) continue
-    out += code.slice(from, bodyStart) + parts.quasis.map((q, k) => joinLines(q) + (k < parts.exprs.length ? parts.exprs[k] : '')).join('')
-    from = parts.end - 1
-    TAG.lastIndex = parts.end
-  }
-  return out + code.slice(from)
-}
-
-/** @param {string} text */
-function joinLines(text) {
-  const lines = text.split('\n')
-  const directive = (line) => /^\s*#/.test(line)
-  return lines.map((line, k) => {
-    const joins = k > 0 && k < lines.length - 2 && /[;{},]$/.test(line) && !directive(line) && !directive(lines[k + 1])
-    return line + (joins || k === lines.length - 1 ? '' : '\n')
-  }).join('')
 }
 
 /**

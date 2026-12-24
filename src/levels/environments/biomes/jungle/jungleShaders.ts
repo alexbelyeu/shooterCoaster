@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { createTerrainMaterial } from '@/levels/environments/shared/terrainMesh'
 import type { AtmosphereConfig } from '../../atmosphere'
@@ -79,17 +78,13 @@ export interface MistBank {
 /** One quad per bank, every corner at its bank's centre: the vertex shader spreads them to face the camera. */
 export function mistGeometry(banks: readonly MistBank[]): THREE.BufferGeometry {
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]
-  const each = (at: (b: MistBank, corner: number[], i: number) => number[]) =>
-    banks.flatMap((b, i) => corners.flatMap((c) => at(b, c, i)))
-  const geo = geometryOf(
-    {
-      position: each((b) => [b.x, b.y, b.z]),
-      aCorner: each((_b, c) => c),
-      aHalfSize: each((b) => [b.halfWidth, b.halfHeight]),
-      aSeed: each((_b, _c, i) => [(i * 0.618) % 1]),
-    },
-    { aCorner: 2, aHalfSize: 2, aSeed: 1 },
-  )
+  const each = (size: number, at: (b: MistBank, corner: number[], i: number) => number[]) =>
+    new THREE.Float32BufferAttribute(banks.flatMap((b, i) => corners.flatMap((c) => at(b, c, i))), size)
+  const geo = new THREE.BufferGeometry()
+    .setAttribute('position', each(3, (b) => [b.x, b.y, b.z]))
+    .setAttribute('aCorner', each(2, (_b, c) => c))
+    .setAttribute('aHalfSize', each(2, (b) => [b.halfWidth, b.halfHeight]))
+    .setAttribute('aSeed', each(1, (_b, _c, i) => [(i * 0.618) % 1]))
   // The quads spread far past their centres: bound them generously so they are never culled while in view
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5)
   return geo
@@ -152,7 +147,9 @@ export function createFireflyMaterial(dot: THREE.Texture, size: number): THREE.S
 
 /** One point per fly, its `aPhase` the fly's own. */
 export function fireflyGeometry(flies: readonly { x: number; y: number; z: number; phase: number }[]): THREE.BufferGeometry {
-  return geometryOf({ position: flies.flatMap((f) => [f.x, f.y, f.z]), aPhase: flies.map((f) => f.phase) }, { aPhase: 1 })
+  return new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(flies.flatMap((f) => [f.x, f.y, f.z]), 3))
+    .setAttribute('aPhase', new THREE.Float32BufferAttribute(flies.map((f) => f.phase), 1))
 }
 
 // The Bloom (#1418): its creepers, leaves and flowers in one mesh grown in the vertex shader. Each piece scales up from its

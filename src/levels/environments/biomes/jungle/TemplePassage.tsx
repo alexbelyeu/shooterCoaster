@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import type { ArcTable } from '@/track/arcLength'
@@ -54,7 +53,7 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
     }
     const dot = buildDotTexture()
     return {
-      torches: geometryOf({ position: torches }),
+      torches: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(torches, 3)),
       liner: passageLinerGeometry(torches),
       linerMat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
       glyphs: mergeGeometries(panels),

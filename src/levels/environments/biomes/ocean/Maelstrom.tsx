@@ -42,18 +42,18 @@ varying vec2 vDisc;
 `
 
 // The mesh is scaled by the radius in x / z, so the disc is a unit one here and the normal matrix undoes the scale.
-// `wallDown` is `normalFunnel`'s, which three runs first.
 const vertexFunnel = /* glsl */ `
 vDisc = position.xz;
+float discR = length(position.xz);
+float wallDown = 1.0 - min(discR, 1.0);
 transformed.y = -uDepth * pow(wallDown, ${FUNNEL.profile.toFixed(1)});
 `
 
 // The upward normal `(-slope * outward, 1)` (`funnelSlope`): the wall climbs outward, so it leans in toward the eye.
 const normalFunnel = /* glsl */ `
 float nR = length(position.xz);
-float wallDown = 1.0 - min(nR, 1.0);
-vec2 nDir = position.xz / max(nR, 1e-4);
-float nSlope = uDepth * ${FUNNEL.profile.toFixed(1)} * pow(wallDown, ${(FUNNEL.profile - 1).toFixed(1)});
+vec2 nDir = nR > 1e-4 ? position.xz / nR : vec2(0.0);
+float nSlope = uDepth * ${FUNNEL.profile.toFixed(1)} * pow(1.0 - min(nR, 1.0), ${(FUNNEL.profile - 1).toFixed(1)});
 objectNormal = normalize(vec3(-nDir.x * nSlope, 1.0, -nDir.y * nSlope));
 `
 

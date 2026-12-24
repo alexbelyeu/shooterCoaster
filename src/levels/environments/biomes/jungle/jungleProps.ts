@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { geometryOf, mergePainted, painted, paintedAt, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Shaft, VineGate } from './jungleLayout'
 import type { StranglerFig } from './stranglerFig'
@@ -38,21 +38,22 @@ export function fernGeometry(): THREE.BufferGeometry {
     const base = [0, 0.05, 0]
     corners.push(...base, ...left, ...tip, ...base, ...tip, ...right)
   }
-  const g = geometryOf({ position: corners })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3))
   g.computeVertexNormals()
   // Alternate fronds lighter, so the fan reads as leaves, not a disc
-  const fern = painted(g, (x, _y, z) => (Math.round(Math.atan2(z, x) * 0.8) % 2 === 0 ? '#3f9a2c' : '#2f7a24'))
+  const fern = paintedAt(g, (x, _y, z) => (Math.round(Math.atan2(z, x) * 0.8) % 2 === 0 ? '#3f9a2c' : '#2f7a24'), new THREE.Matrix4())
   return withFronds(wrapNormals(fern, 1, 0.8), 5)
 }
 
 /** A broadleaf clump, unit radius on the ground, one soft mass of leaves (#2014). */
 export function shrubGeometry(): THREE.BufferGeometry {
-  return wrapNormals(painted(new THREE.IcosahedronGeometry(), '#2c6a24', [0, 0.55, 0], [0, 0, 0], [1, 0.75, 1]), 0.75)
+  return wrapNormals(paintedAt(new THREE.IcosahedronGeometry(), '#2c6a24', pose([0, 0.55, 0], [0, 0, 0], [1, 0.75, 1])), 0.75)
 }
 
 /** A buttress-rooted giant, unit height: a slim trunk on four root fins, two layers of crown. */
 export function giantGeometry(): THREE.BufferGeometry {
-  const parts = [painted(new THREE.CylinderGeometry(0.028, 0.045, 0.9, 6, 1, true), '#5c4a34', [0, 0.45, 0])]
+  const parts = [paintedAt(new THREE.CylinderGeometry(0.028, 0.045, 0.9, 6, 1, true), '#5c4a34', pose([0, 0.45, 0]))]
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + 0.4
     const c = Math.cos(a)
@@ -64,7 +65,7 @@ export function giantGeometry(): THREE.BufferGeometry {
     [0.16, 0.8, 0.08, 0.2, '#357a26'],
     [-0.14, 0.68, -0.1, 0.18, '#24581d'],
   ]
-  const crown = crowns.map(([x, y, z, r, color]) => painted(new THREE.IcosahedronGeometry(), color, [x, y, z], [0, x * 4, 0], [r, r * 0.42, r]))
+  const crown = crowns.map(([x, y, z, r, color]) => paintedAt(new THREE.IcosahedronGeometry(), color, pose([x, y, z], [0, x * 4, 0], [r, r * 0.42, r])))
   parts.push(wrapNormals(mergePainted(crown), 0.6))
   return mergePainted(parts)
 }
@@ -82,7 +83,7 @@ export function rockGeometry(): THREE.BufferGeometry {
     pos.setXYZ(i, x * k * 1.2, y * 0.7 * k, z * k)
   }
   g.computeVertexNormals()
-  return painted(g, (_x, y) => (y > 0.35 ? MOSS : y > -0.1 ? STONE_DARK : SHADOW))
+  return paintedAt(g, (_x, y) => (y > 0.35 ? MOSS : y > -0.1 ? STONE_DARK : SHADOW), new THREE.Matrix4())
 }
 
 /** A carved head, unit high, its face to +z, sunk to its cheeks: headdress, brow, shut eyes, a broad nose. */
@@ -178,7 +179,9 @@ export function raysGeometry(
       }
     }
   }
-  return geometryOf({ position, color })
+  return new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+    .setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
 }
 
 /** Level 8's rope bridge (#1417): its four carved posts, two on each rim, feet sunk into the ground. Static, so they join the temple's stone mesh. */
