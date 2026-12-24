@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest'
+import type * as THREE from 'three'
+import { JELLY_CHARGE_MATS } from './oceanEnemyAssets'
+
+const FAKE = '#include <common>\n#include <begin_vertex>\n#include <emissivemap_fragment>\n#include <opaque_fragment>\n#include <fog_fragment>'
+const count = (text: string, part: string) => text.split(part).length - 1
+
+describe('jelly shader patches', () => {
+  it('runs the rim and the jelly patch once each, so no GLSL declaration is repeated', () => {
+    const material = JELLY_CHARGE_MATS[0][0]
+    const shader = { uniforms: {}, vertexShader: FAKE, fragmentShader: FAKE } as unknown as THREE.WebGLProgramParametersWithUniforms
+    material.onBeforeCompile(shader, {} as THREE.WebGLRenderer)
+    expect(count(shader.vertexShader, 'uniform float uJellySwim')).toBe(1)
+    expect(count(shader.fragmentShader, 'uniform float uJellySwim')).toBe(1)
+    expect(count(shader.fragmentShader, 'uRimColor;')).toBe(1)
+    expect(Object.keys(shader.uniforms)).toEqual(expect.arrayContaining(['uJellySwim', 'uRimColor']))
+  })
+})

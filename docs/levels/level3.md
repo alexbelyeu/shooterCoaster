@@ -38,7 +38,7 @@ The sea never changes from the first frame to the last, and nothing the rider do
 ## Signature moments
 
 **(a) Special mechanic: Charge the Jelly** (#1374; was Live Water, changed by #1360: a kill that takes the group round
-it is level 5's lava bombs). Every hit on a jellyfish charges it: its bell swells a size, glows brighter and is worth
+it is level 5's lava bombs). Every hit on a jellyfish charges it: its bell swells a size, the lamp inside it spreads warm light through the folds (`level3-jelly-lamp.jpg`, #2514) and it is worth
 double; the third hit pops it for four times its base. A charged jelly left alone for about a second dives with its
 charge and scores nothing. Every jelly is a choice: one shot and on to the shark line, or stay on it for the big pop and
 let something slip past. No other level's targets change worth under the rider's fire.
@@ -66,7 +66,7 @@ track names that stretch (`TrackParams.dragUnder`, from `oceanTrack.ts` `DRAG`),
 Two more tentacles rise either side of where the rails meet the sea, arch over them and haul under as the car passes
 (placed by ride distance, so a defeat mid-grip still finishes the haul). Once the pads are gone the head, instead of
 surfacing, hangs over the stretch tipped face down with its eye just under the surface ahead of the rider, opening and
-shutting; the rider shoots it from below. The eye has 10 hp (#2442). It was cut to 9 before the eye opened ahead of the dive (#1747): at 12 (14 put the fight over the nightly boss step's 20 s window) the pacing step's player still had it at 2 hp as the car left the sea, and it sank and rose again for 4 s more (17% of the run with nothing to shoot); at 9 it falls under the sea. To the same end the eye shuts for 0.4 s every 3 s (it was 0.5 s every 2.3 s), the head comes up 0.2 s after the last pad (it was 0.6 s), and the last pad stays open through its slam (pacing at CI's settings: 7%, down in 13.5 s).
+shutting; the rider shoots it from below. The eye has 5 hp (#2514): two jellies in his grip as the car goes under and one as it climbs out take the other shots, so the fight ends when it did at 10 (#2442), and a player who lands one hit a second beats him too. Before that: It was cut to 9 before the eye opened ahead of the dive (#1747): at 12 (14 put the fight over the nightly boss step's 20 s window) the pacing step's player still had it at 2 hp as the car left the sea, and it sank and rose again for 4 s more (17% of the run with nothing to shoot); at 9 it falls under the sea. To the same end the eye shuts for 0.4 s every 3 s (it was 0.5 s every 2.3 s), the head comes up 0.2 s after the last pad (it was 0.6 s), and the last pad stays open through its slam (pacing at CI's settings: 7%, down in 13.5 s).
 When the rider is more than `UNDER.reach` (400) short of the sea's edge, the stretch has no room left ahead of them, they are already out, or the track has no `dragUnder` (Boss
 Rush on another track, the turntable), the head falls back to surfacing the old way (`surface()`). With #1466 the
 sea's creatures dive when the Kraken falls, so the run ends 5 s after the defeat (the review: 52.0 s to 57.0 s). Still to
