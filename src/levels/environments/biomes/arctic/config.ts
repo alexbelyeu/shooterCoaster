@@ -6,14 +6,14 @@ export const FORTRESS_SITE = { x: 2200, z: -1200 } as const
 
 export const COLOR_RAMP: ColorRamp = {
   stops: [
-    { height: 0.0, color: new THREE.Color(0x8ab4cc) },  // pale blue ice
-    { height: 0.2, color: new THREE.Color(0xc0d8e8) },  // light blue
+    { height: 0.0, color: new THREE.Color(0xc6dcec) },  // pale blue ice
+    { height: 0.2, color: new THREE.Color(0xd6e4f0) },  // light blue
     { height: 0.4, color: new THREE.Color(0xe0e8f0) },  // white snow
     { height: 0.6, color: new THREE.Color(0xf0f4f8) },  // bright snow
     { height: 0.8, color: new THREE.Color(0xd0e0f0) },  // blue-white
     { height: 1.0, color: new THREE.Color(0xa0c0e0) },  // blue ice peaks
   ],
-  cliffColor: new THREE.Color(0x7090b0),
+  cliffColor: new THREE.Color(0xa09cc4),
 }
 
 export const TREES: BiomeTreeConfig = {
