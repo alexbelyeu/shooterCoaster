@@ -1,0 +1,2 @@
+- `src/track/`: a helix can carry a zero-g roll (#2564, `elements/elements.ts` `helix`'s `roll`: shares of its turn and the crest's angle): the rails crest and roll once round the rider's heart on top of the bank. Level 4's, 32–36 s over the Mammoth (`biomes/arctic/arcticTrack.ts` `ROLL`); `arcticTrack.test.ts` and `elements.test.ts` pin it.
+- `src/levels/environments/`: `biomes/arctic/shelfBreak.ts` `RAILS_S` is measured on the shipped ride; a longer helix moves it (`shelfBreak.test.ts`).
