@@ -144,10 +144,10 @@ describe('final score band (#2073)', () => {
     expect(finalBandProblems(after)).toEqual([])
   })
 
-  it('keeps Jungle Ruins in the band with more toucans past the passage and beside the Guardian (#2476, 24 Dec)', () => {
+  it('passes all ten reviews once trick shots pay and maxScore counts them (#2459, 24 Dec)', () => {
     const after = runs({
-      level1: [11830, 3749], level2: [12595, 3705], level3: [17523, 5954], level4: [11610, 3400], level5: [13324, 3830],
-      level6: [14619, 3944], level7: [11955, 3985], level8: [14255, 3860], level9: [12410, 3580], level10: [14555, 4725],
+      level1: [15075, 4684], level2: [14535, 4340], level3: [18573, 6514], level4: [12675, 3960], level5: [15694, 4744],
+      level6: [16159, 4504], level7: [14195, 4560], level8: [17120, 4755], level9: [14940, 4230], level10: [16270, 5285],
     })
     expect(finalBandProblems(after)).toEqual([])
   })

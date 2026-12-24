@@ -54,6 +54,7 @@ function snapshotRun() {
     shotsFired: s.shotsFired,
     bystandersHit: s.bystandersHit.length,
     bestCombo: s.bestCombo,
+    tricks: s.tricks,
     timeRemaining: s.timeRemaining,
     bossBeaten: s.bossSeconds !== null,
     previousBest: best?.score ?? 0,

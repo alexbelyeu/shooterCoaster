@@ -46,14 +46,14 @@ export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.O
 /**
  * The run's enemies (#1058 `killShare`): each that came into play, and each the model player (`autoFire`'s player mode)
  * killed. Golden balloons and the hidden golden target (outside `maxScore`), bystanders and the boss's weak points are left out. `basePoints`: every kill's and boss hit's
- * points before the combo multiplier (weak points and goldens in), the score `maxScore` is the kill-everything total of. `airbursts`:
+ * points before the combo multiplier (weak points, goldens and tricks in), the score `maxScore` is the kill-everything total of. `airbursts`:
  * the kills of each lava bomb shot in the air (#1377). `drakeCatches`: each drake's catch of a bomb and how it ended (#1387). `scoreBy`:
- * the run's score by where it came from (#1746): kills' base points, the combo's share of them, boss parts, each kill label, bonuses, shatters,
+ * the run's score by where it came from (#1746): kills' base points, the combo's share of them, trick shots (`tricks`, each call and its game second), boss parts, each kill label, bonuses, shatters,
  * airbursts, belay saves and bystander penalties (#2011). `midPop`: the points of kills scored on the hit whose pop has not yet ended in
  * `enemy:killed` (one the run's end cuts short never does).
  * Reset by `startLevel` and `restartLevel`.
  */
-export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, midPop: 0, airbursts: [] as number[], drakeCatches: [] as string[], scoreBy: {} as Record<string, number> }
+export const runTally = { spawned: new Set<string>(), killed: new Set<string>(), escaped: new Set<string>(), basePoints: 0, midPop: 0, airbursts: [] as number[], tricks: [] as { call: string; at: number }[], drakeCatches: [] as string[], scoreBy: {} as Record<string, number> }
 export const countsInTally = (id: string) => {
   const type = enemyRegistry.get(id)?.type
   return !id.startsWith('bystander-') && !isBossId(id) && type !== 'goldenBalloon' && type !== 'bonus'
@@ -72,6 +72,7 @@ export function resetRunTally() {
   runTally.midPop = 0
   for (const k of Object.keys(runTally.scoreBy)) delete runTally.scoreBy[k]
   runTally.airbursts.length = 0
+  runTally.tricks.length = 0
   runTally.drakeCatches.length = 0
   e2eJellies.charge.clear()
   e2eGolemFeeds.clear()

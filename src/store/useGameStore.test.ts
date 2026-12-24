@@ -939,7 +939,7 @@ describe('hits never exceed targets (#1745)', () => {
   /** The results' "N of M hit" line for the store as it stands, through the same selector the board reads. */
   const hitsLine = () => {
     const s = store()
-    const run = { targetsHit: targetsHit(s), totalEnemies: s.totalEnemies, hits: 0, shotsFired: 0, bestCombo: 0, timeRemaining: 0, bystanders: null }
+    const run = { targetsHit: targetsHit(s), totalEnemies: s.totalEnemies, hits: 0, shotsFired: 0, bestCombo: 0, tricks: 0, timeRemaining: 0, bystanders: null }
     const [hit, total] = runLines(run).find((l) => l.stat === 'hits')!.text.split(' of ').map((n) => parseInt(n, 10))
     return { hit, total }
   }

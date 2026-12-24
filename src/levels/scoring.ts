@@ -136,7 +136,7 @@ export function mooringsMaxScore(level: Pick<LevelConfig, 'mechanics'>): number 
 }
 
 /**
- * Each of the shrine's masks behind level 8's dry falls (#1416, the `sluice` mechanic): a bonus outside `maxScore`. Its
+ * Each of the shrine's masks behind level 8's dry falls (#1416, the `sluice` mechanic), counted in `maxScore`. Its
  * targets' ids, and the sluice gate's glyph's, are here so the e2e hook names them without the jungle's chunk.
  */
 export const SHRINE_MASK = { score: SCORE_VALUES.toucan * 2, count: 7, idPrefix: 'shrine-mask-' } as const
@@ -160,7 +160,7 @@ export function airburstBonus(kills: number): number {
  */
 export const UNEARTHED = { score: 15, label: 'Unearthed!' } as const
 
-/** The creepers' share of the leaderboard's score bound (`scoreLimits.ts`): every one cut (`CREEPER_CUT.count * CREEPER_CUT.score`, pinned by `overgrowth.test.ts`). Lives here so the shared score bound doesn't pull the jungle's `overgrowth.ts` in (`CREEPER_SECONDS.length` is `count`, pinned by its test). */
+/** The creepers' share of level 8's `maxScore`: every one cut (`CREEPER_CUT.count * CREEPER_CUT.score`, pinned by `overgrowth.test.ts`). Lives here so the registry's test doesn't pull the jungle's `overgrowth.ts` in (`CREEPER_SECONDS.length` is `count`, pinned by its test). */
 export const OVERGROWTH_BONUS = 125
 /**
  * A snowman a brute threw at the car, shot in flight (#1609, `entities/enemies/bruteThrow.hot.ts`): its kill plus this,
@@ -265,9 +265,9 @@ export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): n
 /**
  * Every level's star thresholds (#2206), as shares of `maxScore`. `maxScore` is the base (every point at 1x) while a run's
  * score carries the combo (up to `COMBO_TIERS`' 5x), so a share passes 1 and the ride review's players sit far apart on it
- * (seed 1337): one landing a hit a second (`--hits 1`) scores 0.56-1.15, the default three a second 2.7-3.5. Real first runs
+ * (seed 1337): one landing a hit a second (`--hits 1`) scores 0.33-1.22, the default three a second 2.85-3.59. Real first runs
  * score far less (W50: 23 of 28 finishes under a first star of 0.2-0.3), so the first star sits under a player who hits a
- * quarter of every wave and never chains (0.09 on level 3, whose jellies' charge bonuses are much of its maxScore); the
+ * quarter of every wave and never chains (0.082 on level 3, whose jellies' charge bonuses are much of its maxScore); the
  * second between the review's two players; the third over the default one, for a player who also kills more and keeps
  * the 5x through the bonuses (a perfect run is ~4.8). `LevelRegistry.test.ts` pins all three.
  */

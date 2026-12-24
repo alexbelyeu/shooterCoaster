@@ -63,6 +63,8 @@ export interface RunLineInput {
   hits: number
   shotsFired: number
   bestCombo: number
+  /** Trick shots called (#2459). */
+  tricks: number
   timeRemaining: number
   /** The level's bystanders (#518): their plural noun, how many rode along and how many were hit; null without any. */
   bystanders: { noun: string; total: number; hit: number } | null
@@ -70,7 +72,7 @@ export interface RunLineInput {
 
 /** One stat line on the board: `stat` is its `data-stat` hook (the smoke reads it), `text` the showman's line. */
 export interface RunLine {
-  stat: 'hits' | 'accuracy' | 'combo' | 'spared' | 'time'
+  stat: 'hits' | 'accuracy' | 'combo' | 'tricks' | 'spared' | 'time'
   text: string
 }
 
@@ -83,6 +85,7 @@ export function runLines(run: RunLineInput): RunLine[] {
     { stat: 'accuracy', text: pct === null ? 'Not a shot fired' : `${pct}% of shots on target` },
     { stat: 'combo', text: bestComboLine(run.bestCombo) },
   ]
+  if (run.tricks > 0) lines.push({ stat: 'tricks', text: `${run.tricks} trick ${run.tricks === 1 ? 'shot' : 'shots'} called` })
   const b = run.bystanders
   if (b && b.total > 0) lines.push({ stat: 'spared', text: `${Math.max(0, b.total - b.hit)} of ${b.total} ${b.noun} spared` })
   lines.push({
