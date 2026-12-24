@@ -112,7 +112,7 @@ export async function showstopperHudProblems(page, label, viewports, { stamp = f
 }
 
 /** Runs in the page: the four milestone calls and what they share the bottom row with, a trick call a wave card is hung over, then ones on the hint and the crosshair, boxed at rest. */
-async function callsOnScreen() {
+async function callsOnScreen(want) {
   const t = window.__SC_TEST__
   const $ = (sel) => document.querySelector(sel)
   const until = async (what, find) => {
@@ -124,6 +124,9 @@ async function callsOnScreen() {
       await new Promise((r) => setTimeout(r, 10))
     }
   }
+  // The page must report the size asked for before anything is boxed: a slow runner lags behind setViewportSize.
+  await until(`the page at ${want.width}x${want.height}`, () => innerWidth === want.width && innerHeight === want.height)
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
   const box = (name, el) => {
     for (const a of el.getAnimations({ subtree: true })) a.finish()
     const r = el.getBoundingClientRect()
@@ -173,6 +176,8 @@ async function callsOnScreen() {
   return { milestones, moved, tricks, hint, crosshair, vw: innerWidth, vh: innerHeight }
 }
 
+const rectText = (r) => `x ${Math.round(r.x)} y ${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)}`
+
 /** At each viewport: the milestone calls whole and clear of the bottom row; except on a `small` screen, which has no room for all of it, a trick call whole and clear of the Showstopper's hint, the crosshair and a wave card. */
 export async function hudCallProblems(page, label, viewports) {
   const problems = new Set()
@@ -184,12 +189,12 @@ export async function hudCallProblems(page, label, viewports) {
     // Let the HUD re-lay out at the new size before anything is measured (a slow runner needs more than one frame).
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 100)))))
     const at = `${label} ${width}x${height}`
-    const b = await page.evaluate(callsOnScreen)
+    const b = await page.evaluate(callsOnScreen, { width, height })
     const checks = b.milestones.map((m) => [m.call, m.others])
     if (!small) checks.push(...b.moved.calls.map((c) => [c, [b.moved.card, b.crosshair]]), ...b.tricks.flat().map((c) => [c, [b.hint, b.crosshair]]))
     for (const [call, others] of checks) {
-      if (call.x < 0 || call.y < 0 || call.x + call.w > b.vw || call.y + call.h > b.vh) problems.add(`${at}: ${call.name} is outside the screen`)
-      for (const o of others) if (boxesTouch(call, o)) problems.add(`${at}: ${call.name} overlaps ${o.name}`)
+      if (call.x < 0 || call.y < 0 || call.x + call.w > b.vw || call.y + call.h > b.vh) problems.add(`${at}: ${call.name} is outside the screen (${rectText(call)} in ${b.vw}x${b.vh})`)
+      for (const o of others) if (boxesTouch(call, o)) problems.add(`${at}: ${call.name} overlaps ${o.name} (${rectText(call)} and ${rectText(o)})`)
     }
     figures.push({ at, ...b })
   }

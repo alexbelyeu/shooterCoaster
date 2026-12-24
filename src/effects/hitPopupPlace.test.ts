@@ -8,6 +8,7 @@ function covers(p: { x: number; y: number }, x: number, y: number, r: number): b
   return Math.hypot(nearX - x, nearY - y) < r
 }
 
+// The hint rectangles below mirror `.hud-showstopper-hint`; `hudCallProblems` (e2e/showstopperHud.mjs) is the real-layout check.
 describe('hitPopupPlace', () => {
   it.each([
     ['mid-frame, on the right', 640, 360, 80, 1280],
