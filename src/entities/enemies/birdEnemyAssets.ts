@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { wingTagged } from './enemyPaint'
 import { withRim } from './enemyRim'
 import { CROW_BODY as CROW_BODY_HEX, CROW_SHEEN as CROW_SHEEN_HEX, TOUCAN_BODY as TOUCAN_BODY_HEX, TOUCAN_BIB, TOUCAN_BILL, TOUCAN_TIP, SKUA_BODY as SKUA_BODY_HEX, SKUA_FLASH as SKUA_FLASH_HEX, SKUA_BILL } from './enemyPalette'
@@ -61,9 +61,7 @@ function featherPlate(
     tri([i, true], [j, true], [j, false], out)
     tri([i, true], [j, false], [i, false], out)
   })
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  const g = geometryOf({ position: pos, color: col })
   g.computeVertexNormals()
   return g
 }
@@ -130,7 +128,7 @@ function birdWing(side: 1 | -1, wing: BirdWing = CROW_WING): THREE.BufferGeometr
 }
 
 export const CROW_GEO = mergePainted([
-  paintedAt(new THREE.LatheGeometry(CROW_BODY_PROFILE, 8), CROW_BODY, pose([0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.85])),
+  painted(new THREE.LatheGeometry(CROW_BODY_PROFILE, 8), CROW_BODY, [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.85]),
   // Beak: a hooked upper mandible over a shorter lower one.
   painted(new THREE.ConeGeometry(0.55, 2.4, 4), CROW_BEAK, [0, 0.35, 6.6], [Math.PI / 2 + 0.12, 0, 0]),
   painted(new THREE.ConeGeometry(0.22, 0.75, 4), CROW_BEAK, [0, 0.05, 7.6], [Math.PI + 0.35, 0, 0]),
@@ -251,19 +249,19 @@ const TOUCAN_BILL_MID_Z = 5 + TOUCAN_BILL_LEN / 2
 const TOUCAN_TIP_OFFSET = (TOUCAN_BILL_LEN + TOUCAN_TIP_LEN) / 2 - 0.02
 
 export const TOUCAN_GEO = mergePainted([
-  paintedAt(new THREE.LatheGeometry(TOUCAN_BODY_PROFILE, 8), TOUCAN_BODY, pose([0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.9])),
+  painted(new THREE.LatheGeometry(TOUCAN_BODY_PROFILE, 8), TOUCAN_BODY, [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.9]),
   // Bib: the throat and chest, below and ahead of the wings.
-  paintedAt(new THREE.SphereGeometry(1, 8, 6), TOUCAN_BIB, pose([0, -0.4, 4], [0, 0, 0], [1.6, 1.4, 1.5])),
+  painted(new THREE.SphereGeometry(1, 8, 6), TOUCAN_BIB, [0, -0.4, 4], [0, 0, 0], [1.6, 1.4, 1.5]),
   // Bill: an orange frustum and a red tip, drooping a little.
-  paintedAt(
+  painted(
     new THREE.CylinderGeometry(0.42, 1, TOUCAN_BILL_LEN, 8),
     TOUCAN_BILL,
-    pose([0, 0.35, TOUCAN_BILL_MID_Z], [Math.PI / 2 + TOUCAN_BILL_DROOP, 0, 0], [0.62, 1, 1.25]),
+    [0, 0.35, TOUCAN_BILL_MID_Z], [Math.PI / 2 + TOUCAN_BILL_DROOP, 0, 0], [0.62, 1, 1.25],
   ),
-  paintedAt(
+  painted(
     new THREE.ConeGeometry(0.42, TOUCAN_TIP_LEN, 8),
     TOUCAN_TIP,
-    pose([0, 0.35 - TOUCAN_TIP_OFFSET * Math.sin(TOUCAN_BILL_DROOP), TOUCAN_BILL_MID_Z + TOUCAN_TIP_OFFSET * Math.cos(TOUCAN_BILL_DROOP)], [Math.PI / 2 + TOUCAN_BILL_DROOP, 0, 0], [0.62, 1, 1.25]),
+    [0, 0.35 - TOUCAN_TIP_OFFSET * Math.sin(TOUCAN_BILL_DROOP), TOUCAN_BILL_MID_Z + TOUCAN_TIP_OFFSET * Math.cos(TOUCAN_BILL_DROOP)], [Math.PI / 2 + TOUCAN_BILL_DROOP, 0, 0], [0.62, 1, 1.25],
   ),
   // Red under the tail, and the feet tucked back.
   painted(new THREE.ConeGeometry(0.6, 1.4, 5), TOUCAN_TIP, [0, -1, -2.2], [-Math.PI / 2 - 0.3, 0, 0]),
@@ -278,7 +276,7 @@ export const TOUCAN_EYES_GEO = mergePainted([1, -1].flatMap((side) => {
   const on = (dir: [number, number, number], r: number): [number, number, number] =>
     eye.clone().addScaledVector(new THREE.Vector3(side * dir[0], dir[1], dir[2]).normalize(), r).toArray()
   return [
-    paintedAt(new THREE.SphereGeometry(0.5, 8, 5), new THREE.Color('#6fd0ff').multiplyScalar(1.3), pose(eye.toArray(), [0, 0, 0], [0.6, 1, 1])),
+    painted(new THREE.SphereGeometry(0.5, 8, 5), new THREE.Color('#6fd0ff').multiplyScalar(1.3), eye.toArray(), [0, 0, 0], [0.6, 1, 1]),
     painted(new THREE.SphereGeometry(0.22, 5, 3), '#050406', on([1, 0.1, 0.3], 0.26)),
     painted(new THREE.SphereGeometry(0.09, 4, 2), new THREE.Color(3, 3, 3), on([0.8, 0.6, 0.4], 0.36)),
   ]
@@ -330,9 +328,9 @@ const SKUA_WING: BirdWing = {
 }
 
 export const SKUA_GEO = mergePainted([
-  paintedAt(new THREE.LatheGeometry(SKUA_BODY_PROFILE, 8), SKUA_BODY, pose([0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.9])),
+  painted(new THREE.LatheGeometry(SKUA_BODY_PROFILE, 8), SKUA_BODY, [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.9]),
   // Dark cap.
-  paintedAt(new THREE.SphereGeometry(1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), SKUA_DARK, pose([0, 0.2, 4.4], [0.15, 0, 0], [1.45, 1.2, 1.25])),
+  painted(new THREE.SphereGeometry(1, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), SKUA_DARK, [0, 0.2, 4.4], [0.15, 0, 0], [1.45, 1.2, 1.25]),
   // Bill: stout, the upper mandible hooked over the lower.
   painted(new THREE.ConeGeometry(0.6, 2, 5), SKUA_BILL, [0, 0.3, 6.2], [Math.PI / 2 + 0.06, 0, 0]),
   painted(new THREE.ConeGeometry(0.28, 0.8, 4), SKUA_BILL, [0, 0.05, 7.05], [Math.PI + 0.5, 0, 0]),
@@ -348,7 +346,7 @@ export const SKUA_EYES_GEO = mergePainted([1, -1].flatMap((side) => {
   const on = (dir: [number, number, number], r: number): [number, number, number] =>
     eye.clone().addScaledVector(new THREE.Vector3(side * dir[0], dir[1], dir[2]).normalize(), r).toArray()
   return [
-    paintedAt(new THREE.SphereGeometry(0.4, 6, 4), new THREE.Color('#d9c7a2').multiplyScalar(1.2), pose(eye.toArray(), [0, 0, 0], [0.6, 1, 1])),
+    painted(new THREE.SphereGeometry(0.4, 6, 4), new THREE.Color('#d9c7a2').multiplyScalar(1.2), eye.toArray(), [0, 0, 0], [0.6, 1, 1]),
     painted(new THREE.SphereGeometry(0.24, 5, 3), '#050406', on([1, 0.1, 0.3], 0.2)),
     painted(new THREE.SphereGeometry(0.08, 4, 2), new THREE.Color(3, 3, 3), on([0.8, 0.6, 0.4], 0.32)),
   ]

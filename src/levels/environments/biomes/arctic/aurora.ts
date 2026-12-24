@@ -153,6 +153,5 @@ export function createAuroraMaterial(): THREE.ShaderMaterial {
     depthWrite: false,
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide,
-    fog: false,
   })
 }

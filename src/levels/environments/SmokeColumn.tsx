@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { gradientNoiseGlsl } from './shared/noiseGlsl'
 import { useDispose } from './shared/useDispose'
@@ -104,12 +105,7 @@ function createColumnGeometry(puffs: readonly Puff[]): THREE.BufferGeometry {
     const b = i * 4
     indices.push(b, b + 1, b + 2, b, b + 2, b + 3)
   })
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geo.setAttribute('aCorner', new THREE.Float32BufferAttribute(cornerAttr, 2))
-  geo.setAttribute('aHalfSize', new THREE.Float32BufferAttribute(halfSize, 2))
-  geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1))
-  geo.setAttribute('aColumnT', new THREE.Float32BufferAttribute(columnT, 1))
+  const geo = geometryOf({ position: positions, aCorner: cornerAttr, aHalfSize: halfSize, aSeed: seeds, aColumnT: columnT }, { aCorner: 2, aHalfSize: 2, aSeed: 1, aColumnT: 1 })
   geo.setIndex(indices)
   // Positions are puff centres; the billboards extend beyond them
   const reach = Math.max(...puffs.map(p => Math.hypot(p.halfWidth, p.halfHeight)))

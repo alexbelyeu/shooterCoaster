@@ -168,7 +168,6 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       iceMaterial: new THREE.MeshPhongMaterial({
         color: '#c0e8ff',
         emissive: '#9fd8ff',
-        emissiveIntensity: 0,
         specular: '#ffffff',
         shininess: 90,
         flatShading: true,
