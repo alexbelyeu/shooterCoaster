@@ -14,6 +14,12 @@ const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
  * had nothing to shoot for 1.7 s from 29.6 s.
  */
 const FINAL_VS = { ahead: 600, side: -200, up: 60 }
+/**
+ * Level 1's small rings over the rails (#2466), where an upright phone sees them too: one balloon of each colour, in view by
+ * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp.
+ */
+const RAIL_RINGS = { ahead: 550, side: 0, up: 170 }
+const RAIL_RINGS_AT = [19, 25, 30, 31, 32, 34, 35, 36]
 
 /**
  * Level 4's skuas (#1060, #937), up in the sky a climb looks at: the car pitches ~34° up the chain lift and up onto the ridge,
@@ -248,21 +254,18 @@ const LEVELS: LevelConfig[] = [
         { type: 'balloon', count: 12, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
         // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
         { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
-        { type: 'balloon', count: 14, formation: 'v', formationSpread: 4, weight: 4 },
-        { type: 'balloonAnimal', count: 5, formation: 'v', formationSpread: 4, weight: 4 },
-        // At 26 and 28 s (#2175): the first is in view as the Barker calls at 27 s, the second before the first is popped.
-        // The second's spread 5: at 3.5 it met the waves after it four in one aim circle (bunching p90 3).
-        { type: 'balloon', count: 12, waveLabel: "Keep 'Em Coming!", formation: 'v', formationOrigin: FINAL_VS, formationSpread: 3.5, weight: 2 },
-        { type: 'balloon', count: 13, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 5, weight: 3 },
+        { type: 'balloon', count: 8, formation: 'v', formationSpread: 4, weight: 3 },
+        { type: 'balloonAnimal', count: 5, formation: 'v', formationOrigin: { ahead: 600, side: 100, up: 60 }, formationSpread: 2, weight: 6 },
+        // At 27 and 28 s (#2175), between `RAIL_RINGS`.
+        { type: 'balloon', count: 5, waveLabel: "Keep 'Em Coming!", formation: 'v', formationOrigin: FINAL_VS, formationSpread: 4, weight: 1 },
+        { type: 'balloon', count: 5, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 4, weight: 3 },
         // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
         // flung from wherever it has got to at 31 s. A second spill wave slowed the pacing player's boss kill to 19.5 s (the
-        // tow phase left the blimp unframed 55 s on, level1's pacing gate): plain Vs follow instead, three of them (over 18
-        // balloons) spread along the 7 s to the boss, so a phone has one in view up to the tell (#2412).
-        { type: 'balloon', count: 8, spill: true, weight: 2 },
-        { type: 'balloon', count: 19, formation: 'v', formationSpread: 4, weight: 12 },
+        // tow phase left the blimp unframed 55 s on, level1's pacing gate): `RAIL_RINGS` follow instead.
+        { type: 'balloon', count: 8, spill: true, weight: 14 },
       ],
       boss: 'goldenBlimp',
-    }), [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }]),
+    }), [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }]),
     starThresholds: STAR_SHARES,
     environment: {
       hasTrees: true,

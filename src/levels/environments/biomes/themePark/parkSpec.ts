@@ -9,6 +9,7 @@ interface Ride {
   radius: number
   /** Turned about y; a wheel's disc faces z without it. */
   yaw?: number
+  scale?: number
   /** Named where other code finds the ride: `runaway`, the big wheel that rolls away, and `restCarousel`, where it stops (#1372). */
   role?: 'runaway' | 'restCarousel'
 }
@@ -26,6 +27,8 @@ export const RIDES: Ride[] = [
   { kind: 'swingRide', x: -170, z: 40, radius: 20 },
   // Beside the swing ride, nearer the track (#1314).
   { kind: 'teacups', x: -80, z: 10, radius: 25 },
+  // The giant swing (#2466): the straight after the camelbacks runs in under its canopy, its chairs flying round the car.
+  { kind: 'swingRide', x: -677, z: -205, radius: 85, scale: 5.3 },
 ]
 
 /** The big rides the path loops through; the swing ride, the teacups and the wheel past the first hill stand off it. */
@@ -115,7 +118,7 @@ export interface ThemeParkLayout {
   buntingPoles: Pole[]
   buntingWires: Wire[]
   flags: Placement[]
-  tents: (Placement & { color: number })[]
+  tents: (Placement & { color: number; scale?: number })[]
   hedges: Placement[]
   flagPoles: (Placement & { color: number })[]
   /** Promenades along both sides of the track where it runs low (#1192): open strips, like `path`. */

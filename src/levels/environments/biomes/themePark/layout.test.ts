@@ -59,7 +59,7 @@ function footprints(): Footprint[] {
   return [
     ...RIDES.map((r) => ({ kind: r.kind, x: r.x, z: r.z, r: r.radius })),
     ...layout.stalls.map((s) => ({ kind: 'stall', x: s.x, z: s.z, r: STALL_HALF_DIAGONAL, yaw: s.yaw })),
-    ...layout.tents.map(round('tent', 25)),
+    ...layout.tents.map((t) => ({ kind: 'tent', x: t.x, z: t.z, r: 25 * (t.scale ?? 1) })),
     ...layout.hedges.map(round('hedge', 9)),
     ...layout.lightPoles.map(round('light pole', 1)),
     ...layout.buntingPoles.map(round('bunting pole', 1)),
@@ -119,8 +119,8 @@ describe('theme park layout (level 1)', () => {
   })
 
   it('keeps rides, tents and flag poles off the track', () => {
-    for (const r of RIDES) expect(trackNear(r.x, r.z, r.radius)).toEqual([])
-    for (const t of layout.tents) expect(trackNear(t.x, t.z, 40)).toEqual([])
+    for (const r of RIDES) if (!r.scale) expect(trackNear(r.x, r.z, r.radius)).toEqual([])
+    for (const t of layout.tents) expect(trackNear(t.x, t.z, t.scale ? t.scale * 25 + 10 : 40)).toEqual([])
     for (const p of layout.flagPoles) expect(trackNear(p.x, p.z, 12)).toEqual([])
   })
 

@@ -1,9 +1,14 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { type ThemeParkLayout, paletteColors } from './parkSpec'
 import StaticInstances from '../../shared/StaticInstances'
 import { setLampGlow } from '../../shared/lampGlow'
 import { useDispose } from '../../shared/useDispose'
+
+/** Every other panel of a tent's twelve-sided roof, from panel `first`: the white stripes are drawn with the base (#2466). */
+const roofPanels = (first: number) =>
+  Array.from({ length: 6 }, (_, i) => new THREE.ConeGeometry(25, 40, 1, 1, true, ((first + 2 * i) * Math.PI) / 6, Math.PI / 6).translate(0, 36, 0))
 
 /** The park's tents and flag poles, four draw calls; the title park shares them (#493), sized by each placement's `scale`. `lampGlow` lights the tents from inside. */
 export default function TentsAndFlags({ layout, lampGlow = 0 }: { layout: Pick<ThemeParkLayout, 'tents' | 'flagPoles'>; lampGlow?: number }) {
@@ -11,8 +16,8 @@ export default function TentsAndFlags({ layout, lampGlow = 0 }: { layout: Pick<T
   const assets = useMemo(
     () => ({
       // The base and pole sink below y = 0 so they don't float on slopes.
-      tentBase: new THREE.CylinderGeometry(24, 24, 24, 6).translate(0, 4, 0),
-      tentRoof: new THREE.ConeGeometry(25, 40, 6).translate(0, 36, 0),
+      tentBase: mergeGeometries([new THREE.CylinderGeometry(24, 24, 24, 12).translate(0, 4, 0), ...roofPanels(0)]),
+      tentRoof: mergeGeometries(roofPanels(1)),
       pole: new THREE.CylinderGeometry(1, 1, 52, 4).translate(0, 24, 0),
       flag: new THREE.BoxGeometry(6, 4, 0.5).translate(3, 45, 0),
       white: new THREE.MeshPhongMaterial({ color: '#ffffff', flatShading: true }),

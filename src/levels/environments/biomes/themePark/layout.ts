@@ -90,6 +90,11 @@ const SHIRT_COLORS = 8
 const SKIN_TONES = 4
 /** Seeded so the park looks the same every ride. */
 const SEED = 1
+/** The circus big tops beside the second half (#2466): past the bend at 30 s, and beside the second lift at 37 s. */
+const BIG_TOPS = [
+  { x: -705, z: 575, color: 0, scale: 3.3 },
+  { x: -140, z: 635, color: 4, scale: 4 },
+]
 /** The station queue (#1206): switchback lanes on the ground either side of the station straight, from just
  * behind the platform's front to past where the rider sits at 10 s, so the first seconds look down on it. */
 const QUEUE_FROM = -30
@@ -506,7 +511,7 @@ function planQueue(index: TrackIndex, groundFn: HeightFunction, rand: () => numb
 
 /** Tents, a boundary hedge and flag poles beyond the midway. */
 function planScatter(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[], rand: () => number) {
-  const tents: (Placement & { color: number })[] = []
+  const tents: ThemeParkLayout['tents'] = []
   const flagPoles: (Placement & { color: number })[] = []
   const hedges: Placement[] = []
   const ground = (x: number, z: number) => groundFn(x, z) - 1
@@ -549,6 +554,7 @@ function planScatter(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
     const z = 60 + i * 28
     tents.push({ x, y: ground(x, z), z, yaw: i, color: i % PALETTE.length })
   }
+  for (const t of BIG_TOPS) tents.push({ ...t, y: ground(t.x, t.z), yaw: 0.3 })
   return { tents, hedges, flagPoles }
 }
 
@@ -576,6 +582,7 @@ export function planThemePark(
   const occupied: Circle[] = RIDES.map((r) => ({ x: r.x, z: r.z, r: r.radius + 15 }))
   // Ring the Bell's striker and battery (#1368) stand on their own ground: nothing is planned over them.
   occupied.push({ ...STRIKER, r: 30 }, { ...BATTERY, r: 30 })
+  for (const t of BIG_TOPS) occupied.push({ ...t, r: t.scale * 25 })
 
   const arch = planArch(index, groundFn, occupied)
   const path = planPath(index, heightFn)
