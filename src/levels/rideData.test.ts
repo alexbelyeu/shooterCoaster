@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RailPoint } from '@/track/curves/SplineCurve'
 import { createRng } from '@/utils/rng'
-import { packPoints, roundNumbers, roundPoints, unpackPoints, type RidePrecision } from './rideData'
+import { decode, encode, packPoints, roundNumbers, roundPoints, unpackPoints, type RidePrecision } from './rideData'
 
 /** A ride-sized wander of control points, every third one rolled. */
 function points(seed: number): RailPoint[] {
@@ -60,24 +60,34 @@ describe('ride data', () => {
     expect(worst).toBeLessThanOrEqual(Math.sqrt(3) / 2 + 1e-9)
     // A straight along the frame's x packs as its one step, then zeros: no change from step to step.
     const straight = [0, 1, 2, 3].map((k) => ({ x: 100 * k * Math.cos(yaw), y: 5, z: -100 * k * Math.sin(yaw) }))
-    expect(packPoints(straight, precision, yaw).xyz.slice(3)).toEqual([100, 0, 0, 0, 0, 0, 0, 0, 0])
+    expect(decode(packPoints(straight, precision, yaw).xyz)).toEqual([0, 100, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0])
   })
 
-  it('packs positions as the first point, the first step, then each step\'s change, in whole numbers', () => {
+  it('packs positions as the first point, the first step, then each step\'s change, column by column', () => {
     const turning = [{ x: 0, y: 2, z: 0 }, { x: 10, y: 2, z: 0 }, { x: 20, y: 3, z: 1 }, { x: 30, y: 4, z: 3 }]
-    expect(packPoints(turning, { position: 0, up: 2 }).xyz).toEqual([0, 2, 0, 10, 0, 0, 0, 1, 1, 0, 0, 1])
+    expect(decode(packPoints(turning, { position: 0, up: 2 }).xyz)).toEqual([0, 10, 0, 0, 2, 0, 1, 0, 0, 0, 1, 1])
     expect(unpackPoints(packPoints(turning, { position: 0, up: 2 }))).toEqual(turning)
   })
 
-  it('packs positions as whole-number steps', () => {
-    const { xyz } = packPoints(points(3), { position: 2, up: 4 })
-    expect(xyz.every(Number.isInteger)).toBe(true)
+  it('writes a whole number a character, small ones in plain ASCII with no quote, and refuses one that has none', () => {
+    const numbers = [0, -1, 1, 25, -25, 3000, -27000, 168000]
+    expect([...encode(numbers)]).toHaveLength(numbers.length)
+    expect(decode(encode(numbers))).toEqual(numbers)
+    expect(encode(Array.from({ length: 51 }, (_, i) => i - 25))).toMatch(/^[(-[]+$/)
+    expect(() => encode([27700])).toThrow()
+    expect(() => encode([NaN])).toThrow()
   })
 
-  it('packs ups as whole numbers, each after its index step from the last rolled point', () => {
+  it('packs ups as index steps, then the changes of x and z, then what y is off the unit vector', () => {
     const up = { x: 0.5, y: 0.86, z: -0.123456 }
     const source = [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0, up }, { x: 2, y: 0, z: 0, up }, { x: 3, y: 0, z: 0 }, { x: 4, y: 0, z: 0, up }]
-    expect(packPoints(source, { position: 0, up: 2 }).ups).toEqual([1, 50, 86, -12, 1, 50, 86, -12, 2, 50, 86, -12])
+    expect(decode(packPoints(source, { position: 0, up: 2 }).ups)).toEqual([1, 1, 2, 50, 0, 0, -12, 0, 0, 0, 0, 0])
+  })
+
+  it('keeps ups through a loop, where y changes sign', () => {
+    const loop = Array.from({ length: 40 }, (_, i) => ({ x: i, y: 0, z: 0, up: { x: Math.sin(i / 3), y: Math.cos(i / 3), z: 0 } }))
+    const precision = { position: 0, up: 2 }
+    expect(unpackPoints(packPoints(loop, precision))).toEqual(roundPoints(loop, precision))
   })
 
   it('keeps 6 significant digits of everything else and drops float dust', () => {

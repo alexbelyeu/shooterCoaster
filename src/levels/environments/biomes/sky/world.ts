@@ -25,7 +25,7 @@ export const world: World = {
   enemies: { kiteRaider: KiteRaider, stormPuff: StormPuff, skyManta: SkyManta },
   bosses: { stormRoc: StormRoc },
   warmup: [...SKY_ENEMY_WARMUP, ...STORM_ROC_WARMUP],
-  ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
+  ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
   breakableRails: { build: buildTrackSpanGeometry, Mount: BreakableRails },
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.

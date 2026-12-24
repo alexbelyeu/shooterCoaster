@@ -1,5 +1,5 @@
 // The one format of generated ride data (`scripts/gen-ride-levels.mjs` writes it, each `<name>Level.ts` reads it back): a
-// ride's control points rounded and packed into two flat lists of plain numbers, so the level registry (startup JS) holds a
+// ride's control points rounded and packed into two strings of whole numbers, so the level registry (startup JS) holds a
 // ride without the ride elements that build it. Pure: the generator and the ride data tests share the rounding.
 import type { RailPoint } from '@/track/curves/SplineCurve'
 
@@ -9,18 +9,44 @@ export interface RidePrecision {
   up: number
 }
 
-/** A ride's control points packed: `xyz` is the first point, the first step, then each step's change from the step before,
- * in units of 10^-position (whole numbers: a straight is a run of zeros, a steady curve small ones, and they gzip well); `ups` is each rolled point's index step from the last
- * rolled point's (a run of rolled points repeats 1) then its up's x, y, z in units of 10^-up: whole numbers, no `0.` to repeat.
- * A ride laid out in a frame turned `yaw` about y (level 2's faces the Pyramid, #864) packs in that frame, where its straights
- * run along the axes and their steps repeat. */
+/** A ride's control points packed, a character a whole number (`encode`), column by column: every x, then every y, then every z.
+ * `xyz` is the first point, the first step, then each step's change from the step before, in units of 10^-position (a straight is a
+ * run of zeros, a steady curve small ones, and they gzip well). `ups` is each rolled point's index step from the last rolled
+ * point's, then its up in units of 10^-up: x and z as changes from the last, and what y is off the unit vector's (`upY`). */
 export interface PackedPoints {
   position: number
   up: number
-  xyz: number[]
-  ups: number[]
+  xyz: string
+  ups: string
+  /** A ride laid out in a frame turned `yaw` about y (level 2's faces the Pyramid, #864) packs in that frame, where its straights run along the axes and their steps repeat. */
   yaw?: number
 }
+
+/** The character for 0. Common numbers then sit where JavaScript's own punctuation and digits do, and no quote is ever written. */
+const ZERO = 40
+
+/** One character a number: 0, -1, 1, -2, 2… from `ZERO` up (the surrogates aren't characters, so a number that lands there throws). */
+export function encode(numbers: readonly number[]): string {
+  return numbers.map((v) => {
+    const code = ZERO + (v < 0 ? -2 * v - 1 : 2 * v)
+    if (!(code < 0xd800 || (code > 0xdfff && code <= 0x10ffff))) throw new Error(`${v} doesn't fit a ride's packed character`)
+    return String.fromCodePoint(code)
+  }).join('')
+}
+
+export function decode(text: string): number[] {
+  return Array.from(text, (c) => {
+    const n = c.codePointAt(0)! - ZERO
+    return n % 2 ? -(n + 1) / 2 : n / 2
+  })
+}
+
+/** Rows of `width` to one list, column by column. */
+const columns = (rows: readonly number[][], width: number) => Array.from({ length: width }, (_, k) => rows.map((row) => row[k])).flat()
+
+/** The whole y of a unit up `length` units long, from its x and z and the side of level the last one was on. */
+const upY = (x: number, z: number, length: number, lastY: number) =>
+  Math.round(Math.sqrt(Math.max(0, length * length - x * x - z * z))) * (lastY < 0 ? -1 : 1)
 
 type Xyz = { x: number; y: number; z: number }
 
@@ -66,26 +92,29 @@ export function roundPoints(points: readonly RailPoint[], precision: RidePrecisi
 export function packPoints(world: readonly RailPoint[], precision: RidePrecision, yaw = 0): PackedPoints {
   const points = world.map((p) => turnPoint(p, yaw))
   const scale = 10 ** precision.position
-  const xyz: number[] = []
   let last = [0, 0, 0]
   let lastStep = [0, 0, 0]
-  points.forEach((p, i) => {
+  const steps = points.map((p, i) => {
     const units = [p.x, p.y, p.z].map((v) => Math.round(v * scale))
     const step = units.map((u, k) => u - last[k])
     // The first point whole, the first step whole, then each step's change
-    step.forEach((d, k) => xyz.push(i < 2 ? d + 0 : d - lastStep[k] + 0))
+    const change = i < 2 ? step : step.map((d, k) => d - lastStep[k])
     last = units
     lastStep = step
+    return change
   })
   const upScale = 10 ** precision.up
-  const ups: number[] = []
+  const ups: number[][] = []
   let lastRolled = 0
+  let [lastX, lastY, lastZ] = [0, 1, 0]
   points.forEach(({ up }, i) => {
     if (!up) return
-    ups.push(i - lastRolled, ...[up.x, up.y, up.z].map((v) => Math.round(v * upScale) + 0))
+    const [x, y, z] = [up.x, up.y, up.z].map((v) => Math.round(v * upScale))
+    ups.push([i - lastRolled, x - lastX, z - lastZ, y - upY(x, z, upScale, lastY)])
     lastRolled = i
+    ;[lastX, lastY, lastZ] = [x, y, z]
   })
-  const packed = { position: precision.position, up: precision.up, xyz, ups }
+  const packed = { position: precision.position, up: precision.up, xyz: encode(columns(steps, 3)), ups: encode(columns(ups, 4)) }
   return yaw ? { ...packed, yaw } : packed
 }
 
@@ -93,22 +122,30 @@ export function unpackPoints({ position, up, xyz, ups, yaw = 0 }: PackedPoints):
   const scale = 10 ** position
   const upScale = 10 ** up
   const points: RailPoint[] = []
+  const steps = decode(xyz)
+  const count = steps.length / 3
   let [x, y, z] = [0, 0, 0]
   let [dx, dy, dz] = [0, 0, 0]
-  for (let i = 0; i < xyz.length; i += 3) {
-    if (i === 3) [dx, dy, dz] = [0, 0, 0] // The first point was whole; from here the steps add up
-    dx += xyz[i]
-    dy += xyz[i + 1]
-    dz += xyz[i + 2]
+  for (let i = 0; i < count; i++) {
+    if (i === 1) [dx, dy, dz] = [0, 0, 0] // The first point was whole; from here the steps add up
+    dx += steps[i]
+    dy += steps[count + i]
+    dz += steps[2 * count + i]
     x += dx
     y += dy
     z += dz
     points.push({ x: x / scale + 0, y: y / scale + 0, z: z / scale + 0 })
   }
+  const turns = decode(ups)
+  const rolls = turns.length / 4
   let rolled = 0
-  for (let i = 0; i < ups.length; i += 4) {
-    rolled += ups[i]
-    points[rolled].up = { x: ups[i + 1] / upScale + 0, y: ups[i + 2] / upScale + 0, z: ups[i + 3] / upScale + 0 }
+  ;[x, y, z] = [0, 1, 0]
+  for (let i = 0; i < rolls; i++) {
+    rolled += turns[i]
+    x += turns[rolls + i]
+    z += turns[2 * rolls + i]
+    y = upY(x, z, upScale, y) + turns[3 * rolls + i]
+    points[rolled].up = { x: x / upScale + 0, y: y / upScale + 0, z: z / upScale + 0 }
   }
   return yaw ? points.map((p) => turnPoint(p, yaw, true)) : points
 }

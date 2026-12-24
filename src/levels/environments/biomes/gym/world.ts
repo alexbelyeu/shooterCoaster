@@ -24,7 +24,7 @@ export const world: World = {
   enemies: { climber: Climber, rat: Rat, dustBunny: DustBunny, lanternfly: Lanternfly },
   bosses: { medusa: Medusa },
   warmup: [...GYM_ENEMY_WARMUP, ...MEDUSA_WARMUP],
-  ambience: (kit) => ({ ...ambience(kit), cues: cues(kit) }),
+  ambience: (kit) => ({ ...ambience(kit), cues }),
   railShader: withPetrify,
   TrackSwitch,
   rides,

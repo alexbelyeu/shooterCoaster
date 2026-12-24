@@ -7,7 +7,7 @@
  */
 import { AMBIENCE_DETAILS, AMBIENCE_LOOP_S, AMBIENCE_XFADE_S, type AmbienceSpec } from '../ambience'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
-import { DOMINANT, chord, major, note, run, type CueSet } from './cues'
+import { note, type CueSet } from './cues'
 import type { Recipe } from './recipes'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
@@ -21,7 +21,7 @@ export interface WorldAmbience {
   details: readonly [AmbienceDraw, AmbienceDraw, AmbienceDraw]
   /** The world's own SFX (the gym's catch and fire bell, the mine's echo and geode, the sky's cloud tear): baked into its levels' banks after the shared `RECIPES`, drawn in its chunk, off the shared JS. */
   sounds?: readonly Recipe[]
-  /** The world's cue set (#1447, `biomes/<biome>/cues.ts`), drawn with the same kit; level 1's (`FANFARE`) when left out. */
+  /** The world's cue set (#1447, `biomes/<biome>/cues.ts`), level 1's (`FANFARE`) when left out. */
   cues?: CueSet
 }
 
@@ -73,8 +73,8 @@ export function pour(S: SynthCore, out: AudioNode, t: number, end: number, o: { 
   src.connect(F(S, 'highpass', 50, 0.7)).connect(f).connect(g).connect(out)
 }
 
-/** What a world's drawing gets from the engine: the synth's helpers, the ambience's own and the cues' (`cues.ts`). */
-export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, noiseSrc, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, pour, chord, run, note, major, DOMINANT }
+/** What a world's drawing gets from the engine: the synth's helpers, the ambience's own and the cues' `note` (`cues.ts`). */
+export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, noiseSrc, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, pour, note }
 export type AmbienceKit = typeof AMBIENCE_KIT
 export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
 
