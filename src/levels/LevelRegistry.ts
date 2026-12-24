@@ -532,10 +532,10 @@ const LEVELS: LevelConfig[] = [
         // The tube's own wave is a column too: anything off the rails' line is in the rock.
         { type: 'emberWisp', count: 8, waveLabel: 'Embers Rise!', formation: 'column' },
         { type: 'emberWisp', count: 6, formation: 'spiral', formationSpread: 3 },
-        { type: 'emberWisp', count: 4, formation: 'column', formationSpread: 4, formationOrigin: EXIT_EMBERS, weight: 2 },
+        { type: 'emberWisp', count: 4, formation: 'column', formationSpread: 4, formationOrigin: EXIT_EMBERS },
         { type: 'emberWisp', count: 13, formation: 'spiral', formationSpread: 3, weight: 3 },
         { type: 'emberWisp', count: 6, formation: 'spiral', formationOrigin: EXIT_EMBERS, weight: 3 },
-        { type: 'emberWisp', count: 14, formation: 'spiral', formationSpread: 3, formationOrigin: NEAR_EMBERS, weight: 2 },
+        { type: 'emberWisp', count: 14, formation: 'spiral', formationSpread: 3, formationOrigin: NEAR_EMBERS, weight: 3 },
         { type: 'emberWisp', count: 10, formation: 'column', formationSpread: 1.4, weight: 2 },
         { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
         { type: 'fireImp', count: 6, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
