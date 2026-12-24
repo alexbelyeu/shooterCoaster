@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import { LAMP_WARM } from '../../shared/lampGlow'
+import { patchShader } from '../../shared/patchShader'
 import { HARD, SOFT, toGeometry } from './mesaRock'
 import { BOUNCE } from './sandRipples'
 
@@ -18,24 +19,19 @@ export function buildPyramidStone(blocks: readonly StoneBlock[], courseHeight = 
   const pos: number[] = []
   const col: number[] = []
   const c = new THREE.Color()
-  const v = new THREE.Vector3()
   for (const { pos: at, size: [w, h, d] } of blocks) {
-    const box = new THREE.BoxGeometry(w, h, d, Math.ceil(w / BLOCK), Math.ceil(h / courseHeight), Math.ceil(d / BLOCK)).translate(...at)
-    const { position, normal } = box.attributes
-    const index = box.index!
+    // Only its corners are read, so it is never uploaded.
+    const { position, normal } = new THREE.BoxGeometry(w, h, d, Math.ceil(w / BLOCK), Math.ceil(h / courseHeight), Math.ceil(d / BLOCK)).translate(...at).toNonIndexed().attributes
+    pos.push(...position.array)
     // Six corners a block; the first two span its height.
-    for (let i = 0; i < index.count; i++) {
-      const p = index.getX(i)
+    for (let i = 0; i < position.count; i++) {
       if (i % 6 === 0) {
-        const y = Math.min(position.getY(p), position.getY(index.getX(i + 1)))
+        const y = Math.min(position.getY(i), position.getY(i + 1))
         const course = Math.round(y / courseHeight) % 2
-        c.copy(SOFT).lerp(HARD, (normal.getY(p) || course ? 0.82 : 0.35) + (rng() - 0.5) * 0.25)
+        c.copy(SOFT).lerp(HARD, (normal.getY(i) || course ? 0.82 : 0.35) + (rng() - 0.5) * 0.25)
       }
-      v.fromBufferAttribute(position, p)
-      pos.push(v.x, v.y, v.z)
       col.push(c.r, c.g, c.b)
     }
-    box.dispose()
   }
   return toGeometry(pos, col)
 }
@@ -43,9 +39,5 @@ export function buildPyramidStone(blocks: readonly StoneBlock[], courseHeight = 
 /** `lampGlow`: how warm the torches turn the stone, on a Night Ride. */
 export function createPyramidStoneMaterial(lampGlow: number): THREE.MeshPhongMaterial {
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, emissive: LAMP_WARM, emissiveIntensity: 0.08 * lampGlow })
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', BOUNCE)
-  }
-  material.customProgramCacheKey = () => 'pyramid-stone'
-  return material
+  return patchShader(material, 'pyramid-stone', {}, {}, { emissivemap_fragment: BOUNCE })
 }
