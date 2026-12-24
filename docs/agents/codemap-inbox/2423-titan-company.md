@@ -1,3 +1,0 @@
-- `src/levels/LevelRegistry.ts`: level 5's Magma Titan has company (#2423), waves `releasedBy` the events he throws them on (`titanMotion.hot.ts` `TITAN_THROWS`, emitted by `MagmaTitan.tsx` `throwCompany` with where he is): seven embers off his pounding fists, three off his dive, two pairs of drakes over the surge just beyond him. `LevelRegistry.test.ts` pins the event names.
-- `src/entities/bosses/bossSpecs.ts`: the Magma Titan's crown has 10 hp, not 15 (#2423): the embers take some of the shots.
-- `src/levels/bossWin.ts`: `LEAVES_UNSEEN` holds level 5's embers, imps, drakes and golems beside the bats (#2423): one the rest of the run never has in reach slips away.
