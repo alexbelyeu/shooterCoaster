@@ -24,13 +24,6 @@ export interface Box {
 /** `box` with `by` px more on every side. */
 export const grown = ({ x, y, w, h }: Box, by: number): Box => ({ x: x - by, y: y - by, w: w + 2 * by, h: h + 2 * by })
 
-/** `box` out to whole pixels: the browser can round a call set on a fractional edge to just over it (#2549). */
-const wholePx = ({ x, y, w, h }: Box): Box => {
-  const left = Math.floor(x)
-  const top = Math.floor(y)
-  return { x: left, y: top, w: Math.ceil(x + w) - left, h: Math.ceil(y + h) - top }
-}
-
 /** The area two boxes share (px²). */
 export const overlap = (a: Box, b: Box): number =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
@@ -51,13 +44,12 @@ export const trickPopupBox = (x: number, startY: number): Box =>
 export function trickPopupPlace(x: number, y: number, frameWidth: number, frameHeight: number, keepOut: readonly Box[], boards: readonly Box[] = []): { screenX: number; startY: number; endY: number } {
   const { width, height, rise, margin, head, foot } = TRICK_POPUP
   const target = grown({ x, y, w: 0, h: 0 }, TARGET_REACH)
-  const kept = keepOut.map(wholePx)
-  const hung = boards.map(wholePx)
   const lefts = [x - width / 2]
   const tops = [y - height / 2]
-  for (const b of [target, ...kept, ...hung]) {
-    lefts.push(b.x - width, b.x + b.w)
-    tops.push(b.y - height, b.y + b.h + rise)
+  for (const b of [target, ...keepOut, ...boards]) {
+    // On whole pixels: the browser can round a call set on a fractional edge to just over it (#2549).
+    lefts.push(Math.floor(b.x) - width, Math.ceil(b.x + b.w))
+    tops.push(Math.floor(b.y) - height, Math.ceil(b.y + b.h) + rise)
   }
   let best = { screenX: 0, startY: 0, endY: 0 }
   let least = Infinity
@@ -67,8 +59,8 @@ export function trickPopupPlace(x: number, y: number, frameWidth: number, frameH
       const startY = Math.max(head + rise, Math.min(top, frameHeight - foot - height))
       const box = trickPopupBox(screenX, startY)
       let cost = Math.hypot(screenX + width / 2 - x, startY + height / 2 - y) + overlap(box, target)
-      for (const b of hung) cost += 100 * overlap(box, b)
-      for (const b of kept) cost += 1e5 * overlap(box, b)
+      for (const b of boards) cost += 100 * overlap(box, b)
+      for (const b of keepOut) cost += 1e5 * overlap(box, b)
       if (cost < least) {
         least = cost
         best = { screenX, startY, endY: startY - rise }
