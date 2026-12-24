@@ -228,15 +228,16 @@ const STARE_WAVES = [
 const hungDust = (count: number, ahead: number, side: number, up: number): PacedWave => (
   { type: 'dustBunny', count, formation: 'line', formationOrigin: { ahead, side, up, onLook: true }, formationSpread: 1.5, scale: 1.6 }
 )
-/** After the opening's own rows (#2515, the roster's): into the dark cave and out to Alaska, over the climb out of the pit, a row a second round the helix's pan onto the Medusa (a spot is in view for about a second), and beside her in the fight. Each row starts with its seconds. */
+/** After the opening's own rows (#2515, the roster's): into the dark cave and out to Alaska, over the climb out of the pit, a row a second from 35 s round the helix's pan onto the Medusa (a spot is in view for about a second, and a row is shootable 1.4 s after its second, #2541), and beside her in the fight. Each row starts with its seconds. */
 const HUNG_DUST = ([
   [[13], 1, 700, 0, 60],
   [[18], 2, 1000, 0, 60],
   [[19], 2, 700, 0, 60],
   [[34], 3, 1000, 0, 260],
-  [[36], 3, 500, -300, 160],
-  [[37], 5, 700, -150, 160],
-  [[38], 3, 500, 0, 160],
+  [[35], 4, 700, -150, 160],
+  [[36], 2, 500, -300, 160],
+  [[37], 3, 500, -500, 160],
+  [[38], 2, 700, -150, 160],
   [[43, 50], 3, 600, 0, 160],
 ] satisfies [number[], ...Parameters<typeof hungDust>][]).map(([seconds, ...row]): [number[], PacedWave] => [seconds, hungDust(...row)])
 
