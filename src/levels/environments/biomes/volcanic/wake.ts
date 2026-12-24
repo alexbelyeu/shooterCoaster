@@ -1,12 +1,9 @@
 import * as THREE from 'three'
-import type { HeightFunction } from '@/utils/terrainNoise'
-import type { YawPlacement } from '../../shared/yawScaleMatrix'
 import { mergePainted, painted } from '../../shared/paintedParts'
-import { VOLCANO_SITE } from '../../volcanoGeometry'
 
 /**
  * The slope wakes as level 5 climbs it (#2420): a crack races up the rock beside the rails from the station's tube to the
- * hole in the volcano's flank, its light on the ground, the cone and the fangs of rock the car climbs between.
+ * hole in the volcano's flank, its light on the ground, the cone and the dead dragon the car climbs through (`dragon.ts`).
  */
 
 /** The crack's front, world x from the volcano's axis (`wake` in `magmaGlsl.ts`); `Features` ticks it. */
@@ -27,16 +24,4 @@ export function shardGroup(): THREE.BufferGeometry {
     return painted(new THREE.ConeGeometry(7 - i * 0.6, h, 5, 1, true), ROCK, [x, h / 2, z], [z * 0.035 + 0.1, a, -x * 0.035])
   })
   return mergePainted([...spikes, ...[7, 4].map((r) => painted(new THREE.DodecahedronGeometry(r), ROCK, [r * 2, 6, r * 4 - 28]))])
-}
-
-/** Shard groups either side of the climb by turns, one every second and a half, each as tall as the track is there and leaning in over it. */
-export function fangs(groundFn: HeightFunction): Required<YawPlacement>[] {
-  return Array.from({ length: 8 }, (_, i) => {
-    const x = i * 150 - 60
-    const side = i % 2 ? 1 : -1
-    const rails = Math.max(40, x * 0.376 - 22)
-    const scale = (rails + 45 - groundFn(x, VOLCANO_SITE.z + side * 45)) / 50
-    const z = VOLCANO_SITE.z + side * (18 + 6 * scale)
-    return { x, y: groundFn(x, z) - 5 * scale, z, yaw: i % 2 ? Math.PI : 0, scale }
-  })
 }

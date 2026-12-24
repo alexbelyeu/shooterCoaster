@@ -36,19 +36,16 @@ export const SEAM_COUNT = 3
 /** The wall's slope: how far its radius narrows per unit up. */
 const SLOPE = (VOLCANO.baseRadius - VOLCANO.topRadius) / VOLCANO.height
 
-/** The plug's facing, out of the wall into the cone: the inner wall's normal across the axis from the tower (down a little, the cone narrowing upward). */
-export const PLUG_AXIS: Vec3 = (() => {
-  const len = Math.hypot(1, SLOPE)
-  const away = Math.sign(VOLCANO_SITE.x - INFERNO_TOWER.x)
-  return { x: -away / len, y: -SLOPE / len, z: 0 }
-})()
+const LEAN = Math.hypot(1, SLOPE)
+
+/** The plug's facing, out of the wall into the cone: the inner wall's normal on the +x side, across the axis from the tower (down a little, the cone narrowing upward). */
+export const PLUG_AXIS: Vec3 = { x: -1 / LEAN, y: -SLOPE / LEAN, z: 0 }
 
 /** The dome's base centre on the wall, the volcano's base at `baseY`: across the axis from the tower, on its line. */
 export function plugCentre(baseY: number): Vec3 {
-  const away = Math.sign(VOLCANO_SITE.x - INFERNO_TOWER.x)
   return {
-    x: VOLCANO_SITE.x + away * coneRadius(PLUG.up) + PLUG_AXIS.x * -PLUG.sink,
-    y: baseY + PLUG.up + PLUG_AXIS.y * -PLUG.sink,
+    x: VOLCANO_SITE.x + coneRadius(PLUG.up) - PLUG_AXIS.x * PLUG.sink,
+    y: baseY + PLUG.up - PLUG_AXIS.y * PLUG.sink,
     z: INFERNO_TOWER.z,
   }
 }
@@ -57,20 +54,14 @@ export function plugCentre(baseY: number): Vec3 {
 export function seamPoints(baseY: number): Vec3[] {
   const c = plugCentre(baseY)
   const a = PLUG_AXIS
-  // `u`: world up off the axis; `v`: the axis × u, across.
-  const ux = -a.y * a.x
-  const uy = 1 - a.y * a.y
-  const uz = -a.y * a.z
-  const ul = Math.hypot(ux, uy, uz)
-  const u = { x: ux / ul, y: uy / ul, z: uz / ul }
-  const v = { x: a.y * u.z - a.z * u.y, y: a.z * u.x - a.x * u.z, z: a.x * u.y - a.y * u.x }
   const out = PLUG.radius * PLUG.bulge * Math.cos(PLUG.seamPolar)
   const side = PLUG.radius * Math.sin(PLUG.seamPolar)
   return Array.from({ length: SEAM_COUNT }, (_, i) => {
     const az = Math.PI / 2 + (i * 2 * Math.PI) / SEAM_COUNT
     const cu = Math.sin(az) * side
     const cv = Math.cos(az) * side
-    return { x: c.x + a.x * out + u.x * cu + v.x * cv, y: c.y + a.y * out + u.y * cu + v.y * cv, z: c.z + a.z * out + u.z * cu + v.z * cv }
+    // The axis lies in the x-y plane: world up off it is (a.y, -a.x), across it -z.
+    return { x: c.x + a.x * out + a.y * cu, y: c.y + a.y * out - a.x * cu, z: c.z - cv }
   })
 }
 
@@ -82,18 +73,12 @@ const TOWER_FOOT = 120
  * at the tower's foot at or under the floor's height.
  */
 export function dropFloorT(table: Pick<ArcTable, 't' | 'x' | 'y' | 'z' | 'count'>, baseY: number): number {
-  for (let i = 0; i < table.count; i++) {
-    const near = Math.hypot(table.x[i] - INFERNO_TOWER.x, table.z[i] - INFERNO_TOWER.z) < TOWER_FOOT
-    if (near && table.y[i] <= baseY + INFERNO_TOWER.floorUp + 1) return table.t[i]
-  }
-  throw new Error('volcano plug: the track never reaches the drop tower\'s floor')
+  return table.t[table.y.findIndex((y, i) => y <= baseY + INFERNO_TOWER.floorUp + 1 && Math.hypot(table.x[i] - INFERNO_TOWER.x, table.z[i] - INFERNO_TOWER.z) < TOWER_FOOT)]
 }
 
 /** The track's share where it first rides into the cone (the volcano's base at `baseY`): no shot reaches a seam through the rock before it. */
 export function coneEntryT(table: Pick<ArcTable, 't' | 'x' | 'y' | 'z' | 'count'>, baseY: number): number {
-  const entry = coneCrossings(table, baseY).find((c) => c.inward)
-  if (!entry) throw new Error('volcano plug: the track never rides into the cone')
-  return entry.t
+  return coneCrossings(table, baseY).find((c) => c.inward)!.t
 }
 
 /** Whether the seams are targets at the track's share `t`: inside the cone (`entryT`) and before the drop's floor (`floorT`). */

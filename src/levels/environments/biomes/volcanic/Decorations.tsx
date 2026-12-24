@@ -10,7 +10,8 @@ import { useDispose } from '../../shared/useDispose'
 import { scatterNearTrack } from '../../shared/trackScatter'
 import { VOLCANO, VOLCANO_SITE } from '../../volcanoGeometry'
 import { createCalderaTerrainMaterial } from './lakeLight'
-import { fangs, shardGroup } from './wake'
+import { dragon } from './dragon'
+import { shardGroup } from './wake'
 
 /** A shard group's footprint at scale 1, for its contact shadow. */
 const SHARD_RADIUS = 16
@@ -35,13 +36,15 @@ export default function VolcanicDecorations({ heightFn, groundFn, track }: Biome
         const scale = 0.5 + rng() ** 2 * 1.3
         return { ...p, y: p.y - 5 * scale, yaw: rng() * Math.PI * 2, scale }
       })
-      .concat(fangs(groundFn))
   }, [groundFn, track])
 
   const pools = useMemo(() => {
     const rng = createRng(2515)
     return scatterPositions(createRng(2511), 30, 200, 4000, heightFn, Math.PI / 6).map((p) => ({ ...p, y: p.y + 5, yaw: rng() * Math.PI * 2, scale: 8 + rng() * 12 }))
   }, [heightFn])
+
+  const bones = useMemo(() => dragon(groundFn), [groundFn])
+  useDispose(bones)
 
   useContactShadows(
     useMemo(() => shards.map(({ x, z, scale }) => roundCaster(x, z, SHARD_RADIUS * scale, 0.5, 1.2)), [shards]),
@@ -51,6 +54,7 @@ export default function VolcanicDecorations({ heightFn, groundFn, track }: Biome
     <>
       <StaticInstances geometry={assets.shardGeo} material={assets.rockMat} placements={shards} />
       <StaticInstances geometry={assets.poolGeo} material={assets.poolMat} placements={pools} />
+      <mesh geometry={bones} material={assets.rockMat} />
     </>
   )
 }
