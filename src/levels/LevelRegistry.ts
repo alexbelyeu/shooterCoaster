@@ -50,19 +50,22 @@ const ESCORTS_AT = [42, 46, 50]
  * fly into view, so each comes about that long before the frame would empty.
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
+/** Stragglers close by on the helix, where the car looks. */
+const CLOSE_BY = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: 45 }, formationSpread: 1.4 } as const
 /**
- * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix (#2461): pairs down the street it turns onto, threes close by where the car looks, the last further round for
+ * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix (#2461): a pair down the street it turns onto, rings `CLOSE_BY`, the last further round for
  * the second before the Helicopter. On the street rings' anchor the towers or the turn took them out of view.
  */
 const STRAGGLERS = [
-  [[33, 34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
-  [[35, 36, 37], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: 45 }, formationSpread: 1.4 }],
+  [[34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
+  [[35], { ...CLOSE_BY, count: 3 }],
+  [[36, 37], { ...CLOSE_BY, count: 4 }],
   [[38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
 ] satisfies [number[], PacedWave][]
 /** On the rails down the avenue as the car launches, between the first bots and the V (#2461). */
 const START_LINE = { type: 'hoverDrone', count: 4, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 25 }, formationSpread: 2.6 } as const
-/** Up the sky the climb points at (#2461), between two rings of escorts. */
-const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 300, side: 0, up: 0, onLook: true }, formationSpread: 1.2 } as const
+/** Up the sky the climb points at (#2461), between two rings of escorts: over the car's nose, since the climb steepens by the time they are in (#2474). */
+const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 200, side: 0, up: 170, onLook: true }, formationSpread: 1.2 } as const
 /**
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
  * tight in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).

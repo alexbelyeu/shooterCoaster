@@ -576,7 +576,7 @@ describe('nextStar', () => {
  */
 const LULL: Record<string, { from: number; count: number }> = {
   level3: { from: 35, count: 3 },
-  level7: { from: 34, count: 3 },
+  level7: { from: 34, count: 4 },
   level8: { from: 34, count: 4 },
   level10: { from: 34, count: 5 },
 }
