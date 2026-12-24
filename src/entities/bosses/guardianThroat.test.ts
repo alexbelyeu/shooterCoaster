@@ -61,22 +61,20 @@ describe("the Temple Guardian's throat (#1419)", () => {
 
   it('dives once its eyes break and rears up if the car reaches it unbroken', () => {
     const { mouthS, heartS } = throat
-    const { sinkS, riseS, lateAhead, rearAhead } = GUARDIAN_DIVE
+    const { lungeS, sinkS, riseS, lateAhead, rearAhead } = GUARDIAN_DIVE
     const far = heartS - lateAhead - 1
-    expect(nextStance('near', 5, 1, far, mouthS, heartS)).toBe('near')
-    expect(nextStance('near', 5, 2, far, mouthS, heartS)).toBe('dive')
-    expect(nextStance('stand', 5, 1, heartS - 10, mouthS, heartS)).toBe('stand')
-    expect(nextStance('stand', 5, 2, heartS - lateAhead, mouthS, heartS)).toBe('reared')
-    expect(nextStance('dive', sinkS + riseS - 0.01, 2, far, mouthS, heartS)).toBe('dive')
-    expect(nextStance('dive', sinkS + riseS, 2, far, mouthS, heartS)).toBe('lowered')
-    expect(nextStance('lowered', 3, 2, heartS - rearAhead, mouthS, heartS)).toBe('rear')
-    expect(nextStance('rear', sinkS + riseS, 2, heartS, mouthS, heartS)).toBe('reared')
+    expect(nextStance('near', 5, 3, far, heartS)).toBe('near')
+    expect(nextStance('near', 5, 4, far, heartS)).toBe('dive')
+    expect(nextStance('dive', lungeS - 0.01, 4, far, heartS)).toBe('dive')
+    expect(nextStance('dive', lungeS, 4, far, heartS)).toBe('lowered')
+    expect(nextStance('lowered', 3, 4, heartS - rearAhead, heartS)).toBe('rear')
+    expect(nextStance('rear', sinkS + riseS, 4, heartS, heartS)).toBe('reared')
     // A dive at the last moment it takes (the car `lateAhead` short of its heart) is lowered before the car, as the ride
     // model runs it, reaches its lips.
     const profile = rideProfile(table, rideModel(track, table), 60)
     const lastDive = profile.findIndex((s) => s >= heartS - lateAhead)
     expect(lastDive).toBeGreaterThan(0)
-    expect(profile[lastDive + Math.ceil((sinkS + riseS) * PROFILE_RATE)]).toBeLessThan(mouthS)
+    expect(profile[lastDive + Math.ceil(lungeS * PROFILE_RATE)]).toBeLessThan(mouthS)
     expect(distanceAtT(table, 1)).toBeGreaterThan(heartS)
   })
 

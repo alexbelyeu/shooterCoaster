@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { flipWinding, mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { flipWinding, mergePainted, painted, paintedAt, pose, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { withRim } from './enemyRim'
 import { SNAPJAW_LIP, SNAPJAW_MOUTH, SNAPJAW_STALK, SNAPJAW_TOOTH, TEMPLE_SPIDER_BAND, TEMPLE_SPIDER_BODY, TEMPLE_SPIDER_SILK } from './enemyPalette'
 import type { Warmable } from './warmable'
@@ -79,20 +79,9 @@ export const SNAPJAW_MAT = withRim(new THREE.MeshStandardMaterial({
 /** Model units its feet reach behind its origin, to the wall's face. */
 export const TEMPLE_SPIDER_FEET = 2.75
 
-const Y_AXIS = new THREE.Vector3(0, 1, 0)
-
 /** A tapered limb from `a` to `b`. */
-function limb(a: Vec3, b: Vec3, r: number, paint = TEMPLE_SPIDER_BODY): THREE.BufferGeometry {
-  const from = new THREE.Vector3(...a)
-  const dir = new THREE.Vector3(...b).sub(from)
-  const length = dir.length()
-  const matrix = new THREE.Matrix4().compose(
-    from.addScaledVector(dir, 0.5),
-    new THREE.Quaternion().setFromUnitVectors(Y_AXIS, dir.normalize()),
-    new THREE.Vector3(1, 1, 1),
-  )
-  return paintedAt(new THREE.CylinderGeometry(r * 0.75, r, length, 5, 1), paint, matrix)
-}
+const limb = (a: Vec3, b: Vec3, r: number, paint?: string) =>
+  strand(new THREE.Vector3(...a), new THREE.Vector3(...b), r, paint ?? TEMPLE_SPIDER_BODY, 5, 0.75, false)
 
 export const TEMPLE_SPIDER_GEO = (() => {
   const parts: THREE.BufferGeometry[] = [

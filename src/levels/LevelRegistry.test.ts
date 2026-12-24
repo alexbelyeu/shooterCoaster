@@ -485,8 +485,8 @@ describe('computeStars', () => {
   // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337) for a weak player
   // (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare, the default one
   // the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
-  // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 5 again for #2511, whose Titan
-  // throws two more drakes and an ember and has a hit less on each vent.
+  // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 5 at #2511, whose Titan throws two more drakes and
+  // an ember and has a hit less on each vent; level 8 at #2507, its Guardian throwing more blocks.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
     level2: { weak: 1.22, default: 3.35 },
@@ -495,7 +495,7 @@ describe('computeStars', () => {
     level5: { weak: 0.86, default: 3.25 },
     level6: { weak: 1.11, default: 3.59 },
     level7: { weak: 0.75, default: 3.1 },
-    level8: { weak: 1.17, default: 3.3 },
+    level8: { weak: 1.18, default: 3.28 },
     level9: { weak: 0.83, default: 3.53 },
     level10: { weak: 1.02, default: 3.12 },
   }
