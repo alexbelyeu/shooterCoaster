@@ -2307,7 +2307,7 @@ async function hiddenPauseCheck(page, levelId) {
   }
 }
 
-/** The pause card must sit inside the viewport with no sideways scroll and 44 px buttons; also returns its title and the focused button. */
+/** The pause card must sit inside the viewport with no sideways scroll, and hold every button, each 44 px tall; also returns its title and the focused button. */
 async function pauseCardLayout(page) {
   const r = await page.evaluate(() => {
     const card = document.querySelector('.pause-card')
@@ -2322,6 +2322,12 @@ async function pauseCardLayout(page) {
       hScroll: root ? root.scrollWidth > root.clientWidth : true,
       buttons: buttons.length,
       smallButtons: buttons.filter((x) => x.height < 44).length,
+      outside: b
+        ? [...document.querySelectorAll('.pause-actions button')].flatMap((el) => {
+            const x = el.getBoundingClientRect()
+            return x.left < b.left || x.top < b.top || x.right > b.right || x.bottom > b.bottom ? [el.textContent.trim()] : []
+          })
+        : [],
       title: card?.querySelector('h2')?.textContent ?? null,
       focused: active?.closest('.pause-actions') ? active.textContent.trim() : null,
     }
@@ -2333,7 +2339,33 @@ async function pauseCardLayout(page) {
   if (r.hScroll) problems.push('the pause menu scrolls sideways')
   if (r.buttons !== 5) problems.push(`${r.buttons} pause buttons, expected Resume / Restart / Photo / Settings / Quit`)
   if (r.smallButtons) problems.push(`${r.smallButtons} pause button(s) under the 44 px touch target`)
+  if (r.outside.length) problems.push(`${r.outside.join(', ')} off the pause card's edge`)
   return { ...r, problems }
+}
+
+/** The landscape pause card at its widest: a five-digit score and the longest level name, on two phone sizes (#2582). */
+async function widestPauseCard(page) {
+  const problems = []
+  const was = await page.evaluate(() => {
+    const hook = window.__SC_TEST__
+    const title = document.querySelector('.pause-card h2')
+    const before = { score: hook.stats().score, title: title.textContent }
+    title.textContent = hook.levels().map((l) => l.name).reduce((a, b) => (b.length > a.length ? b : a))
+    hook.setScore(88888)
+    return before
+  })
+  for (const [width, height] of [[667, 375], [844, 390]]) {
+    await page.setViewportSize({ width, height })
+    await waitFrames(page, 1, { minMs: 200, maxMs: 8000 })
+    const card = await pauseCardLayout(page)
+    problems.push(...card.problems.map((p) => `phone landscape ${width}x${height}, "${card.title}" at 88,888: ${p}`))
+  }
+  await page.screenshot({ path: path.join(OUT, 'mobile-pause-landscape-widest.png'), timeout: SHOT_TIMEOUT })
+  await page.evaluate(({ score, title }) => {
+    window.__SC_TEST__.setScore(score)
+    document.querySelector('.pause-card h2').textContent = title
+  }, was)
+  return problems
 }
 
 /**
@@ -6620,6 +6652,7 @@ async function runMobile(browser, base) {
       problems.push(...landscapeCard.problems.map((p) => `phone landscape 844x390: ${p}`))
       await page.screenshot({ path: path.join(OUT, 'mobile-pause-landscape.png'), timeout: SHOT_TIMEOUT })
       pauseCards = { landscape: landscapeCard.rect }
+      problems.push(...(await widestPauseCard(page)))
     } else problems.push('phone: the pause card never showed')
   }
 
