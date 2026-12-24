@@ -5,7 +5,7 @@ import { VOLCANO_SITE } from '../../volcanoGeometry'
 
 /**
  * The dragon that died on the climb (#2519), its skull at the foot of the hill: level 5's lift goes in between its jaws at
- * 5 s, up under its spine through its ribs, and out at 11 s. World units, x and y along the rails, z from the rails.
+ * 5 s, up under its spine through its ribs and pelvis, and out of its coiled tail by 14 s. Painted for the shards' material, so the crack lights it (`wake.ts`). World units, x and y along the rails, z from the rails.
  */
 
 /** Brighter than white, and blue for the red light it stands in: pale bone, not more red rock. */
@@ -15,12 +15,11 @@ const EYES = new THREE.Color(60, 0, 0)
 /** The lift hill's rise per unit of x, and its rails' height at x = 0 carried back down the line. */
 const SLOPE = 0.376
 const RAILS = -22
-const PITCH = Math.atan(SLOPE)
+const PITCH = 0.36
 /** The jaws' hinge, the ribs from there up, and the spine's height over the rails. */
 const JAW_X = 400
 const RIBS = { from: 510, gap: 125, count: 3 } as const
 const SPINE_UP = 48
-
 /** The tail's coil round the rails: from and to along the climb, and its radians a unit. */
 const TAIL = { from: 930, to: 1190, wind: 0.04 } as const
 

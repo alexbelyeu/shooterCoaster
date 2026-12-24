@@ -509,9 +509,10 @@ const LEVELS: LevelConfig[] = [
         // A wave to each stretch of the storyboard (weights in seconds of the 45 s wave span), so no element rides empty
         // (#937): the tube, up the lift, its top at the volcano's flank, the drop tower, out of the cone, the camelbacks,
         // then the turntable, where what is left stands along the track the car faces once it turns. Spread so no more than two sit
-        // in one aim-assist circle (#1059): spirals 3x their formation's spacing (but the ribs' own), imp and golem lines 4x (the last 3x), the later drakes' `v`s 3x; a column stays single
-        // file on the rails, so the exit hole's come as two columns a second or so apart (the tube's is 8 long, so one is still ahead as the car comes out, #2420), and the climb's
-        // embers fly in the dead dragon's jaws and round the inside of its ribs, where its bones hide what is further out (#2519). Most waves a full
+        // in one aim-assist circle (#1059): spirals 3x their formation's spacing (the one inside the ribs 1x), imp and golem
+        // lines 4x (the last 3x), the later drakes' `v`s 3x; a column stays single file on the rails, so the exit hole's come as
+        // two columns a second or so apart (the tube's is 8 long, so one is still ahead as the car comes out, #2420). The climb's
+        // embers fly in the dead dragon's jaws and round the inside of its ribs, its bones hiding what is further out (#2519). Most waves a full
         // group (12 embers, 7 in a line, 9 in a `v`), so each lasts
         // until the next is in view: a player clears about 3 a second, and what it leaves goes (`slipAway.hot.ts`). The base score
         // sat on the challenge ceiling (80% of max on CI, #1254), so points moved from what a player always clears to what it
@@ -532,10 +533,10 @@ const LEVELS: LevelConfig[] = [
         // The tube's own wave is a column too: anything off the rails' line is in the rock.
         { type: 'emberWisp', count: 8, waveLabel: 'Embers Rise!', formation: 'column' },
         { type: 'emberWisp', count: 6, formation: 'spiral', formationSpread: 3 },
-        { type: 'emberWisp', count: 4, formation: 'column', formationSpread: 4, formationOrigin: EXIT_EMBERS },
+        { type: 'emberWisp', count: 4, formation: 'column', formationSpread: 4, formationOrigin: EXIT_EMBERS, weight: 2 },
         { type: 'emberWisp', count: 13, formation: 'spiral', formationSpread: 3, weight: 3 },
         { type: 'emberWisp', count: 6, formation: 'spiral', formationOrigin: EXIT_EMBERS, weight: 3 },
-        { type: 'emberWisp', count: 14, formation: 'spiral', formationSpread: 3, formationOrigin: NEAR_EMBERS, weight: 3 },
+        { type: 'emberWisp', count: 14, formation: 'spiral', formationSpread: 3, formationOrigin: NEAR_EMBERS, weight: 2 },
         { type: 'emberWisp', count: 10, formation: 'column', formationSpread: 1.4, weight: 2 },
         { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
         { type: 'fireImp', count: 6, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },

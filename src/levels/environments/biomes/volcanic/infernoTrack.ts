@@ -5,8 +5,8 @@
  *
  * - **0 s, the station** in a short lava tube west of the volcano, its far mouth framing the volcano: GO launches it east
  *   out of the tube, onto the plain by 2 s.
- * - **4–16 s, the lift hill**: a chain east up the plain, straight at the volcano's flank, between fangs of rock, a crack racing ahead
- *   beside the rails to the flank (`wake.ts`, #2420).
+ * - **4–16 s, the lift hill**: a chain east up the plain, straight at the volcano's flank, in between a dead dragon's
+ *   jaws, through its ribs and out of its coiled tail (`dragon.ts`, #2519), a crack racing ahead beside the rails to the flank (`wake.ts`, #2420).
  * - **16 s, into the volcano**: through a hole in the flank at the lift's top, onto the drop tower inside the cone.
  * - **18 s, the drop tower**: the car stops, then falls upright with its piece of track down the hollow cone, the crater
  *   glowing far overhead (the first drop).

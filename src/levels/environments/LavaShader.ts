@@ -98,10 +98,11 @@ export const lavaFragmentShader = /* glsl */ `
     color = mix(color, vec3(1.0, 0.3, 0.0), smoothstep(0.2, 0.55, heat));
     color = mix(color, vec3(1.0, 0.7, 0.1), smoothstep(0.5, 0.85, heat));
 
-    // --- Crust surface detail ---
     // --- Subtle pulse (not on a sheet: across the frame's bottom rows it reads as flicker) ---
-    #ifdef LAVA_SHEET
-    float pulse = 0.95 + sin(uTime * 1.2 + turb * 4.0) * 0.05;
+    #ifndef LAVA_SHEET
+    color *= 0.95 + sin(uTime * 1.2 + turb * 4.0) * 0.05;
+    #endif
+    color *= uIntensity;
 
     // --- Edge fade (soften at UV edges for river strips; a channel's dark banks only feather) ---
     #if defined(LAVA_SHEET)
