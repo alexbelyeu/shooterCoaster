@@ -12,7 +12,7 @@ import { clamp01, smooth } from './bossCycle.hot'
  */
 export const SURGE = {
   /** Into the fight (boss age), the surge starts even if the vents and heart are still up. */
-  latestS: 9,
+  latestS: 10,
   /** He sinks into the lake: short, since nothing of him is shootable until the wave rears. */
   diveS: 0.8,
   /** The wave rears up out of the lake with him on it. */
