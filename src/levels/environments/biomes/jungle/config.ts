@@ -110,16 +110,22 @@ export function worldToTemple(x: number, z: number): XZ {
 export const TEMPLE_HEIGHT = TEMPLE.tiers * TEMPLE.tierHeight + 110
 
 /**
- * Where the temple guardian (level 8's boss, #1180) tears out of the ground: dead ahead of the finale's long straight west
+ * Where the temple guardian (level 8's boss, #1180) rears up for the last of the fight if missed: dead ahead of the finale's long straight west
  * (`jungleTrack.ts`), past where it turns for home, 400 or more from every rail. The hero temple
- * is 2 km off, 70–100° right of the finale's view, so the guardian wakes in a buried temple of its own here, its top tier on its shoulders (`guardianAssets.ts`).
+ * is 2 km off, 70–100° right of the finale's view, so the guardian wakes in a buried temple of its own, its top tier on its shoulders (`guardianAssets.ts`).
  */
 export const GUARDIAN_SITE = { x: -700, z: -50 } as const
 /**
- * Where it tears out again for its eyes (#2289): much nearer the rider, in the gap between the lift hill and the ride
- * home, buried to the chest (`y`) so its head stands in the frame (`guardianMotion.test.ts`).
+ * Where it fights level 8's straight (#2507), `side` units left of the rails (negative: right) near their end: out of the ground
+ * at `left`, across to `right`, then back and nearer (`near`). An upright phone stands it `narrow` off them, its glyphs in the
+ * frame, and starts it from the other side, where no tree hides them. On the ground until its chest breaks, then sunk to `y`, its
+ * eyes in the frame (`guardianMotion.test.ts`).
  */
-export const GUARDIAN_NEAR = { x: -20, y: -240, z: 25 } as const
+export const GUARDIAN_BANKS = {
+  left: { x: 250, y: -200, side: 330, narrow: -100 },
+  right: { x: 260, y: -200, side: -250, narrow: 112 },
+  near: { x: 350, y: -280, side: 150, narrow: -110 },
+} as const
 
 /**
  * The dark ride's passage through the bottom tier (#1238), model frame: straight along x from the west face to the east,
