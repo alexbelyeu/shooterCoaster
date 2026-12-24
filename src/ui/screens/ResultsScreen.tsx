@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
+import { calledRule, houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { endingDue } from '@/levels/endingDue'
 import { runNextStar } from '@/levels/scoring'
@@ -12,7 +12,7 @@ import type { ShareMethod } from '@/ui/share'
 import { scoreCardRun } from '@/ui/scoreCard'
 import type { LeaderboardEntry } from '@/types/game'
 import { onlineEndpoint, onlineLeaderboard, onlinePlan, runAccuracy, worldRows, type OnlineEntry } from '@/app/onlineLeaderboard'
-import { isNewRecord, nextStarLine, runLines, runMoment } from './resultsStats'
+import { isNewRecord, nextStarLine, runLines, runMoment, runWrites } from './resultsStats'
 import { bystanderCount, bystanderNoun, bystanderType } from '@/combat/bystanders'
 import { initialsKey, type InitialsState } from './initialsEntry'
 import ResultsLeaderboard from './ResultsLeaderboard'
@@ -117,7 +117,10 @@ export default function ResultsScreen() {
 
   const daily = run.mode.mode === 'daily'
   const rule = houseRule(run.mode)
-  const moment = useMemo(() => runMoment({ ...run, stars, daily }, (n) => fmt.format(n)), [run, stars, daily])
+  /** A house rule its player called (#2516): the run keeps a best of its own, off the stars, medals and boards. */
+  const called = calledRule(run.mode) !== undefined
+  const apart = daily || called
+  const moment = useMemo(() => runMoment({ ...run, stars, apart }, (n) => fmt.format(n)), [run, stars, apart])
   const momentShown = moment !== null && stage >= STAGE.stats
   /** No Next Level after a daily: it is one run, not a step in the campaign. */
   const nextLevel = daily ? null : (config?.nextLevel ?? null)
@@ -180,16 +183,16 @@ export default function ResultsScreen() {
         })
         .then((result) => result && show(result.top, result.rank))
 
-    // A daily stays off the campaign board and has no entry; only a new campaign best leaves a local ghost.
+    const writes = runWrites(run.mode, record)
     const daily = run.mode.mode === 'daily' ? run.mode.dateKey : null
     let placed: number | null = null
-    if (daily === null) {
-      if (record) saveGhost(config.id, recording)
+    if (writes.ghost) saveGhost(config.id, recording)
+    if (writes.board) {
       placed = store.addLeaderboardEntry(config.id, { score: run.score, stars, date: run.date })
       setRank(placed)
       if (placed !== null) setInitials({ letters: store.lastInitials, slot: 0 })
     }
-    if (!online) return
+    if (!online || !writes.world) return
     const plan = onlinePlan(config.id, daily, record, placed !== null)
     if (plan.kind === 'show') void online.top(plan.board).then((top) => top && show(top, null))
     else if (plan.kind === 'submitNow') void submit(store.lastInitials, plan.daily)
@@ -324,7 +327,7 @@ export default function ResultsScreen() {
             <div className={`results-score${record && !moment ? ' has-record' : ''}`}>
               <ResultsMarquee score={run.score} stars={stars} counting={counting} lit={stage >= STAGE.star} chase={chase} done={done} />
               {record && !moment && stage >= STAGE.stats && (
-                <span className="results-record fair-showcard">{daily ? 'New best' : 'New record'}</span>
+                <span className="results-record fair-showcard">{apart ? 'New best' : 'New record'}</span>
               )}
             </div>
 
@@ -345,7 +348,7 @@ export default function ResultsScreen() {
               </div>
             )}
             <p className="results-next" data-shown={stage >= STAGE.stats}>
-              {nextStarLine(next, (n) => fmt.format(n))}
+              {called ? 'A ride under your own rule wins no stars or medals and stays off the boards.' : nextStarLine(next, (n) => fmt.format(n))}
             </p>
             {medals.length > 0 && (
               <ul className="results-medals" data-shown={stage >= STAGE.stats} aria-label="Medals won this run">
@@ -357,7 +360,12 @@ export default function ResultsScreen() {
                 ))}
               </ul>
             )}
-            {!record && run.previousBest > 0 && (
+            {called && (
+              <p className="results-best">
+                {fmt.format(Math.max(run.score, Math.round(run.previousBest)))} is your best under this rule on this device
+              </p>
+            )}
+            {!called && !record && run.previousBest > 0 && (
               <p className="results-best">
                 {daily ? "Today's best is" : 'Your best is'} {fmt.format(Math.round(run.previousBest))}
               </p>
@@ -419,7 +427,7 @@ export default function ResultsScreen() {
           </div>
         )}
 
-        {(!daily || world) && (
+        {!called && (!daily || world) && (
           <Animated
             className="results-board-slot"
             from={false}

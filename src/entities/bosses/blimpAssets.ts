@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, strand } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
 import { BLIMP_LAYOUT, blimpHullRadius } from './bossSpecs'
 import type { Warmable } from '@/entities/enemies/warmable'
@@ -68,11 +68,7 @@ function finGeo(): THREE.BufferGeometry {
 }
 
 function cable(from: THREE.Vector3, to: THREE.Vector3, radius: number, color: string): THREE.BufferGeometry {
-  const d = new THREE.Vector3().subVectors(to, from)
-  const g = new THREE.CylinderGeometry(radius, radius, d.length(), 4)
-  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())
-  const m = new THREE.Matrix4().compose(new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1))
-  return paintedAt(g, color, m)
+  return strand(from, to, radius, color, 4, 1, false)
 }
 
 /** A flat pennant hanging point down, facing the side. */

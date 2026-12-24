@@ -15,8 +15,8 @@ export interface SlipAway {
   scatters?: boolean
 }
 
-/** Level 4's snowmen sink into the snow, past the tallest (the brute, ~1.8x the snowman model). */
-export const SNOW_SINK: SlipAway = { near: 1300, seenCos: 0.7, linger: 5, goS: 0.8, distance: 220 }
+/** Level 4's snowmen sink into the snow, past the tallest (the brute, ~1.8x the snowman model); with the Yeti down, the last cliffs' too, so its fall ends the run (#2512). */
+export const SNOW_SINK: SlipAway = { near: 1300, seenCos: 0.7, linger: 5, goS: 0.8, distance: 220, scatters: true }
 
 /** Level 2's scorpions burrow into the sand, past the tip of the tail (~70 at its scale of 8). */
 export const SAND_BURROW: SlipAway = { near: 1300, seenCos: 0.7, linger: 3.5, goS: 0.6, distance: 120 }
