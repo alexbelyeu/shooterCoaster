@@ -18,7 +18,7 @@ import TitleSparkles from './TitleSparkles'
 import { useSceneCamera } from './useSceneCamera'
 import { audioNow } from '@/audio/AudioEngine'
 import { titleBeatGrid } from '@/audio/titleMusic'
-import { useGameStore } from '@/store/useGameStore'
+import { nextRunLevel, useGameStore } from '@/store/useGameStore'
 import { loadLevelScene } from './loadLevelScene'
 import { isUiTarget } from '@/input/pointerInput'
 import { markStartup } from '@/core/startupMarks'
@@ -277,6 +277,22 @@ export default function TitleScene() {
   const [night, setNight] = useState(ending)
   useEffect(() => startTransition(() => setNight(ending)), [ending])
   useEffect(() => () => water.dispose(), [water])
+  // The programs every world shares, for the level PLAY starts: built while the player looks at the title (#2558).
+  const gl = useThree((s) => s.gl)
+  useEffect(() => {
+    let left = false
+    let cancel = () => {}
+    loadLevelScene().then(
+      ({ buildSharedPrograms }) => {
+        if (!left) cancel = buildSharedPrograms(gl, nextRunLevel(useGameStore.getState()), () => markStartup('sharedPrograms'))
+      },
+      () => {}, // A failed chunk is reported where the run needs it (`staleReload.ts`).
+    )
+    return () => {
+      left = true
+      cancel()
+    }
+  }, [gl])
   // The title keeps its flat horizon fog (no aerial tint, #836): the poster's still is drawn from this scene
   useEffect(() => setAerialFog(AERIAL_OFF), [])
   useFrame(() => {
