@@ -344,6 +344,15 @@ export function inRiderFrame(frame: RiderFrame, p: Vec3, reach: number): boolean
   return inFrustum(frame, p, reach, FRAME_TAN_ACROSS, FRAME_TAN_UP)
 }
 
+/** How far out the deck reaches either side of the rails for each unit the eye sits over it. */
+const DECK_SLOPE = 1.5
+
+/** Whether the deck the car rides hides `p`: the line to it dips through the rails before it is out over their edge, as on a lift for a spot up the street. */
+function underDeck(frame: RiderFrame, p: Vec3): boolean {
+  const d = sub(p, frame.eye)
+  return Math.abs(dot(d, frame.right)) < -DECK_SLOPE * dot(d, frame.up)
+}
+
 function inFrustum(frame: RiderFrame, p: Vec3, reach: number, tanAcross: number, tanUp: number): boolean {
   const d = sub(p, frame.eye)
   const depth = dot(d, frame.dir)
@@ -535,6 +544,11 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
   return slots.map((slot, i) => tries[chosen[slot.group]][i])
 }
 
+/** Seconds after its wave activates that a spot among buildings is looked at from: in once it has flown in, out as a drone climbs away (`DRONE_FLEE`). */
+const CLEAR_LOOKS_S = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
+/** What the 16:9 screen the waves are tuned on sees, a tenth in from its edges. */
+const WIDE_VIEW = { tanAcross: 0.9 * Math.tan((BASE_VERTICAL_FOV * Math.PI) / 360) * (16 / 9), tanUp: 0.9 * Math.tan((BASE_VERTICAL_FOV * Math.PI) / 360) }
+
 /** How long after a wave's window its last look is. */
 const LOOK_PAST_S = 2
 /** The wave's own first look: its members are flying in before it. */
@@ -548,7 +562,7 @@ export interface EnemyOut {
 
 /** For each part of a wave (a group, a trackside enemy) in turn, which try leaves the rider the best stretch with the enemies already out and the wave's other parts. */
 function pickInView(
-  { table, riderIndex, type, groundFn, ride, out = [] }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'type' | 'groundFn' | 'ride' | 'out'>,
+  { table, riderIndex, type, groundFn, ride, clearAir, out = [] }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'type' | 'groundFn' | 'ride' | 'clearAir' | 'out'>,
   narrow: NarrowView, parts: readonly (readonly (readonly Vec3[])[])[],
 ): number[] {
   const { riddenAfter, seconds = 0, trackScale, inPlace } = ride
@@ -560,7 +574,7 @@ function pickInView(
   const seenBy = (p: Vec3, of: EnemyType, from: number) => {
     const reach = maxReadableDistance(of)
     return looks.map((look, i): OnScreen | null => {
-      if (i < from || !inFrustum(look, p, reach, narrow.tanAcross, narrow.tanUp) || !terrainClear(look.eye, p, groundFn)) return null
+      if (i < from || !inFrustum(look, p, reach, narrow.tanAcross, narrow.tanUp) || !terrainClear(look.eye, p, groundFn) || clearAir?.hides?.(look.eye, p)) return null
       const d = sub(p, look.eye)
       const depth = dot(d, look.dir)
       return { across: dot(d, look.right) / depth, up: dot(d, look.up) / depth }
@@ -613,6 +627,13 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
     return framed
   }
 
+  // The eyes that have a spot in frame over the seconds its group is there to shoot, which the biome's buildings may hide it from.
+  const { tanAcross, tanUp } = input.narrow ?? WIDE_VIEW
+  const seenFrom = (further: number) => {
+    const looks = CLEAR_LOOKS_S.map((t) => riderFrame(table, indexAhead(table, riderIndex, further + (ride.riddenAfter?.(t) ?? ride.entry)), ride.trackScale))
+    return (q: Vec3) => looks.filter((look) => inFrustum(look, q, reach, tanAcross, tanUp) && !underDeck(look, q)).map((look) => look.eye)
+  }
+
   return slots.map((slot) => {
     const { f, motion } = frameFor(slot.group)
     let local = slot.local
@@ -625,10 +646,8 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
     }
     const { from, spin } = entryStart(formation, f, position, groundFn)
     const placed = keepIn(outsideNearField(keepIn(position), camera))
-    // Seen by the looks from where the group is framed (`formationFrame`) on
-    const lands = slot.group * step + ride.entry + VIEW_LEAD
     return {
-      position: surface === 'air' && clearAir ? clearAir(placed, (q) => eyesSeeing(table, riderIndex, lands, q, reach, ride.trackScale)) : placed,
+      position: surface === 'air' && clearAir ? clearAir(placed, seenFrom(slot.group * step + (shift ? ride.entry - input.ride.entry : 0))) : placed,
       from: keepIn(outsideNearField(keepIn(from), camera)),
       spin,
       entrySeconds: ENTRY_SECONDS + (ENTRY_STAGGER * slot.index) / Math.max(1, slot.groupSize - 1),
@@ -944,7 +963,11 @@ function whereTheApproachLooks(
  * (#871). `eyesSeeing` gives, for a candidate spot, the eyes of the approach's looks that have it in their cone, so the
  * biome can pick the one its own buildings hide least; without it (a scatter wave has no approach) the nearest clear spot.
  */
-export type SpotClearer = (p: Vec3, eyesSeeing?: (q: Vec3) => Vec3[]) => Vec3
+export interface SpotClearer {
+  (p: Vec3, eyesSeeing?: (q: Vec3) => Vec3[]): Vec3
+  /** Whether the biome's buildings stand between `eye` and `p`: a narrow screen's wave is laid out by what they leave in sight (#2508). */
+  hides?: (eye: Vec3, p: Vec3) => boolean
+}
 
 /** The eyes of the approach's looks, every `FACING_STEP` from `VIEW_LEAD` to `FACING_LAST` before the slot, that have `p` in their cone. */
 function eyesSeeing(table: ArcTable, riderIndex: number, ahead: number, p: Vec3, reach: number, trackScale: number, ground?: HeightFunction): Vec3[] {
