@@ -61,6 +61,18 @@ export const countsInTally = (id: string) => {
 /** This run's creepers (#1415, level 8's Overgrowth): grown across the rails, cut at the knot, torn through by the car. */
 export const overgrowthTally = { grown: 0, cut: 0, snagged: 0 }
 export const recordE2EOvergrowth = (kind: keyof typeof overgrowthTally) => { if (isE2E) overgrowthTally[kind]++ }
+
+/** A lava bomb shot in the air: its kills and their points. */
+export function recordAirburst(kills: number, points: number): void {
+  if (!isE2E) return
+  runTally.airbursts.push(kills)
+  runTally.scoreBy.airbursts = (runTally.scoreBy.airbursts ?? 0) + points
+}
+
+/** How a drake's catch of a lava bomb went. */
+export function recordDrakeCatch(how: string): void {
+  if (isE2E) runTally.drakeCatches.push(how)
+}
 export function resetRunTally() {
   overgrowthTally.grown = 0
   overgrowthTally.cut = 0

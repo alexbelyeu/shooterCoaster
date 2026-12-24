@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { polar } from '@/effects/deathStyles'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
 import { mergePainted, painted } from '../../shared/paintedParts'
 
@@ -23,5 +22,5 @@ export const nightSight: NightSight = {
     mesh.rotation.set(0.3 * Math.sin(9 * k), 0, 3 * k)
   },
   call: 'hiss',
-  burst: nightBurst(['#4d9dff', '#b8f4ff'], 'hiss', { speed: [60, 80], form: (p, _, v) => polar(v, 1, p / 7.64) }),
+  burst: nightBurst(['#4d9dff', '#b8f4ff'], 'hiss'),
 }
