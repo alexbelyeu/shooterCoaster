@@ -36,6 +36,9 @@ function skuas(waveLabel?: string, count = 8): PacedWave {
 const YETI_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 1500, side: 0, up: 250 }, formationSpread: 3 }
 const YETI_SKUAS_AT = [41]
 
+/** Snowmen down off the last ice cliffs the Yeti brings down (#2512, `biomes/arctic/shelfBreak.ts` `CLINGERS`), while it is aboard. */
+const YETI_CLINGERS: PacedWave = { type: 'snowman', count: 4, breakOut: true }
+
 /**
  * Level 7's near drone rings, spread into each wave with its count and weight: nearer than a ring's default 700, since
  * further off a ring of six fits in one aim-assist circle (#1059). Nine to a ring (#1753, seven in #1185), spread wider than the street: the
@@ -429,7 +432,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Snowmen hurl snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400, + tricks = 3960
+    maxScore: 24 * 15 + 92 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2960 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3480, + tricks = 4040
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
@@ -477,7 +480,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'yeti',
     }),
     // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-    [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [YETI_SKUAS_AT, YETI_SKUAS]),
+    [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
     starThresholds: STAR_SHARES,
     // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
     combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
