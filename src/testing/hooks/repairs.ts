@@ -13,19 +13,23 @@ declare module '../e2eHook' {
   interface SCTestApi {
     /**
      * The repair crew (#1613) at game `time`: drones mounted, posted and down, free (posted, kits left, no job), on a job,
-     * mending now (`mendingAt`: the NDC of a mended wreck in view, else null), and those whose latest job rebuilt its bot.
+     * mending now (`mendingAt`: the NDC of a mended wreck in view, else null), those whose latest job rebuilt its bot, and
+     * how many different drones this has reported on so far (`met`).
      */
     repairs: () => {
       crew: number; posted: number; down: number; time: number; free: number
-      onJob: number; mending: number; mendingAt: { x: number; y: number } | null; rebuilt: number
+      onJob: number; mending: number; mendingAt: { x: number; y: number } | null; rebuilt: number; met: number
     }
     /**
      * Shoots down (through processHit) the nearest billboard bot that `sight()` counts shootable (on screen, not hidden) and a
-     * free repair drone would answer: its id and whether a drone took the job, or null when there is none.
+     * free repair drone would answer, one `repairs()` met after its first `after`: its id and whether a drone took the job, or null when there is none.
      */
-    downRepairableBot: () => { id: string; called: boolean } | null
+    downRepairableBot: (after?: number) => { id: string; called: boolean } | null
   }
 }
+
+/** The drones in the order `repairs()` first saw them. */
+const met = new Map<object, number>()
 
 const _pose = { x: 0, y: 0, z: 0 }
 
@@ -67,6 +71,7 @@ export default defineHook({
       let mendingAt: { x: number; y: number } | null = null
       let rebuilt = 0
       for (const r of CREW) {
+        if (!met.has(r)) met.set(r, met.size)
         if (r.rebuilt) rebuilt++
         if (!busy(r, time)) continue
         onJob++
@@ -76,12 +81,12 @@ export default defineHook({
       }
       const posted = CREW.filter((r) => r.posted).length
       const down = CREW.filter((r) => r.down).length
-      return { crew: CREW.length, posted, down, time, free: free(time).length, onJob, mending, mendingAt, rebuilt }
+      return { crew: CREW.length, posted, down, time, free: free(time).length, onJob, mending, mendingAt, rebuilt, met: met.size }
     },
-    downRepairableBot: () => {
+    downRepairableBot: (after = 0) => {
       const { CREW, REPAIR_CREW, busy } = kit()
       const time = gameTime()
-      const crew = free(time)
+      const crew = free(time).filter((r) => (met.get(r) ?? Infinity) >= after)
       const camera = probe.camera
       if (!camera) return null
       const near = getCollisionTargets().filter((t) => {

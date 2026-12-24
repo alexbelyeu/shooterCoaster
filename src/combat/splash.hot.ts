@@ -40,8 +40,8 @@ export function spreads(target: CollisionTarget, weapon: WeaponType): boolean {
   return !!weapon.shot?.reach && blastHits(target) > 0
 }
 
-/** The unhit target nearest `from` on screen within the shot's reach, at most twice as far off or as near (a speck on the horizon isn't beside it): never a boss's weak point (one pull, one hit), nor what a blast spares. */
-function nearest(targets: readonly CollisionTarget[], from: ScreenSpot, { kind, reach = 0 }: Shot, camera: THREE.Camera): CollisionTarget | null {
+/** The unhit target nearest `from` on screen within the shot's reach, at most twice as far off or as near (a speck on the horizon isn't beside it; a `from` of no depth, NaN, takes any): never a boss's weak point (one pull, one hit), nor what a blast spares. */
+export function nearest(targets: readonly CollisionTarget[], from: ScreenSpot, { kind, reach = 0 }: Shot, camera: THREE.Camera): CollisionTarget | null {
   let best: CollisionTarget | null = null
   let bestGap = reach
   for (let i = 0; i < targets.length; i++) {

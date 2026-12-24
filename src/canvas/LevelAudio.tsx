@@ -14,7 +14,6 @@ import { isInRun, isLevelActive } from '@/store/startPhase'
 import { reportLoad } from '@/core/loadProgress'
 import { loadWorld } from '@/levels/environments/worlds'
 import { SHOWSTOPPER_FIRED_EVENT } from '@/combat/showstopper'
-import { FIREWORK_BURST_EVENT, FIREWORK_LAUNCH_EVENT } from '@/effects/fireworkEvents'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
 import { scoreSlot } from '@/audio/scores/scoreSlot'
 import { RESULTS_CUTS, resultsCut, type ResultsCut } from '@/audio/scores/resultsCut'
@@ -72,13 +71,10 @@ const onBarkerCall = () => sfx().barkerCall()
 const onMilestone = (milestone: unknown) => sfx().starChime(milestoneRank(milestone as number) - 1)
 const onComboBreak = () => sfx().comboBreak()
 const _at = new Vector3()
-const onBystanderHit = (e: unknown) => {
-  const { x, y, z } = (e as BystanderHitEvent).position
-  sfx().penalty(placeSound(_at.set(x, y, z)))
-}
+const onBystanderHit = (e: unknown) => sfx().penalty(placeSound(_at.copy((e as BystanderHitEvent).position)))
 const onBonus = (e: unknown) => {
-  const { position: { x, y, z }, sound } = e as BonusScoredEvent
-  if (sound) sfx().kill(useGameStore.getState().combo.count, sound, placeSound(_at.set(x, y, z)))
+  const { position, sound } = e as BonusScoredEvent
+  if (sound) sfx().kill(useGameStore.getState().combo.count, sound, placeSound(_at.copy(position)))
 }
 const onClimberSaved = () => sfx().pickup()
 const onFrenzy = () => sfx().frenzy()
@@ -86,11 +82,6 @@ const onBossHit = (e: unknown) => {
   const { hpFraction, position } = e as BossHitEvent
   sfx().bossHit(hpFraction, placeSound(position))
 }
-const onFireworkLaunch = (e: unknown) => {
-  const { flightS = 0, timeScale = 1 } = (e as { flightS?: number; timeScale?: number } | undefined) ?? {}
-  sfx().fireworkWhistle(flightS, timeScale)
-}
-const onFireworkBurst = () => sfx().fireworkPop()
 /** An unshot snowball thumps past: the snow crunch, unplaced (it is at the camera; the event carries only its side). */
 const onSnowSplat = () => sfx().kill(0, 'crunch', null)
 
@@ -112,7 +103,7 @@ const onBlimpCrash = (e: unknown) => {
 }
 
 const COMBAT_MIX: CombatMixTargets = {
-  duck: (on) => setMusicDucked(on),
+  duck: setMusicDucked,
   frenzyLift: (on) => sfx().frenzyLift(on),
   intensity: (n) => scrimPlayer()?.setIntensity(n),
 }
@@ -131,8 +122,6 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   ['boss:hit', onBossHit],
   [SNOWBALL_SPLAT_EVENT, onSnowSplat],
   [FROST_SMEAR_EVENT, onSnowSplat],
-  [FIREWORK_LAUNCH_EVENT, onFireworkLaunch],
-  [FIREWORK_BURST_EVENT, onFireworkBurst],
   [SHOWSTOPPER_FIRED_EVENT, () => sfx().showstopper()],
   [BLIMP_GRAPPLE_EVENT, onGrapple],
   [BLIMP_HATCH_EVENT, onHatch],
@@ -141,7 +130,7 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
   [BLIMP_CRASH_EVENT, onBlimpCrash],
 ]
 
-/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / firework / Showstopper / blimp tow sounds (the cable's strain while the car hangs on it), slow-mo and pause duck, music intensity, the world's ambience bed. */
+/** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / Showstopper / blimp tow sounds (the cable's strain while the car hangs on it), slow-mo and pause duck, music intensity, the world's ambience bed. */
 export default function LevelAudio() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const variant = useGameStore((s) => s.runVariant)
@@ -177,7 +166,8 @@ export default function LevelAudio() {
       sfx().bossDefeat(placeSound((e as BossDefeatedEvent).position))
       playSection('sting')
     }
-    const bossEvents: [string, (e: unknown) => void][] = [
+    const events: typeof SFX_EVENTS = [
+      ...SFX_EVENTS,
       ['boss:spawn', onBossSpawn],
       ['boss:defeated', onBossDefeated],
     ]
@@ -197,11 +187,11 @@ export default function LevelAudio() {
         if (!stale) reportLoad(currentLevel, 'audio', 1)
       })
     })
-    for (const [event, fn] of [...SFX_EVENTS, ...bossEvents]) eventBus.on(event, fn)
+    for (const [event, fn] of events) eventBus.on(event, fn)
     return () => {
       stale = true
       cancelStart()
-      for (const [event, fn] of [...SFX_EVENTS, ...bossEvents]) eventBus.off(event, fn)
+      for (const [event, fn] of events) eventBus.off(event, fn)
       // Still in a run: the next level's track opens once its scene mounts, so fade under it, not before (#168).
       const nextLevel = isInRun(useGameStore.getState().phase)
       unfollow()
