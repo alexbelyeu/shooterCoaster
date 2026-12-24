@@ -242,11 +242,8 @@ export default function SluiceShrine() {
       masks.instanceMatrix.needsUpdate = true
     }
     if (isE2E) {
-      e2eSluice.hits = sluice.hits
-      e2eSluice.shutAt = sluice.shutAt
-      e2eSluice.dryFront = dryFront(sluice, t)
-      e2eSluice.dryAt = shut ? sluice.shutAt! + DRY_S : null
-      e2eSluice.masksLive = live
+      // eslint-disable-next-line sc/no-hot-path-alloc -- only under `?e2e=1`
+      Object.assign(e2eSluice, sluice, { dryFront: dryFront(sluice, t), dryAt: shut ? sluice.shutAt! + DRY_S : null, masksLive: live })
     }
   })
 

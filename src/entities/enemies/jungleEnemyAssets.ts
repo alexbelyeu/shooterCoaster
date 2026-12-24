@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { flipWinding, mergePainted, painted, paintedAt, pose, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { flipWinding, mergePainted, painted, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { withRim } from './enemyRim'
 import { SNAPJAW_LIP, SNAPJAW_MOUTH, SNAPJAW_STALK, SNAPJAW_TOOTH, TEMPLE_SPIDER_BAND, TEMPLE_SPIDER_BODY, TEMPLE_SPIDER_SILK } from './enemyPalette'
 import type { Warmable } from './warmable'
@@ -23,8 +23,8 @@ export const SNAPJAW_HINGE: Vec3 = [0, 0.6, -HEAD_RADIUS * 0.9]
 
 /** A leaf blade: a flattened, pointed sphere, its base at the origin, along +z. */
 function leaf(length: number, width: number, color: string, yaw: number, droop: number): THREE.BufferGeometry {
-  return paintedAt(new THREE.SphereGeometry(1, 8, 4), color,
-    pose([Math.sin(yaw) * length * 0.5, 0.4, Math.cos(yaw) * length * 0.5], [droop, yaw, 0], [width, 0.12, length * 0.5]))
+  return painted(new THREE.SphereGeometry(1, 8, 4), color,
+    [Math.sin(yaw) * length * 0.5, 0.4, Math.cos(yaw) * length * 0.5], [droop, yaw, 0], [width, 0.12, length * 0.5])
 }
 
 export const SNAPJAW_STALK_GEO = (() => {
@@ -35,9 +35,9 @@ export const SNAPJAW_STALK_GEO = (() => {
   return sunShaded(mergePainted([
     painted(new THREE.TubeGeometry(curve, 12, 0.5, 6), SNAPJAW_STALK),
     // Two small leaves up the stalk, and the collar under the head.
-    paintedAt(new THREE.SphereGeometry(1, 6, 3), LEAF_LIGHT, pose([0.9, 3, -0.3], [0, 0, -0.6], [1.4, 0.12, 0.6])),
-    paintedAt(new THREE.SphereGeometry(1, 6, 3), LEAF_LIGHT, pose([-0.9, 4.6, 0.1], [0, 0, 0.6], [1.3, 0.12, 0.6])),
-    paintedAt(new THREE.ConeGeometry(1.2, 1.2, 7), LEAF, pose([SNAPJAW_NECK[0], SNAPJAW_NECK[1] - 0.4, SNAPJAW_NECK[2]], [Math.PI, 0, 0])),
+    painted(new THREE.SphereGeometry(1, 6, 3), LEAF_LIGHT, [0.9, 3, -0.3], [0, 0, -0.6], [1.4, 0.12, 0.6]),
+    painted(new THREE.SphereGeometry(1, 6, 3), LEAF_LIGHT, [-0.9, 4.6, 0.1], [0, 0, 0.6], [1.3, 0.12, 0.6]),
+    painted(new THREE.ConeGeometry(1.2, 1.2, 7), LEAF, [SNAPJAW_NECK[0], SNAPJAW_NECK[1] - 0.4, SNAPJAW_NECK[2]], [Math.PI, 0, 0]),
     ...leaves,
   ]))
 })()
@@ -55,9 +55,9 @@ function jaw(side: 1 | -1): THREE.BufferGeometry {
       [centre[0] + Math.sin(a) * r, centre[1] - side * 0.3, centre[2] + Math.cos(a) * r], [side === 1 ? Math.PI : 0, 0, 0])
   })
   return sunShaded(mergePainted([
-    paintedAt(shell(HEAD_RADIUS), (_x, y) => (Math.abs(y) > HEAD_RADIUS * 0.8 ? LEAF : LEAF_LIGHT), pose(centre, [0, 0, 0], [1, flat, 1.1])),
-    paintedAt(flipWinding(shell(HEAD_RADIUS * 0.94)), SNAPJAW_MOUTH, pose(centre, [0, 0, 0], [1, flat, 1.1])),
-    paintedAt(new THREE.TorusGeometry(HEAD_RADIUS, 0.24, 4, 18), SNAPJAW_LIP, pose(centre, [Math.PI / 2, 0, 0], [1, 1.1, 1])),
+    painted(shell(HEAD_RADIUS), (_x, y) => (Math.abs(y) > HEAD_RADIUS * 0.8 ? LEAF : LEAF_LIGHT), centre, [0, 0, 0], [1, flat, 1.1]),
+    painted(flipWinding(shell(HEAD_RADIUS * 0.94)), SNAPJAW_MOUTH, centre, [0, 0, 0], [1, flat, 1.1]),
+    painted(new THREE.TorusGeometry(HEAD_RADIUS, 0.24, 4, 18), SNAPJAW_LIP, centre, [Math.PI / 2, 0, 0], [1, 1.1, 1]),
     ...teeth,
   ]))
 }
@@ -86,9 +86,9 @@ const limb = (a: Vec3, b: Vec3, r: number, paint?: string) =>
 export const TEMPLE_SPIDER_GEO = (() => {
   const parts: THREE.BufferGeometry[] = [
     // The abdomen behind, banded; the cephalothorax in front.
-    paintedAt(new THREE.SphereGeometry(2.1, 14, 10), (_x, y) => (Math.abs(Math.sin(y * 2.4)) > 0.82 ? TEMPLE_SPIDER_BAND : TEMPLE_SPIDER_BODY),
-      pose([0, -2.3, 0.3], [0, 0, 0], [1, 1.2, 0.85])),
-    paintedAt(new THREE.SphereGeometry(1.3, 10, 8), TEMPLE_SPIDER_BODY, pose([0, 0.6, 0.1], [0, 0, 0], [1, 1, 0.8])),
+    painted(new THREE.SphereGeometry(2.1, 14, 10), (_x, y) => (Math.abs(Math.sin(y * 2.4)) > 0.82 ? TEMPLE_SPIDER_BAND : TEMPLE_SPIDER_BODY),
+      [0, -2.3, 0.3], [0, 0, 0], [1, 1.2, 0.85]),
+    painted(new THREE.SphereGeometry(1.3, 10, 8), TEMPLE_SPIDER_BODY, [0, 0.6, 0.1], [0, 0, 0], [1, 1, 0.8]),
     // Two big eyes.
     ...[-0.45, 0.45].map((x) => painted(new THREE.SphereGeometry(0.42, 8, 6), TEMPLE_SPIDER_BAND, [x, 1.75, 0.55])),
   ]
@@ -132,9 +132,9 @@ export const CLUTCH_GEO = (() => {
     return Math.sin(x * 4.1) * Math.sin(y * 3.3) * Math.sin(z * 4.7) > 0.45 ? TEMPLE_SPIDER_BODY : TEMPLE_SPIDER_SILK
   }
   return sunShaded(mergePainted([
-    paintedAt(new THREE.SphereGeometry(2.2, 16, 12), web, pose([0, 0, 0], [0, 0, 0], [1, 1.2, 1])),
+    painted(new THREE.SphereGeometry(2.2, 16, 12), web, [0, 0, 0], [0, 0, 0], [1, 1.2, 1]),
     // The knot it is tied off at, and its thread.
-    paintedAt(new THREE.ConeGeometry(0.7, 1, 8), WEB, pose([0, 2.8, 0])),
+    painted(new THREE.ConeGeometry(0.7, 1, 8), WEB, [0, 2.8, 0]),
     limb([0, 3.1, 0], [0, CLUTCH_THREAD, 0], 0.16, TEMPLE_SPIDER_SILK),
   ]))
 })()

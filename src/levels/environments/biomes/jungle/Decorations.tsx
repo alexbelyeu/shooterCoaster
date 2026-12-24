@@ -31,7 +31,7 @@ function columnGeometry(): THREE.BufferGeometry {
   for (let i = 0; i < top.count; i++) if (top.getY(i) > 0) top.setY(i, top.getY(i) + top.getX(i) * 0.35)
   return mergePainted([
     painted(new THREE.BoxGeometry(2.2, 0.6, 2.2), STONE_DARK, [0, 0.3, 0]),
-    paintedAt(shaft, (_x, y) => (y > 1.2 ? MOSS : STONE), pose([0, 2.2, 0])),
+    painted(shaft, (_x, y) => (y > 1.2 ? MOSS : STONE), [0, 2.2, 0]),
   ])
 }
 

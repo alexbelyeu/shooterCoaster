@@ -102,7 +102,7 @@ import { growthMoments, programGateProblem, throttleGateProblem, throttleReport 
 import { judgeShardTime, runnerMeasure, watchdogSeconds } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
 import { PHONE_SIZE, bossAimSample, figuresTable } from './rideFigures.mjs'
-import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossAim, bossChainGate, bossChainProblems, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossAim, bossChainGate, bossChainProblems, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingFingerprint, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { FLICKER_PROBE, flickerGate, flickerProblems, flickerSummary, sceneFlicker } from '../scripts/flicker.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
@@ -2778,8 +2778,8 @@ async function tunnelShot(page, levelId) {
 async function repairCheck(page, id) {
   const before = await page.evaluate(() => window.__SC_TEST__.repairs())
   if (!before.crew) return { problems: [], result: null }
-  // The ride is held past the first street's bots (their drone has flown off by then): let the level run to the next
-  // street and shoot its first bot on screen the frame it can be, holding the level timer again from there.
+  // The ride is held at the end of the first street, where the car turns away from a wreck before it is mended: let the level
+  // run until the next street's drone is out and shoot the first bot on screen it would answer the frame it can be, holding the timer from there.
   // The car rides on game time (`rideRate` 1, as at 60 fps) like the drone flies: on the frame's own time a slow runner
   // (~0.5-1.2 s a frame against game time's 0.25 s cap) carried the car past the wreck before the drone reached it (#1826).
   await page.evaluate(() => {
@@ -2788,12 +2788,12 @@ async function repairCheck(page, id) {
     s.rideRate = 1
   })
   const down = await page
-    .waitForFunction(() => {
+    .waitForFunction((met) => {
       const s = window.__SC_TEST__
-      const hit = s.downRepairableBot()
+      const hit = s.repairs().met > met ? s.downRepairableBot(met) : null
       if (hit) s.holdLevelTime = true
       return hit
-    }, null, { timeout: 90000, polling: 'raf' })
+    }, before.met, { timeout: 90000, polling: 'raf' })
     .then((h) => h.jsonValue(), () => null)
   await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
   if (!down) {
@@ -3221,7 +3221,9 @@ async function pacingCheck(page, id) {
         run.end ??= w.levelTime + st.timeRemaining
         // What the rider can shoot (#925): in view, readable and in sight, not every enemy whose centre projects on screen.
         const v = s.sight()
+        const away = new Map(s.enemies().map((e) => [e.id, e.distance]))
         run.samples.push({
+          score: st.score, ids: v.ids, away: v.ids.map((i) => away.get(i) ?? 0),
           t: v.levelTime, targets: v.shootable, hidden: v.occluded, specks: v.tiny, track: s.rideProgress, live: st.liveEnemies,
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
@@ -3277,6 +3279,7 @@ async function pacingCheck(page, id) {
     return window.__SC_TEST__.pacingRun
   })
   if (!samples.length) return { id: 'pacing', level: id, problems: [...problems, 'no playing frame sampled'], pacing: null, timeline: [] }
+  console.log(`     ${id} fingerprint (${stepper.heldFrames} held): ${pacingFingerprint(samples)}`)
   const pacing = pacingMetrics(samples, end)
   pacing.boss = bossFraming(samples, end)
   pacing.bossAim = bossAim(samples.map(({ exposed, ...s }) => ({ ...s, ...bossAimSample(exposed) })), pacing.boss)

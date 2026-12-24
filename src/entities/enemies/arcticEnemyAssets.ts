@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { flipWinding, mergePainted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { flipWinding, mergePainted, painted, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { darkUnder } from './enemyPaint'
 import { EnemyFleet, type InstanceOwn } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
@@ -32,8 +32,8 @@ interface SnowFamily {
   scarfTails: number
 }
 
-const ball = ([r, y, round, up]: Ball) => paintedAt(new THREE.SphereGeometry(r, round, up), SNOW_WHITE, pose([0, y, 0]))
-const coal = (r: number, at: Vec3) => paintedAt(new THREE.OctahedronGeometry(r), SNOW_COAL, pose(at))
+const ball = ([r, y, round, up]: Ball) => painted(new THREE.SphereGeometry(r, round, up), SNOW_WHITE, [0, y, 0])
+const coal = (r: number, at: Vec3) => painted(new THREE.OctahedronGeometry(r), SNOW_COAL, at)
 /** A point on a unit ball's front at height `dy` over its centre and `dx` across, `out` beyond its surface. */
 const onFront = (dx: number, dy: number, out: number): Vec3 => [dx, dy, Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy)) + out]
 /** Parts built about a unit ball, sized and lifted onto `ball`. */
@@ -43,15 +43,15 @@ const onBall = ([r, y]: Ball, parts: THREE.BufferGeometry[]) => parts.map((g) =>
 function hat(tall: number): THREE.BufferGeometry[] {
   if (!tall) {
     return [
-      paintedAt(new THREE.SphereGeometry(1.04, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), SNOW_BEANIE, pose([0, 0.48, 0], [-0.15, 0, 0], [1, 1.05, 1])),
-      paintedAt(new THREE.IcosahedronGeometry(0.32, 0), SNOW_WHITE, pose([0, 1.58, -0.16])),
+      painted(new THREE.SphereGeometry(1.04, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), SNOW_BEANIE, [0, 0.48, 0], [-0.15, 0, 0], [1, 1.05, 1]),
+      painted(new THREE.IcosahedronGeometry(0.32, 0), SNOW_WHITE, [0, 1.58, -0.16]),
     ]
   }
   // A low bowler or a tall top hat: brim, crown and band (the bowler's in the scarf's navy).
   return [
-    paintedAt(new THREE.CylinderGeometry(0.92, 0.92, 0.12, 8), SNOW_HAT, pose([0, 0.75, 0])),
-    paintedAt(new THREE.CylinderGeometry(0.6, 0.64, tall, 8), SNOW_HAT, pose([0, 0.75 + 0.5 * tall, 0])),
-    paintedAt(new THREE.CylinderGeometry(0.66, 0.66, 0.2, 8, 1, true), tall > 1 ? SNOW_HAT_BAND : SNOW_SCARF, pose([0, 0.93, 0])),
+    painted(new THREE.CylinderGeometry(0.92, 0.92, 0.12, 8), SNOW_HAT, [0, 0.75, 0]),
+    painted(new THREE.CylinderGeometry(0.6, 0.64, tall, 8), SNOW_HAT, [0, 0.75 + 0.5 * tall, 0]),
+    painted(new THREE.CylinderGeometry(0.66, 0.66, 0.2, 8, 1, true), tall > 1 ? SNOW_HAT_BAND : SNOW_SCARF, [0, 0.93, 0]),
   ]
 }
 
@@ -70,12 +70,12 @@ function snowFamily(f: SnowFamily): THREE.BufferGeometry {
         const k = (2 * i) / (f.grin - 1) - 1
         return coal(0.09, onFront(k * 0.42, 0.13 * k * k - 0.36, 0))
       }),
-      paintedAt(new THREE.ConeGeometry(0.13, 0.7, 5), SNOW_CARROT, pose(onFront(0, -0.02, 0.3), [Math.PI / 2, 0, 0])),
+      painted(new THREE.ConeGeometry(0.13, 0.7, 5), SNOW_CARROT, onFront(0, -0.02, 0.3), [Math.PI / 2, 0, 0]),
       ...hat(f.hat),
-      paintedAt(new THREE.TorusGeometry(neck + 0.072, 0.24, 3, 9), SNOW_SCARF, pose([0, -0.72, 0], [Math.PI / 2, 0, 0])),
+      painted(new THREE.TorusGeometry(neck + 0.072, 0.24, 3, 9), SNOW_SCARF, [0, -0.72, 0], [Math.PI / 2, 0, 0]),
       ...Array.from({ length: f.scarfTails }, (_, i) =>
-        paintedAt(new THREE.BoxGeometry(0.5, 1.3 - 0.35 * i, 0.16), SNOW_SCARF,
-          pose([0.38 * neck + 0.42 * i, 0.15 * i - 1.42, 0.88 * neck], [0.35, 0.25, 0.12 + 0.25 * i]))),
+        painted(new THREE.BoxGeometry(0.5, 1.3 - 0.35 * i, 0.16), SNOW_SCARF,
+          [0.38 * neck + 0.42 * i, 0.15 * i - 1.42, 0.88 * neck], [0.35, 0.25, 0.12 + 0.25 * i])),
     ]),
     ...onBall(mid, Array.from({ length: f.buttons }, (_, i) => coal(0.11, onFront(0, 0.3 - 0.32 * i, 0)))),
   ]
@@ -105,10 +105,10 @@ export const SNOWMAN_BRUTE_SHOULDER: Vec3 = [16, 27, 0]
 
 /** A right twig arm reaching out along +x from its shoulder (the origin), forked at the hand. */
 export const SNOWMAN_ARM_GEO = sunShaded(mergePainted([
-  paintedAt(new THREE.CylinderGeometry(0.42, 0.7, 15, 5, 1, true), SNOW_TWIG, pose([7.5, 0, 0], [0, 0, -Math.PI / 2])),
+  painted(new THREE.CylinderGeometry(0.42, 0.7, 15, 5, 1, true), SNOW_TWIG, [7.5, 0, 0], [0, 0, -Math.PI / 2]),
   ...([[0.55, 0.3], [-0.5, 0.2], [0.05, -0.45]] as const).map(([up, back]) =>
-    paintedAt(new THREE.CylinderGeometry(0.1, 0.3, 5, 3, 1, true), SNOW_TWIG,
-      pose([15 + 2.3 * Math.cos(up), 2.3 * Math.sin(up), back * 2], [back, 0, up - Math.PI / 2]))),
+    painted(new THREE.CylinderGeometry(0.1, 0.3, 5, 3, 1, true), SNOW_TWIG,
+      [15 + 2.3 * Math.cos(up), 2.3 * Math.sin(up), back * 2], [back, 0, up - Math.PI / 2])),
 ]))
 
 // Snow-white by design, so the family reads by luminance: a blue emissive lift on the snow (pale, unsaturated vertex
