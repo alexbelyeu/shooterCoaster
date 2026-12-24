@@ -30,6 +30,11 @@ describe('minifyGlsl', () => {
     expect(minifyGlsl(src)).toBe(glsl('\nfloat ${name} = 1.;\n${chunk}\nx +=1.;\n'))
   })
 
+  it('tightens a line up to its interpolation, not beside it nor in a preprocessor line', () => {
+    const src = glsl('\n  a = max( b, c ) - ${n} * 2.0;\n  #define F (x) ${n}\n')
+    expect(minifyGlsl(src)).toBe(glsl('\na=max(b,c)- ${n} * 2.;\n#define F (x) ${n}\n'))
+  })
+
   it('leaves a literal alone when a comment runs into an interpolation or one nests a template', () => {
     const commented = glsl('\n  // was ${old}\n  x;\n')
     const nested = glsl('\n  ${list.map((v) => `float ${v};`).join("")}\n')
@@ -54,7 +59,7 @@ describe('minifyGlsl', () => {
 
   it("drops a number's idle zeros, but not where an interpolation may go on with it", () => {
     const src = glsl('\n  a = vec4(0.25, 10.0, 0.0, 1.05) - (b + 20.5) + c.x0;\n  d = 1.0${more};\n')
-    expect(minifyGlsl(src)).toBe(glsl('\na=vec4(.25,10.,.0,1.05)-(b+20.5)+c.x0;\nd = 1.0${more};\n'))
+    expect(minifyGlsl(src)).toBe(glsl('\na=vec4(.25,10.,.0,1.05)-(b+20.5)+c.x0;\nd=1.0${more};\n'))
   })
 
   it('touches only glsl-tagged literals', () => {

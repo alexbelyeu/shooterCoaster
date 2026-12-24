@@ -16,6 +16,7 @@ import { loadWorld } from '@/levels/environments/worlds'
 import { SHOWSTOPPER_FIRED_EVENT } from '@/combat/showstopper'
 import { FIREWORK_BURST_EVENT, FIREWORK_LAUNCH_EVENT } from '@/effects/fireworkEvents'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
+import { scoreSlot } from '@/audio/scores/scoreSlot'
 import { RESULTS_CUTS, resultsCut, type ResultsCut } from '@/audio/scores/resultsCut'
 import { runStars } from '@/levels/scoring'
 import { BONUS_SCORED_EVENT, type BonusScoredEvent, type EnemyKilledEvent } from '@/combat/hitFeedback'
@@ -42,17 +43,17 @@ function finishedRunCut(level: string): ResultsCut {
 }
 
 /**
- * The level's score while it runs (held while paused, through the resume Ready / GO), the results score after it: its
+ * `score`, the level's by day or night (`scoreSlot`), while it runs (held while paused, through the resume Ready / GO), the results score after it: its
  * win cut for 2 or 3 stars, its lose cut for 0 or 1. Leaving for the title or level select: the unmount fades the
  * score, none is built to be faded (#236).
  */
-function followPhase(phase: GamePhase, level: string): Promise<void> {
+function followPhase(phase: GamePhase, level: string, score: string): Promise<void> {
   if (!isInRun(phase) && phase !== 'results') return Promise.resolve()
   return withScrim((p) => {
     if (phase === 'results') p.playScore(finishedRunCut(level))
     else if (phase === 'paused') p.pauseScore(true)
     else {
-      p.playScore(level)
+      p.playScore(score)
       p.pauseScore(false)
     }
   })
@@ -143,6 +144,7 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
 /** Level audio host: the level's score (its boss section from `boss:spawn`, a sting on `boss:defeated`) + SFX for the level's lifetime, bus-driven hit / kill / bystander / climber saved / wave / barker's call / combo / boss / firework / Showstopper / blimp tow sounds (the cable's strain while the car hangs on it), slow-mo and pause duck, music intensity, the world's ambience bed. */
 export default function LevelAudio() {
   const currentLevel = useGameStore((s) => s.currentLevel)
+  const variant = useGameStore((s) => s.runVariant)
   const camera = useThree((s) => s.camera)
 
   useEffect(() => {
@@ -153,18 +155,19 @@ export default function LevelAudio() {
   useEffect(() => {
     const biome = (currentLevel ? getLevelConfig(currentLevel)?.biome : undefined) ?? 'themePark'
     const level = currentLevel ?? 'level1'
+    const score = scoreSlot(level, variant)
     const unfollow = useGameStore.subscribe((s, prev) => {
       if (s.runId !== prev.runId) onCable = false
       if (!isAudioReady()) return
       if (s.showstopper && !prev.showstopper) sfx().showstopperLoaded()
       // A restart mid-boss takes the score back to its loop (from the pause menu: in place, before it resumes).
-      if (s.runId !== prev.runId) withScrim((p) => p.playSection(level, 'main'))
-      // Results → the next level: that level's own effect opens its score once its scene mounts (#236).
-      if (s.phase !== prev.phase && s.currentLevel === currentLevel) followPhase(s.phase, level)
+      if (s.runId !== prev.runId) withScrim((p) => p.playSection(score, 'main'))
+      // Results → the next level, or this one by night: that run's own effect opens its score once its scene mounts (#236).
+      if (s.phase !== prev.phase && s.currentLevel === currentLevel && s.runVariant === variant) followPhase(s.phase, level, score)
     })
     // The score's boss section from the boss's arrival, its victory sting on the defeat (then the loop again).
     const playSection = (section: 'boss' | 'sting') => {
-      if (isAudioReady()) withScrim((p) => p.playSection(level, section))
+      if (isAudioReady()) withScrim((p) => p.playSection(score, section))
     }
     const onBossSpawn = (e: unknown) => {
       sfx().bossArrival(placeSound((e as BossSpawnEvent).position))
@@ -187,9 +190,9 @@ export default function LevelAudio() {
       // So may the level's score (`World.scores`, #1682): the music starts once the world is in.
       const world = loadWorld(biome)
       const bank = world
-        .then((w) => (stale ? undefined : prepareSfx(level, biome, w.ambience)))
+        .then((w) => (stale ? undefined : prepareSfx(level, biome, w.ambience, variant)))
         .catch((e) => dropSound('ambience world', e))
-      const music = world.then(() => (stale ? undefined : followPhase(useGameStore.getState().phase, level)), () => undefined)
+      const music = world.then(() => (stale ? undefined : followPhase(useGameStore.getState().phase, level, score)), () => undefined)
       void Promise.all([music, bank]).then(() => {
         if (!stale) reportLoad(currentLevel, 'audio', 1)
       })
@@ -202,11 +205,11 @@ export default function LevelAudio() {
       // Still in a run: the next level's track opens once its scene mounts, so fade under it, not before (#168).
       const nextLevel = isInRun(useGameStore.getState().phase)
       unfollow()
-      withScrim((p) => (nextLevel ? p.handOverScore(level, ...RESULTS_CUTS) : p.stopScore(level, ...RESULTS_CUTS)))
-      sfx().dispose(level)
+      withScrim((p) => (nextLevel ? p.handOverScore(score, ...RESULTS_CUTS) : p.stopScore(score, ...RESULTS_CUTS)))
+      sfx().dispose(level, variant)
       setMusicDucked(false, true)
     }
-  }, [currentLevel])
+  }, [currentLevel, variant])
 
   // Not in useFrame: a hidden tab gets no frames but must still go quiet.
   useEffect(() => {
