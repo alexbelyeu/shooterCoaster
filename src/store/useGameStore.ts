@@ -386,6 +386,12 @@ export function targetsHit(s: Pick<GameState, 'enemiesHit'>): number {
   return s.enemiesHit
 }
 
+/** The level PLAY starts: the one level select focuses first (#329). */
+export function nextRunLevel({ savedScores, isLevelUnlocked, lastLevel }: Pick<GameState, 'savedScores' | 'isLevelUnlocked' | 'lastLevel'>): string {
+  const cards = buildLevelCards(getAllLevels(), savedScores, isLevelUnlocked, {})
+  return cards[nextLevelIndex(cards, lastLevel)].id
+}
+
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({
@@ -472,9 +478,7 @@ export const useGameStore = create<GameState>()(
         startRun(currentLevel, { seed: runMode.mode === 'daily' || dareScore(runMode) !== undefined ? runSeed : undefined, mode: runMode, replay: true, from, variant: runVariant })
       },
       startNextRun: (from) => {
-        const { savedScores, isLevelUnlocked, lastLevel, startRun } = get()
-        const cards = buildLevelCards(getAllLevels(), savedScores, isLevelUnlocked, {})
-        startRun(cards[nextLevelIndex(cards, lastLevel)].id, { from })
+        get().startRun(nextRunLevel(get()), { from })
       },
       // The portal build sends no links (#254) and follows none.
       dare: __PORTAL_BUILD__ ? null : dareFromQuery(urlSearch() ?? ''),

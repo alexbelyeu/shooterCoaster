@@ -16,6 +16,7 @@ import { COLOR_RAMP as SKY_RAMP } from '@/levels/environments/biomes/sky/config'
 import { HALL_COLORS, COLOR_RAMP as MINE_RAMP } from '@/levels/environments/biomes/mine/config'
 import { WATER_COLOURS } from '@/levels/environments/shared/waterSurface'
 import * as shared from './SharedEnemyAssets'
+import * as balloon from './balloonAssets'
 import * as birds from './birdEnemyAssets'
 import * as desert from './desertEnemyAssets'
 import * as ocean from './oceanEnemyAssets'
@@ -29,7 +30,7 @@ import * as mine from './mineEnemyAssets'
 import * as P from './enemyPalette'
 import type { RimUniforms } from './enemyRim'
 
-const A = { ...shared, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
+const A = { ...shared, ...balloon, ...balloon, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
 import { MIN_DELTA_E, MIN_DELTA_E_PROTAN, bestContrast, deltaE, glowColour, type Vision } from './colourVision'
 
 // Colour-blind safety of the enemies' palettes (#838): each enemy against what it is seen against, each gym target

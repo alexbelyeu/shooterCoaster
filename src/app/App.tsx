@@ -19,6 +19,7 @@ import { useHaptics } from '@/input/useHaptics'
 import Animated, { type Timing } from '@/ui/Animated'
 import { perfRequested } from '@/perf/perfFlag'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
+import { whenIdle } from '@/core/whenIdle'
 import {
   BossRushResults,
   GrandTourResults,
@@ -37,12 +38,6 @@ import {
 
 const PerfPanel = lazy(() => import('@/perf/PerfPanel'))
 const PhotoMode = lazy(() => import('@/ui/screens/PhotoMode'))
-/** Runs `fn` once the main thread is idle (a timer where `requestIdleCallback` is missing: Safari). */
-function whenIdle(fn: () => void): void {
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 3000 })
-  else setTimeout(fn, 500)
-}
-
 /** PLAY / WORLDS fade the title to black (with a whoosh) over this long, then start the run / open level select. */
 const TITLE_FADE_S = 0.4
 

@@ -115,7 +115,7 @@ import { loadStallCheck } from './loadStall.mjs'
 import { gotoPage } from './gotoPage.mjs'
 import { createRideDeadline } from './rideDeadline.mjs'
 import { createRevealWait } from './revealWait.mjs'
-import { firstVisitParts, firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
+import { firstRideProgramProblems, firstVisitParts, firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
 
 const SECONDS = Number(arg('seconds', 10))
 const OUT = path.resolve(arg('out', 'e2e-results'))
@@ -6666,6 +6666,38 @@ async function runMobile(browser, base) {
 /** Far past a slow runner's stages, so only a visit that hangs meets them. */
 const FIRST_VISIT_WAIT_MS = { title: 60000, ride: 120000, kill: 60000 }
 
+/** Shader programs a first ride links after PLAY, once the title has built the shared ones (#2558). */
+async function programsCheck(browser, base) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+  const page = await ctx.newPage()
+  const errors = []
+  collectErrors(page, errors)
+  await page.addInitScript(() => {
+    window.__linkedPrograms = 0
+    const proto = WebGL2RenderingContext.prototype
+    const link = proto.linkProgram
+    proto.linkProgram = function (program) {
+      window.__linkedPrograms++
+      return link.call(this, program)
+    }
+  })
+  await gotoPage(page, `${base}/?e2e=1&countdown=1&seed=${SEED}`, { waitUntil: 'commit' }, { onRetry: () => { errors.length = 0 } })
+  const reached = (check, timeout) => page.waitForFunction(check, null, { timeout, polling: 50 }).then(() => true, () => false)
+  const problems = []
+  let linked = null
+  if (await reached(() => window.__SC_TEST__?.initTimings().sharedPrograms !== undefined, FIRST_VISIT_WAIT_MS.title)) {
+    const onTitle = await page.evaluate(() => window.__linkedPrograms)
+    const pressed = await clickWhenHit(page, '.title-screen .title-play', 'PLAY')
+    if (pressed) problems.push(pressed)
+    if (await reached(() => window.__SC_TEST__.shaderWarmup?.done, FIRST_VISIT_WAIT_MS.ride)) linked = (await page.evaluate(() => window.__linkedPrograms)) - onTitle
+  }
+  problems.push(...firstRideProgramProblems(linked))
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__?.errors ?? [])))
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  await ctx.close()
+  return { id: 'programs', ok: problems.length === 0, problems, errors, firstRidePrograms: linked }
+}
+
 /** A stranger's first visit (#2236): the model player shoots, so the kill waits on what is in sight, not on a bullet landing at ~2 fps. */
 async function firstVisitCheck(browser, base, id, viewport) {
   const phone = viewport === 'phone'
@@ -6798,6 +6830,7 @@ async function run() {
   }
   await t.ctx.close()
 
+  if (has('programs')) await step(() => programsCheck(browser, base), 'programs')
   if (has('firstVisit')) await step(() => firstVisitCheck(browser, base, 'firstVisit', 'desktop'), 'firstVisit')
 
   // 1a. Campaign landing path; not for portal builds (--base), which portals serve at their own path.
@@ -7107,6 +7140,8 @@ async function run() {
       : r.id === 'title'
       ? (r.title ? ` 6 s later: turned ${r.title.turnedDeg.toFixed(1)} deg, moved ${r.title.moved.toFixed(0)}; hint "${r.title.hint}"; attract ${r.title.attract ? `bars ${r.title.attract.bars.join(' / ')}` : 'none'}; key -> ${r.title.opened ? 'levelSelect' : 'stuck'}` : '') +
         ` draws=${r.drawCalls} scene objs=${r.scene?.objects} tris=${r.scene?.triangles}; poster: ${r.posterShots} load shots, off by ${JSON.stringify(r.posterOffsets ?? {})}; s: ${Object.entries(r.laps ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')}`
+      : r.firstRidePrograms !== undefined
+        ? ` ${r.firstRidePrograms} shader programs linked between PLAY and the ride`
       : r.firstVisit
         ? ` ${firstVisitSummary(r.firstVisit)}`
       : r.landing
