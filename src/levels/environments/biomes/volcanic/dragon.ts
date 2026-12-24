@@ -32,7 +32,8 @@ function bone(w: number, d: number, r: number, turn: number): THREE.BufferGeomet
   for (let i = 0; i < at.count; i++) {
     const a = (at.getY(i) + 0.5) * turn
     const x = at.getX(i)
-    at.setXYZ(i, at.getZ(i), d * (Math.cos(a) - 1) + x * Math.cos(a), (w + x) * Math.sin(a))
+    const n = Math.hypot(w * Math.cos(a), d * Math.sin(a))
+    at.setXYZ(i, at.getZ(i), d * (Math.cos(a) - 1) + (x * w * Math.cos(a)) / n, w * Math.sin(a) + (x * d * Math.sin(a)) / n)
   }
   return geo
 }

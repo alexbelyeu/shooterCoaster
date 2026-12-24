@@ -60,6 +60,7 @@ const STATION = { x: -500, y: 40, z: VOLCANO_SITE.z } as const
 const TUBE = { length: 420, past: 60 } as const
 /** The lift: from `fromX` up to the hole in the flank, level with the drop tower's top (`INFERNO_TOWER`, which the plug faces). */
 const LIFT = { fromX: 150, holeUp: INFERNO_TOWER.topUp } as const
+// `dragon.ts` copies the lift's slope (0.376) and its rails' height at x = 0 (-22): change them together.
 /** How far past the flank the level run out of the volcano goes before it starts down. */
 const EXIT_PAST = 3 * EYE
 /** Round south-west at the volcano's floor, and out. */
