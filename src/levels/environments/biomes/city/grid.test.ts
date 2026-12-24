@@ -12,6 +12,7 @@ import { arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt
 const { substation } = GRID_DOWN
 /** The crest at 26 s (`cityTrack.ts`), riding west along z = -840. */
 const CREST = { x: 59, z: -840 }
+const HELIX = { x: -840, z: -600, radius: 240 }
 const REACH = 2400
 const table = buildArcTable(createTrackCurve(shippedLevel('level7').track))
 
@@ -160,8 +161,7 @@ describe('the surges (#2461)', () => {
     SURGES.forEach(({ x, z }, i) => {
       if (!sky[i]) return
       expect(sky[i - 1]).toBe(false)
-      // The helix, 240 round (-840, -600)
-      expect(Math.hypot(x + 840, z + 600) - 240).toBeGreaterThan(3 * SURGE.radius)
+      expect(Math.hypot(x - HELIX.x, z - HELIX.z) - HELIX.radius).toBeGreaterThan(3 * SURGE.radius)
     })
   })
 
