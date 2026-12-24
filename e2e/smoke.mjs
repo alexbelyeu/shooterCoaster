@@ -5710,14 +5710,15 @@ async function musicCrossfade(page) {
   return { problems, result: { fades, buses } }
 }
 
-const AUDIO_CHECK = { level: STEP_LEVELS.audio[0], maxNodes: 150, burst: [64, 32] }
+const AUDIO_CHECK = { level: STEP_LEVELS.audio[0], next: 'level2', maxNodes: 150, burst: [64, 32] }
 
 /**
  * The score engine (#214, the only engine since #416): a real click unlocks audio and starts the title score; level1 must crossfade from it, keep its
  * long-lived node count flat (≤ maxNodes) while it plays, duck with game time frozen, follow the combo tier with its
  * intensity layers (#321: up to 2 at 3×, 3 at 5×, held through a pause, back down to 0 a layer at a time), hold its
  * song position while paused and pick it up again, sound its Resume Ready / GO through the pause (#246), then crossfade to
- * the results score, and from there to the title's on level select without opening a level score (#236); nothing
+ * the results score, and from there to the title's on level select without opening a level score (#236); then a Night Ride's own
+ * take, through pause, restart, day and next (#2471); nothing
  * dropped, no page errors.
  * The arcade SFX (#217): `audioBurst(64, 32)` must stay inside the voice budget (stealing, not growing), keep the SFX
  * node count flat across it, and throw or drop nothing.
@@ -5739,7 +5740,7 @@ async function audioCheck(page) {
   const track = (a) => a.scrim?.tracks.at(-1) ?? null
   const result = {
     title: false, nodes: [], position: [], sfxNodes: [], voices: null, pausedHeld: null, resumeCountdown: 0, ducked: null, layers: null, results: null,
-    levelsStray: 0, dropped: 0,
+    levelsStray: 0, nights: [], dropped: 0,
   }
 
   // The hook installs before React mounts (main.tsx), so the page can be ready before the title's pointerdown listener is:
@@ -5865,6 +5866,30 @@ async function audioCheck(page) {
   result.levelsStray = stray.length
   if (stray.length || busNames(a).includes('level')) problems.push('leaving the results for level select opened a level score')
   if (a.scrim?.current !== 'title') problems.push(`level select did not bring the title score back (current "${a.scrim?.current}")`)
+
+  // The Night Ride's own take (#2471): through a pause and a restart, then the same level by day, by night again, and the next level.
+  const { level, next } = AUDIO_CHECK
+  const night = `${level}.night`
+  const plays = async (score, when) => {
+    const x = await until((x) => x.scrim?.current === score && track(x)?.score === score && x.scrim.tracks.length === 1)
+    if (x.scrim?.current !== score || track(x)?.score !== score || x.scrim.tracks.length !== 1)
+      problems.push(`${when}: "${x.scrim?.current}" plays (${x.scrim?.tracks.map((t) => t.score).join(', ')}), want "${score}" alone`)
+    else result.nights.push(score)
+  }
+  const start = (id, variant) => page.evaluate(([id, seed, variant]) => window.__SC_TEST__.startLevel(id, seed, variant), [id, SEED, variant])
+  await start(level, 'night')
+  await plays(night, 'a Night Ride')
+  await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
+  if (!track(await until((x) => track(x)?.paused, 10000))?.paused) problems.push('pausing a Night Ride did not hold its score')
+  await page.evaluate(() => window.__SC_TEST__.restartLevel())
+  await plays(night, 'a Night Ride restarted from its pause')
+  if (track(await until((x) => !track(x)?.paused, 10000))?.paused) problems.push('a restarted Night Ride left its score paused')
+  await start(level, 'day')
+  await plays(level, 'the same level by day after its Night Ride')
+  await start(level, 'night')
+  await plays(night, 'the Night Ride after the day')
+  await start(next, 'day')
+  await plays(next, 'the next level after a Night Ride')
 
   result.dropped = a.dropped
   if (a.dropped) problems.push(`${a.dropped} sound(s) dropped by an audio error (${a.lastDrop?.split('\n')[0]})`)
