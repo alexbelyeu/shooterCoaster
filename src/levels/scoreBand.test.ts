@@ -151,4 +151,12 @@ describe('final score band (#2073)', () => {
     })
     expect(finalBandProblems(after)).toEqual([])
   })
+
+  it("passes with level 6's opening filled (#2515)", () => {
+    const after = runs({
+      level1: [15195, 4684], level2: [14310, 4340], level3: [18573, 6514], level4: [12675, 3960], level5: [15634, 4888],
+      level6: [16014, 4504], level7: [14120, 4560], level8: [15690, 4755], level9: [14940, 4230], level10: [16470, 5285],
+    })
+    expect(finalBandProblems(after)).toEqual([])
+  })
 })
