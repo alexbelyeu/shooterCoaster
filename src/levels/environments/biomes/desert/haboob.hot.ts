@@ -12,6 +12,7 @@
  * - After (`duskBlend`): 0 before the storm, 1 from its passing to the end of the run: the low red sun and ochre sky the
  *   desert's `AtmosphereConfig.dusk` holds, blended in under the storm's fog so the swap is never seen.
  */
+import { smoothstep } from '@/utils/ease'
 import { boostStrength } from '../../shared/particlePresets'
 import { WEATHER_LOOKS } from '../../shared/weatherPulse'
 import { RIDE_FRAME } from './landmarks'
@@ -27,11 +28,7 @@ const WALL_GONE = [0.2, 1.2] as const
 /** The dusk blends in over these seconds after `insideAt`, inside the storm's held fog (it fades from 5.5 s). */
 const DUSK_IN = [4, 6.4] as const
 
-const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1)
-const smooth = (a: number, b: number, x: number) => {
-  const k = clamp01((x - a) / (b - a))
-  return k * k * (3 - 2 * k)
-}
+const smooth = (a: number, b: number, x: number) => smoothstep((x - a) / (b - a))
 
 /** The wall's front, in units along the ride's frame, at level second `t` (it keeps rolling on after it is gone). */
 export function wallDistance(insideAt: number, t: number): number {
@@ -40,7 +37,7 @@ export function wallDistance(insideAt: number, t: number): number {
 
 /** The wall's top over the sand at level second `t`. */
 export function wallHeight(insideAt: number, t: number): number {
-  return HEIGHT_FROM + (HEIGHT_AT_PYRAMID - HEIGHT_FROM) * clamp01(t / insideAt)
+  return HEIGHT_FROM + (HEIGHT_AT_PYRAMID - HEIGHT_FROM) * Math.min(Math.max(t / insideAt, 0), 1)
 }
 
 /** How much of the wall is drawn (1 from GO until the rider is inside it, then 0). */

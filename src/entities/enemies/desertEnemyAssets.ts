@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, paintedAt, pose, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { darkUnder } from './enemyPaint'
 import { withEmissivePatch, withRim } from './enemyRim'
 import { SCORPION_BODY_COLOR, SCORPION_PINCER_COLOR, SCORPION_LEG_COLOR } from './enemyPalette'
@@ -15,19 +15,9 @@ const SCORPION_HEAD_COLOR = '#24121e'
 const SCORPION_EYE_COLOR = '#ffd166'
 const SCORPION_STINGER_COLOR = '#d01a0a'
 
-const _up = new THREE.Vector3(0, 1, 0)
 /** A tapered limb from `a` (radius `r0`) to `b` (radius `r1`), open-ended: its joints sit inside the next part. */
-function limb(a: Vec3, b: Vec3, r0: number, r1: number, color: THREE.ColorRepresentation): THREE.BufferGeometry {
-  const from = new THREE.Vector3(...a)
-  const dir = new THREE.Vector3(...b).sub(from)
-  const length = dir.length()
-  const m = new THREE.Matrix4().compose(
-    from.addScaledVector(dir, 0.5),
-    new THREE.Quaternion().setFromUnitVectors(_up, dir.normalize()),
-    new THREE.Vector3(1, 1, 1),
-  )
-  return paintedAt(new THREE.CylinderGeometry(r1, r0, length, 4, 1, true), color, m)
-}
+const limb = (a: Vec3, b: Vec3, r0: number, r1: number, color: THREE.ColorRepresentation) =>
+  strand(new THREE.Vector3(...a), new THREE.Vector3(...b), r0, color, 4, r1 / r0)
 
 /** Tags a part for the scuttle (`aLeg`): its hip, and its gait (±1, the two sets of four that step in turn; 0 holds still). */
 function legTagged(g: THREE.BufferGeometry, hip: Vec3 = [0, 0, 0], gait = 0): THREE.BufferGeometry {
