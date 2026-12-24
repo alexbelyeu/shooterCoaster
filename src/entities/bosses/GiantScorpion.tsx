@@ -6,6 +6,7 @@ import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
 import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
+import { PLOUGHING } from '@/levels/environments/biomes/desert/city'
 import { SINKHOLE_HOLE } from '@/levels/environments/biomes/desert/sandRipples'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -181,7 +182,13 @@ export default function GiantScorpion(props: BossProps) {
   const funnelRef = useRef<THREE.Mesh>(null)
   const funnel = useMemo(buildFunnel, [])
   useDispose(funnel.geo)
-  useEffect(() => () => void SINKHOLE_HOLE.value.set(0, 0, 0), [])
+  useEffect(
+    () => () => {
+      SINKHOLE_HOLE.value.set(0, 0, 0)
+      PLOUGHING.x = Infinity
+    },
+    [],
+  )
 
   const input = useMemo<PerchInput>(
     () => ({
@@ -411,6 +418,8 @@ export default function GiantScorpion(props: BossProps) {
           layMound(moundRef.current, sim.mound, PLOUGH.radius)
         }
       }
+      PLOUGHING.x = x
+      PLOUGHING.z = z
       root.position.x = x - sy * back
       root.position.z = z - cy * back
       root.position.y = ground + (falling ? fallLift(sinceDefeat) : riseOffset(age - sim.riseFrom, sinceDefeat) - sinkDepth(sunk, sinceDive, sim.inFunnel || sim.hole > 0))

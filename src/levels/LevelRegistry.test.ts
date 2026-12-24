@@ -143,8 +143,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - (level.id === 'level1' ? 5 : 0))
+      // Level 1's rings over the rails (#2466) and level 2's crows to the boss (#2509) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -483,11 +483,11 @@ describe('computeStars', () => {
   // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337) for a weak player
   // (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare, the default one
   // the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
-  // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 5 at 1d9e38e3, which moved its embers and no other
+  // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 5 at 1d9e38e3, which moved its embers, level 2 with #2509's crows, and no other
   // level's config.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
-    level2: { weak: 1.22, default: 3.35 },
+    level2: { weak: 1.17, default: 3.3 },
     level3: { weak: 0.33, default: 2.85 },
     level4: { weak: 0.61, default: 3.2 },
     level5: { weak: 0.86, default: 3.2 },
@@ -584,7 +584,7 @@ describe('nextStar', () => {
 })
 
 /**
- * Few enemies at the end of the last wave's window, up to the boss's arrival: level 3's fish out of the corkscrew (#2465), level 5's
+ * Few enemies at the end of the last wave's window, up to the boss's arrival: level 2's crows over the city (#2509), level 3's fish out of the corkscrew (#2465), level 5's
  * embers from the heaving lake (#2470), level 7's stragglers (#2259, #2291), level 8's small Vs
  * round the helix (#2289, from 34 s since #2328), level 10's rings onto the geode straight (#2469) and its fleeing bats (#2290).
  */
@@ -593,6 +593,7 @@ const LULL: Record<string, { from: number; count: number }> = {
   level5: { from: 37, count: 8 },
   level7: { from: 34, count: 4 },
   level1: { from: 34, count: 5 },
+  level2: { from: 32, count: 3 },
   level8: { from: 34, count: 4 },
   level10: { from: 34, count: 5 },
 }
