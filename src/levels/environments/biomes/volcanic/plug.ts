@@ -36,19 +36,16 @@ export const SEAM_COUNT = 3
 /** The wall's slope: how far its radius narrows per unit up. */
 const SLOPE = (VOLCANO.baseRadius - VOLCANO.topRadius) / VOLCANO.height
 
-/** The plug's facing, out of the wall into the cone: the inner wall's normal across the axis from the tower (down a little, the cone narrowing upward). */
-export const PLUG_AXIS: Vec3 = (() => {
-  const len = Math.hypot(1, SLOPE)
-  const away = Math.sign(VOLCANO_SITE.x - INFERNO_TOWER.x)
-  return { x: -away / len, y: -SLOPE / len, z: 0 }
-})()
+const LEAN = Math.hypot(1, SLOPE)
+
+/** The plug's facing, out of the wall into the cone: the inner wall's normal on the +x side, across the axis from the tower (down a little, the cone narrowing upward). */
+export const PLUG_AXIS: Vec3 = { x: -1 / LEAN, y: -SLOPE / LEAN, z: 0 }
 
 /** The dome's base centre on the wall, the volcano's base at `baseY`: across the axis from the tower, on its line. */
 export function plugCentre(baseY: number): Vec3 {
-  const away = Math.sign(VOLCANO_SITE.x - INFERNO_TOWER.x)
   return {
-    x: VOLCANO_SITE.x + away * coneRadius(PLUG.up) + PLUG_AXIS.x * -PLUG.sink,
-    y: baseY + PLUG.up + PLUG_AXIS.y * -PLUG.sink,
+    x: VOLCANO_SITE.x + coneRadius(PLUG.up) - PLUG_AXIS.x * PLUG.sink,
+    y: baseY + PLUG.up - PLUG_AXIS.y * PLUG.sink,
     z: INFERNO_TOWER.z,
   }
 }
@@ -63,7 +60,7 @@ export function seamPoints(baseY: number): Vec3[] {
     const az = Math.PI / 2 + (i * 2 * Math.PI) / SEAM_COUNT
     const cu = Math.sin(az) * side
     const cv = Math.cos(az) * side
-// The axis lies in the x-y plane: world up off it is (a.y, -a.x), across it -z.
+    // The axis lies in the x-y plane: world up off it is (a.y, -a.x), across it -z.
     return { x: c.x + a.x * out + a.y * cu, y: c.y + a.y * out - a.x * cu, z: c.z - cv }
   })
 }
