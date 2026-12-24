@@ -115,6 +115,8 @@ An `ending` step (#2464) reopens the campaign's ending from the level select of 
 out to the level select on its own, on an upright phone skipped by a tap and by Escape (which must not go on to the title), and the reduced-motion still page; the star count must be the save's. Pages are noted by a `MutationObserver` as they come up, so a slow screenshot cannot miss one (#2489).
 A second page holds the level core back and fails the park's chunk (#2486): Back before the core arrives must stay on the title, the open ending must have its Levels button focused, a held Enter
 must not close it, and the stale reload must wait until it closes.
+A third calls a house rule on a finished ride with a stubbed gamepad (#2516, `rule-*.png` at 960x540 and 390x844): no switch before the ending, the rule over the start, results that leave the
+campaign's save, boards and ghosts as they were, Replay under the rule and Levels without it.
 A `daily` step (two fresh pages, no `?seed=`) clicks the Daily card: the run must be today's `daily()` level and seed in
 daily mode, a second load must give the same `spawnDigest()`, the results must show the Daily badge, New best, no Next Level and no initials entry (the campaign boards stay empty),
 send the new best once to the stubbed online board with `daily` = today and the last initials and show the day's World board it answers (#854, `data-source="today"`, `daily-results.png`); the second load's

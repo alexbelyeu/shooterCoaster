@@ -27,7 +27,7 @@ import {
 } from './share'
 
 const URL_NATIVE = buildShareUrl('share_native')
-const RUN: ShareRun = { levelName: 'Theme Park', score: 1239.6, stars: 2, daily: null, worldRank: null }
+const RUN: ShareRun = { levelName: 'Theme Park', score: 1239.6, stars: 2, daily: null, rule: null, worldRank: null }
 
 describe('buildShareUrl', () => {
   it('links the share campaign path with the UTM tags', () => {
@@ -56,6 +56,12 @@ describe('sharePayload', () => {
   it("says a Daily Run is that day's daily (#268)", () => {
     expect(sharePayload({ ...RUN, daily: 'Nov 4, 2026' }, 'copy').text).toBe(
       'I scored 1,240 ★★☆ on the Nov 4, 2026 Daily Run (Theme Park) in ShooterCoaster 🎢 — same ride for everyone, beat me:',
+    )
+  })
+
+  it('says a ride under a called house rule had one (#2516)', () => {
+    expect(sharePayload({ ...RUN, rule: 'the Spread gun all the way' }, 'copy').text).toBe(
+      'I scored 1,240 ★★☆ on Theme Park in ShooterCoaster 🎢 with the house rule: the Spread gun all the way. Beat me:',
     )
   })
 

@@ -1528,6 +1528,7 @@ canvas {
   white-space: nowrap;
 }
 
+/* After the ending every finished board carries its house rule on the other corner (#2516): a word on a tar plate, gilt once one is called. */
 /* A board with a Night Ride (#829) carries its sun/moon switch on its top corner (#1057): the sun and the moon set in
    a tar plate, the one in force raised on its own tile. It tilts and lifts with its board. */
 .level-slot {
@@ -1552,9 +1553,40 @@ canvas {
   transition: transform 150ms ease-out, rotate 150ms ease-out, opacity 0.3s;
 }
 
+.level-rule:focus-visible,
 .level-night:focus-visible {
   outline: 3px solid var(--fair-cream);
   outline-offset: 2px;
+}
+
+.level-rule {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+  padding: 3px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: var(--fair-cream);
+  background: var(--fair-tar);
+  cursor: pointer;
+  rotate: var(--tilt);
+  transition: transform 150ms ease-out, rotate 150ms ease-out, opacity 0.3s;
+}
+
+.level-rule span {
+  display: block;
+  padding: 0 8px;
+  border-radius: 4px;
+  line-height: 28px;
+}
+
+.level-rule:not([data-rule='none']) span {
+  color: var(--fair-tar);
+  background: var(--fair-gilt);
 }
 
 .level-night svg {
@@ -1863,12 +1895,13 @@ canvas {
   transform: scale(1.06);
 }
 
-.level-select.is-launching .level-night {
+.level-select.is-launching :is(.level-rule, .level-night) {
   opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .level-card,
+  .level-rule,
   .level-night,
   .level-select.is-launching .level-card,
   .level-select.is-launching .level-card.is-selected,
@@ -1877,7 +1910,7 @@ canvas {
     transition: opacity 0.3s;
   }
 }
-.reduce-motion :is(.level-card, .level-night, .level-select.is-launching .level-card, .level-select.is-launching .level-card.is-selected, .level-card:focus-visible) {
+.reduce-motion :is(.level-card, .level-rule, .level-night, .level-select.is-launching .level-card, .level-select.is-launching .level-card.is-selected, .level-card:focus-visible) {
   transform: none;
   transition: opacity 0.3s;
 }
@@ -1900,7 +1933,7 @@ canvas {
     width: clamp(150px, 15.6vw, 180px);
   }
 
-  .level-board .level-card-desc {
+  .level-card:not(.has-rule) .level-board .level-card-desc {
     display: none;
   }
 
@@ -3823,7 +3856,7 @@ canvas {
   font-size: clamp(4rem, min(16vw, 26vh), 7.5rem);
 }
 
-/* The Daily Run's house rule, over the tour and clear of the countdown's letters in the middle. */
+/* The run's house rule, over the tour and clear of the countdown's letters in the middle. */
 .house-rule.fair-showcard {
   position: fixed;
   top: max(12vh, env(safe-area-inset-top));
