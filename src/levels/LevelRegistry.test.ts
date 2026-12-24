@@ -205,6 +205,15 @@ describe('LevelRegistry', () => {
     }
   })
 
+  it('the lake crossing always has a flock coming, each in the middle of the view, and the colony is its biggest (#2469)', () => {
+    const lake = getLevelConfig('level10')!.enemies.filter((w) => w.type === 'bat' && !w.releasedBy && w.spawnDelay! >= 20 && w.spawnDelay! < 37)
+    const at = lake.map((w) => w.spawnDelay!)
+    expect(Math.max(...at.slice(1).map((s, i) => s - at[i]))).toBeLessThanOrEqual(3)
+    // A narrow screen draws a wave in across the track only (`narrowView.ts`), so what is above or below its view stays there.
+    for (const w of lake) expect(w.formationOrigin, `${w.spawnDelay} s`).toMatchObject({ up: expect.toSatisfy((up: number) => up >= 200) })
+    expect(lake.reduce((most, w) => (w.count > most.count ? w : most)).waveLabel).toBe('The Whole Colony!')
+  })
+
   it("the Mine Wyrm's tell drives one flock of bats out of the roof, released on it and not before (#2290)", () => {
     const fleeing = levels.flatMap((l) => l.enemies.filter((w) => w.releasedBy === COLONY_FLEES).map((w) => ({ l, w })))
     expect(fleeing).toHaveLength(1)
@@ -311,7 +320,7 @@ describe('computeMaxScore', () => {
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
       'level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 9',
-      ...Array(4).fill('level10 bat 6'), ...Array(2).fill('level10 bat 8'), ...Array(3).fill('level10 bat 4'), 'level10 bat 6', 'level10 bat 5',
+      ...[4, 5, 4, 4, 8, 7, 5, 4, 4, 4, 5, 4, 5].map((n) => `level10 bat ${n}`),
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
     expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))
@@ -563,13 +572,13 @@ describe('nextStar', () => {
 
 /**
  * Few enemies at the end of the last wave's window, up to the boss's arrival: level 3's fish out of the corkscrew (#2465), level 7's stragglers (#2259, #2291), level 8's small Vs
- * round the helix (#2289, from 34 s since #2328), level 10's fleeing bats (#2290).
+ * round the helix (#2289, from 34 s since #2328), level 10's rings onto the geode straight (#2469) and its fleeing bats (#2290).
  */
 const LULL: Record<string, { from: number; count: number }> = {
   level3: { from: 35, count: 3 },
   level7: { from: 34, count: 3 },
   level8: { from: 34, count: 4 },
-  level10: { from: 35, count: 6 },
+  level10: { from: 34, count: 5 },
 }
 function inLull(level: LevelConfig, wave: EnemyWave): boolean {
   const at = wave.spawnDelay ?? 0
