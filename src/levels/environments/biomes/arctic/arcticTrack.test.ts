@@ -79,7 +79,7 @@ describe.each([
     const crest = ride.markers.find((m) => m.kind === 'slowMotion')!
     const [a, b] = [ride.points[crest.from], ride.points[crest.to]]
     const heading = Math.atan2(b.z - a.z, b.x - a.x)
-    expect(Math.abs(heading - RIBBONS[0].azimuth) * DEG).toBeLessThan(20)
+    expect(Math.abs(heading - RIBBONS[0][0]) * DEG).toBeLessThan(20)
   })
 
   it('wheels round the Ice Fortress in the helix without carving the ground it stands on', () => {

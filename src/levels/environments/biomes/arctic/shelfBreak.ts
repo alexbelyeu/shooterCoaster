@@ -131,16 +131,12 @@ export function layFloes(ground: HeightFunction, track: readonly TrackSample[]):
 export const RAILS_X = 1971
 export const RAILS_S = 6568
 
-/**
- * The ice cliffs each of the Yeti's landings brings down (#2512), by the z they start at. Each stands clear of the rider's
- * line to the stands he takes before its fall (`YETI_STANDS`): the first on the right wall alone, the others past his first two.
- */
+/** The z each landing's ice cliff starts at (#2512), clear of the rider's line to the stands the Yeti takes before its fall (`YETI_STANDS`). */
 export const CLIFFS = [-290, 370, 510] as const
-/** Slabs to a cliff, and the units between them. */
 const CLIFF_SLABS = 8
 const SLAB_STEP = 26
 
-/** A slab of a cliff, standing in the sea till its fall. */
+/** A slab of a cliff. */
 export interface Serac {
   x: number
   z: number
@@ -163,9 +159,5 @@ export function laySeracs(): Serac[] {
   })))
 }
 
-/**
- * Where the snowmen on the last cliff come down (`arcticBreakOut`): each breaks out as the rider passes `breakZ` and lands
- * on the water ahead, far enough out to show beside the Yeti aboard on an upright phone, near enough that the ride has
- * passed them all soon after he falls.
- */
+/** Where the last cliff's snowmen land: far enough out to show beside the Yeti aboard on an upright phone, near enough that the ride passes them soon after he falls. */
 export const CLINGERS = [0, 1, 2, 3].map((i) => ({ x: RAILS_X + (i % 2 ? -128 : 128), z: 585 + i * 28, breakZ: 65 + i * 42 }))

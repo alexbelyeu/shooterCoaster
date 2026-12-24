@@ -180,28 +180,23 @@ export function throwSwing(u: number, T: { windupS: number; followS: number } = 
   return v < 0.25 ? -1 + 2 * smooth(v / 0.25) : 1 - smooth((v - 0.25) / 0.75)
 }
 
-/** Root-local; `side` +1 is its left. */
 /** How far towards its midline it draws its last fist (`fistPose`'s `guard` at 1, #2005): out at its side, that fist stood off the edge of the rider's banked view while the other was central. */
 export const YETI_LAST_FIST_IN = 0.6
 
-/** `guard` (0–1) draws the fist in towards its midline, `YETI_LAST_FIST_IN` of the way: its last fist, held before its chest. */
-export function fistPose(out: Point3, side: 1 | -1, roar: number, swing: number, age: number, guard = 0): Point3 {
+/** One axis of a fist: its rest plus `sway`, towards the swing's pose, then the roar's. */
+function fistAxis(axis: 0 | 1 | 2, sway: number, swing: number, roar: number): number {
   const B = YETI_BODY
+  const rest = B.fistRest[axis] + sway
+  const swung = rest + ((swing < 0 ? B.fistBack : B.fistForward)[axis] - rest) * Math.abs(swing)
+  return swung + (B.fistRoar[axis] - swung) * roar
+}
+
+/** Root-local; `side` +1 is its left. `guard` (0–1) draws the fist in towards its midline, `YETI_LAST_FIST_IN` of the way: its last fist, held before its chest. */
+export function fistPose(out: Point3, side: 1 | -1, roar: number, swing: number, age: number, guard = 0): Point3 {
   const sway = Math.sin(age * 1.4 + (side > 0 ? 0 : 1.7))
-  let x = B.fistRest[0] + sway * 12
-  let y = B.fistRest[1] + sway * 18
-  let z = B.fistRest[2]
-  const pose = swing < 0 ? B.fistBack : B.fistForward
-  const k = Math.abs(swing)
-  x += (pose[0] - x) * k
-  y += (pose[1] - y) * k
-  z += (pose[2] - z) * k
-  x += (B.fistRoar[0] - x) * roar
-  y += (B.fistRoar[1] - y) * roar
-  z += (B.fistRoar[2] - z) * roar
-  out.x = side * x * (1 - YETI_LAST_FIST_IN * guard)
-  out.y = y
-  out.z = z
+  out.x = side * fistAxis(0, sway * 12, swing, roar) * (1 - YETI_LAST_FIST_IN * guard)
+  out.y = fistAxis(1, sway * 18, swing, roar)
+  out.z = fistAxis(2, 0, swing, roar)
   return out
 }
 

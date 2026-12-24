@@ -97,13 +97,12 @@ export function calve(fall: number, t: number, rest = false): void {
   for (let i = fall; i < (rest ? CALVED.length : fall + 1); i++) CALVED[i] = Math.min(CALVED[i], t)
 }
 
-/** Seconds a serac takes to slide under. */
 const SINK_S = 1.3
 /** Units a second a fall's brash runs out over the sea, and how far the first fall's goes. */
 const BRASH_SPEED = 1300
 export const FIRST_BRASH = 270
 
-/** A serac at level second `t`: it leans up the valley as it slides into the sea. `scale` is its radius. */
+/** A serac at level second `t`; `scale` is its radius. */
 export function seracPose(serac: Serac, t: number, out: FloePose): FloePose {
   const u = clamp01((t - CALVED[serac.fall]) / SINK_S)
   out.x = serac.x
@@ -116,7 +115,6 @@ export function seracPose(serac: Serac, t: number, out: FloePose): FloePose {
   return out
 }
 
-/** Units fall `fall`'s brash has run out over the sea from it. */
 export function brashReach(fall: number, t: number): number {
   return BRASH_SPEED * Math.max(0, t - CALVED[fall])
 }

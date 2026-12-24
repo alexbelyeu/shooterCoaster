@@ -103,7 +103,7 @@ export function arcticBreakOut(groundFn: HeightFunction, table: ArcTable, sectio
   const cave = sections.find((s) => s.look === 'ice')
   if (!cave) return []
   return [...thawSlots(table, cave, groundFn), ...CLINGERS.map(({ x, z, breakZ }) => ({
-    from: { x: x, y: 170, z: z - 60 },
+    from: { x, y: 170, z: z - 60 },
     to: { x, y: STAND_Y + THAW.stand, z },
     breakS: RAILS_S + breakZ,
   }))]
