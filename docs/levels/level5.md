@@ -29,7 +29,7 @@ lengthens the fight.
 | 26 | "Golems Awaken!" | One golem fills the frame, too close to read |
 | 28–36 | Camelbacks over the plain, golem lines on the lava, drakes overhead | Lines and Vs again; the plain never changes. The golems wading the lava rivers are the most Inferno thing here |
 | 36–40 | The turntable, "Final Eruption!", 0 shootable at 38 s | The level's own trick (the car turns to face back) is spent on an empty frame |
-| 40–50 | The Magma Titan wades after the backwards car: vents, heart, crown on a beat | Facing a boss as you ride away from it is the Inferno's. The fight is still a weak-point cycle like every boss's, and the ride does nothing |
+| 40–50 | The lake heaves embers round the car on the turntable (37–40 s, #2470), then the Magma Titan rises near and wades after it, growing to the surge: vents, heart, crown on a beat | Facing a boss as you ride away from it is the Inferno's. The fight is still a weak-point cycle like every boss's, and the ride does nothing |
 | 50–60 | After he falls: 9.6 s, 26 enemies alive | 0 shootable in the 52–58 s frames; the run ends on a cruise, not the fight (rule 4) |
 
 The flicker lines (bottom rows from 0.7 s) come from the lava's pulse; the Overflow (below) must not add to them.
