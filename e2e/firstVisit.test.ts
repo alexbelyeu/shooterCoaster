@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import budgets from '../budgets.json'
-import { firstVisitParts, firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
+import { firstRideProgramProblems, firstVisitParts, firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
 
 const times = { titleMs: 1200, rideMs: 14000, killMs: 19000 }
 const limits = { desktop: { titleMs: 2000, rideMs: 15000, killMs: 20000 }, phone: { killMs: 18000 } }
@@ -60,6 +60,14 @@ const runLog = [
   { ms: 13900, phase: 'playing' },
 ]
 const parts = { loadingMs: 5000, tourMs: 4500, countdownMs: 3000 }
+
+describe('firstRideProgramProblems (#2558)', () => {
+  it('passes at the limit, and fails past it or for a warm-up that never finished', () => {
+    expect(firstRideProgramProblems(42, 42)).toEqual([])
+    expect(firstRideProgramProblems(43, 42)).toEqual([expect.stringContaining('43 shader programs')])
+    expect(firstRideProgramProblems(null, 42)).toHaveLength(1)
+  })
+})
 
 describe('firstVisitParts', () => {
   it("splits PLAY to the ride's first frame at the phase changes", () => {

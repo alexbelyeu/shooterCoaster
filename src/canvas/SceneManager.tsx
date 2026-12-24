@@ -58,9 +58,7 @@ export default function SceneManager() {
       ) : (
         <TitleScene />
       )}
-      {/* Keyed so a bloom change remounts the composer; a biome change only updates grade uniforms */}
       <PostEffects
-        key={level ? 'level' : 'title'}
         bloom={level ? LEVEL_BLOOM : TITLE_BLOOM}
         grade={atmosphere ? atmosphere.grade : TITLE_GRADE}
         heatShimmer={atmosphere ? atmosphere.heatShimmer === true : false}
