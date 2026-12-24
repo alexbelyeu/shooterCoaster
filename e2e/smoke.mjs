@@ -108,7 +108,7 @@ import { FLICKER_PROBE, flickerGate, flickerProblems, flickerSummary, sceneFlick
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
 import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFingerprint.mjs'
 import { BOSS_CHECKS } from './bossChecks.mjs'
-import { boxesTouch, showstopperHudProblems } from './showstopperHud.mjs'
+import { boxesTouch, hudCallProblems, showstopperHudProblems } from './showstopperHud.mjs'
 import { copyProblems, watchAnswer } from './shareAnswer.mjs'
 import { runStep } from './runStep.mjs'
 import { loadStallCheck } from './loadStall.mjs'
@@ -594,6 +594,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
   problems.push(...(await weaponAimSweepProblems(page, 'desktop', COMBO_WIDEST_PRIME)))
   if (id === 'level1') problems.push(...(await showstopperHudProblems(page, 'desktop', [[960, 540], [1280, 720]], { stamp: true })).problems)
+  if (id === 'level1') problems.push(...(await hudCallProblems(page, 'desktop', [[960, 540], [1440, 900]])).problems)
   // 4:3 (#1083): the row between the meter and the mute button is too short for the full-size gun.
   const desktopViewport = page.viewportSize()
   await page.setViewportSize({ width: 1024, height: 768 })
@@ -6341,6 +6342,7 @@ async function runMobile(browser, base) {
   problems.push(...portrait.problems)
   problems.push(...(await longChainProblems(page)))
   problems.push(...(await showstopperHudProblems(page, 'phone', [[390, 844], [360, 740], [844, 390], [667, 375]])).problems)
+  problems.push(...(await hudCallProblems(page, 'phone', [[390, 844], [360, 640, true]])).problems)
   problems.push(...(await weaponAimSweepProblems(page, 'portrait 390x844')))
 
   await page.setViewportSize({ width: 844, height: 390 })

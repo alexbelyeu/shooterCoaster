@@ -1,4 +1,4 @@
-/** The Showstopper's place on the HUD (#2410): its rocket clear of the combo meter, its how-to line clear of everything that shares the screen with it. */
+/** The Showstopper's place on the HUD (#2410): its rocket clear of the combo meter, its how-to line clear of everything that shares the screen with it; and the showman's calls clear of both (#2513). */
 
 /** Two boxes `{ x, y, w, h }` sharing any area. */
 export const boxesTouch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
@@ -24,7 +24,7 @@ async function boxesOnScreen(card) {
   await until('the rocket to go', () => !$('.hud-showstopper') && $('.hud-combo.is-dressed .hud-combo-count')?.textContent === '138')
   t.showstopper = true
   t.announceWave(card)
-  await until(`the hint and the card "${card}"`, () => $('.hud-showstopper-hint') && [...document.querySelectorAll('.wave-card')].at(-1)?.textContent === card)
+  await until(`the hint and the card "${card}"`, () => $('.hud-showstopper-hint:not(.is-waiting)') && [...document.querySelectorAll('.wave-card')].at(-1)?.textContent === card)
   // No await below: the card and the hint are on timers and would leave before they are measured.
   const box = (name, el) => {
     const r = el.getBoundingClientRect()
@@ -100,6 +100,95 @@ export async function showstopperHudProblems(page, label, viewports, { stamp = f
       if (Math.min(b.rocket.w, b.rocket.h) < TOUCH_TARGET) problems.add(`${at}: the rocket is under ${TOUCH_TARGET} px`)
       figures.push({ at, card, ...b })
     }
+  }
+  await page.setViewportSize(viewport)
+  await page.evaluate((n) => {
+    window.__SC_TEST__.showstopper = false
+    window.__SC_TEST__.showstopperHintSeen = true
+    window.__SC_TEST__.primeCombo(n)
+  }, combo)
+  return { problems: [...problems], figures }
+}
+
+/** Runs in the page: the four milestone calls and what they share the bottom row with, a trick call a wave card is hung over, then ones on the hint and the crosshair, boxed at rest. */
+async function callsOnScreen() {
+  const t = window.__SC_TEST__
+  const $ = (sel) => document.querySelector(sel)
+  const until = async (what, find) => {
+    const deadline = Date.now() + 15000
+    for (;;) {
+      const found = find()
+      if (found) return found
+      if (Date.now() > deadline) throw new Error(`HUD calls: timed out waiting for ${what}`)
+      await new Promise((r) => setTimeout(r, 10))
+    }
+  }
+  const box = (name, el) => {
+    for (const a of el.getAnimations({ subtree: true })) a.finish()
+    const r = el.getBoundingClientRect()
+    return { name, x: r.left, y: r.top, w: r.width, h: r.height }
+  }
+  const trick = async (name, x, y) => {
+    const before = [...document.querySelectorAll('.score-popup--trick')]
+    t.callTrick(x, y)
+    const popup = await until('a trick call', () => [...document.querySelectorAll('.score-popup--trick')].find((el) => !before.includes(el)))
+    return { boxes: () => [popup, ...popup.children].map((el) => box(`the trick call "${popup.textContent}" on ${name}`, el)) }
+  }
+  const held = t.holdFeedback
+  t.holdFeedback = true
+  t.showstopperHintSeen = true
+  t.showstopper = true
+  const milestones = []
+  for (const n of [25, 50, 75, 100]) {
+    t.primeCombo(n)
+    await until(`a chain of ${n}`, () => $('.hud-combo-count')?.textContent === String(n))
+    // Called again if a stalled frame let it run out before it was seen.
+    const call = await until(`the call at ${n}`, () => {
+      const words = t.callMilestone(n)
+      return [$('.hud-combo-call')].find((el) => el?.textContent === words)
+    })
+    milestones.push({
+      call: box(`"${call.textContent}"`, call),
+      others: ['.hud-combo-rosette', '.hud-combo-label', '.hud-showstopper', '.hud-pause-button', '.mute-button'].map((sel) => box(sel, $(sel))),
+    })
+  }
+  // No card may be up as the call goes, or it starts clear of it.
+  await until('the wave cards to go', () => !$('.wave-banner'))
+  const covered = await trick('a card to come', innerWidth / 2, innerHeight * 0.2)
+  const was = covered.boxes()[0]
+  t.announceWave('In the Tomb!')
+  const banner = await until('the wave card', () => $('.wave-banner'))
+  box('its hook', banner)
+  const moved = { was, calls: covered.boxes(), card: box('the wave card', banner.querySelector('.wave-card')) }
+  t.showstopperHintSeen = false
+  const hint = box('the hint', await until('the hint', () => $('.hud-showstopper-hint:not(.is-waiting)')))
+  const aim = box('the crosshair', $('.crosshair-svg'))
+  const crosshair = { name: "a crosshair's width of the crosshair", x: aim.x - aim.w, y: aim.y - aim.h, w: 3 * aim.w, h: 3 * aim.h }
+  const tricks = []
+  for (const at of [hint, aim]) {
+    tricks.push((await trick(at.name, at.x + at.w / 2, at.y + at.h / 2)).boxes())
+  }
+  t.holdFeedback = held
+  return { milestones, moved, tricks, hint, crosshair, vw: innerWidth, vh: innerHeight }
+}
+
+/** At each viewport: the milestone calls whole and clear of the bottom row; except on a `small` screen, which has no room for all of it, a trick call whole and clear of the Showstopper's hint, the crosshair and a wave card. */
+export async function hudCallProblems(page, label, viewports) {
+  const problems = new Set()
+  const viewport = page.viewportSize()
+  const { combo } = await page.evaluate(() => window.__SC_TEST__.stats())
+  const figures = []
+  for (const [width, height, small] of viewports) {
+    await page.setViewportSize({ width, height })
+    const at = `${label} ${width}x${height}`
+    const b = await page.evaluate(callsOnScreen)
+    const checks = b.milestones.map((m) => [m.call, m.others])
+    if (!small) checks.push(...b.moved.calls.map((c) => [c, [b.moved.card, b.crosshair]]), ...b.tricks.flat().map((c) => [c, [b.hint, b.crosshair]]))
+    for (const [call, others] of checks) {
+      if (call.x < 0 || call.y < 0 || call.x + call.w > b.vw || call.y + call.h > b.vh) problems.add(`${at}: ${call.name} is outside the screen`)
+      for (const o of others) if (boxesTouch(call, o)) problems.add(`${at}: ${call.name} overlaps ${o.name}`)
+    }
+    figures.push({ at, ...b })
   }
   await page.setViewportSize(viewport)
   await page.evaluate((n) => {

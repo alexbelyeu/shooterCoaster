@@ -541,7 +541,8 @@ canvas {
 
 .hud-combo-call {
   position: absolute;
-  top: calc(100% + 16px);
+  /* clear of the rosette's ribbon tails */
+  top: calc(100% + 22px);
   left: 50%;
   font-family: 'Ultra', serif;
   font-size: 1.75rem;
@@ -888,6 +889,10 @@ canvas {
   /* up for four seconds (`HINT_READ_MS`), or until it is fired */
   animation: hud-fade-in 0.25s ease-out, hud-fade-in 0.25s ease-in 4s reverse forwards;
 }
+.hud-showstopper-hint.is-waiting {
+  visibility: hidden;
+  animation: none;
+}
 
 @media (pointer: coarse), (max-width: 720px) {
   .hud-showstopper,
@@ -920,8 +925,8 @@ canvas {
   .hud-combo { bottom: calc(1rem + env(safe-area-inset-bottom)); }
   /* the word under the multiplier, so "in the bag" stays clear of the sound button */
   .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
-  /* no room under the bottom row */
-  .hud-combo-call { top: auto; bottom: calc(100% + 16px); }
+  /* no room under the bottom row; "The full 100!" fits left of the Showstopper at 360 px (#2513) */
+  .hud-combo-call { top: auto; bottom: calc(100% + 16px); font-size: 1.4rem; }
   .hud-weapon {
     right: auto;
     left: calc(12px + env(safe-area-inset-left));
