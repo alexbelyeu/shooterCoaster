@@ -50,8 +50,8 @@ export function dragon(groundFn: HeightFunction): THREE.BufferGeometry {
     skull.push(
       painted(new THREE.DodecahedronGeometry(9), EYES, [-38, 80, side * 26]),
       // Horns back over the neck, the lower jaw's two arms, the pelvis (a broad blade either side, over the rails past the last rib).
-      painted(bone(110, -70, 11, 1.5), BONE, [10, 92, side * 26], [0, Math.PI / 2 - side * 0.5, 0]),
-      painted(new THREE.CylinderGeometry(4, 9, 130, 5), BONE, [-55, -20, side * 30], [side * 0.12, 0, Math.PI / 2]),
+      painted(bone(110, -70, 9, 1.5), BONE, [10, 92, side * 26], [0, Math.PI / 2 - side * 0.5, 0]),
+      painted(new THREE.CylinderGeometry(4.5, 9, 130, 5), BONE, [-55, -20, side * 30], [side * 0.12, 0, Math.PI / 2]),
       painted(new THREE.DodecahedronGeometry(1, 1).scale(9, 44, 34), BONE, [262, 68, side * 26], [side * 0.6, 0, 0]),
     )
     for (let i = 0; i < 6; i++) {
@@ -70,7 +70,7 @@ export function dragon(groundFn: HeightFunction): THREE.BufferGeometry {
     const a = Math.max(0, x - TAIL.from) * TAIL.wind
     const at = (r: number): [number, number, number] => [x, railsY(x) + r * Math.cos(a), VOLCANO_SITE.z + r * Math.sin(a)]
     bones.push(painted(new THREE.DodecahedronGeometry(9), BONE, at(SPINE_UP)))
-    bones.push(painted(new THREE.ConeGeometry(5, 34, 4), BONE, at(SPINE_UP + 16), [a, 0, -0.5]))
+    bones.push(painted(new THREE.ConeGeometry(4.5, 34, 5), BONE, at(SPINE_UP + 16), [a, 0, -0.5]))
   }
   return mergePainted([mergePainted(skull).applyMatrix4(pose([JAW_X, railsY(JAW_X), VOLCANO_SITE.z], [0, 0, PITCH], [1.6, 1.6, 1.6])), ...bones])
 }
