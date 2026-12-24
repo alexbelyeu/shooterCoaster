@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useDispose } from '@/levels/environments/shared/useDispose'
 import { sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { eventBus } from '@/core/EventBus'
@@ -98,7 +99,7 @@ export default function Moorings({ active, airship, material }: { active: boolea
     positions.setUsage(THREE.DynamicDrawUsage)
     return { geometry, ...parts, from: airship.attributes.position.count }
   }, [active, airship])
-  useEffect(() => () => rig?.geometry.dispose(), [rig])
+  useDispose(rig?.geometry ?? null)
 
   const shipRef = useRef<THREE.Mesh>(null)
   const cratesRef = useRef<THREE.InstancedMesh>(null)

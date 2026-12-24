@@ -21,9 +21,9 @@ function gable(w: number, rise: number, len: number, over: number, color: string
   return painted(g, color)
 }
 
-/** A four-sided hipped roof over `w` × `d`, rising `rise` from y. */
-const hip = (w: number, d: number, rise: number, color: string, y: number) =>
-  paintedAt(new THREE.ConeGeometry(1, rise, 4).rotateY(Math.PI / 4), color, pose([0, y + rise / 2, 0], [0, 0, 0], [w / Math.SQRT2, 1, d / Math.SQRT2]))
+/** A four-sided hipped roof over `w` × `d`, rising `rise` from y, `z` along. */
+const hip = (w: number, d: number, rise: number, color: string, y: number, z = 0) =>
+  paintedAt(new THREE.ConeGeometry(1, rise, 4).rotateY(Math.PI / 4), color, pose([0, y + rise / 2, z], [0, 0, 0], [w / Math.SQRT2, 1, d / Math.SQRT2]))
 
 const cylinder = (rTop: number, rBottom: number, h: number, sides: number, color: THREE.ColorRepresentation, at: Vec3, open = false) =>
   painted(new THREE.CylinderGeometry(rTop, rBottom, h, sides, 1, open), color, [at[0], at[1] + h / 2, at[2]])
@@ -66,7 +66,7 @@ function customs(): THREE.BufferGeometry[] {
     hip(50, 68, 18, roof, 36),
     box(20, 56, 20, stone, [0, 30, -22]),
     box(24, 3, 24, trim, [0, 86, -22]),
-    paintedAt(new THREE.ConeGeometry(1, 16, 4).rotateY(Math.PI / 4), roof, pose([0, 97, -22], [0, 0, 0], [17, 1, 17])),
+    hip(24, 24, 16, roof, 89, -22),
     paintedAt(new THREE.IcosahedronGeometry(3, 0), '#e8b84a', pose([0, 107, -22])),
     painted(new THREE.CylinderGeometry(6, 6, 1, 12).rotateZ(Math.PI / 2), '#fff8e6', [10.4, 74, -22]),
     box(10, 2, 40, trim, [28, 0, 0]),

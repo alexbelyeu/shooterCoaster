@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useDispose } from '@/levels/environments/shared/useDispose'
 import { distanceToFall, easeSpray, sprayTarget } from './fallSpray'
 import type { Waterfall } from './skyLayout'
 
-/** The spray's colour: the fall's foam in the dawn light. */
-const SPRAY_COLOR = 0xf6f8ff
 /** The spray's alpha at its heaviest, so the rider still sees and shoots through it. */
 const MAX_ALPHA = 0.8
 
@@ -23,7 +22,6 @@ const fragment = /* glsl */ `
 uniform float uStrength;
 uniform vec2 uFrom;
 uniform float uAspect;
-uniform vec3 uColor;
 varying vec2 vNdc;
 
 float hash(vec2 p) {
@@ -45,7 +43,8 @@ void main() {
   float shown = smoothstep(h, h + 0.2, uStrength * side * 1.1);
   float drop = shown * (0.12 * smoothstep(1.0, 0.7, d) + 0.3 * smoothstep(1.0, 0.85, d) * smoothstep(0.5, 0.85, d));
 
-  gl_FragColor = vec4(uColor, min(${MAX_ALPHA.toFixed(2)}, haze + drop));
+  // The fall's foam in the dawn light
+  gl_FragColor = vec4(0.92, 0.94, 1.0, min(${MAX_ALPHA.toFixed(2)}, haze + drop));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -67,23 +66,17 @@ export default function FallSpray({ fall }: { fall: Waterfall }) {
           uStrength: { value: 0 },
           uFrom: { value: new THREE.Vector2() },
           uAspect: { value: 1 },
-          uColor: { value: new THREE.Color(SPRAY_COLOR) },
         },
         transparent: true,
         depthTest: false,
         depthWrite: false,
-        fog: false,
       }),
     [],
   )
-  useEffect(() => () => {
-    geometry.dispose()
-    material.dispose()
-  }, [geometry, material])
+  useDispose(geometry, material)
 
   const ref = useRef<THREE.Mesh>(null)
-  const state = useMemo(() => ({ level: 0, toFall: new THREE.Vector3(), axis: new THREE.Vector3() }), [])
-  const middle = fall.top - fall.length / 2
+  const state = useMemo(() => ({ level: 0, toFall: new THREE.Vector3() }), [])
   useFrame(({ camera, size }, delta) => {
     const mesh = ref.current
     if (!mesh) return
@@ -92,13 +85,11 @@ export default function FallSpray({ fall }: { fall: Waterfall }) {
     mesh.visible = state.level > 0.005
     if (!mesh.visible) return
     // Where the fall is from the lens: its side of the frame, or off the side edge once it is behind
-    const { toFall, axis } = state
-    toFall.set(fall.x - x, Math.min(Math.max(y, middle), fall.top) - y, fall.z - z).normalize()
-    const across = toFall.dot(axis.set(1, 0, 0).applyQuaternion(camera.quaternion))
-    const behind = toFall.dot(axis.set(0, 0, -1).applyQuaternion(camera.quaternion)) < 0
+    const { toFall } = state
+    toFall.set(fall.x, Math.min(Math.max(y, fall.top - fall.length / 2), fall.top), fall.z).applyMatrix4(camera.matrixWorldInverse).normalize()
     const from = material.uniforms.uFrom.value as THREE.Vector2
-    if (behind) from.set(Math.sign(across) * 1.5, 0)
-    else from.set(THREE.MathUtils.clamp(across * 2, -1.5, 1.5), THREE.MathUtils.clamp(toFall.dot(axis.set(0, 1, 0).applyQuaternion(camera.quaternion)) * 2, -1.2, 1.2))
+    if (toFall.z > 0) from.set(Math.sign(toFall.x) * 1.5, 0)
+    else from.set(THREE.MathUtils.clamp(toFall.x * 2, -1.5, 1.5), THREE.MathUtils.clamp(toFall.y * 2, -1.2, 1.2))
     material.uniforms.uStrength.value = state.level
     material.uniforms.uAspect.value = size.width / Math.max(1, size.height)
   })
