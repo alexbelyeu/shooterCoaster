@@ -175,12 +175,10 @@ const TUNNEL_BALLOONS_AT = 14
  * second comes at 15 s, while six free sets are still ahead of the car (#1636: from 19 s it fell back onto sets behind it).
  */
 const ROOSTS_AT = [9, 15]
-/**
- * Level 10: where its rings hang from the lake on (#2469): far down the crossing, so a phone still has the last of one as the
- * next flies in; nearer for the two that should fill the view; and outside the turn onto the geode straight, where the seat looks.
- */
+/** Level 10's rings from the lake on (#2469): far enough down the crossing that a phone still has the last of one as the next flies in. */
 const LAKE_FAR: FormationOrigin = { ahead: 1300, side: 0, up: 220 }
 const LAKE_NEAR: FormationOrigin = { ...LAKE_FAR, ahead: 1000 }
+/** Outside the turn onto the geode straight, where the seat looks. */
 const GEODE_TURN: FormationOrigin = { ahead: 700, side: -250, up: 200 }
 const batRing = (count: number, formationSpread: number, formationOrigin: FormationOrigin, wave: Partial<PacedWave> = {}): PacedWave => ({
   type: 'bat', count, formation: 'ring', formationSpread, formationOrigin, echo: true, ...wave,
@@ -850,8 +848,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, echo: true },
         { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 2, echo: true },
-        // The lake (#2469): small rings in the middle of the view and up off the water. Wide of the rails, or half pressed onto
-        // the floor, an upright phone passed them by.
+        // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
         batRing(4, 2.2, LAKE_FAR),
         // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
         // the line, every other one freeing a ghost lantern (#1338) as it does (`breakOut`, `biomes/mine/ghostShift.ts`).
