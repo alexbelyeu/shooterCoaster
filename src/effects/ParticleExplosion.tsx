@@ -26,6 +26,7 @@ import {
   GLOW_PER_SLOT,
   SHAPE_STRETCH,
   dustSize,
+  nearSizeCap,
   nextAge,
   particleOffset,
   pickDeathSlot,
@@ -103,6 +104,9 @@ const _pos = new THREE.Vector3()
 /** The camera's turn and place, as of the last frame. */
 const _face = new THREE.Quaternion()
 const _eye = new THREE.Vector3()
+/** The way it looks, and the smaller focal term of its projection (the frame's longer side). */
+const _look = new THREE.Vector3()
+let zoom = 1
 /** Added to a figure's `serial`: ten kills in its 1.4 s would else take its slots, the oldest live (#2447). */
 const FIGURE_SERIAL = 1e6
 
@@ -184,7 +188,12 @@ function place(set: ParticleSet, s: number, count: number, slot: Slot, life: num
     else _axis.set(set.axis[i * 3], set.axis[i * 3 + 1], set.axis[i * 3 + 2])
     _q.setFromAxisAngle(_axis, set.phase[i] + set.spin[i] * age)
     if (flat) _q.premultiply(_face)
-    const k = set.size[i] * (dust ? dustSize : sizeAt)(life, l.hold)
+    let k = set.size[i] * (dust ? dustSize : sizeAt)(life, l.hold)
+    // A figure is meant to fill the view; lit chunks and soft dust don't glare.
+    if (particleSet(l) === 'glow' && !l.form) {
+      const depth = (_pos.x - _eye.x) * _look.x + (_pos.y - _eye.y) * _look.y + (_pos.z - _eye.z) * _look.z
+      k = Math.min(k, nearSizeCap(depth, zoom))
+    }
     const st = SHAPE_STRETCH[l.shape]
     _scale.set(st[0] * k, st[1] * k, st[2] * k)
     _m.compose(_pos, _q, _scale)
@@ -317,6 +326,8 @@ export default function ParticleExplosionPool() {
   useFrame(({ camera }, delta) => {
     _face.copy(camera.quaternion)
     _eye.copy(camera.position)
+    _look.copy(VIEW_AXIS).negate().applyQuaternion(_face)
+    zoom = Math.min(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5])
     const { phase, timeScale } = useGameStore.getState()
     const dt = phase === 'paused' ? 0 : feedbackSeconds(delta) * timeScale
     const held = isFeedbackHeld()
