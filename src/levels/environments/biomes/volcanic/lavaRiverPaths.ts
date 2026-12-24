@@ -18,12 +18,12 @@ export interface LavaRiverConfig {
 }
 
 export const RIVER_CONFIGS: readonly LavaRiverConfig[] = [
-  { angle: 2.58, bend: -1.16, rStart: 500, rEnd: 1410, halfWidth: 60 },
-  { angle: 3.15, bend: 0.57, rStart: 1550, rEnd: 320, halfWidth: 50 },
-  { angle: 4.01, bend: 0.5, rStart: 1280, rEnd: 1750, halfWidth: 66 },
-  { angle: 5.16, bend: 0.81, rStart: 900, rEnd: 1520, halfWidth: 56 },
-  { angle: 5.39, bend: -0.55, rStart: 1530, rEnd: 2120, halfWidth: 64 },
-]
+  [2.58, -1.16, 500, 1410, 60],
+  [3.15, 0.57, 1550, 320, 50],
+  [4.01, 0.5, 1280, 1750, 66],
+  [5.16, 0.81, 900, 1520, 56],
+  [5.39, -0.55, 1530, 2120, 64],
+].map(([angle, bend, rStart, rEnd, halfWidth]) => ({ angle, bend, rStart, rEnd, halfWidth }))
 
 export const RIVER_SEGMENTS = 120
 

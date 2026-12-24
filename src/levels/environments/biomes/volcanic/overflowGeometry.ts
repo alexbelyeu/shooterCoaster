@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { VOLCANO, coneRadius } from '../../volcanoGeometry'
+import { STREAK_ROWS, coneRibbons } from '../../volcanoGeometry'
 import { OVERFLOW } from './overflow'
 
 /** The Overflow's geometry (#1386): the lava sheet over the plain and the flows down the volcano's flanks. Callers dispose. */
@@ -18,20 +18,14 @@ export function createOverflowSheet(groundFn: HeightFunction, size: number): THR
   const cell = size / cells
   const side = cells + 1
   const half = size / 2
-  const position = new Float32Array(side * side * 3)
-  const uv = new Float32Array(side * side * 2)
-  const ground = new Float32Array(side * side)
-  for (let j = 0; j < side; j++) {
-    for (let i = 0; i < side; i++) {
-      const k = j * side + i
-      const x = -half + i * cell
-      const z = -half + j * cell
-      position[k * 3] = x
-      position[k * 3 + 2] = z
-      uv[k * 2] = x / SHEET_UV
-      uv[k * 2 + 1] = z / SHEET_UV
-      ground[k] = groundFn(x, z)
-    }
+  const geo = new THREE.PlaneGeometry(size, size, cells, cells).rotateX(-Math.PI / 2)
+  const { position, uv } = geo.attributes
+  const ground = new Float32Array(position.count)
+  for (let k = 0; k < position.count; k++) {
+    const x = position.getX(k)
+    const z = position.getZ(k)
+    uv.setXY(k, x / SHEET_UV, z / SHEET_UV)
+    ground[k] = groundFn(x, z)
   }
   const index: number[] = []
   for (let j = 0; j < cells; j++) {
@@ -41,9 +35,6 @@ export function createOverflowSheet(groundFn: HeightFunction, size: number): THR
       index.push(a, a + side, a + 1, a + 1, a + side, a + side + 1)
     }
   }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.BufferAttribute(position, 3))
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
   geo.setAttribute('aGround', new THREE.BufferAttribute(ground, 1))
   geo.setIndex(index)
   // Its bounds are the lake's at any level: raised by its mesh, from under the plain to the rails.
@@ -66,41 +57,18 @@ const FLOW_ANGLES = [2.0, 2.95, 3.45] as const
 const FLOW_WIDTH = 90
 /** Over the cone's facets and the streaks (12): the flows lie on top. */
 const FLOW_LIFT = 16
-export const FLOW_ROWS = 48
+export const FLOW_ROWS = STREAK_ROWS
 
 /** The flows down the flanks in the volcano's frame; the index runs top row first, so a draw range of `rows × flowIndexPerRow` pours them all down together. */
 export function createOverflowFlows(): THREE.BufferGeometry {
-  const top = VOLCANO.height - VOLCANO.rimTube * 0.5
-  const cols = FLOW_ANGLES.length
-  const positions = new Float32Array(cols * (FLOW_ROWS + 1) * 2 * 3)
-  const uvs = new Float32Array(cols * (FLOW_ROWS + 1) * 2 * 2)
-  FLOW_ANGLES.forEach((angle, f) => {
-    let v = 0
-    let prevX = 0, prevY = 0, prevZ = 0
-    for (let i = 0; i <= FLOW_ROWS; i++) {
-      const u = i / FLOW_ROWS // 0 = foot, 1 = rim
-      const y = top * u
-      const r = coneRadius(y) + FLOW_LIFT
-      const a = angle + Math.sin(u * 6 + angle * 5) * 0.03
-      const halfAngle = (FLOW_WIDTH * (0.6 + 0.4 * u)) / 2 / r
-      const cx = Math.cos(a) * r, cz = Math.sin(a) * r
-      if (i > 0) v += Math.hypot(cx - prevX, y - prevY, cz - prevZ) / FLOW_WIDTH
-      prevX = cx; prevY = y; prevZ = cz
-      const k = (f * (FLOW_ROWS + 1) + i) * 2
-      positions.set([Math.cos(a - halfAngle) * r, y, Math.sin(a - halfAngle) * r, Math.cos(a + halfAngle) * r, y, Math.sin(a + halfAngle) * r], k * 3)
-      uvs.set([0, v, 1, v], k * 2)
-    }
-  })
+  const geo = coneRibbons(FLOW_ANGLES.map((angle) => ({ angle, bottomY: 0, width: FLOW_WIDTH })), FLOW_LIFT)
   const index: number[] = []
   for (let row = FLOW_ROWS - 1; row >= 0; row--) {
-    for (let f = 0; f < cols; f++) {
+    for (let f = 0; f < FLOW_ANGLES.length; f++) {
       const b = (f * (FLOW_ROWS + 1) + row) * 2
       index.push(b, b + 2, b + 1, b + 1, b + 2, b + 3)
     }
   }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
   geo.setIndex(index)
   geo.computeBoundingSphere()
   geo.setDrawRange(0, 0)

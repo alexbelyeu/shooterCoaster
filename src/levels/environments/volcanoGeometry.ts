@@ -127,29 +127,28 @@ interface LavaStreak {
 }
 
 /** On the side facing the ride: seen from the volcano at (2400, -1500), the track centre lies at angle ≈ 2.6. */
-export const LAVA_STREAKS: readonly LavaStreak[] = [
-  { angle: 1.6, bottomY: 640, width: 60 },
-  { angle: 2.15, bottomY: 360, width: 80 },
-  { angle: 2.7, bottomY: 500, width: 70 },
-  { angle: 3.25, bottomY: 320, width: 85 },
-  { angle: 3.8, bottomY: 580, width: 65 },
-]
+export const LAVA_STREAKS: readonly LavaStreak[] = [640, 360, 500, 320, 580].map((bottomY, i) => ({ angle: 1.6 + i * 0.55, bottomY, width: 105 - bottomY / 15 }))
 
 /** The flat facets sit inside the true cone, so any lift clears them. */
 const STREAK_LIFT = 12
-const STREAK_ROWS = 40
+export const STREAK_ROWS = 40
 
 /** All streaks in one geometry for the lava shader; `uv.y` counts up from the bottom so the flow runs downhill. Caller disposes. */
 export function buildLavaStreaks(): THREE.BufferGeometry {
+  return coneRibbons(LAVA_STREAKS, STREAK_LIFT)
+}
+
+/** Ribbons lying `lift` over the cone from its rim down to each one's `bottomY`, bottom row first, `STREAK_ROWS` quads each. */
+export function coneRibbons(ribbons: readonly { angle: number; bottomY: number; width: number }[], lift: number): THREE.BufferGeometry {
   const top = VOLCANO.height - VOLCANO.rimTube * 0.5
-  const strips = LAVA_STREAKS.map(({ angle, bottomY, width }) => {
+  const strips = ribbons.map(({ angle, bottomY, width }) => {
     const strip = new THREE.PlaneGeometry(1, 1, 1, STREAK_ROWS)
     const { position, uv } = strip.attributes
     const slant = Math.hypot(top - bottomY, coneRadius(top) - coneRadius(bottomY))
     for (let i = 0; i < position.count; i++) {
       const t = Math.floor(i / 2) / STREAK_ROWS // 0 = bottom, 1 = crater
       const y = bottomY + (top - bottomY) * t
-      const r = coneRadius(y) + STREAK_LIFT
+      const r = coneRadius(y) + lift
       const a = angle + Math.sin(t * 5 + angle * 3) * 0.035 + ((i % 2) - 0.5) * ((width * (0.5 + 0.5 * t)) / r)
       position.setXYZ(i, Math.cos(a) * r, y, Math.sin(a) * r)
       uv.setY(i, (t * slant) / width)
