@@ -162,7 +162,7 @@ describe('a campaign ride under a called house rule (#2516)', () => {
     expect(medalRun(store())).toBeNull()
     store().saveRunResult(entry(9000, 3))
     store().saveRunResult(entry(100, 0))
-    expect(runBest(store())).toMatchObject({ score: 9000, stars: 3 })
+    expect(runBest(store())).toMatchObject({ level: 'level1', score: 9000, stars: 3 })
     expect(Object.keys(store().savedRuleScores)).toEqual([ruleKey('level1', first)])
     store().startRun('level1', { mode: { mode: 'campaign', rule: second } })
     expect(runBest(store())).toBeUndefined()
