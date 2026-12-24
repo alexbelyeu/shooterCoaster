@@ -1528,7 +1528,6 @@ canvas {
   white-space: nowrap;
 }
 
-/* After the ending every finished board carries its house rule on the other corner (#2516): a word on a tar plate, gilt once one is called. */
 /* A board with a Night Ride (#829) carries its sun/moon switch on its top corner (#1057): the sun and the moon set in
    a tar plate, the one in force raised on its own tile. It tilts and lifts with its board. */
 .level-slot {
@@ -1559,6 +1558,7 @@ canvas {
   outline-offset: 2px;
 }
 
+/* After the ending every finished board carries its house rule on the other corner (#2516): a word on a tar plate, gilt once one is called. */
 .level-rule {
   position: absolute;
   top: 4px;
