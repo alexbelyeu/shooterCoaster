@@ -26,12 +26,13 @@ import {
   type ShareRun,
 } from './share'
 
-const URL_NATIVE = buildShareUrl('share_native')
-const RUN: ShareRun = { levelName: 'Theme Park', score: 1239.6, stars: 2, daily: null, rule: null, worldRank: null }
+const DARE = 'level1.1240.77'
+const URL_NATIVE = buildShareUrl('share_native', DARE)
+const RUN: ShareRun = { levelName: 'Theme Park', score: 1239.6, stars: 2, daily: null, rule: null, worldRank: null, dare: DARE }
 
 describe('buildShareUrl', () => {
   it('links the share campaign path with the UTM tags', () => {
-    expect(URL_NATIVE).toBe('https://scoaster.com/go/share?utm_source=share&utm_medium=organic&utm_campaign=share_native')
+    expect(URL_NATIVE).toBe('https://scoaster.com/go/share?utm_source=share&utm_medium=organic&utm_campaign=share_native&dare=level1.1240.77')
     expect(shareCampaign('reddit')).toBe('share_reddit')
   })
 })
@@ -43,7 +44,7 @@ describe('sharePayload', () => {
     expect(p.url).toBe(URL_NATIVE)
     expect(p.title).toBe('ShooterCoaster')
     expect(clipboardText(p)).toBe(`${p.text} ${URL_NATIVE}`)
-    expect(sharePayload(RUN, 'x').url).toBe(buildShareUrl('share_x'))
+    expect(sharePayload(RUN, 'x').url).toBe(buildShareUrl('share_x', DARE))
   })
 
   it('leads with the World place when the run is on the online top 10 (#445)', () => {
@@ -68,7 +69,7 @@ describe('sharePayload', () => {
   it("takes the card's level name, shown score and stars, so the line can't disagree with the card (#375)", () => {
     const fmt = new Intl.NumberFormat('en-US')
     for (const level of getAllLevels()) {
-      const card = scoreCardRun({ levelId: level.id, score: Math.ceil(level.starThresholds[2] * level.maxScore), bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'campaign' } })!
+      const card = scoreCardRun({ levelId: level.id, score: Math.ceil(level.starThresholds[2] * level.maxScore), bestCombo: 0, hits: 0, shotsFired: 0, mode: { mode: 'campaign' }, seed: 1, variant: 'day' })!
       expect(sharePayload(card, 'copy').text, level.id).toBe(`I scored ${fmt.format(card.score)} ★★★ on ${level.name} in ShooterCoaster 🎢 — beat me:`)
     }
   })
@@ -110,7 +111,7 @@ describe('share targets', () => {
     const ranked = (id: ShareMethod) => sharePayload({ ...RUN, worldRank: 2 }, id)
     expect(params(shareTargetHref('x', ranked('x'))).text).toBe(`${line}:`)
     expect(params(shareTargetHref('reddit', ranked('reddit'))).title).toBe(line)
-    expect(params(shareTargetHref('bluesky', ranked('bluesky'))).text).toBe(`${line}: ${buildShareUrl('share_bluesky')}`)
+    expect(params(shareTargetHref('bluesky', ranked('bluesky'))).text).toBe(`${line}: ${buildShareUrl('share_bluesky', DARE)}`)
   })
 
   it('adapts the line to what each network takes', () => {
@@ -133,7 +134,7 @@ describe('share targets', () => {
     expect(xPostLength('a')).toBe(1 + 1 + 23)
     expect(xPostLength('★🎢—')).toBe(2 + 2 + 1 + 1 + 23)
     const lines = getAllLevels().flatMap((level): [string, ShareRun][] => {
-      const run = { ...RUN, levelName: level.name, score: 9_999_999, stars: 3 }
+      const run = { ...RUN, levelName: level.name, score: 9_999_999, stars: 3, dare: 'level10.35115.4294967295.2026-09-30r' }
       return [[level.id, run], [`${level.id} ranked`, { ...run, worldRank: 9 }], [`${level.id} daily`, { ...run, daily: 'Sep 30, 2026' }]]
     })
     for (const [name, run] of lines) {
@@ -248,6 +249,6 @@ describe('sharing the score card image', () => {
   })
 
   it('tags each image share with its own campaign', () => {
-    expect(sharePayload(RUN, 'image_native').url).toBe(buildShareUrl('share_image_native'))
+    expect(sharePayload(RUN, 'image_native').url).toBe(buildShareUrl('share_image_native', DARE))
   })
 })

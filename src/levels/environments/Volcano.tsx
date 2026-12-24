@@ -43,7 +43,8 @@ function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number
     Object.assign(shader.uniforms, flood, { uWake: WAKE, uHoles: { value: centres }, uFloodColor: { value: FLOOD.color } })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHoleWorld;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvHoleWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+      .replace('#include <worldpos_vertex>', /* glsl */ `#include <worldpos_vertex>
+vHoleWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\nuniform vec3 uHoles[${MAX_HOLES}];\nuniform float uFlood;\nuniform vec3 uFloodAt;\nuniform vec3 uFloodColor;\nvarying vec3 vHoleWorld;\n${magmaGlsl}`)
       .replace(
