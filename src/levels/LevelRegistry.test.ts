@@ -110,12 +110,12 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4604, Giant Scorpion 4260, Kraken 6014, Yeti 3880, Magma Titan 4664, Medusa 4424, Helicopter 4480, Temple Guardian 4570, Sky Harbour 4150, Mine Wyrm 5205', () => {
+  it('the finales and maxScores: Blimp 4604, Giant Scorpion 4260, Kraken 6434, Yeti 3880, Magma Titan 4664, Medusa 4424, Helicopter 4480, Temple Guardian 4570, Sky Harbour 4150, Mine Wyrm 5205', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4604],
       ['level2', 'giantScorpion', 4260],
-      ['level3', 'kraken', 6014],
+      ['level3', 'kraken', 6434],
       ['level4', 'yeti', 3880],
       ['level5', 'magmaTitan', 4664],
       ['level6', 'medusa', 4424],
@@ -382,7 +382,7 @@ describe('computeMaxScore', () => {
     }
     const level3 = getLevelConfig('level3')!.enemies
     expect(level3.filter((w) => w.shoal).length).toBe(1)
-    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(20)
+    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(23)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {
@@ -567,10 +567,11 @@ describe('nextStar', () => {
 })
 
 /**
- * Few enemies at the end of the last wave's window, up to the boss's arrival: level 7's stragglers (#2259, #2291), level 8's small Vs
+ * Few enemies at the end of the last wave's window, up to the boss's arrival: level 3's fish out of the corkscrew (#2465), level 7's stragglers (#2259, #2291), level 8's small Vs
  * round the helix (#2289, from 34 s since #2328), level 10's fleeing bats (#2290).
  */
 const LULL: Record<string, { from: number; count: number }> = {
+  level3: { from: 35, count: 3 },
   level7: { from: 34, count: 3 },
   level8: { from: 34, count: 4 },
   level10: { from: 35, count: 6 },

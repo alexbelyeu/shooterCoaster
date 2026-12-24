@@ -135,6 +135,15 @@ describe('final score band (#2073)', () => {
     })
     expect(finalBandProblems(after)).toEqual([])
   })
+
+  it('keeps the ocean in the band with jelly columns through the corkscrew (#2465, 23 Dec)', () => {
+    const after = runs({
+      level1: [11830, 3749], level2: [12595, 3705], level3: [17523, 5954], level4: [11610, 3400], level5: [13324, 3830],
+      level6: [14619, 3944], level7: [11955, 3985], level8: [13325, 3755], level9: [12410, 3580], level10: [14555, 4725],
+    })
+    expect(finalBandProblems(after)).toEqual([])
+  })
+
   it('passes all ten reviews once trick shots pay and maxScore counts them (#2459, 24 Dec)', () => {
     const after = runs({
       level1: [14885, 4604], level2: [14325, 4260], level3: [17298, 6014], level4: [12530, 3880], level5: [15329, 4664],
