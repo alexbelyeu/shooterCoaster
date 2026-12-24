@@ -30,8 +30,8 @@ of 140, bunching p90 3). #1183 is already on the pacing and challenge numbers; t
   but they sink back unscored like every level's slip-away (`SNAPJAW_SINK`, beside `SAND_BURROW`, `SNOW_SINK`,
   `TOUCAN_FLEE`).
 - **20–26 s, the temple passage.** Spiders on the west face, then the dark ride: torches, glyph panels and spiders on the
-  side walls, 1.1 targets on average and red at 24 and 26 s. (Since #2328 a ring of
-  toucans waits outside the east door, framed in the doorway from 25.4 s.) Level 2's tomb is the same torchlit passage with glyphs
+  side walls, 1.1 targets on average and red at 24 and 26 s. (Since #2328 a ring of eight
+  toucans, #2476, waits outside the east door, framed in the doorway from 25.4 s.) Level 2's tomb is the same torchlit passage with glyphs
   (level 2's brief keeps the torches here and sends the desert's to sunlight, #1362).
 - **26–29 s, behind the waterfall.** The best-looking moment in the level (the curtain, #1224) and its emptiest: red at
   26 and 28 s, 1.6 s with nothing to shoot. The car passes behind the water and nothing is there.

@@ -1,4 +1,4 @@
-import type { EnemyType, LevelConfig } from '@/types/level'
+import type { EnemyType, FormationOrigin, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
 import { GEODE_SINGS, REPAIR, STAR_SHARES, THE_CATCH, UNCORKED } from './scoring'
 import { STONE_GAZE } from '@/combat/stoneGaze'
@@ -50,19 +50,22 @@ const ESCORTS_AT = [42, 46, 50]
  * fly into view, so each comes about that long before the frame would empty.
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
+/** Stragglers close by on the helix, where the car looks. */
+const CLOSE_BY = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: 45 }, formationSpread: 1.4 } as const
 /**
- * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix (#2461): pairs down the street it turns onto, threes close by where the car looks, the last further round for
+ * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix (#2461): a pair down the street it turns onto, rings `CLOSE_BY`, the last further round for
  * the second before the Helicopter. On the street rings' anchor the towers or the turn took them out of view.
  */
 const STRAGGLERS = [
-  [[33, 34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
-  [[35, 36, 37], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: 45 }, formationSpread: 1.4 }],
+  [[34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
+  [[35], { ...CLOSE_BY, count: 3 }],
+  [[36, 37], { ...CLOSE_BY, count: 4 }],
   [[38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
 ] satisfies [number[], PacedWave][]
 /** On the rails down the avenue as the car launches, between the first bots and the V (#2461). */
 const START_LINE = { type: 'hoverDrone', count: 4, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 25 }, formationSpread: 2.6 } as const
-/** Up the sky the climb points at (#2461), between two rings of escorts. */
-const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 300, side: 0, up: 0, onLook: true }, formationSpread: 1.2 } as const
+/** Up the sky the climb points at (#2461), between two rings of escorts: over the car's nose, since the climb steepens by the time they are in (#2474). */
+const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 200, side: 0, up: 170, onLook: true }, formationSpread: 1.2 } as const
 /**
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
  * tight in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
@@ -179,6 +182,14 @@ const TUNNEL_BALLOONS_AT = 14
  * second comes at 15 s, while six free sets are still ahead of the car (#1636: from 19 s it fell back onto sets behind it).
  */
 const ROOSTS_AT = [9, 15]
+/** Level 10's rings from the lake on (#2469): far enough down the crossing that a phone still has the last of one as the next flies in. */
+const LAKE_FAR: FormationOrigin = { ahead: 1300, side: 0, up: 220 }
+const LAKE_NEAR: FormationOrigin = { ...LAKE_FAR, ahead: 1000 }
+/** Outside the turn onto the geode straight, where the seat looks. */
+const GEODE_TURN: FormationOrigin = { ahead: 700, side: -250, up: 200 }
+const batRing = (count: number, formationSpread: number, formationOrigin: FormationOrigin, wave: Partial<PacedWave> = {}): PacedWave => ({
+  type: 'bat', count, formation: 'ring', formationSpread, formationOrigin, echo: true, ...wave,
+})
 /**
  * Level 6's pests let loose by the Medusa's stare (#1892), each `formationOrigin` from where the car is as her eyes open: a line of
  * rats on the pit floor left of the rails, as near the car as the floor shows while she holds the view, clear of the combo ring (her
@@ -682,7 +693,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans up top, plants that bite below',
     order: 8,
     biome: 'jungle',
-    maxScore: 195 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 166 toucans, 10 snapjaws and 19 temple spiders, 2925, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3755, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4090, + tricks = 4650
+    maxScore: 202 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 173 toucans, 10 snapjaws and 19 temple spiders, 2925, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3755, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4090, + tricks = 4755
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
@@ -700,12 +711,13 @@ const LEVELS: LevelConfig[] = [
     // through the dark passage (#1238, 21–25 s; the last at the door, #1504), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
     // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
     // one aim-assist circle. Toucans again out of the east door: a ring waiting past it, framed in the doorway from
-    // 25.4 s (#2328), and a V behind the curtain (26 s), a pack of six temple spiders crossing the
+    // 25.4 s (#2328; eight, to last to 28 s: a Night Ride has no shrine masks there, #2476), and a V behind the curtain (26 s), a pack of six temple spiders crossing the
     // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
     // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), small Vs over the rails round the helix up to its first window
     // (`HELIX_TOUCANS`, #2289, from 34 s: an upright phone had nothing from 35.6 to 36.5 s, #2328), then a few through the guardian's fight (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183; the left near enough the middle that an upright phone sees it, #2421),
-    // for when its glyphs are shut: more take the rider's hits off it.
+    // for when its glyphs are shut: more take the rider's hits off it. The left's 45 and 47 s cover a
+    // chest broken early and the wait after the first eyes (#2476).
     // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
     // rails ahead, each hatches three temple spiders unless it is shot in the air.
     ...withWavesAt(paceLevel({
@@ -723,7 +735,7 @@ const LEVELS: LevelConfig[] = [
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
         // Out at 24 s for the door at 26 s (#2328): nothing can be hit until its fly-in ends, and the doorway shows them from 25.4 s.
-        { type: 'toucan', count: 5, waveLabel: 'Down the Falls!', formation: 'ring', formationOrigin: { ahead: 420, side: -120, up: 5 }, formationSpread: 0.5, weight: 0.01 },
+        { type: 'toucan', count: 8, waveLabel: 'Down the Falls!', formation: 'ring', formationOrigin: { ahead: 420, side: -120, up: 5 }, formationSpread: 0.5, weight: 0.01 },
         PASSAGE_SPIDERS,
         PASSAGE_SPIDERS,
         { type: 'toucan', count: 9, formation: 'v', formationSpread: 5 },
@@ -733,7 +745,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'toucan', count: 7, formation: 'v', formationSpread: 8, weight: 12 },
       ],
       boss: 'templeGuardian',
-    }), [[34, 35, 36, 37, 38], HELIX_TOUCANS], [[50, 55], FIGHT_RIGHT], [[46, 53, 57], FIGHT_LEFT]),
+    }), [[34, 35, 36, 37, 38], HELIX_TOUCANS], [[50, 55], FIGHT_RIGHT], [[45, 47, 53, 57], FIGHT_LEFT]),
     starThresholds: STAR_SHARES,
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
     environment: { hasTrees: true, treeCount: 360 },
@@ -819,9 +831,9 @@ const LEVELS: LevelConfig[] = [
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
     // circle, and a ring of four every six seconds through the Wyrm's fight (41, 47, 53 s) (#1345; of seven they took every
     // shot the model player had, and the Wyrm never fell, #2028); more than the player can shoot (#1058). The miners and the ghosts
-    // they free leave more alive in the drift and over the lake, so those flocks fly wider (`challenge` bunching, #1339). Two roosts (#1610) hang
+    // they free leave more alive in the drift, so its flocks fly wider (`challenge` bunching, #1339). Two roosts (#1610) hang
     // under the drift's sets ahead as the car runs it (9 and 15 s, the second on free sets past the first's, #1636; at 11 and 15 s, before it kept off them, their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
-    // The ride into the Wyrm (#2290): a ring at 35 s, then a flock its tell drives out of the roof (`COLONY_FLEES`), near enough
+    // The ride into the Wyrm (#2290): rings at 34 and 35 s, then a flock its tell drives out of the roof (`COLONY_FLEES`), near enough
     // that the car is past them by its first window, where any left would take the shots meant for its crystals.
     ...withWavesAt(paceLevel({
       waves: [
@@ -843,22 +855,25 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, echo: true },
-        { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 3, echo: true },
+        { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 2, echo: true },
+        // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
+        batRing(4, 2.2, LAKE_FAR),
         // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
         // the line, every other one freeing a ghost lantern (#1338) as it does (`breakOut`, `biomes/mine/ghostShift.ts`).
-        { type: 'ghostLantern', count: 6, waveLabel: "Shift's On!", breakOut: true, weight: 3 },
-        { type: 'bat', count: 6, waveLabel: 'Over the Lake!', formation: 'ring', formationSpread: 3.5, weight: 2, echo: true },
-        { type: 'bat', count: 6, formation: 'v', formationSpread: 4, weight: 2, echo: true },
-        { type: 'bat', count: 6, formation: 'ring', formationSpread: 4, weight: 2, echo: true },
-        { type: 'bat', count: 6, waveLabel: 'The Whole Colony!', formation: 'v', formationSpread: 3, echo: true },
-        // Two rings of 8, not one of 16 (#1458): a ring's radius is its spread whatever its count, so sixteen on one
-        // circle crowd an aim-assist circle and keep crossing it into the Wyrm's fight.
-        { type: 'bat', count: 8, waveLabel: 'The Spire!', formation: 'ring', formationSpread: 4, weight: 2, echo: true },
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 4, weight: 12, echo: true },
+        { type: 'ghostLantern', count: 6, waveLabel: "Shift's On!", breakOut: true, weight: 2 },
+        batRing(5, 2.2, LAKE_FAR, { waveLabel: 'Over the Lake!', weight: 2 }),
+        batRing(4, 2.4, LAKE_FAR, { weight: 2 }),
+        batRing(4, 2.2, LAKE_FAR, { weight: 2 }),
+        batRing(8, 2.4, LAKE_NEAR, { waveLabel: 'The Whole Colony!', weight: 2 }),
+        // Rings of 8 at most (#1458): a ring's radius is its spread whatever its count, so more on one circle crowd an
+        // aim-assist circle.
+        batRing(7, 2.4, LAKE_NEAR, { waveLabel: 'The Spire!' }),
+        batRing(5, 2.2, GEODE_TURN, { weight: 13 }),
       ],
       boss: 'mineWyrm',
     }), [[41, 47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
-      [[35], { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, echo: true }],
+      [[34], batRing(5, 2.2, GEODE_TURN)],
+      [[35], batRing(4, 2, GEODE_TURN)],
       [[36], { type: 'bat', count: 5, formation: 'ring', formationSpread: 2, formationOrigin: { ahead: 420, side: 0, up: 40 }, releasedBy: 'wyrm:stirs', echo: true }]),
     starThresholds: STAR_SHARES,
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
