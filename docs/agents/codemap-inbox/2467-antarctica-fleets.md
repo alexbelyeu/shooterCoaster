@@ -2,4 +2,3 @@
 - `src/entities/enemies/`: an `EnemyFleet` can give each instance numbers of its own (`InstanceOwn`: attribute name, size and how to read them off the enemy's mesh): the bats' `instanceEcho`, the skuas' `instanceFlap`, which the birds' wing shader reads in place of `uWingFlap` under `USE_INSTANCING` (`enemyFleet.test.ts`).
 - `src/levels/environments/`: `IceFortress.tsx` is one merged see-through mesh and its crystal (#2467); `sortPieces` keeps its index far piece first as the camera turns (`iceFortress.test.ts`).
 - `src/entities/enemies/`: the snow family turns to the rider through `useFaceRider` with `holdWhenDown` (a Flash Freeze statue stays as it fell); level 7's drones and repair drones through it too.
-- `scripts/glslMinify.mjs`: also drops the space before `+=`, `-=`, `*=`, `/=` (`glslMinify.test.ts`); the lava ramp is inlined in `LavaShader.ts`, which keeps `world-volcanic` under its 29 KB gz budget (#2467).

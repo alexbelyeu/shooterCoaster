@@ -27,7 +27,7 @@ describe('minifyGlsl', () => {
 
   it('keeps the spaces and newlines that touch an interpolation', () => {
     const src = glsl('\n  float ${name} = 1.0;\n  ${chunk}\n  x += 1.0;  // c\n')
-    expect(minifyGlsl(src)).toBe(glsl('\nfloat ${name} = 1.;\n${chunk}\nx+=1.;\n'))
+    expect(minifyGlsl(src)).toBe(glsl('\nfloat ${name} = 1.;\n${chunk}\nx +=1.;\n'))
   })
 
   it('leaves a literal alone when a comment runs into an interpolation or one nests a template', () => {
