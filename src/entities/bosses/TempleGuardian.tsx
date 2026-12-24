@@ -58,7 +58,7 @@ const TELL_DUST_EVERY_S = 0.3
 const TELL_RUMBLE = [0.12, 500] as const
 /** An upright phone's rubble flies low and close by, inside its narrow frame. */
 const NARROW_RUBBLE = { ...GUARDIAN_RUBBLE_FLIGHT, flightS: 3, arc: 120, side: 70 }
-const SHED_EVERY_S = 0.8
+const SHED_EVERY_S = 0.7
 const bankZ = (bank: { side: number; narrow: number }, narrow: boolean) => throat.pose.z + (narrow ? bank.narrow : bank.side)
 const EXIT_SECONDS = GUARDIAN_DEFEAT.breakS + GUARDIAN_DEFEAT.sinkS + 0.4
 
@@ -271,9 +271,9 @@ export default function TempleGuardian(props: BossProps) {
         shake(SLAM_TRAUMA)
         hurl()
       }
-      // Down across the rails: its throat shakes round the car inside; short of its lips it goes on shaking blocks loose
-      // ahead of a phone's rider, who sees nothing else but its heart.
-      if (fighting && stance === 'lowered' && age >= nextShake) {
+      // Down across the rails, its throat shakes round the car inside. Before that, from its last bank on, its jaw sheds blocks
+      // at a phone's rider, who sees nothing else but an eye or its heart.
+      if (fighting && (stance === 'near' || stance === 'lowered') && age >= nextShake) {
         const inside = rideS >= throat.mouthS
         nextShake = age + (inside ? THROAT_RUMBLE_EVERY_S : SHED_EVERY_S)
         if (inside) shake(THROAT_RUMBLE)

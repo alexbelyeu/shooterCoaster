@@ -262,7 +262,7 @@ const guardianGlyph = (id: string, at: readonly [number, number, number], side: 
 })
 
 /** Rubble it hurls at each slam and stride and sheds head down: a 20-point kill each, like the Yeti's snowballs; the cap is what the server allows. */
-export const GUARDIAN_RUBBLE = { score: 20, max: 20, radius: 70 } as const
+export const GUARDIAN_RUBBLE = { score: 20, max: 24, radius: 70 } as const
 
 /**
  * The chest glyphs, then the eyes, each shut while it slams (`guardianShut`, #1059), then the heart in its throat once its head
