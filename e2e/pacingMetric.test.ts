@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, cardMetrics } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, trickMetrics, trickSummary, cardMetrics } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -326,6 +326,19 @@ describe('bossScoreStill (#2252)', () => {
 
   it('is 0 when every hit pays, and a lull with no hits is not a stall', () => {
     expect(bossScoreStill(run([[100, null], [100, 1], [110, 0.8], [110, 0.8], [110, 0.8], [120, 0.6]]), 0.5).seconds).toBe(0)
+  })
+})
+
+describe('trickMetrics (#2459)', () => {
+  const calls = [{ call: 'Long Shot!', at: 3 }, { call: 'Last Chance!', at: 5.5 }, { call: 'Long Shot!', at: 20 }]
+
+  it('counts each call, its share of the score and the closest two', () => {
+    expect(trickMetrics(3000, { kills: 600, tricks: 300 }, calls)).toEqual({ share: 0.1, kinds: { 'Long Shot!': 2, 'Last Chance!': 1 }, closest: 2.5 })
+    expect(trickSummary(trickMetrics(3000, { tricks: 300 }, calls))).toBe('tricks: 10.0% of the score, 2 Long Shot!, 1 Last Chance!, at least 2.5 s apart')
+  })
+
+  it('has nothing to say of a run without one', () => {
+    expect(trickSummary(trickMetrics(0, {}, []))).toBe('tricks: 0.0% of the score, none')
   })
 })
 

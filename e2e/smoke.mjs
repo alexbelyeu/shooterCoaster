@@ -4217,7 +4217,10 @@ async function endingCheck(newPage, levels) {
       const seen = (window.__endingSeen = {})
       const note = () => {
         const at = document.querySelector('.ending[data-open="true"]')?.dataset.page
-        if (at) seen[at] ??= document.querySelector('.ending-total')?.textContent ?? ''
+        if (!at) return
+        // A page counts as seen when it opens; its total is kept once it is on the page, so a note taken a frame early never stands for it.
+        seen[at] ??= ''
+        seen[at] ||= document.querySelector('.ending-total')?.textContent ?? ''
       }
       window.__endingWatch?.disconnect()
       window.__endingWatch = new MutationObserver(note)

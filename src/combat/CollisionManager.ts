@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
+import { lastShot } from './hitFeedback'
 import type { WeaponType } from './weapons/weaponTypes'
 
 interface TargetBase {
@@ -45,6 +46,8 @@ interface HitMarks {
   hitInFrenzy: boolean
   /** Whether the bullet that hit it this frame was carried onto it by a gust (#1398, `crosswind.ts` `readsTheWind`). */
   windReadThisFrame: boolean
+  /** The trigger pull whose bullet hit it this frame (`HitInfo.pull`). */
+  pull: number | null
   /** The gun whose hit on it this frame spreads to others (`splash.hot.ts` reads and clears it). */
   splash: WeaponType | null
 }
@@ -55,6 +58,8 @@ export type CollisionTarget = TargetSpec & HitMarks
 export interface HitInfo {
   /** The gust carried the shot onto it ("Read the Wind!", #1398, `crosswind.ts` `readsTheWind`). */
   windRead: boolean
+  /** The trigger pull that landed it; null for one nobody aimed (a Showstopper's, a burst's extras, a set piece's), which is no trick shot (#2459). */
+  pull: number | null
 }
 
 /**
@@ -74,7 +79,7 @@ export interface EnemyHitEvent {
  */
 const targetList: CollisionTarget[] = []
 const hitEvent: EnemyHitEvent = { id: '', position: new THREE.Vector3() }
-const hitInfo: HitInfo = { windRead: false }
+const hitInfo: HitInfo = { windRead: false, pull: null }
 
 /** Registered `kind: 'statue'` targets (#1381): the bullets' ice pass runs only while one stands. */
 let statues = 0
@@ -89,7 +94,7 @@ function removeTarget(id: string): void {
 /** Returns the registered target (a copy of `target`), for a caller that changes its radius as it goes. */
 export function registerCollisionTarget(target: TargetSpec): CollisionTarget {
   removeTarget(target.id)
-  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false, splash: null }
+  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false, pull: null, splash: null }
   targetList.push(registered)
   if (target.kind === 'statue') statues++
   return registered
@@ -122,15 +127,17 @@ export function countsForAccuracy(target: CollisionTarget): boolean {
  * Resolve one hit on a target: count it for accuracy, emit `enemy:hit`, then run its own
  * hit handler. The bullet pool's collision pass and the e2e hook both take this path. `inFrenzy` is whether
  * the shot was fired in FRENZY (a bullet's, from the pool); a hit with no bullet (the e2e hook) is fired now. `windRead`:
- * a gust carried the shot onto it (#1398), passed to the target's handler as `HitInfo.windRead`.
+ * a gust carried the shot onto it (#1398), passed to the target's handler as `HitInfo.windRead`, and `pull` as `HitInfo.pull`.
  */
 export function processHit(
   target: CollisionTarget,
   countHit = true,
   inFrenzy = useGameStore.getState().frenzy !== 'off',
   windRead = false,
+  pull: number | null = countHit ? lastShot.serial : null,
 ): void {
   hitInfo.windRead = windRead
+  hitInfo.pull = pull
   if (!countsForAccuracy(target)) {
     target.onHit(hitInfo)
     return
@@ -161,7 +168,7 @@ export function processFlaggedHits(): void {
     const target = targetList[t]
     if (target === undefined || !target.hitThisFrame) continue
     target.hitThisFrame = false
-    processHit(target, target.firstHitThisFrame, target.hitInFrenzy, target.windReadThisFrame)
+    processHit(target, target.firstHitThisFrame, target.hitInFrenzy, target.windReadThisFrame, target.pull)
   }
 }
 

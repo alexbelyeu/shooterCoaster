@@ -9,6 +9,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction, TrackSample } from '@/utils/terrainNoise'
 import { CRACK_PATH, layFloes, SHELF, SHELF_BOUNDS } from './shelfBreak'
 import { crackFront, floePose, seaReach, shelfBroken, type FloePose } from './shelfBreak.hot'
+import { snow } from './snow'
 import { useDispose } from '../../shared/useDispose'
 
 /** The boom as the shelf cracks: a long, heavy shake. */
@@ -32,9 +33,7 @@ const vertexShader = /* glsl */ `
 // The sea under the shelf: black water opened out from the crack (uReach units of it), and before that only the crack, a
 // jagged dark line with a pale rim drawn along its path up to uFront.
 const fragmentShader = /* glsl */ `
-  uniform vec2 uA;
-  uniform vec2 uB;
-  uniform vec2 uC;
+  uniform vec2 uPath[3];
   uniform float uFront;
   uniform float uReach;
   uniform float uTime;
@@ -53,10 +52,10 @@ const fragmentShader = /* glsl */ `
     return vec4(t, d.x * o.y - d.y * o.x, dot(o, o), l);
   }
 
-  // Along the path (units from uA) and signed distance off it.
+  // Along the path (units from its start) and signed distance off it.
   vec2 onPath(vec2 p) {
-    vec4 e = onLeg(p, uA, uB);
-    vec4 f = onLeg(p, uB, uC);
+    vec4 e = onLeg(p, uPath[0], uPath[1]);
+    vec4 f = onLeg(p, uPath[1], uPath[2]);
     return e.z < f.z ? e.xy : vec2(e.w + f.x, f.y);
   }
 
@@ -84,16 +83,13 @@ function createSea(): { geometry: THREE.PlaneGeometry; material: THREE.ShaderMat
   const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ)
   geometry.rotateX(-Math.PI / 2)
   geometry.translate((minX + maxX) / 2, SHELF.waterY, (minZ + maxZ) / 2)
-  const [a, b, c] = CRACK_PATH
   const material = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
     uniforms: THREE.UniformsUtils.merge([
       THREE.UniformsLib.fog,
       {
-        uA: { value: new THREE.Vector2(a[0], a[1]) },
-        uB: { value: new THREE.Vector2(b[0], b[1]) },
-        uC: { value: new THREE.Vector2(c[0], c[1]) },
+        uPath: { value: CRACK_PATH.flat() },
         uFront: { value: 0 },
         uReach: { value: 0 },
         uTime: { value: 0 },
@@ -127,7 +123,7 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
   const sea = useMemo(createSea, [])
   const floes = useMemo(() => layFloes(heightFn, clearanceSamples(track)), [heightFn, track])
   const floeGeometry = useMemo(createFloeGeometry, [])
-  const floeMaterial = useMemo(() => new THREE.MeshLambertMaterial({ color: 0xe6f0f8, flatShading: true }), [])
+  const floeMaterial = useMemo(() => snow(new THREE.MeshLambertMaterial({ color: 0xe6f0f8, flatShading: true })), [])
   const floeMesh = useMemo(() => {
     const mesh = new THREE.InstancedMesh(floeGeometry, floeMaterial, floes.length)
     mesh.count = 0

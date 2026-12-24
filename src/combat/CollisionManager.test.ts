@@ -5,6 +5,7 @@ import {
   getCollisionTargets,
   isEnemyTarget,
   processFlaggedHits,
+  processHit,
   registerCollisionTarget,
   statueCount,
   unregisterCollisionTarget,
@@ -76,6 +77,17 @@ describe('collision targets', () => {
     store().setSlowMo(0.35, 'on')
     land(false)
     expect(store()).toMatchObject({ shotsFired: 3, hits: 3, frenzyShots: 2, frenzyHits: 2 })
+    unregisterCollisionTarget('t')
+  })
+
+  it("hands the target the trigger pull that hit it, and none for a set piece's or a blast's hit (#2459)", () => {
+    const pulls: (number | null)[] = []
+    registerCollisionTarget({ ...target('t'), onHit: (hit) => void pulls.push(hit.pull) })
+    const t = getCollisionTargets()[0]
+    Object.assign(t, { hitThisFrame: true, pull: 7 })
+    processFlaggedHits()
+    processHit(t, false)
+    expect(pulls).toEqual([7, null])
     unregisterCollisionTarget('t')
   })
 })

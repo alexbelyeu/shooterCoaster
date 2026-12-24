@@ -21,6 +21,8 @@ export interface KillPop {
   multiplier: number
   /** Its popup's label (a bonus's, `KillBonus`). */
   label?: string
+  /** Of `points`, a trick shot's (#2459). */
+  trick?: number
 }
 
 /** Points a kill earns over its type's and the label its popup shows for them. */
@@ -34,6 +36,7 @@ export interface KillExtras {
   bossPart?: string
   big?: true
   label?: string
+  trick?: number
 }
 
 export function createKillPop(): KillPop {
@@ -55,6 +58,7 @@ export function startKillPop(pop: KillPop, target: THREE.Object3D | null | undef
   pop.ms = ENEMY_HIT_FLASH_MS
   pop.frames = 0
   pop.points = points
+  if (pop.trick) useGameStore.getState().countTrick()
   if (isE2E) runTally.midPop += points * pop.multiplier
   if (target) {
     target.traverse(flashMesh)
@@ -88,7 +92,7 @@ export function finishKillPop(
     target.traverse(restoreMesh)
     target.scale.setScalar(1)
   }
-  emitKill(position, pop.points, style, extras, pop.multiplier)
+  emitKill(position, pop.points, style, { label: pop.label, trick: pop.trick, ...extras }, pop.multiplier)
 }
 
 /**

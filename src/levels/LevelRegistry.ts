@@ -14,6 +14,12 @@ const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
  * had nothing to shoot for 1.7 s from 29.6 s.
  */
 const FINAL_VS = { ahead: 600, side: -200, up: 60 }
+/**
+ * Level 1's small rings over the rails (#2466), where an upright phone sees them too: one balloon of each colour, in view by
+ * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp.
+ */
+const RAIL_RINGS = { ahead: 550, side: 0, up: 170 }
+const RAIL_RINGS_AT = [19, 25, 30, 31, 32, 34, 35, 36]
 
 /**
  * Level 4's skuas (#1060, #937), up in the sky a climb looks at: the car pitches ~34° up the chain lift and up onto the ridge,
@@ -242,8 +248,8 @@ const LEVELS: LevelConfig[] = [
     biome: 'themePark',
     // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
     // Barker's Call's 429 (a fifth of the 165 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-    // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4124
-    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400 + 25 * 15,
+    // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4124, + tricks = 4684
+    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35,
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
@@ -268,21 +274,18 @@ const LEVELS: LevelConfig[] = [
         { type: 'balloon', count: 12, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
         // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
         { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
-        { type: 'balloon', count: 14, formation: 'v', formationSpread: 4, weight: 4 },
-        { type: 'balloonAnimal', count: 5, formation: 'v', formationSpread: 4, weight: 4 },
-        // At 26 and 28 s (#2175): the first is in view as the Barker calls at 27 s, the second before the first is popped.
-        // The second's spread 5: at 3.5 it met the waves after it four in one aim circle (bunching p90 3).
-        { type: 'balloon', count: 12, waveLabel: "Keep 'Em Coming!", formation: 'v', formationOrigin: FINAL_VS, formationSpread: 3.5, weight: 2 },
-        { type: 'balloon', count: 13, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 5, weight: 3 },
+        { type: 'balloon', count: 8, formation: 'v', formationSpread: 4, weight: 3 },
+        { type: 'balloonAnimal', count: 5, formation: 'v', formationOrigin: { ahead: 600, side: 100, up: 60 }, formationSpread: 2, weight: 6 },
+        // At 27 and 28 s (#2175), between `RAIL_RINGS`.
+        { type: 'balloon', count: 5, waveLabel: "Keep 'Em Coming!", formation: 'v', formationOrigin: FINAL_VS, formationSpread: 4, weight: 1 },
+        { type: 'balloon', count: 5, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 4, weight: 3 },
         // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
         // flung from wherever it has got to at 31 s. A second spill wave slowed the pacing player's boss kill to 19.5 s (the
-        // tow phase left the blimp unframed 55 s on, level1's pacing gate): plain Vs follow instead, three of them (over 18
-        // balloons) spread along the 7 s to the boss, so a phone has one in view up to the tell (#2412).
-        { type: 'balloon', count: 8, spill: true, weight: 2 },
-        { type: 'balloon', count: 19, formation: 'v', formationSpread: 4, weight: 12 },
+        // tow phase left the blimp unframed 55 s on, level1's pacing gate): `RAIL_RINGS` follow instead.
+        { type: 'balloon', count: 8, spill: true, weight: 14 },
       ],
       boss: 'goldenBlimp',
-    }), [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }]),
+    }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }]),
     starThresholds: STAR_SHARES,
     environment: {
       hasTrees: true,
@@ -295,7 +298,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Sand full of scorpions',
     order: 2,
     biome: 'desert',
-    maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780
+    maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780, + tricks = 4340
     message: 'Ready for this one?',
     nextLevel: 'level3',
     // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -357,9 +360,9 @@ const LEVELS: LevelConfig[] = [
     order: 3,
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4128 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5954
+    // reward (bossSpecs.ts) = 5954, + tricks = 6514
     // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-    maxScore: 43 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400,
+    maxScore: 43 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -419,7 +422,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Snowmen hurl snowmen',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400
+    maxScore: 24 * 15 + 92 * 15 + 36 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2880 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3400, + tricks = 3960
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
@@ -482,8 +485,8 @@ const LEVELS: LevelConfig[] = [
     description: "Pop the volcano's cork, then ride backwards",
     order: 5,
     biome: 'volcanic',
-    // 3576 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4256, + "Uncorked!" (the volcano's plug, #1379) = 4376
-    maxScore: 133 * 12 + 20 * 18 + 24 * 35 + 13 * 60 + 3 * 60 + UNCORKED.score + 500,
+    // 3576 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4256, + "Uncorked!" (the volcano's plug, #1379) = 4376, + tricks = 4936
+    maxScore: 133 * 12 + 20 * 18 + 24 * 35 + 13 * 60 + 3 * 60 + UNCORKED.score + 500 + 16 * 35,
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
@@ -564,8 +567,8 @@ const LEVELS: LevelConfig[] = [
     order: 6,
     biome: 'gym',
     // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
-    // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944
-    maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score,
+    // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944, + tricks = 4504
+    maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + THE_CATCH.score + 16 * 35,
     message: 'You sent the Climbing Gym!',
     nextLevel: 'level7',
     // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -632,8 +635,8 @@ const LEVELS: LevelConfig[] = [
     biome: 'city',
     // 154 drones (15 of them the Helicopter's escorts, 15 the fill rings, 16 the stragglers, 9 the start line and the climb) and 26 bots, 2830, + 52 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4000
-    maxScore: 154 * 15 + 26 * 20 + 52 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400,
+    // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4000, + tricks = 4560
+    maxScore: 154 * 15 + 26 * 20 + 52 * 10 + 2 * 25 + 2 * REPAIR.kits * 20 + 60 + 60 + 400 + 16 * 35,
     message: 'You cleared Neon Metropolis!',
     nextLevel: 'level8',
     // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -698,7 +701,7 @@ const LEVELS: LevelConfig[] = [
     description: 'Toucans up top, plants that bite below',
     order: 8,
     biome: 'jungle',
-    maxScore: 202 * 15 + 2 * 45 + 4 * 60 + 500, // 173 toucans, 10 snapjaws and 19 temple spiders, 3030, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3860
+    maxScore: 202 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 173 toucans, 10 snapjaws and 19 temple spiders, 3030, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3860, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4195, + tricks = 4755
     message: 'You cleared Jungle Ruins!',
     nextLevel: 'level9',
     // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
@@ -764,8 +767,8 @@ const LEVELS: LevelConfig[] = [
     // 148 kites and puffs paced and 8 in the fight (2340) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
     // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3280, + the crosswind's
     // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3520, + six thunderheads (#1401, two in each
-    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3670
-    maxScore: 156 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20,
+    // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3670, + tricks = 4230
+    maxScore: 156 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 2 * SKY_MANTAS.count * 20 + 16 * 35,
     message: 'You cleared Sky Harbour!',
     nextLevel: 'level10',
     // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -820,8 +823,8 @@ const LEVELS: LevelConfig[] = [
     description: 'Pitch dark, but every shot lights up the bats',
     order: 10,
     biome: 'mine',
-    // 162 bats (12 of them roosting, each shot asleep for QUIET; 108 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413)
-    maxScore: 162 * 15 + 12 * 10 + 108 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score,
+    // 162 bats (12 of them roosting, each shot asleep for QUIET; 108 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4725, + tricks = 5285
+    maxScore: 162 * 15 + 12 * 10 + 108 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + GEODE_SINGS.score + 16 * 35,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
     // Every shot pings in the dark (Echo, #1410); the shift bell lights the cavern's dead lanterns and starts its machines

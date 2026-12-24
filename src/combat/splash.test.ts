@@ -7,7 +7,7 @@ import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { SCORE_VALUES } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
-import { getCollisionTargets, processFlaggedHits, registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from './CollisionManager'
+import { getCollisionTargets, processFlaggedHits, registerCollisionTarget, unregisterCollisionTarget, type HitInfo, type TargetSpec } from './CollisionManager'
 import { splashHits, spreads } from './splash.hot'
 import { collideSegment, type SegmentTarget } from './projectiles/bulletMotion.hot'
 import { WORLD_GUNS } from '@/testing/worldGuns'
@@ -85,6 +85,14 @@ describe('a chain', () => {
   it('jumps on from each target to the nearest next one', () => {
     for (const [i, x] of [-1.6, -0.9, -0.2, 0.5, 1.2].entries()) target(`t${i}`, x)
     expect(shoot('liveWire', 't0')).toEqual(['t0', 't1', 't2', 't3', 't4'])
+  })
+
+  it("counts only its bullet's own target as the pull's (#2459): the rest are no trick shot", () => {
+    const pulls: Record<string, number | null> = {}
+    for (const [i, x] of [-0.9, -0.2, 0.5].entries()) target(`t${i}`, x, { onHit: (h: HitInfo) => void (pulls[`t${i}`] = h.pull) } as Partial<TargetSpec>)
+    getCollisionTargets().find((c) => c.id === 't0')!.pull = 7
+    shoot('liveWire', 't0')
+    expect(pulls).toEqual({ t0: 7, t1: null, t2: null })
   })
 
   it('stops where the gap is too wide or the screen ends', () => {

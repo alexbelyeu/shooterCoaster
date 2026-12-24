@@ -76,4 +76,16 @@ describe("the Golden Blimp's distant pass (#1463)", () => {
       expect(offHeading(s)).toBeLessThan(56)
     }
   })
+
+  it('comes back low across the second lift on the way in to the fight (#2466): clear of the rails, turning up out of view', () => {
+    expect(offHeading(FLYOVER.returnSeconds - 0.02)).toBeGreaterThan(56)
+    expect(offHeading(FLYOVER.returnSeconds)).toBeGreaterThan(56)
+    expect(offHeading(FLYOVER.overSeconds)).toBeLessThan(30)
+    // Its reeled-in line, the lowest part, clears every rail under it and a rider's head on them.
+    let highest = 0
+    for (let i = 0; i < table.count; i++) if (Math.abs(table.x[i] - FLYOVER.over.x) < 80 && table.z[i] < 900) highest = Math.max(highest, table.y[i])
+    const p = at(FLYOVER.overSeconds)
+    expect(highest).toBeGreaterThan(100)
+    expect(p.end.y).toBeGreaterThan(highest + getTrackDimensions(level.track).eyeHeight)
+  })
 })
