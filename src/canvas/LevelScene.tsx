@@ -5,6 +5,8 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
 import type { LevelConfig, LevelRide } from '@/types/level'
+import NightSights from './NightSights'
+import { nightSightOut } from '@/levels/environments/shared/nightSight'
 import { mountedConfigs, runMechanics } from '@/levels/levelMechanics'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import TrackMesh from '@/track/TrackMesh'
@@ -325,6 +327,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             planWake={def.wake}
           />
         </TerrainContext.Provider>
+        {world.nightSight && nightSightOut(runMode.mode, night) && <NightSights sight={world.nightSight} track={trackTable} speeds={speeds} />}
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />
         <GameTimer />

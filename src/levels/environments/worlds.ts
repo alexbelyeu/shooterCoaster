@@ -14,6 +14,7 @@ import type { Vec3 } from '@/utils/vec3'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
+import type { NightSight } from './shared/nightSight'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import type { LevelMechanic } from '@/levels/levelMechanics'
 import type { ArcTable } from '@/track/arcLength'
@@ -71,6 +72,8 @@ export interface World {
   showstopper: readonly DeathLayer[]
   /** The prize gun only it hands out (#2411), in the ring of its rides' second pickup; `loadWorld` puts it in `WEAPONS`. */
   gun?: WorldGun
+  /** What comes out only on its Night Ride (#2510); without one the night rides as the day does. */
+  nightSight?: NightSight
   /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */
   ambience: WorldAmbienceDraw
   /** Its levels' mechanics by id (`levels/levelMechanics.ts`, #1726): `LevelScene` mounts those a level lists. */
