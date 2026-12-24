@@ -4,12 +4,14 @@ import { getAllLevels } from '@/levels/LevelRegistry'
 import { scoreLimits } from '@/levels/scoreLimits'
 import { NIGHT_SIGHT } from '@/levels/scoring'
 import { nightSight as desert } from '../biomes/desert/nightSight'
+import { nightSight as gym } from '../biomes/gym/nightSight'
 import { nightSight as ocean } from '../biomes/ocean/nightSight'
+import { nightSight as sky } from '../biomes/sky/nightSight'
 import { hasNightRide } from '../nightPreset'
 import { WORLD_CHUNKS } from '../worlds'
 import { nightSightOut, visitShare } from './nightSight'
 
-const SIGHTS = { desert, ocean }
+const SIGHTS = { desert, gym, ocean, sky }
 
 describe('what comes out only after dark (#2510)', () => {
   it('comes out on a campaign Night Ride alone', () => {

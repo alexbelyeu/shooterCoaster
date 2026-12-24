@@ -4364,7 +4364,7 @@ async function calledRuleCheck(newPage, levels) {
   await page.setViewportSize({ width: 390, height: 844 })
   await shot('results-phone')
   const text = (await page.locator('.results-screen').textContent()) ?? ''
-  for (const line of ['House rule: a Showstopper every 25', 'stays off the boards', '12,345 is your best under this rule on this device'])
+  for (const line of ['House rule: a Showstopper every 25', 'Prizes and boards stay put', '12,345 is your best under this rule on this device'])
     if (!text.includes(line)) problems.push(`the ruled results don't say "${line}"`)
   if (await page.locator('.results-board').count()) problems.push('the ruled results show a board')
   if ((await kept()) !== save) problems.push(`a ruled ride changed the campaign's save: ${await kept()}`)

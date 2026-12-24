@@ -2,13 +2,14 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { runStars } from '@/levels/scoring'
 import type { GamePhase, RunFrom, RunMode } from '@/types/game'
+import { calledRule } from '@/store/useGameStore'
 import { isInRun, type InRunPhase } from '@/store/startPhase'
 import type { ShareMethod } from '@/ui/share'
 
 /** At most 2 properties per event (Vercel Pro), no free text; keep docs/marketing/README.md in sync. */
 export type AnalyticsEvent =
-  /** `from`: the screen that started it, `daily` for any Daily Run (it replaced `mode` within the cap, #329). */
-  | { name: 'level_start'; props: { level: string; from: RunFrom | 'daily' } }
+  /** `from`: the screen that started it, `daily` for any Daily Run, `rule` under a called house rule: no third property fits the cap. */
+  | { name: 'level_start'; props: { level: string; from: RunFrom | 'daily' | 'rule' } }
   | { name: 'level_complete'; props: { level: string; stars: number } }
   /** `progress_pct`: share of the level timer used, floored to tens. */
   | { name: 'level_quit'; props: { level: string; progress_pct: number } }
@@ -63,7 +64,8 @@ export function analyticsEventFor(prev: RunSnapshot, next: RunSnapshot): Analyti
   const level = config.id
 
   if (isInRun(next.phase) && (newRun || !isInRun(prev.phase))) {
-    return { name: 'level_start', props: { level, from: next.runMode.mode === 'daily' ? 'daily' : next.runFrom } }
+    const from = next.runMode.mode === 'daily' ? 'daily' : calledRule(next.runMode) ? 'rule' : next.runFrom
+    return { name: 'level_start', props: { level, from } }
   }
   if (next.phase === 'results' && prev.phase === 'playing') {
     return {

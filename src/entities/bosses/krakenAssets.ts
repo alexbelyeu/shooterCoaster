@@ -67,7 +67,7 @@ export const KRAKEN_PAD_GEO = mergePainted([
 ])
 
 export const KRAKEN_PAD_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0, emissive: '#ff5a3c', emissiveIntensity: 1.1 }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, emissive: '#ff5a3c', emissiveIntensity: 1.1 }),
   { color: '#ffe2d8', intensity: 0.9, power: 2 },
 )
 
@@ -150,7 +150,7 @@ export const KRAKEN_EYE_FACE_GEO = mergePainted([
 ])
 
 export const KRAKEN_EYE_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0, emissive: '#ffb000', emissiveIntensity: 0.9 }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, emissive: '#ffb000', emissiveIntensity: 0.9 }),
   { color: '#fff2b0', intensity: 0.8, power: 2 },
 )
 

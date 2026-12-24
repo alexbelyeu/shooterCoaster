@@ -67,12 +67,13 @@ function sanitizeScore(raw: unknown, level: string): ScoreEntry | null {
   }
 }
 
+/** Bests keyed by level, or by the store's `ruleKey` (`level1:spread`). */
 export function sanitizeSavedScores(value: unknown): Record<string, ScoreEntry> {
   const out: Record<string, ScoreEntry> = {}
   if (!isRecord(value)) return out
-  for (const [level, raw] of Object.entries(value)) {
-    const entry = sanitizeScore(raw, level)
-    if (entry) out[level] = entry
+  for (const [key, raw] of Object.entries(value)) {
+    const entry = sanitizeScore(raw, key.split(':')[0])
+    if (entry) out[key] = entry
   }
   return out
 }

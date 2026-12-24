@@ -761,14 +761,14 @@ describe('leaderboard', () => {
   })
 
   it('loads the bests under called house rules, and a save from before them (#2516)', async () => {
-    const rules = { 'level1:spread': entry('level1:spread', 700, 2) }
+    const rules = { 'level1:spread': entry('level1', 700, 2) }
     const load = async (state: object) => {
       memoryStorage.setItem('shootercoaster-scores', JSON.stringify({ state, version: 0 }))
       await useGameStore.persist.rehydrate()
       return store()
     }
     const old = { savedScores: { level1: entry('level1', 500, 1) }, endingSeen: true }
-    expect((await load({ ...old, savedRuleScores: { ...rules, 'level2:night': 'junk' } })).savedRuleScores).toEqual(rules)
+    expect((await load({ ...old, savedRuleScores: { 'level1:spread': entry('level1:spread', 700, 2), 'level2:night': 'junk' } })).savedRuleScores).toEqual(rules)
     expect(await load(old)).toMatchObject({ savedRuleScores: {}, endingSeen: true, savedScores: { level1: { score: 500 } } })
     store().clearLocalData()
     expect(store().savedRuleScores).toEqual({})
