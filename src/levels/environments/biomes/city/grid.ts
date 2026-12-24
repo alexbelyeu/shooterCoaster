@@ -47,14 +47,16 @@ const districtReach = (pitch: number) => pitch * Math.SQRT1_2 + GRID_DOWN.jitter
 /**
  * The surges (#2461): with the grid down, transformers ahead of the car overload one after another. The blocks within `radius`
  * swell up lit, the blast throws its colour (linear RGB) on the walls and street round it, and they die again. Each stands
- * where the helix looks as it peaks, on a street corner; the colours keep off the drones' cyan.
+ * where the helix looks as it peaks, on a street corner; the colours keep off the drones' cyan. One of size `SKY` goes
+ * up behind the skyline (#2474): it lights the sky and leaves the walls dark against it, the street ones' picture inside out.
  */
+const SKY = 10
 export const SURGES = [
-  { x: -600, z: -960, color: [1, 0.45, 0.1] },
-  { x: -1080, z: -1080, color: [0.25, 1, 0.4] },
-  { x: -840, z: -120, color: [1, 0.7, 0.2] },
-  { x: -600, z: -840, color: [1, 0.2, 0.45] },
-  { x: -1080, z: -840, color: [0.3, 1, 0.3] },
+  { x: -600, z: -960, size: 1, color: [1, 0.45, 0.1] },
+  { x: -1080, z: -1080, size: 1, color: [0.25, 1, 0.4] },
+  { x: 0, z: 600, size: SKY, color: [1, 0.45, 0.1] },
+  { x: -600, z: -840, size: 1, color: [1, 0.2, 0.45] },
+  { x: -2400, z: -360, size: SKY, color: [0.25, 1, 0.4] },
 ] as const
 /** The first surge's level second, the seconds each has (one is out as the next starts), its swell up and down (slow, never a blink), and its reach in units. */
 export const SURGE = { from: 28.5, every: 2.4, rise: 0.6, fall: 0.7, radius: 300 } as const
