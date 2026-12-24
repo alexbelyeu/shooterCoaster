@@ -1,5 +1,6 @@
 /** Pure numbers and lines behind the results board (no React / DOM, unit-tested). */
 import type { RunMode } from '@/types/game'
+import { countsForCampaign } from '@/store/useGameStore'
 import type { SfxEngine } from '@/audio/sfx'
 import { milestoneAt } from '@/combat/comboMilestones'
 import { starPrize, type PrizeKind } from './prizeShelf'
@@ -59,7 +60,7 @@ export function runMoment(
 
 /** Where a finished run may be written beside its mode's own best: the level's local ghost (a new best's alone) and board, and the world board. */
 export function runWrites(mode: RunMode, record: boolean): { ghost: boolean; board: boolean; world: boolean } {
-  const campaign = mode.mode === 'campaign' && !mode.rule
+  const campaign = countsForCampaign(mode)
   return { ghost: campaign && record, board: campaign, world: campaign || mode.mode === 'daily' }
 }
 
