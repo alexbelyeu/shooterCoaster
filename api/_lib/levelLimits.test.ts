@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { campaignScoreLimits, scoreLimits } from '@/levels/scoreLimits'
 import { getLevelConfig } from '@/levels/LevelRegistry'
-import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, SCORE_VALUES } from '@/levels/scoring'
+import { BELL_SHELL, GOLDEN_BALLOON, GOLDEN_TARGET, NIGHT_SIGHT, SCORE_VALUES } from '@/levels/scoring'
 import { SHELL_COUNT } from '@/levels/environments/biomes/themePark/ringTheBell'
 import { stonePests } from '@/levels/scoreSources'
 import { LEVEL_LIMITS } from './levelLimits'
@@ -11,13 +11,13 @@ describe('api level limits', () => {
     expect(LEVEL_LIMITS).toEqual(campaignScoreLimits())
   })
 
-  it('allow every kill at 5× on Theme Park, its golden balloons, hidden golden target, every balloon called and Ring the Bell\'s shells included', () => {
+  it('allow every kill at 5× on Theme Park, its golden balloons, hidden golden target, every balloon called, Ring the Bell\'s shells and the Night Ride\'s included', () => {
     const level1 = getLevelConfig('level1')!
     // The shells count only while the striker is the registry's own data: moved into the world chunk, the bound would drop them.
     expect(level1.mechanics?.highStriker).toBeTruthy()
     // 135 wave balloons and the balloon animals' 30 loose ones (#1608).
     const balloons = (135 + 30) * SCORE_VALUES.balloon
-    expect(scoreLimits(level1).maxScore).toBe((level1.maxScore + 3 * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + balloons - balloons / 5 + SHELL_COUNT * BELL_SHELL.score) * 5)
+    expect(scoreLimits(level1).maxScore).toBe((level1.maxScore + 3 * GOLDEN_BALLOON.score + GOLDEN_TARGET.score + balloons - balloons / 5 + SHELL_COUNT * BELL_SHELL.score + NIGHT_SIGHT.maxVisits * NIGHT_SIGHT.score) * 5)
   })
 
   it("allow the gym's hard route (#720): the V8's rats in its kills and its score", () => {
