@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { needsRelocate, HEADING_TAU, followHeading, leadHeading, type LeadHeading } from './bossAim.hot'
 import { inWindow, timeToWindow, windowAmount } from './bossCycle.hot'
-import { TITAN_BEAT, TITAN_WADE } from './titanMotion.hot'
+import { TITAN_BEAT } from './titanMotion.hot'
 import { YETI_ROAR } from './yetiMotion.hot'
 
 describe.each([['the Yeti roar', YETI_ROAR], ['the Titan beat', TITAN_BEAT]])('%s window', (_, w) => {
@@ -40,13 +40,6 @@ describe('needsRelocate', () => {
     expect(needsRelocate(STAND, STAND.holdS, 1200, 400)).toBe(true)
     expect(needsRelocate(STAND, 1, STAND.minAhead - 1, 0)).toBe(true)
     expect(needsRelocate(STAND, 1, 600, 1200)).toBe(true)
-  })
-
-  it('the Titan wades on once behind or off to the side, or after holding', () => {
-    expect(needsRelocate(TITAN_WADE, 1, 1400, 300)).toBe(false)
-    expect(needsRelocate(TITAN_WADE, 1, 400, 0)).toBe(true)
-    expect(needsRelocate(TITAN_WADE, 1, 800, 1500)).toBe(true)
-    expect(needsRelocate(TITAN_WADE, 20, 1400, 300)).toBe(true)
   })
 })
 

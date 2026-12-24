@@ -112,7 +112,7 @@ describe('LevelRegistry', () => {
       ['level2', 'giantScorpion', 3780],
       ['level3', 'kraken', 5534],
       ['level4', 'yeti', 3400],
-      ['level5', 'magmaTitan', 4184],
+      ['level5', 'magmaTitan', 4376],
       ['level6', 'medusa', 3944],
       ['level7', 'helicopter', 4000],
       ['level8', 'templeGuardian', 3755],
@@ -166,6 +166,10 @@ describe('LevelRegistry', () => {
     const thrown = level5.enemies.filter((w) => inFight(level5, w)).map((w) => [w.type, w.releasedBy])
     const { pound, dive } = TITAN_THROWS
     expect(thrown).toEqual([['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', dive], ['infernalDrake', dive]])
+    // The lake heaving through his tell (#2470).
+    const heaved = level5.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave)
+    expect(heaved.map((w) => w.type)).toEqual(['emberWisp', 'emberWisp', 'emberWisp'])
+    for (const w of heaved) expect(w.spawnDelay).toBeGreaterThanOrEqual(level5.boss!.at - BOSS_SPECS.magmaTitan.tell.seconds)
   })
 
   it('only formation waves are drawn at a scale, and only the Medusa stare pests (#1904) and the dust hung on the look (#2416)', () => {
@@ -216,8 +220,8 @@ describe('LevelRegistry', () => {
 
   it('every level comes at 2–4 enemies a second of the waves before the finale', () => {
     for (const l of levels) {
-      // Level 8's run-up waves count with the fight they came out of (`inLull`).
-      const waves = l.boss ? l.enemies.filter((w) => !inFight(l, w) && !(l.id === 'level8' && inLull(l, w))) : l.enemies.slice(0, -1)
+      // Level 8's run-up waves count with the fight they came out of, level 5's embers with the Titan's tell that throws them (`inLull`).
+      const waves = l.boss ? l.enemies.filter((w) => !inFight(l, w) && !(['level5', 'level8'].includes(l.id) && inLull(l, w))) : l.enemies.slice(0, -1)
       const perSecond = waves.reduce((n, w) => n + w.count, 0) / pacingTimes().bossAt
       expect(perSecond, l.id).toBeGreaterThanOrEqual(2)
       expect(perSecond, l.id).toBeLessThanOrEqual(4)
@@ -563,9 +567,10 @@ describe('nextStar', () => {
 
 /**
  * Few enemies at the end of the last wave's window, up to the boss's arrival: level 7's stragglers (#2259, #2291), level 8's small Vs
- * round the helix (#2289, from 34 s since #2328), level 10's fleeing bats (#2290).
+ * round the helix (#2289, from 34 s since #2328), level 5's embers from the heaving lake (#2470), level 10's fleeing bats (#2290).
  */
 const LULL: Record<string, { from: number; count: number }> = {
+  level5: { from: 37, count: 8 },
   level7: { from: 34, count: 3 },
   level8: { from: 34, count: 4 },
   level10: { from: 35, count: 6 },
