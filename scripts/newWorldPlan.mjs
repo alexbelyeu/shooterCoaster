@@ -93,9 +93,9 @@ function hslHex(h, s, l) {
 }
 
 /** Air enemies any world can host, ending on a finale wave (no boss fits every world). */
-/** The level's starter medals (#879): feats any starter roster reaches (no boss, goldens or junction); renamed for the world by hand. */
+/** The level's starter medals (#879): feats any starter roster reaches (no boss, set piece or junction); renamed for the world by hand, the chain swapped for its set piece (#2463). */
 export const STARTER_MEDALS = [
-  { id: 'hotHand', name: 'Hot Hand', line: 'Chain 20 hits in a row', feat: { kind: 'combo', count: 20 } },
+  { id: 'hotHand', name: 'Hot Hand', line: 'Chain 75 hits in a row', feat: { kind: 'combo', count: 75 } },
   { id: 'sharpEye', name: 'Sharp Eye', line: 'Hit 7 shots in 10, firing 30 or more', feat: { kind: 'accuracy', percent: 70, minShots: 30 } },
   { id: 'steadyNerve', name: 'Steady Nerve', line: 'Miss nothing through a Frenzy', feat: { kind: 'frenzyClean' } },
 ]
@@ -419,7 +419,7 @@ function checklist({ id, biome, kind }, previous) {
     `New enemies: their geometry and materials in an asset module only this world imports (\`src/entities/enemies/<world>EnemyAssets.ts\`, a boss's \`src/entities/bosses/<boss>Assets.ts\`; SharedEnemyAssets.ts is the core's, for what every world shares), ${dir}/world.ts (its chunk: the components, a boss too, and their \`*_WARMUP\` lists in \`warmup\`, #1188), enemyComponents.ts (the turntable's), ENEMY_PLACEMENT, SCORE_VALUES, deathStyles.ts, sfxDesign.ts, the turntable subjects.ts, a brief in docs/art/ENEMIES.md.`,
     `Music: src/audio/scores/${id}.scrim is a copy, so scores/variety.test.ts "no new twins" fails until a theme round for Alex (Listen: issue) replaces it, with its SCORE_KEYS row.`,
     `Sound: ${dir}/ambience.ts (a wind), ${dir}/cues.ts (level 1's FANFARE) and SFX_COLOUR.${biome} (sfxColour.ts: SFX_COLOUR_PLACEHOLDER, themePark's) are placeholders; draw all three from the world's brief in docs/audio/SOUND-BIBLE.md "World briefs": the cues in the score's instruments with no other world's voicing (cues.test.ts), a gun, hit, kill accent, tier instrument and thump no other world has (arcade.test.ts "world colours"), and BIOME_REVERB.${biome}'s room (sfxDesign.ts).`,
-    `Medals: rename LEVEL_MEDALS.${id}'s starter three (medals.ts) for the world, a boss / golden / hard-route feat once it has one, and give Hidden Gold's line the world's name; medals.test.ts checks the roster can win each.`,
+    `Medals: rename LEVEL_MEDALS.${id}'s starter three (medals.ts) for the world: its boss in a time, a set piece no other level has (a \`setPiece\` feat) and one of skill (medals.test.ts fails until it has all three), and give Hidden Gold's line the world's name; medals.test.ts checks the roster can win each.`,
     `Golden target: the scaffold hides it at ${GOLDEN_TARGET_PLACEHOLDER} (the ride's goldenTarget; a kit ride's in its rides.ts); place it with npm run review -- --level ${id} until \`golden target: shootable\` is at least 0.8 s, after 5 s and before any boss's tell.`,
     `Variety: ${id}'s rows in docs/LEVEL-KIT.md's Variety table and its Planned table (none until a brief plans one; levelVariety.test.ts fails without them), with no boss mechanic, special mechanic or mid-run event another level has.`,
     `#about: rewrite ${id}'s line in index.html once the world has its enemies and landmark, and trim the section back under indexHtml.test.ts's 250 words.`,

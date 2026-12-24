@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
-import { getLevelConfig } from '@/levels/LevelRegistry'
+import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
+import { endingDue } from '@/levels/endingDue'
 import { runNextStar } from '@/levels/scoring'
 import { sfx } from '@/audio/sfx'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
@@ -55,6 +56,7 @@ function snapshotRun() {
     bestCombo: s.bestCombo,
     tricks: s.tricks,
     timeRemaining: s.timeRemaining,
+    bossBeaten: s.bossSeconds !== null,
     previousBest: best?.score ?? 0,
     previousStars: best?.stars ?? 0,
     seed: s.runSeed,
@@ -87,6 +89,8 @@ export default function ResultsScreen() {
   const board = useGameStore((s) => (run.levelId ? s.leaderboards[run.levelId] : undefined)) ?? NO_BOARD
   const [rank, setRank] = useState<number | null>(null)
   const [opened, setOpened] = useState<readonly (typeof MODES)[number][]>([])
+  /** This run ends the campaign (#2464): the way on is the ending, which announces the modes itself. */
+  const [ending, setEnding] = useState(false)
   const [initials, setInitials] = useState<InitialsState | null>(null)
   const [online] = useState(worldBoard)
   const [world, setWorld] = useState<{ board: LeaderboardEntry[]; rank: number | null } | null>(null)
@@ -119,10 +123,10 @@ export default function ResultsScreen() {
   const nextLevel = daily ? null : (config?.nextLevel ?? null)
   // Read live: this run's own save (below) can be what unlocks it.
   const nextOpen = useGameStore((s) => nextLevel !== null && s.isLevelUnlocked(nextLevel))
-  const enterTo = nextLevel === null ? 'levels' : nextOpen ? 'next' : 'replay'
+  const enterTo = ending ? 'ending' : nextLevel === null ? 'levels' : nextOpen ? 'next' : 'replay'
 
   /** Once only, and the reveal stops: the screen lingers through its exit fade, over the next run's countdown. */
-  function leave(to: 'levels' | 'replay' | 'next' | (typeof MODES)[number]['mode']) {
+  function leave(to: 'levels' | 'replay' | 'next' | 'ending' | (typeof MODES)[number]['mode']) {
     if (left.current) return
     left.current = true
     // A chunk failed mid-session (#823, #888): the next screen loads fresh, its sign-off sent first.
@@ -134,6 +138,7 @@ export default function ResultsScreen() {
     if (to === 'replay') store.restartRun('results')
     else if (to === 'next' && nextLevel) store.startRun(nextLevel, { from: 'results' })
     else if (to === 'bossRush' || to === 'grandTour') store.startMode(to, 'results')
+    else if (to === 'ending') store.setEnding('opening')
     else store.setPhase('levelSelect')
   }
 
@@ -152,7 +157,9 @@ export default function ResultsScreen() {
     }
     store.saveRunResult(entry)
     const now = useGameStore.getState()
-    setOpened(MODES.filter((m) => now[m.flag] && !store[m.flag]))
+    const ends = endingDue(getAllLevels(), now.savedScores, { ...run, mode: run.mode.mode }, now.endingSeen)
+    setEnding(ends)
+    if (!ends) setOpened(MODES.filter((m) => now[m.flag] && !store[m.flag]))
     if (run.medals.length > 0) store.saveMedals(config.id, run.medals)
     const show = (top: OnlineEntry[], rank: number | null) => {
       if (!left.current) setWorld({ board: worldRows(top, config.maxScore, config.starThresholds), rank })
@@ -287,6 +294,7 @@ export default function ResultsScreen() {
     bystanders: bystanders && { noun: bystanderNoun(bystanders), total: bystanderCount(config.enemies), hit: run.bystandersHit },
   })
   const plates = [
+    { to: 'ending', label: 'See the Ending', shown: ending },
     { to: 'next', label: 'Next Level', shown: nextOpen },
     { to: 'replay', label: 'Replay', shown: true },
     { to: 'levels', label: 'Levels', shown: true },
@@ -392,6 +400,7 @@ export default function ResultsScreen() {
             <p className="results-keys" data-shown={done}>
               {entryOpen && 'Type your initials or pick them with the arrows. Enter signs it.'}
               {!entryOpen && enterTo === 'next' && 'Enter rides on. R rides again.'}
+              {!entryOpen && enterTo === 'ending' && 'Enter closes the fair for the night. R rides again.'}
               {!entryOpen && enterTo === 'levels' && 'Enter takes you to the levels. R rides again.'}
               {!entryOpen && enterTo === 'replay' && `A star unlocks ${nextName}. Enter or R rides again.`}
             </p>

@@ -695,11 +695,21 @@ describe('saveScore', () => {
     expect(store().savedScores.level1).toMatchObject({ score: 500, bestCombo: 3 })
   })
 
+  it('opens the ending over the level select, seen from then on and kept in the save', () => {
+    store().setEnding('opening')
+    expect(store()).toMatchObject({ phase: 'levelSelect', ending: 'opening', endingSeen: true })
+    store().setEnding(null)
+    expect(store()).toMatchObject({ phase: 'levelSelect', ending: null, endingSeen: true })
+    expect(JSON.parse(memoryStorage.getItem('shootercoaster-scores')!).state.endingSeen).toBe(true)
+    store().clearLocalData()
+    expect(store().endingSeen).toBe(false)
+  })
+
   it('persists only saved scores and medals, leaderboards, initials, the daily record, the last level and the Boss Rush best (not score, combo or phase)', () => {
     store().addScore(42)
     store().saveScore(entry('level1', 500, 1))
     const persisted = JSON.parse(memoryStorage.getItem('shootercoaster-scores')!)
-    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'lastLevel', 'bossRushBest', 'bossRushUnlocked', 'grandTourUnlocked', 'grandTourBest'])
+    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'lastLevel', 'bossRushBest', 'bossRushUnlocked', 'grandTourUnlocked', 'grandTourBest', 'endingSeen'])
     expect(persisted.state.savedScores.level1.score).toBe(500)
   })
 })
@@ -847,17 +857,18 @@ describe('medal stats (#879)', () => {
     store().registerShot(3)
     store().registerHit(true)
     store().setSlowMo(1, 'off')
-    store().popGolden()
-    expect(store()).toMatchObject({ shotsFired: 5, hits: 2, frenzyShots: 3, frenzyHits: 1, goldens: 1 })
+    store().addFeat('goldenBalloon')
+    expect(store()).toMatchObject({ shotsFired: 5, hits: 2, frenzyShots: 3, frenzyHits: 1, feats: ['goldenBalloon'] })
   })
 
-  it('records the hidden golden target for the Hidden Gold medal, and a new run forgets it (#1304)', () => {
+  it('records the word of each set piece for the medals, and a new run forgets them (#2463)', () => {
     store().startRun('level1')
-    expect(medalRun(store())?.goldenTarget).toBe(false)
-    store().hitGoldenTarget()
-    expect(medalRun(store())?.goldenTarget).toBe(true)
+    store().addFeat('goldenTarget')
+    store().addFeat('Blind!')
+    store().addFeat('Blind!')
+    expect(medalRun(store())?.feats).toEqual(['goldenTarget', 'Blind!', 'Blind!'])
     store().startRun('level1')
-    expect(store().goldenTarget).toBe(false)
+    expect(medalRun(store())?.feats).toEqual([])
   })
 
   it('remembers the whale freed for the Kraken to read, and a new run nets it again (#1486)', () => {
@@ -883,7 +894,7 @@ describe('medal stats (#879)', () => {
     store().setBoss(null)
     expect(store().bossSeconds).toBeCloseTo(11)
     store().startRun('level1')
-    expect(store()).toMatchObject({ bossArrivedAt: null, bossSeconds: null, goldens: 0, frenzyShots: 0 })
+    expect(store()).toMatchObject({ bossArrivedAt: null, bossSeconds: null, feats: [], frenzyShots: 0 })
   })
 
   it('keeps every medal a level has won, and Clear local data wipes them', () => {

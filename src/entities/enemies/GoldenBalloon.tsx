@@ -7,7 +7,7 @@ import { GOLDEN_BALLOON_DEATH_STYLE } from '@/effects/deathStyles'
 import { GOLDEN_BODY_MAT, GOLDEN_GLINT_TIME, GOLDEN_STRING_MAT } from './SharedEnemyAssets'
 
 /** Golden bonus balloon (brief: docs/art/ENEMIES.md, #1342): 5x points; floats off after 5 s of game time. */
-const popGolden = () => useGameStore.getState().popGolden()
+const popGolden = () => useGameStore.getState().addFeat('goldenBalloon')
 
 export default function GoldenBalloon(props: EnemyProps) {
   const spawnTime = useRef<number | null>(null)

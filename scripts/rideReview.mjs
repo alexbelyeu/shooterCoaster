@@ -276,7 +276,7 @@ async function run(browser, url) {
     const t = window.__SC_TEST__
     const { score, kills, targetsHit, totalEnemies } = t.stats()
     const level = t.levels().find((l) => l.id === id)
-    return { score, maxScore: level?.maxScore ?? 0, starThresholds: level?.starThresholds ?? [], ...t.runTally(), jellies: t.jellies(), golemFeeds: t.golemFeeds(), hits: { hit: targetsHit, of: totalEnemies, kills } }
+    return { score, maxScore: level?.maxScore ?? 0, starThresholds: level?.starThresholds ?? [], ...t.runTally(), jellies: t.jellies(), medalRun: t.medalRun(), medals: t.levelMedalIds(id).map((m) => [m, t.medalsWon().includes(m)]), golemFeeds: t.golemFeeds(), hits: { hit: targetsHit, of: totalEnemies, kills } }
   }, LEVEL)
   return { samples, probes, sheet, end, result, errors: [...errors, ...pageErrors], renderSeconds: Math.round((Date.now() - started) / 1000) }
 }
@@ -365,6 +365,12 @@ try {
   // The stars the run earns (#2206): its score over maxScore against the level's star thresholds, combo included.
   const share = r.result.maxScore > 0 ? Math.round(r.result.score) / r.result.maxScore : 0
   console.log(`  stars: ${r.result.starThresholds.filter((t) => share >= t).length} of 3 (score ${share.toFixed(2)}x maxScore; thresholds ${r.result.starThresholds.join(' / ')})`)
+  // The level's medals this run won and missed (#2463), with what they read.
+  const { medalRun, medals } = r.result
+  if (medalRun) {
+    const names = (won) => medals.filter((m) => m[1] === won).map((m) => m[0]).join(', ') || 'none'
+    console.log(`  medals: won ${names(true)}; missed ${names(false)} (boss ${medalRun.bossSeconds?.toFixed(1) ?? 'not beaten'}${medalRun.bossSeconds === null ? '' : ' s'}, chain ${medalRun.bestCombo}, ${medalRun.hits} of ${medalRun.shotsFired} shots, set pieces: ${[...new Set(medalRun.feats)].join(' / ')})`)
+  }
   // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).
   const { hit, of, kills } = r.result.hits
   console.log(`  results: ${hit} of ${of} hit (${kills} kills counted)${hit > of ? ', MORE HIT THAN TARGETS' : ''}`)
