@@ -6,6 +6,7 @@ import BalloonAnimal from '@/entities/enemies/BalloonAnimal'
 import GoldenBlimp from '@/entities/bosses/GoldenBlimp'
 import TowCarrier from '@/entities/bosses/TowCarrier'
 import { BLIMP_WARMUP } from '@/entities/bosses/blimpAssets'
+import Fireworks from '@/effects/Fireworks'
 import MirrorMaze from '@/track/MirrorMaze'
 import { ambience } from './ambience'
 import { gun } from './gun'
@@ -22,6 +23,7 @@ export const world: World = {
   warmup: BLIMP_WARMUP,
   ambience,
   MirrorMaze,
+  Fireworks,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

@@ -134,12 +134,9 @@ interface GameState {
   /** Shots and hits while a FRENZY's slow-mo is on (`frenzy` not 'off'), for the Frenzy medals (#879). */
   frenzyShots: number
   frenzyHits: number
-  /** Theme Park's golden balloons popped this run. */
-  goldens: number
-  popGolden: () => void
-  /** The world's hidden golden target hit this run, for its Hidden Gold medal (#1304). */
-  goldenTarget: boolean
-  hitGoldenTarget: () => void
+  /** What the run did that a medal may name (#2463): the word each set piece, bonus or golden thing sends, once per time. */
+  feats: readonly string[]
+  addFeat: (word: string) => void
   /** Level 3's netted whale freed this run (#1380): it rams the Kraken under the sea (#1486, `Kraken.tsx`). */
   whaleFreed: boolean
   freeWhale: () => void
@@ -221,6 +218,11 @@ interface GameState {
   /** The highest Grand Tour score and the worlds it was set over, persisted; null before the first. */
   grandTourBest: TourBest | null
   saveGrandTourScore: (score: number) => void
+  /** The campaign's ending (#2464) over the level select: `opening` until its night park has drawn, then `open`. */
+  ending: 'opening' | 'open' | null
+  /** Set as the ending first opens and kept, persisted: the results offer it once, the level select from then on. */
+  endingSeen: boolean
+  setEnding: (ending: 'opening' | 'open' | null) => void
 
   timeScale: number
   frenzy: FrenzyStage
@@ -294,8 +296,7 @@ const FRESH_RUN = {
   hits: 0,
   frenzyShots: 0,
   frenzyHits: 0,
-  goldens: 0,
-  goldenTarget: false,
+  feats: [],
   whaleFreed: false,
   bossArrivedAt: null,
   bossSeconds: null,
@@ -334,14 +335,12 @@ export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDa
 export function medalRun(s: GameState): MedalRun | null {
   if (s.runMode.mode !== 'campaign') return null
   return {
-    kills: s.kills,
     shotsFired: s.shotsFired,
     hits: s.hits,
     bestCombo: s.bestCombo,
     bystandersHit: s.bystandersHit.length,
     route: s.route,
-    goldens: s.goldens,
-    goldenTarget: s.goldenTarget,
+    feats: s.feats,
     frenzyShots: s.frenzyShots,
     frenzyHits: s.frenzyHits,
     bossSeconds: s.bossSeconds,
@@ -473,8 +472,7 @@ export const useGameStore = create<GameState>()(
       registerShot: (bullets = 1) =>
         set((s) => ({ shotsFired: s.shotsFired + bullets, frenzyShots: s.frenzyShots + (s.frenzy === 'off' ? 0 : bullets) })),
       registerHit: (inFrenzy) => set((s) => ({ hits: s.hits + 1, frenzyHits: s.frenzyHits + (inFrenzy ? 1 : 0) })),
-      popGolden: () => set((s) => ({ goldens: s.goldens + 1 })),
-      hitGoldenTarget: () => set({ goldenTarget: true }),
+      addFeat: (word) => set((s) => ({ feats: [...s.feats, word] })),
       freeWhale: () => set({ whaleFreed: true }),
       hitBystander: (id, penalty) => {
         const s = get()
@@ -587,6 +585,7 @@ export const useGameStore = create<GameState>()(
           bossRushUnlocked: false,
           grandTourUnlocked: false,
           grandTourBest: null,
+          endingSeen: false,
         })
       },
 
@@ -614,6 +613,9 @@ export const useGameStore = create<GameState>()(
       grandTourBest: null,
       saveGrandTourScore: (score) =>
         set((s) => ({ grandTourBest: tourBestAfter(s.grandTourBest, score, tourKey(tourStages(getAllLevels()))) })),
+      ending: null,
+      endingSeen: false,
+      setEnding: (ending) => set(ending === 'opening' ? { ending, endingSeen: true, phase: 'levelSelect' } : { ending }),
 
       isLevelUnlocked: (levelId) => {
         if (!getLevelConfig(levelId)) return false
@@ -636,6 +638,7 @@ export const useGameStore = create<GameState>()(
         bossRushUnlocked: state.bossRushUnlocked,
         grandTourUnlocked: state.grandTourUnlocked,
         grandTourBest: state.grandTourBest,
+        endingSeen: state.endingSeen,
       }),
       // Hand-edited, older or half-written storage loads as valid data or not at all.
       merge: (persisted, current) => {
@@ -661,6 +664,7 @@ export const useGameStore = create<GameState>()(
           bossRushUnlocked: rushKept || rush,
           grandTourUnlocked: tourKept || tour,
           grandTourBest,
+          endingSeen: p.endingSeen === true,
         }
       },
     },

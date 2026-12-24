@@ -633,7 +633,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const photo = await ridePhotoProblems(page, id)
   problems.push(...photo.problems)
   if (fallsStep) problems.push(...(await fallsShot(page, id)).problems)
-  // The medal kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
+  // The kill below needs an enemy still in play: level 1's balloons slip away (#1059), so wait for one if none is up.
   if (resultsScreen && (await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1).length === 0))) {
     await frozenEnemyTarget(page)
     await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
@@ -646,12 +646,12 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       t.holdLevelTime = false
       const phase = t.phase()
       if (phase !== 'playing') return { phase, rank: null }
-      // #879: for the results board, one more kill on a chain primed to the longest medal chain wins the level's combo medal.
-      let noMedalKill = false
+      // #879: the results board needs a score to show (one kill) and a medal: the world's set piece sends its word (#2463).
+      let noKill = false
       let golden = null
       if (medal) {
-        t.primeCombo(t.longestComboMedal - 1)
-        noMedalKill = t.killNearest(1) === 0
+        t.primeWorldMedal()
+        noKill = t.killNearest(1) === 0
         // #1304: the world's hidden golden target is out, and hitting it wins its Hidden Gold (the board shows and saves it below).
         // A stray bullet of the shot steps (the pad's RT stream flies on past its balloon) may have won it already: then it is gone.
         golden = t.medalsWon().includes('hiddenGold')
@@ -668,13 +668,13 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
         t.setLeaderboards({ [lid]: [...above, ...below].map(row) }, 'AAA')
       }
       t.endLevel()
-      return { phase, rank: seeded ? above.length : null, noMedalKill, golden }
+      return { phase, rank: seeded ? above.length : null, noKill, golden }
     },
     [id, leaderboard, online ? ONLINE_ENDPOINT : null, resultsScreen],
   )
   // With the level timer held this can't happen; if it does, say so instead of failing the board checks on it.
   if (seeding.phase !== 'playing') problems.push(`level left play (${seeding.phase}) before the results checks, with the level timer held`)
-  if (seeding.noMedalKill) problems.push('no enemy left to win the combo medal (killNearest found none)')
+  if (seeding.noKill) problems.push('no enemy left to score on (killNearest found none)')
   if (seeding.golden && !seeding.golden.earlier && !(seeding.golden.out && seeding.golden.hit && seeding.golden.won))
     problems.push(`hidden golden target ${JSON.stringify(seeding.golden)}, expected out, hit and its Hidden Gold won`)
   const seededRank = seeding.rank
@@ -1330,7 +1330,7 @@ async function resultsScreenProblems(page, id, stats, { share }) {
   if (!screen.photo) problems.push('results screen shows no on-ride photo')
   else if (!screen.photo.loaded || !screen.photo.inView) problems.push(`results on-ride photo ${screen.photo.loaded ? 'not inside the viewport' : 'not loaded'}`)
   if (/NaN|undefined|Infinity/.test(text)) problems.push(`results screen shows NaN/undefined: "${text}"`)
-  // #879: the board shows the medals the run won (the run primed a medal chain, so at least one) and saves them.
+  // #879: the board shows the medals the run won (the run primed its world medal, so at least one) and saves them.
   if (screen.medals.length === 0) problems.push(`results board shows no medal (the run won ${JSON.stringify(screen.medalsWon)})`)
   if (JSON.stringify(screen.medals) !== JSON.stringify(screen.medalsWon)) problems.push(`results medals ${JSON.stringify(screen.medals)} != won ${JSON.stringify(screen.medalsWon)}`)
   if (screen.medals.length > 0 && !screen.saved.includes(id)) problems.push(`${id}'s medals ${JSON.stringify(screen.medals)} weren't saved`)
@@ -4156,6 +4156,77 @@ async function switchCheck(page, { darkShots = false } = {}) {
   return { id: 'switch', problems, trackSwitch: result, darkSection: dark.result }
 }
 
+/**
+ * The campaign's ending (#2464), reopened from the level select of a save that has seen it (`ending-<page>-<size>.png`): on a
+ * desktop to its own end, on an upright phone left by a tap, a key and, on the reduced-motion still page, a tap.
+ */
+async function endingCheck(newPage, levels) {
+  const problems = []
+  const savedScores = Object.fromEntries(levels.map((l, i) => [l.id, { level: l.id, score: 9000 + i * 750, maxScore: 1, stars: 1 + (i % 3), timestamp: 0 }]))
+  const stars = Object.values(savedScores).reduce((sum, s) => sum + s.stars, 0)
+  const { page, ctx, errors } = await newPage('e2e=1&quality=low')
+  const open = async () => {
+    await page.locator('.level-select-ending').click({ timeout: 30000 }).catch((e) => problems.push(`the ending's plate: ${e.message}`))
+    await page.waitForSelector('.ending[data-open="true"]', { timeout: 30000 }).catch(() => problems.push('the ending never opened'))
+  }
+  const shot = async (at, size, settleMs) => {
+    await page.waitForSelector(`.ending[data-page="${at}"]`, { timeout: 30000 }).catch(() => problems.push(`${size}: no ${at} page`))
+    await page.waitForTimeout(settleMs)
+    await page.screenshot({ path: path.join(OUT, `ending-${at}-${size}.png`), timeout: SHOT_TIMEOUT })
+  }
+  const total = async (at) => {
+    const text = await page.evaluate(() => document.querySelector('.ending-total')?.textContent ?? '')
+    if (!text.startsWith(`${stars} of ${levels.length * 3} stars`)) problems.push(`the ${at} page counts "${text}", the save has ${stars} stars`)
+    return text
+  }
+  const closed = async (how) => {
+    await page.waitForSelector('.level-select', { timeout: 30000 }).catch(() => problems.push(`${how} did not end on the level select`))
+    const phase = await page.evaluate(() => window.__SC_TEST__.phase())
+    if (phase !== 'levelSelect') problems.push(`${how} went on to ${phase}`)
+  }
+
+  await page.evaluate((state) => localStorage.setItem('shootercoaster-scores', JSON.stringify({ state, version: 0 })), { savedScores, endingSeen: true })
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+  await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+  await open()
+  await shot('goodnight', 'desktop', 1200)
+  await shot('worlds', 'desktop', 3500)
+  await shot('left', 'desktop', 1200)
+  const figures = await total('last')
+  await closed('the last page')
+  const wall = await page.evaluate(() => {
+    const bottom = () => Math.max(...[...document.querySelectorAll('.level-card')].map((c) => c.getBoundingClientRect().bottom))
+    const plate = document.querySelector('.level-select-ending')
+    const withPlate = bottom()
+    plate.style.display = 'none'
+    const without = bottom()
+    plate.style.display = ''
+    return { withPlate, without }
+  })
+  if (Math.abs(wall.withPlate - wall.without) > 1) problems.push(`the ending's plate moves the 1280x720 wall: ${JSON.stringify(wall)}`)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open()
+  await shot('goodnight', 'phone', 1200)
+  await page.mouse.click(195, 300)
+  await closed('a tap')
+  await open()
+  await page.keyboard.press('Escape')
+  await closed('Escape')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open()
+  await shot('still', 'phone', 1200)
+  await total('still')
+  await page.mouse.click(195, 300)
+  await closed('a tap on the still page')
+
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'ending', ok: problems.length === 0, problems, errors, ending: { figures, wall } }
+}
+
 /** Level select with saved progress (3★, 1★): cards, locks, star total, 1280x720 fit, keyboard-only start. */
 async function levelSelectCheck(page, levels) {
   const problems = []
@@ -6459,6 +6530,8 @@ async function run() {
   // At Low (#1327): nothing here reads the quality, and the scene behind the cards renders at its cheapest.
   if (has('levelSelect')) await pageStep('levelSelect', null, (page) => levelSelectCheck(page, levels), 'e2e=1&quality=low')
 
+  if (has('ending')) await step(() => endingCheck(newPage, levels), 'ending')
+
   // 1b'. Daily Run from its card: today's seed, same spawns on a second load, daily results, campaign saves untouched
   if (has('daily')) await step(() => dailyCheck(newPage), 'daily')
 
@@ -6828,6 +6901,8 @@ async function run() {
         ? ` ${r.level}: a hung world chunk, hung audio, WebGL lost loading and playing, no WebGL`
       : r.speed
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
+      : r.ending
+        ? ` ${r.ending.figures}`
       : r.mobile
         ? ` taps=${r.mobile.taps} (on enemies ${r.mobile.tapsOnEnemies}) tapShots=${r.mobile.tapShots}` +
           ` tapKills=${r.mobile.tapKills} landscapeTapKills=${r.mobile.landscapeTaps?.tapKills ?? '-'}` +

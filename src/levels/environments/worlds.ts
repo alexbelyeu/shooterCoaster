@@ -10,6 +10,7 @@ import type { BossProps } from '@/entities/bosses/BossBase'
 import type { TowCarrierProps } from '@/entities/bosses/TowCarrier'
 import type { Warmable } from '@/entities/enemies/warmable'
 import type { Shoal } from '@/entities/enemies/shoalFlee.hot'
+import type { Vec3 } from '@/utils/vec3'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
@@ -34,6 +35,8 @@ export interface World {
   bosses: Partial<Record<BossType, ComponentType<BossProps>>>
   /** What carries the car over a track's tow when no boss fights over it (#1501: a Grand Tour stage). */
   towCarrier?: ComponentType<TowCarrierProps>
+  /** The park's fireworks, for the campaign's ending over the title park (#2464). */
+  Fireworks?: ComponentType<{ pads: readonly Vec3[] }>
   /**
    * What `ShaderWarmup` compiles for its enemies and boss besides the core's (`SharedEnemyAssets`): each asset module's
    * `*_WARMUP` (`warmable.ts`, #1188). Only a world's chunk imports those modules, so they load with it.
