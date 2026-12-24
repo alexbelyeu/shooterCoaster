@@ -55,8 +55,7 @@ export function dragon(groundFn: HeightFunction): THREE.BufferGeometry {
       painted(new THREE.DodecahedronGeometry(1, 1).scale(9, 44, 34), BONE, [262, 68, side * 26], [side * 0.6, 0, 0]),
     )
     for (let i = 0; i < 6; i++) {
-      const long = i ? 18 : 34
-      for (const up of [0, 1]) skull.push(painted(new THREE.ConeGeometry(4.5, long, 5), BONE, [-112 + i * 18, up ? 50 - long / 2 : long / 2 - 18, side * (18 + i * 4)], [up * Math.PI, 0, 0]))
+      for (const up of [0, 1]) skull.push(painted(new THREE.ConeGeometry(4.5, 22, 5), BONE, [-112 + i * 18, up ? 39 : -7, side * (18 + i * 4)], [up * Math.PI, 0, 0]))
     }
     for (let i = 0; i < RIBS.count; i++) {
       const x = RIBS.from + i * RIBS.gap
