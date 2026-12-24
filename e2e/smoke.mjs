@@ -4282,7 +4282,6 @@ async function endingCheck(newPage, levels) {
 
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
   problems.push(...(await endingLoadsCheck(ctx)))
-  problems.push(...(await calledRuleCheck(newPage, savedScores)))
   await ctx.close()
   if (errors.length) problems.push(`${errors.length} error(s)`)
   return { id: 'ending', ok: problems.length === 0, problems, errors, ending: { figures, wall } }
@@ -4292,8 +4291,9 @@ async function endingCheck(newPage, levels) {
  * A house rule called on a finished ride (#2516, `rule-*.png`): no switch before the ending, then by gamepad from the board to a ride
  * under the rule, whose results leave the campaign's save, boards and ghosts as they were; Replay keeps it, Levels drops it.
  */
-async function calledRuleCheck(newPage, savedScores) {
+async function calledRuleCheck(newPage, levels) {
   const problems = []
+  const savedScores = Object.fromEntries(levels.map((l, i) => [l.id, { level: l.id, score: 9000, maxScore: 1, stars: 1 + (i % 3), timestamp: 0 }]))
   const { page, ctx, errors } = await newPage('e2e=1&quality=low&countdown=1')
   const shot = (name) => page.screenshot({ path: path.join(OUT, `rule-${name}.png`), timeout: SHOT_TIMEOUT })
   const wall = async (state) => {
@@ -4384,8 +4384,8 @@ async function calledRuleCheck(newPage, savedScores) {
   if ((await picked()) !== 'spread') problems.push(`the keyboard called ${await picked()}, expected spread`)
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
   await ctx.close()
-  if (errors.length) problems.push(`called rule: ${errors.join('; ')}`)
-  return problems
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'calledRule', ok: problems.length === 0, problems, errors, calledRule: { run: run?.rule?.id ?? null, switches: open } }
 }
 
 /** Level select with saved progress (3★, 1★): cards, locks, star total, 1280x720 fit, keyboard-only start. */
@@ -6729,6 +6729,7 @@ async function run() {
   }
   // 1b'''. Grand Tour (#1299): 2 stars everywhere open it, a stage change carries the score, the last boss ends it on its results
   if (has('grandTour')) await step(() => grandTourCheck(newPage), 'grandTour')
+  if (has('calledRule')) await step(() => calledRuleCheck(newPage, levels), 'calledRule')
 
   // 1c. Settings from the title (settings.png): layout, Esc, persisted across a reload
   if (has('settings')) await pageStep('settings', null, settingsCheck)
@@ -7090,6 +7091,8 @@ async function run() {
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.ending
         ? ` ${r.ending.figures}`
+      : r.calledRule
+        ? ` ${r.calledRule.switches} switches, level1 rode under ${r.calledRule.run}`
       : r.mobile
         ? ` taps=${r.mobile.taps} (on enemies ${r.mobile.tapsOnEnemies}) tapShots=${r.mobile.tapShots}` +
           ` tapKills=${r.mobile.tapKills} landscapeTapKills=${r.mobile.landscapeTaps?.tapKills ?? '-'}` +
