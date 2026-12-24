@@ -234,8 +234,8 @@ const HUNG_DUST = [
 const TITAN_EMBERS = { type: 'emberWisp', formation: 'ring', formationSpread: 1.5, formationOrigin: { ahead: 650, side: 0, up: 130 } } as const
 const TITAN_DRAKES = { type: 'infernalDrake', count: 2, formation: 'line', formationSpread: 6, formationOrigin: { ahead: 1350, side: 0, up: 450 }, releasedBy: 'titan:dive' } as const
 /**
- * The lake heaving before he rises (#2470): embers out of its fountains, a ring up the rails, then one abeam and one behind the
- * car as the turntable swings it past the first and round to face the second. Few of those, or the shots at them draw his fight out.
+ * The lake heaving before he rises (#2470): embers out of its fountains, a ring behind the car, over the track it has ridden, then
+ * one either side of that as the turntable turns the car to face them (#2495). Few of those, or the shots at them draw his fight out.
  */
 const HEAVE_EMBERS = { ...TITAN_EMBERS, count: 4, releasedBy: 'titan:heave' } as const
 
@@ -485,8 +485,8 @@ const LEVELS: LevelConfig[] = [
     description: "Pop the volcano's cork, then ride backwards",
     order: 5,
     biome: 'volcanic',
-    // 3576 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4256, + "Uncorked!" (the volcano's plug, #1379) = 4376, + tricks = 4936
-    maxScore: 133 * 12 + 20 * 18 + 24 * 35 + 13 * 60 + 3 * 60 + UNCORKED.score + 500 + 16 * 35,
+    // 3528 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4208, + "Uncorked!" (the volcano's plug, #1379) = 4328, + tricks = 4888
+    maxScore: 129 * 12 + 20 * 18 + 24 * 35 + 13 * 60 + 3 * 60 + UNCORKED.score + 500 + 16 * 35,
     message: 'You conquered the Inferno!',
     nextLevel: 'level6',
     // The ride kit's (#867, `infernoTrack.ts`).
@@ -541,7 +541,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 6, formation: 'ring', formationSpread: 6, formationOrigin: TELL_EMBERS, weight: 11.8 },
       ],
       boss: 'magmaTitan',
-    }), [[37], { ...HEAVE_EMBERS, count: 8 }], [[39], { ...HEAVE_EMBERS, formationOrigin: { ahead: 100, side: 550, up: 130 } }], [[39], HEAVE_EMBERS], [[41], { ...TITAN_EMBERS, count: 7, releasedBy: 'titan:pound' }], [[41], { ...TITAN_EMBERS, count: 3, releasedBy: 'titan:dive' }], [[41, 49], TITAN_DRAKES]),
+    }), [[37], { ...HEAVE_EMBERS, count: 8 }], ...[350, -350].map((side): [number[], PacedWave] => [[39], { ...HEAVE_EMBERS, count: 2, formationOrigin: { ahead: 600, side, up: 130, onLook: true } }]), [[41], { ...TITAN_EMBERS, count: 7, releasedBy: 'titan:pound' }], [[41], { ...TITAN_EMBERS, count: 3, releasedBy: 'titan:dive' }], [[41, 49], TITAN_DRAKES]),
     // The crater's lava bombs (#1377), each into the thickest knot of enemies ahead: two up the lift among the ember spirals, six
     // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
     // Two are the drakes' (#1387), the 27 and 29 s bombs, each flung short of the rails unless the rider shoots it first, and
