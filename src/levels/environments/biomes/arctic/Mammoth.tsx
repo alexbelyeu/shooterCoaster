@@ -6,13 +6,14 @@ import { useGameStore } from '@/store/useGameStore'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { furShard } from '@/entities/bosses/yetiAssets'
 import { withRim } from '@/entities/enemies/enemyRim'
 import { SNOW_BURST_DEATH_STYLE } from '@/effects/deathStyles'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { feedbackSeconds, isE2E, type E2EMammothState } from '@/testing/e2eState'
 import { createRng } from '@/utils/rng'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { mergePainted, painted, paintedAt } from '../../shared/paintedParts'
+import { mergePainted, painted, strand } from '../../shared/paintedParts'
 import {
   BLOCK,
   BLOCK_CENTRE_Y,
@@ -54,18 +55,10 @@ const LOPE_HZ = 2.2
 const CRACK_LINES = 14
 const CRACK_STEPS = 4
 
-/** `geometry` (along +y from its root) painted, rooted at `at` and pointing along the unit `dir`. */
-function along(geometry: THREE.BufferGeometry, color: string, at: THREE.Vector3, dir: THREE.Vector3) {
-  const q = new THREE.Quaternion().setFromUnitVectors(THREE.Object3D.DEFAULT_UP, dir)
-  return paintedAt(geometry, color, new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(at))
-}
-
-/** A four-sided fur shard rooted on the body at `at`, hanging along `normal` bent down by `droop`. */
+/** A `furShard` in one of `colors`. */
 function tuft(at: THREE.Vector3, normal: THREE.Vector3, length: number, droop: number, colors: string[], rng: () => number) {
-  const dir = normal.clone().multiplyScalar(1 - droop).add(new THREE.Vector3(0, -droop, 0)).normalize()
-  const cone = new THREE.ConeGeometry(length * 0.45, length, 4, 1, true).translate(0, length / 2, 0).rotateY(rng() * Math.PI)
-  const tone = colors[Math.floor(rng() * colors.length)]
-  return along(cone, tone, at.clone().addScaledVector(normal, -length * 0.3), dir)
+  const turn = rng() * Math.PI
+  return furShard(at, normal, length, 0.45, droop, colors[Math.floor(rng() * colors.length)], turn)
 }
 
 /** Tufts over an ellipsoid (centre, radii), from the top down to `to` (a fraction of pi), shade below the middle. */
@@ -91,8 +84,7 @@ function curl(side: number): THREE.BufferGeometry[] {
   for (let i = 0; i < 5; i++) {
     const a = (side ? 0.5 : 1.2) + i * 0.45
     const dir = new THREE.Vector3(side * 0.5 * Math.cos(a * 0.8), -Math.cos(a), Math.sin(a) + 0.2).normalize()
-    const seg = new THREE.CylinderGeometry(thick * (0.84 - i * 0.14), thick * (1 - i * 0.14), 9, 6).translate(0, 4.5, 0)
-    parts.push(along(seg, side ? IVORY : SKIN, at, dir))
+    parts.push(strand(at, at.clone().addScaledVector(dir, 9), thick * (1 - i * 0.14), side ? IVORY : SKIN, 6, (0.84 - i * 0.14) / (1 - i * 0.14), false))
     at.addScaledVector(dir, 8)
   }
   return parts

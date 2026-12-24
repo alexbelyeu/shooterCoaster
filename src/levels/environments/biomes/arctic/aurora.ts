@@ -9,26 +9,18 @@ import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 export const AURORA_INTENSITY_EVENT = 'aurora:intensity'
 export const AURORA_DEFAULT_INTENSITY = 1
 
-interface RibbonSpec {
-  /** Arc centre and span (radians). */
-  azimuth: number
-  span: number
-  /** Mean horizontal distance from the camera, plus radial folds. */
-  radius: number
-  foldAmp: number
-  foldFreq: number
-  /** Edge heights above the camera. */
-  base: number
-  top: number
-  seed: number
-}
+/**
+ * Arc centre and span (radians); mean horizontal distance from the camera, with its radial folds' size and frequency;
+ * edge heights above the camera; seed.
+ */
+type Ribbon = readonly [azimuth: number, span: number, radius: number, foldAmp: number, foldFreq: number, base: number, top: number, seed: number]
 
 // Every vertex stays within ~9000 of the camera (far plane 11000); the bright edge
 // hangs ~12-16° above the horizon, clear of the mountains.
-export const RIBBONS: RibbonSpec[] = [
-  { azimuth: 0.2, span: 2.6, radius: 7200, foldAmp: 900, foldFreq: 3.0, base: 1300, top: 4600, seed: 0 },
-  { azimuth: 2.4, span: 2.4, radius: 7600, foldAmp: 1100, foldFreq: 2.5, base: 1700, top: 5000, seed: 3.7 },
-  { azimuth: 4.4, span: 2.3, radius: 6800, foldAmp: 800, foldFreq: 3.5, base: 1100, top: 4200, seed: 7.9 },
+export const RIBBONS: Ribbon[] = [
+  [0.2, 2.6, 7200, 900, 3.0, 1300, 4600, 0],
+  [2.4, 2.4, 7600, 1100, 2.5, 1700, 5000, 3.7],
+  [4.4, 2.3, 6800, 800, 3.5, 1100, 4200, 7.9],
 ]
 const SEGMENTS = 128
 
@@ -39,15 +31,15 @@ export function createAuroraGeometry(): THREE.BufferGeometry {
   const ribbon: number[] = []
   const indices: number[] = []
 
-  for (const r of RIBBONS) {
+  for (const [azimuth, span, radius, foldAmp, foldFreq, base, top, seed] of RIBBONS) {
     let along = 0
     let px = 0
     let pz = 0
     for (let i = 0; i <= SEGMENTS; i++) {
       const t = i / SEGMENTS
-      const a = r.azimuth + (t - 0.5) * r.span
-      const fold = Math.sin(t * Math.PI * 2 * r.foldFreq + r.seed)
-      const rad = r.radius + fold * r.foldAmp
+      const a = azimuth + (t - 0.5) * span
+      const fold = Math.sin(t * Math.PI * 2 * foldFreq + seed)
+      const rad = radius + fold * foldAmp
       const x = Math.cos(a) * rad
       const z = Math.sin(a) * rad
       if (i > 0) along += Math.hypot(x - px, z - pz) / 1000 // km, for ray frequency
@@ -55,9 +47,9 @@ export function createAuroraGeometry(): THREE.BufferGeometry {
       pz = z
       const v = positions.length / 3
       if (i < SEGMENTS) indices.push(v, v + 1, v + 2, v + 1, v + 3, v + 2)
-      positions.push(x, r.base - fold * 250, z, x, r.top, z)
+      positions.push(x, base - fold * 250, z, x, top, z)
       uvs.push(t, 0, t, 1)
-      ribbon.push(along, r.seed, along, r.seed)
+      ribbon.push(along, seed, along, seed)
     }
   }
 
@@ -77,8 +69,7 @@ const noiseGlsl = /* glsl */ `
     const mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
     float v = 0.0;
     float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-      if (i >= octaves) break;
+    for (int i = 0; i < octaves; i++) {
       v += a * vnoise(p);
       p = rot * p * 2.03 + vec2(17.1, 9.7);
       a *= 0.5;

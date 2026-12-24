@@ -9,7 +9,12 @@ import {
   createAuroraMaterial,
 } from './aurora'
 import { sceneSeconds } from '@/testing/e2eState'
+import { levelTime } from '@/store/useGameStore'
+import { auroraDown } from './shelfBreak.hot'
 import { useDispose } from '../../shared/useDispose'
+
+/** Units the curtain comes down as the Yeti's last cliffs fall (#2512): its bright edge onto the ridges. */
+const FALL = 1100
 
 /** `glow` scales the whole curtain, the Yeti's tell and roar included: a Night Ride's polar night burns it brighter (#994). */
 export default function Aurora({ glow = 1 }: { glow?: number }) {
@@ -29,7 +34,7 @@ export default function Aurora({ glow = 1 }: { glow?: number }) {
   useDispose(geometry, material)
 
   useFrame(({ camera, clock }, delta) => {
-    mesh.current?.position.copy(camera.position)
+    mesh.current?.position.copy(camera.position).setY(camera.position.y - FALL * auroraDown(levelTime()))
     const u = material.uniforms
     u.uTime.value = sceneSeconds(clock.elapsedTime)
     u.uIntensity.value += (target.current * glow - u.uIntensity.value) * Math.min(1, delta * 2)

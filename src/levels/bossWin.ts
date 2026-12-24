@@ -62,6 +62,9 @@ export const FOLLOWS_RIDER: ReadonlySet<string> = new Set<EnemyType>(['crow', 't
  */
 export const LEAVES_UNSEEN: ReadonlySet<string> = new Set<EnemyType>(['bat', 'emberWisp', 'fireImp', 'infernalDrake', 'lavaGolem'])
 
+/** Enemies that go as the boss falls (`SNOW_SINK` scatters, #2512): on their way out, they don't hold the run open. */
+export const LEAVES_WITH_BOSS: ReadonlySet<string> = new Set<EnemyType>(['snowman', 'snowmanScout', 'snowmanBrute'])
+
 /** How much faster than the ride a follower flies back (`leftBehind.hot.ts`: 1.8 units a 60 Hz frame), units a second. */
 export const FLY_BACK_GAIN = 108
 
