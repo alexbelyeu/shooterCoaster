@@ -92,7 +92,7 @@ export const KRAKEN: BossSpec = {
   name: 'The Kraken',
   tell: { seconds: 2, label: 'The Kraken Rises!' },
   reward: 400,
-  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: ON_ITS_PART, hp: 10, score: 0, phase: 1 }],
+  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: ON_ITS_PART, hp: 8, score: 0, phase: 1 }],
   endsRun: true,
 }
 

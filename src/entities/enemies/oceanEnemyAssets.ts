@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, paintedPolygon, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { bent, fin, grin, recolor } from './enemyPaint'
-import { withEmissivePatch, withRim } from './enemyRim'
+import { withRim } from './enemyRim'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 import {
   SHARK_TOP as SHARK_TOP_HEX, SHARK_BELLY as SHARK_BELLY_HEX, JELLY_COLORS,
   FFISH_BACK, FFISH_BODY, FFISH_BELLY, FFISH_FIN, FFISH_FIN_EDGE, FFISH_EYE_RING,
@@ -89,59 +90,38 @@ export const SHARK_MAT = withRim(new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.38, metalness: 0.12, flatShading: true,
 }), SHARK_RIM)
 
-// ── Jellyfish: ribbed bell, glowing core, tentacles that lag (#1861) ──
-/** The bell's margin; everything below it (tentacles, oral arms) sways in the vertex shader, and reads paler. */
-const JELLY_MARGIN_Y = -0.5
-const JELLY_RIBS = 8
-const JELLY_TENTACLES = 6
-const JELLY_TENTACLE_LENGTH = 5.5
-/** The outer bell from the crown down to the margin, and its underside back in to the mouth: (radius, height). */
-const JELLY_BELL_OUTER = [[0, 3], [1.6, 2.7], [2.6, 1.9], [3.1, 0.7], [3.05, -0.25]]
-const JELLY_BELL_UNDER = [[3.05, -0.25], [2.2, 0.35], [0, 1.1]]
+// ── Jellyfish: a lantern bell with soft folds, tentacles that lag (#1861, #2514) ──
 
+/** A lathe of the bell, its paint (0, `shade`, 0): the material draws the folds and the scalloped margin itself. */
 const bellLathe = (profile: number[][], shade: number) =>
-  painted(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), JELLY_RIBS * 2), new THREE.Color().setScalar(shade))
-
-/** Ribs standing out between their valleys and painted light, the margin scalloped between them, the underside darker. */
-function jellyBell(): THREE.BufferGeometry {
-  const g = mergePainted([bellLathe(JELLY_BELL_OUTER, 1), bellLathe(JELLY_BELL_UNDER, 0.62)])
-  const p = g.attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i)
-    const z = p.getZ(i)
-    const rib = Math.cos(JELLY_RIBS * Math.atan2(z, x))
-    const margin = 1 - THREE.MathUtils.smoothstep(p.getY(i), -0.25, 0.7)
-    p.setXYZ(i, x * (1 + 0.05 * rib), p.getY(i) - 0.1 * margin * (1 - rib), z * (1 + 0.05 * rib))
-  }
-  g.computeVertexNormals()
-  return recolor(g, (x, _y, z, c) => {
-    if (c.g > 0.9) c.setScalar(0.76 + 0.12 * (1 + Math.cos(JELLY_RIBS * Math.atan2(z, x))))
-  })
-}
-
-/** A tentacle hanging from under the margin, kinked a little so it never reads as a stick. */
-function jellyTentacle(a: number): THREE.BufferGeometry {
-  const tube = new THREE.CylinderGeometry(0.14, 0.05, JELLY_TENTACLE_LENGTH, 3, 5, true)
-  const curled = bent(tube.translate(0, -JELLY_TENTACLE_LENGTH / 2, 0), (h) => [0.25 * Math.sin(h * 1.4 + a), 0])
-  return painted(curled, '#fff', [Math.cos(a) * 2.5, JELLY_MARGIN_Y + 0.2, Math.sin(a) * 2.5], [0, -a, 0])
-}
-
-/** A frilled oral arm, a wavy ribbon down from the mouth. */
-function jellyOralArm(a: number): THREE.BufferGeometry {
-  const ribbon = bent(new THREE.PlaneGeometry(0.5, 4, 1, 4).translate(0, -2, 0), (h) => [0.15 * Math.sin(h * 1.7), 0.4 * Math.sin(h * 2.4)])
-  return painted(ribbon, '#fff', [Math.cos(a) * 0.35, 1.1, Math.sin(a) * 0.35], [0, a, 0])
-}
+  painted(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 24), new THREE.Color(0, shade, 0))
 
 /**
- * The glowing core, the ribbed bell, four oral arms and six tentacles as one geometry and one single-pass material: one
- * draw call a jellyfish (#937: level3's lines float a dozen or more in view at once). The core comes first, so it draws
- * under the bell; it is painted black and the material lights it itself, opaque (`JELLY_CORE_APPLY`).
+ * A strand hanging from `top` at `r` out along the angle `a`: a ribbon folded onto its own centreline, which the vertex
+ * shader opens toward the camera, so it is a soft round thread from every side. Its paint is (side 0–1, half, width).
+ */
+function jellyStrand(a: number, r: number, top: number, length: number, width: number): THREE.BufferGeometry {
+  const ribbon = recolor(painted(new THREE.PlaneGeometry(1, length, 1, 8), 0), (x, y, _z, c) => {
+    const down = 0.5 - y / length
+    c.setRGB(x + 0.5, 0.5, width * Math.min(0.15 + 6 * down, 1.05 - down))
+  })
+  return bent(ribbon.scale(0, 1, 1), (h) => [r + 0.27 * Math.sin(h * 1.5 + a), 0]).translate(0, top - length / 2, 0).rotateY(-a)
+}
+
+/** The lamp: a square in the middle of the bell that the vertex shader turns to the camera. Its paint is (across, up, size). */
+const jellyLamp = () =>
+  recolor(painted(new THREE.PlaneGeometry(1, 1), 0), (x, y, _z, c) => c.setRGB(x + 0.5, y + 0.5, 4.8)).scale(0, 0, 0).translate(0, 1.3, 0)
+
+/**
+ * The bell, four oral arms, six tentacles and the lamp as one geometry and one single-pass material: one draw call a
+ * jellyfish (#937: level3's lines float a dozen or more in view at once). The strands and the lamp blend over the bell.
  */
 export const JELLY_GEO = mergePainted([
-  paintedAt(new THREE.SphereGeometry(1, 6, 4), 0, pose([0, 1.2, 0], [0, 0, 0], [1.25, 0.8, 1.25])),
-  jellyBell(),
-  ...Array.from({ length: 4 }, (_, i) => jellyOralArm((i / 4) * Math.PI * 2 + Math.PI / 4)),
-  ...Array.from({ length: JELLY_TENTACLES }, (_, i) => jellyTentacle((i / JELLY_TENTACLES) * Math.PI * 2)),
+  bellLathe([[0, 1.1], [2.2, 0.35], [3.05, -0.35]], 0.6),
+  bellLathe([[0, 3], [0.95, 2.87], [1.8, 2.5], [2.5, 1.85], [2.95, 0.9], [3.05, -0.35]], 1),
+  jellyLamp(),
+  ...[1, 3, 5, 7].map((i) => jellyStrand(i * Math.PI / 4, 0.5, 0.6, 3.6, 0.9)),
+  ...[0, 1, 2, 3, 4, 5].map((i) => jellyStrand(i * Math.PI / 3, 2.5, -0.1, 5.5, 0.32)),
 ])
 
 /** The jellies' swim clock (game seconds), set by every live `Jellyfish` each frame: one value for all of them. */
@@ -149,77 +129,65 @@ export const JELLY_SWIM = { value: 0 }
 
 const JELLY_SWIM_PARS = /* glsl */ `
 uniform float uJellySwim;
-varying float vJellyDrop;
+varying vec4 vJelly;
 `
 
 // The bell pulses (its margin squeezes in, the crown lifts), and each jelly keeps its own phase from where it floats.
 // Below the margin the squeeze arrives later the further down it goes and a wave runs down to the tips: the tentacles lag.
+// A strand and the lamp open toward the eye, drawn in toward it past the bell's near side at the same size on screen.
 const JELLY_SWIM_MOVE = /* glsl */ `
 {
-  float ph = uJellySwim * 2.4 + modelMatrix[3].x * 0.13 + modelMatrix[3].z * 0.17;
-  float drop = clamp((${JELLY_MARGIN_Y.toFixed(1)} - transformed.y) / ${JELLY_TENTACLE_LENGTH.toFixed(1)}, 0.0, 1.0);
-  vJellyDrop = drop;
-  if (drop == 0.0) {
-    float rim = clamp(1.0 - transformed.y / 3.0, 0.0, 1.0);
-    transformed.xz *= 1.0 - 0.1 * sin(ph) * rim;
-    transformed.y += 0.15 * sin(ph) * (1.0 - rim);
-  } else {
-    float lag = sin(ph - drop * 2.6);
-    float a = atan(transformed.z, transformed.x);
-    float sway = 0.7 * drop * drop;
-    transformed.xz *= 1.0 - 0.1 * lag;
-    transformed.x += sin(ph * 0.7 - drop * 5.0 + a) * sway;
-    transformed.z += cos(ph * 0.6 - drop * 4.0 + a) * sway;
-    transformed.y += 0.35 * drop * lag;
+  float ph = uJellySwim * 2.4 + modelMatrix[3].x * 0.13;
+  float drop = clamp((-0.5 - transformed.y) / 5.5, 0.0, 1.0);
+  vJelly = vec4(position, drop);
+  float rim = clamp(1.0 - transformed.y / 3.0, 0.0, 1.0);
+  float lag = sin(ph - drop * 2.6);
+  transformed.xz *= 1.0 - 0.1 * lag * rim;
+  transformed.xz += sin(ph * 0.7 - drop * 5.0 + position.xz) * 0.7 * drop * drop;
+  transformed.y += lag * (0.15 - 0.15 * rim + 0.35 * drop);
+  if (color.b > 0.0) {
+    vec3 eye = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz - transformed;
+    vec3 across = normalize(vec3(eye.z, 0.0, -eye.x));
+    float near = min(0.8, (3.8 - 0.1 * color.b) / length(eye));
+    transformed += (across * (color.r - 0.5) + normalize(cross(eye, across)) * (color.g - 0.5)) * color.b * (1.0 - near) + eye * near;
   }
 }
 `
 
-const JELLY_CORE_PARS = 'varying float vJellyDrop;'
-// The core lights itself (black paint marks it); the tentacles and arms read paler than the bell.
-const JELLY_CORE_APPLY = /* glsl */ `{
-  float core = step(vColor.g, 0.5);
-  diffuseColor = mix(diffuseColor, vec4(diffuse, 1.0), core);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.35 * step(0.001, vJellyDrop));
-  totalEmissiveRadiance += diffuse * 1.5 * core;
+// A lamp in its own colour (#2514): the paint tells the parts apart, `emissive` is the charge (0-1) in the lamp's colour.
+// The scene's light only tints the bell, so it never washes out: a charge adds the lamp's glow, spreading through the bell.
+const JELLY_GLOW_APPLY = /* glsl */ `{
+  float charge = emissive.r;
+  vec3 deep = diffuse * diffuse;
+  diffuseColor.rgb = deep * 0.35;
+  if (vColor.b < 0.001) {
+    float face = dot(normal, normalize(vViewPosition));
+    float fold = 0.5 + 0.5 * cos(8.0 * atan(vJelly.z, vJelly.x));
+    fold *= fold * min(1.0, 0.5 * length(vJelly.xz));
+    totalEmissiveRadiance = mix(deep, diffuse, fold) * vColor.g * (0.35 + 0.45 * charge) + emissive * 0.3 * charge * fold;
+    diffuseColor.a = opacity * (1.0 - 0.5 * face * (1.0 - fold)) * smoothstep(-0.15, 0.1, vJelly.y + 0.2 * fold);
+  } else {
+    normal = normalize(vViewPosition);
+    totalEmissiveRadiance = diffuse * (0.55 + 0.45 * charge * (1.0 - vJelly.w));
+    diffuseColor.a = vColor.r * (1.0 - vColor.r) * (3.2 - 2.4 * vJelly.w);
+    if (vColor.b > 2.0) {
+      float r = 2.0 * length(vColor.rg - 0.5) - 0.05 * charge * sin(uJellySwim * 9.0);
+      float heart = exp(-r * r * (20.0 - 17.5 * charge)) * smoothstep(1.0, 0.7, r);
+      totalEmissiveRadiance = mix(diffuse, vec3(1.0, 0.62, 0.25), charge * heart) * (0.8 + 0.6 * charge * heart);
+      diffuseColor.a = heart;
+    }
+  }
+  if (diffuseColor.a < 0.02) discard;
 }`
 
-function withJellySwim<T extends THREE.Material>(material: T): T {
-  const base = material.onBeforeCompile
-  const baseKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    base.call(material, shader, renderer)
-    shader.uniforms.uJellySwim = JELLY_SWIM
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${JELLY_SWIM_PARS}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${JELLY_SWIM_MOVE}`)
-  }
-  material.customProgramCacheKey = () => `${baseKey}-jelly-swim`
-  return material
-}
-
-/** Charge the Jelly (#1374): each charge glows the whole jelly a step brighter cyan-white and makes it less see-through. */
-const JELLY_CHARGE_GLOW = '#bff8ff'
-const JELLY_CHARGE_LOOK = [
-  { glow: 0, opacity: 0.55 },
-  { glow: 0.45, opacity: 0.68 },
-  { glow: 1, opacity: 0.8 },
-] as const
-
-function jellyMat(c: string, glow: number, opacity: number) {
-  return withJellySwim(withEmissivePatch(withRim(
-    new THREE.MeshPhongMaterial({
-      color: c, emissive: JELLY_CHARGE_GLOW, emissiveIntensity: glow, vertexColors: true, transparent: true, opacity,
-      flatShading: true, side: THREE.DoubleSide, forceSinglePass: true,
-    }),
-    { color: c, intensity: 0.8, power: 2 },
-  ), 'jelly-core', {}, JELLY_CORE_PARS, JELLY_CORE_APPLY))
-}
+/** Charge the Jelly (#1374): each charge lights the lamp a step further, warmer and wider. The rim keeps it apart from the sea. */
+const jellyMat = (color: string, charge: number) => patchShader(withRim(
+  new THREE.MeshPhongMaterial({ color, emissive: '#ffcf8a', emissiveIntensity: charge / 2, vertexColors: true, transparent: true, opacity: 0.8 }),
+  { color, intensity: 0.8, power: 2 },
+), 'jelly', { uJellySwim: JELLY_SWIM }, { common: JELLY_SWIM_PARS, begin_vertex: JELLY_SWIM_MOVE }, { common: JELLY_SWIM_PARS, emissivemap_fragment: JELLY_GLOW_APPLY })
 
 /** A jelly's material by its charge (0 at rest, 1 and 2 charged), then its colour: made at load, one program for all. */
-export const JELLY_CHARGE_MATS = JELLY_CHARGE_LOOK.map(({ glow, opacity }) => JELLY_COLORS.map((c) => jellyMat(c, glow, opacity)))
-export const JELLY_MATS = JELLY_CHARGE_MATS[0]
-export const JELLY_COLOR_COUNT = JELLY_COLORS.length
+export const JELLY_CHARGE_MATS = [0, 1, 2].map((charge) => JELLY_COLORS.map((c) => jellyMat(c, charge)))
 
 // ── Flying fish: a silver dart, two fanned wing-fins (#1861) ──────
 // +z is the nose. The body is a lathe laterally pressed, counter-shaded steel back → silver flank → white belly.

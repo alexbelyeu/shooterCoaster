@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE, divingY } from './seaDive.hot'
-import { JELLY_CHARGE_MATS, JELLY_COLOR_COUNT, JELLY_GEO, JELLY_MATS, JELLY_SWIM } from './oceanEnemyAssets'
+import { JELLY_CHARGE_MATS, JELLY_GEO, JELLY_SWIM } from './oceanEnemyAssets'
 import { useSeaDive } from './useSeaDive'
 import { funnelY, inPull, spiralAt, type SpiralPoint } from '@/levels/environments/biomes/ocean/maelstrom'
 import { MAELSTROM_NOW } from '@/levels/environments/biomes/ocean/maelstromNow'
@@ -28,7 +28,7 @@ const BELL_SCALE = 7
  */
 export default function Jellyfish(props: EnemyProps) {
   const { colorIdx, wobbleOffset, riseSpeed, maxY } = useEnemyRandom(props.id, (rng) => ({
-    colorIdx: Math.floor(rng() * JELLY_COLOR_COUNT),
+    colorIdx: Math.floor(rng() * JELLY_CHARGE_MATS[0].length),
     wobbleOffset: rng() * Math.PI * 2,
     riseSpeed: 0.3 + rng() * 0.3,
     maxY: 3 + rng() * 5,
@@ -118,7 +118,7 @@ export default function Jellyfish(props: EnemyProps) {
       {...(charges ? { absorbHit, pointsAtHit, deathStyle: JELLY_CHARGED_DEATH_STYLE } : {})}
     >
       <group ref={bodyRef} scale={[BELL_SCALE, BELL_SCALE, BELL_SCALE]}>
-        <mesh ref={meshRef} geometry={JELLY_GEO} material={JELLY_MATS[colorIdx]} />
+        <mesh ref={meshRef} geometry={JELLY_GEO} material={JELLY_CHARGE_MATS[0][colorIdx]} />
       </group>
     </EnemyBase>
   )

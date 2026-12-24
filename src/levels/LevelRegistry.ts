@@ -126,6 +126,10 @@ function jellyColumn(side: number, ahead = 200, up = 24, count = 3, formationSpr
   return { ...jellyfishLine(count, formationSpread), formation: 'column', formationOrigin: { ahead, side, up } }
 }
 
+/** A pair of jellyfish between the car and the Kraken's head as he drags it under and as it climbs out (#2514): any further off, his head hides them. */
+const jellyInGrip = (side: number, up: number, formation: 'line' | 'column'): PacedWave =>
+  ({ ...jellyfishLine(2, 1.5), formation, formationOrigin: { ahead: 250, side, up, onLook: true } })
+
 /** Jellyfish and flying fish by the rails through level 3's corkscrew (#2465). */
 const ROLL_JELLIES = jellyColumn(40, 300, 10, 2, 4)
 const ROLL_FISH = { formationOrigin: { ahead: 450, side: 40, up: 0 } }
@@ -361,10 +365,10 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Something bright swims under the rails',
     order: 3,
     biome: 'ocean',
-    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4128 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5954, + tricks = 6514
+    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4320 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 6146, + tricks = 6706
     // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-    maxScore: 43 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35,
+    maxScore: 45 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -395,7 +399,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'kraken',
       bossAt: 38,
       // Two pairs over the sea, then one under it, below the rails as they climb out, where the rider looks from 47 s to 50 s.
-    }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41, 44], jellyColumn(50, 400, 10, 2, 4)], [[45], jellyColumn(50, 340, -44, 2, 1)]),
+    }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(0, 10, 'line')], [[45], jellyColumn(50, 340, -44, 2, 1)], [[48], jellyInGrip(40, 40, 'column')]),
     starThresholds: STAR_SHARES,
     environment: { hasWater: true },
     mechanics: {

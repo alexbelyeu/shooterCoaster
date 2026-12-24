@@ -8,7 +8,7 @@ function addAfter(source: string, patches: ChunkPatches): string {
   return source
 }
 
-/** Adds `uniforms` and GLSL to one of three's own materials, whose program is cached under `key`; returns the same material. */
+/** Adds `uniforms` and GLSL to one of three's own materials, after any patch it has (an enemy's rim); its program is cached under `key`. Returns the same material. */
 export function patchShader<T extends THREE.Material>(
   material: T,
   key: string,
@@ -16,7 +16,9 @@ export function patchShader<T extends THREE.Material>(
   vertex: ChunkPatches,
   fragment: ChunkPatches = {},
 ): T {
-  material.onBeforeCompile = (shader) => {
+  const base = material.onBeforeCompile
+  material.onBeforeCompile = (shader, renderer) => {
+    base.call(material, shader, renderer)
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = addAfter(shader.vertexShader, vertex)
     shader.fragmentShader = addAfter(shader.fragmentShader, fragment)
