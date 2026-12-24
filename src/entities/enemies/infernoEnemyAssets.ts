@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { flipWinding, geometryOf, mergePainted, painted, paintedAt, paintedPolygon, pose, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { flipWinding, geometryOf, mergePainted, painted, paintedAt, paintedPolygon, pose, strut, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { bent, darkUnder, grin, recolor } from './enemyPaint'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
@@ -365,10 +365,6 @@ export const DRAKE_TAIL_ROOT: Vec3 = [0, 0.1, -4.6]
 export const DRAKE_SHOULDER: Vec3 = [1.5, 1.4, 1.6]
 /** The elbow in the shoulder's frame: the hand (outer wing) pivots here. */
 export const DRAKE_ELBOW: Vec3 = [6.5, 0.6, 0.5]
-
-/** A tapered bone from `a` (radius r0) to `b` (radius r1). */
-const strut = (a: Vec3, b: Vec3, r0: number, r1: number, color: THREE.ColorRepresentation) =>
-  strand(new THREE.Vector3(...a), new THREE.Vector3(...b), r0, color, 4, r1 / r0)
 
 /** Both faces of a flat triangle. */
 const twoSided = (a: Vec3, b: Vec3, c: Vec3, color: THREE.ColorRepresentation) =>

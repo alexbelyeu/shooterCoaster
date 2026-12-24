@@ -3,7 +3,7 @@
  * dries from the lip down over `DRY_S`, then the shrine's masks behind it are live bonus targets (counted in `maxScore`).
  * Places are a bearing from the cliff's centre (`RideBuilder`'s headings) and a radius out from it. Drawn by `SluiceShrine.tsx`.
  */
-import { clamp01 } from '@/entities/bosses/bossCycle.hot'
+import { clamp01 } from '@/utils/ease'
 import { SHRINE_MASK } from '@/levels/scoring'
 import { smoothstep } from '@/utils/ease'
 import type { Vec3 } from '@/utils/vec3'

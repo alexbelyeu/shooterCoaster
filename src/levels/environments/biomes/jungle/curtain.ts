@@ -1,4 +1,4 @@
-import { clamp01 } from '@/entities/bosses/bossCycle.hot'
+import { clamp01 } from '@/utils/ease'
 import type { ArcTable } from '@/track/arcLength'
 import { CLIFF, FALLS, TEMPLE } from './config'
 

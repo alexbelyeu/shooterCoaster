@@ -17,7 +17,7 @@ import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import type { WeakPointSpec } from './bossModel'
 import { approachAngle } from './bossAim.hot'
 import { GUARDIAN_BODY } from './bossBodies'
-import { smooth } from './bossCycle.hot'
+import { clamp01, smooth } from './bossCycle.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
@@ -186,7 +186,7 @@ export default function TempleGuardian(props: BossProps) {
       const wading = fighting && (stance === 'wade' || stance === 'return')
       const place = GUARDIAN_STANCES[stance].place
       /** 0 to 1 through its lunge, and 1 while it lies there. */
-      const lunge = stance === 'dive' ? since / GUARDIAN_DIVE.lungeS : stance === 'lowered' ? 1 : 0
+      const lunge = stance === 'dive' ? clamp01(since / GUARDIAN_DIVE.lungeS) : stance === 'lowered' ? 1 : 0
       if (stance === 'lowered') laid = true
       const swapped = rearSwapped(stance, since)
       // Posed head down across the rails: from halfway through its lunge until halfway through a rear from there. Beaten there

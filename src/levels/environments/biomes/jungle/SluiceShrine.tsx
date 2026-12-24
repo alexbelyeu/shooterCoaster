@@ -1,4 +1,4 @@
-import { clamp01 } from '@/entities/bosses/bossCycle.hot'
+import { clamp01 } from '@/utils/ease'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'

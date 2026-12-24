@@ -1,9 +1,7 @@
-import { smoothstep } from '@/utils/ease'
+import { clamp01, smoothstep } from '@/utils/ease'
 /** What the ground bosses share, pure and allocation-free per frame: exposure windows, when to move on, the rider's heading. */
 
-export const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-
-export { smoothstep as smooth }
+export { clamp01, smoothstep as smooth }
 
 /** A window that opens every `period` s from `first` and stays open `openS`, easing in and out over `rampS`. */
 export interface ExposureWindow {

@@ -1,4 +1,4 @@
-import { clamp01 } from '@/entities/bosses/bossCycle.hot'
+import { clamp01 } from '@/utils/ease'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'

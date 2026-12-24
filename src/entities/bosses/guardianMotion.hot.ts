@@ -165,10 +165,10 @@ export function crumbleTilt(sinceDefeat: number): number {
 
 /**
  * It fights across the valley (#2507): out of the ground on its first bank, over the rails to its second once its chest breaks,
- * back and nearer once an eye does (which side is which depends on the screen, `GUARDIAN_BANKS`), each at the latest after a slam there (`GUARDIAN_STANCES`), so the picture turns over for a
- * slow player too. Swallowed (#1419): its eyes broken, it lunges head first across the rails (`guardianThroat.ts`), its jaw
- * dropped and its throat open, its heart in the back of it. Unbroken when the car is about to reach it, it sinks away and rears
- * up at its site for the last of the fight.
+ * back and nearer once an eye does (which side is which depends on the screen, `GUARDIAN_BANKS`), each at the latest after a
+ * slam there (`GUARDIAN_STANCES`), so the picture turns over for a slow player too. Swallowed (#1419): its eyes broken, it
+ * lunges head first across the rails (`guardianThroat.ts`), its jaw dropped and its throat open, its heart in the back of it.
+ * Unbroken when the car is about to reach it, it sinks away and rears up at its site for the last of the fight.
  */
 export type GuardianStance = 'first' | 'wade' | 'second' | 'return' | 'near' | 'dive' | 'lowered' | 'rear' | 'reared'
 export type GuardianBank = 'first' | 'second' | 'near'
