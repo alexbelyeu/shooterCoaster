@@ -1,2 +1,0 @@
-- `src/ui/hud/`: the Showstopper's how-to line hangs over its rocket (`.hud-showstopper-hint`), not in the upper middle with the wave cards and the bystander hint. `showstopperHint.ts` `watchShowstopperHint` marks it seen only once it has been up its full time or a Showstopper is fired (`showstopperHint.test.ts`).
-- `e2e/`: `showstopperHud.mjs` `showstopperHudProblems` boxes the rocket and its line against everything they share the HUD with; run by level 1's ride (desktop) and the `mobile` step. The hooks `announceWave(label)` and `showstopperHintSeen` set it up.

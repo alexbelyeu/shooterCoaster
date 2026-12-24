@@ -93,13 +93,13 @@ at 0★**, 0 shares. No public post yet (held until M4, #610).
 
 ## Known bugs and problems (ranked)
 
-_Updated by the Maintainer on 2026-12-23. Fixed since the Director's list: the flaky pacing gates (#2200, #2211), the
+_Updated by the Maintainer on 2026-12-24. Fixed since the Director's list: the flaky pacing gates (#2200, #2211), the
 bundle ceiling (#2204, #2222), level 6's empty opening (#2205) and level 9's cloud white-out (#2207)._
 
-1. **Production nightly** (#1203, `agent:prod-broken`): the 22 Dec run had three red steps, none of them a broken game.
-   `loadStall` asked a lost WebGL context for its extension again, which always failed, and the results reveal of levels 6
-   and 7 outlasted the check's 30 s at ~1 s a frame. Both are fixed in the PR that wrote this line. Level 7's screen was
-   also still at opacity 0 when the check gave up; that didn't reproduce, so look there first if it comes back.
+1. **Production nightly** (#1203, `agent:prod-broken`): the 23 Dec run's only red steps were the results screens of levels 6
+   and 7, whose reveal was still running when the check's 30 s were up. It didn't reproduce here, and the likely cause is
+   that runner's frame rate. The check now counts frames as well (`e2e/revealWait.mjs`) and its failure says how many were
+   drawn: 20 or more, and the reveal itself is stuck. The nightly runs the deployed commit's smoke, so it can stay red until a deploy has this.
 2. **Telemetry dead**: no real-player frame data, so M4's phone criterion can't be measured.
 
 ## Tech debt / architecture notes

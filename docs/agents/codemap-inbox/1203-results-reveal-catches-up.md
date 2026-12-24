@@ -1,1 +1,0 @@
-- `src/ui/`: the results reveal's stages and their times are in pure `ui/screens/resultsReveal.ts`; a timer that comes late moves to the stage the clock says is due (`stageDue`, `resultsReveal.test.ts`), so slow frames don't stretch the reveal (#1203).

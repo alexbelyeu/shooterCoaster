@@ -1,1 +1,0 @@
-- `src/core/staleBuild.ts`: `isReloadSafe` takes the store's `phase` and `ending`: no reload while the campaign's ending plays over the level select; `app/staleReload.ts` reloads as it closes (#2486).

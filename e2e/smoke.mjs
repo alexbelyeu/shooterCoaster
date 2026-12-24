@@ -114,6 +114,7 @@ import { runStep } from './runStep.mjs'
 import { loadStallCheck } from './loadStall.mjs'
 import { gotoPage } from './gotoPage.mjs'
 import { createRideDeadline } from './rideDeadline.mjs'
+import { createRevealWait } from './revealWait.mjs'
 import { firstVisitParts, firstVisitProblems, firstVisitSummary } from './firstVisit.mjs'
 
 const SECONDS = Number(arg('seconds', 10))
@@ -645,7 +646,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
       const t = window.__SC_TEST__
       t.holdLevelTime = false
       const phase = t.phase()
-      if (phase !== 'playing') return { phase, rank: null }
+      if (phase !== 'playing') return { frames: t.frames, phase, rank: null }
       // #879: the results board needs a score to show (one kill) and a medal: the world's set piece sends its word (#2463).
       let noKill = false
       let golden = null
@@ -668,7 +669,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
         t.setLeaderboards({ [lid]: [...above, ...below].map(row) }, 'AAA')
       }
       t.endLevel()
-      return { phase, rank: seeded ? above.length : null, noKill, golden }
+      return { frames: t.frames, phase, rank: seeded ? above.length : null, noKill, golden }
     },
     [id, leaderboard, online ? ONLINE_ENDPOINT : null, resultsScreen],
   )
@@ -680,31 +681,29 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   const seededRank = seeding.rank
   // App uses AnimatePresence mode="wait": the HUD fades out, the results fade in, then the reveal plays
   // (its 3.5 s of stages timed from its start, so slow frames don't add to every stage: #2054).
+  // Waited on in frames as well as seconds (`revealWait.mjs`, #1203).
   const revealFrom = Date.now()
-  const resultsShown = await page
-    .waitForFunction(
-      (reveal) => {
-        if (!reveal) return window.__SC_TEST__.phase() === 'results'
-        const el = document.querySelector('.results-screen')
-        if (!el || el.getAttribute('data-sequence') !== 'done') return false
-        for (let n = el; n; n = n.parentElement) if (Number(getComputedStyle(n).opacity) < 0.98) return false
-        return true
-      },
-      resultsScreen,
-      { timeout: 30000, polling: 250 },
-    )
-    .then(() => true, () => false)
+  const framesFrom = seeding.frames
+  const wait = createRevealWait({ frames: framesFrom, now: revealFrom })
+  let reveal
+  for (;;) {
+    reveal = await page.evaluate((resultsScreen) => {
+      const { frames, phase } = window.__SC_TEST__
+      if (!resultsScreen) return { frames, done: phase() === 'results', state: '' }
+      const el = document.querySelector('.results-screen')
+      if (!el) return { frames, done: false, state: 'no .results-screen' }
+      let opacity = 1
+      for (let n = el; n; n = n.parentElement) opacity = Math.min(opacity, Number(getComputedStyle(n).opacity))
+      const sequence = el.getAttribute('data-sequence')
+      // Which part never came, so a red run says whether the screen, its reveal or its fade-in is the slow one.
+      return { frames, done: sequence === 'done' && opacity >= 0.98, state: `sequence ${sequence}, opacity ${opacity.toFixed(2)}` }
+    }, resultsScreen)
+    if (reveal.done || wait.over(reveal.frames, Date.now())) break
+    await page.waitForTimeout(250)
+  }
+  const resultsShown = reveal.done
   const revealMs = Date.now() - revealFrom
-  // Which part never came, so a red run says whether the screen, its reveal or its fade-in is the slow one.
-  const resultsState = resultsShown
-    ? ''
-    : await page.evaluate(() => {
-        const el = document.querySelector('.results-screen')
-        if (!el) return 'no .results-screen'
-        let opacity = 1
-        for (let n = el; n; n = n.parentElement) opacity = Math.min(opacity, Number(getComputedStyle(n).opacity))
-        return `sequence ${el.getAttribute('data-sequence')}, opacity ${opacity.toFixed(2)}`
-      })
+  const revealFrames = reveal.frames - framesFrom
   if (resultsScreen && photo.result?.taken) {
     const developed = await ridePhotoDeveloped(page)
     problems.push(...developed.problems)
@@ -720,7 +719,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   problems.push(...results.problems)
   // The board is the same on every level: once is enough.
   if (resultsScreen && resultsShown && id === 'level1') problems.push(...(await entryRowProblems(page)))
-  if (results.screen && resultsShown) results.screen.revealMs = revealMs
+  if (results.screen && resultsShown) Object.assign(results.screen, { revealMs, revealFrames })
   if (seededRank !== null) {
     const entry = await leaderboardEntryProblems(page, id, seededRank, online, Math.round(end.score))
     problems.push(...entry.problems)
@@ -732,7 +731,7 @@ async function playLevel(page, id, { frenzy = false, leaderboard = false, online
   // Only meaningful when something was on screen to aim at.
   if (atStart.onScreenEnemies > 0 && afterFire.shotsFired - atStart.shotsFired === 0) problems.push('autofire never fired at on-screen enemies')
   if (end.phase !== 'results' || !resultsShown)
-    problems.push(`results screen not shown (phase "${end.phase}"${resultsState ? `, ${resultsState} after ${(revealMs / 1000).toFixed(1)} s` : ''})`)
+    problems.push(`results screen not shown (phase "${end.phase}"${resultsShown || !reveal.state ? '' : `, ${reveal.state} after ${(revealMs / 1000).toFixed(1)} s, ${revealFrames} frames`})`)
   if (nearestKilled > 0 && killEvents <= killsBefore && !killCheckSkipped) problems.push('killNearest hits did not produce an enemy:killed event')
   // Kill feedback is rotation-only (#65): the camera never leaves the track pose.
   if (shake.max > 1e-6) problems.push(`camera translated ${shake.max.toFixed(3)} units off the track pose`)
