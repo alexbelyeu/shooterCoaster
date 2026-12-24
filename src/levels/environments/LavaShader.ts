@@ -39,16 +39,10 @@ export const lavaFragmentShader = /* glsl */ `
     vec2 baseUV = uv * 2.5;
 
     // First warp layer — slow large-scale distortion
-    vec2 warp1 = vec2(
-      fbm(baseUV + vec2(0.0, t * 0.8) + vec2(1.7, 9.2)),
-      fbm(baseUV + vec2(0.0, t * 0.8) + vec2(8.3, 2.8))
-    );
+    vec2 warp1 = vec2(fbm(baseUV + vec2(0.0, t * 0.8) + vec2(1.7, 9.2)), fbm(baseUV + vec2(0.0, t * 0.8) + vec2(8.3, 2.8)));
 
     // Second warp layer — feeds back the first warp for extra turbulence
-    vec2 warp2 = vec2(
-      fbm(baseUV + warp1 * 2.0 + vec2(t * 0.3, t * 0.2) + vec2(3.1, 7.4)),
-      fbm(baseUV + warp1 * 2.0 + vec2(t * 0.2, t * 0.4) + vec2(5.8, 1.3))
-    );
+    vec2 warp2 = vec2(fbm(baseUV + warp1 * 2.0 + vec2(t * 0.3, t * 0.2) + vec2(3.1, 7.4)), fbm(baseUV + warp1 * 2.0 + vec2(t * 0.2, t * 0.4) + vec2(5.8, 1.3)));
 
     // Final warped coordinates
     vec2 warpedUV = baseUV + warp2 * 1.5;
@@ -91,17 +85,10 @@ export const lavaFragmentShader = /* glsl */ `
     heat *= 1.0 - (1.0 - smoothstep(0.0, 10.0, depth)) * 0.85;
     #endif
 
-    // --- Color ramp: smooth continuous blend ---
-    vec3 crustColor = vec3(0.08, 0.03, 0.01);  // near-black cooled rock
-    vec3 deepRed    = vec3(0.5, 0.04, 0.0);     // deep red glow
-    vec3 orange     = vec3(1.0, 0.3, 0.0);      // hot orange
-    vec3 yellow     = vec3(1.0, 0.7, 0.1);      // brightest molten spots
-
-    // Smooth continuous ramp using smoothstep transitions
-    vec3 color = crustColor;
-    color = mix(color, deepRed, smoothstep(0.0, 0.25, heat));
-    color = mix(color, orange,  smoothstep(0.2, 0.55, heat));
-    color = mix(color, yellow,  smoothstep(0.5, 0.85, heat));
+    // --- Color ramp: near-black cooled rock, deep red, hot orange, then the brightest molten yellow ---
+    vec3 color = mix(vec3(0.08, 0.03, 0.01), vec3(0.5, 0.04, 0.0), smoothstep(0.0, 0.25, heat));
+    color = mix(color, vec3(1.0, 0.3, 0.0), smoothstep(0.2, 0.55, heat));
+    color = mix(color, vec3(1.0, 0.7, 0.1), smoothstep(0.5, 0.85, heat));
 
     // --- Crust surface detail ---
     // Darken the crust plates with low-freq noise for varied plate coloring
