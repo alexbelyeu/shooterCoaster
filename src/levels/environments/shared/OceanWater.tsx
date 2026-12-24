@@ -130,7 +130,6 @@ function createWaterMaterial(atmosphere: AtmosphereConfig, seabed: THREE.Texture
   const uTime = { value: 0 }
   const material = new THREE.MeshStandardMaterial({
     roughness: 0.2,
-    metalness: 0,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
