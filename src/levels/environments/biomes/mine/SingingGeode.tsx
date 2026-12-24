@@ -86,10 +86,10 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
       glow.uHum.value = 0
       return
     }
-    // The rare canary's song (#2561) lights the crystals from where it was hit, and is over before the geode's straight.
+    // The rare canary (#2561): its light is over before the geode's straight.
     geodeSong(CANARY.sangAt < 0 ? -1 : gameTime() - CANARY.sangAt, song)
     glow.uSing.value.w = song.glow > 0 ? song.front : -1
-    glow.uSingGlow.value = song.glow
+    glow.uSingGlow.value = 3 * song.glow
     const t = rideProgress()
     const open = t >= straight.from && t < straight.to
     if (open && !s.registered) {

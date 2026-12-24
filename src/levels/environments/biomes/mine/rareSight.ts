@@ -9,18 +9,18 @@ const PALE = '#fffbd6'
 
 /** The canary from behind, head up. */
 const PLATES: readonly Plate[] = [
-  [LIT, 0, -26, 11, 17, Math.PI / 2, 3],
+  [LIT, 0, -26, 11, 17, 1.57, 3],
   [LIT, 24, 6, 22, 8, 0.35, 9],
   [LIT, -24, 6, 22, 8, -0.35, 9],
   [PALE, 0, 0, 9, 20, 0, 12],
   [LIT, 0, 20, 8, 8, 0, 12],
-  ['#ff8a1f', 0, 30, 4, 5, Math.PI / 2, 3],
+  ['#ff8a1f', 0, 30, 4, 5, 1.57, 3],
 ]
 
 /** When this run's canary sang, in game time (-1: it hasn't); `SingingGeode` lights the crystals from it. */
 export const CANARY = { sangAt: -1 }
 
-/** A canary made of light (#2561): on some rides it flies ahead of the car over the lake, and a hit sets it singing, the cavern's crystals lighting up round it. */
+/** A canary made of light (#2561) flies ahead of the car over the lake; a hit sets it singing and the cavern's crystals blazing. */
 export const rareSight: NightSight = {
   label: 'The Canary Sings!',
   seconds: 5,
