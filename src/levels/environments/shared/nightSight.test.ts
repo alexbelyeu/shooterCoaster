@@ -7,11 +7,12 @@ import { nightSight as desert } from '../biomes/desert/nightSight'
 import { nightSight as gym } from '../biomes/gym/nightSight'
 import { nightSight as ocean } from '../biomes/ocean/nightSight'
 import { nightSight as sky } from '../biomes/sky/nightSight'
+import { nightSight as themePark } from '../biomes/themePark/nightSight'
 import { hasNightRide } from '../nightPreset'
 import { WORLD_CHUNKS } from '../worlds'
 import { nightSightOut, visitShare } from './nightSight'
 
-const SIGHTS = { desert, gym, ocean, sky }
+const SIGHTS = { desert, gym, ocean, sky, themePark }
 
 describe('what comes out only after dark (#2510)', () => {
   it('comes out on a campaign Night Ride alone', () => {

@@ -38,6 +38,7 @@ import {
   shellPosition,
   strike,
 } from './ringTheBell'
+import { buildShell } from './nightSight'
 import { useDispose } from '../../shared/useDispose'
 
 const COLUMN_WIDTH = 12
@@ -77,14 +78,6 @@ function buildProps(strikerY: number, batteryY: number): THREE.BufferGeometry {
     parts.push(paintedAt(new THREE.CylinderGeometry(3.7, 3.7, 2.5, 10), '#c8102e', battery.clone().multiply(pose([x, 19, z]))))
   }
   return mergePainted(parts)
-}
-
-/** A shell: a hot white head and an orange spark trail under it, unlit so it reads against the sky. */
-function buildShell(): THREE.BufferGeometry {
-  return mergePainted([
-    painted(new THREE.IcosahedronGeometry(5, 1), '#fff2c0'),
-    painted(new THREE.ConeGeometry(3, 20, 8), '#ff9a2e', [0, -13, 0], [Math.PI, 0, 0]),
-  ])
 }
 
 const _m = new THREE.Matrix4()

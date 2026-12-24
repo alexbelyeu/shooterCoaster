@@ -41,7 +41,6 @@ import { useDispose } from '@/levels/environments/shared/useDispose'
 
 /** Age of a free slot: before any launch, so every point is hidden. */
 const IDLE_AGE = -1e4
-const TRAIL_COLOR = new THREE.Color(1, 0.8, 0.55)
 
 const vertexShader = /* glsl */ `
   #define SLOTS ${MAX_SLOTS}
@@ -51,9 +50,7 @@ const vertexShader = /* glsl */ `
   uniform vec2 uLook[SLOTS];  // spark size, twinkle
   uniform vec3 uColorA[SLOTS];
   uniform vec3 uColorB[SLOTS];
-  uniform vec3 uTrailColor;
-  uniform float uFlight;
-  uniform float uTrailS;
+  #define FLIGHT ${FLIGHT_S.toFixed(3)}
   uniform float uHalfHeightPx;
   uniform float uTime;
 
@@ -71,16 +68,16 @@ const vertexShader = /* glsl */ `
     float alpha;
     if (aMeta.y > 0.5) {
       // Rocket: head at lag 0, the trail behind it along the same ease-out path
-      float u = t / uFlight;
-      float head = 1.0 - aMeta.z / uTrailS;
+      float u = t / FLIGHT;
+      float head = 1.0 - aMeta.z / ${(TRAIL_POINTS * TRAIL_LAG_S).toFixed(3)};
       alpha = (u < 0.0 || u > 1.0) ? 0.0 : head * head;
-      float e = 1.0 - (1.0 - clamp(u, 0.0, 1.0)) * (1.0 - clamp(u, 0.0, 1.0));
-      p = mix(uOrigin[slot], uBurst[slot], e);
+      float e = 1.0 - u;
+      p = mix(uBurst[slot], uOrigin[slot], e * e);
       size = 3.0 + 2.0 * head;
-      vColor = uTrailColor * 2.0;
+      vColor = vec3(2.0, 1.6, 1.1);
     } else {
       // Spark (or a ghost of one, aMeta.z behind it): drag + gravity, mirrors sparkOffset()
-      float tb = t - uFlight;
+      float tb = t - FLIGHT;
       float life = tb / st.w;
       float k = st.y;
       p = uBurst[slot] + position * ((1.0 - exp(-k * max(tb, 0.0))) / k);
@@ -91,8 +88,8 @@ const vertexShader = /* glsl */ `
       alpha = (tb < 0.0 || life > 1.0) ? 0.0 : fade * ghost * crackle;
       float flash = 1.0 + 1.5 * (1.0 - smoothstep(0.0, 0.15, tb));
       vec3 base = aMeta.w < 0.7 ? uColorA[slot] : uColorB[slot];
-      vColor = mix(base, uColorB[slot], 0.5 * clamp(life, 0.0, 1.0)) * 1.6 * flash;
-      size = uLook[slot].x * mix(1.0, 0.6, clamp(life, 0.0, 1.0)) * (0.55 + 0.45 * ghost);
+      vColor = mix(base, uColorB[slot], 0.5 * life) * 1.6 * flash;
+      size = uLook[slot].x * mix(1.0, 0.6, life) * (0.55 + 0.45 * ghost);
     }
 
     vec4 mv = viewMatrix * vec4(p, 1.0);
@@ -152,9 +149,6 @@ function createMaterial(): THREE.ShaderMaterial {
       uLook: perSlot(() => new THREE.Vector2()),
       uColorA: perSlot(() => new THREE.Color()),
       uColorB: perSlot(() => new THREE.Color()),
-      uTrailColor: { value: TRAIL_COLOR },
-      uFlight: { value: FLIGHT_S },
-      uTrailS: { value: TRAIL_POINTS * TRAIL_LAG_S },
       uHalfHeightPx: { value: 360 },
       uTime: { value: 0 },
     },
@@ -248,7 +242,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     u.uColorA.value[slotIndex].set(a)
     u.uColorB.value[slotIndex].set(b)
 
-    burstVelocities(pattern, sim.rng, _fwd, _scratch)
+    burstVelocities(pattern, sim.rng, _right, _up, _scratch)
     const base = slotIndex * POINTS_PER_SLOT * 3
     for (let g = 0; g <= SPARK_GHOSTS; g++) pos.array.set(_scratch, base + g * SPARKS_PER_BURST * 3)
     pos.addUpdateRange(base, SPARKS_PER_BURST * (1 + SPARK_GHOSTS) * 3)
@@ -257,10 +251,8 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
   }
 
   const aim = (camera: THREE.Camera) => {
-    const e = camera.matrixWorld.elements
-    _right.set(e[0], e[1], e[2]).normalize()
-    _up.set(e[4], e[5], e[6]).normalize()
-    _fwd.set(-e[8], -e[9], -e[10]).normalize()
+    camera.matrixWorld.extractBasis(_right, _up, _fwd)
+    _fwd.negate()
   }
 
   const launch = (camera: THREE.Camera, count: number) => {
@@ -272,7 +264,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
         .addScaledVector(_up, BURST_UP + sim.rng.range(-15, 15))
         .addScaledVector(_right, side + sim.rng.range(-30, 30))
       const pad = pickPad(pads, _burst, camera.position, _fwd)
-      if (pad >= 0) _origin.set(pads[pad].x, pads[pad].y, pads[pad].z)
+      if (pad >= 0) _origin.copy(pads[pad])
       else _origin.copy(_burst).y -= FALLBACK_RISE
       arm(-r * PAIR_DELAY_S, _origin)
     }
@@ -364,10 +356,8 @@ function freeSlot(slots: Slot[]): number {
 }
 
 function clearSlots(slots: Slot[], material: THREE.ShaderMaterial): void {
-  const state = material.uniforms.uState.value as THREE.Vector4[]
-  for (let i = 0; i < slots.length; i++) {
-    slots[i].active = false
-    slots[i].age = IDLE_AGE
-    state[i].x = IDLE_AGE
-  }
+  slots.forEach((slot, i) => {
+    slot.active = false
+    material.uniforms.uState.value[i].x = slot.age = IDLE_AGE
+  })
 }

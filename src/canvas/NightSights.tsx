@@ -7,7 +7,9 @@ import { addShotLink } from '@/combat/projectiles/shotLinks.hot'
 import { blastHits } from '@/combat/showstopper'
 import { screenSpot, type ScreenSpot } from '@/combat/splash.hot'
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
+import { eventBus } from '@/core/EventBus'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { FIREWORK_SHOW_EVENT } from '@/effects/fireworkEvents'
 import { goldenTargetPosition } from '@/entities/enemies/goldenTarget'
 import { visitShare, type NightSight, type NightVisit } from '@/levels/environments/shared/nightSight'
 import { trackFrameAt } from '@/levels/environments/shared/trackClearance'
@@ -23,7 +25,7 @@ const _spot: ScreenSpot = { x: 0, y: 0, r: 0, depth: 0 }
 const _centre: ScreenSpot = { x: 0, y: 0, r: 0, depth: 0 }
 
 /** The enemies nearest a hit sight on screen take an ordinary hit each, a streak of light from it to each of them. */
-function blast(self: TargetSpec, { reach, targets }: NonNullable<NightSight['blast']>, camera: THREE.Camera) {
+function blast(self: TargetSpec, { from = 0, reach, targets }: NonNullable<NightSight['blast']>, camera: THREE.Camera, k: number) {
   if (!screenSpot(self, camera, _centre)) return
   getCollisionTargets()
     .filter((t) => !t.weakPoint && !t.hitThisFrame && blastHits(t) > 0 && screenSpot(t, camera, _spot))
@@ -33,7 +35,7 @@ function blast(self: TargetSpec, { reach, targets }: NonNullable<NightSight['bla
     })
     .filter(({ gap }) => gap <= reach)
     .sort((a, b) => a.gap - b.gap)
-    .slice(0, targets)
+    .slice(0, k < from ? 1 : targets)
     .forEach(({ target }) => {
       addShotLink(self.getPosition(), target.getPosition(), WEAPONS.blaster)
       processHit(target, false)
@@ -85,8 +87,9 @@ function Visit({ sight, visit, track, profile, geometry, material }: VisitProps)
         stage.current = 'gone'
         unregisterCollisionTarget(spec.id)
         emitBonus(at, { points: NIGHT_SIGHT.score, label: sight.label }, { sound: sight.sound, big: true })
-        getExplosionPool()?.explode(at, sight.burst)
-        if (sight.blast) blast(spec, sight.blast, camera)
+        if (sight.burst === 'firework') eventBus.emit(FIREWORK_SHOW_EVENT, at)
+        else getExplosionPool()?.explode(at, sight.burst)
+        if (sight.blast) blast(spec, sight.blast, camera, visitShare(levelTime(), visit.from, sight.seconds))
         return true
       },
     }
@@ -113,6 +116,7 @@ function Visit({ sight, visit, track, profile, geometry, material }: VisitProps)
         sight.call(target.at)
       }
     } else if (playing) {
+      if (stage.current === 'out' && sight.burst === 'firework') eventBus.emit(FIREWORK_SHOW_EVENT, target.at)
       stage.current = 'gone'
       unregisterCollisionTarget(target.spec.id)
     }

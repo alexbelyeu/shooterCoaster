@@ -21,11 +21,11 @@ export interface NightSight {
   build(): THREE.BufferGeometry
   /** Moves the mesh `k` (0..1) of the way through a visit: +x is the rider's right, +y up, +z back toward the rider, the visit's spot at 0. Allocates nothing. */
   pose(mesh: THREE.Object3D, k: number): void
-  /** A hit also takes up to `targets` enemies within `reach` half screen heights of it. */
-  blast?: { reach: number; targets: number }
+  /** A hit also takes up to `targets` enemies within `reach` half screen heights of it; before `from` (0..1) of the visit, only the nearest one. */
+  blast?: { from?: number; reach: number; targets: number }
   sound?: KillSound
-  /** What the player sees of a hit. */
-  burst: DeathStyle
+  /** What the player sees of a hit: a burst, or `'firework'`, the park's own (`effects/Fireworks.tsx`), which also goes off at the end of a visit nobody shot. */
+  burst: DeathStyle | 'firework'
   /** Its sound as a visit starts. */
   call(at: THREE.Vector3): void
 }
