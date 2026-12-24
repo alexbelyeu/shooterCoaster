@@ -1,0 +1,3 @@
+- `src/entities/enemies/`: a jellyfish's bell, tentacles and lamp are one geometry whose vertex colours are part codes, not paint (`oceanEnemyAssets.ts` `JELLY_GEO`); `JELLY_SWIM_MOVE` opens the strands and the lamp toward the camera and `JELLY_GLOW_APPLY` draws folds, margin and glow, with the charge read from `emissive` (`JELLY_CHARGE_MATS`) (#2514).
+- `src/levels/environments/`: `shared/patchShader.ts` runs after any patch the material already has, so it stacks on `withRim`.
+- `src/levels/LevelRegistry.ts`: `jellyInGrip` places level 3's fight jellies nearer than the Kraken's head, which hides anything further off while he drags the car under.

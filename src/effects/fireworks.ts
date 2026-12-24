@@ -93,35 +93,26 @@ export function sparkOffset(v: Vec3, spec: Pick<PatternSpec, 'drag' | 'gravity'>
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5))
 
-/** `SPARKS_PER_BURST` spark velocities into `out` at `offset`: a Fibonacci sphere, or for `ring` a circle around `normal` (the view direction, so it faces the rider). */
+/** `SPARKS_PER_BURST` spark velocities into `out`: a Fibonacci sphere, or for `ring` a circle in the plane of `right` and `up` (the camera's, unit and square to each other, so it faces the rider). */
 export function burstVelocities(
   pattern: BurstPattern,
   rng: () => number,
-  normal: Vec3,
+  right: Vec3,
+  up: Vec3,
   out: Float32Array,
-  offset = 0,
 ): Float32Array {
   const spec = PATTERNS[pattern]
   const n = SPARKS_PER_BURST
   if (pattern === 'ring') {
-    const nl = Math.hypot(normal.x, normal.y, normal.z) || 1
-    const nx = normal.x / nl, ny = normal.y / nl, nz = normal.z / nl
-    // (a, b) span the plane: a = up × n, with x for up when n is nearly vertical.
-    const ux = Math.abs(ny) > 0.9 ? 1 : 0
-    const uy = Math.abs(ny) > 0.9 ? 0 : 1
-    let ax = uy * nz, ay = -ux * nz, az = ux * ny - uy * nx
-    const al = Math.hypot(ax, ay, az)
-    ax /= al; ay /= al; az /= al
-    const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax
     const twist = rng() * Math.PI * 2
     for (let i = 0; i < n; i++) {
       const th = twist + (i / n) * Math.PI * 2
       const sp = spec.speed * (1 + (rng() * 2 - 1) * spec.spread)
       const c = Math.cos(th) * sp, s = Math.sin(th) * sp
-      const j = offset + i * 3
-      out[j] = ax * c + bx * s
-      out[j + 1] = ay * c + by * s
-      out[j + 2] = az * c + bz * s
+      const j = i * 3
+      out[j] = right.x * c + up.x * s
+      out[j + 1] = right.y * c + up.y * s
+      out[j + 2] = right.z * c + up.z * s
     }
     return out
   }
@@ -131,7 +122,7 @@ export function burstVelocities(
     const r = Math.sqrt(1 - y * y)
     const th = twist + i * GOLDEN_ANGLE
     const sp = spec.speed * (1 + (rng() * 2 - 1) * spec.spread)
-    const j = offset + i * 3
+    const j = i * 3
     out[j] = Math.cos(th) * r * sp
     out[j + 1] = y * sp
     out[j + 2] = Math.sin(th) * r * sp

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { ScreenShakeLevel } from '@/combat/screenShake.hot'
 import type { AimAssistStrength } from '@/combat/aimAssist'
+import type { GunFinish } from '@/combat/gunFinish'
 import { qualityFromQuery, type GraphicsQuality } from '@/canvas/graphicsQuality'
 
 interface SettingsState {
@@ -29,6 +30,8 @@ interface SettingsState {
   largeCrosshair: boolean
   /** Steady horizon (#1823): no FOV kick, roll or shake, and inversions ridden upright (`track/comfortView.hot.ts`). */
   reducedCameraMotion: boolean
+  /** The gun finish picked at the prize booth (`combat/gunFinish.ts`, #2560). */
+  gunFinish: GunFinish['id']
   setMusicVolume: (v: number) => void
   setSfxVolume: (v: number) => void
   setShowFPS: (v: boolean) => void
@@ -42,6 +45,7 @@ interface SettingsState {
   setAimAssist: (v: AimAssistStrength) => void
   setLargeCrosshair: (v: boolean) => void
   setReducedCameraMotion: (v: boolean) => void
+  setGunFinish: (v: GunFinish['id']) => void
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -61,6 +65,7 @@ export const useSettingsStore = create<SettingsState>()(
       aimAssist: 'normal',
       largeCrosshair: false,
       reducedCameraMotion: false,
+      gunFinish: 'house',
       setMusicVolume: (v) => set({ musicVolume: v }),
       setSfxVolume: (v) => set({ sfxVolume: v }),
       setShowFPS: (v) => set({ showFPS: v }),
@@ -74,11 +79,12 @@ export const useSettingsStore = create<SettingsState>()(
       setAimAssist: (v) => set({ aimAssist: v }),
       setLargeCrosshair: (v) => set({ largeCrosshair: v }),
       setReducedCameraMotion: (v) => set({ reducedCameraMotion: v }),
+      setGunFinish: (v) => set({ gunFinish: v }),
     }),
     { name: 'shootercoaster-settings' },
   ),
 )
 
 // `?quality=low` (any preset) sets the quality like the settings screen does.
-const queryQuality = typeof window !== 'undefined' ? qualityFromQuery(window.location.search) : null
+const queryQuality = typeof location !== 'undefined' ? qualityFromQuery(location.search) : null
 if (queryQuality) useSettingsStore.getState().setQuality(queryQuality)

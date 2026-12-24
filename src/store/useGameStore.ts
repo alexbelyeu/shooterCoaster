@@ -22,6 +22,7 @@ import { COMBO_MILESTONE_EVENT, milestoneReached } from '@/combat/comboMilestone
 import { loadsShowstopper } from '@/combat/showstopper'
 import { comboExpired, comboMultiplier, keptAliveAt, type FrenzyStage } from '@/combat/comboTiers'
 import { eventBus } from '@/core/EventBus'
+import { useSettingsStore } from './useSettingsStore'
 import { startPhaseFor } from './startPhase'
 import { resetLoad } from '@/core/loadProgress'
 import { NO_PICKUP, applyPickup, type PickupWeaponId, type WeaponState } from '@/combat/weapons/weaponTypes'
@@ -285,6 +286,9 @@ export const houseRule = (mode: RunMode) => ('rule' in mode ? mode.rule : undefi
 /** The rule called on a campaign ride: such a run keeps a best of its own and touches nothing else of the campaign's. */
 export const calledRule = (mode: RunMode) => (mode.mode === 'campaign' ? mode.rule : undefined)
 
+/** Whether a run is a step in the campaign: its stars, medals, ghost and boards count. */
+export const countsForCampaign = (mode: RunMode) => mode.mode === 'campaign' && !mode.rule
+
 /** A best under a called rule: its key in `savedRuleScores`. */
 export const ruleKey = (levelId: string, rule: DailyRule) => `${levelId}:${rule.id}`
 
@@ -348,7 +352,7 @@ export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDa
 
 /** What the current run did that medals read (#879); null on a daily or under a called rule, neither a step in the campaign. */
 export function medalRun(s: GameState): MedalRun | null {
-  if (s.runMode.mode !== 'campaign' || s.runMode.rule) return null
+  if (!countsForCampaign(s.runMode)) return null
   return {
     shotsFired: s.shotsFired,
     hits: s.hits,
@@ -370,6 +374,12 @@ export function medalRun(s: GameState): MedalRun | null {
  */
 export function targetsHit(s: Pick<GameState, 'enemiesHit'>): number {
   return s.enemiesHit
+}
+
+/** The level PLAY starts: the one level select focuses first (#329). */
+export function nextRunLevel({ savedScores, isLevelUnlocked, lastLevel }: Pick<GameState, 'savedScores' | 'isLevelUnlocked' | 'lastLevel'>): string {
+  const cards = buildLevelCards(getAllLevels(), savedScores, isLevelUnlocked, {})
+  return cards[nextLevelIndex(cards, lastLevel)].id
 }
 
 export const useGameStore = create<GameState>()(
@@ -457,9 +467,7 @@ export const useGameStore = create<GameState>()(
         startRun(currentLevel, { seed: runMode.mode === 'daily' ? runSeed : undefined, mode: runMode, replay: true, from, variant: runVariant })
       },
       startNextRun: (from) => {
-        const { savedScores, isLevelUnlocked, lastLevel, startRun } = get()
-        const cards = buildLevelCards(getAllLevels(), savedScores, isLevelUnlocked, {})
-        startRun(cards[nextLevelIndex(cards, lastLevel)].id, { from })
+        get().startRun(nextRunLevel(get()), { from })
       },
       endRun: (endedAt) => {
         const s = get()
@@ -589,6 +597,7 @@ export const useGameStore = create<GameState>()(
         }),
       clearLocalData: () => {
         clearGhosts()
+        useSettingsStore.getState().setGunFinish('house')
         set({
           savedScores: {},
           savedMedals: {},
@@ -621,8 +630,8 @@ export const useGameStore = create<GameState>()(
         const { runMode, savedRuleScores, saveDailyScore, saveScore } = get()
         const rule = calledRule(runMode)
         if (rule) {
-          const level = ruleKey(entry.level, rule)
-          if (entry.score > (savedRuleScores[level]?.score ?? -1)) set({ savedRuleScores: { ...savedRuleScores, [level]: { ...entry, level } } })
+          const key = ruleKey(entry.level, rule)
+          if (entry.score > (savedRuleScores[key]?.score ?? -1)) set({ savedRuleScores: { ...savedRuleScores, [key]: entry } })
         } else if (runMode.mode === 'daily') saveDailyScore(entry, runMode.dateKey)
         else if (runMode.mode === 'campaign') saveScore(entry)
       },

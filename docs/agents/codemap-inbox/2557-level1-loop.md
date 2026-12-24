@@ -1,0 +1,2 @@
+- `src/track/`: `loopBalloons.ts` hangs a `loop: 'up' | 'down' | 'out'` wave (`EnemyWave.loop`, #2557) round one leg of the next vertical loop: `loopSpan` finds the loop from the arc table's ups, `placeInLoop` places `tubeSlots` either side of the rails, the way out's running on into the bend after it.
+- `src/levels/environments/`: level 1's vertical loop (27–32 s, `biomes/themePark/parkTrack.ts` `LOOP`) rides a `carry` zone; `parkTrack.test.ts` pins its seconds, its clearances (ground, rides, big tops, other passes) and its balloons' distance from the rider.

@@ -30,7 +30,7 @@ export const DAILY_RULES: readonly DailyRule[] = [
   { id: 'rapid', line: 'the Rapid gun all the way', gun: 'rapid' },
   { id: 'piercing', line: 'the Piercing gun all the way', gun: 'piercing' },
   {
-    id: 'night', line: 'today we ride by night', variant: 'night',
+    id: 'night', line: 'the whole ride by night', variant: 'night',
     levels: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level8', 'level9'],
   },
 ]

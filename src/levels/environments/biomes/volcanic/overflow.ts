@@ -21,6 +21,9 @@ export const OVERFLOW = {
   sparkReach: 20,
 } as const
 
+/** Multiplies the lake's light and the rock's under it: the Magma Titan's (`LAKE_HEAT`, #2511), 1 without him. */
+export const LAKE_GAIN = { value: 1 }
+
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1)
 
 /** The lava's level at level second `t`: easing out (fast from the river beds, slowing as it spreads over the plain). */

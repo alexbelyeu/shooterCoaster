@@ -85,14 +85,14 @@ const krakenPads: WeakPointSpec[] = Array.from({ length: KRAKEN_TENTACLE.count }
 
 /**
  * The pads first (each shut while its arm slams, `padShut`, #1059), then the eye. Hp for a fight of 12 s or more at the pacing
- * step's `PLAYER_HITS_PER_SECOND`, and an eye that falls before it leaves the view at ~54 s (#2442). Its fall ends the run (#2073): waiting for the last sea creatures left the run ending 4 s
+ * step's `PLAYER_HITS_PER_SECOND`, and an eye that falls before it leaves the view, ~54 s and ~51 s on a phone (#2442), with the jellies in his grip taking a share of the shots (#2514). Its fall ends the run (#2073): waiting for the last sea creatures left the run ending 4 s
  * after it, over level3's `afterBossSecondsMax`.
  */
 export const KRAKEN: BossSpec = {
   name: 'The Kraken',
   tell: { seconds: 2, label: 'The Kraken Rises!' },
   reward: 400,
-  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: ON_ITS_PART, hp: 10, score: 0, phase: 1 }],
+  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: ON_ITS_PART, hp: 5, score: 0, phase: 1 }],
   endsRun: true,
 }
 
@@ -148,12 +148,12 @@ export const YETI: BossSpec = {
 
 const titanVent = (id: string, side: 1 | -1): WeakPointSpec => {
   const [x, y, z] = TITAN_BODY.vent
-  return { id, radius: 105, offset: [side * x, y, z], hp: 5, score: 60, phase: 0 }
+  return { id, radius: 105, offset: [side * x, y, z], hp: 4, score: 60, phase: 0 }
 }
 
 /**
  * The vents and the heart first, then the crown: the heart open only on the beat and the vents shut while it is (`titanShut`,
- * #1059); the vents outlast the first beat, so something is open from the first beat on, and the heart goes in one window.
+ * #1059); one vent outlasts the first beat, so something is open from the first beat on; the plunge between beats (#2511) costs a player at 2 hits a second about the hits a fifth hit on each vent would.
  * Then the surge (#1389, `titanSurge.hot.ts`): it rides a wall of lava after the backwards car with the crown always open,
  * and the run ends on its fall. The crown's hp holds the fight to about 13 s at the pacing step's
  * `PLAYER_HITS_PER_SECOND` (the ride review wants 12 or more) with some hits spent on his embers (#2423), so it falls at ~53 s, before the backwards stretch ends, and

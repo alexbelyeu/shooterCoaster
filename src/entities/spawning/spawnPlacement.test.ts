@@ -26,6 +26,7 @@ import {
   type ChoreographedFormation, type RideAhead,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
+import { REPAIR_CREW } from '@/entities/enemies/botRepair.hot'
 import { narrowView } from './narrowView'
 import {
   ENEMY_PLACEMENT, SWARM_SPACING, WALL_START_SPREAD, WATER_DEPTH, WATER_Y, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint,
@@ -358,10 +359,11 @@ describe.each(groundWorlds.map((w) => [w.level.id, w] as const))('%s ground trac
     const aheads = tracksideSlots(wave.count, 'ground', createRng(1337))
       .map((s) => tracksideAhead(table, 'ground', s, ride))
       .sort((a, b) => a - b)
-    const end = band.aheadMin + Math.min(ride.window, 0.75 * table.length - band.aheadMin)
-    const step = (Math.max(end, band.aheadMax) - band.aheadMin) / wave.count
-    expect(aheads[0]).toBeGreaterThanOrEqual(band.aheadMin)
-    expect(aheads[0]).toBeLessThanOrEqual(band.aheadMin + step)
+    const start = ride.within?.[0] ?? band.aheadMin
+    const end = ride.within?.[1] ?? band.aheadMin + Math.min(ride.window, 0.75 * table.length - band.aheadMin)
+    const step = (ride.within ? end - start : Math.max(end, band.aheadMax) - start) / wave.count
+    expect(aheads[0]).toBeGreaterThanOrEqual(start)
+    expect(aheads[0]).toBeLessThanOrEqual(start + step)
     expect(aheads[aheads.length - 1]).toBeGreaterThanOrEqual(end - step)
     expect(aheads[aheads.length - 1]).toBeLessThanOrEqual(0.75 * table.length)
     for (let i = 1; i < aheads.length; i++) expect(aheads[i] - aheads[i - 1]).toBeLessThanOrEqual(2 * step)
@@ -403,8 +405,8 @@ describe.each(tracksideWorlds.map((w) => [w.level.id, w] as const))('%s tracksid
         } else {
           const anchor = indexAhead(table, riderIndex, tracksideAhead(table, surface, slots[i], ride))
           const arc = (table.s[anchor] - table.s[riderIndex] + table.length) % table.length
-          expect(arc).toBeGreaterThan(band.aheadMin - 10)
-          expect(arc).toBeLessThan(Math.max(band.aheadMax, band.aheadMin + ride.window) + 10)
+          expect(arc).toBeGreaterThan((ride.within?.[0] ?? band.aheadMin) - 10)
+          expect(arc).toBeLessThan((ride.within?.[1] ?? Math.max(band.aheadMax, band.aheadMin + ride.window)) + 10)
           const lateral = Math.hypot(p.x - table.x[anchor], p.z - table.z[anchor])
           if (lateral > band.sideMax + 1) {
             // A blind approach's spot, out along its look (#494): never inside an interior, off every rail, and off every
@@ -1121,6 +1123,46 @@ describe('level7 hover drones keep out of the towers (#323)', () => {
     }
     expect(open / all).toBeGreaterThan(0.5)
   })
+
+  /** Height over its foot of a bot's face. */
+  const BOT_FACE = 25
+
+  it.each([['960x540', undefined], ['390x844', narrowView(390 / 844)]] as const)('the street bots seldom stand behind a tower in the frame, and none on top of another, at %s (#2525)', (_size, narrow) => {
+    let closest = Infinity
+    let hiddenLooks = 0
+    const clearGround = BIOMES.city.clearGround!(groundFn, table)
+    for (const wave of level.enemies.filter(besideTrack)) {
+      const riderIndex = indexAhead(table, 0, riddenTo(wave.spawnDelay ?? 0))
+      const ride = rideFor(wave)
+      const placed = placeTracksideWave({
+        table, riderIndex, camera: trackPoint(table, riderIndex), type: wave.type, groundFn, ride, clearGround, narrow,
+        slots: tracksideSlots(wave.count, 'ground', createRng(1337), wave.formationSpread),
+      })
+      const looks = [1, 2, 3, 4, 5, 6].map((t) => riderFrame(table, indexAhead(table, riderIndex, ride.riddenAfter!(t)), ride.trackScale))
+      hiddenLooks += placed.flatMap((p) => looks.filter((l) => inRiderFrame(l, p, 1500) && clearAir.hides!(l.eye, { ...p, y: p.y + BOT_FACE }))).length
+      placed.forEach((p, i) => placed.slice(0, i).forEach((o) => void (closest = Math.min(closest, Math.hypot(p.x - o.x, p.z - o.z)))))
+    }
+    expect(hiddenLooks).toBeLessThan(13)
+    expect(closest).toBeGreaterThan(50)
+  })
+
+  it.each([['960x540', undefined], ['390x844', narrowView(390 / 844)]] as const)('a repair drone hovers in the rider\'s sight, by at least two bots the rider sees, at %s (#2525)', (_size, narrow) => {
+    const clearGround = BIOMES.city.clearGround!(groundFn, table)
+    const waves = level.enemies.filter((w) => w.repairCrew)
+    expect(waves).toHaveLength(2)
+    for (const wave of waves) {
+      const riderIndex = indexAhead(table, 0, riddenTo(wave.spawnDelay ?? 0))
+      const ride = rideFor(wave)
+      const slots = tracksideSlots(wave.count + 1, 'ground', createRng(1337), wave.formationSpread).map((s, i) => ({ ...s, crew: i === wave.count }))
+      const bots = placeTracksideWave({ table, riderIndex, camera: trackPoint(table, riderIndex), type: wave.type, groundFn, ride, clearGround, narrow, slots })
+      const [drone] = bots.splice(-1)
+      const looks = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((t) => riderFrame(table, indexAhead(table, riderIndex, ride.riddenAfter!(t)), ride.trackScale))
+      const seen = (p: Vec3, up: number) => looks.filter((l) => inRiderFrame(l, p, 1500) && !clearAir.hides!(l.eye, { ...p, y: p.y + up })).length
+      expect(seen(drone, REPAIR_CREW.hover), wave.waveLabel).toBeGreaterThanOrEqual(3)
+      const mendable = bots.filter((b) => Math.hypot(b.x - drone.x, b.z - drone.z) < REPAIR_CREW.reach && seen(b, BOT_FACE) >= 3)
+      expect(mendable.length, wave.waveLabel).toBeGreaterThanOrEqual(2)
+    }
+  })
 })
 
 describe('rideAheadOfWaves and tunnel waves (#1369)', () => {
@@ -1129,7 +1171,7 @@ describe('rideAheadOfWaves and tunnel waves (#1369)', () => {
   const speeds = rideModel(level.track, table)
   const { trackScale } = getTrackDimensions(level.track)
   const rides = rideAheadOfWaves(table, speeds, level.enemies, level.boss?.at, trackScale)
-  const spread = level.enemies.filter((w) => !w.tunnel)
+  const spread = level.enemies.filter((w) => !w.tunnel && !w.loop)
   const withoutTunnel = rideAheadOfWaves(table, speeds, spread, level.boss?.at, trackScale)
 
   it('level 1 has a tunnel wave, and it takes no window', () => {
@@ -1140,7 +1182,7 @@ describe('rideAheadOfWaves and tunnel waves (#1369)', () => {
 
   it('leaves every other wave the window it has without the tunnel wave (the 13 s wave spreads over 13 to 15 s)', () => {
     const seconds = (rs: typeof rides, waves: readonly EnemyWave[]) => waves.map((w) => rs[waves.indexOf(w)].seconds)
-    expect(seconds(rides, level.enemies).filter((_, i) => !level.enemies[i].tunnel)).toEqual(seconds(withoutTunnel, spread))
+    expect(seconds(rides, level.enemies).filter((_, i) => !level.enemies[i].tunnel && !level.enemies[i].loop)).toEqual(seconds(withoutTunnel, spread))
     const at13 = spread.findIndex((w) => w.spawnDelay === 13)
     expect(withoutTunnel[at13].seconds).toBe(2)
   })

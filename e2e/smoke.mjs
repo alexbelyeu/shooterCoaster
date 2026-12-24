@@ -123,7 +123,7 @@ import { PACING_STEP, pacingCheck } from './steps/pacing.mjs'
 import { bossCheck } from './steps/boss.mjs'
 import { bossRushCheck, calledRuleCheck, dailyCheck, endingCheck, grandTourCheck, modeOpensCheck } from './steps/modes.mjs'
 import { levelSelectCheck, qualityCheck, settingsCheck } from './steps/menus.mjs'
-import { captureTitleScene, firstVisitCheck, fontProblems, landingPathCheck, lapTimer, posterHandoff, posterWithoutJs, titleBudget, titleFlyBy, titlePlayCheck } from './steps/loading.mjs'
+import { captureTitleScene, firstVisitCheck, fontProblems, landingPathCheck, lapTimer, posterHandoff, posterWithoutJs, programsCheck, titleBudget, titleFlyBy, titlePlayCheck } from './steps/loading.mjs'
 import { AUDIO_CHECK, audioCheck } from './steps/audio.mjs'
 import { MOBILE_LEVEL, runMobile } from './steps/phone.mjs'
 
@@ -231,6 +231,7 @@ async function run() {
   }
   await t.ctx.close()
 
+  if (has('programs')) await step(() => programsCheck(browser, base), 'programs')
   if (has('firstVisit')) await step(() => firstVisitCheck(browser, base, 'firstVisit', 'desktop'), 'firstVisit')
 
   // 1a. Campaign landing path; not for portal builds (--base), which portals serve at their own path.
@@ -539,6 +540,8 @@ async function run() {
       : r.id === 'title'
       ? (r.title ? ` 6 s later: turned ${r.title.turnedDeg.toFixed(1)} deg, moved ${r.title.moved.toFixed(0)}; hint "${r.title.hint}"; attract ${r.title.attract ? `bars ${r.title.attract.bars.join(' / ')}` : 'none'}; key -> ${r.title.opened ? 'levelSelect' : 'stuck'}` : '') +
         ` draws=${r.drawCalls} scene objs=${r.scene?.objects} tris=${r.scene?.triangles}; poster: ${r.posterShots} load shots, off by ${JSON.stringify(r.posterOffsets ?? {})}; s: ${Object.entries(r.laps ?? {}).map(([k, v]) => `${k} ${v}`).join(', ')}`
+      : r.firstRidePrograms !== undefined
+        ? ` ${r.firstRidePrograms} shader programs linked between PLAY and the ride`
       : r.firstVisit
         ? ` ${firstVisitSummary(r.firstVisit)}`
       : r.landing

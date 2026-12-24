@@ -11,6 +11,7 @@ import { JUNGLE_ENEMY_WARMUP } from '@/entities/enemies/jungleEnemyAssets'
 import { GUARDIAN_WARMUP } from '@/entities/bosses/guardianAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { nightSight } from './nightSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/jungle'
 
@@ -21,6 +22,7 @@ import { showstopper } from '@/effects/worldDeathStyles/jungle'
 export const world: World = {
   showstopper,
   gun,
+  nightSight,
   biome: jungle,
   enemies: { toucan: Toucan, snapjaw: Snapjaw, templeSpider: TempleSpider },
   bosses: { templeGuardian: TempleGuardian },

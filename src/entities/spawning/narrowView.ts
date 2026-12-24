@@ -15,21 +15,28 @@ export interface NarrowView {
 
 /** Width / height from which a screen sees a wave as it is laid out. */
 export const NARROW_BELOW = 4 / 3
-/** The screen the waves are tuned on: a narrower one draws a wave in by as much less as it sees across, at most. */
-const TUNED_ASPECT = 16 / 9
 const SQUEEZE_STEPS = 3
 const FRAME_MARGIN = 0.9
 const SHIFTS = [0, -0.5, 0.5]
 
 const tanHalfUp = (aspect: number) => Math.tan((fovForAspect(BASE_VERTICAL_FOV, aspect) * Math.PI) / 360)
 
+/** What a screen of `aspect` sees, `FRAME_MARGIN` in from its edges. */
+function frameTans(aspect: number): Pick<NarrowView, 'tanAcross' | 'tanUp'> {
+  const tanUp = tanHalfUp(aspect) * FRAME_MARGIN
+  return { tanAcross: tanUp * aspect, tanUp }
+}
+
+/** What the 16:9 screen the waves are tuned on sees: a narrower one draws a wave in by as much less as it sees across, at most. */
+export const WIDE_TANS = frameTans(16 / 9)
+
 /** The narrow view of a screen of `aspect` (width / height); undefined for one wide enough to need none. */
 export function narrowView(aspect: number): NarrowView | undefined {
   if (!(aspect > 0) || aspect >= NARROW_BELOW) return undefined
-  const across = tanHalfUp(aspect) * aspect
-  const least = across / (tanHalfUp(TUNED_ASPECT) * TUNED_ASPECT)
+  const tans = frameTans(aspect)
+  const least = tans.tanAcross / WIDE_TANS.tanAcross
   const squeezes = Array.from({ length: SQUEEZE_STEPS + 1 }, (_, i) => 1 + ((least - 1) * i) / SQUEEZE_STEPS).flatMap((k) => [k, -k])
-  return { squeezes, shifts: SHIFTS, tanAcross: across * FRAME_MARGIN, tanUp: tanHalfUp(aspect) * FRAME_MARGIN }
+  return { squeezes, shifts: SHIFTS, ...tans }
 }
 
 /** The index of the highest score; of equals, the first. */

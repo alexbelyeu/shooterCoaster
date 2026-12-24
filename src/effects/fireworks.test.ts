@@ -19,8 +19,8 @@ import { SHELL_COUNT } from '@/levels/environments/biomes/themePark/ringTheBell'
 
 const v3 = (x: number, y: number, z: number): Vec3 => ({ x, y, z })
 
-function velocities(pattern: (typeof PATTERN_ORDER)[number], normal = v3(0, 0, -1), seed = 7) {
-  const out = burstVelocities(pattern, createRng(seed), normal, new Float32Array(SPARKS_PER_BURST * 3))
+function velocities(pattern: (typeof PATTERN_ORDER)[number], seed = 7, right = v3(1, 0, 0), up = v3(0, 1, 0)) {
+  const out = burstVelocities(pattern, createRng(seed), right, up, new Float32Array(SPARKS_PER_BURST * 3))
   const list: Vec3[] = []
   for (let i = 0; i < SPARKS_PER_BURST; i++) list.push(v3(out[i * 3], out[i * 3 + 1], out[i * 3 + 2]))
   return list
@@ -74,7 +74,7 @@ describe('burstVelocities', () => {
       expect(s).toBeLessThanOrEqual(speed * (1 + spread) + 1e-3)
     }
     expect(velocities(pattern)).toEqual(a)
-    expect(velocities(pattern, v3(0, 0, -1), 8)).not.toEqual(a)
+    expect(velocities(pattern, 8)).not.toEqual(a)
   })
 
   it('peony covers the whole sphere evenly', () => {
@@ -84,19 +84,15 @@ describe('burstVelocities', () => {
     expect(dirs.filter((v) => v.y > 0).length).toBe(SPARKS_PER_BURST / 2)
   })
 
-  it.each([v3(0, 0, -1), v3(0.6, -0.2, 0.77), v3(0, 1, 0)])('ring lies in the plane facing %o', (normal) => {
-    const nl = Math.hypot(normal.x, normal.y, normal.z)
-    for (const v of velocities('ring', normal)) {
-      const dot = (v.x * normal.x + v.y * normal.y + v.z * normal.z) / nl
-      expect(Math.abs(dot)).toBeLessThan(1e-3)
+  it.each([
+    [v3(1, 0, 0), v3(0, 1, 0)],
+    [v3(0.6, 0, 0.8), v3(0, 1, 0)],
+    [v3(0.8, 0.6, 0), v3(0, 0, 1)],
+  ])('ring lies in the plane of %o and %o', (right, up) => {
+    const normal = v3(right.y * up.z - right.z * up.y, right.z * up.x - right.x * up.z, right.x * up.y - right.y * up.x)
+    for (const v of velocities('ring', 7, right, up)) {
+      expect(Math.abs(v.x * normal.x + v.y * normal.y + v.z * normal.z)).toBeLessThan(1e-3)
     }
-  })
-
-  it('writes at the offset only', () => {
-    const out = new Float32Array(SPARKS_PER_BURST * 3 * 2)
-    burstVelocities('peony', createRng(1), v3(0, 0, -1), out, SPARKS_PER_BURST * 3)
-    expect(out.subarray(0, SPARKS_PER_BURST * 3).every((x) => x === 0)).toBe(true)
-    expect(out.subarray(SPARKS_PER_BURST * 3).some((x) => x !== 0)).toBe(true)
   })
 })
 

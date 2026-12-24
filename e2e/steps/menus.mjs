@@ -5,6 +5,27 @@ import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { NOT_LOADED, levelReady, medalsReady, startLevelReady } from './level.mjs'
 import { SPEED_SCAN } from './ride.mjs'
 
+/** #2560: at 4 stars, up from the board of `level` to the plate, the tin finish picked by keys (a gamepad sends the same), saved, and back down. */
+async function gunFinishProblems(page, level) {
+  const problems = []
+  const onPlate = () => page.evaluate(() => document.activeElement?.matches('.gun-finish-plate') ?? false)
+  for (let i = 0; i < 4 && !(await onPlate()); i++) await page.keyboard.press('ArrowUp')
+  if (!(await onPlate())) return ['gun finishes: ArrowUp from the boards never reached the plate']
+  for (const key of ['Enter', 'ArrowDown', 'ArrowRight', 'Enter']) await page.keyboard.press(key)
+  const seen = await page.evaluate(() => ({
+    picked: document.querySelector('.gun-finish[aria-checked="true"]')?.dataset.finish,
+    saved: JSON.parse(localStorage.getItem('shootercoaster-settings') ?? '{}').state?.gunFinish,
+    locked: [...document.querySelectorAll('.gun-finish:disabled')].map((b) => b.textContent.trim()).join(),
+  }))
+  if (seen.picked !== 'tin' || seen.saved !== 'tin' || seen.locked !== '8,14,20,25,30') problems.push(`gun finishes at 4 stars: ${JSON.stringify(seen)}`)
+  await page.screenshot({ path: path.join(OUT, 'levelSelect-finishes.png'), timeout: SHOT_TIMEOUT })
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('ArrowDown')
+  const back = await page.evaluate(() => ({ phase: window.__SC_TEST__.phase(), focus: document.activeElement?.dataset?.level }))
+  if (back.phase !== 'levelSelect' || back.focus !== level) problems.push(`gun finishes: Escape then ArrowDown led to ${JSON.stringify(back)}, expected the board of ${level}`)
+  return problems
+}
+
 /** Level select with saved progress (3★, 1★): cards, locks, star total, 1280x720 fit, keyboard-only start. */
 export async function levelSelectCheck(page, levels) {
   const problems = []
@@ -106,6 +127,7 @@ export async function levelSelectCheck(page, levels) {
   const target = levels[Math.min(2, levels.length - 1)].id
   problems.push(...featsProblems(await page.evaluate(shownFeats), target, 'at open'))
   if (layout.focused !== target) problems.push(`initial focus on ${layout.focused}, expected ${target}`)
+  if (expectStars === 4) problems.push(...(await gunFinishProblems(page, target)))
 
   // #1057: the bullseye stands in for the hidden pointer, so it draws over the screen.
   const pointer = await page.evaluate(() => {

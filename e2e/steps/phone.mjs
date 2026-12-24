@@ -2,7 +2,7 @@
 import { devices } from 'playwright'
 import path from 'node:path'
 import { tapCentre, waitFrames, waitVisible } from '../pageChecks.mjs'
-import { showstopperHudProblems } from '../showstopperHud.mjs'
+import { hudCallProblems, showstopperHudProblems } from '../showstopperHud.mjs'
 import { LEVEL_CHUNK_DELAY_MS, OUT, SECONDS, SEED, SHOT_TIMEOUT, has } from '../smokeConfig.mjs'
 import { NOT_LOADED, collectErrors, delayLevelChunk, getStats, levelReady, pollUntil } from './level.mjs'
 import { BULLET_SCREEN_CAP } from './play.mjs'
@@ -332,6 +332,7 @@ export async function runMobile(browser, base) {
   problems.push(...portrait.problems)
   problems.push(...(await longChainProblems(page)))
   problems.push(...(await showstopperHudProblems(page, 'phone', [[390, 844], [360, 740], [844, 390], [667, 375]])).problems)
+  problems.push(...(await hudCallProblems(page, 'phone', [[390, 844], [360, 640, true]])).problems)
   problems.push(...(await weaponAimSweepProblems(page, 'portrait 390x844')))
 
   await page.setViewportSize({ width: 844, height: 390 })

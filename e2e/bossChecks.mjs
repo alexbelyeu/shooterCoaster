@@ -43,14 +43,14 @@
  * this fraction (under the sea, the head over the rider) and steps the boss until the ram holds the eye open, `<level>-boss-ram.png`.
  */
 export const BOSS_CHECKS = [
-  { level: 'level1', minWidthFrac: 0.15, weakPoints: 8, firstPhase: 'balloon-', lastPhase: ['cell-0', 'cell-1', 'gondola'], midShot: 'boss-gondola', minOnScreen: 1, settleS: 0, midSettleS: 0, rideTo: 0.89, faceOffS: 10, killCam: true,
-    // The catch (#1888): 45.6 s, the rails' end ahead and the hook coming down, then 46.6 s, the car on the line (the tow from 0.872).
-    towShots: [{ at: 0.869, name: 'tow-approach' }, { at: 0.875, name: 'tow-caught' }],
+  { level: 'level1', minWidthFrac: 0.15, weakPoints: 8, firstPhase: 'balloon-', lastPhase: ['cell-0', 'cell-1', 'gondola'], midShot: 'boss-gondola', minOnScreen: 1, settleS: 0, midSettleS: 0, rideTo: 0.897, faceOffS: 10, killCam: true,
+    // The catch (#1888): 45.6 s, the rails' end ahead and the hook coming down, then 46.6 s, the car on the line (the tow from 0.880).
+    towShots: [{ at: 0.877, name: 'tow-approach' }, { at: 0.883, name: 'tow-caught' }],
     // The gondola ringed as the gallery's target with its hatch open (#1889), in the desktop and the portrait phone frame.
     openShot: { id: 'gondola', name: 'tow-gondola' },
-    // The hand-off (#1890): beaten mid-tow, still on the line short of the tow's end (0.9357), then set down past it, let
+    // The hand-off (#1890): beaten mid-tow, still on the line short of the tow's end (0.9396), then set down past it, let
     // go, and the crash beside the track.
-    handoff: { settleAt: 0.931, at: 0.937, name: 'tow-release' } },
+    handoff: { settleAt: 0.935, at: 0.941, name: 'tow-release' } },
   { level: 'level2', minWidthFrac: 0.15, weakPoints: 7, firstPhase: ['claw-', 'tail-'], lastPhase: ['stinger'], midShot: 'boss-stinger', minOnScreen: 4, settleS: 2, midSettleS: 4, lastRideTo: 0.886 },
   { level: 'level3', minWidthFrac: 0.15, weakPoints: 6, firstPhase: 'pad-', lastPhase: ['eye'], midShot: 'boss-head', minOnScreen: 3, settleS: 3, midSettleS: 3, rideTo: 0.56, ram: 0.622, fightSeconds: 22 },
   { level: 'level4', minWidthFrac: 0.15, weakPoints: 3, firstPhase: 'fist-', lastPhase: ['chest'], midShot: 'boss-chest', minOnScreen: 2, settleS: 4, midSettleS: 1, minProjectiles: 1, rideTo: 0.5, summonAt: 0.53 },

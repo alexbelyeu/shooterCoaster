@@ -2,7 +2,7 @@ import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useBalloonFlight } from './useBalloonFlight'
 import { useCalledBalloonPoints } from './calledBalloonPoints'
 import { BalloonBody, useBalloonSquash } from './balloonBody'
-import { BALLOON_BODY_MATS } from './SharedEnemyAssets'
+import { BALLOON_BODY_MATS } from './balloonAssets'
 
 /**
  * A party balloon (brief: docs/art/ENEMIES.md, #1342). Its colour is the spawner's (`barkerCall.ts` `balloonColour`), so

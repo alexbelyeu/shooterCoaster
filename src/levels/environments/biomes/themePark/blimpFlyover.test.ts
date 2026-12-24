@@ -65,13 +65,13 @@ describe("the Golden Blimp's distant pass (#1463)", () => {
     )
   })
 
-  it('comes on and goes out of the rider’s view, in it at 24 and 26 s on the way in and at 34 s on the way out (the snag itself is behind the rider), and is gone before the boss', () => {
+  it('comes on and goes out of the rider’s view, in it at 24 and 25.5 s on the way in and at 34.5 s on the way out (the snag itself is behind the rider), and is gone before the boss', () => {
     expect(at(FLYOVER.appearSeconds - 0.1).visible).toBe(false)
     expect(at(FLYOVER.goneSeconds).visible).toBe(false)
     expect(FLYOVER.goneSeconds).toBeLessThan(level.boss?.at ?? 0)
     expect(offHeading(FLYOVER.appearSeconds)).toBeGreaterThan(70)
     expect(offHeading(FLYOVER.goneSeconds - 0.1)).toBeGreaterThan(62)
-    for (const s of [24, 26, 34]) {
+    for (const s of [24, 25.5, 34.5]) {
       expect(at(s).visible).toBe(true)
       expect(offHeading(s)).toBeLessThan(56)
     }

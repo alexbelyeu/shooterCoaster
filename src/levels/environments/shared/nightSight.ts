@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import type { GoldenTargetSpot } from '@/types/level'
 import type { KillSound } from '@/audio/sfxDesign'
-import type { DeathStyle } from '@/effects/deathStyles'
+import { layer, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
 
 /** One coming of a Night Ride's sight: `from` level seconds, where it stands (`goldenTargetPosition`). */
 export interface NightVisit extends GoldenTargetSpot {
@@ -21,14 +21,22 @@ export interface NightSight {
   build(): THREE.BufferGeometry
   /** Moves the mesh `k` (0..1) of the way through a visit: +x is the rider's right, +y up, +z back toward the rider, the visit's spot at 0. Allocates nothing. */
   pose(mesh: THREE.Object3D, k: number): void
-  /** A hit also takes up to `targets` enemies within `reach` half screen heights of it. */
-  blast?: { reach: number; targets: number }
+  /** A hit also takes up to `targets` enemies within `reach` half screen heights of it; before `from` (0..1) of the visit, only the nearest one. */
+  blast?: { from?: number; reach: number; targets: number }
   sound?: KillSound
-  /** What the player sees of a hit. */
-  burst: DeathStyle
+  /** What the player sees of a hit, unless its `end` shows it. */
+  burst?: DeathStyle
+  /** A visit is over at `at`, shot or not. */
+  end?(at: THREE.Vector3): void
   /** Its sound as a visit starts. */
   call(at: THREE.Vector3): void
 }
+
+/** A hit sight going up in `colors`: 48 lights, moved by `more`. */
+export const nightBurst = (colors: readonly string[], sound: KillSound, more?: Partial<DeathLayer>): DeathStyle => ({
+  layers: [layer({ shape: 'mote', count: 48, colors, glow: 1.3, speed: [30, 80], drag: 1.2, size: 4, hold: 0.5, ...more })],
+  lifetime: 2.6, scale: 3, sound,
+})
 
 /** How far through its visit from `from` the sight is at level second `t`: below 0 before it, 1 and up once it is over. */
 export function visitShare(t: number, from: number, seconds: number): number {

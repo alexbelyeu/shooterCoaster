@@ -1,0 +1,2 @@
+- `src/store/`: `countsForCampaign(mode)`, beside `calledRule`, is the one test for "this run is a step in the campaign" (medals, ghost, boards). `savedRuleScores` is keyed by `ruleKey`, but each entry's `level` is the plain level id; `sanitizeSavedScores` cuts the rule off older saves.
+- `src/app/`: `analyticsEvents.ts` sends `level_start` with `from: 'rule'` for any start under a called house rule (#2540).

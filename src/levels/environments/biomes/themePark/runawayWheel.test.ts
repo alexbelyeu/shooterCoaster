@@ -44,8 +44,8 @@ describe('the Runaway Wheel (#1372)', () => {
   it('gives at 30 s and comes to rest against the carousel by 40 s', () => {
     expect(phaseAt(RUNAWAY.snapSeconds)).toBeCloseTo(0, 5)
     expect(wheelPose(roll, phaseAt(29.5), groundFn, pose).travel).toBe(0)
-    // Rolling a second after the snap, most of the way by 37 s, and at rest by 40 s.
-    expect(wheelPose(roll, phaseAt(31), groundFn, pose).travel).toBeGreaterThan(5)
+    // Rolling 2 s after the snap (it goes on ride distance, slow round the loop until 31.8 s, #2557), most of the way by 37 s, and at rest by 40 s.
+    expect(wheelPose(roll, phaseAt(32), groundFn, pose).travel).toBeGreaterThan(5)
     expect(wheelPose(roll, phaseAt(37), groundFn, pose).travel).toBeGreaterThan(0.6 * roll.path.length)
     expect(wheelPose(roll, phaseAt(40), groundFn, pose).travel).toBe(roll.path.length)
     const rest = wheelPose(roll, 1, groundFn, pose)

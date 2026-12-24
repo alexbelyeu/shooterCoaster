@@ -15,7 +15,7 @@ export const FLYOVER = {
   catchSeconds: RUNAWAY.snapSeconds - 0.7,
   snapSeconds: RUNAWAY.snapSeconds,
   goneSeconds: 39.9,
-  /** Radians from +x toward +z, the way the wheel then rolls; with the speed, it crosses the view at 22–26 s and 34–36 s. */
+  /** Radians from +x toward +z, the way the wheel then rolls; with the speed, it crosses the view at 22–25 s and 34–36 s. */
   heading: (290 * Math.PI) / 180,
   speed: 280,
   /** How far the line's end trails behind its hook and hangs below it. */
@@ -27,7 +27,7 @@ export const FLYOVER = {
   /** The way in to the fight (#2466): from here it crosses low over the second lift ahead of the car, right to left, its hook over `over` at `overSeconds`; the boss comes back from the left. */
   returnSeconds: 36.2,
   overSeconds: 38.2,
-  over: { x: 100, y: 175, z: 520 },
+  over: { x: 60, y: 175, z: 520 },
 } as const
 
 /** Under the gondola's keel, in the blimp's frame (nose along +x). */

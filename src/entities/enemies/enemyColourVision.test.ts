@@ -16,6 +16,7 @@ import { COLOR_RAMP as SKY_RAMP } from '@/levels/environments/biomes/sky/config'
 import { HALL_COLORS, COLOR_RAMP as MINE_RAMP } from '@/levels/environments/biomes/mine/config'
 import { WATER_COLOURS } from '@/levels/environments/shared/waterSurface'
 import * as shared from './SharedEnemyAssets'
+import * as balloon from './balloonAssets'
 import * as birds from './birdEnemyAssets'
 import * as desert from './desertEnemyAssets'
 import * as ocean from './oceanEnemyAssets'
@@ -29,7 +30,7 @@ import * as mine from './mineEnemyAssets'
 import * as P from './enemyPalette'
 import type { RimUniforms } from './enemyRim'
 
-const A = { ...shared, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
+const A = { ...shared, ...balloon, ...balloon, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
 import { MIN_DELTA_E, MIN_DELTA_E_PROTAN, bestContrast, deltaE, glowColour, type Vision } from './colourVision'
 
 // Colour-blind safety of the enemies' palettes (#838): each enemy against what it is seen against, each gym target
@@ -91,7 +92,7 @@ const ENEMIES: Read[] = [
   enemy('templeSpider', 'templeSpider', 'jungle', A.TEMPLE_SPIDER_MAT, P.TEMPLE_SPIDER_BODY, P.TEMPLE_SPIDER_BAND),
   enemy('skua', 'skua', 'arctic', A.BIRD_FEATHER_MAT, P.SKUA_BODY, P.SKUA_FLASH),
   enemy('scorpion', 'scorpion', 'desert', A.SCORPION_SHELL_MAT, P.SCORPION_BODY_COLOR, P.SCORPION_PINCER_COLOR, P.SCORPION_LEG_COLOR),
-  ...P.JELLY_COLORS.map((c, i) => enemy(`jellyfish ${c}`, 'jellyfish', 'ocean', null, A.JELLY_MATS[i], glowColour(hex(c), hex(c), 1.5))),
+  ...P.JELLY_COLORS.map((c, i) => enemy(`jellyfish ${c}`, 'jellyfish', 'ocean', null, A.JELLY_CHARGE_MATS[0][i], glowColour(hex(c), hex(c), 1.5))),
   enemy('shark', 'shark', 'ocean', A.SHARK_MAT, P.SHARK_TOP, P.SHARK_BELLY),
   enemy('flyingFish', 'flyingFish', 'ocean', A.FFISH_MAT, P.FFISH_BACK, P.FFISH_BODY, P.FFISH_BELLY, P.FFISH_FIN_EDGE),
   enemy('snowman', 'snowman', 'arctic', A.SNOWMAN_MAT, glowColour(hex(P.SNOW_WHITE), hex(P.SNOW_LIFT), P.SNOW_LIFT_INTENSITY), P.SNOW_SCARF, P.SNOW_HAT, P.SNOW_CARROT),

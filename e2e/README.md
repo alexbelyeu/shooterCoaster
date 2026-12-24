@@ -24,7 +24,7 @@ checks, and when a smoke failure needs more than its summary line.
 | `steps/boss.mjs` | the boss step and its kill cam (per-level figures: `bossChecks.mjs`) |
 | `steps/modes.mjs` | endings and house rules, the daily, Boss Rush, the Grand Tour |
 | `steps/menus.mjs` | level select, the prize wall, settings, controls, quality |
-| `steps/loading.mjs` | the title and its poster, the landing path, a first visit |
+| `steps/loading.mjs` | the title and its poster, the landing path, a first visit, a first ride's shader programs (`programsCheck`) |
 | `steps/audio.mjs` | the audio step and the music crossfades |
 | `steps/phone.mjs` | the phone run |
 
@@ -82,6 +82,10 @@ after Enter it must POST once (level, RES, the shown score, kills, accuracy 0..1
 its frenzy-end rerun is seeded a full board out of reach and must show the board with no rank and no initials entry: the World board (fetched for that level), with nothing submitted;
 `shareText()` must match the share format with the shown score, stars, level name and the `/go/share` link (`share_copy` campaign); a real Share click must open the share menu (#271) with Save image focused and every target in order (Save image, Copy image, Copy link, X, Reddit, Bluesky, Threads, WhatsApp, Facebook, LinkedIn, Email; items 44 px), inside the viewport and covering no other results button, each link carrying its own `utm_campaign=share_<target>`; Copy image must show "Copied!" and put the 1200×630 PNG on the clipboard, Copy link must show "Copied!" and put `shareText()` on the clipboard (both copies read from `.share-anchor`'s `data-answer` and the plate's label in that commit, #2055), ArrowDown must move focus to Copy image, Esc must close the menu with focus back on Share (network links are never clicked), and Save image must download `shootercoaster-<id>-<score>.png` and close the menu. `scoreCard('feed' | 'story')` must draw a 1200×630 and a 1080×1920 PNG (not blank: ≥ 20 KB) named after the level and score. Every page of a local run fails on a request to another origin
 (not with `--url`). `--dist <dir> --base <path>` previews another build folder under a sub-path (`smoke:portal`: the title and level 1's ride, shot and results, what a sub-path and the no-other-origin rule can break; the rest of the game is the same code the site's shards and nightly cover, #486).
+**A first ride's programs** (`programs`, #2558): a new context waits for the title to build the shared programs (`sharedPrograms` in
+`initTimings()`, `src/canvas/sharedPrograms.ts`), presses PLAY and counts `linkProgram` calls until level 1's warm-up is done: at most
+`MAX_FIRST_RIDE_PROGRAMS` (`e2e/firstVisit.mjs`).
+
 **The first visit** (`firstVisit` on desktop, `mobileFirstVisit` on the phone profile, #2236) times what a stranger waits through: a
 new context (empty storage) opens the site with `countdown=1`, presses PLAY as soon as it takes clicks, sits through the loading
 screen, the intro and Ready / Set / GO, and rides level 1 until the model player (3 hits a second on what is in sight, as in `pacing`)
@@ -96,7 +100,7 @@ an iPhone 13-like touch context (390x844) taps WORLDS (at its centre, `tapCentre
 again in 844x390 landscape taps the canvas 10x, each tap 15–30 px off an on-screen
 enemy (game time frozen while tapping, and it fails if the freeze did not hold: `timeScale` must still be 0 after the taps), and requires kills (touch aim assist); checks
 camera aspect == canvas aspect in portrait, landscape and after rotating back, that the
-HUD is inside the viewport with no overlap in both orientations, that a chain of 138 with "in the bag" or "combo lost" clears pause and the sound button at 390 and 360 px wide (#2362), that the first Showstopper's how-to line clears the wave cards, boss bar, pickup badge, bystander hint and crosshair, and its rocket the meter (`showstopperHud.mjs`, #2410; level 1's ride checks it at 960x540 and 1280x720), that the SFX node count doesn't grow across the taps and the music ducks while time is frozen (and opens again within two frames of the game's `timeScale` back at 1: once `setTimeScale(1)` lets a FRENZY or last-kill slow-mo the taps set off run out, at most 8 s), runs the `audioBurst` SFX stress in portrait and after rotating (every desktop level runs it too: any page error or dropped sound fails, and so do fewer than 10 of its 10 spaced kills reaching the engine, `killsPlayed`, summary `audioBurst=ok kills10/10`), rides past the on-ride photo's marker as the desktop levels do (#973), and taps Pause (`mobile-level-select.png`, `mobile-level1.png`,
+HUD is inside the viewport with no overlap in both orientations, that a chain of 138 with "in the bag" or "combo lost" clears pause and the sound button at 390 and 360 px wide (#2362), that the first Showstopper's how-to line clears the wave cards, boss bar, pickup badge, bystander hint and crosshair, and its rocket the meter (`showstopperHud.mjs`, #2410; level 1's ride checks it at 960x540 and 1280x720), that the four milestone calls are whole and clear of the bottom row at 390x844 and 360x640 and a trick call clears the how-to line, a crosshair's width round the crosshair and a wave card hung over it (`hudCallProblems`, `callMilestone(n)`, `callTrick(x, y)`, #2513; level 1's ride at 960x540 and 1440x900), that the SFX node count doesn't grow across the taps and the music ducks while time is frozen (and opens again within two frames of the game's `timeScale` back at 1: once `setTimeScale(1)` lets a FRENZY or last-kill slow-mo the taps set off run out, at most 8 s), runs the `audioBurst` SFX stress in portrait and after rotating (every desktop level runs it too: any page error or dropped sound fails, and so do fewer than 10 of its 10 spaced kills reaching the engine, `killsPlayed`, summary `audioBurst=ok kills10/10`), rides past the on-ride photo's marker as the desktop levels do (#973), and taps Pause (`mobile-level-select.png`, `mobile-level1.png`,
 `mobile-level1-landscape.png`; `--skip-desktop` runs only that). Then, on the results, its photo must develop and the print load, inside the viewport in 844x390 landscape and not cut off sideways in portrait, where it sits under the leaderboard (`mobile-results-photo-landscape.png`, `mobile.ridePhoto` in `results.json`). **Look at the screenshots** with the Read tool — that is how you
 playtest visually. Waits are polled against the frame counter because software
 rendering can run at ~1 fps; tune with `--seconds`, `--combat-seconds`,
@@ -132,7 +136,7 @@ group with both rows, and Reduced camera motion, #1823, off by default and turne
 track point, each held at the level's start from its first frame (level timer, game clock and ride at 0, so no enemy flies in
 however long the level takes to load) and counted once its draw count has held for 5 frames (`waitDrawsSettled`, #972: the same counts on
 any runner): low must render at dpr 1 with no contact shadows and fewer draw calls (`<id>-low.png`).
-A `levelSelect` step seeds saved progress (3★ + 1★), two of the first level's medals and leaderboards, reloads the page, opens the level select (`levelSelect.png`; the page at `?quality=low`, #1327)
+A `levelSelect` step (which also picks a gun finish by keys, #2560, `levelSelect-finishes.png`) seeds saved progress (3★ + 1★), two of the first level's medals and leaderboards, reloads the page, opens the level select (`levelSelect.png`; the page at `?quality=low`, #1327)
 and requires one card per level plus the Daily card, each top's initials on its card after the reload, the right locked count and `★ x / 15` total, every card
 inside 1280×720 with no sideways scroll, exactly one medal ticket out (#978: the focused card's, its three feat lines inside the viewport and over no card, switch or Back, at open and after ArrowLeft), the crosshair drawn over the screen and the 3-star first level's Night Ride switch on its board's top corner turning that board to night (#1057, `levelSelect-night.png`), the board wall at ten worlds (#1191: reopened with the hook's `setExtraWorlds` stand-ins up to ten, every card inside 1280×720, none over another, ArrowRight from the first reaching every world and both booths, `levelSelect-wall.png`), and keyboard-only play (arrows move focus, Enter on a
 locked card does nothing, Enter on an open one plays the launch transition and starts that level);
@@ -310,7 +314,8 @@ on. (Until #925 it counted `stats().onScreenEnemies`, every live enemy whose cen
 the gym's ride with stretches where every enemy was behind a wall or a speck across the hall.) Pure `pacingMetric.mjs` (`pacingMetric.test.ts`) turns that into `noTargetShare` (share of
 the run with nothing on screen) and the gaps (`longestGapSeconds`, `longestGap` with its start time and track fraction,
 `gaps` of 1 s or more); the first 2 s after GO and the boss tell are meant to be empty, so they count neither way and end a
-gap. It prints one line per level (`level2 pacing: no target 7% of 60 s, longest gap 2.0 s at 4 s (track 0.03)`) and
+gap. It prints one line per level (`level2 pacing: no target 7% of 60 s, longest gap 2.0 s at 4 s (track 0.03)`), a fingerprint of the run's
+first 20 s (`pacingFingerprint`, #2527: compare two job logs' lines to find the step where one seed's runs part) and
 writes `e2e-results/pacing.json`: those metrics per level plus a `timeline`, one row a level second (`t`, fewest and most
 targets on screen `min` / `max`, `track`, `waveTell`, `bossTell`, `bunch`: the most in one aim-assist circle; in a boss fight `bossPhase` and `bossParts`, the phase's standing weak points as `id hp verdict`, the verdict `shootable` / `offscreen` / `tiny` / `occluded` / `retracted` / `unregistered`, from `sight().boss`, #1273), which is where to look for where a gap or a bunch is; a run that fails with its boss standing also prints the fight to the log, a line each time its phase or a weak point changes (`bossTrace`). Each step gets a
 wall-clock deadline (#535): a step still held after the frame deadline (`--seconds` × 4 s; the first step the level's 60 s
@@ -403,7 +408,7 @@ The frames of 100 ms or more stay a trend with no ceiling: the settled stepper d
 
 ## Steps, shards and the time budget (`e2e/shards.mjs`, #353)
 
-Every check above belongs to a named step: `title`, `firstVisit` and `mobileFirstVisit` (above), `landing`, `levelSelect`, `daily`, `settings`, `mobile` (the phone
+Every check above belongs to a named step: `title`, `programs`, `firstVisit` and `mobileFirstVisit` (above), `landing`, `levelSelect`, `daily`, `settings`, `mobile` (the phone
 run's touch play: taps, aim assist, aspect, HUD, audio, up to the Pause tap) and `mobileMenus` (the rest of the phone run on
 the same page: pause card, settings, boss bar, initials entry, results, share, music switches) (no level); `frenzy` (the
 first level's FRENZY kill, leaderboard entry and frenzy-end rerun, inside its ride), `seed`, `quality`, `pause`
@@ -416,7 +421,7 @@ check takes its level from; `boss`'s are `e2e/bossChecks.mjs`'s). A step that ru
 desktop step runs, plus `mobileFirstVisit`, `mobile` and `mobileMenus` with `--mobile`; `--skip-desktop` leaves `title`, plus the phone run with `--mobile`.
 
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
-job each (`ci.yml` matrix): `ui` (title, landing, ending), `menus` (levelSelect, settings), `level1` (firstVisit, ride, shot, results), `level1-steps`
+job each (`ci.yml` matrix): `ui` (title, landing, ending), `menus` (levelSelect, settings, programs), `level1` (firstVisit, ride, shot, results), `level1-steps`
 (quality, speed, chunkRetry), `level2`…`level5` (ride; `level2` also mobileFirstVisit) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
 `shards.mjs`: daily, frenzy, seed, pause, countdown, loadStall, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either

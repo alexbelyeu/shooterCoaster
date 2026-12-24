@@ -210,6 +210,9 @@ export interface DarkSectionSpec {
 
 export type DarkLook = 'blacklight' | 'ice' | 'storm' | 'cave'
 
+/** A leg of a vertical loop that balloons hang round (`EnemyWave.loop`). */
+export type LoopLeg = 'up' | 'down' | 'out'
+
 /**
  * How a wave arrives; anything but `scatter` (the default) is laid out ahead of the rider by `spawnPlacement.ts`. A `column`
  * is single file down the rails' own line, held there: the one shape that fits a tunnel or a hole the rider sees straight
@@ -248,6 +251,8 @@ export interface EnemyWave {
   formation?: Formation
   /** Overrides the formation's default anchor. */
   formationOrigin?: FormationOrigin
+  /** Arc distances ahead of the rider, nearest and furthest, that a trackside wave's slots are spread between, instead of over its window (#2525). */
+  within?: readonly [number, number]
   /** A formation wave's members drawn (and hit) at this share of their size (default 1): level 6's stare pests, stone in front of the Medusa (#1904). */
   scale?: number
   /** Scales the formation's spacing, a trackside wave's far side or a swarm's disc (default 1): a wider spread puts fewer members in one aim-assist circle (#1059). */
@@ -302,6 +307,8 @@ export interface EnemyWave {
    * Mirrors), still and drawn small enough to fit it (`track/mirrorMaze.ts` `placeInTube`): an air enemy, no formation.
    */
   tunnel?: boolean
+  /** The wave hangs round the inside of the next vertical loop's way up, way down or way out (#2557, level 1), still and small (`track/loopBalloons.ts`): an air enemy, no formation. */
+  loop?: LoopLeg
   /**
    * The wave hangs asleep under the caps of the biome's timber sets ahead of the rider (#1610: level 10's bat roosts,
    * `BiomeDefinition.roost`, `entities/enemies/batRoost.ts`): a shot nearby wakes it into a swarm at the car, a sleeper

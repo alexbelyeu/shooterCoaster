@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, runBest, targetsHit, useGameStore } from './useGameStore'
+import { useSettingsStore } from './useSettingsStore'
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { tourKey, tourStages } from '@/levels/grandTour'
 import { loadFraction, reportLoad } from '@/core/loadProgress'
@@ -416,8 +417,10 @@ describe('boss rush (#1011)', () => {
     const best = { seconds: 120, stages: rushKey(stages) }
     expect(store().bossRushBest).toEqual(best)
     expect(JSON.parse(memoryStorage.getItem('shootercoaster-scores')!).state.bossRushBest).toEqual(best)
+    useSettingsStore.getState().setGunFinish('brass')
     store().clearLocalData()
     expect(store().bossRushBest).toBe(null)
+    expect(useSettingsStore.getState().gunFinish).toBe('house')
   })
 
   it('a best set on fewer stages is beaten by any whole rush over today\'s (#1221)', () => {
@@ -761,14 +764,14 @@ describe('leaderboard', () => {
   })
 
   it('loads the bests under called house rules, and a save from before them (#2516)', async () => {
-    const rules = { 'level1:spread': entry('level1:spread', 700, 2) }
+    const rules = { 'level1:spread': entry('level1', 700, 2) }
     const load = async (state: object) => {
       memoryStorage.setItem('shootercoaster-scores', JSON.stringify({ state, version: 0 }))
       await useGameStore.persist.rehydrate()
       return store()
     }
     const old = { savedScores: { level1: entry('level1', 500, 1) }, endingSeen: true }
-    expect((await load({ ...old, savedRuleScores: { ...rules, 'level2:night': 'junk' } })).savedRuleScores).toEqual(rules)
+    expect((await load({ ...old, savedRuleScores: { 'level1:spread': entry('level1:spread', 700, 2), 'level2:night': 'junk' } })).savedRuleScores).toEqual(rules)
     expect(await load(old)).toMatchObject({ savedRuleScores: {}, endingSeen: true, savedScores: { level1: { score: 500 } } })
     store().clearLocalData()
     expect(store().savedRuleScores).toEqual({})

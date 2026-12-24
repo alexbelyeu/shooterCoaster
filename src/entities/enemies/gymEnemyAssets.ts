@@ -4,7 +4,8 @@ import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, su
 import { wingTagged } from './enemyPaint'
 import { withRim } from './enemyRim'
 import { CLIMBER_SHIRT, CLIMBER_TROUSERS, RAT_FUR, RAT_BELLY, DUST_GREY, DUST_LIGHT, DUST_DARK, DUST_CHALK, LANTERNFLY_FOREWING, LANTERNFLY_RED, LANTERNFLY_BODY } from './enemyPalette'
-import { ENEMY_HIT_FLASH_MAT, ENEMY_STONE_MAT } from './SharedEnemyAssets'
+import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
+import { ENEMY_STONE_MAT } from './stoneAssets'
 import type { Warmable } from './warmable'
 
 type Vec3 = [number, number, number]
