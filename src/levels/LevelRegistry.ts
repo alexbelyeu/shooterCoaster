@@ -76,15 +76,15 @@ const STRAGGLERS = [
   [[36, 37], { ...CLOSE_BY, count: 4 }],
   [[38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
 ] satisfies [number[], PacedWave][]
-/** High over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
-const START_LINE = { type: 'hoverDrone', count: 4, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 90 }, formationSpread: 3.4 } as const
+/** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
+const START_LINE = { type: 'hoverDrone', count: 4, formation: 'ring', formationOrigin: { ahead: 380, side: 0, up: 160 }, formationSpread: 3.2 } as const
 /** Up the sky the climb points at (#2461), between two rings of escorts: over the car's nose, since the climb steepens by the time they are in (#2474). */
 const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 200, side: 0, up: 170, onLook: true }, formationSpread: 1.2 } as const
 /**
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
- * tight in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
+ * close in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
  */
-const UNDER_DECK = { formationOrigin: { ahead: 170, side: 95, up: 50 }, formationSpread: 0.9 } as const
+const UNDER_DECK = { formationOrigin: { ahead: 170, side: 95, up: 50 }, formationSpread: 1.3 } as const
 /** Level 8's temple spiders in its dark passage (#1238): four a second, spread wide down its walls. */
 const PASSAGE_SPIDERS = { type: 'templeSpider', count: 2, formationSpread: 5 } as const
 /** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
@@ -697,12 +697,12 @@ const LEVELS: LevelConfig[] = [
         { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 2, formationSpread: 2, repairCrew: 1 },
         { ...NEAR_RING, ...over(180, 0, 60, 2.4), waveLabel: 'Street Sweep!', weight: 2, count: 7 },
         { ...DROP_RING, ...over(330, 120, 10, 2), weight: 2, count: 7 },
-        { ...DROP_RING, ...over(230, 60, 130, 0.9), weight: 1.99, count: 7 },
+        { ...DROP_RING, ...over(230, 60, 130, 1.3), weight: 1.99, count: 7 },
         { ...FILL_RING, ...over(230, -60, 180, 2.5), weight: 0.01 },
         { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 7 },
         { ...DROP_RING, ...over(200, 90, 130, 3.2), waveLabel: 'Lockdown!', weight: 2.99, count: 9 },
-        { ...FILL_RING, ...over(330, 0, 180, 2.5), weight: 0.01 },
-        { ...NEAR_RING, weight: 2, count: 9 },
+        { ...FILL_RING, ...over(330, 0, 240, 2.5), weight: 0.01 },
+        { ...NEAR_RING, ...over(380, 0, 10, 4.5), weight: 2, count: 9 },
         { ...NEAR_RING, ...over(330, 120, 130, 2.5), weight: 2, count: 9 },
         // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
         { ...NEAR_RING, ...over(230, 60, 130, 2.5), count: 5 },

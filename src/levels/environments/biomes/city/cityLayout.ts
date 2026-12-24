@@ -395,13 +395,12 @@ export function onPavement(towers: readonly Tower[], index: TrackIndex, p: Point
 
 /** How near its bots a repair drone is posted: `REPAIR_CREW.reach` (420) less the bots' march. */
 const CREW_REACH = 360
-/** How far from the nearest it keeps, hovering over their heads: less than bots keep from each other, so its kerb is one they are seen on. */
+/** Less than `BOT_SPACING`: at the bots' own spacing its nearest free kerb is often behind a tower. */
 const CREW_SPACING = 110
 
 /**
- * The kerb spot a wave's repair drone hovers over (#1613): by the bot of `bots` with the most looks at it and at the bots a
- * wreck of theirs could call the drone from, since bots alone on a street the rider never sees leave it nothing to mend (#2525).
- * With none in sight, a kerb by `p`.
+ * The kerb spot a wave's repair drone hovers over (#1613): by the bot whose neighbours in reach
+ * the rider sees most, or there is nothing to mend (#2525); a kerb by `p` when none is in sight.
  */
 export function crewPost(towers: readonly Tower[], index: TrackIndex, p: Point, eyesSeeing: (q: Point) => Point[] = () => [], bots: readonly Point[] = []): Point {
   const near = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z) < CREW_REACH
