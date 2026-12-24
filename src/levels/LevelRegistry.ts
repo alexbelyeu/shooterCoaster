@@ -43,8 +43,13 @@ const YETI_SKUAS_AT = [41]
  * the rings up down the middle of the street, one behind the next, four to seven in one circle at a time.
  */
 const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 3.8 } as const
-/** Nearer still down the first drop and under the highway (16–24 s), where the street turns within 450 and its towers hid the ring. */
-const DROP_RING = { ...NEAR_RING, formationOrigin: { ahead: 280, side: 0, up: 10 }, spotter: true } as const
+/**
+ * Where a wave of level 7's hangs (#2508) and how wide: over the car's own street, high enough that neither the towers nor the
+ * deck of the lift hides it, and as tight as an upright phone's view of the gap between them.
+ */
+const over = (ahead: number, side: number, up: number, formationSpread: number) => ({ formationOrigin: { ahead, side, up }, formationSpread })
+/** Down the first drop and under the highway (16–24 s), hunting with a spotter; each is hung for its stretch (`over`). */
+const DROP_RING = { ...NEAR_RING, spotter: true } as const
 /**
  * The Helicopter's escorts (#1753): a ring of five down the street ahead every four seconds of its fight, a second sooner than first, something to
  * shoot while its hub is shut between lunges. Its kill ends the run (`endsRun`), so an escort left up is a lost score.
@@ -649,11 +654,9 @@ const LEVELS: LevelConfig[] = [
     // in the cross streets beside the ride's avenue, the towers hid them (the pacing gate, #950). Rings, not a spiral:
     // a ring's anchor is on the rails ahead, where the rider looks, and a spiral's 260 off to the side, behind the
     // towers. A skill again (#1059): drones climb out of the canyon and bots drop through the street a few seconds after the
-    // rider first sees them (`DRONE_FLEE` 4 s, `STREET_DROP` 3.5 s), so a missed one is a lost score; the bots spread wide, the
-    // V comes down the street 500 ahead, and the lift rings are wide like the street's (`NEAR_RING`). A ring every two seconds from 14 s to the last at 33 s, after two lift rings and Street March (#1185),
-    // and two seconds after Street March, three after Lockdown, so two waves don't stand one behind the other down the street (bunching): the four down the
-    // first drop and under the highway come 280 ahead (`DROP_RING`), since the street turns within 450 there and its towers
-    // hid the ring; the rest 450 ahead (`NEAR_RING`). Spotted! (#1404): the V, the lift rings and the drop rings each hunt
+    // rider first sees them (`DRONE_FLEE` 4 s, `STREET_DROP` 3.5 s), so a missed one is a lost score; the bots spread wide, and the
+    // V, the lift rings and most street rings each hang where that second of the ride has the street open (`over`, #2508). A ring every two seconds from 14 s to the last at 33 s, after two lift rings and Street March (#1185),
+    // and two seconds after Street March, three after Lockdown, so two waves don't stand one behind the other down the street (bunching). Spotted! (#1404): the V, the lift rings and the drop rings each hunt
     // with a spotter, its searchlight sweeping across the car: once it finds the car the squad climbs out a second later,
     // and shot first it leaves the squad blind (`entities/spawning/surveillance.ts`); the street rings keep `DRONE_FLEE`'s timer.
     // Each wave is more than a player at three hits a second clears before the next arrives, so the frame doesn't empty between them:
@@ -664,29 +667,29 @@ const LEVELS: LevelConfig[] = [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
         { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, repairCrew: 1, weight: 0.4 },
         { ...START_LINE, weight: 0.6 },
-        { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', formationSpread: 2, formationOrigin: { ahead: 500, side: 0, up: 60 }, spotter: true },
+        { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', ...over(450, 120, 60, 3.2), spotter: true },
         { ...FILL_RING },
-        { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2, formationSpread: 2.5, spotter: true },
-        { ...FILL_RING },
-        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2, formationSpread: 2.5, spotter: true },
-        { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, formationSpread: 3.5, spotter: true },
-        { ...FILL_RING, weight: 0.5 },
-        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 3, formationSpread: 4, repairCrew: 1 },
-        { ...NEAR_RING, waveLabel: 'Street Sweep!', weight: 2, count: 7 },
-        { ...DROP_RING, weight: 2, count: 7 },
-        { ...DROP_RING, count: 7 },
-        { ...FILL_RING, formationOrigin: { ahead: 330, side: 0, up: 50 }, formationSpread: 1 },
+        { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.99, formationSpread: 2.5, spotter: true },
+        { ...FILL_RING, ...over(330, 120, 30, 1.4), weight: 0.01 },
+        { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2, ...over(550, 60, 130, 1.4), spotter: true },
+        { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, ...over(400, -60, 130, 2), spotter: true },
+        { ...FILL_RING, ...over(280, -60, 90, 0.9), weight: 0.5 },
+        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 3, formationSpread: 2, repairCrew: 1 },
+        { ...NEAR_RING, ...over(230, 0, 90, 3.2), waveLabel: 'Street Sweep!', weight: 2, count: 7 },
+        { ...DROP_RING, ...over(330, 120, 10, 2), weight: 2, count: 7 },
+        { ...DROP_RING, ...over(230, 60, 130, 0.9), weight: 1.99, count: 7 },
+        { ...FILL_RING, ...over(230, -60, 180, 2.5), weight: 0.01 },
         { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 7 },
-        { ...DROP_RING, waveLabel: 'Lockdown!', weight: 2, count: 9 },
-        { ...FILL_RING },
+        { ...DROP_RING, ...over(200, 90, 130, 3.2), waveLabel: 'Lockdown!', weight: 2.99, count: 9 },
+        { ...FILL_RING, ...over(330, 0, 180, 2.5), weight: 0.01 },
         { ...NEAR_RING, weight: 2, count: 9 },
-        { ...NEAR_RING, weight: 2, count: 9 },
+        { ...NEAR_RING, ...over(330, 120, 130, 2.5), weight: 2, count: 9 },
         // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
-        { ...NEAR_RING, count: 5 },
+        { ...NEAR_RING, ...over(230, 60, 130, 2.5), count: 5 },
         // Round the helix's first turn, as the street rings run out (#2461)
-        { ...NEAR_RING, formationOrigin: { ahead: 300, side: 0, up: 80 }, formationSpread: 1.6, count: 2 },
+        { ...NEAR_RING, ...over(230, 0, 30, 1.4), count: 2 },
         { ...NEAR_RING, weight: 2, count: 5 },
-        { ...NEAR_RING, weight: 12, count: 2 },
+        { ...NEAR_RING, ...over(330, -60, 30, 2), weight: 12, count: 2 },
       ],
       boss: 'helicopter',
     }), ...STRAGGLERS, [ESCORTS_AT, ESCORT_RING], [[48], CLIMB_RING]),
