@@ -14,7 +14,8 @@ function howTo(): string {
 
 /**
  * The loaded Showstopper (#2353), a painted rocket by the combo meter; on touch it is the button that fires it, by the
- * thumb. A line on how to fire it hangs over it until the player has had time to read it once (`showstopperHint.ts`).
+ * thumb. A line on how to fire it hangs over it until the player has had time to read it once (`showstopperHint.ts`);
+ * until then it waits unseen in its place, which a trick shot's call keeps clear of (`ScorePopups`, #2513).
  */
 export default function Showstopper() {
   const loaded = useGameStore((s) => s.showstopper)
@@ -24,16 +25,17 @@ export default function Showstopper() {
     if (loaded && hint) return watchShowstopperHint()
   }, [loaded, hint])
 
-  if (!loaded) return null
   return (
     <>
-      <button className="hud-showstopper" tabIndex={-1} aria-label="Fire the Showstopper" onPointerDown={pullShowstopper}>
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <path d="M33 5 46 22H20ZM23 25H43V46H23ZM31 46h4V61h-4Z" />
-        </svg>
-      </button>
+      {loaded && (
+        <button className="hud-showstopper" tabIndex={-1} aria-label="Fire the Showstopper" onPointerDown={pullShowstopper}>
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M33 5 46 22H20ZM23 25H43V46H23ZM31 46h4V61h-4Z" />
+          </svg>
+        </button>
+      )}
       {hint && (
-        <div className="hud-showstopper-hint" role="status">
+        <div className={`hud-showstopper-hint${loaded ? '' : ' is-waiting'}`} role="status">
           {howTo()}
         </div>
       )}

@@ -13,7 +13,7 @@ import { createLavaMaterial } from '../../LavaShader'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createFlowMaterial, volcanoBaseY } from './volcanoShared'
-import { OVERFLOW, calderaGlow, overflowLevel, skimValleys, treeCatches } from './overflow'
+import { LAKE_GAIN, OVERFLOW, calderaGlow, overflowLevel, skimValleys, treeCatches } from './overflow'
 import { DUSK } from '../../shared/dusk'
 import { LAKE_LIGHT } from './lakeLight'
 import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
@@ -102,11 +102,13 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
   useFrame(({ clock }) => {
     const t = levelTime()
     const level = overflowLevel(t)
-    DUSK.value = LAKE_LIGHT.value = calderaGlow(t)
+    DUSK.value = calderaGlow(t)
+    LAKE_LIGHT.value = DUSK.value * LAKE_GAIN.value
     const { sheetMat, flowGeo, flowMat } = assets
     sheetMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
     flowMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
     sheetMat.uniforms.uLevel.value = level
+    sheetMat.uniforms.uIntensity.value = SHEET_INTENSITY * Math.sqrt(LAKE_GAIN.value)
     if (sheet.current) sheet.current.position.y = level
 
     const poured = Math.min(Math.max((t - FLOWS.from) / FLOWS.seconds, 0), 1)

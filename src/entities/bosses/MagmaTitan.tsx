@@ -12,7 +12,8 @@ import {
   LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, TITAN_HIT_DEATH_STYLE, TITAN_OPEN_DEATH_STYLE, TITAN_PART_DEATH_STYLE,
 } from '@/effects/worldDeathStyles/volcanic'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { OVERFLOW } from '@/levels/environments/biomes/volcanic/overflow'
+import { LAKE_GAIN, OVERFLOW } from '@/levels/environments/biomes/volcanic/overflow'
+import { useDispose } from '@/levels/environments/shared/useDispose'
 import { createLavaMaterial } from '@/levels/environments/LavaShader'
 import { VOLCANO, VOLCANO_SITE } from '@/levels/environments/volcanoGeometry'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
@@ -23,11 +24,11 @@ import {
   TITAN_ARM_GEO, TITAN_BODY_GEO, TITAN_CRACK_UNIFORMS, TITAN_CROWN_GEO, TITAN_HEAD_GEO, TITAN_HEART_OPEN_GEO,
   TITAN_HEART_SHUT_GEO, TITAN_LEG_GEO, TITAN_OBSIDIAN_MAT, TITAN_OPEN_MAT, TITAN_OPEN_PAINT, TITAN_SHUT_MAT, TITAN_VENT_GEO,
 } from './titanAssets'
-import { firstSlot, pickPerch, type Perch, type PerchInput } from './scorpionMotion.hot'
+import { firstSlot, pickPerch, type Perch, type PerchConfig, type PerchInput } from './scorpionMotion.hot'
 import { approachAngle, flatForward } from './bossAim.hot'
 import { smooth, windowAmount } from './bossCycle.hot'
 import {
-  TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_HEAVE, TITAN_PERCH, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
+  LAKE_HEAT, TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_HEAVE, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,
 } from './titanMotion.hot'
 import { SURGE, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
@@ -54,7 +55,7 @@ const EXIT_SECONDS = BURST_AT + TITAN_DEFEAT.sinkS + 0.4
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
 const _view = new THREE.Vector3()
-const THROW = { at: new THREE.Vector3(), extra: 0 } satisfies WaveRelease
+const THROW = { at: new THREE.Vector3(), extra: TITAN_THROWS.quick } satisfies WaveRelease
 /**
  * Seconds the risen Titan stays out of the rider's view before it sinks and climbs out ahead of it again: at 1 s, with its
  * climb, the turntable left 2-2.5 s with nothing to shoot (#1101).
@@ -75,9 +76,7 @@ const CRUST_INTENSITY = 0.15
 const HEADING_TAU = 0.6
 
 function totalHp(state: BossState): number {
-  let hp = 0
-  for (let i = 0; i < state.hp.length; i++) hp += state.hp[i]
-  return hp
+  return state.hp.reduce((sum, hp) => sum + hp, 0)
 }
 
 function shake(trauma: readonly [number, number]) {
@@ -89,8 +88,8 @@ function lavaBurst(x: number, y: number, z: number, trauma?: readonly [number, n
   if (trauma) shake(trauma)
 }
 
-function perchAhead(perch: Perch, input: PerchInput) {
-  if (!pickPerch(perch, input, TITAN_PERCH)) firstSlot(perch, input, TITAN_PERCH)
+function perchAhead(perch: Perch, input: PerchInput, spots: PerchConfig) {
+  if (!pickPerch(perch, input, spots)) firstSlot(perch, input, spots)
 }
 
 /** Whether a spot has left where the rider looks now (`locateRider`). */
@@ -107,8 +106,7 @@ function fromLook(out: Point2, ahead: number, side: number) {
   out.z = _cam.z + _view.z * ahead + _view.x * side
 }
 
-function throwCompany(event: string, root: THREE.Object3D, extra = 0) {
-  THROW.extra = extra
+function throwCompany(event: string, root: THREE.Object3D) {
   THROW.at.copy(root.position).y += B.heart[1]
   eventBus.emit(event, THROW)
 }
@@ -132,6 +130,7 @@ function shutOnBeat({ parts, retract }: BossFrame, shut: boolean[], i: number, s
 export default function MagmaTitan(props: BossProps) {
   const { track, groundFn } = props
   const camera = useThree((s) => s.camera)
+  const portrait = useThree((s) => s.size.width < s.size.height)
   const armRefs = useRef<(THREE.Group | null)[]>([null, null])
   const legRefs = useRef<(THREE.Group | null)[]>([null, null])
 
@@ -156,6 +155,7 @@ export default function MagmaTitan(props: BossProps) {
       riseFrom: 0,
       riseS: TITAN_RISE.riseS as number,
       awayFor: 0,
+      plunged: false,
       yaw: 0,
       glow: 0,
       burst: false,
@@ -180,18 +180,13 @@ export default function MagmaTitan(props: BossProps) {
   const octaves = useFbmOctaves()
   const waveRef = useRef<THREE.Mesh>(null)
   const wave = useMemo(() => ({ geo: createSurgeGeometry(), mat: createLavaMaterial(0.25, SURGE_INTENSITY, 'streak', octaves) }), [octaves])
-  useEffect(
-    () => () => {
-      wave.geo.dispose()
-      wave.mat.dispose()
-    },
-    [wave],
-  )
+  useDispose(wave)
 
   useEffect(
     () => () => {
       TITAN_CRACK_UNIFORMS.uGlow.value = 0
       TITAN_CRACK_UNIFORMS.uHeat.value = 1
+      LAKE_GAIN.value = 1
     },
     [],
   )
@@ -219,6 +214,25 @@ export default function MagmaTitan(props: BossProps) {
   /** The lake or the rock standing over it. */
   const surfaceY = useCallback((p: Point2) => Math.max(OVERFLOW.high, groundFn(p.x, p.z)), [groundFn])
 
+  /** The lava bursting up where he stands: he goes under, or climbs out. */
+  const splash = useCallback((trauma?: readonly [number, number]) => lavaBurst(sim.pos.x, surfaceY(sim.pos) + 40, sim.pos.z, trauma), [sim, surfaceY])
+
+  /** The surge's wave, or the plunge's wall: `crest` high round (x, z), facing the rider; none at 0. */
+  const drawWave = useCallback(
+    (x: number, y: number, z: number, crest: number, t: number, heat: number) => {
+      const mesh = waveRef.current
+      if (!mesh) return
+      mesh.visible = crest > 0
+      if (!mesh.visible) return
+      mesh.position.set(x, y, z)
+      mesh.rotation.y = sim.yaw
+      shapeSurge(wave.geo, crest, t)
+      wave.mat.uniforms.uTime.value = t
+      wave.mat.uniforms.uIntensity.value = CRUST_INTENSITY + (SURGE_INTENSITY - CRUST_INTENSITY) * heat
+    },
+    [sim, wave],
+  )
+
   // The tell: the lake heaves up round the car as the turntable turns it, embers flung out of it (level 5's `TITAN_THROWS.heave` waves, #2470).
   const tell = useCallback(
     (dt: number) => {
@@ -229,7 +243,6 @@ export default function MagmaTitan(props: BossProps) {
       fromLook(sim.aim, TITAN_HEAVE.ahead, TITAN_HEAVE.side * Math.sin(sim.heaves * 2.4))
       const y = surfaceY(sim.aim)
       lavaBurst(sim.aim.x, y + 30, sim.aim.z, sim.heaves === 1 ? RISE_TRAUMA : undefined)
-      THROW.extra = TITAN_THROWS.quick
       THROW.at.set(sim.aim.x, y, sim.aim.z)
       eventBus.emit(TITAN_THROWS.heave, THROW)
     },
@@ -248,21 +261,29 @@ export default function MagmaTitan(props: BossProps) {
       const risen = age - sim.riseFrom >= sim.riseS
       const away = sim.placed && fighting && outOfView(sim.pos)
       sim.awayFor = away ? sim.awayFor + dt : 0
-      const resurface = risen && sim.awayFor >= RESURFACE_AWAY_S
+      const sincePlunge = age - TITAN_PLUNGE.first
+      const plunging = fighting && sincePlunge >= 0 && !sim.plunged
+      if (plunging) {
+        if (sincePlunge < dt) splash(RISE_TRAUMA)
+        sim.plunged = sincePlunge >= TITAN_PLUNGE.downS
+      }
+      const resurface = plunging ? sim.plunged : risen && sim.awayFor >= RESURFACE_AWAY_S
       if (resurface) {
         sim.riseFrom = age
         sim.riseS = TITAN_RISE.resurfaceS
         sim.awayFor = 0
       }
       // Still under the lava, or carried out of view as he climbs: his spot goes with the turntable, the same climb going on (#2292).
-      if (!sim.placed || (away && !risen) || (fighting && age - sim.riseFrom <= sim.riseS * TITAN_RISE.followShare)) perchAhead(sim.pos, input)
-      if (resurface) lavaBurst(sim.pos.x, surfaceY(sim.pos) + 40, sim.pos.z)
+      if (!sim.placed || (away && !risen) || (fighting && age - sim.riseFrom <= sim.riseS * TITAN_RISE.followShare)) {
+        perchAhead(sim.pos, input, !sim.plunged ? TITAN_PERCH : portrait ? TITAN_PHONE_PERCH : TITAN_NEAR_PERCH)
+      }
+      if (resurface) splash()
 
       // Each weak point opens and shuts on the beat (`titanShut`), shut while it climbs out of the lava that hides it (#2013).
       const climbing = age - sim.riseFrom < sim.riseS * TITAN_RISE.openShare
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const w = WEAK_POINTS[i].id
-        shutOnBeat(frame, sim.shut, i, fighting && weakPointHp(state, w) > 0 && (climbing || titanShut(w, age, heartLive)), fighting)
+        shutOnBeat(frame, sim.shut, i, fighting && weakPointHp(state, w) > 0 && (climbing || plunging || titanShut(w, age, heartLive)), fighting)
       }
       const pound = fighting ? poundAmount(age) : 0
       const open = fighting ? windowAmount(TITAN_BEAT, age) : 0
@@ -275,7 +296,7 @@ export default function MagmaTitan(props: BossProps) {
       const walking = fighting && risen ? 1 - open : 0
       if (walking > 0) {
         const { x, z } = sim.pos
-        fromLook(sim.aim, TITAN_WADE.ahead, TITAN_WADE.side)
+        fromLook(sim.aim, TITAN_WADE.ahead, sim.plunged ? 0 : TITAN_WADE.side)
         wadeStep(sim.pos, sim.aim, TITAN_WADE.speed * walking * dt)
         sim.waded += Math.hypot(sim.pos.x - x, sim.pos.z - z)
       }
@@ -289,10 +310,11 @@ export default function MagmaTitan(props: BossProps) {
       const bob = Math.abs(Math.sin(stride)) * TITAN_WADE.bob * walking
       const base = surfaceY(sim.pos)
       if (fighting) sim.depth = rideDepth(Math.hypot(x - _cam.x, z - _cam.z), _cam.y - base, WADE_DEPTH)
-      root.position.set(x, base - sim.depth + riseOffset(age - sim.riseFrom, sim.riseS) + bob + defeatSink(sinceDefeat), z)
+      const under = plunging ? TITAN_RISE.depth * smooth(sincePlunge / TITAN_PLUNGE.downS) : 0
+      root.position.set(x, base - sim.depth + riseOffset(age - sim.riseFrom, sim.riseS) + bob + defeatSink(sinceDefeat) - under, z)
       if (!sim.placed) {
         sim.placed = true
-        lavaBurst(x, base + 40, z, RISE_TRAUMA)
+        splash(RISE_TRAUMA)
       }
 
       // Arms: hanging, swung in to pound the chest, then spread while the heart is open.
@@ -307,7 +329,7 @@ export default function MagmaTitan(props: BossProps) {
         if (leg) leg.rotation.x = Math.sin(stride + i * Math.PI) * 0.35 * walking
       }
     },
-    [surfaceY, sim, input],
+    [surfaceY, sim, input, splash, portrait],
   )
 
   /**
@@ -392,16 +414,9 @@ export default function MagmaTitan(props: BossProps) {
         if (leg) leg.rotation.x = 0
       }
 
-      const mesh = waveRef.current
-      if (!mesh) return
-      mesh.visible = true
-      mesh.position.set(x + sim.hx * SURGE.behind, base, z + sim.hz * SURGE.behind)
-      mesh.rotation.y = sim.yaw
-      shapeSurge(wave.geo, crest, sim.waveT)
-      wave.mat.uniforms.uTime.value = sim.waveT
-      wave.mat.uniforms.uIntensity.value = CRUST_INTENSITY + (SURGE_INTENSITY - CRUST_INTENSITY) * surgeHeat(sinceDefeat)
+      drawWave(x + sim.hx * SURGE.behind, base, z + sim.hz * SURGE.behind, crest, sim.waveT, surgeHeat(sinceDefeat))
     },
-    [surfaceY, sim, wave],
+    [surfaceY, sim, drawWave],
   )
 
   const move = useCallback(
@@ -415,19 +430,26 @@ export default function MagmaTitan(props: BossProps) {
         sim.mode = DIVING
         sim.diveAt = age
         eventBus.emit('wave:announce', SURGE_LABEL)
-        lavaBurst(sim.pos.x, surfaceY(sim.pos) + 40, sim.pos.z, RISE_TRAUMA)
+        splash(RISE_TRAUMA)
       }
       root.rotation.order = 'YXZ'
       root.rotation.x = fighting ? 0 : -0.15 * Math.min(1, sinceDefeat / TITAN_DEFEAT.darkS)
       if (sim.mode === WADING) wade(frame, heartLive)
       else {
-        throwCompany(TITAN_THROWS.dive, root, TITAN_THROWS.quick)
+        throwCompany(TITAN_THROWS.dive, root)
         surf(frame, heartLive)
+      }
+      // The plunge's wall, until the surge takes its mesh.
+      if (sim.mode !== SURFING) {
+        fromLook(sim.aim, TITAN_PLUNGE.ahead, 0)
+        drawWave(sim.aim.x, OVERFLOW.high, sim.aim.z, TITAN_PLUNGE.crest * windowAmount(TITAN_PLUNGE, age), age, 1)
       }
 
       // Cracks heat up as its hp drops; on defeat it goes black, flashes and bursts into lava chunks.
       sim.glow += (crackGlow(hpFraction(state)) - sim.glow) * (1 - Math.exp(-dt / GLOW_TAU))
       TITAN_CRACK_UNIFORMS.uGlow.value = sim.glow
+      const heat = !fighting || age < TITAN_PLUNGE.first ? 1 : sim.mode === WADING && age > TITAN_PLUNGE.standsAt ? LAKE_HEAT.black : LAKE_HEAT.blaze
+      LAKE_GAIN.value += (heat - LAKE_GAIN.value) * (1 - Math.exp(-dt / LAKE_HEAT.tau))
       TITAN_CRACK_UNIFORMS.uHeat.value = defeatHeat(sinceDefeat)
       TITAN_OPEN_PAINT.value = openPulse(age)
       if (!fighting && !sim.burst && sinceDefeat >= BURST_AT) {
@@ -436,7 +458,7 @@ export default function MagmaTitan(props: BossProps) {
         shake(BREAK_TRAUMA)
       }
     },
-    [locateRider, wade, surf, surfaceY, sim],
+    [locateRider, wade, surf, splash, drawWave, sim],
   )
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
