@@ -317,7 +317,7 @@ const LEVELS: LevelConfig[] = [
       // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
       // at 34 s: its claws and tail across the flats' slalom, then it ploughs on under the sand, its stinger up for a hit every 2 s (#2354, #2424), and that falls only in the sinkhole
       // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), or, missed there, opens again ahead (#2335), the run ending 2 s after the kill (`endsRun`, #2012); a
-      // small V of crows, 2 s from sight, every 2 s to 45 s carries the wait while it is under the sand (#2322, #2424).
+      // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (31 and 32 s, #2509), then one every 2 s from 39 to 47 s (the last two close together, so a phone sees them) carries the wait while it is under the sand (#2322, #2424).
       // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
       // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
       // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
@@ -340,14 +340,14 @@ const LEVELS: LevelConfig[] = [
         { type: 'crow', count: 26, formation: 'v', formationSpread: 6, weight: 5 },
         { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3 },
         { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
-        { type: 'crow', count: 18, formation: 'v', formationSpread: 5 },
+        { type: 'crow', count: 14, formation: 'v', formationSpread: 5 },
         { type: 'scorpion', count: 4, waveLabel: 'Dune Slip!', slip: true, weight: 2 },
-        { type: 'crow', count: 18, formation: 'v', formationSpread: 5 },
+        { type: 'crow', count: 12, formation: 'v', formationSpread: 5 },
         { type: 'scorpion', count: 3, formationSpread: 4, weight: 16 },
       ],
       boss: 'giantScorpion',
       bossAt: 34,
-    }), [[37, 39, 41, 43, 45], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }]),
+    }), [[27, 39, 41, 43], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }], [[45, 47], { type: 'crow', count: 5, formation: 'v', formationSpread: 3 }], [[31], { type: 'crow', count: 3, formation: 'v', formationSpread: 5 }], [[32], { type: 'crow', count: 2, formation: 'v', formationSpread: 5 }]),
     starThresholds: STAR_SHARES,
     environment: {},
     // The haboob (#1363) rolls in ahead of the sandstorm wave; the dune slip (#1364) buries its `slip` wave's scorpions.

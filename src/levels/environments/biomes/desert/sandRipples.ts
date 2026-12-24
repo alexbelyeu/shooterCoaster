@@ -6,6 +6,8 @@ const WIND_ANGLE = 0.6
 const RIPPLE_STRENGTH = 0.08
 /** Steep ground is the mesas' sandstone, in level strata this many units deep (#2209). */
 const STRATUM = 14
+/** The pale sand the buried city stands in (#2509), world XZ: its glare sets the Giant Scorpion's dark shell off, and changes the picture as the ride crosses its edge. */
+const PAN = { x: -130, z: 400, radius: 620, edge: 130, glare: 3 } as const
 
 /**
  * The sand's bounce on shaded stone, or the cutting's walls and the Pyramid's west face read as a night sky: a share of the
@@ -84,6 +86,7 @@ const fragmentBody = /* glsl */ `
   float hard = mix(grain, 0.5, smoothstep(0.15, 0.5, fwidth(layer)));
   float bank = 1.0 - smoothstep(0.76, 0.9, dot(normal, upView));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(${glsl(SOFT)}, ${glsl(HARD)}, hard), 0.9 * bank);
+  diffuseColor.rgb *= ${(1 + PAN.glare).toFixed(1)} - ${PAN.glare.toFixed(1)} * smoothstep(${(PAN.radius - PAN.edge).toFixed(1)}, ${PAN.radius.toFixed(1)}, distance(vSandPos.xz, vec2(${PAN.x.toFixed(1)}, ${PAN.z.toFixed(1)})) + 200.0 * sandNoise(vSandPos.xz * 0.012));
   ${BOUNCE.replace('0.55', '0.4 * bank')}
 }
 `
