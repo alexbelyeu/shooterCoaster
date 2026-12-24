@@ -285,21 +285,25 @@ function acrossStreets(p: Point, reach: number, offsets: readonly number[], visi
 
 /**
  * Of the spots `offerAll` offers, the one the most of `eyesSeeing(spot)` see past the towers (`sight` over the spot,
- * `ground` the street's height), the nearest `p` of equals; `p` when it offers none.
+ * `ground` the street's height), less `hiddenCost` for each they hide it from, the nearest `p` of equals; a spot whose eyes are null is taken; `p` when it offers none.
  */
 function mostSeen(
   towers: readonly Tower[],
   p: Point,
   ground: number,
   sight: number,
-  eyesSeeing: (q: Point) => Point[],
+  eyesSeeing: (q: Point) => Point[] | null,
   offerAll: (offer: (q: Point) => void) => void,
+  hiddenCost = 0,
 ): Point {
   let best = p
-  let bestSeen = -1
+  let bestSeen = -Infinity
   let bestDist = Infinity
   offerAll((q) => {
-    const seen = eyesSeeing(q).filter((eye) => !hidden(towers, eye, q, ground, sight)).length
+    const eyes = eyesSeeing(q)
+    if (!eyes) return
+    const open = eyes.filter((eye) => !hidden(towers, eye, q, ground, sight)).length
+    const seen = open - hiddenCost * (eyes.length - open)
     const dist = Math.hypot(q.x - p.x, q.z - p.z)
     if (seen > bestSeen || (seen === bestSeen && dist < bestDist)) [best, bestSeen, bestDist] = [q, seen, dist]
   })
@@ -317,7 +321,7 @@ export function clearOfTowers(
   p: Point,
   ground: number,
   c: Clearance,
-  eyesSeeing: (q: Point) => Point[] = () => [],
+  eyesSeeing: (q: Point) => Point[] | null = () => [],
 ): Point {
   return mostSeen(towers, p, ground, 0, eyesSeeing, (offer) => {
     const ifClear = (q: Point) => {
@@ -339,6 +343,10 @@ const PAVEMENT_TRACK_CLEARANCE = 44
  */
 const PAVEMENT_PASSES: readonly (readonly [number, number])[] = [[PAVEMENT_TRACK_CLEARANCE, 1], [30, 2]]
 const PAVEMENT_TOWER_CLEARANCE = 12
+/** How far along its street, either way, a ground enemy may move to be seen. */
+const ALONG_STREET = [0, -480, -360, -240, -120, 120, 240, 360, 480]
+/** What a look the towers hide a kerb spot from takes off it: of spots seen alike, one out of the frame beats one behind a block. */
+const HIDDEN_COST = 0.5
 const KERBS = [-KERB_OFFSET, KERB_OFFSET]
 
 /** Height over its foot of the bot's face, the point a tower must not hide from the rider. */
@@ -362,18 +370,22 @@ export function hidden(towers: readonly Tower[], eye: Point, q: Point, ground: n
 }
 
 /**
- * The kerb spot on the nearest streets either way of a ground enemy's `p`, clear of the rails and every tower, that
+ * The kerb spot on the nearest streets either way of a ground enemy's `p`, or up to 480 along them (`ALONG_STREET`), clear of the rails and every tower, that
  * the most of the approach's looks see past the towers (`eyesSeeing`: the eyes whose cone holds a spot, #963); the
  * nearest of equals; `PAVEMENT_PASSES` widens the search where the rails take every kerb in reach. Else `p`, which the
  * trackside placement already put clear of the rails.
  */
-export function onPavement(towers: readonly Tower[], index: TrackIndex, p: Point, eyesSeeing: (q: Point) => Point[] = () => []): Point {
+export function onPavement(towers: readonly Tower[], index: TrackIndex, p: Point, eyesSeeing: (q: Point) => Point[] | null = () => []): Point {
   const clearance = { x: PAVEMENT_TOWER_CLEARANCE, y: 0, z: PAVEMENT_TOWER_CLEARANCE }
   for (const [rails, reach] of PAVEMENT_PASSES) {
     const best = mostSeen(towers, p, p.y, FACE_HEIGHT, eyesSeeing, (offer) =>
-      acrossStreets(p, reach, KERBS, (q) => {
-        if (!index.near(q.x, q.z, rails) && clearOf(towers, q, p.y, clearance)) offer(q)
-      }),
+      ALONG_STREET.forEach((x) => ALONG_STREET.forEach((z) => {
+        if (x && z) return
+        acrossStreets({ x: p.x + x, y: p.y, z: p.z + z }, reach, KERBS, (q) => {
+          if (!index.near(q.x, q.z, rails) && clearOf(towers, q, p.y, clearance)) offer(q)
+        })
+      })),
+      HIDDEN_COST,
     )
     if (best !== p) return best
   }

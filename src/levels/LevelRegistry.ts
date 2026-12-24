@@ -76,8 +76,8 @@ const STRAGGLERS = [
   [[36, 37], { ...CLOSE_BY, count: 4 }],
   [[38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
 ] satisfies [number[], PacedWave][]
-/** On the rails down the avenue as the car launches, between the first bots and the V (#2461). */
-const START_LINE = { type: 'hoverDrone', count: 4, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 25 }, formationSpread: 2.6 } as const
+/** High over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
+const START_LINE = { type: 'hoverDrone', count: 4, formation: 'line', formationOrigin: { ahead: 420, side: 0, up: 90 }, formationSpread: 3.4 } as const
 /** Up the sky the climb points at (#2461), between two rings of escorts: over the car's nose, since the climb steepens by the time they are in (#2474). */
 const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 200, side: 0, up: 170, onLook: true }, formationSpread: 1.2 } as const
 /**
@@ -657,7 +657,7 @@ const LEVELS: LevelConfig[] = [
     // in the cross streets beside the ride's avenue, the towers hid them (the pacing gate, #950). Rings, not a spiral:
     // a ring's anchor is on the rails ahead, where the rider looks, and a spiral's 260 off to the side, behind the
     // towers. A skill again (#1059): drones climb out of the canyon and bots drop through the street a few seconds after the
-    // rider first sees them (`DRONE_FLEE` 4 s, `STREET_DROP` 3.5 s), so a missed one is a lost score; the bots spread wide, and the
+    // rider first sees them (`DRONE_FLEE` 4 s, `STREET_DROP` 3.5 s), so a missed one is a lost score; the bots spread wide, the opening ones along the launch's avenue (`within`, #2525: past its turn the towers hid them), and the
     // V, the lift rings and most street rings each hang where that second of the ride has the street open (`over`, #2508). A ring every two seconds from 14 s to the last at 33 s, after two lift rings and Street March (#1185),
     // and two seconds after Street March, three after Lockdown, so two waves don't stand one behind the other down the street (bunching). Spotted! (#1404): the V, the lift rings and the drop rings each hunt
     // with a spotter, its searchlight sweeping across the car: once it finds the car the squad climbs out a second later,
@@ -668,7 +668,7 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         // Each bot wave arrives with a repair drone over its street (#1613, `botRepair.hot.ts`): shot first, its bots stay down.
-        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, repairCrew: 1, weight: 0.4 },
+        { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, within: [60, 1700], repairCrew: 1, weight: 0.4 },
         { ...START_LINE, weight: 0.6 },
         { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', ...over(450, 120, 60, 3.2), spotter: true },
         { ...FILL_RING },
@@ -676,9 +676,9 @@ const LEVELS: LevelConfig[] = [
         { ...FILL_RING, ...over(330, 120, 30, 1.4), weight: 0.01 },
         { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2, ...over(550, 60, 130, 1.4), spotter: true },
         { type: 'hoverDrone', count: 6, formation: 'ring', weight: 2.5, ...over(400, -60, 130, 2), spotter: true },
-        { ...FILL_RING, ...over(280, -60, 90, 0.9), weight: 0.5 },
-        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 3, formationSpread: 2, repairCrew: 1 },
-        { ...NEAR_RING, ...over(230, 0, 90, 3.2), waveLabel: 'Street Sweep!', weight: 2, count: 7 },
+        { ...FILL_RING, ...over(280, -60, 90, 0.9), weight: 1.5 },
+        { type: 'billboardBot', count: 14, waveLabel: 'Street March!', weight: 2, formationSpread: 2, repairCrew: 1 },
+        { ...NEAR_RING, ...over(180, 0, 60, 2.4), waveLabel: 'Street Sweep!', weight: 2, count: 7 },
         { ...DROP_RING, ...over(330, 120, 10, 2), weight: 2, count: 7 },
         { ...DROP_RING, ...over(230, 60, 130, 0.9), weight: 1.99, count: 7 },
         { ...FILL_RING, ...over(230, -60, 180, 2.5), weight: 0.01 },
