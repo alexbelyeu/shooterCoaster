@@ -1,0 +1,2 @@
+- `e2e/`, `scripts/`: the ride review's phone size opens as a touch phone (`hasTouch`, `isMobile`), and a frame's label sits on a strip under it, drawn on a page of its own (`rideReview.mjs` `labeller`), never over the HUD (#2518).
+- `e2e/`, `scripts/`: `scripts/thinSpells.mjs` (`thinSpells.test.ts`) finds the review's spells with nothing, or at most one thing, to shoot, as start and end seconds, and `shareBeforeBoss`, a column of `figuresTable` (#2518). They are `review.json`'s `thin`.
