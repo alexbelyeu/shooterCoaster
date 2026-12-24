@@ -46,9 +46,10 @@ describe('endingFigures', () => {
       `Your next star is 1 point away, in ${near.name}.`,
       'The Boss Rush is open. Every boss, one after another.',
       'The Grand Tour is open. Every world in one long ride.',
+      'Any ride you have finished takes a house rule now. Call it on its board.',
     ])
     const full = Object.fromEntries(levels.map((l) => [l.id, { score: 0, stars: 3 }]))
-    expect(endingFigures(levels, full, { rush: true, tour: true }).left).toHaveLength(2)
+    expect(endingFigures(levels, full, { rush: true, tour: true }).left).toHaveLength(3)
   })
 })
 

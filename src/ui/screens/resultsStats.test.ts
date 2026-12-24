@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accuracyPercent, bulbRing, bulbStar, counterWheels, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, runMoment, type RunLineInput } from './resultsStats'
+import { accuracyPercent, bulbRing, bulbStar, counterWheels, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, runMoment, runWrites, type RunLineInput } from './resultsStats'
 import { buildPrizeShelf } from './prizeShelf'
 
 describe('accuracy', () => {
@@ -115,7 +115,7 @@ describe('bulbRing', () => {
 })
 
 describe('runMoment', () => {
-  const run = { score: 5000, stars: 0, previousBest: 0, previousStars: 0, daily: false }
+  const run = { score: 5000, stars: 0, previousBest: 0, previousStars: 0, apart: false }
   const moment = (over: Partial<typeof run>) => runMoment({ ...run, ...over }, String)
 
   it('is nothing for a run that beat nothing', () => {
@@ -149,13 +149,25 @@ describe('runMoment', () => {
   })
 
   it('a Daily Run wins no campaign star: only its new best counts', () => {
-    expect(moment({ daily: true, stars: 3 })).toBeNull()
-    expect(moment({ daily: true, stars: 3, previousBest: 100 })?.kind).toBe('newBest')
+    expect(moment({ apart: true, stars: 3 })).toBeNull()
+    expect(moment({ apart: true, stars: 3, previousBest: 100 })?.kind).toBe('newBest')
   })
 
   it("keeps the world's big major close for the first three stars", () => {
     expect(moment({ stars: 3 })?.cue).toBe('bossDefeat')
     expect(moment({ stars: 1 })?.cue).toBe('pickup')
     expect(moment({ previousBest: 1 })?.cue).toBe('pickup')
+  })
+})
+
+describe('runWrites', () => {
+  const rule = { id: 'spread', line: 'x' } as const
+  it('writes a ride under a called house rule to no ghost, local board or world board (#2516)', () => {
+    expect(runWrites({ mode: 'campaign', rule }, true)).toEqual({ ghost: false, board: false, world: false })
+  })
+  it('writes a campaign run to both boards and a new best to the ghost, a daily to the world board alone', () => {
+    expect(runWrites({ mode: 'campaign' }, true)).toEqual({ ghost: true, board: true, world: true })
+    expect(runWrites({ mode: 'campaign' }, false)).toEqual({ ghost: false, board: true, world: true })
+    expect(runWrites({ mode: 'daily', dateKey: '2027-01-01', rule }, true)).toEqual({ ghost: false, board: false, world: true })
   })
 })

@@ -42,12 +42,12 @@ function play(el: HTMLDivElement, track: GhostTrack): () => void {
 
 /**
  * A ghost run (#844): a translucent ring at the aim that run had at this moment of game time, flicking on its shots.
- * A campaign run rides with the level's best local run, a Daily Run with the day's World best (#1042, `app/dailyGhost`).
+ * A campaign run rides with the level's best local run, a Daily Run with the day's World best (#1042, `app/dailyGhost`), a ride under a called house rule with none (#2516).
  * It is drawn only and never fires: no hit, kill or score comes from it.
  */
 export default function GhostCrosshair() {
   const enabled = useSettingsStore((s) => s.ghost)
-  const levelId = useGameStore((s) => (s.runMode.mode === 'campaign' ? s.currentLevel : null))
+  const levelId = useGameStore((s) => (s.runMode.mode === 'campaign' && !s.runMode.rule ? s.currentLevel : null))
   const day = useGameStore((s) => (s.runMode.mode === 'daily' ? s.runMode.dateKey : null))
   const runId = useGameStore((s) => s.runId)
   const ref = useRef<HTMLDivElement>(null)

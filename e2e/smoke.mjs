@@ -4287,6 +4287,107 @@ async function endingCheck(newPage, levels) {
   return { id: 'ending', ok: problems.length === 0, problems, errors, ending: { figures, wall } }
 }
 
+/**
+ * A house rule called on a finished ride (#2516, `rule-*.png`): no switch before the ending, then by gamepad from the board to a ride
+ * under the rule, whose results leave the campaign's save, boards and ghosts as they were; Replay keeps it, Levels drops it.
+ */
+async function calledRuleCheck(newPage, levels) {
+  const problems = []
+  const savedScores = Object.fromEntries(levels.map((l, i) => [l.id, { level: l.id, score: 9000, maxScore: 1, stars: 1 + (i % 3), timestamp: 0 }]))
+  const { page, ctx, errors } = await newPage('e2e=1&quality=low&countdown=1')
+  const shot = (name) => page.screenshot({ path: path.join(OUT, `rule-${name}.png`), timeout: SHOT_TIMEOUT })
+  const wall = async (state) => {
+    await page.evaluate((s) => localStorage.setItem('shootercoaster-scores', JSON.stringify({ state: s, version: 0 })), state)
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+    await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+    await page.waitForSelector('.level-card', { timeout: 30000 })
+    return page.locator('.level-rule').count()
+  }
+  const kept = () =>
+    page.evaluate(() => {
+      const { savedRuleScores, lastLevel, ...rest } = JSON.parse(localStorage.getItem('shootercoaster-scores')).state
+      return JSON.stringify([rest, Object.keys(localStorage).filter((k) => k.startsWith('shootercoaster-ghost'))])
+    })
+  const tap = async (button) => {
+    await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, touched: true, value: 1 }), button)
+    await waitFrames(page, 3, { maxMs: 20000 })
+    await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, touched: false, value: 0 }), button)
+    await waitFrames(page, 3, { maxMs: 20000 })
+  }
+  const PAD = { a: 0, up: 12, down: 13 }
+  const phaseIs = (phase) => page.waitForFunction((p) => window.__SC_TEST__.phase() === p, phase, { timeout: 90000, polling: 100 }).catch(() => problems.push(`called rule: never reached ${phase}`))
+  const mode = () => page.evaluate(() => window.__SC_TEST__.daily().runMode)
+
+  await page.setViewportSize({ width: 960, height: 540 })
+  const before = await wall({ savedScores, endingSeen: false })
+  if (before !== 0) problems.push(`${before} house rule switches before the ending, expected none`)
+  const open = await wall({ savedScores, endingSeen: true })
+  const finished = Object.keys(savedScores).length
+  if (open !== finished) problems.push(`${open} house rule switches after the ending, expected ${finished}`)
+
+  await page.evaluate(() => {
+    const off = () => ({ pressed: false, touched: false, value: 0 })
+    window.__pad = { id: 'stub', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, off) }
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [window.__pad] })
+    window.dispatchEvent(new Event('gamepadconnected'))
+  })
+  const card = page.locator('.level-card[data-level="level1"]')
+  await card.focus()
+  await tap(PAD.up)
+  await tap(PAD.a)
+  const called = await card.getAttribute('aria-label')
+  if (!called?.includes('House rule: a Showstopper every 25')) problems.push(`the gamepad called no rule on level1: ${called}`)
+  await shot('select-desktop')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await shot('select-landscape')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('select-phone')
+  await tap(PAD.down)
+  const save = await kept()
+  await tap(PAD.a)
+  await page.waitForSelector('.house-rule', { timeout: 90000 }).catch(() => problems.push('no house rule over the start'))
+  await shot('start-phone')
+  await page.setViewportSize({ width: 960, height: 540 })
+  await shot('start-desktop')
+  const run = await mode()
+  if (run?.mode !== 'campaign' || run.rule?.id !== 'showstopper') problems.push(`the board started ${JSON.stringify(run)}, expected level1 under the showstopper rule`)
+  await phaseIs('playing')
+  await page.evaluate(() => {
+    window.__SC_TEST__.setScore(12345)
+    window.__SC_TEST__.endLevel()
+  })
+  await page.waitForFunction(() => document.querySelector('.results-screen')?.dataset.sequence === 'done', null, { timeout: 60000, polling: 250 }).catch(() => problems.push('the ruled results never settled'))
+  await page.waitForTimeout(500)
+  await shot('results-desktop')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('results-phone')
+  const text = (await page.locator('.results-screen').textContent()) ?? ''
+  for (const line of ['House rule: a Showstopper every 25', 'stays off the boards', '12,345 is your best under this rule on this device'])
+    if (!text.includes(line)) problems.push(`the ruled results don't say "${line}"`)
+  if (await page.locator('.results-board').count()) problems.push('the ruled results show a board')
+  if ((await kept()) !== save) problems.push(`a ruled ride changed the campaign's save: ${await kept()}`)
+  await page.locator('.results-actions button', { hasText: 'Replay' }).click()
+  await phaseIs('playing')
+  if ((await mode())?.rule?.id !== 'showstopper') problems.push('Replay dropped the house rule')
+  await page.evaluate(() => window.__SC_TEST__.endLevel())
+  await page.waitForFunction(() => document.querySelector('.results-actions')?.dataset.shown === 'true', null, { timeout: 60000, polling: 250 }).catch(() => {})
+  await page.locator('.results-actions button', { hasText: 'Levels' }).click()
+  await page.waitForSelector('.level-rule', { timeout: 30000 }).catch(() => {})
+  if (await page.locator('.level-rule:not([data-rule="none"])').count()) problems.push('Levels kept the house rule')
+  const picked = () => page.locator('.level-slot:has([data-level="level1"]) .level-rule').getAttribute('data-rule')
+  await page.locator('.level-slot:has([data-level="level1"]) .level-rule').click()
+  if ((await picked()) !== 'showstopper') problems.push(`a click called ${await picked()}, expected showstopper`)
+  await card.focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  if ((await picked()) !== 'spread') problems.push(`the keyboard called ${await picked()}, expected spread`)
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'calledRule', ok: problems.length === 0, problems, errors, calledRule: { run: run?.rule?.id ?? null, switches: open } }
+}
+
 /** Level select with saved progress (3★, 1★): cards, locks, star total, 1280x720 fit, keyboard-only start. */
 async function levelSelectCheck(page, levels) {
   const problems = []
@@ -6628,6 +6729,7 @@ async function run() {
   }
   // 1b'''. Grand Tour (#1299): 2 stars everywhere open it, a stage change carries the score, the last boss ends it on its results
   if (has('grandTour')) await step(() => grandTourCheck(newPage), 'grandTour')
+  if (has('calledRule')) await step(() => calledRuleCheck(newPage, levels), 'calledRule')
 
   // 1c. Settings from the title (settings.png): layout, Esc, persisted across a reload
   if (has('settings')) await pageStep('settings', null, settingsCheck)
@@ -6989,6 +7091,8 @@ async function run() {
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.ending
         ? ` ${r.ending.figures}`
+      : r.calledRule
+        ? ` ${r.calledRule.switches} switches, level1 rode under ${r.calledRule.run}`
       : r.mobile
         ? ` taps=${r.mobile.taps} (on enemies ${r.mobile.tapsOnEnemies}) tapShots=${r.mobile.tapShots}` +
           ` tapKills=${r.mobile.tapKills} landscapeTapKills=${r.mobile.landscapeTaps?.tapKills ?? '-'}` +

@@ -37,6 +37,8 @@ export interface ScoreCardRun {
   accuracy: string
   /** The Daily Run's date (`Nov 4, 2026`), or null for a campaign run. */
   daily: string | null
+  /** The house rule called on the ride (#2516), as `DailyRule.line`; null on any other run. */
+  rule: string | null
   /** 0-based World top 10 place (#445); null draws no ribbon. */
   worldRank: number | null
 }
@@ -63,6 +65,7 @@ export function scoreCardRun({ levelId, score, bestCombo, hits, shotsFired, mode
     bestCombo,
     accuracy: formatAccuracy(hits, shotsFired),
     daily: mode.mode === 'daily' ? dailyDateLabel(mode.dateKey) : null,
+    rule: mode.mode === 'campaign' ? (mode.rule?.line ?? null) : null,
     worldRank: mode.mode === 'daily' ? null : worldRank,
   }
 }
@@ -311,8 +314,9 @@ export function layoutScoreCard(run: ScoreCardRun, size: CardSize, measure: Meas
     }
   }
 
-  // The results board's show cards: the Daily Run on sky, the World place on cream.
+  // The results board's show cards: the Daily Run or a called house rule on sky, the World place on cream.
   if (run.daily) rows.push(showcardRow('badge', `Daily Run, ${run.daily}`, FAIR.sky, FAIR.tar, -0.05, spec.gap))
+  if (run.rule) rows.push(showcardRow('badge', `House rule: ${run.rule}`, FAIR.sky, FAIR.tar, -0.05, spec.gap))
   rows.push(textRow({ role: 'name', text: run.levelName, family: 'display', weight: 400, size: spec.name, color: FAIR.gilt, paint: 'title' }, spec.gap * 0.5))
   rows.push({
     h: spec.star * 2,

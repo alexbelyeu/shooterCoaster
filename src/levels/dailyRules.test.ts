@@ -4,11 +4,11 @@ import { WEAPONS, activeWeapon } from '@/combat/weapons/weaponTypes'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { applyHit, createBossState, exposedWeakPoints, hitScore, isDefeated } from '@/entities/bosses/bossModel'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
-import { useGameStore } from '@/store/useGameStore'
+import { calledRule, houseRule, medalRun, ruleKey, runBest, useGameStore } from '@/store/useGameStore'
 import { checkSubmission } from '../../api/_lib/rules'
 import { dayLevel } from '../../api/_lib/daily'
 import { dailyLevel } from './daily'
-import { DAILY_RULES, RULES_FROM, dailyMode, dailyRule } from './dailyRules'
+import { DAILY_RULES, RULES_FROM, dailyMode, dailyRule, ruleAllowed } from './dailyRules'
 import { getAllLevels, getLevelConfig } from './LevelRegistry'
 import { SCORE_VALUES } from './scoring'
 
@@ -125,5 +125,49 @@ describe('dailyMode', () => {
   it('starts the day with its rule', () => {
     expect(dailyMode('2027-01-05')).toEqual({ mode: 'daily', dateKey: '2027-01-05', rule: dailyRule('2027-01-05') })
     expect(dailyMode('2026-12-31')).toMatchObject({ mode: 'daily', rule: undefined })
+  })
+})
+
+describe('a campaign ride under a called house rule (#2516)', () => {
+  const campaign = () => {
+    const { savedScores, savedMedals, leaderboards, savedDaily, dailyStreak, bossRushUnlocked, grandTourUnlocked } = store()
+    return structuredClone({ savedScores, savedMedals, leaderboards, savedDaily, dailyStreak, bossRushUnlocked, grandTourUnlocked })
+  }
+  const rides = DAILY_RULES.flatMap((rule) => getAllLevels().filter((l) => ruleAllowed(rule, l.id)).map((l) => [rule.id, l.id, rule] as const))
+
+  it.each(rides)('%s on %s rides as the daily does, through a restart, and Next drops it', (_, level, rule) => {
+    const ridden = () => {
+      const { runVariant, weapon } = store()
+      return { runVariant, weapon, rule: houseRule(store().runMode) }
+    }
+    store().startRun(level, { mode: { mode: 'daily', dateKey: RULES_FROM, rule } })
+    const daily = ridden()
+    store().startRun(level, { mode: { mode: 'campaign', rule } })
+    expect(ridden()).toEqual(daily)
+    store().restartRun('results')
+    expect(ridden()).toEqual(daily)
+    store().startRun('level2', { from: 'results' })
+    expect(ridden()).toMatchObject({ runVariant: 'day', rule: undefined })
+    expect(calledRule(store().runMode)).toBeUndefined()
+  })
+
+  it('keeps its own best and leaves the campaign, its unlocks and the medals alone', () => {
+    const entry = (score: number, stars: number) => ({ level: 'level1', score, maxScore: 1, stars, timestamp: 0 })
+    const [first, second] = DAILY_RULES
+    store().startRun('level1')
+    store().saveRunResult(entry(500, 1))
+    const before = campaign()
+    store().startRun('level1', { mode: { mode: 'campaign', rule: first } })
+    expect(runBest(store())).toBeUndefined()
+    expect(medalRun(store())).toBeNull()
+    store().saveRunResult(entry(9000, 3))
+    store().saveRunResult(entry(100, 0))
+    expect(runBest(store())).toMatchObject({ score: 9000, stars: 3 })
+    expect(Object.keys(store().savedRuleScores)).toEqual([ruleKey('level1', first)])
+    store().startRun('level1', { mode: { mode: 'campaign', rule: second } })
+    expect(runBest(store())).toBeUndefined()
+    expect(campaign()).toEqual(before)
+    store().startRun('level1')
+    expect(runBest(store())).toMatchObject({ score: 500 })
   })
 })
