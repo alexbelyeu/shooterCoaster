@@ -1,0 +1,1 @@
+- `e2e/`, `scripts/`: `e2e/smoke.mjs` keeps the browser, the step list, the time budget and the summary; the checks are in `e2e/steps/`, one module per step family (table: `e2e/README.md` "Where the smoke's code is"), with the arguments and plan in `e2e/smokeConfig.mjs` and the scene and program budgets in `e2e/smokeBudgets.mjs`.

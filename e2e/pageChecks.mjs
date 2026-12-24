@@ -1,4 +1,4 @@
-/** Page helpers shared by the smoke test (smoke.mjs) and the deploy health check (prod-check.mjs). */
+/** Page helpers shared by the smoke test (smoke.mjs, steps/) and the deploy health check (prod-check.mjs). */
 
 // Console noise that is expected in headless/sandboxed runs and is not a game bug.
 const IGNORED = [
