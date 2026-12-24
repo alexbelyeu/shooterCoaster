@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { rideModel } from '@/track/ridePhysics'
@@ -7,8 +7,8 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { boostStrength } from '../../shared/particlePresets'
 import { levelWeather } from '../../shared/weatherPulse'
-import { CRACK_PATH, fromCrack, layFloes, SHELF } from './shelfBreak'
-import { crackDistance, crackFront, floePose, seaReach, shelfFloor, STAND_Y, type FloePose } from './shelfBreak.hot'
+import { CLIFFS, CLINGERS, CRACK_PATH, fromCrack, laySeracs, layFloes, RAILS_S, RAILS_X, SHELF } from './shelfBreak'
+import { auroraDown, brashReach, calve, CALVED, crackDistance, crackFront, floePose, seaReach, seracPose, shelfFloor, STAND_Y, type FloePose } from './shelfBreak.hot'
 
 const level = shippedLevel('level4')
 const curve = createTrackCurve(level.track)
@@ -111,6 +111,46 @@ describe('the shelf break (#1384)', () => {
     expect(pose.scale).toBeCloseTo(f.r)
     expect(pose.y).toBeGreaterThan(SHELF.waterY - 0.5)
     expect(fromCrack(pose.x, pose.z).distance).toBeGreaterThan(f.fromCrack)
+  })
+})
+
+describe('the Yeti brings his valley down (#2512)', () => {
+  const pose: FloePose = { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 0 }
+  const seracs = laySeracs()
+  afterEach(() => { CALVED.fill(Infinity) })
+
+  it('stands the cliffs clear of the rails, and each one until its own fall', () => {
+    for (const s of seracs) {
+      expect(Math.min(...samples.map((p) => Math.hypot(p.x - s.x, p.z - s.z))) - s.r).toBeGreaterThan(SHELF.trackClear)
+      expect(seracPose(s, 60, pose).y).toBeGreaterThan(SHELF.waterY)
+    }
+    calve(0, 42.5)
+    calve(0, 44)
+    expect(CALVED).toEqual([42.5, Infinity, Infinity])
+    for (const s of seracs) {
+      seracPose(s, 45, pose)
+      expect(pose.y + s.height / 2 < SHELF.waterY).toBe(s.fall === 0)
+    }
+    expect(brashReach(1, 45)).toBe(0)
+    expect(auroraDown(45)).toBe(0)
+  })
+
+  it('brings down whatever still stands as he boards', () => {
+    calve(0, 42)
+    calve(0, 48, true)
+    expect(CALVED).toEqual([42, 48, 48])
+    expect(CALVED).toHaveLength(CLIFFS.length)
+    expect(auroraDown(50)).toBe(1)
+  })
+
+  it('drops the last cliff\'s snowmen on the water beside the rails, ahead of the rider', () => {
+    for (const { x, z, breakZ } of CLINGERS) {
+      expect(ground(x, z)).toBeLessThan(STAND_Y)
+      const p = curve.getPointAt((RAILS_S + breakZ) / table.length)
+      expect(Math.abs(p.x - RAILS_X)).toBeLessThan(2)
+      expect(Math.abs(p.z - breakZ)).toBeLessThan(10)
+      expect(z - breakZ).toBeGreaterThan(400)
+    }
   })
 })
 

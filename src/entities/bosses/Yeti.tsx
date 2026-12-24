@@ -8,6 +8,8 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_DEFEAT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, YETI_PART_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { AURORA_DEFAULT_INTENSITY, AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
+import { calve, CALVED } from '@/levels/environments/biomes/arctic/shelfBreak.hot'
+import { levelTime } from '@/store/useGameStore'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { setLimb } from './bossLimbs'
 import { currentPhase, isExposed, weakPointHp, type WeakPointSpec } from './bossModel'
@@ -146,6 +148,7 @@ export default function Yeti(props: BossProps) {
   useEffect(() => () => {
     eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_DEFAULT_INTENSITY)
     THROWING.held = false
+    CALVED.fill(Infinity)
     if (isE2E) e2eBoss.aboard = null
   }, [])
 
@@ -260,6 +263,7 @@ export default function Yeti(props: BossProps) {
         throwArm = -1
         leapStart = -1
         boardAt = age
+        calve(0, levelTime(), true)
         fromX = lastX
         fromY = lastY
         fromZ = lastZ
@@ -320,6 +324,7 @@ export default function Yeti(props: BossProps) {
         if (age - leapStart >= YETI_LEAP.s) {
           leapStart = -1
           snowBurst(x, groundFn(x, z), z, LAND_TRAUMA)
+          calve(stand - 1, levelTime())
           if (stand === SLAB_STAND) {
             slabAt = age
             slabFlight.scale = standScale

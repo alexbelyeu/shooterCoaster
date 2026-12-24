@@ -4,11 +4,13 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { placeSound, sfx } from '@/audio/sfx'
+import { SNOW_BURST_DEATH_STYLE } from '@/effects/deathStyles'
+import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { levelTime, useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction, TrackSample } from '@/utils/terrainNoise'
-import { CRACK_PATH, layFloes, SHELF, SHELF_BOUNDS } from './shelfBreak'
-import { crackFront, floePose, seaReach, shelfBroken, type FloePose } from './shelfBreak.hot'
+import { CLIFFS, CRACK_PATH, layFloes, laySeracs, RAILS_X, SHELF, SHELF_BOUNDS } from './shelfBreak'
+import { auroraDown, brashReach, CALVED, crackFront, FIRST_BRASH, floePose, seaReach, seracPose, shelfBroken, type FloePose } from './shelfBreak.hot'
 import { snow } from './snow'
 import { useDispose } from '../../shared/useDispose'
 
@@ -37,6 +39,8 @@ const fragmentShader = /* glsl */ `
   uniform float uFront;
   uniform float uReach;
   uniform float uTime;
+  uniform vec2 uBrash;
+  uniform float uGlow;
   uniform vec3 uSea;
   uniform vec3 uRim;
   varying vec2 vWorld;
@@ -72,6 +76,15 @@ const fragmentShader = /* glsl */ `
     if (sea + crack < 0.5) discard;
     float ripple = sin(vWorld.x * 0.06 + uTime * 0.8) * sin(vWorld.y * 0.05 - uTime * 0.6);
     vec3 colour = uSea * (1.0 + 0.25 * ripple);
+    // The falls' brash, pale ice with dark leads: a patch by the first, all over the sea from the second
+    vec2 q = vWorld * 0.07;
+    float ice = sin(q.x + 1.7 * sin(q.y * 0.6)) * sin(q.y + 1.7 * sin(q.x * 0.7));
+    vec2 run = uBrash - vec2(distance(vWorld, vec2(1850.0, -230.0)), distance(vWorld, vec2(1970.0, 430.0)));
+    float brash = smoothstep(25.0, 85.0, max(run.x, run.y) + 25.0 * ice);
+    colour = mix(colour, uRim * 1.15, brash * smoothstep(-0.55, -0.25, ice) * (1.0 - 0.85 * uGlow));
+    // The aurora down on the water: curtains standing towards the eye
+    vec2 eye = normalize(vWorld - cameraPosition.xz);
+    colour += uGlow * vec3(0.03, 0.5, 0.3) * (0.6 + 0.4 * sin(eye.x * 38.0 + sin(uTime * 0.7) + 0.5 * ripple));
     if (sea < 0.5) colour = mix(uSea, uRim, smoothstep(width - 0.5, width + 2.5, off));
     gl_FragColor = vec4(colour, 1.0);
     #include <fog_fragment>
@@ -93,6 +106,8 @@ function createSea(): { geometry: THREE.PlaneGeometry; material: THREE.ShaderMat
         uFront: { value: 0 },
         uReach: { value: 0 },
         uTime: { value: 0 },
+        uBrash: { value: new THREE.Vector2() },
+        uGlow: { value: 0 },
         uSea: { value: new THREE.Color(0x0a1824) },
         uRim: { value: new THREE.Color(0x8fb8d4) },
       },
@@ -107,11 +122,8 @@ function createFloeGeometry(): THREE.CylinderGeometry {
   return new THREE.CylinderGeometry(1, 0.92, SHELF.floeThickness, 7)
 }
 
-function clearanceSamples(track: ArcTable): TrackSample[] {
-  const step = Math.max(1, Math.floor(track.count / CLEARANCE_SAMPLES))
-  const samples: TrackSample[] = []
-  for (let i = 0; i < track.count; i += step) samples.push({ x: track.x[i], y: track.y[i], z: track.z[i] })
-  return samples
+function clearanceSamples({ count, x, y, z }: ArcTable): TrackSample[] {
+  return Array.from({ length: CLEARANCE_SAMPLES }, (_, n) => Math.floor((n * count) / CLEARANCE_SAMPLES)).map((i) => ({ x: x[i], y: y[i], z: z[i] }))
 }
 
 /**
@@ -122,14 +134,18 @@ function clearanceSamples(track: ArcTable): TrackSample[] {
 export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFunction; track: ArcTable }) {
   const sea = useMemo(createSea, [])
   const floes = useMemo(() => layFloes(heightFn, clearanceSamples(track)), [heightFn, track])
+  const seracs = useMemo(laySeracs, [])
   const floeGeometry = useMemo(createFloeGeometry, [])
   const floeMaterial = useMemo(() => snow(new THREE.MeshLambertMaterial({ color: 0xe6f0f8, flatShading: true })), [])
   const floeMesh = useMemo(() => {
-    const mesh = new THREE.InstancedMesh(floeGeometry, floeMaterial, floes.length)
+    const mesh = new THREE.InstancedMesh(floeGeometry, floeMaterial, floes.length + seracs.length)
     mesh.count = 0
     mesh.frustumCulled = false
+    // The cliffs are clear blue ice, the floes snow
+    const colour = new THREE.Color()
+    for (let i = 0; i < mesh.instanceMatrix.count; i++) mesh.setColorAt(i, colour.set(i < floes.length ? 0xffffff : 0x58c4ea))
     return mesh
-  }, [floeGeometry, floeMaterial, floes])
+  }, [floeGeometry, floeMaterial, floes, seracs])
   const [state] = useState(() => ({ last: Number.NaN, pose: { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 1 } as FloePose, dummy: new THREE.Object3D(), at: new THREE.Vector3() }))
   const runId = useGameStore((s) => s.runId)
 
@@ -145,25 +161,36 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
       eventBus.emit(CAMERA_TRAUMA_EVENT, CRACK_TRAUMA, CRACK_TRAUMA_MS)
       sfx().iceBreak(placeSound(state.at.set(CRACK_PATH[1][0], SHELF.waterY, CRACK_PATH[1][1])))
     }
+    for (let i = 0; i < CLIFFS.length; i++) {
+      if (state.last >= CALVED[i] || t < CALVED[i]) continue
+      state.at.set(RAILS_X - 130, SHELF.waterY + 60, CLIFFS[i] + 90)
+      getExplosionPool()?.explode(state.at, SNOW_BURST_DEATH_STYLE)
+      sfx().iceBreak(placeSound(state.at))
+    }
     state.last = t
     const u = sea.material.uniforms
     u.uFront.value = crackFront(t)
     u.uReach.value = seaReach(t)
     u.uTime.value = t
+    u.uBrash.value.set(Math.min(FIRST_BRASH, brashReach(0, t)), brashReach(1, t))
+    u.uGlow.value = auroraDown(t)
     if (!shelfBroken(t)) {
       floeMesh.count = 0
       return
     }
     const { pose, dummy } = state
-    for (let i = 0; i < floes.length; i++) {
-      floePose(floes[i], t, pose)
+    const slabs = floes.length + seracs.length
+    for (let i = 0; i < slabs; i++) {
+      const serac = i < floes.length ? null : seracs[i - floes.length]
+      if (serac) seracPose(serac, t, pose)
+      else floePose(floes[i], t, pose)
       dummy.position.copy(pose)
       dummy.rotation.set(pose.tiltX, pose.yaw, pose.tiltZ)
-      dummy.scale.set(pose.scale, 1, pose.scale)
+      dummy.scale.set(pose.scale, serac ? serac.height / SHELF.floeThickness : 1, pose.scale)
       dummy.updateMatrix()
       floeMesh.setMatrixAt(i, dummy.matrix)
     }
-    floeMesh.count = floes.length
+    floeMesh.count = slabs
     floeMesh.instanceMatrix.needsUpdate = true
   })
 

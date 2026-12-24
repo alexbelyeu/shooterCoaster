@@ -5,7 +5,7 @@
 import { clamp01 } from '@/entities/bosses/bossCycle.hot'
 import { smoothstep } from '@/utils/ease'
 import { segmentDistance } from '@/utils/terrainNoise'
-import { CRACK_LENGTH, CRACK_PATH, SHELF, SHELF_RAVINES, type Floe } from './shelfBreak'
+import { CRACK_LENGTH, CRACK_PATH, SHELF, SHELF_RAVINES, type Floe, type Serac } from './shelfBreak'
 
 /** Units of the crack's line drawn at level second `t` (0 before the crest, `CRACK_LENGTH` once it has run). */
 export function crackFront(t: number): number {
@@ -24,11 +24,8 @@ export function shelfBroken(t: number): boolean {
 
 /** Units from (x, z) to the crack's line (`fromCrack` in `shelfBreak.ts`, without its direction). */
 export function crackDistance(x: number, z: number): number {
-  let best = Infinity
-  for (let i = 0; i < CRACK_PATH.length - 1; i++) {
-    best = Math.min(best, segmentDistance(x, z, CRACK_PATH[i][0], CRACK_PATH[i][1], CRACK_PATH[i + 1][0], CRACK_PATH[i + 1][1]))
-  }
-  return best
+  const [[ax, az], [bx, bz], [cx, cz]] = CRACK_PATH
+  return Math.min(segmentDistance(x, z, ax, az, bx, bz), segmentDistance(x, z, bx, bz, cx, cz))
 }
 
 /** How far the sea has come in at a point `fromCrack` units from the crack at level second `t`: 0 before it reaches it, 1 a second after. */
@@ -90,4 +87,41 @@ export const STAND_Y = SHELF.waterY - SHELF.wade
 export function shelfFloor(ground: number, x: number, z: number, t: number): number {
   if (ground >= STAND_Y || !shelfBroken(t) || !onShelf(x, z)) return ground
   return ground + (STAND_Y - ground) * seaIn(crackDistance(x, z), t)
+}
+
+/** The level second each of the valley's falls began (`CLIFFS`), Infinity while its ice stands. */
+export const CALVED = [Infinity, Infinity, Infinity]
+
+/** The Yeti's landing brings fall `fall` down, and with `rest` every one after it; a fall comes down once. */
+export function calve(fall: number, t: number, rest = false): void {
+  for (let i = fall; i < (rest ? CALVED.length : fall + 1); i++) CALVED[i] = Math.min(CALVED[i], t)
+}
+
+/** Seconds a serac takes to slide under. */
+const SINK_S = 1.3
+/** Units a second a fall's brash runs out over the sea, and how far the first fall's goes. */
+const BRASH_SPEED = 1300
+export const FIRST_BRASH = 270
+
+/** A serac at level second `t`: it leans up the valley as it slides into the sea. `scale` is its radius. */
+export function seracPose(serac: Serac, t: number, out: FloePose): FloePose {
+  const u = clamp01((t - CALVED[serac.fall]) / SINK_S)
+  out.x = serac.x
+  out.z = serac.z
+  out.y = SHELF.floorY + serac.height * (0.5 - 1.1 * u * u)
+  out.yaw = serac.yaw
+  out.tiltX = 0.5 * u * u
+  out.tiltZ = 0.05 * serac.yaw - 0.15
+  out.scale = serac.r
+  return out
+}
+
+/** Units fall `fall`'s brash has run out over the sea from it. */
+export function brashReach(fall: number, t: number): number {
+  return BRASH_SPEED * Math.max(0, t - CALVED[fall])
+}
+
+/** How far the aurora has come down onto the water with the last fall: 0 up in the sky, 1 down. */
+export function auroraDown(t: number): number {
+  return smoothstep((t - CALVED[2]) / 1.2)
 }
