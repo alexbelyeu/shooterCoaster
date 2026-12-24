@@ -1,4 +1,5 @@
 import type { CardSize, ScoreCardRun } from '@/ui/scoreCard'
+import type { RideVariant, RunMode } from '@/types/game'
 
 /** Share copy for the results screen (#87, #271); the `/go/share` path attributes visits, since UTM dimensions are paywalled. */
 const SITE_URL = 'https://scoaster.com/'
@@ -6,7 +7,7 @@ const SHARE_PATH = 'go/share'
 
 /** What the share line says: the score card's own run (#375), so the line, the card and the `share` event can't disagree.
  *  `worldRank` is null when the run didn't place (or the online board never answered); `daily` is the Daily Run's date. */
-export type ShareRun = Pick<ScoreCardRun, 'levelName' | 'score' | 'stars' | 'daily' | 'rule' | 'worldRank'>
+export type ShareRun = Pick<ScoreCardRun, 'levelName' | 'score' | 'stars' | 'daily' | 'rule' | 'worldRank' | 'dare'>
 
 export interface SharePayload {
   title: string
@@ -31,8 +32,18 @@ export type ImageShareMethod = 'image_native' | 'image_download' | 'image_copy'
 /** How a share went out: the phone's share sheet, Copy link, a network link, or the score card image (#272). The analytics `share` event's `method`. */
 export type ShareMethod = 'native' | 'copy' | ShareTargetId | ImageShareMethod
 
-export function buildShareUrl(campaign: string): string {
-  const query = new URLSearchParams({ utm_source: 'share', utm_medium: 'organic', utm_campaign: campaign })
+/** The run as its link carries it (#2559); `levels/dare.ts` reads it back. */
+export function dareToken(run: { levelId: string; score: number; seed: number; variant: RideVariant; mode: RunMode }): string {
+  const { levelId, score, seed, variant, mode } = run
+  const called = mode.mode === 'campaign' && mode.rule !== undefined
+  const parts = [levelId, called ? 0 : score, seed]
+  if (mode.mode === 'daily') parts.push(mode.dateKey + (mode.rule ? 'r' : ''))
+  else if (variant === 'night' && !called) parts.push('n')
+  return parts.join('.')
+}
+
+export function buildShareUrl(campaign: string, dare: string): string {
+  const query = new URLSearchParams({ utm_source: 'share', utm_medium: 'organic', utm_campaign: campaign, dare })
   return `${SITE_URL}${SHARE_PATH}?${query}`
 }
 
@@ -62,7 +73,7 @@ function shareLine({ levelName, score, stars, daily, rule, worldRank }: ShareRun
 }
 
 export function sharePayload(run: ShareRun, method: ShareMethod): SharePayload {
-  return { title: 'ShooterCoaster', text: shareLine(run), url: buildShareUrl(shareCampaign(method)) }
+  return { title: 'ShooterCoaster', text: shareLine(run), url: buildShareUrl(shareCampaign(method), run.dare) }
 }
 
 export function clipboardText(payload: SharePayload): string {

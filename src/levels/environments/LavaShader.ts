@@ -92,29 +92,17 @@ export const lavaFragmentShader = /* glsl */ `
     #endif
 
     // --- Color ramp: smooth continuous blend ---
-    vec3 crustColor = vec3(0.08, 0.03, 0.01);  // near-black cooled rock
-    vec3 deepRed    = vec3(0.5, 0.04, 0.0);     // deep red glow
-    vec3 orange     = vec3(1.0, 0.3, 0.0);      // hot orange
-    vec3 yellow     = vec3(1.0, 0.7, 0.1);      // brightest molten spots
-
-    // Smooth continuous ramp using smoothstep transitions
-    vec3 color = crustColor;
-    color = mix(color, deepRed, smoothstep(0.0, 0.25, heat));
-    color = mix(color, orange,  smoothstep(0.2, 0.55, heat));
-    color = mix(color, yellow,  smoothstep(0.5, 0.85, heat));
-
-    // --- Crust surface detail ---
-    // Darken the crust plates with low-freq noise for varied plate coloring
-    float crustDetail = fbm(warpedUV * 3.0 + vec2(17.0, 23.0)) * 0.3 + 0.85;
-    color *= mix(crustDetail, 1.0, heat); // only darken cool areas
+    // Near-black cooled rock, a deep red glow, hot orange, the brightest molten spots.
+    vec3 color = vec3(0.08, 0.03, 0.01);
+    color = mix(color, vec3(0.5, 0.04, 0.0), smoothstep(0.0, 0.25, heat));
+    color = mix(color, vec3(1.0, 0.3, 0.0), smoothstep(0.2, 0.55, heat));
+    color = mix(color, vec3(1.0, 0.7, 0.1), smoothstep(0.5, 0.85, heat));
 
     // --- Subtle pulse (not on a sheet: across the frame's bottom rows it reads as flicker) ---
-    #ifdef LAVA_SHEET
-    color *= uIntensity;
-    #else
-    float pulse = 0.95 + sin(uTime * 1.2 + turb * 4.0) * 0.05;
-    color *= pulse * uIntensity;
+    #ifndef LAVA_SHEET
+    color *= 0.95 + sin(uTime * 1.2 + turb * 4.0) * 0.05;
     #endif
+    color *= uIntensity;
 
     // --- Edge fade (soften at UV edges for river strips; a channel's dark banks only feather) ---
     #if defined(LAVA_SHEET)

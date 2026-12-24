@@ -121,7 +121,7 @@ import { chunkRetryCheck, cloudHoleShot, lateMotionCheck, repairCheck, roostChec
 import { NIGHT_CHECK, PICKUP_CHECK, SPLIT_CHECK, SWITCH_CHECK, WAVE_CHECK, WEATHER_LEVELS, bloomCheck, nightCheck, pickupCheck, splitCheck, switchCheck, waveCheck, weatherCheck } from './steps/rideEvents.mjs'
 import { PACING_STEP, pacingCheck } from './steps/pacing.mjs'
 import { bossCheck } from './steps/boss.mjs'
-import { bossRushCheck, calledRuleCheck, dailyCheck, endingCheck, grandTourCheck, modeOpensCheck } from './steps/modes.mjs'
+import { bossRushCheck, calledRuleCheck, dailyCheck, dareCheck, endingCheck, grandTourCheck, modeOpensCheck } from './steps/modes.mjs'
 import { levelSelectCheck, qualityCheck, settingsCheck } from './steps/menus.mjs'
 import { captureTitleScene, firstVisitCheck, fontProblems, landingPathCheck, lapTimer, posterHandoff, posterWithoutJs, programsCheck, titleBudget, titleFlyBy, titlePlayCheck } from './steps/loading.mjs'
 import { AUDIO_CHECK, audioCheck } from './steps/audio.mjs'
@@ -254,6 +254,7 @@ async function run() {
   // 1b'''. Grand Tour (#1299): 2 stars everywhere open it, a stage change carries the score, the last boss ends it on its results
   if (has('grandTour')) await step(() => grandTourCheck(newPage), 'grandTour')
   if (has('calledRule')) await step(() => calledRuleCheck(newPage, levels), 'calledRule')
+  if (has('dare')) await step(() => dareCheck(newPage, levels), 'dare')
 
   // 1c. Settings from the title (settings.png): layout, Esc, persisted across a reload
   if (has('settings')) await pageStep('settings', null, settingsCheck)
@@ -617,6 +618,8 @@ async function run() {
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.ending
         ? ` ${r.ending.figures}`
+      : r.dare
+        ? ` ${r.dare}`
       : r.calledRule
         ? ` ${r.calledRule.switches} switches, level1 rode under ${r.calledRule.run}`
       : r.mobile

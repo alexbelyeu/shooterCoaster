@@ -42,7 +42,7 @@ export interface RunMoment {
 
 /**
  * The run's one lead moment (#2250) against the progress saved before it: the world's first 3★, then its first star, then
- * a new best. A first run has no best to beat, and a run `apart` from the campaign (a Daily Run, a called house rule) wins no star of it.
+ * a new best. A first run has no best to beat, and a run `apart` from the campaign (a Daily Run, a called house rule, a dare's guest ride) wins no star of it.
  */
 export function runMoment(
   run: { score: number; stars: number; previousBest: number; previousStars: number; apart: boolean },
@@ -56,6 +56,13 @@ export function runMoment(
   if (previousBest > 0 && isNewRecord(score, previousBest))
     return { kind: 'newBest', title: 'New best!', line: `${format(Math.round(score - previousBest))} over your old one`, cue: 'pickup' }
   return null
+}
+
+export function dareLine(score: number, beat: number, format: (n: number) => string): string {
+  const over = score - beat
+  if (over > 0) return `Dare won! You beat ${format(beat)} by ${format(over)}.`
+  if (over === 0) return `A dead heat at ${format(beat)}. One more duck would do it.`
+  return `${format(beat)} still stands. You were ${format(-over)} short.`
 }
 
 /** Where a finished run may be written beside its mode's own best: the level's local ghost (a new best's alone) and board, and the world board. */

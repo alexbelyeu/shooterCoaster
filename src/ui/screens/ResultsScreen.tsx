@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { calledRule, countsForCampaign, houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
+import { calledRule, countsForCampaign, dareScore, guestRide, houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
 import { finishWon } from '@/combat/gunFinish'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
@@ -14,7 +14,7 @@ import type { ShareMethod } from '@/ui/share'
 import { scoreCardRun } from '@/ui/scoreCard'
 import type { LeaderboardEntry } from '@/types/game'
 import { onlineEndpoint, onlineLeaderboard, onlinePlan, runAccuracy, worldRows, type OnlineEntry } from '@/app/onlineLeaderboard'
-import { isNewRecord, nextStarLine, runLines, runMoment, runWrites } from './resultsStats'
+import { dareLine, isNewRecord, nextStarLine, runLines, runMoment, runWrites } from './resultsStats'
 import { bystanderCount, bystanderNoun, bystanderType } from '@/combat/bystanders'
 import { initialsKey, type InitialsState } from './initialsEntry'
 import ResultsLeaderboard from './ResultsLeaderboard'
@@ -114,7 +114,9 @@ export default function ResultsScreen() {
   const card = useMemo(() => (config ? scoreCardRun({ ...run, levelId: config.id, worldRank }) : null), [config, run, worldRank])
 
   const stars = card?.stars ?? 0
-  const record = isNewRecord(run.score, run.previousBest)
+  const guest = guestRide(run.mode)
+  const beat = dareScore(run.mode) ?? 0
+  const record = !guest && isNewRecord(run.score, run.previousBest)
   const counting = stage >= STAGE.count
   const done = stage >= STAGE.done
 
@@ -122,14 +124,14 @@ export default function ResultsScreen() {
   const rule = houseRule(run.mode)
   /** A house rule its player called (#2516): the run keeps a best of its own, off the stars, medals and boards. */
   const called = calledRule(run.mode) !== undefined
-  const apart = daily || called
+  const apart = daily || called || guest
   const moment = useMemo(() => runMoment({ ...run, stars, apart }, (n) => fmt.format(n)), [run, stars, apart])
   /** The gun finish this run's new stars won (#2560). */
   const finish = countsForCampaign(run.mode) ? finishWon(run.starsInAll, run.starsInAll + Math.max(0, stars - run.previousStars)) : undefined
   const fitted = useSettingsStore((s) => s.gunFinish === finish?.id)
   const momentShown = moment !== null && stage >= STAGE.stats
-  /** No Next Level after a daily: it is one run, not a step in the campaign. */
-  const nextLevel = daily ? null : (config?.nextLevel ?? null)
+  /** No Next Level after a daily or a guest ride: each is one run, not a step in the campaign. */
+  const nextLevel = daily || guest ? null : (config?.nextLevel ?? null)
   // Read live: this run's own save (below) can be what unlocks it.
   const nextOpen = useGameStore((s) => nextLevel !== null && s.isLevelUnlocked(nextLevel))
   const enterTo = ending ? 'ending' : nextLevel === null ? 'levels' : nextOpen ? 'next' : 'replay'
@@ -330,6 +332,12 @@ export default function ResultsScreen() {
             </h2>
             <p className="results-message">{rule ? `House rule: ${rule.line}` : config.message}</p>
 
+            {beat > 0 && (
+              <p className="results-dare" data-shown={stage >= STAGE.stats}>
+                {dareLine(run.score, beat, (n) => fmt.format(n))}
+              </p>
+            )}
+
             <div className={`results-score${record && !moment ? ' has-record' : ''}`}>
               <ResultsMarquee score={run.score} stars={stars} counting={counting} lit={stage >= STAGE.star} chase={chase} done={done} />
               {record && !moment && stage >= STAGE.stats && (
@@ -354,7 +362,11 @@ export default function ResultsScreen() {
               </div>
             )}
             <p className="results-next" data-shown={stage >= STAGE.stats}>
-              {called ? 'Your own rule, your own best. Prizes and boards stay put.' : nextStarLine(next, (n) => fmt.format(n))}
+              {called
+                ? 'Your own rule, your own best. Prizes and boards stay put.'
+                : guest
+                  ? 'This ride was on the house. Open the world yourself to keep your stars.'
+                  : nextStarLine(next, (n) => fmt.format(n))}
             </p>
             {medals.length > 0 && (
               <ul className="results-medals" data-shown={stage >= STAGE.stats} aria-label="Medals won this run">
@@ -443,7 +455,7 @@ export default function ResultsScreen() {
           </div>
         )}
 
-        {!called && (!daily || world) && (
+        {!called && !guest && (!daily || world) && (
           <Animated
             className="results-board-slot"
             from={false}

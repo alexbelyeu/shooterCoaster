@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { scoreLimits } from '@/levels/scoreLimits'
 import { NIGHT_SIGHT } from '@/levels/scoring'
+import { rareSight as city } from '../biomes/city/rareSight'
+import { rareSight as mine } from '../biomes/mine/rareSight'
 import { nightSight as arctic } from '../biomes/arctic/nightSight'
 import { nightSight as desert } from '../biomes/desert/nightSight'
 import { nightSight as gym } from '../biomes/gym/nightSight'
@@ -13,9 +15,10 @@ import { nightSight as themePark } from '../biomes/themePark/nightSight'
 import { nightSight as volcanic } from '../biomes/volcanic/nightSight'
 import { hasNightRide } from '../nightPreset'
 import { WORLD_CHUNKS } from '../worlds'
-import { nightSightOut, visitShare } from './nightSight'
+import { nightSightOut, rareSightOut, visitShare } from './nightSight'
 
 const SIGHTS = { arctic, desert, gym, jungle, ocean, sky, themePark, volcanic }
+const RARE = { city, mine }
 
 describe('what comes out only after dark (#2510)', () => {
   it('comes out on a campaign Night Ride alone', () => {
@@ -48,7 +51,7 @@ describe('what comes out only after dark (#2510)', () => {
     expect(maxScore - scoreLimits({ ...level, nightDescription: undefined }).maxScore).toBe(NIGHT_SIGHT.maxVisits * NIGHT_SIGHT.score * 5)
   })
 
-  it.each(Object.entries(SIGHTS))('%s: moves all through its visit, with no jump', (_, sight) => {
+  it.each(Object.entries({ ...SIGHTS, ...RARE }))('%s: moves all through its visit, with no jump', (_, sight) => {
     const mesh = new THREE.Object3D()
     const last = new THREE.Vector3()
     for (let k = 0; k <= 1; k += 0.02) {
@@ -56,5 +59,38 @@ describe('what comes out only after dark (#2510)', () => {
       if (k > 0) expect(mesh.position.distanceTo(last)).toBeLessThan(sight.radius)
       last.copy(mesh.position)
     }
+  })
+})
+
+describe('a rare visitor (#2561)', () => {
+  const seeds = Array.from({ length: 1000 }, (_, i) => i)
+  const out = (from: number) => seeds.filter((s) => rareSightOut('campaign', from + s, true)).length / seeds.length
+
+  it('comes on about one ride in four, the same for a seed every time', () => {
+    for (const from of [0, 1_798_146_000_000 % 2 ** 32]) {
+      expect(out(from)).toBeGreaterThan(0.2)
+      expect(out(from)).toBeLessThan(0.3)
+      expect(out(from)).toBe(out(from))
+    }
+  })
+
+  it("never comes on a player's first ride of the world, nor outside the campaign", () => {
+    expect(seeds.some((s) => rareSightOut('campaign', s, false))).toBe(false)
+    for (const mode of ['daily', 'bossRush', 'grandTour']) expect(seeds.some((s) => rareSightOut(mode, s, true)), mode).toBe(false)
+  })
+
+  it.each(getAllLevels())('$id allows its bonus on the server where its world has one, and never beside a night sight', async (level) => {
+    const { world } = await WORLD_CHUNKS[level.biome]()
+    expect(!!level.rareSight).toBe(!!world.rareSight)
+    if (!world.rareSight) return
+    expect(world.nightSight).toBeUndefined()
+    expect(scoreLimits(level).maxScore - scoreLimits({ ...level, rareSight: undefined }).maxScore).toBe(NIGHT_SIGHT.maxVisits * NIGHT_SIGHT.score * 5)
+  })
+
+  it.each(Object.entries(RARE))('%s: stays over 3 s and is gone before the boss', (biome, sight) => {
+    const level = getAllLevels().find((l) => l.biome === biome)!
+    expect(sight.visits.length).toBeLessThanOrEqual(NIGHT_SIGHT.maxVisits)
+    expect(sight.seconds).toBeGreaterThan(3)
+    for (const { from } of sight.visits) expect(from + sight.seconds).toBeLessThan(level.boss!.at)
   })
 })

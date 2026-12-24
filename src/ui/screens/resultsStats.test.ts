@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accuracyPercent, bulbRing, bulbStar, counterWheels, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, runMoment, runWrites, type RunLineInput } from './resultsStats'
+import { accuracyPercent, bulbRing, bulbStar, counterWheels, dareLine, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, runMoment, runWrites, type RunLineInput } from './resultsStats'
 import { buildPrizeShelf } from './prizeShelf'
 
 describe('accuracy', () => {
@@ -160,7 +160,20 @@ describe('runMoment', () => {
   })
 })
 
+describe('dareLine (#2559)', () => {
+  const line = (score: number) => dareLine(score, 12_450, (n) => n.toLocaleString('en-US'))
+  it('says beaten, or by how much not', () => {
+    expect(line(13_690)).toBe('Dare won! You beat 12,450 by 1,240.')
+    expect(line(12_130)).toBe('12,450 still stands. You were 320 short.')
+    expect(line(12_450)).toBe('A dead heat at 12,450. One more duck would do it.')
+  })
+})
+
 describe('runWrites', () => {
+  it("writes a dare's guest ride nowhere, and a dare on an open world as any campaign run (#2559)", () => {
+    expect(runWrites({ mode: 'campaign', beat: 900, guest: true }, true)).toEqual({ ghost: false, board: false, world: false })
+    expect(runWrites({ mode: 'campaign', beat: 900, guest: false }, true)).toEqual({ ghost: true, board: true, world: true })
+  })
   const rule = { id: 'spread', line: 'x' } as const
   it('writes a ride under a called house rule to no ghost, local board or world board (#2516)', () => {
     expect(runWrites({ mode: 'campaign', rule }, true)).toEqual({ ghost: false, board: false, world: false })

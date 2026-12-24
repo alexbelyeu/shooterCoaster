@@ -78,7 +78,8 @@ export async function resultsScreenProblems(page, id, stats, { share }) {
       if (line[1] !== screen.score) problems.push(`share score ${line[1]} != results score ${screen.score}`)
       if ((line[2].match(/★/g) ?? []).length !== screen.stars) problems.push(`share stars ${line[2]} != ${screen.stars} earned`)
       if (line[3] !== screen.levelName) problems.push(`share level "${line[3]}" != "${screen.levelName}"`)
-      if (line[4] !== SHARE_URL) problems.push(`share link ${line[4]} != ${SHARE_URL}`)
+      const link = `${SHARE_URL}&dare=${id}.${stats.score}.${stats.runSeed}`
+      if (line[4] !== link) problems.push(`share link ${line[4]} != ${link}`)
     }
     // #271: desktop Share opens our menu (headless Chromium has no share sheet anyway); Copy link fills the clipboard.
     const menu = await shareMenuProblems(page, 'desktop', { shot: `${id}-share.png`, expectClipboard: screen.shareText, download: `shootercoaster-${id}-${stats.score}.png` })
@@ -419,7 +420,7 @@ export async function frenzyEndProblems(page, id, online) {
   return { result, problems }
 }
 
-/** The results-screen share link (#87, src/ui/share.ts). */
+/** The results-screen share link (#87, src/ui/share.ts), before its dare (#2559). */
 const SHARE_URL = 'https://scoaster.com/go/share?utm_source=share&utm_medium=organic&utm_campaign=share_copy'
 /** Menu items in order (#271; the image ones #272). Copy image needs ClipboardItem, which headless Chromium has. */
 const SHARE_TARGETS = ['image_download', 'image_copy', 'copy', 'x', 'reddit', 'bluesky', 'threads', 'whatsapp', 'facebook', 'linkedin', 'email']

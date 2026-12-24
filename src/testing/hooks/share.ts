@@ -22,12 +22,12 @@ export default defineHook({
       const s = useGameStore.getState()
       // The portal build has no Share (#254): its bundle must not carry the share link (scripts/portal/rules.mjs).
       if (__PORTAL_BUILD__) return null
-      const card = s.currentLevel ? scoreCardRun({ ...s, levelId: s.currentLevel, mode: s.runMode, worldRank }) : null
+      const card = s.currentLevel ? scoreCardRun({ ...s, levelId: s.currentLevel, mode: s.runMode, seed: s.runSeed, variant: s.runVariant, worldRank }) : null
       return card ? clipboardText(sharePayload(card, 'copy')) : null
     },
     scoreCard: async (size: CardSize) => {
       const s = useGameStore.getState()
-      const card = s.currentLevel ? scoreCardRun({ ...s, levelId: s.currentLevel, mode: s.runMode }) : null
+      const card = s.currentLevel ? scoreCardRun({ ...s, levelId: s.currentLevel, mode: s.runMode, seed: s.runSeed, variant: s.runVariant }) : null
       if (!card) return null
       const photo = s.ridePhoto
       const blob = await renderScoreCard(card, size, photo?.blob ?? null)

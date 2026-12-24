@@ -16,7 +16,7 @@
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each with its time, track and counts on a strip under it (a red
  *     one: nothing shootable), the first thing to look at;
  *   - `frames/`: the sheet's frames at full size.
- * Options: --level level6 --rule <id> (a Daily Run under that house rule, #2417: `DAILY_RULES` in src/levels/dailyRules.ts; the folder ends in the id) --phone (an upright touch phone, 390x844) --night (the level's Night Ride, #2329) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
+ * Options: --level level6 --rule <id> (a Daily Run under that house rule, #2417: `DAILY_RULES` in src/levels/dailyRules.ts; the folder ends in the id) --phone (an upright touch phone, 390x844) --night (the level's Night Ride, #2329) --rare (a player who has ridden the level before, so a seed that has levels 7 and 10's rare visitor shows it, #2561: 1 and 5 do, 1337 doesn't) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
  *   --seed 1337 --quality low --no-fire (nothing shot: every enemy stays) --seconds <cap> --url <preview>
  */
 import { execFileSync } from 'node:child_process'
@@ -50,10 +50,12 @@ const [WIDTH, HEIGHT] = SIZE.split('x').map(Number)
 const TOUCH = SIZE === PHONE_SIZE
 /** The label's own strip under each frame, so it covers none of the HUD. */
 const STRIP = stripHeight(WIDTH)
+/** Ride as a player who has finished the level before, so the seed decides its rare visitor (#2561). */
+const RARE = process.argv.includes('--rare')
 /** Fire each loaded Showstopper (#2353) once this many enemies are in its reach; by default the player never does, so the figures stay the gate's. `--showstopper boss`: at the boss's open weak points instead. */
 const SHOWSTOPPER_AT = process.argv.includes('--showstopper') ? 4 : 0
 const BLAST_BOSS = arg('showstopper') === 'boss'
-const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE, VARIANT) + (RULE ? `-${RULE.id}` : '') + (SHOWSTOPPER_AT ? '-showstopper' : ''))
+const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE, VARIANT) + (RULE ? `-${RULE.id}` : '') + (SHOWSTOPPER_AT ? '-showstopper' : '') + (RARE ? '-rare' : ''))
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
@@ -132,6 +134,7 @@ async function run(browser, url) {
   await settle('the game to boot', 50, () => window.__SC_TEST__?.levels().length > 0 && window.__SC_TEST__.frames >= 3)
   const known = await hook((id) => window.__SC_TEST__.levels().some((l) => l.id === id), LEVEL)
   if (!known) throw new Error(`review: unknown level ${LEVEL}`)
+  if (RARE) await hook((level) => window.__SC_TEST__.setSavedScores({ [level]: { level, score: 1, maxScore: 1, stars: 1, timestamp: 1 } }), LEVEL)
   if (RULE) await hook(([id, rule]) => window.__SC_TEST__.startRuled(id, rule), [LEVEL, RULE])
   else await hook(([id, variant]) => window.__SC_TEST__.startLevel(id, undefined, variant), [LEVEL, VARIANT])
   // Held at the start while the level's chunk and shaders load (`clip.mjs`), so the run starts with the full timer.
