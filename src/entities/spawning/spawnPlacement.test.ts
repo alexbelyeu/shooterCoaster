@@ -30,6 +30,7 @@ import {
   ENEMY_PLACEMENT, SWARM_SPACING, WALL_START_SPREAD, WATER_DEPTH, WATER_Y, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint,
   type ScatterBand,
 } from './enemyPlacement'
+import { TITAN_THROWS } from '../bosses/titanMotion.hot'
 import { CLIMB } from '../enemies/climbMotion'
 import { HOP } from '../enemies/hopGlideMotion'
 import { BIOMES, biomeHeightFunction } from '@/levels/environments/biomeRegistry'
@@ -452,6 +453,32 @@ describe('level6: dust hung on the look (#2416)', () => {
       expect(toRails).toBeGreaterThan((ENEMY_SILHOUETTE[wave.type] / 2) * (wave.scale ?? 1))
       expect(looks.some((look) => placed.some(({ position }) => inRiderFrame(look, position, maxReadableDistance(wave.type) * (wave.scale ?? 1))))).toBe(true)
     }
+  })
+})
+
+describe("level5: the lake's embers round the turntable (#2495)", () => {
+  const { level, table: rails, groundFn, rideFor, trackScale } = world(shippedLevels().find((l) => l.id === 'level5')!)
+  const table = withBackwards(rails, level.track.mechanics)
+  const profile = rideProfile(table, rideModel(level.track, table), RUN_SECONDS)
+  const riderAt = (second: number) => indexAhead(table, 0, riddenAt(profile, second))
+  const rings = level.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave).map((wave) => {
+    const riderIndex = riderAt(wave.spawnDelay!)
+    const slots = formationSlots('ring', wave.count, createRng(1337), wave.formationSpread)
+    return placeFormationWave({ table, riderIndex, camera: trackPoint(table, riderIndex), formation: 'ring', origin: wave.formationOrigin, type: wave.type, groundFn, slots, ride: rideFor(wave) }).map((p) => p.position)
+  })
+
+  it('each ring has a member in the narrowest view from the last one landing to 41 s', () => {
+    const landed = 39 + ENTRY_SECONDS_MAX + TITAN_THROWS.quick
+    expect(landed).toBeLessThan(41)
+    for (let second = landed; second <= 41; second += 0.1) {
+      const look = riderFrame(table, riderAt(second), trackScale)
+      for (const ring of rings) expect(ring.some((p) => inRiderFrame(look, p, maxReadableDistance('emberWisp'))), `${second.toFixed(1)} s`).toBe(true)
+    }
+  })
+
+  it('no ring lands on another', () => {
+    const centres = rings.map((ring) => ring.reduce((c, p) => ({ x: c.x + p.x / ring.length, y: 0, z: c.z + p.z / ring.length }), { x: 0, y: 0, z: 0 }))
+    centres.forEach((c, i) => centres.slice(i + 1).forEach((other) => expect(dist(c, other)).toBeGreaterThan(200)))
   })
 })
 
