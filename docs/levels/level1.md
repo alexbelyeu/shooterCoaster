@@ -26,7 +26,7 @@ build issues hold it with margin.
 | 15.5–17 | The tunnel under the midway | A black tube, 0 shootable for 1.4 s (the run's one gap); the dark section every level has (Desert's tomb, Ocean's glass tunnel, Antarctica's ice cave, Jungle's temple, Sky Harbour's whiteout), and the emptiest |
 | 17–26 | Camelbacks, balloon Vs, the golden target (17–20 s) | The V from here to 40 s is the same formation ten times |
 | 28 | The near miss past the small wheel's gondolas | A thrill with nothing on it (`RIDE-KIT.md` rule 3) |
-| 30–40 | Second lift, more Vs | Same Vs; nothing changes in the park all run |
+| 30–40 | Second lift between a circus big top and the park, rings of five over the rails, the Blimp crossing low overhead on its way in (#2466) | Same Vs; nothing changes in the park all run |
 | 40–51 | The Golden Blimp: five golden balloons, then its gondola | A big thing hovering ahead with weak points to cut, like the Kraken (3) or the Yeti (4); the ride doesn't change |
 | 51–60 | After the blimp falls: 9.2 s to the end | 0 shootable in the 52, 54, 56 and 58 s frames; the run ends on a cruise, not the fight (rule 4) |
 

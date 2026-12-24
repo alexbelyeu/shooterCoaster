@@ -77,15 +77,15 @@ describe("the Golden Blimp's distant pass (#1463)", () => {
     }
   })
 
-  it('comes back low across the second lift on the way in to the fight (#2466): over the rails, off the view as it turns up', () => {
+  it('comes back low across the second lift on the way in to the fight (#2466): clear of the rails, turning up out of view', () => {
     expect(offHeading(FLYOVER.returnSeconds - 0.02)).toBeGreaterThan(56)
     expect(offHeading(FLYOVER.returnSeconds)).toBeGreaterThan(56)
     expect(offHeading(FLYOVER.overSeconds)).toBeLessThan(30)
-    // The gondola's keel, 40 over the hook, clears every rail it passes and the rider's head.
+    // Its reeled-in line, the lowest part, clears every rail under it and a rider's head on them.
     let highest = 0
     for (let i = 0; i < table.count; i++) if (Math.abs(table.x[i] - FLYOVER.over.x) < 80 && table.z[i] < 900) highest = Math.max(highest, table.y[i])
     const p = at(FLYOVER.overSeconds)
-    expect(Math.min(p.hook.y, p.end.y)).toBeGreaterThan(0)
-    expect(p.hook.y).toBeGreaterThan(highest + getTrackDimensions(level.track).eyeHeight + 5)
+    expect(highest).toBeGreaterThan(100)
+    expect(p.end.y).toBeGreaterThan(highest + getTrackDimensions(level.track).eyeHeight)
   })
 })

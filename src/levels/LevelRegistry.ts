@@ -265,7 +265,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'balloon', count: 8, spill: true, weight: 14 },
       ],
       boss: 'goldenBlimp',
-    }), [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }]),
+    }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }]),
     starThresholds: STAR_SHARES,
     environment: {
       hasTrees: true,

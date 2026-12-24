@@ -11,7 +11,7 @@ import {
   sampleTrackPath,
 } from '@/utils/terrainNoise'
 import { planThemePark } from './layout'
-import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, PATH_HALF_WIDTH, PATH_RIDES, RIDES, STALL_DEPTH, STALL_WIDTH } from './parkSpec'
+import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, PATH_HALF_WIDTH, PATH_RIDES, RIDES, STALL_DEPTH, STALL_WIDTH, TENT_SINK } from './parkSpec'
 
 const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
@@ -122,6 +122,16 @@ describe('theme park layout (level 1)', () => {
     for (const r of RIDES) if (!r.scale) expect(trackNear(r.x, r.z, r.radius)).toEqual([])
     for (const t of layout.tents) expect(trackNear(t.x, t.z, t.scale ? t.scale * 25 + 10 : 40)).toEqual([])
     for (const p of layout.flagPoles) expect(trackNear(p.x, p.z, 12)).toEqual([])
+  })
+
+  it('stands the big tops in the hillside all round, none of their underside showing (#2466)', () => {
+    const tops = layout.tents.filter((t) => t.scale)
+    expect(tops).toHaveLength(2)
+    for (const { x, y, z, scale = 1 } of tops) {
+      for (let a = 0; a < 2 * Math.PI; a += 0.2) {
+        expect(groundFn(x + 24 * scale * Math.cos(a), z + 24 * scale * Math.sin(a))).toBeGreaterThan(y - TENT_SINK * scale)
+      }
+    }
   })
 
   it('keeps every prop and span out of the tunnel under the midway (#332)', () => {

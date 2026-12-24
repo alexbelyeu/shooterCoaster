@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { type ThemeParkLayout, paletteColors } from './parkSpec'
+import { TENT_SINK, type ThemeParkLayout, paletteColors } from './parkSpec'
 import StaticInstances from '../../shared/StaticInstances'
 import { setLampGlow } from '../../shared/lampGlow'
 import { useDispose } from '../../shared/useDispose'
@@ -15,8 +15,8 @@ export default function TentsAndFlags({ layout, lampGlow = 0 }: { layout: Pick<T
   const { tents, flagPoles } = layout
   const assets = useMemo(
     () => ({
-      // The base and pole sink below y = 0 so they don't float on slopes.
-      tentBase: mergeGeometries([new THREE.CylinderGeometry(24, 24, 24, 12).translate(0, 4, 0), ...roofPanels(0)]),
+      // The base and pole sink below y = 0 so they don't float on slopes, the base deep enough for a big top on a hillside (`TENT_SINK`).
+      tentBase: mergeGeometries([new THREE.CylinderGeometry(24, 24, 16 + TENT_SINK, 12).translate(0, (16 - TENT_SINK) / 2, 0), ...roofPanels(0)]),
       tentRoof: mergeGeometries(roofPanels(1)),
       pole: new THREE.CylinderGeometry(1, 1, 52, 4).translate(0, 24, 0),
       flag: new THREE.BoxGeometry(6, 4, 0.5).translate(3, 45, 0),

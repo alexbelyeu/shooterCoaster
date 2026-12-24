@@ -9,6 +9,7 @@ interface Ride {
   radius: number
   /** Turned about y; a wheel's disc faces z without it. */
   yaw?: number
+  /** Drawn this many times its size; the giant swing's `radius` is then its deck's, its chairs reaching over the rails. */
   scale?: number
   /** Named where other code finds the ride: `runaway`, the big wheel that rolls away, and `restCarousel`, where it stops (#1372). */
   role?: 'runaway' | 'restCarousel'
@@ -51,6 +52,8 @@ export const SIGN_HEIGHT = 9
 export const SIGN_Y = 23
 export const SIGN_Z = STALL_DEPTH / 2 - 3
 export const FLAG_DROP = 6
+/** How far a tent's wall runs on under its origin, before its `scale`. */
+export const TENT_SINK = 28
 export const FLAG_SPACING = 4.5
 export const PATH_HALF_WIDTH = 7
 /** A station queue rail section's length. */
