@@ -8,7 +8,7 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { type RideSpeeds } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { BOSS_KILL_HOLD_SECONDS, FOLLOWS_RIDER, LEAVES_UNSEEN, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
+import { BOSS_KILL_HOLD_SECONDS, FOLLOWS_RIDER, LEAVES_UNSEEN, LEAVES_WITH_BOSS, nothingLeft, outOfReach, runReach, tooFarToFlyBack } from '@/levels/bossWin'
 import { getCollisionTargets } from '@/combat/CollisionManager'
 import { ENEMY_SILHOUETTE, maxReadableDistance } from '../enemies/enemyReadability'
 import { useGameStore } from '@/store/useGameStore'
@@ -852,8 +852,8 @@ export default function EnemySpawner({
     for (let i = 0; i < targets.length; i++) {
       const type = enemyTypes.get(targets[i].id) ?? joinedTypes.current.get(targets[i].id)
       const p = targets[i].getPosition()
-      if (type && outOfReach(p, ENEMY_SILHOUETTE[type], reach, groundFn, eyeLift, t, levelTime, maxReadableDistance(type)) &&
-        (!FOLLOWS_RIDER.has(type) || tooFarToFlyBack(eye.distanceTo(p), levelTime))) left--
+      if (type && (LEAVES_WITH_BOSS.has(type) || (outOfReach(p, ENEMY_SILHOUETTE[type], reach, groundFn, eyeLift, t, levelTime, maxReadableDistance(type)) &&
+        (!FOLLOWS_RIDER.has(type) || tooFarToFlyBack(eye.distanceTo(p), levelTime))))) left--
     }
     if (!nothingLeft(bossBeaten.current, left, goldenBalloons.length - goneGolden.current.size, nextWaveDue(waveDelays, waveProgress.current))) return
     cleared.current = true

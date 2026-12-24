@@ -56,8 +56,7 @@ export const CRACK_PATH = [
   [1880, 600],
 ] as const
 
-export const CRACK_LENGTH = Math.hypot(CRACK_PATH[1][0] - CRACK_PATH[0][0], CRACK_PATH[1][1] - CRACK_PATH[0][1])
-  + Math.hypot(CRACK_PATH[2][0] - CRACK_PATH[1][0], CRACK_PATH[2][1] - CRACK_PATH[1][1])
+export const CRACK_LENGTH = [0, 1].reduce((l, i) => l + Math.hypot(CRACK_PATH[i + 1][0] - CRACK_PATH[i][0], CRACK_PATH[i + 1][1] - CRACK_PATH[i][1]), 0)
 
 /** The shelf's bounds: every ravine's floor and walls (where the sea is drawn). */
 export const SHELF_BOUNDS = SHELF_RAVINES.reduce(
@@ -127,3 +126,38 @@ export function layFloes(ground: HeightFunction, track: readonly TrackSample[]):
   }
   return floes
 }
+
+/** The Yeti's valley's rails run north along this x, and their arc distance at z = 0 (`shelfBreak.test.ts`). */
+export const RAILS_X = 1971
+export const RAILS_S = 6568
+
+/** The z each landing's ice cliff starts at (#2512), clear of the rider's line to the stands the Yeti takes before its fall (`YETI_STANDS`). */
+export const CLIFFS = [-290, 370, 510] as const
+const CLIFF_SLABS = 8
+const SLAB_STEP = 26
+
+/** A slab of a cliff. */
+export interface Serac {
+  x: number
+  z: number
+  r: number
+  height: number
+  yaw: number
+  /** Which of `CLIFFS` it stands in. */
+  fall: number
+}
+
+export function laySeracs(): Serac[] {
+  const rng = createRng(1)
+  return CLIFFS.flatMap((from, fall) => Array.from({ length: CLIFF_SLABS }, (_, i) => ({
+    x: RAILS_X + (fall && i % 2 ? 1 : -1) * (140 + rng() * 30),
+    z: from + i * SLAB_STEP,
+    r: 26 + rng() * 14,
+    height: 110 + rng() * 90,
+    yaw: rng() * 6,
+    fall,
+  })))
+}
+
+/** Where the last cliff's snowmen land: far enough out to show beside the Yeti aboard on an upright phone, near enough that the ride passes them soon after he falls. */
+export const CLINGERS = [0, 1, 2, 3].map((i) => ({ x: RAILS_X + (i % 2 ? -128 : 128), z: 585 + i * 28, breakZ: 65 + i * 42 }))

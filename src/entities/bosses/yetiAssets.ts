@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { alongMatrix, mergePainted, painted, paintedAt, pose, type Paint } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
 import { buildCarGeometry } from '@/track/coasterCar'
 import { createRng } from '@/utils/rng'
@@ -8,8 +8,9 @@ import type { Warmable } from '@/entities/enemies/warmable'
 // ── The Yeti (Antarctica) ──
 // White fur over blue-grey shade; a blue face and palms, navy claws and feet so it reads from the ridge.
 
-const FUR_LIGHT = ['#dbe4f0', '#cdd8e8', '#e6edf6']
-const FUR_SHADE = ['#6f84a8', '#647a9e', '#7a8eb2']
+const tones = (hexes: string[]) => hexes.map((c) => new THREE.Color(c))
+const LIGHT = tones(['#dbe4f0', '#cdd8e8', '#e6edf6'])
+const SHADE = tones(['#6f84a8', '#647a9e', '#7a8eb2'])
 const FACE_BLUE = '#2f4f8f'
 const NAVY = '#1d2a4a'
 const NAVY_DEEP = '#121a30'
@@ -17,49 +18,31 @@ const ICE = '#8fe0ff'
 
 /** `geo` painted per triangle in shaggy light fur above `split` (its own y) and shaded fur below, then placed. */
 function fur(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, split = -0.2): THREE.BufferGeometry {
-  const g = geo.toNonIndexed()
-  geo.dispose()
-  g.deleteAttribute('uv')
-  const pos = g.attributes.position
-  const colors = new Float32Array(pos.count * 3)
-  const light = FUR_LIGHT.map((c) => new THREE.Color(c))
-  const shade = FUR_SHADE.map((c) => new THREE.Color(c))
-  for (let t = 0; t < pos.count; t += 3) {
-    const y = (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3
-    const pick = Math.abs(Math.floor(pos.getX(t) * 37 + pos.getZ(t) * 23 + y * 11)) % 3
-    const c = (y < split ? shade : light)[pick]
-    for (let k = 0; k < 3; k++) c.toArray(colors, (t + k) * 3)
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  return g.applyMatrix4(matrix)
+  return paintedAt(geo, (x, y, z) => (y < split ? SHADE : LIGHT)[Math.abs(Math.floor(x * 37 + z * 23 + y * 11)) % 3], matrix)
 }
 
 const furBall = (at: [number, number, number], scale: [number, number, number], split?: number, detail = 1) =>
   fur(new THREE.IcosahedronGeometry(1, detail), pose(at, [0, 0, 0], scale), split)
 
-const TUFT_LIGHT = FUR_LIGHT.map((c) => new THREE.Color(c))
-const TUFT_SHADE = FUR_SHADE.map((c) => new THREE.Color(c))
-const _tuftDir = new THREE.Vector3()
-const _tuftQ = new THREE.Quaternion()
-const _tuftUp = new THREE.Vector3(0, 1, 0)
-const _tuftM = new THREE.Matrix4()
-const _tuftS = new THREE.Vector3()
+/** A four-sided shard of fur rooted at `at`, `turn`ed about itself, its tip hanging along the unit `normal` bent down by `droop`. */
+export function furShard(at: THREE.Vector3, normal: THREE.Vector3, length: number, width: number, droop: number, paint: Paint, turn: number): THREE.BufferGeometry {
+  const root = at.clone().addScaledVector(normal, -length * 0.3)
+  const dir = normal.clone().multiplyScalar(1 - droop)
+  dir.y -= droop
+  const cone = new THREE.ConeGeometry(length * width, length, 4, 1, true).rotateY(turn)
+  return paintedAt(cone, paint, alongMatrix(root, root.clone().addScaledVector(dir.normalize(), length)))
+}
 
 /**
- * One tuft: a four-sided shard rooted at `at`, its tip hanging along `normal` bent down by `droop`,
- * its facets in two fur shades (shaded when `shaded`) so each one catches the light. `stretchY` squashes it
+ * A `furShard` in two fur shades (shaded when `shaded`) so each facet catches the light. `stretchY` squashes it
  * for a unit limb, whose instance scale stretches y.
  */
 function tuft(at: THREE.Vector3, normal: THREE.Vector3, length: number, droop: number, shaded: boolean, rng: () => number, stretchY = 1) {
-  const tones = shaded ? TUFT_SHADE : TUFT_LIGHT
-  const [a, b] = [tones[Math.floor(rng() * 3)], tones[Math.floor(rng() * 3)]]
-  const cone = new THREE.ConeGeometry(length * 0.42, length, 4, 1, true).translate(0, length / 2, 0).rotateY(rng() * Math.PI)
-  _tuftDir.copy(normal).multiplyScalar(1 - droop).addScaledVector(_tuftUp, -droop).normalize()
-  _tuftQ.setFromUnitVectors(_tuftUp, _tuftDir)
-  const root = at.clone().addScaledVector(normal, -length * 0.3)
-  _tuftM.compose(root, _tuftQ, _tuftS.set(1, 1, 1))
-  const g = paintedAt(cone, (x) => (x > 0 ? a : b), _tuftM)
-  return stretchY === 1 ? g : g.translate(0, -root.y, 0).scale(1, 1 / stretchY, 1).translate(0, root.y, 0)
+  const fur = shaded ? SHADE : LIGHT
+  const [a, b] = [fur[Math.floor(rng() * 3)], fur[Math.floor(rng() * 3)]]
+  return furShard(at, normal, length, 0.42, droop, (x) => (x > 0 ? a : b), rng() * Math.PI)
+    .scale(1, 1 / stretchY, 1)
+    .translate(0, (at.y - length * 0.3 * normal.y) * (1 - 1 / stretchY), 0)
 }
 
 interface TuftCoatOptions { from?: number; to?: number; droop?: number; split?: number; skip?: (p: THREE.Vector3) => boolean }
@@ -75,6 +58,8 @@ function tuftCoat(
 ): THREE.BufferGeometry[] {
   const rng = createRng(seed)
   const out: THREE.BufferGeometry[] = []
+  const middle = new THREE.Vector3(...centre)
+  const size = new THREE.Vector3(...radii)
   const rows = Math.max(2, Math.round(((to - from) * Math.PI * radii[1]) / (length * 0.62)))
   for (let r = 0; r < rows; r++) {
     const phi = Math.PI * (from + ((to - from) * (r + 0.5)) / rows)
@@ -82,13 +67,11 @@ function tuftCoat(
     const count = Math.max(5, Math.round((2 * Math.PI * ring) / (length * 0.55)))
     for (let k = 0; k < count; k++) {
       const theta = (2 * Math.PI * (k + (r % 2) * 0.5 + (rng() - 0.5) * 0.3)) / count
-      const ux = Math.sin(phi) * Math.sin(theta)
-      const uy = Math.cos(phi)
-      const uz = Math.sin(phi) * Math.cos(theta)
-      const p = new THREE.Vector3(centre[0] + ux * radii[0], centre[1] + uy * radii[1], centre[2] + uz * radii[2])
+      const u = new THREE.Vector3().setFromSphericalCoords(1, phi, theta)
+      const p = u.clone().multiply(size).add(middle)
       if (skip?.(p)) continue
-      const n = new THREE.Vector3(ux / radii[0], uy / radii[1], uz / radii[2]).normalize()
-      out.push(tuft(p, n, length * (0.85 + rng() * 0.3), droop, uy < split, rng))
+      const n = u.clone().divide(size).normalize()
+      out.push(tuft(p, n, length * (0.85 + rng() * 0.3), droop, u.y < split, rng))
     }
   }
   return out

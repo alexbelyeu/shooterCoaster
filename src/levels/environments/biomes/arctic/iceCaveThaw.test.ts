@@ -10,14 +10,16 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { BREAK_OUT_SECONDS } from '@/entities/spawning/breakOut'
 import { ARCTIC_TRACK } from './arcticTrack'
 import { ICE_CAVE, iceCaveSpan } from './iceCaveGeometry'
-import { arcticBreakOut, THAW } from './iceCaveThaw'
+import { arcticBreakOut, THAW, thawSlots } from './iceCaveThaw'
+import { CLINGERS } from './shelfBreak'
 
 const curve = createTrackCurve(ARCTIC_TRACK)
 const table = buildArcTable(curve)
 const groundFn = createTerrainSurface(biomeHeightFunction('arctic', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('arctic'))
 const cave = ARCTIC_TRACK.darkSections!.find((s) => s.look === 'ice')!
 const span = iceCaveSpan(table, cave)
-const slots = arcticBreakOut(groundFn, table, ARCTIC_TRACK.darkSections!)
+const sections = ARCTIC_TRACK.darkSections!
+const slots = thawSlots(table, sections.find((s) => s.look === 'ice')!, groundFn)
 const profile = rideProfile(table, rideModel(ARCTIC_TRACK, table), RUN_SECONDS)
 /** Level seconds when the rider reaches arc distance `s`. */
 const secondsAt = (s: number) => {
@@ -35,8 +37,10 @@ const offTrack = (p: { x: number; z: number }) => {
 describe('the Thaw (#1382): snowmen frozen in the ice cave’s walls', () => {
   it('has one slot per member of the cave’s break-out wave', () => {
     const waves = getLevelConfig('level4')!.enemies.filter((w) => w.breakOut)
-    expect(waves.map((w) => w.count)).toEqual([THAW.count])
+    // The cave's, then the Yeti's last cliffs' (#2512)
+    expect(waves.map((w) => w.count)).toEqual([THAW.count, CLINGERS.length])
     expect(slots).toHaveLength(THAW.count)
+    expect(arcticBreakOut(groundFn, table, sections)).toHaveLength(THAW.count + CLINGERS.length)
   })
 
   it('lays every frozen snowman inside the wall’s ice, between its shells, along the cave and clear of the track', () => {
