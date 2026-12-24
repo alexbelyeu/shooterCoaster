@@ -4,9 +4,10 @@ import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { countsForAccuracy, getCollisionTargets, processFlaggedHits, statueCount, type CollisionTarget } from '@/combat/CollisionManager'
 import { MAX_PIERCE, WEAPONS, type WeaponType } from '@/combat/weapons/weaponTypes'
+import { watchTrickView } from '@/combat/trickView.hot'
 import { splashHits, spreads } from '@/combat/splash.hot'
 import { addShotLink } from './shotLinks.hot'
-import { muzzleTip } from '@/combat/hitFeedback'
+import { lastShot, muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
@@ -46,6 +47,7 @@ function flagHit(target: CollisionTarget, bullet: Bullet): void {
   target.hitThisFrame = true
   target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
   target.hitInFrenzy = bullet.firedInFrenzy
+  target.pull = bullet.pull
   target.splash = spreads(target, bullet.weapon) ? bullet.weapon : null
   if (bullet.weapon.shot?.kind === 'line') {
     const at = target.getPosition()
@@ -79,6 +81,7 @@ export default function BulletPool({
         muzzlePending: false,
         travelled: 0,
         firedInFrenzy: false,
+        pull: 0,
         windDir: new THREE.Vector3(),
         wind: 0,
         windReadable: true,
@@ -120,6 +123,7 @@ export default function BulletPool({
       bullet.muzzlePending = true
       bullet.travelled = 0
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
+      bullet.pull = lastShot.serial
       bullet.wind = wind
       bullet.windDir.copy(windDir)
       bullet.windReadable = windReadable
@@ -143,6 +147,7 @@ export default function BulletPool({
   useFrame(({ camera }, delta) => {
     if (!meshRef.current || useGameStore.getState().phase !== 'playing') return
 
+    watchTrickView(camera)
     const now = performance.now()
     const mesh = meshRef.current
     const fullRadius = bulletSize * BULLET_RADIUS_PER_SIZE

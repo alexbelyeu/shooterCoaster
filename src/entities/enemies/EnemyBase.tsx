@@ -27,6 +27,8 @@ import { createStatue, shatter, standing, statueDrop, type Statue } from '@/comb
 import { ENEMY_PLACEMENT } from '@/entities/spawning/enemyPlacement'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { breakIce, freezeInto, freezesOn, scoreShatter, statueGone } from './iceStatue'
+import { TRICK_POINTS, trickFor } from '@/combat/trickShots'
+import { trickView } from '@/combat/trickView.hot'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import { setStone, stoneAt } from './stonePest'
 import { markDown } from './enemyDown'
@@ -234,21 +236,24 @@ export default function EnemyBase({
     shotStone.current = stone.current
     unregisterCollisionTarget(id)
     if (meshRef.current) markDown(meshRef.current)
-    const bonus = killBonus?.()
+    const own = killBonus?.()
     statueless.current = noStatue?.() ?? false
     onHit?.()
     // A gust carried the shot onto it (#1398): "Read the Wind!" pays on top.
     const read = hit?.windRead === true
-    pop.label = read ? READ_THE_WIND.label : bonus?.label
-    const points = (pointsAtHit ? pointsAtHit() : scoreValue) + (bonus?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0)
+    // A kill with a name of its own is no trick shot besides.
+    const trick = hit && !bonus && !own && !read && meshRef.current ? trickFor(trickView(meshRef.current.position), hit.pull, gameTime()) : null
+    pop.trick = trick ? TRICK_POINTS : 0
+    pop.label = read ? READ_THE_WIND.label : (own?.label ?? trick ?? undefined)
+    const points = (pointsAtHit ? pointsAtHit() : scoreValue) + (own?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0) + pop.trick
     startKillPop(pop, meshRef.current, points)
-  }, [id, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
+  }, [id, bonus, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
     const group = meshRef.current
     if (group && freezes && !statueless.current) {
-      finishKillPop(pop, group, group.position.clone(), frostStyle, { label: pop.label })
+      finishKillPop(pop, group, group.position.clone(), frostStyle)
       onKill(id)
       freezeInto(group)
       statue.current = createStatue(group.position, hitRadius, ENEMY_PLACEMENT[type].surface === 'air' ? 'drop' : 'sink')
@@ -258,7 +263,7 @@ export default function EnemyBase({
       return
     }
     if (group) {
-      finishKillPop(pop, group, group.position.clone(), shotStone.current ? STONE_SHATTER_DEATH_STYLE : deathStyle, { label: pop.label })
+      finishKillPop(pop, group, group.position.clone(), shotStone.current ? STONE_SHATTER_DEATH_STYLE : deathStyle)
       if (shotStone.current) scoreShatter(group.position, STONE_GAZE.shatterBonus)
       onKill(id)
     }

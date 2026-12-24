@@ -110,7 +110,7 @@ A fresh scaffold leaves `npm run build` green and every unit test but the ones i
    default 6000 doesn't fit it).
 3. Level. **(script)** `LevelRegistry.ts`: the level after the last one (its `nextLevel`, so the last
    level's star unlocks it), a starter `ride` on level1's curve family, a starter roster of balloons and crows through
-   `paceLevel` ending on a finale wave, `maxScore` from `SCORE_VALUES`; its row in
+   `paceLevel` ending on a finale wave, `maxScore` from `SCORE_VALUES` and a run's worth of trick shots (`16 * 35`, #2459); its row in
    `LevelRegistry.test.ts`'s finales table and its pinned lap in `track/ridePhysics.test.ts` `LAPS`;
    `node scripts/gen-level-limits.mjs` (the server's limits). **(by hand)** The track (inside the
    extent formula, or an authored spline from a blockout like the gym's; its `LAPS` pin follows; a generated ride,

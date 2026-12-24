@@ -51,6 +51,16 @@ describe('kill pop', () => {
     expect(tickKillPop(createKillPop(), 1)).toBe(false)
   })
 
+  it("counts a trick shot on the hit and reports its call and points on the kill (#2459)", () => {
+    useGameStore.setState({ tricks: 0 })
+    const pop = createKillPop()
+    Object.assign(pop, { label: 'Long Shot!', trick: 20 })
+    startKillPop(pop, null, 35)
+    expect(useGameStore.getState().tricks).toBe(1)
+    finishKillPop(pop, null, new THREE.Vector3(), DEATH_STYLES.crow)
+    expect(killed).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Long Shot!', trick: 20 }))
+  })
+
   it('ends in one enemy:killed with the points the hit paid, then the style burst', () => {
     const pop = createKillPop()
     const target = new THREE.Group()

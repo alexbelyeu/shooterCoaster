@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { TRICKS_PER_RUN, TRICK_POINTS } from '@/combat/trickShots'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
@@ -69,7 +70,7 @@ describe('npm run new-world (#460)', () => {
     expect(registry).toContain(`goldenTarget: ${GOLDEN_TARGET_PLACEHOLDER},`)
     const total = [...STARTER_ROSTER.waves, STARTER_ROSTER.finale].reduce(
       (s, w) => s + w.count * SCORE_VALUES[w.type as keyof typeof SCORE_VALUES],
-      0,
+      TRICKS_PER_RUN * TRICK_POINTS,
     )
     expect(registry).toContain(`// ${total}:`)
     expect(edit(EDITED_FILES.registryTest)).toContain(`['${id}', '${STARTER_ROSTER.finale.type}', ${total}],`)

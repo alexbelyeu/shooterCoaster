@@ -517,3 +517,20 @@ export function scoreBySource(score, scoreBy) {
 
 /** `scoreBySource` as the review prints it: `score 1200: kills 800, combo 400`. */
 export const scoreBySummary = (score, scoreBy) => `score ${score}: ${scoreBySource(score, scoreBy).map(([k, v]) => `${k} ${v}`).join(', ')}`
+
+/**
+ * The run's trick shots (#2459): their share of its score, how often each was called, and the shortest game seconds from one
+ * call to the next (null under two calls). The design holds the share at 5-15% for the default player, two kinds a level.
+ */
+export function trickMetrics(score, scoreBy, calls) {
+  const kinds = {}
+  for (const { call } of calls) kinds[call] = (kinds[call] ?? 0) + 1
+  const gaps = calls.slice(1).map(({ at }, i) => at - calls[i].at)
+  return { share: score > 0 ? round((scoreBy.tricks ?? 0) / score, 3) : 0, kinds, closest: gaps.length ? round(Math.min(...gaps), 2) : null }
+}
+
+/** `trickMetrics` as the review prints it. */
+export function trickSummary({ share, kinds, closest }) {
+  const calls = Object.entries(kinds).map(([call, n]) => `${n} ${call}`).join(', ') || 'none'
+  return `tricks: ${(share * 100).toFixed(1)}% of the score, ${calls}${closest === null ? '' : `, at least ${closest.toFixed(1)} s apart`}`
+}

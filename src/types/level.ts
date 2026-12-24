@@ -374,6 +374,10 @@ export interface LevelConfig {
   description: string
   order: number
   biome: BiomeType
+  /**
+   * Every point there is to earn, before the combo multiplier. On every level that includes the 16 trick shots a run has room
+   * for, 35 points each (#2459, `TRICKS_PER_RUN`).
+   */
   maxScore: number
   message: string
   nextLevel: string | null
