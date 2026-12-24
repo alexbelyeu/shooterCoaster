@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
-import { ENEMY_HIT_FLASH_MAT, ENEMY_ICE_MAT, ENEMY_STONE_MAT } from './SharedEnemyAssets'
+import { ENEMY_HIT_FLASH_MAT, ENEMY_ICE_MAT } from './SharedEnemyAssets'
+import { ENEMY_STONE_MAT } from './stoneAssets'
 
 // Hit flash: swap every mesh under an enemy to the shared flash material and
 // back. Module-level callbacks so traverse() allocates nothing.

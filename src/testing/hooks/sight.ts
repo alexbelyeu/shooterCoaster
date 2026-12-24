@@ -1,5 +1,5 @@
 /** Line of sight (`lineOfSight.ts`): what the rider can shoot now, and the mirror maze's reflections. */
-import { ENEMY_STONE_MAT } from '@/entities/enemies/SharedEnemyAssets'
+import { ENEMY_STONE_MAT } from '@/entities/enemies/stoneAssets'
 import { type CollisionTarget, getCollisionTargets, processHit } from '@/combat/CollisionManager'
 import { TOUCH_ASSIST_RADIUS_PX } from '@/combat/aimAssist'
 import { windNow } from '@/combat/crosswind.hot'

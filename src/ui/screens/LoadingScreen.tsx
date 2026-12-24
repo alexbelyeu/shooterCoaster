@@ -5,6 +5,7 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 import { loadPlayScreens } from '@/app/lazyScreens'
 import { isAudioReady } from '@/audio/AudioEngine'
+import { prepareSfx } from '@/audio/sfx'
 import { beatLoad, loadFraction, loadMoves, pendingStage, reportLoad, type LoadStage } from '@/core/loadProgress'
 import { createLoadWatchdog, stalledStage } from '@/core/loadWatchdog'
 import { reloadIntoRide } from '@/app/rideAgain'
@@ -60,6 +61,13 @@ export default function LoadingScreen() {
         beat()
         return core.loadWorld(biome)
       })
+      // `LevelAudio` asks for the same bake once the scene has mounted, seconds later on a slow device, and shares this one.
+      world.then(
+        ({ ambience }) => {
+          if (live && isAudioReady()) void prepareSfx(levelId, biome, ambience, useGameStore.getState().runVariant)
+        },
+        () => {},
+      )
       Promise.all([world.then(beat), loadPlayScreens().then(beat)]).then(
         () => live && reportLoad(levelId, 'chunk', 1),
         () => {

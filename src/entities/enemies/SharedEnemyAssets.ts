@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { withEmissivePatch, withRim } from './enemyRim'
-import { BALLOON_COLORS } from './enemyPalette'
 import type { Warmable } from './warmable'
 
 // Readability rules: every lit enemy material gets a fresnel rim via withRim() (#15), and every enemy's read
@@ -26,20 +25,12 @@ export const BALLOON_STRING_GEO = new THREE.TubeGeometry(new THREE.CatmullRomCur
 
 // View-fixed highlight and the briefs' sun-side gradient, in the shader rather than vertex colours so the balloon
 // animal's uncoloured geometry (same materials) takes it too.
-const GLOSS_PARS = 'uniform float uGloss;'
-const GLOSS_SHADE = /* glsl */ `
+export const GLOSS_PARS = 'uniform float uGloss;'
+export const GLOSS_SHADE = /* glsl */ `
   diffuseColor.rgb *= 0.78 + 0.22 * normal.y;
   float hl = max(dot(normal, vec3(-0.46, 0.56, 0.69)), 0.0);
   float bounce = max(dot(normal, vec3(0.5, -0.56, 0.66)), 0.0);
   totalEmissiveRadiance += uGloss * (smoothstep(0.94, 0.975, hl) + 0.12 * smoothstep(0.93, 1.0, bounce));`
-const GLOSS_APPLY = `{${GLOSS_SHADE}}`
-const BALLOON_RIM = { intensity: 0.5, power: 1.8 }
-
-export const BALLOON_BODY_MATS = BALLOON_COLORS.map((c) => withEmissivePatch(
-  withRim(new THREE.MeshPhongMaterial({ color: c, specular: '#3a3a3a', shininess: 70 }), BALLOON_RIM),
-  'balloon-gloss', { uGloss: { value: 0.9 } }, GLOSS_PARS, GLOSS_APPLY,
-))
-
 export const BALLOON_STRING_MAT = new THREE.MeshBasicMaterial({ color: '#ece7dc' })
 
 // ── Golden balloon ──────────────────────────────────────────────────
@@ -83,7 +74,7 @@ export const ENEMY_HIT_FLASH_MAT = new THREE.MeshBasicMaterial({
 
 // ── Ice statue (Flash Freeze, #1381) ────────────────────────────────
 // A frozen kill's every mesh wears this one material: pale clear blue with a white frost rim. Lit like the balloons
-// (Phong + rim, smooth), so it shares their program and warms nothing new.
+// (Phong + rim, smooth).
 export const ENEMY_ICE_MAT = withRim(new THREE.MeshPhongMaterial({
   color: '#9fd6f5',
   emissive: '#2f6f9e',
@@ -92,21 +83,9 @@ export const ENEMY_ICE_MAT = withRim(new THREE.MeshPhongMaterial({
   shininess: 90,
 }), { color: '#f2fbff', intensity: 0.9, power: 1.8 })
 
-// A pest in the Medusa's gaze (#1892) wears this until the stone cracks off: a darker grey than the stone she spreads over the
-// hall (`petrifyShader.ts`), with a bright chalk rim, so a statue reads on the pale floor and against her.
-export const ENEMY_STONE_MAT = withRim(new THREE.MeshPhongMaterial({
-  color: '#5e5a54',
-  emissive: '#2a2825',
-  emissiveIntensity: 0.6,
-  // Hewn facets, and the only true normals a dust bunny has: its roll morphs positions, so smooth ones turned it half white (#2260).
-  flatShading: true,
-}), { color: '#f4f0e6', intensity: 1, power: 1.8 })
-
 /** For ShaderWarmup (`warmable.ts`). */
 export const SHARED_ENEMY_WARMUP: readonly Warmable[] = [
   ENEMY_ICE_MAT,
-  ENEMY_STONE_MAT,
-  BALLOON_BODY_MATS,
   BALLOON_STRING_MAT,
   GOLDEN_BODY_MAT,
   GOLDEN_STRING_MAT,

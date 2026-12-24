@@ -3,6 +3,7 @@ import { worldMechanics } from '@/levels/levelMechanics'
 import { themePark } from '.'
 import Balloon from '@/entities/enemies/Balloon'
 import BalloonAnimal from '@/entities/enemies/BalloonAnimal'
+import { BALLOON_WARMUP } from '@/entities/enemies/balloonAssets'
 import GoldenBlimp from '@/entities/bosses/GoldenBlimp'
 import TowCarrier from '@/entities/bosses/TowCarrier'
 import { BLIMP_WARMUP } from '@/entities/bosses/blimpAssets'
@@ -22,7 +23,7 @@ export const world: World = {
   enemies: { balloon: Balloon, balloonAnimal: BalloonAnimal },
   bosses: { goldenBlimp: GoldenBlimp },
   towCarrier: TowCarrier,
-  warmup: BLIMP_WARMUP,
+  warmup: [...BALLOON_WARMUP, ...BLIMP_WARMUP],
   ambience,
   MirrorMaze,
   Fireworks,
