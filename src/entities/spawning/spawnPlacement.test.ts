@@ -26,6 +26,7 @@ import {
   type ChoreographedFormation, type RideAhead,
 } from './spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
+import { narrowView } from './narrowView'
 import {
   ENEMY_PLACEMENT, SWARM_SPACING, WALL_START_SPREAD, WATER_DEPTH, WATER_Y, bystanderSlots, readableScatterSpawn, swarmSlots, wallPoint,
   type ScatterBand,
@@ -1051,6 +1052,8 @@ describe('level7 hover drones keep out of the towers (#323)', () => {
   const clearAir = BIOMES.city.clearAir!(groundFn, table)
   const towers = cityTowers(table, trackExtent(table))
   const c = DRONE_CLEARANCE
+  const profile = rideProfile(table, rideModel(level.track, table), 60)
+  const riddenTo = (t: number) => profile[Math.round(t * 10)]
   // The drone's whole drift, not just its centre, stays out of every tower
   const inTower = (p: Vec3) => {
     const up = p.y - groundFn(p.x, p.z) - c.y
@@ -1092,6 +1095,31 @@ describe('level7 hover drones keep out of the towers (#323)', () => {
     expect(raw).toBeGreaterThan(0)
     expect(blocked).toBe(0)
     expect(near).toBe(0) // the move onto a street keeps it out of the rider's face
+  })
+
+  it('a tower hides what stands behind it, not what hangs over its roof (#2508)', () => {
+    const t = towers.reduce((tallest, o) => (o.h > tallest.h ? o : tallest))
+    const eye = { x: t.x - t.w / 2 - 20, y: groundFn(t.x, t.z) + 20, z: t.z }
+    const behind = { x: t.x + t.w / 2 + 60, y: eye.y, z: t.z }
+    expect(clearAir.hides!(eye, behind)).toBe(true)
+    expect(clearAir.hides!({ ...eye, y: eye.y + t.h + 50 }, { ...behind, y: behind.y + t.h + 50 })).toBe(false)
+  })
+
+  it.each([['960x540', undefined], ['390x844', narrowView(390 / 844)]] as const)('at least half of the drones before the boss are in open sight of the ride at some look, at %s (#2508)', (_size, narrow) => {
+    let open = 0
+    let all = 0
+    for (const wave of level.enemies.filter((w) => choreographed(w.formation) && (w.spawnDelay ?? 0) < 38)) {
+      const ride = rideFor(wave)
+      const riderIndex = indexAhead(table, 0, riddenTo(wave.spawnDelay ?? 0))
+      const placed = placeFormationWave({
+        table, riderIndex, camera: trackPoint(table, riderIndex), formation: wave.formation as ChoreographedFormation, origin: wave.formationOrigin, type: wave.type,
+        groundFn, slots: formationSlots(wave.formation as ChoreographedFormation, wave.count, createRng(1337), wave.formationSpread), ride, clearAir, narrow,
+      })
+      const looks = [2, 3, 4].map((t) => riderFrame(table, indexAhead(table, riderIndex, ride.riddenAfter!(t)), ride.trackScale))
+      all += placed.length
+      open += placed.filter(({ position: p }) => looks.some((l) => inRiderFrame(l, p, 1500) && !clearAir.hides!(l.eye, p))).length
+    }
+    expect(open / all).toBeGreaterThan(0.5)
   })
 })
 

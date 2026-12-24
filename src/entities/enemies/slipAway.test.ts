@@ -25,7 +25,9 @@ describe('level 2\'s crows scatter when the boss falls (#1365)', () => {
     expect(scatterSeenAt(CROW_FLEE, 49.5, 50, true)).toBe(50 - CROW_FLEE.linger)
     expect(scatterSeenAt(CROW_FLEE, 40, 50, true)).toBe(40)
     expect(slipped(CROW_FLEE, 50 + CROW_FLEE.goS - scatterSeenAt(CROW_FLEE, -1, 50, true))).toBe(true)
-    for (const s of [SAND_BURROW, SNOW_SINK, TOUCAN_FLEE, SKUA_FLEE]) expect(scatterSeenAt(s, -1, 50, true)).toBe(-1)
+    for (const s of [SAND_BURROW, TOUCAN_FLEE, SKUA_FLEE]) expect(scatterSeenAt(s, -1, 50, true)).toBe(-1)
+    // Level 4's snowmen go with the Yeti (#2512)
+    expect(scatterSeenAt(SNOW_SINK, -1, 50, true)).toBe(50 - SNOW_SINK.linger)
   })
 })
 

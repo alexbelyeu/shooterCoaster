@@ -5,6 +5,8 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Vec3 } from '@/utils/vec3'
 import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import { trackFrameAt } from '../../shared/trackClearance'
+import { CLINGERS, RAILS_S } from './shelfBreak'
+import { STAND_Y } from './shelfBreak.hot'
 import { ICE_CAVE, iceCaveArchPoint, iceCaveCrown, iceCaveRings, iceCaveSpan } from './iceCaveGeometry'
 
 /**
@@ -96,8 +98,13 @@ export function thawSlots(table: ArcTable, section: DarkSectionSpec, groundFn: H
   })
 }
 
-/** The Thaw's slots for `BiomeDefinition.breakOut`: those of the track's ice cave, none without one. */
-export function arcticBreakOut(groundFn: HeightFunction, table: ArcTable, sections: readonly DarkSectionSpec[]): ThawSlot[] {
+/** `BiomeDefinition.breakOut`: the Thaw's slots and, past them on the same ride, the last cliffs' `CLINGERS`; none without an ice cave. */
+export function arcticBreakOut(groundFn: HeightFunction, table: ArcTable, sections: readonly DarkSectionSpec[]): BreakOutSlot[] {
   const cave = sections.find((s) => s.look === 'ice')
-  return cave ? thawSlots(table, cave, groundFn) : []
+  if (!cave) return []
+  return [...thawSlots(table, cave, groundFn), ...CLINGERS.map(({ x, z, breakZ }) => ({
+    from: { x, y: 170, z: z - 60 },
+    to: { x, y: STAND_Y + THAW.stand, z },
+    breakS: RAILS_S + breakZ,
+  }))]
 }
