@@ -3,7 +3,9 @@ import { projectLead } from '@/combat/AimSystem'
 import { type CollisionTarget, getCollisionTargets, isEnemyTarget, processHit } from '@/combat/CollisionManager'
 import { BELAY_SAVED_EVENT, type BelayEvent } from '@/combat/belayEvent'
 import { BYSTANDER_HIT_EVENT, bystanderCount, type BystanderHitEvent } from '@/combat/bystanders'
+import { COMBO_MILESTONE_EVENT, milestoneCall } from '@/combat/comboMilestones'
 import { comboMultiplier } from '@/combat/comboTiers'
+import { TRICKS, TRICK_POINTS } from '@/combat/trickShots'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { bendAt, readsTheWind } from '@/combat/crosswind'
 import { windNow } from '@/combat/crosswind.hot'
@@ -84,6 +86,10 @@ declare module '../e2eHook' {
     enemyScreenPoints: (n: number) => { x: number; y: number }[]
     /** Set the live combo chain to `count` kills, the last one now (the combo clock), so the next kill extends it. */
     primeCombo: (count: number) => void
+    /** The showman's call for a chain of `milestone` (25, 50, 75, 100), as the store sends it (#2513); the chain stays as it is. Returns its words. */
+    callMilestone: (milestone: number) => string
+    /** The longest trick call on a target at (`screenX`, `screenY`), CSS px (#2513); it scores nothing. */
+    callTrick: (screenX: number, screenY: number) => void
     /** Whether pointer input has the trigger held (released on blur / tab hide). */
     triggerHeld: () => boolean
     /** The shared aim point (CSS px), whichever device moved it last (pointer or gamepad, #819). */
@@ -431,6 +437,12 @@ export default defineHook({
       },
       primeCombo: (count: number) =>
         useGameStore.setState({ combo: { count, multiplier: comboMultiplier(count), lastKillTime: comboTime() } }),
+      callMilestone: (milestone: number) => {
+        eventBus.emit(COMBO_MILESTONE_EVENT, milestone)
+        return milestoneCall(milestone)
+      },
+      callTrick: (screenX: number, screenY: number) =>
+        eventBus.emit('score-popup:screen', { screenX, screenY, score: TRICK_POINTS, multiplier: 5, trick: TRICK_POINTS, call: TRICKS.lastChance }),
       triggerHeld: () => getPointerState().down,
       aimPoint: () => {
         const p = getPointerState()

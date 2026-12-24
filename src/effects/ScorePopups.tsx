@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { AnimatePresence } from '@/ui/Presence'
 import Animated from '@/ui/Animated'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
-import { popupClimb, trickPopupPlace, type TopBoard } from './hitPopupPlace'
+import { TRICK_POPUP, boardBox, grown, overlap, popupClimb, trickPopupBox, trickPopupPlace, type Box, type TopBoard } from './hitPopupPlace'
 
 /** What 'score-popup:screen' carries. */
 interface ScorePopupEvent {
@@ -30,7 +30,7 @@ interface PendingPopup extends ScorePopupEvent {
   held: boolean
 }
 
-/** With its climb, clear of the HUD's top boards (`popupClimb`). */
+/** With its climb, clear of the HUD's top boards (`popupClimb`, `trickPopupPlace`). */
 type ScorePopup = PendingPopup & ReturnType<typeof popupClimb>
 
 let nextId = 0
@@ -66,6 +66,23 @@ const topBoards = (): TopBoard[] =>
   Array.from(document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss, .wave-banner, .wave-line'), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
     ({ offsetWidth, offsetHeight, offsetTop: offsetTop + parentElement!.offsetTop }))
 
+/** What a trick's call keeps clear of (#2513): the Showstopper's how-to line counts before it shows, since the trick may be the kill that earns it. */
+const trickKeepOut = (): Box[] =>
+  Array.from(document.querySelectorAll('.crosshair-svg, .hud-showstopper-hint'), (el) => {
+    const { x, y, width, height } = el.getBoundingClientRect()
+    return grown({ x, y, w: width, h: height }, el.matches('.crosshair-svg') ? width : 0)
+  })
+
+const placeTrick = (x: number, y: number, boards: TopBoard[]) =>
+  trickPopupPlace(x, y, innerWidth, innerHeight, trickKeepOut(), boards.map((board) => boardBox(board, innerWidth)))
+
+/** Moves a trick's call aside from under a card hung over it. */
+function clearOfBoards(popup: ScorePopup, boards: TopBoard[]): ScorePopup {
+  const { screenX, startY, trick } = popup
+  if (!trick || !boards.some((b) => overlap(trickPopupBox(screenX, startY), boardBox(b, innerWidth)) > 0)) return popup
+  return { ...popup, ...placeTrick(screenX + TRICK_POPUP.width / 2, startY + TRICK_POPUP.height / 2, boards) }
+}
+
 /**
  * Renders floating score popups projected from 3D kill positions.
  * Listens to 'score-popup:screen' events: a kill's, a bystander hit's (a red penalty), belay duty's (#1391), a shattered statue's,
@@ -74,14 +91,21 @@ const topBoards = (): TopBoard[] =>
  */
 export default function ScorePopups() {
   const [popups, setPopups] = useState<ScorePopup[]>([])
+  const [cardsHung, setCardsHung] = useState(0)
   const reducedMotion = usePrefersReducedMotion()
+
+  // Counted in state so this runs in the commit that hangs the card, when it can be measured.
+  useLayoutEffect(() => {
+    if (cardsHung === 0) return
+    const boards = topBoards()
+    setPopups((prev) => (prev.some((p) => p.trick) ? prev.map((p) => clearOfBoards(p, boards)) : prev))
+  }, [cardsHung])
 
   useEffect(() => {
     const timeouts: ReturnType<typeof setTimeout>[] = []
     let pending: PendingPopup[] = []
     const onPopup = (data: unknown) => {
-      let popup = data as ScorePopupEvent
-      if (popup.trick) popup = { ...popup, ...trickPopupPlace(popup.screenX, popup.screenY, innerWidth, innerHeight) }
+      const popup = data as ScorePopupEvent
       const id = nextId++
       // Schedule removal (re-armed while a test holds feedback)
       const remove = () => {
@@ -94,16 +118,24 @@ export default function ScorePopups() {
       if (pending.push({ ...popup, id, held: isFeedbackHeld() }) === 1) {
         queueMicrotask(() => {
           const boards = topBoards()
-          const batch = pending.map((p) => ({ ...p, ...popupClimb(p, innerWidth, boards) }))
+          const batch = pending.map((p) => ({
+            ...p,
+            ...(p.trick ? placeTrick(p.screenX, p.screenY, boards) : popupClimb(p, innerWidth, boards)),
+          }))
           pending = []
           setPopups((prev) => capPopups([...prev, ...batch]))
         })
       }
     }
+    const onCard = () => setCardsHung((n) => n + 1)
     eventBus.on('score-popup:screen', onPopup)
+    eventBus.on('wave:announce', onCard)
+    eventBus.on('wave:incoming', onCard)
     return () => {
       for (const timeoutId of timeouts) clearTimeout(timeoutId)
       eventBus.off('score-popup:screen', onPopup)
+      eventBus.off('wave:announce', onCard)
+      eventBus.off('wave:incoming', onCard)
     }
   }, [])
 
