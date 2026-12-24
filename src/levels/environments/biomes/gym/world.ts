@@ -13,6 +13,7 @@ import { GYM_ENEMY_WARMUP } from '@/entities/enemies/gymEnemyAssets'
 import { MEDUSA_WARMUP } from '@/entities/bosses/medusaAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { nightSight } from './nightSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/gym'
 
@@ -20,6 +21,7 @@ import { showstopper } from '@/effects/worldDeathStyles/gym'
 export const world: World = {
   showstopper,
   gun,
+  nightSight,
   biome: gym,
   enemies: { climber: Climber, rat: Rat, dustBunny: DustBunny, lanternfly: Lanternfly },
   bosses: { medusa: Medusa },
