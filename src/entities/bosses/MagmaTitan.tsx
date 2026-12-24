@@ -60,7 +60,7 @@ const THROW = { at: new THREE.Vector3(), extra: 0 } satisfies WaveRelease
  * climb, the turntable left 2-2.5 s with nothing to shoot (#1101).
  */
 const RESURFACE_AWAY_S = 0.4
-/** What he wades at, on its own depth (`rideDepth`). */
+/** `rideDepth`'s bounds while he wades. */
 const WADE_DEPTH = { depth: TITAN_RISE.wadeDepth, crownSlope: TITAN_WADE.crownSlope }
 
 /** What it is doing: wading after the rider (the vents and heart), diving into the lake, riding the surge (#1389). */
@@ -254,7 +254,8 @@ export default function MagmaTitan(props: BossProps) {
         sim.riseS = TITAN_RISE.resurfaceS
         sim.awayFor = 0
       }
-      if (!sim.placed || (fighting && age - sim.riseFrom <= sim.riseS * TITAN_RISE.followShare)) perchAhead(sim.pos, input)
+      // Still under the lava, or carried out of view as he climbs: his spot goes with the turntable, the same climb going on (#2292).
+      if (!sim.placed || (away && !risen) || (fighting && age - sim.riseFrom <= sim.riseS * TITAN_RISE.followShare)) perchAhead(sim.pos, input)
       if (resurface) lavaBurst(sim.pos.x, surfaceY(sim.pos) + 40, sim.pos.z)
 
       // Each weak point opens and shuts on the beat (`titanShut`), shut while it climbs out of the lava that hides it (#2013).

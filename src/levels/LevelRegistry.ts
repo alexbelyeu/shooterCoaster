@@ -214,7 +214,7 @@ const TITAN_EMBERS = { type: 'emberWisp', formation: 'ring', formationSpread: 1.
 const TITAN_DRAKES = { type: 'infernalDrake', count: 2, formation: 'line', formationSpread: 6, formationOrigin: { ahead: 1350, side: 0, up: 450 }, releasedBy: 'titan:dive' } as const
 /**
  * The lake heaving before he rises (#2470): embers out of its fountains, a ring up the rails, then one abeam and one behind the
- * car as the turntable swings it past the first and round to face the second. Few of those, or he waits behind them.
+ * car as the turntable swings it past the first and round to face the second. Few of those, or the shots at them draw his fight out.
  */
 const HEAVE_EMBERS = { ...TITAN_EMBERS, count: 4, releasedBy: 'titan:heave' } as const
 
