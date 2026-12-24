@@ -1,1 +1,0 @@
-- `src/levels/environments/`: level 8's ruin walls run a fixed `RUIN_BURY` below their foot (`biomes/jungle/jungleLayout.ts`, drawn by `Decorations.tsx` `ruinWallsGeometry`); `walls.test.ts` pins the shipped walls to `JUNGLE_WALLS` by value and the ground's drop under each ruin's footprint to less than that.

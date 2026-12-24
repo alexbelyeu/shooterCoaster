@@ -5358,3 +5358,175 @@ Its ~1 KB of shared JS is paid for in part by cutting three's logged misuse mess
 **Context:** A new player sees nine boarded cards. Opening a world is what shows its real picture (#2249), so the tease can't be the still.
 **Decision:** Each boarded world has one small drawing of something you meet there, which peeks through the gap between the planks. The nine SVGs are inlined in the stylesheet rather than drawn in JSX or fetched: no JS, no extra requests, and they work offline. On touch screens a CSS view timeline brings each out as its board scrolls through the middle; a browser without view timelines shows it on tap. Reduced motion shows it already out, standing still. The stylesheet grows by about 1.5 KB gzipped. Theme Park is never boarded, so it has none.
 **Consequences:** A new world needs its peek and a line of at most 45 characters (`levelSelectModel.test.ts`). The unused `--hud-accent` / `--hud-glow` variables and the themes' `glow` went to pay for the JS bytes.
+
+## 2026-12-22 — level8 flicker ceiling 9 -> 13 for the jungle's daylight (Director, #2379)
+
+**Context:** #2355 lights level 8's near-black ground (PR #2368, approved by QA). CI's `pacing (level8)` then reads 11
+flicker spikes in its worst region (high-mid 2/8 and lower 6/8) against `flickerSpikesMax` 9; `main` reads 7 there on two
+nightlies. Softer sun patches changed nothing and removing them won one spike, so passing would mean a darker day.
+The Director rode `main` (bfe6ef1f) and the branch (b004fd4a) in the ride review with one browser (the image's Chromium, not
+CI's), seed 1337: 186 spikes over all regions on `main`, 185 on the branch; spikes with a one-sample blink (0.1 s) in
+them, 46 and 48; worst region 13 and 9. The daylight moves the spikes between regions and adds no flicker overall.
+**Decision:** level8 `flickerSpikesMax` 9 -> 13: CI's 11 + 2, the rule #2218 set for a deterministic run. Darkening the
+scene is refused: a readable jungle is VISION.md's look and the point of #2355.
+**Consequences:** the worst region depends on the browser build (7 or 13 on the same `main` code), so compare a branch with
+`main` in one browser before asking for a flicker raise. About 47 one-sample blinks a ride are there with or without the
+daylight; this raise doesn't explain them. No bundle budget changes: `world-jungle` stays at 32.5 KB.
+
+## 2026-12-23 — The Golden Blimp fights over the tow by moving himself, not the car (builder, #2359)
+
+**Context:** the tow held one picture for six seconds. A bigger swing of the car would have changed the view too, but it is the player's own head: comfort limits, reduced camera motion and every sight line of the finale hang on it.
+**Decision:** the beats move only the blimp (`TOW_BEATS`), and his crew lob 10 of 25 prize balloons at the car (`CREW_LOBS`). The hits those balloons take come off his gas cells and gondola (16 hits, were 22), so he still falls as the tow ends. `maxScore` 3989 → 4124.
+**Consequences:** his hull's glint sweep and the beaten propeller's sputter are gone: `world-themePark` had 0.1 KB of room and no raise. It is full again, to a few bytes.
+
+## 2026-12-23 — The Showstopper's sound folds its kills in, and our chunks' functions become arrows (Sound designer, #2367)
+
+**Context:** A blast kills everything it touches in one instant. Ten kills at 5x are 40 voices of the same buffers in phase, over the 24-voice budget and louder than the blast itself. Every world chunk but four had under 100 B of room for its band's answer, and no budget may move.
+**Decision:** Kills and boss hits within 0.35 s of a blast (a kill sounds only after its 80 ms pop, longer in slow-mo) are part of it: four crackle after it at −12 dB without their combo tiers, the rest are silent. The bytes come from terser's `unsafe_arrows` in the link-names pass, only on chunks whose modules are all from `src/` (any chunk with a `node_modules` module, so the main chunk too, is skipped) (about 40 to 100 B gz each).
+**Consequences:** Never turn `unsafe_arrows` on for a chunk holding vendor code (`three`, `r3f`, the main chunk with React and zustand), or in the main `terserOptions`: three calls inlined functions with `new` (WebGLState's colour and depth buffers), which throws on an arrow. The inline-arrow guard is a backstop only; the chunk rule is what keeps vendor code safe.
+
+## 2026-12-23 — Builds keep `shortThreeErrors`; shared JS stays at 502 KB (Director, #2401)
+
+**Context:** `shortThreeErrors` (`scripts/errorTags.mjs`, #2353, widened in #2377) cuts three's misuse messages to the
+name of the function that complains. It went in to fit the budget, and #2370's QA asked whether to keep it. Two builds of
+`main` (9f7de72c), with and without it: shared JS 499.9 and 500.7 KB gz (budget 502), startup 315,266 and 316,104 B (+838 B,
+budget 312 KB), total 820,566 and 821,333 B.
+**Decision:** keep it, and raise nothing. Dropping it would fit today, but every player would download 838 B at startup for
+advice aimed at whoever is writing the code, and it would take 0.8 of the 2.1 KB shared JS has spare for the game. What it costs us is small: the
+function's name stays, shader, context and WebGL 1 messages keep their words, and dev and the unit tests run three as published.
+**Consequences:** don't widen it to more of three's messages or to other libraries to fit a PR: the next shared-JS trim comes
+from the game's own code. If a three upgrade rewords its messages, the ones it no longer matches ship in full and only the
+saving shrinks. Drop it if a production error can't be placed from the function's name alone.
+
+## 2026-12-23 — Each world's prize gun: three shots as data, and what they spare (Builder, #2411)
+
+**Context:** All ten worlds handed out Spread, Rapid and Piercing. Each world now names one gun of its own (`World.gun`).
+**Decision:**
+- A gun is a row in its world's chunk (`biomes/<world>/gun.ts`) with a `shot`: `burst` (Theme Park's Confetti: up to 5 more targets within 0.3 half screen heights of the one hit), `chain` (Neon Metropolis's Live Wire: up to 4 jumps of at most 0.9 each) or `line` (Ocean's Harpoon: through 16 targets, enemies' hit radius × 2.2). All fire at the blaster's pace for 10 s.
+- Reach is measured on screen, as the Showstopper's is, so it means the same on every track scale and phone. The next target must also be on screen and at most twice as far or as near.
+- What a burst or chain spares is `blastHits`, the Showstopper's rule. Neither takes a boss's weak point as an extra, and a line takes one, so one pull is one hit on a boss. The wide lane doesn't widen weak points, bystanders or pickups.
+- An extra hit is an ordinary one through `processHit`, but counts for nothing in accuracy (one bullet, one hit at most).
+- The gun takes the ride's second ring (Rapid's) and the others don't move. Not the last: level 1's floats over the Hall of Mirrors' tent, where no rider sees it.
+- `loadWorld` adds the row to `WEAPONS`, as it does scores, so a gun costs only its own world's players bytes. The shared table and the title's JS had 35 bytes to spare.
+
+**Consequences:** `maxScore`, stars and the server's limits don't move (`splash.test.ts` plays every level at 5× through `checkSubmission`). A new world's gun is one `gun.ts` (its icon included) and one line in its `world.ts`.
+
+## 2026-12-23 — The Yeti gives up unbroken fists and boards the train at 10.6 s (Builder, #2414)
+
+**Context:** His stands now run on the fight's clock down one straight valley, which bends away at about 51 s. Past it no stand stays in an upright phone's view, and a player at 2 hits a second still had fists to break there.
+**Decision:** Fists left at `YETI_BOARD_BY_S` are forfeited, unscored, as the Kraken's dive does (#1747), and he bounds onto the train with his chest open. The chest has 13 hit points, up from 10, and each fist 8, down from 9, so the default player has him aboard for at least 2.5 s. The slab's chunks are boss projectiles (20 points each, under the same cap of 16), so `maxScore` and the server's limits don't change.
+**Consequences:** A slower player loses up to 60 points a fist but always gets the train and the fall. Measured at 2 hits a second: beaten at 57.3 s, the run ends at 60.0 s.
+
+## 2026-12-23 — The Daily Run's house rules, from 1 January 2027 (Builder, #2417)
+
+**Context:** The daily is a campaign level on a fixed seed. From 1 January it goes round all ten worlds, and #2417 asked for a twist a day.
+**Decision:** Five rules, one a day from 2027-01-01: a Showstopper every 25 links (50 otherwise), the Spread, Rapid or Piercing gun from GO to the end (the ride's prize rings stay away), and the day's ride by night on the eight worlds with a Night Ride. The rule comes from the date alone, never the same two days running.
+- No "no crosshair help": aim assist is touch only, so on a mouse it would be no rule at all.
+- A daily is by night only under the night rule. The hidden golden target stays away then, as on any Night Ride.
+- The rule isn't sent to the server: it follows from the day, and no rule raises what a kill pays or how many there are, so `levelLimits.ts` holds.
+
+**Consequences:** `DAILY_RULES` is frozen once 1 January passes, since each day's pick depends on the day before's. A new rule, or a world gaining a Night Ride it should fall on, needs its own list from a later day. The bytes came from the game's own code: Medusa's head no longer pulls three's `mergeVertices` into the startup JS (the geometry is identical, vertex for vertex), and the gun badge's icons are path strings.
+
+## 2026-12-23 — The Giant Scorpion's stinger can be shot in the furrow, a hit every 2 s (builder, #2424)
+
+**Context:** #2322 kept the stinger shut until the sinkhole. A rider who breaks the claws and tail early (an upright phone, about 42 s) then had up to 6 s with no boss to shoot.
+**Decision:** the stinger opens while he ploughs, but gives up one hit every 2 s and never its last five. Opened without that ration, the default player spent the hits by 44 s and the hole came back.
+**Consequences:** the sinkhole is still where he falls, with 5 to 9 hits left. Sand wakes were not used: retimed crows and the stinger fill the wait with no new bytes.
+
+## 2026-12-23 — The other seven worlds' prize guns (Builder, #2425)
+
+**Context:** #2411 gave three worlds a gun of their own; seven still handed out Rapid in that ring.
+**Decision:**
+- Two new shot behaviours. A band: a `row` (Desert's Sidewinder, 5 more level with the hit, within 1.8 half screen heights) and a `column` (the gym's Chalk Line, 5 above or below, within 1.2) are a burst squeezed to 0.1 either way. `ice` (Antarctica's Snowball, a line through 4, lane × 2.8): a statue is one more target, so it shatters and the shot goes on.
+- The rest are numbers. Inferno's Wildfire: a chain of 9 hops of 0.4. Jungle's Twin Fang: through 3, each passing to 1 within 0.5. Sky Harbour's Skyrocket: lane × 2.5, then a burst of 2 within 0.2. The mine's Canary: a chain of 2 with a reach of 4, so anywhere on screen.
+- No world's gun hits a bystander at all, even aimed at one. Only the gym has them.
+- The wind bends the Skyrocket like any shot. Its lane forgives the lead, and "Read the Wind!" is judged against that wider lane, so a straight shot that would have hit anyway pays nothing.
+- A gun with a `shot` takes one boss weak point a pull, whatever its `pierce`.
+- Colours only have to differ from the three shared rings, not between worlds: a ride shows one world's gun, and thirteen hues don't fit 30° apart.
+
+**Consequences:** No budget raised: Inferno, the jungle and the mine paid by trimming (mostly `useDispose` for hand-written clean-ups).
+
+## 2026-12-23 — Three ideas get their own variety terms (Director, #2446)
+
+**Context:** The full check of the variety table against the code (#2419) found two collisions it never showed: levels 1 and 9 were both `shoot-to-trigger`, and level 8's Temple Guardian moves during its fight as the `relocates` bosses of levels 2 to 5 do.
+
+**Decision:** They are different ideas, so the terms change and the gameplay doesn't.
+
+- `shoot-to-trigger` is retired. It names a category: level 3's whale and level 4's mammoth are called that in the code too, and each has its own term.
+- `test-of-strength` (level 1's High Striker): held fire on one pad against the puck's slide, for bonus shells outside `maxScore`.
+- `drops-cargo` (level 9's moorings): three separate shackles to pick off, for crates and raiders that are kills counted in `maxScore`.
+- `closes-in` (level 8's Guardian): the rider's damage brings it nearer, once to half the distance and then to the rails. `relocates` stays with bosses that keep changing spot through the fight, by picking a new place or on the clock.
+
+**Consequences:** The table shows these ideas, so `scripts/levelVariety.test.ts` guards them, with no new line in the baseline. A set piece set off by a shot gets a term for what the rider does and gets, never `shoot-to-trigger`.
+
+## 2026-12-23 — A Showstopper's figure rides with the player (Builder, #2447)
+
+**Context:** The figure hung in the world at the nearest target hit, 90-260 units off. The canopy or the kills' own bursts covered it, the ride passed it, and a few kills in a row took its pool slots, so on levels 2, 3 and 8 it was gone within a frame or two.
+
+**Decision:** The figure hangs 15 units in front of the rider and moves with them for its 1.4 s, moved in from the screen's edge so all of it shows. It is drawn at half as wide again as the blast's circle, so it reads round a wave card. Its pool slots are the last to be reused. Level 6's hand is solid chalk instead of dust puffs, and level 2's dust devil is paler than the tomb's walls.
+
+**Consequences:** The figure no longer marks the blast's exact edge or depth. What it hits is unchanged (`BLAST_RADIUS`, `blastTargets`).
+
+## 2026-12-23 — Trick shots pay on the kill, at least 4 s apart (Builder, #2459)
+
+**Context:** With the combo full from about 6 s, every kill was worth the same.
+
+**Decision:** Three tricks, 35 points each before the multiplier: **Two for One** (two kills off one trigger pull), **Last Chance** (the ride takes the target out of view within a second) and **Long Shot** (600 units off or more), in that order when a kill fits more than one. They pay on the kill's own points and popup, not as a second popup. Four game seconds pass between two tricks, six before the same one again: more than half of level 1's kills are far enough for a Long Shot, so the gap, not the distance, holds the share down, and with one gap of 5 s for all, Long Shots left level 9 on a phone no Last Chance. A kill with a bonus of its own, a boss part, a golden target, a Showstopper's hits and a world gun's extra hits earn none.
+
+`maxScore` counts them on every level (Director, #2483): 560, the 16 calls a run has room for, at 35 points (#2483 was worked out at 30, 480 in all; level 3's new jelly columns, #2465, then left tricks 4.1% of its desktop score, all Last Chances, so the points went from 30 to 35 and a Long Shot from 650 units to 600). Level 8's also counts the shrine's seven masks (210) and the five creepers (125), which were outside it. `STAR_SHARES` stays 0.08 / 1.4 / 4. Without this the default player reached three stars on levels 5, 6 and 8. #2206 refused to count an expected combo in `maxScore` because that moves the leaderboard's limits. This doesn't go against it: only points before the combo are counted, and they moved out of the score sources, so the limits are the same either way.
+
+**Consequences:** The model player pulls once a kill, so the ride review never shows a Two for One. A shorter gap or more points raises the default player's score towards the third star (4x `maxScore`), which `LevelRegistry.test.ts` keeps 10% above it; 16 in `TRICKS_PER_RUN` follows from the gap, so `maxScore` has to move with either. No points or saved stars are lost, but a new third star costs 2240 more points (3580 on level 8), and a world-board row can show one star fewer than it did.
+
+## 2026-12-23 — A medal's id is its slot, and world feats read the set pieces' own words (builder, #2463)
+
+**Context:** Chain medals were out of date and few medals asked for what a world alone has. Saved medals are lists of ids, and shared JS had about 0.4 KB of room.
+**Decision:** A replaced feat keeps its slot's id (`tidalChain` is now freeing the whale), so old saves need no migration. A `setPiece` feat matches the banner or popup label its set piece already sends. Only the mammoth, golden balloons and golden target, which send none, call the store's `addFeat`.
+**Consequences:** Never rename or reuse a medal id. Rewording a label that a medal names fails `medals.test.ts` until both change.
+
+## 2026-12-23 — Builds may cut the parts of three the game never runs (Director, #2479)
+
+**Context:** Shared JS is 501.7 KB gz of 502 on `main`, so every shared feature starts by hunting for bytes; #2462's pass over
+the game's own code found 1.6 KB (PR #2481). Branch `agent/2462-three-cuts-proposal` cuts three's shader branches for features
+the game never turns on (normal maps, clearcoat, sheen, transmission, shadow maps…) and stubs `WebXRManager` and
+`WebGLShadowMap`. Built on `main` (d59ba419) without and with it: shared JS 501.7 -> 488.3 KB gz, startup 318,480 -> 304,741 B,
+total 822,887 -> 809,146 B. Level 3's ride smoke passes on the cut build; no other level was ridden.
+**Decision:** allow it, as #2204 did for whole unused programs. Every player downloads 13.4 KB less before the title, for code
+that can't run. This narrows #2401's "the next shared-JS trim comes from the game's own code": that stands for error text and for
+other libraries. A cut to three is allowed only when all three hold: the code can't run in this game, a unit test fails when the
+game (its source or its model files) starts to use it, and the build throws when three's text has moved.
+The PR that ships it lowers the budgets, so the room is kept and not spent unseen: `sharedJsGzipKB` 502 -> 494,
+`startupJsGzipKB` 312 -> 303, `jsTotalGzipKB` 806 -> 798.
+**Consequences:** the cut list follows the art, never the other way round: a material that looks better with a normal map or a
+clearcoat takes its line out in the same PR and pays its bytes from the budget. Dev runs three uncut, so a missed feature shows
+in builds only: look at a build, not `npm run dev`, when a material uses a three feature for the first time. A three upgrade that
+moves the text fails the build; update the cut then, or drop it if it no longer pays.
+
+## 2026-12-23 — A merge no longer cancels `main`'s running `verify` (Maintainer)
+
+**Context:** `ci.yml` cancelled the run in progress on every new one, on `main` too. A run takes 25 to 40 minutes, so with merges closer together than that none finishes: from 00:19 to 07:20 UTC on 23 Dec `main` had no green `verify`, two red ones, 14 cancelled ones, and no daily deploy, which waits for a green `main`.
+**Decision:** `cancel-in-progress` is off on `main`. The run in progress finishes; GitHub keeps only the newest run waiting behind it, so the merges in between are still tested together. PR runs are cancelled by a new push as before.
+**Consequences:** `main` gets a finished `verify` at least every run's length, and a red one names a smaller set of merges. It costs the runner minutes that used to be thrown away part way. A finished run can be on a commit that is no longer the head, so a check that asks for the head's `verify` may still wait until merges pause.
+
+## 2026-12-24 — Level 10's lake flocks hang in the middle of the view, and desktop keeps more in sight for it (Builder, #2469)
+
+**Context:** On an upright phone 44% of the ride before the Wyrm had one target or none. The narrow-view rule (#2284) draws a wave in across the track, never up or down, and the lake's rings were 525 to 600 units in radius round a point 10 above the rails: half of each was pressed onto the floor.
+**Decision:** Small rings (`batRing`) 200 or more above the rails, 1000 to 1300 ahead over the lake and outside the turn at the geode. Same 162 bats, so `maxScore` stands.
+**Consequences:** A phone's view lies inside a desktop's, so what fills the one fills the other: desktop's share with one target or none fell from 12% to 8%, not the 14% the issue asked to keep. Its bunching, kills and score hardly moved. Flat wide lines, to lose some off a desktop's sides, left the phone at 30% and desktop at 8% too.
+
+## 2026-12-24 — A Night Ride's music is a rule over the day's score, not a score (builder, #2471)
+
+**Context:** Night Rides played the day's music. Eight more scores would cost shared JS and drift from their day versions.
+**Decision:** `NIGHT_RULES` (`src/audio/scores/night.ts`) lists what changes per world: settings, voices handed to another instrument, bars rewritten. `nightScore` writes them into the day's text when the scores load, and the result plays as `<level>.night`. The arcade cues bake again in the night's tempo.
+**Consequences:** A change to a day score carries into its night; a rewritten bar that no longer matches fails `night.test.ts`. `night` is taken as a theme option name. Three worlds cost about 0.9 KB of shared JS.
+
+## 2026-12-24 — `same picture longest` keeps the rails in the picture (builder, #2474)
+
+**Context:** Level 7's blackout held one picture for 9.4 s on a phone, and the rails in the bottom half, which never change, were the suspect.
+**Decision:** The measure (`scripts/stillPicture.mjs`) stays as it is. With the rails masked the phone still read 9.0 s: the cause was the frame's own layout, black sky over lit towers at every surge. Two of the five surges now go up behind the skyline, bright sky over dark towers.
+**Consequences:** Every level's figures stay comparable. A long still stretch is fixed by moving where the light is; a change of colour alone does not count, since the probe is greyscale.
+
+## 2026-12-24 — Generated rides pack a character a number (builder, #2480)
+
+**Context:** The ride data was the largest compressible block in a full world: 500 to 930 B gz of comma-separated numbers in each chunk.
+**Decision:** `rideData.ts` writes each whole number as one character counted from `(`, column by column, and an up's y as what it is off the unit vector's. The `<name>Level.ts` files are still generated, and unpack to the same doubles as before.
+**Consequences:** 160 to 370 B gz back in each of the six full worlds. The data can't be read by eye: read `unpackPoints`' result, or the track module it comes from. The character for 0 is chosen so common numbers share codes with the code around them; moving it costs up to 250 B a world.
