@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useGameStore } from '@/store/useGameStore'
+import { countsForCampaign, useGameStore } from '@/store/useGameStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { gameTime } from '@/core/gameClock'
 import { loadGhost } from '@/combat/ghost'
@@ -47,7 +47,7 @@ function play(el: HTMLDivElement, track: GhostTrack): () => void {
  */
 export default function GhostCrosshair() {
   const enabled = useSettingsStore((s) => s.ghost)
-  const levelId = useGameStore((s) => (s.runMode.mode === 'campaign' && !s.runMode.rule ? s.currentLevel : null))
+  const levelId = useGameStore((s) => (countsForCampaign(s.runMode) ? s.currentLevel : null))
   const day = useGameStore((s) => (s.runMode.mode === 'daily' ? s.runMode.dateKey : null))
   const runId = useGameStore((s) => s.runId)
   const ref = useRef<HTMLDivElement>(null)

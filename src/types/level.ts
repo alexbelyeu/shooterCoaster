@@ -248,6 +248,8 @@ export interface EnemyWave {
   formation?: Formation
   /** Overrides the formation's default anchor. */
   formationOrigin?: FormationOrigin
+  /** Arc distances ahead of the rider, nearest and furthest, that a trackside wave's slots are spread between, instead of over its window (#2525). */
+  within?: readonly [number, number]
   /** A formation wave's members drawn (and hit) at this share of their size (default 1): level 6's stare pests, stone in front of the Medusa (#1904). */
   scale?: number
   /** Scales the formation's spacing, a trackside wave's far side or a swarm's disc (default 1): a wider spread puts fewer members in one aim-assist circle (#1059). */

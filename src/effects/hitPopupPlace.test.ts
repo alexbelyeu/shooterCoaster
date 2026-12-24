@@ -92,6 +92,16 @@ describe('trickPopupPlace', () => {
     }
   })
 
+  it('stays off a crosshair between pixels by more than the browser rounds a transform (#2549)', () => {
+    for (let i = 1; i < 100; i++) {
+      const x = 60 + ((i * 0.618) % 1)
+      const y = 483 + ((i * 0.414) % 1)
+      const aim = crosshair(x, y, true)
+      const { screenX, startY } = trickPopupPlace(x, y - 40, 390, 844, [aim])
+      expect(overlap(trickPopupBox(screenX, startY), grown(aim, 1e-4)), `aim at ${x}, ${y}`).toBe(0)
+    }
+  })
+
   it('leaves the target in sight when the crosshair is elsewhere, and stays by it', () => {
     const { screenX, startY } = trickPopupPlace(700, 200, 960, 540, [crosshair(480, 270, false)])
     expect(overlap(trickPopupBox(screenX, startY), { x: 690, y: 190, w: 20, h: 20 })).toBe(0)

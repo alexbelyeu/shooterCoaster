@@ -21,7 +21,7 @@ import { BASE_VERTICAL_FOV, MIN_HORIZONTAL_FOV } from '@/track/cameraFov.hot'
 import { EYE_HEIGHT } from '@/track/trackDimensions'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { ORBITS } from './swimOrbit'
-import { LOOK_EVERY_S, bestOf, stretchCost, type NarrowView, type OnScreen } from './narrowView'
+import { LOOK_EVERY_S, WIDE_TANS, bestOf, stretchCost, type NarrowView, type OnScreen } from './narrowView'
 
 /**
  * Formation placement, pure. Slots are seeded at level load (so `spawnDigest` stays
@@ -200,6 +200,8 @@ export interface RideAhead {
   riddenAfter?: (t: number) => number
   /** Arc ahead where the wave's stretch ends, the trackside band's spread included (a hard-route wave's merge, #720). */
   until?: number
+  /** The wave's own stretch (`EnemyWave.within`), which its trackside slots take instead of the window's. */
+  within?: readonly [number, number]
 }
 
 /** A formation member flies in over `ENTRY_SECONDS`, the last of its group `ENTRY_STAGGER` later. */
@@ -231,7 +233,7 @@ export function spreadsAlongRide(w: Pick<EnemyWave, 'route' | 'tunnel' | 'roost'
 export function rideAheadOfWaves(
   table: ArcTable,
   speeds: RideSpeeds,
-  waves: readonly Pick<EnemyWave, 'spawnDelay' | 'route' | 'tunnel' | 'roost' | 'formationOrigin'>[],
+  waves: readonly Pick<EnemyWave, 'spawnDelay' | 'route' | 'tunnel' | 'roost' | 'formationOrigin' | 'within'>[],
   bossAt: number | undefined,
   trackScale: number,
 ): RideAhead[] {
@@ -248,6 +250,7 @@ export function rideAheadOfWaves(
       window: RIDE_PACE_SLACK * riddenBetween(profile, from, to),
       trackScale,
       seconds: to - from,
+      within: wave.within,
       riddenAfter: (t: number) => riddenBetween(profile, from, from + t),
     }
   })
@@ -546,8 +549,15 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
 
 /** Seconds after its wave activates that a spot among buildings is looked at from: in once it has flown in, out as a drone climbs away (`DRONE_FLEE`). */
 const CLEAR_LOOKS_S = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
-/** What the 16:9 screen the waves are tuned on sees, a tenth in from its edges. */
-const WIDE_VIEW = { tanAcross: 0.9 * Math.tan((BASE_VERTICAL_FOV * Math.PI) / 360) * (16 / 9), tanUp: 0.9 * Math.tan((BASE_VERTICAL_FOV * Math.PI) / 360) }
+
+/** The eyes that have a spot in frame `CLEAR_LOOKS_S` after its wave activates (`further` along the ride for a later group), which the biome's buildings may hide it from. */
+function eyesOverTime(
+  { table, riderIndex, ride, narrow }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'ride' | 'narrow'>, reach: number, further = 0,
+): (q: Vec3) => Vec3[] {
+  const { tanAcross, tanUp } = narrow ?? WIDE_TANS
+  const looks = CLEAR_LOOKS_S.map((t) => riderFrame(table, indexAhead(table, riderIndex, further + (ride.riddenAfter?.(t) ?? ride.entry)), ride.trackScale))
+  return (q) => looks.filter((look) => inFrustum(look, q, reach, tanAcross, tanUp) && !underDeck(look, q)).map((look) => look.eye)
+}
 
 /** How long after a wave's window its last look is. */
 const LOOK_PAST_S = 2
@@ -627,12 +637,6 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
     return framed
   }
 
-  // The eyes that have a spot in frame over the seconds its group is there to shoot, which the biome's buildings may hide it from.
-  const { tanAcross, tanUp } = input.narrow ?? WIDE_VIEW
-  const seenFrom = (further: number) => {
-    const looks = CLEAR_LOOKS_S.map((t) => riderFrame(table, indexAhead(table, riderIndex, further + (ride.riddenAfter?.(t) ?? ride.entry)), ride.trackScale))
-    return (q: Vec3) => looks.filter((look) => inFrustum(look, q, reach, tanAcross, tanUp) && !underDeck(look, q)).map((look) => look.eye)
-  }
 
   return slots.map((slot) => {
     const { f, motion } = frameFor(slot.group)
@@ -647,7 +651,7 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
     const { from, spin } = entryStart(formation, f, position, groundFn)
     const placed = keepIn(outsideNearField(keepIn(position), camera))
     return {
-      position: surface === 'air' && clearAir ? clearAir(placed, seenFrom(slot.group * step + (shift ? ride.entry - input.ride.entry : 0))) : placed,
+      position: surface === 'air' && clearAir ? clearAir(placed, eyesOverTime(input, reach, slot.group * step + (shift ? ride.entry - input.ride.entry : 0))) : placed,
       from: keepIn(outsideNearField(keepIn(from), camera)),
       spin,
       entrySeconds: ENTRY_SECONDS + (ENTRY_STAGGER * slot.index) / Math.max(1, slot.groupSize - 1),
@@ -805,6 +809,8 @@ export interface TracksideSlot {
   ahead: number
   /** Signed horizontal offset to the right of the track. */
   side: number
+  /** A repair drone's (`EnemyWave.repairCrew`): the biome posts it by the wave's others. */
+  crew?: boolean
 }
 
 /**
@@ -825,13 +831,14 @@ export function tracksideSlots(count: number, surface: Surface, rng: Rng, spread
   })
 }
 
-/** Arc distance past the rider of a slot: a spread band stretched over the window, never past `MAX_LEAD_SHARE` of a lap or `until`. */
+/** Arc distance past the rider of a slot: a spread band stretched over the window, never past `MAX_LEAD_SHARE` of a lap or `until`, or over the wave's own `within`. */
 export function tracksideAhead(table: ArcTable, surface: Surface, slot: TracksideSlot, ride: RideAhead): number {
   const { aheadMin, aheadMax, spread } = tracksideBand(surface)
   if (!spread) return slot.ahead
   const stretch = Math.max(aheadMax - aheadMin, Math.min(ride.window, MAX_LEAD_SHARE * table.length - aheadMin))
   const span = ride.until === undefined ? stretch : Math.max(0, Math.min(stretch, ride.until - aheadMin))
-  return aheadMin + ((slot.ahead - aheadMin) / (aheadMax - aheadMin)) * span
+  const [from, to] = ride.within ?? [aheadMin, aheadMin + span]
+  return from + ((slot.ahead - aheadMin) / (aheadMax - aheadMin)) * (to - from)
 }
 
 export interface PlaceTracksideInput {
@@ -856,26 +863,31 @@ export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, 
   const { surface, roam = 0 } = ENEMY_PLACEMENT[type]
   const reach = maxReadableDistance(type)
   const { sideMin } = tracksideBand(surface)
-  const placeAt = (ahead: number, side: number): Vec3 => {
+  const clearer = surface === 'ground' ? clearGround : undefined
+  const seenFrom = eyesOverTime({ table, riderIndex, ride, narrow }, reach)
+  // The clearer already goes by the narrow view.
+  const view = clearer ? undefined : narrow
+  const standing: Vec3[] = []
+  const placeAt = (ahead: number, side: number, crew?: boolean): Vec3 => {
     const at = { ahead, side }
     const p = surface === 'water'
       ? wetTracksidePoint(table, riderIndex, at, groundFn, reach, ride.trackScale, ORBITS[type] ? keepOff : null)
       : dryTracksidePoint(table, riderIndex, at, surface, groundFn, reach, ride.trackScale, bounds, keepOff, roam)
-    const open = surface === 'ground' && clearGround
-      ? clearGround(settle(p, surface, groundFn), (q) => eyesSeeing(table, riderIndex, at.ahead, settle(q, surface, groundFn), reach, ride.trackScale, groundFn))
-      : p
-    const placed = outsideNearField(settle(open, surface, groundFn), camera)
+    const settled = settle(p, surface, groundFn)
+    const placed = outsideNearField(clearer ? settle(clearer(settled, seenFrom, standing, crew), surface, groundFn) : settled, camera)
     const clear = surface === 'ground' ? groundedOutsideNearField(placed, camera, groundFn) : placed
-    return bounds && !insideBounds(clear, bounds) ? settle(clampToBounds(clear, bounds), surface, groundFn) : clear
+    const spot = bounds && !insideBounds(clear, bounds) ? settle(clampToBounds(clear, bounds), surface, groundFn) : clear
+    standing.push(spot)
+    return spot
   }
   // Its search already looks across the track, so the mirrored tries would find the same spots.
-  const squeezes = narrow ? narrow.squeezes.filter((k) => k > 0) : [1]
+  const squeezes = view ? view.squeezes.filter((k) => k > 0) : [1]
   const tries = slots.map((slot) => {
     const ahead = tracksideAhead(table, surface, slot, ride)
-    return squeezes.map((k) => placeAt(ahead, k === 1 ? slot.side : Math.sign(slot.side) * (sideMin + (Math.abs(slot.side) - sideMin) * k)))
+    return squeezes.map((k) => placeAt(ahead, k === 1 ? slot.side : Math.sign(slot.side) * (sideMin + (Math.abs(slot.side) - sideMin) * k), slot.crew))
   })
-  if (!narrow) return tries.map(([laidOut]) => laidOut)
-  const chosen = pickInView({ table, riderIndex, type, groundFn, ride, out }, narrow, tries.map((spots) => spots.map((p) => [p])))
+  if (!view) return tries.map(([laidOut]) => laidOut)
+  const chosen = pickInView({ table, riderIndex, type, groundFn, ride, out }, view, tries.map((spots) => spots.map((p) => [p])))
   return tries.map((spots, i) => spots[chosen[i]])
 }
 
@@ -964,7 +976,8 @@ function whereTheApproachLooks(
  * biome can pick the one its own buildings hide least; without it (a scatter wave has no approach) the nearest clear spot.
  */
 export interface SpotClearer {
-  (p: Vec3, eyesSeeing?: (q: Vec3) => Vec3[]): Vec3
+  /** `taken`: where the wave's others stand already; a `crew` spot goes by the ones of them the rider sees. */
+  (p: Vec3, eyesSeeing?: (q: Vec3) => Vec3[], taken?: readonly Vec3[], crew?: boolean): Vec3
   /** Whether the biome's buildings stand between `eye` and `p`: a narrow screen's wave is laid out by what they leave in sight (#2508). */
   hides?: (eye: Vec3, p: Vec3) => boolean
 }

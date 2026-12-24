@@ -4,6 +4,7 @@ import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { BalloonBody, useBalloonSquash } from './balloonBody'
 import { useGameStore } from '@/store/useGameStore'
 import { GOLDEN_BALLOON_DEATH_STYLE } from '@/effects/deathStyles'
+import { goldenBalloonRise } from './goldenBalloonMotion.hot'
 import { GOLDEN_BODY_MAT, GOLDEN_GLINT_TIME, GOLDEN_STRING_MAT } from './SharedEnemyAssets'
 
 /** Golden bonus balloon (brief: docs/art/ENEMIES.md, #1342): 5x points; floats off after 5 s of game time. */
@@ -14,14 +15,10 @@ export default function GoldenBalloon(props: EnemyProps) {
   const [squashRef, squash] = useBalloonSquash()
 
   const updatePosition = useCallback(
-    (mesh: THREE.Object3D, _spawnPos: THREE.Vector3, time: number, delta: number) => {
+    (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
       GOLDEN_GLINT_TIME.value = time
-      const dt = delta * 60
-      mesh.position.y += 0.3 * dt
-
-      mesh.position.y += Math.sin(time * 3) * 0.5
-
       spawnTime.current ??= time
+      mesh.position.y = spawnPos.y + goldenBalloonRise(time, spawnTime.current)
       if (time - spawnTime.current > 5) return 'escaped'
     },
     [],

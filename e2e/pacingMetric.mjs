@@ -117,6 +117,28 @@ export function cardMetrics(samples) {
   return { share: total > 0 ? round(up / total, 3) : 0, longestSeconds: round(longest, 2) }
 }
 
+/** Level seconds the run's fingerprint covers. */
+const FINGERPRINT_SECONDS = 20
+
+/** FNV-1a folded to four hex digits. */
+function shortHash(text) {
+  let h = 0x811c9dc5
+  for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193)
+  return ((h ^ (h >>> 16)) & 0xffff).toString(16).padStart(4, '0')
+}
+
+/**
+ * The run's first `FINGERPRINT_SECONDS` in one line for the job log (#2527), so two runs of one seed show the step where they
+ * part: `<level s>:<score>/<live>/<shootable>#<ids>@<view>` a step, `ids` a hash of the shootable targets in the order the
+ * model player reads them, `view` of the ride's progress and those targets' distances.
+ */
+export function pacingFingerprint(samples) {
+  return samples
+    .filter((s) => s.t <= FINGERPRINT_SECONDS)
+    .map((s) => `${round(s.t, 2)}:${s.score}/${s.live}/${s.targets}#${shortHash(s.ids.join())}@${shortHash([s.track, ...s.away].map((v) => v.toFixed(4)).join())}`)
+    .join(' ')
+}
+
 /** One row a level second, for pacing.json (`bunch`: the most shootable enemies in one aim-assist circle that second). */
 export function pacingTimeline(samples) {
   const rows = []

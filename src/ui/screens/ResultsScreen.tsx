@@ -348,7 +348,7 @@ export default function ResultsScreen() {
               </div>
             )}
             <p className="results-next" data-shown={stage >= STAGE.stats}>
-              {called ? 'A ride under your own rule wins no stars or medals and stays off the boards.' : nextStarLine(next, (n) => fmt.format(n))}
+              {called ? 'Your own rule, your own best. Prizes and boards stay put.' : nextStarLine(next, (n) => fmt.format(n))}
             </p>
             {medals.length > 0 && (
               <ul className="results-medals" data-shown={stage >= STAGE.stats} aria-label="Medals won this run">

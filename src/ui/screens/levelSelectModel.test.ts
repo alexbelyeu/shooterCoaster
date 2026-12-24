@@ -254,7 +254,7 @@ describe('buildDailyCard', () => {
   it("prints the day's house rule from 2027 on (#2417)", () => {
     const rule = (day: string) => buildDailyCard(new Date(`${day}T08:00:00Z`), all, {}, { count: 0, lastKey: null }).rule
     expect(rule('2026-12-31')).toBeNull()
-    expect(rule('2027-01-01')).toBe('today we ride by night')
+    expect(rule('2027-01-01')).toBe('the whole ride by night')
   })
 
   it('reads 0 for a best from another day and for a broken streak', () => {

@@ -2,6 +2,7 @@
 // ride's control points rounded and packed into two strings of whole numbers, so the level registry (startup JS) holds a
 // ride without the ride elements that build it. Pure: the generator and the ride data tests share the rounding.
 import type { RailPoint } from '@/track/curves/SplineCurve'
+import type { WallSurface } from '@/types/level'
 
 /** Decimals kept: a control point's position (0 = whole world units) and its up. */
 export interface RidePrecision {
@@ -149,3 +150,16 @@ export function unpackPoints({ position, up, xyz, ups, yaw = 0 }: PackedPoints):
   }
   return yaw ? points.map((p) => turnPoint(p, yaw, true)) : points
 }
+
+/** A wall as the generated rides keep it: its id, its origin, `right` and `up` (x, y, z each), its size, and what else it says. */
+export type PackedWall = readonly [id: string, spot: readonly number[], width: number, height: number, more?: Pick<WallSurface, 'perch' | 'dark'>]
+
+export const packWall = ({ id, origin, right, up, width, height, ...more }: WallSurface): PackedWall => [
+  id, [origin, right, up].flatMap(({ x, y, z }) => [x, y, z]), width, height, ...((Object.keys(more).length ? [more] : []) as [PackedWall[4]?]),
+]
+
+export const unpackWalls = (walls: readonly PackedWall[]): WallSurface[] =>
+  walls.map(([id, spot, width, height, more]) => {
+    const [origin, right, up] = [0, 3, 6].map((k) => ({ x: spot[k], y: spot[k + 1], z: spot[k + 2] }))
+    return { id, origin, right, up, width, height, ...more }
+  })
