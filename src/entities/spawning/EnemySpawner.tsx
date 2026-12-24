@@ -459,8 +459,7 @@ export default function EnemySpawner({
         return members.map((e, i) => [e.id, { position: toVector3(placed[i].position), floor: placed[i].floor }])
       }
       if (members[0]?.slipSlot) {
-        if (!slip) throw new Error("a slip wave needs the biome's slip")
-        const placed = slip.spec.activate(slip.site, members.map((e) => e.id), members.map((e) => e.slipSlot!), groundFn)
+        const placed = slip!.spec.activate(slip!.site, members.map((e) => e.id), members.map((e) => e.slipSlot!), groundFn)
         return members.map((e, i) => [e.id, { position: toVector3(placed[i]) }])
       }
       if (members[0]?.spillSlot) {
