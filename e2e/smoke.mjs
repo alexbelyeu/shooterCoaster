@@ -4175,6 +4175,8 @@ async function endingCheck(newPage, levels) {
     await page.screenshot({ path: path.join(OUT, `ending-${at}-${size}.png`), timeout: SHOT_TIMEOUT })
   }
   const total = async (at) => {
+    // The count renders a beat after the page does (it was "" on a slow CI runner): wait for its text.
+    await page.waitForFunction(() => document.querySelector('.ending-total')?.textContent, null, { timeout: 15000 }).catch(() => {})
     const text = await page.evaluate(() => document.querySelector('.ending-total')?.textContent ?? '')
     if (!text.startsWith(`${stars} of ${levels.length * 3} stars`)) problems.push(`the ${at} page counts "${text}", the save has ${stars} stars`)
     return text
@@ -5962,6 +5964,7 @@ async function audioCheck(page) {
   await start(next, 'day')
   await plays(next, 'the next level after a Night Ride')
 
+  a = await audio()
   result.dropped = a.dropped
   if (a.dropped) problems.push(`${a.dropped} sound(s) dropped by an audio error (${a.lastDrop?.split('\n')[0]})`)
   return { problems, result }
