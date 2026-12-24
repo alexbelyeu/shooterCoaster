@@ -33,6 +33,13 @@ describe('analyticsEventFor', () => {
     expect(analyticsEventFor(snap('results'), snap('countdown', { ...daily, runFrom: 'results' }))).toEqual(event)
   })
 
+  it('tags a start under a called house rule as rule, whichever screen started it (#2540)', () => {
+    const called = { runMode: { mode: 'campaign', rule: { id: 'spread', line: 'x' } } } as const
+    const event = { name: 'level_start', props: { level: 'level1', from: 'rule' } }
+    expect(analyticsEventFor(snap('levelSelect'), snap('countdown', called))).toEqual(event)
+    expect(analyticsEventFor(snap('results'), snap('countdown', { ...called, runFrom: 'results' }))).toEqual(event)
+  })
+
   it('sends nothing for a Boss Rush or Grand Tour stage: its start, its end or a quit (#1011, #1299)', () => {
     const rush = { runMode: { mode: 'bossRush', stage: 1, seconds: 20 } } as const
     const tour = { runMode: { mode: 'grandTour', stage: 1, score: 900 } } as const
