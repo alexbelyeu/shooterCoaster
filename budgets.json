@@ -95,8 +95,8 @@
       "trackTriangles": 98353
     },
     "level4": {
-      "drawCalls": 250,
-      "objects": 551,
+      "drawCalls": 80,
+      "objects": 70,
       "triangles": 246321,
       "trackObjects": 12,
       "trackTriangles": 90952

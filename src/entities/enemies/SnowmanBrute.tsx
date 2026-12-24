@@ -13,7 +13,8 @@ import { AMMO_STAGE, BRUTE_THROW, createThrower, dropThrow, mayThrow, postThrowe
 import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
 import { FleetMesh } from './useFleetSeat'
 import { SNOWMAN_BRUTE_FLEET, SNOWMAN_BRUTE_SHOULDER, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET } from './arcticEnemyAssets'
-import { snowWobble, useSnowFacing } from './snowFamily'
+import { snowWobble } from './snowFamily'
+import { useFaceRider } from './useFaceRider'
 
 /** Seconds of the lean forward after the release. */
 const FOLLOW_THROUGH = 0.35
@@ -88,7 +89,7 @@ export default function SnowmanBrute(props: EnemyProps) {
     snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current)
   }, [thrower])
 
-  useSnowFacing(modelRef)
+  useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>

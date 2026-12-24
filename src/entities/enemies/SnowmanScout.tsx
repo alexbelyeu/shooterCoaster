@@ -10,7 +10,8 @@ import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
 import { FleetMesh } from './useFleetSeat'
 import { SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET, SNOWMAN_SCOUT_FLEET, SNOWMAN_SCOUT_SHOULDER } from './arcticEnemyAssets'
-import { snowWobble, useSnowFacing } from './snowFamily'
+import { snowWobble } from './snowFamily'
+import { useFaceRider } from './useFaceRider'
 
 /** Per 60 fps frame: slow enough that a rank is still ahead when the rider reaches it. */
 const MARCH_SPEED = 0.6
@@ -58,7 +59,7 @@ export default function SnowmanScout(props: EnemyProps) {
 
   const onHit = useCallback(() => snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current), [])
 
-  useSnowFacing(modelRef)
+  useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>

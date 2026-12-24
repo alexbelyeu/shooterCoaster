@@ -18,7 +18,8 @@ import {
 import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
 import { FleetMesh } from './useFleetSeat'
 import { SNOWMAN_FLEET, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET, SNOWMAN_SHOULDER } from './arcticEnemyAssets'
-import { snowWobble, useSnowFacing } from './snowFamily'
+import { snowWobble } from './snowFamily'
+import { useFaceRider } from './useFaceRider'
 
 const SNOWBALLED_BONUS: KillBonus = { points: SNOWBALLED.score, label: SNOWBALLED.label }
 /** Turns a second as it tumbles through the air. */
@@ -91,7 +92,7 @@ export default function Snowman(props: EnemyProps) {
     snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current)
   }, [ammo])
 
-  useSnowFacing(modelRef)
+  useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} noStatue={noStatue} onHit={onHit}>
