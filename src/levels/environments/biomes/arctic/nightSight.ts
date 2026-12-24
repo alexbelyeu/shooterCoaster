@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { placeSound, sfx } from '@/audio/sfx'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
 import { mergePainted, strand } from '../../shared/paintedParts'
 
@@ -24,6 +25,6 @@ export const nightSight: NightSight = {
     mesh.position.set(20 * Math.sin(5 * k), 90 - 130 * k, 0)
     mesh.rotation.y = 9 * k
   },
-  call: 'flutter',
+  call: (at) => sfx().kill(1, 'flutter', placeSound(at)),
   burst: nightBurst(COLORS, 'shatter', { shape: 'confetti', gravity: 12 }),
 }

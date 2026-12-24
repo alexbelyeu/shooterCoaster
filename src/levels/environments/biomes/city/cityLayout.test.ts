@@ -123,13 +123,20 @@ describe('onPavement', () => {
     expect(onRails).toBeLessThan(10)
   })
 
-  it('picks the kerb spot the approach sees past the towers over a nearer hidden one', () => {
+  it('picks the kerb spot the approach sees past the towers over a nearer hidden one, along its street or across', () => {
     // One block's tower; the rider looks at it from the south, so the kerb north of it is hidden
     const block = [{ x: 0, z: 0, w: 176, d: 176, h: 200 }]
     const offRails = { near: () => false } as unknown as Parameters<typeof onPavement>[1]
     const p = { x: 0, y: 0, z: 130 }
     expect(onPavement(block, offRails, p)).toEqual({ x: 0, y: 0, z: STREET_GRID.pitch / 2 + KERB_OFFSET })
-    expect(onPavement(block, offRails, p, () => [{ x: 0, y: 30, z: -400 }])).toEqual({ x: 0, y: 0, z: -STREET_GRID.pitch / 2 - KERB_OFFSET })
+    expect(onPavement(block, offRails, p, () => [{ x: 0, y: 30, z: -400 }])).toEqual({ x: -STREET_GRID.pitch / 2 - KERB_OFFSET, y: 0, z: 10 })
+  })
+
+  it('takes no spot near one already taken', () => {
+    const offRails = { near: () => false } as unknown as Parameters<typeof onPavement>[1]
+    const p = { x: 0, y: 0, z: 130 }
+    const kerb = onPavement([], offRails, p)
+    expect(onPavement([], offRails, p, () => [], [kerb])).not.toEqual(kerb)
   })
 
   it('reads the street a spot is on, null inside a block', () => {

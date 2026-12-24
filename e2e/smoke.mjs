@@ -2778,8 +2778,8 @@ async function tunnelShot(page, levelId) {
 async function repairCheck(page, id) {
   const before = await page.evaluate(() => window.__SC_TEST__.repairs())
   if (!before.crew) return { problems: [], result: null }
-  // The ride is held past the first street's bots (their drone has flown off by then): let the level run to the next
-  // street and shoot its first bot on screen the frame it can be, holding the level timer again from there.
+  // The ride is held at the end of the first street, where the car turns away from a wreck before it is mended: let the level
+  // run until the next street's drone is out and shoot the first bot on screen it would answer the frame it can be, holding the timer from there.
   // The car rides on game time (`rideRate` 1, as at 60 fps) like the drone flies: on the frame's own time a slow runner
   // (~0.5-1.2 s a frame against game time's 0.25 s cap) carried the car past the wreck before the drone reached it (#1826).
   await page.evaluate(() => {
@@ -2788,12 +2788,12 @@ async function repairCheck(page, id) {
     s.rideRate = 1
   })
   const down = await page
-    .waitForFunction(() => {
+    .waitForFunction((met) => {
       const s = window.__SC_TEST__
-      const hit = s.downRepairableBot()
+      const hit = s.repairs().met > met ? s.downRepairableBot(met) : null
       if (hit) s.holdLevelTime = true
       return hit
-    }, null, { timeout: 90000, polling: 'raf' })
+    }, before.met, { timeout: 90000, polling: 'raf' })
     .then((h) => h.jsonValue(), () => null)
   await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
   if (!down) {
