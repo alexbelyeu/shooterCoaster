@@ -284,7 +284,8 @@ on. (Until #925 it counted `stats().onScreenEnemies`, every live enemy whose cen
 the gym's ride with stretches where every enemy was behind a wall or a speck across the hall.) Pure `pacingMetric.mjs` (`pacingMetric.test.ts`) turns that into `noTargetShare` (share of
 the run with nothing on screen) and the gaps (`longestGapSeconds`, `longestGap` with its start time and track fraction,
 `gaps` of 1 s or more); the first 2 s after GO and the boss tell are meant to be empty, so they count neither way and end a
-gap. It prints one line per level (`level2 pacing: no target 7% of 60 s, longest gap 2.0 s at 4 s (track 0.03)`) and
+gap. It prints one line per level (`level2 pacing: no target 7% of 60 s, longest gap 2.0 s at 4 s (track 0.03)`), a fingerprint of the run's
+first 20 s (`pacingFingerprint`, #2527: compare two job logs' lines to find the step where one seed's runs part) and
 writes `e2e-results/pacing.json`: those metrics per level plus a `timeline`, one row a level second (`t`, fewest and most
 targets on screen `min` / `max`, `track`, `waveTell`, `bossTell`, `bunch`: the most in one aim-assist circle; in a boss fight `bossPhase` and `bossParts`, the phase's standing weak points as `id hp verdict`, the verdict `shootable` / `offscreen` / `tiny` / `occluded` / `retracted` / `unregistered`, from `sight().boss`, #1273), which is where to look for where a gap or a bunch is; a run that fails with its boss standing also prints the fight to the log, a line each time its phase or a weak point changes (`bossTrace`). Each step gets a
 wall-clock deadline (#535): a step still held after the frame deadline (`--seconds` × 4 s; the first step the level's 60 s
