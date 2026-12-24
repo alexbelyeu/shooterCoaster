@@ -26,6 +26,18 @@ export function distanceAtT(table: ArcTable, t: number): number {
   return table.s[i] + (table.s[i + 1] - table.s[i]) * (x - i)
 }
 
+/** The track's point at curve parameter `t` (in [0, 1]), between the table's samples; returns the sample before it. */
+export function pointAtT(table: ArcTable, t: number, out: { x: number; y: number; z: number }): number {
+  const { x, y, z, count } = table
+  const at = t * (count - 1)
+  const i = Math.min(Math.floor(at), count - 2)
+  const k = at - i
+  out.x = x[i] + (x[i + 1] - x[i]) * k
+  out.y = y[i] + (y[i + 1] - y[i]) * k
+  out.z = z[i] + (z[i + 1] - z[i]) * k
+  return i
+}
+
 /** Nearest sample index to curve parameter `t` (wrapped to [0, 1)); the table samples t evenly. */
 export function indexAtT(table: ArcTable, t: number): number {
   const n = table.count - 1

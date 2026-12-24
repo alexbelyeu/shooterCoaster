@@ -1,5 +1,5 @@
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
-import { inWindow, smooth, type ExposureWindow } from './bossCycle.hot'
+import { clamp01, inWindow, smooth, type ExposureWindow } from './bossCycle.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { wrap } from './bossAim.hot'
 
@@ -334,7 +334,7 @@ export function firstSlot(out: { x: number; z: number }, input: PerchInput, conf
 
 /** Overshoots past 1 and settles: a burst, not a lift. */
 const erupt = (x: number) => {
-  const t = Math.min(1, Math.max(0, x))
+  const t = clamp01(x)
   const c = 1.7
   return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
 }

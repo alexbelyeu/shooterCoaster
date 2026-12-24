@@ -1,3 +1,4 @@
+import { clamp01 } from '@/entities/bosses/bossCycle.hot'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
@@ -74,7 +75,7 @@ export function duneRise(u: number, v: number): number {
 
 /** The slide's half width at `u`: the cornice's at the crest, opening out over the run-out into a fan. */
 export function slideHalfWidth(u: number): number {
-  const out = Math.min(1, Math.max(0, (u - DUNE_SLIP.face) / DUNE_SLIP.runout))
+  const out = clamp01((u - DUNE_SLIP.face) / DUNE_SLIP.runout)
   const k = u <= DUNE_SLIP.face ? DUNE_SLIP.slideHalf + 0.15 * (u / DUNE_SLIP.face) : DUNE_SLIP.slideHalf + 0.15 + (DUNE_SLIP.fanHalf - DUNE_SLIP.slideHalf - 0.15) * Math.sqrt(out)
   return k * DUNE_SLIP.halfWidth
 }
