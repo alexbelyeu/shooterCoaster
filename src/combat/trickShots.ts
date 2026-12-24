@@ -14,7 +14,7 @@ export const TRICKS: Readonly<Record<TrickId, string>> = {
 }
 
 /** Points any trick pays on top of the kill's, before the combo multiplier. */
-export const TRICK_POINTS = 30
+export const TRICK_POINTS = 35
 
 /** A target as the rider sees it. */
 export interface TrickView {
@@ -25,7 +25,7 @@ export interface TrickView {
 }
 
 /** World units ahead a Long Shot starts at. */
-export const LONG_SHOT_DEPTH = 650
+export const LONG_SHOT_DEPTH = 600
 /** Game seconds of view left, at most, for a Last Chance. */
 export const LAST_CHANCE_S = 1
 /** Game seconds from one trick to the next: each call is read before the next, and tricks stay a treat on top of the chain. */

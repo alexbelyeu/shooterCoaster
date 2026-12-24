@@ -135,7 +135,7 @@ function rosterMaxScore(roster, values) {
   for (const w of waves) counts.set(w.type, (counts.get(w.type) ?? 0) + w.count)
   const terms = [...counts].map(([type, n]) => ({ text: `${n} * ${values[type]}`, total: n * values[type] }))
   // A run's worth of trick shots (`TRICKS_PER_RUN` * `TRICK_POINTS`), which every level's maxScore counts.
-  terms.push({ text: '16 * 30', total: 16 * 30 })
+  terms.push({ text: '16 * 35', total: 16 * 35 })
   return { expr: terms.map((t) => t.text).join(' + '), total: terms.reduce((s, t) => s + t.total, 0) }
 }
 

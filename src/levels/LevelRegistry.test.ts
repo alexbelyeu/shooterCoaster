@@ -110,19 +110,19 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4604, Giant Scorpion 4260, Kraken 6434, Yeti 3880, Magma Titan 4664, Medusa 4424, Helicopter 4480, Temple Guardian 4570, Sky Harbour 4150, Mine Wyrm 5205', () => {
+  it('the finales and maxScores: Blimp 4684, Giant Scorpion 4340, Kraken 6514, Yeti 3960, Magma Titan 4744, Medusa 4504, Helicopter 4560, Temple Guardian 4650, Sky Harbour 4230, Mine Wyrm 5285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
-      ['level1', 'goldenBlimp', 4604],
-      ['level2', 'giantScorpion', 4260],
-      ['level3', 'kraken', 6434],
-      ['level4', 'yeti', 3880],
-      ['level5', 'magmaTitan', 4664],
-      ['level6', 'medusa', 4424],
-      ['level7', 'helicopter', 4480],
-      ['level8', 'templeGuardian', 4570],
-      ['level9', 'stormRoc', 4150],
-      ['level10', 'mineWyrm', 5205],
+      ['level1', 'goldenBlimp', 4684],
+      ['level2', 'giantScorpion', 4340],
+      ['level3', 'kraken', 6514],
+      ['level4', 'yeti', 3960],
+      ['level5', 'magmaTitan', 4744],
+      ['level6', 'medusa', 4504],
+      ['level7', 'helicopter', 4560],
+      ['level8', 'templeGuardian', 4650],
+      ['level9', 'stormRoc', 4230],
+      ['level10', 'mineWyrm', 5285],
     ])
     // 135 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(165 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS)
