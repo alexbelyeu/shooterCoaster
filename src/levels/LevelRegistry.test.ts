@@ -7,7 +7,8 @@ import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
 import { ROC } from '@/entities/bosses/stormRocMotion.hot'
-import { COLONY_FLEES } from '@/entities/bosses/wyrmMotion.hot'
+import { COLONY_FLEES, ROOST_POURS } from '@/entities/bosses/wyrmMotion.hot'
+import { WYRM_COIL } from '@/entities/bosses/wyrmCoil'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
 import { ENTRY_SECONDS_MAX, spreadsAlongRide } from '@/entities/spawning/spawnPlacement'
@@ -110,7 +111,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4762, Giant Scorpion 4340, Kraken 6610, Yeti 4040, Magma Titan 5020, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5285', () => {
+  it('the finales and maxScores: Blimp 4762, Giant Scorpion 4340, Kraken 6610, Yeti 4040, Magma Titan 5020, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5410', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4762],
@@ -122,7 +123,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 4560],
       ['level8', 'templeGuardian', 4755],
       ['level9', 'stormRoc', 4230],
-      ['level10', 'mineWyrm', 5285],
+      ['level10', 'mineWyrm', 5410],
     ])
     // 140 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(170 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS)
@@ -236,6 +237,17 @@ describe('LevelRegistry', () => {
     expect(w.spawnDelay!).toBeLessThanOrEqual(l.boss!.at - BOSS_SPECS.mineWyrm.tell.seconds)
   })
 
+  it("the Mine Wyrm's roost pours off him as his back breaks, then as he plunges, landing past his heart in the Coil (#2563)", () => {
+    const events: string[] = Object.values(ROOST_POURS)
+    const poured = levels.flatMap((l) => l.enemies.filter((w) => events.includes(w.releasedBy ?? '')).map((w) => ({ l, w })))
+    expect(poured.map(({ w }) => w.releasedBy)).toEqual(events)
+    for (const { l, w } of poured) {
+      expect([l.boss?.type, w.type]).toEqual(['mineWyrm', 'bat'])
+      expect(w.spawnDelay!).toBeLessThanOrEqual(l.boss!.at)
+      expect(w.formationOrigin!.ahead).toBeGreaterThan(WYRM_COIL.heartAhead)
+    }
+  })
+
   it('every level comes at 2–4 enemies a second of the waves before the finale', () => {
     for (const l of levels) {
       // Level 8's run-up waves count with the fight they came out of, level 5's embers with the Titan's tell that throws them (`inLull`).
@@ -333,7 +345,7 @@ describe('computeMaxScore', () => {
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
       'level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 9',
-      ...[4, 5, 4, 4, 8, 7, 5, 4, 4, 4, 5, 4, 5].map((n) => `level10 bat ${n}`),
+      ...[4, 5, 4, 4, 8, 7, 5, 4, 4, 5, 4, 5, 5, 4].map((n) => `level10 bat ${n}`),
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
     expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))
@@ -607,7 +619,7 @@ function inLull(level: LevelConfig, wave: EnemyWave): boolean {
   return !!lull && wave.count <= lull.count && at >= lull.from && at <= level.boss!.at
 }
 
-/** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059). */
+/** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059), or that only the Mine Wyrm's fight lets go, due before it for a Wyrm the geode calls early (#2563). */
 function inFight(level: LevelConfig, wave: EnemyWave): boolean {
-  return !!level.boss && (wave.spawnDelay ?? 0) > level.boss.at
+  return !!level.boss && ((wave.spawnDelay ?? 0) > level.boss.at || Object.values<string | undefined>(ROOST_POURS).includes(wave.releasedBy))
 }

@@ -11,7 +11,7 @@ import { WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE 
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import { CAVE_BOUNDS } from '@/levels/environments/biomes/mine/caveShell'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
-import { currentPhase, type WeakPointSpec } from './bossModel'
+import { currentPhase, hpFraction, type WeakPointSpec } from './bossModel'
 import { flatForward, frameAnchor, lookSlope, leadHeading, type LeadHeading } from './bossAim.hot'
 import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
@@ -26,7 +26,7 @@ import {
   WYRM_HEART_GEO, WYRM_RIDGE_GEO, WYRM_ROCK_GEO, WYRM_SEGMENT_GEO, WYRM_STONE_MAT, WYRM_VIOLET_OPEN_GEO, flareEars,
 } from './wyrmAssets'
 import {
-  COLONY_FLEES, CRYSTAL_SEGMENTS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, bodyPoint, clampToFrame,
+  COLONY_FLEES, CRYSTAL_SEGMENTS, ROOST_POURS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, bodyPoint, clampToFrame,
   crystalsShut, earFlare, heartDive, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
   swayAt, tailAt, tellBegan, type HuntState,
 } from './wyrmMotion.hot'
@@ -109,7 +109,7 @@ const _frame = new THREE.Matrix4()
 const _q = new THREE.Quaternion()
 const _m = new THREE.Matrix4()
 
-const STIRS: WaveRelease = { at: _p }
+const FROM_P: WaveRelease = { at: _p }
 
 function burst(at: THREE.Vector3, style = WYRM_DUST_DEATH_STYLE, trauma?: readonly [number, number]) {
   getExplosionPool()?.explode(at, style)
@@ -170,6 +170,7 @@ export default function MineWyrm(props: BossProps) {
     let side = 1
     let sideNow = 1
     let throws = 0
+    let cracked = false
     let heartAt = -1
     let bursts = 0
     let tellT = 0
@@ -209,7 +210,7 @@ export default function MineWyrm(props: BossProps) {
       _p.copy(_cam).addScaledVector(_fwd, 1100 + Math.sin(k * 2.3) * 200)
       _p.x += Math.cos(k * 1.7) * 260
       _p.y += 300
-      if (k === 0) eventBus.emit(COLONY_FLEES, STIRS)
+      if (k === 0) eventBus.emit(COLONY_FLEES, FROM_P)
       burst(_p, WYRM_DUST_DEATH_STYLE, k % 2 === 0 ? TELL_RUMBLE : undefined)
     }
 
@@ -340,11 +341,18 @@ export default function MineWyrm(props: BossProps) {
       if (fighting) huntAt(hunt, age)
       else hunt.stage = Stage.Idle
 
+      if (!cracked && hpFraction(state) < 1) {
+        cracked = true
+        _p.copy(root.position)
+        eventBus.emit(ROOST_POURS.cracks, FROM_P)
+      }
       if (currentPhase(state) >= 1 && heartAt < 0) {
         heartAt = age
         // Its plunge for the heart jolts the cavern like a bite: a rock off the roof either side of the car (#2038).
         throwRock(1)
         throwRock(-1)
+        _p.copy(root.position)
+        eventBus.emit(ROOST_POURS.plunges, FROM_P)
       }
       const sinceHeart = heartAt < 0 ? -1 : age - heartAt
       const diving = heartDive(sinceHeart)
