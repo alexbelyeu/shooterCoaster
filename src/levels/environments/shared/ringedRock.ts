@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 
 /** Rock formations built as a stack of jittered rings (sea stacks, mesas), heights baked in. */
@@ -37,9 +38,7 @@ export class GeometryWriter {
   }
 
   build(extraName?: string): THREE.BufferGeometry {
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3))
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3))
+    const geo = geometryOf({ position: this.pos, color: this.col })
     if (extraName) geo.setAttribute(extraName, new THREE.Float32BufferAttribute(this.extra, 1))
     geo.computeVertexNormals()
     geo.computeBoundingSphere()

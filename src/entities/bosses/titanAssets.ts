@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
 import { gradientNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import type { Warmable } from '@/entities/enemies/warmable'
@@ -15,27 +15,14 @@ const OBSIDIAN_EDGE = '#2e2024'
 const LAVA = '#ff6a10'
 const LAVA_HOT = '#ffc040'
 
-/** Obsidian painted per triangle in three near-blacks, then placed. */
-function obsidian(geo: THREE.BufferGeometry, matrix: THREE.Matrix4): THREE.BufferGeometry {
-  const g = geo.toNonIndexed()
-  geo.dispose()
-  g.deleteAttribute('uv')
-  const pos = g.attributes.position
-  const colors = new Float32Array(pos.count * 3)
-  const shades = OBSIDIAN.map((c) => new THREE.Color(c))
-  for (let t = 0; t < pos.count; t += 3) {
-    const pick = Math.abs(Math.floor(pos.getX(t) * 31 + pos.getY(t) * 17 + pos.getZ(t) * 13)) % 3
-    for (let k = 0; k < 3; k++) shades[pick].toArray(colors, (t + k) * 3)
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  return g.applyMatrix4(matrix)
-}
+/** Obsidian, one of three near-blacks to each triangle. */
+const obsidian = (x: number, y: number, z: number) => OBSIDIAN[Math.abs(Math.floor(x * 31 + y * 17 + z * 13)) % 3]
 
-const rock = (at: [number, number, number], scale: [number, number, number], rotation: [number, number, number] = [0, 0, 0], detail = 1) =>
-  obsidian(new THREE.IcosahedronGeometry(1, detail), pose(at, rotation, scale))
+const rock = (at: [number, number, number], scale: [number, number, number], rotation?: [number, number, number], detail = 1) =>
+  painted(new THREE.IcosahedronGeometry(1, detail), obsidian, at, rotation, scale)
 
-const spire = (at: [number, number, number], height: number, radius: number, rotation: [number, number, number] = [0, 0, 0]) =>
-  obsidian(new THREE.ConeGeometry(radius, height, 5).translate(0, height / 2, 0), pose(at, rotation))
+const spire = (at: [number, number, number], height: number, radius: number, rotation?: [number, number, number]) =>
+  painted(new THREE.ConeGeometry(radius, height, 5).translate(0, height / 2, 0), obsidian, at, rotation)
 
 const TITAN_CRACK_PARS = /* glsl */ `
 uniform float uGlow;
@@ -118,14 +105,14 @@ export const TITAN_BODY_GEO = mergePainted([
   rock([0, 480, -10], [240, 120, 160]),
   rock([0, 680, -20], [230, 180, 160], [0.1, 0, 0]),
   rock([0, 920, -10], [400, 200, 185]),
-  obsidian(new THREE.CylinderGeometry(95, 130, 200, 6), pose([0, 1110, 60], [0.3, 0, 0])),
+  painted(new THREE.CylinderGeometry(95, 130, 200, 6), obsidian, [0, 1110, 60], [0.3, 0, 0]),
   ...[-1, 1].flatMap((side) => [
     // Chest plates round the heart's hollow, boulders under the vents, spires over the shoulders.
     rock([side * 150, 860, 160], [140, 150, 70], [0, side * 0.35, side * 0.15], 0),
     rock([side * 370, 1030, 0], [165, 140, 150]),
     spire([side * 380, 1060, -90], 330, 70, [-0.35, 0, -side * 0.45]),
     spire([side * 230, 1000, -170], 280, 60, [-0.6, 0, -side * 0.2]),
-    paintedAt(new THREE.IcosahedronGeometry(1, 0), LAVA, pose([side * 170, 420, 20], [0, 0, 0], [70, 45, 70])),
+    painted(new THREE.IcosahedronGeometry(1, 0), LAVA, [side * 170, 420, 20], [0, 0, 0], [70, 45, 70]),
   ]),
   // A spine of spires down its back: the cathedral.
   ...[0, 1, 2].map((k) => spire([0, 1050 - k * 170, -200 + k * 10], 380 - k * 80, 80 - k * 12, [-0.5, 0, 0])),
@@ -136,45 +123,45 @@ export const TITAN_HEAD_GEO = mergePainted([
   rock([0, 40, 0], [140, 140, 125], [0, 0.4, 0], 0),
   rock([0, 95, 80], [150, 40, 60], [0.2, 0, 0], 0),
   rock([0, -45, 60], [105, 55, 80], [-0.2, 0, 0], 0),
-  ...[-1, 1].map((side) => paintedAt(new THREE.IcosahedronGeometry(1, 1), LAVA_HOT, pose([side * 55, 40, 115], [0, 0, 0], [32, 24, 16]))),
-  paintedAt(new THREE.BoxGeometry(120, 14, 20), LAVA, pose([0, -55, 135])),
+  ...[-1, 1].map((side) => painted(new THREE.IcosahedronGeometry(1, 1), LAVA_HOT, [side * 55, 40, 115], [0, 0, 0], [32, 24, 16])),
+  painted(new THREE.BoxGeometry(120, 14, 20), LAVA, [0, -55, 135]),
 ])
 
 /** Hangs from its shoulder (y 0) down to the fist (y −armLength); lava in the elbow and knuckles. */
 export const TITAN_ARM_GEO = mergePainted([
-  obsidian(new THREE.CylinderGeometry(115, 95, 380, 7).translate(0, -190, 0), new THREE.Matrix4()),
-  paintedAt(new THREE.IcosahedronGeometry(1, 0), LAVA, pose([0, -400, 0], [0, 0, 0], [80, 60, 80])),
-  obsidian(new THREE.CylinderGeometry(100, 125, 330, 7).translate(0, -585, 0), new THREE.Matrix4()),
+  painted(new THREE.CylinderGeometry(115, 95, 380, 7).translate(0, -190, 0), obsidian),
+  painted(new THREE.IcosahedronGeometry(1, 0), LAVA, [0, -400, 0], [0, 0, 0], [80, 60, 80]),
+  painted(new THREE.CylinderGeometry(100, 125, 330, 7).translate(0, -585, 0), obsidian),
   rock([0, -760, 15], [155, 140, 150], [0.3, 0.2, 0], 0),
-  ...[-1, 0, 1].map((k) => paintedAt(new THREE.IcosahedronGeometry(1, 0), LAVA, pose([k * 60, -800, 130], [0, 0, 0], [30, 26, 22]))),
+  ...[-1, 0, 1].map((k) => painted(new THREE.IcosahedronGeometry(1, 0), LAVA, [k * 60, -800, 130], [0, 0, 0], [30, 26, 22])),
 ])
 
 /** Hip (y 0) to foot; the stride swings it about its hip. */
 export const TITAN_LEG_GEO = mergePainted([
-  obsidian(new THREE.CylinderGeometry(140, 115, 300, 7).translate(0, -150, 0), new THREE.Matrix4()),
-  paintedAt(new THREE.IcosahedronGeometry(1, 0), LAVA, pose([0, -310, 30], [0, 0, 0], [80, 55, 80])),
-  obsidian(new THREE.CylinderGeometry(120, 150, 300, 7).translate(0, -470, 0), new THREE.Matrix4()),
+  painted(new THREE.CylinderGeometry(140, 115, 300, 7).translate(0, -150, 0), obsidian),
+  painted(new THREE.IcosahedronGeometry(1, 0), LAVA, [0, -310, 30], [0, 0, 0], [80, 55, 80]),
+  painted(new THREE.CylinderGeometry(120, 150, 300, 7).translate(0, -470, 0), obsidian),
   rock([0, -600, 50], [170, 70, 210], [0, 0, 0], 0),
 ])
 
 /** A crater on its shoulder, brimming over: the lava domes over its rim in a spout, so it shows from below. */
 export const TITAN_VENT_GEO = mergePainted([
-  obsidian(new THREE.CylinderGeometry(95, 140, 110, 7, 1, true), new THREE.Matrix4()),
-  paintedAt(new THREE.SphereGeometry(1, 10, 6), LAVA_HOT, pose([0, 45, 0], [0, 0, 0], [92, 60, 92])),
-  paintedAt(new THREE.ConeGeometry(55, 170, 7).translate(0, 85, 0), LAVA_HOT, pose([0, 60, 10])),
+  painted(new THREE.CylinderGeometry(95, 140, 110, 7, 1, true), obsidian),
+  painted(new THREE.SphereGeometry(1, 10, 6), LAVA_HOT, [0, 45, 0], [0, 0, 0], [92, 60, 92]),
+  painted(new THREE.ConeGeometry(55, 170, 7).translate(0, 85, 0), LAVA_HOT, [0, 60, 10]),
   ...[0, 1, 2, 3, 4].map((k) => spire([Math.cos(k * 1.26) * 105, 30, Math.sin(k * 1.26) * 105], 70 + (k % 2) * 40, 26)),
 ])
 
 /** The heart behind its chest plates, shut on a dull seam between beats. */
 export const TITAN_HEART_SHUT_GEO = mergePainted([
   ...[-1, 1].map((side) => rock([side * 62, 0, -10], [80, 120, 50], [0, side * 0.2, 0], 0)),
-  paintedAt(new THREE.BoxGeometry(18, 170, 20), LAVA, pose([0, 0, 20])),
+  painted(new THREE.BoxGeometry(18, 170, 20), LAVA, [0, 0, 20]),
 ])
 
 /** The plates parted on a blazing core. */
 export const TITAN_HEART_OPEN_GEO = mergePainted([
   ...[-1, 1].map((side) => rock([side * 135, 0, -30], [70, 125, 50], [0, side * 0.6, 0], 0)),
-  paintedAt(new THREE.IcosahedronGeometry(1, 2), LAVA_HOT, pose([0, 0, 0], [0, 0, 0], [105, 115, 85])),
+  painted(new THREE.IcosahedronGeometry(1, 2), LAVA_HOT, [0, 0, 0], [0, 0, 0], [105, 115, 85]),
 ])
 
 /** A ring of lava spikes on its head. */
@@ -183,10 +170,10 @@ export const TITAN_CROWN_GEO = mergePainted([
   ...Array.from({ length: 7 }, (_, k) => {
     const a = (k / 7) * Math.PI * 2
     const tall = k % 2 === 0
-    return paintedAt(
+    return painted(
       new THREE.ConeGeometry(30, tall ? 210 : 150, 5).translate(0, tall ? 105 : 75, 0),
       tall ? LAVA_HOT : LAVA,
-      pose([Math.sin(a) * 110, 10, Math.cos(a) * 110], [Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25]),
+      [Math.sin(a) * 110, 10, Math.cos(a) * 110], [Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25],
     )
   }),
 ])
