@@ -46,6 +46,6 @@ export function endingFigures(levels: readonly EndingLevel[], saves: Saves, open
     const short = ridesLeft(levels, (id) => saves[id]?.stars ?? 0, TOUR_STARS).length
     left.push(`Two stars on every ride opens the Grand Tour. ${count(short, 'ride')} to go.`)
   }
-  left.push('Any ride you have finished takes a house rule now. Call it on its board.')
+  left.push('Finished rides take a house rule now. Call it on the board.')
   return { worlds, stars, maxStars, points: fmt.format(worlds.reduce((sum, w) => sum + saves[w.id].score, 0)), left }
 }
