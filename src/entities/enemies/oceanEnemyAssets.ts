@@ -92,14 +92,11 @@ export const SHARK_MAT = withRim(new THREE.MeshStandardMaterial({
 
 // ── Jellyfish: a lantern bell with soft folds, tentacles that lag (#1861, #2514) ──
 
-/** A lathe of the bell, its paint (0, `shade`, 0): the material draws the folds and the scalloped margin itself. */
+/** Its paint is (0, `shade`, 0): the material draws the folds and the scalloped margin. */
 const bellLathe = (profile: number[][], shade: number) =>
   painted(new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 24), new THREE.Color(0, shade, 0))
 
-/**
- * A strand hanging from `top` at `r` out along the angle `a`: a ribbon folded onto its own centreline, which the vertex
- * shader opens toward the camera, so it is a soft round thread from every side. Its paint is (side 0–1, half, width).
- */
+/** A ribbon folded onto its centreline, which the vertex shader opens toward the camera. Its paint is (side 0–1, half, width). */
 function jellyStrand(a: number, r: number, top: number, length: number, width: number): THREE.BufferGeometry {
   const ribbon = recolor(painted(new THREE.PlaneGeometry(1, length, 1, 8), 0), (x, y, _z, c) => {
     const down = 0.5 - y / length
@@ -108,7 +105,7 @@ function jellyStrand(a: number, r: number, top: number, length: number, width: n
   return bent(ribbon.scale(0, 1, 1), (h) => [r + 0.27 * Math.sin(h * 1.5 + a), 0]).translate(0, top - length / 2, 0).rotateY(-a)
 }
 
-/** The lamp: a square in the middle of the bell that the vertex shader turns to the camera. Its paint is (across, up, size). */
+/** A square folded into the middle of the bell, opened the same way. Its paint is (across, up, size). */
 const jellyLamp = () =>
   recolor(painted(new THREE.PlaneGeometry(1, 1), 0), (x, y, _z, c) => c.setRGB(x + 0.5, y + 0.5, 4.8)).scale(0, 0, 0).translate(0, 1.3, 0)
 
@@ -155,7 +152,6 @@ const JELLY_SWIM_MOVE = /* glsl */ `
 `
 
 // A lamp in its own colour (#2514): the paint tells the parts apart, `emissive` is the charge (0-1) in the lamp's colour.
-// The scene's light only tints the bell, so it never washes out: a charge adds the lamp's glow, spreading through the bell.
 const JELLY_GLOW_APPLY = /* glsl */ `{
   float charge = emissive.r;
   vec3 deep = diffuse * diffuse;
@@ -168,19 +164,19 @@ const JELLY_GLOW_APPLY = /* glsl */ `{
     diffuseColor.a = opacity * (1.0 - 0.5 * face * (1.0 - fold)) * smoothstep(-0.15, 0.1, vJelly.y + 0.2 * fold);
   } else {
     normal = normalize(vViewPosition);
-    totalEmissiveRadiance = diffuse * (0.55 + 0.45 * charge * (1.0 - vJelly.w));
+    totalEmissiveRadiance = diffuse * (0.5 + 0.5 * charge * (1.0 - vJelly.w));
     diffuseColor.a = vColor.r * (1.0 - vColor.r) * (3.2 - 2.4 * vJelly.w);
     if (vColor.b > 2.0) {
       float r = 2.0 * length(vColor.rg - 0.5) - 0.05 * charge * sin(uJellySwim * 9.0);
       float heart = exp(-r * r * (20.0 - 17.5 * charge)) * smoothstep(1.0, 0.7, r);
-      totalEmissiveRadiance = mix(diffuse, vec3(1.0, 0.62, 0.25), charge * heart) * (0.8 + 0.6 * charge * heart);
+      totalEmissiveRadiance = (diffuse * (1.0 - charge * heart) + emissive * heart) * (0.8 + 0.6 * charge * heart);
       diffuseColor.a = heart;
     }
   }
   if (diffuseColor.a < 0.02) discard;
 }`
 
-/** Charge the Jelly (#1374): each charge lights the lamp a step further, warmer and wider. The rim keeps it apart from the sea. */
+/** Charge the Jelly (#1374): each charge lights the lamp a step further, warmer and wider. */
 const jellyMat = (color: string, charge: number) => patchShader(withRim(
   new THREE.MeshPhongMaterial({ color, emissive: '#ffcf8a', emissiveIntensity: charge / 2, vertexColors: true, transparent: true, opacity: 0.8 }),
   { color, intensity: 0.8, power: 2 },

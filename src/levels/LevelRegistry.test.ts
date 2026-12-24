@@ -110,12 +110,12 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4684, Giant Scorpion 4340, Kraken 6706, Yeti 3960, Magma Titan 4888, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5285', () => {
+  it('the finales and maxScores: Blimp 4684, Giant Scorpion 4340, Kraken 6610, Yeti 3960, Magma Titan 4888, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4684],
       ['level2', 'giantScorpion', 4340],
-      ['level3', 'kraken', 6706],
+      ['level3', 'kraken', 6610],
       ['level4', 'yeti', 3960],
       ['level5', 'magmaTitan', 4888],
       ['level6', 'medusa', 4504],
@@ -484,11 +484,11 @@ describe('computeStars', () => {
   // (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare, the default one
   // the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 5 at 1d9e38e3, which moved its embers, level 2 with #2509's crows,
-  // and no other level's config; level 8 at #2507, its Guardian throwing more blocks.
+  // and no other level's config; level 8 at #2507, its Guardian throwing more blocks; level 3 at #2514, its Kraken's eye down to 5 shots with jellies in his grip.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
     level2: { weak: 1.17, default: 3.3 },
-    level3: { weak: 0.33, default: 2.85 },
+    level3: { weak: 0.57, default: 3.1 },
     level4: { weak: 0.61, default: 3.2 },
     level5: { weak: 0.86, default: 3.2 },
     level6: { weak: 1.11, default: 3.59 },

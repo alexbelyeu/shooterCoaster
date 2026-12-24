@@ -117,7 +117,7 @@ export default function Jellyfish(props: EnemyProps) {
       updatePosition={updatePosition}
       {...(charges ? { absorbHit, pointsAtHit, deathStyle: JELLY_CHARGED_DEATH_STYLE } : {})}
     >
-      <group ref={bodyRef} scale={[BELL_SCALE, BELL_SCALE, BELL_SCALE]}>
+      <group ref={bodyRef} scale={BELL_SCALE}>
         <mesh ref={meshRef} geometry={JELLY_GEO} material={JELLY_CHARGE_MATS[0][colorIdx]} />
       </group>
     </EnemyBase>
