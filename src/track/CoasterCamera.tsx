@@ -205,7 +205,9 @@ export default function CoasterCamera({
     cam.updateProjectionMatrix()
   }, [size.width, size.height, enabled, fov, near, far])
 
-  useEffect(() => {
+  // Before any frame of the level: a passive effect can land frames after the enemies mount, and R3F's placeholder camera
+  // then counted level 1's first balloons as seen, or not, by the runner's speed (#2527).
+  useLayoutEffect(() => {
     if (cameraRef.current && enabled) set({ camera: cameraRef.current })
   }, [set, enabled])
 

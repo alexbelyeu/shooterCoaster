@@ -9,17 +9,11 @@ import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
 /**
- * Level 1's last two Vs before the Runaway Wheel (#2175): nearer than a V's default and left of the rails, over the straight
- * before the bend right at ~31 s. On the default (900 ahead, right) they stood past the bend behind its hill, and the rider
- * had nothing to shoot for 1.7 s from 29.6 s.
- */
-const FINAL_VS = { ahead: 600, side: -200, up: 60 }
-/**
  * Level 1's small rings over the rails (#2466), where an upright phone sees them too: one balloon of each colour, in view by
  * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp.
  */
 const RAIL_RINGS = { ahead: 550, side: 0, up: 170 }
-const RAIL_RINGS_AT = [19, 25, 30, 31, 32, 34, 35, 36]
+const RAIL_RINGS_AT = [19, 25, 32, 34, 35, 36]
 
 /**
  * Level 4's skuas (#1060, #937), up in the sky a climb looks at: the car pitches ~34° up the chain lift and up onto the ridge,
@@ -199,6 +193,14 @@ function withWavesAt(paced: PacedLevel, ...waves: [seconds: number[], wave: Pace
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
 const TUNNEL_BALLOONS_AT = 14
 /**
+ * Level 1's balloons round the inside of the loop (#2557): the way up's hang from before the car goes in (27.3 s), the way
+ * down's and the way out's while those are still over its head, out of view: none is popped from below on the way in or
+ * appears in front of the rider.
+ */
+const LOOP_UP_AT = 26
+const LOOP_DOWN_AT = 28
+const LOOP_OUT_AT = 30
+/**
  * Level 10's bat roosts (#1610) hang under the drift's sets from these seconds, the drift running from 10 to 21 s. The
  * second comes at 15 s, while six free sets are still ahead of the car (#1636: from 19 s it fell back onto sets behind it).
  */
@@ -267,10 +269,10 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Pop my fireworks',
     order: 1,
     biome: 'themePark',
-    // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
-    // Barker's Call's 429 (a fifth of the 165 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-    // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4124, + tricks = 4684
-    maxScore: 135 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (165 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35,
+    // 140 balloons and 10 balloon animals (2020) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
+    // Barker's Call's 442 (a fifth of the 170 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
+    // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4202, + tricks = 4762
+    maxScore: 140 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (170 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35,
     message: 'Well, that was easy...',
     nextLevel: 'level2',
     // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
@@ -296,17 +298,14 @@ const LEVELS: LevelConfig[] = [
         // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
         { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
         { type: 'balloon', count: 8, formation: 'v', formationSpread: 4, weight: 3 },
-        { type: 'balloonAnimal', count: 5, formation: 'v', formationOrigin: { ahead: 600, side: 100, up: 60 }, formationSpread: 2, weight: 6 },
-        // At 27 and 28 s (#2175), between `RAIL_RINGS`.
-        { type: 'balloon', count: 5, waveLabel: "Keep 'Em Coming!", formation: 'v', formationOrigin: FINAL_VS, formationSpread: 4, weight: 1 },
-        { type: 'balloon', count: 5, formation: 'v', formationOrigin: FINAL_VS, formationSpread: 4, weight: 3 },
+        { type: 'balloonAnimal', count: 5, formation: 'v', formationOrigin: { ahead: 600, side: 100, up: 60 }, formationSpread: 2, weight: 10 },
         // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
         // flung from wherever it has got to at 31 s. A second spill wave slowed the pacing player's boss kill to 19.5 s (the
         // tow phase left the blimp unframed 55 s on, level1's pacing gate): `RAIL_RINGS` follow instead.
         { type: 'balloon', count: 8, spill: true, weight: 14 },
       ],
       boss: 'goldenBlimp',
-    }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }]),
+    }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }]),
     starThresholds: STAR_SHARES,
     environment: {
       hasTrees: true,

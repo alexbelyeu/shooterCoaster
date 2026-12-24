@@ -1,0 +1,1 @@
+- `src/track/`: `CoasterCamera.tsx` becomes R3F's default camera in a layout effect, so no frame of a level runs on R3F's placeholder camera (at 0, 0, 5): the enemies' "seen by the rider" checks (`riderSight.ts`) read it from their first frame (#2527).

@@ -120,7 +120,8 @@ frame for the last 16 s); the Tree stays as scenery.
 
 - **Theme Park (1):** built (#863, `themePark/parkTrack.ts`, its storyboard and seconds at the top): a station
   launch, a lift hill over the park, a 60° first drop past the big Ferris wheel into the tunnel, two camelbacks,
-  the near miss beside the small wheel's gondolas (28 s), a second lift cresting as the blimp arrives (40 s), a slow
+  the near miss beside the small wheel's gondolas (26 s), a vertical loop
+  (27–32 s, #2557: a `carry` zone holds one speed round it, as a free fall off its top would come out three times as fast), a second lift cresting as the blimp arrives (40 s), a slow
   helix round the carousel for the boss fight and a last hill into the brake run. The photo waits on #701.
 - **Desert (2):** built (#864, `desert/desertTrack.ts`, its storyboard and seconds at the top, laid out in a frame turned
   to face the Pyramid, `landmarks.ts` `RIDE_FRAME`): a station launch and a lift hill at the Pyramid, a 62° drop at its

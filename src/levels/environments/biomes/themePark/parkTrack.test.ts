@@ -7,6 +7,11 @@ import { eyeClearance } from '@/track/elements/headChopper'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { shippedLevel } from '@/levels/shippedLevels'
 import type { TrackParams } from '@/types/level'
+import { createRng } from '@/utils/rng'
+import { tubeSlots } from '@/track/mirrorMaze'
+import { LOOP_BALLOON_SCALE, loopSpan, placeInLoop } from '@/track/loopBalloons'
+import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { BIG_TOPS } from './layout'
 import { buildParkRide, PARK_TRACK } from './parkTrack'
 import { RIDES } from './parkSpec'
 
@@ -34,9 +39,9 @@ describe.each([
     plan.landed.forEach((s, i) => expect(Math.abs(s - want[i])).toBeLessThanOrEqual(BEAT_TOLERANCE_SECONDS))
   })
 
-  it('has the kit\'s elements: a station, two lift hills, airtime, the near miss and the tow', () => {
+  it('has the kit\'s elements: a station, two lift hills, airtime, the loop, the near miss and the tow', () => {
     const kinds = buildParkRide().markers.map((m) => m.kind)
-    for (const k of ['station', 'liftHill', 'airtimeHill', 'slowMotion', 'headChopper', 'tow'] as const) expect(kinds).toContain(k)
+    for (const k of ['station', 'liftHill', 'airtimeHill', 'slowMotion', 'headChopper', 'verticalLoop', 'tow'] as const) expect(kinds).toContain(k)
     expect(kinds.filter((k) => k === 'liftHill')).toHaveLength(2)
   })
 
@@ -63,6 +68,49 @@ describe.each([
       if (ds > 0) steepest = Math.max(steepest, Math.asin(Math.min(1, (table.y[i - 1] - table.y[i]) / ds)))
     }
     expect((steepest * 180) / Math.PI).toBeGreaterThanOrEqual(60)
+  })
+
+  describe('the loop (#2557)', () => {
+    const { fromS, toS } = loopSpan(table, 0)
+    const all = Array.from({ length: table.count }, (_, i) => ({ s: table.s[i], x: table.x[i], y: table.y[i], z: table.z[i] }))
+    const loop = all.filter((p) => p.s >= fromS && p.s <= toS)
+    const gap = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
+
+    it('goes right over between 24 and 34 s, 3 s or more of it, upside down at the top', () => {
+      const secondAt = (s: number) => plan.distance.findIndex((d) => d >= s) / 60
+      expect(secondAt(fromS)).toBeGreaterThan(24)
+      expect(secondAt(toS)).toBeLessThan(34)
+      expect(secondAt(toS) - secondAt(fromS)).toBeGreaterThan(3)
+      const top = loop.reduce((a, b) => (b.y > a.y ? b : a))
+      expect(table.ups!.y[all.indexOf(top)]).toBeLessThan(-0.95)
+      expect(top.y - loop[0].y).toBeGreaterThan(100)
+    })
+
+    it('stands clear of the ground, the rides, the big tops and the ride’s other passes', () => {
+      const ground = createTerrainSurface(createHeightFunction('themePark', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('themePark'))
+      for (const p of loop) {
+        expect(p.y - ground(p.x, p.z)).toBeGreaterThan(2 * eye)
+        for (const r of RIDES) expect(Math.hypot(p.x - r.x, p.z - r.z) - r.radius).toBeGreaterThan(3 * eye)
+        for (const t of BIG_TOPS) expect(Math.hypot(p.x - t.x, p.z - t.z) - t.scale * 25).toBeGreaterThan(3 * eye)
+      }
+      let nearest = Infinity
+      for (const p of loop) for (const q of all) if (Math.abs(p.s - q.s) > 150) nearest = Math.min(nearest, gap(p, q))
+      expect(nearest).toBeGreaterThan(3 * eye)
+    })
+
+    it('hangs its balloons inside it, clear of the rider while they are up', () => {
+      const eyes = all.map((p, i) => ({ x: p.x + table.ups!.x[i] * eye, y: p.y + table.ups!.y[i] * eye, z: p.z + table.ups!.z[i] * eye }))
+      const waves = shippedLevel('level1').enemies.filter((w) => w.loop)
+      expect(waves.map((w) => w.loop)).toEqual(['up', 'down', 'out'])
+      for (const seed of [1, 7, 99, 1337]) {
+        for (const { loop: leg, count, spawnDelay } of waves) {
+          const met = eyes.filter((_, i) => all[i].s > plan.distance[60 * spawnDelay!])
+          for (const b of placeInLoop(table, 0, getTrackDimensions(track).trackScale, leg!, tubeSlots(count, createRng(seed)))) {
+            expect(Math.min(...met.map((e) => gap(e, b)))).toBeGreaterThan(39 * LOOP_BALLOON_SCALE + 3)
+          }
+        }
+      }
+    })
   })
 
   it('passes the small Ferris wheel close, but clear: the near miss', () => {
