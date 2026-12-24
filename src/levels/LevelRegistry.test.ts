@@ -110,12 +110,12 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4684, Giant Scorpion 4340, Kraken 6514, Yeti 4040, Magma Titan 5020, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5285', () => {
+  it('the finales and maxScores: Blimp 4684, Giant Scorpion 4340, Kraken 6610, Yeti 4040, Magma Titan 5020, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4684],
       ['level2', 'giantScorpion', 4340],
-      ['level3', 'kraken', 6514],
+      ['level3', 'kraken', 6610],
       ['level4', 'yeti', 4040],
       ['level5', 'magmaTitan', 5020],
       ['level6', 'medusa', 4504],
@@ -487,12 +487,12 @@ describe('computeStars', () => {
   // the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
   // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2507, its Guardian
-  // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs; no other
-  // level's config moved.
+  // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs; level 3 at
+  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
     level2: { weak: 1.17, default: 3.3 },
-    level3: { weak: 0.33, default: 2.85 },
+    level3: { weak: 0.57, default: 3.1 },
     level4: { weak: 0.6, default: 3.21 },
     level5: { weak: 0.86, default: 3.25 },
     level6: { weak: 1.22, default: 3.61 },

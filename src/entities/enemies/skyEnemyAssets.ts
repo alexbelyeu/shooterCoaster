@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
-import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { EnemyFleet } from './enemyFleet'
 import { withRim } from './enemyRim'
 import type { Warmable } from './warmable'
@@ -34,7 +34,7 @@ function sail(): THREE.BufferGeometry {
     p.setXYZ(i, x * SAIL.half, (y > 0 ? y * SAIL.top : y * SAIL.bottom) + (Math.abs(x) > 0.5 ? SAIL.sparY : 0), z * SAIL.bow)
   }
   g.computeVertexNormals()
-  return paintedAt(g, (x, y) => (x < 0 && y < SAIL.sparY ? KITE_PANEL : KITE_SAIL), pose([0, 0, 0]))
+  return painted(g, (x, y) => (x < 0 && y < SAIL.sparY ? KITE_PANEL : KITE_SAIL), [0, 0, 0])
 }
 
 /** Ribbon bows down the kite's tail, red and yellow, trailing behind its bottom tip. */
@@ -92,10 +92,10 @@ const FACE = [
 ]
 
 export const PUFF_GEO = sunShaded(mergePainted([
-  ...BILLOWS.map(([r, x, y, z]) => paintedAt(
+  ...BILLOWS.map(([r, x, y, z]) => painted(
     new THREE.IcosahedronGeometry(r, 1),
     (_x, py) => (py * 0.8 + y < BELLY_Y ? PUFF_BELLY : PUFF_BODY),
-    pose([x, y, z], [0, 0, 0], [1, 0.8, 1]),
+    [x, y, z], [0, 0, 0], [1, 0.8, 1],
   )),
   ...FACE,
 ]))
@@ -145,10 +145,10 @@ const TOWER_FACE = [
 ]
 
 export const THUNDER_GEO = sunShaded(mergePainted([
-  ...TOWER.map(([r, x, y, z]) => paintedAt(
+  ...TOWER.map(([r, x, y, z]) => painted(
     new THREE.IcosahedronGeometry(r, 1),
     (_x, py) => (py + y < TOWER_BELLY_Y ? THUNDER_BELLY : py + y > TOWER_TOP_Y ? THUNDER_TOP : THUNDER_BODY),
-    pose([x, y, z]),
+    [x, y, z],
   )),
   ...TOWER_FACE,
 ]))
@@ -207,14 +207,14 @@ export const THUNDER_FLEET = new EnemyFleet(THUNDER_GEO, PUFF_MAT, 8)
 const backBelly = (x: number, y: number) => (y >= 0 ? MANTA_BACK : MANTA_BELLY)
 
 export const MANTA_BODY_GEO = sunShaded(mergePainted([
-  paintedAt(new THREE.SphereGeometry(1, 12, 8), backBelly, pose([0, 0, 0.1], [0, 0, 0], [1.45, 0.5, 2.3])),
+  painted(new THREE.SphereGeometry(1, 12, 8), backBelly, [0, 0, 0.1], [0, 0, 0], [1.45, 0.5, 2.3]),
   painted(new THREE.ConeGeometry(0.16, 6.5, 4), MANTA_BACK, [0, 0, -5.2], [-Math.PI / 2, 0, 0]),
 ]))
 /** One wing from just inside its root (1.2 out from the body's middle): its point is what reads first from above. */
-export const MANTA_WING_GEO = sunShaded(paintedAt(
+export const MANTA_WING_GEO = sunShaded(painted(
   fin([[-0.4, 2.03], [4.85, 0.34], [5.95, 0], [4.85, -0.34], [-0.4, -2.03]], 0.3).rotateX(-Math.PI / 2),
   (x, y) => (x > 5 ? MANTA_EDGE : backBelly(x, y)),
-  pose([0, 0, 0]),
+  [0, 0, 0],
 ))
 
 /** Every live manta's body and wings: two draw calls for the lot. */
