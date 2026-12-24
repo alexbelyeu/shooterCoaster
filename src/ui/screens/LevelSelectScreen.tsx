@@ -16,6 +16,8 @@ import { keepStills } from '@/sw/worldStills'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 import EndingScreen from './EndingScreen'
 import LevelPostcard from './LevelPostcard'
+import { GUN_FINISHES, gunFinish, type GunFinish } from '@/combat/gunFinish'
+import { useSettingsStore } from '@/store/useSettingsStore'
 import { nextRule, slotStep } from './ruleSwitch'
 import { buildPrizeShelf, shelfLine, type PrizeShelf } from './prizeShelf'
 import {
@@ -254,6 +256,10 @@ function LevelWall() {
     })
     const next = navigateCards(rects, focusIndex, e.key)
     if (next !== focusIndex) sfx().ui('select')
+    else if (e.key === 'ArrowUp') {
+      focusFinishes()
+      return
+    }
     setFocusIndex(next)
     cardRefs.current[next]?.focus()
   }
@@ -269,6 +275,7 @@ function LevelWall() {
           <FairStar earned /> {total.earned} / {total.max}
         </p>
         <PrizeShelfRow shelf={shelf} />
+        <GunFinishes stars={total.earned} onLeave={() => cardRefs.current[focusIndex]?.focus()} />
         {endingSeen && (
           <button className="fair-plate level-select-ending" disabled={!!launching} onClick={() => setEndingAsked(true)}>
             See the Ending
@@ -595,5 +602,86 @@ function PrizeShelfRow({ shelf }: { shelf: PrizeShelf }) {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** Focuses the picked finish, or on the wall layout the plate its row opens from. */
+function focusFinishes(first = '.gun-finish-plate') {
+  const shown = [...document.querySelectorAll<HTMLElement>(`${first}, .gun-finish[aria-checked="true"]`)].filter((el) => el.offsetParent)
+  shown[0]?.focus()
+}
+
+/** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout: the won ones to pick from, the rest with the stars they take. */
+function GunFinishes({ stars, onLeave }: { stars: number; onLeave: () => void }) {
+  const picked = gunFinish(useSettingsStore((s) => s.gunFinish))
+  const [open, setOpen] = useState(false)
+
+  /** The grid's arrows end at the finishes and start again from them, so a gamepad gets both ways. */
+  function onKeyDown(e: KeyboardEvent<HTMLElement>) {
+    if (e.key === 'Escape' && open) {
+      e.stopPropagation() // or the screen goes back to the title
+      setOpen(false)
+      focusFinishes()
+    }
+    if (!isNavKey(e.key)) return
+    e.preventDefault()
+    const onPlate = e.target instanceof Element && e.target.matches('.gun-finish-plate')
+    if (e.key === 'ArrowUp') return focusFinishes()
+    if (e.key === 'ArrowDown') return onPlate && open ? focusFinishes('.gun-finish') : onLeave()
+    if (onPlate) return
+    const to = document.activeElement?.[e.key === 'ArrowLeft' ? 'previousElementSibling' : 'nextElementSibling']
+    if (to instanceof HTMLElement) to.focus()
+  }
+
+  return (
+    <section
+      className="gun-finishes"
+      tabIndex={-1} // a press on a locked gun keeps the row open
+      onKeyDown={onKeyDown}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      }}
+    >
+      <button className="fair-plate gun-finish-plate" aria-expanded={open} aria-label="Gun finish" title="Gun finish" onClick={() => setOpen(!open)}>
+        <GunIcon finish={picked} />
+      </button>
+      <div className="gun-finish-row" role="radiogroup" aria-label="Gun finish">
+        <p className="prize-shelf-line">{picked.name}</p>
+        {GUN_FINISHES.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className="gun-finish"
+            role="radio"
+            aria-checked={f === picked}
+            aria-label={f.stars > stars ? `${f.name}, ${f.stars} stars` : f.name}
+            title={f.name}
+            data-finish={f.id}
+            disabled={f.stars > stars}
+            onClick={() => {
+              sfx().ui('select')
+              useSettingsStore.getState().setGunFinish(f.id)
+            }}
+          >
+            <GunIcon finish={f} />
+            {f.stars > stars && (
+              <span>
+                <FairStar earned /> {f.stars}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function GunIcon({ finish: { body, dark, accent } }: { finish: GunFinish }) {
+  return (
+    <svg viewBox="0 0 32 16" aria-hidden="true">
+      <path fill={dark} d="M0 5h6v3H0zM22 9h5l2 7h-5z" />
+      <path fill={body} d="M5 3h25v7h-9v4h-4v-4H5z" />
+      <path fill={accent} d="M6 5.5h23v2H6z" />
+    </svg>
   )
 }
