@@ -40,7 +40,7 @@ describe('an edited or broken link', () => {
     const broken = [
       '', 'level3', 'level3.100', 'level99.100.1', 'constructor.100.1', 'level3.lots.1', 'level3.-5.1', 'level3.1e3.1', 'level3.100.x',
       `level3.${over}.1`, 'level3.100.4294967296', 'level3.100.1.x', 'level3.100.1.n.n', ' level3.100.1', 'level3.100.1<b>',
-      'level3.100.1.2026-12-24', 'level3.100.1.2026-99-99',
+      'level3.100.1.2026-12-24', 'level3.100.1.2026-99-99', 'level1.1.1.1969-12-31', 'level1.1.1.0001-01-01',
     ]
     for (const token of broken) expect(read(token), token).toBeNull()
     expect(dareFromQuery('')).toBeNull()

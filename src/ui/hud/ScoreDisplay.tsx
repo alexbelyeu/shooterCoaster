@@ -67,7 +67,7 @@ export default function ScoreDisplay() {
         0
       </span>
       {beat > 0 ? (
-        <div className="hud-best" data-dare={beat}>
+        <div className="hud-best">
           {fmt.format(beat)} to beat
         </div>
       ) : (

@@ -25,7 +25,7 @@ export function dareFromQuery(search: string): Dare | null {
   const seed = Number(seedText)
   const limits = LEVEL_LIMITS[levelId]
   if (!limits || score > limits.maxScore || seed > 0xffffffff) return null
-  if (dateKey && (levelId !== dailyLevel(dateKey) || seed !== dailySeed(dateKey))) return null
+  if (dateKey && (dateKey < '1970-01-01' || levelId !== dailyLevel(dateKey) || seed !== dailySeed(dateKey))) return null
   return { levelId, score, seed, night: !!night, dateKey, ruled: !!ruled }
 }
 
