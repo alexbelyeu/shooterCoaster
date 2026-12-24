@@ -8,7 +8,7 @@ import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { boostStrength } from '../../shared/particlePresets'
 import { levelWeather } from '../../shared/weatherPulse'
 import { CLIFFS, CLINGERS, CRACK_PATH, fromCrack, laySeracs, layFloes, RAILS_S, RAILS_X, SHELF } from './shelfBreak'
-import { auroraDown, brashReach, calve, CALVED, crackDistance, crackFront, floePose, seaReach, seracPose, shelfFloor, STAND_Y, type FloePose } from './shelfBreak.hot'
+import { auroraDown, brashReach, calve, CALVED, crackDistance, crackFront, floePose, resetCalved, seaReach, seracPose, shelfFloor, STAND_Y, type FloePose } from './shelfBreak.hot'
 
 const level = shippedLevel('level4')
 const curve = createTrackCurve(level.track)
@@ -118,6 +118,15 @@ describe('the Yeti brings his valley down (#2512)', () => {
   const pose: FloePose = { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 0 }
   const seracs = laySeracs()
   afterEach(() => { CALVED.fill(Infinity) })
+
+  it('keeps the falls until the run or level resets them, not when the boss leaves', () => {
+    calve(0, 42, true)
+    expect(CALVED).toEqual([42, 42, 42])
+    // the Yeti unmounting touches nothing here; only resetCalved stands the ice back up
+    expect(auroraDown(60)).toBe(1)
+    resetCalved()
+    expect(CALVED).toEqual([Infinity, Infinity, Infinity])
+  })
 
   it('stands the cliffs clear of the rails, and each one until its own fall', () => {
     for (const s of seracs) {

@@ -92,6 +92,11 @@ export function shelfFloor(ground: number, x: number, z: number, t: number): num
 /** The level second each of the valley's falls began (`CLIFFS`), Infinity while its ice stands. */
 export const CALVED = [Infinity, Infinity, Infinity]
 
+/** Stands every fall's ice back up: the run or level owns this, never the boss that brings it down. */
+export function resetCalved(): void {
+  CALVED.fill(Infinity)
+}
+
 /** The Yeti's landing brings fall `fall` down, and with `rest` every one after it; a fall comes down once. */
 export function calve(fall: number, t: number, rest = false): void {
   for (let i = fall; i < (rest ? CALVED.length : fall + 1); i++) CALVED[i] = Math.min(CALVED[i], t)

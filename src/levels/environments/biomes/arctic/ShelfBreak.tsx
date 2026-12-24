@@ -10,7 +10,7 @@ import { levelTime, useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction, TrackSample } from '@/utils/terrainNoise'
 import { CLIFFS, CRACK_PATH, layFloes, laySeracs, RAILS_X, SHELF, SHELF_BOUNDS } from './shelfBreak'
-import { auroraDown, brashReach, CALVED, crackFront, FIRST_BRASH, floePose, seaReach, seracPose, shelfBroken, type FloePose } from './shelfBreak.hot'
+import { auroraDown, brashReach, CALVED, crackFront, FIRST_BRASH, floePose, resetCalved, seaReach, seracPose, shelfBroken, type FloePose } from './shelfBreak.hot'
 import { snow } from './snow'
 import { useDispose } from '../../shared/useDispose'
 
@@ -146,13 +146,17 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
     for (let i = 0; i < mesh.instanceMatrix.count; i++) mesh.setColorAt(i, colour.set(i < floes.length ? 0xffffff : 0x58c4ea))
     return mesh
   }, [floeGeometry, floeMaterial, floes, seracs])
-  const [state] = useState(() => ({ last: Number.NaN, pose: { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 1 } as FloePose, dummy: new THREE.Object3D(), at: new THREE.Vector3() }))
+  const [state] = useState(() => ({ last: Number.NaN, played: CLIFFS.map(() => false), pose: { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 1 } as FloePose, dummy: new THREE.Object3D(), at: new THREE.Vector3() }))
   const runId = useGameStore((s) => s.runId)
 
   useDispose(sea, floeGeometry, floeMaterial, floeMesh)
   // A restart's boom waits for its own crest
+  // and a restart stands the ice back up; the boss that brings it down never does, it leaves before the run ends
   useEffect(() => {
     state.last = Number.NaN
+    state.played.fill(false)
+    resetCalved()
+    return resetCalved
   }, [runId, state])
 
   useFrame(() => {
@@ -162,7 +166,9 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
       sfx().iceBreak(placeSound(state.at.set(CRACK_PATH[1][0], SHELF.waterY, CRACK_PATH[1][1])))
     }
     for (let i = 0; i < CLIFFS.length; i++) {
-      if (state.last >= CALVED[i] || t < CALVED[i]) continue
+      // A flag, not `state.last`: the Yeti may calve after this callback ran in the same frame
+      if (state.played[i] || t < CALVED[i]) continue
+      state.played[i] = true
       state.at.set(RAILS_X - 130, SHELF.waterY + 60, CLIFFS[i] + 90)
       getExplosionPool()?.explode(state.at, SNOW_BURST_DEATH_STYLE)
       sfx().iceBreak(placeSound(state.at))
