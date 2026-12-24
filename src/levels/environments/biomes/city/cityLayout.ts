@@ -345,7 +345,7 @@ const KERBS = [-KERB_OFFSET, KERB_OFFSET]
 const FACE_HEIGHT = 25
 
 /** Whether a tower stands across the line from `eye` to `sight` over `q` (`ground` the street's height): the line's lowest point over its footprint is under its roof. */
-function hidden(towers: readonly Tower[], eye: Point, q: Point, ground: number, sight: number): boolean {
+export function hidden(towers: readonly Tower[], eye: Point, q: Point, ground: number, sight: number): boolean {
   const dx = q.x - eye.x
   const dy = q.y + sight - eye.y
   const dz = q.z - eye.z

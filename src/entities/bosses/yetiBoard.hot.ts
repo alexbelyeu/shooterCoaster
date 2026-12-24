@@ -252,15 +252,18 @@ export function lumpAt(out: Lump, i: number, u: number): Lump {
   return out
 }
 
+/** `values` `k` of the way from `lo` to the next. */
+function between(values: ArcTable['x'], lo: number, k: number): number {
+  return values[lo] + (values[lo + 1] - values[lo]) * k
+}
+
 /** The track's point at arc distance `dist`, between the table's samples; any distance wraps around the seam, as `tAtLoopDistance` does. */
 export function pointAtLoopDistance<P extends { x: number; y: number; z: number }>(table: ArcTable, dist: number, out: P): P {
   // The table samples t evenly.
   const at = tAtLoopDistance(table, dist) * (table.count - 1)
   const lo = Math.min(Math.floor(at), table.count - 2)
-  const hi = lo + 1
-  const k = at - lo
-  out.x = table.x[lo] + (table.x[hi] - table.x[lo]) * k
-  out.y = table.y[lo] + (table.y[hi] - table.y[lo]) * k
-  out.z = table.z[lo] + (table.z[hi] - table.z[lo]) * k
+  out.x = between(table.x, lo, at - lo)
+  out.y = between(table.y, lo, at - lo)
+  out.z = between(table.z, lo, at - lo)
   return out
 }

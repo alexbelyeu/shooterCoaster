@@ -13,18 +13,12 @@ export function settleNearTrack({ groundFn, track }: Pick<BiomeDecorationsProps,
 
 /** Arctic ice props, heights baked in: instances only get a uniform scale + yaw. */
 
-export interface Shard {
-  height: number
-  radius: number
-  /** Lean (radians) away from the cluster centre, towards `dir`. */
-  tilt: number
-  dir: number
-  offset: number
-}
+/** `[height, radius, tilt, dir, offset]`: `tilt` its lean (radians) away from the cluster centre, towards `dir`. */
+export type Shard = readonly [height: number, radius: number, tilt: number, dir: number, offset: number]
 
 /** Pointed hex prisms from `bury` units below y = 0 (open there: it is always underground). */
 export function createClusterGeometry(shards: Shard[], bury: number): THREE.BufferGeometry {
-  return placedParts(shards.flatMap(({ height, radius, tilt, dir, offset }) => {
+  return placedParts(shards.flatMap(([height, radius, tilt, dir, offset]) => {
     const tip = radius * 1.6
     const shaft = height - tip + bury
     return [
@@ -38,21 +32,21 @@ export const CRYSTAL_FOOTPRINT = 10
 
 /** The tallest shard first. */
 export const SPIRE_SHARDS: Shard[] = [
-  { height: 60, radius: 6, tilt: 0.06, dir: 0.4, offset: 0 },
-  { height: 38, radius: 4.5, tilt: 0.42, dir: 0.9, offset: 5 },
-  { height: 30, radius: 4, tilt: 0.5, dir: 2.6, offset: 5 },
-  { height: 26, radius: 3.5, tilt: 0.38, dir: 4.1, offset: 5.5 },
-  { height: 20, radius: 3, tilt: 0.62, dir: 5.3, offset: 6 },
+  [60, 6, 0.06, 0.4, 0],
+  [38, 4.5, 0.42, 0.9, 5],
+  [30, 4, 0.5, 2.6, 5],
+  [26, 3.5, 0.38, 4.1, 5.5],
+  [20, 3, 0.62, 5.3, 6],
 ]
 
 /** The tallest shard first. */
 export const SPLAY_SHARDS: Shard[] = [
-  { height: 24, radius: 3.6, tilt: 0.15, dir: 0, offset: 0 },
-  { height: 20, radius: 3.2, tilt: 0.55, dir: 0.5, offset: 4 },
-  { height: 17, radius: 3, tilt: 0.7, dir: 1.6, offset: 4.5 },
-  { height: 22, radius: 3.4, tilt: 0.45, dir: 2.8, offset: 4 },
-  { height: 15, radius: 2.6, tilt: 0.75, dir: 3.9, offset: 5 },
-  { height: 18, radius: 3, tilt: 0.6, dir: 5.1, offset: 4.5 },
+  [24, 3.6, 0.15, 0, 0],
+  [20, 3.2, 0.55, 0.5, 4],
+  [17, 3, 0.7, 1.6, 4.5],
+  [22, 3.4, 0.45, 2.8, 4],
+  [15, 2.6, 0.75, 3.9, 5],
+  [18, 3, 0.6, 5.1, 4.5],
 ]
 
 export const DRIFT_HALF_LENGTH = 2.6
