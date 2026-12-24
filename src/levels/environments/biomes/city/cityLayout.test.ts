@@ -132,11 +132,11 @@ describe('onPavement', () => {
     expect(onPavement(block, offRails, p, () => [{ x: 0, y: 30, z: -400 }])).toEqual({ x: -STREET_GRID.pitch / 2 - KERB_OFFSET, y: 0, z: 10 })
   })
 
-  it('takes no spot whose eyes are null', () => {
+  it('takes no spot near one already taken', () => {
     const offRails = { near: () => false } as unknown as Parameters<typeof onPavement>[1]
     const p = { x: 0, y: 0, z: 130 }
     const kerb = onPavement([], offRails, p)
-    expect(onPavement([], offRails, p, (q) => (q.x === kerb.x && q.z === kerb.z ? null : []))).not.toEqual(kerb)
+    expect(onPavement([], offRails, p, () => [], [kerb])).not.toEqual(kerb)
   })
 
   it('reads the street a spot is on, null inside a block', () => {

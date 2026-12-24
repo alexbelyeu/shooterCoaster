@@ -32,7 +32,7 @@ export const city: BiomeDefinition = {
   clearGround: (_groundFn, track) => {
     const towers = cityTowers(track, trackExtent(track))
     const index = buildTrackIndex(track)
-    return (p, eyesSeeing) => onPavement(towers, index, p, eyesSeeing)
+    return (p, eyesSeeing, taken) => onPavement(towers, index, p, eyesSeeing, taken)
   },
   hero: HERO_SHOT,
 }

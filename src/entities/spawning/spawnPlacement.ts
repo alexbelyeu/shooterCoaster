@@ -549,19 +549,15 @@ export function placeFormationWave(input: PlaceWaveInput): Placement[] {
 
 /** Seconds after its wave activates that a spot among buildings is looked at from: in once it has flown in, out as a drone climbs away (`DRONE_FLEE`). */
 const CLEAR_LOOKS_S = [1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]
-/** The same for a ground enemy among buildings, which stands there from the start. */
-const GROUND_LOOKS_S = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6]
-/** Ground enemies of one wave among buildings stand at least this far apart. */
-const GROUND_SPACING = 210
 /** What the 16:9 screen the waves are tuned on sees, a tenth in from its edges. */
 const WIDE_VIEW = { tanAcross: 0.9 * Math.tan((BASE_VERTICAL_FOV * Math.PI) / 360) * (16 / 9), tanUp: 0.9 * Math.tan((BASE_VERTICAL_FOV * Math.PI) / 360) }
 
-/** The eyes that have a spot in frame `times` seconds after its wave activates (`further` along the ride for a later group), which the biome's buildings may hide it from. */
+/** The eyes that have a spot in frame `CLEAR_LOOKS_S` after its wave activates (`further` along the ride for a later group), which the biome's buildings may hide it from. */
 function eyesOverTime(
-  { table, riderIndex, ride, narrow }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'ride' | 'narrow'>, reach: number, times: readonly number[], further = 0,
+  { table, riderIndex, ride, narrow }: Pick<PlaceWaveInput, 'table' | 'riderIndex' | 'ride' | 'narrow'>, reach: number, further: number,
 ): (q: Vec3) => Vec3[] {
   const { tanAcross, tanUp } = narrow ?? WIDE_VIEW
-  const looks = times.map((t) => riderFrame(table, indexAhead(table, riderIndex, further + (ride.riddenAfter?.(t) ?? ride.entry)), ride.trackScale))
+  const looks = CLEAR_LOOKS_S.map((t) => riderFrame(table, indexAhead(table, riderIndex, further + (ride.riddenAfter?.(t) ?? ride.entry)), ride.trackScale))
   return (q) => looks.filter((look) => inFrustum(look, q, reach, tanAcross, tanUp) && !underDeck(look, q)).map((look) => look.eye)
 }
 
@@ -643,7 +639,6 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
     return framed
   }
 
-  const seenFrom = (further: number) => eyesOverTime(input, reach, CLEAR_LOOKS_S, further)
 
   return slots.map((slot) => {
     const { f, motion } = frameFor(slot.group)
@@ -658,7 +653,7 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
     const { from, spin } = entryStart(formation, f, position, groundFn)
     const placed = keepIn(outsideNearField(keepIn(position), camera))
     return {
-      position: surface === 'air' && clearAir ? clearAir(placed, seenFrom(slot.group * step + (shift ? ride.entry - input.ride.entry : 0))) : placed,
+      position: surface === 'air' && clearAir ? clearAir(placed, eyesOverTime(input, reach, slot.group * step + (shift ? ride.entry - input.ride.entry : 0))) : placed,
       from: keepIn(outsideNearField(keepIn(from), camera)),
       spin,
       entrySeconds: ENTRY_SECONDS + (ENTRY_STAGGER * slot.index) / Math.max(1, slot.groupSize - 1),
@@ -868,33 +863,33 @@ export function placeTracksideWave({ table, riderIndex, camera, type, groundFn, 
   const { surface, roam = 0 } = ENEMY_PLACEMENT[type]
   const reach = maxReadableDistance(type)
   const { sideMin } = tracksideBand(surface)
-  const seenFrom = surface === 'ground' && clearGround ? eyesOverTime({ table, riderIndex, ride, narrow }, reach, GROUND_LOOKS_S) : undefined
+  const clearer = surface === 'ground' ? clearGround : undefined
+  const seenFrom = eyesOverTime({ table, riderIndex, ride, narrow }, reach, 0)
+  // The clearer already goes by the narrow view
+  const view = clearer ? undefined : narrow
   const standing: Vec3[] = []
   const placeAt = (ahead: number, side: number): Vec3 => {
     const at = { ahead, side }
     const p = surface === 'water'
       ? wetTracksidePoint(table, riderIndex, at, groundFn, reach, ride.trackScale, ORBITS[type] ? keepOff : null)
       : dryTracksidePoint(table, riderIndex, at, surface, groundFn, reach, ride.trackScale, bounds, keepOff, roam)
-    const open = seenFrom && clearGround
-      ? clearGround(settle(p, surface, groundFn), (q) => (standing.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < GROUND_SPACING) ? null : seenFrom(settle(q, surface, groundFn))))
+    const open = clearer
+      ? clearer(settle(p, surface, groundFn), (q) => seenFrom(settle(q, surface, groundFn)), standing)
       : p
     const placed = outsideNearField(settle(open, surface, groundFn), camera)
     const clear = surface === 'ground' ? groundedOutsideNearField(placed, camera, groundFn) : placed
-    return bounds && !insideBounds(clear, bounds) ? settle(clampToBounds(clear, bounds), surface, groundFn) : clear
-  }
-  if (seenFrom) {
-    // The clearer already picks by the screen's own view, each spot apart from the ones before it.
-    for (const slot of slots) standing.push(placeAt(tracksideAhead(table, surface, slot, ride), slot.side))
-    return standing
+    const spot = bounds && !insideBounds(clear, bounds) ? settle(clampToBounds(clear, bounds), surface, groundFn) : clear
+    standing.push(spot)
+    return spot
   }
   // Its search already looks across the track, so the mirrored tries would find the same spots.
-  const squeezes = narrow ? narrow.squeezes.filter((k) => k > 0) : [1]
+  const squeezes = view ? view.squeezes.filter((k) => k > 0) : [1]
   const tries = slots.map((slot) => {
     const ahead = tracksideAhead(table, surface, slot, ride)
     return squeezes.map((k) => placeAt(ahead, k === 1 ? slot.side : Math.sign(slot.side) * (sideMin + (Math.abs(slot.side) - sideMin) * k)))
   })
-  if (!narrow) return tries.map(([laidOut]) => laidOut)
-  const chosen = pickInView({ table, riderIndex, type, groundFn, ride, out }, narrow, tries.map((spots) => spots.map((p) => [p])))
+  if (!view) return tries.map(([laidOut]) => laidOut)
+  const chosen = pickInView({ table, riderIndex, type, groundFn, ride, out }, view, tries.map((spots) => spots.map((p) => [p])))
   return tries.map((spots, i) => spots[chosen[i]])
 }
 
@@ -980,10 +975,11 @@ function whereTheApproachLooks(
 /**
  * A biome's move of a spot `p` out of its buildings: a ground enemy onto open ground (#963), an air enemy into open air
  * (#871). `eyesSeeing` gives, for a candidate spot, the eyes of the approach's looks that have it in their cone, so the
- * biome can pick the one its own buildings hide least (null: not a spot to take); without it (a scatter wave has no approach) the nearest clear spot.
+ * biome can pick the one its own buildings hide least; without it (a scatter wave has no approach) the nearest clear spot.
  */
 export interface SpotClearer {
-  (p: Vec3, eyesSeeing?: (q: Vec3) => Vec3[] | null): Vec3
+  /** `taken`: where the wave's others stand already. */
+  (p: Vec3, eyesSeeing?: (q: Vec3) => Vec3[], taken?: readonly Vec3[]): Vec3
   /** Whether the biome's buildings stand between `eye` and `p`: a narrow screen's wave is laid out by what they leave in sight (#2508). */
   hides?: (eye: Vec3, p: Vec3) => boolean
 }

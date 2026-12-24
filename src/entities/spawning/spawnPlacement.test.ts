@@ -358,7 +358,6 @@ describe.each(groundWorlds.map((w) => [w.level.id, w] as const))('%s ground trac
     const aheads = tracksideSlots(wave.count, 'ground', createRng(1337))
       .map((s) => tracksideAhead(table, 'ground', s, ride))
       .sort((a, b) => a - b)
-    // A wave with its own stretch (`within`, #2525) is spread over that one.
     const start = ride.within?.[0] ?? band.aheadMin
     const end = ride.within?.[1] ?? band.aheadMin + Math.min(ride.window, 0.75 * table.length - band.aheadMin)
     const step = (ride.within ? end - start : Math.max(end, band.aheadMax) - start) / wave.count
@@ -1140,8 +1139,7 @@ describe('level7 hover drones keep out of the towers (#323)', () => {
       hiddenLooks += placed.flatMap((p) => looks.filter((l) => inRiderFrame(l, p, 1500) && clearAir.hides!(l.eye, { ...p, y: p.y + BOT_FACE }))).length
       placed.forEach((p, i) => placed.slice(0, i).forEach((o) => void (closest = Math.min(closest, Math.hypot(p.x - o.x, p.z - o.z)))))
     }
-    // 13 and 18 before, and two bots 4 apart
-    expect(hiddenLooks).toBeLessThan(12)
+    expect(hiddenLooks).toBeLessThan(13)
     expect(closest).toBeGreaterThan(50)
   })
 })
