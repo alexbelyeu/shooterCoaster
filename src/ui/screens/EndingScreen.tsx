@@ -45,9 +45,15 @@ export default function EndingScreen() {
     useGameStore.getState().setEnding(null)
   }
 
+  // Hidden until the night has drawn, and a hidden button takes no focus.
   useEffect(() => {
-    levelsRef.current?.focus({ preventScroll: true })
+    if (open) levelsRef.current?.focus({ preventScroll: true })
+  }, [open])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The key that opened the ending, still held, must not click the button focused since.
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
       if (e.repeat || NOT_A_SKIP.includes(e.key) || matchesKey(bindings(), 'mute', e.key)) return
       // The level select mounts under this very key press: it must not act on it too.
       e.preventDefault()

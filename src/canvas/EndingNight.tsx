@@ -6,7 +6,7 @@ import { eventBus } from '@/core/EventBus'
 import { FIREWORK_SHOW_EVENT } from '@/effects/fireworkEvents'
 import SkyDome from '@/levels/environments/SkyDome'
 import { atmosphereFor } from '@/levels/environments/nightPreset'
-import { loadWorld, type World } from '@/levels/environments/worlds'
+import { forgetWorldFailures, loadWorld, type World } from '@/levels/environments/worlds'
 import { useGameStore } from '@/store/useGameStore'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { createRng } from '@/utils/rng'
@@ -72,6 +72,13 @@ function EndingNight({ water, Fireworks }: { water: THREE.ShaderMaterial; Firewo
 
 /** For `React.lazy`: with the theme park world's fireworks, or a quiet night if its chunk can't be fetched. */
 export async function loadEndingNight(): Promise<{ default: ComponentType<{ water: THREE.ShaderMaterial }> }> {
-  const Fireworks = await loadWorld('themePark').then((w) => w.Fireworks, () => undefined)
+  const Fireworks = await loadWorld('themePark').then(
+    (w) => w.Fireworks,
+    () => {
+      // Nothing suspended on it here, so no `LevelSceneBoundary` forgets it for the next run of the park.
+      forgetWorldFailures()
+      return undefined
+    },
+  )
   return { default: ({ water }) => <EndingNight water={water} Fireworks={Fireworks} /> }
 }
