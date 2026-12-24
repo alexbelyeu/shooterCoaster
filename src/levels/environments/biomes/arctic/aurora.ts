@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 
 /**
@@ -26,9 +27,9 @@ const SEGMENTS = 128
 
 /** All ribbons in one geometry (one draw call). uv = (along 0..1, up 0..1). */
 export function createAuroraGeometry(): THREE.BufferGeometry {
-  const positions: number[] = []
-  const uvs: number[] = []
-  const ribbon: number[] = []
+  const position: number[] = []
+  const uv: number[] = []
+  const aRibbon: number[] = []
   const indices: number[] = []
 
   for (const [azimuth, span, radius, foldAmp, foldFreq, base, top, seed] of RIBBONS) {
@@ -45,18 +46,15 @@ export function createAuroraGeometry(): THREE.BufferGeometry {
       if (i > 0) along += Math.hypot(x - px, z - pz) / 1000 // km, for ray frequency
       px = x
       pz = z
-      const v = positions.length / 3
+      const v = position.length / 3
       if (i < SEGMENTS) indices.push(v, v + 1, v + 2, v + 1, v + 3, v + 2)
-      positions.push(x, base - fold * 250, z, x, top, z)
-      uvs.push(t, 0, t, 1)
-      ribbon.push(along, seed, along, seed)
+      position.push(x, base - fold * 250, z, x, top, z)
+      uv.push(t, 0, t, 1)
+      aRibbon.push(along, seed, along, seed)
     }
   }
 
-  const geo = new THREE.BufferGeometry()
-    .setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    .setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-    .setAttribute('aRibbon', new THREE.Float32BufferAttribute(ribbon, 2))
+  const geo = geometryOf({ position, uv, aRibbon }, { uv: 2, aRibbon: 2 })
   geo.setIndex(indices)
   return geo
 }

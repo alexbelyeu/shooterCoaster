@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { placeSound, sfx } from '@/audio/sfx'
 import { emitBonus } from '@/combat/bonusScore'
 import { getCollisionTargets, processHit, registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
 import { addShotLink } from '@/combat/projectiles/shotLinks.hot'
@@ -110,7 +111,8 @@ function Visit({ sight, visit, track, profile, geometry, material }: VisitProps)
       if (stage.current === 'waiting' && playing) {
         stage.current = 'out'
         registerCollisionTarget(target.spec)
-        sight.call(target.at)
+        if (typeof sight.call === 'string') sfx().kill(1, sight.call, placeSound(target.at))
+        else sight.call(target.at)
       }
     } else if (playing) {
       stage.current = 'gone'

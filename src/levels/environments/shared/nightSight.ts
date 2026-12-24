@@ -26,8 +26,8 @@ export interface NightSight {
   sound?: KillSound
   /** What the player sees of a hit. */
   burst: DeathStyle
-  /** Its sound as a visit starts. */
-  call(at: THREE.Vector3): void
+  /** Its sound as a visit starts: a kill's, or its own. */
+  call: KillSound | ((at: THREE.Vector3) => void)
 }
 
 /** A hit sight going up in `colors`: 48 lights, moved by `more`. */

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { gameTime } from '@/core/gameClock'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
@@ -24,7 +25,7 @@ const FIREFLY_SIZE = 1.3
 export default function JungleNight({ track, groundFn, glow }: { track: ArcTable; groundFn: HeightFunction; glow: number }) {
   const a = useMemo(() => {
     const dot = buildDotTexture()
-    const torches = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(templeTorches().flat(), 3))
+    const torches = geometryOf({ position: templeTorches().flat() })
     const points = { map: dot, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }
     return {
       dot,

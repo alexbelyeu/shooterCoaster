@@ -4,7 +4,7 @@ import path from 'node:path'
 import { execSync } from 'node:child_process'
 import ts from 'typescript'
 import { RE_DIRECT_CALL } from '../src/canvas/darkLightSkip'
-import { minifyGlsl, NUMBER_HELPERS, stripChunkIndent } from './glslMinify.mjs'
+import { joinGlslLines, minifyGlsl, NUMBER_HELPERS, stripChunkIndent } from './glslMinify.mjs'
 
 const glsl = (body: string) => 'const S = /* glsl */ `' + body + '`\n'
 
@@ -122,6 +122,23 @@ describe('minifyGlsl shortens locals', () => {
     ['an #include inside', '\nvoid main(){\nvec3 transformed=position;\n#include <project_vertex>\n}\n'],
     ['an interpolation that may be code', '\n{\nfloat rim=1.;\n${body}\n}\n'],
   ])('leaves %s', (_, body) => same(body))
+
+  it("shortens past the chunks that end a fragment shader, but for the names they use (#2520)", () => {
+    const body = (rim: string) => `\nvoid main(){\nfloat ${rim}=1.;\nfloat fogFactor=${rim};\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}\n`
+    expect(minifyGlsl(glsl(body('rim')))).toBe(glsl(body('a')))
+  })
+})
+
+describe('joinGlslLines (#2520)', () => {
+  it('joins statements, never onto a preprocessor line or across the edge of a part', () => {
+    const src = glsl('\nuniform float a;\nvoid main(){\n#ifdef A\nb=1.;\n#endif\nc=a\n+b;\n${chunk}\nd=1.;\ne=2.;\n}\n')
+    expect(joinGlslLines(src)).toBe(glsl('\nuniform float a;void main(){\n#ifdef A\nb=1.;\n#endif\nc=a\n+b;\n${chunk}\nd=1.;e=2.;}\n'))
+  })
+
+  it('leaves a macro that ends in a brace alone', () => {
+    const src = glsl('\n#define OPEN {\nfloat a;\n#define B 2\n')
+    expect(joinGlslLines(src)).toBe(src)
+  })
 })
 
 /** What `NUMBER_HELPERS` may be in `src/`, whitespace and `toFixed`'s digits aside. Add one only if all it returns is numbers. */

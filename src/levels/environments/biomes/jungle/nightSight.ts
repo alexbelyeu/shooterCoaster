@@ -1,38 +1,39 @@
 import * as THREE from 'three'
-import { sfx } from '@/audio/sfx'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
 import { mergePainted, painted } from '../../shared/paintedParts'
 
-/** Firefly `i`'s place on the moth's outline, the butterfly curve, `s` across. */
-const outline = (v: { x: number; y: number }, i: number, s: number) => {
-  const a = i / 7.64
-  const r = s * (Math.exp(Math.sin(a)) - 2 * Math.cos(4 * a))
-  v.x = r * Math.cos(a)
-  v.y = r * Math.sin(a)
-}
+const LIT = '#d4ff5c'
+const AMBER = '#ffb52e'
 
-/** A great moth made of fireflies (#2520): a hit scatters it into lights. */
+/** Its right wing's plates and its body, back to front: colour, middle, half sizes and lean. */
+const PLATES = [
+  [LIT, 34, 18, 34, 19, 0.5],
+  [LIT, 24, -16, 22, 17, -0.6],
+  ['#4d7a12', 36, 19, 24, 11, 0.5],
+  [AMBER, 25, -17, 13, 9, -0.6],
+  [AMBER, 44, 23, 8, 7, 0],
+  ['#fff6c8', 0, 0, 5, 26, 0],
+] as const
+
+/** A great moth the fireflies have made (#2520): it flutters over the rails, and a hit scatters it into lights. */
 export const nightSight: NightSight = {
   label: 'Lights Everywhere!',
   seconds: 3,
   visits: [
     { from: 5.6, at: 9.8, side: 0, up: 40 },
-    { from: 15.9, at: 19.2, side: 0, up: 40 },
     { from: 29.4, at: 33, side: 0, up: 40 },
   ],
   radius: 45,
   build: () =>
     mergePainted(
-      Array.from({ length: 96 }, (_, i) => {
-        const v = { x: 0, y: 0 }
-        outline(v, i, i < 48 ? 14 : 8)
-        return painted(new THREE.OctahedronGeometry(2.6), i < 48 ? '#d4ff5c' : '#ffc84a', [v.x, v.y, 0])
-      }),
+      [-1, 1].flatMap((side) =>
+        PLATES.map(([color, x, y, w, h, lean], k) => painted(new THREE.CircleGeometry(1, 9), color, [side * x, y, k], [0, 0, side * lean], [w, h, 1])),
+      ),
     ),
   pose(mesh, k) {
     mesh.position.set(50 * Math.sin(4 * k - 2), 14 * Math.sin(9 * k), 0)
     mesh.scale.x = 0.7 + 0.3 * Math.cos(20 * k)
   },
-  call: () => sfx().starChime(2),
-  burst: nightBurst(['#d4ff5c', '#ffc84a'], 'flutter', { form: (p, _, v) => outline(v, p, 0.3) }),
+  call: 'flutter',
+  burst: nightBurst([LIT, AMBER], 'flutter'),
 }
