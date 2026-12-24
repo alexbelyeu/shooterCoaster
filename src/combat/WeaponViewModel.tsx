@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { CAMERA_LAYER_ORDER } from '@/core/cameraLayers'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
+import { useSettingsStore } from '@/store/useSettingsStore'
 import { isInRun } from '@/store/startPhase'
 import { cameraOffSeat } from '@/core/introShot'
 import { getPointerState } from '@/input/pointerInput'
@@ -20,6 +21,7 @@ import {
   WEAPON_MIN_AIM_DIST, WEAPON_RECOIL_PITCH, clampWeaponAim, recoilEnvelope, recoilKickAxis, weaponDepth, weaponLayout,
   type WeaponDepth, type WeaponLayout,
 } from './weaponLayout'
+import { gunFinish } from './gunFinish'
 import { WEAPONS } from './weapons/weaponTypes'
 
 /**
@@ -59,9 +61,10 @@ export default function WeaponViewModel() {
   const gunRef = useRef<THREE.Mesh>(null)
   const tracerRef = useRef<THREE.Mesh>(null)
 
-  const geometry = useMemo(buildWeaponGeometry, [])
+  const finish = gunFinish(useSettingsStore((s) => s.gunFinish))
+  const geometry = useMemo(() => buildWeaponGeometry(finish), [finish])
   const horizon = useMemo(() => new THREE.Color(1, 1, 1), [])
-  const material = useMemo(() => createWeaponMaterial(horizon), [horizon])
+  const material = useMemo(() => createWeaponMaterial(horizon, finish), [horizon, finish])
   const tracerGeometry = useMemo(buildTracerGeometry, [])
   const tracerMaterial = useMemo(createTracerMaterial, [])
   const anchor = useMemo<MuzzleAnchor>(() => ({ tip: new THREE.Vector3(0, -1, -3), size: 0.3 }), [])

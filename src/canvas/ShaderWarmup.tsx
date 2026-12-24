@@ -8,12 +8,11 @@ import { useEffect, useLayoutEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { SHARED_ENEMY_WARMUP } from '@/entities/enemies/SharedEnemyAssets'
-import type { Warmable } from '@/entities/enemies/warmable'
-import { EnemyFleet } from '@/entities/enemies/enemyFleet'
 import { useWorld } from '@/levels/environments/worlds'
 import { useGameStore } from '@/store/useGameStore'
 import { markStartup } from '@/core/startupMarks'
 import { whenProgramsReady } from './programReadiness'
+import { enemySpecimens } from './warmupSpecimens'
 import { composerSceneTarget } from './post/composerTargets'
 import { chunk, runInFrameSlices } from './frameSlices'
 import { beatLoad, reportLoad, unloadLevel } from '@/core/loadProgress'
@@ -24,18 +23,6 @@ const SLICE_BUDGET_MS = 60
 const COMPILE_SHARE = 0.7
 /** Objects per warm-up draw: each first draw uploads its buffers and textures. */
 const DRAW_BATCH = 4
-
-/**
- * A stand-in for every program the enemies and boss of a level can draw (#1188): the core's shared ones and its world's
- * (`World.warmup`, `warmable.ts`). A box for each material, an instanced one for each fleet, a copy of each specimen.
- */
-function enemySpecimens(warmup: readonly Warmable[], box: THREE.BufferGeometry): THREE.Object3D[] {
-  return [...SHARED_ENEMY_WARMUP, ...warmup].flatMap((item): THREE.Object3D[] => {
-    if (item instanceof EnemyFleet) return [new THREE.InstancedMesh(box, item.plain, 1)]
-    if (item instanceof THREE.Mesh) return [item.clone()]
-    return (Array.isArray(item) ? item : [item]).map((m) => new THREE.Mesh(box, m))
-  })
-}
 
 const WARMUP_SIZE = 64
 
@@ -167,7 +154,7 @@ export default function ShaderWarmup({ levelId }: { levelId: string }) {
     const specimens = new THREE.Group()
     specimens.name = 'shader-warmup'
     specimens.visible = false
-    specimens.add(...enemySpecimens(warmup, specimenGeo))
+    specimens.add(...enemySpecimens([...SHARED_ENEMY_WARMUP, ...warmup], specimenGeo))
     scene.add(specimens)
 
     // Hidden behind the loading screen: once the run has reached `playing` (`?e2e=1`) the level draws as it is, a

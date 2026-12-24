@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { calledRule, houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
+import { calledRule, countsForCampaign, houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
+import { finishWon } from '@/combat/gunFinish'
+import { useSettingsStore } from '@/store/useSettingsStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { endingDue } from '@/levels/endingDue'
 import { runNextStar } from '@/levels/scoring'
@@ -59,6 +61,7 @@ function snapshotRun() {
     bossBeaten: s.bossSeconds !== null,
     previousBest: best?.score ?? 0,
     previousStars: best?.stars ?? 0,
+    starsInAll: getAllLevels().reduce((sum, l) => sum + (s.savedScores[l.id]?.stars ?? 0), 0),
     seed: s.runSeed,
     date: Date.now(),
   }
@@ -121,6 +124,9 @@ export default function ResultsScreen() {
   const called = calledRule(run.mode) !== undefined
   const apart = daily || called
   const moment = useMemo(() => runMoment({ ...run, stars, apart }, (n) => fmt.format(n)), [run, stars, apart])
+  /** The gun finish this run's new stars won (#2560). */
+  const finish = countsForCampaign(run.mode) ? finishWon(run.starsInAll, run.starsInAll + Math.max(0, stars - run.previousStars)) : undefined
+  const fitted = useSettingsStore((s) => s.gunFinish === finish?.id)
   const momentShown = moment !== null && stage >= STAGE.stats
   /** No Next Level after a daily: it is one run, not a step in the campaign. */
   const nextLevel = daily ? null : (config?.nextLevel ?? null)
@@ -382,6 +388,16 @@ export default function ResultsScreen() {
             </ul>
 
             <div className="results-actions" data-shown={done}>
+              {finish && (
+                <div className="results-opened" data-finish={finish.id}>
+                  <p>{fitted ? `${finish.name}, and it rides with you.` : `${finish.stars} stars in all. The ${finish.name} finish for your gun is won.`}</p>
+                  {!fitted && (
+                    <button className="fair-plate" onClick={() => useSettingsStore.getState().setGunFinish(finish.id)}>
+                      Fit it
+                    </button>
+                  )}
+                </div>
+              )}
               {opened.map((m) => (
                 <div key={m.mode} className="results-opened" data-opened={m.mode}>
                   <p>{m.line}</p>

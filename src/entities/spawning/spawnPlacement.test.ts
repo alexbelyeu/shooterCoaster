@@ -1171,7 +1171,7 @@ describe('rideAheadOfWaves and tunnel waves (#1369)', () => {
   const speeds = rideModel(level.track, table)
   const { trackScale } = getTrackDimensions(level.track)
   const rides = rideAheadOfWaves(table, speeds, level.enemies, level.boss?.at, trackScale)
-  const spread = level.enemies.filter((w) => !w.tunnel)
+  const spread = level.enemies.filter((w) => !w.tunnel && !w.loop)
   const withoutTunnel = rideAheadOfWaves(table, speeds, spread, level.boss?.at, trackScale)
 
   it('level 1 has a tunnel wave, and it takes no window', () => {
@@ -1182,7 +1182,7 @@ describe('rideAheadOfWaves and tunnel waves (#1369)', () => {
 
   it('leaves every other wave the window it has without the tunnel wave (the 13 s wave spreads over 13 to 15 s)', () => {
     const seconds = (rs: typeof rides, waves: readonly EnemyWave[]) => waves.map((w) => rs[waves.indexOf(w)].seconds)
-    expect(seconds(rides, level.enemies).filter((_, i) => !level.enemies[i].tunnel)).toEqual(seconds(withoutTunnel, spread))
+    expect(seconds(rides, level.enemies).filter((_, i) => !level.enemies[i].tunnel && !level.enemies[i].loop)).toEqual(seconds(withoutTunnel, spread))
     const at13 = spread.findIndex((w) => w.spawnDelay === 13)
     expect(withoutTunnel[at13].seconds).toBe(2)
   })

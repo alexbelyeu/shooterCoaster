@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, runBest, targetsHit, useGameStore } from './useGameStore'
+import { useSettingsStore } from './useSettingsStore'
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { tourKey, tourStages } from '@/levels/grandTour'
 import { loadFraction, reportLoad } from '@/core/loadProgress'
@@ -416,8 +417,10 @@ describe('boss rush (#1011)', () => {
     const best = { seconds: 120, stages: rushKey(stages) }
     expect(store().bossRushBest).toEqual(best)
     expect(JSON.parse(memoryStorage.getItem('shootercoaster-scores')!).state.bossRushBest).toEqual(best)
+    useSettingsStore.getState().setGunFinish('brass')
     store().clearLocalData()
     expect(store().bossRushBest).toBe(null)
+    expect(useSettingsStore.getState().gunFinish).toBe('house')
   })
 
   it('a best set on fewer stages is beaten by any whole rush over today\'s (#1221)', () => {

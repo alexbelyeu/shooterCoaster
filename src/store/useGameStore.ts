@@ -22,6 +22,7 @@ import { COMBO_MILESTONE_EVENT, milestoneReached } from '@/combat/comboMilestone
 import { loadsShowstopper } from '@/combat/showstopper'
 import { comboExpired, comboMultiplier, keptAliveAt, type FrenzyStage } from '@/combat/comboTiers'
 import { eventBus } from '@/core/EventBus'
+import { useSettingsStore } from './useSettingsStore'
 import { startPhaseFor } from './startPhase'
 import { resetLoad } from '@/core/loadProgress'
 import { NO_PICKUP, applyPickup, type PickupWeaponId, type WeaponState } from '@/combat/weapons/weaponTypes'
@@ -375,6 +376,12 @@ export function targetsHit(s: Pick<GameState, 'enemiesHit'>): number {
   return s.enemiesHit
 }
 
+/** The level PLAY starts: the one level select focuses first (#329). */
+export function nextRunLevel({ savedScores, isLevelUnlocked, lastLevel }: Pick<GameState, 'savedScores' | 'isLevelUnlocked' | 'lastLevel'>): string {
+  const cards = buildLevelCards(getAllLevels(), savedScores, isLevelUnlocked, {})
+  return cards[nextLevelIndex(cards, lastLevel)].id
+}
+
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({
@@ -460,9 +467,7 @@ export const useGameStore = create<GameState>()(
         startRun(currentLevel, { seed: runMode.mode === 'daily' ? runSeed : undefined, mode: runMode, replay: true, from, variant: runVariant })
       },
       startNextRun: (from) => {
-        const { savedScores, isLevelUnlocked, lastLevel, startRun } = get()
-        const cards = buildLevelCards(getAllLevels(), savedScores, isLevelUnlocked, {})
-        startRun(cards[nextLevelIndex(cards, lastLevel)].id, { from })
+        get().startRun(nextRunLevel(get()), { from })
       },
       endRun: (endedAt) => {
         const s = get()
@@ -592,6 +597,7 @@ export const useGameStore = create<GameState>()(
         }),
       clearLocalData: () => {
         clearGhosts()
+        useSettingsStore.getState().setGunFinish('house')
         set({
           savedScores: {},
           savedMedals: {},

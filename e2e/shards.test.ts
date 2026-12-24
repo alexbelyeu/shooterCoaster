@@ -29,7 +29,7 @@ describe('smoke shards (#353, #372)', () => {
   })
 
   it('keep the title, both first visits, the phone run and the ride level-independent checks on the PR', () => {
-    for (const k of ['title@-', 'firstVisit@-', 'mobileFirstVisit@-', 'mobile@-', 'shot@level1', 'results@level1']) expect(sharded).toContain(k)
+    for (const k of ['title@-', 'firstVisit@-', 'programs@-', 'mobileFirstVisit@-', 'mobile@-', 'shot@level1', 'results@level1']) expect(sharded).toContain(k)
   })
 
   it('leave the deep checks to the nightly run', () => {
