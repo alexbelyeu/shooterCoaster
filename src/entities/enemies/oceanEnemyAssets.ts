@@ -177,10 +177,18 @@ const JELLY_GLOW_APPLY = /* glsl */ `{
 }`
 
 /** Charge the Jelly (#1374): each charge lights the lamp a step further, warmer and wider. */
-const jellyMat = (color: string, charge: number) => patchShader(withRim(
-  new THREE.MeshPhongMaterial({ color, emissive: '#ffcf8a', emissiveIntensity: charge / 2, vertexColors: true, transparent: true, opacity: 0.8 }),
-  { color, intensity: 0.8, power: 2 },
-), 'jelly', { uJellySwim: JELLY_SWIM }, { common: JELLY_SWIM_PARS, begin_vertex: JELLY_SWIM_MOVE }, { common: JELLY_SWIM_PARS, emissivemap_fragment: JELLY_GLOW_APPLY })
+function jellyMat(color: string, charge: number) {
+  const material = new THREE.MeshPhongMaterial({ color, emissive: '#ffcf8a', emissiveIntensity: charge / 2, vertexColors: true, transparent: true, opacity: 0.8 })
+  withRim(material, { color, intensity: 0.8, power: 2 })
+  const rim = material.onBeforeCompile
+  patchShader(material, 'jelly', { uJellySwim: JELLY_SWIM }, { common: JELLY_SWIM_PARS, begin_vertex: JELLY_SWIM_MOVE }, { common: JELLY_SWIM_PARS, emissivemap_fragment: JELLY_GLOW_APPLY })
+  const swim = material.onBeforeCompile
+  material.onBeforeCompile = (shader, renderer) => {
+    rim(shader, renderer)
+    swim(shader, renderer)
+  }
+  return material
+}
 
 /** A jelly's material by its charge (0 at rest, 1 and 2 charged), then its colour: made at load, one program for all. */
 export const JELLY_CHARGE_MATS = [0, 1, 2].map((charge) => JELLY_COLORS.map((c) => jellyMat(c, charge)))
