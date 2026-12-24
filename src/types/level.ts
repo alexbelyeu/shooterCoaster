@@ -372,6 +372,8 @@ export interface LevelConfig {
   id: string
   name: string
   description: string
+  /** The board's line with the Night Ride on, where its world has something that comes out only then (#2510, `World.nightSight`). */
+  nightDescription?: string
   order: number
   biome: BiomeType
   /**
