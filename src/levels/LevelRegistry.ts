@@ -117,6 +117,10 @@ function jellyColumn(side: number, ahead = 200, up = 24, count = 3, formationSpr
   return { ...jellyfishLine(count, formationSpread), formation: 'column', formationOrigin: { ahead, side, up } }
 }
 
+/** Jellyfish and flying fish by the rails through level 3's corkscrew (#2465). */
+const ROLL_JELLIES = jellyColumn(40, 300, 10, 2, 4)
+const ROLL_FISH = { formationOrigin: { ahead: 450, side: 40, up: 0 } }
+
 /**
  * Level 3's sharks (#1059, #1186): a line of a few across the view round the glass tunnel, alternate lines on either side
  * of it. Trackside shoals stood end-on down the tunnel, three or four in one aim circle. Spread 10, not 4.5 (#1380): with the
@@ -344,10 +348,10 @@ const LEVELS: LevelConfig[] = [
     description: 'The Kraken wants you',
     order: 3,
     biome: 'ocean',
-    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 3744 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5534
+    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4128 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 5954
     // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-    maxScore: 39 * 24 * 4 + 34 * 25 + 20 * 12 + 5 * 60 + 400,
+    maxScore: 43 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -357,7 +361,7 @@ const LEVELS: LevelConfig[] = [
         // Up the lift and down the drop (0–10 s; up the lift they hang in the wreck's ribs, #2413, then lie on the sea over the crest), the sharks
         // three or four at a time round the glass tunnel (10–17 s, the first before the drop's last line is out of view), flying
         // fish waiting as a shoal over the launch's crest till a lone shark sets them off (17 s, #1614), then past the sea stacks the bloom: jellyfish lines, two more shark lines and
-        // flying fish every few seconds (18–26 s), then a last line of sharks and flying fish on to the Kraken (fish last, #2360: they stay in view round the
+        // flying fish every few seconds (18–26 s), then sharks, jelly columns and flying fish on to the Kraken (fish the last line, #2360: they stay in view round the
         // turn onto the second lift, where a chain ran out). The surfers come a line after the bloom, once the Rogue Wave stands up. From 19 s there are more than the rider can
         // shoot, so what it misses dives (`SEA_DIVE`) and a clean run is a skill (#1186). A jelly takes three shots (Charge the
         // Jelly, #1374), so the lines are fewer than before it (lift lines of 7, fish lines of 12) and the bloom's jellies are
@@ -365,20 +369,20 @@ const LEVELS: LevelConfig[] = [
         // Jelly lines of three, each jelly worth 24 (a line pays what a line of four did, `scoreBand.ts`), and fish lines
         // spread 5 (#2171): at 3 hits a second the rider pops a jelly a second, so lines of five dived unshot and a line's
         // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
-        // The waves end by ~32 s and the last jelly line is out at ~29 s, after the last sharks so one is still up out of the arch (#2413), so the sea is clear for the Kraken at 38 s: a jelly
-        // left charging there drew three of the shots it needed, and it got away (the eye is in view only until ~52 s).
+        // Through the arch and the corkscrew (27-38 s) jellies hang by the rails ahead, the middle of the view whichever way up the car
+        // is, and fish close it at 35 s: a jelly left charging then draws the shots the Kraken needs before its eye leaves the view (~52 s).
         // Fish with the first jellies, out in front of the station: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
         { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), formationOrigin: { ahead: 450, side: 0, up: 0 }, formationSpread: 2 }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), FISH_SHOAL,
         jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
-        jellyfishLine(3, 8), shoal(3, 1, 1), jellyfishLine(3, 8), shoal(4),
-        jellyfishLine(3, 8, 1, 4), flyingFish(4, 14.5),
+        jellyfishLine(3, 8), shoal(3, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, { ...ROLL_JELLIES, weight: 1 }, shoal(4),
+        { ...jellyColumn(-40, 300, 10, 3, 4), weight: 2.7 }, { ...ROLL_JELLIES, weight: 1.3 }, { ...flyingFish(4, 14.5), ...ROLL_FISH },
       ],
       boss: 'kraken',
       bossAt: 38,
       // Two pairs over the sea, then one under it, below the rails as they climb out, where the rider looks from 47 s to 50 s.
-    }), [[41, 44], jellyColumn(50, 400, 10, 2, 4)], [[45], jellyColumn(50, 340, -44, 2, 1)]),
+    }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41, 44], jellyColumn(50, 400, 10, 2, 4)], [[45], jellyColumn(50, 340, -44, 2, 1)]),
     starThresholds: STAR_SHARES,
     environment: { hasWater: true },
     mechanics: {

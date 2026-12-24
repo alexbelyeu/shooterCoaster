@@ -105,12 +105,12 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4124, Giant Scorpion 3780, Kraken 5534, Yeti 3400, Magma Titan 3824, Medusa 3944, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
+  it('the finales and maxScores: Blimp 4124, Giant Scorpion 3780, Kraken 5954, Yeti 3400, Magma Titan 3824, Medusa 3944, Helicopter 3985, Temple Guardian 3755, Kite Fortress 1945, Sky Harbour 3130, Mine Wyrm 4725', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4124],
       ['level2', 'giantScorpion', 3780],
-      ['level3', 'kraken', 5534],
+      ['level3', 'kraken', 5954],
       ['level4', 'yeti', 3400],
       ['level5', 'magmaTitan', 4184],
       ['level6', 'medusa', 3944],
@@ -386,7 +386,7 @@ describe('computeMaxScore', () => {
     }
     const level3 = getLevelConfig('level3')!.enemies
     expect(level3.filter((w) => w.shoal).length).toBe(1)
-    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(20)
+    expect(level3.filter((w) => w.type === 'flyingFish').reduce((n, w) => n + w.count, 0)).toBe(23)
   })
 
   it("puts only level 8's temple spiders on its rope bridge (#1417), one pack before the jump, counted as ordinary enemies", () => {
@@ -475,7 +475,7 @@ describe('computeStars', () => {
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.16 },
     level2: { weak: 1.25, default: 3.4 },
-    level3: { weak: 0.34, default: 2.96 },
+    level3: { weak: 0.34, default: 2.94 },
     level4: { weak: 0.55, default: 3.39 },
     level5: { weak: 0.83, default: 3.53 },
     level6: { weak: 1.12, default: 3.47 },
@@ -571,10 +571,11 @@ describe('nextStar', () => {
 })
 
 /**
- * Few enemies at the end of the last wave's window, up to the boss's arrival: level 7's stragglers (#2259, #2291), level 8's small Vs
+ * Few enemies at the end of the last wave's window, up to the boss's arrival: level 3's fish out of the corkscrew (#2465), level 7's stragglers (#2259, #2291), level 8's small Vs
  * round the helix (#2289, from 34 s since #2328), level 10's rings onto the geode straight (#2469) and its fleeing bats (#2290).
  */
 const LULL: Record<string, { from: number; count: number }> = {
+  level3: { from: 35, count: 3 },
   level7: { from: 34, count: 3 },
   level8: { from: 34, count: 4 },
   level10: { from: 34, count: 5 },

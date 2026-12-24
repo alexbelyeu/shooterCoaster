@@ -218,6 +218,11 @@ interface GameState {
   /** The highest Grand Tour score and the worlds it was set over, persisted; null before the first. */
   grandTourBest: TourBest | null
   saveGrandTourScore: (score: number) => void
+  /** The campaign's ending (#2464) over the level select: `opening` until its night park has drawn, then `open`. */
+  ending: 'opening' | 'open' | null
+  /** Set as the ending first opens and kept, persisted: the results offer it once, the level select from then on. */
+  endingSeen: boolean
+  setEnding: (ending: 'opening' | 'open' | null) => void
 
   timeScale: number
   frenzy: FrenzyStage
@@ -580,6 +585,7 @@ export const useGameStore = create<GameState>()(
           bossRushUnlocked: false,
           grandTourUnlocked: false,
           grandTourBest: null,
+          endingSeen: false,
         })
       },
 
@@ -607,6 +613,9 @@ export const useGameStore = create<GameState>()(
       grandTourBest: null,
       saveGrandTourScore: (score) =>
         set((s) => ({ grandTourBest: tourBestAfter(s.grandTourBest, score, tourKey(tourStages(getAllLevels()))) })),
+      ending: null,
+      endingSeen: false,
+      setEnding: (ending) => set(ending === 'opening' ? { ending, endingSeen: true, phase: 'levelSelect' } : { ending }),
 
       isLevelUnlocked: (levelId) => {
         if (!getLevelConfig(levelId)) return false
@@ -629,6 +638,7 @@ export const useGameStore = create<GameState>()(
         bossRushUnlocked: state.bossRushUnlocked,
         grandTourUnlocked: state.grandTourUnlocked,
         grandTourBest: state.grandTourBest,
+        endingSeen: state.endingSeen,
       }),
       // Hand-edited, older or half-written storage loads as valid data or not at all.
       merge: (persisted, current) => {
@@ -654,6 +664,7 @@ export const useGameStore = create<GameState>()(
           bossRushUnlocked: rushKept || rush,
           grandTourUnlocked: tourKept || tour,
           grandTourBest,
+          endingSeen: p.endingSeen === true,
         }
       },
     },

@@ -132,6 +132,14 @@ export function flashIntensity(age: number, peak: number): number {
   return left > 0 ? peak * left * left : 0
 }
 
+/** The widest an unlit burst piece's side is drawn, as a share of the frame's longer side: a tilted one spans about 6% at the frame's edge, where perspective stretches it. */
+export const NEAR_PIECE_SHARE = 0.029
+
+/** The largest an unlit piece may be `depth` in front of the camera; `zoom` is the smaller focal term of its projection matrix. */
+export function nearSizeCap(depth: number, zoom: number): number {
+  return Math.max(0, (2 * NEAR_PIECE_SHARE * depth) / zoom)
+}
+
 /** A dust puff's size (× its own) at `life` (0–1): it pops in, swells as it drifts and shrinks away after `hold`. */
 export function dustSize(life: number, hold: number): number {
   return Math.min(1, life * 12) * (0.55 + 0.9 * Math.sqrt(Math.max(life, 0))) * sizeAt(life, hold)
@@ -223,10 +231,10 @@ export const KRAKEN_SPLASH_DEATH_STYLE: DeathStyle = {
   lifetime: 1.8, scale: 2.4, sound: 'splash',
 }
 
-/** A jellyfish popped at full charge (#1374): its motes, twice the size, burst out in its charge's cyan-white with a spark ring. */
+/** A jellyfish popped at full charge (#1374): drops flung twice as far as an ordinary one's motes, in its charge's cyan, with a spark ring. */
 export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'mote', count: 34, colors: ['#ffffff', '#bff8ff', '#7af0ff', '#ff7ae0'], glow: 3.2, speed: [10, 50], drag: 1.6, gravity: -14, size: 3.4, hold: 0.35 }),
+    layer({ shape: 'drop', count: 34, colors: ['#bff8ff', '#7af0ff', '#3fc4ff', '#ff7ae0'], glow: 1.6, speed: [10, 50], drag: 1.6, gravity: -14, size: 3.4, hold: 0.35 }),
     layer({ shape: 'spark', count: 14, colors: ['#ffffff', '#bff8ff'], glow: 4, speed: [70, 120], drag: 2.2, size: 1.2, hold: 0.1 }),
   ],
   lifetime: 2.2, scale: 2, flash: 9, flashColor: '#bff8ff', sound: 'hiss',
