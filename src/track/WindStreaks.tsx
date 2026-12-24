@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createWindStreakMaterial } from './windStreakMaterial'
-import { BEHIND_VIEWMODEL_CLIP_Z, CAMERA_LAYER_ORDER } from '@/core/cameraLayers'
-import { STREAK_COUNT, STREAK_INNER_RADIUS, streakLayout } from './windStreaks'
+import { CAMERA_LAYER_ORDER } from '@/core/cameraLayers'
+import { STREAK_COUNT, streakLayout } from './windStreaks'
 
 /** Written by CoasterCamera each frame: opacity (0 hides the mesh) and the streak clock (s). */
 export interface StreakDrive {

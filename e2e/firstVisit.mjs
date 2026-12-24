@@ -5,6 +5,18 @@ export const FIRST_VISIT_STAGES = [
   { key: 'killMs', name: 'first kill' },
 ]
 
+/**
+ * Shader programs a first ride may still link behind its loading screen once the title has built the shared ones (#2558):
+ * 38 when set, 60 before. A few over for a feature's own; more means programs level 1 can't draw, or a near-twin.
+ */
+export const MAX_FIRST_RIDE_PROGRAMS = 42
+
+/** `linked` counts `linkProgram` calls from PLAY to the end of the warm-up, null when either was never reached. */
+export function firstRideProgramProblems(linked, max = MAX_FIRST_RIDE_PROGRAMS) {
+  if (linked === null) return ["the title's shared programs or level 1's warm-up never finished"]
+  return linked > max ? [`${linked} shader programs linked between PLAY and the ride, over ${max} (e2e/firstVisit.mjs MAX_FIRST_RIDE_PROGRAMS)`] : []
+}
+
 /** The wait between PLAY and the ride (#2295): each part runs from its phase to the next one's, the countdown to the ride's first frame. */
 const RIDE_PARTS = [
   { key: 'loadingMs', name: 'loading', phase: 'loading' },
