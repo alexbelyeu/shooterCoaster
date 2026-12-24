@@ -38,7 +38,7 @@ of 140, bunching p90 3). #1183 is already on the pacing and challenge numbers; t
 - **30–38 s, the jump and the helix.** The ravine jump (#1181) is the jump gap levels 2, 6 and 9 also ride; then 0.3–0.8
   targets through the helix (red at 34 and 38 s). The open east valley is the same canopy seen from above as the lift.
 - **40–58 s, the Temple Guardian.** It tears out of the ground far ahead and slams and hurls rubble while the slow run
-  west closes on it; framed, but small through the mist at the end of a long straight, and out of sight at 44 and 56 s.
+  west closes on it. Since #2507 it does so beside the rails near the straight's end and wades over them twice (section d).
   Every boss's fight: something big ahead with weak points, the ride unchanged. The run ends 2.1 s after the kill.
 
 Nothing in the run reacts to the rider but the enemies, and the jungle never does anything a forest in another world
