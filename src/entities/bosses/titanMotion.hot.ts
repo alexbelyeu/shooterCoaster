@@ -19,7 +19,7 @@ export const TITAN_THROWS = {
   dive: 'titan:dive',
   /** The tell's lake heaving round the car (#2470): each fountain, the embers flung from the last one. */
   heave: 'titan:heave',
-  /** Seconds off a formation's entry, so an ember is there to shoot 0.5 s into the dive or the heave. */
+  /** Seconds off a formation's entry, so an ember is there to shoot 0.5 s into the dive, the heave or the open chest. */
   quick: -0.7,
 } as const
 
@@ -165,6 +165,33 @@ export function defeatSink(sinceDefeat: number): number {
   const { darkS, flashS, sinkS, sinkDepth } = TITAN_DEFEAT
   return -sinkDepth * smooth((sinceDefeat - darkS - flashS) / sinkS)
 }
+
+/**
+ * His plunge as his chest shuts (#2511): he goes under for `downS` and drags the lake up into a wall of lava across the rails,
+ * `ahead` down the rider's look, and climbs out of it nearer the car as it falls, standing from `standsAt`. Once a fight: the surge comes before the next.
+ */
+export const TITAN_PLUNGE = {
+  /** The wall's window (`windowAmount`): up at once, hanging, then falling as he climbs out. */
+  first: TITAN_BEAT.first + TITAN_BEAT.openS,
+  period: 60,
+  openS: 1.8,
+  rampS: 0.5,
+  crest: 700,
+  ahead: 1300,
+  downS: 0.6,
+  /** Boss age. */
+  standsAt: 5.9,
+} as const
+
+/** Where he climbs out of it: nearer, with his heart still over the lake; an upright phone's narrower view needs him further off, both vents in it. */
+export const TITAN_NEAR_PERCH: PerchConfig = { ...TITAN_PERCH, slots: [[1100, -250]] }
+export const TITAN_PHONE_PERCH: PerchConfig = { ...TITAN_PERCH, slots: [[1400, -60]] }
+
+/**
+ * How bright the lake and the rock it lights burn, by his fight: they blaze as the wall goes up, go black while he stands with
+ * their fire in him, so his cracks and weak points are the brightest thing there, and blaze again under the surge.
+ */
+export const LAKE_HEAT = { blaze: 7, black: 0.25, tau: 0.35 } as const
 
 export interface Point2 {
   x: number

@@ -35,7 +35,7 @@ export function createCalderaTerrainMaterial(glow?: TerrainGlow): THREE.MeshPhon
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
 float a=vGround.y-${OVERFLOW.high}.,h=smoothstep(0.,360.,a);vec3 c=fromSite(vGround);vec2 g=c.xz/${PLATE}.,m=wake(c);float w=length(fwidth(g));vec2 q=plates(g,w);
-float k=q.y*mix(mix(.35,1.5,smoothstep(0.,.3,fract(vGround.y/18.+gnoise(g*1.3)))*(.2+smoothstep(-.1,.1,gnoise(g*7.))*.8+gnoise(g*23.)*.6)),1.,smoothstep(.2,.7,w));diffuseColor.rgb*=mix(1.,k*1.5,uLakeLight);
+float k=q.y*mix(mix(.35,1.5,smoothstep(0.,.3,fract(vGround.y/18.+gnoise(g*1.3)))*(.2+smoothstep(-.1,.1,gnoise(g*7.))*.8+gnoise(g*23.)*.6)),1.,smoothstep(.2,.7,w));diffuseColor.rgb*=mix(1.,k*1.5,min(uLakeLight,1.));
 totalEmissiveRadiance+=vec3(1.,.1,.01)*uLakeLight*k*mix(1.,.1,max(dot(normal,normalize(viewMatrix[1].xyz)),0.))*(.51-${glow ? '.35*smoothstep(0.,30.,a)-.16*h' : '.51*smoothstep(0.,16.,a)'})
 +MAGMA*(${glow ? '3.*m.x+' : ''}m.y*(.5-.5*sign(c.z)*inverseTransformDirection(normal,viewMatrix).z)*dot(q,vec2(1.8,.35))+dot(q,length(g)<${VOLCANO.baseRadius / PLATE}?vec2(1.4,.2):vec2(uLakeLight*(1.-h),0.)));`,
       )

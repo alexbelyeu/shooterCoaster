@@ -110,14 +110,14 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4684, Giant Scorpion 4340, Kraken 6610, Yeti 4040, Magma Titan 4888, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5285', () => {
+  it('the finales and maxScores: Blimp 4684, Giant Scorpion 4340, Kraken 6610, Yeti 4040, Magma Titan 5020, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5285', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4684],
       ['level2', 'giantScorpion', 4340],
       ['level3', 'kraken', 6610],
       ['level4', 'yeti', 4040],
-      ['level5', 'magmaTitan', 4888],
+      ['level5', 'magmaTitan', 5020],
       ['level6', 'medusa', 4504],
       ['level7', 'helicopter', 4560],
       ['level8', 'templeGuardian', 4755],
@@ -168,11 +168,13 @@ describe('LevelRegistry', () => {
     }
   })
 
-  it('the Magma Titan throws his own company: embers on the pound, embers and drakes from the dive on (#2423)', () => {
+  it('the Magma Titan throws his own company: embers and drakes on the pound, more of both from the dive on (#2423, #2511)', () => {
     const level5 = getLevelConfig('level5')!
     const thrown = level5.enemies.filter((w) => inFight(level5, w)).map((w) => [w.type, w.releasedBy])
     const { pound, dive } = TITAN_THROWS
-    expect(thrown).toEqual([['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', dive], ['infernalDrake', dive]])
+    expect(thrown).toEqual([
+      ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', pound], ['infernalDrake', dive], ['infernalDrake', dive],
+    ])
     // The lake heaving through his tell (#2470).
     const heaved = level5.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave)
     expect(heaved.map((w) => w.type)).toEqual(['emberWisp', 'emberWisp', 'emberWisp'])
@@ -483,15 +485,16 @@ describe('computeStars', () => {
   // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337) for a weak player
   // (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare, the default one
   // the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
-  // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 5 at 1d9e38e3, which moved its embers, level 2 with #2509's crows,
-  // and no other level's config; level 8 at #2507, its Guardian throwing more blocks; level 4 at #2512, snowmen off
-  // the Yeti's cliffs; level 3 at #2514, its Kraken's eye down to 5 shots with jellies in his grip.
+  // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
+  // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2507, its Guardian
+  // throwing more blocks; level 4 at #2512, snowmen off the Yeti's cliffs; level 3 at #2514, its Kraken's eye down to 5 shots with
+  // jellies in his grip; no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
     level2: { weak: 1.17, default: 3.3 },
     level3: { weak: 0.57, default: 3.1 },
     level4: { weak: 0.6, default: 3.21 },
-    level5: { weak: 0.86, default: 3.2 },
+    level5: { weak: 0.86, default: 3.25 },
     level6: { weak: 1.11, default: 3.59 },
     level7: { weak: 0.75, default: 3.1 },
     level8: { weak: 1.18, default: 3.28 },
