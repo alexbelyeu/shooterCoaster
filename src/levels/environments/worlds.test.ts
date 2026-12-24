@@ -34,7 +34,9 @@ describe('world chunks (#862)', () => {
   it.each(BIOME_TYPES)('%s: its warmup holds the *_WARMUP of every asset module its enemies and boss import (#1211)', async (biome) => {
     const { world } = await WORLD_CHUNKS[biome]()
     const warmed = new Set<unknown>(world.warmup)
-    const missing = castAssetModules(biome).filter((path) =>
+    // Every enemy can reach the stone (`hitFlash.ts`), but only the Medusa's gaze puts it on one, and she is the gym's (#2558).
+    const drawable = castAssetModules(biome).filter((path) => biome === 'gym' || !path.endsWith('/stoneAssets.ts'))
+    const missing = drawable.filter((path) =>
       Object.entries(ASSET_MODULES[path]).some(([name, list]) => name.endsWith('_WARMUP') && (list as unknown[]).some((v) => !warmed.has(v))))
     expect(missing).toEqual([])
   })

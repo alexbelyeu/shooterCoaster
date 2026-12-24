@@ -1,4 +1,4 @@
-import { lazy, startTransition, useRef, useMemo, useState, useEffect } from 'react'
+import { lazy, startTransition, useRef, useMemo, useState, useEffect, useLayoutEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
@@ -18,8 +18,9 @@ import TitleSparkles from './TitleSparkles'
 import { useSceneCamera } from './useSceneCamera'
 import { audioNow } from '@/audio/AudioEngine'
 import { titleBeatGrid } from '@/audio/titleMusic'
-import { useGameStore } from '@/store/useGameStore'
+import { nextRunLevel, useGameStore } from '@/store/useGameStore'
 import { loadLevelScene } from './loadLevelScene'
+import { keepPrograms } from './keepPrograms'
 import { isUiTarget } from '@/input/pointerInput'
 import { markStartup } from '@/core/startupMarks'
 import { e2eTitleTime } from '@/testing/e2eState'
@@ -277,6 +278,24 @@ export default function TitleScene() {
   const [night, setNight] = useState(ending)
   useEffect(() => startTransition(() => setNight(ending)), [ending])
   useEffect(() => () => water.dispose(), [water])
+  // The programs every world shares, for the level PLAY starts: built while the player looks at the title (#2558).
+  const gl = useThree((s) => s.gl)
+  // In a layout effect: its cleanup runs before the title's materials are disposed.
+  useLayoutEffect(() => () => keepPrograms(gl), [gl])
+  useEffect(() => {
+    let left = false
+    let cancel = () => {}
+    loadLevelScene().then(
+      ({ buildSharedPrograms }) => {
+        if (!left) cancel = buildSharedPrograms(gl, nextRunLevel(useGameStore.getState()), () => markStartup('sharedPrograms'))
+      },
+      () => {}, // A failed chunk is reported where the run needs it (`staleReload.ts`).
+    )
+    return () => {
+      left = true
+      cancel()
+    }
+  }, [gl])
   // The title keeps its flat horizon fog (no aerial tint, #836): the poster's still is drawn from this scene
   useEffect(() => setAerialFog(AERIAL_OFF), [])
   useFrame(() => {
@@ -297,6 +316,9 @@ export default function TitleScene() {
           <directionalLight position={[-20, 45, -100]} color="#ffb868" intensity={4.5} />
         </>
       )}
+
+      {/* Dark, but in every program's key: with a level's own three kinds of light, the title's programs are level 1's (#2558) */}
+      <pointLight intensity={0} />
 
       {/* Ground, paths, midway, crowds, trees and the lake; wide enough that the chase shots never see the ground's edge */}
       <TitlePark water={water} />

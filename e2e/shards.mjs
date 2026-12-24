@@ -5,7 +5,7 @@
 
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
-export const UI_STEPS = ['title', 'firstVisit', 'landing', 'levelSelect', 'ending', 'daily', 'bossRush', 'grandTour', 'calledRule', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
+export const UI_STEPS = ['title', 'firstVisit', 'programs', 'landing', 'levelSelect', 'ending', 'daily', 'bossRush', 'grandTour', 'calledRule', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
 /** On the run's first level; `frenzy` happens inside its ride and `seed` compares against that ride's spawns. */
 export const FIRST_LEVEL_STEPS = ['frenzy', 'seed', 'quality', 'pause', 'countdown', 'speed', 'chunkRetry', 'loadStall']
 /** `tour`, `shot`, `results`, `share` and `falls` check the ride's own page (`tour` before the ride, the others after its combat). */
@@ -92,7 +92,7 @@ export const NIGHTLY_PARTS = {
  */
 export const SHARDS = {
   ui: { steps: ['title', 'landing', 'ending'] },
-  menus: { steps: ['levelSelect', 'settings'] },
+  menus: { steps: ['levelSelect', 'settings', 'programs'] },
   level1: { levels: ['level1'], steps: ['firstVisit', 'ride', 'shot', 'results'] },
   'level1-steps': { levels: ['level1'], steps: ['quality', 'speed', 'chunkRetry'] },
   level2: { levels: ['level2'], steps: ['ride', 'mobileFirstVisit'] },

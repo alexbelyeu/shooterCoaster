@@ -10,6 +10,7 @@ import { rides } from './rides'
 import TrackSwitch from '@/track/TrackSwitch'
 import { withPetrify } from '@/effects/petrifyShader'
 import { GYM_ENEMY_WARMUP } from '@/entities/enemies/gymEnemyAssets'
+import { STONE_WARMUP } from '@/entities/enemies/stoneAssets'
 import { MEDUSA_WARMUP } from '@/entities/bosses/medusaAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
@@ -25,7 +26,7 @@ export const world: World = {
   biome: gym,
   enemies: { climber: Climber, rat: Rat, dustBunny: DustBunny, lanternfly: Lanternfly },
   bosses: { medusa: Medusa },
-  warmup: [...GYM_ENEMY_WARMUP, ...MEDUSA_WARMUP],
+  warmup: [...STONE_WARMUP, ...GYM_ENEMY_WARMUP, ...MEDUSA_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
   railShader: withPetrify,
   TrackSwitch,

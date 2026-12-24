@@ -32,6 +32,7 @@ export default function PostEffects({ bloom, grade, heatShimmer }: { bloom: Bloo
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
+  const get = useThree((s) => s.get)
   const size = useThree((s) => s.size)
   const quality = useQualityProfile()
   const bloomOn = quality.bloom
@@ -40,9 +41,9 @@ export default function PostEffects({ bloom, grade, heatShimmer }: { bloom: Bloo
 
   const composer = useMemo(() => {
     const c = new EffectComposer(gl, { multisampling, frameBufferType: HalfFloatType })
-    c.addPass(new RenderPass(scene, camera))
+    c.addPass(new RenderPass(scene, get().camera))
     return c
-  }, [gl, scene, camera, multisampling])
+  }, [gl, scene, get, multisampling])
   useLayoutEffect(() => freeComposerTargets(composer), [composer])
   useEffect(() => composer.setSize(size.width, size.height), [composer, size])
 
@@ -57,14 +58,17 @@ export default function PostEffects({ bloom, grade, heatShimmer }: { bloom: Bloo
       bloomOn
         ? new BloomEffect({
             blendFunction: BlendFunction.ADD,
-            luminanceThreshold: bloom.threshold,
             luminanceSmoothing: 0.4,
-            intensity: bloom.intensity,
             mipmapBlur: true,
           })
         : null,
-    [bloomOn, bloom.threshold, bloom.intensity],
+    [bloomOn],
   )
+  useLayoutEffect(() => {
+    if (!bloomEffect) return
+    bloomEffect.luminanceMaterial.threshold = bloom.threshold
+    bloomEffect.intensity = bloom.intensity
+  }, [bloomEffect, bloom])
   useEffect(() => () => bloomEffect?.dispose(), [bloomEffect])
   const toneMapping = useMemo(() => new Effect('ToneMappingEffect', ACES, { blendFunction: BlendFunction.SRC }), [])
   useEffect(() => () => toneMapping.dispose(), [toneMapping])
@@ -72,13 +76,15 @@ export default function PostEffects({ bloom, grade, heatShimmer }: { bloom: Bloo
 
   useLayoutEffect(() => {
     const effects = [bloomEffect, shimmerEffect, gradeEffect, toneMapping].filter((e): e is Effect => e !== null)
-    const pass = new EffectPass(camera, ...effects)
+    const pass = new EffectPass(get().camera, ...effects)
     composer.addPass(pass)
     return () => {
       composer.removePass(pass)
       pass.fullscreenMaterial.dispose()
     }
-  }, [composer, camera, bloomEffect, shimmerEffect, gradeEffect, toneMapping])
+  }, [composer, get, bloomEffect, shimmerEffect, gradeEffect, toneMapping])
+  // A new camera (the title's, the ride's) is handed over, never a new composer: its programs last from the title into the ride (#2558).
+  useLayoutEffect(() => composer.setMainCamera(camera), [composer, camera])
 
   useEffect(() => {
     const previous = gl.toneMapping

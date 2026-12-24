@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { placedParts } from '@/levels/environments/shared/paintedParts'
 
-// Theme Park's own enemy geometry (#1608), in its world's chunk. It is drawn in the core's balloon materials
-// (`SharedEnemyAssets.ts` `BALLOON_BODY_MATS`, rimmed and warmed there).
+// Theme Park's own enemy geometry (#1608), in its world's chunk. It is drawn in the balloons' materials
+// (`balloonAssets.ts` `BALLOON_BODY_MATS`, rimmed and warmed there).
 
 /** A twisted sausage balloon `length` long between its rounded ends, standing along y. */
 const sausage = (radius: number, length: number) => new THREE.CapsuleGeometry(radius, length, 3, 8)

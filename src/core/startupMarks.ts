@@ -8,6 +8,8 @@ export const STARTUP_PHASES = [
   'playReady',
   // The level scene's chunk resolved: ahead of a run once the title is idle, or when the first run starts.
   'levelChunk',
+  // Every world's shared shader programs are linked, on the title (`canvas/sharedPrograms.ts`); never, if the player left it sooner.
+  'sharedPrograms',
   'runStart',
   // ShaderWarmup's mount effect, which runs after the level's other effects.
   'levelMounted',

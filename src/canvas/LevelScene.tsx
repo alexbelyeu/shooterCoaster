@@ -138,6 +138,7 @@ function hexToRgb(hex: number): [number, number, number] {
 export { forgetWorldFailures, loadWorld }
 /** The crosshair's windsock tick (#1398) rides in the level core, which carries the wind, so the title's startup JS has none of it. */
 export { default as WindsockTick } from '@/combat/WindsockTick'
+export { buildSharedPrograms } from './sharedPrograms'
 /** The campaign's ending (#2464) rides here too: it uses the core's night sky and the theme park world's fireworks. */
 export { loadEndingNight } from './EndingNight'
 
