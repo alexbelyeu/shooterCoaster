@@ -8,6 +8,7 @@ import {
   DEATH_SLOTS,
   drawnSlots,
   flashIntensity,
+  nearSizeCap,
   FLASH_FALL,
   FLASH_RISE,
   GOLDEN_BALLOON_DEATH_STYLE,
@@ -15,6 +16,7 @@ import {
   CHUNKS_PER_SLOT,
   DUST_PER_SLOT,
   DEATH_STYLES,
+  JELLY_CHARGED_DEATH_STYLE,
   GLOW_PER_SLOT,
   HOLD_LIFE,
   KRAKEN_SPLASH_DEATH_STYLE,
@@ -247,6 +249,34 @@ describe('scaleDeathStyle', () => {
     const big = scaleDeathStyle(base, 1.5)
     expect(scaleDeathStyle(base, 1)).toBe(base)
     expect([big.scale, unscaledDeathStyle(big) === base]).toEqual([base.scale * 1.5, true])
+  })
+})
+
+describe('nearSizeCap (#2465)', () => {
+  // A 16:9 frame's focal terms at a 75° vertical field of view.
+  const down = 1 / Math.tan((75 / 2) * (Math.PI / 180))
+  const across = down / (16 / 9)
+
+  it.each([5, 40, 300])('draws a cube at most 5.1%% of the frame wide mid-frame, corner to corner, %d units off', (depth) => {
+    const cornerToCorner = Math.sqrt(3) * nearSizeCap(depth, across)
+    expect((cornerToCorner * across) / (2 * depth)).toBeLessThanOrEqual(0.051)
+  })
+
+  it('draws nothing at the lens or behind it', () => {
+    expect(nearSizeCap(0, across)).toBe(0)
+    expect(nearSizeCap(-20, across)).toBe(0)
+  })
+
+  it('leaves a jelly popped down the track at its own size', () => {
+    const { layers, scale } = JELLY_CHARGED_DEATH_STYLE
+    expect(nearSizeCap(200, across)).toBeGreaterThan(layers[0].size * scale * 1.3)
+  })
+
+  it("a charged jelly's burst is still the bigger pop", () => {
+    const reach = (s: DeathStyle) => Math.max(...s.layers.map((l) => l.speed[1])) * s.scale
+    const pieces = (s: DeathStyle) => s.layers.reduce((n, l) => n + l.count, 0)
+    expect(reach(JELLY_CHARGED_DEATH_STYLE)).toBeGreaterThan(2 * reach(DEATH_STYLES.jellyfish))
+    expect(pieces(JELLY_CHARGED_DEATH_STYLE)).toBeGreaterThan(pieces(DEATH_STYLES.jellyfish))
   })
 })
 

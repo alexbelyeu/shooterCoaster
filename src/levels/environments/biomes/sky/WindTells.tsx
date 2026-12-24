@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
@@ -6,6 +6,7 @@ import { windNow } from '@/combat/crosswind.hot'
 import { gameTime } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
 import { createStreakGeometry, createStreakMaterial, stepStreaks } from '@/levels/environments/shared/viewStreaks'
+import { useDispose } from '@/levels/environments/shared/useDispose'
 import { stepFlagSwing, type FlagSwing } from './flagSwing'
 import { STREAMERS } from './gustTells'
 
@@ -21,10 +22,7 @@ export default function WindTells({ swing }: { swing: FlagSwing }) {
     material: createStreakMaterial(STREAMERS),
   }), [count])
   const meshRef = useRef<THREE.Mesh>(null)
-  useEffect(() => () => {
-    streamers.geometry.dispose()
-    streamers.material.dispose()
-  }, [streamers])
+  useDispose(streamers.geometry, streamers.material)
 
   useFrame(({ camera }) => {
     const t = gameTime()
