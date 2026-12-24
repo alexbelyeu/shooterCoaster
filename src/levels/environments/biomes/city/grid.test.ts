@@ -12,6 +12,7 @@ import { arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt
 const { substation } = GRID_DOWN
 /** The crest at 26 s (`cityTrack.ts`), riding west along z = -840. */
 const CREST = { x: 59, z: -840 }
+const HELIX = { x: -840, z: -600, radius: 240 }
 const REACH = 2400
 const table = buildArcTable(createTrackCurve(shippedLevel('level7').track))
 
@@ -154,10 +155,20 @@ describe('the surges (#2461)', () => {
     for (let age = 0; age < life; age += 0.05) expect(Math.abs(surgeLevel(age + 0.1) - surgeLevel(age))).toBeLessThan(0.2)
   })
 
+  it('one behind the skyline stands clear of the blocks it would light, and never follows another (#2474)', () => {
+    const sky = SURGES.map((s) => s.size > 1)
+    expect(sky.filter(Boolean)).toHaveLength(2)
+    SURGES.forEach(({ x, z }, i) => {
+      if (!sky[i]) return
+      expect(sky[i - 1]).toBe(false)
+      expect(Math.hypot(x - HELIX.x, z - HELIX.z) - HELIX.radius).toBeGreaterThan(3 * SURGE.radius)
+    })
+  })
+
   it('leave the grid down: the blocks stay out for the traffic and the sky', () => {
-    const { x, z } = SURGES[2]
-    const state = stepGrid(createGridState(), SURGE.from + 2 * life + SURGE.rise, null)
-    expect(state.surge).toBe(2)
+    const { x, z } = SURGES[1]
+    const state = stepGrid(createGridState(), SURGE.from + life + SURGE.rise, null)
+    expect(state.surge).toBe(1)
     expect(state.surgeLevel).toBeCloseTo(1)
     expect(litAt(state, x, z)).toBe(0)
   })

@@ -14,6 +14,8 @@ import level8 from './level8.scrim?raw'
 import level9 from './level9.scrim?raw'
 import resultsWin from './results-win.scrim?raw'
 import resultsLose from './results-lose.scrim?raw'
+import { nightScores } from './night'
+import { daySlot } from './scoreSlot'
 import { SCORES } from './table'
 
 /**
@@ -29,6 +31,7 @@ export const THEME_OPTIONS: readonly string[] = Object.keys(THEME_LOADERS).map((
 
 /** Every score the game can play right now: the game's own, plus the world scores `loadWorld` and the theme options `loadThemes` have fetched. */
 Object.assign(SCORES, { title, level1, level2, level3, level4, level5, level6, level8, level9, 'results-win': resultsWin, 'results-lose': resultsLose })
+Object.assign(SCORES, nightScores(SCORES))
 export { SCORES }
 
 /** Fetches theme options (`<slot>.<name>`) into `SCORES`; rejects on an unknown id. */
@@ -61,8 +64,10 @@ const ACTIVE_THEMES = typeof location === 'undefined' ? {} : themesFromQuery(loc
  */
 export const themesReady: Promise<void> = loadThemes(Object.values(ACTIVE_THEMES)).catch((e: unknown) => console.warn('theme option not loaded', e))
 
-/** The score that plays for `slot` ('title', a level id, a results cut): its theme option under `?theme=`, else its own. */
+/** The score that plays for `slot` ('title', a level id, its `.night`, a results cut): its theme option under `?theme=`, else its own, a night without one its day's. */
 export function scoreIdFor(slot: string): string {
-  const theme = ACTIVE_THEMES[slot]
-  return theme && SCORES[theme] !== undefined ? theme : slot
+  const day = daySlot(slot)
+  const theme = ACTIVE_THEMES[day]
+  if (theme && SCORES[theme] !== undefined) return theme
+  return SCORES[slot] === undefined ? day : slot
 }

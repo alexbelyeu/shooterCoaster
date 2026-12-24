@@ -19,23 +19,21 @@ import { useDispose } from '../../shared/useDispose'
 const ARC_SIZE = 520
 /** How far past white the arc burns at its peak, for the bloom. */
 const ARC_GAIN = 6
-const ARC_TINT = [0.7, 0.8, 1]
+const ARC = { size: 1, color: [0.7, 0.8, 1] }
 /** A surge's share of the arc's glow: on the street, a fifth as far away. */
 const SURGE_FLASH = 0.25
 
 // A blue-white core and a burst of spark streaks round it, all scaled by the strike's envelope
 const arcFragment = /* glsl */ `
-uniform float uFlash;
-uniform vec3 uTint;
+uniform vec3 uGlow;
 varying vec2 vUv;
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float r = length(p);
   float a = atan(p.y, p.x);
   float core = exp(-r * r * 40.0) + 0.35 * exp(-r * r * 6.0);
-  float rays = pow(abs(cos(a * 5.0 + 0.7)) * abs(cos(a * 3.0 - 1.3)), 24.0) * smoothstep(1.0, 0.1, r) * step(0.08, r);
-  float glow = (core + rays * 0.8) * uFlash * ${ARC_GAIN.toFixed(1)};
-  gl_FragColor = vec4(uTint * glow, 1.0);
+  float rays = pow(abs(cos(a * 5.0 + 0.7) * cos(a * 3.0 - 1.3)), 24.0) * smoothstep(1.0, 0.1, r) * step(0.08, r);
+  gl_FragColor = vec4(uGlow * (core + rays * 0.8) * ${ARC_GAIN.toFixed(1)}, 1.0);
 }
 `
 
@@ -58,14 +56,12 @@ export default function GridDown({ track }: { track: ArcTable }) {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: { uFlash: { value: 0 }, uTint: { value: new THREE.Vector3() } },
+        uniforms: { uGlow: { value: new THREE.Vector3() } },
         vertexShader: quadVertex,
         fragmentShader: arcFragment,
         blending: THREE.AdditiveBlending,
         transparent: true,
         depthWrite: false,
-        fog: false,
-        toneMapped: false,
       }),
     [],
   )
@@ -112,11 +108,12 @@ export default function GridDown({ track }: { track: ArcTable }) {
 
     const flash = arcFlash(t)
     const { surge, surgeLevel } = LIVE_GRID
-    material.uniforms.uFlash.value = flash + SURGE_FLASH * surgeLevel
-    material.uniforms.uTint.value.fromArray(flash ? ARC_TINT : SURGES[surge].color)
+    const { size, color } = flash ? ARC : SURGES[surge]
+    material.uniforms.uGlow.value.fromArray(color).multiplyScalar(flash + SURGE_FLASH * surgeLevel)
     if (arc.current) {
       arc.current.visible = flash + surgeLevel > 0
       arc.current.position.copy(flash ? GRID_DOWN.substation : GRID_UNIFORMS.uSurgeAt.value)
+      arc.current.scale.setScalar(size)
       arc.current.quaternion.copy(camera.quaternion)
     }
     // The showman calls it as the arc strikes (not on a Boss Rush stage that starts past it)
@@ -130,5 +127,5 @@ export default function GridDown({ track }: { track: ArcTable }) {
     }
   })
 
-  return <mesh ref={arc} geometry={geometry} material={material} visible={false} frustumCulled={false} renderOrder={12} />
+  return <mesh ref={arc} geometry={geometry} material={material} visible={false} renderOrder={12} />
 }

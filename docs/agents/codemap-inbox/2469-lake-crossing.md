@@ -1,0 +1,1 @@
+- `src/levels/LevelRegistry.ts`: level 10's flocks from the lake to the Wyrm are `batRing`s at `LAKE_FAR`, `LAKE_NEAR` and `GEODE_TURN` (#2469): centred and up off the water, so an upright phone sees all of each (pinned in `LevelRegistry.test.ts`).

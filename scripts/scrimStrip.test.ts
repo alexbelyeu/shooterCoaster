@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { compile } from '../src/audio/scrim/score'
+import { NIGHT_RULES, nightScore } from '../src/audio/scores/night'
 import { stripScrim } from './scrimStrip.mjs'
 
 const SCORES = path.resolve(__dirname, '../src/audio/scores')
@@ -27,5 +28,10 @@ describe('stripScrim', () => {
     const stripped = stripScrim(text)
     expect(stripped.length).toBeLessThan(text.length)
     expect(comparable(stripped)).toBe(comparable(text))
+  })
+
+  it.each(Object.entries(NIGHT_RULES))('%s makes the same night take stripped (#2471)', (level, rule) => {
+    const text = fs.readFileSync(path.join(SCORES, `${level}.scrim`), 'utf8')
+    expect(comparable(nightScore(stripScrim(text), rule))).toBe(comparable(nightScore(text, rule)))
   })
 })

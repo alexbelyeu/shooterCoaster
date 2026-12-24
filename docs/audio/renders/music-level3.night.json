@@ -1,0 +1,139 @@
+{
+  "name": "music-level3.night",
+  "kind": "music",
+  "request": {
+    "kind": "music",
+    "track": "level3.night",
+    "layers": "ramp",
+    "seam": false
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "level3.night score"
+    },
+    {
+      "t": 3.679411764705882,
+      "name": "loop starts"
+    },
+    {
+      "t": 6.9794117647058815,
+      "name": "intensity 1 asked"
+    },
+    {
+      "t": 10.779411764705882,
+      "name": "intensity 2 asked"
+    },
+    {
+      "t": 15.379411764705882,
+      "name": "intensity 3 asked"
+    },
+    {
+      "t": 23.07941176470588,
+      "name": "intensity 0 asked"
+    }
+  ],
+  "seams": [],
+  "bar": {
+    "startS": 3.679411764705882,
+    "barS": 3.5294117647058822
+  },
+  "metrics": {
+    "seconds": 30,
+    "integrated": -17,
+    "shortTermMax": -16.4,
+    "lra": 0.6,
+    "truePeak": -10.2,
+    "clipped": 0,
+    "silence": 0.5,
+    "correlation": 0.993,
+    "below30Db": -41.7,
+    "bands": {
+      "sub": {
+        "pct": 7.1,
+        "db": -11.5
+      },
+      "low": {
+        "pct": 60.9,
+        "db": -2.2
+      },
+      "mid": {
+        "pct": 30.3,
+        "db": -5.2
+      },
+      "presence": {
+        "pct": 1.7,
+        "db": -17.8
+      },
+      "air": {
+        "pct": 0,
+        "db": -36.8
+      },
+      "below30": {
+        "pct": 0,
+        "db": -41.7
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -17,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "pass"
+    },
+    {
+      "label": "Short-term max",
+      "value": -16.4,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -10.2,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -41.7,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.993,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 0.6,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 0.5,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

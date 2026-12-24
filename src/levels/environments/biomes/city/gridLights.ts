@@ -10,11 +10,14 @@ import { createGridState, DISTRICT, fadeWidth, GRID_DOWN, litAt, RELIGHT, SURGE,
  */
 export const LIVE_GRID = createGridState()
 
+/** How high over the street a surge's light burns, times its size. */
+const SURGE_Y = 60
+
 export const GRID_UNIFORMS = {
   uGridDown: { value: new THREE.Vector4() },
   uGridUp: { value: new THREE.Vector4() },
   uGridDistricts: { value: Array.from({ length: DISTRICT.max }, () => new THREE.Vector4()) },
-  /** The surge's place (y the height its light comes from) and its light, dimmed to its level. */
+  /** The surge's place and its light, dimmed to its level. */
   uSurgeAt: { value: new THREE.Vector3() },
   uSurge: { value: new THREE.Vector3() },
 }
@@ -22,16 +25,13 @@ export const GRID_UNIFORMS = {
 /** Seconds since the lockdown's first signal came on (`LOCKDOWN_AT`), for the neon's `alarm` pattern; negative before. */
 export const LOCKDOWN_AGE = { value: -1 }
 
-/** How high over the street a surge's light burns. */
-const SURGE_Y = 60
-
 /** Writes `LIVE_GRID`'s fronts into the shared uniforms. */
 export function writeGridUniforms(): void {
   const { down, up, surge, surgeLevel } = LIVE_GRID
   GRID_UNIFORMS.uGridDown.value.set(down.x, down.z, down.radius, fadeWidth(GRID_DOWN.speed))
   GRID_UNIFORMS.uGridUp.value.set(up.x, up.z, up.radius, fadeWidth(RELIGHT.speed))
-  const { x, z, color } = SURGES[surge]
-  GRID_UNIFORMS.uSurgeAt.value.set(x, SURGE_Y, z)
+  const { x, z, size, color } = SURGES[surge]
+  GRID_UNIFORMS.uSurgeAt.value.set(x, SURGE_Y * size, z)
   GRID_UNIFORMS.uSurge.value.fromArray(color).multiplyScalar(surgeLevel)
   const districts = GRID_UNIFORMS.uGridDistricts.value
   for (let i = 0; i < DISTRICT.max; i++) {
