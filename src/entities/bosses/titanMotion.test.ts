@@ -3,7 +3,7 @@ import { applyHit, createBossState, currentPhase, exposedWeakPoints, hpFraction,
 import { MAGMA_TITAN } from './bossSpecs'
 import { inWindow, windowAmount } from './bossCycle.hot'
 import { TITAN_BODY } from './bossBodies'
-import { rideDepth } from './titanSurge.hot'
+import { SURGE, rideDepth } from './titanSurge.hot'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
@@ -12,7 +12,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { OVERFLOW } from '@/levels/environments/biomes/volcanic/overflow'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import {
-  TITAN_BEAT, TITAN_DEFEAT, TITAN_OPEN_GLOW, TITAN_PERCH, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
+  TITAN_BEAT, TITAN_DEFEAT, TITAN_OPEN_GLOW, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, titanShut, wadeStep,
 } from './titanMotion.hot'
 
@@ -140,6 +140,36 @@ describe('rise, sink and wade', () => {
     expect(p).toEqual({ x: 400, z: 0 })
     wadeStep(p, { x: 1000, z: 0 }, 700)
     expect(p).toEqual({ x: 1000, z: 0 })
+  })
+})
+
+describe('the plunge (#2511)', () => {
+  const upAt = TITAN_PLUNGE.first + TITAN_PLUNGE.downS + TITAN_RISE.resurfaceS
+
+  it('goes under as his chest shuts and is up again before the next beat and the surge', () => {
+    expect(inWindow(TITAN_BEAT, TITAN_PLUNGE.first - 0.01)).toBe(true)
+    expect(inWindow(TITAN_BEAT, TITAN_PLUNGE.first + 0.01)).toBe(false)
+    expect(upAt).toBeLessThan(TITAN_BEAT.first + TITAN_BEAT.period)
+    expect(upAt).toBeLessThan(SURGE.latestS)
+  })
+
+  it('throws one wall a fight, which stands while he is under and is down as he stands again', () => {
+    expect(windowAmount(TITAN_PLUNGE, TITAN_PLUNGE.first)).toBe(0)
+    expect(windowAmount(TITAN_PLUNGE, TITAN_PLUNGE.first + TITAN_PLUNGE.downS)).toBe(1)
+    expect(windowAmount(TITAN_PLUNGE, upAt + 0.5)).toBe(0)
+    for (let t = upAt + 0.5; t < 25; t += 0.1) expect(windowAmount(TITAN_PLUNGE, t)).toBe(0)
+  })
+
+  it('climbs out nearer the car, his heart still over the lake; further off on an upright phone', () => {
+    const eyeOverLake = 25
+    const [near] = TITAN_NEAR_PERCH.slots
+    const [phone] = TITAN_PHONE_PERCH.slots
+    expect(near[0]).toBeLessThan(phone[0])
+    expect(phone[0]).toBeLessThan(TITAN_PERCH.slots[0][0])
+    for (const slot of [near, phone]) {
+      const depth = rideDepth(Math.hypot(...slot), eyeOverLake, { depth: TITAN_RISE.wadeDepth, crownSlope: TITAN_WADE.crownSlope })
+      expect(TITAN_BODY.heart[1] - depth).toBeGreaterThan(0)
+    }
   })
 })
 

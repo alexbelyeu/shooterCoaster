@@ -86,7 +86,7 @@ export function flipWinding(g: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 /** A geometry of `attributes`' values, vertex after vertex: three to a vertex, or as many as `sizes` says. */
-export function geometryOf(attributes: Record<string, number[]>, sizes: Record<string, number> = {}): THREE.BufferGeometry {
+export function geometryOf(attributes: Record<string, ArrayLike<number>>, sizes: Record<string, number> = {}): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry()
   for (const [name, values] of Object.entries(attributes)) g.setAttribute(name, new THREE.Float32BufferAttribute(values, sizes[name] ?? 3))
   return g

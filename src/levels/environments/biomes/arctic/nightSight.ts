@@ -10,7 +10,7 @@ export const nightSight: NightSight = {
   label: 'Ribbon Cut!',
   seconds: 3,
   visits: [
-    { from: 5.6, at: 10, side: 0, up: 50 },
+    { from: 9.4, at: 12.6, side: 0, up: 60 },
     { from: 26, at: 30, side: 0, up: 50 },
   ],
   radius: 45,

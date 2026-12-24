@@ -1,0 +1,2 @@
+- `src/effects/`: `hitPopupPlace.ts` `trickPopupPlace` puts a trick's call (`ScorePopups`) off the crosshair by a crosshair's width and off the Showstopper's how-to line first, then off the boards, then off the target (`hitPopupPlace.test.ts`); a wave card that hangs over a call already up moves it aside (`clearOfBoards`).
+- `src/ui/`: `hud/Showstopper.tsx` keeps the how-to line mounted unseen (`.is-waiting`) until it has been read, so its place can be measured before it shows; `e2e/showstopperHud.mjs` `hudCallProblems` checks the trick and milestone calls on screen (#2513).
