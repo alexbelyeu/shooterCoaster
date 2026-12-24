@@ -52,7 +52,7 @@ export function sameSettings(report, settings) {
 
 /**
  * A frame label's lines: broken between `parts` first, and between words only inside a part too wide for a line of its own.
- * Self-contained: the review sends its source into the page, where `fits` measures the label's own font.
+ * Self-contained: the review sends its source into its label page, where `fits` measures the label's own font.
  * @param {string[]} parts
  * @param {(line: string) => boolean} fits
  */
@@ -76,6 +76,9 @@ export function wrapLabel(parts, fits) {
   if (line) lines.push(line)
   return lines
 }
+
+/** The px a frame's label takes under it: two lines of 18 px in a wide frame, five in a narrow one. */
+export const stripHeight = (width) => (width >= 800 ? 2 : 5) * 18 + 8
 
 /** Contact sheet columns: five for landscape frames; upright ones as many as keep the sheet about square, so its labels stay legible. */
 export function sheetColumns(frames, width, height) {
