@@ -127,9 +127,10 @@ describe('theme park layout (level 1)', () => {
   it('stands the big tops in the hillside all round, none of their underside showing (#2466)', () => {
     const tops = layout.tents.filter((t) => t.scale)
     expect(tops).toHaveLength(2)
-    for (const { x, y, z, scale = 1 } of tops) {
+    for (const t of tops) {
+      const wall = 24 * t.scale!
       for (let a = 0; a < 2 * Math.PI; a += 0.2) {
-        expect(groundFn(x + 24 * scale * Math.cos(a), z + 24 * scale * Math.sin(a))).toBeGreaterThan(y - TENT_SINK * scale)
+        expect(groundFn(t.x + wall * Math.cos(a), t.z + wall * Math.sin(a))).toBeGreaterThan(t.y - TENT_SINK * t.scale!)
       }
     }
   })

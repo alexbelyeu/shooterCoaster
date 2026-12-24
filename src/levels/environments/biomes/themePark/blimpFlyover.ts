@@ -27,7 +27,7 @@ export const FLYOVER = {
   /** The way in to the fight (#2466): from here it crosses low over the second lift ahead of the car, right to left, its hook over `over` at `overSeconds`; the boss comes back from the left. */
   returnSeconds: 36.2,
   overSeconds: 38.2,
-  over: { x: 100, y: 165, z: 520 },
+  over: { x: 100, y: 175, z: 520 },
 } as const
 
 /** Under the gondola's keel, in the blimp's frame (nose along +x). */
