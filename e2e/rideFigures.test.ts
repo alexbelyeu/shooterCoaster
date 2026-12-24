@@ -22,6 +22,7 @@ describe('figuresTable', () => {
     bossAim: fought ? { mostlyCentral: 9, windows: Array(11).fill({}) } : null,
     chainLosses: [{}, {}],
     still: { ride: { seconds: 12 }, fight: fought ? { seconds: 6.42 } : null, fightThinShare: fought ? 0.51 : null },
+    thin: { shareBeforeBoss: 0.27 },
   })
 
   it('sets the phone beside the desktop, and marks a run not made or a boss that never fought', () => {
@@ -30,14 +31,14 @@ describe('figuresTable', () => {
       { level: 'level10', runs: [run(0, 0), null] },
     ])
     expect(table.split('\n')).toEqual([
-      'level    nothing shootable  longest gap    killed     central boss windows  chain losses  same picture     in the fight  fight with ≤1 target',
-      'level1   4% / 35%           1.2 s / 9.0 s  92% / 92%  9 of 11 / no fight    2 / 2         12.0 s / 12.0 s  6.4 s / none  51% / no fight',
-      'level10  0% / -             0.0 s / -      92% / -    9 of 11 / -           2 / -         12.0 s / -       6.4 s / -     51% / -',
+      'level    nothing shootable  longest gap    killed     central boss windows  chain losses  ≤1 target before the boss  same picture     in the fight  fight with ≤1 target',
+      'level1   4% / 35%           1.2 s / 9.0 s  92% / 92%  9 of 11 / no fight    2 / 2         27% / 27%                  12.0 s / 12.0 s  6.4 s / none  51% / no fight',
+      'level10  0% / -             0.0 s / -      92% / -    9 of 11 / -           2 / -         27% / -                    12.0 s / -       6.4 s / -     51% / -',
     ])
   })
 
   it("leaves out the still-picture columns when no run measured them, as the nightly's phone report", () => {
-    const { still: _, ...measured } = run(0.04, 1.2)
+    const { still: _still, thin: _thin, ...measured } = run(0.04, 1.2)
     const table = figuresTable([{ level: 'level1', runs: [measured] }])
     expect(table.split('\n')[0]).toMatch(/chain losses$/)
   })
