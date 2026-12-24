@@ -64,8 +64,7 @@ export function pose(
   scale: [number, number, number] = [1, 1, 1],
   out = new THREE.Matrix4(),
 ): THREE.Matrix4 {
-  _q.setFromEuler(_e.set(rotation[0], rotation[1], rotation[2]))
-  return out.compose(_p.set(position[0], position[1], position[2]), _q, _s.set(scale[0], scale[1], scale[2]))
+  return out.compose(_p.set(...position), _q.setFromEuler(_e.set(...rotation)), _s.set(...scale))
 }
 
 /** Swap the 2nd and 3rd corner of every triangle of a non-indexed geometry. */
