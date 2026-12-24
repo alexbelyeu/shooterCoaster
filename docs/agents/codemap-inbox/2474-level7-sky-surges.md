@@ -1,0 +1,1 @@
+- `src/levels/environments/biomes/city/` (#2474): each of `grid.ts` `SURGES` has a `size`: 1 on a street corner, `SKY` one behind the skyline, whose burst (`GridDown.tsx`, scaled by it) lights the sky and leaves the walls dark against it (`grid.test.ts`). In `LevelRegistry.ts`, level 7's `CLOSE_BY` stragglers, and `CLIMB_RING` hung over the car's nose.
