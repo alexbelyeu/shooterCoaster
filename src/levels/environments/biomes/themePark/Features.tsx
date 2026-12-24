@@ -32,7 +32,7 @@ export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, a
         const Ride = RIDE[r.kind]
         return (
           <group key={`${r.x},${r.z}`} position={[r.x, groundFn(r.x, r.z), r.z]} rotation-y={r.yaw ?? 0} scale={r.scale ?? 1}>
-            <Ride position={[0, 0, 0]} radius={r.radius} lampGlow={atmosphere.lampGlow} />
+            <Ride position={[0, 0, 0]} radius={r.radius} scale={r.scale} lampGlow={atmosphere.lampGlow} />
           </group>
         )
       })}

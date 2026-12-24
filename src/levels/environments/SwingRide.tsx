@@ -46,11 +46,13 @@ interface SpinningRideProps {
   position: [number, number, number]
   radius?: number
   lampGlow?: number
+  /** How big the park builds it (its group is scaled, not this): one n times the size turns √n slower, as a longer pendulum does. */
+  scale?: number
 }
 
 /** A ride that turns on a still base, two draw calls: its component, from what builds its two merged, painted parts and its spin (radians a second). */
 export function spinningRide(buildBase: () => THREE.BufferGeometry, buildTop: () => THREE.BufferGeometry, spin: number) {
-  return function SpinningRide({ position, lampGlow = 0 }: SpinningRideProps) {
+  return function SpinningRide({ position, lampGlow = 0, scale = 1 }: SpinningRideProps) {
     const assets = useMemo(
       () => ({
         base: buildBase(),
@@ -63,7 +65,7 @@ export function spinningRide(buildBase: () => THREE.BufferGeometry, buildTop: ()
     useEffect(() => setLampGlow(assets.material, 0.3 * lampGlow), [assets, lampGlow])
     const topRef = useRef<THREE.Mesh>(null)
     useFrame((_, delta) => {
-      if (topRef.current) topRef.current.rotation.y += spin * Math.min(feedbackSeconds(delta), 0.1)
+      if (topRef.current) topRef.current.rotation.y += (spin / Math.sqrt(scale)) * Math.min(feedbackSeconds(delta), 0.1)
     })
     return (
       <group position={position}>

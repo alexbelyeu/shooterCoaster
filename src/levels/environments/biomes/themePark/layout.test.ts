@@ -120,7 +120,7 @@ describe('theme park layout (level 1)', () => {
 
   it('keeps rides, tents and flag poles off the track', () => {
     for (const r of RIDES) if (!r.scale) expect(trackNear(r.x, r.z, r.radius)).toEqual([])
-    for (const t of layout.tents) expect(trackNear(t.x, t.z, t.scale ? t.scale * 25 + 10 : 40)).toEqual([])
+    for (const t of layout.tents) expect(trackNear(t.x, t.z, 25 * (t.scale ?? 1) + 40)).toEqual([])
     for (const p of layout.flagPoles) expect(trackNear(p.x, p.z, 12)).toEqual([])
   })
 
