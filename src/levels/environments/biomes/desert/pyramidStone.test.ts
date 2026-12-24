@@ -22,7 +22,8 @@ describe('pyramid stone', () => {
   })
 
   it('adds the bounce light where the hemisphere light is in scope', () => {
-    const shader = { fragmentShader: THREE.ShaderLib.phong.fragmentShader }
+    const { vertexShader, fragmentShader } = THREE.ShaderLib.phong
+    const shader = { vertexShader, fragmentShader, uniforms: {} }
     createPyramidStoneMaterial(0).onBeforeCompile(shader as never, null as never)
     const at = shader.fragmentShader.indexOf(BOUNCE)
     expect(at).toBeGreaterThan(shader.fragmentShader.indexOf('#include <lights_pars_begin>'))
