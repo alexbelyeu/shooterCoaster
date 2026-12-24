@@ -926,8 +926,8 @@ canvas {
   .hud-combo { bottom: calc(1rem + env(safe-area-inset-bottom)); }
   /* the word under the multiplier, so "in the bag" stays clear of the sound button */
   .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
-  /* "The full 100!" fits left of the Showstopper at 360 px (#2513) */
-  .hud-combo-call { font-size: 1.4rem; }
+  /* "The full 100!" fits left of the Showstopper at 360 px (#2513): at 1.4rem it ran 5px into the button */
+  .hud-combo-call { font-size: 1.2rem; }
   .hud-weapon {
     right: auto;
     left: calc(12px + env(safe-area-inset-left));
