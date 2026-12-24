@@ -24,8 +24,10 @@ export interface NightSight {
   /** A hit also takes up to `targets` enemies within `reach` half screen heights of it; before `from` (0..1) of the visit, only the nearest one. */
   blast?: { from?: number; reach: number; targets: number }
   sound?: KillSound
-  /** What the player sees of a hit: a burst, or `'firework'`, the park's own (`effects/Fireworks.tsx`), which also goes off at the end of a visit nobody shot. */
-  burst: DeathStyle | 'firework'
+  /** What the player sees of a hit, unless its `end` shows it. */
+  burst?: DeathStyle
+  /** A visit is over at `at`, shot or not. */
+  end?(at: THREE.Vector3): void
   /** Its sound as a visit starts. */
   call(at: THREE.Vector3): void
 }

@@ -1,3 +1,3 @@
 - `src/levels/environments/`: Theme Park's Night Ride sight (#2532) is `biomes/themePark/nightSight.ts`, three pairs of firework shells. Its `buildShell` is also Ring the Bell's (`HighStriker.tsx`). `blast.from` in `shared/nightSight.ts` is how far through its visit a sight's whole blast starts; a hit before that takes only the nearest enemy.
-- `src/canvas/`: a sight whose `burst` is `'firework'` goes off through the park's own show (`effects/Fireworks.tsx`) in `NightSights.tsx`, shot or not.
-- `src/effects/`: `burstVelocities` in `fireworks.ts` takes the camera's right and up as the ring's plane.
+- `src/canvas/`: a sight's optional `end(at)` runs when a visit is over, shot or not (`NightSights.tsx`); the park's shells go off there through `firework:show`.
+- `src/effects/`: `burstVelocities` in `fireworks.ts` takes the camera's right and up as the ring's plane. The `firework:launch` / `firework:burst` bus events are gone: whatever launches a rocket calls `sfx().fireworkWhistle` itself (`Fireworks.tsx`, `HighStriker.tsx`, the night shells), and `Fireworks.tsx` calls `sfx().fireworkPop`, but not in the ending's silent show.

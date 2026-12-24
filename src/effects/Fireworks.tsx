@@ -7,7 +7,8 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { createRng } from '@/utils/rng'
 import { e2eFireworks, feedbackSeconds, isE2E, sceneSeconds } from '@/testing/e2eState'
-import { FIREWORK_BURST_EVENT, FIREWORK_LAUNCH_EVENT, FIREWORK_SHOW_EVENT, type FireworkLaunch } from './fireworkEvents'
+import { sfx } from '@/audio/sfx'
+import { FIREWORK_SHOW_EVENT } from './fireworkEvents'
 import {
   BURST_AHEAD,
   BURST_COLORS,
@@ -175,7 +176,6 @@ const _origin = new THREE.Vector3()
 /** A show's slot starts this short of the burst, so the burst's frame still crosses `FLIGHT_S`. */
 const SHOW_LEAD_S = 1e-3
 const _scratch = new Float32Array(SPARKS_PER_BURST * 3)
-const _launch: FireworkLaunch = { flightS: FLIGHT_S, timeScale: 1 }
 
 /** Combo-streak fireworks (#182) from the given launch pads, bursting ahead of the camera, and bursts at a point on `firework:show` (#1368): one `Points` draw call, hidden while none is up. */
 export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
@@ -311,12 +311,9 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
       const prev = slot.age
       let next = prev + dt
       if (held) next = Math.max(prev, Math.min(next, holdAt))
-      if (prev < 0 && next >= 0) {
-        _launch.timeScale = timeScale
-        eventBus.emit(FIREWORK_LAUNCH_EVENT, _launch)
-      }
+      if (prev < 0 && next >= 0) sfx().fireworkWhistle(FLIGHT_S, timeScale)
       if (prev < FLIGHT_S && next >= FLIGHT_S) {
-        eventBus.emit(FIREWORK_BURST_EVENT)
+        if (phase !== 'levelSelect') sfx().fireworkPop() // the ending's show is silent
         eventBus.emit(CAMERA_TRAUMA_EVENT, BURST_TRAUMA, BURST_TRAUMA_MS)
         if (isE2E) {
           e2eFireworks.bursts += 1

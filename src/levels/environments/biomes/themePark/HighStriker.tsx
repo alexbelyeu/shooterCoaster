@@ -9,7 +9,7 @@ import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/Col
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BELL_RING_DEATH_STYLE, DEATH_STYLES, SHELL_FIZZLE_DEATH_STYLE } from '@/effects/deathStyles'
-import { FIREWORK_LAUNCH_EVENT, FIREWORK_SHOW_EVENT, type FireworkLaunch } from '@/effects/fireworkEvents'
+import { FIREWORK_SHOW_EVENT } from '@/effects/fireworkEvents'
 import { BELL_SHELL } from '@/levels/scoring'
 import { e2eStriker, isE2E } from '@/testing/e2eState'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -81,7 +81,6 @@ function buildProps(strikerY: number, batteryY: number): THREE.BufferGeometry {
 }
 
 const _m = new THREE.Matrix4()
-const _launch: FireworkLaunch = { flightS: RISE_S, timeScale: 1 }
 
 type ShellState = 'waiting' | 'flying' | 'gone'
 
@@ -196,8 +195,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
         if (rung) {
           shell.state = 'flying'
           registerCollisionTarget(targets.shells[i])
-          _launch.timeScale = timeScale
-          eventBus.emit(FIREWORK_LAUNCH_EVENT, _launch)
+          sfx().fireworkWhistle(RISE_S, timeScale)
           if (isE2E) e2eStriker.launched += 1
         } else {
           shell.state = 'gone'

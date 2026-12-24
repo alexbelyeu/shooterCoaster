@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { sfx } from '@/audio/sfx'
+import { eventBus } from '@/core/EventBus'
+import { FIREWORK_SHOW_EVENT } from '@/effects/fireworkEvents'
 import { useGameStore } from '@/store/useGameStore'
 import type { NightSight } from '../../shared/nightSight'
 import { mergePainted, painted } from '../../shared/paintedParts'
@@ -26,5 +28,5 @@ export const nightSight: NightSight = {
   },
   call: () => sfx().fireworkWhistle(2.8, useGameStore.getState().timeScale),
   blast: { from: 0.55, reach: 0.4, targets: 4 },
-  burst: 'firework',
+  end: (at) => eventBus.emit(FIREWORK_SHOW_EVENT, at),
 }

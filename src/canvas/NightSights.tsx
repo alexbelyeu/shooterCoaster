@@ -7,9 +7,7 @@ import { addShotLink } from '@/combat/projectiles/shotLinks.hot'
 import { blastHits } from '@/combat/showstopper'
 import { screenSpot, type ScreenSpot } from '@/combat/splash.hot'
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
-import { eventBus } from '@/core/EventBus'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { FIREWORK_SHOW_EVENT } from '@/effects/fireworkEvents'
 import { goldenTargetPosition } from '@/entities/enemies/goldenTarget'
 import { visitShare, type NightSight, type NightVisit } from '@/levels/environments/shared/nightSight'
 import { trackFrameAt } from '@/levels/environments/shared/trackClearance'
@@ -28,11 +26,11 @@ const _centre: ScreenSpot = { x: 0, y: 0, r: 0, depth: 0 }
 function blast(self: TargetSpec, { from = 0, reach, targets }: NonNullable<NightSight['blast']>, camera: THREE.Camera, k: number) {
   if (!screenSpot(self, camera, _centre)) return
   getCollisionTargets()
-    .filter((t) => !t.weakPoint && !t.hitThisFrame && blastHits(t) > 0 && screenSpot(t, camera, _spot))
-    .map((target) => {
-      screenSpot(target, camera, _spot)
-      return { target, gap: Math.hypot(_spot.x - _centre.x, _spot.y - _centre.y) - _spot.r }
-    })
+    .filter((t) => !t.weakPoint && !t.hitThisFrame && blastHits(t) > 0)
+    .map((target) => ({
+      target,
+      gap: screenSpot(target, camera, _spot) ? Math.hypot(_spot.x - _centre.x, _spot.y - _centre.y) - _spot.r : Infinity,
+    }))
     .filter(({ gap }) => gap <= reach)
     .sort((a, b) => a.gap - b.gap)
     .slice(0, k < from ? 1 : targets)
@@ -49,7 +47,8 @@ interface NightSightsProps {
 }
 
 /** What comes out only after dark (#2510): the world's sight at each of its visits, a `prop` target that pays `NIGHT_SIGHT` once a visit. */
-export default function NightSights({ sight, track, speeds }: NightSightsProps) {
+export default function NightSights(props: NightSightsProps) {
+  const { sight, track, speeds } = props
   const runId = useGameStore((s) => s.runId)
   const profile = useMemo(() => rideProfile(track, speeds, RUN_SECONDS), [track, speeds])
   const assets = useMemo(
@@ -57,7 +56,7 @@ export default function NightSights({ sight, track, speeds }: NightSightsProps) 
     [sight],
   )
   useDispose(assets)
-  return sight.visits.map((visit) => <Visit key={`${runId}-${visit.from}`} sight={sight} visit={visit} track={track} profile={profile} {...assets} />)
+  return sight.visits.map((visit) => <Visit key={`${runId}-${visit.from}`} {...props} {...assets} visit={visit} profile={profile} />)
 }
 
 interface VisitProps extends Pick<NightSightsProps, 'sight' | 'track'> {
@@ -76,6 +75,7 @@ function Visit({ sight, visit, track, profile, geometry, material }: VisitProps)
     return { position: goldenTargetPosition(track, profile, visit, new THREE.Vector3()), yaw: Math.atan2(-tx, -tz) }
   }, [track, profile, visit])
   const target = useMemo(() => {
+    const share = () => visitShare(levelTime(), visit.from, sight.seconds)
     const at = new THREE.Vector3()
     const spec: TargetSpec = {
       id: `night-sight-${visit.from}`,
@@ -84,27 +84,28 @@ function Visit({ sight, visit, track, profile, geometry, material }: VisitProps)
       radiusSq: sight.radius ** 2,
       onHit: () => {
         if (stage.current !== 'out') return false
-        stage.current = 'gone'
-        unregisterCollisionTarget(spec.id)
+        end()
         emitBonus(at, { points: NIGHT_SIGHT.score, label: sight.label }, { sound: sight.sound, big: true })
-        if (sight.burst === 'firework') eventBus.emit(FIREWORK_SHOW_EVENT, at)
-        else getExplosionPool()?.explode(at, sight.burst)
-        if (sight.blast) blast(spec, sight.blast, camera, visitShare(levelTime(), visit.from, sight.seconds))
+        if (sight.burst) getExplosionPool()?.explode(at, sight.burst)
+        if (sight.blast) blast(spec, sight.blast, camera, share())
         return true
       },
     }
-    return { spec, at }
+    /** The visit is over, shot or not. */
+    const end = () => {
+      if (stage.current === 'out') sight.end?.(at)
+      stage.current = 'gone'
+      if (mesh.current) mesh.current.visible = false
+      unregisterCollisionTarget(spec.id)
+    }
+    return { spec, at, share, end }
   }, [sight, visit, camera])
   useEffect(() => () => unregisterCollisionTarget(target.spec.id), [target])
 
   useFrame(() => {
     const m = mesh.current
-    if (!m) return
-    if (stage.current === 'gone') {
-      m.visible = false
-      return
-    }
-    const k = visitShare(levelTime(), visit.from, sight.seconds)
+    if (!m || stage.current === 'gone') return
+    const k = target.share()
     if (k < 0) return
     const playing = useGameStore.getState().phase === 'playing'
     if (k < 1) {
@@ -115,12 +116,8 @@ function Visit({ sight, visit, track, profile, geometry, material }: VisitProps)
         registerCollisionTarget(target.spec)
         sight.call(target.at)
       }
-    } else if (playing) {
-      if (stage.current === 'out' && sight.burst === 'firework') eventBus.emit(FIREWORK_SHOW_EVENT, target.at)
-      stage.current = 'gone'
-      unregisterCollisionTarget(target.spec.id)
-    }
-    m.visible = stage.current === 'out'
+      m.visible = stage.current === 'out'
+    } else if (playing) target.end()
   })
 
   return (
