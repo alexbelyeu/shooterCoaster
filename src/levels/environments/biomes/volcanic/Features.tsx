@@ -16,8 +16,8 @@ import { sceneSeconds } from '@/testing/e2eState'
 
 const ERUPTION_TRAUMA = 0.8
 const ERUPTION_TRAUMA_MS = 3000
-/** How far the fog closes in on an eruption (`eruption:start` may pass its own). */
-const ERUPTION_FOG_FAR = 200
+/** How far the fog closes in on an eruption (`eruption:start`): the cone's far wall stays in it. */
+const ERUPTION_FOG_FAR = 2600
 const RIVER_INTENSITY = 1.7
 /** How much hotter the rivers burn per unit of the atmosphere's `lampGlow`: on the Night Ride the lava does the lighting (#994). */
 const NIGHT_RIVER_GAIN = 0.4
@@ -30,7 +30,7 @@ const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
  * and lights the cone (`CONE_FLOOD`).
  */
 export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere, fog }: BiomeFeaturesProps) {
-  const fogPulseRef = useRef({ active: false, startTime: 0, far: ERUPTION_FOG_FAR })
+  const fogPulseRef = useRef({ active: false, startTime: 0 })
   const riverPulseRef = useRef({ active: false, startTime: 0 })
   const runId = useGameStore((s) => s.runId)
   const riverIntensity = RIVER_INTENSITY * (1 + NIGHT_RIVER_GAIN * (atmosphere.lampGlow ?? 0))
@@ -47,10 +47,9 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
   useDispose(lavaRiverMat, lavaFlowMat, lavaRiverGeos)
 
   useEffect(() => {
-    const onEruption = (fogFar: unknown) => {
+    const onEruption = () => {
       const pulse = fogPulseRef.current
       pulse.active = true
-      pulse.far = typeof fogFar === 'number' ? fogFar : ERUPTION_FOG_FAR
       pulse.startTime = -1 // set from the R3F clock on the next frame
       eventBus.emit(CAMERA_TRAUMA_EVENT, ERUPTION_TRAUMA, ERUPTION_TRAUMA_MS)
     }
@@ -95,7 +94,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
     }
     if (pulse.startTime < 0) pulse.startTime = t
     const elapsed = t - pulse.startTime
-    const closed = pulse.far / atmosphere.fogFar
+    const closed = ERUPTION_FOG_FAR / atmosphere.fogFar
     if (elapsed < 2) fog.eruption.far = 1 + (closed - 1) * (elapsed / 2)
     else if (elapsed < 10) fog.eruption.far = closed + (1 - closed) * ((elapsed - 2) / 8)
     else {
@@ -108,11 +107,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
     <>
       <Volcano position={[VOLCANO_SITE.x, volcanoY, VOLCANO_SITE.z]} lavaMaterial={lavaFlowMat} holes={holes} flood={CONE_FLOOD} />
       {lavaRiverGeos.map((geo, i) => (
-        <mesh
-          key={`lava-river-${i}`}
-          geometry={geo}
-          material={lavaRiverMat}
-        />
+        <mesh key={i} geometry={geo} material={lavaRiverMat} />
       ))}
     </>
   )

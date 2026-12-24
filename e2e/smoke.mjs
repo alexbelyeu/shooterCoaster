@@ -4165,17 +4165,28 @@ async function endingCheck(newPage, levels) {
   const savedScores = Object.fromEntries(levels.map((l, i) => [l.id, { level: l.id, score: 9000 + i * 750, maxScore: 1, stars: 1 + (i % 3), timestamp: 0 }]))
   const stars = Object.values(savedScores).reduce((sum, s) => sum + s.stars, 0)
   const { page, ctx, errors } = await newPage('e2e=1&quality=low')
+  // The pages turn on their own clock and a slow runner's screenshot can outlast one: each is noted in the page as it comes up.
   const open = async () => {
+    await page.evaluate(() => {
+      const seen = (window.__endingSeen = {})
+      const note = () => {
+        const at = document.querySelector('.ending[data-open="true"]')?.dataset.page
+        if (at) seen[at] ??= document.querySelector('.ending-total')?.textContent ?? ''
+      }
+      window.__endingWatch?.disconnect()
+      window.__endingWatch = new MutationObserver(note)
+      window.__endingWatch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-page', 'data-open'] })
+    })
     await page.locator('.level-select-ending').click({ timeout: 30000 }).catch((e) => problems.push(`the ending's plate: ${e.message}`))
-    await page.waitForSelector('.ending[data-open="true"]', { timeout: 30000 }).catch(() => problems.push('the ending never opened'))
+    await page.waitForFunction(() => Object.keys(window.__endingSeen).length > 0, null, { timeout: 30000 }).catch(() => problems.push('the ending never opened'))
   }
   const shot = async (at, size, settleMs) => {
-    await page.waitForSelector(`.ending[data-page="${at}"]`, { timeout: 30000 }).catch(() => problems.push(`${size}: no ${at} page`))
+    await page.waitForFunction((p) => p in window.__endingSeen, at, { timeout: 30000 }).catch(() => problems.push(`${size}: no ${at} page`))
     await page.waitForTimeout(settleMs)
     await page.screenshot({ path: path.join(OUT, `ending-${at}-${size}.png`), timeout: SHOT_TIMEOUT })
   }
   const total = async (at) => {
-    const text = await page.evaluate(() => document.querySelector('.ending-total')?.textContent ?? '')
+    const text = await page.evaluate((p) => window.__endingSeen[p] ?? '', at)
     if (!text.startsWith(`${stars} of ${levels.length * 3} stars`)) problems.push(`the ${at} page counts "${text}", the save has ${stars} stars`)
     return text
   }
@@ -4193,7 +4204,7 @@ async function endingCheck(newPage, levels) {
   await shot('goodnight', 'desktop', 1200)
   await shot('worlds', 'desktop', 3500)
   await shot('left', 'desktop', 1200)
-  const figures = await total('last')
+  const figures = await total('left')
   await closed('the last page')
   const wall = await page.evaluate(() => {
     const bottom = () => Math.max(...[...document.querySelectorAll('.level-card')].map((c) => c.getBoundingClientRect().bottom))
