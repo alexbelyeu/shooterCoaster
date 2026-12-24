@@ -33,17 +33,13 @@ export default function BuriedCity({ groundFn, track }: { groundFn: HeightFuncti
   useDispose(built)
 
   useFrame(({ camera }) => {
-    const mesh = meshRef.current
-    if (!mesh) return
+    const mesh = meshRef.current!
     const now = levelTime()
     for (let i = 0; i < towers.length; i++) {
       const tower = towers[i]
       if (now < tower.fellAt) {
-        tower.fellAt = Infinity
-        if (broughtDown(tower, camera.position, PLOUGHING)) {
-          tower.fellAt = now
-          groundBurst(SAND_BURST_DEATH_STYLE, tower.x, tower.matrix.elements[13], tower.z)
-        }
+        tower.fellAt = broughtDown(tower, camera.position, PLOUGHING) ? now : Infinity
+        if (tower.fellAt === now) groundBurst(SAND_BURST_DEATH_STYLE, tower.x, tower.matrix.elements[13], tower.z)
       }
       const down = smoothstep((now - tower.fellAt) / FALL_S)
       _matrix.copy(tower.matrix)

@@ -15,7 +15,6 @@ export const MINARET: readonly StoneBlock[] = [
 
 /** Each: share of the ride, distance right of the rails, width and height. The last three stand behind the sinkhole, for the final lift to look at. */
 const PLAN: readonly (readonly [at: number, side: number, wide: number, high: number])[] = [
-  [0.8, -800, 1.5, 1],
   [0.82, -500, 1, 1],
   [0.87, 800, 2, 1],
   [0.88, -600, 2, 1],
