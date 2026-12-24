@@ -128,6 +128,10 @@ function jellyColumn(side: number, ahead = 200, up = 24, count = 3, formationSpr
   return { ...jellyfishLine(count, formationSpread), formation: 'column', formationOrigin: { ahead, side, up } }
 }
 
+/** Jellyfish abreast between the car and the Kraken's head as he drags it under and as it climbs out (#2514): any further off, his head hides them. */
+const jellyInGrip = (count: number, side: number, up: number): PacedWave =>
+  ({ ...jellyfishLine(count, 1.5), formationOrigin: { ahead: 250, side, up, onLook: true } })
+
 /** Jellyfish and flying fish by the rails through level 3's corkscrew (#2465). */
 const ROLL_JELLIES = jellyColumn(40, 300, 10, 2, 4)
 const ROLL_FISH = { formationOrigin: { ahead: 450, side: 40, up: 0 } }
@@ -374,10 +378,10 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Something bright swims under the rails',
     order: 3,
     biome: 'ocean',
-    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4128 + the Kraken's 5 sucker pads and
-    // reward (bossSpecs.ts) = 5954, + tricks = 6514
+    // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4224 + the Kraken's 5 sucker pads and
+    // reward (bossSpecs.ts) = 6050, + tricks = 6610
     // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-    maxScore: 43 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35,
+    maxScore: 44 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35,
     message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
     nextLevel: 'level4',
     jellyCharge: true,
@@ -407,8 +411,9 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'kraken',
       bossAt: 38,
-      // Two pairs over the sea, then one under it, below the rails as they climb out, where the rider looks from 47 s to 50 s.
-    }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41, 44], jellyColumn(50, 400, 10, 2, 4)], [[45], jellyColumn(50, 340, -44, 2, 1)]),
+      // A pair over the sea, one in his grip as the car goes under (nothing was in view there till his eye came round, #2514), one under
+      // the sea below the rails, where the rider looks from 47 s, and one beside his eye as the car climbs out.
+    }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)]),
     starThresholds: STAR_SHARES,
     environment: { hasWater: true },
     mechanics: {
@@ -435,6 +440,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level4',
     name: 'Antarctica',
     description: 'Snowmen hurl snowmen',
+    nightDescription: 'A ribbon falls off the northern lights',
     order: 4,
     biome: 'arctic',
     maxScore: 24 * 15 + 92 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2960 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3480, + tricks = 4040
@@ -498,6 +504,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level5',
     name: 'Inferno',
     description: "Pop the volcano's cork, then ride backwards",
+    nightDescription: 'The volcano blows rings of blue fire',
     order: 5,
     biome: 'volcanic',
     // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020
@@ -725,6 +732,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level8',
     name: 'Jungle Ruins',
     description: 'Toucans up top, plants that bite below',
+    nightDescription: 'The fireflies have made a moth',
     order: 8,
     biome: 'jungle',
     maxScore: 202 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 173 toucans, 10 snapjaws and 19 temple spiders, 3030, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3860, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4195, + tricks = 4755

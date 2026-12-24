@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { TrackCurve } from './curves/TrackCurve'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -478,10 +479,7 @@ class PrismBuilder {
   }
 
   build(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.normals, 3))
-    g.setAttribute('aThick', new THREE.Float32BufferAttribute(this.thick, 4))
+    const g = geometryOf({ position: this.positions, normal: this.normals, aThick: this.thick }, { aThick: 4 })
     g.computeBoundingSphere()
     return g
   }

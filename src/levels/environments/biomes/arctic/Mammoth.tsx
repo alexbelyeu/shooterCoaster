@@ -34,12 +34,10 @@ import { useDispose } from '../../shared/useDispose'
 
 declare global {
   interface Window {
+    /** Its run and its group, for the e2e hook's `mammoth()`: set while mounted under `?e2e=1`. */
     __scMammoth?: E2EMammothState
   }
 }
-
-/** What the e2e hook's `mammoth()` reads (`window.__scMammoth`, set while mounted under `?e2e=1`). */
-const e2eMammoth: E2EMammothState = { hits: 0, freedAt: null, running: false, flung: 0, at: [0, 0, 0] }
 
 /** Lighter than a true mammoth brown, which level 4's low backlight turns black. */
 const FUR = ['#a8693a', '#b87a48', '#925630']
@@ -49,8 +47,6 @@ const IVORY = '#fff3d6'
 
 const LEGS = 4
 const LEG = { length: 26, radius: 6 } as const
-/** The middle of its body over the ground: the point the e2e hook checks is on screen. */
-const MAMMOTH_MID_Y = 34
 const LOPE_HZ = 2.2
 const CRACK_LINES = 14
 const CRACK_STEPS = 4
@@ -172,7 +168,6 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       iceMaterial: new THREE.MeshPhongMaterial({
         color: '#c0e8ff',
         emissive: '#9fd8ff',
-        emissiveIntensity: 0,
         specular: '#ffffff',
         shininess: 90,
         flatShading: true,
@@ -194,6 +189,8 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
     () => ({
       state: createMammoth(),
       runId: -1,
+      /** Snowmen it has flung this run, for the e2e hook. */
+      flung: 0,
       iceUp: false,
       shake: 0,
       centre: new THREE.Vector3(BLOCK.x, blockY + BLOCK_CENTRE_Y, BLOCK.z),
@@ -230,12 +227,12 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
   )
 
   useEffect(() => {
-    if (isE2E) window.__scMammoth = e2eMammoth
+    if (isE2E) window.__scMammoth = { run, root: rootRef }
     return () => {
       unregisterCollisionTarget(ICE_BLOCK_ID)
       if (isE2E) delete window.__scMammoth
     }
-  }, [target])
+  }, [target, run])
 
   useFrame((_, delta) => {
     const root = rootRef.current
@@ -248,7 +245,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
     if (runId !== run.runId) {
       run.runId = runId
       resetMammoth(state)
-      if (isE2E) e2eMammoth.flung = 0
+      run.flung = 0
     }
     const t = levelSeconds()
     const playing = phase === 'playing'
@@ -295,16 +292,8 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
         const at = enemy.getPosition()
         if (!flings(p, at.x, at.y, at.z, groundFn(at.x, at.z))) continue
         processHit(enemy, false)
-        if (isE2E) e2eMammoth.flung += 1
+        run.flung++
       }
-    }
-    if (isE2E) {
-      e2eMammoth.hits = state.hits
-      e2eMammoth.freedAt = state.freedAt
-      e2eMammoth.running = p.running
-      e2eMammoth.at[0] = p.x
-      e2eMammoth.at[1] = root.position.y + MAMMOTH_MID_Y * p.scale
-      e2eMammoth.at[2] = p.z
     }
   })
 

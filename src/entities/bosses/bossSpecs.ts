@@ -85,14 +85,14 @@ const krakenPads: WeakPointSpec[] = Array.from({ length: KRAKEN_TENTACLE.count }
 
 /**
  * The pads first (each shut while its arm slams, `padShut`, #1059), then the eye. Hp for a fight of 12 s or more at the pacing
- * step's `PLAYER_HITS_PER_SECOND`, and an eye that falls before it leaves the view at ~54 s (#2442). Its fall ends the run (#2073): waiting for the last sea creatures left the run ending 4 s
+ * step's `PLAYER_HITS_PER_SECOND`, and an eye that falls before it leaves the view, ~54 s and ~51 s on a phone (#2442), with the jellies in his grip taking a share of the shots (#2514). Its fall ends the run (#2073): waiting for the last sea creatures left the run ending 4 s
  * after it, over level3's `afterBossSecondsMax`.
  */
 export const KRAKEN: BossSpec = {
   name: 'The Kraken',
   tell: { seconds: 2, label: 'The Kraken Rises!' },
   reward: 400,
-  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: ON_ITS_PART, hp: 10, score: 0, phase: 1 }],
+  weakPoints: [...krakenPads, { id: 'eye', radius: KRAKEN_HEAD.eyeRadius, offset: ON_ITS_PART, hp: 5, score: 0, phase: 1 }],
   endsRun: true,
 }
 
