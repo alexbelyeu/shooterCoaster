@@ -143,4 +143,12 @@ describe('final score band (#2073)', () => {
     })
     expect(finalBandProblems(after)).toEqual([])
   })
+
+  it('keeps Jungle Ruins in the band with more toucans past the passage and beside the Guardian (#2476, 24 Dec)', () => {
+    const after = runs({
+      level1: [11830, 3749], level2: [12595, 3705], level3: [17523, 5954], level4: [11610, 3400], level5: [13324, 3830],
+      level6: [14619, 3944], level7: [11955, 3985], level8: [14255, 3860], level9: [12410, 3580], level10: [14555, 4725],
+    })
+    expect(finalBandProblems(after)).toEqual([])
+  })
 })

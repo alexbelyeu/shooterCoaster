@@ -50,6 +50,21 @@ describe('EnemyFleet', () => {
     expect({ full, flashed, parent: fleet.parent, mask: b.mesh.layers.mask }).toEqual({ full: [1, 0, 1], flashed: [1, 1, 0], parent: null, mask: 1 })
   })
 
+  it("hands each instance its own numbers from its mesh, in the instances' order", () => {
+    const { scene, plain, enemy } = setup()
+    const fleet = new EnemyFleet(new THREE.BoxGeometry(), plain, 4, {
+      name: 'instanceFlap', itemSize: 2, write: (flap, i, { userData }) => flap.setXY(i, userData.x, userData.y),
+    })
+    const [a, hidden, b] = [enemy(0), enemy(1), enemy(2)]
+    hidden.group.visible = false
+    ;[a, hidden, b].forEach(({ mesh }, i) => {
+      mesh.userData = { x: i, y: i + 0.5 }
+      fleet.join(mesh, scene)
+    })
+    scene.updateMatrixWorld()
+    expect([...fleet.geometry.attributes.instanceFlap.array].slice(0, 2 * fleet.count)).toEqual([0, 0.5, 2, 2.5])
+  })
+
   it('keeps one sphere round its shown instances, so a culled fleet is dropped only with all of them out of the frame', () => {
     const { fleet, scene, enemy } = setup()
     const [a, b, hidden] = [enemy(-10), enemy(10), enemy(500)]

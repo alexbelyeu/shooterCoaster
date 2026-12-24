@@ -1,18 +1,20 @@
 import * as THREE from 'three'
-import { mergePainted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { flipWinding, mergePainted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { darkUnder } from './enemyPaint'
+import { EnemyFleet, type InstanceOwn } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
 import {
   SNOW_BEANIE, SNOW_CARROT, SNOW_COAL, SNOW_HAT, SNOW_HAT_BAND, SNOW_LIFT, SNOW_LIFT_INTENSITY, SNOW_SCARF, SNOW_TWIG, SNOW_WHITE,
 } from './enemyPalette'
 import type { Warmable } from './warmable'
+import { BIRD_EYE_MAT, BIRD_FEATHER_MAT, SKUA_EYES_GEO, SKUA_GEO } from './birdEnemyAssets'
 
 type Vec3 = [number, number, number]
 
 // ── The snow family (#1343, brief in docs/art/ENEMIES.md): scout, snowman and brute ─────────
 // One family in three sizes: the same snowballs, coal face and buttons, carrot and navy scarf (the readability band on
 // the snow), a hat per size (the scout's bobble beanie, the snowman's bowler, the brute's top hat) and twig arms about
-// their shoulders. Each is one painted body and two arms in one material: three draw calls.
+// their shoulders. Each is one painted body and two arms in one material, every live one's drawn together (`EnemyFleet`, #2467): five draw calls for them all.
 
 /** A ball: radius, height of its centre, and its segments round and up. */
 type Ball = [r: number, y: number, round: number, up: number]
@@ -101,10 +103,7 @@ export const SNOWMAN_SHOULDER: Vec3 = [12.5, 28, 0]
 export const SNOWMAN_SCOUT_SHOULDER: Vec3 = [9.5, 28, 0]
 export const SNOWMAN_BRUTE_SHOULDER: Vec3 = [16, 27, 0]
 
-/**
- * A right twig arm reaching out along +x from its shoulder (the origin), forked at the hand. The left arm is this one
- * mirrored by its mesh's scale (−1 on x; three flips the face winding for it), which saves the world chunk a second arm.
- */
+/** A right twig arm reaching out along +x from its shoulder (the origin), forked at the hand. */
 export const SNOWMAN_ARM_GEO = sunShaded(mergePainted([
   paintedAt(new THREE.CylinderGeometry(0.42, 0.7, 15, 5, 1, true), SNOW_TWIG, pose([7.5, 0, 0], [0, 0, -Math.PI / 2])),
   ...([[0.55, 0.3], [-0.5, 0.2], [0.05, -0.45]] as const).map(([up, back]) =>
@@ -126,5 +125,25 @@ export const SNOWMAN_MAT = withEmissivePatch(withRim(new THREE.MeshPhongMaterial
   uSnowLift: { value: new THREE.Color(SNOW_LIFT).multiplyScalar(SNOW_LIFT_INTENSITY) },
 }, 'uniform vec3 uSnowLift;', SNOW_LIFT_APPLY)
 
+/** Mirrored in its geometry, not by its mesh's scale: three flips the winding for a mesh, never for one instance. */
+const SNOWMAN_LEFT_ARM_GEO = flipWinding(SNOWMAN_ARM_GEO.clone().scale(-1, 1, 1))
+
+/** Every live one of a part in one draw call (#2467); culled, or those behind the car would still be drawn. */
+const arcticFleet = (geometry: THREE.BufferGeometry, material: THREE.Material, own?: InstanceOwn) => new EnemyFleet(geometry, material, 64, own, true)
+
+export const SNOWMAN_FLEET = arcticFleet(SNOWMAN_GEO, SNOWMAN_MAT)
+export const SNOWMAN_SCOUT_FLEET = arcticFleet(SNOWMAN_SCOUT_GEO, SNOWMAN_MAT)
+export const SNOWMAN_BRUTE_FLEET = arcticFleet(SNOWMAN_BRUTE_GEO, SNOWMAN_MAT)
+export const SNOWMAN_LEFT_ARM_FLEET = arcticFleet(SNOWMAN_LEFT_ARM_GEO, SNOWMAN_MAT)
+export const SNOWMAN_RIGHT_ARM_FLEET = arcticFleet(SNOWMAN_ARM_GEO, SNOWMAN_MAT)
+
+/** The skuas' feathers, each flapping by its mesh's `userData.flap` (`Skua.tsx`), and their eyes. */
+export const SKUA_FLEET = arcticFleet(SKUA_GEO, BIRD_FEATHER_MAT, {
+  name: 'instanceFlap', itemSize: 2, write: (flap, i, { userData }) => flap.setXY(i, userData.flap.x, userData.flap.y),
+})
+export const SKUA_EYES_FLEET = arcticFleet(SKUA_EYES_GEO, BIRD_EYE_MAT)
+
 /** For ShaderWarmup (`warmable.ts`). */
-export const ARCTIC_ENEMY_WARMUP: readonly Warmable[] = [SNOWMAN_MAT]
+export const ARCTIC_ENEMY_WARMUP: readonly Warmable[] = [
+  SNOWMAN_MAT, SNOWMAN_FLEET, SNOWMAN_SCOUT_FLEET, SNOWMAN_BRUTE_FLEET, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET, SKUA_FLEET, SKUA_EYES_FLEET,
+]

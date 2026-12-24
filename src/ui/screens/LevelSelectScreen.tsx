@@ -120,6 +120,7 @@ function LevelWall() {
   const [nightPicks, setNightPicks] = useState<ReadonlySet<string>>(() => new Set())
   const [focusIndex, setFocusIndex] = useState(() => nextLevelIndex(cards, useGameStore.getState().lastLevel))
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const [endingAsked, setEndingAsked] = useState(false)
   const launchTimer = useRef<number | undefined>(undefined)
   /** The open ride whose medals the prize ticket over the grid shows: the focused card, when it is one. */
   const prizeCard = cards[focusIndex]?.unlocked ? cards[focusIndex] : null
@@ -144,6 +145,22 @@ function LevelWall() {
   }
 
   useEffect(() => () => window.clearTimeout(launchTimer.current), [])
+
+  // The night park is drawn from the level core. The phase is checked too: after Back this screen stays mounted through its fade.
+  useEffect(() => {
+    if (!endingAsked || launching) return
+    let waiting = true
+    loadLevelScene().then(
+      () => {
+        const { phase, setEnding } = useGameStore.getState()
+        if (waiting && phase === 'levelSelect') setEnding('opening')
+      },
+      () => setEndingAsked(false),
+    )
+    return () => {
+      waiting = false
+    }
+  }, [endingAsked, launching])
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -232,8 +249,7 @@ function LevelWall() {
         </p>
         <PrizeShelfRow shelf={shelf} />
         {endingSeen && (
-          // Only once the level core is in: the night park is drawn from it.
-          <button className="fair-plate level-select-ending" disabled={!!launching} onClick={() => void loadLevelScene().then(() => useGameStore.getState().setEnding('opening'), () => {})}>
+          <button className="fair-plate level-select-ending" disabled={!!launching} onClick={() => setEndingAsked(true)}>
             See the Ending
           </button>
         )}

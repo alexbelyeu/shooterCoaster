@@ -1,5 +1,12 @@
 import * as THREE from 'three'
 
+/** Numbers each instance carries of its own (a bat's echo outline, a skua's wings): their attribute, and how instance `i`'s are read off its mesh. */
+export interface InstanceOwn {
+  name: string
+  itemSize: number
+  write: (attribute: THREE.InstancedBufferAttribute, i: number, mesh: THREE.Mesh) => void
+}
+
 /** A seated enemy's mesh and the layers it draws on whenever it draws itself. */
 export interface FleetSeat {
   mesh: THREE.Mesh
@@ -17,17 +24,16 @@ export interface FleetSeat {
  */
 export class EnemyFleet extends THREE.InstancedMesh {
   private readonly seats: FleetSeat[] = []
-  /** Each instance's echo outline (#1410), from its mesh's `userData.echo`: the geometry's `instanceEcho`, on a fleet built with it. */
-  private readonly echo?: THREE.InstancedBufferAttribute
+  private readonly owned?: THREE.InstancedBufferAttribute
 
-  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, echo = false, culled = false) {
+  constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, private readonly own?: InstanceOwn, culled = false) {
     super(geometry, plain, size)
     this.count = 0
     this.frustumCulled = culled
     this.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
-    if (echo) {
-      this.echo = new THREE.InstancedBufferAttribute(new Float32Array(size), 1).setUsage(THREE.DynamicDrawUsage)
-      geometry.setAttribute('instanceEcho', this.echo)
+    if (own) {
+      this.owned = new THREE.InstancedBufferAttribute(new Float32Array(size * own.itemSize), own.itemSize).setUsage(THREE.DynamicDrawUsage)
+      geometry.setAttribute(own.name, this.owned)
     }
   }
 
@@ -64,12 +70,12 @@ export class EnemyFleet extends THREE.InstancedMesh {
       }
       // The scene may reach this mesh after the fleet: bring its world matrix up to date first.
       mesh.updateWorldMatrix(true, false)
-      this.echo?.setX(this.count, mesh.userData.echo ?? 0)
+      if (this.owned) this.own?.write(this.owned, this.count, mesh)
       this.setMatrixAt(this.count++, mesh.matrixWorld)
       mesh.layers.mask = 0
     }
     this.boundingSphere = null // three's own, round the instances just gathered, when a culled world's draw asks (#2365)
     this.instanceMatrix.needsUpdate = true
-    if (this.echo) this.echo.needsUpdate = true
+    if (this.owned) this.owned.needsUpdate = true
   }
 }

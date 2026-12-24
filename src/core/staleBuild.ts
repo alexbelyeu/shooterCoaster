@@ -41,8 +41,9 @@ export function entryScriptSrc(html: string): string | null {
   return null
 }
 
-/** Nothing to lose on these screens; results reloads as the player leaves it (`ResultsScreen`), after its initials. */
-export const isReloadSafe = (phase: GamePhase): boolean => phase === 'title' || phase === 'levelSelect'
+/** Nothing to lose here, unless the ending plays over the level select; results reloads as the player leaves it (`ResultsScreen`), after its initials. */
+export const isReloadSafe = ({ phase, ending }: { phase: GamePhase; ending: string | null }): boolean =>
+  phase === 'title' || (phase === 'levelSelect' && ending === null)
 
 export const RELOAD_GUARD_KEY = 'shootercoaster-stale-reload'
 

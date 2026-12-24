@@ -6,7 +6,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
-import { headsByTheRide, onTemple, undergrowth, vineGates } from './jungleLayout'
+import { headsByTheRide, onTemple, RUIN_BURY, RUIN_DEPTH, undergrowth, vineGates } from './jungleLayout'
 import { stranglerFig } from './stranglerFig'
 import { withLeafShade } from './jungleShaders'
 import {
@@ -35,15 +35,13 @@ function columnGeometry(): THREE.BufferGeometry {
   ])
 }
 
-/** Each course of a ruin wall's masonry, how far its stones go down behind its foot (a hillside falls away along it), and back from its face. */
+/** Each course of a ruin wall's masonry. */
 const COURSE = 34
-const BURY = 260
-const DEPTH = 30
 
 /**
  * The standing ruin walls the temple spiders swarm on (`walls.ts` `RUINS`): each its wall's face, five stacks of courses
  * broken off at slightly different heights, never under the face's top margin the spiders crawl to. A wall stands `sink`
- * under the highest ground at its face (`walls.ts`), so each stack runs `BURY` on down into the hillside.
+ * under the highest ground at its face (`walls.ts`), so each stack runs `RUIN_BURY` on down into the hillside.
  * One geometry.
  */
 function ruinWallsGeometry(): THREE.BufferGeometry {
@@ -56,14 +54,14 @@ function ruinWallsGeometry(): THREE.BufferGeometry {
     const basis = pose([origin.x, origin.y, origin.z], [0, Math.atan2(-right.z, right.x), 0])
     const w = width / stacks
     for (let k = 0; k < stacks; k++) {
-      const top = height * (0.9 + 0.1 * rng()) + BURY
+      const top = height * (0.9 + 0.1 * rng()) + RUIN_BURY
       const courses = Math.ceil(top / COURSE)
-      const stack = new THREE.BoxGeometry(w + 2, top, DEPTH, 1, courses, 1)
+      const stack = new THREE.BoxGeometry(w + 2, top, RUIN_DEPTH, 1, courses, 1)
       const paint = (_x: number, y: number) => {
         if (y > top / 2 - 6) return MOSS
         return Math.floor((y + top / 2) / COURSE) % 2 ? STONE : STONE_DARK
       }
-      const at = pose([w * (k + 0.5), top / 2 - BURY, -DEPTH / 2 + (rng() - 0.5) * 4])
+      const at = pose([w * (k + 0.5), top / 2 - RUIN_BURY, -RUIN_DEPTH / 2 + (rng() - 0.5) * 4])
       parts.push(paintedAt(stack, paint, basis.clone().multiply(at)))
     }
   }

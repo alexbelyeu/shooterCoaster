@@ -1,11 +1,10 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { useSlipAway } from './useSlipAway'
 import { SNOW_SINK } from './slipAway.hot'
-import { isDown } from './enemyDown'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { eventBus } from '@/core/EventBus'
@@ -16,8 +15,11 @@ import type { KillBonus } from './killPop'
 import {
   AMMO_STAGE, THROWING, ammoPose, createAmmo, endThrow, inFlight, joinAmmo, leaveAmmo, postAmmo, takeSplat, type CameraFrame,
 } from './bruteThrow.hot'
-import { SNOWMAN_ARM_GEO, SNOWMAN_GEO, SNOWMAN_MAT, SNOWMAN_SHOULDER } from './arcticEnemyAssets'
+import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
+import { FleetMesh } from './useFleetSeat'
+import { SNOWMAN_FLEET, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET, SNOWMAN_SHOULDER } from './arcticEnemyAssets'
 import { snowWobble } from './snowFamily'
+import { useFaceRider } from './useFaceRider'
 
 const SNOWBALLED_BONUS: KillBonus = { points: SNOWBALLED.score, label: SNOWBALLED.label }
 /** Turns a second as it tumbles through the air. */
@@ -90,22 +92,15 @@ export default function Snowman(props: EnemyProps) {
     snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current)
   }, [ammo])
 
-  useFrame(() => {
-    const parent = modelRef.current?.parent
-    // Shot down, it stays as it fell: a Flash Freeze statue doesn't swivel with the ride (#1381).
-    if (!modelRef.current || !parent || isDown(parent)) return
-    const dx = camera.position.x - parent.position.x
-    const dz = camera.position.z - parent.position.z
-    modelRef.current.rotation.y = Math.atan2(dx, dz)
-  })
+  useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} noStatue={noStatue} onHit={onHit}>
       <group ref={modelRef} scale={[1.3, 1.3, 1.3]}>
         <group ref={bodyRef}>
-          <mesh geometry={SNOWMAN_GEO} material={SNOWMAN_MAT} />
-          <mesh ref={leftArmRef} position={[-SNOWMAN_SHOULDER[0], SNOWMAN_SHOULDER[1], 0]} scale={[-1, 1, 1]} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
-          <mesh ref={rightArmRef} position={SNOWMAN_SHOULDER} rotation={[0, 0, 0.8]} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
+          <FleetMesh fleet={SNOWMAN_FLEET} flash={ENEMY_HIT_FLASH_MAT} />
+          <FleetMesh ref={leftArmRef} fleet={SNOWMAN_LEFT_ARM_FLEET} flash={ENEMY_HIT_FLASH_MAT} position={[-SNOWMAN_SHOULDER[0], SNOWMAN_SHOULDER[1], 0]} />
+          <FleetMesh ref={rightArmRef} fleet={SNOWMAN_RIGHT_ARM_FLEET} flash={ENEMY_HIT_FLASH_MAT} position={SNOWMAN_SHOULDER} rotation={[0, 0, 0.8]} />
         </group>
       </group>
     </EnemyBase>

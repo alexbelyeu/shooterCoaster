@@ -99,10 +99,9 @@ export const RUIN_SIZE = { width: 340, height: 170, sink: 12 } as const
 
 /**
  * Each ruin's origin is `sink` under the highest ground on its face and out to a spider's `CRAWL.standoff` in front of it,
- * so a spider kept `CRAWL.margin` up the face is never in the hillside (#1212); `Decorations.tsx` buries the masonry down
- * to the lowest ground under it.
+ * so a spider kept `CRAWL.margin` up the face is never in the hillside (#1212); `Decorations.tsx` runs the masonry a fixed
+ * `RUIN_BURY` (`jungleLayout.ts`) on down below that.
  */
-
 function ruinWalls(): WallSurface[] {
   const curve = createTrackCurve(JUNGLE_TRACK as TrackParams)
   const ground = createHeightFunction('jungle', sampleTrackPath((t) => curve.getPointAt(t)))
