@@ -4165,17 +4165,28 @@ async function endingCheck(newPage, levels) {
   const savedScores = Object.fromEntries(levels.map((l, i) => [l.id, { level: l.id, score: 9000 + i * 750, maxScore: 1, stars: 1 + (i % 3), timestamp: 0 }]))
   const stars = Object.values(savedScores).reduce((sum, s) => sum + s.stars, 0)
   const { page, ctx, errors } = await newPage('e2e=1&quality=low')
+  // The pages turn on their own clock and a slow runner's screenshot can outlast one: each is noted in the page as it comes up.
   const open = async () => {
+    await page.evaluate(() => {
+      const seen = (window.__endingSeen = {})
+      const note = () => {
+        const at = document.querySelector('.ending[data-open="true"]')?.dataset.page
+        if (at) seen[at] ??= document.querySelector('.ending-total')?.textContent ?? ''
+      }
+      window.__endingWatch?.disconnect()
+      window.__endingWatch = new MutationObserver(note)
+      window.__endingWatch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-page', 'data-open'] })
+    })
     await page.locator('.level-select-ending').click({ timeout: 30000 }).catch((e) => problems.push(`the ending's plate: ${e.message}`))
-    await page.waitForSelector('.ending[data-open="true"]', { timeout: 30000 }).catch(() => problems.push('the ending never opened'))
+    await page.waitForFunction(() => Object.keys(window.__endingSeen).length > 0, null, { timeout: 30000 }).catch(() => problems.push('the ending never opened'))
   }
   const shot = async (at, size, settleMs) => {
-    await page.waitForSelector(`.ending[data-page="${at}"]`, { timeout: 30000 }).catch(() => problems.push(`${size}: no ${at} page`))
+    await page.waitForFunction((p) => p in window.__endingSeen, at, { timeout: 30000 }).catch(() => problems.push(`${size}: no ${at} page`))
     await page.waitForTimeout(settleMs)
     await page.screenshot({ path: path.join(OUT, `ending-${at}-${size}.png`), timeout: SHOT_TIMEOUT })
   }
   const total = async (at) => {
-    const text = await page.evaluate(() => document.querySelector('.ending-total')?.textContent ?? '')
+    const text = await page.evaluate((p) => window.__endingSeen[p] ?? '', at)
     if (!text.startsWith(`${stars} of ${levels.length * 3} stars`)) problems.push(`the ${at} page counts "${text}", the save has ${stars} stars`)
     return text
   }
@@ -4193,7 +4204,7 @@ async function endingCheck(newPage, levels) {
   await shot('goodnight', 'desktop', 1200)
   await shot('worlds', 'desktop', 3500)
   await shot('left', 'desktop', 1200)
-  const figures = await total('last')
+  const figures = await total('left')
   await closed('the last page')
   const wall = await page.evaluate(() => {
     const bottom = () => Math.max(...[...document.querySelectorAll('.level-card')].map((c) => c.getBoundingClientRect().bottom))
@@ -5781,14 +5792,15 @@ async function musicCrossfade(page) {
   return { problems, result: { fades, buses } }
 }
 
-const AUDIO_CHECK = { level: STEP_LEVELS.audio[0], maxNodes: 150, burst: [64, 32] }
+const AUDIO_CHECK = { level: STEP_LEVELS.audio[0], next: 'level2', maxNodes: 150, burst: [64, 32] }
 
 /**
  * The score engine (#214, the only engine since #416): a real click unlocks audio and starts the title score; level1 must crossfade from it, keep its
  * long-lived node count flat (≤ maxNodes) while it plays, duck with game time frozen, follow the combo tier with its
  * intensity layers (#321: up to 2 at 3×, 3 at 5×, held through a pause, back down to 0 a layer at a time), hold its
  * song position while paused and pick it up again, sound its Resume Ready / GO through the pause (#246), then crossfade to
- * the results score, and from there to the title's on level select without opening a level score (#236); nothing
+ * the results score, and from there to the title's on level select without opening a level score (#236); then a Night Ride's own
+ * take, through pause, restart, day and next (#2471); nothing
  * dropped, no page errors.
  * The arcade SFX (#217): `audioBurst(64, 32)` must stay inside the voice budget (stealing, not growing), keep the SFX
  * node count flat across it, and throw or drop nothing.
@@ -5810,7 +5822,7 @@ async function audioCheck(page) {
   const track = (a) => a.scrim?.tracks.at(-1) ?? null
   const result = {
     title: false, nodes: [], position: [], sfxNodes: [], voices: null, pausedHeld: null, resumeCountdown: 0, ducked: null, layers: null, results: null,
-    levelsStray: 0, dropped: 0,
+    levelsStray: 0, nights: [], dropped: 0,
   }
 
   // The hook installs before React mounts (main.tsx), so the page can be ready before the title's pointerdown listener is:
@@ -5937,6 +5949,31 @@ async function audioCheck(page) {
   if (stray.length || busNames(a).includes('level')) problems.push('leaving the results for level select opened a level score')
   if (a.scrim?.current !== 'title') problems.push(`level select did not bring the title score back (current "${a.scrim?.current}")`)
 
+  // The Night Ride's own take (#2471): through a pause and a restart, then the same level by day, by night again, and the next level.
+  const { level, next } = AUDIO_CHECK
+  const night = `${level}.night`
+  const plays = async (score, when) => {
+    const x = await until((x) => x.scrim?.current === score && track(x)?.score === score && x.scrim.tracks.length === 1)
+    if (x.scrim?.current !== score || track(x)?.score !== score || x.scrim.tracks.length !== 1)
+      problems.push(`${when}: "${x.scrim?.current}" plays (${x.scrim?.tracks.map((t) => t.score).join(', ')}), want "${score}" alone`)
+    else result.nights.push(score)
+  }
+  const start = (id, variant) => page.evaluate(([id, seed, variant]) => window.__SC_TEST__.startLevel(id, seed, variant), [id, SEED, variant])
+  await start(level, 'night')
+  await plays(night, 'a Night Ride')
+  await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
+  if (!track(await until((x) => track(x)?.paused, 10000))?.paused) problems.push('pausing a Night Ride did not hold its score')
+  await page.evaluate(() => window.__SC_TEST__.restartLevel())
+  await plays(night, 'a Night Ride restarted from its pause')
+  if (track(await until((x) => !track(x)?.paused, 10000))?.paused) problems.push('a restarted Night Ride left its score paused')
+  await start(level, 'day')
+  await plays(level, 'the same level by day after its Night Ride')
+  await start(level, 'night')
+  await plays(night, 'the Night Ride after the day')
+  await start(next, 'day')
+  await plays(next, 'the next level after a Night Ride')
+
+  a = await audio()
   result.dropped = a.dropped
   if (a.dropped) problems.push(`${a.dropped} sound(s) dropped by an audio error (${a.lastDrop?.split('\n')[0]})`)
   return { problems, result }
