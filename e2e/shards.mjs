@@ -5,7 +5,7 @@
 
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
-export const UI_STEPS = ['title', 'firstVisit', 'landing', 'levelSelect', 'daily', 'bossRush', 'grandTour', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
+export const UI_STEPS = ['title', 'firstVisit', 'landing', 'levelSelect', 'ending', 'daily', 'bossRush', 'grandTour', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
 /** On the run's first level; `frenzy` happens inside its ride and `seed` compares against that ride's spawns. */
 export const FIRST_LEVEL_STEPS = ['frenzy', 'seed', 'quality', 'pause', 'countdown', 'speed', 'chunkRetry', 'loadStall']
 /** `tour`, `shot`, `results`, `share` and `falls` check the ride's own page (`tour` before the ride, the others after its combat). */
@@ -91,7 +91,7 @@ export const NIGHTLY_PARTS = {
  * The first visits (#2236) ride level 1 whatever the shard: `ui` and `mobile` had no room for a minute more.
  */
 export const SHARDS = {
-  ui: { steps: ['title', 'landing'] },
+  ui: { steps: ['title', 'landing', 'ending'] },
   menus: { steps: ['levelSelect', 'settings'] },
   level1: { levels: ['level1'], steps: ['firstVisit', 'ride', 'shot', 'results'] },
   'level1-steps': { levels: ['level1'], steps: ['quality', 'speed', 'chunkRetry'] },

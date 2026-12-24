@@ -95,7 +95,8 @@ function hillGeometry(): THREE.BufferGeometry {
   return g
 }
 
-export default function TitleHorizon() {
+/** `sky` false leaves the sky to the ending's night (`EndingNight`, #2464). */
+export default function TitleHorizon({ sky }: { sky: boolean }) {
   const dpr = useThree((s) => s.viewport.dpr)
   const assets = useMemo(() => {
     const { rides, skyline } = buildTitleHorizon()
@@ -135,7 +136,7 @@ export default function TitleHorizon() {
 
   return (
     <>
-      <mesh name="title-sky" geometry={assets.sky} material={assets.skyMat} />
+      {sky && <mesh name="title-sky" geometry={assets.sky} material={assets.skyMat} />}
       <mesh name="title-hills" geometry={assets.hills} material={assets.hillMat} />
       <mesh name="title-rides-far" geometry={assets.rides} material={assets.silhouetteMat} />
       <mesh name="title-skyline" geometry={assets.skyline} material={assets.silhouetteMat} />
