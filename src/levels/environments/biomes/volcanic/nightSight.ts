@@ -8,7 +8,7 @@ export const nightSight: NightSight = {
   seconds: 3,
   visits: [
     { from: 6, at: 10.6, side: 0, up: 40 },
-    { from: 29, at: 33, side: 0, up: 40 },
+    { from: 29.2, at: 33.1, side: 0, up: 75 },
   ],
   radius: 50,
   build: () =>
