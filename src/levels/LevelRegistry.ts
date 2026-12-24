@@ -296,6 +296,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level2',
     name: 'Desert',
     description: 'Sand full of scorpions',
+    nightDescription: 'Hit a falling star, if you can',
     order: 2,
     biome: 'desert',
     maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780, + tricks = 4340
@@ -357,6 +358,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level3',
     name: 'Ocean',
     description: 'The Kraken wants you',
+    nightDescription: 'Something bright swims under the rails',
     order: 3,
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4128 + the Kraken's 5 sucker pads and

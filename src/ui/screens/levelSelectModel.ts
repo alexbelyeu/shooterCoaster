@@ -11,6 +11,7 @@ export interface LevelSelectSource {
   id: string
   name: string
   description: string
+  nightDescription?: string
   biome: BiomeType
   nextLevel: string | null
 }
@@ -30,6 +31,8 @@ export interface LevelCard {
   unlockedBy: string | null
   /** Offers the Night Ride toggle (#829): the level has all its stars and its biome a night preset. */
   nightRide: boolean
+  /** What its board says with that toggle on (`LevelConfig.nightDescription`); without one, its `description`. */
+  nightDescription?: string
   /** The level's three medals (#879) and which it has won; none while it is locked. */
   medals: { id: string; name: string; line: string; earned: boolean }[]
 }
@@ -73,6 +76,7 @@ export function buildLevelCards(
       id: level.id,
       name: level.name,
       description: level.description,
+      nightDescription: level.nightDescription,
       biome: level.biome,
       unlocked,
       stars,

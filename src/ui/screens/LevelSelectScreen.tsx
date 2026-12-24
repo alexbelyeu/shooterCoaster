@@ -268,6 +268,7 @@ function LevelWall() {
       <div className="level-grid" role="group" aria-label="Levels" onKeyDown={onGridKeyDown}>
         {cards.map((card, i) => {
           const night = card.nightRide && nightPicks.has(card.id)
+          const description = (night && card.nightDescription) || card.description
           const opens = card.unlockedBy ? `Opens with a star on ${card.unlockedBy}` : 'Not open yet'
           const classes = ['level-card']
           if (!card.unlocked) classes.push('locked')
@@ -288,7 +289,7 @@ function LevelWall() {
               aria-disabled={!card.unlocked}
               aria-label={
                 card.unlocked
-                  ? `${card.name}${night ? ', Night Ride' : ''}. ${card.description}. ${card.stars} of ${STARS_PER_LEVEL} stars${card.bestScore > 0 ? `, best ${card.bestScore}${card.bestInitials ? ` by ${card.bestInitials}` : ''}` : ''}, ${medalsLine(card.medals)}`
+                  ? `${card.name}${night ? ', Night Ride' : ''}. ${description}. ${card.stars} of ${STARS_PER_LEVEL} stars${card.bestScore > 0 ? `, best ${card.bestScore}${card.bestInitials ? ` by ${card.bestInitials}` : ''}` : ''}, ${medalsLine(card.medals)}`
                   : `${card.name}. ${card.description}. ${opens}`
               }
               onFocus={() => setFocusIndex(i)}
@@ -304,7 +305,7 @@ function LevelWall() {
                 />
                 <span className="level-plate">{card.name}</span>
                 <span className="level-card-body">
-                  <span className="level-card-desc">{card.description}</span>
+                  <span className="level-card-desc">{description}</span>
                   {card.unlocked ? (
                     <span className="level-card-meta">
                       <FairStars earned={card.stars} label={`${card.stars} of ${STARS_PER_LEVEL} stars`} />
