@@ -2,20 +2,19 @@ import { GUARDIAN_BODY } from './bossBodies'
 import { clamp01, inWindow, smooth, windowAmount, windowCycle, type ExposureWindow } from './bossCycle.hot'
 
 // The Temple Guardian's motion (level 8, #1180), pure: it tears out of the ground, leans over the track, slams its fists
-// with its glyphs shut and hurls the rubble they knock loose, then crumbles.
+// with its glyphs shut, hurls the rubble they knock loose and wades across the rails from side to side, then crumbles.
 
 /**
- * Its model's scale in the world: 1.4 km to 2.1 km ahead of the rider through the fight (`GUARDIAN_SITE`), it is built
- * ~830 tall and stands ~790, its head under the HUD to the run's end; its weak points' radii are sized for it (`bossSpecs.ts`).
+ * Its model's scale in the world: it is built ~830 tall and stands ~790; its weak points' radii are sized for it (`bossSpecs.ts`).
  */
 export const GUARDIAN_SCALE = 0.95
 
 export const GUARDIAN_RISE = {
   /** More than its ~790 height in the world: it tears out of the ground from below, and sinks as deep to change place. */
   depth: 850,
-  riseS: 2,
+  riseS: 1.05,
   /** Its glyphs open once this share of the rise is done (its chest clear of the ground). */
-  openAt: 0.6,
+  openAt: 0.7,
   /** The judder of stone grinding up through stone. */
   shudder: 10,
 } as const
@@ -24,11 +23,13 @@ export const GUARDIAN_RISE = {
  * The slam cycle: every `period` s from `first` it raises its fists (`raiseS`), smashes them down (`impactS`) and recovers
  * (`openS`, the window's length): its glyphs shut for the whole slam (#1059), open the rest of the cycle.
  */
-export const GUARDIAN_SLAM: ExposureWindow & { raiseS: number; impactS: number } = {
+export const GUARDIAN_SLAM: ExposureWindow & { tearS: readonly number[]; raiseS: number; impactS: number } = {
   first: 3.6,
   period: 4.5,
   openS: 1.0,
   rampS: 0.2,
+  /** Each fist tears a block loose as it goes up. */
+  tearS: [0.15, 0.6],
   raiseS: 0.7,
   impactS: 0.85,
 }
@@ -78,7 +79,6 @@ export const GUARDIAN_THROAT_DEFEAT = {
 
 /** World units. */
 export function throatRecoil(sinceDefeat: number): number {
-  if (sinceDefeat < 0) return 0
   return GUARDIAN_THROAT_DEFEAT.recoil * smooth(clamp01(sinceDefeat / GUARDIAN_THROAT_DEFEAT.recoilS))
 }
 
@@ -124,11 +124,10 @@ export function slamRaise(age: number): number {
   return -0.2 * (1 - smooth((u - impactS) / (openS - impactS)))
 }
 
-/** Whether a slam's impact fell between `prev` and `now`: the jolt, the dust and the rubble. */
-export function slamImpactBetween(prev: number, now: number): boolean {
+/** Whether `at` s into a slam fell between `prev` and `now` (its clock). */
+export function slamMomentBetween(prev: number, now: number, at: number): boolean {
   const a = windowCycle(GUARDIAN_SLAM, prev)
   const b = windowCycle(GUARDIAN_SLAM, now)
-  const at = GUARDIAN_SLAM.impactS
   return b < a ? b >= at : a < at && b >= at
 }
 
@@ -156,49 +155,69 @@ export function jawAngle(age: number): number {
 
 /** Sinking into the ground on defeat. */
 export function crumbleSink(sinceDefeat: number): number {
-  if (sinceDefeat < 0) return 0
   return -GUARDIAN_DEFEAT.sinkDepth * smooth(clamp01((sinceDefeat - GUARDIAN_DEFEAT.breakS) / GUARDIAN_DEFEAT.sinkS))
 }
 
 /** Tipping forward as it crumbles. */
 export function crumbleTilt(sinceDefeat: number): number {
-  if (sinceDefeat < 0) return 0
   return GUARDIAN_DEFEAT.tilt * smooth(clamp01(sinceDefeat / GUARDIAN_DEFEAT.sinkS))
 }
 
 /**
- * It comes for the rider (#2289): its chest broken, it wades under the ground and tears up again at half the distance
- * (`GUARDIAN_NEAR`) for its eyes. Swallowed (#1419): once they break it sinks where it stands and tears up head
- * first across the rails (`guardianThroat.ts`), its jaw dropped and its throat open, its heart open in the back of it.
- * Unbroken when the car is about to reach it, it sinks away and rears up at its site for the last of the fight.
+ * It fights across the valley (#2507): out of the ground on the left of the rails, over them to the right once its chest breaks,
+ * back and nearer once an eye does, each at the latest after a slam there (`GUARDIAN_STANCES`), so the picture turns over for a
+ * slow player too. Swallowed (#1419): its eyes broken, it lunges head first across the rails (`guardianThroat.ts`), its jaw
+ * dropped and its throat open, its heart in the back of it. Unbroken when the car is about to reach it, it sinks away and rears
+ * up at its site for the last of the fight.
  */
-export type GuardianStance = 'stand' | 'wade' | 'near' | 'dive' | 'lowered' | 'rear' | 'reared'
-export type GuardianPlace = 'site' | 'near' | 'throat'
+export type GuardianStance = 'left' | 'wade' | 'right' | 'return' | 'near' | 'dive' | 'lowered' | 'rear' | 'reared'
+export type GuardianBank = 'left' | 'right' | 'near'
+export type GuardianPlace = GuardianBank | 'site' | 'throat'
 
-/** Where a stance stands, once `stanceSwapped`. */
-export function stancePlace(stance: GuardianStance): GuardianPlace {
-  if (stance === 'wade' || stance === 'near') return 'near'
-  return stance === 'dive' || stance === 'lowered' ? 'throat' : 'site'
+/** Its wade over the rails from bank to bank: `strides` footfalls in `seconds`, its glyphs open all the way. */
+export const GUARDIAN_WADE = {
+  seconds: 1.4,
+  strides: 2,
+  /** World units it heaves up in a stride, and radians it rolls and swings its arms. */
+  heave: 45,
+  roll: 0.09,
+  swing: 0.6,
+  /** It gives ground to a car this near, its glyphs still in the frame. */
+  keepAway: 560,
+  /** Its slam clock starts this far on where it wades to, so it slams soon after it gets there. */
+  slamLead: 2,
+} as const
+
+/** The time its slams run on (`GUARDIAN_SLAM`), `since` s into a stance. */
+export function slamClock(stance: GuardianStance, since: number): number {
+  return stance === 'right' || stance === 'near' ? since + GUARDIAN_WADE.slamLead : since
+}
+
+/** Whether a stride of a wade landed between `prev` and `now` (s into it). */
+export function footfallBetween(prev: number, now: number): boolean {
+  const { seconds, strides } = GUARDIAN_WADE
+  return Math.floor((now / seconds) * strides) > Math.floor((prev / seconds) * strides)
 }
 
 export const GUARDIAN_DIVE = {
+  /** Its lunge onto the rails. */
+  lungeS: 0.9,
+  /** World units its head heaves up in the lunge before it crashes down. */
+  heave: 90,
+  /** A miss: it sinks away in `sinkS` and tears up at its site in `riseS`. */
   sinkS: 0.6,
   riseS: 0.9,
   /**
-   * Its eyes broken with the car nearer its heart than this (arc), too late to lie down in front of it (the dive done short
-   * of its lips at the finale's 51 a second), it fights on standing at its site, its heart on its brow. Its chest broken
-   * this late, it never wades in.
+   * With the car nearer its heart than this (arc), too late to lie down in front of it (the lunge done short of its lips at the
+   * finale's 51 a second) and too near to keep its eyes in the frame, it backs off to its site, its heart on its brow.
    */
-  lateAhead: 260,
-  /** Its eyes unbroken with the car this far short of its heart, it backs off to its site: nearer, they'd leave the frame. */
-  nearAhead: 190,
-  /** Unbroken with the car this far short of its heart, it sinks away and rears up at its site (a miss). */
+  lateAhead: 210,
+  /** Its heart unbroken with the car this far short of it, it sinks away and rears up at its site (a miss). */
   rearAhead: 30,
   /** Its jaw while its head is down: dropped and swung open, clear under the throat's floor. */
   jawDrop: 60,
   jawOpen: 0.3,
 } as const
-
 
 /** True while its heart sits on its brow: reared, or rearing with its head no longer down across the rails. */
 export function heartOnBrow(stance: GuardianStance, down: boolean): boolean {
@@ -219,44 +238,42 @@ export function heartRadius(stance: GuardianStance, down: boolean): number {
   return heartOnBrow(stance, down) ? GUARDIAN_HEART_RADIUS.brow : GUARDIAN_HEART_RADIUS.throat
 }
 
-/** Its stance after this frame: `since` s in `stance`, the fight's `phase`, the car at arc `rideS` against its throat's. */
-export function nextStance(stance: GuardianStance, since: number, phase: number, rideS: number, mouthS: number, heartS: number): GuardianStance {
-  const { sinkS, riseS, lateAhead, nearAhead, rearAhead } = GUARDIAN_DIVE
-  const done = since >= sinkS + riseS
-  const late = rideS >= heartS - lateAhead
-  switch (stance) {
-    case 'stand':
-      if (late) return phase >= 2 ? 'reared' : 'stand'
-      return phase >= 1 ? 'wade' : 'stand'
-    case 'wade':
-      return done ? 'near' : 'wade'
-    case 'near':
-      if (phase >= 2) return late ? 'rear' : 'dive'
-      return rideS >= heartS - nearAhead ? 'rear' : 'near'
-    case 'dive':
-      return done ? 'lowered' : 'dive'
-    case 'lowered':
-      return rideS >= heartS - rearAhead ? 'rear' : 'lowered'
-    case 'rear':
-      return done ? 'reared' : 'rear'
-    default:
-      return stance
+/**
+ * Each stance: where it stands or is on its way to, and the stance after it `afterS` s on, or as soon as `broken` of its glyphs
+ * are. It holds a bank just past its slam there (`slamClock`) at the most.
+ */
+export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; next?: GuardianStance; afterS?: number; broken?: number }> = {
+  left: { place: 'left', next: 'wade', afterS: 4.7, broken: 2 },
+  wade: { place: 'right', next: 'right', afterS: GUARDIAN_WADE.seconds },
+  right: { place: 'right', next: 'return', afterS: 2.7, broken: 3 },
+  return: { place: 'near', next: 'near', afterS: GUARDIAN_WADE.seconds },
+  near: { place: 'near' },
+  dive: { place: 'throat', next: 'lowered', afterS: GUARDIAN_DIVE.lungeS },
+  lowered: { place: 'throat' },
+  rear: { place: 'site', next: 'reared', afterS: GUARDIAN_DIVE.sinkS + GUARDIAN_DIVE.riseS },
+  reared: { place: 'site' },
+}
+
+/** Its stance after this frame: `since` s in `stance`, `broken` of its glyphs gone, the car at arc `rideS` against its throat's heart. */
+export function nextStance(stance: GuardianStance, since: number, broken: number, rideS: number, heartS: number): GuardianStance {
+  const { place, next = stance, afterS = Infinity, broken: enough = Infinity } = GUARDIAN_STANCES[stance]
+  const ahead = heartS - rideS
+  if (stance === 'lowered') return ahead <= GUARDIAN_DIVE.rearAhead ? 'rear' : stance
+  if (place !== 'throat' && place !== 'site') {
+    if (ahead <= GUARDIAN_DIVE.lateAhead) return 'rear'
+    if (broken >= HEART_AT) return 'dive'
   }
+  return since >= afterS || broken >= enough ? next : stance
 }
 
-/** Whether it is changing place: sinking, then tearing up. */
-export function stanceMoving(stance: GuardianStance): boolean {
-  return stance === 'wade' || stance === 'dive' || stance === 'rear'
+/** Whether it has sunk out of sight on a miss and comes up at (or stands at) its site. */
+export function rearSwapped(stance: GuardianStance, since: number): boolean {
+  return stance === 'reared' || (stance === 'rear' && since >= GUARDIAN_DIVE.sinkS)
 }
 
-/** Whether it has sunk out of sight and comes up in (or stands at) its stance's place. */
-export function stanceSwapped(stance: GuardianStance, since: number): boolean {
-  return !stanceMoving(stance) || since >= GUARDIAN_DIVE.sinkS
-}
-
-/** Its height through a wade, a dive or a rear: sinking where it was, then tearing up, juddering, where it goes. */
-export function stanceOffset(stance: GuardianStance, since: number): number {
-  if (!stanceMoving(stance)) return 0
+/** Its height through a rear: sinking where it was, then tearing up, juddering, at its site. */
+export function rearOffset(stance: GuardianStance, since: number): number {
+  if (stance !== 'rear') return 0
   const { sinkS, riseS } = GUARDIAN_DIVE
   if (since < sinkS) return -GUARDIAN_RISE.depth * smooth(since / sinkS)
   return tearUp(clamp01((since - sinkS) / riseS), since)
