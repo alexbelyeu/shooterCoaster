@@ -63,7 +63,7 @@ function splitTemplate(code, start) {
 /**
  * Drops the spaces a GLSL statement doesn't need: runs of spaces become one, and none is left beside
  * `= , ; ( ) { } * / < > ? : && ||` (`float d = max( a, b ) * 2.0;` → `float d=max(a,b)*2.0;`). A binary `+` / `-` loses
- * its spaces only between two operands that aren't `+` / `-`, so `a - -b` never becomes a `--`. Preprocessor lines and lines touching a `${…}` aren't passed here: a space
+ * its spaces only between two operands that aren't `+` / `-`, so `a - -b` never becomes a `--`. Preprocessor lines and what follows a `${…}` on its line aren't passed here: a space
  * there can carry meaning (`#define F (x)` is not `#define F(x)`).
  * @param {string} line
  * @returns {string}
@@ -95,7 +95,10 @@ function minifyPart(text, afterExpr, beforeExpr) {
     let line = raw.replace(/\/\/.*$/, '')
     if (!(k === 0 && afterExpr)) line = line.trimStart()
     if (!(k === last && beforeExpr)) line = line.trimEnd()
-    if (!line.startsWith('#') && !(k === 0 && afterExpr) && !(k === last && beforeExpr)) line = tightenLine(line)
+    if (!line.startsWith('#') && !(k === 0 && afterExpr)) {
+      const edge = k === last && beforeExpr ? /\s*$/.exec(line)[0] : ''
+      line = tightenLine(line.slice(0, line.length - edge.length)) + edge
+    }
     // The first and last line border the backtick or an expression: keep them, even empty, so
     // the newline after a `${…}` stays. Only the inner lines left empty go.
     if (line !== '' || k === 0 || k === last) out.push(line)

@@ -207,6 +207,17 @@ genre.
 - **Results** — a 3–6 s jingle: rising for 2–3★ (`results-win`), flatter for 0–1★ (`results-lose`,
   #792), then a calm loop. Shared by every world for now.
 
+**After hours (#2471).** A Night Ride plays its world's own record, rearranged: the same tune, key, form, layers, boss and
+sting, slower, darker and in a longer room (`src/audio/scores/night.ts`, one rule per world). Built for levels 1, 2 and 3:
+
+- **level1, the fair after closing** — 156 → 116 and shuffled, the beat in half-time (kick on one, a rim click on three). The
+  accordion takes the organ's riff and the organ its offbeats; vibes for the xylophone; the boss's orchestra hits leave a
+  breath before the bar line.
+- **level2, the campfire** — 100 → 84. A nylon guitar picks the twang's riff and the twang strums behind it, trembling; the
+  whistle comes back off the canyon wall; the gallop slows to a walk with a rim on three; the mariachi trumpets are muted.
+- **level3, the boat with its lights down** — 76 → 68. A dark horn sings the melodica's tune, in the boss's echo throws too, and the
+  melodica answers for the horns; one skank a bar instead of two, deeper in the spring tank; the hats thin to quarters.
+
 **Layers only add (#415).** A level's `base` layer is the whole song as it renders, melody
 included; `drums`, `lead` and `frenzy` add energy on top and never take the tune away. A run opens
 on `base` alone and a lost combo falls back to it, so a melody tagged `lead` is silent for most of

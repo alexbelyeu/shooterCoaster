@@ -74,8 +74,8 @@ const BURST_TOP_COMBO = COMBO_TIERS[TOP_TIER].minCount + 1
 
 async function audioBurst(shots: number, kills: number) {
   if (!isAudioReady()) await initAudio()
-  const { currentLevel } = useGameStore.getState()
-  await sfx().prepare(currentLevel, (currentLevel ? getLevelConfig(currentLevel)?.biome : undefined) ?? 'themePark')
+  const { currentLevel, runVariant } = useGameStore.getState()
+  await sfx().prepare(currentLevel, (currentLevel ? getLevelConfig(currentLevel)?.biome : undefined) ?? 'themePark', undefined, runVariant)
   ;(await loadArcade()).resetVoiceStats()
   const s = sfx()
   const killsBefore = s.killsPlayed()

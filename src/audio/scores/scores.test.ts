@@ -5,6 +5,7 @@ import { lintLayers, lintRanges } from '@/audio/scrim/lint'
 import { SCORE_KEYS } from '@/audio/sfxDesign'
 import { SCORES, THEME_OPTIONS, loadThemes, themesFromQuery } from './index'
 import { RESULTS_CUTS } from './resultsCut'
+import { daySlot } from './scoreSlot'
 
 /** The game's scores before any theme option is fetched: the options are lazy chunks only `?theme=` loads (#1229). */
 const EAGER_IDS = Object.keys(SCORES)
@@ -25,7 +26,7 @@ describe('game scores', () => {
   })
 
   it('theme options are fetched on demand, never part of the eager scores', () => {
-    expect(EAGER_IDS.filter((id) => id.includes('.'))).toEqual([])
+    expect(EAGER_IDS.filter((id) => daySlot(id).includes('.'))).toEqual([])
     expect(THEME_OPTIONS.every((id) => SCORES[id] !== undefined)).toBe(true)
   })
 
@@ -43,8 +44,9 @@ describe('game scores', () => {
   })
 
   it('theme option names are unique across slots (`?theme=` matches by name)', () => {
-    const names = Object.keys(SCORES).filter((id) => id.includes('.')).map((id) => id.split('.')[1])
+    const names = THEME_OPTIONS.map((id) => id.split('.')[1])
     expect(new Set(names).size).toBe(names.length)
+    expect(names, 'taken: a level\'s `.night` slot').not.toContain('night')
   })
 
   it('?theme= puts each named option in its slot and ignores unknown names', () => {
@@ -125,7 +127,7 @@ loop A`)
 describe('score keys (SCORE_KEYS: the arcade SFX play in them)', () => {
   for (const [id, text] of Object.entries(SCORES)) {
     it(`${id}'s tonic is among its three most-played pitch classes, with its mode's third`, () => {
-      const key = SCORE_KEYS[id]
+      const key = SCORE_KEYS[daySlot(id)]
       expect(key).toBeDefined()
       const song = compile(text)
       const weight = new Array<number>(12).fill(0)

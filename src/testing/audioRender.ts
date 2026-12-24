@@ -10,12 +10,14 @@ import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTi
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
 import { applyCombatMix, type CombatMixTargets } from '@/audio/combatMix'
 import { getLevelConfig } from '@/levels/LevelRegistry'
+import type { RideVariant } from '@/types/game'
 import type { BiomeType } from '@/types/level'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 import { barSection, compile, type CompiledSong, type ScoreEvent, type Section } from '@/audio/scrim/score'
 import { createCore, createSynth, type Voicing } from '@/audio/scrim/synth'
 import { createRng } from '@/utils/rng'
 import { THEME_OPTIONS, loadThemes } from '@/audio/scores'
+import { scoreSlot } from '@/audio/scores/scoreSlot'
 
 /** Renders a compiled song offline, scheduling in small chunks like the live player (the original's `renderOffline`; here, not in `synth.ts`, so players never download it). */
 async function renderScoreOffline(
@@ -61,7 +63,7 @@ function loopSeams(song: CompiledSong, until: number): { seams: number[]; introS
 export type AudioRenderRequest =
   /**
     /**
-     * `track`: 'title', a level id, a results cut ('results-win' / 'results-lose') or a theme option (`<slot>.<name>`). `layers`: the score's intensity
+     * `track`: 'title', a level id, its night take (`level1.night`), a results cut ('results-win' / 'results-lose') or a theme option (`<slot>.<name>`). `layers`: the score's intensity
      * layers 0–3 held from the start, or 'ramp' (`LAYER_RAMP`: up through every layer, then a lost combo winding down).
      * `seam`: start `SEAM_LEAD_S` before the first loop seam instead of at the top.
      */
@@ -77,9 +79,9 @@ export type AudioRenderRequest =
    * a kill must still read over, the ride wind and (level 3) the Maelstrom's roar. `boss`: the boss arrives at
    * `BOSS_MIX.arriveS` and falls `BOSS_MIX.defeatBeforeEndS` before the end, as `LevelAudio` plays them (#598); the
    * section switches are the render's seams. `showstopper`: one is loaded in FRENZY and fired into `BLAST_MIX.kills` enemies (#2367).
-   * `gun`: the ring is taken as the trigger goes down, and the world's prize gun fires all through.
+   * `gun`: the ring is taken as the trigger goes down, and the world's prize gun fires all through. `night`: a Night Ride's score and cues (#2471).
    */
-  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean; showstopper?: boolean; gun?: boolean }
+  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean; showstopper?: boolean; gun?: boolean; night?: boolean }
   /**
    * Score text through the ported engine alone (`renderScoreOffline`, no game chain): parity with the original page.
    * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
@@ -126,6 +128,8 @@ const AUTOFIRE_S = WEAPONS.blaster.fireIntervalMs / 1000
 const hasDuneSlip = (level: string) => !!getLevelConfig(level)?.enemies.some((w) => w.slip)
 /** The Theme Park's tow (#1891): its sounds bake for its levels (`recipes.ts`). */
 const hasTow = (level: string) => biomeOf(level) === 'themePark'
+
+const variantOf = (mix: { night?: boolean }): RideVariant => (mix.night ? 'night' : 'day')
 
 function biomeOf(level: string): BiomeType {
   const biome = getLevelConfig(level)?.biome
@@ -418,14 +422,15 @@ function maelstromScript({ at }: OfflineRenderScope, s: SfxEngine, seconds: numb
 /** Only the beds of `engine`: what a kill must read over besides the music. */
 function bedOf(engine: SfxEngine): SfxEngine {
   return silentBut({
-    prepare: (level, biome, ambience) => engine.prepare(level, biome, ambience),
+    prepare: (level, biome, ambience, variant) => engine.prepare(level, biome, ambience, variant),
     wind: (speed) => engine.wind(speed),
     maelstrom: (open, fill, distance, pan) => engine.maelstrom(open, fill, distance, pan),
   })
 }
 
-function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false, showstopper = false, gun = false): Plan {
+function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false, showstopper = false, gun = false, variant: RideVariant = 'day'): Plan {
   const biome = biomeOf(level)
+  const score = scoreSlot(level, variant)
   const p = scrim
   const maelstrom = getLevelConfig(level)?.mechanics?.maelstrom != null
   const events: Plan['events'] = [{ t: p.SCORE_START_DELAY_S, name: `${level} music + wind${maelstrom ? ' + the Maelstrom opening' : ''}` }]
@@ -435,14 +440,14 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
   const place: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
   const bossAt: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
   const seams: number[] = []
-  const song = p.songFor(level)
+  const song = p.songFor(score)
   const barS = barSection(song)!.barDur
   /** Asks for `section` at render time `t`, as `LevelAudio` does on the boss event, and records where it lands. */
   const switchAt = ({ at }: OfflineRenderScope, t: number, section: 'boss' | 'sting', cue: () => void, name: string) => {
     events.push({ t, name })
     at(t, () => {
       cue()
-      p.playSection(level, section)
+      p.playSection(score, section)
       const { tracks } = p.scrimState()
       const landsAt = tracks[tracks.length - 1]?.switchAt
       if (landsAt == null) return
@@ -478,7 +483,7 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
         },
         intensity: (n) => p.setIntensity(n),
       }
-      scrimScript(p, level, seconds)(scope)
+      scrimScript(p, score, seconds)(scope)
       // LevelAudio's frames: the combo and the slow-mo drive the music by the game's own rule, and the world's ambience plays
       // under it (in the music stem too: the kills are measured against the music and the bed, #1446).
       for (let t = FRAME_S; t < seconds; t += FRAME_S) {
@@ -487,7 +492,7 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
           sfx.ambience(true)
         })
       }
-      void s.prepare(level, biome, worldAmbience)
+      void s.prepare(level, biome, worldAmbience, variant)
       if (maelstrom) maelstromScript(scope, s, seconds, boss ? BOSS_MIX.arriveS : Infinity)
       for (let t = 0.2; t < seconds; t += 0.5) {
         // A share of top speed, around a level's median (CoasterCamera).
@@ -703,7 +708,7 @@ type GamePlanRequest = Exclude<AudioRenderRequest, { kind: 'score' | 'launch' }>
 const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, { kind: K }>) => Plan } = {
   music: (r) => musicPlan(scrim, r.track, r.seconds, r.seam, r.layers),
   sfxSheet: (r) => sfxSheetPlan(r.level, r.kills, r.tow, r.cues, r.gun),
-  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss, r.showstopper, r.gun),
+  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss, r.showstopper, r.gun, variantOf(r)),
   ride: (r) => ridePlan(r.level),
   ambience: (r) => ambiencePlan(r.level, r.seconds),
   resume: (r) => resumePlan(r.level, r.unpaused),
@@ -819,7 +824,7 @@ export async function renderAudio(req: AudioRenderRequest, seed = 1): Promise<Au
     if (req.kind !== 'music') {
       const level = req.level ?? 'level1'
       worldAmbience = await ambienceOf(level)
-      await sfx.prepare(level, biomeOf(level), worldAmbience)
+      await sfx.prepare(level, biomeOf(level), worldAmbience, req.kind === 'mix' ? variantOf(req) : undefined)
     }
     plan = (RENDERS[req.kind] as (r: GamePlanRequest) => Plan)(req)
   }

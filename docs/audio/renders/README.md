@@ -51,3 +51,6 @@ layer), `music-level10-seam`, `music-level10-base` (30 s of base alone), `music-
 options) were deleted with their options.
 
 Revisions overwrite the same names, so this folder always holds the current sound.
+
+The night takes (#2471): `music-level{1,2,3}.night` climb the layers (`--layers ramp`; by day `music-level1`, `music-level2-ramp`, `music-level3-ramp`),
+`music-level{1,2,3}.night-seam` cross the loop seam on every layer and `mix-level{1,2,3}.night-boss` (`--mix <level> --boss --night`) have the guns, the boss and the sting.

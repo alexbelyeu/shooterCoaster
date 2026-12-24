@@ -1,4 +1,5 @@
 /** Arcade SFX: baked one-shots, each a fresh buffer source on a fixed, priority-stolen voice pool (decision 2026-10-31-217). */
+import type { RideVariant } from '@/types/game'
 import type { BiomeType } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { createRng, hashString } from '@/utils/rng'
@@ -9,6 +10,7 @@ import { dropSound } from '../soundGuard'
 import { barSection, compile } from '../scrim/score'
 import { upmixPanner } from '../scrim/synth'
 import { SCORES, scoreIdFor } from '../scores'
+import { daySlot, scoreSlot } from '../scores/scoreSlot'
 import {
   ARCADE_SOUNDS, AUTO_FIRE_DB, BLAST, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
   blastImpactAt, CHAIN, RAIN, ROAR, ROAR_BIOMES, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
@@ -465,13 +467,12 @@ function disposeGraph() {
 }
 
 /** `ambience`: the level's world's drawing (#1446), from its chunk (`World.ambience`): only that world downloads it. */
-function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null, ambience?: WorldAmbienceDraw): BakeSpec {
-  const id = scoreIdFor(scoreId)
+function bakeSpec(id: string, levelBiome: BiomeType, level: string | null, ambience?: WorldAmbienceDraw): BakeSpec {
   const song = compile(SCORES[id])
   const section = barSection(song)!
   const config = level ? getLevelConfig(level) : undefined
   return {
-    key: SCORE_KEYS[id],
+    key: SCORE_KEYS[daySlot(id)],
     beats: section.beats,
     beatS: section.barDur / section.beats,
     biome: levelBiome,
@@ -486,10 +487,10 @@ function bakeSpec(scoreId: string, levelBiome: BiomeType, level: string | null, 
 }
 
 /** `score:biome`, plus `:amb` for a level's bank baked with its world's ambience: a bank without it never satisfies a request for it. */
-const bankKeyOf = (level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw) =>
-  `${scoreIdOf(level)}:${levelBiome}${level && ambience ? ':amb' : ''}`
+const bankKeyOf = (id: string, levelBiome: BiomeType, level: string | null, ambience?: WorldAmbienceDraw) =>
+  `${id}:${levelBiome}${level && ambience ? ':amb' : ''}`
 
-const scoreIdOf = (level: string | null) => (level && SCORES[level] ? level : 'title')
+const scoreIdOf = (level: string | null, variant: RideVariant = 'day') => scoreIdFor(level && SCORES[level] ? scoreSlot(level, variant) : 'title')
 
 function install(key: string, spec: BakeSpec, baked: Bank) {
   bank = baked
@@ -500,8 +501,9 @@ function install(key: string, spec: BakeSpec, baked: Bank) {
 
 /** Offline renders (`npm run audio:render -- --launch`): bakes a level's bank now, to land at a scripted moment of the render. */
 export async function prebake(level: string, levelBiome: BiomeType, ambience?: WorldAmbienceDraw): Promise<() => void> {
-  const key = bankKeyOf(level, levelBiome, ambience)
-  const spec = bakeSpec(scoreIdOf(level), levelBiome, level, ambience)
+  const id = scoreIdOf(level)
+  const key = bankKeyOf(id, levelBiome, level, ambience)
+  const spec = bakeSpec(id, levelBiome, level, ambience)
   const baked = await bakeBank(spec, BAKE_RATE, hashString(key))
   return () => {
     wanted = key
@@ -510,15 +512,16 @@ export async function prebake(level: string, levelBiome: BiomeType, ambience?: W
 }
 
 /** A bake installs only if it is still the one `wanted`: a menu's and a level's prepare can overlap. */
-function prepare(level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw): Promise<void> {
-  const key = bankKeyOf(level, levelBiome, ambience)
+function prepare(level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw, variant?: RideVariant): Promise<void> {
+  const id = scoreIdOf(level, variant)
+  const key = bankKeyOf(id, levelBiome, level, ambience)
   wanted = key
   if (bank && bankKey === key) {
     if (isAudioReady()) ensureGraph()
     return Promise.resolve()
   }
   if (baking?.key === key) return baking.promise
-  const spec = bakeSpec(scoreIdOf(level), levelBiome, level, ambience)
+  const spec = bakeSpec(id, levelBiome, level, ambience)
   const promise = bakeBank(spec, isAudioReady() ? audioContext().sampleRate : BAKE_RATE, hashString(key))
     .then((baked) => {
       if (wanted === key) install(key, spec, baked)
@@ -785,13 +788,13 @@ export const arcadeSfx: SfxEngine = {
   nodeCount: () => graphNodes,
   killsPlayed: () => killsPlayed,
   voices: () => stats,
-  dispose(level) {
+  dispose(level, variant) {
     setLift(false)
     setStrain(false)
     setAmbience(false)
     bed.bossUntil = -Infinity
     // A menu may already have asked for its own sounds: leave those alone, but silence the ride wind.
-    if (level !== undefined && !wanted?.startsWith(`${scoreIdOf(level)}:`)) {
+    if (level !== undefined && !wanted?.startsWith(`${scoreIdOf(level, variant)}:`)) {
       setWind(0)
       setChain(0)
       setMaelstrom(0, 0, 0, 0)
