@@ -285,6 +285,9 @@ export const houseRule = (mode: RunMode) => ('rule' in mode ? mode.rule : undefi
 /** The rule called on a campaign ride: such a run keeps a best of its own and touches nothing else of the campaign's. */
 export const calledRule = (mode: RunMode) => (mode.mode === 'campaign' ? mode.rule : undefined)
 
+/** Whether a run is a step in the campaign: its stars, medals, ghost and boards count. */
+export const countsForCampaign = (mode: RunMode) => mode.mode === 'campaign' && !mode.rule
+
 /** A best under a called rule: its key in `savedRuleScores`. */
 export const ruleKey = (levelId: string, rule: DailyRule) => `${levelId}:${rule.id}`
 
@@ -348,7 +351,7 @@ export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDa
 
 /** What the current run did that medals read (#879); null on a daily or under a called rule, neither a step in the campaign. */
 export function medalRun(s: GameState): MedalRun | null {
-  if (s.runMode.mode !== 'campaign' || s.runMode.rule) return null
+  if (!countsForCampaign(s.runMode)) return null
   return {
     shotsFired: s.shotsFired,
     hits: s.hits,
@@ -621,8 +624,8 @@ export const useGameStore = create<GameState>()(
         const { runMode, savedRuleScores, saveDailyScore, saveScore } = get()
         const rule = calledRule(runMode)
         if (rule) {
-          const level = ruleKey(entry.level, rule)
-          if (entry.score > (savedRuleScores[level]?.score ?? -1)) set({ savedRuleScores: { ...savedRuleScores, [level]: { ...entry, level } } })
+          const key = ruleKey(entry.level, rule)
+          if (entry.score > (savedRuleScores[key]?.score ?? -1)) set({ savedRuleScores: { ...savedRuleScores, [key]: entry } })
         } else if (runMode.mode === 'daily') saveDailyScore(entry, runMode.dateKey)
         else if (runMode.mode === 'campaign') saveScore(entry)
       },
