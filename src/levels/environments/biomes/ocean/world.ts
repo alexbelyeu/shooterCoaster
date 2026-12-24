@@ -11,6 +11,7 @@ import { OCEAN_ENEMY_WARMUP } from '@/entities/enemies/oceanEnemyAssets'
 import { KRAKEN_WARMUP } from '@/entities/bosses/krakenAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { nightSight } from './nightSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/ocean'
 
@@ -18,6 +19,7 @@ import { showstopper } from '@/effects/worldDeathStyles/ocean'
 export const world: World = {
   showstopper,
   gun,
+  nightSight,
   biome: ocean,
   enemies: { shark: Shark, jellyfish: Jellyfish, flyingFish: FlyingFish },
   bosses: { kraken: Kraken },
