@@ -1,0 +1,138 @@
+{
+  "name": "music-level3.night-seam",
+  "kind": "music",
+  "request": {
+    "kind": "music",
+    "track": "level3.night",
+    "layers": 3,
+    "seam": true
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "level3.night score from 106.47 s"
+    },
+    {
+      "t": 0.15,
+      "name": "intensity 3"
+    }
+  ],
+  "seams": [
+    10.150000000000006
+  ],
+  "bar": {
+    "startS": 3.091176470588195,
+    "barS": 3.5294117647058822
+  },
+  "metrics": {
+    "seconds": 30,
+    "integrated": -17,
+    "shortTermMax": -16.5,
+    "lra": 0.4,
+    "truePeak": -10.3,
+    "clipped": 0,
+    "silence": 1.4,
+    "correlation": 0.992,
+    "below30Db": -39.6,
+    "bands": {
+      "sub": {
+        "pct": 13.4,
+        "db": -8.7
+      },
+      "low": {
+        "pct": 58.5,
+        "db": -2.3
+      },
+      "mid": {
+        "pct": 26.6,
+        "db": -5.7
+      },
+      "presence": {
+        "pct": 1.4,
+        "db": -18.5
+      },
+      "air": {
+        "pct": 0,
+        "db": -35.5
+      },
+      "below30": {
+        "pct": 0,
+        "db": -39.6
+      }
+    },
+    "seamJumps": [
+      {
+        "at": 10.15,
+        "db": 0.19,
+        "vsBars": -0.09
+      }
+    ],
+    "seamJumpMax": -0.09
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -17,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "pass"
+    },
+    {
+      "label": "Short-term max",
+      "value": -16.5,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -10.3,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -39.6,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.992,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loop-seam jump vs bar lines",
+      "value": -0.09,
+      "unit": "dB",
+      "max": 1,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 0.4,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 1.4,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

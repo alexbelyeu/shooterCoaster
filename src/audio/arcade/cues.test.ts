@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { BIOME_TYPES, type BiomeType } from '@/types/level'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { SCORES } from '../scores'
+import { scoreSlot } from '../scores/scoreSlot'
 import { barSection, compile } from '../scrim/score'
 import { SCORE_KEYS } from '../sfxDesign'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS, type SynthCore } from '../scrim/synth'
@@ -26,13 +27,17 @@ vi.mock('../scrim/synth', async (original) => {
 /** Each world's bake as its first level's sees it (`engine.ts` `bakeSpec`): that score's `SCORE_KEYS` key and its `barSection` bar. */
 Object.assign(SCORES, ...Object.values(import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })))
 const SPECS = new Map<BiomeType, BakeSpec>()
+/** The same for each world with a night take (#2471): its cues play in that score's slower time. */
+const NIGHT_SPECS = new Map<BiomeType, BakeSpec>()
 for (const { id, biome } of getAllLevels()) {
-  if (SPECS.has(biome)) continue
-  const bar = barSection(compile(SCORES[id]))!
-  SPECS.set(biome, {
-    key: SCORE_KEYS[id], beatS: bar.barDur / bar.beats, beats: bar.beats, biome,
-    boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false, duneSlip: false,
-  })
+  for (const [specs, slot] of [[SPECS, id], [NIGHT_SPECS, scoreSlot(id, 'night')]] as const) {
+    if (specs.has(biome) || !SCORES[slot]) continue
+    const bar = barSection(compile(SCORES[slot]))!
+    specs.set(biome, {
+      key: SCORE_KEYS[id], beatS: bar.barDur / bar.beats, beats: bar.beats, biome,
+      boss: true, fireworks: false, barker: false, ambience: null, shelfBreak: false, overflow: false, duneSlip: false,
+    })
+  }
 }
 const spec = (biome: BiomeType) => SPECS.get(biome)!
 
@@ -59,13 +64,13 @@ const LAST_START_S: Record<CueId, (b: BakeSpec) => number> = {
   star: () => 1,
 }
 
-function strike(biome: BiomeType, cue: CueId): Struck[] {
+function strike(biome: BiomeType, cue: CueId, b = spec(biome)): Struck[] {
   struck.length = 0
   const set = SETS.get(biome)!
   const S = {} as SynthCore
   const out = {} as AudioNode
-  if (cue === 'star') for (const [i, deg] of [2, 4, 7].entries()) set.star(S, out, 0, spec(biome), deg, i)
-  else set[cue](S, out, 0, spec(biome))
+  if (cue === 'star') for (const [i, deg] of [2, 4, 7].entries()) set.star(S, out, 0, b, deg, i)
+  else set[cue](S, out, 0, b)
   return struck.slice()
 }
 
@@ -91,10 +96,10 @@ describe('world cue sets (#1447)', () => {
   })
 
   it('fits every note inside its bake, and the lift inside one bar of its loop', () => {
-    for (const biome of BIOME_TYPES) {
-      const b = spec(biome)
+    expect(NIGHT_SPECS.size).toBeGreaterThan(0)
+    for (const [biome, b] of [...SPECS, ...NIGHT_SPECS]) {
       for (const cue of CUES) {
-        const last = Math.max(...strike(biome, cue).map((n) => n.t))
+        const last = Math.max(...strike(biome, cue, b).map((n) => n.t))
         expect(last, `${biome} ${cue}`).toBeGreaterThanOrEqual(0)
         expect(last, `${biome} ${cue}`).toBeLessThan(LAST_START_S[cue](b) + 1e-9)
       }
