@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { applyHit, createBossState, currentPhase, exposedWeakPoints, hpFraction, setRetracted } from './bossModel'
 import { MAGMA_TITAN } from './bossSpecs'
-import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
-import type { PerchInput } from './scorpionMotion.hot'
-import { inWindow } from './bossCycle.hot'
+import { inWindow, windowAmount } from './bossCycle.hot'
+import { TITAN_BODY } from './bossBodies'
+import { rideDepth } from './titanSurge.hot'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { buildArcTable } from '@/track/arcLength'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { getTrackDimensions } from '@/track/trackDimensions'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { OVERFLOW } from '@/levels/environments/biomes/volcanic/overflow'
+import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import {
-  RIVER_SPOT, TITAN_BEAT, TITAN_DEFEAT, TITAN_OPEN_GLOW, TITAN_RISE, crackGlow, defeatHeat, defeatSink, openPulse, pickRiverSpot,
+  TITAN_BEAT, TITAN_DEFEAT, TITAN_OPEN_GLOW, TITAN_PERCH, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, titanShut, wadeStep,
 } from './titanMotion.hot'
 
@@ -117,49 +124,57 @@ describe('crack glow', () => {
 })
 
 describe('rise, sink and wade', () => {
-  it('climbs out of the lava to waist-deep, and sinks after its break', () => {
-    expect(riseOffset(0)).toBe(-TITAN_RISE.depth - TITAN_RISE.wadeDepth)
-    expect(riseOffset(TITAN_RISE.riseS)).toBe(-TITAN_RISE.wadeDepth)
-    expect(riseOffset(TITAN_RISE.resurfaceS, TITAN_RISE.resurfaceS)).toBe(-TITAN_RISE.wadeDepth)
+  it('climbs out of the lava to its wading depth, and sinks after its break', () => {
+    expect(riseOffset(0)).toBe(-TITAN_RISE.depth)
+    expect(riseOffset(TITAN_RISE.riseS)).toBeCloseTo(0)
+    expect(riseOffset(TITAN_RISE.resurfaceS, TITAN_RISE.resurfaceS)).toBeCloseTo(0)
     expect(TITAN_RISE.resurfaceS).toBeLessThan(TITAN_RISE.riseS)
     expect(defeatSink(-1)).toBe(0)
     expect(defeatSink(TITAN_DEFEAT.darkS)).toBeCloseTo(0)
     expect(defeatSink(10)).toBe(-TITAN_DEFEAT.sinkDepth)
   })
 
-  it('steps at its wade speed and lands on the target', () => {
+  it('steps towards where it is bound and stops there', () => {
     const p = { x: 0, z: 0 }
-    expect(wadeStep(p, { x: 1000, z: 0 }, 0.5)).toBe(false)
-    expect(p.x).toBeGreaterThan(0)
-    expect(p.x).toBeLessThan(1000)
-    expect(wadeStep(p, { x: 1000, z: 0 }, 100)).toBe(true)
+    wadeStep(p, { x: 1000, z: 0 }, 400)
+    expect(p).toEqual({ x: 400, z: 0 })
+    wadeStep(p, { x: 1000, z: 0 }, 700)
     expect(p).toEqual({ x: 1000, z: 0 })
   })
 })
 
-describe('pickRiverSpot', () => {
-  const clearIndex: TrackIndex = { near: () => false } as unknown as TrackIndex
-  const input = (index = clearIndex): PerchInput => ({ index, avoid: [], camera: { x: 0, z: 0 }, forwardX: 0, forwardZ: -1 })
+describe('his stand behind the backwards car (#2470)', () => {
+  const level5 = shippedLevel('level5')
+  const { track } = level5
+  const curve = createTrackCurve(track)
+  const table = buildArcTable(curve)
+  const profile = rideProfile(table, rideModel(track, table), 62)
+  const drawn = createTerrainSurface(createHeightFunction('volcanic', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('volcanic'))
+  const ground = (x: number, z: number) => Math.max(OVERFLOW.high, drawn(x, z))
+  /** The rider's eye at a level second: the stretch runs due north, so the backwards car looks along +z and its right is -x. */
+  const eyeAt = (second: number) => {
+    const p = curve.getPointAt(profile[Math.round(second * 10)] / table.length)
+    return { x: p.x, y: p.y + getTrackDimensions(track).eyeHeight, z: p.z }
+  }
 
-  it('picks the river point nearest the ideal distance ahead, in view', () => {
-    const river = [
-      { x: 0, z: 500 }, // behind
-      { x: 0, z: -1200 }, // too near
-      { x: 1500, z: -1800 }, // off to the side
-      { x: 100, z: -2150 },
-      { x: 0, z: -3000 }, // too far
-      { x: 50, z: -1800 },
-    ]
-    const out = { x: 0, z: 0 }
-    expect(pickRiverSpot(out, input(), river)).toBe(true)
-    expect(out).toEqual({ x: 100, z: -2150 })
-  })
-
-  it('skips spots on the track and reports none when nothing fits', () => {
-    const river = [{ x: 0, z: -RIVER_SPOT.ideal }]
-    const blocked = { near: () => true } as unknown as TrackIndex
-    const out = { x: 7, z: 7 }
-    expect(pickRiverSpot(out, input(blocked), river)).toBe(false)
-    expect(out).toEqual({ x: 7, z: 7 })
+  it('grows from his climb to the surge, his heart never behind a hill', () => {
+    const start = eyeAt(41)
+    const [ahead, side] = TITAN_PERCH.slots[0]
+    const pos = { x: start.x - side, z: start.z + ahead }
+    let distance = ahead
+    for (let second = 41; second < 48; second += 0.1) {
+      const eye = eyeAt(second)
+      wadeStep(pos, { x: eye.x - TITAN_WADE.side, z: eye.z + TITAN_WADE.ahead }, TITAN_WADE.speed * (1 - windowAmount(TITAN_BEAT, second - level5.boss!.at)) * 0.1)
+      distance = Math.hypot(pos.x - eye.x, pos.z - eye.z)
+      // He stands to pound his chest while the car rides on: never further off than he climbed out.
+      expect(distance).toBeLessThan(ahead + 50)
+      const base = ground(pos.x, pos.z)
+      const heart = base - rideDepth(distance, eye.y - base, { depth: TITAN_RISE.wadeDepth, crownSlope: TITAN_WADE.crownSlope }) + TITAN_BODY.heart[1]
+      for (let k = 0.05; k < 0.9; k += 0.05) {
+        const sight = eye.y + (heart - eye.y) * k
+        expect(ground(eye.x + (pos.x - eye.x) * k, eye.z + (pos.z - eye.z) * k), `${second.toFixed(1)} s, ${Math.round(distance * k)} ahead`).toBeLessThan(sight)
+      }
+    }
+    expect(distance).toBeLessThan(ahead * 0.9)
   })
 })

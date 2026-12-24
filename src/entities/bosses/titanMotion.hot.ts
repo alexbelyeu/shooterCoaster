@@ -1,5 +1,5 @@
 import { clamp01, smooth, windowCycle } from './bossCycle.hot'
-import { perchClear, type PerchConfig, type PerchInput } from './scorpionMotion.hot'
+import type { PerchConfig } from './scorpionMotion.hot'
 
 /** The Magma Titan's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left; feet at y 0. */
 
@@ -17,8 +17,10 @@ export const TITAN_BEAT = {
 export const TITAN_THROWS = {
   pound: 'titan:pound',
   dive: 'titan:dive',
-  /** Seconds off a formation's entry, so an ember is there to shoot 0.5 s into the dive. */
-  diveExtra: -0.7,
+  /** The tell's lake heaving round the car (#2470): each fountain, the embers flung from the last one. */
+  heave: 'titan:heave',
+  /** Seconds off a formation's entry, so an ember is there to shoot 0.5 s into the dive or the heave. */
+  quick: -0.7,
 } as const
 
 export const TITAN_RISE = {
@@ -32,17 +34,29 @@ export const TITAN_RISE = {
    * back in the frame within a second of it going.
    */
   resurfaceS: 0.9,
-  /** Waist-deep in the lava (and on the rock once it wades out), so its vents stand in the middle half of the view (#2013). */
+  /** Waist-deep in the lava, or deeper (`TITAN_WADE.crownSlope`). */
   wadeDepth: 430,
+  /** Its spot follows the rider's look for this share of the climb, while it is all still under the lava: the turntable is turning the car to it (#2470). */
+  followShare: 0.4,
 } as const
 
-/** Wades after the rider once behind, 0.5 rad off its look (0.95 left it a third of the frame off, #2013), or held `holdS`. */
+/** The fountains of the tell (#2470): this far down the rider's look, swinging `side` either way of it, so the lake heaves all round the car as it turns. */
+export const TITAN_HEAVE = { everyS: 0.25, ahead: 650, side: 260 } as const
+
+/**
+ * Wades after the backwards car between beats, faster than it rides (#2470): he grows from his climb to the surge, where he
+ * stood still and shrank behind a hill. `ahead` and `side` (+ right) of the rider's look is where he is bound.
+ */
 export const TITAN_WADE = {
-  holdS: 8,
-  speed: 650,
+  speed: 115,
+  ahead: 1200,
+  side: -200,
+  /** Nearer the rider or further off its look than this, it dives and climbs out ahead again; no wider than the frame (0.95 rad let the turntable carry him off screen for 2 s, #937). */
+  minAhead: 900,
+  maxOffAngle: 0.65,
+  /** The steepest his crown stands over the rider's eye, as a slope: he wades deeper than that allows, so near him his crown stays under the boss bar and his vents in the middle of the view (#2013). */
+  crownSlope: 0.47,
   stride: 260,
-  minAhead: 1400,
-  maxOffAngle: 0.5,
   /** Sideways sway and bob per stride. */
   sway: 0.06,
   bob: 30,
@@ -59,29 +73,24 @@ export const TITAN_DEFEAT = {
 /** Where its break bursts on defeat, in its local frame: chest, shoulders, head. One explosion slot each. */
 export const TITAN_BREAK_POINTS: readonly (readonly [number, number, number])[] = [[0, 820, 60], [300, 1050, 0], [-300, 1050, 0], [0, 1200, 30]]
 
-/** Where it stands when no lava river is in view: `[ahead, side]` of the rider, as far and as central as `RIVER_SPOT` (#2013). */
+/**
+ * Where it climbs out, `[ahead, side]` of the rider: near enough that it fills a third of the view, and left of the rails'
+ * line, where the ground between lies under the lake and no hill hides it (#2470).
+ */
 export const TITAN_PERCH: PerchConfig = {
   slots: [
-    [2100, 250],
-    [2250, 200],
-    [2000, 400],
-    [2400, 300],
-    [1900, 250],
-    [2200, 550],
-    [2550, 250],
-    [2050, 650],
+    [1600, -200],
+    [1700, -300],
+    [1500, -350],
+    [1900, -250],
+    [2100, -250],
+    [2250, -200],
+    [2400, -300],
+    [2200, -550],
   ],
   footprint: 300,
   clearance: 50,
 }
-
-/** Rise spots on the lava rivers this far ahead of the rider, at most `maxOff` rad off its heading: mid-frame (#2013). */
-export const RIVER_SPOT = {
-  minAhead: 1700,
-  maxAhead: 2700,
-  ideal: 2100,
-  maxOff: 0.4,
-} as const
 
 /** 0 at rest … 1 fist on its chest: two pounds at the start of the window. */
 export function poundAmount(t: number): number {
@@ -145,10 +154,10 @@ export function defeatHeat(sinceDefeat: number): number {
   return f < 1 ? 2.5 * Math.sin(f * Math.PI) : 0
 }
 
-/** Below the lava at first, climbing out over `riseS` (`resurfaceS` when it climbs out again mid-fight). */
+/** How far below its wading depth: under the lava at first, climbing out over `riseS` (`resurfaceS` when it climbs out again mid-fight). */
 export function riseOffset(age: number, riseS: number = TITAN_RISE.riseS): number {
   const t = smooth(age / riseS)
-  return -TITAN_RISE.depth * (1 - t) - TITAN_RISE.wadeDepth
+  return -TITAN_RISE.depth * (1 - t)
 }
 
 export function defeatSink(sinceDefeat: number): number {
@@ -162,46 +171,17 @@ export interface Point2 {
   z: number
 }
 
-/** One step from `out` towards `to` at the wade speed; true once there. */
-export function wadeStep(out: Point2, to: Point2, dt: number): boolean {
+/** Moves `out` by `step` towards `to`, stopping there. */
+export function wadeStep(out: Point2, to: Point2, step: number): void {
   const dx = to.x - out.x
   const dz = to.z - out.z
   const d = Math.hypot(dx, dz)
-  const step = TITAN_WADE.speed * dt
-  if (d <= step) {
-    out.x = to.x
-    out.z = to.z
-    return true
-  }
-  out.x += (dx / d) * step
-  out.z += (dz / d) * step
-  return false
+  const k = d > step ? step / d : 1
+  out.x += dx * k
+  out.z += dz * k
 }
 
 /** Its stride phase in radians from the distance waded: legs swing and the body sways on it. */
 export function strideAngle(distance: number): number {
   return (distance / TITAN_WADE.stride) * Math.PI
-}
-
-/**
- * The lava river point to climb out of: ahead of the rider in its view, clear of the track and `input.avoid`, nearest the
- * ideal distance. False (and `out` unchanged) if none is.
- */
-export function pickRiverSpot(out: Point2, input: PerchInput, river: readonly Point2[], config: PerchConfig = TITAN_PERCH): boolean {
-  const { minAhead, maxAhead, ideal, maxOff } = RIVER_SPOT
-  let best = Infinity
-  for (const p of river) {
-    const dx = p.x - input.camera.x
-    const dz = p.z - input.camera.z
-    const ahead = dx * input.forwardX + dz * input.forwardZ
-    if (ahead < minAhead || ahead > maxAhead) continue
-    const side = dz * input.forwardX - dx * input.forwardZ
-    if (Math.abs(Math.atan2(side, ahead)) > maxOff) continue
-    const cost = Math.abs(ahead - ideal) + Math.abs(side)
-    if (cost >= best || !perchClear(input, p.x, p.z, config)) continue
-    best = cost
-    out.x = p.x
-    out.z = p.z
-  }
-  return best < Infinity
 }

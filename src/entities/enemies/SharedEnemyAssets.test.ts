@@ -6,7 +6,7 @@ import {
 } from './birdEnemyAssets'
 import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, JELLY_GEO } from './oceanEnemyAssets'
 import {
-  SNOWMAN_ARM_GEO, SNOWMAN_BODY_GEO, SNOWMAN_BRUTE_GEO, SNOWMAN_GEO, SNOWMAN_SCOUT_GEO,
+  SNOWMAN_ARM_GEO, SNOWMAN_BODY_GEO, SNOWMAN_BRUTE_GEO, SNOWMAN_GEO, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_SCOUT_GEO,
 } from './arcticEnemyAssets'
 import { SCORPION_GEO, SCORPION_TAIL_GEO } from './desertEnemyAssets'
 import {
@@ -66,10 +66,20 @@ describe('merged enemy parts', () => {
     expect(max.y).toBeCloseTo(52)
   })
 
-  it('reaches the snowman arm out along +x from its shoulder (the left one is it mirrored by its mesh)', () => {
+  it('reaches the snowman arm out along +x from its shoulder, and the left one out along -x', () => {
     const { min, max } = box(SNOWMAN_ARM_GEO)
     expect(min.x).toBeGreaterThan(-1)
     expect(max.x).toBeGreaterThan(15)
+    expect(box(SNOWMAN_LEFT_ARM_FLEET.geometry).min.x).toBeCloseTo(-max.x)
+  })
+
+  it("keeps the mirrored left arm's faces to the front: each winds the way its normal points", () => {
+    const { position, normal } = SNOWMAN_LEFT_ARM_FLEET.geometry.attributes
+    const at = (i: number) => new THREE.Vector3().fromBufferAttribute(position, i)
+    for (let i = 0; i < position.count; i += 3) {
+      const face = at(i + 1).sub(at(i)).cross(at(i + 2).sub(at(i)))
+      expect(face.dot(new THREE.Vector3().fromBufferAttribute(normal, i))).toBeGreaterThan(0)
+    }
   })
 
   it("keeps the scorpion and the snow family under their briefs' triangle caps (docs/art/ENEMIES.md)", () => {

@@ -1,7 +1,7 @@
 /**
  * The browser side of `core/staleBuild.ts` (#823, #888): a chunk that failed to load stays failed until the page
  * reloads, whether a deploy removed it or the network dropped it once. When one fails, fetch this page again (same
- * origin, uncached): if it still serves the game, reload on the title or level select, or as the player leaves results
+ * origin, uncached): if it still serves the game, reload on the title or level select (not over the ending), or as the player leaves results
  * (`reloadIfDue`), at most once per session.
  */
 import { claimReload, entryScriptSrc, isReloadSafe, onChunkFailure } from '@/core/staleBuild'
@@ -40,7 +40,7 @@ function check(): void {
   void servesGame().then((serves) => {
     checking = false
     due = serves
-    if (due && isReloadSafe(useGameStore.getState().phase)) reloadIfDue()
+    if (due && isReloadSafe(useGameStore.getState())) reloadIfDue()
   })
 }
 
@@ -64,6 +64,6 @@ export function installStaleReload(): void {
   // Vite's own signal for a dynamic import whose chunk or preloads failed.
   window.addEventListener('vite:preloadError', check)
   useGameStore.subscribe((next, prev) => {
-    if (due && next.phase !== prev.phase && isReloadSafe(next.phase)) reloadIfDue()
+    if (due && (next.phase !== prev.phase || next.ending !== prev.ending) && isReloadSafe(next)) reloadIfDue()
   })
 }

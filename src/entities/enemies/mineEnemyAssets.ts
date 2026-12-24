@@ -161,7 +161,9 @@ export const BAT_MAT = withBatWings(withEmissivePatch(withRim(new THREE.MeshStan
 }), { color: '#ff8a4a', intensity: 0.9, power: 2.2 }), 'bat-glow', {}, '', BAT_GLOW_APPLY))
 
 /** Every live bat in one draw call: a swarm puts 20 on screen. */
-export const BAT_FLEET = new EnemyFleet(BAT_GEO, BAT_MAT, FLEET_SIZE, true)
+export const BAT_FLEET = new EnemyFleet(BAT_GEO, BAT_MAT, FLEET_SIZE, {
+  name: 'instanceEcho', itemSize: 1, write: (echo, i, bat) => echo.setX(i, bat.userData.echo ?? 0),
+})
 
 /** The lantern's six panes and posts: a hexagon turned so a flat pane, the one with the face, is to the rider. */
 const HEX_TURN = Math.PI / 6

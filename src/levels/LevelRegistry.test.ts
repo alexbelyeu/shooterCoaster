@@ -117,7 +117,7 @@ describe('LevelRegistry', () => {
       ['level2', 'giantScorpion', 4340],
       ['level3', 'kraken', 6514],
       ['level4', 'yeti', 3960],
-      ['level5', 'magmaTitan', 4744],
+      ['level5', 'magmaTitan', 4936],
       ['level6', 'medusa', 4504],
       ['level7', 'helicopter', 4560],
       ['level8', 'templeGuardian', 4755],
@@ -171,6 +171,10 @@ describe('LevelRegistry', () => {
     const thrown = level5.enemies.filter((w) => inFight(level5, w)).map((w) => [w.type, w.releasedBy])
     const { pound, dive } = TITAN_THROWS
     expect(thrown).toEqual([['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', dive], ['infernalDrake', dive]])
+    // The lake heaving through his tell (#2470).
+    const heaved = level5.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave)
+    expect(heaved.map((w) => w.type)).toEqual(['emberWisp', 'emberWisp', 'emberWisp'])
+    for (const w of heaved) expect(w.spawnDelay).toBeGreaterThanOrEqual(level5.boss!.at - BOSS_SPECS.magmaTitan.tell.seconds)
   })
 
   it('only formation waves are drawn at a scale, and only the Medusa stare pests (#1904) and the dust hung on the look (#2416)', () => {
@@ -230,8 +234,8 @@ describe('LevelRegistry', () => {
 
   it('every level comes at 2–4 enemies a second of the waves before the finale', () => {
     for (const l of levels) {
-      // Level 8's run-up waves count with the fight they came out of (`inLull`).
-      const waves = l.boss ? l.enemies.filter((w) => !inFight(l, w) && !(l.id === 'level8' && inLull(l, w))) : l.enemies.slice(0, -1)
+      // Level 8's run-up waves count with the fight they came out of, level 5's embers with the Titan's tell that throws them (`inLull`).
+      const waves = l.boss ? l.enemies.filter((w) => !inFight(l, w) && !(['level5', 'level8'].includes(l.id) && inLull(l, w))) : l.enemies.slice(0, -1)
       const perSecond = waves.reduce((n, w) => n + w.count, 0) / pacingTimes().bossAt
       expect(perSecond, l.id).toBeGreaterThanOrEqual(2)
       expect(perSecond, l.id).toBeLessThanOrEqual(4)
@@ -478,16 +482,16 @@ describe('computeStars', () => {
   // weak player (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare,
   // the default one the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
-    level1: { weak: 1, default: 3.22 },
-    level2: { weak: 1.22, default: 3.35 },
-    level3: { weak: 0.33, default: 2.85 },
-    level4: { weak: 0.64, default: 3.2 },
-    level5: { weak: 0.87, default: 3.31 },
-    level6: { weak: 1.11, default: 3.59 },
-    level7: { weak: 0.75, default: 3.11 },
-    level8: { weak: 1.21, default: 3.48 },
-    level9: { weak: 0.83, default: 3.53 },
-    level10: { weak: 0.99, default: 3.08 },
+    level1: { weak: 0.92, default: 3.16 },
+    level2: { weak: 1.25, default: 3.4 },
+    level3: { weak: 0.34, default: 2.94 },
+    level4: { weak: 0.55, default: 3.39 },
+    level5: { weak: 0.81, default: 3.31 },
+    level6: { weak: 1.12, default: 3.47 },
+    level7: { weak: 0.72, default: 3 },
+    level8: { weak: 0.57, default: 3.5 },
+    level9: { weak: 0.76, default: 3.47 },
+    level10: { weak: 1.04, default: 3.08 },
   }
   const MARGIN = 1.1
 
@@ -576,11 +580,13 @@ describe('nextStar', () => {
 })
 
 /**
- * Few enemies at the end of the last wave's window, up to the boss's arrival: level 3's fish out of the corkscrew (#2465), level 7's stragglers (#2259, #2291), level 8's small Vs
+ * Few enemies at the end of the last wave's window, up to the boss's arrival: level 3's fish out of the corkscrew (#2465), level 5's
+ * embers from the heaving lake (#2470), level 7's stragglers (#2259, #2291), level 8's small Vs
  * round the helix (#2289, from 34 s since #2328), level 10's rings onto the geode straight (#2469) and its fleeing bats (#2290).
  */
 const LULL: Record<string, { from: number; count: number }> = {
   level3: { from: 35, count: 3 },
+  level5: { from: 37, count: 8 },
   level7: { from: 34, count: 4 },
   level8: { from: 34, count: 4 },
   level10: { from: 34, count: 5 },

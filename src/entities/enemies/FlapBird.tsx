@@ -56,7 +56,7 @@ type FlapBirdProps = EnemyProps & {
 )
 
 /**
- * A bird with the crow's wings in two draw calls, feathers and eyes (the crow, the toucan, the skua); its wings flap in the
+ * A bird with the crow's wings: painted feathers and eyes in two draw calls (the crow, the toucan), or a rigged `model` (the Blender crow, the skua) posed by `pose`; painted wings flap in the
  * feather material's vertex shader. It takes turns hovering (slow flap, body bob) and diving (fast flap, nose down),
  * banking into its sway. One the rider has gone past unshot flies back round in front of it (`flyBack`; every bird
  * flies in a formation wave, placed ahead of the rider for that stretch alone). With `flee`, one left too long once seen
@@ -76,7 +76,9 @@ export default function FlapBird(props: FlapBirdProps) {
   // The sway's share across the bird's heading (local +x): its bank follows it.
   const sway = Math.sin(moveAngle) - 0.5 * Math.cos(moveAngle)
   const flap = useMemo(() => ({ value: new THREE.Vector2() }), [])
-  const featherMat = useMemo(() => createBirdFeatherMaterial(flap), [flap])
+  // Only the painted-feather bird draws it; a rigged `model` brings its own materials.
+  const isModel = 'model' in props
+  const featherMat = useMemo(() => (isModel ? null : createBirdFeatherMaterial(flap)), [flap, isModel])
   useDispose(featherMat)
   const rigRef = useRef<THREE.Group>(null)
   const phase = useRef(flapOffset)
@@ -173,7 +175,7 @@ export default function FlapBird(props: FlapBirdProps) {
         <group ref={rigRef}>
           {'model' in props ? props.model : (
             <>
-              <mesh ref={tagFlinch} geometry={props.body} material={featherMat} />
+              <mesh ref={tagFlinch} geometry={props.body} material={featherMat ?? undefined} />
               <mesh geometry={props.eyes} material={BIRD_EYE_MAT} />
             </>
           )}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
@@ -16,6 +16,7 @@ import {
 import { inRiderSight } from './riderSight'
 import { DRONE_FLEE } from './slipAway.hot'
 import { useGameStore } from '@/store/useGameStore'
+import { useFaceRider } from './useFaceRider'
 import { useFleetSeat } from './useFleetSeat'
 import { useSlipAway } from './useSlipAway'
 
@@ -115,11 +116,7 @@ export default function HoverDrone(props: EnemyProps) {
   }, [squad, beamRef])
   const killBonus = useCallback(() => (squad?.state === 'blind' ? BLIND_BONUS : null), [squad])
 
-  useFrame(() => {
-    const model = modelRef.current
-    if (!model?.parent) return
-    model.rotation.y = Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
-  })
+  useFaceRider(modelRef)
   const meshRef = useFleetSeat(blind ? DRONE_BLIND_FLEET : DRONE_FLEET)
 
   return (

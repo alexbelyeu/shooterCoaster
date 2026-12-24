@@ -155,7 +155,12 @@ export const CROW_EYES_GEO = mergePainted([1, -1].flatMap((side) => {
 
 const CROW_WING_PARS = /* glsl */ `
 attribute float aWing;
+#ifdef USE_INSTANCING
+attribute vec2 instanceFlap;
+#define uWingFlap instanceFlap
+#else
 uniform vec2 uWingFlap;
+#endif
 `
 
 // Hand about the wrist, then the whole wing about the shoulder; flat shading
@@ -220,7 +225,7 @@ export function createBirdFeatherMaterial(flap: { value: THREE.Vector2 }): THREE
   }), CROW_RIM), flap)
 }
 
-/** Only for ShaderWarmup: the birds build their own instances. */
+/** For ShaderWarmup, the birds that build their own, and the skuas' fleet, whose instances each carry their flap (`instanceFlap`). */
 export const BIRD_FEATHER_MAT = createBirdFeatherMaterial({ value: new THREE.Vector2() })
 
 export const BIRD_EYE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })

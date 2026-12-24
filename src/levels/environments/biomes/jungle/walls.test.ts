@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { roundNumbers } from '@/levels/rideData'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
@@ -6,7 +7,7 @@ import { wallNormal, wallPoint } from '@/entities/spawning/enemyPlacement'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
 import { tierHalfWidth } from './templeGeometry'
 import { CRAWL } from '@/entities/enemies/templeSpiderMotion'
-import { onTemple } from './jungleLayout'
+import { onTemple, RUIN_BURY, RUIN_DEPTH } from './jungleLayout'
 import { JUNGLE_WALLS, RUIN_SIZE, RUINS } from './walls'
 
 const at = (wall: (typeof JUNGLE_WALLS)[number], fu: number, fv: number) => wallPoint(wall, fu * wall.width, fv * wall.height, 0, { x: 0, y: 0, z: 0 })
@@ -16,11 +17,13 @@ const TEMPLE_WALLS = JUNGLE_WALLS.filter((w) => !w.id.startsWith('ruin') && !w.i
 /** The faces the ride goes through (#1238): round and over the passage's doors. */
 const DOOR_WALLS = TEMPLE_WALLS.filter((w) => /^(east|west)-/.test(w.id))
 const RUIN_WALLS = JUNGLE_WALLS.filter((w) => w.id.startsWith('ruin'))
+/** How far `Decorations.tsx` `ruinWallsGeometry` laps a ruin's stacks past its ends, and shifts each in or out. */
+const STACK = { lap: 1, shift: 2 }
 const curve = createTrackCurve(shippedLevel('level8').track)
 
 describe("the temple's walls (#1195)", () => {
-  it('ships with level 8, with its ruins', () => {
-    expect(shippedLevel('level8').walls).toEqual(JUNGLE_WALLS.map((w) => expect.objectContaining({ id: w.id })))
+  it('ship with level 8, with its ruins (regenerate with `node scripts/gen-ride-levels.mjs level8`)', () => {
+    expect(shippedLevel('level8').walls).toEqual(roundNumbers(JUNGLE_WALLS, 4))
     expect(RUIN_WALLS).toHaveLength(RUINS.length)
   })
 
@@ -111,6 +114,19 @@ describe('the ruin walls beside the valley (#1195)', () => {
         }
       }
       expect(worst, wall.id).toBeLessThanOrEqual(RUIN_SIZE.sink + 0.5)
+    }
+  })
+
+  it('run down into the ground under their whole footprint: none floats over a hillside', () => {
+    for (const wall of (shippedLevel('level8').walls ?? []).filter((w) => w.id.startsWith('ruin'))) {
+      let drop = -Infinity
+      for (let i = 0; i <= 64; i++) {
+        for (let j = 0; j <= 8; j++) {
+          const p = wallPoint(wall, -STACK.lap + (i / 64) * (wall.width + 2 * STACK.lap), 0, STACK.shift - (j / 8) * (RUIN_DEPTH + 2 * STACK.shift), { x: 0, y: 0, z: 0 })
+          drop = Math.max(drop, wall.origin.y - ground(p.x, p.z))
+        }
+      }
+      expect(drop, wall.id).toBeLessThan(RUIN_BURY)
     }
   })
 

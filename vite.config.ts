@@ -258,8 +258,8 @@ export default defineConfig(({ mode }) => {
           manualChunks: {
             three: ['three'],
             r3f: ['@react-three/fiber', '@react-three/drei'],
-            // The modules most enemy worlds import (the paint, the hit flash, the face-the-rider hook, the fleet class and the ground burst), as one chunk: one import line a world, not five (#2396).
-            enemyKit: ['bosses/groundBurst.ts', 'enemies/enemyFleet.ts', ...['enemyPaint.ts', 'useFaceRider.ts', 'hitFlash.ts'].map((m) => `enemies/${m}`)].map((m) => path.resolve(__dirname, `src/entities/${m}`)),
+            // The modules most enemy worlds import (the paint, the hit flash, the face-the-rider hook, the fleets and the ground burst), as one chunk: one import line a world, not six (#2396).
+            enemyKit: ['bosses/groundBurst.ts', 'enemies/enemyFleet.ts', ...['enemyPaint.ts', 'useFaceRider.ts', 'useFleetSeat.tsx', 'hitFlash.ts'].map((m) => `enemies/${m}`)].map((m) => path.resolve(__dirname, `src/entities/${m}`)),
           },
         },
       },

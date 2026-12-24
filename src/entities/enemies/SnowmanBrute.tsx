@@ -1,18 +1,20 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { useSlipAway } from './useSlipAway'
 import { SNOW_SINK } from './slipAway.hot'
-import { isDown } from './enemyDown'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { gameTime } from '@/core/gameClock'
 import { inRiderSight } from './riderSight'
 import { AMMO_STAGE, BRUTE_THROW, createThrower, dropThrow, mayThrow, postThrower, startThrow, windUp } from './bruteThrow.hot'
-import { SNOWMAN_ARM_GEO, SNOWMAN_BRUTE_GEO, SNOWMAN_BRUTE_SHOULDER, SNOWMAN_MAT } from './arcticEnemyAssets'
+import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
+import { FleetMesh } from './useFleetSeat'
+import { SNOWMAN_BRUTE_FLEET, SNOWMAN_BRUTE_SHOULDER, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET } from './arcticEnemyAssets'
 import { snowWobble } from './snowFamily'
+import { useFaceRider } from './useFaceRider'
 
 /** Seconds of the lean forward after the release. */
 const FOLLOW_THROUGH = 0.35
@@ -87,23 +89,16 @@ export default function SnowmanBrute(props: EnemyProps) {
     snowWobble(bodyRef.current, leftArmRef.current, rightArmRef.current)
   }, [thrower])
 
-  useFrame(() => {
-    const parent = modelRef.current?.parent
-    // Shot down, it stays as it fell: a Flash Freeze statue doesn't swivel with the ride (#1381).
-    if (!modelRef.current || !parent || isDown(parent)) return
-    const dx = camera.position.x - parent.position.x
-    const dz = camera.position.z - parent.position.z
-    modelRef.current.rotation.y = Math.atan2(dx, dz)
-  })
+  useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
     <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[1.8, 1.8, 1.8]}>
         <group ref={bodyRef}>
-          <mesh geometry={SNOWMAN_BRUTE_GEO} material={SNOWMAN_MAT} />
+          <FleetMesh fleet={SNOWMAN_BRUTE_FLEET} flash={ENEMY_HIT_FLASH_MAT} />
           {/* Thick twig arms: the family's, stouter. */}
-          <mesh ref={leftArmRef} position={[-SNOWMAN_BRUTE_SHOULDER[0], SNOWMAN_BRUTE_SHOULDER[1], 0]} rotation={[0, 0, 0.4]} scale={[-1, 1.5, 1.5]} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
-          <mesh ref={rightArmRef} position={SNOWMAN_BRUTE_SHOULDER} rotation={[0, 0, -0.4]} scale={[1, 1.5, 1.5]} geometry={SNOWMAN_ARM_GEO} material={SNOWMAN_MAT} />
+          <FleetMesh ref={leftArmRef} fleet={SNOWMAN_LEFT_ARM_FLEET} flash={ENEMY_HIT_FLASH_MAT} position={[-SNOWMAN_BRUTE_SHOULDER[0], SNOWMAN_BRUTE_SHOULDER[1], 0]} rotation={[0, 0, 0.4]} scale={[1, 1.5, 1.5]} />
+          <FleetMesh ref={rightArmRef} fleet={SNOWMAN_RIGHT_ARM_FLEET} flash={ENEMY_HIT_FLASH_MAT} position={SNOWMAN_BRUTE_SHOULDER} rotation={[0, 0, -0.4]} scale={[1, 1.5, 1.5]} />
         </group>
       </group>
     </EnemyBase>

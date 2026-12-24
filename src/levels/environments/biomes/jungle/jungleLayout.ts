@@ -20,6 +20,10 @@ export function onTemple(x: number, z: number, margin = TEMPLE_KEEP_OUT): boolea
   return Math.abs(m.x) < reach && Math.abs(m.z) < reach
 }
 
+/** How far a ruin wall's masonry goes down behind its foot (a hillside falls away along it), and back from its face. */
+export const RUIN_BURY = 260
+export const RUIN_DEPTH = 30
+
 /** Only where the ride runs low: the valleys. */
 const MIST_TRACK_BELOW = 80
 /** Each figure its least and how much more a bank may have; `min` / `max` are its distance off the rails. */
