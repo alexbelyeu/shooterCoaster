@@ -267,7 +267,7 @@ export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): n
  * score carries the combo (up to `COMBO_TIERS`' 5x), so a share passes 1 and the ride review's players sit far apart on it
  * (seed 1337): one landing a hit a second (`--hits 1`) scores 0.33-1.22, the default three a second 2.85-3.59. Real first runs
  * score far less (W50: 23 of 28 finishes under a first star of 0.2-0.3), so the first star sits under a player who hits a
- * quarter of every wave and never chains (0.083 on level 3, whose jellies' charge bonuses are much of its maxScore); the
+ * quarter of every wave and never chains (0.082 on level 3, whose jellies' charge bonuses are much of its maxScore); the
  * second between the review's two players; the third over the default one, for a player who also kills more and keeps
  * the 5x through the bonuses (a perfect run is ~4.8). `LevelRegistry.test.ts` pins all three.
  */
