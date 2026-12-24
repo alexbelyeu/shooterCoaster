@@ -465,20 +465,20 @@ describe('computeStars', () => {
     expect(runStars(0, level)).toBe(0)
   })
 
-  // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337, 22 Dec 2026, every boss hit paying, #2252) for a
+  // #2206: the ride review's final score over maxScore (`npm run review -- --level <id>`, seed 1337, 24 Dec 2026, tricks paying and in maxScore, #2459) for a
   // weak player (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare,
   // the default one the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
-    level1: { weak: 0.92, default: 3.16 },
-    level2: { weak: 1.25, default: 3.4 },
-    level3: { weak: 0.34, default: 2.96 },
-    level4: { weak: 0.55, default: 3.39 },
-    level5: { weak: 0.83, default: 3.53 },
-    level6: { weak: 1.12, default: 3.47 },
-    level7: { weak: 0.72, default: 3 },
-    level8: { weak: 0.57, default: 3.5 },
-    level9: { weak: 0.76, default: 3.47 },
-    level10: { weak: 1.04, default: 3.08 },
+    level1: { weak: 0.99, default: 3.23 },
+    level2: { weak: 1.22, default: 3.36 },
+    level3: { weak: 0.37, default: 2.88 },
+    level4: { weak: 0.63, default: 3.23 },
+    level5: { weak: 0.82, default: 3.29 },
+    level6: { weak: 1.08, default: 3.6 },
+    level7: { weak: 0.75, default: 3.09 },
+    level8: { weak: 1.19, default: 3.53 },
+    level9: { weak: 0.82, default: 3.55 },
+    level10: { weak: 1, default: 3.09 },
   }
   const MARGIN = 1.1
 
