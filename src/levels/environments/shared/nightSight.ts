@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import type { GoldenTargetSpot } from '@/types/level'
 import type { KillSound } from '@/audio/sfxDesign'
-import type { DeathStyle } from '@/effects/deathStyles'
+import { layer, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
 
 /** One coming of a Night Ride's sight: `from` level seconds, where it stands (`goldenTargetPosition`). */
 export interface NightVisit extends GoldenTargetSpot {
@@ -29,6 +29,12 @@ export interface NightSight {
   /** Its sound as a visit starts. */
   call(at: THREE.Vector3): void
 }
+
+/** A hit sight going up in `colors`: 48 lights, moved by `more`. */
+export const nightBurst = (colors: readonly string[], sound: KillSound, more?: Partial<DeathLayer>): DeathStyle => ({
+  layers: [layer({ shape: 'mote', count: 48, colors, glow: 1.3, speed: [30, 80], drag: 1.2, size: 4, hold: 0.5, ...more })],
+  lifetime: 2.6, scale: 3, sound,
+})
 
 /** How far through its visit from `from` the sight is at level second `t`: below 0 before it, 1 and up once it is over. */
 export function visitShare(t: number, from: number, seconds: number): number {
