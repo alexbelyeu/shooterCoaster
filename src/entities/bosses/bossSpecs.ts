@@ -261,13 +261,13 @@ const guardianGlyph = (id: string, at: readonly [number, number, number], side: 
   id, radius, offset: [side * at[0], at[1], at[2]], hp, score, phase,
 })
 
-/** Rubble it hurls at each slam: a 20-point kill each, like the Yeti's snowballs; the cap is what the server allows. */
-export const GUARDIAN_RUBBLE = { score: 20, max: 16, radius: 70 } as const
+/** Rubble it hurls at each slam and stride and sheds head down: a 20-point kill each, like the Yeti's snowballs; the cap is what the server allows. */
+export const GUARDIAN_RUBBLE = { score: 20, max: 20, radius: 70 } as const
 
 /**
  * The chest glyphs, then the eyes, each shut while it slams (`guardianShut`, #1059), then the heart in its throat once its head
- * is down across the rails (#1419). The chest falls to four hits, so it wades in (#2289, `GUARDIAN_NEAR`) early in the
- * straight; the 22 in all are a fight of 13 to 16 s at the pacing step's `PLAYER_HITS_PER_SECOND`, and a 2 hits/s player's
+ * is down across the rails (#1419). The chest falls to four hits, so it wades across the rails (#2507, `GUARDIAN_BANKS`) early in
+ * the straight; the 22 in all are a fight of 13 to 16 s at the pacing step's `PLAYER_HITS_PER_SECOND`, and a 2 hits/s player's
  * eyes break in time for the throat and its heart before it rears.
  * The run ends on its fall (#2004).
  */
