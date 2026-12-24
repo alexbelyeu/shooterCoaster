@@ -257,6 +257,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level1',
     name: 'Theme Park',
     description: 'Pop my golden blimp',
+    nightDescription: 'Pop my fireworks',
     order: 1,
     biome: 'themePark',
     // 135 balloons and 10 balloon animals (1955) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
