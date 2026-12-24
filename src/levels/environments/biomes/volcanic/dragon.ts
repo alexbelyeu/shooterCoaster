@@ -20,8 +20,9 @@ const PITCH = 0.36
 const JAW_X = 400
 const RIBS = { from: 510, gap: 125, count: 3 } as const
 const SPINE_UP = 48
-/** The tail's coil round the rails: from and to along the climb, and its radians a unit. */
-const TAIL = { from: 930, to: 1190, wind: 0.04 } as const
+/** The tail's coil round the rails: from and to along the climb, and its radians a unit (negative: down the left first. The crack lights
+ *  the right, and coiled that way the bright bones passed the car twice, two flashes on the flicker gate). */
+const TAIL = { from: 930, to: 1190, wind: -0.04 } as const
 
 const railsY = (x: number) => x * SLOPE + RAILS
 
