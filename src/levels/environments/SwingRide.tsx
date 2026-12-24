@@ -14,14 +14,14 @@ const CHAIN = 12
 const RIM = 11
 const CHAIR_COLORS = ['#ff4444', '#ffaa00', '#4488ff', '#44cc44', '#ff44ff', '#ffffff']
 
-function buildSwingBase(): THREE.BufferGeometry {
+export function buildSwingBase(): THREE.BufferGeometry {
   return mergePainted([
     painted(new THREE.CylinderGeometry(15, 16, 1.6, 16), '#d8d4cc', [0, 0.8, 0]),
     painted(new THREE.CylinderGeometry(1.4, 2, SWING_TOP, 8, 1, true), '#c8c4bc', [0, SWING_TOP / 2, 0]),
   ])
 }
 
-function buildSwingTop(): THREE.BufferGeometry {
+export function buildSwingTop(): THREE.BufferGeometry {
   const parts = [
     painted(new THREE.ConeGeometry(14, 6, 16), '#ff44ff', [0, SWING_TOP + 3, 0]),
     painted(new THREE.CylinderGeometry(14, 14, 1.4, 16, 1, true), '#ffd23f', [0, SWING_TOP - 0.3, 0]),
@@ -41,34 +41,40 @@ function buildSwingTop(): THREE.BufferGeometry {
   return mergePainted(parts)
 }
 
-/** A chair swing ride (the title park's, #454; level 1's midway, #1206): a static mast and one spinning top.
- * `radius` (its chairs' reach) is fixed; it is taken so the park can place it like its other rides. */
-export default function SwingRide({
-  position,
-  lampGlow = 0,
-}: {
+/** What the park hands every ride it places; a spinning ride's `radius` is fixed by its geometry. */
+interface SpinningRideProps {
   position: [number, number, number]
   radius?: number
   lampGlow?: number
-}) {
-  const assets = useMemo(
-    () => ({
-      base: buildSwingBase(),
-      top: buildSwingTop(),
-      material: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
-    }),
-    [],
-  )
-  useDispose(assets)
-  useEffect(() => setLampGlow(assets.material, 0.3 * lampGlow), [assets, lampGlow])
-  const topRef = useRef<THREE.Mesh>(null)
-  useFrame((_, delta) => {
-    if (topRef.current) topRef.current.rotation.y += SWING_RAD_S * Math.min(feedbackSeconds(delta), 0.1)
-  })
-  return (
-    <group position={position}>
-      <mesh geometry={assets.base} material={assets.material} />
-      <mesh ref={topRef} geometry={assets.top} material={assets.material} />
-    </group>
-  )
+  /** How big the park builds it (its group is scaled, not this): one n times the size turns √n slower, as a longer pendulum does. */
+  scale?: number
 }
+
+/** A ride that turns on a still base, two draw calls: its component, from what builds its two merged, painted parts and its spin (radians a second). */
+export function spinningRide(buildBase: () => THREE.BufferGeometry, buildTop: () => THREE.BufferGeometry, spin: number) {
+  return function SpinningRide({ position, lampGlow = 0, scale = 1 }: SpinningRideProps) {
+    const assets = useMemo(
+      () => ({
+        base: buildBase(),
+        top: buildTop(),
+        material: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
+      }),
+      [],
+    )
+    useDispose(assets)
+    useEffect(() => setLampGlow(assets.material, 0.3 * lampGlow), [assets, lampGlow])
+    const topRef = useRef<THREE.Mesh>(null)
+    useFrame((_, delta) => {
+      if (topRef.current) topRef.current.rotation.y += (spin / Math.sqrt(scale)) * Math.min(feedbackSeconds(delta), 0.1)
+    })
+    return (
+      <group position={position}>
+        <mesh geometry={assets.base} material={assets.material} />
+        <mesh ref={topRef} geometry={assets.top} material={assets.material} />
+      </group>
+    )
+  }
+}
+
+/** A chair swing ride (the title park's, #454; level 1's midway, #1206, and its giant one over the rails, #2466): a static mast and one spinning top. */
+export default spinningRide(buildSwingBase, buildSwingTop, SWING_RAD_S)

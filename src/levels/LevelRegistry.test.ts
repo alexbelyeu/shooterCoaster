@@ -138,7 +138,9 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      expect([...delays].sort((a, b) => a - b)).toEqual(delays)
+      // Level 1's rings over the rails (#2466) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - (level.id === 'level1' ? 5 : 0))
+      expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
       expect(Math.max(...waves) + ENTRY_SECONDS_MAX).toBeLessThanOrEqual(35)
@@ -583,6 +585,7 @@ const LULL: Record<string, { from: number; count: number }> = {
   level3: { from: 35, count: 3 },
   level5: { from: 37, count: 8 },
   level7: { from: 34, count: 4 },
+  level1: { from: 34, count: 5 },
   level8: { from: 34, count: 4 },
   level10: { from: 34, count: 5 },
 }

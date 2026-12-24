@@ -11,7 +11,7 @@ import {
   sampleTrackPath,
 } from '@/utils/terrainNoise'
 import { planThemePark } from './layout'
-import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, PATH_HALF_WIDTH, PATH_RIDES, RIDES, STALL_DEPTH, STALL_WIDTH } from './parkSpec'
+import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, PATH_HALF_WIDTH, PATH_RIDES, RIDES, STALL_DEPTH, STALL_WIDTH, TENT_SINK } from './parkSpec'
 
 const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
@@ -59,7 +59,7 @@ function footprints(): Footprint[] {
   return [
     ...RIDES.map((r) => ({ kind: r.kind, x: r.x, z: r.z, r: r.radius })),
     ...layout.stalls.map((s) => ({ kind: 'stall', x: s.x, z: s.z, r: STALL_HALF_DIAGONAL, yaw: s.yaw })),
-    ...layout.tents.map(round('tent', 25)),
+    ...layout.tents.map((t) => ({ kind: 'tent', x: t.x, z: t.z, r: 25 * (t.scale ?? 1) })),
     ...layout.hedges.map(round('hedge', 9)),
     ...layout.lightPoles.map(round('light pole', 1)),
     ...layout.buntingPoles.map(round('bunting pole', 1)),
@@ -119,9 +119,20 @@ describe('theme park layout (level 1)', () => {
   })
 
   it('keeps rides, tents and flag poles off the track', () => {
-    for (const r of RIDES) expect(trackNear(r.x, r.z, r.radius)).toEqual([])
-    for (const t of layout.tents) expect(trackNear(t.x, t.z, 40)).toEqual([])
+    for (const r of RIDES) if (!r.scale) expect(trackNear(r.x, r.z, r.radius)).toEqual([])
+    for (const t of layout.tents) expect(trackNear(t.x, t.z, 25 * (t.scale ?? 1) + 40)).toEqual([])
     for (const p of layout.flagPoles) expect(trackNear(p.x, p.z, 12)).toEqual([])
+  })
+
+  it('stands the big tops in the hillside all round, none of their underside showing (#2466)', () => {
+    const tops = layout.tents.filter((t) => t.scale)
+    expect(tops).toHaveLength(2)
+    for (const t of tops) {
+      const wall = 24 * t.scale!
+      for (let a = 0; a < 2 * Math.PI; a += 0.2) {
+        expect(groundFn(t.x + wall * Math.cos(a), t.z + wall * Math.sin(a))).toBeGreaterThan(t.y - TENT_SINK * t.scale!)
+      }
+    }
   })
 
   it('keeps every prop and span out of the tunnel under the midway (#332)', () => {

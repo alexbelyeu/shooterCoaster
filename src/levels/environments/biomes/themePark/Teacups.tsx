@@ -1,11 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '../../shared/paintedParts'
-import { setLampGlow } from '../../shared/lampGlow'
+import { spinningRide } from '../../SwingRide'
 import { PALETTE } from './parkSpec'
-import { useDispose } from '../../shared/useDispose'
-import { feedbackSeconds } from '@/testing/e2eState'
 
 const SPIN_RAD_S = 0.5
 const DECK_TOP = 1.2
@@ -40,33 +36,5 @@ function buildTurntable(): THREE.BufferGeometry {
   return mergePainted(parts)
 }
 
-/** Spinning teacups beside level 1's swing ride (#1314). `radius` (the deck's) is fixed; it is taken so the park can place it like its other rides. */
-export default function Teacups({
-  position,
-  lampGlow = 0,
-}: {
-  position: [number, number, number]
-  radius?: number
-  lampGlow?: number
-}) {
-  const assets = useMemo(
-    () => ({
-      deck: buildDeck(),
-      turntable: buildTurntable(),
-      material: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
-    }),
-    [],
-  )
-  useDispose(assets)
-  useEffect(() => setLampGlow(assets.material, 0.3 * lampGlow), [assets, lampGlow])
-  const turntableRef = useRef<THREE.Mesh>(null)
-  useFrame((_, delta) => {
-    if (turntableRef.current) turntableRef.current.rotation.y += SPIN_RAD_S * Math.min(feedbackSeconds(delta), 0.1)
-  })
-  return (
-    <group position={position}>
-      <mesh geometry={assets.deck} material={assets.material} />
-      <mesh ref={turntableRef} geometry={assets.turntable} material={assets.material} />
-    </group>
-  )
-}
+/** Spinning teacups beside level 1's swing ride (#1314). */
+export default spinningRide(buildDeck, buildTurntable, SPIN_RAD_S)

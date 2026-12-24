@@ -1,6 +1,6 @@
 /**
  * Level 1's foreshadowing (#1463): the Golden Blimp's distant pass, whose anchor line snags the runaway wheel's top and
- * parts at the snap. Timed on ride distance like the roll; the per-frame pose is `blimpFlyover.hot.ts`.
+ * parts at the snap, and its low pass over the second lift on the way in to the fight (#2466). Timed on ride distance like the roll; the per-frame pose is `blimpFlyover.hot.ts`.
  */
 import { Vector3 } from 'three'
 import type { ArcTable } from '@/track/arcLength'
@@ -14,7 +14,7 @@ export const FLYOVER = {
   appearSeconds: 20,
   catchSeconds: RUNAWAY.snapSeconds - 0.7,
   snapSeconds: RUNAWAY.snapSeconds,
-  goneSeconds: 38,
+  goneSeconds: 39.9,
   /** Radians from +x toward +z, the way the wheel then rolls; with the speed, it crosses the view at 22–26 s and 34–36 s. */
   heading: (290 * Math.PI) / 180,
   speed: 280,
@@ -24,6 +24,10 @@ export const FLYOVER = {
   /** Once parted: seconds to whip back, and the share of the line left hanging. */
   recoilSeconds: 0.6,
   stub: 0.45,
+  /** The way in to the fight (#2466): from here it crosses low over the second lift ahead of the car, right to left, its hook over `over` at `overSeconds`; the boss comes back from the left. */
+  returnSeconds: 36.2,
+  overSeconds: 38.2,
+  over: { x: 100, y: 175, z: 520 },
 } as const
 
 /** Under the gondola's keel, in the blimp's frame (nose along +x). */
