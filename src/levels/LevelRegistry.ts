@@ -700,13 +700,13 @@ const LEVELS: LevelConfig[] = [
     // through the dark passage (#1238, 21–25 s; the last at the door, #1504), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
     // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
     // one aim-assist circle. Toucans again out of the east door: a ring waiting past it, framed in the doorway from
-    // 25.4 s (#2328; eight, so they last to 28 s: a Night Ride has no shrine masks there and lost its chain with five, #2476), and a V behind the curtain (26 s), a pack of six temple spiders crossing the
+    // 25.4 s (#2328; eight, to last to 28 s: a Night Ride has no shrine masks there, #2476), and a V behind the curtain (26 s), a pack of six temple spiders crossing the
     // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
     // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
     // (31 s) and into the boss's tell (33 s), small Vs over the rails round the helix up to its first window
     // (`HELIX_TOUCANS`, #2289, from 34 s: an upright phone had nothing from 35.6 to 36.5 s, #2328), then a few through the guardian's fight (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183; the left near enough the middle that an upright phone sees it, #2421),
-    // for when its glyphs are shut: more take the rider's hits off it. The left's first two (45 and 47 s) are both needed: a rider who
-    // breaks the chest early has nothing else until the eyes open at 48 s, and nothing after they are hit (#2476).
+    // for when its glyphs are shut: more take the rider's hits off it. The left's 45 and 47 s cover a
+    // chest broken early and the wait after the first eyes (#2476).
     // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
     // rails ahead, each hatches three temple spiders unless it is shot in the air.
     ...withWavesAt(paceLevel({
