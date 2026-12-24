@@ -291,7 +291,7 @@ export default defineHook({
       const { score, multiplier, bossPart, label, trick = 0 } = e as EnemyKilledEvent
       // A trick shot's points are a bonus on the kill, at the multiplier like `BONUS_SCORED_EVENT`'s (#2459).
       const base = score / multiplier - trick
-      runTally.basePoints += base
+      runTally.basePoints += base + trick
       tallyScore(bossPart ? 'boss' : trick ? 'kills' : label ?? 'kills', base)
       tallyScore('combo', base * (multiplier - 1))
       tallyScore('tricks', trick * multiplier)
