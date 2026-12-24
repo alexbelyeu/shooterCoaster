@@ -265,7 +265,7 @@ export function computeMaxScore(waves: readonly EnemyWave[], boss?: BossSpec): n
 /**
  * Every level's star thresholds (#2206), as shares of `maxScore`. `maxScore` is the base (every point at 1x) while a run's
  * score carries the combo (up to `COMBO_TIERS`' 5x), so a share passes 1 and the ride review's players sit far apart on it
- * (seed 1337): one landing a hit a second (`--hits 1`) scores 0.37-1.22, the default three a second 2.88-3.6. Real first runs
+ * (seed 1337): one landing a hit a second (`--hits 1`) scores 0.33-1.22, the default three a second 2.85-3.59. Real first runs
  * score far less (W50: 23 of 28 finishes under a first star of 0.2-0.3), so the first star sits under a player who hits a
  * quarter of every wave and never chains (0.083 on level 3, whose jellies' charge bonuses are much of its maxScore); the
  * second between the review's two players; the third over the default one, for a player who also kills more and keeps

@@ -146,8 +146,8 @@ describe('final score band (#2073)', () => {
 
   it('passes all ten reviews once trick shots pay and maxScore counts them (#2459, 24 Dec)', () => {
     const after = runs({
-      level1: [14885, 4604], level2: [14325, 4260], level3: [17298, 6014], level4: [12530, 3880], level5: [15329, 4664],
-      level6: [15939, 4424], level7: [13835, 4480], level8: [16110, 4570], level9: [14735, 4150], level10: [16075, 5205],
+      level1: [15075, 4684], level2: [14535, 4340], level3: [18573, 6514], level4: [12675, 3960], level5: [15694, 4744],
+      level6: [16159, 4504], level7: [14195, 4560], level8: [16190, 4650], level9: [14940, 4230], level10: [16270, 5285],
     })
     expect(finalBandProblems(after)).toEqual([])
   })

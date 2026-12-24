@@ -469,16 +469,16 @@ describe('computeStars', () => {
   // weak player (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare,
   // the default one the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
-    level1: { weak: 0.99, default: 3.23 },
-    level2: { weak: 1.22, default: 3.36 },
-    level3: { weak: 0.37, default: 2.88 },
-    level4: { weak: 0.63, default: 3.23 },
-    level5: { weak: 0.82, default: 3.29 },
-    level6: { weak: 1.08, default: 3.6 },
-    level7: { weak: 0.75, default: 3.09 },
-    level8: { weak: 1.19, default: 3.53 },
-    level9: { weak: 0.82, default: 3.55 },
-    level10: { weak: 1, default: 3.09 },
+    level1: { weak: 1, default: 3.22 },
+    level2: { weak: 1.22, default: 3.35 },
+    level3: { weak: 0.33, default: 2.85 },
+    level4: { weak: 0.64, default: 3.2 },
+    level5: { weak: 0.87, default: 3.31 },
+    level6: { weak: 1.11, default: 3.59 },
+    level7: { weak: 0.75, default: 3.11 },
+    level8: { weak: 1.21, default: 3.48 },
+    level9: { weak: 0.83, default: 3.53 },
+    level10: { weak: 0.99, default: 3.08 },
   }
   const MARGIN = 1.1
 
