@@ -12,6 +12,7 @@ import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { YETI_WARMUP } from '@/entities/bosses/yetiAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { nightSight } from './nightSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/arctic'
 
@@ -19,6 +20,7 @@ import { showstopper } from '@/effects/worldDeathStyles/arctic'
 export const world: World = {
   showstopper,
   gun,
+  nightSight,
   biome: arctic,
   enemies: { snowman: Snowman, snowmanScout: SnowmanScout, snowmanBrute: SnowmanBrute, skua: Skua },
   bosses: { yeti: Yeti },
