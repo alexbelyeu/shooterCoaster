@@ -9,7 +9,7 @@ import { VOLCANO_SITE } from '../../volcanoGeometry'
  */
 
 /** Brighter than white, and blue for the red light it stands in: pale bone, not more red rock. */
-const BONE = new THREE.Color(3.5, 9, 14)
+const BONE = new THREE.Color(2.5, 7, 11)
 /** The fire left in its eyes, red far past white. */
 const EYES = new THREE.Color(60, 0, 0)
 /** The lift hill's rise per unit of x, and its rails' height at x = 0 carried back down the line. */
@@ -18,7 +18,7 @@ const RAILS = -22
 const PITCH = Math.atan(SLOPE)
 /** The jaws' hinge, the ribs from there up, and the spine's height over the rails. */
 const JAW_X = 400
-const RIBS = { from: 500, gap: 90, count: 4 } as const
+const RIBS = { from: 510, gap: 125, count: 3 } as const
 const SPINE_UP = 48
 
 /** The tail's coil round the rails: from and to along the climb, and its radians a unit. */
@@ -50,8 +50,8 @@ export function dragon(groundFn: HeightFunction): THREE.BufferGeometry {
     skull.push(
       painted(new THREE.DodecahedronGeometry(9), EYES, [-38, 80, side * 26]),
       // Horns back over the neck, the lower jaw's two arms, the pelvis (a broad blade either side, over the rails past the last rib).
-      painted(bone(110, -70, 9, 1.5), BONE, [10, 92, side * 26], [0, Math.PI / 2 - side * 0.5, 0]),
-      painted(new THREE.CylinderGeometry(4.5, 9, 130, 5), BONE, [-55, -20, side * 30], [side * 0.12, 0, Math.PI / 2]),
+      painted(bone(110, -70, 9, 1.5), BONE, [10, 92, side * 26], [0, 1.6 - side * 0.5, 0]),
+      painted(new THREE.CylinderGeometry(4.5, 9, 130, 5), BONE, [-55, -20, side * 30], [side * 0.1, 0, 1.6]),
       painted(new THREE.DodecahedronGeometry(1, 1).scale(9, 44, 34), BONE, [262, 68, side * 26], [side * 0.6, 0, 0]),
     )
     for (let i = 0; i < 6; i++) {
@@ -62,7 +62,7 @@ export function dragon(groundFn: HeightFunction): THREE.BufferGeometry {
       const x = RIBS.from + i * RIBS.gap
       const w = 70
       const y = railsY(x) + SPINE_UP
-      bones.push(painted(bone(w, (y + 12 - groundFn(x, VOLCANO_SITE.z + side * w)) / 1.3, 8, 1.87), BONE, [x, y, VOLCANO_SITE.z], [0, side < 0 ? Math.PI : 0, 0]))
+      bones.push(painted(bone(w, (y - groundFn(x, VOLCANO_SITE.z + side * w)) / 1.2, 8, 1.87), BONE, [x, y, VOLCANO_SITE.z], [0, side < 0 ? Math.PI : 0, 0]))
     }
   }
   // The spine, a knuckle and its spike at a time, then the tail wound round the rails.
