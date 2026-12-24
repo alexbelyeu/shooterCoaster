@@ -3195,7 +3195,7 @@ const PACING_STEP = Number(arg('pacing-step', 0.5))
 /** Pacing (#450): the whole run played (#925: `PLAYER_HITS_PER_SECOND` on what the rider can shoot), sampled once a settled step; `rideRate` 1 rides as at 60 fps, so the rider meets each wave where a player would. */
 async function pacingCheck(page, id) {
   const problems = []
-  const started = await page.evaluate(([lid, seed, step, rate, size]) => {
+  const started = await page.evaluate(([lid, seed, step, rate, size, probeUntil]) => {
     const s = window.__SC_TEST__
     s.rideRate = 1
     s.holdLevelTime = false
@@ -3230,6 +3230,8 @@ async function pacingCheck(page, id) {
           combo: st.combo, lapses: st.comboLapses,
           exposed: s.boss().exposed.map(({ id, open, onScreen, ndcX, ndcY }) => ({ id, open, onScreen, ndcX, ndcY })),
         })
+        ;(run.dump ??= []).push({ t: v.levelTime, frame: s.frames, held: run.stepper.heldFrames, track: s.rideProgress, score: st.score, live: st.liveEnemies, seen: v.ids, targets: s.dumpTargets(), waves: s.waveEvents?.length ?? 0 })
+        if (probeUntil && v.levelTime >= probeUntil) { run.waveLog = s.waveEvents; run.done = true; return false }
         run.probes.push({ t: v.levelTime, luma: s.sceneLuma() })
         // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
         s.playerFire()
@@ -3241,7 +3243,7 @@ async function pacingCheck(page, id) {
     run.maxScore = s.levels().find((l) => l.id === lid)?.maxScore ?? 0
     s.startLevel(lid, seed)
     return s.frames
-  }, [id, SEED, PACING_STEP, PLAYER_HITS_PER_SECOND, FLICKER_PROBE])
+  }, [id, SEED, PACING_STEP, PLAYER_HITS_PER_SECOND, FLICKER_PROBE, Number(process.env.PROBE_UNTIL ?? 0)])
   let last = { frames: started, at: Date.now() }
   // A step that never settles (React committing on every held frame, or a level that never registers its waves) would hold
   // until the job's timeout (#535): each step gets FRAME_DEADLINE_MS, the first the level's load (LEVEL_READY_MS) on top.
@@ -3279,6 +3281,11 @@ async function pacingCheck(page, id) {
     return window.__SC_TEST__.pacingRun
   })
   if (!samples.length) return { id: 'pacing', level: id, problems: [...problems, 'no playing frame sampled'], pacing: null, timeline: [] }
+  if (process.env.PROBE_UNTIL) {
+    const d = await page.evaluate(() => ({ dump: window.__SC_TEST__.pacingRun.dump, waves: window.__SC_TEST__.pacingRun.waveLog }))
+    for (const row of d.dump) console.log(`PROBE ${JSON.stringify(row)}`)
+    console.log(`PROBEWAVES ${JSON.stringify(d.waves ?? null)}`)
+  }
   console.log(`     ${id} fingerprint (${stepper.heldFrames} held): ${pacingFingerprint(samples)}`)
   const pacing = pacingMetrics(samples, end)
   pacing.boss = bossFraming(samples, end)

@@ -1,0 +1,35 @@
+# Diagnostic, this branch only, never merged (#2527): level 1's first 16 s of the pacing step, several times on CI's own
+# runner and Chrome, with every target's position printed per step. At most 2 runners at once (ciPlan.cjs `parallelism`).
+name: probe 2527
+on:
+  push:
+    branches: [agent/2527-fork-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: bash scripts/install-chromium.sh
+      - name: Probe
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)|Flags' | cut -c1-900
+          for i in 1 2 3 4; do
+            echo "PROBERUN $i"
+            node e2e/smoke.mjs --levels level1 --steps pacing || true
+          done
+        env:
+          PROBE_UNTIL: '16'

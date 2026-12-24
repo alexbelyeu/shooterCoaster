@@ -286,6 +286,11 @@ function tallyScore(source: string, points: number) {
 
 export default defineHook({
   install: (api) => {
+    // Diagnostic branch only (#2527): every collision target with its raw position, in registration order.
+    ;(api as unknown as { dumpTargets: () => string[] }).dumpTargets = () => getCollisionTargets().map((t) => {
+      const p = t.getPosition()
+      return `${t.id}|${isLive(t) ? 1 : 0}|${p.x.toFixed(3)},${p.y.toFixed(3)},${p.z.toFixed(3)}`
+    })
     eventBus.on('weapon:fire', () => { api.combat.fired += 1 })
     eventBus.on('enemy:hit', () => { api.combat.hits += 1 })
     eventBus.on('score-popup:screen', (e: unknown) => {
