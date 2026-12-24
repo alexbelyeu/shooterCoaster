@@ -10,7 +10,9 @@ import { createTracerMaterial, createWeaponMaterial } from '@/combat/weaponModel
 import { whenIdle } from '@/core/whenIdle'
 import { SHARED_ENEMY_WARMUP } from '@/entities/enemies/SharedEnemyAssets'
 import type { Warmable } from '@/entities/enemies/warmable'
-import { levelRide } from '@/levels/environments/worlds'
+import { levelRide, loadWorld } from '@/levels/environments/worlds'
+import { getLevelConfig } from '@/levels/LevelRegistry'
+import type { LevelRide } from '@/types/level'
 import { createContactShadowMaterial } from '@/levels/environments/shared/contactShadows'
 import { createWindStreakMaterial } from '@/track/windStreakMaterial'
 import { whenProgramsReady } from './programReadiness'
@@ -74,13 +76,27 @@ const built = new Set<boolean>()
 
 /**
  * Builds them for `levelId`, each once the last is linked and the page idle. Returns its cancel. Whether a level has
- * dark sections, and so their light, is in its ride: one whose world hasn't loaded waits for the loading screen, as
- * a wrong guess would build programs nothing draws. A first visit's level 1 is always known.
+ * dark sections, and so their light, is in its ride: one another world carries (not level 1's) has that world fetched
+ * first, which its run needs anyway.
  */
 export function buildSharedPrograms(gl: THREE.WebGLRenderer, levelId: string, done: () => void): () => void {
+  let cancel = () => {}
   let cancelled = false
-  const ride = levelRide(levelId)
-  if (!ride) return () => {}
+  const start = () => {
+    const ride = levelRide(levelId)
+    if (ride && !cancelled) cancel = buildForRide(gl, ride, done)
+  }
+  const biome = getLevelConfig(levelId)?.biome
+  if (levelRide(levelId) || !biome) start()
+  else whenIdle(() => !cancelled && loadWorld(biome).then(start, () => {})) // A failed chunk is reported where it failed (`staleReload.ts`).
+  return () => {
+    cancelled = true
+    cancel()
+  }
+}
+
+function buildForRide(gl: THREE.WebGLRenderer, ride: LevelRide, done: () => void): () => void {
+  let cancelled = false
   const dark = (ride.track.darkSections?.length ?? 0) > 0
   if (built.has(dark)) {
     done()
