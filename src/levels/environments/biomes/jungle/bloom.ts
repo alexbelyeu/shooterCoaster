@@ -1,3 +1,4 @@
+import { clamp01 } from '@/entities/bosses/bossCycle.hot'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
@@ -85,7 +86,7 @@ export const CLEARING = { halfWidth: 90, below: 25 } as const
 export function inClearing(from: Vec3, p: Vec3): boolean {
   const dx = GUARDIAN_SITE.x - from.x
   const dz = GUARDIAN_SITE.z - from.z
-  const u = Math.min(1, Math.max(0, ((p.x - from.x) * dx + (p.z - from.z) * dz) / (dx * dx + dz * dz)))
+  const u = clamp01(((p.x - from.x) * dx + (p.z - from.z) * dz) / (dx * dx + dz * dz))
   const off = Math.hypot(p.x - from.x - u * dx, p.z - from.z - u * dz)
   return off < CLEARING.halfWidth && p.y > from.y + RIDE_EYE - CLEARING.below
 }

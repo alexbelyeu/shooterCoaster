@@ -118,7 +118,7 @@ export function slopeMatrix(
   const normal = new THREE.Vector3(groundFn(p.x - d, p.z) - groundFn(p.x + d, p.z), 2 * d, groundFn(p.x, p.z - d) - groundFn(p.x, p.z + d)).normalize()
   const tilt = new THREE.Quaternion().setFromUnitVectors(_up, _up.clone().lerp(normal, lean).normalize())
   const q = tilt.multiply(new THREE.Quaternion().setFromAxisAngle(_up, yaw))
-  return new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y - sink * scale, p.z), q, new THREE.Vector3(scale, scale, scale))
+  return new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y - sink * scale, p.z), q, new THREE.Vector3().setScalar(scale))
 }
 
 /** A leaf hung at `p`, `size` long, turned `yaw`. */

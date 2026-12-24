@@ -1,3 +1,4 @@
+import { clamp01 } from '@/entities/bosses/bossCycle.hot'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -113,7 +114,6 @@ export default function SluiceShrine() {
   }, [])
 
   const assets = useMemo(() => {
-    const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), SHRINE.bearing)
     return {
       slab: painted(new THREE.BoxGeometry(GATE.width, GATE.slabHeight, 10), STONE),
       glyph: buildGlyph(),
@@ -131,8 +131,7 @@ export default function SluiceShrine() {
       }),
       wallMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: SHRINE_GLOW, emissiveIntensity: 0 }),
       maskMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, flatShading: true, emissive: SHRINE_GLOW, emissiveIntensity: 0 }),
-      yaw,
-      maskMatrices: run.masks.map((m) => new THREE.Matrix4().compose(m.at, yaw, new THREE.Vector3(1, 1, 1))),
+      maskMatrices: run.masks.map((m) => new THREE.Matrix4().makeRotationY(SHRINE.bearing).setPosition(m.at)),
       wallAt: shrinePoint(0, SHRINE.height / 2, -2, new THREE.Vector3()),
     }
   }, [run])
@@ -224,7 +223,7 @@ export default function SluiceShrine() {
     if (haloRef.current) haloRef.current.visible = halo > 0
 
     const live = playing && shrineLive(sluice, t, rideProgress())
-    const light = shut ? Math.min(1, Math.max(0, (t - sluice.shutAt! - DRY_S) / LIGHT_S)) : 0
+    const light = shut ? clamp01((t - sluice.shutAt! - DRY_S) / LIGHT_S) : 0
     assets.wallMaterial.emissiveIntensity = SHRINE_GLOW_MAX * light
     assets.maskMaterial.emissiveIntensity = MASK_GLOW_MAX * light
     for (let i = 0; i < MASK_COUNT; i++) {
@@ -257,7 +256,7 @@ export default function SluiceShrine() {
         <mesh geometry={assets.glyph} material={assets.glyphMaterial} position={[0, 0, 7]} />
         <mesh ref={haloRef} geometry={assets.halo} material={assets.haloMaterial} position={[0, 0, 6]} />
       </group>
-      <mesh geometry={assets.wall} material={assets.wallMaterial} position={assets.wallAt} quaternion={assets.yaw} />
+      <mesh geometry={assets.wall} material={assets.wallMaterial} position={assets.wallAt} rotation-y={SHRINE.bearing} />
       <instancedMesh ref={masksRef} args={[assets.mask, assets.maskMaterial, MASK_COUNT]} frustumCulled={false} />
     </>
   )
