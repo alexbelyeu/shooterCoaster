@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { changedOnly } from './changedOnlyStorage'
+import type { DailyRule } from '@/levels/dailyRules'
 import type { Route } from '@/track/mechanics'
 import type { GamePhase, ScoreEntry, ComboState, BossHud, RunFrom, RunMode, RideVariant } from '@/types/game'
 import {
@@ -50,7 +51,7 @@ export interface StartRunOptions {
   mode?: RunMode
   replay?: boolean
   from?: RunFrom
-  /** A campaign run's Night Ride (#829); a daily's comes from its house rule. */
+  /** A campaign run's Night Ride (#829); under a house rule the rule says. */
   variant?: RideVariant
 }
 
@@ -86,7 +87,7 @@ interface GameState {
   runId: number
   runMode: RunMode
   runFrom: RunFrom
-  /** Day, or the level's Night Ride (#829): set by every `startRun` (day unless asked, or a daily's house rule), kept by a restart. */
+  /** Day, or the level's Night Ride (#829): set by every `startRun` (day unless asked; a house rule brings its own), kept by a restart. */
   runVariant: RideVariant
   /** Level time the run's ride and timer start at: 0, or a Boss Rush stage's start a few seconds before its boss. */
   runStartAt: number
@@ -201,7 +202,7 @@ interface GameState {
   /** Enters a run under `lastInitials`; returns its 0-based rank, or null when it misses the board. */
   addLeaderboardEntry: (levelId: string, run: { score: number; stars: number; date: number }) => number | null
   setEntryInitials: (levelId: string, date: number, initials: string) => void
-  /** Settings "Clear local data": scores, stars (so unlocks), leaderboards, the last level played and the Daily Run's bests and streak, the Boss Rush best. */
+  /** Settings "Clear local data": scores, stars (so unlocks), leaderboards, the last level played and the Daily Run's bests and streak, the bests under a called rule, the Boss Rush best. */
   clearLocalData: () => void
 
   /** Best daily run per UTC day (`YYYY-MM-DD`), the last `DAILY_KEEP_DAYS` only; never touches `savedScores`. */
@@ -209,8 +210,10 @@ interface GameState {
   dailyStreak: DailyStreak
   /** Keeps the higher score of the day and extends the streak. */
   saveDailyScore: (entry: ScoreEntry, dateKey: string) => void
-  /** Saves a finished run where its mode keeps bests: the day's daily best, or the level's campaign best. */
+  /** Saves a finished run where its mode keeps bests: the day's daily best, the level's best under the called rule, or its campaign best. */
   saveRunResult: (entry: ScoreEntry) => void
+  /** Best runs under a called house rule (#2516) by `ruleKey`, persisted; never touch `savedScores`. */
+  savedRuleScores: Record<string, ScoreEntry>
   /** The fastest whole Boss Rush in level seconds and the stages it was set on, persisted; null before the first. */
   bossRushBest: RushBest | null
   saveBossRushTime: (seconds: number, complete: boolean) => void
@@ -276,8 +279,14 @@ const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
 
 type Chain = Pick<GameState, 'combo' | 'bestCombo' | 'showstopper' | 'runMode'>
 
-/** A Daily Run's house rule (#2417). */
-export const houseRule = (mode: RunMode) => (mode.mode === 'daily' ? mode.rule : undefined)
+/** The run's house rule: a Daily Run's (#2417), or the one its player called on a campaign ride (#2516). */
+export const houseRule = (mode: RunMode) => ('rule' in mode ? mode.rule : undefined)
+
+/** The rule called on a campaign ride: such a run keeps a best of its own and touches nothing else of the campaign's. */
+export const calledRule = (mode: RunMode) => (mode.mode === 'campaign' ? mode.rule : undefined)
+
+/** A best under a called rule: its key in `savedRuleScores`. */
+export const ruleKey = (levelId: string, rule: DailyRule) => `${levelId}:${rule.id}`
 
 /** The chain one more link long (or restarted, if it lapsed), the best chain of the run, and the Showstopper it holds or loads. */
 function chained({ combo: { count, lastKillTime }, bestCombo, showstopper, runMode }: Chain): Partial<Chain> {
@@ -327,17 +336,19 @@ function urlSeed(): number | null {
   return search === null ? null : seedFromQuery(search)
 }
 
-/** The current run's best so far in its own mode: today's daily best, or the level's campaign best. */
-export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDaily' | 'savedScores'>): ScoreEntry | undefined {
+/** The current run's best so far in its own mode: today's daily best, the level's best under the called rule, or its campaign best. */
+export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDaily' | 'savedRuleScores' | 'savedScores'>): ScoreEntry | undefined {
   if (s.runMode.mode === 'daily') return s.savedDaily[s.runMode.dateKey]
   // A Grand Tour's score runs over every world: one level's campaign best is no mark for it.
   if (s.runMode.mode === 'grandTour') return undefined
-  return s.currentLevel ? s.savedScores[s.currentLevel] : undefined
+  if (!s.currentLevel) return undefined
+  const rule = calledRule(s.runMode)
+  return rule ? s.savedRuleScores[ruleKey(s.currentLevel, rule)] : s.savedScores[s.currentLevel]
 }
 
-/** What the current run did that medals read (#879); null on a daily, which is one run, not a step in the campaign. */
+/** What the current run did that medals read (#879); null on a daily or under a called rule, neither a step in the campaign. */
 export function medalRun(s: GameState): MedalRun | null {
-  if (s.runMode.mode !== 'campaign') return null
+  if (s.runMode.mode !== 'campaign' || s.runMode.rule) return null
   return {
     shotsFired: s.shotsFired,
     hits: s.hits,
@@ -418,7 +429,7 @@ export const useGameStore = create<GameState>()(
           runSeed: (seed ?? urlSeed() ?? fallback) >>> 0,
           runMode: mode,
           runFrom: from,
-          runVariant: mode.mode === 'campaign' ? variant : (rule?.variant ?? 'day'),
+          runVariant: rule || mode.mode !== 'campaign' ? (rule?.variant ?? 'day') : variant,
           runStartAt: mode.mode === 'bossRush' ? (rushStages(getAllLevels())[mode.stage]?.startAt ?? 0) : 0,
           lastLevel: mode.mode === 'campaign' ? levelId : s.lastLevel,
           runId: s.runId + 1,
@@ -584,6 +595,7 @@ export const useGameStore = create<GameState>()(
           leaderboards: {},
           lastInitials: DEFAULT_INITIALS,
           savedDaily: {},
+          savedRuleScores: {},
           dailyStreak: { count: 0, lastKey: null },
           lastLevel: null,
           bossRushBest: null,
@@ -606,10 +618,15 @@ export const useGameStore = create<GameState>()(
           }
         }),
       saveRunResult: (entry) => {
-        const { runMode, saveDailyScore, saveScore } = get()
-        if (runMode.mode === 'daily') saveDailyScore(entry, runMode.dateKey)
+        const { runMode, savedRuleScores, saveDailyScore, saveScore } = get()
+        const rule = calledRule(runMode)
+        if (rule) {
+          const level = ruleKey(entry.level, rule)
+          if (entry.score > (savedRuleScores[level]?.score ?? -1)) set({ savedRuleScores: { ...savedRuleScores, [level]: { ...entry, level } } })
+        } else if (runMode.mode === 'daily') saveDailyScore(entry, runMode.dateKey)
         else if (runMode.mode === 'campaign') saveScore(entry)
       },
+      savedRuleScores: {},
       bossRushBest: null,
       saveBossRushTime: (seconds, complete) =>
         set((s) => ({ bossRushBest: bestAfter(s.bossRushBest, seconds, complete, rushKey(rushStages(getAllLevels()))) })),
@@ -644,6 +661,7 @@ export const useGameStore = create<GameState>()(
         grandTourUnlocked: state.grandTourUnlocked,
         grandTourBest: state.grandTourBest,
         endingSeen: state.endingSeen,
+        savedRuleScores: state.savedRuleScores,
       }),
       // Hand-edited, older or half-written storage loads as valid data or not at all.
       merge: (persisted, current) => {
@@ -670,6 +688,7 @@ export const useGameStore = create<GameState>()(
           grandTourUnlocked: tourKept || tour,
           grandTourBest,
           endingSeen: p.endingSeen === true,
+          savedRuleScores: sanitizeSavedScores(p.savedRuleScores),
         }
       },
     },
