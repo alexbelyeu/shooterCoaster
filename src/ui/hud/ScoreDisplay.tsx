@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { runBest, useGameStore } from '@/store/useGameStore'
+import { dareScore, runBest, useGameStore } from '@/store/useGameStore'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 
 const fmt = new Intl.NumberFormat('en-US')
@@ -17,6 +17,7 @@ const TICK_TIMING: KeyframeAnimationOptions = { duration: 120, easing: 'ease-out
 export default function ScoreDisplay() {
   const valueRef = useRef<HTMLSpanElement>(null)
   const best = useGameStore((s) => runBest(s)?.score ?? 0)
+  const beat = useGameStore((s) => dareScore(s.runMode) ?? 0)
 
   useEffect(() => {
     const el = valueRef.current
@@ -65,7 +66,13 @@ export default function ScoreDisplay() {
       <span ref={valueRef} className="hud-score-value hud-number">
         0
       </span>
-      {best > 0 && <div className="hud-best">Best {fmt.format(Math.round(best))}</div>}
+      {beat > 0 ? (
+        <div className="hud-best" data-dare={beat}>
+          {fmt.format(beat)} to beat
+        </div>
+      ) : (
+        best > 0 && <div className="hud-best">Best {fmt.format(Math.round(best))}</div>
+      )}
     </div>
   )
 }

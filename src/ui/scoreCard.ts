@@ -1,11 +1,11 @@
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { runStars, shownScore } from '@/levels/scoring'
-import type { RunMode } from '@/types/game'
+import type { RideVariant, RunMode } from '@/types/game'
 import type { BiomeType } from '@/types/level'
 import { biomeTheme, FAIR, type SkyStop } from '@/ui/theme'
 import { formatAccuracy, formatBestCombo } from '@/ui/screens/resultsStats'
 import { VIEWBOX } from '@/ui/logoArt'
-import { rankLabel } from '@/ui/share'
+import { dareToken, rankLabel } from '@/ui/share'
 
 /** The shareable score card (#272): pure layout, drawn on a 2D canvas by `scoreCardImage.tsx`. */
 
@@ -41,6 +41,8 @@ export interface ScoreCardRun {
   rule: string | null
   /** 0-based World top 10 place (#445); null draws no ribbon. */
   worldRank: number | null
+  /** The ride and its score as the share link carries them (`dareToken`). */
+  dare: string
 }
 
 export interface RunForCard {
@@ -50,23 +52,27 @@ export interface RunForCard {
   hits: number
   shotsFired: number
   mode: RunMode
+  seed: number
+  variant: RideVariant
   worldRank?: number | null
 }
 
-export function scoreCardRun({ levelId, score, bestCombo, hits, shotsFired, mode, worldRank = null }: RunForCard): ScoreCardRun | null {
+export function scoreCardRun({ levelId, score, bestCombo, hits, shotsFired, mode, seed, variant, worldRank = null }: RunForCard): ScoreCardRun | null {
   const config = getLevelConfig(levelId)
   if (!config) return null
+  const shown = shownScore(score)
   return {
     levelId,
     levelName: config.name,
     biome: config.biome,
-    score: shownScore(score),
+    score: shown,
     stars: runStars(score, config),
     bestCombo,
     accuracy: formatAccuracy(hits, shotsFired),
     daily: mode.mode === 'daily' ? dailyDateLabel(mode.dateKey) : null,
     rule: mode.mode === 'campaign' ? (mode.rule?.line ?? null) : null,
     worldRank: mode.mode === 'daily' ? null : worldRank,
+    dare: dareToken({ levelId, score: shown, seed, variant, mode }),
   }
 }
 

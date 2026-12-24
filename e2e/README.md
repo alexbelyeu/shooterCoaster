@@ -127,6 +127,8 @@ A `bossRush` step (#1011, nightly) first plays the run that opens both modes (#2
 
 A `calledRule` step (#2516, nightly) calls a house rule on a finished ride by a stubbed gamepad, then by mouse and keyboard (`rule-*.png` at 960x540, 844x390 and 390x844): no switch before the
 ending, the rule over the start, results that leave the campaign's save, boards and ghosts as they were, Replay under the rule and Levels without it.
+A `dare` step (#2559, nightly) opens a shared link to a world the visitor hasn't opened (`dare-*.png` at 960x540, 390x844 and 844x390): the title's line, Enter into the sender's seed, the HUD's score to
+beat, the results' answer short and won, Replay with the dare and Levels without it, an empty save after both, Skip the Dare, and a broken link's ordinary title.
 A `grandTour` step (#1299, nightly) saves 2 stars on every level, opens the Grand Tour ticket, plays the first world with the model player (`autoFire`) until it scores, runs its timer out (`timerStep`) and must move on to the second world with the score carried, no boss spawned on the first and the second's world chunk requested before the switch; then `startTourStage(last, score)` jumps to the last world (`grandTour-stage.png`: the HUD's `World 10 of 10, …` strip and the carried score), pauses there (`grandTour-pause.png`: the pause card shows `World 10 of 10` and no stars), beats its boss (`summonBoss` + `bossHit`) and must reach the tour's results (`grandTour-results.png`) with the score saved as `grandTourBest`, campaign saves and boards untouched.
 
 `?e2e=1` skips the loading screen, the intro and the Ready / Set / GO countdown (runs start in `playing`); a `countdown` step
@@ -393,7 +395,7 @@ desktop step runs, plus `mobileFirstVisit`, `mobile` and `mobileMenus` with `--m
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
 job each (`ci.yml` matrix): `ui` (title, landing, ending), `menus` (levelSelect, settings), `level1` (firstVisit, ride, shot, results), `level1-steps`
 (quality, speed, chunkRetry), `level2`…`level5` (ride; `level2` also mobileFirstVisit) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
-`shards.mjs`: daily, frenzy, seed, pause, countdown, loadStall, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
+`shards.mjs`: daily, dare, frenzy, seed, pause, countdown, loadStall, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either
 game logic a unit test covers next to its pure module (the table below), or a browser check too slow for every PR. A red
 nightly opens the `agent:prod-broken` P1 issue the Maintainer takes first. To reproduce one, run its step:
@@ -408,6 +410,7 @@ ridden on the PR, that the nightly job runs the full smoke, and that the shards,
 | `daily` | `levels/daily.test.ts` (key, seed, level, streak), `useGameStore.test.ts` "daily runs" (date seed, Replay keeps it, saves apart from the campaign) | the Daily card flow and results badge |
 | `bossRush` | `levels/bossRush.test.ts` (stages, unlock, best time), `useGameStore.test.ts` "boss rush" (stage chain, restart, saves), `ridePhysics.test.ts` (`rideStartingAt`) | the ticket, a stage change, the rush's results |
 | `calledRule` | `dailyRules.test.ts` (every rule on every level it takes, saves), `resultsStats.test.ts` `runWrites`, `ruleSwitch.test.ts` | the Rule switch by pad, mouse and keys, the rule's sign, the results, the save left alone |
+| `dare` | `levels/dare.test.ts` (the link written and read, broken links, a daily's day), `useGameStore.test.ts` "a shared link's dare" (seed, saves, Replay, dropped), `resultsStats.test.ts` `dareLine` | the title, HUD and results by keyboard and mouse, the save left alone |
 | `grandTour` | `levels/grandTour.test.ts` (stages, unlock, best score), `useGameStore.test.ts` "grand tour" (stage chain, carried score, restart, saves) | the ticket, a stage change, the last world's boss, the tour's results |
 | `frenzy` | `comboTiers.test.ts`, `comboRuntime.test.ts` (5×, slow-mo, `endFrenzy` → 1), `fireworks.test.ts`, `leaderboard.test.ts`, `initialsEntry.test.ts`, `onlineLeaderboard.test.ts`, `api/_lib/handler.test.ts` | the FRENZY flash and firework on screen, initials typed into the board |
 | `seed` | `spawnPlacement.test.ts` (deterministic per seed, differs between seeds), `utils/rng.test.ts` | the same digest after a reload |

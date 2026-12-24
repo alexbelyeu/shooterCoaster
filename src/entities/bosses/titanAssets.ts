@@ -76,12 +76,14 @@ function titanMaterial(paint: number, crust = 0) {
     shader.uniforms.uCrust = uCrust
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vCrackPos;\nvarying vec3 vCrackNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrackPos = position;\nvCrackNormal = objectNormal;')
+      .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+vCrackPos = position;
+vCrackNormal = objectNormal;`)
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${TITAN_CRACK_PARS}`)
       .replace('#include <emissivemap_fragment>', TITAN_CRACK_APPLY)
   }
-  material.customProgramCacheKey = () => 'sc-enemy-rim-v2-titan-crack'
+  material.customProgramCacheKey = () => 'sc-titan-crack'
   return { material, uPaint }
 }
 

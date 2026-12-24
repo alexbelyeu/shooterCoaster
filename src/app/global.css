@@ -193,9 +193,11 @@ canvas {
   font-size: 2.1rem;
 }
 
-/* WORLDS and Settings side by side under PLAY, so the column keeps the poster's height. */
+/* WORLDS and Settings side by side under PLAY, so the column keeps the poster's height; a dare's way out (#2559) wraps under them on a phone. */
 .title-screen .title-row {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 0.75rem;
   margin-top: 1.4rem;
 }
@@ -2327,6 +2329,7 @@ canvas {
 }
 
 .results-next,
+.results-dare,
 .results-best {
   margin-top: 0.4rem;
   font-size: 1.15rem;
@@ -2335,6 +2338,12 @@ canvas {
 
 .results-best {
   color: var(--fair-sky);
+}
+
+.results-dare {
+  color: var(--fair-gilt);
+  font-weight: 700;
+  text-wrap: balance;
 }
 
 .results-medals {
@@ -2365,6 +2374,7 @@ canvas {
 }
 
 .results-next[data-shown='false'],
+.results-dare[data-shown='false'],
 .results-medals[data-shown='false'],
 .results-stats[data-shown='false'],
 .results-actions[data-shown='false'],
@@ -2947,6 +2957,7 @@ canvas {
   }
 
   .results-next,
+  .results-dare,
   .results-best {
     margin-top: 0.2rem;
     font-size: 1rem;

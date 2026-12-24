@@ -5,7 +5,7 @@
 
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
-export const UI_STEPS = ['title', 'firstVisit', 'landing', 'levelSelect', 'ending', 'daily', 'bossRush', 'grandTour', 'calledRule', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
+export const UI_STEPS = ['title', 'firstVisit', 'landing', 'levelSelect', 'ending', 'daily', 'bossRush', 'grandTour', 'calledRule', 'dare', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
 /** On the run's first level; `frenzy` happens inside its ride and `seed` compares against that ride's spawns. */
 export const FIRST_LEVEL_STEPS = ['frenzy', 'seed', 'quality', 'pause', 'countdown', 'speed', 'chunkRetry', 'loadStall']
 /** `tour`, `shot`, `results`, `share` and `falls` check the ride's own page (`tour` before the ride, the others after its combat). */
@@ -48,7 +48,7 @@ const PHONE_STEPS = ['mobileFirstVisit', 'mobile', 'mobileMenus']
  * The nightly production run of the full smoke, split into parallel jobs (prod-smoke.yml's `nightly-part` matrix, #570):
  * one run outgrew the job's 60 min cap once level 6 joined every deep step. Together the parts not marked `extra` make
  * every step of the full run once. `gatePrograms` fails a level whose run compiled a shader after its warm-up (#539).
- * `main` rides `MAIN_LEVELS` with the UI, first-level and phone steps, `modes` the daily, Boss Rush and Grand Tour with
+ * `main` rides `MAIN_LEVELS` with the UI, first-level and phone steps, `modes` the daily, Boss Rush, Grand Tour and dare with
  * `MODES_LEVELS`' rides, `rides` `RIDES_LEVELS` and `rides-late` every later level, new ones included (`exceptLevels`).
  * `pacing` plays `PACING_LEVELS` whole, `pacing-mid` `PACING_MID_LEVELS` and `pacing-late` every later level.
  * The same build's parts take 1.2–1.9× longer on one night's runner than another's (#1693: `rides` 1158 s / 1917 s,
@@ -67,7 +67,7 @@ const RIDES_LEVELS = ['level5', 'level6', 'level7']
 const PACING_LEVELS = ['level1', 'level2', 'level3', 'level4']
 const PACING_MID_LEVELS = ['level5', 'level6', 'level7']
 const RIDE_STEPS = ['ride', 'tour', 'shot', 'results', 'share', 'falls']
-const MODE_STEPS = ['daily', 'bossRush', 'grandTour', 'calledRule']
+const MODE_STEPS = ['daily', 'bossRush', 'grandTour', 'calledRule', 'dare']
 export const NIGHTLY_PARTS = {
   main: { steps: [...UI_STEPS.filter((s) => !MODE_STEPS.includes(s)), ...FIRST_LEVEL_STEPS, ...RIDE_STEPS], levels: MAIN_LEVELS },
   modes: { steps: [...MODE_STEPS, ...RIDE_STEPS], levels: MODES_LEVELS },
