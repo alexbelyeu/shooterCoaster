@@ -197,9 +197,9 @@ interface JoinedEnemy {
   rebuilt?: boolean
 }
 
-/** Whether a trackside wave's slot `i` of `total` is one of its `crew` repair drones (#1613): spread evenly through its bots. */
-function crewSlot(i: number, crew: number, total: number): boolean {
-  return Math.floor(((i + 1) * crew) / total + 0.5) > Math.floor((i * crew) / total + 0.5)
+/** Whether a trackside wave's slot `i` is one of its `crew` repair drones (#1613): from the third on, where the rider sees bots either side within its reach (`REPAIR_CREW.reach`, #2525). */
+function crewSlot(i: number, crew: number): boolean {
+  return i >= 2 && i < 2 + crew
 }
 
 /** Every enemy of the level: scatter positions now, formation and trackside slots for placement at activation. */
@@ -321,7 +321,7 @@ function generateEnemies(
       const crew = wave.repairCrew ?? 0
       let own = 0
       tracksideSlots(wave.count + crew, surface, rng, wave.formationSpread).forEach((trackside, i) => {
-        if (crewSlot(i, crew, wave.count + crew)) {
+        if (crewSlot(i, crew)) {
           enemies.push({ ...next(), position: null, slot: null, trackside, ...base, type: REPAIR.crew, scoreValue: SCORE_VALUES[REPAIR.crew], radius: ENEMY_RADII[REPAIR.crew] })
           return
         }
