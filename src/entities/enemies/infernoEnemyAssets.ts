@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { bent, darkUnder, grin, recolor } from './enemyPaint'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
@@ -370,22 +370,9 @@ export const DRAKE_SHOULDER: Vec3 = [1.5, 1.4, 1.6]
 /** The elbow in the shoulder's frame: the hand (outer wing) pivots here. */
 export const DRAKE_ELBOW: Vec3 = [6.5, 0.6, 0.5]
 
-const _a = new THREE.Vector3()
-const _b = new THREE.Vector3()
-const _up = new THREE.Vector3(0, 1, 0)
-
 /** A tapered bone from `a` (radius r0) to `b` (radius r1). */
-function strut(a: Vec3, b: Vec3, r0: number, r1: number, color: THREE.ColorRepresentation): THREE.BufferGeometry {
-  _a.fromArray(a)
-  const dir = _b.fromArray(b).sub(_a)
-  const length = dir.length()
-  const m = new THREE.Matrix4().compose(
-    _a.addScaledVector(dir, 0.5),
-    new THREE.Quaternion().setFromUnitVectors(_up, dir.normalize()),
-    new THREE.Vector3(1, 1, 1),
-  )
-  return paintedAt(new THREE.CylinderGeometry(r1, r0, length, 4, 1, true), color, m)
-}
+const strut = (a: Vec3, b: Vec3, r0: number, r1: number, color: THREE.ColorRepresentation) =>
+  strand(new THREE.Vector3(...a), new THREE.Vector3(...b), r0, color, 4, r1 / r0)
 
 /** Both faces of a flat triangle. */
 const twoSided = (a: Vec3, b: Vec3, c: Vec3, color: THREE.ColorRepresentation) =>
