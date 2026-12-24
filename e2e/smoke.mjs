@@ -102,7 +102,7 @@ import { growthMoments, programGateProblem, throttleGateProblem, throttleReport 
 import { judgeShardTime, runnerMeasure, watchdogSeconds } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
 import { PHONE_SIZE, bossAimSample, figuresTable } from './rideFigures.mjs'
-import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossAim, bossChainGate, bossChainProblems, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, PLAYER_HITS_PER_SECOND, bossAim, bossChainGate, bossChainProblems, bossFraming, bossFramingProblems, bossStandingProblems, bossTail, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingFingerprint, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort } from './pacingMetric.mjs'
 import { installSettledStepper } from './settledSteps.mjs'
 import { FLICKER_PROBE, flickerGate, flickerProblems, flickerSummary, sceneFlicker } from '../scripts/flicker.mjs'
 import { isPlaceholder, placeholderAfterRun, setBudget } from './placeholderBudget.mjs'
@@ -3221,7 +3221,9 @@ async function pacingCheck(page, id) {
         run.end ??= w.levelTime + st.timeRemaining
         // What the rider can shoot (#925): in view, readable and in sight, not every enemy whose centre projects on screen.
         const v = s.sight()
+        const away = new Map(s.enemies().map((e) => [e.id, e.distance]))
         run.samples.push({
+          score: st.score, ids: v.ids, away: v.ids.map((i) => away.get(i) ?? 0),
           t: v.levelTime, targets: v.shootable, hidden: v.occluded, specks: v.tiny, track: s.rideProgress, live: st.liveEnemies,
           waveTell: w.due != null && v.levelTime >= w.due - s.waveTellSeconds, bossTell: v.bossStage === 'incoming',
           bossStage: v.bossStage, bossFramed: v.bossFramed, bunch: v.bunch, ...(v.boss ? { boss: v.boss } : {}),
@@ -3277,6 +3279,7 @@ async function pacingCheck(page, id) {
     return window.__SC_TEST__.pacingRun
   })
   if (!samples.length) return { id: 'pacing', level: id, problems: [...problems, 'no playing frame sampled'], pacing: null, timeline: [] }
+  console.log(`     ${id} fingerprint (${stepper.heldFrames} held): ${pacingFingerprint(samples)}`)
   const pacing = pacingMetrics(samples, end)
   pacing.boss = bossFraming(samples, end)
   pacing.bossAim = bossAim(samples.map(({ exposed, ...s }) => ({ ...s, ...bossAimSample(exposed) })), pacing.boss)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, trickMetrics, trickSummary, cardMetrics } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingFingerprint, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, trickMetrics, trickSummary, cardMetrics } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -83,6 +83,26 @@ describe('samplingCutShort', () => {
   it('accepts a run a boss win ended early (#961)', () => {
     expect(samplingCutShort([{ t: 0, bossStage: 'active' }, { t: 51, bossStage: 'defeated' }], 60, 0.25)).toBe(false)
     expect(samplingCutShort([{ t: 0 }, { t: 51, bossStage: 'active' }], 60, 0.25)).toBe(true)
+  })
+})
+
+describe('pacingFingerprint (#2527)', () => {
+  const steps = (change: object = {}, at = 1) =>
+    [0, 0.5, 1, 20, 20.5].map((t) => ({ t, score: t * 10, live: 3, targets: 2, track: t / 100, ids: ['a', 'b'], away: [500, 600], ...(t === at ? change : {}) }))
+
+  it('prints one entry a step up to 20 s, the same for the same run', () => {
+    const line = pacingFingerprint(steps())
+    expect(line.split(' ')).toHaveLength(4)
+    expect(line).toMatch(/^0:0\/3\/2#[0-9a-f]{4}@[0-9a-f]{4} 0\.5:5\//)
+    expect(pacingFingerprint(steps())).toBe(line)
+  })
+
+  it('changes only the step where the runs part', () => {
+    const base = pacingFingerprint(steps()).split(' ')
+    for (const change of [{ score: 11 }, { ids: ['b', 'a'] }, { away: [500, 600.01] }, { track: 0.0101 }]) {
+      const other = pacingFingerprint(steps(change)).split(' ')
+      expect(other.map((e, i) => e !== base[i])).toEqual([false, false, true, false])
+    }
   })
 })
 
