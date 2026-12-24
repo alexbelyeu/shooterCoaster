@@ -94,6 +94,7 @@ describe('ride elements (#698)', () => {
       ['heartline roll', (b) => heartlineRoll(b), 0],
       ['airtime hill', (b) => airtimeHill(b), 0],
       ['helix', (b) => helix(b), 0],
+      ['helix with a zero-g roll', (b) => helix(b, { roll: { from: 0.25, to: 0.75, angle: 0.15 } }), 0],
     ]
     for (const [name, build, side] of cases) {
       const b = after(build)

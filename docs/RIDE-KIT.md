@@ -41,7 +41,7 @@ Each element is a pure builder of control points plus markers (where the launch 
 the slow-motion window, the photo are), so camera, audio, pacing and spawning can react.
 
 Built so far (#698): `src/track/elements/` has the loop, zero-g roll, corkscrew, heartline roll, airtime hill
-(with its `slowMotion` marker), helix, banked turn and the head-chopper helper, on a `RideBuilder` whose control
+(with its `slowMotion` marker), helix (its `roll` puts a zero-g roll in the turn), banked turn and the head-chopper helper, on a `RideBuilder` whose control
 points carry the track's `up`; `climbing.ts` has the unmarked pieces a ride laid out on a floor plan uses (#757: a straight
 or a turn that climbs on the way, a straight to a line on the plan; a turn, and so a `bankedTurn` with `rise`, climbs a little more than `rise`, its grade's share by 1 / cos g; a straight throws on a rise over ~5.8 × its run, #815), which level 6's ride is built from; a spline with ups rolls, and the ride camera's up follows it. See them ridden with
 `npm run turntable -- --rides` (`e2e-results/turntable/rides.png`).
@@ -141,7 +141,8 @@ frame for the last 16 s); the Tree stays as scenery.
 - **Antarctica (4):** built (#866, `arctic/arcticTrack.ts`, its storyboard and seconds at the top): a station launch,
   a lift up the valley, a 71° first drop into the ice cave (a dark section with the `ice` look, `IceCave.tsx`, its mouth
   low over the rails), a second lift up the ridge, an airtime crest heading into the aurora (27 s), a 1.25-turn helix
-  down past the Ice Fortress ending as the Yeti arrives (40 s), and the valley run home.
+  down past the Ice Fortress ending as the Yeti arrives (40 s), with a zero-g roll in it over the breaking shelf and the
+  Mammoth (32–36 s, #2564), and the valley run home.
 - **Inferno (5):** built (#867, `volcanic/infernoTrack.ts`, its storyboard and seconds at the top): a station
   launch through a glowing lava tube, a lift up the volcano's flank into a hole, a drop track falling inside the cone
   (18 s), out through a second hole a few metres round the rider (the near miss), two camelbacks (30 s), a turntable
