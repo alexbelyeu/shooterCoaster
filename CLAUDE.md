@@ -35,7 +35,7 @@ pure helpers free of React/three imports. Deployed on Vercel at https://scoaster
 **`docs/CODEMAP.md`** has one row per area: what lives where, which pure module holds each
 rule, which test pins it. Grep it for the paths you touch (`grep -n "src/combat" docs/CODEMAP.md`)
 and read those rows before changing code there; don't read it whole. Facts not folded in yet are in
-`docs/agents/codemap-inbox/`: grep both. Feature PRs add a file there, never edit CODEMAP.md (its README). Areas: `src/app/App.tsx`, `src/canvas/`, `src/levels/LevelRegistry.ts`, `src/levels/scoring.ts`, `src/levels/daily.ts`, `src/levels/environments/`, `src/track/`, `src/entities/enemies/`, `src/entities/bosses/`, `src/utils/rng.ts`, `src/input/`, `src/combat/`, `src/effects/`, `src/audio/`, `src/perf/`, `src/telemetry/`, `src/store/`, `src/ui/`, `api/`, `supabase/migrations/`, `src/dev/turntable/`, `tools/art/`, `src/testing/`, `e2e/`, `scripts/`, `.claude/agents/`, `.claude/commands/`, `.claude/scripts/`, `docs/`.
+`docs/agents/codemap-inbox/`: grep both. Feature PRs add a file there, never edit CODEMAP.md (its README). Areas: `src/app/App.tsx`, `src/canvas/`, `src/levels/LevelRegistry.ts`, `src/levels/configs/` (one file per level), `src/levels/scoring.ts`, `src/levels/daily.ts`, `src/levels/environments/`, `src/track/`, `src/entities/enemies/`, `src/entities/bosses/`, `src/utils/rng.ts`, `src/input/`, `src/combat/`, `src/effects/`, `src/audio/`, `src/perf/`, `src/telemetry/`, `src/store/`, `src/ui/`, `api/`, `supabase/migrations/`, `src/dev/turntable/`, `tools/art/`, `src/testing/`, `e2e/`, `scripts/`, `.claude/agents/`, `.claude/commands/`, `.claude/scripts/`, `docs/`.
 
 ## Skills in this repo
 

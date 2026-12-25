@@ -8,6 +8,7 @@ import { mergePainted, painted } from '@/levels/environments/shared/paintedParts
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { createGrassTexture } from '@/levels/environments/shared/grass'
 import { FLOWERS, SHIRTS, SKINS, buildPersonGeometry, buildPlanterGeometry } from '@/levels/environments/biomes/themePark/crowd'
+import type { Dressing } from './fairCalendar'
 import { FOUNTAIN_RADIUS, GROUND_SIZE, GROUND_Y, HEDGE_LENGTH, POND, type Tree, buildTitlePark } from './titlePark'
 
 const FOREST_GREEN = new THREE.Color('#2f6a24')
@@ -43,7 +44,7 @@ function buildFountain() {
   return { stone, water }
 }
 
-export default function TitlePark({ water }: { water: THREE.Material }) {
+export default function TitlePark({ water, dressing }: { water: THREE.Material; dressing: Dressing | null }) {
   const layout = useMemo(() => buildTitlePark(), [])
   const assets = useMemo(() => {
     const person = buildPersonGeometry()
@@ -77,8 +78,8 @@ export default function TitlePark({ water }: { water: THREE.Material }) {
   return (
     <>
       <mesh name="title-ground" geometry={assets.ground} material={assets.groundMat} position={[0, GROUND_Y, 0]} />
-      <Midway layout={layout} lampGlow={1} />
-      <TentsAndFlags layout={layout} lampGlow={1} />
+      <Midway layout={layout} lampGlow={1} palette={dressing?.colors} bulbColors={dressing?.colors} />
+      <TentsAndFlags layout={layout} lampGlow={1} palette={dressing?.colors} />
       <StaticInstances placements={layout.people} colors={shirts} geometry={assets.body} material={assets.tintedMat} />
       <StaticInstances placements={layout.people} colors={skins} geometry={assets.head} material={assets.tintedMat} />
       <StaticInstances placements={layout.trees} colors={treeTints} geometry={assets.tree} material={assets.treeMat} />

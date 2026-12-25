@@ -621,7 +621,7 @@ function inLull(level: LevelConfig, wave: EnemyWave): boolean {
   return !!lull && wave.count <= lull.count && at >= lull.from && at <= level.boss!.at
 }
 
-/** A wave that arrives during the boss's fight (`withWavesAt` in LevelRegistry.ts, #1059), or that only the Mine Wyrm's fight lets go, due before it for a Wyrm the geode calls early (#2563). */
+/** A wave that arrives during the boss's fight (`withWavesAt` in `configs/shared.ts`, #1059), or that only the Mine Wyrm's fight lets go, due before it for a Wyrm the geode calls early (#2563). */
 function inFight(level: LevelConfig, wave: EnemyWave): boolean {
   return !!level.boss && ((wave.spawnDelay ?? 0) > level.boss.at || Object.values<string | undefined>(ROOST_POURS).includes(wave.releasedBy))
 }

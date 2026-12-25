@@ -1,2 +1,2 @@
 - `src/entities/bosses/`: the Helicopter's fight has a place for each loss (#2651): `helicopterMotion.hot.ts` `damageStage` (searchlight, tail rotor, hub at `FIRE_AT` and `FAILING_AT`) picks its `STATIONS` entry (distance and step aside) and `LIMP.smokeEvery`; `Helicopter.tsx` swings its dead searchlight and lights its engine fire (`HELI_FIRE_GEO` / `HELI_FIRE_MAT`) (`helicopterMotion.test.ts`).
-- `src/levels/LevelRegistry.ts`: the Helicopter's escorts are `ESCORTS`, fifteen drones placed one small ring at a time, further off than it (#2651).
+- `src/levels/configs/level7.ts`: the Helicopter's escorts are `ESCORTS`, fifteen drones placed one small ring at a time, further off than it (#2651).

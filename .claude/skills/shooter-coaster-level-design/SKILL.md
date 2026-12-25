@@ -41,7 +41,7 @@ Procedural knowledge for building levels in the Three.js on-rails shooter coaste
 | File | Purpose |
 |------|---------|
 | `src/types/level.ts` | `BIOME_TYPES` (the one list of biome ids; `BiomeType` derives from it), EnemyType, EnemyWave interfaces |
-| `src/levels/LevelRegistry.ts` | Level configs (track, waves, environment) |
+| `src/levels/configs/<levelId>.ts` | One level's config (track, waves, environment); `LevelRegistry.ts` lists them, `configs/shared.ts` holds what several use |
 | `src/utils/terrainNoise.ts` | Per-biome terrain noise configs |
 | `src/entities/enemies/SharedEnemyAssets.ts` | All shared enemy geometries + materials |
 | `src/entities/enemies/*.tsx` | Individual enemy components |
@@ -189,7 +189,7 @@ See `src/levels/environments/LavaShader.ts` for the full working example:
 5. `src/audio/scores/<levelId>.scrim` — the level's score, registered in `scores/index.ts` `SCORES`, plus
    its key in `SCORE_KEYS` (`src/audio/sfxDesign.ts`) and the biome's room in `BIOME_REVERB`
    (`npm run new-world` does all three; format in `docs/audio/SCORE-FORMAT.md`)
-6. `src/levels/LevelRegistry.ts` — add level definition (biome, waves, track config, nextLevel chain)
+6. `src/levels/configs/<levelId>.ts` — add level definition (biome, waves, track config, nextLevel chain) and list it in `LevelRegistry.ts`
    and, optionally, `combat` (`bulletColor` / `bulletSize`, read by `SceneManager`; never
    special-case a level id in scene code)
 
