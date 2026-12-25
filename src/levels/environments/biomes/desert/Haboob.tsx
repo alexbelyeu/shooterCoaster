@@ -16,13 +16,13 @@ const BOW = 2500
 /** Its foot, under the dunes, so no gap shows under it. */
 const FOOT = -250
 /**
- * The layered curtains: each `behind` the front, its top a share of the wall's height, its billows `scale` units across and
- * rolling at `roll`. The back one is the tallest, so its billows stand over the front ones'.
+ * The layered curtains: how far behind the front, then `uLayer`: the top as a share of the wall's height, the billows'
+ * units across, their roll and their seed. The back one is the tallest, so its billows stand over the front ones'.
  */
 const LAYERS = [
-  { behind: 0, top: 0.82, scale: 520, roll: 1, seed: 0 },
-  { behind: 260, top: 0.92, scale: 760, roll: 0.7, seed: 17.3 },
-  { behind: 560, top: 1, scale: 1100, roll: 0.5, seed: 41.9 },
+  [0, 0.82, 520, 1, 0],
+  [260, 0.92, 760, 0.7, 17.3],
+  [560, 1, 1100, 0.5, 41.9],
 ] as const
 /** Mixed towards the horizon's colour with distance, so the wall sits in the same air as the terrain's fog. */
 const HAZE = { from: 1500, to: 11000, most: 0.25 } as const
@@ -30,16 +30,16 @@ const HAZE = { from: 1500, to: 11000, most: 0.25 } as const
 const RENDER_ORDER = 11
 
 const vertexShader = /* glsl */ `
-  uniform vec4 uShape; // front distance, height, half width, bow
+  uniform vec2 uShape; // front distance, height
   uniform float uBehind;
   varying vec2 vPos; // across the front, up from the foot (units)
   varying float vUp; // 0 at the foot, 1 at the wall's height
 
   void main() {
-    float across = (uv.x - 0.5) * 2.0 * uShape.z;
-    float bow = across / uShape.z;
+    float bow = (uv.x - 0.5) * 2.0;
+    float across = bow * ${HALF_WIDTH.toFixed(1)};
     float up = uv.y * (uShape.y - ${FOOT.toFixed(1)});
-    vec3 local = vec3(uShape.x + uBehind + uShape.w * bow * bow, ${FOOT.toFixed(1)} + up, across);
+    vec3 local = vec3(uShape.x + uBehind + ${BOW.toFixed(1)} * bow * bow, ${FOOT.toFixed(1)} + up, across);
     vPos = vec2(across, up);
     vUp = uv.y;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(local, 1.0);
@@ -84,15 +84,15 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-function createLayerMaterial(layer: (typeof LAYERS)[number], horizon: number): THREE.ShaderMaterial {
+function createLayerMaterial([behind, ...layer]: (typeof LAYERS)[number], horizon: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
     uniforms: {
       uTime: { value: 0 },
-      uShape: { value: new THREE.Vector4(0, 0, HALF_WIDTH, BOW) },
-      uBehind: { value: layer.behind },
-      uLayer: { value: new THREE.Vector4(layer.top, layer.scale, layer.roll, layer.seed) },
+      uShape: { value: new THREE.Vector2() },
+      uBehind: { value: behind },
+      uLayer: { value: new THREE.Vector4(...layer) },
       uBody: { value: new THREE.Color(0x9a5c34) },
       uShade: { value: new THREE.Color(0x5e3220) },
       uRim: { value: new THREE.Color(0xffc07a) },
@@ -102,7 +102,6 @@ function createLayerMaterial(layer: (typeof LAYERS)[number], horizon: number): T
     },
     transparent: true,
     depthWrite: false,
-    fog: false,
   })
 }
 
@@ -166,8 +165,7 @@ function Storm({ insideAt, horizon, day }: { insideAt: number; horizon: number; 
     for (const material of materials) {
       const u = material.uniforms
       u.uTime.value = t
-      ;(u.uShape.value as THREE.Vector4).x = front
-      ;(u.uShape.value as THREE.Vector4).y = height
+      u.uShape.value.set(front, height)
       u.uHaze.value = haze
       u.uOpacity.value = opacity
     }

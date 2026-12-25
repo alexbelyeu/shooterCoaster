@@ -36,4 +36,14 @@ describe('runStep', () => {
     expect(opened!.closed).toBe(true)
     expect(kept.closed).toBe(false)
   })
+
+  it('reports what the step had already found ahead of its throw (#2645)', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const r = await runStep(async (problems: string[]) => {
+      problems.push('Levels never opened the level select')
+      throw new Error('locator.isDisabled: Timeout 30000ms exceeded.')
+    }, { id: 'dare', browser: fakeBrowser() })
+    error.mockRestore()
+    expect(r.problems).toEqual(['Levels never opened the level select', 'threw: locator.isDisabled: Timeout 30000ms exceeded.'])
+  })
 })

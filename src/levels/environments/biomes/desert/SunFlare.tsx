@@ -82,7 +82,6 @@ function additive(params: THREE.ShaderMaterialParameters): THREE.ShaderMaterial 
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
-    fog: false,
   })
 }
 
