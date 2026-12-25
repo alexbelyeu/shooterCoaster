@@ -73,7 +73,7 @@ export interface AtmosphereConfig {
 
 /** What a lasting light change (`AtmosphereConfig.dusk`) blends: the sky's colours and sun, and the lights. */
 export interface DuskLook {
-  sky: Pick<SkyConfig, 'zenith' | 'horizon' | 'sunColor' | 'sunGlow' | 'cloudColor'>
+  sky: Pick<SkyConfig, 'zenith' | 'horizon' | 'sunColor' | 'sunGlow' | 'cloudColor'> & Partial<Pick<SkyConfig, 'ground'>>
   sunDirection: [number, number, number]
   sunLightColor: number
   sunLightIntensity: number
@@ -82,6 +82,8 @@ export interface DuskLook {
   hemiIntensity: number
   /** Lightning's colour in the clouds as the dusk comes in (`shared/ashStorm.hot.ts`, #2620); absent, no storm. */
   storm?: number
+  /** Turns the fog's tint too, to this light's own sun (#2622); absent, the biome's stays. */
+  turnsFog?: true
 }
 
 export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
@@ -491,6 +493,18 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
       saturation: 1.08,
       vibrance: 0.22,
       vignette: 0.28,
+    },
+    // The sun breaks out low behind the Kite Fortress (#2622, `biomes/sky/cloudParting.ts` `sunBreak`): gold on the skyline,
+    // the deep blue back overhead, both darker than his white checks.
+    dusk: {
+      sky: { zenith: 0x0a3494, horizon: 0xb4683a, ground: 0xb4683a, sunColor: 0xffb050, sunGlow: 0.8, cloudColor: 0x42509c },
+      sunDirection: [0.9, 0.17, -0.4],
+      sunLightColor: 0xffc880,
+      sunLightIntensity: 1.5,
+      hemiSkyColor: 0xc9d2ff,
+      hemiGroundColor: 0xf0b888,
+      hemiIntensity: 1.05,
+      turnsFog: true,
     },
   },
   // The Haunted Mine (#1184): a dark cave lit by what is in it, never by raising the frame's exposure (VISION "Readable in

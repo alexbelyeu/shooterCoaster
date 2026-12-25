@@ -64,4 +64,15 @@ describe('installAerialFog', () => {
     setAerialFog(resolveAerialFog(ATMOSPHERES.desert), 0.5)
     expect(standard.uAerialSun.value.w).toBeCloseTo(resolveAerialFog(ATMOSPHERES.desert).strength * 0.5, 6)
   })
+
+  it("turns to a dusk's own sun as it comes in (#2622)", () => {
+    const day = resolveAerialFog(ATMOSPHERES.sky)
+    const dusk = resolveAerialFog(ATMOSPHERES.sky.dusk!)
+    setAerialFog(day, 1, dusk, 0)
+    expect(xyz(AERIAL_UNIFORMS.uAerialAway.value)).toEqual(xyz(day.away))
+    setAerialFog(day, 1, dusk, 0.5)
+    expect(AERIAL_UNIFORMS.uAerialSunTint.value.z).toBeCloseTo((day.sunTint.z + dusk.sunTint.z) / 2, 6)
+    setAerialFog(day, 1, dusk, 1)
+    expect(AERIAL_UNIFORMS.uAerialSun.value.x).toBeCloseTo(dusk.sunDir.x, 6)
+  })
 })
