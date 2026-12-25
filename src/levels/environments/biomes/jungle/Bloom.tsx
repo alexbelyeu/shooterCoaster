@@ -16,6 +16,7 @@ import { TEMPLE, TEMPLE_HEIGHT } from './config'
 import { fireflyCount } from './jungleLayout'
 import { raysGeometry } from './jungleProps'
 import { createBloomMaterial, createFireflyMaterial, fireflyGeometry } from './jungleShaders'
+import { DUSK } from '../../shared/dusk'
 import { useDispose } from '../../shared/useDispose'
 
 /** The nave's fireflies at night, a little bigger than the valley's (`JungleNight`). */
@@ -26,7 +27,7 @@ const HORN_AT = new THREE.Vector3(TEMPLE.x, TEMPLE.ground + TEMPLE_HEIGHT, TEMPL
 /**
  * The Bloom (#1418), level 8's mid-run twist: the temple's horn as the car leaves its passage, then the jungle growing in
  * over the ride (`bloom.ts`), creepers, leaves and flowers in one mesh grown by a uniform; the sun shafts through the nave's
- * gaps fading in by day, and at night its fireflies.
+ * gaps fading in by day and out again with the Guardian's dusk, and at night its fireflies.
  */
 export default function Bloom({
   track,
@@ -94,7 +95,7 @@ export default function Bloom({
     a.growth.value = g
     // Nothing to draw before the east door: off the scene's draw list (and its object budget) until it starts to grow
     if (group.current) group.current.visible = g > 0
-    if (shafts) shafts.material.opacity = g
+    if (shafts) shafts.material.opacity = g * (1 - DUSK.value)
     if (flies) {
       flies.material.uniforms.uOn.value = g
       flies.material.uniforms.uTime.value = gameTime()

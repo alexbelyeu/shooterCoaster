@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -14,6 +15,8 @@ import {
   bloomSpan,
   GLYPH_REST,
   glyphFlare,
+  GUARDIAN_DUSK,
+  guardianDusk,
   inClearing,
   naveFireflies,
 } from './bloom'
@@ -32,6 +35,20 @@ const arches = bloomArches(table, groundFn, span)
 const flowers = bloomFlowers(table, groundFn, span)
 const geometry = bloomGeometry(arches, flowers)
 const position = geometry.getAttribute('position')
+
+describe("the Guardian's dusk (#2621)", () => {
+  it('leaves the ride before 36 s in daylight and is whole soon after he wakes', () => {
+    const boss = level.boss!
+    expect(guardianDusk(36)).toBe(0)
+    expect(GUARDIAN_DUSK.from).toBeGreaterThanOrEqual(boss.at - BOSS_SPECS[boss.type].tell.seconds)
+    expect(guardianDusk(boss.at + 3)).toBe(1)
+    expect(guardianDusk(60)).toBe(1)
+  })
+
+  it('never cuts: no more than a twentieth of the way in a tenth of a second', () => {
+    for (let t = 36; t < 46; t += 0.1) expect(guardianDusk(t + 0.1) - guardianDusk(t)).toBeLessThan(0.05)
+  })
+})
 
 describe("level 8's Bloom (#1418)", () => {
   it('wakes as the car leaves the passage by its east door', () => {

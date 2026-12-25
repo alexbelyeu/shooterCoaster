@@ -241,8 +241,11 @@ export const GUARDIAN_THROAT_MAT = withRim(
   { color: '#ffe2a0', intensity: 0.06, power: 2.6, fog: GUARDIAN_FOG },
 )
 
+/** How hard his open glyphs burn, by day and in the dusk his waking brings (#2621), when they are the scene's light. */
+export const GUARDIAN_GLOW = { day: 1.5, dusk: 2.6 } as const
+
 export const GUARDIAN_GLYPH_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: GOLD, emissiveIntensity: 1.5 }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, emissive: GOLD, emissiveIntensity: GUARDIAN_GLOW.day }),
   { color: GOLD_HOT, intensity: 0.9, power: 2, fog: GUARDIAN_FOG },
 )
 
