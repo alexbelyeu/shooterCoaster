@@ -4,8 +4,7 @@ import { nextTurn, roundAgain, roundOver, standings, toBeatLine, turnName, verdi
 import { useGameStore } from '@/store/useGameStore'
 import { FairBoard } from '@/ui/Fair'
 import { isHeldActivation } from '@/ui/menuFocus'
-
-const fmt = new Intl.NumberFormat('en-US')
+import { fmt } from '@/ui/fmt'
 
 /** The plates are dead this long, so the last shooter's trigger finger doesn't start the next one's turn or drop the round. */
 const HANDOVER_MS = 900

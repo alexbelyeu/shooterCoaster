@@ -2,6 +2,7 @@ import type { LevelConfig } from '@/types/level'
 import { nextStar } from '@/levels/scoring'
 import { ridesLeft } from '@/levels/bossRush'
 import { TOUR_STARS } from '@/levels/grandTour'
+import { fmt } from '@/ui/fmt'
 
 /** The campaign's ending (#2464), pure: how long each page stays up, and what it says from the save. */
 
@@ -17,7 +18,6 @@ export const ENDING_PAGES = [
 
 export type EndingPage = (typeof ENDING_PAGES)[number]['page']
 
-const fmt = new Intl.NumberFormat('en-US')
 const count = (n: number, noun: string) => `${fmt.format(n)} ${noun}${n === 1 ? '' : 's'}`
 
 /** Everything the ending claims, from the save alone. */

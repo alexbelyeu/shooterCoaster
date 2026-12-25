@@ -5,8 +5,7 @@ import { FairBoard, FairStars } from '@/ui/Fair'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { rankLabel } from '@/ui/share'
 import type { InitialsState } from './initialsEntry'
-
-const fmt = new Intl.NumberFormat('en-US')
+import { fmt } from '@/ui/fmt'
 
 interface Props {
   board: readonly LeaderboardEntry[]

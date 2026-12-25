@@ -30,8 +30,7 @@ import { encodeGhost, saveGhost } from '@/combat/ghost'
 import { recording } from '@/combat/ghostTrack.hot'
 import { bindings, matchesKey } from '@/input/bindings'
 import { STAGE, STAGE_AT_MS, stageDue } from './resultsReveal'
-
-const fmt = new Intl.NumberFormat('en-US')
+import { fmt } from '@/ui/fmt'
 
 const NO_BOARD: LeaderboardEntry[] = []
 

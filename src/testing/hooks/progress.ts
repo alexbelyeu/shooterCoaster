@@ -4,7 +4,7 @@ import { type DailyStreak, type StampCard, dailyKey, dailyLevel, dailySeed } fro
 import { eventBus } from '@/core/EventBus'
 import type { GunFinish } from '@/combat/gunFinish'
 import { useSettingsStore } from '@/store/useSettingsStore'
-import type { MedalRun } from '@/levels/medals'
+import { levelMedals, medalsWon, type MedalRun } from '@/levels/medals'
 import { medalRun, useGameStore } from '@/store/useGameStore'
 import type { LeaderboardEntry, RunMode, ScoreEntry } from '@/types/game'
 import { e2eLevelSelect } from '../e2eState'
@@ -29,8 +29,6 @@ declare module '../e2eHook' {
       streak: DailyStreak
       stampCard: StampCard
     }
-    /** The lazy medals chunk (`levels/medals.ts`) has loaded: the medal calls below throw until it has, so a step waits on this first (#1201). */
-    medalsReady: () => boolean
     /** The medal ids the current run has won so far (`levels/medals.ts` `medalsWon`, #879). */
     medalsWon: () => string[]
     /** What the current run did that medals read; null on a daily. */
@@ -51,14 +49,6 @@ declare module '../e2eHook' {
 
 export default defineHook({
   install: () => {
-    // The medal table loads with the screens, not with this hook: a step that calls a medal API waits on `medalsReady()` first (#1201).
-    let medals: typeof import('@/levels/medals') | null = null
-    void import('@/levels/medals').then((m) => (medals = m))
-    // Throw rather than answer "no medals" while the chunk is on its way: a slow runner's failure then says so.
-    const loadedMedals = () => {
-      if (!medals) throw new Error('the medals chunk (@/levels/medals) has not loaded yet')
-      return medals
-    }
     return {
       setSavedScores: (scores: Record<string, ScoreEntry>) => useGameStore.setState({ savedScores: scores }),
       setLeaderboards: (boards, lastInitials) =>
@@ -81,18 +71,17 @@ export default defineHook({
           stampCard: s.stampCard,
         }
       },
-      medalsReady: () => medals !== null,
       medalRun: () => medalRun(useGameStore.getState()),
       medalsWon: () => {
         const s = useGameStore.getState()
-        return s.currentLevel ? loadedMedals().medalsWon(s.currentLevel, medalRun(s)) : []
+        return s.currentLevel ? medalsWon(s.currentLevel, medalRun(s)) : []
       },
       primeWorldMedal: () => {
-        const world = loadedMedals().levelMedals(useGameStore.getState().currentLevel ?? '').find((m) => m.feat.kind === 'setPiece')
+        const world = levelMedals(useGameStore.getState().currentLevel ?? '').find((m) => m.feat.kind === 'setPiece')
         if (world?.feat.kind !== 'setPiece') return
         for (let i = 0; i < world.feat.count; i++) eventBus.emit('wave:announce', world.feat.word)
       },
-      levelMedalIds: (levelId) => loadedMedals().levelMedals(levelId).map((m) => m.id),
+      levelMedalIds: (levelId) => levelMedals(levelId).map((m) => m.id),
       setGunFinish: (id) => useSettingsStore.getState().setGunFinish(id),
       setSavedMedals: (medals) => useGameStore.setState({ savedMedals: medals }),
       setStampCard: (card) => useGameStore.setState({ stampCard: card }),

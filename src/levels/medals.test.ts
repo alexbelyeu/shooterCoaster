@@ -11,13 +11,24 @@ import { sanitizeSavedMedals } from './savedMedals'
 import {
   HIDDEN_GOLD_ID,
   LEVEL_MEDALS,
-  NO_RUN,
   featMet,
   levelMedals,
   medalsWon,
   type Medal,
   type MedalRun,
 } from './medals'
+
+const NO_RUN: MedalRun = {
+  shotsFired: 0,
+  hits: 0,
+  bestCombo: 0,
+  bystandersHit: 0,
+  route: 'easy',
+  frenzyShots: 0,
+  frenzyHits: 0,
+  bossSeconds: null,
+  feats: [],
+}
 
 const killable = (level: LevelConfig) => level.enemies.reduce((n, w) => n + w.count, 0)
 

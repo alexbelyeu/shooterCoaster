@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { dareScore, runBest, useGameStore } from '@/store/useGameStore'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
+import { fmt } from '@/ui/fmt'
 
-const fmt = new Intl.NumberFormat('en-US')
 /** Exponential approach rate (1/s): ~0.8 s to settle on a 500-point jump. */
 const TWEEN_RATE = 8
 /** A point scored knocks the numbers down a notch, like a ticket counter's wheel clicking over. */

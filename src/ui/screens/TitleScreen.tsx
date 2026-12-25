@@ -16,6 +16,7 @@ import { touchFirst } from '@/ui/touchFirst'
 import { bindings } from '@/input/bindings'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { dareNow } from '@/levels/dare'
+import { fmt } from '@/ui/fmt'
 
 const SUBTITLE_WORDS = ['Ride.', 'Aim.', 'Shoot.']
 /** The title has landed by here; PLAY and the rest follow. */
@@ -26,8 +27,6 @@ let hintShownThisLoad = false
 /** focusin: a gamepad's d-pad focuses the menu without a key (`gamepadMap.hot.ts` `navTarget`). */
 const WAKE_EVENTS = ['pointerdown', 'pointermove', 'wheel', 'focusin'] as const
 
-
-const fmt = new Intl.NumberFormat('en-US')
 
 /** The dare a shared link brought (#2559), in the tagline's and the hint's places; null without one. */
 function dareWords(): { line: string; hint: string } | null {

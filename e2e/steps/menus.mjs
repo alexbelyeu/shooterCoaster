@@ -2,7 +2,7 @@
 import path from 'node:path'
 import { waitDrawsSettled, waitFrames, waitVisible } from '../pageChecks.mjs'
 import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
-import { NOT_LOADED, levelReady, medalsReady, startLevelReady } from './level.mjs'
+import { NOT_LOADED, levelReady, startLevelReady } from './level.mjs'
 import { SPEED_SCAN } from './ride.mjs'
 
 /** #2560: at 4 stars, up from the board of `level` to the plate, the tin finish picked by keys (a gamepad sends the same), saved, and back down. */
@@ -49,7 +49,6 @@ export async function levelSelectCheck(page, levels) {
   // #879: the first level has won two of its four medals (#1304: the fourth its Hidden Gold); #2225: the second its Hidden Gold.
   const firstMedals = 2
   const goldLevel = levels[1]?.id ?? null
-  await medalsReady(page)
   await page.evaluate(([s, b, lid, n, gid]) => {
     window.__SC_TEST__.setSavedScores(s)
     window.__SC_TEST__.setLeaderboards(b)

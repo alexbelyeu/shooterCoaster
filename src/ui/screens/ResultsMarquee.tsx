@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { bulbRing, bulbStar, counterWheels } from './resultsStats'
+import { fmt } from '@/ui/fmt'
 
-const fmt = new Intl.NumberFormat('en-US')
 const COUNT_UP_S = 1.2
 const RING = bulbRing(11, 2)
 /** A wheel's faces: 0 to 9, then 0 again so 9 rolls on into 0. */

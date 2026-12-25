@@ -4,8 +4,7 @@ import { getAllLevels } from '@/levels/LevelRegistry'
 import { isNewTourBest, tourBestOn, tourKey, tourStages } from '@/levels/grandTour'
 import { FairBoard } from '@/ui/Fair'
 import { useModeResultsKeys } from './useModeResultsKeys'
-
-const fmt = new Intl.NumberFormat('en-US')
+import { fmt } from '@/ui/fmt'
 
 /** The finished tour, read once on mount, before its score is saved. */
 function snapshotTour() {
