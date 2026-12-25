@@ -146,7 +146,7 @@ out to the level select on its own, on an upright phone skipped by a tap and by 
 A second page holds the level core back and fails the park's chunk (#2486): Back before the core arrives must stay on the title, the open ending must have its Levels button focused, a held Enter
 must not close it, and the stale reload must wait until it closes.
 A `daily` step (two fresh pages, no `?seed=`) clicks the Daily card: the run must be today's `daily()` level and seed in
-daily mode, a second load must give the same `spawnDigest()`, the results must show the Daily badge, New best, no Next Level and no initials entry (the campaign boards stay empty),
+daily mode, a second load must give the same `spawnDigest()`, the results must show the Daily badge, New best, the day's stamp on the week's card (#2625), no Next Level and no initials entry (the campaign boards stay empty),
 send the new best once to the stubbed online board with `daily` = today and the last initials and show the day's World board it answers (#854, `data-source="today"`, `daily-results.png`); the second load's
 run, with the stub answering 503, must show no board, New best and save the local record (`daily-results-offline.png`), and no ghost crosshair
 (#1042). Each load kills its nearest enemies until the run has a score (`scoreSomething`, at most 20 s, else a `scored nothing` failure; #1074). The first load's run fetches the day's ghost from the stub (`?ghost=1`, once, for today), which aims at the shot step's

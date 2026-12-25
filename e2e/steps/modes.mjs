@@ -440,6 +440,7 @@ export async function dailyCheck(newPage) {
       badge: el?.querySelector('.results-badge')?.textContent ?? null,
       message: el?.querySelector('.results-message')?.textContent ?? null,
       record: el?.querySelector('.results-record')?.textContent ?? null,
+      stamp: el?.querySelector('.results-stamp')?.textContent ?? null,
       buttons: [...(el?.querySelectorAll('.results-actions button') ?? [])].map((b) => b.textContent),
       entry: !!el?.querySelector('.results-initials-ok, .results-board[data-editing]'),
       boards: s.leaderboards().boards,
@@ -467,6 +468,9 @@ export async function dailyCheck(newPage) {
   if (Object.keys(results.boards).length) problems.push(`a daily run entered the campaign leaderboards: ${JSON.stringify(results.boards)}`)
   if (!savedDay || savedDay.score !== Math.round(results.score)) problems.push(`today's daily best ${JSON.stringify(savedDay)}, expected score ${Math.round(results.score)}`)
   if (results.daily.streak.count !== 1 || results.daily.streak.lastKey !== run?.dateKey) problems.push(`daily streak ${JSON.stringify(results.daily.streak)}, expected 1 day`)
+  // #2625: the finished day is stamped on the week's card and the results say so.
+  if (results.daily.stampCard.days.join() !== run?.dateKey || results.stamp !== 'Stamped! 1 of 7 this week.')
+    problems.push(`stamp card ${JSON.stringify(results.daily.stampCard)}, results say "${results.stamp}", expected ${run?.dateKey} stamped, 1 of 7`)
   if (JSON.stringify(results.savedScores) !== JSON.stringify(campaign)) problems.push(`a daily run changed the campaign saves: ${JSON.stringify(results.savedScores)}`)
   // #272: the daily's share image carries the Daily badge and date (daily-card.png, daily-card-story.png).
   if (run) problems.push(...(await scoreCardProblems(first.page, 'daily', `shootercoaster-${run.level}-${Math.round(results.score)}.png`)).problems)

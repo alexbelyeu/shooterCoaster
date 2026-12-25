@@ -1822,6 +1822,62 @@ canvas {
   color: var(--fair-oxblood);
 }
 
+/* The week's stamp card (#2625): a stamped day is a filled disc with a star, a missed one is crossed out, today's box is
+   heavy and one still to come thin. */
+.stamp-card {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 30px));
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.stamp-box {
+  min-height: 0;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--fair-oxblood);
+  border-radius: 3px;
+  font: 700 1.0625rem / 0 'Big Shoulders', sans-serif;
+}
+
+.stamp-box[data-today='true'] {
+  outline: 2px solid var(--fair-oxblood);
+}
+
+.stamp-box[data-stamp='missed'] {
+  border-style: dashed;
+  font-size: 1.375rem;
+}
+
+.stamp-box[data-stamp='stamped'] {
+  border-radius: 50%;
+  background: var(--plate);
+  rotate: -8deg;
+}
+
+.stamp-box svg {
+  width: 72%;
+  fill: var(--fair-tar);
+}
+
+/* A full week's gold stamp, kept on the ticket's stub. */
+.gold-stamp {
+  align-self: center;
+  width: 28px;
+  margin: -4px 0;
+  padding: 3px;
+  border: 2px solid var(--fair-gilt-block);
+  border-radius: 50%;
+  background: var(--fair-gilt);
+  rotate: 12deg;
+}
+
+.gold-stamp svg {
+  display: block;
+  fill: var(--fair-oxblood);
+}
+
 /* The board wall (#1191): the worlds in rows, the mode tickets (Daily Run, Boss Rush, Grand Tour: modes, not rides) a booth column at their end,
    so ten worlds make two rows on 1280x720 at the boards' old size; narrower or short screens keep the wrapping rows. */
 @media (min-width: 960px) and (min-height: 521px) {
@@ -2330,6 +2386,7 @@ canvas {
 
 .results-next,
 .results-dare,
+.results-stamp,
 .results-best {
   margin-top: 0.4rem;
   font-size: 1.15rem;
@@ -2340,7 +2397,8 @@ canvas {
   color: var(--fair-sky);
 }
 
-.results-dare {
+.results-dare,
+.results-stamp {
   color: var(--fair-gilt);
   font-weight: 700;
   text-wrap: balance;
@@ -2375,6 +2433,7 @@ canvas {
 
 .results-next[data-shown='false'],
 .results-dare[data-shown='false'],
+.results-stamp[data-shown='false'],
 .results-medals[data-shown='false'],
 .results-stats[data-shown='false'],
 .results-actions[data-shown='false'],
@@ -2958,6 +3017,7 @@ canvas {
 
   .results-next,
   .results-dare,
+  .results-stamp,
   .results-best {
     margin-top: 0.2rem;
     font-size: 1rem;
@@ -4446,6 +4506,14 @@ span:is(.fair-board-shadow, .fair-board) {
 .gun-finish span svg {
   width: 14px;
   fill: var(--fair-gilt);
+}
+
+/* Its price is words, so it is a row to itself. */
+.gun-finish[data-finish='ink']:disabled {
+  flex-direction: row;
+  gap: 8px;
+  width: 100%;
+  height: 24px;
 }
 
 /* A won prize swings once on its hook as the screen opens. */

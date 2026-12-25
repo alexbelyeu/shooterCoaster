@@ -1,6 +1,6 @@
 /** Saves: best scores, leaderboards (local and online), the Daily Run and medals. */
 import { setOnlineEndpointOverride } from '@/app/onlineLeaderboard'
-import { type DailyStreak, dailyKey, dailyLevel, dailySeed } from '@/levels/daily'
+import { type DailyStreak, type StampCard, dailyKey, dailyLevel, dailySeed } from '@/levels/daily'
 import { eventBus } from '@/core/EventBus'
 import type { GunFinish } from '@/combat/gunFinish'
 import { useSettingsStore } from '@/store/useSettingsStore'
@@ -19,7 +19,7 @@ declare module '../e2eHook' {
     leaderboards: () => { boards: Record<string, LeaderboardEntry[]>; lastInitials: string }
     /** Point the results screen's online board at `endpoint` (the smoke stubs it with `page.route`); null turns it off again. */
     onlineBoard: (endpoint: string | null) => void
-    /** The Daily Run: today's UTC key, seed and level, the current run's mode (with its house rule), the saved daily bests and the streak. */
+    /** The Daily Run: today's UTC key, seed and level, the current run's mode (with its house rule), the saved daily bests, the streak and the week's stamp card. */
     daily: () => {
       dateKey: string
       seed: number
@@ -27,6 +27,7 @@ declare module '../e2eHook' {
       runMode: RunMode
       savedDaily: Record<string, ScoreEntry>
       streak: DailyStreak
+      stampCard: StampCard
     }
     /** The lazy medals chunk (`levels/medals.ts`) has loaded: the medal calls below throw until it has, so a step waits on this first (#1201). */
     medalsReady: () => boolean
@@ -75,6 +76,7 @@ export default defineHook({
           runMode: s.runMode,
           savedDaily: s.savedDaily,
           streak: s.dailyStreak,
+          stampCard: s.stampCard,
         }
       },
       medalsReady: () => medals !== null,

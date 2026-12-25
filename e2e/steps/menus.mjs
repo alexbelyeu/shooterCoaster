@@ -17,7 +17,7 @@ async function gunFinishProblems(page, level) {
     saved: JSON.parse(localStorage.getItem('shootercoaster-settings') ?? '{}').state?.gunFinish,
     locked: [...document.querySelectorAll('.gun-finish:disabled')].map((b) => b.textContent.trim()).join(),
   }))
-  if (seen.picked !== 'tin' || seen.saved !== 'tin' || seen.locked !== '8,14,20,25,30') problems.push(`gun finishes at 4 stars: ${JSON.stringify(seen)}`)
+  if (seen.picked !== 'tin' || seen.saved !== 'tin' || seen.locked !== '8,14,20,25,30,five stamps in a week') problems.push(`gun finishes at 4 stars: ${JSON.stringify(seen)}`)
   await page.screenshot({ path: path.join(OUT, 'levelSelect-finishes.png'), timeout: SHOT_TIMEOUT })
   await page.keyboard.press('Escape')
   await page.keyboard.press('ArrowDown')

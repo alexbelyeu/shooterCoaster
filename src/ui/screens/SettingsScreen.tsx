@@ -104,7 +104,7 @@ function ClearDataRow() {
   if (step === 'confirm') {
     return (
       <div className="settings-row settings-clear" data-step="confirm">
-        <span>Erase all scores, stars, leaderboards, daily bests, ghosts and your gun finish?</span>
+        <span>Erase all scores, stars, leaderboards, daily bests, stamps, ghosts and your gun finish?</span>
         <div className="settings-clear-actions">
           <button type="button" className="fair-plate" onClick={() => setStep('idle')}>
             Cancel

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from '@/levels/LevelRegistry'
 import type { ScoreEntry } from '@/types/game'
-import { dailyLevel } from '@/levels/daily'
+import { EMPTY_CARD, dailyLevel } from '@/levels/daily'
 import { levelMedals } from '@/levels/medals'
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { buildDailyCard } from './dailyCard'
@@ -245,27 +245,34 @@ describe('buildDailyCard', () => {
   const now = new Date('2026-10-31T15:00:00Z')
 
   it("shows today's level, today's best and a live streak", () => {
-    const card = buildDailyCard(now, all, { '2026-10-31': entry('level1', 1234, 2) }, { count: 3, lastKey: '2026-10-30' })
+    const card = buildDailyCard(now, all, { '2026-10-31': entry('level1', 1234, 2) }, { count: 3, lastKey: '2026-10-30' }, EMPTY_CARD)
     expect(card).toMatchObject({ dateKey: '2026-10-31', levelId: dailyLevel('2026-10-31'), bestScore: 1234, streak: 3 })
     expect(card.levelName).toBe(all.find((l) => l.id === card.levelId)!.name)
   })
 
   it("names and themes a late world on its day, whatever the campaign has unlocked (#2125)", () => {
     const last = all[all.length - 1]
-    const card = buildDailyCard(new Date('2027-01-10T08:00:00Z'), all, {}, { count: 0, lastKey: null })
+    const card = buildDailyCard(new Date('2027-01-10T08:00:00Z'), all, {}, { count: 0, lastKey: null }, EMPTY_CARD)
     expect(card).toMatchObject({ levelId: last.id, levelName: last.name, biome: last.biome })
   })
 
   it("prints the day's house rule from 2027 on (#2417)", () => {
-    const rule = (day: string) => buildDailyCard(new Date(`${day}T08:00:00Z`), all, {}, { count: 0, lastKey: null }).rule
+    const rule = (day: string) => buildDailyCard(new Date(`${day}T08:00:00Z`), all, {}, { count: 0, lastKey: null }, EMPTY_CARD).rule
     expect(rule('2026-12-31')).toBeNull()
     expect(rule('2027-01-01')).toBe('the whole ride by night')
   })
 
   it('reads 0 for a best from another day and for a broken streak', () => {
-    const card = buildDailyCard(now, all, { '2026-10-30': entry('level1', 99, 1) }, { count: 5, lastKey: '2026-10-28' })
+    const card = buildDailyCard(now, all, { '2026-10-30': entry('level1', 99, 1) }, { count: 5, lastKey: '2026-10-28' }, EMPTY_CARD)
     expect(card.bestScore).toBe(0)
     expect(card.streak).toBe(0)
+  })
+
+  it("stamps each day of the week in its own world, and keeps a full week's gold stamp (#2625)", () => {
+    const card = buildDailyCard(new Date('2027-01-05T08:00:00Z'), all, {}, { count: 0, lastKey: null }, { days: ['2027-01-04'], best: 7 })
+    expect(card.week.map((b) => b.biome)).toEqual(card.week.map((b) => all.find((l) => l.id === dailyLevel(b.key))!.biome))
+    expect(card.week[0]).toMatchObject({ key: '2027-01-04', state: 'stamped' })
+    expect(card.gold).toBe(true)
   })
 })
 

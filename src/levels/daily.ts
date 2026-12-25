@@ -25,6 +25,16 @@ export interface DailyStreak {
   lastKey: string | null
 }
 
+/** The week's stamp card (#2625), a week running Monday to Sunday, UTC. */
+export interface StampCard {
+  /** The days stamped in the week last ridden. */
+  days: readonly string[]
+  /** Most stamps in any one week: what the card has won for good. */
+  best: number
+}
+
+export const EMPTY_CARD: StampCard = { days: [], best: 0 }
+
 /** Storage key of a date's UTC day: `YYYY-MM-DD`. */
 export function dailyKey(date: Date): string {
   return date.toISOString().slice(0, 10)
@@ -37,7 +47,7 @@ export function msUntilNextUtcDay(now: number): number {
 
 const keyOf = (date: Date | string): string => (typeof date === 'string' ? date : dailyKey(date))
 
-function dayNumber(key: string): number {
+export function dayNumber(key: string): number {
   const [y, m, d] = key.split('-').map(Number)
   return Math.round(Date.UTC(y, m - 1, d) / DAY_MS)
 }
@@ -70,6 +80,18 @@ export function currentStreak(streak: DailyStreak, todayKey: string): number {
   if (streak.lastKey === null) return 0
   const gap = dayNumber(todayKey) - dayNumber(streak.lastKey)
   return gap === 0 || gap === 1 ? streak.count : 0
+}
+
+/** The Monday-to-Sunday week a day number falls in (day 0 was a Thursday). */
+export const weekNumber = (day: number): number => Math.floor((day + 3) / 7)
+
+/** The card after finishing the daily of `key`: the same card if that day is stamped or its week is over and another begun. */
+export function stampDay(card: StampCard, key: string): StampCard {
+  const week = weekNumber(dayNumber(key))
+  const held = card.days.length ? weekNumber(dayNumber(card.days[0])) : -Infinity
+  if (week < held || card.days.includes(key)) return card
+  const days = week === held ? [...card.days, key] : [key]
+  return { days, best: Math.max(card.best, days.length) }
 }
 
 export function pruneDaily(saved: Record<string, ScoreEntry>, todayKey: string): Record<string, ScoreEntry> {

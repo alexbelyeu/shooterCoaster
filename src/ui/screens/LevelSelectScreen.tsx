@@ -16,7 +16,7 @@ import { keepStills } from '@/sw/worldStills'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 import EndingScreen from './EndingScreen'
 import LevelPostcard from './LevelPostcard'
-import { GUN_FINISHES, gunFinish, type GunFinish } from '@/combat/gunFinish'
+import { GUN_FINISHES, finishOpen, gunFinish, type FinishCount, type GunFinish } from '@/combat/gunFinish'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { nextRule, slotStep } from './ruleSwitch'
 import { buildPrizeShelf, shelfLine, type PrizeShelf } from './prizeShelf'
@@ -90,6 +90,7 @@ function LevelWall() {
   const isLevelUnlocked = useGameStore((s) => s.isLevelUnlocked)
   const savedDaily = useGameStore((s) => s.savedDaily)
   const dailyStreak = useGameStore((s) => s.dailyStreak)
+  const stampCard = useGameStore((s) => s.stampCard)
 
   const [worlds] = useState(() => withPreviewWorlds(getAllLevels(), isE2E ? e2eLevelSelect.extraWorlds : 0))
   const cards = useMemo(
@@ -98,8 +99,8 @@ function LevelWall() {
   )
   const today = useUtcDayKey()
   const daily = useMemo(
-    () => buildDailyCard(new Date(today), getAllLevels(), savedDaily, dailyStreak),
-    [today, savedDaily, dailyStreak],
+    () => buildDailyCard(new Date(today), getAllLevels(), savedDaily, dailyStreak, stampCard),
+    [today, savedDaily, dailyStreak, stampCard],
   )
   const dailyIndex = cards.length
   const rushIndex = dailyIndex + 1
@@ -275,7 +276,7 @@ function LevelWall() {
           <FairStar earned /> {total.earned} / {total.max}
         </p>
         <PrizeShelfRow shelf={shelf} />
-        <GunFinishes stars={total.earned} onLeave={() => cardRefs.current[focusIndex]?.focus()} />
+        <GunFinishes stars={total.earned} stamps={stampCard.best} onLeave={() => cardRefs.current[focusIndex]?.focus()} />
         {endingSeen && (
           <button className="fair-plate level-select-ending" disabled={!!launching} onClick={() => setEndingAsked(true)}>
             The Ending
@@ -481,6 +482,7 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
   const best = card.bestScore > 0 ? `Best today ${fmt.format(card.bestScore)}` : 'Not played yet'
   const desc = card.rule ? `${card.levelName}. House rule: ${card.rule}` : `${card.levelName}, the same ride for everyone today`
   const streak = card.streak > 0 ? `${card.streak}-day streak` : null
+  const stamped = `${card.week.filter((b) => b.state === 'stamped').length} of 7 days stamped this week${card.gold ? ', gold stamp won' : ''}`
   return (
     <button
       ref={ref}
@@ -489,7 +491,7 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
       data-daily={card.dateKey}
       tabIndex={focused ? 0 : -1}
       title={rolloverHint(card.dateKey)}
-      aria-label={`Daily Run, ${date}: ${desc}. ${best}${streak ? `, ${streak}` : ''}`}
+      aria-label={`Daily Run, ${date}: ${desc}. ${best}${streak ? `, ${streak}` : ''}. ${stamped}`}
       onFocus={onFocus}
       onClick={onClick}
     >
@@ -497,10 +499,22 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
         <span className="level-ticket-stub">
           <span className="level-ticket-title">Daily Run</span>
           <span className="level-ticket-date">{date}</span>
+          {card.gold && (
+            <span className="gold-stamp">
+              <FairStar earned />
+            </span>
+          )}
         </span>
         <LevelPostcard biome={card.biome} still={worldStill(card.levelId)} />
         <span className="level-card-body">
           <span className="level-card-desc">{desc}</span>
+          <span className="stamp-card">
+            {card.week.map(({ key, state, biome }, i) => (
+              <span key={key} className="stamp-box" data-stamp={state} data-today={key === card.dateKey} style={{ '--plate': biomeTheme(biome).accent } as CSSProperties}>
+                {state === 'stamped' ? <FairStar earned /> : state === 'missed' ? '×' : 'MTWTFSS'[i]}
+              </span>
+            ))}
+          </span>
           <span className="level-card-meta">
             <span className="level-card-best">{best}</span>
             {streak && <span className="level-card-streak">{streak}</span>}
@@ -611,8 +625,10 @@ function focusFinishes(first = '.gun-finish-plate') {
   shown[0]?.focus()
 }
 
-/** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout: the won ones to pick from, the rest with the stars they take. */
-function GunFinishes({ stars, onLeave }: { stars: number; onLeave: () => void }) {
+const STAMPS_LINE = 'five stamps in a week'
+
+/** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout: the won ones to pick from, the rest with the stars or the week's stamps they take. */
+function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void }) {
   const picked = gunFinish(useSettingsStore((s) => s.gunFinish))
   const [open, setOpen] = useState(false)
 
@@ -654,19 +670,25 @@ function GunFinishes({ stars, onLeave }: { stars: number; onLeave: () => void })
             className="gun-finish"
             role="radio"
             aria-checked={f === picked}
-            aria-label={f.stars > stars ? `${f.name}, ${f.stars} stars` : f.name}
+            aria-label={finishOpen(f, has) ? f.name : `${f.name}, ${f.stamps ? STAMPS_LINE : `${f.stars} stars`}`}
             title={f.name}
             data-finish={f.id}
-            disabled={f.stars > stars}
+            disabled={!finishOpen(f, has)}
             onClick={() => {
               sfx().ui('select')
               useSettingsStore.getState().setGunFinish(f.id)
             }}
           >
             <GunIcon finish={f} />
-            {f.stars > stars && (
+            {!finishOpen(f, has) && (
               <span>
-                <FairStar earned /> {f.stars}
+                {f.stamps ? (
+                  STAMPS_LINE
+                ) : (
+                  <>
+                    <FairStar earned /> {f.stars}
+                  </>
+                )}
               </span>
             )}
           </button>
