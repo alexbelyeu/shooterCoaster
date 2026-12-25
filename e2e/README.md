@@ -4,6 +4,32 @@ Moved out of CLAUDE.md (it was half of that file, which every agent loads on eve
 Read this before you change `e2e/`, the test hook (`src/testing/e2eHook.tsx`, `src/testing/hooks/`), or anything a smoke step
 checks, and when a smoke failure needs more than its summary line.
 
+## Where the smoke's code is
+
+`smoke.mjs` holds the browser, the step list, the time budget and the summary lines. The checks are in:
+
+| File | What it checks |
+|---|---|
+| `smokeConfig.mjs` | the arguments, the plan (`shards.mjs`) and the shared limits every module reads |
+| `smokeBudgets.mjs` | draw calls, triangles and shader programs against `budgets.json` |
+| `steps/level.mjs` | nothing itself: opens a page and a level and rides to a moment, for the others |
+| `steps/play.mjs` | `playLevel`: combat, the first shot, ghosts, the gamepad, bystanders |
+| `steps/photo.mjs` | the ride photo and the falls |
+| `steps/results.mjs` | the results screen, leaderboards, share menu, frenzy ending |
+| `steps/hud.mjs` | HUD layout, the first-person weapon, taps, audio bursts |
+| `steps/pause.mjs` | the hidden tab, the pause menu, photo mode, the countdown |
+| `steps/ride.mjs` | speed, tunnels, repairs, the roost, a slow or failed level chunk |
+| `steps/rideEvents.mjs` | waves, weather, bloom, night, pickups, split enemies, track switches |
+| `steps/pacing.mjs` | the pacing step |
+| `steps/boss.mjs` | the boss step and its kill cam (per-level figures: `bossChecks.mjs`) |
+| `steps/modes.mjs` | endings, house rules and shared-link dares, the daily, Boss Rush, the Grand Tour |
+| `steps/menus.mjs` | level select, the prize wall, settings, controls, quality |
+| `steps/loading.mjs` | the title and its poster, the landing path, a first visit, a first ride's shader programs (`programsCheck`) |
+| `steps/audio.mjs` | the audio step and the music crossfades |
+| `steps/phone.mjs` | the phone run |
+
+Step modules never import `smoke.mjs`, and imports between them must not form a circle (`e2e/steps.test.ts`).
+
 ## Smoke test (`npm run smoke`, `node e2e/smoke.mjs`)
 
 Headless browser in Claude cloud sessions: the Playwright CDN is blocked, so run

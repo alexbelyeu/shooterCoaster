@@ -1,6 +1,6 @@
 /** The Kraken's per-frame motion, pure and allocation-free (`krakenMotion.ts` has its sizes, spots and shapes). */
 import type { Vec3 } from '@/utils/vec3'
-import { smooth } from './bossCycle.hot'
+import { clamp01, smooth } from './bossCycle.hot'
 import {
   FALL, GRIP, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
   type TentacleFrame,
@@ -9,7 +9,7 @@ import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 
 /** Overshoots past 1 and settles: an eruption, not a lift. */
 const erupt = (x: number) => {
-  const t = Math.min(1, Math.max(0, x))
+  const t = clamp01(x)
   const c = 1.9
   return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
 }

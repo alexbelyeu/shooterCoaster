@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { mergePainted, painted, paintedAt, pose, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, pose, strand, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
 import { ISLAND_COLORS } from './config'
-import { airshipGeometry, between } from './skyGeometry'
+import { airshipGeometry } from './skyGeometry'
 import { PROP, type Prop, type PropKind, type Rope, type SkyDressing } from './skyDressing'
 
 // Sky Harbour's island dressing (#1754): each prop kind built once per colourway at scale 1, copied to every place
@@ -210,9 +210,7 @@ function ropeParts(r: Rope): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = []
   const runs = 3
   for (let k = 0; k < runs; k++) {
-    const { length, matrix } = between(point(k / runs), point((k + 1) / runs))
-    const g = new THREE.CylinderGeometry(0.5, 0.5, length, 3, 1, true)
-    parts.push(paintedAt(g, '#3b2f28', matrix))
+    parts.push(strand(point(k / runs), point((k + 1) / runs), 0.5, '#3b2f28', 3, 1))
   }
   if (r.pennants) {
     const n = Math.floor(a.distanceTo(b) / 9)

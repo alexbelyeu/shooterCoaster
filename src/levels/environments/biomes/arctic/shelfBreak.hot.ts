@@ -2,7 +2,7 @@
  * The shelf break's per-frame half (#1384; the timeline and the floe field are `shelfBreak.ts`), pure: every function takes
  * `t`, the level second now, and allocates nothing.
  */
-import { clamp01 } from '@/entities/bosses/bossCycle.hot'
+import { clamp01 } from '@/utils/ease'
 import { smoothstep } from '@/utils/ease'
 import { segmentDistance } from '@/utils/terrainNoise'
 import { CRACK_LENGTH, CRACK_PATH, SHELF, SHELF_RAVINES, type Floe, type Serac } from './shelfBreak'
