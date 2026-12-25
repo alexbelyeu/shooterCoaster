@@ -151,5 +151,15 @@ export const HELI_BEAM_MAT = new THREE.MeshBasicMaterial({
   fog: false,
 })
 
+/** The engine fire (#2651): a tongue of flame along +z, hottest at its root, unit length; the beam's program in orange. */
+export const HELI_FIRE_GEO = shaded(
+  new THREE.ConeGeometry(0.17, 1, 7, 6, true).translate(0, 0.5, 0).rotateX(Math.PI / 2),
+  new THREE.Color('#ffffff'),
+  (_x, z) => 2 * clamp01(1 - z),
+)
+export const HELI_FIRE_MAT = HELI_BEAM_MAT.clone()
+HELI_FIRE_MAT.color.set('#ff4a08')
+HELI_FIRE_MAT.opacity = 0.75
+
 /** For ShaderWarmup (`warmable.ts`). */
-export const HELICOPTER_WARMUP: readonly Warmable[] = [HELI_MAT, HELI_ROTOR_BLUR_MAT, HELI_HUB_MAT, HELI_BEAM_MAT]
+export const HELICOPTER_WARMUP: readonly Warmable[] = [HELI_MAT, HELI_ROTOR_BLUR_MAT, HELI_HUB_MAT, HELI_BEAM_MAT, HELI_FIRE_MAT]

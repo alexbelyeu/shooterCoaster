@@ -48,8 +48,8 @@ export const HELI = {
   dropIn: 260,
   dropSeconds: 1.6,
   dropLead: 1,
-  /** Turned off facing the rider so its side (the tail rotor) shows: a three-quarter view. */
-  quarter: 0.65,
+  /** Turned off facing the rider so its side shows, its tail rotor towards the middle of the view: any further out an upright phone cut it off (#2651). */
+  quarter: 0.15,
   /** Rotor spins, radians a second. */
   mainRotor: 22,
   tailRotor: 40,
@@ -76,10 +76,10 @@ export const BEAM = {
 
 /**
  * Once its searchlight and tail rotor are gone it lunges at the rider on this beat, `LUNGE_PITCH` nose down, which tips
- * its rotor hub into view: the hub can be shot only then (#1059), 2.5 s of each 3.5 (#1753: its escorts fill the frame
- * between, #1185), so at the pacing step's hit rate it falls on the rooftop circuit (#1720). Seconds since the hub was first exposed.
+ * its rotor hub into view: the hub can be shot only then (#1059), 2.5 s of each 3.1 (#1753: its escorts fill the frame
+ * between, #1185; shut any longer and there is nothing of it to shoot for too long, #2651), so at the pacing step's hit rate it falls on the rooftop circuit (#1720). Seconds since the hub was first exposed.
  */
-export const HUB_LUNGE: ExposureWindow = { first: 0, period: 3.5, openS: 2.5, rampS: 0.4 }
+export const HUB_LUNGE: ExposureWindow = { first: 0, period: 3.1, openS: 2.5, rampS: 0.4 }
 export const LUNGE_PITCH = 0.25
 
 /** Extra nose-down pitch of its lunge, 0 between lunges. */
@@ -90,6 +90,37 @@ export function lungePitch(sinceExposed: number): number {
 export function hubShut(sinceExposed: number): boolean {
   return !inWindow(HUB_LUNGE, sinceExposed)
 }
+
+/**
+ * It comes closer as it breaks (#2651), a place for each `damageStage`: `near` is its share of the full distance from the
+ * camera, `side` a step across the view to the right, at the full distance. It swings over to the next over `STATION_TAU`.
+ * On an upright phone, where the face-off's street stands still for nine seconds, he is what changes the picture.
+ */
+export const STATIONS = [
+  { near: 1, side: -35 },
+  { near: 0.7, side: -60 },
+  { near: 0.5, side: -30 },
+  { near: 0.4, side: 190 },
+  { near: 0.45, side: 40 },
+] as const
+export const STATION_TAU = 0.45
+/** On the roofs' orbit no nearer than this, and no step aside: the car turns under it. */
+export const ORBIT_NEAR = 0.7
+/** How far it sinks as it closes in: its hub, over its middle, would climb out of the middle of the view as it grows. */
+export const HUB_DIP = 110
+
+/** The share of its hub's hp at which its engine catches fire: at the default player's rate, as its first lunge ends. */
+export const FIRE_AT = 0.8
+/** And at which it is failing: it swings back across the climb. */
+export const FAILING_AT = 0.45
+
+/** How broken it is: a stage for its searchlight, one for its tail rotor, and one each as `hub` (its share of hp left) comes down to `FIRE_AT` and `FAILING_AT`. */
+export function damageStage(lampLost: boolean, tailLost: boolean, hub: number): number {
+  return Number(lampLost) + Number(tailLost) + Number(hub <= FIRE_AT) + Number(hub <= FAILING_AT)
+}
+
+/** Its damage shows (#2651): a list to one side by its hub's hp, a smoke puff every so many seconds by stage, its dead searchlight swinging on its cable. */
+export const LIMP = { roll: 0.45, smokeEvery: [Infinity, 0.9, 0.6, 0.45, 0.45], lampSwing: 0.8, lampRate: 3.4 } as const
 
 /** Losing its tail rotor: it yaws back and forth, as a real one would spin. */
 export const TAIL_LOST_WOBBLE = { amplitude: 0.45, rate: 2.6 } as const
@@ -103,8 +134,6 @@ export const HELI_FALL = {
   /** Nose-down pitch it tips to as it falls. */
   pitch: 0.55,
   exitSeconds: 3.5,
-  /** A smoke puff off its tail every this many seconds. */
-  smokeEvery: 0.45,
 } as const
 
 export interface HeliPose {
@@ -140,7 +169,7 @@ export function heliPose(out: HeliPose, age: number, tailLost: boolean, sinceDef
   out.dy = Math.sin(age * 1.1) * 12 + Math.sin(age * 2.3 + 1) * 4
   out.pitch = 0.1 + Math.sin(age * 0.8) * 0.06
   out.roll = Math.sin(age * 0.55 + 1) * 0.08
-  out.yaw = HELI.quarter * Math.sin(age * 0.25 + 0.6)
+  out.yaw = -HELI.quarter * Math.sin(age * 0.25 + 0.6)
   if (tailLost) {
     const { amplitude, rate } = TAIL_LOST_WOBBLE
     out.yaw += amplitude * Math.sin(age * rate) + 0.3 * amplitude * Math.sin(age * rate * 2.1 + 0.7)

@@ -58,11 +58,17 @@ const NEAR_RING = { type: 'hoverDrone', formation: 'ring', ...over(450, 0, 10, 3
  */
 const DROP_RING = { ...NEAR_RING, spotter: true } as const
 /**
- * The Helicopter's escorts (#1753): a ring of five down the street ahead every four seconds of its fight, a second sooner than first, something to
- * shoot while its hub is shut between lunges. Its kill ends the run (`endsRun`), so an escort left up is a lost score.
+ * The Helicopter's escorts (#1753), fifteen drones a few at a time (#2651): second, count, place, spread. Each hangs where an
+ * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
+ * they are left for its shut moments. Its kill ends the run (`endsRun`), so an escort left up is a lost score.
  */
-const ESCORT_RING = { ...NEAR_RING, count: 5 } as const
-const ESCORTS_AT = [42, 46, 50]
+const ESCORTS = ([
+  [41, 4, { ahead: 700, side: -160, up: -80, onLook: true }, 0.3],
+  [42, 4, { ahead: 800, side: -160, up: 80, onLook: true }, 0.6],
+  [43, 3, { ahead: 700, side: -60, up: 160, onLook: true }, 0.3],
+  [47, 2, { ahead: 380, side: -60, up: 80, onLook: true }, 0.3],
+  [47, 2, { ahead: 300, side: -60, up: 160 }, 0.3],
+] as const).map(([at, count, formationOrigin, formationSpread]): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', formationOrigin, formationSpread }])
 /**
  * Three drones for the second the last ring is shot and the next is still flying in (#2104): a formation takes ~1.5 s to
  * fly into view, so each comes about that long before the frame would empty.
@@ -753,7 +759,7 @@ const LEVELS: LevelConfig[] = [
         { ...NEAR_RING, ...over(330, -60, 30, 2), weight: 12, count: 2 },
       ],
       boss: 'helicopter',
-    }), ...STRAGGLERS, [ESCORTS_AT, ESCORT_RING], [[48], CLIMB_RING]),
+    }), ...STRAGGLERS, ...ESCORTS, [[48], CLIMB_RING]),
     starThresholds: STAR_SHARES,
     // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
     // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
