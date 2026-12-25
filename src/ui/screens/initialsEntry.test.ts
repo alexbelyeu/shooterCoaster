@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cycleLetter, initialsKey } from './initialsEntry'
+import { cycleLetter } from '@/store/leaderboard'
+import { initialsKey } from './initialsEntry'
 
 describe('cycleLetter', () => {
   it('steps one slot and wraps Z <-> A', () => {

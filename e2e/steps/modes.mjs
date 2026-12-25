@@ -228,6 +228,121 @@ export async function dareCheck(newPage, levels) {
 }
 
 /**
+ * Pass the gun (#2623, `pass-*.png` at 390x844, 844x390 and 960x540): set up from the level wall by keyboard, a two-player round to the board
+ * (the next turn by gamepad), the same seed for both, the save untouched, Again turned round on a new seed, and a reload that leaves nothing.
+ */
+export async function passGunCheck(newPage) {
+  const problems = []
+  const { page, ctx, errors } = await newPage('e2e=1&quality=low')
+  // A ride done, so there is a save to leave alone and a second world to pick.
+  await page.evaluate(() => {
+    const savedScores = { level1: { level: 'level1', score: 900, maxScore: 1, stars: 1, timestamp: 0 } }
+    localStorage.setItem('shootercoaster-scores', JSON.stringify({ state: { savedScores }, version: 0 }))
+  })
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+  const shots = async (name) => {
+    for (const [size, width, height] of [['phone', 390, 844], ['landscape', 844, 390], ['desktop', 960, 540]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(300)
+      const spill = await page.evaluate(() => [...document.querySelectorAll('.results-panel, .results-panel button, .results-panel input')].filter((e) => {
+        const r = e.getBoundingClientRect()
+        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
+      }).map((e) => e.className || e.tagName))
+      if (spill.length) problems.push(`${name} at ${width}x${height}: ${spill.join(', ')} off the screen`)
+      await page.screenshot({ path: path.join(OUT, `pass-${name}-${size}.png`), timeout: SHOT_TIMEOUT })
+    }
+  }
+  const save = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith('shootercoaster-')).sort()))
+  const playing = async (what) => {
+    await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 90000, polling: 100 }).catch(() => problems.push(`${what}: never playing`))
+    return page.evaluate(() => ({ seed: window.__SC_TEST__.stats().runSeed, level: window.__SC_TEST__.stats().currentLevel, mode: window.__SC_TEST__.daily().runMode }))
+  }
+  const finish = async (score, kind) => {
+    await page.evaluate((s) => {
+      window.__SC_TEST__.setScore(s)
+      window.__SC_TEST__.endLevel()
+    }, score)
+    await page.waitForSelector(`[data-pass="${kind}"][data-ready="true"]`, { timeout: 60000 }).catch(() => problems.push(`no ${kind} after ${score}`))
+  }
+  const title = async (want) => {
+    const text = await page.locator('#results-title').textContent({ timeout: 30000 }).catch(() => null)
+    if (text !== want) problems.push(`the board says ${JSON.stringify(text)}, expected "${want}"`)
+  }
+
+  await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+  await page.waitForSelector('.level-select-pass', { timeout: 30000 })
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: path.join(OUT, 'pass-wall.png'), timeout: SHOT_TIMEOUT })
+  await page.locator('.level-select-pass').focus()
+  await page.screenshot({ path: path.join(OUT, 'pass-way-in.png'), timeout: SHOT_TIMEOUT })
+  await page.keyboard.press('Enter')
+  await page.locator('.pass-count button', { hasText: '4' }).click({ timeout: 30000 })
+  await page.waitForTimeout(600)
+  await shots('setup')
+  const world = () => page.locator('.pass-world p').getAttribute('data-world')
+  const opened = await world()
+  await page.locator('.pass-world button').last().click()
+  if ((await world()) === opened) problems.push('the world arrow turned nothing')
+  await page.locator('.pass-world button').first().click()
+  await page.locator('.pass-count button', { hasText: '2' }).click()
+  await page.locator('.pass-names input').first().focus()
+  // The mute key (S) typed into a name box is a letter, not a mute.
+  await page.keyboard.type('s')
+  await page.keyboard.press('Backspace')
+  if ((await page.locator('.mute-button').getAttribute('aria-label')) !== 'Mute') problems.push('typing an S in a name box muted the game')
+  await page.keyboard.type('ace')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  const names = await page.evaluate(() => [...document.querySelectorAll('.pass-names input')].map((i) => i.value))
+  if (names.join() !== 'ACE,BAA') problems.push(`the name boxes hold ${names}`)
+  await page.locator('.pass-setup .fair-go').click()
+
+  const first = await playing('the first turn')
+  const before = await save()
+  if (!before.includes('level1')) problems.push('there is no save to leave alone')
+  if (first.level !== opened) problems.push(`the round rode ${first.level}, the board said ${opened}`)
+  if (first.mode.names?.join() !== 'ACE,BAA') problems.push(`the round started as ${JSON.stringify(first.mode)}`)
+  await finish(8680, 'card')
+  await title("BAA, You're Up")
+  await shots('card')
+  if ((await page.evaluate(() => window.__SC_TEST__.phase())) !== 'results') problems.push('the next turn started on its own')
+  await page.evaluate(() => {
+    window.__pad = { connected: true, mapping: 'standard', index: 0, id: 'pad', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [window.__pad] })
+    window.dispatchEvent(new Event('gamepadconnected'))
+  })
+  await waitFrames(page, 3, { maxMs: 20000 })
+  await page.evaluate(() => (window.__pad.buttons[0] = { pressed: true, touched: true, value: 1 }))
+  await waitFrames(page, 3, { maxMs: 20000 })
+  await page.evaluate(() => (window.__pad.connected = false))
+
+  const second = await playing('the second turn')
+  if (second.seed !== first.seed || second.level !== first.level || second.mode.beat !== 8680) problems.push(`turn two rode ${JSON.stringify(second)}, turn one ${JSON.stringify(first)}`)
+  const beat = await page.locator('.hud-best').textContent({ timeout: 30000 }).catch(() => null)
+  if (!beat?.includes('8,680')) problems.push(`the HUD's score to beat is ${JSON.stringify(beat)}`)
+  await finish(9100, 'board')
+  await title('BAA Wins!')
+  await shots('board')
+  const rows = await page.locator('.pass-board li').allTextContents()
+  if (rows.join() !== '1BAA9,100,2ACE8,680') problems.push(`the board reads ${rows}`)
+  if ((await save()) !== before) problems.push('the round changed the save')
+
+  await page.keyboard.press('Enter')
+  const again = await playing('Again')
+  if (again.seed === first.seed || again.mode.order?.join() !== '1,0' || again.mode.scores?.length) problems.push(`Again rode ${JSON.stringify(again)}`)
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForSelector('.title-play', { timeout: 30000 }).catch(() => problems.push('a reload mid-round did not come back on the title'))
+  if ((await save()) !== before) problems.push('a reload mid-round left something in the save')
+
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'passGun', ok: problems.length === 0, problems, errors, passGun: 'two players, one seed, the save untouched' }
+}
+
+/**
  * A house rule called on a finished ride (#2516, `rule-*.png`): no switch before the ending, then by gamepad from the board to a ride
  * under the rule, whose results leave the campaign's save, boards and ghosts as they were; Replay keeps it, Levels drops it.
  */

@@ -1,17 +1,10 @@
 /** Arcade initials entry on the results screen: letters cycle per slot (pure, unit-tested). */
-import { INITIALS_ALPHABET, INITIALS_LENGTH } from '@/store/leaderboard'
+import { cycleLetter, INITIALS_ALPHABET, INITIALS_LENGTH } from '@/store/leaderboard'
 
 export interface InitialsState {
   letters: string
   /** Slot being edited, 0-2. */
   slot: number
-}
-
-export function cycleLetter(letters: string, slot: number, step: 1 | -1): string {
-  const n = INITIALS_ALPHABET.length
-  const i = INITIALS_ALPHABET.indexOf(letters[slot])
-  const next = INITIALS_ALPHABET[(((i < 0 ? 0 : i) + step) % n + n) % n]
-  return letters.slice(0, slot) + next + letters.slice(slot + 1)
 }
 
 export function moveSlot(slot: number, step: 1 | -1): number {
