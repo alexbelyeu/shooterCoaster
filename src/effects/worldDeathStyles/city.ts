@@ -11,7 +11,7 @@ export const HELI_PART_DEATH_STYLE: DeathStyle = {
   lifetime: 1.6, scale: 2.4, flash: 6, flashColor: '#2ee8ff', sound: 'snap',
 }
 
-/** The Helicopter's smoke trail as it spins down: a dark puff off its tail every `HELI_FALL.smokeEvery` s, rising. */
+/** The Helicopter's smoke trail once it has lost a part: a dark puff off its tail every `LIMP.smokeEvery` s, rising. */
 export const HELI_SMOKE_DEATH_STYLE: DeathStyle = {
   layers: [
     layer({ shape: 'mote', count: 22, colors: ['#2a2c33', '#3a3d46', '#4a4e58'], glow: 0.6, speed: [5, 30], drag: 2, gravity: -12, size: 9, hold: 0.5 }),
