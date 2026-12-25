@@ -5,7 +5,7 @@
 import { clamp01 } from '@/utils/ease'
 import { smoothstep } from '@/utils/ease'
 import { segmentDistance } from '@/utils/terrainNoise'
-import { CRACK_LENGTH, CRACK_PATH, type Floe, type Serac } from './shelfBreak'
+import { CRACK_LENGTH, CRACK_PATH, SHELF_BOUNDS, type Floe, type Serac } from './shelfBreak'
 import * as SHELF from './shelf'
 
 /** Units of the crack's line drawn at level second `t` (0 before the crest, `CRACK_LENGTH` once it has run). */
@@ -16,6 +16,13 @@ export function crackFront(t: number): number {
 /** Units from the crack the sea has opened to at level second `t`. */
 export function seaReach(t: number): number {
   return SHELF.revealReach * clamp01((t - SHELF.splitAt) / SHELF.splitS)
+}
+
+/** The sea's height where it is drawn at (x, z) at level second `t`; -Infinity where it hasn't opened. */
+export function seaLevel(x: number, z: number, t: number): number {
+  const { minX, maxX, minZ, maxZ } = SHELF_BOUNDS
+  if (!shelfBroken(t) || x < minX || x > maxX || z < minZ || z > maxZ) return -Infinity
+  return crackDistance(x, z) <= seaReach(t) ? SHELF.waterY : -Infinity
 }
 
 /** Whether the floes are out: from the moment the sea starts to open. */

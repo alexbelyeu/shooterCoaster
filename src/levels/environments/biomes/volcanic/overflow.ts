@@ -24,6 +24,9 @@ export const OVERFLOW = {
 /** Multiplies the lake's light and the rock's under it: the Magma Titan's (`LAKE_HEAT`, #2511), 1 without him. */
 export const LAKE_GAIN = { value: 1 }
 
+/** The lava sheet's height as drawn, written by `Overflow` each frame; -Infinity while a run has none (Boss Rush). */
+export const LAVA_TOP = { value: -Infinity }
+
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1)
 
 /** The lava's level at level second `t`: easing out (fast from the river beds, slowing as it spreads over the plain). */
