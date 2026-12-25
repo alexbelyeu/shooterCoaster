@@ -40,9 +40,10 @@ const wing = (s: number) =>
 /** The mother of the colony (#2648), her pups clinging to her: she wraps her wings round them, and every hit while she screeches shakes one loose. */
 export const champion: Champion = {
   label: 'Empty Nest!',
-  from: 24.6,
+  from: 23,
   seconds: 4.6,
   ahead: 390,
+  tempo: 0.9,
   up: 45,
   targets: [{ x: 0, y: 0, radius: 72, hits: HITS }],
   build: () => [
@@ -66,13 +67,15 @@ export const champion: Champion = {
     mergePainted([[0, 16], [-22, 4], [22, 4], [0, -10], [-22, -24], [22, -24], [0, -38], [0, -62]].map(pup)),
   ],
   pose(body, s) {
-    const { age, left, jolt, end, beaten } = s
-    const [, leftWing, rightWing, pups] = body.children
+    const { age, phase, left, jolt, end, beaten } = s
+    const leftWing = body.children[1]
+    const rightWing = body.children[2]
+    const pups = body.children[3]
     const away = 1 - arrived(s)
     const flown = beaten ? end : 0
     const t = beat(age)
-    const wrapped = end >= 0 || age < 0 ? 0 : THREE.MathUtils.clamp(Math.max(1 - t / 0.15, (t - SPREAD) / 0.15), 0, 1)
-    const flap = 0.4 * Math.sin((9 + 8 * (1 - left)) * age) * (1 - wrapped)
+    const wrapped = end >= 0 ? 0 : age < 0 ? 1 : THREE.MathUtils.clamp(Math.max(1 - t / 0.15, (t - SPREAD) / 0.15), 0, 1)
+    const flap = 0.4 * Math.sin(9 * phase) * (1 - wrapped)
     leftWing.position.set(-24, 18, 10 + 30 * wrapped)
     rightWing.position.set(24, 18, 12 + 32 * wrapped)
     leftWing.rotation.y = flap + 2.7 * wrapped

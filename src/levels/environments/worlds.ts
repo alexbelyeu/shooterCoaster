@@ -5,6 +5,7 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { SCORES } from '@/audio/scores/table'
 import { addWorldGun, type WorldGun } from '@/combat/weapons/worldGun'
 import type { DeathLayer } from '@/effects/deathStyles'
+import type { WorldMiss } from '@/effects/missPuff'
 import type { EnemyProps } from '@/entities/enemies/EnemyBase'
 import type { BossProps } from '@/entities/bosses/BossBase'
 import type { TowCarrierProps } from '@/entities/bosses/TowCarrier'
@@ -14,7 +15,6 @@ import type { Vec3 } from '@/utils/vec3'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
-import type { Champion } from './shared/champion'
 import type { NightSight } from './shared/nightSight'
 import type { ChainLight } from './shared/chainLight.hot'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
@@ -74,12 +74,12 @@ export interface World {
   showstopper: readonly DeathLayer[]
   /** The prize gun only it hands out (#2411), in the ring of its rides' second pickup; `loadWorld` puts it in `WEAPONS`. */
   gun?: WorldGun
+  /** What a shot that misses kicks up where it lands (#2647). */
+  miss: WorldMiss
   /** What comes out only on its Night Ride (#2510); without one the night rides as the day does. */
   nightSight?: NightSight
   /** What comes out on about one ride in four (#2561, `rareSightOut`). */
   rareSight?: NightSight
-  /** The big one that turns up halfway and takes a fight (#2648); its levels say `champion` too, for `maxScore`. */
-  champion?: Champion
   /** How it answers a long chain (#2619); without one a chain changes only the meter. */
   chainLight?: ChainLight
   /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */

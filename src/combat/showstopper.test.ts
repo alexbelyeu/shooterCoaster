@@ -115,7 +115,7 @@ describe('firing it', () => {
 
   it.each([[0, 0], [0.95, 0.95], [-0.95, -0.95]])("draws the world's figure once, whole on screen and wider than what it hits, aimed at %f, %f", (x, y) => {
     const showstopper = vi.fn()
-    setExplosionPool({ explode: vi.fn(), showstopper })
+    setExplosionPool({ explode: vi.fn(), puff: vi.fn(), showstopper })
     useGameStore.setState({ showstopper: true })
     fireShowstopper(x, y, camera)
     setExplosionPool(null)

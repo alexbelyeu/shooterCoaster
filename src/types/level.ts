@@ -381,8 +381,6 @@ export interface LevelConfig {
   description: string
   /** The board's line with the Night Ride on, where its world has something that comes out only then (#2510, `World.nightSight`). */
   nightDescription?: string
-  /** Its world has a champion (#2648, `World.champion`), whose points are in `maxScore` (`scoring.ts` `CHAMPION`). Not in Boss Rush. */
-  champion?: true
   order: number
   biome: BiomeType
   /**

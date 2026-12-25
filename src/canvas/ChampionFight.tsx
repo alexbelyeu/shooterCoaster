@@ -13,7 +13,10 @@ import { CHAMPION } from '@/levels/scoring'
 import { levelTime, useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
-import { blast } from './NightSights'
+import { blast } from '@/combat/sightBlast'
+import type { LevelMechanic, MechanicProps } from '@/levels/levelMechanics'
+import { getTrackDimensions } from '@/track/trackDimensions'
+import { BOSS_GLANCE_DEATH_STYLE } from '@/effects/deathStyles'
 
 interface ChampionFightProps {
   champion: Champion
@@ -22,10 +25,28 @@ interface ChampionFightProps {
   trackScale: number
 }
 
+declare module '@/types/level' {
+  interface LevelMechanicConfigs {
+    /** The world's champion (#2648, `biomes/<world>/champion.ts`, levels 1, 5 and 10): `CHAMPION.score` is in `maxScore`. Not in Boss Rush. */
+    champion: true
+  }
+}
+
 /** A run's champion (#2648): `prop` targets (a `shield` while it is shut) that keep the chain, and `CHAMPION`'s points as it falls. */
 export default function ChampionFight(props: ChampionFightProps) {
   return <Fight key={useGameStore((s) => s.runId)} {...props} />
 }
+
+/** A world's `mechanics/champion.ts`: its champion, mounted where the level says `mechanics: { champion: true }`. */
+export const championMechanic = (champion: Champion): LevelMechanic<'champion'> => ({
+  Component: ({ track, speeds, trackParams }: MechanicProps<true>) => (
+    <ChampionFight champion={champion} track={track} speeds={speeds} trackScale={getTrackDimensions(trackParams).trackScale} />
+  ),
+  notInBossRush: true,
+})
+
+/** Seconds between a shut champion's sparks, so held fire can't fill the pool. */
+const GLANCE_EVERY = 0.25
 
 function Fight({ champion, track, speeds, trackScale }: ChampionFightProps) {
   const ground = useContext(TerrainContext)
@@ -41,6 +62,7 @@ function Fight({ champion, track, speeds, trackScale }: ChampionFightProps) {
     [champion, track, speeds, trackScale, ground],
   )
   const fight = useMemo(() => createFight(champion), [champion])
+  const glancedAt = useRef(-1)
   const targets = useMemo(
     () =>
       champion.targets.map(({ radius }, i) => {
@@ -62,7 +84,15 @@ function Fight({ champion, track, speeds, trackScale }: ChampionFightProps) {
             return true
           },
         }
-        const shield: TargetSpec = { ...base, kind: 'shield', onHit: () => {} }
+        const shield: TargetSpec = {
+          ...base,
+          kind: 'shield',
+          onHit: () => {
+            if (levelTime() - glancedAt.current < GLANCE_EVERY) return
+            glancedAt.current = levelTime()
+            getExplosionPool()?.explode(at, BOSS_GLANCE_DEATH_STYLE)
+          },
+        }
         return { at, prop, shield, takes: undefined as boolean | undefined, live: null as CollisionTarget | null }
       }),
     [champion, fight, camera],

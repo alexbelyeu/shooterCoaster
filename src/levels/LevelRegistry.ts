@@ -281,7 +281,6 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Pop my fireworks',
     order: 1,
     biome: 'themePark',
-    champion: true,
     // 140 balloons and 10 balloon animals (2020) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
     // Barker's Call's 442 (a fifth of the 170 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
     // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4202, + tricks = 4762, + the champion = 4882
@@ -292,7 +291,7 @@ const LEVELS: LevelConfig[] = [
     ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 } },
     goldenBalloons: 3,
     barkerCall: true,
-    mechanics: { highStriker: true, blimpPrizes: true },
+    mechanics: { highStriker: true, blimpPrizes: true, champion: true },
     ...withWavesAt(paceLevel({
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
@@ -529,7 +528,6 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'The volcano blows rings of blue fire',
     order: 5,
     biome: 'volcanic',
-    champion: true,
     // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020, + the champion = 5140
     maxScore: 130 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score + CHAMPION.score,
     message: 'You conquered the Inferno!',
@@ -599,6 +597,7 @@ const LEVELS: LevelConfig[] = [
     mechanics: {
       lavaBombs: { at: [4, 11, 23, 25, 27, 29, 32, 35], caught: [27, 29] },
       volcanoPlug: true,
+      champion: true,
       overflow: true,
     },
     starThresholds: STAR_SHARES,
@@ -887,7 +886,6 @@ const LEVELS: LevelConfig[] = [
     description: 'Pitch dark, but every shot lights up the bats',
     order: 10,
     biome: 'mine',
-    champion: true,
     // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4010) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410, + the champion = 5530
     maxScore: 167 * 15 + 12 * 10 + 113 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + CHAMPION.score,
     message: 'You cleared the Haunted Mine!',
@@ -895,7 +893,7 @@ const LEVELS: LevelConfig[] = [
     // Every shot pings in the dark (Echo, #1410); the shift bell lights the cavern's dead lanterns and starts its machines
     // (the Ghost Shift, #1411, `biomes/mine/ghostShift.ts`); the geode's crystal sings when shot on the geode straight (#1413):
     // the cavern echoes and the boss is called. None of them runs in Boss Rush.
-    mechanics: { singingGeode: true, echo: true, ghostShift: true },
+    mechanics: { singingGeode: true, echo: true, ghostShift: true, champion: true },
     // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
     // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
     // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the Mine

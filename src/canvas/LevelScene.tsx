@@ -5,7 +5,6 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
 import type { LevelConfig, LevelRide } from '@/types/level'
-import ChampionFight from './ChampionFight'
 import NightSights from './NightSights'
 import { rareSightOut, runSight } from '@/levels/environments/shared/nightSight'
 import { mountedConfigs, runMechanics } from '@/levels/levelMechanics'
@@ -292,7 +291,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             treeCount={environment.treeCount}
           />
         </ContactShadows>
-        <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} />
+        <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} miss={world.miss} groundFn={world.miss.ground ?? groundFn} />
         <ParticleExplosionPool />
         <ShotLinks />
         <Pickups levelId={levelId} ids={pickups} gun={world.gun?.id} pointAt={pointAt} trackScale={trackDims.trackScale} />
@@ -331,7 +330,6 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           />
         </TerrainContext.Provider>
         {sight && <NightSights sight={sight} out={out} track={trackTable} speeds={speeds} />}
-        {world.champion && config.champion && !bossOnly && <ChampionFight champion={world.champion} track={trackTable} speeds={speeds} trackScale={trackDims.trackScale} />}
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />
         <GameTimer />

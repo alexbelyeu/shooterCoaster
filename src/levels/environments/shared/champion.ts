@@ -3,7 +3,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { KillSound } from '@/audio/sfxDesign'
 import type { DeathStyle } from '@/effects/deathStyles'
-import type { NightSight } from './nightSight'
+import type { SightBlast } from '@/combat/sightBlast'
 import { indexAhead, trackView } from '@/entities/spawning/spawnPlacement'
 import { riddenAt } from '@/track/ridePhysics.hot'
 
@@ -21,6 +21,8 @@ export interface ChampionState {
   age: number
   /** Share of its hits still to land, 1 to 0. */
   left: number
+  /** What its idle motion runs on, accumulated in `tick` so a hit quickens it without a jump (`Champion.tempo`). */
+  phase: number
   /** A hit's jolt, 1 as it lands down to 0. */
   jolt: number
   /** Seconds each target has been out, below 0 while it stands. */
@@ -31,7 +33,7 @@ export interface ChampionState {
 }
 
 /**
- * A world's champion (#2648, `World.champion`): one oversized character halfway round the ride that takes a few seconds of
+ * A world's champion (#2648, `mechanics.champion`): one oversized character halfway round the ride that takes a few seconds of
  * steady fire, keeping ahead of the car. No boss: no bar, no phases, no stop. `canvas/ChampionFight.tsx` runs it.
  */
 export interface Champion {
@@ -43,6 +45,8 @@ export interface Champion {
   /** World units ahead of the rider, and over his line of sight. */
   ahead: number
   up: number
+  /** How much faster `ChampionState.phase` runs as its hits land: 1 + `tempo` times as fast once it is nearly down. */
+  tempo: number
   targets: readonly ChampionTarget[]
   /** Its meshes' geometries, coloured per vertex and unlit, drawn in one frame that faces the rider (+z). */
   build(): THREE.BufferGeometry[]
@@ -51,7 +55,7 @@ export interface Champion {
   /** False while it takes no hits: a shot glances off. */
   open?(age: number): boolean
   /** Its fall also takes the `targets` enemies nearest it on screen, within `reach` half screen heights. */
-  blast?: NightSight['blast']
+  blast?: SightBlast
   sound: KillSound
   burst: DeathStyle
 }
@@ -69,11 +73,15 @@ const CLEARANCE = 120
 export const arrived = ({ age, end, beaten }: ChampionState): number =>
   end >= 0 && !beaten ? 1 - Math.min(1, end / CHAMPION_EXIT) : Math.min(1, 1 + age / CHAMPION_ENTER)
 
+/** The level seconds it is on screen, from its arrival to the end of its exit: no other sight, nor the golden target, may fall in it. */
+export const championWindow = ({ from, seconds }: Pick<Champion, 'from' | 'seconds'>): readonly [number, number] =>
+  [from - CHAMPION_ENTER, from + seconds + CHAMPION_EXIT]
+
 /** A fight's rules, pure: which hits count, when it falls and when it leaves. */
-export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'open'>) {
+export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'tempo' | 'open'>) {
   const hp = champion.targets.map((t) => t.hits)
   const total = hp.reduce((n, h) => n + h, 0)
-  const state: ChampionState = { age: -CHAMPION_ENTER, left: 1, jolt: 0, out: hp.map(() => -1), end: -1, beaten: false }
+  const state: ChampionState = { age: -CHAMPION_ENTER, left: 1, phase: -CHAMPION_ENTER, jolt: 0, out: hp.map(() => -1), end: -1, beaten: false }
   return {
     state,
     /** Whether target `i` takes a hit now; `false` for a shield, undefined for no target at all. */
@@ -92,6 +100,7 @@ export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'op
     tick(age: number): void {
       const dt = age - state.age
       state.age = age
+      state.phase += dt * (1 + champion.tempo * (1 - state.left))
       state.jolt = Math.max(0, state.jolt - dt / JOLT)
       for (let i = 0; i < hp.length; i++) if (state.out[i] >= 0) state.out[i] += dt
       if (state.end >= 0) state.end += dt

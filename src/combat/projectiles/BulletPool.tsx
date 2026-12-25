@@ -7,6 +7,10 @@ import { MAX_PIERCE, WEAPONS, type WeaponType } from '@/combat/weapons/weaponTyp
 import { watchTrickView } from '@/combat/trickView.hot'
 import { splashHits, spreads } from '@/combat/splash.hot'
 import { addShotLink } from './shotLinks.hot'
+import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { missScale, type WorldMiss } from '@/effects/missPuff'
+import type { HeightFunction } from '@/utils/terrainNoise'
+import { MISS_REACH, meetsGround, targetAhead } from './groundHit.hot'
 import { lastShot, muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
@@ -22,6 +26,7 @@ const _forward = new THREE.Vector3()
 const _muzzle = new THREE.Vector3()
 const _drawn = new THREE.Vector3()
 const _toBullet = new THREE.Vector3()
+const _landed = new THREE.Vector3()
 
 /** How near the line the bullet was aimed along, without the gust's drift, passes `centre` this frame (#1398). */
 function straightMiss(bullet: Bullet, centre: THREE.Vector3): number {
@@ -38,6 +43,9 @@ function straightMiss(bullet: Bullet, centre: THREE.Vector3): number {
 }
 
 interface BulletPoolProps {
+  miss: WorldMiss
+  /** What a miss lands on, under the world's `miss.over`. */
+  groundFn: HeightFunction
   bulletSize?: number
   bulletColor?: string
 }
@@ -60,6 +68,8 @@ function flagHit(target: CollisionTarget, bullet: Bullet): void {
 }
 
 export default function BulletPool({
+  miss,
+  groundFn,
   bulletSize = 10,
   bulletColor = '#ff0000',
 }: BulletPoolProps) {
@@ -80,6 +90,7 @@ export default function BulletPool({
         muzzleOffset: new THREE.Vector3(),
         muzzlePending: false,
         travelled: 0,
+        landed: false,
         firedInFrenzy: false,
         pull: 0,
         windDir: new THREE.Vector3(),
@@ -122,6 +133,7 @@ export default function BulletPool({
       bullet.hitScale = hitScale
       bullet.muzzlePending = true
       bullet.travelled = 0
+      bullet.landed = false
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
       bullet.pull = lastShot.serial
       bullet.wind = wind
@@ -163,6 +175,10 @@ export default function BulletPool({
     let newestBorn = -Infinity
     // Only live bullets are drawn, packed first: the idle pool used to cost ~39k triangles.
     let drawn = 0
+    let live = 0
+    const over = miss.over
+    const level = over ? over.y : -Infinity
+    const targets = getCollisionTargets()
 
     for (let i = 0; i < POOL_SIZE; i++) {
       const bullet = bullets[i]
@@ -188,14 +204,22 @@ export default function BulletPool({
       // A gust drifts it across the view by the bend's growth this step (#1398).
       if (bullet.wind !== 0) bullet.position.addScaledVector(bullet.windDir, driftAt(bullet.travelled, bullet.wind) - driftAt(bullet.travelledPrev, bullet.wind))
 
+      liveBulletBuffer.current[live++] = bullet
+
+      // A miss ends where it lands, to the eye: it flies on undrawn, so whatever it would have hit it still hits.
+      if (!bullet.landed && bullet.hitCount === 0 && bullet.travelledPrev < MISS_REACH && meetsGround(bullet.prev, bullet.position, groundFn, level, _landed) && !targetAhead(bullet.prev, bullet.direction, targets, bullet.hitScale)) {
+        bullet.landed = true
+        getExplosionPool()?.puff(_landed, over && groundFn(_landed.x, _landed.z) <= level ? over.puff : miss.puff, missScale(_landed.distanceTo(camera.position)))
+      }
+      if (bullet.landed) continue
+
       _drawn.copy(bullet.muzzleOffset).multiplyScalar(muzzleOffsetWeight(bullet.travelled)).add(bullet.position)
       const depth = _toBullet.subVectors(_drawn, camera.position).dot(_forward)
       const radius = drawnBulletRadius(fullRadius, depth, tanHalf)
       scaleVec.set(radius, radius, radius)
       tempMatrix.makeTranslation(_drawn.x, _drawn.y, _drawn.z)
       tempMatrix.scale(scaleVec)
-      mesh.setMatrixAt(drawn, tempMatrix)
-      liveBulletBuffer.current[drawn++] = bullet
+      mesh.setMatrixAt(drawn++, tempMatrix)
 
       if (isE2E && radius > 0) {
         maxFrac = Math.max(maxFrac, screenRadiusFraction(radius, depth, tanHalf))
@@ -209,18 +233,17 @@ export default function BulletPool({
     mesh.count = drawn
     mesh.instanceMatrix.needsUpdate = true
     if (isE2E) {
-      e2eBullets.drawn = drawn
+      e2eBullets.drawn = live
       e2eBullets.screenFrac = maxFrac
       e2eBullets.maxScreenFrac = Math.max(e2eBullets.maxScreenFrac, maxFrac)
       e2eBullets.hasNewest = newestBorn > -Infinity
     }
 
     // Centralized collision pass — flag hits first, process after
-    const targets = getCollisionTargets()
-    if (targets.length > 0 && drawn > 0) {
+    if (targets.length > 0 && live > 0) {
       // Phase 1: pure math — flag hits, no side effects
       const iceStands = statueCount() > 0
-      for (let b = drawn - 1; b >= 0; b--) {
+      for (let b = live - 1; b >= 0; b--) {
         const bullet = liveBulletBuffer.current[b]
         if (!bullet.alive) continue
         if (collideSegment(bullet, targets, testHitOnly, flagHit, iceStands)) {

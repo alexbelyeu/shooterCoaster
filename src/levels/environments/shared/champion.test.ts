@@ -16,7 +16,7 @@ import { nightSight as infernoNight } from '../biomes/volcanic/nightSight'
 import { rareSight as parkRare } from '../biomes/themePark/rareSight'
 import { rareSight as infernoRare } from '../biomes/volcanic/rareSight'
 import { rareSight as mineRare } from '../biomes/mine/rareSight'
-import { CHAMPION_ENTER, CHAMPION_EXIT, championPath, createFight, pathAt, type Champion } from './champion'
+import { CHAMPION_ENTER, CHAMPION_EXIT, championPath, championWindow, createFight, pathAt, type Champion } from './champion'
 
 const CHAMPIONS = [
   { level: 'level1', champion: park, sights: [parkNight, parkRare] },
@@ -41,7 +41,7 @@ function play(champion: Champion, rate: number): number | null {
 
 describe('champions (#2648)', () => {
   it('are on every level that says so, and no other', () => {
-    expect(shippedLevels().filter((l) => l.champion).map((l) => l.id)).toEqual(CHAMPIONS.map((c) => c.level))
+    expect(shippedLevels().filter((l) => l.mechanics?.champion).map((l) => l.id)).toEqual(CHAMPIONS.map((c) => c.level))
   })
 
   describe.each(CHAMPIONS)('$level', ({ level, champion, sights }) => {
@@ -63,9 +63,11 @@ describe('champions (#2648)', () => {
     })
 
     it("never fights while its world's night sight or rare visitor is out, nor as the ride passes the golden target", () => {
-      for (const sight of sights) for (const v of sight.visits) expect(v.from >= from + seconds || v.from + sight.seconds <= from, `sight at ${v.from}`).toBe(true)
+      // From its arrival to the end of its exit, not just while it is a target.
+      const [start, end] = championWindow(champion)
+      for (const sight of sights) for (const v of sight.visits) expect(v.from >= end || v.from + sight.seconds <= start, `sight at ${v.from}`).toBe(true)
       const { goldenTarget } = shippedLevels().find((l) => l.id === level)!
-      expect(goldenTarget!.at).toBeLessThan(from)
+      expect(goldenTarget!.at).toBeLessThanOrEqual(start)
     })
 
     it("keeps its middle on the narrowest screen, from its first second as a target to its last", () => {
@@ -78,6 +80,18 @@ describe('champions (#2648)', () => {
       for (let age = 0; age <= seconds; age += 0.25) {
         const frame = riderFrame(table, indexAhead(table, 0, riddenAt(profile, from + age) % table.length), trackScale)
         expect(inRiderFrame(frame, pathAt(path, age, p), 700), `${age} s in`).toBe(true)
+      }
+    })
+
+    it('quickens with each hit without a jump: its phase gains a frame of time at the tempo its hits have set', () => {
+      const fight = createFight(champion)
+      fight.tick(0)
+      let last = fight.state.phase
+      for (let n = 0; n < 4; n++) {
+        fight.hit(n % champion.targets.length)
+        fight.tick(0.1 * (n + 1))
+        expect(fight.state.phase - last).toBeCloseTo(0.1 * (1 + champion.tempo * (1 - fight.state.left)), 6)
+        last = fight.state.phase
       }
     })
 

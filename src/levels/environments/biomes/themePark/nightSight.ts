@@ -18,7 +18,7 @@ export const nightSight: NightSight = {
   label: 'Light Up the Sky!',
   seconds: 2.8,
   // Tuples: the chunk is at its budget.
-  visits: [[4.5, 9, -45, 60], [5.3, 9.5, 45, 80], [24.6, 29.3, 45, 90], [25.4, 30, -45, 70], [32, 37, -45, 50], [32.8, 37.5, 45, 70]]
+  visits: [[4.5, 9, -45, 60], [5.3, 9.5, 45, 80], [27.2, 31.9, 45, 90], [28, 32.6, -45, 70], [32, 37, -45, 50], [32.8, 37.5, 45, 70]]
     .map(([from, at, side, up]) => ({ from, at, side, up })),
   radius: 24,
   build: buildShell,

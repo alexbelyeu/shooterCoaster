@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { emitBonus } from '@/combat/bonusScore'
-import { getCollisionTargets, processHit, registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
-import { addShotLink } from '@/combat/projectiles/shotLinks.hot'
-import { nearest, screenSpot, type ScreenSpot } from '@/combat/splash.hot'
-import { WEAPONS } from '@/combat/weapons/weaponTypes'
+import { registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
+import { blast } from '@/combat/sightBlast'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { goldenTargetPosition } from '@/entities/enemies/goldenTarget'
 import { visitShare, type NightSight, type NightVisit } from '@/levels/environments/shared/nightSight'
@@ -17,22 +15,6 @@ import { levelTime, useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
-
-const _centre: ScreenSpot = { x: 0, y: 0, r: 0, depth: 0 }
-
-/** The enemies nearest a hit sight, or a fallen champion (#2648), on screen take an ordinary hit each, a streak of light from it to each of them. */
-export function blast(self: TargetSpec, { from = 0, reach, targets }: NonNullable<NightSight['blast']>, camera: THREE.Camera, k: number) {
-  if (!screenSpot(self, camera, _centre)) return
-  _centre.depth = NaN // however near or far they are: a gun's rule, not a sight's
-  const left = [...getCollisionTargets()]
-  for (let n = k < from ? 1 : targets; n > 0; n--) {
-    const next = nearest(left, _centre, { kind: 'burst', reach }, camera)
-    if (!next) return
-    left.splice(left.indexOf(next), 1)
-    addShotLink(self.getPosition(), next.getPosition(), WEAPONS.blaster)
-    processHit(next, false)
-  }
-}
 
 interface NightSightsProps {
   sight: NightSight

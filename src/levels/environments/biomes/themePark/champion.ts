@@ -13,9 +13,10 @@ const long = (at: [number, number, number], half: number, thick: number, lean = 
 /** The balloon man's masterpiece (#2648): a balloon giraffe that lets out air with every hit, smaller and faster, and whizzes off at the last like a balloon let go. */
 export const champion: Champion = {
   label: 'All Puffed Out!',
-  from: 20.2,
+  from: 21,
   seconds: 4.3,
   ahead: 320,
+  tempo: 3.5,
   up: 10,
   targets: [{ x: 14, y: 0, radius: 92, hits: 10 }],
   // Side on, nose to the right.
@@ -42,18 +43,17 @@ export const champion: Champion = {
     ),
   ],
   pose(body, s) {
-    const { age, left, jolt, end, beaten } = s
+    const { phase, left, jolt, end, beaten } = s
     const here = arrived(s)
-    const quick = 2 + 7 * (1 - left)
     const flown = beaten ? end : 0
     // The last of the air: round in widening loops, up and away.
     const spin = 11 * flown
     body.position.set(
-      (26 + 50 * (1 - left)) * Math.sin(quick * 0.45 * age) + 130 * flown * Math.sin(spin),
-      12 * Math.sin(quick * 0.8 * age) + 260 * (1 - here) + 110 * flown * Math.cos(spin) + 150 * flown * flown,
+      (26 + 50 * (1 - left)) * Math.sin(0.9 * phase) + 130 * flown * Math.sin(spin),
+      12 * Math.sin(1.6 * phase) + 260 * (1 - here) + 110 * flown * Math.cos(spin) + 150 * flown * flown,
       0,
     )
-    body.rotation.set(0, 0, 0.1 * Math.sin(quick * age) - spin)
+    body.rotation.set(0, 0, 0.1 * Math.sin(2 * phase) - spin)
     const size = (0.45 + 0.55 * left) * Math.max(0.05, 1 - flown / 1.7)
     body.scale.set(size * (1 + 0.16 * jolt), size * (1 - 0.14 * jolt), size)
   },

@@ -50,7 +50,7 @@ const expectedMaxScore = (l: LevelConfig) =>
   // Level 8's masks (#1416) and creepers (#1415).
   (l.mechanics?.sluice ? SHRINE_MASK.count * SHRINE_MASK.score : 0) +
   (l.mechanics?.overgrowth ? OVERGROWTH_BONUS : 0) +
-  (l.champion ? CHAMPION.score : 0) +
+  (l.mechanics?.champion ? CHAMPION.score : 0) +
   TRICKS_PER_RUN * TRICK_POINTS +
   // Level 10's Singing Geode (#1413, `mechanics.singingGeode`).
   (l.mechanics?.singingGeode ? GEODE_SINGS.score : 0)
