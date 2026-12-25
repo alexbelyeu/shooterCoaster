@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 import { patchShader } from '../../shared/patchShader'
+import { chainLight } from './chainLight'
 import { HARD, SOFT } from './mesaRock'
 
 /** Wind blows along this angle in XZ (radians); ripple crests run across it. */
@@ -30,6 +31,7 @@ vSandPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
 const fragmentHead = /* glsl */ `
 varying vec3 vSandPos;
 uniform vec3 uSinkhole;
+uniform float uCity;
 
 ${valueNoiseGlsl}
 // Gentle windward rise, bright crest, steep dark lee face; fades out once a ripple is a few px wide.
@@ -39,6 +41,15 @@ float rippleTrain(float phase) {
   float lee = smoothstep(0.74, 0.8, f) * (1.0 - smoothstep(0.94, 1.0, f));
   float aa = 1.0 - smoothstep(0.12, 0.3, fwidth(phase));
   return (crest * 0.7 - lee) * aa;
+}
+
+// Lines halfWide to each side of a grid of pitch, a third of them gone.
+float cityWalls(vec2 p, float pitch, float halfWide, float px) {
+  vec2 q = p / pitch;
+  vec2 room = floor(q);
+  vec2 line = 1.0 - smoothstep(halfWide, halfWide + px, abs(fract(q) - 0.5) * pitch);
+  line *= step(0.35, vec2(hash(room), hash(room + 31.0)));
+  return max(line.x, line.y) * (1.0 - smoothstep(0.1, 0.4, px / pitch));
 }
 
 float sandRipples(vec2 p) {
@@ -73,6 +84,12 @@ const fragmentBody = /* glsl */ `
   float bank = 1.0 - smoothstep(0.76, 0.9, dot(normal, upView));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(${glsl(SOFT)}, ${glsl(HARD)}, hard), 0.9 * bank);
   diffuseColor.rgb *= ${(1 + PAN.glare).toFixed(1)} - ${PAN.glare.toFixed(1)} * smoothstep(${(PAN.radius - PAN.edge).toFixed(1)}, ${PAN.radius.toFixed(1)}, distance(vSandPos.xz, vec2(${PAN.x.toFixed(1)}, ${PAN.z.toFixed(1)})) + 200.0 * vnoise(vSandPos.xz * 0.012));
+  // The buried city's streets (#2619), further round the rider with each milestone, then its lanes in lamplight.
+  float lamps = (1.0 - smoothstep(0.6, 1.0, distance(vSandPos, cameraPosition) / (1.0 + 160.0 * uCity * (1.0 + uCity)))) * flatness * sandiness;
+  float px = fwidth(vSandPos.x) + fwidth(vSandPos.z);
+  float streets = cityWalls(vSandPos.xz, 72.0, 1.4, px);
+  float lanes = cityWalls(vSandPos.xz, 24.0, 0.5, px) * clamp(uCity - 1.0, 0.0, 1.0);
+  totalEmissiveRadiance += lamps * max(vec3(0.0, 0.5, 0.45) * streets, vec3(0.5, 0.24, 0.03) * lanes);
   ${BOUNCE.replace('0.55', '0.4 * bank')}
 }
 `
@@ -90,7 +107,7 @@ export function createSandTerrainMaterial(): THREE.MeshPhongMaterial {
   return patchShader(
     new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
     'desert-sand-ripples',
-    { uSinkhole: SINKHOLE_HOLE },
+    { uSinkhole: SINKHOLE_HOLE, uCity: chainLight.lit },
     { common: vertexHead, begin_vertex: vertexBody },
     { common: fragmentHead, clipping_planes_fragment: holeBody, normal_fragment_maps: fragmentBody },
   )

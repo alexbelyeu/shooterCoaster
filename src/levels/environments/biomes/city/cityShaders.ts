@@ -3,6 +3,7 @@ import { STREET_GRID } from './config'
 import type { NeonSign } from './cityLayout'
 import { NEON_RGB } from './cityNeon'
 import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE, surgeGlsl } from './gridLights'
+import { chainLight, DANCE } from './chainLight'
 import { CROSSING_X, HIGHWAY } from './highwayLayout'
 import { patchShader } from '../../shared/patchShader'
 
@@ -66,6 +67,8 @@ vGridLit = gridLit(instanceMatrix[3].xz);
 const towerFragmentHead = /* glsl */ `
 ${SHOPS}
 ${surgeGlsl}
+uniform float uDance;
+uniform float uBars;
 // A window bay's width and a storey's height (world units)
 const vec2 BAY = vec2(11.0, 13.0);
 // The street level, two storeys of shopfronts: p along the wall and up it, in shops (the lowest 0.15 is in the ground)
@@ -112,6 +115,11 @@ const towerFragmentBody = /* glsl */ `
   float litShare = 0.18 + 0.4 * seed;
   float lit = step(1.0 - litShare, h);
   vec3 tint = cityTint(cityHash(cell.yx + seed * 71.0));
+  // A long chain's level meters (#2619): twelve storeys each, a bar to a pair of bays, blue to violet: neither the drones' cyan nor the bots' pink
+  float up = fract(cell.y / 12.0);
+  float swing = 0.75 + 0.25 * cos(3.14159 * uDance + 6.2832 * cityHash(vec2(floor(cell.x * 0.5), salt)));
+  float bar = smoothstep(0.0, 0.08, uBars * swing - up);
+  vec3 dance = mix(vec3(0.12, 0.1, 1.0), vec3(0.5, 0.1, 1.0), up);
   float px = max(fwidth(cellUv.x), fwidth(cellUv.y));
   float aa = 1.0 - smoothstep(0.25, 0.6, px);
   float close = 1.0 - smoothstep(0.05, 0.14, px);
@@ -138,12 +146,14 @@ const towerFragmentBody = /* glsl */ `
   float lamp = step(220.0, vCityTower.z - vCityTower.y) * step(0.43, edge) * step(abs(below - 3.5), 1.5) * (1.0 - smoothstep(0.8, 1.6, rowPx));
   totalEmissiveRadiance += (1.0 - vGridLit) * wall * (vec3(0.27, 0.342, 0.558) * roofLine + vec3(3.0, 0.18, 0.09) * lamp);
 #endif
+  // By torchlight in the blackout; the wall behind dims, so a target stands out as well as before
+  windows = mix(windows, dance * mix(0.3, pane, aa) * mix(0.15, 0.6, vGridLit), bar);
   // The wall itself (#2104): a dim frame round the panes and lit corners (never under 1.5 px), so near windows and the
   // signs read as on a tower, not as pale panels floating against the night sky; dimmer in the blackout.
   float edgePx = fwidth(edge);
   float cornerW = 0.5 - max(0.012, 1.5 * edgePx);
   float corner = smoothstep(cornerW - edgePx, cornerW, edge);
-  vec3 facade = wallTint * (0.3 + 0.7 * (1.0 - pane) * aa + 2.0 * corner);
+  vec3 facade = wallTint * (0.3 + 0.7 * (1.0 - pane) * aa + 2.0 * corner) * (1.0 - 0.3 * bar);
   // Close up: a sill under each window, a line at each floor, the wall paler towards the lit street
   float sill = step(abs(f.y - 0.25), 0.02) * step(abs(f.x - 0.5), 0.36);
   facade *= mix(1.0, 0.65 + 0.7 * exp(-pos.y / 90.0) + 0.9 * sill - 0.5 * step(f.y, 0.05), close);
@@ -161,7 +171,7 @@ const towerFragmentBody = /* glsl */ `
 export function createTowerMaterial({ generator = false } = {}): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ color: 0x1a1a26, roughness: 0.38, metalness: 0.55 })
   if (generator) material.defines = { CITY_GENERATOR: '' }
-  patchShader(material, `city-tower-${generator}`, GRID_UNIFORMS, {
+  patchShader(material, `city-tower-${generator}`, { ...GRID_UNIFORMS, uDance: DANCE, uBars: chainLight.lit }, {
     common: towerVaryings + gridLitGlsl,
     begin_vertex: towerVertexBody,
   }, {
