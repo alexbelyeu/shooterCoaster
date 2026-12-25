@@ -216,6 +216,8 @@ export function planNewWorld(opts, { files, templates, biomeDirs }) {
 
   const v = { id, name, biome, seed: hash(biome) % 9973 }
   const registrations = `${kind}/registrations.ts`
+  const orders = [...registry.matchAll(/order: (\d+)/g)].map((m) => Number(m[1]))
+  const order = Math.max(...orders) + 1
   const last = registry.match(/id: '(\w+)',(?:(?!\n {2}\{)[\s\S])*?nextLevel: null,/)
   if (!last) throw new NewWorldError(`${F.registry}: no level with nextLevel: null to chain from`)
   const previous = last[1]
@@ -226,6 +228,7 @@ export function planNewWorld(opts, { files, templates, biomeDirs }) {
     id: '${id}',
     name: '${name}',
     description: 'Ride through ${name}',
+    order: ${order},
     biome: '${biome}',
     maxScore: ${score.expr}, // ${score.total}: no boss, a finale wave ends the run
     message: 'You cleared ${name}!',
@@ -350,7 +353,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
   vision = vision.slice(0, afterRamps) + `\nimport { COLOR_RAMP as ${ramp} } from '@/levels/environments/biomes/${biome}/config'` + vision.slice(afterRamps)
   vision = insertInObject(vision, /const RAMPS\b/, `  ${biome}: ${ramp},\n`, F.colourVisionTest)
 
-  const worlds = registry.match(/^    nextLevel: /gm).length
+  const worlds = orders.length
   const enemies = [...new Set([...roster.waves, roster.finale].map((w) => `${w.type}s`))]
   let html = text(F.indexHtml)
   const listEnd = html.indexOf('</ul>', html.search(/<h2>\w+ worlds<\/h2>/))
@@ -367,7 +370,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
     { path: scorePath, content: scrim },
   ]
   const edits = [
-    { path: F.registry, content: registryOut, what: `${id} (after ${previous}): the starter roster, maxScore ${score.total}` },
+    { path: F.registry, content: registryOut, what: `${id} (order ${order}, after ${previous}): the starter roster, maxScore ${score.total}` },
     { path: F.registryTest, content: registryTestOut, what: `the finales table: ${id} ends on ${roster.finale.type}, ${score.total}` },
     { path: F.lapsTest, content: lapsOut, what: `LAPS.${id} = ${lap[1]} s (level1's track)` },
     { path: F.biomeType, content: biomeType, what: `BIOME_TYPES + '${biome}'` },

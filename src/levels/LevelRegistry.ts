@@ -268,13 +268,13 @@ const TITAN_DRAKES = { type: 'infernalDrake', count: 2, formation: 'line', forma
  */
 const HEAVE_EMBERS = { ...TITAN_EMBERS, count: 4, releasedBy: 'titan:heave' } as const
 
-/** In play order: `getAllLevels` returns it as listed. */
 const LEVELS: LevelConfig[] = [
   {
     id: 'level1',
     name: 'Theme Park',
     description: 'Pop my golden blimp',
     nightDescription: 'Pop my fireworks',
+    order: 1,
     biome: 'themePark',
     // 140 balloons and 10 balloon animals (2020) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
     // Barker's Call's 442 (a fifth of the 170 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
@@ -325,6 +325,7 @@ const LEVELS: LevelConfig[] = [
     name: 'Desert',
     description: 'Sand full of scorpions',
     nightDescription: 'Hit a falling star, if you can',
+    order: 2,
     biome: 'desert',
     maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780, + tricks = 4340
     message: 'Ready for this one?',
@@ -386,6 +387,7 @@ const LEVELS: LevelConfig[] = [
     name: 'Ocean',
     description: 'The Kraken wants you',
     nightDescription: 'Something bright swims under the rails',
+    order: 3,
     biome: 'ocean',
     // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4224 + the Kraken's 5 sucker pads and
     // reward (bossSpecs.ts) = 6050, + tricks = 6610
@@ -450,6 +452,7 @@ const LEVELS: LevelConfig[] = [
     name: 'Antarctica',
     description: 'Snowmen hurl snowmen',
     nightDescription: 'A ribbon falls off the northern lights',
+    order: 4,
     biome: 'arctic',
     maxScore: 24 * 15 + 92 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2960 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3480, + tricks = 4040
     message: "You've made it! Congrats!",
@@ -517,6 +520,7 @@ const LEVELS: LevelConfig[] = [
     name: 'Inferno',
     description: "Pop the volcano's cork, then ride backwards",
     nightDescription: 'The volcano blows rings of blue fire',
+    order: 5,
     biome: 'volcanic',
     // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020
     maxScore: 130 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score,
@@ -600,6 +604,7 @@ const LEVELS: LevelConfig[] = [
     name: 'Climbing Gym',
     description: "Spare the climbers, shoot Medusa's snakes",
     nightDescription: 'Somebody hung up a mirror ball',
+    order: 6,
     biome: 'gym',
     // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
     // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944, + tricks = 4504
@@ -678,6 +683,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level7',
     name: 'Neon Metropolis',
     description: "The power goes out, the drones don't",
+    order: 7,
     biome: 'city',
     rareSight: true,
     // 154 drones (15 of them the Helicopter's escorts, 15 the fill rings, 16 the stragglers, 9 the start line and the climb) and 26 bots, 2830, + 52 drones shot blind (the V's, the lift rings' and
@@ -745,6 +751,7 @@ const LEVELS: LevelConfig[] = [
     name: 'Jungle Ruins',
     description: 'Toucans up top, plants that bite below',
     nightDescription: 'The fireflies have made a moth',
+    order: 8,
     biome: 'jungle',
     maxScore: 202 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 168 toucans, 10 snapjaws and 24 temple spiders, 3030, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3860, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4195, + tricks = 4755
     message: 'You cleared Jungle Ruins!',
@@ -811,6 +818,7 @@ const LEVELS: LevelConfig[] = [
     name: 'Sky Harbour',
     description: 'No ground up here, just kites and thunder',
     nightDescription: 'A ghost ship is out on the clouds',
+    order: 9,
     biome: 'sky',
     // 148 kites and puffs paced and 8 in the fight (2340) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
     // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3280, + the crosswind's
@@ -869,6 +877,7 @@ const LEVELS: LevelConfig[] = [
     id: 'level10',
     name: 'Haunted Mine',
     description: 'Pitch dark, but every shot lights up the bats',
+    order: 10,
     biome: 'mine',
     rareSight: true,
     // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410
@@ -932,11 +941,11 @@ const LEVELS: LevelConfig[] = [
       [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
       [[34], batRing(5, 2.2, GEODE_TURN)],
       [[35], batRing(4, 2, GEODE_TURN)],
-      [[36], batRing(5, 2, { ahead: 420, side: 0, up: 40 }, { releasedBy: 'wyrm:stirs' })],
+      [[36], { type: 'bat', count: 5, formation: 'ring', formationSpread: 2, formationOrigin: { ahead: 420, side: 0, up: 40 }, releasedBy: 'wyrm:stirs', echo: true }],
       [[38], roostPour('wyrm:cracks', 5, 1100)]),
     starThresholds: STAR_SHARES,
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
-    environment: {},
+    environment: { hasTrees: false, hasWater: false },
   },
 ]
 
@@ -945,7 +954,7 @@ export function getLevelConfig(id: string): LevelConfig | undefined {
 }
 
 export function getAllLevels(): LevelConfig[] {
-  return [...LEVELS]
+  return [...LEVELS].sort((a, b) => a.order - b.order)
 }
 
 /** The level whose `nextLevel` is `id` (its star unlocks `id`); null for the first level or an unknown id. */
