@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BEAT_RATE, TELL, beatAt, tellAt, turnToward } from './mantaGlide.hot'
+import { MANTA_GEO } from './skyEnemyAssets'
 
 describe('sky manta motion (#1344)', () => {
   it('rears once a period, smoothly, and glides the rest of it', () => {
@@ -24,5 +25,14 @@ describe('sky manta motion (#1344)', () => {
     expect(turnToward(3, -3, 1)).toBeCloseTo(3 + (2 * Math.PI - 6))
     expect(turnToward(0, 1, 0.5)).toBeCloseTo(0.5)
     expect(turnToward(0.4, 0.4 + 2 * Math.PI, 1)).toBeCloseTo(0.4)
+  })
+})
+
+describe('sky manta model (#2628)', () => {
+  it('stays within its 400 triangles, wings as wide as its hit sphere expects', () => {
+    MANTA_GEO.computeBoundingBox()
+    expect(MANTA_GEO.attributes.position.count / 3).toBeLessThanOrEqual(400)
+    expect(MANTA_GEO.boundingBox!.max.x).toBeCloseTo(7.15)
+    expect(MANTA_GEO.boundingBox!.min.x).toBeCloseTo(-7.15)
   })
 })

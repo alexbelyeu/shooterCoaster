@@ -197,19 +197,13 @@ export const THUNDERHEAD_DEATH_STYLE: DeathStyle = {
 /** Every thunderhead's tower in one draw call (its lightning rides the puffs' bolt fleet). */
 export const THUNDER_FLEET = new EnemyFleet(THUNDER_GEO, PUFF_MAT, 8)
 
-/**
- * The sky manta (#1344, #2628): one skin of a body and two swept wings, each curving to a gold point, two rounded head
- * fins, an eye on each side of its head that stands out above and below it, a smile on its belly and a whip tail.
- * Its shape as built is the folded one, wings hanging: `MANTA_MAT` lifts them into their beat, so any other material (the
- * hit flash, ice) shows it folded.
- */
 const backBelly = (_x: number, y: number) => (y >= 0 ? MANTA_BACK : MANTA_BELLY)
 /** How far its wings hang folded: y = -HANG x². */
 const HANG = 0.08
 /** Half its span. */
 const SPAN = 7.15
 
-/** Both wings in one: a sphere of diamond rings along x, drawn out to its span, its chord narrowing and sweeping back. */
+/** Both wings: a sphere of diamond rings along x, drawn out to the span, its chord narrowing and sweeping back. */
 function wings(): THREE.BufferGeometry {
   const g = painted(new THREE.SphereGeometry(1, 4, 14).rotateZ(Math.PI / 2), (x, y) => (Math.abs(x) > 0.81 ? MANTA_EDGE : backBelly(x, y)))
   const p = g.attributes.position
@@ -224,6 +218,7 @@ function wings(): THREE.BufferGeometry {
   return g
 }
 
+/** The sky manta, built folded: `MANTA_MAT` lifts the wings, so any other material (the hit flash, ice) shows them snapped down. */
 export const MANTA_GEO = sunShaded(mergePainted([
   wings(),
   painted(new THREE.SphereGeometry(1, 8, 6), backBelly, [0, 0, 0.1], [0, 0, 0], [1.45, 0.6, 2.3]),
@@ -234,14 +229,13 @@ export const MANTA_GEO = sunShaded(mergePainted([
   ...[1, -1].map((s) => painted(new THREE.SphereGeometry(1, 4, 4), MANTA_BACK, [0.85 * s, 0, 2.7], [0.2, -0.35 * s, 0], [0.4, 0.2, 1.3])),
 ]))
 
-/** Lifts the wings into their beat, which grows and lags out to the tips (so it runs out along them), and sways the tail on it. */
+/** The beat grows and lags out to the tips, so it runs out along the wings; the tail (z < -2) sways on it. */
 const MANTA_BEAT = /* glsl */ `
 float x = position.x, t = min(position.z + 2., 0.);
 transformed.y += x * x * (${HANG} + .045 * sin(instanceBeat - .35 * abs(x)));
 transformed.x += .04 * t * t * sin(instanceBeat + t);
 `
 
-/** The kite's painted cloth, beating. */
 export const MANTA_MAT = withVertexPatch(cloth(), 'manta', 'attribute float instanceBeat;', MANTA_BEAT)
 
 /** Every live manta in one draw call, each on its own beat (`userData.beat`, radians). */
