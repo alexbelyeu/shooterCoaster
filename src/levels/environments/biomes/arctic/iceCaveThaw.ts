@@ -13,7 +13,7 @@ import { ICE_CAVE, iceCaveArchPoint, iceCaveCrown, iceCaveRings, iceCaveSpan } f
 /**
  * The Thaw (#1382), pure: snowmen frozen in the ice cave's walls, between its inner and outer shells, that break out onto
  * the floor ahead as the car comes. Each slot is a vertex column of the vault's arch (`iceCaveArchPoint`), so it sits
- * exactly mid-ice; the cave's `breakOut` wave (`LevelRegistry.ts`) leaps from them (`spawning/breakOut.ts`).
+ * exactly mid-ice; the cave's `breakOut` wave (`configs/level4.ts`) leaps from them (`spawning/breakOut.ts`).
  */
 /** A frozen snowman: where it breaks out of and lands (`BreakOutSlot`), its ring, and its frame in the ice. */
 export interface ThawSlot extends BreakOutSlot {

@@ -1,0 +1,76 @@
+import type { LevelConfig } from '@/types/level'
+import { paceLevel } from '../pacing'
+import { STAR_SHARES } from '../scoring'
+import { over, withWavesAt } from './shared'
+
+/** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
+ *  well under the track, over the drop, gliding there spread wide. */
+const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', ...over(600, -180, -150, 3) } as const
+
+/** The Kite Fortress's raiders (#2460): the right sail's pair flies over it, the left's and its hangar's under it, clear of its lanterns and core. */
+const FORTRESS_PAIR = { type: 'kiteRaider', count: 2, formation: 'line', formationSpread: 5 } as const
+
+export const level9: LevelConfig = {
+  id: 'level9',
+  name: 'Sky Harbour',
+  description: 'No ground up here, just kites and thunder',
+  nightDescription: 'A ghost ship is out on the clouds',
+  order: 9,
+  biome: 'sky',
+  // 148 kites and puffs paced and 8 in the fight (2340) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
+  // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3280, + the crosswind's
+  // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3520, + six thunderheads (#1401, two in each
+  // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3670, + tricks = 4230
+  maxScore: 156 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 16 * 35 + 40 * SKY_MANTAS.count,
+  message: 'You cleared Sky Harbour!',
+  nextLevel: 'level10',
+  // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
+  // wind in Vs and spirals, swooping, alternating with storm puffs (#1173) in rings and lines, drifting and dodging,
+  // ahead of the rider, then the Kite Fortress (#1755) rising out of the cloud sea ahead of the finale's run home. Both
+  // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
+  // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
+  // at 33 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
+  // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
+  // (the first puff wave introduces the puff alone, before its gust).
+  // Kite raiders in the Fortress's fight, a pair at a time: off each wing sail as its lantern breaks (#2460) and out of its
+  // central cell (#1796), all `ROC_LAUNCH`. They fly in its slipstream further off than it is, so a 2 hits/s player's shots still go to its
+  // lanterns and core, and it falls before the run ends (#2105).
+  // Sky mantas (#1344) rise out of the hole once the clouds have parted, under the corkscrew (31 s) and the helix (33 s).
+  ...withWavesAt(paceLevel({
+    waves: [
+      { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
+      { type: 'stormPuff', count: 8, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 3 },
+      { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 4 },
+      { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 3, merge: true },
+      { type: 'kiteRaider', count: 22, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
+      { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
+      { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
+      { type: 'kiteRaider', count: 8, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
+      { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
+      { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
+      { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 2 },
+      { ...SKY_MANTAS, waveLabel: 'Sky Mantas!' },
+      { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, merge: true },
+      { ...SKY_MANTAS, weight: 12 },
+    ],
+    boss: 'stormRoc',
+  }),
+    // Straight ahead of the rider, for the seconds between waves that ran dry (#2618).
+    [[3, 4], { type: 'stormPuff', count: 3, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
+    [[10, 18, 20, 22], { type: 'kiteRaider', count: 3, formation: 'v', formationSpread: 2, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
+    [[44, 48], { ...FORTRESS_PAIR, formationSpread: 3, formationOrigin: { ahead: 1250, side: 0, up: -340, onLook: true }, releasedBy: 'fortress:launch' }],
+    [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: 360, onLook: true }, releasedBy: 'fortress:wing-gem-r' }],
+    [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -220, onLook: true }, releasedBy: 'fortress:wing-gem-l' }]),
+  // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in
+  // the storm in the cloud deck (16–17 s) or the Kite Fortress's fight.
+  crosswind: [
+    { start: 5, end: 10, dir: 1, strength: 0.8 },
+    { start: 18, end: 22, dir: -1, strength: 1 },
+    { start: 26, end: 29, dir: 1, strength: 1 },
+  ],
+  starThresholds: STAR_SHARES,
+  // Slip the Moorings (#1399): the airship at the mast, shot free over the helix. The clouds part as the car lands the
+  // jump gap (#1400): the rest of the ride hangs over the world below.
+  mechanics: { moorings: true, cloudParting: true },
+  environment: {},
+}

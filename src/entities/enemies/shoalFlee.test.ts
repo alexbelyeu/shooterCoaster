@@ -4,7 +4,7 @@ import { SHOAL_FLEE, SHOAL_PATCH, createShoalFish, createShoalPatch, fleeHeading
 /** A swimming shark at (`x`, `z`) heading (`dirX`, `dirZ`). */
 type Shark = [number, number, number, number]
 const shark = (x: number, z: number, dirX = 1, dirZ = 0): Shark => [x, z, dirX, dirZ]
-/** Seven fish in a line across x = 0, 50 apart, as `fishShoal` places them (`LevelRegistry.ts`). */
+/** Seven fish in a line across x = 0, 50 apart, as `fishShoal` places them (`configs/level3.ts`). */
 const line = (): ShoalFish[] => Array.from({ length: 7 }, (_, i) => createShoalFish(0, (i - 3) * 50))
 /** Steps every fish at each game time in `times`; the stage of each after the last. */
 const run = (shoal: ShoalFish[], sharks: Shark[], times: number[]) => {
