@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { Vector3 } from 'three'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { createSplineCurve } from '@/track/curves/SplineCurve'
+import { trimUnrolledUps } from '@/track/elements/climbing'
+import { seatUp } from '@/track/trackGeometry'
 import { buildArcTable } from '@/track/arcLength'
-import { distanceAtT } from '@/track/arcLength.hot'
-import { rideModel } from '@/track/ridePhysics'
+import { distanceAtT, tAtLoopDistance } from '@/track/arcLength.hot'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { BEAT_TOLERANCE_SECONDS } from '@/track/rideV2'
 import { planTimeAt } from '@/track/rideV2.hot'
 import { eyeClearance } from '@/track/elements/headChopper'
@@ -35,6 +39,8 @@ describe.each([
   const eye = getTrackDimensions(track).eyeHeight
   const cave = track.darkSections![0]
   const ride = buildArcticRide()
+  const profile = rideProfile(table, rideModel(track, table), 41)
+  const riddenBy = (second: number) => profile[Math.round(second * 10)]
 
   it('lands every storyboard beat on its second', () => {
     const want = track.ride === 'v2' ? track.rideV2!.beats!.map((b) => b.second) : []
@@ -89,6 +95,19 @@ describe.each([
     let closest = Infinity
     for (let i = 0; i < table.count; i++) closest = Math.min(closest, Math.hypot(table.x[i] - fortress.x, table.z[i] - fortress.z))
     expect(closest).toBeGreaterThan(fortress.r + TRACK_SOFT_RADIUS)
+  })
+
+  it('floats the rider upside down over the broken shelf once round the helix (#2564), over three seconds or more', () => {
+    const { from, to } = ride.markers.find((m) => m.kind === 'zeroGRoll')!
+    const knots = createSplineCurve(trimUnrolledUps(ride.points))
+    const [start, end] = [from, to].map((i) => planTimeAt(plan, distanceAtT(table, knots.knotT(i))))
+    expect(start).toBeGreaterThan(28)
+    expect(end).toBeLessThan(38)
+    expect(end - start).toBeGreaterThan(3)
+    const up = new Vector3()
+    let lowest = 1
+    for (let s = start; s <= end; s += 0.05) lowest = Math.min(lowest, seatUp(curve, tAtLoopDistance(table, riddenBy(s)), up).y)
+    expect(lowest).toBeLessThan(-0.95)
   })
 
   it('never passes another stretch of itself within 8 eye heights', () => {

@@ -120,7 +120,7 @@ export interface HeliPose {
 
 /** Extra height while it drops in, `age` s after its arrival (negative in the tell): `dropIn` until `dropLead` before it, eased to 0 over `dropSeconds`. */
 export function dropInHeight(age: number): number {
-  return HELI.dropIn * (1 - smooth(clamp01((age + HELI.dropLead) / HELI.dropSeconds)))
+  return HELI.dropIn * (1 - smooth((age + HELI.dropLead) / HELI.dropSeconds))
 }
 
 /** The angle it has spun through `t` s after its defeat: the rate ramps up linearly, then holds. */
@@ -168,7 +168,7 @@ export interface BeamSpot {
  */
 export function beamSpot(out: BeamSpot, t: number, tell = 1): BeamSpot {
   out.ahead = BEAM.ahead + BEAM.aheadSwing * Math.sin(t * BEAM.swingRate)
-  out.side = BEAM.side * Math.sin(t * BEAM.sweepRate) + BEAM.tellSide * (1 - smooth(clamp01(tell)))
+  out.side = BEAM.side * Math.sin(t * BEAM.sweepRate) + BEAM.tellSide * (1 - smooth(tell))
   return out
 }
 
@@ -266,7 +266,7 @@ export function turnCircle(out: TurnCircle, table: ArcTable, t: number): TurnCir
 
 /** How far it has gone over to the orbit for a turn of `radius`: 1 at `full` or tighter, 0 from `none`. */
 export function orbitWeight(radius: number): number {
-  return smooth(clamp01((ROOF_ORBIT.none - radius) / (ROOF_ORBIT.none - ROOF_ORBIT.full)))
+  return smooth((ROOF_ORBIT.none - radius) / (ROOF_ORBIT.none - ROOF_ORBIT.full))
 }
 
 /** Its place on the orbit round `turn` for the camera at `cam` (`ROOF_ORBIT`). */
@@ -288,7 +288,7 @@ export const FALL_OUT = { ahead: 380 } as const
 
 /** How far out it has been carried `t` s after its defeat: eased over the fall to `FALL_OUT.ahead`. */
 export function fallOut(t: number): number {
-  return t <= 0 ? 0 : FALL_OUT.ahead * smooth(clamp01(t / 2.2))
+  return FALL_OUT.ahead * smooth(t / 2.2)
 }
 
 /**

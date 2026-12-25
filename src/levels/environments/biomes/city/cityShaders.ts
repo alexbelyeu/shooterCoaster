@@ -283,7 +283,7 @@ float puddle;
 `
 
 // Wet: the streets nearly a mirror for the sky's haze, the pavements rougher
-const asphaltRoughness = 'roughnessFactor = mix(0.62, mix(0.22, 0.06, puddle), streetMask);'
+const asphaltRoughness = /* glsl */ `roughnessFactor = mix(0.62, mix(0.22, 0.06, puddle), streetMask);`
 
 /** The city's ground: wet asphalt streets that mirror the shops and signs, and pale pavement blocks, on the vertex-coloured terrain (`COLOR_RAMP`). */
 export function createAsphaltMaterial(): THREE.MeshStandardMaterial {
