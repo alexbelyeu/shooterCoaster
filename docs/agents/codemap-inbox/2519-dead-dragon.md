@@ -1,3 +1,0 @@
-- `src/levels/environments/`: level 5's lift climbs through a dead dragon (#2519), pure `biomes/volcanic/dragon.ts` (`dragon.test.ts`: clear of the rider, close to the car from 5 to 13 s, ribs in the ground): skull and open jaws at the hill's foot, ribs, pelvis, the tail coiled round the rails; one mesh in the rock shards' material (Decorations), its bone and eye colours brighter than white because the light there is red. It replaces `wake.ts` `fangs`.
-- `src/levels/environments/`: `volcanoGeometry.ts` `coneRibbons` lays the lava streaks and the Overflow's flows down the cone (#2519).
-- `src/levels/LevelRegistry.ts`: level 5's climb embers fly in the dragon's jaws and inside its ribs (`EXIT_EMBERS` origin), the roster's total unchanged (#2519).

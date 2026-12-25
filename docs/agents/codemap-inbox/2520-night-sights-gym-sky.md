@@ -1,1 +1,0 @@
-- `src/levels/environments/`: two more Night Ride sights (#2520) on #2510's rule: `biomes/gym/nightSight.ts` (a mirror ball) and `biomes/sky/nightSight.ts` (a ghost ship). `nightBurst` in `shared/nightSight.ts` is the usual hit: 48 lights in the sight's colours, moved by what it is given.
