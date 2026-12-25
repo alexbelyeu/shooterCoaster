@@ -6,6 +6,7 @@ import SkyManta from '@/entities/enemies/SkyManta'
 import StormRoc from '@/entities/bosses/StormRoc'
 import BreakableRails, { buildTrackSpanGeometry } from '@/track/BreakableRails'
 import { sky } from '.'
+import { chainLight } from './beams'
 import { rides } from './rides'
 import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
@@ -23,6 +24,7 @@ export const world: World = {
   showstopper,
   gun,
   nightSight,
+  chainLight,
   biome: sky,
   enemies: { kiteRaider: KiteRaider, stormPuff: StormPuff, skyManta: SkyManta },
   bosses: { stormRoc: StormRoc },

@@ -5,6 +5,7 @@ import Snapjaw from '@/entities/enemies/Snapjaw'
 import TempleSpider from '@/entities/enemies/TempleSpider'
 import TempleGuardian from '@/entities/bosses/TempleGuardian'
 import { jungle } from '.'
+import { chainLight } from './jungleShaders'
 import { rides } from './rides'
 import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { JUNGLE_ENEMY_WARMUP } from '@/entities/enemies/jungleEnemyAssets'
@@ -23,6 +24,7 @@ export const world: World = {
   showstopper,
   gun,
   nightSight,
+  chainLight,
   biome: jungle,
   enemies: { toucan: Toucan, snapjaw: Snapjaw, templeSpider: TempleSpider },
   bosses: { templeGuardian: TempleGuardian },

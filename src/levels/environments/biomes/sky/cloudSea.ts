@@ -5,6 +5,7 @@ import { DARKNESS } from '@/track/darkSection.hot'
 import { CLOUD, CLOUD_Y, GOLD_CLOUD } from './config'
 import { EDGE, EDGE_FRAY, PARTING } from './cloudParting'
 import { DUSK } from '../../shared/dusk'
+import { CLOUD_TIME, withBeams } from './beams'
 import { patchShader } from '../../shared/patchShader'
 
 // The cloud sea (#1172): Sky Harbour's floor, the terrain mesh drawn as billows of cloud far under the ride. Domain-warped
@@ -14,9 +15,6 @@ import { patchShader } from '../../shared/patchShader'
 // edge `cloudParting.ts` `holeEdge`, a uniform from the first frame (radius 0), so the tear compiles nothing mid-run.
 // The dive into the storm (#2207): finer billows near the rider, so the sea rushing up reads as cloud, not a flat sheet,
 // and as the storm closes in (`DARKNESS`) the sea turns the storm's colours and, close to the rider, tears into wisps.
-
-/** Game seconds, written by `Features.tsx` each frame: the billows drift with it. */
-export const CLOUD_TIME = { value: 0 }
 
 /** The hole torn in it (#1400): its mean radius, written by `PartingClouds` each frame from the ride (`cloudParting.ts`), 0 while it is whole. */
 export const CLOUD_HOLE = { value: 0 }
@@ -142,12 +140,11 @@ export function createCloudSeaMaterial(atmosphere: AtmosphereConfig): THREE.Mesh
   const lit = { value: new THREE.Color(look.lit) }
   const shade = { value: new THREE.Color(look.shade) }
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff })
-  patchShader(material, 'sky-cloud-sea', { uCloudTime: CLOUD_TIME, uHoleRadius: CLOUD_HOLE, uDark: DARKNESS, uCloudLit: lit, uCloudShade: shade, uGoldLit: { value: new THREE.Color(GOLD_CLOUD.lit) }, uGoldShade: { value: new THREE.Color(GOLD_CLOUD.shade) }, uGold: atmosphere.dusk ? DUSK : { value: 0 } }, {
+  return withBeams(patchShader(material, 'sky-cloud-sea', { uCloudTime: CLOUD_TIME, uHoleRadius: CLOUD_HOLE, uDark: DARKNESS, uCloudLit: lit, uCloudShade: shade, uGoldLit: { value: new THREE.Color(GOLD_CLOUD.lit) }, uGoldShade: { value: new THREE.Color(GOLD_CLOUD.shade) }, uGold: atmosphere.dusk ? DUSK : { value: 0 } }, {
     common: vertexHead,
     begin_vertex: vertexBody,
   }, {
     common: fragmentHead,
     color_fragment: fragmentBody,
-  })
-  return material
+  }), 'vCloudPos')
 }

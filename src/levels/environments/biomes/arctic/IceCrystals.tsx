@@ -14,6 +14,8 @@ import { roundCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
+import { patchShader } from '../../shared/patchShader'
+import { chainLight } from './snow'
 import { useDispose } from '../../shared/useDispose'
 
 interface ClusterPlacement {
@@ -57,13 +59,16 @@ function placeClusters(site: Pick<BiomeDecorationsProps, 'groundFn' | 'track'>, 
 export default function IceCrystals({ groundFn, track }: BiomeDecorationsProps) {
   const material = useMemo(
     () =>
-      new THREE.MeshPhongMaterial({
+      patchShader(new THREE.MeshPhongMaterial({
         color: '#b4f4ff',
         emissive: '#1fb4d6',
         emissiveIntensity: 0.55,
         specular: '#ffffff',
         shininess: 90,
         flatShading: true,
+      }), 'ice-crystal', { uLit: chainLight.lit }, {}, {
+        common: 'uniform float uLit;',
+        emissivemap_fragment: 'totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.6, 0.25, 0.6), uLit * 0.22);',
       }),
     [],
   )

@@ -8,6 +8,7 @@ import { MINE_ENEMY_WARMUP } from '@/entities/enemies/mineEnemyAssets'
 import { ECHO_FLARE } from './echoFlare'
 import { WYRM_WARMUP } from '@/entities/bosses/wyrmAssets'
 import { mine } from '.'
+import { chainLight } from './mineMaterials'
 import { rides } from './rides'
 import { scores } from './scores'
 import { ambience } from './ambience'
@@ -23,6 +24,7 @@ export const world: World = {
   showstopper,
   gun,
   rareSight,
+  chainLight,
   biome: mine,
   enemies: { bat: Bat, ghostLantern: GhostLantern, skeletonMiner: SkeletonMiner },
   bosses: { mineWyrm: MineWyrm },

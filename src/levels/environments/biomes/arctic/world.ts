@@ -1,6 +1,7 @@
 import type { World } from '@/levels/environments/worlds'
 import { worldMechanics } from '@/levels/levelMechanics'
 import { arctic } from '.'
+import { chainLight } from './snow'
 import Snowman from '@/entities/enemies/Snowman'
 import SnowmanScout from '@/entities/enemies/SnowmanScout'
 import SnowmanBrute from '@/entities/enemies/SnowmanBrute'
@@ -23,6 +24,7 @@ export const world: World = {
   gun,
   nightSight,
   rareSight,
+  chainLight,
   biome: arctic,
   enemies: { snowman: Snowman, snowmanScout: SnowmanScout, snowmanBrute: SnowmanBrute, skua: Skua },
   bosses: { yeti: Yeti },
