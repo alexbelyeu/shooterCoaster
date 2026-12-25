@@ -10,6 +10,7 @@ import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { HeightFunction } from '@/utils/terrainNoise'
+import { fillInstances } from '../../shared/fillInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
 import { ROTATION_SPEED, ferrisWheelAssets, gondolaAngles, paintCabins } from '../../FerrisWheel'
 import { setLampGlow } from '../../shared/lampGlow'
@@ -156,13 +157,7 @@ export default function RunawayWheel({
       group.meshes[part] = mesh
       if (!mesh) return
       group.slots.forEach((slot) => (state.tips[slot] = -1))
-      group.hits.forEach((_h, i) => {
-        mesh.setMatrixAt(i, group.base[i])
-        if (part === 1) mesh.setColorAt(i, group.colors[i])
-      })
-      mesh.instanceMatrix.needsUpdate = true
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-      mesh.computeBoundingSphere()
+      fillInstances(mesh, group.base, part === 1 ? group.colors : undefined)
     }
     return tipped.map((group) => [setTipped(group, 0), setTipped(group, 1)] as const)
   }, [tipped, state])
