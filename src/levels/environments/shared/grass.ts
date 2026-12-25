@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { smoothstep } from '@/utils/ease'
+import { valueNoise } from '@/utils/valueNoise.hot'
 
 // The fair's lawn, shared by the title park's ground and the lawn shader (`lawn.ts`): soft patches of tone baked into
 // one texture, never one flat green (per-pixel noise doubled the phone's frame time on the title, #454).
@@ -7,28 +8,6 @@ import { smoothstep } from '@/utils/ease'
 /** World units one texture tile covers: the title's ground plane. */
 export const GRASS_TILE = 2400
 const GRASS_TEXELS = 512
-
-/** A steady random value, 0 to 1, for each whole `ix`, `iy` and `seed`. */
-export function lattice(ix: number, iy: number, seed: number): number {
-  let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 2147483647)
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-
-/** Smooth noise, 0 to 1, through `lattice` values `cell` apart. */
-export function valueNoise(x: number, y: number, cell: number, seed: number): number {
-  const fx = x / cell
-  const fy = y / cell
-  const ix = Math.floor(fx)
-  const iy = Math.floor(fy)
-  const sx = (fx - ix) ** 2 * (3 - 2 * (fx - ix))
-  const sy = (fy - iy) ** 2 * (3 - 2 * (fy - iy))
-  const a = lattice(ix, iy, seed)
-  const b = lattice(ix, iy + 1, seed)
-  const top = a + (lattice(ix + 1, iy, seed) - a) * sx
-  const bottom = b + (lattice(ix + 1, iy + 1, seed) - b) * sx
-  return top + (bottom - top) * sy
-}
 
 const smooth = (a: number, b: number, x: number) => smoothstep((x - a) / (b - a))
 

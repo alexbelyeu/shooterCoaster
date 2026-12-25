@@ -1,6 +1,6 @@
 import type { BiomeDefinition } from '../../shared/types'
 import { PARTICLE_PRESETS } from '../../shared/particlePresets'
-import { COLOR_RAMP, TREES } from './config'
+import { COLOR_RAMP } from './config'
 import Decorations from './Decorations'
 import Features from './Features'
 import { createSandTerrainMaterial } from './sandRipples'
@@ -12,7 +12,7 @@ import { PYRAMID_HEIGHT } from '../../landmarkDimensions'
 
 export const desert: BiomeDefinition = {
   colorRamp: COLOR_RAMP,
-  trees: TREES,
+  trees: null,
   createTerrainMaterial: createSandTerrainMaterial,
   Decorations,
   Features,
