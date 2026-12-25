@@ -5,7 +5,7 @@
 
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
-export const UI_STEPS = ['title', 'firstVisit', 'programs', 'landing', 'levelSelect', 'ending', 'daily', 'bossRush', 'grandTour', 'calledRule', 'dare', 'passGun', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
+export const UI_STEPS = ['title', 'fair', 'firstVisit', 'programs', 'landing', 'levelSelect', 'ending', 'daily', 'bossRush', 'grandTour', 'calledRule', 'dare', 'passGun', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
 /** On the run's first level; `frenzy` happens inside its ride and `seed` compares against that ride's spawns. */
 export const FIRST_LEVEL_STEPS = ['frenzy', 'seed', 'quality', 'pause', 'countdown', 'speed', 'chunkRetry', 'loadStall']
 /** `tour`, `shot`, `results`, `share` and `falls` check the ride's own page (`tour` before the ride, the others after its combat). */

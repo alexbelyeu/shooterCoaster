@@ -25,11 +25,38 @@ export const HILL_SEGMENTS = 128
 /** The rides stand in the valley behind the first ridge, the skyline in the one behind the second. */
 const RIDE_RING = 1620
 const SKYLINE_RING = 2320
-/** Its colour is the sky's horizon (`TitleHorizon`'s dome); each band out reads a step paler. */
-export const HORIZON_FOG = { color: '#f0a066', near: 350, far: 4200 }
+/** Its colour is the sky's horizon; each band out reads a step paler. */
+export const HORIZON_FOG = { near: 350, far: 4200 }
 export const CAMERA_FAR = 3500
 /** Towards the low sun, just clear of the last ridge; the light and the lake's glint come from its side. */
 export const SUN_DIR = new THREE.Vector3(-20, 25, -100).normalize()
+
+export interface TitleLight {
+  /** The dome from the horizon (and the fog) up. */
+  sky: { horizon: string; rose: string; dusk: string; sun: THREE.Vector3 }
+  hemi: { color: string; groundColor: string; intensity: number }
+  key: { color: string; intensity: number }
+  wheelGlow: number
+  carouselGlow: number
+}
+
+/** The title's own light (#2363): a low warm key from the sun's side, the dusk sky filling the shadows. */
+export const GOLDEN_HOUR: TitleLight = {
+  sky: { horizon: '#f0a066', rose: '#c8607a', dusk: '#34509a', sun: SUN_DIR },
+  hemi: { color: '#c8b0e8', groundColor: '#7a5a48', intensity: 1.9 },
+  key: { color: '#ffb868', intensity: 4.5 },
+  wheelGlow: 0.5,
+  carouselGlow: 0.4,
+}
+
+/** The fair calendar's nights (#2653): the sun just under the horizon, the lamps doing the work. */
+export const NIGHTFALL: TitleLight = {
+  sky: { horizon: '#5a3a68', rose: '#2f2a66', dusk: '#0e1436', sun: new THREE.Vector3(-20, -32, -100).normalize() },
+  hemi: { color: '#b8b4ec', groundColor: '#5a4a5e', intensity: 2.1 },
+  key: { color: '#d6d2ff', intensity: 2.2 },
+  wheelGlow: 1,
+  carouselGlow: 1,
+}
 
 function lattice(i: number, seed: number): number {
   let h = Math.imul(i, 374761393) + Math.imul(seed, 668265263)

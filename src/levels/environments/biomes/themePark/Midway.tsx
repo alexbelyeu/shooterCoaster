@@ -18,9 +18,8 @@ import { buildDotTexture, setLampGlow } from '../../shared/lampGlow'
 import { useDispose } from '../../shared/useDispose'
 
 /** Above 1 so the bulbs clear the bloom threshold (the material is not tone-mapped). */
-const BULB_COLORS = ['#fff2c0', '#ffd040', '#ff6a5a', '#7ad0ff', '#9cff8a'].map((c) =>
-  new THREE.Color(c).multiplyScalar(2.4),
-)
+const BULB_GAIN = 2.4
+const BULB_COLORS: readonly string[] = ['#fff2c0', '#ffd040', '#ff6a5a', '#7ad0ff', '#9cff8a']
 const BULB_SIZE = 2.8
 const WIRE_SEGMENTS = 12
 
@@ -77,10 +76,11 @@ function buildWireGeometry(wires: Wire[]): THREE.BufferGeometry {
   return g
 }
 
-function buildBulbGeometry(bulbs: number[]): THREE.BufferGeometry {
+function buildBulbGeometry(bulbs: number[], palette: readonly string[]): THREE.BufferGeometry {
   const n = bulbs.length / 3
   const colors = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) BULB_COLORS[i % BULB_COLORS.length].toArray(colors, i * 3)
+  const lit = palette.map((c) => new THREE.Color(c).multiplyScalar(BULB_GAIN))
+  for (let i = 0; i < n; i++) lit[i % lit.length].toArray(colors, i * 3)
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(bulbs, 3))
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
@@ -121,8 +121,15 @@ type MidwayLayout = Pick<
 > & { walks?: PathRow[][] }
 
 /** Stalls, string lights, bunting and paths: static, one draw call per kind of piece (level 1's park and the title's, #454). */
-/** `lampGlow` (the atmosphere's, #829) lights the bulbs harder and bigger and the stalls from inside at night. */
-export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout; lampGlow?: number }) {
+interface MidwayProps {
+  layout: MidwayLayout
+  lampGlow?: number
+  palette?: readonly string[]
+  bulbColors?: readonly string[]
+}
+
+/** `lampGlow` (the atmosphere's, #829) lights the bulbs harder and bigger and the stalls from inside at night; `palette` repaints the bunting, `bulbColors` the bulbs (#2653). */
+export default function Midway({ layout, lampGlow = 0, palette = PALETTE, bulbColors = BULB_COLORS }: MidwayProps) {
   const { stalls, lightPoles, buntingPoles, lightWires, buntingWires, bulbs, flags, path, walks } = layout
 
   const stallGeometries = useMemo(() => buildStallGeometries(), [])
@@ -137,7 +144,7 @@ export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout;
       poleMat: new THREE.MeshPhongMaterial({ color: '#f4f0e8', flatShading: true }),
       wireGeo: buildWireGeometry([...lightWires, ...buntingWires]),
       wireMat: new THREE.LineBasicMaterial({ color: '#2a2a2a' }),
-      bulbGeo: buildBulbGeometry(bulbs),
+      bulbGeo: buildBulbGeometry(bulbs, bulbColors),
       bulbTex,
       bulbMat: new THREE.PointsMaterial({
         size: BULB_SIZE,
@@ -158,7 +165,7 @@ export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout;
         polygonOffsetUnits: -2,
       }),
     }
-  }, [lightWires, buntingWires, bulbs, path, walks])
+  }, [lightWires, buntingWires, bulbs, path, walks, bulbColors])
   useDispose(assets)
   useEffect(() => {
     assets.bulbMat.color.setScalar(1 + 0.8 * lampGlow)
@@ -171,7 +178,7 @@ export default function Midway({ layout, lampGlow = 0 }: { layout: MidwayLayout;
     () => stallGeometries.map((_, v) => stalls.filter((s) => s.variant === v)),
     [stallGeometries, stalls],
   )
-  const flagColors = useMemo(() => paletteColors(flags.map((_, i) => i % PALETTE.length)), [flags])
+  const flagColors = useMemo(() => paletteColors(flags.map((_, i) => i), palette), [flags, palette])
 
   return (
     <>
