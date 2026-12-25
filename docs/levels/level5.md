@@ -101,7 +101,9 @@ levels 1 and 2:
   (both `dropTrack`); here it is where the rider uncorks the volcano. Route choice by shooting a switch is level 6's
   (#702), so this level takes none.
 - **Drakes catching bombs vs level 2's carrion** (#1366): their crows react to a kill, our drakes use the world's weapon.
-- **No weather, no darkness, no freezing**: ash clouds were dropped (the haboob's dusk, the Mine's dark), and crusting
+- **The ash storm stays up in the sky** (#2620): from the cone's mouth to the end the ash is a cold violet with its own
+  lightning, against the red below. Level 9 rides through its storm; this one is never flown into.
+- **No weather, no darkness, no freezing**: ash clouds round the car were dropped (the haboob's dusk, the Mine's dark), and crusting
   lava to trap golems was dropped as too close to whatever Antarctica (#1351) does with ice. Obsidian only appears as the
   boss's ending.
 
