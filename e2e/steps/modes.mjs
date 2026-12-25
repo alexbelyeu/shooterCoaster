@@ -146,10 +146,9 @@ export async function endingCheck(newPage, levels) {
 /**
  * A shared link's dare (#2559, `dare-*.png` at 960x540, 390x844 and 844x390) on a world the visitor hasn't opened: the title says it, PLAY
  * rides it with the sender's seed, the HUD and results answer it, Replay keeps it, Levels drops it and the save stays as it was.
- * Then the way past it, and a broken link's ordinary title.
+ * Then the way past it, and a broken link's ordinary title. `problems` comes from `runStep`, which keeps them if a later line throws.
  */
-export async function dareCheck(newPage, levels) {
-  const problems = []
+export async function dareCheck(newPage, levels, problems = []) {
   const { id, name } = levels[4]
   const { page, ctx, errors } = await newPage(`e2e=1&quality=low&dare=${id}.9000.4242`)
   const both = async (shot) => {
@@ -173,8 +172,12 @@ export async function dareCheck(newPage, levels) {
       const { savedScores, savedMedals, leaderboards, lastLevel } = JSON.parse(localStorage.getItem('shootercoaster-scores')).state
       return JSON.stringify({ savedScores, savedMedals, leaderboards, lastLevel })
     })
+  // Under the hook a Replay is `playing` at once, with the last results still fading out over it: ending the run then reads and
+  // clicks those, and a results screen already left ignores its Levels (#2645).
   const ride = async (what) => {
-    await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 90000, polling: 100 }).catch(() => problems.push(`${what}: never playing`))
+    await page
+      .waitForFunction(() => window.__SC_TEST__.phase() === 'playing' && !document.querySelector('.results-screen'), null, { timeout: 90000, polling: 100 })
+      .catch(async () => problems.push(`${what}: never playing with the last results gone (${await revealStall(page)})`))
     const run = await page.evaluate(() => ({ ...window.__SC_TEST__.stats(), mode: window.__SC_TEST__.daily().runMode }))
     if (run.currentLevel !== id || run.runSeed !== 4242 || run.mode.beat !== 9000 || !run.mode.guest) problems.push(`${what} rode ${run.currentLevel} seed ${run.runSeed} ${JSON.stringify(run.mode)}`)
   }
@@ -204,8 +207,9 @@ export async function dareCheck(newPage, levels) {
   const save = await kept()
   if (save !== '{"savedScores":{},"savedMedals":{},"leaderboards":{},"lastLevel":null}') problems.push(`a guest ride saved ${save}`)
   await page.locator('.results-actions button', { hasText: 'Levels' }).click()
-  await page.waitForSelector('.level-card', { timeout: 30000 }).catch(() => problems.push('Levels never opened the level select'))
-  if (!(await page.locator(`.level-card[data-level="${id}"]`).isDisabled())) problems.push(`the dare opened ${id}`)
+  const card = await page.waitForSelector(`.level-card[data-level="${id}"]`, { timeout: 30000 }).catch(() => null)
+  if (!card) problems.push(`Levels never opened the level select (${await revealStall(page)})`)
+  else if (!(await card.isDisabled())) problems.push(`the dare opened ${id}`)
   await page.evaluate(() => window.__SC_TEST__.setPhase('title'))
   await page.waitForSelector('.title-screen', { timeout: 30000 })
   if (await page.locator('.title-skip-dare').count()) problems.push('the title still offers the dare after the level select')
