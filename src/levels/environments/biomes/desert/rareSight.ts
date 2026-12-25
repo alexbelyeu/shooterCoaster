@@ -11,8 +11,8 @@ const TEAL = '#12c4b0'
 export const rareSight: NightSight = {
   label: 'It Was Real!',
   seconds: 3.2,
-  visits: [{ from: 7.2, at: 9, side: 0, up: 0 }],
-  radius: 72,
+  visits: [{ from: 7.5, at: 9, side: 0, up: 0 }],
+  radius: 85,
   // The right way up: `pose` turns it over.
   build: () =>
     plated([
@@ -30,9 +30,9 @@ export const rareSight: NightSight = {
       }),
     ]),
   pose(mesh, k) {
-    mesh.position.set(30 - 60 * k, 185 * k + 180, -290 * k - 150)
+    mesh.position.set(20 * k - 65, 185 * k + 170, -290 * k - 110)
     mesh.rotation.z = Math.PI + 0.05 * Math.sin(25 * k)
-    mesh.scale.y = 1 + 0.12 * Math.sin(40 * k)
+    mesh.scale.set(1.25, 1.35 + 0.15 * Math.sin(40 * k), 1)
   },
   call: (at) => sfx().kill(1, 'hiss', placeSound(at)),
   burst: nightBurst([SAND, PINK, TEAL], 'chalk', { shape: 'confetti', size: 7 }),

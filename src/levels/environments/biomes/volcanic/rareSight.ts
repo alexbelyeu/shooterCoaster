@@ -26,17 +26,17 @@ const PLATES: readonly Plate[] = [
   [WHITE, 0, 40, 5, 6, 0, 9],
 ]
 
-/** A phoenix (#2630) rises out of the lava lake ahead of the car, growing as it burns. */
+/** A phoenix (#2630) bursts out of the lava lake, clear of the golems by the rails, and swings in ahead of the car, growing as it burns. */
 export const rareSight: NightSight = {
   label: 'From the Ashes!',
-  seconds: 3.5,
-  visits: [{ from: 30.5, at: 33, side: 0, up: 0 }],
+  seconds: 3.4,
+  visits: [{ from: 31, at: 33, side: 0, up: 0 }],
   radius: 60,
   build: () => plated(PLATES),
   pose(mesh, k) {
-    mesh.position.set(40 * Math.sin(5 * k), 150 * k ** 0.4 - 60, 130 - 640 * k)
-    mesh.rotation.z = -0.3 * Math.cos(5 * k)
-    mesh.scale.setScalar(0.5 + 0.6 * k)
+    mesh.position.set(60 * Math.cos(3 * k) + 40, 50 + 90 * (1 - k) ** 2 - 200 * (1 - k) ** 12, 70 - 610 * k)
+    mesh.rotation.z = 0.4 * Math.sin(3 * k)
+    mesh.scale.setScalar(0.7 + 0.5 * k)
     mesh.scale.x *= 0.8 + 0.2 * Math.cos(30 * k)
   },
   call: (at) => sfx().kill(1, 'hiss', placeSound(at)),

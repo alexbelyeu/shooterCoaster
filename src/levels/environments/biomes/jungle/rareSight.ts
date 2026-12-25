@@ -29,8 +29,8 @@ export const rareSight: NightSight = {
       ]),
     ),
   pose(mesh, k) {
-    mesh.position.set(16 * Math.sin(8 * k), 10 * Math.abs(Math.sin(11 * k)), 140 - 620 * k)
-    mesh.rotation.x = -620 * k / R
+    mesh.position.set(16 * Math.sin(8 * k), 10 * Math.abs(Math.sin(11 * k)), 315 - 590 * k)
+    mesh.rotation.x = -590 * k / R
   },
   call: (at) => sfx().kill(1, 'crunch', placeSound(at)),
   burst: nightBurst([GOLD, '#fff0a0', JADE], 'shatter', { shape: 'chunk', size: 5, up: 50, gravity: 90, spin: 8 }),
