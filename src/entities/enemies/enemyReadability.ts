@@ -42,6 +42,7 @@ export const MIN_ENEMY_PX = 12
 /** Reference viewport height + vertical FOV (the coaster camera's base). */
 export const REFERENCE_VIEWPORT_H = 720
 export const REFERENCE_FOV_DEG = BASE_VERTICAL_FOV
+const REFERENCE_HALF_TAN = Math.tan((REFERENCE_FOV_DEG * Math.PI) / 360)
 
 /** Projected size in px of `worldSize` at `distance` for the given viewport/FOV. */
 export function projectedPx(
@@ -59,6 +60,14 @@ const BAT_READS_FROM_PX = 18
 
 /** Farthest camera distance at which this enemy still reads: ≥ `MIN_ENEMY_PX` (18 px for a bat, `BAT_READS_FROM_PX`) on the reference viewport. */
 export function maxReadableDistance(type: EnemyType | 'goldenBalloon'): number {
-  const halfTan = Math.tan((REFERENCE_FOV_DEG * Math.PI) / 360)
-  return (ENEMY_SILHOUETTE[type] * REFERENCE_VIEWPORT_H) / (2 * halfTan * (type === 'bat' ? BAT_READS_FROM_PX : MIN_ENEMY_PX))
+  return (ENEMY_SILHOUETTE[type] * REFERENCE_VIEWPORT_H) / (2 * REFERENCE_HALF_TAN * (type === 'bat' ? BAT_READS_FROM_PX : MIN_ENEMY_PX))
+}
+
+/**
+ * The share of its size Small Game (#2566) draws and hits an enemy at, `scale` being its own: `least`, held up from where that
+ * would no longer read (14 px on an 844 px tall phone, and a little over), so none is a speck where a full-size one isn't.
+ * `zoom` is the camera's 1 / tan(half its vertical FOV), its projection matrix's sixth element: an upright phone's is far wider than the reference.
+ */
+export function smallShare(type: EnemyType, scale: number, least: number, distance: number, zoom: number): number {
+  return Math.min(1, Math.max(least, (1.05 * distance) / (scale * zoom * REFERENCE_HALF_TAN * maxReadableDistance(type))))
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accuracyPercent, bulbRing, bulbStar, counterWheels, dareLine, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, runMoment, runWrites, type RunLineInput } from './resultsStats'
+import { accuracyPercent, bulbRing, bulbStar, chainLine, counterWheels, dareLine, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, runMoment, runWrites, type RunLineInput } from './resultsStats'
 import { buildPrizeShelf } from './prizeShelf'
 
 describe('accuracy', () => {
@@ -36,8 +36,16 @@ describe('isNewRecord', () => {
   })
 })
 
-const RUN: RunLineInput = { targetsHit: 12, totalEnemies: 86, hits: 16, shotsFired: 25, bestCombo: 3, tricks: 0, timeRemaining: 49.2, bystanders: null }
+const RUN: RunLineInput = { targetsHit: 12, totalEnemies: 86, hits: 16, shotsFired: 25, bestCombo: 3, tricks: 0, timeRemaining: 49.2, chainLostAt: null, bystanders: null }
 const text = (run: RunLineInput) => runLines(run).map((l) => `${l.stat}=${l.text}`)
+
+describe('a One Chain ride (#2566)', () => {
+  it('says how long it lasted', () => {
+    expect(chainLine(23.9)).toBe('You lasted 23 seconds before the chain dropped.')
+    expect(chainLine(null)).toContain('never dropped')
+    expect(text({ ...RUN, chainLostAt: 23.9 })).toHaveLength(text(RUN).length - 1)
+  })
+})
 
 describe('runLines', () => {
   it("says the run in the showman's voice", () => {

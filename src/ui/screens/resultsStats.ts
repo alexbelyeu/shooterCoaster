@@ -81,6 +81,8 @@ export interface RunLineInput {
   /** Trick shots called (#2459). */
   tricks: number
   timeRemaining: number
+  /** The level second a One Chain ride (#2566) lost its chain, or null. */
+  chainLostAt: number | null
   /** The level's bystanders (#518): their plural noun, how many rode along and how many were hit; null without any. */
   bystanders: { noun: string; total: number; hit: number } | null
 }
@@ -89,6 +91,11 @@ export interface RunLineInput {
 export interface RunLine {
   stat: 'hits' | 'accuracy' | 'combo' | 'tricks' | 'spared' | 'time'
   text: string
+}
+
+/** How long a One Chain ride (#2566) lasted: to the level second `lostAt` its chain went (never under 2: a ×2 chain takes that long to lapse), or null for the whole ride. */
+export function chainLine(lostAt: number | null): string {
+  return lostAt === null ? 'You never dropped the chain. Take a bow.' : `You lasted ${Math.floor(lostAt)} seconds before the chain dropped.`
 }
 
 /** The run as plain lines in the showman's voice (docs/art/PERSONALITY.md "Voice"): "12 of 86 hit", "Best combo ×3". */
@@ -103,7 +110,8 @@ export function runLines(run: RunLineInput): RunLine[] {
   if (run.tricks > 0) lines.push({ stat: 'tricks', text: `${run.tricks} trick ${run.tricks === 1 ? 'shot' : 'shots'} called` })
   const b = run.bystanders
   if (b && b.total > 0) lines.push({ stat: 'spared', text: `${Math.max(0, b.total - b.hit)} of ${b.total} ${b.noun} spared` })
-  lines.push({
+  // Nothing to spare on a ride its lost chain ended: `chainLine` says how long it lasted.
+  if (run.chainLostAt === null) lines.push({
     stat: 'time',
     text: seconds === 0 ? 'Down to the wire' : `${seconds} ${seconds === 1 ? 'second' : 'seconds'} to spare`,
   })

@@ -162,7 +162,7 @@ export default function Scorpion(props: EnemyProps) {
   }, [floor])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} onHit={onHit}>
+    <EnemyBase {...props} feet={5} updatePosition={updatePosition} killBonus={killBonus} onHit={onHit}>
       <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle, 0]} visible={!wake}>
         <mesh geometry={SCORPION_GEO} material={SCORPION_SHELL_MAT} />
         <mesh ref={tailRef} position={SCORPION_TAIL_PIVOT} geometry={SCORPION_TAIL_GEO} material={SCORPION_TAIL_MAT} />

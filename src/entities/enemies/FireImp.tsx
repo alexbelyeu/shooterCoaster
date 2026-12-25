@@ -92,7 +92,7 @@ export default function FireImp(props: EnemyProps) {
   useFaceRider(modelRef, { facing: feedFacing })
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} feet={FIRE_IMP_LIFT} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} position-y={-FIRE_IMP_LIFT} scale={FIRE_IMP_SCALE}>
         <group ref={hopRef}>
           <FleetMesh fleet={FIRE_IMP_BODY_FLEET} flash={HOT_FLASH_MAT} />

@@ -63,7 +63,7 @@ export default function BillboardBot(props: EnemyProps) {
   const meshRef = useFleetSeat(BOT_FLEET)
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={rebuilt ? undefined : onHit}>
+    <EnemyBase {...props} feet={HALF_HEIGHT} updatePosition={updatePosition} onHit={rebuilt ? undefined : onHit}>
       {/* Pivots on its feet, so the waddle rocks it foot to foot */}
       <group ref={modelRef} position={[0, -HALF_HEIGHT, 0]} visible={!rebuilt}>
         <mesh ref={meshRef} geometry={BOT_GEO} material={BOT_MAT} scale={[SCALE, SCALE, SCALE]} />
