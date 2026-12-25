@@ -120,23 +120,38 @@ export function withRim<T extends LitMaterial>(material: T, options: RimOptions 
   return material
 }
 
-/** Chains a fragment patch after `material`'s rim, with its own uniforms and program key. */
-export function withEmissivePatch<T extends THREE.Material>(
+/** Chains `edit` and its uniforms after `material`'s own patch, under its own program key. */
+function chained<T extends THREE.Material>(
   material: T,
   key: string,
   uniforms: Record<string, THREE.IUniform>,
-  pars: string,
-  apply: string,
+  edit: (shader: THREE.WebGLProgramParametersWithUniforms) => void,
 ): T {
   const base = material.onBeforeCompile
   const baseKey = material.customProgramCacheKey()
   material.onBeforeCompile = (shader, renderer) => {
     base.call(material, shader, renderer)
     Object.assign(shader.uniforms, uniforms)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${pars}`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${apply}`)
+    edit(shader)
   }
   material.customProgramCacheKey = () => `${baseKey}-${key}`
   return material
 }
+
+/** Chains a fragment patch after `material`'s rim, with its own uniforms and program key. */
+export const withEmissivePatch = <T extends THREE.Material>(
+  material: T, key: string, uniforms: Record<string, THREE.IUniform>, pars: string, apply: string,
+): T => chained(material, key, uniforms, (shader) => {
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\n${pars}`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${apply}`)
+})
+
+/** Chains a vertex patch: `apply` moves `transformed` alone, so the material must take its normals flat or not at all. */
+export const withVertexPatch = <T extends THREE.Material>(
+  material: T, key: string, uniforms: Record<string, THREE.IUniform>, pars: string, apply: string,
+): T => chained(material, key, uniforms, (shader) => {
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>\n${pars}`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${apply}`)
+})

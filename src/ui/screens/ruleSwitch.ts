@@ -1,4 +1,4 @@
-/** A finished ride's house rule on the level select (#2516), pure. Only the level select imports it: `dailyRules.ts` stays out of the startup JS. */
+/** A finished ride's house rule on the level select (#2516), pure. Only the level select imports it. */
 import { DAILY_RULES, DARE_RULES, ruleAllowed, type DailyRule } from '@/levels/dailyRules'
 import type { NavKey } from './levelSelectModel'
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { RIM_LIFT, setRimLift, withRim } from './enemyRim'
+import { RIM_LIFT, setRimLift, withRim, withVertexPatch } from './enemyRim'
 
 /** Runs the material's patch on a stand-in shader and returns the uniforms it wired. */
 function compiledUniforms(material: THREE.Material): Record<string, { value: unknown }> {
@@ -26,5 +26,17 @@ describe('setRimLift', () => {
     const a = compiledUniforms(withRim(new THREE.MeshPhongMaterial()))
     const b = compiledUniforms(withRim(new THREE.MeshStandardMaterial()))
     expect(a.uRimLift).toBe(b.uRimLift)
+  })
+})
+
+describe('withVertexPatch', () => {
+  it('moves the vertices, keeps the rim and gets a program of its own', () => {
+    const material = withVertexPatch(withRim(new THREE.MeshStandardMaterial()), 'beat', {}, 'attribute float beat;', 'transformed.y += beat;')
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: '' }
+    material.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, undefined as unknown as THREE.WebGLRenderer)
+    expect(shader.vertexShader).toContain('#include <common>\nattribute float beat;')
+    expect(shader.vertexShader).toContain('#include <begin_vertex>\ntransformed.y += beat;')
+    expect(shader.uniforms).toHaveProperty('uRimLift')
+    expect(material.customProgramCacheKey()).not.toBe(withRim(new THREE.MeshStandardMaterial()).customProgramCacheKey())
   })
 })

@@ -10,7 +10,7 @@ import { calledRule, houseRule, medalRun, ruleKey, runBest, useGameStore } from 
 import { checkSubmission } from '../../api/_lib/rules'
 import { dayLevel } from '../../api/_lib/daily'
 import { buildDailyCard } from '@/ui/screens/dailyCard'
-import { dailyLevel, dailySeed } from './daily'
+import { EMPTY_CARD, dailyLevel, dailySeed } from './daily'
 import { DAILY_RULES, DARE_RULES, RULES_FROM, dailyMode, dailyRule, ruleAllowed } from './dailyRules'
 import { getAllLevels, getLevelConfig } from './LevelRegistry'
 import { SCORE_VALUES } from './scoring'
@@ -150,7 +150,7 @@ describe("January's first ten days (#2618)", () => {
     ['2027-01-09', 'Sky Harbour', 'the Piercing gun all the way', 'day'],
     ['2027-01-10', 'Haunted Mine', 'the Spread gun all the way', 'day'],
   ])('%s: the ticket, the start and the results name %s, %s', (day, name, line, variant) => {
-    const ticket = buildDailyCard(new Date(`${day}T12:00:00Z`), getAllLevels(), {}, { count: 0, lastKey: null })
+    const ticket = buildDailyCard(new Date(`${day}T12:00:00Z`), getAllLevels(), {}, { count: 0, lastKey: null }, EMPTY_CARD)
     expect(ticket).toMatchObject({ dateKey: day, levelName: name, rule: line })
     // What the ticket starts; the intro, the countdown and the results all read the run's own rule.
     store().startRun(dailyLevel(day), { mode: dailyMode(day) })

@@ -5,7 +5,7 @@ import { hudSignProblems } from '../hudSigns.mjs'
 import { hudCallProblems, showstopperHudProblems } from '../showstopperHud.mjs'
 import { createRevealWait } from '../revealWait.mjs'
 import { COMBAT_MIN_FRAMES, COMBAT_SECONDS, OUT, SHOT_TIMEOUT } from '../smokeConfig.mjs'
-import { getStats, medalsReady, runReport } from './level.mjs'
+import { getStats, runReport } from './level.mjs'
 import { fallsShot, ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
 import { ONLINE_ENDPOINT, entryRowProblems, leaderboardEntryProblems, resultsEnterProblems, resultsScreenProblems } from './results.mjs'
 import { COMBO_WIDEST_PRIME, FRENZY_PRIME, audioBurstProblems, cameraWeightProblems, weaponAimProblem, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
@@ -174,7 +174,6 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
     await frozenEnemyTarget(page)
     await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
   }
-  if (resultsScreen) await medalsReady(page)
   // With `leaderboard`, seed nine entries so this run places 4th, in the same turn as the end so the score can't move.
   const seeding = await page.evaluate(
     ([lid, seed, endpoint, medal]) => {

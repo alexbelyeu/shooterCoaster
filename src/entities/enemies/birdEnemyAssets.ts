@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { geometryOf, mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { wingTagged } from './enemyPaint'
-import { withRim } from './enemyRim'
+import { withRim, withVertexPatch } from './enemyRim'
 import { CROW_BODY as CROW_BODY_HEX, CROW_SHEEN as CROW_SHEEN_HEX, TOUCAN_BODY as TOUCAN_BODY_HEX, TOUCAN_BIB, TOUCAN_BILL, TOUCAN_TIP, SKUA_BODY as SKUA_BODY_HEX, SKUA_FLASH as SKUA_FLASH_HEX, SKUA_BILL } from './enemyPalette'
 import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
 import type { Warmable } from './warmable'
@@ -181,12 +181,6 @@ const CROW_WING_FLAP = /* glsl */ `
 }
 `
 
-export function patchBirdWingVertex(vertexShader: string): string {
-  return vertexShader
-    .replace('#include <common>', `#include <common>\n${CROW_WING_PARS}`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${CROW_WING_FLAP}`)
-}
-
 /** Wing angles (arm, hand; radians, + = down): a quick downstroke, and the hand lagging so the wrist bends. */
 export function birdWingPose(phase: number, out: THREE.Vector2): THREE.Vector2 {
   const p = phase + 0.5 * Math.sin(phase)
@@ -194,17 +188,8 @@ export function birdWingPose(phase: number, out: THREE.Vector2): THREE.Vector2 {
 }
 
 /** Flaps `material`'s bird wings (crow, toucan and skua) by `flap`; every material built the same way shares one program. */
-function withCrowWings<T extends THREE.Material>(material: T, flap: { value: THREE.Vector2 }): T {
-  const base = material.onBeforeCompile
-  const baseKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    base.call(material, shader, renderer)
-    shader.uniforms.uWingFlap = flap
-    shader.vertexShader = patchBirdWingVertex(shader.vertexShader)
-  }
-  material.customProgramCacheKey = () => `${baseKey}-crow-wing`
-  return material
-}
+const withCrowWings = <T extends THREE.Material>(material: T, flap: { value: THREE.Vector2 }): T =>
+  withVertexPatch(material, 'crow-wing', { uWingFlap: flap }, CROW_WING_PARS, CROW_WING_FLAP)
 
 // Violet-black on the pale sky + a blue-grey rim sheen so crows
 // also read against the hazy horizon and the red mesas.

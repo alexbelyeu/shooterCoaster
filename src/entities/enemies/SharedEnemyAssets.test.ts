@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { BALLOON_GEO, BALLOON_STRING_GEO } from './SharedEnemyAssets'
 import {
-  CROW_EYES_GEO, BIRD_FEATHER_MAT, CROW_FLINCH_MAT, CROW_FLINCH_POSE, CROW_GEO, createBirdFeatherMaterial, birdWingPose, patchBirdWingVertex,
+  CROW_EYES_GEO, BIRD_FEATHER_MAT, CROW_FLINCH_MAT, CROW_FLINCH_POSE, CROW_GEO, createBirdFeatherMaterial, birdWingPose,
 } from './birdEnemyAssets'
 import { FFISH_GEO, FFISH_MAT, FFISH_WING_GEO, JELLY_GEO } from './oceanEnemyAssets'
 import {
@@ -23,7 +23,10 @@ describe('crow model', () => {
   })
 
   it('flaps the wings after begin_vertex in the physical vertex shader', () => {
-    const patched = patchBirdWingVertex(THREE.ShaderLib.physical.vertexShader)
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: '' }
+    BIRD_FEATHER_MAT.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, undefined as unknown as THREE.WebGLRenderer)
+    const patched = shader.vertexShader
+    expect(shader.uniforms).toHaveProperty('uWingFlap')
     expect(patched).toContain('attribute float aWing;')
     expect(patched).toMatch(/#include <begin_vertex>\s+\{\s+float side = sign\(aWing\)/)
   })
