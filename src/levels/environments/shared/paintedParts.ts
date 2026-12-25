@@ -74,6 +74,10 @@ export function pose(
   return out.compose(_p.set(...position), _q.setFromEuler(_e.set(...rotation)), _s.set(...scale))
 }
 
+/** A ball of `color` at `at`, `size` its half sizes. */
+export const paintedBall = (color: string, at: [number, number, number], size: [number, number, number]): THREE.BufferGeometry =>
+  painted(new THREE.SphereGeometry(1, 14, 10), color, at, undefined, size)
+
 /** Swap the 2nd and 3rd corner of every triangle of a non-indexed geometry. */
 export function flipWinding(g: THREE.BufferGeometry): THREE.BufferGeometry {
   for (const attr of Object.values(g.attributes) as THREE.BufferAttribute[]) {

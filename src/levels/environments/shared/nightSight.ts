@@ -2,6 +2,7 @@ import type * as THREE from 'three'
 import type { GoldenTargetSpot } from '@/types/level'
 import type { KillSound } from '@/audio/sfxDesign'
 import { createRng } from '@/utils/rng'
+import type { World } from '../worlds'
 import { layer, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
 
 /** One coming of a Night Ride's sight: `from` level seconds, where it stands (`goldenTargetPosition`). */
@@ -57,4 +58,9 @@ export function nightSightOut(mode: string, night: boolean): boolean {
  */
 export function rareSightOut(mode: string, seed: number, ridden: boolean): boolean {
   return mode === 'campaign' && ridden && createRng(~seed)() < 0.25
+}
+
+/** The one sight a run mounts, and whether it comes: a Night Ride's own, or the rare visitor, never both. */
+export function runSight(world: Pick<World, 'nightSight' | 'rareSight'>, mode: string, night: boolean, rareOut: boolean): { sight?: NightSight; out: boolean } {
+  return nightSightOut(mode, night) ? { sight: world.nightSight, out: true } : { sight: world.rareSight, out: rareOut }
 }

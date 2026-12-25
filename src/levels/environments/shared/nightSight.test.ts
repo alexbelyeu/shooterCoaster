@@ -3,8 +3,11 @@ import * as THREE from 'three'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { scoreLimits } from '@/levels/scoreLimits'
 import { NIGHT_SIGHT } from '@/levels/scoring'
+import { rareSight as rareArctic } from '../biomes/arctic/rareSight'
 import { rareSight as city } from '../biomes/city/rareSight'
+import { rareSight as rareGym } from '../biomes/gym/rareSight'
 import { rareSight as mine } from '../biomes/mine/rareSight'
+import { rareSight as rareThemePark } from '../biomes/themePark/rareSight'
 import { nightSight as arctic } from '../biomes/arctic/nightSight'
 import { nightSight as desert } from '../biomes/desert/nightSight'
 import { nightSight as gym } from '../biomes/gym/nightSight'
@@ -15,10 +18,10 @@ import { nightSight as themePark } from '../biomes/themePark/nightSight'
 import { nightSight as volcanic } from '../biomes/volcanic/nightSight'
 import { hasNightRide } from '../nightPreset'
 import { WORLD_CHUNKS } from '../worlds'
-import { nightSightOut, rareSightOut, visitShare } from './nightSight'
+import { nightSightOut, rareSightOut, runSight, visitShare } from './nightSight'
 
 const SIGHTS = { arctic, desert, gym, jungle, ocean, sky, themePark, volcanic }
-const RARE = { city, mine }
+const RARE = { arctic: rareArctic, city, gym: rareGym, mine, themePark: rareThemePark }
 
 describe('what comes out only after dark (#2510)', () => {
   it('comes out on a campaign Night Ride alone', () => {
@@ -47,11 +50,11 @@ describe('what comes out only after dark (#2510)', () => {
     expect(new Set(sight.visits.map((v) => v.from)).size).toBe(sight.visits.length)
     expect(sight.seconds).toBeGreaterThan(2)
     for (const { from } of sight.visits) expect(from + sight.seconds).toBeLessThanOrEqual(level.boss!.at)
-    const { maxScore } = scoreLimits(level)
-    expect(maxScore - scoreLimits({ ...level, nightDescription: undefined }).maxScore).toBe(NIGHT_SIGHT.maxVisits * NIGHT_SIGHT.score * 5)
+    const alone = { ...level, rareSight: undefined }
+    expect(scoreLimits(alone).maxScore - scoreLimits({ ...alone, nightDescription: undefined }).maxScore).toBe(NIGHT_SIGHT.maxVisits * NIGHT_SIGHT.score * 5)
   })
 
-  it.each(Object.entries({ ...SIGHTS, ...RARE }))('%s: moves all through its visit, with no jump', (_, sight) => {
+  it.each([...Object.entries(SIGHTS), ...Object.entries(RARE)])('%s: moves all through its visit, with no jump', (_, sight) => {
     const mesh = new THREE.Object3D()
     const last = new THREE.Vector3()
     for (let k = 0; k <= 1; k += 0.02) {
@@ -79,12 +82,21 @@ describe('a rare visitor (#2561)', () => {
     for (const mode of ['daily', 'bossRush', 'grandTour']) expect(seeds.some((s) => rareSightOut(mode, s, true)), mode).toBe(false)
   })
 
-  it.each(getAllLevels())('$id allows its bonus on the server where its world has one, and never beside a night sight', async (level) => {
+  it.each(getAllLevels())('$id: a Night Ride has only the night\'s own sight, a day ride only the rare visitor (#2624)', async ({ biome }) => {
+    const { world } = await WORLD_CHUNKS[biome]()
+    for (const rareOut of [true, false]) {
+      expect(runSight(world, 'campaign', true, rareOut)).toEqual({ sight: world.nightSight, out: true })
+      expect(runSight(world, 'campaign', false, rareOut)).toEqual({ sight: world.rareSight, out: rareOut })
+    }
+    if (world.rareSight) expect(world.rareSight).not.toBe(world.nightSight)
+  })
+
+  it.each(getAllLevels())('$id allows its bonus on the server where its world has one', async (level) => {
     const { world } = await WORLD_CHUNKS[level.biome]()
     expect(!!level.rareSight).toBe(!!world.rareSight)
     if (!world.rareSight) return
-    expect(world.nightSight).toBeUndefined()
-    expect(scoreLimits(level).maxScore - scoreLimits({ ...level, rareSight: undefined }).maxScore).toBe(NIGHT_SIGHT.maxVisits * NIGHT_SIGHT.score * 5)
+    const alone = { ...level, nightDescription: undefined }
+    expect(scoreLimits(alone).maxScore - scoreLimits({ ...alone, rareSight: undefined }).maxScore).toBe(NIGHT_SIGHT.maxVisits * NIGHT_SIGHT.score * 5)
   })
 
   it.each(Object.entries(RARE))('%s: stays over 3 s and is gone before the boss', (biome, sight) => {
