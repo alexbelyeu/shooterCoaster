@@ -1,0 +1,3 @@
+- `src/ui/`: the don't-shoot hint (`.hud-bystander-hint`) hangs under the crosshair and GO!, on a tall phone between the wave card and GO!; a boss's name keeps to one line at every width (#2627).
+- `src/effects/`: `ScorePopups` counts the don't-shoot hint as a board: a popup stops under it and a trick's call moves aside when a bystander hit brings it up (#2627).
+- `e2e/`, `scripts/`: `e2e/hudSigns.mjs` boxes both on level 6's ride (`hudSigns.test.ts` pins its boss names to `BOSS_SPECS`).

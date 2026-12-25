@@ -1,6 +1,7 @@
 /** Level play: combat, the first shot, ghosts, the gamepad (`playLevel` runs them all, then the results). */
 import path from 'node:path'
 import { getFrames, waitFrames } from '../pageChecks.mjs'
+import { hudSignProblems } from '../hudSigns.mjs'
 import { hudCallProblems, showstopperHudProblems } from '../showstopperHud.mjs'
 import { createRevealWait } from '../revealWait.mjs'
 import { COMBAT_MIN_FRAMES, COMBAT_SECONDS, OUT, SHOT_TIMEOUT } from '../smokeConfig.mjs'
@@ -127,6 +128,7 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
   problems.push(...(await weaponAimSweepProblems(page, 'desktop', COMBO_WIDEST_PRIME)))
   if (id === 'level1') problems.push(...(await showstopperHudProblems(page, 'desktop', [[960, 540], [1280, 720]], { stamp: true })).problems)
   if (id === 'level1') problems.push(...(await hudCallProblems(page, 'desktop', [[960, 540], [1440, 900]])).problems)
+  if (id === 'level6') problems.push(...(await hudSignProblems(page, 'desktop')).problems)
   // 4:3 (#1083): the row between the meter and the mute button is too short for the full-size gun.
   const desktopViewport = page.viewportSize()
   await page.setViewportSize({ width: 1024, height: 768 })
