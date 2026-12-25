@@ -12,6 +12,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { missScale, type WorldMiss } from '@/effects/missPuff'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { MISS_REACH, meetsGround, targetAhead } from './groundHit.hot'
+import { sceneryMet } from '@/combat/scenery.hot'
 import { lastShot, muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
@@ -55,7 +56,7 @@ interface BulletPoolProps {
 /** Flags a hit for `processFlaggedHits`: pure math in the loop, side effects after it. */
 function flagHit(target: CollisionTarget, bullet: Bullet): void {
   target.hitThisFrame = true
-  target.firstHitThisFrame = noCountedHit(bullet, countsForAccuracy)
+  target.firstHitThisFrame = !bullet.answered && noCountedHit(bullet, countsForAccuracy)
   target.hitInFrenzy = bullet.firedInFrenzy
   target.pull = bullet.pull
   target.splash = spreads(target, bullet.weapon) ? bullet.weapon : null
@@ -93,6 +94,7 @@ export default function BulletPool({
         muzzlePending: false,
         travelled: 0,
         landed: false,
+        answered: false,
         firedInFrenzy: false,
         pull: 0,
         windDir: new THREE.Vector3(),
@@ -136,6 +138,7 @@ export default function BulletPool({
       bullet.muzzlePending = true
       bullet.travelled = 0
       bullet.landed = false
+      bullet.answered = false
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
       bullet.pull = lastShot.serial
       bullet.wind = wind
@@ -207,6 +210,16 @@ export default function BulletPool({
       if (bullet.wind !== 0) bullet.position.addScaledVector(bullet.windDir, driftAt(bullet.travelled, bullet.wind) - driftAt(bullet.travelledPrev, bullet.wind))
 
       liveBulletBuffer.current[live++] = bullet
+
+      // Scenery answers (#2688): a hit for accuracy and the chain, once a shot. With no target close behind, the shot ends there to the eye.
+      const spot = bullet.landed ? undefined : sceneryMet(bullet.prev, bullet.position)
+      if (spot) {
+        spot.onHit()
+        if (!bullet.answered && noCountedHit(bullet, countsForAccuracy)) useGameStore.getState().registerHit(bullet.firedInFrenzy)
+        useGameStore.getState().keepChain()
+        bullet.answered = true
+        bullet.landed = !targetAhead(bullet.prev, bullet.direction, targets, bullet.hitScale, bullet.weapon)
+      }
 
       // A miss ends where it lands, to the eye: it flies on undrawn, so whatever it would have hit it still hits.
       if (!bullet.landed && bullet.hitCount === 0 && bullet.travelledPrev < MISS_REACH && meetsGround(bullet.prev, bullet.position, groundFn, level, _landed) && !miss.open?.(_landed.x, _landed.z) && !targetAhead(bullet.prev, bullet.direction, targets, bullet.hitScale, bullet.weapon)) {
