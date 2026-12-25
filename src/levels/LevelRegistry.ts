@@ -281,6 +281,7 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Pop my fireworks',
     order: 1,
     biome: 'themePark',
+    rareSight: true,
     // 140 balloons and 10 balloon animals (2020) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
     // Barker's Call's 442 (a fifth of the 170 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
     // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4202, + tricks = 4762
@@ -459,6 +460,7 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'A ribbon falls off the northern lights',
     order: 4,
     biome: 'arctic',
+    rareSight: true,
     maxScore: 8 * 15 + 102 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2870 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3390, + tricks = 3950
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
@@ -615,6 +617,7 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Somebody hung up a mirror ball',
     order: 6,
     biome: 'gym',
+    rareSight: true,
     // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
     // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944, + tricks = 4504
     maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score,
