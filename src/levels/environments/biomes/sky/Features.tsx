@@ -12,7 +12,7 @@ import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createIslandTurfMaterial } from '@/levels/environments/shared/lawn'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { CLOUD_TIME, withBeams } from './beams'
+import { CLOUD_TIME } from './cloudSea'
 import FallSpray from './FallSpray'
 import WindTells from './WindTells'
 import { createFlagSwing, withFlagSwing } from './flagSwing'
@@ -83,8 +83,8 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
     harbour: harbourGeometry(),
     lamp: lampGeometry(),
     airship: airshipGeometry(),
-    propMat: withBeams(islandMaterial()),
-    turfMat: withBeams(createIslandTurfMaterial()),
+    propMat: islandMaterial(),
+    turfMat: createIslandTurfMaterial(),
     // The harbour's own, double-sided for the windsocks' open cones, swinging their cloth (#1468)
     harbourMat: withFlagSwing(Object.assign(islandMaterial(), { side: THREE.DoubleSide }), swing),
     rockMat: new THREE.MeshStandardMaterial({ color: 0x9a7f6e, roughness: 0.9, flatShading: true }),

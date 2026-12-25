@@ -1,0 +1,5 @@
+## 2026-12-25 — What a long chain does in levels 4, 5, 6, 8 and 10 (builder, #2629)
+
+**Context:** #2619 set the rule (a uniform read by materials the world already draws) and lit levels 2, 3 and 7. No two worlds may do the same thing, and no light may take an enemy's colours.
+**Decision:** Level 4: rose light in the snow's drift lines and the crystals; the aurora stays the Yeti's tell. Level 5: the lava seams catch blue sulphur fire, since orange is its enemies' colour; it starts in patches on the plain and reaches the top of the cone at 100. Level 6: the holds light up like an LED training board and the strip lights go to colours. The strip lights' colours dim with the house lights in the fire alarm; the holds stay lit. Level 8: flowers open on the leaves and the ground. Level 10: slabs of the floor turn to crystal, violet and blue against the orange bats.
+**Consequences:** Level 9 is not in: its light (beams turning from the lighthouse) puts the sky chunk about 0.2 KB over its 32 KB budget. It waits on branch `agent/2629-chain-light-sky` for a cut that funds it.
