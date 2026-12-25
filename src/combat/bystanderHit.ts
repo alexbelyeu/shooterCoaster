@@ -17,7 +17,7 @@ const NUDGE: [number, number] = [0.18, 220]
 export function hitBystander(id: string, type: EnemyType, position: THREE.Vector3): void {
   const taken = useGameStore.getState().hitBystander(id, BYSTANDER_PENALTY)
   if (taken === null) return
-  breakCombo()
+  breakCombo(true)
   getExplosionPool()?.explode(position, DEATH_STYLES[type])
   const event: BystanderHitEvent = { type, position: { x: position.x, y: position.y, z: position.z }, penalty: taken }
   eventBus.emit(BYSTANDER_HIT_EVENT, event)

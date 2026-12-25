@@ -278,7 +278,7 @@ function LevelWall() {
         <GunFinishes stars={total.earned} onLeave={() => cardRefs.current[focusIndex]?.focus()} />
         {endingSeen && (
           <button className="fair-plate level-select-ending" disabled={!!launching} onClick={() => setEndingAsked(true)}>
-            See the Ending
+            The Ending
           </button>
         )}
       </header>
@@ -624,11 +624,11 @@ function GunFinishes({ stars, onLeave }: { stars: number; onLeave: () => void })
       focusFinishes()
     }
     if (!isNavKey(e.key)) return
+    const onPlate = e.target === e.currentTarget.firstChild
+    if (onPlate && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return // a gamepad then steps to the header's next plate, as Tab does
     e.preventDefault()
-    const onPlate = e.target instanceof Element && e.target.matches('.gun-finish-plate')
     if (e.key === 'ArrowUp') return focusFinishes()
     if (e.key === 'ArrowDown') return onPlate && open ? focusFinishes('.gun-finish') : onLeave()
-    if (onPlate) return
     const to = document.activeElement?.[e.key === 'ArrowLeft' ? 'previousElementSibling' : 'nextElementSibling']
     if (to instanceof HTMLElement) to.focus()
   }

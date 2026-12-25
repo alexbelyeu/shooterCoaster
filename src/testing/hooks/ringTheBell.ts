@@ -8,6 +8,7 @@ import { defineHook } from './defineHook'
  * `ringTheBell.test.ts` pins them equal). */
 const STRIKER_PAD_ID = 'striker-pad'
 const SHELL_ID_PREFIX = 'bell-shell-'
+const RING_NOTCHES = 8
 
 declare module '../e2eHook' {
   interface SCTestApi {
@@ -38,7 +39,7 @@ export interface E2EStriker {
 
 function readStriker(): E2EStriker | null {
   const s = e2eStriker
-  if (!s.mounted) return null
+  if (!s.run) return null
   let padOnScreen = false
   let shellsOnScreen = 0
   for (const t of getCollisionTargets()) {
@@ -47,8 +48,9 @@ function readStriker(): E2EStriker | null {
     if (t.id === STRIKER_PAD_ID) padOnScreen = true
     else shellsOnScreen += 1
   }
-  const { notches, ringAt, rungAt, launched, shot, burst, live, fizzled } = s
-  return { notches, ringAt, rungAt, launched, shot, burst, live, fizzled, padOnScreen, shellsOnScreen }
+  const { run, shot, burst, fizzled } = s
+  const live = run.shells.filter((shell) => shell.state === 'flying').length
+  return { notches: s.notches(), ringAt: RING_NOTCHES, rungAt: run.striker.rungAt, launched: shot + burst + live, shot, burst, live, fizzled, padOnScreen, shellsOnScreen }
 }
 
 export default defineHook({
