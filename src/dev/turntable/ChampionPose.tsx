@@ -1,16 +1,16 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import * as THREE from 'three'
+import type * as THREE from 'three'
+import { useUnlit } from '@/canvas/ChampionFight'
 import { gameTime } from '@/core/gameClock'
 import { createFight, type Champion } from '@/levels/environments/shared/champion'
+import { useDispose } from '@/levels/environments/shared/useDispose'
 import { champion as balloonGiraffe } from '@/levels/environments/biomes/themePark/champion'
 import { champion as golemKing } from '@/levels/environments/biomes/volcanic/champion'
 import { champion as batMatriarch } from '@/levels/environments/biomes/mine/champion'
 import { REST_TIME, type ChampionId } from './subjects'
 
 const CHAMPIONS: Record<ChampionId, Champion> = { balloonGiraffe, golemKing, batMatriarch }
-/** As `ChampionFight` draws it. */
-const UNLIT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide })
 /** Game seconds between the strip's hits. */
 const HIT_S = 0.3
 
@@ -19,6 +19,8 @@ export function ChampionPose({ id }: { id: ChampionId }) {
   const champion = CHAMPIONS[id]
   const body = useRef<THREE.Group>(null)
   const parts = useMemo(() => champion.build(), [champion])
+  useDispose(parts)
+  const material = useUnlit()
   const fight = useMemo(() => createFight(champion), [champion])
   const landed = useRef(0)
   useFrame(() => {
@@ -36,7 +38,7 @@ export function ChampionPose({ id }: { id: ChampionId }) {
   return (
     <group>
       <group ref={body}>
-        {parts.map((geometry, i) => <mesh key={i} geometry={geometry} material={UNLIT} />)}
+        {parts.map((geometry, i) => <mesh key={i} geometry={geometry} material={material} />)}
       </group>
     </group>
   )

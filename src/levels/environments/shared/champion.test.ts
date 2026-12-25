@@ -4,9 +4,12 @@ import { shippedLevels } from '@/levels/shippedLevels'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { withTunnels } from '@/track/setPieces'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
+import { tunnelAt } from '@/track/tunnelRide.hot'
+import { goldenTargetPosition } from '@/entities/enemies/goldenTarget'
 import { indexAhead, inRiderFrame, riderFrame } from '@/entities/spawning/spawnPlacement'
 import { champion as park } from '../biomes/themePark/champion'
 import { champion as inferno } from '../biomes/volcanic/champion'
@@ -16,13 +19,26 @@ import { nightSight as infernoNight } from '../biomes/volcanic/nightSight'
 import { rareSight as parkRare } from '../biomes/themePark/rareSight'
 import { rareSight as infernoRare } from '../biomes/volcanic/rareSight'
 import { rareSight as mineRare } from '../biomes/mine/rareSight'
-import { CHAMPION_ENTER, CHAMPION_EXIT, championPath, championWindow, createFight, pathAt, type Champion } from './champion'
+import { trackFrameAt } from './trackClearance'
+import { championPath, championWindow, createFight, type Champion } from './champion'
+import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from './champion.hot'
 
+/** `retimed`: the visits moved out of the champion's way, by their sight and seconds. A run's slow-mo has the car up to ~0.8 s behind the full-speed ride by then. */
 const CHAMPIONS = [
-  { level: 'level1', champion: park, sights: [parkNight, parkRare] },
-  { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare] },
-  { level: 'level10', champion: mine, sights: [mineRare] },
+  { level: 'level1', champion: park, sights: [parkNight, parkRare], retimed: { sight: parkNight, froms: [16.8, 17.4] } },
+  { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare], retimed: { sight: infernoRare, froms: [32] } },
+  { level: 'level10', champion: mine, sights: [mineRare], retimed: { sight: mineRare, froms: [29.4] } },
 ]
+
+/** A level's ride: its rails (tunnels on them), the rider's frame at level second `t`, and how far he has ridden. */
+function rideOf(level: string) {
+  const { track } = shippedLevels().find((l) => l.id === level)!
+  const { trackScale } = getTrackDimensions(track)
+  const table = withTunnels(buildArcTable(createTrackCurve(track)), track.tunnels, trackScale)
+  const profile = rideProfile(table, rideModel(track, table), RUN_SECONDS)
+  const riddenBy = (t: number) => riddenAt(profile, t) % table.length
+  return { table, profile, trackScale, riddenBy, frameAt: (t: number) => riderFrame(table, indexAhead(table, 0, riddenBy(t)), trackScale) }
+}
 
 /** A player landing `rate` hits a second on whatever is open: when it falls, or null. */
 function play(champion: Champion, rate: number): number | null {
@@ -44,7 +60,7 @@ describe('champions (#2648)', () => {
     expect(shippedLevels().filter((l) => l.mechanics?.champion).map((l) => l.id)).toEqual(CHAMPIONS.map((c) => c.level))
   })
 
-  describe.each(CHAMPIONS)('$level', ({ level, champion, sights }) => {
+  describe.each(CHAMPIONS)('$level', ({ level, champion, sights, retimed }) => {
     const { from, seconds } = champion
 
     it('comes between 18 and 30 s and stands 4 to 7 s', () => {
@@ -71,15 +87,33 @@ describe('champions (#2648)', () => {
     })
 
     it("keeps its middle on the narrowest screen, from its first second as a target to its last", () => {
-      const { track } = shippedLevels().find((l) => l.id === level)!
-      const { trackScale } = getTrackDimensions(track)
-      const table = buildArcTable(createTrackCurve(track))
-      const profile = rideProfile(table, rideModel(track, table), RUN_SECONDS)
+      const { table, profile, trackScale, frameAt } = rideOf(level)
       const path = championPath(champion, table, profile, trackScale, () => -Infinity)
       const p = new THREE.Vector3()
       for (let age = 0; age <= seconds; age += 0.25) {
-        const frame = riderFrame(table, indexAhead(table, 0, riddenAt(profile, from + age) % table.length), trackScale)
-        expect(inRiderFrame(frame, pathAt(path, age, p), 700), `${age} s in`).toBe(true)
+        expect(inRiderFrame(frameAt(from + age), pathAt(path, age, p), 700), `${age} s in`).toBe(true)
+      }
+    })
+
+    it.each([0, 0.8])('moved its sight only to where the rider sees it for most of the visit, on the narrowest screen, %f s behind the full-speed ride', (behind) => {
+      const { table, profile, riddenBy, frameAt } = rideOf(level)
+      const { sight, froms } = retimed
+      const visits = sight.visits.filter((v) => froms.includes(v.from))
+      expect(visits).toHaveLength(froms.length)
+      for (const visit of visits) {
+        const { tx, tz } = trackFrameAt(table, riddenBy(visit.at))
+        const place = new THREE.Group()
+        goldenTargetPosition(table, profile, visit, place.position)
+        place.rotation.y = Math.atan2(-tx, -tz)
+        const mesh = new THREE.Object3D()
+        place.add(mesh)
+        let seen = 0 // of 50 looks
+        for (let n = 0; n < 50; n++) {
+          const t = visit.from + (n / 50) * sight.seconds
+          sight.pose(mesh, n / 50)
+          if (tunnelAt(table.tunnels, riddenBy(t - behind)) < 0 && inRiderFrame(frameAt(t - behind), mesh.getWorldPosition(new THREE.Vector3()), 800)) seen++
+        }
+        expect(seen, `visit at ${visit.from}`).toBeGreaterThanOrEqual(42)
       }
     })
 

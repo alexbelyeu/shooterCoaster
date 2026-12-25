@@ -26,7 +26,7 @@ export const level10: LevelConfig = {
   description: 'Pitch dark, but every shot lights up the bats',
   order: 10,
   biome: 'mine',
-  // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4010) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410
+  // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4010) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410, + the champion = 5530
   maxScore: 167 * 15 + 12 * 10 + 113 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + CHAMPION.score,
   message: 'You cleared the Haunted Mine!',
   nextLevel: null,

@@ -5,7 +5,7 @@ import { nightBurst } from '../../shared/nightSight'
 import { mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
 
 const GOLD = '#ffc21a'
-const ROCK = '#4a3440'
+const ROCK = '#4a2414'
 const EYE = '#ffe25a'
 
 const box = (color: string, at: [number, number, number], size: [number, number, number], turn = 0) =>
@@ -29,7 +29,6 @@ export const champion: Champion = {
         box(GOLD, [0, -38, 0], [250, 9, 9]),
         box('#c8102e', [0, 32, -26], [104, 128, 8]),
         box(GOLD, [0, 26, -32], [122, 146, 8]),
-        box(GOLD, [0, -26, 0], [124, 14, 56]),
         // The king: a boulder of a body, seams alight.
         paintedBall(ROCK, [0, 14, 4], [46, 40, 28]),
         paintedBall(ROCK, [0, 62, 8], [26, 23, 23]),
@@ -37,8 +36,7 @@ export const champion: Champion = {
           paintedBall(ROCK, [46 * s, 22, 8], [17, 24, 17]),
           box(EYE, [10 * s, 62, 28], [10, 6, 4], 0.4 * s),
         ]),
-        painted(new THREE.CylinderGeometry(27, 23, 15, 10), GOLD, [0, 88, 8]),
-        painted(new THREE.ConeGeometry(30, 26, 5), GOLD, [0, 108, 8]),
+        painted(new THREE.CylinderGeometry(34, 22, 30, 5), GOLD, [0, 96, 8]),
       ]),
     ),
     // The world's own imps, their fists turned up to the pole.
@@ -46,7 +44,7 @@ export const champion: Champion = {
       mergePainted([
         FIRE_IMP_BODY_GEO.clone(),
         FIRE_IMP_EYES_GEO.clone(),
-        FIRE_IMP_ARMS_GEO.clone().rotateX(Math.PI).scale(1, 2, 1).translate(0, 6, 0),
+        FIRE_IMP_ARMS_GEO.clone().scale(1, -2, -1).translate(0, 6, 0),
       ]).translate(0, -5, 0).scale(6, 6, 6),
     ),
   ],
@@ -61,7 +59,7 @@ export const champion: Champion = {
       tip -= x * share
       down += share
       const step = Math.sin(11 * age + 2 * i)
-      imp.position.set(x * (1 + 0.5 * gone), y + 7 * Math.abs(step) + 190 * gone - 420 * gone * gone, 0)
+      imp.position.set(x * (1 + 0.5 * gone), y + 7 * Math.abs(step) - 330 * gone * gone, 0)
       imp.rotation.z = 0.12 * step + 9 * gone
     }
     // Up out of the lava as they come, off to the right if they get away.

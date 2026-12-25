@@ -33,7 +33,7 @@ export const level5: LevelConfig = {
   nightDescription: 'The volcano blows rings of blue fire',
   order: 5,
   biome: 'volcanic',
-  // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020
+  // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020, + the champion = 5140
   maxScore: 130 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score + CHAMPION.score,
   message: 'You conquered the Inferno!',
   nextLevel: 'level6',

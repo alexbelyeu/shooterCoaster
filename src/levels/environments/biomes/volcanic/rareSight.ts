@@ -28,8 +28,8 @@ const PLATES: readonly Plate[] = [
 /** A phoenix (#2630) bursts out of the lava lake, clear of the golems by the rails, and swings in ahead of the car, growing as it burns. */
 export const rareSight: NightSight = {
   label: 'From the Ashes!',
-  seconds: 3.4,
-  visits: [{ from: 32, at: 34, side: 0, up: 0 }],
+  seconds: 3.1,
+  visits: [{ from: 32, at: 34.5, side: 0, up: 0 }],
   radius: 60,
   build: () => plated(PLATES),
   pose(mesh, k) {

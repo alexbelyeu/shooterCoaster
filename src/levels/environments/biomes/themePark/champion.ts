@@ -5,7 +5,7 @@ import { mergePainted, painted, paintedBall, sunShaded } from '../../shared/pain
 
 const PINK = '#ff2f9a'
 const PLUM = '#7a1fd0'
-const SHINE = '#ffe3f2'
+const SHINE = '#ffffff'
 
 const long = (at: [number, number, number], half: number, thick: number, lean = 0) =>
   painted(new THREE.SphereGeometry(1, 14, 10), PINK, at, [0, 0, lean], [thick, half, thick])
@@ -30,15 +30,12 @@ export const champion: Champion = {
         long([90, 116, 0], 29, 15, 1.25),
         long([58, 122, -9], 16, 6, 0.9),
         long([-66, -8, 0], 20, 6, 0.5),
-        ...[[-7, 6], [7, -6]].flatMap(([z, x]) => [
-          painted(new THREE.CylinderGeometry(3, 3, 22, 6), PLUM, [70 + x, 137, z]),
-          paintedBall(PLUM, [70 + x, 150, z], [7, 7, 7]),
-        ]),
-        ...[[-34, -14, 20, 10], [-8, -26, 24, 11], [16, -12, 21, 8], [46, 26, 14, 8], [62, 62, 12, 7], [68, 90, 12, 6]].map(([x, y, z, r]) => paintedBall(PLUM, [x, y, z], [r, r, 4])),
-        paintedBall('#ffffff', [86, 122, 12], [8, 9, 5]),
+        ...[76, 64].map((x) => paintedBall(PLUM, [x, 137, 0], [3, 14, 3])),
+        // Flat, as it faces the rider: its horns' knobs, its tail's and its spots.
+        ...[[76, 150, 0, 7], [64, 150, 0, 7], [-78, -24, 0, 8], [-34, -14, 20, 10], [-8, -26, 24, 11], [16, -12, 21, 8], [62, 62, 12, 7], [68, 90, 12, 6]].map(([x, y, z, r]) => paintedBall(PLUM, [x, y, z], [r, r, 4])),
+        paintedBall(SHINE, [86, 122, 12], [7, 8, 5]),
         paintedBall('#1b1420', [89, 122, 16], [4, 5, 3]),
         paintedBall(SHINE, [-24, -6, 19], [15, 4, 5]),
-        paintedBall(PLUM, [-78, -24, 0], [8, 8, 8]),
       ]),
     ),
   ],

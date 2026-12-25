@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import { placeSound, sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
 import { glanceOff } from '@/entities/bosses/BossBase'
-import { CHAMPION_ENTER, CHAMPION_EXIT, championPath, createFight, pathAt, type Champion } from '@/levels/environments/shared/champion'
+import { championPath, createFight, type Champion } from '@/levels/environments/shared/champion'
+import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from '@/levels/environments/shared/champion.hot'
 import { useDispose } from '@/levels/environments/shared/useDispose'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { CHAMPION } from '@/levels/scoring'
@@ -28,8 +29,9 @@ export const championMechanic = (champion: Champion): LevelMechanic<'champion'> 
 })
 
 /**
- * What a champion and a sight (`NightSights`) are drawn with: their vertex colours, unlit. Here, as the import keeps this
- * module in the level core's chunk: on its own it costs shared JS 0.6 KB gz more.
+ * What a champion and a sight (`NightSights`) are drawn with: their vertex colours, unlit. Here, and `glanceOff` in `BossBase`,
+ * as those imports keep both modules in the level core's chunk: with the two helpers in files of their own, shared JS is 1.3 KB gz
+ * more, and naming the modules in `manualChunks` pulls 27 KB or more into startup.
  */
 export function useUnlit(): THREE.Material {
   const material = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }), [])
