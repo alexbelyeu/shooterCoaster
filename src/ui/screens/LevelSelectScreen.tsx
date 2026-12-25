@@ -16,6 +16,7 @@ import { keepStills } from '@/sw/worldStills'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 import EndingScreen from './EndingScreen'
 import LevelPostcard from './LevelPostcard'
+import PassSetup from './PassSetup'
 import { GUN_FINISHES, finishOpen, gunFinish, type FinishCount, type GunFinish } from '@/combat/gunFinish'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { nextRule, slotStep } from './ruleSwitch'
@@ -127,6 +128,9 @@ function LevelWall() {
   const [rulePicks, setRulePicks] = useState<Readonly<Record<string, DailyRule | undefined>>>({})
   const [focusIndex, setFocusIndex] = useState(() => nextLevelIndex(cards, useGameStore.getState().lastLevel))
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([])
+  /** The pass-the-gun board (#2623) is up in the wall's place, opened on this world. */
+  const [passOn, setPassOn] = useState<string | null>(null)
+  const passRef = useRef<HTMLButtonElement>(null)
   const [endingAsked, setEndingAsked] = useState(false)
   const launchTimer = useRef<number | undefined>(undefined)
   /** The open ride whose medals the prize ticket over the grid shows: the focused card, when it is one. */
@@ -171,11 +175,11 @@ function LevelWall() {
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && !launching) back()
+      if (e.key === 'Escape' && !launching && passOn === null) back()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [launching])
+  }, [launching, passOn])
 
   function launch(key: string, start: () => void) {
     sfx().ui('launch')
@@ -260,9 +264,27 @@ function LevelWall() {
     else if (e.key === 'ArrowUp') {
       focusFinishes()
       return
+    } else if (e.key === 'ArrowDown') {
+      passRef.current?.focus()
+      return
     }
     setFocusIndex(next)
     cardRefs.current[next]?.focus()
+  }
+
+  if (passOn !== null) {
+    const open = cards.filter((c) => c.unlocked)
+    return (
+      <PassSetup
+        worlds={open.map(({ id, name, nightRide }) => ({ id, name, night: nightRide && nightPicks.has(id) }))}
+        first={passOn}
+        onBack={() => {
+          sfx().ui('back')
+          setPassOn(null)
+          requestAnimationFrame(() => passRef.current?.focus())
+        }}
+      />
+    )
   }
 
   return (
@@ -438,6 +460,24 @@ function LevelWall() {
           onClick={() => select(tourIndex)}
         />
       </div>
+
+      <button
+        ref={passRef}
+        type="button"
+        className="fair-plate level-select-pass"
+        disabled={!!launching}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowUp') return
+          e.preventDefault()
+          cardRefs.current[focusIndex]?.focus()
+        }}
+        onClick={() => {
+          sfx().ui('select')
+          setPassOn((prizeCard ?? cards[nextLevelIndex(cards, useGameStore.getState().lastLevel)]).id)
+        }}
+      >
+        Pass the Gun <span>2 to 4 players, one after the other</span>
+      </button>
     </div>
   )
 }
@@ -645,7 +685,9 @@ function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void })
     e.preventDefault()
     if (e.key === 'ArrowUp') return focusFinishes()
     if (e.key === 'ArrowDown') return onPlate && open ? focusFinishes('.gun-finish') : onLeave()
-    const to = document.activeElement?.[e.key === 'ArrowLeft' ? 'previousElementSibling' : 'nextElementSibling']
+    const step = e.key === 'ArrowLeft' ? 'previousElementSibling' : 'nextElementSibling'
+    let to = document.activeElement?.[step] // a locked finish is a disabled button, which can't take focus: step over it
+    while (to instanceof HTMLButtonElement && to.disabled) to = to[step]
     if (to instanceof HTMLElement) to.focus()
   }
 

@@ -38,6 +38,10 @@ describe('the stamp card (#2625)', () => {
     expect(line(5)).toBe('Stamped! 5 of 7 this week.')
     expect(line(7)).toBe('All seven stamped! A gold stamp for your ticket, to keep.')
     expect(line(7, 7)).toBe('All seven stamped, another full week.')
+    const thuToSun = stamped(WEEK[0], WEEK[1], WEEK[2], WEEK[3])
+    expect(stampLine(thuToSun, stampDay(thuToSun, WEEK[6]))).toBe('Stamped! 5 of 7 this week.')
+    const threeThenSunday = stamped(WEEK[0], WEEK[1], WEEK[2])
+    expect(stampLine(threeThenSunday, stampDay(threeThenSunday, WEEK[6]))).toBe('Stamped! 4 of 7 this week.') // Sunday: no day left to earn one more
     const card = stamped(WEEK[0])
     expect(stampLine(card, card)).toBeNull()
   })

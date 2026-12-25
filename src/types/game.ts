@@ -21,6 +21,8 @@ export type RunMode =
   | { mode: 'daily'; dateKey: string; rule?: DailyRule; beat?: number }
   | { mode: 'bossRush'; stage: number; seconds: number }
   | { mode: 'grandTour'; stage: number; score: number }
+  /** Pass the gun (#2623, `levels/passGun.ts`): `order` and `scores` run by turn, `order` as indices into `names`; `beat` is the best score so far, 0 on the first turn. */
+  | { mode: 'pass'; names: readonly string[]; order: readonly number[]; scores: readonly number[]; beat: number }
 
 /** A run's look (#829): the level as built, or its Night Ride (`levels/environments/nightPreset.ts`). */
 export type RideVariant = 'day' | 'night'

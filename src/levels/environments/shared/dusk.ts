@@ -3,7 +3,7 @@ import type { AtmosphereConfig, DuskLook } from '../atmosphere'
 /**
  * A lasting light change (#1363, level 2's haboob): how far the run's light has gone from its biome's
  * `AtmosphereConfig` to its `dusk`, 0 none, 1 all the way. The effect that brings it writes it every frame
- * (`desert/Haboob.tsx`, `city/GridDown.tsx`'s blackout, #1406; on game time, so a restart starts at 0 again) and puts it back to 0 when it unmounts;
+ * (`desert/Haboob.tsx`, `city/GridDown.tsx`'s blackout, #1406, `jungle/Features.tsx`'s Guardian, #2621; on game time, so a restart starts at 0 again) and puts it back to 0 when it unmounts;
  * the sky dome, the lights and the fog's colour read it (`Atmosphere.tsx`, `DarkSections.tsx`, `SkyDome.tsx`).
  */
 export const DUSK = { value: 0 }
@@ -12,6 +12,7 @@ export const DUSK = { value: 0 }
 export interface LiveLight {
   zenith: number
   horizon: number
+  ground: number
   sunColor: number
   sunGlow: number
   cloudColor: number
@@ -25,7 +26,7 @@ export interface LiveLight {
 
 export function createLiveLight(): LiveLight {
   return {
-    zenith: 0, horizon: 0, sunColor: 0, sunGlow: 0, cloudColor: 0, sunDirection: [0, 1, 0],
+    zenith: 0, horizon: 0, ground: 0, sunColor: 0, sunGlow: 0, cloudColor: 0, sunDirection: [0, 1, 0],
     sunLightColor: 0, sunLightIntensity: 0, hemiSkyColor: 0, hemiGroundColor: 0, hemiIntensity: 0,
   }
 }
@@ -49,6 +50,7 @@ export function blendLight(atmosphere: AtmosphereConfig, k: number, out: LiveLig
   const d = atmosphere.dusk ? k : 0
   out.zenith = lerpHex(sky.zenith, to.sky.zenith, d)
   out.horizon = lerpHex(sky.horizon, to.sky.horizon, d)
+  out.ground = lerpHex(sky.ground, to.sky.ground ?? sky.ground, d)
   out.sunColor = lerpHex(sky.sunColor, to.sky.sunColor, d)
   out.sunGlow = lerp(sky.sunGlow, to.sky.sunGlow, d)
   out.cloudColor = lerpHex(sky.cloudColor, to.sky.cloudColor, d)

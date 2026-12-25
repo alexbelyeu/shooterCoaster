@@ -32,7 +32,7 @@ import { dareFromQuery, dareNow, type Dare } from '@/levels/dare'
 import { EMPTY_CARD, dailyKey, dailySeed, extendStreak, pruneDaily, stampDay, type DailyStreak, type StampCard } from '@/levels/daily'
 import { getAllLevels, getLevelConfig, previousLevel } from '@/levels/LevelRegistry'
 import { buildLevelCards, nextLevelIndex } from '@/ui/screens/levelSelectModel'
-import { scoreAfterPenalty } from '@/levels/scoring'
+import { scoreAfterPenalty, shownScore } from '@/levels/scoring'
 // The saved-medal helpers, not `levels/medals.ts`, whose table only the lazy results and level select screens need.
 import { addMedals, sanitizeSavedMedals } from '@/levels/savedMedals'
 import type { MedalRun } from '@/levels/medals'
@@ -54,7 +54,7 @@ export interface StartRunOptions {
   mode?: RunMode
   replay?: boolean
   from?: RunFrom
-  /** A campaign run's Night Ride (#829); under a house rule the rule says. */
+  /** A campaign or pass-the-gun run's Night Ride (#829); under a house rule the rule says. */
   variant?: RideVariant
 }
 
@@ -116,7 +116,7 @@ interface GameState {
   startMode: (mode: 'bossRush' | 'grandTour', from: RunFrom, replay?: boolean) => void
   /** Restarts the current level in the same mode: a daily and a dare keep their seed, any other campaign run gets a fresh one; a Boss Rush starts over from its first stage. */
   restartRun: (from: RunFrom) => void
-  /** Play ended at level time `endedAt`: the results, or a Boss Rush's next stage after a beaten boss. */
+  /** Play ended at level time `endedAt`: the results (a passed gun's turn puts its score in the round), or a Boss Rush's next stage after a beaten boss. */
   endRun: (endedAt: number) => void
   /** This run's loading screen goes straight to the countdown (a restart), not the intro. */
   skipIntro: boolean
@@ -300,7 +300,7 @@ export const calledRule = (mode: RunMode) => (mode.mode === 'campaign' ? mode.ru
 /** A dare's guest ride on a world its rider hasn't opened (#2559): nothing of it is saved. */
 export const guestRide = (mode: RunMode) => mode.mode === 'campaign' && mode.guest === true
 
-/** The score a shared link dares the rider to beat, 0 for a link without one; undefined on a run no link started. */
+/** The score to beat, a shared link's or the round's when the gun is passed (0: none yet); undefined on any other run. */
 export const dareScore = (mode: RunMode) => ('beat' in mode ? mode.beat : undefined)
 
 /** Whether a run is a step in the campaign: its stars, medals, ghost and boards count. */
@@ -361,8 +361,8 @@ function urlSeed(): number | null {
 /** The current run's best so far in its own mode: today's daily best, the level's best under the called rule, or its campaign best. */
 export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDaily' | 'savedRuleScores' | 'savedScores'>): ScoreEntry | undefined {
   if (s.runMode.mode === 'daily') return s.savedDaily[s.runMode.dateKey]
-  // A Grand Tour's score runs over every world: one level's campaign best is no mark for it.
-  if (s.runMode.mode === 'grandTour' || guestRide(s.runMode)) return undefined
+  // A Grand Tour's score runs over every world, and a passed gun is in several hands: one level's campaign best is no mark for either.
+  if (s.runMode.mode === 'grandTour' || s.runMode.mode === 'pass' || guestRide(s.runMode)) return undefined
   if (!s.currentLevel) return undefined
   const rule = calledRule(s.runMode)
   return rule ? s.savedRuleScores[ruleKey(s.currentLevel, rule)] : s.savedScores[s.currentLevel]
@@ -458,7 +458,7 @@ export const useGameStore = create<GameState>()(
           runSeed: (seed ?? urlSeed() ?? fallback) >>> 0,
           runMode: mode,
           runFrom: from,
-          runVariant: rule || mode.mode !== 'campaign' ? (rule?.variant ?? 'day') : variant,
+          runVariant: rule || (mode.mode !== 'campaign' && mode.mode !== 'pass') ? (rule?.variant ?? 'day') : variant,
           runStartAt: mode.mode === 'bossRush' ? (rushStages(getAllLevels())[mode.stage]?.startAt ?? 0) : 0,
           runDay: dailyKey(new Date()),
           lastLevel: mode.mode === 'campaign' && !mode.guest ? levelId : s.lastLevel,
@@ -522,6 +522,10 @@ export const useGameStore = create<GameState>()(
           const next = tourStages(getAllLevels())[mode.stage + 1]
           if (next) s.startRun(next.levelId, { mode: { mode: 'grandTour', stage: mode.stage + 1, score: s.score }, from: s.runFrom })
           else set({ runMode: { ...mode, score: s.score }, phase: 'results', resuming: false, photo: false })
+          return
+        }
+        if (mode.mode === 'pass') {
+          set({ runMode: { ...mode, scores: [...mode.scores, shownScore(s.score)] }, phase: 'results', resuming: false, photo: false })
           return
         }
         if (mode.mode !== 'bossRush') {

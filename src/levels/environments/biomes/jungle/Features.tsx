@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { levelSeconds } from '@/core/gameClock'
@@ -11,7 +11,7 @@ import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
 import { LAMP_WARM } from '@/levels/environments/shared/lampGlow'
 import { CLIFF, FALLS, RAVINE, TEMPLE } from './config'
 import Bloom from './Bloom'
-import { bloomSpan } from './bloom'
+import { bloomSpan, guardianDusk } from './bloom'
 import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
@@ -21,7 +21,9 @@ import { createMistMaterial, mistGeometry } from './jungleShaders'
 import { bridgePostsGeometry, raysGeometry, sluiceStoneGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
 import TemplePassage from './TemplePassage'
+import { DUSK } from '../../shared/dusk'
 import { useDispose } from '../../shared/useDispose'
+import { levelTime } from '@/store/useGameStore'
 import { sceneSeconds } from '@/testing/e2eState'
 
 const CLIFF_BANDS = ['#6c6a55', '#5b5a48', '#7a765e', '#4f5440'].map((c) => new THREE.Color(c))
@@ -39,6 +41,10 @@ const CURTAIN_LOOK = {
 } as const
 /** The mist banks by day and at night, when pale mist would glow against the dark. */
 const MIST_LOOK = { day: { color: 0xdfeadb, opacity: 0.4 }, night: { color: 0x3a4e5a, opacity: 0.35 } } as const
+
+/** The day's mist in the light of the Guardian's eyes (#2621). */
+const MIST_DAY = new THREE.Color(MIST_LOOK.day.color)
+const MIST_DUSK = new THREE.Color(0xd89a3c)
 
 /** The waterfall's pool and the river down the ravine's floor, both water: one mesh. */
 function waterGeometry(): THREE.BufferGeometry {
@@ -83,7 +89,8 @@ function curtainGeometry(): THREE.BufferGeometry {
  * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop, its dark passage's
  * torches (#1238), and the waterfall beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224)
  * and its splash, its pool and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and
- * the god rays slanting into the clearings (#1193). At night (#1296) no god rays, the curtain and the mist darkened, the
+ * the god rays slanting into the clearings (#1193). As the Guardian wakes the day goes to a deep amber (`DUSK`, #2621) and the
+ * mist takes it. At night (#1296) no god rays, the curtain and the mist darkened, the
  * stone warm under the temple's torches, and the fireflies (`JungleNight`). The Bloom (#1418): the temple's glyphs flare as
  * the car leaves its passage and the jungle grows in over the rest of the ride (`Bloom`). Level 8's Overgrowth, sluice and
  * rope bridge are its mechanics (`mechanics/`): the sluice's and the bridge's static stone joins the temple's mesh when they
@@ -143,8 +150,19 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
     const sluice = mountedSluice.state
     sheetMat.uniforms.uDry.value = sluice ? dryFront(sluice, levelSeconds()) : 0
     mistMat.uniforms.uTime.value = t
+    if (!atmosphere.dusk) return
+    const dusk = guardianDusk(levelTime())
+    DUSK.value = dusk
+    mistMat.uniforms.uColor.value.lerpColors(MIST_DAY, MIST_DUSK, dusk)
+    rayMat.opacity = 1 - dusk
   })
 
+  useEffect(
+    () => () => {
+      DUSK.value = 0
+    },
+    [],
+  )
   useDispose(stone, sheet, water, mist, rays, stoneMat, sheetMat, poolMat, mistMat, rayMat)
 
   return (

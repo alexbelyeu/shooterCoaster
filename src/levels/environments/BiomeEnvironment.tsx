@@ -24,6 +24,7 @@ import ParticleField from './shared/ParticleField'
 import Weather from './shared/Weather'
 import type { LevelWeather } from './shared/weatherPulse'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
+import { DUSK } from './shared/dusk'
 import { stepChainLight } from './shared/chainLight.hot'
 import { AERIAL_OFF, resolveAerialFog, setAerialFog } from './shared/aerialFog'
 import { addTerrainGlow, createNoiseTerrain, createTerrainMaterial } from './shared/terrainMesh'
@@ -94,6 +95,7 @@ export default function BiomeEnvironment({
     return () => setRimLift(1)
   }, [atmosphere])
   const aerial = useMemo(() => resolveAerialFog(atmosphere), [atmosphere])
+  const duskAerial = useMemo(() => (atmosphere.dusk?.turnsFog ? resolveAerialFog(atmosphere.dusk) : aerial), [atmosphere, aerial])
   useEffect(() => () => setAerialFog(AERIAL_OFF), [])
 
   useEffect(
@@ -110,7 +112,7 @@ export default function BiomeEnvironment({
     combineFog(atmosphere, fogMods, fogRange)
     fog.near = fogRange.near
     fog.far = fogRange.far
-    setAerialFog(aerial, aerialDamp(fogMods))
+    setAerialFog(aerial, aerialDamp(fogMods), duskAerial, DUSK.value)
     const report = window.__SC_TEST__?.weather
     if (report) {
       report.fogNear = fog.near

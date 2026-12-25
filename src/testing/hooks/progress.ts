@@ -38,6 +38,8 @@ declare module '../e2eHook' {
     /** A level's medal ids in order, and the saved medals to put in the store (and so localStorage). */
     levelMedalIds: (levelId: string) => string[]
     setSavedMedals: (medals: Record<string, string[]>) => void
+    /** Put a stamp card in the store, e.g. a best week of five to open the Stamp ink finish. */
+    setStampCard: (card: StampCard) => void
     /** Fit a gun finish (#2560), won or not, mid-ride too. */
     setGunFinish: (id: GunFinish['id']) => void
     /** Board up `n` stand-in worlds past the last on the level select opened next (#1191: its wall at ten worlds); 0 clears them. */
@@ -93,6 +95,7 @@ export default defineHook({
       levelMedalIds: (levelId) => loadedMedals().levelMedals(levelId).map((m) => m.id),
       setGunFinish: (id) => useSettingsStore.getState().setGunFinish(id),
       setSavedMedals: (medals) => useGameStore.setState({ savedMedals: medals }),
+      setStampCard: (card) => useGameStore.setState({ stampCard: card }),
       setExtraWorlds: (n) => {
         e2eLevelSelect.extraWorlds = n
       },

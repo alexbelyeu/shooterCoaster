@@ -22,7 +22,7 @@ checks, and when a smoke failure needs more than its summary line.
 | `steps/rideEvents.mjs` | waves, weather, bloom, night, pickups, split enemies, track switches |
 | `steps/pacing.mjs` | the pacing step |
 | `steps/boss.mjs` | the boss step and its kill cam (per-level figures: `bossChecks.mjs`) |
-| `steps/modes.mjs` | endings, house rules and shared-link dares, the daily, Boss Rush, the Grand Tour |
+| `steps/modes.mjs` | endings, house rules, shared-link dares and the passed gun, the daily, Boss Rush, the Grand Tour |
 | `steps/menus.mjs` | level select, the prize wall, settings, controls, quality |
 | `steps/loading.mjs` | the title and its poster, the landing path, a first visit, a first ride's shader programs (`programsCheck`) |
 | `steps/audio.mjs` | the audio step and the music crossfades |
@@ -159,6 +159,7 @@ A `calledRule` step (#2516, nightly) calls a house rule on a finished ride by a 
 ending, the rule over the start, results that leave the campaign's save, boards and ghosts as they were, Replay under the rule and Levels without it. The pad must also get from the gun-finish plate to the ending's (#2580).
 A `calledRule` step (#2516, nightly; its last ride is a One Chain that loses its chain, #2566) calls a house rule on a finished ride by a stubbed gamepad, then by mouse and keyboard (`rule-*.png` at 960x540, 844x390 and 390x844): no switch before the
 ending, the rule over the start, results that leave the campaign's save, boards and ghosts as they were, Replay under the rule and Levels without it.
+A `passGun` step (#2623, nightly) plays a two-player round from the level wall to its board (`pass-*.png` at 390x844, 844x390 and 960x540): one seed for both, the save untouched, Again on a new seed with the order turned round, and nothing left by a reload.
 A `dare` step (#2559, nightly) opens a shared link to a world the visitor hasn't opened (`dare-*.png` at 960x540, 390x844 and 844x390): the title's line, Enter into the sender's seed, the HUD's score to
 beat, the results' answer short and won, Replay with the dare and Levels without it, an empty save after both, Skip the Dare, and a broken link's ordinary title.
 A `grandTour` step (#1299, nightly) saves 2 stars on every level, opens the Grand Tour ticket, plays the first world with the model player (`autoFire`) until it scores, runs its timer out (`timerStep`) and must move on to the second world with the score carried, no boss spawned on the first and the second's world chunk requested before the switch; then `startTourStage(last, score)` jumps to the last world (`grandTour-stage.png`: the HUD's `World 10 of 10, …` strip and the carried score), pauses there (`grandTour-pause.png`: the pause card shows `World 10 of 10` and no stars), beats its boss (`summonBoss` + `bossHit`) and must reach the tour's results (`grandTour-results.png`) with the score saved as `grandTourBest`, campaign saves and boards untouched.
@@ -427,7 +428,7 @@ desktop step runs, plus `mobileFirstVisit`, `mobile` and `mobileMenus` with `--m
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
 job each (`ci.yml` matrix): `ui` (title, landing, ending), `menus` (levelSelect, settings), `level1` (firstVisit, ride, shot, results), `level1-steps`
 (quality, speed, chunkRetry), `level2`…`level5` (ride; `level2` also mobileFirstVisit, `level3` programs) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
-`shards.mjs`: daily, dare, frenzy, seed, pause, countdown, loadStall, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
+`shards.mjs`: daily, dare, passGun, frenzy, seed, pause, countdown, loadStall, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either
 game logic a unit test covers next to its pure module (the table below), or a browser check too slow for every PR. A red
 nightly opens the `agent:prod-broken` P1 issue the Maintainer takes first. To reproduce one, run its step:
@@ -442,6 +443,7 @@ ridden on the PR, that the nightly job runs the full smoke, and that the shards,
 | `daily` | `levels/daily.test.ts` (key, seed, level, streak), `useGameStore.test.ts` "daily runs" (date seed, Replay keeps it, saves apart from the campaign) | the Daily card flow and results badge |
 | `bossRush` | `levels/bossRush.test.ts` (stages, unlock, best time), `useGameStore.test.ts` "boss rush" (stage chain, restart, saves), `ridePhysics.test.ts` (`rideStartingAt`) | the ticket, a stage change, the rush's results |
 | `calledRule` | `dailyRules.test.ts` (every rule on every level it takes, saves), `resultsStats.test.ts` `runWrites`, `ruleSwitch.test.ts` | the Rule switch by pad, mouse and keys, the rule's sign, the results, the save left alone |
+| `passGun` | `levels/passGun.test.ts` (names and their boxes' arrows, order, standings, ties, what is said), `useGameStore.test.ts` "pass the gun" (one seed, world and look, the save the same) | the way in, the setup board, card and results board at three sizes, by mouse, keyboard and gamepad; Again; a reload mid-round |
 | `dare` | `levels/dare.test.ts` (the link written and read, broken links, a daily's day), `useGameStore.test.ts` "a shared link's dare" (seed, saves, Replay, dropped), `resultsStats.test.ts` `dareLine` | the title, HUD and results by keyboard and mouse, the save left alone |
 | `grandTour` | `levels/grandTour.test.ts` (stages, unlock, best score), `useGameStore.test.ts` "grand tour" (stage chain, carried score, restart, saves) | the ticket, a stage change, the last world's boss, the tour's results |
 | `frenzy` | `comboTiers.test.ts`, `comboRuntime.test.ts` (5×, slow-mo, `endFrenzy` → 1), `fireworks.test.ts`, `leaderboard.test.ts`, `initialsEntry.test.ts`, `onlineLeaderboard.test.ts`, `api/_lib/handler.test.ts` | the FRENZY flash and firework on screen, initials typed into the board |

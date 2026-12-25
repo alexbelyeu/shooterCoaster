@@ -26,6 +26,8 @@ export function stampLine(before: StampCard, after: StampCard): string | null {
   if (before === after) return null
   const count = after.days.length
   if (count === FULL_CARD) return before.best < FULL_CARD ? 'All seven stamped! A gold stamp for your ticket, to keep.' : 'All seven stamped, another full week.'
-  const next = finishWon({ stars: 0, stamps: after.best }, { stars: 0, stamps: count + 1 })
+  const lastDay = Math.max(...after.days.map(dayNumber))
+  const dayLeft = weekNumber(lastDay + 1) === weekNumber(lastDay) // Sunday's stamp ends the week: nothing more to win
+  const next = dayLeft && finishWon({ stars: 0, stamps: after.best }, { stars: 0, stamps: count + 1 })
   return `Stamped! ${count} of 7 this week.${next ? ` One more wins the ${next.name} gun finish.` : ''}`
 }
