@@ -24,9 +24,9 @@ import {
   lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld, standGround, easeTurn, strikeClock, STRIKE_HOLD, windupDue, STAND, standOnLook, type Stand, type FootStep, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { SCORPION_TAIL } from './bossBodies'
-import { approachAngle, aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
+import { aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
 import { isNarrow } from '@/track/cameraFov.hot'
-import { smooth } from './bossCycle.hot'
+import { approachAngle, smooth } from './bossCycle.hot'
 import { FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, ploughSpare, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 

@@ -49,7 +49,7 @@ const _wrapColor = new THREE.Color()
 function setSegment(mesh: THREE.InstancedMesh, i: number, a: Vec3, b: Vec3, hidden = false): void {
   _dir.subVectors(b, a)
   const length = _dir.length()
-  _o.position.addVectors(a, b).multiplyScalar(0.5)
+  _o.position.lerpVectors(a, b, 0.5)
   _o.quaternion.setFromUnitVectors(_z, _dir.divideScalar(length || 1))
   _o.scale.set(ROPE_THICK, ROPE_THICK, hidden ? 0 : length)
   _o.updateMatrix()

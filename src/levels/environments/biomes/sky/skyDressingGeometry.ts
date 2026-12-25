@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { mergePainted, painted, paintedAt, pose, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedAt, pose, strand, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
 import { ISLAND_COLORS } from './config'
-import { airshipGeometry, between } from './skyGeometry'
+import { airshipGeometry } from './skyGeometry'
 import { PROP, type Prop, type PropKind, type Rope, type SkyDressing } from './skyDressing'
 
 // Sky Harbour's island dressing (#1754): each prop kind built once per colourway at scale 1, copied to every place
@@ -21,9 +21,9 @@ function gable(w: number, rise: number, len: number, over: number, color: string
   return painted(g, color)
 }
 
-/** A four-sided hipped roof over `w` × `d`, rising `rise` from y. */
-const hip = (w: number, d: number, rise: number, color: string, y: number) =>
-  paintedAt(new THREE.ConeGeometry(1, rise, 4).rotateY(Math.PI / 4), color, pose([0, y + rise / 2, 0], [0, 0, 0], [w / Math.SQRT2, 1, d / Math.SQRT2]))
+/** A four-sided hipped roof over `w` × `d`, rising `rise` from y, `z` along. */
+const hip = (w: number, d: number, rise: number, color: string, y: number, z = 0) =>
+  paintedAt(new THREE.ConeGeometry(1, rise, 4).rotateY(Math.PI / 4), color, pose([0, y + rise / 2, z], [0, 0, 0], [w / Math.SQRT2, 1, d / Math.SQRT2]))
 
 const cylinder = (rTop: number, rBottom: number, h: number, sides: number, color: THREE.ColorRepresentation, at: Vec3, open = false) =>
   painted(new THREE.CylinderGeometry(rTop, rBottom, h, sides, 1, open), color, [at[0], at[1] + h / 2, at[2]])
@@ -39,8 +39,7 @@ function cottage(wall: string, roof: string): THREE.BufferGeometry[] {
     gable(22, 12, 30, 2.5, roof, 16),
     box(4, 12, 4, '#8a7c70', [6, 18, 8]),
     box(1, 10, 6, '#5a4230', [11.2, 0, 0]),
-    box(1, 5, 5, GLASS, [11.2, 6, -9]),
-    box(1, 5, 5, GLASS, [11.2, 6, 9]),
+    ...[-9, 9].map((z) => box(1, 5, 5, GLASS, [11.2, 6, z])),
   ]
 }
 
@@ -48,8 +47,7 @@ function warehouse(wall: string, roof: string): THREE.BufferGeometry[] {
   return [
     box(40, 28, 80, wall),
     gable(40, 10, 80, 2, roof, 28),
-    box(1, 20, 16, '#3b2f28', [20.2, 0, -20]),
-    box(1, 20, 16, '#3b2f28', [20.2, 0, 20]),
+    ...[-20, 20].map((z) => box(1, 20, 16, '#3b2f28', [20.2, 0, z])),
     // A hoist beam over the doors
     box(8, 2, 2, DARK_WOOD, [23, 24, 0]),
   ]
@@ -66,7 +64,7 @@ function customs(): THREE.BufferGeometry[] {
     hip(50, 68, 18, roof, 36),
     box(20, 56, 20, stone, [0, 30, -22]),
     box(24, 3, 24, trim, [0, 86, -22]),
-    paintedAt(new THREE.ConeGeometry(1, 16, 4).rotateY(Math.PI / 4), roof, pose([0, 97, -22], [0, 0, 0], [17, 1, 17])),
+    hip(24, 24, 16, roof, 89, -22),
     paintedAt(new THREE.IcosahedronGeometry(3, 0), '#e8b84a', pose([0, 107, -22])),
     painted(new THREE.CylinderGeometry(6, 6, 1, 12).rotateZ(Math.PI / 2), '#fff8e6', [10.4, 74, -22]),
     box(10, 2, 40, trim, [28, 0, 0]),
@@ -116,8 +114,7 @@ function dock(): THREE.BufferGeometry[] {
   const parts = [
     box(16, 1.4, len, '#93693f', [0, deck - 1.4, mid]),
     box(16, deck - 1.4, 4, DARK_WOOD, [0, 0, -back + 2]),
-    ...[-1, 1].map((s) => box(0.6, 0.6, out, '#7d5735', [s * 7.6, deck + 4, out / 2])),
-    ...[-1, 1].map((s) => cylinder(1.2, 1.4, 3, 6, IRON, [s * 5.5, deck, out - 4])),
+    ...[-1, 1].flatMap((s) => [box(0.6, 0.6, out, '#7d5735', [s * 7.6, deck + 4, out / 2]), cylinder(1.2, 1.4, 3, 6, IRON, [s * 5.5, deck, out - 4])]),
   ]
   for (const z of [24, 46, out - 2]) {
     for (const s of [-1, 1]) {
@@ -210,9 +207,7 @@ function ropeParts(r: Rope): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = []
   const runs = 3
   for (let k = 0; k < runs; k++) {
-    const { length, matrix } = between(point(k / runs), point((k + 1) / runs))
-    const g = new THREE.CylinderGeometry(0.5, 0.5, length, 3, 1, true)
-    parts.push(paintedAt(g, '#3b2f28', matrix))
+    parts.push(strand(point(k / runs), point((k + 1) / runs), 0.5, '#3b2f28', 3, 1))
   }
   if (r.pennants) {
     const n = Math.floor(a.distanceTo(b) / 9)

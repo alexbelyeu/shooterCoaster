@@ -19,8 +19,7 @@ import {
   SLAB_GEO, SLAB_MAT, SNOWBALL_GEO, SNOWBALL_MAT, SNOW_LUMP_GEO, SNOW_LUMP_MAT, TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
   YETI_FUR_MAT, YETI_HEAD_GEO, YETI_LIMB_GEO, YETI_MOUTH_GEO, YETI_MOUTH_OFFSET,
 } from './yetiAssets'
-import { approachAngle } from './bossAim.hot'
-import { inWindow, timeToWindow, windowAmount } from './bossCycle.hot'
+import { approachAngle, inWindow, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
   SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_RISE, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, THROW_S,
   chestRetracted, heldRoarT, elbowPose, fistPose, leapAt, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, slabPose, throwArmAlive, throwSwing, type Leap,

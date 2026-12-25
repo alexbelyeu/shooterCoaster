@@ -37,7 +37,7 @@ export const ENEMY_SILHOUETTE: Record<EnemyType | 'goldenBalloon', number> = {
   lanternfly: 52, // the x7 figure (a ~67-long wedge, ~105 across open), kept at x10 (#2141): x10 would widen where swarms land
 }
 
-/** Px at 1280x720 an enemy must reach during the ride; `READABLE_PX` in e2e/smoke.mjs mirrors it. */
+/** Px at 1280x720 an enemy must reach during the ride; `READABLE_PX` in e2e/smokeConfig.mjs mirrors it. */
 export const MIN_ENEMY_PX = 12
 /** Reference viewport height + vertical FOV (the coaster camera's base). */
 export const REFERENCE_VIEWPORT_H = 720

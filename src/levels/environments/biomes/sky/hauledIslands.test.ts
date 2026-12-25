@@ -1,0 +1,56 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { buildArcTable } from '@/track/arcLength'
+import { getTrackDimensions } from '@/track/trackDimensions'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { HAULED, HAULED_ISLES, STRAIGHT, haul, hauled, hauledAt, resetHauls } from './hauledIslands.hot'
+import { KEEL_DEPTH } from './skyGeometry'
+
+const at = (i: number, t: number) => hauledAt({ x: 0, y: 0, z: 0 }, i, t)
+
+describe('what the Kite Fortress hauls about (#2565)', () => {
+  afterEach(resetHauls)
+
+  it("lies along the finale's straight, at the rider's eye", () => {
+    const { track } = shippedLevel('level9')
+    const table = buildArcTable(createTrackCurve(track))
+    const eye = getTrackDimensions(track).eyeHeight
+    for (let i = 0; i < table.count; i++) {
+      if (table.t[i] < 0.798 || table.t[i] > 0.83) continue
+      expect(table.z[i]).toBeCloseTo(STRAIGHT.z, 0)
+      expect(table.y[i] + eye).toBeCloseTo(STRAIGHT.y, 0)
+      expect(table.x[i + 1]).toBeGreaterThan(table.x[i])
+    }
+  })
+
+  it('starts each haul once, until a new run', () => {
+    haul(0, 10, 43)
+    haul(0, 90, 44)
+    expect(HAULED[0]).toBe(43)
+    expect([hauled(0, 43), hauled(0, 50), hauled(1, 50)]).toEqual([0, 1, 0])
+    resetHauls()
+    expect(hauled(0, 50)).toBe(0)
+  })
+
+  it('keeps every island clear of the car, coming, holding and going', () => {
+    haul(0, 0, 0)
+    haul(1, 50, 3)
+    haul(2, 150, 6)
+    for (let t = 0; t < 9; t += 0.05) {
+      HAULED_ISLES.forEach(([n, , , , radius, tall], i) => {
+        if (t < HAULED[n]) return
+        const p = at(i, t)
+        const beside = Math.abs(p.z - STRAIGHT.z) - radius
+        const over = p.y - KEEL_DEPTH * radius * tall - STRAIGHT.y
+        expect(Math.max(beside, over)).toBeGreaterThan(40)
+      })
+    }
+  })
+
+  it('swings its fall across the car: its near edge comes from ahead to behind', () => {
+    haul(0, 0, 0)
+    const edge = (t: number) => at(0, t).x - 0.92 * HAULED_ISLES[0][4]
+    expect(edge(0)).toBeGreaterThan(1000)
+    expect(edge(1.4)).toBeLessThan(0)
+  })
+})

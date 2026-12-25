@@ -1,3 +1,4 @@
+import { clamp01 } from '@/utils/ease'
 import type { ArcTable } from '@/track/arcLength'
 import { CLIFF, FALLS, TEMPLE } from './config'
 
@@ -27,7 +28,7 @@ export const CURTAIN = {
 
 /** The sheet's radius from the cliff's centre `h` over the pool's ground: out from the lip, falling away as it drops. */
 export function curtainRadius(h: number): number {
-  const v = Math.min(1, Math.max(0, h / FALLS.drop)) // 1 at the lip
+  const v = clamp01(h / FALLS.drop) // 1 at the lip
   return CURTAIN.lip + (CURTAIN.foot - CURTAIN.lip) * (1 - v) ** 2
 }
 

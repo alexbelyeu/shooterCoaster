@@ -1,4 +1,4 @@
-// The boss step's per-level checks (`bossCheck` in smoke.mjs), apart so a unit test can hold them to the levels.
+// The boss step's per-level checks (`bossCheck` in steps/boss.mjs), apart so a unit test can hold them to the levels.
 
 /**
  * The finales the boss check summons: Theme Park's Golden Blimp (#181), Desert's Giant Scorpion (#318),

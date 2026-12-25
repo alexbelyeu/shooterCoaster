@@ -3,6 +3,7 @@
  * dries from the lip down over `DRY_S`, then the shrine's masks behind it are live bonus targets (counted in `maxScore`).
  * Places are a bearing from the cliff's centre (`RideBuilder`'s headings) and a radius out from it. Drawn by `SluiceShrine.tsx`.
  */
+import { clamp01 } from '@/utils/ease'
 import { SHRINE_MASK } from '@/levels/scoring'
 import { smoothstep } from '@/utils/ease'
 import type { Vec3 } from '@/utils/vec3'
@@ -139,7 +140,7 @@ export function hitGate(s: SluiceState, t: number, progress: number): boolean {
  */
 export function dryFront(s: SluiceState, t: number): number {
   if (s.shutAt === null) return 0
-  const u = Math.min(1, Math.max(0, (t - s.shutAt) / DRY_S))
+  const u = clamp01((t - s.shutAt) / DRY_S)
   return u * u * DRY_END
 }
 
@@ -168,7 +169,7 @@ export function shrineLive(s: SluiceState, t: number, progress: number): boolean
 export const SLAB_S = 0.6
 export function slabDrop(s: SluiceState, t: number): number {
   if (s.shutAt === null) return 0
-  const u = Math.min(1, Math.max(0, (t - s.shutAt) / SLAB_S))
+  const u = clamp01((t - s.shutAt) / SLAB_S)
   return u * u
 }
 

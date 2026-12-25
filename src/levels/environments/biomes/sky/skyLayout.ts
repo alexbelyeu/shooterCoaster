@@ -161,40 +161,9 @@ export function skyLayout(track: ArcTable): SkyLayout {
   return { islands, seeded, skyline, falls, rocks }
 }
 
-/** The biggest island the Kite Fortress's claws carry off (#1531); it comes down to the rock it drops (`ROC_CARRY.rockRadius`, 90) as it comes up. */
-export const CARRIED_MAX_RADIUS = 170
-
 /**
- * The islands the Kite Fortress carries off in its finale (#1531), one per breakable span (`spans`, arc shares in ride
- * order), in that order: for each, the small seeded island (no bigger than `CARRIED_MAX_RADIUS`) ahead of the span's start
- * on the ride's heading there, so the rider sees it go, whose middle is nearest the span's rails, each a different one.
- * Their indices in `layout.islands`; the sky's Features draws them (and their waterfalls) apart.
+ * The islands the Kite Fortress carries off in its finale (#1531), one per breakable span, in ride order: indices in
+ * `SkyLayout.islands`, drawn apart from the rest. `skyTrack.test.ts` holds them to the small islands nearest each span
+ * ahead of the rider, so a change of ride or seed says which to list.
  */
-export function carriedIslands(layout: SkyLayout, track: ArcTable, spans: readonly { from: number; to: number }[]): number[] {
-  const picked: number[] = []
-  const last = track.count - 1
-  for (const span of spans) {
-    const from = span.from * track.length
-    const to = span.to * track.length
-    let first = 0
-    while (first < last - 1 && track.s[first] < from) first++
-    const hx = track.x[first + 1] - track.x[first]
-    const hz = track.z[first + 1] - track.z[first]
-    let best = -1
-    let bestD = Infinity
-    for (let n = layout.seeded; n < layout.skyline; n++) {
-      const isle = layout.islands[n]
-      const ahead = (isle.x - track.x[first]) * hx + (isle.z - track.z[first]) * hz > 0
-      if (isle.radius > CARRIED_MAX_RADIUS || !ahead || picked.includes(n)) continue
-      for (let i = first; i <= last && track.s[i] <= to; i++) {
-        const d = Math.hypot(track.x[i] - isle.x, track.z[i] - isle.z)
-        if (d < bestD) {
-          bestD = d
-          best = n
-        }
-      }
-    }
-    if (best >= 0) picked.push(best)
-  }
-  return picked
-}
+export const CARRIED: readonly number[] = [11, 33]
