@@ -1,0 +1,42 @@
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { gameTime } from '@/core/gameClock'
+import { createFight, type Champion } from '@/levels/environments/shared/champion'
+import { champion as balloonGiraffe } from '@/levels/environments/biomes/themePark/champion'
+import { champion as golemKing } from '@/levels/environments/biomes/volcanic/champion'
+import { champion as batMatriarch } from '@/levels/environments/biomes/mine/champion'
+import { REST_TIME, type ChampionId } from './subjects'
+
+const CHAMPIONS: Record<ChampionId, Champion> = { balloonGiraffe, golemKing, batMatriarch }
+/** As `ChampionFight` draws it. */
+const UNLIT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide })
+/** Game seconds between the strip's hits. */
+const HIT_S = 0.3
+
+/** A world's champion (#2648) on the turntable: whole at the rest pose, then hit through the motion strip. */
+export function ChampionPose({ id }: { id: ChampionId }) {
+  const champion = CHAMPIONS[id]
+  const body = useRef<THREE.Group>(null)
+  const parts = useMemo(() => champion.build(), [champion])
+  const fight = useMemo(() => createFight(champion), [champion])
+  const landed = useRef(0)
+  useFrame(() => {
+    if (!body.current) return
+    const t = gameTime()
+    fight.tick(Math.min(t, champion.seconds - 0.1))
+    while (landed.current < Math.floor((t - REST_TIME) / HIT_S)) {
+      landed.current++
+      const i = champion.targets.findIndex((_, k) => fight.takes(k))
+      if (i >= 0) fight.hit(i)
+    }
+    champion.pose(body.current, fight.state)
+  })
+  return (
+    <group>
+      <group ref={body}>
+        {parts.map((geometry, i) => <mesh key={i} geometry={geometry} material={UNLIT} />)}
+      </group>
+    </group>
+  )
+}

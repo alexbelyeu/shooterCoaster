@@ -20,11 +20,13 @@ import { GUST, HANG } from '@/entities/bosses/stormRocMotion.hot'
  * What the enemy turntable (`turntable.html`, `npm run turntable`) shows and how. Pure, so its test runs in Node; the
  * specs are keyed by `EnemyType` and `BossType`, so an enemy or boss with no subject fails `tsc -b`.
  */
-export type SubjectId = EnemyType | 'goldenBalloon' | 'blenderCrow' | BossType
+/** The worlds' champions (#2648), which `ChampionPose.tsx` draws. */
+export type ChampionId = 'balloonGiraffe' | 'golemKing' | 'batMatriarch'
+export type SubjectId = EnemyType | ChampionId | 'goldenBalloon' | 'blenderCrow' | BossType
 
 export interface Subject {
   id: SubjectId
-  kind: 'enemy' | 'boss'
+  kind: 'enemy' | 'champion' | 'boss'
   /** Turntable yaw (radians) that shows its face to the camera. */
   front: number
   /**
@@ -62,6 +64,12 @@ const FIRST_DASH = (() => {
   const route = crawlRoute(slot, slot.wall, hashString('templeSpider'))
   return { from: CRAWL.drop + route.pause[0], span: route.dash[0] }
 })()
+
+const CHAMPION_SUBJECTS: Record<ChampionId, Spec> = {
+  balloonGiraffe: { front: 0, motion: at(2.2), animated: true },
+  golemKing: { front: 0, motion: at(2.6), animated: true },
+  batMatriarch: { front: 0, motion: at(2.4), animated: true },
+}
 
 /** Every enemy the spawner can mount, the golden balloon and the Blender crow (#1040). A `Record`, so a missing one fails `tsc -b`. */
 const ENEMY_SUBJECTS: Record<EnemyType | 'goldenBalloon' | 'blenderCrow', Spec> = {
@@ -139,7 +147,7 @@ const BOSS_SUBJECTS: Record<BossType, Spec> = {
 const subjectsOf = <K extends SubjectId>(kind: Subject['kind'], specs: Record<K, Spec>): Subject[] =>
   (Object.entries(specs) as [K, Spec][]).map(([id, spec]) => ({ id, kind, ...spec }))
 
-export const SUBJECTS: readonly Subject[] = [...subjectsOf('enemy', ENEMY_SUBJECTS), ...subjectsOf('boss', BOSS_SUBJECTS)]
+export const SUBJECTS: readonly Subject[] = [...subjectsOf('enemy', ENEMY_SUBJECTS), ...subjectsOf('champion', CHAMPION_SUBJECTS), ...subjectsOf('boss', BOSS_SUBJECTS)]
 
 export const subjectById = (id: string): Subject | undefined => SUBJECTS.find((s) => s.id === id)
 

@@ -97,6 +97,8 @@ export const GOLDEN_TARGET = { score: 100 } as const
 export const UNCORKED = { score: 120, event: 'volcano:uncorked' } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
+/** A world's champion beaten (#2648, `World.champion`), before the combo, in its level's `maxScore`. */
+export const CHAMPION = { score: 120 } as const
 /** Each visit of a Night Ride's sight (#2510, `World.nightSight`), or a rare visitor's (#2561), shot: a bonus outside `maxScore`, at most `maxVisits` a ride. */
 export const NIGHT_SIGHT = { score: 20, maxVisits: 6 } as const
 /** Each of Ring the Bell's fireworks shells (#1368, level 1's High Striker, `mechanics.highStriker`): a bonus outside `maxScore`. */

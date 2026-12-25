@@ -14,6 +14,7 @@ import type { Vec3 } from '@/utils/vec3'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
+import type { Champion } from './shared/champion'
 import type { NightSight } from './shared/nightSight'
 import type { ChainLight } from './shared/chainLight.hot'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
@@ -77,6 +78,8 @@ export interface World {
   nightSight?: NightSight
   /** What comes out on about one ride in four (#2561, `rareSightOut`). Its levels say `rareSight` too, for the server's limits. */
   rareSight?: NightSight
+  /** The big one that turns up halfway and takes a fight (#2648); its levels say `champion` too, for `maxScore`. */
+  champion?: Champion
   /** How it answers a long chain (#2619); without one a chain changes only the meter. */
   chainLight?: ChainLight
   /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */

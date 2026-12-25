@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { shippedLevels } from '@/levels/shippedLevels'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { buildArcTable } from '@/track/arcLength'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { getTrackDimensions } from '@/track/trackDimensions'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { riddenAt } from '@/track/ridePhysics.hot'
+import { indexAhead, inRiderFrame, riderFrame } from '@/entities/spawning/spawnPlacement'
+import { champion as park } from '../biomes/themePark/champion'
+import { champion as inferno } from '../biomes/volcanic/champion'
+import { champion as mine } from '../biomes/mine/champion'
+import { nightSight as parkNight } from '../biomes/themePark/nightSight'
+import { nightSight as infernoNight } from '../biomes/volcanic/nightSight'
+import { rareSight as parkRare } from '../biomes/themePark/rareSight'
+import { rareSight as mineRare } from '../biomes/mine/rareSight'
+import { CHAMPION_ENTER, CHAMPION_EXIT, championPath, createFight, pathAt, type Champion } from './champion'
+
+const CHAMPIONS = [
+  { level: 'level1', champion: park, sights: [parkNight, parkRare] },
+  { level: 'level5', champion: inferno, sights: [infernoNight] },
+  { level: 'level10', champion: mine, sights: [mineRare] },
+]
+
+/** A player landing `rate` hits a second on whatever is open: when it falls, or null. */
+function play(champion: Champion, rate: number): number | null {
+  const fight = createFight(champion)
+  let next = 1 / rate
+  for (let age = 0; age < champion.seconds + 0.5; age += 1 / 60) {
+    fight.tick(age)
+    const i = champion.targets.findIndex((_, k) => fight.takes(k))
+    if (age < next || i < 0) continue
+    fight.hit(i)
+    next = age + 1 / rate
+    if (fight.state.beaten) return age
+  }
+  return null
+}
+
+describe('champions (#2648)', () => {
+  it('are on every level that says so, and no other', () => {
+    expect(shippedLevels().filter((l) => l.champion).map((l) => l.id)).toEqual(CHAMPIONS.map((c) => c.level))
+  })
+
+  describe.each(CHAMPIONS)('$level', ({ level, champion, sights }) => {
+    const { from, seconds } = champion
+
+    it('comes between 18 and 30 s and stands 4 to 7 s', () => {
+      expect(from).toBeGreaterThanOrEqual(18)
+      expect(from).toBeLessThanOrEqual(30)
+      expect(seconds).toBeGreaterThanOrEqual(4)
+      expect(seconds).toBeLessThanOrEqual(7)
+    })
+
+    it('falls to 3 hits a second with about a second to spare, and outlasts 2', () => {
+      const at = play(champion, 3)
+      expect(at).not.toBeNull()
+      expect(seconds - at!).toBeGreaterThan(0.6)
+      expect(seconds - at!).toBeLessThan(1.6)
+      expect(play(champion, 2)).toBeNull()
+    })
+
+    it("never fights while its world's night sight or rare visitor is out, nor as the ride passes the golden target", () => {
+      for (const sight of sights) for (const v of sight.visits) expect(v.from >= from + seconds || v.from + sight.seconds <= from, `sight at ${v.from}`).toBe(true)
+      const { goldenTarget } = shippedLevels().find((l) => l.id === level)!
+      expect(goldenTarget!.at).toBeLessThan(from)
+    })
+
+    it("keeps its middle on the narrowest screen, from its first second as a target to its last", () => {
+      const { track } = shippedLevels().find((l) => l.id === level)!
+      const { trackScale } = getTrackDimensions(track)
+      const table = buildArcTable(createTrackCurve(track))
+      const profile = rideProfile(table, rideModel(track, table), RUN_SECONDS)
+      const path = championPath(champion, table, profile, trackScale, () => -Infinity)
+      const p = new THREE.Vector3()
+      for (let age = 0; age <= seconds; age += 0.25) {
+        const frame = riderFrame(table, indexAhead(table, 0, riddenAt(profile, from + age) % table.length), trackScale)
+        expect(inRiderFrame(frame, pathAt(path, age, p), 700), `${age} s in`).toBe(true)
+      }
+    })
+
+    it('poses every state to finite numbers, and stands at least 200 units tall', () => {
+      const body = new THREE.Group()
+      for (const g of champion.build()) body.add(new THREE.Mesh(g))
+      const fight = createFight(champion)
+      fight.tick(0)
+      champion.pose(body, fight.state)
+      expect(new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3()).y).toBeGreaterThan(200)
+      for (let age = -CHAMPION_ENTER; age < seconds + CHAMPION_EXIT; age += 0.1) {
+        fight.tick(age)
+        champion.pose(body, fight.state)
+        body.traverse((o) => expect([...o.position.toArray(), o.rotation.z, o.scale.x].every(Number.isFinite)).toBe(true))
+      }
+      expect(fight.state.beaten).toBe(false)
+    })
+  })
+
+  it('is no target before it arrives, a shield while shut, and none once a target is out', () => {
+    const fight = createFight(mine)
+    expect(fight.takes(0)).toBeUndefined()
+    fight.tick(0.1)
+    expect(fight.takes(0)).toBe(true)
+    fight.tick(1.7)
+    expect(fight.takes(0)).toBe(false)
+    const king = createFight(inferno)
+    king.tick(0)
+    for (let n = 0; n < 3; n++) king.hit(0)
+    expect(king.takes(0)).toBeUndefined()
+    expect(king.takes(1)).toBe(true)
+    expect(king.state.left).toBeCloseTo(0.75)
+    king.tick(inferno.seconds)
+    expect(king.takes(1)).toBeUndefined()
+    expect(king.state).toMatchObject({ beaten: false, end: 0 })
+  })
+})

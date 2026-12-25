@@ -5,6 +5,7 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
 import type { LevelConfig, LevelRide } from '@/types/level'
+import ChampionFight from './ChampionFight'
 import NightSights from './NightSights'
 import { rareSightOut, runSight } from '@/levels/environments/shared/nightSight'
 import { mountedConfigs, runMechanics } from '@/levels/levelMechanics'
@@ -331,6 +332,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           />
         </TerrainContext.Provider>
         {sight && <NightSights sight={sight} out={out} track={trackTable} speeds={speeds} />}
+        {world.champion && config.champion && !bossOnly && <ChampionFight champion={world.champion} track={trackTable} speeds={speeds} trackScale={trackDims.trackScale} />}
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />
         <GameTimer />

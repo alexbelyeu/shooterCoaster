@@ -2,7 +2,7 @@ import { TITAN_THROWS } from '@/entities/bosses/titanMotion.hot'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIMP_PRIZE, BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, OVERGROWTH_BONUS, REPAIR, SCORE_VALUES, SHRINE_MASK, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIMP_PRIZE, CHAMPION, BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, OVERGROWTH_BONUS, REPAIR, SCORE_VALUES, SHRINE_MASK, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
@@ -50,6 +50,7 @@ const expectedMaxScore = (l: LevelConfig) =>
   // Level 8's masks (#1416) and creepers (#1415).
   (l.mechanics?.sluice ? SHRINE_MASK.count * SHRINE_MASK.score : 0) +
   (l.mechanics?.overgrowth ? OVERGROWTH_BONUS : 0) +
+  (l.champion ? CHAMPION.score : 0) +
   TRICKS_PER_RUN * TRICK_POINTS +
   // Level 10's Singing Geode (#1413, `mechanics.singingGeode`).
   (l.mechanics?.singingGeode ? GEODE_SINGS.score : 0)
@@ -111,22 +112,22 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4762, Giant Scorpion 4340, Kraken 6610, Yeti 3950, Magma Titan 5020, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5410', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4340, Kraken 6610, Yeti 3950, Magma Titan 5140, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5530', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
-      ['level1', 'goldenBlimp', 4762],
+      ['level1', 'goldenBlimp', 4882],
       ['level2', 'giantScorpion', 4340],
       ['level3', 'kraken', 6610],
       ['level4', 'yeti', 3950],
-      ['level5', 'magmaTitan', 5020],
+      ['level5', 'magmaTitan', 5140],
       ['level6', 'medusa', 4504],
       ['level7', 'helicopter', 4560],
       ['level8', 'templeGuardian', 4755],
       ['level9', 'stormRoc', 4230],
-      ['level10', 'mineWyrm', 5410],
+      ['level10', 'mineWyrm', 5530],
     ])
     // 140 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
-    expect(getLevelConfig('level1')!.maxScore).toBe(170 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS)
+    expect(getLevelConfig('level1')!.maxScore).toBe(170 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS + CHAMPION.score)
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
     expect(levels.filter((l) => l.mechanics?.moorings).map((l) => l.id)).toEqual(['level9'])
   })

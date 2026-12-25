@@ -383,6 +383,8 @@ export interface LevelConfig {
   nightDescription?: string
   /** Its world has a rare visitor (#2561, `World.rareSight`): no board says so, but the server's limits allow its bonus. */
   rareSight?: true
+  /** Its world has a champion (#2648, `World.champion`), whose points are in `maxScore` (`scoring.ts` `CHAMPION`). Not in Boss Rush. */
+  champion?: true
   order: number
   biome: BiomeType
   /**
