@@ -22,18 +22,18 @@ const CRACK_TRAUMA_MS = 1400
 const CLEARANCE_SAMPLES = 900
 
 const vertexShader = /* glsl */ `
-  varying vec2 vWorld;
+  varying vec3 vWorld;
   #include <fog_pars_vertex>
   void main() {
     vec4 world = modelMatrix * vec4(position, 1.0);
-    vWorld = world.xz;
+    vWorld = world.xyz;
     vec4 mvPosition = viewMatrix * world;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
   }
 `
 
-// The sea under the shelf: black water opened out from the crack (uReach units of it), and before that only the crack, a
+// The sea under the shelf: cold, deep water opened out from the crack (uReach units of it), and before that only the crack, a
 // jagged dark line with a pale rim drawn along its path up to uFront.
 const fragmentShader = /* glsl */ `
   uniform vec2 uPath[3];
@@ -44,7 +44,7 @@ const fragmentShader = /* glsl */ `
   uniform float uGlow;
   uniform vec3 uSea;
   uniform vec3 uRim;
-  varying vec2 vWorld;
+  varying vec3 vWorld;
   #include <fog_pars_fragment>
 
   // Along the leg from a to b, signed distance off it, distance to it squared, and its length.
@@ -65,27 +65,35 @@ const fragmentShader = /* glsl */ `
   }
 
   void main() {
-    vec2 path = onPath(vWorld);
+    vec2 p = vWorld.xz;
+    vec2 path = onPath(p);
     float jag = 7.0 * sin(path.x * 0.071) + 3.0 * sin(path.x * 0.23 + 1.3) + 1.5 * sin(path.x * 0.61);
     float off = abs(path.y - jag);
     float width = 2.2 + 1.2 * sin(path.x * 0.043);
-    float drawn = step(path.x, uFront);
     // The sea's edge is ragged: the shelf comes apart in pieces
-    float edge = uReach + 18.0 * sin(vWorld.x * 0.05 + vWorld.y * 0.031) * sin(vWorld.y * 0.047);
+    float edge = uReach + 18.0 * sin(p.x * 0.05 + p.y * 0.031) * sin(p.y * 0.047);
     float sea = step(abs(path.y), edge) * step(0.5, uReach);
-    float crack = drawn * step(off, width + 2.5);
+    float crack = step(path.x, uFront) * step(off, width + 2.5);
     if (sea + crack < 0.5) discard;
-    float ripple = sin(vWorld.x * 0.06 + uTime * 0.8) * sin(vWorld.y * 0.05 - uTime * 0.6);
-    vec3 colour = uSea * (1.0 + 0.25 * ripple);
+    // Long swells, bent and broken up by a cross one, their crests thin pale lines; gone once a swell is a few pixels wide
+    vec2 w = p * 0.1 + uTime * vec2(0.5, -0.35);
+    w += 1.3 * sin(w.yx * 0.7 + uTime * 0.3);
+    float near = smoothstep(1.6, 0.4, fwidth(w.x) + fwidth(w.y));
+    vec2 swell = sin(w);
+    float ripple = swell.x * swell.y * near;
+    float crest = smoothstep(0.25, 0.0, abs(swell.x)) * (0.6 + 0.4 * swell.y) * near;
+    // Blue-green looking down; at a low angle the horizon's own light, so a Night Ride's sea stays dark. Dims for the aurora
+    vec3 eye = normalize(vWorld - cameraPosition);
+    float low = pow(1.0 + eye.y, 3.0);
+    vec3 colour = (uSea * (1.0 + 0.7 * ripple) + fogColor * (0.3 * low + 0.32 * crest)) * (1.0 - 0.8 * uGlow);
     // The falls' brash, pale ice with dark leads: a patch by the first, all over the sea from the second
-    vec2 q = vWorld * 0.07;
+    vec2 q = p * 0.07;
     float ice = sin(q.x + 1.7 * sin(q.y * 0.6)) * sin(q.y + 1.7 * sin(q.x * 0.7));
-    vec2 run = uBrash - vec2(distance(vWorld, vec2(1850.0, -230.0)), distance(vWorld, vec2(1970.0, 430.0)));
+    vec2 run = uBrash - vec2(distance(p, vec2(1850.0, -230.0)), distance(p, vec2(1970.0, 430.0)));
     float brash = smoothstep(25.0, 85.0, max(run.x, run.y) + 25.0 * ice);
     colour = mix(colour, uRim * 1.15, brash * smoothstep(-0.55, -0.25, ice) * (1.0 - 0.85 * uGlow));
     // The aurora down on the water: curtains standing towards the eye
-    vec2 eye = normalize(vWorld - cameraPosition.xz);
-    colour += uGlow * vec3(0.03, 0.5, 0.3) * (0.6 + 0.4 * sin(eye.x * 38.0 + sin(uTime * 0.7) + 0.5 * ripple));
+    colour += uGlow * vec3(0.03, 0.5, 0.3) * (0.6 + 0.4 * sin(normalize(eye.xz).x * 38.0 + sin(uTime * 0.7) + 0.5 * ripple));
     if (sea < 0.5) colour = mix(uSea, uRim, smoothstep(width - 0.5, width + 2.5, off));
     gl_FragColor = vec4(colour, 1.0);
     #include <fog_fragment>
@@ -100,19 +108,17 @@ function createSea(): { geometry: THREE.PlaneGeometry; material: THREE.ShaderMat
   const material = new THREE.ShaderMaterial({
     vertexShader,
     fragmentShader,
-    uniforms: THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      {
-        uPath: { value: CRACK_PATH.flat() },
-        uFront: { value: 0 },
-        uReach: { value: 0 },
-        uTime: { value: 0 },
-        uBrash: { value: new THREE.Vector2() },
-        uGlow: { value: 0 },
-        uSea: { value: new THREE.Color(0x0a1824) },
-        uRim: { value: new THREE.Color(0x8fb8d4) },
-      },
-    ]),
+    uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      uPath: { value: CRACK_PATH.flat() },
+      uFront: { value: 0 },
+      uReach: { value: 0 },
+      uTime: { value: 0 },
+      uBrash: { value: new THREE.Vector2() },
+      uGlow: { value: 0 },
+      uSea: { value: new THREE.Color(0x0a4a52) },
+      uRim: { value: new THREE.Color(0x8fb8d4) },
+    },
     fog: true,
   })
   return { geometry, material }
