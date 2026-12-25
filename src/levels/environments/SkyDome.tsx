@@ -4,6 +4,9 @@ import * as THREE from 'three'
 import type { AtmosphereConfig } from './atmosphere'
 import { valueNoiseGlsl } from './shared/noiseGlsl'
 import { blendLight, createLiveLight, DUSK } from './shared/dusk'
+import { ASH_STORM, strikeIndex, strikeLight, strikeRoll } from './shared/ashStorm.hot'
+import { levelTime } from '@/store/useGameStore'
+import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { sceneSeconds } from '@/testing/e2eState'
 
 /**
@@ -36,6 +39,9 @@ const fragmentShader = /* glsl */ `
   uniform float uCloudStretch;
   uniform vec2 uCloudOffset;
   uniform float uStars;
+  uniform vec3 uStormColor;
+  // A strike's compass direction (x, z), its shape's seed and its light
+  uniform vec4 uStrike;
 
   varying vec3 vDir;
 
@@ -100,6 +106,16 @@ const fragmentShader = /* glsl */ `
       float c = smoothstep(threshold * 0.75, threshold * 0.75 + 0.35, n);
       c *= smoothstep(0.02, 0.25, y);
       col = mix(col, uCloudColor, c * 0.85);
+
+      // Lightning in the cloud: a glow behind it that shows its billows, and a fork with one branch.
+      if (uStrike.w > 0.0 && dot(dir.xz, uStrike.xy) > 0.0) {
+        float side = dir.z * uStrike.x - dir.x * uStrike.y;
+        vec2 off = vec2(side, y - 0.3);
+        float fork = side - 0.16 * (vnoise(vec2(y * 12.0, uStrike.z)) - 0.5) - 0.05 * (vnoise(vec2(y * 60.0, uStrike.z)) - 0.5);
+        float branch = y < 0.3 ? abs(fork - (0.3 - y) * 0.6) + 0.002 : 1.0;
+        float bolt = 0.0016 / (min(abs(fork), branch) + 0.0016) * smoothstep(0.05, 0.14, y) * (1.0 - smoothstep(0.34, 0.5, y));
+        col += uStormColor * uStrike.w * (exp(-14.0 * dot(off, off)) * (0.15 + n * c) + 2.0 * bolt);
+      }
     }
 
     // Sun disc + glow (additive, may exceed 1.0 so bloom picks up the disc)
@@ -139,6 +155,8 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
       uCloudStretch: { value: 1 },
       uCloudOffset: { value: new THREE.Vector2() },
       uStars: { value: 0 },
+      uStormColor: { value: new THREE.Color() },
+      uStrike: { value: new THREE.Vector4() },
     },
     side: THREE.BackSide,
     depthWrite: false,
@@ -150,7 +168,7 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
 /** `sunDisc: false` keeps the glow but drops the disc and the stars, whose >1 values would sparkle in a baked env map. */
 export function setSkyUniforms(
   material: THREE.ShaderMaterial,
-  { sky, sunDirection }: AtmosphereConfig,
+  { sky, sunDirection, dusk }: AtmosphereConfig,
   sunDisc = true,
 ) {
   const u = material.uniforms
@@ -166,6 +184,7 @@ export function setSkyUniforms(
   ;(u.uCloudColor.value as THREE.Color).setHex(sky.cloudColor)
   u.uCloudStretch.value = sky.cloudStretch
   u.uStars.value = sunDisc ? (sky.stars ?? 0) : 0
+  ;(u.uStormColor.value as THREE.Color).setHex(dusk?.storm ?? 0)
 }
 
 export default function SkyDome({ atmosphere }: { atmosphere: AtmosphereConfig }) {
@@ -191,13 +210,27 @@ export default function SkyDome({ atmosphere }: { atmosphere: AtmosphereConfig }
 
   const speed = atmosphere.sky.cloudSpeed * 0.01
   // A biome's dusk (#1363) blends the sky in as `DUSK` moves; `shown` is the blend the uniforms hold.
-  const dusk = useMemo(() => atmosphere.dusk && { live: createLiveLight(), shown: 0 }, [atmosphere])
+  const dusk = useMemo(() => atmosphere.dusk && { live: createLiveLight(), shown: 0, strike: -1 }, [atmosphere])
   useFrame(({ camera, clock }) => {
     // Keep the dome centred on the camera so it never clips the far plane
     mesh.position.copy(camera.position)
     const t = sceneSeconds(clock.elapsedTime) * speed
     ;(material.uniforms.uCloudOffset.value as THREE.Vector2).set(t, t * 0.35)
-    if (!dusk || dusk.shown === DUSK.value) return
+    if (!dusk) return
+    if (atmosphere.dusk?.storm) {
+      const at = levelTime()
+      const strike = material.uniforms.uStrike.value as THREE.Vector4
+      strike.w = prefersReducedMotion() ? 0 : DUSK.value * strikeLight(at)
+      const n = strikeIndex(at)
+      if (n !== dusk.strike) {
+        // Each strike lands near where the rider faces as its slot opens, and stays put in the sky.
+        dusk.strike = n
+        const e = camera.matrixWorld.elements
+        const bearing = Math.atan2(-e[10], -e[8]) + ASH_STORM.spread * (2 * strikeRoll(n + 0.5) - 1)
+        strike.set(Math.cos(bearing), Math.sin(bearing), n * 7.3, strike.w)
+      }
+    }
+    if (dusk.shown === DUSK.value) return
     dusk.shown = DUSK.value
     const { live } = dusk
     blendLight(atmosphere, DUSK.value, live)
