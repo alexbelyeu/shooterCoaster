@@ -215,9 +215,9 @@ const GEODE_TURN: FormationOrigin = { ahead: 700, side: -250, up: 200 }
 const batRing = (count: number, formationSpread: number, formationOrigin: FormationOrigin, wave: Partial<PacedWave> = {}): PacedWave => ({
   type: 'bat', count, formation: 'ring', formationSpread, formationOrigin, echo: true, ...wave,
 })
-/** The roost the Mine Wyrm breaks through (#2563, `ROOST_POURS`): a ring pouring out round him, past his weak points so they stay the nearer shot. */
+/** The roost the Mine Wyrm breaks through (#2563, `ROOST_POURS`): a ring pouring out round him, spread wide so no two share an aim circle (`challenge` bunching p90, CI read 3 at spread 1), past his weak points so they stay the nearer shot. */
 const roostPour = (releasedBy: string, count: number, ahead: number): PacedWave =>
-  batRing(count, 1, { ahead, side: 120, up: 100, onLook: true }, { releasedBy })
+  batRing(count, 2.5, { ahead, side: 120, up: 100, onLook: true }, { releasedBy })
 /**
  * Level 6's pests let loose by the Medusa's stare (#1892), each `formationOrigin` from where the car is as her eyes open: a line of
  * rats on the pit floor left of the rails, as near the car as the floor shows while she holds the view, clear of the combo ring (her
