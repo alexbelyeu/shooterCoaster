@@ -98,6 +98,7 @@ describe('ciPlan', () => {
     expect(pr('src/levels/environments/biomes/themePark/x.ts', 'src/levels/environments/biomes/mine/y.ts').smoke).toEqual(['ui', 'level1', 'level10'])
     expect(pr('src/levels/environments/biomes/gym/a.ts', 'src/ui/HUD.tsx').smoke).toEqual(ALL_SHARDS)
     expect(pr('src/levels/LevelRegistry.ts').smoke).toEqual(ALL_SHARDS)
+    expect(pr('src/levels/configs/level6.ts').smoke).toEqual(ALL_SHARDS)
     expect(pr('src/ui/HUD.test.ts').smoke).toEqual(ALL_SHARDS)
     expect(pr('docs/x.md').smoke).toEqual([])
     expect(ciPlan({ event: 'push' }).smoke).toEqual(ALL_SHARDS)
@@ -128,6 +129,7 @@ describe('ciPlan', () => {
     expect(levelsOf(pr('src/levels/environments/biomes/desert/Desert.tsx', 'src/levels/environments/biomes/ocean/x.ts'))).toEqual(['level2', 'level3'])
     expect(levelsOf(pr('src/track/rideV2.ts'))).toEqual(Object.values(BIOME_LEVEL))
     expect(levelsOf(pr('src/levels/LevelRegistry.ts'))).toEqual(Object.values(BIOME_LEVEL))
+    expect(levelsOf(pr('src/levels/configs/level6.ts'))).toEqual(Object.values(BIOME_LEVEL))
     expect(levelsOf(pr('src/testing/e2eHook.tsx'))).toEqual(Object.values(BIOME_LEVEL))
     // The flicker spike count the pacing step gates (#2035).
     expect(levelsOf(pr('scripts/flicker.mjs'))).toEqual(Object.values(BIOME_LEVEL))

@@ -1,0 +1,83 @@
+import type { LevelConfig } from '@/types/level'
+import { paceLevel } from '../pacing'
+import { STAR_SHARES } from '../scoring'
+import { over, withWavesAt } from './shared'
+
+/** Level 8's toucan rings, each hung where that second of the ride has open air (`over`, #2562). */
+const toucans = (count: number, ...at: Parameters<typeof over>) => ({ type: 'toucan', count, formation: 'ring', ...over(...at) }) as const
+/** Level 8's temple spiders in its dark passage (#1238): three a second, spread wide down its walls. */
+const PASSAGE_SPIDERS = { type: 'templeSpider', count: 3, formationSpread: 5 } as const
+/** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
+const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSpread: 7 } as const
+const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -200, up: 80 } } as const
+const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
+/** Level 8's run-up to it (#2289): Vs left of the rails, where the helix looks. */
+const HELIX_TOUCANS = { ...FIGHT_TOUCANS, ...over(600, -200, 100, 2) } as const
+
+export const level8: LevelConfig = {
+  id: 'level8',
+  name: 'Jungle Ruins',
+  description: 'Toucans up top, plants that bite below',
+  nightDescription: 'The fireflies have made a moth',
+  order: 8,
+  biome: 'jungle',
+  maxScore: 202 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 168 toucans, 10 snapjaws and 24 temple spiders, 3030, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3860, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4195, + tricks = 4755
+  message: 'You cleared Jungle Ruins!',
+  nextLevel: 'level9',
+  // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
+  // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
+  // The rope bridge (#1417) beside the jump, which its `bridge` wave crosses.
+  mechanics: { overgrowth: true, sluice: true, ropeBridge: true },
+  // The ride kit's storyboard through the valleys (#1009, `jungleTrack.ts`), shipped in the jungle world's chunk.
+  // Toucans in rings ahead of the rider (0 s the station, 2 and 3 s the turn onto the lift, 5 and 8 s the lift, 11 and 12 s
+  // the crest and drop), each where neither the giants' crowns, the fig nor the hills hide it from a desktop or an upright phone at that
+  // second (`over`, #2562: a wide ring or spiral puts most of its birds behind them), each arriving as the last is shot down or
+  // flies off unscored (`TOUCAN_FLEE`, ~3 s after the rider sees it).
+  // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
+  // beside the track where its walls hide the toucans, near enough (`within`) that those hide few of them; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
+  // temple spiders (#1195): three on the west face round the passage's door (20 s), and a wave of three every second
+  // through the dark passage (#1238, 21–25 s; the last at the door, #1504), on its side walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide
+  // along them: more than the model player's 3 hits a second piles them up where the walls meet down the passage,
+  // one aim-assist circle. Toucans again out of the east door: a ring waiting past it, framed in the doorway from
+  // 25.4 s (#2328; eight, to last to 28 s: a Night Ride has no shrine masks there, #2476), and a V behind the curtain (26 s), a pack of six temple spiders crossing the
+  // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
+  // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
+  // (31 s) and into the boss's tell (33 s), small Vs over the rails round the helix up to its first window
+  // (`HELIX_TOUCANS`, #2289, from 34 s: an upright phone had nothing from 35.6 to 36.5 s, #2328), then a few through the guardian's fight (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183; the left near enough the middle that an upright phone sees it, #2421),
+  // for when its glyphs are shut: more take the rider's hits off it. The left's 45 and 47 s cover a
+  // chest broken early and the wait after the first eyes (#2476).
+  // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
+  // rails ahead, each hatches three temple spiders unless it is shot in the air.
+  ...withWavesAt(paceLevel({
+    waves: [
+      // Half the first flock near, in the sky either side of the wave's sign: the trees hide most of a V from the platform (#2297).
+      { type: 'toucan', count: 6, waveLabel: 'Toucans!', formation: 'line', ...over(500, -150, 250, 1.8), weight: 0.01 },
+      { type: 'toucan', count: 6, formation: 'v', formationSpread: 2.5, weight: 1.99 },
+      { ...toucans(8, 800, -450, -20, 1.3), waveLabel: 'Over the Canopy!' },
+      { ...toucans(8, 300, 0, 0, 1.1), weight: 2 },
+      { ...toucans(12, 900, 150, 0, 1.5), waveLabel: 'The Flock!', weight: 3, carriers: 2 },
+      { ...toucans(9, 900, 300, 200, 1.2), weight: 3 },
+      { ...toucans(9, 900, 0, 350, 2), waveLabel: 'Temple Run!' },
+      { ...toucans(13, 900, 150, 200, 3), weight: 4 },
+      { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', within: [200, 900], weight: 2 },
+      { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', within: [400, 1200], weight: 2 },
+      { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 3 },
+      { ...PASSAGE_SPIDERS, waveLabel: 'In the Dark!' },
+      PASSAGE_SPIDERS,
+      PASSAGE_SPIDERS,
+      // Out at 24 s for the door at 26 s (#2328): nothing can be hit until its fly-in ends, and the doorway shows them from 25.4 s.
+      { ...toucans(8, 420, -120, 5, 0.5), waveLabel: 'Down the Falls!', weight: 0.01 },
+      PASSAGE_SPIDERS,
+      PASSAGE_SPIDERS,
+      { type: 'toucan', count: 9, formation: 'v', ...over(900, 0, 100, 3) },
+      { type: 'templeSpider', count: 6, bridge: true },
+      { ...toucans(15, 700, 0, 350, 1.6), waveLabel: 'The Whole Jungle!', weight: 3 },
+      { ...toucans(10, 900, -150, 250, 1.2), weight: 2 },
+      { type: 'toucan', count: 7, formation: 'v', ...over(500, -300, 150, 1.6), weight: 12 },
+    ],
+    boss: 'templeGuardian',
+  }), [[34, 35, 36, 37, 38, 39], HELIX_TOUCANS], [[50, 55], FIGHT_RIGHT], [[45, 47, 53, 57], FIGHT_LEFT]),
+  starThresholds: STAR_SHARES,
+  // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
+  environment: { treeCount: 360 },
+}

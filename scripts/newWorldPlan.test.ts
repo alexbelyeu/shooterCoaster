@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {
   EDITED_FILES,
+  LEVEL_CONFIG_DIR,
   GOLDEN_TARGET_PLACEHOLDER,
   NewWorldError,
   NEW_WORLD_CHUNK_KB,
@@ -27,6 +28,7 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8')
 function repo(kind: 'outdoor' | 'interior', scoreFrom = 'level1') {
   const files: Record<string, string> = {}
   for (const rel of [...Object.values(EDITED_FILES), `src/audio/scores/${scoreFrom}.scrim`]) files[rel] = read(rel)
+  for (const f of fs.readdirSync(path.join(root, LEVEL_CONFIG_DIR))) files[`${LEVEL_CONFIG_DIR}/${f}`] = read(`${LEVEL_CONFIG_DIR}/${f}`)
   const templates = Object.fromEntries(templatePaths(kind).map((t) => [t, read(`${TEMPLATE_ROOT}/${t}`)]))
   return { files, templates, biomeDirs: fs.readdirSync(path.join(root, 'src/levels/environments/biomes')) }
 }
@@ -50,6 +52,7 @@ describe('npm run new-world (#460)', () => {
       'src/levels/environments/biomes/probeWorld/world.ts',
       'src/levels/environments/biomes/probeWorld/ambience.ts',
       'src/levels/environments/biomes/probeWorld/cues.ts',
+      `src/levels/configs/${id}.ts`,
       `src/audio/scores/${id}.scrim`,
     ])
     for (const c of plan.creates) expect(c.content).not.toMatch(/__[A-Za-z]+__/)
@@ -58,21 +61,27 @@ describe('npm run new-world (#460)', () => {
   })
 
   it('edits every registration, and only those', () => {
-    expect(plan.edits.map((e: { path: string }) => e.path).sort()).toEqual(Object.values(EDITED_FILES).filter((p) => p !== EDITED_FILES.scoring).sort())
+    expect(plan.edits.map((e: { path: string }) => e.path).sort()).toEqual([...Object.values(EDITED_FILES).filter((p) => p !== EDITED_FILES.scoring), `${LEVEL_CONFIG_DIR}/${last.id}.ts`].sort())
     expect(plan.commands).toEqual(['node scripts/gen-level-limits.mjs'])
   })
 
   it('chains the level after the last one, with a maxScore that is the roster’s', () => {
     const registry = edit(EDITED_FILES.registry)
-    expect(registry).toContain(`nextLevel: '${id}'`)
-    expect(registry.match(/nextLevel: null/g)).toHaveLength(1)
-    expect(registry).toContain(`order: ${last.order + 1}`)
-    expect(registry).toContain(`goldenTarget: ${GOLDEN_TARGET_PLACEHOLDER},`)
+    expect(registry).toContain(`import { ${id} } from './configs/${id}'\n`)
+    expect(registry).toContain(`, ${last.id}, ${id}]\n`)
+    const previous = edit(`${LEVEL_CONFIG_DIR}/${last.id}.ts`)
+    expect(previous).toContain(`nextLevel: '${id}'`)
+    expect(previous).not.toContain('nextLevel: null')
+    const config = plan.creates.find((c: { path: string }) => c.path === `${LEVEL_CONFIG_DIR}/${id}.ts`)!.content as string
+    expect(config).toContain(`export const ${id}: LevelConfig = {\n  id: '${id}',\n`)
+    expect(config).toContain('nextLevel: null')
+    expect(config).toContain(`order: ${last.order + 1}`)
+    expect(config).toContain(`goldenTarget: ${GOLDEN_TARGET_PLACEHOLDER},`)
     const total = [...STARTER_ROSTER.waves, STARTER_ROSTER.finale].reduce(
       (s, w) => s + w.count * SCORE_VALUES[w.type as keyof typeof SCORE_VALUES],
       TRICKS_PER_RUN * TRICK_POINTS,
     )
-    expect(registry).toContain(`// ${total}:`)
+    expect(config).toContain(`// ${total}:`)
     expect(edit(EDITED_FILES.registryTest)).toContain(`['${id}', '${STARTER_ROSTER.finale.type}', ${total}],`)
     expect(edit(EDITED_FILES.lapsTest)).toMatch(new RegExp(`const LAPS[^\\n]*\\blevel1: 147\\b.*, ${id}: 147 \\}\\n`))
   })

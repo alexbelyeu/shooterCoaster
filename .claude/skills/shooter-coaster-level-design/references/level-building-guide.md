@@ -5,7 +5,7 @@ Complete reference for building levels in the Three.js on-rails shooter coaster 
 ## Architecture Overview
 
 ### Key Files
-- `src/levels/LevelRegistry.ts` — Level configs: track params, enemy waves, environment settings
+- `src/levels/configs/<levelId>.ts` — One level's config, listed in `LevelRegistry.ts`: track params, enemy waves, environment settings
 - `src/entities/enemies/SharedEnemyAssets.ts` — All shared geometries and materials for enemies
 - `src/entities/enemies/*.tsx` — Individual enemy components (one per enemy type)
 - `src/entities/spawning/EnemySpawner.tsx` — Spawn logic, collision radii, score values
@@ -14,7 +14,7 @@ Complete reference for building levels in the Three.js on-rails shooter coaster 
 - `src/levels/environments/*.tsx` — Individual landmark components (Pyramid, IceFortress, etc.)
 - `src/canvas/SceneManager.tsx` — Passes level config to EnemySpawner and BiomeEnvironment
 
-### Level Config Structure (LevelRegistry.ts)
+### Level Config Structure (`src/levels/configs/<levelId>.ts`)
 ```ts
 {
   id: 'level2',

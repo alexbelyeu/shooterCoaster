@@ -10,8 +10,14 @@ import { useDispose } from '../../shared/useDispose'
 const roofPanels = (first: number) =>
   Array.from({ length: 6 }, (_, i) => new THREE.ConeGeometry(25, 40, 1, 1, true, ((first + 2 * i) * Math.PI) / 6, Math.PI / 6).translate(0, 36, 0))
 
-/** The park's tents and flag poles, four draw calls; the title park shares them (#493), sized by each placement's `scale`. `lampGlow` lights the tents from inside. */
-export default function TentsAndFlags({ layout, lampGlow = 0 }: { layout: Pick<ThemeParkLayout, 'tents' | 'flagPoles'>; lampGlow?: number }) {
+interface TentsAndFlagsProps {
+  layout: Pick<ThemeParkLayout, 'tents' | 'flagPoles'>
+  lampGlow?: number
+  palette?: readonly string[]
+}
+
+/** The park's tents and flag poles, four draw calls; the title park shares them (#493), sized by each placement's `scale`. `lampGlow` lights the tents from inside; `palette` repaints them (#2653). */
+export default function TentsAndFlags({ layout, lampGlow = 0, palette }: TentsAndFlagsProps) {
   const { tents, flagPoles } = layout
   const assets = useMemo(
     () => ({
@@ -29,8 +35,8 @@ export default function TentsAndFlags({ layout, lampGlow = 0 }: { layout: Pick<T
   useDispose(assets)
   useEffect(() => setLampGlow(assets.white, 0.35 * lampGlow), [assets, lampGlow])
 
-  const tentColors = useMemo(() => paletteColors(tents.map((t) => t.color)), [tents])
-  const flagColors = useMemo(() => paletteColors(flagPoles.map((f) => f.color)), [flagPoles])
+  const tentColors = useMemo(() => paletteColors(tents.map((t) => t.color), palette), [tents, palette])
+  const flagColors = useMemo(() => paletteColors(flagPoles.map((f) => f.color), palette), [flagPoles, palette])
 
   return (
     <>
