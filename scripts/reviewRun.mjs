@@ -19,14 +19,27 @@ export function reviewSize(size, phone) {
   return wanted
 }
 
-/** A house rule, the Daily Run's (#2417) or a dare (#2566), by its id, read from `src/levels/dailyRules.ts`. */
-export async function dailyRule(id) {
+/** What `contents`, a line of TypeScript, exports from the game's own modules. */
+async function gameModule(contents) {
   const { build } = await import('esbuild')
   const { outputFiles } = await build({
-    stdin: { contents: "export { DAILY_RULES, DARE_RULES } from '@/levels/dailyRules'", resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents, resolveDir: ROOT, loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': `${ROOT}src` }, logLevel: 'error',
   })
-  const { DAILY_RULES, DARE_RULES } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`)
+  return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`)
+}
+
+/** The Daily Run of a UTC day (#2618): the world, seed and house rule every player gets; no rule before `RULES_FROM`. */
+export async function dailyRide(dateKey) {
+  const time = Date.parse(dateKey)
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== dateKey) throw new Error(`--daily ${dateKey}: want a UTC day, YYYY-MM-DD`)
+  const { dailyLevel, dailySeed, dailyRule } = await gameModule("export { dailyLevel, dailySeed } from '@/levels/daily'; export { dailyRule } from '@/levels/dailyRules'")
+  return { dateKey, level: dailyLevel(dateKey), seed: dailySeed(dateKey), rule: dailyRule(dateKey) ?? null }
+}
+
+/** A house rule, the Daily Run's (#2417) or a dare (#2566), by its id, read from `src/levels/dailyRules.ts`. */
+export async function dailyRule(id) {
+  const { DAILY_RULES, DARE_RULES } = await gameModule("export { DAILY_RULES, DARE_RULES } from '@/levels/dailyRules'")
   const rules = [...DAILY_RULES, ...DARE_RULES]
   const rule = rules.find((r) => r.id === id)
   if (!rule) throw new Error(`--rule ${id}: want one of ${rules.map((r) => r.id).join(', ')}`)
