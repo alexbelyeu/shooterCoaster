@@ -240,6 +240,7 @@ describe('LevelRegistry', () => {
   it("the Mine Wyrm's roost pours off him as his back breaks, then as he plunges, landing past his heart in the Coil (#2563)", () => {
     const events: string[] = Object.values(ROOST_POURS)
     const poured = levels.flatMap((l) => l.enemies.filter((w) => events.includes(w.releasedBy ?? '')).map((w) => ({ l, w })))
+      .sort((a, b) => a.w.spawnDelay! - b.w.spawnDelay!)
     expect(poured.map(({ w }) => w.releasedBy)).toEqual(events)
     for (const { l, w } of poured) {
       expect([l.boss?.type, w.type]).toEqual(['mineWyrm', 'bat'])
@@ -345,7 +346,7 @@ describe('computeMaxScore', () => {
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
       'level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 9',
-      ...[4, 5, 4, 4, 8, 7, 5, 4, 4, 5, 4, 5, 5, 4].map((n) => `level10 bat ${n}`),
+      ...[4, 5, 4, 4, 8, 7, 5, 4, 4, 4, 5, 4, 5, 5].map((n) => `level10 bat ${n}`),
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
     expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))

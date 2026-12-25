@@ -215,9 +215,9 @@ const GEODE_TURN: FormationOrigin = { ahead: 700, side: -250, up: 200 }
 const batRing = (count: number, formationSpread: number, formationOrigin: FormationOrigin, wave: Partial<PacedWave> = {}): PacedWave => ({
   type: 'bat', count, formation: 'ring', formationSpread, formationOrigin, echo: true, ...wave,
 })
-/** The roost the Mine Wyrm breaks through (#2563, `ROOST_POURS`): a ring pouring out round him, spread wide so no two share an aim circle (`challenge` bunching p90, CI read 3 at spread 1), past his weak points so they stay the nearer shot. */
+/** The roost the Mine Wyrm breaks through (#2563, `ROOST_POURS`): a tight ring pouring out round him, past his weak points so they stay the nearer shot (at spread 2.5 a phone lost one of his six central windows). */
 const roostPour = (releasedBy: string, count: number, ahead: number): PacedWave =>
-  batRing(count, 2.5, { ahead, side: 120, up: 100, onLook: true }, { releasedBy })
+  batRing(count, 1, { ahead, side: 120, up: 100, onLook: true }, { releasedBy })
 /**
  * Level 6's pests let loose by the Medusa's stare (#1892), each `formationOrigin` from where the car is as her eyes open: a line of
  * rats on the pit floor left of the rails, as near the car as the floor shows while she holds the view, clear of the combo ring (her
@@ -891,10 +891,11 @@ const LEVELS: LevelConfig[] = [
     // flock in ~4, so a small flock comes every two seconds to the spire (31 s), each spread wide so no two share an aim
     // circle, and a ring of four every six seconds late in the Wyrm's fight (47, 53 s) (#1345; of seven they took every
     // shot the model player had, and the Wyrm never fell, #2028); more than the player can shoot (#1058). The miners and the ghosts
-    // they free leave more alive in the drift, so its flocks fly wider (`challenge` bunching, #1339). Two roosts (#1610) hang
+    // they free leave more alive in the drift, so its flocks fly wider (`challenge` bunching, #1339, #2563). Two roosts (#1610) hang
     // under the drift's sets ahead as the car runs it (9 and 15 s, the second on free sets past the first's, #1636; at 11 and 15 s, before it kept off them, their sleepers bunched three in an aim circle, #1058): shot near, each wakes into a swarm at the car.
     // The ride into the Wyrm (#2290): rings at 34 and 35 s, then a flock its tell drives out of the roof (`COLONY_FLEES`), near enough
     // that the car is past them by its first window, where any left would take the shots meant for its crystals.
+    // The plunge's pour is listed first (#2563): a wave's place in the list seeds it, so there it leaves every other flock's seed alone.
     ...withWavesAt(paceLevel({
       waves: [
         { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
@@ -915,7 +916,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
         { type: 'bat', count: 8, formation: 'v', formationSpread: 3, echo: true },
-        { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 4.5, weight: 2, echo: true },
+        { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 5.2, weight: 2, echo: true },
         // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
         batRing(4, 2.2, LAKE_FAR),
         // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
@@ -931,12 +932,12 @@ const LEVELS: LevelConfig[] = [
         batRing(5, 2.2, GEODE_TURN, { weight: 13 }),
       ],
       boss: 'mineWyrm',
-    }), [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
+    }), [[39], roostPour('wyrm:plunges', 4, 700)],
+      [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
       [[34], batRing(5, 2.2, GEODE_TURN)],
       [[35], batRing(4, 2, GEODE_TURN)],
       [[36], { type: 'bat', count: 5, formation: 'ring', formationSpread: 2, formationOrigin: { ahead: 420, side: 0, up: 40 }, releasedBy: 'wyrm:stirs', echo: true }],
-      [[38], roostPour('wyrm:cracks', 5, 1100)],
-      [[39], roostPour('wyrm:plunges', 4, 700)]),
+      [[38], roostPour('wyrm:cracks', 5, 1100)]),
     starThresholds: STAR_SHARES,
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
     environment: { hasTrees: false, hasWater: false },
