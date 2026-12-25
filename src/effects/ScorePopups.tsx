@@ -3,6 +3,7 @@ import { AnimatePresence } from '@/ui/Presence'
 import Animated from '@/ui/Animated'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'
+import { BYSTANDER_HIT_EVENT } from '@/combat/bystanders'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { TRICK_POPUP, boardBox, grown, overlap, popupClimb, trickPopupBox, trickPopupPlace, type Box, type TopBoard } from './hitPopupPlace'
 
@@ -61,9 +62,9 @@ function popupClass(popup: ScorePopup): string {
   return `score-popup score-popup--${kind}`
 }
 
-/** What a popup keeps clear of: the Barker's and the boss's boards, a wave's card and its line (those two hang in a fixed strip that has their top). */
+/** What a popup keeps clear of: the Barker's and the boss's boards, a wave's card and its line (those two hang in a fixed strip that has their top), the don't-shoot hint. */
 const topBoards = (): TopBoard[] =>
-  Array.from(document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss, .wave-banner, .wave-line'), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
+  Array.from(document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss, .hud-bystander-hint, .wave-banner, .wave-line'), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
     ({ offsetWidth, offsetHeight, offsetTop: offsetTop + parentElement!.offsetTop }))
 
 /** What a trick's call keeps clear of (#2513): the Showstopper's how-to line counts before it shows, since the trick may be the kill that earns it. */
@@ -76,7 +77,7 @@ const trickKeepOut = (): Box[] =>
 const placeTrick = (x: number, y: number, boards: TopBoard[]) =>
   trickPopupPlace(x, y, innerWidth, innerHeight, trickKeepOut(), boards.map((board) => boardBox(board, innerWidth)))
 
-/** Moves a trick's call aside from under a card hung over it. */
+/** Moves a trick's call aside from under a card or the don't-shoot hint hung over it. */
 function clearOfBoards(popup: ScorePopup, boards: TopBoard[]): ScorePopup {
   const { screenX, startY, trick } = popup
   if (!trick || !boards.some((b) => overlap(trickPopupBox(screenX, startY), boardBox(b, innerWidth)) > 0)) return popup
@@ -131,11 +132,13 @@ export default function ScorePopups() {
     eventBus.on('score-popup:screen', onPopup)
     eventBus.on('wave:announce', onCard)
     eventBus.on('wave:incoming', onCard)
+    eventBus.on(BYSTANDER_HIT_EVENT, onCard)
     return () => {
       for (const timeoutId of timeouts) clearTimeout(timeoutId)
       eventBus.off('score-popup:screen', onPopup)
       eventBus.off('wave:announce', onCard)
       eventBus.off('wave:incoming', onCard)
+      eventBus.off(BYSTANDER_HIT_EVENT, onCard)
     }
   }, [])
 

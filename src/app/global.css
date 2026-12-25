@@ -772,13 +772,14 @@ canvas {
   .hud-barker { top: calc(max(14px, env(safe-area-inset-top)) + 104px); }
 }
 
-/* Don't-shoot hint (#518), under the wave banner */
+/* Don't-shoot hint (#518), clear of GO!, the wave card and the crosshair (#2627): under the middle of the screen, and
+   narrow enough to pass the Showstopper's hint */
 .hud-bystander-hint {
   position: absolute;
-  top: 36%;
+  top: calc(50% + 72px);
   left: 50%;
   width: max-content;
-  max-width: min(30em, calc(100vw - 32px));
+  max-width: min(320px, calc(100vw - 32px));
   transform: translateX(-50%);
   font-size: clamp(1.1rem, 2.4vw, 1.4rem);
   line-height: 1.15;
@@ -788,6 +789,15 @@ canvas {
   text-shadow: var(--hud-ink-thin);
   pointer-events: none;
   animation: hud-fade-in 0.25s ease-out;
+}
+
+/* A tall phone has room between the card and GO!; under the middle is the Showstopper's hint. */
+@media (max-width: 720px) and (min-height: 721px) and (orientation: portrait) {
+  .hud-bystander-hint { top: max(24% + 80px, max(14px, env(safe-area-inset-top)) + 284px); }
+}
+/* On a short screen the combo meter is up against GO!, so the hint goes under it. */
+@media (max-height: 520px) {
+  .hud-bystander-hint { top: auto; bottom: calc(20px + env(safe-area-inset-bottom)); }
 }
 
 @keyframes hud-snow-splat {
@@ -974,10 +984,14 @@ canvas {
   animation: fair-hook-drop 0.45s ease-out;
 }
 
+/* One line, centred even where "The Temple Guardian is down!" is wider than the bar (#2627). */
 .hud-boss-name {
+  display: flex;
+  justify-content: center;
   margin-bottom: 10px;
   font-family: 'Ultra', serif;
-  font-size: clamp(1.05rem, 2vw, 1.3rem);
+  font-size: clamp(0.95rem, 2vw, 1.3rem);
+  white-space: nowrap;
   line-height: 1.1;
   color: var(--fair-gilt);
   text-shadow:
@@ -1044,6 +1058,7 @@ canvas {
     top: calc(max(12px, env(safe-area-inset-top)) + 96px);
     width: calc(100vw - 48px);
   }
+  .hud-boss-name { font-size: min(1.05rem, 4.8vw); }
 }
 
 @media (prefers-reduced-motion: reduce) {

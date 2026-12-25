@@ -50,7 +50,7 @@ it fails as a stalled render loop only if the frames haven't rendered by 4× `--
 `<id>-enemy.png` (4× close-up of the largest on-screen enemy, time frozen), on level6 `level6-bystander.png` (#518: first in
 its combat, two kills (their real shot left to land or fly out first) and a primed 5-chain, then `shootBystander()` on a live climber: the score must drop by the penalty it returns
 (floored at 0; any level whose `stats().levelBystanders` is above 0 gets this check), the combo reset, no kill or hit counted, `bystandersHit` 1 and the don't-shoot hint shown; the shot holds the red
-"−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log), on level8 with the nightly's `falls` step `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
+"−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log; then, time frozen, at 960x540, 390x844 and 844x390 the hint must clear a wave card, GO!, the crosshair, the meter and a trick call, and there and at 320x568 every boss's "is down!" must stay on one line, clear of its bar and the panels: `hudSigns.mjs`, #2627), on level8 with the nightly's `falls` step `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
 behind the curtain's chord, time frozen: with the sluice gate open the sheet must run; then `shutFalls()` with the car in the gate's window, the level timer
 run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700),
 and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
