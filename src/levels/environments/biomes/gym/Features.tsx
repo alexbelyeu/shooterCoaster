@@ -7,10 +7,8 @@ import CrashPads from './CrashPads'
 import FireAlarm from './FireAlarm'
 import FlameFire from './FlameFire'
 import TheCatch from './TheCatch'
-import { HALL } from './blockout'
 import { chainLight, partyGlsl, withHallGrime, withHoldChalk } from './grimeShader'
 import { buildHall, holdGeometry } from './hallGeometry'
-import { GYM_SCALE } from './scale'
 import { gymShadowCasters } from './shadows'
 import { patchShader } from '../../shared/patchShader'
 import { useDispose } from '../../shared/useDispose'
@@ -37,8 +35,8 @@ export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeatures
       light: patchShader(
         new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(LIGHT_BOOST, LIGHT_BOOST, LIGHT_BOOST), toneMapped: false }),
         'gym-light', { uParty: chainLight.lit },
-        { common: 'varying float vZ;', begin_vertex: `vZ = position.z / ${GYM_SCALE.toFixed(4)} + ${(HALL.d / 2).toFixed(4)};` },
-        { common: `varying float vZ;${partyGlsl}`, color_fragment: 'diffuseColor.rgb *= party(vZ);' },
+        {},
+        { common: partyGlsl, color_fragment: 'diffuseColor.rgb *= party(vec3(1.0));' },
       ),
       glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.3, depthWrite: false }),
       hold: withHoldChalk(new THREE.MeshStandardMaterial({ roughness: 0.75, flatShading: true })),
