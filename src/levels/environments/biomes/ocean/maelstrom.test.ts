@@ -11,7 +11,9 @@ import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleT
 import {
   FUNNEL, SPIRAL, funnelDepth, funnelSlope, inPull, funnelRadius, funnelY, maelstromOpen, maelstromSite, spiralAt, spiralSeconds, type SpiralPoint,
 } from './maelstrom'
-import { oceanLayout, seaObstacles } from './seaPlacement'
+import { HOLE_FADE } from '../../shared/waterSurface'
+import { KELP_HEIGHT } from './seaDimensions'
+import { THROAT, oceanLayout, seaObstacles } from './seaPlacement'
 import { rideHeading } from './whaleBreach'
 
 const level = shippedLevel('level3')
@@ -22,6 +24,10 @@ const table = withTunnels(buildArcTable(curve), level.track.tunnels, getTrackDim
 const speeds = rideModel(level.track, table)
 const site = maelstromSite(table, speeds, spec)
 const profile = rideProfile(table, speeds, 70)
+/** The tallest branch of `createCoralClusterGeometry`. */
+const CORAL_HEIGHT = 16
+/** Where the sea starts to bend toward the eye when the funnel is full. */
+const REACH = FUNNEL.radius * FUNNEL.reach
 const riddenAt = (seconds: number) => riddenBetween(profile, 0, seconds)
 
 describe('the Maelstrom on level 3 (#1378)', () => {
@@ -50,8 +56,8 @@ describe('the Maelstrom on level 3 (#1378)', () => {
       getTerrainMeshSize('ocean'),
     )
     // Its whole wall shows: the eye stays above the lagoon's floor, which would hide the wall below it.
-    expect(funnelY(0, FUNNEL.radius, funnelDepth(1, 0))).toBeGreaterThan(groundFn(site.x, site.z) + 2)
-    expect(funnelY(FUNNEL.radius, FUNNEL.radius, FUNNEL.depth)).toBe(0)
+    expect(funnelY(0, FUNNEL.radius, funnelDepth(1, 0)) - FUNNEL.sink).toBeGreaterThan(groundFn(site.x, site.z) + 2)
+    expect(funnelY(REACH, FUNNEL.radius, FUNNEL.depth)).toBe(0)
     expect(funnelY(FUNNEL.radius / 2, FUNNEL.radius, FUNNEL.depth)).toBeGreaterThan(funnelY(FUNNEL.radius / 4, FUNNEL.radius, FUNNEL.depth))
     expect(funnelDepth(1, 1)).toBe(FUNNEL.filled)
     expect(funnelDepth(0, 0)).toBe(0)
@@ -63,12 +69,12 @@ describe('the Maelstrom on level 3 (#1378)', () => {
     expect(nearest).toBeGreaterThan(60)
   })
 
-  it('rises from the eye to the rim, so its lit side faces the eye (the shader normal leans inward)', () => {
+  it('rises from the eye to the open sea, so its lit side faces the eye (the shader normal leans inward)', () => {
     const R = FUNNEL.radius
     const D = FUNNEL.depth
     let worst = 0
     let falls = 0
-    for (let r = 1; r < R - 1; r += 3) {
+    for (let r = 1; r < REACH - 1; r += 3) {
       const slope = funnelSlope(r, R, D)
       const numeric = (funnelY(r + 0.01, R, D) - funnelY(r - 0.01, R, D)) / 0.02
       worst = Math.max(worst, Math.abs(slope - numeric))
@@ -76,7 +82,31 @@ describe('the Maelstrom on level 3 (#1378)', () => {
     }
     expect(worst).toBeLessThan(1e-3)
     expect(falls).toBe(0)
-    expect(funnelSlope(R, R, D)).toBe(0)
+    expect(funnelSlope(REACH, R, D)).toBe(0)
+  })
+
+  it('has no reef poking up through its throat (#2649)', () => {
+    expect(THROAT).toMatchObject({ x: spec.x, z: spec.z })
+    const groundFn = createTerrainSurface(
+      createHeightFunction('ocean', sampleTrackPath((t) => curve.getPointAt(t))),
+      getTerrainMeshSize('ocean'),
+    )
+    const { coral, kelp } = oceanLayout(groundFn, buildArcTable(curve))
+    let over = -Infinity
+    for (const [props, height] of [[coral, CORAL_HEIGHT], [kelp, KELP_HEIGHT]] as const) {
+      for (const p of props) {
+        const r = Math.hypot(p.x - site.x, p.z - site.z)
+        if (r < REACH) over = Math.max(over, p.y + p.scale * height - (funnelY(r, FUNNEL.radius, FUNNEL.depth) - FUNNEL.sink))
+      }
+    }
+    expect(over).toBeLessThan(0)
+  })
+
+  it('has no rim: the sea is cut where the funnel is still near its level, and is whole again before its edge (#2649)', () => {
+    const hole = FUNNEL.radius * FUNNEL.hole
+    expect(funnelY(hole, FUNNEL.radius, FUNNEL.depth)).toBeGreaterThan(-4)
+    expect(hole * HOLE_FADE).toBeLessThan(REACH)
+    expect(funnelY(hole * HOLE_FADE, FUNNEL.radius, FUNNEL.depth)).toBeGreaterThan(-0.1)
   })
 
   it('keeps every rail clear of its walls: none passes over the funnel', () => {
