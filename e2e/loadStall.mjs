@@ -1,7 +1,7 @@
 /**
  * The `loadStall` step (#2254, nightly): each way a load can stop, forced on a page of its own. A world chunk whose
  * request hangs must bring up the stalled board, and Try again the ride; hanging audio must not hold the ride; a lost
- * WebGL context (loading, then playing) and no WebGL at all must show their boards, and Reload bring the ride back.
+ * WebGL context (loading, as a shader is linked, then playing) and no WebGL at all must show their boards, and Reload bring the ride back.
  */
 import path from 'node:path'
 
@@ -28,6 +28,18 @@ const loseContext = (page) =>
     window.__loseContext.loseContext()
   })
 const restoreContext = (page) => page.evaluate(() => window.__loseContext.restoreContext())
+
+/** An early link of the title's: its program is used in the frame that links it, so the loss lands before the first use. */
+const LOST_LINK = 2
+const loseContextAtLink = (page) =>
+  page.addInitScript((at) => {
+    const { linkProgram } = WebGL2RenderingContext.prototype
+    let links = 0
+    WebGL2RenderingContext.prototype.linkProgram = function (program) {
+      linkProgram.call(this, program)
+      if (++links === at) this.getExtension('WEBGL_lose_context').loseContext()
+    }
+  }, LOST_LINK)
 
 /** Clicks a board's plate that reloads the page, and waits for the new page's hook. */
 async function clickToReload(page, name) {
@@ -80,6 +92,12 @@ export async function loadStallCheck({ open, levelId, seed, out, shotTimeout }) 
     await shots(page, 'graphics-lost')
     await clickToReload(page, 'Reload')
     if (!(await phaseIn(page, ['intro', 'countdown', 'playing'], LOAD_MS))) problems.push('Reload never reached the ride after a context lost while loading')
+  })
+
+  // Lost just as a shader is linked, so three first uses its program on the lost context, whose logs are null (#1203).
+  await visit('e2e=1', loseContextAtLink, async (page) => {
+    if (!(await appears(page, '.loading-plates', 60_000))) return problems.push(`no board for a context lost as shader ${LOST_LINK} was linked`)
+    await page.waitForTimeout(500)
   })
 
   await visit('e2e=1', null, async (page) => {

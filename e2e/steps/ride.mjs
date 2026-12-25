@@ -1,7 +1,7 @@
 /** The ride itself: speed, tunnels, repairs, the roost, a slow or failed level chunk. */
 import path from 'node:path'
 import { getFrames, imageStats, looksBlank, waitFrames, waitVisible } from '../pageChecks.mjs'
-import { OUT, SHOT_TIMEOUT } from '../smokeConfig.mjs'
+import { OUT, RIDE_RATE, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { NOT_LOADED, runReport, startLevelReady } from './level.mjs'
 import { cameraWeightProblems } from './hud.mjs'
 
@@ -285,50 +285,68 @@ async function tunnelShot(page, levelId) {
   return { problems, result: { at, ...state, ...light, image: img, mirror: mirror.result } }
 }
 
+const REPAIR_STEP = 0.25
+/** Level second to stop looking for a bot to shoot: the second drone's street comes at 12 s and it has flown off by here. */
+const REPAIR_FIND_BY = 20
+/** Game seconds a called drone has to start mending; its flight takes at most 1.4 s (`REPAIR_CREW`). */
+const REPAIR_MEND_WITHIN = 5
+
 /**
  * Repair drones (#1613, level 7): runs the level on to the next street with a free repair drone over it and shoots down
  * the bot it answers (`downRepairableBot()`), then holds the level timer. The drone must take the job and mend over the
  * wreck, frozen for `<id>-repair.png` (and `<id>-repair-closeup.png`, 3x on the wreck), then the bot must stand again
- * (`repairs().rebuilt`). Only on a level with a repair crew out (`repairs().crew`).
+ * (`repairs().rebuilt`). Only on a level with a repair crew out (`repairs().crew`), called with game time still frozen
+ * where the ride stopped; it leaves time running.
  */
 export async function repairCheck(page, id) {
   const before = await page.evaluate(() => window.__SC_TEST__.repairs())
   if (!before.crew) return { problems: [], result: null }
-  // The ride is held at the end of the first street, where the car turns away from a wreck before it is mended: let the level
-  // run until the next street's drone is out and shoot the first bot on screen it would answer the frame it can be, holding the timer from there.
-  // The car rides on game time (`rideRate` 1, as at 60 fps) like the drone flies: on the frame's own time a slow runner
-  // (~0.5-1.2 s a frame against game time's 0.25 s cap) carried the car past the wreck before the drone reached it (#1826).
-  await page.evaluate(() => {
+  // The first street is no use: the car turns away from a wreck there before it is mended. The next one is placed ahead of
+  // wherever the car is as its wave comes due, so settled steps at `RIDE_RATE` take it there: on frame time some runs met
+  // it hidden behind the blocks till both drones had flown off (#2602).
+  await page.evaluate(([met, step, rate, findBy, mendWithin]) => {
     const s = window.__SC_TEST__
+    const run = { down: null, downAt: 0, mending: false, done: false, abort: false }
+    s.repairRun = run
     s.holdLevelTime = false
-    s.rideRate = 1
+    s.rideRate = rate
+    window.__SC_STEP_SETTLED__(step, () => {
+      if (run.abort) return false
+      const r = s.repairs()
+      if (!run.down && r.met > met) {
+        s.rideRate = 1
+        run.down = s.downRepairableBot(met)
+        if (run.down) {
+          run.downAt = r.time
+          s.holdLevelTime = true
+          return
+        }
+      }
+      run.mending = run.down !== null && r.mending > 0
+      if (!run.mending && (run.down ? r.time - run.downAt < mendWithin : s.rideLevelTime() < findBy)) return
+      // Frozen on the step the mending is first seen, in that same call: a round trip later the car had ridden on (#1826).
+      s.setTimeScale(0)
+      run.done = true
+      return false
+    })
+    s.setTimeScale(1)
+  }, [before.met, REPAIR_STEP, RIDE_RATE, REPAIR_FIND_BY, REPAIR_MEND_WITHIN])
+  await page.waitForFunction(() => window.__SC_TEST__.repairRun.done, null, { timeout: 90000, polling: 100 }).catch(() => {})
+  const { down, mending } = await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    s.repairRun.abort = true
+    s.holdLevelTime = true
+    return s.repairRun
   })
-  const down = await page
-    .waitForFunction((met) => {
-      const s = window.__SC_TEST__
-      const hit = s.repairs().met > met ? s.downRepairableBot(met) : null
-      if (hit) s.holdLevelTime = true
-      return hit
-    }, before.met, { timeout: 90000, polling: 'raf' })
-    .then((h) => h.jsonValue(), () => null)
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
   if (!down) {
     const now = await page.evaluate(() => {
       const s = window.__SC_TEST__
       s.rideRate = null
+      s.setTimeScale(1)
       return s.repairs()
     })
     return { problems: [`repair drones: no billboard bot in a free drone's reach (${JSON.stringify(now)})`], result: { before, now } }
   }
-  // Frozen on the frame the mending is first seen, in that same call: a round trip later the car had ridden on (#1826).
-  const mending = await page
-    .waitForFunction(() => {
-      const s = window.__SC_TEST__
-      if (s.repairs().mending === 0) return false
-      s.setTimeScale(0)
-      return true
-    }, null, { timeout: 30000, polling: 'raf' })
-    .then(() => true, () => false)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const atShot = await page.evaluate(() => window.__SC_TEST__.repairs())
   await page.screenshot({ path: path.join(OUT, `${id}-repair.png`), timeout: SHOT_TIMEOUT })

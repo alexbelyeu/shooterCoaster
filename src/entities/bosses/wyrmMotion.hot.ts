@@ -7,6 +7,11 @@ import type { Point3 } from './bossProjectile.hot'
 
 /** Its tell's `WaveRelease` event (#2290); `LevelRegistry` (startup JS) names it as a string, pinned by its test. */
 export const COLONY_FLEES = 'wyrm:stirs'
+/**
+ * The roost he breaks through pours out round him (#2563): off his back as its first crystal breaks, and as he plunges for the
+ * Coil. A bat takes 1.2-1.8 s to fly in, so each pour fills the spell after the one it leaves on.
+ */
+export const ROOST_POURS = { cracks: 'wyrm:cracks', plunges: 'wyrm:plunges' } as const
 
 /** The Mine Wyrm (#1337), blind: its head holds `ahead` of the rider, framed by `frameAnchor`, its body arcing back into the rock. */
 export const WYRM = {

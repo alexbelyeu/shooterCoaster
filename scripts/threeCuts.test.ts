@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
-import { UNUSED_SHADER_DEFINES, cutUnusedThree, foldUnusedDefines } from './threeCuts.mjs'
+import { UNUSED_SHADER_DEFINES, cutUnusedThree, foldUnusedDefines, nullSafeInfoLogs } from './threeCuts.mjs'
 import { RE_DIRECT_CALL } from '../src/canvas/darkLightSkip'
 
 const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n')
@@ -153,5 +153,23 @@ describe('three cuts', () => {
   it("throws when three's build has moved", () => {
     expect(() => cutUnusedThree('')).toThrow('no shader chunks')
     expect(() => cutUnusedThree(three.replace('\nclass WebXRManager ', '\nclass XRManager '))).toThrow('WebXRManager')
+  })
+})
+
+describe('nullSafeInfoLogs', () => {
+  const calls = (code: string) => [...code.matchAll(/gl\.get(?:Program|Shader)InfoLog\(.*/g)].map((m) => m[0])
+
+  it('guards every info log three trims', () => {
+    const safe = calls(nullSafeInfoLogs(three))
+    expect(safe).toHaveLength(calls(three).length)
+    for (const call of safe) expect(call).toMatch(/^gl\.get\w+InfoLog\( \w+ \) \|\| ''\)\.trim\(\);$/)
+  })
+  it('reads the null of a lost context as an empty log, and a real one as before', () => {
+    const read = new Function('gl', 'program', nullSafeInfoLogs('return gl.getProgramInfoLog( program ).trim();'))
+    expect(read({ getProgramInfoLog: () => null })).toBe('')
+    expect(read({ getProgramInfoLog: () => ' link failed\n' })).toBe('link failed')
+  })
+  it('fails the build once three no longer has the text', () => {
+    expect(() => nullSafeInfoLogs('const log = gl.getProgramInfoLog( program ) || "";')).toThrow(/no longer trims/)
   })
 })

@@ -1,2 +1,0 @@
-- `src/testing/`: `audio()` also reads the audio clock (`now`) and when the run last went into `playing` (`playingSince`), so the `audio` step works out where a resumed score picked up however late it reads it (#2546).
-- `e2e/`: the `audio` step holds the level timer and names the level's own track; `playLevel` holds the coaster (`rideRate` 0) from the frenzy kills to the combat shot (#2546).
