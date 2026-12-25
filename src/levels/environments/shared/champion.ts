@@ -3,6 +3,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { KillSound } from '@/audio/sfxDesign'
 import type { DeathStyle } from '@/effects/deathStyles'
+import type { NightSight } from './nightSight'
 import { indexAhead, trackView } from '@/entities/spawning/spawnPlacement'
 import { riddenAt } from '@/track/ridePhysics.hot'
 
@@ -49,6 +50,8 @@ export interface Champion {
   pose(body: THREE.Object3D, state: ChampionState): void
   /** False while it takes no hits: a shot glances off. */
   open?(age: number): boolean
+  /** Its fall also takes the `targets` enemies nearest it on screen, within `reach` half screen heights. */
+  blast?: NightSight['blast']
   sound: KillSound
   burst: DeathStyle
 }

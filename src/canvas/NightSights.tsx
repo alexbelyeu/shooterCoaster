@@ -20,8 +20,8 @@ import { riddenAt } from '@/track/ridePhysics.hot'
 
 const _centre: ScreenSpot = { x: 0, y: 0, r: 0, depth: 0 }
 
-/** The enemies nearest a hit sight on screen take an ordinary hit each, a streak of light from it to each of them. */
-function blast(self: TargetSpec, { from = 0, reach, targets }: NonNullable<NightSight['blast']>, camera: THREE.Camera, k: number) {
+/** The enemies nearest a hit sight, or a fallen champion (#2648), on screen take an ordinary hit each, a streak of light from it to each of them. */
+export function blast(self: TargetSpec, { from = 0, reach, targets }: NonNullable<NightSight['blast']>, camera: THREE.Camera, k: number) {
   if (!screenSpot(self, camera, _centre)) return
   _centre.depth = NaN // however near or far they are: a gun's rule, not a sight's
   const left = [...getCollisionTargets()]

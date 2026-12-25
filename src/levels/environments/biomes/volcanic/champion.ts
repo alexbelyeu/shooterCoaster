@@ -88,6 +88,7 @@ export const champion: Champion = {
     body.position.set(end >= 0 ? 420 * leaving : 0, (end < 0 ? -260 * leaving : 0) + 5 * Math.abs(Math.sin(11 * age)) - 9 * down - 330 * fall * fall, 0)
     body.rotation.set(0.9 * fall, 0, 0.0028 * tip + 0.05 * jolt * Math.sin(40 * age) + 1.6 * fall)
   },
+  blast: { reach: 2, targets: 4 },
   sound: 'crunch',
   burst: nightBurst([GOLD, LAVA, ROCK], 'crunch', { gravity: 60, size: 6 }),
 }

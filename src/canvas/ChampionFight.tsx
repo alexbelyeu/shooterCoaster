@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { placeSound, sfx } from '@/audio/sfx'
 import { emitBonus } from '@/combat/bonusScore'
@@ -13,6 +13,7 @@ import { CHAMPION } from '@/levels/scoring'
 import { levelTime, useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
+import { blast } from './NightSights'
 
 interface ChampionFightProps {
   champion: Champion
@@ -28,6 +29,7 @@ export default function ChampionFight(props: ChampionFightProps) {
 
 function Fight({ champion, track, speeds, trackScale }: ChampionFightProps) {
   const ground = useContext(TerrainContext)
+  const camera = useThree((s) => s.camera)
   const anchor = useRef<THREE.Group>(null)
   const body = useRef<THREE.Group>(null)
   const material = useMemo(() => ({ unlit: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }) }), [])
@@ -55,6 +57,7 @@ function Fight({ champion, track, speeds, trackScale }: ChampionFightProps) {
               sfx().kill(1, champion.sound, placeSound(at))
               emitBonus(at, { points: CHAMPION.score, label: champion.label }, { big: true })
               getExplosionPool()?.explode(at, champion.burst)
+              if (champion.blast) blast(prop, champion.blast, camera, 1)
             }
             return true
           },
@@ -62,11 +65,11 @@ function Fight({ champion, track, speeds, trackScale }: ChampionFightProps) {
         const shield: TargetSpec = { ...base, kind: 'shield', onHit: () => {} }
         return { at, prop, shield, takes: undefined as boolean | undefined, live: null as CollisionTarget | null }
       }),
-    [champion, fight],
+    [champion, fight, camera],
   )
   useEffect(() => () => targets.forEach((t) => unregisterCollisionTarget(t.prop.id)), [targets])
 
-  useFrame(({ camera }) => {
+  useFrame(() => {
     const a = anchor.current
     const b = body.current
     const { state } = fight
