@@ -443,6 +443,17 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
       vibrance: 0.25,
       vignette: 0.24,
     },
+    // The Temple Guardian's waking (#2621, `guardianDusk`): the sun low but out of the finale's frame, where its disc
+    // would outshine his glyphs, and no red, which is level 2's dusk.
+    dusk: {
+      sky: { zenith: 0x2c4238, horizon: 0xc98a2c, sunColor: 0xffb040, sunGlow: 0.5, cloudColor: 0xb8792c },
+      sunDirection: [-0.4, 0.3, -0.85],
+      sunLightColor: 0xffb45a,
+      sunLightIntensity: 1.3,
+      hemiSkyColor: 0xa89468,
+      hemiGroundColor: 0x33452c,
+      hemiIntensity: 1.4,
+    },
   },
   // Sky Harbour (#1172): dawn over a sea of cloud. A low warm sun ahead of the lift, a deep blue-violet zenith down to a
   // peach horizon that is the fog and the far cloud sea (biomes/sky/config.ts CLOUD.far), soft lavender in the shade.
