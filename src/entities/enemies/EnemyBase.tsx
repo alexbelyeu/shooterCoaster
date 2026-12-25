@@ -317,7 +317,6 @@ export default function EnemyBase({
     setAlive(false)
   }, [id, type])
 
-  // Register with CollisionManager
   const deadPos = useRef(new THREE.Vector3(0, -9999, 0)).current
   useEffect(() => {
     if (!entered || waiting) return
@@ -332,7 +331,6 @@ export default function EnemyBase({
     return () => unregisterCollisionTarget(id)
   }, [id, hitRadius, kill, spare, bystander, bonus, entered, waiting])
 
-  // Unregister when dead
   useEffect(() => {
     if (!alive) {
       unregisterCollisionTarget(id)
