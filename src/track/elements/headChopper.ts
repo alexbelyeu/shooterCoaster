@@ -50,14 +50,16 @@ export function headChopper(
   return { rail, eye }
 }
 
-/** The closest the rider's eye comes to `box` between arc fractions `from` and `to`: the near miss, measured. */
-export function eyeClearance(curve: TrackCurve, box: Box, eyeHeight: number, from = 0, to = 1, samples = 2000): number {
+/** The closest the rider's eye comes to any of `boxes` between arc fractions `from` and `to`: the near miss, measured. */
+export function eyeClearance(curve: TrackCurve, boxes: Box | readonly Box[], eyeHeight: number, from = 0, to = 1, samples = 2000): number {
+  const solids = 'min' in boxes ? [boxes] : boxes
   const up = new THREE.Vector3()
   let closest = Infinity
   for (let i = 0; i <= samples; i++) {
     const t = from + ((to - from) * i) / samples
     seatUp(curve, t, up)
-    closest = Math.min(closest, boxDistance(box, _p.copy(curve.getPointAt(t)).addScaledVector(up, eyeHeight)))
+    _p.copy(curve.getPointAt(t)).addScaledVector(up, eyeHeight)
+    for (const box of solids) closest = Math.min(closest, boxDistance(box, _p))
   }
   return closest
 }
