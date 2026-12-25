@@ -25,6 +25,8 @@ of 140, bunching p90 3). #1183 is already on the pacing and challenge numbers; t
   crow Vs up a lift, in toucan colours. The temple is a shape on the horizon.
   *Since #2421 the lift climbs up through a strangler fig, two trunks and three storeys of leaves
   (`stranglerFig.ts`; before and after in `level8-first-climb-before-after.jpg`).*
+  *Since #2562 the waves from the station to the helix are smaller rings, each hung where that second has open air; the
+  trees hid most of the wide ones, and of the "Temple Run!" spiral below.*
 - **14–18 s, the drop and the cut.** "Temple Run!" spirals into the trees: at 14 s nothing is shootable and 12–19 toucans
   are hidden behind the canopy. The snapjaws in the cut (16–18 s) are the level's best idea, a plant that rears at the car,
   but they sink back unscored like every level's slip-away (`SNAPJAW_SINK`, beside `SAND_BURROW`, `SNOW_SINK`,
