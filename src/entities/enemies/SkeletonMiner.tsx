@@ -111,7 +111,7 @@ export default function SkeletonMiner(props: EnemyProps) {
   const armRef = useFleetSeat(MINER_ARM_FLEET)
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} feet={CENTRE} updatePosition={updatePosition} onHit={onHit}>
       <group ref={facing} position-y={-CENTRE}>
         <mesh ref={bodyRef} geometry={MINER_BODY_GEO} material={MINER_MAT} />
         <group ref={skull} position={MINER_NECK}>

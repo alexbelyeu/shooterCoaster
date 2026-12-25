@@ -22,10 +22,6 @@ import {
   KRAKEN_SPLASH_DEATH_STYLE,
   PARK_DUST_DEATH_STYLE,
   AXLE_STEAM_DEATH_STYLE,
-  SNOW_BURST_DEATH_STYLE,
-  ICE_BREAK_OUT_DEATH_STYLE,
-  SNOWBALL_DEATH_STYLE,
-  YETI_PART_DEATH_STYLE,
   GUARDIAN_BREAK_DEATH_STYLE,
   GUARDIAN_DUST_CLOUD_DEATH_STYLE,
   nextAge,
@@ -36,6 +32,7 @@ import {
   styleCounts,
   type DeathStyle,
 } from './deathStyles'
+import { SNOW_BURST_DEATH_STYLE, ICE_BREAK_OUT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, YETI_PART_DEATH_STYLE } from './worldDeathStyles/arctic'
 import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
 import { DUNE_SLIDE_DUST_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { TITAN_PART_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'

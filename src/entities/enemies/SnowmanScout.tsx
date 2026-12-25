@@ -62,7 +62,7 @@ export default function SnowmanScout(props: EnemyProps) {
   useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} feet={18} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[0.9, 0.9, 0.9]}>
         <group ref={bodyRef}>
           <FleetMesh fleet={SNOWMAN_SCOUT_FLEET} flash={ENEMY_HIT_FLASH_MAT} />

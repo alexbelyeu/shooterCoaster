@@ -1,14 +1,16 @@
+import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { hasNightRide } from '@/levels/environments/nightPreset'
 import { WEAPONS, activeWeapon } from '@/combat/weapons/weaponTypes'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { applyHit, createBossState, exposedWeakPoints, hitScore, isDefeated } from '@/entities/bosses/bossModel'
+import { ENEMY_SILHOUETTE, projectedPx, smallShare } from '@/entities/enemies/enemyReadability'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { calledRule, houseRule, medalRun, ruleKey, runBest, useGameStore } from '@/store/useGameStore'
 import { checkSubmission } from '../../api/_lib/rules'
 import { dayLevel } from '../../api/_lib/daily'
 import { dailyLevel } from './daily'
-import { DAILY_RULES, RULES_FROM, dailyMode, dailyRule, ruleAllowed } from './dailyRules'
+import { DAILY_RULES, DARE_RULES, RULES_FROM, dailyMode, dailyRule, ruleAllowed } from './dailyRules'
 import { getAllLevels, getLevelConfig } from './LevelRegistry'
 import { SCORE_VALUES } from './scoring'
 
@@ -37,6 +39,12 @@ describe("the day's house rule (#2417)", () => {
     expect(rules.slice(0, 14).map((r) => r.id)).toEqual([
       'night', 'piercing', 'showstopper', 'rapid', 'piercing', 'night', 'showstopper', 'rapid', 'piercing', 'spread', 'night', 'rapid', 'spread', 'showstopper',
     ])
+  })
+
+  it('is what every day of 2027 had before the dares came (#2566)', () => {
+    const year = days.slice(0, 365).map((_, i) => rules[i].id)
+    expect(days[364]).toBe('2027-12-31')
+    expect(createHash('sha256').update(year.join()).digest('hex').slice(0, 16)).toBe('b0a4ef9cde8f9f15')
   })
 
   it('never comes twice in a row, and every rule gets its share of days', () => {
@@ -133,7 +141,7 @@ describe('a campaign ride under a called house rule (#2516)', () => {
     const { savedScores, savedMedals, leaderboards, savedDaily, dailyStreak, bossRushUnlocked, grandTourUnlocked } = store()
     return structuredClone({ savedScores, savedMedals, leaderboards, savedDaily, dailyStreak, bossRushUnlocked, grandTourUnlocked })
   }
-  const rides = DAILY_RULES.flatMap((rule) => getAllLevels().filter((l) => ruleAllowed(rule, l.id)).map((l) => [rule.id, l.id, rule] as const))
+  const rides = [...DAILY_RULES, ...DARE_RULES].flatMap((rule) => getAllLevels().filter((l) => ruleAllowed(rule, l.id)).map((l) => [rule.id, l.id, rule] as const))
 
   it.each(rides)('%s on %s rides as the daily does, through a restart, and Next drops it', (_, level, rule) => {
     const ridden = () => {
@@ -169,5 +177,30 @@ describe('a campaign ride under a called house rule (#2516)', () => {
     expect(campaign()).toEqual(before)
     store().startRun('level1')
     expect(runBest(store())).toMatchObject({ score: 500 })
+  })
+})
+
+describe('Small Game (#2566)', () => {
+  const { scale, pay } = DARE_RULES.find((r) => r.id === 'smallGame')!.smallGame!
+
+  it('pays double for enemies at 60% of their size', () => {
+    expect([scale, pay]).toEqual([0.6, 2])
+    for (const level of getAllLevels()) for (const { type } of level.enemies) expect(smallShare(type, 1, scale, 100, 1), type).toBe(0.6)
+  })
+
+  it('draws none under 14 px on a phone where it reads at full size, and none over full size', () => {
+    let speck = Infinity
+    let biggest = 0
+    for (const type of new Set(getAllLevels().flatMap((l) => l.enemies.map((w) => w.type))))
+      for (const own of [1, 0.55])
+        for (const fov of [60, 75, 100])
+          for (let distance = 50; distance < 3000; distance += 50) {
+            const share = smallShare(type, own, scale, distance, 1 / Math.tan((fov * Math.PI) / 360))
+            const full = projectedPx(ENEMY_SILHOUETTE[type] * own, distance, 844, fov)
+            biggest = Math.max(biggest, share)
+            speck = Math.min(speck, (full * share) / Math.min(14, full))
+          }
+    expect(biggest).toBe(1)
+    expect(speck).toBeGreaterThanOrEqual(1)
   })
 })
