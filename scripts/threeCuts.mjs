@@ -158,6 +158,17 @@ export function cutUnusedThree(code) {
   return replaceTopLevel(replaceTopLevel(shaders, 'class WebXRManager ', NO_XR), 'function WebGLShadowMap(', NO_SHADOW_MAP)
 }
 
+/**
+ * A lost WebGL context answers null for a shader's or program's log, and three r172 trims it: a program first used
+ * between the loss and the lost-graphics board threw out of the frame (#1203). Three patches this text upstream too; an
+ * upgrade that no longer has it fails the build, and this goes.
+ */
+export function nullSafeInfoLogs(code) {
+  const safe = code.replace(/(gl\.get(?:Program|Shader)InfoLog\( \w+ \))\.trim\(\)/g, "($1 || '').trim()")
+  if (safe === code) throw new Error("nullSafeInfoLogs: three's build no longer trims its info logs")
+  return safe
+}
+
 function replaceTopLevel(code, head, body) {
   const start = code.indexOf(`\n${head}`) + 1
   const end = code.indexOf('\n}\n', start) + 2

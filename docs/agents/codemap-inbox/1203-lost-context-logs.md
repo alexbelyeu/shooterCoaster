@@ -1,0 +1,1 @@
+- `e2e/`, `scripts/`: `threeCuts.mjs` `nullSafeInfoLogs` (run by `minifyGlslPlugin` in `vite.config.ts`) lets three read the null shader and program logs of a lost WebGL context, so a program first used between the loss and the lost-graphics board doesn't throw (#1203; `threeCuts.test.ts`). Goes when three guards them itself: the build then fails.
