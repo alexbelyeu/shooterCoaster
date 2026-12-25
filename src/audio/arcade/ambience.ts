@@ -6,8 +6,10 @@
  * this module holds the kit they draw with and the recipes that bake them.
  */
 import { AMBIENCE_DETAILS, AMBIENCE_LOOP_S, AMBIENCE_XFADE_S, type AmbienceSpec } from '../ambience'
+import { MISS } from '../sfxDesign'
 import { hitDrum, playInstrument, toolbox, type SynthCore } from '../scrim/synth'
 import { note, type CueSet } from './cues'
+import { hiss, strike, tone, type Layer } from './layers'
 import type { Recipe } from './recipes'
 
 const { G, F, O, perc, partial, noise, noiseSrc } = toolbox
@@ -73,8 +75,11 @@ export function pour(S: SynthCore, out: AudioNode, t: number, end: number, o: { 
   src.connect(F(S, 'highpass', 50, 0.7)).connect(f).connect(g).connect(out)
 }
 
-/** What a world's drawing gets from the engine: the synth's helpers, the ambience's own and the cues' `note` (`cues.ts`). */
-export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, noiseSrc, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, pour, note }
+/** What a shot that misses sounds like on the world's ground (#2657). */
+const miss = (...layers: Layer[]): Recipe => ({ id: 'miss', lengthS: () => MISS.lengthS, render: (S, out, t) => strike(layers, S, out, t) })
+
+/** What a world's drawing gets from the engine: the synth's helpers, the ambience's own, the cues' `note` (`cues.ts`), and `miss` with the layers it is built from (`layers.ts`). */
+export const AMBIENCE_KIT = { G, F, O, perc, partial, noise, noiseSrc, hitDrum, playInstrument, rand, drift, band, muffle, pulsed, pour, note, tone, hiss, miss }
 export type AmbienceKit = typeof AMBIENCE_KIT
 export type WorldAmbienceDraw = (kit: AmbienceKit) => WorldAmbience
 

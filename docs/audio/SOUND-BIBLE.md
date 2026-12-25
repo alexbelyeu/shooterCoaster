@@ -339,6 +339,10 @@ These are measured on offline renders, at default settings, with nothing else pl
   six layers of the shapes in `src/audio/arcade/layers.ts` (`thump`, `ring`, `glide`, `puff`, `flecks`) under the world's transient.
   Its ring plays `prize`, the world's pickup run into its results stars. `--sfx-sheet --gun` sets it beside the guns it has
   to differ from; `--mix <level> --gun` holds its trigger over the level's music.
+- A shot that meets the ground sounds like the ground (#2657): turf, sand, sea, snow, crust, mat, wet street, mud, cloud, rock,
+  one short `miss` per world in its `biomes/<world>/sounds.ts`, panned where it lands. It stays at least 6 dB under that world's
+  hit, one plays at most every 90 ms (`MISS`), and it is the first voice a busy mix drops. `--sfx-sheet --miss --level <id>`
+  sets it beside the hit; `--mix <level> --miss` holds the rapid gun on the ground.
 
 ## How we check sound, since no agent can hear
 

@@ -1,24 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ARCADE_SOUNDS, BLAST, KILL_SOUNDS, PRIO, VOICE_BUDGET, blastImpactAt, bossHitRate, hitRate, keyNote, killRate, nextBeat, panGain, pickVoice, placedSend,
+  ARCADE_SOUNDS, BLAST, KILL_SOUNDS, MISS, PRIO, VOICE_BUDGET, blastImpactAt, bossHitRate, hitRate, keyNote, killRate, nextBeat, panGain, pickVoice, placedSend,
   type ArcadeSoundId, type VoiceState,
 } from '../sfxDesign'
 import { FRENZY } from '@/combat/comboTiers'
 import { ENEMY_HIT_FLASH_MS } from '@/combat/hitFeedback'
 import { spatial, SPATIAL } from '../spatial'
 import { RECIPES } from './recipes'
-import { AMBIENCE_KIT } from './ambience'
-import { ambience as arcticAmbience } from '@/levels/environments/biomes/arctic/ambience'
-import { ambience as desertAmbience } from '@/levels/environments/biomes/desert/ambience'
-import { ambience as gymAmbience } from '@/levels/environments/biomes/gym/ambience'
-import { ambience as mineAmbience } from '@/levels/environments/biomes/mine/ambience'
-import { ambience as skyAmbience } from '@/levels/environments/biomes/sky/ambience'
-import { ambience as themeParkAmbience } from '@/levels/environments/biomes/themePark/ambience'
-import { ambience as volcanicAmbience } from '@/levels/environments/biomes/volcanic/ambience'
+import { AMBIENCE_KIT, type WorldAmbienceDraw } from './ambience'
 import { SFX_COLOUR, SFX_COLOUR_PLACEHOLDER, type SfxColour } from '../sfxColour'
 import { foldLoop, normalise, trimTail } from './bake'
 import { DRUM_INSTRUMENTS, MELODIC_INSTRUMENTS } from '../scrim/synth'
 import { BIOME_TYPES, type BiomeType } from '@/types/level'
+
+/** Every world's ambience, drawn in its chunk, with its own sounds on it. */
+const WORLDS = Object.values(import.meta.glob<WorldAmbienceDraw>('../../levels/environments/biomes/*/ambience.ts', { eager: true, import: 'ambience' }))
 
 const voice = (prio: number, startedAt: number, endsAt: number): VoiceState => ({ prio, startedAt, endsAt })
 
@@ -154,8 +150,8 @@ describe('rates', () => {
 
 describe('recipes', () => {
   it('every arcade sound has exactly one recipe (the shared ones or a world\'s own), and every kill timbre a body', () => {
-    const worlds = [arcticAmbience, desertAmbience, gymAmbience, mineAmbience, skyAmbience, themeParkAmbience, volcanicAmbience].flatMap((draw) => draw(AMBIENCE_KIT).sounds ?? [])
-    const ids = [...RECIPES, ...worlds].map((r) => r.id).sort()
+    const worlds = WORLDS.flatMap((draw) => draw(AMBIENCE_KIT).sounds ?? []).filter((r) => r.id !== 'miss')
+    const ids = [...RECIPES, ...worlds].map((r) => r.id).concat('miss').sort()
     expect(ids).toEqual((Object.keys(ARCADE_SOUNDS) as ArcadeSoundId[]).sort())
     for (const sound of KILL_SOUNDS) expect(ids).toContain(`kill.${sound}`)
   })
@@ -234,6 +230,35 @@ describe('world colours (#1445)', () => {
 
   it('leaves the shared bake the same length in every world', () => {
     for (const biome of BIOME_TYPES) expect(bakeS(biome)).toBeCloseTo(bakeS('themePark'), 6)
+  })
+})
+
+describe('a miss (#2657)', () => {
+  /** Each world's `miss` layers as drawn, e.g. `['bandpass', 2700, …]`. */
+  const drawn = () => {
+    const misses: unknown[][] = []
+    const kit = { ...AMBIENCE_KIT, tone: (...a: unknown[]) => a, hiss: (...a: unknown[]) => a, miss: (...a: unknown[]) => void misses.push(a) }
+    for (const draw of WORLDS) draw(kit as unknown as typeof AMBIENCE_KIT)
+    return misses
+  }
+
+  it('every world draws one, and no two lead with the same shape within a tenth of its pitch', () => {
+    expect(drawn()).toHaveLength(BIOME_TYPES.length)
+    const leads = drawn().map(([lead]) => lead as [string, number])
+    for (const [i, [shape, f]] of leads.entries()) {
+      for (const [other, g] of leads.slice(i + 1)) if (shape === other) expect(Math.max(f, g) / Math.min(f, g), `${shape} ${f} and ${g}`).toBeGreaterThan(1.1)
+    }
+  })
+
+  it('is the first voice a full pool drops, and takes only another miss\'s', () => {
+    const busy = Array.from({ length: VOICE_BUDGET }, (_, i) => voice(i === 5 ? PRIO.miss : PRIO.ambient, i, 100))
+    expect(pickVoice(busy, PRIO.ambient, 50)).toBe(5)
+    expect(pickVoice(busy.filter((v) => v.prio !== PRIO.miss), PRIO.miss, 50)).toBe(-1)
+    for (const id of Object.keys(ARCADE_SOUNDS) as ArcadeSoundId[]) if (id !== 'miss') expect(ARCADE_SOUNDS[id].prio, id).toBeGreaterThan(PRIO.miss)
+  })
+
+  it('never has more than two sounding, at its slowest rate', () => {
+    expect(Math.ceil(MISS.lengthS / 0.9 / MISS.gapS)).toBeLessThanOrEqual(2)
   })
 })
 

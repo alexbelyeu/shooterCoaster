@@ -1,7 +1,8 @@
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
+import { sounds } from './sounds'
 
 /** The city's ambience (#1446, SOUND-BIBLE.md "World briefs"): drawn in its world's chunk, from the engine's kit. */
-export const ambience: WorldAmbienceDraw = ({ G, O, noise, playInstrument, rand, drift, band, muffle }) => ({
+export const ambience: WorldAmbienceDraw = ({ G, O, noise, playInstrument, rand, drift, band, muffle, tone, hiss, miss }) => ({
   // Rain and traffic far below; a siren, a horn, tyres hissing past.
   spec: { bedDb: -5, width: 0.8, detailDb: -4, detailEveryS: [5, 10], detailM: [80, 220] },
   bed(S, out, t0, t1) {
@@ -36,4 +37,5 @@ export const ambience: WorldAmbienceDraw = ({ G, O, noise, playInstrument, rand,
       gain.gain.linearRampToValueAtTime(0, t + 1.7)
     },
   ],
+  sounds: sounds({ tone, hiss, miss }),
 })

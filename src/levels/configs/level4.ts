@@ -48,7 +48,7 @@ export const level4: LevelConfig = {
   message: "You've made it! Congrats!",
   nextLevel: 'level5',
   // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
-  // brutes. The shelf break (#1384): at the airtime crest the ice shelf cracks into floes and black water for the rest of the run.
+  // brutes. The shelf break (#1384): at the airtime crest the ice shelf cracks into floes and open water for the rest of the run.
   mechanics: { mammoth: true, shelfBreak: true },
   // The ride kit's (#866, `arcticTrack.ts`).
   ...withWavesAt(paceLevel({

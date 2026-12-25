@@ -8,6 +8,7 @@ import { watchTrickView } from '@/combat/trickView.hot'
 import { splashHits, spreads } from '@/combat/splash.hot'
 import { addShotLink } from './shotLinks.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { placeSound, sfx } from '@/audio/sfx'
 import { missScale, type WorldMiss } from '@/effects/missPuff'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { MISS_REACH, meetsGround, targetAhead } from './groundHit.hot'
@@ -211,6 +212,7 @@ export default function BulletPool({
       if (!bullet.landed && bullet.hitCount === 0 && bullet.travelledPrev < MISS_REACH && meetsGround(bullet.prev, bullet.position, groundFn, level, _landed) && !miss.open?.(_landed.x, _landed.z) && !targetAhead(bullet.prev, bullet.direction, targets, bullet.hitScale, bullet.weapon)) {
         bullet.landed = true
         getExplosionPool()?.puff(_landed, over && groundFn(_landed.x, _landed.z) <= level(_landed.x, _landed.z) ? over.puff : miss.puff, missScale(_landed.distanceTo(camera.position)))
+        sfx().miss(placeSound(_landed))
       }
       if (bullet.landed) continue
 
