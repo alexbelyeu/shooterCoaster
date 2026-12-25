@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -33,7 +33,7 @@ const run = (script: string, env: Record<string, string> = {}) => {
   const r = spawnSync('bash', ['-c', script.replaceAll('quiet ', `bash ${quiet} `)], {
     cwd: dir,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE: dir, QUIET_LOG_DIR: dir, QUIET_CAP: '270', ...env },
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, FAKE: dir, QUIET_LOG_DIR: dir, QUIET_CAP: '270', CLAUDE_CODE_SESSION_ID: '', ...env },
   })
   const limits = join(dir, 'limits')
   return { ...r, limits: existsSync(limits) ? readFileSync(limits, 'utf8').trim().split('\n') : [] }
@@ -61,6 +61,20 @@ describe('quiet.sh turn clock', () => {
 
   it('starts a new clock after a pause', () => {
     expect(run('quiet work 200; work 2; quiet work 200').limits).toEqual(['270', '270'])
+  })
+
+  it('in an agent session, a pause between two runs of one message does not reset the clock (#2679)', () => {
+    const project = join(dir, 'projects', 'p')
+    mkdirSync(project, { recursive: true })
+    const sent = {
+      type: 'assistant',
+      timestamp: new Date(990_000).toISOString(),
+      message: { id: 'm1', content: [{ type: 'tool_use', name: 'Bash', id: 't1' }] },
+    }
+    writeFileSync(join(project, 's1.jsonl'), JSON.stringify(sent))
+    const r = run('quiet work 200; work 2; quiet work 200', { CLAUDE_CONFIG_DIR: dir, CLAUDE_CODE_SESSION_ID: 's1' })
+    expect(r.limits).toEqual(['260', '58'])
+    expect(r.status).toBe(124)
   })
 
   it('QUIET_CAP=0 turns it off', () => {

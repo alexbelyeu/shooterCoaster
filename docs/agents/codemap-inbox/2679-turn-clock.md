@@ -1,0 +1,1 @@
+- `e2e/`, `scripts/`: `scripts/quiet.sh` starts its 270 s turn clock when the agent's message was sent, from its transcript (`turnStart` in `scripts/run-usage.cjs`, `--turn-start`; `quiet.test.ts`, `token-ledger.test.ts`), so a `sleep` between two runs doesn't reset it (#2679).
