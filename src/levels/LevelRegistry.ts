@@ -416,6 +416,7 @@ const LEVELS: LevelConfig[] = [
         // Jelly lines of three, each jelly worth 24 (a line pays what a line of four did, `scoreBand.ts`), and fish lines
         // spread 5 (#2171): at 3 hits a second the rider pops a jelly a second, so lines of five dived unshot and a line's
         // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
+        // The first jelly column comes before the sharks (24 s): an upright phone sees little of a line (#2618).
         // Through the arch and the corkscrew (27-38 s) jellies hang by the rails ahead, the middle of the view whichever way up the car
         // is, and fish close it at 35 s: a jelly left charging then draws the shots the Kraken needs before its eye leaves the view (~52 s).
         // Fish with the first jellies, out in front of the station: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
@@ -423,7 +424,7 @@ const LEVELS: LevelConfig[] = [
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), FISH_SHOAL,
         jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
-        jellyfishLine(3, 8), shoal(3, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, { ...ROLL_JELLIES, weight: 1 }, shoal(4),
+        jellyfishLine(3, 8, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, shoal(3, 1, 2), { ...ROLL_JELLIES, weight: 1 }, shoal(4),
         { ...jellyColumn(-40, 300, 10, 3, 4), weight: 2.7 }, { ...ROLL_JELLIES, weight: 1.3 }, { ...flyingFish(4, 14.5), ...ROLL_FISH },
       ],
       boss: 'kraken',
@@ -481,13 +482,15 @@ const LEVELS: LevelConfig[] = [
         skuaFile(5, 350, 0, 30, 3, 1.4, 'Skuas!'),
         // Wide rings, or they bunch in one aim-assist circle with the file ahead (#2568).
         skuas({ formationSpread: 2.3 }),
-        skuas({ formationSpread: 2.3, weight: 4.4 }),
-        skuas({ count: 3, formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 1.6, weight: 0.1 }),
+        skuas({ formationSpread: 2.3, weight: 3.5 }),
+        // A second before the drop's files: the Rapid gun has shot the rings by the crest (#2618).
+        skuas({ count: 3, formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 1.6, weight: 1 }),
         // In single file down the first drop, and on through the cave's mouth: pitched down the dive, the rider's frame holds nothing farther
         // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
-        skuaFile(8, 300, 0, 20, 1.9, 0.1),
-        // Beside the rails and under them at the foot of it, where the car is still pitched at the floor (13.3-13.9 s, #2568).
-        skuaFile(4, 560, 26, -10, 1.9, 1.8),
+        skuaFile(6, 300, 0, 20, 1.9, 0.05),
+        // Beside the rails and under them where the car is still pitched at the floor (#2568): two at the foot of the drop, four close together over its crest (#2618).
+        skuaFile(2, 560, 26, -10, 1.9, 0.05),
+        skuaFile(4, 380, 26, -10, 0.8, 1.8),
         skuas({ count: 4, formationSpread: 2.3, weight: 1 }),
         // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
         { type: 'snowman', count: 9, breakOut: true, weight: 2.6 },
@@ -854,13 +857,13 @@ const LEVELS: LevelConfig[] = [
     ...withWavesAt(paceLevel({
       waves: [
         { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
-        { type: 'stormPuff', count: 14, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 4 },
-        { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 3 },
+        { type: 'stormPuff', count: 8, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 4 },
         { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 3, merge: true },
-        { type: 'kiteRaider', count: 30, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
+        { type: 'kiteRaider', count: 22, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
         { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
         { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
-        { type: 'kiteRaider', count: 12, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
+        { type: 'kiteRaider', count: 8, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
         { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
         { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 2 },
@@ -869,7 +872,11 @@ const LEVELS: LevelConfig[] = [
         { ...SKY_MANTAS, weight: 12 },
       ],
       boss: 'stormRoc',
-    }), [[44, 48], { ...FORTRESS_PAIR, formationSpread: 3, formationOrigin: { ahead: 1250, side: 0, up: -340, onLook: true }, releasedBy: 'fortress:launch' }],
+    }),
+      // Straight ahead of the rider, for the seconds between waves that ran dry (#2618).
+      [[3, 4], { type: 'stormPuff', count: 3, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
+      [[10, 18, 20, 22], { type: 'kiteRaider', count: 3, formation: 'v', formationSpread: 2, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
+      [[44, 48], { ...FORTRESS_PAIR, formationSpread: 3, formationOrigin: { ahead: 1250, side: 0, up: -340, onLook: true }, releasedBy: 'fortress:launch' }],
       [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: 360, onLook: true }, releasedBy: 'fortress:wing-gem-r' }],
       [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -220, onLook: true }, releasedBy: 'fortress:wing-gem-l' }]),
     // Crosswind (#1398): a gust on the lift, one over the islands out of the cloud deck, one at the airtime hill; none in

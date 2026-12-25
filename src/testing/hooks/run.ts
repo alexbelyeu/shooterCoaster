@@ -19,8 +19,8 @@ declare module '../e2eHook' {
     levels: () => { id: string; name: string; maxScore: number; starThresholds: [number, number, number]; nextLevel: string | null; unlocked: boolean; weather: E2ELevelWeather | null; overgrowth: boolean }[]
     /** Start a level; `seed` pins the run seed (enemy spawns), else `?seed=` or a fresh one; `variant` a Night Ride (#829). */
     startLevel: (id: string, seed?: number, variant?: RideVariant) => void
-    /** Start a Daily Run of a level under a house rule (#2417), whatever the date. The caller brings the rule: a hook importing `dailyRules.ts` would lift it into the startup JS. */
-    startRuled: (id: string, rule: DailyRule) => void
+    /** Start a Daily Run of a level under a house rule (#2417), whatever the date (`dateKey`, today's by default). The caller brings the rule: a hook importing `dailyRules.ts` would lift it into the startup JS. */
+    startRuled: (id: string, rule: DailyRule | undefined, dateKey?: string) => void
     /** Start the Grand Tour on stage `stage` (0-based) with `score` carried in, as a stage's end moves it on (#1299). */
     startTourStage: (stage: number, score: number) => void
     /** The current run's `runVariant`: day, or the level's Night Ride. */
@@ -104,9 +104,9 @@ export default defineHook({
         resetRunTally()
         useGameStore.getState().startRun(id, { seed, variant })
       },
-      startRuled: (id, rule) => {
+      startRuled: (id, rule, dateKey = dailyKey(new Date())) => {
         resetRunTally()
-        useGameStore.getState().startRun(id, { mode: { mode: 'daily', dateKey: dailyKey(new Date()), rule } })
+        useGameStore.getState().startRun(id, { mode: { mode: 'daily', dateKey, rule } })
       },
       startTourStage: (stage, score) => {
         resetRunTally()
@@ -133,7 +133,10 @@ export default defineHook({
       titleAttractIdleMs: null,
       endLevel: () => {
         modelPlayer.autoFire = false
-        useGameStore.getState().setPhase('results')
+        const { runMode, endRun, setPhase } = useGameStore.getState()
+        // A passed gun's turn (#2623) puts its score in the round as it ends.
+        if (runMode.mode === 'pass') endRun(0)
+        else setPhase('results')
       },
       setScore: (score: number) => useGameStore.setState({ score }),
       setTimeScale: (s: number) => setTimeScaleOverride(s === 1 ? null : s),

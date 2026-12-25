@@ -6,6 +6,14 @@ export const LEADERBOARD_SIZE = 10
 export const INITIALS_LENGTH = 3
 export const INITIALS_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 export const DEFAULT_INITIALS = 'AAA'
+/** `letters` with the one at `slot` turned `step` along the alphabet, round its ends. */
+export function cycleLetter(letters: string, slot: number, step: 1 | -1): string {
+  const n = INITIALS_ALPHABET.length
+  const i = INITIALS_ALPHABET.indexOf(letters[slot])
+  const next = INITIALS_ALPHABET[(((i < 0 ? 0 : i) + step) % n + n) % n]
+  return letters.slice(0, slot) + next + letters.slice(slot + 1)
+}
+
 /** Shown for a best score carried over from before the leaderboard existed. */
 export const UNKNOWN_INITIALS = '---'
 

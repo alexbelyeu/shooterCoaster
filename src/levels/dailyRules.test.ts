@@ -9,7 +9,8 @@ import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { calledRule, houseRule, medalRun, ruleKey, runBest, useGameStore } from '@/store/useGameStore'
 import { checkSubmission } from '../../api/_lib/rules'
 import { dayLevel } from '../../api/_lib/daily'
-import { dailyLevel } from './daily'
+import { buildDailyCard } from '@/ui/screens/dailyCard'
+import { dailyLevel, dailySeed } from './daily'
 import { DAILY_RULES, DARE_RULES, RULES_FROM, dailyMode, dailyRule, ruleAllowed } from './dailyRules'
 import { getAllLevels, getLevelConfig } from './LevelRegistry'
 import { SCORE_VALUES } from './scoring'
@@ -133,6 +134,30 @@ describe('dailyMode', () => {
   it('starts the day with its rule', () => {
     expect(dailyMode('2027-01-05')).toEqual({ mode: 'daily', dateKey: '2027-01-05', rule: dailyRule('2027-01-05') })
     expect(dailyMode('2026-12-31')).toMatchObject({ mode: 'daily', rule: undefined })
+  })
+})
+
+describe("January's first ten days (#2618)", () => {
+  it.each([
+    ['2027-01-01', 'Theme Park', 'the whole ride by night', 'night'],
+    ['2027-01-02', 'Desert', 'the Piercing gun all the way', 'day'],
+    ['2027-01-03', 'Ocean', 'a Showstopper every 25 in a row', 'day'],
+    ['2027-01-04', 'Antarctica', 'the Rapid gun all the way', 'day'],
+    ['2027-01-05', 'Inferno', 'the Piercing gun all the way', 'day'],
+    ['2027-01-06', 'Climbing Gym', 'the whole ride by night', 'night'],
+    ['2027-01-07', 'Neon Metropolis', 'a Showstopper every 25 in a row', 'day'],
+    ['2027-01-08', 'Jungle Ruins', 'the Rapid gun all the way', 'day'],
+    ['2027-01-09', 'Sky Harbour', 'the Piercing gun all the way', 'day'],
+    ['2027-01-10', 'Haunted Mine', 'the Spread gun all the way', 'day'],
+  ])('%s: the ticket, the start and the results name %s, %s', (day, name, line, variant) => {
+    const ticket = buildDailyCard(new Date(`${day}T12:00:00Z`), getAllLevels(), {}, { count: 0, lastKey: null })
+    expect(ticket).toMatchObject({ dateKey: day, levelName: name, rule: line })
+    // What the ticket starts; the intro, the countdown and the results all read the run's own rule.
+    store().startRun(dailyLevel(day), { mode: dailyMode(day) })
+    const { runMode, runVariant, runSeed, currentLevel } = store()
+    expect(getLevelConfig(currentLevel!)?.name).toBe(name)
+    expect(houseRule(runMode)?.line).toBe(line)
+    expect({ runVariant, runSeed }).toEqual({ runVariant: variant, runSeed: dailySeed(day) })
   })
 })
 

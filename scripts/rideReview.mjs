@@ -16,7 +16,7 @@
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each with its time, track and counts on a strip under it (a red
  *     one: nothing shootable), the first thing to look at;
  *   - `frames/`: the sheet's frames at full size.
- * Options: --level level6 --rule <id> (a Daily Run under that house rule, #2417: `DAILY_RULES`, or a dare in `DARE_RULES`, in src/levels/dailyRules.ts; the folder ends in the id) --phone (an upright touch phone, 390x844) --night (the level's Night Ride, #2329) --rare (a player who has ridden the level before, so a seed that has its world's rare visitor (levels 1, 4, 6, 7 and 10) shows it, #2561: 1 and 5 do, 1337 doesn't) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
+ * Options: --level level6 --daily 2027-01-04 (that UTC day's Daily Run, #2618: its world, seed, rule and night from the game's own modules; into `daily-<day>/`, or `daily-<day>-phone/`) --rule <id> (a Daily Run under that house rule, #2417: `DAILY_RULES`, or a dare in `DARE_RULES`, in src/levels/dailyRules.ts; the folder ends in the id) --phone (an upright touch phone, 390x844) --night (the level's Night Ride, #2329) --rare (a player who has ridden the level before, so a seed that has its world's rare visitor (levels 1, 4, 6, 7 and 10) shows it, #2561: 1 and 5 do, 1337 doesn't) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
  *   --seed 1337 --quality low --no-fire (nothing shot: every enemy stays) --seconds <cap> --url <preview>
  */
 import { execFileSync } from 'node:child_process'
@@ -27,19 +27,23 @@ import { virtualFrames } from './virtualTime.mjs'
 import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary, trickMetrics, trickSummary } from '../e2e/pacingMetric.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
-import { REVIEW_DEFAULTS, reviewFolder, reviewSize, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
+import { REVIEW_DEFAULTS, reviewFolder, reviewSize, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 import { stillLines, stillMetrics } from './stillPicture.mjs'
 import { thinLines, thinMetrics } from './thinSpells.mjs'
 
-const LEVEL = arg('level', 'level6')
+/** The Daily Run of a UTC day (#2618), its world, seed and rule from the game's own modules, or none. */
+const DAILY = process.argv.includes('--daily') ? await dailyRide(arg('daily')) : null
+const typed = ['level', 'seed', 'rule', 'night', 'rare'].filter((f) => process.argv.includes(`--${f}`))
+if (DAILY && typed.length) throw new Error(`--daily: the day decides --${typed.join(', --')}`)
+const LEVEL = DAILY?.level ?? arg('level', 'level6')
 const SIZE = reviewSize(arg('size'), process.argv.includes('--phone'))
-const VARIANT = reviewVariant(LEVEL, process.argv.includes('--night'))
+const VARIANT = reviewVariant(LEVEL, process.argv.includes('--night') || DAILY?.rule?.variant === 'night')
 /** A Daily Run's house rule (#2417), or none. */
-const RULE = arg('rule') ? await dailyRule(arg('rule')) : null
+const RULE = DAILY ? DAILY.rule : arg('rule') ? await dailyRule(arg('rule')) : null
 const STEP_MS = Number(arg('step', REVIEW_DEFAULTS.stepMs))
 const EVERY_S = Number(arg('every', 2))
-const SEED = Number(arg('seed', REVIEW_DEFAULTS.seed))
+const SEED = DAILY?.seed ?? Number(arg('seed', REVIEW_DEFAULTS.seed))
 const QUALITY = arg('quality', REVIEW_DEFAULTS.quality)
 const FIRE = !process.argv.includes('--no-fire')
 /** Hits a game second (#1746: `--hits 1.5` plays as a weaker player, to see what the combo pays one); the pacing gate's rate by default. */
@@ -55,7 +59,7 @@ const RARE = process.argv.includes('--rare')
 /** Fire each loaded Showstopper (#2353) once this many enemies are in its reach; by default the player never does, so the figures stay the gate's. `--showstopper boss`: at the boss's open weak points instead. */
 const SHOWSTOPPER_AT = process.argv.includes('--showstopper') ? 4 : 0
 const BLAST_BOSS = arg('showstopper') === 'boss'
-const OUT = path.resolve('e2e-results/review', reviewFolder(LEVEL, SIZE, VARIANT) + (RULE ? `-${RULE.id}` : '') + (SHOWSTOPPER_AT ? '-showstopper' : '') + (RARE ? '-rare' : ''))
+const OUT = path.resolve('e2e-results/review', (DAILY ? reviewFolder(`daily-${DAILY.dateKey}`, SIZE) : reviewFolder(LEVEL, SIZE, VARIANT) + (RULE ? `-${RULE.id}` : '')) + (SHOWSTOPPER_AT ? '-showstopper' : '') + (RARE ? '-rare' : ''))
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
@@ -135,7 +139,7 @@ async function run(browser, url) {
   const known = await hook((id) => window.__SC_TEST__.levels().some((l) => l.id === id), LEVEL)
   if (!known) throw new Error(`review: unknown level ${LEVEL}`)
   if (RARE) await hook((level) => window.__SC_TEST__.setSavedScores({ [level]: { level, score: 1, maxScore: 1, stars: 1, timestamp: 1 } }), LEVEL)
-  if (RULE) await hook(([id, rule]) => window.__SC_TEST__.startRuled(id, rule), [LEVEL, RULE])
+  if (DAILY || RULE) await hook(([id, rule, day]) => window.__SC_TEST__.startRuled(id, rule ?? undefined, day), [LEVEL, RULE, DAILY?.dateKey])
   else await hook(([id, variant]) => window.__SC_TEST__.startLevel(id, undefined, variant), [LEVEL, VARIANT])
   // Held at the start while the level's chunk and shaders load (`clip.mjs`), so the run starts with the full timer.
   await hook(() => {
@@ -341,7 +345,7 @@ try {
   // Where a 2×+ chain broke, and the boss's stage then (#2128: its arrival holds the chain; #2170: its fight keeps it).
   const lost = chainLosses(r.samples.filter((s) => s.t !== null))
   const report = {
-    level: LEVEL, build, seed: SEED, size: SIZE, variant: VARIANT, rule: RULE?.id ?? null, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
+    level: LEVEL, daily: DAILY?.dateKey ?? null, build, seed: SEED, size: SIZE, variant: VARIANT, rule: RULE?.id ?? null, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
     pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, bossTail: tail, challenge, hits: r.result.hits, still, thin, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, tricks: trickMetrics(r.result.score, r.result.scoreBy ?? {}, r.result.tricks ?? []), golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
@@ -349,7 +353,7 @@ try {
   }
   fs.writeFileSync(path.join(OUT, 'review.json'), JSON.stringify(report, null, 1))
   const sheetFile = contactSheet(r.sheet)
-  console.log(`review: ${LEVEL}${VARIANT === 'night' ? ' Night Ride' : ''} at ${SIZE}, ${r.samples.length} steps in ${r.renderSeconds} s, ${FIRE ? 'firing' : 'unfired'}`)
+  console.log(`review: ${DAILY ? `Daily Run of ${DAILY.dateKey}, ${RULE?.line ?? 'no house rule'}: ` : ''}${LEVEL}${VARIANT === 'night' ? ' Night Ride' : ''} at ${SIZE}, ${r.samples.length} steps in ${r.renderSeconds} s, ${FIRE ? 'firing' : 'unfired'}`)
   if (SHOWSTOPPER_AT) console.log(`  Showstoppers: ${blasts.join(', ') || 'none fired'}`)
   console.log(`  nothing shootable ${(pacing.noTargetShare * 100).toFixed(0)}% of ${pacing.runSeconds.toFixed(0)} s; gaps ≥ 1 s:`)
   for (const g of pacing.gaps) console.log(`    ${g.start.toFixed(1)} s for ${g.seconds.toFixed(1)} s (track ${g.track.toFixed(3)})`)

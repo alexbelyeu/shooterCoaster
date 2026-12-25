@@ -4,6 +4,7 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { computeStars } from '@/levels/scoring'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
+import { turnName } from '@/levels/passGun'
 import type { RunMode } from '@/types/game'
 import { FairBoard, FairStars } from '@/ui/Fair'
 import { menuFocus } from '@/ui/menuFocus'
@@ -13,11 +14,12 @@ import { bindings, keyLabel, matchesKey, subscribeBindings } from '@/input/bindi
 const fmt = new Intl.NumberFormat('en-US')
 
 /**
- * A Boss Rush or Grand Tour stage's line, as on the HUD less the world's name the card's title already shows (#1299): their
+ * A passed gun's turn (#2623), or a Boss Rush or Grand Tour stage's line, as on the HUD less the world's name the card's title already shows (#1299): their
  * carried score earns no stars. Null on a campaign or daily run.
  */
 function stageLine(runMode: RunMode): string | null {
   if (runMode.mode === 'bossRush') return `Boss ${runMode.stage + 1} of ${rushStages(getAllLevels()).length}`
+  if (runMode.mode === 'pass') return `${turnName(runMode)} has the gun, turn ${runMode.scores.length + 1} of ${runMode.names.length}`
   if (runMode.mode === 'grandTour') return `World ${runMode.stage + 1} of ${tourStages(getAllLevels()).length}`
   return null
 }
@@ -40,6 +42,8 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
   const runMode = useGameStore((s) => s.runMode)
   const pauseKey = useSyncExternalStore(subscribeBindings, bindings).keys.pause
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
+  // One go each: a passed gun's turn is never ridden again for a better score.
+  const menu = runMode.mode === 'pass' ? PAUSE_MENU.filter((b) => b.action !== 'restart') : PAUSE_MENU
   const config = levelId ? getLevelConfig(levelId) : undefined
 
   useEffect(() => {
@@ -66,7 +70,7 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
 
   function onMenuKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     const from = buttons.current.findIndex((b) => b === document.activeElement)
-    const to = menuFocus(Math.max(from, 0), e.key, PAUSE_MENU.length)
+    const to = menuFocus(Math.max(from, 0), e.key, menu.length)
     if (to === null) return
     e.preventDefault()
     buttons.current[to]?.focus()
@@ -110,7 +114,7 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
         </div>
 
         <div className="pause-actions" onKeyDown={onMenuKeyDown}>
-          {PAUSE_MENU.map(({ action, label }, i) => (
+          {menu.map(({ action, label }, i) => (
             <button
               key={action}
               ref={(el) => {

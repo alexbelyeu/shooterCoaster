@@ -56,8 +56,11 @@ export const AERIAL_OFF: AerialFogValues = { sunDir: ZERO, sunTint: ZERO, away: 
 const rgb = (c: THREE.Color): Vec3 => ({ x: c.r, y: c.g, z: c.b })
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 
+/** What a fog tint is worked out from: a biome's atmosphere, or its dusk. */
+type FogLight = Pick<AtmosphereConfig, 'sunDirection' | 'sunLightColor' | 'aerialFog'> & { sky: Pick<AtmosphereConfig['sky'], 'zenith' | 'horizon' | 'sunGlow'> }
+
 /** A biome's aerial fog: its `aerialFog` overrides over defaults from its sky. */
-export function resolveAerialFog(atmosphere: Pick<AtmosphereConfig, 'sky' | 'sunDirection' | 'sunLightColor' | 'aerialFog'>): AerialFogValues {
+export function resolveAerialFog(atmosphere: FogLight): AerialFogValues {
   const { sky, sunDirection, aerialFog } = atmosphere
   const [x, , z] = sunDirection
   const len = Math.hypot(x, z)
@@ -82,11 +85,21 @@ export const AERIAL_UNIFORMS = {
   uAerialAway: { value: away },
 }
 
-/** Writes `values` into the shared uniforms, its strength scaled by `damp` (0–1): every frame, no allocation. */
-export function setAerialFog(values: AerialFogValues, damp = 1): void {
-  Object.assign(sun, values.sunDir).w = values.strength * clamp01(damp)
-  Object.assign(sunTint, values.sunTint)
-  Object.assign(away, values.away)
+function mixInto(out: Vec3, a: Vec3, b: Vec3, k: number): void {
+  out.x = a.x + (b.x - a.x) * k
+  out.y = a.y + (b.y - a.y) * k
+  out.z = a.z + (b.z - a.z) * k
+}
+
+/**
+ * Writes `values`, `k` of the way to `to`, into the shared uniforms, the strength scaled by `damp` (0–1): every frame,
+ * no allocation.
+ */
+export function setAerialFog(values: AerialFogValues, damp = 1, to = values, k = 0): void {
+  mixInto(sun, values.sunDir, to.sunDir, k)
+  sun.w = (values.strength + (to.strength - values.strength) * k) * clamp01(damp)
+  mixInto(sunTint, values.sunTint, to.sunTint, k)
+  mixInto(away, values.away, to.away, k)
 }
 
 /**

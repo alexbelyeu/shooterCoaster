@@ -21,7 +21,7 @@ describe('score sources', () => {
 
   it('leave a level with no enemies, boss or mechanic its own score and the hidden golden target', () => {
     const level1 = getLevelConfig('level1')!
-    const bare: LevelConfig = { ...level1, enemies: [], boss: undefined, goldenBalloons: 0, ride: undefined, barkerCall: undefined, nightDescription: undefined, mechanics: undefined }
+    const bare: LevelConfig = { ...level1, enemies: [], boss: undefined, goldenBalloons: 0, ride: undefined, barkerCall: undefined, nightDescription: undefined, rareSight: undefined, mechanics: undefined }
     const multiplier = COMBO_TIERS[TOP_TIER].multiplier
     expect(scoreLimits(bare)).toEqual({
       maxScore: (bare.maxScore + GOLDEN_TARGET.score) * multiplier,

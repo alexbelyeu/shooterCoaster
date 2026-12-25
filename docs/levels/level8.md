@@ -42,6 +42,9 @@ of 140, bunching p90 3). #1183 is already on the pacing and challenge numbers; t
 - **40–58 s, the Temple Guardian.** It tears out of the ground far ahead and slams and hurls rubble while the slow run
   west closes on it. Since #2507 it does so beside the rails near the straight's end and wades over them twice (section d).
   Every boss's fight: something big ahead with weak points, the ride unchanged. The run ends 2.1 s after the kill.
+  *Since #2621 his waking turns the day to a deep amber dusk over 38–43 s (`guardianDusk` in `jungle/bloom.ts`): he stands
+  dark against it and his open glyphs are the brightest thing in the frame (before and after, desktop and phone, in
+  `level8-guardian-dusk-before-after.jpg`). The Night Ride keeps its night.*
 
 Nothing in the run reacts to the rider but the enemies, and the jungle never does anything a forest in another world
 couldn't.

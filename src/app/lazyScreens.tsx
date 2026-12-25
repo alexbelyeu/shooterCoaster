@@ -71,6 +71,7 @@ export const PauseScreen = lazyScreen(() => loadPlayScreens().then((m) => m.Paus
 export const ResultsScreen = lazyScreen(() => loadPlayScreens().then((m) => m.ResultsScreen))
 export const BossRushResults = lazyScreen(() => loadPlayScreens().then((m) => m.BossRushResults))
 export const GrandTourResults = lazyScreen(() => loadPlayScreens().then((m) => m.GrandTourResults))
+export const PassResults = lazyScreen(() => loadPlayScreens().then((m) => m.PassResults))
 export const GhostCrosshair = lazyScreen(() => loadPlayScreens().then((m) => m.GhostCrosshair))
 export const ScorePopups = lazyScreen(() => loadPlayScreens().then((m) => m.ScorePopups))
 export const WaveAnnouncement = lazyScreen(() => loadPlayScreens().then((m) => m.WaveAnnouncement))
