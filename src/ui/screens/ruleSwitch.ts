@@ -1,10 +1,10 @@
 /** A finished ride's house rule on the level select (#2516), pure. Only the level select imports it: `dailyRules.ts` stays out of the startup JS. */
-import { DAILY_RULES, ruleAllowed, type DailyRule } from '@/levels/dailyRules'
+import { DAILY_RULES, DARE_RULES, ruleAllowed, type DailyRule } from '@/levels/dailyRules'
 import type { NavKey } from './levelSelectModel'
 
-/** The rule after `rule` among those `level` takes, or none after the last: each press of a board's Rule switch. */
+/** The rule after `rule`, the Daily's then the dares, among those `level` takes, or none after the last: each press of a board's Rule switch. */
 export function nextRule(level: string, rule: DailyRule | undefined): DailyRule | undefined {
-  const allowed = DAILY_RULES.filter((r) => ruleAllowed(r, level))
+  const allowed = [...DAILY_RULES, ...DARE_RULES].filter((r) => ruleAllowed(r, level))
   return allowed[rule ? allowed.indexOf(rule) + 1 : 0]
 }
 

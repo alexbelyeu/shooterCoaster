@@ -14,8 +14,9 @@ import type { ShareMethod } from '@/ui/share'
 import { scoreCardRun } from '@/ui/scoreCard'
 import type { LeaderboardEntry } from '@/types/game'
 import { onlineEndpoint, onlineLeaderboard, onlinePlan, runAccuracy, worldRows, type OnlineEntry } from '@/app/onlineLeaderboard'
-import { dareLine, isNewRecord, nextStarLine, runLines, runMoment, runWrites } from './resultsStats'
+import { chainLine, dareLine, isNewRecord, nextStarLine, runLines, runMoment, runWrites } from './resultsStats'
 import { bystanderCount, bystanderNoun, bystanderType } from '@/combat/bystanders'
+import { buildLevelCards, totalStars } from './levelSelectModel'
 import { initialsKey, type InitialsState } from './initialsEntry'
 import ResultsLeaderboard from './ResultsLeaderboard'
 import ResultsMarquee from './ResultsMarquee'
@@ -58,10 +59,11 @@ function snapshotRun() {
     bestCombo: s.bestCombo,
     tricks: s.tricks,
     timeRemaining: s.timeRemaining,
+    chainLostAt: s.chainLostAt,
     bossBeaten: s.bossSeconds !== null,
     previousBest: best?.score ?? 0,
     previousStars: best?.stars ?? 0,
-    starsInAll: getAllLevels().reduce((sum, l) => sum + (s.savedScores[l.id]?.stars ?? 0), 0),
+    starsInAll: totalStars(buildLevelCards(getAllLevels(), s.savedScores, s.isLevelUnlocked, {})).earned,
     seed: s.runSeed,
     date: Date.now(),
   }
@@ -362,11 +364,13 @@ export default function ResultsScreen() {
               </div>
             )}
             <p className="results-next" data-shown={stage >= STAGE.stats}>
-              {called
-                ? 'Your own rule, your own best. Prizes and boards stay put.'
-                : guest
-                  ? 'This ride was on the house. Open the world yourself to keep your stars.'
-                  : nextStarLine(next, (n) => fmt.format(n))}
+              {rule?.oneChain
+                ? chainLine(run.chainLostAt)
+                : called
+                  ? 'Your own rule, your own best. Prizes and boards stay put.'
+                  : guest
+                    ? 'This ride was on the house. Open the world yourself to keep your stars.'
+                    : nextStarLine(next, (n) => fmt.format(n))}
             </p>
             {medals.length > 0 && (
               <ul className="results-medals" data-shown={stage >= STAGE.stats} aria-label="Medals won this run">

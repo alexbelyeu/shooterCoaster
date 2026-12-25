@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { BOSS_RUSH, GRAND_TOUR, useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
-import { comboTime, gameTime } from '@/core/gameClock'
+import { comboTime, gameTime, setLevelSeconds } from '@/core/gameClock'
 import { processHit, registerCollisionTarget, unregisterCollisionTarget } from './CollisionManager'
+import { hitBystander } from './bystanderHit'
 import { FRENZY } from './comboTiers'
 import { COMBO_HOLD, COMBO_LAPSES, breakCombo, resetComboRuntime, tickCombo } from './comboRuntime.hot'
 import { resetSlowMo, setTimeScaleOverride, tickSlowMo } from './slowMo.hot'
@@ -110,6 +111,47 @@ describe('boss fight (#2170)', () => {
     tick(2)
     expect(COMBO_LAPSES.count).toBe(before + 1)
     expect(broken).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('One Chain (#2566)', () => {
+  const chainLostAt = () => store().chainLostAt
+  const ride = () => store().startRun('level1', { mode: { mode: 'campaign', rule: { id: 'oneChain', line: '', oneChain: true } } })
+
+  it('ends at the first ×2 chain that lapses, never at a shorter one', () => {
+    ride()
+    setLevelSeconds(5)
+    kills(3)
+    tick(2)
+    expect(store().combo.count).toBe(0)
+    expect(chainLostAt()).toBeNull()
+    kills(4)
+    setLevelSeconds(23.4)
+    tick(1.8)
+    expect(chainLostAt()).toBe(23.4)
+    setLevelSeconds(24.9)
+    kills(4)
+    breakCombo(true)
+    expect(chainLostAt()).toBe(23.4)
+    store().restartRun('results')
+    expect(chainLostAt()).toBeNull()
+  })
+
+  it('rides on past a hazard, and ends on a shot bystander', () => {
+    ride()
+    kills(5)
+    breakCombo()
+    expect(chainLostAt()).toBeNull()
+    kills(5)
+    hitBystander('b', 'climber', new THREE.Vector3())
+    expect(chainLostAt()).not.toBeNull()
+  })
+
+  it('is no other ride', () => {
+    store().startRun('level1')
+    kills(5)
+    tick(2)
+    expect(chainLostAt()).toBeNull()
   })
 })
 

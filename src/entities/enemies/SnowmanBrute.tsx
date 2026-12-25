@@ -92,7 +92,7 @@ export default function SnowmanBrute(props: EnemyProps) {
   useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} feet={36} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[1.8, 1.8, 1.8]}>
         <group ref={bodyRef}>
           <FleetMesh fleet={SNOWMAN_BRUTE_FLEET} flash={ENEMY_HIT_FLASH_MAT} />

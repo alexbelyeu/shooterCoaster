@@ -110,6 +110,7 @@ export async function audioCheck(page) {
   }
   const busNames = (a) => a.music.buses.map((b) => b.name)
   const track = (a) => a.scrim?.tracks.at(-1) ?? null
+  const levelTrack = (a) => a.scrim?.tracks.findLast((t) => t.id === AUDIO_CHECK.level) ?? null
   const result = {
     title: false, nodes: [], position: [], sfxNodes: [], voices: null, pausedHeld: null, resumeCountdown: 0, ducked: null, layers: null, results: null,
     levelsStray: 0, nights: [], dropped: 0,
@@ -126,7 +127,11 @@ export async function audioCheck(page) {
   result.title = a.scrim?.current === 'title'
   if (!result.title) problems.push('the title score never started')
 
-  await page.evaluate(([lid, seed]) => window.__SC_TEST__.startLevel(lid, seed), [AUDIO_CHECK.level, SEED])
+  // Timer held: a slow machine's run timed out under the checks, which then read the results score (#2546).
+  await page.evaluate(([lid, seed]) => {
+    window.__SC_TEST__.holdLevelTime = true
+    window.__SC_TEST__.startLevel(lid, seed)
+  }, [AUDIO_CHECK.level, SEED])
   a = await until((x) => x.scrim?.current === AUDIO_CHECK.level && !busNames(x).includes('title'))
   const titleOut = a.music.fades.findLast((f) => f.name === 'title' && f.ramp === 'out')
   const levelIn = a.music.fades.findLast((f) => f.name === 'level' && f.ramp === 'in')
@@ -172,9 +177,11 @@ export async function audioCheck(page) {
   // Combo windows run on game time: frozen, a primed chain holds while the layers move.
   const layers = { layered: false, rise: [], paused: null, resumed: null, fall: [] }
   result.layers = layers
-  const intensity = (x) => track(x)?.intensity
+  const intensity = (x) => levelTrack(x)?.intensity
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
-  layers.layered = !!track(await audio())?.layered
+  const beforeLayers = await audio()
+  if (beforeLayers.scrim.current !== AUDIO_CHECK.level) problems.push(`the ${AUDIO_CHECK.level} score is not playing for the layer checks (current "${beforeLayers.scrim.current}")`)
+  layers.layered = !!levelTrack(beforeLayers)?.layered
   if (!layers.layered) problems.push(`the ${AUDIO_CHECK.level} score has no intensity layers`)
   for (const [count, want] of [[8, 2], [15, 3]]) {
     await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), count)
@@ -183,11 +190,12 @@ export async function audioCheck(page) {
   }
 
   await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
-  a = await until((x) => track(x)?.paused)
+  a = await until((x) => levelTrack(x)?.paused)
   layers.paused = intensity(a)
-  const heldAt = track(a)?.position ?? 0
+  const held = !!levelTrack(a)?.paused
+  const heldAt = levelTrack(a)?.position ?? 0
   await page.waitForTimeout(2000)
-  const stillAt = track(await audio())?.position ?? 0
+  const stillAt = levelTrack(await audio())?.position ?? 0
   // Resume's Ready / GO plays while the run is still paused, on the UI voices past the pause gate (#246).
   const uiBefore = (await audio()).sfxVoices?.ui ?? 0
   const resumeClicked = await page
@@ -195,25 +203,36 @@ export async function audioCheck(page) {
     .click({ timeout: 30000 })
     .then(() => true, () => false)
   if (!resumeClicked) problems.push('Resume button not clickable')
-  const resumed = track(await until((x) => track(x) && !track(x).paused))
+  a = await until((x) => levelTrack(x) && !levelTrack(x).paused)
+  const resumed = levelTrack(a)
+  // Where it picked up, not where it is by this reading.
+  const resumedAt = resumed && resumed.position - (a.now - a.playingSince)
   const uiAfter = (await until((x) => (x.sfxVoices?.ui ?? 0) >= uiBefore + 2, 5000)).sfxVoices?.ui ?? 0
   result.resumeCountdown = uiAfter - uiBefore
   if (result.resumeCountdown < 2) problems.push(`the resume Ready / GO played ${result.resumeCountdown} countdown sound(s) (want 2)`)
-  result.pausedHeld = { at: heldAt, after2s: stillAt, resumedAt: resumed?.position ?? null }
-  if (!track(a)?.paused) problems.push('pausing the run did not hold the score')
+  result.pausedHeld = { at: heldAt, after2s: stillAt, resumedAt }
+  if (!held) problems.push('pausing the run did not hold the score')
   else if (stillAt !== heldAt) problems.push(`the score moved while paused (${heldAt.toFixed(2)} -> ${stillAt.toFixed(2)} s)`)
   if (!resumed || resumed.paused) problems.push('resuming the run did not resume the score')
-  else if (resumed.position > heldAt + 2 || resumed.position < heldAt - 0.5)
-    problems.push(`the score did not resume where it stopped (${heldAt.toFixed(2)} -> ${resumed.position.toFixed(2)} s)`)
+  else if (resumedAt > heldAt + 2 || resumedAt < heldAt - 0.5)
+    problems.push(`the score did not resume where it stopped (${heldAt.toFixed(2)} -> ${resumedAt.toFixed(2)} s)`)
   layers.resumed = resumed?.intensity ?? null
   if (layers.paused !== 3 || layers.resumed !== 3) problems.push(`the layers moved across the pause (3 -> ${layers.paused} paused -> ${layers.resumed} resumed)`)
 
-  await page.evaluate(() => window.__SC_TEST__.primeCombo(0))
-  await until((x) => {
-    const i = intensity(x)
-    if (layers.fall.at(-1) !== i) layers.fall.push(i)
-    return i === 0
-  }, 15000)
+  // Read every frame, in the page: a poll from here can miss a step.
+  layers.fall = await page.evaluate((level) => new Promise((resolve) => {
+    const s = window.__SC_TEST__
+    const fall = []
+    const deadline = performance.now() + 15000
+    const read = () => {
+      const i = s.audio().scrim.tracks.findLast((t) => t.id === level)?.intensity
+      if (fall.at(-1) !== i) fall.push(i)
+      if (i === 0 || performance.now() > deadline) resolve(fall)
+      else requestAnimationFrame(read)
+    }
+    s.primeCombo(0)
+    read()
+  }), AUDIO_CHECK.level)
   if (layers.fall.at(-1) !== 0) problems.push(`a lost combo left the score at intensity ${layers.fall.at(-1)}`)
   else if (!layers.fall.some((i) => i === 1 || i === 2)) problems.push(`a lost combo cut the layers instead of winding down (${layers.fall.join(' -> ')})`)
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
