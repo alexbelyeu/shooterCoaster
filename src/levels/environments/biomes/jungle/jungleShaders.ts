@@ -4,6 +4,7 @@ import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { createTerrainMaterial } from '@/levels/environments/shared/terrainMesh'
 import type { AtmosphereConfig } from '../../atmosphere'
 import { FROND_LEAFLETS, FROND_SWEEP } from './foliage'
+import type { ChainLight } from '../../shared/chainLight.hot'
 import { patchShader } from '../../shared/patchShader'
 
 // Jungle Ruins' mist banks lying in the valleys (#870); the waterfall's sheet is `shared/waterfall.ts`.
@@ -188,6 +189,9 @@ export function createBloomMaterial(): { material: THREE.MeshStandardMaterial; g
 // leaf is smaller than a pixel or two (as the lawn's blade grain is, #1738), and fern fronds cut into leaflets
 // (`foliage.ts` `frondLeaf`). For smooth-shaded materials: the tint reads `vNormal`.
 
+/** A long chain opens flowers over the leaves and the ground, one bud in four with each milestone. */
+export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1.2, 2, 3, 4] }
+
 /** Leaf cells a world unit: one about two units across. */
 const LEAF_GRAIN = 0.45
 
@@ -217,7 +221,20 @@ varying vec3 vLeafWorld;
 #ifdef SC_FROND
 varying vec2 vFrond;
 #endif
+uniform float uOpen;
 ${valueNoiseGlsl}
+// The flowers over \`ground\`, \`size\` units apart, on whichever plane the surface faces; gone once a few pixels wide
+vec3 flower(vec3 ground, float size) {
+  vec3 n = abs(cross(dFdx(vLeafWorld), dFdy(vLeafWorld)));
+  vec2 p = (n.y > max(n.x, n.z) ? vLeafWorld.xz : n.x > n.z ? vLeafWorld.zy : vLeafWorld.xy) / size;
+  vec2 cell = floor(p);
+  float h = hash(cell);
+  vec2 d = p - cell - 0.3 - 0.4 * vec2(hash(cell + 7.0), h);
+  float r = length(d) / (0.02 + 0.28 * clamp(uOpen - 4.0 * h, 0.0, 1.0));
+  float petal = smoothstep(1.0, 0.85, r / (0.7 + 0.3 * cos(5.0 * atan(d.y, d.x) + 9.0 * h)));
+  vec3 bloom = mix(vec3(1.0, 0.8, 0.3), mix(vec3(1.0, 0.75, 0.95), vec3(0.6, 0.35, 1.0), fract(h * 9.0)), smoothstep(0.2, 0.3, r));
+  return mix(ground, bloom, petal * min(uOpen, 1.0) * smoothstep(0.3, 0.1, length(fwidth(p))));
+}
 `
 
 // The sun / shade tint is `foliage.ts` `foliageTint` on the view-space normal's share of up.
@@ -229,6 +246,9 @@ const LEAF_FRAGMENT = /* glsl */ `
   float grain = (vnoise(q.xz) + vnoise(q.xy + 17.0) + vnoise(q.zy + 31.0)) / 3.0;
   float fine = clamp(length(fwidth(q)) * 1.5, 0.0, 1.0);
   diffuseColor.rgb *= mix(0.62 + 0.76 * grain, 1.0, fine);
+#ifndef SC_FROND
+  diffuseColor.rgb = flower(diffuseColor.rgb, 9.0);
+#endif
 }
 #ifdef SC_FROND
 {
@@ -250,7 +270,7 @@ const LEAF_FRAGMENT = /* glsl */ `
 export function withLeafShade<T extends THREE.Material>(material: T, frond = false): T {
   const before = material.onBeforeCompile.bind(material)
   if (frond) material.defines = { ...material.defines, SC_FROND: '' }
-  patchShader(material, `${material.customProgramCacheKey()}+sc-leaf`, {}, LEAF_VERTEX_PATCH, {
+  patchShader(material, `${material.customProgramCacheKey()}+sc-leaf`, { uOpen: chainLight.lit }, LEAF_VERTEX_PATCH, {
     common: LEAF_FRAGMENT_PARS,
     color_fragment: LEAF_FRAGMENT,
   })
@@ -282,9 +302,10 @@ const GROUND_SUN = /* glsl */ `
 /** Level 8's terrain (#2355): by day the sun comes through the canopy in patches. */
 export function createGroundMaterial({ lampGlow }: Pick<AtmosphereConfig, 'lampGlow'>): THREE.MeshPhongMaterial {
   const material = createTerrainMaterial()
-  if (lampGlow) {
-    material.color.setScalar(GROUND_NIGHT)
-    return material
-  }
-  return patchShader(material, 'sc-ground', {}, LEAF_VERTEX_PATCH, { common: LEAF_FRAGMENT_PARS, lights_fragment_end: GROUND_SUN })
+  if (lampGlow) material.color.setScalar(GROUND_NIGHT)
+  return patchShader(material, `sc-ground-${!lampGlow}`, { uOpen: chainLight.lit }, LEAF_VERTEX_PATCH, {
+    common: LEAF_FRAGMENT_PARS,
+    color_fragment: 'diffuseColor.rgb = flower(diffuseColor.rgb, 16.0);',
+    lights_fragment_end: lampGlow ? '' : GROUND_SUN,
+  })
 }
