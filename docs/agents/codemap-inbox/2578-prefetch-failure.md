@@ -1,0 +1,2 @@
+- `src/canvas/`: `sharedPrograms.ts` forgets a failed fetch of the next world, so PLAY asks for the chunk again; once PLAY has cancelled it, `LevelSceneBoundary` does (`sharedPrograms.test.ts`, #2578).
+- `e2e/`, `scripts/`: the `programs` step runs in the `level3` shard, not `menus` (#2578).
