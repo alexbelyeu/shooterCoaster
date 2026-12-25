@@ -11,6 +11,7 @@ import { createLavaMaterial } from '../../LavaShader'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createLavaRiverGeometries } from './lavaRivers'
 import { CONE_FLOOD, createFlowMaterial, volcanoBaseY } from './volcanoShared'
+import { archFalls } from './lavaArch'
 import { WAKE, wakeFront } from './wake'
 import { sceneSeconds } from '@/testing/e2eState'
 
@@ -25,7 +26,7 @@ const NIGHT_RIVER_GAIN = 0.4
 const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
 
 /**
- * Volcano, lava rivers and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's
+ * Volcano, lava rivers, the lava arch's falls and the eruption (camera rumble, fog pulse; the ember burst is the `volcanicAsh` particle preset's
  * boost). Level 5's plug, Overflow and lava bombs are its mechanics (`mechanics/`); the plug's blow-out starts the eruption
  * and lights the cone (`CONE_FLOOD`).
  */
@@ -42,7 +43,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
 
   const volcanoY = volcanoBaseY(heightFn)
   const holes = useMemo(() => coneCrossings(track, volcanoY).map((p) => ({ x: p.x, y: p.y + CONE_HOLE.centreUp, z: p.z })), [track, volcanoY])
-  const lavaRiverGeos = useMemo(() => createLavaRiverGeometries(groundFn), [groundFn])
+  const lavaRiverGeos = useMemo(() => [archFalls(), ...createLavaRiverGeometries(groundFn)], [groundFn])
 
   useDispose(lavaRiverMat, lavaFlowMat, lavaRiverGeos)
 
@@ -106,8 +107,9 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
   return (
     <>
       <Volcano position={[VOLCANO_SITE.x, volcanoY, VOLCANO_SITE.z]} lavaMaterial={lavaFlowMat} holes={holes} flood={CONE_FLOOD} />
+      {/* The falls (first) draw after the Overflow's lake behind them, the rivers before the lake over them. */}
       {lavaRiverGeos.map((geo, i) => (
-        <mesh key={i} geometry={geo} material={lavaRiverMat} />
+        <mesh key={i} geometry={geo} material={lavaRiverMat} renderOrder={+!i} />
       ))}
     </>
   )

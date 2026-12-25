@@ -12,7 +12,8 @@
  *   glowing far overhead (the first drop).
  * - **22 s, out of the volcano**: round south-west at its floor and out through a hole in the flank a few metres round
  *   the rider (the near miss).
- * - **26–31 s, the camelbacks**: two airtime hills west across the plain, the targets on the crests.
+ * - **26–31 s, the camelbacks**: two airtime hills west across the plain, the targets on the crests,
+ *   through an arch pouring lava in the valley between them (`lavaArch.ts`, #2569).
  * - **36–39 s, the turntable**: round north, onto a turntable that turns the car to face back south, as the Magma Titan
  *   rises behind it (40 s).
  * - **40–57 s, backwards**: north, slowly, facing the Titan for his whole fight; at **48 s**, as he dives for the surge,

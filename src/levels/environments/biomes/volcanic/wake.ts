@@ -12,7 +12,7 @@ export const WAKE = { value: 0 }
 /** `WAKE` at level second `t`: just ahead of the car as it leaves the tube, up the plain ahead of it, at the hole by 13 s. */
 export const wakeFront = (t: number) => 2000 * (1 - Math.exp(-0.19 * (t - 1))) - 2700
 
-const ROCK = '#0c0a0c'
+export const ROCK = '#0c0a0c'
 
 /** Six leaning spikes, the tallest (55 high at scale 1) in the middle, each lower and further out than the last, and two boulders at their feet. */
 export function shardGroup(): THREE.BufferGeometry {
