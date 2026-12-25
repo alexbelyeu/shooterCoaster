@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { buildArcTable } from './arcLength'
-import { distanceAtT, indexAtT, tAtDistance, tAtLoopDistance } from './arcLength.hot'
+import { distanceAtT, indexAtT, pointAtT, tAtDistance, tAtLoopDistance } from './arcLength.hot'
 import type { TrackCurve } from './curves/TrackCurve'
 
 /** Straight line x = 100·t², so t is very uneven along it. */
@@ -26,6 +26,14 @@ describe('arc table', () => {
   it('wraps distances around the loop seam', () => {
     expect(tAtLoopDistance(table, 125)).toBeCloseTo(tAtDistance(table, 25), 9)
     expect(tAtLoopDistance(table, -19)).toBeCloseTo(tAtDistance(table, 81), 9)
+  })
+
+  it('reads the point at any t, between samples and at both ends', () => {
+    const p = { x: 0, y: 0, z: 0 }
+    for (const [t, before] of [[0, 0], [0.5, 2048], [0.5 + 0.5 / 4096, 2048], [1, 4095]]) {
+      expect(pointAtT(table, t, p)).toBe(before)
+      expect(p.x).toBeCloseTo(100 * t * t, 3)
+    }
   })
 
   it('finds the sample at any t, wrapping the seam', () => {

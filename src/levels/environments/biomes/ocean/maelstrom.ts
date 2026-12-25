@@ -7,6 +7,7 @@
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
+import { clamp01, smoothstep } from '@/utils/ease'
 
 /**
  * A whirlpool that opens in the sea mid-run (Ocean's Maelstrom, #1378): its eye at (`x`, `z`), off the rails, starting to
@@ -58,8 +59,7 @@ export function maelstromSite(table: ArcTable, speeds: RideSpeeds, spec: Maelstr
 
 /** How far open (0 shut, 1 full) at ridden distance `ridden`: eased in, and it stays open to the end of the run. */
 export function maelstromOpen(site: MaelstromSite, ridden: number): number {
-  const u = Math.min(1, Math.max(0, (ridden - site.from) / (site.full - site.from)))
-  return u * u * (3 - 2 * u)
+  return smoothstep((ridden - site.from) / (site.full - site.from))
 }
 
 export function funnelRadius(open: number): number {
@@ -110,7 +110,7 @@ export function spiralSeconds(r0: number): number {
  */
 export function spiralAt(r0: number, angle0: number, t: number, out: SpiralPoint): SpiralPoint {
   const T = spiralSeconds(r0)
-  const s = Math.min(1, Math.max(0, t / T))
+  const s = clamp01(t / T)
   const k = 1 - SPIRAL.fall
   out.s = s
   out.r = r0 * Math.pow(1 - s, SPIRAL.fall)

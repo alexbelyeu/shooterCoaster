@@ -11,7 +11,7 @@ import { TEMPLE_GUARDIAN } from './bossSpecs'
 import { guardianThroat } from './guardianThroat'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
-  HEART_AT, crumbleSink, footfallBetween, guardianShut, heartRadius, nextStance, rearOffset, rearSwapped, riseOffset, slamClock, slamMomentBetween, slamRaise,
+  HEART_AT, bankX, bankZ, crumbleSink, footfallBetween, guardianShut, heartRadius, jawAngle, nextStance, rearOffset, rearSwapped, riseOffset, slamClock, slamMomentBetween, slamRaise,
 } from './guardianMotion.hot'
 
 describe('temple guardian motion', () => {
@@ -74,18 +74,18 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
   const early = heartS - GUARDIAN_DIVE.lateAhead - 1
 
   it('crosses as its chest breaks, comes back nearer as an eye does, then lunges for the rails', () => {
-    expect(nextStance('left', 2, 1, early, heartS)).toBe('left')
-    expect(nextStance('left', 2, 2, early, heartS)).toBe('wade')
-    expect(nextStance('wade', GUARDIAN_WADE.seconds, 2, early, heartS)).toBe('right')
-    expect(nextStance('right', 1, 2, early, heartS)).toBe('right')
-    expect(nextStance('right', 1, 3, early, heartS)).toBe('return')
+    expect(nextStance('first', 2, 1, early, heartS)).toBe('first')
+    expect(nextStance('first', 2, 2, early, heartS)).toBe('wade')
+    expect(nextStance('wade', GUARDIAN_WADE.seconds, 2, early, heartS)).toBe('second')
+    expect(nextStance('second', 1, 2, early, heartS)).toBe('second')
+    expect(nextStance('second', 1, 3, early, heartS)).toBe('return')
     expect(nextStance('return', GUARDIAN_WADE.seconds, 3, early, heartS)).toBe('near')
     expect(nextStance('near', 60, 3, early, heartS)).toBe('near')
-    for (const stance of ['left', 'wade', 'right', 'return', 'near'] as const) expect(nextStance(stance, 0, 4, early, heartS)).toBe('dive')
+    for (const stance of ['first', 'wade', 'second', 'return', 'near'] as const) expect(nextStance(stance, 0, 4, early, heartS)).toBe('dive')
   })
 
   it('crosses for a slow player too, once its slam on that bank is done', () => {
-    for (const [stance, to] of [['left', 'wade'], ['right', 'return']] as const) {
+    for (const [stance, to] of [['first', 'wade'], ['second', 'return']] as const) {
       const hold = GUARDIAN_STANCES[stance].afterS!
       expect(nextStance(stance, hold - 0.01, 0, early, heartS)).toBe(stance)
       expect(nextStance(stance, hold, 0, early, heartS)).toBe(to)
@@ -96,24 +96,53 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
     }
   })
 
-  it('lands each stride once, the last as it arrives', () => {
+  it('keeps its glyphs and jaw open as it sets off from a bank or rears up: only the first stance starts buried', () => {
+    expect(guardianShut(slamClock('first', 0))).toBe(true)
+    for (const stance of ['wade', 'second', 'return', 'near', 'dive', 'rear', 'reared'] as const) {
+      expect(guardianShut(slamClock(stance, 0)), stance).toBe(false)
+      expect(jawAngle(slamClock(stance, 0)), stance).toBeGreaterThan(0.2)
+    }
+  })
+
+  it('lands each stride once, the last as it arrives, and none as it sets off', () => {
+    expect(footfallBetween(-1 / 60, 0)).toBe(false)
     let steps = 0
     for (let t = 0; t < GUARDIAN_WADE.seconds; t += 1 / 60) if (footfallBetween(t, t + 1 / 60)) steps++
     expect(steps).toBe(GUARDIAN_WADE.strides)
   })
 
   it('backs off to its site, sunk out of sight on the way, once the car is too near to lie down before it', () => {
-    for (const stance of ['left', 'right', 'near'] as const) for (const broken of [0, 3, 4]) expect(nextStance(stance, 1, broken, early + 1, heartS)).toBe('rear')
+    for (const stance of ['first', 'second', 'near'] as const) for (const broken of [0, 3, 4]) expect(nextStance(stance, 1, broken, early + 1, heartS)).toBe('rear')
     expect(rearSwapped('rear', 0)).toBe(false)
     expect(rearSwapped('rear', GUARDIAN_DIVE.sinkS)).toBe(true)
     expect(rearOffset('rear', GUARDIAN_DIVE.sinkS)).toBeLessThan(-GUARDIAN_RISE.depth * 0.95)
   })
 
+  it('stands clear of every rail ridden before it backs off, on every bank and screen', () => {
+    for (const [name, bank] of Object.entries(GUARDIAN_BANKS)) {
+      for (const narrow of [false, true]) {
+        const z = bankZ(bank, pose.z, narrow)
+        let nearest = Infinity
+        for (let i = 0; table.s[i] <= early; i++) nearest = Math.min(nearest, Math.hypot(table.x[i] - bank.x, table.z[i] - z))
+        expect(nearest, `${name}, ${narrow ? 'phone' : 'desktop'}`).toBeGreaterThan(200 * GUARDIAN_SCALE)
+      }
+    }
+  })
+
+  it('gives ground to a near car, right up to where it backs off', () => {
+    const carX = curve.getPointAt(tAtDistance(table, early)).x
+    for (const bank of Object.values(GUARDIAN_BANKS)) {
+      expect(bankX(bank, bank.x + GUARDIAN_WADE.keepAway + 1)).toBe(bank.x)
+      expect(bankX(bank, carX)).toBeCloseTo(carX - GUARDIAN_WADE.keepAway)
+      expect(bankX(bank, carX)).toBeLessThan(bank.x)
+    }
+  })
+
   it('changes sides of the rails, on a phone too, its eyes low enough in the view once sunk', () => {
-    const { left, right, near } = GUARDIAN_BANKS
+    const { first, second, near } = GUARDIAN_BANKS
     for (const width of ['side', 'narrow'] as const) {
-      expect(Math.sign(left[width])).toBe(-Math.sign(right[width]))
-      expect(Math.sign(near[width])).toBe(-Math.sign(right[width]))
+      expect(Math.sign(first[width])).toBe(-Math.sign(second[width]))
+      expect(Math.sign(near[width])).toBe(-Math.sign(second[width]))
     }
     // As near as it lets the car come, from the last of the straight it stands on.
     const p = curve.getPointAt(tAtDistance(table, early))

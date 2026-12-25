@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, paintedAt, pose, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, paintedAt, pose, strut, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { darkUnder } from './enemyPaint'
 import { withEmissivePatch, withRim } from './enemyRim'
 import { SCORPION_BODY_COLOR, SCORPION_PINCER_COLOR, SCORPION_LEG_COLOR } from './enemyPalette'
@@ -15,10 +15,6 @@ const SCORPION_HEAD_COLOR = '#24121e'
 const SCORPION_EYE_COLOR = '#ffd166'
 const SCORPION_STINGER_COLOR = '#d01a0a'
 
-/** A tapered limb from `a` (radius `r0`) to `b` (radius `r1`), open-ended: its joints sit inside the next part. */
-const limb = (a: Vec3, b: Vec3, r0: number, r1: number, color: THREE.ColorRepresentation) =>
-  strand(new THREE.Vector3(...a), new THREE.Vector3(...b), r0, color, 4, r1 / r0)
-
 /** Tags a part for the scuttle (`aLeg`): its hip, and its gait (±1, the two sets of four that step in turn; 0 holds still). */
 function legTagged(g: THREE.BufferGeometry, hip: Vec3 = [0, 0, 0], gait = 0): THREE.BufferGeometry {
   const a = new Float32Array(g.attributes.position.count * 4)
@@ -31,8 +27,8 @@ function legTagged(g: THREE.BufferGeometry, hip: Vec3 = [0, 0, 0], gait = 0): TH
 function scorpionPincer(side: number): THREE.BufferGeometry[] {
   const x = (v: number) => side * v
   return [
-    limb([x(1.1), 0.2, 2.9], [x(2.5), 0.4, 3.9], 0.42, 0.34, SCORPION_PINCER_COLOR),
-    limb([x(2.5), 0.4, 3.9], [x(1.9), 0.45, 5.3], 0.36, 0.42, SCORPION_PINCER_COLOR),
+    strut([x(1.1), 0.2, 2.9], [x(2.5), 0.4, 3.9], 0.42, 0.34, SCORPION_PINCER_COLOR),
+    strut([x(2.5), 0.4, 3.9], [x(1.9), 0.45, 5.3], 0.36, 0.42, SCORPION_PINCER_COLOR),
     paintedAt(new THREE.SphereGeometry(0.75, 6, 4), SCORPION_PINCER_COLOR, pose([x(1.85), 0.45, 5.8], [0, x(0.15), 0], [0.85, 0.65, 1.25])),
     ...[-1, 1].map((f) => paintedAt(new THREE.ConeGeometry(0.26, 1.5, 4), SCORPION_LEG_COLOR,
       pose([x(1.85) + f * 0.28, 0.45, 6.9], [Math.PI / 2, -f * 0.22, 0]))),
@@ -50,8 +46,8 @@ function scorpionLeg(side: number, row: number): THREE.BufferGeometry[] {
   const foot: Vec3 = [side * 3.3, -0.65, z + 1.5 * reach]
   const gait = (row % 2 === 0 ? 1 : -1) * side
   return [
-    legTagged(limb(hip, knee, 0.24, 0.2, SCORPION_LEG_COLOR), hip, gait),
-    legTagged(limb(knee, foot, 0.2, 0.1, SCORPION_LEG_COLOR), hip, gait),
+    legTagged(strut(hip, knee, 0.24, 0.2, SCORPION_LEG_COLOR), hip, gait),
+    legTagged(strut(knee, foot, 0.2, 0.1, SCORPION_LEG_COLOR), hip, gait),
   ]
 }
 

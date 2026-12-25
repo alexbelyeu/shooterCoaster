@@ -117,13 +117,13 @@ export const TEMPLE_HEIGHT = TEMPLE.tiers * TEMPLE.tierHeight + 110
 export const GUARDIAN_SITE = { x: -700, z: -50 } as const
 /**
  * Where it fights level 8's straight (#2507), `side` units left of the rails (negative: right) near their end: out of the ground
- * at `left`, across to `right`, then back and nearer (`near`). An upright phone stands it `narrow` off them, its glyphs in the
+ * at `first`, across to `second`, then back and nearer (`near`). An upright phone stands it `narrow` off them, its glyphs in the
  * frame, and starts it from the other side, where no tree hides them. On the ground until its chest breaks, then sunk to `y`, its
  * eyes in the frame (`guardianMotion.test.ts`).
  */
 export const GUARDIAN_BANKS = {
-  left: { x: 250, y: -200, side: 330, narrow: -100 },
-  right: { x: 260, y: -200, side: -250, narrow: 112 },
+  first: { x: 250, y: -200, side: 330, narrow: -100 },
+  second: { x: 260, y: -200, side: -250, narrow: 112 },
   near: { x: 350, y: -280, side: 150, narrow: -110 },
 } as const
 
