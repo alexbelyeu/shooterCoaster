@@ -113,8 +113,7 @@ const fragmentBody = /* glsl */ `
   vec3 shadeTop = mix(uCloudShade, uGoldShade, uGold);
   ${holeBody}
   float h = billows(vCloudPos.xz);
-  // The billow's slope towards the sun: lit where it rises towards it, in shade behind each crest,
-  // the shadows longer once the sun is low behind the Fortress
+  // The billow's slope towards the sun: lit where it rises towards it, in shade behind each crest (longer shadows under the gold sun)
   float towards = billows(vCloudPos.xz + mix(${vec2(sun, 70)}, ${vec2(goldSun, 170)}, uGold));
   float lit = clamp(0.55 + (towards - h) * 7.0, 0.0, 1.0);
   float puff = smoothstep(0.25, 0.7, h);

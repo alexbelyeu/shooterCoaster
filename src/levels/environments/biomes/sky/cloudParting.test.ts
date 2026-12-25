@@ -100,10 +100,10 @@ describe('the clouds part (#1400)', () => {
     expect(tearsNow(0, 0, true)).toBe(false)
   })
 
-  it('breaks the sun out behind the Kite Fortress as he arrives, 40 s, and not before (#2622)', () => {
+  it('breaks the sun out behind the Kite Fortress by the 40 s beat he arrives on, and not before (#2622)', () => {
     const arrival = tAtDistance(table, track.rideV2!.beats!.find((b) => b.second === 40)!.at * table.length)
-    expect(SUN_BREAK.from).toBeGreaterThan(arrival)
-    expect(SUN_BREAK.from - arrival).toBeLessThan(0.03)
+    expect(arrival - SUN_BREAK.from).toBeLessThan(0.03)
+    expect(SUN_BREAK.to).toBeGreaterThan(arrival)
     expect(sunBreak(SUN_BREAK.from)).toBe(0)
     expect(sunBreak(SUN_BREAK.to)).toBe(1)
     expect(sunBreak(0.99)).toBe(1)

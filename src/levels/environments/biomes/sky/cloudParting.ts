@@ -45,7 +45,7 @@ export function holeRadius(times: PartingTimes, t: number): number {
   return PARTING.radius * (1 - (1 - p) ** PARTING.ease)
 }
 
-/** The ride's track parameter as the sun the Kite Fortress hid starts to break out behind him (#2622, he arrives at 40 s), and once it is out. */
+/** The ride's track parameter from the Kite Fortress's arrival to the sun fully out behind him (#2622). */
 export const SUN_BREAK = { from: 0.768, to: 0.8 } as const
 
 /** How far the sun has broken out (`DUSK`) with the car at `t`. */

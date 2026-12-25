@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import { layoutHeroTower } from './cityLayout'
 import { createHighwayMaterial, highwayGeometry } from './highwayGeometry'
 import { HIGHWAY, highwayPylons } from './highwayLayout'
 import { createNeonMaterial } from './cityNeon'
+import { stepDance } from './chainLight'
 import Towers from './Towers'
 import BigScreen from './BigScreen'
 import { useDispose } from '../../shared/useDispose'
@@ -22,6 +24,8 @@ export default function CityFeatures({ groundFn, track }: BiomeFeaturesProps) {
   const highwayMaterial = useMemo(createHighwayMaterial, [])
   // On the mains, unlike the hero tower's
   const neonMaterial = useMemo(createNeonMaterial, [])
+
+  useFrame((_, dt) => stepDance(dt))
 
   useDispose(neonMaterial, highwayMaterial, highway)
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import { LAMP_WARM } from '../../shared/lampGlow'
-import { patchShader } from '../../shared/patchShader'
+import { addLamps } from './chainLight'
 import { HARD, SOFT, toGeometry } from './mesaRock'
 import { BOUNCE } from './sandRipples'
 
@@ -39,5 +39,5 @@ export function buildPyramidStone(blocks: readonly StoneBlock[], courseHeight = 
 /** `lampGlow`: how warm the torches turn the stone, on a Night Ride. */
 export function createPyramidStoneMaterial(lampGlow: number): THREE.MeshPhongMaterial {
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, emissive: LAMP_WARM, emissiveIntensity: 0.08 * lampGlow })
-  return patchShader(material, 'pyramid-stone', {}, {}, { emissivemap_fragment: BOUNCE })
+  return addLamps(material, 'pyramid-stone', 'abs(vFace.x) > 0.5 ? vStone.z : vStone.x', BOUNCE)
 }
