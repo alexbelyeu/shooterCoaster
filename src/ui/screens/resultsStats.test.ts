@@ -42,7 +42,7 @@ const text = (run: RunLineInput) => runLines(run).map((l) => `${l.stat}=${l.text
 describe('a One Chain ride (#2566)', () => {
   it('says how long it lasted', () => {
     expect(chainLine(23.9)).toBe('You lasted 23 seconds before the chain dropped.')
-    expect(chainLine(null)).toContain('never dropped')
+    expect(chainLine(null)).toContain('end of the line')
     expect(text({ ...RUN, chainLostAt: 23.9 })).toHaveLength(text(RUN).length - 1)
   })
 })

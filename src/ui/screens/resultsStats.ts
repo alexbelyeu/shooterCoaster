@@ -95,7 +95,7 @@ export interface RunLine {
 
 /** How long a One Chain ride (#2566) lasted: to the level second `lostAt` its chain went (never under 2: a ×2 chain takes that long to lapse), or null for the whole ride. */
 export function chainLine(lostAt: number | null): string {
-  return lostAt === null ? 'You never dropped the chain. Take a bow.' : `You lasted ${Math.floor(lostAt)} seconds before the chain dropped.`
+  return lostAt === null ? 'You rode it to the end of the line.' : `You lasted ${Math.floor(lostAt)} seconds before the chain dropped.`
 }
 
 /** The run as plain lines in the showman's voice (docs/art/PERSONALITY.md "Voice"): "12 of 86 hit", "Best combo ×3". */
