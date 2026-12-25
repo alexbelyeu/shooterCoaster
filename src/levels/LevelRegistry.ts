@@ -415,7 +415,7 @@ const LEVELS: LevelConfig[] = [
         // Jelly lines of three, each jelly worth 24 (a line pays what a line of four did, `scoreBand.ts`), and fish lines
         // spread 5 (#2171): at 3 hits a second the rider pops a jelly a second, so lines of five dived unshot and a line's
         // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
-        // The bloom's first jelly column comes at 24 s, before the sharks: an upright phone sees the lines' near ends only, and had nothing at 26 s (#2618).
+        // The first jelly column comes before the sharks (24 s): an upright phone sees little of a line (#2618).
         // Through the arch and the corkscrew (27-38 s) jellies hang by the rails ahead, the middle of the view whichever way up the car
         // is, and fish close it at 35 s: a jelly left charging then draws the shots the Kraken needs before its eye leaves the view (~52 s).
         // Fish with the first jellies, out in front of the station: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
@@ -481,13 +481,13 @@ const LEVELS: LevelConfig[] = [
         // Wide rings, or they bunch in one aim-assist circle with the file ahead (#2568).
         skuas({ formationSpread: 2.3 }),
         skuas({ formationSpread: 2.3, weight: 3.5 }),
-        // A second before the drop's files (#2618): the Rapid gun has shot the rings by the crest, and had nothing for 1.3 s.
+        // A second before the drop's files: the Rapid gun has shot the rings by the crest (#2618).
         skuas({ count: 3, formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 1.6, weight: 1 }),
         // In single file down the first drop, and on through the cave's mouth: pitched down the dive, the rider's frame holds nothing farther
         // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
-        skuaFile(8, 300, 0, 20, 1.9, 0.1),
-        // Beside the rails and under them, over the crest where the car is still pitched at the floor (#2568), close together so the
-        // drop's empty stretch stays under a second with the Rapid gun (#2618).
+        skuaFile(6, 300, 0, 20, 1.9, 0.05),
+        // Beside the rails and under them where the car is still pitched at the floor (#2568): two at the foot of the drop, four close together over its crest (#2618).
+        skuaFile(2, 560, 26, -10, 1.9, 0.05),
         skuaFile(4, 380, 26, -10, 0.8, 1.8),
         skuas({ count: 4, formationSpread: 2.3, weight: 1 }),
         // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
@@ -844,7 +844,7 @@ const LEVELS: LevelConfig[] = [
     // ahead of the rider, then the Kite Fortress (#1755) rising out of the cloud sea ahead of the finale's run home. Both
     // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
     // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
-    // at 33 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
+    // at 33 s for the helix down, and 162 are more than a player clears as they come (`challenge`'s base score share).
     // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
     // (the first puff wave introduces the puff alone, before its gust).
     // Kite raiders in the Fortress's fight, a pair at a time: off each wing sail as its lantern breaks (#2460) and out of its
@@ -870,8 +870,7 @@ const LEVELS: LevelConfig[] = [
       ],
       boss: 'stormRoc',
     }),
-      // Six puffs of the first ring after it in threes, and raiders in fours before the islands' spiral, with the V at 18 s and before the
-      // Harbour's ring, straight ahead of the rider: an upright phone's view ran dry there for a second or more (#2618).
+      // Straight ahead of the rider, for the seconds between waves that ran dry (#2618).
       [[3, 4], { type: 'stormPuff', count: 3, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
       [[10, 18, 20], { type: 'kiteRaider', count: 4, formation: 'v', formationSpread: 2, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
       [[44, 48], { ...FORTRESS_PAIR, formationSpread: 3, formationOrigin: { ahead: 1250, side: 0, up: -340, onLook: true }, releasedBy: 'fortress:launch' }],
