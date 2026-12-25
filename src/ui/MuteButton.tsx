@@ -11,6 +11,8 @@ export default function MuteButton() {
     const onKey = (e: KeyboardEvent) => {
       // A key another handler already took (the results' initials entry) is not a mute.
       if (e.defaultPrevented) return
+      // A letter typed into a text box (the pass-the-gun names) is that letter.
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (matchesKey(bindings(), 'mute', e.key)) toggleMute()
     }
     window.addEventListener('keydown', onKey)

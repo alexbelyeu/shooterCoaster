@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
+import { tAtDistance } from '@/track/arcLength.hot'
 import { rideModel } from '@/track/ridePhysics'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { HANG, ROC } from '@/entities/bosses/stormRocMotion.hot'
 import { partingTimes } from '@/levels/environments/shared/partingTimes'
-import { EDGE, EDGE_FRAY, PARTING, holeEdge, holeRadius, tearsNow } from './cloudParting'
+import { ATMOSPHERES } from '@/levels/environments/atmosphere'
+import { NIGHT_ATMOSPHERES } from '@/levels/environments/nightPreset'
+import { DUSK } from '@/levels/environments/shared/dusk'
+import { EDGE, EDGE_FRAY, PARTING, SUN_BREAK, holeEdge, holeRadius, sunBreak, tearsNow } from './cloudParting'
+import { createCloudSeaMaterial } from './cloudSea'
 import { CLOUD_Y } from './config'
 
 describe('the clouds part (#1400)', () => {
@@ -93,5 +98,27 @@ describe('the clouds part (#1400)', () => {
     // Already tearing: once only.
     expect(tearsNow(opening, holeRadius(times, times.tear + 0.002), true)).toBe(false)
     expect(tearsNow(0, 0, true)).toBe(false)
+  })
+
+  it('breaks the sun out behind the Kite Fortress by the 40 s beat he arrives on, and not before (#2622)', () => {
+    const arrival = tAtDistance(table, track.rideV2!.beats!.find((b) => b.second === 40)!.at * table.length)
+    expect(arrival - SUN_BREAK.from).toBeLessThan(0.03)
+    expect(SUN_BREAK.to).toBeGreaterThan(arrival)
+    expect(sunBreak(SUN_BREAK.from)).toBe(0)
+    expect(sunBreak(SUN_BREAK.to)).toBe(1)
+    expect(sunBreak(0.99)).toBe(1)
+  })
+
+  it('turns the cloud sea gold by day and never on a Night Ride (#2622)', () => {
+    const gold = (atmosphere: typeof ATMOSPHERES.sky) => {
+      const material = createCloudSeaMaterial(atmosphere)
+      const shader = { uniforms: {} as Record<string, { value: unknown }>, vertexShader: '', fragmentShader: '' }
+      material.onBeforeCompile(shader as never, null as never)
+      material.dispose()
+      return shader.uniforms.uGold
+    }
+    expect(gold(ATMOSPHERES.sky)).toBe(DUSK)
+    expect(NIGHT_ATMOSPHERES.sky!.dusk).toBeUndefined()
+    expect(gold(NIGHT_ATMOSPHERES.sky!)).toEqual({ value: 0 })
   })
 })

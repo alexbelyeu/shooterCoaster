@@ -133,7 +133,10 @@ export default defineHook({
       titleAttractIdleMs: null,
       endLevel: () => {
         modelPlayer.autoFire = false
-        useGameStore.getState().setPhase('results')
+        const { runMode, endRun, setPhase } = useGameStore.getState()
+        // A passed gun's turn (#2623) puts its score in the round as it ends.
+        if (runMode.mode === 'pass') endRun(0)
+        else setPhase('results')
       },
       setScore: (score: number) => useGameStore.setState({ score }),
       setTimeScale: (s: number) => setTimeScaleOverride(s === 1 ? null : s),

@@ -54,6 +54,14 @@ export function glyphFlare(span: BloomSpan, ridden: number): number {
   return GLYPH_REST + (1 - GLYPH_REST) * (1 - smoothstep((ridden - span.wake) / (span.flareEnd - span.wake)))
 }
 
+/** Level seconds the Guardian's dusk comes in over (#2621): from his tell, through his climb out of the ground. */
+export const GUARDIAN_DUSK = { from: 38, to: 43 } as const
+
+/** How far the light has gone to the jungle's dusk (`DUSK`) at level second `t`. It stays gone after his fall. */
+export function guardianDusk(t: number): number {
+  return smoothstep((t - GUARDIAN_DUSK.from) / (GUARDIAN_DUSK.to - GUARDIAN_DUSK.from))
+}
+
 interface Vec3 {
   x: number
   y: number

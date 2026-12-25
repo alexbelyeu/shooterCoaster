@@ -1,0 +1,2 @@
+- `src/levels/environments/`: level 8's Guardian brings an amber dusk (#2621): `guardianDusk` in `biomes/jungle/bloom.ts` (level time, 38-43 s; `bloom.test.ts`), written into `DUSK` by the jungle's `Features.tsx`, which also tints the mist and fades the god rays; `Bloom.tsx` fades its shafts. The Night Ride has no dusk.
+- `src/entities/bosses/`: the Temple Guardian's open glyphs burn from `GUARDIAN_GLOW.day` to `.dusk` with `DUSK` (`guardianAssets.ts`, `TempleGuardian.tsx`).
