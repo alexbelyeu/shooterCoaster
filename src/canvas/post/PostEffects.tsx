@@ -21,6 +21,9 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 }
 `
 
+/** The Mirror Ride (#2652): every effect reads the frame left for right, so the canvas, its photo and its kill-cam all show it flipped. */
+const MIRROR = 'void mainUv(inout vec2 uv) { uv.x = 1.0 - uv.x; }'
+
 /**
  * Bloom (not on low quality), the heat shimmer, grade + vignette and ACES tone mapping, merged into one EffectPass;
  * the shimmer needs a depth texture, so only a level that asks for it (not on low quality or touch) pays for one.
@@ -28,7 +31,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
  * that wrapper brought ~6 KB gz of passes the game never uses into the startup JS): a half-float target, the scene's
  * RenderPass, then the effects, rendered at frame priority 1 so r3f's own render stops.
  */
-export default function PostEffects({ bloom, grade, heatShimmer }: { bloom: BloomSettings; grade: GradeConfig; heatShimmer: boolean }) {
+export default function PostEffects({ bloom, grade, heatShimmer, mirror }: { bloom: BloomSettings; grade: GradeConfig; heatShimmer: boolean; mirror: boolean }) {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
@@ -72,17 +75,20 @@ export default function PostEffects({ bloom, grade, heatShimmer }: { bloom: Bloo
   useEffect(() => () => bloomEffect?.dispose(), [bloomEffect])
   const toneMapping = useMemo(() => new Effect('ToneMappingEffect', ACES, { blendFunction: BlendFunction.SRC }), [])
   useEffect(() => () => toneMapping.dispose(), [toneMapping])
+  const mirrorEffect = useMemo(() => (mirror ? new Effect('MirrorEffect', MIRROR) : null), [mirror])
+  useEffect(() => () => mirrorEffect?.dispose(), [mirrorEffect])
   useLayoutEffect(() => gradeEffect.setGrade(grade), [gradeEffect, grade])
 
   useLayoutEffect(() => {
-    const effects = [bloomEffect, shimmerEffect, gradeEffect, toneMapping].filter((e): e is Effect => e !== null)
+    // First: the shimmer's bounds are the scene's, so it reads coordinates already flipped.
+    const effects = [mirrorEffect, bloomEffect, shimmerEffect, gradeEffect, toneMapping].filter((e): e is Effect => e !== null)
     const pass = new EffectPass(get().camera, ...effects)
     composer.addPass(pass)
     return () => {
       composer.removePass(pass)
       pass.fullscreenMaterial.dispose()
     }
-  }, [composer, get, bloomEffect, shimmerEffect, gradeEffect, toneMapping])
+  }, [composer, get, mirrorEffect, bloomEffect, shimmerEffect, gradeEffect, toneMapping])
   // A new camera (the title's, the ride's) is handed over, never a new composer: its programs last from the title into the ride (#2558).
   useLayoutEffect(() => composer.setMainCamera(camera), [composer, camera])
 

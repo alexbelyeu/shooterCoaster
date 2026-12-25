@@ -157,7 +157,7 @@ A `bossRush` step (#1011, nightly) first plays the run that opens both modes (#2
 
 A `calledRule` step (#2516, nightly) calls a house rule on a finished ride by a stubbed gamepad, then by mouse and keyboard (`rule-*.png` at 960x540, 844x390 and 390x844): no switch before the
 ending, the rule over the start, results that leave the campaign's save, boards and ghosts as they were, Replay under the rule and Levels without it. The pad must also get from the gun-finish plate to the ending's (#2580).
-A `calledRule` step (#2516, nightly; its last ride is a One Chain that loses its chain, #2566) calls a house rule on a finished ride by a stubbed gamepad, then by mouse and keyboard (`rule-*.png` at 960x540, 844x390 and 390x844): no switch before the
+A `calledRule` step (#2516, nightly; then a One Chain that loses its chain, #2566, and a Mirror Ride on seed 1337 where a click on an off-centre enemy must hit, #2652) calls a house rule on a finished ride by a stubbed gamepad, then by mouse and keyboard (`rule-*.png` at 960x540, 844x390 and 390x844): no switch before the
 ending, the rule over the start, results that leave the campaign's save, boards and ghosts as they were, Replay under the rule and Levels without it.
 A `passGun` step (#2623, nightly) plays a two-player round from the level wall to its board (`pass-*.png` at 390x844, 844x390 and 960x540): one seed for both, the save untouched, Again on a new seed with the order turned round, and nothing left by a reload.
 A `fair` step (#2653, nightly) opens the title on 31 December with `?e2e=1&fair=2026-12-31` (`fair-new-year-*.png` at 960x540 and 390x844, bursts held): the showman's line inside the screen, fireworks in view, PLAY into a run;
@@ -443,7 +443,7 @@ ridden on the PR, that the nightly job runs the full smoke, and that the shards,
 |---|---|---|
 | `daily` | `levels/daily.test.ts` (key, seed, level, streak), `useGameStore.test.ts` "daily runs" (date seed, Replay keeps it, saves apart from the campaign) | the Daily card flow and results badge |
 | `bossRush` | `levels/bossRush.test.ts` (stages, unlock, best time), `useGameStore.test.ts` "boss rush" (stage chain, restart, saves), `ridePhysics.test.ts` (`rideStartingAt`) | the ticket, a stage change, the rush's results |
-| `calledRule` | `dailyRules.test.ts` (every rule on every level it takes, saves), `resultsStats.test.ts` `runWrites`, `ruleSwitch.test.ts` | the Rule switch by pad, mouse and keys, the rule's sign, the results, the save left alone |
+| `calledRule` | `dailyRules.test.ts` (every rule on every level it takes, saves), `resultsStats.test.ts` `runWrites`, `ruleSwitch.test.ts` | the Rule switch by pad, mouse and keys, the rule's sign, the results, the save left alone, a click's aim on the Mirror Ride |
 | `passGun` | `levels/passGun.test.ts` (names and their boxes' arrows, order, standings, ties, what is said), `useGameStore.test.ts` "pass the gun" (one seed, world and look, the save the same) | the way in, the setup board, card and results board at three sizes, by mouse, keyboard and gamepad; Again; a reload mid-round |
 | `fair` | `canvas/fairCalendar.test.ts` (each dressing's first and last minute, the year's turn, time zones, line lengths) | the fireworks over the title, PLAY from it, reduced motion, the player's clock |
 | `dare` | `levels/dare.test.ts` (the link written and read, broken links, a daily's day), `useGameStore.test.ts` "a shared link's dare" (seed, saves, Replay, dropped), `resultsStats.test.ts` `dareLine` | the title, HUD and results by keyboard and mouse, the save left alone |

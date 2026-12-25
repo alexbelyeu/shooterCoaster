@@ -1,6 +1,6 @@
 import { useEffect, useRef, useLayoutEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useGameStore } from '@/store/useGameStore'
+import { runPace, useGameStore } from '@/store/useGameStore'
 import { resetComboRuntime, tickCombo } from '@/combat/comboRuntime.hot'
 import { endSlowMo, resetSlowMo, tickSlowMo } from '@/combat/slowMo.hot'
 import { markStartup } from '@/core/startupMarks'
@@ -73,26 +73,27 @@ export default function GameTimer() {
 
   useFrame((_, delta) => {
     // The rendered `phase` lags a store change by a render, so a pause from a DOM event (tab hide) is read live.
-    const { phase: livePhase, runId: liveRunId, timeScale, shotsFired, setTimeRemaining, endRun } = useGameStore.getState()
+    const { phase: livePhase, runId: liveRunId, timeScale, shotsFired, runMode, setTimeRemaining, endRun } = useGameStore.getState()
     // A Boss Rush's next stage can start playing at once (under the e2e hook): not on this run's time, before its reset.
     if (phase !== 'playing' || livePhase !== 'playing' || liveRunId !== runId) return
     markStartup('firstPlayingFrame')
     if (timeScale === 0) return
     if (running.current) {
       const step = levelTimeStep(delta)
-      if (!levelTimeHeld()) elapsed.current += step
+      if (!levelTimeHeld()) elapsed.current += step * runPace(runMode)
       tickCombo(step)
       tickSlowMo(step)
     } else running.current = true
     setLevelSeconds(elapsed.current)
-    noteE2ELevelTime(elapsed.current)
+    noteE2ELevelTime(elapsed.current, runPace(runMode))
     const call = nextCall.current?.(elapsed.current)
     if (call) eventBus.emit('barker:call', call)
     const aim = getPointerState()
     recordGhost(gameTime(), aim.x / window.innerWidth, aim.y / window.innerHeight, shotsFired)
 
     const remaining = Math.max(0, RUN_SECONDS - elapsed.current)
-    const ceiled = Math.ceil(remaining)
+    // A whole second of level time, which the waves read, or of the rider's own, which the timer shows (`secondsLeft`).
+    const ceiled = Math.ceil(remaining) + Math.ceil(remaining / runPace(runMode))
     if (ceiled !== lastCeiled.current) {
       lastCeiled.current = ceiled
       setTimeRemaining(remaining)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore, type KeyboardEvent } from 'react'
-import { targetsHit, useGameStore } from '@/store/useGameStore'
+import { secondsLeft, targetsHit, useGameStore } from '@/store/useGameStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { computeStars } from '@/levels/scoring'
 import { rushStages } from '@/levels/bossRush'
@@ -79,7 +79,7 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
 
   const stage = stageLine(runMode)
   const stars = computeStars(score, config.maxScore, config.starThresholds)
-  const seconds = Math.max(0, Math.ceil(timeRemaining - 1e-6))
+  const seconds = secondsLeft(timeRemaining, runMode)
 
   return (
     <div className="pause-screen pause-menu fair-stage">

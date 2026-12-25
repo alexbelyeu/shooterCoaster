@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Vector3, type Vector3 as ThreeVector3 } from 'three'
-import { useGameStore } from '@/store/useGameStore'
+import { houseRule, useGameStore } from '@/store/useGameStore'
 import type { GamePhase } from '@/types/game'
 import { placeSound, prepareSfx, setSfxListener, sfx } from '@/audio/sfx'
 import { dropSound } from '@/audio/soundGuard'
@@ -134,12 +134,13 @@ const SFX_EVENTS: [string, (e: unknown) => void][] = [
 export default function LevelAudio() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const variant = useGameStore((s) => s.runVariant)
+  const mirrored = useGameStore((s) => houseRule(s.runMode)?.mirror === true)
   const camera = useThree((s) => s.camera)
 
   useEffect(() => {
-    setSfxListener(camera)
+    setSfxListener(camera, mirrored)
     return () => setSfxListener(null)
-  }, [camera])
+  }, [camera, mirrored])
 
   useEffect(() => {
     const biome = (currentLevel ? getLevelConfig(currentLevel)?.biome : undefined) ?? 'themePark'

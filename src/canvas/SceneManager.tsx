@@ -1,5 +1,5 @@
 import { Component, lazy, startTransition, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { useGameStore } from '@/store/useGameStore'
+import { houseRule, useGameStore } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import TitleScene from './TitleScene'
 import PostEffects, { type BloomSettings } from './post/PostEffects'
@@ -38,6 +38,7 @@ export default function SceneManager() {
   const phase = useGameStore((s) => s.phase)
   const currentLevel = useGameStore((s) => s.currentLevel)
   const variant = useGameStore((s) => s.runVariant)
+  const mirror = useGameStore((s) => houseRule(s.runMode)?.mirror === true)
 
   const wanted = phase === 'title' || phase === 'levelSelect' || !currentLevel ? null : currentLevel
   // A scene swap renders in a transition (#597): React builds the next scene a few milliseconds at a time over
@@ -62,6 +63,7 @@ export default function SceneManager() {
         bloom={level ? LEVEL_BLOOM : TITLE_BLOOM}
         grade={atmosphere ? atmosphere.grade : TITLE_GRADE}
         heatShimmer={atmosphere ? atmosphere.heatShimmer === true : false}
+        mirror={level !== null && mirror}
       />
     </>
   )

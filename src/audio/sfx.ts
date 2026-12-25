@@ -173,11 +173,14 @@ export function prepareSfx(level: string | null, biome: BiomeType, ambience?: Wo
 }
 
 let listener: THREE.Camera | null = null
+let side = 1
 const _local = new THREE.Vector3()
 const _placement: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
 
-export function setSfxListener(camera: THREE.Camera | null): void {
+/** `mirrored`: the rider sees the camera's view left for right (`combat/mirror.ts`), so a sound pans to its other side. */
+export function setSfxListener(camera: THREE.Camera | null, mirrored = false): void {
   listener = camera
+  side = mirrored ? -1 : 1
 }
 
 /** One shared object; null without a listener. */
@@ -186,5 +189,5 @@ export function placeSound(position: THREE.Vector3 | null | undefined): Placemen
   _local.copy(position).applyMatrix4(listener.matrixWorldInverse)
   const persp = listener as THREE.PerspectiveCamera
   const tanHalfV = Math.tan(THREE.MathUtils.degToRad((persp.fov ?? 60) / 2))
-  return spatial(_local.x, _local.z, tanHalfV * (persp.aspect ?? 1), _placement)
+  return spatial(side * _local.x, _local.z, tanHalfV * (persp.aspect ?? 1), _placement)
 }
