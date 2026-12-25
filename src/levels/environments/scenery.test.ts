@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { BASE_VERTICAL_FOV, fovForAspect } from '@/track/cameraFov.hot'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { buildArcTable } from '@/track/arcLength'
+import { tAtDistance } from '@/track/arcLength.hot'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { PROFILE_RATE } from '@/track/ridePhysics.hot'
+import { createSeatPose, seatPose } from '@/track/seatPose.hot'
+import { getTrackDimensions } from '@/track/trackDimensions'
+import { scenery as park } from './biomes/themePark/scenery'
+import { scenery as city } from './biomes/city/scenery'
+import { scenery as sky } from './biomes/sky/scenery'
+
+/** Nearer than this it is past, further than that too small to aim at. */
+const RANGE = [30, 320] as const
+/** The view's middle, clear of the HUD's edges. */
+const FRAMED = { side: 0.85, top: 0.75, bottom: -0.55 }
+const ASPECTS = [960 / 540, 390 / 844]
+const RIDE_SECONDS = 58
+
+describe.each([['level1', park], ['level7', city], ['level9', sky]] as const)('%s scenery (#2688)', (id, { pieces }) => {
+  const { track } = shippedLevel(id)
+  const curve = createTrackCurve(track)
+  const table = buildArcTable(curve)
+  const { trackScale, eyeHeight } = getTrackDimensions(track)
+  const seat = createSeatPose()
+  const views = Array.from(rideProfile(table, rideModel(track, table), RIDE_SECONDS), (d) => {
+    seatPose(curve, table, tAtDistance(table, d % table.length), trackScale, eyeHeight, seat, track.mechanics)
+    return { eye: seat.eye.clone(), clips: ASPECTS.map((aspect) => {
+      const cam = new THREE.PerspectiveCamera(fovForAspect(BASE_VERTICAL_FOV, aspect), aspect, 1, 9000)
+      cam.position.copy(seat.eye)
+      cam.up.copy(seat.up)
+      cam.lookAt(seat.eye.clone().add(seat.look))
+      cam.updateMatrixWorld()
+      return cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse)
+    }) }
+  })
+
+  it('has at least four pieces and three reactions', () => {
+    expect(pieces.length).toBeGreaterThanOrEqual(4)
+    expect(new Set(pieces.map((p) => p.move)).size).toBeGreaterThanOrEqual(3)
+  })
+
+  it.each(pieces.map((p) => [`${p.move} at ${p.at}`, p] as const))('%s comes within easy range for 1.5 s on both screens, clear of the rider', (_, piece) => {
+    const at = new THREE.Vector3(...piece.at)
+    const v = new THREE.Vector3()
+    const seen = views.filter(({ eye, clips }) => {
+      const d = eye.distanceTo(at)
+      return d > RANGE[0] && d < RANGE[1] && clips.every((m) => {
+        v.copy(at).applyMatrix4(m)
+        return Math.abs(v.z) < 1 && Math.abs(v.x) < FRAMED.side && v.y < FRAMED.top && v.y > FRAMED.bottom
+      })
+    })
+    expect(seen.length / PROFILE_RATE).toBeGreaterThanOrEqual(1.5)
+    expect(Math.min(...views.map(({ eye }) => eye.distanceTo(at)))).toBeGreaterThan(piece.r + 8)
+  })
+})
