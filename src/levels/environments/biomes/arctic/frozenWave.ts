@@ -13,6 +13,7 @@ import { mergePainted, painted } from '../../shared/paintedParts'
 /** The lift's rails, and the wave along them. */
 const RAILS_Z = 300
 const railsY = (x: number) => Math.min(330, Math.max(20, 107 + x * 0.68))
+/** Its first ring's x, and its rings, a STEP apart to x 480. */
 const FROM = -180
 const STEP = 20
 const RINGS = 33
@@ -33,6 +34,7 @@ export function frozenWave(groundFn: HeightFunction): THREE.BufferGeometry {
   const icicles: THREE.BufferGeometry[] = []
   for (let r = 0; r <= RINGS; r++) {
     const x = FROM + r * STEP
+    // It swells up to full size at x 40, and down again from 240 to its end.
     const size = smoothstep((x - FROM) / 220) * (1 - smoothstep((x - 240) / 240))
     // It stands up before it leans out, so the lip comes over the rails well above the rider.
     const tall = 1 - (1 - size) ** 3

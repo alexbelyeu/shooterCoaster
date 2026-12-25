@@ -477,9 +477,9 @@ const LEVELS: LevelConfig[] = [
         { ...skuas(undefined, 3), formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 1.6, weight: 0.1 },
         // In single file down the first drop, and on through the cave's mouth: pitched down the dive, the rider's frame holds nothing farther
         // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
-        skuaFile(8, 300, 0, 20, 1.9, 0.9),
+        skuaFile(8, 300, 0, 20, 1.9, 0.1),
         // Beside the rails and under them at the foot of it, where the car is still pitched at the floor (13.3-13.9 s, #2568).
-        skuaFile(4, 560, 70, -10, 1.9, 1),
+        skuaFile(4, 560, 26, -10, 1.9, 1.8),
         { ...skuas(undefined, 4), formationSpread: 2.3, weight: 1 },
         // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
         { type: 'snowman', count: 9, breakOut: true, weight: 2.6 },
