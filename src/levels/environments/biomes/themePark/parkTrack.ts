@@ -5,7 +5,8 @@
  *
  * - **0 s, the station** by the midway's west end: GO launches it east.
  * - **3–12 s, the lift hill**: a chain straight east over the park, the midway and the rides opening up below as it
- *   climbs to the top (~180 units).
+ *   climbs to the top (~180 units): out through the middle of the great carousel's turning canopy (~8 s), then past the
+ *   drop tower as its car falls (#2567, `liftRides.ts`).
  * - **13 s, the first drop**: round onto the east side at the top and down past the big Ferris wheel's rim into the
  *   tunnel under the midway.
  * - **17–25 s, the camelbacks**: two airtime hills west along the park's south side, the balloons on the crests.
