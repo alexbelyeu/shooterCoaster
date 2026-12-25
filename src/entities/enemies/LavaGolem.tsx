@@ -43,8 +43,7 @@ export default function LavaGolem(props: EnemyProps) {
     return { theta: leashedTurnRate(speed, turn), moveSpeed: speed, stepOffset: rng() * Math.PI * 2 }
   })
   const modelRef = useRef<THREE.Group>(null)
-  // EnemyBase's positioned group (`updatePosition`'s mesh): a fed golem's model sits in a scale wrapper at the origin, so
-  // the model's own parent is no place to read where the golem is.
+  /** EnemyBase's positioned group (`updatePosition`'s mesh): where the golem is. */
   const placeRef = useRef<THREE.Object3D | null>(null)
   const rigRef = useRef<THREE.Group>(null)
   const leftLegRef = useRef<THREE.Mesh>(null)
@@ -118,7 +117,7 @@ export default function LavaGolem(props: EnemyProps) {
     [theta, moveSpeed, stepOffset, heightFn, sink, golem],
   )
 
-  useFaceRider(modelRef, { place: placeRef })
+  useFaceRider(modelRef)
 
   const mat = heat > 0 ? LAVA_GOLEM_FED_MATS[heat - 1] : LAVA_GOLEM_MAT
   const look = { material: mat, flash: LAVA_GOLEM_FLARE_MAT }

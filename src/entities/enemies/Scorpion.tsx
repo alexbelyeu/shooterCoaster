@@ -21,6 +21,9 @@ import {
   WAKE_DUST_COLOR, WAKE_FURROW_COLOR, WAKE_FURROW_MOUNDS, WAKE_GEO, WAKE_HOLE_COLOR, WAKE_INSTANCES, WAKE_MAT,
 } from './desertEnemyAssets'
 
+/** Its origin's height over the ground its feet are on. */
+const STAND_HEIGHT = 5
+
 /**
  * Ground-crawling scorpion: dark chitin with amber jointed legs, in two draw
  * calls (merged shell, swaying tail with its glowing stinger). Its eight legs step in two alternating sets in the shell's
@@ -96,6 +99,12 @@ export default function Scorpion(props: EnemyProps) {
         underSand.current = unearths(wake, t)
         const furrow = furrowRef.current
         const scale = wakeScale(camera.position.distanceTo(mesh.position))
+        if (furrow) {
+          // The furrow is the sand's, laid out in world units: full size under a scorpion drawn small and let down (Small Game).
+          const undo = 1 / mesh.scale.x
+          furrow.scale.setScalar(undo)
+          furrow.position.y = STAND_HEIGHT * (undo - 1)
+        }
         if (underSand.current || rise < 1) {
           wakePoint(wake, d, SAND_WAKE.headLift, mesh.position)
           // Rising onto the ground its loop walks (`heightFn`), which the drawn ground only meets at its vertices.
@@ -122,7 +131,7 @@ export default function Scorpion(props: EnemyProps) {
         const along = Math.sin(time * 1.7 + moveAngle) * FLOOR_SHUFFLE
         mesh.position.x = spawnPos.x + Math.cos(floor.heading) * along
         mesh.position.z = spawnPos.z + Math.sin(floor.heading) * along
-        mesh.position.y = floor.y + 5
+        mesh.position.y = floor.y + STAND_HEIGHT
         heading = floor.heading + Math.sin(time * 1.1 + moveAngle) * FLOOR_SWAY
       } else {
         // Turning at `turnRate`: the loop of SCUTTLE_RADIUS it traces passes through the spawn at heading = moveAngle.
@@ -130,7 +139,7 @@ export default function Scorpion(props: EnemyProps) {
         const r = SCUTTLE_RADIUS * Math.sign(turnRate)
         mesh.position.x = spawnPos.x + r * (Math.sin(heading) - Math.sin(moveAngle))
         mesh.position.z = spawnPos.z - r * (Math.cos(heading) - Math.cos(moveAngle))
-        mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 5
+        mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + STAND_HEIGHT
       }
       const sunk = burrow(mesh.position, time)
       if (sunk < 0) return 'escaped'
@@ -162,7 +171,7 @@ export default function Scorpion(props: EnemyProps) {
   }, [floor])
 
   return (
-    <EnemyBase {...props} feet={5} updatePosition={updatePosition} killBonus={killBonus} onHit={onHit}>
+    <EnemyBase {...props} feet={STAND_HEIGHT} updatePosition={updatePosition} killBonus={killBonus} onHit={onHit}>
       <group ref={bodyRef} scale={[8, 8, 8]} rotation={[0, -moveAngle, 0]} visible={!wake}>
         <mesh geometry={SCORPION_GEO} material={SCORPION_SHELL_MAT} />
         <mesh ref={tailRef} position={SCORPION_TAIL_PIVOT} geometry={SCORPION_TAIL_GEO} material={SCORPION_TAIL_MAT} />

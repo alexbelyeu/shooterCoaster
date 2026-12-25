@@ -182,7 +182,7 @@ export default function StormPuff(props: EnemyProps) {
     long.visible = now - th.boltAt < BOLT.showS
     if (long.visible) {
       long.lookAt(th.end)
-      long.scale.set(1, 1, model.parent.position.distanceTo(th.end))
+      long.scale.set(1, 1, model.parent.position.distanceTo(th.end) / model.parent.scale.x)
     }
   })
   const cloudRef = useFleetSeat(PUFF_FLEET)

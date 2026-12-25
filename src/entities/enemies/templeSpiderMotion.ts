@@ -4,6 +4,8 @@ import { createRng } from '@/utils/rng'
 export const CRAWL = {
   /** Belly off the face: a temple step's top comes ~19 through its wall's plane (`jungle/walls.ts`). */
   standoff: 22,
+  /** How far the stone comes through the plane of a temple face or the passage's side; a ruin's face is its plane. */
+  proud: 19,
   margin: 30,
   /** A dash's length (world units), the longest of a few tries. */
   distMin: 50,
