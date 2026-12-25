@@ -8,8 +8,8 @@ import type { ShareMethod } from '@/ui/share'
 
 /** At most 2 properties per event (Vercel Pro), no free text; keep docs/marketing/README.md in sync. */
 export type AnalyticsEvent =
-  /** `from`: the screen that started it, `daily` for any Daily Run, `rule` under a called house rule: no third property fits the cap. */
-  | { name: 'level_start'; props: { level: string; from: RunFrom | 'daily' | 'rule' | 'challenge' } }
+  /** `from`: the screen that started it, `daily` for any Daily Run, `rule` under a called house rule, `pass` for a turn of a passed gun: no third property fits the cap. */
+  | { name: 'level_start'; props: { level: string; from: RunFrom | 'daily' | 'rule' | 'challenge' | 'pass' } }
   | { name: 'level_complete'; props: { level: string; stars: number } }
   /** `progress_pct`: share of the level timer used, floored to tens. */
   | { name: 'level_quit'; props: { level: string; progress_pct: number } }
@@ -65,7 +65,7 @@ export function analyticsEventFor(prev: RunSnapshot, next: RunSnapshot): Analyti
 
   if (isInRun(next.phase) && (newRun || !isInRun(prev.phase))) {
     const mode = next.runMode
-    const from = dareScore(mode) !== undefined ? 'challenge' : mode.mode === 'daily' ? 'daily' : calledRule(mode) ? 'rule' : next.runFrom
+    const from = mode.mode === 'pass' ? 'pass' : dareScore(mode) !== undefined ? 'challenge' : mode.mode === 'daily' ? 'daily' : calledRule(mode) ? 'rule' : next.runFrom
     return { name: 'level_start', props: { level, from } }
   }
   if (next.phase === 'results' && prev.phase === 'playing') {

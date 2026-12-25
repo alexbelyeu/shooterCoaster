@@ -28,6 +28,7 @@ import {
   HUD,
   Intro,
   LevelSelectScreen,
+  PassResults,
   PauseScreen,
   preloadScreens,
   ResultsScreen,
@@ -186,7 +187,7 @@ export default function App() {
 
         {phase === 'results' && (
           <Animated key={`results-${runId}`} {...fade(0.4)}>
-            {mode === 'bossRush' ? <BossRushResults /> : mode === 'grandTour' ? <GrandTourResults /> : <ResultsScreen />}
+            {mode === 'bossRush' ? <BossRushResults /> : mode === 'grandTour' ? <GrandTourResults /> : mode === 'pass' ? <PassResults /> : <ResultsScreen />}
           </Animated>
         )}
       </AnimatePresence>

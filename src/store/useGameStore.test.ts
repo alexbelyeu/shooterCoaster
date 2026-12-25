@@ -10,6 +10,8 @@ import type { ScoreEntry } from '@/types/game'
 import { dailyLevel, dailySeed } from '@/levels/daily'
 import { dailyMode } from '@/levels/dailyRules'
 import type { Dare } from '@/levels/dare'
+import { nextTurn, roundAgain, type PassRound } from '@/levels/passGun'
+import { newRound } from '@/levels/passSetup'
 import { campaignScoreLimits } from '@/levels/scoreLimits'
 import { buildLevelCards, nextLevelIndex } from '@/ui/screens/levelSelectModel'
 import { runLines } from '@/ui/screens/resultsStats'
@@ -359,6 +361,54 @@ describe('daily runs', () => {
     store().saveDailyScore(entry('level1', 1, 0), '2026-09-01')
     store().saveDailyScore(entry('level1', 1, 0), '2026-10-31')
     expect(Object.keys(store().savedDaily)).toEqual(['2026-10-31'])
+  })
+})
+
+describe('pass the gun (#2623)', () => {
+  const store = () => useGameStore.getState()
+  const round = () => store().runMode as PassRound
+  const saved = { level: 'level1', score: 900, maxScore: 1, stars: 2, timestamp: 0 }
+  const turn = (score: number) => {
+    useGameStore.setState({ phase: 'playing', score })
+    store().endRun(60)
+    // What the results of any other mode would write.
+    store().saveRunResult({ ...saved, score })
+  }
+
+  it('gives every turn the same world, seed and look, then goes round again on a new seed, and leaves the save as it was', () => {
+    store().saveScore(saved)
+    store().addLeaderboardEntry('level1', { score: 900, stars: 2, date: 1 })
+    store().startRun('level1', { seed: 7 })
+    const before = memoryStorage.getItem('shootercoaster-scores')
+    expect(before).not.toBeNull()
+
+    vi.spyOn(Date, 'now').mockReturnValue(1111)
+    store().startRun('level2', { mode: newRound(3, ['ACE', '', '']), variant: 'night' })
+    const rides = []
+    for (const score of [500.4, 9000, 100]) {
+      const { currentLevel, runSeed, runVariant } = store()
+      rides.push({ currentLevel, runSeed, runVariant })
+      expect(runBest(store())).toBeUndefined()
+      expect(medalRun(store())).toBeNull()
+      vi.spyOn(Date, 'now').mockReturnValue(2222)
+      turn(score)
+      expect(store().phase).toBe('results')
+      if (round().scores.length < 3) store().startRun('level2', nextTurn(round(), store()))
+    }
+    expect(rides).toEqual(Array(3).fill({ currentLevel: 'level2', runSeed: 1111, runVariant: 'night' }))
+    expect(round().scores).toEqual([500, 9000, 100])
+    store().startRun('level2', roundAgain(round(), store()))
+    expect(store()).toMatchObject({ runSeed: 2222, runVariant: 'night', runMode: { order: [2, 1, 0], scores: [], beat: 0 } })
+    expect(memoryStorage.getItem('shootercoaster-scores')).toBe(before)
+  })
+
+  it('is gone once left: the next ride is a campaign ride, and the save holds none of it', () => {
+    store().startRun('level1', { mode: newRound(2, []) })
+    turn(500)
+    store().setPhase('levelSelect')
+    store().startRun('level1')
+    expect(store().runMode).toEqual({ mode: 'campaign' })
+    expect(memoryStorage.getItem('shootercoaster-scores')).not.toContain('pass')
   })
 })
 

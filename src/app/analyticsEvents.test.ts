@@ -40,6 +40,11 @@ describe('analyticsEventFor', () => {
     expect(analyticsEventFor(snap('results'), snap('countdown', { ...called, runFrom: 'results' }))).toEqual(event)
   })
 
+  it('tags every turn of a passed gun as pass, never as a challenge (#2623)', () => {
+    const turn = { runMode: { mode: 'pass', names: ['ACE', 'BOB'], order: [0, 1], scores: [900], beat: 900 }, runFrom: 'results' } as const
+    expect(analyticsEventFor(snap('results'), snap('countdown', turn))).toEqual({ name: 'level_start', props: { level: 'level1', from: 'pass' } })
+  })
+
   it("tags any start on a shared link's dare as challenge, a daily's and one without a score too (#2559)", () => {
     const event = { name: 'level_start', props: { level: 'level1', from: 'challenge' } }
     const modes: RunSnapshot['runMode'][] = [{ mode: 'campaign', beat: 900, guest: true }, { mode: 'campaign', beat: 0 }, { mode: 'daily', dateKey: '2026-10-31', beat: 900 }]
