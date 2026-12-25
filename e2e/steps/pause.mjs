@@ -172,12 +172,13 @@ export async function hiddenPauseCheck(page, levelId) {
   }
 }
 
-/** The pause card must sit inside the viewport with no sideways scroll, and hold every button, each 44 px tall; also returns its title and the focused button. */
+/** The pause card must sit inside the viewport with no sideways scroll, and keep the run's figures and every button (each 44 px tall) inside its gilt lining; also returns its title and the focused button. */
 export async function pauseCardLayout(page) {
   const r = await page.evaluate(() => {
     const card = document.querySelector('.pause-card')
     const root = document.querySelector('.pause-menu')
     const b = card?.getBoundingClientRect()
+    const lining = card?.querySelector('.fair-lining > span')?.getBoundingClientRect()
     const buttons = [...document.querySelectorAll('.pause-actions button')].map((el) => el.getBoundingClientRect())
     const active = document.activeElement
     return {
@@ -187,12 +188,17 @@ export async function pauseCardLayout(page) {
       hScroll: root ? root.scrollWidth > root.clientWidth : true,
       buttons: buttons.length,
       smallButtons: buttons.filter((x) => x.height < 44).length,
-      outside: b
-        ? [...document.querySelectorAll('.pause-actions button')].flatMap((el) => {
-            const x = el.getBoundingClientRect()
-            return x.left < b.left || x.top < b.top || x.right > b.right || x.bottom > b.bottom ? [el.textContent.trim()] : []
+      outside: lining
+        ? [...document.querySelectorAll('.pause-run > *, .pause-actions button')].flatMap((el) => {
+            // A grid item's box can be narrower than its text or stars: measure what is drawn.
+            const drawn = document.createRange()
+            drawn.selectNodeContents(el)
+            const past = [el.getBoundingClientRect(), drawn.getBoundingClientRect()].some(
+              (x) => x.left < lining.left || x.top < lining.top || x.right > lining.right || x.bottom > lining.bottom,
+            )
+            return past ? [el.getAttribute('aria-label') ?? el.textContent.trim()] : []
           })
-        : [],
+        : ['no gilt lining: everything'],
       title: card?.querySelector('h2')?.textContent ?? null,
       focused: active?.closest('.pause-actions') ? active.textContent.trim() : null,
     }
@@ -204,11 +210,11 @@ export async function pauseCardLayout(page) {
   if (r.hScroll) problems.push('the pause menu scrolls sideways')
   if (r.buttons !== 5) problems.push(`${r.buttons} pause buttons, expected Resume / Restart / Photo / Settings / Quit`)
   if (r.smallButtons) problems.push(`${r.smallButtons} pause button(s) under the 44 px touch target`)
-  if (r.outside.length) problems.push(`${r.outside.join(', ')} off the pause card's edge`)
+  if (r.outside.length) problems.push(`${r.outside.join(', ')} past the pause card's gilt lining`)
   return { ...r, problems }
 }
 
-/** The landscape pause card at its widest: a five-digit score and the longest level name, on two phone sizes (#2582). */
+/** The pause card at its widest: a five-digit score and the longest level name, on five phone sizes (#2582, #2588). */
 export async function widestPauseCard(page) {
   const problems = []
   const was = await page.evaluate(() => {
@@ -219,13 +225,19 @@ export async function widestPauseCard(page) {
     hook.setScore(88888)
     return before
   })
-  for (const [width, height] of [[667, 375], [844, 390]]) {
+  for (const [width, height, shot] of [
+    [390, 844],
+    [360, 640, 'mobile-pause-widest.png'],
+    [568, 320],
+    [667, 375],
+    [844, 390, 'mobile-pause-landscape-widest.png'],
+  ]) {
     await page.setViewportSize({ width, height })
     await waitFrames(page, 1, { minMs: 200, maxMs: 8000 })
     const card = await pauseCardLayout(page)
-    problems.push(...card.problems.map((p) => `phone landscape ${width}x${height}, "${card.title}" at 88,888: ${p}`))
+    problems.push(...card.problems.map((p) => `phone ${width}x${height}, "${card.title}" at 88,888: ${p}`))
+    if (shot) await page.screenshot({ path: path.join(OUT, shot), timeout: SHOT_TIMEOUT })
   }
-  await page.screenshot({ path: path.join(OUT, 'mobile-pause-landscape-widest.png'), timeout: SHOT_TIMEOUT })
   await page.evaluate(({ score, title }) => {
     window.__SC_TEST__.setScore(score)
     document.querySelector('.pause-card h2').textContent = title

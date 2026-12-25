@@ -1,0 +1,1 @@
+- `src/ui/`: the pause card's run figures (`.pause-run` in `global.css`): portrait up to 480 px wide the score has its own row; landscape up to 640 px wide it drops to 2.25rem. `pauseCardLayout` (`e2e/steps/pause.mjs`) holds figures and buttons inside the gilt lining (#2588).

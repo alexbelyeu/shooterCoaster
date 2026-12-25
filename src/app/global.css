@@ -3221,6 +3221,32 @@ canvas {
   }
 }
 
+/* A five-digit score doesn't fit beside three stars on a small phone's board: upright, it takes its own row; sideways, it shrinks. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .pause-run {
+    grid-auto-flow: dense;
+    align-items: start;
+  }
+
+  .pause-run .fair-number {
+    grid-column: 1 / -1;
+  }
+
+  .pause-run :is(.fair-stars, .pause-stage, .pause-hits) {
+    grid-column: 2;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 640px) and (max-height: 520px) {
+  .pause-run .fair-number {
+    font-size: 2.25rem;
+  }
+
+  .pause-run .pause-stage {
+    white-space: nowrap;
+  }
+}
+
 /* Settings' fair board, every control 44 px tall; .fair-board(-shadow) in a selector outranks the board's rules below. */
 .fair-board-shadow.settings-board-shadow {
   width: min(100%, 27rem);
