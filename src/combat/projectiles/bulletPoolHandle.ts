@@ -31,6 +31,8 @@ export interface Bullet extends PierceState<CollisionTarget> {
   windReadable: boolean
   /** `travelled` before this frame's step: the drift is `driftAt` of the two. */
   travelledPrev: number
+  /** A miss that has met the ground (#2647): no longer drawn, but it still hits what it would have. */
+  landed: boolean
 }
 
 export interface BulletPoolHandle {

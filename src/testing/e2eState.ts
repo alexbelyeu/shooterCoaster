@@ -398,6 +398,9 @@ export const e2eDeaths = {
   last: new THREE.Vector3(),
 }
 
+/** The puffs of shots that missed (#2647) since the page loaded, kept out of `e2eDeaths`; read through `misses()`. */
+export const e2eMisses = { puffs: 0, last: new THREE.Vector3() }
+
 /** Written by BossSpawner / BossBase when the e2e flag is on; read through `boss()`. */
 export const e2eBoss: {
   /** The run `summonBoss()` was called in, until that run's BossSpawner takes it. */
