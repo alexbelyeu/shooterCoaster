@@ -400,6 +400,8 @@ export default function Kraken(props: BossProps) {
           if (!advance(run, dt, alive, T.riseS)) {
             run.mode = alive ? 'waiting' : 'gone'
             run.wait = T.gapS
+            // The arm has left the Maelstrom's eye, which falls open again (#2649).
+            if (run.spot.x === MAELSTROM_NOW.x && run.spot.z === MAELSTROM_NOW.z) MAELSTROM_NOW.risen = false
           } else impact = slamImpactBetween(prev, run.tau, run.sinkAt, i)
         }
         // The last pad stays open through its slam, as the Medusa's crown snake does: with one pad left a shut one is

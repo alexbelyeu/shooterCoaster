@@ -5,7 +5,7 @@ import type { AtmosphereConfig } from '../atmosphere'
 import { TERRAIN_MESH_SEGMENTS, type HeightFunction } from '@/utils/terrainNoise'
 import { WATER_WAVE_GLSL } from './waterWaves'
 import { valueNoiseGlsl } from './noiseGlsl'
-import { SEABED_MAX_Y, SEABED_MIN_Y, WATER_COLOURS, seabedHeightTexels, waterGridCoords } from './waterSurface'
+import { HOLE_FADE, SEABED_MAX_Y, SEABED_MIN_Y, WATER_COLOURS, seabedHeightTexels, waterGridCoords } from './waterSurface'
 import { useDispose } from './useDispose'
 import type { ChainLight } from './chainLight.hot'
 import { sceneSeconds } from '@/testing/e2eState'
@@ -60,7 +60,8 @@ vec2 noiseSlope(vec2 q) {
 // Body colour by the depth of the seabed under this point: turquoise shallows, deep blue far out.
 const fragmentColour = /* glsl */ `
 vec2 waterXZ = vWaterPos.xz;
-if (distance(waterXZ, uHole.xy) < uHole.z) discard;
+float holeR = distance(waterXZ, uHole.xy) / max(uHole.z, 1e-3);
+if (holeR < 1.) discard;
 float waterDist = length(cameraPosition - vWaterPos);
 vec2 seabedCell = (waterXZ + uSeabedGrid.x) / uSeabedGrid.y;
 float onSeabed = step(0., min(seabedCell.x, seabedCell.y)) * step(max(seabedCell.x, seabedCell.y), uSeabedGrid.z - 1.);
@@ -104,6 +105,7 @@ float waterFresnel = 0.02 + 0.98 * pow(1. - max(dot(waterNormal, waterView), 0.)
 diffuseColor.a = mix(diffuseColor.a, 1., max(waterFresnel, cap));
 `
 
+// Its last line: round a hole the sea turns opaque, so the edge of the surface under it can't show, then fades out onto it.
 const fragmentGlitter = /* glsl */ `
 // Grazing angles mirror the sky's horizon (the fog's colour), so the far sea pales toward it.
 #ifdef USE_FOG
@@ -119,6 +121,7 @@ outgoingLight *= 1. - .4 * lit;
 lit *= (.2 + uGlow / 5200.) * pow(1. - abs(2. * vnoise(waterXZ * .035 + slope * 2. + uTime * .06) - 1.), 7.);
 outgoingLight += vec3(.05, .7, .35) * lit;
 diffuseColor.a = min(1., diffuseColor.a + glint + lit);
+diffuseColor.a = max(diffuseColor.a, 1. - smoothstep(${HOLE_FADE}, ${(HOLE_FADE * 1.6).toFixed(2)}, holeR)) * smoothstep(1., ${HOLE_FADE}, holeR);
 `
 
 const fragmentFog = /* glsl */ `

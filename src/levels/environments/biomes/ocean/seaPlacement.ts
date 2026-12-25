@@ -72,6 +72,9 @@ function placeBreachingRocks(groundFn: HeightFunction, track: ArcTable, extent: 
   return out
 }
 
+/** The Maelstrom's throat (level 3's `mechanics.maelstrom`): it falls almost to the lagoon's floor, so no reef stands here to poke through it. */
+export const THROAT = { x: 170, z: -30, r: 90 } as const
+
 /** `count` corals or kelps near the rails, on ground under `maxGroundY`, each between `minScale` and `minScale + scaleSpan`. */
 function placeReef(
   groundFn: HeightFunction, track: ArcTable, extent: number,
@@ -92,6 +95,7 @@ function placeReef(
     .filter((p) => p.y <= maxGroundY)
     .slice(0, count)
     .map((p) => ({ x: p.x, y: p.y - 1, z: p.z, scale: minScale + rng() * scaleSpan, yaw: rng() * Math.PI * 2 }))
+    .filter((p) => Math.hypot(p.x - THROAT.x, p.z - THROAT.z) > THROAT.r)
 }
 
 /** `speed` in rad/s; its sign is the direction of travel. */
