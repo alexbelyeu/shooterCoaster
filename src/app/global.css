@@ -2336,6 +2336,10 @@ canvas {
   text-align: center;
 }
 
+.results-next {
+  text-wrap: balance;
+}
+
 .results-best {
   color: var(--fair-sky);
 }

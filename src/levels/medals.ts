@@ -39,6 +39,8 @@ export interface Medal {
   /** What to do, in the showman's voice. */
   line: string
   feat: Feat
+  /** What the results count its misses in (`nextMedal.ts`), where the feat's kind doesn't say. */
+  unit?: string
 }
 
 export const NO_RUN: MedalRun = {
@@ -54,8 +56,9 @@ export const NO_RUN: MedalRun = {
 }
 
 /** `id` is the saved key of a level's slot and never changes: a medal won under an older feat counts for the one that replaced it (#2463). */
-const medal = (id: string, name: string, line: string, feat: Feat): Medal => ({ id, name, line, feat })
-const setPiece = (id: string, name: string, line: string, word: string, count = 1): Medal => medal(id, name, line, { kind: 'setPiece', word, count })
+const medal = (id: string, name: string, line: string, feat: Feat, unit?: string): Medal => ({ id, name, line, feat, unit })
+const setPiece = (id: string, name: string, line: string, word: string, count = 1, unit?: string): Medal =>
+  medal(id, name, line, { kind: 'setPiece', word, count }, unit)
 /** The world's boss beaten within `seconds` of arriving. */
 const boss = (id: string, name: string, how: string, seconds: number): Medal => medal(id, name, `${how} in ${seconds} seconds`, { kind: 'boss', seconds })
 const steady = (id: string, name: string): Medal => medal(id, name, 'Miss nothing through a Frenzy', { kind: 'frenzyClean' })
@@ -68,7 +71,7 @@ const hiddenGold = (line: string): Medal => setPiece(HIDDEN_GOLD_ID, 'Hidden Gol
 /** Four a level: its boss in a time, what only this world has (`setPiece`), one of skill, and its Hidden Gold last. */
 export const LEVEL_MEDALS: Readonly<Record<string, readonly [Medal, Medal, Medal, Medal]>> = {
   level1: [
-    setPiece('goldRush', 'Gold Rush', 'Pop all 3 golden balloons', 'goldenBalloon', 3),
+    setPiece('goldRush', 'Gold Rush', 'Pop all 3 golden balloons', 'goldenBalloon', 3, 'balloon'),
     boss('blimpBuster', 'Blimp Buster', 'Bring the Golden Blimp down', 12),
     medal('hotStreak', 'Hot Streak', 'Chain 100 hits in a row', { kind: 'combo', count: 100 }),
     hiddenGold('Spot the gold bullseye in the park'),
@@ -98,7 +101,7 @@ export const LEVEL_MEDALS: Readonly<Record<string, readonly [Medal, Medal, Medal
     hiddenGold('Spot the gold bullseye by the lava'),
   ],
   level6: [
-    medal('cleanClimb', 'Clean Climb', 'Take the V8 way round and hit no climber', { kind: 'cleanRoute' }),
+    medal('cleanClimb', 'Clean Climb', 'Take the V8 way round and hit no climber', { kind: 'cleanRoute' }, 'climber'),
     boss('snakeCharmer', 'Snake Charmer', 'Beat Medusa', 15),
     setPiece('ratRace', 'Safe Hands', 'Catch the climber who falls', 'Caught!'),
     hiddenGold('Spot the gold bullseye in the gym'),
@@ -106,7 +109,7 @@ export const LEVEL_MEDALS: Readonly<Record<string, readonly [Medal, Medal, Medal
   level7: [
     boss('chopperDown', 'Chopper Down', 'Ground the Helicopter', 12),
     sharp('neonEye', 'Neon Eye', 'Hit 3 shots in 4', 75),
-    setPiece('gridlock', 'Lights Out', 'Down the spotters, then 8 of their drones', 'Blind!', 8),
+    setPiece('gridlock', 'Lights Out', 'Down the spotters, then 8 of their drones', 'Blind!', 8, 'drone'),
     hiddenGold('Spot the gold bullseye in the city'),
   ],
   level8: [
