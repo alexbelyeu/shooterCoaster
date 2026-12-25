@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SCORE_SOURCES, scoreLimits } from '@/levels/scoreLimits'
 import { getLevelConfig } from '@/levels/LevelRegistry'
-import { ECHO_KILL, GOLDEN_TARGET } from '@/levels/scoring'
+import { ECHO_KILL, GOLDEN_TARGET, NIGHT_SIGHT } from '@/levels/scoring'
 import { echo } from './echo'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import type { LevelConfig } from '@/types/level'
@@ -19,12 +19,12 @@ describe('score sources', () => {
     }
   })
 
-  it('leave a level with no enemies, boss or mechanic its own score and the hidden golden target', () => {
+  it('leave a level with no enemies, boss or mechanic its own score, the hidden golden target and what comes out in its world', () => {
     const level1 = getLevelConfig('level1')!
-    const bare: LevelConfig = { ...level1, enemies: [], boss: undefined, goldenBalloons: 0, ride: undefined, barkerCall: undefined, nightDescription: undefined, rareSight: undefined, mechanics: undefined }
+    const bare: LevelConfig = { ...level1, enemies: [], boss: undefined, goldenBalloons: 0, ride: undefined, barkerCall: undefined, mechanics: undefined }
     const multiplier = COMBO_TIERS[TOP_TIER].multiplier
     expect(scoreLimits(bare)).toEqual({
-      maxScore: (bare.maxScore + GOLDEN_TARGET.score) * multiplier,
+      maxScore: (bare.maxScore + GOLDEN_TARGET.score + NIGHT_SIGHT.maxVisits * NIGHT_SIGHT.score) * multiplier,
       maxKills: 1,
       maxKillPoints: GOLDEN_TARGET.score * multiplier,
     })

@@ -12,6 +12,7 @@ import { GUARDIAN_WARMUP } from '@/entities/bosses/guardianAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { nightSight } from './nightSight'
+import { rareSight } from './rareSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/jungle'
 
@@ -23,6 +24,7 @@ export const world: World = {
   showstopper,
   gun,
   nightSight,
+  rareSight,
   biome: jungle,
   enemies: { toucan: Toucan, snapjaw: Snapjaw, templeSpider: TempleSpider },
   bosses: { templeGuardian: TempleGuardian },

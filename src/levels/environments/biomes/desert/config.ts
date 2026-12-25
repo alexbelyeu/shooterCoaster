@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { BiomeTreeConfig, ColorRamp } from '../../shared/types'
+import type { ColorRamp } from '../../shared/types'
 
 export const COLOR_RAMP: ColorRamp = {
   stops: [
@@ -11,19 +11,4 @@ export const COLOR_RAMP: ColorRamp = {
     { height: 1.0, color: new THREE.Color(0x7a3528) },  // mesa top
   ],
   cliffColor: new THREE.Color(0x7a4530),
-}
-
-export const TREES: BiomeTreeConfig = {
-  types: [
-    {
-      trunkColor: '#8a7a5a',
-      canopyColors: (rng) => `hsl(${rng.range(30, 50)}, ${rng.range(20, 35)}%, ${rng.range(30, 45)}%)`,
-      canopyGeoFactory: () => new THREE.ConeGeometry(1, 1, 4),
-      heightRange: [15, 35],
-    },
-  ],
-  maxCount: 15,
-  minRadius: 200,
-  maxRadius: 4000,
-  maxSlope: Math.PI / 4,
 }

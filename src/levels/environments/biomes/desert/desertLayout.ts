@@ -8,8 +8,6 @@ import { CANYON_MESAS, LANDMARK_FOOTPRINTS } from './landmarks'
 
 /** Where the desert's mesas and dust devils go (pure, unit-tested against the level 2 track). */
 
-type Circle = { x: number; z: number; r: number }
-
 // Talus apron, a cliff with a ledge, a narrower top tier, flat top. Scale 1.
 export const MESA_RINGS: readonly RockRing[] = [
   { y: 0, r: 140 },
@@ -40,37 +38,29 @@ export interface Mesa {
   yaw: number
 }
 
-export interface MesaOptions {
-  count: number
-  minRadius: number
-  maxRadius: number
-  /** XZ gap to the track: its towers reach the ground. */
-  clearance: number
-  /** Max gap, so the ride threads between the mesas. */
-  maxGap: number
-  scaleRange: [number, number]
-  spacing: number
-  avoid: readonly Circle[]
-  rng: () => number
-  /** Mesas placed by hand (the canyon's, #864): drawn first, the random ones keep `spacing` from them too. */
-  fixed?: readonly { x: number; z: number }[]
-}
+/** The mesas placed at random: how many, the gap to the track (its towers reach the ground, and the ride threads between them) and to each other. */
+const MESAS = 5
+const MESA_CLEARANCE = 60
+const MESA_MAX_GAP = 320
+const MESA_SPACING = 520
 
-export function placeMesas(groundFn: HeightFunction, track: ArcTable, opts: MesaOptions): Mesa[] {
-  const { count, minRadius, maxRadius, clearance, maxGap, scaleRange, spacing, avoid, rng, fixed = [] } = opts
+/** The canyon's mesas (#864), placed by hand, then the random ones clear of them. */
+function placeMesas(groundFn: HeightFunction, track: ArcTable): Mesa[] {
+  const rng = createRng(24)
+  const extent = trackExtent(track)
   const index = buildTrackIndex(track)
-  const out: Mesa[] = fixed.map(({ x, z }) => ({ x, y: groundedBaseY(groundFn, x, z, MESA_FOOTPRINT, 6), z, scale: 1, yaw: 0 }))
-  for (let attempts = 0; out.length < count + fixed.length && attempts < count * 200; attempts++) {
+  const out: Mesa[] = CANYON_MESAS.map(({ x, z }) => ({ x, y: groundedBaseY(groundFn, x, z, MESA_FOOTPRINT, 6), z, scale: 1, yaw: 0 }))
+  for (let attempts = 0; out.length < MESAS + CANYON_MESAS.length && attempts < MESAS * 200; attempts++) {
     const theta = rng() * Math.PI * 2
-    const r = minRadius + rng() * (maxRadius - minRadius)
+    const r = extent * (0.6 + rng() * 0.7)
     const x = Math.cos(theta) * r
     const z = Math.sin(theta) * r
-    const scale = scaleRange[0] + rng() * (scaleRange[1] - scaleRange[0])
+    const scale = 0.85 + rng() * 0.35
     const reach = MESA_FOOTPRINT * scale
-    if (out.some((m) => Math.hypot(m.x - x, m.z - z) < spacing)) continue
-    if (avoid.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + reach)) continue
-    if (index.near(x, z, reach + clearance)) continue
-    if (!index.near(x, z, reach + maxGap)) continue
+    if (out.some((m) => Math.hypot(m.x - x, m.z - z) < MESA_SPACING)) continue
+    if (LANDMARK_FOOTPRINTS.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + reach)) continue
+    if (index.near(x, z, reach + MESA_CLEARANCE)) continue
+    if (!index.near(x, z, reach + MESA_MAX_GAP)) continue
     const y = groundedBaseY(groundFn, x, z, reach, 6)
     if (groundFn(x, z) - y > MESA_HEIGHT * scale * 0.33) continue
     out.push({ x, y, z, scale, yaw: rng() * Math.PI * 2 })
@@ -92,39 +82,35 @@ export interface DustDevil {
   spin: number
 }
 
-export interface DustDevilOptions {
-  count: number
-  offset: [number, number]
-  drift: number
-  /** Beyond the drift circle; must cover the column's lean + top radius (DustDevils.tsx, ~95). */
-  clearance: number
-  avoid: readonly Circle[]
-  rng: () => number
-}
+const DEVILS = 4
+const DRIFT = 90
+/** Beyond the drift circle; must cover the column's lean + top radius (DustDevils.tsx, ~95). */
+const DEVIL_CLEARANCE = 120
 
 /** Spread evenly along the ride, alternating sides, so one is in view most of the time. */
-export function placeDustDevils(track: ArcTable, opts: DustDevilOptions): DustDevil[] {
-  const { count, offset, drift, clearance, avoid, rng } = opts
+function placeDustDevils(track: ArcTable, mesas: readonly Mesa[]): DustDevil[] {
+  const rng = createRng(2301)
+  const avoid = desertObstacles(mesas)
   const index = buildTrackIndex(track)
   const out: DustDevil[] = []
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < DEVILS; i++) {
     for (let attempt = 0; attempt < 24; attempt++) {
-      const along = ((i + 0.3 + rng() * 0.4) / count) * track.length
+      const along = ((i + 0.3 + rng() * 0.4) / DEVILS) * track.length
       const f = trackFrameAt(track, along)
       if (f.tx === 0 && f.tz === 0) continue
       const side = (i + attempt) % 2 === 0 ? 1 : -1
-      const d = offset[0] + rng() * (offset[1] - offset[0])
+      const d = 260 + rng() * 220
       const cx = f.x - f.tz * d * side
       const cz = f.z + f.tx * d * side
-      if (index.near(cx, cz, drift + clearance)) continue
-      if (avoid.some((c) => Math.hypot(c.x - cx, c.z - cz) < c.r + drift + 40)) continue
-      if (out.some((o) => Math.hypot(o.cx - cx, o.cz - cz) < drift * 3)) continue
+      if (index.near(cx, cz, DRIFT + DEVIL_CLEARANCE)) continue
+      if (avoid.some((c) => Math.hypot(c.x - cx, c.z - cz) < c.r + DRIFT + 40)) continue
+      if (out.some((o) => Math.hypot(o.cx - cx, o.cz - cz) < DRIFT * 3)) continue
       const a = rng() * Math.PI * 2
       out.push({
         cx,
         cz,
-        driftX: Math.cos(a) * drift,
-        driftZ: Math.sin(a) * drift,
+        driftX: Math.cos(a) * DRIFT,
+        driftZ: Math.sin(a) * DRIFT,
         driftSpeed: 0.12 + rng() * 0.1,
         phase: rng() * Math.PI * 2,
         height: 200 + rng() * 90,
@@ -157,26 +143,6 @@ export function desertObstacles(mesas: readonly Mesa[]): { x: number; z: number;
 }
 
 export function layoutDesert(groundFn: HeightFunction, track: ArcTable): DesertLayout {
-  const extent = trackExtent(track)
-  const mesas = placeMesas(groundFn, track, {
-    count: 5,
-    minRadius: extent * 0.6,
-    maxRadius: extent * 1.3,
-    clearance: 60,
-    maxGap: 320,
-    scaleRange: [0.85, 1.2],
-    spacing: 520,
-    avoid: LANDMARK_FOOTPRINTS,
-    rng: createRng(24),
-    fixed: CANYON_MESAS,
-  })
-  const devils = placeDustDevils(track, {
-    count: 4,
-    offset: [260, 480],
-    drift: 90,
-    clearance: 120,
-    avoid: desertObstacles(mesas),
-    rng: createRng(2301),
-  })
-  return { mesas, devils }
+  const mesas = placeMesas(groundFn, track)
+  return { mesas, devils: placeDustDevils(track, mesas) }
 }
