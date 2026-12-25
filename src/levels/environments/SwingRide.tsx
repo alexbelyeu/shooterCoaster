@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from './shared/paintedParts'
 import { setLampGlow } from './shared/lampGlow'
 import { useDispose } from './shared/useDispose'
+import { levelSeconds } from '@/core/gameClock'
 import { feedbackSeconds } from '@/testing/e2eState'
 
 const SWING_RAD_S = 0.9
@@ -50,14 +51,23 @@ interface SpinningRideProps {
   scale?: number
 }
 
-/** A ride that turns on a still base, two draw calls: its component, from what builds its two merged, painted parts and its spin (radians a second). */
-export function spinningRide(buildBase: () => THREE.BufferGeometry, buildTop: () => THREE.BufferGeometry, spin: number) {
+/**
+ * A ride that turns on a still base, two draw calls: its component, from what builds its two merged, painted parts and its spin (radians a second);
+ * `flatShading` off keeps the parts' own normals; `heightAt`, how high the top rides at a level second, for one that also falls (#2567).
+ */
+export function spinningRide(
+  buildBase: () => THREE.BufferGeometry,
+  buildTop: () => THREE.BufferGeometry,
+  spin: number,
+  flatShading = true,
+  heightAt?: (seconds: number) => number,
+) {
   return function SpinningRide({ position, lampGlow = 0, scale = 1 }: SpinningRideProps) {
     const assets = useMemo(
       () => ({
         base: buildBase(),
         top: buildTop(),
-        material: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
+        material: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading }),
       }),
       [],
     )
@@ -65,7 +75,10 @@ export function spinningRide(buildBase: () => THREE.BufferGeometry, buildTop: ()
     useEffect(() => setLampGlow(assets.material, 0.3 * lampGlow), [assets, lampGlow])
     const topRef = useRef<THREE.Mesh>(null)
     useFrame((_, delta) => {
-      if (topRef.current) topRef.current.rotation.y += (spin / Math.sqrt(scale)) * Math.min(feedbackSeconds(delta), 0.1)
+      const top = topRef.current
+      if (!top) return
+      top.rotation.y += (spin / Math.sqrt(scale)) * Math.min(feedbackSeconds(delta), 0.1)
+      if (heightAt) top.position.y = heightAt(levelSeconds())
     })
     return (
       <group position={position}>
