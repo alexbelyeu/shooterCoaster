@@ -13,7 +13,7 @@ import { joinEnemy } from '@/entities/spawning/joinEnemy'
 import { SLIP_THE_MOORINGS } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eMoorings, isE2E } from '@/testing/e2eState'
-import { mergePainted, painted, paintedAt, pose } from '../../shared/paintedParts'
+import { mergePainted, painted } from '../../shared/paintedParts'
 import {
   BAIL_OUT,
   CRATE_COUNT,
@@ -63,7 +63,7 @@ function buildCrate(): THREE.BufferGeometry {
     painted(new THREE.BoxGeometry(14, 14, 14), '#a8743c', [0, -10, 0]),
     painted(new THREE.BoxGeometry(14.6, 2.4, 14.6), '#6b4a2e', [0, -10, 0]),
     painted(new THREE.BoxGeometry(2.4, 14.6, 14.6), '#6b4a2e', [0, -10, 0]),
-    paintedAt(canopy, stripes, pose([0, 12, 0])),
+    painted(canopy, stripes, [0, 12, 0]),
     ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([sx, sz]) => painted(new THREE.CylinderGeometry(0.5, 0.5, 22, 3), '#3b3640', [sx * 9, 2, sz * 9], [sz * 0.35, 0, -sx * 0.35])),
   ])
 }
@@ -77,14 +77,7 @@ function buildCrate(): THREE.BufferGeometry {
  * so level 9's `scene` budget pays no extra object for them), and the crates (instanced).
  */
 export default function Moorings({ active, airship, material }: { active: boolean; airship: THREE.BufferGeometry; material: THREE.Material }) {
-  const assets = useMemo(
-    () => ({
-      crate: buildCrate(),
-      crateMat: islandMaterial(),
-    }),
-    [],
-  )
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+  const assets = useMemo(() => ({ crate: buildCrate(), crateMat: islandMaterial() }), [])
   // The ship with its three lines (a unit rope up +y) and brass shackles after it; `from` is the first line vertex.
   const rig = useMemo(() => {
     if (!active) return null
@@ -99,7 +92,7 @@ export default function Moorings({ active, airship, material }: { active: boolea
     positions.setUsage(THREE.DynamicDrawUsage)
     return { geometry, ...parts, from: airship.attributes.position.count }
   }, [active, airship])
-  useDispose(rig?.geometry ?? null)
+  useDispose(assets, rig?.geometry ?? null)
 
   const shipRef = useRef<THREE.Mesh>(null)
   const cratesRef = useRef<THREE.InstancedMesh>(null)
@@ -281,6 +274,6 @@ export default function Moorings({ active, airship, material }: { active: boolea
 /** Slip the Moorings as level 9's mechanic (`mechanics/moorings.ts`): the rigged ship, with its own hull and paint. */
 export function SlipTheMoorings() {
   const parts = useMemo(() => ({ airship: airshipGeometry(), material: islandMaterial() }), [])
-  useEffect(() => () => Object.values(parts).forEach((a) => a.dispose()), [parts])
+  useDispose(parts)
   return <Moorings active airship={parts.airship} material={parts.material} />
 }
