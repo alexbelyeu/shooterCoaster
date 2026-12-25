@@ -46,7 +46,8 @@ export const PATH_RIDES = RIDES.filter((r) => r.kind !== 'swingRide' && r.kind !
 
 export const PALETTE = ['#ff4444', '#ffaa00', '#4488ff', '#44cc44', '#ff44ff', '#ff7a2e']
 
-export const paletteColors = (indices: readonly number[]) => indices.map((i) => new THREE.Color(PALETTE[i]))
+export const paletteColors = (indices: readonly number[], palette: readonly string[] = PALETTE) =>
+  indices.map((i) => new THREE.Color(palette[i % palette.length]))
 
 /** Stall footprint: x across the front (which faces the track), z front-to-back. */
 export const STALL_WIDTH = 26

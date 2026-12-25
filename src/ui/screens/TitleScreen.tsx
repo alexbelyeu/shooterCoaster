@@ -10,6 +10,7 @@ import { titleAction, type TitleAction } from './titleKeys'
 import { handPosterToUi, posterShown } from '@/app/poster'
 import { ATTRACT_IDLE_MS, armClickSwallow, setTitleAttract } from '@/canvas/titleAttract'
 import { e2eAttractIdleMs } from '@/testing/e2eState'
+import { todaysDressing } from '@/canvas/fairCalendar'
 import TitleLogo from './TitleLogo'
 import { LOGO_TEXT } from '@/ui/logoArt'
 import { touchFirst } from '@/ui/touchFirst'
@@ -70,6 +71,8 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
   const [hint] = useState(() => (touchFirst() ? 'Tap Play to start.' : 'Press any key to start.'))
   // Read once: PLAY drops the dare while this screen still fades out.
   const [dare] = useState(dareWords)
+  const [fairLine] = useState(() => todaysDressing()?.line)
+  const line = dare?.line ?? fairLine
   const reduced = usePrefersReducedMotion()
   // Over index.html's poster the wordmark, tagline and plates are already on screen: the title takes them over in the
   // same frame (the poster's copy goes before paint, no crossfade) and only the logo's build-in plays, as on a return.
@@ -170,7 +173,7 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
       </Animated>
 
       <p className="title-tagline fair-over-ride">
-        {(dare ? [dare.line] : SUBTITLE_WORDS).map((word, i) => (
+        {(line ? [line] : SUBTITLE_WORDS).map((word, i) => (
           <Animated
             as="span"
             key={word}

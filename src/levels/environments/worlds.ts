@@ -39,6 +39,8 @@ export interface World {
   towCarrier?: ComponentType<TowCarrierProps>
   /** The park's fireworks, for the campaign's ending over the title park (#2464). */
   Fireworks?: ComponentType<{ pads: readonly Vec3[] }>
+  /** Its New Year's show over the title (#2653). */
+  TitleFireworks?: ComponentType
   /**
    * What `ShaderWarmup` compiles for its enemies and boss besides the core's (`SharedEnemyAssets`): each asset module's
    * `*_WARMUP` (`warmable.ts`, #1188). Only a world's chunk imports those modules, so they load with it.
