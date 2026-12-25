@@ -13,7 +13,7 @@ export const TITAN_BEAT = {
   rampS: 0.3,
 } as const
 
-/** The bus events level 5's fight waves are `releasedBy` (#2423): `LevelRegistry` (startup JS) names them as strings, pinned by its test. */
+/** The bus events level 5's fight waves are `releasedBy` (#2423): `configs/level5.ts` (startup JS) names them as strings, pinned by its test. */
 export const TITAN_THROWS = {
   pound: 'titan:pound',
   dive: 'titan:dive',

@@ -29,6 +29,10 @@ export const EDITED_FILES = {
   indexHtml: 'index.html',
 }
 
+/** One file per level (#2654): the scaffold adds the new level's and edits the last one's `nextLevel`. */
+export const LEVEL_CONFIG_DIR = 'src/levels/configs'
+const levelConfigPath = (id) => `${LEVEL_CONFIG_DIR}/${id}.ts`
+
 /** What `budgets.json` holds for a level's `scene` and `pacing` until two clean local smokes have measured them. */
 export const PLACEHOLDER = { placeholder: 'npm run new-world: set by two clean local smokes of this level (scene: the ride; pacing: --steps pacing), e2e/placeholderBudget.mjs' }
 /** A new world's chunk budget (`check:bundle`, #1509) until the Director sets it from what the world weighs; the total grows with it. */
@@ -195,7 +199,7 @@ function fill(text, v) {
 
 /**
  * The scaffold for `opts` (from `parseNewWorldArgs`). `files`: the text of every `EDITED_FILES` path plus the
- * `--score-from` score (`src/audio/scores/<id>.scrim`); `templates`: each of `templatePaths(opts.kind)` → its text;
+ * `--score-from` score (`src/audio/scores/<id>.scrim`) and every level's config (`LEVEL_CONFIG_DIR`); `templates`: each of `templatePaths(opts.kind)` → its text;
  * `biomeDirs`: the folders under `biomes/`. Throws `NewWorldError` on an id, biome or score that already exists.
  */
 export function planNewWorld(opts, { files, templates, biomeDirs }) {
@@ -206,7 +210,8 @@ export function planNewWorld(opts, { files, templates, biomeDirs }) {
     return files[path]
   }
   const registry = text(F.registry)
-  if (new RegExp(`id: '${id}'`).test(registry)) throw new NewWorldError(`level "${id}" already exists in ${F.registry}`)
+  const configPath = levelConfigPath(id)
+  if (files[configPath] !== undefined) throw new NewWorldError(`level "${id}" already exists (${configPath})`)
   if (new RegExp(`'${biome}'`).test(text(F.biomeType)) || biomeDirs.includes(biome)) {
     throw new NewWorldError(`biome "${biome}" already exists (${F.biomeType} / ${biomeDir(biome)}/)`)
   }
@@ -216,52 +221,61 @@ export function planNewWorld(opts, { files, templates, biomeDirs }) {
 
   const v = { id, name, biome, seed: hash(biome) % 9973 }
   const registrations = `${kind}/registrations.ts`
-  const orders = [...registry.matchAll(/order: (\d+)/g)].map((m) => Number(m[1]))
+  const configs = [...registry.matchAll(/^import \{ (\w+) \} from '\.\/configs\/\1'$/gm)].map(([, level]) => ({ level, config: text(levelConfigPath(level)) }))
+  const orders = configs.map(({ level, config }) => {
+    const m = config.match(/^ {2}order: (\d+),/m)
+    if (!m) throw new NewWorldError(`${levelConfigPath(level)}: no order`)
+    return Number(m[1])
+  })
   const order = Math.max(...orders) + 1
-  const last = registry.match(/id: '(\w+)',(?:(?!\n {2}\{)[\s\S])*?nextLevel: null,/)
-  if (!last) throw new NewWorldError(`${F.registry}: no level with nextLevel: null to chain from`)
-  const previous = last[1]
+  const last = configs.find(({ config }) => /^ {2}nextLevel: null,/m.test(config))
+  if (!last) throw new NewWorldError(`${LEVEL_CONFIG_DIR}: no level with nextLevel: null to chain from`)
+  const previous = last.level
   const roster = STARTER_ROSTER
   const score = rosterMaxScore(roster, parseScoreValues(text(F.scoring)))
 
-  const level = `  {
-    id: '${id}',
-    name: '${name}',
-    description: 'Ride through ${name}',
-    order: ${order},
-    biome: '${biome}',
-    maxScore: ${score.expr}, // ${score.total}: no boss, a finale wave ends the run
-    message: 'You cleared ${name}!',
-    nextLevel: null,
-    // Scaffolded by npm run new-world: level1's curve family; tune it inside the track extent formula (level-design skill).
-    // A kit ride goes in this world's rides.ts instead (World.rides, docs/LEVEL-KIT.md), out of the startup JS.
-    ride: {
-      track: {
-        varA: 3,
-        varB: 17,
-        varC: 4,
-        scalar: 20,
-        rollerSpeed: 0.00001,
-        minRollerSpeed: 0.00008,
-        curve: 'curve1',
-        color1: 0xffffff,
-        color2: ${kind === 'interior' ? '0xff3355' : '0x44aaff'},
-      },
-      // A placeholder spot for the hidden golden target (#1304): move it with npm run review until it is shootable for a moment.
-      goldenTarget: ${GOLDEN_TARGET_PLACEHOLDER},
+  const config = `import type { LevelConfig } from '@/types/level'
+import { paceLevel } from '../pacing'
+
+export const ${id}: LevelConfig = {
+  id: '${id}',
+  name: '${name}',
+  description: 'Ride through ${name}',
+  order: ${order},
+  biome: '${biome}',
+  maxScore: ${score.expr}, // ${score.total}: no boss, a finale wave ends the run
+  message: 'You cleared ${name}!',
+  nextLevel: null,
+  // Scaffolded by npm run new-world: level1's curve family; tune it inside the track extent formula (level-design skill).
+  // A kit ride goes in this world's rides.ts instead (World.rides, docs/LEVEL-KIT.md), out of the startup JS.
+  ride: {
+    track: {
+      varA: 3,
+      varB: 17,
+      varC: 4,
+      scalar: 20,
+      rollerSpeed: 0.00001,
+      minRollerSpeed: 0.00008,
+      curve: 'curve1',
+      color1: 0xffffff,
+      color2: ${kind === 'interior' ? '0xff3355' : '0x44aaff'},
     },
-    ...paceLevel({
-      waves: [
-${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
-      ],
-      finale: ${waveLiteral(roster.finale)},
-    }),
-    starThresholds: [0.25, 0.55, 0.85],
-    environment: ${kind === 'interior' ? '{}' : '{ treeCount: 60 }'},
+    // A placeholder spot for the hidden golden target (#1304): move it with npm run review until it is shootable for a moment.
+    goldenTarget: ${GOLDEN_TARGET_PLACEHOLDER},
   },
+  ...paceLevel({
+    waves: [
+${roster.waves.map((w) => `      ${waveLiteral(w)},`).join('\n')}
+    ],
+    finale: ${waveLiteral(roster.finale)},
+  }),
+  starThresholds: [0.25, 0.55, 0.85],
+  environment: ${kind === 'interior' ? '{}' : '{ treeCount: 60 }'},
+}
 `
-  let registryOut = registry.replace(last[0], last[0].replace('nextLevel: null,', `nextLevel: '${id}',`))
-  registryOut = replaceOnce(registryOut, /\n\]\n/, `\n${level}]\n`, F.registry)
+  const previousOut = replaceOnce(last.config, /^ {2}nextLevel: null,/m, `  nextLevel: '${id}',`, levelConfigPath(previous))
+  let registryOut = replaceOnce(registry, new RegExp(`^import \\{ ${previous} \\} from [^\\n]*\\n`, 'm'), `$&import { ${id} } from './configs/${id}'\n`, F.registry)
+  registryOut = replaceOnce(registryOut, /(const LEVELS: LevelConfig\[\] = \[[^\]]*)\]/, `$1, ${id}]`, F.registry)
 
   const registryTest = text(F.registryTest)
   const finales = registryTest.indexOf('expect(finales).toEqual([')
@@ -367,10 +381,12 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
       if (templates[`${kind}/${f}`] === undefined) throw new NewWorldError(`missing template ${TEMPLATE_ROOT}/${kind}/${f}`)
       return { path: `${dir}/${f}`, content: fill(templates[`${kind}/${f}`], v) }
     }),
+    { path: configPath, content: config },
     { path: scorePath, content: scrim },
   ]
   const edits = [
-    { path: F.registry, content: registryOut, what: `${id} (order ${order}, after ${previous}): the starter roster, maxScore ${score.total}` },
+    { path: F.registry, content: registryOut, what: `LEVELS + ${id} (order ${order}, after ${previous}): the starter roster, maxScore ${score.total}` },
+    { path: levelConfigPath(previous), content: previousOut, what: `nextLevel: '${id}'` },
     { path: F.registryTest, content: registryTestOut, what: `the finales table: ${id} ends on ${roster.finale.type}, ${score.total}` },
     { path: F.lapsTest, content: lapsOut, what: `LAPS.${id} = ${lap[1]} s (level1's track)` },
     { path: F.biomeType, content: biomeType, what: `BIOME_TYPES + '${biome}'` },
@@ -412,7 +428,7 @@ function checklist({ id, biome, kind }, previous) {
   const dir = biomeDir(biome)
   return [
     'Read .claude/skills/shooter-coaster-level-design and docs/art/ENEMIES.md.',
-    `Track: tune ${id}'s curve in LevelRegistry.ts inside the extent formula (or author a ride from the ride kit: a scripts/gen-ride-levels.mjs row, its generated ride in a ${dir}/rides.ts that world.ts hands on as \`rides\`, and no \`ride\` in the registry, docs/LEVEL-KIT.md)${kind === 'interior' ? `, and size HALL in ${dir}/config.ts around it (terrainNoise.test.ts "track corridor for ${id}" fails until the ride clears the hall floor)` : ''}.`,
+    `Track: tune ${id}'s curve in ${levelConfigPath(id)} inside the extent formula (or author a ride from the ride kit: a scripts/gen-ride-levels.mjs row, its generated ride in a ${dir}/rides.ts that world.ts hands on as \`rides\`, and no \`ride\` in its config, docs/LEVEL-KIT.md)${kind === 'interior' ? `, and size HALL in ${dir}/config.ts around it (terrainNoise.test.ts "track corridor for ${id}" fails until the ride clears the hall floor)` : ''}.`,
     `Look: ${dir}/config.ts palette, ATMOSPHERES.${biome} (atmosphere.ts), the hero landmark in Features.tsx and its hero shot in index.ts, props in Decorations.tsx (seeded, off the track), contact shadows.`,
     `Level select: draw the landmark in LevelPostcard.tsx SCENES.${biome}, pick the BIOME_UI.${biome} accent (theme.ts), draw what peeks between its planks (ui/screens/peeks, global.css --peek).`,
     `Roster: swap the starter waves for the world's own enemies; a boss goes in LevelConfig.boss. maxScore and the finales row in LevelRegistry.test.ts follow, then node scripts/gen-level-limits.mjs.`,
