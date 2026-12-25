@@ -315,6 +315,18 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
 /** Largest screen radius a drawn bullet may have, as a fraction of the canvas height (#165). */
 export const BULLET_SCREEN_CAP = 0.02
 
+/** Shots at the ground beside the rails until one puffs (a target may stand in the way of the first). */
+async function missPuffCheck(page) {
+  const puffs = () => page.evaluate(() => window.__SC_TEST__.misses().puffs)
+  const before = await puffs()
+  for (let i = 0; i < 8; i++) {
+    await page.evaluate((x) => window.__SC_TEST__.fireShot(x, -0.6), i % 2 ? 0.4 : -0.4)
+    await waitFrames(page, 3, { maxMs: 8000, pollMs: 40 })
+    if ((await puffs()) > before) return true
+  }
+  return false
+}
+
 /** Bullets under the cap since load (#165); with `fresh` (the `shot` step) one frozen real shot drawn at the muzzle tip, then <id>-shot.png mid-flight. */
 async function freshShotProblems(page, id, { fresh }) {
   const problems = []
@@ -351,6 +363,8 @@ async function freshShotProblems(page, id, { fresh }) {
     s.holdFeedback = false
     s.setTimeScale(1)
   })
+  const puff = await missPuffCheck(page)
+  if (!puff) problems.push('a shot at the ground kicked up nothing (#2647)')
 
   const { bullets, weapon } = atMuzzle
   const result = {
