@@ -1,5 +1,5 @@
 /** Audio state, the SFX stress burst and offline renders. */
-import { audioContext, initAudio, isAudioReady, isMusicDucked, isPauseMixOn } from '@/audio/AudioEngine'
+import { audioContext, audioNow, initAudio, isAudioReady, isMusicDucked, isPauseMixOn } from '@/audio/AudioEngine'
 import { type MusicFade, musicState } from '@/audio/musicBus'
 import { scrimPlayer } from '@/audio/musicEngine'
 import { type VoiceStats, loadArcade, sfx } from '@/audio/sfx'
@@ -29,6 +29,9 @@ type ScrimState = ReturnType<typeof import('@/audio/scrim/player').scrimState>
 
 export interface E2EAudio {
   ready: boolean
+  /** The audio clock now, and when the run last went into `playing` (null until it has with audio on). */
+  now: number
+  playingSince: number | null
   /** The score player's chunk has loaded (`audio/musicEngine.ts`): only after the first gesture starts the music. */
   engineLoaded: boolean
   /** Long-lived SFX nodes (the arcade engine's voice pool, buses and wind): must not grow while playing. */
@@ -94,10 +97,14 @@ async function audioBurst(shots: number, kills: number) {
   return { ...readAudio(), killsPlayed }
 }
 
+let playingSince: number | null = null
+
 function readAudio(): E2EAudio {
   const d = droppedSounds()
   return {
     ready: isAudioReady(),
+    now: audioNow(),
+    playingSince,
     engineLoaded: scrimPlayer() !== null,
     sfxNodes: sfx().nodeCount(),
     sfxVoices: sfx().voices(),
@@ -111,9 +118,14 @@ function readAudio(): E2EAudio {
 }
 
 export default defineHook({
-  install: () => ({
-    audio: readAudio,
-    audioBurst,
-    renderAudio: (req, seed) => import('../audioRender').then((m) => m.renderAudio(req, seed)),
-  }),
+  install: () => {
+    useGameStore.subscribe((s, prev) => {
+      if (s.phase === 'playing' && prev.phase !== 'playing' && isAudioReady()) playingSince = audioNow()
+    })
+    return {
+      audio: readAudio,
+      audioBurst,
+      renderAudio: (req, seed) => import('../audioRender').then((m) => m.renderAudio(req, seed)),
+    }
+  },
 })

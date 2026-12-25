@@ -54,10 +54,15 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
     return s.combat.kills
   })
   // With `frenzy`, a 14-kill chain is primed (in the same JS turn) so the first kill enters 5× and its slow-mo.
-  const nearestKilled = await page.evaluate((primed) => {
+  // The coaster is held until the screenshot: a firework is aimed where the camera looks at launch, and the ride turned away before its burst (#2546).
+  const { nearestKilled, launchedBefore, rideRate } = await page.evaluate((primed) => {
     const s = window.__SC_TEST__
-    if (primed) s.primeCombo(primed)
-    return s.killNearest(5)
+    const before = { launchedBefore: s.fireworks().launched, rideRate: s.rideRate }
+    if (primed) {
+      s.rideRate = 0
+      s.primeCombo(primed)
+    }
+    return { ...before, nearestKilled: s.killNearest(5) }
   }, frenzy ? FRENZY_PRIME : 0)
   let killEvents = killsBefore
   let killCheckSkipped = null
@@ -83,17 +88,17 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
       }, null, { timeout: 20000, polling: 100 })
       .then(() => true, () => false)
   }
-  // Theme Park: the primed streak passes 15, so a pair of fireworks goes up (#182); hold a burst in frame.
+  // Theme Park: the primed streak passes 15, so a pair of fireworks goes up (#182); the last to burst must be in frame.
   let fireworks = await page.evaluate(() => window.__SC_TEST__.fireworks())
   if (fireworks.mounted && frenzy && nearestKilled > 0 && !killCheckSkipped) {
     const burstShown = await page
-      .waitForFunction(() => {
+      .waitForFunction((before) => {
         const f = window.__SC_TEST__.fireworks()
-        return f.burstsLive > 0 && f.lastBurst?.onScreen
-      }, null, { timeout: 30000, polling: 100 })
+        return f.launched >= before + 2 && f.bursts === f.launched && f.burstsLive > 0
+      }, launchedBefore, { timeout: 30000, polling: 100 })
       .then(() => true, () => false)
     fireworks = await page.evaluate(() => window.__SC_TEST__.fireworks())
-    if (!burstShown) problems.push(`no firework burst on screen after a 15+ streak (launched ${fireworks.launched}, bursts ${fireworks.bursts}, live ${fireworks.burstsLive})`)
+    if (!burstShown || !fireworks.lastBurst?.onScreen) problems.push(`no firework burst on screen after a 15+ streak (launched ${fireworks.launched}, bursts ${fireworks.bursts}, live ${fireworks.burstsLive}, newest ${fireworks.lastBurst ? `${Math.round(fireworks.lastBurst.x)},${Math.round(fireworks.lastBurst.y)}` : 'none'})`)
   }
   // The kill's death effect (#29): its type's style, held mid-spread by holdFeedback.
   let deaths = await page.evaluate(() => window.__SC_TEST__.deaths())
@@ -107,6 +112,7 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
     else if (deaths.killStyle === 'bossPart' || deaths.killStyle === 'custom') problems.push(`kill used the ${deaths.killStyle} death effect, not its enemy type's`)
   }
   await page.screenshot({ path: path.join(OUT, `${id}-combat.png`), timeout: SHOT_TIMEOUT })
+  await page.evaluate((r) => { window.__SC_TEST__.rideRate = r }, rideRate)
   const combat = await getStats(page)
   if (frenzyShown === false) {
     problems.push(`a kill entering 5× showed no FRENZY flash + slow-mo (combo ${combat.combo}, ×${combat.multiplier}, timeScale ${combat.timeScale.toFixed(2)})`)
