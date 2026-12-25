@@ -33,6 +33,29 @@ describe('recordPhotoPose (#701)', () => {
     expect(photoPose.subjects[0]).toBeNull()
   })
 
+  it('visits each visible object once, and each part of an enemy once more (#2610)', () => {
+    const { scene, camera, enemy, body } = rig()
+    const scenery = new THREE.Group()
+    for (let i = 0; i < 20; i++) scenery.add(new THREE.Object3D())
+    const hidden = new THREE.Group()
+    hidden.visible = false
+    hidden.add(new THREE.Object3D())
+    scene.add(scenery, hidden)
+    body.add(new THREE.Object3D())
+    const count = (root: THREE.Object3D) => {
+      let n = 0
+      root.traverseVisible(() => n++)
+      return n
+    }
+    const once = count(scene) + count(enemy)
+    recordPhotoPose(scene, camera, 12)
+    expect(photoPose.visits).toBe(once)
+    // Each write counts its own visits, not the last one's too.
+    recordPhotoPose(scene, camera, 13)
+    expect(photoPose.visits).toBe(once)
+    resetPhotoPose()
+  })
+
   it('tells an enemy that has left the scene (unmounted, its materials disposed) from one still in it', () => {
     const { scene, camera, enemy } = rig()
     recordPhotoPose(scene, camera, 12)
