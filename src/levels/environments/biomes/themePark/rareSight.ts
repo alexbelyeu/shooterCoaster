@@ -1,13 +1,10 @@
 import * as THREE from 'three'
 import { placeSound, sfx } from '@/audio/sfx'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
-import { mergePainted, painted, sunShaded } from '../../shared/paintedParts'
+import { mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
 
 const YELLOW = '#ffd21c'
 const ORANGE = '#ff6a14'
-
-const ball = (color: string, at: [number, number, number], size: [number, number, number]) =>
-  painted(new THREE.SphereGeometry(1, 16, 10), color, at, undefined, size)
 
 /** A rubber duck as big as a house, off the hook-a-duck stall (#2624): it paddles over the park on waves nobody else can see. */
 export const rareSight: NightSight = {
@@ -19,13 +16,13 @@ export const rareSight: NightSight = {
   build: () =>
     sunShaded(
       mergePainted([
-        ball(YELLOW, [0, 0, 0], [46, 28, 30]),
+        paintedBall(YELLOW, [0, 0, 0], [46, 28, 30]),
         painted(new THREE.ConeGeometry(16, 34, 8), YELLOW, [-42, 18, 0], [0, 0, 0.7]),
-        ball(YELLOW, [26, 40, 0], [23, 23, 21]),
-        ball(ORANGE, [50, 36, 0], [16, 6, 13]),
-        ball('#ffb000', [-8, 5, 25], [24, 13, 9]),
-        ball('#ffffff', [34, 46, 17], [7, 8, 5]),
-        ball('#1b1420', [36, 46, 21], [4, 5, 3]),
+        paintedBall(YELLOW, [26, 40, 0], [23, 23, 21]),
+        paintedBall(ORANGE, [50, 36, 0], [16, 6, 13]),
+        paintedBall('#ffb000', [-8, 5, 25], [24, 13, 9]),
+        paintedBall('#ffffff', [34, 46, 17], [7, 8, 5]),
+        paintedBall('#1b1420', [36, 46, 21], [4, 5, 3]),
       ]),
     ),
   pose(mesh, k) {
