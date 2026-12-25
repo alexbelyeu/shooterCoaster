@@ -36,14 +36,16 @@ function WallSpider(props: EnemyProps) {
   // Mount-time only, like EnemyBase's start.
   const [slot] = useState(() => props.wall ?? freeWallSlot(spawnPosition, CRAWL.standoff))
   const route = useMemo(() => crawlRoute(slot, slot.wall, slot.seed || hashString(id)), [slot, id])
-  const normal = useMemo(() => wallNormal(slot.wall), [slot])
+  const normal = useMemo(() => new THREE.Vector3().copy(wallNormal(slot.wall)), [slot])
+  // Drawn small it closes up to the stone, which stands proud of every wall's plane but a ruin's.
+  const clearance = CRAWL.standoff - (slot.wall.id.startsWith('ruin') ? 0 : CRAWL.proud)
   // Lies on the wall: its +y up the wall, its back (+z) out along the normal.
   const onWall = useMemo(() => {
     const { right, up } = slot.wall
     const basis = new THREE.Matrix4().makeBasis(
       new THREE.Vector3(right.x, right.y, right.z),
       new THREE.Vector3(up.x, up.y, up.z),
-      new THREE.Vector3(normal.x, normal.y, normal.z),
+      normal,
     )
     return new THREE.Quaternion().setFromRotationMatrix(basis)
   }, [slot, normal])
@@ -83,19 +85,15 @@ function WallSpider(props: EnemyProps) {
   const onHit = useCallback(() => {
     const enemy = onWallRef.current?.parent
     if (enemy) {
-      const { up } = slot.wall
-      const down = TEMPLE_SPIDER_DROP.down * TEMPLE_SPIDER_SCALE
-      const out = TEMPLE_SPIDER_DROP.out * TEMPLE_SPIDER_SCALE
-      enemy.position.x += normal.x * out - up.x * down
-      enemy.position.y += normal.y * out - up.y * down
-      enemy.position.z += normal.z * out - up.z * down
+      const drop = new THREE.Vector3(0, -TEMPLE_SPIDER_DROP.down, TEMPLE_SPIDER_DROP.out)
+      enemy.position.add(drop.multiplyScalar(TEMPLE_SPIDER_SCALE * enemy.scale.x).applyQuaternion(onWall))
     }
     if (heading.current) heading.current.rotation.z = Math.PI
     if (thread.current) thread.current.visible = true
-  }, [slot, normal])
+  }, [onWall])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit} after={slot.after}>
+    <EnemyBase {...props} feet={clearance} up={normal} updatePosition={updatePosition} onHit={onHit} after={slot.after}>
       <group ref={onWallRef} quaternion={onWall} scale={TEMPLE_SPIDER_SCALE}>
         <group ref={heading}>
           <mesh geometry={TEMPLE_SPIDER_GEO} material={TEMPLE_SPIDER_MAT} />
@@ -161,7 +159,7 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
   const onHit = useCallback(() => leave(rider), [rider])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={onHit} killBonus={killBonus} after={RIDERS.boardS}>
+    <EnemyBase {...props} feet={RIDER_LIFT} updatePosition={updatePosition} onHit={onHit} killBonus={killBonus} after={RIDERS.boardS}>
       <group scale={TEMPLE_SPIDER_SCALE * ROPE_BRIDGE.riderScale}>
         <mesh geometry={TEMPLE_SPIDER_GEO} material={TEMPLE_SPIDER_MAT} />
       </group>
@@ -213,6 +211,7 @@ export function HatchedSpider({ id, index, carry, onKill, onEscape }: HatchedSpi
       onKill={onKill}
       onEscape={onEscape}
       release={release}
+      feet={CARRY.rest}
       updatePosition={updatePosition}
     >
       <group scale={HATCHLING_SCALE} rotation-x={-Math.PI / 2}>
