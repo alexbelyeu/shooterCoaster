@@ -24,7 +24,7 @@ export function collectErrors(page, errors) {
  * close-up of the largest one as `<id>-enemy.png` (for eyeballing rim light and
  * contrast). The level loop fails a ride with no enemy on screen, or fewer readable ones than min(MIN_READABLE, on screen).
  */
-export async function captureEnemyCloseup(page, id, ridePng) {
+export async function captureEnemyCloseup(page, id, ridePng, { resume = true } = {}) {
   try {
     await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
     const f = await page.evaluate(() => window.__SC_TEST__.frames)
@@ -63,8 +63,8 @@ export async function captureEnemyCloseup(page, id, ridePng) {
   } catch (e) {
     return { error: String(e?.message ?? e).split('\n')[0] }
   } finally {
-    // Always resume time, or the combat phase that follows would run frozen.
-    await page.evaluate(() => window.__SC_TEST__.setTimeScale(1)).catch(() => {})
+    // Always resume time, or the combat phase that follows would run frozen; without `resume` the caller does it.
+    if (resume) await page.evaluate(() => window.__SC_TEST__.setTimeScale(1)).catch(() => {})
   }
 }
 

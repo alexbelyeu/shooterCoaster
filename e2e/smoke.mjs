@@ -295,7 +295,9 @@ async function run() {
     })
     const png = await page.screenshot({ path: path.join(OUT, `${id}.png`), timeout: SHOT_TIMEOUT })
     const img = await imageStats(page, png)
-    const enemyShot = { ...(await captureEnemyCloseup(page, id, png)), levelTime: stats.levelTime }
+    // `repairCheck` rides on from this frozen moment (#2602).
+    const crewed = await page.evaluate(() => window.__SC_TEST__.repairs().crew > 0)
+    const enemyShot = { ...(await captureEnemyCloseup(page, id, png, { resume: !crewed })), levelTime: stats.levelTime }
     const hole = await cloudHoleShot(page, id)
     const { frames } = ride
     const frameSeconds = ride.ms / 1000
