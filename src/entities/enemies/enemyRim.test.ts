@@ -31,7 +31,7 @@ describe('setRimLift', () => {
 
 describe('withVertexPatch', () => {
   it('moves the vertices, keeps the rim and gets a program of its own', () => {
-    const material = withVertexPatch(withRim(new THREE.MeshStandardMaterial()), 'beat', 'attribute float beat;', 'transformed.y += beat;')
+    const material = withVertexPatch(withRim(new THREE.MeshStandardMaterial()), 'beat', {}, 'attribute float beat;', 'transformed.y += beat;')
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: '' }
     material.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, undefined as unknown as THREE.WebGLRenderer)
     expect(shader.vertexShader).toContain('#include <common>\nattribute float beat;')

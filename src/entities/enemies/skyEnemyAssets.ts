@@ -236,7 +236,7 @@ transformed.y += x * x * (${HANG} + .045 * sin(instanceBeat - .35 * abs(x)));
 transformed.x += .04 * t * t * sin(instanceBeat + t);
 `
 
-export const MANTA_MAT = withVertexPatch(cloth(), 'manta', 'attribute float instanceBeat;', MANTA_BEAT)
+export const MANTA_MAT = withVertexPatch(cloth(), 'manta', {}, 'attribute float instanceBeat;', MANTA_BEAT)
 
 /** Every live manta in one draw call, each on its own beat (`userData.beat`, radians). */
 export const MANTA_FLEET = new EnemyFleet(MANTA_GEO, MANTA_MAT, 16, {
