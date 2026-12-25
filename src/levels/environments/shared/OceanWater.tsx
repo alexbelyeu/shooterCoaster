@@ -116,7 +116,7 @@ outgoingLight += uSunColor * glint;
 // Plankton lit by the chain (#2619), out to uGlow from the rider: bright threads on a darker sea, so what swims there still stands out.
 float lit = 1. - smoothstep(.6, 1., waterDist / max(uGlow, 1.));
 outgoingLight *= 1. - .4 * lit;
-lit *= (.3 + uGlow / 6500.) * pow(1. - abs(2. * vnoise(waterXZ * .035 + slope * 2. + uTime * .06) - 1.), 7.);
+lit *= (.2 + uGlow / 5200.) * pow(1. - abs(2. * vnoise(waterXZ * .035 + slope * 2. + uTime * .06) - 1.), 7.);
 outgoingLight += vec3(.05, .7, .35) * lit;
 diffuseColor.a = min(1., diffuseColor.a + glint + lit);
 `

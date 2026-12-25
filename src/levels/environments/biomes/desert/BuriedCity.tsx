@@ -18,7 +18,7 @@ const FALL_S = 1
 
 const _matrix = new THREE.Matrix4()
 
-/** The buried city beside the flats' slalom and the final lift; the Giant Scorpion brings its towers down as it ploughs through. No torch burns in it, day or night. */
+/** The buried city beside the flats' slalom and the final lift; the Giant Scorpion brings its towers down as it ploughs through. No torch burns in it, day or night, until a long chain lights its lamps (`chainLight.ts`). */
 export default function BuriedCity({ groundFn, track }: { groundFn: HeightFunction; track: ArcTable }) {
   const meshRef = useRef<THREE.InstancedMesh>(null)
   const { towers, ...built } = useMemo(
