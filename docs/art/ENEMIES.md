@@ -65,7 +65,7 @@ One a world, halfway round: 200+ units tall, unlit with the light baked in, read
 | Champion (level) | Silhouette / personality | Palette | Motion, hurt and end |
 |---|---|---|---|
 | **Balloon giraffe** (1) | The balloon man's masterpiece, side on: twisted sausages, a long neck, two horns | hot pink #ff2f9a, plum spots #7a1fd0, white eye | sways; each hit squashes it, lets air out (down to 45% size) and speeds it up; beaten, it loops off like a balloon let go; missed, it floats away upward |
-| **Golem king** (5) | A fat crowned boulder on a red and gold throne, carried by four trotting imps: too grand to walk | rock #4a3440 with lava seams, gold #ffc21a, red back #c8102e, imps #ff7a1a | rises out of the lava; two or three hits throw a bearer off and the throne tips his way; the last drops him on the four enemies nearest him; missed, he is trotted off to the right |
+| **Golem king** (5) | A fat crowned boulder on a red and gold throne, carried by four trotting imps: too grand to walk | rock #4a3440 with lava seams, gold #ffc21a, red back #c8102e, imps the seams' own orange with red limbs | rises out of the lava; two or three hits throw a bearer off and the throne tips his way; the last drops him on the four enemies nearest him; missed, he is trotted off to the right |
 | **Bat matriarch** (10) | The mother of the colony, tall ears, eight pups clinging to her front | plum fur #7a3a72, ember wings #ff5a26, amber pups #ffb03a | wings spread 1.5 s, wrapped 0.5 s (shots glance off); each hit shakes a pup loose and she flaps faster; beaten, she tumbles off into the dark; missed, she climbs away |
 
 ### Bosses (step 5, after the enemy style is set)
