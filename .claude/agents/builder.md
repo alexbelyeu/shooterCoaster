@@ -36,9 +36,9 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
   on it): file it rather than live with it.
 - **Read big files by range.** `grep -n` first, then Read with `offset`/`limit`. Never Read or `cat` a
   whole file over ~200 lines or ~8k characters (`wc -lc` it if unsure: `gymTrack.ts` is 398 lines, 20.8k;
-  `e2e/smoke.mjs` is 200k characters; `PROTOCOL.md`, `e2e/README.md`,
+  `e2e/steps/*.mjs` modules run 10–60k characters each; `PROTOCOL.md`, `e2e/README.md`,
   `docs/audio/*.md`, the bosses' `.tsx`), never several files in one `cat`, and never a session
-  transcript (`~/.claude/projects/**`). Keep ranges small: 150 lines of `e2e/smoke.mjs` or a boss `.tsx`
+  transcript (`~/.claude/projects/**`). Keep ranges small: 150 lines of an `e2e/steps/` module or a boss `.tsx`
   is already ~12k characters (#475's heaviest reads), so read the 20–60 lines around your `grep -n` hit.
   Don't re-read a file you edited: Edit fails if it didn't apply.
   The ~8k cap is per tool result, so it holds for a chain too: `sed -n … && cat …` or three `sed` ranges in
@@ -105,7 +105,7 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
    of its 7.0M tokens to thirteen `sleep 590` waits).
    **Read the screenshots** that show your change, not every PNG. If it doesn't look clearly
    better or the acceptance criteria aren't visibly met, keep iterating. Extend
-   the test hook (a module in `src/testing/hooks/`, one line in its `index.ts`) / `e2e/smoke.mjs` if you need to test something new
+   the test hook (a module in `src/testing/hooks/`, one line in its `index.ts`) / the matching module in `e2e/steps/` (`e2e/README.md` lists them; `smoke.mjs` only wires steps) if you need to test something new
    (e.g. a new level must appear in `levels()` and pass smoke).
    **Changed how an enemy or boss looks or moves** (`src/entities/**`, enemy materials / rim; the turntable draws no death effect)? Run
    `bash scripts/quiet.sh timeout 270 npm run turntable -- --only <ids>` on `main` and on your branch, look at the

@@ -1,8 +1,8 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { alongMatrix, mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
 import type { Warmable } from '@/entities/enemies/warmable'
-import { between, islandGeometry, islandMaterial } from '@/levels/environments/biomes/sky/skyGeometry'
+import { islandGeometry, islandMaterial } from '@/levels/environments/biomes/sky/skyGeometry'
 import { ROC_LAYOUT } from './bossSpecs'
 import { ROC_CARRY } from './stormRocMotion.hot'
 
@@ -27,8 +27,9 @@ const GLOW = '#dff8ff'
 type V3 = [number, number, number]
 /** A box `thick` square from `a` to `b`, in `color`. */
 function beam(a: V3, b: V3, thick: number, color: THREE.ColorRepresentation, deep = thick): THREE.BufferGeometry {
-  const { length, matrix } = between(new THREE.Vector3(...a), new THREE.Vector3(...b))
-  return paintedAt(new THREE.BoxGeometry(thick, length, deep), color, matrix)
+  const from = new THREE.Vector3(...a)
+  const to = new THREE.Vector3(...b)
+  return paintedAt(new THREE.BoxGeometry(thick, from.distanceTo(to), deep), color, alongMatrix(from, to))
 }
 
 /** Alternate `stripes` red and cream panels across a sail `wide`, by a triangle's place along it. */

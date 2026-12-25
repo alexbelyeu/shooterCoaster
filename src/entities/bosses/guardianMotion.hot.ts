@@ -164,14 +164,14 @@ export function crumbleTilt(sinceDefeat: number): number {
 }
 
 /**
- * It fights across the valley (#2507): out of the ground on the left of the rails, over them to the right once its chest breaks,
- * back and nearer once an eye does, each at the latest after a slam there (`GUARDIAN_STANCES`), so the picture turns over for a
- * slow player too. Swallowed (#1419): its eyes broken, it lunges head first across the rails (`guardianThroat.ts`), its jaw
- * dropped and its throat open, its heart in the back of it. Unbroken when the car is about to reach it, it sinks away and rears
- * up at its site for the last of the fight.
+ * It fights across the valley (#2507): out of the ground on its first bank, over the rails to its second once its chest breaks,
+ * back and nearer once an eye does (which side is which depends on the screen, `GUARDIAN_BANKS`), each at the latest after a
+ * slam there (`GUARDIAN_STANCES`), so the picture turns over for a slow player too. Swallowed (#1419): its eyes broken, it
+ * lunges head first across the rails (`guardianThroat.ts`), its jaw dropped and its throat open, its heart in the back of it.
+ * Unbroken when the car is about to reach it, it sinks away and rears up at its site for the last of the fight.
  */
-export type GuardianStance = 'left' | 'wade' | 'right' | 'return' | 'near' | 'dive' | 'lowered' | 'rear' | 'reared'
-export type GuardianBank = 'left' | 'right' | 'near'
+export type GuardianStance = 'first' | 'wade' | 'second' | 'return' | 'near' | 'dive' | 'lowered' | 'rear' | 'reared'
+export type GuardianBank = 'first' | 'second' | 'near'
 export type GuardianPlace = GuardianBank | 'site' | 'throat'
 
 /** Its wade over the rails from bank to bank: `strides` footfalls in `seconds`, its glyphs open all the way. */
@@ -188,15 +188,26 @@ export const GUARDIAN_WADE = {
   slamLead: 2,
 } as const
 
-/** The time its slams run on (`GUARDIAN_SLAM`), `since` s into a stance. */
+/** The time its slams run on (`GUARDIAN_SLAM`), `since` s into a stance: from its burial in the first alone, already risen in the rest. */
 export function slamClock(stance: GuardianStance, since: number): number {
-  return stance === 'right' || stance === 'near' ? since + GUARDIAN_WADE.slamLead : since
+  if (stance === 'first') return since
+  return since + (stance === 'second' || stance === 'near' ? GUARDIAN_WADE.slamLead : GUARDIAN_RISE.riseS)
 }
 
-/** Whether a stride of a wade landed between `prev` and `now` (s into it). */
+/** Where it stands on a bank along the rails: the bank's `x`, or further on to stay `keepAway` ahead of the car at `carX`. */
+export function bankX(bank: { x: number }, carX: number): number {
+  return Math.min(bank.x, carX - GUARDIAN_WADE.keepAway)
+}
+
+/** Where it stands on a bank across the rails, which run at `railZ`. */
+export function bankZ(bank: { side: number; narrow: number }, railZ: number, narrow: boolean): number {
+  return railZ + (narrow ? bank.narrow : bank.side)
+}
+
+/** Whether a stride of a wade landed between `prev` and `now` (s into it; a `prev` before it began counts as its start). */
 export function footfallBetween(prev: number, now: number): boolean {
   const { seconds, strides } = GUARDIAN_WADE
-  return Math.floor((now / seconds) * strides) > Math.floor((prev / seconds) * strides)
+  return Math.floor((now / seconds) * strides) > Math.floor((Math.max(prev, 0) / seconds) * strides)
 }
 
 export const GUARDIAN_DIVE = {
@@ -243,9 +254,9 @@ export function heartRadius(stance: GuardianStance, down: boolean): number {
  * are. It holds a bank just past its slam there (`slamClock`) at the most.
  */
 export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; next?: GuardianStance; afterS?: number; broken?: number }> = {
-  left: { place: 'left', next: 'wade', afterS: 4.7, broken: 2 },
-  wade: { place: 'right', next: 'right', afterS: GUARDIAN_WADE.seconds },
-  right: { place: 'right', next: 'return', afterS: 2.7, broken: 3 },
+  first: { place: 'first', next: 'wade', afterS: 4.7, broken: 2 },
+  wade: { place: 'second', next: 'second', afterS: GUARDIAN_WADE.seconds },
+  second: { place: 'second', next: 'return', afterS: 2.7, broken: 3 },
   return: { place: 'near', next: 'near', afterS: GUARDIAN_WADE.seconds },
   near: { place: 'near' },
   dive: { place: 'throat', next: 'lowered', afterS: GUARDIAN_DIVE.lungeS },
