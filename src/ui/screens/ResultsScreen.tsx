@@ -25,6 +25,7 @@ import ResultsKillCam from './ResultsKillCam'
 import Animated from '@/ui/Animated'
 import { FairBoard, FairMedal, FairStars } from '@/ui/Fair'
 import { levelMedals, medalsWon } from '@/levels/medals'
+import { nextMedalLine } from '@/levels/nextMedal'
 import { isReloadDue, reloadIfDue } from '@/app/staleReload'
 import { encodeGhost, saveGhost } from '@/combat/ghost'
 import { recording } from '@/combat/ghostTrack.hot'
@@ -46,6 +47,11 @@ function snapshotRun() {
   const best = runBest(s)
   return {
     medals: s.currentLevel ? medalsWon(s.currentLevel, medalRun(s)) : [],
+    /** Read before this run's medals are saved; a dare keeps to its own score to beat. */
+    medalLine:
+      s.currentLevel && dareScore(s.runMode) === undefined
+        ? nextMedalLine(s.currentLevel, medalRun(s), s.savedMedals[s.currentLevel] ?? [], s.runVariant === 'night')
+        : null,
     levelId: s.currentLevel,
     mode: s.runMode,
     variant: s.runVariant,
@@ -375,7 +381,7 @@ export default function ResultsScreen() {
                   ? 'Your own rule, your own best. Prizes and boards stay put.'
                   : guest
                     ? 'This ride was on the house. Open the world yourself to keep your stars.'
-                    : nextStarLine(next, (n) => fmt.format(n))}
+                    : nextStarLine(next, (n) => fmt.format(n), run.medalLine)}
             </p>
             {medals.length > 0 && (
               <ul className="results-medals" data-shown={stage >= STAGE.stats} aria-label="Medals won this run">

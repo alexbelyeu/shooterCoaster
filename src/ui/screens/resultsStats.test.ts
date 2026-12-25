@@ -86,6 +86,11 @@ describe('nextStarLine', () => {
     expect(nextStarLine({ stars: 1, points: 5 }, fmt)).toBe('5 more for the first star')
     expect(nextStarLine(null, fmt)).toBe('All three stars. Take a bow.')
   })
+
+  it('names a medal only once all three stars are lit', () => {
+    expect(nextStarLine({ stars: 3, points: 90 }, fmt, 'Hot Streak went begging by 1 hit')).toBe('90 more for the third star')
+    expect(nextStarLine(null, fmt, 'Hot Streak went begging by 1 hit')).toBe('Hot Streak went begging by 1 hit')
+  })
 })
 
 describe('counterWheels', () => {
