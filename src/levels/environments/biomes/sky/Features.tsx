@@ -12,7 +12,7 @@ import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createIslandTurfMaterial } from '@/levels/environments/shared/lawn'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { CLOUD_TIME, withBeams } from './beams'
+import { setSkyTime, withBeams } from './beams'
 import FallSpray from './FallSpray'
 import WindTells from './WindTells'
 import { createFlagSwing, withFlagSwing } from './flagSwing'
@@ -130,7 +130,7 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   const strike = useMemo(() => ({ level: 0, bearing: 0 }), [])
   useFrame(({ camera, scene }) => {
     const t = gameTime()
-    CLOUD_TIME.value = t
+    setSkyTime(t)
     const carriedMesh = carriedRef.current
     const fall = hauledFall.current
     if (carriedMesh && fall) {
