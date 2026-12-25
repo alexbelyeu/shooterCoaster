@@ -81,7 +81,7 @@ float billows(vec2 xz) {
 float holeEdge(vec2 dir) {
   float a = atan(dir.y, dir.x);
   float k = 1.0${edgeTerms};
-  return uHoleRadius * (k + ${EDGE_FRAY} * (2.0 * vnoise(dir * 60.0) - 1.0));
+  return uHoleRadius * (k + ${EDGE_FRAY.toFixed(2)} * (2.0 * vnoise(dir * 60.0) - 1.0));
 }
 `
 
@@ -96,7 +96,7 @@ if (uHoleRadius > 0.0) {
   vec2 dir = off / max(d, 1.0);
   float edge = holeEdge(dir);
   if (d < edge) discard;
-  float k = 1.0 - clamp((d - edge) / (uHoleRadius * ${RIM}), 0.0, 1.0);
+  float k = 1.0 - clamp((d - edge) / (uHoleRadius * ${RIM.toFixed(2)}), 0.0, 1.0);
   float wisp = 0.6 * vnoise(dir * 24.0 + vec2(0.0, (d - uCloudTime * 30.0) * 0.004)) + 0.4 * vnoise(dir * 70.0 + vec2((d - uCloudTime * 45.0) * 0.01, 0.0));
   if (wisp < k * k * 0.95) discard;
   float facing = dot(-dir, ${vec2(sun)});

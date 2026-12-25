@@ -44,7 +44,7 @@ void main() {
   float drop = shown * (0.12 * smoothstep(1.0, 0.7, d) + 0.3 * smoothstep(1.0, 0.85, d) * smoothstep(0.5, 0.85, d));
 
   // The fall's foam in the dawn light
-  gl_FragColor = vec4(0.92, 0.94, 1.0, min(${MAX_ALPHA}, haze + drop));
+  gl_FragColor = vec4(0.92, 0.94, 1.0, min(${MAX_ALPHA.toFixed(2)}, haze + drop));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
