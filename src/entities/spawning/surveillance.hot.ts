@@ -3,6 +3,7 @@
  * is on the car, and a blind drone's drift. The squad's state and its rules are `surveillance.ts`. No allocations: every
  * drone of a squad calls these each frame (`sc/no-hot-path-alloc`).
  */
+import { smoothstep } from '@/utils/ease'
 import type { Vec3 } from '@/utils/vec3'
 
 /**
@@ -29,8 +30,8 @@ export function aimBeam(lamp: Vec3, car: Vec3, yaw: number, out: Vec3): Vec3 {
   const dx = car.x - lamp.x
   const dz = car.z - lamp.z
   const h = Math.hypot(dx, dz)
-  const off = Math.min(1, Math.max(0, (Math.abs(yaw) - BEAM.halfAngle) / (BEAM.liftYaw - BEAM.halfAngle)))
-  const pitch = Math.atan2(car.y - lamp.y, h) + BEAM.lift * off * off * (3 - 2 * off)
+  const lift = BEAM.lift * smoothstep((Math.abs(yaw) - BEAM.halfAngle) / (BEAM.liftYaw - BEAM.halfAngle))
+  const pitch = Math.atan2(car.y - lamp.y, h) + lift
   const bearing = Math.atan2(dx, dz) + yaw
   const c = Math.cos(pitch)
   out.x = Math.sin(bearing) * c
