@@ -1,7 +1,6 @@
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
-import { clamp01, inWindow, smooth, type ExposureWindow } from './bossCycle.hot'
+import { clamp01, inWindow, smooth, wrap, type ExposureWindow } from './bossCycle.hot'
 import { SCORPION_TAIL } from './bossBodies'
-import { wrap } from './bossAim.hot'
 
 /** The Giant Scorpion's motion, pure and allocation-free per frame. Local frame: +z its head, +y up, +x its left. */
 

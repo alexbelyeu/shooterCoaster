@@ -25,8 +25,8 @@ import {
   TITAN_HEART_SHUT_GEO, TITAN_LEG_GEO, TITAN_OBSIDIAN_MAT, TITAN_OPEN_MAT, TITAN_OPEN_PAINT, TITAN_SHUT_MAT, TITAN_VENT_GEO,
 } from './titanAssets'
 import { firstSlot, pickPerch, type Perch, type PerchConfig, type PerchInput } from './scorpionMotion.hot'
-import { approachAngle, flatForward } from './bossAim.hot'
-import { smooth, windowAmount } from './bossCycle.hot'
+import { flatForward } from './bossAim.hot'
+import { approachAngle, smooth, windowAmount } from './bossCycle.hot'
 import {
   LAKE_HEAT, TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_HEAVE, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,

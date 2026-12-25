@@ -3,6 +3,14 @@ import { clamp01, smoothstep } from '@/utils/ease'
 
 export { clamp01, smoothstep as smooth }
 
+/** An angle (rad) within half a turn of 0. */
+export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+
+/** `current` turned `k` (0..1) of the shortest way to `target`. */
+export function approachAngle(current: number, target: number, k: number): number {
+  return current + wrap(target - current) * k
+}
+
 /** A window that opens every `period` s from `first` and stays open `openS`, easing in and out over `rampS`. */
 export interface ExposureWindow {
   first: number
