@@ -200,7 +200,7 @@ export async function aspectProblems(page, label) {
 
 const TAP_COUNT = 10
 const TAP_MAX_OFFSET = 30
-/** Taps that may miss: healthy aim misses none; with assist off or the aim 100 px out, 5 to 10 of 10 do. */
+/** Taps that may miss: healthy aim missed none in five runs, aim 100 px out missed 4 of 5 and 4 of 6. */
 const TAP_MAX_MISSES = 3
 /** Frames the hit enemies get to finish their kill pop (~80 ms of game time) once time runs again. */
 const KILL_FRAMES = 40
