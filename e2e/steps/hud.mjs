@@ -1,7 +1,8 @@
 /** What the HUD and the first-person weapon must hold at every size, plus taps and audio bursts. */
-import { waitFrames, waitVisible } from '../pageChecks.mjs'
+import { getFrames, waitFrames, waitVisible } from '../pageChecks.mjs'
 import { boxesTouch } from '../showstopperHud.mjs'
 import { getStats } from './level.mjs'
+import { FLIGHT_STEP_S, flyOut, frozenEnemyTarget, nearestShootable } from './target.mjs'
 
 /** HUD the first-person weapon must stay clear of (#65). */
 const WEAPON_HUD_SELECTORS = '.hud-panel, .hud-combo, .hud-pause-button, .mute-button'
@@ -199,77 +200,88 @@ export async function aspectProblems(page, label) {
 
 const TAP_COUNT = 10
 const TAP_MAX_OFFSET = 30
+/** Taps that may miss: healthy aim misses none; with assist off or the aim 100 px out, 5 to 10 of 10 do. */
+const TAP_MAX_MISSES = 3
+/** Frames the hit enemies get to finish their kill pop (~80 ms of game time) once time runs again. */
+const KILL_FRAMES = 40
+
+/** Where tap `i` lands: 15, 22.5 or 30 px off `pt`, on a side where no neighbour is nearer, as the assist snaps to the nearest. */
+function offsetTap(pt, i, enemies, clamp) {
+  const r = TAP_MAX_OFFSET * (0.5 + 0.25 * (i % 3))
+  const off = (p, q) => Math.hypot(p.x - q.x, p.y - q.y)
+  const taps = Array.from({ length: 12 }, (_, turn) => {
+    const a = (i + turn) * 2.39996
+    return clamp({ x: pt.x + r * Math.cos(a), y: pt.y + r * Math.sin(a) })
+  })
+  return taps.find((t) => enemies.every((e) => off(e, pt) < 1 || off(e, t) > off(pt, t))) ?? taps[0]
+}
 
 /**
- * Tap TAP_COUNT times near the nearest on-screen enemy, each tap deliberately
- * offset 15-30 px from its centre (a fingertip is not a crosshair), and require
- * kills. Game time is frozen while tapping so the check measures aim + touch
- * assist rather than how far a target moves during one ~1 fps software frame;
- * bullets still fly (they run on real time). Time is resumed afterwards so the
- * kill pops finish. Leaves time running (scale 1).
+ * Taps up to TAP_COUNT times beside the nearest enemy the rider can shoot, game time frozen, and requires kills. A bullet
+ * can hit only the enemy its tap was for (in a crowd, taps 100 px off still hit somebody) and flies FLIGHT_STEP_S a frame:
+ * on real time it expires in 5 s, two or three of a slow runner's frames, short of a far balloon (#2685).
  */
 export async function offsetTapKills(page, label) {
-  const freezeAndSettle = async () => {
-    await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
-    await waitFrames(page, 2, { maxMs: 8000, pollMs: 40 })
-  }
-  await freezeAndSettle()
   const vp = page.viewportSize()
+  // Off the HUD buttons in the bottom corners.
+  const maxX = vp.width - 8
+  const maxY = vp.height - 80
+  const clamp = ({ x, y }) => ({ x: Math.min(Math.max(x, 8), maxX), y: Math.min(Math.max(y, 8), maxY) })
+  const tappable = (p) => p.x >= 8 && p.x <= maxX && p.y >= 8 && p.y <= maxY
+  let pt = await frozenEnemyTarget(page, { shootable: true, within: tappable })
+  if (!pt) {
+    await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+    return { result: null, problems: [`${label}: no enemy the rider can shoot came into view to tap`] }
+  }
   const before = await getStats(page)
-  const hitsBefore = await page.evaluate(() => window.__SC_TEST__.combat.hits)
-  let tapsOnEnemies = 0
-  let maxOffset = 0
-  for (let i = 0; i < TAP_COUNT; i++) {
-    const [pt] = await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(1))
-    let x = vp.width / 2
-    let y = vp.height / 2
-    if (pt) {
-      tapsOnEnemies++
-      const r = TAP_MAX_OFFSET * (0.5 + 0.25 * (i % 3)) // 15, 22.5, 30 px
-      const a = i * 2.39996 // golden angle: offsets all around the target
-      x = pt.x + r * Math.cos(a)
-      y = pt.y + r * Math.sin(a)
-      maxOffset = Math.max(maxOffset, r)
-    }
-    // Keep taps on the canvas, off the HUD buttons in the bottom corners.
-    x = Math.min(Math.max(x, 8), vp.width - 8)
-    y = Math.min(Math.max(y, 8), vp.height - 80)
-    await page.touchscreen.tap(x, y)
-    await waitFrames(page, 1, { minMs: 80, maxMs: 4000, pollMs: 40 })
+  const framesBefore = await getFrames(page)
+  const aimedAt = []
+  let hits = 0
+  let stalled = false
+  while (pt && aimedAt.length < TAP_COUNT && aimedAt.length - hits <= TAP_MAX_MISSES && !stalled) {
+    const tap = offsetTap(pt, aimedAt.length, await page.evaluate(() => window.__SC_TEST__.enemyScreenPoints(100)), clamp)
+    const hitsBefore = await page.evaluate(([step, id]) => {
+      window.__SC_TEST__.bulletStep = step
+      window.__SC_TEST__.bulletsHitOnly = id
+      return window.__SC_TEST__.combat.hits
+    }, [FLIGHT_STEP_S, pt.id])
+    await page.touchscreen.tap(tap.x, tap.y)
+    await waitFrames(page, 1, { minMs: 80, maxMs: 8000, pollMs: 40 })
+    const flight = await flyOut(page, hitsBefore)
+    hits += flight.hits
+    stalled = flight.stalled
+    aimedAt.push(`${pt.id} at ${pt.x.toFixed(0)},${pt.y.toFixed(0)} hit radius ${pt.hitPx.toFixed(0)} px`)
+    pt = await nearestShootable(page, tappable)
   }
   const afterTaps = await getStats(page)
+  const tapFrames = (await getFrames(page)) - framesBefore
   // The freeze must hold through the taps: a slow-mo writer that undid it would let targets move off the bullets (#500).
   const frozenTimeScale = afterTaps.timeScale
-  // Bullets need a few frames to reach the (frozen) targets.
-  const hitDeadline = Date.now() + 15000
-  let hits = hitsBefore
-  while (Date.now() < hitDeadline) {
-    await waitFrames(page, 1, { maxMs: 4000, pollMs: 60 })
-    hits = await page.evaluate(() => window.__SC_TEST__.combat.hits)
-    if (hits - hitsBefore >= Math.min(3, tapsOnEnemies)) break
-  }
-  // Resume time so the hit enemies finish their kill pop (enemy:killed).
-  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
-  const killDeadline = Date.now() + 15000
+  await page.evaluate(() => {
+    window.__SC_TEST__.bulletStep = null
+    window.__SC_TEST__.bulletsHitOnly = null
+    window.__SC_TEST__.setTimeScale(1)
+  })
   let s = await getStats(page)
-  while (Date.now() < killDeadline && hits > hitsBefore && s.kills === before.kills && s.phase === 'playing') {
-    await waitFrames(page, 1, { maxMs: 4000, pollMs: 60 })
+  for (let drawn = 0; drawn < KILL_FRAMES && hits > 0 && s.kills === before.kills && s.phase === 'playing';) {
+    const { frames } = await waitFrames(page, 1, { maxMs: 8000, pollMs: 60 })
+    if (frames === 0) break
+    drawn += frames
     s = await getStats(page)
   }
   const result = {
-    taps: TAP_COUNT,
-    tapsOnEnemies,
-    maxOffsetPx: maxOffset,
+    taps: aimedAt.length,
     tapShots: afterTaps.shotsFired - before.shotsFired,
-    tapHits: hits - hitsBefore,
+    tapHits: hits,
     tapKills: s.kills - before.kills,
+    tapFrames,
     frozenTimeScale,
   }
   const problems = []
   if (frozenTimeScale !== 0) problems.push(`${label}: game time not frozen during the taps (timeScale ${frozenTimeScale})`)
-  if (result.tapShots === 0) problems.push(`${label}: ${TAP_COUNT} taps fired no shots (touch input broken?)`)
-  else if (tapsOnEnemies > 0 && result.tapKills === 0)
-    problems.push(`${label}: ${TAP_COUNT} taps up to ${TAP_MAX_OFFSET} px off enemies got no kills (${result.tapHits} hits)`)
+  if (result.tapShots === 0) problems.push(`${label}: ${result.taps} taps fired no shots (touch input broken?)`)
+  else if (result.tapKills === 0 || result.taps - hits > TAP_MAX_MISSES)
+    problems.push(`${label}: ${result.taps} taps up to ${TAP_MAX_OFFSET} px off enemies got ${result.tapKills} kills (${result.tapShots} shots, ${hits} hits, at most ${TAP_MAX_MISSES} may miss; ${tapFrames} frames drawn${stalled ? ', then none in 8 s' : ''}; aimed at ${[...new Set(aimedAt)].join('; ')})`)
   return { result, problems }
 }
 
