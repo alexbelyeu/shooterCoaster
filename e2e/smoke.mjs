@@ -254,7 +254,7 @@ async function run() {
   // 1b'''. Grand Tour (#1299): 2 stars everywhere open it, a stage change carries the score, the last boss ends it on its results
   if (has('grandTour')) await step(() => grandTourCheck(newPage), 'grandTour')
   if (has('calledRule')) await step(() => calledRuleCheck(newPage, levels), 'calledRule')
-  if (has('dare')) await step(() => dareCheck(newPage, levels), 'dare')
+  if (has('dare')) await step((problems) => dareCheck(newPage, levels, problems), 'dare')
   if (has('passGun')) await step(() => passGunCheck(newPage), 'passGun')
 
   // 1c. Settings from the title (settings.png): layout, Esc, persisted across a reload

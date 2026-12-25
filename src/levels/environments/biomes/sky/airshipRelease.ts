@@ -1,3 +1,4 @@
+import { smoothstep } from '@/utils/ease'
 import { SLIP_THE_MOORINGS } from '@/levels/scoring'
 import type { Vec3 } from '@/utils/vec3'
 import { AIRSHIP, HARBOUR, MAST } from './config'
@@ -122,7 +123,6 @@ function shipToWorld<T extends Vec3>(pose: ShipPose, p: Vec3, out: T): T {
   return out
 }
 
-const smooth = (u: number) => u * u * (3 - 2 * u)
 
 /** The ship's nose and yaw at `t`: swaying at the mast while moored, then swinging free and drifting over the helix. */
 export function shipPose<T extends ShipPose>(releasedAt: number | null, t: number, out: T): T {
@@ -136,13 +136,13 @@ export function shipPose<T extends ShipPose>(releasedAt: number | null, t: numbe
   }
   const age = t - releasedAt
   const u = Math.min(1, age / DRIFT.seconds)
-  const ground = smooth(u)
+  const ground = smoothstep(u)
   const rise = 1 - (1 - u) ** 3
   const on = Math.max(0, age - DRIFT.seconds) * DRIFT.after
   out.x = MOORED_NOSE.x + (DRIFT.to.x - MOORED_NOSE.x) * ground + on
   out.y = MOORED_NOSE.y + (DRIFT.to.y - MOORED_NOSE.y) * rise
   out.z = MOORED_NOSE.z + (DRIFT.to.z - MOORED_NOSE.z) * ground
-  out.yaw = MOORED_YAW + sway * (1 - u) + (DRIFT.yaw - MOORED_YAW) * smooth(Math.min(1, age / (DRIFT.seconds * 0.6)))
+  out.yaw = MOORED_YAW + sway * (1 - u) + (DRIFT.yaw - MOORED_YAW) * smoothstep(age / (DRIFT.seconds * 0.6))
   return out
 }
 

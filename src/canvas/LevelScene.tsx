@@ -289,7 +289,6 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             waves={enemies}
             trackParams={track}
             hasWater={environment.hasWater}
-            hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}
           />
         </ContactShadows>

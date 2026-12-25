@@ -14,6 +14,7 @@ import { ambience } from './ambience'
 import { champion } from './champion'
 import { gun } from './gun'
 import { nightSight } from './nightSight'
+import { rareSight } from './rareSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/volcanic'
 
@@ -29,6 +30,7 @@ export const world: World = {
   warmup: [...INFERNO_ENEMY_WARMUP, ...DRAKE_ROAR_WARMUP, ...TITAN_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
+  rareSight,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

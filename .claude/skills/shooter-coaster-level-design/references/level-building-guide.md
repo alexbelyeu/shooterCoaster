@@ -40,7 +40,6 @@ Complete reference for building levels in the Three.js on-rails shooter coaster 
   starThresholds: [0.2, 0.5, 0.8],
   combat: { bulletColor: '#ff0000', bulletSize: 10 }, // optional; these are the defaults
   environment: {
-    hasTrees: true,     // optional
     treeCount: 80,      // optional
     hasWater: false,     // optional
   },
@@ -346,7 +345,7 @@ case 'myBiome':
   }]
 ```
 2. Update `getTreeCount()` to allow the desired count
-3. Set `hasTrees: true, treeCount: N` in level config environment
+3. Set `treeCount: N` in level config environment
 
 Trees auto-place on terrain with slope rejection and biome-specific filtering.
 
@@ -356,7 +355,7 @@ Trees auto-place on terrain with slope rejection and biome-specific filtering.
 
 Use props/config to control features per biome:
 - `goldenBalloons` on the `LevelConfig`: bonus golden balloons (3 on level1; none when unset)
-- `hasTrees` + `treeCount`: Per-biome tree density
+- `treeCount`: Per-biome tree density
 - `hasWater`: Ocean biome only
 
 ---

@@ -14,12 +14,13 @@ import { champion as mine } from '../biomes/mine/champion'
 import { nightSight as parkNight } from '../biomes/themePark/nightSight'
 import { nightSight as infernoNight } from '../biomes/volcanic/nightSight'
 import { rareSight as parkRare } from '../biomes/themePark/rareSight'
+import { rareSight as infernoRare } from '../biomes/volcanic/rareSight'
 import { rareSight as mineRare } from '../biomes/mine/rareSight'
 import { CHAMPION_ENTER, CHAMPION_EXIT, championPath, createFight, pathAt, type Champion } from './champion'
 
 const CHAMPIONS = [
   { level: 'level1', champion: park, sights: [parkNight, parkRare] },
-  { level: 'level5', champion: inferno, sights: [infernoNight] },
+  { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare] },
   { level: 'level10', champion: mine, sights: [mineRare] },
 ]
 

@@ -76,7 +76,7 @@ export interface World {
   gun?: WorldGun
   /** What comes out only on its Night Ride (#2510); without one the night rides as the day does. */
   nightSight?: NightSight
-  /** What comes out on about one ride in four (#2561, `rareSightOut`). Its levels say `rareSight` too, for the server's limits. */
+  /** What comes out on about one ride in four (#2561, `rareSightOut`). */
   rareSight?: NightSight
   /** The big one that turns up halfway and takes a fight (#2648); its levels say `champion` too, for `maxScore`. */
   champion?: Champion

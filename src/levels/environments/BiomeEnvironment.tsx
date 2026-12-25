@@ -48,7 +48,6 @@ interface BiomeEnvironmentProps {
   /** The level's ride, for a mechanic placed from its track mechanics (`MechanicProps.trackParams`). */
   trackParams: TrackParams
   hasWater?: boolean
-  hasTrees?: boolean
   treeCount?: number
 }
 
@@ -73,7 +72,6 @@ export default function BiomeEnvironment({
   trackParams,
   waves,
   hasWater = false,
-  hasTrees = false,
   treeCount = 0,
 }: BiomeEnvironmentProps) {
   const atmosphere = atmosphereFor(biome, useGameStore((s) => s.runVariant))
@@ -82,8 +80,8 @@ export default function BiomeEnvironment({
   const heightFn = useContext(TerrainContext)
   const fogRef = useRef<THREE.Fog>(null)
   const trees = useMemo(
-    () => (hasTrees && def.trees ? placeTrees(treeCount, def.trees, heightFn, track, hashString(`trees:${biome}`)) : []),
-    [hasTrees, def.trees, treeCount, heightFn, track, biome],
+    () => (def.trees ? placeTrees(treeCount, def.trees, heightFn, track, hashString(`trees:${biome}`)) : []),
+    [def.trees, treeCount, heightFn, track, biome],
   )
   const [fogMods] = useState(createFogModifiers)
   const [fogRange] = useState(() => ({ near: 0, far: 0 }))

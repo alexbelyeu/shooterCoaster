@@ -281,7 +281,6 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Pop my fireworks',
     order: 1,
     biome: 'themePark',
-    rareSight: true,
     champion: true,
     // 140 balloons and 10 balloon animals (2020) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
     // Barker's Call's 442 (a fifth of the 170 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
@@ -322,10 +321,7 @@ const LEVELS: LevelConfig[] = [
       boss: 'goldenBlimp',
     }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }]),
     starThresholds: STAR_SHARES,
-    environment: {
-      hasTrees: true,
-      treeCount: 120,
-    },
+    environment: { treeCount: 120 },
   },
   {
     id: 'level2',
@@ -462,7 +458,6 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'A ribbon falls off the northern lights',
     order: 4,
     biome: 'arctic',
-    rareSight: true,
     maxScore: 8 * 15 + 102 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2870 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3390, + tricks = 3950
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
@@ -525,10 +520,7 @@ const LEVELS: LevelConfig[] = [
     starThresholds: STAR_SHARES,
     // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
     combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
-    environment: {
-      hasTrees: true,
-      treeCount: 80,
-    },
+    environment: { treeCount: 80 },
   },
   {
     id: 'level5',
@@ -610,10 +602,7 @@ const LEVELS: LevelConfig[] = [
       overflow: true,
     },
     starThresholds: STAR_SHARES,
-    environment: {
-      hasTrees: true,
-      treeCount: 60,
-    },
+    environment: { treeCount: 60 },
   },
   {
     id: 'level6',
@@ -622,7 +611,6 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'Somebody hung up a mirror ball',
     order: 6,
     biome: 'gym',
-    rareSight: true,
     // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
     // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944, + tricks = 4504
     maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score,
@@ -702,7 +690,6 @@ const LEVELS: LevelConfig[] = [
     description: "The power goes out, the drones don't",
     order: 7,
     biome: 'city',
-    rareSight: true,
     // 154 drones (15 of them the Helicopter's escorts, 15 the fill rings, 16 the stragglers, 9 the start line and the climb) and 26 bots, 2830, + 52 drones shot blind (the V's, the lift rings' and
     // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
     // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4000, + tricks = 4560
@@ -828,7 +815,7 @@ const LEVELS: LevelConfig[] = [
     }), [[34, 35, 36, 37, 38, 39], HELIX_TOUCANS], [[50, 55], FIGHT_RIGHT], [[45, 47, 53, 57], FIGHT_LEFT]),
     starThresholds: STAR_SHARES,
     // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
-    environment: { hasTrees: true, treeCount: 360 },
+    environment: { treeCount: 360 },
   },
   {
     id: 'level9',
@@ -892,7 +879,7 @@ const LEVELS: LevelConfig[] = [
     // Slip the Moorings (#1399): the airship at the mast, shot free over the helix. The clouds part as the car lands the
     // jump gap (#1400): the rest of the ride hangs over the world below.
     mechanics: { moorings: true, cloudParting: true },
-    environment: { hasTrees: false },
+    environment: {},
   },
   {
     id: 'level10',
@@ -900,7 +887,6 @@ const LEVELS: LevelConfig[] = [
     description: 'Pitch dark, but every shot lights up the bats',
     order: 10,
     biome: 'mine',
-    rareSight: true,
     champion: true,
     // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4010) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410, + the champion = 5530
     maxScore: 167 * 15 + 12 * 10 + 113 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + CHAMPION.score,
@@ -967,7 +953,7 @@ const LEVELS: LevelConfig[] = [
       [[38], roostPour('wyrm:cracks', 5, 1100)]),
     starThresholds: STAR_SHARES,
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
-    environment: { hasTrees: false, hasWater: false },
+    environment: {},
   },
 ]
 
