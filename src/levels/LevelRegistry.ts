@@ -25,6 +25,10 @@ function skuas(waveLabel?: string, count = 8): PacedWave {
   return { type: 'skua', count, waveLabel, formation: 'ring', formationOrigin: { ahead: 600, side: 200, up: 120 }, formationSpread: 1.25, weight: 2 }
 }
 
+/** Skuas in single file (#2568). */
+const skuaFile = (count: number, ahead: number, side: number, up: number, formationSpread: number, weight: number, waveLabel?: string): PacedWave =>
+  ({ ...skuas(waveLabel, count), formation: 'column', formationOrigin: { ahead, side, up }, formationSpread, weight })
+
 /**
  * The Yeti's skuas (#2261): four in the first half of its fight, something else to shoot. Out past it, so its fists are not hidden behind them as they
  * come. One wave (#2321): three kept up to six of them nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
@@ -449,7 +453,7 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'A ribbon falls off the northern lights',
     order: 4,
     biome: 'arctic',
-    maxScore: 8 * 15 + 108 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2960 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3480, + tricks = 4040
+    maxScore: 8 * 15 + 102 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2870 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3390, + tricks = 4040
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
@@ -466,18 +470,17 @@ const LEVELS: LevelConfig[] = [
         // the Yeti. A snowman falls to one hit, but more come than a player can shoot (about four a second against three)
         // and each sinks back into the snow soon after it is seen (#1059).
         { ...snowmen('snowmanScout', 'Scout Party', 8), formation: 'line', formationOrigin: { ahead: 420, side: -50, up: 0 }, formationSpread: 1.1, weight: 0.6 },
-        { ...skuas('Skuas!', 5), formation: 'column', formationOrigin: { ahead: 350, side: 0, up: 30 }, formationSpread: 3, weight: 1.4 },
+        skuaFile(5, 350, 0, 30, 3, 1.4, 'Skuas!'),
         // Wide rings, or they bunch in one aim-assist circle with the file ahead (#2568).
-        { ...skuas(), formationSpread: 1.7 },
-        { ...skuas(), formationSpread: 1.7, weight: 4.4 },
-        // Off the crest, straight ahead as the rails turn from under them to the drop.
-        { ...skuas(undefined, 5), formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 0.6, weight: 0.1 },
+        { ...skuas(), formationSpread: 2.3 },
+        { ...skuas(), formationSpread: 2.3, weight: 4.4 },
+        { ...skuas(undefined, 3), formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 1.6, weight: 0.1 },
         // In single file down the first drop, and on through the cave's mouth: pitched down the dive, the rider's frame holds nothing farther
         // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
-        { ...skuas(undefined, 10), formation: 'column', formationOrigin: { ahead: 300, side: 0, up: 20 }, formationSpread: 1.3, weight: 0.1 },
+        skuaFile(8, 300, 0, 20, 1.9, 0.9),
         // Beside the rails and under them at the foot of it, where the car is still pitched at the floor (13.3-13.9 s, #2568).
-        { ...skuas(undefined, 4), formation: 'column', formationOrigin: { ahead: 560, side: 26, up: -10 }, formationSpread: 1.3, weight: 1.8 },
-        { ...skuas(undefined, 6), formationSpread: 1.7, weight: 1 },
+        skuaFile(4, 560, 70, -10, 1.9, 1),
+        { ...skuas(undefined, 4), formationSpread: 2.3, weight: 1 },
         // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
         { type: 'snowman', count: 9, breakOut: true, weight: 2.6 },
         skuas(),
