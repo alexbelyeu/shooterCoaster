@@ -116,7 +116,7 @@ export function createNeonMaterial({ generator = false } = {}): THREE.MeshBasicM
     begin_vertex: neonVertexBody,
   }, {
     common: neonFragmentHead,
-    color_fragment: 'diffuseColor.rgb *= neonLevel(vNeon, uNeonTime) * vGridLit;',
+    color_fragment: /* glsl */ `diffuseColor.rgb *= neonLevel(vNeon, uNeonTime) * vGridLit;`,
   })
   return material
 }

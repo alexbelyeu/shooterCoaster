@@ -21,7 +21,7 @@ export function driveTraffic(traffic: Traffic, count: number, dt: number, driven
   }
 }
 
-/** The first `count` cars, each `driven[i]` seconds along its run, into an instance-matrix array; the car model's nose is +z. */
+/** The first `count` cars, each `driven[i]` seconds along its run, into an instance-matrix array that starts as identities (`InstancedMesh`'s): only what a yaw and a place change is written. The car model's nose is +z. */
 export function writeTraffic(traffic: Traffic, count: number, driven: Float32Array, out: Float32Array): void {
   const { start, dir, run } = traffic
   for (let i = 0; i < count; i++) {
@@ -32,20 +32,11 @@ export function writeTraffic(traffic: Traffic, count: number, driven: Float32Arr
     const o = i * 16
     // Yaw atan2(dx, dz) about +y: cos = dz, sin = dx
     out[o] = dz
-    out[o + 1] = 0
     out[o + 2] = -dx
-    out[o + 3] = 0
-    out[o + 4] = 0
-    out[o + 5] = 1
-    out[o + 6] = 0
-    out[o + 7] = 0
     out[o + 8] = dx
-    out[o + 9] = 0
     out[o + 10] = dz
-    out[o + 11] = 0
     out[o + 12] = start[i * 3] + dx * s
     out[o + 13] = start[i * 3 + 1] - sinkAt(s, length)
     out[o + 14] = start[i * 3 + 2] + dz * s
-    out[o + 15] = 1
   }
 }

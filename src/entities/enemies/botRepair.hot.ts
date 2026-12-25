@@ -9,6 +9,7 @@
  * `callRepair`, and the drone reads where it is from `repairPose`. Times are game seconds.
  */
 import { REPAIR } from '@/levels/scoring'
+import { smoothstep } from '@/utils/ease'
 
 export const REPAIR_CREW = {
   /** How far (across the ground) a drone answers a downed bot from. */
@@ -139,10 +140,8 @@ export function scrapRepair(r: Repairer, time: number): boolean {
   return dropped
 }
 
-const smooth = (u: number) => u * u * (3 - 2 * u)
-
 function lerpTo(out: { x: number; y: number; z: number }, ax: number, ay: number, az: number, bx: number, by: number, bz: number, u: number) {
-  const s = smooth(Math.min(1, Math.max(0, u)))
+  const s = smoothstep(u)
   out.x = ax + (bx - ax) * s
   out.y = ay + (by - ay) * s
   out.z = az + (bz - az) * s
