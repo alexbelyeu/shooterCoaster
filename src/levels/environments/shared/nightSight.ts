@@ -33,8 +33,8 @@ export interface NightSight {
   hit?(at: THREE.Vector3): void
   /** A visit is over at `at`, shot or not. */
   end?(at: THREE.Vector3): void
-  /** Its sound as a visit starts. */
-  call(at: THREE.Vector3): void
+  /** Its sound as a visit starts: a kill's, or one of its own. */
+  call: KillSound | ((at: THREE.Vector3) => void)
 }
 
 /** A hit sight going up in `colors`: 48 lights, moved by `more`. */

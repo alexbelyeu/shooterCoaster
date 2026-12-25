@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { arrived, type Champion } from '../../shared/champion'
+import type { Champion } from '../../shared/champion'
 import { nightBurst } from '../../shared/nightSight'
 import { mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
 
@@ -42,21 +42,17 @@ export const champion: Champion = {
       ]),
     ),
   ],
-  pose(body, s) {
-    const { phase, left, jolt, end, beaten } = s
-    const here = arrived(s)
-    const flown = beaten ? end : 0
+  pose(body, { phase, left, jolt, fall, away }) {
     // The last of the air: round in widening loops, up and away.
-    const spin = 11 * flown
+    const spin = 11 * fall
     body.position.set(
-      (26 + 50 * (1 - left)) * Math.sin(0.9 * phase) + 130 * flown * Math.sin(spin),
-      12 * Math.sin(1.6 * phase) + 260 * (1 - here) + 110 * flown * Math.cos(spin) + 150 * flown * flown,
+      (26 + 50 * (1 - left)) * Math.sin(0.9 * phase) + 130 * fall * Math.sin(spin),
+      12 * Math.sin(1.6 * phase) + 260 * away + 110 * fall * Math.cos(spin) + 150 * fall * fall,
       0,
     )
     body.rotation.set(0, 0, 0.1 * Math.sin(2 * phase) - spin)
-    const size = (0.45 + 0.55 * left) * Math.max(0.05, 1 - flown / 1.7)
+    const size = (0.45 + 0.55 * left) * Math.max(0.05, 1 - fall / 1.7)
     body.scale.set(size * (1 + 0.16 * jolt), size * (1 - 0.14 * jolt), size)
   },
-  sound: 'squeak',
   burst: nightBurst([PINK, PLUM, SHINE], 'squeak', { shape: 'feather', size: 6 }),
 }

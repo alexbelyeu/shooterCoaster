@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { placeSound, sfx } from '@/audio/sfx'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
 import { mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
 
@@ -34,6 +33,6 @@ export const rareSight: NightSight = {
     mesh.position.set(42 * Math.sin(turn) + 200 * k - 115, 105 * k - 42 * Math.cos(turn) + 25, 90 - 430 * k)
     mesh.rotation.z = turn
   },
-  call: (at) => sfx().kill(1, 'hiss', placeSound(at)),
+  call: 'hiss',
   burst: nightBurst([RED, FLAME, '#ffffff'], 'pop', { shape: 'spark', up: 40, gravity: 30 }),
 }

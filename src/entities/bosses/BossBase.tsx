@@ -106,6 +106,14 @@ export interface BossDefeatedEvent {
   position: THREE.Vector3
 }
 
+/** Sparks off armour at `at`, a boss's or a champion's: at most every `GLANCE_EVERY` s of `now`, so held fire can't fill the pool. Whether it sparked. */
+export function glanceOff(last: { glancedAt: number }, now: number, at: THREE.Vector3): boolean {
+  if (now - last.glancedAt < GLANCE_EVERY) return false
+  last.glancedAt = now
+  getExplosionPool()?.explode(at, BOSS_GLANCE_DEATH_STYLE)
+  return true
+}
+
 /**
  * One collision target per exposed weak point, re-synced inside the hit (not an effect) so the
  * next hit in the same JS turn already sees the new phase; each destroyed part is a normal kill.
@@ -193,14 +201,10 @@ export default function BossBase({
     [id, spec, parts, fx, publishHud],
   )
 
-  /** A shot off a shut weak point that `glances` (#1889): sparks at most every `GLANCE_EVERY` s, so held fire can't fill the pool. */
+  /** A shot off a shut weak point that `glances` (#1889). */
   const glance = useCallback((wpId: string, i: number) => {
-    const c = clock.current
-    if (c.age - fx[i].glancedAt < GLANCE_EVERY) return
-    fx[i].glancedAt = c.age
     const part = parts.get(wpId)
-    if (part) getExplosionPool()?.explode(part.getWorldPosition(_eventAt), BOSS_GLANCE_DEATH_STYLE)
-    eventBus.emit('boss:glance', id, wpId)
+    if (part && glanceOff(fx[i], clock.current.age, part.getWorldPosition(_eventAt))) eventBus.emit('boss:glance', id, wpId)
   }, [id, fx, parts])
 
   syncRef.current = (state: BossState) => {

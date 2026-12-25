@@ -1,18 +1,18 @@
 import * as THREE from 'three'
-import { arrived, type Champion, type ChampionTarget } from '../../shared/champion'
+import { FIRE_IMP_ARMS_GEO, FIRE_IMP_BODY_GEO, FIRE_IMP_EYES_GEO } from '@/entities/enemies/infernoEnemyAssets'
+import type { Champion, ChampionTarget } from '../../shared/champion'
 import { nightBurst } from '../../shared/nightSight'
 import { mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
 
 const GOLD = '#ffc21a'
 const ROCK = '#4a3440'
-const LAVA = '#ff7a1a'
-const EYE = '#fff04a'
+const EYE = '#ffe25a'
 
 const box = (color: string, at: [number, number, number], size: [number, number, number], turn = 0) =>
   painted(new THREE.BoxGeometry(...size), color, at, [0, 0, turn])
 
 /** The bearers across the litter's pole: three hits for each at the ends, two for each inside. */
-const BEARERS: readonly ChampionTarget[] = [-90, -32, 32, 90].map((x) => ({ x, y: -72, radius: 31, hits: Math.abs(x) > 50 ? 3 : 2 }))
+const BEARERS: readonly ChampionTarget[] = [3, 2, 2, 3].map((hits, i) => ({ x: 60 * i - 90, y: -72, radius: 31, hits }))
 
 /** A king of the golems too grand to walk (#2648): four imps carry his throne. Each one shot tips it his way, and the last drops him. */
 export const champion: Champion = {
@@ -28,59 +28,46 @@ export const champion: Champion = {
       mergePainted([
         box(GOLD, [0, -38, 0], [250, 9, 9]),
         box('#c8102e', [0, 32, -26], [104, 128, 8]),
-        ...[-54, 54].map((x) => box(GOLD, [x, 26, -24], [10, 144, 12])),
+        box(GOLD, [0, 26, -32], [122, 146, 8]),
         box(GOLD, [0, -26, 0], [124, 14, 56]),
         // The king: a boulder of a body, seams alight.
         paintedBall(ROCK, [0, 14, 4], [46, 40, 28]),
-        paintedBall(ROCK, [0, 62, 8], [26, 23, 22]),
+        paintedBall(ROCK, [0, 62, 8], [26, 23, 23]),
         ...[-1, 1].flatMap((s) => [
-          paintedBall(ROCK, [46 * s, 22, 10], [17, 24, 17]),
-          box(EYE, [10 * s, 64, 29], [11, 6, 4], 0.35 * s),
+          paintedBall(ROCK, [46 * s, 22, 8], [17, 24, 17]),
+          box(EYE, [10 * s, 62, 28], [10, 6, 4], 0.4 * s),
         ]),
-        painted(new THREE.CylinderGeometry(27, 23, 15, 10), GOLD, [0, 88, 6]),
+        painted(new THREE.CylinderGeometry(27, 23, 15, 10), GOLD, [0, 88, 8]),
         painted(new THREE.ConeGeometry(30, 26, 5), GOLD, [0, 108, 8]),
       ]),
     ),
+    // The world's own imps, their fists turned up to the pole.
     ...BEARERS.map(() =>
-      sunShaded(
-        mergePainted([
-          paintedBall(LAVA, [0, -8, 0], [17, 19, 15]),
-          paintedBall(LAVA, [0, 16, 3], [19, 16, 16]),
-          painted(new THREE.ConeGeometry(14, 16, 4), EYE, [0, 36, 2]),
-          ...[-1, 1].flatMap((s) => [
-            box('#c8102e', [19 * s, 20, 0], [7, 36, 7], -0.2 * s),
-          ]),
-        ]),
-      ),
+      mergePainted([
+        FIRE_IMP_BODY_GEO.clone(),
+        FIRE_IMP_EYES_GEO.clone(),
+        FIRE_IMP_ARMS_GEO.clone().rotateX(Math.PI).scale(1, 2, 1).translate(0, 6, 0),
+      ]).translate(0, -5, 0).scale(6, 6, 6),
     ),
   ],
-  pose(body, s) {
-    const { age, jolt, out, end, beaten } = s
-    const fall = beaten ? end : 0
-    const leaving = 1 - arrived(s)
+  pose(body, { age, jolt, out, end, fall, away }) {
     let tip = 0
     let down = 0
     for (let i = 0; i < out.length; i++) {
       const imp = body.children[i + 1]
+      const { x, y } = BEARERS[i]
       const gone = Math.max(0, out[i])
-      if (out[i] >= 0) {
-        const share = Math.min(1, gone * 4)
-        tip -= BEARERS[i].x * share
-        down += share
-      }
+      const share = Math.min(1, 4 * gone)
+      tip -= x * share
+      down += share
       const step = Math.sin(11 * age + 2 * i)
-      imp.position.set(
-        BEARERS[i].x * (1 + 0.5 * gone),
-        BEARERS[i].y + 7 * Math.abs(step) + 190 * gone - 420 * gone * gone,
-        0,
-      )
+      imp.position.set(x * (1 + 0.5 * gone), y + 7 * Math.abs(step) + 190 * gone - 420 * gone * gone, 0)
       imp.rotation.z = 0.12 * step + 9 * gone
     }
     // Up out of the lava as they come, off to the right if they get away.
-    body.position.set(end >= 0 ? 420 * leaving : 0, (end < 0 ? -260 * leaving : 0) + 5 * Math.abs(Math.sin(11 * age)) - 9 * down - 330 * fall * fall, 0)
+    body.position.set(end >= 0 ? 420 * away : 0, (end < 0 ? -260 * away : 0) - 9 * down - 330 * fall * fall, 0)
     body.rotation.z = 0.0028 * tip + 0.03 * jolt + 1.6 * fall
   },
   blast: { reach: 2, targets: 4 },
-  sound: 'crunch',
-  burst: nightBurst([GOLD, LAVA, ROCK], 'crunch', { gravity: 60, size: 6 }),
+  burst: nightBurst([GOLD, '#ff6a10', ROCK], 'crunch', { gravity: 60, size: 6 }),
 }

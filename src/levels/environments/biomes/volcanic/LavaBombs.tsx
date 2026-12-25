@@ -11,7 +11,7 @@ import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
 import { LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { mirrorX } from '@/combat/mirror'
+import { emitBonus } from '@/combat/bonusScore'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { airburstBonus } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
@@ -169,20 +169,6 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
 
     const groundAt = (x: number, z: number) => Math.max(groundFn(x, z), baseY + coneSurfaceY(x, z))
 
-    /** The popup over the burst, as `LevelScene`'s KillProjector places a kill's. */
-    const popup = (at: THREE.Vector3, label: string, bonus: number, multiplier: number) => {
-      const { camera, size } = getThree()
-      _ndc.copy(at).project(camera)
-      eventBus.emit('score-popup:screen', {
-        screenX: ((mirrorX() * _ndc.x + 1) / 2) * size.width,
-        screenY: ((1 - _ndc.y) / 2) * size.height,
-        multiplier,
-        score: Math.round(bonus * multiplier),
-        label,
-        big: true,
-      })
-    }
-
     const burst = (b: Bomb) => {
       if (!b.live) return false
       const dropped = b.stage === 'dropped'
@@ -198,14 +184,11 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
         processHit(t, false)
         kills++
       }
-      const store = useGameStore.getState()
-      const bonus = airburstBonus(kills)
-      if (bonus > 0) store.addScore(bonus)
-      if (kills > 0) popup(b.pos, dropped ? droppedLabel(kills) : airburstLabel(kills), bonus, store.combo.multiplier)
+      if (kills > 0) emitBonus(b.pos, { points: airburstBonus(kills), label: dropped ? droppedLabel(kills) : airburstLabel(kills) }, { big: true })
       getExplosionPool()?.explode(b.pos, LAVA_BOMB_AIRBURST_DEATH_STYLE)
       sfx().fireworkPop()
       sfx().kill(1, 'crunch', placeSound(b.pos))
-      recordAirburst(kills, bonus * store.combo.multiplier)
+      recordAirburst(kills)
       return true
     }
 
@@ -249,7 +232,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
         const d = slot.pos.distanceTo(camera.position)
         if (d > DRAKE_CATCH.claimRange) continue
         _ndc.copy(slot.pos).project(camera)
-        const inFrame = _ndc.z < 1 && Math.abs(_ndc.x) < 1 && Math.abs(_ndc.y) < 1
+        const inFrame = Math.max(Math.abs(_ndc.x), Math.abs(_ndc.y), _ndc.z) < 1
         const score = d + (inFrame ? 0 : DRAKE_CATCH.claimRange)
         if (score <= bestScore) continue
         let alive = false

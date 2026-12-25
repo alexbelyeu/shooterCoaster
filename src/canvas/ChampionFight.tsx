@@ -1,29 +1,18 @@
-import { useContext, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { placeSound, sfx } from '@/audio/sfx'
-import { emitBonus } from '@/combat/bonusScore'
 import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
-import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { glanceOff } from '@/entities/bosses/BossBase'
 import { CHAMPION_ENTER, CHAMPION_EXIT, championPath, createFight, pathAt, type Champion } from '@/levels/environments/shared/champion'
 import { useDispose } from '@/levels/environments/shared/useDispose'
-import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { CHAMPION } from '@/levels/scoring'
 import { levelTime, useGameStore } from '@/store/useGameStore'
-import type { ArcTable } from '@/track/arcLength'
-import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
-import { blast } from '@/combat/sightBlast'
+import { rideProfile } from '@/track/ridePhysics'
+import { payProp } from '@/combat/sightBlast'
 import type { LevelMechanic, MechanicProps } from '@/levels/levelMechanics'
 import { getTrackDimensions } from '@/track/trackDimensions'
-import { BOSS_GLANCE_DEATH_STYLE } from '@/effects/deathStyles'
-
-interface ChampionFightProps {
-  champion: Champion
-  track: ArcTable
-  speeds: RideSpeeds
-  trackScale: number
-}
 
 declare module '@/types/level' {
   interface LevelMechanicConfigs {
@@ -32,72 +21,59 @@ declare module '@/types/level' {
   }
 }
 
-/** A run's champion (#2648): `prop` targets (a `shield` while it is shut) that keep the chain, and `CHAMPION`'s points as it falls. */
-export default function ChampionFight(props: ChampionFightProps) {
-  return <Fight key={useGameStore((s) => s.runId)} {...props} />
-}
-
 /** A world's `mechanics/champion.ts`: its champion, mounted where the level says `mechanics: { champion: true }`. */
 export const championMechanic = (champion: Champion): LevelMechanic<'champion'> => ({
-  Component: ({ track, speeds, trackParams }: MechanicProps<true>) => (
-    <ChampionFight champion={champion} track={track} speeds={speeds} trackScale={getTrackDimensions(trackParams).trackScale} />
-  ),
+  Component: (props: MechanicProps<true>) => <Fight key={useGameStore((s) => s.runId)} champion={champion} {...props} />,
   notInBossRush: true,
 })
 
-/** Seconds between a shut champion's sparks, so held fire can't fill the pool. */
-const GLANCE_EVERY = 0.25
+/**
+ * What a champion and a sight (`NightSights`) are drawn with: their vertex colours, unlit. Here, as the import keeps this
+ * module in the level core's chunk: on its own it costs shared JS 0.6 KB gz more.
+ */
+export function useUnlit(): THREE.Material {
+  const material = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }), [])
+  useDispose(material)
+  return material
+}
 
-function Fight({ champion, track, speeds, trackScale }: ChampionFightProps) {
-  const ground = useContext(TerrainContext)
+/** A run's champion (#2648): `prop` targets (a `shield` while it is shut) that keep the chain, and `CHAMPION`'s points as it falls. */
+function Fight({ champion, track, speeds, trackParams, heightFn }: MechanicProps<true> & { champion: Champion }) {
   const camera = useThree((s) => s.camera)
   const anchor = useRef<THREE.Group>(null)
   const body = useRef<THREE.Group>(null)
-  const material = useMemo(() => ({ unlit: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }) }), [])
+  const material = useUnlit()
   const parts = useMemo(() => champion.build(), [champion])
-  useDispose(material)
-  useEffect(() => () => parts.forEach((g) => g.dispose()), [parts])
+  useDispose(parts)
   const path = useMemo(
-    () => championPath(champion, track, rideProfile(track, speeds, RUN_SECONDS), trackScale, ground),
-    [champion, track, speeds, trackScale, ground],
+    () => championPath(champion, track, rideProfile(track, speeds, RUN_SECONDS), getTrackDimensions(trackParams).trackScale, heightFn),
+    [champion, track, speeds, trackParams, heightFn],
   )
-  const fight = useMemo(() => createFight(champion), [champion])
-  const glancedAt = useRef(-1)
-  const targets = useMemo(
-    () =>
-      champion.targets.map(({ radius }, i) => {
-        const at = new THREE.Vector3()
-        const base = { id: `champion-${i}`, getPosition: () => at, radiusSq: radius ** 2 }
-        const prop: TargetSpec = {
-          ...base,
-          kind: 'prop',
-          onHit: () => {
-            if (!fight.takes(i)) return false
+  const { fight, targets } = useMemo(() => {
+    const fight = createFight(champion)
+    const last = { glancedAt: -1 }
+    const targets = champion.targets.map(({ radius }, i) => {
+      const at = new THREE.Vector3()
+      const spec: TargetSpec = {
+        id: `champion-${i}`,
+        kind: 'prop',
+        getPosition: () => at,
+        radiusSq: radius ** 2,
+        onHit: () => {
+          const takes = fight.takes(i)
+          if (takes) {
             fight.hit(i)
-            if (!fight.state.beaten) sfx().hit(1, placeSound(at))
-            else {
-              sfx().kill(1, champion.sound, placeSound(at))
-              emitBonus(at, { points: CHAMPION.score, label: champion.label }, { big: true })
-              getExplosionPool()?.explode(at, champion.burst)
-              if (champion.blast) blast(prop, champion.blast, camera, 1)
-            }
-            return true
-          },
-        }
-        const shield: TargetSpec = {
-          ...base,
-          kind: 'shield',
-          onHit: () => {
-            if (levelTime() - glancedAt.current < GLANCE_EVERY) return
-            glancedAt.current = levelTime()
-            getExplosionPool()?.explode(at, BOSS_GLANCE_DEATH_STYLE)
-          },
-        }
-        return { at, prop, shield, takes: undefined as boolean | undefined, live: null as CollisionTarget | null }
-      }),
-    [champion, fight, camera],
-  )
-  useEffect(() => () => targets.forEach((t) => unregisterCollisionTarget(t.prop.id)), [targets])
+            if (fight.state.beaten) payProp(spec, champion, CHAMPION.score, champion.burst.sound, camera)
+            else sfx().hit(1, placeSound(at))
+          } else if (takes === false) glanceOff(last, levelTime(), at)
+          return !!takes
+        },
+      }
+      return { at, spec, takes: undefined as boolean | undefined, live: null as CollisionTarget | null }
+    })
+    return { fight, targets }
+  }, [champion, camera])
+  useEffect(() => () => targets.forEach((t) => unregisterCollisionTarget(t.spec.id)), [targets])
 
   useFrame(() => {
     const a = anchor.current
@@ -122,8 +98,11 @@ function Fight({ champion, track, speeds, trackScale }: ChampionFightProps) {
       const takes = fight.takes(i)
       if (takes !== t.takes) {
         t.takes = takes
-        if (takes === undefined) unregisterCollisionTarget(t.prop.id)
-        else t.live = registerCollisionTarget(takes ? t.prop : t.shield)
+        if (takes === undefined) unregisterCollisionTarget(t.spec.id)
+        else {
+          t.live = registerCollisionTarget(t.spec)
+          if (!takes) t.live.kind = 'shield'
+        }
       }
       if (t.live) t.live.radiusSq = (radius * b.scale.y) ** 2
     }
@@ -132,7 +111,7 @@ function Fight({ champion, track, speeds, trackScale }: ChampionFightProps) {
   return (
     <group ref={anchor} visible={false}>
       <group ref={body}>
-        {parts.map((geometry, i) => <mesh key={i} geometry={geometry} material={material.unlit} frustumCulled={false} />)}
+        {parts.map((geometry, i) => <mesh key={i} geometry={geometry} material={material} frustumCulled={false} />)}
       </group>
     </group>
   )

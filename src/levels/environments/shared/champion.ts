@@ -1,10 +1,10 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import type { KillSound } from '@/audio/sfxDesign'
 import type { DeathStyle } from '@/effects/deathStyles'
 import type { SightBlast } from '@/combat/sightBlast'
 import { indexAhead, trackView } from '@/entities/spawning/spawnPlacement'
+import { vec } from './paintedParts'
 import { riddenAt } from '@/track/ridePhysics.hot'
 
 /** One of a champion's targets, in its own frame (`Champion.pose` moves the frame): `hits` shots put it out. */
@@ -29,6 +29,10 @@ export interface ChampionState {
   out: number[]
   /** Seconds since it fell (`beaten`) or left; below 0 while it fights. */
   end: number
+  /** Seconds since it fell; 0 until it does. */
+  fall: number
+  /** How far off it is as it arrives or leaves unbeaten: 1 (gone) to 0 (here). */
+  away: number
   beaten: boolean
 }
 
@@ -56,7 +60,7 @@ export interface Champion {
   open?(age: number): boolean
   /** Its fall also takes the `targets` enemies nearest it on screen, within `reach` half screen heights. */
   blast?: SightBlast
-  sound: KillSound
+  /** Its fall's lights, and its sound. */
   burst: DeathStyle
 }
 
@@ -69,10 +73,6 @@ const STEP = 0.1
 const SMOOTH = 8
 const CLEARANCE = 120
 
-/** How far into its arrival or its leaving it is, 0 (away) to 1 (here). */
-export const arrived = ({ age, end, beaten }: ChampionState): number =>
-  end >= 0 && !beaten ? 1 - Math.min(1, end / CHAMPION_EXIT) : Math.min(1, 1 + age / CHAMPION_ENTER)
-
 /** The level seconds it is on screen, from its arrival to the end of its exit: no other sight, nor the golden target, may fall in it. */
 export const championWindow = ({ from, seconds }: Pick<Champion, 'from' | 'seconds'>): readonly [number, number] =>
   [from - CHAMPION_ENTER, from + seconds + CHAMPION_EXIT]
@@ -81,7 +81,7 @@ export const championWindow = ({ from, seconds }: Pick<Champion, 'from' | 'secon
 export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'tempo' | 'open'>) {
   const hp = champion.targets.map((t) => t.hits)
   const total = hp.reduce((n, h) => n + h, 0)
-  const state: ChampionState = { age: -CHAMPION_ENTER, left: 1, phase: -CHAMPION_ENTER, jolt: 0, out: hp.map(() => -1), end: -1, beaten: false }
+  const state: ChampionState = { age: -CHAMPION_ENTER, left: 1, phase: -CHAMPION_ENTER, jolt: 0, out: hp.map(() => -1), end: -1, fall: 0, away: 1, beaten: false }
   return {
     state,
     /** Whether target `i` takes a hit now; `false` for a shield, undefined for no target at all. */
@@ -105,35 +105,32 @@ export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'te
       for (let i = 0; i < hp.length; i++) if (state.out[i] >= 0) state.out[i] += dt
       if (state.end >= 0) state.end += dt
       else if (age >= champion.seconds) state.end = 0
+      if (state.beaten) state.fall = state.end
+      state.away = Math.min(1, Math.max(0, -age / CHAMPION_ENTER, state.beaten ? 0 : state.end / CHAMPION_EXIT))
     },
   }
 }
 
-/** Where the champion rides from its arrival to its exit, x y z a `STEP`: ahead of the rider's look, `CLEARANCE` over the ground. */
+/** Where the champion rides from its arrival to its exit, a point a `STEP`: ahead of the rider's look, `CLEARANCE` over the ground. */
 export function championPath(
   { from, seconds, ahead, up }: Pick<Champion, 'from' | 'seconds' | 'ahead' | 'up'>,
   table: ArcTable, profile: Float64Array, trackScale: number, ground: HeightFunction,
-): Float32Array {
+): THREE.Vector3[] {
   const count = Math.ceil((CHAMPION_ENTER + seconds + CHAMPION_EXIT) / STEP) + 2
   const raw = Array.from({ length: count + 2 * SMOOTH }, (_, k) => {
     const ridden = riddenAt(profile, from - CHAMPION_ENTER + (k - SMOOTH) * STEP) % table.length
     const { eye, dir } = trackView(table, indexAhead(table, 0, ridden), trackScale)
-    const x = eye.x + dir.x * ahead
-    const z = eye.z + dir.z * ahead
-    return [x, Math.max(eye.y + dir.y * ahead + up, ground(x, z) + CLEARANCE), z]
+    const at = vec(eye).addScaledVector(vec(dir), ahead)
+    at.y = Math.max(at.y + up, ground(at.x, at.z) + CLEARANCE)
+    return at
   })
-  return Float32Array.from({ length: count * 3 }, (_, i) => {
-    const k = Math.floor(i / 3)
-    let sum = 0
-    for (let j = 0; j <= 2 * SMOOTH; j++) sum += raw[k + j][i % 3]
-    return sum / (2 * SMOOTH + 1)
-  })
+  return Array.from({ length: count }, (_, i) =>
+    raw.slice(i, i + 2 * SMOOTH + 1).reduce((sum, p) => sum.addScaledVector(p, 1 / (2 * SMOOTH + 1)), new THREE.Vector3()))
 }
 
 /** The path's point at fight second `age`. */
-export function pathAt(path: Float32Array, age: number, out: THREE.Vector3): THREE.Vector3 {
-  const f = Math.min(path.length / 3 - 1.001, Math.max(0, (age + CHAMPION_ENTER) / STEP))
-  const i = Math.floor(f) * 3
-  const k = f % 1
-  return out.set(path[i] + (path[i + 3] - path[i]) * k, path[i + 1] + (path[i + 4] - path[i + 1]) * k, path[i + 2] + (path[i + 5] - path[i + 2]) * k)
+export function pathAt(path: readonly THREE.Vector3[], age: number, out: THREE.Vector3): THREE.Vector3 {
+  const f = Math.min(path.length - 1.001, Math.max(0, (age + CHAMPION_ENTER) / STEP))
+  const i = Math.floor(f)
+  return out.lerpVectors(path[i], path[i + 1], f - i)
 }

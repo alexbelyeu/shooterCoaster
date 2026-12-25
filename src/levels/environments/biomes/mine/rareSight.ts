@@ -37,6 +37,6 @@ export const rareSight: NightSight = {
     GEODE_GLOW.uSing.value.set(at.x, at.y, at.z, 0)
     sfx().canarySong(placeSound(at))
   },
-  call: (at) => sfx().kill(1, 'flutter', placeSound(at)),
+  call: 'flutter',
   burst: nightBurst([LIT, PALE], 'flutter', { gravity: -20 }),
 }

@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { emitBonus } from '@/combat/bonusScore'
+import { placeSound, sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
-import { blast } from '@/combat/sightBlast'
-import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { payProp } from '@/combat/sightBlast'
 import { goldenTargetPosition } from '@/entities/enemies/goldenTarget'
 import { visitShare, type NightSight, type NightVisit } from '@/levels/environments/shared/nightSight'
 import { trackFrameAt } from '@/levels/environments/shared/trackClearance'
@@ -13,6 +12,7 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { NIGHT_SIGHT } from '@/levels/scoring'
 import { levelTime, useGameStore } from '@/store/useGameStore'
 import type { ArcTable } from '@/track/arcLength'
+import { useUnlit } from './ChampionFight'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
 
@@ -29,12 +29,10 @@ export default function NightSights(props: NightSightsProps) {
   const { sight, track, speeds } = props
   const runId = useGameStore((s) => s.runId)
   const profile = useMemo(() => rideProfile(track, speeds, RUN_SECONDS), [track, speeds])
-  const assets = useMemo(
-    () => ({ geometry: sight.build(), material: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }) }),
-    [sight],
-  )
-  useDispose(assets)
-  return sight.visits.map((visit) => <Visit key={`${runId}-${visit.from}`} {...props} {...assets} visit={visit} profile={profile} />)
+  const material = useUnlit()
+  const geometry = useMemo(() => sight.build(), [sight])
+  useDispose(geometry)
+  return sight.visits.map((visit) => <Visit key={`${runId}-${visit.from}`} {...props} geometry={geometry} material={material} visit={visit} profile={profile} />)
 }
 
 interface VisitProps extends Pick<NightSightsProps, 'sight' | 'track' | 'out'> {
@@ -63,10 +61,8 @@ function Visit({ sight, out, visit, track, profile, geometry, material }: VisitP
       onHit: () => {
         if (stage.current !== 'out') return false
         end()
-        emitBonus(at, { points: NIGHT_SIGHT.score, label: sight.label }, { sound: sight.sound, big: true })
         sight.hit?.(at)
-        if (sight.burst) getExplosionPool()?.explode(at, sight.burst)
-        if (sight.blast) blast(spec, sight.blast, camera, share())
+        payProp(spec, sight, NIGHT_SIGHT.score, sight.sound, camera, share())
         return true
       },
     }
@@ -93,7 +89,8 @@ function Visit({ sight, out, visit, track, profile, geometry, material }: VisitP
       if (stage.current === 'waiting' && playing) {
         stage.current = 'out'
         registerCollisionTarget(target.spec)
-        sight.call(target.at)
+        if (typeof sight.call === 'string') sfx().kill(1, sight.call, placeSound(target.at))
+        else sight.call(target.at)
       }
       m.visible = stage.current === 'out'
     } else if (playing) target.end()
