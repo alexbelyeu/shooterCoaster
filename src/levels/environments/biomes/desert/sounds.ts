@@ -4,8 +4,10 @@ import { createRng } from '@/utils/rng'
 import { DUNE_SLIP } from './duneSlip'
 
 /** The desert's own SFX (`WorldAmbience.sounds`): drawn in its world's chunk, not the engine's `recipes.ts`, so the shared JS doesn't carry them. */
-export function sounds({ partial, noise, hitDrum, pour }: AmbienceKit): readonly Recipe[] {
+export function sounds({ partial, noise, hitDrum, pour, hiss, miss }: AmbienceKit): readonly Recipe[] {
   return [
+    // A miss (#2657). Sand: a dry puff, its grains falling back.
+    miss(hiss('bandpass', 2100, 1.2, 0.005, 0.024, 0.9), hiss('bandpass', 3600, 1.5, 0.012, 0.018, 0.35, 0.03)),
     // The dune slip (#1554, level 2's `DUNE_SLIP`): the cornice cracks, then a low pouring rumble with a grain hiss over it runs
     // the slide's length (`breakS` + `runS`), sinking in pitch and thinning out as the fan settles. Only a level with a slip.
     { id: 'duneSlip', lengthS: () => 3.6, when: (b) => b.duneSlip, render(S, out, t) {

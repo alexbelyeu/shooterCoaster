@@ -4,8 +4,10 @@ import type { Recipe } from '@/audio/arcade/recipes'
 const fixed = (s: number) => () => s
 
 /** The mine's own SFX (`WorldAmbience.sounds`): drawn in its world's chunk, not the engine's `recipes.ts`, so the shared JS doesn't carry them. */
-export function sounds({ partial, noise, hitDrum, playInstrument, note }: AmbienceKit): readonly Recipe[] {
+export function sounds({ partial, noise, hitDrum, playInstrument, note, tone, hiss, miss }: AmbienceKit): readonly Recipe[] {
   return [
+    // A miss (#2657). Rock: a chip knocked off, two bits skittering after it.
+    miss(hiss('bandpass', 2600, 2.5, 0.0005, 0.006, 0.9), tone('triangle', 610, 0.0005, 0.008, 0.5), hiss('bandpass', 3300, 5, 0.0005, 0.004, 0.6, 0.042), hiss('bandpass', 3900, 5, 0.0005, 0.004, 0.4, 0.071)),
     // Echo (#1410): a sonar ping, a high sine with a quick bloom, and its faint return off the rock.
     { id: 'echoPing', lengthS: fixed(1.1), render(S, out, t) {
       partial(S, out, t, 1660, { a: 0.003, tau: 0.2, peak: 0.7 })

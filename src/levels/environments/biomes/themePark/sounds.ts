@@ -4,8 +4,10 @@ import type { Recipe } from '@/audio/arcade/recipes'
 const fixed = (s: number) => () => s
 
 /** The Theme Park's own SFX (`WorldAmbience.sounds`): drawn in its world's chunk, not the engine's `recipes.ts`, so the shared JS doesn't carry them. */
-export function sounds({ partial, noise, hitDrum }: AmbienceKit): readonly Recipe[] {
+export function sounds({ partial, noise, hitDrum, tone, hiss, miss }: AmbienceKit): readonly Recipe[] {
   return [
+    // A miss (#2657). Turf: a soft thud in the soil and a flick of grass.
+    miss(hiss('lowpass', 800, 0.8, 0.001, 0.018, 0.9), tone('sine', 165, 0.001, 0.02, 0.5, 1.6, 0.012), hiss('highpass', 3800, 0.6, 0.002, 0.01, 0.2, 0.012)),
     // The tow (#1891), in the Golden Blimp's fairground metal. The catch: the hook's clank on the car (an anvil over a low
     // thud and the hook's own inharmonic ring), then the cable twanging taut, settling down onto its note, a thin zing over it.
     { id: 'towGrapple', lengthS: fixed(1.1), render(S, out, t) {

@@ -1,5 +1,6 @@
 import type { AmbienceKit, WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import type { SynthCore } from '@/audio/scrim/synth'
+import { sounds } from './sounds'
 
 // Drawn here, not in the engine's kit, so only the two worlds that use them download them (the shared JS budget).
 /** Wood or rope under strain: a run of ticks speeding up, banded at `f`. */
@@ -47,5 +48,6 @@ export const ambience: WorldAmbienceDraw = (kit) => {
       (S, out, t) => gull(kit, S, out, t, 0.7, 1900, 1100, 0.6),
       (S, out, t) => creak(kit, S, out, t, 0.7, 850, 0.6),
     ],
+    sounds: sounds(kit),
   }
 }

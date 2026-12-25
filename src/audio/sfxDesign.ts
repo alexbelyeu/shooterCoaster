@@ -189,6 +189,7 @@ export type ArcadeSoundId =
   | 'pickup'
   | 'prize'
   | 'hit'
+  | 'miss'
   | `kill.${KillSound}`
   | 'kill.thump'
   | 'kill.ring'
@@ -262,7 +263,8 @@ export interface ArcadeSound {
   bus?: 'ui'
 }
 
-export const PRIO = { ambient: 0, fire: 1, hit: 2, kill: 3, cue: 4, ui: 5, event: 6 } as const
+/** `miss` is under everything: a full pool drops a miss first, and a miss takes no voice but another miss's. */
+export const PRIO = { miss: -1, ambient: 0, fire: 1, hit: 2, kill: 3, cue: 4, ui: 5, event: 6 } as const
 
 export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   fire: { prio: PRIO.fire, db: -13, send: 0 },
@@ -273,6 +275,8 @@ export const ARCADE_SOUNDS: Record<ArcadeSoundId, ArcadeSound> = {
   pickup: { prio: PRIO.event, db: -9, send: 0.3 },
   prize: { prio: PRIO.event, db: -7, send: 0.3 },
   hit: { prio: PRIO.hit, db: -15, send: 0.05 },
+  // The world's ground where a shot lands (#2657), each drawn in its `biomes/<world>/sounds.ts`: well under its hit.
+  miss: { prio: PRIO.miss, db: -27, send: 0.05 },
   'kill.pop': { prio: PRIO.kill, db: -3, send: 0.12 },
   'kill.flutter': { prio: PRIO.kill, db: -3, send: 0.12 },
   'kill.crunch': { prio: PRIO.kill, db: -3, send: 0.1 },
@@ -374,6 +378,9 @@ export const BLAST = { foldS: 0.35, kills: 4, stepS: 0.075, db: -12, answerS: 0.
 
 /** When a blast's `n`th impact sounds, `last` the one before it (the blast at first); -1 for one the blast swallows. */
 export const blastImpactAt = (n: number, last: number, now: number) => (n < BLAST.kills ? Math.max(now, last + BLAST.stepS) : -1)
+
+/** A shot that misses (#2657): one sounds at most every `gapS`, so a spread's pellets are one and never more than two overlap, however fast the gun. */
+export const MISS = { gapS: 0.09, lengthS: 0.16 } as const
 
 export const STEAL_FADE_S = 0.004
 export const AUTO_FIRE_DB = -4

@@ -4,8 +4,10 @@ import type { Recipe } from '@/audio/arcade/recipes'
 const fixed = (s: number) => () => s
 
 /** The gym's own SFX (`WorldAmbience.sounds`): drawn in its world's chunk, not the engine's `recipes.ts`, so the shared JS doesn't carry them. */
-export function sounds({ G, F, O, partial, noise, noiseSrc }: AmbienceKit): readonly Recipe[] {
+export function sounds({ G, F, O, partial, noise, noiseSrc, tone, hiss, miss }: AmbienceKit): readonly Recipe[] {
   return [
+    // A miss (#2657). The mat: a padded slap, its chalk jumping.
+    miss(tone('sine', 140, 0.001, 0.016, 0.45, 1.8, 0.01), hiss('bandpass', 620, 1, 0.001, 0.012, 0.8)),
     // The catch (#1393): the rope bites on the quickdraw, a taut low twang under the carabiner's snap.
     { id: 'ropeBite', lengthS: fixed(0.6), render(S, out, t) {
       noise(S, out, t, { type: 'highpass', f: 3200, q: 0.8, a: 0.0004, tau: 0.012, peak: 0.7 })
