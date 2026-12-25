@@ -29,7 +29,7 @@ export const rareSight: NightSight = {
       ]),
     ),
   pose(mesh, k) {
-    mesh.position.set(16 * Math.sin(8 * k), 10 * Math.abs(Math.sin(11 * k)), 315 - 590 * k)
+    mesh.position.set(16 * Math.sin(8 * k), 10 * Math.abs(Math.sin(11 * k)), 200 - 590 * k)
     mesh.rotation.x = -590 * k / R
   },
   call: (at) => sfx().kill(1, 'crunch', placeSound(at)),
