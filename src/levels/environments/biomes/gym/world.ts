@@ -6,6 +6,7 @@ import Rat from '@/entities/enemies/Rat'
 import DustBunny from '@/entities/enemies/DustBunny'
 import Lanternfly from '@/entities/enemies/Lanternfly'
 import Medusa from '@/entities/bosses/Medusa'
+import { chainLight } from './grimeShader'
 import { rides } from './rides'
 import TrackSwitch from '@/track/TrackSwitch'
 import { withPetrify } from '@/effects/petrifyShader'
@@ -26,6 +27,7 @@ export const world: World = {
   gun,
   miss,
   nightSight,
+  chainLight,
   rareSight,
   biome: gym,
   enemies: { climber: Climber, rat: Rat, dustBunny: DustBunny, lanternfly: Lanternfly },

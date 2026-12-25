@@ -42,7 +42,7 @@ describe('stepChainLight', () => {
 })
 
 describe("the worlds' chain lights", () => {
-  it.each(['desert', 'ocean', 'city'] satisfies BiomeType[])('%s grows at every milestone, from dark', async (biome) => {
+  it.each(['desert', 'ocean', 'arctic', 'volcanic', 'gym', 'city', 'jungle', 'mine'] satisfies BiomeType[])('%s grows at every milestone, from dark', async (biome) => {
     const { chainLight } = (await WORLD_CHUNKS[biome]()).world
     const at = chainLight!.at
     for (let i = 1; i < at.length; i++) expect(at[i]).toBeGreaterThan(at[i - 1] * 1.3)

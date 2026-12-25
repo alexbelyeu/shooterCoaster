@@ -4,6 +4,7 @@ import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP } from './config'
 import { FLOOR_MAP_SIZE } from './caveShell'
 import { GEODE_SONG } from './singingGeode'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
+import type { ChainLight } from '../../shared/chainLight.hot'
 import { patchShader } from '../../shared/patchShader'
 
 // The Haunted Mine's patched materials (#1340): the lake's mirror, its misty surface, and the points that glow and drip.
@@ -15,6 +16,9 @@ import { patchShader } from '../../shared/patchShader'
 
 /** A slab of the floor's rock, world units across. */
 const SLAB = '30.0'
+
+/** A long chain turns the cave to crystal: a slab of the floor in four with each milestone, the seams in the rock and the crystals brighter. */
+export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 /** The floor's own glow (linear), so the rock keeps its form in the drift and the cavern, which ride dark (`darkSections`, #2030). */
 const FLOOR_GLOW = '0.1, 0.065, 0.09'
 
@@ -109,16 +113,16 @@ varying float vShift;`,
  */
 export function rockMaterial(): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })
-  patchShader(material, 'mine-rock', {}, {
+  patchShader(material, 'mine-rock', { uGem: chainLight.lit }, {
     common: 'varying vec3 vRock;',
     begin_vertex: 'vRock = transformed;',
   }, {
-    common: `varying vec3 vRock;\n${valueNoiseGlsl}`,
+    common: `uniform float uGem;\nvarying vec3 vRock;\n${valueNoiseGlsl}`,
     color_fragment: /* glsl */ `vec2 q = vRock.xz + vRock.y * vec2(0.7, -0.6);
 float g = vnoise(q * 0.05);
 float w = 0.01 + fwidth(g);
 diffuseColor.rgb *= 0.75 + 0.3 * (g + 0.6 * vnoise(q.yx * 0.17));
-diffuseColor.rgb += max(0.0, w - abs(g - 0.5)) * 0.01 / (w * w) * (vRock.x > 0.0 ? vec3(0.55, 0.9, 1) : vec3(1, 0.62, 0.25)) * (0.08 + 1.8 * diffuseColor.g);`,
+diffuseColor.rgb += max(0.0, w - abs(g - 0.5)) * 0.01 / (w * w) * (vRock.x > 0.0 ? vec3(0.55, 0.9, 1) : vec3(1, 0.62, 0.25)) * (1.0 + uGem) * (0.08 + 1.8 * diffuseColor.g);`,
   })
   return material
 }
@@ -134,11 +138,11 @@ export const FLOOR_LIGHT: { value: THREE.Texture | null } = { value: null }
  */
 export function floorMaterial(): THREE.MeshPhongMaterial {
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x666666 })
-  patchShader(material, 'mine-floor', { uFloorLight: FLOOR_LIGHT }, {
+  patchShader(material, 'mine-floor', { uFloorLight: FLOOR_LIGHT, uGem: chainLight.lit }, {
     common: 'varying vec2 vFloor;',
     begin_vertex: 'vFloor = transformed.xz;',
   }, {
-    common: `uniform sampler2D uFloorLight;\nvarying vec2 vFloor;\n${valueNoiseGlsl}`,
+    common: `uniform float uGem;\nuniform sampler2D uFloorLight;\nvarying vec2 vFloor;\n${valueNoiseGlsl}`,
     color_fragment: /* glsl */ `vec2 cell = vFloor / ${SLAB};
 float blur = length(fwidth(cell));
 vec2 slab;
@@ -164,7 +168,9 @@ diffuseColor.rgb *= rock;`,
     emissivemap_fragment: /* glsl */ `vec3 pool = texture2D(uFloorLight, vFloor / ${FLOOR_MAP_SIZE}.0 + 0.5).rgb;
 pool *= 0.1 + max(pool.r, pool.b);
 float graze = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-totalEmissiveRadiance += rock * (vec3(${FLOOR_GLOW}) + pool * (0.18 + 0.4 * wet * graze));`,
+totalEmissiveRadiance += rock * (vec3(${FLOOR_GLOW}) + pool * (0.18 + 0.4 * wet * graze));
+float gem = mix(0.25 * uGem, clamp(uGem - 4.0 * hash(slab + 5.0), 0.0, 1.0), sharp);
+totalEmissiveRadiance += gem * (1.0 - crack) * mix(vec3(0.35, 0.05, 0.9), vec3(0.05, 0.5, 0.7), hash(slab + 3.0)) * (0.15 + 0.6 * abs(fract(3.0 * dot(within, normalize(tilt + 0.01))) - 0.5));`,
   })
   return material
 }
@@ -198,7 +204,7 @@ diffuseColor.rgb *= 1.0 + vSing * (1.8 * uHum + 2.5 * uSingGlow);`
 
 export function crystalMaterial(glow: GeodeGlow): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5) })
-  patchShader(material, 'mine-crystal', { ...lakeUniforms(), ...glow }, {
+  patchShader(material, 'mine-crystal', { ...lakeUniforms(), ...glow, uGem: chainLight.lit }, {
     common: /* glsl */ `attribute float aMirror;
 attribute float aSing;
 varying float vMirror;
@@ -212,7 +218,7 @@ mirrorWorld = instanceMatrix * mirrorWorld;
 #endif
 vMirrorWorld = (modelMatrix * mirrorWorld).xyz;`,
   }, {
-    common: /* glsl */ `uniform mat4 projectionMatrix;\nuniform vec4 uSing;\nuniform float uSingGlow;\nuniform float uHum;\nvarying float vMirror;\nvarying float vSing;\nvarying vec3 vMirrorWorld;\n${MIRROR_GLSL}`,
+    common: /* glsl */ `uniform mat4 projectionMatrix;\nuniform float uGem;\nuniform vec4 uSing;\nuniform float uSingGlow;\nuniform float uHum;\nvarying float vMirror;\nvarying float vSing;\nvarying vec3 vMirrorWorld;\n${MIRROR_GLSL}`,
     clipping_planes_fragment: /* glsl */ `float mirrorShow = 1.0;
 gl_FragDepth = gl_FragCoord.z;
 if (vMirror > 0.5) {
@@ -221,7 +227,7 @@ if (vMirror > 0.5) {
   mirrorShow = lake.w * ${CRYSTAL_MIRROR.toFixed(2)};
   gl_FragDepth = 0.5 * surfaceDepth(lake.xyz) + 0.5;
 }`,
-    color_fragment: /* glsl */ `${SING_GLSL}\ndiffuseColor.rgb *= mirrorShow;`,
+    color_fragment: /* glsl */ `${SING_GLSL}\ndiffuseColor.rgb *= mirrorShow * (1.0 + 0.2 * uGem);`,
   })
   return material
 }
