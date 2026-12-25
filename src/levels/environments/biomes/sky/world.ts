@@ -11,7 +11,9 @@ import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { miss } from './miss'
 import { nightSight } from './nightSight'
+import { rareSight } from './rareSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/sky'
 
@@ -22,6 +24,7 @@ import { showstopper } from '@/effects/worldDeathStyles/sky'
 export const world: World = {
   showstopper,
   gun,
+  miss,
   nightSight,
   biome: sky,
   enemies: { kiteRaider: KiteRaider, stormPuff: StormPuff, skyManta: SkyManta },
@@ -29,6 +32,7 @@ export const world: World = {
   warmup: [...SKY_ENEMY_WARMUP, ...STORM_ROC_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
+  rareSight,
   breakableRails: { build: buildTrackSpanGeometry, Mount: BreakableRails },
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),

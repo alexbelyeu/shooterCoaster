@@ -15,7 +15,7 @@ const explode = vi.fn()
 beforeEach(() => {
   useGameStore.setState(initial, true)
   eventBus.on('enemy:killed', killed)
-  setExplosionPool({ explode, showstopper: vi.fn() })
+  setExplosionPool({ explode, puff: vi.fn(), showstopper: vi.fn() })
 })
 afterEach(() => {
   eventBus.off('enemy:killed', killed)

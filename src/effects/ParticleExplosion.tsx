@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGameStore } from '@/store/useGameStore'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
-import { e2eDeaths, feedbackSeconds, isE2E } from '@/testing/e2eState'
+import { e2eDeaths, e2eMisses, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
 import { useWorld } from '@/levels/environments/worlds'
@@ -13,6 +13,7 @@ import {
   DEATH_SLOTS,
   DUST_PER_SLOT,
   drawnSlots,
+  MISS_SERIAL,
   flashIntensity,
   BOSS_DEFEAT_DEATH_STYLE,
   FREEZE_DEATH_LAYERS,
@@ -30,6 +31,7 @@ import {
   nextAge,
   particleOffset,
   pickDeathSlot,
+  pickMissSlot,
   placeInFigure,
   particleSet,
   sizeAt,
@@ -57,6 +59,8 @@ interface ParticleSet {
 interface Slot extends SlotState {
   age: number
   style: DeathStyle
+  /** The style's own scale, times a miss's for its distance. */
+  scale: number
   origin: THREE.Vector3
   /** A Showstopper's figure rides along this far from the camera; the ride would pass it before it is read. */
   ahead?: THREE.Vector3
@@ -121,7 +125,7 @@ function burstSeed(at: THREE.Vector3): number {
   return (Math.round(at.x * 8) * 73856093) ^ (Math.round(at.y * 8) * 19349663) ^ (Math.round(at.z * 8) * 83492791)
 }
 
-function launch(set: ParticleSet, s: number, style: DeathStyle, which: ParticleSetName): number {
+function launch(set: ParticleSet, s: number, { style, scale }: Slot, which: ParticleSetName): number {
   const base = s * set.perSlot
   let n = 0
   for (let li = 0; li < style.layers.length; li++) {
@@ -132,7 +136,7 @@ function launch(set: ParticleSet, s: number, style: DeathStyle, which: ParticleS
       const z = jitter() * 2 - 1
       const a = jitter() * Math.PI * 2
       const r = Math.sqrt(1 - z * z)
-      const speed = (l.speed[0] + jitter() * (l.speed[1] - l.speed[0])) * style.scale
+      const speed = (l.speed[0] + jitter() * (l.speed[1] - l.speed[0])) * scale
       _pos.set(r * Math.cos(a), r * Math.sin(a), z)
       let roll: number | undefined
       if (l.form) {
@@ -140,7 +144,7 @@ function launch(set: ParticleSet, s: number, style: DeathStyle, which: ParticleS
         roll = placeInFigure(l, l.form, p, jitter, _pos, _face)
       }
       set.vel[i * 3] = _pos.x * speed
-      set.vel[i * 3 + 1] = _pos.y * speed + l.up * style.scale
+      set.vel[i * 3 + 1] = _pos.y * speed + l.up * scale
       set.vel[i * 3 + 2] = _pos.z * speed
       const az = jitter() * 2 - 1
       const aa = jitter() * Math.PI * 2
@@ -150,7 +154,7 @@ function launch(set: ParticleSet, s: number, style: DeathStyle, which: ParticleS
       set.axis[i * 3 + 2] = az
       set.phase[i] = roll ?? jitter() * Math.PI * 2
       set.spin[i] = (jitter() * 2 - 1) * l.spin
-      set.size[i] = l.size * style.scale * (0.7 + jitter() * 0.6)
+      set.size[i] = l.size * scale * (0.7 + jitter() * 0.6)
       set.layer[i] = li
       _color.copy(colorOf(l.colors[Math.floor(jitter() * l.colors.length)]))
       if (which !== 'chunks') _color.multiplyScalar(l.glow)
@@ -173,12 +177,12 @@ const UP = new THREE.Vector3(0, 1, 0)
 /** Dust and a figure's particles face the camera (never seen edge-on), rolling about the view. */
 function place(set: ParticleSet, s: number, count: number, slot: Slot, life: number): void {
   const base = s * set.perSlot
-  const { style, age, origin } = slot
+  const { style, scale, age, origin } = slot
   for (let n = 0; n < count; n++) {
     const i = base + n
     const l = style.layers[set.layer[i]]
     _axis.set(set.vel[i * 3], set.vel[i * 3 + 1], set.vel[i * 3 + 2])
-    particleOffset(_off, _axis, l.drag, l.gravity * style.scale, age)
+    particleOffset(_off, _axis, l.drag, l.gravity * scale, age)
     _pos.set(_off.x, _off.y, _off.z)
     if (l.swirl) _pos.applyAxisAngle(UP, l.swirl * age)
     _pos.add(origin)
@@ -248,7 +252,7 @@ export default function ParticleExplosionPool() {
     const dustGeo = new THREE.PlaneGeometry(1, 1)
     const slots: Slot[] = Array.from({ length: DEATH_SLOTS }, () => ({
       active: false, needsZero: false, age: 0, serial: 0,
-      style: BOSS_PART_DEATH_STYLE, origin: new THREE.Vector3(), counts: { glow: 0, chunks: 0, dust: 0 },
+      style: BOSS_PART_DEATH_STYLE, scale: 1, origin: new THREE.Vector3(), counts: { glow: 0, chunks: 0, dust: 0 },
     }))
     const dust = createSet('death-dust', DUST_PER_SLOT, dustGeo, dustMat)
     dust.mesh.count = 0
@@ -285,32 +289,45 @@ export default function ParticleExplosionPool() {
 
   useEffect(() => {
     const { slots, sets } = pool
-    const explode = (position: THREE.Vector3, style: DeathStyle, kill = false, ahead?: THREE.Vector3) => {
-      const { index: s, clear } = pickDeathSlot(slots)
+    const burst = ({ index: s, clear }: { index: number; clear: boolean }, position: THREE.Vector3, style: DeathStyle, scale: number, serial: number, ahead?: THREE.Vector3) => {
       if (clear) zeroSlot(sets, s)
       const slot = slots[s]
       slot.active = true
       slot.needsZero = false
       slot.age = 0
-      slot.serial = ++pool.serial + (ahead ? FIGURE_SERIAL : 0)
+      slot.serial = ++pool.serial + serial
       slot.ahead = ahead
       slot.style = style
+      slot.scale = style.scale * scale
       slot.origin.set(position.x, position.y + (style.lift ?? 0), position.z)
       if (isE2E) jitter = createRng(burstSeed(position))
-      slot.counts.glow = launch(sets.glow, s, style, 'glow')
-      slot.counts.chunks = launch(sets.chunks, s, style, 'chunks')
-      slot.counts.dust = launch(sets.dust, s, style, 'dust')
+      slot.counts.glow = launch(sets.glow, s, slot, 'glow')
+      slot.counts.chunks = launch(sets.chunks, s, slot, 'chunks')
+      slot.counts.dust = launch(sets.dust, s, slot, 'dust')
       setDrawn(sets, slots)
+    }
+    const explode = (position: THREE.Vector3, style: DeathStyle, kill = false, ahead?: THREE.Vector3) => {
+      const picked = pickDeathSlot(slots)
+      burst(picked, position, style, 1, ahead ? FIGURE_SERIAL : 0, ahead)
       if (isE2E) {
         e2eDeaths.spawned += 1
         e2eDeaths.lastStyle = styleName(style)
         if (kill) e2eDeaths.killStyle = e2eDeaths.lastStyle
         e2eDeaths.hasLast = true
-        e2eDeaths.last.copy(slot.origin)
+        e2eDeaths.last.copy(slots[picked.index].origin)
       }
     }
     setExplosionPool({
       explode,
+      puff: (position, style, scale) => {
+        const picked = pickMissSlot(slots)
+        if (!picked) return
+        burst(picked, position, style, scale, -MISS_SERIAL)
+        if (isE2E) {
+          e2eMisses.puffs += 1
+          e2eMisses.last.copy(position)
+        }
+      },
       showstopper: (ahead, scale) => {
         const at = ahead.clone().add(_eye)
         for (const l of showstopper) explode(at, { layers: [l], lifetime: 1.4, scale, sound: 'pop', name: 'showstopper' }, false, ahead)
@@ -352,7 +369,7 @@ export default function ParticleExplosionPool() {
         slot.needsZero = true
         continue
       }
-      live++
+      if (slot.serial > 0) live++
       // Not while paused, when photo mode flies the camera.
       if (slot.ahead && phase !== 'paused') slot.origin.addVectors(_eye, slot.ahead)
       const life = slot.age / slot.style.lifetime

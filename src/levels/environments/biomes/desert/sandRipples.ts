@@ -12,6 +12,9 @@ const STRATUM = 14
 /** The pale sand the buried city stands in (#2509), world XZ: its glare sets the Giant Scorpion's dark shell off, and changes the picture as the ride crosses its edge. */
 const PAN = { x: -130, z: 400, radius: 620, edge: 130, glare: 3 } as const
 
+/** The buried city's rooms, this many units across: each holds one pool of lamplight at most (#2646). */
+const LAMP_ROOM = 80
+
 /**
  * The sand's bounce on shaded stone, or the cutting's walls and the Pyramid's west face read as a night sky: a share of the
  * stone's own colour, off the sky's light so a dark section and a Night Ride dim it.
@@ -43,13 +46,17 @@ float rippleTrain(float phase) {
   return (crest * 0.7 - lee) * aa;
 }
 
-// Lines halfWide to each side of a grid of pitch, a third of them gone.
-float cityWalls(vec2 p, float pitch, float halfWide, float px) {
-  vec2 q = p / pitch;
+// Lamplight up through the sand, 0-1: one soft pool a room at most, spilling one way from a buried doorway.
+float cityLamps(vec2 p, float px) {
+  vec2 q = p / ${LAMP_ROOM.toFixed(1)} + vnoise(p * 0.013);
   vec2 room = floor(q);
-  vec2 line = 1.0 - smoothstep(halfWide, halfWide + px, abs(fract(q) - 0.5) * pitch);
-  line *= step(0.35, vec2(hash(room), hash(room + 31.0)));
-  return max(line.x, line.y) * (1.0 - smoothstep(0.1, 0.4, px / pitch));
+  float pick = hash(room);
+  float turn = 6.2832 * hash(room + 53.0);
+  vec2 d = fract(q) - 0.5 - 0.15 * vec2(sin(turn * 3.0), cos(turn * 5.0));
+  float door = smoothstep(-0.06, 0.0, dot(d, vec2(cos(turn), sin(turn))));
+  // Half the rooms wake at 25 links, the smaller pools by 100; drifts bury parts of every one.
+  float glow = smoothstep(0.38 - 0.12 * pick, 0.0, length(d)) * door * clamp(uCity - 4.0 * pick * pick, 0.0, 1.0);
+  return glow * (0.4 + 0.6 * vnoise(p * 0.09)) * (1.0 - smoothstep(0.1, 0.4, px));
 }
 
 float sandRipples(vec2 p) {
@@ -83,13 +90,13 @@ const fragmentBody = /* glsl */ `
   float hard = mix(grain, 0.5, smoothstep(0.15, 0.5, fwidth(layer)));
   float bank = 1.0 - smoothstep(0.76, 0.9, dot(normal, upView));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(${glsl(SOFT)}, ${glsl(HARD)}, hard), 0.9 * bank);
-  diffuseColor.rgb *= ${(1 + PAN.glare).toFixed(1)} - ${PAN.glare.toFixed(1)} * smoothstep(${(PAN.radius - PAN.edge).toFixed(1)}, ${PAN.radius.toFixed(1)}, distance(vSandPos.xz, vec2(${PAN.x.toFixed(1)}, ${PAN.z.toFixed(1)})) + 200.0 * vnoise(vSandPos.xz * 0.012));
-  // The buried city's streets (#2619), further round the rider with each milestone, then its lanes in lamplight.
-  float lamps = (1.0 - smoothstep(0.6, 1.0, distance(vSandPos, cameraPosition) / (1.0 + 160.0 * uCity * (1.0 + uCity)))) * flatness * sandiness;
-  float px = fwidth(vSandPos.x) + fwidth(vSandPos.z);
-  float streets = cityWalls(vSandPos.xz, 72.0, 1.4, px);
-  float lanes = cityWalls(vSandPos.xz, 24.0, 0.5, px) * clamp(uCity - 1.0, 0.0, 1.0);
-  totalEmissiveRadiance += lamps * max(vec3(0.0, 0.5, 0.45) * streets, vec3(0.5, 0.24, 0.03) * lanes);
+  float dunes = smoothstep(${(PAN.radius - PAN.edge).toFixed(1)}, ${PAN.radius.toFixed(1)}, distance(vSandPos.xz, vec2(${PAN.x.toFixed(1)}, ${PAN.z.toFixed(1)})) + 200.0 * vnoise(vSandPos.xz * 0.012));
+  diffuseColor.rgb *= ${(1 + PAN.glare).toFixed(1)} - ${PAN.glare.toFixed(1)} * dunes;
+  // The buried city by a long chain (#2619, #2646): dunes darken over its quarters and gold spills from its doorways, most by the towers.
+  float quarter = smoothstep(0.35, 0.7, vnoise(vSandPos.xz * 0.006) + 0.25 * (1.0 - dunes)) * flatness * sandiness;
+  diffuseColor.rgb *= 1.0 - 0.14 * uCity * quarter * dunes;
+  float lamp = cityLamps(vSandPos.xz, (fwidth(vSandPos.x) + fwidth(vSandPos.z)) / ${LAMP_ROOM.toFixed(1)});
+  totalEmissiveRadiance += quarter * (3.0 - dunes) * lamp * mix(vec3(0.8, 0.2, 0.02), vec3(1.0, 0.6, 0.14), lamp);
   ${BOUNCE.replace('0.55', '0.4 * bank')}
 }
 `

@@ -12,7 +12,9 @@ import { DRAKE_ROAR_WARMUP } from '@/entities/enemies/drakeRoar'
 import { TITAN_WARMUP } from '@/entities/bosses/titanAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { miss } from './miss'
 import { nightSight } from './nightSight'
+import { rareSight } from './rareSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/volcanic'
 
@@ -20,6 +22,7 @@ import { showstopper } from '@/effects/worldDeathStyles/volcanic'
 export const world: World = {
   showstopper,
   gun,
+  miss,
   nightSight,
   biome: volcanic,
   enemies: { emberWisp: EmberWisp, lavaGolem: LavaGolem, fireImp: FireImp, infernalDrake: InfernalDrake },
@@ -27,6 +30,7 @@ export const world: World = {
   warmup: [...INFERNO_ENEMY_WARMUP, ...DRAKE_ROAR_WARMUP, ...TITAN_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
+  rareSight,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

@@ -4,22 +4,35 @@ import * as THREE from 'three'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 import { WATER_HOLE } from '../../shared/OceanWater'
 import { WATER_COLOURS } from '../../shared/waterSurface'
+import { WATER_WAVE_GLSL } from '../../shared/waterWaves'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { placeSound, sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
-import { FUNNEL, funnelDepth, funnelRadius, maelstromOpen, maelstromSite, type MaelstromSpec } from './maelstrom'
+import {
+  FUNNEL, funnelDepth, funnelRadius, funnelSlope, funnelY, maelstromOpen, maelstromSite, spiralAt, spiralSeconds, type MaelstromSpec, type SpiralPoint,
+} from './maelstrom'
 import { MAELSTROM_NOW } from './maelstromNow'
 import { useDispose } from '../../shared/useDispose'
+import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { feedbackSeconds, sceneSeconds } from '@/testing/e2eState'
+import { clamp01 } from '@/utils/ease'
 import { patchShader } from '../../shared/patchShader'
 
-/** Rings from the eye to the rim (closer together at the eye, where the wall is steep) and segments round it. */
+/** Rings from the eye to the edge of its reach (closer together at the eye, where the wall is steep) and segments round it. */
 const RINGS = 24
 const SEGMENTS = 72
-const REEF = 0xd8735a
-const WRECK = 0x3a2a1c
+/** Seconds one life of the foam lasts (`fragmentFunnel`). */
+const TURN_SECONDS = 1.8
+const PLANK = 0x9a6236
+/**
+ * Neither mesh hides a target from the sight check (`lineOfSight.ts`): shots pass through the planks, and a ray would meet
+ * the funnel as the flat disc it is before its shader sinks it.
+ */
+const SEE_THROUGH = { seeThrough: true }
+/** The planks' reach, for culling: their matrices move every frame. */
+const bounds = new THREE.Sphere(new THREE.Vector3(), FUNNEL.radius * FUNNEL.reach)
 /** The eye, for the roar: one vector, set every frame. */
 const _eye = new THREE.Vector3()
 
@@ -31,21 +44,24 @@ function createFunnelGeometry(): THREE.BufferGeometry {
     const bunch = Math.hypot(pos.getX(i), pos.getZ(i)) ** 0.4
     pos.setXYZ(i, pos.getX(i) * bunch, 0, pos.getZ(i) * bunch)
   }
-  // The shader moves it down by up to the depth; keep it from being culled while the rim is in view.
+  // The shader moves it down by up to the depth; keep it from being culled while its edge is in view.
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1)
   return geo
 }
 
 const vertexHead = /* glsl */ `
 uniform float uDepth;
+uniform float uSwell;
+${WATER_WAVE_GLSL}
 varying vec2 vDisc;
 `
 
-// The mesh is scaled by the radius in x / z, so the disc is a unit one here and the normal matrix undoes the scale.
-// `wallDown` is `normalFunnel`'s, which three runs first.
+// The mesh is scaled by its reach in x / z, so the disc is a unit one here and the normal matrix undoes the scale.
+// `wallDown` is `normalFunnel`'s, which three runs first. The swell
+// fades out toward the eye.
 const vertexFunnel = /* glsl */ `
 vDisc = position.xz;
-transformed.y = -uDepth * pow(wallDown, ${FUNNEL.profile.toFixed(1)});
+transformed.y = nR * waterWave((modelMatrix * vec4(position, 1.0)).xz, uSwell) - uDepth * pow(wallDown, ${FUNNEL.profile.toFixed(1)});
 `
 
 // The upward normal `(-slope * outward, 1)` (`funnelSlope`): the wall climbs outward, so it leans in toward the eye.
@@ -57,63 +73,72 @@ float nSlope = uDepth * ${FUNNEL.profile.toFixed(1)} * pow(wallDown, ${(FUNNEL.p
 objectNormal = normalize(vec3(-nDir.x * nSlope, 1.0, -nDir.y * nSlope));
 `
 
+// `swirlFoam`: the foam `life` (0 to 1) of the way through its life, in arms and finer threads along the way the water runs
+// in, torn by noise; `turned` is how far the water there has carried it.
 const fragmentHead = /* glsl */ `
 uniform float uTime;
-uniform float uOpen;
 uniform vec3 uRim;
 uniform vec3 uDeep;
 uniform vec3 uFoam;
-uniform vec3 uReef;
-uniform vec3 uWreck;
 varying vec2 vDisc;
 ${valueNoiseGlsl}
-`
 
-// Rim the sea's own colour, darkening down the wall; the reef and an old wreck's ribs show through low on it, and foam
-// streaks spiral in to the eye (anticlockwise from above, like everything it carries).
-const fragmentFunnel = /* glsl */ `
-float rho = max(length(vDisc), 0.001);
-float ang = atan(vDisc.y, vDisc.x);
-float down = 1.0 - rho;
-vec3 funnel = mix(uRim, uDeep, smoothstep(0.02, 0.45, down));
-float bed = smoothstep(0.35, 0.6, down) * uOpen;
-float reef = smoothstep(0.55, 0.8, vnoise(vec2(ang * 7.0, rho * 10.0))) * bed;
-funnel = mix(funnel, uReef, reef * 0.75);
-float sector = 1.0 - smoothstep(0.25, 0.45, abs(mod(ang + 2.2, 6.28318) - 3.14159));
-float ribs = step(0.72, fract(ang * 18.0)) * sector * bed * (1.0 - smoothstep(0.75, 0.85, down));
-funnel = mix(funnel, uWreck, ribs);
-float swirl = ang * 5.0 - log(rho) * 7.0 - uTime * 2.4;
-float streak = sin(swirl) * 0.5 + 0.5 + (vnoise(vec2(ang * 4.0, rho * 14.0 + uTime)) - 0.5) * 0.7;
-float foam = smoothstep(0.62, 0.92, streak) * (0.4 + 0.6 * smoothstep(0.6, 0.95, rho)) * uOpen;
-// The lip: a band of churned white where the sea pours over the rim, which outlines the hole from afar.
-foam = max(foam, smoothstep(0.8, 0.88, rho) * (0.75 + 0.25 * sin(swirl * 2.0)) * uOpen);
-diffuseColor.rgb = mix(funnel, uFoam, foam * 0.9);
-`
-
-/** An open band one high round a unit circle, its foot at y 0; scaled to the rim and `FUNNEL.spray` high. */
-function createSprayGeometry(): THREE.BufferGeometry {
-  return new THREE.CylinderGeometry(1, 1, 1, SEGMENTS, 1, true).translate(0, 0.5, 0)
+float swirlFoam(float rho, float life) {
+  float turned = (life - 0.5) * ${TURN_SECONDS.toFixed(1)} / (rho + 0.15);
+  float ang = atan(vDisc.y, vDisc.x) - turned;
+  vec2 at = rho * vec2(cos(ang), sin(ang));
+  float run = log(rho);
+  float torn = vnoise(at * 13.0);
+  float arms = sin(ang * 4.0 + run * 9.0 + torn * 2.5);
+  float threads = sin(ang * 11.0 + run * 25.0 + torn * 5.0);
+  return smoothstep(0.35, 1.0, arms * 0.6 + threads * 0.4 + (vnoise(at * 31.0) - 0.5) * 0.9) * smoothstep(0.2, 0.55, torn);
 }
+`
 
-const sprayVertexHead = /* glsl */ `
-varying vec2 vSpray;
+// The sea's own colour where it starts to bend, darkening down the wall to a black eye. The foam turns faster nearer the
+// eye, which would wind it up without end: two lives of it, half a life apart, each fade out before they shear too far.
+const fragmentFunnel = /* glsl */ `
+float rho = max(length(vDisc), 0.01);
+vec3 funnel = mix(uDeep, uRim, smoothstep(0.35, 0.85, rho)) * mix(0.12, 1.0, smoothstep(0.06, 0.5, rho));
+float life = fract(uTime / ${TURN_SECONDS.toFixed(1)});
+float foam = mix(swirlFoam(rho, fract(life + 0.5)), swirlFoam(rho, life), 1.0 - abs(life * 2.0 - 1.0));
+diffuseColor.rgb = mix(funnel, uFoam, foam * smoothstep(0.04, 0.3, rho) * 0.85);
 `
-const sprayVertex = /* glsl */ `
-vSpray = vec2(atan(position.z, position.x), position.y);
+
+/** The wreckage going round: planks `[across, high, long]`, each from `from` out, `step` further for the next. */
+const PLANKS = { count: 12, size: [5, 2.5, 22], from: 105, step: 9 } as const
+// Each plank rides the swell as the funnel under it does (`vertexFunnel`): a rise in the world, brought into its own axes.
+const plankHead = /* glsl */ `
+uniform float uSwell;
+${WATER_WAVE_GLSL}
 `
-const sprayFragmentHead = /* glsl */ `
-uniform float uTime;
-uniform float uOpen;
-varying vec2 vSpray;
-${valueNoiseGlsl}
+const plankSwell = /* glsl */ `
+vec3 plankAt = instanceMatrix[3].xyz;
+float swell = waterWave((modelMatrix * vec4(plankAt, 1.0)).xz, uSwell) * length(plankAt.xz) / ${(FUNNEL.radius * FUNNEL.reach).toFixed(1)};
+transformed += swell * (vec3(0.0, 1.0, 0.0) * mat3(instanceMatrix)) / max(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), 1e-4);
 `
-// Plumes of spray thrown up round the rim, thinning upward and turning with the water.
-const sprayFragment = /* glsl */ `
-vec2 round = vec2(cos(vSpray.x + uTime * 0.25), sin(vSpray.x + uTime * 0.25));
-float plume = vnoise(round * 9.0 + vec2(0.0, vSpray.y * 2.0 - uTime * 0.8));
-float top = 0.35 + 0.65 * vnoise(round * 4.0 + uTime * 0.2);
-diffuseColor.a *= smoothstep(0.25, 0.65, plume) * (1.0 - smoothstep(top * 0.5, top, vSpray.y)) * uOpen;
-`
+/** Its share of the full pace under reduced motion. */
+const CALM = 0.3
+
+const _spiral: SpiralPoint = { r: 0, angle: 0, s: 0 }
+const _plank = new THREE.Object3D()
+_plank.rotation.order = 'YXZ'
+
+/** Lays the planks on the wall at `time`: each spirals in along `spiralAt`, lying along its way round, and starts over once swallowed. */
+function layPlanks(planks: THREE.InstancedMesh, time: number, radius: number, depth: number) {
+  const open = radius / FUNNEL.radius
+  for (let i = 0; i < PLANKS.count; i++) {
+    const r0 = PLANKS.from + i * PLANKS.step
+    const { r, angle, s } = spiralAt(r0, i * 2.4, (time + i * 1.7) % spiralSeconds(r0), _spiral)
+    const at = r * open
+    _plank.position.set(Math.cos(angle) * at, funnelY(at, radius, depth) + 1, Math.sin(angle) * at)
+    _plank.rotation.set(0, -angle, Math.atan(funnelSlope(at, radius, depth)))
+    _plank.scale.setScalar(open * Math.max(0, Math.min(1, s * 6, (0.75 - s) * 3)) * (0.6 + (i % 3) * 0.2))
+    _plank.updateMatrix()
+    planks.setMatrixAt(i, _plank.matrix)
+  }
+  planks.instanceMatrix.needsUpdate = true
+}
 
 /**
  * Level 3's Maelstrom (#1378): from `spec.openSeconds` a whirlpool opens in the sea and deepens into a funnel by
@@ -127,13 +152,11 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
     const look = WATER_COLOURS
     const uniforms = {
       uTime: { value: 0 },
-      uOpen: { value: 0 },
       uDepth: { value: 0 },
+      uSwell: { value: 0 },
       uRim: { value: new THREE.Color(look.mid) },
-      uDeep: { value: new THREE.Color(look.deep).multiplyScalar(0.35) },
+      uDeep: { value: new THREE.Color(look.deep).multiplyScalar(0.6) },
       uFoam: { value: new THREE.Color(look.foam) },
-      uReef: { value: new THREE.Color(REEF) },
-      uWreck: { value: new THREE.Color(WRECK) },
     }
     const material = new THREE.MeshLambertMaterial()
     patchShader(material, 'ocean-maelstrom', uniforms, {
@@ -146,29 +169,20 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
     })
     return { material, uniforms }
   }, [])
-  const sprayGeometry = useMemo(createSprayGeometry, [])
-  const sprayMaterial = useMemo(() => {
-    const spray = new THREE.MeshBasicMaterial({
-      color: uniforms.uFoam.value,
-      transparent: true,
-      opacity: 0.85,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    })
-    patchShader(spray, 'ocean-maelstrom-spray', { uTime: uniforms.uTime, uOpen: uniforms.uOpen }, {
-      common: sprayVertexHead,
-      begin_vertex: sprayVertex,
-    }, {
-      common: sprayFragmentHead,
-      color_fragment: sprayFragment,
-    })
-    return spray
-  }, [uniforms])
+  const plankGeometry = useMemo(() => new THREE.BoxGeometry(...PLANKS.size), [])
+  const plankMaterial = useMemo(
+    () => patchShader(new THREE.MeshLambertMaterial({ color: PLANK }), 'ocean-maelstrom-planks', { uSwell: uniforms.uSwell }, {
+      common: plankHead,
+      begin_vertex: plankSwell,
+    }),
+    [uniforms],
+  )
   const meshRef = useRef<THREE.Mesh>(null)
-  const sprayRef = useRef<THREE.Mesh>(null)
+  const planksRef = useRef<THREE.InstancedMesh>(null)
   const fill = useRef(0)
+  const settled = useRef(0)
 
-  useDispose(geometry, material, sprayGeometry, sprayMaterial)
+  useDispose(geometry, material, plankGeometry, plankMaterial)
   useEffect(
     () => () => {
       WATER_HOLE.value.set(0, 0, 0)
@@ -182,37 +196,41 @@ export default function Maelstrom({ config: spec, track, speeds }: MechanicProps
 
   useFrame(({ clock, camera }, delta) => {
     const mesh = meshRef.current
-    const spray = sprayRef.current
-    if (!mesh || !spray) return
+    const planks = planksRef.current
+    if (!mesh || !planks) return
     const open = maelstromOpen(site, distanceAtT(track, rideProgress()))
     const radius = funnelRadius(open)
     // A new run (Replay) starts shut, with no Kraken in it yet.
     if (open <= 0) MAELSTROM_NOW.risen = false
-    fill.current = MAELSTROM_NOW.risen ? Math.min(1, fill.current + feedbackSeconds(delta) / FUNNEL.fillSeconds) : 0
+    const pour = feedbackSeconds(delta) / FUNNEL.fillSeconds
+    fill.current = open > 0 ? clamp01(fill.current + (MAELSTROM_NOW.risen ? pour : -pour)) : 0
+    settled.current = open > 0 ? Math.max(settled.current, fill.current) : 0
     const depth = funnelDepth(open, fill.current)
     MAELSTROM_NOW.x = site.x
     MAELSTROM_NOW.z = site.z
     MAELSTROM_NOW.radius = radius
     MAELSTROM_NOW.depth = depth
-    // The roar (#1564) comes from the eye, grows as it opens and the rider nears it, and settles as it fills; never behind the results.
+    // The roar (#1564) comes from the eye, grows as it opens and the rider nears it, and settles for the fight as it first fills; never behind the results.
     _eye.set(site.x, -depth, site.z)
     const roarOpen = useGameStore.getState().phase === 'results' ? 0 : open
-    sfx().maelstrom(roarOpen, fill.current, camera.position.distanceTo(_eye), roarOpen > 0 ? placeSound(_eye)?.pan ?? 0 : 0)
+    sfx().maelstrom(roarOpen, settled.current, camera.position.distanceTo(_eye), roarOpen > 0 ? placeSound(_eye)?.pan ?? 0 : 0)
     WATER_HOLE.value.set(site.x, site.z, radius * FUNNEL.hole)
     mesh.visible = radius > 0
-    spray.visible = mesh.visible
+    planks.visible = mesh.visible
     if (!mesh.visible) return
-    mesh.scale.set(radius, 1, radius)
-    spray.scale.set(radius * FUNNEL.hole, FUNNEL.spray * (0.4 + 0.6 * open), radius * FUNNEL.hole)
-    uniforms.uOpen.value = open
+    const reach = radius * FUNNEL.reach
+    mesh.scale.set(reach, 1, reach)
     uniforms.uDepth.value = depth
-    uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
+    uniforms.uSwell.value = sceneSeconds(clock.elapsedTime)
+    const time = uniforms.uSwell.value * (prefersReducedMotion() ? CALM : 1)
+    uniforms.uTime.value = time
+    layPlanks(planks, time, radius, depth)
   })
 
   return (
-    <>
-      <mesh ref={meshRef} geometry={geometry} material={material} position={[site.x, 0, site.z]} visible={false} />
-      <mesh ref={sprayRef} geometry={sprayGeometry} material={sprayMaterial} position={[site.x, 0, site.z]} visible={false} />
-    </>
+    <group position={[site.x, -FUNNEL.sink, site.z]}>
+      <mesh ref={meshRef} geometry={geometry} material={material} userData={SEE_THROUGH} visible={false} />
+      <instancedMesh ref={planksRef} args={[plankGeometry, plankMaterial, PLANKS.count]} boundingSphere={bounds} userData={SEE_THROUGH} visible={false} />
+    </group>
   )
 }

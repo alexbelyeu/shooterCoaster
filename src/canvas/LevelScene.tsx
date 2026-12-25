@@ -288,11 +288,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             waves={enemies}
             trackParams={track}
             hasWater={environment.hasWater}
-            hasTrees={environment.hasTrees}
             treeCount={environment.treeCount}
           />
         </ContactShadows>
-        <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} />
+        <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} miss={world.miss} groundFn={world.miss.ground ?? groundFn} />
         <ParticleExplosionPool />
         <ShotLinks />
         <Pickups levelId={levelId} ids={pickups} gun={world.gun?.id} pointAt={pointAt} trackScale={trackDims.trackScale} />

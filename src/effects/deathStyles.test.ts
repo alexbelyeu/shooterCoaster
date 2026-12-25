@@ -27,6 +27,9 @@ import {
   nextAge,
   particleOffset,
   pickDeathSlot,
+  pickMissSlot,
+  MISS_SERIAL,
+  MISS_SLOTS,
   sizeAt,
   dustSize,
   styleCounts,
@@ -223,6 +226,23 @@ describe('pickDeathSlot', () => {
   it('steals the oldest active slot when full, and clears it', () => {
     const slots = [3, 1, 2].map((serial) => ({ active: true, needsZero: false, serial }))
     expect(pickDeathSlot(slots)).toEqual({ index: 1, clear: true })
+  })
+})
+
+describe('pickMissSlot (#2647)', () => {
+  const kill = (serial: number) => ({ active: true, needsZero: false, serial })
+  const puff = (serial: number) => kill(serial - MISS_SERIAL)
+  const idle = { active: false, needsZero: false, serial: 0 }
+
+  it('takes an idle slot, then its own oldest once its share is full', () => {
+    expect(pickMissSlot([kill(1), idle])).toEqual({ index: 1, clear: false })
+    const puffs = Array.from({ length: MISS_SLOTS }, (_, i) => puff(i + 5))
+    expect(pickMissSlot([kill(1), ...puffs, idle])).toEqual({ index: 1, clear: true })
+  })
+
+  it('never takes a kill\'s slot, and a kill takes a puff\'s before any kill\'s', () => {
+    expect(pickMissSlot([kill(1), kill(2)])).toBeNull()
+    expect(pickDeathSlot([kill(1), kill(2), puff(9), kill(3)])).toEqual({ index: 2, clear: true })
   })
 })
 
