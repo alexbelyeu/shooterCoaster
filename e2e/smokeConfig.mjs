@@ -1,4 +1,4 @@
-/** The smoke's arguments, plan and shared limits, read once; every step module imports them from here. */
+/** The smoke's shared arguments, plan and limits, read once; step modules import them from here (an argument only one step uses is read in its module). */
 import fs from 'node:fs'
 import path from 'node:path'
 import { arg } from '../scripts/headless.mjs'

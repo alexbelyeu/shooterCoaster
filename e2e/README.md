@@ -28,7 +28,7 @@ checks, and when a smoke failure needs more than its summary line.
 | `steps/audio.mjs` | the audio step and the music crossfades |
 | `steps/phone.mjs` | the phone run |
 
-Step modules never import `smoke.mjs`, and imports between them must not form a circle.
+Step modules never import `smoke.mjs`, and imports between them must not form a circle (`e2e/steps.test.ts`).
 
 ## Smoke test (`npm run smoke`, `node e2e/smoke.mjs`)
 
