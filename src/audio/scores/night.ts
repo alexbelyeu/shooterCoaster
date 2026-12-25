@@ -96,6 +96,8 @@ export function nightScore(day: string, { settings, voices, bars }: NightRule): 
   return [...Object.entries(settings).map(([key, value]) => `${key} ${value}`), ...lines].join('\n')
 }
 
-/** Every night take of the scores in `days`, by slot (`level1.night`). */
+/** The night takes of the scores in `days` that have a rule, by slot (`level1.night`). */
 export const nightScores = (days: Readonly<Record<string, string>>): Record<string, string> =>
-  Object.fromEntries(Object.entries(NIGHT_RULES).map(([level, rule]) => [scoreSlot(level, 'night'), nightScore(days[level], rule)]))
+  Object.fromEntries(
+    Object.entries(days).flatMap(([id, day]) => (NIGHT_RULES[id] ? [[scoreSlot(id, 'night'), nightScore(day, NIGHT_RULES[id])]] : [])),
+  )
