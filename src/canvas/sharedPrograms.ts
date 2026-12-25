@@ -8,7 +8,7 @@ import { createTracerMaterial, createWeaponMaterial } from '@/combat/weaponModel
 import { whenIdle } from '@/core/whenIdle'
 import { SHARED_ENEMY_WARMUP } from '@/entities/enemies/SharedEnemyAssets'
 import type { Warmable } from '@/entities/enemies/warmable'
-import { levelRide, loadWorld } from '@/levels/environments/worlds'
+import { forgetWorldFailures, levelRide, loadWorld } from '@/levels/environments/worlds'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import type { LevelRide } from '@/types/level'
 import { createContactShadowMaterial } from '@/levels/environments/shared/contactShadows'
@@ -16,7 +16,7 @@ import { createWindStreakMaterial } from '@/track/windStreakMaterial'
 import { whenProgramsReady } from './programReadiness'
 import { enemySpecimens } from './warmupSpecimens'
 
-/** The size `PMREMGenerator` bakes a scene at (`Atmosphere.tsx`): part of every Standard material's program. */
+/** The atlas height of `SkyEnvironment`'s bake (`Atmosphere.tsx`): part of every Standard material's program. */
 const ENV_ATLAS_HEIGHT = 1024
 
 /** A page too busy to go idle builds the next one after this long: each takes a few ms of the main thread. */
@@ -82,7 +82,8 @@ export function buildSharedPrograms(gl: THREE.WebGLRenderer, levelId: string, do
   }
   const biome = getLevelConfig(levelId)?.biome
   if (levelRide(levelId) || !biome) start()
-  else whenIdle(() => !cancelled && loadWorld(biome).then(start, () => {})) // A failed chunk is reported where it failed (`staleReload.ts`).
+  // A failure is forgotten so PLAY asks for the chunk again (#2578), unless a level is already waiting on it: its boundary forgets that one.
+  else whenIdle(() => !cancelled && loadWorld(biome).then(start, () => !cancelled && forgetWorldFailures()))
   return () => {
     cancelled = true
     cancel()
