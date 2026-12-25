@@ -1,3 +1,0 @@
-- `src/levels/environments/`: a Night Ride's own sight (#2510) is data in its world's chunk, `biomes/<world>/nightSight.ts` (`World.nightSight`; desert's shooting star, ocean's giant ray): type and rule (`nightSightOut`: a campaign Night Ride alone, never the Daily's `night` rule) in `shared/nightSight.ts`, pinned by `nightSight.test.ts`. A level whose world has one says so in `LevelConfig.nightDescription`, its board's line with the Night Ride on.
-- `src/canvas/`: `NightSights.tsx` runs them: one `kind: 'prop'` target per visit, `NIGHT_SIGHT` points through `emitBonus`, an optional `blast` that hits the enemies nearest it on screen.
-- `src/levels/scoreSources/`: `nightSight.ts` adds the bonus to the server's limits.

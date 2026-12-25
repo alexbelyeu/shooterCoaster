@@ -1,1 +1,0 @@
-- `src/levels/LevelRegistry.ts`: level 8's toucan rings go through `toucans(count, ahead, side, up, spread)`, each hung where that second of the ride has open air on a desktop and an upright phone (#2562); its snapjaws rise `within` reach of the car. Three rings out at 10 s put the level over its `scene` draw budget, so the crest's comes at 11 s.

@@ -1,2 +1,0 @@
-- `src/entities/enemies/`: the spotter beam's near fade (`cityEnemyAssets.ts`) goes through `shared/patchShader.ts`, as the other patched materials do.
-- `src/levels/environments/`: `biomes/city/traffic.hot.ts` `writeTraffic` writes only the matrix entries a yaw and a place change, so its array must start as identities (an `InstancedMesh`'s does).
