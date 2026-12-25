@@ -182,6 +182,8 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
     const on = (p: { x: number; z: number }, n: number) => Math.hypot(p.x - islands[n].x, p.z - islands[n].z) < islands[n].radius * 1.2
     expect(bare.props.filter((p) => carried.some((n) => on(p, n)))).toEqual([])
     expect(bare.props.length).toBeLessThan(full.props.length)
-    expect(full.props).toEqual(expect.arrayContaining(bare.props))
+    // By key: `arrayContaining` deep-compares every pair of props, over a second's work (#2596)
+    const dressed = new Set(full.props.map((p) => JSON.stringify(p)))
+    expect(bare.props.filter((p) => !dressed.has(JSON.stringify(p)))).toEqual([])
   })
 })

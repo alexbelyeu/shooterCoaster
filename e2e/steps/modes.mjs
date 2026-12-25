@@ -115,6 +115,11 @@ export async function endingCheck(newPage, levels) {
     return { withPlate, without }
   })
   if (Math.abs(wall.withPlate - wall.without) > 1) problems.push(`the ending's plate moves the 1280x720 wall: ${JSON.stringify(wall)}`)
+  for (const width of [960, 1024, 1180, 1280]) {
+    await page.setViewportSize({ width, height: 720 })
+    const hook = await page.evaluate(() => document.querySelector('.prize-hook').getBoundingClientRect().width)
+    if (hook < 13) problems.push(`the ending's plate squeezes the prize shelf at ${width} px: a hook is ${hook.toFixed(1)} px wide, expected 13`)
+  }
 
   await page.setViewportSize({ width: 390, height: 844 })
   await open()
@@ -250,7 +255,7 @@ export async function calledRuleCheck(newPage, levels) {
     await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, touched: false, value: 0 }), button)
     await waitFrames(page, 3, { maxMs: 20000 })
   }
-  const PAD = { a: 0, up: 12, down: 13 }
+  const PAD = { a: 0, up: 12, down: 13, right: 15 }
   const phaseIs = (phase) => page.waitForFunction((p) => window.__SC_TEST__.phase() === p, phase, { timeout: 90000, polling: 100 }).catch(() => problems.push(`called rule: never reached ${phase}`))
   const mode = () => page.evaluate(() => window.__SC_TEST__.daily().runMode)
 
@@ -267,6 +272,9 @@ export async function calledRuleCheck(newPage, levels) {
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [window.__pad] })
     window.dispatchEvent(new Event('gamepadconnected'))
   })
+  await page.locator('.gun-finish-plate').focus()
+  await tap(PAD.right)
+  if (!(await page.evaluate(() => document.activeElement?.matches('.level-select-ending')))) problems.push('the gamepad never got from the gun plate to the ending')
   const card = page.locator('.level-card[data-level="level1"]')
   await card.focus()
   await tap(PAD.up)

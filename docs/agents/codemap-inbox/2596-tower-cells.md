@@ -1,0 +1,1 @@
+- `src/levels/environments/biomes/city/cityLayout.ts` (#2596): `hidden` and `clearOf` test only the towers in the street-grid cells a sight line or clearance box touches (`someTowerIn`; cells are built once per towers array, so never change an array after its first use). `cityLayout.test.ts` and `spawnPlacement.test.ts` cover both.

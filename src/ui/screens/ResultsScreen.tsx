@@ -16,6 +16,7 @@ import type { LeaderboardEntry } from '@/types/game'
 import { onlineEndpoint, onlineLeaderboard, onlinePlan, runAccuracy, worldRows, type OnlineEntry } from '@/app/onlineLeaderboard'
 import { chainLine, dareLine, isNewRecord, nextStarLine, runLines, runMoment, runWrites } from './resultsStats'
 import { bystanderCount, bystanderNoun, bystanderType } from '@/combat/bystanders'
+import { buildLevelCards, totalStars } from './levelSelectModel'
 import { initialsKey, type InitialsState } from './initialsEntry'
 import ResultsLeaderboard from './ResultsLeaderboard'
 import ResultsMarquee from './ResultsMarquee'
@@ -62,7 +63,7 @@ function snapshotRun() {
     bossBeaten: s.bossSeconds !== null,
     previousBest: best?.score ?? 0,
     previousStars: best?.stars ?? 0,
-    starsInAll: getAllLevels().reduce((sum, l) => sum + (s.savedScores[l.id]?.stars ?? 0), 0),
+    starsInAll: totalStars(buildLevelCards(getAllLevels(), s.savedScores, s.isLevelUnlocked, {})).earned,
     seed: s.runSeed,
     date: Date.now(),
   }
