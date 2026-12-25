@@ -462,16 +462,19 @@ const LEVELS: LevelConfig[] = [
         // crest, and skuas down the helix, whose glacier wall hid the brutes, the last ring of ten beside the brutes to
         // the Yeti. A snowman falls to one hit, but more come than a player can shoot (about four a second against three)
         // and each sinks back into the snow soon after it is seen (#1059).
-        { ...snowmen('snowmanScout', 'Scout Party', 8), formation: 'line', formationOrigin: { ahead: 420, side: -50, up: 0 }, formationSpread: 0.7, weight: 0.6 },
-        { ...skuas('Skuas!'), formation: 'column', formationOrigin: { ahead: 350, side: 0, up: 30 }, formationSpread: 2, weight: 1.4 },
-        skuas(),
-        { ...skuas(), weight: 4.4 },
+        { ...snowmen('snowmanScout', 'Scout Party', 8), formation: 'line', formationOrigin: { ahead: 420, side: -50, up: 0 }, formationSpread: 1.1, weight: 0.6 },
+        { ...skuas('Skuas!', 5), formation: 'column', formationOrigin: { ahead: 350, side: 0, up: 30 }, formationSpread: 3, weight: 1.4 },
+        // Wide rings, or they bunch in one aim-assist circle with the file ahead (#2568).
+        { ...skuas(), formationSpread: 1.7 },
+        { ...skuas(), formationSpread: 1.7, weight: 4.4 },
         // Off the crest, straight ahead as the rails turn from under them to the drop.
-        { ...skuas(undefined, 4), formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 0.6, weight: 0.1 },
+        { ...skuas(undefined, 5), formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 0.6, weight: 0.1 },
         // In single file down the first drop, and on through the cave's mouth: pitched down the dive, the rider's frame holds nothing farther
         // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
-        { ...skuas(undefined, 10), formation: 'column', formationOrigin: { ahead: 300, side: 0, up: 20 }, formationSpread: 1.3, weight: 1.9 },
-        { ...skuas(), weight: 1 },
+        { ...skuas(undefined, 10), formation: 'column', formationOrigin: { ahead: 300, side: 0, up: 20 }, formationSpread: 1.3, weight: 0.1 },
+        // Beside the rails and under them at the foot of it, where the car is still pitched at the floor (13.3-13.9 s, #2568).
+        { ...skuas(undefined, 4), formation: 'column', formationOrigin: { ahead: 560, side: 26, up: -10 }, formationSpread: 1.3, weight: 1.8 },
+        { ...skuas(undefined, 6), formationSpread: 1.7, weight: 1 },
         // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
         { type: 'snowman', count: 9, breakOut: true, weight: 2.6 },
         skuas(),
