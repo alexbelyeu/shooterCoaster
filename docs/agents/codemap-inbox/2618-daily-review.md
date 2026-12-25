@@ -1,0 +1,3 @@
+- `scripts/`: `rideReview.mjs --daily <YYYY-MM-DD>` rides a UTC day's Daily Run; `reviewRun.mjs` `dailyRide(dateKey)` bundles `daily.ts` and `dailyRules.ts` for its world, seed and rule (`reviewRun.test.ts`), and the e2e hook's `startRuled(id, rule, dateKey)` starts it as that day's.
+- `src/levels/daily.ts`: `dailyRules.test.ts` pins what the ticket, the start and the results say on 1-10 January 2027.
+- `e2e/`: `pacingMetrics` lists a gap by its rounded seconds, so ten 0.1 s steps count as 1 s.

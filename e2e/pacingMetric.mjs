@@ -66,7 +66,7 @@ export function pacingMetrics(samples, end) {
     noTargetShare: counted > 0 ? round(empty / counted, 3) : 0,
     longestGapSeconds: longest ? round(longest.seconds, 2) : 0,
     longestGap: longest ? gap(longest) : null,
-    gaps: gaps.filter((g) => g.seconds >= LISTED_GAP_SECONDS).map(gap),
+    gaps: gaps.map(gap).filter((g) => g.seconds >= LISTED_GAP_SECONDS),
   }
 }
 
