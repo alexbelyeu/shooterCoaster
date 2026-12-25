@@ -13,7 +13,7 @@ import { createLavaMaterial } from '../../LavaShader'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createFlowMaterial, volcanoBaseY } from './volcanoShared'
-import { LAKE_GAIN, OVERFLOW, calderaGlow, overflowLevel, skimValleys, stormIn, treeCatches } from './overflow'
+import { LAKE_GAIN, LAVA_TOP, OVERFLOW, calderaGlow, overflowLevel, skimValleys, stormIn, treeCatches } from './overflow'
 import { DUSK } from '../../shared/dusk'
 import { LAKE_LIGHT } from './lakeLight'
 import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
@@ -77,6 +77,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
     () => () => {
       DUSK.value = 0
       LAKE_LIGHT.value = 0
+      LAVA_TOP.value = -Infinity
     },
     [],
   )
@@ -102,6 +103,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
   useFrame(({ clock }) => {
     const t = levelTime()
     const level = overflowLevel(t)
+    LAVA_TOP.value = level
     DUSK.value = stormIn(t)
     LAKE_LIGHT.value = calderaGlow(t) * LAKE_GAIN.value
     const { sheetMat, flowGeo, flowMat } = assets
