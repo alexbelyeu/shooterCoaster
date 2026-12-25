@@ -1,10 +1,11 @@
 import { useRef, useState, useCallback, useEffect, useContext, useMemo } from 'react'
+import { smallShare } from './enemyReadability'
 import { hitRadiusOf } from './hitRadius'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { useGameStore } from '@/store/useGameStore'
+import { houseRule, useGameStore } from '@/store/useGameStore'
 import { gameTime } from '@/core/gameClock'
-import { registerCollisionTarget, unregisterCollisionTarget, type HitInfo } from '@/combat/CollisionManager'
+import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget, type HitInfo } from '@/combat/CollisionManager'
 import { READ_THE_WIND } from '@/levels/scoring'
 import type { EnemyType } from '@/types/level'
 import { registerE2EEnemy, unregisterE2EEnemy } from '@/testing/e2eState'
@@ -33,6 +34,8 @@ import { STONE_GAZE } from '@/combat/stoneGaze'
 import { setStone, stoneAt } from './stonePest'
 import { markDown } from './enemyDown'
 import type { Shoal } from './shoalFlee.hot'
+
+const _eye = new THREE.Vector3()
 
 export interface EnemyProps {
   id: string
@@ -128,6 +131,8 @@ interface EnemyBaseProps extends EnemyProps {
    * For targets pre-mounted with a parent; an enemy mounted when it appears goes through `joinEnemy`.
    */
   release?: () => 'wait' | 'go' | 'gone'
+  /** Its origin's height over its feet, for one that stands on the ground: drawn smaller (Small Game, #2566), it is let down to stand there still. */
+  feet?: number
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
   pointsAtHit?: () => number
   /** Called on each hit before the kill: true when it takes the hit and lives on (a jellyfish charging, #1374). */
@@ -173,13 +178,22 @@ export default function EnemyBase({
   after = 0,
   release,
   scale = 1,
+  feet = 0,
   radiusScale = 1,
   pointsAtHit,
   absorbHit,
   noStatue,
   colour,
 }: EnemyBaseProps) {
-  const deathStyle = useMemo(() => scaleDeathStyle(style, scale), [style, scale])
+  // Small Game (#2566): sized each frame, by its distance (`smallShare`).
+  const small = useGameStore((s) => (bystander || bonus ? undefined : houseRule(s.runMode)?.smallGame))
+  const least = small?.scale ?? 1
+  const pay = small?.pay ?? 1
+  const share = useRef(least)
+  const lowered = useRef(0)
+  const target = useRef<CollisionTarget | null>(null)
+  const drawnScale = scale * least
+  const deathStyle = useMemo(() => scaleDeathStyle(style, drawnScale), [style, drawnScale])
   const hitRadius = hitRadiusOf(radius, scale, radiusScale)
   const meshRef = useRef<THREE.Group>(null)
   const [alive, setAlive] = useState(true)
@@ -245,9 +259,9 @@ export default function EnemyBase({
     const trick = hit && !bonus && !own && !read && meshRef.current ? trickFor(trickView(meshRef.current.position), hit.pull, gameTime()) : null
     pop.trick = trick ? TRICK_POINTS : 0
     pop.label = read ? READ_THE_WIND.label : (own?.label ?? trick ?? undefined)
-    const points = (pointsAtHit ? pointsAtHit() : scoreValue) + (own?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0) + pop.trick
+    const points = pay * ((pointsAtHit ? pointsAtHit() : scoreValue) + (own?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0) + pop.trick)
     startKillPop(pop, meshRef.current, points)
-  }, [id, bonus, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
+  }, [id, bonus, pay, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
@@ -256,9 +270,10 @@ export default function EnemyBase({
       finishKillPop(pop, group, group.position.clone(), frostStyle)
       onKill(id)
       freezeInto(group)
-      statue.current = createStatue(group.position, hitRadius, ENEMY_PLACEMENT[type].surface === 'air' ? 'drop' : 'sink')
+      const radiusNow = hitRadius * share.current
+      statue.current = createStatue(group.position, radiusNow, ENEMY_PLACEMENT[type].surface === 'air' ? 'drop' : 'sink')
       frozeAtY.current = group.position.y
-      registerCollisionTarget({ id: iceId, getPosition: () => group.position, radiusSq: hitRadius * hitRadius, onHit: shatterStatue, kind: 'statue' })
+      registerCollisionTarget({ id: iceId, getPosition: () => group.position, radiusSq: radiusNow * radiusNow, onHit: shatterStatue, kind: 'statue' })
       setFrozen(true)
       return
     }
@@ -303,10 +318,10 @@ export default function EnemyBase({
   useEffect(() => {
     if (!entered || waiting) return
     const getPosition = () => meshRef.current?.position ?? deadPos
-    registerCollisionTarget({
+    target.current = registerCollisionTarget({
       id,
       getPosition,
-      radiusSq: hitRadius * hitRadius,
+      radiusSq: (hitRadius * share.current) ** 2,
       onHit: bystander ? spare : kill,
       ...(bystander ? { kind: 'bystander' as const } : bonus ? { kind: 'bonus' as const } : {}),
     })
@@ -324,11 +339,11 @@ export default function EnemyBase({
   useEffect(() => {
     // A statue is no enemy (#1381): the readability probes and the e2e counts leave it.
     if (!alive || frozen || waiting || !meshRef.current) return
-    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, scale, colour)
+    registerE2EEnemy(id, bonus ? 'bonus' : type, meshRef.current, drawnScale, colour)
     return () => unregisterE2EEnemy(id)
-  }, [alive, frozen, waiting, id, type, bonus, scale, colour])
+  }, [alive, frozen, waiting, id, type, bonus, drawnScale, colour])
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const { phase, timeScale } = useGameStore.getState()
     if (!meshRef.current || phase !== 'playing') return
     if (timeScale === 0) return
@@ -370,7 +385,17 @@ export default function EnemyBase({
       }
       if (held && stone.current) return
       // Game time, not the render clock, so a pause never jumps an orbiting enemy.
+      // The motions place it at full size, some of them from where it was.
+      meshRef.current.position.y += lowered.current
+      lowered.current = 0
       const outcome = leaves?.(id) ? 'escaped' : updatePosition(meshRef.current, spawnPosition, now, moved)
+      if (small) {
+        const { position, children: [body] } = meshRef.current
+        const now = (share.current = smallShare(type, scale, least, _eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(position), camera.projectionMatrix.elements[5]))
+        position.y -= lowered.current = feet * (1 - now)
+        body.scale.setScalar(scale * now)
+        if (target.current) target.current.radiusSq = (hitRadius * now) ** 2
+      }
       if (outcome === 'fell') kill()
       else if (outcome === 'doomed') unregisterCollisionTarget(id)
       else if (outcome === 'escaped') {
@@ -391,7 +416,7 @@ export default function EnemyBase({
 
   return (
     <group ref={meshRef} name={PHOTO_SUBJECT} position={startPosition} visible={!waiting}>
-      {scale === 1 ? children : <group scale={scale}>{children}</group>}
+      {drawnScale === 1 ? children : <group scale={drawnScale}>{children}</group>}
     </group>
   )
 }

@@ -1,9 +1,15 @@
-import { smoothstep } from '@/utils/ease'
+import { clamp01, smoothstep } from '@/utils/ease'
 /** What the ground bosses share, pure and allocation-free per frame: exposure windows, when to move on, the rider's heading. */
 
-export const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
+export { clamp01, smoothstep as smooth }
 
-export { smoothstep as smooth }
+/** An angle (rad) within half a turn of 0. */
+export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+
+/** `current` turned `k` (0..1) of the shortest way to `target`. */
+export function approachAngle(current: number, target: number, k: number): number {
+  return current + wrap(target - current) * k
+}
 
 /** A window that opens every `period` s from `first` and stays open `openS`, easing in and out over `rampS`. */
 export interface ExposureWindow {

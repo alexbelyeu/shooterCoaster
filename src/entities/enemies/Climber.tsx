@@ -8,7 +8,7 @@ import {
 } from './gymEnemyAssets'
 import { newWhipperPose, whipperOver, whipperPose } from './whipperMotion.hot'
 import { registerClimber, unregisterClimber, type BelayClimber } from '@/combat/belayBoard'
-import { climbRoute, newClimbPose } from './climbMotion'
+import { climbRoute, newClimbPose } from './climbRoute'
 import { climbPose, lowerPose } from './climbMotion.hot'
 import { unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { FIRE_ALARM } from '@/levels/environments/biomes/gym/fireAlarm.hot'

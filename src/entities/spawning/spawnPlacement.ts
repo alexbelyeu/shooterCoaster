@@ -615,7 +615,7 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
   const reach = maxReadableDistance(type)
   const groups = slots.reduce((n, s) => Math.max(n, s.group + 1), 0)
   const step = groupStep(table, formation, groups, ride)
-  const frames = new Map<number, { f: FormationFrame; motion: FormationMotion | undefined }>()
+  const frames = new Map<number, { f: FormationFrame; motion: FormationMotion | undefined; eyes: (q: Vec3) => Vec3[] }>()
   const frameFor = (group: number) => {
     let framed = frames.get(group)
     if (!framed) {
@@ -631,7 +631,11 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
       // `findWater` can carry a water group's anchor past `reach` of where the rider frames it (#739): start it from there all the same.
       const there = trackView(table, indexAhead(table, riderIndex, group * step + ride.entry), ride.trackScale).eye
       const startWithin = Math.max(reach, Math.hypot(anchor.x - there.x, anchor.y - there.y, anchor.z - there.z))
-      framed = { f, motion: formationMotion(formation, f, anchor, startWithin) }
+      framed = {
+        f,
+        motion: formationMotion(formation, f, anchor, startWithin),
+        eyes: eyesOverTime(input, reach, group * step + (shift ? ride.entry - input.ride.entry : 0)),
+      }
       frames.set(group, framed)
     }
     return framed
@@ -639,7 +643,7 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
 
 
   return slots.map((slot) => {
-    const { f, motion } = frameFor(slot.group)
+    const { f, motion, eyes } = frameFor(slot.group)
     let local = slot.local
     // The straight-ahead fallback is off the rails: a column there is a straight one in the air, as the others.
     let position = formation === 'column' && f.seen ? columnSlot(table, f, local) : settle(slotWorld(formation, f, local), surface, groundFn)
@@ -651,7 +655,7 @@ function placeFormationAt(input: PlaceWaveInput, squeeze: number, shift = 0): Pl
     const { from, spin } = entryStart(formation, f, position, groundFn)
     const placed = keepIn(outsideNearField(keepIn(position), camera))
     return {
-      position: surface === 'air' && clearAir ? clearAir(placed, eyesOverTime(input, reach, slot.group * step + (shift ? ride.entry - input.ride.entry : 0))) : placed,
+      position: surface === 'air' && clearAir ? clearAir(placed, eyes) : placed,
       from: keepIn(outsideNearField(keepIn(from), camera)),
       spin,
       entrySeconds: ENTRY_SECONDS + (ENTRY_STAGGER * slot.index) / Math.max(1, slot.groupSize - 1),

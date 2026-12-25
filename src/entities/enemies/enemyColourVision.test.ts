@@ -27,9 +27,11 @@ import * as city from './cityEnemyAssets'
 import * as jungle from './jungleEnemyAssets'
 import * as sky from './skyEnemyAssets'
 import * as mine from './mineEnemyAssets'
-import * as P from './enemyPalette'
+import * as palette from './enemyPalette'
+import * as gymPalette from './gymPalette'
 import type { RimUniforms } from './enemyRim'
 
+const P = { ...palette, ...gymPalette }
 const A = { ...shared, ...balloon, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
 import { MIN_DELTA_E, MIN_DELTA_E_PROTAN, bestContrast, deltaE, glowColour, type Vision } from './colourVision'
 

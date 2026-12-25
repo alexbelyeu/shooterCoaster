@@ -11,6 +11,7 @@
  * these functions. Called every frame, so nothing here allocates.
  */
 import { STREET_GRID } from './config'
+import { clamp01 } from '@/utils/ease'
 
 export const GRID_DOWN = {
   /** The level second the substation arcs: the airtime crest's beat (`cityTrack.ts` `BEATS`). */
@@ -196,7 +197,6 @@ export function blockLag(ix: number, iz: number): number {
   return h - Math.floor(h)
 }
 
-const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1)
 
 /** How far the front's edge has gone past the block holding (x, z), in units of its fade: 0 not reached, 1 all through. */
 function passed(front: Front, x: number, z: number, width: number): number {

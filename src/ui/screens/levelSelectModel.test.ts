@@ -45,6 +45,11 @@ describe('buildLevelCards', () => {
     expect(totalStars(cards)).toEqual({ earned: 2, max: 9 })
   })
 
+  it('counts at most three stars a level, and none on a locked one (#2580)', () => {
+    const scores = { a: entry('a', 800, 7), c: entry('c', 800, 3) }
+    expect(totalStars(buildLevelCards(levels, scores, (id) => id !== 'c', {}))).toEqual({ earned: 3, max: 9 })
+  })
+
   it('offers a Night Ride on a level with 3 stars and a night preset only (#829)', () => {
     const night = (scores: Record<string, ScoreEntry>, unlocked = (id: string) => id !== 'c') =>
       buildLevelCards(levels, scores, unlocked, {}).map((c) => c.nightRide)

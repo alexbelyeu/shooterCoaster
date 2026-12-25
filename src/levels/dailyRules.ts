@@ -5,7 +5,7 @@ import { hashString } from '@/utils/rng'
 import { dailyLevel } from './daily'
 
 export interface DailyRule {
-  id: 'showstopper' | SharedGunId | 'night'
+  id: 'showstopper' | SharedGunId | 'night' | 'oneChain' | 'smallGame'
   /** Finishes "House rule: …" on the ticket, at the start and on the results. */
   line: string
   /** The gun held from GO to the end; the ride's prize rings stay away. */
@@ -13,6 +13,10 @@ export interface DailyRule {
   /** Links between Showstoppers after the first. */
   showstopperEvery?: number
   variant?: RideVariant
+  /** Losing a ×2 or longer chain ends the ride (`comboRuntime.hot.ts` `breakCombo`). */
+  oneChain?: true
+  /** Every enemy is drawn and hit at `scale` of its size and pays `pay` times its points (`EnemyBase`); bosses, bystanders and bonus targets are as ever. */
+  smallGame?: { scale: number; pay: number }
   /** The only levels it falls on; every level when absent. */
   levels?: readonly string[]
 }
@@ -33,6 +37,12 @@ export const DAILY_RULES: readonly DailyRule[] = [
     id: 'night', line: 'the whole ride by night', variant: 'night',
     levels: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level8', 'level9'],
   },
+]
+
+/** The dares (#2566): only a rider who has seen the ending calls them, on any finished ride; no day draws one. */
+export const DARE_RULES: readonly DailyRule[] = [
+  { id: 'oneChain', line: 'one chain, drop it and you’re off', oneChain: true },
+  { id: 'smallGame', line: 'small game, and it pays double', smallGame: { scale: 0.6, pay: 2 } },
 ]
 
 const DAY_MS = 86_400_000

@@ -1,3 +1,4 @@
+import { smoothstep } from '@/utils/ease'
 import type { Waterfall } from './skyLayout'
 
 // The waterfall near miss's spray on the lens (#1276), pure: how close the camera is to the fall's sheet, and how the
@@ -24,8 +25,7 @@ export function distanceToFall(x: number, y: number, z: number, fall: Waterfall)
 
 /** The spray the lens is heading for at `distance` from the sheet, 0..1. */
 export function sprayTarget(distance: number): number {
-  const t = Math.min(1, Math.max(0, (distance - SPRAY_RANGE.near) / (SPRAY_RANGE.far - SPRAY_RANGE.near)))
-  return 1 - t * t * (3 - 2 * t)
+  return 1 - smoothstep((distance - SPRAY_RANGE.near) / (SPRAY_RANGE.far - SPRAY_RANGE.near))
 }
 
 /** The lens's spray `dt` seconds on, from `level` towards `target`. */

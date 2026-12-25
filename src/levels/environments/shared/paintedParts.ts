@@ -125,6 +125,11 @@ export function strand(a: THREE.Vector3, b: THREE.Vector3, r: number, color: Pai
   return paintedAt(new THREE.CylinderGeometry(r * taper, r, a.distanceTo(b), sides, 1, open), color, alongMatrix(a, b))
 }
 
+/** A square limb from `a` (radius `r0`) to `b` (radius `r1`), open-ended: its joints sit inside the next part. */
+export function strut(a: [number, number, number], b: [number, number, number], r0: number, r1: number, color: Paint): THREE.BufferGeometry {
+  return strand(new THREE.Vector3(...a), new THREE.Vector3(...b), r0, color, 4, r1 / r0)
+}
+
 /** Merges the parts (painted, or any whose attributes match) and disposes them. */
 export function mergePainted(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const g = mergeGeometries(parts)

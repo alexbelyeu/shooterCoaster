@@ -14,16 +14,6 @@ import { CAP_BASE_Y, CAP_RADIUS, CAP_TIP_Y, FLAGS, type Flag } from './gustTells
 /** A keel's depth under its turf, in island radii. */
 export const KEEL_DEPTH = HARBOUR.depth / HARBOUR.radius
 
-const UP = new THREE.Vector3(0, 1, 0)
-
-/** From `a` to `b`: how long, and the matrix that lays a middle-centred +y thing of that length between them. */
-export function between(a: THREE.Vector3, b: THREE.Vector3): { length: number; matrix: THREE.Matrix4 } {
-  const along = b.clone().sub(a)
-  const length = along.length()
-  const matrix = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, along.divideScalar(length)))
-  return { length, matrix: matrix.setPosition(a.clone().add(b).multiplyScalar(0.5)) }
-}
-
 /** The material the islands and harbour props are painted in (their vertex colours, flat shaded). Callers dispose. */
 export function islandMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })

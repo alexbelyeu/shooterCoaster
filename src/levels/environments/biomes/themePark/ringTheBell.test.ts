@@ -193,9 +193,10 @@ describe('Ring the Bell on level 1\u2019s ride', () => {
 })
 
 describe('the test hook (#1682)', () => {
-  it('spells out the pad and shell ids it would otherwise import', () => {
+  it('spells out the ids and the notches it would otherwise import', () => {
     const hook = readFileSync('src/testing/hooks/ringTheBell.ts', 'utf8')
     expect(hook).toContain(`const STRIKER_PAD_ID = '${STRIKER_PAD_ID}'`)
     expect(hook).toContain(`const SHELL_ID_PREFIX = '${SHELL_ID_PREFIX}'`)
+    expect(hook).toContain(`const RING_NOTCHES = ${RING_NOTCHES}`)
   })
 })

@@ -10,12 +10,14 @@ import { buildSkyRide } from './skyTrack'
 import { planTowers } from '@/track/supportTowers'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { breakableSpans } from '@/track/mechanics'
-import { CARRIED_MAX_RADIUS, carriedIslands, onHarbourTurf, onTurf, skyFloor, skyLayout } from './skyLayout'
+import { CARRIED, onHarbourTurf, onTurf, skyFloor, skyLayout } from './skyLayout'
 import { skyDressing } from './skyDressing'
 import { sky } from '.'
 import { AIRSHIP, CLOUD_Y, FALL_ISLE, HARBOUR, JUMP_ISLES, LIGHTHOUSE, MAST } from './config'
 
 const DEG = 180 / Math.PI
+/** The biggest island the claws carry off; it comes down to the rock they drop (`ROC_CARRY.rockRadius`, 90) as it comes up. */
+const CARRIED_MAX_RADIUS = 170
 
 describe("level 9's ride and its islands (#1172, #1175)", () => {
   const track = shippedLevel('level9').track
@@ -157,14 +159,21 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
   })
 
   it("hands the Kite Fortress one small island per breakable span to carry off, the nearest each, left bare (#1531)", () => {
-    const carried = carriedIslands(layout, table, breakableSpans(track.mechanics))
+    const carried: number[] = []
+    for (const span of breakableSpans(track.mechanics)) {
+      const first = at(span.from)
+      const distance = (n: number) => {
+        let best = Infinity
+        for (let i = first; table.s[i] <= span.to * table.length; i++) best = Math.min(best, flat(i, islands[n].x, islands[n].z))
+        return best
+      }
+      const small = islands.map((_, n) => n).filter((n) => n >= layout.seeded && n < layout.skyline && islands[n].radius <= CARRIED_MAX_RADIUS && islands[n].x > table.x[first] && !carried.includes(n))
+      carried.push(small.sort((a, b) => distance(a) - distance(b))[0])
+    }
     // East of the finale's straight, ahead of the rider running east: island 11 (117 across) ~1,230 off the first span,
     // island 33 (166 across) the next nearest; the nearer ones (29, 13, 21) lie behind the spans, out of the rider's view
-    expect(carried).toEqual([11, 33])
+    expect(carried).toEqual(CARRIED)
     for (const n of carried) {
-      expect(n).toBeGreaterThanOrEqual(layout.seeded)
-      expect(n).toBeLessThan(layout.skyline)
-      expect(islands[n].radius).toBeLessThanOrEqual(CARRIED_MAX_RADIUS)
       expect(islands[n].x).toBeGreaterThan(table.x[at(0.837)])
     }
     // Dressed and cleared: nothing stands on a carried island, and every other island keeps its props as they were
@@ -173,7 +182,8 @@ describe("level 9's ride and its islands (#1172, #1175)", () => {
     const on = (p: { x: number; z: number }, n: number) => Math.hypot(p.x - islands[n].x, p.z - islands[n].z) < islands[n].radius * 1.2
     expect(bare.props.filter((p) => carried.some((n) => on(p, n)))).toEqual([])
     expect(bare.props.length).toBeLessThan(full.props.length)
-    expect(full.props).toEqual(expect.arrayContaining(bare.props))
-    expect(carriedIslands(layout, table, [])).toEqual([])
+    // By key: `arrayContaining` deep-compares every pair of props, over a second's work (#2596)
+    const dressed = new Set(full.props.map((p) => JSON.stringify(p)))
+    expect(bare.props.filter((p) => !dressed.has(JSON.stringify(p)))).toEqual([])
   })
 })

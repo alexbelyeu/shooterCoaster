@@ -258,9 +258,38 @@ interface Point {
   z: number
 }
 
+/** Whether `test` holds for a street-grid cell, by its key, of those the box between two corners touches. */
+function someCell(x0: number, z0: number, x1: number, z1: number, test: (key: number) => boolean): boolean {
+  const cell = (c: number) => Math.floor(c / STREET_GRID.pitch)
+  for (let cx = cell(Math.min(x0, x1)); cx <= cell(Math.max(x0, x1)); cx++) {
+    for (let cz = cell(Math.min(z0, z1)); cz <= cell(Math.max(z0, z1)); cz++) if (test(cx * 4096 + cz)) return true
+  }
+  return false
+}
+
+/** Each city's towers by the cells their footprints touch, built once. */
+const towerCells = new WeakMap<readonly Tower[], Map<number, Tower[]>>()
+
+/** Whether `test` holds for a tower in the cells of the box between two corners: a city has over a thousand, a sight line passes a few dozen (#2596). */
+function someTowerIn(towers: readonly Tower[], x0: number, z0: number, x1: number, z1: number, test: (t: Tower) => boolean): boolean {
+  let cells = towerCells.get(towers)
+  if (!cells) {
+    const built = (cells = new Map<number, Tower[]>())
+    towerCells.set(towers, built)
+    for (const t of towers) {
+      someCell(t.x - t.w / 2, t.z - t.d / 2, t.x + t.w / 2, t.z + t.d / 2, (key) => {
+        built.set(key, [...(built.get(key) ?? []), t])
+        return false
+      })
+    }
+  }
+  return someCell(x0, z0, x1, z1, (key) => cells.get(key)?.some(test) ?? false)
+}
+
 function clearOf(towers: readonly Tower[], p: Point, ground: number, c: Clearance): boolean {
   const up = p.y - ground - c.y
-  return towers.every((t) => up >= t.h || Math.abs(p.x - t.x) >= t.w / 2 + c.x || Math.abs(p.z - t.z) >= t.d / 2 + c.z)
+  return !someTowerIn(towers, p.x - c.x, p.z - c.z, p.x + c.x, p.z + c.z, (t) =>
+    up < t.h && Math.abs(p.x - t.x) < t.w / 2 + c.x && Math.abs(p.z - t.z) < t.d / 2 + c.z)
 }
 
 /** Street centre lines tried either way of a spot, along each axis. */
@@ -284,7 +313,7 @@ function acrossStreets(p: Point, reach: number, offsets: readonly number[], visi
 }
 
 /**
- * Of the spots `offerAll` offers, the one the most of `eyesSeeing(spot)` see past the towers (`sight` over the spot,
+ * Of the spots `offerAll` offers that are `free`, the one the most of `eyesSeeing(spot)` see past the towers (`sight` over the spot,
  * `ground` the street's height), less `hiddenCost` for each they hide it from, the nearest `p` of equals; `p` when it offers none.
  */
 function mostSeen(
@@ -293,6 +322,7 @@ function mostSeen(
   ground: number,
   sight: number,
   eyesSeeing: (q: Point) => Point[],
+  free: (q: Point) => boolean,
   offerAll: (offer: (q: Point) => void) => void,
   hiddenCost = 0,
 ): Point {
@@ -301,9 +331,12 @@ function mostSeen(
   let bestDist = Infinity
   offerAll((q) => {
     const eyes = eyesSeeing(q)
+    const dist = Math.hypot(q.x - p.x, q.z - p.z)
+    // Even seen by every eye it wouldn't beat the best: skip its sight lines (#2596)
+    if (eyes.length < bestSeen || (eyes.length === bestSeen && dist >= bestDist)) return
+    if (!free(q)) return
     const open = eyes.filter((eye) => !hidden(towers, eye, q, ground, sight)).length
     const seen = open - hiddenCost * (eyes.length - open)
-    const dist = Math.hypot(q.x - p.x, q.z - p.z)
     if (seen > bestSeen || (seen === bestSeen && dist < bestDist)) [best, bestSeen, bestDist] = [q, seen, dist]
   })
   return best
@@ -322,12 +355,9 @@ export function clearOfTowers(
   c: Clearance,
   eyesSeeing: (q: Point) => Point[] = () => [],
 ): Point {
-  return mostSeen(towers, p, ground, 0, eyesSeeing, (offer) => {
-    const ifClear = (q: Point) => {
-      if (clearOf(towers, q, ground, c)) offer(q)
-    }
-    ifClear(p)
-    acrossStreets(p, STREETS_TRIED, [0], ifClear)
+  return mostSeen(towers, p, ground, 0, eyesSeeing, (q) => clearOf(towers, q, ground, c), (offer) => {
+    offer(p)
+    acrossStreets(p, STREETS_TRIED, [0], offer)
   })
 }
 
@@ -359,7 +389,7 @@ export function hidden(towers: readonly Tower[], eye: Point, q: Point, ground: n
   const dy = q.y + sight - eye.y
   const dz = q.z - eye.z
   // The slab test: where the line enters and leaves the tower's footprint (a zero d divides to ±Infinity, as it should)
-  return towers.some((t) => {
+  return someTowerIn(towers, eye.x, eye.z, q.x, q.z, (t) => {
     const ax = (t.x - t.w / 2 - eye.x) / dx
     const bx = (t.x + t.w / 2 - eye.x) / dx
     const az = (t.z - t.d / 2 - eye.z) / dz
@@ -379,12 +409,12 @@ export function hidden(towers: readonly Tower[], eye: Point, q: Point, ground: n
 export function onPavement(towers: readonly Tower[], index: TrackIndex, p: Point, eyesSeeing: (q: Point) => Point[] = () => [], taken: readonly Point[] = [], spacing = BOT_SPACING): Point {
   const clearance = { x: PAVEMENT_TOWER_CLEARANCE, y: 0, z: PAVEMENT_TOWER_CLEARANCE }
   for (const [rails, reach] of PAVEMENT_PASSES) {
-    const best = mostSeen(towers, p, p.y, FACE_HEIGHT, eyesSeeing, (offer) =>
+    const free = (q: Point) =>
+      !index.near(q.x, q.z, rails) && clearOf(towers, q, p.y, clearance) && !taken.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < spacing)
+    const best = mostSeen(towers, p, p.y, FACE_HEIGHT, eyesSeeing, free, (offer) =>
       ALONG_STREET.forEach((x) => ALONG_STREET.forEach((z) => {
         if (x && z) return
-        acrossStreets({ x: p.x + x, y: p.y, z: p.z + z }, reach, KERBS, (q) => {
-          if (!index.near(q.x, q.z, rails) && clearOf(towers, q, p.y, clearance) && !taken.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < spacing)) offer(q)
-        })
+        acrossStreets({ x: p.x + x, y: p.y, z: p.z + z }, reach, KERBS, offer)
       })),
       HIDDEN_COST,
     )

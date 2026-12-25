@@ -1,0 +1,2 @@
+- `src/ui/`: once the ending's plate is in level select's header, the four-board wall (960 to 1219 px) shrinks the title and leaves the prize shelf's line to screen readers, so each hook keeps 13 px or more (smoke `ending`). On the gun-finish plate Left / Right go unhandled, which is how a gamepad gets to the ending's plate (smoke `calledRule`). Before and after: `docs/art/prize-shelf-widths.jpg`.
+- `src/ui/screens/levelSelectModel.ts`: `totalStars` over `buildLevelCards` is the one count of stars in all, for the picker and the results' gun-finish slip.

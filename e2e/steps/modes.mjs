@@ -115,6 +115,11 @@ export async function endingCheck(newPage, levels) {
     return { withPlate, without }
   })
   if (Math.abs(wall.withPlate - wall.without) > 1) problems.push(`the ending's plate moves the 1280x720 wall: ${JSON.stringify(wall)}`)
+  for (const width of [960, 1024, 1180, 1280]) {
+    await page.setViewportSize({ width, height: 720 })
+    const hook = await page.evaluate(() => document.querySelector('.prize-hook').getBoundingClientRect().width)
+    if (hook < 13) problems.push(`the ending's plate squeezes the prize shelf at ${width} px: a hook is ${hook.toFixed(1)} px wide, expected 13`)
+  }
 
   await page.setViewportSize({ width: 390, height: 844 })
   await open()
@@ -250,7 +255,7 @@ export async function calledRuleCheck(newPage, levels) {
     await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, touched: false, value: 0 }), button)
     await waitFrames(page, 3, { maxMs: 20000 })
   }
-  const PAD = { a: 0, up: 12, down: 13 }
+  const PAD = { a: 0, up: 12, down: 13, right: 15 }
   const phaseIs = (phase) => page.waitForFunction((p) => window.__SC_TEST__.phase() === p, phase, { timeout: 90000, polling: 100 }).catch(() => problems.push(`called rule: never reached ${phase}`))
   const mode = () => page.evaluate(() => window.__SC_TEST__.daily().runMode)
 
@@ -267,6 +272,9 @@ export async function calledRuleCheck(newPage, levels) {
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [window.__pad] })
     window.dispatchEvent(new Event('gamepadconnected'))
   })
+  await page.locator('.gun-finish-plate').focus()
+  await tap(PAD.right)
+  if (!(await page.evaluate(() => document.activeElement?.matches('.level-select-ending')))) problems.push('the gamepad never got from the gun plate to the ending')
   const card = page.locator('.level-card[data-level="level1"]')
   await card.focus()
   await tap(PAD.up)
@@ -317,6 +325,26 @@ export async function calledRuleCheck(newPage, levels) {
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('Enter')
   if ((await picked()) !== 'spread') problems.push(`the keyboard called ${await picked()}, expected spread`)
+  // One Chain (#2566), four presses on: a chain of the test's own lapses, and the ride ends itself, on its results.
+  await page.setViewportSize({ width: 960, height: 540 })
+  for (let i = 0; i < 4; i++) await page.locator('.level-slot:has([data-level="level1"]) .level-rule').click()
+  if ((await picked()) !== 'oneChain') problems.push(`six presses called ${await picked()}, expected oneChain`)
+  await shot('chain-select')
+  await card.click()
+  await page.waitForSelector('.house-rule', { timeout: 90000 }).catch(() => problems.push('no house rule over a One Chain start'))
+  await shot('chain-start')
+  await phaseIs('playing')
+  await page.evaluate(() => window.__SC_TEST__.autoFire(true, 4))
+  await page.waitForFunction(() => window.__SC_TEST__.stats().combo >= 4, null, { timeout: 90000, polling: 100 }).catch(() => problems.push('One Chain: no ×2 chain'))
+  await page.evaluate(() => window.__SC_TEST__.autoFire(false))
+  await phaseIs('results')
+  await page.waitForFunction(() => document.querySelector('.results-screen')?.dataset.sequence === 'done', null, { timeout: 60000, polling: 250 }).catch(() => problems.push('the One Chain results never settled'))
+  await page.waitForTimeout(500)
+  await shot('chain-results')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('chain-results-phone')
+  const lasted = await page.locator('.results-next').textContent()
+  if (!/You lasted \d+ seconds/.test(lasted ?? '')) problems.push(`the One Chain results say "${lasted}", not how long it lasted`)
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
   await ctx.close()
   if (errors.length) problems.push(`${errors.length} error(s)`)

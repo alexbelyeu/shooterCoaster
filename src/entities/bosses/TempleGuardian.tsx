@@ -9,12 +9,14 @@ import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOU
 import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { GUARDIAN_BANKS, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
 import { distanceAtT } from '@/track/arcLength.hot'
+import { isNarrow } from '@/track/cameraFov.hot'
+import { damp, smoothingFactor } from '@/track/cameraRig.hot'
 import { DARK_GATE } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import type { WeakPointSpec } from './bossModel'
 import { GUARDIAN_BODY } from './bossBodies'
-import { clamp01, smooth } from './bossCycle.hot'
+import { approachAngle, clamp01, smooth } from './bossCycle.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
@@ -24,7 +26,7 @@ import {
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
   GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_WADE,
-  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, crumbleSink, crumbleTilt, footfallBetween, guardianShut, heartOnBrow,
+  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, crumbleSink, crumbleTilt, footfallBetween, guardianShut, heartOnBrow,
   heartRadius, jawAngle, leanTarget, nextStance, rearOffset, rearSwapped, riseOffset,
   slamClock, slamMomentBetween, slamRaise, throatFall, throatRecoil, type GuardianStance,
 } from './guardianMotion.hot'
@@ -59,7 +61,6 @@ const TELL_RUMBLE = [0.12, 500] as const
 /** An upright phone's rubble flies low and close by, inside its narrow frame. */
 const NARROW_RUBBLE = { ...GUARDIAN_RUBBLE_FLIGHT, flightS: 3, arc: 120, side: 70 }
 const SHED_EVERY_S = 0.7
-const bankZ = (bank: { side: number; narrow: number }, narrow: boolean) => throat.pose.z + (narrow ? bank.narrow : bank.side)
 const EXIT_SECONDS = GUARDIAN_DEFEAT.breakS + GUARDIAN_DEFEAT.sinkS + 0.4
 
 const _cam = new THREE.Vector3()
@@ -94,7 +95,7 @@ const RUBBLE: BossProjectileKind = {
  */
 export default function TempleGuardian(props: BossProps) {
   const { id, groundFn, active, track } = props
-  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
+  const camera = useThree((s) => s.camera)
   const armRefs = useRef<(THREE.Group | null)[]>([null, null])
   const fistRefs = useRef<(THREE.Group | null)[]>([null, null])
   const jawRef = useRef<THREE.Group>(null)
@@ -110,13 +111,14 @@ export default function TempleGuardian(props: BossProps) {
   const tell = useMemo(() => {
     let age = 0
     let k = 0
-    const tellZ = bankZ(GUARDIAN_BANKS.left, camera.aspect < 1)
+    const { first } = GUARDIAN_BANKS
+    const tellZ = bankZ(first, throat.pose.z, isNarrow(camera))
     return (dt: number) => {
       age += dt
-      const ground = groundFn(GUARDIAN_BANKS.left.x, tellZ)
+      const ground = groundFn(first.x, tellZ)
       if (age >= k * TELL_DUST_EVERY_S) {
         if (k % 2 === 0) shake(TELL_RUMBLE)
-        _p.set(GUARDIAN_BANKS.left.x + Math.cos(k * 2.4) * 200, ground + 520 + Math.cos(k * 1.7) * 120, tellZ + Math.sin(k * 2.4) * 320)
+        _p.set(first.x + Math.cos(k * 2.4) * 200, ground + 520 + Math.cos(k * 1.7) * 120, tellZ + Math.sin(k * 2.4) * 320)
         burst(_p)
         k++
       }
@@ -124,13 +126,14 @@ export default function TempleGuardian(props: BossProps) {
   }, [camera, groundFn])
 
   const move = useMemo(() => {
+    const heartTarget = `boss:${id}:${HEART}`
     let placed = false
     let yaw = 0
     let lean = 0
     let throws = 0
     let broke = false
     let dusted = false
-    let stance: GuardianStance = 'left'
+    let stance: GuardianStance = 'first'
     let stanceAt = 0
     /** Where it stands, and where it set off from in this stance: its base, on the ground or sunk below it. */
     const at = new THREE.Vector3()
@@ -145,24 +148,31 @@ export default function TempleGuardian(props: BossProps) {
       const source = off ?? fistRefs.current[i]
       if (!source) return
       burst(source.getWorldPosition(_p))
-      if (throws < GUARDIAN_RUBBLE.max && rubble.launch(source, SIDES[i], camera.aspect < 1 ? NARROW_RUBBLE : undefined)) throws++
+      if (throws < GUARDIAN_RUBBLE.max && rubble.launch(source, SIDES[i], isNarrow(camera) ? NARROW_RUBBLE : undefined)) throws++
+    }
+    const pound = () => {
+      shake(SLAM_TRAUMA)
+      hurl()
     }
     return ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
       const fighting = sinceDefeat < 0
-      const narrow = camera.aspect < 1
+      const narrow = isNarrow(camera)
       camera.getWorldPosition(_cam)
       let broken = 0
       for (let i = 0; i < HEART_AT; i++) if (state.hp[i] <= 0) broken++
 
       // Swallowed (#1419): its stance against where the car is on its way to the throat (level 8's, baked by the ride's generator).
       const rideS = distanceAtT(track, rideProgress())
-      if (fighting) {
+      // Its first frame always stands it on its first bank, so every later stance has somewhere to set off from.
+      if (fighting && placed) {
         const next = nextStance(stance, age - stanceAt, broken, rideS, throat.heartS)
         if (next !== stance) {
           stance = next
           stanceAt = age
           from.copy(at)
-          if (next !== 'right' && next !== 'near') shake(RISE_TRAUMA)
+          // Off the wade's last stride.
+          if (next === 'second' || next === 'near') pound()
+          else shake(RISE_TRAUMA)
           if (next === 'dive') hurl(jawRef.current)
           // Its jaw hits the rails: the ground round it bursts.
           if (next === 'lowered') {
@@ -183,14 +193,15 @@ export default function TempleGuardian(props: BossProps) {
       const down = lunge >= 0.5 || (stance === 'rear' && !swapped && laid)
       const bank = place !== 'throat' && place !== 'site' && GUARDIAN_BANKS[place]
       const standing = bank || stance === 'reared'
+      const slamming = fighting && standing && !wading
 
       // Its glyphs shut through each slam while it stands; its heart shut through the lunge and the rear.
       const clock = slamClock(stance, since)
       const shut = fighting && (standing ? !wading && guardianShut(clock) : stance !== 'lowered')
-      for (let i = 0; i < WEAK_POINTS.length; i++) retract(WEAK_POINTS[i].id, shut)
+      for (const w of WEAK_POINTS) retract(w.id, shut)
       // Hit as drawn: small in its throat, the old brow glyph's size on its brow (a target registered at the spec's throat size).
       const radius = heartRadius(stance, down)
-      for (const target of getCollisionTargets()) if (target.id.endsWith(HEART)) target.radiusSq = radius * radius
+      for (const target of getCollisionTargets()) if (target.id === heartTarget) target.radiusSq = radius * radius
       const heart = parts.get(HEART)
       if (heart && heartOnBrow(stance, down)) {
         heart.position.fromArray(B.brow)
@@ -201,37 +212,36 @@ export default function TempleGuardian(props: BossProps) {
       const { pose, along } = throat
       if (place === 'throat') at.lerpVectors(from, _p.set(pose.x, pose.y, pose.z), smooth(lunge))
       else if (bank) {
-        const k = wading ? smooth(clamp01(since / GUARDIAN_WADE.seconds)) : 1
-        const x = Math.min(bank.x, _cam.x - GUARDIAN_WADE.keepAway)
-        const z = bankZ(bank, narrow)
-        at.x = from.x + (x - from.x) * k
-        at.z = from.z + (z - from.z) * k
-        const ground = groundFn(GUARDIAN_BANKS.left.x, throat.pose.z)
-        if (!placed) at.set(x, ground, z)
-        at.y += ((broken < 2 ? ground : bank.y) - at.y) * (1 - Math.exp(-dt / SINK_TAU))
+        const k = wading ? smooth(since / GUARDIAN_WADE.seconds) : 1
+        const ground = groundFn(GUARDIAN_BANKS.first.x, pose.z)
+        const { y } = at
+        at.lerpVectors(from, _p.set(bankX(bank, _cam.x), 0, bankZ(bank, pose.z, narrow)), k)
+        at.y = placed ? damp(y, broken < 2 ? ground : bank.y, 1 / SINK_TAU, dt) : ground
       } else if (swapped) at.set(GUARDIAN_SITE.x, groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z), GUARDIAN_SITE.z)
 
-      const raise = fighting && standing && !wading ? slamRaise(clock) : 0
+      const raise = slamming ? slamRaise(clock) : 0
       const target = Math.atan2(_cam.x - at.x, _cam.z - at.z)
       yaw = placed
-        ? yaw + Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw)) * (1 - Math.exp(-dt / TURN_TAU))
+        ? approachAngle(yaw, target, smoothingFactor(dt, 1 / TURN_TAU))
         : target
-      lean += ((fighting && standing ? leanTarget(age, raise) : 0) - lean) * (1 - Math.exp(-dt / GUARDIAN_LEAN.tau))
+      lean = damp(lean, fighting && standing ? leanTarget(age, raise) : 0, 1 / GUARDIAN_LEAN.tau, dt)
       root.scale.setScalar(GUARDIAN_SCALE)
       root.rotation.order = 'YXZ'
       const lift = riseOffset(age) + rearOffset(stance, since)
       /** Where it is in its stride: 0 with both feet down. */
       const stride = wading ? Math.sin((since / GUARDIAN_WADE.seconds) * GUARDIAN_WADE.strides * Math.PI) : 0
       root.rotation.z = stride * GUARDIAN_WADE.roll
+      // Its head goes down over the whole lunge, and stays down until it has sunk out of sight.
+      const bow = down && !lunge ? 1 : smooth(lunge)
+      root.rotation.y = approachAngle(yaw, pose.yaw, bow)
+      root.rotation.x = lean + (pose.pitch - lean) * bow
       if (down) {
         const back = throatRecoil(sinceDefeat)
         const fall = throatFall(sinceDefeat)
-        root.rotation.y = pose.yaw
-        root.rotation.x = pose.pitch - GUARDIAN_THROAT_DEFEAT.tilt * fall
+        root.rotation.x -= GUARDIAN_THROAT_DEFEAT.tilt * fall
         root.position.set(at.x + along[0] * back, at.y + along[1] * back + lift - GUARDIAN_THROAT_DEFEAT.sinkDepth * fall, at.z + along[2] * back)
       } else {
-        root.rotation.y = yaw
-        root.rotation.x = lean + crumbleTilt(sinceDefeat)
+        root.rotation.x += crumbleTilt(sinceDefeat)
         root.position.set(at.x, at.y + lift + crumbleSink(sinceDefeat) + Math.abs(stride) * GUARDIAN_WADE.heave, at.z)
       }
       root.position.y += Math.sin(lunge * Math.PI) * GUARDIAN_DIVE.heave
@@ -240,7 +250,7 @@ export default function TempleGuardian(props: BossProps) {
       if (throatRef.current) throatRef.current.visible = down
       // The throat's dark section (`jungleTrack.ts`) only while its head lies across the rails, whole: not where it stands
       // on (eyes unbroken or broken late), sank away (a miss) or crumbled ahead of the car (its heart shot from down the straight).
-      DARK_GATE.value = broke ? 0 : DARK_GATE.value + ((down ? 1 : 0) - DARK_GATE.value) * (1 - Math.exp(-dt / THROAT_DARK_TAU))
+      DARK_GATE.value = broke ? 0 : damp(DARK_GATE.value, down ? 1 : 0, 1 / THROAT_DARK_TAU, dt)
       if (!placed) {
         placed = true
         burst(_p.set(at.x, at.y + 80, at.z), GUARDIAN_BREAK_DEATH_STYLE, RISE_TRAUMA)
@@ -248,8 +258,9 @@ export default function TempleGuardian(props: BossProps) {
 
       const jaw = jawRef.current
       if (jaw) {
-        jaw.position.y = GUARDIAN_JAW_AT[1] - (down ? GUARDIAN_DIVE.jawDrop : 0)
-        jaw.rotation.x = down ? GUARDIAN_DIVE.jawOpen : fighting ? jawAngle(clock) : 0.1
+        jaw.position.y = GUARDIAN_JAW_AT[1] - GUARDIAN_DIVE.jawDrop * bow
+        const standingJaw = fighting ? jawAngle(clock) : 0.1
+        jaw.rotation.x = standingJaw + (GUARDIAN_DIVE.jawOpen - standingJaw) * bow
       }
       for (let i = 0; i < 2; i++) {
         const arm = armRefs.current[i]
@@ -259,18 +270,14 @@ export default function TempleGuardian(props: BossProps) {
       }
 
       // A slam tears a block loose with each fist as it goes up and one more as each lands; each stride kicks one up.
-      if (fighting && standing && !wading) {
+      if (slamming) {
         for (const at of GUARDIAN_SLAM.tearS) if (slamMomentBetween(clock - dt, clock, at)) hurl()
         if (slamMomentBetween(clock - dt, clock, GUARDIAN_SLAM.impactS)) {
-          shake(SLAM_TRAUMA)
-          hurl()
+          pound()
           hurl()
         }
       }
-      if (wading && footfallBetween(since - dt, since)) {
-        shake(SLAM_TRAUMA)
-        hurl()
-      }
+      if (wading && footfallBetween(since - dt, since)) pound()
       // Down across the rails, its throat shakes round the car inside. Before that, from its last bank on, its jaw sheds blocks
       // at a phone's rider, who sees nothing else but an eye or its heart.
       if (fighting && (stance === 'near' || stance === 'lowered') && age >= nextShake) {
@@ -283,26 +290,24 @@ export default function TempleGuardian(props: BossProps) {
       rubble.step(dt, camera)
 
       // Defeat: it cracks into blocks and moss, then the dust of its fall rolls out.
-      if (!fighting && !broke && sinceDefeat >= (down ? GUARDIAN_THROAT_DEFEAT.recoilS : GUARDIAN_DEFEAT.breakS)) {
+      if (!broke && sinceDefeat >= (down ? GUARDIAN_THROAT_DEFEAT.recoilS : GUARDIAN_DEFEAT.breakS)) {
         broke = true
         const points = down ? GUARDIAN_THROAT_BREAK_POINTS : GUARDIAN_BREAK_POINTS
         for (const p of points) burst(_p.fromArray(p).applyMatrix4(root.matrixWorld), GUARDIAN_BREAK_DEATH_STYLE)
         shake(BREAK_TRAUMA)
       }
-      if (!fighting && !dusted && sinceDefeat >= GUARDIAN_DEFEAT.dustS) {
+      if (!dusted && sinceDefeat >= GUARDIAN_DEFEAT.dustS) {
         dusted = true
         if (down) _from.fromArray(B.head).applyMatrix4(root.matrixWorld)
         else _from.set(at.x, at.y + 200, at.z)
         for (const f of down ? GUARDIAN_THROAT_DUST_ALONG : GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
     }
-  }, [camera, groundFn, rubble, track])
+  }, [camera, groundFn, id, rubble, track])
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
     const s = GLYPH_SCALE[w.id.split('-')[0] as keyof typeof GLYPH_SCALE]
-    return exposed
-      ? <mesh geometry={GUARDIAN_GLYPH_OPEN_GEO} material={GUARDIAN_GLYPH_MAT} scale={s} />
-      : <mesh geometry={GUARDIAN_GLYPH_SHUT_GEO} material={GUARDIAN_STONE_MAT} scale={s} />
+    return <mesh geometry={exposed ? GUARDIAN_GLYPH_OPEN_GEO : GUARDIAN_GLYPH_SHUT_GEO} material={exposed ? GUARDIAN_GLYPH_MAT : GUARDIAN_STONE_MAT} scale={s} />
   }, [])
 
   const body = (

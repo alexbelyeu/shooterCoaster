@@ -73,6 +73,9 @@ Roc's defeat ends the run 2 s after the kill. Then #1531: each carry takes a rea
 ahead of the rider (`carriedIslands` in `skyLayout.ts`: islands 11 and 33, east of the finale's straight, left bare of
 props and waterfall), torn off in a puff of dust and flown up into the claws, gone for the rest of the run and back on a
 restart (`islandCarries.ts`). **#1402 is fully built.**
+Then #2565: the place changes with him. His first gust swings an island over the rails, its waterfall across the car; as he
+climbs for the rocks six more rise out of the hole on both sides, a pass he hangs at the end of; then he pulls them on up
+and the cloud sea shut under the ride (`hauledIslands.hot.ts`).
 
 **Sky mantas (#1344): changed, not dropped.** As filed they were a third enemy with no reason to be there. Now they are
 what lives under the cloud sea: never seen until the clouds part, then gliding up out of the hole and across the drop under

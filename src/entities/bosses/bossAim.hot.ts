@@ -71,14 +71,6 @@ export function pointInFrame(camera: THREE.Camera, cam: THREE.Vector3, groundFn:
   return sightClear(groundFn, cam.x, cam.y, cam.z, x, y, z, samples, SIGHT_MARGIN)
 }
 
-/** An angle (rad) within half a turn of 0. */
-export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
-
-/** `current` turned `k` (0..1) of the shortest way to `target`. */
-export function approachAngle(current: number, target: number, k: number): number {
-  return current + wrap(target - current) * k
-}
-
 /** Moves on after holding a spot `holdS`, or once it is under `minAhead` of the rider or `maxOffAngle` off its heading. */
 export interface RelocateConfig {
   holdS: number
