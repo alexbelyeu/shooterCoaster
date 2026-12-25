@@ -396,3 +396,65 @@ export async function firstVisitCheck(browser, base, id, viewport) {
   await ctx.close()
   return { id, ok: problems.length === 0, problems, errors, firstVisit: { viewport, times, parts, killLevelTime: kill?.levelTime ?? null, startup } }
 }
+
+const NEW_YEAR_LINE = 'Old year out, new year in. Look up!'
+
+/** The fair's calendar (#2653): New Year on the title at two sizes and PLAY from it, a still night under reduced motion, and the player's own clock. */
+export async function fairCheck(browser, base, newPage) {
+  const problems = []
+  const errors = []
+  const line = async (page, want, what) => {
+    const text = await page.locator('.title-screen .title-tagline').textContent({ timeout: 60000 }).catch(() => null)
+    if (text !== want) problems.push(`${what}: the title says ${JSON.stringify(text)}, expected "${want}"`)
+  }
+  const programsBuilt = (page) =>
+    page.waitForFunction(() => window.__SC_TEST__.initTimings().sharedPrograms !== undefined, null, { timeout: 90000, polling: 100 })
+
+  const eve = await newPage('e2e=1&quality=low&fair=2026-12-31', { viewport: { width: 960, height: 540 } })
+  await line(eve.page, NEW_YEAR_LINE, '31 December')
+  await programsBuilt(eve.page)
+  for (const [name, width, height] of [['desktop', 960, 540], ['phone', 390, 844]]) {
+    await eve.page.setViewportSize({ width, height })
+    const before = await eve.page.evaluate(() => {
+      window.__SC_TEST__.holdFeedback = false
+      return window.__SC_TEST__.fireworks().bursts
+    })
+    // Held, the bursts stay up for the shot.
+    const up = await eve.page
+      .waitForFunction((n) => {
+        window.__SC_TEST__.holdFeedback = true
+        const f = window.__SC_TEST__.fireworks()
+        return f.bursts >= n + 3 && f.burstsLive >= 3 && f.lastBurst?.onScreen
+      }, before, { timeout: 60000, polling: 100 })
+      .then(() => true, () => false)
+    if (!up) problems.push(`no fireworks in view at ${width}x${height}: ${JSON.stringify(await eve.page.evaluate(() => window.__SC_TEST__.fireworks()))}`)
+    await eve.page.screenshot({ path: path.join(OUT, `fair-new-year-${name}.png`), timeout: SHOT_TIMEOUT })
+    const box = await eve.page.locator('.title-tagline span').boundingBox()
+    if (!box || box.x < 0 || box.x + box.width > width) problems.push(`the line runs off a ${width} px screen: ${JSON.stringify(box)}`)
+  }
+  await eve.page.evaluate(() => (window.__SC_TEST__.holdFeedback = false))
+  const pressed = await clickWhenHit(eve.page, '.title-screen .title-play', 'PLAY')
+  if (pressed) problems.push(pressed)
+  await eve.page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 60000 }).catch(() => problems.push('PLAY under the fireworks started no run'))
+  errors.push(...eve.errors, ...(await eve.page.evaluate(() => window.__SC_TEST__.errors)))
+  await eve.ctx.close()
+
+  const still = await newPage('e2e=1&quality=low&fair=2027-01-01', { reducedMotion: 'reduce' })
+  await line(still.page, NEW_YEAR_LINE, '1 January, reduced motion')
+  await programsBuilt(still.page)
+  await waitFrames(still.page, 4, { minMs: 3000, maxMs: FRAME_DEADLINE_MS })
+  if (await still.page.evaluate(() => window.__SC_TEST__.fireworks().mounted)) problems.push('fireworks under reduced motion')
+  errors.push(...still.errors, ...(await still.page.evaluate(() => window.__SC_TEST__.errors)))
+  await still.ctx.close()
+
+  // A player's page, with no hook: its clock alone dresses the fair. `internal` keeps it out of the analytics.
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, timezoneId: 'Pacific/Auckland' })
+  const page = await ctx.newPage()
+  await page.clock.setFixedTime(new Date('2026-12-30T11:30:00Z'))
+  await gotoPage(page, `${base}/?internal=1`, { waitUntil: 'commit' })
+  await line(page, NEW_YEAR_LINE, "half past midnight on Auckland's 31 December")
+  await ctx.close()
+
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'fair', ok: problems.length === 0, problems, errors, fair: 'fireworks at two sizes and PLAY, a still night under reduced motion, the player\'s own clock' }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { mirrorX } from '@/combat/mirror'
 import { setCameraOffSeat } from '@/core/introShot'
 import { useGameStore } from '@/store/useGameStore'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
@@ -66,7 +67,7 @@ function PhotoOrbitCamera({ groundFn, bounds, eyeHeight }: PhotoCameraProps) {
     const dt = Math.min(delta, MAX_STEP_S)
     const i = takePhotoInput(s.input)
     const turn = PHOTO_STICK_RAD_PER_S * dt
-    stepOrbit(s.orbit, i.dYaw + i.padX * turn, i.dPitch + i.padY * turn, i.zoom * Math.exp(i.padZoom * PHOTO_ZOOM_PER_S * dt), s.limits)
+    stepOrbit(s.orbit, mirrorX() * (i.dYaw + i.padX * turn), i.dPitch + i.padY * turn, i.zoom * Math.exp(i.padZoom * PHOTO_ZOOM_PER_S * dt), s.limits)
     orbitPosition(s.pivot, s.orbit, s.limits, groundFn, bounds, s.pos)
     camera.position.copy(s.pos)
     camera.up.copy(WORLD_UP)

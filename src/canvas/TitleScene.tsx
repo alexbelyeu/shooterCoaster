@@ -1,4 +1,4 @@
-import { lazy, startTransition, useRef, useMemo, useState, useEffect, useLayoutEffect } from 'react'
+import { type ComponentType, Suspense, lazy, startTransition, useRef, useMemo, useState, useEffect, useLayoutEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
@@ -9,7 +9,8 @@ import { CROSSING_LOOP, createTitleRide, type TitleRide } from './titleCoaster'
 import TitleCoaster, { type CoasterLivery, type TitleClock } from './TitleCoaster'
 import TitlePark from './TitlePark'
 import TitleHorizon from './TitleHorizon'
-import { CAMERA_FAR, HORIZON_FOG } from './titleHorizon'
+import { CAMERA_FAR, GOLDEN_HOUR, HORIZON_FOG, NIGHTFALL } from './titleHorizon'
+import { todaysDressing } from './fairCalendar'
 import { AERIAL_OFF, setAerialFog } from '@/levels/environments/shared/aerialFog'
 import TitleRides, { createTitleWaterMaterial } from './TitleRides'
 import { CAROUSELS, FERRIS_WHEEL, clearOfCrossing } from './titlePark'
@@ -23,14 +24,27 @@ import { loadLevelScene } from './loadLevelScene'
 import { keepPrograms } from './keepPrograms'
 import { isUiTarget } from '@/input/pointerInput'
 import { markStartup } from '@/core/startupMarks'
+import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { e2eTitleTime } from '@/testing/e2eState'
 
 /** The campaign's ending turns the park to night (#2464); its opener has the level core in hand, so this can't fail to load. */
 const EndingNight = lazy(() => loadLevelScene().then((core) => core.loadEndingNight()))
+const TitleFireworks = lazy<ComponentType>(() =>
+  loadLevelScene().then(({ loadWorld, forgetWorldFailures }) =>
+    loadWorld('themePark').then(
+      (world) => ({ default: world.TitleFireworks! }),
+      () => {
+        // So PLAY asks for the chunk again.
+        forgetWorldFailures()
+        return { default: () => null }
+      },
+    ),
+  ),
+)
 
 const BALLOON_DRIFT_RAD_S = 0.04
 const CROSSING_LIVERY: CoasterLivery = { rail: [0.92, 0.95, 1], spine: [0.15, 0.55, 1], body: '#2f6fd6', seat: '#1d4a9a' }
-const BALLOON_COLORS = ['#ff4444', '#ff8800', '#ffcc00', '#44cc44', '#4488ff', '#ff44ff', '#ffffff', '#cc33ff', '#ff6688', '#44dddd']
+const BALLOON_COLORS: readonly string[] = ['#ff4444', '#ff8800', '#ffcc00', '#44cc44', '#4488ff', '#ff44ff', '#ffffff', '#cc33ff', '#ff6688', '#44dddd']
 
 /** Caps the first frames' camera step: their shader compiles (seconds on a phone) must not jump the fly-by off the poster's still. */
 const FIRST_FRAMES = 5
@@ -181,7 +195,7 @@ function ShootableBalloon({
   )
 }
 
-function Balloons() {
+function Balloons({ colors }: { colors: readonly string[] }) {
   const balloonData = useMemo(() => {
     const rng = createRng(101)
     const items: { pos: [number, number, number]; color: string }[] = []
@@ -190,11 +204,11 @@ function Balloons() {
       const r = 40 + (i % 4) * 25
       items.push({
         pos: [Math.cos(angle) * r, 45 + rng() * 20, Math.sin(angle) * r],
-        color: BALLOON_COLORS[i],
+        color: colors[i % colors.length],
       })
     }
     return items
-  }, [])
+  }, [colors])
 
   const [pops, setPops] = useState<{ id: number; pos: THREE.Vector3; color: string }[]>([])
   const popId = useRef(0)
@@ -272,7 +286,19 @@ export default function TitleScene() {
   const ride = useMemo(() => createTitleRide(), [])
   const crossingRide = useMemo(() => createTitleRide(CROSSING_LOOP), [])
   const clock = useRef<TitleClock>({ scene: 0 }).current
-  const water = useMemo(createTitleWaterMaterial, [])
+  const [dressing] = useState(todaysDressing)
+  const light = dressing?.night ? NIGHTFALL : GOLDEN_HOUR
+  const reduced = usePrefersReducedMotion()
+  // Only once the shared programs are built, so the title's start doesn't pay for the show.
+  const [showReady, setShowReady] = useState(false)
+  const water = useMemo(() => {
+    const material = createTitleWaterMaterial()
+    if (light === NIGHTFALL) {
+      material.uniforms.uSky.value.set(light.sky.horizon)
+      material.uniforms.uDeep.value.set(light.sky.dusk)
+    }
+    return material
+  }, [light])
   // In a transition, so the scene on screen keeps drawing while the night loads.
   const ending = useGameStore((s) => s.ending !== null)
   const [night, setNight] = useState(ending)
@@ -287,7 +313,10 @@ export default function TitleScene() {
     let cancel = () => {}
     loadLevelScene().then(
       ({ buildSharedPrograms }) => {
-        if (!left) cancel = buildSharedPrograms(gl, nextRunLevel(useGameStore.getState()), () => markStartup('sharedPrograms'))
+        if (!left) cancel = buildSharedPrograms(gl, nextRunLevel(useGameStore.getState()), () => {
+          markStartup('sharedPrograms')
+          if (dressing?.fireworks) setShowReady(true)
+        })
       },
       () => {}, // A failed chunk is reported where the run needs it (`staleReload.ts`).
     )
@@ -295,7 +324,7 @@ export default function TitleScene() {
       left = true
       cancel()
     }
-  }, [gl])
+  }, [gl, dressing])
   // The title keeps its flat horizon fog (no aerial tint, #836): the poster's still is drawn from this scene
   useEffect(() => setAerialFog(AERIAL_OFF), [])
   useFrame(() => {
@@ -310,10 +339,14 @@ export default function TitleScene() {
         <EndingNight water={water} />
       ) : (
         <>
-          <fog attach="fog" args={[HORIZON_FOG.color, HORIZON_FOG.near, HORIZON_FOG.far]} />
-          {/* Golden hour (#2363): a low warm key from the sun's side, the dusk sky filling the shadows */}
-          <hemisphereLight color="#c8b0e8" groundColor="#7a5a48" intensity={1.9} />
-          <directionalLight position={[-20, 45, -100]} color="#ffb868" intensity={4.5} />
+          <fog attach="fog" args={[light.sky.horizon, HORIZON_FOG.near, HORIZON_FOG.far]} />
+          <hemisphereLight {...light.hemi} />
+          <directionalLight position={[-20, 45, -100]} {...light.key} />
+          {showReady && !reduced && (
+            <Suspense fallback={null}>
+              <TitleFireworks />
+            </Suspense>
+          )}
         </>
       )}
 
@@ -321,15 +354,15 @@ export default function TitleScene() {
       <pointLight intensity={0} />
 
       {/* Ground, paths, midway, crowds, trees and the lake; wide enough that the chase shots never see the ground's edge */}
-      <TitlePark water={water} />
+      <TitlePark water={water} dressing={dressing} />
       {/* The sky, and past the park: hills to the horizon, more rides, a town, their lights */}
-      <TitleHorizon sky={!night} />
+      <TitleHorizon sky={!night} light={light} />
 
       {/* Rides */}
       {/* The coaster runs under the wheel's rim, outside its legs (titleCoaster.test.ts). */}
-      <FerrisWheel position={[FERRIS_WHEEL.x, 0, FERRIS_WHEEL.z]} radius={FERRIS_WHEEL.radius} lampGlow={0.5} />
+      <FerrisWheel position={[FERRIS_WHEEL.x, 0, FERRIS_WHEEL.z]} radius={FERRIS_WHEEL.radius} lampGlow={light.wheelGlow} />
       {CAROUSELS.map((c) => (
-        <Carousel key={c.x} position={[c.x, 0, c.z]} radius={c.radius} lampGlow={0.4} />
+        <Carousel key={c.x} position={[c.x, 0, c.z]} radius={c.radius} lampGlow={light.carouselGlow} />
       ))}
       <TitleRides clock={clock} water={water} />
 
@@ -337,7 +370,7 @@ export default function TitleScene() {
       <TitleCoaster ride={crossingRide} clock={clock} livery={CROSSING_LIVERY} name="title-crossing" />
 
       {/* Decorations */}
-      <Balloons />
+      <Balloons colors={dressing?.colors ?? BALLOON_COLORS} />
 
       <TitleSparkles />
 

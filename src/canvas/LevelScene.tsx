@@ -53,6 +53,7 @@ import { photoDistance } from '@/track/photoMarker'
 import LevelAudio from './LevelAudio'
 import { levelWeather } from '@/levels/environments/shared/weatherPulse'
 import { useGameStore } from '@/store/useGameStore'
+import { mirrorX } from '@/combat/mirror'
 import type { EnemyWave } from '@/types/level'
 
 /** A Boss Rush stage (#1011) is its boss alone: no waves, no golden balloons. */
@@ -69,7 +70,7 @@ function KillProjector() {
       popup: { multiplier: number; score: number; label?: string; big?: true; trick?: number; call?: string },
     ) => {
       vec.set(position.x, position.y, position.z).project(camera)
-      const screenX = ((vec.x + 1) / 2) * size.width
+      const screenX = ((mirrorX() * vec.x + 1) / 2) * size.width
       const screenY = ((-vec.y + 1) / 2) * size.height
       eventBus.emit('score-popup:screen', { screenX, screenY, ...popup })
     }
@@ -100,7 +101,7 @@ function KillProjector() {
       vec.copy(position).project(camera)
       if (vec.z > 1) return
       const r = projectedPx(radius, distance, size.height, (camera as THREE.PerspectiveCamera).fov)
-      const at = hitPopupPlace(((vec.x + 1) / 2) * size.width, ((1 - vec.y) / 2) * size.height, r, size.width)
+      const at = hitPopupPlace(((mirrorX() * vec.x + 1) / 2) * size.width, ((1 - vec.y) / 2) * size.height, r, size.width)
       eventBus.emit('score-popup:screen', { screenX: at.x, screenY: at.y, multiplier, score, hit: true })
     }
     eventBus.on('boss:hit', onBossHit)
@@ -291,7 +292,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             treeCount={environment.treeCount}
           />
         </ContactShadows>
-        <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} />
+        <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} miss={world.miss} groundFn={world.miss.ground ?? groundFn} />
         <ParticleExplosionPool />
         <ShotLinks />
         <Pickups levelId={levelId} ids={pickups} gun={world.gun?.id} pointAt={pointAt} trackScale={trackDims.trackScale} />

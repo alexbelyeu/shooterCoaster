@@ -5,7 +5,7 @@ import type { FlatDir, LeadTiming } from './bossAim.hot'
 import { clamp01, smooth } from './bossCycle.hot'
 import type { Point3 } from './bossProjectile.hot'
 
-/** Its tell's `WaveRelease` event (#2290); `LevelRegistry` (startup JS) names it as a string, pinned by its test. */
+/** Its tell's `WaveRelease` event (#2290); `configs/level10.ts` (startup JS) names it as a string, pinned by its test. */
 export const COLONY_FLEES = 'wyrm:stirs'
 /**
  * The roost he breaks through pours out round him (#2563): off his back as its first crystal breaks, and as he plunges for the

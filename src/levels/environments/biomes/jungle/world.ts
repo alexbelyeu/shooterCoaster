@@ -12,6 +12,7 @@ import { JUNGLE_ENEMY_WARMUP } from '@/entities/enemies/jungleEnemyAssets'
 import { GUARDIAN_WARMUP } from '@/entities/bosses/guardianAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { miss } from './miss'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
 import { cues } from './cues'
@@ -24,6 +25,7 @@ import { showstopper } from '@/effects/worldDeathStyles/jungle'
 export const world: World = {
   showstopper,
   gun,
+  miss,
   nightSight,
   chainLight,
   biome: jungle,

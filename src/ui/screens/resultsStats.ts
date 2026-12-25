@@ -80,7 +80,8 @@ export interface RunLineInput {
   bestCombo: number
   /** Trick shots called (#2459). */
   tricks: number
-  timeRemaining: number
+  /** Whole seconds, as the timer counted them. */
+  secondsLeft: number
   /** The level second a One Chain ride (#2566) lost its chain, or null. */
   chainLostAt: number | null
   /** The level's bystanders (#518): their plural noun, how many rode along and how many were hit; null without any. */
@@ -101,7 +102,7 @@ export function chainLine(lostAt: number | null): string {
 /** The run as plain lines in the showman's voice (docs/art/PERSONALITY.md "Voice"): "12 of 86 hit", "Best combo ×3". */
 export function runLines(run: RunLineInput): RunLine[] {
   const pct = accuracyPercent(run.hits, run.shotsFired)
-  const seconds = Math.max(0, Math.ceil(run.timeRemaining - 1e-6))
+  const seconds = run.secondsLeft
   const lines: RunLine[] = [
     { stat: 'hits', text: `${run.targetsHit} of ${run.totalEnemies} hit` },
     { stat: 'accuracy', text: pct === null ? 'Not a shot fired' : `${pct}% of shots on target` },

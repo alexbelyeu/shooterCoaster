@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useGameStore } from '@/store/useGameStore'
+import { DARE_RULES } from '@/levels/dailyRules'
+import { secondsLeft, useGameStore } from '@/store/useGameStore'
 import { FRENZY, LAST_KILL } from './comboTiers'
 import { endSlowMo, requestSlowMo, resetSlowMo, setTimeScaleOverride, tickSlowMo, timeScaleOverride } from './slowMo.hot'
 
@@ -89,6 +90,34 @@ describe('override (debug freeze, e2e setTimeScale)', () => {
     setTimeScaleOverride(0)
     resetSlowMo()
     expect(timeScaleOverride()).toBeNull()
+  })
+})
+
+describe('Full Steam (#2652)', () => {
+  const rule = DARE_RULES.find((r) => r.id === 'fullSteam')!
+
+  it('rides a third faster while playing, dips as deep from there, and hands back 1 at the countdown and the results', () => {
+    store().startRun('level1', { mode: { mode: 'campaign', rule } })
+    setTimeScaleOverride(null)
+    expect(store().timeScale).toBe(1)
+    store().setPhase('playing')
+    tickSlowMo(0.1)
+    expect(store().timeScale).toBe(4 / 3)
+    requestSlowMo('frenzy')
+    tickSlowMo(FRENZY.durationS / 2)
+    expect(store().timeScale).toBeCloseTo((4 / 3) * FRENZY.timeScale)
+    setTimeScaleOverride(0.5)
+    expect(store().timeScale).toBe(0.5)
+    setTimeScaleOverride(null)
+    store().setPhase('results')
+    endSlowMo()
+    expect(store().timeScale).toBe(1)
+  })
+
+  it('counts 60 seconds of level time as the 45 its rider has', () => {
+    const mode = { mode: 'campaign', rule } as const
+    expect([60, 58.67, 1, 0].map((t) => secondsLeft(t, mode))).toEqual([45, 45, 1, 0])
+    expect([60, 58.67, 1, 0].map((t) => secondsLeft(t, { mode: 'campaign' }))).toEqual([60, 59, 1, 0])
   })
 })
 
