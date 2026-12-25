@@ -2,6 +2,7 @@
 // A patchwork of fields with hedges between them, woods, a river winding to a coastline, and a toy town at its mouth,
 // painted once into an RGBA texture (`GroundBelow.tsx` puts it on one plane, hazed by the scene's fog).
 
+import { lattice, valueNoise } from '@/utils/valueNoise.hot'
 import { PARTING } from './cloudParting'
 
 export const GROUND = {
@@ -34,25 +35,7 @@ const SEA: Rgb = [52, 98, 138]
 const WATER: Rgb = [84, 128, 150]
 const ROOFS: readonly Rgb[] = [[186, 84, 62], [206, 112, 78], [236, 228, 212], [160, 70, 58]]
 
-function hash(x: number, y: number): number {
-  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-
-function noise(x: number, y: number): number {
-  const ix = Math.floor(x)
-  const iy = Math.floor(y)
-  const fx = x - ix
-  const fy = y - iy
-  const sx = fx * fx * (3 - 2 * fx)
-  const sy = fy * fy * (3 - 2 * fy)
-  const a = hash(ix, iy)
-  const b = hash(ix + 1, iy)
-  const c = hash(ix, iy + 1)
-  const d = hash(ix + 1, iy + 1)
-  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy
-}
+const noise = (x: number, y: number) => valueNoise(x, y, 1)
 
 const fbm = (x: number, y: number) => 0.55 * noise(x, y) + 0.3 * noise(x * 2.1 + 7, y * 2.1 + 3) + 0.15 * noise(x * 4.3 + 1, y * 4.3 + 9)
 
@@ -77,22 +60,19 @@ function stamp(px: Uint8Array, x: number, z: number, radius: number, rgb: Rgb) {
   for (let j = Math.floor(cj - r); j <= Math.ceil(cj + r); j++) {
     for (let i = Math.floor(ci - r); i <= Math.ceil(ci + r); i++) {
       if (i < 0 || j < 0 || i >= n || j >= n || (i - ci) ** 2 + (j - cj) ** 2 > r * r) continue
-      const o = (j * n + i) * 4
-      px[o] = rgb[0]
-      px[o + 1] = rgb[1]
-      px[o + 2] = rgb[2]
+      px.set(rgb, (j * n + i) * 4)
     }
   }
 }
 
-/** Points along the river from its source to its mouth, every `step` world units or so, with the river's width there. */
-export function riverCourse(step = 12): { x: number; z: number; width: number }[] {
+/** Points along the river from its source to its mouth, every 12 world units or so, with the river's width there. */
+export function riverCourse(): { x: number; z: number; width: number }[] {
   const [x0, z0] = RIVER.from
   const [x1, z1] = RIVER.to
   const length = Math.hypot(x1 - x0, z1 - z0)
   const nx = -(z1 - z0) / length
   const nz = (x1 - x0) / length
-  const steps = Math.ceil(length / step)
+  const steps = Math.ceil(length / 12)
   return Array.from({ length: steps + 1 }, (_, k) => {
     const s = k / steps
     // Tapers to nothing at the mouth so it meets the coast where it was aimed
@@ -104,9 +84,9 @@ export function riverCourse(step = 12): { x: number; z: number; width: number }[
 /** The town's roofs (relative to the hole's centre): seeded round its square, none in the river. */
 export function townRoofs(): { x: number; z: number; size: number; rgb: Rgb }[] {
   return Array.from({ length: TOWN.roofs }, (_, k) => {
-    const a = hash(k, 11) * Math.PI * 2
-    const d = TOWN.radius * Math.sqrt(hash(k, 23))
-    return { x: TOWN.x + Math.cos(a) * d, z: TOWN.z + Math.sin(a) * d, size: 14 + hash(k, 37) * 14, rgb: ROOFS[Math.floor(hash(k, 41) * ROOFS.length)] }
+    const a = lattice(k, 11) * Math.PI * 2
+    const d = TOWN.radius * Math.sqrt(lattice(k, 23))
+    return { x: TOWN.x + Math.cos(a) * d, z: TOWN.z + Math.sin(a) * d, size: 14 + lattice(k, 37) * 14, rgb: ROOFS[Math.floor(lattice(k, 41) * ROOFS.length)] }
   }).filter((r) => seaward(r.x, r.z) < -COAST.beach)
 }
 
@@ -130,19 +110,17 @@ export function paintGroundBelow(): Uint8Array {
         const v = (-x * sin + z * cos) / FIELDS.wide
         const cu = Math.floor(u)
         // Every other row of fields slides along, so the hedges don't line up into a grid
-        const cv = Math.floor(v + (hash(cu, 3) > 0.5 ? 0.5 : 0))
+        const cv = Math.floor(v + (lattice(cu, 3) > 0.5 ? 0.5 : 0))
         const edge = Math.min(u - cu, 1 - (u - cu)) * FIELDS.long
         const edgeV = Math.min(v - Math.floor(v), 1 - (v - Math.floor(v))) * FIELDS.wide
         if (fbm(x / 1800 + 40, z / 1800) > 0.62) rgb = WOOD
         else if (Math.min(edge, edgeV) < FIELDS.hedge) rgb = HEDGE
-        else rgb = CROPS[Math.floor(hash(cu, cv) * CROPS.length)]
+        else rgb = CROPS[Math.floor(lattice(cu, cv) * CROPS.length)]
       }
       // A little mottle on every texel, so no field is flat paint
       const m = 0.92 + 0.16 * noise(x / 60, z / 60)
       const o = (j * n + i) * 4
-      px[o] = Math.min(255, rgb[0] * m)
-      px[o + 1] = Math.min(255, rgb[1] * m)
-      px[o + 2] = Math.min(255, rgb[2] * m)
+      for (let c = 0; c < 3; c++) px[o + c] = Math.min(255, rgb[c] * m)
       px[o + 3] = 255
     }
   }

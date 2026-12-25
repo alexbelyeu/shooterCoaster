@@ -52,6 +52,5 @@ export function createStormVeilMaterial(): THREE.ShaderMaterial {
     side: THREE.BackSide,
     transparent: true,
     depthWrite: false,
-    fog: false,
   })
 }
