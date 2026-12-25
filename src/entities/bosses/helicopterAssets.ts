@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { cityMachineMaterial } from '@/entities/enemies/cityEnemyAssets'
+import { clamp01 } from './bossCycle.hot'
 import { HELI_LAYOUT } from './bossSpecs'
 import type { Warmable } from '@/entities/enemies/warmable'
 
@@ -22,10 +23,6 @@ const BEAM_COLOR = new THREE.Color('#fff4d0')
 const { rotorRadius, rotorY, tailRotor } = HELI_LAYOUT
 const TAIL_Z = tailRotor[2]
 
-/** A box stretched along the hull, `from` → `to` along z. */
-const strip = (w: number, h: number, from: number, to: number, x: number, y: number, color: string) =>
-  painted(new THREE.BoxGeometry(w, h, to - from), color, [x, y, (from + to) / 2])
-
 /** Cabin, tail boom, fin, skids, the canopy's glow and the lights along it. */
 export const HELI_BODY_GEO = mergePainted([
   // Cabin: a squat egg, the dark belly under a lighter top.
@@ -35,27 +32,22 @@ export const HELI_BODY_GEO = mergePainted([
   // Engine cowling and mast under the rotor.
   painted(new THREE.CylinderGeometry(24, 30, 26, 8), HULL_TOP, [0, 40, -12]),
   painted(new THREE.CylinderGeometry(6, 8, 22, 6), BELLY, [0, 56, 0]),
-  // Tail boom tapering to the fin, a magenta stripe down each side.
+  // Tail boom tapering to the fin.
   painted(new THREE.CylinderGeometry(15, 7, -TAIL_Z - 50, 8), HULL, [0, 12, (TAIL_Z - 50) / 2], [Math.PI / 2, 0, 0]),
-  strip(2, 5, TAIL_Z + 20, -60, 13, 14, MAGENTA),
-  strip(2, 5, TAIL_Z + 20, -60, -13, 14, MAGENTA),
   painted(new THREE.BoxGeometry(6, 64, 34), HULL_TOP, [0, 30, TAIL_Z - 6], [-0.35, 0, 0]),
   painted(new THREE.BoxGeometry(60, 4, 22), HULL_TOP, [0, 12, TAIL_Z + 24]),
-  // Skids on their struts.
+  // Each side: a magenta stripe down the boom, a skid on its struts, a window and a nav light (cyan to starboard, red to port).
   ...[-1, 1].flatMap((s) => [
+    painted(new THREE.BoxGeometry(2, 5, -TAIL_Z - 80), MAGENTA, [s * 13, 14, (TAIL_Z - 40) / 2]),
     painted(new THREE.CylinderGeometry(3, 3, 150, 6), BELLY, [s * 38, -62, 4], [Math.PI / 2, 0, 0]),
-    painted(new THREE.BoxGeometry(4, 26, 4), BELLY, [s * 34, -50, 40], [0, 0, s * 0.25]),
-    painted(new THREE.BoxGeometry(4, 26, 4), BELLY, [s * 34, -50, -30], [0, 0, s * 0.25]),
+    ...[40, -30].map((z) => painted(new THREE.BoxGeometry(4, 26, 4), BELLY, [s * 34, -50, z], [0, 0, s * 0.25])),
+    painted(new THREE.BoxGeometry(2, 18, 34), CYAN, [s * 47, 8, 16]),
+    painted(new THREE.SphereGeometry(5, 6, 4), s > 0 ? CYAN : RED, [s * 62, -6, 0]),
+    painted(new THREE.BoxGeometry(14, 6, 6), s > 0 ? CYAN : RED, [s * 55, -6, 0]),
   ]),
-  // Canopy glow: the windscreen and a side window each side.
+  // The windscreen's glow.
   painted(new THREE.SphereGeometry(1, 10, 4, Math.PI / 2 - 0.75, 1.5, 0.85, 0.6).scale(49, 43, 80), CYAN, [0, 2, 0]),
-  painted(new THREE.BoxGeometry(2, 18, 34), CYAN, [47, 8, 16]),
-  painted(new THREE.BoxGeometry(2, 18, 34), CYAN, [-47, 8, 16]),
-  // Nav lights: cyan to starboard, red to port, a red beacon on the fin and one under the belly.
-  painted(new THREE.SphereGeometry(5, 6, 4), CYAN, [62, -6, 0]),
-  painted(new THREE.SphereGeometry(5, 6, 4), RED, [-62, -6, 0]),
-  painted(new THREE.BoxGeometry(14, 6, 6), CYAN, [55, -6, 0]),
-  painted(new THREE.BoxGeometry(14, 6, 6), RED, [-55, -6, 0]),
+  // A red beacon on the fin and one under the belly.
   painted(new THREE.SphereGeometry(5, 6, 4), RED, [0, 64, TAIL_Z - 14]),
   painted(new THREE.SphereGeometry(4, 6, 4), RED, [0, -45, -30]),
 ])
@@ -72,20 +64,12 @@ export const HELI_BLADES_GEO = mergePainted([
 export const HELI_ROTOR_AT: [number, number, number] = [0, rotorY, 0]
 
 /** The spinning blur of a rotor: a pale disc with streaks, seen through. Unit radius, in the xz plane. */
-export const HELI_ROTOR_BLUR_GEO = (() => {
-  const g = new THREE.CircleGeometry(1, 24, 0, Math.PI * 2).rotateX(-Math.PI / 2)
-  const pos = g.attributes.position
-  const colors = new Float32Array(pos.count * 3)
-  const c = new THREE.Color()
-  for (let i = 0; i < pos.count; i++) {
-    const r = Math.hypot(pos.getX(i), pos.getZ(i))
-    // Brighter at the tips, where the blades move fastest; a dark hub.
-    c.setRGB(0.35, 0.42, 0.55).multiplyScalar(0.3 + 0.7 * r)
-    colors.set([c.r, c.g, c.b], i * 3)
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  return g
-})()
+export const HELI_ROTOR_BLUR_GEO = shaded(
+  unitDisc(),
+  new THREE.Color(0.35, 0.42, 0.55),
+  // Brighter at the tips, where the blades move fastest; a dark hub.
+  (x, z) => 0.3 + 0.7 * Math.hypot(x, z),
+)
 
 export const HELI_ROTOR_BLUR_MAT = new THREE.MeshBasicMaterial({
   vertexColors: true,
@@ -130,25 +114,27 @@ HELI_HUB_MAT.emissiveIntensity = 0
  * length). Added light, brightest at the lamp and fading to nothing at the street, so it tints what it crosses.
  */
 export const BEAM_SPREAD = 0.2
-export const HELI_BEAM_GEO = (() => {
-  const g = new THREE.ConeGeometry(BEAM_SPREAD, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2)
-  return fade(g, (x, y, z) => 1 - z)
-})()
+export const HELI_BEAM_GEO = shaded(
+  new THREE.ConeGeometry(BEAM_SPREAD, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2),
+  BEAM_COLOR,
+  (_x, z) => clamp01(1 - z) ** 2,
+)
 
 /** The spot on the street: a unit disc lying flat, bright in the middle. */
-export const HELI_SPOT_GEO = (() => {
-  const g = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2)
-  return fade(g, (x, y, z) => 1 - Math.hypot(x, z))
-})()
+export const HELI_SPOT_GEO = shaded(unitDisc(), BEAM_COLOR, (x, z) => clamp01(1 - Math.hypot(x, z)) ** 2)
 
+/** A unit disc in the xz plane. */
+function unitDisc(): THREE.BufferGeometry {
+  return new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2)
+}
 
-/** Paints `g` the beam's colour times `k(x, y, z)` (clamped to 0–1, squared for a soft edge). */
-function fade(g: THREE.BufferGeometry, k: (x: number, y: number, z: number) => number): THREE.BufferGeometry {
+/** Paints `g` in `color` times `k(x, z)`. */
+function shaded(g: THREE.BufferGeometry, color: THREE.Color, k: (x: number, z: number) => number): THREE.BufferGeometry {
   const pos = g.attributes.position
   const colors = new Float32Array(pos.count * 3)
   for (let i = 0; i < pos.count; i++) {
-    const a = Math.min(1, Math.max(0, k(pos.getX(i), pos.getY(i), pos.getZ(i)))) ** 2
-    colors.set([BEAM_COLOR.r * a, BEAM_COLOR.g * a, BEAM_COLOR.b * a], i * 3)
+    const a = k(pos.getX(i), pos.getZ(i))
+    colors.set([color.r * a, color.g * a, color.b * a], i * 3)
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   return g
