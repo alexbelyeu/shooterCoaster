@@ -73,6 +73,7 @@ export function breakCombo(own = false): void {
     brokenEvent.tier = tier
     eventBus.emit('combo:broken', brokenEvent)
     if (own && store.chainLostAt === null && houseRule(store.runMode)?.oneChain) {
+      // eslint-disable-next-line sc/no-hot-path-alloc -- once a ride
       useGameStore.setState({ chainLostAt: levelSeconds() })
       eventBus.emit('wave:announce', CHAIN_LOST_LABEL)
       eventBus.emit('run:cleared', CHAIN_LOST_HOLD_SECONDS)

@@ -16,7 +16,6 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import { mergePainted, painted, paintedAt, pose } from '../../shared/paintedParts'
 import {
   BATTERY,
-  RING_NOTCHES,
   RISE_S,
   SHELL_COUNT,
   SHELL_HIT_RADIUS,
@@ -163,13 +162,13 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
   }, [run])
 
   useEffect(() => {
-    if (isE2E) Object.assign(e2eStriker, { mounted: true, ringAt: RING_NOTCHES, launched: 0, shot: 0, burst: 0, fizzled: 0 })
+    if (isE2E) Object.assign(e2eStriker, { run, notches: () => notchesAt(run.striker, levelSeconds()), shot: 0, burst: 0, fizzled: 0 })
     return () => {
       unregisterCollisionTarget(STRIKER_PAD_ID)
       targets.shells.forEach((s) => unregisterCollisionTarget(s.id))
-      if (isE2E) e2eStriker.mounted = false
+      if (isE2E) e2eStriker.run = null
     }
-  }, [targets])
+  }, [targets, run])
 
   useFrame(() => {
     const shells = shellsRef.current
@@ -196,7 +195,6 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
           shell.state = 'flying'
           registerCollisionTarget(targets.shells[i])
           sfx().fireworkWhistle(RISE_S, timeScale)
-          if (isE2E) e2eStriker.launched += 1
         } else {
           shell.state = 'gone'
           getExplosionPool()?.explode(run.fizzle, SHELL_FIZZLE_DEATH_STYLE)
@@ -219,11 +217,6 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
     }
     shells.instanceMatrix.needsUpdate = true
     shells.visible = live > 0
-    if (isE2E) {
-      e2eStriker.notches = notchesAt(run.striker, t)
-      e2eStriker.rungAt = run.striker.rungAt
-      e2eStriker.live = live
-    }
   })
 
   return (

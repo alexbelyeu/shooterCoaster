@@ -243,7 +243,7 @@ export default defineHook({
   install: () => ({
     sight: readSight,
     shootablePoints,
-    mirrors: () => ({ ...e2eMirrors }),
+    mirrors: () => ({ panels: e2eMirrors.shattered.length, shattered: e2eMirrors.shattered.filter(Boolean).length, reflections: e2eMirrors.reflections }),
     shootReflection: () => {
       const reflection = getCollisionTargets().find((t) => t.kind === 'decoy' && isMounted(t))
       if (reflection) processHit(reflection)
