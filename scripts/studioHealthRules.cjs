@@ -237,9 +237,11 @@ function findings(snap) {
       })
       const timedOutStep = timedOut ? (job.steps || []).find((s) => s.conclusion === 'failure' || s.conclusion === 'cancelled') : null
       const stopped = step || timedOutStep
+      // A step cut off by the job's limit ends `cancelled`; one that ended `failure` reported its result (#2607).
+      const cutOff = limit && minutes(job) >= limit - 0.5 && !(job.conclusion === 'failure' && failedStep(job))
       const where = stopped ? `${job.name} / ${stopped.name}` : job.name
       const key = `timeout:${r.path}:${where}`
-      if ((step || timedOut || (limit && minutes(job) >= limit - 0.5)) && fresh(key, r)) {
+      if ((step || timedOut || cutOff) && fresh(key, r)) {
         const stepLimit = step ? timeoutFor(limits, job.name, step.name) : timedOutStep && minutes(timedOutStep) < (limit ?? Infinity) - 0.5 ? Math.round(minutes(timedOutStep)) : limit ?? Math.round(minutes(job))
         const seen = out.find((f) => f.key === key)
         if (seen) seen.lastSeen = Math.max(seen.lastSeen, at(r))
