@@ -8,13 +8,15 @@ import { smoothstep } from '@/utils/ease'
 export const GRASS_TILE = 2400
 const GRASS_TEXELS = 512
 
-function lattice(ix: number, iy: number, seed: number): number {
+/** A steady random value, 0 to 1, for each whole `ix`, `iy` and `seed`. */
+export function lattice(ix: number, iy: number, seed: number): number {
   let h = Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 2147483647)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
 
-function valueNoise(x: number, y: number, cell: number, seed: number): number {
+/** Smooth noise, 0 to 1, through `lattice` values `cell` apart. */
+export function valueNoise(x: number, y: number, cell: number, seed: number): number {
   const fx = x / cell
   const fy = y / cell
   const ix = Math.floor(fx)

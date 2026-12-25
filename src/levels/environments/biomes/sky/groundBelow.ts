@@ -2,6 +2,7 @@
 // A patchwork of fields with hedges between them, woods, a river winding to a coastline, and a toy town at its mouth,
 // painted once into an RGBA texture (`GroundBelow.tsx` puts it on one plane, hazed by the scene's fog).
 
+import { lattice, valueNoise } from '@/levels/environments/shared/grass'
 import { PARTING } from './cloudParting'
 
 export const GROUND = {
@@ -34,26 +35,8 @@ const SEA: Rgb = [52, 98, 138]
 const WATER: Rgb = [84, 128, 150]
 const ROOFS: readonly Rgb[] = [[186, 84, 62], [206, 112, 78], [236, 228, 212], [160, 70, 58]]
 
-function hash(x: number, y: number): number {
-  let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-
-function noise(x: number, y: number): number {
-  const ix = Math.floor(x)
-  const iy = Math.floor(y)
-  const fx = x - ix
-  const fy = y - iy
-  const sx = fx * fx * (3 - 2 * fx)
-  const sy = fy * fy * (3 - 2 * fy)
-  const a = hash(ix, iy)
-  const b = hash(ix + 1, iy)
-  const c = hash(ix, iy + 1)
-  const d = hash(ix + 1, iy + 1)
-  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy
-}
-
+const hash = (x: number, y: number) => lattice(x, y, 0)
+const noise = (x: number, y: number) => valueNoise(x, y, 1, 0)
 const fbm = (x: number, y: number) => 0.55 * noise(x, y) + 0.3 * noise(x * 2.1 + 7, y * 2.1 + 3) + 0.15 * noise(x * 4.3 + 1, y * 4.3 + 9)
 
 /** World x, z (relative to the hole's centre) of texel (i, j): the plane lies under the hole, its v running north. */

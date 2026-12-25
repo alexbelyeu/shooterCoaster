@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { mergePainted, painted, paintedAt, pose, strand, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, pose, strand, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
 import { ISLAND_COLORS } from './config'
 import { airshipGeometry } from './skyGeometry'
 import { PROP, type Prop, type PropKind, type Rope, type SkyDressing } from './skyDressing'
@@ -11,8 +11,8 @@ import { PROP, type Prop, type PropKind, type Rope, type SkyDressing } from './s
 type Vec3 = [number, number, number]
 
 /** A box of one colour with its foot (not its middle) at `at`. */
-const box = (w: number, h: number, d: number, color: Paint, at: Vec3 = [0, 0, 0], rot: Vec3 = [0, 0, 0]) =>
-  paintedAt(new THREE.BoxGeometry(w, h, d), color, pose([at[0], at[1] + h / 2, at[2]], rot))
+const box = (w: number, h: number, d: number, color: Paint, at: Vec3 = [0, 0, 0], rot?: Vec3) =>
+  painted(new THREE.BoxGeometry(w, h, d), color, [at[0], at[1] + h / 2, at[2]], rot)
 
 /** A gable roof `w` across and `len` along z, rising `rise` from its eaves at y 0, overhanging `over`. */
 function gable(w: number, rise: number, len: number, over: number, color: string, y: number): THREE.BufferGeometry {
@@ -23,7 +23,7 @@ function gable(w: number, rise: number, len: number, over: number, color: string
 
 /** A four-sided hipped roof over `w` × `d`, rising `rise` from y, `z` along. */
 const hip = (w: number, d: number, rise: number, color: string, y: number, z = 0) =>
-  paintedAt(new THREE.ConeGeometry(1, rise, 4).rotateY(Math.PI / 4), color, pose([0, y + rise / 2, z], [0, 0, 0], [w / Math.SQRT2, 1, d / Math.SQRT2]))
+  painted(new THREE.ConeGeometry(1, rise, 4).rotateY(Math.PI / 4), color, [0, y + rise / 2, z], [0, 0, 0], [w / Math.SQRT2, 1, d / Math.SQRT2])
 
 const cylinder = (rTop: number, rBottom: number, h: number, sides: number, color: THREE.ColorRepresentation, at: Vec3, open = false) =>
   painted(new THREE.CylinderGeometry(rTop, rBottom, h, sides, 1, open), color, [at[0], at[1] + h / 2, at[2]])
@@ -65,7 +65,7 @@ function customs(): THREE.BufferGeometry[] {
     box(20, 56, 20, stone, [0, 30, -22]),
     box(24, 3, 24, trim, [0, 86, -22]),
     hip(24, 24, 16, roof, 89, -22),
-    paintedAt(new THREE.IcosahedronGeometry(3, 0), '#e8b84a', pose([0, 107, -22])),
+    painted(new THREE.IcosahedronGeometry(3, 0), '#e8b84a', [0, 107, -22]),
     painted(new THREE.CylinderGeometry(6, 6, 1, 12).rotateZ(Math.PI / 2), '#fff8e6', [10.4, 74, -22]),
     box(10, 2, 40, trim, [28, 0, 0]),
     ...[-15, -5, 5, 15].map((z) => cylinder(1.6, 1.6, 24, 6, '#fbf6ea', [29, 2, z], true)),
@@ -78,7 +78,7 @@ function customs(): THREE.BufferGeometry[] {
 function tree(leaf: string): THREE.BufferGeometry[] {
   return [
     cylinder(1.6, 2.2, 16, 5, WOOD, [0, 0, 0], true),
-    paintedAt(new THREE.IcosahedronGeometry(12, 0), leaf, pose([0, 22, 0], [0.3, 0, 0.2], [1, 0.85, 1])),
+    painted(new THREE.IcosahedronGeometry(12, 0), leaf, [0, 22, 0], [0.3, 0, 0.2], [1, 0.85, 1]),
   ]
 }
 
@@ -134,7 +134,7 @@ function crane(): THREE.BufferGeometry[] {
     box(10, 4, 10, '#5a525e'),
     cylinder(2, 2.6, 40, 6, IRON, [0, 4, 0], true),
     box(8, 7, 8, '#c8352e', [0, 38, 0]),
-    paintedAt(new THREE.BoxGeometry(2.4, 2.4, jib), IRON, pose([0, 46 + Math.sin(pitch) * jib / 2, tip[2] / 2], [-pitch, 0, 0])),
+    painted(new THREE.BoxGeometry(2.4, 2.4, jib), IRON, [0, 46 + Math.sin(pitch) * jib / 2, tip[2] / 2], [-pitch, 0, 0]),
     box(6, 6, 8, '#5a525e', [0, 42, -8]),
     cylinder(0.4, 0.4, 26, 3, '#3b2f28', [tip[0], tip[1] - 26, tip[2]], true),
     box(7, 7, 7, '#a87c4f', [tip[0], tip[1] - 33, tip[2]]),
@@ -154,7 +154,7 @@ function mast(): THREE.BufferGeometry[] {
 
 /** A prism 1 deep, its top (radius `rTop`) at y 0 and painted `top`, its foot `rFoot` across, scaled to its terrace, crag or pond. */
 const plinth = (rTop: number, rFoot: number, sides: number, rings: number, top: string | number, stone: (y: number) => THREE.ColorRepresentation) =>
-  [paintedAt(new THREE.CylinderGeometry(rTop, rFoot, 1, sides, rings).translate(0, -0.5, 0), (_x, y) => (y > -0.01 ? top : stone(y)), pose([0, 0, 0]))]
+  [painted(new THREE.CylinderGeometry(rTop, rFoot, 1, sides, rings).translate(0, -0.5, 0), (_x, y) => (y > -0.01 ? top : stone(y)))]
 
 /** Turf on stone in bands. */
 const terrace = () => plinth(1, 1.04, 9, 1, ISLAND_COLORS.turf, (y) => (Math.floor(-y * 3) % 2 ? '#9a7f6e' : ISLAND_COLORS.stone))

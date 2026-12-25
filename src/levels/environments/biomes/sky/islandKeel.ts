@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, paintedAt } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { ISLAND_COLORS } from './config'
 
@@ -70,7 +70,7 @@ export function keelGeometry(seed: number, top: number, depth: number): THREE.Bu
     const d = KEEL_REACH * Math.pow(1 - t, taper) * range(0.4, 0.7)
     const long = range(0.15, 0.4) * depth
     const cone = new THREE.ConeGeometry(range(0.06, 0.14), long, 5, 1, true).rotateX(Math.PI).translate(0, -long / 2, 0)
-    return paintedAt(cone, paint, new THREE.Matrix4().setPosition(lean[0] * t * t + Math.sin(a) * d, -top - t * depth, lean[1] * t * t + Math.cos(a) * d))
+    return painted(cone, paint, [lean[0] * t * t + Math.sin(a) * d, -top - t * depth, lean[1] * t * t + Math.cos(a) * d])
   })
-  return mergePainted([paintedAt(body, paint, new THREE.Matrix4()), ...crags])
+  return mergePainted([painted(body, paint), ...crags])
 }
