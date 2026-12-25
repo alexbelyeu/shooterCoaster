@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
 import { BEAM } from '@/entities/spawning/surveillance.hot'
@@ -28,8 +29,7 @@ const ROTORS = [45, 135, 225, 315].map((deg) => {
 const DRONE_FRAME = [
   painted(new THREE.CylinderGeometry(2.0, 2.3, 1.1, 8), DRONE_BODY),
   painted(new THREE.SphereGeometry(1.4, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), DRONE_DOME, [0, 0.5, 0]),
-  painted(new THREE.BoxGeometry(0.5, 0.35, ROTOR_REACH * 2), DRONE_BODY, [0, 0.1, 0], [0, Math.PI / 4, 0]),
-  painted(new THREE.BoxGeometry(0.5, 0.35, ROTOR_REACH * 2), DRONE_BODY, [0, 0.1, 0], [0, -Math.PI / 4, 0]),
+  ...[1, -1].map((s) => painted(new THREE.BoxGeometry(0.5, 0.35, ROTOR_REACH * 2), DRONE_BODY, [0, 0.1, 0], [0, (s * Math.PI) / 4, 0])),
   ...ROTORS.map((p) => painted(new THREE.CylinderGeometry(0.35, 0.4, 0.6, 6), DRONE_DOME, p)),
   painted(new THREE.SphereGeometry(0.8, 8, 5), DRONE_BODY, [0, -0.2, 1.9]),
 ]
@@ -84,8 +84,7 @@ export const SPOTTER_BEAM_GEO = (() => {
   const g = mergePainted([
     painted(cone(BEAM.drawHalfAngle), SPOTTER_HAZE),
     painted(cone(BEAM.drawHalfAngle / 3), SPOTTER_LAMP),
-    painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1]),
-    painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1], [0, Math.PI, 0]),
+    ...[0, Math.PI].map((yaw) => painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1], [0, yaw, 0])),
   ])
   const pos = g.attributes.position
   const color = g.attributes.color
@@ -112,18 +111,23 @@ export const SPOTTER_BEAM_MAT = new THREE.MeshBasicMaterial({
  * step and is gone the next, the flicker RIDE-KIT rule 8 counts. The lamp's face (local z of 2 or less) keeps its glow.
  */
 export const SPOTTER_BEAM_NEAR_FADE: readonly [number, number] = [20, 110]
-SPOTTER_BEAM_MAT.onBeforeCompile = (shader) => {
-  const [near, far] = SPOTTER_BEAM_NEAR_FADE
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying float vBeamDepth;\nvarying float vBeamZ;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvBeamDepth = -mvPosition.z;\nvBeamZ = position.z;')
-  shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying float vBeamDepth;\nvarying float vBeamZ;')
-    .replace(
-      '#include <opaque_fragment>',
-      `#include <opaque_fragment>\ngl_FragColor.rgb *= mix(1.0, smoothstep(${near.toFixed(1)}, ${far.toFixed(1)}, vBeamDepth), step(2.0, vBeamZ));`,
-    )
-}
+const [BEAM_NEAR, BEAM_FAR] = SPOTTER_BEAM_NEAR_FADE
+const beamVaryings = /* glsl */ `
+varying float vBeamDepth;
+varying float vBeamZ;
+`
+patchShader(SPOTTER_BEAM_MAT, 'spotter-beam', {}, {
+  common: beamVaryings,
+  project_vertex: /* glsl */ `
+vBeamDepth = -mvPosition.z;
+vBeamZ = position.z;
+`,
+}, {
+  common: beamVaryings,
+  opaque_fragment: /* glsl */ `
+gl_FragColor.rgb *= mix(1.0, smoothstep(${BEAM_NEAR.toFixed(1)}, ${BEAM_FAR.toFixed(1)}, vBeamDepth), step(2.0, vBeamZ));
+`,
+})
 /** Every spotter's searchlight in one draw call. */
 export const SPOTTER_BEAM_FLEET = new EnemyFleet(SPOTTER_BEAM_GEO, SPOTTER_BEAM_MAT, 16)
 SPOTTER_BEAM_FLEET.renderOrder = 2
@@ -146,8 +150,7 @@ const BOT_FRAME = [
 
 /** Two slanted eyes and a zigzag mouth, raised off the face so they never z-fight with it. */
 const BOT_GLYPHS = [
-  painted(new THREE.BoxGeometry(1.4, 0.55, 0.2), BOT_GLYPH, [-1.2, SIGN.y + 0.7, 0.45], [0, 0, -0.3]),
-  painted(new THREE.BoxGeometry(1.4, 0.55, 0.2), BOT_GLYPH, [1.2, SIGN.y + 0.7, 0.45], [0, 0, 0.3]),
+  ...[-1, 1].map((s) => painted(new THREE.BoxGeometry(1.4, 0.55, 0.2), BOT_GLYPH, [s * 1.2, SIGN.y + 0.7, 0.45], [0, 0, s * 0.3])),
   ...[-1.5, -0.5, 0.5, 1.5].map((x, i) => painted(new THREE.BoxGeometry(1.15, 0.35, 0.2), BOT_GLYPH, [x, SIGN.y - 0.9, 0.45], [0, 0, i % 2 ? -0.45 : 0.45])),
 ]
 

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 // Theme Park pieces shared by the layout planner and the components that draw them.
 
 interface Ride {
-  kind: 'ferrisWheel' | 'carousel' | 'swingRide' | 'teacups'
+  kind: 'ferrisWheel' | 'carousel' | 'swingRide' | 'teacups' | 'greatCarousel' | 'dropTower'
   x: number
   z: number
   radius: number
@@ -30,6 +30,15 @@ export const RIDES: Ride[] = [
   { kind: 'teacups', x: -80, z: 10, radius: 25 },
   // The giant swing (#2466): the straight after the camelbacks runs in under its canopy, its chairs flying round the car.
   { kind: 'swingRide', x: -677, z: -205, radius: 85, scale: 5.3 },
+]
+
+/**
+ * What the first climb passes (#2567, `liftRides.ts`), beside the promenades and over the midway, so nothing is planned round them:
+ * the lift goes up through the great carousel's hollow middle (~8 s), then past the drop tower as its car falls (~9.5 s).
+ */
+export const LIFT_RIDES: Ride[] = [
+  { kind: 'greatCarousel', x: 109, z: 150, radius: 85 },
+  { kind: 'dropTower', x: 285, z: 92, radius: 9 },
 ]
 
 /** The big rides the path loops through; the swing ride, the teacups and the wheel past the first hill stand off it. */

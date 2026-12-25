@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, runBest, targetsHit, useGameStore } from './useGameStore'
+import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, nextRunLevel, runBest, targetsHit, useGameStore } from './useGameStore'
 import { useSettingsStore } from './useSettingsStore'
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { tourKey, tourStages } from '@/levels/grandTour'
@@ -313,16 +313,18 @@ describe('daily runs', () => {
     expect(store()).toMatchObject({ runFrom: 'select', lastLevel: 'level2' })
   })
 
-  it('startNextRun starts the level the worlds focus first, on an all-starred save the last one played (#818)', () => {
+  it('startNextRun starts the level the worlds focus first (`nextRunLevel`), on an all-starred save the last one played (#818)', () => {
     const levels = getAllLevels()
     useGameStore.setState({ savedScores: Object.fromEntries(levels.map((l) => [l.id, entry(l.id, 100, 3)])) })
     store().startRun('level2', { seed: 1 })
+    expect(nextRunLevel(store())).toBe('level2')
     store().startNextRun('title')
     const cards = buildLevelCards(levels, store().savedScores, store().isLevelUnlocked, {})
     expect(store()).toMatchObject({ currentLevel: 'level2', runFrom: 'title', runMode: { mode: 'campaign' } })
     expect(cards[nextLevelIndex(cards, store().lastLevel)].id).toBe('level2')
 
     useGameStore.setState({ savedScores: { level1: entry('level1', 100, 1) } })
+    expect(nextRunLevel(store())).toBe('level2')
     store().startNextRun('title')
     expect(store().currentLevel).toBe('level2')
   })

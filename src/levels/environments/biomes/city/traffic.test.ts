@@ -44,7 +44,7 @@ describe('city traffic', () => {
   })
 
   it('poses each car as yawScaleMatrix would, sunk at its run ends', () => {
-    const out = new Float32Array(traffic.count * 16)
+    const out = new THREE.InstancedMesh(undefined, undefined, traffic.count).instanceMatrix.array as Float32Array
     const t = 3.7
     writeTraffic(traffic, traffic.count, new Float32Array(traffic.count).fill(t), out)
     let worst = 0
