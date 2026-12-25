@@ -9,7 +9,7 @@ import { BULLET_SCREEN_CAP } from './play.mjs'
 import { ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
 import { resultsActionsProblems, revealStall, shareMenuProblems } from './results.mjs'
 import { HUD_SELECTORS, aspectProblems, audioBurstProblems, hudLayoutProblems, longChainProblems, offsetTapKills, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
-import { pauseCardLayout } from './pause.mjs'
+import { pauseCardLayout, widestPauseCard } from './pause.mjs'
 import { settingsLayout } from './menus.mjs'
 import { musicCrossfade, musicSwitches } from './audio.mjs'
 
@@ -399,6 +399,7 @@ export async function runMobile(browser, base) {
       problems.push(...landscapeCard.problems.map((p) => `phone landscape 844x390: ${p}`))
       await page.screenshot({ path: path.join(OUT, 'mobile-pause-landscape.png'), timeout: SHOT_TIMEOUT })
       pauseCards = { landscape: landscapeCard.rect }
+      problems.push(...(await widestPauseCard(page)))
     } else problems.push('phone: the pause card never showed')
   }
 

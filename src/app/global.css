@@ -3184,7 +3184,7 @@ canvas {
 
 /* Phone landscape: the run on the left, the plates on the right. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .pause-board-shadow {
+  .fair-board-shadow.pause-board-shadow {
     width: min(100%, 42rem);
   }
 
