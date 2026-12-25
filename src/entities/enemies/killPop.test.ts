@@ -37,6 +37,16 @@ describe('kill pop', () => {
     expect(killed).not.toHaveBeenCalled()
   })
 
+  it('swells an enemy drawn small from its own size, and gives it back', () => {
+    const pop = createKillPop()
+    pop.scale = 0.6
+    const target = new THREE.Group()
+    startKillPop(pop, target, 10)
+    expect(target.scale.x).toBeCloseTo(0.6 * KILL_POP_SCALE)
+    finishKillPop(pop, target, new THREE.Vector3(), DEATH_STYLES.crow)
+    expect(target.scale.x).toBe(0.6)
+  })
+
   it('lasts ENEMY_HIT_FLASH_MS of game time and at least two ticks', () => {
     const pop = createKillPop()
     startKillPop(pop, null, 10)

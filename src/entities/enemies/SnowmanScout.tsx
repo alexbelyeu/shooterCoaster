@@ -13,6 +13,9 @@ import { SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET, SNOWMAN_SCOUT_FLEET, S
 import { snowWobble } from './snowFamily'
 import { useFaceRider } from './useFaceRider'
 
+/** Its origin's height over the ground its feet are on. */
+const STAND_HEIGHT = 18
+
 /** Per 60 fps frame: slow enough that a rank is still ahead when the rider reaches it. */
 const MARCH_SPEED = 0.6
 
@@ -43,7 +46,7 @@ export default function SnowmanScout(props: EnemyProps) {
       }
       const sunk = sink(mesh.position, time)
       if (sunk < 0) return 'escaped'
-      mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 18 - sunk
+      mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + STAND_HEIGHT - sunk
 
       // A quick hop, its arms flapping with it.
       const hop = Math.abs(Math.sin(time * 6))
@@ -62,7 +65,7 @@ export default function SnowmanScout(props: EnemyProps) {
   useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
-    <EnemyBase {...props} feet={18} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} feet={STAND_HEIGHT} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[0.9, 0.9, 0.9]}>
         <group ref={bodyRef}>
           <FleetMesh fleet={SNOWMAN_SCOUT_FLEET} flash={ENEMY_HIT_FLASH_MAT} />

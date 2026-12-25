@@ -131,8 +131,10 @@ interface EnemyBaseProps extends EnemyProps {
    * For targets pre-mounted with a parent; an enemy mounted when it appears goes through `joinEnemy`.
    */
   release?: () => 'wait' | 'go' | 'gone'
-  /** Its origin's height over its feet, for one that stands on the ground: drawn smaller (Small Game, #2566), it is let down to stand there still. */
+  /** Its origin's height over its feet, for one that stands on something: drawn smaller (Small Game, #2566), it is let down to stand there still. */
   feet?: number
+  /** Which way that height is, a unit vector, where it isn't world up (a spider's wall). */
+  up?: THREE.Vector3
   /** Its base points at the moment it is hit, instead of `scoreValue` (a called balloon pays double, #1367). */
   pointsAtHit?: () => number
   /** Called on each hit before the kill: true when it takes the hit and lives on (a jellyfish charging, #1374). */
@@ -179,6 +181,7 @@ export default function EnemyBase({
   release,
   scale = 1,
   feet = 0,
+  up = THREE.Object3D.DEFAULT_UP,
   radiusScale = 1,
   pointsAtHit,
   absorbHit,
@@ -260,8 +263,9 @@ export default function EnemyBase({
     pop.trick = trick ? TRICK_POINTS : 0
     pop.label = read ? READ_THE_WIND.label : (own?.label ?? trick ?? undefined)
     const points = pay * ((pointsAtHit ? pointsAtHit() : scoreValue) + (own?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0) + pop.trick)
+    pop.scale = scale * share.current
     startKillPop(pop, meshRef.current, points)
-  }, [id, bonus, pay, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
+  }, [id, bonus, pay, scale, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {
@@ -343,6 +347,16 @@ export default function EnemyBase({
     return () => unregisterE2EEnemy(id)
   }, [alive, frozen, waiting, id, type, bonus, drawnScale, colour])
 
+  /** Small Game: its size for where it stands now, let down onto its feet. */
+  const fit = (group: THREE.Group, camera: THREE.Camera) => {
+    if (!small) return
+    const now = (share.current = smallShare(type, scale, least, _eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(group.position), camera.projectionMatrix.elements[5]))
+    lowered.current = feet * (1 - now)
+    group.position.addScaledVector(up, -lowered.current)
+    group.scale.setScalar(scale * now)
+    if (target.current) target.current.radiusSq = (hitRadius * now) ** 2
+  }
+
   useFrame(({ camera }) => {
     const { phase, timeScale } = useGameStore.getState()
     if (!meshRef.current || phase !== 'playing') return
@@ -374,6 +388,7 @@ export default function EnemyBase({
     if (entry && entryT.current < 1) {
       entryT.current = Math.min(1, entryT.current + moved / entry.seconds)
       entryPoint(meshRef.current.position, entry.from, spawnPosition, entryT.current, entry.spin)
+      fit(meshRef.current, camera)
       if (entryT.current === 1) setEntered(true)
     } else if (aliveRef.current) {
       // It moves on the frame the stone takes it, so a pest caught as it lands stands on the ground, not at its landing spot
@@ -386,16 +401,10 @@ export default function EnemyBase({
       if (held && stone.current) return
       // Game time, not the render clock, so a pause never jumps an orbiting enemy.
       // The motions place it at full size, some of them from where it was.
-      meshRef.current.position.y += lowered.current
+      meshRef.current.position.addScaledVector(up, lowered.current)
       lowered.current = 0
       const outcome = leaves?.(id) ? 'escaped' : updatePosition(meshRef.current, spawnPosition, now, moved)
-      if (small) {
-        const { position, children: [body] } = meshRef.current
-        const now = (share.current = smallShare(type, scale, least, _eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(position), camera.projectionMatrix.elements[5]))
-        position.y -= lowered.current = feet * (1 - now)
-        body.scale.setScalar(scale * now)
-        if (target.current) target.current.radiusSq = (hitRadius * now) ** 2
-      }
+      fit(meshRef.current, camera)
       if (outcome === 'fell') kill()
       else if (outcome === 'doomed') unregisterCollisionTarget(id)
       else if (outcome === 'escaped') {
@@ -415,8 +424,8 @@ export default function EnemyBase({
   if (!alive) return null
 
   return (
-    <group ref={meshRef} name={PHOTO_SUBJECT} position={startPosition} visible={!waiting}>
-      {drawnScale === 1 ? children : <group scale={drawnScale}>{children}</group>}
+    <group ref={meshRef} name={PHOTO_SUBJECT} position={startPosition} scale={drawnScale} visible={!waiting}>
+      {children}
     </group>
   )
 }
