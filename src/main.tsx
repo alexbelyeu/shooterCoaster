@@ -27,7 +27,7 @@ import { perfRequested } from './perf/perfFlag'
 
 markStartup('boot')
 installStaleReload()
-if (perfRequested()) void import('./perf/perfRecorder').then((m) => m.startPerfRecorder())
+if (perfRequested()) void import('./perf/startPerfRecorder').then((m) => m.startPerfRecorder())
 
 const { search, pathname, hash } = window.location
 const storage = browserStorage()
