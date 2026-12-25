@@ -1,4 +1,5 @@
 import type { PartingTimes } from '@/levels/environments/shared/partingTimes'
+import { smoothstep } from '@/utils/ease'
 import { JUMP_GAP } from './config'
 
 // The clouds part (#1400), pure: level 9's mid-run twist (`mechanics.cloudParting`, timed by `shared/partingTimes.ts`).
@@ -43,6 +44,12 @@ export function holeRadius(times: PartingTimes, t: number): number {
   const p = Math.min(1, (t - times.tear) / (times.full - times.tear))
   return PARTING.radius * (1 - (1 - p) ** PARTING.ease)
 }
+
+/** The ride's track parameter as the sun the Kite Fortress hid starts to break out behind him (#2622, he arrives at 40 s), and once it is out. */
+export const SUN_BREAK = { from: 0.768, to: 0.8 } as const
+
+/** How far the sun has broken out (`DUSK`) with the car at `t`. */
+export const sunBreak = (t: number) => smoothstep((t - SUN_BREAK.from) / (SUN_BREAK.to - SUN_BREAK.from))
 
 /**
  * Whether the tear plays (its roar and camera shake) this frame: only as the hole opens during play, from shut last frame

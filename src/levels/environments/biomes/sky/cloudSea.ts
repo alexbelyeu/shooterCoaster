@@ -2,8 +2,9 @@ import * as THREE from 'three'
 import { ATMOSPHERES, type AtmosphereConfig } from '@/levels/environments/atmosphere'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { DARKNESS } from '@/track/darkSection.hot'
-import { CLOUD, CLOUD_Y } from './config'
+import { CLOUD, CLOUD_Y, GOLD_CLOUD } from './config'
 import { EDGE, EDGE_FRAY, PARTING } from './cloudParting'
+import { DUSK } from '../../shared/dusk'
 import { patchShader } from '../../shared/patchShader'
 
 // The cloud sea (#1172): Sky Harbour's floor, the terrain mesh drawn as billows of cloud far under the ride. Domain-warped
@@ -23,7 +24,10 @@ export const CLOUD_HOLE = { value: 0 }
 /** The sea under the moon (#1296): silver-blue where a billow rises towards it, deep blue in its shade. */
 export const NIGHT_CLOUD = { lit: 0x7c8cbc, shade: 0x1e2648 } as const
 
-const sun = new THREE.Vector2(ATMOSPHERES.sky.sunDirection[0], ATMOSPHERES.sky.sunDirection[2]).normalize()
+const heading = ([x, , z]: readonly number[]) => new THREE.Vector2(x, z).normalize()
+const sun = heading(ATMOSPHERES.sky.sunDirection)
+const goldSun = heading(ATMOSPHERES.sky.dusk!.sunDirection)
+const vec2 = (v: THREE.Vector2, scale = 1) => `vec2(${(v.x * scale).toFixed(4)}, ${(v.y * scale).toFixed(4)})`
 /** The torn band past the hole's edge, as a share of its radius. */
 const RIM = 0.1
 const edgeTerms = EDGE.map(([f, share, phase]) => ` + ${share.toFixed(3)} * cos(${f.toFixed(1)} * a + ${phase.toFixed(2)})`).join('')
@@ -61,6 +65,9 @@ uniform float uHoleRadius;
 uniform float uDark;
 uniform vec3 uCloudLit;
 uniform vec3 uCloudShade;
+uniform vec3 uGoldLit;
+uniform vec3 uGoldShade;
+uniform float uGold;
 varying vec3 vCloudPos;
 
 ${cloudFbmGlsl}
@@ -94,7 +101,7 @@ if (uHoleRadius > 0.0) {
   float k = 1.0 - clamp((d - edge) / (uHoleRadius * ${RIM.toFixed(2)}), 0.0, 1.0);
   float wisp = 0.6 * vnoise(dir * 24.0 + vec2(0.0, (d - uCloudTime * 30.0) * 0.004)) + 0.4 * vnoise(dir * 70.0 + vec2((d - uCloudTime * 45.0) * 0.01, 0.0));
   if (wisp < k * k * 0.95) discard;
-  float facing = dot(-dir, vec2(${sun.x.toFixed(4)}, ${sun.y.toFixed(4)}));
+  float facing = dot(-dir, ${vec2(sun)});
   rimLight = k * clamp(0.4 + facing, 0.0, 1.0);
   rimShade = k * clamp(-facing, 0.0, 1.0) * 0.5;
 }
@@ -102,10 +109,13 @@ if (uHoleRadius > 0.0) {
 
 const fragmentBody = /* glsl */ `
 {
+  vec3 litTop = mix(uCloudLit, uGoldLit, uGold);
+  vec3 shadeTop = mix(uCloudShade, uGoldShade, uGold);
   ${holeBody}
   float h = billows(vCloudPos.xz);
-  // The billow's slope towards the sun: lit where it rises towards it, in shade behind each crest
-  float towards = billows(vCloudPos.xz + vec2(${sun.x.toFixed(4)}, ${sun.y.toFixed(4)}) * 70.0);
+  // The billow's slope towards the sun: lit where it rises towards it, in shade behind each crest,
+  // the shadows longer once the sun is low behind the Fortress
+  float towards = billows(vCloudPos.xz + mix(${vec2(sun, 70)}, ${vec2(goldSun, 170)}, uGold));
   float lit = clamp(0.55 + (towards - h) * 7.0, 0.0, 1.0);
   float puff = smoothstep(0.25, 0.7, h);
   // Detail fades to the average once a billow is a few px across, so the far sea never sparkles
@@ -114,11 +124,11 @@ const fragmentBody = /* glsl */ `
   // The near sea tears into wisps in the last of the dive, streaming past the rider
   float cam = distance(vCloudPos, cameraPosition);
   if (fine < uDark * (0.8 - smoothstep(60.0, 300.0, cam))) discard;
-  float light = mix(0.7, 0.35 + 0.45 * puff + 0.35 * lit, near);
+  float light = mix(0.7, 0.35 + 0.45 * puff + 0.35 * lit - 0.2 * uGold, near);
   // Finer billows close up shade the lit tops, so the sea rushing up has a texture
-  diffuseColor.rgb = mix(uCloudShade, uCloudLit, clamp(light - (0.6 - fine) * (1.0 - smoothstep(0.02, 0.1, fwidth(vCloudPos.x) * 0.012)), 0.0, 1.0));
-  diffuseColor.rgb = mix(diffuseColor.rgb, uCloudLit * 1.15, rimLight * 0.7);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uCloudShade, rimShade);
+  diffuseColor.rgb = mix(shadeTop, litTop, clamp(light - (0.6 - fine) * (1.0 - smoothstep(0.02, 0.1, fwidth(vCloudPos.x) * 0.012)), 0.0, 1.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, litTop * 1.15, rimLight * 0.7);
+  diffuseColor.rgb = mix(diffuseColor.rgb, shadeTop, rimShade);
   // Into the storm veil's colours, fully inside its radius (stormVeil.ts STORM_VEIL_RADIUS), so the sea nearer than it is no pale disc
   diffuseColor.rgb = mix(diffuseColor.rgb, fogColor * (0.4 + h), uDark * min(cam / 700.0, 1.0));
 }
@@ -126,14 +136,14 @@ const fragmentBody = /* glsl */ `
 
 /**
  * Unlit (the billows carry their own light) under the scene fog; one program, day or night. Painted for the run's atmosphere:
- * `NIGHT_CLOUD` on a Night Ride (its `lampGlow`), the dawn's `CLOUD` by day.
+ * `NIGHT_CLOUD` on a Night Ride (its `lampGlow`), the dawn's `CLOUD` by day, `GOLD_CLOUD` from its dusk on (#2622).
  */
 export function createCloudSeaMaterial(atmosphere: AtmosphereConfig): THREE.MeshBasicMaterial {
   const look = (atmosphere.lampGlow ?? 0) > 0 ? NIGHT_CLOUD : CLOUD
   const lit = { value: new THREE.Color(look.lit) }
   const shade = { value: new THREE.Color(look.shade) }
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff })
-  patchShader(material, 'sky-cloud-sea', { uCloudTime: CLOUD_TIME, uHoleRadius: CLOUD_HOLE, uDark: DARKNESS, uCloudLit: lit, uCloudShade: shade }, {
+  patchShader(material, 'sky-cloud-sea', { uCloudTime: CLOUD_TIME, uHoleRadius: CLOUD_HOLE, uDark: DARKNESS, uCloudLit: lit, uCloudShade: shade, uGoldLit: { value: new THREE.Color(GOLD_CLOUD.lit) }, uGoldShade: { value: new THREE.Color(GOLD_CLOUD.shade) }, uGold: atmosphere.dusk ? DUSK : { value: 0 } }, {
     common: vertexHead,
     begin_vertex: vertexBody,
   }, {

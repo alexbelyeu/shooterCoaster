@@ -16,6 +16,9 @@ export const CLOUD = {
   far: 0xf3c9b4,
 } as const
 
+/** The cloud sea once the sun breaks out behind the Kite Fortress (#2622): gold tops, long blue shadows. */
+export const GOLD_CLOUD = { lit: 0xe89a44, shade: 0x2a3c84 } as const
+
 /** Unused by the cloud shader (it ignores vertex colours) but every biome has one: the cloud sea's own colours. */
 export const COLOR_RAMP: ColorRamp = {
   stops: [

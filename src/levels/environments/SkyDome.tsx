@@ -237,6 +237,7 @@ export default function SkyDome({ atmosphere }: { atmosphere: AtmosphereConfig }
     const u = material.uniforms
     ;(u.uZenith.value as THREE.Color).setHex(live.zenith)
     ;(u.uHorizon.value as THREE.Color).setHex(live.horizon)
+    ;(u.uGround.value as THREE.Color).setHex(live.ground)
     ;(u.uSunColor.value as THREE.Color).setHex(live.sunColor)
     ;(u.uCloudColor.value as THREE.Color).setHex(live.cloudColor)
     u.uSunGlow.value = live.sunGlow
