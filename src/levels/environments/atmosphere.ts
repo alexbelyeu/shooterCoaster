@@ -443,8 +443,8 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
       vibrance: 0.25,
       vignette: 0.24,
     },
-    // The Temple Guardian's waking (#2621, `guardianDusk`): a deep amber sky under a bottle-green zenith, the sun low
-    // past his shoulder and out of the frame, so he stands dark against the sky and his glyphs are the brightest thing in it. No red in it: level 2's dusk is dust.
+    // The Temple Guardian's waking (#2621, `guardianDusk`): the sun low but out of the finale's frame, where its disc
+    // would outshine his glyphs, and no red, which is level 2's dusk.
     dusk: {
       sky: { zenith: 0x2c4238, horizon: 0xc98a2c, sunColor: 0xffb040, sunGlow: 0.5, cloudColor: 0xb8792c },
       sunDirection: [-0.4, 0.3, -0.85],

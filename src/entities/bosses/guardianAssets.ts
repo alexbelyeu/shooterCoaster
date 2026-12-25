@@ -241,7 +241,7 @@ export const GUARDIAN_THROAT_MAT = withRim(
   { color: '#ffe2a0', intensity: 0.06, power: 2.6, fog: GUARDIAN_FOG },
 )
 
-/** How hard his open glyphs burn, by day and in the dusk his waking brings (#2621), when they are the scene's light. */
+/** His open glyphs' emissive by day and in the jungle's dusk (#2621). */
 export const GUARDIAN_GLOW = { day: 1.5, dusk: 2.6 } as const
 
 export const GUARDIAN_GLYPH_MAT = withRim(
