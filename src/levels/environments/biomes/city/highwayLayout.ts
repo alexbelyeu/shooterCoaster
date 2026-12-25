@@ -2,6 +2,7 @@ import type { ArcTable } from '@/track/arcLength'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { Tower } from './cityLayout'
 import { STREET_GRID } from './config'
+import { smoothstep } from '@/utils/ease'
 
 /**
  * Neon Metropolis's elevated highway (#921), pure: a straight deck on pylons from `from` to `to`, ramping down to the
@@ -57,8 +58,7 @@ export function routeDirection(route: HighwayRoute): { dx: number; dz: number } 
 
 /** Height of the road surface `u` along the route: smooth ramps up from the street at both ends, `deck` between. */
 export function deckHeightAt(route: HighwayRoute, u: number): number {
-  const k = Math.min(1, Math.max(0, Math.min(u, routeLength(route) - u) / RAMP))
-  return route.deck * k * k * (3 - 2 * k)
+  return route.deck * smoothstep(Math.min(u, routeLength(route) - u) / RAMP)
 }
 
 /** (x, z) in the route's frame: `u` along it from `from`, `v` across it (left of travel positive). */

@@ -129,7 +129,7 @@ export function layFloes(ground: HeightFunction, track: readonly TrackSample[]):
 
 /** The Yeti's valley's rails run north along this x, and their arc distance at z = 0 (`shelfBreak.test.ts`). */
 export const RAILS_X = 1971
-export const RAILS_S = 6568
+export const RAILS_S = 6588
 
 /** The z each landing's ice cliff starts at (#2512), clear of the rider's line to the stands the Yeti takes before its fall (`YETI_STANDS`). */
 export const CLIFFS = [-290, 370, 510] as const

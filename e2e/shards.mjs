@@ -88,15 +88,15 @@ export const NIGHTLY_PARTS = {
 
 /**
  * One `smoke (<name>)` CI job each (ci.yml matrix, budgets.json `smokeSeconds`); `shot` and `results` don't depend on the level.
- * The first visits (#2236) ride level 1 whatever the shard: `ui` and `mobile` had no room for a minute more.
+ * The first visits (#2236) and `programs` (#2578) ride level 1 whatever the shard: they sit where there was room, which `ui`, `menus` and `mobile` lacked.
  */
 export const SHARDS = {
   ui: { steps: ['title', 'landing', 'ending'] },
-  menus: { steps: ['levelSelect', 'settings', 'programs'] },
+  menus: { steps: ['levelSelect', 'settings'] },
   level1: { levels: ['level1'], steps: ['firstVisit', 'ride', 'shot', 'results'] },
   'level1-steps': { levels: ['level1'], steps: ['quality', 'speed', 'chunkRetry'] },
   level2: { levels: ['level2'], steps: ['ride', 'mobileFirstVisit'] },
-  level3: { levels: ['level3'], steps: ['ride'] },
+  level3: { levels: ['level3'], steps: ['ride', 'programs'] },
   level4: { levels: ['level4'], steps: ['ride'] },
   level5: { levels: ['level5'], steps: ['ride'] },
   level6: { levels: ['level6'], steps: ['ride', 'switch'] },

@@ -8,6 +8,8 @@ import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
 
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
+/** The first of them (#2567), small, in the great carousel's open middle, where its canopy hides few from the climb. */
+const CAROUSEL_RING = { ahead: 230, side: 0, up: 30 }
 /**
  * Level 1's small rings over the rails (#2466), where an upright phone sees them too: one balloon of each colour, in view by
  * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp.
@@ -29,6 +31,9 @@ function skuas(waveLabel?: string, count = 8): PacedWave {
  */
 const YETI_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 1500, side: 0, up: 250 }, formationSpread: 3 }
 const YETI_SKUAS_AT = [41]
+
+/** Four skuas up the valley as the helix swings the rider out into it (#2564), before the Yeti arrives. */
+const VALLEY_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 700, side: 0, up: 90 }, formationSpread: 2 }
 
 /** Snowmen down off the last ice cliffs the Yeti brings down (#2512, `biomes/arctic/shelfBreak.ts` `CLINGERS`), while it is aboard. */
 const YETI_CLINGERS: PacedWave = { type: 'snowman', count: 4, breakOut: true }
@@ -281,10 +286,11 @@ const LEVELS: LevelConfig[] = [
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
         // Near and low, so at GO big balloons hang beside and under the wave's sign, not behind it (#2297).
-        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 600, side: 0, up: 10 }, formationSpread: 1.6, weight: 4 },
-        // Up the lift hill, a ring at 4, 7 and 10 s: up in the sky it looks at, either side of the lift so its rails hide none
-        // of them. Each flies in before the last is popped; the 10 s one is placed for the view over the top (#2412).
-        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: LIFT_RINGS, weight: 3 },
+        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 600, side: 0, up: 10 }, formationSpread: 1.6, weight: 3 },
+        // Up the lift hill, a ring at 3, 7 and 10 s: the first in the great carousel's open middle (#2567), then up in the sky it
+        // looks at, either side of the lift so its rails hide none of them. Each flies in before the last is popped; the 10 s
+        // one is placed for the view over the top (#2412).
+        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: CAROUSEL_RING, formationSpread: 0.26, weight: 4 },
         { type: 'balloon', count: 10, formation: 'ring', formationOrigin: LIFT_RINGS, weight: 3 },
         { type: 'balloon', count: 9, formation: 'ring', formationOrigin: LIFT_RINGS, weight: 3 },
         // Then Vs spread wide (#1059): a ring seen edge-on down the track, or rings lined up behind each other, stacked
@@ -455,7 +461,7 @@ const LEVELS: LevelConfig[] = [
         // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
         // wheeling in front of the chain lift (#1060), scouts to the crest, snowmen thawing out of the ice cave's walls, skuas out of it,
         // snowmen with the blizzard, then skuas up onto the ridge, where it hid every snowman, snowmen over the airtime
-        // crest, and skuas down the helix, whose glacier wall hid the brutes, the last ring of twelve beside the brutes to
+        // crest, and skuas down the helix, whose glacier wall hid the brutes, the last ring of ten beside the brutes to
         // the Yeti. A snowman falls to one hit, but more come than a player can shoot (about four a second against three)
         // and each sinks back into the snow soon after it is seen (#1059).
         snowmen('snowmanScout', 'Scout Party', 8),
@@ -476,22 +482,26 @@ const LEVELS: LevelConfig[] = [
         // A ring up on the ridge ahead of the blizzard's snowmen, for the stretches up it that had nothing to shoot (#1145).
         { ...skuas(undefined, 6), formationOrigin: { ahead: 300, side: 100, up: 120 }, formationSpread: 1 },
         { ...skuas(), weight: 1.5 },
-        skuas(),
+        skuas(undefined, 5),
         // Five each: eight of the snowmen come with the brutes instead, for them to throw (#1609).
-        snowmen('snowman', undefined, 5),
-        // The skuas after them come a second sooner: the snowmen sank before they flew in, 1.4 s with nothing to shoot (#2122).
+        { ...snowmen('snowman', undefined, 5), weight: 0.2 },
+        // Straight ahead off the ridge's dip (25-26 s, #2564): it hid everything for over a second, a hair short of a lost chain.
+        { ...skuas(undefined, 3), formationOrigin: { ahead: 350, side: 0, up: 40, onLook: true }, weight: 0.8 },
+        // The skuas after them come two seconds sooner: the snowmen sank before they flew in, 1.4 s with nothing to shoot (#2122, #2564).
         { ...snowmen('snowman', undefined, 5), weight: 1.2 },
-        { ...skuas(), weight: 2.4 },
-        { ...skuas(), weight: 1.8 },
-        { ...skuas(undefined, 12), formationSpread: 2, weight: 1.1 },
+        // Straight ahead as they fly in, or an upright phone has nothing until the helix turns to them (#2564).
+        { ...skuas(), formationOrigin: { ahead: 500, side: 0, up: 100, onLook: true }, weight: 2.4 },
+        // Two fewer in each of these for the four up the valley at 36 s (`VALLEY_SKUAS`).
+        { ...skuas(undefined, 6), weight: 1.8 },
+        { ...skuas(undefined, 10), formationSpread: 2, weight: 2.1 },
         // The brutes rise ahead of the car round the helix's outer floor, where the Mammoth in the Glacier
         // (#1383), once shot free, leads the car through them (`biomes/arctic/mammoth.ts`).
-        { ...snowmen('snowmanBrute', 'Brutes!', 12), formationOrigin: { ahead: 220, side: 80, up: 0 }, formationSpread: 0.7, weight: 10.5 },
+        { ...snowmen('snowmanBrute', 'Brutes!', 12), formationOrigin: { ahead: 220, side: 125, up: 0 }, formationSpread: 0.7, weight: 10.5 },
       ],
       boss: 'yeti',
     }),
     // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-    [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
+    [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
     starThresholds: STAR_SHARES,
     // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
     combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
