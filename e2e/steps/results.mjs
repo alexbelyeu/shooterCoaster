@@ -60,8 +60,8 @@ export async function resultsScreenProblems(page, id, stats, { share }) {
   problems.push(...(await resultsActionsProblems(page, 'desktop')))
   // #1309: this run never met its boss, so no kill-cam card (and no empty frame for one).
   if (screen.killCam) problems.push('the results show a kill-cam card for a run that never beat its boss')
-  // #2206: under three stars the results say how far the next one is; with all three, a bow.
-  const nextLine = screen.stars < 3 ? /^[\d,]+ more for the (first|second|third) star$/ : /^All three stars/
+  // #2206: under three stars the results say how far the next one is; with all three, which medal to go for (#2626), or a bow.
+  const nextLine = screen.stars < 3 ? /^[\d,]+ more for the (first|second|third) star$/ : /^(All three stars|Still up for grabs: |.+ went begging by \d+ )/
   if (!nextLine.test(screen.nextStar)) problems.push(`results next-star line "${screen.nextStar}" doesn't fit ${screen.stars} star(s)`)
   // #2250: the fresh save's first ride leads with its first star (or first three) and the prize that star won; without a star, nothing.
   const [kind, prize] = screen.stars >= 3 ? ['firstThree', 'plush'] : screen.stars > 0 ? ['firstStar', 'pennant'] : []

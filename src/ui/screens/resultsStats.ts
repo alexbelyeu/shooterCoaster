@@ -120,9 +120,9 @@ export function runLines(run: RunLineInput): RunLine[] {
 
 const ORDINAL = ['first', 'second', 'third']
 
-/** The line under the score: what the next star costs, or a bow when all three are lit. */
-export function nextStarLine(next: { stars: number; points: number } | null, format: (n: number) => string): string {
-  if (!next) return 'All three stars. Take a bow.'
+/** The line under the score: what the next star costs, then the medal to go for (`nextMedalLine`), or a bow with nothing left to win. */
+export function nextStarLine(next: { stars: number; points: number } | null, format: (n: number) => string, medalLine: string | null = null): string {
+  if (!next) return medalLine ?? 'All three stars. Take a bow.'
   return `${format(next.points)} more for the ${ORDINAL[next.stars - 1]} star`
 }
 
