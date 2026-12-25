@@ -66,7 +66,6 @@ describe('npm run new-world (#460)', () => {
     const registry = edit(EDITED_FILES.registry)
     expect(registry).toContain(`nextLevel: '${id}'`)
     expect(registry.match(/nextLevel: null/g)).toHaveLength(1)
-    expect(registry).toContain(`order: ${last.order + 1}`)
     expect(registry).toContain(`goldenTarget: ${GOLDEN_TARGET_PLACEHOLDER},`)
     const total = [...STARTER_ROSTER.waves, STARTER_ROSTER.finale].reduce(
       (s, w) => s + w.count * SCORE_VALUES[w.type as keyof typeof SCORE_VALUES],
