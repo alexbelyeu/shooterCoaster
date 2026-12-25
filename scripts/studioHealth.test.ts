@@ -178,6 +178,15 @@ describe('findings', () => {
     expect(keys(snap({ runs: [annotated], prFiles: { 10: ['src/a.ts'] } }))).toContain('timeout:.github/workflows/ci.yml:verify / Smoke')
   })
 
+  it('a job whose step failed by itself just inside the limit is a failed check; one cut off there is a timeout (#2607)', () => {
+    const timeouts = { '.github/workflows/ci.yml': { 'unit + build': 10 } }
+    const ended = (conclusion: string, step: string) =>
+      keys(snap({ runs: [run({ jobs: [job('unit + build', conclusion, 9.72, [{ name: 'Unit tests (vitest)', conclusion: step }])] })], timeouts }))
+    expect(ended('failure', 'failure')).toEqual([])
+    expect(ended('failure', 'cancelled')).toEqual(['timeout:.github/workflows/ci.yml:unit + build'])
+    expect(ended('cancelled', 'cancelled')).toEqual(['timeout:.github/workflows/ci.yml:unit + build'])
+  })
+
   it('runtime creep: median of successful runs at 75 % of the limit or more', () => {
     const timeouts = { '.github/workflows/ci.yml': { verify: 40 } }
     const ok = (mins: number, id: number) => run({ id, conclusion: 'success', head_sha: `s${id}`, jobs: [job('verify', 'success', mins)] })

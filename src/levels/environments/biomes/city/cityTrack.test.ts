@@ -62,8 +62,7 @@ describe.each([
     for (const d of near) expect(d).toBeLessThan(8 * eye)
     const { towers } = layoutCity(table, trackExtent(table))
     const all = [...towers, ...layoutHeroTower().tiers]
-    let closest = Infinity
-    for (const t of all) closest = Math.min(closest, eyeClearance(curve, solid(t), eye, 0, 1, 2000))
+    const closest = eyeClearance(curve, all.map(solid), eye)
     expect(closest).toBeGreaterThan(4 * eye)
   })
 
