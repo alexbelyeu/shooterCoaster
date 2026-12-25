@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
 import { keelGeometry } from './islandKeel'
@@ -59,7 +59,7 @@ function hemGeometry(turfTop: boolean): THREE.BufferGeometry {
     const z = tp.getZ(i)
     if (Math.hypot(x, z) < 1e-4) continue
     const a = (Math.atan2(x, z) + 2 * Math.PI) % (2 * Math.PI)
-    const toEdge = Math.cos(side / 2) / Math.cos(((a % side) + side) % side - side / 2)
+    const toEdge = Math.cos(side / 2) / Math.cos((a % side) - side / 2)
     const bottom = tp.getY(i) < -HEM[1] / 2
     tp.setXYZ(i, x * toEdge, bottom ? -hem[Math.round((a / (2 * Math.PI)) * HEM_SIDES)] : 0, z * toEdge)
   }
@@ -72,7 +72,7 @@ function hemGeometry(turfTop: boolean): THREE.BufferGeometry {
   }
   const turfTopColor = new THREE.Color(ISLAND_COLORS.turf)
   const turfEdge = new THREE.Color(ISLAND_COLORS.turfEdge)
-  return paintedAt(turf, (_x, y) => (y > -0.01 ? turfTopColor : turfEdge), pose([0, 0, 0]))
+  return painted(turf, (_x, y) => (y > -0.01 ? turfTopColor : turfEdge))
 }
 
 /**
@@ -158,7 +158,7 @@ export function harbourGeometry(): THREE.BufferGeometry {
   const parts = [
     // Lighthouse: a stone footing, the banded tower, the gallery, the lamp room's glazing bars and the cap
     painted(new THREE.CylinderGeometry(r * 1.9, r * 2.2, 24, 12), '#a8977f', [x, top + 12, z]),
-    paintedAt(new THREE.CylinderGeometry(r * 0.72, r, h, 12, 6), band, pose([x, top + 24 + h / 2, z])),
+    painted(new THREE.CylinderGeometry(r * 0.72, r, h, 12, 6), band, [x, top + 24 + h / 2, z]),
     painted(new THREE.CylinderGeometry(r * 1.15, r * 1.0, 8, 12), '#2c2a30', [x, top + 24 + h + 4, z]),
     ...[0, 1, 2, 3, 4, 5].map((k) => {
       const a = (k / 6) * Math.PI * 2
@@ -184,8 +184,8 @@ export function harbourGeometry(): THREE.BufferGeometry {
 function flagCloth(f: Flag, i: number): THREE.BufferGeometry {
   const light = f.flat < 1 ? '#f2b33d' : '#f6f1e6'
   const band = (_x: number, y: number) => (Math.floor((0.5 - y) * 5) % 2 ? light : '#c8352e')
-  const at = pose([f.x + f.length / 2, f.y, f.z], [0, 0, -Math.PI / 2], [f.length, f.length, f.length * f.flat])
-  return tagFlag(paintedAt(new THREE.ConeGeometry(0.16, 1, 10, 5, true), band, at), f.x, f.y, f.z, i + 1)
+  const cloth = painted(new THREE.ConeGeometry(0.16, 1, 10, 5, true), band, [f.x + f.length / 2, f.y, f.z], [0, 0, -Math.PI / 2], [f.length, f.length, f.length * f.flat])
+  return tagFlag(cloth, f.x, f.y, f.z, i + 1)
 }
 
 /** Every harbour vertex's `aFlag`: its flag's hoist and its number from 1, or 0 for what never moves. */
@@ -216,14 +216,13 @@ export function airshipGeometry(low = false): THREE.BufferGeometry {
   const stripe = (_x: number, y: number, zz: number) => (Math.abs(y) < r * 0.18 && zz < -l * 0.15 && zz > -l * 0.85 ? '#c8352e' : '#f2e6cf')
   const fin = (rot: number) => {
     const g = new THREE.BoxGeometry(2, r * 0.9, l * 0.16).translate(0, r * 0.75, 0)
-    return paintedAt(g, '#c8352e', pose([0, 0, -l * 0.88], [0, 0, rot]))
+    return painted(g, '#c8352e', [0, 0, -l * 0.88], [0, 0, rot])
   }
   return sunShaded(mergePainted([
-    paintedAt(env, stripe, pose([0, 0, 0])),
+    painted(env, stripe),
     ...[0, Math.PI / 2, Math.PI, -Math.PI / 2].map(fin),
     painted(new THREE.BoxGeometry(r * 0.5, r * 0.32, l * 0.26), '#6b4a2e', [0, -r * 1.2, -l * 0.45]),
-    painted(new THREE.BoxGeometry(3, r * 0.3, 3), '#3b3640', [0, -r * 0.95, -l * 0.38]),
-    painted(new THREE.BoxGeometry(3, r * 0.3, 3), '#3b3640', [0, -r * 0.95, -l * 0.52]),
+    ...[0.38, 0.52].map((back) => painted(new THREE.BoxGeometry(3, r * 0.3, 3), '#3b3640', [0, -r * 0.95, -l * back])),
     ...[1, -1].map((s) => painted(new THREE.CapsuleGeometry(r * 0.16, r * 0.4, low ? 1 : 2, low ? 5 : 8).rotateX(Math.PI / 2), '#3b3640', [s * r * 0.95, -r * 0.55, -l * 0.62])),
   ]))
 }

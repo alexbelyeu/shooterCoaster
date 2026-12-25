@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { DARKNESS } from '@/track/darkSection.hot'
-import { CLOUD_TIME, cloudFbmGlsl } from './cloudSea'
+import { CLOUD_TIME } from './beams'
+import { cloudFbmGlsl } from './cloudSea'
 
 /**
  * The storm in the cloud deck (#2100): a sphere this far round the camera, inside the storm's fog far (`DarkSections.tsx`

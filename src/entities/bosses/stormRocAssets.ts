@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { alongMatrix, mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { alongMatrix, mergePainted, painted, paintedAt, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
 import type { Warmable } from '@/entities/enemies/warmable'
 import { islandGeometry, islandMaterial } from '@/levels/environments/biomes/sky/skyGeometry'
@@ -53,8 +53,8 @@ function boxCell(c: V3, hx: number, hz: number, bands: readonly (readonly [numbe
     const y = cy + (y0 + y1) / 2
     for (const s of [-1, 1]) {
       // Front and back, then the sides: between the longerons, so no face lies on another.
-      parts.push(paintedAt(new THREE.BoxGeometry(2 * hx - spar, h, 4, stripes, 1, 1), striped(2 * hx - spar, stripes), pose([cx, y, cz + s * hz])))
-      parts.push(paintedAt(new THREE.BoxGeometry(4, h, 2 * hz - spar, 1, 1, stripes), (_x, _y, z) => striped(2 * hz - spar, stripes)(z), pose([cx + s * hx, y, cz])))
+      parts.push(painted(new THREE.BoxGeometry(2 * hx - spar, h, 4, stripes, 1, 1), striped(2 * hx - spar, stripes), [cx, y, cz + s * hz]))
+      parts.push(painted(new THREE.BoxGeometry(4, h, 2 * hz - spar, 1, 1, stripes), (_x, _y, z) => striped(2 * hz - spar, stripes)(z), [cx + s * hx, y, cz]))
     }
     for (const ry of [y0, y1]) {
       for (const s of [-1, 1]) {
@@ -105,7 +105,7 @@ function flag(at: V3, tall: number): THREE.BufferGeometry[] {
   const top: V3 = [at[0], at[1] + tall, at[2]]
   return [
     beam(at, top, 5, TIMBER),
-    paintedAt(new THREE.ConeGeometry(34, 130, 3).scale(0.12, 1, 1), (_x, y) => (y > 20 ? YELLOW : NAVY), pose([at[0], top[1] - 32, at[2] - 65], [-Math.PI / 2, 0, 0])),
+    painted(new THREE.ConeGeometry(34, 130, 3).scale(0.12, 1, 1), (_x, y) => (y > 20 ? YELLOW : NAVY), [at[0], top[1] - 32, at[2] - 65], [-Math.PI / 2, 0, 0]),
   ]
 }
 

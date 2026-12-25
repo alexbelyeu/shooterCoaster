@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { bossMaxScore, currentPhase, applyHit, createBossState, exposedWeakPoints } from './bossModel'
 import { HELICOPTER } from './bossSpecs'
 import {
-  BEAM, CLIMB_OUT, FACE_DOWN, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, ROOF_ORBIT, TAIL_LOST_WOBBLE, anchorAt, beamSpot,
-  climbFloor, climbOutHeight, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, railRise, spotAt,
+  BEAM, CLIMB_OUT, FACE_DOWN, FAILING_AT, FIRE_AT, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, LIMP, ROOF_ORBIT, STATIONS, TAIL_LOST_WOBBLE, anchorAt, beamSpot,
+  climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, railRise, spotAt,
   turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
 } from './helicopterMotion.hot'
 import { fallDrop as fallDropUnder, lookSlope } from './bossAim.hot'
@@ -40,6 +40,24 @@ describe('the Helicopter fights back (#1059)', () => {
     expect(lungePitch(0)).toBe(0)
     expect(lungePitch(HUB_LUNGE.openS / 2)).toBeCloseTo(LUNGE_PITCH)
     expect(lungePitch(HUB_LUNGE.openS + 0.1)).toBe(0)
+  })
+})
+
+describe('the Helicopter breaks up (#2651)', () => {
+  it('goes through a place and a smoke rate for each loss, either part first, then its fire and its last stretch', () => {
+    expect(damageStage(false, false, 1)).toBe(0)
+    expect(damageStage(true, false, 1)).toBe(1)
+    expect(damageStage(false, true, 1)).toBe(1)
+    expect(damageStage(true, true, 1)).toBe(2)
+    expect(damageStage(true, true, FIRE_AT)).toBe(3)
+    expect(damageStage(true, true, FAILING_AT)).toBe(4)
+    expect(STATIONS).toHaveLength(5)
+    expect(LIMP.smokeEvery).toHaveLength(STATIONS.length)
+  })
+
+  it('comes closer with every part it loses and never as far off again', () => {
+    expect(STATIONS[1].near).toBeLessThan(STATIONS[0].near)
+    for (const s of STATIONS.slice(2)) expect(s.near).toBeLessThan(STATIONS[1].near)
   })
 })
 

@@ -5,23 +5,29 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
 import { HELI_CRASH_DEATH_STYLE, HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
+import { DRONE_BLIND_MAT } from '@/entities/enemies/cityEnemyAssets'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, isExposed, weakPointHp, type WeakPointSpec } from './bossModel'
 import { HELICOPTER, HELI_LAYOUT } from './bossSpecs'
 import {
-  BEAM_SPREAD, HELI_BEAM_GEO, HELI_BEAM_MAT, HELI_BLADES_GEO, HELI_BODY_GEO, HELI_HUB_GEO, HELI_HUB_MAT, HELI_MAT,
+  BEAM_SPREAD, HELI_BEAM_GEO, HELI_BEAM_MAT, HELI_BLADES_GEO, HELI_BODY_GEO, HELI_FIRE_GEO, HELI_FIRE_MAT,
+  HELI_HUB_GEO, HELI_HUB_MAT, HELI_MAT,
   HELI_ROTOR_AT, HELI_ROTOR_BLUR_GEO, HELI_ROTOR_BLUR_MAT, HELI_SEARCHLIGHT_GEO, HELI_SPOT_GEO, HELI_TAIL_BLUR_SCALE,
   HELI_TAIL_ROTOR_GEO,
 } from './helicopterAssets'
 import { flatForward, lookSlope, leadHeading } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
 import {
-  HELI, HELI_FALL, HELI_HEADING, anchorAt, beamSpot, climbFloor, climbOutHeight, dropInHeight, faceDown, fallOut, heliPose, hubShut,
+  FIRE_AT, HELI, HELI_FALL, HELI_HEADING, HUB_DIP, LIMP, ORBIT_NEAR, STATIONS, STATION_TAU, anchorAt,
+  beamSpot, climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, heliPose, hubShut,
   lungePitch, orbitAt, orbitWeight, railRise, spotAt, turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
 } from './helicopterMotion.hot'
 
 /** The beam's opacity once it has swept in; it fades in over the tell. */
 const BEAM_OPACITY = 0.5
+/** Its engine fire's length with the hub all but gone. */
+const FIRE_LENGTH = 270
+const HUB_HP = HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp
 /** The crash: once it is this near the street under it. */
 const CRASH_CLEARANCE = 30
 
@@ -65,7 +71,8 @@ function renderWeakPoint(w: WeakPointSpec) {
 /**
  * Neon Metropolis finale (#325): a helicopter drops in over the street ahead, its searchlight sweeping the track. Shoot
  * out the searchlight and the tail rotor (it yaws about without it), then the main rotor's hub: it spins down into the
- * street trailing smoke and crashes in sparks.
+ * street trailing smoke and crashes in sparks. Each loss brings it closer and shows (#2651): the dead searchlight swings
+ * loose, it smokes, lists over and burns.
  */
 export default function Helicopter(props: BossProps) {
   const { groundFn, track } = props
@@ -74,6 +81,8 @@ export default function Helicopter(props: BossProps) {
   const beam = useRef<THREE.Group>(null)
   const cone = useRef<THREE.Mesh>(null)
   const pool = useRef<THREE.Mesh>(null)
+  const deadLamp = useRef<THREE.Group>(null)
+  const fire = useRef<THREE.Mesh>(null)
 
   const { move, tell } = useMemo(() => {
     let placed = false
@@ -83,6 +92,8 @@ export default function Helicopter(props: BossProps) {
     let nextSmoke = 0
     let crashed = false
     let exposedAt = -1
+    let near: number = STATIONS[0].near
+    let side: number = STATIONS[0].side
 
     // The tell: the beam sweeps in from off the side of the frame, from up where it will drop in from.
     const tell = (dt: number) => {
@@ -103,7 +114,11 @@ export default function Helicopter(props: BossProps) {
     const move = ({ root, parts, camera, state, retract, dt, age, sinceDefeat }: BossFrame) => {
       const fighting = sinceDefeat < 0
       const tailLost = weakPointHp(state, 'tail-rotor') <= 0
+      const lampLost = weakPointHp(state, 'searchlight') <= 0
+      const hubLeft = weakPointHp(state, 'hub') / HUB_HP
+      const stage = damageStage(lampLost, tailLost, hubLeft)
       heliPose(_pose, age, tailLost, sinceDefeat)
+      _pose.roll += LIMP.roll * (1 - hubLeft)
       // It fights back (#1059): the hub only in its lunges.
       if (fighting && exposedAt < 0 && currentPhase(state) === 1) exposedAt = age
       const lunging = fighting && exposedAt >= 0
@@ -117,10 +132,16 @@ export default function Helicopter(props: BossProps) {
       anchorAt(_anchor, _cam, heading, age, groundFn, slope, railRise(track, t))
       // Out of the canyon ahead of the car's climb, then round the rooftop circuit with it once the hub is the target (#1408)
       _anchor.y = climbOutHeight(_anchor.y, climbFloor(track, t))
-      if (exposedAt >= 0) {
-        const w = orbitWeight(turnCircle(_turn, track, t).radius)
-        if (w > 0) _anchor.lerp(orbitAt(_orbit, _cam, _turn), w)
-      }
+      const w = exposedAt >= 0 ? orbitWeight(turnCircle(_turn, track, t).radius) : 0
+      if (w > 0) _anchor.lerp(orbitAt(_orbit, _cam, _turn), w)
+      const settle = 1 - Math.exp(-dt / STATION_TAU)
+      const station = STATIONS[stage]
+      near += (Math.max(station.near, ORBIT_NEAR * w) - near) * settle
+      side += (station.side * (1 - w) - side) * settle
+      _anchor.x -= heading.z * side
+      _anchor.z += heading.x * side
+      _anchor.lerp(_cam, 1 - near)
+      _anchor.y -= HUB_DIP * (1 - near)
       if (!fighting) {
         _anchor.x += heading.x * fallOut(sinceDefeat)
         _anchor.z += heading.z * fallOut(sinceDefeat)
@@ -158,8 +179,16 @@ export default function Helicopter(props: BossProps) {
       HELI_HUB_MAT.emissiveIntensity = isExposed(state, 'hub') ? 0.7 + 0.5 * Math.sin(age * 7) : 0
 
       root.updateMatrixWorld(true)
-      if (!fighting && !crashed && sinceDefeat >= nextSmoke) {
-        nextSmoke = sinceDefeat + HELI_FALL.smokeEvery
+      if (deadLamp.current) {
+        deadLamp.current.visible = lampLost
+        deadLamp.current.rotation.set(LIMP.lampSwing * Math.sin(age * LIMP.lampRate), 0, LIMP.lampSwing * Math.cos(age * LIMP.lampRate * 0.7))
+      }
+      if (fire.current) {
+        fire.current.visible = hubLeft <= FIRE_AT
+        fire.current.scale.setScalar(FIRE_LENGTH * (1.3 - hubLeft) * (1 + 0.12 * Math.sin(age * 23)))
+      }
+      if (!crashed && age >= nextSmoke && stage > 0) {
+        nextSmoke = age + LIMP.smokeEvery[stage]
         if (tail) getExplosionPool()?.explode(tail.getWorldPosition(_at), HELI_SMOKE_DEATH_STYLE)
       }
 
@@ -187,6 +216,10 @@ export default function Helicopter(props: BossProps) {
         <mesh geometry={HELI_BLADES_GEO} material={HELI_MAT} />
         <mesh geometry={HELI_ROTOR_BLUR_GEO} material={HELI_ROTOR_BLUR_MAT} scale={[HELI_LAYOUT.rotorRadius, 1, HELI_LAYOUT.rotorRadius]} />
       </group>
+      <group ref={deadLamp} position={HELI_LAYOUT.searchlight} visible={false}>
+        <mesh geometry={HELI_SEARCHLIGHT_GEO} material={DRONE_BLIND_MAT} position={[0, -40, 0]} rotation={[Math.PI / 2, 0, 0]} />
+      </group>
+      <mesh ref={fire} geometry={HELI_FIRE_GEO} material={HELI_FIRE_MAT} position={[0, 30, -20]} rotation={[-2.4, 0, 0]} visible={false} />
     </>
   )
 
