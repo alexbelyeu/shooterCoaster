@@ -63,21 +63,19 @@ const JOLT = 0.25
 /** Its path's points, seconds apart, and how many either side each is averaged over: the car's swerves don't throw it about. */
 const STEP = 0.1
 const SMOOTH = 8
+const CLEARANCE = 120
 
 /** How far into its arrival or its leaving it is, 0 (away) to 1 (here). */
 export const arrived = ({ age, end, beaten }: ChampionState): number =>
   end >= 0 && !beaten ? 1 - Math.min(1, end / CHAMPION_EXIT) : Math.min(1, 1 + age / CHAMPION_ENTER)
 
-export const totalHits = ({ targets }: Pick<Champion, 'targets'>): number => targets.reduce((n, t) => n + t.hits, 0)
-
-/** A fight's rules, pure: which hits count, when it falls and when it leaves. `hp` is each target's hits left. */
+/** A fight's rules, pure: which hits count, when it falls and when it leaves. */
 export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'open'>) {
   const hp = champion.targets.map((t) => t.hits)
-  const total = totalHits(champion)
+  const total = hp.reduce((n, h) => n + h, 0)
   const state: ChampionState = { age: -CHAMPION_ENTER, left: 1, jolt: 0, out: hp.map(() => -1), end: -1, beaten: false }
   return {
     state,
-    hp,
     /** Whether target `i` takes a hit now; `false` for a shield, undefined for no target at all. */
     takes: (i: number): boolean | undefined =>
       state.age < 0 || state.end >= 0 || hp[i] <= 0 ? undefined : (champion.open?.(state.age) ?? true),
@@ -91,7 +89,6 @@ export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'op
         state.beaten = true
       }
     },
-    /** On to `age`. */
     tick(age: number): void {
       const dt = age - state.age
       state.age = age
@@ -103,10 +100,10 @@ export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'op
   }
 }
 
-/** Where the champion rides from its arrival to its exit, x y z a `STEP`: ahead of the rider's look, over the ground by `clear`. */
+/** Where the champion rides from its arrival to its exit, x y z a `STEP`: ahead of the rider's look, `CLEARANCE` over the ground. */
 export function championPath(
   { from, seconds, ahead, up }: Pick<Champion, 'from' | 'seconds' | 'ahead' | 'up'>,
-  table: ArcTable, profile: Float64Array, trackScale: number, ground: HeightFunction, clear = 120,
+  table: ArcTable, profile: Float64Array, trackScale: number, ground: HeightFunction,
 ): Float32Array {
   const count = Math.ceil((CHAMPION_ENTER + seconds + CHAMPION_EXIT) / STEP) + 2
   const raw = Array.from({ length: count + 2 * SMOOTH }, (_, k) => {
@@ -114,7 +111,7 @@ export function championPath(
     const { eye, dir } = trackView(table, indexAhead(table, 0, ridden), trackScale)
     const x = eye.x + dir.x * ahead
     const z = eye.z + dir.z * ahead
-    return [x, Math.max(eye.y + dir.y * ahead + up, ground(x, z) + clear), z]
+    return [x, Math.max(eye.y + dir.y * ahead + up, ground(x, z) + CLEARANCE), z]
   })
   return Float32Array.from({ length: count * 3 }, (_, i) => {
     const k = Math.floor(i / 3)

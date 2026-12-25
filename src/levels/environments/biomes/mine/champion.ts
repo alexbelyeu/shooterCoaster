@@ -71,7 +71,6 @@ export const champion: Champion = {
     const away = 1 - arrived(s)
     const flown = beaten ? end : 0
     const t = beat(age)
-    // Opening over the first 0.15 s of a beat, closing over its last.
     const wrapped = end >= 0 || age < 0 ? 0 : THREE.MathUtils.clamp(Math.max(1 - t / 0.15, (t - SPREAD) / 0.15), 0, 1)
     const flap = 0.4 * Math.sin((9 + 8 * (1 - left)) * age) * (1 - wrapped)
     leftWing.position.set(-24, 18, 10 + 30 * wrapped)
