@@ -11,7 +11,7 @@ import { placeTrees } from '../../shared/treePlacement'
 import { TREES } from './config'
 import { VOLCANO_BASE_Y } from './infernoTrack'
 import { dropFloorT } from './plug'
-import { OVERFLOW, calderaGlow, overflowFloor, overflowLevel, overflowReaches, skimValleys, treeCatches } from './overflow'
+import { OVERFLOW, calderaGlow, overflowFloor, overflowLevel, overflowReaches, skimValleys, stormIn, treeCatches } from './overflow'
 import { createOverflowFlows, createOverflowSheet } from './overflowGeometry'
 
 const track = shippedLevel('level5').track
@@ -111,5 +111,14 @@ describe('the caldera glow (#2098)', () => {
     expect(calderaGlow(OVERFLOW.to)).toBeCloseTo(1, 9)
     expect(calderaGlow(OVERFLOW.to + 20)).toBeCloseTo(1, 9)
     for (let t = OVERFLOW.from; t < OVERFLOW.to; t += 1) expect(calderaGlow(t + 1)).toBeGreaterThan(calderaGlow(t))
+  })
+})
+
+describe('the ash storm (#2620)', () => {
+  it('leaves the climb and the drop dark, and covers the sky for the lake crossing and the fight', () => {
+    expect(stormIn(20)).toBe(0)
+    expect(stormIn(23)).toBeGreaterThan(0)
+    expect(stormIn(26)).toBe(1)
+    expect(stormIn(60)).toBe(1)
   })
 })

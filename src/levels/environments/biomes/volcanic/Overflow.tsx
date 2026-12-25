@@ -13,7 +13,7 @@ import { createLavaMaterial } from '../../LavaShader'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createFlowMaterial, volcanoBaseY } from './volcanoShared'
-import { LAKE_GAIN, OVERFLOW, calderaGlow, overflowLevel, skimValleys, treeCatches } from './overflow'
+import { LAKE_GAIN, OVERFLOW, calderaGlow, overflowLevel, skimValleys, stormIn, treeCatches } from './overflow'
 import { DUSK } from '../../shared/dusk'
 import { LAKE_LIGHT } from './lakeLight'
 import { createOverflowFlows, createOverflowSheet, FLOW_ROWS, flowIndexPerRow } from './overflowGeometry'
@@ -24,7 +24,7 @@ import { useDispose } from '../../shared/useDispose'
 const FLOWS = { from: OVERFLOW.from - 3, seconds: 5 } as const
 /** The lake under the rivers' glow (1.7): it fills the plain's view, so it burns lower. */
 const SHEET_INTENSITY = 1.3
-/** A burning tree's flame: grows over `growS`, its height a share of the tree's, flickering by `flicker`; added over the red dusk, so a brighter colour clips to pale yellow (#2358). */
+/** A burning tree's flame: grows over `growS`, its height a share of the tree's, flickering by `flicker`; added over the sky, so a brighter colour clips to pale yellow (#2358). */
 const FLAME = { growS: 1.2, height: 0.9, width: 0.16, flicker: 0.12, color: new THREE.Color(0.5, 0.12, 0.01) } as const
 /** Its outline (radius, height), a tongue of fire that fades to nothing at the tip. */
 const TONGUE = [[0.5, 0], [1, 0.2], [0.4, 0.6], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y))
@@ -49,7 +49,7 @@ const _at = new THREE.Vector3()
 
 /**
  * Level 5's Overflow (#1386, `overflow.ts`, its `mechanics.overflow`): one sheet, one flows mesh and one instanced flame set.
- * It also brings the caldera's light (`DUSK`, #2098) up with the lake, and the lake's light on the rock round it (`LAKE_LIGHT`).
+ * It also rolls the ash storm in (`DUSK`, #2620) and brings the lake's light on the rock round it up with the lake (`LAKE_LIGHT`, #2098).
  */
 export default function Overflow({ heightFn, groundFn, track, trees }: Pick<MechanicProps<true>, 'heightFn' | 'groundFn' | 'track' | 'trees'>) {
   const baseY = volcanoBaseY(heightFn)
@@ -102,8 +102,8 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
   useFrame(({ clock }) => {
     const t = levelTime()
     const level = overflowLevel(t)
-    DUSK.value = calderaGlow(t)
-    LAKE_LIGHT.value = DUSK.value * LAKE_GAIN.value
+    DUSK.value = stormIn(t)
+    LAKE_LIGHT.value = calderaGlow(t) * LAKE_GAIN.value
     const { sheetMat, flowGeo, flowMat } = assets
     sheetMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
     flowMat.uniforms.uTime.value = sceneSeconds(clock.elapsedTime)
