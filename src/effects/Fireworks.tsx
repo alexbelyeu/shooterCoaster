@@ -42,6 +42,8 @@ import { useDispose } from '@/levels/environments/shared/useDispose'
 
 /** Age of a free slot: before any launch, so every point is hidden. */
 const IDLE_AGE = -1e4
+/** The `position` attribute holds launch velocities, so a raycast would hit points that aren't there. */
+const NO_RAYCAST = () => {}
 
 const vertexShader = /* glsl */ `
   #define SLOTS ${MAX_SLOTS}
@@ -341,7 +343,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     }
   })
 
-  return <points ref={pointsRef} geometry={geometry} material={material} frustumCulled={false} />
+  return <points ref={pointsRef} geometry={geometry} material={material} frustumCulled={false} raycast={NO_RAYCAST} />
 }
 
 function freeSlot(slots: Slot[]): number {
