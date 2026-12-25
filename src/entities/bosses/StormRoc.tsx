@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { gameTime } from '@/core/gameClock'
 import { eventBus } from '@/core/EventBus'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
@@ -17,6 +18,7 @@ import { indexAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { breakSpanAt, breakableSpansOnShow } from '@/track/trackBreaks.hot'
 import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
+import { haul, resetHauls } from '@/levels/environments/biomes/sky/hauledIslands.hot'
 import { carriedIsland, putIslandsBack, takeIsland } from '@/levels/environments/biomes/sky/islandCarries'
 import type { Island } from '@/levels/environments/biomes/sky/skyLayout'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -132,7 +134,8 @@ const renderWeakPoint = (w: WeakPointSpec, exposed: boolean) => (
  * at once as its lanterns shut. Shoot the storm lanterns on its wing sails, lit one at a time while its sails hold steady. Then
  * its crane claws carry rocks (#1402): it climbs, tears one off the islands below, hangs belly-on over the track ahead with it,
  * climbs again and drops it on the rails: shoot it apart as it falls or it smashes onto the track. Its core is open all
- * through, but while the rock falls. Struck down, it lets go, its wing sails fold and it falls into the clouds.
+ * through, but while the rock falls. As it fights it hauls the
+ * harbour's islands over the rails (`hauledIslands.hot.ts`, #2565). Struck down, it lets go, its wing sails fold and it falls into the clouds.
  */
 export default function StormRoc(props: BossProps) {
   const { id, active, groundFn, track } = props
@@ -144,6 +147,7 @@ export default function StormRoc(props: BossProps) {
   // Mounted once a run: the islands its last run carried off are back, and no raider flies in a slipstream left live by a run quit mid-fight.
   useEffect(() => {
     putIslandsBack()
+    resetHauls()
     SLIPSTREAM.live = false
   }, [])
 
@@ -329,6 +333,10 @@ export default function StormRoc(props: BossProps) {
         launch(root, ROC_LAUNCH.event, ROC_LAUNCH.hangar)
         for (const w of STORM_ROC.weakPoints) if (weakPointHp(state, w.id) <= 0) launch(root, ROC_LAUNCH.crew + w.id, w.offset)
       }
+
+      // It drags the harbour about (#2565): an island over the rails, then a pass of them, then the clouds.
+      if (fighting && (!wings || flight.move === 'gust')) haul(0, _cam.x, gameTime())
+      if (fighting && !wings) haul(flight.u < 3 ? 1 : 2, _cam.x, gameTime())
 
       const gusting = fighting && flight.move === 'gust'
       if (fighting && flight.move !== wasMove) {

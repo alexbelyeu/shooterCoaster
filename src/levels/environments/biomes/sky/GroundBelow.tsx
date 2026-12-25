@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { CLOUD_Y } from './config'
 import { GROUND, GROUND_SITE, paintGroundBelow } from './groundBelow'
+import { useDispose } from '../../shared/useDispose'
 import { patchShader } from '../../shared/patchShader'
 
 /**
@@ -33,9 +34,7 @@ const GroundBelow = forwardRef<THREE.Mesh, { night: boolean }>(function GroundBe
     geometry.rotateX(-Math.PI / 2)
     return { map, material, geometry }
   }, [])
-  useEffect(() => () => {
-    for (const a of Object.values(assets)) a.dispose()
-  }, [assets])
+  useDispose(assets)
   // Only the tint is the night's: the texture is painted once per world mount, never again for a Night Ride.
   useEffect(() => {
     assets.material.color.set(night ? NIGHT_TINT : 0xffffff)
