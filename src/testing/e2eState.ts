@@ -150,8 +150,11 @@ export function recordE2ESpawns(positions: readonly { x: number; y: number; z: n
 
 /** The level timer's elapsed seconds, reported by GameTimer every playing frame (for `stopAtLevelTime`). */
 export let e2eLevelTime = 0
-export function noteE2ELevelTime(seconds: number) {
-  if (isE2E) e2eLevelTime = seconds
+let e2ePace = 1
+export function noteE2ELevelTime(seconds: number, pace: number) {
+  if (!isE2E) return
+  e2eLevelTime = seconds
+  e2ePace = pace
 }
 /** This frame's step under `stopAtLevelTime`, worked out once: the timer and the ride read the same one whichever runs first. */
 const stopStep = { frame: NaN, delta: NaN, step: 0 }
@@ -166,7 +169,7 @@ export function levelTimeStep(delta: number): number {
   // The animation frame's timestamp is the same for every useFrame callback of one frame.
   const frame = Number(document.timeline.currentTime)
   if (frame !== stopStep.frame || delta !== stopStep.delta) {
-    const left = api.stopAtLevelTime - e2eLevelTime
+    const left = (api.stopAtLevelTime - e2eLevelTime) / e2ePace
     stopStep.frame = frame
     stopStep.delta = delta
     stopStep.step = left <= 0 ? 0 : Math.min(step, left + STOP_EPSILON)

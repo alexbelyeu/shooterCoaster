@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useGameStore } from '@/store/useGameStore'
 import { levelGusts, windNow } from './crosswind.hot'
+import { mirrorX } from './mirror'
 
 /**
  * The crosswind's windsock tick (#1398): a painted tin sock hung from the crosshair ring's top, swung downwind and
@@ -17,7 +18,7 @@ export default function WindsockTick() {
     let frame = 0
     let last = 0
     const tick = () => {
-      const wind = windNow()
+      const wind = mirrorX() * windNow()
       const el = sockRef.current
       // Write only when the wind moves: nothing at all between gusts.
       if (el && wind !== last) {

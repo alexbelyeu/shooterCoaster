@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { rideSeatX, rideSeatZ } from '@/track/rideProgress.hot'
 import { subscribeTrackOutline, trackOutline } from '@/track/trackOutline'
 import { getCollisionTargets } from '@/combat/CollisionManager'
+import { mirrorX } from '@/combat/mirror'
 import { FAIR } from '@/ui/theme'
 import { fitRadar, radarBox, radarLongSide, radarShown, radarX, radarY, type RadarFit } from './trackRadar'
 import { drawRadarFrame } from './trackRadarDraw.hot'
@@ -75,5 +76,5 @@ export default function TrackRadar({ levelId }: { levelId: string }) {
   }, [paths, shown, view])
 
   if (!shown) return null
-  return <canvas ref={canvasRef} className="hud-radar" aria-hidden="true" />
+  return <canvas ref={canvasRef} className="hud-radar" style={{ scale: `${mirrorX()} 1` }} aria-hidden="true" />
 }

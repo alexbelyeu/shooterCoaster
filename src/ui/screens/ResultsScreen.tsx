@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { calledRule, countsForCampaign, dareScore, guestRide, houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
+import { calledRule, countsForCampaign, dareScore, guestRide, houseRule, medalRun, runBest, secondsLeft, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
 import { finishWon } from '@/combat/gunFinish'
 import { stampLine } from '@/levels/weekCard'
 import { useSettingsStore } from '@/store/useSettingsStore'
@@ -64,7 +64,7 @@ function snapshotRun() {
     bystandersHit: s.bystandersHit.length,
     bestCombo: s.bestCombo,
     tricks: s.tricks,
-    timeRemaining: s.timeRemaining,
+    secondsLeft: secondsLeft(s.timeRemaining, s.runMode),
     chainLostAt: s.chainLostAt,
     bossBeaten: s.bossSeconds !== null,
     previousBest: best?.score ?? 0,
