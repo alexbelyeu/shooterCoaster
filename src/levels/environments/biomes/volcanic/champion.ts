@@ -77,14 +77,15 @@ export const champion: Champion = {
       }
       const step = Math.sin(11 * age + 2 * i)
       imp.position.set(
-        BEARERS[i].x * (1 + 1.4 * gone),
+        BEARERS[i].x * (1 + 0.5 * gone),
         BEARERS[i].y + 7 * Math.abs(step) + 190 * gone - 420 * gone * gone,
         0,
       )
       imp.rotation.z = 0.12 * step + 9 * gone
       imp.visible = gone < 1.2
     }
-    body.position.set((end >= 0 && !beaten ? 420 : -420) * leaving, 5 * Math.abs(Math.sin(11 * age)) - 9 * down - 330 * fall * fall, 0)
+    // Up out of the lava as they come, off to the right if they get away.
+    body.position.set(end >= 0 ? 420 * leaving : 0, (end < 0 ? -260 * leaving : 0) + 5 * Math.abs(Math.sin(11 * age)) - 9 * down - 330 * fall * fall, 0)
     body.rotation.set(0.9 * fall, 0, 0.0028 * tip + 0.05 * jolt * Math.sin(40 * age) + 1.6 * fall)
   },
   sound: 'crunch',
