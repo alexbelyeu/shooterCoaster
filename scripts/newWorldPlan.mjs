@@ -257,7 +257,7 @@ ${roster.waves.map((w) => `        ${waveLiteral(w)},`).join('\n')}
       finale: ${waveLiteral(roster.finale)},
     }),
     starThresholds: [0.25, 0.55, 0.85],
-    environment: ${kind === 'interior' ? '{}' : '{ hasTrees: true, treeCount: 60 }'},
+    environment: ${kind === 'interior' ? '{}' : '{ treeCount: 60 }'},
   },
 `
   let registryOut = registry.replace(last[0], last[0].replace('nextLevel: null,', `nextLevel: '${id}',`))

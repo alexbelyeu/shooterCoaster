@@ -78,7 +78,7 @@ export interface World {
   miss: WorldMiss
   /** What comes out only on its Night Ride (#2510); without one the night rides as the day does. */
   nightSight?: NightSight
-  /** What comes out on about one ride in four (#2561, `rareSightOut`). Its levels say `rareSight` too, for the server's limits. */
+  /** What comes out on about one ride in four (#2561, `rareSightOut`). */
   rareSight?: NightSight
   /** How it answers a long chain (#2619); without one a chain changes only the meter. */
   chainLight?: ChainLight

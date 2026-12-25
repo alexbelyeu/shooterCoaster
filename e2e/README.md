@@ -553,7 +553,7 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   Each part's artifact is `prod-e2e-results-<part>` (its screenshots, `results.json` and `exit-code`); the `nightly` job folds
   them into one verdict with `scripts/nightlyParts.cjs` (a part that hit its cap or left nothing shows as a failed `part <name>`).
   A part that nears its cap splits again the same way. A step that throws (a dropped connection to production, a page
-  that crashed) fails as that step, `threw: <message>` under its own id and level, and the run goes on to the next step
+  that crashed) fails as that step, `threw: <message>` under its own id and level (after whatever it had pushed to the `problems` list `runStep` hands it, #2645; `dare` uses it), and the run goes on to the next step
   with the contexts it opened closed (`e2e/runStep.mjs`, #707: one `ERR_CONNECTION_RESET` in `daily` used to cost the
   `main` part every step after it). An exception outside a step (the title's page, a level's ride) still escapes the run,
   which writes `results.json` with what finished, plus a failed `crash` check naming it. Opening a page (the smoke's

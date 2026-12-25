@@ -13,6 +13,7 @@ import { ambience } from './ambience'
 import { gun } from './gun'
 import { miss } from './miss'
 import { nightSight } from './nightSight'
+import { rareSight } from './rareSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/jungle'
 
@@ -31,6 +32,7 @@ export const world: World = {
   warmup: [...BIRD_WARMUP, ...JUNGLE_ENEMY_WARMUP, ...GUARDIAN_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
+  rareSight,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

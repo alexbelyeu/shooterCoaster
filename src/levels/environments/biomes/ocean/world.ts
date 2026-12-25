@@ -13,6 +13,7 @@ import { ambience } from './ambience'
 import { gun } from './gun'
 import { miss } from './miss'
 import { nightSight } from './nightSight'
+import { rareSight } from './rareSight'
 import { chainLight } from '../../shared/OceanWater'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/ocean'
@@ -23,6 +24,7 @@ export const world: World = {
   gun,
   miss,
   nightSight,
+  rareSight,
   chainLight,
   biome: ocean,
   enemies: { shark: Shark, jellyfish: Jellyfish, flyingFish: FlyingFish },
