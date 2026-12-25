@@ -16,6 +16,9 @@ import { SNOWMAN_BRUTE_FLEET, SNOWMAN_BRUTE_SHOULDER, SNOWMAN_LEFT_ARM_FLEET, SN
 import { snowWobble } from './snowFamily'
 import { useFaceRider } from './useFaceRider'
 
+/** Its origin's height over the ground its feet are on. */
+const STAND_HEIGHT = 36
+
 /** Seconds of the lean forward after the release. */
 const FOLLOW_THROUGH = 0.35
 
@@ -52,7 +55,7 @@ export default function SnowmanBrute(props: EnemyProps) {
         dropThrow(thrower, time)
         return 'escaped'
       }
-      mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 36 - sunk
+      mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + STAND_HEIGHT - sunk
       postThrower(thrower, mesh.position.x, mesh.position.y, mesh.position.z)
       if (sunk === 0 && mayThrow(thrower, mesh.position.distanceTo(camera.position), inRiderSight(mesh.position, camera, BRUTE_THROW.far, BRUTE_THROW.seenCos))) {
         startThrow(thrower, time)
@@ -92,7 +95,7 @@ export default function SnowmanBrute(props: EnemyProps) {
   useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
-    <EnemyBase {...props} feet={36} updatePosition={updatePosition} onHit={onHit}>
+    <EnemyBase {...props} feet={STAND_HEIGHT} updatePosition={updatePosition} onHit={onHit}>
       <group ref={modelRef} scale={[1.8, 1.8, 1.8]}>
         <group ref={bodyRef}>
           <FleetMesh fleet={SNOWMAN_BRUTE_FLEET} flash={ENEMY_HIT_FLASH_MAT} />

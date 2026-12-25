@@ -19,6 +19,8 @@ export interface KillPop {
   points: number
   /** The combo multiplier `points` were scored at on the hit, which the kill's `enemy:killed` reports (#2011). */
   multiplier: number
+  /** The target's own scale, which the pop swells and then restores (an enemy drawn small, `EnemyBase`). */
+  scale: number
   /** Its popup's label (a bonus's, `KillBonus`). */
   label?: string
   /** Of `points`, a trick shot's (#2459). */
@@ -40,7 +42,7 @@ export interface KillExtras {
 }
 
 export function createKillPop(): KillPop {
-  return { active: false, ms: 0, frames: 0, points: 0, multiplier: 1 }
+  return { active: false, ms: 0, frames: 0, points: 0, multiplier: 1, scale: 1 }
 }
 
 /** Counts the kill for the combo and adds its base points; the multiplier they were scored at. */
@@ -62,7 +64,7 @@ export function startKillPop(pop: KillPop, target: THREE.Object3D | null | undef
   if (isE2E) runTally.midPop += points * pop.multiplier
   if (target) {
     target.traverse(flashMesh)
-    target.scale.setScalar(KILL_POP_SCALE)
+    target.scale.setScalar(pop.scale * KILL_POP_SCALE)
   }
 }
 
@@ -90,7 +92,7 @@ export function finishKillPop(
   if (isE2E) runTally.midPop -= pop.points * pop.multiplier
   if (target) {
     target.traverse(restoreMesh)
-    target.scale.setScalar(1)
+    target.scale.setScalar(pop.scale)
   }
   emitKill(position, pop.points, style, { label: pop.label, trick: pop.trick, ...extras }, pop.multiplier)
 }

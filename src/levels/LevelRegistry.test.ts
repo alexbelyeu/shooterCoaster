@@ -499,7 +499,7 @@ describe('computeStars', () => {
   // (`--hits 1`) and the default one (3 hits a second). The weak one earns the first star with room to spare, the default one
   // the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
-  // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2507, its Guardian
+  // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2562, its toucans out of the trees after #2507's Guardian
   // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs; level 3 at
   // #2514, its Kraken's eye down to 5 shots with jellies in his grip; no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
@@ -510,7 +510,7 @@ describe('computeStars', () => {
     level5: { weak: 0.86, default: 3.25 },
     level6: { weak: 1.22, default: 3.61 },
     level7: { weak: 0.75, default: 3.1 },
-    level8: { weak: 1.18, default: 3.28 },
+    level8: { weak: 1.15, default: 3.21 },
     level9: { weak: 0.83, default: 3.53 },
     level10: { weak: 1.02, default: 3.12 },
   }

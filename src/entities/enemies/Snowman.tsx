@@ -21,6 +21,8 @@ import { SNOWMAN_FLEET, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET, SNOWMAN
 import { snowWobble } from './snowFamily'
 import { useFaceRider } from './useFaceRider'
 
+/** Its origin's height over the ground its feet are on. */
+const STAND_HEIGHT = 26
 const SNOWBALLED_BONUS: KillBonus = { points: SNOWBALLED.score, label: SNOWBALLED.label }
 /** Turns a second as it tumbles through the air. */
 const TUMBLE = 7
@@ -59,7 +61,7 @@ export default function Snowman(props: EnemyProps) {
         camera.getWorldPosition(cam.position)
         cam.right.setFromMatrixColumn(camera.matrixWorld, 0)
         cam.up.setFromMatrixColumn(camera.matrixWorld, 1)
-        const stage = ammoPose(ammo, time, cam, heightFn(mesh.position.x, mesh.position.z) + 26, _pose)
+        const stage = ammoPose(ammo, time, cam, heightFn(mesh.position.x, mesh.position.z) + STAND_HEIGHT, _pose)
         // Before the spent return: a long frame that carries it past the camera and out still splats.
         if (takeSplat(ammo)) {
           // One thrown before the boss's tell lands as its fight opens: it smears the view, but the chain rides on (#2321).
@@ -75,7 +77,7 @@ export default function Snowman(props: EnemyProps) {
       orbitStep(mesh.position, time, dt, moveSpeed, theta)
       const sunk = sink(mesh.position, time)
       if (sunk < 0) return 'escaped'
-      mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + 26 - sunk
+      mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + STAND_HEIGHT - sunk
       postAmmo(ammo, mesh.position.x, mesh.position.y, mesh.position.z, sunk > 0, time)
 
       if (bodyRef.current) bodyRef.current.rotation.z = Math.sin(time * 3) * 0.06
@@ -95,7 +97,7 @@ export default function Snowman(props: EnemyProps) {
   useFaceRider(modelRef, { holdWhenDown: true })
 
   return (
-    <EnemyBase {...props} feet={26} updatePosition={updatePosition} killBonus={killBonus} noStatue={noStatue} onHit={onHit}>
+    <EnemyBase {...props} feet={STAND_HEIGHT} updatePosition={updatePosition} killBonus={killBonus} noStatue={noStatue} onHit={onHit}>
       <group ref={modelRef} scale={[1.3, 1.3, 1.3]}>
         <group ref={bodyRef}>
           <FleetMesh fleet={SNOWMAN_FLEET} flash={ENEMY_HIT_FLASH_MAT} />
