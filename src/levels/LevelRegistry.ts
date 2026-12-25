@@ -1,4 +1,4 @@
-import type { EnemyType, FormationOrigin, LevelConfig } from '@/types/level'
+import type { FormationOrigin, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedLevel, type PacedWave } from './pacing'
 import { GEODE_SINGS, REPAIR, STAR_SHARES, THE_CATCH, UNCORKED } from './scoring'
 import { STONE_GAZE } from '@/combat/stoneGaze'
@@ -17,23 +17,30 @@ const CAROUSEL_RING = { ahead: 230, side: 0, up: 30 }
 const RAIL_RINGS = { ahead: 550, side: 0, up: 170 }
 const RAIL_RINGS_AT = [19, 25, 32, 34, 35, 36]
 
+/** Where a wave hangs, and how wide. */
+const over = (ahead: number, side: number, up: number, formationSpread: number) => ({ formationOrigin: { ahead, side, up }, formationSpread })
+
 /**
  * Level 4's skuas (#1060, #937), up in the sky a climb looks at: the car pitches ~34° up the chain lift and up onto the ridge,
  * and every snowman is under the frame or behind the ridge; down the helix the glacier wall hides the brutes.
  */
-function skuas(waveLabel?: string, count = 8): PacedWave {
-  return { type: 'skua', count, waveLabel, formation: 'ring', formationOrigin: { ahead: 600, side: 200, up: 120 }, formationSpread: 1.25, weight: 2 }
+function skuas(own?: Partial<PacedWave>): PacedWave {
+  return { type: 'skua', count: 8, formation: 'ring', ...over(600, 200, 120, 1.25), weight: 2, ...own }
 }
+
+/** Skuas in single file (#2568). */
+const skuaFile = (count: number, ahead: number, side: number, up: number, formationSpread: number, weight: number, waveLabel?: string): PacedWave =>
+  skuas({ count, waveLabel, formation: 'column', ...over(ahead, side, up, formationSpread), weight })
 
 /**
  * The Yeti's skuas (#2261): four in the first half of its fight, something else to shoot. Out past it, so its fists are not hidden behind them as they
  * come. One wave (#2321): three kept up to six of them nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
  */
-const YETI_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 1500, side: 0, up: 250 }, formationSpread: 3 }
+const YETI_SKUAS: PacedWave = skuas({ count: 4, ...over(1500, 0, 250, 3) })
 const YETI_SKUAS_AT = [41]
 
 /** Four skuas up the valley as the helix swings the rider out into it (#2564), before the Yeti arrives. */
-const VALLEY_SKUAS: PacedWave = { ...skuas(undefined, 4), formationOrigin: { ahead: 700, side: 0, up: 90 }, formationSpread: 2 }
+const VALLEY_SKUAS: PacedWave = skuas({ count: 4, ...over(700, 0, 90, 2) })
 
 /** Snowmen down off the last ice cliffs the Yeti brings down (#2512, `biomes/arctic/shelfBreak.ts` `CLINGERS`), while it is aboard. */
 const YETI_CLINGERS: PacedWave = { type: 'snowman', count: 4, breakOut: true }
@@ -44,13 +51,11 @@ const YETI_CLINGERS: PacedWave = { type: 'snowman', count: 4, breakOut: true }
  * hoop's sides stand in the towers, and the drones the street shows stand far apart. A narrower hoop, or ten to a ring, lines
  * the rings up down the middle of the street, one behind the next, four to seven in one circle at a time.
  */
-const NEAR_RING = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 10 }, formationSpread: 3.8 } as const
+const NEAR_RING = { type: 'hoverDrone', formation: 'ring', ...over(450, 0, 10, 3.8) } as const
 /**
- * Where a wave of level 7's hangs (#2508) and how wide: over the car's own street, high enough that neither the towers nor the
- * deck of the lift hides it, and as tight as an upright phone's view of the gap between them.
+ * Down the first drop and under the highway (16–24 s), hunting with a spotter. Each is hung for its stretch (`over`, #2508): over the car's own
+ * street, high enough that neither the towers nor the deck of the lift hides it, and as tight as an upright phone's view of the gap between them.
  */
-const over = (ahead: number, side: number, up: number, formationSpread: number) => ({ formationOrigin: { ahead, side, up }, formationSpread })
-/** Down the first drop and under the highway (16–24 s), hunting with a spotter; each is hung for its stretch (`over`). */
 const DROP_RING = { ...NEAR_RING, spotter: true } as const
 /**
  * The Helicopter's escorts (#1753): a ring of five down the street ahead every four seconds of its fight, a second sooner than first, something to
@@ -64,26 +69,26 @@ const ESCORTS_AT = [42, 46, 50]
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
 /** Stragglers close by on the helix, where the car looks. */
-const CLOSE_BY = { type: 'hoverDrone', formation: 'ring', formationOrigin: { ahead: 230, side: -60, up: 45 }, formationSpread: 1.4 } as const
+const CLOSE_BY = { type: 'hoverDrone', formation: 'ring', ...over(230, -60, 45, 1.4) } as const
 /**
  * Stragglers in the canyon for the last of the blackout (#2259, #2291), a wave a second round the helix (#2461): a pair down the street it turns onto, rings `CLOSE_BY`, the last further round for
  * the second before the Helicopter. On the street rings' anchor the towers or the turn took them out of view.
  */
 const STRAGGLERS = [
-  [[34], { type: 'hoverDrone', count: 2, formation: 'line', formationOrigin: { ahead: 500, side: -150, up: 50 }, formationSpread: 1.3 }],
+  [[34], { type: 'hoverDrone', count: 2, formation: 'line', ...over(500, -150, 50, 1.3) }],
   [[35], { ...CLOSE_BY, count: 3 }],
   [[36, 37], { ...CLOSE_BY, count: 4 }],
-  [[38], { type: 'hoverDrone', count: 3, formation: 'ring', formationOrigin: { ahead: 330, side: -60, up: 20 }, formationSpread: 1.4 }],
+  [[38], { type: 'hoverDrone', count: 3, formation: 'ring', ...over(330, -60, 20, 1.4) }],
 ] satisfies [number[], PacedWave][]
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
-const START_LINE = { type: 'hoverDrone', count: 4, formation: 'ring', formationOrigin: { ahead: 380, side: 0, up: 160 }, formationSpread: 3.2 } as const
+const START_LINE = { type: 'hoverDrone', count: 4, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
 /** Up the sky the climb points at (#2461), between two rings of escorts: over the car's nose, since the climb steepens by the time they are in (#2474). */
 const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 200, side: 0, up: 170, onLook: true }, formationSpread: 1.2 } as const
 /**
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
  * close in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
  */
-const UNDER_DECK = { formationOrigin: { ahead: 170, side: 95, up: 50 }, formationSpread: 1.3 } as const
+const UNDER_DECK = over(170, 95, 50, 1.3)
 /** Level 8's toucan rings, each hung where that second of the ride has open air (`over`, #2562). */
 const toucans = (count: number, ...at: Parameters<typeof over>) => ({ type: 'toucan', count, formation: 'ring', ...over(...at) }) as const
 /** Level 8's temple spiders in its dark passage (#1238): three a second, spread wide down its walls. */
@@ -96,7 +101,7 @@ const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350
 const HELIX_TOUCANS = { ...FIGHT_TOUCANS, ...over(600, -200, 100, 2) } as const
 /** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
  *  well under the track, over the drop, gliding there spread wide. */
-const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', formationOrigin: { ahead: 600, side: -180, up: -150 }, formationSpread: 3 } as const
+const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', ...over(600, -180, -150, 3) } as const
 
 /** The Kite Fortress's raiders (#2460): the right sail's pair flies over it, the left's and its hangar's under it, clear of its lanterns and core. */
 const FORTRESS_PAIR = { type: 'kiteRaider', count: 2, formation: 'line', formationSpread: 5 } as const
@@ -179,8 +184,8 @@ const FISH_SHOAL: PacedWave = { ...flyingFish(7, 1), waveLabel: 'Flying Fish!', 
  * spacing (#1059). Strung out along the track instead, the far ones of a wave stacked up down the valley in one aim-assist
  * circle (13 at the ice cave's exit, 12 on the ridge).
  */
-function snowmen(type: EnemyType, waveLabel?: string, count = 9): PacedWave {
-  return { type, count, waveLabel, formation: 'line', formationSpread: 3, weight: 2 }
+function snowmen(own: Partial<PacedWave>): PacedWave {
+  return { type: 'snowman', count: 9, formation: 'line', formationSpread: 3, weight: 2, ...own }
 }
 
 /** Wave and boss times come from the pacing template (`pacing.ts`): a level lists its roster, never seconds. */
@@ -258,7 +263,7 @@ const HUNG_DUST = ([
 ] satisfies [number[], ...Parameters<typeof hungDust>][]).map(([seconds, ...row]): [number[], PacedWave] => [seconds, hungDust(...row)])
 
 /** The Magma Titan's company (#2423), thrown on `TITAN_THROWS`: near embers take hits off him, drakes circle just beyond him so shots still go to his crown. */
-const TITAN_EMBERS = { type: 'emberWisp', formation: 'ring', formationSpread: 1.5, formationOrigin: { ahead: 650, side: 0, up: 130 } } as const
+const TITAN_EMBERS = { type: 'emberWisp', formation: 'ring', ...over(650, 0, 130, 1.5) } as const
 /** Those he throws in the fight: a ring an upright phone shows whole (#2511). */
 const THROWN_EMBERS = { ...TITAN_EMBERS, formationSpread: 1, formationOrigin: { ahead: 600, side: 0, up: 130, onLook: true } } as const
 const TITAN_DRAKES = { type: 'infernalDrake', count: 2, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 1400, side: 0, up: 450, onLook: true }, releasedBy: 'titan:dive' } as const
@@ -291,7 +296,7 @@ const LEVELS: LevelConfig[] = [
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
         // Near and low, so at GO big balloons hang beside and under the wave's sign, not behind it (#2297).
-        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 600, side: 0, up: 10 }, formationSpread: 1.6, weight: 3 },
+        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', ...over(600, 0, 10, 1.6), weight: 3 },
         // Up the lift hill, a ring at 3, 7 and 10 s: the first in the great carousel's open middle (#2567), then up in the sky it
         // looks at, either side of the lift so its rails hide none of them. Each flies in before the last is popped; the 10 s
         // one is placed for the view over the top (#2412).
@@ -306,7 +311,7 @@ const LEVELS: LevelConfig[] = [
         // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
         { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
         { type: 'balloon', count: 8, formation: 'v', formationSpread: 4, weight: 3 },
-        { type: 'balloonAnimal', count: 5, formation: 'v', formationOrigin: { ahead: 600, side: 100, up: 60 }, formationSpread: 2, weight: 10 },
+        { type: 'balloonAnimal', count: 5, formation: 'v', ...over(600, 100, 60, 2), weight: 10 },
         // The Runaway Wheel (#1372, `runawayWheel.ts`): its gondolas spill prize balloons as it rolls from 30 s, a handful
         // flung from wherever it has got to at 31 s. A second spill wave slowed the pacing player's boss kill to 19.5 s (the
         // tow phase left the blimp unframed 55 s on, level1's pacing gate): `RAIL_RINGS` follow instead.
@@ -357,8 +362,8 @@ const LEVELS: LevelConfig[] = [
         // From the platform the pack is specks and wakes still under the sand, so four stand in front of the station (#2297).
         { type: 'scorpion', count: 5, waveLabel: 'Incoming!', formationSpread: 3.5, wakes: 4, weight: 0.01 },
         { type: 'scorpion', count: 4, formation: 'line', formationOrigin: STATION_SCORPIONS, formationSpread: 2, weight: 0.01 },
-        { type: 'crow', count: 4, formation: 'ring', formationOrigin: { ahead: 500, side: 0, up: 150 }, formationSpread: 0.5, weight: 2 },
-        { type: 'crow', count: 7, waveLabel: 'Over the Top!', formation: 'ring', formationOrigin: { ahead: 290, side: 80, up: 80 }, formationSpread: 0.7, weight: 2 },
+        { type: 'crow', count: 4, formation: 'ring', ...over(500, 0, 150, 0.5), weight: 2 },
+        { type: 'crow', count: 7, waveLabel: 'Over the Top!', formation: 'ring', ...over(290, 80, 80, 0.7), weight: 2 },
         { type: 'crow', count: 7, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 60 }, weight: 3 },
         { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
         { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, wakes: 3, weight: 3 },
@@ -413,7 +418,7 @@ const LEVELS: LevelConfig[] = [
         // Through the arch and the corkscrew (27-38 s) jellies hang by the rails ahead, the middle of the view whichever way up the car
         // is, and fish close it at 35 s: a jelly left charging then draws the shots the Kraken needs before its eye leaves the view (~52 s).
         // Fish with the first jellies, out in front of the station: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
-        { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), formationOrigin: { ahead: 450, side: 0, up: 0 }, formationSpread: 2 }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
+        { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), ...over(450, 0, 0, 2) }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
         jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
         shoal(4, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), FISH_SHOAL,
         jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
@@ -454,7 +459,7 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'A ribbon falls off the northern lights',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 92 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2960 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3480, + tricks = 4040
+    maxScore: 8 * 15 + 102 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2870 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3390, + tricks = 3950
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
@@ -463,45 +468,49 @@ const LEVELS: LevelConfig[] = [
     // The ride kit's (#866, `arcticTrack.ts`).
     ...withWavesAt(paceLevel({
       waves: [
-        // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
-        // wheeling in front of the chain lift (#1060), scouts to the crest, snowmen thawing out of the ice cave's walls, skuas out of it,
+        // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts by the rails from the station, skuas
+        // in single file up the frozen wave's barrel over the lift (#2568), then wheeling off its open side (#1060) and off the
+        // crest, snowmen thawing out of the ice cave's walls, skuas out of it,
         // snowmen with the blizzard, then skuas up onto the ridge, where it hid every snowman, snowmen over the airtime
         // crest, and skuas down the helix, whose glacier wall hid the brutes, the last ring of ten beside the brutes to
         // the Yeti. A snowman falls to one hit, but more come than a player can shoot (about four a second against three)
         // and each sinks back into the snow soon after it is seen (#1059).
-        snowmen('snowmanScout', 'Scout Party', 8),
-        snowmen('snowmanScout', undefined, 8),
-        skuas('Skuas!'),
-        skuas(),
-        { ...snowmen('snowmanScout', undefined, 8), weight: 1.9 },
-        // A small hoop round the rails low on the first drop, with the crest's skuas: pitched down the dive, the rider's
-        // frame holds nothing farther than ~200 units ahead, so everything else leaves the top of it (#937).
-        { ...skuas(undefined, 6), formationOrigin: { ahead: 150, side: 0, up: 0 }, formationSpread: 0.5, weight: 0.1 },
-        skuas(),
+        snowmen({ type: 'snowmanScout', count: 8, waveLabel: 'Scout Party', ...over(420, -50, 0, 1.1), weight: 0.6 }),
+        skuaFile(5, 350, 0, 30, 3, 1.4, 'Skuas!'),
+        // Wide rings, or they bunch in one aim-assist circle with the file ahead (#2568).
+        skuas({ formationSpread: 2.3 }),
+        skuas({ formationSpread: 2.3, weight: 4.4 }),
+        skuas({ count: 3, formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 1.6, weight: 0.1 }),
+        // In single file down the first drop, and on through the cave's mouth: pitched down the dive, the rider's frame holds nothing farther
+        // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
+        skuaFile(8, 300, 0, 20, 1.9, 0.1),
+        // Beside the rails and under them at the foot of it, where the car is still pitched at the floor (13.3-13.9 s, #2568).
+        skuaFile(4, 560, 26, -10, 1.9, 1.8),
+        skuas({ count: 4, formationSpread: 2.3, weight: 1 }),
         // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
-        { type: 'snowman', count: 9, breakOut: true, weight: 2 },
+        { type: 'snowman', count: 9, breakOut: true, weight: 2.6 },
         skuas(),
         // The blizzard builds from its wave up the ridge for 7 s to its height over the top, holds through the airtime
         // crest and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
-        { ...snowmen('snowman', 'Snowmen Incoming!'), weather: 'blizzard', weatherPulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, weight: 0.5 },
+        snowmen({ waveLabel: 'Snowmen Incoming!', weather: 'blizzard', weatherPulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, weight: 0.5 }),
         // A ring up on the ridge ahead of the blizzard's snowmen, for the stretches up it that had nothing to shoot (#1145).
-        { ...skuas(undefined, 6), formationOrigin: { ahead: 300, side: 100, up: 120 }, formationSpread: 1 },
-        { ...skuas(), weight: 1.5 },
-        skuas(undefined, 5),
+        skuas({ count: 6, ...over(300, 100, 120, 1) }),
+        skuas({ weight: 1.5 }),
+        skuas({ count: 5 }),
         // Five each: eight of the snowmen come with the brutes instead, for them to throw (#1609).
-        { ...snowmen('snowman', undefined, 5), weight: 0.2 },
+        snowmen({ count: 5, weight: 0.2 }),
         // Straight ahead off the ridge's dip (25-26 s, #2564): it hid everything for over a second, a hair short of a lost chain.
-        { ...skuas(undefined, 3), formationOrigin: { ahead: 350, side: 0, up: 40, onLook: true }, weight: 0.8 },
+        skuas({ count: 3, formationOrigin: { ahead: 350, side: 0, up: 40, onLook: true }, weight: 0.8 }),
         // The skuas after them come two seconds sooner: the snowmen sank before they flew in, 1.4 s with nothing to shoot (#2122, #2564).
-        { ...snowmen('snowman', undefined, 5), weight: 1.2 },
+        snowmen({ count: 5, weight: 1.2 }),
         // Straight ahead as they fly in, or an upright phone has nothing until the helix turns to them (#2564).
-        { ...skuas(), formationOrigin: { ahead: 500, side: 0, up: 100, onLook: true }, weight: 2.4 },
+        skuas({ formationOrigin: { ahead: 500, side: 0, up: 100, onLook: true }, weight: 2.4 }),
         // Two fewer in each of these for the four up the valley at 36 s (`VALLEY_SKUAS`).
-        { ...skuas(undefined, 6), weight: 1.8 },
-        { ...skuas(undefined, 10), formationSpread: 2, weight: 2.1 },
+        skuas({ count: 6, weight: 1.8 }),
+        skuas({ count: 10, formationSpread: 2, weight: 2.1 }),
         // The brutes rise ahead of the car round the helix's outer floor, where the Mammoth in the Glacier
         // (#1383), once shot free, leads the car through them (`biomes/arctic/mammoth.ts`).
-        { ...snowmen('snowmanBrute', 'Brutes!', 12), formationOrigin: { ahead: 220, side: 125, up: 0 }, formationSpread: 0.7, weight: 10.5 },
+        snowmen({ type: 'snowmanBrute', count: 12, waveLabel: 'Brutes!', ...over(220, 125, 0, 0.7), weight: 10.5 }),
       ],
       boss: 'yeti',
     }),
@@ -561,7 +570,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'emberWisp', count: 6, formation: 'spiral', formationOrigin: EXIT_EMBERS, weight: 3 },
         { type: 'emberWisp', count: 14, formation: 'spiral', formationSpread: 3, formationOrigin: NEAR_EMBERS, weight: 2 },
         { type: 'emberWisp', count: 10, formation: 'column', formationSpread: 1.7, weight: 2 },
-        { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', formationSpread: 4.5, formationOrigin: { ahead: 300, side: 0, up: 100 }, weight: 3 },
+        { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', ...over(300, 0, 100, 4.5), weight: 3 },
         { type: 'fireImp', count: 6, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 3 },
         { type: 'emberWisp', count: 10, formation: 'spiral', formationSpread: 3, formationOrigin: EXIT_EMBERS },
         { type: 'emberWisp', count: 4, formation: 'column', weight: 0.75 },
@@ -880,7 +889,7 @@ const LEVELS: LevelConfig[] = [
     order: 10,
     biome: 'mine',
     rareSight: true,
-    // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3885) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410
+    // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4010) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410
     maxScore: 167 * 15 + 12 * 10 + 113 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score,
     message: 'You cleared the Haunted Mine!',
     nextLevel: null,
@@ -908,7 +917,7 @@ const LEVELS: LevelConfig[] = [
         { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3 },
         // Over the lift's crest, close and small (#2324): on the climb the seat looks up past the winding wheel, where an
         // upright phone had nothing to shoot for 1.9 s.
-        { type: 'bat', count: 8, formation: 'ring', formationSpread: 1.2, formationOrigin: { ahead: 300, side: 0, up: 190 }, weight: 2 },
+        { type: 'bat', count: 8, formation: 'ring', ...over(300, 0, 190, 1.2), weight: 2 },
         { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
         // The skeleton miners (#1339) wait on the side rail beside the drift and race the car along it (9.8-15 s on the
         // ride). Where their carts sit follows the car (`minerRace.hot.ts`), not the wave's time: at 9 s they stand on the
@@ -941,7 +950,7 @@ const LEVELS: LevelConfig[] = [
       [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
       [[34], batRing(5, 2.2, GEODE_TURN)],
       [[35], batRing(4, 2, GEODE_TURN)],
-      [[36], { type: 'bat', count: 5, formation: 'ring', formationSpread: 2, formationOrigin: { ahead: 420, side: 0, up: 40 }, releasedBy: 'wyrm:stirs', echo: true }],
+      [[36], { type: 'bat', count: 5, formation: 'ring', ...over(420, 0, 40, 2), releasedBy: 'wyrm:stirs', echo: true }],
       [[38], roostPour('wyrm:cracks', 5, 1100)]),
     starThresholds: STAR_SHARES,
     // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.

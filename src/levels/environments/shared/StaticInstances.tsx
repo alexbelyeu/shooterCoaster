@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import type * as THREE from 'three'
+import { fillInstances } from './fillInstances'
 import { type YawPlacement, yawScaleMatrix } from './yawScaleMatrix'
 
 type Instances =
@@ -27,13 +28,7 @@ export default function StaticInstances({
   const setRef = useCallback(
     (mesh: THREE.InstancedMesh | null) => {
       if (!mesh) return
-      list.forEach((m, i) => {
-        mesh.setMatrixAt(i, m)
-        if (colors) mesh.setColorAt(i, colors[i])
-      })
-      mesh.instanceMatrix.needsUpdate = true
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-      mesh.computeBoundingSphere()
+      fillInstances(mesh, list, colors)
     },
     [list, colors],
   )

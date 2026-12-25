@@ -6,7 +6,7 @@ import { createHash } from 'crypto'
 import { build as esbuild } from 'esbuild'
 import { minify } from 'terser'
 import { linkNames } from './scripts/linkNames.mjs'
-import { dropUnusedBlendFunctions, dropUnusedThreeChunks, joinGlslLines, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
+import { dropBloomKawaseBlur, dropUnusedBlendFunctions, dropUnusedThreeChunks, joinGlslLines, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { THREE_FILES, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
 import { cutUnusedThree } from './scripts/threeCuts.mjs'
@@ -45,7 +45,8 @@ function stripBlockoutNotes(): Plugin {
 // parameters and locals to one letter, which is what a build's shader errors name (scripts/glslMinify.mjs): the
 // game's, and three's, three-stdlib's and drei's, which tag theirs too (drei's Sky, three's PMREM shaders). Three's
 // shader chunks are plain strings: they lose their leading tabs only (#1507), and the programs of materials the game
-// never uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions; the rest
+// never uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions, and its
+// bloom loses the blur it never draws (`dropBloomKawaseBlur`, #2597); the rest
 // lose the branches of the features the game never turns on, and three its WebXR and shadow map code
 // (`cutUnusedThree`, #2479).
 function minifyGlslPlugin(): Plugin {
@@ -55,7 +56,7 @@ function minifyGlslPlugin(): Plugin {
     enforce: 'pre',
     transform(code, id) {
       const game = /\/src\/.*\.tsx?$/.test(id)
-      if (id.endsWith('/node_modules/postprocessing/build/index.js')) return { code: dropUnusedBlendFunctions(code), map: null }
+      if (id.endsWith('/node_modules/postprocessing/build/index.js')) return { code: dropBloomKawaseBlur(dropUnusedBlendFunctions(code)), map: null }
       if (!game && !/\/node_modules\/(three|three-stdlib|@react-three\/drei)\/.*\.js$/.test(id)) return null
       const chunks = /\/node_modules\/three\/build\/three\.(module|core)\.js$/.test(id)
       if (!chunks && !code.includes('/* glsl */')) return null

@@ -11,43 +11,8 @@
  * The per-frame half is `shelfBreak.hot.ts`.
  */
 import { createRng, hashString } from '@/utils/rng'
-import { alongSegment, BIOME_TERRAIN_CONFIGS, type HeightFunction, type NoiseTerrainConfig, type TrackSample } from '@/utils/terrainNoise'
-
-/**
- * The airtime crest's second, where the shelf breaks: the ride (`arcticTrack.ts`) lands its crest on it. It lives here, not
- * there, so the world chunk doesn't pull in the ride builder (#1807).
- */
-export const CREST_SECOND = 27
-
-/** The shelf: the ravines' floors. */
-export const SHELF_RAVINES = (BIOME_TERRAIN_CONFIGS.arctic as NoiseTerrainConfig).ravines!
-
-const FLOOR_Y = SHELF_RAVINES[0].y
-
-export const SHELF = {
-  /** The shelf's snow, and the sea over it once it breaks: high enough over the snow never to fight it for depth. */
-  floorY: FLOOR_Y,
-  waterY: FLOOR_Y + 4,
-  /** A floe's height (half under the sea's surface) and the spacing of their grid. */
-  floeThickness: 3,
-  /** Before the sea reaches it a floe sits this far under where it floats (its top 2 over the snow, clear of it for depth), and floats up as it comes in. */
-  floeRise: 3.5,
-  /** How deep under the sea's surface what stands on the broken shelf stands (`STAND_Y`). */
-  wade: 1,
-  cell: 38,
-  /** Floes keep this far (horizontally) from the track, clear of its trestles. */
-  trackClear: 30,
-  /** The crack starts at the crest and runs the shelf's length in `crackS`. */
-  crackAt: CREST_SECOND,
-  crackS: 1.2,
-  /** The sea opens out from the crack (to `revealReach` units from it) and the floes drift apart over `splitS` from `splitAt`. */
-  splitAt: CREST_SECOND + 0.7,
-  splitS: 1.8,
-  revealReach: 420,
-  /** A floe starts this much bigger (the shelf still whole: no gap between them) and drifts `spread` units from the crack. */
-  closedScale: 1.35,
-  spread: 9,
-} as const
+import { alongSegment, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
+import * as SHELF from './shelf'
 
 /** The crack's line across the shelf, west of the track: the basin under the helix, then north up the valley. */
 export const CRACK_PATH = [
@@ -56,21 +21,10 @@ export const CRACK_PATH = [
   [1880, 600],
 ] as const
 
-export const CRACK_LENGTH = [0, 1].reduce((l, i) => l + Math.hypot(CRACK_PATH[i + 1][0] - CRACK_PATH[i][0], CRACK_PATH[i + 1][1] - CRACK_PATH[i][1]), 0)
+export const CRACK_LENGTH = Math.hypot(190, 250) + Math.hypot(50, 1360)
 
-/** The shelf's bounds: every ravine's floor and walls (where the sea is drawn). */
-export const SHELF_BOUNDS = SHELF_RAVINES.reduce(
-  (b, r) => {
-    const reach = r.halfWidth + r.wall
-    return {
-      minX: Math.min(b.minX, r.ax - reach, r.bx - reach),
-      maxX: Math.max(b.maxX, r.ax + reach, r.bx + reach),
-      minZ: Math.min(b.minZ, r.az - reach, r.bz - reach),
-      maxZ: Math.max(b.maxZ, r.az + reach, r.bz + reach),
-    }
-  },
-  { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity },
-)
+/** The shelf's bounds: every ravine's floor and walls (where the sea is drawn), worked out in `shelfBreak.test.ts`. */
+export const SHELF_BOUNDS = { minX: 1390, maxX: 2310, minZ: -1290, maxZ: 970 }
 
 export interface Floe {
   x: number
@@ -109,17 +63,16 @@ export function fromCrack(x: number, z: number): { distance: number; dx: number;
  */
 export function layFloes(ground: HeightFunction, track: readonly TrackSample[]): Floe[] {
   const rng = createRng(hashString('shelfBreak'))
-  const { cell, trackClear, floorY } = SHELF
   const floes: Floe[] = []
-  for (let z = SHELF_BOUNDS.minZ; z <= SHELF_BOUNDS.maxZ; z += cell) {
-    for (let x = SHELF_BOUNDS.minX; x <= SHELF_BOUNDS.maxX; x += cell) {
-      const fx = x + (rng() - 0.5) * cell * 0.5
-      const fz = z + (rng() - 0.5) * cell * 0.5
-      const r = cell * (0.4 + rng() * 0.12)
+  for (let z = SHELF_BOUNDS.minZ; z <= SHELF_BOUNDS.maxZ; z += SHELF.cell) {
+    for (let x = SHELF_BOUNDS.minX; x <= SHELF_BOUNDS.maxX; x += SHELF.cell) {
+      const fx = x + (rng() - 0.5) * SHELF.cell * 0.5
+      const fz = z + (rng() - 0.5) * SHELF.cell * 0.5
+      const r = SHELF.cell * (0.4 + rng() * 0.12)
       const yaw = rng() * Math.PI * 2
       const phase = rng() * Math.PI * 2
-      if (ground(fx, fz) > floorY + 0.5) continue
-      if (track.some((s) => Math.hypot(s.x - fx, s.z - fz) < trackClear + r * SHELF.closedScale)) continue
+      if (ground(fx, fz) > SHELF.floorY + 0.5) continue
+      if (track.some((s) => Math.hypot(s.x - fx, s.z - fz) < SHELF.trackClear + r * SHELF.closedScale)) continue
       const crack = fromCrack(fx, fz)
       floes.push({ x: fx, z: fz, r, yaw, phase, dx: crack.dx, dz: crack.dz, fromCrack: crack.distance })
     }

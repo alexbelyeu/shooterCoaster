@@ -13,7 +13,8 @@ import { withRim } from '@/entities/enemies/enemyRim'
 import type { DarkSectionSpec } from '@/types/level'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { buildIceCaveGeometry, iceCaveSpan } from './iceCaveGeometry'
-import { THAW, thawSlots, type ThawSlot } from './iceCaveThaw'
+import * as THAW from './thaw'
+import { thawSlots, type ThawSlot } from './iceCaveThaw'
 import { patchShader } from '../../shared/patchShader'
 import { useDispose } from '../../shared/useDispose'
 
@@ -44,8 +45,7 @@ const _s = new THREE.Vector3()
 
 /** Slot `slot`'s frame in the ice: along the track, up the arch, out toward the middle. */
 function slotBasis(out: THREE.Matrix4, slot: ThawSlot): THREE.Matrix4 {
-  const { side, up, facing } = slot
-  return out.set(side.x, up.x, facing.x, 0, side.y, up.y, facing.y, 0, side.z, up.z, facing.z, 0, 0, 0, 0, 1)
+  return out.makeBasis(slot.side, slot.up, slot.facing)
 }
 
 /** A rider this far past a slot's `breakS` in one frame jumped there (a seek or a replay): its snowman breaks quietly. */
@@ -55,7 +55,7 @@ const _burst = new THREE.Vector3()
 /** The ice bursting off the wall's inner face where a snowman breaks out: the explosion pool's shards, snow and flash, and its crunch. */
 function burst(slot: ThawSlot) {
   const { from, facing, thickness } = slot
-  _burst.copy(facing).multiplyScalar(thickness / 2).add(from)
+  _burst.copy(from).addScaledVector(facing, thickness / 2)
   getExplosionPool()?.explode(_burst, ICE_BREAK_OUT_DEATH_STYLE)
   sfx().kill(1, ICE_BREAK_OUT_DEATH_STYLE.sound, placeSound(_burst))
 }
@@ -94,7 +94,7 @@ function Thaw({ table, slots }: { table: ArcTable; slots: readonly ThawSlot[] })
         continue
       }
       // The snowman's model centred on its slot, flattened into the ice.
-      _p.copy(slot.up).multiplyScalar(-THAW.centre).add(slot.from)
+      _p.copy(slot.from).addScaledVector(slot.up, -THAW.centre)
       frozen.setMatrixAt(i, slotBasis(_m, slot).scale(_s.set(1.3, 1.3, 1.3 * THAW.flatten)).setPosition(_p))
     }
     frozen.instanceMatrix.needsUpdate = true
