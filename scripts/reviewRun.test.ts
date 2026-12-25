@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { DESKTOP_SIZE, NIGHT_LEVELS, REVIEW_DEFAULTS, reviewFolder, reviewSize, reviewVariant, sameSettings, sheetColumns, wrapLabel } from './reviewRun.mjs'
+import { DESKTOP_SIZE, NIGHT_LEVELS, REVIEW_DEFAULTS, dailyRide, reviewFolder, reviewSize, reviewVariant, sameSettings, sheetColumns, wrapLabel } from './reviewRun.mjs'
 import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
 import { getAllLevels } from '@/levels/LevelRegistry'
+import { dailySeed } from '@/levels/daily'
 import { hasNightRide } from '@/levels/environments/nightPreset'
 
 describe('the ride review size and folder (#2288)', () => {
@@ -41,6 +42,22 @@ describe('the ride review size and folder (#2288)', () => {
     expect(sameSettings({ ...report, playerHits: 1.5 }, settings)).toBe(false)
     expect(sameSettings({ ...report, build: { entry: '/assets/c.js', preloads: [] } }, settings)).toBe(false)
     expect(sameSettings({ level: 'level1' }, settings)).toBe(false)
+  })
+})
+
+describe('the ride of a day (#2618)', () => {
+  it("is the day's world, seed and house rule, from the game's own modules", async () => {
+    const rides = await Promise.all(['2027-01-01', '2027-01-04', '2027-01-10'].map(dailyRide))
+    expect(rides.map((r) => [r.level, r.rule?.id])).toEqual([['level1', 'night'], ['level4', 'rapid'], ['level10', 'spread']])
+    for (const r of rides) expect(r.seed).toBe(dailySeed(r.dateKey))
+  })
+
+  it('has no rule before the rules start', async () => {
+    expect(await dailyRide('2026-12-31')).toMatchObject({ dateKey: '2026-12-31', rule: null })
+  })
+
+  it('wants a real UTC day', async () => {
+    for (const day of ['true', '2027-1-4', '2027-02-30', '']) await expect(dailyRide(day)).rejects.toThrow('YYYY-MM-DD')
   })
 })
 
