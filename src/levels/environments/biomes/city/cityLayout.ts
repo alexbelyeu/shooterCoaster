@@ -258,40 +258,32 @@ interface Point {
   z: number
 }
 
-const cellOf = (c: number) => Math.floor(c / STREET_GRID.pitch)
-const cellKey = (cx: number, cz: number) => (cx + 2048) * 4096 + cz + 2048
-
-const towerCells = new WeakMap<readonly Tower[], Map<number, Tower[]>>()
-
-/** The towers by the street-grid cells their footprints touch, built once per city. */
-function cellsOf(towers: readonly Tower[]): Map<number, Tower[]> {
-  let cells = towerCells.get(towers)
-  if (cells) return cells
-  towerCells.set(towers, (cells = new Map()))
-  for (const t of towers) {
-    for (let cx = cellOf(t.x - t.w / 2); cx <= cellOf(t.x + t.w / 2); cx++) {
-      for (let cz = cellOf(t.z - t.d / 2); cz <= cellOf(t.z + t.d / 2); cz++) {
-        const key = cellKey(cx, cz)
-        const cell = cells.get(key)
-        if (cell) cell.push(t)
-        else cells.set(key, [t])
-      }
-    }
+/** Whether `test` holds for a street-grid cell, by its key, of those the box between two corners touches. */
+function someCell(x0: number, z0: number, x1: number, z1: number, test: (key: number) => boolean): boolean {
+  const cell = (c: number) => Math.floor(c / STREET_GRID.pitch)
+  for (let cx = cell(Math.min(x0, x1)); cx <= cell(Math.max(x0, x1)); cx++) {
+    for (let cz = cell(Math.min(z0, z1)); cz <= cell(Math.max(z0, z1)); cz++) if (test(cx * 4096 + cz)) return true
   }
-  return cells
+  return false
 }
+
+/** Each city's towers by the cells their footprints touch, built once. */
+const towerCells = new WeakMap<readonly Tower[], Map<number, Tower[]>>()
 
 /** Whether `test` holds for a tower in the cells of the box between two corners: a city has over a thousand, a sight line passes a few dozen (#2596). */
 function someTowerIn(towers: readonly Tower[], x0: number, z0: number, x1: number, z1: number, test: (t: Tower) => boolean): boolean {
-  const cells = cellsOf(towers)
-  const lastX = cellOf(Math.max(x0, x1))
-  const lastZ = cellOf(Math.max(z0, z1))
-  for (let cx = cellOf(Math.min(x0, x1)); cx <= lastX; cx++) {
-    for (let cz = cellOf(Math.min(z0, z1)); cz <= lastZ; cz++) {
-      if (cells.get(cellKey(cx, cz))?.some(test)) return true
+  let cells = towerCells.get(towers)
+  if (!cells) {
+    const built = (cells = new Map<number, Tower[]>())
+    towerCells.set(towers, built)
+    for (const t of towers) {
+      someCell(t.x - t.w / 2, t.z - t.d / 2, t.x + t.w / 2, t.z + t.d / 2, (key) => {
+        built.set(key, [...(built.get(key) ?? []), t])
+        return false
+      })
     }
   }
-  return false
+  return someCell(x0, z0, x1, z1, (key) => cells.get(key)?.some(test) ?? false)
 }
 
 function clearOf(towers: readonly Tower[], p: Point, ground: number, c: Clearance): boolean {
