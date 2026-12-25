@@ -42,14 +42,10 @@ export const FIRE_FLICKER = { value: 1 }
 /** The strip lights' level, 1 = the house lights on; after hours (a Night Ride, `GymFeatures`) only the work lights' share is left. */
 export const HOUSE_LIGHTS = { value: 1 }
 
-/**
- * A long chain turns the hall into a finals night (#2687): the strip lights go down to blue, fittings (`GymFeatures`)
- * and pools alike, and the cave's blacklight comes up; the blue route lights, a quarter of the hall higher with each
- * milestone, and by 50 every other hold has faded to grey, so the walls behind the enemies are calmer than with no chain.
- */
+/** A long chain makes the hall a finals night (#2687): blue light, one blue route lit higher with each milestone, and every other hold faded to grey by 50, so enemies stand out more than with no chain. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 0.25, 0.5, 0.75, 1] }
 
-/** The strip lights' tint: one blue all over the hall, no enemy's colour, so what is behind the enemies stays even. */
+/** The strip lights' blue is as bright as the lamps it replaces: a darker one hid the dark dust bunnies. */
 export const partyGlsl = /* glsl */ `
 uniform float uParty;
 vec3 party(vec3 light) {
@@ -238,7 +234,7 @@ const holdFragment = /* glsl */ `
   ${orientation}
   float caked = smoothstep(0.0, 0.7, upness);
   if (caked > 0.0) caked *= smoothstep(0.3, 0.7, vnoise(vGrimePos.xy * 9.0 + vGrimePos.zz * 5.0));
-  // The blue holds are the chain's route: theirs is the one hold colour with no red in it and full blue
+  // The chain's route: only the blue of HOLD_COLORS passes
   float route = step(diffuseColor.r, 0.1) * step(0.9, diffuseColor.b);
   float faded = min(2.0 * uParty, 1.0) * (1.0 - route);
   vec3 plastic = mix(diffuseColor.rgb, vec3(0.12), faded);
