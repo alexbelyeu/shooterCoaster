@@ -28,6 +28,7 @@ const _muzzle = new THREE.Vector3()
 const _drawn = new THREE.Vector3()
 const _toBullet = new THREE.Vector3()
 const _landed = new THREE.Vector3()
+const noLevel: HeightFunction = () => -Infinity
 
 /** How near the line the bullet was aimed along, without the gust's drift, passes `centre` this frame (#1398). */
 function straightMiss(bullet: Bullet, centre: THREE.Vector3): number {
@@ -178,7 +179,7 @@ export default function BulletPool({
     let drawn = 0
     let live = 0
     const over = miss.over
-    const level = over ? over.y : -Infinity
+    const level = over ? over.y : noLevel
     const targets = getCollisionTargets()
 
     for (let i = 0; i < POOL_SIZE; i++) {
@@ -208,9 +209,9 @@ export default function BulletPool({
       liveBulletBuffer.current[live++] = bullet
 
       // A miss ends where it lands, to the eye: it flies on undrawn, so whatever it would have hit it still hits.
-      if (!bullet.landed && bullet.hitCount === 0 && bullet.travelledPrev < MISS_REACH && meetsGround(bullet.prev, bullet.position, groundFn, level, _landed) && !targetAhead(bullet.prev, bullet.direction, targets, bullet.hitScale)) {
+      if (!bullet.landed && bullet.hitCount === 0 && bullet.travelledPrev < MISS_REACH && meetsGround(bullet.prev, bullet.position, groundFn, level, _landed) && !miss.open?.(_landed.x, _landed.z) && !targetAhead(bullet.prev, bullet.direction, targets, bullet.hitScale, bullet.weapon)) {
         bullet.landed = true
-        getExplosionPool()?.puff(_landed, over && groundFn(_landed.x, _landed.z) <= level ? over.puff : miss.puff, missScale(_landed.distanceTo(camera.position)))
+        getExplosionPool()?.puff(_landed, over && groundFn(_landed.x, _landed.z) <= level(_landed.x, _landed.z) ? over.puff : miss.puff, missScale(_landed.distanceTo(camera.position)))
         sfx().miss(placeSound(_landed))
       }
       if (bullet.landed) continue

@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import SmokeColumn from './SmokeColumn'
 import { createTerrainMaterial } from './shared/terrainMesh'
 import { CONE_HOLE, VOLCANO, buildLavaStreaks, buildVolcanoRock } from './volcanoGeometry'
-import { magmaGlsl } from './biomes/volcanic/magmaGlsl'
+import { chainLight, magmaGlsl } from './biomes/volcanic/magmaGlsl'
 import { WAKE } from './biomes/volcanic/wake'
 import { sceneSeconds } from '@/testing/e2eState'
 
@@ -40,7 +40,7 @@ function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number
   material.side = THREE.DoubleSide
   material.onBeforeCompile = (shader, renderer) => {
     glow(shader, renderer)
-    Object.assign(shader.uniforms, flood, { uWake: WAKE, uHoles: { value: centres }, uFloodColor: { value: FLOOD.color } })
+    Object.assign(shader.uniforms, flood, { uWake: WAKE, uFire: chainLight.lit, uHoles: { value: centres }, uFloodColor: { value: FLOOD.color } })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHoleWorld;')
       .replace('#include <worldpos_vertex>', /* glsl */ `#include <worldpos_vertex>
@@ -58,7 +58,8 @@ vHoleWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`)
         `#include <emissivemap_fragment>
 vec3 c=fromSite(vHoleWorld);vec2 m=wake(c),p=vec2(atan(c.x,c.z)*8.,c.y/110.);p=plates(p,length(fwidth(p)));
 totalEmissiveRadiance+=MAGMA*((gl_FrontFacing?.4*p.x+3.*m.x+m.y*dot(p,vec2(1.,.18)):.5*p.x+.65*p.y*exp(-c.y/400.))+2.*(1.-smoothstep(0.,9.,lip)));
-if(!gl_FrontFacing){vec3 r=vHoleWorld-uFloodAt;float b=fract(r.y/130.+.12*(sin(r.x*.013+r.z*.004)+.7*sin(r.z*.031-r.x*.017)));totalEmissiveRadiance+=uFloodColor*uFlood*(.2+.8*max(dot(normal,normalize((viewMatrix*vec4(uFloodAt,1.)).xyz+vViewPosition)),0.))*mix(1.,.08,smoothstep(0.,600.,r.y))*(1.-.7*smoothstep(0.,${FLOOD.reach}.,length(r)))*mix(.3,.75+.25*b,smoothstep(.35,.5,b));}`,
+if(!gl_FrontFacing){vec3 r=vHoleWorld-uFloodAt;float b=fract(r.y/130.+.12*(sin(r.x*.013+r.z*.004)+.7*sin(r.z*.031-r.x*.017)));totalEmissiveRadiance+=uFloodColor*uFlood*(.2+.8*max(dot(normal,normalize((viewMatrix*vec4(uFloodAt,1.)).xyz+vViewPosition)),0.))*mix(1.,.08,smoothstep(0.,600.,r.y))*(1.-.7*smoothstep(0.,${FLOOD.reach}.,length(r)))*mix(.3,.75+.25*b,smoothstep(.35,.5,b));}
+totalEmissiveRadiance=sulphur(totalEmissiveRadiance,p.x,vHoleWorld);`,
       )
   }
   material.customProgramCacheKey = () => 'terrain-glow-holes'

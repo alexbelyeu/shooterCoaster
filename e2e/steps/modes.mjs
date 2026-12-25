@@ -353,7 +353,7 @@ export async function passGunCheck(newPage) {
 export async function calledRuleCheck(newPage, levels) {
   const problems = []
   const savedScores = Object.fromEntries(levels.map((l, i) => [l.id, { level: l.id, score: 9000, maxScore: 1, stars: 1 + (i % 3), timestamp: 0 }]))
-  const { page, ctx, errors } = await newPage('e2e=1&quality=low&countdown=1')
+  const { page, ctx, errors } = await newPage('e2e=1&quality=low&countdown=1&seed=1337')
   const shot = (name) => page.screenshot({ path: path.join(OUT, `rule-${name}.png`), timeout: SHOT_TIMEOUT })
   const wall = async (state) => {
     await page.evaluate((s) => localStorage.setItem('shootercoaster-scores', JSON.stringify({ state: s, version: 0 })), state)
@@ -464,10 +464,43 @@ export async function calledRuleCheck(newPage, levels) {
   await shot('chain-results-phone')
   const lasted = await page.locator('.results-next').textContent()
   if (!/You lasted \d+ seconds/.test(lasted ?? '')) problems.push(`the One Chain results say "${lasted}", not how long it lasted`)
+  // The Mirror Ride (#2652), eight presses on: a mouse on an enemy where the flipped picture shows it hits it.
+  await page.setViewportSize({ width: 960, height: 540 })
+  await page.locator('.results-actions button', { hasText: 'Levels' }).click()
+  await page.waitForSelector('.level-rule', { timeout: 30000 }).catch(() => {})
+  for (let i = 0; i < 8; i++) await page.locator('.level-slot:has([data-level="level1"]) .level-rule').click()
+  if ((await picked()) !== 'mirror') problems.push(`eight presses called ${await picked()}, expected mirror`)
+  await card.click()
+  await phaseIs('playing')
+  const mirrored = await mirrorTellingShot(page, 3, (x, y) => page.mouse.click(x, y))
+  await shot('mirror-ride')
+  if (!mirrored.hits) problems.push(`Mirror Ride: a click on an enemy hit nothing (${JSON.stringify(mirrored)})`)
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
   await ctx.close()
   if (errors.length) problems.push(`${errors.length} error(s)`)
   return { id: 'calledRule', ok: problems.length === 0, problems, errors, calledRule: { run: run?.rule?.id ?? null, switches: open } }
+}
+
+/**
+ * Freezes the ride at level second `at` and `press`es, where the picture shows it, on the near enemy whose place in the picture turned
+ * left for right is furthest from any other: the bullets that landed. The caller pins the seed; the ride runs on level time, so every
+ * run freezes the same picture.
+ */
+export async function mirrorTellingShot(page, at, press) {
+  await page.evaluate((t) => Object.assign(window.__SC_TEST__, { rideRate: 1, timerStepMax: 0.05, stopAtLevelTime: t }), at)
+  await page.waitForFunction((t) => window.__SC_TEST__.sight().levelTime >= t, at, { timeout: 90000, polling: 100 }).catch(() => {})
+  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
+  await waitFrames(page, 3, { maxMs: 8000 })
+  const hits = () => page.evaluate(() => window.__SC_TEST__.combat.hits)
+  const before = await hits()
+  const point = await page.evaluate(() => {
+    const all = window.__SC_TEST__.enemyScreenPoints(50)
+    const room = (p) => Math.min(...all.map((q) => Math.hypot(innerWidth - p.x - q.x, p.y - q.y)))
+    return all.slice(0, 10).sort((a, b) => room(b) - room(a))[0] ?? null
+  })
+  if (point) await press(point.x, point.y)
+  await page.waitForFunction((n) => window.__SC_TEST__.combat.hits > n, before, { timeout: 15000, polling: 100 }).catch(() => {})
+  return { point, hits: (await hits()) - before }
 }
 
 /** Click the level select's Daily card (#184) and return the run it started and its spawnDigest(). */

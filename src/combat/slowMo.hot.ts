@@ -1,5 +1,5 @@
 /** The one writer of the store's `timeScale` and `frenzy` stage; ticked by `GameTimer` on playing frames, so a pause holds it. */
-import { useGameStore } from '@/store/useGameStore'
+import { runPace, useGameStore } from '@/store/useGameStore'
 import { FRENZY, frenzyStage, slowMoScale } from './comboTiers'
 import { isFeedbackHeld } from './hitFeedback'
 
@@ -9,9 +9,11 @@ let lastKillT = Infinity
 let override: number | null = null
 
 function apply(): void {
-  const timeScale = slowMoScale(override, frenzyT, lastKillT)
-  const frenzy = frenzyStage(frenzyT)
   const store = useGameStore.getState()
+  // Full Steam (#2652) speeds up the ride alone: a slow-mo is as deep a dip from its pace, and a debug override is exact.
+  const pace = override === null && store.phase === 'playing' ? runPace(store.runMode) : 1
+  const timeScale = pace * slowMoScale(override, frenzyT, lastKillT)
+  const frenzy = frenzyStage(frenzyT)
   if (store.timeScale !== timeScale || store.frenzy !== frenzy) store.setSlowMo(timeScale, frenzy)
 }
 

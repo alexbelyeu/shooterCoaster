@@ -11,6 +11,7 @@ import { eventBus } from '@/core/EventBus'
 import { gameClockStep } from '@/core/gameClock'
 import { LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/volcanic'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
+import { mirrorX } from '@/combat/mirror'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { airburstBonus } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
@@ -173,7 +174,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       const { camera, size } = getThree()
       _ndc.copy(at).project(camera)
       eventBus.emit('score-popup:screen', {
-        screenX: ((_ndc.x + 1) / 2) * size.width,
+        screenX: ((mirrorX() * _ndc.x + 1) / 2) * size.width,
         screenY: ((1 - _ndc.y) / 2) * size.height,
         multiplier,
         score: Math.round(bonus * multiplier),

@@ -4,8 +4,10 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 
 export interface WorldMiss {
   puff: DeathStyle
-  /** Water or cloud lying at height `y` wherever the ground is no higher, and its own puff. */
-  over?: { y: number; puff: DeathStyle }
+  /** Water, lava or cloud lying over the ground: its height now (-Infinity where there is none), and its own puff. */
+  over?: { y: HeightFunction; puff: DeathStyle }
+  /** Where a shot goes on through both, into open air: the hole in level 9's clouds. */
+  open?: (x: number, z: number) => boolean
   /** What a shot meets where that isn't the terrain as drawn: the gym's mats and its walls. */
   ground?: HeightFunction
 }

@@ -6,6 +6,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
+import { mirrorX } from './mirror'
 import { getPointerState, subscribePointer } from '@/input/pointerInput'
 import { SHOWSTOPPER_PULL_EVENT } from '@/input/showstopperTrigger'
 import { recordShot } from './hitFeedback'
@@ -123,10 +124,10 @@ export function useShooting() {
     const strength = useSettingsStore.getState().aimAssist
     const radius = assistRadiusPx(p.kind, strength)
     const scale = hitScaleFor(p.kind, strength)
-    if (radius > 0 && findAssistTargetNDC(p.x, p.y, camera, sizeRef.current, radius, _assistNDC, _assisted)) {
+    if (radius > 0 && findAssistTargetNDC(sceneX(p.x, sizeRef.current), p.y, camera, sizeRef.current, radius, _assistNDC, _assisted)) {
       fireAtNDC(_assistNDC.x, _assistNDC.y, camera, scale, auto, _assisted.windReadable)
     } else {
-      fireAtNDC(aimNDC.current.x, aimNDC.current.y, camera, scale, auto)
+      fireAtNDC(mirrorX() * aimNDC.current.x, aimNDC.current.y, camera, scale, auto)
     }
   }, [camera])
 
@@ -147,7 +148,7 @@ export function useShooting() {
   }, [fireShot])
 
   useEffect(() => {
-    const onPull = () => fireShowstopper(aimNDC.current.x, aimNDC.current.y, camera)
+    const onPull = () => fireShowstopper(mirrorX() * aimNDC.current.x, aimNDC.current.y, camera)
     eventBus.on(SHOWSTOPPER_PULL_EVENT, onPull)
     return () => eventBus.off(SHOWSTOPPER_PULL_EVENT, onPull)
   }, [camera])
@@ -164,6 +165,9 @@ export function useShooting() {
     return () => clearTimeout(timer)
   }, [fireShot])
 }
+
+/** A pointer's client x as the scene has it: across the canvas on a Mirror Ride. */
+const sceneX = (clientX: number, { left, width }: { left: number; width: number }) => (mirrorX() < 0 ? 2 * left + width - clientX : clientX)
 
 function toNDC(
   clientX: number,

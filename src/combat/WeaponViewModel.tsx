@@ -12,6 +12,7 @@ import { feedbackSeconds } from '@/testing/e2eState'
 import MuzzleFlash, { type MuzzleAnchor } from './MuzzleFlash'
 import { isFeedbackHeld, lastShot, muzzleTip } from './hitFeedback'
 import { driftAt } from './crosswind'
+import { mirrorX } from './mirror'
 import {
   FLASH_SIZE, TIP, TRACER_WIDTH, buildTracerGeometry, buildWeaponGeometry, createTracerMaterial,
   createWeaponMaterial,
@@ -58,6 +59,8 @@ function aimPoint(cam: THREE.PerspectiveCamera, x: number, y: number, dist: numb
 }
 
 export default function WeaponViewModel() {
+  /** The camera's child the gun hangs from: turned left for right on a Mirror Ride, so the flipped frame shows the gun as ever. */
+  const handRef = useRef<THREE.Group>(null)
   const gunRef = useRef<THREE.Mesh>(null)
   const tracerRef = useRef<THREE.Mesh>(null)
 
@@ -101,9 +104,9 @@ export default function WeaponViewModel() {
       s.recoilScale = WEAPON_RECOIL_SCALE[weapon.id] ?? WORLD_GUN_RECOIL
       s.aimHoldMs = SHOT_AIM_HOLD_MS
       s.tracerPending = true
-      s.tracerX = lastShot.x
+      s.tracerX = mirrorX() * lastShot.x
       s.tracerY = lastShot.y
-      s.tracerWind = lastShot.wind
+      s.tracerWind = mirrorX() * lastShot.wind
       s.tracerWidth = weapon.tracerWidth
       tracerMaterial.uniforms.uColor.value.setRGB(...weapon.tracerColor)
     }
@@ -113,10 +116,11 @@ export default function WeaponViewModel() {
 
   // Priority -1: runs before MuzzleFlash (0) so the flash uses this frame's tip.
   useFrame((frame, delta) => {
+    const hand = handRef.current
     const gun = gunRef.current
     const tracer = tracerRef.current
-    const cam = gun?.parent as THREE.PerspectiveCamera | null
-    if (!gun || !tracer || !cam?.isPerspectiveCamera) return
+    const cam = hand?.parent as THREE.PerspectiveCamera | null
+    if (!hand || !gun || !tracer || !cam?.isPerspectiveCamera) return
 
     const { phase, timeScale } = useGameStore.getState()
     // Hidden while the intro's tour has the camera off the seat (#328).
@@ -132,6 +136,8 @@ export default function WeaponViewModel() {
     const dt = held || phase === 'paused' ? 0 : feedbackSeconds(delta) * (timeScale ?? 1)
     const s = state.current
 
+    const mirror = mirrorX()
+    hand.scale.x = mirror
     const { width, height } = frame.size
     if (width <= 0 || height <= 0) return // a 0 px side would make the aim NaN for good
     const layout = weaponLayout(width, height, _layout)
@@ -145,7 +151,7 @@ export default function WeaponViewModel() {
     let axPx: number
     let ayPx: number
     if (held || s.aimHoldMs > 0) {
-      axPx = ((lastShot.x + 1) / 2) * width
+      axPx = ((mirror * lastShot.x + 1) / 2) * width
       ayPx = ((1 - lastShot.y) / 2) * height
     } else {
       const p = getPointerState()
@@ -189,7 +195,7 @@ export default function WeaponViewModel() {
 
     anchor.tip.copy(TIP).applyMatrix4(gun.matrix)
     anchor.size = FLASH_SIZE * scale
-    muzzleTip.x = anchor.tip.x
+    muzzleTip.x = mirror * anchor.tip.x
     muzzleTip.y = anchor.tip.y
     muzzleTip.z = anchor.tip.z
     muzzleTip.ready = true
@@ -231,7 +237,7 @@ export default function WeaponViewModel() {
   }, -1)
 
   return (
-    <>
+    <group ref={handRef}>
       <mesh
         ref={gunRef}
         name="weapon-viewmodel"
@@ -250,7 +256,7 @@ export default function WeaponViewModel() {
         renderOrder={CAMERA_LAYER_ORDER.tracer}
       />
       <MuzzleFlash anchor={anchor} />
-    </>
+    </group>
   )
 }
 
@@ -292,7 +298,7 @@ function reportWeapon(
   _corner.setFromMatrixPosition(gun.matrix).applyMatrix4(cam.projectionMatrix)
   w.pivotX = ((_corner.x + 1) / 2) * width
   w.pivotY = ((1 - _corner.y) / 2) * height
-  w.shotX = ((lastShot.x + 1) / 2) * width
+  w.shotX = ((mirrorX() * lastShot.x + 1) / 2) * width
   w.shotY = ((1 - lastShot.y) / 2) * height
   w.width = width
   w.height = height
