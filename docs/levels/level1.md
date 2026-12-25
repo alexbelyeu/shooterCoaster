@@ -21,7 +21,7 @@ build issues hold it with margin.
 | Seconds | What happens | What is wrong |
 |---|---|---|
 | 0–2 | Station, GO, "Pop em!": a line of 20 balloons across the midway | A fine opener |
-| 3–12 | Lift hill, rings of balloons either side, FRENZY by 6 s | Rings up the lift: the Desert's crow Vs up its lift (level 2) in another colour. The Ferris wheels and the carousel pass below as scenery. Since #2412 the top opens on a far fairground: a 120-radius wheel facing the rider and rows of tents, with a ring of balloons over them |
+| 3–12 | Lift hill, rings of balloons either side, FRENZY by 6 s | Rings up the lift: the Desert's crow Vs up its lift (level 2) in another colour. The Ferris wheels and the carousel pass below as scenery. Since #2412 the top opens on a far fairground: a 120-radius wheel facing the rider and rows of tents, with a ring of balloons over them. Since #2567 the lift itself passes the fair: up through the open middle of a turning great carousel (~8 s), the first ring of balloons hung in it, then past a drop tower as its car falls (~9.5 s). Before / after: `level1-first-climb-before-after.jpg`, `level1-first-climb-phone-before-after.jpg` |
 | 13–15 | The first drop past the big Ferris wheel | The wheel is a backdrop; nothing on the drop to shoot |
 | 15.5–17 | The tunnel under the midway | A black tube, 0 shootable for 1.4 s (the run's one gap); the dark section every level has (Desert's tomb, Ocean's glass tunnel, Antarctica's ice cave, Jungle's temple, Sky Harbour's whiteout), and the emptiest |
 | 17–26 | Camelbacks, balloon Vs, the golden target (17–20 s) | The V from here to 40 s is the same formation ten times |

@@ -4,19 +4,20 @@ import Carousel from '../../Carousel'
 import SwingRide from '../../SwingRide'
 import type { BiomeFeaturesProps } from '../../shared/types'
 import { getThemeParkLayout } from './layout'
-import { RIDES } from './parkSpec'
+import { LIFT_RIDES, RIDES } from './parkSpec'
 import EntranceArch from './EntranceArch'
 import Teacups from './Teacups'
 import RunawayWheel from './RunawayWheel'
 import { RUNAWAY_WHEEL, runawayRoll } from './runawayWheel'
+import { DropTower, GreatCarousel } from './LiftRides'
 import BlimpFlyover from './BlimpFlyover'
 import { blimpFlyover } from './blimpFlyover'
 import Fireworks from '@/effects/Fireworks'
 import type { Vec3 } from '@/utils/vec3'
 
-const RIDE = { ferrisWheel: FerrisWheel, carousel: Carousel, swingRide: SwingRide, teacups: Teacups }
+const RIDE = { ferrisWheel: FerrisWheel, carousel: Carousel, swingRide: SwingRide, teacups: Teacups, greatCarousel: GreatCarousel, dropTower: DropTower }
 
-/** Rides (the big Ferris wheel the one that runs away mid-run, #1372, snagged by the Golden Blimp's distant pass, #1463), the entrance arch, the combo-streak fireworks (launched from the Ferris wheels' stands and the arch) */
+/** Rides (the big Ferris wheel the one that runs away mid-run, #1372, snagged by the Golden Blimp's distant pass, #1463), the two the first climb passes (#2567), the entrance arch, the combo-streak fireworks (launched from the Ferris wheels' stands and the arch) */
 export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, atmosphere }: BiomeFeaturesProps) {
   const { arch, stalls } = useMemo(() => getThemeParkLayout(track, heightFn, groundFn), [track, heightFn, groundFn])
   const roll = useMemo(() => runawayRoll(track, speeds, stalls), [track, speeds, stalls])
@@ -28,7 +29,7 @@ export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, a
   }, [arch, groundFn])
   return (
     <>
-      {RIDES.filter((r) => r !== RUNAWAY_WHEEL).map((r) => {
+      {[...RIDES, ...LIFT_RIDES].filter((r) => r !== RUNAWAY_WHEEL).map((r) => {
         const Ride = RIDE[r.kind]
         return (
           <group key={`${r.x},${r.z}`} position={[r.x, groundFn(r.x, r.z), r.z]} rotation-y={r.yaw ?? 0} scale={r.scale ?? 1}>

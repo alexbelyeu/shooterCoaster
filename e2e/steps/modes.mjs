@@ -1,0 +1,746 @@
+/** Modes: the ending and its house rules, the daily, Boss Rush, the Grand Tour. */
+import path from 'node:path'
+import { waitFrames, waitVisible } from '../pageChecks.mjs'
+import { OUT, SHOT_TIMEOUT } from '../smokeConfig.mjs'
+import { nextSpawnDigest, pollUntil } from './level.mjs'
+import { GHOST_AT, ghostAimingAt, ghostSeenProblems, readGhost } from './play.mjs'
+import { ONLINE_ENDPOINT, readBoard, resultsActionsProblems, revealStall, scoreCardProblems, stubOnlineBoard } from './results.mjs'
+
+/**
+ * #2486, in a context whose save has seen the ending: Back before a held level core arrives stays on the title; the reload
+ * for a failed park chunk waits for the ending to close; Enter held since the plate doesn't click the focused Levels button.
+ */
+async function endingLoadsCheck(ctx) {
+  const problems = []
+  const page = await ctx.newPage()
+  let release
+  const held = new Promise((r) => (release = r))
+  await page.route(/\/LevelScene-[^/]*\.js$/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.route(/\/world-themePark-[^/]*\.js$/, (route) => route.abort())
+  const pageCheck = page.waitForResponse((r) => new URL(r.url()).pathname === '/' && r.request().resourceType() === 'fetch', { timeout: 60000 }).catch(() => null)
+  await page.goto(page.context().pages()[0].url())
+  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+  const toWall = () => page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+
+  await toWall()
+  await page.locator('.level-select-ending').click({ timeout: 30000 })
+  await page.locator('.level-select-back').click({ timeout: 30000 })
+  const core = page.waitForResponse(/\/LevelScene-/, { timeout: 30000 })
+  release()
+  await (await core).finished()
+  await page.waitForTimeout(1000)
+  const late = await page.evaluate(() => ({ phase: window.__SC_TEST__.phase(), ending: !!document.querySelector('.ending') }))
+  if (late.phase !== 'title' || late.ending) return [`the level core arriving after Back opened the ending: ${JSON.stringify(late)}`]
+
+  await toWall()
+  await page.locator('.level-select-ending').focus({ timeout: 30000 })
+  await page.keyboard.down('Enter')
+  await page.waitForSelector('.ending[data-open="true"]', { timeout: 30000 }).catch(() => problems.push('the ending never opened without its park chunk'))
+  const focused = await page.evaluate(() => document.activeElement?.className ?? '')
+  if (!focused.includes('ending-levels')) problems.push(`the open ending's focus is on "${focused}", not Levels`)
+  await page.keyboard.down('Enter')
+  if (!(await pageCheck)) problems.push('the failed park chunk never had the page checked')
+  await page.waitForTimeout(1000)
+  if (!(await page.locator('.ending').count())) problems.push('a held Enter closed the ending, or the page reloaded over it')
+  await page.keyboard.up('Enter')
+  const reloaded = page.waitForEvent('load', { timeout: 30000 }).catch(() => problems.push('the page never reloaded once the ending closed'))
+  await page.keyboard.press('Escape')
+  await reloaded
+  return problems
+}
+
+/**
+ * The campaign's ending (#2464), reopened from the level select of a save that has seen it (`ending-<page>-<size>.png`): on a
+ * desktop to its own end, on an upright phone left by a tap, a key and, on the reduced-motion still page, a tap.
+ */
+export async function endingCheck(newPage, levels) {
+  const problems = []
+  const savedScores = Object.fromEntries(levels.map((l, i) => [l.id, { level: l.id, score: 9000 + i * 750, maxScore: 1, stars: 1 + (i % 3), timestamp: 0 }]))
+  const stars = Object.values(savedScores).reduce((sum, s) => sum + s.stars, 0)
+  const { page, ctx, errors } = await newPage('e2e=1&quality=low')
+  // The pages turn on their own clock and a slow runner's screenshot can outlast one: each is noted in the page as it comes up.
+  const open = async () => {
+    await page.evaluate(() => {
+      const seen = (window.__endingSeen = {})
+      const note = () => {
+        const at = document.querySelector('.ending[data-open="true"]')?.dataset.page
+        if (!at) return
+        // A page counts as seen when it opens; its total is kept once it is on the page, so a note taken a frame early never stands for it.
+        seen[at] ??= ''
+        seen[at] ||= document.querySelector('.ending-total')?.textContent ?? ''
+      }
+      window.__endingWatch?.disconnect()
+      window.__endingWatch = new MutationObserver(note)
+      window.__endingWatch.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-page', 'data-open'] })
+    })
+    await page.locator('.level-select-ending').click({ timeout: 30000 }).catch((e) => problems.push(`the ending's plate: ${e.message}`))
+    await page.waitForFunction(() => Object.keys(window.__endingSeen).length > 0, null, { timeout: 30000 }).catch(() => problems.push('the ending never opened'))
+  }
+  const shot = async (at, size, settleMs) => {
+    await page.waitForFunction((p) => p in window.__endingSeen, at, { timeout: 30000 }).catch(() => problems.push(`${size}: no ${at} page`))
+    await page.waitForTimeout(settleMs)
+    await page.screenshot({ path: path.join(OUT, `ending-${at}-${size}.png`), timeout: SHOT_TIMEOUT })
+  }
+  const total = async (at) => {
+    const text = await page.evaluate((p) => window.__endingSeen[p] ?? '', at)
+    if (!text.startsWith(`${stars} of ${levels.length * 3} stars`)) problems.push(`the ${at} page counts "${text}", the save has ${stars} stars`)
+    return text
+  }
+  const closed = async (how) => {
+    await page.waitForSelector('.level-select', { timeout: 30000 }).catch(() => problems.push(`${how} did not end on the level select`))
+    const phase = await page.evaluate(() => window.__SC_TEST__.phase())
+    if (phase !== 'levelSelect') problems.push(`${how} went on to ${phase}`)
+  }
+
+  await page.evaluate((state) => localStorage.setItem('shootercoaster-scores', JSON.stringify({ state, version: 0 })), { savedScores, endingSeen: true })
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+  await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+  await open()
+  await shot('goodnight', 'desktop', 1200)
+  await shot('worlds', 'desktop', 3500)
+  await shot('left', 'desktop', 1200)
+  const figures = await total('left')
+  await closed('the last page')
+  const wall = await page.evaluate(() => {
+    const bottom = () => Math.max(...[...document.querySelectorAll('.level-card')].map((c) => c.getBoundingClientRect().bottom))
+    const plate = document.querySelector('.level-select-ending')
+    const withPlate = bottom()
+    plate.style.display = 'none'
+    const without = bottom()
+    plate.style.display = ''
+    return { withPlate, without }
+  })
+  if (Math.abs(wall.withPlate - wall.without) > 1) problems.push(`the ending's plate moves the 1280x720 wall: ${JSON.stringify(wall)}`)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await open()
+  await shot('goodnight', 'phone', 1200)
+  await page.mouse.click(195, 300)
+  await closed('a tap')
+  await open()
+  await page.keyboard.press('Escape')
+  await closed('Escape')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open()
+  await shot('still', 'phone', 1200)
+  await total('still')
+  await page.mouse.click(195, 300)
+  await closed('a tap on the still page')
+
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  problems.push(...(await endingLoadsCheck(ctx)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'ending', ok: problems.length === 0, problems, errors, ending: { figures, wall } }
+}
+
+/**
+ * A shared link's dare (#2559, `dare-*.png` at 960x540, 390x844 and 844x390) on a world the visitor hasn't opened: the title says it, PLAY
+ * rides it with the sender's seed, the HUD and results answer it, Replay keeps it, Levels drops it and the save stays as it was.
+ * Then the way past it, and a broken link's ordinary title.
+ */
+export async function dareCheck(newPage, levels) {
+  const problems = []
+  const { id, name } = levels[4]
+  const { page, ctx, errors } = await newPage(`e2e=1&quality=low&dare=${id}.9000.4242`)
+  const both = async (shot) => {
+    for (const [size, width, height] of [['phone', 390, 844], ['landscape', 844, 390], ['desktop', 960, 540]]) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(300)
+      const spill = await page.evaluate(() => [...document.querySelectorAll('.title-screen > *, .results-dare, .results-panel, .hud-best')].filter((e) => {
+        const r = e.getBoundingClientRect()
+        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
+      }).map((e) => e.className))
+      if (spill.length) problems.push(`${shot} at ${width}x${height}: ${spill.join(', ')} off the screen`)
+      await page.screenshot({ path: path.join(OUT, `dare-${shot}-${size}.png`), timeout: SHOT_TIMEOUT })
+    }
+  }
+  const says = async (sel, want) => {
+    const text = await page.locator(sel).first().textContent({ timeout: 30000 }).catch(() => null)
+    if (!text?.includes(want)) problems.push(`${sel} says ${JSON.stringify(text)}, expected "${want}"`)
+  }
+  const kept = () =>
+    page.evaluate(() => {
+      const { savedScores, savedMedals, leaderboards, lastLevel } = JSON.parse(localStorage.getItem('shootercoaster-scores')).state
+      return JSON.stringify({ savedScores, savedMedals, leaderboards, lastLevel })
+    })
+  const ride = async (what) => {
+    await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 90000, polling: 100 }).catch(() => problems.push(`${what}: never playing`))
+    const run = await page.evaluate(() => ({ ...window.__SC_TEST__.stats(), mode: window.__SC_TEST__.daily().runMode }))
+    if (run.currentLevel !== id || run.runSeed !== 4242 || run.mode.beat !== 9000 || !run.mode.guest) problems.push(`${what} rode ${run.currentLevel} seed ${run.runSeed} ${JSON.stringify(run.mode)}`)
+  }
+  const finish = async (score) => {
+    await page.evaluate((s) => {
+      window.__SC_TEST__.setScore(s)
+      window.__SC_TEST__.endLevel()
+    }, score)
+    await page.waitForFunction(() => document.querySelector('.results-screen')?.dataset.sequence === 'done', null, { timeout: 60000, polling: 250 }).catch(() => problems.push('the results never settled'))
+  }
+
+  await page.waitForSelector('.title-skip-dare', { timeout: 30000 }).catch(() => problems.push('the title offers no way past the dare'))
+  await page.waitForTimeout(2500)
+  await says('.title-tagline', `Beat 9,000 on ${name}.`)
+  await both('title')
+  await page.keyboard.press('Enter')
+  await ride('Enter on the title')
+  await says('.hud-best', '9,000 to beat')
+  await both('hud')
+  await finish(8680)
+  await says('.results-dare', '9,000 still stands. You were 320 short.')
+  await both('results')
+  await page.locator('.results-actions button', { hasText: 'Replay' }).click()
+  await ride('Replay')
+  await finish(9100)
+  await says('.results-dare', 'You beat 9,000 by 100.')
+  const save = await kept()
+  if (save !== '{"savedScores":{},"savedMedals":{},"leaderboards":{},"lastLevel":null}') problems.push(`a guest ride saved ${save}`)
+  await page.locator('.results-actions button', { hasText: 'Levels' }).click()
+  await page.waitForSelector('.level-card', { timeout: 30000 }).catch(() => problems.push('Levels never opened the level select'))
+  if (!(await page.locator(`.level-card[data-level="${id}"]`).isDisabled())) problems.push(`the dare opened ${id}`)
+  await page.evaluate(() => window.__SC_TEST__.setPhase('title'))
+  await page.waitForSelector('.title-screen', { timeout: 30000 })
+  if (await page.locator('.title-skip-dare').count()) problems.push('the title still offers the dare after the level select')
+
+  await page.reload({ waitUntil: 'load' })
+  await page.locator('.title-skip-dare').click({ timeout: 30000 }).catch((e) => problems.push(`Skip the Dare: ${e.message}`))
+  await page.waitForFunction(() => window.__SC_TEST__?.phase() === 'playing', null, { timeout: 90000, polling: 100 }).catch(() => problems.push('Skip the Dare started nothing'))
+  const own = await page.evaluate(() => ({ level: window.__SC_TEST__.stats().currentLevel, mode: window.__SC_TEST__.daily().runMode }))
+  if (own.level !== levels[0].id || 'beat' in own.mode) problems.push(`Skip the Dare rode ${JSON.stringify(own)}`)
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+
+  const broken = await newPage(`e2e=1&quality=low&dare=${encodeURIComponent(`${id}.999999.1<img src=x>`)}`)
+  await broken.page.waitForSelector('.title-play', { timeout: 30000 })
+  if (await broken.page.locator('.title-skip-dare').count()) problems.push('a broken link offers a dare')
+  errors.push(...broken.errors, ...(await broken.page.evaluate(() => window.__SC_TEST__.errors)))
+  await broken.ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'dare', ok: problems.length === 0, problems, errors, dare: `${id} rode as a guest, beaten on the replay` }
+}
+
+/**
+ * A house rule called on a finished ride (#2516, `rule-*.png`): no switch before the ending, then by gamepad from the board to a ride
+ * under the rule, whose results leave the campaign's save, boards and ghosts as they were; Replay keeps it, Levels drops it.
+ */
+export async function calledRuleCheck(newPage, levels) {
+  const problems = []
+  const savedScores = Object.fromEntries(levels.map((l, i) => [l.id, { level: l.id, score: 9000, maxScore: 1, stars: 1 + (i % 3), timestamp: 0 }]))
+  const { page, ctx, errors } = await newPage('e2e=1&quality=low&countdown=1')
+  const shot = (name) => page.screenshot({ path: path.join(OUT, `rule-${name}.png`), timeout: SHOT_TIMEOUT })
+  const wall = async (state) => {
+    await page.evaluate((s) => localStorage.setItem('shootercoaster-scores', JSON.stringify({ state: s, version: 0 })), state)
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+    await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+    await page.waitForSelector('.level-card', { timeout: 30000 })
+    return page.locator('.level-rule').count()
+  }
+  const kept = () =>
+    page.evaluate(() => {
+      const { savedRuleScores, lastLevel, ...rest } = JSON.parse(localStorage.getItem('shootercoaster-scores')).state
+      return JSON.stringify([rest, Object.keys(localStorage).filter((k) => k.startsWith('shootercoaster-ghost'))])
+    })
+  const tap = async (button) => {
+    await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, touched: true, value: 1 }), button)
+    await waitFrames(page, 3, { maxMs: 20000 })
+    await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, touched: false, value: 0 }), button)
+    await waitFrames(page, 3, { maxMs: 20000 })
+  }
+  const PAD = { a: 0, up: 12, down: 13 }
+  const phaseIs = (phase) => page.waitForFunction((p) => window.__SC_TEST__.phase() === p, phase, { timeout: 90000, polling: 100 }).catch(() => problems.push(`called rule: never reached ${phase}`))
+  const mode = () => page.evaluate(() => window.__SC_TEST__.daily().runMode)
+
+  await page.setViewportSize({ width: 960, height: 540 })
+  const before = await wall({ savedScores, endingSeen: false })
+  if (before !== 0) problems.push(`${before} house rule switches before the ending, expected none`)
+  const open = await wall({ savedScores, endingSeen: true })
+  const finished = Object.keys(savedScores).length
+  if (open !== finished) problems.push(`${open} house rule switches after the ending, expected ${finished}`)
+
+  await page.evaluate(() => {
+    const off = () => ({ pressed: false, touched: false, value: 0 })
+    window.__pad = { id: 'stub', index: 0, connected: true, mapping: 'standard', timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, off) }
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [window.__pad] })
+    window.dispatchEvent(new Event('gamepadconnected'))
+  })
+  const card = page.locator('.level-card[data-level="level1"]')
+  await card.focus()
+  await tap(PAD.up)
+  await tap(PAD.a)
+  const called = await card.getAttribute('aria-label')
+  if (!called?.includes('House rule: a Showstopper every 25')) problems.push(`the gamepad called no rule on level1: ${called}`)
+  await shot('select-desktop')
+  await page.setViewportSize({ width: 844, height: 390 })
+  await shot('select-landscape')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('select-phone')
+  await tap(PAD.down)
+  const save = await kept()
+  await tap(PAD.a)
+  await page.waitForSelector('.house-rule', { timeout: 90000 }).catch(() => problems.push('no house rule over the start'))
+  await shot('start-phone')
+  await page.setViewportSize({ width: 960, height: 540 })
+  await shot('start-desktop')
+  const run = await mode()
+  if (run?.mode !== 'campaign' || run.rule?.id !== 'showstopper') problems.push(`the board started ${JSON.stringify(run)}, expected level1 under the showstopper rule`)
+  await phaseIs('playing')
+  await page.evaluate(() => {
+    window.__SC_TEST__.setScore(12345)
+    window.__SC_TEST__.endLevel()
+  })
+  await page.waitForFunction(() => document.querySelector('.results-screen')?.dataset.sequence === 'done', null, { timeout: 60000, polling: 250 }).catch(() => problems.push('the ruled results never settled'))
+  await page.waitForTimeout(500)
+  await shot('results-desktop')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await shot('results-phone')
+  const text = (await page.locator('.results-screen').textContent()) ?? ''
+  for (const line of ['House rule: a Showstopper every 25', 'Prizes and boards stay put', '12,345 is your best under this rule on this device'])
+    if (!text.includes(line)) problems.push(`the ruled results don't say "${line}"`)
+  if (await page.locator('.results-board').count()) problems.push('the ruled results show a board')
+  if ((await kept()) !== save) problems.push(`a ruled ride changed the campaign's save: ${await kept()}`)
+  await page.locator('.results-actions button', { hasText: 'Replay' }).click()
+  await phaseIs('playing')
+  if ((await mode())?.rule?.id !== 'showstopper') problems.push('Replay dropped the house rule')
+  await page.evaluate(() => window.__SC_TEST__.endLevel())
+  await page.waitForFunction(() => document.querySelector('.results-actions')?.dataset.shown === 'true', null, { timeout: 60000, polling: 250 }).catch(() => {})
+  await page.locator('.results-actions button', { hasText: 'Levels' }).click()
+  await page.waitForSelector('.level-rule', { timeout: 30000 }).catch(() => {})
+  if (await page.locator('.level-rule:not([data-rule="none"])').count()) problems.push('Levels kept the house rule')
+  const picked = () => page.locator('.level-slot:has([data-level="level1"]) .level-rule').getAttribute('data-rule')
+  await page.locator('.level-slot:has([data-level="level1"]) .level-rule').click()
+  if ((await picked()) !== 'showstopper') problems.push(`a click called ${await picked()}, expected showstopper`)
+  await card.focus()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  if ((await picked()) !== 'spread') problems.push(`the keyboard called ${await picked()}, expected spread`)
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'calledRule', ok: problems.length === 0, problems, errors, calledRule: { run: run?.rule?.id ?? null, switches: open } }
+}
+
+/** Click the level select's Daily card (#184) and return the run it started and its spawnDigest(). */
+async function startDailyFromCard(page, savedScores) {
+  await page.evaluate((s) => {
+    window.__SC_TEST__.setSavedScores(s)
+    window.__SC_TEST__.setPhase('levelSelect')
+  }, savedScores)
+  if (!(await waitVisible(page, '.level-card-daily'))) return { run: null, digest: null }
+  const ticket = await page.locator('.level-card-daily').textContent()
+  await page.locator('.level-card-daily').click({ timeout: 30000 })
+  await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 30000 }).catch(() => {})
+  const run = await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    return { ...s.daily(), phase: s.phase(), runSeed: s.stats().runSeed, currentLevel: s.stats().currentLevel }
+  })
+  return { run, ticket, digest: await nextSpawnDigest(page, null) }
+}
+
+/**
+ * Kill up to three of the nearest enemies, again every half second until the run has a score (at most `timeoutMs`), so a
+ * run ended next is a New best. The daily's level opens with nothing in reach on a slow runner sometimes; a 0 score is
+ * no record and sends nothing (the 2026-11-26 nightly's `record null, 0 submission(s)`, #1074). Returns the score.
+ */
+async function scoreSomething(page, timeoutMs = 20000) {
+  const until = Date.now() + timeoutMs
+  for (;;) {
+    const score = await page.evaluate(() => {
+      const s = window.__SC_TEST__
+      if (s.stats().score <= 0) s.killNearest(3)
+      return s.stats().score
+    })
+    if (score > 0 || Date.now() > until) return score
+    await page.waitForTimeout(500)
+  }
+}
+
+/**
+ * Daily Run (#184): the card starts today's level on today's seed in daily mode, two loads spawn the same,
+ * the results say Daily Run / New best with no Next Level, Replay keeps the seed, and campaign saves stay as they were.
+ */
+export async function dailyCheck(newPage) {
+  const problems = []
+  const campaign = { level1: { level: 'level1', score: 1000, maxScore: 0, stars: 3, timestamp: 0 } }
+  const first = await newPage()
+  // #1042: the run starts by fetching the day's World best ghost from the (stubbed) board, which then rides with it.
+  const online = await stubOnlineBoard(first.page, { ghost: ghostAimingAt(GHOST_AT) })
+  await first.page.evaluate((endpoint) => window.__SC_TEST__.onlineBoard(endpoint), ONLINE_ENDPOINT)
+  const a = await startDailyFromCard(first.page, campaign)
+  const { run } = a
+  if (!run) problems.push('no Daily card on the level select')
+  else {
+    if (run.phase !== 'playing') problems.push(`the Daily card left the game in "${run.phase}"`)
+    if (run.runMode?.mode !== 'daily' || run.runMode.dateKey !== run.dateKey) problems.push(`run mode ${JSON.stringify(run.runMode)}, expected daily ${run.dateKey}`)
+    if (run.runSeed !== run.seed) problems.push(`daily run seed ${run.runSeed}, expected dailySeed(${run.dateKey}) = ${run.seed}`)
+    if (run.currentLevel !== run.level) problems.push(`daily started ${run.currentLevel}, expected ${run.level}`)
+  }
+  // #2417: from 2027 the ticket and the results say the day's house rule, and the run is under it.
+  const rule = run?.runMode?.rule?.line
+  if (run && !!rule !== run.dateKey >= '2027-01-01') problems.push(`the daily of ${run.dateKey} runs under ${JSON.stringify(rule)}`)
+  if (rule && !a.ticket?.includes(rule)) problems.push(`the Daily ticket says ${JSON.stringify(a.ticket)}, not the house rule "${rule}"`)
+  if (!a.digest) problems.push('spawnDigest() never reported the daily spawns')
+  await first.page.waitForFunction(() => document.querySelector('.ghost-crosshair')?.hidden === false, null, { timeout: 8000, polling: 50 }).catch(() => {})
+  const worldGhost = await readGhost(first.page)
+  await first.page.screenshot({ path: path.join(OUT, 'daily-ghost.png'), timeout: SHOT_TIMEOUT })
+  problems.push(...ghostSeenProblems(worldGhost, "the day's World best ghost"))
+  if (online.ghostGets.length !== 1 || online.ghostGets[0] !== run?.dateKey)
+    problems.push(`daily ghost: fetched for ${JSON.stringify(online.ghostGets)}, expected once for ${run?.dateKey}`)
+
+  // Score something so the day's first result is a new best, then end the run: it goes on the (stubbed) day's World board (#854).
+  await first.page.evaluate(() => window.__SC_TEST__.setLeaderboards({}, 'DAY'))
+  const firstScore = await scoreSomething(first.page)
+  if (!(firstScore > 0)) problems.push(`the daily's first run scored nothing in 20 s (killNearest found no enemy), so its results can't be a New best`)
+  await waitFrames(first.page, 2, { maxMs: 20000 })
+  await first.page.evaluate(() => window.__SC_TEST__.endLevel())
+  const resultsShown = await first.page
+    .waitForFunction(() => document.querySelector('.results-screen')?.getAttribute('data-sequence') === 'done', null, { timeout: 60000, polling: 250 })
+    .then(() => true, () => false)
+  await first.page.waitForFunction(() => document.querySelector('.results-board')?.dataset.source === 'today', null, { timeout: 8000, polling: 50 }).catch(() => {})
+  await first.page.waitForTimeout(1000)
+  await first.page.screenshot({ path: path.join(OUT, 'daily-results.png'), timeout: SHOT_TIMEOUT })
+  const world = await readBoard(first.page)
+  await first.page.evaluate(() => window.__SC_TEST__.onlineBoard(null))
+  const results = await first.page.evaluate(() => {
+    const el = document.querySelector('.results-screen')
+    const s = window.__SC_TEST__
+    return {
+      mode: el?.dataset.mode ?? null,
+      badge: el?.querySelector('.results-badge')?.textContent ?? null,
+      message: el?.querySelector('.results-message')?.textContent ?? null,
+      record: el?.querySelector('.results-record')?.textContent ?? null,
+      buttons: [...(el?.querySelectorAll('.results-actions button') ?? [])].map((b) => b.textContent),
+      entry: !!el?.querySelector('.results-initials-ok, .results-board[data-editing]'),
+      boards: s.leaderboards().boards,
+      score: s.stats().score,
+      daily: s.daily(),
+      savedScores: JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state?.savedScores ?? null,
+    }
+  })
+  const savedDay = run ? results.daily.savedDaily[run.dateKey] : undefined
+  if (!resultsShown) problems.push(`daily results screen never finished its reveal (${await revealStall(first.page)})`)
+  if (results.mode !== 'daily' || !results.badge) problems.push(`daily results lack the Daily badge (mode ${results.mode})`)
+  if (rule && !results.message?.includes(rule)) problems.push(`daily results say "${results.message}", not the house rule "${rule}"`)
+  if (results.score > 0 && results.record !== 'New best') problems.push(`first daily result shows "${results.record}", expected New best`)
+  if (results.buttons.includes('Next Level')) problems.push('daily results offer Next Level')
+  // #317: a daily never enters the campaign leaderboard and opens no initials entry; #854: its new best goes up once
+  // under the last initials, and the board shown is the day's World board.
+  if (results.entry) problems.push('daily results open an initials entry')
+  const [sent, ...extraPosts] = online.posts
+  if (!sent || extraPosts.length || online.gets.length) problems.push(`daily World board: ${online.posts.length} submission(s) and ${online.gets.length} fetch(es), expected 1 submission`)
+  else if (sent.daily !== run?.dateKey || sent.level !== run?.level || sent.initials !== 'DAY' || sent.score !== Math.round(results.score))
+    problems.push(`daily World board: submitted ${JSON.stringify(sent)}, expected ${run?.level} DAY ${Math.round(results.score)} daily ${run?.dateKey}`)
+  else if (typeof sent.ghost !== 'string' || !/^1;\d+;[A-Za-z0-9+/]{4,}$/.test(sent.ghost)) problems.push(`daily World board: submitted no ghost with the run (${String(sent.ghost).slice(0, 40)})`)
+  if (world.source !== 'today' || world.rows !== 10 || world.rank !== '1' || world.label !== "The world's top 10 today")
+    problems.push(`daily World board not shown from the stub: ${JSON.stringify(world)}`)
+  if (Object.keys(results.boards).length) problems.push(`a daily run entered the campaign leaderboards: ${JSON.stringify(results.boards)}`)
+  if (!savedDay || savedDay.score !== Math.round(results.score)) problems.push(`today's daily best ${JSON.stringify(savedDay)}, expected score ${Math.round(results.score)}`)
+  if (results.daily.streak.count !== 1 || results.daily.streak.lastKey !== run?.dateKey) problems.push(`daily streak ${JSON.stringify(results.daily.streak)}, expected 1 day`)
+  if (JSON.stringify(results.savedScores) !== JSON.stringify(campaign)) problems.push(`a daily run changed the campaign saves: ${JSON.stringify(results.savedScores)}`)
+  // #272: the daily's share image carries the Daily badge and date (daily-card.png, daily-card-story.png).
+  if (run) problems.push(...(await scoreCardProblems(first.page, 'daily', `shootercoaster-${run.level}-${Math.round(results.score)}.png`)).problems)
+
+  // Replay replays the same seed in daily mode.
+  await first.page.locator('.results-actions button', { hasText: 'Replay' }).click({ timeout: 10000 }).catch((e) => problems.push(`click Replay: ${e.message}`))
+  await first.page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 30000 }).catch(() => {})
+  const replay = await first.page.evaluate(() => ({ runSeed: window.__SC_TEST__.stats().runSeed, mode: window.__SC_TEST__.daily().runMode.mode }))
+  if (run && (replay.runSeed !== run.seed || replay.mode !== 'daily')) problems.push(`Replay ran seed ${replay.runSeed} (${replay.mode}), expected the daily seed ${run.seed}`)
+  const errors = [...first.errors, ...(await first.page.evaluate(() => window.__SC_TEST__.errors))]
+  await first.ctx.close()
+
+  // A second load on the same date spawns the same enemies; with the board's API down its new best keeps the local record alone.
+  const second = await newPage()
+  const down = await stubOnlineBoard(second.page, { down: true })
+  await second.page.evaluate((endpoint) => window.__SC_TEST__.onlineBoard(endpoint), ONLINE_ENDPOINT)
+  const b = await startDailyFromCard(second.page, {})
+  // No ghost from a board that's down, and nothing errors.
+  const noGhost = await readGhost(second.page)
+  if (noGhost.shown || down.ghostGets.length !== 1) problems.push(`daily ghost with the board's API down: ${down.ghostGets.length} fetch(es), ring ${noGhost.shown ? 'shown' : 'hidden'}; expected 1, hidden`)
+  const secondScore = await scoreSomething(second.page)
+  if (!(secondScore > 0)) problems.push(`the daily's second load scored nothing in 20 s (killNearest found no enemy), so its results can't be a New best`)
+  await waitFrames(second.page, 2, { maxMs: 20000 })
+  await second.page.evaluate(() => window.__SC_TEST__.endLevel())
+  await second.page
+    .waitForFunction(() => document.querySelector('.results-screen')?.getAttribute('data-sequence') === 'done', null, { timeout: 60000, polling: 250 })
+    .catch(() => {})
+  await second.page.waitForTimeout(1000)
+  const offline = await second.page.evaluate(() => ({
+    board: !!document.querySelector('.results-board'),
+    record: document.querySelector('.results-record')?.textContent ?? null,
+    saved: Object.keys(window.__SC_TEST__.daily().savedDaily).length,
+  }))
+  await second.page.screenshot({ path: path.join(OUT, 'daily-results-offline.png'), timeout: SHOT_TIMEOUT })
+  errors.push(...second.errors, ...(await second.page.evaluate(() => window.__SC_TEST__.errors)))
+  await second.ctx.close()
+  if (down.posts.length !== 1 || offline.board || offline.record !== 'New best' || offline.saved !== 1)
+    problems.push(`daily with the board's API down (503): ${down.posts.length} submission(s), ${JSON.stringify(offline)}; expected 1, no board, New best, the local record saved`)
+  if (b.run?.runSeed !== run?.seed) problems.push(`second load ran seed ${b.run?.runSeed}, expected ${run?.seed}`)
+  if (b.digest !== a.digest) problems.push(`two loads of today's daily spawned differently (${a.digest} vs ${b.digest})`)
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+
+  return {
+    id: 'daily',
+    ok: problems.length === 0,
+    problems,
+    errors,
+    daily: { dateKey: run?.dateKey, level: run?.level, seed: run?.seed, digest: a.digest, digestAgain: b.digest, record: results.record, replaySeed: replay.runSeed, world, offline, worldGhost },
+  }
+}
+
+/**
+ * The run that opens the modes (#2356): with two stars on every ride but one, the Boss Rush ticket names that ride; two stars
+ * there open both modes at once (the fullest results), a line for each at desktop and phone size (`modeOpens-*.png`), and the
+ * Boss Rush's plate starts it. `bossRushCheck` has a star everywhere open the rush alone.
+ */
+export async function modeOpensCheck(newPage) {
+  const problems = []
+  const { page, errors, ctx } = await newPage()
+  const first = await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    const [first, ...rest] = s.levels()
+    s.setSavedScores(Object.fromEntries(rest.map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 2, timestamp: 0 }])))
+    s.setPhase('levelSelect')
+    return { id: first.id, name: first.name }
+  })
+  await waitVisible(page, '.level-card-rush')
+  const hint = await page.locator('.level-card-rush .level-card-locked-hint').textContent({ timeout: 10000 }).catch(() => null)
+  if (hint !== `Opens with a star on ${first.name}`) problems.push(`the locked Boss Rush ticket reads "${hint}", expected it to name ${first.name}`)
+  await page.screenshot({ path: path.join(OUT, 'modeOpens-tickets.png'), timeout: SHOT_TIMEOUT })
+  await page.locator(`.level-card[data-level="${first.id}"]`).click({ timeout: 30000 }).catch((e) => problems.push(`click ${first.id}: ${e.message}`))
+  await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 30000 }).catch(() => {})
+  await page.waitForFunction(() => window.__SC_TEST__.levelReady(), null, { timeout: 120000 }).catch(() => {})
+  await page.evaluate(() => {
+    window.__SC_TEST__.setScore(12000)
+    window.__SC_TEST__.endLevel()
+  })
+  await page
+    .waitForFunction(() => document.querySelector('.results-screen')?.dataset.sequence === 'done', null, { timeout: 60000, polling: 250 })
+    .catch(() => problems.push('the results never finished their reveal'))
+  await page.keyboard.press('Enter') // signs the board entry
+  const desktop = page.viewportSize()
+  for (const [name, size] of [['desktop', desktop], ['phone', { width: 390, height: 844 }], ['phone-landscape', { width: 844, height: 390 }]]) {
+    await page.setViewportSize(size)
+    await page.waitForTimeout(1000)
+    await page.locator('.results-opened').first().scrollIntoViewIfNeeded({ timeout: 10000 }).catch(() => {})
+    problems.push(...(await resultsActionsProblems(page, `${name} ${size.width}x${size.height}`)))
+    await page.screenshot({ path: path.join(OUT, `modeOpens-${name}.png`), timeout: SHOT_TIMEOUT })
+  }
+  await page.setViewportSize(desktop)
+  const opened = await page.evaluate(() => [...document.querySelectorAll('.results-opened')].map((el) => el.dataset.opened))
+  if (opened.join() !== 'bossRush,grandTour') problems.push(`the results say ${JSON.stringify(opened)} opened, expected the Boss Rush and the Grand Tour`)
+  await page.locator('[data-opened="bossRush"] button').click({ timeout: 30000 }).catch((e) => problems.push(`click the opened Boss Rush: ${e.message}`))
+  await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 30000 }).catch(() => {})
+  const mode = await page.evaluate(() => window.__SC_TEST__.daily().runMode)
+  if (mode?.mode !== 'bossRush' || mode.stage !== 0) problems.push(`the results' plate started ${JSON.stringify(mode)}, expected Boss Rush stage 0`)
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'bossRush-opens', ok: problems.length === 0, problems, errors, modeOpens: { hint, opened } }
+}
+
+/**
+ * Boss Rush (#1011): with a star on every level its ticket opens and the Grand Tour's stays shut (#2356); the first stage starts near its boss with no waves, beating
+ * the boss moves on to the next level's stage with the death-effect pool kept (#2395), the timer running out there ends the rush on its results (`bossrush-results.png`),
+ * and nothing reaches the campaign saves or boards.
+ */
+export async function bossRushCheck(newPage) {
+  const problems = []
+  const { page, errors, ctx } = await newPage()
+  // Each world chunk's first request, in order (#1204): stage 2's must go out while stage 1 plays, not after its boss falls.
+  const worldRequests = []
+  page.on('request', (req) => {
+    const biome = /\/world-(\w+)-[^/]*\.js$/.exec(req.url())?.[1]
+    if (biome && !worldRequests.some((w) => w.biome === biome)) worldRequests.push({ biome, at: Date.now() })
+  })
+  const stars = await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 1, timestamp: 0 }]))
+    s.setSavedScores(saved)
+    s.setPhase('levelSelect')
+    return saved
+  })
+  if (!(await waitVisible(page, '.level-card-rush[data-rush="open"]'))) problems.push('no open Boss Rush ticket with a star on every level')
+  if (!(await page.locator('.level-card-tour[data-tour="locked"]').count())) problems.push('a star on every level opened the Grand Tour too')
+  await page.locator('.level-card-rush').click({ timeout: 30000 }).catch((e) => problems.push(`click Boss Rush: ${e.message}`))
+  const run = () => page.evaluate(() => {
+    const s = window.__SC_TEST__
+    const stats = s.stats()
+    return { phase: s.phase(), mode: s.daily().runMode, level: stats.currentLevel, enemies: s.enemyScreenPoints(50).length, strip: document.querySelector('[data-rush-stage]')?.textContent ?? null }
+  })
+  const ready = () => page.waitForFunction(() => window.__SC_TEST__.levelReady(), null, { timeout: 120000 }).catch(() => {})
+  await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 30000 }).catch(() => {})
+  await ready()
+  const first = await run()
+  if (first.mode?.mode !== 'bossRush' || first.mode.stage !== 0) problems.push(`the ticket started ${JSON.stringify(first.mode)}, expected Boss Rush stage 0`)
+  const disposedBefore = await page.evaluate(() => window.__SC_TEST__.deaths().disposed)
+  if (first.enemies !== 0) problems.push(`a rush stage shows ${first.enemies} wave enemies, expected the boss alone`)
+  await page.evaluate(() => window.__SC_TEST__.summonBoss())
+  const fell = await pollUntil(page, async () => {
+    await page.evaluate(() => window.__SC_TEST__.bossHit(20))
+    return (await page.evaluate(() => window.__SC_TEST__.bossEvents.defeated)) > 0
+  }, { ms: 60000, frames: 2, pollMs: 300 })
+  if (!fell) problems.push(`stage 1 (${first.level}): the boss never fell`)
+  const fellAt = Date.now()
+  const moved = await pollUntil(page, async () => (await run()).mode?.stage === 1, { ms: 60000, frames: 2, pollMs: 300 })
+  const movedAt = Date.now()
+  await ready()
+  const switchMs = Date.now() - movedAt
+  const preloaded = worldRequests.length > 1 && worldRequests[1].at < fellAt
+  if (!preloaded) problems.push(`stage 2's world chunk was not requested while stage 1 played: ${JSON.stringify(worldRequests.map((w) => w.biome))}`)
+  await waitFrames(page, 3, { maxMs: 20000 })
+  const second = await run()
+  if (!moved || second.level === first.level) problems.push(`beating the boss did not move on to stage 2: ${JSON.stringify(second)}`)
+  const deaths = await page.evaluate(() => window.__SC_TEST__.deaths())
+  if (!deaths.mounted || deaths.disposed !== disposedBefore) problems.push(`the move to stage 2's world disposed ${deaths.disposed - disposedBefore} death-effect meshes still in the scene (pool mounted: ${deaths.mounted})`)
+  if (!(second.mode?.seconds > 0)) problems.push(`stage 2 carries no time from stage 1: ${JSON.stringify(second.mode)}`)
+  if (!second.strip?.startsWith('Boss 2 of')) problems.push(`the HUD's stage strip reads "${second.strip}", expected "Boss 2 of …"`)
+  // The timer runs out on stage 2: the rush ends there.
+  await page.evaluate(() => { window.__SC_TEST__.timerStep = 1 })
+  const ended = await page
+    .waitForFunction(() => document.querySelector('.results-screen')?.dataset.mode === 'bossRush', null, { timeout: 60000, polling: 250 })
+    .then(() => true, () => false)
+  await page.evaluate(() => { window.__SC_TEST__.timerStep = null })
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: path.join(OUT, 'bossrush-results.png'), timeout: SHOT_TIMEOUT })
+  const results = await page.evaluate(() => {
+    const el = document.querySelector('.results-screen')
+    const saved = JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state ?? {}
+    return {
+      bosses: el?.querySelector('[data-stat="bosses"]')?.textContent ?? null,
+      buttons: [...(el?.querySelectorAll('.results-actions button') ?? [])].map((b) => b.textContent),
+      savedScores: saved.savedScores ?? null,
+      boards: window.__SC_TEST__.leaderboards().boards,
+      best: saved.bossRushBest ?? null,
+    }
+  })
+  if (!ended) problems.push('the rush never reached its results when the timer ran out on stage 2')
+  else if (!results.bosses?.startsWith('1 of')) problems.push(`rush results read "${results.bosses}", expected 1 boss beaten`)
+  if (ended && !results.buttons.includes('Replay')) problems.push(`rush results offer ${JSON.stringify(results.buttons)}, no Replay`)
+  if (JSON.stringify(results.savedScores) !== JSON.stringify(stars)) problems.push('a Boss Rush changed the campaign saves')
+  if (Object.keys(results.boards).length) problems.push(`a Boss Rush entered the leaderboards: ${JSON.stringify(results.boards)}`)
+  if (results.best !== null) problems.push(`a lost rush saved a best time (${results.best})`)
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'bossRush', ok: problems.length === 0, problems, errors, bossRush: { stages: [first.level, second.level], seconds: second.mode?.seconds ?? null, switchMs } }
+}
+
+/**
+ * Grand Tour (#1299): with 2 stars on every level its ticket opens; the first world rides with its waves and no boss to the
+ * timer's end, then the next world takes the score on (its chunk requested while the first played); the hook jumps to the
+ * last world (`grandTour-stage.png`: its HUD stage and the carried score), whose boss's defeat ends the tour on its results
+ * (`grandTour-results.png`) with the score saved as the best, and nothing reaches the campaign saves or boards.
+ */
+export async function grandTourCheck(newPage) {
+  const problems = []
+  const { page, errors, ctx } = await newPage()
+  const worldRequests = []
+  page.on('request', (req) => {
+    const biome = /\/world-(\w+)-[^/]*\.js$/.exec(req.url())?.[1]
+    if (biome && !worldRequests.some((w) => w.biome === biome)) worldRequests.push({ biome, at: Date.now() })
+  })
+  const stars = await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    const saved = Object.fromEntries(s.levels().map((l) => [l.id, { level: l.id, score: 1, maxScore: 1, stars: 2, timestamp: 0 }]))
+    s.setSavedScores(saved)
+    s.setPhase('levelSelect')
+    return saved
+  })
+  const worlds = Object.keys(stars).length
+  if (!(await waitVisible(page, '.level-card-tour[data-tour="open"]'))) problems.push('no open Grand Tour ticket with 2 stars on every level')
+  await page.locator('.level-card-tour').click({ timeout: 30000 }).catch((e) => problems.push(`click Grand Tour: ${e.message}`))
+  const run = () => page.evaluate(() => {
+    const s = window.__SC_TEST__
+    const stats = s.stats()
+    return { phase: s.phase(), mode: s.daily().runMode, level: stats.currentLevel, score: stats.score, bossSpawns: s.bossEvents.spawn, strip: document.querySelector('[data-tour-stage]')?.textContent ?? null }
+  })
+  const ready = () => page.waitForFunction(() => window.__SC_TEST__.levelReady(), null, { timeout: 120000 }).catch(() => {})
+  const playing = () => page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 120000 }).catch(() => {})
+  await playing()
+  await ready()
+  const first = await run()
+  if (first.mode?.mode !== 'grandTour' || first.mode.stage !== 0) problems.push(`the ticket started ${JSON.stringify(first.mode)}, expected Grand Tour stage 0`)
+  // Waves on: the model player scores on the first world before its timer is run out.
+  await page.evaluate(() => window.__SC_TEST__.autoFire(true))
+  const scored = await pollUntil(page, async () => (await run()).score > 0, { ms: 60000, frames: 2, pollMs: 300 })
+  if (!scored) problems.push('the first world scored nothing in a minute of play: no waves?')
+  await page.evaluate(() => { window.__SC_TEST__.timerStep = 1 })
+  let endOfFirst = null
+  const moved = await pollUntil(page, async () => {
+    const r = await run()
+    if (r.mode?.stage === 0) endOfFirst = r
+    return r.mode?.stage === 1
+  }, { ms: 90000, frames: 2, pollMs: 100 })
+  const movedAt = Date.now()
+  await page.evaluate(() => {
+    window.__SC_TEST__.timerStep = null
+    window.__SC_TEST__.autoFire(false)
+  })
+  await ready()
+  const switchMs = Date.now() - movedAt
+  await waitFrames(page, 3, { maxMs: 20000 })
+  const second = await run()
+  if (!moved || second.level === first.level) problems.push(`the first world's end did not move on to the second: ${JSON.stringify(second)}`)
+  if (endOfFirst?.bossSpawns) problems.push(`the first world brought its boss out (${endOfFirst.bossSpawns} spawns), expected none before the last world`)
+  if (!(second.mode?.score > 0) || second.score < second.mode.score) problems.push(`the second world did not carry the score on: ${JSON.stringify(second)}`)
+  const preloaded = worldRequests.length > 1 && worldRequests[1].at < movedAt
+  if (!preloaded) problems.push(`the second world's chunk was not requested while the first played: ${JSON.stringify(worldRequests.map((w) => w.biome))}`)
+  // A whole tour is ~15 minutes: the hook jumps to the last world with the score so far.
+  const carried = second.score
+  await page.evaluate(([stage, score]) => window.__SC_TEST__.startTourStage(stage, score), [worlds - 1, carried])
+  await playing()
+  await ready()
+  await waitFrames(page, 3, { maxMs: 20000 })
+  const last = await run()
+  if (last.mode?.stage !== worlds - 1 || last.score !== carried) problems.push(`the last world started as ${JSON.stringify(last)}, expected stage ${worlds - 1} carrying ${carried}`)
+  if (!last.strip?.startsWith(`World ${worlds} of ${worlds}`)) problems.push(`the HUD's stage strip reads "${last.strip}", expected "World ${worlds} of ${worlds}, …"`)
+  await page.screenshot({ path: path.join(OUT, 'grandTour-stage.png'), timeout: SHOT_TIMEOUT })
+  // The pause card shows the stage line, not stars: the carried score is the tour's, not this world's.
+  await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
+  if (!(await waitVisible(page, '.pause-card', 30000))) problems.push('the pause card never showed on the last world')
+  else {
+    const card = await page.evaluate(() => ({
+      stage: document.querySelector('.pause-card .pause-stage')?.textContent ?? null,
+      stars: document.querySelector('.pause-card .fair-stars') !== null,
+    }))
+    if (card.stars || !card.stage?.startsWith(`World ${worlds} of ${worlds}`)) problems.push(`the pause card reads ${JSON.stringify(card)}, expected the stage line and no stars`)
+    await page.screenshot({ path: path.join(OUT, 'grandTour-pause.png'), timeout: SHOT_TIMEOUT })
+  }
+  await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
+  await playing()
+  await page.evaluate(() => window.__SC_TEST__.summonBoss())
+  const fell = await pollUntil(page, async () => {
+    await page.evaluate(() => window.__SC_TEST__.bossHit(20))
+    return (await page.evaluate(() => window.__SC_TEST__.bossEvents.defeated)) > 0
+  }, { ms: 60000, frames: 2, pollMs: 300 })
+  if (!fell) problems.push(`the last world's (${last.level}) boss never fell`)
+  const ended = await page
+    .waitForFunction(() => document.querySelector('.results-screen')?.dataset.mode === 'grandTour', null, { timeout: 60000, polling: 250 })
+    .then(() => true, () => false)
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: path.join(OUT, 'grandTour-results.png'), timeout: SHOT_TIMEOUT })
+  const results = await page.evaluate(() => {
+    const el = document.querySelector('.results-screen')
+    const saved = JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state ?? {}
+    return {
+      score: Number(el?.querySelector('[data-score]')?.dataset.score ?? NaN),
+      buttons: [...(el?.querySelectorAll('.results-actions button') ?? [])].map((b) => b.textContent),
+      savedScores: saved.savedScores ?? null,
+      boards: window.__SC_TEST__.leaderboards().boards,
+      best: saved.grandTourBest ?? null,
+    }
+  })
+  if (!ended) problems.push('the tour never reached its results when the last boss fell')
+  else if (!(results.score >= carried)) problems.push(`tour results show ${results.score}, expected at least the carried ${carried}`)
+  if (ended && !results.buttons.includes('Replay')) problems.push(`tour results offer ${JSON.stringify(results.buttons)}, no Replay`)
+  if (ended && results.best?.score !== results.score) problems.push(`the tour's score was not saved as the best: ${JSON.stringify(results.best)}`)
+  if (JSON.stringify(results.savedScores) !== JSON.stringify(stars)) problems.push('a Grand Tour changed the campaign saves')
+  if (Object.keys(results.boards).length) problems.push(`a Grand Tour entered the leaderboards: ${JSON.stringify(results.boards)}`)
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'grandTour', ok: problems.length === 0, problems, errors, grandTour: { stages: [first.level, second.level, last.level], carried, score: results.score, switchMs } }
+}

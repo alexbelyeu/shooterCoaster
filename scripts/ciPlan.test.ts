@@ -21,7 +21,9 @@ describe('ciPlan', () => {
 
   it('code runs the full gate; portal only when one of its inputs changed', () => {
     expect(pr('src/app/App.tsx', 'docs/x.md')).toMatchObject({ game: true, unit: true, portal: false })
-    expect(pr('e2e/smoke.mjs')).toMatchObject({ game: true, unit: true, portal: false })
+    for (const f of ['e2e/smoke.mjs', 'e2e/steps/boss.mjs']) {
+      expect(pr(f), f).toMatchObject({ game: true, unit: true, portal: false, smoke: ALL_SHARDS })
+    }
     for (const f of ['vite.config.ts', 'index.html', 'public/404.html', 'scripts/portal/rules.mjs', 'package.json', 'package-lock.json', '.github/workflows/ci.yml']) {
       expect(pr(f), f).toMatchObject({ game: true, unit: true, portal: true })
     }

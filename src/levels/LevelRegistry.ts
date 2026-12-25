@@ -8,6 +8,8 @@ import { PARK_LEVEL_RIDE } from './environments/biomes/themePark/parkLevel'
 
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
+/** The first of them (#2567), small, in the great carousel's open middle, where its canopy hides few from the climb. */
+const CAROUSEL_RING = { ahead: 230, side: 0, up: 30 }
 /**
  * Level 1's small rings over the rails (#2466), where an upright phone sees them too: one balloon of each colour, in view by
  * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp.
@@ -99,8 +101,8 @@ const FORTRESS_PAIR = { type: 'kiteRaider', count: 2, formation: 'line', formati
 
 /** Level 2's first scorpions (#2297): an even line, so none stands on the rails. */
 const STATION_SCORPIONS = { ahead: 500, side: 0, up: 0 } as const
-/** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937). */
-const NEAR_EMBERS = { ahead: 300, side: 120, up: 160 }
+/** Level 5's near ember spirals: at the default 900 ahead, the volcano's flank hid them up the lift (#937); no further to the side than an upright phone sees (#2569). */
+const NEAR_EMBERS = { ahead: 300, side: 70, up: 160 }
 /** Straight down the track: out of the cone the rider sees only through its exit hole, so anything off to the side is hidden. */
 const EXIT_EMBERS = { ahead: 400, side: 0, up: 30 }
 /** From the drop tower's top: further than the track's fall and floor turn stay in view, so the line stands across the cone's
@@ -284,10 +286,11 @@ const LEVELS: LevelConfig[] = [
       waves: [
         // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
         // Near and low, so at GO big balloons hang beside and under the wave's sign, not behind it (#2297).
-        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 600, side: 0, up: 10 }, formationSpread: 1.6, weight: 4 },
-        // Up the lift hill, a ring at 4, 7 and 10 s: up in the sky it looks at, either side of the lift so its rails hide none
-        // of them. Each flies in before the last is popped; the 10 s one is placed for the view over the top (#2412).
-        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: LIFT_RINGS, weight: 3 },
+        { type: 'balloon', count: 20, waveLabel: 'Pop em!', formation: 'line', formationOrigin: { ahead: 600, side: 0, up: 10 }, formationSpread: 1.6, weight: 3 },
+        // Up the lift hill, a ring at 3, 7 and 10 s: the first in the great carousel's open middle (#2567), then up in the sky it
+        // looks at, either side of the lift so its rails hide none of them. Each flies in before the last is popped; the 10 s
+        // one is placed for the view over the top (#2412).
+        { type: 'balloon', count: 10, waveLabel: 'Up they go!', formation: 'ring', formationOrigin: CAROUSEL_RING, formationSpread: 0.26, weight: 4 },
         { type: 'balloon', count: 10, formation: 'ring', formationOrigin: LIFT_RINGS, weight: 3 },
         { type: 'balloon', count: 9, formation: 'ring', formationOrigin: LIFT_RINGS, weight: 3 },
         // Then Vs spread wide (#1059): a ring seen edge-on down the track, or rings lined up behind each other, stacked
