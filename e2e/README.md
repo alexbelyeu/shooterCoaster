@@ -397,8 +397,8 @@ check takes its level from; `boss`'s are `e2e/bossChecks.mjs`'s). A step that ru
 desktop step runs, plus `mobileFirstVisit`, `mobile` and `mobileMenus` with `--mobile`; `--skip-desktop` leaves `title`, plus the phone run with `--mobile`.
 
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
-job each (`ci.yml` matrix): `ui` (title, landing, ending), `menus` (levelSelect, settings, programs), `level1` (firstVisit, ride, shot, results), `level1-steps`
-(quality, speed, chunkRetry), `level2`…`level5` (ride; `level2` also mobileFirstVisit) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
+job each (`ci.yml` matrix): `ui` (title, landing, ending), `menus` (levelSelect, settings), `level1` (firstVisit, ride, shot, results), `level1-steps`
+(quality, speed, chunkRetry), `level2`…`level5` (ride; `level2` also mobileFirstVisit, `level3` programs) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
 `shards.mjs`: daily, dare, frenzy, seed, pause, countdown, loadStall, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either
 game logic a unit test covers next to its pure module (the table below), or a browser check too slow for every PR. A red

@@ -51,7 +51,8 @@ function SkyEnvironment({ atmosphere }: { atmosphere: AtmosphereConfig }) {
 
 /**
  * Sky dome, its baked env map, hemisphere + sun lights and fog for one biome (see atmosphere.ts), dimmed in the track's dark
- * sections. A biome with a `dusk` blends its lights and fog colour towards it by `DUSK` (`shared/dusk.ts`) every frame; the
+ * sections. The kinds of light, the fog and the baked env map's size are in every material's program: `levelStandIn`
+ * (`canvas/sharedPrograms.ts`) copies them, so change both. A biome with a `dusk` blends its lights and fog colour towards it by `DUSK` (`shared/dusk.ts`) every frame; the
  * dark sections dim that blend, not the biome's own light.
  */
 export default function Atmosphere({
