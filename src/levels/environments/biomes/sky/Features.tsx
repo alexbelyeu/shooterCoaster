@@ -8,6 +8,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { useDispose } from '@/levels/environments/shared/useDispose'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
+import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createIslandTurfMaterial } from '@/levels/environments/shared/lawn'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
@@ -36,6 +37,9 @@ const FALL_LOOK = {
 const STORM_LIFT = 2.5
 /** The lighthouse lamp's halo at night (world units across), its slow pulse as the lens turns. */
 const BEACON = { size: 260, pulse: 0.9 } as const
+/** The first hauled island at night (#2595): its rock's gain on the moonlight, as if lit by the lanterns hung `out` of its corners. */
+const LANTERN_LIT = new THREE.Color(42, 19, 6)
+const LANTERN = { size: 13, out: 1.05 } as const
 /** Carried off by the Kite Fortress: none on a ride whose rails don't break. */
 const NONE: readonly number[] = []
 /** The width of the fall it hauls over the rails (#2565). */
@@ -44,7 +48,8 @@ const HAULED_FALL_WIDTH = 190
 const GONE = new THREE.Matrix4().makeScale(0, 0, 0)
 const _at = new THREE.Vector3()
 const _size = new THREE.Vector3()
-const _west = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2)
+const turned = (yaw: number) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
+const _west = turned(-Math.PI / 2)
 const _m = new THREE.Matrix4()
 const islandMatrix = (i: Island) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z }, i.yaw, i.radius)
 
@@ -59,7 +64,8 @@ const islandMatrix = (i: Island) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z },
  * part on a level with that mechanic (#1400, `PartingClouds`), which tears the hole in the cloud sea's shader.
  * The small islands nearest the finale's breakable spans (`breakableSpans`, #1531) are drawn apart (one more draw, on a level
  * with them), each until the Kite Fortress carries it off (`islandCarries.ts`).
- * The islands it hauls about in its fight (`hauledIslands.hot.ts`, #2565) share their draw; the fall off the first is one more.
+ * The islands it hauls about in its fight (`hauledIslands.hot.ts`, #2565) share their draw; the fall off the first is one more,
+ * and at night the lanterns that light it another (#2595).
  */
 export default function SkyFeatures({ track, atmosphere, breakableSpans, mechanics }: BiomeFeaturesProps) {
   const night = (atmosphere.lampGlow ?? 0) > 0
@@ -80,7 +86,7 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
     propMat: islandMaterial(),
     turfMat: createIslandTurfMaterial(),
     // The harbour's own, double-sided for the windsocks' open cones, swinging their cloth (#1468)
-    harbourMat: withFlagSwing(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true, side: THREE.DoubleSide }), swing),
+    harbourMat: withFlagSwing(Object.assign(islandMaterial(), { side: THREE.DoubleSide }), swing),
     rockMat: new THREE.MeshStandardMaterial({ color: 0x9a7f6e, roughness: 0.9, flatShading: true }),
     lampMat: new THREE.MeshBasicMaterial({ color: 0xfff1c0, toneMapped: false }),
     veil: new THREE.SphereGeometry(STORM_VEIL_RADIUS, 32, 16),
@@ -90,10 +96,12 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   const beacon = useMemo(() => {
     if (!night) return null
     const map = buildDotTexture()
+    const lamp = { map, color: 0xffc070, transparent: true, depthWrite: false, toneMapped: false }
     return {
       map,
-      point: new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([LIGHTHOUSE.x, LAMP_ROOM_Y, LIGHTHOUSE.z], 3)),
-      material: new THREE.PointsMaterial({ map, color: 0xffc070, size: BEACON.size, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }),
+      point: geometryOf({ position: [LIGHTHOUSE.x, LAMP_ROOM_Y, LIGHTHOUSE.z] }),
+      material: new THREE.PointsMaterial({ ...lamp, size: BEACON.size, blending: THREE.AdditiveBlending }),
+      lanterns: new THREE.PointsMaterial({ ...lamp, size: LANTERN.size }),
     }
   }, [night])
   const dressed = useMemo(() => skyDressing(layout, track, carried), [layout, track, carried])
@@ -106,14 +114,18 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   const carriedRef = useRef<THREE.InstancedMesh | null>(null)
   const rocks = useMemo(() => layout.rocks.map((r) => yawScaleMatrix(r, r.yaw, r.size)), [layout])
   const falls = useMemo(() => layout.falls.filter((f) => !carried.includes(f.isle)).map((f) => new THREE.Matrix4().compose(
-    new THREE.Vector3(f.x, f.top, f.z),
-    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), f.yaw),
-    new THREE.Vector3(f.width, f.length, 1),
+    _at.set(f.x, f.top, f.z),
+    turned(f.yaw),
+    _size.set(f.width, f.length, 1),
   )), [layout, carried])
 
   // The spray on the lens: the climb's fall, then the one the Kite Fortress hauls over the rails
   const spray = useMemo(() => ({ ...layout.falls[0] }), [layout])
   const hauledFall = useRef<THREE.InstancedMesh>(null)
+  const lanterns = useRef<THREE.Points>(null)
+  useEffect(() => {
+    if (night) carriedRef.current?.setColorAt(carried.length, LANTERN_LIT)
+  }, [night, carried, assets])
   const veilRef = useRef<THREE.Mesh>(null)
   const strike = useMemo(() => ({ level: 0, bearing: 0 }), [])
   useFrame(({ camera, scene }) => {
@@ -131,7 +143,9 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
           const radius = t < HAULED[isle[0]] ? 0 : isle[4]
           carriedMesh.setMatrixAt(carried.length + i, _m.compose(hauledAt(_at, i, t), _west, _size.set(radius, radius * isle[5], radius)))
         }
-        // Off the near edge of island 0, laid last: as long as the climb's fall and west like it
+        // Island 0, laid last
+        lanterns.current?.matrix.copy(_m).scale(_size.setScalar(LANTERN.out))
+        // Off its near edge: as long as the climb's fall and west like it
         spray.x = _at.x -= 0.92 * HAULED_ISLES[0][4]
         spray.z = _at.z
         spray.top = _at.y
@@ -176,7 +190,9 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
       {beacon && <points geometry={beacon.point} material={beacon.material} />}
       {!mechanics.moorings && <Moorings active={false} airship={assets.airship} material={assets.propMat} />}
       <mesh ref={veilRef} geometry={assets.veil} material={assets.veilMat} visible={false} frustumCulled={false} renderOrder={10} />
-      <instancedMesh ref={hauledFall} args={[assets.fall, assets.fallMat, 1]} visible={false} frustumCulled={false} />
+      <instancedMesh ref={hauledFall} args={[assets.fall, assets.fallMat, 1]} visible={false} frustumCulled={false}>
+        {beacon && <points ref={lanterns} geometry={assets.island} material={beacon.lanterns} matrixAutoUpdate={false} frustumCulled={false} />}
+      </instancedMesh>
       <FallSpray fall={spray} />
       <WindTells swing={swing} />
     </>
