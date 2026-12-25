@@ -15,7 +15,7 @@ export const champion: Champion = {
   label: 'All Puffed Out!',
   from: 20.2,
   seconds: 4.3,
-  ahead: 400,
+  ahead: 320,
   up: 10,
   targets: [{ x: 14, y: 0, radius: 92, hits: 10 }],
   // Side on, nose to the right.
