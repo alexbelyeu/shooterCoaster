@@ -1,4 +1,4 @@
-import type { Material, WebGLProgramParametersWithUniforms, WebGLRenderer } from 'three'
+import { MeshBasicMaterial } from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { CLOUD_TIME, setSkyTime, withBeams } from './beams'
@@ -6,8 +6,7 @@ import { CLOUD_TIME, setSkyTime, withBeams } from './beams'
 /** The uniforms of a compiled `withBeams` material. */
 function compiled(): Record<string, { value: number }> {
   const shader = { uniforms: {}, fragmentShader: '' }
-  const material = withBeams({ onBeforeCompile: () => {}, customProgramCacheKey: () => '' } as unknown as Material)
-  material.onBeforeCompile(shader as unknown as WebGLProgramParametersWithUniforms, null as unknown as WebGLRenderer)
+  withBeams(new MeshBasicMaterial()).onBeforeCompile(shader as never, null as never)
   return shader.uniforms
 }
 
