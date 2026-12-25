@@ -1,5 +1,5 @@
 /** The week's stamp card (#2625), as the ticket and the results show it (pure). `daily.ts` holds what the store saves of it. */
-import { finishWon } from '@/combat/gunFinish'
+import { GUN_FINISHES } from '@/combat/gunFinish'
 import { DAY_MS, FULL_CARD, dayNumber, dailyKey, weekNumber, type StampCard } from './daily'
 
 export interface WeekBox {
@@ -25,7 +25,7 @@ export function stampLine(before: StampCard, after: StampCard): string | null {
   const count = after.days.length
   if (count === FULL_CARD) return `All seven stamped${before.best < FULL_CARD ? '! A gold stamp for your ticket, to keep.' : ', another full week.'}`
   const lastDay = dayNumber(after.days[count - 1])
-  const dayLeft = weekNumber(lastDay + 1) === weekNumber(lastDay) // Sunday's stamp ends the week: nothing more to win
-  const next = dayLeft && finishWon({ stars: 0, stamps: after.best }, { stars: 0, stamps: count + 1 })
+  // Only when one more would be a new best, and never on a Sunday: its stamp ends the week.
+  const next = after.best === count && weekNumber(lastDay + 1) === weekNumber(lastDay) && GUN_FINISHES.find((f) => f.stamps === count + 1)
   return `Stamped! ${count} of 7 this week.${next ? ` One more wins the ${next.name} gun finish.` : ''}`
 }

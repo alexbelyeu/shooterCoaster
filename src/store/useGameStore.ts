@@ -56,6 +56,8 @@ export interface StartRunOptions {
   from?: RunFrom
   /** A campaign or pass-the-gun run's Night Ride (#829); under a house rule the rule says. */
   variant?: RideVariant
+  /** The UTC day the ride was picked on, when that was before the start (a tap just before midnight); today by default. */
+  day?: string
 }
 
 const boardCeilings = () => Object.fromEntries(Object.entries(LEVEL_LIMITS).map(([id, l]) => [id, l.maxScore]))
@@ -434,7 +436,7 @@ export const useGameStore = create<GameState>()(
       runDay: '',
       barkerCalls: null,
       lastLevel: null,
-      startRun: (levelId, { seed, mode = CAMPAIGN, replay = false, from = 'select', variant = 'day' } = {}) => {
+      startRun: (levelId, { seed, mode = CAMPAIGN, replay = false, from = 'select', variant = 'day', day = dailyKey(new Date()) } = {}) => {
         markStartup('runStart')
         const fallback = mode.mode === 'daily' ? dailySeed(mode.dateKey) : Date.now()
         const rule = houseRule(mode)
@@ -460,7 +462,7 @@ export const useGameStore = create<GameState>()(
           runFrom: from,
           runVariant: rule || (mode.mode !== 'campaign' && mode.mode !== 'pass') ? (rule?.variant ?? 'day') : variant,
           runStartAt: mode.mode === 'bossRush' ? (rushStages(getAllLevels())[mode.stage]?.startAt ?? 0) : 0,
-          runDay: dailyKey(new Date()),
+          runDay: day,
           lastLevel: mode.mode === 'campaign' && !mode.guest ? levelId : s.lastLevel,
           dare: null,
           runId: s.runId + 1,

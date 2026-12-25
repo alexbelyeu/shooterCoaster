@@ -16,6 +16,8 @@ export interface GunFinish {
   stars: number
   /** Stamps in one week of the Daily Run's card that win it. */
   stamps?: number
+  /** What wins it, in words, where that isn't stars. */
+  price?: string
   body: string
   dark: string
   accent: string
@@ -42,7 +44,7 @@ export const GUN_FINISHES: readonly GunFinish[] = [
   },
   { id: 'gold', name: 'Solid gold', stars: 30, body: '#ffc42e', dark: '#c07d10', accent: '#fff0a8', sight: '#d9301f' },
   {
-    id: 'ink', name: 'Stamp ink', stars: 0, stamps: 5, body: '#8a5bd0', dark: '#4b2a86', accent: '#f6e7c1', sight: '#ffd257',
+    id: 'ink', name: 'Stamp ink', stars: 0, stamps: 5, price: 'five stamps in a week', body: '#8a5bd0', dark: '#4b2a86', accent: '#f6e7c1', sight: '#ffd257',
     mark: { color: '#f6e7c1', dots: false, per: 5, size: 0.12, glow: 0 },
   },
 ]

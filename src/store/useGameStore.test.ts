@@ -390,6 +390,18 @@ describe('daily runs', () => {
       expect(store().stampCard.days).toEqual([])
     })
 
+    it("stamps the day of a tap just before midnight UTC, but not again for that run's replay", () => {
+      at('2027-01-01T00:00:00.100Z')
+      store().startRun('level2', { mode: { mode: 'daily', dateKey: '2026-12-31' }, day: '2026-12-31' })
+      finish()
+      expect(store().stampCard.days).toEqual(['2026-12-31'])
+
+      useGameStore.setState({ stampCard: { days: [], best: 0 } })
+      store().restartRun('results')
+      finish()
+      expect(store().stampCard.days).toEqual([])
+    })
+
     it('leaves the card alone on a campaign ride and on a dare whose day is over', async () => {
       at('2026-11-02T12:00:00Z')
       store().startRun('level2', { seed: 1 })
@@ -470,7 +482,7 @@ describe('pass the gun (#2623)', () => {
 
 describe("a shared link's dare (#2559)", () => {
   const DARE: Dare = { levelId: 'level5', score: 9_000, seed: 4242, night: true, dateKey: null, ruled: false }
-  const saves = () => JSON.stringify(Object.fromEntries(Object.entries(store()).filter(([k]) => /^(saved|leaderboards|daily|lastLevel|bossRush|grandTour)/.test(k))))
+  const saves = () => JSON.stringify(Object.fromEntries(Object.entries(store()).filter(([k]) => /^(saved|leaderboards|daily|stampCard|lastLevel|bossRush|grandTour)/.test(k))))
 
   it("starts the sender's ride, and a Replay keeps its seed, score and night", async () => {
     useGameStore.setState({ dare: DARE })

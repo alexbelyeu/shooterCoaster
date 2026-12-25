@@ -97,7 +97,7 @@ function ToggleRow({ label, note, checked, disabled, onChange }: { label: string
   )
 }
 
-/** Wipes scores, stars, leaderboards, the Daily Run record, the ghosts and the gun finish; a second tap confirms. */
+/** Wipes scores, stars, leaderboards, the Daily Run record and stamps, the ghosts and the gun finish; a second tap confirms. */
 function ClearDataRow() {
   const [step, setStep] = useState<'idle' | 'confirm' | 'cleared'>('idle')
 

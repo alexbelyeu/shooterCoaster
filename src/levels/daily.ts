@@ -91,7 +91,7 @@ export const weekNumber = (day: number): number => Math.floor((day + 3) / 7)
 /** The card after finishing the daily of `key`: the same card if that day is stamped or the card already holds the next week (a clock that ran ahead). */
 export function stampDay(card: StampCard, key: string): StampCard {
   const week = weekNumber(dayNumber(key))
-  const held = card.days.length ? weekNumber(dayNumber(card.days[0])) : -Infinity
+  const held = weekNumber(dayNumber(card.days[0] ?? key))
   if (week + 1 === held || card.days.includes(key)) return card
   const days = week === held ? [...card.days, key] : [key]
   return { days, best: Math.max(card.best, days.length) }

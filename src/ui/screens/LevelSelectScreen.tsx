@@ -3,7 +3,7 @@ import { ruleKey, useGameStore } from '@/store/useGameStore'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { formatRushTime } from '@/levels/bossRush'
 import type { BiomeType } from '@/types/level'
-import { dailyKey, dailyLevel, msUntilNextUtcDay } from '@/levels/daily'
+import { DAY_MS, dailyKey, dailyLevel, msUntilNextUtcDay } from '@/levels/daily'
 import { dailyMode, type DailyRule } from '@/levels/dailyRules'
 import { buildDailyCard, type DailyCard } from './dailyCard'
 import { biomeTheme } from '@/ui/theme'
@@ -39,19 +39,17 @@ import {
   type TourCard,
   type LevelCard,
 } from './levelSelectModel'
+import { fmt } from '@/ui/fmt'
 
 /** Card expand + fade before the run starts. */
 const LAUNCH_MS = 300
 
-const fmt = new Intl.NumberFormat('en-US')
 /** The local date on the card ("Sat, Oct 31"); the run itself is the UTC day's, which the hint explains. */
 const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
 function rolloverHint(dateKey: string): string {
-  const next = new Date(`${dateKey}T00:00:00Z`)
-  next.setUTCDate(next.getUTCDate() + 1)
-  return `Same run for everyone today. New Daily Run at 00:00 UTC (${timeFmt.format(next)} your time)`
+  return `Same run for everyone today. New Daily Run at 00:00 UTC (${timeFmt.format(Date.parse(dateKey) + DAY_MS)} your time)`
 }
 
 const DENIED_SHAKE: Keyframe[] = [
@@ -192,7 +190,7 @@ function LevelWall() {
     if (i === dailyIndex) {
       // Today's key at the tap, not the card's: the screen may have been open since before midnight UTC.
       const dateKey = dailyKey(new Date())
-      launch('daily', () => startRun(dailyLevel(dateKey), { mode: dailyMode(dateKey) }))
+      launch('daily', () => startRun(dailyLevel(dateKey), { mode: dailyMode(dateKey), day: dateKey }))
       return
     }
     if (i === rushIndex) {
@@ -665,9 +663,6 @@ function focusFinishes(first = '.gun-finish-plate') {
   shown[0]?.focus()
 }
 
-const STAMPS_LINE = 'five stamps in a week'
-const price = (f: GunFinish) => (f.stamps ? STAMPS_LINE : `${f.stars} stars`)
-
 /** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout: the won ones to pick from, the rest with the stars or the week's stamps they take. */
 function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void }) {
   const picked = gunFinish(useSettingsStore((s) => s.gunFinish))
@@ -706,36 +701,38 @@ function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void })
       </button>
       <div className="gun-finish-row" role="radiogroup" aria-label="Gun finish">
         <p className="prize-shelf-line">{picked.name}</p>
-        {GUN_FINISHES.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            className="gun-finish"
-            role="radio"
-            aria-checked={f === picked}
-            aria-label={finishOpen(f, has) ? f.name : `${f.name}, ${price(f)}`}
-            title={f.name}
-            data-finish={f.id}
-            disabled={!finishOpen(f, has)}
-            onClick={() => {
-              sfx().ui('select')
-              useSettingsStore.getState().setGunFinish(f.id)
-            }}
-          >
-            <GunIcon finish={f} />
-            {!finishOpen(f, has) && (
-              <span>
-                {f.stamps ? (
-                  STAMPS_LINE
-                ) : (
-                  <>
-                    <FairStar earned /> {f.stars}
-                  </>
-                )}
-              </span>
-            )}
-          </button>
-        ))}
+        {GUN_FINISHES.map((f) => {
+          const locked = !finishOpen(f, has)
+          return (
+            <button
+              key={f.id}
+              type="button"
+              className="gun-finish"
+              role="radio"
+              aria-checked={f === picked}
+              aria-label={locked ? `${f.name}, ${f.price ?? `${f.stars} stars`}` : f.name}
+              title={f.name}
+              data-finish={f.id}
+              data-price={f.price && 'words'}
+              disabled={locked}
+              onClick={() => {
+                sfx().ui('select')
+                useSettingsStore.getState().setGunFinish(f.id)
+              }}
+            >
+              <GunIcon finish={f} />
+              {locked && (
+                <span>
+                  {f.price ?? (
+                    <>
+                      <FairStar earned /> {f.stars}
+                    </>
+                  )}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
     </section>
   )
