@@ -14,6 +14,7 @@ import {
   serviceWorkerEnabled,
 } from './app/analyticsGate'
 import { captureInstallPrompt } from './app/installPrompt'
+import { registerServiceWorker } from './app/serviceWorker'
 import './app/global.css'
 import { eventBus } from './core/EventBus'
 import { markStartup } from './core/startupMarks'
@@ -26,7 +27,7 @@ import { perfRequested } from './perf/perfFlag'
 
 markStartup('boot')
 installStaleReload()
-if (perfRequested()) void import('./perf/perfRecorder').then((m) => m.startPerfRecorder())
+if (perfRequested()) void import('./perf/startPerfRecorder').then((m) => m.startPerfRecorder())
 
 const { search, pathname, hash } = window.location
 const storage = browserStorage()
@@ -38,7 +39,7 @@ if (strippedSearch !== null) {
 
 if (serviceWorkerEnabled(__BUILT_ON_VERCEL__, __PORTAL_BUILD__, search) && 'serviceWorker' in navigator) {
   captureInstallPrompt(window)
-  window.addEventListener('load', () => void import('./app/serviceWorker').then((m) => m.registerServiceWorker()), { once: true })
+  window.addEventListener('load', registerServiceWorker, { once: true })
 }
 
 const analyticsOn = analyticsEnabled(__BUILT_ON_VERCEL__, search, internal)

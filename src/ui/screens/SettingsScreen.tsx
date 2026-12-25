@@ -97,14 +97,14 @@ function ToggleRow({ label, note, checked, disabled, onChange }: { label: string
   )
 }
 
-/** Wipes scores, stars, leaderboards, the Daily Run record, the ghosts and the gun finish; a second tap confirms. */
+/** Wipes scores, stars, leaderboards, the Daily Run record and stamps, the ghosts and the gun finish; a second tap confirms. */
 function ClearDataRow() {
   const [step, setStep] = useState<'idle' | 'confirm' | 'cleared'>('idle')
 
   if (step === 'confirm') {
     return (
       <div className="settings-row settings-clear" data-step="confirm">
-        <span>Erase all scores, stars, leaderboards, daily bests, ghosts and your gun finish?</span>
+        <span>Erase all scores, stars, leaderboards, daily bests, stamps, ghosts and your gun finish?</span>
         <div className="settings-clear-actions">
           <button type="button" className="fair-plate" onClick={() => setStep('idle')}>
             Cancel

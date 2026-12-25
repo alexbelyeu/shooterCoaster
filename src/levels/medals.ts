@@ -43,18 +43,6 @@ export interface Medal {
   unit?: string
 }
 
-export const NO_RUN: MedalRun = {
-  shotsFired: 0,
-  hits: 0,
-  bestCombo: 0,
-  bystandersHit: 0,
-  route: 'easy',
-  frenzyShots: 0,
-  frenzyHits: 0,
-  bossSeconds: null,
-  feats: [],
-}
-
 /** `id` is the saved key of a level's slot and never changes: a medal won under an older feat counts for the one that replaced it (#2463). */
 const medal = (id: string, name: string, line: string, feat: Feat, unit?: string): Medal => ({ id, name, line, feat, unit })
 const setPiece = (id: string, name: string, line: string, word: string, count = 1, unit?: string): Medal =>

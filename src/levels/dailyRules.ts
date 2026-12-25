@@ -1,8 +1,8 @@
-/** The Daily Run's house rules (#2417): one twist a day on the day's ride, the same for everyone; after the ending, any finished ride's too (#2516, `ui/screens/ruleSwitch.ts`). Only lazy chunks import it, so it stays out of the startup JS: the run carries its rule in its `RunMode`. */
+/** The Daily Run's house rules (#2417): one twist a day on the day's ride, the same for everyone; after the ending, any finished ride's too (#2516, `ui/screens/ruleSwitch.ts`). The run carries its rule in its `RunMode`. */
 import type { SharedGunId } from '@/combat/weapons/weaponTypes'
 import type { RideVariant, RunMode } from '@/types/game'
 import { hashString } from '@/utils/rng'
-import { dailyLevel } from './daily'
+import { DAY_MS, dailyKey, dailyLevel } from './daily'
 
 export interface DailyRule {
   id: 'showstopper' | SharedGunId | 'night' | 'oneChain' | 'smallGame'
@@ -45,8 +45,6 @@ export const DARE_RULES: readonly DailyRule[] = [
   { id: 'smallGame', line: 'small game, and it pays double', smallGame: { scale: 0.6, pay: 2 } },
 ]
 
-const DAY_MS = 86_400_000
-
 /** Whether `rule` may be ridden under on `level`. */
 export const ruleAllowed = (rule: DailyRule, level: string) => rule.levels?.includes(level) ?? true
 
@@ -54,7 +52,7 @@ export const ruleAllowed = (rule: DailyRule, level: string) => rule.levels?.incl
 export function dailyRule(key: string): DailyRule | undefined {
   let rule: DailyRule | undefined
   for (let t = Date.parse(RULES_FROM); t <= Date.parse(key); t += DAY_MS) {
-    const day = new Date(t).toISOString().slice(0, 10)
+    const day = dailyKey(new Date(t))
     const level = dailyLevel(day)
     const allowed = DAILY_RULES.filter((r) => r !== rule && ruleAllowed(r, level))
     rule = allowed[hashString(`house-rule-${day}`) % allowed.length]

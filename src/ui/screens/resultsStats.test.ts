@@ -80,16 +80,15 @@ describe('runLines', () => {
 })
 
 describe('nextStarLine', () => {
-  const fmt = (n: number) => n.toLocaleString('en-US')
   it('names the next star and its price, or takes a bow', () => {
-    expect(nextStarLine({ stars: 2, points: 1200 }, fmt)).toBe('1,200 more for the second star')
-    expect(nextStarLine({ stars: 1, points: 5 }, fmt)).toBe('5 more for the first star')
-    expect(nextStarLine(null, fmt)).toBe('All three stars. Take a bow.')
+    expect(nextStarLine({ stars: 2, points: 1200 })).toBe('1,200 more for the second star')
+    expect(nextStarLine({ stars: 1, points: 5 })).toBe('5 more for the first star')
+    expect(nextStarLine(null)).toBe('All three stars. Take a bow.')
   })
 
   it('names a medal only once all three stars are lit', () => {
-    expect(nextStarLine({ stars: 3, points: 90 }, fmt, 'Hot Streak went begging by 1 hit')).toBe('90 more for the third star')
-    expect(nextStarLine(null, fmt, 'Hot Streak went begging by 1 hit')).toBe('Hot Streak went begging by 1 hit')
+    expect(nextStarLine({ stars: 3, points: 90 }, 'Hot Streak went begging by 1 hit')).toBe('90 more for the third star')
+    expect(nextStarLine(null, 'Hot Streak went begging by 1 hit')).toBe('Hot Streak went begging by 1 hit')
   })
 })
 
@@ -129,7 +128,7 @@ describe('bulbRing', () => {
 
 describe('runMoment', () => {
   const run = { score: 5000, stars: 0, previousBest: 0, previousStars: 0, apart: false }
-  const moment = (over: Partial<typeof run>) => runMoment({ ...run, ...over }, String)
+  const moment = (over: Partial<typeof run>) => runMoment({ ...run, ...over })
 
   it('is nothing for a run that beat nothing', () => {
     expect(moment({ score: 0 })).toBeNull()
@@ -144,7 +143,7 @@ describe('runMoment', () => {
   })
 
   it('a new best alone says by how much, and wins no prize', () => {
-    expect(moment({ previousBest: 3800 })).toMatchObject({ kind: 'newBest', line: '1200 over your old one' })
+    expect(moment({ previousBest: 3800 })).toMatchObject({ kind: 'newBest', line: '1,200 over your old one' })
     expect(moment({ stars: 2, previousStars: 1, previousBest: 3800 })?.kind).toBe('newBest')
     expect(moment({ previousBest: 3800 })?.prize).toBeUndefined()
   })
@@ -174,7 +173,7 @@ describe('runMoment', () => {
 })
 
 describe('dareLine (#2559)', () => {
-  const line = (score: number) => dareLine(score, 12_450, (n) => n.toLocaleString('en-US'))
+  const line = (score: number) => dareLine(score, 12_450)
   it('says beaten, or by how much not', () => {
     expect(line(13_690)).toBe('Dare won! You beat 12,450 by 1,240.')
     expect(line(12_130)).toBe('12,450 still stands. You were 320 short.')

@@ -1,4 +1,4 @@
-/** The gun finishes the prize booth gives out for stars (#2560), pure: paint alone, never a figure. */
+/** The gun finishes the prize booth gives out for stars (#2560) and for a week's stamps (#2625), pure: paint alone, never a figure. */
 
 /** A pattern painted over the gun's body: stripes, or dots, `per` model unit, `size` 0 to 0.5 of a cell; `glow` is its own light (linear). */
 interface FinishMark {
@@ -10,10 +10,14 @@ interface FinishMark {
 }
 
 export interface GunFinish {
-  id: 'house' | 'tin' | 'brass' | 'candy' | 'carousel' | 'midnight' | 'gold'
+  id: 'house' | 'tin' | 'brass' | 'candy' | 'carousel' | 'midnight' | 'gold' | 'ink'
   name: string
-  /** Stars in all, over every world, that win it. */
+  /** Stars in all, over every world, that win it: 0 for one stars can't buy. */
   stars: number
+  /** Stamps in one week of the Daily Run's card that win it. */
+  stamps?: number
+  /** What wins it, in words, where that isn't stars. */
+  price?: string
   body: string
   dark: string
   accent: string
@@ -39,6 +43,10 @@ export const GUN_FINISHES: readonly GunFinish[] = [
     mark: { color: '#ffdf9a', dots: true, per: 9, size: 0.2, glow: 1 },
   },
   { id: 'gold', name: 'Solid gold', stars: 30, body: '#ffc42e', dark: '#c07d10', accent: '#fff0a8', sight: '#d9301f' },
+  {
+    id: 'ink', name: 'Stamp ink', stars: 0, stamps: 5, price: 'five stamps in a week', body: '#8a5bd0', dark: '#4b2a86', accent: '#f6e7c1', sight: '#ffd257',
+    mark: { color: '#f6e7c1', dots: false, per: 5, size: 0.12, glow: 0 },
+  },
 ]
 
 /** The finish saved as `id`; the house gun for one this build doesn't know. */
@@ -46,7 +54,17 @@ export function gunFinish(id: string): GunFinish {
   return GUN_FINISHES.find((f) => f.id === id) ?? GUN_FINISHES[0]
 }
 
-/** The finish won by going from `before` stars in all to `after`, the dearest if several. */
-export function finishWon(before: number, after: number): GunFinish | undefined {
-  return GUN_FINISHES.filter((f) => f.stars > before && f.stars <= after).pop()
+/** What the player has: stars in all, and the most stamps in any one week. */
+export interface FinishCount {
+  stars: number
+  stamps: number
+}
+
+export function finishOpen({ stars, stamps = 0 }: GunFinish, has: FinishCount): boolean {
+  return stars <= has.stars && stamps <= has.stamps
+}
+
+/** The finish won by going from `before` to `after`, the last of them if several. */
+export function finishWon(before: FinishCount, after: FinishCount): GunFinish | undefined {
+  return GUN_FINISHES.filter((f) => !finishOpen(f, before) && finishOpen(f, after)).pop()
 }

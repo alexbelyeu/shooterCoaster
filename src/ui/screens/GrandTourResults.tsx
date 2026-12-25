@@ -4,8 +4,7 @@ import { getAllLevels } from '@/levels/LevelRegistry'
 import { isNewTourBest, tourBestOn, tourKey, tourStages } from '@/levels/grandTour'
 import { FairBoard } from '@/ui/Fair'
 import { useModeResultsKeys } from './useModeResultsKeys'
-
-const fmt = new Intl.NumberFormat('en-US')
+import { fmt } from '@/ui/fmt'
 
 /** The finished tour, read once on mount, before its score is saved. */
 function snapshotTour() {
@@ -42,11 +41,11 @@ export default function GrandTourResults() {
             </p>
             <div className={`results-score${record ? ' has-record' : ''}`}>
               <p className="results-rush-time" data-score={run.score}>
-                {fmt.format(run.score)}
+                {fmt(run.score)}
               </p>
               {record && <span className="results-record fair-showcard">New best</span>}
             </div>
-            {!record && run.previousBest !== null && <p className="results-best">Your best is {fmt.format(run.previousBest)}</p>}
+            {!record && run.previousBest !== null && <p className="results-best">Your best is {fmt(run.previousBest)}</p>}
           </div>
 
           <div className="results-side">

@@ -4,8 +4,7 @@ import { nextTurn, roundAgain, roundOver, standings, toBeatLine, turnName, verdi
 import { useGameStore } from '@/store/useGameStore'
 import { FairBoard } from '@/ui/Fair'
 import { isHeldActivation } from '@/ui/menuFocus'
-
-const fmt = new Intl.NumberFormat('en-US')
+import { fmt } from '@/ui/fmt'
 
 /** The plates are dead this long, so the last shooter's trigger finger doesn't start the next one's turn or drop the round. */
 const HANDOVER_MS = 900
@@ -17,7 +16,7 @@ export default function PassResults() {
   const goRef = useRef<HTMLButtonElement>(null)
   const left = useRef(false)
   const over = roundOver(round)
-  const call = over ? verdict(round, fmt.format) : { title: `${turnName(round)}, You're Up`, line: toBeatLine(round, fmt.format) }
+  const call = over ? verdict(round, fmt) : { title: `${turnName(round)}, You're Up`, line: toBeatLine(round, fmt) }
 
   useEffect(() => {
     const timer = window.setTimeout(() => setReady(true), HANDOVER_MS)
@@ -59,14 +58,14 @@ export default function PassResults() {
                   <li key={name} className={place === 1 && score > 0 ? 'is-winner' : undefined}>
                     <span>{place}</span>
                     <b>{name}</b>
-                    <strong>{fmt.format(score)}</strong>
+                    <strong>{fmt(score)}</strong>
                   </li>
                 ))}
               </ol>
             ) : (
               <>
                 <p className="results-rush-time" data-beat={Math.max(...round.scores)}>
-                  {fmt.format(Math.max(...round.scores))}
+                  {fmt(Math.max(...round.scores))}
                 </p>
                 <p className="pass-line">to beat</p>
               </>

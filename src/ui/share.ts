@@ -1,5 +1,6 @@
 import type { CardSize, ScoreCardRun } from '@/ui/scoreCard'
 import type { RideVariant, RunMode } from '@/types/game'
+import { fmt } from '@/ui/fmt'
 
 /** Share copy for the results screen (#87, #271); the `/go/share` path attributes visits, since UTM dimensions are paywalled. */
 const SITE_URL = 'https://scoaster.com/'
@@ -61,11 +62,9 @@ export function rankLabel(rank: number): string {
   return `#${rank + 1}`
 }
 
-const fmt = new Intl.NumberFormat('en-US')
-
 /** A Daily Run says so (#268): its hook is the same ride for everyone that day. A daily never carries a World rank. */
 function shareLine({ levelName, score, stars, daily, rule, worldRank }: ShareRun): string {
-  const result = `${fmt.format(Math.round(score))} ${starString(stars)}`
+  const result = `${fmt(Math.round(score))} ${starString(stars)}`
   if (daily !== null) return `I scored ${result} on the ${daily} Daily Run (${levelName}) in ShooterCoaster 🎢 — same ride for everyone, beat me:`
   if (rule !== null) return `I scored ${result} on ${levelName} in ShooterCoaster 🎢 with the house rule: ${rule}. Beat me:`
   if (worldRank !== null) return `I'm ${rankLabel(worldRank)} in the world on ${levelName} — ${result} in ShooterCoaster 🎢 — beat me:`

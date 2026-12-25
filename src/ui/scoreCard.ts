@@ -6,6 +6,7 @@ import { biomeTheme, FAIR, type SkyStop } from '@/ui/theme'
 import { formatAccuracy, formatBestCombo } from '@/ui/screens/resultsStats'
 import { VIEWBOX } from '@/ui/logoArt'
 import { dareToken, rankLabel } from '@/ui/share'
+import { fmt } from '@/ui/fmt'
 
 /** The shareable score card (#272): pure layout, drawn on a 2D canvas by `scoreCardImage.tsx`. */
 
@@ -158,8 +159,6 @@ export interface ScoreCardLayout {
 }
 
 export type Measure = (text: string, font: string) => number
-
-const fmt = new Intl.NumberFormat('en-US')
 
 function font(family: keyof typeof CARD_FONTS, weight: number, size: number): string {
   return `${weight} ${size}px ${CARD_FONTS[family]}`
@@ -334,7 +333,7 @@ export function layoutScoreCard(run: ScoreCardRun, size: CardSize, measure: Meas
     },
   })
   if (run.worldRank !== null) rows.push(showcardRow('rank', `World ${rankLabel(run.worldRank)}`, FAIR.cream, FAIR.oxblood, 0.06, spec.gap * 0.75))
-  rows.push(textRow({ role: 'score', text: fmt.format(run.score), family: 'display', weight: 400, size: spec.score, color: FAIR.cream, paint: 'number' }, spec.gap * 0.75))
+  rows.push(textRow({ role: 'score', text: fmt(run.score), family: 'display', weight: 400, size: spec.score, color: FAIR.cream, paint: 'number' }, spec.gap * 0.75))
   const stats: [string, string][] = [
     ['Best combo', formatBestCombo(run.bestCombo)],
     ['Accuracy', run.accuracy],

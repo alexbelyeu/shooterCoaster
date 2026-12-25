@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { changedOnly } from './changedOnlyStorage'
-import type { DailyRule } from '@/levels/dailyRules'
+import { dailyMode, type DailyRule } from '@/levels/dailyRules'
 import type { Route } from '@/track/mechanics'
 import type { GamePhase, ScoreEntry, ComboState, BossHud, RunFrom, RunMode, RideVariant } from '@/types/game'
 import {
@@ -12,6 +12,7 @@ import {
   sanitizeLeaderboards,
   sanitizeSavedDaily,
   sanitizeSavedScores,
+  sanitizeStampCard,
   sanitizeStreak,
   type Leaderboards,
 } from './leaderboard'
@@ -28,7 +29,7 @@ import { resetLoad } from '@/core/loadProgress'
 import { NO_PICKUP, applyPickup, type PickupWeaponId, type WeaponState } from '@/combat/weapons/weaponTypes'
 import { clearGhosts } from '@/combat/ghostKey'
 import { dareFromQuery, dareNow, type Dare } from '@/levels/dare'
-import { dailySeed, extendStreak, pruneDaily, type DailyStreak } from '@/levels/daily'
+import { EMPTY_CARD, dailyKey, dailySeed, extendStreak, pruneDaily, stampDay, type DailyStreak, type StampCard } from '@/levels/daily'
 import { getAllLevels, getLevelConfig, previousLevel } from '@/levels/LevelRegistry'
 import { buildLevelCards, nextLevelIndex } from '@/ui/screens/levelSelectModel'
 import { scoreAfterPenalty, shownScore } from '@/levels/scoring'
@@ -55,6 +56,8 @@ export interface StartRunOptions {
   from?: RunFrom
   /** A campaign or pass-the-gun run's Night Ride (#829); under a house rule the rule says. */
   variant?: RideVariant
+  /** The UTC day the ride was picked on, when that was before the start (a tap just before midnight); today by default. */
+  day?: string
 }
 
 const boardCeilings = () => Object.fromEntries(Object.entries(LEVEL_LIMITS).map(([id, l]) => [id, l.maxScore]))
@@ -93,6 +96,8 @@ interface GameState {
   runVariant: RideVariant
   /** Level time the run's ride and timer start at: 0, or a Boss Rush stage's start a few seconds before its boss. */
   runStartAt: number
+  /** The UTC day the run started on: only a daily started on its own day stamps the week's card (#2625). */
+  runDay: string
   /** The run's Barker's Calls (#1367, `levels/barkerCall.ts`), or null on a level the barker doesn't call: set once a run by `GameTimer`. */
   barkerCalls: readonly BarkerCall[] | null
   /** The last campaign level started, persisted: title PLAY falls back to it once every level has a star. */
@@ -108,7 +113,7 @@ interface GameState {
   /** The shared link's dare (#2559) while the title offers it; any run's start and the level select drop it. */
   dare: Dare | null
   /** Starts the dare's ride, with the sender's seed: on a world still locked as a guest, for this ride only. */
-  startDare: () => Promise<void>
+  startDare: () => void
   /** Starts the Boss Rush or the Grand Tour from its first stage. */
   startMode: (mode: 'bossRush' | 'grandTour', from: RunFrom, replay?: boolean) => void
   /** Restarts the current level in the same mode: a daily and a dare keep their seed, any other campaign run gets a fresh one; a Boss Rush starts over from its first stage. */
@@ -210,12 +215,13 @@ interface GameState {
   /** Enters a run under `lastInitials`; returns its 0-based rank, or null when it misses the board. */
   addLeaderboardEntry: (levelId: string, run: { score: number; stars: number; date: number }) => number | null
   setEntryInitials: (levelId: string, date: number, initials: string) => void
-  /** Settings "Clear local data": scores, stars (so unlocks), leaderboards, the last level played and the Daily Run's bests and streak, the bests under a called rule, the Boss Rush best. */
+  /** Settings "Clear local data": scores, stars (so unlocks), leaderboards, the last level played and the Daily Run's bests, streak and stamp card, the bests under a called rule, the Boss Rush best. */
   clearLocalData: () => void
 
   /** Best daily run per UTC day (`YYYY-MM-DD`), the last `DAILY_KEEP_DAYS` only; never touches `savedScores`. */
   savedDaily: Record<string, ScoreEntry>
   dailyStreak: DailyStreak
+  stampCard: StampCard
   /** Keeps the higher score of the day and extends the streak. */
   saveDailyScore: (entry: ScoreEntry, dateKey: string) => void
   /** Saves a finished run where its mode keeps bests: the day's daily best, the level's best under the called rule, or its campaign best. */
@@ -427,9 +433,10 @@ export const useGameStore = create<GameState>()(
       runFrom: 'select',
       runVariant: 'day',
       runStartAt: 0,
+      runDay: '',
       barkerCalls: null,
       lastLevel: null,
-      startRun: (levelId, { seed, mode = CAMPAIGN, replay = false, from = 'select', variant = 'day' } = {}) => {
+      startRun: (levelId, { seed, mode = CAMPAIGN, replay = false, from = 'select', variant = 'day', day = dailyKey(new Date()) } = {}) => {
         markStartup('runStart')
         const fallback = mode.mode === 'daily' ? dailySeed(mode.dateKey) : Date.now()
         const rule = houseRule(mode)
@@ -455,6 +462,7 @@ export const useGameStore = create<GameState>()(
           runFrom: from,
           runVariant: rule || (mode.mode !== 'campaign' && mode.mode !== 'pass') ? (rule?.variant ?? 'day') : variant,
           runStartAt: mode.mode === 'bossRush' ? (rushStages(getAllLevels())[mode.stage]?.startAt ?? 0) : 0,
+          runDay: day,
           lastLevel: mode.mode === 'campaign' && !mode.guest ? levelId : s.lastLevel,
           dare: null,
           runId: s.runId + 1,
@@ -486,19 +494,13 @@ export const useGameStore = create<GameState>()(
       },
       // The portal build sends no links (#254) and follows none.
       dare: __PORTAL_BUILD__ ? null : dareFromQuery(urlSearch() ?? ''),
-      startDare: async () => {
-        const { dare, isLevelUnlocked, startRun, setPhase } = get()
+      startDare: () => {
+        const { dare, isLevelUnlocked, startRun } = get()
         if (!dare) return
         const { levelId, seed, night, dateKey } = dare
         const { daily, beat } = dareNow(dare)
         if (daily && dateKey) {
-          try {
-            const { dailyMode } = await import('@/levels/dailyRules')
-            startRun(levelId, { mode: { ...dailyMode(dateKey), beat }, seed, from: 'title' })
-          } catch {
-            // The day's rules didn't load: the level select has the Daily Run's own ticket.
-            setPhase('levelSelect')
-          }
+          startRun(levelId, { mode: { ...dailyMode(dateKey), beat }, seed, from: 'title' })
           return
         }
         startRun(levelId, {
@@ -649,6 +651,7 @@ export const useGameStore = create<GameState>()(
           savedDaily: {},
           savedRuleScores: {},
           dailyStreak: { count: 0, lastKey: null },
+          stampCard: EMPTY_CARD,
           lastLevel: null,
           bossRushBest: null,
           bossRushUnlocked: false,
@@ -660,6 +663,7 @@ export const useGameStore = create<GameState>()(
 
       savedDaily: {},
       dailyStreak: { count: 0, lastKey: null },
+      stampCard: EMPTY_CARD,
       saveDailyScore: (entry, dateKey) =>
         set((s) => {
           const existing = s.savedDaily[dateKey]
@@ -670,13 +674,15 @@ export const useGameStore = create<GameState>()(
           }
         }),
       saveRunResult: (entry) => {
-        const { runMode, savedRuleScores, saveDailyScore, saveScore } = get()
+        const { runMode, runDay, stampCard, savedRuleScores, saveDailyScore, saveScore } = get()
         const rule = calledRule(runMode)
         if (rule) {
           const key = ruleKey(entry.level, rule)
           if (entry.score > (savedRuleScores[key]?.score ?? -1)) set({ savedRuleScores: { ...savedRuleScores, [key]: entry } })
-        } else if (runMode.mode === 'daily') saveDailyScore(entry, runMode.dateKey)
-        else if (countsForCampaign(runMode)) saveScore(entry)
+        } else if (runMode.mode === 'daily') {
+          saveDailyScore(entry, runMode.dateKey)
+          if (runDay === runMode.dateKey) set({ stampCard: stampDay(stampCard, runDay) })
+        } else if (countsForCampaign(runMode)) saveScore(entry)
       },
       savedRuleScores: {},
       bossRushBest: null,
@@ -707,6 +713,7 @@ export const useGameStore = create<GameState>()(
         lastInitials: state.lastInitials,
         savedDaily: state.savedDaily,
         dailyStreak: state.dailyStreak,
+        stampCard: state.stampCard,
         lastLevel: state.lastLevel,
         bossRushBest: state.bossRushBest,
         bossRushUnlocked: state.bossRushUnlocked,
@@ -734,6 +741,7 @@ export const useGameStore = create<GameState>()(
           lastInitials: normalizeInitials(p.lastInitials),
           savedDaily: sanitizeSavedDaily(p.savedDaily),
           dailyStreak: sanitizeStreak(p.dailyStreak),
+          stampCard: sanitizeStampCard(p.stampCard),
           lastLevel: typeof p.lastLevel === 'string' && getLevelConfig(p.lastLevel) ? p.lastLevel : null,
           bossRushBest,
           bossRushUnlocked: rushKept || rush,

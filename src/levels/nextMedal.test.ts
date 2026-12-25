@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { HIDDEN_GOLD_ID, LEVEL_MEDALS, NO_RUN, levelMedals, type MedalRun } from './medals'
+import { HIDDEN_GOLD_ID, LEVEL_MEDALS, levelMedals, type MedalRun } from './medals'
 import { nextMedalLine } from './nextMedal'
+import { NO_RUN } from '@/testing/noRun'
 
 /** The line with only `id` left to win on the level. */
 const only = (levelId: string, id: string, run: Partial<MedalRun> = {}, night = false) =>
