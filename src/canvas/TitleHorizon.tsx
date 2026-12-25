@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { geometryOf } from '@/levels/environments/shared/paintedParts'
-import { type FlatWriter, HORIZON_FOG, SUN_DIR, buildHillGrid, buildTitleHorizon } from './titleHorizon'
+import { type FlatWriter, type TitleLight, buildHillGrid, buildTitleHorizon } from './titleHorizon'
 
 const LIGHT_PX = 4
 
@@ -93,7 +93,7 @@ function hillGeometry(): THREE.BufferGeometry {
 }
 
 /** `sky` false leaves the sky to the ending's night (`EndingNight`, #2464). */
-export default function TitleHorizon({ sky }: { sky: boolean }) {
+export default function TitleHorizon({ sky, light }: { sky: boolean; light: TitleLight }) {
   const dpr = useThree((s) => s.viewport.dpr)
   const assets = useMemo(() => {
     const { rides, skyline } = buildTitleHorizon()
@@ -103,10 +103,10 @@ export default function TitleHorizon({ sky }: { sky: boolean }) {
         vertexShader: skyVertex,
         fragmentShader: skyFragment,
         uniforms: {
-          uHorizon: { value: new THREE.Color(HORIZON_FOG.color) },
-          uRose: { value: new THREE.Color('#c8607a') },
-          uDusk: { value: new THREE.Color('#34509a') },
-          uSun: { value: SUN_DIR },
+          uHorizon: { value: new THREE.Color(light.sky.horizon) },
+          uRose: { value: new THREE.Color(light.sky.rose) },
+          uDusk: { value: new THREE.Color(light.sky.dusk) },
+          uSun: { value: light.sky.sun },
         },
         side: THREE.BackSide,
         depthWrite: false,
@@ -125,7 +125,7 @@ export default function TitleHorizon({ sky }: { sky: boolean }) {
         depthWrite: false,
       }),
     }
-  }, [])
+  }, [light])
   useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
   useEffect(() => {
     assets.lightMat.uniforms.uSize.value = LIGHT_PX * dpr

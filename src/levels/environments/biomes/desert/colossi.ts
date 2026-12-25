@@ -3,7 +3,7 @@ import type { StoneBlock } from './pyramidStone'
 
 /**
  * The avenue of broken colossi the first lift climbs through (#2415): one stone king, his left forearm gone, drawn four
- * times. Level 2's crows burst out round their heads (`LevelRegistry.ts`).
+ * times. Level 2's crows burst out round their heads (`configs/level2.ts`).
  */
 
 /** The king, facing -x, 400 from his ankles to the top of his crown; his legs run on 90 down into the sand. */

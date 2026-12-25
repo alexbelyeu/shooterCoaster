@@ -284,7 +284,8 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
     const points = pointsRef.current
     if (!points) return
     const { phase, timeScale } = useGameStore.getState()
-    const live = phase === 'playing' || phase === 'paused' || phase === 'results' || phase === 'levelSelect' // the ending's show (#2464)
+    const overTitle = phase === 'title' || phase === 'levelSelect' // New Year's (#2653) and the ending's show (#2464)
+    const live = phase === 'playing' || phase === 'paused' || phase === 'results' || overTitle
     if (!live) {
       sim.pending = 0
       sim.showCount = 0
@@ -313,7 +314,7 @@ export default function Fireworks({ pads }: { pads: readonly Vec3[] }) {
       if (held) next = Math.max(prev, Math.min(next, holdAt))
       if (prev < 0 && next >= 0) sfx().fireworkWhistle(FLIGHT_S, timeScale)
       if (prev < FLIGHT_S && next >= FLIGHT_S) {
-        if (phase !== 'levelSelect') sfx().fireworkPop() // the ending's show is silent
+        if (!overTitle) sfx().fireworkPop() // shows over the title park are silent
         eventBus.emit(CAMERA_TRAUMA_EVENT, BURST_TRAUMA, BURST_TRAUMA_MS)
         if (isE2E) {
           e2eFireworks.bursts += 1

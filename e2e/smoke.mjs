@@ -123,7 +123,7 @@ import { PACING_STEP, pacingCheck } from './steps/pacing.mjs'
 import { bossCheck } from './steps/boss.mjs'
 import { bossRushCheck, calledRuleCheck, dailyCheck, dareCheck, endingCheck, grandTourCheck, modeOpensCheck, passGunCheck } from './steps/modes.mjs'
 import { levelSelectCheck, qualityCheck, settingsCheck } from './steps/menus.mjs'
-import { captureTitleScene, firstVisitCheck, fontProblems, landingPathCheck, lapTimer, posterHandoff, posterWithoutJs, programsCheck, titleBudget, titleFlyBy, titlePlayCheck } from './steps/loading.mjs'
+import { captureTitleScene, fairCheck, firstVisitCheck, fontProblems, landingPathCheck, lapTimer, posterHandoff, posterWithoutJs, programsCheck, titleBudget, titleFlyBy, titlePlayCheck } from './steps/loading.mjs'
 import { AUDIO_CHECK, audioCheck } from './steps/audio.mjs'
 import { MOBILE_LEVEL, runMobile } from './steps/phone.mjs'
 
@@ -255,6 +255,7 @@ async function run() {
   if (has('grandTour')) await step(() => grandTourCheck(newPage), 'grandTour')
   if (has('calledRule')) await step(() => calledRuleCheck(newPage, levels), 'calledRule')
   if (has('dare')) await step((problems) => dareCheck(newPage, levels, problems), 'dare')
+  if (has('fair')) await step(() => fairCheck(browser, base, newPage), 'fair')
   if (has('passGun')) await step(() => passGunCheck(newPage), 'passGun')
 
   // 1c. Settings from the title (settings.png): layout, Esc, persisted across a reload
@@ -621,6 +622,8 @@ async function run() {
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.ending
         ? ` ${r.ending.figures}`
+      : r.fair
+        ? ` ${r.fair}`
       : r.dare
         ? ` ${r.dare}`
       : r.passGun

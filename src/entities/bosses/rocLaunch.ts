@@ -2,7 +2,7 @@ import { Vector3 } from 'three'
 
 /**
  * The Kite Fortress's fight raiders (#1796, #2460) are `releasedBy` these events, sent every `everyS` s while it fights: `event`
- * from its `hangar`, and once a wing's lantern is broken `crew` + the lantern's id from where it hung. `LevelRegistry` (startup
+ * from its `hangar`, and once a wing's lantern is broken `crew` + the lantern's id from where it hung. `configs/level9.ts` (startup
  * JS) names the events as strings; a test pins them.
  */
 export const ROC_LAUNCH = {
