@@ -12,6 +12,7 @@ import MirrorMaze from '@/track/MirrorMaze'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { nightSight } from './nightSight'
+import { rareSight } from './rareSight'
 import { showstopper } from '@/effects/worldDeathStyles/themePark'
 
 /** The themePark world's chunk (#862): its biome, the enemies its levels spawn, its boss, the blimp that carries the car over level 1's tow without it and the Hall of Mirrors' maze. */
@@ -19,6 +20,7 @@ export const world: World = {
   showstopper,
   gun,
   nightSight,
+  rareSight,
   biome: themePark,
   enemies: { balloon: Balloon, balloonAnimal: BalloonAnimal },
   bosses: { goldenBlimp: GoldenBlimp },
