@@ -9,12 +9,12 @@ import { GOLDEN_BALLOON_DEATH_STYLE, GOLDEN_TARGET_DEATH_STYLE } from '@/effects
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import type { BossDefeatedEvent } from '@/entities/bosses/BossBase'
 import { encoreEndsAt } from '@/levels/bossWin'
-import type { LevelMechanic, MechanicProps } from '@/levels/levelMechanics'
 import { ENCORE_PRIZE } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eEncore, isE2E } from '@/testing/e2eState'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { AHEAD, FLOURISH, LAST_SCALE, PRIZE_HIT_RADIUS, PRIZE_SIZE, encorePrizeAt, prizeDue, prizeGone } from './encore.hot'
+import { sunShaded } from './paintedParts'
 import { prizeTarget } from './prizeTarget'
 import { useDispose } from './useDispose'
 
@@ -25,31 +25,25 @@ export interface EncorePrizes {
   last: () => THREE.BufferGeometry
 }
 
-declare module '@/types/level' {
-  interface LevelMechanicConfigs {
-    /**
-     * The encore (#2686, `shared/encore.hot.ts`): its boss beaten early bursts into prizes to shoot (`ENCORE_PRIZE`, in
-     * `maxScore`; the world's own look in its `mechanics/encore.ts`), and the run ends once they are gone. Not in Boss Rush.
-     */
-    encore: true
-  }
-}
-
 const LAST = ENCORE_PRIZE.count - 1
 /** How fast the prizes' heading follows the rider's look, 1 / s. */
-const FOLLOW = 9
+const FOLLOW = 14
 const _m = new THREE.Matrix4()
 const _q = new THREE.Quaternion()
 const _s = new THREE.Vector3()
 const _look = new THREE.Vector3()
 
-function Encore({ prizes }: { prizes: EncorePrizes }) {
+/**
+ * The encore (#2686, `encore.hot.ts`): a boss beaten early bursts into his world's prizes, bonus targets hung in the rider's
+ * view (`ENCORE_PRIZE`), and the run ends on a flourish once they are gone. Two instanced draws, nothing drawn till then.
+ */
+export default function Encore({ prizes }: { prizes: EncorePrizes }) {
   const meshes = useRef<(THREE.InstancedMesh | null)[]>([])
   const runId = useGameStore((s) => s.runId)
   const parts = useMemo(() => ({
-    geometries: [prizes.prize(), prizes.last()],
-    // Lit from within: level 10's cavern is dark.
-    material: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, emissive: '#ffb020', emissiveIntensity: 0.35, shininess: 90 }),
+    geometries: [sunShaded(prizes.prize()), sunShaded(prizes.last())],
+    // Unlit and out of the fog, a little over white: they read the same in the desert's sun, under the sea and in the mine's dark.
+    material: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.3, 1.3, 1.3), toneMapped: false, fog: false }),
   }), [prizes])
   useDispose(parts)
 
@@ -145,9 +139,4 @@ function Encore({ prizes }: { prizes: EncorePrizes }) {
   return parts.geometries.map((geometry, i) => (
     <instancedMesh key={i} ref={(m) => { meshes.current[i] = m }} args={[geometry, parts.material, i ? 1 : LAST]} frustumCulled={false} />
   ))
-}
-
-/** A world's encore mechanic, with its own prizes. */
-export function encoreMechanic(prizes: EncorePrizes): LevelMechanic<'encore'> {
-  return { Component: (_: MechanicProps<true>) => <Encore prizes={prizes} />, notInBossRush: true }
 }

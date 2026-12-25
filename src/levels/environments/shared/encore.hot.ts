@@ -39,8 +39,9 @@ const _right = new Vector3()
  */
 export function encorePrizeAt(i: number, age: number, from: Vector3, eye: Vector3, look: Vector3, still: boolean, out: Vector3): Vector3 {
   const last = i === ENCORE_PRIZE.count - 1
-  const side = last ? 0 : (i % 2 ? -1 : 1) * (18 + 32 * ((i * 0.618) % 1))
-  const up = last ? 8 : 52 * ((i * 0.382 + 0.4) % 1) - 22
+  // Five columns and three rows, stepped so no two of five in a row overlap.
+  const side = last ? 0 : 24 * (((i * 2) % 5) - 2)
+  const up = last ? 34 : 26 * (i % 3) - 16
   _right.set(-look.z, 0, look.x).normalize()
   out.copy(eye).addScaledVector(look, AHEAD).addScaledVector(_right, side)
   out.y += up

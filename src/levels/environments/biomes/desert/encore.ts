@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { encoreMechanic } from '../../../shared/Encore'
-import { mergePainted, painted, paintedBall } from '../../../shared/paintedParts'
+import type { EncorePrizes } from '../../shared/Encore'
+import { mergePainted, painted, paintedBall } from '../../shared/paintedParts'
 
 /** The tomb's gold he had buried (#2686): coins, then a golden scarab, wings out. */
-export const mechanic = encoreMechanic({
+export const encore: EncorePrizes = {
   label: 'Grab the Gold!',
   prize: () => mergePainted([
     painted(new THREE.CylinderGeometry(1, 1, 0.24, 16), '#ffc21a', undefined, [Math.PI / 2, 0, 0]),
@@ -14,4 +14,4 @@ export const mechanic = encoreMechanic({
     paintedBall('#1fb8a8', [0, 0.65, 0], [0.32, 0.25, 0.3]),
     ...[-1, 1].map((s) => painted(new THREE.CircleGeometry(0.9, 9, 0, 1.6).scale(s, 1, 1), '#ffe070', [s * 0.35, -0.2, 0])),
   ]),
-})
+}

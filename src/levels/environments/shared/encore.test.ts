@@ -82,7 +82,7 @@ describe('the encore (#2686)', () => {
   })
 
   it('is no star a run needs: a perfect run without it still earns three', () => {
-    const levels = shippedLevels().filter((l) => l.mechanics?.encore)
+    const levels = shippedLevels().filter((l) => l.encore)
     expect(levels.map((l) => l.id)).toEqual(['level2', 'level3', 'level10'])
     for (const l of levels) expect(computeStars((l.maxScore - ENCORE_POINTS) * TOP_MULTIPLIER, l.maxScore, l.starThresholds), l.id).toBe(3)
   })

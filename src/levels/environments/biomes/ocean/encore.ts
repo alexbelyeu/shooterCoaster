@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import { encoreMechanic } from '../../../shared/Encore'
-import { mergePainted, painted, paintedBall } from '../../../shared/paintedParts'
+import type { EncorePrizes } from '../../shared/Encore'
+import { mergePainted, painted, paintedBall } from '../../shared/paintedParts'
 
 /** What the Kraken had sunk (#2686): pearls in their gold shells, then the treasure chest. */
-export const mechanic = encoreMechanic({
+export const encore: EncorePrizes = {
   label: 'Grab the Treasure!',
   prize: () => mergePainted([
     paintedBall('#fff4ea', [0, 0.1, 0], [0.7, 0.7, 0.7]),
@@ -15,4 +15,4 @@ export const mechanic = encoreMechanic({
     painted(new THREE.BoxGeometry(1.8, 0.2, 1.2), '#ffd23f'),
     painted(new THREE.BoxGeometry(0.35, 0.5, 1.3), '#ffd23f', [0, -0.1, 0]),
   ]),
-})
+}
