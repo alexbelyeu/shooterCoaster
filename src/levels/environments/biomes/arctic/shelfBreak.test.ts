@@ -7,7 +7,8 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { boostStrength } from '../../shared/particlePresets'
 import { levelWeather } from '../../shared/weatherPulse'
-import { CLIFFS, CLINGERS, CRACK_PATH, fromCrack, laySeracs, layFloes, RAILS_S, RAILS_X, SHELF } from './shelfBreak'
+import { CLIFFS, CLINGERS, CRACK_LENGTH, CRACK_PATH, fromCrack, laySeracs, layFloes, RAILS_S, RAILS_X, SHELF_BOUNDS } from './shelfBreak'
+import * as SHELF from './shelf'
 import { auroraDown, brashReach, calve, CALVED, crackDistance, crackFront, floePose, resetCalved, seaReach, seracPose, shelfFloor, STAND_Y, type FloePose } from './shelfBreak.hot'
 
 const level = shippedLevel('level4')
@@ -25,6 +26,14 @@ const ride = Array.from({ length: 6000 }, (_, i) => {
 })
 
 describe('the shelf break (#1384)', () => {
+  it('bounds every ravine, floor and walls, and the crack is as long as its path', () => {
+    const reach = SHELF.SHELF_RAVINES.map((r) => r.halfWidth + r.wall)
+    const edge = (axis: 'x' | 'z', side: 1 | -1) => side * Math.max(...SHELF.SHELF_RAVINES.flatMap((r, i) => [side * r[`a${axis}`] + reach[i], side * r[`b${axis}`] + reach[i]]))
+    expect(SHELF_BOUNDS).toEqual({ minX: edge('x', -1), maxX: edge('x', 1), minZ: edge('z', -1), maxZ: edge('z', 1) })
+    const [a, b, c] = CRACK_PATH
+    expect(CRACK_LENGTH).toBeCloseTo(Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1]), 6)
+  })
+
   it('is level 4\'s, its blizzard building from its wave to its peak at the airtime crest, then blowing out', () => {
     expect(level.mechanics?.shelfBreak).toBe(true)
     const weather = levelWeather(level.enemies)!

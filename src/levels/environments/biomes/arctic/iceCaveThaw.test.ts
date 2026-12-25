@@ -10,7 +10,8 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { BREAK_OUT_SECONDS } from '@/entities/spawning/breakOut'
 import { ARCTIC_TRACK } from './arcticTrack'
 import { ICE_CAVE, iceCaveSpan } from './iceCaveGeometry'
-import { arcticBreakOut, THAW, thawSlots } from './iceCaveThaw'
+import { arcticBreakOut, thawSlots } from './iceCaveThaw'
+import * as THAW from './thaw'
 import { CLINGERS } from './shelfBreak'
 
 const curve = createTrackCurve(ARCTIC_TRACK)

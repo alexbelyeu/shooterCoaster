@@ -5,7 +5,8 @@
 import { clamp01 } from '@/utils/ease'
 import { smoothstep } from '@/utils/ease'
 import { segmentDistance } from '@/utils/terrainNoise'
-import { CRACK_LENGTH, CRACK_PATH, SHELF, SHELF_RAVINES, type Floe, type Serac } from './shelfBreak'
+import { CRACK_LENGTH, CRACK_PATH, type Floe, type Serac } from './shelfBreak'
+import * as SHELF from './shelf'
 
 /** Units of the crack's line drawn at level second `t` (0 before the crest, `CRACK_LENGTH` once it has run). */
 export function crackFront(t: number): number {
@@ -69,7 +70,7 @@ export function floePose(floe: Floe, t: number, out: FloePose): FloePose {
 
 /** Whether (x, z) is on the shelf: inside a ravine's floor or walls. */
 export function onShelf(x: number, z: number): boolean {
-  for (const r of SHELF_RAVINES) {
+  for (const r of SHELF.SHELF_RAVINES) {
     if (segmentDistance(x, z, r.ax, r.az, r.bx, r.bz) < r.halfWidth + r.wall) return true
   }
   return false

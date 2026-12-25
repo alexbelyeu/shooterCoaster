@@ -7,6 +7,7 @@ import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import { trackFrameAt } from '../../shared/trackClearance'
 import { CLINGERS, RAILS_S } from './shelfBreak'
 import { STAND_Y } from './shelfBreak.hot'
+import * as THAW from './thaw'
 import { ICE_CAVE, iceCaveArchPoint, iceCaveCrown, iceCaveRings, iceCaveSpan } from './iceCaveGeometry'
 
 /**
@@ -14,44 +15,17 @@ import { ICE_CAVE, iceCaveArchPoint, iceCaveCrown, iceCaveRings, iceCaveSpan } f
  * the floor ahead as the car comes. Each slot is a vertex column of the vault's arch (`iceCaveArchPoint`), so it sits
  * exactly mid-ice; the cave's `breakOut` wave (`LevelRegistry.ts`) leaps from them (`spawning/breakOut.ts`).
  */
-export const THAW = {
-  /** Frozen snowmen, one per member of the cave's wave, alternating walls. */
-  count: 9,
-  /** The first and last slot, arc units into the cave: far enough in that the first breaks out once the rider is inside
-   *  (its `lead` past the mouth), near enough the end that the last one's landing still lies on the cave floor ahead. */
-  firstU: 320,
-  lastU: 550,
-  /** Arch columns from the foot (`ICE_CAVE.facets` across), cycled: low in the wall to up toward the vault. */
-  columns: [2, 4, 3],
-  /** Arc units ahead of the rider each breaks out, easing from the first slot's to the last's: far enough to be in view
-   *  in the wall (~40 degrees off the heading, 340 out), the later ones nearer so they still land in the cave. */
-  leadFirst: 290,
-  leadLast: 250,
-  /** Its landing: this far on along the track from its slot (no nearer the cave's end than `endClear`), and out from the
-   *  rails toward its own wall, cycled. */
-  landAhead: 260,
-  endClear: 40,
-  landOut: [100, 150, 125],
-  /** The snowman's model (`Snowman.tsx`, x1.3): its centre over the ground pose, half its height and its half width. */
-  centre: 21,
-  halfHeight: 47,
-  halfWidth: 26,
-  /** The frozen shape is flattened to this share of its depth, so it lies inside the ice. */
-  flatten: 0.3,
-  /** A ground snowman's centre over the floor (`Snowman.tsx`). */
-  stand: 26,
-} as const
-
 /** A frozen snowman: where it breaks out of and lands (`BreakOutSlot`), its ring, and its frame in the ice. */
 export interface ThawSlot extends BreakOutSlot {
+  from: THREE.Vector3
   /** Arc distance of its ring. */
   s: number
   /** -1 the track's left wall, 1 the right. */
   wall: number
   /** Unit axes: along the track (either way), up the arch toward the vault, and out of the ice toward the cave's middle. */
-  side: Vec3
-  up: Vec3
-  facing: Vec3
+  side: THREE.Vector3
+  up: THREE.Vector3
+  facing: THREE.Vector3
   /** The ice's thickness through it, along `facing`. */
   thickness: number
 }
@@ -77,7 +51,7 @@ export function thawSlots(table: ArcTable, section: DarkSectionSpec, groundFn: H
     const arch = (col: number, layer: 0 | 1) => v(iceCaveArchPoint(f, s, crown, col, layer, groundFn))
     const inner = arch(j, 0)
     const through = arch(j, 1).sub(inner)
-    const from = through.clone().multiplyScalar(0.5).add(inner)
+    const from = inner.clone().addScaledVector(through, 0.5)
     const up = arch(j + 1, 0).sub(arch(j - 1, 0)).normalize()
     if (up.y < 0) up.negate()
     // A right-handed frame (side x up = facing), its facing turned toward the track.
