@@ -42,14 +42,14 @@ export const FIRE_FLICKER = { value: 1 }
 /** The strip lights' level, 1 = the house lights on; after hours (a Night Ride, `GymFeatures`) only the work lights' share is left. */
 export const HOUSE_LIGHTS = { value: 1 }
 
-/** A long chain lights the holds like an LED board, one in four with each milestone, and turns the strip lights to colours, fittings (`GymFeatures`) and pools alike. */
+/** A long chain makes the hall a finals night (#2687): blue light, one blue route lit higher with each milestone, and every other hold faded to grey by 50, so enemies stand out more than with no chain. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 0.25, 0.5, 0.75, 1] }
 
-/** The strip lights' colours along the hall, by a point's z in blockout metres. */
+/** The strip lights' blue is as bright as the lamps it replaces: a darker one hid the dark dust bunnies. */
 export const partyGlsl = /* glsl */ `
 uniform float uParty;
-vec3 party(float z) {
-  return mix(vec3(1.0), 1.1 + 1.1 * cos(z * 0.5 + vec3(0.0, 2.1, 4.2)), uParty);
+vec3 party(vec3 light) {
+  return mix(light, vec3(0.12, 0.6, 2.2), uParty);
 }
 `
 
@@ -58,16 +58,13 @@ export const BACKDROP = { value: 0 }
 
 const vertexHead = /* glsl */ `
 varying vec3 vGrimePos;
-varying float vHold;
 `
 
 const vertexBody = /* glsl */ `
 {
   vec4 grimeWorld = vec4(transformed, 1.0);
-  vHold = 0.0;
   #ifdef USE_INSTANCING
   grimeWorld = instanceMatrix * grimeWorld;
-  vHold = fract(dot(instanceMatrix[3].xyz, vec3(0.71, 0.37, 0.53)));
   #endif
   grimeWorld = modelMatrix * grimeWorld;
   vGrimePos = vec3(grimeWorld.x / ${f(GYM_SCALE)} + ${f(HALL.w / 2)}, grimeWorld.y / ${f(GYM_SCALE)}, grimeWorld.z / ${f(GYM_SCALE)} + ${f(HALL.d / 2)});
@@ -79,7 +76,6 @@ const BLACKLIGHT = { pools: 0.1, fill: '#5a3cff', fillStrength: 0.12, holdGlow: 
 
 const fragmentHead = /* glsl */ `
 varying vec3 vGrimePos;
-varying float vHold;
 uniform float uFireFlicker;
 uniform float uDarkness;
 uniform float uHouseLights;
@@ -204,7 +200,7 @@ const poolFragment = /* glsl */ `
   float cone = smoothstep(0.35, 0.85, dirY) + ${f(STRIP_LIGHTS.uplight)} * smoothstep(0.0, 0.6, -dirY);
   float pool = ${f(STRIP_LIGHTS.pool)} * facing * cone / (1.0 + dist2 * ${invSquare(STRIP_LIGHTS.reach)});
   pool *= mix(1.0, ${f(BLACKLIGHT.pools)}, uDarkness) * uHouseLights;
-  reflectedLight.directDiffuse += diffuseColor.rgb * (${glslColor(STRIP_LIGHTS.color)} * party(lampZ) * pool + ${glslColor(BLACKLIGHT.fill)} * ${f(BLACKLIGHT.fillStrength)} * uDarkness);
+  reflectedLight.directDiffuse += diffuseColor.rgb * (party(${glslColor(STRIP_LIGHTS.color)}) * pool + ${glslColor(BLACKLIGHT.fill)} * ${f(BLACKLIGHT.fillStrength)} * (1.0 + 1.5 * uParty) * uDarkness);
 }
 `
 
@@ -238,10 +234,13 @@ const holdFragment = /* glsl */ `
   ${orientation}
   float caked = smoothstep(0.0, 0.7, upness);
   if (caked > 0.0) caked *= smoothstep(0.3, 0.7, vnoise(vGrimePos.xy * 9.0 + vGrimePos.zz * 5.0));
-  vec3 plastic = diffuseColor.rgb;
-  diffuseColor.rgb = mix(diffuseColor.rgb, ${glslColor(GRIME.chalk)}, ${f(GRIME.holdChalk)} * caked);
-  totalEmissiveRadiance += (plastic * plastic * 1.6 + 0.12 * caked) * ${f(BLACKLIGHT.holdGlow)} * uDarkness;
-  totalEmissiveRadiance += plastic * party(vGrimePos.z) * 1.5 * smoothstep(0.0, 0.1, uParty - vHold);
+  // The chain's route: only the blue of HOLD_COLORS passes
+  float route = step(diffuseColor.r, 0.1) * step(0.9, diffuseColor.b);
+  float faded = min(2.0 * uParty, 1.0) * (1.0 - route);
+  vec3 plastic = mix(diffuseColor.rgb, vec3(0.12), faded);
+  diffuseColor.rgb = mix(plastic, ${glslColor(GRIME.chalk)}, ${f(GRIME.holdChalk)} * caked);
+  totalEmissiveRadiance += (plastic * plastic * 1.6 + 0.12 * caked * (1.0 - faded)) * ${f(BLACKLIGHT.holdGlow)} * uDarkness;
+  totalEmissiveRadiance += vec3(0.0, 0.2, 1.2) * route * smoothstep(0.0, 1.0, uParty * ${f(HALL.h)} - vGrimePos.y);
 }
 `
 
