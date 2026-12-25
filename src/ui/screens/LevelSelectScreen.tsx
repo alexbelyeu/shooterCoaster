@@ -3,7 +3,7 @@ import { ruleKey, useGameStore } from '@/store/useGameStore'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { formatRushTime } from '@/levels/bossRush'
 import type { BiomeType } from '@/types/level'
-import { dailyKey, dailyLevel, msUntilNextUtcDay } from '@/levels/daily'
+import { DAY_MS, dailyKey, dailyLevel, msUntilNextUtcDay } from '@/levels/daily'
 import { dailyMode, type DailyRule } from '@/levels/dailyRules'
 import { buildDailyCard, type DailyCard } from './dailyCard'
 import { biomeTheme } from '@/ui/theme'
@@ -17,7 +17,7 @@ import { loadLevelScene } from '@/canvas/loadLevelScene'
 import EndingScreen from './EndingScreen'
 import LevelPostcard from './LevelPostcard'
 import PassSetup from './PassSetup'
-import { GUN_FINISHES, gunFinish, type GunFinish } from '@/combat/gunFinish'
+import { GUN_FINISHES, finishOpen, gunFinish, type FinishCount, type GunFinish } from '@/combat/gunFinish'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { nextRule, slotStep } from './ruleSwitch'
 import { buildPrizeShelf, shelfLine, type PrizeShelf } from './prizeShelf'
@@ -39,19 +39,17 @@ import {
   type TourCard,
   type LevelCard,
 } from './levelSelectModel'
+import { fmt } from '@/ui/fmt'
 
 /** Card expand + fade before the run starts. */
 const LAUNCH_MS = 300
 
-const fmt = new Intl.NumberFormat('en-US')
 /** The local date on the card ("Sat, Oct 31"); the run itself is the UTC day's, which the hint explains. */
 const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
 function rolloverHint(dateKey: string): string {
-  const next = new Date(`${dateKey}T00:00:00Z`)
-  next.setUTCDate(next.getUTCDate() + 1)
-  return `Same run for everyone today. New Daily Run at 00:00 UTC (${timeFmt.format(next)} your time)`
+  return `Same run for everyone today. New Daily Run at 00:00 UTC (${timeFmt.format(Date.parse(dateKey) + DAY_MS)} your time)`
 }
 
 const DENIED_SHAKE: Keyframe[] = [
@@ -91,6 +89,7 @@ function LevelWall() {
   const isLevelUnlocked = useGameStore((s) => s.isLevelUnlocked)
   const savedDaily = useGameStore((s) => s.savedDaily)
   const dailyStreak = useGameStore((s) => s.dailyStreak)
+  const stampCard = useGameStore((s) => s.stampCard)
 
   const [worlds] = useState(() => withPreviewWorlds(getAllLevels(), isE2E ? e2eLevelSelect.extraWorlds : 0))
   const cards = useMemo(
@@ -99,8 +98,8 @@ function LevelWall() {
   )
   const today = useUtcDayKey()
   const daily = useMemo(
-    () => buildDailyCard(new Date(today), getAllLevels(), savedDaily, dailyStreak),
-    [today, savedDaily, dailyStreak],
+    () => buildDailyCard(new Date(today), getAllLevels(), savedDaily, dailyStreak, stampCard),
+    [today, savedDaily, dailyStreak, stampCard],
   )
   const dailyIndex = cards.length
   const rushIndex = dailyIndex + 1
@@ -191,7 +190,7 @@ function LevelWall() {
     if (i === dailyIndex) {
       // Today's key at the tap, not the card's: the screen may have been open since before midnight UTC.
       const dateKey = dailyKey(new Date())
-      launch('daily', () => startRun(dailyLevel(dateKey), { mode: dailyMode(dateKey) }))
+      launch('daily', () => startRun(dailyLevel(dateKey), { mode: dailyMode(dateKey), day: dateKey }))
       return
     }
     if (i === rushIndex) {
@@ -297,7 +296,7 @@ function LevelWall() {
           <FairStar earned /> {total.earned} / {total.max}
         </p>
         <PrizeShelfRow shelf={shelf} />
-        <GunFinishes stars={total.earned} onLeave={() => cardRefs.current[focusIndex]?.focus()} />
+        <GunFinishes stars={total.earned} stamps={stampCard.best} onLeave={() => cardRefs.current[focusIndex]?.focus()} />
         {endingSeen && (
           <button className="fair-plate level-select-ending" disabled={!!launching} onClick={() => setEndingAsked(true)}>
             The Ending
@@ -365,7 +364,7 @@ function LevelWall() {
                     <span className="level-card-meta">
                       <FairStars earned={card.stars} label={`${card.stars} of ${STARS_PER_LEVEL} stars`} />
                       <span className="level-card-best">
-                        {best > 0 ? `Best ${fmt.format(best)}` : rule ? 'No best under it yet' : 'Not ridden yet'}
+                        {best > 0 ? `Best ${fmt(best)}` : rule ? 'No best under it yet' : 'Not ridden yet'}
                         {best > 0 && initials && (
                           <span className="level-card-initials">{initials}</span>
                         )}
@@ -518,9 +517,10 @@ interface TicketButtonProps {
 /** Today's Daily Run: a ticket rather than a ride board, its stub torn off along the perforation. */
 function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: TicketButtonProps & { card: DailyCard }) {
   const date = dateFmt.format(new Date())
-  const best = card.bestScore > 0 ? `Best today ${fmt.format(card.bestScore)}` : 'Not played yet'
+  const best = card.bestScore > 0 ? `Best today ${fmt(card.bestScore)}` : 'Not played yet'
   const desc = card.rule ? `${card.levelName}. House rule: ${card.rule}` : `${card.levelName}, the same ride for everyone today`
   const streak = card.streak > 0 ? `${card.streak}-day streak` : null
+  const stamped = `${card.week.filter((b) => b.state === 'stamped').length} of 7 stamped${card.gold ? ', gold' : ''}`
   return (
     <button
       ref={ref}
@@ -529,7 +529,7 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
       data-daily={card.dateKey}
       tabIndex={focused ? 0 : -1}
       title={rolloverHint(card.dateKey)}
-      aria-label={`Daily Run, ${date}: ${desc}. ${best}${streak ? `, ${streak}` : ''}`}
+      aria-label={`Daily Run, ${date}: ${desc}. ${best}${streak ? `, ${streak}` : ''}. ${stamped}`}
       onFocus={onFocus}
       onClick={onClick}
     >
@@ -537,10 +537,22 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
         <span className="level-ticket-stub">
           <span className="level-ticket-title">Daily Run</span>
           <span className="level-ticket-date">{date}</span>
+          {card.gold && (
+            <span className="gold-stamp">
+              <FairStar earned />
+            </span>
+          )}
         </span>
         <LevelPostcard biome={card.biome} still={worldStill(card.levelId)} />
         <span className="level-card-body">
           <span className="level-card-desc">{desc}</span>
+          <span className="stamp-card">
+            {card.week.map(({ key, state, biome }, i) => (
+              <span key={key} className="stamp-box" data-stamp={state} data-today={key === card.dateKey} style={{ '--plate': biomeTheme(biome).accent } as CSSProperties}>
+                {state === 'stamped' ? <FairStar earned /> : state === 'missed' ? '×' : 'MTWTFSS'[i]}
+              </span>
+            ))}
+          </span>
           <span className="level-card-meta">
             <span className="level-card-best">{best}</span>
             {streak && <span className="level-card-streak">{streak}</span>}
@@ -626,7 +638,7 @@ function TourCardButton({ worlds, best, ...rest }: TicketButtonProps & TourCard)
       title="Grand Tour"
       count={`${worlds} worlds`}
       desc="Every ride back to back, one score"
-      bestLine={best === null ? 'No score yet' : `Best ${fmt.format(best)}`}
+      bestLine={best === null ? 'No score yet' : `Best ${fmt(best)}`}
     />
   )
 }
@@ -651,8 +663,8 @@ function focusFinishes(first = '.gun-finish-plate') {
   shown[0]?.focus()
 }
 
-/** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout: the won ones to pick from, the rest with the stars they take. */
-function GunFinishes({ stars, onLeave }: { stars: number; onLeave: () => void }) {
+/** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout: the won ones to pick from, the rest with the stars or the week's stamps they take. */
+function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void }) {
   const picked = gunFinish(useSettingsStore((s) => s.gunFinish))
   const [open, setOpen] = useState(false)
 
@@ -669,7 +681,9 @@ function GunFinishes({ stars, onLeave }: { stars: number; onLeave: () => void })
     e.preventDefault()
     if (e.key === 'ArrowUp') return focusFinishes()
     if (e.key === 'ArrowDown') return onPlate && open ? focusFinishes('.gun-finish') : onLeave()
-    const to = document.activeElement?.[e.key === 'ArrowLeft' ? 'previousElementSibling' : 'nextElementSibling']
+    const step = e.key === 'ArrowLeft' ? 'previousElementSibling' : 'nextElementSibling'
+    let to = document.activeElement?.[step] // a locked finish is a disabled button, which can't take focus: step over it
+    while (to instanceof HTMLButtonElement && to.disabled) to = to[step]
     if (to instanceof HTMLElement) to.focus()
   }
 
@@ -687,30 +701,38 @@ function GunFinishes({ stars, onLeave }: { stars: number; onLeave: () => void })
       </button>
       <div className="gun-finish-row" role="radiogroup" aria-label="Gun finish">
         <p className="prize-shelf-line">{picked.name}</p>
-        {GUN_FINISHES.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            className="gun-finish"
-            role="radio"
-            aria-checked={f === picked}
-            aria-label={f.stars > stars ? `${f.name}, ${f.stars} stars` : f.name}
-            title={f.name}
-            data-finish={f.id}
-            disabled={f.stars > stars}
-            onClick={() => {
-              sfx().ui('select')
-              useSettingsStore.getState().setGunFinish(f.id)
-            }}
-          >
-            <GunIcon finish={f} />
-            {f.stars > stars && (
-              <span>
-                <FairStar earned /> {f.stars}
-              </span>
-            )}
-          </button>
-        ))}
+        {GUN_FINISHES.map((f) => {
+          const locked = !finishOpen(f, has)
+          return (
+            <button
+              key={f.id}
+              type="button"
+              className="gun-finish"
+              role="radio"
+              aria-checked={f === picked}
+              aria-label={locked ? `${f.name}, ${f.price ?? `${f.stars} stars`}` : f.name}
+              title={f.name}
+              data-finish={f.id}
+              data-price={f.price}
+              disabled={locked}
+              onClick={() => {
+                sfx().ui('select')
+                useSettingsStore.getState().setGunFinish(f.id)
+              }}
+            >
+              <GunIcon finish={f} />
+              {locked && (
+                <span>
+                  {f.price ?? (
+                    <>
+                      <FairStar earned /> {f.stars}
+                    </>
+                  )}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
     </section>
   )

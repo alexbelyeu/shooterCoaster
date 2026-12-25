@@ -10,8 +10,7 @@ import { FairBoard, FairStars } from '@/ui/Fair'
 import { menuFocus } from '@/ui/menuFocus'
 import { PAUSE_MENU, type PauseMenuAction } from './pauseMenu'
 import { bindings, keyLabel, matchesKey, subscribeBindings } from '@/input/bindings'
-
-const fmt = new Intl.NumberFormat('en-US')
+import { fmt } from '@/ui/fmt'
 
 /**
  * A passed gun's turn (#2623), or a Boss Rush or Grand Tour stage's line, as on the HUD less the world's name the card's title already shows (#1299): their
@@ -99,7 +98,7 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
         </p>
 
         <div className="pause-run">
-          <strong className="fair-number">{fmt.format(score)}</strong>
+          <strong className="fair-number">{fmt(score)}</strong>
           {stage === null ? (
             <FairStars earned={stars} label={`${stars} of 3 stars so far`} />
           ) : (

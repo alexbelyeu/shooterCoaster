@@ -16,6 +16,7 @@ import { touchFirst } from '@/ui/touchFirst'
 import { bindings } from '@/input/bindings'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { dareNow } from '@/levels/dare'
+import { fmt } from '@/ui/fmt'
 
 const SUBTITLE_WORDS = ['Ride.', 'Aim.', 'Shoot.']
 /** The title has landed by here; PLAY and the rest follow. */
@@ -27,8 +28,6 @@ let hintShownThisLoad = false
 const WAKE_EVENTS = ['pointerdown', 'pointermove', 'wheel', 'focusin'] as const
 
 
-const fmt = new Intl.NumberFormat('en-US')
-
 /** The dare a shared link brought (#2559), in the tagline's and the hint's places; null without one. */
 function dareWords(): { line: string; hint: string } | null {
   const { dare, isLevelUnlocked } = useGameStore.getState()
@@ -36,7 +35,7 @@ function dareWords(): { line: string; hint: string } | null {
   const { daily, beat } = dareNow(dare)
   const world = getLevelConfig(dare.levelId)?.name
   return {
-    line: beat > 0 ? `Beat ${fmt.format(beat)} on ${world}.` : `A friend sent you to ${world}.`,
+    line: beat > 0 ? `Beat ${fmt(beat)} on ${world}.` : `A friend sent you to ${world}.`,
     hint: daily
       ? "It's today's Daily Run, the same for everyone."
       : isLevelUnlocked(dare.levelId)

@@ -19,7 +19,7 @@ declare module '../e2eHook' {
     levels: () => { id: string; name: string; maxScore: number; starThresholds: [number, number, number]; nextLevel: string | null; unlocked: boolean; weather: E2ELevelWeather | null; overgrowth: boolean }[]
     /** Start a level; `seed` pins the run seed (enemy spawns), else `?seed=` or a fresh one; `variant` a Night Ride (#829). */
     startLevel: (id: string, seed?: number, variant?: RideVariant) => void
-    /** Start a Daily Run of a level under a house rule (#2417), whatever the date (`dateKey`, today's by default). The caller brings the rule: a hook importing `dailyRules.ts` would lift it into the startup JS. */
+    /** Start a Daily Run of a level under a house rule (#2417), whatever the date (`dateKey`, today's by default). The caller brings the rule. */
     startRuled: (id: string, rule: DailyRule | undefined, dateKey?: string) => void
     /** Start the Grand Tour on stage `stage` (0-based) with `score` carried in, as a stage's end moves it on (#1299). */
     startTourStage: (stage: number, score: number) => void

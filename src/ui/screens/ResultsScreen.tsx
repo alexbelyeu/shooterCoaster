@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { calledRule, countsForCampaign, dareScore, guestRide, houseRule, medalRun, runBest, targetsHit, useGameStore, type KillCam, type RidePhoto } from '@/store/useGameStore'
 import { finishWon } from '@/combat/gunFinish'
+import { stampLine } from '@/levels/weekCard'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { endingDue } from '@/levels/endingDue'
@@ -30,8 +31,7 @@ import { encodeGhost, saveGhost } from '@/combat/ghost'
 import { recording } from '@/combat/ghostTrack.hot'
 import { bindings, matchesKey } from '@/input/bindings'
 import { STAGE, STAGE_AT_MS, stageDue } from './resultsReveal'
-
-const fmt = new Intl.NumberFormat('en-US')
+import { fmt } from '@/ui/fmt'
 
 const NO_BOARD: LeaderboardEntry[] = []
 
@@ -70,6 +70,7 @@ function snapshotRun() {
     previousBest: best?.score ?? 0,
     previousStars: best?.stars ?? 0,
     starsInAll: totalStars(buildLevelCards(getAllLevels(), s.savedScores, s.isLevelUnlocked, {})).earned,
+    stampCard: s.stampCard,
     seed: s.runSeed,
     date: Date.now(),
   }
@@ -133,9 +134,13 @@ export default function ResultsScreen() {
   /** A house rule its player called (#2516): the run keeps a best of its own, off the stars, medals and boards. */
   const called = calledRule(run.mode) !== undefined
   const apart = daily || called || guest
-  const moment = useMemo(() => runMoment({ ...run, stars, apart }, (n) => fmt.format(n)), [run, stars, apart])
-  /** The gun finish this run's new stars won (#2560). */
-  const finish = countsForCampaign(run.mode) ? finishWon(run.starsInAll, run.starsInAll + Math.max(0, stars - run.previousStars)) : undefined
+  const moment = useMemo(() => runMoment({ ...run, stars, apart }), [run, stars, apart])
+  /** The week's card (#2625) once this run is saved, `run.stampCard` until then. */
+  const stampCard = useGameStore((s) => s.stampCard)
+  const stamped = daily ? stampLine(run.stampCard, stampCard) : null
+  /** The gun finish this run's new stars (#2560) or its stamp won. */
+  const newStars = countsForCampaign(run.mode) ? Math.max(0, stars - run.previousStars) : 0
+  const finish = finishWon({ stars: run.starsInAll, stamps: run.stampCard.best }, { stars: run.starsInAll + newStars, stamps: stampCard.best })
   const fitted = useSettingsStore((s) => s.gunFinish === finish?.id)
   const momentShown = moment !== null && stage >= STAGE.stats
   /** No Next Level after a daily or a guest ride: each is one run, not a step in the campaign. */
@@ -342,7 +347,7 @@ export default function ResultsScreen() {
 
             {beat > 0 && (
               <p className="results-dare" data-shown={stage >= STAGE.stats}>
-                {dareLine(run.score, beat, (n) => fmt.format(n))}
+                {dareLine(run.score, beat)}
               </p>
             )}
 
@@ -376,7 +381,7 @@ export default function ResultsScreen() {
                   ? 'Your own rule, your own best. Prizes and boards stay put.'
                   : guest
                     ? 'This ride was on the house. Open the world yourself to keep your stars.'
-                    : nextStarLine(next, (n) => fmt.format(n), run.medalLine)}
+                    : nextStarLine(next, run.medalLine)}
             </p>
             {medals.length > 0 && (
               <ul className="results-medals" data-shown={stage >= STAGE.stats} aria-label="Medals won this run">
@@ -390,12 +395,17 @@ export default function ResultsScreen() {
             )}
             {called && (
               <p className="results-best">
-                {fmt.format(Math.max(run.score, Math.round(run.previousBest)))} is your best under this rule on this device
+                {fmt(Math.max(run.score, Math.round(run.previousBest)))} is your best under this rule on this device
               </p>
             )}
             {!called && !record && run.previousBest > 0 && (
               <p className="results-best">
-                {daily ? "Today's best is" : 'Your best is'} {fmt.format(Math.round(run.previousBest))}
+                {daily ? "Today's best is" : 'Your best is'} {fmt(Math.round(run.previousBest))}
+              </p>
+            )}
+            {stamped && (
+              <p className="results-stamp" data-shown={stage >= STAGE.stats}>
+                {stamped}
               </p>
             )}
           </div>
@@ -412,7 +422,7 @@ export default function ResultsScreen() {
             <div className="results-actions" data-shown={done}>
               {finish && (
                 <div className="results-opened" data-finish={finish.id}>
-                  <p>{fitted ? `${finish.name}, and it rides with you.` : `${finish.stars} stars in all. The ${finish.name} finish for your gun is won.`}</p>
+                  <p>{fitted ? `${finish.name}, and it rides with you.` : `${finish.price ? 'Five stamps in a week' : `${finish.stars} stars in all`}. The ${finish.name} finish for your gun is won.`}</p>
                   {!fitted && (
                     <button className="fair-plate" onClick={() => useSettingsStore.getState().setGunFinish(finish.id)}>
                       Fit it

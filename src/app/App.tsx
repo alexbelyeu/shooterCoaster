@@ -94,7 +94,7 @@ export default function App() {
   const playFromTitle = (takeDare: boolean) =>
     leaveTitle(() => {
       const { startDare, startNextRun } = useGameStore.getState()
-      if (takeDare) void startDare()
+      if (takeDare) startDare()
       else startNextRun('title')
     })
   const worldsFromTitle = () => leaveTitle(() => setPhase('levelSelect'))

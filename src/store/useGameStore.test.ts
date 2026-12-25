@@ -357,6 +357,74 @@ describe('daily runs', () => {
     expect(runBest(store())?.score).toBe(300)
   })
 
+  describe("the week's stamp card (#2625)", () => {
+    const at = (time: string) => vi.setSystemTime(new Date(time))
+    const finish = () => store().saveRunResult(entry('level2', 500, 2))
+    beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }))
+    afterEach(() => vi.useRealTimers())
+
+    it('stamps a finished day once, and nothing for a quit', () => {
+      at('2026-10-31T12:00:00Z')
+      store().startRun('level2', { mode: daily })
+      store().setPhase('levelSelect')
+      expect(store().stampCard.days).toEqual([])
+      store().startRun('level2', { mode: daily })
+      finish()
+      const card = store().stampCard
+      expect(card).toEqual({ days: ['2026-10-31'], best: 1 })
+      store().restartRun('results')
+      finish()
+      expect(store().stampCard).toBe(card)
+    })
+
+    it('stamps the day a run over midnight UTC started on, but not for a replay begun after it', () => {
+      at('2026-12-31T23:59:30Z')
+      store().startRun('level2', { mode: { mode: 'daily', dateKey: '2026-12-31' } })
+      at('2027-01-01T00:00:40Z')
+      finish()
+      expect(store().stampCard.days).toEqual(['2026-12-31'])
+
+      useGameStore.setState({ stampCard: { days: [], best: 0 } })
+      store().restartRun('results')
+      finish()
+      expect(store().stampCard.days).toEqual([])
+    })
+
+    it("stamps the day of a tap just before midnight UTC, but not again for that run's replay", () => {
+      at('2027-01-01T00:00:00.100Z')
+      store().startRun('level2', { mode: { mode: 'daily', dateKey: '2026-12-31' }, day: '2026-12-31' })
+      finish()
+      expect(store().stampCard.days).toEqual(['2026-12-31'])
+
+      useGameStore.setState({ stampCard: { days: [], best: 0 } })
+      store().restartRun('results')
+      finish()
+      expect(store().stampCard.days).toEqual([])
+    })
+
+    it('leaves the card alone on a campaign ride and on a dare whose day is over', async () => {
+      at('2026-11-02T12:00:00Z')
+      store().startRun('level2', { seed: 1 })
+      finish()
+      useGameStore.setState({ dare: { levelId: dailyLevel('2026-10-31'), score: 1, seed: dailySeed('2026-10-31'), night: false, dateKey: '2026-10-31', ruled: false } })
+      await store().startNextRun('title')
+      finish()
+      expect(store().stampCard.days).toEqual([])
+    })
+
+    it('loads a save from before it with an empty card and its streak kept, and one of its own whole', async () => {
+      const load = async (state: object) => {
+        memoryStorage.setItem('shootercoaster-scores', JSON.stringify({ state, version: 0 }))
+        await useGameStore.persist.rehydrate()
+      }
+      const dailyStreak = { count: 4, lastKey: '2026-10-30' }
+      await load({ savedDaily: { '2026-10-30': entry('level1', 9, 1) }, dailyStreak })
+      expect(store()).toMatchObject({ dailyStreak, stampCard: { days: [], best: 0 } })
+      await load({ stampCard: { days: ['2026-10-30', '2026-10-30', '2026-10-31'], best: 99 } })
+      expect(store().stampCard).toEqual({ days: ['2026-10-30', '2026-10-31'], best: 7 })
+    })
+  })
+
   it('drops daily bests older than 30 days', () => {
     store().saveDailyScore(entry('level1', 1, 0), '2026-09-01')
     store().saveDailyScore(entry('level1', 1, 0), '2026-10-31')
@@ -414,11 +482,11 @@ describe('pass the gun (#2623)', () => {
 
 describe("a shared link's dare (#2559)", () => {
   const DARE: Dare = { levelId: 'level5', score: 9_000, seed: 4242, night: true, dateKey: null, ruled: false }
-  const saves = () => JSON.stringify(Object.fromEntries(Object.entries(store()).filter(([k]) => /^(saved|leaderboards|daily|lastLevel|bossRush|grandTour)/.test(k))))
+  const saves = () => JSON.stringify(Object.fromEntries(Object.entries(store()).filter(([k]) => /^(saved|leaderboards|daily|stampCard|lastLevel|bossRush|grandTour)/.test(k))))
 
   it("starts the sender's ride, and a Replay keeps its seed, score and night", async () => {
     useGameStore.setState({ dare: DARE })
-    await store().startDare()
+    store().startDare()
     const ride = { currentLevel: 'level5', runSeed: 4242, runVariant: 'night', runMode: { mode: 'campaign', beat: 9_000, guest: true } }
     expect(store()).toMatchObject({ ...ride, phase: 'loading', dare: null })
     store().restartRun('results')
@@ -428,7 +496,7 @@ describe("a shared link's dare (#2559)", () => {
   it('saves nothing from a world still locked, and opens neither it nor the next', async () => {
     const before = saves()
     useGameStore.setState({ dare: DARE })
-    await store().startDare()
+    store().startDare()
     store().saveRunResult(entry('level5', 9_500, 3))
     expect(saves()).toBe(before)
     expect(store().isLevelUnlocked('level5')).toBe(false)
@@ -439,7 +507,7 @@ describe("a shared link's dare (#2559)", () => {
 
   it('saves a run on an open world as any campaign run', async () => {
     useGameStore.setState({ dare: { ...DARE, levelId: 'level1', night: false } })
-    await store().startDare()
+    store().startDare()
     expect(store()).toMatchObject({ runVariant: 'day', lastLevel: 'level1', runMode: { guest: false } })
     store().saveRunResult(entry('level1', 9_500, 1))
     expect(store().savedScores.level1.score).toBe(9_500)
@@ -452,14 +520,14 @@ describe("a shared link's dare (#2559)", () => {
       const dateKey = '2027-01-05'
       const daily: Dare = { levelId: dailyLevel(dateKey), score: 9_000, seed: dailySeed(dateKey), night: false, dateKey, ruled: true }
       useGameStore.setState({ dare: daily })
-      await store().startDare()
+      store().startDare()
       expect(store()).toMatchObject({ currentLevel: daily.levelId, runSeed: daily.seed, runMode: { ...dailyMode(dateKey), beat: 9_000 } })
       store().saveRunResult(entry(daily.levelId, 9_500, 2))
       expect(store().savedDaily[dateKey].score).toBe(9_500)
 
       vi.setSystemTime(Date.UTC(2027, 0, 6, 12))
       useGameStore.setState({ dare: daily })
-      await store().startDare()
+      store().startDare()
       expect(store()).toMatchObject({ currentLevel: daily.levelId, runSeed: daily.seed, runMode: { mode: 'campaign', beat: 0 } })
     } finally {
       vi.useRealTimers()
@@ -468,7 +536,7 @@ describe("a shared link's dare (#2559)", () => {
 
   it('is dropped by the next level, an ordinary start and the level select', async () => {
     useGameStore.setState({ dare: DARE })
-    await store().startDare()
+    store().startDare()
     store().startRun('level6', { from: 'results' })
     expect(store().runMode).toEqual({ mode: 'campaign' })
     useGameStore.setState({ dare: DARE })
@@ -834,7 +902,7 @@ describe('saveScore', () => {
     store().addScore(42)
     store().saveScore(entry('level1', 500, 1))
     const persisted = JSON.parse(memoryStorage.getItem('shootercoaster-scores')!)
-    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'lastLevel', 'bossRushBest', 'bossRushUnlocked', 'grandTourUnlocked', 'grandTourBest', 'endingSeen', 'savedRuleScores'])
+    expect(Object.keys(persisted.state)).toEqual(['savedScores', 'savedMedals', 'leaderboards', 'lastInitials', 'savedDaily', 'dailyStreak', 'stampCard', 'lastLevel', 'bossRushBest', 'bossRushUnlocked', 'grandTourUnlocked', 'grandTourBest', 'endingSeen', 'savedRuleScores'])
     expect(persisted.state.savedScores.level1.score).toBe(500)
   })
 })
@@ -916,7 +984,7 @@ describe('leaderboard', () => {
     [
       'wrong types',
       JSON.stringify({
-        state: { savedScores: 'x', leaderboards: [1], lastInitials: 42, savedDaily: { nope: {} }, dailyStreak: { count: 'x' } },
+        state: { savedScores: 'x', leaderboards: [1], lastInitials: 42, savedDaily: { nope: {} }, dailyStreak: { count: 'x' }, stampCard: { days: [3, 'x'], best: 'x' } },
         version: 0,
       }),
     ],
@@ -928,6 +996,7 @@ describe('leaderboard', () => {
     expect(store().lastInitials).toBe('AAA')
     expect(store().savedDaily).toEqual({})
     expect(store().dailyStreak).toEqual({ count: 0, lastKey: null })
+    expect(store().stampCard).toEqual({ days: [], best: 0 })
     expect(store().isLevelUnlocked('level2')).toBe(false)
   })
 
@@ -943,6 +1012,7 @@ describe('leaderboard', () => {
     store().addLeaderboardEntry('level1', { score: 500, stars: 1, date: 7 })
     store().setEntryInitials('level1', 7, 'BOB')
     store().saveDailyScore(entry('level1', 300, 1), '2026-10-31')
+    useGameStore.setState({ stampCard: { days: ['2026-10-31'], best: 5 } })
     store().startRun('level1', { seed: 1 })
     store().clearLocalData()
     expect(store().lastLevel).toBeNull()
@@ -950,6 +1020,7 @@ describe('leaderboard', () => {
     expect(store().leaderboards).toEqual({})
     expect(store().savedDaily).toEqual({})
     expect(store().dailyStreak).toEqual({ count: 0, lastKey: null })
+    expect(store().stampCard).toEqual({ days: [], best: 0 })
     expect(store().lastInitials).toBe('AAA')
     expect(store().isLevelUnlocked('level2')).toBe(false)
   })

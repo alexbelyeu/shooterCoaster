@@ -82,9 +82,6 @@ export const LEVEL_READY_MS = 60000
 export const levelReady = (page) =>
   page.waitForFunction(() => window.__SC_TEST__.levelReady(), null, { timeout: LEVEL_READY_MS, polling: 100 }).then(() => true, () => false)
 
-/** `levelMedalIds`, `medalsWon` and `longestComboMedal` throw until the hook's lazy medals chunk has loaded (#1201). */
-export const medalsReady = (page) => page.waitForFunction(() => window.__SC_TEST__.medalsReady(), null, { timeout: 30000, polling: 100 })
-
 export async function startLevelReady(page, id) {
   await page.evaluate(([lid, seed]) => window.__SC_TEST__.startLevel(lid, seed), [id, SEED])
   return levelReady(page)

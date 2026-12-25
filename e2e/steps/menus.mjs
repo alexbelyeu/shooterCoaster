@@ -2,7 +2,7 @@
 import path from 'node:path'
 import { waitDrawsSettled, waitFrames, waitVisible } from '../pageChecks.mjs'
 import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
-import { NOT_LOADED, levelReady, medalsReady, startLevelReady } from './level.mjs'
+import { NOT_LOADED, levelReady, startLevelReady } from './level.mjs'
 import { SPEED_SCAN } from './ride.mjs'
 
 /** #2560: at 4 stars, up from the board of `level` to the plate, the tin finish picked by keys (a gamepad sends the same), saved, and back down. */
@@ -17,8 +17,13 @@ async function gunFinishProblems(page, level) {
     saved: JSON.parse(localStorage.getItem('shootercoaster-settings') ?? '{}').state?.gunFinish,
     locked: [...document.querySelectorAll('.gun-finish:disabled')].map((b) => b.textContent.trim()).join(),
   }))
-  if (seen.picked !== 'tin' || seen.saved !== 'tin' || seen.locked !== '8,14,20,25,30') problems.push(`gun finishes at 4 stars: ${JSON.stringify(seen)}`)
+  if (seen.picked !== 'tin' || seen.saved !== 'tin' || seen.locked !== '8,14,20,25,30,five stamps in a week') problems.push(`gun finishes at 4 stars: ${JSON.stringify(seen)}`)
   await page.screenshot({ path: path.join(OUT, 'levelSelect-finishes.png'), timeout: SHOT_TIMEOUT })
+  // A best week of five opens the Stamp ink, which sits after the still-locked gold: the arrows must step over the disabled ones to it.
+  await page.evaluate(() => window.__SC_TEST__.setStampCard({ days: [], best: 5 }))
+  for (let i = 0; i < 6 && (await page.evaluate(() => document.activeElement?.dataset?.finish)) !== 'ink'; i++) await page.keyboard.press('ArrowRight')
+  const reached = await page.evaluate(() => document.activeElement?.dataset?.finish)
+  if (reached !== 'ink') problems.push(`gun finishes: ArrowRight with five stamps stalled on ${reached}, never reached ink`)
   await page.keyboard.press('Escape')
   await page.keyboard.press('ArrowDown')
   const back = await page.evaluate(() => ({ phase: window.__SC_TEST__.phase(), focus: document.activeElement?.dataset?.level }))
@@ -44,7 +49,6 @@ export async function levelSelectCheck(page, levels) {
   // #879: the first level has won two of its four medals (#1304: the fourth its Hidden Gold); #2225: the second its Hidden Gold.
   const firstMedals = 2
   const goldLevel = levels[1]?.id ?? null
-  await medalsReady(page)
   await page.evaluate(([s, b, lid, n, gid]) => {
     window.__SC_TEST__.setSavedScores(s)
     window.__SC_TEST__.setLeaderboards(b)
