@@ -30,7 +30,7 @@ import * as mine from './mineEnemyAssets'
 import * as P from './enemyPalette'
 import type { RimUniforms } from './enemyRim'
 
-const A = { ...shared, ...balloon, ...balloon, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
+const A = { ...shared, ...balloon, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
 import { MIN_DELTA_E, MIN_DELTA_E_PROTAN, bestContrast, deltaE, glowColour, type Vision } from './colourVision'
 
 // Colour-blind safety of the enemies' palettes (#838): each enemy against what it is seen against, each gym target
