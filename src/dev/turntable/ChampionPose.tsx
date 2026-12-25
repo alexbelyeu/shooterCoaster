@@ -27,8 +27,9 @@ export function ChampionPose({ id }: { id: ChampionId }) {
     fight.tick(Math.min(t, champion.seconds - 0.1))
     while (landed.current < Math.floor((t - REST_TIME) / HIT_S)) {
       landed.current++
-      const i = champion.targets.findIndex((_, k) => fight.takes(k))
-      if (i >= 0) fight.hit(i)
+      let i = 0
+      while (i < champion.targets.length && !fight.takes(i)) i++
+      if (i < champion.targets.length) fight.hit(i)
     }
     champion.pose(body.current, fight.state)
   })

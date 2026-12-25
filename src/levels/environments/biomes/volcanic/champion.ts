@@ -12,14 +12,14 @@ const EYE = '#fff04a'
 const box = (color: string, at: [number, number, number], size: [number, number, number], turn = 0) =>
   painted(new THREE.BoxGeometry(...size), color, at, [0, 0, turn])
 
-/** The bearers across the litter's pole: three hits each. */
-const BEARERS: readonly ChampionTarget[] = [-90, -32, 32, 90].map((x) => ({ x, y: -72, radius: 31, hits: 3 }))
+/** The bearers across the litter's pole: three hits for each at the ends, two for each inside. */
+const BEARERS: readonly ChampionTarget[] = [-90, -32, 32, 90].map((x) => ({ x, y: -72, radius: 31, hits: Math.abs(x) > 50 ? 3 : 2 }))
 
 /** A king of the golems too grand to walk (#2648): four imps carry his throne. Each one shot tips it his way, and the last drops him. */
 export const champion: Champion = {
   label: 'Dethroned!',
-  from: 26.6,
-  seconds: 5.1,
+  from: 26.5,
+  seconds: 4.5, // to the phoenix's rise (`rareSight.ts`)
   ahead: 290,
   up: 25,
   targets: BEARERS,

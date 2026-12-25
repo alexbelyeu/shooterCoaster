@@ -109,7 +109,7 @@ describe('champions (#2648)', () => {
     for (let n = 0; n < 3; n++) king.hit(0)
     expect(king.takes(0)).toBeUndefined()
     expect(king.takes(1)).toBe(true)
-    expect(king.state.left).toBeCloseTo(0.75)
+    expect(king.state.left).toBeCloseTo(0.7)
     king.tick(inferno.seconds)
     expect(king.takes(1)).toBeUndefined()
     expect(king.state).toMatchObject({ beaten: false, end: 0 })
