@@ -20,6 +20,7 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
   const [count, setCount] = useState<number>(PLAYER_COUNTS[0])
   const [names, setNames] = useState<readonly string[]>(['', '', '', ''])
   const startRef = useRef<HTMLButtonElement>(null)
+  const started = useRef(false)
   const world = worlds[at]
 
   useEffect(() => {
@@ -34,15 +35,21 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
   }
 
   function start() {
+    if (started.current) return
+    started.current = true
     sfx().ui('launch')
     useGameStore.getState().startRun(world.id, { mode: newRound(count, names), variant: world.night ? 'night' : 'day' })
+  }
+
+  function back() {
+    if (!started.current) onBack()
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
-      onBack()
+      back()
       return
     }
     // The Enter that opened the board, still held, must not start the round.
@@ -133,7 +140,7 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
               <button ref={startRef} type="button" className="fair-plate fair-go" onClick={start}>
                 Start
               </button>
-              <button type="button" className="fair-plate" onClick={onBack}>
+              <button type="button" className="fair-plate" onClick={back}>
                 Back
               </button>
             </div>

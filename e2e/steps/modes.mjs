@@ -287,6 +287,10 @@ export async function passGunCheck(newPage) {
   await page.locator('.pass-world button').first().click()
   await page.locator('.pass-count button', { hasText: '2' }).click()
   await page.locator('.pass-names input').first().focus()
+  // The mute key (S) typed into a name box is a letter, not a mute.
+  await page.keyboard.type('s')
+  await page.keyboard.press('Backspace')
+  if ((await page.locator('.mute-button').getAttribute('aria-label')) !== 'Mute') problems.push('typing an S in a name box muted the game')
   await page.keyboard.type('ace')
   await page.keyboard.press('Enter')
   await page.keyboard.press('ArrowUp')
