@@ -446,7 +446,7 @@ const LEVELS: LevelConfig[] = [
     nightDescription: 'A ribbon falls off the northern lights',
     order: 4,
     biome: 'arctic',
-    maxScore: 24 * 15 + 92 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2960 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3480, + tricks = 4040
+    maxScore: 8 * 15 + 108 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2960 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3480, + tricks = 4040
     message: "You've made it! Congrats!",
     nextLevel: 'level5',
     // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
@@ -455,23 +455,25 @@ const LEVELS: LevelConfig[] = [
     // The ride kit's (#866, `arcticTrack.ts`).
     ...withWavesAt(paceLevel({
       waves: [
-        // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts from the station, skuas
-        // wheeling in front of the chain lift (#1060), scouts to the crest, snowmen thawing out of the ice cave's walls, skuas out of it,
+        // A small wave every ~2 s (#937), so no stretch of the storyboard rides empty: scouts by the rails from the station, skuas
+        // in single file up the frozen wave's barrel over the lift (#2568), then wheeling off its open side (#1060) and off the
+        // crest, snowmen thawing out of the ice cave's walls, skuas out of it,
         // snowmen with the blizzard, then skuas up onto the ridge, where it hid every snowman, snowmen over the airtime
         // crest, and skuas down the helix, whose glacier wall hid the brutes, the last ring of ten beside the brutes to
         // the Yeti. A snowman falls to one hit, but more come than a player can shoot (about four a second against three)
         // and each sinks back into the snow soon after it is seen (#1059).
-        snowmen('snowmanScout', 'Scout Party', 8),
-        snowmen('snowmanScout', undefined, 8),
-        skuas('Skuas!'),
+        { ...snowmen('snowmanScout', 'Scout Party', 8), formation: 'line', formationOrigin: { ahead: 420, side: -50, up: 0 }, formationSpread: 0.7, weight: 0.6 },
+        { ...skuas('Skuas!'), formation: 'column', formationOrigin: { ahead: 350, side: 0, up: 30 }, formationSpread: 2, weight: 1.4 },
         skuas(),
-        { ...snowmen('snowmanScout', undefined, 8), weight: 1.9 },
-        // A small hoop round the rails low on the first drop, with the crest's skuas: pitched down the dive, the rider's
-        // frame holds nothing farther than ~200 units ahead, so everything else leaves the top of it (#937).
-        { ...skuas(undefined, 6), formationOrigin: { ahead: 150, side: 0, up: 0 }, formationSpread: 0.5, weight: 0.1 },
-        skuas(),
+        { ...skuas(), weight: 4.4 },
+        // Off the crest, straight ahead as the rails turn from under them to the drop.
+        { ...skuas(undefined, 4), formationOrigin: { ahead: 380, side: 0, up: 20, onLook: true }, formationSpread: 0.6, weight: 0.1 },
+        // In single file down the first drop, and on through the cave's mouth: pitched down the dive, the rider's frame holds nothing farther
+        // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
+        { ...skuas(undefined, 10), formation: 'column', formationOrigin: { ahead: 300, side: 0, up: 20 }, formationSpread: 1.3, weight: 1.9 },
+        { ...skuas(), weight: 1 },
         // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
-        { type: 'snowman', count: 9, breakOut: true, weight: 2 },
+        { type: 'snowman', count: 9, breakOut: true, weight: 2.6 },
         skuas(),
         // The blizzard builds from its wave up the ridge for 7 s to its height over the top, holds through the airtime
         // crest and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
