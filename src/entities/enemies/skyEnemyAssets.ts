@@ -2,9 +2,8 @@ import * as THREE from 'three'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
 import { mergePainted, painted, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { EnemyFleet } from './enemyFleet'
-import { withRim } from './enemyRim'
+import { withRim, withVertexPatch } from './enemyRim'
 import type { Warmable } from './warmable'
-import { fin } from './enemyPaint'
 import {
   KITE_COAT, KITE_GOGGLE, KITE_PANEL, KITE_SAIL, KITE_SKIN, KITE_SPAR, MANTA_BACK, MANTA_BELLY, MANTA_EDGE,
   PUFF_BELLY, PUFF_BODY, PUFF_BOLT, PUFF_BROW, PUFF_EYE, PUFF_PUPIL, THUNDER_BELLY, THUNDER_BODY, THUNDER_TOP,
@@ -62,12 +61,13 @@ export const KITE_GEO = sunShaded(mergePainted([
 ]))
 
 /** Painted cloth and wood under a warm rim, so its edge picks it out of the peach clouds and the dawn sky. */
-export const KITE_MAT = withRim(new THREE.MeshStandardMaterial({
+const cloth = () => withRim(new THREE.MeshStandardMaterial({
   vertexColors: true,
   roughness: 0.7,
   flatShading: true,
   side: THREE.DoubleSide,
 }), { color: '#fff1d8', intensity: 0.5, power: 2.5 })
+export const KITE_MAT = cloth()
 
 /** Every live kite raider in one draw call. */
 export const KITE_FLEET = new EnemyFleet(KITE_GEO, KITE_MAT, FLEET_SIZE)
@@ -198,29 +198,57 @@ export const THUNDERHEAD_DEATH_STYLE: DeathStyle = {
 export const THUNDER_FLEET = new EnemyFleet(THUNDER_GEO, PUFF_MAT, 8)
 
 /**
- * The sky manta (#1344): a wide flat diamond, its body a flattened lozenge with a whip tail, and two wings hinged on it,
- * each tapering straight to a gold point. A wing reaches +x from its root; it is symmetric fore and aft, so the left wing
- * is the same wing turned half round (never mirrored, which would turn its lit faces inside out in the fleet). It wears
- * the kite raider's painted material: one shader for Sky Harbour's cloth and skin. Its eyes and head fins were cut to fit
- * the world-sky chunk's budget: at 11× in the game they were a few pixels.
+ * The sky manta (#1344, #2628): one skin of a body and two swept wings, each curving to a gold point, two rounded head
+ * fins, an eye on each side of its head that stands out above and below it, a smile on its belly and a whip tail.
+ * Its shape as built is the folded one, wings hanging: `MANTA_MAT` lifts them into their beat, so any other material (the
+ * hit flash, ice) shows it folded.
  */
-const backBelly = (x: number, y: number) => (y >= 0 ? MANTA_BACK : MANTA_BELLY)
+const backBelly = (_x: number, y: number) => (y >= 0 ? MANTA_BACK : MANTA_BELLY)
+/** How far its wings hang folded: y = -HANG x². */
+const HANG = 0.08
+/** Half its span. */
+const SPAN = 7.15
 
-export const MANTA_BODY_GEO = sunShaded(mergePainted([
-  painted(new THREE.SphereGeometry(1, 12, 8), backBelly, [0, 0, 0.1], [0, 0, 0], [1.45, 0.5, 2.3]),
-  painted(new THREE.ConeGeometry(0.16, 6.5, 4), MANTA_BACK, [0, 0, -5.2], [-Math.PI / 2, 0, 0]),
+/** Both wings in one: a sphere of diamond rings along x, drawn out to its span, its chord narrowing and sweeping back. */
+function wings(): THREE.BufferGeometry {
+  const g = painted(new THREE.SphereGeometry(1, 4, 14).rotateZ(Math.PI / 2), (x, y) => (Math.abs(x) > 0.81 ? MANTA_EDGE : backBelly(x, y)))
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i)
+    const y = p.getY(i)
+    const z = p.getZ(i)
+    const u = Math.abs(x)
+    p.setXYZ(i, x * SPAN, y * (0.5 - 0.35 * u) - HANG * (x * SPAN) ** 2, z * (2.7 - 2.1 * u) - 1.3 * u * u)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+export const MANTA_GEO = sunShaded(mergePainted([
+  wings(),
+  painted(new THREE.SphereGeometry(1, 8, 6), backBelly, [0, 0, 0.1], [0, 0, 0], [1.45, 0.6, 2.3]),
+  painted(new THREE.ConeGeometry(0.24, 6.5, 3, 6), MANTA_BACK, [0, 0, -5.2], [-Math.PI / 2, 0, 0]),
+  painted(new THREE.TorusGeometry(0.55, 0.09, 3, 6, Math.PI), PUFF_PUPIL, [0, -0.52, 1.2], [-Math.PI / 2, 0, 0]),
+  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.52, 5, 4), PUFF_EYE, [1.15 * s, 0, 1.6])),
+  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.28, 4, 3), PUFF_PUPIL, [1.2 * s, -0.3, 1.9])),
+  ...[1, -1].map((s) => painted(new THREE.SphereGeometry(1, 4, 4), MANTA_BACK, [0.85 * s, 0, 2.7], [0.2, -0.35 * s, 0], [0.4, 0.2, 1.3])),
 ]))
-/** One wing from just inside its root (1.2 out from the body's middle): its point is what reads first from above. */
-export const MANTA_WING_GEO = sunShaded(painted(
-  fin([[-0.4, 2.03], [4.85, 0.34], [5.95, 0], [4.85, -0.34], [-0.4, -2.03]], 0.3).rotateX(-Math.PI / 2),
-  (x, y) => (x > 5 ? MANTA_EDGE : backBelly(x, y)),
-  [0, 0, 0],
-))
 
-/** Every live manta's body and wings: two draw calls for the lot. */
-export const MANTA_FLEET = new EnemyFleet(MANTA_BODY_GEO, KITE_MAT, 16)
-export const MANTA_WING_FLEET = new EnemyFleet(MANTA_WING_GEO, KITE_MAT, 32)
+/** Lifts the wings into their beat, which grows and lags out to the tips (so it runs out along them), and sways the tail on it. */
+const MANTA_BEAT = /* glsl */ `
+float x = position.x, t = min(position.z + 2., 0.);
+transformed.y += x * x * (${HANG} + .045 * sin(instanceBeat - .35 * abs(x)));
+transformed.x += .04 * t * t * sin(instanceBeat + t);
+`
+
+/** The kite's painted cloth, beating. */
+export const MANTA_MAT = withVertexPatch(cloth(), 'manta', 'attribute float instanceBeat;', MANTA_BEAT)
+
+/** Every live manta in one draw call, each on its own beat (`userData.beat`, radians). */
+export const MANTA_FLEET = new EnemyFleet(MANTA_GEO, MANTA_MAT, 16, {
+  name: 'instanceBeat', itemSize: 1, write: (beat, i, manta) => beat.setX(i, manta.userData.beat ?? 0),
+})
 
 export const SKY_ENEMY_WARMUP: readonly Warmable[] = [
-  KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET, THUNDER_FLEET, MANTA_FLEET, MANTA_WING_FLEET,
+  KITE_MAT, KITE_FLEET, PUFF_MAT, PUFF_FLEET, PUFF_BOLT_MAT, PUFF_BOLT_FLEET, THUNDER_FLEET, MANTA_MAT, MANTA_FLEET,
 ]

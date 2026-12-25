@@ -140,3 +140,17 @@ export function withEmissivePatch<T extends THREE.Material>(
   material.customProgramCacheKey = () => `${baseKey}-${key}`
   return material
 }
+
+/** Chains a vertex patch after `material`'s rim, with its own program key: `apply` moves `transformed` (flat-shaded only: normals stay). */
+export function withVertexPatch<T extends THREE.Material>(material: T, key: string, pars: string, apply: string): T {
+  const base = material.onBeforeCompile
+  const baseKey = material.customProgramCacheKey()
+  material.onBeforeCompile = (shader, renderer) => {
+    base.call(material, shader, renderer)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${pars}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${apply}`)
+  }
+  material.customProgramCacheKey = () => `${baseKey}-${key}`
+  return material
+}

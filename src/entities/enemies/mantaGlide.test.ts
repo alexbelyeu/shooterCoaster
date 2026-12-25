@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BEAT, TELL, tellAt, turnToward, wingBeat } from './mantaGlide.hot'
+import { BEAT_RATE, TELL, beatAt, tellAt, turnToward } from './mantaGlide.hot'
 
 describe('sky manta motion (#1344)', () => {
   it('rears once a period, smoothly, and glides the rest of it', () => {
@@ -15,10 +15,9 @@ describe('sky manta motion (#1344)', () => {
     expect(tellAt(-TELL.period + TELL.show / 2, 0)).toBeCloseTo(1)
   })
 
-  it('beats both ways by its swing, a beat every 1 / rate seconds', () => {
-    expect(wingBeat(0.25 / BEAT.rate, 0)).toBeCloseTo(BEAT.swing)
-    expect(wingBeat(0.75 / BEAT.rate, 0)).toBeCloseTo(-BEAT.swing)
-    expect(wingBeat(1 / BEAT.rate + 0.3, 0.7)).toBeCloseTo(wingBeat(0.3, 0.7))
+  it('beats once every 1 / rate seconds, from its own phase', () => {
+    expect(beatAt(1 / BEAT_RATE + 0.3, 0.7) - beatAt(0.3, 0.7)).toBeCloseTo(2 * Math.PI)
+    expect(beatAt(0, 0.25)).toBeCloseTo(Math.PI / 2)
   })
 
   it('turns the short way round', () => {
