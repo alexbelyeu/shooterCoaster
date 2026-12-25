@@ -94,6 +94,24 @@ describe('run-usage summarize', () => {
     expect(usage.selfCheck(turn('a', 1_000), { context: 200_000, weighted: 100 }).line).toContain('over 100 weighted')
   })
 
+  it('--self names the idle cache misses, so a builder sees them while it can still stop', () => {
+    const turn = (id: string, timestamp: string, write: number) =>
+      JSON.stringify({ type: 'assistant', timestamp, requestId: id, message: { id, usage: { cache_creation_input_tokens: write, cache_read_input_tokens: 0 } } })
+    const text = [turn('a', '2026-12-25T10:00:00Z', 30_000), turn('b', '2026-12-25T10:06:00Z', 40_000)].join('\n')
+    expect(usage.selfCheck(text).line).toContain('cache misses: 1 (40k tokens paid again), 1 after 5+ min')
+  })
+
+  it('--turn-start is when the message whose Bash call is still running was sent', () => {
+    const call = (id: string, sec: number, tool: string, name = 'Bash') =>
+      JSON.stringify({ type: 'assistant', timestamp: new Date(sec * 1000).toISOString(), message: { id, content: [{ type: 'tool_use', name, id: tool }] } })
+    const result = (tool: string) => JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: tool }] } })
+    const message = [call('m1', 100, 't0'), result('t0'), call('m2', 200, 't1'), call('m2', 204, 't2')]
+    expect(usage.turnStart([...message, result('t1')].join('\n'))).toBe(200_000)
+    expect(usage.turnStart([...message, result('t1'), result('t2')].join('\n'))).toBeNull()
+    expect(usage.turnStart(call('m3', 300, 't3', 'Agent'))).toBeNull()
+    expect(usage.turnStart('')).toBeNull()
+  })
+
   it('normalizes refs', () => {
     expect(usage.normalizeRef('PR #12, #14')).toBe('#12,#14')
     expect(usage.normalizeRef('123')).toBe('#123')

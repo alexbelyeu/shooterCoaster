@@ -7,11 +7,15 @@
 //   node scripts/run-usage.cjs --role qa --ref "#123" [--note "..."] [--json] [--post]
 //   node scripts/run-usage.cjs --summary --since <ISO> [--until <ISO>]
 //   node scripts/run-usage.cjs --self
+//   node scripts/run-usage.cjs --turn-start
 //
 // --self prints the calling agent's own context, turns and weighted tokens so far, and
 // what to do when it is past the builder budget (builder.md "Token budget"). A builder
 // subagent's transcript is subagents/agent-<worktree>.jsonl, named after its worktree
 // directory; any other cwd reads the session's own transcript (Fix runs directly).
+//
+// --turn-start prints when the calling agent's current turn began (epoch seconds), or
+// nothing when it can't tell: quiet.sh counts its 270 s from there.
 //
 // --summary prints the ledger's runs logged in [since, until) as JSON (total, runs,
 // per-role and per-ref weighted tokens, a session counted once), through the same
@@ -268,7 +272,11 @@ function selfCheck(text, limits = SELF_LIMITS) {
   const near = []
   if (limits.wrapContext && context > limits.wrapContext) near.push(`context over ${fmtTokens(limits.wrapContext)}`)
   if (limits.wrapWeighted && s.weighted > limits.wrapWeighted) near.push(`over ${fmtTokens(limits.wrapWeighted)} weighted`)
-  const head = `context ${fmtTokens(context)} · ${s.turns} turns · ~${fmtTokens(s.weighted)} weighted so far`
+  const { causes, misses, missTokens } = diagnose([{ text, subagent: false }])
+  const idle = causes.idle
+    ? ` · cache misses: ${misses} (${fmtTokens(missTokens)} tokens paid again), ${causes.idle} after 5+ min without a turn: keep each message under 270 s in all`
+    : ''
+  const head = `context ${fmtTokens(context)} · ${s.turns} turns · ~${fmtTokens(s.weighted)} weighted so far${idle}`
   const verdict = over.length
     ? `OVER BUDGET (${over.join(', ')}): stop now, commit and ship the slice that works as it stands, file the rest as a follow-up issue`
     : near.length
@@ -277,10 +285,38 @@ function selfCheck(text, limits = SELF_LIMITS) {
   return { context, turns: s.turns, weighted: s.weighted, over: over.length > 0, wrapUp: near.length > 0, line: `${head} · ${verdict}` }
 }
 
-/** The calling agent's own transcript: the worktree builder's subagent file, else the session's. */
+/** Pure: when the message whose Bash call is still running was sent, in ms; null when none is (a dispatcher waiting on its subagents, a backgrounded command). */
+function turnStart(text) {
+  let id = null
+  let start = NaN
+  const waiting = new Set()
+  for (const line of text.split('\n')) {
+    let j
+    try {
+      j = JSON.parse(line)
+    } catch {
+      continue // blank, or the line being written
+    }
+    const m = j && j.message
+    if (!m || !Array.isArray(m.content)) continue
+    if (j.type === 'assistant' && m.id !== id) {
+      id = m.id
+      start = Date.parse(j.timestamp)
+      waiting.clear()
+    }
+    for (const c of m.content) {
+      if (c.type === 'tool_use' && c.name === 'Bash') waiting.add(c.id)
+      if (c.type === 'tool_result') waiting.delete(c.tool_use_id)
+    }
+  }
+  return waiting.size && !Number.isNaN(start) ? start : null
+}
+
+/** The calling agent's own transcript: the worktree builder's subagent file (from anywhere inside the worktree), else the session's. */
 function findSelf(cwd = process.cwd()) {
   const session = findSession()
-  const own = session.subagents.find((f) => path.basename(f) === `${path.basename(cwd)}.jsonl`)
+  const dirs = cwd.split(path.sep)
+  const own = session.subagents.find((f) => dirs.includes(path.basename(f, '.jsonl')))
   return own || session.main
 }
 
@@ -422,13 +458,14 @@ function postToLedger(repo, body) {
 // ---------- CLI ----------
 
 function parseArgs(argv) {
-  const a = { role: 'unknown', ref: 'none', note: '', since: '', until: '', json: false, post: false, summary: false, self: false }
+  const a = { role: 'unknown', ref: 'none', note: '', since: '', until: '', json: false, post: false, summary: false, self: false, turnStart: false }
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i]
     if (k === '--json') a.json = true
     else if (k === '--post') a.post = true
     else if (k === '--summary') a.summary = true
     else if (k === '--self') a.self = true
+    else if (k === '--turn-start') a.turnStart = true
     else if (['--role', '--ref', '--note', '--since', '--until'].includes(k)) a[k.slice(2)] = argv[++i] || ''
   }
   return a
@@ -447,6 +484,11 @@ async function printSummary(args) {
 function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args.summary) return printSummary(args)
+  if (args.turnStart) {
+    const start = turnStart(fs.readFileSync(findSelf(), 'utf8'))
+    if (start !== null) console.log(Math.floor(start / 1000))
+    return
+  }
   if (args.self) return console.log(selfCheck(fs.readFileSync(findSelf(), 'utf8')).line)
   const session = findSession()
   const files = [
@@ -481,7 +523,7 @@ function main() {
   }
 }
 
-module.exports = { summarize, diagnose, selfCheck, weighted, ledgerComment, normalizeRef, fmtTokens, ledgerPostPlan, isLedgerFullError, LEDGER_ROLLOVER_AT }
+module.exports = { summarize, diagnose, selfCheck, turnStart, weighted, ledgerComment, normalizeRef, fmtTokens, ledgerPostPlan, isLedgerFullError, LEDGER_ROLLOVER_AT }
 
 if (require.main === module) {
   Promise.resolve()

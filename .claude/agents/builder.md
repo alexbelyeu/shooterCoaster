@@ -30,7 +30,11 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
   cap is per turn, not per command. Two capped runs in one command, a loop over levels or seeds, or several
   calls in one message add up (#2347: gaps of 5–9 minutes, 22 misses, 3.5M of a 7.0M run). `quiet.sh` holds one
   turn's runs to 270 s together and says when it cut one short, so a scratchpad script that renders or
-  rides goes through it too. Pass the Bash tool `timeout: 300000` with it: by default the
+  rides goes through it too. The clock starts when you send the message and several Bash calls in one message run one
+  after another, so a `sleep 2` in front of the second call buys nothing (#2679: that habit and scratchpad scripts run
+  without `quiet.sh` left gaps of 5–14 minutes, 23 misses, 4.5M of 12.7M in two runs). To save time, run
+  **independent** short parts at once in one command, two at most on this shared machine, each under the cap:
+  `(bash scripts/quiet.sh timeout 270 A) & (bash scripts/quiet.sh timeout 270 B) & wait`; both share the one clock without adding up. Pass the Bash tool `timeout: 300000` with it: by default the
   tool moves a command to the background after 120 s, and you end up waiting for it. A capped command that still returns after more than ~4.5 minutes is a
   bug in the script's signal handling (#475: Playwright swallowed SIGTERM, `scripts/headless.mjs` now exits
   on it): file it rather than live with it.
@@ -61,7 +65,8 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
 - **Measure, don't guess.** You can't see your own context, so check it:
   `node scripts/run-usage.cjs --self` prints your context, turns and weighted tokens so far. Run it after
   your plan and every ~30 turns, and end every test / build / smoke command with `; node scripts/run-usage.cjs --self`
-  so the check comes with each result. When it says `WRAP UP` (context over 150k or 1.8M weighted), finish the
+  so the check comes with each result. When it names a cache miss after 5+ minutes, the message before it
+  ran too long: split it, don't repeat it. When it says `WRAP UP` (context over 150k or 1.8M weighted), finish the
   step in hand and go to step 6: no new reading, no new tuning round. When it says `OVER BUDGET` (context over 200k
   or over 2.5M weighted), stop at once: commit the parts that already work and pass, ship them (a draft if they
   aren't whole), and file what is left as a follow-up issue with its own Scope. That is a stop, not a
