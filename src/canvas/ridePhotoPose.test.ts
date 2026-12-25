@@ -18,13 +18,12 @@ function rig() {
 }
 
 describe('recordPhotoPose (#701)', () => {
-  it('keeps each part in view with its enemy and the material it was drawn with at the marker', () => {
+  it('keeps each part in view with its enemy and the material it was drawn with at the marker, not a hit flash swapped in later', () => {
     const { scene, camera, enemy, body, feathers } = rig()
     recordPhotoPose(scene, camera, 12)
     expect(photoPose.count).toBe(1)
     expect(photoPose.parts[0]).toBe(body)
     expect(photoPose.subjects[0]).toBe(enemy)
-    // A hit flash swapped in after the marker doesn't reach the photo.
     body.material = new THREE.MeshBasicMaterial({ color: 'white' })
     expect(photoPose.materials[0]).toBe(feathers)
     resetPhotoPose()
@@ -33,7 +32,7 @@ describe('recordPhotoPose (#701)', () => {
     expect(photoPose.subjects[0]).toBeNull()
   })
 
-  it('visits each visible object once, and each part of an enemy once more (#2610)', () => {
+  it('visits each visible object once, and each part of an enemy once more, counted afresh on each write (#2610)', () => {
     const { scene, camera, enemy, body } = rig()
     const scenery = new THREE.Group()
     for (let i = 0; i < 20; i++) scenery.add(new THREE.Object3D())
@@ -50,7 +49,6 @@ describe('recordPhotoPose (#701)', () => {
     const once = count(scene) + count(enemy)
     recordPhotoPose(scene, camera, 12)
     expect(photoPose.visits).toBe(once)
-    // Each write counts its own visits, not the last one's too.
     recordPhotoPose(scene, camera, 13)
     expect(photoPose.visits).toBe(once)
     resetPhotoPose()

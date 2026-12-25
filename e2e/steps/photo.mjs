@@ -23,9 +23,8 @@ const PHOTO_RIDE_FRAMES = 150
 /** No frame drawn in this long is a stalled page, not a slow runner: the photo step stops waiting. */
 const PHOTO_STALL_MS = 60000
 /**
- * Most scene objects and enemy parts writing the photo's moment may visit on the marker's frame (#701, #2610): a count,
- * as one write's ms include whatever else the machine runs. Rides nobody shoots in visit at most 842 anywhere (level 6),
- * 564 at a marker (level 10). `ridePhotoPose.test.ts` pins that each object is visited once.
+ * Most objects writing the photo's moment may visit (#2610: a count, as one write's ms include whatever else the machine
+ * runs): rides nobody shoots in reach 564 at a marker (level 10) and 842 anywhere (level 6).
  */
 const PHOTO_POSE_MAX_VISITS = 1000
 
