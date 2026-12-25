@@ -25,7 +25,7 @@ export default function Aurora({ glow = 1 }: { glow?: number }) {
 
   useEffect(() => {
     const onIntensity = (value: unknown) => {
-      if (typeof value === 'number' && Number.isFinite(value)) target.current = Math.max(0, value)
+      if (Number.isFinite(value)) target.current = Math.max(0, value as number)
     }
     eventBus.on(AURORA_INTENSITY_EVENT, onIntensity)
     return () => eventBus.off(AURORA_INTENSITY_EVENT, onIntensity)

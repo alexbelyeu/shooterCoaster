@@ -28,7 +28,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
 import { buildArcTable } from '@/track/arcLength'
 import { ICE_CAVE } from './iceCaveGeometry'
-import { CREST_SECOND } from './shelfBreak'
+import { CREST_SECOND } from './shelf'
 
 /** Level 4's structure scale. */
 const SCALAR = 35

@@ -51,6 +51,9 @@ stopped by ice; nothing shootable 5% of 53 s, no gap of 1 s, boss framed 9.1 of 
 - **The Thaw** (#1382, the surprise, 13–17 s): the ice cave's walls are clear blue ice with snowmen frozen inside them,
   dark shapes the car's light sweeps across. As it passes they crack out of the walls onto the floor ahead. The dark
   section holds its wave in plain sight.
+- **The Frozen Wave** (#2568, the climb, 2–9 s): a wave that froze as it broke stands over the lift, and the car climbs up
+  its barrel: the wall on the right, the lip and its icicles overhead, the aurora on the left, skuas flying single file down it.
+  Built (`arctic/frozenWave.ts`). Before and after, at 2, 4, 6, 8 and 12 s: `level4-frozen-wave-before-after.jpg`.
 - **The Mammoth in the Glacier** (#1383, shot to trigger, 29–40 s): a woolly mammoth frozen in the glacier wall the helix
   circles. Hits crack the ice; crack it open and the mammoth tears free, trumpets and stampedes down the slope through
   the brutes, flinging snowmen ("Stampede!"). Missed, it stays frozen.

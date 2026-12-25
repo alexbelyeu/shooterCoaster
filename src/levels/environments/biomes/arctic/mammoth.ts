@@ -75,7 +75,7 @@ export function crack(s: MammothState, t: number): boolean {
 
 /** How far the cracks have spread, 0 (clear ice) to 1 (burst). */
 export function crackFraction(s: MammothState): number {
-  return s.freedAt === null ? Math.min(1, s.hits / CRACK_HITS) : 1
+  return s.hits / CRACK_HITS
 }
 
 /**
