@@ -36,13 +36,9 @@ function WallSpider(props: EnemyProps) {
   // Mount-time only, like EnemyBase's start.
   const [slot] = useState(() => props.wall ?? freeWallSlot(spawnPosition, CRAWL.standoff))
   const route = useMemo(() => crawlRoute(slot, slot.wall, slot.seed || hashString(id)), [slot, id])
-  const normal = useMemo(() => {
-    const out = new THREE.Vector3()
-    wallNormal(slot.wall, out)
-    return out
-  }, [slot])
+  const normal = useMemo(() => new THREE.Vector3().copy(wallNormal(slot.wall)), [slot])
   // Drawn small it closes up to the stone, which stands proud of every wall's plane but a ruin's.
-  const clearance = slot.wall.id.startsWith('ruin') ? CRAWL.standoff : CRAWL.standoff - CRAWL.proud
+  const clearance = CRAWL.standoff - (slot.wall.id.startsWith('ruin') ? 0 : CRAWL.proud)
   // Lies on the wall: its +y up the wall, its back (+z) out along the normal.
   const onWall = useMemo(() => {
     const { right, up } = slot.wall
@@ -89,17 +85,12 @@ function WallSpider(props: EnemyProps) {
   const onHit = useCallback(() => {
     const enemy = onWallRef.current?.parent
     if (enemy) {
-      const { up } = slot.wall
-      const down = TEMPLE_SPIDER_DROP.down * TEMPLE_SPIDER_SCALE * enemy.scale.x
-      const out = TEMPLE_SPIDER_DROP.out * TEMPLE_SPIDER_SCALE * enemy.scale.x
-      enemy.position.addScaledVector(normal, out)
-      enemy.position.x -= up.x * down
-      enemy.position.y -= up.y * down
-      enemy.position.z -= up.z * down
+      const drop = new THREE.Vector3(0, -TEMPLE_SPIDER_DROP.down, TEMPLE_SPIDER_DROP.out)
+      enemy.position.add(drop.multiplyScalar(TEMPLE_SPIDER_SCALE * enemy.scale.x).applyQuaternion(onWall))
     }
     if (heading.current) heading.current.rotation.z = Math.PI
     if (thread.current) thread.current.visible = true
-  }, [slot, normal])
+  }, [onWall])
 
   return (
     <EnemyBase {...props} feet={clearance} up={normal} updatePosition={updatePosition} onHit={onHit} after={slot.after}>
@@ -120,8 +111,6 @@ const CUT_LOOSE_BONUS = { points: 0, label: CUT_LOOSE }
 /** One of the pack crossing level 8's rope bridge (#1417): cut, it holds on until `letGo` for its spot, falls, and is a kill `RIDERS.fallS` later. */
 function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot }) {
   const pose = useRef(restPose()).current
-  /** Out of the deck under it. */
-  const up = useRef(new THREE.Vector3(0, 1, 0)).current
   const on = useRef({ clock: 0, u: bridge.u, fallAt: -1, from: new THREE.Vector3(), tilt: 0, spin: 0 }).current
   const fallen = useRef(false)
   // On the deck from its first frame (`RIDERS.boardS` after the wave), off it shot, fallen, away or unmounted: `BRIDGE.aboard`.
@@ -155,9 +144,7 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
       swingBridge(BRIDGE.cutAt < 0 ? -1 : now - BRIDGE.cutAt, pose)
       deckPoint(pose, on.u, bridge.v, RIDER_LIFT, mesh.position)
       // Its back (+z) out of the deck, its head (+y) toward the near rim.
-      const slope = deckSlope(pose, on.u)
-      mesh.rotation.set(-Math.PI / 2 - slope, 0, 0)
-      up.set(0, Math.cos(slope), -Math.sin(slope))
+      mesh.rotation.set(-Math.PI / 2 - deckSlope(pose, on.u), 0, 0)
       if (pose.angle >= letGo(on.u)) {
         leave(rider)
         on.fallAt = now
@@ -166,13 +153,13 @@ function BridgeSpider({ bridge, ...props }: EnemyProps & { bridge: BridgeSlot })
       }
       if (BRIDGE.cutAt >= 0) return 'doomed' as const
     },
-    [bridge, on, pose, rider, up],
+    [bridge, on, pose, rider],
   )
   const killBonus = useCallback(() => (fallen.current ? CUT_LOOSE_BONUS : null), [])
   const onHit = useCallback(() => leave(rider), [rider])
 
   return (
-    <EnemyBase {...props} feet={RIDER_LIFT} up={up} updatePosition={updatePosition} onHit={onHit} killBonus={killBonus} after={RIDERS.boardS}>
+    <EnemyBase {...props} feet={RIDER_LIFT} updatePosition={updatePosition} onHit={onHit} killBonus={killBonus} after={RIDERS.boardS}>
       <group scale={TEMPLE_SPIDER_SCALE * ROPE_BRIDGE.riderScale}>
         <mesh geometry={TEMPLE_SPIDER_GEO} material={TEMPLE_SPIDER_MAT} />
       </group>
