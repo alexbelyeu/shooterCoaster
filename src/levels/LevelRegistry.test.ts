@@ -56,12 +56,9 @@ const expectedMaxScore = (l: LevelConfig) =>
 
 const TOP_MULTIPLIER = COMBO_TIERS[COMBO_TIERS.length - 1].multiplier
 describe('LevelRegistry', () => {
-  it('has unique ids and unique, ascending order values', () => {
+  it('has unique ids', () => {
     const ids = levels.map((l) => l.id)
     expect(new Set(ids).size).toBe(ids.length)
-    const orders = levels.map((l) => l.order)
-    expect(new Set(orders).size).toBe(orders.length)
-    expect([...orders].sort((a, b) => a - b)).toEqual(orders)
   })
 
   it('getLevelConfig finds every level and rejects unknown ids', () => {

@@ -383,7 +383,6 @@ export interface LevelConfig {
   nightDescription?: string
   /** Its world has a rare visitor (#2561, `World.rareSight`): no board says so, but the server's limits allow its bonus. */
   rareSight?: true
-  order: number
   biome: BiomeType
   /**
    * Every point there is to earn, before the combo multiplier. On every level that includes the 16 trick shots a run has room
