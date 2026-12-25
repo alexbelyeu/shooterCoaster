@@ -17,6 +17,7 @@ import { blastTargets, fireShowstopper } from '@/combat/showstopperBlast'
 import { eventBus } from '@/core/EventBus'
 import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { comboTime, gameTime } from '@/core/gameClock'
+import { mirrorX } from '@/combat/mirror'
 import { getPointerState } from '@/input/pointerInput'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { FULL_CHARGE } from '@/levels/jellyCharge'
@@ -429,7 +430,7 @@ export default defineHook({
           if (!visible || out.length >= n) break
           onScreenNDC(t, probe.camera, ndc)
           out.push({
-            x: ((ndc.x + 1) / 2) * window.innerWidth,
+            x: ((mirrorX() * ndc.x + 1) / 2) * window.innerWidth,
             y: ((1 - ndc.y) / 2) * window.innerHeight,
           })
         }

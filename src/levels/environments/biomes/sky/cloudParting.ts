@@ -38,6 +38,13 @@ export function holeEdge(radius: number, angle: number): number {
   return radius * k
 }
 
+/** Whether (x, z) is inside a hole of mean radius `radius`. */
+export function inHole(radius: number, x: number, z: number): boolean {
+  const dx = x - PARTING.x
+  const dz = z - PARTING.z
+  return radius > 0 && Math.hypot(dx, dz) < holeEdge(radius, Math.atan2(dz, dx))
+}
+
 /** The hole's mean radius with the car at track parameter `t`: 0 before the landing, full from the corkscrew on. */
 export function holeRadius(times: PartingTimes, t: number): number {
   if (t <= times.tear) return 0

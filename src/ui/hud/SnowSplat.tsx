@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { mirrorX } from '@/combat/mirror'
 import { eventBus } from '@/core/EventBus'
 
 /** Emitted by the Yeti with the side (+1 the view's right, −1 its left, 0 straight on) when an unshot snowball reaches the camera. */
@@ -24,7 +25,7 @@ export default function SnowSplat() {
 
   useEffect(() => {
     const on = (kind: Kind) => (side: unknown) =>
-      setSplat((s) => ({ n: (s?.n ?? 0) + 1, kind, side: side === -1 ? -1 : side === 0 ? 0 : 1 }))
+      setSplat((s) => ({ n: (s?.n ?? 0) + 1, kind, side: side === 0 ? 0 : side === -mirrorX() ? -1 : 1 }))
     const onSnow = on('snow')
     const onSea = on('sea')
     const onStorm = on('storm')

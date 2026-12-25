@@ -9,7 +9,7 @@ import { boostStrength } from '../../shared/particlePresets'
 import { levelWeather } from '../../shared/weatherPulse'
 import { CLIFFS, CLINGERS, CRACK_LENGTH, CRACK_PATH, fromCrack, laySeracs, layFloes, RAILS_S, RAILS_X, SHELF_BOUNDS } from './shelfBreak'
 import * as SHELF from './shelf'
-import { auroraDown, brashReach, calve, CALVED, crackDistance, crackFront, floePose, resetCalved, seaReach, seracPose, shelfFloor, STAND_Y, type FloePose } from './shelfBreak.hot'
+import { auroraDown, brashReach, calve, CALVED, crackDistance, crackFront, floePose, resetCalved, seaLevel, seaReach, seracPose, shelfFloor, STAND_Y, type FloePose } from './shelfBreak.hot'
 
 const level = shippedLevel('level4')
 const curve = createTrackCurve(level.track)
@@ -26,6 +26,15 @@ const ride = Array.from({ length: 6000 }, (_, i) => {
 })
 
 describe('the shelf break (#1384)', () => {
+  it('lays the sea only where it has opened: out from the crack, never past its plane (#2666)', () => {
+    const [x, z] = CRACK_PATH[1]
+    const open = SHELF.splitAt + SHELF.splitS
+    expect(seaLevel(x, z, SHELF.splitAt - 0.1)).toBe(-Infinity)
+    expect(seaLevel(x + 200, z, SHELF.splitAt + 0.1)).toBe(-Infinity)
+    expect(seaLevel(x + 200, z, open)).toBe(SHELF.waterY)
+    expect(seaLevel(SHELF_BOUNDS.maxX + 1, z, open)).toBe(-Infinity)
+  })
+
   it('bounds every ravine, floor and walls, and the crack is as long as its path', () => {
     const reach = SHELF.SHELF_RAVINES.map((r) => r.halfWidth + r.wall)
     const edge = (axis: 'x' | 'z', side: 1 | -1) => side * Math.max(...SHELF.SHELF_RAVINES.flatMap((r, i) => [side * r[`a${axis}`] + reach[i], side * r[`b${axis}`] + reach[i]]))

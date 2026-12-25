@@ -5,7 +5,7 @@ import { hashString } from '@/utils/rng'
 import { DAY_MS, dailyKey, dailyLevel } from './daily'
 
 export interface DailyRule {
-  id: 'showstopper' | SharedGunId | 'night' | 'oneChain' | 'smallGame'
+  id: 'showstopper' | SharedGunId | 'night' | 'oneChain' | 'smallGame' | 'mirror' | 'fullSteam'
   /** Finishes "House rule: …" on the ticket, at the start and on the results. */
   line: string
   /** The gun held from GO to the end; the ride's prize rings stay away. */
@@ -17,6 +17,10 @@ export interface DailyRule {
   oneChain?: true
   /** Every enemy is drawn and hit at `scale` of its size and pays `pay` times its points (`EnemyBase`); bosses, bystanders and bonus targets are as ever. */
   smallGame?: { scale: number; pay: number }
+  /** The picture is flipped left for right, and the aim with it (`combat/mirror.ts`). */
+  mirror?: true
+  /** Level time and game time both run this many times as fast (`GameTimer`, `slowMo.hot.ts`); the intro, the countdown and the music don't. */
+  pace?: number
   /** The only levels it falls on; every level when absent. */
   levels?: readonly string[]
 }
@@ -43,6 +47,8 @@ export const DAILY_RULES: readonly DailyRule[] = [
 export const DARE_RULES: readonly DailyRule[] = [
   { id: 'oneChain', line: 'one chain, drop it and you’re off', oneChain: true },
   { id: 'smallGame', line: 'small game, and it pays double', smallGame: { scale: 0.6, pay: 2 } },
+  { id: 'mirror', line: 'the Mirror Ride, left for right', mirror: true },
+  { id: 'fullSteam', line: 'full steam, a third faster', pace: 4 / 3 },
 ]
 
 /** Whether `rule` may be ridden under on `level`. */

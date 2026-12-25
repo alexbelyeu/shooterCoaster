@@ -296,6 +296,12 @@ type Chain = Pick<GameState, 'combo' | 'bestCombo' | 'showstopper' | 'runMode'>
 /** The run's house rule: a Daily Run's (#2417), or the one its player called on a campaign ride (#2516). */
 export const houseRule = (mode: RunMode) => ('rule' in mode ? mode.rule : undefined)
 
+/** How many times as fast as the clock on the wall the run's level time goes (Full Steam, #2652). */
+export const runPace = (mode: RunMode) => houseRule(mode)?.pace ?? 1
+
+/** The whole seconds a rider still has of a ride with `timeRemaining` of its level time to go. */
+export const secondsLeft = (timeRemaining: number, mode: RunMode) => Math.max(0, Math.ceil(timeRemaining / runPace(mode) - 1e-6))
+
 /** The rule called on a campaign ride: such a run keeps a best of its own and touches nothing else of the campaign's. */
 export const calledRule = (mode: RunMode) => (mode.mode === 'campaign' ? mode.rule : undefined)
 

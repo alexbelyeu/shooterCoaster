@@ -6,6 +6,7 @@ import LavaGolem from '@/entities/enemies/LavaGolem'
 import FireImp from '@/entities/enemies/FireImp'
 import InfernalDrake from '@/entities/enemies/InfernalDrake'
 import MagmaTitan from '@/entities/bosses/MagmaTitan'
+import { chainLight } from './magmaGlsl'
 import { rides } from './rides'
 import { INFERNO_ENEMY_WARMUP } from '@/entities/enemies/infernoEnemyAssets'
 import { DRAKE_ROAR_WARMUP } from '@/entities/enemies/drakeRoar'
@@ -24,6 +25,7 @@ export const world: World = {
   gun,
   miss,
   nightSight,
+  chainLight,
   biome: volcanic,
   enemies: { emberWisp: EmberWisp, lavaGolem: LavaGolem, fireImp: FireImp, infernalDrake: InfernalDrake },
   bosses: { magmaTitan: MagmaTitan },

@@ -36,7 +36,7 @@ describe('isNewRecord', () => {
   })
 })
 
-const RUN: RunLineInput = { targetsHit: 12, totalEnemies: 86, hits: 16, shotsFired: 25, bestCombo: 3, tricks: 0, timeRemaining: 49.2, chainLostAt: null, bystanders: null }
+const RUN: RunLineInput = { targetsHit: 12, totalEnemies: 86, hits: 16, shotsFired: 25, bestCombo: 3, tricks: 0, secondsLeft: 50, chainLostAt: null, bystanders: null }
 const text = (run: RunLineInput) => runLines(run).map((l) => `${l.stat}=${l.text}`)
 
 describe('a One Chain ride (#2566)', () => {
@@ -68,9 +68,9 @@ describe('runLines', () => {
   })
 
   it('has a line for no shots, no combo, one second and none left', () => {
-    const lines = text({ ...RUN, shotsFired: 0, bestCombo: 0, timeRemaining: 0.4 })
+    const lines = text({ ...RUN, shotsFired: 0, bestCombo: 0, secondsLeft: 1 })
     expect(lines).toEqual(['hits=12 of 86 hit', 'accuracy=Not a shot fired', 'combo=No combo this time', 'time=1 second to spare'])
-    expect(text({ ...RUN, timeRemaining: -0.2 })[3]).toBe('time=Down to the wire')
+    expect(text({ ...RUN, secondsLeft: 0 })[3]).toBe('time=Down to the wire')
   })
 
   it('counts the spared before the time, only on a level with bystanders', () => {
