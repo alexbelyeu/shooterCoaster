@@ -352,3 +352,18 @@ export function dropUnusedBlendFunctions(code) {
   }
   return out
 }
+
+/** Where `BloomEffect` builds the blur it draws only with `mipmapBlur: false`. */
+const BLOOM_KAWASE = /(this\.renderTarget\.texture\.name = "Bloom\.Target";\n\s*this\.blurPass = )new KawaseBlurPass\(\{ kernelSize \}\)/
+
+/**
+ * Leaves postprocessing's Kawase blur (pass, material and shaders) out of the bundle: `BloomEffect` builds one whatever
+ * its options, and never draws it with `mipmapBlur`, which the game's bloom uses (`shaderCuts.test.ts` holds `src/` to it,
+ * #2597). A stub takes the two calls it still makes. Throws when the line isn't where postprocessing 6.38 puts it.
+ * @param {string} code
+ * @returns {string}
+ */
+export function dropBloomKawaseBlur(code) {
+  if (!BLOOM_KAWASE.test(code)) throw new Error("dropBloomKawaseBlur: no KawaseBlurPass in postprocessing's BloomEffect")
+  return code.replace(BLOOM_KAWASE, '$1{ initialize() {}, resolution: { copy() {} } }')
+}

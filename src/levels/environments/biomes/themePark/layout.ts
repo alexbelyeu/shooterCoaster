@@ -1,3 +1,4 @@
+import { CatmullRomCurve3, Vector3 } from 'three'
 import { type HeightFunction, TERRAIN_MESH_SEGMENTS, getTerrainMeshSize } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import { safeHeight } from '../../shared/safeHeight'
@@ -119,6 +120,20 @@ function hitsAny(circles: Circle[], x: number, z: number, r: number): boolean {
   return false
 }
 
+/** The ground point `lateral` off the track at `f`. */
+const beside = (f: TrackFrame, lateral: number) => ({ x: f.x - f.tz * lateral, z: f.z + f.tx * lateral })
+
+/** The track runs straight up or down at `f`: no side of it to plan on. */
+const headless = (f: TrackFrame) => f.tx === 0 && f.tz === 0
+
+/** The lowest and highest ground under a rectangle turned to `yaw`, at each `across` and `along` of its centre. */
+function groundRange(groundFn: HeightFunction, x: number, z: number, yaw: number, across: number[], along: number[]) {
+  const c = Math.cos(yaw)
+  const s = Math.sin(yaw)
+  const heights = across.flatMap((lx) => along.map((lz) => groundFn(x + lx * c + lz * s, z - lx * s + lz * c)))
+  return { lo: Math.min(...heights), hi: Math.max(...heights) }
+}
+
 function wireClear(index: TrackIndex, w: Wire, clear: number): boolean {
   const len = Math.hypot(w.b[0] - w.a[0], w.b[2] - w.a[2])
   const n = Math.max(2, Math.ceil(len / 6))
@@ -142,9 +157,10 @@ function spanAcross(index: TrackIndex, f: TrackFrame, halfSpan: number, occupied
   const sLocal = index.table.s[f.index]
   const elsewhere = (i: number) => Math.abs(index.table.s[i] - sLocal) > 2 * halfSpan + 30
   for (let k = -1; k <= 1.001; k += 0.1) {
-    if (index.near(f.x - f.tz * halfSpan * k, f.z + f.tx * halfSpan * k, SPAN_TRACK_CLEAR, elsewhere)) return null
+    const { x, z } = beside(f, halfSpan * k)
+    if (index.near(x, z, SPAN_TRACK_CLEAR, elsewhere)) return null
   }
-  const ends = [-1, 1].map((k) => ({ x: f.x - f.tz * halfSpan * k, z: f.z + f.tx * halfSpan * k }))
+  const ends = [-halfSpan, halfSpan].map((lateral) => beside(f, lateral))
   return ends.some((p) => hitsAny(occupied, p.x, p.z, 6)) ? null : ends
 }
 
@@ -153,7 +169,7 @@ function planArch(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[
   // The first low stretch after the opening drop.
   for (let d = 500; d < 4000; d += 20) {
     const f = trackFrameAt(table, d)
-    if (f.y > 70 || (f.tx === 0 && f.tz === 0)) continue
+    if (f.y > 70 || headless(f)) continue
     const boardY = f.y + ARCH_CLEAR
     if (!riderStaysBelow(table, d, ARCH_APPROACH, boardY)) continue
     const feet = spanAcross(index, f, ARCH_HALF_SPAN, occupied)
@@ -179,38 +195,27 @@ function planArch(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[
 function planPath(index: TrackIndex, heightFn: HeightFunction): PathRow[] {
   const nodes = [...PATH_RIDES].sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x))
   const n = nodes.length
+  const loop = new CatmullRomCurve3(nodes.map((p) => new Vector3(p.x, 0, p.z)), true, 'catmullrom')
   const rows: PathRow[] = []
   const { table } = index
-  for (let k = 0; k < n; k++) {
-    const p0 = nodes[(k - 1 + n) % n]
-    const p1 = nodes[k]
-    const p2 = nodes[(k + 1) % n]
-    const p3 = nodes[(k + 2) % n]
-    const steps = Math.ceil(Math.hypot(p2.x - p1.x, p2.z - p1.z) / PATH_STEP)
+  nodes.forEach((p, k) => {
+    const next = nodes[(k + 1) % n]
+    const steps = Math.ceil(Math.hypot(next.x - p.x, next.z - p.z) / PATH_STEP)
     for (let j = 0; j < steps; j++) {
-      const t = j / steps
-      const t2 = t * t
-      const t3 = t2 * t
-      const cr = (a: number, b: number, c: number, d: number) =>
-        0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3)
-      const dcr = (a: number, b: number, c: number, d: number) =>
-        0.5 * ((-a + c) + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (-a + 3 * b - 3 * c + d) * t2)
-      const x = cr(p0.x, p1.x, p2.x, p3.x)
-      const z = cr(p0.z, p1.z, p2.z, p3.z)
-      const dx = dcr(p0.x, p1.x, p2.x, p3.x)
-      const dz = dcr(p0.z, p1.z, p2.z, p3.z)
-      const len = Math.hypot(dx, dz) || 1
+      const t = (k + j / steps) / n
+      const { x, z } = loop.getPoint(t)
+      const along = loop.getTangent(t)
       const y = safeHeight(heightFn, x, z, TERRAIN_HALF_CELL, PATH_LIFT)
       rows.push({
         x,
         y,
         z,
-        nx: -dz / len,
-        nz: dx / len,
+        nx: -along.z,
+        nz: along.x,
         open: !index.near(x, z, 50, (i) => table.y[i] < y + 30),
       })
     }
-  }
+  })
   return rows
 }
 
@@ -228,12 +233,11 @@ function planStalls(
   const hd = STALL_DEPTH / 2
   for (let d = STALL_SPACING / 2; d < table.length; d += STALL_SPACING) {
     const f = trackFrameAt(table, d)
-    if (f.tx === 0 && f.tz === 0) continue
+    if (headless(f)) continue
     for (let side = 0; side < 2; side++) {
       const sign = side === 0 ? 1 : -1
       const lateral = STALL_LATERAL[0] + rand() * (STALL_LATERAL[1] - STALL_LATERAL[0])
-      const x = f.x - f.tz * lateral * sign
-      const z = f.z + f.tx * lateral * sign
+      const { x, z } = beside(f, lateral * sign)
       const variant = Math.floor(rand() * STALL_VARIANTS)
       const color = Math.floor(rand() * PALETTE.length)
       if (index.near(x, z, STALL_TRACK_CLEAR)) continue
@@ -241,15 +245,7 @@ function planStalls(
       if (path.some((r) => (r.x - x) ** 2 + (r.z - z) ** 2 < 22 * 22)) continue
       // Face the track; reject slopes the skirt can't hide.
       const yaw = Math.atan2(f.x - x, f.z - z)
-      const c = Math.cos(yaw)
-      const s = Math.sin(yaw)
-      let lo = Infinity
-      let hi = -Infinity
-      for (const [lx, lz] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd]]) {
-        const h = groundFn(x + lx * c + lz * s, z - lx * s + lz * c)
-        lo = Math.min(lo, h)
-        hi = Math.max(hi, h)
-      }
+      const { lo, hi } = groundRange(groundFn, x, z, yaw, [-hw, hw], [-hd, hd])
       if (hi - lo > STALL_MAX_STEP) continue
       placed.push({ x, z, r: 0 })
       sides[side].push({ x, y: (lo + hi) / 2, z, yaw, variant, color })
@@ -339,7 +335,7 @@ function planBunting(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
     for (let tries = 0; tries < 20; tries++) {
       const d = step * (k + 0.5) + (tries % 2 ? 1 : -1) * Math.ceil(tries / 2) * 40
       const f = trackFrameAt(table, d)
-      if ((f.tx === 0 && f.tz === 0) || f.y > 130) continue
+      if (headless(f) || f.y > 130) continue
       const ropeY = f.y + BUNTING_RISE
       if (!riderStaysBelow(table, d, BUNTING_APPROACH, ropeY - BUNTING_SAG - FLAG_DROP)) continue
       const ends = spanAcross(index, f, BUNTING_HALF_SPAN, occupied)
@@ -368,22 +364,13 @@ function planWalks(index: TrackIndex, groundFn: HeightFunction, occupied: Circle
     const rows: PathRow[] = []
     for (let d = 0; d < table.length; d += PATH_STEP) {
       const f = trackFrameAt(table, d)
-      if (f.tx === 0 && f.tz === 0) continue
-      const x = f.x - f.tz * WALK_LATERAL * sign
-      const z = f.z + f.tx * WALK_LATERAL * sign
+      if (headless(f)) continue
+      const { x, z } = beside(f, WALK_LATERAL * sign)
       const nx = -f.tz
       const nz = f.tx
       // The slab spans PATH_HALF_WIDTH across and half a step along: it rests on the highest
       // ground under it, so a row on a slope or the track's own bank would float; close those.
-      let lo = Infinity
-      let hi = -Infinity
-      for (const a of [-PATH_HALF_WIDTH, 0, PATH_HALF_WIDTH]) {
-        for (const b of [-PATH_STEP / 2, 0, PATH_STEP / 2]) {
-          const g = groundFn(x + nx * a + f.tx * b, z + nz * a + f.tz * b)
-          if (g < lo) lo = g
-          if (g > hi) hi = g
-        }
-      }
+      const { lo, hi } = groundRange(groundFn, x, z, Math.atan2(f.tx, f.tz), [-PATH_HALF_WIDTH, 0, PATH_HALF_WIDTH], [-PATH_STEP / 2, 0, PATH_STEP / 2])
       const open =
         hi - lo <= WALK_MAX_STEP &&
         f.y - groundFn(f.x, f.z) < WALK_MAX_RISE &&
@@ -483,23 +470,22 @@ function planQueue(index: TrackIndex, groundFn: HeightFunction, rand: () => numb
   const visitors: Visitor[] = []
   const visitor = visitorMaker(rand)
   // The ground point `lateral` off the track at d, on the `sign` side, and the track's frame there.
-  const beside = (d: number, lateral: number, sign: number) => {
+  const spot = (d: number, lateral: number, sign: number) => {
     const f = trackFrameAt(table, (d + table.length) % table.length)
-    const x = f.x - f.tz * lateral * sign
-    const z = f.z + f.tx * lateral * sign
+    const { x, z } = beside(f, lateral * sign)
     return { f, x, y: groundFn(x, z), z }
   }
   for (const sign of [1, -1]) {
     for (let d = QUEUE_FROM; d < QUEUE_TO; d += QUEUE_RAIL) {
       for (const lateral of QUEUE_RAILS) {
-        const { f, x, y, z } = beside(d + QUEUE_RAIL / 2, lateral, sign)
+        const { f, x, y, z } = spot(d + QUEUE_RAIL / 2, lateral, sign)
         rails.push({ x, y, z, yaw: Math.atan2(-f.tz, f.tx) })
       }
     }
     QUEUE_LANES.forEach((lane, k) => {
       for (let d = QUEUE_FROM + 2; d < QUEUE_TO - 2; d += QUEUE_SPACING) {
         if (rand() > QUEUE_FILL) continue
-        const { f, x, y, z } = beside(d, lane + (rand() - 0.5) * 1.2, sign)
+        const { f, x, y, z } = spot(d, lane + (rand() - 0.5) * 1.2, sign)
         // Switchbacks: the inner lane shuffles towards the station, the outer one away from it.
         const dir = k % 2 === 0 ? -1 : 1
         visitors.push(visitor(x, y - 0.3, z, Math.atan2(f.tx * dir, f.tz * dir) + (rand() - 0.5) * 0.5))
