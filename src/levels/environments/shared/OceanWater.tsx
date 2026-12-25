@@ -7,6 +7,7 @@ import { WATER_WAVE_GLSL } from './waterWaves'
 import { valueNoiseGlsl } from './noiseGlsl'
 import { SEABED_MAX_Y, SEABED_MIN_Y, WATER_COLOURS, seabedHeightTexels, waterGridCoords } from './waterSurface'
 import { useDispose } from './useDispose'
+import type { ChainLight } from './chainLight.hot'
 import { sceneSeconds } from '@/testing/e2eState'
 
 /** 75-unit cells over the terrain, where the swell shows, then out past the camera's far plane (11000) to the horizon. */
@@ -40,6 +41,7 @@ uniform vec3 uFoamColor;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform vec3 uHole;
+uniform float uGlow;
 varying vec3 vWaterPos;
 ${valueNoiseGlsl}
 
@@ -111,7 +113,12 @@ float sunNH = max(dot(waterNormal, normalize(uSunDir + waterView)), 0.);
 // Bright enough for bloom, not so bright the sun path out-shines a target in front of it.
 float glint = pow(sunNH, 1500.) * 3.5 + pow(sunNH, 140.) * 0.15;
 outgoingLight += uSunColor * glint;
-diffuseColor.a = min(1., diffuseColor.a + glint);
+// Plankton lit by the chain (#2619), out to uGlow from the rider: bright threads on a darker sea, so what swims there still stands out.
+float lit = 1. - smoothstep(.6, 1., waterDist / max(uGlow, 1.));
+outgoingLight *= 1. - .4 * lit;
+lit *= (.2 + uGlow / 5200.) * pow(1. - abs(2. * vnoise(waterXZ * .035 + slope * 2. + uTime * .06) - 1.), 7.);
+outgoingLight += vec3(.05, .7, .35) * lit;
+diffuseColor.a = min(1., diffuseColor.a + glint + lit);
 `
 
 const fragmentFog = /* glsl */ `
@@ -123,6 +130,9 @@ const fragmentFog = /* glsl */ `
 
 /** A hole cut in the sea (x, z, radius; 0 none): where a biome's own water surface takes over (Ocean's Maelstrom, #1378). */
 export const WATER_HOLE = { value: new THREE.Vector3() }
+
+/** A long chain wakes the plankton: how far round the rider the sea glows, world units. */
+export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 450, 900, 1600, 2600] }
 
 const after = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
 
@@ -146,6 +156,7 @@ function createWaterMaterial(atmosphere: AtmosphereConfig, seabed: THREE.Texture
       uSunDir: { value: new THREE.Vector3(...atmosphere.sunDirection).normalize() },
       uSunColor: { value: new THREE.Color(atmosphere.sunLightColor) },
       uHole: WATER_HOLE,
+      uGlow: chainLight.lit,
     })
     shader.vertexShader = after(shader.vertexShader, '#include <common>', vertexHead)
     shader.vertexShader = after(shader.vertexShader, '#include <begin_vertex>', vertexDisplace)

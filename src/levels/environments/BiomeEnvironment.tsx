@@ -24,6 +24,7 @@ import ParticleField from './shared/ParticleField'
 import Weather from './shared/Weather'
 import type { LevelWeather } from './shared/weatherPulse'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
+import { stepChainLight } from './shared/chainLight.hot'
 import { AERIAL_OFF, resolveAerialFog, setAerialFog } from './shared/aerialFog'
 import { addTerrainGlow, createNoiseTerrain, createTerrainMaterial } from './shared/terrainMesh'
 
@@ -57,7 +58,7 @@ interface BiomeEnvironmentProps {
  *
  * It owns the scene fog's near and far: a dark section, the volcanic eruption and the weather each publish a modifier
  * into `fogMods`, combined here once a frame (`combineFog`), and a new run starts them all from the biome's fog.
- * It also sets the aerial fog's tint (`shared/aerialFog.ts`), damped while those effects close the fog in.
+ * It steps the world's `chainLight` (#2619) too, and sets the aerial fog's tint (`shared/aerialFog.ts`), damped while those effects close the fog in.
  */
 export default function BiomeEnvironment({
   biome,
@@ -76,7 +77,7 @@ export default function BiomeEnvironment({
 }: BiomeEnvironmentProps) {
   const atmosphere = atmosphereFor(biome, useGameStore((s) => s.runVariant))
   const mounted = useMemo(() => mountedConfigs(mechanics), [mechanics])
-  const def = useWorld().biome
+  const { biome: def, chainLight } = useWorld()
   const heightFn = useContext(TerrainContext)
   const fogRef = useRef<THREE.Fog>(null)
   const trees = useMemo(
@@ -95,7 +96,15 @@ export default function BiomeEnvironment({
   const aerial = useMemo(() => resolveAerialFog(atmosphere), [atmosphere])
   useEffect(() => () => setAerialFog(AERIAL_OFF), [])
 
-  useFrame(() => {
+  useEffect(
+    () => () => {
+      if (chainLight) chainLight.lit.value = 0
+    },
+    [chainLight],
+  )
+
+  useFrame((_, dt) => {
+    if (chainLight) stepChainLight(chainLight, useGameStore.getState().combo.count, dt)
     const fog = fogRef.current
     if (!fog) return
     combineFog(atmosphere, fogMods, fogRange)
