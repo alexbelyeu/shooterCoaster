@@ -99,7 +99,7 @@ export default function Rat(props: EnemyProps) {
   const killBonus = useCallback(() => (flip.stage === FLY ? FLIPPED_BONUS : null), [flip])
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} killBonus={killBonus} onHit={belay.shot}>
+    <EnemyBase {...props} feet={RAT_FEET * size} updatePosition={updatePosition} killBonus={killBonus} onHit={belay.shot}>
       <group ref={heading} rotation={[0, base, 0]}>
         <group ref={body} scale={RAT_SCALE}>
           <mesh geometry={RAT_BODY_GEO} material={RAT_MAT} />

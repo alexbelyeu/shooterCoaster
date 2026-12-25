@@ -16,7 +16,7 @@
  *   - `sheet.jpg`: a contact sheet, a frame every `--every` seconds, each with its time, track and counts on a strip under it (a red
  *     one: nothing shootable), the first thing to look at;
  *   - `frames/`: the sheet's frames at full size.
- * Options: --level level6 --rule <id> (a Daily Run under that house rule, #2417: `DAILY_RULES` in src/levels/dailyRules.ts; the folder ends in the id) --phone (an upright touch phone, 390x844) --night (the level's Night Ride, #2329) --rare (a player who has ridden the level before, so a seed that has levels 7 and 10's rare visitor shows it, #2561: 1 and 5 do, 1337 doesn't) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
+ * Options: --level level6 --rule <id> (a Daily Run under that house rule, #2417: `DAILY_RULES`, or a dare in `DARE_RULES`, in src/levels/dailyRules.ts; the folder ends in the id) --phone (an upright touch phone, 390x844) --night (the level's Night Ride, #2329) --rare (a player who has ridden the level before, so a seed that has levels 7 and 10's rare visitor shows it, #2561: 1 and 5 do, 1337 doesn't) --size 960x540 --step 100 (ms of game time a step) --every 2 (s between sheet frames)
  *   --seed 1337 --quality low --no-fire (nothing shot: every enemy stays) --seconds <cap> --url <preview>
  */
 import { execFileSync } from 'node:child_process'

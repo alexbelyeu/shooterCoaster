@@ -163,8 +163,8 @@ function sightTarget(t: CollisionTarget): SightTarget {
     id: t.id,
     kind: isBossId(t.id) ? 'boss' : enemy ? 'enemy' : 'setPiece',
     position: t.getPosition().clone(),
-    // A drawn-small enemy (`EnemyProps.scale`, #1369) at its own size; `radius` is already its hit radius.
-    size: type && type !== 'bonus' && ENEMY_SILHOUETTE[type] !== undefined ? ENEMY_SILHOUETTE[type] * enemy.scale : 2 * radius,
+    // A drawn-small enemy (`EnemyProps.scale`, #1369; Small Game, #2566) at the size its group has now; `radius` is already its hit radius.
+    size: type && type !== 'bonus' && ENEMY_SILHOUETTE[type] !== undefined ? ENEMY_SILHOUETTE[type] * (enemy.scale === 1 ? 1 : enemy.object.children[0].scale.x) : 2 * radius,
     radius,
     ...(body ? { body } : {}),
   }
@@ -243,7 +243,7 @@ export default defineHook({
   install: () => ({
     sight: readSight,
     shootablePoints,
-    mirrors: () => ({ ...e2eMirrors }),
+    mirrors: () => ({ panels: e2eMirrors.shattered.length, shattered: e2eMirrors.shattered.filter(Boolean).length, reflections: e2eMirrors.reflections }),
     shootReflection: () => {
       const reflection = getCollisionTargets().find((t) => t.kind === 'decoy' && isMounted(t))
       if (reflection) processHit(reflection)

@@ -267,16 +267,12 @@ export interface E2EMammothState {
 
 /** Written by level 1's High Striker (`biomes/themePark/HighStriker.tsx`, #1368) when the e2e flag is on; read through `striker()`. */
 export const e2eStriker = {
-  mounted: false,
-  /** The puck's height in notches now, and the notches that ring the bell. */
-  notches: 0,
-  ringAt: 0,
-  rungAt: null as number | null,
-  /** Shells launched, shot, burst unshot at their apex and in flight now; fizzled: launches the bell wasn't rung for. */
-  launched: 0,
+  run: null as { striker: { rungAt: number | null }; shells: readonly { state: string }[] } | null,
+  /** The puck's height in notches now. */
+  notches: () => 0,
+  /** Shells shot and burst unshot at their apex; fizzled: launches the bell wasn't rung for. */
   shot: 0,
   burst: 0,
-  live: 0,
   fizzled: 0,
 }
 
@@ -366,8 +362,8 @@ export const e2eParticles = { mounted: false, points: 0, boostPoints: 0, boost: 
 /** Written by `canvas/LevelScene.tsx` when the e2e flag is on: the running level's v2 ride beats (its ride is in its world's chunk, #960); read through `rideBeats()`. */
 export const e2eRide: { beats: readonly RideBeat[] } = { beats: [] }
 
-/** Written by `track/MirrorMaze.tsx` when the e2e flag is on (#1369): its panels, how many are shattered, the reflections drawn this frame. */
-export const e2eMirrors = { panels: 0, shattered: 0, reflections: 0 }
+/** Written by `track/MirrorMaze.tsx` when the e2e flag is on (#1369): whether each panel is shattered, the reflections drawn this frame. */
+export const e2eMirrors = { shattered: [] as readonly boolean[], reflections: 0 }
 
 /** Set by the hook's `setExtraWorlds` (#1191): stand-in worlds the level select adds past the last (`withPreviewWorlds`), read as it opens. */
 export const e2eLevelSelect = { extraWorlds: 0 }

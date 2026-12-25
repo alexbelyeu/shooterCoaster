@@ -1,7 +1,8 @@
 /**
  * The enemies' read colours: the paints that cover most of each one's silhouette (sRGB hex), in a module of their own so
  * `enemyColourVision.test.ts` (#838) holds them to the colour-blind contrast bar without the asset modules exporting
- * them (ShaderWarmup walks those modules' exports). The asset modules paint with these.
+ * them (ShaderWarmup walks those modules' exports). The asset modules paint with these. Level 6's own are in
+ * `gymPalette.ts`, which loads with its world.
  */
 
 // SharedEnemyAssets.ts
@@ -47,17 +48,10 @@ export const FFISH_FIN_EDGE = '#3fd8ec'
 export const FFISH_EYE_RING = '#e6dcb4'
 
 // gymEnemyAssets.ts
-export const CLIMBER_SHIRT = '#1fa898'
-export const CLIMBER_TROUSERS = '#d8e2e2'
-export const RAT_FUR = '#6b6058'
-export const RAT_BELLY = '#a39589'
 export const DUST_GREY = '#bab6ae'
 export const DUST_LIGHT = '#cbc7be'
 export const DUST_DARK = '#88847d'
 export const DUST_CHALK = '#f6f5f0'
-export const LANTERNFLY_FOREWING = '#c9b8a0'
-export const LANTERNFLY_RED = '#d8282a'
-export const LANTERNFLY_BODY = '#1d1a1a'
 
 // jungleEnemyAssets.ts
 export const SNAPJAW_MOUTH = '#e8325a'
