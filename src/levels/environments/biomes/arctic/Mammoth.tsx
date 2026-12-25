@@ -8,7 +8,7 @@ import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { furShard } from '@/entities/bosses/yetiAssets'
 import { withRim } from '@/entities/enemies/enemyRim'
-import { SNOW_BURST_DEATH_STYLE } from '@/effects/deathStyles'
+import { SNOW_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/arctic'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { feedbackSeconds, isE2E, type E2EMammothState } from '@/testing/e2eState'
 import { createRng } from '@/utils/rng'

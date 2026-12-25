@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { HOP, hopClock, hopRoute, newHopPose, type HopPose } from './hopGlideMotion'
+import { HOP, type HopPose } from './hopGlideMotion'
+import { hopClock, hopRoute, newHopPose } from './hopRoute'
 import { glideWings, hopPose, rainCrawl, sitWings } from './hopGlideMotion.hot'
 
 const WALL = { width: 400, height: 240 }
