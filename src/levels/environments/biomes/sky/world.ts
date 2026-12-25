@@ -11,6 +11,7 @@ import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { miss } from './miss'
 import { nightSight } from './nightSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/sky'
@@ -22,6 +23,7 @@ import { showstopper } from '@/effects/worldDeathStyles/sky'
 export const world: World = {
   showstopper,
   gun,
+  miss,
   nightSight,
   biome: sky,
   enemies: { kiteRaider: KiteRaider, stormPuff: StormPuff, skyManta: SkyManta },

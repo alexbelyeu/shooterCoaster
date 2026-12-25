@@ -14,6 +14,7 @@ import { STONE_WARMUP } from '@/entities/enemies/stoneAssets'
 import { MEDUSA_WARMUP } from '@/entities/bosses/medusaAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { miss } from './miss'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
 import { cues } from './cues'
@@ -23,6 +24,7 @@ import { showstopper } from '@/effects/worldDeathStyles/gym'
 export const world: World = {
   showstopper,
   gun,
+  miss,
   nightSight,
   rareSight,
   biome: gym,

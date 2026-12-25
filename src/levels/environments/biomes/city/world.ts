@@ -11,6 +11,7 @@ import { CITY_ENEMY_WARMUP } from '@/entities/enemies/cityEnemyAssets'
 import { HELICOPTER_WARMUP } from '@/entities/bosses/helicopterAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { miss } from './miss'
 import { cues } from './cues'
 import { rareSight } from './rareSight'
 import { chainLight } from './chainLight'
@@ -20,6 +21,7 @@ import { showstopper } from '@/effects/worldDeathStyles/city'
 export const world: World = {
   showstopper,
   gun,
+  miss,
   rareSight,
   chainLight,
   biome: city,

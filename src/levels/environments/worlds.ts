@@ -5,6 +5,7 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { SCORES } from '@/audio/scores/table'
 import { addWorldGun, type WorldGun } from '@/combat/weapons/worldGun'
 import type { DeathLayer } from '@/effects/deathStyles'
+import type { WorldMiss } from '@/effects/missPuff'
 import type { EnemyProps } from '@/entities/enemies/EnemyBase'
 import type { BossProps } from '@/entities/bosses/BossBase'
 import type { TowCarrierProps } from '@/entities/bosses/TowCarrier'
@@ -73,6 +74,8 @@ export interface World {
   showstopper: readonly DeathLayer[]
   /** The prize gun only it hands out (#2411), in the ring of its rides' second pickup; `loadWorld` puts it in `WEAPONS`. */
   gun?: WorldGun
+  /** What a shot that misses kicks up where it lands (#2647). */
+  miss: WorldMiss
   /** What comes out only on its Night Ride (#2510); without one the night rides as the day does. */
   nightSight?: NightSight
   /** What comes out on about one ride in four (#2561, `rareSightOut`). Its levels say `rareSight` too, for the server's limits. */

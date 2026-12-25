@@ -11,6 +11,7 @@ import Fireworks from '@/effects/Fireworks'
 import MirrorMaze from '@/track/MirrorMaze'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { miss } from './miss'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
 import { showstopper } from '@/effects/worldDeathStyles/themePark'
@@ -19,6 +20,7 @@ import { showstopper } from '@/effects/worldDeathStyles/themePark'
 export const world: World = {
   showstopper,
   gun,
+  miss,
   nightSight,
   rareSight,
   biome: themePark,

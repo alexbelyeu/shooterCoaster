@@ -176,6 +176,29 @@ export function pickDeathSlot(slots: readonly SlotState[]): { index: number; cle
   return { index, clear: slot.active || slot.needsZero }
 }
 
+/** At most this many misses' puffs show at once (#2647). */
+export const MISS_SLOTS = 4
+/** Taken off a puff's `serial`, so it is below zero: a kill that finds no idle slot takes a puff's first. */
+export const MISS_SERIAL = 1e9
+
+/** The slot a miss's puff takes: an idle one, the oldest puff's once `MISS_SLOTS` show, or none rather than a kill's. */
+export function pickMissSlot(slots: readonly SlotState[]): { index: number; clear: boolean } | null {
+  let idle = -1
+  let oldest = -1
+  let puffs = 0
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i]
+    if (!slot.active) {
+      if (idle < 0) idle = i
+    } else if (slot.serial < 0) {
+      puffs++
+      if (oldest < 0 || slot.serial < slots[oldest].serial) oldest = i
+    }
+  }
+  const index = idle >= 0 && puffs < MISS_SLOTS ? idle : oldest
+  return index < 0 ? null : { index, clear: slots[index].active || slots[index].needsZero }
+}
+
 /**
  * Slots the pool draws: up to the highest live one (at least one, so the programs stay in use). `pickDeathSlot` fills
  * the lowest free slot first, so an idle pool draws one slot's instances instead of all `DEATH_SLOTS` at zero scale.
