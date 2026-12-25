@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { type RideBuilder, TAU, smoothstep } from './rideBuilder'
+import { type RideBuilder, type Twist, TAU, smoothstep } from './rideBuilder'
 import { bankProfile, climbingTurn, gradeFor } from './climbing'
 
 /**
@@ -79,22 +79,52 @@ export function airtimeHill(
   })
 }
 
+/** A zero-g roll in a helix: from `from` to `to` (shares of its turn) the rails crest, `angle` up and down, and roll once the helix's way. */
+export interface HelixRoll {
+  from: number
+  to: number
+  angle: number
+}
+
+/** Steps the crest's pitch follows its curve in. */
+const CREST_STEPS = 48
+
 /**
  * A helix: `turns` whole turns of `radius` (horizontal), banked into them, falling `drop` over the lot. Each turn
- * passes `drop / turns` under the last, so that must clear the car.
+ * passes `drop / turns` under the last, so that must clear the car, and a `roll` keeps out of the turns that overlap.
  */
 export function helix(
   b: RideBuilder,
-  { radius = 4 * b.eyeHeight, turns = 1, drop = 2 * b.eyeHeight, bank = (40 * Math.PI) / 180, hand = 1 as Hand } = {},
+  { radius = 4 * b.eyeHeight, turns = 1, drop = 2 * b.eyeHeight, bank = (40 * Math.PI) / 180, hand = 1 as Hand, roll = undefined as HelixRoll | undefined } = {},
 ): RideBuilder {
   const entry = b.eyeHeight * 2
   // The pitch into and out of the grade falls too: take it off the turns' share.
   const grade = gradeFor(TAU * radius * turns, drop, entry)
+  const banked = bankProfile(hand * bank, 0.15 / turns)
   return b.mark('helix', () => {
     b.pitch(-grade, entry)
-    b.turn(hand * TAU * turns, radius / Math.cos(grade), bankProfile(hand * bank, 0.15 / turns))
+    if (roll) rollingTurn(b, hand * TAU * turns, radius, grade, banked, roll)
+    else b.turn(hand * TAU * turns, radius / Math.cos(grade), banked)
     b.pitch(grade, entry)
   })
+}
+
+/** A helix's turn down its `grade` with a zero-g roll in it: the roll adds to the bank, so the rails never roll back to level first. */
+function rollingTurn(b: RideBuilder, angle: number, radius: number, grade: number, banked: Twist, { from, to, angle: climb }: HelixRoll): void {
+  const heartline = HEART_SHARE * b.eyeHeight
+  const rolled = fullRoll(Math.sign(angle) as Hand, heartline)
+  const at = (u: number) => banked.at(u) + rolled.at(Math.min(1, Math.max(0, (u - from) / (to - from))))
+  const stretch = (u0: number, u1: number, pitch = 0) => b.turn(angle * (u1 - u0), radius / Math.cos(pitch - grade), { at: (v) => at(u0 + (u1 - u0) * v), heartline })
+  stretch(0, from)
+  b.mark('zeroGRoll', () => {
+    const share = (to - from) / CREST_STEPS
+    const pitchAt = (k: number) => climb * Math.sin((TAU * k) / CREST_STEPS)
+    for (let k = 0; k < CREST_STEPS; k++) {
+      b.pitch(pitchAt(k + 1) - pitchAt(k), 0)
+      stretch(from + k * share, from + (k + 1) * share, pitchAt(k + 1))
+    }
+  })
+  stretch(to, 1)
 }
 
 /** A turn of `angle` (positive left) on `radius`, banked into it, climbing `rise` on the way (pitched in and out on `ease`). */

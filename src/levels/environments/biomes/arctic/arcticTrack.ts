@@ -11,6 +11,8 @@
  * - **27 s, the airtime crest** off the ridge, east into the aurora, the Ice Fortress ahead on the left.
  * - **29–40 s, the bobsled helix**: a turn and a quarter down the glacier beside the fortress, which wheels round the
  *   frame; it comes out as the Yeti arrives (40 s).
+ * - **32–36 s, the zero-g roll** (#2564) in the helix, between its overlapping quarters: once over, upside down at 34 s
+ *   over the broken shelf and the Mammoth's stampede.
  * - **40–58 s, the Yeti's valley**: a long, slow run west and round north for the fight.
  * - **After the run, home**: the brake run into the station.
  *
@@ -39,7 +41,7 @@ const DEG = Math.PI / 180
 const EAST = Math.PI / 2
 
 /** Speeds, world units a second. */
-const SPEED = { launch: 220, lift: 120, crest: 100, cave: 200, lift2: 100, helix: 170, valley: 150, brake: 70 } as const
+const SPEED = { launch: 220, lift: 120, crest: 100, cave: 200, lift2: 100, helix: 200, valley: 158, brake: 70 } as const
 
 const STATION = { x: -500, y: 20, z: 300 } as const
 const LIFT = { from: -150, to: 350, topY: 330 } as const
@@ -49,10 +51,12 @@ const DROP = { toZ: -180, bottomY: 40, ease: 220 } as const
 /** The ice cave (`iceCaveGeometry.ts`): south from the drop's foot, under its low mouth. */
 const CAVE = { toZ: -900 } as const
 /** Out of the cave, east up onto the ridge. */
-const RIDGE = { radius: 250, rise: 100, toX: 950, topY: 290, dropTo: 1150, dropY: 170 } as const
+const RIDGE = { radius: 250, rise: 100, toX: 950, topY: 292, dropTo: 1150, dropY: 170 } as const
 const CREST = { rise: 80, crestRadius: 240, angle: 30 * DEG } as const
 /** The helix: its centre north of the ridge's line, a few hundred units west of the fortress. */
 const HELIX = { radius: 220, turns: 1.25, drop: 120, bank: 35 * DEG, fromX: 1750 } as const
+/** The helix's zero-g roll, in shares of its turn. */
+const ROLL = { from: 0.27, to: 0.77, angle: 9 * DEG } as const
 /** The Yeti's valley: north up the fortress's side of the valley, then west along its north side. */
 const VALLEY = { toZ: 600, turn: 300, y: 60 } as const
 /** Home: down the west side and round east into the station. */
@@ -104,7 +108,7 @@ export function buildArcticRide(): ArcticRide {
   b.mark('straight', () => straightTo(b, 'x', RIDGE.dropTo, { rise: RIDGE.dropY - y(), ease: 14 * EYE }))
   airtimeHill(b, CREST)
   b.mark('straight', () => straightTo(b, 'x', HELIX.fromX))
-  zone('brake', SPEED.helix, () => helix(b, { radius: HELIX.radius, turns: HELIX.turns, drop: HELIX.drop, bank: HELIX.bank, hand: -1 }))
+  zone('brake', SPEED.helix, () => helix(b, { radius: HELIX.radius, turns: HELIX.turns, drop: HELIX.drop, bank: HELIX.bank, hand: -1, roll: ROLL }))
   zone('lift', SPEED.valley, () => {
     b.mark('straight', () => straightTo(b, 'z', VALLEY.toZ, { rise: VALLEY.y - y(), ease: 6 * EYE }))
     turn(-Math.PI / 2, VALLEY.turn)
