@@ -1,5 +1,6 @@
 /** The Climber's pose on its route at a moment (`climbMotion.ts` has the route and the cycle's timings). */
-import { CLIMB, LOWER_SPEED, MOVE_SECONDS, type ClimbPhase, type ClimbPose, type ClimbRoute } from './climbMotion'
+import { CLIMB, type ClimbPhase, type ClimbPose, type ClimbRoute } from './climbMotion'
+import { LOWER_SPEED, MOVE_SECONDS } from './climbRoute'
 
 const ease = (x: number) => x * x * (3 - 2 * x)
 

@@ -14,7 +14,7 @@ import type { ShareMethod } from '@/ui/share'
 import { scoreCardRun } from '@/ui/scoreCard'
 import type { LeaderboardEntry } from '@/types/game'
 import { onlineEndpoint, onlineLeaderboard, onlinePlan, runAccuracy, worldRows, type OnlineEntry } from '@/app/onlineLeaderboard'
-import { dareLine, isNewRecord, nextStarLine, runLines, runMoment, runWrites } from './resultsStats'
+import { chainLine, dareLine, isNewRecord, nextStarLine, runLines, runMoment, runWrites } from './resultsStats'
 import { bystanderCount, bystanderNoun, bystanderType } from '@/combat/bystanders'
 import { initialsKey, type InitialsState } from './initialsEntry'
 import ResultsLeaderboard from './ResultsLeaderboard'
@@ -58,6 +58,7 @@ function snapshotRun() {
     bestCombo: s.bestCombo,
     tricks: s.tricks,
     timeRemaining: s.timeRemaining,
+    chainLostAt: s.chainLostAt,
     bossBeaten: s.bossSeconds !== null,
     previousBest: best?.score ?? 0,
     previousStars: best?.stars ?? 0,
@@ -362,11 +363,13 @@ export default function ResultsScreen() {
               </div>
             )}
             <p className="results-next" data-shown={stage >= STAGE.stats}>
-              {called
-                ? 'Your own rule, your own best. Prizes and boards stay put.'
-                : guest
-                  ? 'This ride was on the house. Open the world yourself to keep your stars.'
-                  : nextStarLine(next, (n) => fmt.format(n))}
+              {rule?.oneChain
+                ? chainLine(run.chainLostAt)
+                : called
+                  ? 'Your own rule, your own best. Prizes and boards stay put.'
+                  : guest
+                    ? 'This ride was on the house. Open the world yourself to keep your stars.'
+                    : nextStarLine(next, (n) => fmt.format(n))}
             </p>
             {medals.length > 0 && (
               <ul className="results-medals" data-shown={stage >= STAGE.stats} aria-label="Medals won this run">

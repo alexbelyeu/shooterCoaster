@@ -169,7 +169,6 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
       mesh.computeBoundingSphere()
     }
-    if (isE2E) e2eMirrors.panels = panels.length
   }, [panels, frames, glass, bulbs, canopy, dims, trackScale])
 
   useEffect(
@@ -206,7 +205,7 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
     state.shattered.fill(false)
     for (let i = 0; i < panels.length; i++) glass.setColorAt(i, GLASS)
     if (glass.instanceColor) glass.instanceColor.needsUpdate = true
-    if (isE2E) e2eMirrors.shattered = 0
+    if (isE2E) e2eMirrors.shattered = state.shattered
   }, [runId, state, panels, glass])
 
   // A hit target on each reflection slot, waiting below the world while it shows nothing.
@@ -221,7 +220,6 @@ export default function MirrorMaze({ table, dims, trackScale }: { table: ArcTabl
       getExplosionPool()?.explode(at, MIRROR_SHATTER_DEATH_STYLE)
       sfx().kill(0, 'shatter', placeSound(at))
       state.slotPanel[slot] = -1
-      if (isE2E) e2eMirrors.shattered++
     }
     for (let i = 0; i < MAX_REFLECTIONS; i++) {
       // Hit-tested at the size it is drawn: the frame loop below sets its radius with the reflection's scale.

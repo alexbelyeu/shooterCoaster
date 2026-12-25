@@ -194,6 +194,8 @@ interface GameState {
   /** Game time of the boss's arrival (its first HUD), and the game seconds it took to beat; null until then. */
   bossArrivedAt: number | null
   bossSeconds: number | null
+  /** Level seconds at which a One Chain ride (#2566) lost its chain, or null. */
+  chainLostAt: number | null
 
   savedScores: Record<string, ScoreEntry>
   /** Keeps the higher score's entry; `bestCombo` is kept at its max across runs either way. */
@@ -327,6 +329,7 @@ const FRESH_RUN = {
   whaleFreed: false,
   bossArrivedAt: null,
   bossSeconds: null,
+  chainLostAt: null,
   bystandersHit: [] as readonly string[],
   tricks: 0,
   climbersSaved: 0,

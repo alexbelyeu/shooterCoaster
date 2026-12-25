@@ -68,7 +68,7 @@ export default function DustBunny(props: EnemyProps) {
   )
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition} onHit={belay.shot}>
+    <EnemyBase {...props} feet={REST_HEIGHT} updatePosition={updatePosition} onHit={belay.shot}>
       <group ref={heading} rotation={[0, base, 0]}>
         <group ref={ball} scale={DUST_BUNNY_SCALE}>
           <mesh ref={fluff} geometry={DUST_BUNNY_GEO} material={DUST_BUNNY_MAT} />

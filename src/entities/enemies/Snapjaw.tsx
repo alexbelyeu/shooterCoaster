@@ -53,7 +53,7 @@ export default function Snapjaw(props: EnemyProps) {
   useFaceRider(facing)
 
   return (
-    <EnemyBase {...props} updatePosition={updatePosition}>
+    <EnemyBase {...props} feet={CENTRE} updatePosition={updatePosition}>
       <group ref={facing} position-y={-CENTRE}>
         <group scale={SNAPJAW_SCALE}>
           <group ref={stalk}>

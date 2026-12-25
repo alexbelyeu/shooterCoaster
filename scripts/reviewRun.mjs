@@ -19,16 +19,17 @@ export function reviewSize(size, phone) {
   return wanted
 }
 
-/** A house rule of the Daily Run (#2417) by its id, read from `src/levels/dailyRules.ts`. */
+/** A house rule, the Daily Run's (#2417) or a dare (#2566), by its id, read from `src/levels/dailyRules.ts`. */
 export async function dailyRule(id) {
   const { build } = await import('esbuild')
   const { outputFiles } = await build({
-    stdin: { contents: "export { DAILY_RULES } from '@/levels/dailyRules'", resolveDir: ROOT, loader: 'ts' },
+    stdin: { contents: "export { DAILY_RULES, DARE_RULES } from '@/levels/dailyRules'", resolveDir: ROOT, loader: 'ts' },
     bundle: true, write: false, format: 'esm', platform: 'node', alias: { '@': `${ROOT}src` }, logLevel: 'error',
   })
-  const { DAILY_RULES } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`)
-  const rule = DAILY_RULES.find((r) => r.id === id)
-  if (!rule) throw new Error(`--rule ${id}: want one of ${DAILY_RULES.map((r) => r.id).join(', ')}`)
+  const { DAILY_RULES, DARE_RULES } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`)
+  const rules = [...DAILY_RULES, ...DARE_RULES]
+  const rule = rules.find((r) => r.id === id)
+  if (!rule) throw new Error(`--rule ${id}: want one of ${rules.map((r) => r.id).join(', ')}`)
   return rule
 }
 

@@ -6,9 +6,9 @@
  * for the rest of the run (`COMBO_HOLD.won`, #2253); a hazard or a bystander hit still breaks the chain.
  * Emits 'combo:broken' { count, tier } when a 2×+ chain lapses or is broken (`breakCombo`) and 'combo:frenzy' { count } on entering 5×.
  */
-import { useGameStore } from '@/store/useGameStore'
+import { houseRule, useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
-import { advanceGameTime, comboTime, resetGameTime } from '@/core/gameClock'
+import { advanceGameTime, comboTime, levelSeconds, resetGameTime } from '@/core/gameClock'
 import { FRENZY, TOP_TIER, comboExpired, comboTierIndex } from './comboTiers'
 import { requestSlowMo } from './slowMo.hot'
 
@@ -16,6 +16,10 @@ export interface ComboBrokenEvent {
   count: number
   tier: number
 }
+
+/** Game seconds from a One Chain ride's lost chain to its results: time to see it go. `GameTimer` holds them as it does a boss win's. */
+const CHAIN_LOST_HOLD_SECONDS = 2
+const CHAIN_LOST_LABEL = 'Chain dropped! Ride over'
 
 let prevTier = 0
 /** Real playing seconds since this run's last frenzy started. */
@@ -54,12 +58,12 @@ export function tickCombo(delta: number): void {
   advanceGameTime(delta * store.timeScale, COMBO_HOLD.boss || COMBO_HOLD.won)
   if (comboExpired(count, lastKillTime, comboTime())) {
     COMBO_LAPSES.count++
-    breakCombo()
+    breakCombo(true)
   }
 }
 
-/** Ends the chain now: a lapse, or a bystander hit (`bystanderHit.ts`). */
-export function breakCombo(): void {
+/** Ends the chain now. `own`: by the rider's own doing, a lapse or a bystander hit (`bystanderHit.ts`), which also ends a One Chain ride (#2566); a hazard's break never does. */
+export function breakCombo(own = false): void {
   const store = useGameStore.getState()
   const { count } = store.combo
   const tier = comboTierIndex(count)
@@ -68,5 +72,11 @@ export function breakCombo(): void {
     brokenEvent.count = count
     brokenEvent.tier = tier
     eventBus.emit('combo:broken', brokenEvent)
+    if (own && store.chainLostAt === null && houseRule(store.runMode)?.oneChain) {
+      // eslint-disable-next-line sc/no-hot-path-alloc -- once a ride
+      useGameStore.setState({ chainLostAt: levelSeconds() })
+      eventBus.emit('wave:announce', CHAIN_LOST_LABEL)
+      eventBus.emit('run:cleared', CHAIN_LOST_HOLD_SECONDS)
+    }
   }
 }
