@@ -71,17 +71,19 @@ export type AudioRenderRequest =
   /**
    * Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the
    * main sheet leaves out; `tow`: the blimp tow's sounds (#1891), in the order a tow plays them; `cues`: the world's cue set (#1447)
-   * alone, each with room to ring out; `gun`: the world's prize gun (#2426) after the guns it stands beside, its held trigger and its ring.
+   * alone, each with room to ring out; `gun`: the world's prize gun (#2426) after the guns it stands beside, its held trigger and its ring;
+   * `miss`: the world's hit, then a miss (#2657) ahead, left, right and far off, and the rapid gun held on the ground.
    */
-  | { kind: 'sfxSheet'; level?: string; kills?: boolean; tow?: boolean; cues?: boolean; gun?: boolean }
+  | { kind: 'sfxSheet'; level?: string; kills?: boolean; tow?: boolean; cues?: boolean; gun?: boolean; miss?: boolean }
   /**
    * `stem: 'music'`: the same mix without SFX or wind, to measure the kills against; `'bed'`: the music with the beds
    * a kill must still read over, the ride wind and (level 3) the Maelstrom's roar. `boss`: the boss arrives at
    * `BOSS_MIX.arriveS` and falls `BOSS_MIX.defeatBeforeEndS` before the end, as `LevelAudio` plays them (#598); the
    * section switches are the render's seams. `showstopper`: one is loaded in FRENZY and fired into `BLAST_MIX.kills` enemies (#2367).
    * `gun`: the ring is taken as the trigger goes down, and the world's prize gun fires all through. `night`: a Night Ride's score and cues (#2471).
+   * `miss`: the rapid gun is held on the ground all through (#2657).
    */
-  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean; showstopper?: boolean; gun?: boolean; night?: boolean }
+  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean; showstopper?: boolean; gun?: boolean; night?: boolean; miss?: boolean }
   /**
    * Score text through the ported engine alone (`renderScoreOffline`, no game chain): parity with the original page.
    * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
@@ -212,8 +214,9 @@ interface SheetEntry {
   name: string
   slotS: number
   play: () => void
-  /** Plays again every AUTOFIRE_S. */
+  /** Plays again every `everyS` (AUTOFIRE_S). */
   repeat?: number
+  everyS?: number
   /** Stops a held sound this long after it starts. */
   holdS?: number
   stop?: () => void
@@ -302,11 +305,31 @@ function cueSheet(): SheetEntry[] {
   ]
 }
 
-function sfxSheetPlan(level = 'level1', kills = false, tow = false, cues = false, gun = false): Plan {
+const RAPID_S = WEAPONS.rapid.fireIntervalMs / 1000
+
+/** A miss (#2657) beside the world's hit, which it stays 6 dB under. */
+function missSheet(): SheetEntry[] {
+  const place: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }
+  const held = { slotS: 0.75, repeat: Math.round(0.6 / RAPID_S), everyS: RAPID_S }
+  return [
+    { name: 'hit', slotS: 0.4, play: () => sfx.hit(0, placeAhead(0, 25, place)) },
+    { name: 'miss', slotS: 0.4, play: () => sfx.miss(placeAhead(0, 25, place)) },
+    { name: 'miss, left', slotS: 0.3, play: () => sfx.miss(placeAhead(-0.8, 25, place)) },
+    { name: 'miss, right', slotS: 0.3, play: () => sfx.miss(placeAhead(0.8, 25, place)) },
+    { name: 'miss, far', slotS: 0.4, play: () => sfx.miss(placeAhead(0, 250, place)) },
+    { name: 'misses held (0.6 s)', ...held, play: () => sfx.miss(placeAhead(0, 60, place)) },
+    { name: 'rapid gun on the ground', ...held, play: () => {
+      sfx.fire(true, 'rapid')
+      sfx.miss(placeAhead(0, 60, place))
+    } },
+  ]
+}
+
+function sfxSheetPlan(level = 'level1', kills = false, tow = false, cues = false, gun = false, miss = false): Plan {
   const biome = biomeOf(level)
   const s = sfx
   // Each sound alone in its own slot.
-  const sheet: SheetEntry[] = tow ? towSheet() : kills ? killSheet() : cues ? cueSheet() : gun ? gunSheet() : [
+  const sheet: SheetEntry[] = tow ? towSheet() : kills ? killSheet() : cues ? cueSheet() : gun ? gunSheet() : miss ? missSheet() : [
     { name: 'fire (single shot)', slotS: 0.35, play: () => s.fire(false) },
     { name: 'fire (auto, held trigger)', slotS: 0.35, play: () => s.fire(true) },
     { name: 'autofire burst (6 shots, 100 ms apart)', slotS: 0.8, play: () => s.fire(true), repeat: 6 },
@@ -358,7 +381,7 @@ function sfxSheetPlan(level = 'level1', kills = false, tow = false, cues = false
     script: ({ at }) => {
       void s.prepare(level, biome, worldAmbience)
       sheet.forEach((e, i) => {
-        for (let k = 0; k < (e.repeat ?? 1); k++) at(events[i].t + k * AUTOFIRE_S, e.play)
+        for (let k = 0; k < (e.repeat ?? 1); k++) at(events[i].t + k * (e.everyS ?? AUTOFIRE_S), e.play)
         if (e.stop) at(events[i].t + (e.holdS ?? 0), e.stop)
       })
     },
@@ -428,7 +451,7 @@ function bedOf(engine: SfxEngine): SfxEngine {
   })
 }
 
-function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false, showstopper = false, gun = false, variant: RideVariant = 'day'): Plan {
+function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false, showstopper = false, gun = false, variant: RideVariant = 'day', miss = false): Plan {
   const biome = biomeOf(level)
   const score = scoreSlot(level, variant)
   const p = scrim
@@ -526,9 +549,16 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
         })
         at(BLAST_MIX.fireS + ENEMY_HIT_FLASH_MS / 1000, () => blastKills(s, kills))
       }
-      events.push({ t: 1, name: `${gun ? 'prize ring taken, its ' : ''}autofire starts (held trigger)` })
+      events.push({ t: 1, name: `${gun ? 'prize ring taken, its ' : ''}autofire starts (held trigger${miss ? ', the rapid gun on the ground' : ''})` })
       if (gun) at(1, () => s.prize())
-      for (let t = 1; t < seconds - 0.5; t += AUTOFIRE_S) at(t, () => s.fire(true, gun ? 'prize' : 'blaster'))
+      if (miss) {
+        for (let t = 1; t < seconds - 0.5; t += RAPID_S) {
+          at(t, () => {
+            s.fire(true, 'rapid')
+            s.miss(placeAhead(0.5 * Math.sin(t), 60, place))
+          })
+        }
+      } else for (let t = 1; t < seconds - 0.5; t += AUTOFIRE_S) at(t, () => s.fire(true, gun ? 'prize' : 'blaster'))
       const wave = 4
       events.push({ t: wave, name: 'wave tell' })
       at(wave, () => s.waveIncoming())
@@ -707,8 +737,8 @@ type GamePlanRequest = Exclude<AudioRenderRequest, { kind: 'score' | 'launch' }>
 
 const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, { kind: K }>) => Plan } = {
   music: (r) => musicPlan(scrim, r.track, r.seconds, r.seam, r.layers),
-  sfxSheet: (r) => sfxSheetPlan(r.level, r.kills, r.tow, r.cues, r.gun),
-  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss, r.showstopper, r.gun, variantOf(r)),
+  sfxSheet: (r) => sfxSheetPlan(r.level, r.kills, r.tow, r.cues, r.gun, r.miss),
+  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss, r.showstopper, r.gun, variantOf(r), r.miss),
   ride: (r) => ridePlan(r.level),
   ambience: (r) => ambiencePlan(r.level, r.seconds),
   resume: (r) => resumePlan(r.level, r.unpaused),

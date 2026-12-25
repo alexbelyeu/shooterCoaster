@@ -2,8 +2,10 @@ import type { AmbienceKit } from '@/audio/arcade/ambience'
 import type { Recipe } from '@/audio/arcade/recipes'
 
 /** Sky Harbour's own SFX (`WorldAmbience.sounds`): drawn in its world's chunk, not the engine's `recipes.ts`, so the shared JS doesn't carry them. */
-export function sounds({ G, F, partial, noise, noiseSrc }: AmbienceKit): readonly Recipe[] {
+export function sounds({ G, F, partial, noise, noiseSrc, hiss, miss }: AmbienceKit): readonly Recipe[] {
   return [
+    // A miss (#2657). The cloud sea: a breath with no edge to it.
+    miss(hiss('bandpass', 850, 0.5, 0.022, 0.024, 0.9), hiss('lowpass', 420, 0.7, 0.03, 0.02, 0.5)),
     // The clouds part (#1400): a roar of wind through a band of noise swept up and back down as the cloud sea tears, and a
     // pressure drop under it, a low sine falling away with a rumble of low noise.
     { id: 'cloudTear', lengthS: () => 3.6, render(S, out, t) {

@@ -12,7 +12,7 @@ import { upmixPanner } from '../scrim/synth'
 import { SCORES, scoreIdFor } from '../scores'
 import { daySlot, scoreSlot } from '../scores/scoreSlot'
 import {
-  ARCADE_SOUNDS, AUTO_FIRE_DB, BLAST, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
+  ARCADE_SOUNDS, AUTO_FIRE_DB, BLAST, MISS, BIOME_REVERB, FIREWORK_BIOMES, STEAL_FADE_S, VOICE_BUDGET, WHISTLE_LENGTHS_S, SCORE_KEYS,
   blastImpactAt, CHAIN, RAIN, ROAR, ROAR_BIOMES, RUMBLE, WIND, bossHitRate, strikerRate, fireworkWhistleS, hitRate, killKeyTrimDb, killRate, nextBeat, nextClankAt, panGain, pickVoice, placedSend, roomImpulse,
   roarGain, roarHz, roarLevel, roarUpdateDue, rumbleGain, rumbleHz, windGain, windHz, windUpdateDue,
   type ArcadeSoundId, type BiomeReverb, type RoarAim, type VoiceState, type WindRamp,
@@ -695,6 +695,8 @@ function playKill(body: ArcadeSoundId, combo: number, at: Placement | null) {
   if (tier >= 3) play('kill.payout', 0, 0, 1, db, at)
 }
 
+let missAt = -Infinity
+
 let fireVariant = 0
 
 const UI_SOUNDS: Record<UiSound, ArcadeSoundId> = { select: 'uiSelect', back: 'uiBack', launch: 'uiLaunch', whoosh: 'uiWhoosh' }
@@ -717,6 +719,12 @@ export const arcadeSfx: SfxEngine = {
   pickup: once('pickup'),
   prize: once('prize'),
   hit: (combo, at) => void (inBlast() || play('hit', 0, 0, hitRate(combo) * (0.97 + Math.random() * 0.06), 0, at)),
+  miss(at) {
+    const now = clock()
+    // `abs`: an offline render's clock starts again from 0.
+    if (inBlast() || Math.abs(now - missAt) < MISS.gapS) return
+    if (play('miss', 0, 0, 0.9 + Math.random() * 0.2, 0, at)) missAt = now
+  },
   kill: (combo, sound, at) => playKill(`kill.${sound}`, combo, at),
   bossPart: (combo, partId, at) => {
     if (partId.startsWith('balloon')) playImpact('goldenBalloon', 1, 0, at)

@@ -2,8 +2,10 @@ import type { AmbienceKit } from '@/audio/arcade/ambience'
 import type { Recipe } from '@/audio/arcade/recipes'
 
 /** Antarctica's own SFX (`WorldAmbience.sounds`): drawn in its world's chunk, not the engine's `recipes.ts`, so the shared JS doesn't carry them. */
-export function sounds({ partial, noise, hitDrum }: AmbienceKit): readonly Recipe[] {
+export function sounds({ partial, noise, hitDrum, hiss, miss }: AmbienceKit): readonly Recipe[] {
   return [
+    // A miss (#2657). Powder snow: a muffled crump, packed in three creaks.
+    miss(hiss('lowpass', 1300, 1.2, 0.004, 0.012, 0.9), hiss('bandpass', 1900, 3, 0.002, 0.007, 0.7, 0.02), hiss('bandpass', 1600, 3, 0.002, 0.007, 0.5, 0.036)),
     // The shelf breaks (#1384): a deep boom, the ice splitting in a run of sharp cracks, and a long groan falling under it.
     { id: 'iceBreak', lengthS: () => 2.6, when: (b) => b.shelfBreak, render(S, out, t) {
       hitDrum(S, out, 'kick', t, 1)

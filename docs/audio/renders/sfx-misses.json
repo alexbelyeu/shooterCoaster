@@ -1,0 +1,107 @@
+{
+  "name": "sfx-misses",
+  "kind": "sfx",
+  "note": "2.6 s of each world's `--sfx-sheet --miss --level <id>`: its hit, a miss ahead, left, right, far off, then misses held for 0.6 s. dB: weighted level over the first 100 ms (held: 0.6 s); at least 6 dB under the hit (#2657).",
+  "worlds": [
+    {
+      "t": 0.0,
+      "world": "themePark",
+      "level": "level1",
+      "hitDb": -26.5,
+      "missDb": -36.3,
+      "underHitDb": 9.8,
+      "heldDb": -36.8,
+      "centroidHz": 531
+    },
+    {
+      "t": 2.6,
+      "world": "desert",
+      "level": "level2",
+      "hitDb": -26.5,
+      "missDb": -34.1,
+      "underHitDb": 7.7,
+      "heldDb": -34.3,
+      "centroidHz": 3518
+    },
+    {
+      "t": 5.2,
+      "world": "ocean",
+      "level": "level3",
+      "hitDb": -25.8,
+      "missDb": -34.4,
+      "underHitDb": 8.6,
+      "heldDb": -34.9,
+      "centroidHz": 566
+    },
+    {
+      "t": 7.8,
+      "world": "arctic",
+      "level": "level4",
+      "hitDb": -24.4,
+      "missDb": -38.4,
+      "underHitDb": 14.0,
+      "heldDb": -38.6,
+      "centroidHz": 1331
+    },
+    {
+      "t": 10.4,
+      "world": "volcanic",
+      "level": "level5",
+      "hitDb": -27.9,
+      "missDb": -36.0,
+      "underHitDb": 8.1,
+      "heldDb": -37.0,
+      "centroidHz": 8352
+    },
+    {
+      "t": 13.0,
+      "world": "gym",
+      "level": "level6",
+      "hitDb": -28.3,
+      "missDb": -36.2,
+      "underHitDb": 8.0,
+      "heldDb": -36.7,
+      "centroidHz": 293
+    },
+    {
+      "t": 15.6,
+      "world": "city",
+      "level": "level7",
+      "hitDb": -27.5,
+      "missDb": -36.3,
+      "underHitDb": 8.8,
+      "heldDb": -36.7,
+      "centroidHz": 6030
+    },
+    {
+      "t": 18.2,
+      "world": "jungle",
+      "level": "level8",
+      "hitDb": -26.2,
+      "missDb": -36.2,
+      "underHitDb": 9.9,
+      "heldDb": -36.6,
+      "centroidHz": 313
+    },
+    {
+      "t": 20.8,
+      "world": "sky",
+      "level": "level9",
+      "hitDb": -26.5,
+      "missDb": -37.0,
+      "underHitDb": 10.5,
+      "heldDb": -37.2,
+      "centroidHz": 2505
+    },
+    {
+      "t": 23.4,
+      "world": "mine",
+      "level": "level10",
+      "hitDb": -30.1,
+      "missDb": -39.7,
+      "underHitDb": 9.6,
+      "heldDb": -40.1,
+      "centroidHz": 1103
+    }
+  ]
+}

@@ -40,6 +40,8 @@ export interface SfxEngine {
   /** The ring held the world's prize gun (#2426). */
   prize(): void
   hit(combo: number, at: Placement | null): void
+  /** A shot met the ground (#2657): the world's own, dropped when they come too fast (`MISS`) or the mix is full. */
+  miss(at: Placement | null): void
   kill(combo: number, sound: KillSound, at: Placement | null): void
   bossPart(combo: number, partId: string, at: Placement | null): void
   comboBreak(): void
