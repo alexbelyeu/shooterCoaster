@@ -23,10 +23,10 @@ const PHOTO_RIDE_FRAMES = 150
 /** No frame drawn in this long is a stalled page, not a slow runner: the photo step stops waiting. */
 const PHOTO_STALL_MS = 60000
 /**
- * Most ms writing the photo's moment may take on the marker's frame (#701: the camera, the level time and the enemy
- * parts in view, written in place). The ride renders nothing for the photo; it is developed behind the results.
+ * Most objects writing the photo's moment may visit (#2610: a count, as one write's ms include whatever else the machine
+ * runs): rides nobody shoots in reach 564 at a marker (level 10) and 842 anywhere (level 6).
  */
-const PHOTO_POSE_MAX_MS = 8
+const PHOTO_POSE_MAX_VISITS = 1000
 
 /** Polls `read` (in the page: `{ done, frames }`) until done or `frames` more frames are drawn; the last read, with `drawn`. */
 async function waitPhotoFrames(page, read, frames) {
@@ -44,7 +44,7 @@ async function waitPhotoFrames(page, read, frames) {
 
 /**
  * The on-ride photo's moment (#701): unless the ride already passed the level's marker, put it just short and let it
- * ride past. The flash must show and writing the moment stay under `PHOTO_POSE_MAX_MS`; the photo itself is the results
+ * ride past. The flash must show and writing the moment visit at most `PHOTO_POSE_MAX_VISITS` objects; the photo itself is the results
  * screen's (`ridePhotoDeveloped`).
  */
 export async function ridePhotoProblems(page, id) {
@@ -92,7 +92,7 @@ export async function ridePhotoProblems(page, id) {
     problems.push(`on-ride photo not taken (marker at track ${result.at?.toFixed(4)}, ride at ${now.toFixed(4)}; jumped to ${jumpedTo?.toFixed(4)}, ${ride?.drawn} frames ridden)`)
   } else {
     if (flashed === false) problems.push('on-ride photo: no flash on screen')
-    if (result.poseMs > PHOTO_POSE_MAX_MS) problems.push(`on-ride photo: writing its moment took ${result.poseMs.toFixed(1)} ms, over ${PHOTO_POSE_MAX_MS} (${result.parts} enemy parts)`)
+    if (!(result.visits <= PHOTO_POSE_MAX_VISITS)) problems.push(`on-ride photo: writing its moment visited ${result.visits} objects, over ${PHOTO_POSE_MAX_VISITS} (${result.parts} enemy parts kept)`)
   }
   return { problems, result: { ...result, flash: flashed, id } }
 }

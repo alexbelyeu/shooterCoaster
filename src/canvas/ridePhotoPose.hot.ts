@@ -10,8 +10,8 @@ export const PHOTO_MAX_PARTS = 512
  */
 export const photoPose = {
   taken: false,
-  /** How long writing it took, ms. */
-  ms: 0,
+  /** Scene objects and enemy parts writing it visited: its cost, whatever else the machine runs (#2610). */
+  visits: 0,
   levelTime: 0,
   fov: 0,
   camera: new THREE.Matrix4(),
@@ -34,6 +34,7 @@ let subject: THREE.Object3D | null = null
 
 /** Keeps a mesh in view (enemies are drawn only with meshes): its material, enemy and world matrix as it was drawn. */
 function keepPart(o: THREE.Object3D): void {
+  photoPose.visits++
   const n = photoPose.count
   if (n >= PHOTO_MAX_PARTS || !(o as THREE.Mesh).isMesh || (o.frustumCulled && !frustum.intersectsObject(o))) return
   const mesh = o as THREE.Mesh
@@ -45,6 +46,7 @@ function keepPart(o: THREE.Object3D): void {
 }
 
 function keepSubject(o: THREE.Object3D): void {
+  photoPose.visits++
   if (o.name !== PHOTO_SUBJECT) return
   subject = o
   o.traverseVisible(keepPart)
@@ -62,16 +64,15 @@ export function inScene(o: THREE.Object3D | null, scene: THREE.Object3D): boolea
 
 /** Writes the photo's moment from the frame just drawn of `scene` through `camera`. */
 export function recordPhotoPose(scene: THREE.Scene, camera: THREE.PerspectiveCamera, levelTime: number): void {
-  const started = performance.now()
   viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
   frustum.setFromProjectionMatrix(viewProjection)
   photoPose.count = 0
+  photoPose.visits = 0
   scene.traverseVisible(keepSubject)
   photoPose.camera.copy(camera.matrixWorld)
   photoPose.fov = camera.fov
   photoPose.levelTime = levelTime
   photoPose.taken = true
-  photoPose.ms = performance.now() - started
 }
 
 /** A new run (or the level gone): no photo moment, and no part kept alive by it. */

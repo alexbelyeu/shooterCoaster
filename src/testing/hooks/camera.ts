@@ -63,10 +63,10 @@ declare module '../e2eHook' {
      *  camera's distance from the pivot (the seat's eye at the pause) and its height over the terrain. */
     photo: { on: boolean; yaw: number; pitch: number; radius: number; offset: number; clearance: number }
     /** The on-ride photo (#701), set by `RidePhoto`: its marker as a track fraction (`at`); whether this run's moment is
-     *  taken, the enemy parts it kept and the ms writing it took (`poseMs`); once developed behind the results, its size and
+     *  taken, the enemy parts it kept and the objects writing it visited (`visits`); once developed behind the results, its size and
      *  its JPEG's bytes. All but `at` and `flashed` read `photoPose` and the photo's store. */
     ridePhoto: {
-      at: number | null; readonly taken: boolean; readonly parts: number; readonly poseMs: number
+      at: number | null; readonly taken: boolean; readonly parts: number; readonly visits: number
       readonly width: number; readonly height: number; readonly bytes: number | null
       /** The flash started its animation (set by `RidePhoto`; the smoke clears it). */
       flashed: boolean
@@ -199,7 +199,7 @@ export default defineHook({
       flashed: false,
       get taken() { return photoPose.taken },
       get parts() { return photoPose.count },
-      get poseMs() { return photoPose.ms },
+      get visits() { return photoPose.visits },
       get width() { return useGameStore.getState().ridePhoto?.width ?? 0 },
       get height() { return useGameStore.getState().ridePhoto?.height ?? 0 },
       get bytes() { return useGameStore.getState().ridePhoto?.blob.size ?? null },
