@@ -1,6 +1,6 @@
 import type { FormationOrigin, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { GEODE_SINGS, STAR_SHARES } from '../scoring'
+import { ENCORE_POINTS, GEODE_SINGS, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /**
@@ -27,13 +27,13 @@ export const level10: LevelConfig = {
   order: 10,
   biome: 'mine',
   // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4010) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410
-  maxScore: 167 * 15 + 12 * 10 + 113 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score,
+  maxScore: 167 * 15 + 12 * 10 + 113 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + ENCORE_POINTS,
   message: 'You cleared the Haunted Mine!',
   nextLevel: null,
   // Every shot pings in the dark (Echo, #1410); the shift bell lights the cavern's dead lanterns and starts its machines
   // (the Ghost Shift, #1411, `biomes/mine/ghostShift.ts`); the geode's crystal sings when shot on the geode straight (#1413):
   // the cavern echoes and the boss is called. None of them runs in Boss Rush.
-  mechanics: { singingGeode: true, echo: true, ghostShift: true },
+  mechanics: { singingGeode: true, echo: true, ghostShift: true, encore: true },
   // The ride from the brief (#1341, `mineTrack.ts`), shipped in the mine world's chunk: the lamp room, the lift (5 s),
   // the shaft (8 s), the drift's swerves, the cavern low over the lake (21 s), the geode straight (34 s) and the helix
   // round the spire (38 s). Bats in swarms out of the dark, skeleton miners racing the car on the drift's side rail, then the Mine
