@@ -1,6 +1,6 @@
 /** The local top-10 per level and the guards on what comes back from localStorage (pure, unit-tested). */
 import type { LeaderboardEntry, ScoreEntry } from '@/types/game'
-import { EMPTY_CARD, stampDay, type DailyStreak, type StampCard } from '@/levels/daily'
+import { EMPTY_CARD, FULL_CARD, stampDay, type DailyStreak, type StampCard } from '@/levels/daily'
 
 export const LEADERBOARD_SIZE = 10
 export const INITIALS_LENGTH = 3
@@ -109,7 +109,7 @@ export function sanitizeStreak(value: unknown): DailyStreak {
 export function sanitizeStampCard(value: unknown): StampCard {
   if (!isRecord(value) || !Array.isArray(value.days)) return EMPTY_CARD
   const { days, best } = value.days.filter((d) => typeof d === 'string' && DAY_KEY.test(d)).reduce(stampDay, EMPTY_CARD)
-  return { days, best: isFiniteNumber(value.best) ? Math.min(7, Math.max(best, Math.round(value.best))) : best }
+  return { days, best: isFiniteNumber(value.best) ? Math.min(FULL_CARD, Math.max(best, Math.round(value.best))) : best }
 }
 
 /**

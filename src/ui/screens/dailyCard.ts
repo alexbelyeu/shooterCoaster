@@ -1,7 +1,7 @@
 /** The Daily Run's ticket on the level select (pure). Apart from `levelSelectModel.ts`, which the store imports, so the house rules stay out of the startup JS (#2417). */
-import { currentStreak, dailyKey, dailyLevel, type DailyStreak, type StampCard } from '@/levels/daily'
+import { FULL_CARD, currentStreak, dailyKey, dailyLevel, type DailyStreak, type StampCard } from '@/levels/daily'
 import { dailyRule } from '@/levels/dailyRules'
-import { FULL_CARD, weekBoxes, type WeekBox } from '@/levels/weekCard'
+import { weekBoxes, type WeekBox } from '@/levels/weekCard'
 import type { ScoreEntry } from '@/types/game'
 import type { BiomeType } from '@/types/level'
 import type { LevelSelectSource } from './levelSelectModel'

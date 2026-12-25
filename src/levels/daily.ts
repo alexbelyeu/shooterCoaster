@@ -17,7 +17,7 @@ export const DAILY_ROTATIONS: readonly { from: string; worlds: number }[] = [
 /** Daily bests older than this many days are dropped on save. */
 export const DAILY_KEEP_DAYS = 30
 
-const DAY_MS = 86_400_000
+export const DAY_MS = 86_400_000
 
 /** Consecutive UTC days with a finished daily run; `lastKey` is the most recent one. */
 export interface DailyStreak {
@@ -32,6 +32,9 @@ export interface StampCard {
   /** Most stamps in any one week: what the card has won for good. */
   best: number
 }
+
+/** Days in a stamp card's week. */
+export const FULL_CARD = 7
 
 export const EMPTY_CARD: StampCard = { days: [], best: 0 }
 
@@ -85,11 +88,11 @@ export function currentStreak(streak: DailyStreak, todayKey: string): number {
 /** The Monday-to-Sunday week a day number falls in (day 0 was a Thursday). */
 export const weekNumber = (day: number): number => Math.floor((day + 3) / 7)
 
-/** The card after finishing the daily of `key`: the same card if that day is stamped or its week is over and another begun. */
+/** The card after finishing the daily of `key`: the same card if that day is stamped or the card already holds the next week (a clock that ran ahead). */
 export function stampDay(card: StampCard, key: string): StampCard {
   const week = weekNumber(dayNumber(key))
   const held = card.days.length ? weekNumber(dayNumber(card.days[0])) : -Infinity
-  if (week < held || card.days.includes(key)) return card
+  if (week + 1 === held || card.days.includes(key)) return card
   const days = week === held ? [...card.days, key] : [key]
   return { days, best: Math.max(card.best, days.length) }
 }

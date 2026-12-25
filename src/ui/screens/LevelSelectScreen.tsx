@@ -522,7 +522,7 @@ function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: Tic
   const best = card.bestScore > 0 ? `Best today ${fmt.format(card.bestScore)}` : 'Not played yet'
   const desc = card.rule ? `${card.levelName}. House rule: ${card.rule}` : `${card.levelName}, the same ride for everyone today`
   const streak = card.streak > 0 ? `${card.streak}-day streak` : null
-  const stamped = `${card.week.filter((b) => b.state === 'stamped').length} of 7 days stamped this week${card.gold ? ', gold stamp won' : ''}`
+  const stamped = `${card.week.filter((b) => b.state === 'stamped').length} of 7 stamped${card.gold ? ', gold' : ''}`
   return (
     <button
       ref={ref}
@@ -666,6 +666,7 @@ function focusFinishes(first = '.gun-finish-plate') {
 }
 
 const STAMPS_LINE = 'five stamps in a week'
+const price = (f: GunFinish) => (f.stamps ? STAMPS_LINE : `${f.stars} stars`)
 
 /** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout: the won ones to pick from, the rest with the stars or the week's stamps they take. */
 function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void }) {
@@ -712,7 +713,7 @@ function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void })
             className="gun-finish"
             role="radio"
             aria-checked={f === picked}
-            aria-label={finishOpen(f, has) ? f.name : `${f.name}, ${f.stamps ? STAMPS_LINE : `${f.stars} stars`}`}
+            aria-label={finishOpen(f, has) ? f.name : `${f.name}, ${price(f)}`}
             title={f.name}
             data-finish={f.id}
             disabled={!finishOpen(f, has)}
