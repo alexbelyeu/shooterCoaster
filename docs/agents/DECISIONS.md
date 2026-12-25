@@ -5530,3 +5530,116 @@ moves the text fails the build; update the cut then, or drop it if it no longer 
 **Context:** The ride data was the largest compressible block in a full world: 500 to 930 B gz of comma-separated numbers in each chunk.
 **Decision:** `rideData.ts` writes each whole number as one character counted from `(`, column by column, and an up's y as what it is off the unit vector's. The `<name>Level.ts` files are still generated, and unpack to the same doubles as before.
 **Consequences:** 160 to 370 B gz back in each of the six full worlds. The data can't be read by eye: read `unpackPoints`' result, or the track module it comes from. The character for 0 is chosen so common numbers share codes with the code around them; moving it costs up to 250 B a world.
+
+## 2026-12-24 — What comes out only on a Night Ride is world data the core runs (builder, #2510)
+
+**Context:** a Night Ride was the day's ride with the lights off. Each world gets one thing that comes out only then, and the world chunks have almost no bytes left.
+**Decision:** a world gives data (`World.nightSight`: visits, mesh, motion, burst); `canvas/NightSights.tsx` in the core does the rest. It is a `prop` target, so shooting it keeps the chain but is no kill, and pays 20 points a visit through `emitBonus`, outside `maxScore`, so the day's stars don't move. It is out only on a campaign Night Ride: a Daily with the `night` rule is one board for everyone and stays as it was.
+**Consequences:** another world gets one with a `nightSight.ts`, a line in its `world.ts` and a `nightDescription`. Visits end before the boss arrives (`nightSight.test.ts`).
+
+## 2026-12-24 — The Kraken's eye takes 5 shots, not 10, and jellies take the rest (Builder, #2514)
+
+**Context:** For 2.1 s as the Kraken drags the car under there was one target or none. Jellies placed in his grip fill it, but each takes three shots, and with the eye at 7 a phone's eye left the view unbeaten.
+**Decision:** The eye has 5 hp. One pair of jellies moves from behind his head into the grip, and one jelly is added on the climb out (`maxScore` 6514 to 6610).
+**Consequences:** The default player's fight ends at 51.0 s, as before. A player landing one hit a second now beats him (they did not at 10). Adding shots to this fight means taking them off the eye, and checking a phone.
+
+## 2026-12-24 — After the ending, any finished ride takes a house rule (builder, #2516)
+
+**Context:** the Daily Run's five rules (#2417) already work on every world. Someone who has seen the ending may now call one on any ride they have finished.
+**Decision:** it is a campaign run with a `rule`, not a new mode, so every rule runs on the daily's own code.
+- It keeps one best per level and rule, on this device. It never writes the campaign's best, stars, medals, ghost or boards, and rides without the level's ghost.
+- One rule at a time: calling one turns the Night Ride switch off, and the switch drops the rule. The night rule is a Night Ride with its own best, its night sight included (#2510).
+- The pick lasts one visit to the level select. Replay keeps it; Next and Levels drop it.
+- `lastLevel` still moves, so the level select opens on the ride just ridden.
+- The share line and card name the rule, since the score isn't a campaign score.
+
+**Consequences:** the picker offers `DAILY_RULES`, which is frozen from 1 January. A rule for called rides alone needs its own list. Anything new that reads `mode === 'campaign'` to write progress must check `calledRule` first.
+
+## 2026-12-24 — A firework shell shot early still takes one balloon (builder, #2532)
+
+**Context:** #2532 asked that only a shell shot near the top of its climb burst over the balloons. The ride review's player shoots a shell as soon as it shows, 4 to 36% into its visit, so all six shots bought nothing. On the upright phone's Night Ride he reached the Golden Blimp behind, never beat it and lost his chain at 57.9 s. Moving the visits into fuller waves or farther ahead did not change that.
+**Decision:** a shell hit before `blast.from` takes the nearest enemy in its reach; from there on it takes up to four. The phone's night then beats the blimp at 56.0 s with no chain lost, as it does without the shells.
+**Consequences:** waiting for the top is still worth more, and an early shot costs no kill when a balloon is in reach.
+
+## 2026-12-24 — world-themePark stays at 25.5 KB: the night shells fund themselves (Director, #2532)
+
+**Context:** #2510's firework shells for level 1's Night Ride put `world-themePark` at 26,270 B gz against 26,112 (main
+26,078), 158 B over after the builder's own trims. #2116 made that chunk's December raise its last for M4, and #2203
+allows another only for something players see that a trim can't cover.
+**Decision:** Refused. `worldChunkGzipKB.themePark` stays 25.5 and `jsTotalGzipKB` is unchanged. The Director built the
+trims on the shells' branch: 26,090 B with all three pairs of shells kept. The cuts are in `effects/Fireworks.tsx` and
+`effects/fireworks.ts` (three uniforms that never change become constants, clamps that only touched invisible points go,
+and the ring burst uses the camera's right and up instead of building its own plane), plus the shells' visits written as
+tuples. The patch is in #2532. Dropping the second pair of shells saves only 20 B, so it isn't worth doing.
+**Consequences:** About 20 B of themePark room after the shells: the next thing in that chunk names its cut first. The
+ring's sparks start at a different angle round the same circle; that angle was already random.
+
+## 2026-12-24 — A start under a called house rule is `level_start` `from: 'rule'` (builder, #2540)
+
+**Context:** rides under a called house rule (#2516) sent the same `level_start` as plain campaign rides.
+**Decision:** they send `from: 'rule'`, whichever screen started them, as a Daily Run sends `daily`.
+**Consequences:** the screen that started such a ride isn't recorded. `level_complete` and `level_quit` stay unmarked, as they are for dailies: both are at the two-property cap. Completion rates per level mix in these rides.
+
+## 2026-12-24 — The reduced-motion view holds its heading further from the vertical (builder, #2557)
+
+**Context:** Level 1's loop lets the car out 26 units to one side, so its look never comes nearer the vertical than a 0.09 horizontal share. `comfortLook` held the heading only under 0.05: with reduced camera motion (#1823) the heading followed the sideways lean, swung round and faced backwards for the rest of the run.
+**Decision:** `HEADING_HOLD` is 0.12. A loop with a wider sideways lean needs a smaller offset, not a higher hold.
+**Consequences:** The other nine rides' peak view rates are unchanged. `comfortView.test.ts` rides every shipped level and fails if the held view ever faces backwards while the car is upright.
+
+## 2026-12-24 — A shared link's ride is `level_start` `from: 'challenge'`, and a guest ride saves nothing (builder, #2559)
+
+**Context:** shared links now open the sender's ride with the score to beat, on worlds the visitor may not have opened.
+**Decision:** every start on a link's dare sends `from: 'challenge'`, ahead of `daily`, with no new event. A world still
+locked is ridden as a guest: no score, star, medal, ghost, board entry or `lastLevel`. On an open world the run counts as
+any campaign run, World board included, on the sender's seed. The link's own score is only shown: it is never saved or sent.
+A link from a Daily Run with a house rule shows no score once its day is over, as a called rule's link never does.
+**Consequences:** `from: 'daily'` no longer counts every daily start; dailies opened from links are in `challenge`.
+`level_complete` and `level_quit` stay unmarked, as for dailies and rules.
+
+## 2026-12-24 — A rare visitor is a night sight with a rule of its own, and nothing announces it (builder, #2561)
+
+**Context:** levels 7 and 10 are dark already, so they have no Night Ride and got no night sight.
+**Decision:** `World.rareSight` is the same data as `nightSight` and `canvas/NightSights.tsx` runs both. It is out on a campaign run whose seed says so (one in four), once the level has a saved result: a first ride is for learning the level. The Daily, Boss Rush and Grand Tour never have it. It pays the night sight's 20 points a visit through `emitBonus`, outside `maxScore`, so luck barely moves a board. The level select doesn't mention it: people should hear of it from each other.
+**Consequences:** a challenge link carries its seed, but a friend who has never finished the level doesn't see the visitor on it. The smoke and the ride review start from an empty save, so they never meet one; `npm run review -- --rare --seed 1` does.
+
+## 2026-12-24 — Level 4's zero-g roll is ridden inside the helix (builder, #2564)
+
+**Context:** 28–38 s is the bobsled helix, and the Mammoth's stampede is timed to the car's place round it.
+**Decision:** The helix carries the roll (`helix`'s `roll` option) between the quarters where its turns overlap, instead of a straight `zeroGRoll` cut into the ride.
+**Consequences:** The car keeps its place round the helix, so the Mammoth, the brutes and the Yeti's arrival keep their seconds. A longer or later roll would run into the overlapping turns.
+
+## 2026-12-24 — level1 flicker ceiling 8 -> 12 for the run that repeats (Director, #2575)
+
+**Context:** Level 1's pacing run took one of two paths by the runner's timing (#2527). PR #2574 leaves one, and it reads 10
+flicker spikes in its worst region (bottom 4/8) against `flickerSpikesMax` 8, which was set as 5 x1.5 on the other path.
+The Director measured it with the CI-matching browser, seed 1337: 10 on #2574, and 10 on #2574 merged with the loop
+(PR #2573) but in another region (high-mid 7/8). #2573's own CI run is red on the same 10.
+Ride review frames around nine of the spike times show the ride moving through the region: rails and crossbeams, the tent's
+legs, balloons, the skyline, and the usual white pop of a kill. None shows a light blinking or z-fighting. The review
+samples a slightly different phase from the pacing step and counts fewer spikes (5 and 8), so these are not the gate's own frames.
+**Decision:** level1 `flickerSpikesMax` 8 -> 12: the reading plus 2 for CI's browser, the rule #2218 set for a run that
+repeats. Holding #2574 back is refused: until it merges, the fork goes on failing PRs that never touched level 1.
+**Consequences:** One ceiling serves level 1 with and without the loop. It fails again when a region gains 3 spikes. This is the
+third raise on this rule (levels 7, 8, 1); if ride geometry crossing a region should stop counting, change `scripts/flicker.mjs`
+instead of raising a fourth.
+
+## 2026-12-24 — Room for the first M5 features: shared JS 498 KB, themePark 26, arctic 25 (Director)
+
+**Context:** shared JS measures 494.0 KB gz against 494 on `main` @ 4b0522eb, so any shared feature turns CI red, and a
+few stray bytes turn `main` red. December's passes already took it from 528 to 494 and the total from 836 to 798; the
+last one (#2480) found only what packing ride data gave. The next queue adds things players meet in shared code: links
+that carry a challenge, gun finishes won with stars, two rare visitors, more house rules.
+**Decision:** `sharedJsGzipKB` 494 -> 498, `worldChunkGzipKB.themePark` 25.5 -> 26 (level 1's vertical loop) and
+`arctic` 24.5 -> 25 (level 4's zero-g roll and first lift), so `jsTotalGzipKB` 798 -> 803. Startup stays 303 and the
+largest chunk 260. This replaces "the chunk's last raise for M4" for those two worlds only.
+**Consequences:** the room is for those features, each of which reports its bytes in its PR; polish still pays for its own.
+#2532's shells were fitted without a raise and stay that way. Another shared raise needs a measured reason, as before.
+
+## 2026-12-25 — Two dares for called rides alone: One Chain and Small Game (builder, #2566)
+
+**Context:** the five rules a rider may call after the ending are the Daily's, and most make the ride easier. `DAILY_RULES` is frozen from 1 January.
+**Decision:** a second list, `DARE_RULES`, which only the level select's Rule switch offers. The Daily never draws from it.
+- One Chain ends the ride on a ×2 or longer chain the rider lost: its window ran out, or a bystander was shot. Any hazard's break (a snowball, the Titan's surge, a climber pulled off) resets the chain and the ride goes on. The results follow 2 s later and say how long it lasted.
+- Small Game draws and hits every enemy at 60% and doubles its points. Far off, an enemy is held up to 14 px on a phone (12 px on the reference view), so none is a speck where a full-size one isn't. Bosses, bystanders, golden balloons and the hidden target keep their size and pay.
+
+**Consequences:** the shared JS had 0.1 KB left, so code only levels 4 and 6 use moved to their chunks, and level 1's test counters to the e2e hook, to pay for it; no budget was raised. 0.2 KB of shared JS is left. An enemy that stands on the ground passes `EnemyBase` its `feet`.

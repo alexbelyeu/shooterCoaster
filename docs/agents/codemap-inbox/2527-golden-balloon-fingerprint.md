@@ -1,2 +1,0 @@
-- `src/entities/enemies/`: `goldenBalloonMotion.hot.ts` holds the golden balloon's climb and bob as a function of the game clock (`goldenBalloonMotion.test.ts`: the same path at any frame rate).
-- `e2e/`: the `pacing` step prints `pacingFingerprint` (`pacingMetric.mjs`), the run's first 20 s a step at a time, so two job logs of one seed show where they part.
