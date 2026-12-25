@@ -333,7 +333,7 @@ export function layoutScoreCard(run: ScoreCardRun, size: CardSize, measure: Meas
     },
   })
   if (run.worldRank !== null) rows.push(showcardRow('rank', `World ${rankLabel(run.worldRank)}`, FAIR.cream, FAIR.oxblood, 0.06, spec.gap * 0.75))
-  rows.push(textRow({ role: 'score', text: fmt.format(run.score), family: 'display', weight: 400, size: spec.score, color: FAIR.cream, paint: 'number' }, spec.gap * 0.75))
+  rows.push(textRow({ role: 'score', text: fmt(run.score), family: 'display', weight: 400, size: spec.score, color: FAIR.cream, paint: 'number' }, spec.gap * 0.75))
   const stats: [string, string][] = [
     ['Best combo', formatBestCombo(run.bestCombo)],
     ['Accuracy', run.accuracy],

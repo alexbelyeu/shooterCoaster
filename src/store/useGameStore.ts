@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { changedOnly } from './changedOnlyStorage'
-import type { DailyRule } from '@/levels/dailyRules'
+import { dailyMode, type DailyRule } from '@/levels/dailyRules'
 import type { Route } from '@/track/mechanics'
 import type { GamePhase, ScoreEntry, ComboState, BossHud, RunFrom, RunMode, RideVariant } from '@/types/game'
 import {
@@ -113,7 +113,7 @@ interface GameState {
   /** The shared link's dare (#2559) while the title offers it; any run's start and the level select drop it. */
   dare: Dare | null
   /** Starts the dare's ride, with the sender's seed: on a world still locked as a guest, for this ride only. */
-  startDare: () => Promise<void>
+  startDare: () => void
   /** Starts the Boss Rush or the Grand Tour from its first stage. */
   startMode: (mode: 'bossRush' | 'grandTour', from: RunFrom, replay?: boolean) => void
   /** Restarts the current level in the same mode: a daily and a dare keep their seed, any other campaign run gets a fresh one; a Boss Rush starts over from its first stage. */
@@ -494,19 +494,13 @@ export const useGameStore = create<GameState>()(
       },
       // The portal build sends no links (#254) and follows none.
       dare: __PORTAL_BUILD__ ? null : dareFromQuery(urlSearch() ?? ''),
-      startDare: async () => {
-        const { dare, isLevelUnlocked, startRun, setPhase } = get()
+      startDare: () => {
+        const { dare, isLevelUnlocked, startRun } = get()
         if (!dare) return
         const { levelId, seed, night, dateKey } = dare
         const { daily, beat } = dareNow(dare)
         if (daily && dateKey) {
-          try {
-            const { dailyMode } = await import('@/levels/dailyRules')
-            startRun(levelId, { mode: { ...dailyMode(dateKey), beat }, seed, from: 'title' })
-          } catch {
-            // The day's rules didn't load: the level select has the Daily Run's own ticket.
-            setPhase('levelSelect')
-          }
+          startRun(levelId, { mode: { ...dailyMode(dateKey), beat }, seed, from: 'title' })
           return
         }
         startRun(levelId, {

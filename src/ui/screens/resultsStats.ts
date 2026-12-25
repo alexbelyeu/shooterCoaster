@@ -4,6 +4,7 @@ import { countsForCampaign } from '@/store/useGameStore'
 import type { SfxEngine } from '@/audio/sfx'
 import { milestoneAt } from '@/combat/comboMilestones'
 import { starPrize, type PrizeKind } from './prizeShelf'
+import { fmt } from '@/ui/fmt'
 
 export function accuracyPercent(hits: number, shotsFired: number): number | null {
   if (!(shotsFired > 0)) return null
@@ -46,7 +47,6 @@ export interface RunMoment {
  */
 export function runMoment(
   run: { score: number; stars: number; previousBest: number; previousStars: number; apart: boolean },
-  format: (n: number) => string,
 ): RunMoment | null {
   const { score, stars, previousBest, previousStars, apart } = run
   if (!apart && stars >= 3 && previousStars < 3)
@@ -54,15 +54,15 @@ export function runMoment(
   if (!apart && stars >= 1 && previousStars < 1)
     return { kind: 'firstStar', title: 'Pennant won!', line: 'Your first star here', cue: 'pickup', prize: starPrize(1) }
   if (previousBest > 0 && isNewRecord(score, previousBest))
-    return { kind: 'newBest', title: 'New best!', line: `${format(Math.round(score - previousBest))} over your old one`, cue: 'pickup' }
+    return { kind: 'newBest', title: 'New best!', line: `${fmt(Math.round(score - previousBest))} over your old one`, cue: 'pickup' }
   return null
 }
 
-export function dareLine(score: number, beat: number, format: (n: number) => string): string {
+export function dareLine(score: number, beat: number): string {
   const over = score - beat
-  if (over > 0) return `Dare won! You beat ${format(beat)} by ${format(over)}.`
-  if (over === 0) return `A dead heat at ${format(beat)}. One more duck would do it.`
-  return `${format(beat)} still stands. You were ${format(-over)} short.`
+  if (over > 0) return `Dare won! You beat ${fmt(beat)} by ${fmt(over)}.`
+  if (over === 0) return `A dead heat at ${fmt(beat)}. One more duck would do it.`
+  return `${fmt(beat)} still stands. You were ${fmt(-over)} short.`
 }
 
 /** Where a finished run may be written beside its mode's own best: the level's local ghost (a new best's alone) and board, and the world board. */
@@ -121,9 +121,9 @@ export function runLines(run: RunLineInput): RunLine[] {
 const ORDINAL = ['first', 'second', 'third']
 
 /** The line under the score: what the next star costs, then the medal to go for (`nextMedalLine`), or a bow with nothing left to win. */
-export function nextStarLine(next: { stars: number; points: number } | null, format: (n: number) => string, medalLine: string | null = null): string {
+export function nextStarLine(next: { stars: number; points: number } | null, medalLine: string | null = null): string {
   if (!next) return medalLine ?? 'All three stars. Take a bow.'
-  return `${format(next.points)} more for the ${ORDINAL[next.stars - 1]} star`
+  return `${fmt(next.points)} more for the ${ORDINAL[next.stars - 1]} star`
 }
 
 /**

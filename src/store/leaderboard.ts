@@ -101,8 +101,7 @@ export function sanitizeSavedDaily(value: unknown): Record<string, ScoreEntry> {
 }
 
 export function sanitizeStreak(value: unknown): DailyStreak {
-  if (!isRecord(value) || !isFiniteNumber(value.count)) return { count: 0, lastKey: null }
-  if (typeof value.lastKey !== 'string' || !DAY_KEY.test(value.lastKey)) return { count: 0, lastKey: null }
+  if (!isRecord(value) || !isFiniteNumber(value.count) || typeof value.lastKey !== 'string' || !DAY_KEY.test(value.lastKey)) return { count: 0, lastKey: null }
   return { count: Math.max(0, Math.round(value.count)), lastKey: value.lastKey }
 }
 

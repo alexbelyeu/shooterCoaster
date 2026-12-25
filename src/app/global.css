@@ -4513,7 +4513,7 @@ span:is(.fair-board-shadow, .fair-board) {
 }
 
 /* Its price is words, so it is a row to itself. */
-.gun-finish[data-price='words']:disabled {
+.gun-finish[data-price]:disabled {
   flex-direction: row;
   gap: 8px;
   width: 100%;

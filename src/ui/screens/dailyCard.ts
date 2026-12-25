@@ -1,4 +1,4 @@
-/** The Daily Run's ticket on the level select (pure). Apart from `levelSelectModel.ts`, which the store imports, so the house rules stay out of the startup JS (#2417). */
+/** The Daily Run's ticket on the level select (pure). Apart from `levelSelectModel.ts`, which the store imports, so its lines stay out of the startup JS (#2417). */
 import { FULL_CARD, currentStreak, dailyKey, dailyLevel, type DailyStreak, type StampCard } from '@/levels/daily'
 import { dailyRule } from '@/levels/dailyRules'
 import { weekBoxes, type WeekBox } from '@/levels/weekCard'

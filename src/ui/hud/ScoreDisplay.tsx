@@ -27,14 +27,14 @@ export default function ScoreDisplay() {
     let raf = 0
     let last = 0
     let tick: Animation | null = null
-    el.textContent = fmt.format(Math.round(shown))
+    el.textContent = fmt(Math.round(shown))
 
     const step = (now: number) => {
       const dt = last ? Math.min(0.25, (now - last) / 1000) : 1 / 60
       last = now
       shown += (target - shown) * (1 - Math.exp(-dt * TWEEN_RATE))
       if (Math.abs(target - shown) < 0.5) shown = target
-      el.textContent = fmt.format(Math.round(shown))
+      el.textContent = fmt(Math.round(shown))
       if (shown !== target) {
         raf = requestAnimationFrame(step)
       } else {
@@ -68,10 +68,10 @@ export default function ScoreDisplay() {
       </span>
       {beat > 0 ? (
         <div className="hud-best">
-          {fmt.format(beat)} to beat
+          {fmt(beat)} to beat
         </div>
       ) : (
-        best > 0 && <div className="hud-best">Best {fmt.format(Math.round(best))}</div>
+        best > 0 && <div className="hud-best">Best {fmt(Math.round(best))}</div>
       )}
     </div>
   )

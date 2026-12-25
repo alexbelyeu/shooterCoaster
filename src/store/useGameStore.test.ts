@@ -486,7 +486,7 @@ describe("a shared link's dare (#2559)", () => {
 
   it("starts the sender's ride, and a Replay keeps its seed, score and night", async () => {
     useGameStore.setState({ dare: DARE })
-    await store().startDare()
+    store().startDare()
     const ride = { currentLevel: 'level5', runSeed: 4242, runVariant: 'night', runMode: { mode: 'campaign', beat: 9_000, guest: true } }
     expect(store()).toMatchObject({ ...ride, phase: 'loading', dare: null })
     store().restartRun('results')
@@ -496,7 +496,7 @@ describe("a shared link's dare (#2559)", () => {
   it('saves nothing from a world still locked, and opens neither it nor the next', async () => {
     const before = saves()
     useGameStore.setState({ dare: DARE })
-    await store().startDare()
+    store().startDare()
     store().saveRunResult(entry('level5', 9_500, 3))
     expect(saves()).toBe(before)
     expect(store().isLevelUnlocked('level5')).toBe(false)
@@ -507,7 +507,7 @@ describe("a shared link's dare (#2559)", () => {
 
   it('saves a run on an open world as any campaign run', async () => {
     useGameStore.setState({ dare: { ...DARE, levelId: 'level1', night: false } })
-    await store().startDare()
+    store().startDare()
     expect(store()).toMatchObject({ runVariant: 'day', lastLevel: 'level1', runMode: { guest: false } })
     store().saveRunResult(entry('level1', 9_500, 1))
     expect(store().savedScores.level1.score).toBe(9_500)
@@ -520,14 +520,14 @@ describe("a shared link's dare (#2559)", () => {
       const dateKey = '2027-01-05'
       const daily: Dare = { levelId: dailyLevel(dateKey), score: 9_000, seed: dailySeed(dateKey), night: false, dateKey, ruled: true }
       useGameStore.setState({ dare: daily })
-      await store().startDare()
+      store().startDare()
       expect(store()).toMatchObject({ currentLevel: daily.levelId, runSeed: daily.seed, runMode: { ...dailyMode(dateKey), beat: 9_000 } })
       store().saveRunResult(entry(daily.levelId, 9_500, 2))
       expect(store().savedDaily[dateKey].score).toBe(9_500)
 
       vi.setSystemTime(Date.UTC(2027, 0, 6, 12))
       useGameStore.setState({ dare: daily })
-      await store().startDare()
+      store().startDare()
       expect(store()).toMatchObject({ currentLevel: daily.levelId, runSeed: daily.seed, runMode: { mode: 'campaign', beat: 0 } })
     } finally {
       vi.useRealTimers()
@@ -536,7 +536,7 @@ describe("a shared link's dare (#2559)", () => {
 
   it('is dropped by the next level, an ordinary start and the level select', async () => {
     useGameStore.setState({ dare: DARE })
-    await store().startDare()
+    store().startDare()
     store().startRun('level6', { from: 'results' })
     expect(store().runMode).toEqual({ mode: 'campaign' })
     useGameStore.setState({ dare: DARE })

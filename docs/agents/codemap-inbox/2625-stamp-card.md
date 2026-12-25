@@ -2,5 +2,5 @@
 - `src/store/`: `saveRunResult` stamps a daily only if the run started on its own day (`runDay`: `startRun`'s `day`, the tap's from the ticket; a restart never passes it on), so a replay begun after midnight UTC stamps nothing; `sanitizeStampCard` in `leaderboard.ts`; pinned by `useGameStore.test.ts` ("the week's stamp card").
 - `src/combat/`: `gunFinish.ts` has a finish for five stamps in a week (`ink`, `stamps: 5`, its `price` in words) beside the star ones; `finishOpen` / `finishWon` take stars and stamps.
 - `src/ui/`: the Daily Run's ticket shows the seven boxes and the gold stamp (`dailyCard.ts` `week` / `gold`, `.stamp-card`, `.gold-stamp`); a daily's results have a `.results-stamp` line.
-- `src/ui/fmt.ts`: the one `Intl.NumberFormat` for scores and counts, for every screen, the HUD and the share card.
-- `src/app/serviceWorker.ts` is imported by `main.tsx` as it is (the build folded its lazy chunk into the startup JS anyway). `src/testing/hooks/progress.ts` imports `levels/medals.ts` as it is too, so there is no `medalsReady()` to wait for.
+- `src/ui/fmt.ts`: `fmt(n)`, the one number format for scores and counts, for every screen, the HUD and the share card.
+- `src/app/serviceWorker.ts` (from `main.tsx`) and `src/levels/dailyRules.ts` (from the store) are plain imports: the build folded their lazy chunks into the startup JS anyway. `src/testing/hooks/progress.ts` imports `levels/medals.ts` as it is too, so there is no `medalsReady()` to wait for; `src/testing/noRun.ts` is the medal tests' empty run.

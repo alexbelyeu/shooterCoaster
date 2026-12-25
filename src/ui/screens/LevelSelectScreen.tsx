@@ -364,7 +364,7 @@ function LevelWall() {
                     <span className="level-card-meta">
                       <FairStars earned={card.stars} label={`${card.stars} of ${STARS_PER_LEVEL} stars`} />
                       <span className="level-card-best">
-                        {best > 0 ? `Best ${fmt.format(best)}` : rule ? 'No best under it yet' : 'Not ridden yet'}
+                        {best > 0 ? `Best ${fmt(best)}` : rule ? 'No best under it yet' : 'Not ridden yet'}
                         {best > 0 && initials && (
                           <span className="level-card-initials">{initials}</span>
                         )}
@@ -517,7 +517,7 @@ interface TicketButtonProps {
 /** Today's Daily Run: a ticket rather than a ride board, its stub torn off along the perforation. */
 function DailyCardButton({ card, ref, focused, selected, onFocus, onClick }: TicketButtonProps & { card: DailyCard }) {
   const date = dateFmt.format(new Date())
-  const best = card.bestScore > 0 ? `Best today ${fmt.format(card.bestScore)}` : 'Not played yet'
+  const best = card.bestScore > 0 ? `Best today ${fmt(card.bestScore)}` : 'Not played yet'
   const desc = card.rule ? `${card.levelName}. House rule: ${card.rule}` : `${card.levelName}, the same ride for everyone today`
   const streak = card.streak > 0 ? `${card.streak}-day streak` : null
   const stamped = `${card.week.filter((b) => b.state === 'stamped').length} of 7 stamped${card.gold ? ', gold' : ''}`
@@ -638,7 +638,7 @@ function TourCardButton({ worlds, best, ...rest }: TicketButtonProps & TourCard)
       title="Grand Tour"
       count={`${worlds} worlds`}
       desc="Every ride back to back, one score"
-      bestLine={best === null ? 'No score yet' : `Best ${fmt.format(best)}`}
+      bestLine={best === null ? 'No score yet' : `Best ${fmt(best)}`}
     />
   )
 }
@@ -713,7 +713,7 @@ function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void })
               aria-label={locked ? `${f.name}, ${f.price ?? `${f.stars} stars`}` : f.name}
               title={f.name}
               data-finish={f.id}
-              data-price={f.price && 'words'}
+              data-price={f.price}
               disabled={locked}
               onClick={() => {
                 sfx().ui('select')

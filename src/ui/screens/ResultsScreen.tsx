@@ -134,7 +134,7 @@ export default function ResultsScreen() {
   /** A house rule its player called (#2516): the run keeps a best of its own, off the stars, medals and boards. */
   const called = calledRule(run.mode) !== undefined
   const apart = daily || called || guest
-  const moment = useMemo(() => runMoment({ ...run, stars, apart }, (n) => fmt.format(n)), [run, stars, apart])
+  const moment = useMemo(() => runMoment({ ...run, stars, apart }), [run, stars, apart])
   /** The week's card (#2625) once this run is saved, `run.stampCard` until then. */
   const stampCard = useGameStore((s) => s.stampCard)
   const stamped = daily ? stampLine(run.stampCard, stampCard) : null
@@ -347,7 +347,7 @@ export default function ResultsScreen() {
 
             {beat > 0 && (
               <p className="results-dare" data-shown={stage >= STAGE.stats}>
-                {dareLine(run.score, beat, (n) => fmt.format(n))}
+                {dareLine(run.score, beat)}
               </p>
             )}
 
@@ -381,7 +381,7 @@ export default function ResultsScreen() {
                   ? 'Your own rule, your own best. Prizes and boards stay put.'
                   : guest
                     ? 'This ride was on the house. Open the world yourself to keep your stars.'
-                    : nextStarLine(next, (n) => fmt.format(n), run.medalLine)}
+                    : nextStarLine(next, run.medalLine)}
             </p>
             {medals.length > 0 && (
               <ul className="results-medals" data-shown={stage >= STAGE.stats} aria-label="Medals won this run">
@@ -395,12 +395,12 @@ export default function ResultsScreen() {
             )}
             {called && (
               <p className="results-best">
-                {fmt.format(Math.max(run.score, Math.round(run.previousBest)))} is your best under this rule on this device
+                {fmt(Math.max(run.score, Math.round(run.previousBest)))} is your best under this rule on this device
               </p>
             )}
             {!called && !record && run.previousBest > 0 && (
               <p className="results-best">
-                {daily ? "Today's best is" : 'Your best is'} {fmt.format(Math.round(run.previousBest))}
+                {daily ? "Today's best is" : 'Your best is'} {fmt(Math.round(run.previousBest))}
               </p>
             )}
             {stamped && (
@@ -422,7 +422,7 @@ export default function ResultsScreen() {
             <div className="results-actions" data-shown={done}>
               {finish && (
                 <div className="results-opened" data-finish={finish.id}>
-                  <p>{fitted ? `${finish.name}, and it rides with you.` : `${finish.stamps ? 'Five stamps in a week' : `${finish.stars} stars in all`}. The ${finish.name} finish for your gun is won.`}</p>
+                  <p>{fitted ? `${finish.name}, and it rides with you.` : `${finish.price ? 'Five stamps in a week' : `${finish.stars} stars in all`}. The ${finish.name} finish for your gun is won.`}</p>
                   {!fitted && (
                     <button className="fair-plate" onClick={() => useSettingsStore.getState().setGunFinish(finish.id)}>
                       Fit it

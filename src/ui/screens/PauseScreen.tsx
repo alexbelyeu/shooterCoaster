@@ -98,7 +98,7 @@ export default function PauseScreen({ onSettings }: PauseScreenProps) {
         </p>
 
         <div className="pause-run">
-          <strong className="fair-number">{fmt.format(score)}</strong>
+          <strong className="fair-number">{fmt(score)}</strong>
           {stage === null ? (
             <FairStars earned={stars} label={`${stars} of 3 stars so far`} />
           ) : (

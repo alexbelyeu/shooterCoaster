@@ -1,4 +1,4 @@
-/** The Daily Run's house rules (#2417): one twist a day on the day's ride, the same for everyone; after the ending, any finished ride's too (#2516, `ui/screens/ruleSwitch.ts`). Only lazy chunks import it, so it stays out of the startup JS: the run carries its rule in its `RunMode`. */
+/** The Daily Run's house rules (#2417): one twist a day on the day's ride, the same for everyone; after the ending, any finished ride's too (#2516, `ui/screens/ruleSwitch.ts`). The run carries its rule in its `RunMode`. */
 import type { SharedGunId } from '@/combat/weapons/weaponTypes'
 import type { RideVariant, RunMode } from '@/types/game'
 import { hashString } from '@/utils/rng'

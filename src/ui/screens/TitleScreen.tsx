@@ -35,7 +35,7 @@ function dareWords(): { line: string; hint: string } | null {
   const { daily, beat } = dareNow(dare)
   const world = getLevelConfig(dare.levelId)?.name
   return {
-    line: beat > 0 ? `Beat ${fmt.format(beat)} on ${world}.` : `A friend sent you to ${world}.`,
+    line: beat > 0 ? `Beat ${fmt(beat)} on ${world}.` : `A friend sent you to ${world}.`,
     hint: daily
       ? "It's today's Daily Run, the same for everyone."
       : isLevelUnlocked(dare.levelId)

@@ -17,18 +17,7 @@ import {
   type Medal,
   type MedalRun,
 } from './medals'
-
-const NO_RUN: MedalRun = {
-  shotsFired: 0,
-  hits: 0,
-  bestCombo: 0,
-  bystandersHit: 0,
-  route: 'easy',
-  frenzyShots: 0,
-  frenzyHits: 0,
-  bossSeconds: null,
-  feats: [],
-}
+import { NO_RUN } from '@/testing/noRun'
 
 const killable = (level: LevelConfig) => level.enemies.reduce((n, w) => n + w.count, 0)
 

@@ -85,7 +85,7 @@ export default function ResultsLeaderboard({ board, rank, source, editing, onKey
                 <span className="results-board-stars">
                   <FairStars earned={e.stars} label={`${e.stars} stars`} />
                 </span>
-                <strong className="results-board-score">{fmt.format(e.score)}</strong>
+                <strong className="results-board-score">{fmt(e.score)}</strong>
               </li>
             )
           })}

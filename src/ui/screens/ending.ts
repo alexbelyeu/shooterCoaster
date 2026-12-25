@@ -18,13 +18,13 @@ export const ENDING_PAGES = [
 
 export type EndingPage = (typeof ENDING_PAGES)[number]['page']
 
-const count = (n: number, noun: string) => `${fmt.format(n)} ${noun}${n === 1 ? '' : 's'}`
+const count = (n: number, noun: string) => `${fmt(n)} ${noun}${n === 1 ? '' : 's'}`
 
 /** Everything the ending claims, from the save alone. */
 export function endingFigures(levels: readonly EndingLevel[], saves: Saves, open: { rush: boolean; tour: boolean }) {
   const worlds = levels.flatMap((l) => {
     const save = saves[l.id]
-    return save ? [{ id: l.id, name: l.name, biome: l.biome, stars: save.stars, best: fmt.format(save.score) }] : []
+    return save ? [{ id: l.id, name: l.name, biome: l.biome, stars: save.stars, best: fmt(save.score) }] : []
   })
   const stars = worlds.reduce((sum, w) => sum + w.stars, 0)
   const maxStars = levels.length * 3
@@ -47,5 +47,5 @@ export function endingFigures(levels: readonly EndingLevel[], saves: Saves, open
     left.push(`Two stars on every ride opens the Grand Tour. ${count(short, 'ride')} to go.`)
   }
   left.push('Finished rides take a house rule now. Call it on the board.')
-  return { worlds, stars, maxStars, points: fmt.format(worlds.reduce((sum, w) => sum + saves[w.id].score, 0)), left }
+  return { worlds, stars, maxStars, points: fmt(worlds.reduce((sum, w) => sum + saves[w.id].score, 0)), left }
 }
