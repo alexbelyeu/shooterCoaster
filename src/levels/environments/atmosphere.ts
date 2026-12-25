@@ -80,6 +80,8 @@ export interface DuskLook {
   hemiSkyColor: number
   hemiGroundColor: number
   hemiIntensity: number
+  /** Lightning's colour in the clouds as the dusk comes in (`shared/ashStorm.hot.ts`, #2620); absent, no storm. */
+  storm?: number
 }
 
 export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
@@ -290,14 +292,15 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
     },
     // No sun glow in the ash sky, but the haze still burns orange towards the volcano's key light
     aerialFog: { strength: 0.6 },
-    // The caldera's glow (#2098), brought up by the Overflow as its lake fills the plain (`calderaGlow`): the ash lit from
-    // below, an ember skyline the far ridges and the Magma Titan stand dark against, the rock lit by the lava round it.
+    // The ash storm (#2620), rolled in by the Overflow as the ride leaves the volcano (`stormIn`): a cold violet sky, lit by its
+    // own lightning, over the red the lava lights. The skyline stays lighter than the far ridges and the Magma Titan (#2098).
     dusk: {
-      sky: { zenith: 0x2a0e0a, horizon: 0xa83a18, sunColor: 0x000000, sunGlow: 0, cloudColor: 0x8a3a1e },
+      sky: { zenith: 0x1e1632, horizon: 0x6e5a9a, sunColor: 0x000000, sunGlow: 0, cloudColor: 0x40346a },
       sunDirection: [0.8, 0.3, -0.5],
       sunLightColor: 0xff7a3a,
       sunLightIntensity: 1.5,
-      hemiSkyColor: 0x8a4430,
+      hemiSkyColor: 0x64507c,
+      storm: 0xa49cf4,
       hemiGroundColor: 0x8a2a0a,
       hemiIntensity: 1.1,
     },
