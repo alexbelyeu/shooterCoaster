@@ -4048,8 +4048,18 @@ canvas {
   background: var(--fair-oxblood-deep);
 }
 
+/* Its shadow is a painted copy, not the filter: a filter would redraw the whole board each time a target moves. */
 .fair-board-shadow.loading-board-shadow {
   width: min(100%, 24rem);
+  filter: none;
+}
+
+.loading-board-shadow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate(6px, 8px);
+  background: var(--fair-tar);
 }
 
 .fair-board.loading-card {
@@ -4074,6 +4084,63 @@ canvas {
   line-height: 1.25;
 }
 
+/* The targets' rail (#2733): each .loading-target is as wide as the rail and one target, so 100% of itself is a lap.
+   320 steps a lap (about 1 px each) draw half the frames of a linear glide, which cost a software renderer 20% more CPU while loading. */
+.loading-row {
+  position: relative;
+  height: 60px;
+  margin-bottom: 0.9rem;
+  overflow: hidden;
+  background: var(--fair-oxblood-deep);
+  box-shadow: inset 0 0 0 2px var(--fair-tar), inset 0 -9px 0 var(--fair-gilt-block);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.loading-target {
+  position: absolute;
+  bottom: 4px;
+  left: calc(-1 * var(--target));
+  width: calc(100% + var(--target));
+  pointer-events: none;
+  animation: loading-lap var(--lap) steps(320) calc(var(--from) * -1 * var(--lap)) infinite;
+}
+
+@keyframes loading-lap {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+.loading-target > span {
+  display: block;
+  width: var(--target);
+  height: var(--target);
+  transform-origin: 50% 88%;
+  transition: transform 160ms ease-in;
+}
+
+.loading-target.is-down > span {
+  transform: perspective(240px) rotateX(-84deg);
+}
+
+.loading-target svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--fair-tar);
+}
+
+.loading-target path {
+  fill: var(--fair-gilt);
+  stroke: var(--fair-tar);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.loading-target .loading-duck { fill: var(--fair-cream); }
+.loading-target .loading-duck-bill { fill: var(--fair-vermilion); }
+.loading-target .loading-duck-wing { fill: none; }
+
 .loading-bar {
   height: 18px;
   padding: 3px;
@@ -4092,9 +4159,11 @@ canvas {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .loading-bar-fill { transition: none; }
+  .loading-bar-fill, .loading-target > span { transition: none; }
+  .loading-target { animation: none; transform: translateX(calc(var(--from) * 100%)); }
 }
-.reduce-motion .loading-bar-fill { transition: none; }
+.reduce-motion :is(.loading-bar-fill, .loading-target > span) { transition: none; }
+.reduce-motion .loading-target { animation: none; transform: translateX(calc(var(--from) * 100%)); }
 
 /* A stalled load's plates (#2254), and the lost-graphics board's one. */
 .loading-plates {
@@ -4112,8 +4181,8 @@ canvas {
   .loading-plates .fair-plate { flex: 1; }
 }
 
-/* Short landscape phones: the name and track keep the board inside the screen without the postcard. */
-@media (max-height: 380px) {
+/* Landscape phones: the name, targets and track keep the board inside the screen without the postcard. */
+@media (max-height: 500px) {
   .loading-card .level-postcard { display: none; }
   .loading-card h2.loading-name { margin-top: 0; }
 }
@@ -4144,7 +4213,8 @@ canvas {
 
 /* A ticket's notched corners. --n: the notch's radius from the outer board's corner; --o: how far this layer sits
    inside that board, so a lining's corners run parallel to the notches. */
-.fair-notched {
+.fair-notched,
+.loading-board-shadow::before {
   --o: 0px;
   --n: var(--fair-notch);
   --fair-cut: #0000 var(--n), #000 calc(var(--n) + 0.5px);

@@ -86,14 +86,14 @@ const fragmentShader = /* glsl */ `
     vec3 eye = normalize(vWorld - cameraPosition);
     float low = pow(1.0 + eye.y, 3.0);
     vec3 colour = (uSea * (1.0 + 0.7 * ripple) + fogColor * (0.3 * low + 0.32 * crest)) * (1.0 - 0.8 * uGlow);
-    // The falls' brash, pale ice with dark leads: a patch by the first, all over the sea from the second
+    // The falls' brash, pale ice with dark leads: a patch by the first, all over the sea from the second, gone under with the last
     vec2 q = p * 0.07;
     float ice = sin(q.x + 1.7 * sin(q.y * 0.6)) * sin(q.y + 1.7 * sin(q.x * 0.7));
     vec2 run = uBrash - vec2(distance(p, vec2(1850.0, -230.0)), distance(p, vec2(1970.0, 430.0)));
     float brash = smoothstep(25.0, 85.0, max(run.x, run.y) + 25.0 * ice);
     colour = mix(colour, uRim * 1.15, brash * smoothstep(-0.55, -0.25, ice) * (1.0 - 0.85 * uGlow));
     // The aurora down on the water: curtains standing towards the eye
-    colour += uGlow * vec3(0.03, 0.5, 0.3) * (0.6 + 0.4 * sin(normalize(eye.xz).x * 38.0 + sin(uTime * 0.7) + 0.5 * ripple));
+    colour += uGlow * vec3(0.05, 0.8, 0.5) * (0.6 + 0.4 * sin(normalize(eye.xz).x * 38.0 + sin(uTime * 0.7) + 0.5 * ripple));
     if (sea < 0.5) colour = mix(uSea, uRim, smoothstep(width - 0.5, width + 2.5, off));
     gl_FragColor = vec4(colour, 1.0);
     #include <fog_fragment>
@@ -185,7 +185,8 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
     u.uFront.value = crackFront(t)
     u.uReach.value = seaReach(t)
     u.uTime.value = t
-    u.uBrash.value.set(Math.min(FIRST_BRASH, brashReach(0, t)), brashReach(1, t))
+    const under = 4 * brashReach(2, t)
+    u.uBrash.value.set(Math.min(FIRST_BRASH, brashReach(0, t)) - under, brashReach(1, t) - under)
     u.uGlow.value = auroraDown(t)
     if (!shelfBroken(t)) {
       floeMesh.count = 0

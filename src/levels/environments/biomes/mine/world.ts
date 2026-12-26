@@ -14,6 +14,7 @@ import { scores } from './scores'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { miss } from './miss'
+import { trick } from './trick'
 import { cues } from './cues'
 import { rareSight } from './rareSight'
 import { showstopper } from '@/effects/worldDeathStyles/mine'
@@ -25,6 +26,7 @@ export const world: World = {
   showstopper,
   gun,
   miss,
+  trick,
   rareSight,
   chainLight,
   biome: mine,

@@ -27,6 +27,7 @@ without them is a level that isn't finished.
 | **Enemy designs** (brief in `docs/art/ENEMIES.md`) and their death style and kill sound | **Enemy motion patterns**: fly, walk, swim, surface, climb (`climbMotion.ts`, #453) are shared modules an enemy picks |
 | **The Showstopper's look** (`World.showstopper`, #2366): a figure of its own in `effects/worldDeathStyles/<world>.ts`, nameable from the blast alone | **What it hits**, its size and its input (`combat/showstopper.ts`) |
 | **The prize gun** (`World.gun`, #2411, all ten worlds since #2425): which gun only this world hands out, and its `biomes/<world>/gun.ts` (name, colour, icon, the shot's numbers; its colour at least 30° of hue off Spread's, Rapid's and Piercing's) | **How it hits**: the shots (`burst`, `chain`, `line`, `row`, `column`, and `ice`, which smashes Flash Freeze's statues), what they spare and the drawn links; its ring (the ride's second) |
+| **A trick shot of its own** (`World.trick`, #2734; every world has one, listed under the variety table's vocabulary): its call, 12 characters at most, and the test for it, in `biomes/<world>/trick.ts`; what only the enemy knows it writes to its group's `userData.trick` | **When it is called and what it pays** (`combat/trickShots.ts`): before a shared call and in place of one, `WORLD_TRICK_GAP_S` from its last, points as any trick |
 | **What a missed shot kicks up** (`World.miss`, #2647): the puff off its ground and off any sea, lake or cloud over it, in `biomes/<world>/miss.ts` | **Where it lands** and the puff's size, share of the pool and fade (`combat/projectiles/groundHit.hot.ts`, `effects/missPuff.ts`) |
 | **What comes out only after dark** (`World.nightSight`, #2510, levels 1 to 6, 8 and 9; optional): one sight that moves, reads at once in the dark and answers a shot, in `biomes/<world>/nightSight.ts` (its visits, each in front of the rider for 2 s or more on a phone too and over before the boss, its mesh, its motion, its burst: `nightBurst` for lights in its colours), and the level's `nightDescription`, its board's line with the Night Ride on | **When and how it runs** (`canvas/NightSights.tsx`): on a campaign Night Ride alone, a `prop` target that pays `NIGHT_SIGHT` a visit. Look at `npm run review -- --level <id> --night --no-fire --every 0.5`, and again with `--phone` |
 | **How it answers a long chain** (`World.chainLight`, #2619, #2629, levels 2 to 10; optional): a `lit` uniform and what it builds to at 25, 50, 75 and 100 links, read by materials the world already draws. Each step shows wherever the ride looks, in no enemy's colours, and darkens what lies between its lights so targets stand out as before | **When it builds and dies down** (`shared/chainLight.hot.ts`, `BiomeEnvironment`). Look with the e2e hook's `primeCombo(0 / 25 / 50 / 100)` at one held second, wide and upright |
@@ -250,6 +251,19 @@ Vocabulary:
   lights fail and the enemies are the only lights), `world-grows` (the world grows in over the track), `floor-opens`
   (the floor goes and the rest of the run hangs over the drop), `ghost-shift` (the dead machinery starts working round
   the car).
+
+**Tricks** (`World.trick`, #2734), one a world and no two on one idea; a new world adds its line:
+
+- Theme Park, "Snap!": a balloon of the same colour as the one popped just before it.
+- Desert, "No Supper!": a crow coming down to a shot scorpion, or at its meal.
+- Ocean, "Mid-Leap!": a flying fish in the air.
+- Antarctica, "Ice Twins!": a kill that freezes beside a statue still standing.
+- Inferno, "Backwards!": any kill while the ride runs backwards.
+- Climbing Gym, "Squashed!": a dust bunny as it squashes on the floor between bounces.
+- Neon Metropolis, "Lamp Out!": a squad's spotter before its lamp finds the car.
+- Jungle Ruins, "Open Wide!": a snapjaw with its mouth open.
+- Sky Harbour, "Cut Adrift!": a kite while a gust carries it.
+- Haunted Mine, "In the Dark!": a bat no echo shows.
 
 | Level | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event | Sources |
 |---|---|---|---|---|---|---|

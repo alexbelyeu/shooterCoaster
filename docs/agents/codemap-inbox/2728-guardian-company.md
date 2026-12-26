@@ -1,0 +1,1 @@
+- `src/entities/bosses/`: the Temple Guardian sheds temple spiders off his upper lip from his last bank on (#2728): a second `useBossProjectiles` pool in `TempleGuardian.tsx`, more often on a narrow screen (`SHED_EVERY_S`), small ones down his throat, counted with the rubble under `GUARDIAN_RUBBLE.max`. His stone takes the dusk's amber with `DUSK` (`STONE_DUSK`).

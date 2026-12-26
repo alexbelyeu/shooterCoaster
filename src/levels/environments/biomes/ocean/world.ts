@@ -13,6 +13,7 @@ import { KRAKEN_WARMUP } from '@/entities/bosses/krakenAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { miss } from './miss'
+import { trick } from './trick'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
 import { chainLight } from '../../shared/OceanWater'
@@ -24,6 +25,7 @@ export const world: World = {
   showstopper,
   gun,
   miss,
+  trick,
   nightSight,
   rareSight,
   chainLight,

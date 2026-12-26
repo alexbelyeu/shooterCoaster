@@ -14,6 +14,7 @@ import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { miss } from './miss'
+import { trick } from './trick'
 import { scenery } from './scenery'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
@@ -28,6 +29,7 @@ export const world: World = {
   showstopper,
   gun,
   miss,
+  trick,
   scenery,
   nightSight,
   chainLight,

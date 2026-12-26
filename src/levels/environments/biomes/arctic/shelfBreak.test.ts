@@ -167,7 +167,22 @@ describe('the Yeti brings his valley down (#2512)', () => {
     calve(0, 48, true)
     expect(CALVED).toEqual([42, 48, 48])
     expect(CALVED).toHaveLength(CLIFFS.length)
-    expect(auroraDown(50)).toBe(1)
+    expect(auroraDown(52)).toBe(1)
+  })
+
+  it('capsizes every floe with the last fall, then brings the aurora down onto the open water (#2727)', () => {
+    calve(0, 44)
+    for (const f of floes) expect(Math.abs(floePose(f, 47, pose).tiltX)).toBeLessThan(0.1)
+    calve(2, 47.5)
+    for (const f of floes) {
+      // On end while it still shows
+      expect(floePose(f, 48.3, pose).tiltX).toBeGreaterThan(1.4)
+      expect(pose.y + pose.scale).toBeGreaterThan(SHELF.waterY)
+      expect(auroraDown(48.3)).toBe(0)
+      floePose(f, 49.2, pose)
+      expect(pose.y + pose.scale).toBeLessThan(SHELF.waterY)
+    }
+    expect(auroraDown(51)).toBe(1)
   })
 
   it('drops the last cliff\'s snowmen on the water beside the rails, ahead of the rider', () => {

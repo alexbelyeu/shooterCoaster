@@ -41,6 +41,8 @@ export default function Snapjaw(props: EnemyProps) {
       const sunk = sink(mesh.position, time)
       if (sunk < 0) return 'escaped'
       mesh.position.y = heightFn(spawnPos.x, spawnPos.z) + CENTRE - (1 - pose.rise) * BURIED - sunk
+      // The jungle's trick.
+      mesh.userData.trick = pose.jaw
       if (stalk.current) stalk.current.rotation.z = pose.sway
       if (head.current) head.current.position.z = SNAPJAW_NECK[2] + pose.lunge * LUNGE
       if (upper.current) upper.current.rotation.x = -pose.jaw

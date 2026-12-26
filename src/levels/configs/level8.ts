@@ -47,8 +47,8 @@ export const level8: LevelConfig = {
   // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
   // (31 s) and into the boss's tell (33 s), small Vs over the rails round the helix up to its first window
   // (`HELIX_TOUCANS`, #2289, from 34 s: an upright phone had nothing from 35.6 to 36.5 s, #2328), then a few through the guardian's fight (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183; the left near enough the middle that an upright phone sees it, #2421),
-  // for when its glyphs are shut: more take the rider's hits off it. The left's 45 and 47 s cover a
-  // chest broken early and the wait after the first eyes (#2476).
+  // for when its glyphs are shut: more take the rider's hits off it. 41 and 42 s fly past his shoulders on
+  // an upright phone (#2728); the left's 45 and 47 s cover a chest broken early and the wait after the first eyes (#2476). His own spiders take over from his last eye (`TempleGuardian.tsx`).
   // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
   // rails ahead, each hatches three temple spiders unless it is shot in the air.
   ...withWavesAt(paceLevel({
@@ -80,7 +80,7 @@ export const level8: LevelConfig = {
       { type: 'toucan', count: 7, formation: 'v', ...over(500, -300, 150, 1.6), weight: 12 },
     ],
     boss: 'templeGuardian',
-  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[34, 35, 36, 37, 38, 39], HELIX_TOUCANS], [[50, 55], FIGHT_RIGHT], [[45, 47, 53, 57], FIGHT_LEFT]),
+  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[34, 35, 36, 37, 38, 39], HELIX_TOUCANS], [[41, 50], FIGHT_RIGHT], [[42, 45, 47, 53], FIGHT_LEFT]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
   environment: { treeCount: 360 },
