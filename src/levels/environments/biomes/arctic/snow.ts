@@ -2,7 +2,7 @@ import type * as THREE from 'three'
 import type { ChainLight } from '../../shared/chainLight.hot'
 import { patchShader } from '../../shared/patchShader'
 
-/** A long chain lights the ice from inside, rose: the drift lines in the snow, one in four with each milestone, and the crystals. */
+/** A long chain brings a rose alpenglow: down from the peaks with each milestone, brightest on the faces turned to the sun, and in the crystals. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 
 /**
@@ -21,11 +21,12 @@ const snowHead = /* glsl */ `
     float drift = q.y / 34.0 + sin(q.x * 0.011) + 0.6 * sin(q.x * 0.027 + q.y * 0.019);
     // A long windward rise to a crest, then a short lee; gone once a drift is a few pixels wide.
     float ridge = fract(drift);
-    float glow = clamp(uLit - mod(floor(drift), 4.0), 0.0, 1.0) * smoothstep(0.6, 0.86, ridge) * smoothstep(1.0, 0.9, ridge) * smoothstep(0.6, 0.35, fwidth(drift));
     ridge = (ridge * smoothstep(1.0, 0.86, ridge) - 0.45) * smoothstep(0.35, 0.1, fwidth(drift)) * smoothstep(0.6, 0.95, up);
-    float lit = clamp(0.38 + 0.8 * dot(n, directionalLights[0].direction) + 0.4 * ridge, 0.0, 1.0);
+    float sun = dot(n, directionalLights[0].direction);
+    float lit = clamp(0.38 + 0.8 * sun + 0.4 * ridge, 0.0, 1.0);
+    float glow = min(uLit, 1.0) * smoothstep(0.0, 300.0, at.y + 200.0 * sun + 90.0 * uLit - 310.0);
     vec3 sky = hemisphereLights[0].skyColor;
-    return vec3(1.0, 0.12, 0.35) * glow + sky * min(1.0, 2.0 * sky.r) * (1.0 - 0.08 * uLit) * (mix(vec3(0.34, 0.26, 0.36), vec3(1.0, 0.94, 0.8), lit) + vec3(0.0, 0.32, 0.14) * smoothstep(0.1, 0.5, ridge));
+    return vec3(0.8, 0.13, 0.26) * glow + sky * min(1.0, 2.0 * sky.r) * (1.0 - 0.08 * uLit) * (mix(vec3(0.34, 0.26, 0.36), vec3(1.0, 0.94, 0.8), lit) + vec3(0.0, 0.32, 0.14) * smoothstep(0.1, 0.5, ridge));
   }
 `
 
