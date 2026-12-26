@@ -7,6 +7,7 @@ import { createHeightFunction, onTerraces, sampleTrackPath, type Terrace } from 
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { FALLS, RAVINE, RIDE_EYE, TEMPLE, TEMPLE_PASSAGE } from './config'
 import {
+  besideRails,
   eyeAt,
   FIREFLIES,
   fireflies,
@@ -15,6 +16,9 @@ import {
   headsByTheRide,
   mistBanks,
   onTemple,
+  OPENING_MIN_DIST,
+  PATH_CLEAR,
+  PATH_COLUMNS,
   RAVINE_MIST,
   ravineMist,
   SHAFT_LATERAL,
@@ -25,6 +29,7 @@ import {
   VINE_EYE_CLEARANCE,
   vineGates,
 } from './jungleLayout'
+import { pathDistance } from './foliage'
 import { passageLinerGeometry, templeTorches, tierHalfWidth, torchLight } from './templeGeometry'
 
 const curve = createTrackCurve(shippedLevel('level8').track)
@@ -125,7 +130,18 @@ describe('the undergrowth', () => {
     expect(u.rocks.length).toBeGreaterThan(60)
     expect(u.giants.length).toBeGreaterThan(30)
     // The scatter checks every other arc sample: a hair inside between two
-    expect(closestToRails([...u.ferns, ...u.shrubs])).toBeGreaterThan(UNDERGROWTH_MIN_DIST - 1)
+    expect(closestToRails([...u.ferns.slice(0, 1150), ...u.shrubs])).toBeGreaterThan(UNDERGROWTH_MIN_DIST - 1)
+  })
+
+  it('closes in on the car from GO, in three heights, off the rails (#2771)', () => {
+    expect(closestToRails([...u.ferns.slice(1150), ...u.saplings])).toBeGreaterThan(OPENING_MIN_DIST - 1)
+    for (let s = 0; s < table.length * 0.06; s += 60) {
+      const { x, z } = besideRails(table, s, 0)
+      const by = (plants: { x: number; z: number }[], reach: number) => plants.filter((p) => Math.hypot(p.x - x, p.z - z) < reach).length
+      expect(by(u.ferns, 40), `ferns at ${s}`).toBeGreaterThan(8)
+      expect(by(u.shrubs, 70), `clumps at ${s}`).toBeGreaterThan(0)
+      expect(by(u.saplings, 60), `saplings at ${s}`).toBeGreaterThan(0)
+    }
   })
 })
 
@@ -175,6 +191,25 @@ describe('the temple (#1238)', () => {
     expect(props.filter((p) => onTemple(p.x, p.z, 0))).toEqual([])
     // The rails do run through it: the passage
     expect(Array.from({ length: table.count }, (_, i) => i).some((i) => onTemple(table.x[i], table.z[i], 0))).toBe(true)
+  })
+})
+
+describe('the path to the temple (#2771)', () => {
+  it('runs beside the opening rails and on to the temple', () => {
+    for (let s = 0; s < table.length * 0.06; s += 30) {
+      const { x, z } = besideRails(table, s, 0)
+      expect(pathDistance(x, z), `at ${s}`).toBeGreaterThan(5)
+      expect(pathDistance(x, z), `at ${s}`).toBeLessThan(40)
+    }
+    expect(pathDistance(TEMPLE.x, TEMPLE.z)).toBeLessThan(5)
+  })
+
+  it('is clear of plants, its columns at its edges and off the rails', () => {
+    expect(Math.min(...undergrowth(table, groundFn).saplings.map((p) => pathDistance(p.x, p.z)))).toBeGreaterThanOrEqual(PATH_CLEAR)
+    for (const [x, z] of PATH_COLUMNS) {
+      expect(pathDistance(x, z)).toBeGreaterThan(8)
+      expect(closestToRails([{ x, z }])).toBeGreaterThan(OPENING_MIN_DIST - 1)
+    }
   })
 })
 
