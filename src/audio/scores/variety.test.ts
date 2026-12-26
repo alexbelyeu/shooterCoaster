@@ -3,13 +3,14 @@ import { compile } from '@/audio/scrim/score'
 import { describePair, fingerprint, pairKey, pairs, twins } from '@/audio/scrim/variety'
 import { SCORES, THEME_OPTIONS, loadThemes } from './index'
 import baselineJson from './variety.baseline.json'
+import { addWorldScores } from './table'
 import { varietyIds } from './varietyIds'
 
 const baseline: { twins: string[] } = baselineJson
 
 /** The level scores a world carries (`World.scores`, #1682), which `loadWorld` adds to `SCORES` in the game. */
 const WORLD_SCORES = import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })
-Object.assign(SCORES, ...Object.values(WORLD_SCORES))
+Object.values(WORLD_SCORES).forEach(addWorldScores)
 await loadThemes(THEME_OPTIONS)
 
 /**

@@ -5,6 +5,7 @@ import Crow from '@/entities/enemies/Crow'
 import Scorpion from '@/entities/enemies/Scorpion'
 import GiantScorpion from '@/entities/bosses/GiantScorpion'
 import { rides } from './rides'
+import { scores } from './scores'
 import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { DESERT_ENEMY_WARMUP } from '@/entities/enemies/desertEnemyAssets'
 import { GIANT_SCORPION_WARMUP } from '@/entities/bosses/giantScorpionAssets'
@@ -31,6 +32,7 @@ export const world: World = {
   warmup: [...BIRD_WARMUP, ...DESERT_ENEMY_WARMUP, ...GIANT_SCORPION_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
+  scores,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

@@ -1,20 +1,11 @@
 /**
- * Score texts the score engine plays (docs/audio/SCORE-FORMAT.md): the title, one per level id, and the results screen's two cuts
- * (`resultsCut.ts`). A level whose world carries its score (`World.scores`: levels 7 and 10, #1682) has it here once
+ * Score texts the score engine plays (docs/audio/SCORE-FORMAT.md): the title, the results screen's two cuts (`resultsCut.ts`) and
+ * one per level id. A level's score comes with its world (`World.scores`, #1682, #2684): it is here, with its night take, once
  * `loadWorld` has fetched that world.
  */
 import title from './title.scrim?raw'
-import level1 from './level1.scrim?raw'
-import level2 from './level2.scrim?raw'
-import level3 from './level3.scrim?raw'
-import level4 from './level4.scrim?raw'
-import level5 from './level5.scrim?raw'
-import level6 from './level6.scrim?raw'
-import level8 from './level8.scrim?raw'
-import level9 from './level9.scrim?raw'
 import resultsWin from './results-win.scrim?raw'
 import resultsLose from './results-lose.scrim?raw'
-import { nightScores } from './night'
 import { daySlot } from './scoreSlot'
 import { SCORES } from './table'
 
@@ -29,9 +20,8 @@ const THEME_LOADERS = import.meta.glob<string>('./themes/*.scrim', { query: '?ra
 const themePath = (id: string) => `./themes/${id}.scrim`
 export const THEME_OPTIONS: readonly string[] = Object.keys(THEME_LOADERS).map((path) => path.slice('./themes/'.length, -'.scrim'.length))
 
-/** Every score the game can play right now: the game's own, plus the world scores `loadWorld` and the theme options `loadThemes` have fetched. */
-Object.assign(SCORES, { title, level1, level2, level3, level4, level5, level6, level8, level9, 'results-win': resultsWin, 'results-lose': resultsLose })
-Object.assign(SCORES, nightScores(SCORES))
+/** Every score the game can play right now: the title and the results cuts, plus the level scores `loadWorld` and the theme options `loadThemes` have fetched. */
+Object.assign(SCORES, { title, 'results-win': resultsWin, 'results-lose': resultsLose })
 export { SCORES }
 
 /** Fetches theme options (`<slot>.<name>`) into `SCORES`; rejects on an unknown id. */

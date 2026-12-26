@@ -6,6 +6,7 @@ import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { __BIOME__ } from '.'
 import { ambience } from './ambience'
 import { cues } from './cues'
+import { scores } from './scores'
 import { figure } from '@/effects/deathStyles'
 import { missPuff } from '@/effects/missPuff'
 
@@ -23,6 +24,7 @@ export const world: World = {
   bosses: {},
   warmup: [...BIRD_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
+  scores,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }
