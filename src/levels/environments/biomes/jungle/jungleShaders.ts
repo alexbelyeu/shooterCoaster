@@ -187,7 +187,7 @@ export function createBloomMaterial(): { material: THREE.MeshStandardMaterial; g
 // leaf is smaller than a pixel or two (as the lawn's blade grain is, #1738), and fern fronds cut into leaflets
 // (`foliage.ts` `frondLeaf`). For smooth-shaded materials: the tint reads `vNormal`.
 
-/** A long chain opens flowers in drifts, on the ground and in the crowns over it, the drifts wider and the flowers bigger with each milestone. */
+/** A long chain opens flowers in drifts, wider and in bigger bloom with each milestone, on the ground and the crowns. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1.2, 2, 3, 4] }
 
 /** Leaf cells a world unit: one about two units across. */
@@ -221,8 +221,7 @@ varying vec2 vFrond;
 #endif
 uniform float uOpen;
 ${valueNoiseGlsl}
-// The flowers over \`ground\`, flat on whatever face passes near the middle of their cell, five units wide; gone once a few
-// pixels wide. A cell's drift, size, petals and colour are its own, so none is cut short.
+// One flower a 3D cell at most, flat on the face that passes near its middle, so no facet or steep bank cuts or stretches it
 vec3 flower(vec3 ground) {
   vec3 p = vLeafWorld / 5.0;
   vec3 cell = floor(p);
