@@ -10,6 +10,7 @@ import { dropBloomKawaseBlur, dropUnusedBlendFunctions, dropUnusedThreeChunks, j
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { THREE_FILES, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
 import { cutUnusedThree, nullSafeInfoLogs } from './scripts/threeCuts.mjs'
+import { assertUnread, dropMethods, unreadIn } from './scripts/unreadMethods.mjs'
 import { constToLet } from './scripts/constToLet.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
@@ -95,6 +96,22 @@ function tagThrowsPlugin(): Plugin {
       if (id === `${src}audio/scrim/score.ts`) return { code: tagScoreErrors(code), map: null }
       if (!id.startsWith(src) || /^(testing|dev)\//.test(id.slice(src.length)) || !/\.tsx?$/.test(id) || !code.includes('throw new Error(')) return null
       return { code: tagThrows(code, path.basename(id).replace(/\.tsx?$/, '')), map: null }
+    },
+  }
+}
+
+/** Drops the library methods nothing in the game names, and fails a build that names one (scripts/unreadMethods.mjs, #2723). Not the turntable or the Blender crow, whose model loader calls more of three. */
+function dropUnreadMethods(): Plugin {
+  return {
+    name: 'drop-unread-methods',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      const names = unreadIn(id)
+      return names ? { code: dropMethods(code, names), map: null } : null
+    },
+    generateBundle(_, bundle) {
+      assertUnread(Object.values(bundle).flatMap((out) => (out.type === 'chunk' ? [out.code] : [])))
     },
   }
 }
@@ -202,7 +219,7 @@ export default defineConfig(({ mode }) => {
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
   return {
     base: portal ? './' : '/',
-    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), pureThreeMath(), stripScrimNotesPlugin(), tagThrowsPlugin(), constToLetPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
+    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), pureThreeMath(), stripScrimNotesPlugin(), tagThrowsPlugin(), constToLetPlugin(), turntable || process.env.SC_BLENDER_CROW === '1' ? [] : dropUnreadMethods(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
     define: {
       // Vercel sets VERCEL=1 during its builds; gates Web Analytics (src/app/analyticsGate.ts). Portal builds never send it.
       __BUILT_ON_VERCEL__: JSON.stringify(process.env.VERCEL === '1' && !portal),
