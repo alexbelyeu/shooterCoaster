@@ -5,6 +5,7 @@ import { scatterNearTrack, type ScatterPoint } from '@/levels/environments/share
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
 import { FALLS, RAVINE, RIDE_EYE, TEMPLE, worldToTemple } from './config'
+import { pathDistance } from './foliage'
 import type { MistBank } from './jungleShaders'
 
 // Where Jungle Ruins' scenery stands (#870, #1193), pure: the mist in the valleys and the trench, the undergrowth on
@@ -146,23 +147,38 @@ function nearOtherStretch(index: TrackIndex, track: ArcTable, x: number, z: numb
 /** The ferns' and clumps' nearest approach to the centreline: past the towers' footings and the car's swing. */
 export const UNDERGROWTH_MIN_DIST = 20
 
+/** The share of the track the jungle closes in on (#2771): further up the lift, or on higher ground than each `maxY`, its plants hide toucans. */
+const OPENING = 0.052
+export const OPENING_MIN_DIST = 8
+export const PATH_CLEAR = 10
+
+/** Broken columns either side of the path (x, z). */
+export const PATH_COLUMNS = [[-205, 618], [-205, 642], [-468, 455], [-444, 455]] as const
+
 export interface Undergrowth {
   ferns: ScatterPoint[]
   shrubs: ScatterPoint[]
   rocks: ScatterPoint[]
   giants: ScatterPoint[]
+  saplings: ScatterPoint[]
 }
 
 /** Seeded, densest by the rails (`bias`), up the steep trench walls. */
 export function undergrowth(track: ArcTable, groundFn: HeightFunction): Undergrowth {
   const rng = createRng(8703)
-  const near = (count: number, minDist: number, maxDist: number, bias: number, maxSlope: number) =>
-    scatterNearTrack({ count, track, heightFn: groundFn, minDist, maxDist, maxRadius: 4000, maxSlope, bias, rng }).filter((p) => !onTemple(p.x, p.z))
+  const opening = track.count * OPENING
+  const near = (count: number, minDist: number, maxDist: number, bias: number, maxSlope: number, samples?: number, maxY = 1e4) =>
+    scatterNearTrack({ count, track, heightFn: groundFn, minDist, maxDist, maxRadius: 4000, maxSlope, bias, rng, samples }).filter(
+      (p) => !onTemple(p.x, p.z) && p.y < maxY && !(samples && pathDistance(p.x, p.z) < PATH_CLEAR),
+    )
+  const ferns = near(1300, UNDERGROWTH_MIN_DIST, 300, 2.2, Math.PI / 2.4)
+  const shrubs = near(420, UNDERGROWTH_MIN_DIST + 4, 380, 1.8, Math.PI / 2.6)
   return {
-    ferns: near(1300, UNDERGROWTH_MIN_DIST, 300, 2.2, Math.PI / 2.4),
-    shrubs: near(420, UNDERGROWTH_MIN_DIST + 4, 380, 1.8, Math.PI / 2.6),
     rocks: near(120, 45, 260, 1.5, Math.PI / 2.2),
     giants: near(44, 48, 240, 1.4, Math.PI / 4),
+    ferns: ferns.concat(near(1000, OPENING_MIN_DIST, 130, 0.9, Math.PI / 2.4, opening, 60)),
+    shrubs: shrubs.concat(near(120, 26, 110, 1, Math.PI / 2.4, opening, 12)),
+    saplings: near(52, 12, 45, 1, Math.PI / 4, opening, 0),
   }
 }
 
@@ -250,11 +266,11 @@ export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[]
 const HEAD_LATERAL = { min: 55, max: 120 }
 const HEADS = 10
 
-/** Facing the rails (+z), standing on the ground (the model sinks itself). */
+/** Facing the rails (+z), standing on the ground (the model sinks itself); the first, the greatest, faces the station from outside the first bend (#2771). */
 export function headsByTheRide(track: ArcTable, groundFn: HeightFunction): Prop[] {
   const rng = createRng(8705)
   const index = buildTrackIndex(track)
-  const heads: Prop[] = []
+  const heads: Prop[] = [{ x: -480, y: groundFn(-480, 654), z: 654, yaw: Math.PI / 2, scale: 44 }]
   for (let tries = 0; heads.length < HEADS && tries < HEADS * 60; tries++) {
     const s = GATE_ENDS + rng() * (track.length - 2 * GATE_ENDS)
     const { x, z } = besideRails(track, s, eitherSide(rng, HEAD_LATERAL))
