@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { placeSound, sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
 import { payProp } from '@/combat/sightBlast'
+import { spot } from '@/combat/spot'
 import { goldenTargetPosition } from '@/entities/enemies/goldenTarget'
 import { visitShare, type NightSight, type NightVisit } from '@/levels/environments/shared/nightSight'
 import { trackFrameAt } from '@/levels/environments/shared/trackClearance'
@@ -62,6 +63,7 @@ function Visit({ sight, out, visit, track, profile, geometry, material }: VisitP
         if (stage.current !== 'out') return false
         end()
         sight.hit?.(at)
+        spot(useGameStore.getState().runVariant === 'night' ? 'nightSight' : 'rareSight')
         payProp(spec, sight, NIGHT_SIGHT.score, sight.sound, camera, share())
         return true
       },

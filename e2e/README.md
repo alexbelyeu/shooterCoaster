@@ -17,6 +17,7 @@ checks, and when a smoke failure needs more than its summary line.
 | `steps/photo.mjs` | the ride photo and the falls |
 | `steps/results.mjs` | the results screen, leaderboards, share menu, frenzy ending |
 | `steps/hud.mjs` | HUD layout, the first-person weapon, taps, audio bursts |
+| `steps/book.mjs` | the spotter's book: its way in, a sight shot, saved and drawn |
 | `steps/target.mjs` | nothing itself: finds an enemy to aim at with time frozen and flies bullets to it, counted in frames |
 | `steps/pause.mjs` | the hidden tab, the pause menu, photo mode, the countdown |
 | `steps/ride.mjs` | speed, tunnels, repairs, the roost, a slow or failed level chunk |
@@ -161,6 +162,7 @@ ending, the rule over the start, results that leave the campaign's save, boards 
 A `together` step (#2693, nightly) opens the same page, finds no Start without a pad, then plays 10 s of level time with the mouse and a stubbed pad both holding fire (`together-*.png` at 960x540 and 1920x1080): both hit, the pad's popups in its colour, a pad pulled out (as the world loads, and mid-ride) pauses and says so, the board shares out the hits, the save untouched, the pad aiming at the wall again.
 
 A `passGun` step (#2623, nightly) plays a two-player round from the level wall to its board (`pass-*.png` at 390x844, 844x390 and 960x540): one seed for both, the save untouched, Again on a new seed with the order turned round, and nothing left by a reload.
+A `book` step (#2656, nightly) opens the spotter's book on a save from before it (its Hidden Gold in place, the rest empty), shoots level 1's fireworks on a Night Ride and finds them on the results and, after a reload, in the book (`book-*.png` empty, half and full at 390x844, 844x390 and 960x540).
 A `fair` step (#2653, nightly) opens the title on 31 December with `?e2e=1&fair=2026-12-31` (`fair-new-year-*.png` at 960x540 and 390x844, bursts held): the showman's line inside the screen, fireworks in view, PLAY into a run;
 1 January under reduced motion with no fireworks; and a page without the hook half an hour into Auckland's 31 December, dressed by its own clock. `&fair=YYYY-MM-DD` sets the title's date on any `?e2e=1` page; without it such a page is an ordinary day, so no other check changes on a dressed date.
 A `dare` step (#2559, nightly) opens a shared link to a world the visitor hasn't opened (`dare-*.png` at 960x540, 390x844 and 844x390): the title's line, Enter into the sender's seed, the HUD's score to
@@ -431,7 +433,7 @@ desktop step runs, plus `mobileFirstVisit`, `mobile` and `mobileMenus` with `--m
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
 job each (`ci.yml` matrix): `ui` (title, landing, ending), `menus` (levelSelect, settings), `level1` (firstVisit, ride, shot, results), `level1-steps`
 (quality, speed, chunkRetry), `level2`…`level5` (ride; `level2` also mobileFirstVisit, `level3` programs) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
-`shards.mjs`: fair, daily, dare, passGun, together, frenzy, seed, pause, countdown, loadStall, loadingTargets, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
+`shards.mjs`: fair, daily, dare, passGun, together, book, frenzy, seed, pause, countdown, loadStall, loadingTargets, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either
 game logic a unit test covers next to its pure module (the table below), or a browser check too slow for every PR. A red
 nightly opens the `agent:prod-broken` P1 issue the Maintainer takes first. To reproduce one, run its step:
@@ -447,6 +449,7 @@ ridden on the PR, that the nightly job runs the full smoke, and that the shards,
 | `bossRush` | `levels/bossRush.test.ts` (stages, unlock, best time), `useGameStore.test.ts` "boss rush" (stage chain, restart, saves), `ridePhysics.test.ts` (`rideStartingAt`) | the ticket, a stage change, the rush's results |
 | `calledRule` | `dailyRules.test.ts` (every rule on every level it takes, saves), `resultsStats.test.ts` `runWrites`, `ruleSwitch.test.ts` | the Rule switch by pad, mouse and keys, the rule's sign, the results, the save left alone, a click's aim on the Mirror Ride |
 | `passGun` | `levels/passGun.test.ts` (names and their boxes' arrows, order, standings, ties, what is said), `useGameStore.test.ts` "pass the gun" (one seed, world and look, the save the same) | the way in, the setup board, card and results board at three sizes, by mouse, keyboard and gamepad; Again; a reload mid-round |
+| `book` | `levels/spotted.test.ts` (what each world hides, the count, the results' line), `ui/screens/spottersBook.test.ts` (every find named, hinted at and drawn), `useGameStore.test.ts` "the spotter's book" (saved at the shot; a guest, a rule, the Daily and a passed gun save nothing) | the way in and out by keyboard and touch, a real sight shot, saved and drawn, the book at three sizes |
 | `fair` | `canvas/fairCalendar.test.ts` (each dressing's first and last minute, the year's turn, time zones, line lengths) | the fireworks over the title, PLAY from it, reduced motion, the player's clock |
 | `dare` | `levels/dare.test.ts` (the link written and read, broken links, a daily's day), `useGameStore.test.ts` "a shared link's dare" (seed, saves, Replay, dropped), `resultsStats.test.ts` `dareLine` | the title, HUD and results by keyboard and mouse, the save left alone |
 | `grandTour` | `levels/grandTour.test.ts` (stages, unlock, best score), `useGameStore.test.ts` "grand tour" (stage chain, carried score, restart, saves) | the ticket, a stage change, the last world's boss, the tour's results |

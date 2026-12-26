@@ -5,6 +5,7 @@ import { nameArrow, newRound, PLAYER_COUNTS } from '@/levels/passSetup'
 import { INITIALS_LENGTH } from '@/store/leaderboard'
 import { useGameStore } from '@/store/useGameStore'
 import { FairBoard } from '@/ui/Fair'
+import { TurnPlate } from '@/ui/TurnPlate'
 import { isHeldActivation, menuFocus } from '@/ui/menuFocus'
 
 const PAD_NEEDED = 'The second gun is a controller. Plug one in and press any button on it.'
@@ -80,14 +81,6 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
     controls[next].focus()
   }
 
-  const arrow = (step: 1 | -1, label: string) => (
-    <button type="button" className="fair-plate" aria-label={label} onClick={() => turnWorld(step)}>
-      <svg viewBox="0 0 20 20" aria-hidden="true" style={{ rotate: `${step * 90}deg` }}>
-        <path d="M10 3l7 12H3z" />
-      </svg>
-    </button>
-  )
-
   return (
     <div className="results-screen fair-stage pass-setup" onKeyDown={onKeyDown}>
       <div className="results-card">
@@ -98,12 +91,12 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
             </h2>
             <p className="pass-line">{together ? 'Two guns on one ride, one score, one chain.' : 'Same ride for everyone, one go each.'} Nothing here touches your own scores.</p>
             <div className="pass-world">
-              {worlds.length > 1 && arrow(-1, 'Previous world')}
+              {worlds.length > 1 && <TurnPlate step={-1} onTurn={turnWorld} />}
               <p aria-live="polite" data-world={world.id}>
                 {world.name}
                 {world.night && <span>Night Ride</span>}
               </p>
-              {worlds.length > 1 && arrow(1, 'Next world')}
+              {worlds.length > 1 && <TurnPlate step={1} onTurn={turnWorld} />}
             </div>
             <div className="pass-count" role="group" aria-label="How to share">
               {[false, true].map((both) => (
