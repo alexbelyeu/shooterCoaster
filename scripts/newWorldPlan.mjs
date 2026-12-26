@@ -3,7 +3,7 @@
 export const USAGE =
   'npm run new-world -- <levelId> --name "<Name>" --biome <biome> [--interior] [--score-from <levelId>] [--dry-run]'
 
-export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts', 'ambience.ts', 'cues.ts']
+export const TEMPLATE_FILES = ['config.ts', 'Decorations.tsx', 'Features.tsx', 'index.ts', 'world.ts', 'ambience.ts', 'cues.ts', 'scores.ts']
 
 /** Every file the scaffold edits (`scoring.ts` is only read). */
 export const EDITED_FILES = {
@@ -21,7 +21,6 @@ export const EDITED_FILES = {
   sfx: 'src/audio/sfxDesign.ts',
   sfxColour: 'src/audio/sfxColour.ts',
   colourVisionTest: 'src/entities/enemies/enemyColourVision.test.ts',
-  scores: 'src/audio/scores/index.ts',
   medals: 'src/levels/medals.ts',
   budgets: 'budgets.json',
   shards: 'e2e/shards.mjs',
@@ -326,14 +325,6 @@ ${roster.waves.map((w) => `      ${waveLiteral(w)},`).join('\n')}
   keys = replaceOnce(keys, /^( {2}'results-win': [^\n]*\n)/m, `  ${id}: ${key[1]}, // ${scoreFrom}'s score, copied until ${name}'s theme round\n$1`, F.sfx)
   sfx = sfx.slice(0, keysAt) + keys + sfx.slice(keysEnd)
 
-  let scores = text(F.scores)
-  const scoreImports = [...scores.matchAll(/^import \w+ from '\.\/\w+\.scrim\?raw'$/gm)]
-  const lastLevelImport = scoreImports.filter((m) => !/^import (title|results\w*) /.test(m[0])).at(-1)
-  if (!lastLevelImport) throw new NewWorldError(`${F.scores}: no level score imports`)
-  const at = lastLevelImport.index + lastLevelImport[0].length
-  scores = scores.slice(0, at) + `\nimport ${id} from './${id}.scrim?raw'` + scores.slice(at)
-  scores = replaceOnce(scores, /(Object\.assign\(SCORES, \{[^\n]*?)( 'results-win':)/, `$1 ${id},$2`, F.scores)
-
   const scrim = templateScore
     .replace(/^title\s+.*$/m, `title    ${name} (placeholder)`)
     .replace(/^about\s+.*$/m, `about    ${name}'s score slot: a copy of ${scoreFrom}'s until its theme round (docs/audio/SOUND-BIBLE.md).`)
@@ -399,7 +390,6 @@ ${roster.waves.map((w) => `      ${waveLiteral(w)},`).join('\n')}
     { path: F.sfx, content: sfx, what: `BIOME_REVERB.${biome} (pre-delay ${preDelay} ms, no other world's), SCORE_KEYS.${id} (${scoreFrom}'s key)` },
     { path: F.sfxColour, content: insertInObject(text(F.sfxColour), /export const SFX_COLOUR\b/, `  ${biome}: SFX_COLOUR_PLACEHOLDER, // npm run new-world: themePark's until ${name}'s sound brief\n`, F.sfxColour), what: `SFX_COLOUR.${biome}: the placeholder (themePark's guns, hits and kills)` },
     { path: F.colourVisionTest, content: vision, what: `RAMPS.${biome}: the world's ground ramp` },
-    { path: F.scores, content: scores, what: `SCORES.${id}` },
     { path: F.medals, content: insertInObject(text(F.medals), /export const LEVEL_MEDALS\b/, medalsEntry(id), F.medals), what: `LEVEL_MEDALS.${id}: starter medals (${STARTER_MEDALS.map((m) => m.name).join(', ')}, Hidden Gold)` },
     { path: F.budgets, content: JSON.stringify(budgets, null, 2) + '\n', what: `smokeSeconds.${id} = ${shardSeconds} and smokeRideMsPerFrame.${id} = ${rideMs} (${previous}'s), scene.${id} + pacing.${id} placeholders, worldChunkGzipKB.${biome} = ${NEW_WORLD_CHUNK_KB} (jsTotalGzipKB with it)` },
     { path: F.shards, content: shards, what: `the ${id} shard (ride)` },

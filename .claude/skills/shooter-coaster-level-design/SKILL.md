@@ -60,7 +60,7 @@ Procedural knowledge for building levels in the Three.js on-rails shooter coaste
 | `src/levels/environments/LavaShader.ts` | Procedural GLSL lava material (domain warping + Voronoi) |
 | `src/levels/environments/landmarkDimensions.ts` | Pyramid and rock-arch sizes (`PYRAMID_REACH`, `ARCH_REACH`, `archFeet`). Anything that keeps clear of, occludes or shadows a landmark derives its footprint from here, never a copied number |
 | `src/levels/environments/Volcano.tsx` | Volcano landmark component; shapes in pure `volcanoGeometry.ts` (rock + rim with a baked `glow` attribute, lava streaks) |
-| `src/audio/scores/` | Each level's music: `<levelId>.scrim`, registered in `scores/index.ts` `SCORES`; its key in `SCORE_KEYS` (`src/audio/sfxDesign.ts`), so the arcade SFX play in tune |
+| `src/audio/scores/` | Each level's music: `<levelId>.scrim`, brought by the world's `biomes/<biome>/scores.ts` (`World.scores`, #2684); its key in `SCORE_KEYS` (`src/audio/sfxDesign.ts`), so the arcade SFX play in tune |
 | `src/canvas/SceneManager.tsx` | Wires config to spawner + environment |
 
 ## Enemy Scaling Reference
@@ -186,7 +186,7 @@ See `src/levels/environments/LavaShader.ts` for the full working example:
    `shared/lampGlow.ts`; the Pyramid's torches, #880) and `enemyRimLift` (scales every enemy rim, `enemyRim.ts`
    `setRimLift`). Judge a night frame like Inferno: emissive edges and rim light, not a brighter sky.
 4. (Nothing to add to `BiomeEnvironment.tsx` — it renders whatever the registry entry defines.)
-5. `src/audio/scores/<levelId>.scrim` — the level's score, registered in `scores/index.ts` `SCORES`, plus
+5. `src/audio/scores/<levelId>.scrim` — the level's score, brought by the world's `biomes/<biome>/scores.ts` (`World.scores`), plus
    its key in `SCORE_KEYS` (`src/audio/sfxDesign.ts`) and the biome's room in `BIOME_REVERB`
    (`npm run new-world` does all three; format in `docs/audio/SCORE-FORMAT.md`)
 6. `src/levels/configs/<levelId>.ts` — add level definition (biome, waves, track config, nextLevel chain) and list it in `LevelRegistry.ts`
@@ -259,5 +259,5 @@ timed by the run: a lap takes 99–228 s (`track/ridePhysics.ts`, pinned in its 
 | Level blows its draw-call budget | One `<mesh>` per prop part (a Ferris wheel was 88 draws) | InstancedMesh per part, or `paintedParts.ts` to merge a multi-coloured prop into one geometry |
 | A wave blows the draw-call budget | One `<mesh>` per enemy part × 25+ enemies on screen (Arctic scouts were 12 draws each, 393 for the level) | Merge the parts that share a material and move together with `placedParts` in `shared/paintedParts.ts` (one colour) or `mergePainted` (vertex-coloured parts, one material); only animated parts stay separate meshes |
 | Terrain holes/spikes | Missing noise config | Add entry to terrainNoise.ts |
-| No music plays | No score for the level | Add `scores/<levelId>.scrim` to `SCORES` (`scores/index.ts`) and its key to `SCORE_KEYS` (`sfxDesign.ts`) |
+| No music plays | No score for the level | Add `scores/<levelId>.scrim` to the world's `biomes/<biome>/scores.ts` and its key to `SCORE_KEYS` (`sfxDesign.ts`) |
 | Enemies don't spawn | Missing spawner registration | Walk the Enemy Registration checklist above: its world's `enemies` (`biomes/<biome>/world.ts`) and `ENEMY_COMPONENTS`, `RADII` (`EnemySpawner.tsx`), `ENEMY_PLACEMENT` and `SCORE_VALUES` |
