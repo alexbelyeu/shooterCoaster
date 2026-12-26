@@ -1,71 +1,28 @@
 import { lazy, Suspense, useRef, useEffect, useState } from 'react'
-import { eventBus } from '@/core/EventBus'
 import { getPointerState, subscribePointer, type PointerKind } from '@/input/pointerInput'
+import { useGameStore } from '@/store/useGameStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
-import { isFeedbackHeld } from './hitFeedback'
+import ReticleMarks from './ReticleMarks'
+import { TOUCH_OFFSET_PX, placeReticle, reticleScale } from './reticleDom'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
-
-/** On touch the reticle sits this far above the finger so it isn't hidden by it. */
-const TOUCH_OFFSET_PX = 40
-const TOUCH_SCALE = 1.25
-/** Settings › Comfort › Large crosshair (#1286) draws the reticle this much bigger on every pointer. */
-const LARGE_CROSSHAIR_SCALE = 1.6
 
 /** The crosswind's windsock (#1398) rides in the level core; a failed fetch (`SceneManager` handles it) just leaves the ring without one. */
 const WindsockTick = lazy(() =>
   loadLevelScene().then((core) => ({ default: core.WindsockTick }), () => ({ default: () => null })),
 )
 
-function reticleScale(kind: PointerKind, large: boolean): number {
-  return (kind === 'touch' ? TOUCH_SCALE : 1) * (large ? LARGE_CROSSHAIR_SCALE : 1)
-}
-
-type HitKind = 'is-hit' | 'is-kill'
-
-/** Restart the hitmarker CSS animation in the given colour (no React render). */
-function flashHitmarker(el: SVGGElement | null, kind: HitKind) {
-  if (!el) return
-  el.classList.remove('is-hit', 'is-kill', 'is-hold')
-  // Force a style flush so re-adding the class restarts the animation.
-  void el.getBoundingClientRect()
-  el.classList.add(kind)
-  if (isFeedbackHeld()) el.classList.add('is-hold')
-}
-
-function placeReticle(el: SVGSVGElement, x: number, y: number, kind: PointerKind, scale: number) {
-  const lift = kind === 'touch' ? TOUCH_OFFSET_PX : 0
-  el.style.transform = scale === 1
-    ? `translate(${x - 24}px, ${y - 24}px)`
-    : `translate(${x - 24}px, ${y - 24 - lift}px) scale(${scale})`
-}
-
 /**
  * SVG shooter reticle that follows the active pointer with fire-feedback animation.
- * Outer ring + 4 tick marks + glowing center dot.
- * While the trigger is held the ticks contract inward and the dot flashes.
  * On touch the reticle is larger and floats above the finger, with a short
  * tether down to the true aim point (the finger), so it stays visible.
- * Hitmarker: a 4-tick "X" that flashes white on 'enemy:hit' and gold on
- * 'enemy:killed' (CSS classes toggled directly on the DOM node).
  */
 export default function Crosshair() {
   const ref = useRef<SVGSVGElement>(null)
-  const hitRef = useRef<SVGGElement>(null)
   const [firing, setFiring] = useState(() => getPointerState().down)
   const [kind, setKind] = useState<PointerKind>(() => getPointerState().kind)
   const large = useSettingsStore((s) => s.largeCrosshair)
+  const together = useGameStore((s) => s.runMode.mode === 'together')
   const scale = reticleScale(kind, large)
-
-  useEffect(() => {
-    const onHit = () => flashHitmarker(hitRef.current, 'is-hit')
-    const onKill = () => flashHitmarker(hitRef.current, 'is-kill')
-    eventBus.on('enemy:hit', onHit)
-    eventBus.on('enemy:killed', onKill)
-    return () => {
-      eventBus.off('enemy:hit', onHit)
-      eventBus.off('enemy:killed', onKill)
-    }
-  }, [])
 
   // Follow the active pointer (transform only, no layout reflow).
   useEffect(() => {
@@ -86,16 +43,13 @@ export default function Crosshair() {
   }, [kind, scale])
   const fingerY = 24 + TOUCH_OFFSET_PX / scale
 
-  const tickOut = firing ? 9 : 13
-  const tickIn = firing ? 5 : 7
-  const dotR = firing ? 2.8 : 2
   const ringR = firing ? 15 : 18
   const opacity = firing ? 1 : 0.85
 
   return (
     <svg
       ref={ref}
-      className="crosshair-svg"
+      className={together ? 'crosshair-svg crosshair-first' : 'crosshair-svg'}
       width="48"
       height="48"
       viewBox="0 0 48 48"
@@ -112,58 +66,12 @@ export default function Crosshair() {
         </g>
       )}
 
-      {/* Outer ring */}
-      <circle
-        cx="24" cy="24" r={ringR}
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.5)"
-        strokeWidth="1.2"
-        style={{ transition: 'r 0.06s ease-out' }}
-      />
-
-      {/* 4 tick marks */}
-      <line x1="24" y1={24 - tickOut} x2="24" y2={24 - tickIn}
-        stroke="white" strokeWidth="2" strokeLinecap="round"
-        style={{ transition: 'y1 0.06s ease-out, y2 0.06s ease-out' }} />
-      <line x1="24" y1={24 + tickIn} x2="24" y2={24 + tickOut}
-        stroke="white" strokeWidth="2" strokeLinecap="round"
-        style={{ transition: 'y1 0.06s ease-out, y2 0.06s ease-out' }} />
-      <line x1={24 - tickOut} y1="24" x2={24 - tickIn} y2="24"
-        stroke="white" strokeWidth="2" strokeLinecap="round"
-        style={{ transition: 'x1 0.06s ease-out, x2 0.06s ease-out' }} />
-      <line x1={24 + tickIn} y1="24" x2={24 + tickOut} y2="24"
-        stroke="white" strokeWidth="2" strokeLinecap="round"
-        style={{ transition: 'x1 0.06s ease-out, x2 0.06s ease-out' }} />
-
-      {/* Glow halo */}
-      <circle
-        cx="24" cy="24"
-        r={firing ? 5 : 3.5}
-        fill="none"
-        stroke={firing ? 'rgba(255, 80, 80, 0.7)' : 'rgba(255, 100, 100, 0.3)'}
-        strokeWidth={firing ? 2 : 1}
-        style={{ transition: 'all 0.06s ease-out' }}
-      />
-
-      {/* Hitmarker "X" — hidden until a hit/kill class is applied */}
-      <g ref={hitRef} className="hitmarker" strokeWidth="2.6" strokeLinecap="round">
-        <line x1="16" y1="16" x2="20" y2="20" />
-        <line x1="32" y1="16" x2="28" y2="20" />
-        <line x1="16" y1="32" x2="20" y2="28" />
-        <line x1="32" y1="32" x2="28" y2="28" />
-      </g>
-
-      {/* The crosswind's windsock tick (#1398), only on a level with gusts */}
-      <Suspense fallback={null}>
-        <WindsockTick />
-      </Suspense>
-
-      {/* Centre dot */}
-      <circle
-        cx="24" cy="24" r={dotR}
-        fill={firing ? '#ff4444' : '#ff6666'}
-        style={{ transition: 'r 0.06s ease-out, fill 0.06s ease-out' }}
-      />
+      <ReticleMarks firing={firing} player={0}>
+        {/* The crosswind's windsock tick (#1398), only on a level with gusts */}
+        <Suspense fallback={null}>
+          <WindsockTick />
+        </Suspense>
+      </ReticleMarks>
     </svg>
   )
 }

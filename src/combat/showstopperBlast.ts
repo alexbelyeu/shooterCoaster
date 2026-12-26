@@ -7,6 +7,7 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { getCollisionTargets, processHit, type CollisionTarget } from './CollisionManager'
 import { screenSpot, type ScreenSpot } from './splash.hot'
 import { CAMERA_TRAUMA_EVENT } from './screenShake.hot'
+import type { Player } from './hitFeedback'
 import { BLAST_RADIUS, SHOWSTOPPER_FIRED_EVENT, blastHits, inBlast } from './showstopper'
 
 const TRAUMA = 0.7
@@ -26,8 +27,8 @@ export function blastTargets(x: number, y: number, camera: THREE.Camera): Collis
   return getCollisionTargets().filter((t) => blastHits(t) > 0 && screenSpot(t, camera, _spot) && inBlast(_spot.x - aimX, _spot.y - y, _spot.r))
 }
 
-/** Spends the loaded Showstopper on a blast at NDC (x, y). False when none is loaded or the ride isn't on. */
-export function fireShowstopper(x: number, y: number, camera: THREE.Camera): boolean {
+/** Spends the loaded Showstopper on `player`'s blast at NDC (x, y). False when none is loaded or the ride isn't on. */
+export function fireShowstopper(x: number, y: number, camera: THREE.Camera, player: Player = 0): boolean {
   const { phase, showstopper } = useGameStore.getState()
   if (phase !== 'playing' || !showstopper) return false
   // Before its hits, which can load the next one.
@@ -48,7 +49,7 @@ export function fireShowstopper(x: number, y: number, camera: THREE.Camera): boo
 
   // Not a shot: it counts for nothing in accuracy. A boss part that opens as another breaks isn't in `targets`, so it takes nothing.
   for (const t of targets) {
-    for (let n = blastHits(t); n > 0 && getCollisionTargets().includes(t); n--) processHit(t, false)
+    for (let n = blastHits(t); n > 0 && getCollisionTargets().includes(t); n--) processHit(t, false, undefined, false, null, player)
   }
   return true
 }

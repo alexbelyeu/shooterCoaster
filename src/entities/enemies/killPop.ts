@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
-import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, type EnemyKilledEvent } from '@/combat/hitFeedback'
+import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, shooter, type EnemyKilledEvent, type Player } from '@/combat/hitFeedback'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { isE2E, runTally } from '@/testing/e2eState'
 import type { DeathStyle } from '@/effects/deathStyles'
@@ -19,6 +19,8 @@ export interface KillPop {
   points: number
   /** The combo multiplier `points` were scored at on the hit, which the kill's `enemy:killed` reports (#2011). */
   multiplier: number
+  /** Whose kill it is (#2693). */
+  by: Player | null
   /** The target's own scale, which the pop swells and then restores (an enemy drawn small, `EnemyBase`). */
   scale: number
   /** Its popup's label (a bonus's, `KillBonus`). */
@@ -42,12 +44,13 @@ export interface KillExtras {
 }
 
 export function createKillPop(): KillPop {
-  return { active: false, ms: 0, frames: 0, points: 0, multiplier: 1, scale: 1 }
+  return { active: false, ms: 0, frames: 0, points: 0, multiplier: 1, by: null, scale: 1 }
 }
 
 /** Counts the kill for the combo and adds its base points; the multiplier they were scored at. */
 export function scoreKill(points: number): number {
   const store = useGameStore.getState()
+  if (shooter.now !== null) shooter.kills[shooter.now]++
   store.registerKill()
   store.addScore(points)
   return useGameStore.getState().combo.multiplier
@@ -56,6 +59,7 @@ export function scoreKill(points: number): number {
 /** The hit: scored at once, `target` flashed white and popped. */
 export function startKillPop(pop: KillPop, target: THREE.Object3D | null | undefined, points: number): void {
   pop.multiplier = scoreKill(points)
+  pop.by = shooter.now
   pop.active = true
   pop.ms = ENEMY_HIT_FLASH_MS
   pop.frames = 0
@@ -94,7 +98,9 @@ export function finishKillPop(
     target.traverse(restoreMesh)
     target.scale.setScalar(pop.scale)
   }
+  shooter.now = pop.by
   emitKill(position, pop.points, style, { label: pop.label, trick: pop.trick, ...extras }, pop.multiplier)
+  shooter.now = null
 }
 
 /**

@@ -5,7 +5,7 @@
 
 import { BOSS_CHECKS } from './bossChecks.mjs'
 
-export const UI_STEPS = ['title', 'fair', 'firstVisit', 'programs', 'landing', 'levelSelect', 'ending', 'daily', 'bossRush', 'grandTour', 'calledRule', 'dare', 'passGun', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
+export const UI_STEPS = ['title', 'fair', 'firstVisit', 'programs', 'landing', 'levelSelect', 'ending', 'daily', 'bossRush', 'grandTour', 'calledRule', 'dare', 'passGun', 'together', 'settings', 'mobileFirstVisit', 'mobile', 'mobileMenus']
 /** On the run's first level; `frenzy` happens inside its ride and `seed` compares against that ride's spawns. */
 export const FIRST_LEVEL_STEPS = ['frenzy', 'seed', 'quality', 'pause', 'countdown', 'speed', 'chunkRetry', 'loadStall']
 /** `tour`, `shot`, `results`, `share` and `falls` check the ride's own page (`tour` before the ride, the others after its combat). */
@@ -67,7 +67,7 @@ const RIDES_LEVELS = ['level5', 'level6', 'level7']
 const PACING_LEVELS = ['level1', 'level2', 'level3', 'level4']
 const PACING_MID_LEVELS = ['level5', 'level6', 'level7']
 const RIDE_STEPS = ['ride', 'tour', 'shot', 'results', 'share', 'falls']
-const MODE_STEPS = ['daily', 'bossRush', 'grandTour', 'calledRule', 'dare', 'passGun']
+const MODE_STEPS = ['daily', 'bossRush', 'grandTour', 'calledRule', 'dare', 'passGun', 'together']
 export const NIGHTLY_PARTS = {
   main: { steps: [...UI_STEPS.filter((s) => !MODE_STEPS.includes(s)), ...FIRST_LEVEL_STEPS, ...RIDE_STEPS], levels: MAIN_LEVELS },
   modes: { steps: [...MODE_STEPS, ...RIDE_STEPS], levels: MODES_LEVELS },
