@@ -38,8 +38,11 @@ export default function SpottersBook({ first, onBack }: Props) {
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     // The Enter that opened the book, still held, must not turn its pages.
     if (isHeldActivation(e.key, e.repeat)) e.preventDefault()
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') turn(e.key === 'ArrowLeft' ? -1 : 1)
-    else {
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      // Prevented, so the gamepad's D-pad (which steps focus when the key is left alone) only turns the page.
+      e.preventDefault()
+      turn(e.key === 'ArrowLeft' ? -1 : 1)
+    } else {
       const plates = [...e.currentTarget.querySelectorAll('button')]
       const next = menuFocus(plates.indexOf(e.target as HTMLButtonElement), e.key, plates.length)
       if (next === null) return

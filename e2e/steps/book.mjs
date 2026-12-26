@@ -50,7 +50,13 @@ export async function bookCheck(newPage) {
   await open()
   expect('the book, on the next world to ride', `${await world()} ${await found()}`, 'level2 ')
   await shots('empty')
-  await page.keyboard.press('ArrowRight')
+  // The gamepad sends the arrow and steps focus too unless the book prevents it.
+  const prevented = await page.evaluate(() => {
+    const ev = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+    ;(document.activeElement ?? document.body).dispatchEvent(ev)
+    return ev.defaultPrevented
+  })
+  expect('ArrowRight is default-prevented (a pad must not also move focus)', String(prevented), 'true')
   expect('ArrowRight', await world(), 'level3')
   await page.keyboard.press('ArrowLeft')
   await page.locator('.book .pass-world button').first().click()
