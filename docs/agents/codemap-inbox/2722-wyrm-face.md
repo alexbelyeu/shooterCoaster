@@ -1,0 +1,1 @@
+- `src/entities/bosses/`: the Mine Wyrm's face is per-frame `wyrmFace.hot.ts` (`wearFace`: brow, jaw and ear pitch and the throat's light from listen / strike / hurt / heart, eased; `wyrmFace.test.ts`), worn by `MineWyrm.tsx` on the first three meshes of its head group, in that order; `lightHead` in `wyrmAssets.ts` lights the ears and the throat.
