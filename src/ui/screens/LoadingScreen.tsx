@@ -11,7 +11,9 @@ import { createLoadWatchdog, stalledStage } from '@/core/loadWatchdog'
 import { reloadIntoRide } from '@/app/rideAgain'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { FairBoard } from '@/ui/Fair'
+import { dropEarlierPresses } from '@/input/pointerInput'
 import LevelPostcard from './LevelPostcard'
+import ShootingGallery from './ShootingGallery'
 
 /**
  * Frames of the finished level drawn under the screen before it lifts: the first frames that draw the whole level
@@ -43,6 +45,7 @@ function StalledPlates() {
  * unlocked, the SFX bake and the score's start). It ends once all of it is done and the level has drawn, so nothing heavy runs in the intro or the
  * countdown after it. A load that stops (`core/loadWatchdog.ts`, #2254) says so and offers Try again and the way back,
  * until it moves again; when only the audio has stopped, the ride starts and the sound joins when it can.
+ * Targets to shoot cross the board meanwhile (`ShootingGallery`, #2733); no press here reaches the ride.
  */
 export default function LoadingScreen() {
   const levelId = useGameStore((s) => s.currentLevel)
@@ -100,9 +103,12 @@ export default function LoadingScreen() {
     }
   }, [levelId])
 
+  useEffect(() => dropEarlierPresses, [])
+
   return (
     <div
       className="loading-screen"
+      data-no-fire
       {...(stalled
         ? { role: 'alertdialog', 'aria-modal': true, 'aria-labelledby': 'loading-stalled-title', 'aria-describedby': 'loading-stalled-text' }
         : { role: 'status', 'aria-label': `Loading ${level?.name ?? 'level'}` })}
@@ -112,6 +118,7 @@ export default function LoadingScreen() {
         <h2 id="loading-stalled-title" className="fair-title loading-name">{level?.name}</h2>
         {level && !stalled && <p className="loading-desc">{level.description}</p>}
         {stalled && <p id="loading-stalled-text" className="loading-desc">{stalled === 'chunk' ? DOWNLOAD_STALLED : SETUP_STALLED}</p>}
+        {!stalled && <ShootingGallery />}
         <div className="loading-bar" aria-hidden="true">
           <div ref={bar} className="loading-bar-fill" />
         </div>

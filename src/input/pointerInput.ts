@@ -51,6 +51,8 @@ const state: AimPointerState = {
 let activeId: number | null = null
 /** The gamepad's trigger holds the trigger (no pointer does). */
 let padHeld = false
+/** Presses made before this (ms, the events' clock) belong to a screen that has gone (`dropEarlierPresses`). */
+let pressesFrom = 0
 const listeners = new Set<PointerListener>()
 
 const UI_SELECTOR = 'button, a, input, select, textarea, label, [role="button"], [data-no-fire]'
@@ -70,7 +72,7 @@ function emit(type: PointerEventType) {
 
 function onPointerDown(e: PointerEvent) {
   // Secondary pointers never take over while one is held.
-  if (activeId !== null || !e.isPrimary) return
+  if (activeId !== null || !e.isPrimary || e.timeStamp < pressesFrom) return
   if (e.pointerType === 'mouse' && e.button === 2) return onRightPress(e)
   const kind = toKind(e.pointerType)
   if (isUiTarget(e.target)) {
@@ -90,6 +92,11 @@ function onPointerDown(e: PointerEvent) {
   state.kind = kind
   state.down = true
   emit('down')
+}
+
+/** A screen has gone: a press made on it but still queued behind a long frame must not reach the game under it. */
+export function dropEarlierPresses(): void {
+  pressesFrom = performance.now()
 }
 
 function onRightPress(e: PointerEvent) {

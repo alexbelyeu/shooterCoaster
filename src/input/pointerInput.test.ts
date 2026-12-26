@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eventBus } from '@/core/EventBus'
-import { getPointerState, subscribePointer } from './pointerInput'
+import { dropEarlierPresses, getPointerState, subscribePointer } from './pointerInput'
 import { SHOWSTOPPER_PULL_EVENT } from './showstopperTrigger'
 
 const LEFT = 1
@@ -44,6 +44,17 @@ describe('mouse buttons', () => {
     send('pointermove', -1, 0, { clientX: 33, clientY: 44 })
     expect(events).toEqual(['move'])
     expect(getPointerState()).toMatchObject({ x: 33, y: 44, down: false })
+  })
+
+  it('a press made before its screen went never reaches the game, a later one does', () => {
+    dropEarlierPresses()
+    const now = performance.now()
+    send('pointerdown', 0, LEFT, { timeStamp: now - 500 })
+    send('pointerup', 0, 0, { timeStamp: now - 400 })
+    expect(events).toEqual([])
+    send('pointerdown', 0, LEFT, { timeStamp: now + 1 })
+    send('pointerup', 0, 0, { timeStamp: now + 2 })
+    expect(events).toEqual(['down', 'up'])
   })
 
   it('the right button pulls the Showstopper at the click, and never the trigger', () => {

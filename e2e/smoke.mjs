@@ -108,6 +108,7 @@ import { buildFingerprint, INCONCLUSIVE_EXIT, redeployVerdict } from './buildFin
 import { BOSS_CHECKS } from './bossChecks.mjs'
 import { runStep } from './runStep.mjs'
 import { loadStallCheck } from './loadStall.mjs'
+import { loadingTargetsCheck } from './loadingTargets.mjs'
 import { gotoPage } from './gotoPage.mjs'
 import { firstVisitSummary } from './firstVisit.mjs'
 import { BASE_PATH, BUDGETS, COMBAT_STEP_MAX, CPU_THROTTLE, DATE_SHIFT_MS, DIST, FRAME_DEADLINE_MS, GATE_LONG_FRAMES, LEVEL_CHUNK_DELAY_MS, MIN_FRAMES, MIN_READABLE, OUT, PERF_GATE, PLAN, PLAN_SIZE, PLAN_VIEWPORT, READABLE_PX, SECONDS, SEED, SHOT_TIMEOUT, SPEED_LEVEL, has } from './smokeConfig.mjs'
@@ -464,6 +465,11 @@ async function run() {
     }, 'loadStall', first)
   }
 
+  // 6a''. The row of targets to shoot on the loading screen (loading-targets-*.png)
+  if (has('loadingTargets') && first) {
+    await step(() => loadingTargetsCheck({ browser, base, levelId: first, seed: SEED, out: OUT, shotTimeout: SHOT_TIMEOUT, collectErrors }), 'loadingTargets', first)
+  }
+
   // 6b. Spawn choreography: the crow wave's tell, then its V flying in (level2-wave.png)
   if (has('wave') && wanted.includes(WAVE_CHECK.level)) await pageStep('wave', WAVE_CHECK.level, waveCheck)
 
@@ -620,6 +626,8 @@ async function run() {
         ? ` ${r.level}: the level chunk's first request aborted, ${r.requests} request(s) over ${r.loads} page load(s); runs started 0-2 tasks into the title's fade`
       : r.id === 'loadStall'
         ? ` ${r.level}: a hung world chunk, hung audio, WebGL lost loading and playing, no WebGL`
+      : r.id === 'loadingTargets'
+        ? ` ${r.level}: a click, a tap and a late press each tip a target, reduced motion holds the row, a held press stays out of the ride`
       : r.speed
         ? ` ${r.speed.level} at track ${r.speed.fraction.toFixed(3)}: speed ${r.speed.speed.toFixed(2)} streaks ${r.speed.streaks.toFixed(2)} ${weightSummary(r.speed)}`
       : r.ending

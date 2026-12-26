@@ -431,7 +431,7 @@ desktop step runs, plus `mobileFirstVisit`, `mobile` and `mobileMenus` with `--m
 **Two depths (#372).** The PR smoke is rendering and integration: CI runs the shards in `SHARDS`, one `smoke (<name>)`
 job each (`ci.yml` matrix): `ui` (title, landing, ending), `menus` (levelSelect, settings), `level1` (firstVisit, ride, shot, results), `level1-steps`
 (quality, speed, chunkRetry), `level2`…`level5` (ride; `level2` also mobileFirstVisit, `level3` programs) and `mobile`. The **deep** checks, everything else (`nightlyOnly()` in
-`shards.mjs`: fair, daily, dare, passGun, together, frenzy, seed, pause, countdown, loadStall, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
+`shards.mjs`: fair, daily, dare, passGun, together, frenzy, seed, pause, countdown, loadStall, loadingTargets, tour, falls (#2196), wave, weather, bloom, boss, pickup, split, dark, audio, night, share, pacing, `mobileMenus`, and shot / results
 on levels 2–5), run in the full smoke, which the nightly production run makes (`prod-smoke.yml`, below): they are either
 game logic a unit test covers next to its pure module (the table below), or a browser check too slow for every PR. A red
 nightly opens the `agent:prod-broken` P1 issue the Maintainer takes first. To reproduce one, run its step:
@@ -455,6 +455,7 @@ ridden on the PR, that the nightly job runs the full smoke, and that the shards,
 | `pause` | `waveSchedule.test.ts` (#152, #198), `useGameStore.test.ts` "pause and resume", "combo" (ignores the wall clock), `pauseMenu.test.ts` | tab hide / blur, the pause card |
 | `countdown` | `startPhase.test.ts`, `loadProgress.test.ts`, `introCamera.test.ts`, `useGameStore.test.ts` "startRun", `programReadiness.test.ts`, `startupMarks.test.ts` | the loading screen, the intro's length and skip, Ready / Set / GO, no new shader on the first shot |
 | `loadStall` | `loadWatchdog.test.ts` (slow but moving, each stage's limit, a background tab), `loadProgress.test.ts` (what counts as moving) | the stalled and lost-graphics boards, Try again and Reload reaching the ride |
+| `loadingTargets` | `shootingRow.test.ts` (the target under a press), `pointerInput.test.ts` (a press from a screen that has gone) | the row tips to a mouse, a finger and a late press, holds still under reduced motion, fits three screens, and a press held into the ride skips and fires nothing |
 | `wave` | `waveSchedule.test.ts` (tell 1 s early, on time, no replay after a pause), `spawnPlacement.test.ts` (the V) | the V of crows on screen |
 | `weather` | `weatherPulse.test.ts` (the fog back to the biome's own, the levels' pulses) | the pulse on screen, the enemies in it |
 | `bloom` | `bloom.test.ts` (the growth over ride distance, the nave clear of the ride, the jump and the Guardian's clearing) | the nave grown over the helix, nothing grown before the east door |
