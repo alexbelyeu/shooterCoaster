@@ -1,3 +1,5 @@
+import { smoothstep } from '@/utils/ease'
+
 /**
  * Level 10's skeleton miner (#1339, `SkeletonMiner.tsx`): how its ore cart races the car along the side rail beside the
  * drift, and how it raises and swings its pick. Pure, in arc distances along the ride (the rail's `from` and `to`,
@@ -88,10 +90,7 @@ export const PICK = {
   cycle: 3,
 } as const
 
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
+const smooth = (a: number, b: number, x: number) => smoothstep((x - a) / (b - a))
 
 /** The pick's angle at rail share `u`, shaking by `shake` (0..1, a clock's sine) while held up. */
 export function pickSwing(u: number, shake: number): number {

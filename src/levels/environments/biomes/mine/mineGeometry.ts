@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { clamp01 } from '@/utils/ease'
 import { HALL_COLORS, HEADFRAME } from './config'
 import type { Beam, Crystal } from './mineLayout'
 
@@ -43,7 +44,7 @@ export function timberLight(b: Beam, lanterns: readonly (readonly number[])[]): 
   const len2 = dx * dx + dy * dy + dz * dz || 1
   let light = 0
   for (const l of lanterns) {
-    const k = Math.min(1, Math.max(0, ((l[0] - b.a[0]) * dx + (l[1] - b.a[1]) * dy + (l[2] - b.a[2]) * dz) / len2))
+    const k = clamp01(((l[0] - b.a[0]) * dx + (l[1] - b.a[1]) * dy + (l[2] - b.a[2]) * dz) / len2)
     const d = Math.hypot(b.a[0] + dx * k - l[0], b.a[1] + dy * k - l[1], b.a[2] + dz * k - l[2])
     const f = Math.max(0, 1 - d / TIMBER_LIGHT.reach)
     light += TIMBER_LIGHT.strength * f * f

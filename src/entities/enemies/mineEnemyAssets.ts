@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted, paintedAt, pose, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { DARKNESS } from '@/track/darkSection.hot'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
@@ -38,9 +38,7 @@ function membrane(): THREE.BufferGeometry {
     const b = WING_RIM[(i + 1) % WING_RIM.length]
     pos.push(...WING_CENTRE, 0, ...b, 0, ...a, 0)
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  return g
+  return geometryOf({ position: pos })
 }
 
 /** A thin bone from `a` to `b` in the wing's plane, mirrored by `side`: the arm's leading edge, dark against the lit membrane. */
@@ -237,19 +235,10 @@ const MINER_FLEET_SIZE = 12
 export const MINER_NECK: [number, number, number] = [0, 27.5, 0]
 export const MINER_SHOULDER: [number, number, number] = [5.6, 25.6, 0]
 
-const _up = new THREE.Vector3(0, 1, 0)
-const _dir = new THREE.Vector3()
-const _q = new THREE.Quaternion()
-
 /** A bone (or a haft) from `a` to `b`, `r` thick, knobbed at the far end. */
 function limb(a: [number, number, number], b: [number, number, number], r: number, color: string): THREE.BufferGeometry[] {
-  _dir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
-  const length = _dir.length()
-  _q.setFromUnitVectors(_up, _dir.normalize())
-  const mid = new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
-  const m = new THREE.Matrix4().compose(mid, _q, new THREE.Vector3(1, 1, 1))
   return [
-    paintedAt(new THREE.CylinderGeometry(r, r, length, 6), color, m),
+    strand(new THREE.Vector3(...a), new THREE.Vector3(...b), r, color, 6, 1, false),
     painted(new THREE.SphereGeometry(r * 1.5, 6, 4), color, b),
   ]
 }

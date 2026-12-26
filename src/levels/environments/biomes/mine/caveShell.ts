@@ -1,8 +1,10 @@
 import * as THREE from 'three'
+import { clamp01 } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
+import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { FLOOR_Y, GEODE, GEODE_CENTRE, HALL, HALL_BOUNDS, HALL_COLORS, geodeRim } from './config'
 
 // The Haunted Mine's rock shell (#1184): a lumpy superellipsoid seen from inside, its light baked once into its vertex
@@ -63,21 +65,26 @@ function insideShell(x: number, y: number, z: number): boolean {
   return len === 0 || shellRadius(dx / len, dy / len, dz / len) - len >= SHELL_INSET
 }
 
+/** The farthest point of 0..`hi` that is still `inside`, by halving. */
+function farthest(hi: number, steps: number, inside: (at: number) => boolean): number {
+  let lo = 0
+  for (let i = 0; i < steps; i++) {
+    const at = (lo + hi) / 2
+    if (inside(at)) lo = at
+    else hi = at
+  }
+  return lo
+}
+
 /** `p` moved in place toward the shell's vertical axis until it is inside; first under the roof there if it is above it. */
 function pullIntoShell(p: Vec3): void {
   if (insideShell(p.x, p.y, p.z)) return
   if (!insideShell(SHELL.x, p.y, SHELL.z)) p.y = roofHeight(SHELL.x, SHELL.z) - SHELL_INSET * 1.5
   const ox = p.x - SHELL.x
   const oz = p.z - SHELL.z
-  let lo = 0
-  let hi = 1
-  for (let i = 0; i < 24; i++) {
-    const t = (lo + hi) / 2
-    if (insideShell(SHELL.x + ox * t, p.y, SHELL.z + oz * t)) lo = t
-    else hi = t
-  }
-  p.x = SHELL.x + ox * lo
-  p.z = SHELL.z + oz * lo
+  const share = farthest(1, 24, (t) => insideShell(SHELL.x + ox * t, p.y, SHELL.z + oz * t))
+  p.x = SHELL.x + ox * share
+  p.z = SHELL.z + oz * share
 }
 
 /** The mine's placement bounds: the hall's box, then the rock shell that actually draws. */
@@ -88,15 +95,10 @@ export function roofHeight(x: number, z: number): number {
   const hx = x - SHELL.x
   const hz = z - SHELL.z
   const flat = Math.hypot(hx, hz)
-  let lo = 0
-  let hi = 4 * SHELL.b
-  for (let i = 0; i < 40; i++) {
-    const h = (lo + hi) / 2
+  return SHELL.y + farthest(4 * SHELL.b, 40, (h) => {
     const len = Math.hypot(flat, h)
-    if (len < shellRadius(hx / len, h / len, hz / len)) lo = h
-    else hi = h
-  }
-  return SHELL.y + lo
+    return len < shellRadius(hx / len, h / len, hz / len)
+  })
 }
 
 /** A light baked into the rock: its place, colour and reach (the rock past `reach` gets none of it). */
@@ -256,7 +258,7 @@ export function buildGeode(lights: readonly BakedLight[], facing: number, segmen
         out.push(gx + v.x * r * bump, gy + v.y * h * bump, gz + v.z * r * bump)
       }
       if (inside) {
-        glow.copy(GEODE_GLOW.rim).lerp(GEODE_GLOW.deep, Math.min(1, Math.max(0, 0.6 - dy)))
+        glow.copy(GEODE_GLOW.rim).lerp(GEODE_GLOW.deep, clamp01(0.6 - dy))
       } else {
         _n.set(dx, dy, dz).normalize()
         bakeRock(gx + dx * r, gy + dy * h, gz + dz * r, outside)
@@ -266,8 +268,5 @@ export function buildGeode(lights: readonly BakedLight[], facing: number, segmen
     }
   }
   sphere.dispose()
-  const geode = new THREE.BufferGeometry()
-  geode.setAttribute('position', new THREE.Float32BufferAttribute(out, 3))
-  geode.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  return geode
+  return geometryOf({ position: out, color: colors })
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { batWing } from '@/entities/enemies/mineEnemyAssets'
+import { clamp01 } from '@/utils/ease'
 import type { Champion } from '../../shared/champion'
 import { nightBurst } from '../../shared/nightSight'
 import { mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
@@ -56,7 +57,7 @@ export const champion: Champion = {
   ],
   pose(body, { age, phase, left, jolt, end, fall, away }) {
     const t = beat(age)
-    const wrapped = end >= 0 ? 0 : age < 0 ? 1 : THREE.MathUtils.clamp(Math.max(1 - t / 0.15, (t - SPREAD) / 0.15), 0, 1)
+    const wrapped = end >= 0 ? 0 : age < 0 ? 1 : clamp01(Math.max(1 - t / 0.15, (t - SPREAD) / 0.15))
     for (let i = 0; i < 2; i++) {
       const wing = body.children[1 + i]
       const side = 2 * i - 1
