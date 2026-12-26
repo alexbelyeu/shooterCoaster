@@ -47,7 +47,7 @@ const STRAGGLERS = [
   ring(37, 4, over(600, -160, 20, 1.3)),
 ]
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
-const START_LINE = { type: 'hoverDrone', count: 4, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
+const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
 /** Up the sky the climb points at (#2461), between two rings of escorts: over the car's nose, since the climb steepens by the time they are in (#2474). */
 const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 200, side: 0, up: 170, onLook: true }, formationSpread: 1.2 } as const
 /**
@@ -62,10 +62,10 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 156 drones (15 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 17 the stragglers, 9 the start line and the climb) and 24 bots, 2820, + 52 drones shot blind (the V's, the lift rings' and
+  // 155 drones (15 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 17 the stragglers, 8 the start line and the climb) and 24 bots, 2820, + 52 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3990, + tricks = 4550
-  maxScore: 156 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits,
+  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3975, + tricks = 4535
+  maxScore: 155 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits,
   message: 'You cleared Neon Metropolis!',
   nextLevel: 'level8',
   // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
