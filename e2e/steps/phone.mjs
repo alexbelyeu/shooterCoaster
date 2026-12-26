@@ -268,10 +268,10 @@ export async function runMobile(browser, base) {
   const portraitAspect = await aspectProblems(page, 'portrait 390x844')
   problems.push(...portraitAspect.problems)
 
-  // 10 taps, each offset 15-30 px from the nearest on-screen enemy (touch aim assist).
+  // Taps, each offset 15-30 px from the nearest enemy the rider can shoot (touch aim assist).
   const portraitTaps = await offsetTapKills(page, 'portrait')
   problems.push(...portraitTaps.problems)
-  const { tapsOnEnemies, tapShots, tapKills } = portraitTaps.result
+  const { taps = 0, tapShots = 0, tapKills = 0 } = portraitTaps.result ?? {}
   const crosshairScale = await page.evaluate(() => {
     const el = document.querySelector('.crosshair-svg')
     return el ? new DOMMatrixReadOnly(getComputedStyle(el).transform).a : 0
@@ -341,12 +341,6 @@ export async function runMobile(browser, base) {
   problems.push(...landscapeAspect.problems)
   const landscape = await hudLayoutProblems(page, 'landscape 844x390')
   problems.push(...landscape.problems)
-  // Offset taps must also land in landscape; wait for a target first.
-  const lsEnemyDeadline = Date.now() + 20000
-  while (Date.now() < lsEnemyDeadline && (await getStats(page)).onScreenEnemies === 0) {
-    await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
-    await waitFrames(page, 1, { maxMs: 4000, pollMs: 100 })
-  }
   const landscapeTaps = (await phase()) === 'playing'
     ? await offsetTapKills(page, 'landscape')
     : { result: null, problems: [`landscape: level left 'playing' (${await phase()}) before the taps`] }
@@ -446,7 +440,7 @@ export async function runMobile(browser, base) {
     problems,
     seconds: (Date.now() - started) / 1000,
     mobile: {
-      taps: 10, tapsOnEnemies, tapShots, tapKills, fallbackKills, crosshairScale,
+      taps, tapShots, tapKills, fallbackKills, crosshairScale,
       portraitTaps: portraitTaps.result, landscapeTaps: landscapeTaps.result,
       audio: { portrait: audioPortrait, landscape: audioLandscape, music: music.result, switches: switches.switches },
       audioBurst: { portrait: burstPortrait.burst, landscape: burstLandscape.burst },

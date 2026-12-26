@@ -1,0 +1,1 @@
+- `e2e/`, `scripts/`: `e2e/steps/target.mjs` finds an enemy to aim at with time frozen (`frozenEnemyTarget`) and flies bullets to it by the frame (`flyOut`), for the gamepad check (`play.mjs`) and the phone's offset taps (`hud.mjs`).
