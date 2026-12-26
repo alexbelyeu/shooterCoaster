@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { LAST_CHANCE_S, LONG_SHOT_DEPTH, SAME_TRICK_GAP_S, TRICKS, TRICK_GAP_S, WORLD_TRICK_GAP_S, trickFor, type TrickKill, type WorldTrick } from './trickShots'
+import { LAST_CHANCE_S, LONG_SHOT_DEPTH, SAME_TRICK_GAP_S, TRICKS, TRICK_GAP_S, WORLD_TRICK_GAP_S, resetTricks, trickFor, type TrickKill, type WorldTrick } from './trickShots'
 
 /** A near target on no way out of the view: no trick. */
-const PLAIN: TrickKill = { type: 'shark', at: { x: 0, y: 0, z: 0 }, colour: 0, trait: 0, backing: 0, depth: 300, leavesIn: Infinity }
+const PLAIN: TrickKill = { type: 'shark', at: { x: 0, y: 0, z: 0 }, colour: 0, trait: 0, freezes: false, depth: 300, leavesIn: Infinity }
 const FAR: TrickKill = { ...PLAIN, depth: LONG_SHOT_DEPTH }
 const LEAVING: TrickKill = { ...PLAIN, leavesIn: LAST_CHANCE_S }
 
@@ -41,13 +41,13 @@ describe('trickFor', () => {
     expect(trickFor(LEAVING, null, now)).toBeNull()
   })
 
-  it('leaves a gap between two calls of over a second, and starts over with the clock on a new run', () => {
+  it('leaves a gap between two calls of over a second, and starts over on a new run', () => {
     expect(TRICK_GAP_S).toBeGreaterThan(1)
     expect(call(FAR)).toBe('Long Shot!')
     expect(trickFor(FAR, ++pull, now + SAME_TRICK_GAP_S - 0.01)).toBeNull()
     expect(trickFor(FAR, ++pull, now + SAME_TRICK_GAP_S)).toBe('Long Shot!')
-    now = 0
-    expect(trickFor(FAR, ++pull, now)).toBe('Long Shot!')
+    resetTricks()
+    expect(trickFor(FAR, ++pull, now + SAME_TRICK_GAP_S)).toBe('Long Shot!')
   })
 
   it('calls another trick sooner than the same one again', () => {
@@ -67,7 +67,7 @@ describe("a world's own trick", () => {
   const OWN: TrickKill = { ...PLAIN, trait: 1 }
   /** Calls for kills at these seconds of a new run. */
   const run = (kills: readonly (readonly [number, TrickKill])[]) => {
-    trickFor(PLAIN, ++pull, 0, world)
+    resetTricks()
     return kills.map(([at, kill]) => trickFor(kill, ++pull, at, world))
   }
 
@@ -82,6 +82,19 @@ describe("a world's own trick", () => {
 
   it('owes none when it took one that was due', () => {
     expect(run([[1, { ...FAR, trait: 1 }], [6, FAR]])).toEqual(['Mid-Leap!', 'Long Shot!'])
+  })
+
+  it('owes a new run nothing, however late its first kill', () => {
+    expect(run([[1, OWN]])).toEqual(['Mid-Leap!'])
+    resetTricks()
+    expect(trickFor(FAR, ++pull, 6, world)).toBe('Long Shot!')
+  })
+
+  it("resets the world's own memory with the run", () => {
+    let resets = 0
+    trickFor(PLAIN, ++pull, 0, { ...world, reset: () => resets++ })
+    resetTricks()
+    expect(resets).toBe(1)
   })
 
   it('keeps the gap from any call, and a longer one from itself', () => {

@@ -79,9 +79,14 @@ export function watch(squad: Squad, t: number, onCar: boolean): boolean {
   return true
 }
 
+/** Whether the spotter's lamp has yet to find the car: the city's trick (`biomes/city/trick.ts`). */
+export function lampSeeking(squad: Squad): boolean {
+  return squad.state === 'hunting'
+}
+
 /** The spotter is shot at `t`: a squad still hunting goes blind (true); one that has called the car flees all the same. */
 export function spotterDown(squad: Squad, t: number): boolean {
-  if (squad.state !== 'hunting') return false
+  if (!lampSeeking(squad)) return false
   squad.state = 'blind'
   squad.changedAt = t
   return true

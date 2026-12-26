@@ -24,7 +24,7 @@ export interface SceneryPiece {
   /** How near a bullet passes to hit it. */
   r: number
   move: Move
-  /** The point its moving part turns about, from `at`: its middle by default. */
+  /** The point its moving part turns about, from `at`: its middle by default; for a `drop` its +x end, or it swings up. */
   pivot?: readonly [x: number, y: number]
   /** One of the kill sounds, or its own. */
   sound: KillSound | ((s: SfxEngine, at: Placement | null) => void)

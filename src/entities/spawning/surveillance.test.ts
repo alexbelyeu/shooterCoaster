@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DRONE_FLEE } from '@/entities/enemies/slipAway.hot'
 import { createRng } from '@/utils/rng'
-import { SPOTTER, blindAge, bossFell, createSquad, noteSeen, spotterDown, squadFlee, squadSweep, watch, type Squad } from './surveillance'
+import { SPOTTER, blindAge, bossFell, createSquad, lampSeeking, noteSeen, spotterDown, squadFlee, squadSweep, watch, type Squad } from './surveillance'
 import { BEAM, BLIND_DRIFT, aimBeam, beamOnCar, blindDrift, sweepYaw } from './surveillance.hot'
 
 const v = () => ({ x: 0, y: 0, z: 0 })
@@ -20,6 +20,10 @@ describe('surveillance (#1404, Spotted!)', () => {
     const s = createSquad(createRng(3))
     expect(s.state).toBe('hunting')
     expect(s.amp).toBeGreaterThan(BEAM.halfAngle * 3)
+  })
+
+  it("the lamp seeks the car only until it has called it, or the squad is blind or gone", () => {
+    expect((['hunting', 'spotted', 'blind', 'fled'] as const).map((state) => lampSeeking(squad({ state })))).toEqual([true, false, false, false])
   })
 
   it('sweeps either side of the car, `amp` each way once a period, and locks on once it has called', () => {
