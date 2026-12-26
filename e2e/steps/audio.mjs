@@ -87,7 +87,7 @@ export const AUDIO_CHECK = { level: STEP_LEVELS.audio[0], next: 'level2', maxNod
 /**
  * The score engine (#214, the only engine since #416): a real click unlocks audio and starts the title score; level1 must crossfade from it, keep its
  * long-lived node count flat (≤ maxNodes) while it plays, duck with game time frozen, follow the combo tier with its
- * intensity layers (#321: up to 2 at 3×, 3 at 5×, held through a pause, back down to 0 a layer at a time), hold its
+ * intensity layers (#321: up to 2 at 3×, 3 at 5×, 7 at 100 links (#2724), held through a pause, back down to 0 a layer at a time), hold its
  * song position while paused and pick it up again, sound its Resume Ready / GO through the pause (#246), then crossfade to
  * the results score, and from there to the title's on level select without opening a level score (#236); then a Night Ride's own
  * take, through pause, restart, day and next (#2471); nothing
@@ -183,7 +183,7 @@ export async function audioCheck(page) {
   if (beforeLayers.scrim.current !== AUDIO_CHECK.level) problems.push(`the ${AUDIO_CHECK.level} score is not playing for the layer checks (current "${beforeLayers.scrim.current}")`)
   layers.layered = !!levelTrack(beforeLayers)?.layered
   if (!layers.layered) problems.push(`the ${AUDIO_CHECK.level} score has no intensity layers`)
-  for (const [count, want] of [[8, 2], [15, 3]]) {
+  for (const [count, want] of [[8, 2], [15, 3], [100, 7]]) {
     await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), count)
     layers.rise.push(intensity(await until((x) => intensity(x) === want, 10000)))
     if (layers.rise.at(-1) !== want) problems.push(`a ${count}-kill combo left the score at intensity ${layers.rise.at(-1)} (want ${want})`)
@@ -217,7 +217,7 @@ export async function audioCheck(page) {
   else if (resumedAt > heldAt + 2 || resumedAt < heldAt - 0.5)
     problems.push(`the score did not resume where it stopped (${heldAt.toFixed(2)} -> ${resumedAt.toFixed(2)} s)`)
   layers.resumed = resumed?.intensity ?? null
-  if (layers.paused !== 3 || layers.resumed !== 3) problems.push(`the layers moved across the pause (3 -> ${layers.paused} paused -> ${layers.resumed} resumed)`)
+  if (layers.paused !== 7 || layers.resumed !== 7) problems.push(`the layers moved across the pause (7 -> ${layers.paused} paused -> ${layers.resumed} resumed)`)
 
   // Read every frame, in the page: a poll from here can miss a step.
   layers.fall = await page.evaluate((level) => new Promise((resolve) => {

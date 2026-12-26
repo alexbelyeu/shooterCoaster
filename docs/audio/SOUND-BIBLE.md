@@ -204,6 +204,10 @@ genre.
 - **FRENZY (5× combo)** — the world's own lift (the score's `frenzy` layer, `SCORE-FORMAT.md`
   "Intensity layers"), in its own genre: a dub siren, a mariachi pair, the heartbeat racing. Not
   double-time hats everywhere.
+- **A long chain (#2724)**: past FRENZY a world keeps growing at 25, 50 and 100 links, each world in a way of its own.
+  Level 1: the parade falls in behind the train (claps, brass, a drum line). Level 3: the beach gathers round the sound
+  system (echoed rimshots, singers, a steel pan). Level 7: the sampled record becomes the band in the room (a ride, a
+  clarinet, film strings). The boss section has no chain parts. The other worlds wait on Alex's answer.
 - **Results** — a 3–6 s jingle: rising for 2–3★ (`results-win`), flatter for 0–1★ (`results-lose`,
   #792), then a calm loop. Shared by every world for now.
 

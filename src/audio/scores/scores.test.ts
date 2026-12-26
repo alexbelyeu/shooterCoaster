@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
-import { compile, type CompiledSong, type Timeline } from '@/audio/scrim/score'
+import { FRENZY_INTENSITY, layerIntensity } from '@/audio/scrim/layers'
+import { compile, type CompiledSong, type Timeline, type Voice } from '@/audio/scrim/score'
 import { lintLayers, lintRanges } from '@/audio/scrim/lint'
 import { SCORE_KEYS } from '@/audio/sfxDesign'
 import { SCORES, THEME_OPTIONS, loadThemes, themesFromQuery } from './index'
@@ -87,12 +88,15 @@ loop A`)
     })
   }
 
-  /** Every layer the score tags plays in `timeline`, and base in every bar of it. */
+  const chainLayers = (song: CompiledSong, timeline: Timeline) =>
+    new Set(timeline.events.map((e) => song.voices[e.v].layer).filter((l) => layerIntensity(l) > FRENZY_INTENSITY))
+
+  /** Every layer up to FRENZY the score tags plays in `timeline`, and base in every bar of it. */
   function expectLayeredThrough(song: CompiledSong, timeline: Timeline) {
     const bars = timeline.sections.reduce((n, s) => n + s.bars, 0)
     const barS = timeline.dur / bars
-    const playing = new Set(timeline.events.map((e) => song.voices[e.v].layer ?? 'base'))
-    expect([...playing].sort()).toEqual([...new Set(song.voices.map((v) => v.layer ?? 'base'))].sort())
+    const upToFrenzy = (voices: Voice[]) => [...new Set(voices.map((v) => layerIntensity(v.layer)))].filter((i) => i <= FRENZY_INTENSITY).sort()
+    expect(upToFrenzy(timeline.events.map((e) => song.voices[e.v]))).toEqual(upToFrenzy(song.voices))
     const baseBars = new Set(timeline.events.filter((e) => !song.voices[e.v].layer).map((e) => Math.floor(e.t / barS)))
     expect(baseBars.size).toBe(bars)
   }
@@ -102,6 +106,16 @@ loop A`)
     if (!song.voices.some((v) => v.layer)) continue
     it(`${id}'s loop has every layer it tags, and base plays all through it (a run opens on base alone)`, () => {
       expectLayeredThrough(song, song.loop)
+    })
+    const chain = song.voices.filter((v) => layerIntensity(v.layer) > FRENZY_INTENSITY)
+    if (!chain.length) continue
+    it(`${id}'s chain parts play in every bar of the loop, so a milestone is heard at once, and leave the intro, boss and sting alone (#2724)`, () => {
+      const bars = song.loop.sections.reduce((n, s) => n + s.bars, 0)
+      for (const voice of chain) {
+        const played = song.loop.events.filter((e) => song.voices[e.v] === voice)
+        expect([voice.name, new Set(played.map((e) => Math.floor(e.t / (song.loop.dur / bars) + 1e-6))).size]).toEqual([voice.name, bars])
+      }
+      for (const timeline of [song.intro, song.boss, song.sting]) expect(chainLayers(song, timeline).size).toBe(0)
     })
   }
 

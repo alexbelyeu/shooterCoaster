@@ -28,6 +28,7 @@ export const NIGHT_RULES: Readonly<Record<string, NightRule>> = {
       timp: 'timpani vol=0.34',
       xylo: 'vibes vol=0.34 oct=-1',
       saw: 'supersaw vol=0.28 bright=0.6',
+      line: 'brush',
     },
     bars: {
       kick: { 'x...x...': 'x.......', 'x...x.x.': 'x.....x.', 'x...x.xx': 'x.....x.', 'x.x.x.x.': 'x.....x.', 'x.x.xxXX': 'x...x...' },
