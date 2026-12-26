@@ -192,7 +192,7 @@ function place(set: ParticleSet, s: number, count: number, slot: Slot, life: num
     else _axis.set(set.axis[i * 3], set.axis[i * 3 + 1], set.axis[i * 3 + 2])
     _q.setFromAxisAngle(_axis, set.phase[i] + set.spin[i] * age)
     if (flat) _q.premultiply(_face)
-    let k = set.size[i] * (dust ? dustSize : sizeAt)(life, l.hold)
+    let k = set.size[i] * (dust ? dustSize : sizeAt)(l.life ? Math.min(1, age / l.life) : life, l.hold)
     // A figure is meant to fill the view; lit chunks and soft dust don't glare.
     if (particleSet(l) === 'glow' && !l.form) {
       const depth = (_pos.x - _eye.x) * _look.x + (_pos.y - _eye.y) * _look.y + (_pos.z - _eye.z) * _look.z
