@@ -2861,7 +2861,7 @@ canvas {
 }
 
 /* The kill-cam's caption where its clip can be sent (#2692): a plate as wide as the picture. */
-.results-clip {
+.results-print .fair-plate.results-clip {
   width: 100%;
   margin-bottom: 5px;
   padding-inline: 0;
@@ -2929,6 +2929,11 @@ canvas {
 
   .results-print figcaption {
     font-size: 0.9rem;
+  }
+
+  .results-print .fair-plate.results-clip {
+    font-size: 0.85rem;
+    letter-spacing: 0;
   }
 }
 

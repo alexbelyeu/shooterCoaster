@@ -5,6 +5,7 @@ import { clipFile, clipType, recordClip } from '@/ui/bossClip'
 import type { ScoreCardRun } from '@/ui/scoreCard'
 import { downloadBlob } from '@/ui/scoreCardImage'
 import { canShareFile, exclusive, nativeShare, sharePayload, type ShareMethod } from '@/ui/share'
+import { FLASH_MS } from '@/ui/ShareMenu'
 import { touchFirst } from '@/ui/touchFirst'
 
 interface Props {
@@ -62,9 +63,11 @@ export default function ResultsKillCam({ clip, still, card, onShared }: Props) {
 function ClipPlate({ clip, card, type, onShared }: Pick<Props, 'clip' | 'onShared'> & { card: ScoreCardRun; type: string }) {
   const [state, setState] = useState<'making' | 'failed' | null>(null)
   const [sheet] = useState(() => touchFirst() && canShareFile(navigator, clipFile([], type, card)))
-  const file = useRef<File | null>(null)
+  /** The clip carries the card it was made from: a World rank arriving rebuilds the card, and the clip with it. */
+  const made = useRef<{ card: ScoreCardRun; file: File } | null>(null)
   const making = useRef<AbortController | null>(null)
   const busy = useRef(false)
+  const ready = made.current?.card === card
 
   useEffect(() => {
     const stop = () => making.current?.abort()
@@ -74,32 +77,40 @@ function ClipPlate({ clip, card, type, onShared }: Pick<Props, 'clip' | 'onShare
       document.removeEventListener('visibilitychange', onHide)
       stop()
     }
-  }, [])
+  }, [card])
+
+  useEffect(() => {
+    if (state !== 'failed') return
+    const timer = setTimeout(() => setState(null), FLASH_MS)
+    return () => clearTimeout(timer)
+  }, [state])
 
   async function send() {
-    if (!file.current) {
+    let file = made.current?.card === card ? made.current.file : null
+    if (!file) {
       setState('making')
       making.current = new AbortController()
-      const { signal } = making.current
       try {
-        file.current = await recordClip(clip, card, type, signal)
+        file = await recordClip(clip, card, type, making.current.signal)
       } catch {
         return setState('failed')
       }
       setState(null)
-      if (!file.current || sheet) return
+      if (!file) return
+      made.current = { card, file }
+      if (sheet) return
     } else if (sheet) {
-      const outcome = await nativeShare(navigator, { ...sharePayload(card, 'clip_native'), files: [file.current] })
+      const outcome = await nativeShare(navigator, { ...sharePayload(card, 'clip_native'), files: [file] })
       if (outcome === 'shared') onShared('clip_native')
       if (outcome !== 'failed') return
     }
-    downloadBlob(file.current, file.current.name)
+    downloadBlob(file, file.name)
     onShared('clip_download')
   }
 
   return (
     <button className="fair-plate results-clip" aria-live="polite" aria-busy={state === 'making'} onClick={() => void exclusive(busy, send)}>
-      {state === 'making' ? 'Making it…' : state ? "Couldn't film it" : !sheet ? 'Save clip' : file.current ? 'Send it now' : 'Send clip'}
+      {state === 'making' ? 'Making it…' : state ? "Couldn't film it" : !sheet ? 'Save clip' : ready ? 'Send it now' : 'Send clip'}
     </button>
   )
 }

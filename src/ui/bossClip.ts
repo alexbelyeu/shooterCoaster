@@ -32,7 +32,7 @@ export function clipFile(parts: Blob[], type: string, { levelId, score }: Pick<S
 }
 
 /** Records in real time. Null when `signal` stopped it or the next run freed its frames; rejects when the recorder fails. */
-export async function recordClip({ frames, stamps }: KillCam, run: ScoreCardRun, type: string, signal: AbortSignal): Promise<File | null> {
+export async function recordClip({ frames, stamps, width: frameWidth, height: frameHeight }: KillCam, run: ScoreCardRun, type: string, signal: AbortSignal): Promise<File | null> {
   const canvas = document.createElement('canvas')
   let stream: MediaStream | undefined
   let raf = 0
@@ -41,12 +41,12 @@ export async function recordClip({ frames, stamps }: KillCam, run: ScoreCardRun,
     ctx.imageSmoothingQuality = 'high'
     const seconds = clipSeconds(stamps)
     const hold = seconds - stamps[stamps.length - 1] / KILLCAM.speed
+    const crop = coverCrop(frameWidth, frameHeight, art)
     /** False once a frame has been freed. Drawn on every tick, the held frame too: a still canvas sends the recorder nothing. */
     const draw = (t: number) => {
       const frame = frames[playbackFrame(stamps, t, KILLCAM.speed, hold)]
       if (!frame.width) return false
-      const { x, y, width, height } = coverCrop(frame.width, frame.height, art)
-      ctx.drawImage(frame, x, y, width, height, art.x, art.y, art.width, art.height)
+      ctx.drawImage(frame, crop.x, crop.y, crop.width, crop.height, art.x, art.y, art.width, art.height)
       return true
     }
     if (signal.aborted || !draw(0)) return null
