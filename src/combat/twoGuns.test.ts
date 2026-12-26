@@ -52,6 +52,7 @@ describe('two guns at once (#2693)', () => {
       id,
       getPosition: () => new THREE.Vector3(0, 0, -50),
       radiusSq: 4,
+      drawnBy: null,
       onHit: () => {
         unregisterCollisionTarget(id)
         startKillPop(pop, null, 100)

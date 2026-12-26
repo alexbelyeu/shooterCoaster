@@ -49,7 +49,7 @@ describe("the worlds' own tricks (#2734)", () => {
       const near = { at: { x: 40, y: 0, z: 0 } }
       expect(earned('arctic', near)).toBe(false)
       const ice = new THREE.Vector3()
-      registerCollisionTarget({ id: 'ice', getPosition: () => ice, radiusSq: 1, onHit: () => {}, kind: 'statue' })
+      registerCollisionTarget({ id: 'ice', getPosition: () => ice, radiusSq: 1, onHit: () => {}, kind: 'statue', drawnBy: null })
       expect(earned('arctic', near)).toBe(true)
       expect(earned('arctic', { ...near, freezes: false }), 'a kill that leaves no ice').toBe(false)
       expect(earned('arctic', { at: { x: 400, y: 0, z: 0 } })).toBe(false)

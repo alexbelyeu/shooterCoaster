@@ -206,6 +206,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
     () => ({
       id: ICE_BLOCK_ID,
       kind: 'prop' as const,
+      drawnBy: () => blockRef.current,
       getPosition: () => run.centre,
       radiusSq: BLOCK_SIZE.hitRadius ** 2,
       onHit: () => {

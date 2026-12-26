@@ -11,7 +11,7 @@ import {
   unregisterCollisionTarget,
 } from './CollisionManager'
 
-const target = (id: string, radiusSq = 1) => ({ id, getPosition: () => new THREE.Vector3(), radiusSq, onHit: () => {} })
+const target = (id: string, radiusSq = 1) => ({ id, getPosition: () => new THREE.Vector3(), radiusSq, drawnBy: null, onHit: () => {} })
 
 describe('collision targets', () => {
   it('keeps the walked list in step with registering, re-registering and unregistering', () => {

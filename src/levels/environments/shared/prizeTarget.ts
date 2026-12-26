@@ -4,10 +4,11 @@ import type { DeathStyle } from '@/effects/deathStyles'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 
 /** A beaten boss's prize flying out (level 1's balloons, #2256; the encore's, #2686): a bonus target, shot once for `score`. */
-export function prizeTarget(id: string, radius: number, score: number, style: DeathStyle) {
+export function prizeTarget(id: string, radius: number, score: number, style: DeathStyle, drawnBy: () => THREE.Object3D | null) {
   const prize = {
     id,
     kind: 'bonus' as const,
+    drawnBy,
     at: new THREE.Vector3(),
     from: new THREE.Vector3(),
     /** The level second it left; -1 once shot. */

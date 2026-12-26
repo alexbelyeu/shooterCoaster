@@ -223,6 +223,7 @@ export default function BossBase({
         const position = positions[i]
         const target = registerCollisionTarget({
           id: key,
+          drawnBy: () => parts.get(w.id) ?? null,
           getPosition: () => parts.get(w.id)?.getWorldPosition(position) ?? position.set(0, -9999, 0),
           radiusSq: (w.radius * hitScale.current) ** 2,
           onHit: () => hit(w.id),

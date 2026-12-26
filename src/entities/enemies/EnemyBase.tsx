@@ -281,7 +281,7 @@ export default function EnemyBase({
       const radiusNow = hitRadius * share.current
       statue.current = createStatue(group.position, radiusNow, ENEMY_PLACEMENT[type].surface === 'air' ? 'drop' : 'sink')
       frozeAtY.current = group.position.y
-      registerCollisionTarget({ id: iceId, getPosition: () => group.position, radiusSq: radiusNow * radiusNow, onHit: shatterStatue, kind: 'statue' })
+      registerCollisionTarget({ id: iceId, getPosition: () => group.position, radiusSq: radiusNow * radiusNow, onHit: shatterStatue, kind: 'statue', drawnBy: () => group })
       setFrozen(true)
       return
     }
@@ -324,14 +324,10 @@ export default function EnemyBase({
   const deadPos = useRef(new THREE.Vector3(0, -9999, 0)).current
   useEffect(() => {
     if (!entered || waiting) return
-    const getPosition = () => meshRef.current?.position ?? deadPos
-    target.current = registerCollisionTarget({
-      id,
-      getPosition,
-      radiusSq: (hitRadius * share.current) ** 2,
-      onHit: bystander ? spare : kill,
-      ...(bystander ? { kind: 'bystander' as const } : bonus ? { kind: 'bonus' as const } : {}),
-    })
+    const hittable = { id, getPosition: () => meshRef.current?.position ?? deadPos, radiusSq: (hitRadius * share.current) ** 2 }
+    target.current = registerCollisionTarget(bystander
+      ? { ...hittable, onHit: spare, kind: 'bystander' }
+      : { ...hittable, onHit: kill, ...(bonus && { kind: 'bonus' as const }), drawnBy: () => meshRef.current })
     return () => unregisterCollisionTarget(id)
   }, [id, hitRadius, kill, spare, bystander, bonus, entered, waiting])
 
