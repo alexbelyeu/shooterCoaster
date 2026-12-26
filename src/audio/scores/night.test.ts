@@ -3,6 +3,9 @@ import { compile, type CompiledSong } from '@/audio/scrim/score'
 import { SCORES, scoreIdFor } from './index'
 import { NIGHT_RULES } from './night'
 import { scoreSlot } from './scoreSlot'
+import { addWorldScores } from './table'
+
+Object.values(import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })).forEach(addWorldScores)
 
 const PARTS = ['intro', 'loop', 'boss', 'sting'] as const
 

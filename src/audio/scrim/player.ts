@@ -135,8 +135,9 @@ function fadeOut(track: Track, untilNextTrack = false) {
 /** Crossfades to score `id` from song time `from` (the top); nothing if it is already the current track or audio is still locked. */
 export function playScore(id: string, from = 0): void {
   if (current?.id === id || !isAudioReady()) return
-  if (current) fadeOut(current)
+  // Before the fade: a level's score whose world isn't in yet throws here, and what plays keeps playing until it is.
   const song = songFor(id)
+  if (current) fadeOut(current)
   const start = now() + SCORE_START_DELAY_S
   const bus = openMusicBus(busName(id), start)
   const synth = createSynth(coreFor(audioContext()), bus.gain, { voicing: 'game' })

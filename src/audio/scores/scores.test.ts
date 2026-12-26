@@ -6,27 +6,25 @@ import { SCORE_KEYS } from '@/audio/sfxDesign'
 import { SCORES, THEME_OPTIONS, loadThemes, themesFromQuery } from './index'
 import { RESULTS_CUTS } from './resultsCut'
 import { daySlot } from './scoreSlot'
+import { addWorldScores } from './table'
 
 /** The game's scores before any theme option is fetched: the options are lazy chunks only `?theme=` loads (#1229). */
 const EAGER_IDS = Object.keys(SCORES)
 /** The level scores a world carries (`World.scores`, #1682), which `loadWorld` adds to `SCORES` in the game. */
 const WORLD_SCORES = import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })
 const WORLD_IDS = Object.values(WORLD_SCORES).flatMap((s) => Object.keys(s))
-Object.assign(SCORES, ...Object.values(WORLD_SCORES))
+Object.values(WORLD_SCORES).forEach(addWorldScores)
 // Every check below covers the theme options too.
 await loadThemes(THEME_OPTIONS)
 
 describe('game scores', () => {
-  it('a world carries only level scores, none the eager scores have too', () => {
-    expect(WORLD_IDS.length).toBeGreaterThan(0)
-    for (const id of WORLD_IDS) {
-      expect(id).toMatch(/^level\d+$/)
-      expect(EAGER_IDS).not.toContain(id)
-    }
+  it("every level's score comes with its own world, and only the title and the results cuts with the player (#2684)", () => {
+    for (const { id, biome } of getAllLevels()) expect(Object.keys(WORLD_SCORES[`../../levels/environments/biomes/${biome}/scores.ts`]), id).toContain(id)
+    expect(WORLD_IDS.sort()).toEqual(getAllLevels().map((l) => l.id).sort())
+    expect(EAGER_IDS.sort()).toEqual([...RESULTS_CUTS, 'title'].sort())
   })
 
-  it('theme options are fetched on demand, never part of the eager scores', () => {
-    expect(EAGER_IDS.filter((id) => daySlot(id).includes('.'))).toEqual([])
+  it('theme options are fetched on demand', () => {
     expect(THEME_OPTIONS.every((id) => SCORES[id] !== undefined)).toBe(true)
   })
 

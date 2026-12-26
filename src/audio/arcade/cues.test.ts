@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { BIOME_TYPES, type BiomeType } from '@/types/level'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { SCORES } from '../scores'
+import { addWorldScores } from '../scores/table'
 import { scoreSlot } from '../scores/scoreSlot'
 import { barSection, compile } from '../scrim/score'
 import { SCORE_KEYS } from '../sfxDesign'
@@ -24,7 +25,7 @@ vi.mock('../scrim/synth', async (original) => {
 })
 
 /** Each world's bake as its first level's sees it (`engine.ts` `bakeSpec`): that score's `SCORE_KEYS` key and its `barSection` bar. */
-Object.assign(SCORES, ...Object.values(import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })))
+Object.values(import.meta.glob<Readonly<Record<string, string>>>('../../levels/environments/biomes/*/scores.ts', { eager: true, import: 'scores' })).forEach(addWorldScores)
 const SPECS = new Map<BiomeType, BakeSpec>()
 /** The same for each world with a night take (#2471): its cues play in that score's slower time. */
 const NIGHT_SPECS = new Map<BiomeType, BakeSpec>()
