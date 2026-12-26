@@ -10,7 +10,6 @@ export function prizeTarget(id: string, radius: number, score: number, style: De
     kind: 'bonus' as const,
     at: new THREE.Vector3(),
     from: new THREE.Vector3(),
-    place: new THREE.Vector3(),
     /** The level second it left; -1 once shot. */
     leftAt: -1,
     getPosition: () => prize.at,

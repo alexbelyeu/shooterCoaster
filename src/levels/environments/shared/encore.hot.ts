@@ -32,6 +32,11 @@ export function prizeGone(i: number, age: number): boolean {
   return i < ENCORE_PRIZE.count - 1 && age > HANGS + DROPS
 }
 
+/** The turn about y that faces a prize's +z back at a rider looking along `look`: how it hangs in reduced motion, which doesn't spin it. */
+export function yawToRider(look: Vector3): number {
+  return Math.atan2(-look.x, -look.z)
+}
+
 const _right = new Vector3()
 
 /**

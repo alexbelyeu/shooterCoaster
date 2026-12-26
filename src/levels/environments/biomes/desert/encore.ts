@@ -12,6 +12,6 @@ export const encore: EncorePrizes = {
   last: () => mergePainted([
     paintedBall('#ffb000', [0, -0.1, 0], [0.5, 0.75, 0.35]),
     paintedBall('#1fb8a8', [0, 0.65, 0], [0.32, 0.25, 0.3]),
-    ...[-1, 1].map((s) => painted(new THREE.CircleGeometry(0.9, 9, 0, 1.6).scale(s, 1, 1), '#ffe070', [s * 0.35, -0.2, 0])),
+    ...[-1, 1].map((s) => painted(new THREE.CircleGeometry(0.9, 9, 0, 1.6), '#ffe070', [s * 0.35, -0.2, 0], undefined, [s, 1, 1])),
   ]),
 }

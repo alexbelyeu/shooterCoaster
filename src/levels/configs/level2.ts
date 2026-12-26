@@ -66,6 +66,5 @@ export const level2: LevelConfig = {
   starThresholds: STAR_SHARES,
   environment: {},
   // The haboob (#1363) rolls in ahead of the sandstorm wave; the dune slip (#1364) buries its `slip` wave's scorpions.
-  encore: true,
-  mechanics: { haboob: true, duneSlip: true },
+  mechanics: { haboob: true, duneSlip: true, encore: true },
 }
