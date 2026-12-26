@@ -25,8 +25,6 @@ export function seaLevel(x: number, z: number, t: number): number {
   return crackDistance(x, z) <= seaReach(t) ? SHELF.waterY : -Infinity
 }
 
-const CAPSIZE_S = 1.6
-
 /** Whether the floes are out: from the moment the sea starts to open. */
 export function shelfBroken(t: number): boolean {
   return t >= SHELF.splitAt
@@ -48,6 +46,9 @@ export function floeOpen(floe: Floe, t: number): number {
   return seaIn(floe.fromCrack, t)
 }
 
+/** With the last fall every floe stands on end, then slides under, in this long. */
+const CAPSIZE_S = 1.6
+
 export interface FloePose {
   x: number
   y: number
@@ -61,7 +62,7 @@ export interface FloePose {
 
 /**
  * A floe at level second `t`, written into `out`: whole, it fits its neighbours just over the snow; once the sea reaches it, it
- * floats up to the surface, moves off the crack and rocks.
+ * floats up to the surface, moves off the crack and rocks; the Yeti's last fall capsizes it (#2727).
  */
 export function floePose(floe: Floe, t: number, out: FloePose): FloePose {
   const open = floeOpen(floe, t)
@@ -137,7 +138,7 @@ export function brashReach(fall: number, t: number): number {
   return BRASH_SPEED * Math.max(0, t - CALVED[fall])
 }
 
-/** How far the aurora has come down onto the water with the last fall: 0 up in the sky, 1 down. */
+/** How far the aurora has come down onto the water after the last fall: 0 up in the sky, 1 down. It waits for the floes to go under, so the dark sea is a picture of its own (#2727). */
 export function auroraDown(t: number): number {
   return smoothstep((t - CALVED[2] - 2.2) / 1.2)
 }

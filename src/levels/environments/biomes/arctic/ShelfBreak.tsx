@@ -86,7 +86,7 @@ const fragmentShader = /* glsl */ `
     vec3 eye = normalize(vWorld - cameraPosition);
     float low = pow(1.0 + eye.y, 3.0);
     vec3 colour = (uSea * (1.0 + 0.7 * ripple) + fogColor * (0.3 * low + 0.32 * crest)) * (1.0 - 0.8 * uGlow);
-    // The falls' brash, pale ice with dark leads: a patch by the first, all over the sea from the second
+    // The falls' brash, pale ice with dark leads: a patch by the first, all over the sea from the second, gone under with the last
     vec2 q = p * 0.07;
     float ice = sin(q.x + 1.7 * sin(q.y * 0.6)) * sin(q.y + 1.7 * sin(q.x * 0.7));
     vec2 run = uBrash - vec2(distance(p, vec2(1850.0, -230.0)), distance(p, vec2(1970.0, 430.0)));

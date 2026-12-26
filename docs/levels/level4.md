@@ -71,7 +71,8 @@ stopped by ice; nothing shootable 5% of 53 s, no gap of 1 s, boss framed 9.1 of 
 **(c) Mid-run twist: the shelf breaks** (#1384, 18–28 s; built: `biomes/arctic/shelfBreak.ts`). The blizzard no longer pulses: it builds up the ridge until the
 valley is white, and at the airtime crest a boom and a crack race across the ice shelf below. The valley floor splits
 into floes with cold deep water between, the storm blows out to a clear aurora, and the helix's foot and the Yeti's valley
-are ridden over broken sea ice, snowmen standing on drifting floes.
+are ridden over broken sea ice, snowmen standing on drifting floes. In the fight (#2512, #2727) the Yeti's landings bring down ice cliffs: brash whitens the sea, then every
+floe stands on end and slides under, the water lies black, and the aurora comes down onto it: three pictures in his last eight seconds.
 
 **(d) The boss: the Yeti Boards** (#1385, 40–58 s; was the Deep Freeze, changed by #1360: holding the car still for a
 phase is level 6's Medusa). The fists phase as today, from the moving car. Then the Yeti's roar flares the aurora, and it
