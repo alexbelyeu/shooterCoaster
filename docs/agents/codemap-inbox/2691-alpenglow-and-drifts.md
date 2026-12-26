@@ -1,0 +1,1 @@
+- `src/levels/environments/`: levels 4 and 8 answer a long chain differently now (#2691, replacing #2629's drift lines and stamped flower): `arctic/snow.ts` `snowHead`, a rose alpenglow by height and sun; `jungle/jungleShaders.ts` `flower`, drifts of flowers in 3D cells on the ground and the green of `withLeafShade` leaves, none on trunks.

@@ -122,9 +122,7 @@ const fireflyFragment = /* glsl */ `
   uniform vec3 uColor;
   varying float vGlow;
   void main() {
-    float a = texture2D(uDot, gl_PointCoord).a * vGlow;
-    if (a < 0.01) discard;
-    gl_FragColor = vec4(uColor, a);
+    gl_FragColor = vec4(uColor, texture2D(uDot, gl_PointCoord).a * vGlow);
   }
 `
 
@@ -189,7 +187,7 @@ export function createBloomMaterial(): { material: THREE.MeshStandardMaterial; g
 // leaf is smaller than a pixel or two (as the lawn's blade grain is, #1738), and fern fronds cut into leaflets
 // (`foliage.ts` `frondLeaf`). For smooth-shaded materials: the tint reads `vNormal`.
 
-/** A long chain opens flowers over the leaves and the ground, one bud in four with each milestone. */
+/** A long chain opens flowers in drifts, on the ground and in the crowns over it, the drifts wider and the flowers bigger with each milestone. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1.2, 2, 3, 4] }
 
 /** Leaf cells a world unit: one about two units across. */
@@ -223,17 +221,24 @@ varying vec2 vFrond;
 #endif
 uniform float uOpen;
 ${valueNoiseGlsl}
-// The flowers over \`ground\`, \`size\` units apart, on whichever plane the surface faces; gone once a few pixels wide
-vec3 flower(vec3 ground, float size) {
-  vec3 n = abs(cross(dFdx(vLeafWorld), dFdy(vLeafWorld)));
-  vec2 p = (n.y > max(n.x, n.z) ? vLeafWorld.xz : n.x > n.z ? vLeafWorld.zy : vLeafWorld.xy) / size;
-  vec2 cell = floor(p);
-  float h = hash(cell);
-  vec2 d = p - cell - 0.3 - 0.4 * vec2(hash(cell + 7.0), h);
-  float r = length(d) / (0.02 + 0.28 * clamp(uOpen - 4.0 * h, 0.0, 1.0));
-  float petal = smoothstep(1.0, 0.85, r / (0.7 + 0.3 * cos(5.0 * atan(d.y, d.x) + 9.0 * h)));
-  vec3 bloom = mix(vec3(1.0, 0.8, 0.3), mix(vec3(1.0, 0.75, 0.95), vec3(0.6, 0.35, 1.0), fract(h * 9.0)), smoothstep(0.2, 0.3, r));
-  return mix(ground, bloom, petal * min(uOpen, 1.0) * smoothstep(0.3, 0.1, length(fwidth(p))));
+// The flowers over \`ground\`, flat on whatever face passes near the middle of their cell, five units wide; gone once a few
+// pixels wide. A cell's drift, size, petals and colour are its own, so none is cut short.
+vec3 flower(vec3 ground) {
+  vec3 p = vLeafWorld / 5.0;
+  vec3 cell = floor(p);
+  vec2 at = cell.xz + 19.0 * cell.y;
+  float h = hash(at);
+  float kind = fract(h * 9.0);
+  vec3 d = p - cell - 0.5 + 0.3 * (vec3(h, kind, hash(at + 7.0)) - 0.5);
+  vec3 n = normalize(cross(dFdx(vLeafWorld), dFdy(vLeafWorld)));
+  float off = dot(d, n);
+  float open = smoothstep(0.3, 0.2, abs(off)) * smoothstep(0.0, 0.2, vnoise(cell.xz * 0.085) - 0.72 + 0.155 * uOpen - 0.2 * h);
+  vec3 across = normalize(cross(n, vec3(0.6, 0.0, 0.8)));
+  float turn = atan(dot(d, across), dot(d, cross(n, across)));
+  float r = length(d - off * n) / (1e-4 + open * (0.2 + 0.14 * kind) * min(uOpen, 0.4 + 0.15 * uOpen));
+  float petal = smoothstep(1.0, 0.85, r / (0.75 + 0.25 * cos((kind > 0.5 ? 5.0 : 8.0) * turn + 9.0 * h)));
+  vec3 bloom = mix(vec3(1.0, 0.8, 0.3), mix(vec3(1.0, 0.7, 0.9), vec3(0.6, 0.3, 1.0), kind), smoothstep(0.2, 0.3, r));
+  return mix(ground, bloom, petal * smoothstep(0.3, 0.1, length(fwidth(p))));
 }
 `
 
@@ -246,9 +251,6 @@ const LEAF_FRAGMENT = /* glsl */ `
   float grain = (vnoise(q.xz) + vnoise(q.xy + 17.0) + vnoise(q.zy + 31.0)) / 3.0;
   float fine = clamp(length(fwidth(q)) * 1.5, 0.0, 1.0);
   diffuseColor.rgb *= mix(0.62 + 0.76 * grain, 1.0, fine);
-#ifndef SC_FROND
-  diffuseColor.rgb = flower(diffuseColor.rgb, 9.0);
-#endif
 }
 #ifdef SC_FROND
 {
@@ -260,6 +262,9 @@ const LEAF_FRAGMENT = /* glsl */ `
   if (side > 0.08 && mix(leaf, 1.0, smoothstep(0.2, 0.45, aa)) < 0.5) discard;
   diffuseColor.rgb *= 0.85 + 0.3 * side;
 }
+#else
+// On the green alone: the giants' trunks are in the same mesh as their crowns
+if (diffuseColor.g > diffuseColor.r) diffuseColor.rgb = flower(diffuseColor.rgb);
 #endif
 `
 
@@ -305,7 +310,7 @@ export function createGroundMaterial({ lampGlow }: Pick<AtmosphereConfig, 'lampG
   if (lampGlow) material.color.setScalar(GROUND_NIGHT)
   return patchShader(material, `sc-ground-${!lampGlow}`, { uOpen: chainLight.lit }, LEAF_VERTEX_PATCH, {
     common: LEAF_FRAGMENT_PARS,
-    color_fragment: 'diffuseColor.rgb = flower(diffuseColor.rgb, 16.0);',
+    color_fragment: 'diffuseColor.rgb = flower(diffuseColor.rgb);',
     lights_fragment_end: lampGlow ? '' : GROUND_SUN,
   })
 }
