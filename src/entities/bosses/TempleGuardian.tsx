@@ -72,7 +72,7 @@ const NARROW_RUBBLE = { ...GUARDIAN_RUBBLE_FLIGHT, flightS: 3, arc: 120, side: 7
 /** A temple spider off his lip, down past the rider's shoulder, clear of the line to his heart. */
 const SPIDER_FLIGHT = { ...GUARDIAN_RUBBLE_FLIGHT, flightS: 2.4, arc: 0, side: 80, scale: 5 }
 /** One down his throat, small enough for it. */
-const THROAT_SPIDER = { ...SPIDER_FLIGHT, flightS: 1.4, arc: 0, side: 14, drop: -6, scale: 2 }
+const THROAT_SPIDER = { ...SPIDER_FLIGHT, flightS: 1.4, side: 14, drop: -6, scale: 2 }
 /** Seconds between spiders: more on a phone, whose narrow frame holds less else. */
 const SHED_EVERY_S = { narrow: 0.95, wide: 1.2 }
 const EXIT_SECONDS = GUARDIAN_DEFEAT.breakS + GUARDIAN_DEFEAT.sinkS + 0.4
