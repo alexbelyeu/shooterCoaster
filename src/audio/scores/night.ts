@@ -28,11 +28,13 @@ export const NIGHT_RULES: Readonly<Record<string, NightRule>> = {
       timp: 'timpani vol=0.34',
       xylo: 'vibes vol=0.34 oct=-1',
       saw: 'supersaw vol=0.28 bright=0.6',
+      line: 'brush',
     },
     bars: {
       kick: { 'x...x...': 'x.......', 'x...x.x.': 'x.....x.', 'x...x.xx': 'x.....x.', 'x.x.x.x.': 'x.....x.', 'x.x.xxXX': 'x...x...' },
       snare: { '..x.XXXX': '....o.xx', '..x...x.': '....x...', '..x..xXX': '....x.oo', '..x.xxXX': '....x.xx' },
       hat: { '.x.x.x.x': 'x.xox.xo' },
+      claps: { '..x...xx': '....x..x' },
       hit: { '[C]!-.-[C]!-[C]!-': '[C]!- .- [C]!- .-', '[C7]!-.-[C7]!-[C7]!-': '[C7]!- .- [C7]!- .-' },
     },
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { COMBO_TIERS, FRENZY, TOP_TIER, frenzyTimeScale } from '@/combat/comboTiers'
-import { MAX_INTENSITY } from './scrim/layers'
+import { FRENZY_INTENSITY, MAX_INTENSITY } from './scrim/layers'
 import { applyCombatMix } from './combatMix'
 
 function mix(comboCount: number, timeScale = 1, playing = true) {
@@ -16,7 +16,12 @@ describe('applyCombatMix', () => {
   it('asks for the combo tier as the intensity, FRENZY at the top', () => {
     expect(COMBO_TIERS.map((t) => mix(t.minCount).intensity)).toEqual([0, 1, 2, 3])
     expect(mix(0).intensity).toBe(0)
-    expect(mix(COMBO_TIERS[TOP_TIER].minCount).intensity).toBe(MAX_INTENSITY)
+    expect(mix(COMBO_TIERS[TOP_TIER].minCount).intensity).toBe(FRENZY_INTENSITY)
+  })
+
+  it('asks for a step more at each milestone of a long chain, the lift held all the way (#2724)', () => {
+    expect([24, 25, 49, 50, 75, 99, 100, 150].map((n) => mix(n).intensity)).toEqual([3, 4, 4, 5, 6, 6, MAX_INTENSITY, MAX_INTENSITY])
+    expect([25, 50, 100].map((n) => mix(n).lift)).toEqual([true, true, true])
   })
 
   it('holds the FRENZY lift only while playing at the top tier', () => {
