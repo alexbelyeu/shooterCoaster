@@ -13,7 +13,7 @@ type SetBlending = (
 
 /**
  * Stand-out targets (#2770): while installed, the scene's own draw leaves its alpha at 0 where a target shows and at 1
- * everywhere else, for `StandOutEffect` to draw the edge from. It is blend state alone, set after three's own, so no
+ * everywhere else, for `standOutEffect` to draw the edge from. It is blend state alone, set after three's own, so no
  * mesh is drawn twice and no material changes, and one mesh and an instanced one are the same to it. `mark` runs once a
  * frame before the draw; `remove` takes it all out again.
  */
@@ -28,32 +28,26 @@ export function installTargetMask(gl: THREE.WebGLRenderer, scene: THREE.Scene, c
   let alphaHeld = false
 
   // The targets that are only a spot on a bigger mesh, as their hit spheres: alpha alone, where nothing stands in front.
-  const spots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshBasicMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.CustomBlending,
-    blendSrc: THREE.ZeroFactor,
-    blendDst: THREE.OneFactor,
-    blendSrcAlpha: THREE.ZeroFactor,
-    blendDstAlpha: THREE.ZeroFactor,
-  }), MAX_SPOTS)
+  const spots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }), MAX_SPOTS)
   spots.frustumCulled = false
   spots.raycast = () => {}
   scene.add(spots)
 
   state.setMaterial = (material, ...rest) => {
     setMaterial(material, ...rest)
-    if (!object || object === spots || !material.colorWrite) return
-    const solid = !material.transparent && material.blending === THREE.NormalBlending
-    const veil = material.transparent && material.blending === THREE.NormalBlending
-    if ((solid || veil) && isTarget(object)) {
+    if (!object || !material.colorWrite) return
+    const spot = object === spots
+    const normal = material.blending === THREE.NormalBlending
+    const solid = normal && !material.transparent
+    if (spot || (normal && isTarget(object))) {
       // A see-through target (a jellyfish's bell) counts by how solid it is.
+      const veil = !spot && !solid
       setBlending(
         THREE.CustomBlending, THREE.AddEquation,
-        solid || material.premultipliedAlpha ? THREE.OneFactor : THREE.SrcAlphaFactor,
-        solid ? THREE.ZeroFactor : THREE.OneMinusSrcAlphaFactor,
-        THREE.AddEquation, THREE.ZeroFactor, solid ? THREE.ZeroFactor : THREE.OneMinusSrcAlphaFactor,
-        material.blendColor, material.blendAlpha, false,
+        spot ? THREE.ZeroFactor : veil && !material.premultipliedAlpha ? THREE.SrcAlphaFactor : THREE.OneFactor,
+        spot ? THREE.OneFactor : veil ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor,
+        THREE.AddEquation, THREE.ZeroFactor, veil ? THREE.OneMinusSrcAlphaFactor : THREE.ZeroFactor,
+        material.blendColor, 0, false,
       )
     } else if (!solid) {
       // Snow, smoke and glows in front of a target must not punch holes in it.

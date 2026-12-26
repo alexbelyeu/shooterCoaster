@@ -3737,6 +3737,10 @@ canvas {
     column-gap: 1.2rem;
   }
 
+  .settings-pair .settings-note {
+    display: none;
+  }
+
   .settings-pair .settings-row {
     gap: 0.5rem;
   }

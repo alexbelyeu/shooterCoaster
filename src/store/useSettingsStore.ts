@@ -28,7 +28,7 @@ interface SettingsState {
   aimAssist: AimAssistStrength
   /** Draw the reticle bigger (`combat/Crosshair.tsx`, #1286). */
   largeCrosshair: boolean
-  /** A bright edge round everything a shot can hit (`canvas/post/StandOutEffect.ts`, #2770). */
+  /** A bright edge round everything a shot can hit (`canvas/post/standOutEffect.ts`, #2770). */
   standOutTargets: boolean
   /** Steady horizon (#1823): no FOV kick, roll or shake, and inversions ridden upright (`track/comfortView.hot.ts`). */
   reducedCameraMotion: boolean
