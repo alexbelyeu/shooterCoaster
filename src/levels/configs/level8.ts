@@ -23,7 +23,7 @@ export const level8: LevelConfig = {
   nightDescription: 'The fireflies have made a moth',
   order: 8,
   biome: 'jungle',
-  maxScore: 208 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 168 toucans, 14 snapjaws and 26 temple spiders, 3120, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3950, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4285, + tricks = 4845
+  maxScore: 209 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 168 toucans, 14 snapjaws and 27 temple spiders, 3135, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3965, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4300, + tricks = 4860
   message: 'You cleared Jungle Ruins!',
   nextLevel: 'level9',
   // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
@@ -38,7 +38,7 @@ export const level8: LevelConfig = {
   // The approach in its cut to the temple's west face has two waves of snapjaws (#1179, 16 and 18 s), rearing up
   // beside the track where its walls hide the toucans, near enough (`within`) that those hide few of them; they sink back unscored if not shot (`SNAPJAW_SINK`). Then
   // temple spiders (#1195): three on the west face round the passage's door (20 s, coming into view as the next wave's card
-  // goes up), and a wave of three every second through the dark passage (#1238, 21–25 s; the last at the door, #1504), on its side
+  // goes up), and a wave of two to four every second through the dark passage (#1238, 21–25 s; the last at the door, #1504), on its side
   // walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide along them, every other one across the car (`placeWallSwarm`), with
   // one more at 20, 21 and 22 s; none later, for from 23 s they all come down by the east door, in one aim-assist circle (#2690).
   // Each puts out the lamps it is over (`jungle/lamps.hot.ts`). Toucans again out of the east door: a ring waiting past it, framed in the doorway from
@@ -71,8 +71,8 @@ export const level8: LevelConfig = {
       PASSAGE_SPIDERS,
       // Out at 24 s for the door at 26 s (#2328): nothing can be hit until its fly-in ends, and the doorway shows them from 25.4 s.
       { ...toucans(8, 420, -120, 5, 0.5), waveLabel: 'Down the Falls!', weight: 0.01 },
-      { ...PASSAGE_SPIDERS, count: 2 }, // furthest down the passage: three made one bunch with the wave before (#2690)
-      PASSAGE_SPIDERS,
+      { ...PASSAGE_SPIDERS, count: 2 }, // furthest down the passage: three made one bunch with the wave before, so the next has four (#2690)
+      { ...PASSAGE_SPIDERS, count: 4 },
       { type: 'toucan', count: 9, formation: 'v', ...over(900, 0, 100, 3) },
       { type: 'templeSpider', count: 6, bridge: true },
       { ...toucans(15, 700, 0, 350, 1.6), waveLabel: 'The Whole Jungle!', weight: 3 },
