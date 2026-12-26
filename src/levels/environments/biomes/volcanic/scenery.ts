@@ -29,7 +29,7 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [626, 208, -1462], yaw: -Math.PI / 2, r: 14, move: 'drop', pivot: [8, 12], sound: (s, at) => s.kill(0, 'snap', at),
+      at: [626, 208, -1462], yaw: -Math.PI / 2, r: 14, move: 'drop', pivot: [8, 12], sound: 'snap',
       blocks: [
         [3, 150, 3, STONE, 17, -51, 0], [28, 3, 3, STONE, 5, 23, 0], [1.2, 12, 1.2, IRON, 8, 17, 0],
         [18, 2.5, 18, IRON, 0, 11, 0, 1], [18, 2.5, 18, IRON, 0, -11, 0, 1],
@@ -38,12 +38,12 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [-1240, 54, -205], yaw: 0, r: 16, move: 'tip', pivot: [0, -16], sound: (s, at) => s.kill(0, 'crunch', at),
+      at: [-1240, 54, -205], yaw: 0, r: 16, move: 'tip', pivot: [0, -16], sound: 'crunch',
       puff: missPuff(['#a8988c'], 'drop', ['#ffd27a', '#ff7a2a'], { up: 44, glow: 1.2 }),
       blocks: [[24, 14, 20, DARK, 0, -23, 0], [18, 32, 13, STONE, 0, 0, 0, 1], [13, 5, 13, '#e2583a', 0, 18, 0, 1], ...face(1), ...face(-1)],
     },
     {
-      at: [-1160, 56, -285], yaw: 0, r: 15, move: 'swap', pivot: [0, 0], sound: (s, at) => s.kill(0, 'hiss', at),
+      at: [-1160, 56, -285], yaw: 0, r: 15, move: 'swap', sound: 'hiss',
       blocks: [[3, 34, 3, STONE, 0, -20, 0, 0, 6, 1], [5, 8, 5, STONE, 0, -1, 0, 0, 8, 1.8], ...fire(1, '#ff8a1e', '#ffe05a'), ...fire(2, '#2ec8ff', '#d2fbff')],
     },
   ],

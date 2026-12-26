@@ -16,7 +16,7 @@ export const scenery: WorldScenery = {
   glow: true,
   pieces: [
     {
-      at: [-566, 9, 568], yaw: -Math.PI / 2, r: 12, move: 'burst', pivot: [0, 8], sound: (s, at) => s.kill(0, 'splash', at),
+      at: [-566, 9, 568], yaw: -Math.PI / 2, r: 12, move: 'burst', pivot: [0, 8], sound: 'splash',
       blocks: [
         [5, 18, 5, PINK, 0, -2, 0, 0, 8, 1],
         [16, 4, 4, PINK, 0, 1, 0],
@@ -25,14 +25,14 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [-145, 110, 218], yaw: 0, r: 17, move: 'swap', pivot: [0, 0], sound: (s, at) => s.kill(0, 'zap', at),
+      at: [-145, 110, 218], yaw: 0, r: 17, move: 'swap', sound: 'zap',
       blocks: [
         [3, 112, 3, STEEL, 0, -66, -3], [28, 24, 2, DARK, 0, 0, -2], [30, 1.4, 2, CYAN, 0, 12, -2], [30, 1.4, 2, CYAN, 0, -12, -2],
         ...letter(H, -10, PINK, 0), ...letter(I, 3.2, PINK, 1), ...letter(A, 3.2, AMBER, 2),
       ],
     },
     {
-      at: [-220, 44, -808], yaw: Math.PI / 2, r: 17, move: 'swap', pivot: [0, 0], sound: (s, at) => s.kill(0, 'shatter', at),
+      at: [-220, 44, -808], yaw: Math.PI / 2, r: 17, move: 'swap', sound: 'shatter',
       blocks: [
         [46, 62, 12, STEEL, 0, -13, -7],
         ...Array.from({ length: 8 }, (_, i): Block => [7, 8, 1, AMBER, (i % 4) * 11 - 16.5, i < 4 ? 7 : -5, 0, 1]),
@@ -40,7 +40,7 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [-141, 54, -872], yaw: Math.PI / 2, r: 15, move: 'ring', pivot: [0, 14], sound: (s, at) => s.kill(0, 'crunch', at),
+      at: [-141, 54, -872], yaw: Math.PI / 2, r: 15, move: 'ring', pivot: [0, 14], sound: 'crunch',
       blocks: [
         [2.4, 70, 2.4, STEEL, -14, -19, 0], [18, 2.4, 2.4, STEEL, -6, 15, 0],
         [10, 26, 6, DARK, 0, 0, 0, 1], [11, 1.2, 7, CYAN, 0, 13, 0, 1],

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { placeSound, sfx, type Placement, type SfxEngine } from '@/audio/sfx'
+import type { KillSound } from '@/audio/sfxDesign'
 import { MOVE_SECONDS, movePose, scenery, type Move, type MovePose } from '@/combat/scenery.hot'
 import { levelSeconds } from '@/core/gameClock'
 import type { DeathStyle } from '@/effects/deathStyles'
@@ -23,9 +24,10 @@ export interface SceneryPiece {
   /** How near a bullet passes to hit it. */
   r: number
   move: Move
-  /** The point its moving part turns about, from `at`. */
-  pivot: readonly [x: number, y: number]
-  sound: (s: SfxEngine, at: Placement | null) => void
+  /** The point its moving part turns about, from `at`: its middle by default. */
+  pivot?: readonly [x: number, y: number]
+  /** One of the kill sounds, or its own. */
+  sound: KillSound | ((s: SfxEngine, at: Placement | null) => void)
   puff?: DeathStyle
   blocks: readonly Block[]
 }
@@ -50,7 +52,7 @@ export default function Scenery({ pieces, glow }: WorldScenery) {
     const parts: THREE.BufferGeometry[] = []
     const moving: { from: number; rest: Float32Array; piece: number; part: Part; frame: THREE.Matrix4 }[] = []
     let from = 0
-    pieces.forEach(({ at, yaw, blocks, pivot: [px, py] }, piece) => {
+    pieces.forEach(({ at, yaw, blocks, pivot: [px, py] = [0, 0] }, piece) => {
       const frame = new THREE.Matrix4().makeRotationY(yaw).setPosition(...at).multiply(_m.makeTranslation(px, py, 0))
       for (const [w, h, d, color, x, y, z, part = 0, sides, top] of blocks) {
         const g = painted(sides ? new THREE.CylinderGeometry(top, 1, 1, sides) : new THREE.BoxGeometry(), color, [x - px, y - py, z], undefined, [w, h, d])
@@ -71,7 +73,8 @@ export default function Scenery({ pieces, glow }: WorldScenery) {
         onHit: () => {
           if (spot.hitAt >= 0) return
           spot.hitAt = levelSeconds()
-          sound(sfx(), placeSound(at))
+          if (typeof sound === 'string') sfx().kill(0, sound, placeSound(at))
+          else sound(sfx(), placeSound(at))
           if (puff) getExplosionPool()?.puff(at, puff, 1)
         },
       }
