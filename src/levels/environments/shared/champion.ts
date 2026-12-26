@@ -38,7 +38,7 @@ export interface ChampionState {
 }
 
 /**
- * A world's champion (#2648, `mechanics.champion`): one oversized character halfway round the ride that takes a few seconds of
+ * A world's champion (#2648, `World.champion`): one oversized character halfway round the ride that takes a few seconds of
  * steady fire, keeping ahead of the car. No boss: no bar, no phases, no stop. `canvas/ChampionFight.tsx` runs it.
  */
 export interface Champion {

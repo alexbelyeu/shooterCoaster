@@ -389,6 +389,9 @@ export const e2eSwitch: {
  */
 export const e2eFreeze = { statues: 0, shatters: 0, blocked: 0, standing: new Set<THREE.Object3D>() }
 
+/** The encore (#2686): prizes up now, null while none is on. */
+export const e2eEncore = { up: null as number | null }
+
 /** Written by `effects/ParticleExplosion.tsx` when the e2e flag is on; read through `deaths()`. */
 export const e2eDeaths = {
   mounted: false,

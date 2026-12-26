@@ -5,6 +5,7 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
 import type { LevelConfig, LevelRide } from '@/types/level'
+import ChampionFight from './ChampionFight'
 import NightSights from './NightSights'
 import { rareSightOut, runSight } from '@/levels/environments/shared/nightSight'
 import { mountedConfigs, runMechanics } from '@/levels/levelMechanics'
@@ -31,6 +32,7 @@ import BulletPool from '@/combat/projectiles/BulletPool'
 import Pickups from '@/combat/pickups/Pickups'
 import ShotLinks from '@/combat/projectiles/ShotLinks'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
+import Encore from '@/levels/environments/shared/Encore'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
 import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { projectedPx } from '@/entities/enemies/enemyReadability'
@@ -163,6 +165,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
   const bossOnly = runMode.mode === 'bossRush'
+  const runId = useGameStore((s) => s.runId)
   // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416)
   // are the day ride's (a mechanic says so itself, `LevelMechanic.dayOnly`).
   const night = useGameStore((s) => s.runVariant === 'night')
@@ -296,6 +299,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         <ParticleExplosionPool />
         <ShotLinks />
         <Pickups levelId={levelId} ids={pickups} gun={world.gun?.id} pointAt={pointAt} trackScale={trackDims.trackScale} />
+        {config.encore && world.encore && !bossOnly && <Encore prizes={world.encore} />}
         {/* Before EnemySpawner: its mount effect announces the first wave, and the
             stinger listener must already be subscribed. */}
         <LevelAudio />
@@ -330,6 +334,9 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             planWake={def.wake}
           />
         </TerrainContext.Provider>
+        {config.champion && world.champion && !bossOnly && (
+          <ChampionFight key={runId} champion={world.champion} track={trackTable} speeds={speeds} trackParams={track} heightFn={heightFn} />
+        )}
         {sight && <NightSights sight={sight} out={out} track={trackTable} speeds={speeds} />}
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />

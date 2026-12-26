@@ -95,10 +95,10 @@ export const level5: LevelConfig = {
   // phone's rider met a fling with nothing else in view).
   // The plug (#1379) on the cone's wall blows to start the eruption; the Overflow (#1386): the lava rises over the plain
   // from 22 s to 40 s, round the rails, after the plug blows.
+  champion: true,
   mechanics: {
     lavaBombs: { at: [4, 11, 23, 25, 28, 30, 32, 35], caught: [28] },
     volcanoPlug: true,
-    champion: true,
     overflow: true,
   },
   starThresholds: STAR_SHARES,

@@ -7,11 +7,11 @@ import { GOLDEN_BALLOON_DEATH_STYLE } from '@/effects/deathStyles'
 import { BLIMP_BALLOON_MAT } from '@/entities/bosses/blimpAssets'
 import { BLIMP_LAYOUT } from '@/entities/bosses/bossSpecs'
 import { CREW_LOBS, prizeHold } from '@/entities/bosses/blimpTow.hot'
-import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { soonestEnd, towSetDownAt } from '@/levels/bossWin'
 import { BLIMP_PRIZE } from '@/levels/scoring'
+import { prizeTarget } from '../../shared/prizeTarget'
 import { useGameStore } from '@/store/useGameStore'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { PRIZE_HIT_RADIUS, prizeAt, prizeLeaves, prizePlace, prizeShare } from './prizeBalloons.hot'
@@ -27,27 +27,7 @@ export default function PrizeBalloons({ track, speeds, trackParams, groundFn }: 
   const runId = useGameStore((s) => s.runId)
   // A fresh set each run (`runId`), not once `prizeHold` is empty again: the wreck unmounts before the run ends (#2275).
   const run = useMemo(() => {
-    const balloons = Array.from({ length: BLIMP_PRIZE.count }, (_, i) => {
-      const balloon = {
-        id: `${BLIMP_PRIZE.idPrefix}${i}`,
-        kind: 'bonus' as const,
-        at: new THREE.Vector3(),
-        from: new THREE.Vector3(),
-        place: new THREE.Vector3(),
-        /** The level second it left the hold; -1 once shot. */
-        leftAt: -1,
-        getPosition: () => balloon.at,
-        radiusSq: PRIZE_HIT_RADIUS ** 2,
-        // Unregistered at once, so never hit twice. No `leftAt` check here: Rollup takes the -1 above for constant and drops the handler.
-        onHit: () => {
-          balloon.leftAt = -1
-          unregisterCollisionTarget(balloon.id)
-          scoreKill(BLIMP_PRIZE.score)
-          emitKill(balloon.at, BLIMP_PRIZE.score, GOLDEN_BALLOON_DEATH_STYLE)
-        },
-      }
-      return balloon
-    })
+    const balloons = Array.from({ length: BLIMP_PRIZE.count }, (_, i) => prizeTarget(BLIMP_PRIZE.idPrefix + i, PRIZE_HIT_RADIUS, BLIMP_PRIZE.score, GOLDEN_BALLOON_DEATH_STYLE))
     return { balloons, setDownAt: towSetDownAt(track, speeds, trackParams.mechanics), beatenAt: 0, lobbed: 0, left: 0 }
   }, [track, speeds, trackParams, runId])
 

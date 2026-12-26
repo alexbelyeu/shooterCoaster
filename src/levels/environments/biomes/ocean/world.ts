@@ -11,6 +11,7 @@ import { scores } from './scores'
 import { OCEAN_ENEMY_WARMUP } from '@/entities/enemies/oceanEnemyAssets'
 import { KRAKEN_WARMUP } from '@/entities/bosses/krakenAssets'
 import { ambience } from './ambience'
+import { encore } from './encore'
 import { gun } from './gun'
 import { miss } from './miss'
 import { nightSight } from './nightSight'
@@ -23,6 +24,7 @@ import { showstopper } from '@/effects/worldDeathStyles/ocean'
 export const world: World = {
   showstopper,
   gun,
+  encore,
   miss,
   nightSight,
   rareSight,

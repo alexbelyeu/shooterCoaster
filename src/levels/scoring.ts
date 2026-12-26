@@ -97,7 +97,7 @@ export const GOLDEN_TARGET = { score: 100 } as const
 export const UNCORKED = { score: 120, event: 'volcano:uncorked' } as const
 /** Its collision target's id: here, not in `goldenTarget.ts`, so the e2e state in the startup JS names it without the bullseye. */
 export const GOLDEN_TARGET_ID = 'golden-target'
-/** A world's champion beaten (#2648, `mechanics.champion`), before the combo, in its level's `maxScore`. */
+/** A world's champion beaten (#2648, `LevelConfig.champion`), before the combo, in its level's `maxScore`. */
 export const CHAMPION = { score: 120 } as const
 /** Each visit of a Night Ride's sight (#2510, `World.nightSight`), or a rare visitor's (#2561), shot: a bonus outside `maxScore`, at most `maxVisits` a ride. */
 export const NIGHT_SIGHT = { score: 20, maxVisits: 6 } as const
@@ -108,6 +108,12 @@ export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
  * a kill counted in `maxScore`. Their ids' prefix is here so the e2e sight names them without the park's chunk.
  */
 export const BLIMP_PRIZE = { count: 25, score: 15, idPrefix: 'blimp-prize-' } as const
+/**
+ * The encore's prizes (#2686, `LevelConfig.encore`): beaten early, a boss bursts into them, each a kill counted in `maxScore`,
+ * the last one bigger and worth `last`.
+ */
+export const ENCORE_PRIZE = { count: 10, score: 10, last: 30, idPrefix: 'encore-prize-' } as const
+export const ENCORE_POINTS = (ENCORE_PRIZE.count - 1) * ENCORE_PRIZE.score + ENCORE_PRIZE.last
 /** Each of Free the Whale's net floats (#1380, level 3, `biomes/ocean/whaleRescue.ts`) and the fourth's rescue: bonuses outside `maxScore`. */
 export const WHALE_FLOAT = { score: 20 } as const
 export const WHALE_FREED = { score: 100 } as const

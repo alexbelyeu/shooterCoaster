@@ -12,26 +12,23 @@ import { useUnlit } from '@/levels/environments/shared/useUnlit'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { CHAMPION } from '@/levels/scoring'
 import { levelTime, useGameStore } from '@/store/useGameStore'
-import { rideProfile } from '@/track/ridePhysics'
-import type { LevelMechanic, MechanicProps } from '@/levels/levelMechanics'
+import type { ArcTable } from '@/track/arcLength'
+import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { e2eChampion, isE2E } from '@/testing/e2eState'
+import type { TrackParams } from '@/types/level'
+import type { HeightFunction } from '@/utils/terrainNoise'
 
-declare module '@/types/level' {
-  interface LevelMechanicConfigs {
-    /** The world's champion (#2648, `biomes/<world>/champion.ts`, levels 1, 5 and 10): `CHAMPION.score` is in `maxScore`. Not in Boss Rush. */
-    champion: true
-  }
+interface ChampionFightProps {
+  champion: Champion
+  track: ArcTable
+  speeds: RideSpeeds
+  trackParams: TrackParams
+  heightFn: HeightFunction
 }
 
-/** A world's `mechanics/champion.ts`: its champion, mounted where the level says `mechanics: { champion: true }`. */
-export const championMechanic = (champion: Champion): LevelMechanic<'champion'> => ({
-  Component: (props: MechanicProps<true>) => <Fight key={useGameStore((s) => s.runId)} champion={champion} {...props} />,
-  notInBossRush: true,
-})
-
 /** A run's champion (#2648): `prop` targets (a `shield` while it is shut) that keep the chain, and `CHAMPION`'s points as it falls. */
-function Fight({ champion, track, speeds, trackParams, heightFn }: MechanicProps<true> & { champion: Champion }) {
+export default function ChampionFight({ champion, track, speeds, trackParams, heightFn }: ChampionFightProps) {
   const camera = useThree((s) => s.camera)
   const anchor = useRef<THREE.Group>(null)
   const body = useRef<THREE.Group>(null)

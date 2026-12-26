@@ -57,7 +57,7 @@ function play(champion: Champion, rate: number): number | null {
 
 describe('champions (#2648)', () => {
   it('are on every level that says so, and no other', () => {
-    expect(shippedLevels().filter((l) => l.mechanics?.champion).map((l) => l.id)).toEqual(CHAMPIONS.map((c) => c.level))
+    expect(shippedLevels().filter((l) => l.champion).map((l) => l.id)).toEqual(CHAMPIONS.map((c) => c.level))
   })
 
   describe.each(CHAMPIONS)('$level', ({ level, champion, sights, retimed }) => {

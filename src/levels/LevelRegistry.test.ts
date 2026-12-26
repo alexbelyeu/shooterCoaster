@@ -2,7 +2,7 @@ import { TITAN_THROWS } from '@/entities/bosses/titanMotion.hot'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIMP_PRIZE, CHAMPION, BLIND, addedBy, ECHO_KILL, FLIPPED, GEODE_SINGS, OVERGROWTH_BONUS, REPAIR, SCORE_VALUES, SHRINE_MASK, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIMP_PRIZE, CHAMPION, BLIND, addedBy, ECHO_KILL, ENCORE_POINTS, FLIPPED, GEODE_SINGS, OVERGROWTH_BONUS, REPAIR, SCORE_VALUES, SHRINE_MASK, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
@@ -41,6 +41,8 @@ const expectedMaxScore = (l: LevelConfig) =>
   mooringsMaxScore(l) +
   // Level 1's prize balloons (#2256, `mechanics.blimpPrizes`).
   (l.mechanics?.blimpPrizes ? BLIMP_PRIZE.count * BLIMP_PRIZE.score : 0) +
+  // The encore's prizes (#2686, `LevelConfig.encore`).
+  (l.encore ? ENCORE_POINTS : 0) +
   thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
   // Level 5's plug (#1379, `mechanics.volcanoPlug`).
@@ -50,7 +52,7 @@ const expectedMaxScore = (l: LevelConfig) =>
   // Level 8's masks (#1416) and creepers (#1415).
   (l.mechanics?.sluice ? SHRINE_MASK.count * SHRINE_MASK.score : 0) +
   (l.mechanics?.overgrowth ? OVERGROWTH_BONUS : 0) +
-  (l.mechanics?.champion ? CHAMPION.score : 0) +
+  (l.champion ? CHAMPION.score : 0) +
   TRICKS_PER_RUN * TRICK_POINTS +
   // Level 10's Singing Geode (#1413, `mechanics.singingGeode`).
   (l.mechanics?.singingGeode ? GEODE_SINGS.score : 0)
@@ -112,19 +114,19 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4340, Kraken 6610, Yeti 3950, Magma Titan 5140, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5530', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4460, Kraken 6730, Yeti 3950, Magma Titan 5140, Medusa 4504, Helicopter 4560, Temple Guardian 4755, Sky Harbour 4230, Mine Wyrm 5650', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
-      ['level2', 'giantScorpion', 4340],
-      ['level3', 'kraken', 6610],
+      ['level2', 'giantScorpion', 4460],
+      ['level3', 'kraken', 6730],
       ['level4', 'yeti', 3950],
       ['level5', 'magmaTitan', 5140],
       ['level6', 'medusa', 4504],
       ['level7', 'helicopter', 4560],
       ['level8', 'templeGuardian', 4755],
       ['level9', 'stormRoc', 4230],
-      ['level10', 'mineWyrm', 5530],
+      ['level10', 'mineWyrm', 5650],
     ])
     // 140 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(170 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS + CHAMPION.score)
@@ -502,18 +504,18 @@ describe('computeStars', () => {
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
   // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2562, its toucans out of the trees after #2507's Guardian
   // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs; level 3 at
-  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; no other level's config moved.
+  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
     level2: { weak: 1.17, default: 3.3 },
-    level3: { weak: 0.57, default: 3.1 },
+    level3: { weak: 0.61, default: 3.16 },
     level4: { weak: 0.6, default: 3.21 },
     level5: { weak: 0.86, default: 3.25 },
     level6: { weak: 1.22, default: 3.61 },
     level7: { weak: 0.75, default: 3.1 },
     level8: { weak: 1.15, default: 3.21 },
     level9: { weak: 0.83, default: 3.53 },
-    level10: { weak: 1.02, default: 3.12 },
+    level10: { weak: 1.02, default: 3.1 },
   }
   const MARGIN = 1.1
 

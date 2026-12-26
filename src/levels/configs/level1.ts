@@ -45,7 +45,8 @@ export const level1: LevelConfig = {
   ride: { ...PARK_LEVEL_RIDE, goldenTarget: { at: 20, side: -120, up: 30 } },
   goldenBalloons: 3,
   barkerCall: true,
-  mechanics: { highStriker: true, blimpPrizes: true, champion: true },
+  champion: true,
+  mechanics: { highStriker: true, blimpPrizes: true },
   ...withWavesAt(paceLevel({
     waves: [
       // Out of the station, lines across the midway (#1192): a row to sweep, not a hoop that reads as one bunch from the platform.
