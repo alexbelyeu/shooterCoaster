@@ -81,7 +81,9 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
     if (!small || !big) return
     const { phase, chainLostAt } = useGameStore.getState()
     if (phase === 'paused') return
+    // Hidden until a prize is up: an idle encore is no scene object (the smoke's budget counts visible meshes).
     small.count = big.count = 0
+    small.visible = big.visible = false
     if (run.lastCall < 0 || phase !== 'playing') return
     const t = levelSeconds()
     const since = t - run.beatenAt
@@ -122,6 +124,7 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
       const mesh = i === LAST ? big : small
       _s.setScalar(PRIZE_SIZE * (i === LAST ? LAST_SCALE : 1) * Math.min(1, age * 5))
       _q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, still ? 0 : age * 3 + i)
+      mesh.visible = true
       mesh.setMatrixAt(mesh.count++, _m.compose(p.at, _q, _s))
       mesh.instanceMatrix.needsUpdate = true
     }
