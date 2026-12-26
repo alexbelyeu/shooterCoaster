@@ -13,6 +13,7 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import type { RideVariant } from '@/types/game'
 import type { BiomeType } from '@/types/level'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
+import { FRENZY_INTENSITY, MAX_INTENSITY } from '@/audio/scrim/layers'
 import { barSection, compile, type CompiledSong, type ScoreEvent, type Section } from '@/audio/scrim/score'
 import { createCore, createSynth, type Voicing } from '@/audio/scrim/synth'
 import { createRng } from '@/utils/rng'
@@ -64,10 +65,11 @@ export type AudioRenderRequest =
   /**
     /**
      * `track`: 'title', a level id, its night take (`level1.night`), a results cut ('results-win' / 'results-lose') or a theme option (`<slot>.<name>`). `layers`: the score's intensity
-     * layers 0–3 held from the start, or 'ramp' (`LAYER_RAMP`: up through every layer, then a lost combo winding down).
+     * layers 0–7 held from the start, 'ramp' (`LAYER_RAMP`: up through FRENZY, then a lost combo winding down) or 'chain'
+     * (`CHAIN_RAMP`: the same from FRENZY through a long chain's milestones).
      * `seam`: start `SEAM_LEAD_S` before the first loop seam instead of at the top.
      */
-  | { kind: 'music'; track: string; layers?: number | 'ramp'; seconds?: number; seam?: boolean }
+  | { kind: 'music'; track: string; layers?: number | 'ramp' | 'chain'; seconds?: number; seam?: boolean }
   /**
    * Every arcade SFX (`audio/arcade/`) alone, in its own slot; `kills`: the world's guns and hit, then the kill sounds, which the
    * main sheet leaves out; `tow`: the blimp tow's sounds (#1891), in the order a tow plays them; `cues`: the world's cue set (#1447)
@@ -81,9 +83,9 @@ export type AudioRenderRequest =
    * `BOSS_MIX.arriveS` and falls `BOSS_MIX.defeatBeforeEndS` before the end, as `LevelAudio` plays them (#598); the
    * section switches are the render's seams. `showstopper`: one is loaded in FRENZY and fired into `BLAST_MIX.kills` enemies (#2367).
    * `gun`: the ring is taken as the trigger goes down, and the world's prize gun fires all through. `night`: a Night Ride's score and cues (#2471).
-   * `miss`: the rapid gun is held on the ground all through (#2657).
+   * `miss`: the rapid gun is held on the ground all through (#2657). `links`: the chain the kills start from, e.g. 100 to hear them over a long chain's music (#2724).
    */
-  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean; showstopper?: boolean; gun?: boolean; night?: boolean; miss?: boolean }
+  | { kind: 'mix'; level: string; seconds?: number; stem?: 'music' | 'bed'; boss?: boolean; showstopper?: boolean; gun?: boolean; night?: boolean; miss?: boolean; links?: number }
   /**
    * Score text through the ported engine alone (`renderScoreOffline`, no game chain): parity with the original page.
    * `chain: 'game'` plays it through the game's music chain instead, exactly like `music`; with `sting`, the score's
@@ -159,6 +161,8 @@ const SEAM_LEAD_S = 10
 
 /** Seconds into the loop and the intensity asked for from then: off the beat on purpose, so the render shows the quantising. */
 const LAYER_RAMP: [number, number][] = [[0, 0], [3.3, 1], [7.1, 2], [11.7, 3], [19.4, 0]]
+/** The same for a long chain (`--layers chain`): FRENZY, then 25, 50 and 100 links, then the chain lost. */
+const CHAIN_RAMP: [number, number][] = [[0, FRENZY_INTENSITY], [3.9, 4], [8.6, 5], [13.7, MAX_INTENSITY], [19.2, 0]]
 
 /**
  * Score-engine music from song time `from` at render time 0, ticked (and asked for `intensity(t)`, like `LevelAudio`)
@@ -176,8 +180,9 @@ function scrimScript(p: ScrimPlayer, id: string, seconds: number, from = 0, inte
   }
 }
 
-function musicPlan(p: ScrimPlayer, track: string, seconds = 30, seam = false, layers?: number | 'ramp'): Plan {
-  if (seam && layers === 'ramp') throw new Error('--layers ramp starts at the top: not with --seam')
+function musicPlan(p: ScrimPlayer, track: string, seconds = 30, seam = false, layers?: number | 'ramp' | 'chain'): Plan {
+  const ramp = layers === 'ramp' ? LAYER_RAMP : layers === 'chain' ? CHAIN_RAMP : null
+  if (seam && ramp) throw new Error(`--layers ${layers} starts at the top: not with --seam`)
   const start = p.SCORE_START_DELAY_S
   const song = p.songFor(track)
   const from = seam ? Math.max(0, song.intro.dur + song.loop.dur - SEAM_LEAD_S) : 0
@@ -190,14 +195,14 @@ function musicPlan(p: ScrimPlayer, track: string, seconds = 30, seam = false, la
     ? [{ t: start, name: `${track} score from ${from.toFixed(2)} s` }]
     : [{ t: start, name: `${track} score` }, { t: loopAt, name: 'loop starts' }]
   let intensity: ((t: number) => number) | undefined
-  if (layers === 'ramp') {
-    for (const [s, i] of LAYER_RAMP) if (s > 0) events.push({ t: loopAt + s, name: `intensity ${i} asked` })
+  if (ramp) {
+    for (const [s, i] of ramp) if (s > 0) events.push({ t: loopAt + s, name: `intensity ${i} asked` })
     intensity = (t) => {
       let i = 0
-      for (const [s, n] of LAYER_RAMP) if (t >= loopAt + s) i = n
+      for (const [s, n] of ramp) if (t >= loopAt + s) i = n
       return i
     }
-  } else if (layers !== undefined) {
+  } else if (typeof layers === 'number') {
     events.push({ t: start, name: `intensity ${layers}` })
     intensity = () => layers
   }
@@ -451,7 +456,7 @@ function bedOf(engine: SfxEngine): SfxEngine {
   })
 }
 
-function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false, showstopper = false, gun = false, variant: RideVariant = 'day', miss = false): Plan {
+function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = false, showstopper = false, gun = false, variant: RideVariant = 'day', miss = false, links = 0): Plan {
   const biome = biomeOf(level)
   const score = scoreSlot(level, variant)
   const p = scrim
@@ -495,7 +500,7 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
         }, 'boss:defeated: boss defeat + the sting on the next bar, then the loop')
       }
       const { at } = scope
-      let kills = 0
+      let kills = links
       /** Render time the FRENZY slow-mo starts. */
       let frenzyAt = Infinity
       const mix: CombatMixTargets = {
@@ -575,7 +580,7 @@ function mixPlan(level: string, seconds = 20, stem?: 'music' | 'bed', boss = fal
         }
       }
       // The 5× tier starts the slow-mo, which ducks the music.
-      let combo = 0
+      let combo = links
       const towCrash = boss && hasTow(level)
       for (let t = 1.6; t < seconds - 0.5; t += KILL_EVERY_S) {
         if (towCrash && t + 0.08 >= TOW_MIX.crashS && t + 0.08 < TOW_MIX.crashS + TOW_MIX.crashQuietS) continue
@@ -738,7 +743,7 @@ type GamePlanRequest = Exclude<AudioRenderRequest, { kind: 'score' | 'launch' }>
 const RENDERS: { [K in GamePlanRequest['kind']]: (req: Extract<GamePlanRequest, { kind: K }>) => Plan } = {
   music: (r) => musicPlan(scrim, r.track, r.seconds, r.seam, r.layers),
   sfxSheet: (r) => sfxSheetPlan(r.level, r.kills, r.tow, r.cues, r.gun, r.miss),
-  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss, r.showstopper, r.gun, variantOf(r), r.miss),
+  mix: (r) => mixPlan(r.level, r.seconds, r.stem, r.boss, r.showstopper, r.gun, variantOf(r), r.miss, r.links),
   ride: (r) => ridePlan(r.level),
   ambience: (r) => ambiencePlan(r.level, r.seconds),
   resume: (r) => resumePlan(r.level, r.unpaused),

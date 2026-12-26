@@ -57,7 +57,7 @@ voiced around the voice's `center`, `x X o .` a drum lane. Every bar must add up
 | Plucked strings | built on demand, `warm()` in idle slices | the same; a track warms its whole score when it starts (the countdown, for a level) |
 | Randomness | `Math.random` | the same in play; offline renders seed it (`createRng`), so the original page and the port render the same score near bit-identically (`renders/parity-*`) |
 | Instruments | 38 melodic, 27 drums | the same, plus the arcade palette below (12 melodic, 7 drums) |
-| Intensity layers | — | `layer=base\|drums\|lead\|frenzy` on a voice (untagged = `base`): the level's music follows the combo tier (see below) |
+| Intensity layers | — | `layer=base\|drums\|lead\|frenzy` on a voice (untagged = `base`): the level's music follows the combo tier, then `chain25\|chain50\|chain75\|chain100` for a long chain (see below) |
 | Boss section | — | `boss X Y` (a loop, like `loop`) and `sting S` (once, like `play`) on a level score (#598): on `boss:spawn` `LevelAudio` moves the score to the boss loop at its next bar line (`player.ts` `playSection`, the bar line past the scheduler's look-ahead, so nothing of the old section overlaps it), on `boss:defeated` to the sting (every layer, like the intro) and then the loop from its top; a restart goes back to the loop. The same voices play every section (declare the boss's extra ones, e.g. an `orchhit`, with the others); every level score needs both lines, on the loop's bar length, its boss loop layered like the loop and a 2-bar sting (`scores.test.ts`; `lintRanges` and `lintLayers` cover them). A score without a `boss` line (a theme option) just keeps playing. Hear it: `npm run audio:render -- --mix <level> --boss` (`renders/mix-level{1,4}-boss`) |
 
 Not there yet (a later issue): beat-quantised stingers. It gets a row here when it lands.
@@ -109,10 +109,38 @@ voice fhat   hat909    vol=0.42 pan=0.4 layer=frenzy  # fills the hats out to st
   one base voice note for note.
   The compressor holds the music's loudness nearly level as layers come in (level1:
   −16.6 LUFS on base, −17 at FRENZY), so the layers add density and brightness, not volume.
-- Hear them: `npm run audio:render -- --music level1 --layers <0..3>`
-  holds one intensity; `--layers ramp` climbs through every layer and loses the combo
+- Hear them: `npm run audio:render -- --music level1 --layers <0..7>`
+  holds one intensity; `--layers ramp` climbs to FRENZY and loses the combo
   (`renders/music-level1` is the ramp, `music-<id>-base` holds 0 for each level,
   `music-level1-{full,frenzy}` hold 2 and 3).
+
+### A long chain (#2724)
+
+FRENZY comes at 15 links, about 6 s into a good run. Past it, each milestone of the chain (`combat/comboMilestones.ts`)
+is one more intensity step with a layer of its own:
+
+| Intensity | Links | Plays | level1: the parade | level3: the beach | level7: the live band |
+|---|---|---|---|---|---|
+| 4 | 25 | + `chain25` | the crowd claps between the snares | rimshots down a long echo | a ride cymbal |
+| 5 | 50 | + `chain50` | a brass counter-melody under the organ | backing singers on the two chords | a low clarinet line |
+| 6 | 75 | + `chain75` | nothing | nothing | nothing |
+| 7 | 100 | + `chain100` | a drum line: a snare and a timbale | a steel pan's arpeggios | trembling film strings |
+
+```
+voice claps  clap   vol=0.85 pan=0.15  layer=chain25
+voice march  brass  vol=0.44 pan=-0.25 layer=chain50
+```
+
+- A rise lands on the next beat with the same 50 ms ramp as any layer. A lost chain drops every chain layer together
+  with `frenzy` on the next beat, then winds down as a lost FRENZY does.
+- A milestone a score has no part for changes nothing, and a score with no chain layer never steps past FRENZY.
+- **Write chain parts in the loop only, in every bar of it**, so a milestone is heard at once and the intro, the boss
+  section and the sting stay as they were: the peak has the stage to itself (`scores.test.ts` checks both). After the
+  sting the loop comes back with whatever the chain has earned.
+- Pitched chain parts stay under the tune (`lintLayers`). No two worlds grow the same way.
+- A night take carries the day's chain parts, on its own instruments where `NIGHT_RULES` says so.
+- Hear it: `--music <level> --layers chain` (FRENZY, then 25, 50 and 100 links, then the chain lost;
+  `renders/music-level{1,3,7}-chain`, with `-before` as it was), or `--mix <level> --links 100` for the kills over it.
 
 ## Instruments
 

@@ -1,0 +1,2 @@
+- `src/audio/`: past FRENZY the music has a step per chain milestone (#2724): `combatMix.ts` asks for tier + `milestoneRank`, `scrim/layers.ts` maps 4–7 to `layer=chain25|chain50|chain75|chain100` (`FRENZY_INTENSITY` opens the low-pass; `LayerGrid.top` stops a score without chain parts at FRENZY; a lost chain drops them all with `frenzy`). Levels 1, 3 and 7 have parts, in the loop only (`scores.test.ts`).
+- `e2e/`, `scripts/`: `audio:render --layers chain` climbs 25, 50 and 100 links; `--mix <level> --links <n>` starts the kills from a chain of n (#2724).
