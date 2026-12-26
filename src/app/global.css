@@ -957,9 +957,11 @@ canvas {
   .hud-showstopper-hint { bottom: calc(244px + env(safe-area-inset-bottom)); }
 }
 
-/* landscape phones: above the combo meter would cover the crosshair */
 @media (max-height: 480px) {
+  /* landscape phones: above the combo meter would cover the crosshair */
   .hud-frenzy { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
+  /* the word under the multiplier: "combo lost" beside it swung into the kicking gun (#2761) */
+  .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
 }
 
 /* Reduced motion: the OS setting, or the in-game toggle (html.reduce-motion) */

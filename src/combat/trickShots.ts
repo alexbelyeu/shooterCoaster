@@ -34,8 +34,8 @@ export interface TrickKill extends TrickView {
   colour: number
   /** The one thing its world's trick asks of it, as the enemy last set it in its group's `userData.trick`; 0 when it sets none. */
   trait: number
-  /** World units the ride has gone backwards, as the rider faces, over the last 0.2 to 0.4 s; negative when it goes forwards. */
-  backing: number
+  /** Whether it leaves an ice statue (level 4). */
+  freezes: boolean
 }
 
 /** One world's own trick (#2734, `biomes/<world>/trick.ts`, in its chunk), no two on one idea (`docs/LEVEL-KIT.md`). */
@@ -43,7 +43,9 @@ export interface WorldTrick {
   /** No longer than the shared calls, which are laid out clear of the HUD (#2513). */
   call: string
   /** Whether this kill is one. Asked once on every aimed kill, in order. */
-  earned: (kill: TrickKill, now: number) => boolean
+  earned: (kill: TrickKill) => boolean
+  /** Forgets the last run, for a trick that remembers kills. */
+  reset?: () => void
 }
 
 /** World units ahead a Long Shot starts at. */
@@ -67,6 +69,16 @@ let worldAt = -Infinity
 let gaveUpAt = -Infinity
 /** World's calls made where no shared one was due: each takes the place of the next that is, so a run has no more calls for them. */
 let owed = 0
+/** The world last asked, whose trick a new run resets. */
+let asked: WorldTrick | undefined
+
+/** A new run: nothing of the last one's calls holds. */
+export function resetTricks(): void {
+  lastAt = worldAt = gaveUpAt = -Infinity
+  lastCall = lastPull = null
+  owed = 0
+  asked?.reset?.()
+}
 
 /**
  * The call of the trick a kill earns, or null. `pull` is the trigger pull that made it, null for a kill nobody aimed (a Showstopper's, a
@@ -75,12 +87,8 @@ let owed = 0
  */
 export function trickFor(kill: TrickKill, pull: number | null, now: number, world?: WorldTrick, named = false): string | null {
   if (pull === null) return null
-  // A clock behind the last call's is a new run's.
-  if (now < Math.max(lastAt, gaveUpAt)) {
-    lastAt = worldAt = gaveUpAt = -Infinity
-    owed = 0
-  }
-  const own = world?.earned(kill, now) ?? false
+  asked = world
+  const own = world?.earned(kill) ?? false
   if (named) return null
   const again = pull === lastPull
   lastPull = pull

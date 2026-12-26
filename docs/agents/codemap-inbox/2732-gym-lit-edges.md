@@ -1,0 +1,1 @@
+- `src/levels/environments/`: level 6's walls the car skims at 24-32 s (Alaska, the headwall, the Shield) have chalked panel edges (`biomes/gym/config.ts` `EDGE_CHALK`, a wall's own through `WALL_STYLE.seam`) and extra holds within reach of the car (`hallGeometry.ts` `wallTop`, `hallGeometry.test.ts`), #2732.

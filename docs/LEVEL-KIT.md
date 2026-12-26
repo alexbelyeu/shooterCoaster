@@ -32,7 +32,7 @@ without them is a level that isn't finished.
 | **What comes out only after dark** (`World.nightSight`, #2510, levels 1 to 6, 8 and 9; optional): one sight that moves, reads at once in the dark and answers a shot, in `biomes/<world>/nightSight.ts` (its visits, each in front of the rider for 2 s or more on a phone too and over before the boss, its mesh, its motion, its burst: `nightBurst` for lights in its colours), and the level's `nightDescription`, its board's line with the Night Ride on | **When and how it runs** (`canvas/NightSights.tsx`): on a campaign Night Ride alone, a `prop` target that pays `NIGHT_SIGHT` a visit. Look at `npm run review -- --level <id> --night --no-fire --every 0.5`, and again with `--phone` |
 | **How it answers a long chain** (`World.chainLight`, #2619, #2629, levels 2 to 10; optional): a `lit` uniform and what it builds to at 25, 50, 75 and 100 links, read by materials the world already draws. Each step shows wherever the ride looks, in no enemy's colours, and darkens what lies between its lights so targets stand out as before | **When it builds and dies down** (`shared/chainLight.hot.ts`, `BiomeEnvironment`). Look with the e2e hook's `primeCombo(0 / 25 / 50 / 100)` at one held second, wide and upright |
 | **A rare visitor** (`World.rareSight`, #2561, #2624, #2630; every world has one; on a Night Ride the night sight comes instead, `runSight`): the same data as a night sight, in `biomes/<world>/rareSight.ts`, in front of the rider for 3 s or more | **When it comes** (`rareSightOut`): a campaign run on one seed in four, never before the level has a saved result, never in the Daily. Look at `npm run review -- --level <id> --rare --seed 1 --no-fire --every 0.5`, and again with `--phone` |
-| **Scenery that answers a shot** (`World.scenery`, #2688, levels 1, 3, 5, 6, 7 and 9; optional): at least four pieces beside the rails in `biomes/<world>/scenery.ts`, each its blocks, spot, reach, `move` and sound | **When a shot finds one** (once a ride, within 360 units, not behind the target that stopped the bullet), what it counts for (a hit and the chain, no points) and how each `move` plays (`combat/scenery.hot.ts`, `shared/Scenery.tsx`) |
+| **Scenery that answers a shot** (`World.scenery`, #2688, levels 1 to 7 and 9; optional): at least four pieces beside the rails in `biomes/<world>/scenery.ts`, each its blocks, spot, reach, `move` and sound | **When a shot finds one** (once a ride, within 360 units, not behind the target that stopped the bullet), what it counts for (a hit and the chain, no points) and how each `move` plays (`combat/scenery.hot.ts`, `shared/Scenery.tsx`) |
 | **Bosses** (spec + choreography) | **Boss framework** (weak points, phases, retract, projectiles, tell, HUD): `bossModel.ts` |
 | **Music** (its own row in the sound bible's world table, #1430) | **Score slot, key table, layers lint** |
 | A world's **props** (what a cactus, a hold, a lamppost looks like) | **Scatter**: seeded placement off the track and its towers (`trackClearance.ts`, `StaticInstances`) |
@@ -263,7 +263,7 @@ Vocabulary:
 - Neon Metropolis, "Lamp Out!": a squad's spotter before its lamp finds the car.
 - Jungle Ruins, "Open Wide!": a snapjaw with its mouth open.
 - Sky Harbour, "Cut Adrift!": a kite while a gust carries it.
-- Haunted Mine, "In the Dark!": a bat no echo shows.
+- Haunted Mine, "Blind Shot!": a bat no echo shows.
 
 | Level | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event | Sources |
 |---|---|---|---|---|---|---|

@@ -40,6 +40,11 @@ export function revealLevel(m: EchoMark, now: number): number {
   return Math.min(1, Math.max(0, (m.revealedUntil - now) / ECHO.fadeSeconds))
 }
 
+/** The mine's trick (`biomes/mine/trick.ts`): only an echo wave's bats are in the dark, `shown` their `revealLevel`. */
+export function unseen(echo: boolean, shown: number): boolean {
+  return echo && shown === 0
+}
+
 /** How far through its flinch the bat is at `now`, 0..1 (0 when it isn't flinching). */
 export function flinchPhase(m: EchoMark, now: number): number {
   const left = m.flinchUntil - now

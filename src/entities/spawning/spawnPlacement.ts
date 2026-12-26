@@ -1,6 +1,6 @@
 import type { DarkSectionSpec, EnemyType, EnemyWave, Formation, FormationOrigin, WallSurface } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
-import { indexAtT } from '@/track/arcLength.hot'
+import { facesBackAt, indexAtT } from '@/track/arcLength.hot'
 import type { HardRoute } from '@/track/mechanics'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
@@ -271,10 +271,9 @@ const VIEW_HALF_ANGLE_COS = Math.cos((MIN_HORIZONTAL_FOV * 0.4 * Math.PI) / 180)
 /** No group or trackside slot leads the rider by more than this share of a lap. */
 const MAX_LEAD_SHARE = 0.75
 
-/** Whether the seat faces back at sample `index`: between a backwards mechanic's turntables (`ArcTable.backwards`, #716). */
+/** Whether the seat faces back at sample `index`. */
 export function facingBack(table: ArcTable, index: number): boolean {
-  const s = table.s[index]
-  return !!table.backwards?.some((span) => s > span.from && s < span.to)
+  return facesBackAt(table, table.s[index])
 }
 
 /**

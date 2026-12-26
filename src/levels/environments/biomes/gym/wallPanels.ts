@@ -1,3 +1,4 @@
+import type * as THREE from 'three'
 import { createRng, hashString } from '@/utils/rng'
 import { DEFAULT_BACK, profileExtent, type Panel, type PieceOf } from './blockout'
 
@@ -148,6 +149,8 @@ export interface WallStyle {
   bulge?: Bulge
   pattern?: 'wave' | 'triangles'
   triangles?: number
+  /** Its panels' edges; by default the panel's own paint darkened. */
+  seam?: THREE.Color
 }
 
 /** A sport / boulder wall's spec, seeded by its id: its style's bulge, or a small one on about half the walls. */

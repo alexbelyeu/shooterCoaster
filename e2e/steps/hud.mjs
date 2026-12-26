@@ -145,6 +145,7 @@ export async function hudLayoutProblems(page, label, selectors = HUD_SELECTORS) 
 /**
  * A long chain on an upright phone (#2362): 138 with its rosette and each of the meter's longest words (written in, no boss
  * needs to fall) stays clear of pause and of the sound button at its widest, with its key hint. Game time must be frozen.
+ * Then the same chain lost, on a phone held sideways, against the gun.
  */
 export async function longChainProblems(page) {
   const problems = []
@@ -178,9 +179,47 @@ export async function longChainProblems(page) {
     })
     for (const m of meter) for (const b of buttons) if (boxesTouch(m, b)) problems.push(`phone ${width}x${height}: ${m.name} ("${m.word}", 138) overlaps ${b.name}`)
   }
+  if (shown) for (const [width, height] of [[844, 390], [667, 375]]) problems.push(...(await lostMeterGunProblems(page, width, height)))
   await page.setViewportSize(viewport)
   await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), combo)
   return problems
+}
+
+/** A shot point (NDC) that brings the gun nearest the combo meter on a phone held sideways. */
+const GUN_NEAR_METER_AIM = [-0.6, 0.6]
+
+/** The lost chain's meter, at every moment of its swing, against the gun on a phone held sideways (#2761). */
+async function lostMeterGunProblems(page, width, height) {
+  const label = `phone ${width}x${height}`
+  await page.setViewportSize({ width, height })
+  await page.waitForTimeout(100) // past the trigger interval
+  if (!(await page.evaluate(([x, y]) => window.__SC_TEST__.fireShot(x, y), GUN_NEAR_METER_AIM))) return [`${label}: the shot beside the combo meter did not fire`]
+  await waitFrames(page, 2, { maxMs: 8000, pollMs: 40 })
+  const { gun, swing } = await page.evaluate(() => {
+    const meter = document.querySelector('.hud-combo')
+    const word = meter.querySelector('.hud-combo-word').firstChild
+    const was = word.data
+    word.data = 'combo lost'
+    meter.classList.add('is-lost')
+    const swing = []
+    for (const a of meter.getAnimations().filter((a) => a.animationName === 'hud-combo-shake')) {
+      a.pause()
+      for (let t = 0; t < a.effect.getTiming().duration; t += 15) {
+        a.currentTime = t
+        const r = meter.getBoundingClientRect()
+        swing.push({ x: r.left, y: r.top, w: r.width, h: r.height })
+      }
+    }
+    meter.classList.remove('is-lost')
+    word.data = was
+    return { gun: { ...window.__SC_TEST__.weapon }, swing }
+  })
+  if (gun.width !== width) return [`${label}: the gun was not drawn at this size (${gun.width}x${gun.height})`]
+  if (!swing.length) return [`${label}: the lost combo meter did not swing`]
+  const gunBox = { x: gun.minX, y: gun.minY, w: gun.maxX - gun.minX, h: gun.maxY - gun.minY }
+  if (!swing.some((r) => boxesTouch(r, gunBox))) return []
+  const right = Math.max(...swing.map((r) => r.x + r.w))
+  return [`${label}: the lost combo meter swings into the gun (${right.toFixed(0)} px, gun from ${gun.minX.toFixed(0)})`]
 }
 
 // ── Camera aspect + offset touch taps (issue #66) ──

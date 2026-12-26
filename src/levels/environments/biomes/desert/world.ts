@@ -12,6 +12,7 @@ import { GIANT_SCORPION_WARMUP } from '@/entities/bosses/giantScorpionAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { miss } from './miss'
+import { scenery } from './scenery'
 import { trick } from './trick'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
@@ -25,6 +26,7 @@ export const world: World = {
   gun,
   miss,
   trick,
+  scenery,
   nightSight,
   rareSight,
   chainLight,

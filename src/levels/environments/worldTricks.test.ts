@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { TRICKS, type TrickKill, type WorldTrick } from '@/combat/trickShots'
+import { SNAPJAW } from '@/entities/enemies/snapjawMotion.hot'
 import { WATER_Y } from '@/entities/spawning/enemyPlacement'
+import { setRideBackwards } from '@/track/rideProgress.hot'
 
 const wind = vi.hoisted(() => ({ now: 0 }))
 vi.mock('@/combat/crosswind.hot', () => ({ windNow: () => wind.now }))
@@ -10,8 +12,8 @@ vi.mock('@/combat/crosswind.hot', () => ({ windNow: () => wind.now }))
 const files = import.meta.glob<WorldTrick>('./biomes/*/trick.ts', { import: 'trick', eager: true })
 const trick = (world: string) => files[`./biomes/${world}/trick.ts`]
 
-const PLAIN: TrickKill = { type: 'shark', at: { x: 0, y: 0, z: 0 }, colour: 0, trait: 0, backing: -20, depth: 300, leavesIn: Infinity }
-const earned = (world: string, kill: Partial<TrickKill>, now = 0) => trick(world).earned({ ...PLAIN, ...kill }, now)
+const PLAIN: TrickKill = { type: 'shark', at: { x: 0, y: 0, z: 0 }, colour: 0, trait: 0, freezes: true, depth: 300, leavesIn: Infinity }
+const earned = (world: string, kill: Partial<TrickKill>) => trick(world).earned({ ...PLAIN, ...kill })
 
 describe("the worlds' own tricks (#2734)", () => {
   it('have ten calls, none twice and none longer than the shared ones', () => {
@@ -23,12 +25,11 @@ describe("the worlds' own tricks (#2734)", () => {
   })
 
   it('Theme Park: two balloons of one colour, one after the other', () => {
-    let now = 0
-    const shots = (...kills: Partial<TrickKill>[]) => kills.map((k) => earned('themePark', { type: 'balloon', ...k }, ++now))
+    const shots = (...kills: Partial<TrickKill>[]) => kills.map((k) => earned('themePark', { type: 'balloon', ...k }))
     expect(shots({ colour: 2 }, { colour: 2 }, { colour: 2 }, { colour: 2 })).toEqual([false, true, false, true])
     expect(shots({ colour: 1 }, { colour: 3 }, { colour: 1 })).toEqual([false, false, false])
     expect(shots({ type: 'balloonAnimal', colour: 1 }, { colour: 1 }), 'a balloon animal has its own colours').toEqual([false, false])
-    now = 0
+    trick('themePark').reset?.()
     expect(shots({ colour: 1 }), 'a new run starts afresh').toEqual([false])
   })
 
@@ -50,12 +51,16 @@ describe("the worlds' own tricks (#2734)", () => {
       const ice = new THREE.Vector3()
       registerCollisionTarget({ id: 'ice', getPosition: () => ice, radiusSq: 1, onHit: () => {}, kind: 'statue' })
       expect(earned('arctic', near)).toBe(true)
+      expect(earned('arctic', { ...near, freezes: false }), 'a kill that leaves no ice').toBe(false)
       expect(earned('arctic', { at: { x: 400, y: 0, z: 0 } })).toBe(false)
     })
   })
 
   it('Inferno: anything while the ride runs backwards', () => {
-    expect([earned('volcanic', { backing: 20 }), earned('volcanic', { backing: 0 }), earned('volcanic', {})]).toEqual([true, false, false])
+    setRideBackwards(true)
+    expect(earned('volcanic', {})).toBe(true)
+    setRideBackwards(false)
+    expect(earned('volcanic', {})).toBe(false)
   })
 
   it('Climbing Gym: a dust bunny as it squashes on the floor', () => {
@@ -67,7 +72,7 @@ describe("the worlds' own tricks (#2734)", () => {
   })
 
   it('Jungle Ruins: a snapjaw with its mouth wide open', () => {
-    expect([earned('jungle', { type: 'snapjaw', trait: 0.8 }), earned('jungle', { type: 'snapjaw', trait: 0.3 })]).toEqual([true, false])
+    expect([earned('jungle', { type: 'snapjaw', trait: SNAPJAW.open }), earned('jungle', { type: 'snapjaw', trait: SNAPJAW.open / 2 })]).toEqual([true, false])
   })
 
   it('Sky Harbour: a kite in a gust, from either side', () => {

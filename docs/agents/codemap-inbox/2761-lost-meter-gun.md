@@ -1,0 +1,1 @@
+- `src/ui/`: up to 480 px tall (a phone held sideways) the combo meter's word also sits under its multiplier, so "combo lost" never swings into the gun (#2761); `e2e/steps/hud.mjs` `longChainProblems` checks the whole swing at 844x390 and 667x375.

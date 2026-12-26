@@ -1,0 +1,1 @@
+- `src/levels/environments/`: levels 2 and 4 have scenery that answers a shot too (#2730): `biomes/desert/scenery.ts`, `biomes/arctic/scenery.ts`, held to their range by `scenery.test.ts` like the others. A piece's `sound` is a kill sound's name or a function of its own; its `pivot` is its middle by default (`shared/Scenery.tsx`).
