@@ -41,8 +41,8 @@ const expectedMaxScore = (l: LevelConfig) =>
   mooringsMaxScore(l) +
   // Level 1's prize balloons (#2256, `mechanics.blimpPrizes`).
   (l.mechanics?.blimpPrizes ? BLIMP_PRIZE.count * BLIMP_PRIZE.score : 0) +
-  // The encore's prizes (#2686, `LevelConfig.encore`).
-  (l.encore ? ENCORE_POINTS : 0) +
+  // The encore's prizes (#2686, `mechanics.encore`).
+  (l.mechanics?.encore ? ENCORE_POINTS : 0) +
   thunderheadBonus(l.enemies) +
   belayMaxBonus(l.enemies) +
   // Level 5's plug (#1379, `mechanics.volcanoPlug`).

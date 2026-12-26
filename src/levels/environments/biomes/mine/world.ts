@@ -12,7 +12,6 @@ import { chainLight } from './mineMaterials'
 import { rides } from './rides'
 import { scores } from './scores'
 import { ambience } from './ambience'
-import { encore } from './encore'
 import { gun } from './gun'
 import { miss } from './miss'
 import { cues } from './cues'
@@ -25,7 +24,6 @@ import { showstopper } from '@/effects/worldDeathStyles/mine'
 export const world: World = {
   showstopper,
   gun,
-  encore,
   miss,
   rareSight,
   chainLight,

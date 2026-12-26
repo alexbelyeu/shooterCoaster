@@ -13,12 +13,12 @@ import { ENCORE_PRIZE } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eEncore, isE2E } from '@/testing/e2eState'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
-import { AHEAD, FLOURISH, LAST_SCALE, PRIZE_HIT_RADIUS, PRIZE_SIZE, encorePrizeAt, prizeDue, prizeGone } from './encore.hot'
+import { AHEAD, FLOURISH, LAST_SCALE, PRIZE_HIT_RADIUS, PRIZE_SIZE, encorePrizeAt, prizeDue, prizeGone, yawToRider } from './encore.hot'
 import { sunShaded } from './paintedParts'
 import { prizeTarget } from './prizeTarget'
 import { useDispose } from './useDispose'
 
-/** A world's prizes: vertex-painted (`paintedParts.ts`) and about 1 in radius, the one he scatters and the bigger last one, and the card that names them. */
+/** A world's prizes: vertex-painted (`paintedParts.ts`), facing +z and about 1 in radius, the one he scatters and the bigger last one, and the card that names them. */
 export interface EncorePrizes {
   label: string
   prize: () => THREE.BufferGeometry
@@ -43,7 +43,8 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
   const parts = useMemo(() => ({
     geometries: [sunShaded(prizes.prize()), sunShaded(prizes.last())],
     // Unlit and out of the fog, a little over white: they read the same in the desert's sun, under the sea and in the mine's dark.
-    material: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.3, 1.3, 1.3), toneMapped: false, fog: false }),
+    // Double-sided: the scarab's flat wings show from behind as it spins.
+    material: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.3, 1.3, 1.3), toneMapped: false, fog: false, side: THREE.DoubleSide }),
   }), [prizes])
   useDispose(parts)
 
@@ -123,7 +124,7 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
       }
       const mesh = i === LAST ? big : small
       _s.setScalar(PRIZE_SIZE * (i === LAST ? LAST_SCALE : 1) * Math.min(1, age * 5))
-      _q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, still ? 0 : age * 3 + i)
+      _q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, still ? yawToRider(run.look) : age * 3 + i)
       mesh.visible = true
       mesh.setMatrixAt(mesh.count++, _m.compose(p.at, _q, _s))
       mesh.instanceMatrix.needsUpdate = true

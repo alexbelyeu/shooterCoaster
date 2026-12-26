@@ -410,8 +410,6 @@ export interface LevelConfig {
   jellyCharge?: boolean
   /** The level's mechanics by id, each a module in its world's `mechanics/` folder (`levels/levelMechanics.ts`, #1726). */
   mechanics?: LevelMechanics
-  /** Its boss beaten early bursts into its world's prizes (#2686, `World.encore`); their points are in `maxScore`. */
-  encore?: true
   /** Weapon pickups floating over the track, 2–4 (`combat/pickups/pickupPlacement.ts`); default one of each. A world's own gun takes the second one's ring. */
   pickups?: SharedGunId[]
   /** Per-level bullet look; unset fields fall back to BulletPool's defaults (red, size 10). */
