@@ -36,8 +36,10 @@ export interface WorldScenery {
   pieces: readonly SceneryPiece[]
   /** Unlit, as a neon world's are. */
   glow?: boolean
-  /** The colours that give their own light; every other block is then shaded as cut stone (`carve`). */
+  /** The colours that give their own light; every other block is then shaded (`carve`). */
   burning?: readonly string[]
+  /** The light the world throws up at a shaded block's underside, linear rgb: none by default. */
+  bounce?: readonly [r: number, g: number, b: number]
 }
 
 /** A shot goes on through to what is behind a piece, so `sight()` looks through it too. */
@@ -46,9 +48,10 @@ const _v = new THREE.Vector3()
 const _m = new THREE.Matrix4()
 const _e = new THREE.Euler()
 const _pose = {} as MovePose
+const NO_BOUNCE = [0, 0, 0] as const
 
-/** Paints light into an unlit block: from its piece's +x side and above, so front and back catch it alike, with lava light on what looks down. */
-function carve(g: THREE.BufferGeometry): void {
+/** Paints light into an unlit block: from its piece's +x side and above, so front and back catch it alike, with the world's `bounce` on what looks down. */
+function carve(g: THREE.BufferGeometry, [r, gr, b]: readonly [number, number, number]): void {
   g.computeVertexNormals()
   g.computeBoundingSphere()
   const { position: p, normal: n, color: c } = g.attributes
@@ -56,13 +59,13 @@ function carve(g: THREE.BufferGeometry): void {
   for (let i = 0; i < c.count; i++) {
     const across = ((p.getX(i) - center.x) * 0.5 + p.getY(i) - center.y) / radius
     const k = Math.max(0.2, 0.62 + 0.5 * n.getX(i) + 0.35 * n.getY(i) + 0.3 * across)
-    const under = 0.2 * Math.max(0, -n.getY(i))
-    c.setXYZ(i, c.getX(i) * k + under, c.getY(i) * k + under * 0.2, c.getZ(i) * k)
+    const under = Math.max(0, -n.getY(i))
+    c.setXYZ(i, c.getX(i) * k + under * r, c.getY(i) * k + under * gr, c.getZ(i) * k + under * b)
   }
 }
 
 /** A world's scenery that answers a shot (#2688), all in one mesh: a hit piece's vertices are rewritten where they lie, so a reaction adds no draw and no shader. */
-export default function Scenery({ pieces, glow, burning }: WorldScenery) {
+export default function Scenery({ pieces, glow, burning, bounce = NO_BOUNCE }: WorldScenery) {
   const runId = useGameStore((s) => s.runId)
   const { geometry, material, moving, spots } = useMemo(() => {
     const parts: THREE.BufferGeometry[] = []
@@ -72,7 +75,7 @@ export default function Scenery({ pieces, glow, burning }: WorldScenery) {
       const frame = new THREE.Matrix4().makeRotationY(yaw).setPosition(...at).multiply(_m.makeTranslation(px, py, 0))
       for (const [w, h, d, color, x, y, z, part = 0, sides, top, turn] of blocks) {
         const g = painted(sides ? new THREE.CylinderGeometry(top, 1, 1, sides) : new THREE.BoxGeometry(), color, [x - px, y - py, z], turn, [w, h, d])
-        if (burning && !burning.includes(color)) carve(g)
+        if (burning && !burning.includes(color)) carve(g, bounce)
         const position = g.attributes.position
         if (part) moving.push({ from, rest: Float32Array.from(position.array), piece, part, frame })
         g.applyMatrix4(frame)
@@ -99,7 +102,7 @@ export default function Scenery({ pieces, glow, burning }: WorldScenery) {
     })
     const material = glow ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })
     return { geometry, material, moving, spots }
-  }, [pieces, glow, burning])
+  }, [pieces, glow, burning, bounce])
   useDispose(geometry, material)
 
   useEffect(() => {

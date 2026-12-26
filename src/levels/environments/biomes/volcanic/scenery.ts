@@ -29,6 +29,7 @@ const round = (r: number, d: number, color: string): Block => [r, d, r, color, 0
 export const scenery: WorldScenery = {
   glow: true,
   burning: [LAVA, HOT, '#ff8a1e', '#ffe05a', '#2ec8ff', '#d2fbff'],
+  bounce: [0.2, 0.04, 0],
   pieces: [
     {
       at: [560, 170, -1536], yaw: -Math.PI / 2, r: 15, move: 'ring', pivot: [0, 15], sound: (s, at) => s.bell(at),
