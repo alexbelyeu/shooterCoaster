@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { ENCORE, encoreEndsAt } from '@/levels/bossWin'
+import { COMBO_TIERS } from '@/combat/comboTiers'
+import { ENCORE_POINTS, ENCORE_PRIZE, computeStars } from '@/levels/scoring'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { shippedLevels } from '@/levels/shippedLevels'
+import { MAX_VERTICAL_FOV } from '@/track/cameraFov.hot'
+import { DROPS, FLIGHT, FLOURISH, HANGS, encorePrizeAt, prizeDue, prizeGone } from './encore.hot'
+
+const TOP_MULTIPLIER = COMBO_TIERS[COMBO_TIERS.length - 1].multiplier
+const last = ENCORE_PRIZE.count - 1
+
+/** The encore of a rider hitting `rate` prizes a second once they are in view, oldest first: when each left, the fewest to shoot, how many were shot. */
+function play(lastCall: number, rate: number) {
+  const out: number[] = []
+  const shot = new Set<number>()
+  let fewest = Infinity
+  let next = 0
+  let endedAt = lastCall
+  for (let t = 0; t < lastCall; t += 1 / 60) {
+    const up = () => out.map((_, i) => i).filter((i) => !shot.has(i) && !prizeGone(i, t - out[i]))
+    while (prizeDue(out.length, up().length, t, lastCall)) out.push(t)
+    const ready = up().filter((i) => t - out[i] >= FLIGHT)
+    if (ready.length && t >= next) {
+      shot.add(ready[0])
+      next = Math.max(next, t) + 1 / rate
+    }
+    if (out.length && out.length <= last) fewest = Math.min(fewest, up().length)
+    if (shot.size === ENCORE_PRIZE.count) {
+      endedAt = t
+      break
+    }
+  }
+  return { out, fewest, shot: shot.size, endedAt }
+}
+
+describe('the encore (#2686)', () => {
+  it('opens for up to 5 s when at least 4 s are left, and never runs past the timer', () => {
+    expect(encoreEndsAt(50)).toBe(50 + ENCORE.seconds)
+    expect(encoreEndsAt(RUN_SECONDS - 4.5)).toBe(RUN_SECONDS)
+    expect(encoreEndsAt(RUN_SECONDS - 4)).toBe(RUN_SECONDS)
+    expect(encoreEndsAt(RUN_SECONDS - 3.99)).toBeNull()
+  })
+
+  it('has 6 to 12 prizes, all out before the last call however little is shot', () => {
+    expect(ENCORE_PRIZE.count).toBeGreaterThanOrEqual(6)
+    expect(ENCORE_PRIZE.count).toBeLessThanOrEqual(12)
+    for (const seconds of [4, 5]) for (const rate of [0.01, 1, 3, 6]) {
+      const { out } = play(seconds - FLOURISH, rate)
+      expect(out).toHaveLength(ENCORE_PRIZE.count)
+      expect(seconds - FLOURISH - out[last]).toBeGreaterThan(FLIGHT + 0.5)
+    }
+  })
+
+  it('keeps at least two up till the last is out, and at 3 hits a second all can be had in 5 s', () => {
+    for (const seconds of [4, 5]) for (const rate of [0.01, 1, 3]) expect(play(seconds - FLOURISH, rate).fewest).toBeGreaterThanOrEqual(2)
+    expect(play(5 - FLOURISH, 3).shot).toBe(ENCORE_PRIZE.count)
+  })
+
+  it('hangs every prize inside the view, an upright phone\'s included, and drops an unshot one out of it', () => {
+    const eye = new Vector3(40, 90, -20)
+    const from = new Vector3(400, 300, 900)
+    const at = new Vector3()
+    for (const [fov, aspect] of [[80, 16 / 9], [MAX_VERTICAL_FOV, 390 / 844]]) {
+      const camera = new PerspectiveCamera(fov, aspect)
+      camera.position.copy(eye)
+      camera.lookAt(eye.x + 1, eye.y, eye.z + 2)
+      camera.updateMatrixWorld()
+      const look = camera.getWorldDirection(new Vector3())
+      for (let i = 0; i <= last; i++) {
+        for (const still of [false, true]) {
+          for (let age = FLIGHT; age <= HANGS; age += 0.1) {
+            encorePrizeAt(i, age, from, eye, look, still, at).project(camera)
+            expect(Math.abs(at.x), `prize ${i}`).toBeLessThan(0.7)
+            expect(Math.abs(at.y), `prize ${i}`).toBeLessThan(0.7)
+          }
+        }
+        if (i < last) expect(encorePrizeAt(i, HANGS + DROPS, from, eye, look, false, at).project(camera).y).toBeLessThan(-1)
+      }
+    }
+  })
+
+  it('is no star a run needs: a perfect run without it still earns three', () => {
+    const levels = shippedLevels().filter((l) => l.encore)
+    expect(levels.map((l) => l.id)).toEqual(['level2', 'level3', 'level10'])
+    for (const l of levels) expect(computeStars((l.maxScore - ENCORE_POINTS) * TOP_MULTIPLIER, l.maxScore, l.starThresholds), l.id).toBe(3)
+  })
+})

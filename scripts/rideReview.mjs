@@ -192,6 +192,7 @@ async function run(browser, url) {
         saved: st.climbersSaved,
         whippers: st.whippers,
         bystanders: st.onScreenBystanders,
+        encore: sight.encore,
         bossStage: sight.bossStage,
         bossFramed: sight.bossFramed,
         bossAboard: sight.bossAboard,

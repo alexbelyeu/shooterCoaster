@@ -20,6 +20,14 @@ export const BOSS_WIN_HOLD_SECONDS = 3
 /** Game seconds from the kill to the results for a boss whose defeat ends the run (`BossSpec.endsRun`, #1498): its fall. */
 export const BOSS_KILL_HOLD_SECONDS = 2
 
+/** The encore (#2686): a boss beaten with at least `leastLeft` s of level time to go keeps the run on for up to `seconds`, his prizes to shoot. */
+export const ENCORE = { seconds: 5, leastLeft: 4 } as const
+
+/** Level time the encore of a boss beaten at `beatenAt` ends at the latest, or null when too little is left for one. */
+export function encoreEndsAt(beatenAt: number, runSeconds = RUN_SECONDS): number | null {
+  return runSeconds - beatenAt < ENCORE.leastLeft ? null : Math.min(beatenAt + ENCORE.seconds, runSeconds)
+}
+
 /**
  * Whether the run has nothing left once its boss is beaten: no enemy left to kill (`enemies`, the spawner's remaining
  * count, waves still to arrive included, less those out of reach for the rest of the run, `outOfReach`), no golden balloon still up and no wave still due (`nextWaveDue`, null once

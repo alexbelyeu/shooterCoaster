@@ -11,10 +11,10 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { callIndexAt } from '@/levels/barkerCall'
 import { CRATE_ID_PREFIX } from '@/levels/environments/biomes/sky/airshipIds'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { BLIMP_PRIZE, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
+import { BLIMP_PRIZE, ENCORE_PRIZE, SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import * as THREE from 'three'
-import { type E2EBossStage, e2eBoss, e2eFreeze, e2eGolemFeeds, e2eJellies, e2eLevelTime, e2eMirrors, enemyRegistry, isBossId } from '../e2eState'
+import { type E2EBossStage, e2eBoss, e2eEncore, e2eFreeze, e2eGolemFeeds, e2eJellies, e2eLevelTime, e2eMirrors, enemyRegistry, isBossId } from '../e2eState'
 import { type SightCounts, type SightOccluders, type SightTarget, type SightVerdict, countSight, drawnCentre, judgeTarget, largestCluster, sightOccluders } from '../lineOfSight'
 import { _v, isBonus, isLive, isMounted, probe, modelPlayer } from './shared'
 import { defineHook } from './defineHook'
@@ -69,6 +69,8 @@ export interface E2ESight extends SightCounts {
   chargedJellies: number
   /** Lava golems on screen that fire imps have fed (#1611). */
   fedGolems: number
+  /** The encore (#2686): its prizes up now, null while none is on. */
+  encore: number | null
   /** Flash Freeze this run (#1381): statues left, shattered and the player mode's shots ice stopped; all 0 on any other level. */
   /** `stone`: pests the Medusa's gaze holds now (#1892), their shatters in `shatters`. */
   freeze: { statues: number; shatters: number; blocked: number; stone: number }
@@ -82,7 +84,7 @@ export interface E2EBossSight {
   parts: { id: string; hp: number; verdict: BossPartVerdict }[]
 }
 
-const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, bossAboard: null, bossCrown: null, byType: {}, pxByType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, freeze: { statues: 0, shatters: 0, blocked: 0, stone: 0 } }
+const NO_SIGHT: E2ESight = { levelTime: 0, shootable: 0, occluded: 0, tiny: 0, ids: [], bossStage: 'none', bossFramed: false, bossAboard: null, bossCrown: null, byType: {}, pxByType: {}, bunch: 0, boss: null, goldenTarget: null, barker: null, wind: 0, windReads: 0, chargedJellies: 0, fedGolems: 0, encore: null, freeze: { statues: 0, shatters: 0, blocked: 0, stone: 0 } }
 
 /** The call the game pays on (the store's level timer, as `Balloon` scores it) and its shootable balloons. */
 function barkerSight(shootable: readonly string[]): E2ESight['barker'] {
@@ -150,6 +152,7 @@ export function readSight(): E2ESight {
     windReads: modelPlayer.windReads,
     chargedJellies: counts.ids.filter((id) => e2eJellies.charge.has(id)).length,
     fedGolems: counts.ids.filter((id) => e2eGolemFeeds.has(id)).length,
+    encore: e2eEncore.up,
     freeze: { statues: e2eFreeze.statues, shatters: e2eFreeze.shatters, blocked: e2eFreeze.blocked, stone: stonePests() },
   }
 }
@@ -192,8 +195,8 @@ function bossSight(targets: readonly SightTarget[], cam: THREE.Camera, occluders
  * `REFERENCE_VIEWPORT_H` tall view, like `MIN_ENEMY_PX`, so the review's 960×540 and the smoke's 1280×720 measure alike.
  */
 function bunching(targets: readonly SightTarget[], shootable: readonly string[], cam: THREE.Camera): number {
-  // It measures enemies: a prop the shot sets off (the sun mirror, a lava bomb, Free the Whale's floats, #1377, #1380) is shootable but no second enemy.
-  const props = new Set(getCollisionTargets().filter((t) => t.kind === 'prop').map((t) => t.id))
+  // It measures enemies: a prop the shot sets off (the sun mirror, a lava bomb, Free the Whale's floats, #1377, #1380) or an encore's prize (#2686) is shootable but no second enemy.
+  const props = new Set(getCollisionTargets().filter((t) => t.kind === 'prop' || t.id.startsWith(ENCORE_PRIZE.idPrefix)).map((t) => t.id))
   const ids = new Set(shootable.filter((id) => !isBossId(id) && !props.has(id)))
   const half = REFERENCE_VIEWPORT_H / 2
   const aspect = probe.size.width / probe.size.height
@@ -207,12 +210,12 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
 }
 
 /**
- * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks, level 9's cargo crates and level 1's prize balloons (bonus
- * targets, #1527, #2256). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
+ * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks, level 9's cargo crates level 1's prize balloons and the encore's prizes (bonus
+ * targets, #1527, #2256, #2686). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
  * (the pacing step killed 96 of 163, not 105, and read bunching p90 3), nor the hidden golden target.
  */
 function isSetPieceTarget(t: CollisionTarget) {
-  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix) || t.id.startsWith(CRATE_ID_PREFIX) || t.id.startsWith(BLIMP_PRIZE.idPrefix)
+  return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix) || t.id.startsWith(CRATE_ID_PREFIX) || t.id.startsWith(BLIMP_PRIZE.idPrefix) || t.id.startsWith(ENCORE_PRIZE.idPrefix)
 }
 
 function shootablePoints(n: number): { id: string; x: number; y: number; hitPx: number }[] {
