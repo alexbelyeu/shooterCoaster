@@ -15,6 +15,7 @@ import { gun } from './gun'
 import { miss } from './miss'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
+import { scores } from './scores'
 import { showstopper } from '@/effects/worldDeathStyles/themePark'
 
 /** The themePark world's chunk (#862): its biome, the enemies its levels spawn, its boss, the blimp that carries the car over level 1's tow without it and the Hall of Mirrors' maze. */
@@ -30,6 +31,7 @@ export const world: World = {
   towCarrier: TowCarrier,
   warmup: [...BALLOON_WARMUP, ...BLIMP_WARMUP],
   ambience,
+  scores,
   MirrorMaze,
   Fireworks,
   TitleFireworks,

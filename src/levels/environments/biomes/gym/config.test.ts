@@ -1,6 +1,7 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { HALL, PIECES, type PieceOf } from './blockout'
-import { COLUMN_HALF, MURALS, STRIP_LIGHTS, stripLightXs, wallColumns } from './config'
+import { COLUMN_HALF, HOLD_COLORS, MURALS, STRIP_LIGHTS, stripLightXs, wallColumns } from './config'
 import { graffitiPiece, tag, type MuralShape } from './murals'
 
 function spanX(m: { x: number; rot: number }, shapes: readonly MuralShape[]): [number, number] {
@@ -58,5 +59,13 @@ describe('gym config', () => {
     expect([...rowGaps]).toHaveLength(1)
     expect([...xGaps]).toEqual([STRIP_LIGHTS.spacing])
     expect(stripLightXs[stripLightXs.length - 1]).toBeLessThan(HALL.w)
+  })
+
+  it("has one hold colour the grime shader's route test (red at most 0.1, blue at least 0.9) lets through: the blue", () => {
+    const route = HOLD_COLORS.filter((hex) => {
+      const c = new THREE.Color(hex)
+      return c.r <= 0.1 && c.b >= 0.9
+    })
+    expect(route).toEqual(['#2f7bff'])
   })
 })

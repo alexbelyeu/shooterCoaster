@@ -178,7 +178,7 @@ export default function LevelAudio() {
     onCable = false
     const cancelStart = whenAudioReady(() => {
       // The ambience comes from this level's own biome, never the mounted `WorldContext` (it lags a cross-biome level change).
-      // So may the level's score (`World.scores`, #1682): the music starts once the world is in.
+      // So does the level's score (`World.scores`, #1682): the music starts once the world is in.
       const world = loadWorld(biome)
       const bank = world
         .then((w) => (stale ? undefined : prepareSfx(level, biome, w.ambience, variant)))

@@ -28,7 +28,7 @@ const GroundBelow = forwardRef<THREE.Mesh, { night: boolean }>(function GroundBe
     map.needsUpdate = true
     const material = new THREE.MeshBasicMaterial({ map })
     patchShader(material, 'sky-ground-below', {}, {
-      fog_vertex: `#ifdef USE_FOG\n  vFogDepth *= ${HAZE_DEPTH};\n#endif`,
+      fog_vertex: `#ifdef USE_FOG\n  vFogDepth *= ${HAZE_DEPTH.toFixed(2)};\n#endif`,
     })
     const geometry = new THREE.PlaneGeometry(GROUND.size, GROUND.size)
     geometry.rotateX(-Math.PI / 2)

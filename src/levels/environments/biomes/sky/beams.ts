@@ -3,8 +3,16 @@ import type { Material } from 'three'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { LIGHTHOUSE } from './config'
 
-/** Game seconds, written by `Features.tsx` each frame: the billows drift and the beams turn with it. */
+/** Game seconds: the billows drift with it. */
 export const CLOUD_TIME = { value: 0 }
+/** The game seconds the beams turn by, held at 0 under reduced motion. */
+const BEAM_TURN = { value: 0 }
+
+/** Once a frame (`Features.tsx`), at `t` game seconds. */
+export function setSkyTime(t: number): void {
+  CLOUD_TIME.value = t
+  BEAM_TURN.value = prefersReducedMotion() ? 0 : t
+}
 
 /** A long chain lights the lighthouse: twelve beams turning over the islands and the cloud sea, one in four with each milestone, the day dimmer between them. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
@@ -16,7 +24,7 @@ export function withBeams<T extends Material>(material: T, at = 'cameraPosition 
   material.onBeforeCompile = (shader, renderer) => {
     before(shader, renderer)
     shader.uniforms.uBeam = chainLight.lit
-    shader.uniforms.uTurn = prefersReducedMotion() ? { value: 0 } : CLOUD_TIME
+    shader.uniforms.uTurn = BEAM_TURN
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uBeam, uTurn;')
       .replace('#include <opaque_fragment>', /* glsl */ `
