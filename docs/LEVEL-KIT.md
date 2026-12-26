@@ -187,8 +187,8 @@ boss that arrives on a tell with weak points that shut between windows (#1059).
 Vocabulary:
 
 - **Ride elements**: `lift-hill`, `second-lift`, `first-drop`, `airtime-hill`, `camelbacks` (two or more airtime hills),
-  `helix`, `corkscrew`, `heartline-roll`, `zero-g-roll` (over a crest, the rails rolling round the rider's heart), `climbing-turn`, `esses`, `slalom`, `serpentine`, `head-chopper` (a structure
-  `helix`, `corkscrew`, `vertical-loop` (right over, upside down at the top: level 1, #2557), `heartline-roll`, `climbing-turn`, `esses`, `slalom`, `serpentine`, `head-chopper` (a structure
+  `helix`, `corkscrew`, `vertical-loop` (right over, upside down at the top: level 1, #2557), `heartline-roll`,
+  `zero-g-roll` (over a crest, the rails rolling round the rider's heart), `climbing-turn`, `esses`, `slalom`, `serpentine`, `head-chopper` (a structure
   low over the rails), `near-miss` (something else passing close by the rider), `tunnel` (a lit tube, `TrackParams.tunnels`),
   `glass-tunnel` (under water), `dark-ride` (a `darkSection` through a building or cave), `whiteout` (a `darkSection`
   with the `cloud` look), `splashdown`, `wall-climb` (a chain straight up a wall), `jump-gap`, `drop-track`, `turntable`,
