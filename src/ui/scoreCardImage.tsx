@@ -239,21 +239,27 @@ async function draw(ctx: CanvasRenderingContext2D, run: ScoreCardRun, layout: Sc
   for (const item of layout.items) drawItem(ctx, item)
 }
 
-/** Empties the canvas afterwards so its pixels don't linger. */
-/** `photo`: the run's on-ride photo, in the postcard's place. */
-export async function renderScoreCard(run: ScoreCardRun, size: CardSize, photo: Blob | null = null): Promise<Blob> {
+/** Paints the card on `canvas`, sized to it times `scale`; the context returned keeps drawing in the card's own pixels. */
+export async function paintScoreCard(canvas: HTMLCanvasElement, run: ScoreCardRun, size: CardSize, photo: Blob | null, scale = 1) {
   await fontsReady()
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('no 2D canvas')
+  const layout = layoutScoreCard(run, size, (text, font) => {
+    ctx.font = font
+    return ctx.measureText(text).width
+  })
+  canvas.width = layout.width * scale
+  canvas.height = layout.height * scale
+  ctx.scale(scale, scale)
+  await draw(ctx, run, layout, photo)
+  return { ctx, art: layout.art }
+}
+
+/** Empties the canvas afterwards so its pixels don't linger. `photo`: the run's on-ride photo, in the postcard's place. */
+export async function renderScoreCard(run: ScoreCardRun, size: CardSize, photo: Blob | null = null): Promise<Blob> {
   const canvas = document.createElement('canvas')
   try {
-    const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('no 2D canvas')
-    const layout = layoutScoreCard(run, size, (text, font) => {
-      ctx.font = font
-      return ctx.measureText(text).width
-    })
-    canvas.width = layout.width
-    canvas.height = layout.height
-    await draw(ctx, run, layout, photo)
+    await paintScoreCard(canvas, run, size, photo)
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob failed'))), 'image/png'))
   } finally {
     canvas.width = 0

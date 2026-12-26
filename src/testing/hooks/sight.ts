@@ -29,10 +29,10 @@ declare module '../e2eHook' {
     sight: () => E2ESight
     /**
      * Up to `n` enemies the rider can shoot now (`sight`'s `shootable`, boss weak points left out), nearest first: each one's
-     * screen point (CSS px, as `enemyScreenPoints`) and its hit radius there in px. A bullet through a point closer to the
+     * id, screen point (CSS px, as `enemyScreenPoints`) and its hit radius there in px. A bullet through a point closer to the
      * centre than `hitPx` hits it (#1847: `enemyScreenPoints` can name a far, tiny enemy whose hit radius is under the aim's error).
      */
-    shootablePoints: (n: number) => { x: number; y: number; hitPx: number }[]
+    shootablePoints: (n: number) => { id: string; x: number; y: number; hitPx: number }[]
     /** The Hall of Mirrors (#1369): its panels, the shattered ones and the balloons' reflections drawn this frame; all 0 on a level without one. */
     mirrors: () => { panels: number; shattered: number; reflections: number }
     /** Shoots the first reflection drawn (through processHit, as a bullet would): whether there was one. Its panel shatters. */
@@ -106,7 +106,7 @@ SEA_SURFACE.updateMatrixWorld()
 const _eye = new THREE.Vector3()
 
 /** `sightOccluders`, with the sea's surface while the rider is under it on a level with a sea. */
-function occludersFor(scene: THREE.Object3D, cam: THREE.Camera): SightOccluders {
+export function occludersFor(scene: THREE.Object3D, cam: THREE.Camera): SightOccluders {
   const own = new Set<THREE.Object3D>(e2eFreeze.standing)
   for (const { object } of enemyRegistry.values()) own.add(object)
   const { handle } = e2eBoss
@@ -218,13 +218,13 @@ function isSetPieceTarget(t: CollisionTarget) {
   return t.kind === 'prop' || t.id === SLUICE_GLYPH_ID || t.id.startsWith(SHRINE_MASK.idPrefix) || t.id.startsWith(CRATE_ID_PREFIX) || t.id.startsWith(BLIMP_PRIZE.idPrefix) || t.id.startsWith(ENCORE_PRIZE.idPrefix)
 }
 
-function shootablePoints(n: number): { x: number; y: number; hitPx: number }[] {
+function shootablePoints(n: number): { id: string; x: number; y: number; hitPx: number }[] {
   const cam = probe.camera
   const scene = probe.scene
   if (!cam || !scene) return []
   const occluders = occludersFor(scene, cam)
   const fov = cam instanceof THREE.PerspectiveCamera ? cam.fov : 80
-  const found: { x: number; y: number; hitPx: number; d: number }[] = []
+  const found: { id: string; x: number; y: number; hitPx: number; d: number }[] = []
   for (const t of getCollisionTargets()) {
     if (!isLive(t) || isBossId(t.id)) continue
     const target = sightTarget(t)
@@ -232,6 +232,7 @@ function shootablePoints(n: number): { x: number; y: number; hitPx: number }[] {
     const d = target.position.distanceTo(cam.position)
     _v.copy(target.position).project(cam)
     found.push({
+      id: t.id,
       x: ((_v.x + 1) / 2) * window.innerWidth,
       y: ((1 - _v.y) / 2) * window.innerHeight,
       hitPx: projectedPx(target.radius, d, window.innerHeight, fov),
@@ -239,7 +240,7 @@ function shootablePoints(n: number): { x: number; y: number; hitPx: number }[] {
     })
   }
   found.sort((a, b) => a.d - b.d)
-  return found.slice(0, n).map(({ x, y, hitPx }) => ({ x, y, hitPx }))
+  return found.slice(0, n).map(({ id, x, y, hitPx }) => ({ id, x, y, hitPx }))
 }
 
 export default defineHook({

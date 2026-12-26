@@ -30,8 +30,9 @@ export const SHARE_TARGETS = [
 
 export type ShareTargetId = (typeof SHARE_TARGETS)[number]['id']
 export type ImageShareMethod = 'image_native' | 'image_download' | 'image_copy'
-/** How a share went out: the phone's share sheet, Copy link, a network link, or the score card image (#272). The analytics `share` event's `method`. */
-export type ShareMethod = 'native' | 'copy' | ShareTargetId | ImageShareMethod
+export type ClipShareMethod = 'clip_native' | 'clip_download'
+/** How a share went out: the phone's share sheet, Copy link, a network link, the score card image (#272) or the kill-cam's clip (#2692). The analytics `share` event's `method`. */
+export type ShareMethod = 'native' | 'copy' | ShareTargetId | ImageShareMethod | ClipShareMethod
 
 /** The run as its link carries it (#2559); `levels/dare.ts` reads it back. */
 export function dareToken(run: { levelId: string; score: number; seed: number; variant: RideVariant; mode: RunMode }): string {
@@ -133,14 +134,19 @@ export interface ShareNavigator {
   clipboard?: { writeText?: (text: string) => Promise<void>; write?: (items: ClipboardItem[]) => Promise<void> }
 }
 
-/** Whether the share sheet takes a PNG (`canShare({ files })`): asked with an empty stand-in, before the card is drawn. */
-export function canShareImage(nav: ShareNavigator | undefined): boolean {
+/** Whether the share sheet takes `file` (`canShare({ files })`). */
+export function canShareFile(nav: ShareNavigator | undefined, file: File): boolean {
   if (typeof nav?.share !== 'function' || typeof nav.canShare !== 'function') return false
   try {
-    return nav.canShare({ files: [new File([], 'card.png', { type: 'image/png' })] })
+    return nav.canShare({ files: [file] })
   } catch {
     return false
   }
+}
+
+/** Whether the share sheet takes a PNG: asked with an empty stand-in, before the card is drawn. */
+export function canShareImage(nav: ShareNavigator | undefined): boolean {
+  return canShareFile(nav, new File([], 'card.png', { type: 'image/png' }))
 }
 
 export function canCopyImage(nav: ShareNavigator | undefined, hasClipboardItem = typeof ClipboardItem === 'function'): boolean {

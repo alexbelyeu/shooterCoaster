@@ -79,7 +79,7 @@
  *
  * --mobile: iPhone 13-like context (390x844, touch, mobile UA) that taps PLAY,
  * taps level 1, then in portrait and again after rotating to 844x390 landscape
- * taps the canvas 10x at on-screen enemies, each tap offset 15-30 px from the
+ * taps the canvas up to 10x at on-screen enemies, each tap offset 15-30 px from the
  * enemy (game time frozen while tapping), and requires the taps to fire and
  * kill through touch aim assist. Checks the camera aspect matches the canvas
  * (±0.01) in portrait, landscape and after rotating back (also on desktop for
@@ -631,7 +631,7 @@ async function run() {
       : r.calledRule
         ? ` ${r.calledRule.switches} switches, level1 rode under ${r.calledRule.run}`
       : r.mobile
-        ? ` taps=${r.mobile.taps} (on enemies ${r.mobile.tapsOnEnemies}) tapShots=${r.mobile.tapShots}` +
+        ? ` taps=${r.mobile.taps} tapShots=${r.mobile.tapShots}` +
           ` tapKills=${r.mobile.tapKills} landscapeTapKills=${r.mobile.landscapeTaps?.tapKills ?? '-'}` +
           ` fallbackKills=${r.mobile.fallbackKills} sfxNodes=${audioSummary(r.mobile.audio)} audioBurst=${burstSummary(r.mobile.audioBurst.portrait)}/${burstSummary(r.mobile.audioBurst.landscape)} gunAimErr=${r.weapon?.portrait?.aimErrorDeg?.toFixed(0)}°/${r.weapon?.landscape?.aimErrorDeg?.toFixed(0)}° kills=${r.kills} score=${r.score} initials=${r.mobile.resultsEntry?.initials ?? '-'}${viewSummary(r.mobile.views)}`
       : ` levelTime=${r.levelTime?.toFixed(1)}s draws=${r.drawCalls} tris=${r.triangles} avgFrameMs=${r.avgFrameMs?.toFixed(1)}${sceneSummary(r.scene)}${en}` +
