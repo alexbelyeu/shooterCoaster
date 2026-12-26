@@ -218,7 +218,7 @@ across the hall all counted. These rules come from that playtest; each says how 
    the boss's arrival, one of its weak points is shootable for at least that share of the fight (60% unless the level's
    budget says more). The ride turns round the boss, not away from it, and the run ends on the fight: the finale is the
    climax, never a slow crawl past empty scenery (checked: `pacing.afterBossSecondsMax`, `bossTailProblems`: the run ends
-   at most that long after the boss falls; ~2.5 s is the target). The fight ends the run, never the timer: a boss the pacing
+   at most that long after the boss falls, his encore left out (#2686); ~2.5 s is the target). The fight ends the run, never the timer: a boss the pacing
    step's player leaves standing fails the level (`bossStandingProblems`, #2033).
 5. **Waves last** (seen in the review): a wave's enemies spread along the stretch they belong to and stay there (on
    walls, perches, slow orbits), so it is a stretch of shooting, not one cluster killed in a one-second burst at its tell.
