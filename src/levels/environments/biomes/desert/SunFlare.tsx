@@ -5,6 +5,7 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { DuskLook } from '../../atmosphere'
 import { DUSK, lerpHex } from '../../shared/dusk'
 import { sunOcclusion, type Occluder } from './sunOcclusion'
+import { quadVertex } from '../../shared/quadVertex'
 import { useDispose } from '../../shared/useDispose'
 
 /**
@@ -16,14 +17,6 @@ import { useDispose } from '../../shared/useDispose'
 const CORE_DISTANCE = 8000
 const CORE_SIZE = 2200
 const FADE_RATE = 6 // 1/s
-
-const coreVertex = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`
 
 const coreFragment = /* glsl */ `
 uniform vec3 uColor;
@@ -111,7 +104,7 @@ export default function SunFlare({
       return mesh
     }
     const uColor = { value: new THREE.Color(sunColor) }
-    const core = flareMesh(additive({ vertexShader: coreVertex, fragmentShader: coreFragment, uniforms: { uColor } }), 10)
+    const core = flareMesh(additive({ vertexShader: quadVertex, fragmentShader: coreFragment, uniforms: { uColor } }), 10)
     core.scale.setScalar(CORE_SIZE / 2)
     const ghosts = flareMesh(
       additive({

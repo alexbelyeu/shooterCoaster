@@ -111,7 +111,7 @@ float neonLevel(vec4 n, float t) {
   if (n.w > 3.5) return clamp((uLockdownAge - n.x) / 0.15, 0.0, 1.0);
   // Flicker: a stutter of a few frames every few seconds
   float stutter = step(0.86, fract(t * 0.21 + seed));
-  float h = fract(sin(floor(t * 15.0) * 12.9898 + seed * 78.233) * 43758.5453);
+  float h = fract(sin(dot(vec2(floor(t * 15.0), seed), vec2(12.9898, 78.233))) * 43758.5453);
   return 1.0 - stutter * step(0.45, h) * 0.85;
 }
 // A line \`reach\` either side of its middle, \`d\` from it

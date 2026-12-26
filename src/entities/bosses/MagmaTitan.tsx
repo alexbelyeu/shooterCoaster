@@ -197,8 +197,7 @@ export default function MagmaTitan(props: BossProps) {
       const hit = e as BossHitEvent
       if (hit.id === props.id && !hit.destroyed) getExplosionPool()?.explode(hit.position, TITAN_HIT_DEATH_STYLE)
     }
-    eventBus.on('boss:hit', onHit)
-    return () => eventBus.off('boss:hit', onHit)
+    return eventBus.on('boss:hit', onHit)
   }, [props.id])
 
   /** Once a frame, before anything reads `_cam`, `_view` or `input`. */
