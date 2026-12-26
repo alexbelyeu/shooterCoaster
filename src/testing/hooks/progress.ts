@@ -42,6 +42,8 @@ declare module '../e2eHook' {
     setGunFinish: (id: GunFinish['id']) => void
     /** Board up `n` stand-in worlds past the last on the level select opened next (#1191: its wall at ten worlds); 0 clears them. */
     setExtraWorlds: (n: number) => void
+    /** The campaign's ending has been seen, or not: seen, the level select's header has its plate. */
+    setEndingSeen: (seen: boolean) => void
     /** Sends the current level's world medal its set piece's word, as often as it asks, so the run wins it (#2463). */
     primeWorldMedal: () => void
   }
@@ -88,6 +90,7 @@ export default defineHook({
       setExtraWorlds: (n) => {
         e2eLevelSelect.extraWorlds = n
       },
+      setEndingSeen: (seen) => useGameStore.setState({ endingSeen: seen }),
     }
   },
 })

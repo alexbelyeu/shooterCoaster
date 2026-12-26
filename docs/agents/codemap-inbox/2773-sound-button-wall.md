@@ -1,0 +1,1 @@
+- `src/ui/`: `MuteButton.tsx` holds the fixed corner button with the mute key's one listener, and `MuteToggle`, the button alone. The ride wall hangs a `MuteToggle` in its header (`.level-select-sound`) and `global.css` hides the corner one while it is up, so nothing sits over the wall (#2773; the smoke's `levelSelect` step measures it).
