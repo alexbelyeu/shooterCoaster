@@ -9,6 +9,7 @@ import { getStats, runReport } from './level.mjs'
 import { fallsShot, ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
 import { ONLINE_ENDPOINT, entryRowProblems, leaderboardEntryProblems, resultsEnterProblems, resultsScreenProblems } from './results.mjs'
 import { COMBO_WIDEST_PRIME, FRENZY_PRIME, audioBurstProblems, cameraWeightProblems, weaponAimProblem, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
+import { FLIGHT_STEP_S, flyOut, frozenEnemyTarget } from './target.mjs'
 
 /**
  * Play: autofire for a few seconds, then killNearest(5) and screenshot the
@@ -450,50 +451,6 @@ async function ghostProblems(page, id) {
   return { problems, result: seen }
 }
 
-/** Game seconds `frozenEnemyTarget` plays on, whatever the wall clock says, before it reports no enemy. */
-const SEARCH_GAME_S = 8
-
-/**
- * The nearest on-screen enemy with game time frozen, or null. A slow runner (#919: 21 frames in 8.6 s) can freeze
- * the ride between waves with nothing on screen, so game time runs until an enemy shows (up to 20 s wall clock),
- * then freezes and reads it again once the frozen frame has rendered. The combat checks hold the level timer, so no
- * wave comes due: when they have shot every enemy in view, the search lets the level timer run too (#1028: on a slow
- * runner it found nothing for 20 s at a held 11 s of level1), and holds it again as it returns. Level 1's balloons slip
- * away a few game seconds after they are seen (#1059), so on a slow runner the screen can be empty until the next wave:
- * past 20 s the search goes on (up to 90 s) while that wave is not yet in and a few seconds old.
- * `shootable`: only an enemy the rider can shoot (`shootablePoints`: not tiny, not behind the world), with its `hitPx`.
- */
-async function frozenEnemyTarget(page, { shootable = false } = {}) {
-  const start = Date.now()
-  const held = await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
-  let waitFor = null
-  let firstLevelTime = null
-  try {
-    for (;;) {
-      await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
-      await waitFrames(page, 2, { maxMs: 8000, pollMs: 40 })
-      const [target] = await page.evaluate((s) => (s ? window.__SC_TEST__.shootablePoints(1) : window.__SC_TEST__.enemyScreenPoints(1)), shootable)
-      if (target || (await page.evaluate(() => window.__SC_TEST__.phase())) !== 'playing') return target ?? null
-      const wave = await page.evaluate(() => window.__SC_TEST__.nextWave())
-      waitFor ??= wave?.due ?? null
-      const waveDue = waitFor !== null && wave !== null && wave.levelTime < waitFor + 4
-      firstLevelTime ??= wave?.levelTime ?? null
-      // Wall time alone gives up too soon on a loaded runner (#1912: 44 frames in 25 s, the first 10 s of level 1 never
-      // showed a shootable balloon): the search also needs `SEARCH_GAME_S` of game time to have passed.
-      const playedS = firstLevelTime !== null && wave !== null ? wave.levelTime - firstLevelTime : Infinity
-      if (Date.now() - start > (waveDue ? 90000 : 20000) && (playedS >= SEARCH_GAME_S || Date.now() - start > 90000)) return null
-      await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
-      await waitFrames(page, 2, { minMs: 250, maxMs: 4000, pollMs: 40 })
-    }
-  } finally {
-    await page.evaluate((h) => { window.__SC_TEST__.holdLevelTime = h }, held)
-  }
-}
-
-/** The longest step a bullet takes in a frame (`MAX_BULLET_STEP_SEC`), and the frames of it that make up its 5 s life. */
-const FLIGHT_STEP_S = 0.5
-const FLIGHT_FRAMES = 10
-
 /**
  * Gamepad (#819): a stubbed standard-mapping pad (`navigator.getGamepads`) steers the crosshair onto an enemy with
  * the right stick and holds RT, game time frozen. The aim must reach the enemy, RT must fire and a bullet must hit;
@@ -562,15 +519,9 @@ async function gamepadProblems(page, id) {
     // Then they fly out their life, counted in frames: a balloon 2,000 units off is 48 frames away at 0.05 s, more than
     // a slow runner draws in any fixed wait (#2429: 350 bullets in flight, none there yet after 15 s).
     await page.evaluate((step) => { window.__SC_TEST__.bulletStep = step }, FLIGHT_STEP_S)
-    for (let flown = 0; flown < FLIGHT_FRAMES && result.hits === 0;) {
-      const { frames } = await waitFrames(page, 1, { maxMs: 8000, pollMs: 60 })
-      if (frames === 0) {
-        problems.push(`gamepad: the page drew no frame in 8 s with the bullets ${flown} frames into their flight`)
-        break
-      }
-      flown += frames
-      result.hits = (await page.evaluate(() => window.__SC_TEST__.combat.hits)) - hitsBefore
-    }
+    const flight = await flyOut(page, hitsBefore)
+    result.hits = flight.hits
+    if (flight.stalled) problems.push(`gamepad: the page drew no frame in 8 s with the bullets ${flight.frames} frames into their flight`)
     if (result.shots === 0) problems.push('gamepad: holding RT fired no shots')
     else if (result.hits === 0) {
       const inFlight = await page.evaluate(() => window.__SC_TEST__.bullets().drawn)
