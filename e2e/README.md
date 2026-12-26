@@ -348,7 +348,7 @@ entry names `knownOver: "#<open issue>"` (a WARN `too easy` line; its own key, s
 The ride review (`npm run review`, `scripts/rideReview.mjs`) is the same count with screenshots, autofiring: look there for
 why. It also prints `wave cards:`, the share of 0-38 s with a full-size wave card up (`cardMetrics` on `waveCards()`: the `card` and small `line` on screen; at most 35%, not gated, #2285). Both print how long the run went on after its boss fell (`bossTail`, #1006: a boss win with nothing left ends it 3 s later),
 the review as `after the boss:` with the enemies alive at the defeat and at the end. The pacing step fails a level whose run
-goes on longer than its `pacing.afterBossSecondsMax` after the boss falls (`bossTailProblems`, #2010), and one whose boss arrived and never fell (`bossStandingProblems`, #2033: a boss problem, so
+goes on longer than its `pacing.afterBossSecondsMax` after the boss falls, the encore left out (#2686) (`bossTailProblems`, #2010), and one whose boss arrived and never fell (`bossStandingProblems`, #2033: a boss problem, so
 `knownOverOnly: "boss"` warns it while the gap and share still hold).
 **Flicker** (#2035, `docs/RIDE-KIT.md` rule 8): on each sampled step the run also draws the scene canvas (no HUD) down to 96×54 in
 the frame that rendered it and counts spikes on one probe every 0.5 s of level time (pure `scripts/flicker.mjs` `sceneFlicker`, `flicker.test.ts`;

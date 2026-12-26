@@ -503,18 +503,18 @@ describe('computeStars', () => {
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
   // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2562, its toucans out of the trees after #2507's Guardian
   // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs; level 3 at
-  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; no other level's config moved.
+  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
     level2: { weak: 1.17, default: 3.3 },
-    level3: { weak: 0.57, default: 3.1 },
+    level3: { weak: 0.61, default: 3.16 },
     level4: { weak: 0.6, default: 3.21 },
     level5: { weak: 0.86, default: 3.25 },
     level6: { weak: 1.22, default: 3.61 },
     level7: { weak: 0.75, default: 3.1 },
     level8: { weak: 1.15, default: 3.21 },
     level9: { weak: 0.83, default: 3.53 },
-    level10: { weak: 1.02, default: 3.12 },
+    level10: { weak: 1.02, default: 3.1 },
   }
   const MARGIN = 1.1
 

@@ -14,10 +14,11 @@ export const FLIGHT = 0.5
 /** An unshot prize drops out of the view after this long; the last one stays to the last call. */
 export const HANGS = 2.2
 export const DROPS = 0.6
-export const AHEAD = 150
+/** Near enough that no dune, support or cave wall comes between. */
+export const AHEAD = 110
 /** Half the drawn size of a prize, its hit radius, and how much bigger the last one is. */
-export const PRIZE_SIZE = 14
-export const PRIZE_HIT_RADIUS = 24
+export const PRIZE_SIZE = 10.5
+export const PRIZE_HIT_RADIUS = 18
 export const LAST_SCALE = 1.7
 
 /** Whether prize `i` leaves the boss, `since` s after the kill with `up` out, the encore's last call `lastCall` s after it. */
@@ -40,16 +41,16 @@ const _right = new Vector3()
 export function encorePrizeAt(i: number, age: number, from: Vector3, eye: Vector3, look: Vector3, still: boolean, out: Vector3): Vector3 {
   const last = i === ENCORE_PRIZE.count - 1
   // Five columns and three rows, stepped so no two of five in a row overlap.
-  const side = last ? 0 : 24 * (((i * 2) % 5) - 2)
-  const up = last ? 34 : 26 * (i % 3) - 16
+  const side = last ? 0 : 18 * (((i * 2) % 5) - 2)
+  const up = last ? 27 : 19 * (i % 3) - 6
   _right.set(-look.z, 0, look.x).normalize()
   out.copy(eye).addScaledVector(look, AHEAD).addScaledVector(_right, side)
   out.y += up
   if (still) return out
-  out.y += 3 * Math.sin(age * 4 + i)
-  if (!last && age > HANGS) out.y -= 700 * (age - HANGS) ** 2
+  out.y += 2 * Math.sin(age * 4 + i)
+  if (!last && age > HANGS) out.y -= 520 * (age - HANGS) ** 2
   const left = Math.max(0, 1 - age / FLIGHT)
   out.lerp(from, left * left)
-  out.y += 160 * left * (1 - left)
+  out.y += 120 * left * (1 - left)
   return out
 }
