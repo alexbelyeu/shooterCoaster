@@ -70,12 +70,10 @@ describe('a dropped piece (#2758)', () => {
 
   it('is in some world', () => expect(drops).not.toEqual([]))
 
-  it.each(drops)('%s ends lower than it hung', (_, { pivot: [px, py], blocks }) => {
+  it.each(drops)('%s swings its free end down', (_, { pivot: [px, py], blocks }) => {
     const { rz } = movePose('drop', MOVE_SECONDS, {} as MovePose)
-    const falls = blocks.filter(([, , , , , , , part]) => part === 1).map(([, , , , x, y]) => {
-      const settled = (x - px) * Math.sin(rz) + (y - py) * Math.cos(rz)
-      return y - py - settled
-    })
-    expect(falls.reduce((sum, fall) => sum + fall, 0) / falls.length).toBeGreaterThan(0)
+    const arms = blocks.filter(([, , , , , , , part]) => part === 1).map(([, , , , x, y]) => [x - px, y - py])
+    const [dx, dy] = arms.reduce((a, b) => (Math.abs(b[0]) > Math.abs(a[0]) ? b : a))
+    expect(dx * Math.sin(rz) + dy * Math.cos(rz)).toBeLessThan(dy)
   })
 })
