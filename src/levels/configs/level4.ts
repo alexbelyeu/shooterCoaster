@@ -60,7 +60,7 @@ export const level4: LevelConfig = {
       // in single file up the frozen wave's barrel over the lift (#2568), then wheeling off its open side (#1060) and off the
       // crest, snowmen thawing out of the ice cave's walls, skuas out of it,
       // snowmen with the blizzard, then skuas up onto the ridge, where it hid every snowman, snowmen over the airtime
-      // crest, and skuas down the helix, whose glacier wall hid the brutes, the last ring of ten beside the brutes to
+      // crest, and skuas down the helix, whose glacier wall hid the brutes, the last ring of eleven beside the brutes to
       // the Yeti. A snowman falls to one hit, but more come than a player can shoot (about four a second against three)
       // and each sinks back into the snow soon after it is seen (#1059).
       snowmen({ type: 'snowmanScout', count: 8, waveLabel: 'Scout Party', ...over(420, -50, 0, 1.1), weight: 0.6 }),
