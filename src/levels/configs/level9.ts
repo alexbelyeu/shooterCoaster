@@ -32,8 +32,8 @@ export const level9: LevelConfig = {
   // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
   // at 33 s for the helix down, and 160 are more than a player clears as they come (`challenge`'s base score share).
   // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
-  // (the first puff wave introduces the puff alone, before its gust). The last one is just two thunderheads' six: with the
-  // eight more from 35 s the ride is at the pacing test's four enemies a second (#2694).
+  // (the first puff wave introduces the puff alone, before its gust). The last is only two thunderheads' six, which
+  // leaves room for #2694's eight under the pacing test's four enemies a second.
   // Kite raiders in the Fortress's fight, a pair at a time: off each wing sail as its lantern breaks (#2460) and out of its
   // central cell (#1796), all `ROC_LAUNCH`. They fly in its slipstream further off than it is, so a 2 hits/s player's shots still go to its
   // lanterns and core, and it falls before the run ends (#2105).
@@ -60,8 +60,7 @@ export const level9: LevelConfig = {
     // Straight ahead of the rider, for the seconds between waves that ran dry (#2618).
     [[3, 4], { type: 'stormPuff', count: 3, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
     [[10, 18, 20, 22], { type: 'kiteRaider', count: 3, formation: 'v', formationSpread: 2, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
-    // Down the helix and into the Fortress's arrival, where an upright phone saw one thing to shoot or none (#2694). The far
-    // pair stays under the fight's own, clear of their aim-assist circle and further off than the sail lantern to shoot first.
+    // An upright phone's view down the helix to the Fortress (#2694); the far pair stays under the fight's own, so they never bunch.
     [[35, 36], { type: 'stormPuff', count: 2, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
     [[37], { type: 'kiteRaider', count: 2, formation: 'v', formationSpread: 2, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
     [[39], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -450, onLook: true } }],
