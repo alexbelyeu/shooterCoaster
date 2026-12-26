@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
+import { billboardGeometry, createBillboardMaterial } from './shared/billboards'
 import { gradientNoiseGlsl } from './shared/noiseGlsl'
 import { useDispose } from './shared/useDispose'
 import { sceneSeconds } from '@/testing/e2eState'
@@ -13,45 +13,9 @@ interface Puff {
   halfHeight: number
 }
 
-const vertexShader = /* glsl */ `
-  #include <fog_pars_vertex>
-
-  attribute vec2 aCorner;
-  attribute vec2 aHalfSize;
-  attribute float aSeed;
-  attribute float aColumnT;
-
-  varying vec2 vCorner;
-  varying float vSeed;
-  varying float vColumnT;
-
-  void main() {
-    // Cylindrical billboard: turn to the camera about Y only, so the column stays upright
-    vec3 center = (modelMatrix * vec4(position, 1.0)).xyz;
-    vec3 toCam = cameraPosition - center;
-    vec3 right = normalize(vec3(toCam.z, 0.0, -toCam.x) + vec3(1e-5, 0.0, 0.0));
-    vec3 world = center + right * aCorner.x * aHalfSize.x + vec3(0.0, aCorner.y * aHalfSize.y, 0.0);
-
-    vec4 mvPosition = viewMatrix * vec4(world, 1.0);
-    gl_Position = projectionMatrix * mvPosition;
-
-    vCorner = aCorner;
-    vSeed = aSeed;
-    vColumnT = aColumnT;
-    #include <fog_vertex>
-  }
-`
-
 const fragmentShader = /* glsl */ `
-  #include <fog_pars_fragment>
-
-  uniform float uTime;
   uniform vec3 uSmokeColor;
   uniform vec3 uGlowColor;
-  uniform float uOpacity;
-
-  varying vec2 vCorner;
-  varying float vSeed;
   varying float vColumnT;
 
   ${gradientNoiseGlsl}
@@ -86,27 +50,9 @@ const fragmentShader = /* glsl */ `
 function createColumnGeometry(puffs: readonly Puff[]): THREE.BufferGeometry {
   const bottom = Math.min(...puffs.map(p => p.y - p.halfHeight))
   const top = Math.max(...puffs.map(p => p.y + p.halfHeight))
-  const corners = [-1, -1, 1, -1, 1, 1, -1, 1]
-  const positions: number[] = []
-  const cornerAttr: number[] = []
-  const halfSize: number[] = []
-  const seeds: number[] = []
-  const columnT: number[] = []
-  const indices: number[] = []
-  puffs.forEach((p, i) => {
-    for (let k = 0; k < 4; k++) {
-      const cy = corners[k * 2 + 1]
-      positions.push(0, p.y, 0)
-      cornerAttr.push(corners[k * 2], cy)
-      halfSize.push(p.halfWidth, p.halfHeight)
-      seeds.push((i * 0.618 + 0.21) % 1)
-      columnT.push((p.y + cy * p.halfHeight - bottom) / (top - bottom))
-    }
-    const b = i * 4
-    indices.push(b, b + 1, b + 2, b, b + 2, b + 3)
-  })
-  const geo = geometryOf({ position: positions, aCorner: cornerAttr, aHalfSize: halfSize, aSeed: seeds, aColumnT: columnT }, { aCorner: 2, aHalfSize: 2, aSeed: 1, aColumnT: 1 })
-  geo.setIndex(indices)
+  const geo = billboardGeometry(puffs.map(p => ({ x: 0, z: 0, ...p })), 0.21)
+  const columnT = puffs.flatMap(p => [-1, -1, 1, 1].map(cy => (p.y + cy * p.halfHeight - bottom) / (top - bottom)))
+  geo.setAttribute('aColumnT', new THREE.Float32BufferAttribute(columnT, 1))
   // Positions are puff centres; the billboards extend beyond them
   const reach = Math.max(...puffs.map(p => Math.hypot(p.halfWidth, p.halfHeight)))
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (top + bottom) / 2, 0), (top - bottom) / 2 + reach)
@@ -121,24 +67,15 @@ interface SmokeColumnProps {
 export default function SmokeColumn({ puffs }: SmokeColumnProps) {
   const geometry = useMemo(() => createColumnGeometry(puffs), [puffs])
   const octaves = useFbmOctaves()
-  const material = useMemo(() => new THREE.ShaderMaterial({
-    vertexShader,
+  const material = useMemo(() => createBillboardMaterial(
+    'attribute float aColumnT;varying float vColumnT;',
+    'vColumnT=aColumnT;',
     fragmentShader,
+    0.95,
+    { uSmokeColor: { value: new THREE.Color(0x4a3833) }, uGlowColor: { value: new THREE.Color(0xe0581c) } },
     // Five fbm per pixel on big billboards: one octave fewer on phones and low quality cuts the fill cost by a quarter
-    defines: { FBM_OCTAVES: octaves },
-    uniforms: THREE.UniformsUtils.merge([
-      THREE.UniformsLib.fog,
-      {
-        uTime: { value: 0 },
-        uSmokeColor: { value: new THREE.Color(0x4a3833) },
-        uGlowColor: { value: new THREE.Color(0xe0581c) },
-        uOpacity: { value: 0.95 },
-      },
-    ]),
-    transparent: true,
-    depthWrite: false,
-    fog: true,
-  }), [octaves])
+    { FBM_OCTAVES: octaves },
+  ), [octaves])
 
   useDispose(geometry, material)
 

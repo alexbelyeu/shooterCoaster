@@ -116,7 +116,8 @@ export function rockMaterial(): THREE.MeshBasicMaterial {
     begin_vertex: 'vRock = transformed;',
   }, {
     common: `uniform float uGem;\nvarying vec3 vRock;\n${valueNoiseGlsl}`,
-    color_fragment: /* glsl */ `vec2 q = vRock.xz + vRock.y * vec2(0.7, -0.6);
+    color_fragment: /* glsl */ `{
+vec2 q = vRock.xz + vRock.y * vec2(0.7, -0.6);
 diffuseColor.rgb *= 0.75 + 0.3 * (vnoise(q * 0.05) + 0.6 * vnoise(q.yx * 0.17));
 float away = smoothstep(700.0, 3000.0, distance(vRock, cameraPosition));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.05, 0.13) * (1.0 - 0.9 * smoothstep(0.0, 650.0, vRock.y)), 0.7 * away);
@@ -128,7 +129,8 @@ float px = fwidth(s);
 float core = clamp((0.05 * run - off) / px + 0.5, 0.0, 1.0) * min(1.0, 0.1 * run / px);
 float lit = clamp(uGem - 4.0 * hash(vec2(seam, 3.0)), 0.0, 1.0);
 diffuseColor.rgb += mix(vec3(1, 0.5, 0.12), vec3(0.12, 0.6, 0.8), smoothstep(-900.0, -300.0, vRock.x)) * (1.0 - 0.5 * away)
-  * (core * (0.5 + hash(floor(q * 0.04))) * (0.06 + 0.5 * lit) + 0.12 * lit * run * exp(-12.0 * off));`,
+  * (core * (0.5 + hash(floor(q * 0.04))) * (0.06 + 0.5 * lit) + 0.12 * lit * run * exp(-12.0 * off));
+}`,
   })
   return material
 }
