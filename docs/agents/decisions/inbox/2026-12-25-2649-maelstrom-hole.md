@@ -1,5 +1,0 @@
-## 2026-12-25 — The Maelstrom's edge is hidden by the sea fading over it, and it reopens once the Kraken's arm leaves (builder, #2649)
-
-**Context:** The whirlpool read as a plate on the water: the sea was cut at a hard circle, a foam lip and a spray ring outlined that circle, and from the arm's rise to the end of the run it was only 14 deep.
-**Decision:** The funnel's mesh reaches 1.5 radii out and rides the sea's own swell 1.5 lower. The sea turns opaque just past its edge, then fades out inward to the cut, so neither edge can be seen. The eye still fills round the arm's base, but falls open to full depth once that arm has sunk, before the fight run looks down into it. Twelve planks circling on `spiralAt` replace the spray ring, for the same draws and triangles. Under reduced motion the whirlpool turns at 0.3 of its pace.
-**Consequences:** The Kraken clears `MAELSTROM_NOW.risen`; the roar keeps its settled level for the fight. The rails still clear the 150 radius; the skirt that passes under them is at most 2.8 units below the sea. A change to `waterWave` moves the funnel with it.

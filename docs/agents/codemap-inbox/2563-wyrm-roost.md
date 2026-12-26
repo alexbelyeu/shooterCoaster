@@ -1,1 +1,0 @@
-- `src/entities/bosses/`: the Mine Wyrm lets his roost go on two bus events, `ROOST_POURS` (`wyrmMotion.hot.ts`): `wyrm:cracks` at his first broken back crystal, `wyrm:plunges` as he dives for the Coil; level 10's `roostPour` waves wait on them (`releasedBy`, pinned by `LevelRegistry.test.ts`).

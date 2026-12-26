@@ -1,1 +1,0 @@
-- `src/entities/spawning/spawnPlacement.ts` `placeWallSwarm`: in a dark section every other member of a swarm takes the best spot on another dark wall, so a corridor's swarm is on both sides of the car, not in one aim-assist circle (#2690; level 8's passage is the only one). `spawnPlacement.test.ts`.

@@ -1,1 +1,0 @@
-- `src/canvas/`: `ridePhotoPose.hot.ts` counts the objects writing the on-ride photo's moment visits (`photoPose.visits`, the hook's `ridePhoto.visits`) instead of timing it; `ridePhotoPose.test.ts` pins one visit an object, `e2e/steps/photo.mjs` caps the count (#2610).

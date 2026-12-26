@@ -93,14 +93,12 @@ at 0★**, 0 shares. No public post yet (held until M4, #610).
 
 ## Known bugs and problems (ranked)
 
-_Updated by the Maintainer on 2026-12-25. Fixed since the Director's list: the flaky pacing gates (#2200, #2211), the
+_Updated by the Maintainer on 2026-12-26. Fixed since the Director's list: the flaky pacing gates (#2200, #2211), the
 bundle ceiling (#2204, #2222), level 6's empty opening (#2205) and level 9's cloud white-out (#2207)._
 
-1. **Production nightly** (#1203, `agent:prod-broken`): the 24 Dec run's only red step was `loadStall`. A WebGL context lost
-   just as three first used a shader program threw `Cannot read properties of null (reading 'trim')`, in the game and not
-   only in the check. Builds now read a lost context's null logs as empty (`scripts/threeCuts.mjs` `nullSafeInfoLogs`).
-   The nightly runs the deployed commit, so it can stay red on this until a deploy has it. Levels 6 and 7's results
-   screens, red on 23 Dec, passed.
+1. **Production nightly** (#1203, `agent:prod-broken`): fixed, waiting for a green nightly to close it. The 25 Dec run's two
+   red steps were `loadStall` (a lost WebGL context, fixed in #2612) and `dare` (the replay ended under the last results,
+   fixed in #2662). Production has had both since the 26 Dec deploy (`5e9b7e9e`), and both steps pass on `main`.
 2. **Telemetry dead**: no real-player frame data, so M4's phone criterion can't be measured.
 
 ## Tech debt / architecture notes
