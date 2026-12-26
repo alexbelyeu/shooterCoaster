@@ -85,7 +85,8 @@ the mounted mechanics' configs (`BiomeFeaturesProps.mechanics`: the jungle's sto
 posts), so mounting it adds no draw. Every level's mechanics are on the registry (#1877): none is a field of `LevelConfig`, its `environment` or `LevelRide`, nor a prop of `BiomeEnvironment` or `BiomeFeaturesProps`, and a mechanic's config type lives in its own world (level 3's `SeaArchSpec` in `ocean/seaArch.ts`), not in `src/types/level.ts`.
 
 **Scenery that answers a shot** (#2688): a world gets its own with a `biomes/<biome>/scenery.ts` (a `WorldScenery`: each piece's
-spot, reach, `move`, sound and blocks), handed on as `World.scenery`; `src/levels/environments/scenery.test.ts` holds each piece to 1.5 s in easy range.
+spot, reach, `move`, sound and blocks), handed on as `World.scenery`; `src/levels/environments/scenery.test.ts` holds each piece to 1.5 s in easy range by geometry alone,
+so ride past it too: `__SC_TEST__.scenery()` says whether a building or hill hides each piece.
 
 **Where a world's cast lives** (#1188): a world's enemies and boss keep their geometry and materials in asset
 modules only its own chunk imports, `src/entities/enemies/<world>EnemyAssets.ts` and

@@ -13,6 +13,7 @@ import { missScale, type WorldMiss } from '@/effects/missPuff'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { MISS_REACH, meetsGround, targetAhead } from './groundHit.hot'
 import { sceneryMet } from '@/combat/scenery.hot'
+import { levelSeconds } from '@/core/gameClock'
 import { lastShot, muzzleTip } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
@@ -212,7 +213,7 @@ export default function BulletPool({
       liveBulletBuffer.current[live++] = bullet
 
       // Scenery answers (#2688): a hit for accuracy and the chain, once a shot. With no target close behind, the shot ends there to the eye.
-      const spot = bullet.landed ? undefined : sceneryMet(bullet.prev, bullet.position)
+      const spot = bullet.landed ? undefined : sceneryMet(bullet.prev, bullet.position, levelSeconds())
       if (spot) {
         spot.onHit()
         if (!bullet.answered && noCountedHit(bullet, countsForAccuracy)) useGameStore.getState().registerHit(bullet.firedInFrenzy)

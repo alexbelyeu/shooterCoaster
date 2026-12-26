@@ -13,14 +13,15 @@ afterEach(() => {
 describe('scenery that answers a shot (#2688)', () => {
   it('meets the waiting spot a step passes through, however long the step, and no other', () => {
     scenery.spots = [spot(100), spot(300)]
-    expect(sceneryMet(p(0), p(80))).toBeUndefined()
-    expect(sceneryMet(p(250), p(500))).toBe(scenery.spots[1])
-    expect(sceneryMet(p(0, 11), p(500, 11))).toBeUndefined()
+    expect(sceneryMet(p(0), p(80), 0)).toBeUndefined()
+    expect(sceneryMet(p(250), p(500), 0)).toBe(scenery.spots[1])
+    expect(sceneryMet(p(0, 11), p(500, 11), 0)).toBeUndefined()
   })
 
-  it('answers once a run: a hit spot is not met again', () => {
-    scenery.spots = [spot(100, 0)]
-    expect(sceneryMet(p(0), p(200))).toBeUndefined()
+  it('takes the rest of a burst for a second after its hit, then no more that run', () => {
+    scenery.spots = [spot(100, 5)]
+    expect(sceneryMet(p(0), p(200), 5.5)).toBe(scenery.spots[0])
+    expect(sceneryMet(p(0), p(200), 6.5)).toBeUndefined()
   })
 
   it('is no collision target, so aim assist, the radar and the hit counts never see it', () => {

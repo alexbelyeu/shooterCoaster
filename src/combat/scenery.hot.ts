@@ -9,17 +9,21 @@ export interface Spot {
   r: number
   /** The level second it was hit; -1 while it waits, once a run. */
   hitAt: number
+  /** Plays its reaction, the first time a run. */
   onHit: () => void
 }
 
 /** The running world's spots; the bullet pool walks them by index. */
 export const scenery: { spots: readonly Spot[] } = { spots: [] }
 
-/** The waiting spot the segment a→b passes through, the first listed. */
-export function sceneryMet(a: Vec3Like, b: Vec3Like): Spot | undefined {
+/** A burst's later shots still count this long after the first one's hit, so holding the trigger on a piece is no miss. */
+const BURST_SECONDS = 1
+
+/** The first listed spot the segment a→b passes through at level second `now`: one that waits, or was hit within `BURST_SECONDS`. */
+export function sceneryMet(a: Vec3Like, b: Vec3Like, now: number): Spot | undefined {
   for (let i = 0; i < scenery.spots.length; i++) {
     const { at, r, hitAt } = scenery.spots[i]
-    if (hitAt < 0 && segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, at.x, at.y, at.z, r * r) >= 0) return scenery.spots[i]
+    if ((hitAt < 0 || now < hitAt + BURST_SECONDS) && segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, at.x, at.y, at.z, r * r) >= 0) return scenery.spots[i]
   }
 }
 

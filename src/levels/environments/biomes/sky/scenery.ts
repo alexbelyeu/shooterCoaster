@@ -21,7 +21,7 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [168, 100, 82], yaw: 0, r: 15, move: 'spin', pivot: [0, 0], sound: (s, at) => s.kill(0, 'squeak', at),
+      at: [146, 100, 82], yaw: 0, r: 15, move: 'spin', pivot: [0, 0], sound: (s, at) => s.kill(0, 'squeak', at),
       blocks: [
         [2.4, 106, 2.4, WOOD, 0, -56, 0],
         [30, 1.6, 1.6, BRASS, 0, -3, 0, 1], [1, 8, 1, BRASS, 15, -3, 0, 1, 4, 5],
@@ -36,7 +36,7 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [34, 116, 928], yaw: -Math.PI / 2, r: 15, move: 'burst', pivot: [0, 8], sound: (s, at) => s.kill(0, 'crunch', at),
+      at: [-459, 171, 567], yaw: 3, r: 15, move: 'burst', pivot: [0, 8], sound: (s, at) => s.kill(0, 'crunch', at),
       puff: missPuff([CREAM], 'chunk', [WOOD, BRASS, RED], { count: 12, size: 5 }),
       blocks: [
         rock(-32), [3, 36, 3, WOOD, 14, -2, 0], [20, 3, 3, RED, 5, 15, 0],

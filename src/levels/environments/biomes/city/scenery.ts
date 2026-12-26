@@ -9,9 +9,9 @@ const DARK = '#150f38'
 /** A letter of 3 × 5 blocks from its rows' bits, top left first. */
 const letter = (bits: number, x: number, color: string, part: 0 | 1 | 2): Block[] =>
   Array.from({ length: 15 }, (_, i) => i).filter((i) => (bits >> (14 - i)) & 1).map((i) => [3.4, 3.4, 1, color, x + (i % 3) * 3.4, 7 - Math.floor(i / 3) * 3.4, 0, part])
-const [A, B, R] = [0b010101111101101, 0b110101110101110, 0b110101110101101]
+const [H, I, A] = [0b101101111101101, 0b111010010010111, 0b010101111101101]
 
-/** The streets': a hydrant by the station, a bar's sign that loses its R, the last lit office and a signal before the grid goes. */
+/** The streets': a hydrant by the station, a sign whose HI turns to HA, the last lit office and a signal before the grid goes. */
 export const scenery: WorldScenery = {
   glow: true,
   pieces: [
@@ -25,10 +25,10 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [-152, 110, 218], yaw: 0, r: 19, move: 'swap', pivot: [0, 0], sound: (s, at) => s.kill(0, 'zap', at),
+      at: [-145, 110, 218], yaw: 0, r: 17, move: 'swap', pivot: [0, 0], sound: (s, at) => s.kill(0, 'zap', at),
       blocks: [
-        [3, 112, 3, STEEL, 0, -66, -3], [42, 24, 2, DARK, 0, 0, -2], [44, 1.4, 2, CYAN, 0, 12, -2], [44, 1.4, 2, CYAN, 0, -12, -2],
-        ...letter(B, -16, PINK, 0), ...letter(A, -3.4, PINK, 0), ...letter(R, 9, PINK, 1), ...letter(A, 9, AMBER, 2),
+        [3, 112, 3, STEEL, 0, -66, -3], [28, 24, 2, DARK, 0, 0, -2], [30, 1.4, 2, CYAN, 0, 12, -2], [30, 1.4, 2, CYAN, 0, -12, -2],
+        ...letter(H, -10, PINK, 0), ...letter(I, 3.2, PINK, 1), ...letter(A, 3.2, AMBER, 2),
       ],
     },
     {

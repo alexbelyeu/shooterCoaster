@@ -35,9 +35,10 @@ export interface WorldScenery {
   glow?: boolean
 }
 
+/** A shot goes on through to what is behind a piece, so `sight()` looks through it too. */
+const SEE_THROUGH = { seeThrough: true }
 const _v = new THREE.Vector3()
 const _m = new THREE.Matrix4()
-const _pivot = new THREE.Matrix4()
 const _e = new THREE.Euler()
 const _pose = {} as MovePose
 
@@ -51,10 +52,10 @@ export default function Scenery({ pieces, glow }: WorldScenery) {
     const parts: THREE.BufferGeometry[] = []
     const moving: { from: number; rest: Float32Array; piece: number; part: Part; frame: THREE.Matrix4 }[] = []
     let from = 0
-    pieces.forEach(({ at, yaw, blocks }, piece) => {
-      const frame = new THREE.Matrix4().makeRotationY(yaw).setPosition(...at)
+    pieces.forEach(({ at, yaw, blocks, pivot: [px, py] }, piece) => {
+      const frame = new THREE.Matrix4().makeRotationY(yaw).setPosition(...at).multiply(_m.makeTranslation(px, py, 0))
       for (const [w, h, d, color, x, y, z, part = 0, sides, top] of blocks) {
-        const g = painted(sides ? new THREE.CylinderGeometry(top, 1, 1, sides) : new THREE.BoxGeometry(), color, [x, y, z], undefined, [w, h, d])
+        const g = painted(sides ? new THREE.CylinderGeometry(top, 1, 1, sides) : new THREE.BoxGeometry(), color, [x - px, y - py, z], undefined, [w, h, d])
         const position = g.attributes.position
         if (part) moving.push({ from, rest: Float32Array.from(position.array), piece, part, frame })
         g.applyMatrix4(frame)
@@ -70,6 +71,7 @@ export default function Scenery({ pieces, glow }: WorldScenery) {
       const spot = {
         at, r, hitAt: -1, posed: NaN,
         onHit: () => {
+          if (spot.hitAt >= 0) return
           spot.hitAt = levelSeconds()
           sound(sfx(), placeSound(at))
           if (puff) getExplosionPool()?.puff(at, puff, 1)
@@ -99,20 +101,17 @@ export default function Scenery({ pieces, glow }: WorldScenery) {
       const age = spot.hitAt < 0 ? -1 : Math.min(MOVE_SECONDS, now - spot.hitAt)
       if (spot.posed === age) continue
       if (i === moving.length - 1 || moving[i + 1].piece !== piece) spot.posed = age
-      const { move, pivot: [px, py] } = pieces[piece]
-      const pose = movePose(move, age, _pose)
-      _m.makeRotationFromEuler(_e.set(pose.rx, pose.ry, pose.rz)).setPosition(px + pose.out, py + pose.up, 0).premultiply(frame).multiply(_pivot.makeTranslation(-px, -py, 0))
+      const pose = movePose(pieces[piece].move, age, _pose)
+      _m.makeRotationFromEuler(_e.set(pose.rx, pose.ry, pose.rz)).setPosition(pose.out, pose.up, 0).premultiply(frame)
       // The `after` part stands where the moving one no longer does; a hidden one folds to its pivot.
       const shown = part === 1 ? pose.shown : age >= 0 && !pose.shown
       for (let k = 0; k < rest.length; k += 3) {
-        if (shown) _v.fromArray(rest, k)
-        else _v.set(px, py, 0)
-        _v.applyMatrix4(_m)
+        _v.fromArray(rest, k).multiplyScalar(+shown).applyMatrix4(_m)
         position.setXYZ(from + k / 3, _v.x, _v.y, _v.z)
       }
       position.needsUpdate = true
     }
   })
 
-  return <mesh geometry={geometry} material={material} frustumCulled={false} />
+  return <mesh geometry={geometry} material={material} frustumCulled={false} userData={SEE_THROUGH} />
 }
