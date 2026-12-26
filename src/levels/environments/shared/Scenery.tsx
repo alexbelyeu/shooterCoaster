@@ -47,7 +47,7 @@ const _m = new THREE.Matrix4()
 const _e = new THREE.Euler()
 const _pose = {} as MovePose
 
-/** Paints light into an unlit block, in its piece's own frame: from its +x side and above, on front and back alike, falling off across each face, with lava light on what looks down. */
+/** Paints light into an unlit block: from its piece's +x side and above, so front and back catch it alike, with lava light on what looks down. */
 function carve(g: THREE.BufferGeometry): void {
   g.computeVertexNormals()
   g.computeBoundingSphere()
