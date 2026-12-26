@@ -73,6 +73,7 @@ export async function loadStallCheck({ open, levelId, seed, out, shotTimeout }) 
   await visit('e2e=1&countdown=1', (page) => holdRequests(page, /\/world-[^/]*\.js$/, () => dead), async (page) => {
     await start(page)
     if (!(await appears(page, '.loading-plates', BOARD_MS))) return problems.push('no board for a world chunk that never came')
+    if (await page.locator('.loading-row').count()) problems.push('targets still cross the stalled board')
     await shots(page, 'load-stalled')
     dead = false
     await clickToReload(page, 'Try again')
