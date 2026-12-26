@@ -35,6 +35,8 @@ import {
 import { introStartedAt, setCameraOffSeat } from '@/core/introShot'
 import { buildIntroTour } from './introTour'
 import { createSeatPose, seatPose } from './seatPose.hot'
+import RideCar from './RideCar'
+import { carDrop, carHeading } from './rideCar.hot'
 import { comfortLook, createComfortHeading, resetComfortHeading, viewUp } from './comfortView.hot'
 import { offRails, routeCurve, routeSpeedScale } from './mechanics.hot'
 import { towOf } from './mechanics'
@@ -90,6 +92,7 @@ export default function CoasterCamera({
   const together = useGameStore((s) => s.runMode.mode === 'together')
   const { set } = useThree()
   const cameraRef = useRef<THREE.PerspectiveCamera>(null)
+  const carRef = useRef<THREE.Mesh>(null)
 
   const ride = useRef<RideState>({ progress: 0, velocity: 0, time: 0 })
   /** The ride at the run's `runStartAt`, worked out once per start and ride model. */
@@ -221,6 +224,8 @@ export default function CoasterCamera({
   useFrame((_, delta) => {
     const cam = cameraRef.current
     if (!cam || !enabled) return
+    const car = carRef.current
+    if (car) car.visible = false
 
     // Slow-mo scales the ride, a pause holds it; the car waits at the start until GO, and on every new run.
     const store = useGameStore.getState()
@@ -439,6 +444,13 @@ export default function CoasterCamera({
       testApi.tunnel.depth = tunnel
     }
 
+    // Placed by the seat, not the camera, so the countdown's landing finds it standing in the station.
+    if (car && (phase === 'countdown' || phase === 'playing' || phase === 'paused')) {
+      car.visible = true
+      carHeading(cam.quaternion, pose.look, pose.up, motionScale === 0, car.quaternion)
+      car.position.set(0, -carDrop(cam.fov, cam.aspect) * trackScale, 0).applyQuaternion(car.quaternion).add(pose.eye)
+    }
+
     // Through the intro (and the countdown over its end) the camera tours the level into the seat, landing on this
     // pose at GO (#328, #675); the loading screen hides it waiting at the reveal, so the intro's first frame is one
     // the level has drawn (#674).
@@ -450,6 +462,7 @@ export default function CoasterCamera({
     const tourInCountdown = phase === 'countdown' && startedAt !== null
     const touring = tour !== null && (pinned != null || ((phase === 'intro' || introNext || tourInCountdown) && !reducedMotion))
     if (touring) {
+      if (car && phase !== 'countdown') car.visible = false
       const progress = pinned ?? (startedAt === null ? 0 : introProgress((performance.now() - startedAt) / 1000))
       const bank = tourPose(tour, progress, pose.eye, dir, io.pos, io.dir)
       cam.position.copy(io.pos)
@@ -484,10 +497,13 @@ export default function CoasterCamera({
   })
 
   return (
-    <perspectiveCamera ref={cameraRef}>
-      <WindStreaks drive={streaks.current} />
-      <WeaponViewModel />
-      {together && <WeaponViewModel player={1} />}
-    </perspectiveCamera>
+    <>
+      <perspectiveCamera ref={cameraRef}>
+        <WindStreaks drive={streaks.current} />
+        <WeaponViewModel />
+        {together && <WeaponViewModel player={1} />}
+      </perspectiveCamera>
+      <RideCar ref={carRef} scale={trackScale} />
+    </>
   )
 }
