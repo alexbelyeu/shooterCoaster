@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import { createContext, useContext, type ComponentType } from 'react'
 import type { BiomeType, BossType, EnemyType, LevelRide } from '@/types/level'
 import { getLevelConfig } from '@/levels/LevelRegistry'
-import { SCORES } from '@/audio/scores/table'
+import { addWorldScores } from '@/audio/scores/table'
 import { addWorldGun, type WorldGun } from '@/combat/weapons/worldGun'
 import type { DeathLayer } from '@/effects/deathStyles'
 import type { WorldMiss } from '@/effects/missPuff'
@@ -95,9 +95,9 @@ export interface World {
   rides?: Readonly<Record<string, LevelRide>>
   /**
    * Its levels' music scores by level id (`audio/scores`), which `loadWorld` adds to `SCORES`: in its chunk, so the other
-   * worlds' players never download them (#1682). A level without one here has its score in `SCORES` from the start.
+   * worlds' players never download them (#1682, #2684). Nothing can play a level's music before this chunk is in.
    */
-  scores?: Readonly<Record<string, string>>
+  scores: Readonly<Record<string, string>>
 }
 
 /**
@@ -138,7 +138,7 @@ export function loadWorld(biome: BiomeType): Promise<World> {
     load = lazyChunk(() =>
       WORLD_CHUNKS[biome]().then(({ world }) => {
         loadedWorlds.set(biome, world)
-        Object.assign(SCORES, world.scores)
+        addWorldScores(world.scores)
         if (world.gun) addWorldGun(world.gun)
         return world
       }),

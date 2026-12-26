@@ -8,6 +8,7 @@ import BreakableRails, { buildTrackSpanGeometry } from '@/track/BreakableRails'
 import { sky } from '.'
 import { chainLight } from './beams'
 import { rides } from './rides'
+import { scores } from './scores'
 import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 import { ambience } from './ambience'
@@ -34,6 +35,7 @@ export const world: World = {
   warmup: [...SKY_ENEMY_WARMUP, ...STORM_ROC_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
+  scores,
   rareSight,
   breakableRails: { build: buildTrackSpanGeometry, Mount: BreakableRails },
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.

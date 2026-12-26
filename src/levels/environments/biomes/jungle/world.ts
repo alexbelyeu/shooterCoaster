@@ -7,6 +7,7 @@ import TempleGuardian from '@/entities/bosses/TempleGuardian'
 import { jungle } from '.'
 import { chainLight } from './jungleShaders'
 import { rides } from './rides'
+import { scores } from './scores'
 import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { JUNGLE_ENEMY_WARMUP } from '@/entities/enemies/jungleEnemyAssets'
 import { GUARDIAN_WARMUP } from '@/entities/bosses/guardianAssets'
@@ -34,6 +35,7 @@ export const world: World = {
   warmup: [...BIRD_WARMUP, ...JUNGLE_ENEMY_WARMUP, ...GUARDIAN_WARMUP],
   ambience: (kit) => ({ ...ambience(kit), cues }),
   rides,
+  scores,
   rareSight,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
