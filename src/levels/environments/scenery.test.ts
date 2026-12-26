@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { MOVE_SECONDS, movePose, type MovePose } from '@/combat/scenery.hot'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { BASE_VERTICAL_FOV, fovForAspect } from '@/track/cameraFov.hot'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -12,6 +13,7 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { scenery as park } from './biomes/themePark/scenery'
 import { scenery as city } from './biomes/city/scenery'
 import { scenery as sky } from './biomes/sky/scenery'
+import type { WorldScenery } from './shared/Scenery'
 
 /** Nearer than this it is past, further than that too small to aim at. */
 const RANGE = [30, 320] as const
@@ -55,5 +57,22 @@ describe.each([['level1', park], ['level7', city], ['level9', sky]] as const)('%
     })
     expect(seen.length / PROFILE_RATE).toBeGreaterThanOrEqual(1.5)
     expect(Math.min(...views.map(({ eye }) => eye.distanceTo(at)))).toBeGreaterThan(piece.r + 8)
+  })
+})
+
+describe('a dropped piece (#2758)', () => {
+  const worlds = import.meta.glob<WorldScenery>('./biomes/*/scenery.ts', { import: 'scenery', eager: true })
+  const drops = Object.entries(worlds).flatMap(([file, { pieces }]) =>
+    pieces.filter((p) => p.move === 'drop').map((p) => [file, p] as const))
+
+  it('is in some world', () => expect(drops).not.toEqual([]))
+
+  it.each(drops)('%s ends lower than it hung', (_, { pivot: [px, py], blocks }) => {
+    const { rz } = movePose('drop', MOVE_SECONDS, {} as MovePose)
+    const falls = blocks.filter(([, , , , , , , part]) => part === 1).map(([, , , , x, y]) => {
+      const settled = (x - px) * Math.sin(rz) + (y - py) * Math.cos(rz)
+      return y - py - settled
+    })
+    expect(falls.reduce((sum, fall) => sum + fall, 0) / falls.length).toBeGreaterThan(0)
   })
 })
