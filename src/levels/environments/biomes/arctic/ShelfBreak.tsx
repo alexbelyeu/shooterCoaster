@@ -93,7 +93,7 @@ const fragmentShader = /* glsl */ `
     float brash = smoothstep(25.0, 85.0, max(run.x, run.y) + 25.0 * ice);
     colour = mix(colour, uRim * 1.15, brash * smoothstep(-0.55, -0.25, ice) * (1.0 - 0.85 * uGlow));
     // The aurora down on the water: curtains standing towards the eye
-    colour += uGlow * vec3(0.03, 0.5, 0.3) * (0.6 + 0.4 * sin(normalize(eye.xz).x * 38.0 + sin(uTime * 0.7) + 0.5 * ripple));
+    colour += uGlow * vec3(0.05, 0.8, 0.5) * (0.6 + 0.4 * sin(normalize(eye.xz).x * 38.0 + sin(uTime * 0.7) + 0.5 * ripple));
     if (sea < 0.5) colour = mix(uSea, uRim, smoothstep(width - 0.5, width + 2.5, off));
     gl_FragColor = vec4(colour, 1.0);
     #include <fog_fragment>
@@ -185,7 +185,8 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
     u.uFront.value = crackFront(t)
     u.uReach.value = seaReach(t)
     u.uTime.value = t
-    u.uBrash.value.set(Math.min(FIRST_BRASH, brashReach(0, t)), brashReach(1, t))
+    const under = 4 * brashReach(2, t)
+    u.uBrash.value.set(Math.min(FIRST_BRASH, brashReach(0, t)) - under, brashReach(1, t) - under)
     u.uGlow.value = auroraDown(t)
     if (!shelfBroken(t)) {
       floeMesh.count = 0

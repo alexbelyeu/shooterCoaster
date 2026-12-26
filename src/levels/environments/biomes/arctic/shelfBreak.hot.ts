@@ -25,6 +25,8 @@ export function seaLevel(x: number, z: number, t: number): number {
   return crackDistance(x, z) <= seaReach(t) ? SHELF.waterY : -Infinity
 }
 
+const CAPSIZE_S = 1.6
+
 /** Whether the floes are out: from the moment the sea starts to open. */
 export function shelfBroken(t: number): boolean {
   return t >= SHELF.splitAt
@@ -72,6 +74,9 @@ export function floePose(floe: Floe, t: number, out: FloePose): FloePose {
   out.tiltX = 0.045 * Math.sin(0.7 * t + floe.phase) * open
   out.tiltZ = 0.045 * Math.cos(0.6 * t + floe.phase * 1.3) * open
   out.scale = floe.r * (SHELF.closedScale + (1 - SHELF.closedScale) * open)
+  const over = clamp01((t - CALVED[2]) / CAPSIZE_S)
+  out.y -= 60 * over ** 3
+  out.tiltX += 1.5 * smoothstep(over * 2)
   return out
 }
 
@@ -134,5 +139,5 @@ export function brashReach(fall: number, t: number): number {
 
 /** How far the aurora has come down onto the water with the last fall: 0 up in the sky, 1 down. */
 export function auroraDown(t: number): number {
-  return smoothstep((t - CALVED[2]) / 1.2)
+  return smoothstep((t - CALVED[2] - 2.2) / 1.2)
 }
