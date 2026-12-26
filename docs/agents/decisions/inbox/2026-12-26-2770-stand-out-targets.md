@@ -7,6 +7,7 @@ the shape. A second mesh each would have broken the 15% draw limit.
 **Decision:** While it is on, targets write 0 into the alpha of the frame the composer already renders, through blend state
 alone, and one more effect in the existing pass draws the edge round it. What is a target comes from the collision
 registry: a new target can't be registered without saying what draws it.
-**Consequences:** Same draw calls on and off, any shape, instanced or not. Targets that overlap share one outline. An enemy
-still flying in has no edge until a shot can hit it. Two private calls of three's renderer are wrapped; a test fails if an
+**Consequences:** Same draw calls on and off, any shape, instanced or not. Targets that overlap share one outline. The edge is per draw, not per
+instance: a fleet, or a pooled prop's `InstancedMesh`, is edged whole while any of its instances is a target, so an enemy
+still flying in, or a spent knot, shares the edge of its shootable neighbours. A lone enemy has none until a shot can hit it. Two private calls of three's renderer are wrapped; a test fails if an
 upgrade moves them.

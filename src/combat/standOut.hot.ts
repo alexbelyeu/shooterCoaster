@@ -28,7 +28,16 @@ export function markTargets(spots: THREE.InstancedMesh): void {
   spots.instanceMatrix.needsUpdate = true
 }
 
-/** Whether `object` is, or is part of, a target marked this frame; a fleet is while any enemy it draws is. */
+/** Lets go of last frame's targets, for when the setting is turned off. */
+export function clearTargets(): void {
+  drawn.clear()
+}
+
+/**
+ * Whether `object` is, or is part of, a target marked this frame. The edge is per draw, not per instance: a fleet is while
+ * any enemy it draws is (so one still flying in shares the edge of its shootable fleet-mates), and a pooled prop's whole
+ * `InstancedMesh` is while any of its instances is.
+ */
 export function isTarget(object: THREE.Object3D): boolean {
   if (object instanceof EnemyFleet) {
     for (let i = 0; i < object.seats.length; i++) if (isTarget(object.seats[i].mesh)) return true

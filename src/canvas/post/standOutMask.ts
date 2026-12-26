@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { isTarget, markTargets } from '@/combat/standOut.hot'
+import { clearTargets, isTarget, markTargets } from '@/combat/standOut.hot'
 
 /** More than any level has open at once (Sky Harbour's three shackles). */
 const MAX_SPOTS = 8
@@ -33,8 +33,8 @@ export function installTargetMask(gl: THREE.WebGLRenderer, scene: THREE.Scene, c
   spots.raycast = () => {}
   scene.add(spots)
 
-  state.setMaterial = (material, ...rest) => {
-    setMaterial(material, ...rest)
+  state.setMaterial = (material, frontFaceCW, planes) => {
+    setMaterial(material, frontFaceCW, planes)
     if (!object || !material.colorWrite) return
     const spot = object === spots
     const normal = material.blending === THREE.NormalBlending
@@ -66,6 +66,7 @@ export function installTargetMask(gl: THREE.WebGLRenderer, scene: THREE.Scene, c
   return {
     mark: () => markTargets(spots),
     remove: () => {
+      clearTargets()
       gl.renderBufferDirect = draw
       state.setMaterial = setMaterial
       scene.remove(spots)

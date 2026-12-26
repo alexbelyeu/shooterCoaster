@@ -14,7 +14,7 @@ interface TargetBase {
 
 /**
  * What draws a target (its group, its mesh, or the instanced mesh of its kind), which gets the edge while the target is
- * registered (Stand-out targets, #2770, `standOut.hot.ts`); null for one that is only a spot on a bigger mesh (the High
+ * registered (Stand-out targets, #2770, `standOut.hot.ts`; per draw, so instances sharing a fleet or an `InstancedMesh` share it); null for one that is only a spot on a bigger mesh (the High
  * Striker's pad), which gets a ring round its hit sphere. Every kind a player should shoot must say; the rest can't.
  */
 interface Shootable {

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { EnemyFleet } from '@/entities/enemies/enemyFleet'
 import { getCollisionTargets, registerCollisionTarget, unregisterCollisionTarget, type TargetSpec } from './CollisionManager'
-import { isTarget, markTargets } from './standOut.hot'
+import { clearTargets, isTarget, markTargets } from './standOut.hot'
 
 const spots = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 2)
 const at = new THREE.Vector3(3, 4, 5)
@@ -35,6 +35,13 @@ describe('Stand-out targets (#2770)', () => {
     unregisterCollisionTarget('wp')
     markTargets(spots)
     expect(isTarget(mesh), 'shut again').toBe(false)
+  })
+
+  it('lets go of the targets when cleared', () => {
+    const { group, mesh } = body()
+    expect(marks({ ...base, id: 'wp', weakPoint: true, drawnBy: () => group }, mesh)).toBe(true)
+    clearTargets()
+    expect(isTarget(mesh)).toBe(false)
   })
 
   it('never marks a climber, a decoy or a shut champion', () => {
