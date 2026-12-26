@@ -21,7 +21,7 @@ import { placePopover, type Placement } from '@/ui/popoverPlacement'
 import { scoreCardFileName, type CardSize, type ScoreCardRun } from '@/ui/scoreCard'
 import { downloadBlob, renderScoreCard } from '@/ui/scoreCardImage'
 
-const FLASH_MS = 2000
+export const FLASH_MS = 2000
 
 type FlashTarget = 'copy' | 'image_copy' | 'image_download'
 /** A menu item's answer to its click (#254): "Copied!", or why nothing happened. `n` restarts the timer on a second click.

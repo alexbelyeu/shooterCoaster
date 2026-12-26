@@ -471,7 +471,7 @@ export default function ResultsScreen() {
                 <figcaption>On-ride photo</figcaption>
               </figure>
             )}
-            {killCam && <ResultsKillCam clip={killCam} still={reducedMotion} />}
+            {killCam && <ResultsKillCam clip={killCam} still={reducedMotion} card={card} onShared={onShared} />}
           </div>
         )}
 
