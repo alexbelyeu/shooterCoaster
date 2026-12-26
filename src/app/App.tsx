@@ -25,6 +25,7 @@ import {
   GrandTourResults,
   Countdown,
   GhostCrosshair,
+  TogetherResults,
   HUD,
   Intro,
   LevelSelectScreen,
@@ -187,7 +188,7 @@ export default function App() {
 
         {phase === 'results' && (
           <Animated key={`results-${runId}`} {...fade(0.4)}>
-            {mode === 'bossRush' ? <BossRushResults /> : mode === 'grandTour' ? <GrandTourResults /> : mode === 'pass' ? <PassResults /> : <ResultsScreen />}
+            {mode === 'bossRush' ? <BossRushResults /> : mode === 'grandTour' ? <GrandTourResults /> : mode === 'pass' ? <PassResults /> : mode === 'together' ? <TogetherResults /> : <ResultsScreen />}
           </Animated>
         )}
       </AnimatePresence>

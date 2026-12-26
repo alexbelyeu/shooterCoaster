@@ -14,19 +14,16 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import { MISS_REACH, meetsGround, targetAhead } from './groundHit.hot'
 import { sceneryMet } from '@/combat/scenery.hot'
 import { levelSeconds } from '@/core/gameClock'
-import { lastShot, muzzleTip } from '@/combat/hitFeedback'
+import { lastShot, muzzleTips, type Player } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
-import { BULLET_SPEED_PER_SEC, collideSegment, countsAsHit, hitWidthOn, resetPierce, segmentDistanceSq, stepBullet, stopped } from './bulletMotion.hot'
+import { BULLETS_PER_GUN, BULLET_LIFETIME_MS, BULLET_SPEED_PER_SEC, collideSegment, countsAsHit, hitWidthOn, resetPierce, segmentDistanceSq, stepBullet, stopped } from './bulletMotion.hot'
 import { driftAt, readsTheWind } from '@/combat/crosswind'
 import { BULLET_RADIUS_PER_SIZE, drawnBulletRadius, muzzleOffsetWeight, screenRadiusFraction } from './bulletVisual'
 
-const POOL_SIZE = 350
-const BULLET_LIFETIME_MS = 5000
 
 const _forward = new THREE.Vector3()
-const _muzzle = new THREE.Vector3()
 const _drawn = new THREE.Vector3()
 const _toBullet = new THREE.Vector3()
 const _landed = new THREE.Vector3()
@@ -50,6 +47,8 @@ interface BulletPoolProps {
   miss: WorldMiss
   /** What a miss lands on, under the world's `miss.over`. */
   groundFn: HeightFunction
+  /** Guns that fire from it. */
+  guns?: 1 | 2
   bulletSize?: number
   bulletColor?: string
 }
@@ -60,6 +59,7 @@ function flagHit(target: CollisionTarget, bullet: Bullet): void {
   target.firstHitThisFrame = countsAsHit(bullet, countsForAccuracy)
   target.hitInFrenzy = bullet.firedInFrenzy
   target.pull = bullet.pull
+  target.hitBy = bullet.player
   target.splash = spreads(target, bullet.weapon) ? bullet.weapon : null
   if (bullet.weapon.shot?.kind === 'line') {
     const at = target.getPosition()
@@ -74,14 +74,16 @@ function flagHit(target: CollisionTarget, bullet: Bullet): void {
 export default function BulletPool({
   miss,
   groundFn,
+  guns = 1,
   bulletSize = 10,
   bulletColor = '#ff0000',
 }: BulletPoolProps) {
+  const poolSize = BULLETS_PER_GUN * guns
   const meshRef = useRef<THREE.InstancedMesh>(null)
 
   const bullets = useMemo<Bullet[]>(() => {
     const arr: Bullet[] = []
-    for (let i = 0; i < POOL_SIZE; i++) {
+    for (let i = 0; i < poolSize; i++) {
       arr.push({
         alive: false,
         bornAt: 0,
@@ -97,6 +99,7 @@ export default function BulletPool({
         landed: false,
         firedInFrenzy: false,
         pull: 0,
+        player: 0,
         windDir: new THREE.Vector3(),
         wind: 0,
         windReadable: true,
@@ -108,21 +111,21 @@ export default function BulletPool({
       })
     }
     return arr
-  }, [])
+  }, [poolSize])
 
-  const liveBulletBuffer = useRef<Bullet[]>(new Array(POOL_SIZE))
+  const liveBulletBuffer = useRef<Bullet[]>(new Array(poolSize))
   const nextFreeIndex = useRef(0)
   const tempMatrix = useMemo(() => new THREE.Matrix4(), [])
   const scaleVec = useRef(new THREE.Vector3()).current
 
   const fire = useCallback(
-    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale: number, weapon: WeaponType, windDir: THREE.Vector3, wind: number, windReadable: boolean): boolean => {
+    (origin: THREE.Vector3, direction: THREE.Vector3, hitScale: number, weapon: WeaponType, windDir: THREE.Vector3, wind: number, windReadable: boolean, player: Player): boolean => {
       let bullet: Bullet | null = null
-      for (let i = 0; i < POOL_SIZE; i++) {
-        const idx = (nextFreeIndex.current + i) % POOL_SIZE
+      for (let i = 0; i < poolSize; i++) {
+        const idx = (nextFreeIndex.current + i) % poolSize
         if (!bullets[idx].alive) {
           bullet = bullets[idx]
-          nextFreeIndex.current = (idx + 1) % POOL_SIZE
+          nextFreeIndex.current = (idx + 1) % poolSize
           break
         }
       }
@@ -140,6 +143,7 @@ export default function BulletPool({
       bullet.landed = false
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
       bullet.pull = lastShot.serial
+      bullet.player = player
       bullet.wind = wind
       bullet.windDir.copy(windDir)
       bullet.windReadable = windReadable
@@ -147,7 +151,7 @@ export default function BulletPool({
       resetPierce(bullet, weapon.pierce)
       return true
     },
-    [bullets],
+    [bullets, poolSize],
   )
 
 
@@ -171,8 +175,6 @@ export default function BulletPool({
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(fov / 2))
     // From the pose, not matrixWorld: the coaster camera moved this frame and has not rendered yet.
     _forward.set(0, 0, -1).applyQuaternion(camera.quaternion)
-    // WeaponViewModel (priority -1) has already turned the gun to the shot: the tracer starts from this same tip.
-    if (muzzleTip.ready) _muzzle.set(muzzleTip.x, muzzleTip.y, muzzleTip.z).applyQuaternion(camera.quaternion).add(camera.position)
     const testStep = isE2E ? (window.__SC_TEST__?.bulletStep ?? null) : null
     const testHitOnly = isE2E ? (window.__SC_TEST__?.bulletsHitOnly ?? null) : null
     let maxFrac = 0
@@ -184,13 +186,15 @@ export default function BulletPool({
     const level = over ? over.y : noLevel
     const targets = getCollisionTargets()
 
-    for (let i = 0; i < POOL_SIZE; i++) {
+    for (let i = 0; i < poolSize; i++) {
       const bullet = bullets[i]
       if (!bullet.alive) continue
 
       if (bullet.muzzlePending) {
         bullet.muzzlePending = false
-        if (muzzleTip.ready) bullet.muzzleOffset.subVectors(_muzzle, bullet.position)
+        // WeaponViewModel (priority -1) has already turned the gun to the shot: the tracer starts from this same tip.
+        const tip = muzzleTips[bullet.player]
+        if (tip.ready) bullet.muzzleOffset.set(tip.x, tip.y, tip.z).applyQuaternion(camera.quaternion).add(camera.position).sub(bullet.position)
         else bullet.muzzleOffset.set(0, 0, 0)
         bullet.lastHit.addVectors(bullet.position, bullet.muzzleOffset)
       }
@@ -275,7 +279,7 @@ export default function BulletPool({
   })
 
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, POOL_SIZE]} frustumCulled={false}>
+    <instancedMesh ref={meshRef} args={[undefined, undefined, poolSize]} frustumCulled={false}>
       <sphereGeometry args={[1, 8, 8]} />
       <meshStandardMaterial
         color={bulletColor}
