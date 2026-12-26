@@ -102,13 +102,11 @@ export async function loadingTargetsCheck({ browser, base, levelId, seed, out, s
   if ((await drift(page, 500)) > 0) problems.push('the row moves under reduced motion')
   const targets = await page.locator('.loading-target').count()
   for (let i = await down(page); i < targets - 1; i++) await tips('a click under reduced motion', ({ x, y }) => page.mouse.click(x, y))
-  const lastUp = await aim(page)
-  await page.mouse.click(lastUp.x, lastUp.y)
-  await page.waitForFunction(() => !document.querySelector('.loading-target.is-down'), null, { timeout: 20_000 }).catch(() => problems.push('the row never stood up again under reduced motion once all were down'))
+  const last = await aim(page)
+  await page.mouse.click(last.x, last.y)
+  await page.waitForFunction(() => !document.querySelector('.loading-target.is-down'), null, { timeout: 5_000 }).catch(() => problems.push('the row never stood up again under reduced motion once all were down'))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 
-  const last = await aim(page)
-  await page.mouse.move(last.x, last.y)
   await page.mouse.down()
   letIn()
   if (await phaseIn(['intro'])) {
