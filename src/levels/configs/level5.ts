@@ -42,7 +42,7 @@ export const level5: LevelConfig = {
       // (#937): the tube, up the lift, its top at the volcano's flank, the drop tower, out of the cone, the camelbacks,
       // then the turntable, where what is left stands along the track the car faces once it turns. Spread so no more than two sit
       // in one aim-assist circle (#1059): imp and golem lines 4x their formation's spacing (the last 3x), the later drakes' `v`s 3x.
-      // Up the climb (#2689) small `v`s and rings two seconds apart, each hung where that second has open air on a desktop and an
+      // Up the climb (#2689) small `v`s and rings a second or two apart, each hung where that second has open air on a desktop and an
       // upright phone: round the skull, over the ribs, beside the tail's spikes. Wide spirals there flew behind the bones and the
       // cone. The first 15 s bring 61 embers, about what a player shoots by the drop tower.
       // The last of them wait in the cone, seen through the flank's hole from 15 s: a column down the rails and a ring straight
@@ -56,14 +56,15 @@ export const level5: LevelConfig = {
       // camelback). From the camelbacks on, each golem line or `v` of drakes is in view before the last is shot, so a 5x chain
       // holds until the Titan's tell holds it (#2258).
       // The tube's own wave is a column too: anything off the rails' line is in the rock.
-      { type: 'emberWisp', count: 9, waveLabel: 'Embers Rise!', formation: 'column', formationSpread: 2.5 },
+      { type: 'emberWisp', count: 9, waveLabel: 'Embers Rise!', formation: 'column', formationSpread: 4.5 },
       { type: 'emberWisp', count: 6, formation: 'v', ...over(700, 60, 40, 1.2), weight: 2 },
-      { type: 'emberWisp', count: 6, formation: 'ring', ...over(500, 140, 40, 0.6), weight: 2 },
-      { type: 'emberWisp', count: 6, formation: 'v', ...over(350, 0, 40, 1), weight: 2 },
-      { type: 'emberWisp', count: 6, formation: 'ring', ...over(350, -140, 40, 0.6), weight: 2 },
-      { type: 'emberWisp', count: 7, formation: 'v', ...over(400, 0, 40, 1.4), weight: 2 },
-      { type: 'emberWisp', count: 8, formation: 'ring', ...over(350, 60, 80, 0.6), weight: 2 },
-      { type: 'emberWisp', count: 8, formation: 'column', ...over(250, 0, 20, 1) },
+      { type: 'emberWisp', count: 5, formation: 'ring', ...over(500, -140, 140, 0.6) },
+      { type: 'emberWisp', count: 5, formation: 'ring', ...over(350, 140, 100, 0.6), weight: 2 },
+      { type: 'emberWisp', count: 5, formation: 'ring', ...over(400, -140, 40, 0.6) },
+      { type: 'emberWisp', count: 5, formation: 'v', ...over(450, -100, 80, 0.8), weight: 2 },
+      { type: 'emberWisp', count: 6, formation: 'v', ...over(400, 0, 20, 1.2), weight: 2 },
+      { type: 'emberWisp', count: 7, formation: 'ring', ...over(350, 140, 140, 0.6), weight: 2 },
+      { type: 'emberWisp', count: 8, formation: 'column', ...over(250, 0, 20, 1.3) },
       { ...coneEmbers(550), weight: 0.1 },
       { type: 'emberWisp', count: 18, waveLabel: 'Eruption!', releasedBy: UNCORKED.event, formation: 'spiral', ...over(300, 0, 100, 4.5), weight: 2.9 },
       { type: 'fireImp', count: 6, waveLabel: 'Imps Attack!', formation: 'line', formationSpread: 2, formationOrigin: TOWER_IMPS, weight: 2 },
