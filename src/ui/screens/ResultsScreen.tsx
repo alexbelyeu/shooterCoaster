@@ -25,6 +25,7 @@ import ResultsKillCam from './ResultsKillCam'
 import Animated from '@/ui/Animated'
 import { FairBoard, FairMedal, FairStars } from '@/ui/Fair'
 import { levelMedals, medalsWon } from '@/levels/medals'
+import { foundLine } from '@/levels/spotted'
 import { nextMedalLine } from '@/levels/nextMedal'
 import { isReloadDue, reloadIfDue } from '@/app/staleReload'
 import { encodeGhost, saveGhost } from '@/combat/ghost'
@@ -45,8 +46,11 @@ const MODES = [
 function snapshotRun() {
   const s = useGameStore.getState()
   const best = runBest(s)
+  const medals = s.currentLevel ? medalsWon(s.currentLevel, medalRun(s)) : []
   return {
-    medals: s.currentLevel ? medalsWon(s.currentLevel, medalRun(s)) : [],
+    medals,
+    /** The spotter's book's new finds (#2656), read before this run's medals are saved. */
+    found: foundLine(s.feats, medals, s.savedMedals[s.currentLevel ?? '']),
     /** Read before this run's medals are saved; a dare keeps to its own score to beat. */
     medalLine:
       s.currentLevel && dareScore(s.runMode) === undefined
@@ -392,6 +396,11 @@ export default function ResultsScreen() {
                   </li>
                 ))}
               </ul>
+            )}
+            {run.found && (
+              <p className="results-stamp" data-found data-shown={stage >= STAGE.stats}>
+                {run.found}
+              </p>
             )}
             {called && (
               <p className="results-best">
