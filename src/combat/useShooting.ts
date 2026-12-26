@@ -7,9 +7,9 @@ import { useSettingsStore } from '@/store/useSettingsStore'
 import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import { mirrorX } from './mirror'
-import { getPointerState, subscribePointer } from '@/input/pointerInput'
+import { getPointerState, subscribePointer, type AimPointerState } from '@/input/pointerInput'
 import { SHOWSTOPPER_PULL_EVENT } from '@/input/showstopperTrigger'
-import { recordShot } from './hitFeedback'
+import { recordShot, type Player } from './hitFeedback'
 import { findAssistTargetNDC, type AssistedShot } from './AimSystem'
 import { assistRadiusPx, hitScaleFor } from './aimAssist'
 import { activeWeapon, fanAngles } from './weapons/weaponTypes'
@@ -26,10 +26,15 @@ const _assisted: AssistedShot = { windReadable: true }
 const _up = new THREE.Vector3()
 const _right = new THREE.Vector3()
 const _pellet = new THREE.Vector3()
+const _aim = { x: 0, y: 0 }
 const _fan: number[] = []
 /** A timer tick can land a few ms early; a pull that close to the interval still fires. */
 const FIRE_INTERVAL_SLACK_MS = 5
-let lastFireAt = -Infinity
+/** Each player's last pull (#2693): two guns each fire at the full rate. */
+const lastFireAt = [-Infinity, -Infinity]
+
+type Aim = Pick<AimPointerState, 'x' | 'y' | 'kind'>
+type Size = { left: number; top: number; width: number; height: number }
 
 /**
  * A shot's look and sound with no colliding bullet: the view-model's recoil,
@@ -57,7 +62,7 @@ export function showShotAtNDC(x: number, y: number, shots = 1, wind = 0): void {
  * marks held-trigger auto-fire (quieter fire sound); `windReadable: false` keeps a gust's kill from paying "Read the Wind!"
  * (an assisted shot the tap didn't lead, #1473).
  */
-export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale = 1, auto = false, windReadable = true): boolean {
+export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale = 1, auto = false, windReadable = true, player: Player = 0): boolean {
   const store = useGameStore.getState()
   if (store.phase !== 'playing') return false
 
@@ -66,7 +71,7 @@ export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale =
 
   const weapon = activeWeapon(store.weapon, gameTime())
   const now = performance.now()
-  if (now - lastFireAt < weapon.fireIntervalMs - FIRE_INTERVAL_SLACK_MS) return false
+  if (now - lastFireAt[player] < weapon.fireIntervalMs - FIRE_INTERVAL_SLACK_MS) return false
 
   _ndc.set(x, y)
   _raycaster.setFromCamera(_ndc, camera)
@@ -80,15 +85,15 @@ export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale =
   let fired = 0
   for (const angle of fanAngles(weapon, _fan)) {
     _pellet.copy(_direction).applyAxisAngle(_up, angle)
-    if (pool.fire(_origin, _pellet, hitScale, weapon, _right, wind, windReadable)) fired++
+    if (pool.fire(_origin, _pellet, hitScale, weapon, _right, wind, windReadable, player)) fired++
   }
   if (fired === 0) return false
-  lastFireAt = now
+  lastFireAt[player] = now
   store.registerShot(fired)
   sfx().fire(auto, weapon.sound)
   // Weapon view-model (recoil, muzzle flash, tracer) aims at this shot. Touch
   // aim assist passes the assisted NDC in here, so the tracer follows the bullet.
-  recordShot(x, y, weapon.id, wind)
+  recordShot(x, y, weapon.id, wind, player)
   // Listeners read lastShot instead of a payload (no allocation).
   eventBus.emit('weapon:fire')
   return true
@@ -109,61 +114,62 @@ export function fireAtNDC(x: number, y: number, camera: THREE.Camera, hitScale =
 export function useShooting() {
   const camera = useThree((s) => s.camera)
   const size = useThree((s) => s.size)
-  const sizeRef = useRef(size)
-  const aimNDC = useRef({ x: 0, y: 0 })
   const isDown = useRef(false)
+  const fireShot = useCallback((auto: boolean) => fireFrom(getPointerState(), camera, size, auto), [camera, size])
+
+  useEffect(
+    () =>
+      subscribePointer((_, type) => {
+        if (type === 'down') {
+          // A trigger held through the countdown must not start auto-firing on GO.
+          isDown.current = useGameStore.getState().phase === 'playing'
+          if (isDown.current) fireShot(false)
+        } else if (type === 'up') {
+          isDown.current = false
+        }
+      }),
+    [fireShot],
+  )
 
   useEffect(() => {
-    sizeRef.current = size
-    const p = getPointerState()
-    toNDC(p.x, p.y, size, aimNDC.current)
-  }, [size])
-
-  const fireShot = useCallback((auto: boolean) => {
-    const p = getPointerState()
-    const strength = useSettingsStore.getState().aimAssist
-    const radius = assistRadiusPx(p.kind, strength)
-    const scale = hitScaleFor(p.kind, strength)
-    if (radius > 0 && findAssistTargetNDC(sceneX(p.x, sizeRef.current), p.y, camera, sizeRef.current, radius, _assistNDC, _assisted)) {
-      fireAtNDC(_assistNDC.x, _assistNDC.y, camera, scale, auto, _assisted.windReadable)
-    } else {
-      fireAtNDC(mirrorX() * aimNDC.current.x, aimNDC.current.y, camera, scale, auto)
-    }
-  }, [camera])
-
-  useEffect(() => {
-    // Start from wherever the pointer already is (e.g. resting mouse).
-    const p = getPointerState()
-    toNDC(p.x, p.y, sizeRef.current, aimNDC.current)
-    return subscribePointer((p, type) => {
-      toNDC(p.x, p.y, sizeRef.current, aimNDC.current)
-      if (type === 'down') {
-        // A trigger held through the countdown must not start auto-firing on GO.
-        isDown.current = useGameStore.getState().phase === 'playing'
-        if (isDown.current) fireShot(false)
-      } else if (type === 'up') {
-        isDown.current = false
-      }
-    })
-  }, [fireShot])
-
-  useEffect(() => {
-    const onPull = () => fireShowstopper(mirrorX() * aimNDC.current.x, aimNDC.current.y, camera)
+    const onPull = () => pullShowstopperFrom(getPointerState(), camera, size)
     eventBus.on(SHOWSTOPPER_PULL_EVENT, onPull)
     return () => eventBus.off(SHOWSTOPPER_PULL_EVENT, onPull)
-  }, [camera])
+  }, [camera, size])
 
-  // Re-timed every pull, so a pickup changes the cadence.
+  useHeldTrigger(isDown, fireShot)
+}
+
+/** Auto-fire while `held`, for one gun. Re-timed every pull, so a pickup changes the cadence. */
+export function useHeldTrigger(held: { readonly current: boolean }, fire: (auto: boolean) => void) {
   useEffect(() => {
     let timer = 0
     const tick = () => {
-      if (isDown.current) fireShot(true)
+      if (held.current) fire(true)
       const { weapon } = useGameStore.getState()
       timer = window.setTimeout(tick, activeWeapon(weapon, gameTime()).fireIntervalMs)
     }
     tick()
     return () => clearTimeout(timer)
-  }, [fireShot])
+  }, [held, fire])
+}
+
+/** One pull at a pointer's (or a second player's pad's) aim, with aim assist as its kind and the setting have it. */
+export function fireFrom(p: Aim, camera: THREE.Camera, size: Size, auto: boolean, player: Player = 0) {
+  const strength = useSettingsStore.getState().aimAssist
+  const radius = assistRadiusPx(p.kind, strength)
+  const scale = hitScaleFor(p.kind, strength)
+  if (radius > 0 && findAssistTargetNDC(sceneX(p.x, size), p.y, camera, size, radius, _assistNDC, _assisted)) {
+    fireAtNDC(_assistNDC.x, _assistNDC.y, camera, scale, auto, _assisted.windReadable, player)
+  } else {
+    toNDC(p.x, p.y, size, _aim)
+    fireAtNDC(mirrorX() * _aim.x, _aim.y, camera, scale, auto, true, player)
+  }
+}
+
+export function pullShowstopperFrom(p: Aim, camera: THREE.Camera, size: Size, player: Player = 0) {
+  toNDC(p.x, p.y, size, _aim)
+  fireShowstopper(mirrorX() * _aim.x, _aim.y, camera, player)
 }
 
 /** A pointer's client x as the scene has it: across the canvas on a Mirror Ride. */
@@ -172,7 +178,7 @@ const sceneX = (clientX: number, { left, width }: { left: number; width: number 
 function toNDC(
   clientX: number,
   clientY: number,
-  size: { left: number; top: number; width: number; height: number },
+  size: Size,
   out: { x: number; y: number },
 ) {
   out.x = ((clientX - size.left) / size.width) * 2 - 1

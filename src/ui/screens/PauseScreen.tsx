@@ -13,12 +13,13 @@ import { bindings, keyLabel, matchesKey, subscribeBindings } from '@/input/bindi
 import { fmt } from '@/ui/fmt'
 
 /**
- * A passed gun's turn (#2623), or a Boss Rush or Grand Tour stage's line, as on the HUD less the world's name the card's title already shows (#1299): their
+ * A passed gun's turn (#2623), two guns at once (#2693), or a Boss Rush or Grand Tour stage's line, as on the HUD less the world's name the card's title already shows (#1299): their
  * carried score earns no stars. Null on a campaign or daily run.
  */
 function stageLine(runMode: RunMode): string | null {
   if (runMode.mode === 'bossRush') return `Boss ${runMode.stage + 1} of ${rushStages(getAllLevels()).length}`
   if (runMode.mode === 'pass') return `${turnName(runMode)} has the gun, turn ${runMode.scores.length + 1} of ${runMode.names.length}`
+  if (runMode.mode === 'together') return runMode.lost ? 'A controller came unplugged. Plug it in, or ride on without it' : 'Two guns, one chain'
   if (runMode.mode === 'grandTour') return `World ${runMode.stage + 1} of ${tourStages(getAllLevels()).length}`
   return null
 }

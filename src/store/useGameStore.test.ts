@@ -671,6 +671,23 @@ describe('the modes a save keeps open (#2356)', () => {
   })
 })
 
+describe('two guns at once (#2693)', () => {
+  it('saves nothing, keeps the look it was given and rides again as itself', () => {
+    store().startRun('level1', { mode: { mode: 'together' }, variant: 'night' })
+    const before = memoryStorage.getItem('shootercoaster-scores')
+    store().setPhase('playing')
+    store().addScore(5000)
+    expect(runBest(store())).toBeUndefined()
+    expect(medalRun(store())).toBeNull()
+    store().endRun(60)
+    expect(store()).toMatchObject({ phase: 'results', runVariant: 'night', runMode: { mode: 'together' } })
+    store().saveRunResult({ level: 'level1', score: 5000, maxScore: 1, stars: 3, timestamp: 1 })
+    store().restartRun('results')
+    expect(store().runMode).toEqual({ mode: 'together' })
+    expect(memoryStorage.getItem('shootercoaster-scores')).toBe(before)
+  })
+})
+
 describe('grand tour (#1299)', () => {
   const stages = tourStages(getAllLevels())
   const last = stages.length - 1

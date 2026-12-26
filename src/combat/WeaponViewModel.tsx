@@ -10,7 +10,7 @@ import { cameraOffSeat } from '@/core/introShot'
 import { getPointerState } from '@/input/pointerInput'
 import { feedbackSeconds } from '@/testing/e2eState'
 import MuzzleFlash, { type MuzzleAnchor } from './MuzzleFlash'
-import { isFeedbackHeld, lastShot, muzzleTip } from './hitFeedback'
+import { isFeedbackHeld, lastShot, muzzleTips, type Player } from './hitFeedback'
 import { driftAt } from './crosswind'
 import { mirrorX } from './mirror'
 import {
@@ -22,14 +22,19 @@ import {
   WEAPON_MIN_AIM_DIST, WEAPON_RECOIL_PITCH, clampWeaponAim, recoilEnvelope, recoilKickAxis, weaponDepth, weaponLayout,
   type WeaponDepth, type WeaponLayout,
 } from './weaponLayout'
-import { gunFinish } from './gunFinish'
+import { GUN_FINISHES, gunFinish, type GunFinish } from './gunFinish'
+import { secondAim } from './secondGun'
 import { WEAPONS } from './weapons/weaponTypes'
 
 /**
  * First-person gun (#65), parented to the coaster camera: anchored bottom-right,
  * barrel at the aim point, recoil on the gun (never the camera), muzzle flash at
  * the barrel tip and a tracer from the barrel to the shot's aim point.
+ * The second player's (#2693) is its mirror image, bottom-left, in blue.
  */
+
+const SECOND_FINISH: GunFinish = { ...GUN_FINISHES[0], body: '#3f9ad8', dark: '#1d3f66', accent: '#fff1dc', sight: '#63b7e6' }
+const SECOND_TRACER = [0.35, 0.75, 1] as const
 
 const AIM_FOLLOW = 18 // 1/s, gun slerps toward the aim
 /** Slight clockwise cant (radians) so the gun's side + top read on screen. */
@@ -58,13 +63,16 @@ function aimPoint(cam: THREE.PerspectiveCamera, x: number, y: number, dist: numb
   return out.set(x * tanHalf * cam.aspect, y * tanHalf, -1).normalize().multiplyScalar(dist)
 }
 
-export default function WeaponViewModel() {
+export default function WeaponViewModel({ player = 0 }: { player?: Player }) {
+  /** Everything below is worked out as for the gun on the right; the second player's hand turns it over. */
+  const side = player === 0 ? 1 : -1
   /** The camera's child the gun hangs from: turned left for right on a Mirror Ride, so the flipped frame shows the gun as ever. */
   const handRef = useRef<THREE.Group>(null)
   const gunRef = useRef<THREE.Mesh>(null)
   const tracerRef = useRef<THREE.Mesh>(null)
 
-  const finish = gunFinish(useSettingsStore((s) => s.gunFinish))
+  const ownFinish = gunFinish(useSettingsStore((s) => s.gunFinish))
+  const finish = player === 0 ? ownFinish : SECOND_FINISH
   const geometry = useMemo(() => buildWeaponGeometry(finish), [finish])
   const horizon = useMemo(() => new THREE.Color(1, 1, 1), [])
   const material = useMemo(() => createWeaponMaterial(horizon, finish), [horizon, finish])
@@ -91,28 +99,29 @@ export default function WeaponViewModel() {
       material.dispose()
       tracerGeometry.dispose()
       tracerMaterial.dispose()
-      muzzleTip.ready = false
+      muzzleTips[player].ready = false
     },
-    [geometry, material, tracerGeometry, tracerMaterial],
+    [geometry, material, tracerGeometry, tracerMaterial, player],
   )
 
   useEffect(() => {
     const onFire = () => {
+      if (lastShot.player !== player) return
       const s = state.current
       const weapon = WEAPONS[lastShot.weapon]
       s.recoilMs = WEAPON_RECOIL_MS
       s.recoilScale = WEAPON_RECOIL_SCALE[weapon.id] ?? WORLD_GUN_RECOIL
       s.aimHoldMs = SHOT_AIM_HOLD_MS
       s.tracerPending = true
-      s.tracerX = mirrorX() * lastShot.x
+      s.tracerX = side * mirrorX() * lastShot.x
       s.tracerY = lastShot.y
-      s.tracerWind = mirrorX() * lastShot.wind
+      s.tracerWind = side * mirrorX() * lastShot.wind
       s.tracerWidth = weapon.tracerWidth
-      tracerMaterial.uniforms.uColor.value.setRGB(...weapon.tracerColor)
+      tracerMaterial.uniforms.uColor.value.setRGB(...(player === 0 ? weapon.tracerColor : SECOND_TRACER))
     }
     eventBus.on('weapon:fire', onFire)
     return () => eventBus.off('weapon:fire', onFire)
-  }, [tracerMaterial])
+  }, [tracerMaterial, player, side])
 
   // Priority -1: runs before MuzzleFlash (0) so the flash uses this frame's tip.
   useFrame((frame, delta) => {
@@ -136,7 +145,7 @@ export default function WeaponViewModel() {
     const dt = held || phase === 'paused' ? 0 : feedbackSeconds(delta) * (timeScale ?? 1)
     const s = state.current
 
-    const mirror = mirrorX()
+    const mirror = side * mirrorX()
     hand.scale.x = mirror
     const { width, height } = frame.size
     if (width <= 0 || height <= 0) return // a 0 px side would make the aim NaN for good
@@ -151,11 +160,11 @@ export default function WeaponViewModel() {
     let axPx: number
     let ayPx: number
     if (held || s.aimHoldMs > 0) {
-      axPx = ((mirror * lastShot.x + 1) / 2) * width
-      ayPx = ((1 - lastShot.y) / 2) * height
+      axPx = ((s.tracerX + 1) / 2) * width
+      ayPx = ((1 - s.tracerY) / 2) * height
     } else {
-      const p = getPointerState()
-      axPx = p.x
+      const p = player === 0 ? getPointerState() : secondAim
+      axPx = player === 0 ? p.x : width - p.x
       ayPx = p.y
     }
     // pivot→aim projects onto the same screen line as pivot→tip, so the tracer leaves along the barrel.
@@ -195,10 +204,11 @@ export default function WeaponViewModel() {
 
     anchor.tip.copy(TIP).applyMatrix4(gun.matrix)
     anchor.size = FLASH_SIZE * scale
-    muzzleTip.x = mirror * anchor.tip.x
-    muzzleTip.y = anchor.tip.y
-    muzzleTip.z = anchor.tip.z
-    muzzleTip.ready = true
+    const tip = muzzleTips[player]
+    tip.x = mirror * anchor.tip.x
+    tip.y = anchor.tip.y
+    tip.z = anchor.tip.z
+    tip.ready = true
 
     if (s.tracerPending) {
       s.tracerPending = false
@@ -233,14 +243,14 @@ export default function WeaponViewModel() {
     }
 
     const api = window.__SC_TEST__
-    if (api) reportWeapon(api, gun, cam, geometry, anchor.tip, width, height)
+    if (api && player === 0) reportWeapon(api, gun, cam, geometry, anchor.tip, width, height)
   }, -1)
 
   return (
     <group ref={handRef}>
       <mesh
         ref={gunRef}
-        name="weapon-viewmodel"
+        name={player === 0 ? 'weapon-viewmodel' : 'weapon-viewmodel-2'}
         geometry={geometry}
         material={material}
         frustumCulled={false}
@@ -255,7 +265,7 @@ export default function WeaponViewModel() {
         frustumCulled={false}
         renderOrder={CAMERA_LAYER_ORDER.tracer}
       />
-      <MuzzleFlash anchor={anchor} />
+      <MuzzleFlash anchor={anchor} player={player} />
     </group>
   )
 }

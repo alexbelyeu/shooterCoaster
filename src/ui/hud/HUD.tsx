@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo } from 'react'
 import { targetsHit, useGameStore } from '@/store/useGameStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
@@ -6,6 +6,7 @@ import { tourStages } from '@/levels/grandTour'
 import { bindings, matchesKey } from '@/input/bindings'
 import { isUiTarget } from '@/input/pointerInput'
 import { pullShowstopper } from '@/input/showstopperTrigger'
+import { loadLevelScene } from '@/canvas/loadLevelScene'
 import ScoreDisplay from './ScoreDisplay'
 import TimerBar from './TimerBar'
 import ComboMeter from './ComboMeter'
@@ -56,6 +57,9 @@ function TourStrip({ stage, name }: { stage: number; name: string }) {
   )
 }
 
+/** The second player's (#2693), in the level core with the gun it aims. */
+const SecondCrosshair = lazy(() => loadLevelScene().then((core) => ({ default: core.SecondCrosshair })))
+
 /**
  * In-play HUD. The root only subscribes to the current level, so it renders once
  * per level; each widget subscribes to its own store slice (see ScoreDisplay for
@@ -65,6 +69,7 @@ export default function HUD() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const rushStage = useGameStore((s) => (s.runMode.mode === 'bossRush' ? s.runMode.stage : null))
   const tourStage = useGameStore((s) => (s.runMode.mode === 'grandTour' ? s.runMode.stage : null))
+  const together = useGameStore((s) => s.runMode.mode === 'together')
   const config = currentLevel ? getLevelConfig(currentLevel) : null
 
   // The player's keys (`bindings.ts`), and the developer's backtick (`), which freezes / unfreezes for screenshots.
@@ -124,7 +129,12 @@ export default function HUD() {
           <rect x="14" y="4" width="4" height="16" rx="1" />
         </svg>
       </button>
-      {/* Crosshair rendered globally in App.tsx */}
+      {/* The first player's crosshair is rendered globally in App.tsx. */}
+      {together && (
+        <Suspense fallback={null}>
+          <SecondCrosshair />
+        </Suspense>
+      )}
     </div>
   )
 }
