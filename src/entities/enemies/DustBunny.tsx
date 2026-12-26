@@ -57,6 +57,8 @@ export default function DustBunny(props: EnemyProps) {
       const lifted = hunting ? 0 : draught(mesh.position, time)
       if (lifted < 0) return 'escaped'
       mesh.position.y += lifted
+      // The gym's trick.
+      mesh.userData.trick = pose.squash
       if (heading.current) heading.current.rotation.y = pose.heading
       if (ball.current) {
         ball.current.position.y = pose.lift * DUST_BUNNY_SCALE

@@ -14,6 +14,7 @@ import { GUARDIAN_WARMUP } from '@/entities/bosses/guardianAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { miss } from './miss'
+import { trick } from './trick'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
 import { cues } from './cues'
@@ -27,6 +28,7 @@ export const world: World = {
   showstopper,
   gun,
   miss,
+  trick,
   nightSight,
   chainLight,
   biome: jungle,
