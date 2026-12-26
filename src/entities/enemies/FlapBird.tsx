@@ -10,7 +10,7 @@ import { setFlashMaterial } from './hitFlash'
 import { useMarch } from './useMarch'
 import { useSlipAway } from './useSlipAway'
 import type { SlipAway } from './slipAway.hot'
-import { CARRION_STAGE, carrionPose, createCarrion, joinFlock, leaveFlock, postCrow, type CarrionPose } from './carrion.hot'
+import { CARRION_STAGE, atSupper, carrionPose, createCarrion, joinFlock, leaveFlock, postCrow, type CarrionPose } from './carrion.hot'
 import { BIRD_EYE_MAT, CROW_FLINCH_MAT, createBirdFeatherMaterial, birdWingPose } from './birdEnemyAssets'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
@@ -116,8 +116,7 @@ export default function FlapBird(props: FlapBirdProps) {
         return
       }
       const stage = carrion ? carrionPose(carrion, time, CARRION_POSE) : CARRION_STAGE.none
-      // The desert's trick: on its way to a meal, or at it.
-      mesh.userData.trick = stage === CARRION_STAGE.spiral || stage === CARRION_STAGE.ground ? 1 : 0
+      mesh.userData.trick = atSupper(stage) ? 1 : 0
       if (stage !== CARRION_STAGE.none) {
         // Down at a kill: its slip away waits, and it flies back from wherever it lifts off.
         flee(mesh.position, time, true)

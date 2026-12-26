@@ -262,14 +262,14 @@ export default function EnemyBase({
     // A gust carried the shot onto it (#1398): "Read the Wind!" pays on top.
     const read = hit?.windRead === true
     const trick = hit && !bonus && meshRef.current
-      ? trickFor(trickKill(type, meshRef.current, colour), hit.pull, gameTime(), worldTrick, !!own || read)
+      ? trickFor(trickKill(type, meshRef.current, colour, freezes && !statueless.current), hit.pull, gameTime(), worldTrick, !!own || read)
       : null
     pop.trick = trick ? TRICK_POINTS : 0
     pop.label = read ? READ_THE_WIND.label : (own?.label ?? trick ?? undefined)
     const points = pay * ((pointsAtHit ? pointsAtHit() : scoreValue) + (own?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0) + pop.trick)
     pop.scale = scale * share.current
     startKillPop(pop, meshRef.current, points)
-  }, [id, type, colour, worldTrick, bonus, pay, scale, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
+  }, [id, type, colour, freezes, worldTrick, bonus, pay, scale, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {

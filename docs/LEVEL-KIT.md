@@ -267,7 +267,7 @@ Vocabulary:
 - Neon Metropolis, "Lamp Out!": a squad's spotter before its lamp finds the car.
 - Jungle Ruins, "Open Wide!": a snapjaw with its mouth open.
 - Sky Harbour, "Cut Adrift!": a kite while a gust carries it.
-- Haunted Mine, "In the Dark!": a bat no echo shows.
+- Haunted Mine, "Blind Shot!": a bat no echo shows.
 
 | Level | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event | Sources |
 |---|---|---|---|---|---|---|

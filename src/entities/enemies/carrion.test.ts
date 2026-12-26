@@ -4,7 +4,7 @@ import { BASE_VERTICAL_FOV } from '@/track/cameraFov.hot'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { ArcTable } from '@/track/arcLength'
 import {
-  CARRION, CARRION_STAGE, answerKill, busy, carrionPose, createCarrion, postCrow, ringSpacing, slotClear,
+  CARRION, CARRION_STAGE, answerKill, atSupper, busy, carrionPose, createCarrion, postCrow, ringSpacing, slotClear,
   type Carrion, type CarrionGround, type CarrionPose,
 } from './carrion.hot'
 
@@ -34,6 +34,11 @@ describe('carrion: crows answer a scorpion kill (#1366)', () => {
     expect(near.slice(0, CARRION.answer).every((c) => busy(c, 0))).toBe(true)
     expect(busy(near[4], 0)).toBe(false)
     expect(busy(far, 0)).toBe(false)
+  })
+
+  it('is at its supper from the spiral down until it lifts off', () => {
+    const { none, spiral, ground, lift } = CARRION_STAGE
+    expect([none, spiral, ground, lift].map(atSupper)).toEqual([false, true, true, false])
   })
 
   it('a crow already fleeing, one still flying in and one down at another kill do not answer', () => {
@@ -70,7 +75,6 @@ describe('carrion: crows answer a scorpion kill (#1366)', () => {
       expect(down.every((c) => slotClear(0, side, c.slot, ground))).toBe(true)
       expect(new Set(down.map((c) => Math.round(Math.cos(c.slot) * 1000) + ',' + Math.round(Math.sin(c.slot) * 1000))).size).toBe(n)
     }
-    // Far off the track the whole ring lands.
     const cs = [crow(400, 150, 600), crow(-400, 150, 600), crow(0, 150, 1000), crow(0, 150, 200)]
     expect(answerKill(0, 600, 0, ground, cs)).toBe(CARRION.answer)
   })
@@ -97,7 +101,6 @@ describe('carrion: crows answer a scorpion kill (#1366)', () => {
     expect(Math.hypot(out.x, out.z)).toBeCloseTo(CARRION.ring)
     expect(out.y).toBeGreaterThanOrEqual(5 + CARRION.perch)
     expect(out.y).toBeLessThanOrEqual(5 + CARRION.perch + CARRION.hop)
-    // Facing the body.
     expect(Math.cos(out.heading) * out.x + Math.sin(out.heading) * out.z).toBeLessThan(0)
     const end = spiralSeconds + groundSeconds + liftSeconds
     expect(carrionPose(c, end - 0.001, out)).toBe(CARRION_STAGE.lift)

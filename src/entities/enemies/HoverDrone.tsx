@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
-import { blindAge, bossFell, noteSeen, spotterDown, squadFlee, squadSweep, watch } from '@/entities/spawning/surveillance'
+import { blindAge, bossFell, lampSeeking, noteSeen, spotterDown, squadFlee, squadSweep, watch } from '@/entities/spawning/surveillance'
 import { aimBeam, beamOnCar, blindDrift } from '@/entities/spawning/surveillance.hot'
 import { BLIND, SPOTTED_LABEL } from '@/levels/scoring'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
@@ -88,13 +88,11 @@ export default function HoverDrone(props: EnemyProps) {
       mesh.position.y = spawnPos.y + Math.sin(time * bobRate + phase) * DRONE_BOB + fled + _drift.y
       const model = modelRef.current
       if (model) {
-        // Banks into the swing's velocity
         model.rotation.z = Math.cos(f) * 0.22 * tiltSign
         model.rotation.x = 0.12 + Math.cos(2 * f) * 0.1
       }
       if (!squad || !beam) return
-      // The city's trick: a lamp that hasn't found the car.
-      mesh.userData.trick = squad.state === 'hunting' ? 1 : 0
+      mesh.userData.trick = lampSeeking(squad) ? 1 : 0
       // The spotter's beam: sweeping across the car, calling it once it finds it, then locked on as the squad goes.
       _lamp.x = mesh.position.x
       _lamp.y = mesh.position.y - LAMP_DROP
