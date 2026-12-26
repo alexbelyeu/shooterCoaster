@@ -1,7 +1,7 @@
 import type * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
-import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, shooter, type EnemyKilledEvent, type Player } from '@/combat/hitFeedback'
+import { ENEMY_HIT_FLASH_MS, KILL_POP_SCALE, creditTo, shooter, type EnemyKilledEvent, type Player } from '@/combat/hitFeedback'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { isE2E, runTally } from '@/testing/e2eState'
 import type { DeathStyle } from '@/effects/deathStyles'
@@ -98,9 +98,7 @@ export function finishKillPop(
     target.traverse(restoreMesh)
     target.scale.setScalar(pop.scale)
   }
-  shooter.now = pop.by
-  emitKill(position, pop.points, style, { label: pop.label, trick: pop.trick, ...extras }, pop.multiplier)
-  shooter.now = null
+  creditTo(pop.by, () => emitKill(position, pop.points, style, { label: pop.label, trick: pop.trick, ...extras }, pop.multiplier))
 }
 
 /**

@@ -4,8 +4,9 @@ import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { DEATH_STYLES } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop } from '@/entities/enemies/killPop'
-import { getCollisionTargets, processFlaggedHits, registerCollisionTarget, unregisterCollisionTarget } from './CollisionManager'
-import { shooter, type Player } from './hitFeedback'
+import { getCollisionTargets, processFlaggedHits, processHit, registerCollisionTarget, unregisterCollisionTarget } from './CollisionManager'
+import { creditTo, shooter, type Player } from './hitFeedback'
+import { checkPads } from './secondGun'
 import { setBulletPool } from './projectiles/bulletPoolHandle'
 import { fireShowstopper } from './showstopperBlast'
 import { fireAtNDC } from './useShooting'
@@ -21,7 +22,7 @@ describe('two guns at once (#2693)', () => {
     fired = []
     now += 10_000
     vi.spyOn(performance, 'now').mockImplementation(() => now)
-    store().startRun('level1', { mode: { mode: 'together' } })
+    store().startRun('level1', { mode: { mode: 'together', pads: 1 } })
     store().setPhase('playing')
     shooter.kills.fill(0)
     setBulletPool({ fire: (...args) => fired.push(args[7]) > 0 })
@@ -30,6 +31,7 @@ describe('two guns at once (#2693)', () => {
   afterEach(() => {
     setBulletPool(null)
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     for (const { id } of [...getCollisionTargets()]) unregisterCollisionTarget(id)
   })
 
@@ -94,5 +96,44 @@ describe('two guns at once (#2693)', () => {
     expect(fireShowstopper(0, 0, camera, 1)).toBe(true)
     expect(fireShowstopper(0, 0, camera, 0)).toBe(false)
     expect(shooter.kills).toEqual([0, 1])
+  })
+
+  it("books what a second player's hit sets off later to them, its popup with it", () => {
+    const { pop } = enemy('a')
+    const by: (Player | null)[] = []
+    const onPopup = () => by.push(shooter.now)
+    eventBus.on('score-popup:screen', onPopup)
+    creditTo(1, () => {
+      processHit(getCollisionTargets()[0], false)
+      eventBus.emit('score-popup:screen', {})
+    })
+    eventBus.off('score-popup:screen', onPopup)
+    expect([pop.by, ...by]).toEqual([1, 1])
+    expect(shooter).toEqual({ now: null, kills: [0, 1] })
+  })
+
+  const plug = (n: number) => vi.stubGlobal('navigator', { getGamepads: () => Array.from({ length: n }, () => ({ connected: true, mapping: 'standard' })) })
+
+  it('stops the ride as it starts when a pad went while the world was loading', () => {
+    store().startRun('level1', { mode: { mode: 'together', pads: 2 } })
+    store().setPhase('loading')
+    plug(2)
+    expect(checkPads(false)).toBe(false)
+    plug(1)
+    expect(checkPads(false)).toBe(true)
+    expect(store()).toMatchObject({ phase: 'loading', runMode: { pads: 1, lost: true } })
+    expect(checkPads(true)).toBe(true)
+    plug(2)
+    expect(checkPads(true)).toBe(false)
+    expect(store().runMode).toEqual({ mode: 'together', pads: 2, lost: false })
+  })
+
+  it('pauses a ride that is on when its only pad goes, once', () => {
+    plug(0)
+    expect(checkPads(false)).toBe(false)
+    expect(store()).toMatchObject({ phase: 'paused', runMode: { pads: 0, lost: true } })
+    store().setPhase('playing')
+    checkPads(false)
+    expect(store().phase).toBe('playing')
   })
 })

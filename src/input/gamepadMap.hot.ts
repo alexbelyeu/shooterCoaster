@@ -4,7 +4,8 @@
  * Everything here writes into caller-owned objects: it runs once per frame.
  */
 
-import type { GamePhase } from '@/types/game'
+import { isInRun } from '@/store/startPhase'
+import type { GamePhase, RunMode } from '@/types/game'
 
 /** Standard-mapping button indices (https://w3c.github.io/gamepad/#remapping). */
 export const PAD = {
@@ -121,6 +122,11 @@ export function padAction(command: PadCommand, phase: GamePhase, dialogOpen: boo
  */
 export function navTarget(phase: GamePhase, focused: boolean): 'key' | 'focus' {
   return phase === 'title' && !focused ? 'focus' : 'key'
+}
+
+/** Whether two guns' only pad aims for the second player (#2693): on their ride, but not its tour or photo mode, nor the screens after it, which keep the mode. */
+export function secondGunHasPad(mode: RunMode['mode'], phase: GamePhase, photo: boolean): boolean {
+  return mode === 'together' && isInRun(phase) && phase !== 'intro' && !photo
 }
 
 /** Whether the d-pad / left stick moves focus in this phase. */

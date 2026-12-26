@@ -8,6 +8,7 @@ import {
   navDirection,
   navTarget,
   padAction,
+  secondGunHasPad,
   stickVelocity,
 } from './gamepadMap.hot'
 import { titleAction } from '@/ui/screens/titleKeys'
@@ -139,5 +140,14 @@ describe('padAction', () => {
     expect(navActive('title')).toBe(true)
     expect(navActive('playing')).toBe(false)
     expect(navActive('intro')).toBe(false)
+  })
+})
+
+describe('secondGunHasPad', () => {
+  it("is the second player's on their ride alone, not on the screens after it (#2709)", () => {
+    const phases = ['title', 'levelSelect', 'loading', 'intro', 'countdown', 'playing', 'paused', 'results'] as const
+    expect(phases.filter((p) => secondGunHasPad('together', p, false))).toEqual(['loading', 'countdown', 'playing', 'paused'])
+    expect(secondGunHasPad('together', 'paused', true)).toBe(false)
+    expect(secondGunHasPad('campaign', 'playing', false)).toBe(false)
   })
 })
