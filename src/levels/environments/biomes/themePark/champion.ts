@@ -16,12 +16,12 @@ const long = (at: [number, number, number], half: number, thick: number, lean = 
 /** The balloon man's masterpiece (#2648): a balloon giraffe that lets out air with every hit, smaller and faster, and whizzes off at the last like a balloon let go. */
 export const champion: Champion = {
   label: 'All Puffed Out!',
-  from: 21,
+  from: 22,
   seconds: 4.3,
   ahead: 250,
   tempo: 3.5,
   up: 10,
-  targets: [{ x: 14, y: 0, radius: 92, hits: 10 }],
+  targets: [{ x: 14, y: 0, radius: 92, hits: 7 }],
   // Side on, nose to the right.
   build: () => [
     sunShaded(
