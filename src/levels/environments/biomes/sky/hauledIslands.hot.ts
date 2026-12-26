@@ -23,14 +23,15 @@ export function resetHauls(): void {
 
 /**
  * The hauled islands: `[haul, ahead, aside, turf over the eye, radius, height as a share of an island's]`. The first pours
- * its fall off its near edge; the last two, the pass's far end behind him, are the walls an upright phone sees.
+ * its fall off its near edge; the fifth comes up close enough on the left to fill that side of an upright phone (#2735), clear
+ * of his core; the last two, the pass's far end behind him, are its walls.
  */
 export const HAULED_ISLES = [
   [0, 200, 0, 165, 330, 0.35],
   [1, 250, 265, 130, 150, 1.6],
   [1, 250, -265, 110, 150, 1.6],
   [1, 600, 370, 130, 200, 1.6],
-  [1, 600, -370, 110, 200, 1.6],
+  [1, 560, -380, 330, 300, 1.9],
   [1, 1500, 560, 400, 330, 2],
   [1, 1500, -560, 330, 330, 2],
 ] as const
