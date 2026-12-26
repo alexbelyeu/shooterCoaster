@@ -6,7 +6,7 @@ import { over, withWavesAt } from './shared'
 /** Level 8's toucan rings, each hung where that second of the ride has open air (`over`, #2562). */
 const toucans = (count: number, ...at: Parameters<typeof over>) => ({ type: 'toucan', count, formation: 'ring', ...over(...at) }) as const
 /** Level 8's temple spiders in its dark passage (#1238): three a second, spread wide down its walls. */
-const PASSAGE_SPIDERS = { type: 'templeSpider', count: 3, formationSpread: 5 } as const
+const PASSAGE_SPIDERS = { type: 'templeSpider', count: 4, formationSpread: 5 } as const
 /** Level 8's fight waves (#1183): small Vs high either side of the Temple Guardian, wide enough not to bunch as they flee. */
 const FIGHT_TOUCANS = { type: 'toucan', count: 4, formation: 'v', formationSpread: 7 } as const
 const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -200, up: 80 } } as const
@@ -61,14 +61,15 @@ export const level8: LevelConfig = {
       { ...toucans(13, 900, 150, 200, 3), weight: 4 },
       { type: 'snapjaw', count: 5, waveLabel: 'Snapjaws!', within: [200, 900], weight: 2 },
       { type: 'snapjaw', count: 5, waveLabel: 'In the Undergrowth!', within: [400, 1200], weight: 2 },
-      { type: 'templeSpider', count: 3, waveLabel: 'Temple Spiders!', formationSpread: 3 },
+      // Unlabelled: they come into view as the next wave's card goes up (#2690).
+      { type: 'templeSpider', count: 5, formationSpread: 3 },
+      { ...PASSAGE_SPIDERS, count: 5, waveLabel: 'Temple Spiders!' },
       { ...PASSAGE_SPIDERS, waveLabel: 'In the Dark!' },
-      PASSAGE_SPIDERS,
       PASSAGE_SPIDERS,
       // Out at 24 s for the door at 26 s (#2328): nothing can be hit until its fly-in ends, and the doorway shows them from 25.4 s.
       { ...toucans(8, 420, -120, 5, 0.5), waveLabel: 'Down the Falls!', weight: 0.01 },
       PASSAGE_SPIDERS,
-      PASSAGE_SPIDERS,
+      { ...PASSAGE_SPIDERS, count: 3 },
       { type: 'toucan', count: 9, formation: 'v', ...over(900, 0, 100, 3) },
       { type: 'templeSpider', count: 6, bridge: true },
       { ...toucans(15, 700, 0, 350, 1.6), waveLabel: 'The Whole Jungle!', weight: 3 },
