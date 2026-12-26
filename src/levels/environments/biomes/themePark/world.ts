@@ -12,6 +12,7 @@ import MirrorMaze from '@/track/MirrorMaze'
 import TitleFireworks from './TitleFireworks'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { car } from './car'
 import { miss } from './miss'
 import { trick } from './trick'
 import { scenery } from './scenery'
@@ -24,6 +25,7 @@ import { showstopper } from '@/effects/worldDeathStyles/themePark'
 export const world: World = {
   showstopper,
   gun,
+  car,
   miss,
   trick,
   scenery,

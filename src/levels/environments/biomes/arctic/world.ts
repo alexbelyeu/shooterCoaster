@@ -14,6 +14,7 @@ import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { YETI_WARMUP } from '@/entities/bosses/yetiAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { car } from './car'
 import { miss } from './miss'
 import { scenery } from './scenery'
 import { trick } from './trick'
@@ -26,6 +27,7 @@ import { showstopper } from '@/effects/worldDeathStyles/arctic'
 export const world: World = {
   showstopper,
   gun,
+  car,
   miss,
   trick,
   scenery,

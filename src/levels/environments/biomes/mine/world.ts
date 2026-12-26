@@ -13,6 +13,7 @@ import { rides } from './rides'
 import { scores } from './scores'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { car } from './car'
 import { miss } from './miss'
 import { trick } from './trick'
 import { cues } from './cues'
@@ -25,6 +26,7 @@ import { showstopper } from '@/effects/worldDeathStyles/mine'
 export const world: World = {
   showstopper,
   gun,
+  car,
   miss,
   trick,
   rareSight,
