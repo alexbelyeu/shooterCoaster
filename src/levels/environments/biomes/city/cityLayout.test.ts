@@ -72,7 +72,7 @@ describe('layoutCity', () => {
 
   it('hangs neon signs in every colour on towers near the ride', () => {
     expect(layout.signs.length).toBeGreaterThan(30)
-    expect(new Set(layout.signs.map((s) => s.color))).toEqual(new Set(['magenta', 'cyan', 'amber']))
+    expect(new Set(layout.signs.map((s) => s.color))).toEqual(new Set(['magenta', 'lime', 'amber']))
     for (const s of layout.signs) expect(trackDistance(s.x, s.z)).toBeGreaterThan(8)
   })
 })
