@@ -2,7 +2,7 @@ import { Color } from 'three'
 import type { CarLivery } from '@/track/carLivery'
 
 const BASALT = '#3a3236'
-const HORN = '#8c7468'
+const HORN = '#f0d0a0'
 const LAVA = new Color(1.7, 0.4, 0.05)
 
 /** A basalt plough: a row of shards with lava between them and a horned drake's head. */

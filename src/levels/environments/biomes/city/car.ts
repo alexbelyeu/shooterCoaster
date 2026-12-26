@@ -1,7 +1,7 @@
 import { Color } from 'three'
 import type { CarLivery } from '@/track/carLivery'
 
-const CHROME = '#aeb8cc'
+const CHROME = '#ffffff'
 
 /** A night cruiser: a low violet wedge under a magenta light bar, no enemy's colour, and a chrome hawk with its wings up. */
 export const car: CarLivery = [
