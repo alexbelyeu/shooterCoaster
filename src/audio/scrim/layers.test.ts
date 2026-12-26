@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { COMBO_TIERS, comboTierIndex } from '@/combat/comboTiers'
+import { milestoneRank } from '@/combat/comboMilestones'
+import { COMBO_TIERS, TOP_TIER, comboTierIndex } from '@/combat/comboTiers'
 import {
   MAX_INTENSITY,
-  intensityForTier,
+  FRENZY_INTENSITY,
+  intensityForCombo,
   layerSounds,
   layerState,
   liftHz,
@@ -14,7 +16,7 @@ import {
 import { compile } from './score'
 
 // 120 BPM in 4: a beat is 0.5 s, a bar 2 s; a one-bar intro.
-const g: LayerGrid = { introS: 2, beatS: 0.5, barS: 2 }
+const g: LayerGrid = { introS: 2, beatS: 0.5, barS: 2, top: MAX_INTENSITY }
 
 describe('intensity layers', () => {
   it('stacks base, drums, lead and frenzy; untagged voices are base', () => {
@@ -25,8 +27,15 @@ describe('intensity layers', () => {
   })
 
   it('follows the combo tier: 1× base, 2× drums, 3× lead, 5× FRENZY', () => {
-    expect(COMBO_TIERS.map((t) => intensityForTier(comboTierIndex(t.minCount)))).toEqual([0, 1, 2, MAX_INTENSITY])
-    expect(intensityForTier(comboTierIndex(0))).toBe(0)
+    expect(COMBO_TIERS.map((t) => intensityForCombo(comboTierIndex(t.minCount), 0))).toEqual([0, 1, 2, FRENZY_INTENSITY])
+    expect(intensityForCombo(comboTierIndex(0), 0)).toBe(0)
+  })
+
+  it('a long chain brings a layer per milestone past FRENZY, each on top of the last (#2724)', () => {
+    const chain = ['chain25', 'chain50', 'chain75', 'chain100'] as const
+    expect([24, 25, 50, 75, 100, 400].map((n) => chain.filter((l) => layerSounds(l, intensityForCombo(TOP_TIER, milestoneRank(n)))).length)).toEqual([
+      0, 1, 2, 3, 4, 4,
+    ])
   })
 
   it('opens the low-pass only at FRENZY', () => {
@@ -57,6 +66,17 @@ describe('intensity layers', () => {
     expect(second).toEqual({ intensity: 1, at: 11.5 })
     expect(nextLayerStep(1, second!.at, 0, 13.47, g)).toEqual({ intensity: 0, at: 14 })
     expect(nextLayerStep(1, second!.at, 0, 11.6, g)).toEqual({ intensity: 0, at: 13.5 })
+  })
+
+  it('a lost chain drops every chain layer with FRENZY on the next beat, then winds down as a lost FRENZY does', () => {
+    for (const applied of [4, 5, 7]) expect(nextLayerStep(applied, 2, 0, 9.1, g)).toEqual(nextLayerStep(FRENZY_INTENSITY, 2, 0, 9.1, g))
+    expect(nextLayerStep(MAX_INTENSITY, 2, FRENZY_INTENSITY, 9.1, g)).toEqual({ intensity: FRENZY_INTENSITY, at: 9.5 })
+  })
+
+  it('a score with no chain layers never steps past FRENZY', () => {
+    const plain = { ...g, top: FRENZY_INTENSITY }
+    expect(nextLayerStep(FRENZY_INTENSITY, 2, MAX_INTENSITY, 9.1, plain)).toBeNull()
+    expect(nextLayerStep(2, 2, MAX_INTENSITY, 9.1, plain)).toEqual({ intensity: FRENZY_INTENSITY, at: 9.5 })
   })
 
   it('a rise cuts a wind-down short', () => {
@@ -96,6 +116,6 @@ describe('layer= on a voice', () => {
 
   it('names the layers on a bad one', () => {
     const song = compile('steps 2\nvoice a flute layer=solo\npattern A\na | C4------- |\nloop A')
-    expect(song.errors).toEqual([{ line: 2, msg: 'layer= is one of base, drums, lead, frenzy; got "solo".' }])
+    expect(song.errors).toEqual([{ line: 2, msg: 'layer= is one of base, drums, lead, frenzy, chain25, chain50, chain75, chain100; got "solo".' }])
   })
 })

@@ -25,6 +25,10 @@ voice str    strings     vol=0.26 pan=-0.35 center=C4 gate=0.4 layer=lead
 # frenzy: ghost-note hats in double time, scratches on the turnarounds
 voice ghat   hat         vol=0.15 pan=-0.4 crush=5 layer=frenzy
 voice scr    scratch     vol=0.36 pan=0.2 layer=frenzy
+# a long chain: the sampled record turns into the band in the room: a ride, a clarinet, then a film's trembling strings
+voice ride   ride        vol=0.52 pan=0.35 layer=chain25
+voice clar   clarinet    vol=0.5  pan=-0.3 layer=chain50
+voice film   strings     vol=0.26 pan=0.25 center=C4 trem=5.87 layer=chain100
 
 # The record's needle drops: crackle and a Gm9, a scratch, the trumpet's pickup over the V
 pattern intro
@@ -51,6 +55,9 @@ vibes  | _ | .--- .--- F5 D5 A#4 . .--- | _ | .--- .--- .- D5 C5 A4 F#4 .- |
 str    | _ | .--- .--- .--- .. [Ebmaj7]? . | _ | .--- .--- .--- .. [D7b9]? . |
 ghat   | oxoo oxoo oxoo oxoo | % | % | oxoo oxoo oxoo oxox |
 scr    | _ | _ | _ | .... .... .... ..x. |
+ride   | x... x.ox x... x.ox | % | % | % |
+clar   | A#3- D4- F4- A4--------- | G4------- F4- D4----- | D#4- G4- A#4- G4--------- | F#4----- D#4- C4------- |
+film   | [Gm9]--------------- | [Ebmaj7]--------------- | [Cm9]--------------- | [D7b9]--------------- |
 
 # A, second half: Gm9 | Ebmaj7 | Am7b5 | D7b9
 pattern Ab from Aa
@@ -59,6 +66,8 @@ rhodes | [Gm9]------ .- [Gm9]?------ | [Ebmaj7]------ .- [Ebmaj7]?------ | [Am7b
 bass   | G2------ D2 F2--- G2--- | D#2------ D#2 G2--- A#2--- | A2------ A2 C3--- D#2--- | D2------ D2 A2--- F#2--- |
 vibes  | _ | _ | .--- .--- G4 A4 C5 D#5 .--- | _ |
 str    | _ | .--- .--- .--- .. [Ebmaj7]? . | _ | .--- .--- .--- .. [D7b9]? . |
+clar   | A#3- D4- F4- A4--------- | G4------- F4- D4----- | C4- D#4- G4- A4--------- | F#4----- D#4- C4------- |
+film   | [Gm9]--------------- | [Ebmaj7]--------------- | [Am7b5]--------------- | [D7b9]--------------- |
 
 # The second A turns toward the bridge
 pattern Ab2 from Ab
@@ -72,6 +81,8 @@ bass   | C2------ C2 D#2--- G2--- | F2------ F2 C3--- A2--- | A#1------ A#1 D2--
 siren  | _ | D5--------------- | = | _ |
 vibes  | .--- .--- .--- G4 A#4 C5 . | _ | _ | .--- .--- .- F5 D5 A#4 G4 .- |
 str    | _ | .--- .--- .--- .. [F7]? . | _ | .--- .--- .--- .. [Ebmaj7]? . |
+clar   | D#4- G4- A#4- G4--------- | A4------- G4- F4----- | D4- F4- A4- F4--------- | G4------- F4- D4----- |
+film   | [Cm9]--------------- | [F7]--------------- | [Bbmaj7]--------------- | [Ebmaj7]--------------- |
 
 pattern Bb from Aa
 tpt    | D#5--- D5- C5- G5------- | F#5------- D#5- C5- A4--- | A#4----- G4------- .- | .--- D5/- F#5- A5- G5- F#5- .- |
@@ -79,6 +90,8 @@ rhodes | [Am7b5]------ .- [Am7b5]?------ | [D7b9]------ .- [D7b9]?------ | [Gm9]
 bass   | A2------ A2 C3--- D#2--- | D2------ D2 A2--- F#2--- | G2------ D2 F2--- G2--- | D2------ D2 A2--- F#2--- |
 vibes  | _ | .--- .--- .--- .- A4 C5 | .--- .--- .--- D5 A#4 G4 . | _ |
 str    | _ | .--- .--- .--- .. [D7b9]? . | _ | .--- .--- .--- .. [D7b9]? . |
+clar   | C4- D#4- G4- A4--------- | F#4----- D#4- C4------- | A#3- D4- F4- A4--------- | F#4----- D#4- C4------- |
+film   | [Am7b5]--------------- | [D7b9]--------------- | [Gm9]--------------- | [D7b9]--------------- |
 
 # The last A of the head ends with a fall, the solo chorus's pickup
 pattern Ab3 from Ab

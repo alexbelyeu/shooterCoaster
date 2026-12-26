@@ -2,7 +2,7 @@ import type { Material } from 'three'
 import type { ChainLight } from '../../shared/chainLight.hot'
 import { patchShader } from '../../shared/patchShader'
 
-/** A long chain lights the lost city: lamps in the stone, a row in four with each milestone, and pools of lamplight in the sand (`sandRipples.ts`). */
+/** A long chain lights the lost city: lamps in the stone, a row in four with each milestone, and buried houses in the sand (`sandRipples.ts`). */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 
 /** One lamplit doorway: width and height of its cell, in the stone's own units. */

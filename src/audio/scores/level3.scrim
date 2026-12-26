@@ -24,6 +24,10 @@ voice ohat   ohat     vol=0.2  pan=0.4 layer=drums
 voice horns  brass    vol=0.3  pan=-0.2 echo=0.25 delay=3 fb=0.45 layer=lead
 voice step   kick     vol=0.6  layer=frenzy
 voice siren  square   vol=0.12 pan=0.25 glide=0.18 echo=0.6 delay=4 fb=0.6 layer=frenzy
+# a long chain: the beach gathers round the sound system: rimshots down the echo, backing singers, a steel pan
+voice shot   rim       vol=0.62 pan=-0.35 echo=0.8 delay=3 fb=0.6 layer=chain25
+voice ooh    voices    vol=0.34 pan=0.3 center=C4 layer=chain50
+voice pan    steeldrum vol=0.45 pan=-0.25 layer=chain100
 
 pattern intro
 mel   | .------- . E5 D5 C5 A4>--- |
@@ -48,6 +52,9 @@ ohat  | _ | _ | _ | .... .... .... ..x. |
 horns | _ | .------- . A4 C5 D5- C5 A4- | _ | .------- . F#4 A4 B4- A4 F#4- |
 siren | A4- ~E5- ~A4- ~E5- ~A4- ~E5- ~A4- ~E5- | _ | _ | _ |
 step  | x... x... .... x... | % | % | % |
+shot  | ..x. .... .... x... | % | % | % |
+ooh   | .--- [Am7]----- [Am7]----- | .--- [D]----- [D]----- | .--- [Am7]----- [Am7]----- | .--- [D]----- [D]----- |
+pan   | A4 C5 E5 C5 A4 C5 E5- G4 A4 C5 A4 E4- G4- | A4 D5 F#5 D5 A4 D5 F#5- E5 D5 A4 F#4 A4- D5- | A4 C5 E5 C5 A4 C5 E5- G4 A4 C5 A4 E4- G4- | A4 D5 F#5 D5 A4 D5 F#5- E5 D5 A4 F#4 A4- D5- |
 
 pattern R2 from R1
 mel   | A5--- G5- E5 . G5- E5 D5- C5>-- | D5----- .----- A4 B4 C5 D5 | . E5- G5- E5- D5 C5- A4--- C5 D5 | E5--- F#5- E5 D5 E5>------- |
