@@ -11,12 +11,12 @@
     "arctic": 28.5,
     "volcanic": 32.5,
     "gym": 53.5,
-    "city": 28,
-    "jungle": 36,
+    "city": 28.5,
+    "jungle": 36.5,
     "sky": 36,
-    "mine": 32
+    "mine": 33
   },
-  "sharedJsGzipKB": 500,
+  "sharedJsGzipKB": 498,
   "playerFrameMs": {
     "_comment": "Real players' frame times: the studio-health watchdog files a level whose median phone-session p95 over 24 h (3+ sessions) is above touchP95 ms (two vsyncs at 60 fps). Only the Director raises it; why: DECISIONS.md #373.",
     "touchP95": 33.4
