@@ -3,6 +3,8 @@ let t = 0
 /** The seat's world x, z on the route ridden, for the track radar (#834). */
 let seatX = 0
 let seatZ = 0
+/** Whether the seat rides facing back, between a backwards mechanic's turntables. */
+let backwards = false
 
 export function rideProgress(): number {
   return t
@@ -23,4 +25,12 @@ export function rideSeatZ(): number {
 export function setRideSeat(x: number, z: number): void {
   seatX = x
   seatZ = z
+}
+
+export function rideBackwards(): boolean {
+  return backwards
+}
+
+export function setRideBackwards(value: boolean): void {
+  backwards = value
 }

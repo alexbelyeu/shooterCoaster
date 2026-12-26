@@ -12,7 +12,7 @@ import { useEnemyRandom } from './enemyRandom'
 import { BAT_FLEET, BAT_GEO, BAT_MAT, BAT_TIME } from './mineEnemyAssets'
 import { useFleetSeat } from './useFleetSeat'
 import { createEchoMark, echoBonus } from '@/combat/echo'
-import { ECHO_PINGS, flinchPhase, revealLevel, sweepEcho } from '@/combat/echo.hot'
+import { ECHO_PINGS, flinchPhase, revealLevel, sweepEcho, unseen } from '@/combat/echo.hot'
 import { e2eRoosts, isE2E } from '@/testing/e2eState'
 
 /** The bat's flutter round its spot: a loose loop with a jinking bob, in world units. */
@@ -91,8 +91,7 @@ export default function Bat(props: EnemyProps) {
       mesh.position.y = spawnPos.y + Math.sin(2 * f) * FLUTTER.y + Math.sin(7.3 * f) * FLUTTER.jink - lurch * FLINCH.drop
       if (model) model.rotation.z = -Math.cos(f) * 0.4 * hand + lurch * FLINCH.roll * hand
       const shown = revealLevel(mark, time)
-      // The mine's trick: nothing shows it.
-      mesh.userData.trick = echo && shown === 0 ? 1 : 0
+      mesh.userData.trick = unseen(echo, shown) ? 1 : 0
       if (meshRef.current) meshRef.current.userData.echo = echo || shown > 0 ? shown : NOT_ECHO
     },
     [phase, hand, roost, bat, camera, radius, mark, meshRef, echo],

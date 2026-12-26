@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ECHO, createEchoMark, createEchoPings, echoBonus, emitPing, flareLevel, resetEchoPings, ringRadius } from './echo'
 import { ECHO_KILL } from '@/levels/scoring'
-import { flinchPhase, revealLevel, sweepEcho } from './echo.hot'
+import { flinchPhase, revealLevel, sweepEcho, unseen } from './echo.hot'
 
 describe('echo ring', () => {
   it('grows from 0, eased out, to maxRadius at ringSeconds and holds there', () => {
@@ -28,6 +28,12 @@ describe('flareLevel', () => {
   })
 })
 
+describe('unseen', () => {
+  it('is an echo wave\'s bat with nothing left of its outline', () => {
+    expect([unseen(true, 0), unseen(true, 0.1), unseen(false, 0)]).toEqual([true, false, false])
+  })
+})
+
 describe('emitPing', () => {
   it('sends at most one ping per minGapSeconds, into the oldest of its slots', () => {
     const p = createEchoPings()
@@ -35,7 +41,6 @@ describe('emitPing', () => {
     expect(emitPing(p, 0, 0, 0, 1 + ECHO.minGapSeconds / 2)).toBe(false)
     for (let i = 1; i <= ECHO.pings; i++) expect(emitPing(p, i, 0, 0, 1 + i * ECHO.minGapSeconds)).toBe(true)
     expect(p.serial).toBe(ECHO.pings + 1)
-    // The first ping's slot went to the last one sent.
     expect(p.list.map((ping) => ping.x).sort()).toEqual([1, 2, 3, 4])
     resetEchoPings(p)
     expect(p.list.every((ping) => ping.serial === 0)).toBe(true)
