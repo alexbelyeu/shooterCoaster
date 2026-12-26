@@ -25,6 +25,9 @@ const YETI_SKUAS_AT = [41]
 /** Down the ice cave ahead of the rider (#2727): its snowmen break out to the sides, past the edge of an upright phone's frame. */
 const caveSkuas = (count: number) => skuaFile(count, 420, 0, 5, 3, 1)
 
+/** Snowmen by the rails out of the ice cave (#2772), in view as the "Snowmen Incoming!" card goes up at 17 s; its own are not until 19.5 s. */
+const CAVE_EXIT_SNOWMEN: PacedWave = { type: 'snowman', count: 3, formation: 'line', ...over(500, 120, 0, 1.2) }
+
 /** Four skuas up the valley as the helix swings the rider out into it (#2564), before the Yeti arrives. */
 const VALLEY_SKUAS: PacedWave = skuas({ count: 4, ...over(700, 0, 90, 2) })
 
@@ -79,7 +82,7 @@ export const level4: LevelConfig = {
       // Strung out down the rails to the drop's foot, where a phone had nothing for 1.5 s (#2727).
       skuaFile(4, 330, 0, 20, 3.5, 1),
       // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
-      { type: 'snowman', count: 9, breakOut: true, weight: 2.6 },
+      { type: 'snowman', count: 6, breakOut: true, weight: 2.6 },
       skuas({ count: 4 }),
       // The blizzard builds from its wave up the ridge for 7 s to its height over the top, holds through the airtime
       // crest and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
@@ -106,7 +109,7 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[16], caveSkuas(2)], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
+  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[16], caveSkuas(2)], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS], [[15], CAVE_EXIT_SNOWMEN]),
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
   combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },

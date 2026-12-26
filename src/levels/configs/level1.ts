@@ -12,9 +12,11 @@ const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
 const CAROUSEL_RING = { ahead: 230, side: 0, up: 30 }
 /**
  * Level 1's small rings over the rails (#2466), where an upright phone sees them too: one balloon of each colour, in view by
- * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp.
+ * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp. Drawn in (`RAIL_RING_SPREAD`), or a
+ * phone has none of the 32 s ring in frame until 34.2 s (#2772).
  */
 const RAIL_RINGS = { ahead: 550, side: 0, up: 170 }
+const RAIL_RING_SPREAD = 0.6
 const RAIL_RINGS_AT = [19, 25, 32, 34, 35, 36]
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
@@ -62,7 +64,8 @@ export const level1: LevelConfig = {
       // balloons in one aim circle. More balloons than the model player can pop before they slip away (`BALLOON_FLIGHT`),
       // and the last waves split so a few Vs are in view at a time, not the whole finale.
       // Eight of them hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
-      { type: 'balloon', count: 12, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
+      // The first V hangs straight ahead and closer, for an upright phone in the last second before the tunnel (#2772).
+      { type: 'balloon', count: 12, waveLabel: 'More Balloons!', formation: 'v', ...over(600, 0, 60, 1.8), weight: 2 },
       // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
       { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
       { type: 'balloon', count: 8, formation: 'v', formationSpread: 4, weight: 3 },
@@ -73,7 +76,7 @@ export const level1: LevelConfig = {
       { type: 'balloon', count: 8, spill: true, weight: 14 },
     ],
     boss: 'goldenBlimp',
-  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }]),
+  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS, formationSpread: RAIL_RING_SPREAD }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }]),
   starThresholds: STAR_SHARES,
   environment: { treeCount: 120 },
 }
