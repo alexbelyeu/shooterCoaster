@@ -298,7 +298,7 @@ const f = (n: number) => n.toFixed(2)
 
 /**
  * The Ghost Shift's carts and stamp heads in one draw (#1411), each vertex moved by its `aPiece` so the scene keeps its
- * object budget; flat shaded, so its normals come from the moved positions and need no turning.
+ * object budget (the still ore carts, wheel and pulleys ride along unmoved, without the ghosts' glow: `vGhost`); flat shaded, so its normals come from the moved positions and need no turning.
  */
 export function machinesMaterial(uniforms: MachineUniforms) {
   const material = new THREE.MeshStandardMaterial({
@@ -310,15 +310,22 @@ export function machinesMaterial(uniforms: MachineUniforms) {
     emissiveIntensity: 0.3,
   })
   const { carts } = CART_LOOP
+  const moving = carts + ORE_STAMP.heads
   patchShader(material, 'mine-machines', uniforms, {
-    common: /* glsl */ `attribute float aPiece;\nuniform vec4 uCart[${carts}];\nuniform float uLift[${ORE_STAMP.heads}];`,
-    begin_vertex: /* glsl */ `if (aPiece < ${f(carts - 0.5)}) {
+    common: /* glsl */ `attribute float aPiece;\nuniform vec4 uCart[${carts}];\nuniform float uLift[${ORE_STAMP.heads}];
+varying float vGhost;`,
+    begin_vertex: /* glsl */ `vGhost = step(aPiece, ${f(moving - 0.5)});
+if (aPiece < ${f(carts - 0.5)}) {
   vec4 p = uCart[int(aPiece + 0.5)];
   transformed = vec3(p.z * transformed.x + p.w * transformed.z, transformed.y, p.z * transformed.z - p.w * transformed.x)
     + vec3(p.x, ${f(FLOOR_Y + 2)}, p.y);
-} else {
+} else if (vGhost > 0.5) {
   transformed.y += ${f(ORE_STAMP.drop)} * uLift[int(aPiece - ${f(carts - 0.5)})];
 }`,
+  }, {
+    common: /* glsl */ `varying float vGhost;`,
+    metalnessmap_fragment: /* glsl */ `metalnessFactor += 0.2 * (1.0 - vGhost);`,
+    emissivemap_fragment: /* glsl */ `totalEmissiveRadiance *= vGhost;`,
   })
   return material
 }

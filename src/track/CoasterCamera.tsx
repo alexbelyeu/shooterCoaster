@@ -462,6 +462,7 @@ export default function CoasterCamera({
     const tourInCountdown = phase === 'countdown' && startedAt !== null
     const touring = tour !== null && (pinned != null || ((phase === 'intro' || introNext || tourInCountdown) && !reducedMotion))
     if (touring) {
+      if (car && phase !== 'countdown') car.visible = false
       const progress = pinned ?? (startedAt === null ? 0 : introProgress((performance.now() - startedAt) / 1000))
       const bank = tourPose(tour, progress, pose.eye, dir, io.pos, io.dir)
       cam.position.copy(io.pos)

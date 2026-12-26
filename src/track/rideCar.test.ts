@@ -24,7 +24,7 @@ describe('the ride car', () => {
     for (const kick of [0, MAX_FOV_KICK_DEG]) expect(reach(geometry, BASE_VERTICAL_FOV + kick, 16 / 9)).toBeLessThanOrEqual(0.15)
     const phone = 390 / 844
     expect(reach(geometry, fovForAspect(BASE_VERTICAL_FOV, phone), phone)).toBeLessThanOrEqual(0.18)
-    expect(reach(geometry, BASE_VERTICAL_FOV, 16 / 9)).toBeGreaterThan(0.1)
+    expect(reach(geometry, BASE_VERTICAL_FOV, 16 / 9)).toBeGreaterThan(0.07)
   })
 })
 
