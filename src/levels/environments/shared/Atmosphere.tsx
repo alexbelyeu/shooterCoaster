@@ -102,7 +102,7 @@ export default function Atmosphere({
   return (
     <>
       {/* Sky + atmosphere (per-biome, see atmosphere.ts) */}
-      <SkyDome atmosphere={atmosphere} />
+      {!atmosphere.enclosed && <SkyDome atmosphere={atmosphere} />}
       <SkyEnvironment atmosphere={atmosphere} />
 
       {/* Lighting: tinted hemisphere ambient + coloured sun */}
