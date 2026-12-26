@@ -205,7 +205,7 @@ interface GameState {
   savedScores: Record<string, ScoreEntry>
   /** Keeps the higher score's entry; `bestCombo` is kept at its max across runs either way. */
   saveScore: (entry: ScoreEntry) => void
-  /** Medal ids each level has won (`levels/medals.ts`), campaign runs only; persisted. */
+  /** Medal ids each level has won (`levels/medals.ts`) and the sights and champions shot there (`levels/spotted.ts`), campaign runs only; persisted. */
   savedMedals: Record<string, string[]>
   saveMedals: (levelId: string, won: readonly string[]) => void
 

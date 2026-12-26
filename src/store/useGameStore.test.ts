@@ -6,9 +6,9 @@ import { tourKey, tourStages } from '@/levels/grandTour'
 import { loadFraction, reportLoad } from '@/core/loadProgress'
 import { advanceGameTime, resetGameTime } from '@/core/gameClock'
 import { getAllLevels } from '@/levels/LevelRegistry'
-import type { ScoreEntry } from '@/types/game'
+import type { RunMode, ScoreEntry } from '@/types/game'
 import { dailyLevel, dailySeed } from '@/levels/daily'
-import { dailyMode } from '@/levels/dailyRules'
+import { DAILY_RULES, dailyMode } from '@/levels/dailyRules'
 import type { Dare } from '@/levels/dare'
 import { nextTurn, roundAgain, type PassRound } from '@/levels/passGun'
 import { newRound } from '@/levels/passSetup'
@@ -16,6 +16,7 @@ import { campaignScoreLimits } from '@/levels/scoreLimits'
 import { buildLevelCards, nextLevelIndex } from '@/ui/screens/levelSelectModel'
 import { runLines } from '@/ui/screens/resultsStats'
 import { enemyCounts } from '@/entities/spawning/waveSchedule'
+import { spot } from '@/combat/spot'
 import { addedBy } from '@/levels/scoring'
 
 // Node has no window/localStorage. zustand's persist reads `window.localStorage`
@@ -429,6 +430,34 @@ describe('daily runs', () => {
     store().saveDailyScore(entry('level1', 1, 0), '2026-09-01')
     store().saveDailyScore(entry('level1', 1, 0), '2026-10-31')
     expect(Object.keys(store().savedDaily)).toEqual(['2026-10-31'])
+  })
+})
+
+describe("the spotter's book (#2656)", () => {
+  const store = () => useGameStore.getState()
+
+  it('saves a sight or champion as it is shot, and tells the run of the first time only', () => {
+    store().startRun('level1', { seed: 7, variant: 'night' })
+    spot('nightSight')
+    spot('nightSight')
+    expect(store().feats).toEqual(['nightSight'])
+    expect(store().savedMedals.level1).toEqual(['nightSight'])
+    expect(JSON.parse(memoryStorage.getItem('shootercoaster-scores')!).state.savedMedals.level1).toEqual(['nightSight'])
+    store().startRun('level1', { seed: 8 })
+    spot('nightSight')
+    expect(store().feats).toEqual([])
+  })
+
+  it.each<[string, RunMode]>([
+    ['a guest ride', { mode: 'campaign', guest: true }],
+    ['a called rule', { mode: 'campaign', rule: DAILY_RULES[0] }],
+    ['the Daily', { mode: 'daily', dateKey: '2026-12-26' } as RunMode],
+    ['a passed gun', newRound(2, ['', ''])],
+  ])('keeps nothing of %s', (_, mode) => {
+    store().startRun('level1', { mode })
+    spot('champion')
+    expect(store().savedMedals.level1 ?? []).toEqual([])
+    expect(store().feats).toEqual([])
   })
 })
 

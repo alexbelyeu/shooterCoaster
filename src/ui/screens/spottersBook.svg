@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- The spotter's book's pictures (#2656, SpottersBook.tsx): one symbol a find, `<level id>-<spot>`, and one `lost-<spot>` for a place
+     still empty. The outline, and a lost one's colour, come from `.book-spot svg` in global.css. -->
+  <defs>
+  <g id="wave"><path d="M-4 66q8-8 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0v18H-4z" fill="#2c6fa3"/></g>
+  </defs>
+  <symbol id="level1-rareSight" viewBox="0 0 120 80">
+    <path d="M20 46q2 24 38 24t42-30q-12 8-24 2H52q-10-6-32 4z" fill="#f7c531"/>
+    <path d="M58 54q14 8 26-4" />
+    <circle cx="44" cy="30" r="18" fill="#f7c531"/>
+    <path d="M28 28l-18 5q6 8 19 5z" fill="#ef7a1a"/>
+    <circle cx="39" cy="25" r="3" fill="#1b110d"/>
+    <use href="#wave"/>
+  </symbol>
+  <symbol id="level1-nightSight" viewBox="0 0 120 80">
+    <g stroke-width="4">
+      <path stroke="#e9b53d" d="M42 23V9M42 45v14M31 34H17M53 34h14M34 26L24 16M50 42l10 10M50 26l10-10M34 42L24 52"/>
+      <path stroke="#f0553f" d="M88 40v-9M88 56v9M80 48h-9M96 48h9M82 42l-6-6M94 54l6 6M94 42l6-6M82 54l-6 6"/>
+    </g>
+    <g stroke="none"><circle cx="42" cy="34" r="5" fill="#f6e7c1"/><circle cx="88" cy="48" r="4" fill="#f6e7c1"/>
+    <path d="M40 66h4l-2 14zM87 68h3l-2 12z" fill="#e9b53d"/></g>
+  </symbol>
+  <symbol id="level1-champion" viewBox="0 0 120 80">
+    <g fill="#f7c531">
+      <ellipse cx="62" cy="50" rx="21" ry="9"/>
+      <ellipse cx="46" cy="66" rx="5" ry="11"/><ellipse cx="57" cy="67" rx="5" ry="11"/><ellipse cx="70" cy="67" rx="5" ry="11"/><ellipse cx="81" cy="66" rx="5" ry="11"/>
+      <ellipse cx="38" cy="32" rx="7" ry="18" transform="rotate(-12 38 32)"/>
+      <ellipse cx="25" cy="14" rx="12" ry="7"/>
+      <circle cx="38" cy="8" r="5"/>
+    </g>
+    <path d="M83 48q10-2 12 6"/>
+    <g stroke="none" fill="#b3591a"><circle cx="55" cy="48" r="3"/><circle cx="67" cy="52" r="3"/><circle cx="38" cy="30" r="3"/><circle cx="35" cy="22" r="2"/></g>
+    <circle cx="23" cy="12" r="1.5" fill="#1b110d"/>
+  </symbol>
+  <symbol id="level2-rareSight" viewBox="0 0 120 80">
+    <g transform="rotate(180 58 36)" fill="#d79a4a">
+      <path d="M32 40h7v30h-7zM44 40h7v30h-7zM70 40h7v30h-7zM81 40h7v30h-7z"/>
+      <path d="M26 40q0-12 14-14 6-16 18-16t18 16q8 0 11-14l2-6q3-8 15-5 9 3 6 8l-11 2q1 34-15 36H34q-8 0-8-7z"/>
+      <path d="M46 22q4-12 12-12t12 12v14H46z" fill="#d9301f"/>
+      <circle cx="96" cy="7" r="1.5" fill="#1b110d"/>
+    </g>
+    <path d="M8 74q26-6 52 0t52 0" stroke="#f6e7c1" stroke-width="3"/>
+  </symbol>
+  <symbol id="level2-nightSight" viewBox="0 0 120 80">
+    <path d="M72 44L112 6M66 34L92 6M82 52l32-26" stroke="#e9b53d" stroke-width="4"/>
+    <path d="M52 26l7 17 18 1-14 12 5 18-16-10-16 10 5-18-14-12 18-1z" fill="#f6e7c1"/>
+  </symbol>
+  <symbol id="level3-rareSight" viewBox="0 0 120 80">
+    <g transform="rotate(-24 60 44)">
+      <path d="M24 32h48q6 0 12 6h14v12H84q-6 6-12 6H24q-6 0-6-12t6-12z" fill="#7cc48a"/>
+      <path d="M98 37h9v14h-9z" fill="#b3743a"/>
+      <path d="M30 38h32v12H30z" fill="#f6e7c1"/><path d="M36 44h18"/>
+    </g>
+    <use href="#wave"/>
+  </symbol>
+  <symbol id="level3-nightSight" viewBox="0 0 120 80">
+    <path d="M60 14q10 0 14 10 18 2 38 24-26-4-40 14-6 6-12 6t-12-6Q34 44 8 48 28 26 46 24q4-10 14-10z" fill="#3fc6c0"/>
+    <path d="M60 68q-2 6 4 11"/>
+    <circle cx="53" cy="23" r="2" fill="#1b110d"/><circle cx="67" cy="23" r="2" fill="#1b110d"/>
+    <g stroke="none" fill="#d9fff2"><circle cx="34" cy="39" r="3"/><circle cx="86" cy="39" r="3"/><circle cx="50" cy="48" r="3"/><circle cx="70" cy="48" r="3"/><circle cx="60" cy="36" r="3"/></g>
+  </symbol>
+  <symbol id="level4-rareSight" viewBox="0 0 120 80">
+    <path d="M22 52L4 46l8 10-8 10 18-4z" fill="#ef7a1a"/>
+    <path d="M22 48h60q14 2 20 9-6 7-20 9H22z" fill="#d9301f"/>
+    <path d="M28 74h72q10 0 10-8M40 66v8M80 66v8"/>
+    <path d="M44 50q-4-38 16-38t18 38z" fill="#1c2147"/>
+    <path d="M54 50q-2-26 8-26t10 26z" fill="#f6e7c1"/>
+    <path d="M76 20l12 4-12 4z" fill="#e9b53d"/>
+    <circle cx="68" cy="19" r="2.5" fill="#f6e7c1"/>
+    <path d="M46 32L30 24"/>
+  </symbol>
+  <symbol id="level4-nightSight" viewBox="0 0 120 80">
+    <path d="M14 14q56-10 62 9T42 45t10 24 54-6" stroke-width="21"/>
+    <path d="M14 14q56-10 62 9T42 45t10 24 54-6" stroke="#6fe0a0" stroke-width="16"/>
+    <path d="M14 19q50-8 55 5T36 44t14 30 56-6" stroke="#d58bea" stroke-width="4"/>
+  </symbol>
+  <symbol id="level5-rareSight" viewBox="0 0 120 80">
+    <path d="M52 40Q34 6 6 12q4 8 12 10-6 2-8 6 10 4 14 4-4 4-4 8 18 8 34 8z" fill="#ef7a1a"/>
+    <path d="M68 40Q86 6 114 12q-4 8-12 10 6 2 8 6-10 4-14 4 4 4 4 8-18 8-34 8z" fill="#ef7a1a"/>
+    <path d="M60 14q14 14 10 32l8 26-12-8-6 14-6-14-12 8 8-26q-4-18 10-32z" fill="#f7c531"/>
+    <circle cx="60" cy="24" r="8" fill="#d9301f"/><path d="M57 26l3 8 3-8z" fill="#e9b53d"/>
+  </symbol>
+  <symbol id="level5-nightSight" viewBox="0 0 120 80">
+    <ellipse cx="60" cy="26" rx="42" ry="16" stroke="#3a8df0" stroke-width="13"/>
+    <ellipse cx="60" cy="26" rx="42" ry="16" stroke="#bfe6ff" stroke-width="4"/>
+    <path d="M30 80l20-24h20l20 24z" fill="#7a2a20"/><path d="M50 56q10 8 20 0z" fill="#ef7a1a"/>
+  </symbol>
+  <symbol id="level5-champion" viewBox="0 0 120 80">
+    <path d="M36 58V24h48v34z" fill="#9a6414"/>
+    <path d="M42 56V34q18-14 36 0v22z" fill="#5d5552"/>
+    <path d="M44 28l-4-20 11 8 9-12 9 12 11-8-4 20z" fill="#e9b53d"/>
+    <path d="M50 38l7 3M70 38l-7 3M52 50h16" stroke="#ef7a1a" stroke-width="4"/>
+    <path d="M8 58h104v6H8z" fill="#b3743a"/>
+    <g fill="#ef7a1a"><circle cx="20" cy="71" r="7"/><circle cx="42" cy="71" r="7"/><circle cx="78" cy="71" r="7"/><circle cx="100" cy="71" r="7"/></g>
+  </symbol>
+  <symbol id="level6-rareSight" viewBox="0 0 120 80">
+    <path d="M8 34L112 10 66 70 52 48z" fill="#f6e7c1"/>
+    <path d="M52 48L112 10 42 62z" fill="#cdb98d"/>
+    <path d="M8 34L112 10 52 48z" fill="#fff8e4"/>
+    <path d="M6 60q12 6 22 0M14 72q10 4 18 0"/>
+  </symbol>
+  <symbol id="level6-nightSight" viewBox="0 0 120 80">
+    <path d="M60 0v14" stroke="#f6e7c1"/>
+    <circle cx="60" cy="42" r="28" fill="#a9c8dc"/>
+    <path d="M34 32h52M32 42h56M34 53h52M60 14q-26 28 0 56M60 14q26 28 0 56M60 14v56" stroke-width="2"/>
+    <g stroke="none"><path d="M61 33h11v8H61zM40 43h8v9h-8z" fill="#fff"/><path d="M48 54h11v8H48z" fill="#f28ac0"/><path d="M73 43h12v9H73z" fill="#e9b53d"/></g>
+    <path d="M12 16l10 6M10 60l12-5M108 16l-10 6M110 60l-12-5" stroke="#e9b53d" stroke-width="4"/>
+  </symbol>
+  <symbol id="level7-rareSight" viewBox="0 0 120 80">
+    <path d="M84 40q14-26 30-20-8 12-8 20t8 20q-16 6-30-20z" fill="#f28ac0"/>
+    <path d="M8 40q18-26 44-22t38 22q-12 18-38 22T8 40z" fill="#fff8e4"/>
+    <path d="M40 19q14 6 12 22-12 4-22-14zM62 60q-2-16 16-32 8 6 12 12-10 14-28 20z" fill="#f0553f"/>
+    <path d="M46 62q0 10 12 12-2-8 2-13z" fill="#f28ac0"/>
+    <circle cx="22" cy="36" r="3" fill="#1b110d"/><path d="M10 44q-4 6-2 10"/>
+  </symbol>
+  <symbol id="level8-rareSight" viewBox="0 0 120 80">
+    <path d="M28 14q32-18 64 0 10 28-6 50-26 16-52 0-16-22-6-50z" fill="#e9b53d"/>
+    <path d="M26 24q34-14 68 0"/>
+    <circle cx="46" cy="36" r="8" fill="#f6e7c1"/><circle cx="74" cy="36" r="8" fill="#f6e7c1"/>
+    <circle cx="46" cy="36" r="2.5" fill="#1b110d"/><circle cx="74" cy="36" r="2.5" fill="#1b110d"/>
+    <path d="M60 36l-6 14h12zM42 56h36v8H42zM51 56v8M60 56v8M69 56v8" fill="#9a6414"/>
+    <path d="M8 34q-4 14 2 28M112 34q4 14-2 28" stroke-width="3"/>
+  </symbol>
+  <symbol id="level8-nightSight" viewBox="0 0 120 80">
+    <path d="M58 38Q34 2 8 14q2 28 40 32-22 4-20 20 20 10 30-18zM62 38Q86 2 112 14q-2 28-40 32 22 4 20 20-20 10-30-18z" fill="#c8e65a"/>
+    <ellipse cx="60" cy="44" rx="5" ry="18" fill="#7a5a2a"/>
+    <path d="M57 28Q52 14 44 12M63 28q5-14 13-16" stroke="#c8e65a"/>
+    <g stroke="none" fill="#f6e7c1"><circle cx="28" cy="24" r="5"/><circle cx="92" cy="24" r="5"/><circle cx="40" cy="62" r="3"/><circle cx="80" cy="62" r="3"/></g>
+  </symbol>
+  <symbol id="level9-rareSight" viewBox="0 0 120 80">
+    <ellipse cx="60" cy="16" rx="24" ry="14" fill="#d9301f"/><path d="M60 2q-12 14 0 28M60 2q12 14 0 28M50 29l4 18M70 29l-4 18"/>
+    <circle cx="42" cy="66" r="11" fill="#f6e7c1"/><circle cx="80" cy="66" r="11" fill="#f6e7c1"/>
+    <path d="M42 66l10-14h20l8 14M52 52l8 14 12-14M72 52l4-6"/>
+    <path d="M54 52l2-14h10l2 8-6 6z" fill="#2c6fa3"/>
+    <circle cx="61" cy="34" r="5" fill="#e8b48a"/>
+    <path d="M36 42h16v11H36zM36 42l8 6 8-6" fill="#fff8e4"/>
+  </symbol>
+  <symbol id="level9-nightSight" viewBox="0 0 120 80">
+    <path d="M60 6v46M36 14v38M84 16v36" stroke="#8fd8c8"/>
+    <path d="M62 8q22 6 18 22H62zM58 8q-14 10-10 22h10zM62 34h20v14H62zM58 34H42v14h16zM86 20q14 8 12 26H86zM34 18q-14 8-14 26h14z" fill="#d6fff2"/>
+    <path d="M12 50h98q-6 20-20 22H32Q18 70 12 50z" fill="#5fb3a4"/>
+    <path d="M0 72q10-10 20 0 10-10 20 0 10-10 20 0 10-10 20 0 10-10 20 0 10-10 20 0v10H0z" fill="#f6e7c1"/>
+  </symbol>
+  <symbol id="level10-rareSight" viewBox="0 0 120 80">
+    <path d="M30 46Q14 50 4 66q22 4 36-8z" fill="#e9b53d"/>
+    <path d="M28 50q4-26 34-30 6-14 20-12 14 2 14 16 0 34-34 40-26 4-34-14z" fill="#ffe45c"/>
+    <path d="M40 46q8-14 28-12-2 20-20 22z" fill="#e9b53d"/>
+    <path d="M95 18l14 4-13 6z" fill="#ef7a1a"/><circle cx="85" cy="18" r="3" fill="#1b110d"/>
+    <path d="M56 64v10M66 62v10M106 6v10M114 8v8" />
+  </symbol>
+  <symbol id="level10-champion" viewBox="0 0 120 80">
+    <path d="M46 30Q26 4 4 12q6 10 4 22 8-4 14 4 6-4 12 4 6-2 12 6zM74 30Q94 4 116 12q-6 10-4 22-8-4-14 4-6-4-12 4-6-2-12 6z" fill="#7a4a8a"/>
+    <path d="M44 24l-2-18 12 10h12L78 6l-2 18q6 30-16 34-22-4-16-34z" fill="#4a2c5a"/>
+    <circle cx="52" cy="27" r="4" fill="#ffb03a"/><circle cx="68" cy="27" r="4" fill="#ffb03a"/>
+    <path d="M50 37h20l-4 7-3-4h-6l-3 4z" fill="#f6e7c1"/>
+    <g fill="#a874b8"><circle cx="40" cy="62" r="8"/><circle cx="60" cy="66" r="8"/><circle cx="80" cy="62" r="8"/></g>
+    <g stroke="none" fill="#1b110d"><path d="M36 60h3v3h-3zM42 60h3v3h-3zM56 64h3v3h-3zM62 64h3v3h-3zM76 60h3v3h-3zM82 60h3v3h-3z"/></g>
+  </symbol>
+  <symbol id="hiddenGold" viewBox="0 0 120 80">
+    <circle cx="60" cy="40" r="32" fill="#e9b53d"/><circle cx="60" cy="40" r="22" fill="#f6e7c1"/><circle cx="60" cy="40" r="13" fill="#e9b53d"/><circle cx="60" cy="40" r="4" fill="#1b110d"/>
+  </symbol>
+  <symbol id="lost-hiddenGold" viewBox="0 0 120 80"><path fill-rule="evenodd" d="M60 12a28 28 0 1 0 .1 0zM60 21a19 19 0 1 1-.1 0zM60 29a11 11 0 1 0 .1 0z"/></symbol>
+  <symbol id="lost-nightSight" viewBox="0 0 120 80"><path d="M70 12a29 29 0 1 0 18 44A26 26 0 0 1 70 12zM88 20l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+  <symbol id="lost-champion" viewBox="0 0 120 80"><path d="M30 60l-6-38 20 16 16-26 16 26 20-16-6 38zM30 64h60v7H30z"/></symbol>
+  <symbol id="lost-rareSight" viewBox="0 0 120 80"><path fill-rule="evenodd" d="M44 12h10v8h12v-8h10l14 38a16 16 0 1 1-26 8h-8a16 16 0 1 1-26-8zM46 47a9 9 0 1 0 .1 0zM74 47a9 9 0 1 0 .1 0z"/></symbol>
+</svg>
