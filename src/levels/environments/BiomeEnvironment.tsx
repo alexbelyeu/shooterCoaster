@@ -21,6 +21,7 @@ import Atmosphere from './shared/Atmosphere'
 import TreeField from './shared/TreeField'
 import { placeTrees } from './shared/treePlacement'
 import ParticleField from './shared/ParticleField'
+import Scenery from './shared/Scenery'
 import Weather from './shared/Weather'
 import type { LevelWeather } from './shared/weatherPulse'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
@@ -76,7 +77,7 @@ export default function BiomeEnvironment({
 }: BiomeEnvironmentProps) {
   const atmosphere = atmosphereFor(biome, useGameStore((s) => s.runVariant))
   const mounted = useMemo(() => mountedConfigs(mechanics), [mechanics])
-  const { biome: def, chainLight } = useWorld()
+  const { biome: def, chainLight, scenery } = useWorld()
   const heightFn = useContext(TerrainContext)
   const fogRef = useRef<THREE.Fog>(null)
   const trees = useMemo(
@@ -160,6 +161,8 @@ export default function BiomeEnvironment({
       {mechanics.map(({ id, mechanic: { Component }, config }) => (
         <Component key={id} config={config as never} heightFn={heightFn} groundFn={groundFn} track={track} speeds={speeds} atmosphere={atmosphere} fog={fogMods} waves={waves} trees={trees} trackParams={trackParams} />
       ))}
+
+      {scenery && <Scenery {...scenery} />}
 
       {/* Ambient air particles around the camera */}
       {particles && <ParticleField preset={particles} />}
