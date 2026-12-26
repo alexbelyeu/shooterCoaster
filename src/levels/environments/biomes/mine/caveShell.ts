@@ -130,8 +130,15 @@ const _rock = new THREE.Color()
 const _lit = new THREE.Color()
 const _tmp = new THREE.Color()
 const _n = new THREE.Vector3()
-const _e1 = new THREE.Vector3()
-const _e2 = new THREE.Vector3()
+const _corners = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const
+const _mid = new THREE.Vector3()
+
+/** The face of `pos` from vertex `i` on: its corners into `_corners`, their middle into `_mid`. */
+function readFace(pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number): void {
+  _mid.setScalar(0)
+  _corners.forEach((corner, k) => _mid.add(corner.fromBufferAttribute(pos, i + k)))
+  _mid.divideScalar(3)
+}
 
 /** The rock's colour at face centre (cx, cy, cz) with normal `_n`, lit by the key and `lights`, into `_rock`. */
 function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLight[]): void {
@@ -189,25 +196,21 @@ export function buildCaveShell(lights: readonly BakedLight[], detail = 20): THRE
   const sphere = new THREE.IcosahedronGeometry(1, detail)
   const pos = sphere.attributes.position
   for (let i = 0; i < pos.count; i++) {
-    const dx = pos.getX(i)
-    const dy = pos.getY(i)
-    const dz = pos.getZ(i)
-    const r = shellRadius(dx, dy, dz)
-    pos.setXYZ(i, SHELL.x + dx * r, SHELL.y + dy * r, SHELL.z + dz * r)
+    _mid.fromBufferAttribute(pos, i)
+    _mid.multiplyScalar(shellRadius(..._mid.toArray())).add(SHELL)
+    pos.setXYZ(i, ..._mid.toArray())
   }
   const colors = new Float32Array(pos.count * 3)
   for (let i = 0; i < pos.count; i += 3) {
+    readFace(pos, i)
     // The face's normal, turned to face into the cave
-    _e1.set(pos.getX(i + 1) - pos.getX(i), pos.getY(i + 1) - pos.getY(i), pos.getZ(i + 1) - pos.getZ(i))
-    _e2.set(pos.getX(i + 2) - pos.getX(i), pos.getY(i + 2) - pos.getY(i), pos.getZ(i + 2) - pos.getZ(i))
-    _n.crossVectors(_e1, _e2).normalize()
-    const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3 - SHELL.x
-    const cy = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3 - SHELL.y
-    const cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3 - SHELL.z
-    if (_n.x * cx + _n.y * cy + _n.z * cz > 0) _n.negate()
-    bakeRock(cx + SHELL.x, cy + SHELL.y, cz + SHELL.z, lights)
-    const len = Math.hypot(cx, cy, cz)
-    _rock.multiplyScalar(Math.max(0.35, 1 - RECESS * relief(cx / len, cy / len, cz / len)))
+    const [a, b, c] = _corners
+    _n.copy(b.sub(a).cross(c.sub(a))).normalize()
+    const [x, y, z] = _mid.toArray()
+    _mid.sub(SHELL)
+    if (_n.dot(_mid) > 0) _n.negate()
+    bakeRock(x, y, z, lights)
+    _rock.multiplyScalar(Math.max(0.35, 1 - RECESS * relief(..._mid.normalize().toArray())))
     for (let k = 0; k < 3; k++) _rock.toArray(colors, (i + k) * 3)
   }
   sphere.setAttribute('color', new THREE.BufferAttribute(colors, 3))
@@ -237,11 +240,10 @@ export function buildGeode(lights: readonly BakedLight[], facing: number, segmen
   // What glows inside the geode lights its inside, not the rock round it
   const outside = lights.filter((l) => Math.hypot(l.x - gx, l.z - gz) > GEODE.radius)
   // Lumps on the shell, the same at a vertex both faces share
-  const lumpAt = (k: number) => 1 + 0.07 * Math.sin(unit.getX(k) * 9 + unit.getZ(k) * 5) * Math.cos(unit.getY(k) * 7 - unit.getX(k) * 4)
+  const lumpAt = ({ x, y, z }: THREE.Vector3) => 1 + 0.07 * Math.sin(x * 9 + z * 5) * Math.cos(y * 7 - x * 4)
   for (let i = 0; i < unit.count; i += 3) {
-    const dx = (unit.getX(i) + unit.getX(i + 1) + unit.getX(i + 2)) / 3
-    const dy = (unit.getY(i) + unit.getY(i + 1) + unit.getY(i + 2)) / 3
-    const dz = (unit.getZ(i) + unit.getZ(i + 1) + unit.getZ(i + 2)) / 3
+    readFace(unit, i)
+    const [dx, dy, dz] = _mid.toArray()
     if (dy > geodeRim(Math.atan2(dz, dx), facing)) continue
     if (gy + dy * GEODE.height < 0) continue
     for (const inside of [false, true]) {
@@ -249,8 +251,9 @@ export function buildGeode(lights: readonly BakedLight[], facing: number, segmen
       const h = inside ? GEODE.height - GEODE.thick : GEODE.height
       const order = inside ? [0, 1, 2] : [0, 2, 1]
       for (const k of order) {
-        const bump = lumpAt(i + k)
-        out.push(gx + unit.getX(i + k) * r * bump, gy + unit.getY(i + k) * h * bump, gz + unit.getZ(i + k) * r * bump)
+        const v = _corners[k]
+        const bump = lumpAt(v)
+        out.push(gx + v.x * r * bump, gy + v.y * h * bump, gz + v.z * r * bump)
       }
       if (inside) {
         glow.copy(GEODE_GLOW.rim).lerp(GEODE_GLOW.deep, Math.min(1, Math.max(0, 0.6 - dy)))
