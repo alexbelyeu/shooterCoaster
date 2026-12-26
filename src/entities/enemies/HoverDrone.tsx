@@ -88,7 +88,6 @@ export default function HoverDrone(props: EnemyProps) {
       mesh.position.y = spawnPos.y + Math.sin(time * bobRate + phase) * DRONE_BOB + fled + _drift.y
       const model = modelRef.current
       if (model) {
-        // Banks into the swing's velocity
         model.rotation.z = Math.cos(f) * 0.22 * tiltSign
         model.rotation.x = 0.12 + Math.cos(2 * f) * 0.1
       }

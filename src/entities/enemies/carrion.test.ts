@@ -75,7 +75,6 @@ describe('carrion: crows answer a scorpion kill (#1366)', () => {
       expect(down.every((c) => slotClear(0, side, c.slot, ground))).toBe(true)
       expect(new Set(down.map((c) => Math.round(Math.cos(c.slot) * 1000) + ',' + Math.round(Math.sin(c.slot) * 1000))).size).toBe(n)
     }
-    // Far off the track the whole ring lands.
     const cs = [crow(400, 150, 600), crow(-400, 150, 600), crow(0, 150, 1000), crow(0, 150, 200)]
     expect(answerKill(0, 600, 0, ground, cs)).toBe(CARRION.answer)
   })
@@ -102,7 +101,6 @@ describe('carrion: crows answer a scorpion kill (#1366)', () => {
     expect(Math.hypot(out.x, out.z)).toBeCloseTo(CARRION.ring)
     expect(out.y).toBeGreaterThanOrEqual(5 + CARRION.perch)
     expect(out.y).toBeLessThanOrEqual(5 + CARRION.perch + CARRION.hop)
-    // Facing the body.
     expect(Math.cos(out.heading) * out.x + Math.sin(out.heading) * out.z).toBeLessThan(0)
     const end = spiralSeconds + groundSeconds + liftSeconds
     expect(carrionPose(c, end - 0.001, out)).toBe(CARRION_STAGE.lift)

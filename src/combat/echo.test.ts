@@ -41,7 +41,6 @@ describe('emitPing', () => {
     expect(emitPing(p, 0, 0, 0, 1 + ECHO.minGapSeconds / 2)).toBe(false)
     for (let i = 1; i <= ECHO.pings; i++) expect(emitPing(p, i, 0, 0, 1 + i * ECHO.minGapSeconds)).toBe(true)
     expect(p.serial).toBe(ECHO.pings + 1)
-    // The first ping's slot went to the last one sent.
     expect(p.list.map((ping) => ping.x).sort()).toEqual([1, 2, 3, 4])
     resetEchoPings(p)
     expect(p.list.every((ping) => ping.serial === 0)).toBe(true)
