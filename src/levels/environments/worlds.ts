@@ -1,4 +1,3 @@
-import type { EncorePrizes } from './shared/Encore'
 import type * as THREE from 'three'
 import { createContext, useContext, type ComponentType } from 'react'
 import type { BiomeType, BossType, EnemyType, LevelRide } from '@/types/level'
@@ -77,8 +76,6 @@ export interface World {
   railShader?: <T extends THREE.Material>(material: T) => T
   /** What its Showstopper looks like (#2366): a pool slot per layer, drawn by `ParticleExplosion`. What it hits is the same everywhere. */
   showstopper: readonly DeathLayer[]
-  /** The prizes its bosses beaten early burst into, on a level with an `encore` (#2686). */
-  encore?: EncorePrizes
   /** The prize gun only it hands out (#2411), in the ring of its rides' second pickup; `loadWorld` puts it in `WEAPONS`. */
   gun?: WorldGun
   /** What a shot that misses kicks up where it lands (#2647). */

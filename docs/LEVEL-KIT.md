@@ -78,7 +78,8 @@ world's folder, `biomes/<biome>/mechanics/<id>.ts` (its file name is its id). It
 `declare module '@/types/level' { interface LevelMechanicConfigs { <id>: <config type> } }`. The level opts in with
 `mechanics: { <id>: <config> }` in its config. The world's `world.ts` gathers the folder, `LevelScene` and
 `BiomeEnvironment` mount what the level lists, so a new mechanic touches only its world's folder, its level's config and
-its own tests. Its pure rules stay in plain modules beside it (`mammoth.ts`, `shelfBreak.ts`), as before. A mechanic timed
+its own tests. Its pure rules stay in plain modules beside it (`mammoth.ts`, `shelfBreak.ts`), as before. One several worlds have (the encore, #2686) is a
+factory in `shared/` with its config type (`encoreMechanic.ts`); each world's module hands it its own part. A mechanic timed
 or placed from a wave reads the level's `waves` (the haboob, the dune slip); one that needs what its biome's Features
 draws shares it through a small module (`volcanic/volcanoShared.ts`: the cone's flood light, the flows' material; the jungle's
 `sluice.ts` `mountedSluice`, which runs the curtain dry). One placed from the track's own mechanics reads `trackParams` (the

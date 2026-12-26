@@ -109,7 +109,7 @@ export const BELL_SHELL = { score: SCORE_VALUES.balloon * 2 } as const
  */
 export const BLIMP_PRIZE = { count: 25, score: 15, idPrefix: 'blimp-prize-' } as const
 /**
- * The encore's prizes (#2686, `LevelConfig.encore`): beaten early, a boss bursts into them, each a kill counted in `maxScore`,
+ * The encore's prizes (#2686, `mechanics.encore`): beaten early, a boss bursts into them, each a kill counted in `maxScore`,
  * the last one bigger and worth `last`.
  */
 export const ENCORE_PRIZE = { count: 10, score: 10, last: 30, idPrefix: 'encore-prize-' } as const

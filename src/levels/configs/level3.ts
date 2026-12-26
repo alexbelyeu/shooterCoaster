@@ -108,8 +108,9 @@ export const level3: LevelConfig = {
   }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)]),
   starThresholds: STAR_SHARES,
   environment: { hasWater: true },
-  encore: true,
   mechanics: {
+    /** The Kraken beaten early bursts into pearls and his treasure (#2686). */
+    encore: true,
     /** The corkscrew threads it (#865). */
     seaArch: true,
     /** Out to sea down the south channel, past the drawn terrain, dead ahead as the car tips over the first drop (~12 s). */
