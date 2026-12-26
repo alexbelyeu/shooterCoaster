@@ -147,8 +147,8 @@ function nearOtherStretch(index: TrackIndex, track: ArcTable, x: number, z: numb
 /** The ferns' and clumps' nearest approach to the centreline: past the towers' footings and the car's swing. */
 export const UNDERGROWTH_MIN_DIST = 20
 
-/** The share of the track the jungle closes in on (#2771), its clumps and saplings on low ground (`maxY`) so none hides a target on the skyline. */
-const OPENING = 0.065
+/** The share of the track the jungle closes in on (#2771): further up the lift, or on higher ground than each `maxY`, its plants hide toucans. */
+const OPENING = 0.052
 export const OPENING_MIN_DIST = 8
 export const PATH_CLEAR = 10
 
@@ -176,7 +176,7 @@ export function undergrowth(track: ArcTable, groundFn: HeightFunction): Undergro
   return {
     rocks: near(120, 45, 260, 1.5, Math.PI / 2.2),
     giants: near(44, 48, 240, 1.4, Math.PI / 4),
-    ferns: ferns.concat(near(1000, OPENING_MIN_DIST, 130, 0.9, Math.PI / 2.4, opening)),
+    ferns: ferns.concat(near(1000, OPENING_MIN_DIST, 130, 0.9, Math.PI / 2.4, opening, 60)),
     shrubs: shrubs.concat(near(120, 26, 110, 1, Math.PI / 2.4, opening, 12)),
     saplings: near(52, 12, 45, 1, Math.PI / 4, opening, 0),
   }

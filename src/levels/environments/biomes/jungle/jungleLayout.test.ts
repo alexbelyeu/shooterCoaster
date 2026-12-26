@@ -135,7 +135,7 @@ describe('the undergrowth', () => {
 
   it('closes in on the car from GO, in three heights, off the rails (#2771)', () => {
     expect(closestToRails([...u.ferns.slice(1150), ...u.saplings])).toBeGreaterThan(OPENING_MIN_DIST - 1)
-    for (let s = 0; s < table.length * 0.06; s += 60) {
+    for (let s = 0; s < table.length * 0.05; s += 60) {
       const { x, z } = besideRails(table, s, 0)
       const by = (plants: { x: number; z: number }[], reach: number) => plants.filter((p) => Math.hypot(p.x - x, p.z - z) < reach).length
       expect(by(u.ferns, 40), `ferns at ${s}`).toBeGreaterThan(8)
