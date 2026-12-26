@@ -1,98 +1,87 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { gameTime } from '@/core/gameClock'
+import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { useDispose } from '@/levels/environments/shared/useDispose'
+import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { distanceToFall, easeSpray, sprayTarget } from './fallSpray'
 import type { Waterfall } from './skyLayout'
-
-/** The spray's alpha at its heaviest, so the rider still sees and shoots through it. */
-const MAX_ALPHA = 0.8
 
 const vertex = /* glsl */ `
 varying vec2 vNdc;
 void main() {
-  vNdc = position.xy;
-  gl_Position = vec4(position.xy, 0.0, 1.0);
+  gl_Position = vec4(vNdc = position.xy, 0.0, 1.0);
 }
 `
 
-// A haze thickest towards the fall and round the frame's edges, and drops beading on the lens (at most one a cell) on the
-// fall's side, more of them as the spray builds, each fading in and drying away on its own threshold.
+// The wet keeps to the frame's edges, heaviest on the fall's side, so the middle, where the rider aims, stays clear (#2726).
 const fragment = /* glsl */ `
 uniform float uStrength;
-uniform vec2 uFrom;
-uniform float uAspect;
+uniform vec3 uFrom;
+uniform float uTime; // below 0 under reduced motion: half the haze, no drops
 varying vec2 vNdc;
 
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+${valueNoiseGlsl}
+float bead(vec2 q) {
+  float d = length(q);
+  return smoothstep(1.0, 0.8, d) * (0.1 + 0.4 * d * smoothstep(0.2, -1.0, q.y) + 0.5 * smoothstep(0.4, 0.1, length(q - vec2(-0.3, 0.4))));
 }
 
 void main() {
-  float side = clamp(1.0 - length((vNdc - uFrom) * vec2(0.5, 0.75)), 0.0, 1.0);
-  float edge = smoothstep(0.4, 1.4, length(vNdc));
-  float haze = (0.75 * side + 0.25 * edge) * 0.85 * uStrength;
+  float side = max(0.0, 1.0 - length((vNdc - clamp(uFrom.xy, -1.5, 1.5)) * vec2(0.5, 0.75)));
+  float wet = smoothstep(0.3, 1.3, length(vNdc)) * (0.3 + 0.7 * side) * uStrength;
+  float drop = 0.0;
+  // Square on any frame: times its width over its height
+  vec2 p = vNdc * vec2(dFdy(vNdc.y) / dFdx(vNdc.x), 1.0);
+  for (float i = 4.0; i < 12.0; i += 5.3) {
+    vec2 cell = floor(p * i);
+    float h = hash(cell + i);
+    float size = hash(cell + 1.7);
+    drop += smoothstep(h, h + 0.1, wet) * bead((fract(p * i) - 0.3 - 0.4 * vec2(size, h)) / (0.07 + 0.2 * size * size));
+  }
+  // The runners: tall cells sliding down, each column at its own pace
+  p.x *= 6.0;
+  p.y += uTime * (0.2 + 0.4 * hash(floor(p.xx)));
+  float h = hash(floor(p));
+  p = (fract(p) - vec2(0.3 + 0.4 * h, 0.2)) * vec2(7.0, 42.0);
+  drop += smoothstep(h, h + 0.1, wet) * (bead(p) + 0.12 * smoothstep(0.6, 0.0, abs(p.x)) * smoothstep(-1.0, 1.0, p.y));
 
-  vec2 p = vNdc * vec2(uAspect, 1.0) * 9.0;
-  vec2 cell = floor(p);
-  vec2 f = fract(p) - 0.5;
-  vec2 c = vec2(hash(cell + 3.1), hash(cell + 7.7)) - 0.5;
-  float r = 0.08 + 0.2 * hash(cell + 1.7);
-  float d = length(f - c * 0.6) / r;
-  float h = hash(cell);
-  float shown = smoothstep(h, h + 0.2, uStrength * side * 1.1);
-  float drop = shown * (0.12 * smoothstep(1.0, 0.7, d) + 0.3 * smoothstep(1.0, 0.85, d) * smoothstep(0.5, 0.85, d));
-
-  // The fall's foam in the dawn light
-  gl_FragColor = vec4(0.92, 0.94, 1.0, min(${MAX_ALPHA.toFixed(2)}, haze + drop));
+  gl_FragColor = vec4(0.92, 0.94, 1.0, uTime < 0.0 ? 0.35 * wet : 0.7 * wet + drop);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `
 
 /**
- * The waterfall near miss's spray on the lens (#1276): a screen-space haze and drops (no depth, over everything, like the
- * desert's sun flare's ghosts), as heavy as the camera is close to `fall`'s sheet (`fallSpray.ts`), thickest on the
- * fall's side of the frame. It sits on the lens, so the camera never passes into it, and it is dry again ~2.5 s after.
+ * The waterfall near miss's spray on the lens (#1276), as heavy as the camera is close to `fall`'s sheet: in screen space,
+ * so the camera never passes into it.
  */
 export default function FallSpray({ fall }: { fall: Waterfall }) {
-  const geometry = useMemo(() => new THREE.PlaneGeometry(2, 2), [])
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        vertexShader: vertex,
-        fragmentShader: fragment,
-        uniforms: {
-          uStrength: { value: 0 },
-          uFrom: { value: new THREE.Vector2() },
-          uAspect: { value: 1 },
-        },
-        transparent: true,
-        depthTest: false,
-        depthWrite: false,
-      }),
-    [],
-  )
-  useDispose(geometry, material)
+  const lens = useMemo(() => ({
+    geometry: new THREE.PlaneGeometry(2, 2),
+    material: new THREE.ShaderMaterial({
+      vertexShader: vertex,
+      fragmentShader: fragment,
+      uniforms: { uStrength: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uTime: { value: 0 } },
+      transparent: true,
+      depthTest: false,
+    }),
+  }), [])
+  useDispose(lens)
 
   const ref = useRef<THREE.Mesh>(null)
-  const state = useMemo(() => ({ level: 0, toFall: new THREE.Vector3() }), [])
-  useFrame(({ camera, size }, delta) => {
+  useFrame(({ camera }, delta) => {
     const mesh = ref.current
     if (!mesh) return
     const { x, y, z } = camera.position
-    state.level = easeSpray(state.level, sprayTarget(distanceToFall(x, y, z, fall)), Math.min(delta, 0.1))
-    mesh.visible = state.level > 0.005
-    if (!mesh.visible) return
-    // Where the fall is from the lens: its side of the frame, or off the side edge once it is behind
-    const { toFall } = state
-    toFall.set(fall.x, Math.min(Math.max(y, fall.top - fall.length / 2), fall.top), fall.z).applyMatrix4(camera.matrixWorldInverse).normalize()
-    const from = material.uniforms.uFrom.value as THREE.Vector2
-    if (toFall.z > 0) from.set(Math.sign(toFall.x) * 1.5, 0)
-    else from.set(toFall.x, toFall.y).multiplyScalar(2)
-    material.uniforms.uStrength.value = state.level
-    material.uniforms.uAspect.value = size.width / Math.max(1, size.height)
+    const { uStrength, uFrom, uTime } = lens.material.uniforms
+    uStrength.value = easeSpray(uStrength.value, sprayTarget(distanceToFall(x, y, z, fall)), Math.min(delta, 0.1))
+    mesh.visible = uStrength.value > 0.005
+    // Where the fall is from the lens; the shader holds it just off the frame's edge
+    uFrom.value.set(fall.x, y, fall.z).applyMatrix4(camera.matrixWorldInverse).setLength(2)
+    uTime.value = prefersReducedMotion() ? -1 : gameTime()
   })
 
-  return <mesh ref={ref} name="fall-spray" geometry={geometry} material={material} visible={false} frustumCulled={false} renderOrder={11} />
+  return <mesh ref={ref} name="fall-spray" {...lens} visible={false} frustumCulled={false} renderOrder={11} />
 }
