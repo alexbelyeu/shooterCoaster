@@ -15,6 +15,7 @@ import { ambience } from './ambience'
 import { gun } from './gun'
 import { car } from './car'
 import { miss } from './miss'
+import { scenery } from './scenery'
 import { trick } from './trick'
 import { cues } from './cues'
 import { champion } from './champion'
@@ -30,6 +31,7 @@ export const world: World = {
   car,
   miss,
   trick,
+  scenery,
   rareSight,
   champion,
   chainLight,

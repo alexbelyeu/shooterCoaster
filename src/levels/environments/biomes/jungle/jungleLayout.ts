@@ -6,7 +6,7 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
 import { FALLS, RAVINE, RIDE_EYE, TEMPLE, worldToTemple } from './config'
 import { pathDistance } from './foliage'
-import type { MistBank } from './jungleShaders'
+import type { Billboard } from '../../shared/billboards'
 
 // Where Jungle Ruins' scenery stands (#870, #1193), pure: the mist in the valleys and the trench, the undergrowth on
 // the trench walls, the vine gates over the rails, the ruins beside the ride and the god rays where the canopy opens.
@@ -49,13 +49,13 @@ export const TRENCH_MIST: MistScatter = { count: 30, min: 70, max: 130, lift: [1
 export const RAVINE_MIST = { step: 55, clear: 70, y: 40, halfHeight: 100, halfWidth: 140, rim: 12 }
 
 /** The ravine's banks, its line's ends included, the ones over the rails left out. */
-export function ravineMist(track: ArcTable, index: TrackIndex, groundFn: HeightFunction): MistBank[] {
+export function ravineMist(track: ArcTable, index: TrackIndex, groundFn: HeightFunction): Billboard[] {
   const [dx, dz] = [RAVINE.bx - RAVINE.ax, RAVINE.bz - RAVINE.az]
   const length = Math.hypot(dx, dz)
   const n = Math.round(length / RAVINE_MIST.step)
   // The rims, across the line from its floor
   const [rx, rz] = [(-dz / length) * (RAVINE.halfWidth + RAVINE.wall), (dx / length) * (RAVINE.halfWidth + RAVINE.wall)]
-  const banks: MistBank[] = []
+  const banks: Billboard[] = []
   for (let k = 0; k <= n; k++) {
     const [x, z] = [RAVINE.ax + (dx * k) / n, RAVINE.az + (dz * k) / n]
     if (index.near(x, z, RAVINE_MIST.clear)) continue
@@ -69,10 +69,10 @@ export function ravineMist(track: ArcTable, index: TrackIndex, groundFn: HeightF
   return banks
 }
 
-export function mistBanks(track: ArcTable, groundFn: HeightFunction): MistBank[] {
+export function mistBanks(track: ArcTable, groundFn: HeightFunction): Billboard[] {
   const rng = createRng(8701)
   const index = buildTrackIndex(track)
-  const banks: MistBank[] = []
+  const banks: Billboard[] = []
   const scatter = ({ count, min, max, lift, halfWidth, halfHeight }: MistScatter) => {
     const end = banks.length + count
     const within = ([least, more]: readonly [number, number]) => least + rng() * more
