@@ -12,8 +12,7 @@ import { HELICOPTER, HELI_LAYOUT } from './bossSpecs'
 import {
   BEAM_SPREAD, HELI_BEAM_GEO, HELI_BEAM_MAT, HELI_BLADES_GEO, HELI_BODY_GEO, HELI_FIRE_GEO, HELI_FIRE_MAT,
   HELI_HUB_GEO, HELI_HUB_MAT, HELI_MAT,
-  HELI_ROTOR_AT, HELI_ROTOR_BLUR_GEO, HELI_ROTOR_BLUR_MAT, HELI_SEARCHLIGHT_GEO, HELI_SPOT_GEO, HELI_TAIL_BLUR_SCALE,
-  HELI_TAIL_ROTOR_GEO,
+  HELI_ROTOR_AT, HELI_ROTOR_BLUR_GEO, HELI_ROTOR_BLUR_MAT, HELI_SEARCHLIGHT_GEO, HELI_SPOT_GEO, HELI_TAIL_ROTOR_GEO,
 } from './helicopterAssets'
 import { flatForward, lookSlope, leadHeading } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
@@ -54,12 +53,7 @@ function layBeam(beam: THREE.Group, cone: THREE.Object3D, pool: THREE.Object3D, 
 }
 
 const searchlight = <mesh geometry={HELI_SEARCHLIGHT_GEO} material={HELI_MAT} />
-const tailRotor = (
-  <>
-    <mesh geometry={HELI_TAIL_ROTOR_GEO} material={HELI_MAT} />
-    <mesh geometry={HELI_ROTOR_BLUR_GEO} material={HELI_ROTOR_BLUR_MAT} rotation={[0, 0, Math.PI / 2]} scale={HELI_TAIL_BLUR_SCALE} />
-  </>
-)
+const tailRotor = <mesh geometry={HELI_TAIL_ROTOR_GEO} material={HELI_MAT} />
 const hub = <mesh geometry={HELI_HUB_GEO} material={HELI_HUB_MAT} />
 
 function renderWeakPoint(w: WeakPointSpec) {
@@ -176,7 +170,7 @@ export default function Helicopter(props: BossProps) {
       if (rotor.current) rotor.current.rotation.y += HELI.mainRotor * dt * spin
       const tail = parts.get('tail-rotor')
       if (tail) tail.rotation.x += HELI.tailRotor * dt
-      HELI_HUB_MAT.emissiveIntensity = isExposed(state, 'hub') ? 0.7 + 0.5 * Math.sin(age * 7) : 0
+      HELI_HUB_MAT.emissiveIntensity = isExposed(state, 'hub') ? 1.1 + 0.5 * Math.sin(age * 7) : 0
 
       root.updateMatrixWorld(true)
       if (deadLamp.current) {
