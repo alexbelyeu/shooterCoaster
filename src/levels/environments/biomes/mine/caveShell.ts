@@ -109,15 +109,13 @@ export interface BakedLight {
   strength: number
 }
 
-/**
- * The cold key's direction (towards the light; the atmosphere's sun, so the lit props agree), the ambient the darkest rock
- * keeps, and the crystals' and lanterns' light thrown up off the cavern floor onto every face that looks down (the roof,
- * the overhangs): linear multipliers on the rock's colour (the rock is ~0.05 linear, so the darkest face still reads, #2030).
- */
+/** The cold key's direction (towards the light; the atmosphere's sun, so the lit props agree). */
 const KEY = new THREE.Vector3(...ATMOSPHERES.mine.sunDirection).normalize()
-const KEY_COLOR = new THREE.Color(0.45, 0.75, 1.1)
-const AMBIENT = new THREE.Color(1.2, 1.0, 1.55)
-const BOUNCE = new THREE.Color(1.1, 1.0, 1.8)
+/** The rock's own light in the cave's three places, west to east (#2731): linear multipliers on its colour (~0.05). */
+const WORKINGS = new THREE.Color(1.6, 1.1, 0.75)
+const LAKESIDE = new THREE.Color(0.7, 1.4, 2.6)
+const GEODE_HALL = new THREE.Color(3, 0.9, 4.2)
+const { smoothstep } = THREE.MathUtils
 
 const ROCK = new THREE.Color(HALL_COLORS.rock)
 const ROCK_DARK = new THREE.Color(HALL_COLORS.rockDark)
@@ -139,13 +137,14 @@ function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLigh
   const strata = 0.5 + 0.5 * Math.sin(cy * 0.02 + Math.sin(cx * 0.004) * 2 + Math.cos(cz * 0.003))
   _rock.copy(ROCK_DARK).lerp(ROCK, 0.35 + 0.65 * strata)
   _rock.lerp(OCHRE, Math.max(0, Math.sin(cx * 0.0031 + Math.cos(cz * 0.0023) * 2.5) * Math.sin(cz * 0.0027 + cy * 0.004)) * 0.6)
-  _lit.copy(AMBIENT).add(_tmp.copy(KEY_COLOR).multiplyScalar(Math.max(0, _n.dot(KEY))))
-  _lit.add(_tmp.copy(BOUNCE).multiplyScalar(Math.max(0, -_n.y)))
+  _lit.copy(WORKINGS).lerp(LAKESIDE, smoothstep(cx, -900, -300)).lerp(GEODE_HALL, smoothstep(cx, 800, 1500))
+  // Bright at the walls' feet and dark under the roof, so the two read apart
+  const up = 1 - smoothstep(cy, FLOOR_Y, HALL.height * 0.8)
+  _lit.multiplyScalar((0.35 + 1.1 * up * up) * (0.7 + 0.8 * Math.max(0, _n.dot(KEY))))
   addLights(cx, cy, cz, lights)
   _rock.multiply(_lit)
 }
 
-/** Adds to `_lit` what `lights` throw on a face at (x, y, z) with normal `_n`. */
 function addLights(x: number, y: number, z: number, lights: readonly BakedLight[]): void {
   for (const l of lights) {
     const lx = l.x - x
