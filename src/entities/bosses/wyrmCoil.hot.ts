@@ -1,4 +1,4 @@
-import { clamp01, smooth } from './bossCycle.hot'
+import { smooth } from './bossCycle.hot'
 import type { Point3 } from './bossProjectile.hot'
 import { COIL_STEP, WYRM_COIL, type CoilFrame, type WyrmCoil } from './wyrmCoil'
 import { bodyPoint } from './wyrmMotion.hot'
@@ -70,7 +70,7 @@ export interface HeadPose {
  */
 export function headPose(out: HeadPose, from: HeadPose, beat: number, since: number, side: number, fit: number): number {
   const { heart, back } = COIL_BEATS[beat]
-  const k = beat === 0 ? 1 : smooth(clamp01(since / COIL_LUNGE.moveS))
+  const k = beat === 0 ? 1 : smooth(since / COIL_LUNGE.moveS)
   const across = heart ? -side : side
   const [vx, vy, vz] = !heart ? COIL_LUNGE.via : heart[0] ? COIL_LUNGE.round : COIL_LUNGE.over
   const [px, py, pz] = COIL_LUNGE.past
@@ -125,12 +125,12 @@ export function pulseBetween(prevSince: number, sinceCoil: number): boolean {
 
 /** Its pose `sinceCoil` s after it closed round the rails (`sinceDefeat` -1 while it fights) with the tell `clench` 0..1. */
 export function coilPose(out: CoilPose, sinceCoil: number, sinceDefeat: number, clench: number): CoilPose {
-  const rise = 1 - smooth(clamp01(sinceCoil / COIL_RISE.riseS))
+  const rise = 1 - smooth(sinceCoil / COIL_RISE.riseS)
   out.radius = WYRM_COIL.radius - WYRM_COIL.clench * clench + COIL_RISE.burst * rise
   out.away = 0
   out.down = COIL_RISE.under * rise
   if (sinceDefeat >= 0) {
-    const k = smooth(clamp01(sinceDefeat / COIL_SLACK.seconds))
+    const k = smooth(sinceDefeat / COIL_SLACK.seconds)
     out.radius += COIL_SLACK.loosen * k
     out.away = COIL_SLACK.away * k * k
     out.down += COIL_SLACK.sink * k
@@ -140,7 +140,7 @@ export function coilPose(out: CoilPose, sinceCoil: number, sinceDefeat: number, 
 
 /** How far under its place its head is `sinceCoil` s after it closed, rising behind the heart (it sinks with the coil's slack). */
 export function headDrop(sinceCoil: number): number {
-  return COIL_HEAD.under * (1 - smooth(clamp01(sinceCoil / COIL_HEAD.riseS)))
+  return COIL_HEAD.under * (1 - smooth(sinceCoil / COIL_HEAD.riseS))
 }
 
 /** The spiral's angle at track distance `s`, sliding back along the rails as it turns. */

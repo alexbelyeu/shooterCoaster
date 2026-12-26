@@ -11,7 +11,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
-import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { useDispose } from '@/levels/environments/shared/useDispose'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
@@ -83,14 +83,7 @@ function minePoints(layout: MineLayout, warm: THREE.Color): THREE.BufferGeometry
   lanterns(layout.lanterns, warm.clone().multiplyScalar(GLOW_BRIGHTNESS))
   lanterns(layout.shift.map((l) => l.at), new THREE.Color(GHOST_GLOW).multiplyScalar(GLOW_BRIGHTNESS), layout.shift.map((l) => l.catchS))
   for (const d of layout.drips) push(d.at[0], d.at[1], d.at[2], DRIP.color, POINT_KIND.drip, DRIP.size, d.fall)
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
-  geo.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1))
-  geo.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1))
-  geo.setAttribute('aDrip', new THREE.Float32BufferAttribute(drip, 3))
-  geo.setAttribute('aCatch', new THREE.Float32BufferAttribute(caught, 1))
-  return geo
+  return geometryOf({ position, color, aKind: kind, aSize: size, aDrip: drip, aCatch: caught }, { aKind: 1, aSize: 1, aCatch: 1 })
 }
 
 /** A ghost cart on the loop: the skeleton miner's cart, body and skull (#1339) in one piece, riding it for good. */
@@ -105,8 +98,8 @@ function piece(part: THREE.BufferGeometry, index: number): THREE.BufferGeometry 
   return g
 }
 
-/** The ghost carts in their own space, then the stamp's heads at rest on the ore (`machinesMaterial` moves them). */
-function machinesGeometry(): THREE.BufferGeometry {
+/** The ghost carts in their own space, then the stamp's heads at rest on the ore (`machinesMaterial` moves them), then `still`, which it leaves alone. */
+function machinesGeometry(still: THREE.BufferGeometry): THREE.BufferGeometry {
   const cart = ghostCartGeometry()
   const head = stampHeadGeometry()
   const parts = Array.from({ length: CART_LOOP.carts }, (_, i) => piece(cart, i))
@@ -118,8 +111,10 @@ function machinesGeometry(): THREE.BufferGeometry {
     g.rotateY(ORE_STAMP.yaw).translate(ORE_STAMP.x + ax * k, FLOOR_Y + 12, ORE_STAMP.z + az * k)
     parts.push(g)
   }
+  parts.push(piece(still, CART_LOOP.carts + ORE_STAMP.heads))
   cart.dispose()
   head.dispose()
+  still.dispose()
   return mergePainted(parts)
 }
 
@@ -145,8 +140,8 @@ function stampHeadGeometry(): THREE.BufferGeometry {
  * foot; the timber (sets, trestle, headframe and its chains, cart spurs, side rail, spilled ore: one instanced draw); the lanterns;
  * the crystal clusters (unlit, glowing in their own colours: the cavern's cold light) and their mirror in the lake; the
  * lake's misty surface; one draw of points (the lanterns' glow and its mirror, the drips); the ore
- * carts, the headframe's wheel and its pulleys (one painted draw); the Ghost Shift's ghost carts and stamp heads, moved in
- * their shader (`machinesMaterial`, `ghostShift.hot.ts`). Eight draw calls. The echo's flares are the `echo` mechanic's (`EchoPings`, #1410).
+ * carts, the headframe's wheel and its pulleys, with the Ghost Shift's ghost carts and stamp heads, which their shader moves
+ * (one painted draw: `machinesMaterial`, `ghostShift.hot.ts`). Seven draw calls. The echo's flares are the `echo` mechanic's (`EchoPings`, #1410).
  * On level 10 the geode's crystal sings (the `singingGeode` mechanic, #1413) and lights the crystals through their material's `GEODE_GLOW`.
  */
 export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
@@ -224,10 +219,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       pointsMat: minePointsMaterial(dot, GLOW_SIZE, uTime, uShift),
       uTime,
       uShift,
-      machines: machinesGeometry(),
-      machineUniforms,
-      machinesMat: machinesMaterial(machineUniforms),
-      props: baked([
+      machines: machinesGeometry(baked([
         [cartGeometry(), layout.carts.map((c) => yawScaleMatrix(c, c.yaw, 1))],
         [
           wheelGeometry(),
@@ -236,8 +228,9 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
             ...layout.pulleys.map(([x, y, z]) => yawScaleMatrix({ x, y, z }, 0, PULLEY_SCALE)),
           ],
         ],
-      ]),
-      paintMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.2, flatShading: true }),
+      ])),
+      machineUniforms,
+      machinesMat: machinesMaterial(machineUniforms),
     }
   }, [layout])
 
@@ -275,8 +268,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       <mesh geometry={assets.lake} material={assets.lakeMat} />
       {/* Drawn after the lake's surface, which the mirrored glow lies under */}
       <points geometry={assets.points} material={assets.pointsMat} renderOrder={1} />
-      <mesh geometry={assets.props} material={assets.paintMat} />
-      {/* Its pieces are moved in its shader, so its bounds are not where they draw */}
+      {/* Some of its pieces are moved in its shader, so its bounds are not where they draw */}
       <mesh geometry={assets.machines} material={assets.machinesMat} frustumCulled={false} />
     </>
   )

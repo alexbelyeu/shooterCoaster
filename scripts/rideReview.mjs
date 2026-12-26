@@ -214,6 +214,7 @@ async function run(browser, url) {
         moorings: null,
         sluice: null,
         catch: t.theCatch(),
+        champion: t.champion(),
         squads: t.runTally().squads,
         grid: t.grid(),
         bossOnScreen: boss.exposed.filter((e) => e.onScreen).length,
@@ -401,6 +402,12 @@ try {
   // #1745: the results' "N of M hit", never over the targets; `kills` is the combo's count (boss parts, bonus targets).
   const { hit, of, kills } = r.result.hits
   console.log(`  results: ${hit} of ${of} hit (${kills} kills counted)${hit > of ? ', MORE HIT THAN TARGETS' : ''}`)
+  // The champion (#2648): when it fell, or how much of it was left as it got away.
+  const fight = r.samples.filter((s) => s.champion?.age >= 0 && s.t !== null)
+  if (fight.length) {
+    const fell = fight.find((s) => s.champion.beaten)
+    console.log(`  champion: from ${fight[0].t.toFixed(1)} s, ${fell ? `beaten after ${fell.champion.age.toFixed(1)} s` : `got away with ${Math.round(fight.at(-1).champion.left * 100)}% of its hits left`}`)
+  }
   // Belay duty (#1391): the climbers saved from a pest and the whippers, with the level time of each.
   const belay = { saved: [], whippers: [] }
   for (let i = 1; i < r.samples.length; i++) {

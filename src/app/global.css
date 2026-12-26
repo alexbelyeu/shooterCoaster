@@ -957,9 +957,11 @@ canvas {
   .hud-showstopper-hint { bottom: calc(244px + env(safe-area-inset-bottom)); }
 }
 
-/* landscape phones: above the combo meter would cover the crosshair */
 @media (max-height: 480px) {
+  /* landscape phones: above the combo meter would cover the crosshair */
   .hud-frenzy { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
+  /* the word under the multiplier: "combo lost" beside it swung into the kicking gun (#2761) */
+  .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
 }
 
 /* Reduced motion: the OS setting, or the in-game toggle (html.reduce-motion) */
@@ -4914,9 +4916,16 @@ span:is(.fair-board-shadow, .fair-board) {
 }
 
 /* Pass the gun (#2623): the way in under the level wall, the board that sets a round up, the card between turns and the round's board. */
-.level-select-pass {
+.level-select-foot {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.9rem;
   margin: 1.4rem 0 0.8rem;
+}
+
+.level-select-pass {
   padding: 0.7rem 1.2rem 0.6rem;
   font-size: 1.375rem;
 }
@@ -4974,6 +4983,137 @@ span:is(.fair-board-shadow, .fair-board) {
 .pass-world svg {
   width: 18px;
   fill: currentColor;
+}
+
+/* The spotter's book (#2656): two cream pages in an oxblood cover, side by side, one over the other on a tall phone. */
+.fair-board-shadow.book-shadow {
+  width: min(100%, 50rem);
+}
+
+.fair-board.book {
+  display: grid;
+  grid-template-columns: auto 1fr minmax(15rem, auto);
+  align-items: center;
+  gap: 0.8rem 1rem;
+  padding: 1.5rem 1.7rem 1.7rem;
+}
+
+.book h2.fair-title {
+  margin: 0;
+  font-size: 1.9rem;
+}
+
+.book-back {
+  padding: 0.5rem 1rem 0.4rem;
+  font-size: 1.25rem;
+}
+
+.book .pass-world {
+  margin: 0;
+}
+
+.book-spread {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--fair-tar);
+}
+
+.book-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 1rem 0.9rem;
+  list-style: none;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+}
+
+.book-spot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 1.0625rem;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* A page's only find sits in its middle, no bigger than the rest. */
+.book-spot:only-child {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: 50%;
+}
+
+.book-spot svg {
+  width: 100%;
+  max-height: 9rem;
+  margin-bottom: 0.5rem;
+  padding: 6px;
+  border: 2px dashed #a8906a;
+  fill: #a8906a;
+}
+
+/* What the drawings in spottersBook.svg inherit, on the sky each kind is seen against. */
+.book-spot[data-found='true'] svg {
+  border: 2px solid var(--fair-tar);
+  fill: none;
+  stroke: var(--fair-tar);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  background: var(--fair-sky);
+}
+
+.book-spot[data-found='true'][data-spot='nightSight'] svg {
+  background: var(--fair-night);
+}
+
+.book-spot[data-found='true']:is([data-spot='champion'], [data-spot='hiddenGold']) svg {
+  background: var(--fair-oxblood);
+}
+
+.book-spot strong {
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+@media (max-width: 700px) {
+  .fair-board.book {
+    grid-template-columns: auto 1fr;
+    padding: 1.5rem 1.2rem;
+  }
+
+  .book h2.fair-title {
+    font-size: 1.6rem;
+  }
+
+  .book .pass-world {
+    grid-column: 1 / -1;
+    padding: 0 6px;
+  }
+
+  .book-spread {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-height: 480px) {
+  .fair-board.book {
+    gap: 0.6rem 1rem;
+    padding: 1.1rem 1.6rem 1.3rem;
+  }
+
+  .book-page {
+    padding: 0.6rem 0.7rem;
+  }
+
+  .book-spot svg {
+    max-height: 6.5rem;
+  }
 }
 
 .pass-count {

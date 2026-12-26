@@ -18,6 +18,7 @@ import type { ArcTable } from '@/track/arcLength'
 import { hashString } from '@/utils/rng'
 import { gameTime } from '@/core/gameClock'
 import type { SCTestApi } from './e2eHook'
+import type { ChampionState } from '@/levels/environments/shared/champion'
 
 declare global {
   interface Window {
@@ -49,7 +50,7 @@ export function registerE2EEnemy(id: string, type: E2EEnemyType, object: THREE.O
  * points before the combo multiplier (weak points, goldens and tricks in), the score `maxScore` is the kill-everything total of. `airbursts`:
  * the kills of each lava bomb shot in the air (#1377). `drakeCatches`: each drake's catch of a bomb and how it ended (#1387). `scoreBy`:
  * the run's score by where it came from (#1746): kills' base points, the combo's share of them, trick shots (`tricks`, each call and its game second), boss parts, each kill label, bonuses, shatters,
- * airbursts, belay saves and bystander penalties (#2011). `midPop`: the points of kills scored on the hit whose pop has not yet ended in
+ * belay saves and bystander penalties (#2011). `midPop`: the points of kills scored on the hit whose pop has not yet ended in
  * `enemy:killed` (one the run's end cuts short never does).
  * Reset by `startLevel` and `restartLevel`.
  */
@@ -62,11 +63,9 @@ export const countsInTally = (id: string) => {
 export const overgrowthTally = { grown: 0, cut: 0, snagged: 0 }
 export const recordE2EOvergrowth = (kind: keyof typeof overgrowthTally) => { if (isE2E) overgrowthTally[kind]++ }
 
-/** A lava bomb shot in the air: its kills and their points. */
-export function recordAirburst(kills: number, points: number): void {
-  if (!isE2E) return
-  runTally.airbursts.push(kills)
-  runTally.scoreBy.airbursts = (runTally.scoreBy.airbursts ?? 0) + points
+/** A lava bomb shot in the air: its kills (their points are the tally's `bonus`). */
+export function recordAirburst(kills: number): void {
+  if (isE2E) runTally.airbursts.push(kills)
 }
 
 /** How a drake's catch of a lava bomb went. */
@@ -341,6 +340,9 @@ export const e2eSluice = {
   /** The glyph's centre (where it is shot), set on mount and moved as the slab drops (#2080). */
   glyph: null as THREE.Vector3 | null,
 }
+
+/** The world's champion (`canvas/ChampionFight.tsx`, #2648): its fight as it runs, null on a level without one; read through `champion()`. */
+export const e2eChampion = { state: null as ChampionState | null }
 
 /** Written by level 10's Singing Geode (`biomes/mine/SingingGeode.tsx`, #1413) when the e2e flag is on; read through `geode()`. */
 export const e2eGeode = {

@@ -2,7 +2,7 @@ import { TITAN_THROWS } from '@/entities/bosses/titanMotion.hot'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from './LevelRegistry'
 import { shippedLevel } from './shippedLevels'
-import { BLIMP_PRIZE, BLIND, addedBy, ECHO_KILL, ENCORE_POINTS, FLIPPED, GEODE_SINGS, OVERGROWTH_BONUS, REPAIR, SCORE_VALUES, SHRINE_MASK, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
+import { BLIMP_PRIZE, CHAMPION, BLIND, addedBy, ECHO_KILL, ENCORE_POINTS, FLIPPED, GEODE_SINGS, OVERGROWTH_BONUS, REPAIR, SCORE_VALUES, SHRINE_MASK, THE_CATCH, UNCORKED, UNEARTHED, computeMaxScore, crosswindBonus, mooringsMaxScore, computeStars, nextStar, runNextStar, runStars, shownScore } from './scoring'
 import type { EnemyType, EnemyWave, LevelConfig } from '@/types/level'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { ROC_LAUNCH } from '@/entities/bosses/rocLaunch'
@@ -52,6 +52,7 @@ const expectedMaxScore = (l: LevelConfig) =>
   // Level 8's masks (#1416) and creepers (#1415).
   (l.mechanics?.sluice ? SHRINE_MASK.count * SHRINE_MASK.score : 0) +
   (l.mechanics?.overgrowth ? OVERGROWTH_BONUS : 0) +
+  (l.champion ? CHAMPION.score : 0) +
   TRICKS_PER_RUN * TRICK_POINTS +
   // Level 10's Singing Geode (#1413, `mechanics.singingGeode`).
   (l.mechanics?.singingGeode ? GEODE_SINGS.score : 0)
@@ -113,22 +114,22 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4762, Giant Scorpion 4460, Kraken 6730, Yeti 3890, Magma Titan 5020, Medusa 4504, Helicopter 4560, Temple Guardian 4845, Sky Harbour 4230, Mine Wyrm 5530', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4460, Kraken 6730, Yeti 3890, Magma Titan 5140, Medusa 4504, Helicopter 4535, Temple Guardian 4845, Sky Harbour 4230, Mine Wyrm 5650', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
-      ['level1', 'goldenBlimp', 4762],
+      ['level1', 'goldenBlimp', 4882],
       ['level2', 'giantScorpion', 4460],
       ['level3', 'kraken', 6730],
       ['level4', 'yeti', 3890],
-      ['level5', 'magmaTitan', 5020],
+      ['level5', 'magmaTitan', 5140],
       ['level6', 'medusa', 4504],
-      ['level7', 'helicopter', 4560],
+      ['level7', 'helicopter', 4535],
       ['level8', 'templeGuardian', 4845],
       ['level9', 'stormRoc', 4260],
-      ['level10', 'mineWyrm', 5530],
+      ['level10', 'mineWyrm', 5650],
     ])
     // 140 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
-    expect(getLevelConfig('level1')!.maxScore).toBe(170 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS)
+    expect(getLevelConfig('level1')!.maxScore).toBe(170 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS + CHAMPION.score)
     expect(levels.filter((l) => l.barkerCall).map((l) => l.id)).toEqual(['level1'])
     expect(levels.filter((l) => l.mechanics?.moorings).map((l) => l.id)).toEqual(['level9'])
   })
@@ -146,8 +147,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727) and level 8's temple extras (#2690) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level8: 3 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) and level 8's temple extras (#2690) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 2, level8: 3 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -503,7 +504,7 @@ describe('computeStars', () => {
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
   // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2562, its toucans out of the trees after #2507's Guardian
   // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs; level 3 at
-  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); level 9 at #2694, its sky kept busy into the Fortress; no other level's config moved.
+  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736, its phone sky likewise; no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
     level2: { weak: 1.17, default: 3.3 },
@@ -511,7 +512,7 @@ describe('computeStars', () => {
     level4: { weak: 0.6, default: 3.21 },
     level5: { weak: 0.86, default: 3.25 },
     level6: { weak: 1.22, default: 3.61 },
-    level7: { weak: 0.75, default: 3.1 },
+    level7: { weak: 0.82, default: 3.1 },
     level8: { weak: 1.15, default: 3.21 },
     level9: { weak: 1.09, default: 3.41 },
     level10: { weak: 1.02, default: 3.1 },
@@ -604,7 +605,7 @@ describe('nextStar', () => {
 
 /**
  * Few enemies at the end of the last wave's window, up to the boss's arrival: level 2's crows over the city (#2509), level 3's fish out of the corkscrew (#2465), level 4's skuas up the valley (#2564), level 5's
- * embers from the heaving lake (#2470), level 7's stragglers (#2259, #2291), level 8's small Vs
+ * embers from the heaving lake (#2470), level 7's stragglers (#2259, #2736), level 8's small Vs
  * round the helix (#2289, from 34 s since #2328), level 10's rings onto the geode straight (#2469) and its fleeing bats (#2290).
  */
 const LULL: Record<string, { from: number; count: number }> = {

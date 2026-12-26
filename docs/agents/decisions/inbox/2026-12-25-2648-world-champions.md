@@ -1,0 +1,6 @@
+## 2026-12-26 — Champions are props that ride ahead of the car (builder, #2648)
+
+**Context:** Each world gets a mid-ride fight smaller than its boss. Levels 1, 5 and 10 come first.
+**Decision:** A champion is a `prop` target, not an enemy or a boss: its hits keep the chain without adding links, and it pays one bonus (`CHAMPION`) in `maxScore`. It keeps ahead of the rider's smoothed look, so it can't be ridden past. It is data on its world (`World.champion`), switched on by `champion: true` and mounted by `LevelScene`, as the encore is; not in Boss Rush. "Never simultaneous" counts the whole on-screen window (`championWindow`): level 10's canary moved from 25.5 to 29.4 s and stays 3.8 s, not 5; level 5's phoenix from 31 to 32 s; level 1's second pair of night shells from 24.6 to 16.8 s.
+The king takes 7 hits, as golems wade past in front of him wherever he rides, and the drakes catch one lava bomb, at 28 s, not two at 27 and 29 s: with the king to shoot, a fling broke a phone's chain.
+**Consequences:** Champions count in no kill total, wave or medal. Points are the same in every world. Difficulty is `hits` against `seconds` (`champion.test.ts`), and `ahead`: the ride review's player shoots the nearest target, so a champion farther off than the crowd loses a third of its shots.

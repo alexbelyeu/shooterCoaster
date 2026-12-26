@@ -13,6 +13,7 @@ import { GEODE_SINGS, GEODE_TARGET_ID } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eGeode, isE2E } from '@/testing/e2eState'
 import { rideProgress } from '@/track/rideProgress.hot'
+import { clamp01 } from '@/utils/ease'
 import { MINE_LEVEL_TRACK } from './mineLevel'
 import { GEODE_GLOW as glow } from './mineMaterials'
 import { CANARY } from './rareSight'
@@ -86,11 +87,11 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
       glow.uHum.value = 0
       return
     }
-    // The rare canary (#2561): its light is over before the geode's straight.
     geodeSong(CANARY.sangAt < 0 ? -1 : gameTime() - CANARY.sangAt, song)
     glow.uSing.value.w = song.glow > 0 ? song.front : -1
-    glow.uSingGlow.value = 3 * song.glow
     const t = rideProgress()
+    // The rare canary (#2561): its light fades out over the last second or so before the geode's straight.
+    glow.uSingGlow.value = 3 * song.glow * clamp01((straight.from - t) * 60)
     const open = t >= straight.from && t < straight.to
     if (open && !s.registered) {
       registerCollisionTarget(target)

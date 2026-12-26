@@ -1,0 +1,1 @@
+- `src/levels/environments/`: a glowing world's `scenery.ts` can name its `burning` colours (#2766); `shared/Scenery.tsx` then shades every other block (`carve`: light from the piece's +x side and above, orange from below) in its vertex colours, with no light, shader or draw added. A `Block` can also be turned (its last field), as the volcanic gong's rounds are.

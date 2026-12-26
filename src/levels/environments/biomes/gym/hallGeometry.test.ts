@@ -66,6 +66,16 @@ describe('the Climbing Gym hall', () => {
     expect(toWorld({ x: 0, y: 0, z: HALL.d - HEADWALL_FACE }).z).toBeGreaterThan(spot.z + GOLDEN_TARGET_HIT_RADIUS / 2)
   })
 
+  it('has holds within reach of the car from the climb up Alaska to the drop beside the Shield (#2732)', () => {
+    const curve = createTrackCurve(rides.level6.track)
+    const hold = new Vector3()
+    for (const t of [0.43, 0.44, 0.45, 0.52, 0.535, 0.55]) {
+      const car = curve.getPointAt(t)
+      const near = hall.holds.matrices.filter((m) => hold.setFromMatrixPosition(m).distanceTo(car) < 3 * GYM_SCALE)
+      expect(near.length, `at ${t}`).toBeGreaterThanOrEqual(12)
+    }
+  })
+
   it("gives the solid its faces' normals, wound to face out: its sky light is read per vertex (#1153)", () => {
     const p = hall.solid.attributes.position
     const n = hall.solid.attributes.normal

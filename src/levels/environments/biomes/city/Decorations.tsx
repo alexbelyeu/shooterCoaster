@@ -2,7 +2,9 @@ import { useLayoutEffect, useMemo } from 'react'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import { CITY_REACH, layoutCity, streetTowers } from './cityLayout'
+import { GLYPH_MAP } from './cityNeon'
 import { SIGN_MAP, signMap } from './cityShaders'
+import { glyphMap } from './signGlyphs'
 import Towers from './Towers'
 import Traffic from './Traffic'
 import { laneRuns, layoutTraffic } from './trafficPaths'
@@ -16,8 +18,8 @@ export default function CityDecorations({ groundFn, track }: BiomeDecorationsPro
   const traffic = useMemo(() => layoutTraffic(laneRuns(track, extent * CITY_REACH, streetTowers(layout)), ground), [track, extent, layout, ground])
   const towers = useMemo(() => [...layout.towers, ...layout.skyline], [layout])
   useLayoutEffect(() => {
-    const map = (SIGN_MAP.value = signMap(layout.signs))
-    return () => map.dispose()
+    const maps = [(SIGN_MAP.value = signMap(layout.signs)), (GLYPH_MAP.value = glyphMap())]
+    return () => maps.forEach((map) => map.dispose())
   }, [layout])
 
   return (

@@ -12,10 +12,12 @@ import MirrorMaze from '@/track/MirrorMaze'
 import TitleFireworks from './TitleFireworks'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { car } from './car'
 import { miss } from './miss'
 import { trick } from './trick'
 import { scenery } from './scenery'
 import { nightSight } from './nightSight'
+import { champion } from './champion'
 import { rareSight } from './rareSight'
 import { scores } from './scores'
 import { showstopper } from '@/effects/worldDeathStyles/themePark'
@@ -24,11 +26,13 @@ import { showstopper } from '@/effects/worldDeathStyles/themePark'
 export const world: World = {
   showstopper,
   gun,
+  car,
   miss,
   trick,
   scenery,
   nightSight,
   rareSight,
+  champion,
   biome: themePark,
   enemies: { balloon: Balloon, balloonAnimal: BalloonAnimal },
   bosses: { goldenBlimp: GoldenBlimp },

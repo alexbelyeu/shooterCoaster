@@ -9,6 +9,7 @@ import { buildDailyCard, type DailyCard } from './dailyCard'
 import { biomeTheme } from '@/ui/theme'
 import { FairBoard, FairMedal, FairStar, FairStars } from '@/ui/Fair'
 import { levelMedals } from '@/levels/medals'
+import { bookCount } from '@/levels/spotted'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { prepareSfx, sfx } from '@/audio/sfx'
 import { e2eLevelSelect, isE2E } from '@/testing/e2eState'
@@ -17,6 +18,7 @@ import { loadLevelScene } from '@/canvas/loadLevelScene'
 import EndingScreen from './EndingScreen'
 import LevelPostcard from './LevelPostcard'
 import PassSetup from './PassSetup'
+import SpottersBook from './SpottersBook'
 import { GUN_FINISHES, finishOpen, gunFinish, type FinishCount, type GunFinish } from '@/combat/gunFinish'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { nextRule, slotStep } from './ruleSwitch'
@@ -129,6 +131,10 @@ function LevelWall() {
   /** The pass-the-gun board (#2623) is up in the wall's place, opened on this world. */
   const [passOn, setPassOn] = useState<string | null>(null)
   const passRef = useRef<HTMLButtonElement>(null)
+  /** The spotter's book (#2656) is open in the wall's place, at this world. */
+  const [bookAt, setBookAt] = useState<string | null>(null)
+  const bookRef = useRef<HTMLButtonElement>(null)
+  const book = useMemo(() => bookCount(getAllLevels(), savedMedals), [savedMedals])
   const [endingAsked, setEndingAsked] = useState(false)
   const launchTimer = useRef<number | undefined>(undefined)
   /** The open ride whose medals the prize ticket over the grid shows: the focused card, when it is one. */
@@ -171,13 +177,21 @@ function LevelWall() {
     }
   }, [endingAsked, launching])
 
+  function closeBook() {
+    sfx().ui('back')
+    setBookAt(null)
+    requestAnimationFrame(() => bookRef.current?.focus())
+  }
+
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && !launching && passOn === null) back()
+      if (e.key !== 'Escape' || launching || passOn !== null) return
+      if (bookAt === null) back()
+      else closeBook()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [launching, passOn])
+  }, [launching, passOn, bookAt])
 
   function launch(key: string, start: () => void) {
     sfx().ui('launch')
@@ -284,6 +298,11 @@ function LevelWall() {
       />
     )
   }
+
+  if (bookAt !== null) return <SpottersBook first={bookAt} onBack={closeBook} />
+
+  /** The world a page under the wall opens on: the focused card's, or the next to play. */
+  const pageWorld = () => (prizeCard ?? cards[nextLevelIndex(cards, useGameStore.getState().lastLevel)]).id
 
   return (
     <div className={`level-select fair-stage${launching ? ' is-launching' : ''}`} data-wall={wallColumns(cards.length)}>
@@ -459,23 +478,40 @@ function LevelWall() {
         />
       </div>
 
-      <button
-        ref={passRef}
-        type="button"
-        className="fair-plate level-select-pass"
-        disabled={!!launching}
+      <div
+        className="level-select-foot"
         onKeyDown={(e) => {
-          if (e.key !== 'ArrowUp') return
+          if (!isNavKey(e.key)) return
           e.preventDefault()
-          cardRefs.current[focusIndex]?.focus()
-        }}
-        onClick={() => {
-          sfx().ui('select')
-          setPassOn((prizeCard ?? cards[nextLevelIndex(cards, useGameStore.getState().lastLevel)]).id)
+          if (e.key === 'ArrowUp') cardRefs.current[focusIndex]?.focus()
+          else if (e.key !== 'ArrowDown') (e.target === passRef.current ? bookRef : passRef).current?.focus()
         }}
       >
-        Pass the Gun <span>2 to 4 players, one after the other</span>
-      </button>
+        <button
+          ref={passRef}
+          type="button"
+          className="fair-plate level-select-pass"
+          disabled={!!launching}
+          onClick={() => {
+            sfx().ui('select')
+            setPassOn(pageWorld())
+          }}
+        >
+          Pass the Gun <span>2 to 4 players, one after the other</span>
+        </button>
+        <button
+          ref={bookRef}
+          type="button"
+          className="fair-plate level-select-pass level-select-book"
+          disabled={!!launching}
+          onClick={() => {
+            sfx().ui('select')
+            setBookAt(pageWorld())
+          }}
+        >
+          Spotter's Book <span>{book.found} of {book.total} found</span>
+        </button>
+      </div>
     </div>
   )
 }

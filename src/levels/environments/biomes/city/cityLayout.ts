@@ -22,7 +22,7 @@ export interface Tower {
   h: number
 }
 
-export type NeonColor = 'magenta' | 'cyan' | 'amber'
+export type NeonColor = 'magenta' | 'cyan' | 'amber' | 'lime'
 
 /** A neon slab: centre, size (along x, y, z before the yaw) and the yaw that turns it onto its tower's face. */
 export interface NeonSign {
@@ -57,7 +57,8 @@ const MIN_BLADE = 8
 const HIGHWAY_CLEARANCE = 8
 /** Towers within this of the track carry signs. */
 const SIGN_REACH = 420
-const NEON: readonly NeonColor[] = ['magenta', 'cyan', 'magenta', 'cyan', 'amber']
+/** The signs' colours: never the drones' cyan (#2767). */
+const NEON: readonly NeonColor[] = ['magenta', 'lime', 'magenta', 'lime', 'amber']
 
 /** Four height classes: low blocks, mid-rises, towers and a few spires taller than the ride's crest. */
 function towerHeight(rng: Rng): number {

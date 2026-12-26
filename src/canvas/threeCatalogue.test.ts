@@ -10,7 +10,7 @@ const SRC = path.resolve(__dirname, '..')
 /** The DOM and SVG tags the game's JSX uses: they never reach r3f's catalogue. */
 const DOM_TAGS = new Set(
   ('a b button canvas circle div ellipse figcaption figure g h1 h2 h3 header i img input label li main ol output p path rect ' +
-    'section small span strong style svg text textarea ul').split(' '),
+    'section small span strong style svg text textarea ul use').split(' '),
 )
 
 /** What the drei components the game imports render (PerspectiveCamera, Float). */

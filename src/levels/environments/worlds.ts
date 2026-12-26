@@ -17,6 +17,7 @@ import { createHeightFunction, type HeightFunction, type TrackSample } from '@/u
 import type { BiomeDefinition } from './shared/types'
 import type { WorldScenery } from './shared/Scenery'
 import type { NightSight } from './shared/nightSight'
+import type { Champion } from './shared/champion'
 import type { WorldTrick } from '@/combat/trickShots'
 import type { ChainLight } from './shared/chainLight.hot'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
@@ -25,6 +26,7 @@ import type { ArcTable } from '@/track/arcLength'
 import type { TunnelDims } from '@/track/setPieces'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
 import type { Junction } from '@/track/mechanics'
+import type { CarLivery } from '@/track/carLivery'
 import type { SpanIndexRange, buildTrackSpanGeometry } from '@/track/BreakableRails'
 
 /**
@@ -80,6 +82,8 @@ export interface World {
   gun?: WorldGun
   /** The trick shot only its rides have (#2734); without one they call the shared ones alone. */
   trick?: WorldTrick
+  /** The front of the car its riders sit in (#2765); without one they see none. */
+  car?: CarLivery
   /** What a shot that misses kicks up where it lands (#2647). */
   miss: WorldMiss
   /** What stands by its rails and answers a shot (#2688). */
@@ -88,6 +92,8 @@ export interface World {
   nightSight?: NightSight
   /** What comes out on about one ride in four (#2561, `rareSightOut`). */
   rareSight?: NightSight
+  /** The big one that turns up halfway round (#2648). */
+  champion?: Champion
   /** How it answers a long chain (#2619); without one a chain changes only the meter. */
   chainLight?: ChainLight
   /** Its ambience bed and details (#1446), which the SFX engine bakes into a level's bank with its own kit (`audio/arcade/ambience.ts`). */

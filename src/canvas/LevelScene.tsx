@@ -5,6 +5,7 @@ import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { rushStages } from '@/levels/bossRush'
 import { tourStages } from '@/levels/grandTour'
 import type { LevelConfig, LevelRide } from '@/types/level'
+import ChampionFight from './ChampionFight'
 import NightSights from './NightSights'
 import { rareSightOut, runSight } from '@/levels/environments/shared/nightSight'
 import { mountedConfigs, runMechanics } from '@/levels/levelMechanics'
@@ -166,6 +167,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const runMode = useGameStore((s) => s.runMode)
   const together = runMode.mode === 'together'
   const bossOnly = runMode.mode === 'bossRush'
+  const runId = useGameStore((s) => s.runId)
   // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416)
   // are the day ride's (a mechanic says so itself, `LevelMechanic.dayOnly`).
   const night = useGameStore((s) => s.runVariant === 'night')
@@ -333,6 +335,9 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             planWake={def.wake}
           />
         </TerrainContext.Provider>
+        {config.champion && world.champion && !bossOnly && (
+          <ChampionFight key={runId} champion={world.champion} track={trackTable} speeds={speeds} trackParams={track} heightFn={heightFn} />
+        )}
         {sight && <NightSights sight={sight} out={out} track={trackTable} speeds={speeds} />}
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />
