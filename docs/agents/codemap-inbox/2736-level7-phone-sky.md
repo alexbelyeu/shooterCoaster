@@ -1,0 +1,1 @@
+- `src/levels/LevelRegistry.ts`: level 7's `CLOSE_BY` is gone; its `STRAGGLERS` and `SWEEP_LEAD` (`configs/level7.ts`) are each sent two seconds before the look they are placed for, since a drone can only be shot once it has flown in.
