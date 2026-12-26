@@ -25,8 +25,8 @@ const YETI_SKUAS_AT = [41]
 /** Down the ice cave ahead of the rider (#2727): its snowmen break out to the sides, past the edge of an upright phone's frame. */
 const caveSkuas = (count: number) => skuaFile(count, 420, 0, 5, 3, 1)
 
-/** Five skuas up the valley as the helix swings the rider out into it (#2564), before the Yeti arrives. */
-const VALLEY_SKUAS: PacedWave = skuas({ count: 5, ...over(700, 0, 90, 2) })
+/** Four skuas up the valley as the helix swings the rider out into it (#2564), before the Yeti arrives. */
+const VALLEY_SKUAS: PacedWave = skuas({ count: 4, ...over(700, 0, 90, 2) })
 
 /** Snowmen down off the last ice cliffs the Yeti brings down (#2512, `biomes/arctic/shelfBreak.ts` `CLINGERS`), while it is aboard. */
 const YETI_CLINGERS: PacedWave = { type: 'snowman', count: 4, breakOut: true }
@@ -80,25 +80,25 @@ export const level4: LevelConfig = {
       skuaFile(5, 330, 0, 20, 2.5, 1),
       // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
       { type: 'snowman', count: 9, breakOut: true, weight: 2.6 },
-      skuas({ count: 3 }),
+      skuas({ count: 4 }),
       // The blizzard builds from its wave up the ridge for 7 s to its height over the top, holds through the airtime
       // crest and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
       snowmen({ waveLabel: 'Snowmen Incoming!', weather: 'blizzard', weatherPulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, weight: 0.5 }),
       // A ring up on the ridge ahead of the blizzard's snowmen, for the stretches up it that had nothing to shoot (#1145).
       skuas({ count: 6, ...over(300, 100, 120, 1) }),
-      skuas({ weight: 1.5 }),
+      skuas({ count: 7, weight: 1.5 }),
       skuas({ count: 5 }),
       // Five each: eight of the snowmen come with the brutes instead, for them to throw (#1609).
       snowmen({ count: 5, weight: 0.2 }),
       // Straight ahead off the ridge's dip (25-26 s, #2564): it hid everything for over a second, a hair short of a lost chain.
-      skuas({ count: 3, formationOrigin: { ahead: 350, side: 0, up: 40, onLook: true }, weight: 0.8 }),
+      skuas({ count: 4, formationOrigin: { ahead: 300, side: 0, up: 40, onLook: true }, weight: 0.8 }),
       // The skuas after them come two seconds sooner: the snowmen sank before they flew in, 1.4 s with nothing to shoot (#2122, #2564).
       snowmen({ count: 5, weight: 1.2 }),
       // Straight ahead as they fly in, or an upright phone has nothing until the helix turns to them (#2564).
       skuas({ formationOrigin: { ahead: 500, side: 0, up: 100, onLook: true }, weight: 2.4 }),
       // Two fewer in each of these for the four up the valley at 36 s (`VALLEY_SKUAS`).
-      skuas({ count: 6, weight: 1.8 }),
-      skuas({ count: 10, formationSpread: 2, weight: 2.1 }),
+      skuas({ count: 5, weight: 1.8 }),
+      skuas({ count: 11, formationSpread: 2, weight: 2.1 }),
       // The brutes rise ahead of the car round the helix's outer floor, where the Mammoth in the Glacier
       // (#1383), once shot free, leads the car through them (`biomes/arctic/mammoth.ts`).
       snowmen({ type: 'snowmanBrute', count: 12, waveLabel: 'Brutes!', ...over(220, 125, 0, 0.7), weight: 10.5 }),
@@ -106,7 +106,7 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[13], caveSkuas(3)], [[14.5], caveSkuas(2)], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
+  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[13], caveSkuas(3)], [[15], caveSkuas(2)], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
   combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
