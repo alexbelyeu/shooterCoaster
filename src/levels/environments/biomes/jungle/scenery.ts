@@ -11,9 +11,9 @@ const WOOD = '#6a3c20'
 const head = (y: number, color: string, brow: string): Block[] => [
   [16, 13, 12, color, 0, y, 0, 1], [19, 3, 14, brow, 0, y + 5, 0, 1], [4, 4, 13, CREAM, -4, y + 1, 0, 1], [4, 4, 13, CREAM, 4, y + 1, 0, 1], [9, 2, 13, WOOD, 0, y - 4, 0, 1],
 ]
-const banana = (x: number, y: number): Block => [1, 15, 1, GOLD, x, y, 0, 1, 5, 3]
+const banana = (x: number, y: number): Block => [1.4, 19, 1.4, GOLD, x, y, 0, 1, 5, 3]
 
-/** The jungle's: a totem by the station, bananas on a vine, a hammock and the temple's drum. */
+/** The jungle's: a totem by the station, bananas on a vine, a snake in a temple basket and the temple's drum. */
 export const scenery: WorldScenery = {
   glow: true,
   pieces: [
@@ -22,15 +22,15 @@ export const scenery: WorldScenery = {
       blocks: [[7, 40, 7, WOOD, 0, -20, 0], ...head(-10, BLUE, GOLD), ...head(4, RED, BLUE), ...head(18, GOLD, RED)],
     },
     {
-      at: [-398, 126, 225], yaw: -0.47, r: 15, move: 'burst', sound: 'splash',
+      at: [-264, 276, -37], yaw: -0.47, r: 17, move: 'burst', sound: 'splash',
       puff: missPuff([GOLD], 'chunk', [CREAM], { size: 5 }),
-      blocks: [[2, 90, 2, WOOD, 0, 55, 0], [4, 24, 4, WOOD, 0, 3, 0, 1], ...[-8, 0, 8].flatMap((x) => [banana(x, 6), banana(x * 0.8, -4)]), banana(0, -13)],
+      blocks: [[2, 90, 2, WOOD, 0, 58, 0], [4, 30, 4, WOOD, 0, 3, 0, 1], ...[-10, 0, 10].flatMap((x) => [banana(x, 7), banana(x * 0.8, -5)]), banana(0, -16)],
     },
     {
-      at: [-279, 190, 117], yaw: -0.47, r: 17, move: 'drop', pivot: [20, 8], sound: 'snap',
+      at: [1020, 93, -1814], yaw: -1.92, r: 17, move: 'swap', sound: 'squeak',
       blocks: [
-        [4, 200, 4, WOOD, 22, -85, 0], [4, 200, 4, WOOD, -22, -85, 0],
-        ...[RED, CREAM, BLUE, GOLD, BLUE, CREAM, RED].map((color, i): Block => [6, 5, 12, color, i * 6 - 18, (i - 3) ** 2 * 1.2 - 6, 0, 1]),
+        [30, 80, 30, WOOD, 0, -61, 0], [11, 20, 11, CREAM, 0, -11, 0, 0, 8, 1.3], [13.5, 5, 13.5, BLUE, 0, -11, 0, 0, 8, 1.1], [16, 7, 16, RED, 0, 2, 0, 1, 8, 0.3],
+        [6, 18, 6, RED, 0, 5, 0, 2], [13, 9, 16, RED, 0, 18, 4, 2], [3, 3, 17, CREAM, -4, 20, 4, 2], [3, 3, 17, CREAM, 4, 20, 4, 2], [2, 2, 12, BLUE, 0, 15, 14, 2],
       ],
     },
     {
