@@ -17,11 +17,12 @@ export const level9: LevelConfig = {
   nightDescription: 'A ghost ship is out on the clouds',
   order: 9,
   biome: 'sky',
-  // 148 kites and puffs paced and 8 in the fight (2340) + 10 sky mantas (#1344, 200) + Slip the Moorings' 8 crates and 4
-  // raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward (bossSpecs.ts) = 3280, + the crosswind's
-  // 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3520, + six thunderheads (#1401, two in each
-  // `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3670, + tricks = 4230
-  maxScore: 156 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 16 * 35 + 40 * SKY_MANTAS.count,
+  // 142 kites and puffs up to 33 s, 8 as the boss arrives (#2694) and 8 in the fight (2370) + 10 sky mantas (#1344, 200) +
+  // Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward
+  // (bossSpecs.ts) = 3310, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3550,
+  // + six thunderheads (#1401, two in each `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3700,
+  // + tricks = 4260
+  maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 16 * 35 + 40 * SKY_MANTAS.count,
   message: 'You cleared Sky Harbour!',
   nextLevel: 'level10',
   // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -29,9 +30,10 @@ export const level9: LevelConfig = {
   // ahead of the rider, then the Kite Fortress (#1755) rising out of the cloud sea ahead of the finale's run home. Both
   // enemies get away unscored soon after the rider sees them (`KITE_FLEE`, `PUFF_FLEE`), so a wave holds the view
   // ~4 s: one comes every 3 s (#1176; the weights sum to the 45 s span, so each is the seconds to the next), the last
-  // at 33 s for the helix down, and 158 are more than a player clears as they come (`challenge`'s base score share).
+  // at 33 s for the helix down, and 160 are more than a player clears as they come (`challenge`'s base score share).
   // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
-  // (the first puff wave introduces the puff alone, before its gust).
+  // (the first puff wave introduces the puff alone, before its gust). The last one is just two thunderheads' six: with the
+  // eight more from 35 s the ride is at the pacing test's four enemies a second (#2694).
   // Kite raiders in the Fortress's fight, a pair at a time: off each wing sail as its lantern breaks (#2460) and out of its
   // central cell (#1796), all `ROC_LAUNCH`. They fly in its slipstream further off than it is, so a 2 hits/s player's shots still go to its
   // lanterns and core, and it falls before the run ends (#2105).
@@ -50,7 +52,7 @@ export const level9: LevelConfig = {
       { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
       { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 2 },
       { ...SKY_MANTAS, waveLabel: 'Sky Mantas!' },
-      { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, merge: true },
+      { type: 'stormPuff', count: 6, formation: 'ring', formationSpread: 3, merge: true },
       { ...SKY_MANTAS, weight: 12 },
     ],
     boss: 'stormRoc',
@@ -58,6 +60,11 @@ export const level9: LevelConfig = {
     // Straight ahead of the rider, for the seconds between waves that ran dry (#2618).
     [[3, 4], { type: 'stormPuff', count: 3, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
     [[10, 18, 20, 22], { type: 'kiteRaider', count: 3, formation: 'v', formationSpread: 2, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
+    // Down the helix and into the Fortress's arrival, where an upright phone saw one thing to shoot or none (#2694). The far
+    // pair stays under the fight's own, clear of their aim-assist circle and further off than the sail lantern to shoot first.
+    [[35, 36], { type: 'stormPuff', count: 2, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
+    [[37], { type: 'kiteRaider', count: 2, formation: 'v', formationSpread: 2, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
+    [[39], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -450, onLook: true } }],
     [[44, 48], { ...FORTRESS_PAIR, formationSpread: 3, formationOrigin: { ahead: 1250, side: 0, up: -340, onLook: true }, releasedBy: 'fortress:launch' }],
     [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: 360, onLook: true }, releasedBy: 'fortress:wing-gem-r' }],
     [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -220, onLook: true }, releasedBy: 'fortress:wing-gem-l' }]),
