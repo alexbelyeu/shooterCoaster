@@ -1,0 +1,1 @@
+- `src/levels/environments/`: levels 8 and 10 have scenery that answers a shot too (#2730), so every level does: `biomes/jungle/scenery.ts` (one piece at the temple passage's far end), `biomes/mine/scenery.ts` (white, red and blue, clear of the bats' orange and the lanterns' green), both unlit and held to their range by `scenery.test.ts` like the others.
