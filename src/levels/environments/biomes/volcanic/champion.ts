@@ -12,8 +12,8 @@ const EYE = '#ffe25a'
 const box = (color: string, at: [number, number, number], size: [number, number, number], turn = 0) =>
   painted(new THREE.BoxGeometry(...size), color, at, [0, 0, turn])
 
-/** The bearers across the litter's pole. Two hits each: the golems that wade past in front of him take their share of the shots. */
-const BEARERS: readonly ChampionTarget[] = [0, 1, 2, 3].map((i) => ({ x: 60 * i - 90, y: -72, radius: 31, hits: 2 }))
+/** The bearers across the litter's pole. Seven hits in all: the golems that wade past in front of him take their share of the shots. */
+const BEARERS: readonly ChampionTarget[] = [2, 1, 2, 2].map((hits, i) => ({ x: 60 * i - 90, y: -72, radius: 31, hits }))
 
 /** A king of the golems too grand to walk (#2648): four imps carry his throne. Each one shot tips it his way, and the last drops him. */
 export const champion: Champion = {
