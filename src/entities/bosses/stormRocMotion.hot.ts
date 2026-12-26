@@ -52,14 +52,15 @@ export const SWOOP: readonly CourseKey[] = [
   [3.2, -0.4, 0.05, 760, 0.1, -0.2, -0.1],
 ]
 /**
- * A carry (`ROC_CARRY`): the climb with a rock torn off the islands, the stall, the hang belly-on, then up again to let it go.
+ * A carry (`ROC_CARRY`): the climb with a rock torn off the islands, the stall, the hang belly-on with
+ * its flank turned to the rider (#2735), then up again to let it go.
  * Its height is held past the drop, as the course lags its keys (`courseTau`) and the rock needs ~0.9 s to be shot in.
  */
 export const CARRY: readonly CourseKey[] = [
   [0, 0, 0.3, 1600, 0.1, 0, -0.5],
   [1, 0, 0.45, 1300, -0.1, 0, -0.9],
-  [2.4, 0.12, 0.12, 760, 0.3, 0.1, -0.9],
-  [3.2, -0.12, 0.15, 740, -0.3, -0.1, -0.7],
+  [2.4, 0.12, 0.12, 760, 0.3, 0.75, -0.65],
+  [3.2, -0.12, 0.15, 740, -0.3, 0.6, -0.65],
   [4, 0, 0.58, 920, 0, 0, -0.65],
   [4.6, 0, 0.58, 920, 0, 0, -0.6],
   [6, 0, 0.1, 1000, 0, 0, 0],

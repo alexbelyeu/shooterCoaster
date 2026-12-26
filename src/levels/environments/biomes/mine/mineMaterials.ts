@@ -17,7 +17,7 @@ import { patchShader } from '../../shared/patchShader'
 /** A slab of the floor's rock, world units across. */
 const SLAB = '30.0'
 
-/** A long chain turns the cave to crystal: a slab of the floor in four with each milestone, the seams in the rock and the crystals brighter. */
+/** A long chain turns the cave to crystal: a slab of the floor and a seam in the rock in four with each milestone, the crystals brighter. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 /** The floor's own glow (linear), so the rock keeps its form in the drift and the cavern, which ride dark (`darkSections`, #2030). */
 const FLOOR_GLOW = '0.1, 0.065, 0.09'
@@ -54,7 +54,6 @@ float surfaceDepth(vec3 surface) {
 }
 `
 
-
 // `shiftGlow(aCatch)`: how lit a lantern is by the Ghost Shift (#1411) with the rider `uShift` along the track: -1 a lantern
 // that was never out (`aCatch` < 0), 0 still cold, a 2.5x flare as the shift's front reaches it settling over 120 units, then 1.
 const SHIFT_GLSL = /* glsl */ `
@@ -68,8 +67,7 @@ float shiftGlow(float c) {
 
 /**
  * How much of its own colour a timber glows. At half, the drift's posts the car brushes past at the frame's edge read the
- * navy of the cave behind them, so a post every other flicker step lit the band and went (level 10's pacing step, #2195);
- * at this they stand clear of it.
+ * navy of the cave behind them and flickered as they passed (#2195).
  */
 const TIMBER_GLOW = 0.65
 
@@ -107,9 +105,9 @@ varying float vShift;`,
 }
 
 /**
- * The cave shell's rock (#2129; its mesh sits at the origin, so `transformed` is the world position): its baked vertex colours under a grain in two scales (so no face is one flat fill), and
- * veins along one level line of the coarse grain, crystal-blue east of x = 0 and ore-gold west of it, catching what
- * light the rock has. A vein narrower than a pixel fades with its cover rather than shimmering.
+ * The cave shell's rock (its mesh sits at the origin, so `transformed` is the world position): far rock sinks into a cold
+ * haze, paler low down than under the roof, so it never reads as near, and broken crystal seams ~180 units apart (`s`)
+ * glint, gold in the workings and blue past them, until a long chain lights them (#2731).
  */
 export function rockMaterial(): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })
@@ -119,10 +117,18 @@ export function rockMaterial(): THREE.MeshBasicMaterial {
   }, {
     common: `uniform float uGem;\nvarying vec3 vRock;\n${valueNoiseGlsl}`,
     color_fragment: /* glsl */ `vec2 q = vRock.xz + vRock.y * vec2(0.7, -0.6);
-float g = vnoise(q * 0.05);
-float w = 0.01 + fwidth(g);
-diffuseColor.rgb *= 0.75 + 0.3 * (g + 0.6 * vnoise(q.yx * 0.17));
-diffuseColor.rgb += max(0.0, w - abs(g - 0.5)) * 0.01 / (w * w) * (vRock.x > 0.0 ? vec3(0.55, 0.9, 1) : vec3(1, 0.62, 0.25)) * (1.0 + uGem) * (0.08 + 1.8 * diffuseColor.g);`,
+diffuseColor.rgb *= 0.75 + 0.3 * (vnoise(q * 0.05) + 0.6 * vnoise(q.yx * 0.17));
+float away = smoothstep(700.0, 3000.0, distance(vRock, cameraPosition));
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.05, 0.13) * (1.0 - 0.9 * smoothstep(0.0, 650.0, vRock.y)), 0.7 * away);
+float s = dot(q, vec2(0.003, 0.0045)) + 1.2 * vnoise(q * 0.004) + 0.1 * vnoise(q * 0.02);
+float seam = floor(s);
+float off = abs(s - seam - 0.5);
+float run = smoothstep(0.45, 0.7, vnoise(q.yx * 0.005 + seam * 7.0));
+float px = fwidth(s);
+float core = clamp((0.05 * run - off) / px + 0.5, 0.0, 1.0) * min(1.0, 0.1 * run / px);
+float lit = clamp(uGem - 4.0 * hash(vec2(seam, 3.0)), 0.0, 1.0);
+diffuseColor.rgb += mix(vec3(1, 0.5, 0.12), vec3(0.12, 0.6, 0.8), smoothstep(-900.0, -300.0, vRock.x)) * (1.0 - 0.5 * away)
+  * (core * (0.5 + hash(floor(q * 0.04))) * (0.06 + 0.5 * lit) + 0.12 * lit * run * exp(-12.0 * off));`,
   })
   return material
 }
@@ -176,10 +182,6 @@ totalEmissiveRadiance += gem * (1.0 - crack) * mix(vec3(0.35, 0.05, 0.9), vec3(0
 }
 
 /**
- * The crystals' material, drawing the real crystals and (instance attribute `aMirror` = 1) their mirrored copies: over
- * white, so they burn a little past their colour for the bloom to take.
- */
-/**
  * The Singing Geode's light on the crystals (#1413, `SingingGeode.tsx` writes it): `uSing` its centre and the wave's
  * front radius (w, -1 unsung), `uSingGlow` the cavern's glow behind the front, `uHum` the singing crystal's pulse (its
  * instances' `aSing`).
@@ -202,6 +204,7 @@ if (uSing.w >= 0.0) {
 }
 diffuseColor.rgb *= 1.0 + vSing * (1.8 * uHum + 2.5 * uSingGlow);`
 
+/** The real crystals and (`aMirror` = 1) their mirrored copies: over white, so the bloom takes them. */
 export function crystalMaterial(glow: GeodeGlow): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5) })
   patchShader(material, 'mine-crystal', { ...lakeUniforms(), ...glow, uGem: chainLight.lit }, {
@@ -326,7 +329,6 @@ export function machinesMaterial(uniforms: MachineUniforms) {
  */
 const LAKE_LOOK = { water: 0x03060a, mist: 0x5a6478, sheen: 0x3a3266, opacity: 0.5, mistOpacity: 0.32 } as const
 
-/** The lake's surface material, its mist drifting on `uTime`'s clock. */
 export function lakeSurfaceMaterial(uTime: { value: number }): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ color: LAKE_LOOK.water, transparent: true, depthWrite: false })
   patchShader(material, 'mine-lake', { uTime, uMist: { value: new THREE.Color(LAKE_LOOK.mist) }, uSheen: { value: new THREE.Color(LAKE_LOOK.sheen) } }, {
