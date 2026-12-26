@@ -210,7 +210,7 @@ function bunching(targets: readonly SightTarget[], shootable: readonly string[],
 }
 
 /**
- * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks, level 9's cargo crates level 1's prize balloons and the encore's prizes (bonus
+ * A set piece's own target the sight counts as shootable: a prop, or level 8's sluice glyph and shrine masks, level 9's cargo crates, level 1's prize balloons and the encore's prizes (bonus
  * targets, #1527, #2256, #2686). Not every bonus: level 1's High Striker pad and shells drew the model player's hits off the enemies
  * (the pacing step killed 96 of 163, not 105, and read bunching p90 3), nor the hidden golden target.
  */

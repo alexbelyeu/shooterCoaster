@@ -6,7 +6,11 @@ import { ENCORE_POINTS, ENCORE_PRIZE, computeStars } from '@/levels/scoring'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { MAX_VERTICAL_FOV } from '@/track/cameraFov.hot'
-import { DROPS, FLIGHT, FLOURISH, HANGS, encorePrizeAt, prizeDue, prizeGone } from './encore.hot'
+import { encore as desert } from '../biomes/desert/encore'
+import { encore as mine } from '../biomes/mine/encore'
+import { encore as ocean } from '../biomes/ocean/encore'
+import { DROPS, FLIGHT, FLOURISH, HANGS, encorePrizeAt, prizeDue, prizeGone, yawToRider } from './encore.hot'
+import { frontFacingShare } from '@/testing/frontFacingShare'
 
 const TOP_MULTIPLIER = COMBO_TIERS[COMBO_TIERS.length - 1].multiplier
 const last = ENCORE_PRIZE.count - 1
@@ -81,8 +85,24 @@ describe('the encore (#2686)', () => {
     }
   })
 
+  it('winds every prize to face out, the scarab\'s mirrored wing included (#2704)', () => {
+    for (const [world, prizes] of Object.entries({ desert, ocean, mine })) {
+      expect(frontFacingShare(prizes.prize()), `${world} prize`).toBe(1)
+      expect(frontFacingShare(prizes.last()), `${world} last`).toBe(1)
+    }
+  })
+
+  it('turns a still prize\'s front to the rider whichever way he looks (#2704)', () => {
+    for (const [x, y, z] of [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-3, 1, 2], [2, -1, -5]]) {
+      const look = new Vector3(x, y, z).normalize()
+      const front = new Vector3(0, 0, 1).applyAxisAngle(new Vector3(0, 1, 0), yawToRider(look))
+      const back = look.clone().setY(0).normalize().negate()
+      expect(front.distanceTo(back)).toBeCloseTo(0)
+    }
+  })
+
   it('is no star a run needs: a perfect run without it still earns three', () => {
-    const levels = shippedLevels().filter((l) => l.encore)
+    const levels = shippedLevels().filter((l) => l.mechanics?.encore)
     expect(levels.map((l) => l.id)).toEqual(['level2', 'level3', 'level10'])
     for (const l of levels) expect(computeStars((l.maxScore - ENCORE_POINTS) * TOP_MULTIPLIER, l.maxScore, l.starThresholds), l.id).toBe(3)
   })

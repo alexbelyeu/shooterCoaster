@@ -27,7 +27,8 @@ export default function PrizeBalloons({ track, speeds, trackParams, groundFn }: 
   const runId = useGameStore((s) => s.runId)
   // A fresh set each run (`runId`), not once `prizeHold` is empty again: the wreck unmounts before the run ends (#2275).
   const run = useMemo(() => {
-    const balloons = Array.from({ length: BLIMP_PRIZE.count }, (_, i) => prizeTarget(BLIMP_PRIZE.idPrefix + i, PRIZE_HIT_RADIUS, BLIMP_PRIZE.score, GOLDEN_BALLOON_DEATH_STYLE))
+    const balloons = Array.from({ length: BLIMP_PRIZE.count }, (_, i) =>
+      Object.assign(prizeTarget(BLIMP_PRIZE.idPrefix + i, PRIZE_HIT_RADIUS, BLIMP_PRIZE.score, GOLDEN_BALLOON_DEATH_STYLE), { place: new THREE.Vector3() }))
     return { balloons, setDownAt: towSetDownAt(track, speeds, trackParams.mechanics), beatenAt: 0, lobbed: 0, left: 0 }
   }, [track, speeds, trackParams, runId])
 

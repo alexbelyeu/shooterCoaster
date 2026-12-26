@@ -31,7 +31,6 @@ import BulletPool from '@/combat/projectiles/BulletPool'
 import Pickups from '@/combat/pickups/Pickups'
 import ShotLinks from '@/combat/projectiles/ShotLinks'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
-import Encore from '@/levels/environments/shared/Encore'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
 import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { projectedPx } from '@/entities/enemies/enemyReadability'
@@ -300,7 +299,6 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         <ParticleExplosionPool />
         <ShotLinks />
         <Pickups levelId={levelId} ids={pickups} gun={world.gun?.id} pointAt={pointAt} trackScale={trackDims.trackScale} />
-        {config.encore && world.encore && !bossOnly && <Encore prizes={world.encore} />}
         {/* Before EnemySpawner: its mount effect announces the first wave, and the
             stinger listener must already be subscribed. */}
         <LevelAudio />
