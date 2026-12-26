@@ -4,7 +4,7 @@
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 303,
   "worldChunkGzipKB": {
-    "_comment": "Each world's own chunk (world-<biome>-*.js): a world pays for its own set pieces. jsTotalGzipKB is their sum plus sharedJsGzipKB (bundleBudgets.test.ts). Only the Director raises them; why: DECISIONS.md #1509 and `world-<biome>`.",
+    "_comment": "Each world's own chunk (world-<biome>-*.js): a world pays for its own set pieces. jsTotalGzipKB is their sum plus sharedJsGzipKB. Only the Director raises them; why: DECISIONS.md #1509 and `world-<biome>`.",
     "themePark": 29.5,
     "desert": 30,
     "ocean": 31,
@@ -18,11 +18,11 @@
   },
   "sharedJsGzipKB": 500,
   "playerFrameMs": {
-    "_comment": "Real players' frame times: the studio-health watchdog (scripts/playerTelemetry.cjs) files a level whose median phone-session p95 over 24 h (3+ sessions) is above touchP95 ms (two vsyncs at 60 fps). Only the Director raises it; why: DECISIONS.md #373.",
+    "_comment": "Real players' frame times: the studio-health watchdog files a level whose median phone-session p95 over 24 h (3+ sessions) is above touchP95 ms (two vsyncs at 60 fps). Only the Director raises it; why: DECISIONS.md #373.",
     "touchP95": 33.4
   },
   "smokeSeconds": {
-    "_comment": "Wall seconds of each CI smoke shard (e2e/shards.mjs): over it warns, past 1.5x it fails, scaled up on a slow runner (e2e/shardTime.mjs). A ride shard is the median of its last ten CI runs on main, rounded up to 30 s. Only the Director raises them; why: DECISIONS.md #353, #1148, #2198.",
+    "_comment": "Wall seconds of each CI smoke shard: over it warns, past 1.5x it fails, scaled up on a slow runner (e2e/shardTime.mjs). A ride shard is the median of its last ten CI runs on main, rounded up to 30 s. Only the Director raises them; why: DECISIONS.md #353, #1148, #2198.",
     "ui": 120,
     "menus": 120,
     "level1": 300,
@@ -39,7 +39,7 @@
     "mobile": 240
   },
   "smokeRideMsPerFrame": {
-    "_comment": "A normal CI runner's ride per level shard, wall ms a rendered frame: the lower quartile of the shard's last 24 CI runs on main, rounded to 50. A slower ride scales that shard's smokeSeconds up, at most 2x: raising a number tightens the shard's budget. Only the Director changes them; why: DECISIONS.md #394 and #1148.",
+    "_comment": "A normal CI runner's ride per level shard, wall ms a rendered frame: the lower quartile of its last 24 CI runs on main. A slower ride scales that shard's smokeSeconds up, at most 2x: raising a number tightens the shard's budget. Only the Director changes them; why: DECISIONS.md #394 and #1148.",
     "level1": 450,
     "level2": 550,
     "level3": 650,
@@ -52,7 +52,7 @@
     "level10": 500
   },
   "firstVisit": {
-    "_comment": "A stranger's first visit, ms from navigation to each stage (e2e/firstVisit.mjs): a stage over its ceiling fails the smoke. Set at about 1.5x the slowest CI run, on software GL. Only the Director raises them; why: DECISIONS.md #2295.",
+    "_comment": "A stranger's first visit, ms to each stage (e2e/firstVisit.mjs): a stage over its ceiling fails the smoke. Set at about 1.5x the slowest CI run, on software GL. Only the Director raises them; why: DECISIONS.md #2295.",
     "desktop": { "titleMs": 1000, "rideMs": 52000, "killMs": 60000 },
     "phone": { "titleMs": 1000, "rideMs": 62000, "killMs": 70000 }
   },
