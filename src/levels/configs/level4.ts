@@ -83,7 +83,8 @@ export const level4: LevelConfig = {
       skuaFile(4, 330, 0, 20, 3.5, 1),
       // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
       { type: 'snowman', count: 6, breakOut: true, weight: 2.6 },
-      skuas({ count: 4 }),
+      { ...CAVE_EXIT_SNOWMEN, weight: 0.05 },
+      skuas({ count: 4, weight: 1.95 }),
       // The blizzard builds from its wave up the ridge for 7 s to its height over the top, holds through the airtime
       // crest and blows out as the shelf breaks under it (#1384, `biomes/arctic/shelfBreak.ts`).
       snowmen({ waveLabel: 'Snowmen Incoming!', weather: 'blizzard', weatherPulse: { riseS: 7, holdS: 2, fadeS: 1.5 }, weight: 0.5 }),
@@ -97,8 +98,8 @@ export const level4: LevelConfig = {
       skuas({ count: 4, formationOrigin: { ahead: 300, side: 0, up: 40, onLook: true }, weight: 0.8 }),
       // The skuas after them come two seconds sooner: the snowmen sank before they flew in, 1.4 s with nothing to shoot (#2122, #2564).
       snowmen({ count: 5, weight: 1.2 }),
-      // Straight ahead as they fly in, or an upright phone has nothing until the helix turns to them (#2564).
-      skuas({ formationOrigin: { ahead: 500, side: 0, up: 100, onLook: true }, weight: 2.4 }),
+      // Straight ahead as they fly in, or an upright phone has nothing until the helix turns to them (#2564); wide, or they bunch with the snowmen still up (#2772).
+      skuas({ formationOrigin: { ahead: 500, side: 0, up: 100, onLook: true }, formationSpread: 1.7, weight: 2.4 }),
       // Two fewer in each of these for the four up the valley at 36 s (`VALLEY_SKUAS`).
       skuas({ count: 5, weight: 1.8 }),
       skuas({ count: 11, formationSpread: 2, weight: 2.1 }),
@@ -109,7 +110,7 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[16], caveSkuas(2)], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS], [[15], CAVE_EXIT_SNOWMEN]),
+  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[16], caveSkuas(2)], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
   combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },
