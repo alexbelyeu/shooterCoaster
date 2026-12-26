@@ -4,7 +4,7 @@ import { BASE_VERTICAL_FOV } from '@/track/cameraFov.hot'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { ArcTable } from '@/track/arcLength'
 import {
-  CARRION, CARRION_STAGE, answerKill, busy, carrionPose, createCarrion, postCrow, ringSpacing, slotClear,
+  CARRION, CARRION_STAGE, answerKill, atSupper, busy, carrionPose, createCarrion, postCrow, ringSpacing, slotClear,
   type Carrion, type CarrionGround, type CarrionPose,
 } from './carrion.hot'
 
@@ -34,6 +34,11 @@ describe('carrion: crows answer a scorpion kill (#1366)', () => {
     expect(near.slice(0, CARRION.answer).every((c) => busy(c, 0))).toBe(true)
     expect(busy(near[4], 0)).toBe(false)
     expect(busy(far, 0)).toBe(false)
+  })
+
+  it('is at its supper from the spiral down until it lifts off', () => {
+    const { none, spiral, ground, lift } = CARRION_STAGE
+    expect([none, spiral, ground, lift].map(atSupper)).toEqual([false, true, true, false])
   })
 
   it('a crow already fleeing, one still flying in and one down at another kill do not answer', () => {

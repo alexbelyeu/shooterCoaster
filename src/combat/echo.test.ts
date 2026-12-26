@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ECHO, createEchoMark, createEchoPings, echoBonus, emitPing, flareLevel, resetEchoPings, ringRadius } from './echo'
 import { ECHO_KILL } from '@/levels/scoring'
-import { flinchPhase, revealLevel, sweepEcho } from './echo.hot'
+import { flinchPhase, revealLevel, sweepEcho, unseen } from './echo.hot'
 
 describe('echo ring', () => {
   it('grows from 0, eased out, to maxRadius at ringSeconds and holds there', () => {
@@ -25,6 +25,12 @@ describe('flareLevel', () => {
     for (let t = 0; t < ECHO.flareSeconds + 0.1; t += 1 / 60) {
       expect(Math.abs(flareLevel(t + 1 / 60) - flareLevel(t))).toBeLessThan(0.35)
     }
+  })
+})
+
+describe('unseen', () => {
+  it('is an echo wave\'s bat with nothing left of its outline', () => {
+    expect([unseen(true, 0), unseen(true, 0.1), unseen(false, 0)]).toEqual([true, false, false])
   })
 })
 

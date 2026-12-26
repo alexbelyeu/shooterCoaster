@@ -7,7 +7,8 @@ const BESIDE = 120
 /** One frozen beside a statue still standing. */
 export const trick: WorldTrick = {
   call: 'Ice Twins!',
-  earned: ({ at }) => {
+  earned: ({ at, freezes }) => {
+    if (!freezes) return false
     for (const target of getCollisionTargets()) {
       if (target.kind !== 'statue') continue
       const ice = target.getPosition()

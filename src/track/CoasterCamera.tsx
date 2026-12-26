@@ -3,10 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { TrackCurve } from './curves/TrackCurve'
 import type { ArcTable } from './arcLength'
-import { distanceAtT } from './arcLength.hot'
+import { distanceAtT, facesBackAt } from './arcLength.hot'
 import { TRACK_TUNNEL_EVENT, getTunnelDims } from './setPieces'
 import { tunnelAt, tunnelDepth } from './tunnelRide.hot'
-import { setRideProgress, setRideSeat } from './rideProgress.hot'
+import { setRideBackwards, setRideProgress, setRideSeat } from './rideProgress.hot'
 import { draggedFrames } from './rideDrag.hot'
 import { curveTangentY, type RideSpeeds, type RideState } from './ridePhysics'
 import { advanceRide, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideStartingAt, rideStepFrames, rideStopShare, rideTopShare, rideZone } from './ridePhysics.hot'
@@ -319,6 +319,7 @@ export default function CoasterCamera({
     if (jolt !== 0) pose.eye.addScaledVector(pose.up, -jolt * TOW_JOLT.depth * heightOffset)
     cam.position.copy(pose.eye)
     setRideSeat(pose.eye.x, pose.eye.z)
+    setRideBackwards(facesBackAt(table, dist))
     const velocityNorm = rideSpeedNorm(ride.current, speeds)
 
     // Lateral acceleration from the tangents a few units either side of the car, measured along the track.

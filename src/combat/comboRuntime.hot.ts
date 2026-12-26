@@ -11,6 +11,7 @@ import { eventBus } from '@/core/EventBus'
 import { advanceGameTime, comboTime, levelSeconds, resetGameTime } from '@/core/gameClock'
 import { FRENZY, TOP_TIER, comboExpired, comboTierIndex } from './comboTiers'
 import { requestSlowMo } from './slowMo.hot'
+import { resetTricks } from './trickShots'
 
 export interface ComboBrokenEvent {
   count: number
@@ -38,6 +39,7 @@ export function resetComboRuntime(): void {
   sinceFrenzy = Infinity
   COMBO_HOLD.boss = false
   COMBO_HOLD.won = false
+  resetTricks()
 }
 
 export function tickCombo(delta: number): void {

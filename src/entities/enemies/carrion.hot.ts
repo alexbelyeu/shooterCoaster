@@ -48,6 +48,11 @@ const TAU = Math.PI * 2
 export const CARRION_STAGE = { none: 0, spiral: 1, ground: 2, lift: 3 } as const
 export type CarrionStage = (typeof CARRION_STAGE)[keyof typeof CARRION_STAGE]
 
+/** On its way to a meal, or at it: the desert's trick (`biomes/desert/trick.ts`). */
+export function atSupper(stage: CarrionStage): boolean {
+  return stage === CARRION_STAGE.spiral || stage === CARRION_STAGE.ground
+}
+
 export interface Carrion {
   /** Where it is, posted each frame (`postCrow`); `posted` once it has flown in. */
   x: number

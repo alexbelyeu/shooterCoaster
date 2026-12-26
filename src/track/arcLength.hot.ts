@@ -44,6 +44,12 @@ export function indexAtT(table: ArcTable, t: number): number {
   return Math.round((((t % 1) + 1) % 1) * n) % n
 }
 
+/** Whether the seat faces back at arc distance `dist`: between a backwards mechanic's turntables (`ArcTable.backwards`, #716). */
+export function facesBackAt(table: ArcTable, dist: number): boolean {
+  if (table.backwards) for (const span of table.backwards) if (dist > span.from && dist < span.to) return true
+  return false
+}
+
 /** `tAtDistance` on a closed loop: any distance wraps around the seam. */
 export function tAtLoopDistance(table: ArcTable, dist: number): number {
   const len = table.length
