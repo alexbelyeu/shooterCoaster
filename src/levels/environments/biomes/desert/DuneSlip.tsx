@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { shooter, type Player } from '@/combat/hitFeedback'
 import { placeSound, sfx } from '@/audio/sfx'
 import { gameTime } from '@/core/gameClock'
 import { DUNE_SLIDE_DUST_STYLE } from '@/effects/worldDeathStyles/desert'
@@ -131,6 +132,8 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
   const cornice = useRef<THREE.Group>(null)
   /** Game seconds since the hit; -1 until it. */
   const age = useRef(-1)
+  /** Who shot the crack: what the slide buries is theirs. */
+  const by = useRef<Player>(0)
   const state = useRef({ armed: false, registered: false, settled: false, dustIn: 0, dustSide: 0 })
 
   const assets = useMemo(() => {
@@ -164,6 +167,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
         s.armed = false
         s.registered = false
         age.current = 0
+        by.current = shooter.now ?? 0
         unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
         sfx().duneSlip(placeSound(at))
         return true
@@ -245,7 +249,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
       if (!slideBuries(site, front, target.id, p.x, p.y, p.z, groundFn(p.x, p.z))) continue
       SLIP_BURIAL.bonus = BURIED_BONUS
       try {
-        processHit(target, false)
+        processHit(target, false, undefined, false, null, by.current)
       } finally {
         SLIP_BURIAL.bonus = null
       }

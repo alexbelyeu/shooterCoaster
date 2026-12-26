@@ -24,6 +24,7 @@ import type { BridgeSlot } from '@/entities/spawning/bridgeSpec'
 import { DEATH_STYLES, FREEZE_DEATH_LAYERS, STONE_SHATTER_DEATH_STYLE, scaleDeathStyle, type DeathStyle } from '@/effects/deathStyles'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillBonus } from './killPop'
 import { hitBystander } from '@/combat/bystanderHit'
+import { creditTo } from '@/combat/hitFeedback'
 import { createStatue, shatter, standing, statueDrop, type Statue } from '@/combat/flashFreeze'
 import { ENEMY_PLACEMENT } from '@/entities/spawning/enemyPlacement'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
@@ -283,7 +284,7 @@ export default function EnemyBase({
     }
     if (group) {
       finishKillPop(pop, group, group.position.clone(), shotStone.current ? STONE_SHATTER_DEATH_STYLE : deathStyle)
-      if (shotStone.current) scoreShatter(group.position, STONE_GAZE.shatterBonus)
+      if (shotStone.current) creditTo(pop.by, () => scoreShatter(group.position, STONE_GAZE.shatterBonus))
       onKill(id)
     }
     setAlive(false)

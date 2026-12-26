@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { sfx } from '@/audio/sfx'
-import { padConnected, subscribePads } from '@/input/gamepadInput'
+import { padConnected, padCount, subscribePads } from '@/input/gamepadInput'
 import { nameArrow, newRound, PLAYER_COUNTS } from '@/levels/passSetup'
 import { INITIALS_LENGTH } from '@/store/leaderboard'
 import { useGameStore } from '@/store/useGameStore'
@@ -44,7 +44,7 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
     if (started.current) return
     started.current = true
     sfx().ui('launch')
-    useGameStore.getState().startRun(world.id, { mode: together ? { mode: 'together' } : newRound(count, names), variant: world.night ? 'night' : 'day' })
+    useGameStore.getState().startRun(world.id, { mode: together ? { mode: 'together', pads: padCount() } : newRound(count, names), variant: world.night ? 'night' : 'day' })
   }
 
   function back() {
