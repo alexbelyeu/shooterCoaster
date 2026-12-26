@@ -154,7 +154,7 @@ describe.each(GUNS.map((g) => g.id))('a bullet of the %s', (gun) => {
     const line = targets.map((t, i) => ({ ...t, radiusSq: 100, hitThisFrame: false, getPosition: () => ({ x: 0, y: 0, z: -100 * (i + 1) }) }))
     const bullet = {
       prev: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: -1000 }, hitScale: 1, weapon: WEAPONS[gun],
-      pierce: WEAPONS[gun].pierce, hitCount: 0, hitTargets: new Array<SegmentTarget | null>(16).fill(null),
+      pierce: WEAPONS[gun].pierce, hitCount: 0, hitTargets: new Array<SegmentTarget | null>(16).fill(null), answered: false,
     }
     collideSegment(bullet, line, null, (t) => {
       t.hitThisFrame = true

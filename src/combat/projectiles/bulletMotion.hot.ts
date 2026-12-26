@@ -120,6 +120,8 @@ export interface PierceState<T> {
   pierce: number
   hitCount: number
   hitTargets: (T | null)[]
+  /** A piece of scenery answered it (#2688): it has counted as a hit. */
+  answered: boolean
 }
 
 const isWeakPoint = (t: SegmentTarget) => t.weakPoint === true
@@ -135,6 +137,11 @@ export function noCountedHit<T>(p: PierceState<T>, counts: (target: T) => boolea
   return true
 }
 
+/** Whether the bullet's next hit is the one that counts for accuracy: one a shot, on a target or on scenery (#2688). */
+export function countsAsHit<T>(p: PierceState<T>, counts: (target: T) => boolean): boolean {
+  return !p.answered && noCountedHit(p, counts)
+}
+
 /** True when the bullet is spent. */
 export function recordHit<T>(p: PierceState<T>, target: T): boolean {
   p.hitTargets[p.hitCount++] = target
@@ -145,6 +152,7 @@ export function resetPierce<T>(p: PierceState<T>, pierce: number): void {
   p.pierce = Math.min(pierce, p.hitTargets.length)
   for (let i = 0; i < p.hitCount; i++) p.hitTargets[i] = null
   p.hitCount = 0
+  p.answered = false
 }
 
 /** What the collision pass reads of a target (`CollisionTarget` has more). */
@@ -171,6 +179,9 @@ export function hitWidthOn(target: Pick<SegmentTarget, 'kind' | 'weakPoint'>, we
   return target.kind || target.weakPoint ? 1 : (weapon?.hitWidth ?? 1)
 }
 
+/** How far along its segment (0..1) `collideSegment`'s last bullet got: where it was spent, or 1 when it flew on. */
+export const stopped = { at: 1 }
+
 /**
  * One bullet's hits this frame, in two passes: every target but a decoy, then the decoys (#1369). A decoy (a balloon's
  * reflection) only takes a bullet that no real target on the same segment spent, whatever order the targets registered
@@ -181,7 +192,7 @@ export function hitWidthOn(target: Pick<SegmentTarget, 'kind' | 'weakPoint'>, we
  * both. A test's `only` bullet passes through ice, which isn't the target it names. To an `ice` shot (#2425) a statue is a target like any other.
  * A bystander (#1391) or shield (#1889) the segment crosses is hit only if nothing else is: a shot at a pest beside a climber
  * hits the pest, one at the Golden Blimp's gas cell past its shut hatch hits the cell. A world's gun never hits a bystander (#2425).
- * Returns true when the bullet is spent.
+ * Returns true when the bullet is spent; where goes to `stopped.at`.
  */
 export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<T>>(
   bullet: B,
@@ -197,6 +208,8 @@ export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<
   const iceIndex = iceStands && !shot?.ice && only === null ? nearestIceOnSegment(a.x, a.y, a.z, b.x, b.y, b.z, targets, bullet.hitScale, 2) : -1
   const iceAt = iceIndex >= 0 ? iceMet.at : 2
   let spared = -1
+  let sparedAt = 1
+  stopped.at = 1
   for (let pass = 0; pass < 2; pass++) {
     const decoys = pass === 1
     for (let t = 0; t < targets.length; t++) {
@@ -210,19 +223,32 @@ export function collideSegment<T extends SegmentTarget, B extends SegmentBullet<
       const at = segmentHitAt(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, target.radiusSq * scaleSq * width * width)
       if (at < 0 || at > iceAt) continue
       if (target.kind === 'bystander' || target.kind === 'shield') {
-        if (!shot || target.kind === 'shield') spared = t
+        if (!shot || target.kind === 'shield') {
+          spared = t
+          sparedAt = at
+        }
         continue
       }
       onHit(target, bullet)
-      if (recordHit(bullet, target)) return true
+      if (recordHit(bullet, target)) {
+        stopped.at = at
+        return true
+      }
     }
   }
   if (spared >= 0 && !targets[spared].hitThisFrame) {
     onHit(targets[spared], bullet)
-    if (recordHit(bullet, targets[spared])) return true
+    if (recordHit(bullet, targets[spared])) {
+      stopped.at = sparedAt
+      return true
+    }
   }
   if (iceIndex < 0) return false
   const ice = targets[iceIndex]
-  if (!ice.hitThisFrame) onHit(ice, bullet)
+  if (!ice.hitThisFrame) {
+    onHit(ice, bullet)
+    recordHit(bullet, ice)
+  }
+  stopped.at = iceAt
   return true
 }

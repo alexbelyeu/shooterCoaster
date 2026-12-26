@@ -33,8 +33,6 @@ export interface Bullet extends PierceState<CollisionTarget> {
   travelledPrev: number
   /** A miss that has met the ground (#2647): no longer drawn, but it still hits what it would have. */
   landed: boolean
-  /** A piece of scenery answered it (#2688): it has counted as a hit. */
-  answered: boolean
 }
 
 export interface BulletPoolHandle {
