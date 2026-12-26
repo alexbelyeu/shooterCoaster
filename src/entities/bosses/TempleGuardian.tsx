@@ -5,8 +5,10 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_DEATH_STYLE, DEATH_STYLES, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
 import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
+import { TEMPLE_SPIDER_GEO } from '@/entities/enemies/jungleEnemyAssets'
+import { SCORE_VALUES } from '@/levels/scoring'
 import { GUARDIAN_BANKS, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { DUSK } from '@/levels/environments/shared/dusk'
@@ -18,6 +20,7 @@ import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import type { WeakPointSpec } from './bossModel'
 import { GUARDIAN_BODY } from './bossBodies'
 import { approachAngle, clamp01, smooth } from './bossCycle.hot'
+import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
@@ -44,11 +47,16 @@ const GLYPH_SCALE = { chest: 1, eye: 0.62, heart: 0.24 }
 /** Its heart's glyph on its brow once it has reared up (a miss, #1419): the brow glyph's size it had before. */
 const HEART_REARED_SCALE = 0.78 / GLYPH_SCALE.heart
 const HEART = 'heart'
+/** His upper lip, where his spiders drop from: over the line to his heart, still in an upright phone's frame close by. */
+const LIP = [0, 495, 262] as const
 /** How fast the throat's darkness follows its head down and away, s. */
 const THROAT_DARK_TAU = 0.25
 /** The throat shakes round the car riding through it. */
 const THROAT_RUMBLE_EVERY_S = 0.5
 const THROAT_RUMBLE = [0.1, 400] as const
+/** The dusk's amber on his stone (#2728): against its sky he was a black mass. */
+const STONE_DAY = new THREE.Color(1, 1, 1)
+const STONE_DUSK = new THREE.Color(3.4, 2.4, 1.4)
 const TURN_TAU = 0.4
 /** How fast it sinks to its eyes' height once its chest breaks. */
 const SINK_TAU = 0.35
@@ -61,7 +69,12 @@ const TELL_DUST_EVERY_S = 0.3
 const TELL_RUMBLE = [0.12, 500] as const
 /** An upright phone's rubble flies low and close by, inside its narrow frame. */
 const NARROW_RUBBLE = { ...GUARDIAN_RUBBLE_FLIGHT, flightS: 3, arc: 120, side: 70 }
-const SHED_EVERY_S = 0.7
+/** A temple spider off his lip, down past the rider's shoulder, clear of the line to his heart. */
+const SPIDER_FLIGHT = { ...GUARDIAN_RUBBLE_FLIGHT, flightS: 2.4, arc: 0, side: 80, scale: 5 }
+/** One down his throat, small enough for it. */
+const THROAT_SPIDER = { ...SPIDER_FLIGHT, flightS: 1.4, arc: 0, side: 14, drop: -6, scale: 2 }
+/** Seconds between spiders: more on a phone, whose narrow frame holds less else. */
+const SHED_EVERY_S = { narrow: 0.95, wide: 1.2 }
 const EXIT_SECONDS = GUARDIAN_DEFEAT.breakS + GUARDIAN_DEFEAT.sinkS + 0.4
 
 const _cam = new THREE.Vector3()
@@ -84,10 +97,21 @@ const RUBBLE: BossProjectileKind = {
   passTrauma: RUBBLE_TRAUMA,
 }
 
+/** The temple's spiders, shaken off him (#2728). */
+const SPIDERS: BossProjectileKind = {
+  ...RUBBLE,
+  flight: SPIDER_FLIGHT,
+  score: SCORE_VALUES.templeSpider,
+  radius: 8,
+  deathStyle: DEATH_STYLES.templeSpider,
+  spin: { x: 0, xPerSlot: 0, y: 1, yPerSlot: 0.4 },
+}
+
 /**
  * Jungle Ruins finale (#1180): a carved stone colossus tears out of a buried temple beside the end of the finale's straight
  * (`GUARDIAN_BANKS`) and leans over the track. Shoot its gold glyphs, chest then eyes, each open except through its slams; the
  * rubble each slam and stride hurls is a bonus kill. It wades over the rails from bank to bank as its glyphs break (#2507).
+ * From its last bank on the temple's spiders spill off its lip, a kill each (#2728).
  * Swallowed (#1419): with its eyes broken it lunges and drops its head across the rails at the straight's end (`guardianThroat.ts`) and
  * the car rides into its mouth, its heart glowing in the back of its throat. Beaten there, it cracks round the car, wrenches
  * its head back off the rails and topples back into the ground (#2004); missed, it sinks away and rears up at its site, its
@@ -102,7 +126,9 @@ export default function TempleGuardian(props: BossProps) {
   const jawRef = useRef<THREE.Group>(null)
   const mouthRef = useRef<THREE.Mesh>(null)
   const throatRef = useRef<THREE.Mesh>(null)
+  const lipRef = useRef<THREE.Group>(null)
   const rubble = useBossProjectiles(id, RUBBLE)
+  const spiders = useBossProjectiles(`${id}-spider`, SPIDERS)
   // Its throat's dark section stays lit unless it is down across the rails (`DARK_GATE`): lit again when it goes.
   useEffect(() => () => {
     DARK_GATE.value = 0
@@ -143,6 +169,7 @@ export default function TempleGuardian(props: BossProps) {
     let laid = false
     let nextShake = 0
     let hurled = 0
+    let rumbles = 0
     /** A block hurled at the rider, off one arm then the other (or off `off`), dust bursting where it breaks loose. */
     const hurl = (off?: THREE.Object3D | null) => {
       const i = hurled++ % 2
@@ -150,6 +177,10 @@ export default function TempleGuardian(props: BossProps) {
       if (!source) return
       burst(source.getWorldPosition(_p))
       if (throws < GUARDIAN_RUBBLE.max && rubble.launch(source, SIDES[i], isNarrow(camera) ? NARROW_RUBBLE : undefined)) throws++
+    }
+    /** A spider shaken off his lip, or out from behind his heart (`from`), by each side of the rider in turn. */
+    const shed = (from: THREE.Object3D | null | undefined, flight: LobFlight = SPIDER_FLIGHT) => {
+      if (from && throws < GUARDIAN_RUBBLE.max && spiders.launch(from, SIDES[hurled++ % 2], flight)) throws++
     }
     const pound = () => {
       shake(SLAM_TRAUMA)
@@ -174,11 +205,15 @@ export default function TempleGuardian(props: BossProps) {
           // Off the wade's last stride.
           if (next === 'second' || next === 'near') pound()
           else shake(RISE_TRAUMA)
-          if (next === 'dive') hurl(jawRef.current)
+          if (next === 'dive') {
+            hurl(jawRef.current)
+            shed(lipRef.current)
+            shed(lipRef.current)
+          }
           // Its jaw hits the rails: the ground round it bursts.
           if (next === 'lowered') {
-            hurl()
-            hurl()
+            shed(lipRef.current)
+            nextShake = age + SHED_EVERY_S.narrow
           }
         }
       }
@@ -194,6 +229,7 @@ export default function TempleGuardian(props: BossProps) {
       const down = lunge >= 0.5 || (stance === 'rear' && !swapped && laid)
       const bank = place !== 'throat' && place !== 'site' && GUARDIAN_BANKS[place]
       const standing = bank || stance === 'reared'
+      GUARDIAN_STONE_MAT.color.lerpColors(STONE_DAY, STONE_DUSK, DUSK.value)
       GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * DUSK.value
       const slamming = fighting && standing && !wading
 
@@ -280,16 +316,18 @@ export default function TempleGuardian(props: BossProps) {
         }
       }
       if (wading && footfallBetween(since - dt, since)) pound()
-      // Down across the rails, its throat shakes round the car inside. Before that, from its last bank on, its jaw sheds blocks
-      // at a phone's rider, who sees nothing else but an eye or its heart.
+      // From its last bank on, with one eye or its heart left to shoot, it sheds spiders (#2728); its throat shakes round the car inside.
       if (fighting && (stance === 'near' || stance === 'lowered') && age >= nextShake) {
         const inside = rideS >= throat.mouthS
-        nextShake = age + (inside ? THROAT_RUMBLE_EVERY_S : SHED_EVERY_S)
-        if (inside) shake(THROAT_RUMBLE)
-        else if (narrow) hurl(jawRef.current)
+        nextShake = age + (inside ? THROAT_RUMBLE_EVERY_S : SHED_EVERY_S[narrow ? 'narrow' : 'wide'])
+        if (inside) {
+          shake(THROAT_RUMBLE)
+          if (rumbles++ % 2) shed(heart, THROAT_SPIDER)
+        } else shed(lipRef.current)
       }
 
       rubble.step(dt, camera)
+      spiders.step(dt, camera)
 
       // Defeat: it cracks into blocks and moss, then the dust of its fall rolls out.
       if (!broke && sinceDefeat >= (down ? GUARDIAN_THROAT_DEFEAT.recoilS : GUARDIAN_DEFEAT.breakS)) {
@@ -305,7 +343,7 @@ export default function TempleGuardian(props: BossProps) {
         for (const f of down ? GUARDIAN_THROAT_DUST_ALONG : GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
     }
-  }, [camera, groundFn, id, rubble, track])
+  }, [camera, groundFn, id, rubble, spiders, track])
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
     const s = GLYPH_SCALE[w.id.split('-')[0] as keyof typeof GLYPH_SCALE]
@@ -317,6 +355,7 @@ export default function TempleGuardian(props: BossProps) {
       <mesh geometry={GUARDIAN_BODY_GEO} material={GUARDIAN_STONE_MAT} />
       <mesh ref={mouthRef} geometry={GUARDIAN_MOUTH_GEO} material={GUARDIAN_STONE_MAT} />
       <mesh ref={throatRef} geometry={GUARDIAN_THROAT_GEO} material={GUARDIAN_THROAT_MAT} visible={false} />
+      <group ref={lipRef} position={LIP} />
       <group ref={jawRef} position={GUARDIAN_JAW_AT}>
         <mesh geometry={GUARDIAN_JAW_GEO} material={GUARDIAN_STONE_MAT} />
       </group>
@@ -343,6 +382,7 @@ export default function TempleGuardian(props: BossProps) {
       deathStyle={GUARDIAN_PART_DEATH_STYLE}
     >
       <instancedMesh ref={rubble.ref} args={[GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_RUBBLE_FLIGHT.pool]} visible={active} frustumCulled={false} count={0} />
+      <instancedMesh ref={spiders.ref} args={[TEMPLE_SPIDER_GEO, GUARDIAN_STONE_MAT, GUARDIAN_RUBBLE_FLIGHT.pool]} visible={active} frustumCulled={false} count={0} />
     </BossBase>
   )
 }
