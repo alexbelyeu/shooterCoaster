@@ -48,7 +48,7 @@ export const gymFloor: HeightFunction = (x, z) => {
  */
 export const WALL_PAINT: Record<string, readonly string[]> = {
   'w-starr': ['#e8eae5', '#1d2320', '#f2c230'],
-  'w-shield': ['#dfe3dc', '#f2c230', '#1d2320', '#3f8f4e'],
+  'w-shield': ['#dfe3dc', '#f2c230', '#46525c', '#3f8f4e'],
   'w-lagoon-n': ['#dfe2e4', '#6b4fb0', '#dfe2e4'],
   'w-lagoon-s': ['#5468c4', '#dfe2e4', '#a9adb3'],
   'w-south-ab': ['#5b55b0', '#4057b5', '#f4f4f6'],
@@ -58,12 +58,16 @@ export const WALL_PAINT: Record<string, readonly string[]> = {
   'b-training': ['#e3e6ee', '#3d6fd0', '#e3e6ee'],
 }
 
+/** Chalked panel edges on the walls the car skims (#2732): over 1, since the strip lights only graze those faces. */
+export const EDGE_CHALK = new THREE.Color(1.8, 1.7, 1.4)
+
 /**
  * Per-wall panel shapes and paint patterns from Alex's notes (#519): the Shield's big shield-shaped bulge
  * in yellow and black triangles; the Lagoon's blue / purple waves. Other walls get a seeded small bulge or none.
  */
 export const WALL_STYLE: Record<string, WallStyle> = {
-  'w-shield': { bulge: { along: 0, y: 6.5, halfW: 6.5, halfH: 5.5, amp: 1.4, shield: true }, pattern: 'triangles', triangles: 0.85 },
+  'w-shield': { bulge: { along: 0, y: 6.5, halfW: 6.5, halfH: 5.5, amp: 1.4, shield: true }, pattern: 'triangles', triangles: 0.85, seam: EDGE_CHALK },
+  'w-alaska-n': { seam: EDGE_CHALK },
   'w-lagoon-s': { pattern: 'wave' },
   'w-south-ab': { pattern: 'wave' },
   'b-south': { pattern: 'wave' },
