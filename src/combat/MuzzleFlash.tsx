@@ -6,7 +6,7 @@ import { CAMERA_LAYER_ORDER } from '@/core/cameraLayers'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { feedbackSeconds } from '@/testing/e2eState'
-import { MUZZLE_FLASH_MS, isFeedbackHeld, lastShot } from './hitFeedback'
+import { MUZZLE_FLASH_MS, isFeedbackHeld, lastShot, type Player } from './hitFeedback'
 import { WEAPONS } from './weapons/weaponTypes'
 
 /** Barrel tip (camera space) and flash size, written by WeaponViewModel each frame before this renders. */
@@ -16,7 +16,7 @@ export interface MuzzleAnchor {
 }
 
 /** Additive muzzle flash at the gun's barrel tip; one reused mesh, hidden (0 draw calls) when idle. */
-export default function MuzzleFlash({ anchor }: { anchor: MuzzleAnchor }) {
+export default function MuzzleFlash({ anchor, player }: { anchor: MuzzleAnchor; player: Player }) {
   const meshRef = useRef<THREE.Mesh>(null)
   const remainingMs = useRef(0)
 
@@ -34,7 +34,7 @@ export default function MuzzleFlash({ anchor }: { anchor: MuzzleAnchor }) {
   useEffect(() => {
     const onFire = () => {
       const mesh = meshRef.current
-      if (!mesh) return
+      if (!mesh || lastShot.player !== player) return
       remainingMs.current = MUZZLE_FLASH_MS
       // Random roll + scale so consecutive flashes don't look stamped.
       mesh.rotation.z = Math.random() * Math.PI * 2
@@ -45,7 +45,7 @@ export default function MuzzleFlash({ anchor }: { anchor: MuzzleAnchor }) {
     }
     eventBus.on('weapon:fire', onFire)
     return () => eventBus.off('weapon:fire', onFire)
-  }, [material])
+  }, [material, player])
 
   useFrame((_, delta) => {
     const mesh = meshRef.current

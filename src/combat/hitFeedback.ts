@@ -53,19 +53,29 @@ export const KILL_POP_SCALE = 1.2
  * NDC aim point, weapon and wind of the last shot; set by `fireAtNDC` just before 'weapon:fire'. `serial` counts the run's
  * shots, so a per-frame reader (a storm puff shying from a near miss) can tell a new one.
  */
-export const lastShot: { x: number; y: number; weapon: WeaponId; serial: number; wind: number } = { x: 0, y: 0, weapon: 'blaster', serial: 0, wind: 0 }
+export const lastShot: { x: number; y: number; weapon: WeaponId; serial: number; wind: number; player: Player } = { x: 0, y: 0, weapon: 'blaster', serial: 0, wind: 0, player: 0 }
+
+/** Who pulled a trigger: 1 is the second player's gamepad, in two guns at once (#2693). */
+export type Player = 0 | 1
+
+/**
+ * Whose hit or kill is being answered right now, null for one nobody made: set round a hit (`processHit`) and a kill's end (`finishKillPop`),
+ * so what listens to their events can read it. `kills`: each player's this run.
+ */
+export const shooter: { now: Player | null; kills: [number, number] } = { now: null, kills: [0, 0] }
 
 /** `wind`: the gust's signed strength at the shot (#1398, `crosswind.ts`), which bends its tracer. */
-export function recordShot(ndcX: number, ndcY: number, weapon: WeaponId = 'blaster', wind = 0): void {
+export function recordShot(ndcX: number, ndcY: number, weapon: WeaponId = 'blaster', wind = 0, player: Player = 0): void {
   lastShot.x = ndcX
   lastShot.y = ndcY
   lastShot.weapon = weapon
   lastShot.wind = wind
+  lastShot.player = player
   lastShot.serial++
 }
 
-/** Camera-space muzzle tip, set every frame by `WeaponViewModel`; BulletPool draws fresh bullets from it. */
-export const muzzleTip = { x: 0, y: 0, z: 0, ready: false }
+/** Each player's camera-space muzzle tip, set every frame by their `WeaponViewModel`; BulletPool draws fresh bullets from it. */
+export const muzzleTips = [{ x: 0, y: 0, z: 0, ready: false }, { x: 0, y: 0, z: 0, ready: false }]
 
 /** Test-only (e2e `holdFeedback`): freeze transient feedback at its peak for slow headless screenshots. */
 export function isFeedbackHeld(): boolean {

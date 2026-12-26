@@ -4,7 +4,7 @@ import Animated from '@/ui/Animated'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT } from '@/combat/bystanders'
-import { isFeedbackHeld } from '@/combat/hitFeedback'
+import { isFeedbackHeld, shooter } from '@/combat/hitFeedback'
 import { TRICK_POPUP, boardBox, grown, overlap, popupClimb, trickPopupBox, trickPopupPlace, type Box, type TopBoard } from './hitPopupPlace'
 
 /** What 'score-popup:screen' carries. */
@@ -27,6 +27,8 @@ interface ScorePopupEvent {
 
 interface PendingPopup extends ScorePopupEvent {
   id: number
+  /** The second player's (#2693), in their colour. */
+  second: boolean
   /** Test hold (`holdFeedback`): stays at full opacity until released. */
   held: boolean
 }
@@ -59,7 +61,7 @@ function popupClass(popup: ScorePopup): string {
     : popup.call ? 'shatter'
     : popup.hit ? 'hit'
     : popup.big ? 'big' : ''
-  return `score-popup score-popup--${kind}`
+  return `score-popup score-popup--${kind}${popup.second && kind !== 'penalty' ? ' score-popup--second' : ''}`
 }
 
 /** What a popup keeps clear of: the Barker's and the boss's boards, a wave's card and its line (those two hang in a fixed strip that has their top), the don't-shoot hint. */
@@ -116,7 +118,7 @@ export default function ScorePopups() {
       timeouts.push(setTimeout(remove, popup.trick ? TRICK_POPUP_MS : popup.label ? LABELLED_POPUP_MS : POPUP_MS))
 
       // Batch: the first popup pending flushes them all in one microtask
-      if (pending.push({ ...popup, id, held: isFeedbackHeld() }) === 1) {
+      if (pending.push({ ...popup, id, second: shooter.now === 1, held: isFeedbackHeld() }) === 1) {
         queueMicrotask(() => {
           const boards = topBoards()
           const batch = pending.map((p) => ({

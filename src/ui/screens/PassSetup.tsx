@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { sfx } from '@/audio/sfx'
+import { padConnected, subscribePads } from '@/input/gamepadInput'
 import { nameArrow, newRound, PLAYER_COUNTS } from '@/levels/passSetup'
 import { INITIALS_LENGTH } from '@/store/leaderboard'
 import { useGameStore } from '@/store/useGameStore'
 import { FairBoard } from '@/ui/Fair'
 import { isHeldActivation, menuFocus } from '@/ui/menuFocus'
+
+const PAD_NEEDED = 'The second gun is a controller. Plug one in and press any button on it.'
+const PADS_READY = 'Player 1 has the mouse, or the first of two controllers. Player 2 has the other.'
 
 interface Props {
   /** The open worlds; `night`: the wall's switch has this one on its Night Ride. */
@@ -14,11 +18,13 @@ interface Props {
   onBack: () => void
 }
 
-/** Pass the gun's board (#2623), in the level wall's place: the world, how many play, and a name for each who wants one. */
+/** Pass the gun's board (#2623), in the level wall's place: the world, how many play, and a name for each who wants one; or two guns at once (#2693), once a gamepad is there for the second. */
 export default function PassSetup({ worlds, first, onBack }: Props) {
   const [at, setAt] = useState(() => Math.max(0, worlds.findIndex((w) => w.id === first)))
   const [count, setCount] = useState<number>(PLAYER_COUNTS[0])
   const [names, setNames] = useState<readonly string[]>(['', '', '', ''])
+  const [together, setTogether] = useState(false)
+  const pad = useSyncExternalStore(subscribePads, padConnected)
   const startRef = useRef<HTMLButtonElement>(null)
   const started = useRef(false)
   const world = worlds[at]
@@ -38,7 +44,7 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
     if (started.current) return
     started.current = true
     sfx().ui('launch')
-    useGameStore.getState().startRun(world.id, { mode: newRound(count, names), variant: world.night ? 'night' : 'day' })
+    useGameStore.getState().startRun(world.id, { mode: together ? { mode: 'together' } : newRound(count, names), variant: world.night ? 'night' : 'day' })
   }
 
   function back() {
@@ -90,7 +96,7 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
             <h2 id="pass-title" className="fair-title">
               Pass the Gun
             </h2>
-            <p className="pass-line">Same ride for everyone, one go each. Nothing here touches your own scores.</p>
+            <p className="pass-line">{together ? 'Two guns on one ride, one score, one chain.' : 'Same ride for everyone, one go each.'} Nothing here touches your own scores.</p>
             <div className="pass-world">
               {worlds.length > 1 && arrow(-1, 'Previous world')}
               <p aria-live="polite" data-world={world.id}>
@@ -99,47 +105,73 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
               </p>
               {worlds.length > 1 && arrow(1, 'Next world')}
             </div>
-            <div className="pass-count" role="group" aria-label="Players">
-              {PLAYER_COUNTS.map((n) => (
+            <div className="pass-count" role="group" aria-label="How to share">
+              {[false, true].map((both) => (
                 <button
-                  key={n}
+                  key={String(both)}
                   type="button"
                   className="fair-plate"
-                  aria-pressed={n === count}
+                  aria-pressed={both === together}
                   onClick={() => {
                     sfx().ui('select')
-                    setCount(n)
+                    setTogether(both)
                   }}
                 >
-                  {n} players
+                  {both ? 'Together' : 'Take turns'}
                 </button>
               ))}
             </div>
+            {!together && (
+              <div className="pass-count" role="group" aria-label="Players">
+                {PLAYER_COUNTS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="fair-plate"
+                    aria-pressed={n === count}
+                    onClick={() => {
+                      sfx().ui('select')
+                      setCount(n)
+                    }}
+                  >
+                    {n} players
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="results-side">
-            <div className="pass-names">
-              {names.slice(0, count).map((name, i) => (
-                <label key={i}>
-                  Player {i + 1}
-                  <input
-                    data-player={i}
-                    value={name}
-                    placeholder="Initials"
-                    maxLength={INITIALS_LENGTH}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    enterKeyHint="next"
-                    onChange={(e) => rename(i, e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
-                  />
-                </label>
-              ))}
-            </div>
+            {together ? (
+              <p className="pass-line" role="status">
+                {pad ? PADS_READY : PAD_NEEDED}
+              </p>
+            ) : (
+              <div className="pass-names">
+                {names.slice(0, count).map((name, i) => (
+                  <label key={i}>
+                    Player {i + 1}
+                    <input
+                      data-player={i}
+                      value={name}
+                      placeholder="Initials"
+                      maxLength={INITIALS_LENGTH}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      enterKeyHint="next"
+                      onChange={(e) => rename(i, e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
             <div className="results-actions">
-              <button ref={startRef} type="button" className="fair-plate fair-go" onClick={start}>
-                Start
-              </button>
+              {(!together || pad) && (
+                <button ref={startRef} type="button" className="fair-plate fair-go" onClick={start}>
+                  Start
+                </button>
+              )}
               <button type="button" className="fair-plate" onClick={back}>
                 Back
               </button>

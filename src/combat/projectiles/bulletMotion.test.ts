@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { WEAPONS } from '@/combat/weapons/weaponTypes'
 import {
-  BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, collideSegment, hitWidthOn, hasHit, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet, iceMet, nearestIceOnSegment, type IceCandidate, type PierceState,
+  BULLETS_PER_GUN, BULLET_LIFETIME_MS, BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, collideSegment, hitWidthOn, hasHit, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet, iceMet, nearestIceOnSegment, type IceCandidate, type PierceState,
 } from './bulletMotion.hot'
 
 /** Simulate `seconds` of flight at a fixed frame rate; return the distance covered. */
@@ -220,5 +221,13 @@ describe('collideSegment', () => {
     // Ice is passed by without `iceStands`, and by an e2e `only` bullet.
     expect(hits(bullet(), [target('ice', -200, 'statue'), target('enemy', -300)])).toEqual({ order: ['enemy'], spent: true })
     expect(shoot(bullet(), [target('ice', -200, 'statue'), target('enemy', -300)], 'enemy')).toEqual({ order: ['enemy'], spent: true })
+  })
+})
+
+describe('the pool', () => {
+  it('has room for every bullet one gun can have in the air, so two never drop a shot (#2693)', () => {
+    for (const { fireIntervalMs, spread } of Object.values(WEAPONS)) {
+      expect(Math.ceil(BULLET_LIFETIME_MS / fireIntervalMs + 1) * spread.count).toBeLessThanOrEqual(BULLETS_PER_GUN)
+    }
   })
 })

@@ -1,3 +1,4 @@
+import type { Player } from '@/combat/hitFeedback'
 import type * as THREE from 'three'
 import type { CollisionTarget } from '@/combat/CollisionManager'
 import type { WeaponType } from '@/combat/weapons/weaponTypes'
@@ -24,6 +25,7 @@ export interface Bullet extends PierceState<CollisionTarget> {
   firedInFrenzy: boolean
   /** The trigger pull that fired it (`lastShot.serial`, one for a whole fan). */
   pull: number
+  player: Player
   /** Crosswind (#1398): the view's unit right at the shot, and the gust's signed strength then (0: a straight shot). */
   windDir: THREE.Vector3
   wind: number
@@ -39,7 +41,7 @@ export interface Bullet extends PierceState<CollisionTarget> {
 
 export interface BulletPoolHandle {
   /** Returns true if a bullet left the barrel (false when the pool is full); `fireAtNDC` paces the trigger. */
-  fire: (origin: THREE.Vector3, direction: THREE.Vector3, hitScale: number, weapon: WeaponType, windDir: THREE.Vector3, wind: number, windReadable: boolean) => boolean
+  fire: (origin: THREE.Vector3, direction: THREE.Vector3, hitScale: number, weapon: WeaponType, windDir: THREE.Vector3, wind: number, windReadable: boolean, player: Player) => boolean
 }
 
 let poolHandle: BulletPoolHandle | null = null
