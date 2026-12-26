@@ -799,6 +799,7 @@ describe('placeWallSwarm (#516)', () => {
       const spiders = swarmSlots(wave.count, createRng(3), wave.formationSpread)
       const placed = placeWallSwarm({ table: jungle, riderIndex, type: wave.type, walls: level.walls!, slots: spiders, ride: rideFor(wave), darkSections: level.track.darkSections })
       for (const p of placed) walls.add(p.wall.id)
+      expect(new Set(placed.map((p) => p.wall.id)).size).toBe(Math.min(2, wave.count))
       // Without its dark sections the swarm takes a wall outside, the one it would see through stone.
       expect(placeWallSwarm({ table: jungle, riderIndex, type: wave.type, walls: level.walls!, slots: spiders, ride: rideFor(wave) }).some((p) => !p.wall.dark)).toBe(true)
     }

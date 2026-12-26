@@ -1,1 +1,0 @@
-- `src/levels/environments/`: level 4's opened sea (`arctic/ShelfBreak.tsx`) takes its sheen and crests from the fog colour, so a Night Ride's stays dark, and dims its own light under the Yeti's aurora (`uGlow`). Its shader is a template literal with no `${}`: one in it stops the build minifying the shader.

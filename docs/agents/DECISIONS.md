@@ -5643,3 +5643,179 @@ largest chunk 260. This replaces "the chunk's last raise for M4" for those two w
 - Small Game draws and hits every enemy at 60% and doubles its points. Far off, an enemy is held up to 14 px on a phone (12 px on the reference view), so none is a speck where a full-size one isn't. Bosses, bystanders, golden balloons and the hidden target keep their size and pay.
 
 **Consequences:** the shared JS had 0.1 KB left, so code only levels 4 and 6 use moved to their chunks, and level 1's test counters to the e2e hook, to pay for it; no budget was raised. 0.2 KB of shared JS is left. An enemy that stands on the ground passes `EnemyBase` its `feet`.
+
+## 2026-12-25 — A long chain turns the world up through a uniform, not new meshes (builder, #2619)
+
+**Context:** From about 6 s the default player holds x5 to the end, and only the meter showed how long the chain was.
+**Decision:** Each world may carry a `World.chainLight`: one uniform that shaders the world already draws read, and its level at each chain milestone. `BiomeEnvironment` eases it, 4 s from dark to full and 0.9 s back. What lights up must leave targets as readable as before: the sea between the glowing threads and the walls between the dancing windows get darker as the light grows, and the city's bars run blue to violet because its drones are cyan and its bots pink. Level 7's blackout keeps the lights: in the dark the bars burn at a quarter of their strength, so the outage still reads. Reduced motion holds the bars still.
+**Consequences:** No draw call, program or allocation is added during a ride, and no score, spawn or timing reads it. A new world light should be checked for contrast with the same frame with and without its enemies, at 0 and 100 links.
+
+## 2026-12-25 — The Inferno's finale sky is violet, not red (Builder, #2620)
+
+**Context:** The ember sky of #2098 cured the black void round the Titan but made 22-60 s one red with the lava, rock, rails and enemies.
+**Decision:** The volcanic dusk is a cold violet ash storm with its own lightning; red belongs to what the lava lights. The skyline stays lighter than the Titan's rock.
+**Consequences:** Darker sky colours fail twice: the Titan's black body sinks into them, and the rock and bombs crossing them take level 5's flicker to 10, over its ceiling of 9.
+
+## 2026-12-25 — The Temple Guardian's fight turns the jungle to amber (Builder, #2621)
+
+**Context:** The Guardian was green stone on green hills under a white sky, the boss that read least at thumbnail size.
+**Decision:** His waking brings an amber `dusk` in over 38-43 s of level time. It stays after his fall, so it never cuts back.
+**Consequences:** The dusk's sun sits out of the finale's frame: seen beside him, its pale disc outshone his weak point. The Night Ride has no dusk and is unchanged.
+
+## 2026-12-25 — Pass the gun is a `RunMode` of its own, `level_start` `from: 'pass'`, and a turn can't be restarted (builder, #2623)
+
+**Context:** two to four people take turns on the same ride. A dare's guest ride already rides a given seed and saves nothing, but
+`guest` and `beat` sit on the campaign mode, where a new rule could start saving a turn by mistake.
+**Decision:** `RunMode` has `mode: 'pass'` carrying the whole round. Every campaign, daily and medal rule already asks for its own mode,
+so a turn is left out by default. Each turn sends `level_start` with `from: 'pass'` (one per turn, so a round of three is three starts and up
+to three `level_complete`). The pause menu drops Restart in a round: one go each. A page reload drops the round, except the
+game's own Reload after a lost graphics context or a stalled load (`app/rideAgain.ts`), which starts the current turn again with the round.
+The way in is a plate under the level wall, not a fourth ticket in the booth column, which is full at 1280x720.
+**Consequences:** a new saved result or board has to name `pass` to include it. On a 1280x720 wall the plate is below the fold; if nobody finds it
+(`from: 'pass'` stays at zero), move the way in, not the mode.
+
+## 2026-12-25 — Two small modules are plain imports, not lazy chunks (Builder, #2625)
+
+**Context:** The stamp card put shared JS over its 501 KB. That budget counts every chunk but the worlds', so lazy-loading saves nothing there. `dailyRules.ts` and `serviceWorker.ts` were written as dynamic imports to stay out of the startup JS, but the build's chunk folding (`experimentalMinChunkSize`) had already put both in it, and the wrappers were extra bytes.
+**Decision:** The store imports `dailyRules.ts` and `main.tsx` imports `serviceWorker.ts` directly. `startDare` is no longer async and has no "rules didn't load" fallback, as nothing is left to load.
+**Consequences:** Startup JS went down, not up. Before making a small module lazy for the startup budget, check in the build that it gets its own chunk.
+
+## 2026-12-25 — The Daily's stamp card stamps the day a run started on (Builder, #2625)
+
+**Context:** The week's card must stamp a finished day once, survive a run over midnight UTC, and give nothing for a replay of a past day. The streak goes by the run's day key alone, so a replay after midnight still counts for the day before.
+**Decision:** A daily stamps its day only if the run was started on that day (`runDay`; the ticket passes the day of the tap, so the 0.3 s launch over midnight loses nothing). The save keeps the days of the week last ridden and the most stamps in any one week; five in that count opens the Stamp ink finish and seven the gold stamp. The card starts empty for everyone, not filled in from the saved daily bests.
+**Consequences:** A run started at 23:59 stamps its day when it ends after midnight, and missed days can't be bought back with Replay. The streak's rule is unchanged. A later prize for another count needs no new save field.
+
+## 2026-12-25 — What a long chain does in levels 4, 5, 6, 8 and 10 (builder, #2629)
+
+**Context:** #2619 set the rule (a uniform read by materials the world already draws) and lit levels 2, 3 and 7. No two worlds may do the same thing, and no light may take an enemy's colours.
+**Decision:** Level 4: rose light in the snow's drift lines and the crystals; the aurora stays the Yeti's tell. Level 5: the lava seams catch blue sulphur fire, since orange is its enemies' colour; it starts in patches on the plain and reaches the top of the cone at 100. Level 6: the holds light up like an LED training board and the strip lights go to colours. The strip lights' colours dim with the house lights in the fire alarm; the holds stay lit. Level 8: flowers open on the leaves and the ground. Level 10: slabs of the floor turn to crystal, violet and blue against the orange bats.
+**Consequences:** Level 9 is not in: its light (beams turning from the lighthouse) puts the sky chunk about 0.2 KB over its 32 KB budget. It waits on branch `agent/2629-chain-light-sky` for a cut that funds it.
+
+## 2026-12-25 — Level 9's long chain lights the lighthouse, paid for inside the sky chunk (builder, #2629)
+
+**Context:** #2643 left level 9 out: its light put the sky chunk about 0.2 KB over its 32 KB budget, and later sky work funds itself.
+**Decision:** Twelve turquoise beams turn from the lighthouse over the islands and the cloud sea, a quarter of them at each milestone. Turquoise is no enemy's colour there. The room came from cuts that change no geometry or texture: the ground under the clouds uses the lawn's noise instead of its own copy, and the props are placed through `painted` alone.
+**Consequences:** The sky chunk has about 45 bytes left, so #2630's level 9 visitor needs its own cut.
+
+## 2026-12-25 — Every world has a rare visitor, so no level says so (#2630, builder)
+
+**Context:** Shared JS was at its budget (7 B over on `main`) and the desert's and sky's chunks nearly so. With the last five worlds, all ten have a `World.rareSight`.
+**Decision:** `LevelConfig.rareSight` and `environment.hasTrees` (only ever set with a `treeCount`) are gone, the server's limits allow the visitor's bonus on every level, and the desert's unused `trees`, its layout's one-use options and the sky's copy of the lawn's noise pay for the new meshes. No budget moves.
+**Consequences:** a new world needs a `rareSight.ts`; `nightSight.test.ts` fails without one.
+
+## 2026-12-25 — A missed shot ends in a puff to the eye only (Builder, #2647)
+
+**Context:** Bullets flew through hills and water for five seconds. #2647 wanted a miss to end on the ground with a puff, and every shot that lands today, one at an enemy half behind a crest included, to land still.
+**Decision:**
+- A bullet that meets the ground puffs and is no longer drawn, but flies on and hits what it would have. Ending it for real would change scores, and the spawn heights and hit radii were tuned with bullets that pass through ground.
+- No puff when a target is on its line within 300 units: that shot is about to hit.
+- The ground is the terrain as drawn, or the world's sea, lake or cloud over it. No raycast: towers, islands' rock, the volcano's cone, the cave's walls and the gym's climbing walls give no puff. The gym's four outer walls do, as ground with no top.
+- Puffs share the kills' particle pool: at most 4 of its 10 slots, never one a kill holds, and a kill takes a puff's slot first.
+
+**Consequences:** Hits, kills and scores can't move with a puff's rules. A new world must say what its ground kicks up (`biomes/<world>/miss.ts`).
+
+## 2026-12-25 — The Maelstrom's edge is hidden by the sea fading over it, and it reopens once the Kraken's arm leaves (builder, #2649)
+
+**Context:** The whirlpool read as a plate on the water: the sea was cut at a hard circle, a foam lip and a spray ring outlined that circle, and from the arm's rise to the end of the run it was only 14 deep.
+**Decision:** The funnel's mesh reaches 1.5 radii out and rides the sea's own swell 1.5 lower. The sea turns opaque just past its edge, then fades out inward to the cut, so neither edge can be seen. The eye still fills round the arm's base, but falls open to full depth once that arm has sunk, before the fight run looks down into it. Twelve planks circling on `spiralAt` replace the spray ring, for the same draws and triangles. Under reduced motion the whirlpool turns at 0.3 of its pace.
+**Consequences:** The Kraken clears `MAELSTROM_NOW.risen`; the roar keeps its settled level for the fight. The rails still clear the 150 radius; the skirt that passes under them is at most 2.8 units below the sea. A change to `waterWave` moves the funnel with it.
+
+## 2026-12-25 — The Helicopter comes closer as it breaks (Builder, #2651)
+
+**Context:** On an upright phone the face-off's street hardly moves for nine seconds, so only the boss can change the picture. A rider shoots the nearest thing: escorts nearer than the boss drew the shots off its tail rotor and held the fight in its first stage.
+**Decision:** Each part it loses, and its hub at 80% and 45%, moves it to a nearer place with more smoke, list and fire. Its hub is shut 0.6 s between lunges, not 1 s. Its fifteen escorts hang further off than it does.
+**Consequences:** The fight is about a second shorter for the default player. An escort placed nearer than the boss lengthens the tail rotor's window, on desktop most.
+
+## 2026-12-25 — The Mirror Ride flips the drawn frame, never the world (Builder, #2652)
+
+**Context:** The Mirror Ride shows a whole ride left for right on all ten levels. A mirrored projection matrix would turn every triangle's winding round; CSS on the canvas would leave the on-ride photo and the kill-cam the wrong way round, since both copy the canvas.
+**Decision:** `PostEffects` adds a one-line `mainUv` effect ahead of the others, so the canvas itself holds the flipped frame. The world, its cameras and every NDC in it stay as on the plain ride. Whatever crosses between the world and the screen multiplies x by `mirrorX()` (`src/combat/mirror.ts`): the aim, popups, the windsock, the radar, side splats, sound pans, the photo-mode drag. The gun is mirrored in the scene, so it comes out unmirrored.
+**Consequences:** New code that places DOM over a projected point, or turns a pointer into an aim, must use `mirrorX()`. `lastShot` is in the scene's NDC, not the screen's.
+
+## 2026-12-25 — `quiet.sh` counts a turn from when its message was sent (Builder, #2679)
+
+**Context:** Two Builders runs cost 6.2M and 6.5M weighted tokens, 4.5M of it 23 cache misses, all after idle gaps of
+5–14 minutes. #2347's clock took a run starting over a second after the last one's end for a new turn. Several of the
+commands before the misses start with `sleep 2;`, which reset it: Bash calls sent in one message run one after another,
+so the second call got a fresh 270 s.
+**Decision:** in an agent session the clock starts at the timestamp of the message whose Bash call is running, read from
+the agent's transcript (`run-usage.cjs --turn-start`). Without a transcript, or with no Bash call waiting, the old rule
+stands. `--self` also names the cache misses so far.
+**Consequences:** a pause inside a message no longer buys time, and time spent before the first run of a message counts.
+Runs started together with `&` share the clock without adding up. A command not run through `quiet.sh` still isn't
+capped itself, but the time it took is taken off the next `quiet.sh` run in its message.
+
+## 2026-12-25 — A long chain in the gym is a finals night, not an LED board (builder, #2687)
+
+**Context:** #2629 lit every hold in its own colour and turned the strip lights to a rainbow. At 100 the enemies, small shapes themselves, were lost in it.
+**Decision:** The strip lights go to one blue (no enemy's colour) at about the lamps' own brightness: a darker blue cost the dark dust bunnies their contrast. The blue holds are one route, lit a quarter of the hall higher with each milestone; the others fade to grey, all the way by 50. In the dark cave the blacklight comes up with the chain instead, since the strip lights are out there. This replaces level 6's line in the #2629 decision.
+**Consequences:** A chain's reward has to be measured against the enemies, not only looked at. Freeze the ride, draw the frame with the enemies shown and hidden, and compare colour distance over their own pixels with no chain and at 100. Each type must come out no worse.
+
+## 2026-12-25 — Room for the next queue: shared JS 504 KB, half a KB more in every world (Director)
+
+**Context:** This morning's room (shared JS 501) is spent: `main` @ 58560845 measures 500.9 KB gz, and every world is within
+0.1 to 0.6 KB of its budget. Level 9's answer to a long chain (#2629) is built and waits because it puts `world-sky` about
+0.2 KB over. The queue filed today adds to all ten worlds (a champion each, what a missed shot kicks up) and to shared code
+(those two rules, two dares, a spotter's book, the title's calendar).
+**Decision:** `sharedJsGzipKB` 501 -> 504, every `worldChunkGzipKB` +0.5, so `jsTotalGzipKB` 811 -> 819, their sum. Startup
+stays 303 and the largest chunk 260. A ride downloads one world, so it costs a player at most 3.5 KB more.
+**Consequences:** The room is for that queue: each PR reports its bytes, and polish still pays for its own. This is the second
+raise in a day, so the next queue starts from what features can replace, not from another raise.
+
+## 2026-12-25 — Room for January's features: shared JS 501 KB, half a KB more in every world (Director)
+
+**Context:** `main` @ 8591bc11 measures 497.4 KB gz of shared JS against 498, and all ten worlds are within 0.3 KB of their
+budget, seven of them within 0.1. December's passes took shared JS from 528 to 494, and the last ones found little more. The
+next queue adds something to every world (an answer to a long chain, a rare visitor, a second hue in level 5, a lit finale in
+levels 8 and 9) and three things in shared code (passing the gun, the daily's stamp card, the results' next goal).
+**Decision:** `sharedJsGzipKB` 498 -> 501, every `worldChunkGzipKB` +0.5, so `jsTotalGzipKB` 803 -> 811, their sum. Startup
+stays 303 and the largest chunk 260. A player downloads one world at a time, so a ride costs at most 3.5 KB more. This
+replaces "the chunk's last raise for M4" for the worlds that had it.
+**Consequences:** the room is for that queue: each PR reports its bytes, and polish still pays for its own. Another raise
+needs a measured reason, as before.
+
+## 2026-12-25 — Eight worlds' music moves into their own chunks; shared JS 504 -> 497 KB, worlds +0.5 to +3.5 KB (Director)
+
+**Context:** `main` @ 1c97657c measures 503.3 of 504 KB gz shared, and most worlds are within 0.5 KB of their budget. The champions'
+PR (#2671) had 7 B left in `world-themePark`. #1682 moved levels 7 and 10's scores into their worlds and left the other eight in
+the shared synth chunk only because those worlds had no room, so every player still downloads eight worlds' music to ride one.
+Moving all eight, tried on `main`: shared JS -10.6 KB, each world +1.2 to +2.5 KB (sky the most), the total +2.7 KB.
+**Decision:** the PR that moves them sets `sharedJsGzipKB` 504 -> 497 and `worldChunkGzipKB` to themePark 28.5, desert 30, ocean 31,
+arctic 28.5, volcanic 32.5, gym 53.5, jungle 36, sky 36, city 28, mine 32; `jsTotalGzipKB` is their sum, 833. Startup stays 303 and
+the largest chunk 260. Until that PR, the budgets are what they are.
+**Consequences:** the total rises, and what any one ride may download falls by 3.5 to 6.5 KB: shared code pays for all ten rides, a
+world only for its own. That is the rule from here: what belongs to one world goes in its chunk before anyone asks for shared room.
+The room left (about 3 KB shared, 1 KB a world) is for the champions, the encore, scenery that answers a shot, and two guns at once.
+
+## 2026-12-26 — The encore after a boss beaten early (Builder, #2686)
+
+**Context:** The better you shot, the shorter your ride: beating the boss with 7-9 s left ended the run 2 s later.
+**Decision:** A boss beaten with at least 4 s of level time left keeps the run on for up to 5 s (`bossWin.ts` `encoreEndsAt`): ten of his world's prizes fly into the rider's view, and the run ends 0.8 s after the last is shot, or after the last call for those left, which burst unpaid. They hang in the view, not in the world: a fixed place would leave the frame on level 10's helix. A prize shot brings the next at once (four up). `afterBossSecondsMax` leaves the encore out (the Director's call, made in #2686): the pacing step and the ride review measure from the boss's fall to the results less the encore, and print how long it lasted; the ceilings don't move. None in Boss Rush, nor on a One Chain ride once its chain is lost.
+**Consequences:** The prizes pay 10 each and 30 for the last, 120 in `maxScore`, and that is nearly the most level 3 can take with the star shares as they are: its first star is 0.08 of `maxScore` (538 now), and a first-time rider who hits a quarter of every wave scores 539 there.
+
+## 2026-12-26 — The kill-cam's clip is the story score card with a moving picture; phones tap twice (Builder, #2692)
+
+**Context:** The results' kill-cam is worth sending. Its frames are small (280x210, 200x150 on phones), `MediaRecorder` records in real time, and shared JS had 0.7 KB of room.
+**Decision:** The clip is the 1080x1920 score card drawn at 720x1280 with the frames playing where its picture is, 5 to 5.2 s, no sound. One card, one layout, and the frames grow about 2 to 3 times, never to the full picture. The button takes the place of the print's caption, so the results gain no new element. A share sheet needs a recent tap and the clip takes 5 s to make, so on a phone the first tap makes it ("Send clip") and the second sends it ("Send it now"). A desktop, or a phone whose sheet refuses the file, downloads it. MP4 with H.264 is asked for first, then any MP4, then WebM.
+**Consequences:** A change to the story card changes the clip. Don't try to open the sheet straight after recording: the tap has expired by then. The room came from moving four death styles only the theme park uses into its world's chunk (+0.5 KB there).
+
+## 2026-12-26 — Two guns at once share everything but the trigger (Builder, #2693)
+
+**Context:** Two players on one ride, the second on a gamepad. The input, the fire clock, the gun and the kill events all assumed one shooter.
+**Decision:** The second player is a number (`Player`, 0 or 1) carried by the shot, the bullet and the hit, and read by listeners from `shooter` while an event is being answered, so no event payload or enemy had to change. With one pad, that pad is the second player's and the first has the mouse; with two, the first pad stays with the first player. A pickup arms both guns. A target both hit in one frame is paid once, to the last bullet flagged. The bullet pool doubles for this mode only. Neither its score nor its hits are saved.
+**Consequences:** Code that ends a kill later than its hit must restore `shooter.now` (as `finishKillPop` does), or the kill counts for nobody. Points no hit made (a set piece's delayed payout) show in the first player's gold and count for neither.
+
+## 2026-12-26 — Shared JS 497 -> 500 KB and Theme Park 28.5 -> 29.5, for two guns and the champions (Director, #2711)
+
+**Context:** The room left on 25 December was for the champions, the encore, scenery that answers a shot and two guns at once.
+Three of the four are on `main` and used it up. Two guns (#2708) cost 2.3 KB shared against an aim of 1.5; it passed on its
+own, but `main` @ 4e927593 measures 498.2 of 497 KB, so `main` fails its bundle check and every PR would too. With the
+champions (#2710) merged in, shared JS is 499.4 KB and `world-themePark` 29.0 KB. #2711 asked for 498, measured before #2708.
+The shared chunks checked for something only one world uses (`belayEvent`, `FlapBird`, `waterfall`, `scorpionMotion.hot`,
+`trackBreaks.hot`, `useMarch`, `enemyPlacement`, `bossProjectile.hot`) each serve two worlds or more, so none can just move.
+**Decision:** `sharedJsGzipKB` 497 -> 500, `themePark` 28.5 -> 29.5, `jsTotalGzipKB` 833 -> 837, their sum. The other worlds,
+startup (303) and the largest chunk (260) stay. Both features stay whole: a fight halfway round and a second player are
+worth 3 KB, and every ride still downloads less than before the music moved (shared was 504).
+**Consequences:** About 0.6 KB shared and 0.5 KB in Theme Park are left once #2710 lands, and they are not a budget for the
+next feature. The spotter's book (#2656, 1.2 KB shared) has to win its room back from shared code first.

@@ -1,2 +1,0 @@
-- `src/entities/enemies/`: the sky manta is one mesh in one draw call (`MANTA_FLEET`, `skyEnemyAssets.ts`): `MANTA_GEO` is built with its wings folded, and `MANTA_MAT` lifts and beats them by each instance's `instanceBeat` (`userData.beat`, from `mantaGlide.hot.ts` `beatAt`), so the hit flash shows it folded; `wingBeat` and `SHUDDER` are gone (`mantaGlide.test.ts`).
-- `src/entities/enemies/`: `enemyRim.ts` `withVertexPatch` (the vertex twin of `withEmissivePatch`) chains a vertex patch under its own program key; the birds' wings and the manta use it (`enemyRim.test.ts`).

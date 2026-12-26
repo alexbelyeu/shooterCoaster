@@ -2,3 +2,4 @@
 - `src/levels/scoring.ts`: `CHAMPION` (its points, in `maxScore` where `LevelConfig.champion`).
 - `src/testing/hooks/champion.ts`: `champion()`, the fight as it runs; the ride review prints it as `champion:`.
 - `src/dev/turntable/`: the champions are subjects of kind `champion`, drawn by `ChampionPose.tsx`.
+- `src/levels/environments/`: the volcanic rare visitor (`biomes/volcanic/rareSight.ts`, the phoenix) comes at 32 s, no longer 31 s, clear of the golem king (#2648).
