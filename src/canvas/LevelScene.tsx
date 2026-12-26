@@ -43,6 +43,7 @@ import { BYSTANDER_HIT_EVENT, bystanderWarning, type BystanderHitEvent } from '@
 import { BELAY_SAVED_EVENT, BELAY_WHIPPER_EVENT, SAVED_WORD, WHIPPER_WORD, type BelayEvent } from '@/combat/belayEvent'
 import { BONUS_SCORED_EVENT, type EnemyKilledEvent } from '@/combat/hitFeedback'
 import { STATUE_SHATTERED_EVENT, type StatueShatteredEvent } from '@/combat/flashFreeze'
+import SecondGun from '@/combat/secondGun'
 import ShootingController from './ShootingController'
 import GameTimer from './GameTimer'
 import ShaderWarmup from './ShaderWarmup'
@@ -138,6 +139,7 @@ function hexToRgb(hex: number): [number, number, number] {
 /** The level's world chunk (#862), for the loading screen to fetch as soon as this chunk is in; a failed one is forgotten by `SceneManager`'s boundary. */
 export { forgetWorldFailures, loadWorld }
 /** The crosshair's windsock tick (#1398) rides in the level core, which carries the wind, so the title's startup JS has none of it. */
+export { default as SecondCrosshair } from '@/combat/SecondCrosshair'
 export { default as WindsockTick } from '@/combat/WindsockTick'
 export { buildSharedPrograms } from './sharedPrograms'
 /** The campaign's ending (#2464) rides here too: it uses the core's night sky and the theme park world's fireworks. */
@@ -162,6 +164,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const { track, walls, goldenTarget } = ride
   const def = world.biome
   const runMode = useGameStore((s) => s.runMode)
+  const together = runMode.mode === 'together'
   const bossOnly = runMode.mode === 'bossRush'
   // The Night Rides keep their own look; the hidden golden target (#1304), Ring the Bell (#1368) and Shut the falls (#1416)
   // are the day ride's (a mechanic says so itself, `LevelMechanic.dayOnly`).
@@ -292,7 +295,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             treeCount={environment.treeCount}
           />
         </ContactShadows>
-        <BulletPool bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} miss={world.miss} groundFn={world.miss.ground ?? groundFn} />
+        <BulletPool key={together ? 2 : 1} guns={together ? 2 : 1} bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} miss={world.miss} groundFn={world.miss.ground ?? groundFn} />
         <ParticleExplosionPool />
         <ShotLinks />
         <Pickups levelId={levelId} ids={pickups} gun={world.gun?.id} pointAt={pointAt} trackScale={trackDims.trackScale} />
@@ -333,6 +336,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
         {sight && <NightSights sight={sight} out={out} track={trackTable} speeds={speeds} />}
         {TowCarrier && tow && <TowCarrier tow={tow} track={trackTable} />}
         <ShootingController />
+        {together && <SecondGun />}
         <GameTimer />
         <KillProjector />
         <RidePhoto table={trackTable} at={photoAt} />

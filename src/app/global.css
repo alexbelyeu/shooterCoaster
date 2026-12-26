@@ -1121,6 +1121,19 @@ canvas {
   will-change: transform;
 }
 
+/* Two guns at once (#2693): each ring in its player's colour, as their popups. */
+.crosshair-first > circle,
+.crosshair-first > line {
+  stroke: var(--fair-gilt);
+}
+.crosshair-second > circle,
+.crosshair-second > line {
+  stroke: var(--fair-sky);
+}
+.crosshair-second > circle:last-of-type {
+  fill: var(--fair-sky);
+}
+
 /* Hitmarker: 4-tick X, white on hit, gold on kill (toggled from Crosshair.tsx) */
 .crosshair-svg .hitmarker {
   opacity: 0;
@@ -3885,6 +3898,13 @@ canvas {
   text-shadow: 0 0 18px rgba(255, 200, 0, 0.95), 0 2px 6px rgba(0, 0, 0, 0.7);
 }
 
+/* The second player's (#2693), whatever its kind. */
+.score-popup--second,
+.score-popup--second .score-popup-shatter {
+  color: var(--fair-sky);
+  text-shadow: 0 2px 0 var(--fair-tar);
+}
+
 /* Wave announcement: a show card hung over the ride, its name in gilt (`WaveAnnouncement`).
    A repeat wave's name is a small line above it, both under the Barker's board and the boss bar. */
 .wave-announcement {
@@ -4948,6 +4968,17 @@ span:is(.fair-board-shadow, .fair-board) {
 .pass-board li.is-winner {
   color: var(--fair-tar);
   background: var(--fair-gilt);
+}
+
+.together-board li > span {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--fair-gilt);
+}
+
+.together-board li:last-child > span {
+  background: var(--fair-sky);
 }
 
 .pass-board strong {
