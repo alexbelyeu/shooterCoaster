@@ -1,0 +1,3 @@
+- `src/ui/`: the loading board has a row of ducks and stars to tip while the ride is built (`ui/screens/ShootingGallery.tsx`, #2733): CSS carries them (`.loading-row` / `.loading-target` in `global.css`), pure `shootingRow.ts` finds the target under a press where the row stood when it was made (`shootingRow.test.ts`). The stalled board has no row. The board's shadow is a `::before`, not `FairBoard`'s filter, so a moving target doesn't redraw the whole board.
+- `src/input/`: `dropEarlierPresses` (`pointerInput.ts`), called as the loading screen unmounts: a press made before then but handled later never skips the intro or fires (`pointerInput.test.ts`).
+- `e2e/`: the nightly `loadingTargets` step (`e2e/loadingTargets.mjs`; `loading-targets-*.png`).

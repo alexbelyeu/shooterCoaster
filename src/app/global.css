@@ -4048,8 +4048,18 @@ canvas {
   background: var(--fair-oxblood-deep);
 }
 
+/* Its shadow is a painted copy, not the filter: a filter would redraw the whole board each time a target moves. */
 .fair-board-shadow.loading-board-shadow {
   width: min(100%, 24rem);
+  filter: none;
+}
+
+.loading-board-shadow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate(6px, 8px);
+  background: var(--fair-tar);
 }
 
 .fair-board.loading-card {
@@ -4074,7 +4084,8 @@ canvas {
   line-height: 1.25;
 }
 
-/* The targets' rail (#2733): each .loading-target is as wide as the rail and one target, so 100% of itself is a lap. */
+/* The targets' rail (#2733): each .loading-target is as wide as the rail and one target, so 100% of itself is a lap.
+   320 steps a lap (about 1 px each) draw half the frames of a linear glide, which cost a software renderer 20% more CPU while loading. */
 .loading-row {
   position: relative;
   height: 60px;
@@ -4092,7 +4103,7 @@ canvas {
   left: calc(-1 * var(--target));
   width: calc(100% + var(--target));
   pointer-events: none;
-  animation: loading-lap var(--lap) linear calc(var(--from) * -1 * var(--lap)) infinite;
+  animation: loading-lap var(--lap) steps(320) calc(var(--from) * -1 * var(--lap)) infinite;
 }
 
 @keyframes loading-lap {
@@ -4202,7 +4213,8 @@ canvas {
 
 /* A ticket's notched corners. --n: the notch's radius from the outer board's corner; --o: how far this layer sits
    inside that board, so a lining's corners run parallel to the notches. */
-.fair-notched {
+.fair-notched,
+.loading-board-shadow::before {
   --o: 0px;
   --n: var(--fair-notch);
   --fair-cut: #0000 var(--n), #000 calc(var(--n) + 0.5px);
