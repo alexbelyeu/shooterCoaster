@@ -70,12 +70,12 @@ describe('champions (#2648)', () => {
       expect(seconds).toBeLessThanOrEqual(7)
     })
 
-    it('falls to 3 hits a second with about a second to spare, and outlasts 2', () => {
+    it('falls to 3 hits a second, all on it, with 0.6 s or more to spare for the shots the crowd takes, and all but outlasts 2', () => {
       const at = play(champion, 3)
       expect(at).not.toBeNull()
       expect(seconds - at!).toBeGreaterThan(0.6)
-      expect(seconds - at!).toBeLessThan(1.6)
-      expect(play(champion, 2)).toBeNull()
+      expect(seconds - at!).toBeLessThan(2)
+      expect(play(champion, 2) ?? seconds).toBeGreaterThan(seconds - 0.6)
     })
 
     it("never fights while its world's night sight or rare visitor is out, nor as the ride passes the golden target", () => {
@@ -154,10 +154,10 @@ describe('champions (#2648)', () => {
     expect(fight.takes(0)).toBe(false)
     const king = createFight(inferno)
     king.tick(0)
-    for (let n = 0; n < 3; n++) king.hit(0)
+    for (let n = 0; n < 2; n++) king.hit(0)
     expect(king.takes(0)).toBeUndefined()
     expect(king.takes(1)).toBe(true)
-    expect(king.state.left).toBeCloseTo(0.7)
+    expect(king.state.left).toBeCloseTo(0.75)
     king.tick(inferno.seconds)
     expect(king.takes(1)).toBeUndefined()
     expect(king.state).toMatchObject({ beaten: false, end: 0 })

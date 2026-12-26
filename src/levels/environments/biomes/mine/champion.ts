@@ -30,9 +30,9 @@ export const champion: Champion = {
   label: 'Empty Nest!',
   from: 23,
   seconds: 4.6,
-  ahead: 390,
+  ahead: 260,
   tempo: 0.9,
-  up: 45,
+  up: 20,
   targets: [{ x: 0, y: 0, radius: 72, hits: HITS }],
   build: () => [
     sunShaded(
@@ -65,7 +65,8 @@ export const champion: Champion = {
     }
     const { geometry } = body.children[3] as THREE.Mesh
     geometry.setDrawRange(0, (geometry.attributes.position.count / HITS) * Math.round(HITS * left))
-    body.position.set(30 * Math.sin(1.3 * age), 10 * Math.sin(4 * age) + 230 * away + 200 * fall * fall, -300 * fall)
+    // Low over the drift's floor, or her ears leave a wide screen.
+    body.position.set(30 * Math.sin(1.3 * age), 10 * Math.sin(4 * age) - 30 + 230 * away + 200 * fall * fall, -300 * fall)
     body.rotation.set(0, 0, 0.12 * jolt * Math.sin(45 * age) + 0.08 * Math.sin(1.3 * age) + 5 * fall)
     body.scale.setScalar(1 + 0.08 * jolt)
   },

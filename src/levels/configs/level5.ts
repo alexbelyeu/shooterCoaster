@@ -94,13 +94,13 @@ export const level5: LevelConfig = {
   }), [[37], { ...HEAVE_EMBERS, count: 8 }], ...[350, -350].map((side): [number[], PacedWave] => [[39], { ...HEAVE_EMBERS, count: 2, formationOrigin: { ahead: 600, side, up: 130, onLook: true } }]), [[41], { ...THROWN_EMBERS, count: 4, releasedBy: 'titan:pound' }], [[44], { ...THROWN_EMBERS, count: 5, releasedBy: 'titan:pound' }], [[41], { ...THROWN_EMBERS, count: 2, releasedBy: 'titan:dive' }], [[41], { ...TITAN_DRAKES, releasedBy: 'titan:pound' }], [[41, 48], TITAN_DRAKES]),
   // The crater's lava bombs (#1377), each into the thickest knot of enemies ahead: two up the lift among the ember spirals, six
   // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
-  // Two are the drakes' (#1387), the 27 and 29 s bombs, each flung short of the rails unless the rider shoots it first, and
+  // Two are the drakes' (#1387), the 28 and 29 s bombs (at 27 s its fling broke a phone's chain after the golem king, #2648), each flung short of the rails unless the rider shoots it first, and
   // before the Titan's banner (#2258: the 31 s one landed under it and took the chain into the fight). Not the 26 s bomb
   // (#2174): its drake carried it over the camelbacks, in view half a second behind the nearer golems, and broke every chain.
   // The plug (#1379) on the cone's wall blows to start the eruption; the Overflow (#1386): the lava rises over the plain
   // from 22 s to 40 s, round the rails, after the plug blows.
   mechanics: {
-    lavaBombs: { at: [4, 11, 23, 25, 27, 29, 32, 35], caught: [27, 29] },
+    lavaBombs: { at: [4, 11, 23, 25, 28, 29, 32, 35], caught: [28, 29] },
     volcanoPlug: true,
     champion: true,
     overflow: true,

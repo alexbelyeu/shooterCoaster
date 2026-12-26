@@ -6,13 +6,14 @@ import { mergePainted, painted, paintedBall, sunShaded } from '../../shared/pain
 
 const GOLD = '#ffc21a'
 const ROCK = '#4a2414'
+const LAVA = '#ff5a1a'
 const EYE = '#ffe25a'
 
 const box = (color: string, at: [number, number, number], size: [number, number, number], turn = 0) =>
   painted(new THREE.BoxGeometry(...size), color, at, [0, 0, turn])
 
-/** The bearers across the litter's pole: three hits for each at the ends, two for each inside. */
-const BEARERS: readonly ChampionTarget[] = [3, 2, 2, 3].map((hits, i) => ({ x: 60 * i - 90, y: -72, radius: 31, hits }))
+/** The bearers across the litter's pole. Two hits each: the golems that wade past in front of him take their share of the shots. */
+const BEARERS: readonly ChampionTarget[] = [0, 1, 2, 3].map((i) => ({ x: 60 * i - 90, y: -72, radius: 31, hits: 2 }))
 
 /** A king of the golems too grand to walk (#2648): four imps carry his throne. Each one shot tips it his way, and the last drops him. */
 export const champion: Champion = {
@@ -29,14 +30,18 @@ export const champion: Champion = {
         box(GOLD, [0, -38, 0], [250, 9, 9]),
         box('#c8102e', [0, 32, -26], [104, 128, 8]),
         box(GOLD, [0, 26, -32], [122, 146, 8]),
-        // The king: a boulder of a body, seams alight.
+        box(GOLD, [0, -26, 0], [124, 14, 56]),
+        // The king: a boulder of a body, seams alight, fists on his knees.
         paintedBall(ROCK, [0, 14, 4], [46, 40, 28]),
         paintedBall(ROCK, [0, 62, 8], [26, 23, 23]),
         ...[-1, 1].flatMap((s) => [
           paintedBall(ROCK, [46 * s, 22, 8], [17, 24, 17]),
+          paintedBall(ROCK, [38 * s, -10, 26], [15, 13, 14]),
+          box(LAVA, [16 * s, 12, 31], [5, 34, 4], 0.5 * s),
           box(EYE, [10 * s, 62, 28], [10, 6, 4], 0.4 * s),
         ]),
-        painted(new THREE.CylinderGeometry(34, 22, 30, 5), GOLD, [0, 96, 8]),
+        painted(new THREE.CylinderGeometry(27, 23, 15, 10), GOLD, [0, 88, 8]),
+        ...[-20, -7, 7, 20].map((x) => painted(new THREE.ConeGeometry(7, 24, 4), GOLD, [x, 104, 14])),
       ]),
     ),
     // The world's own imps, their fists turned up to the pole.
