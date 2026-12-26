@@ -6,11 +6,14 @@ import type { TrackCurve } from './curves/TrackCurve'
 import type { ArcTable } from './arcLength'
 import type { TrackDimensions } from './trackDimensions'
 import { buildDropGuideEdges, buildDropPieceGeometry, buildMechanicsGeometry } from './mechanicsGeometry'
-import { stationTint } from './stationGeometry'
+import { stationMaterial, stationTint } from './stationGeometry'
 import { dropHeading, dropPiecePosition } from './mechanics.hot'
 import { dropPieceLength, junctionOf } from './mechanics'
 import { useWorld } from '@/levels/environments/worlds'
 import { rideProgress } from './rideProgress.hot'
+import { useGameStore } from '@/store/useGameStore'
+import { isBeforeGo } from '@/store/startPhase'
+import { prefersReducedMotion } from '@/ui/reducedMotion'
 
 type RGB = [number, number, number]
 
@@ -26,6 +29,9 @@ interface RideMechanicsProps {
   /** The rails' own material: the drop track's piece is a run of the same track. */
   trackMaterial: THREE.Material
 }
+
+/** Waves of light a second the station's bulbs run to the exit. */
+const BULB_WAVES = 1.1
 
 /** One drop track's piece, riding down with the car (`dropPiecePosition`). */
 function DropPiece({ curve, table, drop, geometry, material, dims }: {
@@ -67,7 +73,13 @@ export default function RideMechanics({ curve, table, mechanics, dims, color1, c
     () => buildMechanicsGeometry(curve, table, mechanics, dims, stationTint(color1, color2)),
     [curve, table, mechanics, dims, color1, color2],
   )
-  const structureMaterial = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), [])
+  const lamps = useMemo(() => new THREE.Vector3(), [])
+  const structureMaterial = useMemo(() => stationMaterial(lamps), [lamps])
+  useFrame((_, dt) => {
+    const waiting = isBeforeGo(useGameStore.getState().phase)
+    const running = waiting && !prefersReducedMotion()
+    lamps.set(running ? (lamps.x + dt * BULB_WAVES) % 1 : 0, running ? 1 : 0, waiting ? 0 : 1)
+  })
   const drops = mechanics.filter((m) => m.kind === 'dropTrack')
   const piece = useMemo(() => (drops.length ? buildDropPieceGeometry(dims, color1, color2) : null), [drops.length, dims, color1, color2])
   useEffect(() => () => structures?.dispose(), [structures])

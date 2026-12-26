@@ -13,6 +13,7 @@ import { advanceRide, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideSta
 import { planFastestLeadT } from './rideV2'
 import { e2eRideSeconds, levelTimeStep } from '@/testing/e2eState'
 import { useGameStore } from '@/store/useGameStore'
+import { isBeforeGo } from '@/store/startPhase'
 import { sfx } from '@/audio/sfx'
 import { eventBus } from '@/core/EventBus'
 import WeaponViewModel from '@/combat/WeaponViewModel'
@@ -262,7 +263,7 @@ export default function CoasterCamera({
     io.orbitSeconds = -1
 
     const phase = store.phase
-    const beforeGo = phase === 'loading' || phase === 'intro' || phase === 'countdown'
+    const beforeGo = isBeforeGo(phase)
     let jumped = beforeGo || !lookSnapped.current
     if (beforeGo || store.runId !== runId.current) {
       runId.current = store.runId
