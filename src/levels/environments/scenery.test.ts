@@ -10,9 +10,12 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { createSeatPose, seatPose } from '@/track/seatPose.hot'
 import { getTrackDimensions } from '@/track/trackDimensions'
+import { scenery as gym } from './biomes/gym/scenery'
+import { scenery as ocean } from './biomes/ocean/scenery'
 import { scenery as park } from './biomes/themePark/scenery'
 import { scenery as city } from './biomes/city/scenery'
 import { scenery as sky } from './biomes/sky/scenery'
+import { scenery as volcanic } from './biomes/volcanic/scenery'
 import type { WorldScenery } from './shared/Scenery'
 
 /** Nearer than this it is past, further than that too small to aim at. */
@@ -22,7 +25,7 @@ const FRAMED = { side: 0.85, top: 0.75, bottom: -0.55 }
 const ASPECTS = [960 / 540, 390 / 844]
 const RIDE_SECONDS = 58
 
-describe.each([['level1', park], ['level7', city], ['level9', sky]] as const)('%s scenery (#2688)', (id, { pieces }) => {
+describe.each([['level1', park], ['level3', ocean], ['level5', volcanic], ['level6', gym], ['level7', city], ['level9', sky]] as const)('%s scenery (#2688)', (id, { pieces }) => {
   const { track } = shippedLevel(id)
   const curve = createTrackCurve(track)
   const table = buildArcTable(curve)
