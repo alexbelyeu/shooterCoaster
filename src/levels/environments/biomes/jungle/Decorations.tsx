@@ -6,7 +6,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
-import { headsByTheRide, onTemple, RUIN_BURY, RUIN_DEPTH, undergrowth, vineGates } from './jungleLayout'
+import { headsByTheRide, onTemple, PATH_COLUMNS, RUIN_BURY, RUIN_DEPTH, undergrowth, vineGates } from './jungleLayout'
 import { stranglerFig } from './stranglerFig'
 import { withLeafShade } from './jungleShaders'
 import {
@@ -116,8 +116,11 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     }).filter((p) => !onTemple(p.x, p.z))
     const columns = settleOnGround(points, groundFn, { count: 36, scaleRange: [9, 16], footprint: 1.1, height: 4, sink: 0.2, maxBury: 0.4, rng })
     return {
-      columns: columns.map((p) => yawScaleMatrix(p, rng() * Math.PI * 2, p.scale)),
-      heads: headsByTheRide(track, groundFn).map((p) => yawScaleMatrix(p, p.yaw, p.scale)),
+      columns: [
+        ...columns.map((p) => yawScaleMatrix(p, rng() * Math.PI * 2, p.scale)),
+        ...PATH_COLUMNS.map(([x, z]) => yawScaleMatrix({ x, y: groundFn(x, z), z }, x, 4.5)),
+      ],
+      heads: headsByTheRide(track, groundFn),
     }
   }, [groundFn, track])
 
@@ -141,7 +144,7 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
         ],
         shrubTints: [...leafTints(u.shrubs.length, rng), ...leafTints(fig.leaves.length, rng, 1.35)],
         rocks: u.rocks.map((p) => slopeMatrix(p, groundFn, spin(), 9 + rng() * 14, 0.6, 0.35)),
-        giants,
+        giants: [...giants, ...u.saplings.map((p) => yawScaleMatrix(p, spin(), 11 + rng() * 8))],
       },
       vines: vinesGeometry(gates, fig.limbs),
     }
@@ -153,7 +156,7 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
   return (
     <>
       <StaticInstances matrices={ruins.columns} geometry={geos.column} material={stone} />
-      <StaticInstances matrices={ruins.heads} geometry={geos.head} material={stone} />
+      <StaticInstances placements={ruins.heads} geometry={geos.head} material={stone} />
       <mesh geometry={ruinWalls} material={stone} />
       <StaticInstances matrices={flora.rocks} geometry={geos.rock} material={stone} />
       <StaticInstances matrices={flora.ferns} colors={flora.fernTints} geometry={geos.fern} material={fronds} />

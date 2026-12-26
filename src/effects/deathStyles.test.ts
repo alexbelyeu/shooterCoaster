@@ -1,3 +1,4 @@
+import { BASE_VERTICAL_FOV } from '@/track/cameraFov.hot'
 import { describe, it, expect } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import {
@@ -143,6 +144,27 @@ describe('death styles', () => {
       const types = [...new Set(level.enemies.map((w) => w.type))]
       const shapes = types.map((t) => DEATH_STYLES[t].layers.map((l) => `${l.shape}:${l.colors.join()}`).join('|'))
       expect(new Set(shapes).size, level.id).toBe(types.length)
+    }
+  })
+
+  it("level 6's chalk is soft, gone in under 0.6 s and never over 4% of a phone's frame from one kill (#2775)", () => {
+    const phone = { width: 390, height: 844 }
+    /** The nearest its pests are shot from, world units, and the largest a dusty one is drawn. */
+    const nearest = 300
+    const biggest = 1.6
+    const px = phone.height / 2 / Math.tan((BASE_VERTICAL_FOV * Math.PI) / 360) / nearest
+    for (const type of ['rat', 'dustBunny', 'climber'] as const) {
+      const style = DEATH_STYLES[type]
+      expect(style.layers.some((l) => l.shape === 'mote')).toBe(false)
+      const powder = style.layers.filter((l) => l.shape === 'dust')
+      expect(powder).toHaveLength(1)
+      const { life, speed, drag, size, hold } = powder[0]
+      expect(life).toBeLessThan(0.6)
+      const grown = type === 'dustBunny' ? biggest : 1
+      for (let at = 0; at <= 1; at += 0.05) {
+        const reach = (speed[1] * (1 - Math.exp(-drag * at * life!))) / drag + (size * dustSize(at, hold)) / 2
+        expect(Math.PI * (reach * style.scale * grown * px) ** 2).toBeLessThan(0.04 * phone.width * phone.height)
+      }
     }
   })
 

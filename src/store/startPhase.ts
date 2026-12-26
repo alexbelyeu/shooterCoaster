@@ -33,3 +33,6 @@ export const isInRun = (phase: GamePhase): phase is InRunPhase =>
 
 /** The level is on screen and the run going (its intro, countdown or play), not paused or still loading. */
 export const isLevelActive = (phase: GamePhase): boolean => phase === 'intro' || phase === 'countdown' || phase === 'playing'
+
+/** The car still stands in the station: the level is loading, on its intro tour or counting down. */
+export const isBeforeGo = (phase: GamePhase): boolean => phase === 'loading' || phase === 'intro' || phase === 'countdown'

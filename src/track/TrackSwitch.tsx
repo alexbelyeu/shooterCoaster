@@ -143,6 +143,7 @@ export default function TrackSwitch({ main, junction, eyeHeight }: TrackSwitchPr
     registerCollisionTarget({
       id: TARGET_ID,
       kind: 'switch',
+      drawnBy: () => groupRef.current,
       getPosition: () => pose.position,
       radiusSq: (SWITCH_HIT_RADIUS * eyeHeight) ** 2,
       onHit: () => {

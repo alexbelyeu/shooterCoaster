@@ -130,6 +130,7 @@ export default function Moorings({ active, airship, material }: { active: boolea
     const shackles = run.shackles.map((at, i) => ({
       id: shackleId(i),
       kind: 'prop' as const,
+      drawnBy: null,
       getPosition: () => at,
       radiusSq: SHACKLE_HIT_RADIUS ** 2,
       onHit: () => {
@@ -146,6 +147,7 @@ export default function Moorings({ active, airship, material }: { active: boolea
     const crates = run.crates.map((crate, i) => ({
       id: crateId(i),
       kind: 'bonus' as const,
+      drawnBy: () => cratesRef.current,
       getPosition: () => crate.at,
       radiusSq: CRATE_HIT_RADIUS ** 2,
       onHit: () => {

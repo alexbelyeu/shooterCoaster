@@ -31,6 +31,8 @@ export interface DeathLayer {
   spin: number
   /** Fraction of the lifetime spent at full size before shrinking away. */
   hold: number
+  /** Gone this many seconds after the kill, when that is sooner than the style's `lifetime`. */
+  life?: number
   /** Turns the layer's particles into a figure (a world's Showstopper) facing the rider, or upright if it swirls. */
   form?: BlastForm
   /** Turns its particles about the world's upright through the burst's centre, rad / s. */
@@ -212,6 +214,13 @@ export function drawnSlots(slots: readonly SlotState[]): number {
 export const layer = (l: Partial<DeathLayer> & Pick<DeathLayer, 'shape' | 'count' | 'colors' | 'speed'>): DeathLayer => ({
   glow: 1, up: 0, drag: 2.5, gravity: 0, size: 2, spin: 0, hold: 0, ...l,
 })
+
+/** Level 6's chalk is gone this soon after the kill, so it never hides the next pest (#2775). */
+export const CHALK_SECONDS = 0.58
+
+/** A kill's puff of chalk: soft, drifting powder (#2775). */
+export const chalk = (colors: readonly string[]): DeathLayer =>
+  layer({ shape: 'dust', count: 14, colors, speed: [10, 45], up: 14, drag: 3, gravity: 6, size: 18, spin: 1, hold: 0.6, life: CHALK_SECONDS })
 
 /** What a Showstopper's figures are drawn at, world units from centre to edge, at scale 1. */
 export const FIGURE_RADIUS = 50
@@ -510,16 +519,16 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
   // A chalk puff (#453): no lit chunks, nothing falls off the wall.
   climber: {
     layers: [
-      layer({ shape: 'mote', count: 38, colors: ['#ffffff', '#efeee8', '#dcdad2'], glow: 1.15, speed: [12, 60], up: 12, drag: 2.6, gravity: 6, size: 6, hold: 0.5 }),
+      chalk(['#ffffff', '#efeee8', '#dcdad2']),
       layer({ shape: 'confetti', count: 8, colors: ['#ff7a1a', '#19c8e0'], glow: 1.4, speed: [30, 70], up: 20, drag: 2.8, gravity: 30, size: 3, spin: 8, hold: 0.5 }),
     ],
-    lifetime: 2, scale: 1.4, sound: 'chalk',
+    lifetime: 2, scale: 1.2, sound: 'chalk',
   },
   // A toy pop (#515): a soft grey puff and a few tufts of fur, nothing graphic.
   rat: {
     layers: [
-      layer({ shape: 'mote', count: 24, colors: ['#e6e0d8', '#c8c0b6'], glow: 1.1, speed: [15, 55], up: 15, drag: 2.8, gravity: 4, size: 5, hold: 0.4 }),
-      layer({ shape: 'feather', count: 12, colors: ['#6b6058', '#8a7e74', '#a39589'], glow: 1, speed: [25, 70], up: 30, drag: 3, gravity: 30, size: 4, spin: 8, hold: 0.6 }),
+      chalk(['#e6e0d8', '#c8c0b6']),
+      layer({ shape: 'feather', count: 12, colors: ['#bf8a4c', '#8a6238', '#e2cba6'], glow: 1, speed: [25, 70], up: 30, drag: 3, gravity: 30, size: 4, spin: 8, hold: 0.6 }),
       layer({ shape: 'spark', count: 6, colors: ['#ffffff'], glow: 3, speed: [60, 110], drag: 4, size: 1.4 }),
     ],
     lifetime: 1.6, scale: 1, lift: 8, sound: 'squeak',
@@ -527,15 +536,15 @@ export const DEATH_STYLES: Record<EnemyType, DeathStyle> = {
   // The climber's chalk-puff family, greyer and fuller: dust and chalk, a few drifting fluff tufts.
   dustBunny: {
     layers: [
-      layer({ shape: 'mote', count: 36, colors: [DUST_LIGHT, DUST_GREY, DUST_CHALK], glow: 1.1, speed: [12, 55], up: 8, drag: 2.4, gravity: 3, size: 7, hold: 0.5 }),
+      chalk([DUST_LIGHT, DUST_GREY, DUST_CHALK]),
       layer({ shape: 'feather', count: 8, colors: [DUST_DARK, DUST_GREY], glow: 1, speed: [20, 50], up: 20, drag: 3, gravity: 12, size: 4, spin: 6, hold: 0.6 }),
     ],
-    lifetime: 2.2, scale: 1.3, sound: 'chalk',
+    lifetime: 2.2, scale: 1, sound: 'chalk',
   },
   // A pop of its wings (#516): spotted beige flakes and red ones, black specks, and a red flash.
   lanternfly: {
     layers: [
-      layer({ shape: 'confetti', count: 14, colors: ['#c9b8a0', '#b3a288', '#7d756a'], glow: 1.1, speed: [30, 80], up: 20, drag: 2.6, gravity: 40, size: 4, spin: 9, hold: 0.6 }),
+      layer({ shape: 'confetti', count: 14, colors: ['#e2c48c', '#b3a288', '#7d756a'], glow: 1.1, speed: [30, 80], up: 20, drag: 2.6, gravity: 40, size: 4, spin: 9, hold: 0.6 }),
       layer({ shape: 'confetti', count: 10, colors: ['#d8282a', '#f03a2a', '#f2efe6'], glow: 1.5, speed: [35, 90], up: 25, drag: 2.6, gravity: 40, size: 3.5, spin: 10, hold: 0.6 }),
       layer({ shape: 'mote', count: 10, colors: ['#141212', '#2a2522'], glow: 1, speed: [20, 60], drag: 3, gravity: 20, size: 2.5, hold: 0.4 }),
       layer({ shape: 'spark', count: 8, colors: ['#ff5a4a'], glow: 3, speed: [60, 120], drag: 4, size: 1.4 }),

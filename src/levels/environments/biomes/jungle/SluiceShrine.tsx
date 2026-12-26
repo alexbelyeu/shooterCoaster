@@ -138,6 +138,7 @@ export default function SluiceShrine() {
   useDispose(assets)
 
   const slabRef = useRef<THREE.Group>(null)
+  const glyphRef = useRef<THREE.Mesh>(null)
   const masksRef = useRef<THREE.InstancedMesh>(null)
   const haloRef = useRef<THREE.Mesh>(null)
 
@@ -145,6 +146,7 @@ export default function SluiceShrine() {
     const glyph = {
       id: SLUICE_GLYPH_ID,
       kind: 'bonus' as const,
+      drawnBy: () => glyphRef.current,
       getPosition: () => run.glyph,
       radiusSq: GATE.hitRadius ** 2,
       onHit: () => {
@@ -162,6 +164,7 @@ export default function SluiceShrine() {
     const masks = run.masks.map((mask, i) => ({
       id: maskId(i),
       kind: 'bonus' as const,
+      drawnBy: () => masksRef.current,
       getPosition: () => mask.at,
       radiusSq: MASK_SIZE.hitRadius ** 2,
       onHit: () => {
@@ -250,7 +253,7 @@ export default function SluiceShrine() {
     <>
       <group ref={slabRef} rotation={[0, GATE.bearing, 0]}>
         <mesh geometry={assets.slab} material={assets.stoneMaterial} />
-        <mesh geometry={assets.glyph} material={assets.glyphMaterial} position={[0, 0, 7]} />
+        <mesh ref={glyphRef} geometry={assets.glyph} material={assets.glyphMaterial} position={[0, 0, 7]} />
         <mesh ref={haloRef} geometry={assets.halo} material={assets.haloMaterial} position={[0, 0, 6]} />
       </group>
       <mesh geometry={assets.wall} material={assets.wallMaterial} position={assets.wallAt} rotation-y={SHRINE.bearing} />

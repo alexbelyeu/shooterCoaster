@@ -23,7 +23,7 @@ export interface FleetSeat {
  * it is built `culled`: then by one sphere round all its instances (#2365).
  */
 export class EnemyFleet extends THREE.InstancedMesh {
-  private readonly seats: FleetSeat[] = []
+  readonly seats: FleetSeat[] = []
   private readonly owned?: THREE.InstancedBufferAttribute
 
   constructor(geometry: THREE.BufferGeometry, readonly plain: THREE.Material, size: number, private readonly own?: InstanceOwn, culled = false) {

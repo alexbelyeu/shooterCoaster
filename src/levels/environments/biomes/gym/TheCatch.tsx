@@ -121,7 +121,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
   }
 
   const quickdrawTarget = useMemo(
-    () => ({ id: QUICKDRAW_ID, kind: 'prop' as const, getPosition: () => state.draw, radiusSq: CATCH.drawHitRadius ** 2, onHit: catchThem }),
+    () => ({ id: QUICKDRAW_ID, kind: 'prop' as const, drawnBy: () => quickdraw.current, getPosition: () => state.draw, radiusSq: CATCH.drawHitRadius ** 2, onHit: catchThem }),
     // `catchThem` reads only `state` and the store, both stable.
     [state],
   )

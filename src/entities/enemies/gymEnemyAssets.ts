@@ -147,7 +147,7 @@ export const RAT_MAT = withRim(new THREE.MeshStandardMaterial({
   roughness: 0.6,
   metalness: 0,
   flatShading: true,
-}), { color: '#fff0e8', intensity: 0.5, power: 2.5 })
+}), { color: '#fff0e8', intensity: 0.1, power: 2.5, key: 1.4 })
 
 // ── Dust bunny (#515), built to docs/art/ENEMIES.md ──
 // A ball centred on its origin, eyes on +z. Two draw calls: the fluff (rolls) and the eyes (stay facing forward).
@@ -276,7 +276,7 @@ export const DUST_BUNNY_MAT = withEyeGloss(withRim(new THREE.MeshStandardMateria
   roughness: 0.95,
   metalness: 0,
   flatShading: true,
-}), { color: '#e8e4dc', intensity: 0.35, power: 2.2 }))
+}), { color: '#e8e4dc', intensity: 0.1, power: 2.2, key: 1.8 }))
 
 /** Only for ShaderWarmup: the roll is a morph, so its paint, its hit flash and its stone compile a morph variant of their programs. */
 export const DUST_BUNNY_SPECIMENS = [DUST_BUNNY_MAT, ENEMY_HIT_FLASH_MAT, ENEMY_STONE_MAT].map((m) => new THREE.Mesh(DUST_BUNNY_GEO, m))
@@ -425,7 +425,7 @@ export const LANTERNFLY_GEO = boundEveryWingPose(mergePainted([
 ]))
 
 /** Share of its own paint each lanternfly lights on its own: on the gym's shaded walls its red read as maroon and its forewings as black (#665). */
-const LANTERNFLY_SELF_LIT = 0.45
+const LANTERNFLY_SELF_LIT = 0.8
 
 /** Adds `lift` × the vertex colour as emissive, so the paint reads in shade and the black spots stay black. */
 function withSelfLit<T extends THREE.Material>(material: T, lift: number): T {

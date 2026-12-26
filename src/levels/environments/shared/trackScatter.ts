@@ -29,18 +29,20 @@ export interface NearTrackScatterOptions {
   /** Exponent on the offset distribution; > 1 concentrates props near the track. */
   bias: number
   rng: () => number
+  /** Scatter along the track's first `samples` arc-table samples only. */
+  samples?: number
 }
 
 /** Points offset from random arc-table samples, rejecting any too close to the track, too far out or too steep. */
 export function scatterNearTrack(opts: NearTrackScatterOptions): ScatterPoint[] {
-  const { count, track, heightFn, minDist, maxDist, maxRadius, maxSlope, bias, rng } = opts
+  const { count, track, heightFn, minDist, maxDist, maxRadius, maxSlope, bias, rng, samples = track.count } = opts
   const out: ScatterPoint[] = []
   if (track.count === 0) return out
   const index = buildTrackIndex(track)
   const maxSlopeTan = Math.tan(maxSlope)
   const delta = 5
   for (let attempts = 0; out.length < count && attempts < count * 20; attempts++) {
-    const i = Math.floor(rng() * track.count)
+    const i = Math.floor(rng() * samples)
     const offset = minDist + (maxDist - minDist) * Math.pow(rng(), bias)
     const theta = rng() * Math.PI * 2
     const x = track.x[i] + Math.cos(theta) * offset

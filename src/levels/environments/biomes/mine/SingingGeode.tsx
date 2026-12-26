@@ -45,6 +45,7 @@ export default function SingingGeode({ track }: MechanicProps<true>) {
     () => ({
       id: GEODE_TARGET_ID,
       kind: 'prop' as const,
+      drawnBy: null,
       getPosition: () => centre,
       radiusSq: GEODE_SONG.hitRadius ** 2,
       onHit: () => {

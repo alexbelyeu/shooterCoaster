@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { useThree } from '@react-three/fiber'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { setFlashMaterial } from './hitFlash'
 import { LANTERNFLY_GEO, createLanternflyFlashMaterial, createLanternflyMaterial } from './gymEnemyAssets'
@@ -14,9 +15,11 @@ import { useBelayHunt } from './useBelayHunt'
 import { useGameStore } from '@/store/useGameStore'
 import { FIRE_ALARM, GROUNDED_AFTER } from '@/levels/environments/biomes/gym/fireAlarm.hot'
 
-// Reads on the gym's walls from the ride, on a phone (#665): 10 draws the scouts ~24 px face-on at ~800 units (#2141).
+// Reads on the gym's walls from the ride, on a phone (#665, #2141, #2775).
 // HOP, SWARM_SPACING, its hit radius and `ENEMY_SILHOUETTE` keep the x7 figures, so spots and hops are unchanged.
-const LANTERNFLY_SCALE = 10
+const LANTERNFLY_SCALE = 12
+/** One farther than `from` is drawn larger, up to `max`×, so the Alaska's first ones don't pass for holds from across the hall (#2775). */
+const FAR = { from: 850, max: 1.9 }
 
 /**
  * A spotted lanternfly (#516) in one draw call (#632): lands on its wall, sits, crawls, and hops and glides about it
@@ -27,6 +30,7 @@ const LANTERNFLY_SCALE = 10
  */
 export default function Lanternfly(props: EnemyProps) {
   const { id, spawnPosition } = props
+  const camera = useThree((st) => st.camera)
   // Mount-time only, like EnemyBase's start.
   const [slot] = useState(() => props.wall ?? freeWallSlot(spawnPosition, HOP.standoff))
   const seed = slot.seed || hashString(id)
@@ -93,10 +97,14 @@ export default function Lanternfly(props: EnemyProps) {
       wallPoint(slot.wall, pose.u, pose.v, pose.off, mesh.position, normal)
       // Landed beside a climber, it crawls at them (#1391) instead of hopping about.
       belay.step(mesh.position, time, pose.phase === 'sit')
-      if (heading.current) heading.current.rotation.z = pose.heading
+      if (heading.current) {
+        heading.current.rotation.z = pose.heading
+        const far = THREE.MathUtils.clamp(mesh.position.distanceTo(camera.position) / FAR.from, 1, FAR.max)
+        heading.current.scale.setScalar(LANTERNFLY_SCALE * far)
+      }
       wings.value = pose.wings
     },
-    [route, pose, slot, normal, wings, belay, grounded, seed],
+    [route, pose, slot, normal, wings, belay, grounded, seed, camera],
   )
 
   return (

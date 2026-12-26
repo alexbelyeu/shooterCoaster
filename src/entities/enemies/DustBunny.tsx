@@ -10,7 +10,7 @@ import type { SlipAway } from './slipAway.hot'
 import { useSlipAway } from './useSlipAway'
 import { useBelayHunt } from './useBelayHunt'
 
-const DUST_BUNNY_SCALE = 8
+const DUST_BUNNY_SCALE = 10
 /**
  * Its centre over the floor at rest, world units: its lowest reach over a bounce, the rolling stray hairs included,
  * plus a little air (#524).
@@ -18,6 +18,8 @@ const DUST_BUNNY_SCALE = 8
 const REST_HEIGHT = (dustBunnyDrop(DUST_BUNNY_REACH) + 0.1) * DUST_BUNNY_SCALE
 /** How far out its fluff spreads over the floor at the widest of the squash, world units. */
 const FOOTPRINT = DUST_BUNNY_REACH * (1 + DUST_BUNNY.squash / 2) * DUST_BUNNY_SCALE
+/** The Flame's updraft carries its perched dust off this long after it lands: the car is in the cave by then, and dust left behind was lost in the flames from 20 s (#2775). */
+const PERCH_SECONDS = 9
 /** A draught lifts it up out of the frame 4 s after the rider first sees it (#1059). */
 export const DUST_DRAUGHT: SlipAway = { near: 1300, seenCos: 0.7, linger: 4, goS: 1.2, distance: 900 }
 
@@ -43,6 +45,7 @@ export default function DustBunny(props: EnemyProps) {
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number) => {
       startedAt.current ??= time
+      if (floor && time - startedAt.current > PERCH_SECONDS) return 'escaped'
       const t = time - startedAt.current + phase
       if (floor) dustBunnyCirclePose(base, DUST_BUNNY_RADIUS * DUST_BUNNY_SCALE, t, pose)
       else dustBunnyPose(base, DUST_BUNNY_RADIUS * DUST_BUNNY_SCALE, t, pose)

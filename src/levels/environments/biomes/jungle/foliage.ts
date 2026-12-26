@@ -32,3 +32,8 @@ export function frondLeaf(u: number, v: number, aa: number): boolean {
   const leaf = 1 - smoothstep(width - aa, width + aa, Math.abs(phase - Math.floor(phase) - 0.5))
   return leaf + (1 - leaf) * smoothstep(0.2, 0.45, aa) >= 0.5
 }
+
+/** How far (x, z) is from the worn path (#2771), the edge of three half-planes: from the station, inside the first bend, on to the temple. */
+export function pathDistance(x: number, z: number): number {
+  return Math.abs(Math.max(z - 630, 0.479 * z - 0.878 * x - 650, -0.898 * x - 0.441 * z - 209))
+}

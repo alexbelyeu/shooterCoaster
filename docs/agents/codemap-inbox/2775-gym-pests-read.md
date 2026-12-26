@@ -1,0 +1,2 @@
+- `src/effects/`: a `DeathLayer` may end before its burst (`life`, seconds); level 6's kills puff soft `chalk()` (`dust` shape, `CHALK_SECONDS`), its size on a phone held by `deathStyles.test.ts` (#2775).
+- `src/entities/enemies/`: level 6's rat, dust bunny and lanternfly are lit on their own materials (`withRim` `key`, `LANTERNFLY_SELF_LIT`), and a lanternfly past `FAR.from` is drawn larger (`Lanternfly.tsx`); their `ENEMY_SILHOUETTE` keeps the smaller figures (#2775). Perched dust leaves after `PERCH_SECONDS` (`DustBunny.tsx`).

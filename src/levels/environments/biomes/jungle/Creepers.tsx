@@ -161,6 +161,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
     return creepers.map((_, i) => ({
       id: targetId(i),
       kind: 'prop' as const,
+      drawnBy: () => knots.current,
       getPosition: () => assets.positions[i],
       radiusSq: (OVERGROWTH.hitRadius * RIDE_EYE) ** 2,
       onHit: () => cut(i),

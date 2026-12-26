@@ -233,6 +233,7 @@ export default function StormRoc(props: BossProps) {
       nextSide = -nextSide as 1 | -1
       registerCollisionTarget({
         id: b.id,
+        drawnBy: () => bolts.current,
         getPosition: () => b.pos,
         radiusSq: ROC_BOLT.radius * ROC_BOLT.radius,
         onHit: () => shootBolt(b),
@@ -273,6 +274,7 @@ export default function StormRoc(props: BossProps) {
       rockFalling = true
       registerCollisionTarget({
         id: rockId,
+        drawnBy: () => rockMesh.current,
         getPosition: () => rockMid,
         radiusSq: ROC_CARRY.rockRadius * ROC_CARRY.rockRadius,
         onHit: () => endRock(false),

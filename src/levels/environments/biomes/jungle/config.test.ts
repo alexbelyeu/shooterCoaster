@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TEMPLE, templeToWorld, templeTurn, worldToTemple } from './config'
+import { pathDistance } from './foliage'
 import { createGroundMaterial } from './jungleShaders'
 import { ATMOSPHERES } from '../../atmosphere'
 import { NIGHT_ATMOSPHERES } from '../../nightPreset'
@@ -42,6 +43,14 @@ describe('the jungle is daylit by day and moonlit by night (#2355)', () => {
     expect(day.brightness).toBe(1)
     expect(day.shader).toContain('reflectedLight.directDiffuse *=')
     expect(day.shader).not.toContain('indirectDiffuse')
+  })
+
+  it('draws the path where `pathDistance` keeps the plants off it (#2771)', () => {
+    const drawn = /float d = abs\((.*)\);/.exec(ground(ATMOSPHERES.jungle).shader)![1]
+    const at = new Function('at', 'max', `return Math.abs(${drawn})`)
+    for (const [x, z] of [[-100, 600], [-440, 560], [-300, 100], [700, -1900]]) {
+      expect(at({ x, y: z }, Math.max)).toBeCloseTo(pathDistance(x, z), 6)
+    }
   })
 
   it("darkens the Night Ride's ground, with no sun patches", () => {

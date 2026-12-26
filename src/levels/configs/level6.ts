@@ -31,8 +31,8 @@ const hungDust = (count: number, ahead: number, side: number, up: number): Paced
 /** After the opening's own rows (#2515, the roster's): into the dark cave and out to Alaska, over the climb out of the pit, a row a second from 35 s round the helix's pan onto the Medusa (a spot is in view for about a second, and a row is shootable 1.4 s after its second, #2541), and beside her in the fight. Each row starts with its seconds. */
 const HUNG_DUST = ([
   [[13], 1, 700, 0, 60],
-  [[18], 2, 1000, 0, 60],
-  [[19], 2, 700, 0, 60],
+  [[18], 2, 1000, 150, 130],
+  [[19], 2, 800, 200, 150],
   [[34], 3, 1000, 0, 260],
   [[35], 4, 700, -150, 160],
   [[36], 2, 500, -300, 160],

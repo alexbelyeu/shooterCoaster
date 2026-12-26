@@ -23,8 +23,8 @@ export const ENEMY_SILHOUETTE: Record<EnemyType | 'goldenBalloon', number> = {
   fireImp: 52, // 5.4 wide x8, ~70 tall to the horn tips
   infernalDrake: 140, // body ~7 x20, wings far wider
   climber: 40, // ~25 wide x58 tall, arms up; its back and helmet face the ride
-  rat: 44, // x9: ~48 long x20 wide, plus a ~40 tail
-  dustBunny: 46, // ball r=2.4 x8 plus tufts
+  rat: 44, // the x9 figure (~48 long, plus a ~40 tail), kept at x12 (#2775): the pacing gate counts by it
+  dustBunny: 46, // the x8 figure (a ball r=2.4 plus tufts), kept at x10 (#2775)
   hoverDrone: 50, // x9: a ~40-wide puck, rotor rings ~60 across
   billboardBot: 52, // x8: a sign ~52 wide on legs, ~60 tall
   repairDrone: 40, // x7: a ~25-wide body between rotor rings ~55 across, its arm ~30 down
@@ -34,7 +34,7 @@ export const ENEMY_SILHOUETTE: Record<EnemyType | 'goldenBalloon', number> = {
   skeletonMiner: 40, // a cart ~22 long x17 tall, the skeleton to ~40 over the rail
   skyManta: 154, // x11: wings ~157 across, a body ~51 long and its tail ~70 behind
   stormPuff: 64, // x8: a cloud ~80 across, ~50 tall, its bolt below
-  lanternfly: 52, // the x7 figure (a ~67-long wedge, ~105 across open), kept at x10 (#2141): x10 would widen where swarms land
+  lanternfly: 52, // the x7 figure (a ~67-long wedge, ~105 across open), kept at x12 (#2141, #2775): x12 would widen where swarms land
 }
 
 /** Px at 1280x720 an enemy must reach during the ride; `READABLE_PX` in e2e/smokeConfig.mjs mirrors it. */

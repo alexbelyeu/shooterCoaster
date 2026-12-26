@@ -34,6 +34,7 @@ export default function CrashPads() {
   )
   useDispose(assets)
   const hinges = useRef<(THREE.Group | null)[]>([])
+  const buckles = useRef<(THREE.Mesh | null)[]>([])
   const ages = useRef(PADS.map(() => -1)).current
 
   useEffect(() => {
@@ -45,6 +46,7 @@ export default function CrashPads() {
       registerCollisionTarget({
         id,
         kind: 'prop',
+        drawnBy: () => buckles.current[i],
         getPosition: () => buckle,
         radiusSq: BUCKLE.hitRadius ** 2,
         onHit: () => {
@@ -73,7 +75,7 @@ export default function CrashPads() {
       <mesh geometry={assets.half} material={assets.pads[i % 2]} position-y={H / 4} />
       <group ref={(g) => void (hinges.current[i] = g)} position={[W / 2, H / 2, 0]}>
         <mesh geometry={assets.half} material={assets.pads[i % 2]} position={[-W / 2, H / 4 + 0.5, 0]} />
-        <mesh geometry={assets.buckle} material={assets.brass} position={[-W, 0, 0]} />
+        <mesh ref={(m) => void (buckles.current[i] = m)} geometry={assets.buckle} material={assets.brass} position={[-W, 0, 0]} />
       </group>
     </group>
   ))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isInRun, isLevelActive, phaseAfterLoading, startPhaseFor } from './startPhase'
+import { isInRun, isBeforeGo, isLevelActive, phaseAfterLoading, startPhaseFor } from './startPhase'
 import type { GamePhase } from '@/types/game'
 
 describe('startPhaseFor', () => {
@@ -38,6 +38,10 @@ describe('phase predicates', () => {
 
   it('isInRun: loading through paused', () => {
     expect(phases.filter(isInRun)).toEqual(['loading', 'intro', 'countdown', 'playing', 'paused'])
+  })
+
+  it('isBeforeGo: loading, intro and countdown, the car still in the station', () => {
+    expect(phases.filter(isBeforeGo)).toEqual(['loading', 'intro', 'countdown'])
   })
 
   it('isLevelActive: intro, countdown and playing, not loading or paused', () => {

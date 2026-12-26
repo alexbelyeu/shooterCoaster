@@ -303,13 +303,31 @@ const GROUND_SUN = /* glsl */ `
 }
 `
 
-/** Level 8's terrain (#2355): by day the sun comes through the canopy in patches. */
+/** Leaf litter, roots and the flagstones of the path to the temple (#2771; `d` is `foliage.ts` `pathDistance`), gone well off the path. */
+const FOREST_FLOOR = /* glsl */ `
+vec3 forestFloor(vec3 ground, vec3 earth) {
+  vec2 at = vLeafWorld.xz;
+  float d = abs(max(at.y - 630.0, max(0.479 * at.y - 0.878 * at.x - 650.0, -0.898 * at.x - 0.441 * at.y - 209.0)));
+  float fine = min(length(fwidth(at)), 1.0);
+  float broad = vnoise(at / 17.0);
+  vec3 c = mix(ground, earth * (0.6 + vnoise(at * 0.4)), mix(smoothstep(0.4, 0.6, vnoise(at)), 0.5, fine) * smoothstep(0.2, 0.7, broad));
+  c = mix(c, earth * 0.5, smoothstep(0.04, 0.02, abs(vnoise(at / 11.0) - 0.5)));
+  vec2 flag = at / 5.0 + broad;
+  flag.x += 0.5 * floor(flag.y);
+  vec2 gap = abs(fract(flag) - 0.5);
+  float slab = mix(smoothstep(0.47, 0.41, max(gap.x, gap.y)), 0.7, fine);
+  c = mix(c, mix(earth, earth.ggg, 0.7 * slab) * mix(0.6, 2.0 + 2.0 * hash(floor(flag)), slab), smoothstep(11.0, 8.5, d + 4.0 * broad));
+  return mix(c, ground, smoothstep(160.0, 320.0, d));
+}
+`
+
+/** Level 8's terrain (#2355): by day the sun comes through the canopy in patches, on the opening's litter and path (#2771). */
 export function createGroundMaterial({ lampGlow }: Pick<AtmosphereConfig, 'lampGlow'>): THREE.MeshPhongMaterial {
   const material = createTerrainMaterial()
   if (lampGlow) material.color.setScalar(GROUND_NIGHT)
   return patchShader(material, `sc-ground-${!lampGlow}`, { uOpen: chainLight.lit }, LEAF_VERTEX_PATCH, {
-    common: LEAF_FRAGMENT_PARS,
-    color_fragment: 'diffuseColor.rgb = flower(diffuseColor.rgb);',
+    common: LEAF_FRAGMENT_PARS + FOREST_FLOOR,
+    color_fragment: 'diffuseColor.rgb = flower(forestFloor(diffuseColor.rgb, diffuse * vec3(0.17, 0.11, 0.045)));',
     lights_fragment_end: lampGlow ? '' : GROUND_SUN,
   })
 }

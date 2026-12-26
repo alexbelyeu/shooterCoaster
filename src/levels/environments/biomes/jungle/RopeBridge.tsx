@@ -109,6 +109,7 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
     registerCollisionTarget({
       id: ROPE_ID(SIDES[i]),
       kind: 'prop',
+      drawnBy: null,
       getPosition: () => wrapAt[i],
       radiusSq: ROPE_BRIDGE.ropeHitRadius ** 2,
       onHit: () => {

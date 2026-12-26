@@ -12,7 +12,7 @@ import { useSlipAway } from './useSlipAway'
 import { footprintGround } from './footprintGround.hot'
 import { useBelayHunt } from './useBelayHunt'
 
-const RAT_SCALE = 9
+const RAT_SCALE = 12
 /** Lifts the rat's feet onto the ground, not into it (#1751). */
 const RAT_FEET = -RAT_FEET_Y * RAT_SCALE
 /** About half its length: it stands on the highest ground that far round it, so it never noses into a mat's edge. */

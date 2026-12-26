@@ -130,6 +130,7 @@ export default function DuneSlip({ track, speeds, waves, groundFn }: Pick<Mechan
 function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) {
   const runId = useGameStore((s) => s.runId)
   const cornice = useRef<THREE.Group>(null)
+  const crackMesh = useRef<THREE.Mesh>(null)
   /** Game seconds since the hit; -1 until it. */
   const age = useRef(-1)
   /** Who shot the crack: what the slide buries is theirs. */
@@ -159,6 +160,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
     return {
       id: DUNE_SLIP_CRACK_ID,
       kind: 'prop' as const,
+      drawnBy: () => crackMesh.current,
       getPosition: () => at,
       radiusSq: DUNE_SLIP.hitRadius ** 2,
       onHit: () => {
@@ -272,7 +274,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
   return (
     <group position={[site.x, 0, site.z]} rotation-y={yaw}>
       <mesh name="dune-slip" geometry={assets.dune} material={assets.sand} />
-      <mesh geometry={assets.crack} material={assets.crackMaterial} />
+      <mesh ref={crackMesh} geometry={assets.crack} material={assets.crackMaterial} />
       <group ref={cornice} position={[0, crestY, 0]}>
         <mesh geometry={assets.lip} material={assets.sand} />
       </group>
