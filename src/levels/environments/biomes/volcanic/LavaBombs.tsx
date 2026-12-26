@@ -293,6 +293,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       registerCollisionTarget({
         id: b.id,
         kind: 'prop',
+        drawnBy: () => meshRef.current,
         getPosition: () => b.pos,
         radiusSq: LAVA_BOMB.hitRadius * LAVA_BOMB.hitRadius,
         onHit: () => burst(b),

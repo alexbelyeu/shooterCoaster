@@ -28,6 +28,8 @@ interface SettingsState {
   aimAssist: AimAssistStrength
   /** Draw the reticle bigger (`combat/Crosshair.tsx`, #1286). */
   largeCrosshair: boolean
+  /** A bright edge round everything a shot can hit (`canvas/post/standOutEffect.ts`, #2770). */
+  standOutTargets: boolean
   /** Steady horizon (#1823): no FOV kick, roll or shake, and inversions ridden upright (`track/comfortView.hot.ts`). */
   reducedCameraMotion: boolean
   /** The gun finish picked at the prize booth (`combat/gunFinish.ts`, #2560). */
@@ -44,6 +46,7 @@ interface SettingsState {
   setVibration: (v: boolean) => void
   setAimAssist: (v: AimAssistStrength) => void
   setLargeCrosshair: (v: boolean) => void
+  setStandOutTargets: (v: boolean) => void
   setReducedCameraMotion: (v: boolean) => void
   setGunFinish: (v: GunFinish['id']) => void
 }
@@ -64,6 +67,7 @@ export const useSettingsStore = create<SettingsState>()(
       vibration: true,
       aimAssist: 'normal',
       largeCrosshair: false,
+      standOutTargets: false,
       reducedCameraMotion: false,
       gunFinish: 'house',
       setMusicVolume: (v) => set({ musicVolume: v }),
@@ -78,6 +82,7 @@ export const useSettingsStore = create<SettingsState>()(
       setVibration: (v) => set({ vibration: v }),
       setAimAssist: (v) => set({ aimAssist: v }),
       setLargeCrosshair: (v) => set({ largeCrosshair: v }),
+      setStandOutTargets: (v) => set({ standOutTargets: v }),
       setReducedCameraMotion: (v) => set({ reducedCameraMotion: v }),
       setGunFinish: (v) => set({ gunFinish: v }),
     }),

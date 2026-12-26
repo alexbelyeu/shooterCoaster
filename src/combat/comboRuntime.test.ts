@@ -160,7 +160,7 @@ describe('set piece (#2255)', () => {
 
   /** A prop that takes `working` hits, then is spent. */
   const prop = (working: number) =>
-    registerCollisionTarget({ id: 'prop', kind: 'prop', getPosition: () => new THREE.Vector3(), radiusSq: 1, onHit: () => working-- > 0 })
+    registerCollisionTarget({ id: 'prop', kind: 'prop', drawnBy: null, getPosition: () => new THREE.Vector3(), radiusSq: 1, onHit: () => working-- > 0 })
 
   it('hits that work a prop carry a chain past its window, with no link added', () => {
     const target = prop(5)

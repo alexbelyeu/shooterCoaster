@@ -42,6 +42,8 @@ declare module '../e2eHook' {
     sceneStats: () => SceneStats | null
     /** Graphics quality setting (`?quality=` sets it), its preset, and the `auto` step-downs taken (always 0 under `?e2e=1`). */
     graphics: () => { quality: GraphicsQuality; profile: QualityProfile; adaptiveSteps: number; reducedMotion: boolean }
+    /** Switches Stand-out targets (#2770) as the settings board does, for a frame with and without it. */
+    setStandOutTargets: (on: boolean) => void
     /** The current level's shader warm-up (`canvas/ShaderWarmup.tsx`): finished?, how long it took
      *  from level mount, and the renderer's program count after it. null before the first level. */
     shaderWarmup: { levelId: string; done: boolean; ms: number; programs: number } | null
@@ -136,6 +138,7 @@ export default defineHook({
       programGrowth: [],
       initTimings: startupTimings,
       sceneStats: () => (probe.scene ? collectSceneStats(probe.scene) : null),
+      setStandOutTargets: (on) => useSettingsStore.getState().setStandOutTargets(on),
       graphics: () => {
         const { quality, reducedMotion } = useSettingsStore.getState()
         return { quality, profile: qualityProfile(quality), adaptiveSteps: getAdaptiveSteps(), reducedMotion }

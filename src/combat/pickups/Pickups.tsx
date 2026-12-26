@@ -105,6 +105,7 @@ export default function Pickups({ levelId, ids, gun, pointAt, trackScale }: Pick
       registerCollisionTarget({
         id: p.targetId,
         kind: 'pickup',
+        drawnBy: () => meshRef.current,
         getPosition: () => p.position,
         radiusSq: (PICKUP_HIT_RADIUS * trackScale) ** 2,
         onHit: () => {

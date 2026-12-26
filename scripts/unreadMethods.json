@@ -101,7 +101,6 @@
     "compileCubemapShader",
     "compileEquirectangularShader",
     "forceContextRestore",
-    "getPixelRatio",
     "getScissor",
     "getScissorTest",
     "getViewport",

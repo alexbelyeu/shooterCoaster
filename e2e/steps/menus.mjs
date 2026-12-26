@@ -305,9 +305,9 @@ export async function settingsLayout(page, label, { fromTitle = false } = {}) {
   if (r.quality.length !== 4) problems.push(`${r.quality.length} quality options (${r.quality.join('/')}), expected Auto / Low / Med / High`)
   if (r.aimAssist.join('/') !== 'Off/Normal/Strong') problems.push(`aim assist options ${r.aimAssist.join('/') || 'missing'}, expected Off / Normal / Strong (#1286)`)
   if (r.sliders !== 2) problems.push(`${r.sliders} volume sliders, expected music + effects`)
-  const switches = 5 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
+  const switches = 6 + (r.vibration ? 1 : 0) + (fromTitle ? 1 : 0)
   if (r.switches !== switches)
-    problems.push(`${r.switches} switches, expected show FPS + ghost + large crosshair + reduced camera motion + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
+    problems.push(`${r.switches} switches, expected show FPS + ghost + large crosshair + stand-out targets + reduced camera motion + reduced motion${r.vibration ? ' + vibration' : ''}${fromTitle ? ' + internal device' : ''}`)
   if (r.smallTargets) problems.push(`${r.smallTargets} settings control(s) under the 44 px touch target`)
   return { ...r, problems: problems.map((p) => `${label}: ${p}`) }
 }
@@ -423,6 +423,9 @@ export async function settingsCheck(page) {
   if (aimDefault !== 'Normal') problems.push(`aim assist "${aimDefault}" by default, expected Normal`)
   await page.getByRole('radio', { name: 'Strong', exact: true }).click({ timeout: 30000 })
   await page.getByRole('switch', { name: /^Large crosshair/ }).click({ timeout: 30000 })
+  const standOutSwitch = page.getByRole('switch', { name: /^Stand-out targets/ })
+  if (await standOutSwitch.isChecked({ timeout: 30000 })) problems.push('Stand-out targets is on in a fresh browser')
+  await standOutSwitch.click({ timeout: 30000 })
   const steadySwitch = page.getByRole('switch', { name: /^Reduced camera motion/ })
   if (await steadySwitch.isChecked({ timeout: 30000 })) problems.push('Reduced camera motion is on in a fresh browser')
   await steadySwitch.click({ timeout: 30000 })
@@ -467,13 +470,14 @@ export async function settingsCheck(page) {
     const reticle = document.querySelector('.crosshair-svg')?.getBoundingClientRect()
     return {
       quality: window.__SC_TEST__.graphics().quality, musicVolume: saved.musicVolume,
-      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, reducedCameraMotion: saved.reducedCameraMotion, reticleWidth: reticle ? Math.round(reticle.width) : null,
+      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, standOutTargets: saved.standOutTargets, reducedCameraMotion: saved.reducedCameraMotion, reticleWidth: reticle ? Math.round(reticle.width) : null,
     }
   })
   if (reloaded.quality !== 'low') problems.push(`quality "${reloaded.quality}" after a reload, expected low`)
   if (reloaded.musicVolume !== 0.3) problems.push(`music volume ${reloaded.musicVolume} after a reload, expected 0.3`)
   if (reloaded.aimAssist !== 'strong') problems.push(`aim assist "${reloaded.aimAssist}" after a reload, expected strong`)
   if (reloaded.largeCrosshair !== true) problems.push('Large crosshair off after a reload')
+  if (reloaded.standOutTargets !== true) problems.push('Stand-out targets off after a reload')
   if (reloaded.reducedCameraMotion !== true) problems.push('Reduced camera motion off after a reload')
   // 48 px at normal size, ×1.6 large (Crosshair.tsx LARGE_CROSSHAIR_SCALE); null when the title draws none (a touch-first page).
   if (reloaded.reticleWidth !== null && reloaded.reticleWidth < 70) problems.push(`the title's reticle is ${reloaded.reticleWidth} px wide with Large crosshair on, expected ~77`)
