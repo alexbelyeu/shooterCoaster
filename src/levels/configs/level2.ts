@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel } from '../pacing'
-import { STAR_SHARES } from '../scoring'
+import { ENCORE_POINTS, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /** Level 2's first scorpions (#2297): an even line, so none stands on the rails. */
@@ -13,7 +13,7 @@ export const level2: LevelConfig = {
   nightDescription: 'Hit a falling star, if you can',
   order: 2,
   biome: 'desert',
-  maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780, + tricks = 4340
+  maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35 + ENCORE_POINTS, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780, + tricks = 4340, + the encore's prizes (#2686) = 4460
   message: 'Ready for this one?',
   nextLevel: 'level3',
   // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -66,5 +66,6 @@ export const level2: LevelConfig = {
   starThresholds: STAR_SHARES,
   environment: {},
   // The haboob (#1363) rolls in ahead of the sandstorm wave; the dune slip (#1364) buries its `slip` wave's scorpions.
+  encore: true,
   mechanics: { haboob: true, duneSlip: true },
 }

@@ -244,7 +244,7 @@ describe('bossTail', () => {
 
   it('measures the run from the defeat to its last moment, with the enemies alive then', () => {
     const tail = bossTail(run(44, 60, (t) => (t < 44 ? 20 : 9)), 0.5)
-    expect(tail).toEqual({ beatenAt: 44, endedAt: 60, seconds: 16, liveAtDefeat: 9, liveAtEnd: 9 })
+    expect(tail).toEqual({ beatenAt: 44, endedAt: 60, seconds: 16, encoreSeconds: 0, liveAtDefeat: 9, liveAtEnd: 9 })
     expect(bossTailSummary(tail)).toBe('run ends 16.0 s after it falls (44.0 s to 60.0 s), 9 alive at the defeat, 9 at the end')
   })
 
@@ -252,6 +252,13 @@ describe('bossTail', () => {
     const tail = bossTail(run(51.5, 54.5), 0.5)
     expect(tail).toMatchObject({ seconds: 3, liveAtDefeat: null })
     expect(bossTailSummary(tail)).toBe('run ends 3.0 s after it falls (51.5 s to 54.5 s)')
+  })
+
+  it('leaves the encore out and says how long it lasted (#2686)', () => {
+    const samples = run(51.5, 56.5).map((s: { t: number }) => ({ ...s, encore: s.t >= 51.5 && s.t < 55.5 ? 3 : null }))
+    const tail = bossTail(samples, 0.5)
+    expect(tail).toMatchObject({ seconds: 1, encoreSeconds: 4 })
+    expect(bossTailSummary(tail)).toBe('run ends 1.0 s after it falls, a 4.0 s encore left out (51.5 s to 56.5 s)')
   })
 
   it('is null while the boss stands', () => {

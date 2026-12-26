@@ -17,7 +17,7 @@ import { callFollower, levelCalls, type BarkerCall } from '@/levels/barkerCall'
 /**
  * Counts down the level; reset when a run starts (`runId`), from the run's `runStartAt` (a Boss Rush stage starts near its
  * boss, #1011), kept through GO, pause and resume. A boss win with nothing left (`run:cleared`, #961) ends it early, after
- * the defeat's hold, and so does a One Chain ride's lost chain (#2566); either way the store's `endRun` hears when play ended.
+ * the defeat's hold or the encore (`run:encore`, #2686), and so does a One Chain ride's lost chain (#2566); either way the store's `endRun` hears when play ended.
  * Also the frame that owns the exact level time (`levelSeconds`), the combo game clock (`tickCombo`), the slow-mo (`tickSlowMo`), the ghost's recording (`recordGhost`)
  * and the Barker's Call (#1367): it works out the run's calls (the store's `barkerCalls`) and emits `barker:call` as each one begins.
  */
@@ -60,8 +60,16 @@ export default function GameTimer() {
       clearedAt.current = elapsed.current
       endsAt.current = bossWinEndsAt(elapsed.current, RUN_SECONDS, typeof hold === 'number' ? hold : undefined)
     }
+    // The encore (#2686) holds the run open for its prizes, then ends it on their flourish.
+    const onEncore = (at: unknown) => {
+      endsAt.current = at as number
+    }
     eventBus.on('run:cleared', onCleared)
-    return () => eventBus.off('run:cleared', onCleared)
+    eventBus.on('run:encore', onEncore)
+    return () => {
+      eventBus.off('run:cleared', onCleared)
+      eventBus.off('run:encore', onEncore)
+    }
   }, [])
 
   // However the run reached results (timer, `endLevel`), the slow-mo must not follow it there.

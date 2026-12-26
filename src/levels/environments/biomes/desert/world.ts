@@ -10,6 +10,7 @@ import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { DESERT_ENEMY_WARMUP } from '@/entities/enemies/desertEnemyAssets'
 import { GIANT_SCORPION_WARMUP } from '@/entities/bosses/giantScorpionAssets'
 import { ambience } from './ambience'
+import { encore } from './encore'
 import { gun } from './gun'
 import { miss } from './miss'
 import { nightSight } from './nightSight'
@@ -22,6 +23,7 @@ import { showstopper } from '@/effects/worldDeathStyles/desert'
 export const world: World = {
   showstopper,
   gun,
+  encore,
   miss,
   nightSight,
   rareSight,

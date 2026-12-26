@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { STAR_SHARES } from '../scoring'
+import { ENCORE_POINTS, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /**
@@ -70,9 +70,9 @@ export const level3: LevelConfig = {
   order: 3,
   biome: 'ocean',
   // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4224 + the Kraken's 5 sucker pads and
-  // reward (bossSpecs.ts) = 6050, + tricks = 6610
+  // reward (bossSpecs.ts) = 6050, + tricks = 6610, + the encore's prizes (#2686) = 6730
   // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-  maxScore: 44 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35,
+  maxScore: 44 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35 + ENCORE_POINTS,
   message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
   nextLevel: 'level4',
   jellyCharge: true,
@@ -108,6 +108,7 @@ export const level3: LevelConfig = {
   }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)]),
   starThresholds: STAR_SHARES,
   environment: { hasWater: true },
+  encore: true,
   mechanics: {
     /** The corkscrew threads it (#865). */
     seaArch: true,
