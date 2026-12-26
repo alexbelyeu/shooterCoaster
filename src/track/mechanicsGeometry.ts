@@ -7,7 +7,7 @@ import { tAtDistance } from './arcLength.hot'
 import { buildTrackGeometry, trackFrame } from './trackGeometry'
 import { dropPieceLength } from './mechanics'
 import { mergePainted, paintedAt } from '@/levels/environments/shared/paintedParts'
-import { stationParts } from './stationGeometry'
+import { stationParts, withLight } from './stationGeometry'
 
 type RGB = [number, number, number]
 
@@ -43,7 +43,9 @@ function framePart(curve: TrackCurve, t: number, geometry: THREE.BufferGeometry,
 function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: TrackDimensions, tint: THREE.Color): THREE.BufferGeometry[] {
   trackFrame(curve, m.from, point, forward, right, up)
   matrix.makeBasis(right, up, forward).scale(up.setScalar(dims.eyeHeight)).setPosition(point)
-  const parts = stationParts(dims, tint).map((g) => g.applyMatrix4(matrix))
+  // Level 5's lava tube closes round the station's front.
+  const inTube = table.tunnels?.some((t) => t.fromS < 3 * dims.eyeHeight)
+  const parts = stationParts(tint, inTube).map((g) => g.applyMatrix4(matrix))
   // Launch fins down the middle, one per tie, from the car's start to the launch's end.
   const fin: [number, number, number] = [dims.railRadius * 0.8, dims.railRadius * 3, dims.tieSpacing * 0.55]
   for (let d = m.from * table.length; d < m.to * table.length; d += dims.tieSpacing) {
@@ -137,7 +139,7 @@ export function buildMechanicsGeometry(
       disc(m.to)
     }
   }
-  return parts.length ? mergePainted(parts) : null
+  return parts.length ? mergePainted(parts.map((g) => (g.attributes.color.itemSize === 4 ? g : withLight(g, () => 0)))) : null
 }
 
 /** A straight run of track `length` long along +z, centred on the origin. */

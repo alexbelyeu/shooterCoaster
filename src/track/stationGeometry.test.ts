@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { getTrackDimensions } from './trackDimensions'
+import { getTunnelDims } from './setPieces'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
-import { EAVE, STATION_BEHIND, STATION_EYES, stationParts, stationTint } from './stationGeometry'
+import { EAVE, EXIT, STATION_BEHIND, STATION_EYES, stationParts, stationTint } from './stationGeometry'
 
 const dims = getTrackDimensions({ scalar: 20 })
 const tint = stationTint([0.25, 0.44, 0.63], [0.19, 1, 0.84])
-const station = mergePainted(stationParts(dims, tint))
+const station = mergePainted(stationParts(tint))
 const position = station.attributes.position
 const color = station.attributes.color
 
@@ -26,6 +27,57 @@ describe('station at GO (#2034)', () => {
     for (let i = 0; i < position.count; i++) {
       if (Math.abs(position.getX(i)) < lane) expect(position.getY(i)).toBeGreaterThan(EAVE - 0.1)
     }
+  })
+
+  it('keeps the exit as open as its awning’s front edge leaves it, seen from the seat (#2768)', () => {
+    const front = 3.375
+    const half = dims.railGauge / dims.eyeHeight + 1.7
+    const edge = (x: number) => (Math.abs(x) > half ? EAVE - 0.2 : EAVE + 0.7 * (1 - Math.abs(x) / half) - 0.05)
+    for (let i = 0; i < position.count; i++) {
+      const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)]
+      if (y < 2.1 || z < 0.5 || z > front - 0.01 || Math.abs(x) < 0.85) continue
+      const post = Math.abs(Math.abs(x) - (half - 0.3)) < 0.1 && z > 2.5 && z < 2.9
+      const toFront = front / z
+      if (!post) expect(1 + (y - 1) * toFront, `${x} ${y} ${z}`).toBeGreaterThan(edge(x * toFront))
+    }
+  })
+
+  it('hangs its awning inside a lava tube’s rock (level 5)', () => {
+    const tube = getTunnelDims(dims.trackScale)
+    const { position: p } = mergePainted(stationParts(tint, true)).attributes
+    let highest = 0
+    for (let i = 0; i < p.count; i++) {
+      if (p.getY(i) < 1.5 || Math.abs(p.getX(i)) > 1.2) continue
+      highest = Math.max(highest, p.getY(i))
+      expect(Math.hypot(p.getX(i), p.getY(i) - tube.centreUp / dims.eyeHeight)).toBeLessThan(tube.radius / dims.eyeHeight)
+    }
+    expect(highest).toBeGreaterThan(2)
+  })
+
+  it('stands nothing on the platforms as high as the rider’s eye but the posts', () => {
+    const post = dims.railGauge / dims.eyeHeight + 1.4
+    for (let i = 0; i < position.count; i++) {
+      if (position.getY(i) < 2 && Math.abs(Math.abs(position.getX(i)) - post) > 0.1) expect(position.getY(i)).toBeLessThan(0.8)
+    }
+  })
+
+  it('lights itself: its lamps fall on the platforms and under the awning, not on its outside; the exit’s bulbs are marked', () => {
+    const { normal } = station.attributes
+    let [floor, ceiling, outside] = [0, 0, 0]
+    const bulbs = { running: 0, exit: 0 }
+    for (let i = 0; i < color.count; i++) {
+      const light = color.getW(i)
+      if (light >= EXIT) bulbs.exit++
+      else if (light < 0) bulbs.running++
+      else if (normal.getY(i) > 0.9 && position.getY(i) < 0) floor = Math.max(floor, light)
+      else if (normal.getY(i) < -0.9 && position.getY(i) > EAVE) ceiling = Math.max(ceiling, light)
+      else if (normal.getY(i) > 0.9 && position.getY(i) > EAVE + 0.02) outside = Math.max(outside, light)
+    }
+    expect(floor).toBeGreaterThan(0.3)
+    expect(ceiling).toBeGreaterThan(0.3)
+    expect(outside).toBeLessThan(0.05)
+    expect(bulbs.running).toBeGreaterThan(bulbs.exit)
+    expect(bulbs.exit).toBeGreaterThan(0)
   })
 
   it('wears the world’s colour', () => {
