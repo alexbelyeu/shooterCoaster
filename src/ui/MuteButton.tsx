@@ -2,10 +2,9 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { bindings, keyLabel, matchesKey, subscribeBindings } from '@/input/bindings'
 
+/** The corner's sound button, with the mute key's one listener. The ride wall hangs its own `MuteToggle` and CSS hides this one (#2773). */
 export default function MuteButton() {
-  const muted = useSettingsStore((s) => s.muted)
   const toggleMute = useSettingsStore((s) => s.toggleMute)
-  const key = keyLabel(useSyncExternalStore(subscribeBindings, bindings).keys.mute)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -19,9 +18,16 @@ export default function MuteButton() {
     return () => window.removeEventListener('keydown', onKey)
   }, [toggleMute])
 
+  return <MuteToggle className="mute-button" />
+}
+
+export function MuteToggle({ className }: { className: string }) {
+  const muted = useSettingsStore((s) => s.muted)
+  const toggleMute = useSettingsStore((s) => s.toggleMute)
+  const key = keyLabel(useSyncExternalStore(subscribeBindings, bindings).keys.mute)
   return (
     <button
-      className="mute-button"
+      className={className}
       onClick={toggleMute}
       title={muted ? `Unmute (${key})` : `Mute (${key})`}
       aria-label={muted ? 'Unmute' : 'Mute'}
