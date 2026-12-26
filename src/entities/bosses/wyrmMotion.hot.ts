@@ -72,7 +72,7 @@ export function huntAt(out: HuntState, age: number): HuntState {
 
 /** How far its head has gone from where it holds to its strike's target, 0..1. */
 export function lungeReach(h: HuntState): number {
-  if (h.stage === Stage.Lunge) return h.k * h.k * (3 - 2 * h.k)
+  if (h.stage === Stage.Lunge) return smooth(h.k)
   if (h.stage === Stage.Hold) return 1
   if (h.stage === Stage.Back) return 1 - smooth(h.k)
   return 0
@@ -81,7 +81,7 @@ export function lungeReach(h: HuntState): number {
 /** How far it has reared back, 0..1: up through the tell, snapping down into the strike. */
 export function rearAmount(h: HuntState): number {
   if (h.stage === Stage.Tell) return smooth(h.k)
-  if (h.stage === Stage.Lunge) return 1 - smooth(Math.min(1, h.k * 2))
+  if (h.stage === Stage.Lunge) return 1 - smooth(h.k * 2)
   return 0
 }
 
@@ -108,7 +108,7 @@ export function tellBegan(prev: HuntState, now: HuntState): boolean {
 export const WYRM_EARS = { flashS: 0.35, flash: 0.6 } as const
 
 export function earFlare(h: HuntState, sinceHeard: number): number {
-  const tell = h.stage === Stage.Tell ? smooth(Math.min(1, h.k * 3)) : h.stage === Stage.Lunge ? 1 - h.k : 0
+  const tell = h.stage === Stage.Tell ? smooth(h.k * 3) : h.stage === Stage.Lunge ? 1 - h.k : 0
   const heard = sinceHeard >= 0 && sinceHeard < WYRM_EARS.flashS ? WYRM_EARS.flash * (1 - sinceHeard / WYRM_EARS.flashS) : 0
   return Math.max(tell, heard)
 }
@@ -174,9 +174,9 @@ export const WYRM_DEFEAT = { sinkS: 2.4, depth: 1000, burstEvery: 0.4, bursts: 4
 
 /** How far under its hold the whole front is pushed: rising out of the rock, diving, and sinking away on defeat. */
 export function sinkDepth(age: number, h: HuntState, sinceDefeat: number, diving: number): number {
-  const rise = WYRM_RISE.depth * (1 - smooth(clamp01(age / WYRM_RISE.riseS)))
+  const rise = WYRM_RISE.depth * (1 - smooth(age / WYRM_RISE.riseS))
   const dive = WYRM_HUNT.sink * Math.max(diveSink(h), diving)
-  const fall = sinceDefeat < 0 ? 0 : WYRM_DEFEAT.depth * smooth(clamp01(sinceDefeat / WYRM_DEFEAT.sinkS))
+  const fall = sinceDefeat < 0 ? 0 : WYRM_DEFEAT.depth * smooth(sinceDefeat / WYRM_DEFEAT.sinkS)
   return rise + dive + fall
 }
 

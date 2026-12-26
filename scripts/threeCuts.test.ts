@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
-import { UNUSED_SHADER_DEFINES, cutUnusedThree, foldUnusedDefines, nullSafeInfoLogs } from './threeCuts.mjs'
+import { UNUSED_SHADER_DEFINES, cutThreeJson, cutUnusedThree, foldUnusedDefines, nullSafeInfoLogs } from './threeCuts.mjs'
 import { RE_DIRECT_CALL } from '../src/canvas/darkLightSkip'
 
 const files = execSync('git ls-files', { encoding: 'utf8' }).split('\n')
@@ -153,6 +153,32 @@ describe('three cuts', () => {
   it("throws when three's build has moved", () => {
     expect(() => cutUnusedThree('')).toThrow('no shader chunks')
     expect(() => cutUnusedThree(three.replace('\nclass WebXRManager ', '\nclass XRManager '))).toThrow('WebXRManager')
+  })
+})
+
+describe('cutThreeJson', () => {
+  const core = fs.readFileSync(path.resolve('node_modules/three/build/three.core.js'), 'utf8')
+  const cut = cutThreeJson(core)
+  /** Every class member's heading, in order: a cut that ran past its method's end would lose the next one. */
+  const members = (code: string) => code.match(/^(?:class \w+|\t(?:static )?(?:[gs]et )?\w+\(.*\) \{$)/gm) ?? []
+  const isJson = (member: string) => /^\t(static )?(toJSON|fromJSON)\(/.test(member)
+
+  it('src/ never saves or loads a three scene', () => {
+    expect(src.match(/\b(toJSON|fromJSON|ObjectLoader|BufferGeometryLoader|MaterialLoader|AnimationLoader)\b/)?.[0]).toBeUndefined()
+  })
+  it("takes three's scene saving and nothing else", () => {
+    expect(members(cut).filter((m) => !isJson(m))).toEqual(members(core).filter((m) => !isJson(m)))
+    expect(members(cut).filter(isJson)).toHaveLength(2)
+    expect(core.length - cut.length).toBeGreaterThan(20_000)
+  })
+  it('leaves a core that still runs, with Color and Quaternion as JSON had them', async () => {
+    const core = (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(cut)}`)) as typeof import('three')
+    expect(JSON.stringify([new core.Color(0xff8800), new core.Quaternion()])).toBe('[16746496,[0,0,0,1]]')
+    expect(new core.BoxGeometry().clone().getAttribute('position').count).toBe(24)
+    expect('toJSON' in core.Object3D.prototype).toBe(false)
+  })
+  it('fails the build once three no longer has the methods', () => {
+    expect(() => cutThreeJson('')).toThrow('no toJSON methods')
   })
 })
 

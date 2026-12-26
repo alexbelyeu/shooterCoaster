@@ -20,7 +20,7 @@ const SLAB = '30.0'
 /** A long chain turns the cave to crystal: a slab of the floor and a seam in the rock in four with each milestone, the crystals brighter. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 /** The floor's own glow (linear), so the rock keeps its form in the drift and the cavern, which ride dark (`darkSections`, #2030). */
-const FLOOR_GLOW = '0.1, 0.065, 0.09'
+const FLOOR_GLOW = '.1,.065,.09'
 
 /** How far in from the shore (in `lakeDepthShare`) the mirror fades up to full. */
 const SHORE_FADE = 0.08
@@ -170,7 +170,7 @@ float wet = smoothstep(0.5, 0.75, vnoise(vFloor.yx * 0.011 + 40.0));
 vec3 rock = mix(vec3(0.62, 0.6, 0.8), vec3(1.35, 0.95, 0.62), stain) * max(0.35, 0.9 + 0.95 * (tilt.x + dot(within, tilt)) + 0.85 * grit) * (1.0 - 0.55 * crack) * (1.0 - 0.35 * wet);
 diffuseColor.rgb *= rock;`,
     specularmap_fragment: 'specularStrength = 0.15 + wet * (1.0 - crack);',
-    normal_fragment_begin: 'normal = normalize(normal + (viewMatrix * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz * 0.8);',
+    normal_fragment_begin: /* glsl */ `normal = normalize(normal + (viewMatrix * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz * 0.8);`,
     emissivemap_fragment: /* glsl */ `vec3 pool = texture2D(uFloorLight, vFloor / ${FLOOR_MAP_SIZE}.0 + 0.5).rgb;
 pool *= 0.1 + max(pool.r, pool.b);
 float graze = 1.0 - abs(dot(normal, normalize(vViewPosition)));

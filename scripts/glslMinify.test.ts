@@ -130,9 +130,14 @@ describe('minifyGlsl shortens locals', () => {
 })
 
 describe('joinGlslLines (#2520)', () => {
-  it('joins statements, never onto a preprocessor line or across the edge of a part', () => {
+  it('joins statements, never onto a preprocessor line or across a `${…}` that may be one', () => {
     const src = glsl('\nuniform float a;\nvoid main(){\n#ifdef A\nb=1.;\n#endif\nc=a\n+b;\n${chunk}\nd=1.;\ne=2.;\n}\n')
     expect(joinGlslLines(src)).toBe(glsl('\nuniform float a;void main(){\n#ifdef A\nb=1.;\n#endif\nc=a\n+b;\n${chunk}\nd=1.;e=2.;}\n'))
+  })
+
+  it("joins a literal's first and last lines, and a line whose `${…}` are numbers", () => {
+    expect(joinGlslLines(glsl('float a;\nfloat b=${N.toFixed(1)};\nfloat c;\nd=${chunk};\ne=1.;'))).toBe(glsl('float a;float b=${N.toFixed(1)};float c;d=${chunk};\ne=1.;'))
+    expect(joinGlslLines(glsl('a;\n#define N ${f(n)};\nb;\n#endif'))).toBe(glsl('a;\n#define N ${f(n)};\nb;\n#endif'))
   })
 
   it('leaves a macro that ends in a brace alone', () => {

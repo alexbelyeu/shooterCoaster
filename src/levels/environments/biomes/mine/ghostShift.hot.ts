@@ -1,3 +1,4 @@
+import { smoothstep } from '@/utils/ease'
 import { CART_LOOP, ORE_STAMP } from './config'
 
 /**
@@ -11,8 +12,7 @@ export const STAMP_LAND = 2
 /** A stamp head's height through its bar, `u` from 0 to 1, as a share of its drop: rests on the ore, rises, holds, drops. */
 export function stampLift(u: number): number {
   if (u >= 0.92) return 1 - ((u - 0.92) / 0.08) ** 2
-  const k = Math.min(1, Math.max(0, (u - 0.1) / 0.5))
-  return k * k * (3 - 2 * k)
+  return smoothstep((u - 0.1) / 0.5)
 }
 
 /** Where head `head` is through its bar, 0 to 1, with the stamp `bars` bars in and `beats` eighths to a bar. */

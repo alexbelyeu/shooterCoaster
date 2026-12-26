@@ -1,0 +1,1 @@
+- `e2e/`, `scripts/`: `threeCuts.mjs` `cutThreeJson` (run by `minifyGlslPlugin` in `vite.config.ts` on `three.core.js`) drops three's `toJSON` / `fromJSON` methods from builds (~5 KB gz of startup JS), keeping Color's and Quaternion's; `threeCuts.test.ts` fails if `src/` starts to use them.

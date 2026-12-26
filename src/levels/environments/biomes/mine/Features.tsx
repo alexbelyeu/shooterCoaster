@@ -11,7 +11,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
-import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { useDispose } from '@/levels/environments/shared/useDispose'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
@@ -83,14 +83,7 @@ function minePoints(layout: MineLayout, warm: THREE.Color): THREE.BufferGeometry
   lanterns(layout.lanterns, warm.clone().multiplyScalar(GLOW_BRIGHTNESS))
   lanterns(layout.shift.map((l) => l.at), new THREE.Color(GHOST_GLOW).multiplyScalar(GLOW_BRIGHTNESS), layout.shift.map((l) => l.catchS))
   for (const d of layout.drips) push(d.at[0], d.at[1], d.at[2], DRIP.color, POINT_KIND.drip, DRIP.size, d.fall)
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
-  geo.setAttribute('aKind', new THREE.Float32BufferAttribute(kind, 1))
-  geo.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1))
-  geo.setAttribute('aDrip', new THREE.Float32BufferAttribute(drip, 3))
-  geo.setAttribute('aCatch', new THREE.Float32BufferAttribute(caught, 1))
-  return geo
+  return geometryOf({ position, color, aKind: kind, aSize: size, aDrip: drip, aCatch: caught }, { aKind: 1, aSize: 1, aCatch: 1 })
 }
 
 /** A ghost cart on the loop: the skeleton miner's cart, body and skull (#1339) in one piece, riding it for good. */

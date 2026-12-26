@@ -15,8 +15,9 @@ import Atmosphere from '@/levels/environments/shared/Atmosphere'
 import { buildArcTable, type ArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import type { BiomeType, BossType, EnemyType } from '@/types/level'
+import { ChampionPose } from './ChampionPose'
 import KrakenPose from './KrakenPose'
-import type { Cell, Subject, SubjectId } from './subjects'
+import type { Cell, ChampionId, Subject, SubjectId } from './subjects'
 
 export const BACKGROUND = '#8d9096'
 const FOV = 30
@@ -65,6 +66,7 @@ function Model({ subject }: { subject: Subject }) {
     const enemy = <Enemy id={id} type={type} spawnPosition={ORIGIN} scoreValue={0} radius={1} onKill={noop} />
     return subject.stage === 'wall' ? <>{enemy}<ClimbingWall gap={subject.wallGap ?? WALL_STANDOFF} /></> : enemy
   }
+  if (subject.kind === 'champion') return <ChampionPose id={id as ChampionId} />
   if (id === 'kraken') return <KrakenPose />
   const Boss = BOSS_COMPONENTS[id as BossType]
   return <Boss id={id} active incoming={false} onDone={noop} track={bossTrack(id as BossType)} groundFn={flatGround} />

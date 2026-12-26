@@ -59,7 +59,7 @@ export async function weaponProblems(page, label, { aim = true } = {}) {
   // The projected bounding box is conservative (larger than the silhouette).
   for (const r of hud)
     if (box.minX < r.x + r.w && r.x < box.maxX && box.minY < r.y + r.h && r.y < box.maxY)
-      problems.push(`${label}: weapon overlaps HUD .${String(r.sel).split(' ')[0]}`)
+      problems.push(`${label}: weapon overlaps HUD .${r.sel.trim().split(/\s+/).join('.')} (gun x ${box.minX.toFixed(0)}-${box.maxX.toFixed(0)} y ${box.minY.toFixed(0)}-${box.maxY.toFixed(0)}, HUD x ${r.x.toFixed(0)}-${(r.x + r.w).toFixed(0)} y ${r.y.toFixed(0)}-${(r.y + r.h).toFixed(0)})`)
   box.hudOverlaps = problems.filter((p) => p.includes('overlaps HUD')).length
   return { problems, box }
 }

@@ -53,6 +53,14 @@ describe('weaponLayout', () => {
     expect(weaponLayout(800, 600, layoutOut()).unitPx).toBeCloseTo(600 * WEAPON_LANDSCAPE.unit * WEAPON_MIN_FIT)
   })
 
+  it('keeps a wide phone\'s gun clear of "combo lost" at any aim, at rest as well as kicked back (#2710)', () => {
+    // The gun box's furthest reach left of its pivot, model units: every aim, no recoil (recoil pulls it right), 80° view.
+    for (const [w, h, reach] of [[844, 390, 1.153], [932, 430, 1.133]]) {
+      const l = weaponLayout(w, h, layoutOut())
+      expect(l.x - reach * l.unitPx).toBeGreaterThanOrEqual(w / 2 + COMBO_HALF_PX)
+    }
+  })
+
   it('keeps the gun beyond the near plane and matches the requested size', () => {
     for (const [, w, h] of VIEWPORTS) {
       for (const fov of [60, 80, 100]) {

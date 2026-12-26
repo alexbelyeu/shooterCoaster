@@ -24,6 +24,8 @@ export const WEAPON_PORTRAIT = { right: 0.2, bottom: 0.54, unit: 0.28 }
  * corner and bottom edge), and the bottom row it must clear in CSS px: half the widest combo
  * meter (tier 3 "combo lost", 232 px, centred) and the mute button's corner (69 px + 16 px inset).
  * At 1280x720 the default pivot left a top-left aim's gun touching a 5x meter.
+ * A view wider than 16:9 stretches the gun toward the middle, so its reach to the left grows with the
+ * aspect (`leftReach`): at 844x390 it came 16 px inside the room kept for "combo lost" (#2710).
  */
 export const WEAPON_REACH = 0.27
 export const COMBO_HALF_PX = 130
@@ -35,6 +37,9 @@ export const CORNER_BUTTON_PX = 90
  * (800x600) keeps this size and may touch the meter: a smaller gun stops reading as the gun.
  */
 export const WEAPON_MIN_FIT = 0.7
+
+/** How far the gun's box reaches left of its pivot, as a fraction of the short side. */
+const leftReach = (aspect: number) => WEAPON_REACH * Math.max(1, aspect / (16 / 9))
 
 /** Min on-screen heading from straight up (rad): pointing straight up, the gun is seen end-on. */
 export const WEAPON_MIN_TILT = 0.15
@@ -79,9 +84,10 @@ export function weaponLayout(width: number, height: number, out: WeaponLayout): 
   let fit = 1
   if (p === WEAPON_LANDSCAPE) {
     // Right of the combo meter, shrunk to the row where it is short; never left of the default pivot.
-    const reach = m * WEAPON_REACH
-    fit = Math.min(1, Math.max(WEAPON_MIN_FIT, (w / 2 - (COMBO_HALF_PX + CORNER_BUTTON_PX)) / (2 * reach)))
-    out.x = Math.max(out.x, Math.min(w / 2 + COMBO_HALF_PX + reach * fit, w - CORNER_BUTTON_PX - reach * fit))
+    const left = m * leftReach(w / h)
+    const right = m * WEAPON_REACH
+    fit = Math.min(1, Math.max(WEAPON_MIN_FIT, (w / 2 - (COMBO_HALF_PX + CORNER_BUTTON_PX)) / (left + right)))
+    out.x = Math.max(out.x, Math.min(w / 2 + COMBO_HALF_PX + left * fit, w - CORNER_BUTTON_PX - right * fit))
   }
   out.y = h - m * p.bottom
   out.unitPx = m * p.unit * fit

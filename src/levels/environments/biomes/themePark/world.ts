@@ -17,6 +17,7 @@ import { miss } from './miss'
 import { trick } from './trick'
 import { scenery } from './scenery'
 import { nightSight } from './nightSight'
+import { champion } from './champion'
 import { rareSight } from './rareSight'
 import { scores } from './scores'
 import { showstopper } from '@/effects/worldDeathStyles/themePark'
@@ -31,6 +32,7 @@ export const world: World = {
   scenery,
   nightSight,
   rareSight,
+  champion,
   biome: themePark,
   enemies: { balloon: Balloon, balloonAnimal: BalloonAnimal },
   bosses: { goldenBlimp: GoldenBlimp },

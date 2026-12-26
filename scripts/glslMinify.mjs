@@ -260,8 +260,9 @@ export function minifyGlsl(code) {
 }
 
 /**
- * Joins `minifyGlsl`'s lines where one ends in `;`, `{`, `}` or `,`: GLSL reads no line but a preprocessor's. The first and
- * last of each part stay apart, as what the literal is put into, or a `${…}`, may be such a line.
+ * Joins `minifyGlsl`'s lines where one ends in `;`, `{`, `}` or `,`: GLSL reads no line but a preprocessor's. A line that
+ * holds a `${…}` joins the next only when each is a plain number (`NUMBER_EXPR`), as other text may bring such a line; an
+ * empty first or last line stays, keeping the literal apart from what it is put into.
  * @param {string} code
  * @returns {string}
  */
@@ -273,21 +274,32 @@ export function joinGlslLines(code) {
     const bodyStart = m.index + m[0].length
     const parts = splitTemplate(code, bodyStart)
     if (!parts) continue
-    out += code.slice(from, bodyStart) + parts.quasis.map((q, k) => joinLines(q) + (k < parts.exprs.length ? parts.exprs[k] : '')).join('')
+    out += code.slice(from, bodyStart) + joinParts(parts.quasis, parts.exprs)
     from = parts.end - 1
     TAG.lastIndex = parts.end
   }
   return out + code.slice(from)
 }
 
-/** @param {string} text */
-function joinLines(text) {
-  const lines = text.split('\n')
-  const directive = (line) => /^\s*#/.test(line)
-  return lines.map((line, k) => {
-    const joins = k > 0 && k < lines.length - 2 && /[;{},]$/.test(line) && !directive(line) && !directive(lines[k + 1])
-    return line + (joins || k === lines.length - 1 ? '' : '\n')
-  }).join('')
+/** @param {string[]} quasis @param {string[]} exprs */
+function joinParts(quasis, exprs) {
+  let out = ''
+  // Whether the line so far may be a preprocessor's
+  let held = false
+  quasis.forEach((text, part) => {
+    const lines = text.split('\n')
+    lines.forEach((line, k) => {
+      if (k > 0 || part === 0) held = /^\s*#/.test(line)
+      out += line
+      if (k === lines.length - 1) return
+      const joins = !held && /[;{},]$/.test(line) && /^\s*[^\s#]/.test(lines[k + 1])
+      if (!joins) out += '\n'
+    })
+    if (part === exprs.length) return
+    out += exprs[part]
+    held ||= !NUMBER_EXPR.test(exprs[part])
+  })
+  return out
 }
 
 /**
