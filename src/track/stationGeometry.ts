@@ -27,8 +27,8 @@ const FLOOR = -0.06
 const HALF = 2.03
 const SLOPE = 2.19
 const PITCH = 0.33
-/** Four bulbs along the awning make one wave. */
-const WAVE_BULBS = 4
+/** Two bulbs along the awning make one wave. */
+const WAVE_BULBS = 2
 /** A vertex colour's fourth number: 0 to 1 the lamplight on it, below 0 a running bulb's phase, at `EXIT` a bulb that turns green at GO. */
 export const EXIT = 2
 
@@ -74,7 +74,7 @@ export function stationParts(tint: THREE.Color, inTube = false): THREE.BufferGeo
   const box = (size: [number, number, number], x: number, y: number, z: number, color: Paint, roll = 0) =>
     add(new THREE.BoxGeometry(...size), x, y, z, color, roll)
   // Painted black: a bulb's light is all in the shader.
-  const bulb = (x: number, y: number, z: number, light: number) => add(new THREE.IcosahedronGeometry(0.045), x, y, z, 0, 0, light)
+  const bulb = (x: number, y: number, z: number, light: number) => add(new THREE.OctahedronGeometry(0.055), x, y, z, 0, 0, light)
 
   for (const s of [1, -1]) {
     box([1.4, 0.35, STATION_EYES], s * SIDE, FLOOR - 0.175, along, tint)
@@ -82,13 +82,13 @@ export function stationParts(tint: THREE.Color, inTube = false): THREE.BufferGeo
     for (let i = 0; i < 8; i++) box([0.18, 0.6, 0.18], s * (SIDE + 0.5), 0.3 + 0.6 * (i % 4), 2.7 - (i >> 2) * 8.1, i % 2 ? CREAM : tint)
     add(new THREE.BoxGeometry(SLOPE, 0.07, length, 1, 1, STRIPES), (s * HALF) / 2, EAVE + RISE / 2, along,
       (_x, _y, z) => (Math.floor((z / length + 1) * STRIPES) % 2 ? CREAM : tint), -s * PITCH)
-    // A rafter and a post of the queue rail every eye height.
-    for (let i = 0; i < 9; i++) {
-      box([SLOPE, 0.1, 0.09], (s * HALF) / 2, EAVE + RISE / 2 - 0.08, 2.95 - i, WOOD, -s * PITCH)
-      box([0.07, 0.45, 0.07], s * (SIDE + 0.62), FLOOR + 0.24, 2.95 - i, CREAM)
+    // A rafter and a post of the queue rail every second eye height.
+    for (let i = 0; i < 4; i++) {
+      box([SLOPE, 0.1, 0.09], (s * HALF) / 2, EAVE + RISE / 2 - 0.08, 2.95 - 2 * i, WOOD, -s * PITCH)
+      box([0.07, 0.45, 0.07], s * (SIDE + 0.62), FLOOR + 0.24, 2.95 - 2 * i, CREAM)
     }
-    for (const y of [0.24, 0.45]) box([0.05, 0.05, STATION_EYES], s * (SIDE + 0.62), FLOOR + y, along, GILT)
-    for (let i = 0; i < 16; i++) for (const x of [0.7, 1.9]) bulb(s * x, EAVE + 0.58 - x / 3, 2.95 - i * 0.26, -1 - i / WAVE_BULBS)
+    for (const y of [0.4]) box([0.05, 0.05, STATION_EYES], s * (SIDE + 0.62), FLOOR + y, along, GILT)
+    for (let i = 0; i < 8; i++) for (const x of [0.7, 1.9]) bulb(s * x, EAVE + 0.58 - x / 3, 2.95 - i * 0.52, -1 - i / WAVE_BULBS)
   }
   for (let i = -3; i <= 3; i++) bulb(i * 0.26, 2.49, 3.4, EXIT)
 
@@ -98,7 +98,7 @@ export function stationParts(tint: THREE.Color, inTube = false): THREE.BufferGeo
   box([0.05, 0.6, 0.05], booth - 0.43, FLOOR + 0.3, 2.7, CREAM, -0.12)
   bulb(booth - 0.39, FLOOR + 0.62, 2.7, EXIT)
   // Prize crates by the other post, each with a cream lid.
-  for (const [x, y, size] of [[0.1, 0.18, 0.36], [-0.3, 0.15, 0.3], [0.1, 0.45, 0.18]] as const) {
+  for (const [x, y, size] of [[0.1, 0.18, 0.36], [-0.3, 0.15, 0.3]] as const) {
     box([size, size, size], x - SIDE, FLOOR + y, 2.7, (_x, top) => (top > 0.1 ? CREAM : WOOD))
   }
 
