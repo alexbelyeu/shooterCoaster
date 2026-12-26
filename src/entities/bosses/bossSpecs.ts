@@ -198,7 +198,7 @@ export const HELI_LAYOUT = {
   searchlight: [0, -40, 72],
   tailRotor: [18, 22, -238],
   hub: [0, 62, 0],
-  rotorRadius: 200,
+  rotorRadius: 150,
   rotorY: 70,
 } as const
 

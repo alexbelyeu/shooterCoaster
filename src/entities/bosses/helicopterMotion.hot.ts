@@ -94,13 +94,14 @@ export function hubShut(sinceExposed: number): boolean {
 /**
  * It comes closer as it breaks (#2651), a place for each `damageStage`: `near` is its share of the full distance from the
  * camera, `side` a step across the view to the right, at the full distance. It swings over to the next over `STATION_TAU`.
+ * The fourth place is no further right: the tower beside the avenue hid half of him there (#2721).
  * On an upright phone, where the face-off's street stands still for nine seconds, he is what changes the picture.
  */
 export const STATIONS = [
   { near: 1, side: -35 },
   { near: 0.7, side: -60 },
   { near: 0.5, side: -30 },
-  { near: 0.4, side: 190 },
+  { near: 0.4, side: 20 },
   { near: 0.45, side: 40 },
 ] as const
 export const STATION_TAU = 0.45
@@ -111,7 +112,7 @@ export const HUB_DIP = 110
 
 /** The share of its hub's hp at which its engine catches fire: at the default player's rate, as its first lunge ends. */
 export const FIRE_AT = 0.8
-/** And at which it is failing: it swings back across the climb. */
+/** And at which it is failing. */
 export const FAILING_AT = 0.45
 
 /** How broken it is: a stage for its searchlight, one for its tail rotor, and one each as `hub` (its share of hp left) comes down to `FIRE_AT` and `FAILING_AT`. */
