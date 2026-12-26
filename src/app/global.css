@@ -688,19 +688,26 @@ canvas {
     inset 0 -130px 100px -50px rgba(205, 245, 255, 0.65);
 }
 
-/* The Storm Roc's lightning: a cyan-white glow on that edge (blurred: a hard inset reads as a straight band, #2726), or both edges and a wash over the screen for its dive's tell. */
+/* The Storm Roc's lightning: a jagged cyan-white edge on that side (a straight one reads as a stray band, #2726), or both sides and a wash over the screen for its dive's tell. */
 .hud-storm-splat {
   position: absolute;
   inset: 0;
   pointer-events: none;
   animation: hud-snow-splat 0.4s ease-out forwards;
 }
-.hud-storm-splat.is-left { box-shadow: inset 90px 0 70px -45px rgba(200, 240, 255, 0.8); }
-.hud-storm-splat.is-right { box-shadow: inset -90px 0 70px -45px rgba(200, 240, 255, 0.8); }
-.hud-storm-splat.is-both {
-  background: rgba(225, 245, 255, 0.3);
-  box-shadow: inset 90px 0 70px -45px rgba(200, 240, 255, 0.8), inset -90px 0 70px -45px rgba(200, 240, 255, 0.8);
+.hud-storm-splat::before,
+.hud-storm-splat::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 9vmin;
+  background: rgba(200, 240, 255, 0.8);
+  clip-path: polygon(0 0, 55% 0, 15% 13%, 48% 16%, 10% 37%, 100% 46%, 38% 51%, 62% 66%, 12% 80%, 44% 84%, 20% 100%, 0 100%);
 }
+.hud-storm-splat::after { inset: 0 0 0 auto; transform: scale(-1); }
+.hud-storm-splat.is-left::after,
+.hud-storm-splat.is-right::before { display: none; }
+.hud-storm-splat.is-both { background: rgba(225, 245, 255, 0.3); }
 
 /* A thrown snowman splatted past the camera (#1609): frost packed on that edge, sliding down and off the glass over ~1 s.
    Under reduced motion a flat frosted tint on that edge that fades, nothing moving. */

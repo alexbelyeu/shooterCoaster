@@ -29,7 +29,7 @@ float bead(vec2 q) {
 }
 
 void main() {
-  float side = max(0.0, 1.0 - length((vNdc - uFrom.xy) * vec2(0.5, 0.75)));
+  float side = max(0.0, 1.0 - length((vNdc - clamp(uFrom.xy, -1.5, 1.5)) * vec2(0.5, 0.75)));
   float wet = smoothstep(0.3, 1.3, length(vNdc)) * (0.3 + 0.7 * side) * uStrength;
   float drop = 0.0;
   // Square on any frame: times its width over its height
@@ -78,8 +78,8 @@ export default function FallSpray({ fall }: { fall: Waterfall }) {
     const { uStrength, uFrom, uTime } = lens.material.uniforms
     uStrength.value = easeSpray(uStrength.value, sprayTarget(distanceToFall(x, y, z, fall)), Math.min(delta, 0.1))
     mesh.visible = uStrength.value > 0.005
-    // Where the fall is from the lens, held just off the frame's edge when it is wide of it
-    uFrom.value.set(fall.x, y, fall.z).applyMatrix4(camera.matrixWorldInverse).setLength(2).clampScalar(-1.5, 1.5)
+    // Where the fall is from the lens; the shader holds it just off the frame's edge
+    uFrom.value.set(fall.x, y, fall.z).applyMatrix4(camera.matrixWorldInverse).setLength(2)
     uTime.value = prefersReducedMotion() ? -1 : gameTime()
   })
 
