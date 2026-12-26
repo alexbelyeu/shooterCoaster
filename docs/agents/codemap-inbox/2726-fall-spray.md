@@ -1,0 +1,2 @@
+- `src/levels/environments/`: level 9's `biomes/sky/FallSpray.tsx` keeps the spray to the frame's edges and the fall's side, the middle clear for aiming, with beads of mixed sizes and a few that run down (#2726); under reduced motion it is half the haze and no drops (`uTime` below 0).
+- `src/ui/`: the storm flash (`.hud-storm-splat` in `src/app/global.css`, drawn by `hud/SnowSplat.tsx`) is a jagged edge of lightning; its straight 28 px insets were the pale upright bands seen in the Kite Fortress fight (#2726).
