@@ -8,6 +8,7 @@ import Lanternfly from '@/entities/enemies/Lanternfly'
 import Medusa from '@/entities/bosses/Medusa'
 import { chainLight } from './grimeShader'
 import { rides } from './rides'
+import { scores } from './scores'
 import TrackSwitch from '@/track/TrackSwitch'
 import { withPetrify } from '@/effects/petrifyShader'
 import { GYM_ENEMY_WARMUP } from '@/entities/enemies/gymEnemyAssets'
@@ -37,6 +38,7 @@ export const world: World = {
   railShader: withPetrify,
   TrackSwitch,
   rides,
+  scores,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

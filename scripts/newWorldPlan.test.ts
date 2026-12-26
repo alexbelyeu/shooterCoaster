@@ -52,6 +52,7 @@ describe('npm run new-world (#460)', () => {
       'src/levels/environments/biomes/probeWorld/world.ts',
       'src/levels/environments/biomes/probeWorld/ambience.ts',
       'src/levels/environments/biomes/probeWorld/cues.ts',
+      'src/levels/environments/biomes/probeWorld/scores.ts',
       `src/levels/configs/${id}.ts`,
       `src/audio/scores/${id}.scrim`,
     ])
@@ -97,8 +98,8 @@ describe('npm run new-world (#460)', () => {
   })
 
   it('gives the level a score slot in the template score’s key', () => {
-    expect(edit(EDITED_FILES.scores)).toContain(`import ${id} from './${id}.scrim?raw'`)
-    expect(edit(EDITED_FILES.scores)).toMatch(new RegExp(`Object\\.assign\\(SCORES, \\{[^\\n]* ${id}, 'results-win':`))
+    const scores = plan.creates.find((c: { path: string }) => c.path.endsWith('/scores.ts'))!.content
+    expect(scores).toContain(`import ${id} from '@/audio/scores/${id}.scrim?raw'\n\nexport const scores = { ${id} }`)
     expect(edit(EDITED_FILES.sfx)).toContain(`  ${id}: { tonic: 65, minor: false }, // level1's score`)
   })
 
