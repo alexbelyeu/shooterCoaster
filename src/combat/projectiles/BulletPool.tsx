@@ -18,7 +18,7 @@ import { lastShot, muzzleTips, type Player } from '@/combat/hitFeedback'
 import { e2eBullets, isE2E } from '@/testing/e2eState'
 import type { Bullet } from './bulletPoolHandle'
 import { setBulletPool } from './bulletPoolHandle'
-import { BULLETS_PER_GUN, BULLET_LIFETIME_MS, BULLET_SPEED_PER_SEC, collideSegment, hitWidthOn, noCountedHit, resetPierce, segmentDistanceSq, stepBullet } from './bulletMotion.hot'
+import { BULLETS_PER_GUN, BULLET_LIFETIME_MS, BULLET_SPEED_PER_SEC, collideSegment, countsAsHit, hitWidthOn, resetPierce, segmentDistanceSq, stepBullet, stopped } from './bulletMotion.hot'
 import { driftAt, readsTheWind } from '@/combat/crosswind'
 import { BULLET_RADIUS_PER_SIZE, drawnBulletRadius, muzzleOffsetWeight, screenRadiusFraction } from './bulletVisual'
 
@@ -56,7 +56,7 @@ interface BulletPoolProps {
 /** Flags a hit for `processFlaggedHits`: pure math in the loop, side effects after it. */
 function flagHit(target: CollisionTarget, bullet: Bullet): void {
   target.hitThisFrame = true
-  target.firstHitThisFrame = !bullet.answered && noCountedHit(bullet, countsForAccuracy)
+  target.firstHitThisFrame = countsAsHit(bullet, countsForAccuracy)
   target.hitInFrenzy = bullet.firedInFrenzy
   target.pull = bullet.pull
   target.hitBy = bullet.player
@@ -97,7 +97,6 @@ export default function BulletPool({
         muzzlePending: false,
         travelled: 0,
         landed: false,
-        answered: false,
         firedInFrenzy: false,
         pull: 0,
         player: 0,
@@ -108,6 +107,7 @@ export default function BulletPool({
         pierce: 1,
         hitCount: 0,
         hitTargets: new Array(MAX_PIERCE).fill(null),
+        answered: false,
       })
     }
     return arr
@@ -120,7 +120,6 @@ export default function BulletPool({
 
   const fire = useCallback(
     (origin: THREE.Vector3, direction: THREE.Vector3, hitScale: number, weapon: WeaponType, windDir: THREE.Vector3, wind: number, windReadable: boolean, player: Player): boolean => {
-      // Scan from last known free index, wrapping around once
       let bullet: Bullet | null = null
       for (let i = 0; i < poolSize; i++) {
         const idx = (nextFreeIndex.current + i) % poolSize
@@ -142,7 +141,6 @@ export default function BulletPool({
       bullet.muzzlePending = true
       bullet.travelled = 0
       bullet.landed = false
-      bullet.answered = false
       bullet.firedInFrenzy = useGameStore.getState().frenzy !== 'off'
       bullet.pull = lastShot.serial
       bullet.player = player
@@ -215,22 +213,35 @@ export default function BulletPool({
       if (bullet.wind !== 0) bullet.position.addScaledVector(bullet.windDir, driftAt(bullet.travelled, bullet.wind) - driftAt(bullet.travelledPrev, bullet.wind))
 
       liveBulletBuffer.current[live++] = bullet
+    }
 
-      // A shot that scenery answers is no miss (#2688), and flies on undrawn unless a target is close behind.
-      const spot = bullet.landed ? undefined : sceneryMet(bullet.prev, bullet.position, levelSeconds())
+    const iceStands = statueCount() > 0
+    const seconds = levelSeconds()
+    for (let b = live - 1; b >= 0; b--) {
+      const bullet = liveBulletBuffer.current[b]
+      // A spent bullet stays in the buffer, to be drawn this frame.
+      if (collideSegment(bullet, targets, testHitOnly, flagHit, iceStands)) bullet.alive = false
+
+      // After the targets (#2705), so a piece behind the one that stopped it stays unspent. A shot that scenery answers is no miss (#2688), and flies on undrawn unless a target is close behind.
+      const spot = bullet.landed ? undefined : sceneryMet(bullet, seconds, stopped.at)
       if (spot) {
         spot.onHit()
-        if (!bullet.answered && noCountedHit(bullet, countsForAccuracy)) useGameStore.getState().registerHit(bullet.firedInFrenzy)
+        if (countsAsHit(bullet, countsForAccuracy)) useGameStore.getState().registerHit(bullet.firedInFrenzy)
         useGameStore.getState().keepChain()
         bullet.answered = true
         bullet.landed = !targetAhead(bullet.prev, bullet.direction, targets, bullet.hitScale, bullet.weapon)
       }
+    }
 
+    for (let b = 0; b < live; b++) {
+      const bullet = liveBulletBuffer.current[b]
       // A miss ends where it lands, to the eye: it flies on undrawn, so whatever it would have hit it still hits.
       if (!bullet.landed && bullet.hitCount === 0 && bullet.travelledPrev < MISS_REACH && meetsGround(bullet.prev, bullet.position, groundFn, level, _landed) && !miss.open?.(_landed.x, _landed.z) && !targetAhead(bullet.prev, bullet.direction, targets, bullet.hitScale, bullet.weapon)) {
         bullet.landed = true
-        getExplosionPool()?.puff(_landed, over && groundFn(_landed.x, _landed.z) <= level(_landed.x, _landed.z) ? over.puff : miss.puff, missScale(_landed.distanceTo(camera.position)))
-        sfx().miss(placeSound(_landed))
+        if (!bullet.answered) {
+          getExplosionPool()?.puff(_landed, over && groundFn(_landed.x, _landed.z) <= level(_landed.x, _landed.z) ? over.puff : miss.puff, missScale(_landed.distanceTo(camera.position)))
+          sfx().miss(placeSound(_landed))
+        }
       }
       if (bullet.landed) continue
 
@@ -260,23 +271,9 @@ export default function BulletPool({
       e2eBullets.hasNewest = newestBorn > -Infinity
     }
 
-    // Centralized collision pass — flag hits first, process after
     if (targets.length > 0 && live > 0) {
-      // Phase 1: pure math — flag hits, no side effects
-      const iceStands = statueCount() > 0
-      for (let b = live - 1; b >= 0; b--) {
-        const bullet = liveBulletBuffer.current[b]
-        if (!bullet.alive) continue
-        if (collideSegment(bullet, targets, testHitOnly, flagHit, iceStands)) {
-          bullet.alive = false
-          bullet.position.set(0, -9999, 0)
-        }
-      }
-
       // The guns that take more than their bullet meets, once every bullet has its own target.
       splashHits(targets, camera)
-
-      // Phase 2: process hits — side effects happen outside the hot loop
       processFlaggedHits()
     }
   })
