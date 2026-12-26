@@ -14,8 +14,8 @@ import { useDispose } from './useDispose'
 
 /** Which of a piece's parts a box or cone is: fixed, moved by its hit, or standing in the moved one's place after it. */
 type Part = 0 | 1 | 2
-/** One block of a piece from its spot's middle: size, colour, middle, part, then a round one's sides and its top's share of its foot. */
-export type Block = readonly [w: number, h: number, d: number, color: string, x: number, y: number, z: number, part?: Part, sides?: number, top?: number]
+/** One block of a piece from its spot's middle: size, colour, middle, part, then a round one's sides and its top's share of its foot (0 sides: a box), and its turn. */
+export type Block = readonly [w: number, h: number, d: number, color: string, x: number, y: number, z: number, part?: Part, sides?: number, top?: number, turn?: [x: number, y: number, z: number]]
 
 /** One thing beside the rails that answers a shot. */
 export interface SceneryPiece {
@@ -36,6 +36,8 @@ export interface WorldScenery {
   pieces: readonly SceneryPiece[]
   /** Unlit, as a neon world's are. */
   glow?: boolean
+  /** The colours that give their own light; every other block is then shaded as cut stone (`carve`). */
+  burning?: readonly string[]
 }
 
 /** A shot goes on through to what is behind a piece, so `sight()` looks through it too. */
@@ -45,8 +47,22 @@ const _m = new THREE.Matrix4()
 const _e = new THREE.Euler()
 const _pose = {} as MovePose
 
+/** Paints light into an unlit block, in its piece's own frame: from its +x side and above, on front and back alike, falling off across each face, with lava light on what looks down. */
+function carve(g: THREE.BufferGeometry): void {
+  g.computeVertexNormals()
+  g.computeBoundingSphere()
+  const { position: p, normal: n, color: c } = g.attributes
+  const { center, radius } = g.boundingSphere!
+  for (let i = 0; i < c.count; i++) {
+    const across = ((p.getX(i) - center.x) * 0.5 + p.getY(i) - center.y) / radius
+    const k = Math.max(0.2, 0.62 + 0.5 * n.getX(i) + 0.35 * n.getY(i) + 0.3 * across)
+    const under = 0.2 * Math.max(0, -n.getY(i))
+    c.setXYZ(i, c.getX(i) * k + under, c.getY(i) * k + under * 0.2, c.getZ(i) * k)
+  }
+}
+
 /** A world's scenery that answers a shot (#2688), all in one mesh: a hit piece's vertices are rewritten where they lie, so a reaction adds no draw and no shader. */
-export default function Scenery({ pieces, glow }: WorldScenery) {
+export default function Scenery({ pieces, glow, burning }: WorldScenery) {
   const runId = useGameStore((s) => s.runId)
   const { geometry, material, moving, spots } = useMemo(() => {
     const parts: THREE.BufferGeometry[] = []
@@ -54,8 +70,9 @@ export default function Scenery({ pieces, glow }: WorldScenery) {
     let from = 0
     pieces.forEach(({ at, yaw, blocks, pivot: [px, py] = [0, 0] }, piece) => {
       const frame = new THREE.Matrix4().makeRotationY(yaw).setPosition(...at).multiply(_m.makeTranslation(px, py, 0))
-      for (const [w, h, d, color, x, y, z, part = 0, sides, top] of blocks) {
-        const g = painted(sides ? new THREE.CylinderGeometry(top, 1, 1, sides) : new THREE.BoxGeometry(), color, [x - px, y - py, z], undefined, [w, h, d])
+      for (const [w, h, d, color, x, y, z, part = 0, sides, top, turn] of blocks) {
+        const g = painted(sides ? new THREE.CylinderGeometry(top, 1, 1, sides) : new THREE.BoxGeometry(), color, [x - px, y - py, z], turn, [w, h, d])
+        if (burning && !burning.includes(color)) carve(g)
         const position = g.attributes.position
         if (part) moving.push({ from, rest: Float32Array.from(position.array), piece, part, frame })
         g.applyMatrix4(frame)
@@ -82,7 +99,7 @@ export default function Scenery({ pieces, glow }: WorldScenery) {
     })
     const material = glow ? new THREE.MeshBasicMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })
     return { geometry, material, moving, spots }
-  }, [pieces, glow])
+  }, [pieces, glow, burning])
   useDispose(geometry, material)
 
   useEffect(() => {
