@@ -2860,6 +2860,14 @@ canvas {
   color: var(--fair-tar);
 }
 
+/* The kill-cam's caption where its clip can be sent (#2692): a plate as wide as the picture. */
+.results-clip {
+  width: 100%;
+  margin-bottom: 5px;
+  padding-inline: 0;
+  font-size: 1.15rem;
+}
+
 /* 900 to 1239 px: the board and the leaderboard fill the row, so the prints go under the board. */
 @media (min-width: 900px) and (min-height: 521px) {
   .results-card.has-prints {

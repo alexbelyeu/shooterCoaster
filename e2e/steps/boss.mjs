@@ -1,4 +1,5 @@
 /** The boss step (per-level checks in `../bossChecks.mjs`) and its kill cam. */
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { waitFrames, waitVisible } from '../pageChecks.mjs'
 import { BOSS_FIGHT_SECONDS } from '../pacingMetric.mjs'
@@ -423,6 +424,104 @@ async function killCamCheck(page, level) {
     result.meanLuma = Math.round(lit)
     if (!(lit > 8)) problems.push(`kill-cam: the card's frame is blank (mean ${lit.toFixed(1)})`)
     await page.locator('.results-killcam').screenshot({ path: path.join(OUT, `${level}-killcam.png`), timeout: SHOT_TIMEOUT })
+    const clip = await clipCheck(page, level)
+    result.clip = clip.result
+    problems.push(...clip.problems)
   }
   return { problems, result }
+}
+
+/**
+ * The kill-cam's clip (#2692): the plate under the print makes a video and downloads it. The file is played back in the
+ * page: 4 to 8 s, 720 px or more on its short side, under 6 MB, its first and last frames not blank and not the same
+ * (`<level>-clip-first.png`, `-last.png`).
+ */
+async function clipCheck(page, level) {
+  const plate = page.locator('.results-clip')
+  const download = page.waitForEvent('download', { timeout: 60000 }).catch(() => null)
+  await plate.click({ timeout: 10000 }).catch(() => {})
+  const making = await page.waitForFunction(() => document.querySelector('.results-clip[aria-busy="true"]')?.textContent, null, { timeout: 5000, polling: 50 }).then(() => true, () => false)
+  const file = await download
+  if (!file) return { problems: [`clip: no video 60 s after its plate was pressed (it says "${await plate.textContent({ timeout: 1000 }).catch(() => 'nothing')}")`], result: null }
+  const name = file.suggestedFilename()
+  const saved = path.join(OUT, `${level}-${name.endsWith('.mp4') ? 'clip.mp4' : 'clip.webm'}`)
+  await file.saveAs(saved)
+  const bytes = readFileSync(saved)
+  const isMp4 = bytes.toString('latin1', 4, 8) === 'ftyp'
+  const played = await page.evaluate(playClip, { data: bytes.toString('base64'), type: isMp4 ? 'video/mp4' : 'video/webm' })
+  const { shots, ...figures } = played
+  const result = { name, bytes: bytes.length, ...figures }
+  const problems = []
+  if (!making) problems.push('clip: the plate never said it was making the clip')
+  if (!name.endsWith(isMp4 ? '.mp4' : '.webm')) problems.push(`clip: ${name} holds ${isMp4 ? 'an MP4' : 'a WebM'}`)
+  if (bytes.length > 6e6) problems.push(`clip: ${bytes.length} bytes, over 6 MB`)
+  if (played.error) return { problems: [...problems, `clip: the video does not play: ${played.error}`], result }
+  for (const [at, shot] of Object.entries(shots)) {
+    await page.evaluate((src) => {
+      const img = Object.assign(document.createElement('img'), { id: 'clip-frame', src })
+      img.style.cssText = 'position:fixed;inset:0;z-index:9999'
+      document.body.append(img)
+      return img.decode()
+    }, shot)
+    await page.locator('#clip-frame').screenshot({ path: path.join(OUT, `${level}-clip-${at}.png`), timeout: SHOT_TIMEOUT })
+    await page.evaluate(() => document.getElementById('clip-frame').remove())
+  }
+  if (!(played.seconds >= 4 && played.seconds <= 8)) problems.push(`clip: ${played.seconds} s long, expected 4 to 8`)
+  if (Math.min(played.width, played.height) < 720) problems.push(`clip: ${played.width}x${played.height}, under 720 on its short side`)
+  if (!(played.firstLuma > 8) || !(played.lastLuma > 8)) problems.push(`clip: a blank frame (mean ${played.firstLuma} first, ${played.lastLuma} last)`)
+  if (!(played.moved > 2)) problems.push(`clip: its last frame is its first (mean difference ${played.moved})`)
+  return { problems, result }
+}
+
+/** In the page: a video file's length, size, and the mean brightness of the picture in its first and last frames. */
+async function playClip({ data, type }) {
+  const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type }))
+  const video = Object.assign(document.createElement('video'), { muted: true, preload: 'auto' })
+  const until = (event) =>
+    new Promise((resolve, reject) => {
+      video.addEventListener(event, resolve, { once: true })
+      video.addEventListener('error', () => reject(new Error(video.error?.message || 'error')), { once: true })
+      setTimeout(() => reject(new Error(`no ${event} in 20 s`)), 20000)
+    })
+  try {
+    const loaded = until('loadeddata')
+    video.src = url
+    await loaded
+    const { videoWidth: width, videoHeight: height } = video
+    const canvas = Object.assign(document.createElement('canvas'), { width, height })
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    // The picture's middle, inside the painted board: the board alone is never blank.
+    const grab = () => {
+      context.drawImage(video, 0, 0)
+      const d = context.getImageData(width * 0.2, height * 0.1, width * 0.6, height * 0.25).data
+      return { shot: canvas.toDataURL('image/png'), d }
+    }
+    const mean = (d, of) => {
+      let sum = 0
+      for (let i = 0; i < d.length; i += 4) sum += of(i) + of(i + 1) + of(i + 2)
+      return Math.round((sum / (d.length / 4) / 3) * 10) / 10
+    }
+    const first = grab()
+    // A recorder's WebM carries no length: a seek past the end lands on the last frame and finds it.
+    const ended = until('seeked')
+    video.currentTime = 1e6
+    await ended
+    const seconds = Math.round(video.currentTime * 100) / 100
+    const last = grab()
+    return {
+      width,
+      height,
+      seconds,
+      firstLuma: mean(first.d, (i) => first.d[i]),
+      lastLuma: mean(last.d, (i) => last.d[i]),
+      moved: mean(last.d, (i) => Math.abs(last.d[i] - first.d[i])),
+      shots: { first: first.shot, last: last.shot },
+    }
+  } catch (e) {
+    return { error: e.message, shots: {} }
+  } finally {
+    video.removeAttribute('src')
+    video.load()
+    URL.revokeObjectURL(url)
+  }
 }
