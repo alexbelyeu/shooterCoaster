@@ -21,9 +21,9 @@ voice saw    supersaw  vol=0.42          oct=1 layer=frenzy
 voice fhat   hat909    vol=0.42 pan=0.4  layer=frenzy
 # a long chain: the parade falls in behind the train: the crowd claps, the brass, the drum line
 voice claps  clap      vol=0.85 pan=0.15 layer=chain25
-voice march  brass     vol=0.44 pan=0.3  layer=chain50
-voice line   snare     vol=0.36 pan=-0.5 layer=chain100
-voice tenor  tomhi     vol=0.3  pan=0.5  layer=chain100
+voice march  brass     vol=0.44 pan=-0.25 layer=chain50
+voice line   snare     vol=0.4  pan=-0.4 layer=chain100
+voice tenor  timbale   vol=0.3  pan=0.4  layer=chain100
 
 pattern intro
 xylo  | C5 D5 E5 F5 G5 A5 Bb5 C6 | .- C6- C6- .- |
@@ -40,9 +40,9 @@ hat   | .x.x .x.x | % | % | % |
 crash | X... .... | _ | _ | _ |
 saw   | C5 A4 C5 F5- E5 F5 A5 | G5- E5 C5- E5 G5 E5 | F5 D5 Bb4 D5 F5- Bb5- | A5 G5 F5 E5 G5--- |
 fhat  | xoxo xoxo | % | % | xoxo xxXX |
-claps | ..x. ..xx | % | % | % |
+claps | ...x .x.x | % | % | % |
 march | A4-- C5 F4--- | G4-- C5 E4--- | F4-- Bb4 D4--- | E4- G4- C5--- |
-line  | XoxxXoxx | % | % | % |
+line  | xXoxxXox | % | % | % |
 tenor | X..X..X. | % | % | X..X.XXX |
 
 # B keeps A's drums; the xylophone doubles the tune two octaves up

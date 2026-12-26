@@ -1,0 +1,139 @@
+{
+  "name": "music-level3-chain",
+  "kind": "music",
+  "request": {
+    "kind": "music",
+    "track": "level3",
+    "layers": "chain",
+    "seam": false
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "level3 score"
+    },
+    {
+      "t": 3.307894736842105,
+      "name": "loop starts"
+    },
+    {
+      "t": 7.207894736842105,
+      "name": "intensity 4 asked"
+    },
+    {
+      "t": 11.907894736842104,
+      "name": "intensity 5 asked"
+    },
+    {
+      "t": 17.007894736842104,
+      "name": "intensity 7 asked"
+    },
+    {
+      "t": 22.507894736842104,
+      "name": "intensity 0 asked"
+    }
+  ],
+  "seams": [],
+  "bar": {
+    "startS": 3.307894736842105,
+    "barS": 3.1578947368421053
+  },
+  "metrics": {
+    "seconds": 30,
+    "integrated": -16.7,
+    "shortTermMax": -15.7,
+    "lra": 1.3,
+    "truePeak": -10.1,
+    "clipped": 0,
+    "silence": 0.5,
+    "correlation": 0.988,
+    "below30Db": -38.7,
+    "bands": {
+      "sub": {
+        "pct": 8.8,
+        "db": -10.5
+      },
+      "low": {
+        "pct": 48.1,
+        "db": -3.2
+      },
+      "mid": {
+        "pct": 40.4,
+        "db": -3.9
+      },
+      "presence": {
+        "pct": 2.6,
+        "db": -15.8
+      },
+      "air": {
+        "pct": 0.1,
+        "db": -32
+      },
+      "below30": {
+        "pct": 0,
+        "db": -38.7
+      }
+    },
+    "seamJumps": [],
+    "seamJumpMax": null
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -16.7,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "pass"
+    },
+    {
+      "label": "Short-term max",
+      "value": -15.7,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -10.1,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -38.7,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.988,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 1.3,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 0.5,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}
