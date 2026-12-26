@@ -117,6 +117,7 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
         b.flight = flight
         registerCollisionTarget({
           id: b.id,
+          drawnBy: () => ref.current,
           getPosition: () => b.pos,
           radiusSq: (kind.radius * (flight.scale ?? 1)) ** 2,
           onHit: () => shoot(b),

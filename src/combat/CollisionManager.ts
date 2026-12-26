@@ -12,7 +12,16 @@ interface TargetBase {
   weakPoint?: true
 }
 
-interface PlainTarget extends TargetBase {
+/**
+ * What draws a target (its group, its mesh, or the instanced mesh of its kind), which gets the edge while the target is
+ * registered (Stand-out targets, #2770, `standOut.hot.ts`); null for one that is only a spot on a bigger mesh (the High
+ * Striker's pad), which gets a ring round its hit sphere. Every kind a player should shoot must say; the rest can't.
+ */
+interface Shootable {
+  drawnBy: (() => THREE.Object3D | null) | null
+}
+
+interface HitTarget extends TargetBase {
   /** Its hit handler; `hit` is one object reused for every hit, so read it here and don't keep it. */
   onHit: (hit: HitInfo) => void
   /**
@@ -30,7 +39,11 @@ interface PlainTarget extends TargetBase {
   kind?: 'pickup' | 'switch' | 'bystander' | 'bonus' | 'statue' | 'decoy' | 'shield'
 }
 
-interface PropTarget extends TargetBase {
+type PlainTarget =
+  | (HitTarget & Shootable & { kind?: 'pickup' | 'switch' | 'bonus' | 'statue' })
+  | (HitTarget & { kind: 'bystander' | 'decoy' | 'shield'; drawnBy?: never })
+
+interface PropTarget extends TargetBase, Shootable {
   kind: 'prop'
   /** As `PlainTarget`'s, returning whether the hit worked the set piece: false on a spent or shut one, so firing at it can't hold the chain (#2255). */
   onHit: (hit: HitInfo) => boolean

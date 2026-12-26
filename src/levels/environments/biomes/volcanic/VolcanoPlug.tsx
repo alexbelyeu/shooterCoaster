@@ -144,6 +144,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
       registerCollisionTarget({
         id: seamId(i),
         kind: 'prop',
+        drawnBy: () => slits.current[i],
         getPosition: () => p,
         radiusSq: PLUG.seamHitRadius ** 2,
         onHit: () => {

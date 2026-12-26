@@ -50,7 +50,8 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
 
   const run = useMemo(() => ({
     targets: Array.from({ length: ENCORE_PRIZE.count }, (_, i) =>
-      prizeTarget(ENCORE_PRIZE.idPrefix + i, i === LAST ? PRIZE_HIT_RADIUS * LAST_SCALE : PRIZE_HIT_RADIUS, i === LAST ? ENCORE_PRIZE.last : ENCORE_PRIZE.score, GOLDEN_BALLOON_DEATH_STYLE)),
+      prizeTarget(ENCORE_PRIZE.idPrefix + i, i === LAST ? PRIZE_HIT_RADIUS * LAST_SCALE : PRIZE_HIT_RADIUS, i === LAST ? ENCORE_PRIZE.last : ENCORE_PRIZE.score, GOLDEN_BALLOON_DEATH_STYLE,
+        () => meshes.current[i === LAST ? 1 : 0])),
     /** Level seconds of the kill and of the last call, while the encore is on. */
     beatenAt: 0,
     lastCall: -1,

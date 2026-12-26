@@ -251,6 +251,7 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
               <Segmented labelId="settings-aim-label" options={AIM_ASSIST_STRENGTHS} labels={AIM_ASSIST_LABELS} value={s.aimAssist} onChange={s.setAimAssist} />
             </div>
             <ToggleRow label="Large crosshair" note="Easier to spot on a busy ride" checked={s.largeCrosshair} onChange={s.setLargeCrosshair} />
+            <ToggleRow label="Stand-out targets" note="A bright edge on all you can shoot" checked={s.standOutTargets} onChange={s.setStandOutTargets} />
             <ToggleRow
               label="Reduced camera motion"
               note="A level horizon, even upside down"

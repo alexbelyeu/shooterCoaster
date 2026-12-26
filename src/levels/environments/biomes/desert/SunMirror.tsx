@@ -197,6 +197,7 @@ export default function SunMirror({
     registerCollisionTarget({
       id: TARGET_ID,
       kind: 'prop',
+      drawnBy: () => pivot.current,
       getPosition: () => centre,
       radiusSq: SUN_MIRROR.hitRadius ** 2,
       onHit: () => {

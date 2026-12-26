@@ -1,11 +1,14 @@
-import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { BlendFunction, BloomEffect, Effect, EffectComposer, EffectPass, RenderPass } from 'postprocessing'
 import { HalfFloatType, NoToneMapping } from 'three'
+import { useSettingsStore } from '@/store/useSettingsStore'
 import { useComposerMultisampling, useHeatShimmer, useQualityProfile } from '../useRenderBudget'
 import { ColourGradeEffect } from './ColourGradeEffect'
 import { HeatShimmerEffect } from './HeatShimmerEffect'
+import { StandOutEffect } from './StandOutEffect'
 import { freeComposerTargets } from './composerTargets'
+import { installTargetMask } from './standOutMask'
 import type { GradeConfig } from './colourGrade'
 
 export interface BloomSettings {
@@ -77,18 +80,30 @@ export default function PostEffects({ bloom, grade, heatShimmer, mirror }: { blo
   useEffect(() => () => toneMapping.dispose(), [toneMapping])
   const mirrorEffect = useMemo(() => (mirror ? new Effect('MirrorEffect', MIRROR) : null), [mirror])
   useEffect(() => () => mirrorEffect?.dispose(), [mirrorEffect])
+  const standOut = useSettingsStore((s) => s.standOutTargets)
+  const standOutEffect = useMemo(() => (standOut ? new StandOutEffect(() => get().size.height) : null), [standOut, get])
+  useEffect(() => () => standOutEffect?.dispose(), [standOutEffect])
+  const targetMask = useRef<ReturnType<typeof installTargetMask> | null>(null)
+  useLayoutEffect(() => {
+    if (!standOut) return
+    const mask = (targetMask.current = installTargetMask(gl, scene, () => get().camera))
+    return () => {
+      targetMask.current = null
+      mask.remove()
+    }
+  }, [standOut, gl, scene, get])
   useLayoutEffect(() => gradeEffect.setGrade(grade), [gradeEffect, grade])
 
   useLayoutEffect(() => {
     // First: the shimmer's bounds are the scene's, so it reads coordinates already flipped.
-    const effects = [mirrorEffect, bloomEffect, shimmerEffect, gradeEffect, toneMapping].filter((e): e is Effect => e !== null)
+    const effects = [mirrorEffect, bloomEffect, shimmerEffect, gradeEffect, toneMapping, standOutEffect].filter((e): e is Effect => e !== null)
     const pass = new EffectPass(get().camera, ...effects)
     composer.addPass(pass)
     return () => {
       composer.removePass(pass)
       pass.fullscreenMaterial.dispose()
     }
-  }, [composer, get, mirrorEffect, bloomEffect, shimmerEffect, gradeEffect, toneMapping])
+  }, [composer, get, mirrorEffect, bloomEffect, shimmerEffect, gradeEffect, toneMapping, standOutEffect])
   // A new camera (the title's, the ride's) is handed over, never a new composer: its programs last from the title into the ride (#2558).
   useLayoutEffect(() => composer.setMainCamera(camera), [composer, camera])
 
@@ -103,6 +118,7 @@ export default function PostEffects({ bloom, grade, heatShimmer, mirror }: { blo
   useFrame((_, delta) => {
     const autoClear = gl.autoClear
     gl.autoClear = true
+    targetMask.current?.mark()
     composer.render(delta)
     gl.autoClear = autoClear
   }, 1)

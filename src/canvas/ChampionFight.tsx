@@ -47,6 +47,7 @@ export default function ChampionFight({ champion, track, speeds, trackParams, he
       const spec: TargetSpec = {
         id: `champion-${i}`,
         kind: 'prop',
+        drawnBy: () => body.current,
         getPosition: () => at,
         radiusSq: radius ** 2,
         onHit: () => {

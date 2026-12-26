@@ -75,6 +75,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
       return {
         id: floatId(i),
         kind: 'prop',
+        drawnBy: () => floats.current,
         getPosition: () => at,
         radiusSq: FLOAT.hitRadius ** 2,
         onHit: () => {

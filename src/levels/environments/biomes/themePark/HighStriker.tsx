@@ -130,6 +130,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
     const pad = {
       id: STRIKER_PAD_ID,
       kind: 'bonus' as const,
+      drawnBy: null,
       getPosition: () => run.pad,
       radiusSq: PAD_HIT_RADIUS ** 2,
       onHit: () => {
@@ -147,6 +148,7 @@ export default function HighStriker({ groundFn }: { groundFn: HeightFunction }) 
     const shells = run.shells.map((shell, i) => ({
       id: shellId(i),
       kind: 'bonus' as const,
+      drawnBy: () => shellsRef.current,
       getPosition: () => shell.at,
       radiusSq: SHELL_HIT_RADIUS ** 2,
       onHit: () => {

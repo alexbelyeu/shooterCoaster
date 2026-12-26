@@ -56,6 +56,7 @@ function Visit({ sight, out, visit, track, profile, geometry, material }: VisitP
     const spec: TargetSpec = {
       id: `night-sight-${visit.from}`,
       kind: 'prop',
+      drawnBy: () => mesh.current,
       getPosition: () => at,
       radiusSq: sight.radius ** 2,
       onHit: () => {
