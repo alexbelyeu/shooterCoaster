@@ -64,6 +64,14 @@ export type Player = 0 | 1
  */
 export const shooter: { now: Player | null; kills: [number, number] } = { now: null, kills: [0, 0] }
 
+/** Runs `answer` as `by`'s doing: what a hit sets off later (a dropped bomb's blast, a kill pop's end) is still that player's. */
+export function creditTo(by: Player | null, answer: () => void): void {
+  const outer = shooter.now
+  shooter.now = by
+  answer()
+  shooter.now = outer
+}
+
 /** `wind`: the gust's signed strength at the shot (#1398, `crosswind.ts`), which bends its tracer. */
 export function recordShot(ndcX: number, ndcY: number, weapon: WeaponId = 'blaster', wind = 0, player: Player = 0): void {
   lastShot.x = ndcX

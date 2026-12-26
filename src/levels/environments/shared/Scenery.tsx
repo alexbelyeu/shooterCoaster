@@ -7,6 +7,7 @@ import { levelSeconds } from '@/core/gameClock'
 import type { DeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { useGameStore } from '@/store/useGameStore'
+import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { mergePainted, painted } from './paintedParts'
 import { useDispose } from './useDispose'
 
@@ -92,13 +93,14 @@ export default function Scenery({ pieces, glow }: WorldScenery) {
   useFrame(() => {
     const position = geometry.attributes.position as THREE.BufferAttribute
     const now = levelSeconds()
+    const calm = prefersReducedMotion()
     for (let i = 0; i < moving.length; i++) {
       const { from, rest, piece, part, frame } = moving[i]
       const spot = spots[piece]
       const age = spot.hitAt < 0 ? -1 : Math.min(MOVE_SECONDS, now - spot.hitAt)
       if (spot.posed === age) continue
       if (i === moving.length - 1 || moving[i + 1].piece !== piece) spot.posed = age
-      const pose = movePose(pieces[piece].move, age, _pose)
+      const pose = movePose(pieces[piece].move, age, _pose, calm)
       _m.makeRotationFromEuler(_e.set(pose.rx, pose.ry, pose.rz)).setPosition(pose.out, pose.up, 0).premultiply(frame)
       const shown = part === 1 ? pose.shown : age >= 0 && !pose.shown
       for (let k = 0; k < rest.length; k += 3) {

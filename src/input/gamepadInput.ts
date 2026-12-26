@@ -27,6 +27,7 @@ import {
   navDirection,
   navTarget,
   padAction,
+  secondGunHasPad,
   stickVelocity,
   type NavKey,
   type PadCommand,
@@ -69,6 +70,9 @@ export const secondPad = () => standardPad(1) ?? activePad()
 
 /** Whether two pads are connected, so each player has one. */
 export const twoPads = () => standardPad(1) !== null
+
+/** How many of two guns' pads are in: 0, 1 or 2. */
+export const padCount = () => (twoPads() ? 2 : activePad() ? 1 : 0)
 
 function topDialog(): Element | null {
   const dialogs = document.querySelectorAll('[aria-modal="true"]')
@@ -169,7 +173,7 @@ function poll(t: number) {
 
   const { photo, runMode, phase } = useGameStore.getState()
   // Two guns at once with one pad: its aim and shots are the second player's (`combat/secondGun.ts`).
-  const guns = runMode.mode === 'together' && !photo && phase !== 'intro' && !twoPads()
+  const guns = !twoPads() && secondGunHasPad(runMode.mode, phase, photo)
   if (guns) gamepadTrigger(false)
   else aimAndFire(pad, binds.fire, photo, dt)
 

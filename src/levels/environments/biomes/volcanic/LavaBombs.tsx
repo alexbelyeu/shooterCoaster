@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { breakCombo } from '@/combat/comboRuntime.hot'
+import { creditTo, shooter, type Player } from '@/combat/hitFeedback'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import type { EnemyHitEvent } from '@/combat/CollisionManager'
@@ -66,6 +67,8 @@ interface Bomb {
   drake: DrakeSlot | null
   claimS: number
   stage: Stage
+  /** Who shot the drake that dropped it: its burst is theirs. */
+  by: Player | null
   stageAge: number
   /** The swoop's start (the drake's place as it left its circle); the catch point; a drop's or a fling's start. */
   from: THREE.Vector3
@@ -144,7 +147,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
     const crater = craterMouth(baseY)
     const bombs = Array.from({ length: LAVA_BOMB.pool }, (_, i): Bomb => ({
       id: `lava-bomb:${i}`, live: false, armed: false, aimed: false, dropping: false, age: 0, aim: new THREE.Vector3(), to: new THREE.Vector3(), pos: new THREE.Vector3(),
-      caught: false, drake: null, claimS: 0, stage: 'thrown', stageAge: 0, from: new THREE.Vector3(), end: new THREE.Vector3(), vel: new THREE.Vector3(),
+      caught: false, drake: null, claimS: 0, stage: 'thrown', by: null, stageAge: 0, from: new THREE.Vector3(), end: new THREE.Vector3(), vel: new THREE.Vector3(),
       leaver: null, leaveAge: 0, leaveFrom: new THREE.Vector3(), leaveX: 0, leaveZ: 0,
     }))
     let next = 0
@@ -328,6 +331,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
           b.drake = null
           if (b.stage !== 'carried') continue
           b.stage = 'dropped'
+          b.by = shooter.now
           b.stageAge = 0
           b.from.copy(b.pos)
         }
@@ -367,7 +371,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
         if (b.stage === 'dropped') {
           dropAt(b.pos, b.from, b.vel, b.stageAge)
           if (!dropBursts(b.pos.y, groundAt(b.pos.x, b.pos.z), b.stageAge)) return true
-          burst(b)
+          creditTo(b.by, () => burst(b))
           return false
         }
         if (b.stageAge >= DRAKE_CATCH.flingS) {
