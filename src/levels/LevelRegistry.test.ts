@@ -114,13 +114,13 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4460, Kraken 6730, Yeti 3950, Magma Titan 5140, Medusa 4504, Helicopter 4560, Temple Guardian 4845, Sky Harbour 4230, Mine Wyrm 5650', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4460, Kraken 6730, Yeti 3890, Magma Titan 5140, Medusa 4504, Helicopter 4560, Temple Guardian 4845, Sky Harbour 4230, Mine Wyrm 5650', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
       ['level2', 'giantScorpion', 4460],
       ['level3', 'kraken', 6730],
-      ['level4', 'yeti', 3950],
+      ['level4', 'yeti', 3890],
       ['level5', 'magmaTitan', 5140],
       ['level6', 'medusa', 4504],
       ['level7', 'helicopter', 4560],
@@ -147,8 +147,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509) and level 8's temple extras (#2690) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level8: 3 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727) and level 8's temple extras (#2690) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level8: 3 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
