@@ -3,11 +3,11 @@ import * as THREE from 'three'
 import { getTrackDimensions } from './trackDimensions'
 import { getTunnelDims } from './setPieces'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
-import { EAVE, EXIT, RUNNING, STATION_BEHIND, STATION_EYES, stationParts, stationTint } from './stationGeometry'
+import { EAVE, EXIT, STATION_BEHIND, STATION_EYES, stationParts, stationTint } from './stationGeometry'
 
 const dims = getTrackDimensions({ scalar: 20 })
 const tint = stationTint([0.25, 0.44, 0.63], [0.19, 1, 0.84])
-const station = mergePainted(stationParts(dims, tint))
+const station = mergePainted(stationParts(tint))
 const position = station.attributes.position
 const color = station.attributes.color
 
@@ -44,7 +44,7 @@ describe('station at GO (#2034)', () => {
 
   it('hangs its awning inside a lava tube’s rock (level 5)', () => {
     const tube = getTunnelDims(dims.trackScale)
-    const { position: p } = mergePainted(stationParts(dims, tint, true)).attributes
+    const { position: p } = mergePainted(stationParts(tint, true)).attributes
     let highest = 0
     for (let i = 0; i < p.count; i++) {
       if (p.getY(i) < 1.5 || Math.abs(p.getX(i)) > 1.2) continue
@@ -68,7 +68,7 @@ describe('station at GO (#2034)', () => {
     for (let i = 0; i < color.count; i++) {
       const light = color.getW(i)
       if (light >= EXIT) bulbs.exit++
-      else if (light >= RUNNING) bulbs.running++
+      else if (light < 0) bulbs.running++
       else if (normal.getY(i) > 0.9 && position.getY(i) < 0) floor = Math.max(floor, light)
       else if (normal.getY(i) < -0.9 && position.getY(i) > EAVE) ceiling = Math.max(ceiling, light)
       else if (normal.getY(i) > 0.9 && position.getY(i) > EAVE + 0.02) outside = Math.max(outside, light)

@@ -45,7 +45,7 @@ function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: Trac
   matrix.makeBasis(right, up, forward).scale(up.setScalar(dims.eyeHeight)).setPosition(point)
   // Level 5's lava tube closes round the station's front.
   const inTube = table.tunnels?.some((t) => t.fromS < 3 * dims.eyeHeight)
-  const parts = stationParts(dims, tint, inTube).map((g) => g.applyMatrix4(matrix))
+  const parts = stationParts(tint, inTube).map((g) => g.applyMatrix4(matrix))
   // Launch fins down the middle, one per tie, from the car's start to the launch's end.
   const fin: [number, number, number] = [dims.railRadius * 0.8, dims.railRadius * 3, dims.tieSpacing * 0.55]
   for (let d = m.from * table.length; d < m.to * table.length; d += dims.tieSpacing) {

@@ -30,9 +30,6 @@ interface RideMechanicsProps {
   trackMaterial: THREE.Material
 }
 
-/** Waves of light a second the station's bulbs run to the exit. */
-const BULB_WAVES = 1.1
-
 /** One drop track's piece, riding down with the car (`dropPiecePosition`). */
 function DropPiece({ curve, table, drop, geometry, material, dims }: {
   curve: TrackCurve
@@ -77,8 +74,7 @@ export default function RideMechanics({ curve, table, mechanics, dims, color1, c
   const structureMaterial = useMemo(() => stationMaterial(lamps), [lamps])
   useFrame((_, dt) => {
     const waiting = isBeforeGo(useGameStore.getState().phase)
-    const running = waiting && !prefersReducedMotion()
-    lamps.set(running ? (lamps.x + dt * BULB_WAVES) % 1 : 0, running ? 1 : 0, waiting ? 0 : 1)
+    lamps.set((lamps.x + dt) % 1, Number(waiting && !prefersReducedMotion()), Number(!waiting))
   })
   const drops = mechanics.filter((m) => m.kind === 'dropTrack')
   const piece = useMemo(() => (drops.length ? buildDropPieceGeometry(dims, color1, color2) : null), [drops.length, dims, color1, color2])
