@@ -35,7 +35,7 @@ of 140, bunching p90 3). #1183 is already on the pacing and challenge numbers; t
   side walls, 1.1 targets on average and red at 24 and 26 s. (Since #2328 a ring of eight
   toucans, #2476, waits outside the east door, framed in the doorway from 25.4 s.) Level 2's tomb is the same torchlit passage with glyphs
   (level 2's brief keeps the torches here and sends the desert's to sunlight, #1362).
-  Since #2690 the spiders come faster than they can be shot and put out the lamps they cling over, pair by pair; shot, the lamps come back.
+  Since #2690 the spiders come faster than they can be shot and put out the lamps they cling over, pair by pair, on both walls at once; shot, the lamps come back.
 - **26–29 s, behind the waterfall.** The best-looking moment in the level (the curtain, #1224) and its emptiest: red at
   26 and 28 s, 1.6 s with nothing to shoot. The car passes behind the water and nothing is there.
 - **30–38 s, the jump and the helix.** The ravine jump (#1181) is the jump gap levels 2, 6 and 9 also ride; then 0.3–0.8
