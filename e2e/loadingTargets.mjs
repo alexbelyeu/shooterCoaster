@@ -1,7 +1,8 @@
 /**
  * The `loadingTargets` step (#2733, nightly): the row of targets on the loading screen, its world chunk held back so the
  * screen stays up. A mouse and a finger each tip one, a press that waited behind a busy main thread tips the target it
- * was made on, reduced motion holds the row still, and a press held into the ride neither skips the intro nor fires.
+ * was made on, reduced motion holds the row still and stands it up again once all are down, and a press held into the
+ * ride neither skips the intro nor fires.
  */
 import path from 'node:path'
 import { gotoPage } from './gotoPage.mjs'
@@ -99,11 +100,13 @@ export async function loadingTargetsCheck({ browser, base, levelId, seed, out, s
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   if ((await drift(page, 500)) > 0) problems.push('the row moves under reduced motion')
-  await tips('a click under reduced motion', ({ x, y }) => page.mouse.click(x, y))
+  const targets = await page.locator('.loading-target').count()
+  for (let i = await down(page); i < targets - 1; i++) await tips('a click under reduced motion', ({ x, y }) => page.mouse.click(x, y))
+  const last = await aim(page)
+  await page.mouse.click(last.x, last.y)
+  await page.waitForFunction(() => !document.querySelector('.loading-target.is-down'), null, { timeout: 5_000 }).catch(() => problems.push('the row never stood up again under reduced motion once all were down'))
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 
-  const last = await aim(page)
-  await page.mouse.move(last.x, last.y)
   await page.mouse.down()
   letIn()
   if (await phaseIn(['intro'])) {

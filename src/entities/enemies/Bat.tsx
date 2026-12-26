@@ -91,6 +91,8 @@ export default function Bat(props: EnemyProps) {
       mesh.position.y = spawnPos.y + Math.sin(2 * f) * FLUTTER.y + Math.sin(7.3 * f) * FLUTTER.jink - lurch * FLINCH.drop
       if (model) model.rotation.z = -Math.cos(f) * 0.4 * hand + lurch * FLINCH.roll * hand
       const shown = revealLevel(mark, time)
+      // The mine's trick: nothing shows it.
+      mesh.userData.trick = echo && shown === 0 ? 1 : 0
       if (meshRef.current) meshRef.current.userData.echo = echo || shown > 0 ? shown : NOT_ECHO
     },
     [phase, hand, roost, bat, camera, radius, mark, meshRef, echo],

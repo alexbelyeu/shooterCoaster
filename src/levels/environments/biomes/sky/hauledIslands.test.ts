@@ -53,4 +53,16 @@ describe('what the Kite Fortress hauls about (#2565)', () => {
     expect(edge(0)).toBeGreaterThan(1000)
     expect(edge(1.4)).toBeLessThan(0)
   })
+
+  it("fills an upright phone's left side with the pass's near island, short of the middle (#2735)", () => {
+    const halfW = 0.55
+    haul(1, 0, 0)
+    const p = at(4, 1.3)
+    const radius = HAULED_ISLES[4][4]
+    const edge = (p.z - STRAIGHT.z + radius) / (p.x * halfW)
+    const outer = (p.z - STRAIGHT.z - radius) / (p.x * halfW)
+    expect(edge).toBeGreaterThan(-0.4)
+    expect(edge).toBeLessThan(-0.2)
+    expect(outer).toBeLessThan(-1)
+  })
 })

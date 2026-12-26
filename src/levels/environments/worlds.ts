@@ -18,6 +18,7 @@ import type { BiomeDefinition } from './shared/types'
 import type { WorldScenery } from './shared/Scenery'
 import type { NightSight } from './shared/nightSight'
 import type { Champion } from './shared/champion'
+import type { WorldTrick } from '@/combat/trickShots'
 import type { ChainLight } from './shared/chainLight.hot'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
 import type { LevelMechanic } from '@/levels/levelMechanics'
@@ -78,6 +79,8 @@ export interface World {
   showstopper: readonly DeathLayer[]
   /** The prize gun only it hands out (#2411), in the ring of its rides' second pickup; `loadWorld` puts it in `WEAPONS`. */
   gun?: WorldGun
+  /** The trick shot only its rides have (#2734); without one they call the shared ones alone. */
+  trick?: WorldTrick
   /** What a shot that misses kicks up where it lands (#2647). */
   miss: WorldMiss
   /** What stands by its rails and answers a shot (#2688). */

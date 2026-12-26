@@ -1,7 +1,11 @@
-import { useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import { sfx } from '@/audio/sfx'
 import { FairStar } from '@/ui/Fair'
+import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { LAP_MS, lapStart, ROW, TARGET_PX, targetAt } from './shootingRow'
+
+/** Long enough to see the last target down before a still row stands up again. */
+const ROW_DOWN_MS = 700
 
 function Duck() {
   return (
@@ -16,10 +20,17 @@ function Duck() {
 
 /**
  * Painted targets crossing the loading board on a rail (#2733): a shot tips one over, and it comes round again standing.
+ * Under reduced motion nothing comes round, so the row stands up again once all are down (#2749).
  * CSS carries them (`.loading-target`), so they glide on while a shader build holds the main thread. Nothing is counted.
  */
 export default function ShootingGallery() {
   const [down, setDown] = useState<readonly number[]>([])
+
+  useEffect(() => {
+    if (down.length < ROW.length || !prefersReducedMotion()) return
+    const timer = setTimeout(() => setDown([]), ROW_DOWN_MS)
+    return () => clearTimeout(timer)
+  }, [down])
 
   const shoot = (e: PointerEvent<HTMLDivElement>) => {
     if (!e.isPrimary || e.button !== 0) return

@@ -27,12 +27,14 @@ without them is a level that isn't finished.
 | **Enemy designs** (brief in `docs/art/ENEMIES.md`) and their death style and kill sound | **Enemy motion patterns**: fly, walk, swim, surface, climb (`climbMotion.ts`, #453) are shared modules an enemy picks |
 | **The Showstopper's look** (`World.showstopper`, #2366): a figure of its own in `effects/worldDeathStyles/<world>.ts`, nameable from the blast alone | **What it hits**, its size and its input (`combat/showstopper.ts`) |
 | **The prize gun** (`World.gun`, #2411, all ten worlds since #2425): which gun only this world hands out, and its `biomes/<world>/gun.ts` (name, colour, icon, the shot's numbers; its colour at least 30° of hue off Spread's, Rapid's and Piercing's) | **How it hits**: the shots (`burst`, `chain`, `line`, `row`, `column`, and `ice`, which smashes Flash Freeze's statues), what they spare and the drawn links; its ring (the ride's second) |
+| **A trick shot of its own** (`World.trick`, #2734; every world has one, listed under the variety table's vocabulary): its call, 12 characters at most, and the test for it, in `biomes/<world>/trick.ts`; what only the enemy knows it writes to its group's `userData.trick` | **When it is called and what it pays** (`combat/trickShots.ts`): before a shared call and in place of one, `WORLD_TRICK_GAP_S` from its last, points as any trick |
 | **What a missed shot kicks up** (`World.miss`, #2647): the puff off its ground and off any sea, lake or cloud over it, in `biomes/<world>/miss.ts` | **Where it lands** and the puff's size, share of the pool and fade (`combat/projectiles/groundHit.hot.ts`, `effects/missPuff.ts`) |
 | **What comes out only after dark** (`World.nightSight`, #2510, levels 1 to 6, 8 and 9; optional): one sight that moves, reads at once in the dark and answers a shot, in `biomes/<world>/nightSight.ts` (its visits, each in front of the rider for 2 s or more on a phone too and over before the boss, its mesh, its motion, its burst: `nightBurst` for lights in its colours), and the level's `nightDescription`, its board's line with the Night Ride on | **When and how it runs** (`canvas/NightSights.tsx`): on a campaign Night Ride alone, a `prop` target that pays `NIGHT_SIGHT` a visit. Look at `npm run review -- --level <id> --night --no-fire --every 0.5`, and again with `--phone` |
 | **How it answers a long chain** (`World.chainLight`, #2619, #2629, levels 2 to 10; optional): a `lit` uniform and what it builds to at 25, 50, 75 and 100 links, read by materials the world already draws. Each step shows wherever the ride looks, in no enemy's colours, and darkens what lies between its lights so targets stand out as before | **When it builds and dies down** (`shared/chainLight.hot.ts`, `BiomeEnvironment`). Look with the e2e hook's `primeCombo(0 / 25 / 50 / 100)` at one held second, wide and upright |
 | **A rare visitor** (`World.rareSight`, #2561, #2624, #2630; every world has one; on a Night Ride the night sight comes instead, `runSight`): the same data as a night sight, in `biomes/<world>/rareSight.ts`, in front of the rider for 3 s or more | **When it comes** (`rareSightOut`): a campaign run on one seed in four, never before the level has a saved result, never in the Daily. Look at `npm run review -- --level <id> --rare --seed 1 --no-fire --every 0.5`, and again with `--phone` |
 | **A champion** (`champion: true`, #2648, levels 1, 5 and 10, `World.champion`) | data in `biomes/<world>/champion.ts` (`shared/champion.ts` has the rule, `canvas/ChampionFight.tsx` runs it): one big character, 200+ units tall, that comes between 18 and 30 s, keeps ahead of the car for 4 to 7 s and falls to 3 hits a second with about a second to spare, and to 2 only now and then. The review's player shoots the nearest target, so `ahead` (how close it rides) decides how many of its shots the crowd takes: tune on the ride review's `champion:` line, desktop and `--phone`, then `--hits 2`. It shows how hurt it is by itself, has an idea no other world's has (a Special mechanic term below), and leaves in character. Never on screen (its arrival to the end of its exit, `championWindow`) while the world's night sight or rare visitor is out, nor before the golden target is passed (`champion.test.ts` holds all of it). `champion: true` on the level and `champion` in its `world.ts`, `CHAMPION.score` in its `maxScore`, `node scripts/gen-level-limits.mjs`, a turntable subject (`ChampionPose.tsx`), a brief in `docs/art/ENEMIES.md` |
 | **Scenery that answers a shot** (`World.scenery`, #2688, levels 1, 7 and 9; optional): at least four pieces beside the rails in `biomes/<world>/scenery.ts`, each its blocks, spot, reach, `move` and sound | **When a shot finds one** (once a ride, within 360 units, not behind the target that stopped the bullet), what it counts for (a hit and the chain, no points) and how each `move` plays (`combat/scenery.hot.ts`, `shared/Scenery.tsx`) |
+| **Scenery that answers a shot** (`World.scenery`, #2688, levels 1, 3, 5, 6, 7 and 9; optional): at least four pieces beside the rails in `biomes/<world>/scenery.ts`, each its blocks, spot, reach, `move` and sound | **When a shot finds one** (once a ride, within 360 units, not behind the target that stopped the bullet), what it counts for (a hit and the chain, no points) and how each `move` plays (`combat/scenery.hot.ts`, `shared/Scenery.tsx`) |
 | **Bosses** (spec + choreography) | **Boss framework** (weak points, phases, retract, projectiles, tell, HUD): `bossModel.ts` |
 | **Music** (its own row in the sound bible's world table, #1430) | **Score slot, key table, layers lint** |
 | A world's **props** (what a cactus, a hold, a lamppost looks like) | **Scatter**: seeded placement off the track and its towers (`trackClearance.ts`, `StaticInstances`) |
@@ -187,8 +189,8 @@ boss that arrives on a tell with weak points that shut between windows (#1059).
 Vocabulary:
 
 - **Ride elements**: `lift-hill`, `second-lift`, `first-drop`, `airtime-hill`, `camelbacks` (two or more airtime hills),
-  `helix`, `corkscrew`, `heartline-roll`, `zero-g-roll` (over a crest, the rails rolling round the rider's heart), `climbing-turn`, `esses`, `slalom`, `serpentine`, `head-chopper` (a structure
-  `helix`, `corkscrew`, `vertical-loop` (right over, upside down at the top: level 1, #2557), `heartline-roll`, `climbing-turn`, `esses`, `slalom`, `serpentine`, `head-chopper` (a structure
+  `helix`, `corkscrew`, `vertical-loop` (right over, upside down at the top: level 1, #2557), `heartline-roll`,
+  `zero-g-roll` (over a crest, the rails rolling round the rider's heart), `climbing-turn`, `esses`, `slalom`, `serpentine`, `head-chopper` (a structure
   low over the rails), `near-miss` (something else passing close by the rider), `tunnel` (a lit tube, `TrackParams.tunnels`),
   `glass-tunnel` (under water), `dark-ride` (a `darkSection` through a building or cave), `whiteout` (a `darkSection`
   with the `cloud` look), `splashdown`, `wall-climb` (a chain straight up a wall), `jump-gap`, `drop-track`, `turntable`,
@@ -254,6 +256,19 @@ Vocabulary:
   lights fail and the enemies are the only lights), `world-grows` (the world grows in over the track), `floor-opens`
   (the floor goes and the rest of the run hangs over the drop), `ghost-shift` (the dead machinery starts working round
   the car).
+
+**Tricks** (`World.trick`, #2734), one a world and no two on one idea; a new world adds its line:
+
+- Theme Park, "Snap!": a balloon of the same colour as the one popped just before it.
+- Desert, "No Supper!": a crow coming down to a shot scorpion, or at its meal.
+- Ocean, "Mid-Leap!": a flying fish in the air.
+- Antarctica, "Ice Twins!": a kill that freezes beside a statue still standing.
+- Inferno, "Backwards!": any kill while the ride runs backwards.
+- Climbing Gym, "Squashed!": a dust bunny as it squashes on the floor between bounces.
+- Neon Metropolis, "Lamp Out!": a squad's spotter before its lamp finds the car.
+- Jungle Ruins, "Open Wide!": a snapjaw with its mouth open.
+- Sky Harbour, "Cut Adrift!": a kite while a gust carries it.
+- Haunted Mine, "In the Dark!": a bat no echo shows.
 
 | Level | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event | Sources |
 |---|---|---|---|---|---|---|

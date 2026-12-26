@@ -93,6 +93,8 @@ export default function HoverDrone(props: EnemyProps) {
         model.rotation.x = 0.12 + Math.cos(2 * f) * 0.1
       }
       if (!squad || !beam) return
+      // The city's trick: a lamp that hasn't found the car.
+      mesh.userData.trick = squad.state === 'hunting' ? 1 : 0
       // The spotter's beam: sweeping across the car, calling it once it finds it, then locked on as the squad goes.
       _lamp.x = mesh.position.x
       _lamp.y = mesh.position.y - LAMP_DROP
