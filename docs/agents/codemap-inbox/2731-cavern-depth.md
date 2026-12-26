@@ -1,0 +1,1 @@
+- `src/levels/environments/`: the Haunted Mine's rock is lit as three places by `x` (`biomes/mine/caveShell.ts` `bakeRock`: `WORKINGS`, `LAKESIDE`, `GEODE_HALL`), brightest at the walls' feet and dark under the roof; `mineMaterials.ts` `rockMaterial` sinks far rock into a cold haze and lights one crystal seam in four at each chain milestone (#2731).
