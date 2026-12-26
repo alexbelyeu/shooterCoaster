@@ -40,7 +40,7 @@ export const level8: LevelConfig = {
   // temple spiders (#1195): three on the west face round the passage's door (20 s, coming into view as the next wave's card
   // goes up), and a wave of two to four every second through the dark passage (#1238, 21–25 s; the last at the door, #1504), on its side
   // walls (`jungle/walls.ts` `passage-l` / `-r`), spread wide along them, every other one across the car (`placeWallSwarm`), with
-  // one more at 20 and 21 s; none later, for from 23 s they all come down by the east door, in one aim-assist circle (#2690).
+  // one more at 20 and 22 s; none later, for from 23 s they all come down by the east door, in one aim-assist circle (#2690).
   // Each puts out the lamps it is over (`jungle/lamps.hot.ts`). Toucans again out of the east door: a ring waiting past it, framed in the doorway from
   // 25.4 s (#2328; eight, to last to 28 s: a Night Ride has no shrine masks there, #2476), and a V behind the curtain (26 s), a pack of six temple spiders crossing the
   // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
@@ -80,7 +80,7 @@ export const level8: LevelConfig = {
       { type: 'toucan', count: 7, formation: 'v', ...over(500, -300, 150, 1.6), weight: 12 },
     ],
     boss: 'templeGuardian',
-  }), [[19], LATE_SNAPJAWS], [[20, 21], { ...PASSAGE_SPIDERS, count: 1 }], [[34, 35, 36, 37, 38, 39], HELIX_TOUCANS], [[50, 55], FIGHT_RIGHT], [[45, 47, 53, 57], FIGHT_LEFT]),
+  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[34, 35, 36, 37, 38, 39], HELIX_TOUCANS], [[50, 55], FIGHT_RIGHT], [[45, 47, 53, 57], FIGHT_LEFT]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
   environment: { treeCount: 360 },
