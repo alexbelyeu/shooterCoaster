@@ -1,4 +1,3 @@
-import { placeSound, sfx } from '@/audio/sfx'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
 import { mergePainted, paintedPolygon } from '../../shared/paintedParts'
 
@@ -24,6 +23,6 @@ export const rareSight: NightSight = {
     mesh.position.set(150 - 890 * Math.hypot(k - 0.34, 0.05), 16 * Math.sin(18 * k), 975 * (k - 0.81) ** 2 - 400)
     mesh.rotation.set(0.7 - 0.4 * Math.sin(18 * k), -0.6 * Math.cos(9 * k), -0.7 * Math.cos(9 * k))
   },
-  call: (at) => sfx().kill(1, 'flutter', placeSound(at)),
+  call: 'flutter',
   burst: nightBurst([PAPER, SHADE, STRIPE], 'flutter', { shape: 'confetti', size: 8, swirl: 1.5 }),
 }

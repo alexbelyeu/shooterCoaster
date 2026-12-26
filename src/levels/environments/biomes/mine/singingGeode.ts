@@ -1,4 +1,5 @@
 import { ringRadius, type EchoReach } from '@/combat/echo'
+import { clamp01 } from '@/utils/ease'
 import type { RideBeat } from '@/types/level'
 import type { Crystal } from './mineLayout'
 
@@ -62,7 +63,7 @@ export function geodeSong(age: number, out: GeodeSong): GeodeSong {
 
 /** The crystal's hum, 0..1, with the car `distance` away at game time `time`: a slow pulse, nothing past `humReach`. */
 export function geodeHum(distance: number, time: number): number {
-  const near = Math.min(1, Math.max(0, 1 - distance / GEODE_SONG.humReach))
+  const near = clamp01(1 - distance / GEODE_SONG.humReach)
   const pulse = 0.5 + 0.5 * Math.sin(time * GEODE_SONG.humRate * 2 * Math.PI)
   return near * (0.4 + 0.6 * pulse * pulse)
 }

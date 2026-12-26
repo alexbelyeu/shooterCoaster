@@ -16,6 +16,7 @@ import { gun } from './gun'
 import { miss } from './miss'
 import { trick } from './trick'
 import { cues } from './cues'
+import { champion } from './champion'
 import { rareSight } from './rareSight'
 import { showstopper } from '@/effects/worldDeathStyles/mine'
 
@@ -28,6 +29,7 @@ export const world: World = {
   miss,
   trick,
   rareSight,
+  champion,
   chainLight,
   biome: mine,
   enemies: { bat: Bat, ghostLantern: GhostLantern, skeletonMiner: SkeletonMiner },

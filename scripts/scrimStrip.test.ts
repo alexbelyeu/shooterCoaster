@@ -23,6 +23,10 @@ describe('stripScrim', () => {
     expect(stripScrim('voice lead   square  vol=0.6 # loud\nabout | C4 |\n')).toBe('voice lead square vol=.6\nabout|C4|')
   })
 
+  it("joins a voice's bars written over several lines in a row, not across another voice", () => {
+    expect(stripScrim('lead | C4 | D4 |\nlead | E4 |\nbass | C2 |\nlead2 | C4 |\nlead | F4 |')).toBe('lead|C4|D4|E4|\nbass|C2|\nlead2|C4|\nlead|F4|')
+  })
+
   it.each(files)('%s compiles to the same song stripped', (file) => {
     const text = fs.readFileSync(path.join(SCORES, file), 'utf8')
     const stripped = stripScrim(text)

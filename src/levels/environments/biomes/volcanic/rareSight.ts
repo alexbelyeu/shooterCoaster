@@ -1,4 +1,3 @@
-import { placeSound, sfx } from '@/audio/sfx'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
 import { plated, type Plate } from '../../shared/paintedParts'
 
@@ -29,8 +28,8 @@ const PLATES: readonly Plate[] = [
 /** A phoenix (#2630) bursts out of the lava lake, clear of the golems by the rails, and swings in ahead of the car, growing as it burns. */
 export const rareSight: NightSight = {
   label: 'From the Ashes!',
-  seconds: 3.4,
-  visits: [{ from: 31, at: 33, side: 0, up: 0 }],
+  seconds: 3.1,
+  visits: [{ from: 32, at: 34.5, side: 0, up: 0 }],
   radius: 60,
   build: () => plated(PLATES),
   pose(mesh, k) {
@@ -39,6 +38,6 @@ export const rareSight: NightSight = {
     mesh.scale.setScalar(0.7 + 0.5 * k)
     mesh.scale.x *= 0.8 + 0.2 * Math.cos(30 * k)
   },
-  call: (at) => sfx().kill(1, 'hiss', placeSound(at)),
+  call: 'hiss',
   burst: nightBurst([RED, FLAME, GOLD], 'flutter', { shape: 'feather', size: 7, gravity: -30 }),
 }
