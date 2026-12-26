@@ -29,7 +29,7 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [-39, 58, 182], yaw: -Math.PI / 2, r: 17, move: 'drop', pivot: [16, 9], sound: (s, at) => s.kill(0, 'flutter', at),
+      at: [-39, 58, 182], yaw: -Math.PI / 2, r: 17, move: 'drop', pivot: [16, 9], sound: 'flutter',
       blocks: [
         [2, 76, 2, CREAM, -17, -26, 0],
         [2, 76, 2, CREAM, 17, -26, 0],
@@ -38,12 +38,12 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [-685, 44, 239], yaw: Math.PI, r: 16, move: 'tip', pivot: [0, -8], sound: (s, at) => s.kill(0, 'squeak', at),
+      at: [-685, 44, 239], yaw: Math.PI, r: 16, move: 'tip', pivot: [0, -8], sound: 'squeak',
       puff: missPuff(['#fff2c0'], 'feather', ['#ffd040']),
       blocks: [[46, 24, 12, RED, 0, -20, 0], [46, 4, 13, CREAM, 0, -12, 0], [46, 24, 1, '#2f6db5', 0, 2, -5], ...duck(-14), ...duck(0), ...duck(14)],
     },
     {
-      at: [-386, 50, 218], yaw: Math.PI / 2, r: 17, move: 'spin', pivot: [0, 0], sound: (s, at) => s.kill(0, 'flutter', at),
+      at: [-386, 50, 218], yaw: Math.PI / 2, r: 17, move: 'spin', sound: 'flutter',
       blocks: [
         [2.4, 58, 2.4, CREAM, 0, -27, 0],
         [9, 8, 9, RED, 0, 6, 0, 1, 8, 0.1],

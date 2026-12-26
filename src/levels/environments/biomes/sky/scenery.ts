@@ -21,7 +21,7 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [146, 100, 82], yaw: 0, r: 15, move: 'spin', pivot: [0, 0], sound: (s, at) => s.kill(0, 'squeak', at),
+      at: [146, 100, 82], yaw: 0, r: 15, move: 'spin', sound: 'squeak',
       blocks: [
         [2.4, 106, 2.4, WOOD, 0, -56, 0],
         [30, 1.6, 1.6, BRASS, 0, -3, 0, 1], [1, 8, 1, BRASS, 15, -3, 0, 1, 4, 5],
@@ -29,14 +29,14 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [168, 255, -326], yaw: 0, r: 17, move: 'fly', pivot: [0, 0], sound: (s, at) => s.kill(0, 'flutter', at),
+      at: [168, 255, -326], yaw: 0, r: 17, move: 'fly', sound: 'flutter',
       blocks: [
         rock(-26), [2, 26, 2, WOOD, -18, 0, 0], [2, 26, 2, WOOD, 18, 0, 0], [36, 0.8, 0.8, CREAM, 0, 10, 0],
         cloth(-11, RED), cloth(0, CREAM), cloth(11, '#3a6fb0'),
       ],
     },
     {
-      at: [-459, 171, 567], yaw: 3, r: 15, move: 'burst', pivot: [0, 8], sound: (s, at) => s.kill(0, 'crunch', at),
+      at: [-459, 171, 567], yaw: 3, r: 15, move: 'burst', pivot: [0, 8], sound: 'crunch',
       puff: missPuff([CREAM], 'chunk', [WOOD, BRASS, RED], { count: 12, size: 5 }),
       blocks: [
         rock(-32), [3, 36, 3, WOOD, 14, -2, 0], [20, 3, 3, RED, 5, 15, 0],
