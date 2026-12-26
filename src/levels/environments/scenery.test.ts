@@ -10,6 +10,8 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { createSeatPose, seatPose } from '@/track/seatPose.hot'
 import { getTrackDimensions } from '@/track/trackDimensions'
+import { scenery as arctic } from './biomes/arctic/scenery'
+import { scenery as desert } from './biomes/desert/scenery'
 import { scenery as gym } from './biomes/gym/scenery'
 import { scenery as ocean } from './biomes/ocean/scenery'
 import { scenery as park } from './biomes/themePark/scenery'
@@ -25,7 +27,7 @@ const FRAMED = { side: 0.85, top: 0.75, bottom: -0.55 }
 const ASPECTS = [960 / 540, 390 / 844]
 const RIDE_SECONDS = 58
 
-describe.each([['level1', park], ['level3', ocean], ['level5', volcanic], ['level6', gym], ['level7', city], ['level9', sky]] as const)('%s scenery (#2688)', (id, { pieces }) => {
+describe.each([['level1', park], ['level2', desert], ['level3', ocean], ['level4', arctic], ['level5', volcanic], ['level6', gym], ['level7', city], ['level9', sky]] as const)('%s scenery (#2688)', (id, { pieces }) => {
   const { track } = shippedLevel(id)
   const curve = createTrackCurve(track)
   const table = buildArcTable(curve)
@@ -70,7 +72,7 @@ describe('a dropped piece (#2758)', () => {
 
   it('is in some world', () => expect(drops).not.toEqual([]))
 
-  it.each(drops)('%s swings its free end down', (_, { pivot: [px, py], blocks }) => {
+  it.each(drops)('%s swings its free end down', (_, { pivot: [px, py] = [0, 0], blocks }) => {
     const { rz } = movePose('drop', MOVE_SECONDS, {} as MovePose)
     const arms = blocks.filter(([, , , , , , , part]) => part === 1).map(([, , , , x, y]) => [x - px, y - py])
     const [dx, dy] = arms.reduce((a, b) => (Math.abs(b[0]) > Math.abs(a[0]) ? b : a))
