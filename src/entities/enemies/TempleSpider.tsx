@@ -9,6 +9,7 @@ import { hashString } from '@/utils/rng'
 import { eventBus } from '@/core/EventBus'
 import type { EnemyHitEvent } from '@/combat/CollisionManager'
 import { isE2E, e2eBridge } from '@/testing/e2eState'
+import { snuff } from '@/levels/environments/biomes/jungle/lamps.hot'
 import { BRIDGE, board, leave, type Rider } from '@/levels/environments/biomes/jungle/ropeBridge.hot'
 import {
   CUT_LOOSE, RIDERS, ROPE_BRIDGE, crossedTo, deckPoint, deckSlope, letGo, restPose, swingBridge,
@@ -75,6 +76,8 @@ function WallSpider(props: EnemyProps) {
       crawlPose(route, clock.current, pose)
       if (pose.phase !== 'pause') startled.current = false
       wallPoint(slot.wall, pose.u, pose.v, pose.off, mesh.position, normal)
+      // Down on the passage's wall, it puts out the lamps it is over; `passage-l` runs from the east door, `-r` to it.
+      if (slot.wall.dark && pose.phase !== 'drop') snuff((pose.u - slot.wall.width / 2) * (slot.wall.id === 'passage-l' ? -1 : 1))
       if (heading.current) heading.current.rotation.z = pose.heading
     },
     [route, pose, slot, normal],

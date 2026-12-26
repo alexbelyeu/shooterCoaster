@@ -1296,7 +1296,8 @@ function bestSwarmSpot(walls: readonly WallSurface[], views: readonly RiderFrame
 /**
  * A swarm's walls and its members' spots on them (#516): the members split into groups along the wave's window, each
  * clustered round the spot its stretch of the ride sees most (`bestSwarmSpot`) and arriving (`WallSlot.after`) as its
- * stretch starts, so the wave is a stretch of shooting (#928).
+ * stretch starts, so the wave is a stretch of shooting (#928). In a dark section every other member takes the wall across
+ * the car instead: down a corridor, one wall's spiders all stand in one aim-assist circle (#2690).
  */
 export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, darkSections, lead = [] }: PlaceSwarmInput): WallSlot[] {
   needWalls(walls)
@@ -1320,11 +1321,14 @@ export function placeWallSwarm({ table, riderIndex, type, walls, slots, ride, da
       views.push(riderFrame(table, i, ride.trackScale))
     }
     const dark = inDark ? walls.filter((w) => w.dark) : []
-    return bestSwarmSpot(dark.length ? dark : walls, views, reach, margin)
+    if (!dark.length) return [bestSwarmSpot(walls, views, reach, margin)]
+    const best = bestSwarmSpot(dark, views, reach, margin)
+    const facing = dark.filter((w) => w !== best.wall)
+    return facing.length ? [best, bestSwarmSpot(facing, views, reach, margin)] : [best]
   })
   return slots.map((s, i) => {
     const g = ends.findIndex((end) => i < end)
-    const { wall, u, v } = spots[g]
+    const { wall, u, v } = spots[g][i % spots[g].length]
     const mu = Math.min(margin, wall.width / 2)
     const mv = Math.min(margin, wall.height / 2)
     return {
