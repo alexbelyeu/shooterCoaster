@@ -1,0 +1,160 @@
+{
+  "name": "music-level1-chain-before",
+  "kind": "music",
+  "request": {
+    "kind": "music",
+    "track": "level1",
+    "layers": "chain",
+    "seam": false
+  },
+  "seed": 1,
+  "sampleRate": 44100,
+  "measuredFrom": "the float WAV render (the MP3 is for listening)",
+  "events": [
+    {
+      "t": 0.15,
+      "name": "level1 score"
+    },
+    {
+      "t": 3.226923076923077,
+      "name": "loop starts"
+    },
+    {
+      "t": 7.126923076923077,
+      "name": "intensity 4 asked"
+    },
+    {
+      "t": 11.826923076923077,
+      "name": "intensity 5 asked"
+    },
+    {
+      "t": 16.926923076923075,
+      "name": "intensity 7 asked"
+    },
+    {
+      "t": 22.426923076923075,
+      "name": "intensity 0 asked"
+    }
+  ],
+  "seams": [
+    15.534615384615385,
+    27.842307692307692
+  ],
+  "bar": {
+    "startS": 3.226923076923077,
+    "barS": 1.5384615384615385
+  },
+  "metrics": {
+    "seconds": 30,
+    "integrated": -16.8,
+    "shortTermMax": -16,
+    "lra": 0.9,
+    "truePeak": -9.2,
+    "clipped": 0,
+    "silence": 0.5,
+    "correlation": 0.981,
+    "below30Db": -37.1,
+    "bands": {
+      "sub": {
+        "pct": 14.7,
+        "db": -8.3
+      },
+      "low": {
+        "pct": 49.2,
+        "db": -3.1
+      },
+      "mid": {
+        "pct": 27.9,
+        "db": -5.5
+      },
+      "presence": {
+        "pct": 7.4,
+        "db": -11.3
+      },
+      "air": {
+        "pct": 0.7,
+        "db": -21.4
+      },
+      "below30": {
+        "pct": 0,
+        "db": -37.1
+      }
+    },
+    "seamJumps": [
+      {
+        "at": 15.535,
+        "db": -0.2,
+        "vsBars": 0.03
+      },
+      {
+        "at": 27.842,
+        "db": 0.29,
+        "vsBars": 0
+      }
+    ],
+    "seamJumpMax": 0.03
+  },
+  "targets": [
+    {
+      "label": "Integrated loudness",
+      "value": -16.8,
+      "unit": "LUFS",
+      "min": -18,
+      "max": -16,
+      "status": "pass"
+    },
+    {
+      "label": "Short-term max",
+      "value": -16,
+      "unit": "LUFS",
+      "status": "info"
+    },
+    {
+      "label": "True peak",
+      "value": -9.2,
+      "unit": "dBTP",
+      "max": -1,
+      "status": "pass"
+    },
+    {
+      "label": "Clipped samples",
+      "value": 0,
+      "unit": "",
+      "max": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Energy below 30 Hz",
+      "value": -37.1,
+      "unit": "dB rel",
+      "max": -30,
+      "status": "pass"
+    },
+    {
+      "label": "Stereo correlation",
+      "value": 0.981,
+      "unit": "",
+      "min": 0,
+      "status": "pass"
+    },
+    {
+      "label": "Loop-seam jump vs bar lines",
+      "value": 0.03,
+      "unit": "dB",
+      "max": 1,
+      "status": "pass"
+    },
+    {
+      "label": "Loudness range",
+      "value": 0.9,
+      "unit": "LU",
+      "status": "info"
+    },
+    {
+      "label": "Digital silence",
+      "value": 0.5,
+      "unit": "%",
+      "status": "info"
+    }
+  ]
+}

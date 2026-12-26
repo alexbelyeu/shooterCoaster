@@ -3,10 +3,10 @@
  * Renders the game's current music / SFX offline in the page (`__SC_TEST__.renderAudio`) and measures it.
  *
  *   npm run build && npm run audio:render -- --music <title|level1..5|results-win|results-lose|<level>.night|<slot>.<theme>> [--seconds 30] [--seam]
- *     [--layers 0..3|ramp]  (the score's intensity layers, 0–3 held, or `ramp` up through them and down again)
+ *     [--layers 0..7|ramp|chain]  (the score's intensity layers, 0–7 held, `ramp` up through FRENZY and down again, or `chain`: FRENZY, then a chain of 25, 50 and 100, lost)
  *   npm run audio:render -- --sfx-sheet [--level level1] [--kills | --tow | --cues | --gun | --miss]   (--miss: the world's hit, then a miss on its ground, #2657; --gun: the world's prize gun beside its other guns, held, and its ring, #2426; --kills: the world's guns, hit, combo tiers and every kill sound, its own sheet; --tow: the blimp tow's sounds, #1891;
  *     --cues: the world's wave tell, FRENZY sting and lift, Showstopper, boss arrival / hits / defeat, pickup and stars)
- *   npm run audio:render -- --mix level1 [--seconds 20] [--boss] [--showstopper] [--gun | --miss] [--night] [--theme <name>] [--kills-over-bed]   (--gun: the ring taken, the prize gun held; --miss: the rapid gun held on the ground; --night: a Night Ride's score and cues, #2471; --theme: a theme option in its slot's place, `?theme=`;
+ *   npm run audio:render -- --mix level1 [--seconds 20] [--boss] [--showstopper] [--gun | --miss] [--night] [--links <n>] [--theme <name>] [--kills-over-bed]   (--links: the chain the kills start from, #2724; --gun: the ring taken, the prize gun held; --miss: the rapid gun held on the ground; --night: a Night Ride's score and cues, #2471; --theme: a theme option in its slot's place, `?theme=`;
  *     --kills-over-bed: each kill measured against the music with the ride wind and level 3's Maelstrom roar, not the music alone)
  *   npm run audio:render -- --ride level1   (the ride's sounds: GO's launch whoosh, a chain lift, the drop's wind and rumble to top speed)
  *   npm run audio:render -- --ambience level2 [--seconds 30]   (the world's ambience bed and details alone, its loop seams marked, then gone with the results)
@@ -75,7 +75,7 @@ const gun = argv.includes('--gun')
 /** A miss (#2657): its sheet, or the rapid gun held on the ground through a mix. */
 const miss = argv.includes('--miss')
 if (flag('music')) {
-  const layers = flag('layers') === 'ramp' ? 'ramp' : num('layers')
+  const layers = ['ramp', 'chain'].includes(flag('layers')) ? flag('layers') : num('layers')
   request = { kind: 'music', track: flag('music'), layers, seconds: num('seconds'), seam }
   kind = 'music'
   defaultName = `music-${flag('music')}${seam ? '-seam' : ''}`
@@ -93,9 +93,9 @@ if (flag('music')) {
   const showstopper = argv.includes('--showstopper')
   // --night: a Night Ride's score and cues (#2471).
   const night = argv.includes('--night')
-  request = { kind: 'mix', level: flag('mix'), seconds: num('seconds') ?? (boss ? 30 : undefined), boss, showstopper, gun, night, miss }
+  request = { kind: 'mix', level: flag('mix'), seconds: num('seconds') ?? (boss ? 30 : undefined), boss, showstopper, gun, night, miss, links: num('links') }
   kind = 'mix'
-  defaultName = `${theme ? `theme-${flag('mix')}-${theme}-mix` : `mix-${flag('mix')}${night ? '.night' : ''}`}${boss ? '-boss' : ''}${showstopper ? '-showstopper' : ''}${gun ? '-gun' : ''}${miss ? '-miss' : ''}${killsOverBed ? '-bed' : ''}`
+  defaultName = `${theme ? `theme-${flag('mix')}-${theme}-mix` : `mix-${flag('mix')}${night ? '.night' : ''}`}${boss ? '-boss' : ''}${showstopper ? '-showstopper' : ''}${gun ? '-gun' : ''}${miss ? '-miss' : ''}${flag('links') ? `-links${flag('links')}` : ''}${killsOverBed ? '-bed' : ''}`
 } else if (flag('ride')) {
   request = { kind: 'ride', level: flag('ride') }
   kind = 'sfx'

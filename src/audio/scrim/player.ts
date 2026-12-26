@@ -9,7 +9,17 @@ import { audioContext, audioNow as now, isAudioReady } from '../AudioEngine'
 import { fadeOutMusicBus, openMusicBus, type MusicBus } from '../musicBus'
 import { SCORES, scoreIdFor } from '../scores'
 import { barSection, compile, type CompiledSong } from './score'
-import { MAX_INTENSITY, layerState, nextLayerStep, recordLayerStep, resumeLayers, type LayerGrid, type LayerState } from './layers'
+import {
+  FRENZY_INTENSITY,
+  MAX_INTENSITY,
+  layerIntensity,
+  layerState,
+  nextLayerStep,
+  recordLayerStep,
+  resumeLayers,
+  type LayerGrid,
+  type LayerState,
+} from './layers'
 import { LOOK_AHEAD_S, ScoreScheduler } from './scheduler'
 import { barLineAtOrAfter, sectionSong, type ScoreSection } from './sections'
 import { createCore, createSynth, type Session, type Synth, type SynthCore } from './synth'
@@ -112,7 +122,7 @@ function releaseTimer() {
 function layerGrid(song: CompiledSong): LayerGrid | null {
   const section = barSection(song)
   if (!section || !song.voices.some((v) => v.layer)) return null
-  return { introS: song.intro.dur, beatS: section.barDur / section.beats, barS: section.barDur }
+  return { introS: song.intro.dur, beatS: section.barDur / section.beats, barS: section.barDur, top: Math.max(FRENZY_INTENSITY, ...song.voices.map((v) => layerIntensity(v.layer))) }
 }
 
 function busName(id: string) {
@@ -244,7 +254,7 @@ export function pauseScore(paused: boolean): void {
   }
 }
 
-/** Intensity 0–3 (`layers.ts`), from `LevelAudio` every frame; a paused track holds its layers and catches up on resume. */
+/** Intensity 0–7 (`layers.ts`), from `LevelAudio` every frame; a paused track holds its layers and catches up on resume. */
 export function setIntensity(intensity: number): void {
   targetIntensity = intensity
   const track = current
