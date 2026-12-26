@@ -28,9 +28,10 @@ import { creditTo } from '@/combat/hitFeedback'
 import { createStatue, shatter, standing, statueDrop, type Statue } from '@/combat/flashFreeze'
 import { ENEMY_PLACEMENT } from '@/entities/spawning/enemyPlacement'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
+import { WorldContext } from '@/levels/environments/worlds'
 import { breakIce, freezeInto, freezesOn, scoreShatter, statueGone } from './iceStatue'
 import { TRICK_POINTS, trickFor } from '@/combat/trickShots'
-import { trickView } from '@/combat/trickView.hot'
+import { trickKill } from '@/combat/trickView.hot'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import { setStone, stoneAt } from './stonePest'
 import { markDown } from './enemyDown'
@@ -224,6 +225,7 @@ export default function EnemyBase({
   const frozeAtY = useRef(0)
   const statueless = useRef(false)
   const heightFn = useContext(TerrainContext)
+  const worldTrick = useContext(WorldContext)?.trick
   const iceId = `${id}:ice`
   const frostStyle = useMemo((): DeathStyle => ({ ...deathStyle, layers: FREEZE_DEATH_LAYERS, flash: 0 }), [deathStyle])
   // The Medusa's gaze (#1892): stone and still while it holds it.
@@ -259,14 +261,15 @@ export default function EnemyBase({
     onHit?.()
     // A gust carried the shot onto it (#1398): "Read the Wind!" pays on top.
     const read = hit?.windRead === true
-    // A kill with a name of its own is no trick shot besides.
-    const trick = hit && !bonus && !own && !read && meshRef.current ? trickFor(trickView(meshRef.current.position), hit.pull, gameTime()) : null
+    const trick = hit && !bonus && meshRef.current
+      ? trickFor(trickKill(type, meshRef.current, colour), hit.pull, gameTime(), worldTrick, !!own || read)
+      : null
     pop.trick = trick ? TRICK_POINTS : 0
     pop.label = read ? READ_THE_WIND.label : (own?.label ?? trick ?? undefined)
     const points = pay * ((pointsAtHit ? pointsAtHit() : scoreValue) + (own?.points ?? 0) + (read ? READ_THE_WIND.bonus : 0) + pop.trick)
     pop.scale = scale * share.current
     startKillPop(pop, meshRef.current, points)
-  }, [id, bonus, pay, scale, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
+  }, [id, type, colour, worldTrick, bonus, pay, scale, scoreValue, pointsAtHit, absorbHit, onHit, killBonus, noStatue, pop])
 
   /** End of the kill pop: explosion, events, unmount. */
   const finishKill = useCallback(() => {

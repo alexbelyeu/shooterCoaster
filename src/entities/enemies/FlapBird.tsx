@@ -116,6 +116,8 @@ export default function FlapBird(props: FlapBirdProps) {
         return
       }
       const stage = carrion ? carrionPose(carrion, time, CARRION_POSE) : CARRION_STAGE.none
+      // The desert's trick: on its way to a meal, or at it.
+      mesh.userData.trick = stage === CARRION_STAGE.spiral || stage === CARRION_STAGE.ground ? 1 : 0
       if (stage !== CARRION_STAGE.none) {
         // Down at a kill: its slip away waits, and it flies back from wherever it lifts off.
         flee(mesh.position, time, true)
