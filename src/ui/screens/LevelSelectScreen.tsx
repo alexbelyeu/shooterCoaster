@@ -7,6 +7,7 @@ import { DAY_MS, dailyKey, dailyLevel, msUntilNextUtcDay } from '@/levels/daily'
 import { dailyMode, type DailyRule } from '@/levels/dailyRules'
 import { buildDailyCard, type DailyCard } from './dailyCard'
 import { biomeTheme } from '@/ui/theme'
+import { MuteToggle } from '@/ui/MuteButton'
 import { FairBoard, FairMedal, FairStar, FairStars } from '@/ui/Fair'
 import { levelMedals } from '@/levels/medals'
 import { bookCount } from '@/levels/spotted'
@@ -311,9 +312,12 @@ function LevelWall() {
           Back
         </button>
         <h2 className="fair-title">Pick a ride</h2>
-        <p className="level-select-total" data-stars={total.earned} aria-label={`${total.earned} of ${total.max} stars`}>
-          <FairStar earned /> {total.earned} / {total.max}
-        </p>
+        <div className="level-select-corner">
+          <p className="level-select-total" data-stars={total.earned} aria-label={`${total.earned} of ${total.max} stars`}>
+            <FairStar earned /> {total.earned} / {total.max}
+          </p>
+          <MuteToggle className="fair-plate level-select-sound" />
+        </div>
         <PrizeShelfRow shelf={shelf} />
         <GunFinishes stars={total.earned} stamps={stampCard.best} onLeave={() => cardRefs.current[focusIndex]?.focus()} />
         {endingSeen && (

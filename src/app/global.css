@@ -1257,9 +1257,33 @@ canvas {
   padding-inline: 1.1rem;
 }
 
+.level-select-corner {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* The wall fills the screen and scrolls, so its sound button hangs in the header and the fixed corner one is away (#2773). */
+.level-select-sound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  padding: 0 0.5rem;
+}
+
+.level-select-sound svg {
+  flex: none;
+}
+
+body:has(.level-select-sound) .mute-button {
+  display: none;
+}
+
 /* The stars won so far, on a small plate. */
 .level-select-total {
-  justify-self: end;
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -1269,6 +1293,7 @@ canvas {
   font-family: 'Ultra', serif;
   font-size: 1.25rem;
   line-height: 1;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   background: var(--fair-oxblood-deep);
   box-shadow: 0 4px 0 var(--fair-tar);
@@ -2051,7 +2076,7 @@ canvas {
 /* Phones: one board per row, the picture on the left. */
 @media (max-width: 600px) {
   .level-select-header {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: auto 1fr;
     grid-template-areas: 'title title' 'back total';
     width: min(480px, 100%);
   }
@@ -2065,7 +2090,7 @@ canvas {
     grid-area: back;
   }
 
-  .level-select-total {
+  .level-select-corner {
     grid-area: total;
   }
 
@@ -4688,8 +4713,12 @@ span:is(.fair-board-shadow, .fair-board) {
     gap: 0.75rem;
   }
 
-  .level-select-total {
+  .level-select-corner {
     grid-column: 5;
+  }
+
+  .level-select-header:has(.level-select-ending) {
+    column-gap: 0.8rem;
   }
 
   /* No height to spare here: the row opens over the prize ticket, from a plate with the picked gun on it. */
@@ -4719,14 +4748,14 @@ span:is(.fair-board-shadow, .fair-board) {
     display: none;
   }
 
+  /* On one line while the hooks keep 200px beside it. */
   .prize-shelf > .prize-shelf-line {
-    flex: none;
-    width: 6.5em;
     text-align: right;
+    text-wrap: balance;
   }
 
   .prize-shelf-hooks {
-    flex: 1;
+    flex: 1 0 200px;
     grid-template-columns: repeat(var(--wide-row), minmax(0, 1fr));
     row-gap: 1px;
     width: auto;
@@ -4745,15 +4774,16 @@ span:is(.fair-board-shadow, .fair-board) {
   }
 }
 
-/* Four boards wide, the ending's plate would squeeze the prizes away (#2580): the shelf keeps its hooks and leaves its line
-   to screen readers. */
+/* Four boards wide, the header closes up; the ending's plate would still squeeze the prizes away (#2580), so with it the
+   shelf keeps its hooks and leaves its line to screen readers. */
 @media (min-width: 960px) and (max-width: 1219px) and (min-height: 521px) {
+  .level-select-header,
   .level-select-header:has(.level-select-ending) {
-    column-gap: 0.8rem;
+    column-gap: 0.6rem;
   }
 
-  .level-select-header:has(.level-select-ending) h2.fair-title {
-    font-size: 2rem;
+  .level-select-header h2.fair-title {
+    font-size: 1.75rem;
   }
 
   .level-select-header:has(.level-select-ending) .prize-shelf > .prize-shelf-line {

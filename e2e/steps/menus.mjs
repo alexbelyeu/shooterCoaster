@@ -162,6 +162,7 @@ export async function levelSelectCheck(page, levels) {
     problems.push(`Night Ride switch on ${nightId} ${JSON.stringify(night)}, expected it checked, on the board's top corner, the board and its postcard at night`)
   const wall = await wallCheck(page, levels)
   problems.push(...wall.problems)
+  problems.push(...(await soundButtonProblems(page, levels)))
   await page.locator(`.level-card[data-level="${target}"]`).focus()
   let keyboard = null
   if (levels.length >= 4) {
@@ -241,6 +242,79 @@ async function wallCheck(page, levels) {
   if (reached.size !== expectCards) problems.push(`wall: ArrowRight from the first card reached ${reached.size} of ${expectCards} cards`)
   await reopen(0)
   return { problems, figures }
+}
+
+const SOUND_SIZES = [[1280, 720], [1366, 768], [960, 540], [1920, 1080], [1024, 768], [390, 844], [844, 390]]
+
+/**
+ * #2773: with every ride locked, some open and all open, at each size and all the way down the scroll, the sound button covers
+ * no card, plate, ticket, prize or text, and the prize count keeps to one line. Leaves the save as it found it.
+ */
+async function soundButtonProblems(page, levels) {
+  const problems = []
+  const ids = levels.map((l) => l.id)
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('shootercoaster-scores')).state)
+  const show = (scores, medals, ending) =>
+    page.evaluate(([s, m, e]) => {
+      window.__SC_TEST__.setSavedScores(s)
+      window.__SC_TEST__.setSavedMedals(m)
+      window.__SC_TEST__.setEndingSeen(e)
+    }, [scores, medals, ending])
+  const threeStars = Object.fromEntries(ids.map((id) => [id, { level: id, score: 123450, maxScore: 0, stars: 3, timestamp: 0 }]))
+  const gold = Object.fromEntries(ids.map((id) => [id, ['hiddenGold']]))
+  const states = [
+    ['all locked', {}, {}, false],
+    ['some open', saved.savedScores, saved.savedMedals, false],
+    ['all open', threeStars, gold, true],
+  ]
+  for (const [state, ...save] of states) {
+    await show(...save)
+    for (const [width, height] of SOUND_SIZES) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(100)
+      const seen = await page.evaluate(soundButtonFigures)
+      const at = `${width}x${height}, ${state}`
+      if (seen.buttons !== 1) problems.push(`${seen.buttons} sound buttons on level select at ${at}, expected 1`)
+      if (seen.covers.length) problems.push(`the sound button covers ${seen.covers.join(', ')} at ${at}`)
+      if (state !== 'all locked' && seen.countLines !== 1) problems.push(`the prize count takes ${seen.countLines} lines at ${at}`)
+    }
+  }
+  await show(saved.savedScores, saved.savedMedals, saved.endingSeen)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  return problems
+}
+
+function soundButtonFigures() {
+  const root = document.querySelector('.level-select')
+  const buttons = [...document.querySelectorAll('.mute-button, .level-select-sound')].filter((b) => b.offsetWidth > 0)
+  const line = document.querySelector('.prize-shelf > .prize-shelf-line')
+  const countLines = Math.round(line.offsetHeight / parseFloat(getComputedStyle(line).lineHeight))
+  const [button] = buttons
+  if (!button) return { buttons: 0, covers: [], countLines }
+  const visible = (el) => !button.contains(el) && el.checkVisibility({ visibilityProperty: true })
+  const things = [...root.querySelectorAll('.level-card, .fair-plate, .level-night, .level-rule, .level-prizes, .level-select-total, .prize-hook')]
+    .filter(visible)
+    .map((el) => [el.className, el])
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    if (!text.data.trim() || !visible(text.parentElement)) continue
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    things.push([`"${text.data.trim()}"`, range])
+  }
+  const covers = new Set()
+  const end = root.scrollHeight - root.clientHeight
+  for (let y = 0; ; y = Math.min(end, y + 40)) {
+    root.scrollTop = y
+    const b = button.getBoundingClientRect()
+    for (const [name, thing] of things) {
+      const r = thing.getBoundingClientRect()
+      if (r.width > 0 && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) covers.add(name)
+    }
+    if (y >= end) break
+  }
+  root.scrollTop = 0
+  return { buttons: buttons.length, covers: [...covers].slice(0, 6), countLines }
 }
 
 /**
