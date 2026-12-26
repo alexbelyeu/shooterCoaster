@@ -14,6 +14,7 @@ import { scores } from './scores'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { miss } from './miss'
+import { scenery } from './scenery'
 import { trick } from './trick'
 import { cues } from './cues'
 import { rareSight } from './rareSight'
@@ -27,6 +28,7 @@ export const world: World = {
   gun,
   miss,
   trick,
+  scenery,
   rareSight,
   chainLight,
   biome: mine,

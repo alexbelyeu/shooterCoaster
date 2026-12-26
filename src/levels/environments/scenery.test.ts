@@ -13,6 +13,8 @@ import { getTrackDimensions } from '@/track/trackDimensions'
 import { scenery as arctic } from './biomes/arctic/scenery'
 import { scenery as desert } from './biomes/desert/scenery'
 import { scenery as gym } from './biomes/gym/scenery'
+import { scenery as jungle } from './biomes/jungle/scenery'
+import { scenery as mine } from './biomes/mine/scenery'
 import { scenery as ocean } from './biomes/ocean/scenery'
 import { scenery as park } from './biomes/themePark/scenery'
 import { scenery as city } from './biomes/city/scenery'
@@ -27,7 +29,7 @@ const FRAMED = { side: 0.85, top: 0.75, bottom: -0.55 }
 const ASPECTS = [960 / 540, 390 / 844]
 const RIDE_SECONDS = 58
 
-describe.each([['level1', park], ['level2', desert], ['level3', ocean], ['level4', arctic], ['level5', volcanic], ['level6', gym], ['level7', city], ['level9', sky]] as const)('%s scenery (#2688)', (id, { pieces }) => {
+describe.each([['level1', park], ['level2', desert], ['level3', ocean], ['level4', arctic], ['level5', volcanic], ['level6', gym], ['level7', city], ['level8', jungle], ['level9', sky], ['level10', mine]] as const)('%s scenery (#2688)', (id, { pieces }) => {
   const { track } = shippedLevel(id)
   const curve = createTrackCurve(track)
   const table = buildArcTable(curve)
