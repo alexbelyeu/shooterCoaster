@@ -1,6 +1,6 @@
 import type { ArcTable } from '@/track/arcLength'
 import { sampleAtOrAfter } from '@/track/setPieces'
-import { clamp01, smooth } from './bossCycle.hot'
+import { smooth } from './bossCycle.hot'
 
 /**
  * The Coil (#1414): the Mine Wyrm's last phase wraps its body round the track's `coil` span (`TrackParams.coil`, level 10's
@@ -115,7 +115,7 @@ export function buildCoil(t: ArcTable): WyrmCoil | null {
         gap = g
       }
     }
-    if (best < UNDER.far) under = 1 - smooth(clamp01((best - UNDER.near) / (UNDER.far - UNDER.near)))
+    if (best < UNDER.far) under = 1 - smooth((best - UNDER.near) / (UNDER.far - UNDER.near))
     const half = (under * gap) / 2
     // `b`, the rails' up, is N × T
     frames.push({

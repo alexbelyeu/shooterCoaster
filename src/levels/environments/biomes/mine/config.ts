@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { ColorRamp } from '@/levels/environments/shared/types'
 import { type HeightFunction, segmentDistance } from '@/utils/terrainNoise'
+import { smoothstep } from '@/utils/ease'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 
 // Haunted Mine (#1184), north being -z: every place the ride and the props agree on; `mineTrack.test.ts` holds the
@@ -39,8 +40,7 @@ export function lakeDepthShare(x: number, z: number): number {
 
 /** The floor: rock at `FLOOR_Y` heaved into `rubble`, shelving into the lake's bowl over its outer quarter. */
 export const hallFloor: HeightFunction = (x, z) => {
-  const t = Math.min(1, Math.max(0, lakeDepthShare(x, z) / 0.25))
-  const s = t * t * (3 - 2 * t)
+  const s = smoothstep(lakeDepthShare(x, z) / 0.25)
   return FLOOR_Y - s * (FLOOR_Y + LAKE.depth) + (1 - s) * rubble(x, z)
 }
 

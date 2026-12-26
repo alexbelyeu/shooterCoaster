@@ -7,7 +7,8 @@ import { gameClockStep } from '@/core/gameClock'
 import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
 import { COMBO_HOLD } from '@/combat/comboRuntime.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_GLANCE_DEATH_STYLE, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
+import { glanceOff } from '@/combat/glance'
+import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillPop } from '@/entities/enemies/killPop'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
@@ -20,7 +21,6 @@ import {
 } from './bossModel'
 
 const BOSS_HIT_FLASH_MS = 60
-const GLANCE_EVERY = 0.15
 const _eventAt = new THREE.Vector3()
 const _burstAt = new THREE.Vector3()
 
@@ -193,14 +193,10 @@ export default function BossBase({
     [id, spec, parts, fx, publishHud],
   )
 
-  /** A shot off a shut weak point that `glances` (#1889): sparks at most every `GLANCE_EVERY` s, so held fire can't fill the pool. */
+  /** A shot off a shut weak point that `glances` (#1889). */
   const glance = useCallback((wpId: string, i: number) => {
-    const c = clock.current
-    if (c.age - fx[i].glancedAt < GLANCE_EVERY) return
-    fx[i].glancedAt = c.age
     const part = parts.get(wpId)
-    if (part) getExplosionPool()?.explode(part.getWorldPosition(_eventAt), BOSS_GLANCE_DEATH_STYLE)
-    eventBus.emit('boss:glance', id, wpId)
+    if (part && glanceOff(fx[i], clock.current.age, part.getWorldPosition(_eventAt))) eventBus.emit('boss:glance', id, wpId)
   }, [id, fx, parts])
 
   syncRef.current = (state: BossState) => {

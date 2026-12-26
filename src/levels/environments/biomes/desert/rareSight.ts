@@ -1,4 +1,3 @@
-import { placeSound, sfx } from '@/audio/sfx'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
 import { plated, type Plate } from '../../shared/paintedParts'
 
@@ -34,6 +33,6 @@ export const rareSight: NightSight = {
     mesh.rotation.z = Math.PI + 0.05 * Math.sin(25 * k)
     mesh.scale.set(1.25, 1.35 + 0.15 * Math.sin(40 * k), 1)
   },
-  call: (at) => sfx().kill(1, 'hiss', placeSound(at)),
+  call: 'hiss',
   burst: nightBurst([SAND, PINK, TEAL], 'chalk', { shape: 'confetti', size: 7 }),
 }

@@ -18,6 +18,7 @@ import { miss } from './miss'
 import { scenery } from './scenery'
 import { trick } from './trick'
 import { nightSight } from './nightSight'
+import { champion } from './champion'
 import { rareSight } from './rareSight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/volcanic'
@@ -39,6 +40,7 @@ export const world: World = {
   rides,
   scores,
   rareSight,
+  champion,
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
 }

@@ -1,5 +1,6 @@
 import type * as THREE from 'three'
 import type { GoldenTargetSpot } from '@/types/level'
+import type { SightBlast } from '@/combat/sightBlast'
 import type { KillSound } from '@/audio/sfxDesign'
 import { createRng } from '@/utils/rng'
 import type { World } from '../worlds'
@@ -23,8 +24,8 @@ export interface NightSight {
   build(): THREE.BufferGeometry
   /** Moves the mesh `k` (0..1) of the way through a visit: +x is the rider's right, +y up, +z back toward the rider, the visit's spot at 0. Allocates nothing. */
   pose(mesh: THREE.Object3D, k: number): void
-  /** A hit also takes up to `targets` enemies within `reach` half screen heights of it; before `from` (0..1) of the visit, only the nearest one. */
-  blast?: { from?: number; reach: number; targets: number }
+  /** A hit also takes the enemies near it (`combat/sightBlast.ts`). */
+  blast?: SightBlast
   sound?: KillSound
   /** What the player sees of a hit, unless its `end` shows it. */
   burst?: DeathStyle
@@ -32,8 +33,8 @@ export interface NightSight {
   hit?(at: THREE.Vector3): void
   /** A visit is over at `at`, shot or not. */
   end?(at: THREE.Vector3): void
-  /** Its sound as a visit starts. */
-  call(at: THREE.Vector3): void
+  /** Its sound as a visit starts: a kill's, or one of its own. */
+  call: KillSound | ((at: THREE.Vector3) => void)
 }
 
 /** A hit sight going up in `colors`: 48 lights, moved by `more`. */

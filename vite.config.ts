@@ -9,7 +9,7 @@ import { linkNames } from './scripts/linkNames.mjs'
 import { dropBloomKawaseBlur, dropUnusedBlendFunctions, dropUnusedThreeChunks, joinGlslLines, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { THREE_FILES, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
-import { cutUnusedThree, nullSafeInfoLogs } from './scripts/threeCuts.mjs'
+import { cutThreeJson, cutUnusedThree, nullSafeInfoLogs } from './scripts/threeCuts.mjs'
 import { assertUnread, dropMethods, unreadIn } from './scripts/unreadMethods.mjs'
 import { constToLet } from './scripts/constToLet.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
@@ -49,7 +49,7 @@ function stripBlockoutNotes(): Plugin {
 // never uses lose their text (`dropUnusedThreeChunks`, #2204), as do postprocessing's unused blend functions, and its
 // bloom loses the blur it never draws (`dropBloomKawaseBlur`, #2597); the rest
 // lose the branches of the features the game never turns on, and three its WebXR and shadow map code
-// (`cutUnusedThree`, #2479). A lost context's null shader logs no longer throw (`nullSafeInfoLogs`, #1203).
+// (`cutUnusedThree`, #2479) and its scene saving (`cutThreeJson`, #2648). A lost context's null shader logs no longer throw (`nullSafeInfoLogs`, #1203).
 function minifyGlslPlugin(): Plugin {
   return {
     name: 'minify-glsl',
@@ -61,7 +61,7 @@ function minifyGlslPlugin(): Plugin {
       if (!game && !/\/node_modules\/(three|three-stdlib|@react-three\/drei)\/.*\.js$/.test(id)) return null
       const chunks = /\/node_modules\/three\/build\/three\.(module|core)\.js$/.test(id)
       if (!chunks && !code.includes('/* glsl */')) return null
-      const lib = id.endsWith('/three.module.js') ? nullSafeInfoLogs(cutUnusedThree(dropUnusedThreeChunks(code))) : code
+      const lib = id.endsWith('/three.module.js') ? nullSafeInfoLogs(cutUnusedThree(dropUnusedThreeChunks(code))) : id.endsWith('/three.core.js') ? cutThreeJson(code) : code
       const out = joinGlslLines(minifyGlsl(chunks ? stripChunkIndent(lib) : lib))
       return out === code ? null : { code: out, map: null }
     },

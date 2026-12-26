@@ -1,8 +1,10 @@
 import * as THREE from 'three'
+import { clamp01 } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
 import type { Vec3 } from '@/utils/vec3'
+import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { FLOOR_Y, GEODE, GEODE_CENTRE, HALL, HALL_BOUNDS, HALL_COLORS, geodeRim } from './config'
 
 // The Haunted Mine's rock shell (#1184): a lumpy superellipsoid seen from inside, its light baked once into its vertex
@@ -63,21 +65,26 @@ function insideShell(x: number, y: number, z: number): boolean {
   return len === 0 || shellRadius(dx / len, dy / len, dz / len) - len >= SHELL_INSET
 }
 
+/** The farthest point of 0..`hi` that is still `inside`, by halving. */
+function farthest(hi: number, steps: number, inside: (at: number) => boolean): number {
+  let lo = 0
+  for (let i = 0; i < steps; i++) {
+    const at = (lo + hi) / 2
+    if (inside(at)) lo = at
+    else hi = at
+  }
+  return lo
+}
+
 /** `p` moved in place toward the shell's vertical axis until it is inside; first under the roof there if it is above it. */
 function pullIntoShell(p: Vec3): void {
   if (insideShell(p.x, p.y, p.z)) return
   if (!insideShell(SHELL.x, p.y, SHELL.z)) p.y = roofHeight(SHELL.x, SHELL.z) - SHELL_INSET * 1.5
   const ox = p.x - SHELL.x
   const oz = p.z - SHELL.z
-  let lo = 0
-  let hi = 1
-  for (let i = 0; i < 24; i++) {
-    const t = (lo + hi) / 2
-    if (insideShell(SHELL.x + ox * t, p.y, SHELL.z + oz * t)) lo = t
-    else hi = t
-  }
-  p.x = SHELL.x + ox * lo
-  p.z = SHELL.z + oz * lo
+  const share = farthest(1, 24, (t) => insideShell(SHELL.x + ox * t, p.y, SHELL.z + oz * t))
+  p.x = SHELL.x + ox * share
+  p.z = SHELL.z + oz * share
 }
 
 /** The mine's placement bounds: the hall's box, then the rock shell that actually draws. */
@@ -88,15 +95,10 @@ export function roofHeight(x: number, z: number): number {
   const hx = x - SHELL.x
   const hz = z - SHELL.z
   const flat = Math.hypot(hx, hz)
-  let lo = 0
-  let hi = 4 * SHELL.b
-  for (let i = 0; i < 40; i++) {
-    const h = (lo + hi) / 2
+  return SHELL.y + farthest(4 * SHELL.b, 40, (h) => {
     const len = Math.hypot(flat, h)
-    if (len < shellRadius(hx / len, h / len, hz / len)) lo = h
-    else hi = h
-  }
-  return SHELL.y + lo
+    return len < shellRadius(hx / len, h / len, hz / len)
+  })
 }
 
 /** A light baked into the rock: its place, colour and reach (the rock past `reach` gets none of it). */
@@ -128,8 +130,15 @@ const _rock = new THREE.Color()
 const _lit = new THREE.Color()
 const _tmp = new THREE.Color()
 const _n = new THREE.Vector3()
-const _e1 = new THREE.Vector3()
-const _e2 = new THREE.Vector3()
+const _corners = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const
+const _mid = new THREE.Vector3()
+
+/** The face of `pos` from vertex `i` on: its corners into `_corners`, their middle into `_mid`. */
+function readFace(pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number): void {
+  _mid.setScalar(0)
+  _corners.forEach((corner, k) => _mid.add(corner.fromBufferAttribute(pos, i + k)))
+  _mid.divideScalar(3)
+}
 
 /** The rock's colour at face centre (cx, cy, cz) with normal `_n`, lit by the key and `lights`, into `_rock`. */
 function bakeRock(cx: number, cy: number, cz: number, lights: readonly BakedLight[]): void {
@@ -188,25 +197,21 @@ export function buildCaveShell(lights: readonly BakedLight[], detail = 20): THRE
   const sphere = new THREE.IcosahedronGeometry(1, detail)
   const pos = sphere.attributes.position
   for (let i = 0; i < pos.count; i++) {
-    const dx = pos.getX(i)
-    const dy = pos.getY(i)
-    const dz = pos.getZ(i)
-    const r = shellRadius(dx, dy, dz)
-    pos.setXYZ(i, SHELL.x + dx * r, SHELL.y + dy * r, SHELL.z + dz * r)
+    _mid.fromBufferAttribute(pos, i)
+    _mid.multiplyScalar(shellRadius(..._mid.toArray())).add(SHELL)
+    pos.setXYZ(i, ..._mid.toArray())
   }
   const colors = new Float32Array(pos.count * 3)
   for (let i = 0; i < pos.count; i += 3) {
+    readFace(pos, i)
     // The face's normal, turned to face into the cave
-    _e1.set(pos.getX(i + 1) - pos.getX(i), pos.getY(i + 1) - pos.getY(i), pos.getZ(i + 1) - pos.getZ(i))
-    _e2.set(pos.getX(i + 2) - pos.getX(i), pos.getY(i + 2) - pos.getY(i), pos.getZ(i + 2) - pos.getZ(i))
-    _n.crossVectors(_e1, _e2).normalize()
-    const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3 - SHELL.x
-    const cy = (pos.getY(i) + pos.getY(i + 1) + pos.getY(i + 2)) / 3 - SHELL.y
-    const cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3 - SHELL.z
-    if (_n.x * cx + _n.y * cy + _n.z * cz > 0) _n.negate()
-    bakeRock(cx + SHELL.x, cy + SHELL.y, cz + SHELL.z, lights)
-    const len = Math.hypot(cx, cy, cz)
-    _rock.multiplyScalar(Math.max(0.35, 1 - RECESS * relief(cx / len, cy / len, cz / len)))
+    const [a, b, c] = _corners
+    _n.copy(b.sub(a).cross(c.sub(a))).normalize()
+    const [x, y, z] = _mid.toArray()
+    _mid.sub(SHELL)
+    if (_n.dot(_mid) > 0) _n.negate()
+    bakeRock(x, y, z, lights)
+    _rock.multiplyScalar(Math.max(0.35, 1 - RECESS * relief(..._mid.normalize().toArray())))
     for (let k = 0; k < 3; k++) _rock.toArray(colors, (i + k) * 3)
   }
   sphere.setAttribute('color', new THREE.BufferAttribute(colors, 3))
@@ -236,11 +241,10 @@ export function buildGeode(lights: readonly BakedLight[], facing: number, segmen
   // What glows inside the geode lights its inside, not the rock round it
   const outside = lights.filter((l) => Math.hypot(l.x - gx, l.z - gz) > GEODE.radius)
   // Lumps on the shell, the same at a vertex both faces share
-  const lumpAt = (k: number) => 1 + 0.07 * Math.sin(unit.getX(k) * 9 + unit.getZ(k) * 5) * Math.cos(unit.getY(k) * 7 - unit.getX(k) * 4)
+  const lumpAt = ({ x, y, z }: THREE.Vector3) => 1 + 0.07 * Math.sin(x * 9 + z * 5) * Math.cos(y * 7 - x * 4)
   for (let i = 0; i < unit.count; i += 3) {
-    const dx = (unit.getX(i) + unit.getX(i + 1) + unit.getX(i + 2)) / 3
-    const dy = (unit.getY(i) + unit.getY(i + 1) + unit.getY(i + 2)) / 3
-    const dz = (unit.getZ(i) + unit.getZ(i + 1) + unit.getZ(i + 2)) / 3
+    readFace(unit, i)
+    const [dx, dy, dz] = _mid.toArray()
     if (dy > geodeRim(Math.atan2(dz, dx), facing)) continue
     if (gy + dy * GEODE.height < 0) continue
     for (const inside of [false, true]) {
@@ -248,11 +252,12 @@ export function buildGeode(lights: readonly BakedLight[], facing: number, segmen
       const h = inside ? GEODE.height - GEODE.thick : GEODE.height
       const order = inside ? [0, 1, 2] : [0, 2, 1]
       for (const k of order) {
-        const bump = lumpAt(i + k)
-        out.push(gx + unit.getX(i + k) * r * bump, gy + unit.getY(i + k) * h * bump, gz + unit.getZ(i + k) * r * bump)
+        const v = _corners[k]
+        const bump = lumpAt(v)
+        out.push(gx + v.x * r * bump, gy + v.y * h * bump, gz + v.z * r * bump)
       }
       if (inside) {
-        glow.copy(GEODE_GLOW.rim).lerp(GEODE_GLOW.deep, Math.min(1, Math.max(0, 0.6 - dy)))
+        glow.copy(GEODE_GLOW.rim).lerp(GEODE_GLOW.deep, clamp01(0.6 - dy))
       } else {
         _n.set(dx, dy, dz).normalize()
         bakeRock(gx + dx * r, gy + dy * h, gz + dz * r, outside)
@@ -262,8 +267,5 @@ export function buildGeode(lights: readonly BakedLight[], facing: number, segmen
     }
   }
   sphere.dispose()
-  const geode = new THREE.BufferGeometry()
-  geode.setAttribute('position', new THREE.Float32BufferAttribute(out, 3))
-  geode.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  return geode
+  return geometryOf({ position: out, color: colors })
 }

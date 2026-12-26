@@ -159,6 +159,18 @@ export function cutUnusedThree(code) {
 }
 
 /**
+ * three's core without its classes' `toJSON` and `fromJSON`, which save and load scenes (the editor, `ObjectLoader`): methods,
+ * so tree shaking keeps them. The two one-line ones (Quaternion's, Color's) stay: `JSON.stringify` of plain data can meet those.
+ */
+export function cutThreeJson(code) {
+  const cut = code.replace(/\n\t(?:static )?(?:toJSON|fromJSON)\([^\n]*\) \{\n[\s\S]*?\n\t\}(?=\n)/g, (method) =>
+    /\{\s*return this\.\w+\(\);\s*\}$/.test(method) ? method : '',
+  )
+  if (cut === code) throw new Error("cutThreeJson: no toJSON methods in three's build")
+  return cut
+}
+
+/**
  * A lost WebGL context answers null for a shader's or program's log, and three r172 trims it: a program first used
  * between the loss and the lost-graphics board threw out of the frame (#1203). Three patches this text upstream too; an
  * upgrade that no longer has it fails the build, and this goes.

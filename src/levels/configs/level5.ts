@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { STAR_SHARES, UNCORKED } from '../scoring'
+import { STAR_SHARES, UNCORKED, CHAMPION } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /** Straight ahead of where the car looks as they land: in the cone the rider sees little off that line, an upright phone nothing (#2689). */
@@ -31,8 +31,8 @@ export const level5: LevelConfig = {
   nightDescription: 'The volcano blows rings of blue fire',
   order: 5,
   biome: 'volcanic',
-  // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020
-  maxScore: 130 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score,
+  // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020, + the champion = 5140
+  maxScore: 130 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score + CHAMPION.score,
   message: 'You conquered the Inferno!',
   nextLevel: 'level6',
   // The ride kit's (#867, `infernoTrack.ts`).
@@ -89,13 +89,15 @@ export const level5: LevelConfig = {
   }), [[37], { ...HEAVE_EMBERS, count: 8 }], ...[350, -350].map((side): [number[], PacedWave] => [[39], { ...HEAVE_EMBERS, count: 2, formationOrigin: { ahead: 600, side, up: 130, onLook: true } }]), [[41], { ...THROWN_EMBERS, count: 4, releasedBy: 'titan:pound' }], [[44], { ...THROWN_EMBERS, count: 5, releasedBy: 'titan:pound' }], [[41], { ...THROWN_EMBERS, count: 2, releasedBy: 'titan:dive' }], [[41], { ...TITAN_DRAKES, releasedBy: 'titan:pound' }], [[41, 48], TITAN_DRAKES]),
   // The crater's lava bombs (#1377), each into the thickest knot of enemies ahead: two up the lift among the ember spirals, six
   // over the plain's golems and drakes, the last landing as the Magma Titan arrives (each flies `LAVA_BOMB.flightS`, 4 s).
-  // Two are the drakes' (#1387), the 27 and 29 s bombs, each flung short of the rails unless the rider shoots it first, and
-  // before the Titan's banner (#2258: the 31 s one landed under it and took the chain into the fight). Not the 26 s bomb
-  // (#2174): its drake carried it over the camelbacks, in view half a second behind the nearer golems, and broke every chain.
+  // One is the drakes' (#1387), the 28 s bomb, flung short of the rails unless the rider shoots it first, and before the Titan's
+  // banner (#2258: a 31 s one landed under it and took the chain into the fight). Not the 26 s bomb (#2174: its drake carried it
+  // half a second behind the nearer golems and broke every chain), nor 27 and 29 s (with the golem king to shoot, #2648, a
+  // phone's rider met a fling with nothing else in view).
   // The plug (#1379) on the cone's wall blows to start the eruption; the Overflow (#1386): the lava rises over the plain
   // from 22 s to 40 s, round the rails, after the plug blows.
+  champion: true,
   mechanics: {
-    lavaBombs: { at: [4, 11, 23, 25, 27, 29, 32, 35], caught: [27, 29] },
+    lavaBombs: { at: [4, 11, 23, 25, 28, 30, 32, 35], caught: [28] },
     volcanoPlug: true,
     overflow: true,
   },

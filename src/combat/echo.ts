@@ -1,4 +1,5 @@
 import { ECHO_KILL } from '@/levels/scoring'
+import { clamp01, smoothstep } from '@/utils/ease'
 
 /**
  * Echo (#1410, level 10's special mechanic): in the mine's dark every shot is a sonar ping. Where it lands flares warm for
@@ -82,7 +83,7 @@ export function createEchoMark(): EchoMark {
 
 /** A ring's radius `age` seconds after its ping: 0 before it, eased out (cubic) to `maxRadius` at `ringSeconds`. */
 export function ringRadius(age: number, reach: EchoReach = ECHO): number {
-  const u = Math.min(1, Math.max(0, age / reach.ringSeconds))
+  const u = clamp01(age / reach.ringSeconds)
   return reach.maxRadius * (1 - (1 - u) ** 3)
 }
 
@@ -122,6 +123,5 @@ export function echoBonus(m: EchoMark, now: number): typeof ECHO_KILL | null {
  */
 export function flareLevel(age: number): number {
   if (!(age >= 0) || age >= ECHO.flareSeconds) return 0
-  const rise = Math.min(1, age / ECHO.flareRiseSeconds)
-  return rise * rise * (3 - 2 * rise) * (1 - age / ECHO.flareSeconds) ** 2
+  return smoothstep(age / ECHO.flareRiseSeconds) * (1 - age / ECHO.flareSeconds) ** 2
 }

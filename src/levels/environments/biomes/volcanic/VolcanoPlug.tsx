@@ -115,7 +115,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
 
   useEffect(() => {
     const s = state.current
-    s.cracked = new Array(SEAM_COUNT).fill(false)
+    s.cracked = []
     s.hits = 0
     s.age = -1
     s.byRider = false
@@ -123,7 +123,7 @@ export default function VolcanoPlug({ heightFn, track }: Pick<MechanicProps<true
     s.open = false
     CONE_FLOOD.uFlood.value = 0
     CONE_FLOOD.uFloodAt.value.copy(frame.mouth)
-    foundBlown.current = { byRider: false, at: { x: frame.mouth.x, y: frame.mouth.y, z: frame.mouth.z } }
+    foundBlown.current = { byRider: false, at: frame.mouth.clone() }
     const blow = (byRider: boolean) => {
       s.age = 0
       s.byRider = byRider

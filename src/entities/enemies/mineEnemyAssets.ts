@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedAt, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted, paintedAt, pose, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { DARKNESS } from '@/track/darkSection.hot'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
@@ -38,20 +38,18 @@ function membrane(): THREE.BufferGeometry {
     const b = WING_RIM[(i + 1) % WING_RIM.length]
     pos.push(...WING_CENTRE, 0, ...b, 0, ...a, 0)
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  return g
+  return geometryOf({ position: pos })
 }
 
 /** A thin bone from `a` to `b` in the wing's plane, mirrored by `side`: the arm's leading edge, dark against the lit membrane. */
-function bone(side: 1 | -1, a: readonly [number, number], b: readonly [number, number], thick: number): THREE.BufferGeometry {
+function bone(side: number, a: readonly [number, number], b: readonly [number, number], thick: number): THREE.BufferGeometry {
   const [ax, bx] = [a[0] * side, b[0] * side]
   const len = Math.hypot(bx - ax, b[1] - a[1])
   return painted(new THREE.BoxGeometry(len, thick, thick), BAT_FUR, [(ax + bx) / 2, (a[1] + b[1]) / 2, 0.05], [0, 0, Math.atan2(b[1] - a[1], bx - ax)])
 }
 
 /** One wing: the glowing membrane and its dark leading edge, mirrored for the left (`side` -1). */
-function wing(side: 1 | -1): THREE.BufferGeometry[] {
+export function batWing(side: number): THREE.BufferGeometry[] {
   return [
     paintedAt(membrane(), BAT_WING, pose([0, 0, 0], [0, 0, 0], [side, 1, 1])),
     bone(side, [SHOULDER.x, SHOULDER.y], [WRIST.x, WRIST.y], 0.24),
@@ -66,8 +64,8 @@ export const BAT_GEO = sunShaded(mergePainted([
   ...[1, -1].map((s) => painted(new THREE.ConeGeometry(0.34, 1.1, 5), BAT_FUR, [0.45 * s, 2.4, 0.15], [0, 0, -0.3 * s])),
   ...[1, -1].map((s) => painted(new THREE.SphereGeometry(0.36, 6, 4), BAT_EYE, [0.38 * s, 1.62, 0.98])),
   ...[1, -1].map((s) => painted(new THREE.ConeGeometry(0.08, 0.32, 4), BAT_FANG, [0.16 * s, 1.0, 1.0], [Math.PI, 0, 0])),
-  ...wing(1),
-  ...wing(-1),
+  ...batWing(1),
+  ...batWing(-1),
 ]))
 
 // The fur is dark (no channel above ~0.07 linear), the membranes and eyes saturated embers: a red vertex colour drops its lit
@@ -237,19 +235,10 @@ const MINER_FLEET_SIZE = 12
 export const MINER_NECK: [number, number, number] = [0, 27.5, 0]
 export const MINER_SHOULDER: [number, number, number] = [5.6, 25.6, 0]
 
-const _up = new THREE.Vector3(0, 1, 0)
-const _dir = new THREE.Vector3()
-const _q = new THREE.Quaternion()
-
 /** A bone (or a haft) from `a` to `b`, `r` thick, knobbed at the far end. */
 function limb(a: [number, number, number], b: [number, number, number], r: number, color: string): THREE.BufferGeometry[] {
-  _dir.set(b[0] - a[0], b[1] - a[1], b[2] - a[2])
-  const length = _dir.length()
-  _q.setFromUnitVectors(_up, _dir.normalize())
-  const mid = new THREE.Vector3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
-  const m = new THREE.Matrix4().compose(mid, _q, new THREE.Vector3(1, 1, 1))
   return [
-    paintedAt(new THREE.CylinderGeometry(r, r, length, 6), color, m),
+    strand(new THREE.Vector3(...a), new THREE.Vector3(...b), r, color, 6, 1, false),
     painted(new THREE.SphereGeometry(r * 1.5, 6, 4), color, b),
   ]
 }
