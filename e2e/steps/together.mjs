@@ -7,7 +7,7 @@ const PLAY_S = 10
 
 /**
  * From the wall: no Start without a pad, one with it; then both hold fire for 10 s of level time, each at its own enemy (`together-*.png`), a
- * pad pulled out stops the ride and says so, and the board shares out what fell, with the save untouched.
+ * pad pulled out, while the world loads too, stops the ride and says so, the board shares out what fell with the save untouched, and the pad aims at the wall again.
  */
 export async function togetherCheck(newPage) {
   const problems = []
@@ -46,6 +46,11 @@ export async function togetherCheck(newPage) {
   await shot('no-pad')
   await plug(true)
   await page.locator('.pass-setup .fair-go').click({ timeout: 30000 }).catch(() => problems.push('no Start with a pad'))
+  // Out again before the scene, and the second gun in it, has loaded: the ride still stops for it.
+  await plug(false)
+  await phase('paused')
+  await plug(true)
+  await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
   await phase('playing')
   // Under the hook a ride is `playing` before its scene, and the guns in it, are up.
   await page.waitForFunction(() => window.__SC_TEST__.nextWave()?.levelTime > 0 && !!document.querySelector('.crosshair-second'), null, { timeout: 90000, polling: 100 }).catch(() => problems.push('the ride never started'))
@@ -102,6 +107,17 @@ export async function togetherCheck(newPage) {
   const kills = (await page.locator('.together-board strong').allTextContents()).map((t) => parseInt(t, 10))
   if (!(kills[0] > 0) || !(kills[1] > 0)) problems.push(`the hits are shared ${kills.join(' and ')}: both should have some`)
   if (!figures.blue) problems.push("none of the second player's popups was in their colour")
+  // Back at the wall the ride's mode is still set, but the only pad aims again.
+  const aimX = () => page.evaluate(() => window.__SC_TEST__.aimPoint().x)
+  await page.evaluate(() => {
+    window.__SC_TEST__.setPhase('levelSelect')
+    window.__pad.axes[2] = window.__pad.axes[3] = 0
+  })
+  await waitFrames(page, 2, { maxMs: 20000 })
+  const rest = await aimX()
+  await page.evaluate((x) => { window.__pad.axes[2] = x > innerWidth / 2 ? -1 : 1 }, rest)
+  await waitFrames(page, 5, { maxMs: 20000 })
+  if ((await aimX()) === rest) problems.push("the pad's stick is dead at the wall after the ride")
   const after = await save()
   if (after !== before) problems.push(`the ride changed the save: ${before} became ${after}`)
 

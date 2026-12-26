@@ -5,6 +5,7 @@ import { levelSeconds } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { shooter, type Player } from '@/combat/hitFeedback'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { furShard } from '@/entities/bosses/yetiAssets'
 import { withRim } from '@/entities/enemies/enemyRim'
@@ -191,6 +192,8 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
       runId: -1,
       /** Snowmen it has flung this run, for the e2e hook. */
       flung: 0,
+      /** Who broke the ice: the snowmen it flings are theirs. */
+      by: 0 as Player,
       iceUp: false,
       shake: 0,
       centre: new THREE.Vector3(BLOCK.x, blockY + BLOCK_CENTRE_Y, BLOCK.z),
@@ -217,6 +220,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
         unregisterCollisionTarget(ICE_BLOCK_ID)
         useGameStore.getState().addFeat('mammoth')
         run.iceUp = false
+        run.by = shooter.now ?? 0
         getExplosionPool()?.explode(run.centre, SNOW_BURST_DEATH_STYLE)
         sfx().kill(1, 'shatter', at)
         sfx().bossArrival(at)
@@ -291,7 +295,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
         if (enemy === undefined || !isEnemyTarget(enemy) || !enemy.id.startsWith('enemy-')) continue
         const at = enemy.getPosition()
         if (!flings(p, at.x, at.y, at.z, groundFn(at.x, at.z))) continue
-        processHit(enemy, false)
+        processHit(enemy, false, undefined, false, null, run.by)
         run.flung++
       }
     }

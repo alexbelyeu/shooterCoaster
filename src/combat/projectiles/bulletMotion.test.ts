@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { WEAPONS } from '@/combat/weapons/weaponTypes'
 import {
-  BULLETS_PER_GUN, BULLET_LIFETIME_MS, BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, collideSegment, hitWidthOn, hasHit, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet, iceMet, nearestIceOnSegment, type IceCandidate, type PierceState,
+  BULLETS_PER_GUN, BULLET_LIFETIME_MS, BULLET_SPEED_PER_SEC, MAX_BULLET_STEP_SEC, collideSegment, countsAsHit, hitWidthOn, hasHit, noCountedHit, recordHit, resetPierce, segmentHitAt, stepBullet, stopped, iceMet, nearestIceOnSegment, type IceCandidate, type PierceState,
 } from './bulletMotion.hot'
 
 /** Simulate `seconds` of flight at a fixed frame rate; return the distance covered. */
@@ -93,7 +93,7 @@ describe('nearestIceOnSegment (Flash Freeze, #1381)', () => {
 })
 
 describe('piercing', () => {
-  const bullet = (): PierceState<string> => ({ pierce: 1, hitCount: 0, hitTargets: [null, null, null] })
+  const bullet = (): PierceState<string> => ({ pierce: 1, hitCount: 0, hitTargets: [null, null, null], answered: false })
 
   it('a normal bullet is spent on its first hit', () => {
     const b = bullet()
@@ -122,6 +122,24 @@ describe('piercing', () => {
     expect(noCountedHit(b, counts)).toBe(false)
   })
 
+  it('counts one hit a shot, whether scenery or a target comes first, and each shot of a burst (#2688)', () => {
+    const all = () => true
+    const shot = () => {
+      const b = bullet()
+      resetPierce(b, 3)
+      expect(countsAsHit(b, all)).toBe(true)
+      return b
+    }
+    const sceneryFirst = shot()
+    sceneryFirst.answered = true
+    expect(countsAsHit(sceneryFirst, all)).toBe(false)
+    const targetFirst = shot()
+    recordHit(targetFirst, 'a')
+    expect(countsAsHit(targetFirst, all)).toBe(false)
+    resetPierce(sceneryFirst, 1)
+    expect(countsAsHit(sceneryFirst, all)).toBe(true)
+  })
+
   it('a reused bullet forgets its old targets', () => {
     const b = bullet()
     resetPierce(b, 3)
@@ -144,7 +162,7 @@ describe('collideSegment', () => {
     id, kind, radiusSq: 100, hitThisFrame: false, at: { x: 0, y: 0, z }, getPosition() { return this.at },
   })
   const bullet = (pierce = 1) => ({
-    prev: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: -500 }, hitScale: 1, pierce, hitCount: 0, hitTargets: [null, null, null] as (T | null)[],
+    prev: { x: 0, y: 0, z: 0 }, position: { x: 0, y: 0, z: -500 }, hitScale: 1, pierce, hitCount: 0, hitTargets: [null, null, null] as (T | null)[], answered: false,
   })
   const hits = (b: ReturnType<typeof bullet>, targets: T[]) => {
     const order: string[] = []
@@ -202,6 +220,20 @@ describe('collideSegment', () => {
     const only: string[] = []
     collideSegment(bullet(), [target('a', -100), target('b', -200)], 'b', (t) => { only.push(t.id) })
     expect(only).toEqual(['b'])
+  })
+
+  it('says how far along its segment the bullet got (#2705)', () => {
+    const stop = (b: ReturnType<typeof bullet>, targets: T[]) => {
+      collideSegment(b, targets, null, (t) => { t.hitThisFrame = true }, true)
+      return stopped.at
+    }
+    expect(stop(bullet(), [target('enemy', -300)])).toBeCloseTo(0.6)
+    expect(stop(bullet(), [target('climber', -100, 'bystander')])).toBeCloseTo(0.2)
+    const frozen = bullet(3)
+    expect(stop(frozen, [target('ice', -200, 'statue')])).toBeCloseTo(0.4)
+    expect(countsAsHit(frozen, () => true)).toBe(false)
+    expect(stop(bullet(3), [target('enemy', -300)])).toBe(1)
+    expect(stop(bullet(), [])).toBe(1)
   })
 
   it('stops at the nearest standing ice statue: nothing behind it is hit, piercing or not (#1381)', () => {

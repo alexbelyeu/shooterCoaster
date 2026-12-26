@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { bindings } from '@/input/bindings'
-import { act, secondPad, twoPads } from '@/input/gamepadInput'
+import { act, padCount, secondPad, twoPads } from '@/input/gamepadInput'
 import { TRIGGER_THRESHOLD, moveCursor, stickVelocity } from '@/input/gamepadMap.hot'
 import { useGameStore } from '@/store/useGameStore'
 import { shooter } from './hitFeedback'
@@ -11,6 +11,20 @@ import { fireFrom, pullShowstopperFrom, useHeldTrigger } from './useShooting'
 export const secondAim = { x: 0, y: 0, kind: 'mouse' as const, down: false, show: null as (() => void) | null }
 
 const vel = { x: 0, y: 0 }
+
+/**
+ * Checks the pads against the ride's count (`RunMode`'s `pads`): one gone stops a ride that is on. Returns whether a stop is
+ * still owed (`owed` when nothing changed): one went before the ride was on, so it stops as soon as it is.
+ */
+export function checkPads(owed: boolean): boolean {
+  const { runMode, phase, resuming, setPhase } = useGameStore.getState()
+  const pads = padCount()
+  if (runMode.mode !== 'together' || pads === runMode.pads) return owed
+  const lost = pads < runMode.pads
+  useGameStore.setState({ runMode: { mode: 'together', pads, lost } })
+  if (lost && phase === 'playing') setPhase('paused')
+  return lost && phase !== 'playing' && (phase !== 'paused' || resuming)
+}
 
 /**
  * Two guns at once (#2693): the second player's gamepad, read once a frame beside the pointer's own input (`gamepadInput.ts`
@@ -42,20 +56,11 @@ export default function SecondGun() {
   }, [phase])
 
   useEffect(() => {
-    let two = twoPads()
-    let any = secondPad() !== null
     const onPads = () => {
-      const lost = (two && !twoPads()) || (any && !secondPad())
-      const back = !lost && (twoPads() || (!any && secondPad() !== null))
-      two = twoPads()
-      any = secondPad() !== null
-      if (!lost && !back) return
-      const s = useGameStore.getState()
-      if (s.runMode.mode !== 'together') return
-      useGameStore.setState({ runMode: { mode: 'together', lost } })
-      lostEarly.current = lost && s.phase !== 'playing' && (s.phase !== 'paused' || s.resuming)
-      if (lost && s.phase === 'playing') s.setPhase('paused')
+      lostEarly.current = checkPads(lostEarly.current)
     }
+    // One may have gone while the world was still loading.
+    onPads()
     window.addEventListener('gamepadconnected', onPads)
     window.addEventListener('gamepaddisconnected', onPads)
     return () => {

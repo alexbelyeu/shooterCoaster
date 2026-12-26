@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useEffect, useState } from 'react'
 import { getPointerState, subscribePointer, type PointerKind } from '@/input/pointerInput'
 import { useGameStore } from '@/store/useGameStore'
+import { isInRun } from '@/store/startPhase'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import ReticleMarks from './ReticleMarks'
 import { TOUCH_OFFSET_PX, placeReticle, reticleScale } from './reticleDom'
@@ -21,7 +22,7 @@ export default function Crosshair() {
   const [firing, setFiring] = useState(() => getPointerState().down)
   const [kind, setKind] = useState<PointerKind>(() => getPointerState().kind)
   const large = useSettingsStore((s) => s.largeCrosshair)
-  const together = useGameStore((s) => s.runMode.mode === 'together')
+  const together = useGameStore((s) => s.runMode.mode === 'together' && isInRun(s.phase))
   const scale = reticleScale(kind, large)
 
   // Follow the active pointer (transform only, no layout reflow).
