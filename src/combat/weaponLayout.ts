@@ -25,8 +25,7 @@ export const WEAPON_PORTRAIT = { right: 0.2, bottom: 0.54, unit: 0.28 }
  * meter (tier 3 "combo lost", 232 px, centred) and the mute button's corner (69 px + 16 px inset).
  * At 1280x720 the default pivot left a top-left aim's gun touching a 5x meter.
  * A view wider than 16:9 stretches the gun toward the middle, so its reach to the left grows with the
- * aspect (`leftReach`): at 844x390 it came 16 px inside
- * the room kept for "combo lost" (#2710).
+ * aspect (`leftReach`): at 844x390 it came 16 px inside the room kept for "combo lost" (#2710).
  */
 export const WEAPON_REACH = 0.27
 export const COMBO_HALF_PX = 130
