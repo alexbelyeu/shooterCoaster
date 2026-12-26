@@ -1,7 +1,4 @@
-/**
- * Scenery that answers a shot (#2688), pure: the spots a world lists beside its rails (`World.scenery`), what a bullet's step
- * passes through and how each piece moves once hit. A spot is no collision target, so aim assist, the radar and the hit counts never see it.
- */
+/** Scenery that answers a shot (#2688): a spot is no collision target, so aim assist, the radar and the hit counts never see it. */
 import { segmentHitAt, type Vec3Like } from './projectiles/bulletMotion.hot'
 
 export interface Spot {
@@ -13,13 +10,13 @@ export interface Spot {
   onHit: () => void
 }
 
-/** The running world's spots; the bullet pool walks them by index. */
+/** The running world's spots. */
 export const scenery: { spots: readonly Spot[] } = { spots: [] }
 
-/** A burst's later shots still count this long after the first one's hit, so holding the trigger on a piece is no miss. */
+/** How long after its hit a piece still takes shots, so holding the trigger on one is no miss. */
 const BURST_SECONDS = 1
 
-/** The first listed spot the segment a→b passes through at level second `now`: one that waits, or was hit within `BURST_SECONDS`. */
+/** The first spot the segment a→b passes through at level second `now`. */
 export function sceneryMet(a: Vec3Like, b: Vec3Like, now: number): Spot | undefined {
   for (let i = 0; i < scenery.spots.length; i++) {
     const { at, r, hitAt } = scenery.spots[i]

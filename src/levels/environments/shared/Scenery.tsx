@@ -42,10 +42,7 @@ const _m = new THREE.Matrix4()
 const _e = new THREE.Euler()
 const _pose = {} as MovePose
 
-/**
- * A world's scenery that answers a shot (#2688, `combat/scenery.hot.ts`), all in one mesh: a hit piece's moving vertices are rewritten
- * where they lie, so a reaction adds no draw and no shader. Everything is back in place on a new run.
- */
+/** A world's scenery that answers a shot (#2688), all in one mesh: a hit piece's vertices are rewritten where they lie, so a reaction adds no draw and no shader. */
 export default function Scenery({ pieces, glow }: WorldScenery) {
   const runId = useGameStore((s) => s.runId)
   const { geometry, material, moving, spots } = useMemo(() => {
@@ -103,7 +100,6 @@ export default function Scenery({ pieces, glow }: WorldScenery) {
       if (i === moving.length - 1 || moving[i + 1].piece !== piece) spot.posed = age
       const pose = movePose(pieces[piece].move, age, _pose)
       _m.makeRotationFromEuler(_e.set(pose.rx, pose.ry, pose.rz)).setPosition(pose.out, pose.up, 0).premultiply(frame)
-      // The `after` part stands where the moving one no longer does; a hidden one folds to its pivot.
       const shown = part === 1 ? pose.shown : age >= 0 && !pose.shown
       for (let k = 0; k < rest.length; k += 3) {
         _v.fromArray(rest, k).multiplyScalar(+shown).applyMatrix4(_m)

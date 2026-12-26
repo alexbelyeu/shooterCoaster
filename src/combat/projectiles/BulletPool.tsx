@@ -212,7 +212,7 @@ export default function BulletPool({
 
       liveBulletBuffer.current[live++] = bullet
 
-      // Scenery answers (#2688): a hit for accuracy and the chain, once a shot. With no target close behind, the shot ends there to the eye.
+      // A shot that scenery answers is no miss (#2688), and flies on undrawn unless a target is close behind.
       const spot = bullet.landed ? undefined : sceneryMet(bullet.prev, bullet.position, levelSeconds())
       if (spot) {
         spot.onHit()
