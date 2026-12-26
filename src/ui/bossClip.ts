@@ -3,12 +3,9 @@ import { KILLCAM, playbackFrame } from '@/canvas/killCam'
 import { coverCrop, scoreCardFileName, type ScoreCardRun } from '@/ui/scoreCard'
 import { paintScoreCard } from '@/ui/scoreCardImage'
 
-/**
- * The kill-cam as a video to send (#2692): the story score card with the boss going down where its picture is, played
- * once into the browser's own `MediaRecorder`.
- */
+/** The kill-cam as a video to send (#2692): the story score card with the boss going down where its picture is. */
 
-/** The 1080x1920 card at 720x1280, H.264 level 3.1's largest picture at 30 a second. A kill-cam frame is drawn 2.2 times its size. */
+/** The 1080x1920 card at 720x1280, H.264 level 3.1's largest picture at 30 a second. */
 const SCALE = 2 / 3
 const BITS_PER_SECOND = 5e6
 /** Seconds the last frame holds, so the score can be read, and the shortest clip (a run that ended inside the kill's window). */
@@ -24,7 +21,6 @@ export function clipType(): string | undefined {
   return TYPES.find((t) => MediaRecorder.isTypeSupported(t))
 }
 
-/** Seconds of video for a kill-cam's stamps. */
 export function clipSeconds(stamps: readonly number[]): number {
   return Math.max(MIN_S, stamps[stamps.length - 1] / KILLCAM.speed + HOLD_S)
 }
@@ -35,10 +31,7 @@ export function clipFile(parts: Blob[], type: string, { levelId, score }: Pick<S
   return new File(parts, scoreCardFileName(levelId, score).replace('png', container.slice(6)), { type: container })
 }
 
-/**
- * Plays the clip once, in real time, into a video file. Null when `signal` stopped it or the next run freed its frames;
- * rejects when the browser's recorder fails. Nothing it made outlives it but the file.
- */
+/** Records in real time. Null when `signal` stopped it or the next run freed its frames; rejects when the recorder fails. */
 export async function recordClip({ frames, stamps }: KillCam, run: ScoreCardRun, type: string, signal: AbortSignal): Promise<File | null> {
   const canvas = document.createElement('canvas')
   let stream: MediaStream | undefined

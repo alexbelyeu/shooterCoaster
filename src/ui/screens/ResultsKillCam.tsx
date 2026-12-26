@@ -10,7 +10,6 @@ import { touchFirst } from '@/ui/touchFirst'
 interface Props {
   clip: KillCam
   still: boolean
-  /** The run on the clip; null where the build shares nothing. */
   card: ScoreCardRun | null
   onShared: (method: ShareMethod) => void
 }
@@ -52,16 +51,14 @@ export default function ResultsKillCam({ clip, still, card, onShared }: Props) {
     <figure className="results-print results-killcam">
       <canvas ref={ref} width={clip.width} height={clip.height} role="img" aria-label={`${clip.boss} going down, replayed`} />
       <figcaption>
-        {card && type ? <ClipPlate clip={clip} card={card} type={type} onShared={onShared} /> : still ? 'The final shot' : 'The final shot, slowed'}
+        {/* Not in a portal build, like Share (#254). */}
+        {!__PORTAL_BUILD__ && card && type ? <ClipPlate clip={clip} card={card} type={type} onShared={onShared} /> : still ? 'The final shot' : 'The final shot, slowed'}
       </figcaption>
     </figure>
   )
 }
 
-/**
- * Makes the clip, then saves it. A phone's share sheet opens only on a fresh tap, and the clip takes longer to make than
- * a tap stays fresh, so there the plate asks for a second one. Leaving the results or the tab stops the making.
- */
+/** A share sheet opens only on a fresh tap, and the clip takes longer to make than a tap stays fresh: a phone asks for a second one. */
 function ClipPlate({ clip, card, type, onShared }: Pick<Props, 'clip' | 'onShared'> & { card: ScoreCardRun; type: string }) {
   const [state, setState] = useState<'making' | 'failed' | null>(null)
   const [sheet] = useState(() => touchFirst() && canShareFile(navigator, clipFile([], type, card)))
