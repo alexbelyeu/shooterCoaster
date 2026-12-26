@@ -444,7 +444,7 @@ export default function CoasterCamera({
       testApi.tunnel.depth = tunnel
     }
 
-    // Placed by the seat, not the camera, so the landing tour finds it standing in the station; the rest of the tour sees no car.
+    // Placed by the seat, not the camera, so the countdown's landing finds it standing in the station.
     if (car && (phase === 'countdown' || phase === 'playing' || phase === 'paused')) {
       car.visible = true
       carHeading(cam.quaternion, pose.look, pose.up, motionScale === 0, car.quaternion)
