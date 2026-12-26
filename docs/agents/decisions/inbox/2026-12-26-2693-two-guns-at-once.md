@@ -1,0 +1,5 @@
+## 2026-12-26 — Two guns at once share everything but the trigger (Builder, #2693)
+
+**Context:** Two players on one ride, the second on a gamepad. The input, the fire clock, the gun and the kill events all assumed one shooter.
+**Decision:** The second player is a number (`Player`, 0 or 1) carried by the shot, the bullet and the hit, and read by listeners from `shooter` while an event is being answered, so no event payload or enemy had to change. With one pad, that pad is the second player's and the first has the mouse; with two, the first pad stays with the first player. A pickup arms both guns. A target both hit in one frame is paid once, to the last bullet flagged. The bullet pool doubles for this mode only. Neither its score nor its hits are saved.
+**Consequences:** Code that ends a kill later than its hit must restore `shooter.now` (as `finishKillPop` does), or the kill counts for nobody. Points no hit made (a set piece's delayed payout) show in the first player's gold and count for neither.

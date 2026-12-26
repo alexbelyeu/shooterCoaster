@@ -87,6 +87,7 @@ export default function CoasterCamera({
   groundFn,
   bounds,
 }: CoasterCameraProps) {
+  const together = useGameStore((s) => s.runMode.mode === 'together')
   const { set } = useThree()
   const cameraRef = useRef<THREE.PerspectiveCamera>(null)
 
@@ -485,6 +486,7 @@ export default function CoasterCamera({
     <perspectiveCamera ref={cameraRef}>
       <WindStreaks drive={streaks.current} />
       <WeaponViewModel />
+      {together && <WeaponViewModel player={1} />}
     </perspectiveCamera>
   )
 }

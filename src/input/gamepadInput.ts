@@ -34,7 +34,7 @@ import {
 } from './gamepadMap.hot'
 
 const FOCUSABLE = 'button:not([disabled]),a[href],input:not([disabled]),[tabindex="0"]'
-/** Commands read as presses (edge-triggered) on their bound buttons; fire is read as a held value. */
+/** Commands read as presses (edge-triggered) on their bound buttons, the Showstopper first; fire is read as a held value. */
 const COMMANDS: readonly PadCommand[] = ['showstopper', 'confirm', 'back', 'pause']
 
 const vel: Vec2 = { x: 0, y: 0 }
@@ -52,15 +52,23 @@ function pressed(pad: Gamepad, i: number): boolean {
   return pad.buttons[i]?.pressed ?? false
 }
 
-/** The first connected standard-mapping pad, or null. */
-function activePad(): Gamepad | null {
+/** The connected standard-mapping pad number `n`, or null. */
+function standardPad(n: number): Gamepad | null {
   const pads = navigator.getGamepads()
   for (let i = 0; i < pads.length; i++) {
     const pad = pads[i]
-    if (pad?.connected && pad.mapping === 'standard') return pad
+    if (pad?.connected && pad.mapping === 'standard' && n-- === 0) return pad
   }
   return null
 }
+
+const activePad = () => standardPad(0)
+
+/** The second player's (#2693): the second pad, or the only one, whose first player then has the mouse. */
+export const secondPad = () => standardPad(1) ?? activePad()
+
+/** Whether two pads are connected, so each player has one. */
+export const twoPads = () => standardPad(1) !== null
 
 function topDialog(): Element | null {
   const dialogs = document.querySelectorAll('[aria-modal="true"]')
@@ -102,7 +110,8 @@ function moveFocus(key: NavKey) {
   controls[next].focus()
 }
 
-function act(command: PadCommand) {
+/** What a pad's button does now, whoever's pad it is. */
+export function act(command: PadCommand) {
   const store = useGameStore.getState()
   switch (padAction(command, store.phase, topDialog() !== null, alertOpen())) {
     case 'showstopper':
@@ -120,6 +129,21 @@ function act(command: PadCommand) {
     case 'back':
       sendKey('Escape')
   }
+}
+
+function aimAndFire(pad: Gamepad, fire: number, photo: boolean, dt: number) {
+  stickVelocity(pad.axes[2] ?? 0, pad.axes[3] ?? 0, vel)
+  if (photo) {
+    photoPad(vel.x, vel.y, (pad.buttons[PAD.LT]?.value ?? 0) - (pad.buttons[PAD.RT]?.value ?? 0))
+  } else if (vel.x !== 0 || vel.y !== 0) {
+    // From wherever the aim is now, so the mouse and the stick hand over without a jump.
+    const aim = getPointerState()
+    cursor.x = aim.x
+    cursor.y = aim.y
+    moveCursor(cursor, vel, dt, window.innerWidth, window.innerHeight)
+    gamepadAim(cursor.x, cursor.y)
+  }
+  gamepadTrigger(!photo && (pad.buttons[fire]?.value ?? 0) >= TRIGGER_THRESHOLD)
 }
 
 function poll(t: number) {
@@ -143,20 +167,13 @@ function poll(t: number) {
     return
   }
 
-  stickVelocity(pad.axes[2] ?? 0, pad.axes[3] ?? 0, vel)
-  if (useGameStore.getState().photo) {
-    photoPad(vel.x, vel.y, (pad.buttons[PAD.LT]?.value ?? 0) - (pad.buttons[PAD.RT]?.value ?? 0))
-  } else if (vel.x !== 0 || vel.y !== 0) {
-    // From wherever the aim is now, so the mouse and the stick hand over without a jump.
-    const aim = getPointerState()
-    cursor.x = aim.x
-    cursor.y = aim.y
-    moveCursor(cursor, vel, dt, window.innerWidth, window.innerHeight)
-    gamepadAim(cursor.x, cursor.y)
-  }
-  gamepadTrigger(!useGameStore.getState().photo && (pad.buttons[binds.fire]?.value ?? 0) >= TRIGGER_THRESHOLD)
+  const { photo, runMode, phase } = useGameStore.getState()
+  // Two guns at once with one pad: its aim and shots are the second player's (`combat/secondGun.ts`).
+  const guns = runMode.mode === 'together' && !photo && phase !== 'intro' && !twoPads()
+  if (guns) gamepadTrigger(false)
+  else aimAndFire(pad, binds.fire, photo, dt)
 
-  for (let i = 0; i < COMMANDS.length; i++) {
+  for (let i = guns ? 1 : 0; i < COMMANDS.length; i++) {
     const button = binds[COMMANDS[i]]
     if (pressed(pad, button) && !wasDown[button]) act(COMMANDS[i])
   }
@@ -192,6 +209,16 @@ function onDisconnected() {
 /** Whether a standard-mapping pad is connected (Settings shows the Controls list on a phone only then). */
 export function padConnected(): boolean {
   return typeof navigator.getGamepads === 'function' && activePad() !== null
+}
+
+/** Calls `onChange` when a pad comes or goes, for a screen that shows `padConnected`. */
+export function subscribePads(onChange: () => void) {
+  window.addEventListener('gamepadconnected', onChange)
+  window.addEventListener('gamepaddisconnected', onChange)
+  return () => {
+    window.removeEventListener('gamepadconnected', onChange)
+    window.removeEventListener('gamepaddisconnected', onChange)
+  }
 }
 
 /**

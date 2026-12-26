@@ -370,7 +370,7 @@ function urlSeed(): number | null {
 export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDaily' | 'savedRuleScores' | 'savedScores'>): ScoreEntry | undefined {
   if (s.runMode.mode === 'daily') return s.savedDaily[s.runMode.dateKey]
   // A Grand Tour's score runs over every world, and a passed gun is in several hands: one level's campaign best is no mark for either.
-  if (s.runMode.mode === 'grandTour' || s.runMode.mode === 'pass' || guestRide(s.runMode)) return undefined
+  if (s.runMode.mode === 'grandTour' || s.runMode.mode === 'pass' || s.runMode.mode === 'together' || guestRide(s.runMode)) return undefined
   if (!s.currentLevel) return undefined
   const rule = calledRule(s.runMode)
   return rule ? s.savedRuleScores[ruleKey(s.currentLevel, rule)] : s.savedScores[s.currentLevel]
@@ -466,7 +466,7 @@ export const useGameStore = create<GameState>()(
           runSeed: (seed ?? urlSeed() ?? fallback) >>> 0,
           runMode: mode,
           runFrom: from,
-          runVariant: rule || (mode.mode !== 'campaign' && mode.mode !== 'pass') ? (rule?.variant ?? 'day') : variant,
+          runVariant: rule || (mode.mode !== 'campaign' && mode.mode !== 'pass' && mode.mode !== 'together') ? (rule?.variant ?? 'day') : variant,
           runStartAt: mode.mode === 'bossRush' ? (rushStages(getAllLevels())[mode.stage]?.startAt ?? 0) : 0,
           runDay: day,
           lastLevel: mode.mode === 'campaign' && !mode.guest ? levelId : s.lastLevel,

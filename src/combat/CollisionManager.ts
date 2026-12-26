@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
-import { lastShot } from './hitFeedback'
+import { lastShot, shooter, type Player } from './hitFeedback'
 import type { WeaponType } from './weapons/weaponTypes'
 
 interface TargetBase {
@@ -48,6 +48,8 @@ interface HitMarks {
   windReadThisFrame: boolean
   /** The trigger pull whose bullet hit it this frame (`HitInfo.pull`). */
   pull: number | null
+  /** Who fired it (#2693). */
+  hitBy: Player
   /** The gun whose hit on it this frame spreads to others (`splash.hot.ts` reads and clears it). */
   splash: WeaponType | null
 }
@@ -94,7 +96,7 @@ function removeTarget(id: string): void {
 /** Returns the registered target (a copy of `target`), for a caller that changes its radius as it goes. */
 export function registerCollisionTarget(target: TargetSpec): CollisionTarget {
   removeTarget(target.id)
-  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false, pull: null, splash: null }
+  const registered = { ...target, hitThisFrame: false, firstHitThisFrame: false, hitInFrenzy: false, windReadThisFrame: false, pull: null, hitBy: 0 as const, splash: null }
   targetList.push(registered)
   if (target.kind === 'statue') statues++
   return registered
@@ -128,6 +130,7 @@ export function countsForAccuracy(target: CollisionTarget): boolean {
  * hit handler. The bullet pool's collision pass and the e2e hook both take this path. `inFrenzy` is whether
  * the shot was fired in FRENZY (a bullet's, from the pool); a hit with no bullet (the e2e hook) is fired now. `windRead`:
  * a gust carried the shot onto it (#1398), passed to the target's handler as `HitInfo.windRead`, and `pull` as `HitInfo.pull`.
+ * `by` is who fired it; a hit made by another's handler is its player's.
  */
 export function processHit(
   target: CollisionTarget,
@@ -135,9 +138,17 @@ export function processHit(
   inFrenzy = useGameStore.getState().frenzy !== 'off',
   windRead = false,
   pull: number | null = countHit ? lastShot.serial : null,
+  by: Player = shooter.now ?? 0,
 ): void {
+  const outer = shooter.now
+  shooter.now = by
   hitInfo.windRead = windRead
   hitInfo.pull = pull
+  resolveHit(target, countHit, inFrenzy)
+  shooter.now = outer
+}
+
+function resolveHit(target: CollisionTarget, countHit: boolean, inFrenzy: boolean): void {
   if (!countsForAccuracy(target)) {
     target.onHit(hitInfo)
     return
@@ -168,7 +179,7 @@ export function processFlaggedHits(): void {
     const target = targetList[t]
     if (target === undefined || !target.hitThisFrame) continue
     target.hitThisFrame = false
-    processHit(target, target.firstHitThisFrame, target.hitInFrenzy, target.windReadThisFrame, target.pull)
+    processHit(target, target.firstHitThisFrame, target.hitInFrenzy, target.windReadThisFrame, target.pull, target.hitBy)
   }
 }
 
