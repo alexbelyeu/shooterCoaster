@@ -44,6 +44,8 @@ export interface SkyConfig {
 
 export interface AtmosphereConfig {
   sky: SkyConfig
+  /** The world's own shell hides all of the sky, so its dome is not drawn; the sky still lights the world. */
+  enclosed?: true
   /** Unit-ish direction *towards* the sun (normalised at use) */
   sunDirection: [number, number, number]
   /** Directional light colour / intensity (tints highlights) */
@@ -511,6 +513,7 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
   // the dark"): the crystal cavern's cold cyan as the key from the north-east, a violet-and-ember fill, the lanterns'
   // warm glow in the rock (`biomes/mine/caveShell.ts`), a smoky fog that swallows the far walls.
   mine: {
+    enclosed: true,
     sky: {
       zenith: 0x08070d,
       horizon: 0x1e1626,
