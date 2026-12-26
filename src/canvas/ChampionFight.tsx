@@ -5,6 +5,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
 import { glanceOff } from '@/combat/glance'
 import { payProp } from '@/combat/sightBlast'
+import { spot } from '@/combat/spot'
 import { championPath, createFight, type Champion } from '@/levels/environments/shared/champion'
 import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from '@/levels/environments/shared/champion.hot'
 import { useDispose } from '@/levels/environments/shared/useDispose'
@@ -53,8 +54,10 @@ export default function ChampionFight({ champion, track, speeds, trackParams, he
           const takes = fight.takes(i)
           if (takes) {
             fight.hit(i)
-            if (fight.state.beaten) payProp(spec, champion, CHAMPION.score, champion.burst.sound, camera)
-            else sfx().hit(1, placeSound(at))
+            if (fight.state.beaten) {
+              spot('champion')
+              payProp(spec, champion, CHAMPION.score, champion.burst.sound, camera)
+            } else sfx().hit(1, placeSound(at))
           } else if (takes === false) glanceOff(last, levelTime(), at)
           return !!takes
         },
