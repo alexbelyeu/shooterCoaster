@@ -72,7 +72,7 @@ describe('a dropped piece (#2758)', () => {
 
   it('is in some world', () => expect(drops).not.toEqual([]))
 
-  it.each(drops)('%s swings its free end down', (_, { pivot: [px, py], blocks }) => {
+  it.each(drops)('%s swings its free end down', (_, { pivot: [px, py] = [0, 0], blocks }) => {
     const { rz } = movePose('drop', MOVE_SECONDS, {} as MovePose)
     const arms = blocks.filter(([, , , , , , , part]) => part === 1).map(([, , , , x, y]) => [x - px, y - py])
     const [dx, dy] = arms.reduce((a, b) => (Math.abs(b[0]) > Math.abs(a[0]) ? b : a))

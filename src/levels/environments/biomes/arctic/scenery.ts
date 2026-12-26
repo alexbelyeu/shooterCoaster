@@ -36,7 +36,7 @@ export const scenery: WorldScenery = {
       at: [1943, 95, -719], yaw: Math.PI, r: 16, move: 'swap', sound: 'shatter',
       puff: missPuff([ICE], 'chunk', [WHITE], { size: 5 }),
       blocks: [
-        [1.4, 90, 1.4, YELLOW, -15, -27, 0],
+        [2.4, 110, 2.4, YELLOW, 21, -37, 0],
         [32, 23, 7, ICE, 3, 4, 0, 1], [24, 6, 8, RED, 1, 9, 0, 1], [24, 5, 8, WHITE, 1, 3.5, 0, 1], [24, 5, 8, RED, 1, -1.5, 0, 1], icicle(-6, 9), icicle(3, 13), icicle(13, 7),
         ...[0, 1, 2].flatMap((i): Block[] => [[12, 7, 2, RED, i * 12 - 8, 12 + (i % 2) * 4, 0, 2], [12, 6, 2, WHITE, i * 12 - 8, 5.5 + (i % 2) * 4, 0, 2], [12, 7, 2, RED, i * 12 - 8, -1 + (i % 2) * 4, 0, 2]]),
       ],
