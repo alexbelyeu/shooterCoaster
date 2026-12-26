@@ -18,6 +18,7 @@ import type { ArcTable } from '@/track/arcLength'
 import { hashString } from '@/utils/rng'
 import { gameTime } from '@/core/gameClock'
 import type { SCTestApi } from './e2eHook'
+import type { ChampionState } from '@/levels/environments/shared/champion'
 
 declare global {
   interface Window {
@@ -339,6 +340,9 @@ export const e2eSluice = {
   /** The glyph's centre (where it is shot), set on mount and moved as the slab drops (#2080). */
   glyph: null as THREE.Vector3 | null,
 }
+
+/** The world's champion (`canvas/ChampionFight.tsx`, #2648): its fight as it runs, null on a level without one; read through `champion()`. */
+export const e2eChampion = { state: null as ChampionState | null }
 
 /** Written by level 10's Singing Geode (`biomes/mine/SingingGeode.tsx`, #1413) when the e2e flag is on; read through `geode()`. */
 export const e2eGeode = {
