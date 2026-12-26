@@ -1,0 +1,2 @@
+- `src/levels/environments/`: level 9's `biomes/sky/hauledIslands.hot.ts` brings the pass's fifth island close enough on the left to fill that side of an upright phone, short of his core (`hauledIslands.test.ts`, #2735).
+- `src/entities/bosses/`: the Kite Fortress turns its flank to the rider in the hang of each carry (`stormRocMotion.hot.ts` `CARRY`, #2735).
