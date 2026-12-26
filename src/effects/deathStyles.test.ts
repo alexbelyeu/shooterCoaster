@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import {
-  BLIMP_CRASH_DEATH_STYLE,
   BOSS_DEFEAT_BURST_OFFSETS,
   BOSS_DEFEAT_DEATH_STYLE,
   BOSS_PART_DEATH_STYLE,
@@ -20,8 +19,6 @@ import {
   GLOW_PER_SLOT,
   HOLD_LIFE,
   KRAKEN_SPLASH_DEATH_STYLE,
-  PARK_DUST_DEATH_STYLE,
-  AXLE_STEAM_DEATH_STYLE,
   GUARDIAN_BREAK_DEATH_STYLE,
   GUARDIAN_DUST_CLOUD_DEATH_STYLE,
   nextAge,
@@ -35,6 +32,7 @@ import {
   styleCounts,
   type DeathStyle,
 } from './deathStyles'
+import { AXLE_STEAM_DEATH_STYLE, BLIMP_CRASH_DEATH_STYLE, PARK_DUST_DEATH_STYLE } from './worldDeathStyles/themePark'
 import { SNOW_BURST_DEATH_STYLE, ICE_BREAK_OUT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, YETI_PART_DEATH_STYLE } from './worldDeathStyles/arctic'
 import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
 import { DUNE_SLIDE_DUST_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'

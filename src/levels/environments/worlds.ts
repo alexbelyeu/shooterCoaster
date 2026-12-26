@@ -15,6 +15,7 @@ import type { Vec3 } from '@/utils/vec3'
 import { lazyChunk } from '@/core/staleBuild'
 import { createHeightFunction, type HeightFunction, type TrackSample } from '@/utils/terrainNoise'
 import type { BiomeDefinition } from './shared/types'
+import type { WorldScenery } from './shared/Scenery'
 import type { NightSight } from './shared/nightSight'
 import type { ChainLight } from './shared/chainLight.hot'
 import type { WorldAmbienceDraw } from '@/audio/arcade/ambience'
@@ -78,6 +79,8 @@ export interface World {
   gun?: WorldGun
   /** What a shot that misses kicks up where it lands (#2647). */
   miss: WorldMiss
+  /** What stands by its rails and answers a shot (#2688). */
+  scenery?: WorldScenery
   /** What comes out only on its Night Ride (#2510); without one the night rides as the day does. */
   nightSight?: NightSight
   /** What comes out on about one ride in four (#2561, `rareSightOut`). */

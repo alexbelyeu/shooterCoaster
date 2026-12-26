@@ -263,33 +263,6 @@ export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
   lifetime: 2.2, scale: 2, flash: 9, flashColor: '#bff8ff', sound: 'hiss',
 }
 
-/** Level 1's runaway wheel (#1372) through a stall or into the carousel: lawn dust and splinters of painted board. */
-export const PARK_DUST_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'dust', count: 10, colors: ['#c8b48a', '#b39d72', '#d9c9a3'], glow: 0.9, speed: [10, 32], up: 14, drag: 1.8, gravity: 5, size: 16, spin: 1, hold: 0.2 }),
-    layer({ shape: 'chunk', count: 10, colors: ['#ff4444', '#ffaa00', '#f5e6c8', '#8b5a2b'], speed: [30, 80], up: 90, drag: 0.5, gravity: 170, size: 5, spin: 8, hold: 0.7 }),
-  ],
-  lifetime: 1.3, scale: 4, sound: 'crunch',
-}
-
-/** The Golden Blimp down: soft dust and small gold and crimson splinters (the park dust at this size filled the view with flat slabs, #2256). */
-export const BLIMP_CRASH_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'dust', count: 14, colors: ['#c8b48a', '#b39d72', '#d9c9a3'], glow: 0.9, speed: [40, 190], up: 70, drag: 1.8, gravity: 10, size: 100, spin: 1, hold: 0.4 }),
-    layer({ shape: 'chunk', count: 10, colors: ['#d9a521', '#c8102e', '#8b5a2b'], speed: [90, 260], up: 200, drag: 0.5, gravity: 260, size: 11, spin: 8, hold: 0.7 }),
-  ],
-  lifetime: 2.4, scale: 1, sound: 'crunch',
-}
-
-/** The runaway wheel's axle giving: a puff of steam off the hub and a few sparks. */
-export const AXLE_STEAM_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 30, colors: ['#f2f2f2', '#dcdcdc', '#c8c8c8'], glow: 1.1, speed: [10, 50], up: 25, drag: 2, gravity: -14, size: 10, hold: 0.5 }),
-    layer({ shape: 'spark', count: 10, colors: ['#ffd27a', '#ffb347'], glow: 3, speed: [60, 140], drag: 3, size: 1.6 }),
-  ],
-  lifetime: 1.6, scale: 3, flash: 1.5, flashColor: '#ffe0a0', sound: 'snap',
-}
-
 const BALLOON_CONFETTI = ['#ff3b6b', '#ffd23f', '#3bc9ff', '#7dff6a', '#c86bff']
 const BALLOON_POP = (colors: readonly string[], sparkColors: readonly string[]): readonly DeathLayer[] => [
   layer({ shape: 'confetti', count: 40, colors, glow: 1.6, speed: [30, 90], up: 20, drag: 3, gravity: 18, size: 5, spin: 9, hold: 0.6 }),
@@ -390,15 +363,6 @@ export const BELL_RING_DEATH_STYLE: DeathStyle = {
     layer({ shape: 'mote', count: 10, colors: ['#ffe680', '#fff4c0'], glow: 3, speed: [10, 40], drag: 2, size: 5, hold: 0.3 }),
   ],
   lifetime: 1.2, scale: 2, flash: 7, flashColor: '#ffd75a', sound: 'snap',
-}
-
-/** Ring the Bell's shells left unlit (#1368): the bell not rung, each fizzles on the battery in a grey puff and a few sparks. */
-export const SHELL_FIZZLE_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer({ shape: 'mote', count: 14, colors: ['#8a8d96', '#a4a7ae', '#6c6f78'], glow: 0.4, speed: [5, 25], drag: 2, gravity: -10, size: 7, hold: 0.4 }),
-    layer({ shape: 'spark', count: 5, colors: ['#ffb020', '#ff6a10'], glow: 2, speed: [15, 45], drag: 3, size: 1.4 }),
-  ],
-  lifetime: 1, scale: 2, sound: 'snap',
 }
 
 export const GUARDIAN_STONE = ['#6f7a62', '#5e6853', '#8c876f', '#56702f']

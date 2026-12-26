@@ -32,6 +32,9 @@ lengthens the fight.
 | 40–50 | The lake heaves embers round the car on the turntable (37–40 s, #2470), then the Magma Titan rises near and wades after it, growing to the surge: vents, heart, crown on a beat | Facing a boss as you ride away from it is the Inferno's. The fight is still a weak-point cycle like every boss's, and the ride does nothing |
 | 50–60 | After he falls: 9.6 s, 26 enemies alive | 0 shootable in the 52–58 s frames; the run ends on a cruise, not the fight (rule 4) |
 
+*Since #2689 the climb's embers are small Vs and rings, each hung where that second has open air; the bones and the cone
+hid most of the wide spirals above (before and after in `level5-climb-before-after.jpg`).*
+
 The flicker lines (bottom rows from 0.7 s) come from the lava's pulse; the Overflow (below) must not add to them.
 
 ## Signature moments
