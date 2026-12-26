@@ -7,7 +7,8 @@ import { gameClockStep } from '@/core/gameClock'
 import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from '@/combat/CollisionManager'
 import { COMBO_HOLD } from '@/combat/comboRuntime.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_GLANCE_DEATH_STYLE, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
+import { glanceOff } from '@/combat/glance'
+import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillPop } from '@/entities/enemies/killPop'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
@@ -20,7 +21,6 @@ import {
 } from './bossModel'
 
 const BOSS_HIT_FLASH_MS = 60
-const GLANCE_EVERY = 0.15
 const _eventAt = new THREE.Vector3()
 const _burstAt = new THREE.Vector3()
 
@@ -104,14 +104,6 @@ export interface BossHitEvent {
 export interface BossDefeatedEvent {
   id: string
   position: THREE.Vector3
-}
-
-/** Sparks off armour at `at`, a boss's or a champion's: at most every `GLANCE_EVERY` s of `now`, so held fire can't fill the pool. Whether it sparked. */
-export function glanceOff(last: { glancedAt: number }, now: number, at: THREE.Vector3): boolean {
-  if (now - last.glancedAt < GLANCE_EVERY) return false
-  last.glancedAt = now
-  getExplosionPool()?.explode(at, BOSS_GLANCE_DEATH_STYLE)
-  return true
 }
 
 /**

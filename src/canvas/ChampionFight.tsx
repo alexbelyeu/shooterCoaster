@@ -3,17 +3,19 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { placeSound, sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
-import { glanceOff } from '@/entities/bosses/BossBase'
+import { glanceOff } from '@/combat/glance'
+import { payProp } from '@/combat/sightBlast'
 import { championPath, createFight, type Champion } from '@/levels/environments/shared/champion'
 import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from '@/levels/environments/shared/champion.hot'
 import { useDispose } from '@/levels/environments/shared/useDispose'
+import { useUnlit } from '@/levels/environments/shared/useUnlit'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { CHAMPION } from '@/levels/scoring'
 import { levelTime, useGameStore } from '@/store/useGameStore'
 import { rideProfile } from '@/track/ridePhysics'
-import { payProp } from '@/combat/sightBlast'
 import type { LevelMechanic, MechanicProps } from '@/levels/levelMechanics'
 import { getTrackDimensions } from '@/track/trackDimensions'
+import { e2eChampion, isE2E } from '@/testing/e2eState'
 
 declare module '@/types/level' {
   interface LevelMechanicConfigs {
@@ -27,17 +29,6 @@ export const championMechanic = (champion: Champion): LevelMechanic<'champion'> 
   Component: (props: MechanicProps<true>) => <Fight key={useGameStore((s) => s.runId)} champion={champion} {...props} />,
   notInBossRush: true,
 })
-
-/**
- * What a champion and a sight (`NightSights`) are drawn with: their vertex colours, unlit. Here, and `glanceOff` in `BossBase`,
- * as those imports keep both modules in the level core's chunk: with the two helpers in files of their own, shared JS is 1.3 KB gz
- * more, and naming the modules in `manualChunks` pulls 27 KB or more into startup.
- */
-export function useUnlit(): THREE.Material {
-  const material = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }), [])
-  useDispose(material)
-  return material
-}
 
 /** A run's champion (#2648): `prop` targets (a `shield` while it is shut) that keep the chain, and `CHAMPION`'s points as it falls. */
 function Fight({ champion, track, speeds, trackParams, heightFn }: MechanicProps<true> & { champion: Champion }) {
@@ -75,7 +66,13 @@ function Fight({ champion, track, speeds, trackParams, heightFn }: MechanicProps
     })
     return { fight, targets }
   }, [champion, camera])
-  useEffect(() => () => targets.forEach((t) => unregisterCollisionTarget(t.spec.id)), [targets])
+  useEffect(() => {
+    if (isE2E) e2eChampion.state = fight.state
+    return () => {
+      targets.forEach((t) => unregisterCollisionTarget(t.spec.id))
+      if (isE2E) e2eChampion.state = null
+    }
+  }, [fight, targets])
 
   useFrame(() => {
     const a = anchor.current
