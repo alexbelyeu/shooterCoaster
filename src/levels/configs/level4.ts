@@ -47,7 +47,7 @@ export const level4: LevelConfig = {
   nightDescription: 'A ribbon falls off the northern lights',
   order: 4,
   biome: 'arctic',
-  maxScore: 8 * 15 + 102 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2870 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3390, + tricks = 3950
+  maxScore: 8 * 15 + 98 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35, // 2870 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3390, + tricks = 3890
   message: "You've made it! Congrats!",
   nextLevel: 'level5',
   // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
@@ -77,7 +77,7 @@ export const level4: LevelConfig = {
       skuaFile(2, 560, 26, -10, 1.9, 0.05),
       skuaFile(4, 380, 26, -10, 0.8, 1.8),
       // Strung out down the rails to the drop's foot, where a phone had nothing for 1.5 s (#2727).
-      skuaFile(5, 330, 0, 20, 2.5, 1),
+      skuaFile(4, 330, 0, 20, 3.5, 1),
       // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
       { type: 'snowman', count: 9, breakOut: true, weight: 2.6 },
       skuas({ count: 4 }),
@@ -106,7 +106,7 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[13], caveSkuas(3)], [[15], caveSkuas(2)], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
+  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[16], caveSkuas(2)], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
   combat: { bulletColor: '#000000', bulletSize: 40, freeze: true },

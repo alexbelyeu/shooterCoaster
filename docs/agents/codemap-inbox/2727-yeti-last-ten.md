@@ -1,2 +1,2 @@
 - `src/levels/environments/`: the Yeti's third fall (`CALVED[2]`, or his boarding) no longer brings the aurora down at once: `floePose` stands every floe on end and slides it under (`CAPSIZE_S`), the brash goes under (`ShelfBreak.tsx`), and `auroraDown` waits 2.2 s, so his last eight seconds are white ice, black water, then green light (#2727, `shelfBreak.test.ts`).
-- `src/levels/LevelRegistry.ts`: level 4's `caveSkuas` (`configs/level4.ts`) fly down the ice cave ahead of the rider at 13 and 15 s, for an upright phone, whose frame its walls' snowmen miss (#2727).
+- `src/levels/LevelRegistry.ts`: level 4's `caveSkuas` (`configs/level4.ts`) fly down the ice cave ahead of the rider at 16 s, for an upright phone, whose frame its walls' snowmen miss (#2727).
