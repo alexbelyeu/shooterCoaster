@@ -11,14 +11,14 @@ interface TowersProps {
   towers: readonly Tower[]
   signs: readonly NeonSign[]
   groundFn: HeightFunction
-  /** On the hero tower's generator, lit through Grid Down (#1406). */
+  /** The hero tower: on its generator, lit through Grid Down (#1406), its neon plain trim. */
   generator?: boolean
 }
 
 /** Towers in one instanced draw call and their neon in one more (`<name>-towers`, `<name>-neon`), the signs on the ride's flat streets. */
 export default function Towers({ name, towers, signs, groundFn, generator }: TowersProps) {
   const [box, windows, glow] = useMemo(() => [createTowerGeometry(), createTowerMaterial({ generator }), createNeonMaterial({ generator })], [generator])
-  const neon = useMemo(() => neonGeometry(signs), [signs])
+  const neon = useMemo(() => neonGeometry(signs, !generator), [signs, generator])
   const matrices = useMemo(() => towers.map((t) => towerMatrix(t, groundFn)), [towers, groundFn])
   useNeonClock()
   useDispose(box, windows, glow, neon)
