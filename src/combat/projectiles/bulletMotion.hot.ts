@@ -16,6 +16,9 @@ export interface Vec3Like {
 
 /** World units per second. Matches the old 14 units/frame at 60 fps. */
 export const BULLET_SPEED_PER_SEC = 14 * 60
+export const BULLET_LIFETIME_MS = 5000
+/** Room for every bullet one gun can have in the air, whichever it is (`bulletMotion.test.ts`). */
+export const BULLETS_PER_GUN = 350
 
 /**
  * Longest single step (seconds). Only guards against a huge delta after a
