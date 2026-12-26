@@ -23,7 +23,7 @@ export interface SceneryPiece {
   /** How near a bullet passes to hit it. */
   r: number
   move: Move
-  /** The point its moving part turns about, from `at`. */
+  /** The point its moving part turns about, from `at`: for a `drop` its +x end, or it swings up. */
   pivot: readonly [x: number, y: number]
   sound: (s: SfxEngine, at: Placement | null) => void
   puff?: DeathStyle
