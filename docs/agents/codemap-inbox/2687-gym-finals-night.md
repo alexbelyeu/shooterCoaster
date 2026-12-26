@@ -1,1 +1,0 @@
-- `src/levels/environments/`: level 6's long chain (#2687, replaces the gym's part of #2629): `gym/grimeShader.ts` `partyGlsl` turns the strip lights (fittings in `gym/Features.tsx`, pools) to one blue and brings the cave's blacklight up; `holdFragment` lights the blue holds as one route, higher with each milestone, and fades the rest to grey by 50.

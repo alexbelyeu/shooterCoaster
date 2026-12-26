@@ -1,3 +1,0 @@
-- `src/combat/`: `mirror.ts` `mirrorX()` is -1 on a Mirror Ride (#2652): every crossing between the scene's NDC and the screen multiplies x by it; the frame itself is flipped by `canvas/post/PostEffects.tsx` (its `mirror` prop). The `calledRule` smoke step clicks an off-centre enemy under it (`mirrorTellingShot`).
-- `src/combat/`: Full Steam (#2652) is `DailyRule.pace`: `slowMo.hot.ts` multiplies `timeScale` by it while playing (a slow-mo dips from it; an override is exact) and `canvas/GameTimer.tsx` runs level time by it, so waves, ride and boss keep step (`slowMo.test.ts`).
-- `src/store/`: `runPace(mode)` and `secondsLeft(timeRemaining, mode)`: `timeRemaining` stays in level seconds; the timer, pause and results show `secondsLeft`, the rider's own.
