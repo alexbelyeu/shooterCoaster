@@ -82,6 +82,6 @@ export const level8: LevelConfig = {
     boss: 'templeGuardian',
   }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[34, 35, 36, 37, 38, 39], HELIX_TOUCANS], [[41, 50], FIGHT_RIGHT], [[42, 45, 47, 53], FIGHT_LEFT]),
   starThresholds: STAR_SHARES,
-  // Fewer far trees than before #1193 and #1418: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
-  environment: { treeCount: 360 },
+  // Fewer far trees than before #1193, #1418 and #2771: the triangles went to the undergrowth, the giants by the rails and the Bloom's nave.
+  environment: { treeCount: 300 },
 }

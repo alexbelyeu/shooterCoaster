@@ -147,11 +147,8 @@ function nearOtherStretch(index: TrackIndex, track: ArcTable, x: number, z: numb
 /** The ferns' and clumps' nearest approach to the centreline: past the towers' footings and the car's swing. */
 export const UNDERGROWTH_MIN_DIST = 20
 
-/**
- * The opening (#2771): over this share of the track the jungle closes in on the car, its nearest plants brushing past, the
- * stone path to the temple left clear. Its clumps and saplings stand low (`maxY`), so none hides a target on the skyline.
- */
-const OPENING = 0.075
+/** The share of the track the jungle closes in on (#2771), its clumps and saplings on low ground (`maxY`) so none hides a target on the skyline. */
+const OPENING = 0.065
 export const OPENING_MIN_DIST = 8
 export const PATH_CLEAR = 10
 
@@ -166,7 +163,7 @@ export interface Undergrowth {
   saplings: ScatterPoint[]
 }
 
-/** Seeded, densest by the rails (`bias`), up the steep trench walls; with `samples`, only along the track's first ones (the opening). */
+/** Seeded, densest by the rails (`bias`), up the steep trench walls. */
 export function undergrowth(track: ArcTable, groundFn: HeightFunction): Undergrowth {
   const rng = createRng(8703)
   const opening = track.count * OPENING
@@ -179,9 +176,9 @@ export function undergrowth(track: ArcTable, groundFn: HeightFunction): Undergro
   return {
     rocks: near(120, 45, 260, 1.5, Math.PI / 2.2),
     giants: near(44, 48, 240, 1.4, Math.PI / 4),
-    ferns: ferns.concat(near(1500, OPENING_MIN_DIST, 160, 1, Math.PI / 2.4, opening)),
-    shrubs: shrubs.concat(near(150, 26, 130, 1, Math.PI / 2.4, opening, 12)),
-    saplings: near(90, 12, 45, 1, Math.PI / 4, opening, 0),
+    ferns: ferns.concat(near(1000, OPENING_MIN_DIST, 130, 0.9, Math.PI / 2.4, opening)),
+    shrubs: shrubs.concat(near(120, 26, 110, 1, Math.PI / 2.4, opening, 12)),
+    saplings: near(52, 12, 45, 1, Math.PI / 4, opening, 0),
   }
 }
 

@@ -303,10 +303,7 @@ const GROUND_SUN = /* glsl */ `
 }
 `
 
-/**
- * The opening's ground (#2771): leaf litter in drifts, roots over it and the worn flagstones of the path up to the temple
- * (`foliage.ts` `pathDistance`), each evened out where it is finer than a pixel or two, and gone well off the path.
- */
+/** Leaf litter, roots and the flagstones of the path to the temple (#2771; `d` is `foliage.ts` `pathDistance`), gone well off the path. */
 const FOREST_FLOOR = /* glsl */ `
 vec3 forestFloor(vec3 ground, vec3 earth) {
   vec2 at = vLeafWorld.xz;

@@ -33,11 +33,7 @@ export function frondLeaf(u: number, v: number, aa: number): boolean {
   return leaf + (1 - leaf) * smoothstep(0.2, 0.45, aa) >= 0.5
 }
 
-/**
- * How far (x, z) is from the middle of the opening's worn path (#2771), as the ground's shader measures it: right of the
- * rails from the station (z 630), cutting inside their first bend, then straight on to the temple. The path is the edge
- * where these three half-planes meet.
- */
+/** How far (x, z) is from the worn path (#2771), the edge of three half-planes: from the station, inside the first bend, on to the temple. */
 export function pathDistance(x: number, z: number): number {
   return Math.abs(Math.max(z - 630, 0.479 * z - 0.878 * x - 650, -0.898 * x - 0.441 * z - 209))
 }
