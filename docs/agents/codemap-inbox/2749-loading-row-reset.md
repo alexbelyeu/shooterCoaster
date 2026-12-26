@@ -1,0 +1,1 @@
+- `src/ui/`: under reduced motion the loading board's row doesn't come round, so `ui/screens/ShootingGallery.tsx` stands all of it up again 0.7 s after the last target tips (#2749; the nightly `loadingTargets` step checks it).
