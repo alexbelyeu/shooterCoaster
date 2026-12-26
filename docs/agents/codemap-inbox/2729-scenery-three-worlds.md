@@ -1,0 +1,1 @@
+- `src/levels/environments/`: levels 3, 5 and 6 have scenery that answers a shot too (#2729): `biomes/ocean/scenery.ts`, `biomes/volcanic/scenery.ts`, `biomes/gym/scenery.ts` (hung from the roof away from the climbers), all unlit so they read on the Night Ride and in the dark; held to their range by `scenery.test.ts` like the others.
