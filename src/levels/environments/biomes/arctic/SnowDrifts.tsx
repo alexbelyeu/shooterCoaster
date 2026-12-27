@@ -14,7 +14,7 @@ const WIND_YAW = 0.7
 
 /** Snow drifts on flat ground beside the track. */
 export default function SnowDrifts({ groundFn, track }: BiomeDecorationsProps) {
-  const geometry = useMemo(() => createDriftGeometry(), [])
+  const geometry = useMemo(createDriftGeometry, [])
   const material = useMemo(
     () =>
       // the ramp's "bright snow" stop

@@ -8,8 +8,8 @@ const CREAM = '#ffe2c4'
 const DARK = '#301418'
 const ICE = '#9fe8ff'
 
-/** The floe's blocks, left (below 0) to right, in the order his hits snap them off: the outermost first, the last under him. */
-const BLOCKS = [-3, 3, -2, 2, -1, 1, 0]
+/** The floe's blocks, left (below 0) to right, in the order his hits snap them off: the outermost first. */
+const BLOCKS = [-2.5, 2.5, -1.5, 1.5, -0.5, 0.5]
 
 /** A walrus too fat for his floe (#2655): every hit snaps a block off its end, till he sits on nothing. */
 export const champion: Champion = {
