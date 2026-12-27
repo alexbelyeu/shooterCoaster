@@ -50,26 +50,28 @@ function onFeedLayer(o: THREE.Object3D): void {
 
 /** The coaster car the rider sits in, as the drone sees it: built facing +z on the rails' centre line. */
 function createCarGeometry(): THREE.BufferGeometry {
-  return mergePainted([
-    painted(new THREE.BoxGeometry(5.6, 2.4, 9), FAIR.vermilion, [0, 2, 0]),
-    painted(new THREE.BoxGeometry(5.8, 0.6, 9.2), FAIR.cream, [0, 2.6, 0]),
-    painted(new THREE.BoxGeometry(5.2, 1.8, 2), FAIR.gilt, [0, 2.4, 5.2]),
-    painted(new THREE.BoxGeometry(4.4, 1.6, 1.2), FAIR.tar, [0, 4, -1.6]),
-    painted(new THREE.BoxGeometry(1.6, 1.8, 1.6), FAIR.tar, [-1.2, 5.4, -0.6]),
-    painted(new THREE.BoxGeometry(1.6, 1.8, 1.6), FAIR.tar, [1.2, 5.4, -0.6]),
-  ])
+  return mergePainted(([
+    [[5.6, 2.4, 9], FAIR.vermilion, [0, 2, 0]],
+    [[5.8, 0.6, 9.2], FAIR.cream, [0, 2.6, 0]],
+    [[5.2, 1.8, 2], FAIR.gilt, [0, 2.4, 5.2]],
+    [[4.4, 1.6, 1.2], FAIR.tar, [0, 4, -1.6]],
+    [[1.6, 1.8, 1.6], FAIR.tar, [-1.2, 5.4, -0.6]],
+    [[1.6, 1.8, 1.6], FAIR.tar, [1.2, 5.4, -0.6]],
+  ] as const).map(([size, color, at]) => painted(new THREE.BoxGeometry(...size), color, [...at])))
 }
 
 function drawCard(canvas: HTMLCanvasElement, score: number): void {
   const g = canvas.getContext('2d')
   if (!g) return
   const { width, face, strip } = CARD
+  const rect = (color: string, x: number, y: number, w: number, h: number) => {
+    g.fillStyle = color
+    g.fillRect(x, y, w, h)
+  }
   g.clearRect(0, 0, width, face + strip)
   // The still card: the station's ident
-  g.fillStyle = FAIR.tar
-  g.fillRect(0, 0, width, face)
-  g.fillStyle = FAIR.vermilion
-  g.fillRect(78, 26, 100, 44)
+  rect(FAIR.tar, 0, 0, width, face)
+  rect(FAIR.vermilion, 78, 26, 100, 44)
   g.fillStyle = FAIR.cream
   g.textAlign = 'center'
   g.textBaseline = 'middle'
@@ -80,10 +82,8 @@ function drawCard(canvas: HTMLCanvasElement, score: number): void {
   // The lower third: LIVE in its red box, the station, the rider's score
   const y = face + 4
   const mid = face + strip / 2 + 1
-  g.fillStyle = FAIR.vermilion
-  g.fillRect(6, y, 44, strip - 8)
-  g.fillStyle = FAIR.tar
-  g.fillRect(50, y, width - 56, strip - 8)
+  rect(FAIR.vermilion, 6, y, 44, strip - 8)
+  rect(FAIR.tar, 50, y, width - 56, strip - 8)
   g.fillStyle = FAIR.cream
   g.font = `800 17px ${FONT.body}`
   g.fillText('LIVE', 28, mid)
@@ -299,7 +299,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       car.up.copy(run.up)
       car.lookAt(run.look.copy(carFrame.position).add(carFrame.forward))
       car.updateMatrixWorld()
-      camera.position.set(drone.x, drone.y, drone.z)
+      camera.position.copy(drone)
       camera.up.copy(run.up)
       camera.lookAt(run.look.copy(carFrame.position).addScaledVector(run.up, 3))
       camera.fov = feedFov(drone, carFrame.position)

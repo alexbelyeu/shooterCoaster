@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { CHAMPION, REPAIR, STAR_SHARES } from '../scoring'
+import { CHAMPION, ENCORE_POINTS, REPAIR, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /**
@@ -64,8 +64,8 @@ export const level7: LevelConfig = {
   biome: 'city',
   // 155 drones (15 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 17 the stragglers, 8 the start line and the climb) and 24 bots, 2820, + 52 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3975, + tricks = 4535, + the champion = 4655
-  maxScore: 155 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score,
+  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3975, + tricks = 4535, + the champion = 4655, + the encore's prizes (#2695) = 4775
+  maxScore: 155 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
   message: 'You cleared Neon Metropolis!',
   nextLevel: 'level8',
   // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -122,6 +122,6 @@ export const level7: LevelConfig = {
   // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and
   // the city comes back on from where the Helicopter falls.
   environment: {},
-  mechanics: { gridDown: true },
+  mechanics: { gridDown: true, encore: true },
   champion: true,
 }
