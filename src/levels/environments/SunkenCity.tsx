@@ -56,62 +56,41 @@ const TOWERS = [
   [-120, 40, 290, 3],
 ]
 
+/** `count` places evenly round the city's middle, `radius` out: `place` poses one from its x, z and angle (in turns of a `count`th, from `first`). */
+const round = (count: number, radius: number, place: (x: number, z: number, angle: number) => THREE.Matrix4, first = 0) =>
+  Array.from({ length: count }, (_, i) => {
+    const angle = ((i + first) / count) * Math.PI * 2
+    return place(Math.cos(angle) * radius, Math.sin(angle) * radius, angle)
+  })
+
 /** One instanced draw call per repeated part. */
 function layoutCity() {
   const rng = createRng(2120)
-  // Column ring: 12 columns, some broken; caps on the tall ones
-  const columns: THREE.Matrix4[] = []
   const caps: THREE.Matrix4[] = []
-  for (let i = 0; i < 12; i++) {
-    const angle = (i / 12) * Math.PI * 2
-    const x = Math.cos(angle) * 130
-    const z = Math.sin(angle) * 130
-    const height = rng() > 0.5 ? 30 + rng() * 40 : 90
-    columns.push(pose([x, height / 2 - 30, z], undefined, [1, height, 1]))
-    if (height > 60) caps.push(pose([x, height - 30, z]))
+  /** A column `height` tall, capped unless it is a broken one. */
+  const column = (x: number, z: number, height: number, girth = 1) => {
+    if (height > 60) caps.push(pose([x, height - 30, z], undefined, [girth, girth, girth]))
+    return pose([x, height / 2 - 30, z], undefined, [girth, height, girth])
   }
-
-  for (const [x, z, height, girth] of TOWERS) {
-    columns.push(pose([x, height / 2 - 30, z], undefined, [girth, height, girth]))
-    caps.push(pose([x, height - 30, z], undefined, [girth, girth, girth]))
-  }
-
-  const arches: THREE.Matrix4[] = []
-  for (let i = 0; i < 4; i++) {
-    const angle = (i / 4) * Math.PI * 2
-    arches.push(pose([Math.cos(angle) * 130, 25, Math.sin(angle) * 130], [0, angle + Math.PI / 2, 0]))
-  }
-
-  const walls: THREE.Matrix4[] = []
-  for (let i = 0; i < 6; i++) {
-    const angle = ((i + 0.5) / 6) * Math.PI * 2
-    const height = 20 + rng() * 30
-    walls.push(
-      pose(
-        [Math.cos(angle) * 160, height / 2 - 25, Math.sin(angle) * 160],
-        [0, angle, rng() * 0.1],
-        [1, height / 40, 1],
-      ),
-    )
-  }
-
-  const floors = [
-    pose([40, -30, 30], [0.08, 0.2, 0.04]),
-    pose([-50, -35, -20], [-0.05, -0.4, 0.03], [0.7, 1, 0.8]),
+  const rune = (low: number, rise: number) => (x: number, z: number, angle: number) => pose([x, low + rng() * rise, z], [0, angle, 0])
+  // In this order: each draws from the one `rng`.
+  const columns = [
+    ...round(12, 130, (x, z) => column(x, z, rng() > 0.5 ? 30 + rng() * 40 : 90)),
+    ...TOWERS.map(([x, z, height, girth]) => column(x, z, height, girth)),
   ]
-
-  // Glowing runes on the dome surface, then on the columns
-  const runes: THREE.Matrix4[] = []
-  const ring = (count: number, radius: number, low: number, rise: number) => {
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * Math.PI * 2
-      runes.push(pose([Math.cos(angle) * radius, low + rng() * rise, Math.sin(angle) * radius], [0, angle, 0]))
-    }
-  }
-  ring(8, 145, -10, 40)
-  ring(6, 128, 10, 20)
-
-  return { columns, caps, arches, walls, floors, runes }
+  const walls = round(6, 160, (x, z, angle) => {
+    const height = 20 + rng() * 30
+    return pose([x, height / 2 - 25, z], [0, angle, rng() * 0.1], [1, height / 40, 1])
+  }, 0.5)
+  return [
+    { geometry: FLOOR_GEO, material: FLOOR_MAT, matrices: [pose([40, -30, 30], [0.08, 0.2, 0.04]), pose([-50, -35, -20], [-0.05, -0.4, 0.03], [0.7, 1, 0.8])] },
+    { geometry: COLUMN_GEO, material: COLUMN_MAT, matrices: columns },
+    { geometry: PILLAR_CAP_GEO, material: STONE_MAT, matrices: caps },
+    { geometry: ARCH_GEO, material: STONE_MAT, matrices: round(4, 130, (x, z, angle) => pose([x, 25, z], [0, angle + Math.PI / 2, 0])) },
+    { geometry: WALL_GEO, material: WALL_MAT, matrices: walls },
+    // Glowing runes on the dome's surface, then on the columns.
+    { geometry: RUNE_GEO, material: RUNE_MAT, matrices: [...round(8, 145, rune(-10, 40)), ...round(6, 128, rune(10, 20))] },
+  ]
 }
 
 /**
@@ -138,12 +117,7 @@ export default function SunkenCity({ position }: SunkenCityProps) {
       {/* Central dome */}
       <mesh geometry={DOME_GEO} material={DOME_MAT} position={[0, -20, 0]} />
 
-      <StaticInstances matrices={city.floors} geometry={FLOOR_GEO} material={FLOOR_MAT} />
-      <StaticInstances matrices={city.columns} geometry={COLUMN_GEO} material={COLUMN_MAT} />
-      <StaticInstances matrices={city.caps} geometry={PILLAR_CAP_GEO} material={STONE_MAT} />
-      <StaticInstances matrices={city.arches} geometry={ARCH_GEO} material={STONE_MAT} />
-      <StaticInstances matrices={city.walls} geometry={WALL_GEO} material={WALL_MAT} />
-      <StaticInstances matrices={city.runes} geometry={RUNE_GEO} material={RUNE_MAT} />
+      {city.map((part, i) => <StaticInstances key={i} {...part} />)}
 
       {/* Floating crystal above dome — large, bright, visible above water */}
       <mesh ref={crystalRef} geometry={CRYSTAL_GEO} material={CRYSTAL_MAT} position={[0, 80, 0]} />
