@@ -35,10 +35,10 @@ const _pose = new THREE.Vector3()
  * Walking, it waves at the car with its right arm.
  */
 export default function Snowman(props: EnemyProps) {
-  const { theta, moveSpeed } = useEnemyRandom(props.id, (rng) => {
+  const [moveSpeed, theta] = useEnemyRandom(props.id, (rng) => {
     const turn = 0.5 + rng() * 1.5
     const speed = 1.5 + rng() * 1.5
-    return { theta: leashedTurnRate(speed, turn), moveSpeed: speed }
+    return [speed, leashedTurnRate(speed, turn)] as const
   })
   const modelRef = useRef<THREE.Group>(null)
   const bodyRef = useRef<THREE.Group>(null)
