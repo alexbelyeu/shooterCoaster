@@ -99,8 +99,8 @@ describe('a world’s own things on the platforms (#2860)', () => {
     return new Set(Array.from({ length: color.count }, (_, i) => new THREE.Color(color.getX(i), color.getY(i), color.getZ(i)).getHexString()))
   }
 
-  it('dresses the ocean and the gym', () => {
-    expect(dressings.map(([world]) => world)).toEqual(expect.arrayContaining(['ocean', 'gym']))
+  it('dresses the ocean, the gym and Sky Harbour', () => {
+    expect(dressings.map(([world]) => world)).toEqual(expect.arrayContaining(['ocean', 'gym', 'sky']))
   })
 
   it.each(dressings)('%s takes the counter away, and stands its things on the platforms', (_, dressing) => {
