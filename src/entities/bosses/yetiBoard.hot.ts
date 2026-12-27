@@ -1,50 +1,10 @@
 import type { ArcTable } from '@/track/arcLength'
 import { pointAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { clamp01, smooth } from './bossCycle.hot'
+import * as YETI_BOARD from './yetiBoardFigures'
+import * as YETI_FALL from './yetiFallFigures'
 
-/**
- * The Yeti Boards (#1385): its fists broken, it bounds off its ridge across the floes and leaps onto the front car of the
- * train, then hauls itself back along the cars at the rider; a chest hit knocks it back a car, once a roar window. Pure and allocation-free per frame. Everything aboard is
- * placed by ride distance ahead of the rider's seat, so the moving car frames it with no new ride mechanic.
- *
- * Sizes are world units on level 4's track (`trackScale` 1.32: the rider's eye 7.9 over the rails, the rails 2.6 apart).
- */
-export const YETI_BOARD = {
-  /**
-   * Cars drawn ahead of the rider's seat; the front car is car 0, the one ahead of the rider's is `cars - 1`. Two (#2122): on
-   * the front of four, 52 ahead, it stood ~40 px tall in the 540 px review frame, smaller than the HUD's score.
-   */
-  cars: 2,
-  carLength: 13,
-  carWidth: 4.2,
-  /** Its floor (where the Yeti stands) and the top of each car's seat back, over the rails. */
-  carTop: 2.25,
-  seatBack: 3.2,
-  /**
-   * Its scale aboard, from 1 on its ridge: ~14 units standing, ~180 px tall on the front car and twice that on the next, where
-   * it towers over the rider with its chest under the centre third's top (#2122).
-   */
-  scale: 0.016,
-  /** Its chest is hit at this many times its drawn size aboard: as wide in the world as it was at 0.007 × 3.5. */
-  hitScale: 1.6,
-  /** The bound from its ridge to the front car: hops across the floes, landing on the car as it rolls. */
-  boundS: 1.4,
-  hops: 3,
-  hopHeight: 160,
-  /** The first hop grows over this share of the bound: off the ridge at full size, a full hop put its head over the frame. */
-  hopEaseIn: 0.3,
-  /** See `boundAt`. */
-  shrinkLinear: 0.6,
-  /** A car's length hand over hand; a knock-back's stagger; the breath it takes before it climbs again. */
-  climbS: 0.9,
-  knockS: 0.6,
-  restS: 0.3,
-  /** The car it stands on sinks under its weight and rocks; the one it lands on slams down `jolt` more and eases back over `joltS`. */
-  dip: 0.45,
-  rock: 0.06,
-  jolt: 1.6,
-  joltS: 0.5,
-} as const
+export { YETI_BOARD, YETI_FALL }
 
 /** The car ahead of the rider's: the nearest the Yeti comes. */
 export const NEAREST_CAR = YETI_BOARD.cars - 1
@@ -138,6 +98,11 @@ export function landJolt(u: number): number {
   return k < 0 || k >= 1 ? 0 : YETI_BOARD.jolt * (1 - k) * (1 - k)
 }
 
+/** 0 lashed down … 1 overboard: the cars' cargo `u` seconds after it lands. */
+export function cargoLost(u: number): number {
+  return clamp01(u / YETI_BOARD.shedS)
+}
+
 /** Its car as a continuous position (0 the front car), easing from the last move. */
 export function seatOf(b: Board, age: number): number {
   const dur = b.knocked ? YETI_BOARD.knockS : YETI_BOARD.climbS
@@ -160,37 +125,6 @@ export function stagger(b: Board, age: number): number {
 export function carLoad(seat: number, car: number): number {
   return Math.max(0, 1 - Math.abs(seat - car))
 }
-
-/**
- * Beaten, it is thrown up the valley, growing back as it goes, to land head first beside the rails and bring the slope down:
- * off the side of the car it was out of view 1 s into the 3 the run still has (#2293).
- */
-export const YETI_FALL = {
-  /** Where it lands: this far ahead of the seat at the kill (the seat rides ~390 of it by the run's end) and `landOut` out on the rails' left. */
-  ahead: 620,
-  out: 75,
-  /** Where the seat is about as it lands: `landOut` reads the bend from there. */
-  bendAhead: 260,
-  /** Its scale there: ~180 units tall. */
-  scale: 0.2,
-  flyS: 1.4,
-  hops: 2,
-  hopHeight: 90,
-  /** Backward turns in the air: a half over, so it lands upside down. */
-  turns: 1.5,
-  /** Its middle over the snow, as a share of its half height: buried to the shoulders. */
-  stuck: 0.55,
-  kick: 0.16,
-  /** If the ride goes on, the snow closes over it before the rider is alongside. */
-  sinkAt: 3.2,
-  sinkS: 0.8,
-  /** The avalanche: lumps set off over `slideDelayS`, each sliding for `slideS` from up the slope, `slideUp` out past it, across `slideWide` either way. */
-  lumps: 110,
-  slideDelayS: 0.7,
-  slideS: 1,
-  slideUp: 170,
-  slideWide: 100,
-} as const
 
 /** How far out it lands, `bend` radians round from `bendAhead`: wider past the valley's hairpin (50 s), or an upright phone swung in late to it. */
 export function landOut(bend: number): number {

@@ -7,23 +7,9 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Vec3 } from '@/utils/vec3'
 import { trackFrameAt, type TrackFrame } from '../../shared/trackClearance'
 import { smoothstep } from '@/utils/ease'
+import * as ICE_CAVE from './iceCaveFigures'
 
-/** Level 4's ice cave (#866), pure: a faceted vault over the ice dark section, wide enough that the trackside snowmen stand inside it. */
-export const ICE_CAVE = {
-  /** Half the vault's width at the ground, either side of the track. */
-  halfWidth: 340,
-  /** The vault's crown over the rails inside the cave. */
-  vault: 170,
-  /** The mouth's lip over the rails (level 4's eye is ~8 over them); it rises to `vault` over `mouth` units of track. */
-  lip: 21,
-  mouth: 140,
-  /** The ice's thickness (the Thaw's frozen snowmen lie between its shells, #1382), and how far its feet sink into the ground. */
-  wall: 30,
-  sink: 15,
-  /** Units of track between sections, and facets across the arch. */
-  step: 30,
-  facets: 22,
-} as const
+export { ICE_CAVE }
 
 const VEIN = new THREE.Color(0.25, 0.62, 1.0)
 const ICE = new THREE.Color(0.5, 0.74, 0.92)
