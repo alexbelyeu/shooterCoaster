@@ -65,6 +65,8 @@ export interface AtmosphereConfig {
   heatShimmer?: boolean
   /** How hard the biome's own lamps burn (bulbs, lit cabins), 0 or absent by day: a night preset sets it (#829). */
   lampGlow?: number
+  /** The city's materials draw it by the sun, not by its own lamps (level 7's Sunrise Ride, #2769). */
+  sunlit?: true
   /** Scales every enemy's rim light (`setRimLift`), 1 or absent by day: a night preset lifts it so enemies read (#829). */
   enemyRimLift?: number
   /** The fog's tint towards and away from the sun (`shared/aerialFog.ts`, #836); absent derives it from the sky. */
@@ -82,6 +84,8 @@ export interface DuskLook {
   hemiSkyColor: number
   hemiGroundColor: number
   hemiIntensity: number
+  /** The baked sky's strength (`AtmosphereConfig.envIntensity`), which is not baked again; absent, the biome's stays. */
+  envIntensity?: number
   /** Lightning's colour in the clouds as the dusk comes in (`shared/ashStorm.hot.ts`, #2620); absent, no storm. */
   storm?: number
   /** Turns the fog's tint too, to this light's own sun (#2622); absent, the biome's stays. */

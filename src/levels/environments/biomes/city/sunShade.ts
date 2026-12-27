@@ -9,7 +9,9 @@ import type { Tower } from './cityLayout'
  */
 
 /** Texels a side. */
-const SIZE = 512
+const SIZE = 1024
+/** How far out from a wall its sunlight is read: 1.5 texels at least, or the wall reads its own tower's shade. */
+export const WALL_CLEAR = 14
 /** How much of a tower's height casts: at its whole height, blocks this close would leave the sun only the roofs. */
 export const CAST = 0.6
 /** World units past the outermost tower. */
@@ -86,7 +88,7 @@ export const sunlitGlsl = /* glsl */ `
 uniform sampler2D uShade;
 uniform vec4 uShadeFrame;
 float sunlit(vec3 p, vec3 n) {
-  vec2 q = p.xz + n.xz * 14.0;
+  vec2 q = p.xz + n.xz * ${WALL_CLEAR.toFixed(1)};
   float shade = texture2D(uShade, vec2(q.x, q.y - uShadeFrame.z * q.x) / (2.0 * uShadeFrame.x) + 0.5).r * uShadeFrame.y;
   return smoothstep(-10.0, 0.0, p.y - uShadeFrame.w - shade);
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { AtmosphereConfig } from '../../atmosphere'
-import { atSunrise, STREET_GRID } from './config'
+import { STREET_GRID } from './config'
 import type { NeonSign } from './cityLayout'
 import { NEON_RGB } from './cityNeon'
 import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE, surgeGlsl } from './gridLights'
@@ -152,10 +152,10 @@ const towerFragmentBody = /* glsl */ `
   float sill = step(abs(f.y - 0.25), 0.02) * step(abs(f.x - 0.5), 0.36);
   facade *= mix(1.0, 0.65 + 0.7 * exp(-pos.y / 90.0) + 0.9 * sill - 0.5 * step(f.y, 0.05), close);
 #ifdef CITY_SUNRISE
-  // By the sun the wall is pale stone or concrete round dark glass that holds the sky
-  float glass = pane * aa;
+  // By the sun the wall is pale stone or concrete round dark glass that holds the sky, the roof bare
+  float glass = wall * pane * aa;
   diffuseColor.rgb = mix(vec3(0.6, 0.47, 0.42), vec3(0.4, 0.4, 0.46), smoothstep(0.35, 0.65, fract(seed * 5.0))) * mix(0.76, 1.0, aa) * (1.0 - 0.8 * glass);
-  diffuseColor.rgb *= mix(1.0, 1.0 + 0.25 * sill - 0.3 * step(f.y, 0.05), close);
+  diffuseColor.rgb *= mix(1.0, 1.0 + 0.25 * sill - 0.3 * step(f.y, 0.05), wall * close);
   roughnessFactor = mix(0.85, 0.16, glass);
   facade = vec3(0.0);
 #endif
@@ -313,8 +313,8 @@ const STREET_SUN = 2.5
 const asphaltRoughness = /* glsl */ `roughnessFactor = mix(0.62, mix(0.22, 0.06, puddle), streetMask);`
 
 /** The city's ground: wet asphalt streets that mirror the shops and signs, and pale pavement blocks, on the vertex-coloured terrain (`COLOR_RAMP`); at sunrise the sun down the avenues, between the towers' shadows. */
-export function createAsphaltMaterial(atmosphere: Pick<AtmosphereConfig, 'lampGlow'>): THREE.MeshStandardMaterial {
-  const sunrise = atSunrise(atmosphere)
+export function createAsphaltMaterial(atmosphere: Pick<AtmosphereConfig, 'sunlit'>): THREE.MeshStandardMaterial {
+  const sunrise = !!atmosphere.sunlit
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: sunrise ? 0 : 0.35 })
   if (sunrise) material.defines = { ...material.defines, CITY_SUNRISE: '' }
   patchShader(material, `city-street-${sunrise}`, { ...(sunrise && SUN_SHADE), uSigns: SIGN_MAP, uLockdownAge: LOCKDOWN_AGE, ...GRID_UNIFORMS }, {
