@@ -185,15 +185,18 @@ export async function bloomCheck(page, id) {
 
 export const PICKUP_CHECK = { level: STEP_LEVELS.pickup[0], min: 2, max: 4, weapon: 'spread', gun: 'confetti', bullets: 3, pauseMs: 3000 }
 /** The Night Ride (#829, #880): its levels, and the brightest the sky band (top 30% of the frame, mean luma 0-255) may be. */
-export const NIGHT_CHECK = { levels: STEP_LEVELS.night, maxSkyLuma: 80 }
+/** `sunrise`: the levels whose turned-over ride is the sun coming up (#2769), its sky brighter than `maxSkyLuma`. */
+export const NIGHT_CHECK = { levels: STEP_LEVELS.night, maxSkyLuma: 80, sunrise: ['level7'] }
 
 /**
- * A level's Night Ride, ridden to the ride step's moment (`<id>-night.png`, `<id>-night-enemy.png`): a night run, a
- * dark sky, enemies as readable as by day, the level's `scene` budget held and the night's own materials (lamps,
+ * A level's turned-over ride (a Night Ride, or level 7's Sunrise Ride), ridden to the ride step's moment (`<id>-night.png`, `<id>-night-enemy.png`): that run, a
+ * dark sky (a bright one at sunrise), enemies as readable as by day, the level's `scene` budget held and the night's own materials (lamps,
  * torches) compiled by the warm-up (programs after warm-up, gated under `--gate-programs`).
  */
 export async function nightCheck(page, level) {
   const { maxSkyLuma } = NIGHT_CHECK
+  const sunrise = NIGHT_CHECK.sunrise.includes(level)
+  const name = sunrise ? 'Sunrise Ride' : 'Night Ride'
   const ride = await rideToLevelTime(page, level, SECONDS, MIN_FRAMES, { variant: 'night' })
   const stats = await page.evaluate(() => {
     const s = window.__SC_TEST__
@@ -208,17 +211,17 @@ export async function nightCheck(page, level) {
   gatePrograms(problems, programs)
   if (ride.frames < MIN_FRAMES) problems.push(`render loop stalled (${ride.frames} frames)`)
   else if (ride.stuck) problems.push(ride.stuck)
-  if (stats.variant !== 'night') problems.push(`the run is "${stats.variant}", not the Night Ride`)
-  if (stats.phase !== 'playing') problems.push(`unexpected phase "${stats.phase}" on the Night Ride`)
-  if (looksBlank(img)) problems.push('night frame looks blank')
-  if (sky.mean > maxSkyLuma) problems.push(`the night sky is too bright: mean luma ${sky.mean.toFixed(0)} (max ${maxSkyLuma})`)
+  if (stats.variant !== 'night') problems.push(`the run is "${stats.variant}", not the ${name}`)
+  if (stats.phase !== 'playing') problems.push(`unexpected phase "${stats.phase}" on the ${name}`)
+  if (looksBlank(img)) problems.push(`${name} frame looks blank`)
+  if (sky.mean > maxSkyLuma !== sunrise) problems.push(`the ${name}'s sky is too ${sunrise ? 'dark' : 'bright'}: mean luma ${sky.mean.toFixed(0)} (${sunrise ? 'over' : 'at most'} ${maxSkyLuma})`)
   if (enemies.error) problems.push(`enemy probe failed: ${enemies.error}`)
-  else if (enemies.onScreen === 0) problems.push(`no enemies on screen at ${ride.levelTime?.toFixed(1)} s of the Night Ride`)
+  else if (enemies.onScreen === 0) problems.push(`no enemies on screen at ${ride.levelTime?.toFixed(1)} s of the ${name}`)
   else if (enemies.readable < Math.min(MIN_READABLE, enemies.onScreen)) {
-    problems.push(`${enemies.readable} readable enemies (≥ ${READABLE_PX} px) of ${enemies.onScreen} on screen on the Night Ride (need ${Math.min(MIN_READABLE, enemies.onScreen)})`)
+    problems.push(`${enemies.readable} readable enemies (≥ ${READABLE_PX} px) of ${enemies.onScreen} on screen on the ${name} (need ${Math.min(MIN_READABLE, enemies.onScreen)})`)
   }
   const perfGate = PERF_GATE ? sceneBudgetCheck(level, stats) : null
-  if (perfGate?.over.length && !perfGate.knownOver) problems.push(`over budget at night: ${perfGate.over.join(', ')}`)
+  if (perfGate?.over.length && !perfGate.knownOver) problems.push(`over budget on the ${name}: ${perfGate.over.join(', ')}`)
   return {
     id: 'night', level, problems, image: img, skyLuma: Math.round(sky.mean), enemies, programs,
     drawCalls: stats.drawCalls, triangles: stats.triangles, scene: stats.scene,

@@ -33,7 +33,6 @@ import {
   nextLevelIndex,
   isNavKey,
   navigateCards,
-  nightPostcardSky,
   totalStars,
   wallColumns,
   withPreviewWorlds,
@@ -42,6 +41,7 @@ import {
   type TourCard,
   type LevelCard,
 } from './levelSelectModel'
+import { turnedRide } from '@/levels/environments/nightPreset'
 import { fmt } from '@/ui/fmt'
 
 /** Card expand + fade before the run starts. */
@@ -123,7 +123,7 @@ function LevelWall() {
   )
 
   const [launching, setLaunching] = useState<string | null>(null)
-  /** Cards whose Night Ride toggle is down (#829): their next launch rides at night. */
+  /** Cards whose turned-over ride is switched on (#829): what their next launch rides. */
   const [nightPicks, setNightPicks] = useState<ReadonlySet<string>>(() => new Set())
   /** The house rule called on a card (#2516), for its next launch: gone once this screen is. */
   const [rulePicks, setRulePicks] = useState<Readonly<Record<string, DailyRule | undefined>>>({})
@@ -229,7 +229,7 @@ function LevelWall() {
       launch(card.id, () => startRun(card.id, { mode: { mode: 'campaign', rule } }))
       return
     }
-    const variant = card.nightRide && nightPicks.has(card.id) ? 'night' : 'day'
+    const variant = card.turned && nightPicks.has(card.id) ? 'night' : 'day'
     launch(card.id, () => startRun(card.id, { variant }))
   }
 
@@ -238,7 +238,7 @@ function LevelWall() {
     if (!prefersReducedMotion()) cardRefs.current[i]?.animate(DENIED_SHAKE, { duration: 280, easing: 'ease-out' })
   }
 
-  /** A card rides under one thing at a time: the Night Ride switch and a called rule each take the other off. */
+  /** A card rides under one thing at a time: the Night Ride's switch and a called rule each take the other off. */
   function pick(id: string, night: boolean, rule?: DailyRule) {
     if (launching) return
     sfx().ui('select')
@@ -289,7 +289,7 @@ function LevelWall() {
     const open = cards.filter((c) => c.unlocked)
     return (
       <PassSetup
-        worlds={open.map(({ id, name, nightRide }) => ({ id, name, night: nightRide && nightPicks.has(id) }))}
+        worlds={open.map(({ id, name, turned }) => ({ id, name, turned: nightPicks.has(id) ? turned?.name : undefined }))}
         first={passOn}
         onBack={() => {
           sfx().ui('back')
@@ -341,7 +341,8 @@ function LevelWall() {
         {cards.map((card, i) => {
           const ruleOpen = endingSeen && card.unlocked && savedScores[card.id] !== undefined
           const rule = ruleOpen ? rulePicks[card.id] : undefined
-          const night = rule ? rule.variant === 'night' : card.nightRide && nightPicks.has(card.id)
+          const night = rule ? rule.variant === 'night' : !!card.turned && nightPicks.has(card.id)
+          const turned = night ? turnedRide(card.biome) : undefined
           const description = rule ? `House rule: ${rule.line}` : (night && card.nightDescription) || card.description
           const best = rule ? (savedRuleScores[ruleKey(card.id, rule)]?.score ?? 0) : card.bestScore
           const initials = rule ? null : card.bestInitials
@@ -349,7 +350,7 @@ function LevelWall() {
           const classes = ['level-card']
           if (!card.unlocked) classes.push('locked')
           if (launching === card.id) classes.push('is-selected')
-          if (night) classes.push('is-night')
+          if (turned?.to === 'night') classes.push('is-night')
           if (rule) classes.push('has-rule')
           const board = (
             <button
@@ -366,7 +367,7 @@ function LevelWall() {
               aria-disabled={!card.unlocked}
               aria-label={
                 card.unlocked
-                  ? `${card.name}${night ? ', Night Ride' : ''}. ${description}. ${card.stars} of ${STARS_PER_LEVEL} stars${best > 0 ? `, best ${best}${initials ? ` by ${initials}` : ''}` : ''}, ${medalsLine(card.medals)}`
+                  ? `${card.name}${turned ? `, ${turned.name}` : ''}. ${description}. ${card.stars} of ${STARS_PER_LEVEL} stars${best > 0 ? `, best ${best}${initials ? ` by ${initials}` : ''}` : ''}, ${medalsLine(card.medals)}`
                   : `${card.name}. ${card.description}. ${opens}`
               }
               onFocus={() => setFocusIndex(i)}
@@ -377,7 +378,7 @@ function LevelWall() {
                 <LevelPostcard
                   biome={card.biome}
                   boarded={!card.unlocked}
-                  nightSky={night ? nightPostcardSky(card.biome) : null}
+                  turned={turned}
                   still={card.unlocked ? worldStill(card.id) : null}
                 />
                 <span className="level-plate">{card.name}</span>
@@ -413,8 +414,8 @@ function LevelWall() {
               )}
             </button>
           )
-          if (!card.nightRide && !ruleOpen) return board
-          // The Night Ride's sun/moon switch (#1057) sits on the board's top corner, beside the button: a button can't hold another.
+          if (!card.turned && !ruleOpen) return board
+          // The turned-over ride's sun/moon switch (#1057) sits on the board's top corner, beside the button: a button can't hold another.
           return (
             <div key={card.id} className="level-slot">
               {board}
@@ -432,14 +433,15 @@ function LevelWall() {
                   <span>Rule</span>
                 </button>
               )}
-              {card.nightRide && (
+              {card.turned && (
                 <button
                   type="button"
                   role="switch"
                   className="level-night"
                   aria-checked={night}
-                  aria-label="Night Ride"
-                  title={night ? 'Night Ride on' : 'Night Ride off'}
+                  aria-label={card.turned.name}
+                  title={`${card.turned.name} ${night ? 'on' : 'off'}`}
+                  data-light={night === (card.turned.to === 'night') ? 'moon' : 'sun'}
                   data-night={card.id}
                   disabled={!!launching}
                   onClick={() => pick(card.id, !night)}
@@ -531,7 +533,7 @@ function Feats({ medals }: { medals: LevelCard['medals'] }) {
   ))
 }
 
-/** The Night Ride switch's two faces: the sun (day) and the moon (night); the one in force sits on a raised tile. */
+/** The switch's two faces, the sun and the moon; the one the ride is under (`data-light`) sits on a raised tile. */
 function SunMoon() {
   return (
     <>

@@ -7,7 +7,7 @@ import { STEP_LEVELS } from '../e2e/shards.mjs'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
 export const DESKTOP_SIZE = '960x540'
-/** The levels with a Night Ride: the nightly `night` step's. */
+/** The levels with a turned-over ride (a Night Ride, level 7's Sunrise Ride): the nightly `night` step's. */
 export const NIGHT_LEVELS = STEP_LEVELS.night
 export const REVIEW_DEFAULTS = { seed: 1337, stepMs: 100, quality: 'low', fired: true, playerHits: PLAYER_HITS_PER_SECOND, capSeconds: 600 }
 
@@ -48,7 +48,7 @@ export async function dailyRule(id) {
 
 /** The ride variant a review plays, from its `--night` flag. */
 export function reviewVariant(level, night) {
-  if (night && !NIGHT_LEVELS.includes(level)) throw new Error(`--night: ${level} has no Night Ride (${NIGHT_LEVELS.join(', ')} have one)`)
+  if (night && !NIGHT_LEVELS.includes(level)) throw new Error(`--night: ${level} has no turned-over ride (${NIGHT_LEVELS.join(', ')} have one)`)
   return night ? 'night' : 'day'
 }
 

@@ -1598,7 +1598,7 @@ body:has(.level-select-sound) .mute-button {
   white-space: nowrap;
 }
 
-/* A board with a Night Ride (#829) carries its sun/moon switch on its top corner (#1057): the sun and the moon set in
+/* A board with a turned-over ride (#829) carries its sun/moon switch on its top corner (#1057): the sun and the moon set in
    a tar plate, the one in force raised on its own tile. It tilts and lifts with its board. */
 .level-slot {
   position: relative;
@@ -1675,12 +1675,12 @@ body:has(.level-select-sound) .mute-button {
   stroke-width: 0;
 }
 
-.level-night[aria-checked='false'] .level-night-sun {
+.level-night[data-light='sun'] .level-night-sun {
   color: var(--fair-tar);
   background: var(--fair-gilt);
 }
 
-.level-night[aria-checked='true'] .level-night-moon {
+.level-night[data-light='moon'] .level-night-moon {
   color: var(--fair-cream);
   background: var(--fair-night);
 }

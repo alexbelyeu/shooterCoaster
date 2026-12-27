@@ -12,8 +12,8 @@ const PAD_NEEDED = 'The second gun is a controller. Plug one in and press any bu
 const PADS_READY = 'Player 1 has the mouse, or the first of two controllers. Player 2 has the other.'
 
 interface Props {
-  /** The open worlds; `night`: the wall's switch has this one on its Night Ride. */
-  worlds: readonly { id: string; name: string; night: boolean }[]
+  /** The open worlds; `turned`: the name of its turned-over ride, where the wall's switch is on it. */
+  worlds: readonly { id: string; name: string; turned?: string }[]
   /** The world the board opens on. */
   first: string
   onBack: () => void
@@ -45,7 +45,7 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
     if (started.current) return
     started.current = true
     sfx().ui('launch')
-    useGameStore.getState().startRun(world.id, { mode: together ? { mode: 'together', pads: padCount() } : newRound(count, names), variant: world.night ? 'night' : 'day' })
+    useGameStore.getState().startRun(world.id, { mode: together ? { mode: 'together', pads: padCount() } : newRound(count, names), variant: world.turned ? 'night' : 'day' })
   }
 
   function back() {
@@ -94,7 +94,7 @@ export default function PassSetup({ worlds, first, onBack }: Props) {
               {worlds.length > 1 && <TurnPlate step={-1} onTurn={turnWorld} />}
               <p aria-live="polite" data-world={world.id}>
                 {world.name}
-                {world.night && <span>Night Ride</span>}
+                {world.turned && <span>{world.turned}</span>}
               </p>
               {worlds.length > 1 && <TurnPlate step={1} onTurn={turnWorld} />}
             </div>

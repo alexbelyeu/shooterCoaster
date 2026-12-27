@@ -15,6 +15,8 @@ export const NEON_RGB: Record<NeonColor, number> = { magenta: 0xff2fb0, cyan: 0x
 
 /** How far past white the neon burns, so the bloom picks it up. */
 export const NEON_GAIN = 2.2
+/** And by daylight (the Sunrise Ride, #2769). */
+const SUNRISE_GAIN = 1.3
 
 /** How neon lights (#324): steady, light bands chasing along it, blinking on and off, steady with a stutter now and then, or an `alarm`: dark until `along` seconds into the lockdown, then steady (#2291); or a `sign`'s pictures (#2767). */
 const NEON_PATTERNS = ['steady', 'chase', 'blink', 'flicker', 'alarm', 'sign'] as const
@@ -149,9 +151,9 @@ vec3 signLight(vec3 color) {
  * Unlit neon, burning past white, each slab lit by its pattern, the signs by `signLight`; out where Grid Down's blackout is (a dark sign has no
  * pattern), unless on the `generator` (the hero tower's crown). Caller disposes.
  */
-export function createNeonMaterial({ generator = false } = {}): THREE.MeshBasicMaterial {
+export function createNeonMaterial({ generator = false, sunrise = false } = {}): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true })
-  material.color.setScalar(NEON_GAIN)
+  material.color.setScalar(sunrise ? SUNRISE_GAIN : NEON_GAIN)
   if (generator) material.defines = { CITY_GENERATOR: '' }
   patchShader(material, `city-neon-${generator}`, { uNeonTime: neonTime, uGlyphs: GLYPH_MAP, uLockdownAge: LOCKDOWN_AGE, ...GRID_UNIFORMS }, {
     common: neonVertexHead,

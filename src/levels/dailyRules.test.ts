@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { hasNightRide } from '@/levels/environments/nightPreset'
+import { turnedRide } from '@/levels/environments/nightPreset'
 import { WEAPONS, activeWeapon } from '@/combat/weapons/weaponTypes'
 import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { applyHit, createBossState, exposedWeakPoints, hitScore, isDefeated } from '@/entities/bosses/bossModel'
@@ -57,7 +57,7 @@ describe("the day's house rule (#2417)", () => {
     days.forEach((day, i) => {
       const level = getLevelConfig(dailyLevel(day))!
       if (rules[i].levels) expect(rules[i].levels, day).toContain(level.id)
-      if (rules[i].variant === 'night') expect(hasNightRide(level.biome), day).toBe(true)
+      if (rules[i].variant === 'night') expect(turnedRide(level.biome)?.to, day).toBe('night')
       expect(dayLevel(day)).toBe(level.id)
     })
   })

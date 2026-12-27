@@ -5,6 +5,7 @@ import { stampLine } from '@/levels/weekCard'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
 import { endingDue } from '@/levels/endingDue'
+import { turnedRide } from '@/levels/environments/nightPreset'
 import { runNextStar } from '@/levels/scoring'
 import { sfx } from '@/audio/sfx'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
@@ -46,6 +47,8 @@ const MODES = [
 function snapshotRun() {
   const s = useGameStore.getState()
   const best = runBest(s)
+  const biome = getLevelConfig(s.currentLevel ?? '')?.biome
+  const turned = biome && s.runVariant === 'night' ? turnedRide(biome) : undefined
   const medals = s.currentLevel ? medalsWon(s.currentLevel, medalRun(s)) : []
   return {
     medals,
@@ -54,11 +57,12 @@ function snapshotRun() {
     /** Read before this run's medals are saved; a dare keeps to its own score to beat. */
     medalLine:
       s.currentLevel && dareScore(s.runMode) === undefined
-        ? nextMedalLine(s.currentLevel, medalRun(s), s.savedMedals[s.currentLevel] ?? [], s.runVariant === 'night')
+        ? nextMedalLine(s.currentLevel, medalRun(s), s.savedMedals[s.currentLevel] ?? [], turned)
         : null,
     levelId: s.currentLevel,
     mode: s.runMode,
     variant: s.runVariant,
+    turned,
     score: Math.round(s.score),
     kills: s.kills,
     targetsHit: targetsHit(s),
@@ -343,7 +347,7 @@ export default function ResultsScreen() {
         <FairBoard className="results-panel" shadowClassName="results-panel-shadow fair-arrive" role="region" aria-labelledby="results-title">
           <div className="results-main">
             {daily && <p className="results-badge fair-showcard">Daily Run</p>}
-            {run.variant === 'night' && !daily && <p className="results-badge fair-showcard">Night Ride</p>}
+            {run.turned && !daily && <p className="results-badge fair-showcard">{run.turned.name}</p>}
             <h2 id="results-title" className="fair-title">
               {config.name}
             </h2>
