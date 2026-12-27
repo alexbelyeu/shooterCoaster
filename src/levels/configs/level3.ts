@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { ENCORE_POINTS, STAR_SHARES } from '../scoring'
+import { CHAMPION, ENCORE_POINTS, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /**
@@ -69,10 +69,10 @@ export const level3: LevelConfig = {
   nightDescription: 'Something bright swims under the rails',
   order: 3,
   biome: 'ocean',
-  // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4224 + the Kraken's 5 sucker pads and
-  // reward (bossSpecs.ts) = 6050, + tricks = 6610, + the encore's prizes (#2686) = 6730
+  // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4249 + the Kraken's 5 sucker pads and
+  // reward (bossSpecs.ts) = 6075, + tricks = 6635, + the encore's prizes (#2686) = 6755, + the champion = 6875
   // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-  maxScore: 44 * 24 * 4 + 34 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35 + ENCORE_POINTS,
+  maxScore: 44 * 24 * 4 + 35 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35 + ENCORE_POINTS + CHAMPION.score,
   message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
   nextLevel: 'level4',
   jellyCharge: true,
@@ -98,7 +98,7 @@ export const level3: LevelConfig = {
       jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
       shoal(4, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(3), shoal(4, -1), FISH_SHOAL,
       jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
-      jellyfishLine(3, 8, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, shoal(3, 1, 2), { ...ROLL_JELLIES, weight: 1 }, shoal(4),
+      jellyfishLine(3, 8, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, shoal(4, 1, 2), { ...ROLL_JELLIES, weight: 1 }, shoal(4),
       { ...jellyColumn(-40, 300, 10, 3, 4), weight: 2.7 }, { ...ROLL_JELLIES, weight: 1.3 }, { ...flyingFish(4, 14.5), ...ROLL_FISH },
     ],
     boss: 'kraken',
@@ -106,6 +106,7 @@ export const level3: LevelConfig = {
     // A pair over the sea, one in his grip as the car goes under (nothing was in view there till his eye came round, #2514), one under
     // the sea below the rails, where the rider looks from 47 s, and one beside his eye as the car climbs out.
   }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)]),
+  champion: true,
   starThresholds: STAR_SHARES,
   environment: { hasWater: true },
   mechanics: {
