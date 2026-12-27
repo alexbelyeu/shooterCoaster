@@ -11,13 +11,10 @@ const BITS_PER_SECOND = 5e6
 /** Seconds the last frame holds, so the score can be read, and the shortest clip (a run that ended inside the kill's window). */
 const HOLD_S = 1.2
 const MIN_S = 5
-/**
- * A page that stalls while it records (#2827). For the file to reach its end, its last `TAIL_S` must hold draws `SETTLE_S`
- * apart: the recorder drops a lone picture after a gap. Past `MAX_S` a clip is too long to add to, and enough if it was
- * drawn for `ENOUGH_S`; if not, or if the recorder took over `START_S` to start, it is recorded again, `TAKES` times at most.
- */
+/** For a page that stalls while it records (#2827). The last `TAIL_S` hold draws `SETTLE_S` apart: the recorder drops a lone picture after a gap. */
 const TAIL_S = 0.25
 const SETTLE_S = 0.1
+/** The longest file; past it, one drawn for `ENOUGH_S` is kept and any other recorded again, as when the recorder took `START_S` to start. */
 const MAX_S = 8
 const ENOUGH_S = 4.5
 const START_S = 1.5
@@ -38,7 +35,7 @@ export function clipSeconds(stamps: readonly number[]): number {
 
 /**
  * What to do `t` seconds after the recorder said it started. Its file began up to `lead` seconds before, at its first
- * picture, and ends at its last one, not when it is stopped. `tailAt` and `drawnAt`: the first and last draws in its tail.
+ * picture, and ends at its last one, not when it is stopped.
  */
 export function recordStep(t: number, lead: number, tailAt: number, drawnAt: number, seconds: number): 'draw' | 'stop' | 'again' {
   if (lead > START_S) return 'again'
@@ -47,7 +44,6 @@ export function recordStep(t: number, lead: number, tailAt: number, drawnAt: num
   return drawnAt >= ENOUGH_S ? 'stop' : 'again'
 }
 
-/** Whether a draw at `t` is in the recording's tail. */
 export function inTail(t: number, seconds: number): boolean {
   return t >= seconds - TAIL_S
 }
@@ -67,7 +63,7 @@ export async function recordClip({ frames, stamps, width: frameWidth, height: fr
   const endStream = () => stream?.getTracks().forEach((track) => track.stop())
   try {
     const { ctx, art } = await paintScoreCard(canvas, run, 'story', null, SCALE)
-    // A graphics card lost while it records (#2827) wipes the canvas, a moment later gives it back blank: painted again from memory.
+    // Losing the graphics card wipes the canvas and gives it back blank (#2827): the card is painted again from memory.
     let wiped = false
     canvas.addEventListener('contextlost', () => (wiped = true))
     card = await createImageBitmap(ctx.getImageData(0, 0, canvas.width, canvas.height))

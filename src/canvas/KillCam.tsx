@@ -79,8 +79,8 @@ function finish() {
 }
 
 /**
- * Copies the clip's frames off the graphics card, one a task: losing the card blanks every 2D canvas, and the clip would
- * play and record black (#2827). On the results, as each read waits for the card. A clip freed meanwhile ends it.
+ * Copies the clip's frames off the graphics card, whose loss blanks every 2D canvas (#2827). On the results, not in play:
+ * each read waits for the card.
  */
 async function keepFrames({ frames, width, height }: KillCamClip) {
   for (let i = 0; i < frames.length; i++) {
@@ -112,7 +112,7 @@ export default function KillCam() {
     const onDefeated = () => {
       if (cam.ring && cam.ring.killAt < 0) cam.ring.killAt = cam.clock
     }
-    /** What is still on the graphics card is black now: no clip rather than a black one. */
+    /** Frames not copied yet are black now. */
     const onLost = () => {
       disarm()
       const { killCam, setKillCam } = useGameStore.getState()
