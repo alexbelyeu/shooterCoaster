@@ -49,7 +49,7 @@ export const level9: LevelConfig = {
       { type: 'stormPuff', count: 8, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 3 },
       { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 4 },
       // Closer than the others: a phone saw two of the ten, and nothing before the spiral (#2772).
-      { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 1.4, weight: 3, merge: true },
+      { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 2.4, weight: 3, merge: true },
       { type: 'kiteRaider', count: 22, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
       { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
       { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
