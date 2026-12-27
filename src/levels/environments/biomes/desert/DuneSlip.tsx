@@ -185,13 +185,11 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
     for (let i = 0; i < base.length; i++) pos.setY(i, base[i])
     pos.needsUpdate = true
     geo.setDrawRange(0, 0)
-    const c = cornice.current
-    if (c) {
-      c.visible = true
-      c.position.set(0, crestY, 0)
-      c.rotation.set(0, 0, 0)
-      c.scale.setScalar(1)
-    }
+    const c = cornice.current!
+    c.visible = true
+    c.position.set(0, crestY, 0)
+    c.rotation.set(0, 0, 0)
+    c.scale.setScalar(1)
     return () => unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
   }, [assets, crestY, runId])
 
@@ -213,18 +211,15 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
     const front = slideFront(age.current)
     const { geo, base, depth } = assets.sheet
     const cols = SHEET_GRID.v + 1
-    const c = cornice.current
-    if (c) {
-      if (front < 0) {
-        c.rotation.z = -0.45 * Math.min(1, age.current / DUNE_SLIP.breakS) ** 2
-      } else {
-        const left = 1 - front / DUNE_SLIP.face
-        c.visible = left > 0
-        c.position.set(front, sheetY(base, front) - SHEET.lift, 0)
-        c.scale.setScalar(Math.max(left, 1e-3))
-      }
+    const c = cornice.current!
+    if (front < 0) {
+      c.rotation.z = -0.45 * Math.min(1, age.current / DUNE_SLIP.breakS) ** 2
+      return
     }
-    if (front < 0) return
+    const left = 1 - front / DUNE_SLIP.face
+    c.visible = left > 0
+    c.position.set(front, sheetY(base, front) - SHEET.lift, 0)
+    c.scale.setScalar(Math.max(left, 1e-3))
 
     // The wave of sand at the front dies out by the time the front stops.
     const rows = Math.min(SHEET_GRID.u, Math.floor((front / RUN) * SHEET_GRID.u) + 1)

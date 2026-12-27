@@ -31,19 +31,18 @@ function createDustMaterial(): THREE.MeshBasicMaterial {
     side: THREE.DoubleSide,
   })
   patchShader(material, 'desert-dust-devil', {}, {
-    common: 'attribute float aFade;\nvarying float vFade;\nvarying vec2 vDustUv;',
-    begin_vertex: 'vFade = aFade;\nvDustUv = uv;',
+    common: 'attribute float aFade;\nvarying vec3 vDust;',
+    begin_vertex: 'vDust = vec3(uv, aFade);',
   }, {
-    common: 'varying float vFade;\nvarying vec2 vDustUv;',
-    alphamap_fragment: /* glsl */ `        float spiral = 0.55 + 0.45 * sin(vDustUv.x * 18.85 + vDustUv.y * 5.0);
-        diffuseColor.a *= vFade * spiral * sin(3.14159 * vDustUv.y);`,
+    common: 'varying vec3 vDust;',
+    alphamap_fragment: /* glsl */ `        float spiral = 0.55 + 0.45 * sin(vDust.x * 18.85 + vDust.y * 5.0);
+        diffuseColor.a *= vDust.z * spiral * sin(3.14159 * vDust.y);`,
   })
   return material
 }
 
 const foot = { x: 0, z: 0 }
 const matrix = new THREE.Matrix4()
-const position = new THREE.Vector3()
 const scale = new THREE.Vector3()
 
 /** All dust devils in one instanced mesh, every ring placed in one useFrame. */
@@ -59,14 +58,13 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
     geo.setAttribute('aFade', new THREE.InstancedBufferAttribute(fade, 1))
     return geo
   }, [count])
-  const material = useMemo(() => createDustMaterial(), [])
+  const material = useMemo(createDustMaterial, [])
   const meshRef = useRef<THREE.InstancedMesh>(null)
 
   useDispose(geometry, material)
 
   useFrame(({ clock }) => {
-    const mesh = meshRef.current
-    if (!mesh) return
+    const mesh = meshRef.current!
     const t = sceneSeconds(clock.elapsedTime)
     for (let d = 0; d < devils.length; d++) {
       const devil = devils[d]
@@ -79,19 +77,15 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
         const u = k / (RINGS - 1)
         const bend = Math.pow(u, 1.5) * devil.height * 0.16
         const wobble = sway + u * 2.2
-        position.set(
-          foot.x + Math.cos(wobble) * bend,
-          ground + (k + 0.5) * segment,
-          foot.z + Math.sin(wobble * 0.8) * bend,
-        )
         const r = devil.radius * (0.2 + 0.8 * Math.pow(u, 1.3))
         scale.set(r, segment * 1.3, r)
-        mesh.setMatrixAt(d * RINGS + k, matrix.makeRotationY(devil.spin * t + k * 0.5).scale(scale).setPosition(position))
+        matrix.makeRotationY(devil.spin * t + k * 0.5).scale(scale)
+        matrix.setPosition(foot.x + Math.cos(wobble) * bend, ground + (k + 0.5) * segment, foot.z + Math.sin(wobble * 0.8) * bend)
+        mesh.setMatrixAt(d * RINGS + k, matrix)
       }
     }
     mesh.instanceMatrix.needsUpdate = true
   })
 
-  if (count === 0) return null
   return <instancedMesh ref={meshRef} args={[geometry, material, count]} frustumCulled={false} />
 }

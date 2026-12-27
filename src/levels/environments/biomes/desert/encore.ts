@@ -6,9 +6,9 @@ import { mergePainted, painted, paintedBall } from '../../shared/paintedParts'
 export const encore: EncorePrizes = {
   label: 'Grab the Gold!',
   prize: () => mergePainted([
-    painted(new THREE.CylinderGeometry(1, 1, 0.24, 16), '#ffc21a', undefined, [Math.PI / 2, 0, 0]),
-    painted(new THREE.CylinderGeometry(0.6, 0.6, 0.34, 4), '#fff0a0', undefined, [Math.PI / 2, 0, 0]),
-  ]),
+    painted(new THREE.CylinderGeometry(1, 1, 0.24, 16), '#ffc21a'),
+    painted(new THREE.CylinderGeometry(0.6, 0.6, 0.34, 4), '#fff0a0'),
+  ]).rotateX(Math.PI / 2),
   last: () => mergePainted([
     paintedBall('#ffb000', [0, -0.1, 0], [0.5, 0.75, 0.35]),
     paintedBall('#1fb8a8', [0, 0.65, 0], [0.32, 0.25, 0.3]),

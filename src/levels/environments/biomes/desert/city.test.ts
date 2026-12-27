@@ -6,7 +6,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import { buildTrackIndex } from '../../shared/trackClearance'
-import { layoutCity, MINARET, PLOUGHING } from './city'
+import { layoutCity, MINARET, MINARET_RADIUS, MINARET_TOP, PLOUGHING } from './city'
 import { broughtDown } from './city.hot'
 import { desertObstacles, layoutDesert } from './desertLayout'
 
@@ -18,6 +18,12 @@ const REACH = Math.max(...MINARET.map(({ size }) => Math.hypot(size[0], size[2])
 const city = layoutCity(groundFn, track).map((matrix) => ({ matrix, x: matrix.elements[12], z: matrix.elements[14], r: REACH * new THREE.Vector3().setFromMatrixColumn(matrix, 0).length() }))
 
 describe('the buried city (level 2, #2509)', () => {
+  it("gives the intro's tour its tower's true reach and top", () => {
+    expect(MINARET_RADIUS).toBeGreaterThanOrEqual(REACH)
+    expect(MINARET_RADIUS - REACH).toBeLessThan(0.1)
+    expect(MINARET_TOP).toBe(Math.max(...MINARET.map(({ pos, size }) => pos[1] + size[1] / 2)))
+  })
+
   it('stands clear of the whole ride, the sinkholes and the landmarks', () => {
     const index = buildTrackIndex(track)
     const landmarks = desertObstacles(layoutDesert(groundFn, track).mesas)

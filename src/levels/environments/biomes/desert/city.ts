@@ -37,10 +37,11 @@ export function layoutCity(groundFn: HeightFunction, track: ArcTable): Matrix4[]
   })
 }
 
-const MINARET_RADIUS = Math.max(...MINARET.map(({ size }) => Math.hypot(size[0], size[2]) / 2))
-const MINARET_TOP = Math.max(...MINARET.map(({ pos, size }) => pos[1] + size[1] / 2))
+/** `MINARET`'s reach from its middle at its widest course, and its top (`city.test.ts` holds them to it). */
+export const MINARET_RADIUS = 62.3
+export const MINARET_TOP = 388
 
-/** The towers as the intro's tour keeps clear of them. */
+/** The towers as the intro's tour keeps clear of them; they turn about the vertical only. */
 export function cityObstacles(towers: readonly Matrix4[]): TourObstacle[] {
-  return towers.map(({ elements: e }) => ({ x: e[12], z: e[14], r: MINARET_RADIUS * Math.hypot(e[0], e[1], e[2]), top: e[13] + MINARET_TOP * e[5] }))
+  return towers.map(({ elements: e }) => ({ x: e[12], z: e[14], r: MINARET_RADIUS * Math.hypot(e[0], e[2]), top: e[13] + MINARET_TOP * e[5] }))
 }

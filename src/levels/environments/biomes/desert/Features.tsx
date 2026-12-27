@@ -1,11 +1,9 @@
 import { useMemo } from 'react'
-import { levelTime } from '@/store/useGameStore'
 import type { BiomeFeaturesProps } from '../../shared/types'
 import Pyramid from '../../Pyramid'
 import { ARCH_PILLAR_BASE_RADIUS, archFeet, PYRAMID_HALF_BASE, PYRAMID_HEIGHT } from '../../landmarkDimensions'
 import { layoutDesert, MESA_CLIFF_RADIUS, MESA_HEIGHT, MESA_SHADOW_RADIUS, MESA_TOP_RADIUS } from './desertLayout'
 import DustDevils from './DustDevils'
-import { haboobVeil } from './haboob.hot'
 import { ARCHES, PYRAMID, PYRAMID_PASSAGE } from './landmarks'
 import { buildArchRock } from './archRock'
 import BuriedCity from './BuriedCity'
@@ -15,9 +13,6 @@ import SunMirror from './SunMirror'
 import type { Occluder } from './sunOcclusion'
 import { roundCaster, type ShadowCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
-
-/** A haboob hides the sun on level time (a Boss Rush stage starts past it, in its dusk); none on a run without one. */
-const veil = () => haboobVeil(levelTime())
 
 /** The arches never move: their pillar shadows are built once. */
 const ARCH_SHADOWS: ShadowCaster[] = ARCHES.flatMap((a) =>
@@ -37,13 +32,13 @@ export default function DesertFeatures({ heightFn, groundFn, track, darkSections
     () => [
       { x: PYRAMID.x, z: PYRAMID.z, baseY: pyramidY, topY: pyramidY + PYRAMID_HEIGHT, baseR: PYRAMID_HALF_BASE, topR: 0 },
       // The cliff, not the talus apron.
-      ...layout.mesas.map((m) => ({
-        x: m.x,
-        z: m.z,
-        baseY: m.y,
-        topY: m.y + MESA_HEIGHT * m.scale,
-        baseR: MESA_CLIFF_RADIUS * m.scale,
-        topR: MESA_TOP_RADIUS * m.scale,
+      ...layout.mesas.map(({ x, y, z, scale }) => ({
+        x,
+        z,
+        baseY: y,
+        topY: y + MESA_HEIGHT * scale,
+        baseR: MESA_CLIFF_RADIUS * scale,
+        topR: MESA_TOP_RADIUS * scale,
       })),
     ],
     [layout, pyramidY],
@@ -73,14 +68,7 @@ export default function DesertFeatures({ heightFn, groundFn, track, darkSections
         <SunMirror position={[PYRAMID.x, pyramidY, PYRAMID.z]} yaw={PYRAMID.yaw} darkSections={darkSections} />
       )}
       {!atmosphere.lampGlow && (
-        <SunFlare
-          sunDirection={atmosphere.sunDirection}
-          sunColor={atmosphere.sky.sunColor}
-          groundFn={groundFn}
-          occluders={occluders}
-          dusk={atmosphere.dusk}
-          veil={veil}
-        />
+        <SunFlare atmosphere={atmosphere} groundFn={groundFn} occluders={occluders} />
       )}
     </>
   )
