@@ -16,14 +16,7 @@ import {
   drawnSlots,
   MISS_SERIAL,
   flashIntensity,
-  FREEZE_DEATH_LAYERS,
-  ICE_SHATTER_DEATH_STYLE,
   BOSS_PART_DEATH_STYLE,
-  DEATH_STYLES,
-  GOLDEN_BALLOON_DEATH_STYLE,
-  GOLDEN_TARGET_DEATH_STYLE,
-  JELLY_CHARGED_DEATH_STYLE,
-  KRAKEN_SPLASH_DEATH_STYLE,
   GLOW_PER_SLOT,
   SHAPE_STRETCH,
   dustSize,
@@ -39,7 +32,6 @@ import {
   type SlotState,
   type DeathStyle,
   SHAPE_BODY,
-  unscaledDeathStyle,
 } from './deathStyles'
 
 
@@ -248,19 +240,6 @@ function zeroSlot(sets: Record<ParticleSetName, ParticleSet>, s: number): void {
   zero(sets.dust, s)
 }
 
-function styleName(scaled: DeathStyle): string {
-  const style = unscaledDeathStyle(scaled)
-  for (const [type, s] of Object.entries(DEATH_STYLES)) if (s === style) return type
-  if (style === GOLDEN_BALLOON_DEATH_STYLE) return 'goldenBalloon'
-  if (style === GOLDEN_TARGET_DEATH_STYLE) return 'goldenTarget'
-  if (style === JELLY_CHARGED_DEATH_STYLE) return 'jellyCharged'
-  if (style.name) return style.name
-  // Flash Freeze (#1381): a kill's frost puff (its type's style, frost layers) and a statue's shatter.
-  if (style.layers === FREEZE_DEATH_LAYERS) return 'frost'
-  if (style === ICE_SHATTER_DEATH_STYLE) return 'iceShatter'
-  return style === BOSS_PART_DEATH_STYLE || style === KRAKEN_SPLASH_DEATH_STYLE ? 'bossPart' : 'custom'
-}
-
 /** Every death effect: three InstancedMeshes shared by all slots (unlit glow shapes, lit chunks, soft dust puffs), ageing on the frame's time scaled by the slow-mo, so they play out on the results screen too. */
 export default function ParticleExplosionPool() {
   const { showstopper } = useWorld()
@@ -334,7 +313,7 @@ export default function ParticleExplosionPool() {
       burst(picked, position, style, 1, ahead ? FIGURE_SERIAL : 0, ahead)
       if (isE2E) {
         e2eDeaths.spawned += 1
-        e2eDeaths.lastStyle = styleName(style)
+        e2eDeaths.lastStyle = style
         if (kill) e2eDeaths.killStyle = e2eDeaths.lastStyle
         e2eDeaths.hasLast = true
         e2eDeaths.last.copy(slots[picked.index].origin)
@@ -356,7 +335,7 @@ export default function ParticleExplosionPool() {
         for (const l of showstopper) explode(at, { layers: [l], lifetime: 1.4, scale, sound: 'pop', name: 'showstopper' }, false, ahead)
       },
     })
-    if (isE2E) Object.assign(e2eDeaths, { mounted: true, spawned: 0, live: 0, lastStyle: '', killStyle: '', hasLast: false })
+    if (isE2E) Object.assign(e2eDeaths, { mounted: true, spawned: 0, live: 0, lastStyle: null, killStyle: null, hasLast: false })
     return () => {
       setExplosionPool(null)
       if (isE2E) e2eDeaths.mounted = false
