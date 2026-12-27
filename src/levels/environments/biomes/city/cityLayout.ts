@@ -85,10 +85,14 @@ function clearOfTrack(table: ArcTable, index: TrackIndex, t: Pick<Tower, 'x' | '
 interface NearPoint { x: number; z: number; dist: number }
 
 function nearestTrackPoint({ x: tx, z: tz, count }: ArcTable, x: number, z: number): NearPoint {
-  const dist = (i: number) => Math.hypot(tx[i] - x, tz[i] - z)
+  const squared = (i: number) => (tx[i] - x) ** 2 + (tz[i] - z) ** 2
   let best = 0
-  for (let i = 0; i < count; i += 4) if (dist(i) < dist(best)) best = i
-  return { x: tx[best], z: tz[best], dist: dist(best) }
+  let min = squared(0)
+  for (let i = 4; i < count; i += 4) {
+    const d = squared(i)
+    if (d < min) { min = d; best = i }
+  }
+  return { x: tx[best], z: tz[best], dist: Math.sqrt(min) }
 }
 
 /** A neon slab facing `yaw`, `off` out from `at` and `along` its own width. */

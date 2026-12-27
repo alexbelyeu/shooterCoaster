@@ -6,7 +6,7 @@ class EventBus {
   /** See every event's name before its listeners do: the `?perf=1` recorder and the smoke's program log (#536). */
   readonly taps = new Set<(event: string) => void>()
 
-  /** Returns the function that takes `fn` off again. */
+  /** Returns the function that takes `fn` off again: prefer it to a paired `off` where the listener is only added and removed together (an effect's cleanup). */
   on(event: string, fn: Listener): () => void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set())
