@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
+import { copyPoint } from '@/entities/bosses/bossProjectile.hot'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { joinEnemy } from '@/entities/spawning/joinEnemy'
@@ -39,7 +40,6 @@ const SCRAP_SPARKS: DeathStyle = {
   lifetime: 1, scale: 1, flash: 6, flashColor: REPAIR_GLOW, sound: 'zap',
 }
 
-const _pose = { x: 0, y: 0, z: 0 }
 const _at = new THREE.Vector3()
 
 /**
@@ -68,14 +68,13 @@ export default function RepairDrone(props: EnemyProps) {
         return 'escaped'
       }
       repairer.leaving = fled > 0
-      repairer.homeX = spawnPos.x
-      repairer.homeY = spawnPos.y + REPAIR_CREW.hover
-      repairer.homeZ = spawnPos.z
-      const stage = repairPose(repairer, time, _pose)
+      copyPoint(repairer.home, spawnPos)
+      repairer.home.y += REPAIR_CREW.hover
+      const stage = repairPose(repairer, time, mesh.position)
       const bob = Math.sin(time * bobRate + phase)
       const mending = stage === REPAIR_STAGE.mend
-      mesh.position.set(_pose.x, _pose.y + bob * (mending ? 1 : DRONE_BOB) + fled, _pose.z)
-      postRepairer(repairer, mesh.position.x, mesh.position.y, mesh.position.z)
+      mesh.position.y += bob * (mending ? 1 : DRONE_BOB) + fled
+      postRepairer(repairer, mesh.position)
       const model = modelRef.current
       if (model) {
         // Nose down over a wreck, the arm reaching in and shaking with the weld; level and rocking as it shadows.
@@ -84,11 +83,10 @@ export default function RepairDrone(props: EnemyProps) {
       }
       if (mending && time - lastSpark.current >= SPARK_EVERY) {
         lastSpark.current = time
-        _at.set(repairer.wreckX, mesh.position.y - TIP_DROP, repairer.wreckZ)
-        getExplosionPool()?.explode(_at, MEND_SPARKS)
+        getExplosionPool()?.explode(_at.copy(repairer.wreck).setY(mesh.position.y - TIP_DROP), MEND_SPARKS)
       }
       if (finishRepair(repairer, time)) {
-        const at = { x: repairer.wreckX, y: repairer.wreckY, z: repairer.wreckZ }
+        const at = { ...repairer.wreck }
         joinEnemy({ type: 'billboardBot', from: at, to: at, seconds: 0.05, rebuilt: true })
       }
     },
@@ -97,7 +95,7 @@ export default function RepairDrone(props: EnemyProps) {
 
   const onHit = useCallback(() => {
     if (!scrapRepair(repairer, gameTime())) return
-    _at.set(repairer.wreckX, repairer.wreckY + REPAIR_CREW.over / 2, repairer.wreckZ)
+    _at.copy(repairer.wreck).y += REPAIR_CREW.over / 2
     getExplosionPool()?.explode(_at, SCRAP_SPARKS)
   }, [repairer])
 

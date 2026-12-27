@@ -30,7 +30,7 @@ import { snowballLetBy } from './yetiSnowball'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 import {
-  YETI_BOARD, boardClimb, boardHit, boardLand, boundAt, carAhead, carLoad, climbing, createBoard, landJolt, pointAtLoopDistance, seatOf, stagger,
+  YETI_BOARD, boardClimb, boardHit, boardLand, boundAt, cargoLost, carAhead, carLoad, climbing, createBoard, landJolt, pointAtLoopDistance, seatOf, stagger,
   YETI_FALL, fallAt, landOut, lumpAt, type Bound, type Fall, type Lump,
 } from './yetiBoard.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -60,6 +60,8 @@ const _p = new THREE.Vector3()
 const _burstAt = new THREE.Vector3()
 const _ndc = new THREE.Vector3()
 const _car = new THREE.Object3D()
+/** The train's one morph influence (`cargoLost`), its `InstancedMesh`'s own array: three gives an instanced mesh none. */
+const _shed = [0]
 const _at: Point3 = { x: 0, y: 0, z: 0 }
 const _ahead: Point3 = { x: 0, y: 0, z: 0 }
 const BOARD_TRAUMA = [0.5, 450] as const
@@ -440,6 +442,7 @@ export default function Yeti(props: BossProps) {
       lastZ = z
       lastScale = scale
       placeTrain(cars, track, rideS, seat, jolt, age)
+      _shed[0] = landed ? cargoLost(age - landedAt) : 0
       if (isE2E) {
         e2eBoss.aboard = landed && fighting ? Math.round(seatOf(board, age)) : null
         e2eBoss.crown = fighting ? _ndc.set(x, y + scale * YETI_FRAME.crown, z).project(camera).y : null
@@ -563,7 +566,7 @@ export default function Yeti(props: BossProps) {
       <instancedMesh ref={balls.ref} args={[SNOWBALL_GEO, SNOWBALL_MAT, YETI_THROW.pool]} visible={active} frustumCulled={false} count={0} />
       <instancedMesh ref={slab.ref} args={[SLAB_GEO, SLAB_MAT, YETI_SLAB.pool]} visible={active} frustumCulled={false} count={0} />
       <instancedMesh ref={lumpsRef} args={[SNOW_LUMP_GEO, SNOW_LUMP_MAT, YETI_FALL.lumps]} frustumCulled={false} count={0} />
-      <instancedMesh ref={carsRef} args={[TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BOARD.cars]} visible={active} frustumCulled={false} />
+      <instancedMesh ref={carsRef} args={[TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BOARD.cars]} morphTargetInfluences={_shed} visible={active} frustumCulled={false} />
     </BossBase>
   )
 }

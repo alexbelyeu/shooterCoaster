@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE } from './gridLights'
 import type { NeonColor, NeonSign, Tower } from './cityLayout'
+import { type Mass, SINK } from './towerMasses'
 import { sceneSeconds } from '@/testing/e2eState'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { GLYPHS } from './signGlyphs'
@@ -168,16 +169,26 @@ export function openBox(g: THREE.BoxGeometry): THREE.BoxGeometry {
   return g.setIndex(index)
 }
 
-/** Unit box standing on y = 0: every tower is one instance of it, scaled (`towerMatrix`). Caller disposes. */
-export function createTowerGeometry(): THREE.BufferGeometry {
-  return openBox(new THREE.BoxGeometry(1, 1, 1)).translate(0, 0.5, 0)
+/**
+ * A unit box standing on y = 0, every mass of the towers one instance of it (`massMatrix`); `aTower`: its tower's x, z and
+ * base, and its look. Caller disposes.
+ */
+export function createTowerGeometry(masses: readonly TowerMass[]): THREE.BufferGeometry {
+  const looks = masses.flatMap(({ mass, tower, base }) => [tower.x, tower.z, base, mass.look])
+  return new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0).setAttribute('aTower', new THREE.InstancedBufferAttribute(new Float32Array(looks), 4))
 }
 
-/** How far below its lowest ground a tower's base sits. */
-const SINK = 4
+/** A box of a tower and where the tower's base stands. */
+export interface TowerMass {
+  mass: Mass
+  tower: Tower
+  base: number
+}
 
-/** A tower's instance matrix, its base `SINK` under the lowest ground of its footprint: the skyline stands on slopes (#2334). */
-export function towerMatrix(t: Tower, groundFn: HeightFunction): THREE.Matrix4 {
-  const base = groundedBaseY(groundFn, t.x, t.z, Math.hypot(t.w, t.d) / 2, SINK)
-  return pose([t.x, base, t.z], undefined, [t.w, t.h + SINK, t.d])
+/** The base of `t`, `SINK` under the lowest ground of its footprint: the skyline stands on slopes (#2334). */
+export const towerBase = (t: Tower, groundFn: HeightFunction): number => groundedBaseY(groundFn, t.x, t.z, Math.hypot(t.w, t.d) / 2, SINK)
+
+export function massMatrix({ mass: { x, z, w, d, y, h, yaw }, base }: TowerMass): THREE.Matrix4 {
+  const foot = y && y + SINK
+  return pose([x, base + foot, z], [0, yaw, 0], [w, h + SINK - foot, d])
 }

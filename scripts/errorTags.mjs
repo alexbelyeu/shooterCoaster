@@ -36,3 +36,11 @@ const MISUSE = /(console\.error|throw new Error)\(\s*(['"])(THREE\.[^\s'"]+(?: \
 export function shortThreeErrors(code) {
   return code.replace(MISUSE, (all, raise, _quote, who) => (/shader|context|WebGL 1/i.test(all) ? all : `${raise}('${who}')`))
 }
+
+/** react-three-fiber's file that throws its misuse messages (`shortFiberErrors`). */
+export const FIBER_FILE = /\/node_modules\/@react-three\/fiber\/dist\/events-[\w.-]+\.js$/
+
+/** react-three-fiber's `R3F: …` errors keep their first sentence: the advice and the docs link after it are for whoever is writing the code. */
+export function shortFiberErrors(code) {
+  return code.replace(/(Error\(`R3F: [^`]*?[.!]) [A-Z][^`]*`/g, '$1`')
+}

@@ -9,7 +9,7 @@ import { linkNames } from './scripts/linkNames.mjs'
 import { dropBloomKawaseBlur, dropUnusedBlendFunctions, dropUnusedThreeChunks, joinGlslLines, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { stripBlockout } from './scripts/stripBlockout.mjs'
-import { THREE_FILES, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
+import { FIBER_FILE, THREE_FILES, shortFiberErrors, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
 import { cutThreeJson, cutUnusedThree, nullSafeInfoLogs } from './scripts/threeCuts.mjs'
 import { assertUnread, dropMethods, unreadIn } from './scripts/unreadMethods.mjs'
 import { constToLet } from './scripts/constToLet.mjs'
@@ -83,7 +83,7 @@ function stripScrimNotesPlugin(): Plugin {
 
 /**
  * Builds throw `Error('<file>:<line>')` (the file's name without its extension) in place of the game's literal error
- * messages (scripts/errorTags.mjs, #2149), and three's logged and thrown misuse messages keep only their first words (#2353, #2377). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
+ * messages (scripts/errorTags.mjs, #2149), and three's logged and thrown misuse messages keep only their first words (#2353, #2377), react-three-fiber's their first sentence (#2855). The e2e hook and the turntable keep theirs: the smoke and the art tools print them.
  */
 function tagThrowsPlugin(): Plugin {
   const src = path.resolve(__dirname, 'src') + '/'
@@ -93,6 +93,7 @@ function tagThrowsPlugin(): Plugin {
     enforce: 'pre',
     transform(code, id) {
       if (THREE_FILES.test(id)) return { code: shortThreeErrors(code), map: null }
+      if (FIBER_FILE.test(id)) return { code: shortFiberErrors(code), map: null }
       if (id === `${src}audio/scrim/score.ts`) return { code: tagScoreErrors(code), map: null }
       if (!id.startsWith(src) || /^(testing|dev)\//.test(id.slice(src.length)) || !/\.tsx?$/.test(id) || !code.includes('throw new Error(')) return null
       return { code: tagThrows(code, path.basename(id).replace(/\.tsx?$/, '')), map: null }

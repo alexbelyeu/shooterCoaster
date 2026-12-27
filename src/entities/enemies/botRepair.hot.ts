@@ -8,6 +8,7 @@
  * Every drone alive joins `CREW` (`joinCrew`) and posts where it is each frame (`postRepairer`); a bot's kill calls
  * `callRepair`, and the drone reads where it is from `repairPose`. Times are game seconds.
  */
+import { copyPoint, type Point3 } from '@/entities/bosses/bossProjectile.hot'
 import { REPAIR } from '@/levels/scoring'
 import { smoothstep } from '@/utils/ease'
 
@@ -28,28 +29,21 @@ export const REPAIR_CREW = {
 export const REPAIR_STAGE = { shadow: 0, fly: 1, mend: 2, back: 3 } as const
 export type RepairStage = (typeof REPAIR_STAGE)[keyof typeof REPAIR_STAGE]
 
-export interface Repairer {
-  /** Where it is (posted each frame) and its spot over the street it shadows from. */
-  x: number
-  y: number
-  z: number
-  homeX: number
-  homeY: number
-  homeZ: number
+/** Its point is where it is, posted each frame. */
+export interface Repairer extends Point3 {
+  /** Its spot over the street it shadows from. */
+  home: Point3
   posted: boolean
   /** Shot, or gone: it answers nothing more. */
   down: boolean
   /** Climbing out (`DRONE_FLEE`): it answers nothing more, or it would leap back down by the climb when the job ends. */
   leaving: boolean
   kits: number
-  /** The job: when it was called (-1: none), where it set off from, and the wreck's ground. */
+  /** The job: when it was called (-1: none), where it set off from, the wreck's ground, and the point over it where it mends. */
   calledAt: number
-  fromX: number
-  fromY: number
-  fromZ: number
-  wreckX: number
-  wreckY: number
-  wreckZ: number
+  from: Point3
+  wreck: Point3
+  over: Point3
   arriveAt: number
   doneAt: number
   backAt: number
@@ -57,11 +51,14 @@ export interface Repairer {
   rebuilt: boolean
 }
 
+// eslint-disable-next-line sc/no-hot-path-alloc -- cold: as a drone mounts
+const point = (): Point3 => ({ x: 0, y: 0, z: 0 })
+
 export function createRepairer(): Repairer {
   // eslint-disable-next-line sc/no-hot-path-alloc -- cold: once per drone, as it mounts
   return {
-    x: 0, y: 0, z: 0, homeX: 0, homeY: 0, homeZ: 0, posted: false, down: false, leaving: false, kits: REPAIR.kits,
-    calledAt: -1, fromX: 0, fromY: 0, fromZ: 0, wreckX: 0, wreckY: 0, wreckZ: 0, arriveAt: 0, doneAt: 0, backAt: 0, rebuilt: false,
+    ...point(), home: point(), posted: false, down: false, leaving: false, kits: REPAIR.kits,
+    calledAt: -1, from: point(), wreck: point(), over: point(), arriveAt: 0, doneAt: 0, backAt: 0, rebuilt: false,
   }
 }
 
@@ -77,10 +74,8 @@ export function leaveCrew(r: Repairer): void {
   if (i >= 0) CREW.splice(i, 1)
 }
 
-export function postRepairer(r: Repairer, x: number, y: number, z: number): void {
-  r.x = x
-  r.y = y
-  r.z = z
+export function postRepairer(r: Repairer, at: Point3): void {
+  copyPoint(r, at)
   r.posted = true
 }
 
@@ -89,8 +84,8 @@ export function busy(r: Repairer, time: number): boolean {
   return r.calledAt >= 0 && time < r.backAt
 }
 
-function flySeconds(dx: number, dy: number, dz: number): number {
-  return Math.max(REPAIR_CREW.minFly, Math.hypot(dx, dy, dz) / REPAIR_CREW.speed)
+function flySeconds(a: Point3, b: Point3): number {
+  return Math.max(REPAIR_CREW.minFly, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / REPAIR_CREW.speed)
 }
 
 /**
@@ -109,18 +104,18 @@ export function callRepair(x: number, y: number, z: number, time: number, crew: 
     }
   }
   if (!best) return null
-  const overY = y + REPAIR_CREW.over
+  const { wreck, over } = best
+  wreck.x = x
+  wreck.y = y
+  wreck.z = z
+  copyPoint(over, wreck)
+  over.y += REPAIR_CREW.over
+  copyPoint(best.from, best)
   best.kits--
   best.calledAt = time
-  best.fromX = best.x
-  best.fromY = best.y
-  best.fromZ = best.z
-  best.wreckX = x
-  best.wreckY = y
-  best.wreckZ = z
-  best.arriveAt = time + flySeconds(x - best.x, overY - best.y, z - best.z)
+  best.arriveAt = time + flySeconds(best, over)
   best.doneAt = best.arriveAt + REPAIR_CREW.seconds
-  best.backAt = best.doneAt + flySeconds(best.homeX - x, best.homeY - overY, best.homeZ - z)
+  best.backAt = best.doneAt + flySeconds(over, best.home)
   best.rebuilt = false
   return best
 }
@@ -140,36 +135,32 @@ export function scrapRepair(r: Repairer, time: number): boolean {
   return dropped
 }
 
-function lerpTo(out: { x: number; y: number; z: number }, ax: number, ay: number, az: number, bx: number, by: number, bz: number, u: number) {
+function lerpTo(out: Point3, a: Point3, b: Point3, u: number): void {
   const s = smoothstep(u)
-  out.x = ax + (bx - ax) * s
-  out.y = ay + (by - ay) * s
-  out.z = az + (bz - az) * s
+  out.x = a.x + (b.x - a.x) * s
+  out.y = a.y + (b.y - a.y) * s
+  out.z = a.z + (b.z - a.z) * s
 }
 
 /**
  * Where the drone is at `time`, into `out`, and its stage: over its spot shadowing; flying out to the wreck; over it
  * mending; flying home. Bob and tilt are the component's.
  */
-export function repairPose(r: Repairer, time: number, out: { x: number; y: number; z: number }): RepairStage {
+export function repairPose(r: Repairer, time: number, out: Point3): RepairStage {
+  const { home, over } = r
   if (!busy(r, time) || time < r.calledAt) {
-    out.x = r.homeX
-    out.y = r.homeY
-    out.z = r.homeZ
+    copyPoint(out, home)
     return REPAIR_STAGE.shadow
   }
-  const overY = r.wreckY + REPAIR_CREW.over
   if (time < r.arriveAt) {
-    lerpTo(out, r.fromX, r.fromY, r.fromZ, r.wreckX, overY, r.wreckZ, (time - r.calledAt) / (r.arriveAt - r.calledAt))
+    lerpTo(out, r.from, over, (time - r.calledAt) / (r.arriveAt - r.calledAt))
     return REPAIR_STAGE.fly
   }
   if (time < r.doneAt) {
-    out.x = r.wreckX
-    out.y = overY
-    out.z = r.wreckZ
+    copyPoint(out, over)
     return REPAIR_STAGE.mend
   }
-  lerpTo(out, r.wreckX, overY, r.wreckZ, r.homeX, r.homeY, r.homeZ, (time - r.doneAt) / (r.backAt - r.doneAt))
+  lerpTo(out, over, home, (time - r.doneAt) / (r.backAt - r.doneAt))
   return REPAIR_STAGE.back
 }
 

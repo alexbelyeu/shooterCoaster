@@ -39,7 +39,7 @@ describe('a toucan carrying a spider clutch (#1612)', () => {
       const table = straight()
       const { sCar } = ride(c, table, speed)
       expect(c.stage, `${speed}`).toBe(CLUTCH_STAGE.falling)
-      expect(c.px).toBeCloseTo(0)
+      expect(c.drop.x).toBeCloseTo(0)
       const reach = (c.sDrop - sCar) / speed
       expect(reach, `${speed}`).toBeGreaterThanOrEqual(2)
       expect(reach, `${speed}`).toBeLessThanOrEqual(3)
@@ -52,10 +52,10 @@ describe('a toucan carrying a spider clutch (#1612)', () => {
     const bird = { x: 150, y: 120, z: 400 }
     ride(c, table, 90, bird)
     const startSide = Math.sign(bird.x)
-    const pos = { x: c.tx, y: c.ty, z: c.tz }
+    const pos = { ...c.over }
     for (let i = 0; i < 60; i++) steerCarrier(c, table, 0, pos, DT)
-    expect(Math.sign(c.cx)).toBe(startSide)
-    expect(Math.abs(c.tx)).toBeLessThan(1e-6)
+    expect(Math.sign(c.swing.x)).toBe(startSide)
+    expect(Math.abs(c.over.x)).toBeLessThan(1e-6)
     expect(Math.sign(pos.x)).toBe(-startSide)
   })
 
@@ -68,11 +68,11 @@ describe('a toucan carrying a spider clutch (#1612)', () => {
     for (let i = 0; i < 120 && move === CLUTCH_MOVE.target; i++) move = clutchStep(c, DT, at)
     expect(move).toBe(CLUTCH_MOVE.hatched)
     expect(c.stage).toBe(CLUTCH_STAGE.hatched)
-    expect(at.y).toBeCloseTo(c.py + CARRY.rest)
+    expect(at.y).toBeCloseTo(c.drop.y + CARRY.rest)
     for (let i = 0; i < CLUTCH.swarm; i++) {
       for (const age of [0.1, 0.5, 1.3, 2.2]) {
         swarmPoint(c, i, age, at)
-        expect(Math.hypot(at.x - c.px, at.z - c.pz)).toBeLessThan(CARRY.spread + CARRY.dashReach + CARRY.stride)
+        expect(Math.hypot(at.x - c.drop.x, at.z - c.drop.z)).toBeLessThan(CARRY.spread + CARRY.dashReach + CARRY.stride)
       }
     }
     expect(swarmPassed(c, c.sDrop)).toBe(false)
@@ -111,7 +111,7 @@ describe('a toucan carrying a spider clutch (#1612)', () => {
     expect(move).toBe(CLUTCH_MOVE.gone)
     expect(t).toBeCloseTo(CARRY.fallAway, 1)
     // It drifts further from the rails, never across them.
-    expect(Math.abs(at.x)).toBeGreaterThan(Math.abs(c.ox))
+    expect(Math.abs(at.x)).toBeGreaterThan(Math.abs(c.left.x))
     // Shot again, or shot once it has let go, there is no Dropped! to pay.
     expect(shootCarrier(c)).toBe(false)
     const after = newCarry(1)

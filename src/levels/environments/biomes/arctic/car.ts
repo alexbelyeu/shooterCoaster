@@ -5,7 +5,7 @@ const SNOW = '#eef4fb'
 const HIDE = '#8a5a3c'
 const HORN = '#d9b37a'
 
-/** A sled in the navy of the Yeti's train (`TRAIN_CAR_GEO`): snow on its prow, curled runners and a carved reindeer. */
+/** A sled, as the Yeti's train is (`TRAIN_CAR_GEO`): navy, snow on its prow, curled runners and a carved reindeer. */
 export const car: CarLivery = [
   ['box', '#1d2a4a', [0, -2.2, -2.6], [1, 0.4, 3.4]],
   ['box', NAVY, [0, -1.95, -4.85], [1, 0.45, 1.1]],

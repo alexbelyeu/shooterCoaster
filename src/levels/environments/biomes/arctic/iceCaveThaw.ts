@@ -36,7 +36,6 @@ export function thawSlots(table: ArcTable, section: DarkSectionSpec, groundFn: H
   const span = iceCaveSpan(table, section)
   const rings = iceCaveRings(span)
   const length = span.toS - span.fromS
-  const { facets } = ICE_CAVE
   return Array.from({ length: THAW.count }, (_, i) => {
     const share = i / (THAW.count - 1)
     const k = Math.round(((THAW.firstU + (THAW.lastU - THAW.firstU) * share) / length) * rings)
@@ -46,7 +45,7 @@ export function thawSlots(table: ArcTable, section: DarkSectionSpec, groundFn: H
     // Column 0 is the left foot: the left wall counts up from it, the right down from the other foot.
     const wall = i % 2 ? 1 : -1
     const column = THAW.columns[i % THAW.columns.length]
-    const j = wall < 0 ? column : facets - column
+    const j = wall < 0 ? column : ICE_CAVE.facets - column
     const arch = (col: number, layer: 0 | 1) => vec(iceCaveArchPoint(f, s, crown, col, layer, groundFn))
     const inner = arch(j, 0)
     const through = arch(j, 1).sub(inner)
