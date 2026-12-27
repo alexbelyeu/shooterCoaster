@@ -43,6 +43,9 @@ import {
 } from './deathStyles'
 
 
+/** One side of a box halved each way (`BoxGeometry`'s nine points, row by row) as four triangles round its middle: the fewest that round off or cut to a crystal. */
+const FAN = [0, 6, 4, 6, 8, 4, 8, 2, 4, 2, 0, 4]
+
 /** Makes a glow piece as solid as its `body` (`SHAPE_BODY`): the box's corners pulled in to a ball or an octahedron, lighter to its top and darker to its foot. */
 const SOLID = {
   common: /* glsl */ `attribute float body;`,
@@ -81,7 +84,7 @@ function createSet(name: string, perSlot: number, geometry: THREE.BufferGeometry
   const cap = perSlot * DEATH_SLOTS
   const mesh = new THREE.InstancedMesh(geometry, material, cap)
   mesh.name = name
-  mesh.count = perSlot // `setDrawn` widens it as slots go live
+  mesh.count = 1 // `setDrawn` widens it as slots go live
   // Created up front: an instanceColor added later would compile a second program mid-run.
   mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3)
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
@@ -224,8 +227,10 @@ function place(set: ParticleSet, s: number, count: number, slot: Slot, life: num
 /** Draws only the slots up to the highest live one (`drawnSlots`); the dust only while a live slot has some. */
 function setDrawn(sets: Record<ParticleSetName, ParticleSet>, slots: readonly Slot[]): void {
   const n = drawnSlots(slots)
-  sets.glow.mesh.count = n * sets.glow.perSlot
-  sets.chunks.mesh.count = n * sets.chunks.perSlot
+  // The last slot only as far as it is filled, and one piece of an idle pool: a glow piece is 24 triangles, a chunk 36.
+  const last = slots[n - 1]
+  sets.glow.mesh.count = (n - 1) * GLOW_PER_SLOT + (last.active ? last.counts.glow : 1)
+  sets.chunks.mesh.count = (n - 1) * CHUNKS_PER_SLOT + (last.active ? last.counts.chunks : 1)
   let dust = 0
   for (let s = 0; s < slots.length; s++) if (slots[s].active && slots[s].counts.dust > 0) dust = s + 1
   sets.dust.mesh.count = dust * sets.dust.perSlot
@@ -261,8 +266,8 @@ export default function ParticleExplosionPool() {
   const { showstopper } = useWorld()
   const pool = useMemo(() => {
     const glowMat = patchShader(new THREE.MeshBasicMaterial({ toneMapped: false }), 'death-glow', {}, SOLID)
-    // Halved each way: the fewest corners that round off.
     const glowGeo = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2)
+    glowGeo.setIndex([0, 9, 18, 27, 36, 45].flatMap((side) => FAN.map((i) => side + i)))
     const chunkGeo = new THREE.DodecahedronGeometry(0.6, 0)
     const chunkMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, flatShading: true })
     const dustMap = buildDotTexture()

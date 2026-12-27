@@ -56,7 +56,7 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
   useDispose(parts)
   const bursts = useMemo(() => BURSTS.map((scale): DeathStyle => ({
     layers: [GLINTS(['#ffffff']), ...prizes.burst],
-    lifetime: 1.8, scale, flash: 5, flashColor: '#ffcc44', sound: 'pop',
+    lifetime: 1.8, scale, flash: 5, sound: 'pop',
   })), [prizes])
 
   const run = useMemo(() => ({
