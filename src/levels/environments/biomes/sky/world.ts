@@ -19,6 +19,7 @@ import { trick } from './trick'
 import { scenery } from './scenery'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
+import { champion } from './champion'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/sky'
 
@@ -43,6 +44,7 @@ export const world: World = {
   rides,
   scores,
   rareSight,
+  champion,
   breakableRails: { build: buildTrackSpanGeometry, Mount: BreakableRails },
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),
