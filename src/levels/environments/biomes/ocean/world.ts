@@ -21,6 +21,7 @@ import { champion } from './champion'
 import { chainLight } from '../../shared/OceanWater'
 import { cues } from './cues'
 import { car } from './car'
+import { station } from './station'
 import { showstopper } from '@/effects/worldDeathStyles/ocean'
 
 /** The ocean world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
@@ -28,6 +29,7 @@ export const world: World = {
   showstopper,
   gun,
   car,
+  station,
   miss,
   trick,
   scenery,

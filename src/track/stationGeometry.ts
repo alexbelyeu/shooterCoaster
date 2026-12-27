@@ -1,8 +1,15 @@
 import * as THREE from 'three'
 import { paintedAt, type Paint } from '@/levels/environments/shared/paintedParts'
 import { patchShader } from '@/levels/environments/shared/patchShader'
+import { carPart, type CarPart } from './carLivery'
 
 type RGB = [number, number, number]
+
+/**
+ * What a world stands on the platforms in place of the fair's counter and crates (`World.station`, #2860): the ride car's
+ * pieces in the station's frame (`stationParts`), none mirrored.
+ */
+export type StationDressing = readonly CarPart[]
 
 /** The station's length in eye heights, and how much of it lies behind the car's start. */
 export const STATION_EYES = 9
@@ -58,16 +65,20 @@ export function withLight(g: THREE.BufferGeometry, light: (i: number) => number)
  * The station at GO (#2034), a fairground ride's loading platform in eye heights, in the track's frame at the car's start
  * (x to the rider's left, y up, z forward, the rails' centre at the origin). What hangs under the awning stays inside its
  * front edge as seen from the seat, so the exit is no smaller for it (#2768).
+ * A world's `dressing` replaces the counter and the crates; the lever stays.
  */
-export function stationParts(tint: THREE.Color, inTube = false): THREE.BufferGeometry[] {
+export function stationParts(tint: THREE.Color, inTube = false, dressing?: StationDressing): THREE.BufferGeometry[] {
   const along = STATION_EYES * (0.5 - STATION_BEHIND)
   const length = STATION_EYES * 1.05
   const parts: THREE.BufferGeometry[] = []
-  const add = (geometry: THREE.BufferGeometry, x: number, y: number, z: number, color: Paint, roll = 0, bulb = 0) => {
-    const part = paintedAt(geometry, color, place.makeRotationZ(roll).setPosition(x, y, z))
+  const lit = (part: THREE.BufferGeometry, bulb = 0) => {
     const { position, normal } = part.attributes
     // Lamplight from the middle of the lane, a little toward the seat so what faces the rider is lit.
     parts.push(withLight(part, (i) => bulb || Math.max(0, (1.2 - position.getY(i)) * normal.getY(i) - position.getX(i) * normal.getX(i) - normal.getZ(i)) * 0.3))
+  }
+  const add = (geometry: THREE.BufferGeometry, x: number, y: number, z: number, color: Paint, roll = 0, bulb = 0) => {
+    const part = paintedAt(geometry, color, place.makeRotationZ(roll).setPosition(x, y, z))
+    lit(part, bulb)
     // The awning shrinks to fit inside level 5's lava tube, whose rock would swallow the open one.
     if (inTube && y > 2.2) part.scale(0.5, 0.68, 1)
   }
@@ -92,14 +103,18 @@ export function stationParts(tint: THREE.Color, inTube = false): THREE.BufferGeo
   }
   for (let i = -3; i <= 3; i++) bulb(i * 0.26, 2.49, 3.4, EXIT)
 
-  // The operator's booth, a striped counter, and the ride's lever beside it, whose knob turns green with the exit.
+  // The ride's lever, whose knob turns green with the exit.
   const booth = SIDE + 0.05
-  add(new THREE.BoxGeometry(0.6, 0.5, 0.32, 5), booth, FLOOR + 0.25, 2.7, (x, y) => (y > 0.1 ? GILT : Math.floor(x / 0.12 + 2.5) % 2 ? CREAM : VERMILION))
   box([0.05, 0.6, 0.05], booth - 0.43, FLOOR + 0.3, 2.7, CREAM, -0.12)
   bulb(booth - 0.39, FLOOR + 0.62, 2.7, EXIT)
-  // Prize crates by the other post, each with a cream lid.
-  for (const [x, y, size] of [[0.1, 0.18, 0.36], [-0.3, 0.15, 0.3]] as const) {
-    box([size, size, size], x - SIDE, FLOOR + y, 2.7, (_x, top) => (top > 0.1 ? CREAM : WOOD))
+  if (dressing) for (const part of dressing) lit(carPart(part))
+  else {
+    // The operator's booth, a striped counter beside the lever.
+    add(new THREE.BoxGeometry(0.6, 0.5, 0.32, 5), booth, FLOOR + 0.25, 2.7, (x, y) => (y > 0.1 ? GILT : Math.floor(x / 0.12 + 2.5) % 2 ? CREAM : VERMILION))
+    // Prize crates by the other post, each with a cream lid.
+    for (const [x, y, size] of [[0.1, 0.18, 0.36], [-0.3, 0.15, 0.3]] as const) {
+      box([size, size, size], x - SIDE, FLOOR + y, 2.7, (_x, top) => (top > 0.1 ? CREAM : WOOD))
+    }
   }
 
   // The sign in the gable just past the awning's front (3.375): a gilt lining with the oxblood board standing proud of it.
@@ -109,9 +124,10 @@ export function stationParts(tint: THREE.Color, inTube = false): THREE.BufferGeo
 
 /** The station's material, lit by its own bulbs. `lamps`: how far the wave has run, 1 while it runs (0: all lit), 1 from GO. */
 export const stationMaterial = (lamps: THREE.Vector3): THREE.MeshStandardMaterial =>
+  // An edge pixel extrapolates a round part's lamplight a little below 0: only -0.5 and under is a bulb.
   patchShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), 'station', { uLamps: { value: lamps } }, {}, {
     common: 'uniform vec3 uLamps;',
     emissivemap_fragment: `float lamp = vColor.a;
 totalEmissiveRadiance += lamp > 1.5 ? vec3(1.0 - uLamps.z, 1.5 * uLamps.z, 0.1) :
-vec3(1.0, 0.7, 0.4) * (lamp < 0.0 ? vec3(1.5 - uLamps.y * (0.6 - 0.6 * cos(6.28 * (lamp - uLamps.x)))) : diffuseColor.rgb * lamp);`,
+vec3(1.0, 0.7, 0.4) * (lamp < -0.5 ? vec3(1.5 - uLamps.y * (0.6 - 0.6 * cos(6.28 * (lamp - uLamps.x)))) : diffuseColor.rgb * max(lamp, 0.0));`,
   })

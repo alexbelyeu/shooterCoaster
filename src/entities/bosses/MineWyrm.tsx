@@ -5,7 +5,7 @@ import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import { ECHO_LISTENER, ECHO_PINGS } from '@/combat/echo.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { fallOf } from '@/effects/deathStyles'
+import { fallOf, type DeathStyle } from '@/effects/deathStyles'
 import { encore } from '@/levels/environments/biomes/mine/encore'
 import { WYRM_COIL_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
@@ -18,13 +18,13 @@ import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { WYRM_COIL, buildCoil, type CoilFrame } from './wyrmCoil'
 import {
-  COIL_BEATS, COIL_HEAD, COIL_LUNGE, beatOpen, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, headPose, heartInView,
-  pulseBetween, pulseTell, type CoilPose,
+  COIL_BEATS, COIL_HEAD, beatOpen, coilAngle, coilFrame, coilPoint, coilPose, coilSegmentS, headDrop, headPose, heartInView,
+  placeInView, pulseBetween, pulseTell, type CoilPose,
 } from './wyrmCoil.hot'
 import { MINE_WYRM, WYRM_ROCK } from './bossSpecs'
 import {
   SEGMENT_RADIUS, WYRM_BROW_AT, WYRM_BROW_GEO, WYRM_CRYSTAL_MAT, WYRM_CRYSTAL_SHUT_GEO, WYRM_CYAN_OPEN_GEO, WYRM_EAR_GEO,
-  WYRM_EAR_MAT, WYRM_HEAD_GEO, WYRM_HEART_GEO, WYRM_JAW_AT, WYRM_JAW_GEO, WYRM_RIDGE_GEO, WYRM_ROCK_GEO, WYRM_SEGMENT_GEO,
+  WYRM_EAR_MAT, WYRM_HEAD_GEO, WYRM_HEAD_MAT, WYRM_HEART_GEO, WYRM_JAW_AT, WYRM_JAW_GEO, WYRM_RIDGE_GEO, WYRM_RIDGE_MAT, WYRM_ROCK_GEO, WYRM_SEGMENT_GEO,
   WYRM_STONE_MAT, WYRM_THROAT_GEO, WYRM_THROAT_MAT, WYRM_VIOLET_OPEN_GEO, lightHead,
 } from './wyrmAssets'
 import { HEART_OUT, WINCE_S, wearFace, type WyrmFace } from './wyrmFace.hot'
@@ -33,8 +33,6 @@ import {
   crystalsShut, earFlare, heartDive, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
   swayAt, tailAt, tellBegan, type HuntState,
 } from './wyrmMotion.hot'
-
-const FALL_BURST = fallOf(encore.burst)
 
 const N = WYRM.segments
 /** Its segments' instances: the hunting body's, or the coil's longer chain and the neck to its head (#1414, #2074). */
@@ -68,6 +66,8 @@ const ROCK_TRAUMA = [0.18, 240] as const
 const PULSE_TRAUMA = [0.35, 500] as const
 /** In the coil its rise's and pulses' bursts go off this far behind the heart along the rider's look, past its head (#2074: at the heart their grit and shards flew into the view). */
 const BURST_BEHIND = 520
+/** How far its head turns from the rider to the sound it hunts. */
+const SOUND_TURN = 0.35
 /** The heart in the coil faces the last echo this long after it heard it, then the rider again. */
 const HEARD_TURN_S = 1.5
 /** The heart swells by this much on a pulse's tell. */
@@ -75,7 +75,7 @@ const PULSE_SWELL = 0.35
 /** Its back crystals burst at these segments of the coil as it goes slack. */
 const SLACK_BURSTS = [6, 16, 26, 36] as const
 /** Its fall's bursts in turn (`WYRM_DEFEAT.bursts`). */
-const FALL_BURSTS = [WYRM_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, FALL_BURST]
+const FALL_BURSTS = [WYRM_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, fallOf(encore.burst)]
 const TELL_DUST_EVERY_S = 0.35
 const TELL_RUMBLE = [0.12, 500] as const
 /** How fast the body's tail swings to the other side after a dive, seconds. */
@@ -116,11 +116,10 @@ const _m = new THREE.Matrix4()
 
 const FROM_P: WaveRelease = { at: _p }
 
-function burst(at: THREE.Vector3, style = WYRM_DUST_DEATH_STYLE, trauma?: readonly [number, number]) {
+function burst(at: THREE.Vector3, style: DeathStyle, trauma?: readonly [number, number]) {
   getExplosionPool()?.explode(at, style)
   if (trauma) shake(trauma)
 }
-
 
 /** Segment `i` and its ridge at `_p`, turned as `_m`, stretched to reach the last one (`_prev`); leaves `_p` relative to `root` and its turn in `_q`. */
 function placeSegment(seg: THREE.InstancedMesh | null, ridge: THREE.InstancedMesh | null, i: number, g: number, root: THREE.Vector3) {
@@ -274,7 +273,8 @@ export default function MineWyrm(props: BossProps) {
       }
       const since = sinceCoil - beatAt
       const opens = COIL_BEATS[beat].heart
-      const lunge = headPose(headNow, headFrom, beat, since, passed, WYRM_COIL.heartAhead / camera.projectionMatrix.elements[0])
+      const fit = WYRM_COIL.heartAhead / camera.projectionMatrix.elements[0]
+      const lunge = headPose(headNow, headFrom, beat, since, passed, fit)
       showOnly(retract, beatOpen(beat, since) ? beat + 1 : 0)
       root.rotation.set(0, 0, 0)
       root.updateMatrixWorld()
@@ -294,7 +294,7 @@ export default function MineWyrm(props: BossProps) {
       const first = COIL_FIRST[beat]
       look(frame, Math.max(clench, lunge), clench, lunge, opens ? (1 - lunge) * state.hp[first] / MINE_WYRM.weakPoints[first].hp : 0)
 
-      // Its head behind the heart, the heart in its jaws (#2074), or past the car; its neck runs back from it to the spiral at
+      // Its head behind the heart, the heart in its jaws (#2074), or across the view; its neck runs back from it to the spiral at
       // the span's end, and the body spirals back from there.
       // Slain, its head slumps nearly twice as far as its coils sink, nose first (#2121).
       _d.y -= fighting ? headDrop(sinceCoil) : pose.down * 1.8
@@ -302,16 +302,16 @@ export default function MineWyrm(props: BossProps) {
       if (head) {
         head.position.copy(_d).sub(root.position)
         head.scale.setScalar(WYRM_COIL.headGirth)
-        _look.copy(_cam).setY(_cam.y + COIL_HEAD.lift - pose.away * 4)
-        head.lookAt(_look.lerp(_p.copy(_d).addScaledVector(_face, -400), lunge))
+        head.lookAt(_look.copy(_cam).setY(_cam.y + COIL_HEAD.lift - pose.away * 4))
       }
       _d.addScaledVector(_face, NECK * WYRM_COIL.headGirth)
       _c.copy(_d).addScaledVector(_face, 420)
       coilPoint(_a, coilFrame(ring, coil, coil.to), coilAngle(coil, coil.to, sinceCoil), pose)
       _b.copy(_a)
       _b.y += 300
-      // Lunging, the control point that puts the neck's middle (t = 0.5) at `COIL_LUNGE.neck`
-      _b.lerp(_p.fromArray(COIL_LUNGE.neck).applyMatrix4(_frame).multiplyScalar(8).sub(_a).sub(_d).divideScalar(3).sub(_c), lunge)
+      // Lunging, the control point that puts the neck's middle (t = 0.5) at the lunge's `neck`
+      const through = COIL_BEATS[beat].lunge ?? COIL_BEATS[beat - 1]?.lunge
+      if (through) _b.lerp(placeInView(_p, through.neck, passed, fit).applyMatrix4(_frame).multiplyScalar(8).sub(_a).sub(_d).divideScalar(3).sub(_c), lunge)
       _prev.copy(_d)
       const g = WYRM_COIL.girth
       let next = 0
@@ -418,9 +418,10 @@ export default function MineWyrm(props: BossProps) {
       root.rotation.set(0, 0, 0)
       root.updateMatrixWorld()
 
-      // Its head turns to the sound through the tell and the strike, else to the rider; rearing, it looks up over it.
+      // Hunting, its head turns towards the sound but never off the rider, who can hit it (#2854); rearing, it looks up.
       const hunting = hunt.stage === Stage.Tell || hunt.stage === Stage.Lunge || hunt.stage === Stage.Hold
-      _look.copy(hunting ? _aim : _cam)
+      _look.copy(_cam)
+      if (hunting) _look.lerp(_aim, SOUND_TURN)
       _look.y += rear * 400
       const head = headRef.current
       if (head) {
@@ -466,17 +467,17 @@ export default function MineWyrm(props: BossProps) {
 
       if (!placed) {
         placed = true
-        burst(_p.copy(_rest).setY(groundFn(_rest.x, _rest.z) + 60), WYRM_DUST_DEATH_STYLE, RISE_TRAUMA)
+        burst(_p.copy(_rest).setY(groundFn(_rest.x, _rest.z) + 60), WYRM_COIL_DUST_DEATH_STYLE, RISE_TRAUMA)
       }
 
       if (fighting) {
         // Each bite jolts the cavern and shakes a rock loose either side of the car; a dive throws up grit.
         if (biteBetween(prev, hunt)) {
-          burst(_p.copy(root.position), WYRM_DUST_DEATH_STYLE, BITE_TRAUMA)
+          burst(_p.copy(root.position), WYRM_COIL_DUST_DEATH_STYLE, BITE_TRAUMA)
           throwRock(1)
           throwRock(-1)
         }
-        if (hunt.stage === Stage.Dive && prev.stage !== Stage.Dive) burst(_p.copy(root.position))
+        if (hunt.stage === Stage.Dive && prev.stage !== Stage.Dive) burst(_p.copy(root.position), WYRM_COIL_DUST_DEATH_STYLE)
       }
 
       rocks.step(dt, camera)
@@ -494,13 +495,13 @@ export default function MineWyrm(props: BossProps) {
   const body = (
     <>
       <instancedMesh ref={segRef} args={[WYRM_SEGMENT_GEO, WYRM_STONE_MAT, SEGMENTS]} count={N} frustumCulled={false} />
-      <instancedMesh ref={ridgeRef} args={[WYRM_RIDGE_GEO, WYRM_CRYSTAL_MAT, SEGMENTS]} count={N} frustumCulled={false} />
+      <instancedMesh ref={ridgeRef} args={[WYRM_RIDGE_GEO, WYRM_RIDGE_MAT, SEGMENTS]} count={N} frustumCulled={false} />
       <group ref={headRef}>
         {/* The parts `WyrmFace` pitches, in its order */}
-        <mesh geometry={WYRM_BROW_GEO} material={WYRM_STONE_MAT} position={WYRM_BROW_AT} />
-        <mesh geometry={WYRM_JAW_GEO} material={WYRM_STONE_MAT} position={WYRM_JAW_AT} />
+        <mesh geometry={WYRM_BROW_GEO} material={WYRM_HEAD_MAT} position={WYRM_BROW_AT} />
+        <mesh geometry={WYRM_JAW_GEO} material={WYRM_HEAD_MAT} position={WYRM_JAW_AT} />
         <mesh geometry={WYRM_EAR_GEO} material={WYRM_EAR_MAT} />
-        <mesh geometry={WYRM_HEAD_GEO} material={WYRM_STONE_MAT} />
+        <mesh geometry={WYRM_HEAD_GEO} material={WYRM_HEAD_MAT} />
         <mesh geometry={WYRM_THROAT_GEO} material={WYRM_THROAT_MAT} />
       </group>
     </>

@@ -66,10 +66,10 @@ function DropGuideEdges({ curve, drop, dims, color }: { curve: TrackCurve; drop:
  * junction's switch sign (#702, the world's `TrackSwitch`; its branch's rails are `TrackMesh`'s).
  */
 export default function RideMechanics({ curve, table, mechanics, dims, color1, color2, glow, trackMaterial }: RideMechanicsProps) {
-  const { TrackSwitch } = useWorld()
+  const { TrackSwitch, station } = useWorld()
   const structures = useMemo(
-    () => buildMechanicsGeometry(curve, table, mechanics, dims, stationTint(color1, color2)),
-    [curve, table, mechanics, dims, color1, color2],
+    () => buildMechanicsGeometry(curve, table, mechanics, dims, stationTint(color1, color2), station),
+    [curve, table, mechanics, dims, color1, color2, station],
   )
   const lamps = useMemo(() => new THREE.Vector3(), [])
   const structureMaterial = useMemo(() => stationMaterial(lamps), [lamps])

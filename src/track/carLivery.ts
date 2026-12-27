@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, type Paint } from '@/levels/environments/shared/paintedParts'
 
 /**
  * One piece of a ride car: shape, colour, middle, half sizes and turn, in the car's frame at track scale 1: the rider looks
@@ -7,7 +7,7 @@ import { mergePainted, painted } from '@/levels/environments/shared/paintedParts
  */
 export type CarPart = readonly [
   shape: keyof typeof SHAPES,
-  color: string | THREE.Color,
+  color: Paint,
   at: readonly [x: number, y: number, z: number],
   size: readonly [x: number, y: number, z: number],
   turn?: readonly [x: number, y: number, z: number],
@@ -26,12 +26,16 @@ const SHAPES = {
   tube: () => new THREE.CylinderGeometry(1, 1, 2, 8),
   /** The upper half of a hoop, open downward. */
   hoop: () => new THREE.TorusGeometry(1, 0.06, 5, 12, Math.PI),
+  /** A thick ring: a lifebelt, a coil of rope. */
+  ring: () => new THREE.TorusGeometry(1, 0.28, 6, 16),
 }
 
+/** One piece built, or its mirror image across the middle line (`side` -1). */
+export const carPart = ([shape, color, [x, y, z], [w, h, d], [pitch, yaw, roll] = [0, 0, 0]]: CarPart, side = 1): THREE.BufferGeometry =>
+  painted(SHAPES[shape](), color, [side * x, y, z], [pitch, side * yaw, side * roll], [w, h, d])
+
 export function buildRideCar(livery: CarLivery): THREE.BufferGeometry {
-  return mergePainted(livery.flatMap(([shape, color, [x, y, z], [w, h, d], [pitch, yaw, roll] = [0, 0, 0]]) =>
-    (x === 0 ? [1] : [1, -1]).map((side) =>
-      painted(SHAPES[shape](), color, [side * x, y, z], [pitch, side * yaw, side * roll], [w, h, d]))))
+  return mergePainted(livery.flatMap((part) => (part[2][0] === 0 ? [1] : [1, -1]).map((side) => carPart(part, side))))
 }
 
 /** Lit like the world, with a floor of its own colour so it still reads in a tunnel or the mine. */

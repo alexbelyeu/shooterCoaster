@@ -298,7 +298,7 @@ export const JELLY_CHARGED_DEATH_STYLE: DeathStyle = {
 const BALLOON_CONFETTI = ['#ff3b6b', '#ffd23f', '#3bc9ff', '#7dff6a', '#c86bff']
 /** A pop's few bright points, flung out ahead of the rest. */
 export const GLINTS = (colors: readonly string[]): DeathLayer =>
-  layer({ shape: 'mote', count: 8, colors, glow: 4, speed: [80, 140], drag: 4, size: 1.6 })
+  layer({ shape: 'bead', count: 8, colors, glow: 4, speed: [80, 140], drag: 4, size: 1.6 })
 const BALLOON_POP = (colors: readonly string[], sparkColors: readonly string[]): readonly DeathLayer[] => [
   stuff('confetti', 40, 5, colors, { glow: 1.6 }),
   GLINTS(sparkColors),
