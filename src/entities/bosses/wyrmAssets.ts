@@ -10,12 +10,12 @@ import { WYRM } from './wyrmMotion.hot'
 const BASALT = '#2a2630'
 const SEAM = '#16131a'
 const PLATE = ['#3d3546', '#4a4054'] as const
-/** Its head alone is pale lamplit bone, so it never reads as a coil (#2854): its skull, and its lighter snout, jaw and brow. */
+/** Its head alone is pale bone, so it never reads as a coil (#2854). */
 const SKULL = '#c08f4a'
 const BONE = '#ecc98a'
 const TOOTH = '#fff1d0'
-/** Its brow and jaw chipped, a shade a facet: in one shade they read as smooth blobs. */
-const CHIPPED: Paint = (x, y, z) => ['#ecc98a', '#d3a560', '#dfb873'][Math.abs(Math.round(x * 0.06 + y * 0.09 + z * 0.05)) % 3]
+/** Its brow and jaw chipped, a shade a facet: one shade reads as a smooth blob. */
+const CHIPPED: Paint = (x, y, z) => [BONE, '#d3a560', '#dfb873'][Math.abs(Math.round(x * 0.06 + y * 0.09 + z * 0.05)) % 3]
 export const CYAN = '#5ff6ff'
 export const VIOLET = '#b07bff'
 const EAR = '#d8f4ff'
@@ -150,7 +150,6 @@ export const WYRM_STONE_MAT = withRim(
   { color: '#6d5a9c', intensity: 0.6, power: 3, key: 0.25 },
 )
 
-/** Its head's bone, holding the lanterns' light wherever it is in the cave. */
 export const WYRM_HEAD_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#2e1a06' }),
   { color: '#ff9a3c', intensity: 1, power: 3, key: 0.4 },
@@ -167,7 +166,7 @@ export const WYRM_THROAT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true 
 
 /** Its ears lit to `ear` (0 at rest, 1 flared, `wyrmMotion.hot.ts` `earFlare`), its throat to `throat` (`WyrmFace`). */
 export function lightHead(ear: number, throat: number): void {
-  // Flared, still under the gain of the crystals that can be shot
+  // At most 1.3, under `WYRM_CRYSTAL_MAT`'s gain: what can be shot is the brightest on him
   const v = 0.5 + 0.8 * ear
   WYRM_EAR_MAT.color.setRGB(v, v, v + 0.05)
   WYRM_THROAT_MAT.color.setScalar(throat)

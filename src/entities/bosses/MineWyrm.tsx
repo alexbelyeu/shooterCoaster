@@ -6,7 +6,7 @@ import { gameTime } from '@/core/gameClock'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { ECHO_LISTENER, ECHO_PINGS } from '@/combat/echo.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import { WYRM_COIL_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import { CAVE_BOUNDS } from '@/levels/environments/biomes/mine/caveShell'
@@ -115,11 +115,10 @@ const _m = new THREE.Matrix4()
 
 const FROM_P: WaveRelease = { at: _p }
 
-function burst(at: THREE.Vector3, style = WYRM_DUST_DEATH_STYLE, trauma?: readonly [number, number]) {
+function burst(at: THREE.Vector3, style: DeathStyle, trauma?: readonly [number, number]) {
   getExplosionPool()?.explode(at, style)
   if (trauma) eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
 }
-
 
 /** Segment `i` and its ridge at `_p`, turned as `_m`, stretched to reach the last one (`_prev`); leaves `_p` relative to `root` and its turn in `_q`. */
 function placeSegment(seg: THREE.InstancedMesh | null, ridge: THREE.InstancedMesh | null, i: number, g: number, root: THREE.Vector3) {
@@ -309,7 +308,7 @@ export default function MineWyrm(props: BossProps) {
       coilPoint(_a, coilFrame(ring, coil, coil.to), coilAngle(coil, coil.to, sinceCoil), pose)
       _b.copy(_a)
       _b.y += 300
-      // Lunging, the control point that puts the neck's middle (t = 0.5) at the beat's `neck`, or the one it leaves
+      // Lunging, the control point that puts the neck's middle (t = 0.5) at the lunge's `neck`
       const through = COIL_BEATS[beat].lunge ?? COIL_BEATS[beat - 1]?.lunge
       if (through) _b.lerp(placeInView(_p, through.neck, passed, fit).applyMatrix4(_frame).multiplyScalar(8).sub(_a).sub(_d).divideScalar(3).sub(_c), lunge)
       _prev.copy(_d)
@@ -418,8 +417,7 @@ export default function MineWyrm(props: BossProps) {
       root.rotation.set(0, 0, 0)
       root.updateMatrixWorld()
 
-      // Its head turns towards the sound through the tell and the strike, but never off the rider, who can hit it (#2854);
-      // rearing, it looks up over it.
+      // Hunting, its head turns towards the sound but never off the rider, who can hit it (#2854); rearing, it looks up.
       const hunting = hunt.stage === Stage.Tell || hunt.stage === Stage.Lunge || hunt.stage === Stage.Hold
       _look.copy(_cam)
       if (hunting) _look.lerp(_aim, SOUND_TURN)
