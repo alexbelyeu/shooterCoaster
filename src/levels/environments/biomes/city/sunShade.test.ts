@@ -5,9 +5,10 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { cityOf, streetTowers } from './cityLayout'
 import { bakeSunShade, CAST, shadeAt, WALL_CLEAR } from './sunShade'
+import { PART, wallsOf } from './towerMasses'
 
-const tower = { x: 0, z: 0, w: 100, d: 100, h: 400 / CAST }
-const far = { x: -2000, z: 1000, w: 100, d: 100, h: 200 }
+const tower = { x: 0, z: 0, w: 100, d: 100, top: 400 / CAST }
+const far = { x: -2000, z: 1000, w: 100, d: 100, top: 200 }
 
 describe("the towers' shadows at sunrise (#2769)", () => {
   const sun = SUNRISE.sunDirection
@@ -32,7 +33,13 @@ describe("the towers' shadows at sunrise (#2769)", () => {
 
   it('are drawn fine enough for level 7 that a wall reads clear of its own tower (#2832)', () => {
     const city = cityOf(buildArcTable(createTrackCurve(shippedLevel('level7').track)))
-    const { data, span } = bakeSunShade(streetTowers(city), sun)
-    expect((2 * span) / Math.sqrt(data.length)).toBeLessThanOrEqual(WALL_CLEAR / 1.5)
+    const walls = streetTowers(city).map(wallsOf)
+    const { data, span } = bakeSunShade(walls.flat(), sun)
+    const texel = (2 * span) / Math.sqrt(data.length)
+    const sunward = (m: { x: number; w: number }) => m.x + m.w / 2
+    for (const masses of walls) {
+      const foot = masses.find((m) => m.y === 0 && m.look < PART.trim)!
+      expect(sunward(foot) + WALL_CLEAR - Math.max(...masses.map(sunward))).toBeGreaterThanOrEqual(1.5 * texel)
+    }
   })
 })

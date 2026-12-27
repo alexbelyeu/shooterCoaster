@@ -6,7 +6,7 @@ import { NEON_RGB } from './cityNeon'
 import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE, surgeGlsl } from './gridLights'
 import { chainLight, DANCE } from './chainLight'
 import { CROSSING_X, HIGHWAY } from './highwayLayout'
-import { BAYS, STOREY } from './towerMasses'
+import { BAYS, PART, STOREY } from './towerMasses'
 import { SUN_SHADE, sunlitGlsl } from './sunShade'
 import { hashGlsl } from '../../shared/noiseGlsl'
 import { patchShader } from '../../shared/patchShader'
@@ -88,9 +88,9 @@ vec3 cityShops(vec2 p, float h) {
 const towerFragmentBody = /* glsl */ `
 {
   float seed = vCityTower.x;
-  int facade = int(vCityTower.w) % 4;
-  float trim = step(3.5, vCityTower.w);
-  float lantern = step(7.5, vCityTower.w);
+  int facade = int(vCityTower.w) % ${PART.trim};
+  float trim = step(${PART.trim.toFixed(1)}, vCityTower.w);
+  float lantern = step(${PART.lantern.toFixed(1)}, vCityTower.w);
   float upright = 1.0 - step(0.5, abs(vCityNormal.y));
   float wall = upright * (1.0 - trim);
   // The face's own axes: along the wall, up, into it
