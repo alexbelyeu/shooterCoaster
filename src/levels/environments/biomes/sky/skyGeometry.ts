@@ -1,6 +1,5 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { mergePainted, painted, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
 import { keelGeometry } from './islandKeel'
@@ -87,15 +86,11 @@ export function turfGeometry(meshes: readonly TurfMesh[]): THREE.BufferGeometry 
   const parts = meshes.map((m) => {
     const colors = new Float32Array(m.rise.length * 3)
     for (let i = 0; i < m.rise.length; i++) c.copy(hollow).lerp(crown, Math.min(1, m.rise[i] / 0.05)).lerp(path, m.worn[i]).toArray(colors, i * 3)
-    return new THREE.BufferGeometry()
-      .setAttribute('position', new THREE.BufferAttribute(m.positions, 3))
-      .setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    return geometryOf({ position: m.positions, color: colors })
       .setIndex(new THREE.BufferAttribute(m.index, 1))
   })
-  const g = mergeGeometries(parts)
-  for (const p of parts) p.dispose()
+  const g = mergePainted(parts)
   g.computeVertexNormals()
-  g.computeBoundingSphere()
   return g
 }
 
