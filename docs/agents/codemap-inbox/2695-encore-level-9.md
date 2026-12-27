@@ -1,0 +1,1 @@
+- `src/levels/environments/`: level 9 has an encore (#2695): `biomes/sky/encore.ts` (pinwheels, then a big one with giddy eyes; `encore.hot.ts` `WHIRLS`). The sky's merged geometry (`turfGeometry`, `skyDressingGeometry`) goes through `shared/paintedParts.ts` `mergePainted`.

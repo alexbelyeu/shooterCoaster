@@ -1,5 +1,5 @@
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
-import { smoothstep } from '@/utils/ease'
+import { clamp01, smoothstep } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
 import { ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
 import { BUILDINGS, footprint, type SkyDressing } from './skyDressing'
@@ -62,7 +62,7 @@ export function pathNetwork(nodes: readonly { x: number; z: number }[]): Segment
 function segmentDistance(x: number, z: number, [ax, az, bx, bz]: Segment): number {
   const dx = bx - ax
   const dz = bz - az
-  const t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)))
+  const t = clamp01(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))
   return Math.hypot(x - ax - dx * t, z - az - dz * t)
 }
 

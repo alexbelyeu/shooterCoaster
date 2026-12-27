@@ -11,11 +11,12 @@ import { encore as desert } from '../biomes/desert/encore'
 import { encore as gym } from '../biomes/gym/encore'
 import { encore as mine } from '../biomes/mine/encore'
 import { encore as ocean } from '../biomes/ocean/encore'
+import { encore as sky } from '../biomes/sky/encore'
 import { encore as volcanic } from '../biomes/volcanic/encore'
 import { DROPS, FLIGHT, FLOURISH, HANGS, FLOATS, encorePrizeAt, prizeDue, prizeGone, yawToRider } from './encore.hot'
 import { frontFacingShare } from '@/testing/frontFacingShare'
 
-const worlds = { desert, ocean, arctic, volcanic, gym, mine }
+const worlds = { desert, ocean, arctic, volcanic, gym, sky, mine }
 const motions = new Set(Object.values(worlds).map((w) => w.motion ?? FLOATS))
 const TOP_MULTIPLIER = COMBO_TIERS[COMBO_TIERS.length - 1].multiplier
 const last = ENCORE_PRIZE.count - 1
@@ -108,7 +109,7 @@ describe('the encore (#2686)', () => {
 
   it('is no star a run needs: a perfect run without it still earns three', () => {
     const levels = shippedLevels().filter((l) => l.mechanics?.encore)
-    expect(levels.map((l) => l.id)).toEqual(['level2', 'level3', 'level4', 'level5', 'level6', 'level10'])
+    expect(levels.map((l) => l.id)).toEqual(['level2', 'level3', 'level4', 'level5', 'level6', 'level9', 'level10'])
     for (const l of levels) expect(computeStars((l.maxScore - ENCORE_POINTS) * TOP_MULTIPLIER, l.maxScore, l.starThresholds), l.id).toBe(3)
   })
 })
