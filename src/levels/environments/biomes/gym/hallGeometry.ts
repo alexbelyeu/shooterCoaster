@@ -3,7 +3,7 @@ import { createRng, hashString } from '@/utils/rng'
 import { mergePainted, paintedAt as paint, type Paint } from '../../shared/paintedParts'
 import { HALL, PIECES, PIT, blockRings, floorAt, footprint, piece, pieceAxes, type Panel, type PieceOf } from './blockout'
 import { GYM_SCALE } from './scale'
-import { BANNER_ART, BUILDING, COLUMN_HALF, EDGE_CHALK, FLOOR, GRIME, HEADWALL_FACE, HEADWALL_PAINT, HIDDEN_PIECES, HOLD_COLORS, MURALS, STRIP_LIGHTS, TREE_PAINT, VOLUME_COLORS, WALL_PAINT, WALL_STYLE, stripLightXs, stripLightY, wallColumns } from './config'
+import { BANNER_ART, BUILDING, COLUMN_HALF, EDGE_CHALK, FLOOR, GRIME, HEADWALL_FACE, HEADWALL_PAINT, HOLD_COLORS, MURALS, STRIP_LIGHTS, TREE_PAINT, VOLUME_COLORS, WALL_PAINT, WALL_STYLE, stripLightXs, stripLightY, wallColumns } from './config'
 import { graffitiPiece, tag, type MuralShape } from './murals'
 import { scatterOn, type ClimbSurface } from './holds'
 import { buildTreeWood, treePanelSpecs } from './treeTrunk'
@@ -608,7 +608,6 @@ function instances(surfaces: readonly ClimbSurface[], key: 'density' | 'volumes'
 export function buildHall(): Hall {
   const out: Parts = { solid: [], light: [], glass: [], climb: [], climbed: new Map() }
   for (const p of PIECES) {
-    if (HIDDEN_PIECES.has(p.id)) continue
     switch (p.kind) {
       case 'sport':
       case 'boulder':

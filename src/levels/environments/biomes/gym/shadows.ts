@@ -1,7 +1,6 @@
 import type { ShadowCaster } from '../../shared/contactShadows'
 import { PIECES, pieceBoxes, pieceToBlockout, toWorld, type PieceKind } from './blockout'
 import { GYM_SCALE } from './scale'
-import { HIDDEN_PIECES } from './config'
 import { PATHS, subtractRects, type Rect } from './floorPaths'
 import { gymSurface, standingSurfaceAt } from './surface.hot'
 
@@ -40,7 +39,7 @@ export function gymShadowCasters(): ShadowCaster[] {
   const out: ShadowCaster[] = []
   for (const p of PIECES) {
     const shade = SHADE[p.kind]
-    if (!shade || HIDDEN_PIECES.has(p.id)) continue
+    if (!shade) continue
     for (const b of pieceBoxes(p)) {
       const centre = pieceToBlockout(p, (b.minA + b.maxA) / 2, (b.minF + b.maxF) / 2)
       if (b.minY > standingSurfaceAt(centre.x, centre.z) + FLOATING) continue
