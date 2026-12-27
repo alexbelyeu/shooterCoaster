@@ -12,7 +12,7 @@ import { withRim } from '@/entities/enemies/enemyRim'
 import { SNOW_BURST_DEATH_STYLE } from '@/effects/worldDeathStyles/arctic'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { feedbackSeconds, isE2E, type E2EMammothState } from '@/testing/e2eState'
-import { createRng } from '@/utils/rng'
+import { createRng, type Rng } from '@/utils/rng'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { mergePainted, painted, strand } from '../../shared/paintedParts'
 import {
@@ -53,9 +53,9 @@ const CRACK_LINES = 14
 const CRACK_STEPS = 4
 
 /** A `furShard` in one of `colors`. */
-function tuft(at: THREE.Vector3, normal: THREE.Vector3, length: number, droop: number, colors: string[], rng: () => number) {
+function tuft(at: THREE.Vector3, normal: THREE.Vector3, length: number, droop: number, colors: string[], rng: Rng) {
   const turn = rng() * Math.PI
-  return furShard(at, normal, length, 0.45, droop, colors[Math.floor(rng() * colors.length)], turn)
+  return furShard(at, normal, length, 0.45, droop, rng.pick(colors), turn)
 }
 
 /** Tufts over an ellipsoid (centre, radii), from the top down to `to` (a fraction of pi), shade below the middle. */
@@ -309,7 +309,7 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
           <instancedMesh ref={legsRef} args={[assets.leg, assets.material, LEGS]} frustumCulled={false} />
         </group>
       </group>
-      <group ref={blockRef} rotation={[0, FROZEN_HEADING, 0]}>
+      <group ref={blockRef} rotation-y={FROZEN_HEADING}>
         <mesh geometry={assets.ice} material={assets.iceMaterial} renderOrder={1} />
         <lineSegments geometry={assets.cracks} material={assets.crackMaterial} renderOrder={2} />
       </group>

@@ -92,9 +92,7 @@ const fragmentShader = /* glsl */ `
 
 function createSea(): { geometry: THREE.PlaneGeometry; material: THREE.ShaderMaterial } {
   const { minX, maxX, minZ, maxZ } = SHELF_BOUNDS
-  const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ)
-  geometry.rotateX(-Math.PI / 2)
-  geometry.translate((minX + maxX) / 2, SHELF.waterY, (minZ + maxZ) / 2)
+  const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ).rotateX(-Math.PI / 2).translate((minX + maxX) / 2, SHELF.waterY, (minZ + maxZ) / 2)
   const material = new THREE.ShaderMaterial({
     vertexShader: worldVertex,
     fragmentShader,
@@ -114,11 +112,6 @@ function createSea(): { geometry: THREE.PlaneGeometry; material: THREE.ShaderMat
   return { geometry, material }
 }
 
-/** A floe: a 7-sided slab of unit radius, half under the sea. */
-function createFloeGeometry(): THREE.CylinderGeometry {
-  return new THREE.CylinderGeometry(1, 0.92, SHELF.floeThickness, 7)
-}
-
 function clearanceSamples({ count, x, y, z }: ArcTable): TrackSample[] {
   return Array.from({ length: CLEARANCE_SAMPLES }, (_, n) => Math.floor((n * count) / CLEARANCE_SAMPLES)).map((i) => ({ x: x[i], y: y[i], z: z[i] }))
 }
@@ -132,15 +125,17 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
   const sea = useMemo(createSea, [])
   const floes = useMemo(() => layFloes(heightFn, clearanceSamples(track)), [heightFn, track])
   const seracs = useMemo(laySeracs, [])
-  const floeGeometry = useMemo(createFloeGeometry, [])
-  const floeMaterial = useMemo(() => snow(new THREE.MeshLambertMaterial({ color: 0xe6f0f8, flatShading: true })), [])
+  const [floeGeometry, floeMaterial] = useMemo(() => [
+    // A 7-sided slab of unit radius, half under the sea.
+    new THREE.CylinderGeometry(1, 0.92, SHELF.floeThickness, 7),
+    snow(new THREE.MeshLambertMaterial({ color: 0xe6f0f8, flatShading: true })),
+  ], [])
   const floeMesh = useMemo(() => {
     const mesh = new THREE.InstancedMesh(floeGeometry, floeMaterial, floes.length + seracs.length)
     mesh.count = 0
     mesh.frustumCulled = false
     // The cliffs are clear blue ice, the floes snow
-    const colour = new THREE.Color()
-    for (let i = 0; i < mesh.instanceMatrix.count; i++) mesh.setColorAt(i, colour.set(i < floes.length ? 0xffffff : 0x58c4ea))
+    for (let i = 0; i < mesh.instanceMatrix.count; i++) mesh.setColorAt(i, new THREE.Color(i < floes.length ? '#fff' : 0x58c4ea))
     return mesh
   }, [floeGeometry, floeMaterial, floes, seracs])
   const [state] = useState(() => ({ last: Number.NaN, played: CLIFFS.map(() => false), pose: { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 1 } as FloePose, dummy: new THREE.Object3D(), at: new THREE.Vector3() }))
