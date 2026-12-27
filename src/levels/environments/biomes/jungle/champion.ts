@@ -8,8 +8,9 @@ const JADE = '#18e08a'
 const GOLD = '#ffc21a'
 const TONGUE = '#ff3f86'
 const DARK = '#5a1030'
-/** The tongue's length unrolled, and the roll's radius while it is all rolled up. */
+/** The tongue's length unrolled. */
 const LENGTH = 210
+/** What unrolling takes off the roll's radius: any thicker and he would hide his target's middle from the review's sight test. */
 const ROLL = 24
 
 /** A stone frog on a lily pad with his tongue rolled up (#2655): every hit unrolls more of it, till it takes the toucans round him. */
@@ -27,7 +28,6 @@ export const champion: Champion = {
       mergePainted([
         paintedBall(STONE, [0, -10, -10], [84, 66, 48]),
         paintedBall(STONE, [0, 40, 10], [76, 40, 42]),
-        // His mouth, wide enough for a toucan.
         paintedBall(DARK, [0, 24, 32], [58, 12, 26]),
         ...eyes(DARK, 42, 87, 34),
         ...[-1, 1].flatMap((s) => [
@@ -49,7 +49,6 @@ export const champion: Champion = {
   pose({ children, position, rotation, scale }, { phase, left, jolt, fall, away }) {
     const out = 1 - left
     const beat = Math.sin(2.5 * phase)
-    // Beaten, all of it whips up over his head and hauls him off his pad.
     const whip = Math.min(1, 6 * fall)
     const long = 14 + LENGTH * out
     const swing = Math.PI * whip + 0.2 * out * beat

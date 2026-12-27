@@ -293,6 +293,7 @@ export interface ShaftScatter {
   height: readonly [number, number]
   width: readonly [number, number]
 }
+
 const SHAFTS: ShaftScatter = { count: 18, lateral: SHAFT_LATERAL, height: [260, 140], width: [16, 18] }
 
 /** `shafts` spread along the ride from arc `from` to `to`: all of it, or the Bloom's nave (`bloom.ts`). */
