@@ -47,6 +47,8 @@ export interface BossProps {
   active: boolean
   /** True during its tell (`spec.tell.seconds` before it arrives), while still dormant. */
   incoming: boolean
+  /** True from the frame it arrives, before React has rendered `active`: its tell is over (#2836). */
+  arrived?: () => boolean
   onDone: () => void
   track: ArcTable
   /** Terrain as drawn. */
@@ -114,6 +116,7 @@ export default function BossBase({
   id,
   active,
   incoming,
+  arrived,
   onDone,
   spec,
   move,
@@ -332,6 +335,8 @@ export default function BossBase({
     const c = clock.current
     const testStep = isE2E ? (window.__SC_TEST__?.bossStep ?? null) : null
     if (!root || phase !== 'playing' || !(active || incoming)) return
+    // Till React renders the arrival it waits: a tell run on by a frame there threw one more burst on some runners.
+    if (!active && arrived?.()) return
     // The tell's first frame and the arrival frame always run, even with game time frozen.
     if (timeScale === 0 && (active ? c.placed : c.told) && testStep === null) return
     // On the game clock, like the waves and the enemies: on the frame's delta a boss moved with the frame rate, not the level.

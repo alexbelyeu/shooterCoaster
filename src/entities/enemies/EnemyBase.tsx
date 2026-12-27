@@ -205,11 +205,12 @@ export default function EnemyBase({
   const aliveRef = useRef(true)
   const entryT = useRef(entry ? 0 : 1)
   const clockAt = useRef<number | null>(null)
-  const [entered, setEntered] = useState(!entry)
   const waitLeft = useRef(after)
   const [waiting, setWaiting] = useState(after > 0 || release !== undefined)
   const waitingRef = useRef(waiting)
-  // Mount-time only: a re-render (e.g. `entered` flipping) must not move the enemy back.
+  // Shootable from here on: down from its fly-in, its wait over.
+  const arrived = useRef(!entry && !waiting)
+  // Mount-time only: a re-render (e.g. `waiting` flipping) must not move the enemy back.
   const [startPosition] = useState((): [number, number, number] => {
     const p = entry?.from ?? spawnPosition
     return [p.x, p.y, p.z]
@@ -322,14 +323,17 @@ export default function EnemyBase({
   }, [id, type])
 
   const deadPos = useRef(new THREE.Vector3(0, -9999, 0)).current
-  useEffect(() => {
-    if (!entered || waiting) return
+  const register = useCallback(() => {
     const hittable = { id, getPosition: () => meshRef.current?.position ?? deadPos, radiusSq: (hitRadius * share.current) ** 2 }
     target.current = registerCollisionTarget(bystander
       ? { ...hittable, onHit: spare, kind: 'bystander' }
       : { ...hittable, onHit: kill, ...(bonus && { kind: 'bonus' as const }), drawnBy: () => meshRef.current })
+  }, [id, hitRadius, kill, spare, bystander, bonus, deadPos])
+
+  useEffect(() => {
+    if (arrived.current) register()
     return () => unregisterCollisionTarget(id)
-  }, [id, hitRadius, kill, spare, bystander, bonus, entered, waiting])
+  }, [id, register])
 
   useEffect(() => {
     if (!alive) {
@@ -387,7 +391,6 @@ export default function EnemyBase({
       entryT.current = Math.min(1, entryT.current + moved / entry.seconds)
       entryPoint(meshRef.current.position, entry.from, spawnPosition, entryT.current, entry.spin)
       fit(meshRef.current, camera)
-      if (entryT.current === 1) setEntered(true)
     } else if (aliveRef.current) {
       // It moves on the frame the stone takes it, so a pest caught as it lands stands on the ground, not at its landing spot
       // (a rat's spot is its feet's height under its body: in the stone it sat sunk into the gym's mats, #1900).
@@ -416,6 +419,12 @@ export default function EnemyBase({
     } else if (tickKillPop(pop, moved)) {
       // Frozen in the white pop until it is over.
       finishKill()
+    }
+    // A target on the frame it arrives, never once React has rendered: a frame could run before that, and level 5's lava
+    // bombs then aimed at one enemy fewer, so the whole ride went another way by the runner's speed (#2836).
+    if (!arrived.current && aliveRef.current && entryT.current === 1) {
+      arrived.current = true
+      register()
     }
   })
 
