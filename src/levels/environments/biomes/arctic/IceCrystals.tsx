@@ -50,7 +50,7 @@ function placeClusters(site: Pick<BiomeDecorationsProps, 'groundFn' | 'track'>, 
     rng,
   })
   const matrices = props.map((p) => yawScaleMatrix(p, rng() * Math.PI * 2, p.scale))
-  const colors = props.map(() => new THREE.Color(TINTS[Math.floor(rng() * TINTS.length)]))
+  const colors = props.map(() => new THREE.Color(rng.pick(TINTS)))
   const shadows = props.map((p) => roundCaster(p.x, p.z, CRYSTAL_FOOTPRINT * p.scale, 0.6, 0.8))
   return { geometry: createClusterGeometry(shards, bury), matrices, colors, shadows }
 }

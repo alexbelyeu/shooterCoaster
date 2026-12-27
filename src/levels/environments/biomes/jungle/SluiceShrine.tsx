@@ -83,14 +83,8 @@ function buildMask(): THREE.BufferGeometry {
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 
 /**
- * Shut the falls (#1416, `sluice.ts`): the stone sluice gate on the waterfall's lip and the shrine in the cliff behind its
- * curtain. The gate's gold glyph is a bonus target (`kind: 'bonus'`, like Ring the Bell's pad) from the drop to the run in to
- * the falls; at `HITS_TO_SHUT` its slab grinds down, and `Features.tsx` runs the curtain dry from the lip (`dryFront`) and
- * `CurtainSplash` keeps its spray for water. Once the sheet is dry the shrine's wall lights gold and its masks are bonus
- * targets (`SHRINE_MASK`). It owns the run's `SluiceState`, which it resets on each run and publishes as `mountedSluice`.
- * Five draw calls: the slab, its glyph, the glyph's halo while it waits (`glyphHalo`, #2080), the shrine's wall and the
- * masks (instanced); the static stone is in `Features.tsx`'s stone mesh (`sluiceStoneGeometry`). The `sluice` mechanic
- * (`mechanics/sluice.ts`): the day ride only, not in Boss Rush.
+ * Shut the falls (#1416, `sluice.ts`): the gate's glyph is a bonus target; once it is shot shut and the sheet has run dry, the shrine's masks are too.
+ * It owns the run's `SluiceState` and publishes it as `mountedSluice` for the curtain and its splash; the static stone is `sluiceStoneGeometry`.
  */
 export default function SluiceShrine() {
   const sluice = useMemo(createSluice, [])
@@ -115,10 +109,10 @@ export default function SluiceShrine() {
 
   const assets = useMemo(() => {
     return {
-      slab: painted(new THREE.BoxGeometry(GATE.width, GATE.slabHeight, 10), STONE),
+      slab: paintedBox(STONE, [0, 0, 0], [GATE.width, GATE.slabHeight, 10]),
       glyph: buildGlyph(),
       halo: new THREE.RingGeometry(GATE.glyphRadius + 2, GLYPH_GLOW.haloRadius, 40),
-      wall: painted(new THREE.BoxGeometry(2 * SHRINE.halfWidth, SHRINE.height, 4), SHRINE_WALL),
+      wall: paintedBox(SHRINE_WALL, [0, 0, 0], [2 * SHRINE.halfWidth, SHRINE.height, 4]),
       mask: buildMask(),
       stoneMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
       glyphMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }),
@@ -251,7 +245,7 @@ export default function SluiceShrine() {
 
   return (
     <>
-      <group ref={slabRef} rotation={[0, GATE.bearing, 0]}>
+      <group ref={slabRef} rotation-y={GATE.bearing}>
         <mesh geometry={assets.slab} material={assets.stoneMaterial} />
         <mesh ref={glyphRef} geometry={assets.glyph} material={assets.glyphMaterial} position={[0, 0, 7]} />
         <mesh ref={haloRef} geometry={assets.halo} material={assets.haloMaterial} position={[0, 0, 6]} />

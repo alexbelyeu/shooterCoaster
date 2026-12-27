@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { placeSound, sfx } from '@/audio/sfx'
-import { gameTime } from '@/core/gameClock'
-import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
-import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import type { AtmosphereConfig } from '@/levels/environments/atmosphere'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT, tAtLoopDistance } from '@/track/arcLength.hot'
@@ -13,9 +10,10 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import { bloomArches, bloomFlowers, bloomGrowth, NAVE_FLIES, NAVE_SHAFTS, type BloomSpan } from './bloom'
 import { bloomGeometry } from './bloomGeometry'
 import { TEMPLE, TEMPLE_HEIGHT } from './config'
-import { fireflies, fireflyCount, godRays } from './jungleLayout'
-import { raysGeometry } from './jungleProps'
-import { createBloomMaterial, createFireflyMaterial, fireflyGeometry } from './jungleShaders'
+import Fireflies from './Fireflies'
+import { fireflies, godRays } from './jungleLayout'
+import { sunShafts } from './jungleProps'
+import { createBloomMaterial } from './jungleShaders'
 import { DUSK } from '../../shared/dusk'
 import { useDispose } from '../../shared/useDispose'
 
@@ -48,42 +46,15 @@ export default function Bloom({
       growth,
       material,
       geometry: bloomGeometry(bloomArches(track, groundFn, span), bloomFlowers(track, groundFn, span)),
-    }
-  }, [track, groundFn, span])
-  useDispose(a)
-
-  const shafts = useMemo(() => {
-    if (night) return null
-    return {
-      geometry: raysGeometry(godRays(track, groundFn, NAVE_SHAFTS, span.from, span.to), atmosphere.sunDirection, atmosphere.sunLightColor),
-      material: new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, opacity: 0 }),
+      shafts: night ? null : sunShafts(godRays(track, groundFn, NAVE_SHAFTS, span.from, span.to), atmosphere),
+      flies: night ? fireflies(track, groundFn, NAVE_FLIES, span.from, span.to) : null,
     }
   }, [night, track, groundFn, span, atmosphere])
-  useDispose(shafts)
-
-  const flies = useMemo(() => {
-    if (!night) return null
-    const dot = buildDotTexture()
-    return { dot, geometry: fireflyGeometry(fireflies(track, groundFn, NAVE_FLIES, span.from, span.to)), material: createFireflyMaterial(dot, NAVE_FLY_SIZE) }
-  }, [night, track, groundFn, span])
-  useDispose(flies)
-  const { particleScale } = useQualityProfile()
-  useEffect(() => {
-    if (flies) flies.geometry.setDrawRange(0, fireflyCount(flies.geometry.getAttribute('position').count, isCoarsePointer, particleScale))
-  }, [flies, particleScale])
-
-  useEffect(() => {
-    const testApi = window.__SC_TEST__
-    if (!testApi) return
-    testApi.bloom = { growth: 0, wake: tAtLoopDistance(track, span.wake), nave: tAtLoopDistance(track, (span.grown + span.to) / 2) }
-    return () => {
-      testApi.bloom = null
-    }
-  }, [track, span])
+  useDispose(a)
 
   const last = useRef(0)
   const group = useRef<THREE.Group>(null)
-  useFrame(({ size, viewport }) => {
+  useFrame(() => {
     const ridden = distanceAtT(track, rideProgress())
     const was = last.current
     last.current = ridden
@@ -91,23 +62,19 @@ export default function Bloom({
     if (was < span.wake && ridden >= span.wake && ridden - was < span.grown - span.wake) sfx().templeHorn(placeSound(HORN_AT))
     const g = bloomGrowth(span, ridden)
     const testApi = window.__SC_TEST__
-    if (testApi?.bloom) testApi.bloom.growth = g
+    // eslint-disable-next-line sc/no-hot-path-alloc -- only under `?e2e=1`
+    if (testApi) testApi.bloom = { growth: g, wake: tAtLoopDistance(track, span.wake), nave: tAtLoopDistance(track, (span.grown + span.to) / 2) }
     a.growth.value = g
     // Nothing to draw before the east door: off the scene's draw list (and its object budget) until it starts to grow
     if (group.current) group.current.visible = g > 0
-    if (shafts) shafts.material.opacity = g * (1 - DUSK.value)
-    if (flies) {
-      flies.material.uniforms.uOn.value = g
-      flies.material.uniforms.uTime.value = gameTime()
-      flies.material.uniforms.uScale.value = size.height * viewport.dpr * 0.5
-    }
+    if (a.shafts) a.shafts.material.opacity = g * (1 - DUSK.value)
   })
 
   return (
     <group ref={group}>
       <mesh geometry={a.geometry} material={a.material} />
-      {shafts && <mesh geometry={shafts.geometry} material={shafts.material} renderOrder={3} />}
-      {flies && <points geometry={flies.geometry} material={flies.material} frustumCulled={false} />}
+      {a.shafts && <mesh {...a.shafts} renderOrder={3} />}
+      {a.flies && <Fireflies flies={a.flies} size={NAVE_FLY_SIZE} on={a.growth} />}
     </group>
   )
 }

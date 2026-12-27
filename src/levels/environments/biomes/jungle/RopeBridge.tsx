@@ -26,7 +26,6 @@ const SUSPENDERS = Math.floor(PLANKS / 3)
 const ROPES = 4 * PLANKS + 2 * SUSPENDERS + 2
 /** The one instanced mesh's slots: the planks, the rope segments (the near ties last), then the two wraps. */
 const ROPE0 = PLANKS
-const TIE = ROPE0 + 4 * PLANKS + 2 * SUSPENDERS
 const WRAP0 = ROPE0 + ROPES
 const PARTS = WRAP0 + SIDES.length
 const PLANK_SIZE = new THREE.Vector3(2 * HALF, 1.6, ((ROPE_BRIDGE.far.z - ROPE_BRIDGE.near.z) / PLANKS) * 0.72)
@@ -45,6 +44,12 @@ const _z = new THREE.Vector3(0, 0, 1)
 const _o = new THREE.Object3D()
 const _wrapColor = new THREE.Color()
 
+/** Draws part `i` where `_o` stands. */
+function place(mesh: THREE.InstancedMesh, i: number): void {
+  _o.updateMatrix()
+  mesh.setMatrixAt(i, _o.matrix)
+}
+
 /** Rope segment `i` from `a` to `b`: the unit box stretched along +z between them. */
 function setSegment(mesh: THREE.InstancedMesh, i: number, a: Vec3, b: Vec3, hidden = false): void {
   _dir.subVectors(b, a)
@@ -52,16 +57,12 @@ function setSegment(mesh: THREE.InstancedMesh, i: number, a: Vec3, b: Vec3, hidd
   _o.position.lerpVectors(a, b, 0.5)
   _o.quaternion.setFromUnitVectors(_z, _dir.divideScalar(length || 1))
   _o.scale.set(ROPE_THICK, ROPE_THICK, hidden ? 0 : length)
-  _o.updateMatrix()
-  mesh.setMatrixAt(i, _o.matrix)
+  place(mesh, i)
 }
 
 /**
- * Level 8's rope bridge (#1417, `ropeBridge.ts`, the `ropeBridge` mechanic): the planks and the ropes across the ravine beside
- * the jump, one instanced box with a colour each (the posts are static, in the temple's stone mesh: `bridgePostsGeometry`).
- * While a pack is on it and the jump is still ahead, each near post's frayed wrap is a target (glinting); shoot both and the
- * bridge lets go, "Cut Loose!", and swings down into the gorge from the far rim, its riders (`TempleSpider`) falling off it.
- * The cut's window closes at the jump's booster (track fraction), as the car is launched over the gap beside the bridge.
+ * Level 8's rope bridge (#1417, `ropeBridge.ts`): with a pack on it, each near post's wrap is a target; shoot both and it swings down into the gorge.
+ * The cut's window closes at the jump's booster, so that it always falls in view.
  */
 export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 'trackParams'>) {
   const closeT = useMemo(() => {
@@ -168,8 +169,7 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
       deckPoint(pose, u, 0, -0.8, _o.position)
       _o.rotation.set(-deckSlope(pose, u), 0, 0)
       _o.scale.copy(PLANK_SIZE)
-      _o.updateMatrix()
-      mesh.setMatrixAt(i, _o.matrix)
+      place(mesh, i)
     }
     let n = ROPE0
     for (const side of SIDES) {
@@ -189,13 +189,12 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
     }
     for (let i = 0; i < SIDES.length; i++) {
       deckPoint(pose, 0, SIDES[i], RAIL, _b)
-      setSegment(mesh, TIE + i, wrapAt[i], _b, cut.current[i])
+      setSegment(mesh, n++, wrapAt[i], _b, cut.current[i])
       // A cut wrap is gone with its rope.
       _o.position.copy(wrapAt[i])
       _o.rotation.set(0, 0, 0)
       _o.scale.copy(WRAP_SIZE).multiplyScalar(cut.current[i] ? 0 : 1)
-      _o.updateMatrix()
-      mesh.setMatrixAt(WRAP0 + i, _o.matrix)
+      place(mesh, WRAP0 + i)
     }
     mesh.instanceMatrix.needsUpdate = true
   })

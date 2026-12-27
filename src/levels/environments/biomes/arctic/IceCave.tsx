@@ -90,16 +90,18 @@ function Thaw({ table, slots }: { table: ArcTable; slots: readonly ThawSlot[] })
 
 /** Level 4's ice cave (#866): its vault over the track's ice dark section, two draws, and the Thaw's snowmen frozen in its walls. */
 export default function IceCave({ table, section, groundFn }: { table: ArcTable; section: DarkSectionSpec; groundFn: HeightFunction }) {
-  const { shell, ice } = useMemo(() => buildIceCaveGeometry(table, iceCaveSpan(table, section), groundFn), [table, section, groundFn])
-  const shellMat = useMemo(() => createIceCaveMaterial(false), [])
-  const iceMat = useMemo(() => createIceCaveMaterial(true), [])
-  const slots = useMemo(() => thawSlots(table, section, groundFn), [table, section, groundFn])
-  useDispose(shell, ice, shellMat, iceMat)
+  const a = useMemo(() => ({
+    ...buildIceCaveGeometry(table, iceCaveSpan(table, section), groundFn),
+    shellMat: createIceCaveMaterial(false),
+    iceMat: createIceCaveMaterial(true),
+    slots: thawSlots(table, section, groundFn),
+  }), [table, section, groundFn])
+  useDispose(a)
   return (
     <>
-      <mesh name="ice-cave" geometry={shell} material={shellMat} />
-      <mesh name="ice-cave-ice" geometry={ice} material={iceMat} renderOrder={-1} />
-      <Thaw table={table} slots={slots} />
+      <mesh name="ice-cave" geometry={a.shell} material={a.shellMat} />
+      <mesh name="ice-cave-ice" geometry={a.ice} material={a.iceMat} renderOrder={-1} />
+      <Thaw table={table} slots={a.slots} />
     </>
   )
 }

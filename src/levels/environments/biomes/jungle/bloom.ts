@@ -120,12 +120,9 @@ function rib(feet: Vec3[], crown: number, offset: number): Arch {
   for (let k = 0; k <= ARCH.segments; k++) {
     const u = k / ARCH.segments
     const across = Math.abs(2 * u - 1)
-    const footY = feet[0].y + (feet[1].y - feet[0].y) * u
-    arch.points.push({
-      x: feet[0].x + (feet[1].x - feet[0].x) * u,
-      y: crown - (crown - footY) * across ** 2.6,
-      z: feet[0].z + (feet[1].z - feet[0].z) * u,
-    })
+    const p = vec(feet[0]).lerp(vec(feet[1]), u)
+    p.y = crown - (crown - p.y) * across ** 2.6
+    arch.points.push(p)
     arch.radius.push(ARCH.top + (ARCH.foot - ARCH.top) * across ** 1.5)
     arch.grow.push(offset + (1 - across) * (0.85 - offset))
   }

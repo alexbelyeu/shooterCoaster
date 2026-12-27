@@ -146,25 +146,24 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
   }, [assets])
 
   const knotTargets = useMemo(() => {
-    const cut = (i: number) => {
-      if (phase[i] !== GROWING) return false
-      phase[i] = CUT
-      gone[i] = 0
-      unregisterCollisionTarget(targetId(i))
-      emitBonus(assets.positions[i], CUT_BONUS, { sound: CREEPER_CUT_DEATH_STYLE.sound })
-      getExplosionPool()?.explode(assets.positions[i], CREEPER_CUT_DEATH_STYLE)
-      recordE2EOvergrowth('cut')
-      return true
-    }
-    return creepers.map((_, i) => ({
+    return assets.positions.map((at, i) => ({
       id: targetId(i),
       kind: 'prop' as const,
       drawnBy: () => knots.current,
-      getPosition: () => assets.positions[i],
+      getPosition: () => at,
       radiusSq: (OVERGROWTH.hitRadius * RIDE_EYE) ** 2,
-      onHit: () => cut(i),
+      onHit: () => {
+        if (phase[i] !== GROWING) return false
+        phase[i] = CUT
+        gone[i] = 0
+        unregisterCollisionTarget(targetId(i))
+        emitBonus(at, CUT_BONUS, { sound: CREEPER_CUT_DEATH_STYLE.sound })
+        getExplosionPool()?.explode(at, CREEPER_CUT_DEATH_STYLE)
+        recordE2EOvergrowth('cut')
+        return true
+      },
     }))
-  }, [assets, creepers, gone, phase])
+  }, [assets, gone, phase])
 
   useEffect(() => {
     phase.fill(WAITING)

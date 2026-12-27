@@ -42,7 +42,6 @@ export function createMistMaterial(color: THREE.ColorRepresentation, opacity: nu
 const fireflyVertex = /* glsl */ `
   attribute float aPhase;
   uniform float uTime;
-  uniform float uSize;
   uniform float uScale;
   uniform float uOn;
   varying float vGlow;
@@ -52,7 +51,7 @@ const fireflyVertex = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     // On for about half of each blink, each fly at its own rate; fading out with distance rather than into the fog
     vGlow = uOn * smoothstep(0.1, 0.8, sin(t * (0.9 + 0.8 * aPhase))) * (1.0 - smoothstep(500.0, 1100.0, -mv.z));
-    gl_PointSize = clamp(uSize * uScale / -mv.z, 2.0, 28.0);
+    gl_PointSize = clamp(uScale / -mv.z, 2.0, 28.0);
     gl_Position = projectionMatrix * mv;
   }
 `
@@ -67,18 +66,17 @@ const fireflyFragment = /* glsl */ `
 `
 
 /**
- * Fireflies over `fireflyGeometry`: drive `uTime`, and `uScale` (half the drawing buffer's height, as three's own points take
- * it); `uOn` fades them all (the Bloom's nave flies come in with its growth).
+ * Fireflies over `fireflyGeometry`: drive `uTime`, and `uScale` (a fly's size times half the drawing buffer's height, as
+ * three's own points take it); `on` fades them all (the Bloom's nave flies come in with its growth).
  */
-export function createFireflyMaterial(dot: THREE.Texture, size: number): THREE.ShaderMaterial {
+export function createFireflyMaterial(dot: THREE.Texture, on = { value: 1 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     vertexShader: fireflyVertex,
     fragmentShader: fireflyFragment,
     uniforms: {
       uTime: { value: 0 },
-      uSize: { value: size },
       uScale: { value: 1 },
-      uOn: { value: 1 },
+      uOn: on,
       uDot: { value: dot },
       // Over 1 so the bloom takes them
       uColor: { value: new THREE.Color(1.5, 1.9, 0.6) },

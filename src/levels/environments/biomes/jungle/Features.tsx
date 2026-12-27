@@ -19,7 +19,7 @@ import JungleNight from './JungleNight'
 import { dryFront, mountedSluice } from './sluice'
 import { billboardGeometry } from '../../shared/billboards'
 import { createMistMaterial } from './jungleShaders'
-import { bridgePostsGeometry, raysGeometry, sluiceStoneGeometry } from './jungleProps'
+import { bridgePostsGeometry, sunShafts, sluiceStoneGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
 import TemplePassage from './TemplePassage'
 import { DUSK } from '../../shared/dusk'
@@ -87,75 +87,50 @@ function curtainGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Jungle Ruins' set-pieces (#870): the stepped temple on its terrace ahead of the first drop, its dark passage's
- * torches (#1238), and the waterfall beside it, temple and cliff in one draw; the falling curtain the ride passes behind (#1224)
- * and its splash, its pool and the river down the ravine (#1228), the mist banks in the valleys, the ravine and the trench and
- * the god rays slanting into the clearings (#1193). As the Guardian wakes the day goes to a deep amber (`DUSK`, #2621) and the
- * mist takes it. At night (#1296) no god rays, the curtain and the mist darkened, the
- * stone warm under the temple's torches, and the fireflies (`JungleNight`). The Bloom (#1418): the temple's glyphs flare as
- * the car leaves its passage and the jungle grows in over the rest of the ride (`Bloom`). Level 8's Overgrowth, sluice and
- * rope bridge are its mechanics (`mechanics/`): the sluice's and the bridge's static stone joins the temple's mesh when they
- * are mounted, and once the sluice is shut (`mountedSluice`) the curtain runs dry.
+ * Jungle Ruins' set-pieces (#870): temple, cliff and falls, water, mist, sun shafts by day (`JungleNight` at night), the dark passage and the Bloom.
+ * The sluice's and the rope bridge's static stone joins the temple's mesh when those mechanics are mounted.
  */
 export default function JungleFeatures({ groundFn, track, speeds, atmosphere, mechanics }: BiomeFeaturesProps) {
   const withSluice = !!mechanics.sluice
   const withBridge = !!mechanics.ropeBridge
   const glow = atmosphere.lampGlow ?? 0
   const night = glow > 0
-  const stone = useMemo(() => {
+  const a = useMemo(() => {
     const temple = buildTempleGeometry()
       .rotateY(TEMPLE.yaw)
       .translate(TEMPLE.x, TEMPLE.ground, TEMPLE.z)
     const cliff = cliffGeometry().translate(CLIFF.x, FALLS.ground, CLIFF.z)
-    return mergePainted([temple, cliff, ...(withSluice ? [sluiceStoneGeometry()] : []), ...(withBridge ? [bridgePostsGeometry()] : [])])
-  }, [withSluice, withBridge])
-  const stoneMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow }),
-    [glow],
-  )
-
-  const sheet = useMemo(() => curtainGeometry(), [])
-  const sheetMat = useMemo(
-    () => createWaterfallMaterial({ ...CURTAIN_LOOK[night ? 'night' : 'day'], streaks: 38, spray: false, across: CURTAIN_ACROSS }),
-    [night],
-  )
-
-  const water = useMemo(() => waterGeometry(), [])
-  const poolMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: 0x3f7a6e, roughness: 0.15, metalness: 0.3 }),
-    [],
-  )
-
-  const mist = useMemo(() => billboardGeometry(mistBanks(track, groundFn)), [track, groundFn])
-  const mistMat = useMemo(() => {
-    const look = MIST_LOOK[night ? 'night' : 'day']
-    return createMistMaterial(look.color, look.opacity)
-  }, [night])
-  const rays = useMemo(
-    () => raysGeometry(godRays(track, groundFn), atmosphere.sunDirection, atmosphere.sunLightColor),
-    [track, groundFn, atmosphere],
-  )
-  const rayMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
-    [],
-  )
-
-  const span = useMemo(() => bloomSpan(track, speeds), [track, speeds])
+    const when = night ? 'night' : 'day'
+    const mist = MIST_LOOK[when]
+    return {
+      stone: mergePainted([temple, cliff, ...(withSluice ? [sluiceStoneGeometry()] : []), ...(withBridge ? [bridgePostsGeometry()] : [])]),
+      stoneMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true, emissive: LAMP_WARM, emissiveIntensity: 0.05 * glow }),
+      sheet: curtainGeometry(),
+      sheetMat: createWaterfallMaterial({ ...CURTAIN_LOOK[when], streaks: 38, spray: false, across: CURTAIN_ACROSS }),
+      water: waterGeometry(),
+      poolMat: new THREE.MeshStandardMaterial({ color: 0x3f7a6e, roughness: 0.15, metalness: 0.3 }),
+      mist: billboardGeometry(mistBanks(track, groundFn)),
+      mistMat: createMistMaterial(mist.color, mist.opacity),
+      span: bloomSpan(track, speeds),
+      rays: sunShafts(godRays(track, groundFn), atmosphere),
+    }
+  }, [withSluice, withBridge, glow, night, track, speeds, groundFn, atmosphere])
+  useDispose(a)
 
   useContactShadows(useMemo(() => [roundCaster(TEMPLE.x, TEMPLE.z, TEMPLE.base * 1.3, 0.5)], []))
 
   useFrame(({ clock, camera }) => {
     const t = sceneSeconds(clock.elapsedTime)
-    sheetMat.uniforms.uTime.value = t
-    sheetMat.uniforms.uRider.value.copy(camera.position)
+    a.sheetMat.uniforms.uTime.value = t
+    a.sheetMat.uniforms.uRider.value.copy(camera.position)
     const sluice = mountedSluice.state
-    sheetMat.uniforms.uDry.value = sluice ? dryFront(sluice, levelSeconds()) : 0
-    mistMat.uniforms.uTime.value = t
+    a.sheetMat.uniforms.uDry.value = sluice ? dryFront(sluice, levelSeconds()) : 0
+    a.mistMat.uniforms.uTime.value = t
     if (!atmosphere.dusk) return
     const dusk = guardianDusk(levelTime())
     DUSK.value = dusk
-    mistMat.uniforms.uColor.value.lerpColors(MIST_DAY, MIST_DUSK, dusk)
-    rayMat.opacity = 1 - dusk
+    a.mistMat.uniforms.uColor.value.lerpColors(MIST_DAY, MIST_DUSK, dusk)
+    a.rays.material.opacity = 1 - dusk
   })
 
   useEffect(
@@ -164,19 +139,18 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
     },
     [],
   )
-  useDispose(stone, sheet, water, mist, rays, stoneMat, sheetMat, poolMat, mistMat, rayMat)
 
   return (
     <>
-      <mesh geometry={stone} material={stoneMat} />
-      <mesh geometry={water} material={poolMat} />
-      <mesh geometry={sheet} material={sheetMat} renderOrder={1} />
+      <mesh geometry={a.stone} material={a.stoneMat} />
+      <mesh geometry={a.water} material={a.poolMat} />
+      <mesh geometry={a.sheet} material={a.sheetMat} renderOrder={1} />
       {/* Its quads spread far past their centres, which are all the bounds know of */}
-      <mesh geometry={mist} material={mistMat} renderOrder={2} frustumCulled={false} />
-      {!night && <mesh geometry={rays} material={rayMat} renderOrder={3} />}
+      <mesh geometry={a.mist} material={a.mistMat} renderOrder={2} frustumCulled={false} />
+      {!night && <mesh {...a.rays} renderOrder={3} />}
       <CurtainSplash track={track} />
-      <TemplePassage track={track} span={span} />
-      <Bloom track={track} groundFn={groundFn} span={span} atmosphere={atmosphere} night={night} />
+      <TemplePassage track={track} span={a.span} />
+      <Bloom track={track} groundFn={groundFn} span={a.span} atmosphere={atmosphere} night={night} />
       {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}
     </>
   )

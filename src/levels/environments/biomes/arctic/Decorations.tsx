@@ -27,10 +27,8 @@ function iceColumnGeometry() {
 
 export default function ArcticDecorations(props: BiomeDecorationsProps) {
   const { heightFn, groundFn, track, atmosphere } = props
-  const sites = useMemo(() => arcticSites(track, heightFn), [track, heightFn])
-
   const assets = useMemo(() => ({
-    boulderGeo: new THREE.DodecahedronGeometry(1, 0),
+    boulderGeo: new THREE.DodecahedronGeometry(),
     boulderMat: new THREE.MeshPhongMaterial({ color: '#d8e0e8', flatShading: true }),
     columnGeo: iceColumnGeometry(),
     columnMat: new THREE.MeshPhongMaterial({ color: '#b0d8f0', flatShading: true, transparent: true, opacity: 0.7 }),
@@ -38,12 +36,13 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
     pondMat: new THREE.MeshPhongMaterial({
       color: '#88bbdd', emissive: '#304858', emissiveIntensity: 0.2, flatShading: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide,
     }),
-  }), [])
-  const wave = useMemo(() => frozenWave(groundFn), [groundFn])
-  const waveMat = useMemo(() => createWaveMaterial(atmosphere), [atmosphere])
-  useDispose(assets, wave, waveMat)
+    wave: frozenWave(groundFn),
+    waveMat: createWaveMaterial(atmosphere),
+  }), [groundFn, atmosphere])
+  useDispose(assets)
 
   const { boulders, columns, ponds, casters } = useMemo(() => {
+    const sites = arcticSites(track, heightFn)
     const boulderRng = createRng(2413)
     const columnRng = createRng(2414)
     const pondRng = createRng(2415)
@@ -66,14 +65,14 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
         return pose([p.x, p.y + 0.5, p.z], flatOnGround(pondRng() * Math.PI * 2), [s, s * (0.6 + pondRng() * 0.4), 1])
       }),
     }
-  }, [sites])
+  }, [track, heightFn])
   useContactShadows(casters)
 
   return (
     <>
       <IceCrystals {...props} />
       <SnowDrifts {...props} />
-      <mesh geometry={wave} material={waveMat} />
+      <mesh geometry={assets.wave} material={assets.waveMat} />
       <StaticInstances geometry={assets.boulderGeo} material={assets.boulderMat} matrices={boulders} />
       <StaticInstances geometry={assets.columnGeo} material={assets.columnMat} matrices={columns} />
       <StaticInstances geometry={assets.pondGeo} material={assets.pondMat} matrices={ponds} />

@@ -73,8 +73,8 @@ export function layFloes(ground: HeightFunction, track: readonly TrackSample[]):
       const phase = rng() * Math.PI * 2
       if (ground(fx, fz) > SHELF.floorY + 0.5) continue
       if (track.some((s) => Math.hypot(s.x - fx, s.z - fz) < SHELF.trackClear + r * SHELF.closedScale)) continue
-      const crack = fromCrack(fx, fz)
-      floes.push({ x: fx, z: fz, r, yaw, phase, dx: crack.dx, dz: crack.dz, fromCrack: crack.distance })
+      const { distance, ...away } = fromCrack(fx, fz)
+      floes.push({ x: fx, z: fz, r, yaw, phase, ...away, fromCrack: distance })
     }
   }
   return floes
