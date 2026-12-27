@@ -10,6 +10,7 @@ import {
   getTerrainMeshSize,
   sampleTrackPath,
 } from '@/utils/terrainNoise'
+import { trackFrameAt } from '../../shared/trackClearance'
 import { planThemePark } from './layout'
 import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, PATH_HALF_WIDTH, PATH_RIDES, RIDES, STALL_DEPTH, STALL_WIDTH, TENT_SINK } from './parkSpec'
 
@@ -60,7 +61,6 @@ function footprints(): Footprint[] {
     ...RIDES.map((r) => ({ kind: r.kind, x: r.x, z: r.z, r: r.radius })),
     ...layout.stalls.map((s) => ({ kind: 'stall', x: s.x, z: s.z, r: STALL_HALF_DIAGONAL, yaw: s.yaw })),
     ...layout.tents.map((t) => ({ kind: 'tent', x: t.x, z: t.z, r: 25 * (t.scale ?? 1) })),
-    ...layout.hedges.map(round('hedge', 9)),
     ...layout.lightPoles.map(round('light pole', 1)),
     ...layout.buntingPoles.map(round('bunting pole', 1)),
     ...layout.flagPoles.map(round('flag pole', 1)),
@@ -164,12 +164,36 @@ describe('theme park layout (level 1)', () => {
     expect(clashes).toEqual([])
   })
 
-  it('turns the long side (local x) of each boundary hedge along its ring, not at the centre', () => {
-    expect(layout.hedges.length).toBeGreaterThanOrEqual(20)
-    for (const h of layout.hedges) {
-      const radial = (h.x * Math.cos(h.yaw) - h.z * Math.sin(h.yaw)) / Math.hypot(h.x, h.z)
-      expect(Math.abs(radial)).toBeLessThan(1e-6)
-    }
+  describe('the hillsides from 19 to 35 s (#2861)', () => {
+    const lots = [...layout.gardens, ...layout.picnics].map((m) => ({ x: m.elements[12], y: m.elements[13], z: m.elements[14], m }))
+
+    it('has a garden, a picnic, a stall or a ride at each side of the rails within a second\'s ride', () => {
+      expect(layout.gardens.length).toBeGreaterThan(30)
+      expect(layout.picnics.length).toBeGreaterThan(30)
+      const SECOND = 130
+      for (let from = 2250; from + SECOND < 4300; from += SECOND) {
+        for (const side of [1, -1]) {
+          const passed = [...lots, ...layout.stalls, ...RIDES].some((l) => {
+            for (let d = from; d < from + SECOND; d += 10) {
+              const f = trackFrameAt(table, d)
+              const lateral = ((l.z - f.z) * f.tx - (l.x - f.x) * f.tz) * side
+              const along = (l.x - f.x) * f.tx + (l.z - f.z) * f.tz
+              if (lateral > 0 && lateral < 120 && Math.abs(along) < 20) return true
+            }
+            return false
+          })
+          expect(passed, `side ${side} from ${from}`).toBe(true)
+        }
+      }
+    })
+
+    it('lays them on the ground, clear of the rails or well under them', () => {
+      for (const l of lots) {
+        expect(l.y).toBeCloseTo(groundFn(l.x, l.z), 5)
+        expect(l.m.determinant()).toBeGreaterThan(0.5)
+        for (const i of trackNear(l.x, l.z, 30)) expect(table.y[i] - l.y).toBeGreaterThan(20)
+      }
+    })
   })
 
   it('lays a mostly open path between the rides', () => {

@@ -7,7 +7,8 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { createGrassTexture } from '@/levels/environments/shared/grass'
-import { FLOWERS, SHIRTS, SKINS, buildPersonGeometry, buildPlanterGeometry } from '@/levels/environments/biomes/themePark/crowd'
+import FairFolk from '@/levels/environments/biomes/themePark/FairFolk'
+import { HEDGE_GREEN } from '@/levels/environments/biomes/themePark/crowd'
 import type { Dressing } from './fairCalendar'
 import { FOUNTAIN_RADIUS, GROUND_SIZE, GROUND_Y, HEDGE_LENGTH, POND, type Tree, buildTitlePark } from './titlePark'
 
@@ -47,31 +48,24 @@ function buildFountain() {
 export default function TitlePark({ water, dressing }: { water: THREE.Material; dressing: Dressing | null }) {
   const layout = useMemo(() => buildTitlePark(), [])
   const assets = useMemo(() => {
-    const person = buildPersonGeometry()
     const fountain = buildFountain()
     return {
       fountainStone: fountain.stone,
       fountainWater: fountain.water,
       ground: new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE).rotateX(-Math.PI / 2),
       groundMat: createGroundMaterial(),
-      body: person.body,
-      head: person.head,
       tintedMat: new THREE.MeshLambertMaterial(),
       tree: buildTreeGeometry(),
       // Seen from 400+ units: an 8-triangle crown on its stump.
       forestTree: new THREE.OctahedronGeometry(7, 0).scale(1, 1.3, 1).translate(0, 9, 0),
       treeMat: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
       hedge: new THREE.BoxGeometry(HEDGE_LENGTH, 2.8, 2.6).translate(0, 1.4, 0),
-      hedgeMat: new THREE.MeshLambertMaterial({ color: '#2d6b2d', flatShading: true }),
-      planter: buildPlanterGeometry(),
+      hedgeMat: new THREE.MeshLambertMaterial({ color: HEDGE_GREEN, flatShading: true }),
       pond: new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(POND.rx, 1, POND.rz),
     }
   }, [])
   useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
 
-  const shirts = useMemo(() => layout.people.map((p) => SHIRTS[p.shirt]), [layout])
-  const skins = useMemo(() => layout.people.map((p) => SKINS[p.skin]), [layout])
-  const flowers = useMemo(() => layout.planters.map((p) => FLOWERS[p.color]), [layout])
   const treeTints = useMemo(() => layout.trees.map(treeTint), [layout])
   const forestTints = useMemo(() => layout.forest.map((t) => treeTint(t).multiply(FOREST_GREEN)), [layout])
 
@@ -80,12 +74,10 @@ export default function TitlePark({ water, dressing }: { water: THREE.Material; 
       <mesh name="title-ground" geometry={assets.ground} material={assets.groundMat} position={[0, GROUND_Y, 0]} />
       <Midway layout={layout} lampGlow={1} palette={dressing?.colors} bulbColors={dressing?.colors} />
       <TentsAndFlags layout={layout} lampGlow={1} palette={dressing?.colors} />
-      <StaticInstances placements={layout.people} colors={shirts} geometry={assets.body} material={assets.tintedMat} />
-      <StaticInstances placements={layout.people} colors={skins} geometry={assets.head} material={assets.tintedMat} />
+      <FairFolk visitors={layout.people} flowerBeds={layout.planters} />
       <StaticInstances placements={layout.trees} colors={treeTints} geometry={assets.tree} material={assets.treeMat} />
       <StaticInstances placements={layout.forest} colors={forestTints} geometry={assets.forestTree} material={assets.tintedMat} />
       <StaticInstances placements={layout.hedges} geometry={assets.hedge} material={assets.hedgeMat} />
-      <StaticInstances placements={layout.planters} colors={flowers} geometry={assets.planter} material={assets.tintedMat} />
       <group position={[0, GROUND_Y, 0]}>
         <mesh name="title-fountain" geometry={assets.fountainStone} material={assets.treeMat} />
         <mesh geometry={assets.fountainWater} material={water} />
