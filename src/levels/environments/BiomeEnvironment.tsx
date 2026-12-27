@@ -100,8 +100,8 @@ export default function BiomeEnvironment({
     [chainLight],
   )
 
-  useFrame((_, dt) => {
-    if (chainLight) stepChainLight(chainLight, useGameStore.getState().combo.count, dt)
+  useFrame((_, delta) => {
+    if (chainLight) stepChainLight(chainLight, useGameStore.getState().combo.count, delta)
     const fog = fogRef.current
     if (!fog) return
     combineFog(atmosphere, fogMods, fogRange)
