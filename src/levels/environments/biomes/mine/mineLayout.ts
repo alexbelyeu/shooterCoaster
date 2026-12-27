@@ -430,8 +430,8 @@ function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
   const length = 320
   const offset = 90
   const gauge = 7
-  for (const share of [0.02, 0.045, 0.07, 0.2, 0.24, 0.3, 0.84, 0.9, 0.96]) {
-    if (carts.length >= 12) break
+  for (const share of [0.02, 0.055, 0.2, 0.24, 0.3, 0.84, 0.9, 0.96]) {
+    if (carts.length >= 10) break
     const i = sampleAtOrAfter(t, share * t.length)
     if (t.y[i] > FLOOR_Y + 60) continue
     const f = tangent(t, i)
@@ -447,7 +447,7 @@ function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
         const oz = fx * gauge * g
         beam(beams, [ends[0][0] + ox, y, ends[0][1] + oz], [ends[2][0] + ox, y, ends[2][1] + oz], 1.6, true)
       }
-      for (let k = -0.5; k <= 0.5; k += 1 / 16) {
+      for (let k = -0.5; k <= 0.5; k += 1 / 12) {
         const x = cx + fx * length * k
         const z = cz + fz * length * k
         beam(beams, [x + fz * 11, y - 1.5, z - fx * 11], [x - fz * 11, y - 1.5, z + fx * 11], 2.4)
@@ -522,7 +522,7 @@ export function mineLayout(t: ArcTable): MineLayout {
   headframe(beams, lanterns)
   headframeChains(beams, pulleys, air.drips)
   const carts = cartSpurs(t, beams, lanterns)
-  for (const c of carts) oreLumps(rng, c.x, c.z, 14, 16, 6, beams)
+  for (const c of carts) oreLumps(rng, c.x, c.z, 14, 16, 4, beams)
   const shift = shiftLanterns(t, shiftBell(t))
   lanternPosts(shift, beams)
   cartLoopTrack(beams)
