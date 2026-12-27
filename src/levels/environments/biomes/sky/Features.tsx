@@ -8,7 +8,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { useDispose } from '@/levels/environments/shared/useDispose'
 import { createWaterfallMaterial } from '@/levels/environments/shared/waterfall'
-import { geometryOf } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted } from '@/levels/environments/shared/paintedParts'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createIslandTurfMaterial } from '@/levels/environments/shared/lawn'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
@@ -54,8 +54,8 @@ const _m = new THREE.Matrix4()
 const islandMatrix = (i: Island) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z }, i.yaw, i.radius)
 
 /**
- * Sky Harbour's landmarks (#1172): the floating islands, each on its own rock keel (one draw, `islandKeel.ts`, #2078) and their hills of turf (one, `islandTurf.ts`, #1839), their loose rocks (one), what stands on them and hangs
- * off them (one: buildings, docks, rigging, terraces, roots, airships at anchor, `skyDressing.ts`, #1754), the waterfalls pouring off
+ * Sky Harbour's landmarks (#1172): the floating islands, each on its own rock keel (`islandKeel.ts`, #2078) with what stands on them and hangs
+ * off them (buildings, docks, rigging, terraces, roots, airships at anchor, `skyDressing.ts`, #1754; one draw for both), their hills of turf (one, `islandTurf.ts`, #1839), their loose rocks (one), the waterfalls pouring off
  * their edges into the cloud sea (one), Harbour Island's lighthouse and mooring mast (one), the lamp (one) and the
  * airship at the mast (one, moored; on a run with Slip the Moorings the mechanic draws it, with its lines, shackles and cargo crates: `Moorings`), the storm's clouds in the cloud deck (one, only there, `stormVeil.ts`, #2100: its lightning, `stormLightning.ts`, lights them and the scene), the waterfall near miss's
  * spray on the lens (one, only there: `FallSpray`) and the crosswind's streamers (one, only in a gust: `WindTells`, #1468;
@@ -105,11 +105,13 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
     }
   }, [night])
   const dressed = useMemo(() => skyDressing(layout, track, carried), [layout, track, carried])
-  const dressing = useMemo(() => skyDressingGeometry(dressed), [dressed])
   const turf = useMemo(() => turfGeometry(skyTurf(layout, dressed, buildTrackIndex(track), carried)), [layout, dressed, track, carried])
 
-  const islands = useMemo(() => islandsGeometry(layout.islands.flatMap((isle, n) => (carried.includes(n) ? [] : [{ matrix: islandMatrix(isle), seed: n }]))), [layout, carried])
-  useDispose(beacon, assets, dressing, turf, islands)
+  const islands = useMemo(() => mergePainted([
+    islandsGeometry(layout.islands.flatMap((isle, n) => (carried.includes(n) ? [] : [{ matrix: islandMatrix(isle), seed: n }]))),
+    skyDressingGeometry(dressed),
+  ]), [layout, carried, dressed])
+  useDispose(beacon, assets, turf, islands)
   const carriedMatrices = useMemo(() => carried.map((n) => islandMatrix(layout.islands[n])), [layout, carried])
   const carriedRef = useRef<THREE.InstancedMesh | null>(null)
   const rocks = useMemo(() => layout.rocks.map((r) => yawScaleMatrix(r, r.yaw, r.size)), [layout])
@@ -183,7 +185,6 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
         />
       )}
       <StaticInstances matrices={rocks} geometry={assets.rock} material={assets.rockMat} />
-      <mesh geometry={dressing} material={assets.propMat} />
       <StaticInstances matrices={falls} geometry={assets.fall} material={assets.fallMat} />
       <mesh geometry={assets.harbour} material={assets.harbourMat} />
       <mesh geometry={assets.lamp} material={assets.lampMat} />

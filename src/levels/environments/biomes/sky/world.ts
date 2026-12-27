@@ -12,6 +12,7 @@ import { scores } from './scores'
 import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 import { ambience } from './ambience'
+import { car } from './car'
 import { gun } from './gun'
 import { miss } from './miss'
 import { trick } from './trick'
@@ -27,6 +28,7 @@ import { showstopper } from '@/effects/worldDeathStyles/sky'
  */
 export const world: World = {
   showstopper,
+  car,
   gun,
   miss,
   trick,

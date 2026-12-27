@@ -12,13 +12,16 @@ import { tunnelAt } from '@/track/tunnelRide.hot'
 import { goldenTargetPosition } from '@/entities/enemies/goldenTarget'
 import { indexAhead, inRiderFrame, riderFrame } from '@/entities/spawning/spawnPlacement'
 import { champion as park } from '../biomes/themePark/champion'
+import { champion as desert } from '../biomes/desert/champion'
 import { champion as arctic } from '../biomes/arctic/champion'
 import { champion as inferno } from '../biomes/volcanic/champion'
 import { champion as mine } from '../biomes/mine/champion'
 import { nightSight as parkNight } from '../biomes/themePark/nightSight'
+import { nightSight as desertNight } from '../biomes/desert/nightSight'
 import { nightSight as arcticNight } from '../biomes/arctic/nightSight'
 import { nightSight as infernoNight } from '../biomes/volcanic/nightSight'
 import { rareSight as parkRare } from '../biomes/themePark/rareSight'
+import { rareSight as desertRare } from '../biomes/desert/rareSight'
 import { rareSight as arcticRare } from '../biomes/arctic/rareSight'
 import { rareSight as infernoRare } from '../biomes/volcanic/rareSight'
 import { rareSight as mineRare } from '../biomes/mine/rareSight'
@@ -29,6 +32,7 @@ import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from './champion.hot'
 /** `retimed`: the visits moved out of the champion's way, by their sight and seconds. A run's slow-mo has the car up to ~0.8 s behind the full-speed ride by then. */
 const CHAMPIONS = [
   { level: 'level1', champion: park, sights: [parkNight, parkRare], retimed: { sight: parkNight, froms: [16.8, 17.4] } },
+  { level: 'level2', champion: desert, sights: [desertNight, desertRare], retimed: { sight: desertNight, froms: [19.1] } },
   { level: 'level4', champion: arctic, sights: [arcticNight, arcticRare], retimed: { sight: arcticRare, froms: [24.8] } },
   { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare], retimed: { sight: infernoRare, froms: [32] } },
   { level: 'level10', champion: mine, sights: [mineRare], retimed: { sight: mineRare, froms: [29.4] } },
