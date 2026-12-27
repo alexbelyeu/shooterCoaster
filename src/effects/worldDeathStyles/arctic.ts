@@ -1,5 +1,5 @@
 /** Death styles only the arctic world uses: here, not in `deathStyles.ts`, they load in its world chunk, not the shared JS (#1712). */
-import { SNOW_CRUMBLE, figure, layer, polar, type BlastForm, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
+import { GLINTS, SNOW_CRUMBLE, figure, layer, polar, type BlastForm, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
 
 /** Antarctica's Showstopper: a burst of ice, a six-armed snowflake; `barb` leans its needles off the arms. */
 const flake = (barb: number): BlastForm => (p, _, v) => {
@@ -22,7 +22,7 @@ export const YETI_PART_DEATH_STYLE: DeathStyle = {
   layers: [
     layer({ shape: 'chunk', count: 10, colors: ['#1d2a4a', '#2c3c62', '#e8eef7'], speed: [30, 85], up: 50, drag: 0.6, gravity: 160, size: 6, spin: 8, hold: 0.7 }),
     layer({ shape: 'mote', count: 30, colors: ['#ffffff', '#dbe9ff', '#b8cce4'], glow: 1.3, speed: [10, 65], up: 12, drag: 2.2, gravity: -4, size: 5, hold: 0.25 }),
-    layer({ shape: 'spark', count: 10, colors: ['#8fe0ff'], glow: 3, speed: [60, 140], drag: 3, size: 1.6 }),
+    GLINTS(['#8fe0ff']),
   ],
   lifetime: 1.7, scale: 2.2, flash: 3, flashColor: '#a8e4ff', sound: 'crunch',
 }
@@ -41,7 +41,7 @@ export const ICE_BREAK_OUT_DEATH_STYLE: DeathStyle = {
   layers: [
     layer({ shape: 'chunk', count: 10, colors: ['#cfeaff', '#9fd8ff', '#f4f8ff'], speed: [40, 110], up: 40, drag: 0.6, gravity: 160, size: 6, spin: 9, hold: 0.7 }),
     layer({ shape: 'mote', count: 28, colors: ['#ffffff', '#dbe9ff'], glow: 1.3, speed: [10, 60], drag: 2.2, gravity: -6, size: 3, hold: 0.2 }),
-    layer({ shape: 'spark', count: 10, colors: ['#bfe6ff', '#8fe0ff'], glow: 3, speed: [60, 150], drag: 3, size: 1.6 }),
+    GLINTS(['#bfe6ff', '#8fe0ff']),
   ],
   lifetime: 1.1, scale: 2.2, flash: 3, flashColor: '#bfe6ff', sound: 'crunch',
 }

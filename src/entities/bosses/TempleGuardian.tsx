@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE, DEATH_STYLES, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
+import { DEATH_STYLES, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/jungle/encore'
 import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { TEMPLE_SPIDER_GEO } from '@/entities/enemies/jungleEnemyAssets'
 import { SCORE_VALUES } from '@/levels/scoring'
@@ -376,7 +377,8 @@ export default function TempleGuardian(props: BossProps) {
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={EXIT_SECONDS}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={encore.burst}
+      fallScale={2.5}
       deathStyle={GUARDIAN_PART_DEATH_STYLE}
     >
       <instancedMesh ref={rubble.ref} args={[GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_RUBBLE_FLIGHT.pool]} visible={active} frustumCulled={false} count={0} />

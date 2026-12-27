@@ -5,7 +5,7 @@ import { sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { eventBus } from '@/core/EventBus'
 import { levelSeconds } from '@/core/gameClock'
-import { GOLDEN_BALLOON_DEATH_STYLE, GOLDEN_TARGET_DEATH_STYLE } from '@/effects/deathStyles'
+import { GLINTS, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import type { BossDefeatedEvent } from '@/entities/bosses/BossBase'
 import { encoreEndsAt } from '@/levels/bossWin'
@@ -23,9 +23,14 @@ export interface EncorePrizes {
   label: string
   prize: () => THREE.BufferGeometry
   last: () => THREE.BufferGeometry
+  /** What they burst into (`stuff`), and the boss in his fall (`fallOf`): at most 40 glow pieces, the glints take the rest of a slot. */
+  burst: readonly DeathLayer[]
   /** How they move, `FLOATS` unless given. */
   motion?: PrizeMotion
 }
+
+/** The size a prize bursts at, and the last one with the flourish over it. */
+const BURSTS = [1, 2.4]
 
 const LAST = ENCORE_PRIZE.count - 1
 /** How fast the prizes' heading follows the rider's look, 1 / s. */
@@ -49,10 +54,14 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
     material: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.3, 1.3, 1.3), toneMapped: false, fog: false, side: THREE.DoubleSide }),
   }), [prizes])
   useDispose(parts)
+  const bursts = useMemo(() => BURSTS.map((scale): DeathStyle => ({
+    layers: [GLINTS(['#ffffff']), ...prizes.burst],
+    lifetime: 1.8, scale, flash: 5, flashColor: '#ffcc44', sound: 'pop',
+  })), [prizes])
 
   const run = useMemo(() => ({
     targets: Array.from({ length: ENCORE_PRIZE.count }, (_, i) =>
-      prizeTarget(ENCORE_PRIZE.idPrefix + i, i === LAST ? PRIZE_HIT_RADIUS * LAST_SCALE : PRIZE_HIT_RADIUS, i === LAST ? ENCORE_PRIZE.last : ENCORE_PRIZE.score, GOLDEN_BALLOON_DEATH_STYLE,
+      prizeTarget(ENCORE_PRIZE.idPrefix + i, i === LAST ? PRIZE_HIT_RADIUS * LAST_SCALE : PRIZE_HIT_RADIUS, i === LAST ? ENCORE_PRIZE.last : ENCORE_PRIZE.score, bursts[i === LAST ? 1 : 0],
         () => meshes.current[i === LAST ? 1 : 0])),
     /** Level seconds of the kill and of the last call, while the encore is on. */
     beatenAt: 0,
@@ -61,7 +70,7 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
     look: new THREE.Vector3(),
     time: 0,
     left: 0,
-  }), [runId])
+  }), [runId, bursts])
 
   useEffect(() => {
     const onDefeated = (data: unknown) => {
@@ -124,7 +133,7 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
         p.leftAt = -1
         up--
         unregisterCollisionTarget(p.id)
-        if (closing) getExplosionPool()?.explode(p.at, GOLDEN_BALLOON_DEATH_STYLE)
+        if (closing) getExplosionPool()?.explode(p.at, bursts[i === LAST ? 1 : 0])
         continue
       }
       const mesh = i === LAST ? big : small
@@ -143,7 +152,7 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
     if (isE2E) e2eEncore.up = null
     eventBus.emit('run:encore', t + FLOURISH)
     sfx().bell(null)
-    getExplosionPool()?.explode(_look.multiplyScalar(AHEAD).add(camera.position), GOLDEN_TARGET_DEATH_STYLE)
+    getExplosionPool()?.explode(_look.multiplyScalar(AHEAD).add(camera.position), bursts[1])
   })
 
   return parts.geometries.map((geometry, i) => (

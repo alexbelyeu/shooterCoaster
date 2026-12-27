@@ -5,6 +5,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { isFeedbackHeld } from '@/combat/hitFeedback'
 import { e2eDeaths, e2eMisses, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 import { createRng } from '@/utils/rng'
 import { useWorld } from '@/levels/environments/worlds'
 import { setExplosionPool } from './explosionPoolHandle'
@@ -15,7 +16,6 @@ import {
   drawnSlots,
   MISS_SERIAL,
   flashIntensity,
-  BOSS_DEFEAT_DEATH_STYLE,
   FREEZE_DEATH_LAYERS,
   ICE_SHATTER_DEATH_STYLE,
   BOSS_PART_DEATH_STYLE,
@@ -38,11 +38,20 @@ import {
   type ParticleSetName,
   type SlotState,
   type DeathStyle,
+  SHAPE_BODY,
   unscaledDeathStyle,
 } from './deathStyles'
 
-const GLOW_GEO = new THREE.BoxGeometry(1, 1, 1)
-const CHUNK_GEO = new THREE.DodecahedronGeometry(0.6, 0)
+
+/** Makes a glow piece as solid as its `body` (`SHAPE_BODY`): the box's corners pulled in to a ball or an octahedron, lighter to its top and darker to its foot. */
+const SOLID = {
+  common: /* glsl */ `attribute float body;`,
+  begin_vertex: /* glsl */ `
+    if (body > 0.5) {
+      if (body > 1.5) transformed = 0.5 * (body > 2.5 ? position / dot(abs(position), vec3(1.0)) : normalize(position));
+      vColor *= 0.8 + 0.4 * normalize(mat3(instanceMatrix) * transformed).y;
+    }`,
+}
 
 /** Slot s owns instances [s * perSlot, s * perSlot + count). */
 interface ParticleSet {
@@ -54,6 +63,7 @@ interface ParticleSet {
   spin: Float32Array
   size: Float32Array
   layer: Uint8Array
+  body: THREE.InstancedBufferAttribute
 }
 
 interface Slot extends SlotState {
@@ -79,6 +89,8 @@ function createSet(name: string, perSlot: number, geometry: THREE.BufferGeometry
   mesh.frustumCulled = false
   // Debris hides nothing a player could shoot, and it ages on the frame's time: the smoke's line of sight skips it (#1107).
   mesh.userData.seeThrough = true
+  const body = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1)
+  geometry.setAttribute('body', body)
   const zero = new THREE.Matrix4().makeScale(0, 0, 0)
   for (let i = 0; i < cap; i++) mesh.setMatrixAt(i, zero)
   return {
@@ -90,6 +102,7 @@ function createSet(name: string, perSlot: number, geometry: THREE.BufferGeometry
     spin: new Float32Array(cap),
     size: new Float32Array(cap),
     layer: new Uint8Array(cap),
+    body,
   }
 }
 
@@ -159,9 +172,12 @@ function launch(set: ParticleSet, s: number, { style, scale }: Slot, which: Part
       _color.copy(colorOf(l.colors[Math.floor(jitter() * l.colors.length)]))
       if (which !== 'chunks') _color.multiplyScalar(l.glow)
       set.mesh.setColorAt(i, _color)
+      // A figure's pieces all face the rider: shaded, they would only be darker.
+      set.body.array[i] = l.form ? 0 : SHAPE_BODY[l.shape] ?? 0
     }
   }
   if (set.mesh.instanceColor) set.mesh.instanceColor.needsUpdate = true
+  set.body.needsUpdate = true
   return n
 }
 
@@ -234,7 +250,6 @@ function styleName(scaled: DeathStyle): string {
   if (style === GOLDEN_TARGET_DEATH_STYLE) return 'goldenTarget'
   if (style === JELLY_CHARGED_DEATH_STYLE) return 'jellyCharged'
   if (style.name) return style.name
-  if (style === BOSS_DEFEAT_DEATH_STYLE) return 'bossDefeat'
   // Flash Freeze (#1381): a kill's frost puff (its type's style, frost layers) and a statue's shatter.
   if (style.layers === FREEZE_DEATH_LAYERS) return 'frost'
   if (style === ICE_SHATTER_DEATH_STYLE) return 'iceShatter'
@@ -245,7 +260,10 @@ function styleName(scaled: DeathStyle): string {
 export default function ParticleExplosionPool() {
   const { showstopper } = useWorld()
   const pool = useMemo(() => {
-    const glowMat = new THREE.MeshBasicMaterial({ toneMapped: false })
+    const glowMat = patchShader(new THREE.MeshBasicMaterial({ toneMapped: false }), 'death-glow', {}, SOLID)
+    // Halved each way: the fewest corners that round off.
+    const glowGeo = new THREE.BoxGeometry(1, 1, 1, 2, 2, 2)
+    const chunkGeo = new THREE.DodecahedronGeometry(0.6, 0)
     const chunkMat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, flatShading: true })
     const dustMap = buildDotTexture()
     const dustMat = new THREE.MeshBasicMaterial({ map: dustMap, transparent: true, opacity: 0.6, depthWrite: false })
@@ -259,11 +277,11 @@ export default function ParticleExplosionPool() {
     dust.mesh.visible = false
     return {
       materials: [glowMat, chunkMat, dustMat],
-      dustGeo,
+      geometries: [glowGeo, chunkGeo, dustGeo],
       dustMap,
       sets: {
-        glow: createSet('death-glow', GLOW_PER_SLOT, GLOW_GEO, glowMat),
-        chunks: createSet('death-chunks', CHUNKS_PER_SLOT, CHUNK_GEO, chunkMat),
+        glow: createSet('death-glow', GLOW_PER_SLOT, glowGeo, glowMat),
+        chunks: createSet('death-chunks', CHUNKS_PER_SLOT, chunkGeo, chunkMat),
         dust,
       } satisfies Record<ParticleSetName, ParticleSet>,
       slots,
@@ -274,7 +292,7 @@ export default function ParticleExplosionPool() {
 
   // Apart from the handle's effect, which re-runs on a world change: the pool stays mounted through one.
   useEffect(() => {
-    const { sets, materials, dustGeo, dustMap } = pool
+    const { sets, materials, geometries, dustMap } = pool
     const countDispose = () => {
       e2eDeaths.disposed += 1
     }
@@ -282,7 +300,7 @@ export default function ParticleExplosionPool() {
     return () => {
       for (const set of Object.values(sets)) set.mesh.dispose()
       for (const material of materials) material.dispose()
-      dustGeo.dispose()
+      for (const geometry of geometries) geometry.dispose()
       dustMap.dispose()
     }
   }, [pool])

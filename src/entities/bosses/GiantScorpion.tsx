@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/desert/encore'
 import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
@@ -554,7 +554,7 @@ export default function GiantScorpion(props: BossProps) {
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={FALL.goneS}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={encore.burst}
       deathStyle={SCORPION_SHARD_DEATH_STYLE}
     >
       <mesh ref={moundRef} geometry={SCORPION_MOUND_GEO} material={SCORPION_MOUND_MAT} visible={false} />

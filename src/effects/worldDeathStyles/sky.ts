@@ -1,11 +1,11 @@
 /** Death styles only the sky world uses: here, not in `deathStyles.ts`, they load in its world chunk, not the shared JS (#1712). */
-import { type DeathStyle, layer, figure, polar, type DeathLayer, type BlastForm } from '@/effects/deathStyles'
+import { type DeathStyle, layer, stuff, figure, polar, type DeathLayer, type BlastForm } from '@/effects/deathStyles'
 
 /** A shot-out Kite Fortress lantern or core: it shatters in cyan-white sparks and tears scraps off its sails. */
 export const ROC_PART_DEATH_STYLE: DeathStyle = {
   layers: [
     layer({ shape: 'spark', count: 26, colors: ['#dff8ff', '#7fe0ff', '#ffffff'], glow: 4, speed: [60, 180], up: 20, drag: 2.4, gravity: 40, size: 2.4, hold: 0.1 }),
-    layer({ shape: 'feather', count: 16, colors: ['#d8262c', '#a81c22', '#f6ead0'], glow: 1, speed: [25, 80], up: 20, drag: 3, gravity: 14, size: 12, spin: 7, hold: 0.6 }),
+    stuff('feather', 16, 12, ['#d8262c', '#a81c22', '#f6ead0'], { glow: 1 }),
   ],
   lifetime: 1.8, scale: 2.4, flash: 6, flashColor: '#dff8ff', sound: 'shatter',
 }
@@ -21,7 +21,7 @@ export const ROC_BOLT_DEATH_STYLE: DeathStyle = {
 /** The Kite Fortress's defeat: a thunderclap off its central cell, its sails torn to scraps and sparks flying. */
 export const ROC_THUNDER_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'feather', count: 26, colors: ['#d8262c', '#a81c22', '#f6ead0', '#1d2850'], glow: 1, speed: [40, 140], up: 40, drag: 2.6, gravity: 18, size: 16, spin: 7, hold: 0.7 }),
+    stuff('feather', 26, 16, ['#d8262c', '#a81c22', '#f6ead0', '#1d2850'], { glow: 1, up: 40, speed: [40, 140] }),
     layer({ shape: 'spark', count: 22, colors: ['#ffffff', '#dff8ff', '#ffc23a'], glow: 4, speed: [80, 240], drag: 2, size: 2.8, hold: 0.1 }),
   ],
   lifetime: 2.4, scale: 3.2, flash: 10, flashColor: '#eaf8ff', sound: 'crunch',

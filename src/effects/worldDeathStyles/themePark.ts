@@ -1,10 +1,13 @@
 /** Death styles only the theme park world uses: here, not in `deathStyles.ts`, they load in its world chunk, not the shared JS (#1712). */
-import { BOSS_DEFEAT_DEATH_STYLE, figure, layer, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
+import { GLINTS, figure, layer, stuff, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
+
+/** The fair's paper: what the Golden Blimp falls in. */
+export const PAPER = [stuff('confetti', 48, 5, ['#ff3355', '#ffd23f', '#33c3ff', '#7cff4f', '#ff7a1a', '#c86bff', '#ffffff'])]
 
 /** The park's Showstopper: a firework, gilt streaks flung out round coloured stars. */
 export const showstopper: DeathLayer[] = [
   figure('feather', ['#ffcc55', '#ffaa00', '#ff7a2e'], 11, () => {}, { gravity: 12 }),
-  figure('confetti', BOSS_DEFEAT_DEATH_STYLE.layers[0].colors, 5.5, undefined, { speed: [90, 300], spin: 9, gravity: 24 }),
+  figure('confetti', PAPER[0].colors, 5.5, undefined, { speed: [90, 300], spin: 9, gravity: 24 }),
 ]
 
 /** Level 1's runaway wheel (#1372) through a stall or into the carousel: lawn dust and splinters of painted board. */
@@ -29,7 +32,7 @@ export const BLIMP_CRASH_DEATH_STYLE: DeathStyle = {
 export const AXLE_STEAM_DEATH_STYLE: DeathStyle = {
   layers: [
     layer({ shape: 'mote', count: 30, colors: ['#f2f2f2', '#dcdcdc', '#c8c8c8'], glow: 1.1, speed: [10, 50], up: 25, drag: 2, gravity: -14, size: 10, hold: 0.5 }),
-    layer({ shape: 'spark', count: 10, colors: ['#ffd27a', '#ffb347'], glow: 3, speed: [60, 140], drag: 3, size: 1.6 }),
+    GLINTS(['#ffd27a', '#ffb347']),
   ],
   lifetime: 1.6, scale: 3, flash: 1.5, flashColor: '#ffe0a0', sound: 'snap',
 }

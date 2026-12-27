@@ -5,7 +5,8 @@ import { eventBus } from '@/core/EventBus'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
+import { GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/sky/encore'
 import {
   ROC_BOLT_DEATH_STYLE,
   ROC_CLOUD_DEATH_STYLE,
@@ -471,7 +472,7 @@ export default function StormRoc(props: BossProps) {
       renderWeakPoint={renderWeakPoint}
       exitSeconds={ROC_FALL.exitSeconds}
       deathStyle={ROC_PART_DEATH_STYLE}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={encore.burst}
     >
       <instancedMesh ref={bolts} args={[ROC_BOLT_GEO, ROC_GLOW_MAT, ROC_THROW.pool]} visible={active} frustumCulled={false} count={0} />
       <mesh ref={rockMesh} geometry={ROC_ROCK_GEO} material={ROC_ROCK_MAT} scale={ROC_CARRY.rockRadius} visible={false} />

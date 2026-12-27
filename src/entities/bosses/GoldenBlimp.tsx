@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
-import { BOSS_DEFEAT_DEATH_STYLE, GOLDEN_TARGET_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
-import { BLIMP_CRASH_DEATH_STYLE } from '@/effects/worldDeathStyles/themePark'
+import { fallOf, GOLDEN_TARGET_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
+import { BLIMP_CRASH_DEATH_STYLE, PAPER } from '@/effects/worldDeathStyles/themePark'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { eventBus } from '@/core/EventBus'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -28,7 +28,7 @@ const DEFLATE_SECONDS = 0.8
 const WRECK_SECONDS = 2
 const FLAT = 0.3
 /** The crash's burst at the hull's middle, on top of its dust (#1890). */
-const CRASH_BURST = scaleDeathStyle(BOSS_DEFEAT_DEATH_STYLE, 0.6)
+const CRASH_BURST = scaleDeathStyle(fallOf(PAPER), 0.6)
 /** Propeller, radians a second; it winds down once the blimp is beaten. */
 const PROP_SPIN = 14
 const { hullX, hullRx, hullR } = BLIMP_LAYOUT
@@ -329,7 +329,7 @@ export default function GoldenBlimp(props: BossProps) {
       rigging={towLine}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={exitSeconds}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={PAPER}
     >
       <mesh ref={grapple} geometry={BLIMP_GRAPPLE_GEO} material={BLIMP_CABLE_MAT} visible={false} userData={SEE_THROUGH} />
       <mesh ref={hook} geometry={BLIMP_HOOK_GEO} material={BLIMP_CABLE_MAT} visible={false} userData={SEE_THROUGH} />

@@ -5,7 +5,8 @@ import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import { ECHO_LISTENER, ECHO_PINGS } from '@/combat/echo.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { fallOf } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/mine/encore'
 import { WYRM_COIL_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import { CAVE_BOUNDS } from '@/levels/environments/biomes/mine/caveShell'
@@ -32,6 +33,8 @@ import {
   crystalsShut, earFlare, heartDive, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
   swayAt, tailAt, tellBegan, type HuntState,
 } from './wyrmMotion.hot'
+
+const FALL_BURST = fallOf(encore.burst)
 
 const N = WYRM.segments
 /** Its segments' instances: the hunting body's, or the coil's longer chain and the neck to its head (#1414, #2074). */
@@ -72,7 +75,7 @@ const PULSE_SWELL = 0.35
 /** Its back crystals burst at these segments of the coil as it goes slack. */
 const SLACK_BURSTS = [6, 16, 26, 36] as const
 /** Its fall's bursts in turn (`WYRM_DEFEAT.bursts`). */
-const FALL_BURSTS = [WYRM_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, BOSS_DEFEAT_DEATH_STYLE]
+const FALL_BURSTS = [WYRM_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, FALL_BURST]
 const TELL_DUST_EVERY_S = 0.35
 const TELL_RUMBLE = [0.12, 500] as const
 /** How fast the body's tail swings to the other side after a dive, seconds. */
