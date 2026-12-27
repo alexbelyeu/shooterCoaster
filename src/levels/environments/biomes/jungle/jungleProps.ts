@@ -173,14 +173,14 @@ function raysGeometry(
   })))
 }
 
-/** Level 8's rope bridge (#1417): its four carved posts, two on each rim, feet sunk into the ground. Static, so they join the temple's stone mesh. */
+/** Level 8's rope bridge (#1417): its four carved posts, two on each rim, feet sunk into the ground and tops under their caps, so both ends are open. Static, so they join the temple's stone mesh. */
 export function bridgePostsGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
   const post = ROPE_BRIDGE.postHeight
   for (const side of [-1, 1]) {
     const near = postFoot(side, { x: 0, y: 0, z: 0 })
     for (const [x, y, z] of [[near.x, near.y, near.z], [near.x, ROPE_BRIDGE.far.y, ROPE_BRIDGE.far.z + 10]]) {
-      parts.push(painted(new THREE.CylinderGeometry(3.2, 4.2, post + 24, 7), BRIDGE_WOOD, [x, y + (post - 24) / 2, z]))
+      parts.push(painted(new THREE.CylinderGeometry(3.2, 4.2, post + 24, 7, 1, true), BRIDGE_WOOD, [x, y + (post - 24) / 2, z]))
       // A carved cap: the jungle's temple stone, a squat knob over the rope.
       parts.push(painted(new THREE.CylinderGeometry(5.5, 4, 6, 7), STONE, [x, y + post + 3, z]))
     }
