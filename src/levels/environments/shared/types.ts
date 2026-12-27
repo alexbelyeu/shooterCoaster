@@ -224,7 +224,7 @@ export interface BiomeDefinition {
   surf?: SurfSpec
   /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */
   squad?: (rng: () => number) => Squad
-  /** What stands tall besides the trees, for the intro's tour to keep clear of (#2810): the desert's minarets and mesas, the city. */
+  /** What stands tall besides the trees, for the intro's tour to keep clear of (#2810). A world with tall props must list them here: the tour flies through what it isn't told of. */
   tall?: (groundFn: HeightFunction, track: ArcTable) => readonly TourObstacle[]
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot

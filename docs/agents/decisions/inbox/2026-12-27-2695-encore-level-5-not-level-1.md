@@ -1,5 +1,0 @@
-## 2026-12-27 — Level 5 has an encore; level 1 keeps its prize balloons instead (Builder, #2695)
-
-**Context:** #2695 asks for an encore on the other seven worlds, and for level 1's golden balloons on the encore's rule or a reason to keep them apart.
-**Decision:** Level 1 stays apart. Its tow sets the car down at 56.0 s, so at best 4.0 s are left on the rails: an encore from the kill would end the run on the cable, and one from the set-down would be `ENCORE.leastLeft` long at most. The prize balloons also come out for a late kill, which gets no encore, and the crew throw the same ones during the fight. They still leave from the kill, on the cable or not (#2256), so the wait for the rails is never empty. A world's prizes can now move their own way (`EncorePrizes.motion`); level 5's hop.
-**Consequences:** Levels 2, 3 and 10 still share one movement (`FLOATS`); a world added after them brings its own. Moving level 1's set-down earlier would reopen the question, and `prizeBalloons.test.ts` fails then.

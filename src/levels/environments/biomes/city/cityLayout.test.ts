@@ -105,7 +105,7 @@ describe('clearOfTowers', () => {
 })
 
 describe('onPavement', () => {
-  const towers = cityTowers(table, extent)
+  const towers = cityTowers(table)
   const index = buildTrackIndex(table)
 
   it('moves a ground spot onto a pavement kerb, off the rails (all but where the rails take every kerb) and out of every tower', () => {
@@ -157,7 +157,7 @@ describe('onPavement', () => {
 })
 
 describe('the hero shot', () => {
-  const towers = cityTowers(table, extent)
+  const towers = cityTowers(table)
   /** Margin round a footprint and over a roof the camera keeps. */
   const MARGIN = 30
   const insideTowers = (x: number, y: number, z: number) =>

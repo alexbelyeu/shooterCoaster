@@ -27,7 +27,7 @@ export type RunMode =
    *  `lost`: one came unplugged and isn't back. Saves nothing. */
   | { mode: 'together'; pads: number; lost?: boolean }
 
-/** A run's look (#829): the level as built, or its Night Ride (`levels/environments/nightPreset.ts`). */
+/** A run's look (#829): `day` the level as built, `night` its turned-over ride, a Night Ride or level 7's Sunrise Ride (`turnedRide` in `levels/environments/nightPreset.ts`). */
 export type RideVariant = 'day' | 'night'
 
 /** Which screen started a run (`level_start`'s `from`): title PLAY, a level select card, the results screen or the pause menu. */

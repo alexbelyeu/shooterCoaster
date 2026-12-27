@@ -3,7 +3,7 @@ import { DESKTOP_SIZE, NIGHT_LEVELS, REVIEW_DEFAULTS, dailyRide, reviewFolder, r
 import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { dailySeed } from '@/levels/daily'
-import { hasNightRide } from '@/levels/environments/nightPreset'
+import { turnedRide } from '@/levels/environments/nightPreset'
 
 describe('the ride review size and folder (#2288)', () => {
   it('rides at the desktop size unless told, at the phone size with --phone', () => {
@@ -27,11 +27,12 @@ describe('the ride review size and folder (#2288)', () => {
     expect(reviewFolder('level4', DESKTOP_SIZE, 'day')).toBe('level4')
   })
 
-  it('rides at night only where the game has a Night Ride (#2329)', () => {
+  it('rides the turned-over ride only where the game has one (#2329, #2769)', () => {
     expect(reviewVariant('level4', true)).toBe('night')
     expect(reviewVariant('level7', false)).toBe('day')
-    expect(() => reviewVariant('level7', true)).toThrow('level7 has no Night Ride')
-    expect(NIGHT_LEVELS).toEqual(getAllLevels().filter((l) => hasNightRide(l.biome)).map((l) => l.id))
+    expect(reviewVariant('level7', true)).toBe('night')
+    expect(() => reviewVariant('level10', true)).toThrow('level10 has no turned-over ride')
+    expect(NIGHT_LEVELS).toEqual(getAllLevels().filter((l) => turnedRide(l.biome)).map((l) => l.id))
   })
 
   it('reuses only a review of the same build at the same settings', () => {

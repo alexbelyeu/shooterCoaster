@@ -17,6 +17,7 @@ import { scenery } from './scenery'
 import { trick } from './trick'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
+import { champion } from './champion'
 import { chainLight } from '../../shared/OceanWater'
 import { cues } from './cues'
 import { car } from './car'
@@ -32,6 +33,7 @@ export const world: World = {
   scenery,
   nightSight,
   rareSight,
+  champion,
   chainLight,
   biome: ocean,
   enemies: { shark: Shark, jellyfish: Jellyfish, flyingFish: FlyingFish },

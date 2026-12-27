@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ATMOSPHERES, type AtmosphereConfig } from './atmosphere'
-import { NIGHT_ATMOSPHERES, atmosphereFor, hasNightRide } from './nightPreset'
+import { NIGHT_ATMOSPHERES, SUNRISE, atmosphereFor, turnedRide } from './nightPreset'
 import type { BiomeType } from '@/types/level'
 
 /** Relative luminance of an sRGB hex, near enough for "darker than". */
@@ -12,12 +12,18 @@ const nights = Object.entries(NIGHT_ATMOSPHERES) as [BiomeType, AtmosphereConfig
 
 describe('night presets', () => {
   it.each(['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'jungle', 'sky'] as const)('%s has one', (biome) => {
-    expect(hasNightRide(biome)).toBe(true)
+    expect(turnedRide(biome)).toMatchObject({ name: 'Night Ride', to: 'night' })
   })
 
-  it('has none for the night city or the mine, already dark', () => {
-    expect(hasNightRide('city')).toBe(false)
-    expect(hasNightRide('mine')).toBe(false)
+  it('turns the night city to sunrise, never called a night, and leaves the mine (#2769)', () => {
+    const { city } = ATMOSPHERES
+    expect(turnedRide('city')).toEqual({ name: 'Sunrise Ride', to: 'day', atmosphere: SUNRISE })
+    expect(luma(SUNRISE.sky.horizon)).toBeGreaterThan(luma(city.sky.horizon) * 3)
+    expect(SUNRISE.lampGlow).toBeLessThan(city.lampGlow!)
+    // Grid Down takes the sun too
+    expect(SUNRISE.dusk!.sunLightIntensity).toBeLessThan(SUNRISE.sunLightIntensity * 0.3)
+    expect(luma(SUNRISE.dusk!.sky.horizon)).toBeLessThan(luma(SUNRISE.sky.horizon) * 0.5)
+    expect(turnedRide('mine')).toBeUndefined()
   })
 
   it('puts stars over the Jungle and Sky Harbour, and none in any day sky (#1296)', () => {
@@ -46,7 +52,7 @@ describe('night presets', () => {
 describe('atmosphereFor', () => {
   it('is the biome atmosphere by day and on a biome with no night preset', () => {
     expect(atmosphereFor('themePark', 'day')).toBe(ATMOSPHERES.themePark)
-    const without = (Object.keys(ATMOSPHERES) as BiomeType[]).find((b) => !hasNightRide(b))
+    const without = (Object.keys(ATMOSPHERES) as BiomeType[]).find((b) => !turnedRide(b))
     expect(without).toBeDefined()
     expect(atmosphereFor(without!, 'night')).toBe(ATMOSPHERES[without!])
   })

@@ -26,13 +26,12 @@ function iceColumnGeometry() {
 }
 
 export default function ArcticDecorations(props: BiomeDecorationsProps) {
-  const { heightFn, groundFn, track } = props
+  const { heightFn, groundFn, track, atmosphere } = props
   const sites = useMemo(() => arcticSites(track, heightFn), [track, heightFn])
 
   const assets = useMemo(() => ({
     boulderGeo: new THREE.DodecahedronGeometry(1, 0),
     boulderMat: new THREE.MeshPhongMaterial({ color: '#d8e0e8', flatShading: true }),
-    waveMat: createWaveMaterial(),
     columnGeo: iceColumnGeometry(),
     columnMat: new THREE.MeshPhongMaterial({ color: '#b0d8f0', flatShading: true, transparent: true, opacity: 0.7 }),
     pondGeo: new THREE.CircleGeometry(1, 24),
@@ -41,7 +40,8 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
     }),
   }), [])
   const wave = useMemo(() => frozenWave(groundFn), [groundFn])
-  useDispose(assets, wave)
+  const waveMat = useMemo(() => createWaveMaterial(atmosphere), [atmosphere])
+  useDispose(assets, wave, waveMat)
 
   const { boulders, columns, ponds, casters } = useMemo(() => {
     const boulderRng = createRng(2413)
@@ -73,7 +73,7 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
     <>
       <IceCrystals {...props} />
       <SnowDrifts {...props} />
-      <mesh geometry={wave} material={assets.waveMat} />
+      <mesh geometry={wave} material={waveMat} />
       <StaticInstances geometry={assets.boulderGeo} material={assets.boulderMat} matrices={boulders} />
       <StaticInstances geometry={assets.columnGeo} material={assets.columnMat} matrices={columns} />
       <StaticInstances geometry={assets.pondGeo} material={assets.pondMat} matrices={ponds} />
