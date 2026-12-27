@@ -1,7 +1,7 @@
 import type { StationDressing } from '@/track/stationGeometry'
 
 const CHALK = '#f2f0e8'
-const MAT = '#3a4452'
+const MAT = '#1b2130'
 const PINK = '#ff3d7f'
 const LIME = '#a6d63a'
 

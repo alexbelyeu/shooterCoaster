@@ -13,9 +13,21 @@ const NAMELESS = [
   'p-bench', 'door-upstairs', 'entrance', 'win-south', 'blk-wave',
 ]
 
-/** One piece, its common keys first and in one order, which gzips smaller. */
-function piece({ kind, id, x, rot, z, base, ...rest }) {
-  return { kind, id: NAMELESS.includes(id) ? undefined : id, x, rot, z, base: base || undefined, ...rest }
+/** Pieces painted by `WALL_PAINT` or as rope zones, never by their own colour (#2860). */
+const PAINTED = [
+  'w-starr', 'w-shield', 'w-lagoon-n', 'w-lagoon-s', 'w-south-ab', 'b-south', 'w-alaska-n', 'w-alaska-s', 'b-training',
+  'rz-alaska', 'rz-lagoon', 'rz-south',
+]
+
+/** Every piece's keys in one order, the ones pieces share first: it gzips smaller. */
+const ORDER = ['kind', 'id', 'x', 'rot', 'z', 'thick', 'w', 'color', 'winW', 'count', 'd', 'base', 'profile', 'h', 'length']
+
+function piece(item) {
+  const kept = { ...item }
+  if (NAMELESS.includes(item.id)) delete kept.id
+  if (PAINTED.includes(item.id)) delete kept.color
+  if (item.base === 0) delete kept.base
+  return Object.fromEntries([...ORDER.filter((key) => key in kept), ...Object.keys(kept)].map((key) => [key, kept[key]]))
 }
 
 /** @param {string} json @returns {string} */
