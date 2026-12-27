@@ -8,7 +8,7 @@ import { DESERT_SLIP } from './duneSlip.hot'
 import { planWake } from '@/entities/spawning/sandWake'
 import { PYRAMID } from './landmarks'
 import { cityObstacles, layoutCity } from './city'
-import { desertObstacles, layoutDesert, MESA_FOOTPRINT, MESA_HEIGHT } from './desertLayout'
+import { desertObstacles, layoutDesert, mesaObstacles } from './desertLayout'
 import { PYRAMID_HEIGHT } from '../../landmarkDimensions'
 
 export const desert: BiomeDefinition = {
@@ -23,7 +23,7 @@ export const desert: BiomeDefinition = {
   keepOff: (groundFn, track) => desertObstacles(layoutDesert(groundFn, track).mesas),
   tall: (groundFn, track) => [
     ...cityObstacles(layoutCity(groundFn, track)),
-    ...layoutDesert(groundFn, track).mesas.map(({ x, y, z, scale }) => ({ x, z, r: MESA_FOOTPRINT * scale, top: y + MESA_HEIGHT * scale })),
+    ...mesaObstacles(layoutDesert(groundFn, track).mesas),
   ],
   hero: { x: PYRAMID.x, z: PYRAMID.z, focus: PYRAMID_HEIGHT * 0.4, orbitRadius: 1300, orbitHeight: 520 },
 }

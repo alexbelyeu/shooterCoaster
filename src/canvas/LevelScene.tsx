@@ -22,8 +22,7 @@ import BiomeEnvironment from '@/levels/environments/BiomeEnvironment'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { TrackTableContext } from '@/track/TrackTableContext'
 import { forgetWorldFailures, groundOf, levelRide, loadedWorld, loadWorld, WorldContext, type World } from '@/levels/environments/worlds'
-import { hashString } from '@/utils/rng'
-import { placeTrees, treeObstacles } from '@/levels/environments/shared/treePlacement'
+import { levelTrees, tourObstacles } from '@/levels/environments/shared/treePlacement'
 import ContactShadows from '@/levels/environments/shared/ContactShadows'
 import {
   createTerrainSurface,
@@ -236,10 +235,10 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   }, [runConfigs, def, heightFn])
   const bossGround = useMemo(() => def.standOn?.(groundFn, runConfigs) ?? groundFn, [runConfigs, def, groundFn])
   const trees = useMemo(
-    () => (def.trees ? placeTrees(environment.treeCount ?? 0, def.trees, heightFn, trackTable, hashString(`trees:${biome}`)) : []),
+    () => levelTrees(biome, def, environment.treeCount, heightFn, trackTable),
     [def, environment.treeCount, heightFn, trackTable, biome],
   )
-  const obstacles = useCallback(() => [...(def.tall?.(groundFn, trackTable) ?? []), ...treeObstacles(trees)], [def, groundFn, trackTable, trees])
+  const obstacles = useCallback(() => tourObstacles(def, groundFn, trackTable, trees), [def, groundFn, trackTable, trees])
   const weather = useMemo(() => levelWeather(enemies), [enemies])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])

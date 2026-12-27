@@ -25,6 +25,7 @@ const STEPS = 600
 /** The sweep ends under the station's awning: past here the camera only settles onto the seat, among the car's own deck and rails. */
 const SWEEP_TO = 0.95
 const GROUND = new Set(['terrain', 'contact-shadows'])
+/** What the camera lands among. The support towers (`track-towers`) are left to count as scenery: one filling the view is a fault. */
 const RIDE = new Set(['ride-structures', 'track', 'tunnel', 'tunnel-glass'])
 
 export default defineHook({

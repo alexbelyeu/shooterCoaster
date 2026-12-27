@@ -1,0 +1,4 @@
+- `src/track/introTour.ts` `sampleTour`: the sideways offsets go on first, then the lift is worked out over the ground the camera is really above (#2816). Pinned by `introTourClear.test.ts`, which also lists the worlds with no `BiomeDefinition.tall`: a new world lists its tall props there or joins that list.
+- `src/levels/environments/shared/treePlacement.ts`: `levelTrees` (a level's trees) and `tourObstacles` (`tall` plus the trees), shared by `LevelScene` and the tests; `placeTrees` and `treeObstacles` are private to it.
+- `src/levels/environments/biomes/city/cityLayout.ts` `cityOf(track)`: the one cached city per track, for the scene, the spawn clearers and the tour.
+- `src/testing/hooks/introSweep.ts` `RIDE`: the one list of the ride's own mesh names; `introSweep()`'s `nearest` entries carry `ride`, which `e2e/steps/level.mjs` reads.

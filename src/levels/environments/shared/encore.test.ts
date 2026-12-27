@@ -9,9 +9,12 @@ import { MAX_VERTICAL_FOV } from '@/track/cameraFov.hot'
 import { encore as desert } from '../biomes/desert/encore'
 import { encore as mine } from '../biomes/mine/encore'
 import { encore as ocean } from '../biomes/ocean/encore'
-import { DROPS, FLIGHT, FLOURISH, HANGS, encorePrizeAt, prizeDue, prizeGone, yawToRider } from './encore.hot'
+import { encore as volcanic } from '../biomes/volcanic/encore'
+import { DROPS, FLIGHT, FLOURISH, HANGS, FLOATS, encorePrizeAt, prizeDue, prizeGone, yawToRider } from './encore.hot'
 import { frontFacingShare } from '@/testing/frontFacingShare'
 
+const worlds = { desert, ocean, mine, volcanic }
+const motions = new Set(Object.values(worlds).map((w) => w.motion ?? FLOATS))
 const TOP_MULTIPLIER = COMBO_TIERS[COMBO_TIERS.length - 1].multiplier
 const last = ENCORE_PRIZE.count - 1
 
@@ -73,20 +76,20 @@ describe('the encore (#2686)', () => {
       camera.updateMatrixWorld()
       const look = camera.getWorldDirection(new Vector3())
       for (let i = 0; i <= last; i++) {
-        for (const still of [false, true]) {
+        for (const motion of motions) for (const still of [false, true]) {
           for (let age = FLIGHT; age <= HANGS; age += 0.1) {
-            encorePrizeAt(i, age, from, eye, look, still, at).project(camera)
+            encorePrizeAt(i, age, from, eye, look, still, motion, at).project(camera)
             expect(Math.abs(at.x), `prize ${i}`).toBeLessThan(0.7)
             expect(Math.abs(at.y), `prize ${i}`).toBeLessThan(0.7)
           }
         }
-        if (i < last) expect(encorePrizeAt(i, HANGS + DROPS, from, eye, look, false, at).project(camera).y).toBeLessThan(-1)
+        for (const motion of motions) if (i < last) expect(encorePrizeAt(i, HANGS + DROPS, from, eye, look, false, motion, at).project(camera).y).toBeLessThan(-1)
       }
     }
   })
 
   it('winds every prize to face out, the scarab\'s mirrored wing included (#2704)', () => {
-    for (const [world, prizes] of Object.entries({ desert, ocean, mine })) {
+    for (const [world, prizes] of Object.entries(worlds)) {
       expect(frontFacingShare(prizes.prize()), `${world} prize`).toBe(1)
       expect(frontFacingShare(prizes.last()), `${world} last`).toBe(1)
     }
@@ -103,7 +106,7 @@ describe('the encore (#2686)', () => {
 
   it('is no star a run needs: a perfect run without it still earns three', () => {
     const levels = shippedLevels().filter((l) => l.mechanics?.encore)
-    expect(levels.map((l) => l.id)).toEqual(['level2', 'level3', 'level10'])
+    expect(levels.map((l) => l.id)).toEqual(['level2', 'level3', 'level5', 'level10'])
     for (const l of levels) expect(computeStars((l.maxScore - ENCORE_POINTS) * TOP_MULTIPLIER, l.maxScore, l.starThresholds), l.id).toBe(3)
   })
 })

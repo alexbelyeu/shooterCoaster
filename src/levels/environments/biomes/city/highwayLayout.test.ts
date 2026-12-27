@@ -84,7 +84,7 @@ describe('the elevated highway', () => {
 
   it('keeps the air enemies out of the deck and from under it', () => {
     const obstacles = highwayObstacles(HIGHWAY)
-    expect(cityTowers(table, trackExtent(table))).toEqual(expect.arrayContaining(obstacles))
+    expect(cityTowers(table)).toEqual(expect.arrayContaining(obstacles))
     for (let u = 0; u < length; u += 10) {
       const x = HIGHWAY.from.x + ((HIGHWAY.to.x - HIGHWAY.from.x) * u) / length
       const z = HIGHWAY.from.z + ((HIGHWAY.to.z - HIGHWAY.from.z) * u) / length
