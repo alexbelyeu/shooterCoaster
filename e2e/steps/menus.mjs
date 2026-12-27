@@ -1,6 +1,6 @@
 /** Menus: level select, the prize wall, settings and controls. */
 import path from 'node:path'
-import { waitDrawsSettled, waitFrames, waitVisible } from '../pageChecks.mjs'
+import { shiftPageDate, waitDrawsSettled, waitFrames, waitVisible } from '../pageChecks.mjs'
 import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { NOT_LOADED, levelReady, startLevelReady } from './level.mjs'
 import { SPEED_SCAN } from './ride.mjs'
@@ -199,7 +199,10 @@ export async function levelSelectCheck(page, levels) {
 /** The worlds the board wall is built to hold on one 1280x720 screen (#1191). */
 const WALL_WORLDS = 10
 
-/** #1191: reopened with stand-in worlds up to `WALL_WORLDS`, every card fits 1280x720, none overlaps and ArrowRight reaches each one. */
+/** A day whose Daily ticket prints the longest line of any (#2800; `levelSelectModel.test.ts` pins it), so the wall is held to it on every date. */
+const LONGEST_DAILY = '2027-01-07'
+
+/** #1191: reopened on `LONGEST_DAILY` with stand-in worlds up to `WALL_WORLDS`, every card fits 1280x720, none overlaps and ArrowRight reaches each one. */
 async function wallCheck(page, levels) {
   const problems = []
   const extra = Math.max(0, WALL_WORLDS - levels.length)
@@ -213,6 +216,11 @@ async function wallCheck(page, levels) {
     await waitVisible(page, '.level-select-back')
     await page.waitForTimeout(800) // fade-in
   }
+  const shift = await page.evaluate((day) => {
+    window.__realDate = Date
+    return Date.parse(`${day}T12:00:00Z`) - Date.now()
+  }, LONGEST_DAILY)
+  await page.evaluate(shiftPageDate, shift)
   await reopen(extra)
   const figures = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.level-card')]
@@ -225,9 +233,10 @@ async function wallCheck(page, levels) {
       }),
     )
     const off = rects.flatMap((r, i) => (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight ? [name(i)] : []))
-    return { cards: cards.length, overlaps, off }
+    return { cards: cards.length, overlaps, off, day: document.querySelector('.level-card-daily')?.dataset.daily }
   })
   await page.screenshot({ path: path.join(OUT, 'levelSelect-wall.png'), timeout: SHOT_TIMEOUT })
+  if (figures.day !== LONGEST_DAILY) problems.push(`wall: the Daily ticket is for ${figures.day}, expected ${LONGEST_DAILY}`)
   const expectCards = levels.length + extra + 3
   if (figures.cards !== expectCards) problems.push(`wall: ${figures.cards} cards for ${levels.length + extra} worlds + Daily + Boss Rush + Grand Tour`)
   if (figures.off.length) problems.push(`wall: cards off a 1280x720 screen at ${WALL_WORLDS} worlds: ${figures.off.join(',')}`)
@@ -240,6 +249,9 @@ async function wallCheck(page, levels) {
   }
   figures.reached = reached.size
   if (reached.size !== expectCards) problems.push(`wall: ArrowRight from the first card reached ${reached.size} of ${expectCards} cards`)
+  await page.evaluate(() => {
+    globalThis.Date = window.__realDate
+  })
   await reopen(0)
   return { problems, figures }
 }

@@ -242,16 +242,19 @@ export function navigateCards(rects: readonly CardRect[], from: number, key: Nav
     }
     if (best >= 0) return best
     let rowDy = Infinity
+    let rowHeight = 0
     for (let j = 0; j < n; j++) {
       const s = rowStep(rects[j])
-      if (j !== i && s.beyond) rowDy = Math.min(rowDy, s.dy)
+      if (j === i || !s.beyond || s.dy >= rowDy) continue
+      rowDy = s.dy
+      rowHeight = rects[j].height
     }
     let edge = Infinity
     best = i
     for (let j = 0; j < n; j++) {
       const b = rects[j]
       const s = rowStep(b)
-      if (j === i || !s.beyond || s.dy - rowDy >= Math.min(a.height, b.height) / 2) continue
+      if (j === i || !s.beyond || s.dy - rowDy >= Math.min(rowHeight, b.height) / 2) continue
       const x = (b.x + b.width / 2) * dir
       if (x < edge) {
         edge = x

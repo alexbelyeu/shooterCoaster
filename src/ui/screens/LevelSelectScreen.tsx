@@ -450,36 +450,38 @@ function LevelWall() {
             </div>
           )
         })}
-        <DailyCardButton
-          card={daily}
-          ref={(el) => {
-            cardRefs.current[dailyIndex] = el
-          }}
-          focused={focusIndex === dailyIndex}
-          selected={launching === 'daily'}
-          onFocus={() => setFocusIndex(dailyIndex)}
-          onClick={() => select(dailyIndex)}
-        />
-        <RushCardButton
-          {...rush}
-          ref={(el) => {
-            cardRefs.current[rushIndex] = el
-          }}
-          focused={focusIndex === rushIndex}
-          selected={launching === 'bossRush'}
-          onFocus={() => setFocusIndex(rushIndex)}
-          onClick={() => select(rushIndex)}
-        />
-        <TourCardButton
-          {...tour}
-          ref={(el) => {
-            cardRefs.current[tourIndex] = el
-          }}
-          focused={focusIndex === tourIndex}
-          selected={launching === 'grandTour'}
-          onFocus={() => setFocusIndex(tourIndex)}
-          onClick={() => select(tourIndex)}
-        />
+        <div className="level-booth">
+          <DailyCardButton
+            card={daily}
+            ref={(el) => {
+              cardRefs.current[dailyIndex] = el
+            }}
+            focused={focusIndex === dailyIndex}
+            selected={launching === 'daily'}
+            onFocus={() => setFocusIndex(dailyIndex)}
+            onClick={() => select(dailyIndex)}
+          />
+          <RushCardButton
+            {...rush}
+            ref={(el) => {
+              cardRefs.current[rushIndex] = el
+            }}
+            focused={focusIndex === rushIndex}
+            selected={launching === 'bossRush'}
+            onFocus={() => setFocusIndex(rushIndex)}
+            onClick={() => select(rushIndex)}
+          />
+          <TourCardButton
+            {...tour}
+            ref={(el) => {
+              cardRefs.current[tourIndex] = el
+            }}
+            focused={focusIndex === tourIndex}
+            selected={launching === 'grandTour'}
+            onFocus={() => setFocusIndex(tourIndex)}
+            onClick={() => select(tourIndex)}
+          />
+        </div>
       </div>
 
       <div
@@ -663,7 +665,7 @@ function RushCardButton({ bosses, best, ...rest }: TicketButtonProps & RushCard)
       kind="rush"
       title="Boss Rush"
       count={`${bosses} bosses`}
-      desc="Every boss back to back, against the clock"
+      desc="Every boss, against the clock"
       bestLine={best === null ? 'No time yet' : `Best ${formatRushTime(best)}`}
     />
   )
