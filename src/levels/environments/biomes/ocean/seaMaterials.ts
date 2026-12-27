@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { WATER_WAVE_GLSL } from '../../shared/waterWaves'
+import { KELP_HEIGHT } from './seaDimensions'
 import { patchShader } from '../../shared/patchShader'
 
 /** `uTime` must be advanced with `sceneSeconds(clock.elapsedTime)`, the water's clock, so foam stays on the waves. */
@@ -12,9 +13,7 @@ export interface AnimatedMaterial<T extends THREE.Material> {
 export const FOAM_OUTER = 1.8
 
 export function createFoamRingGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.RingGeometry(1, FOAM_OUTER, 32, 1)
-  geo.rotateX(-Math.PI / 2)
-  return geo
+  return new THREE.RingGeometry(1, FOAM_OUTER, 32, 1).rotateX(-Math.PI / 2)
 }
 
 const foamVertex = /* glsl */ `
@@ -41,7 +40,6 @@ const foamVertex = /* glsl */ `
 
 const foamFragment = /* glsl */ `
   uniform float uTime;
-  uniform vec3 uColor;
   varying float vRing;
   varying float vAngle;
   varying float vSeed;
@@ -55,7 +53,7 @@ const foamFragment = /* glsl */ `
     float wave = fract(uTime * 0.22 + vSeed);
     float wash = (1.0 - smoothstep(0.0, 0.1, abs(vRing - wave))) * (1.0 - wave) * 0.7;
     float a = clamp(body * lace + wash, 0.0, 1.0) * vFade;
-    gl_FragColor = vec4(uColor, a);
+    gl_FragColor = vec4(0.823, 0.973, 1.0, a); // #eafcff, linear
   }
 `
 
@@ -66,7 +64,6 @@ export function createFoamMaterial(fadeNear: number, fadeFar: number): AnimatedM
     fragmentShader: foamFragment,
     uniforms: {
       uTime,
-      uColor: { value: new THREE.Color(0xeafcff) },
       uFadeNear: { value: fadeNear },
       uFadeFar: { value: fadeFar },
     },
@@ -96,37 +93,32 @@ export function createCoralMaterial(glow: number): THREE.MeshPhongMaterial {
   return material
 }
 
-export function createKelpMaterial(): AnimatedMaterial<THREE.MeshPhongMaterial> {
+/** `material`, its vertices moved by `move` (GLSL), which reads `uTime`. */
+function swaying<T extends THREE.Material>(material: T, key: string, move: string): AnimatedMaterial<T> {
   const uTime = { value: 0 }
-  const material = new THREE.MeshPhongMaterial({
-    vertexColors: true,
-    side: THREE.DoubleSide,
-    emissive: 0x2c3f0c,
-    specular: 0x223311,
-    shininess: 20,
-  })
-  patchShader(material, 'sc-kelp-sway', { uTime }, {
-    common: 'uniform float uTime;\nattribute float aSway;',
-    begin_vertex: /* glsl */ `  {
-    float ph = instanceMatrix[3].x * 0.05 + instanceMatrix[3].z * 0.03;
-    float bend = aSway * aSway * 4.0;
-    transformed.x += sin(uTime * 1.1 + ph) * bend;
-    transformed.z += cos(uTime * 0.8 + ph * 1.3) * bend * 0.6;
-  }`,
-  })
+  patchShader(material, key, { uTime }, { common: 'uniform float uTime;', begin_vertex: move })
   return { material, uTime }
 }
 
-export function createGullMaterial(): AnimatedMaterial<THREE.MeshBasicMaterial> {
-  const uTime = { value: 0 }
-  const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })
-  patchShader(material, 'sc-gull-flap', { uTime }, {
-    common: 'uniform float uTime;\nattribute float aFlap;',
-    begin_vertex: /* glsl */ `  {
+export const createKelpMaterial = () =>
+  swaying(
+    new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x2c3f0c, specular: 0x223311, shininess: 20 }),
+    'sc-kelp-sway',
+    /* glsl */ `  {
+    float ph = instanceMatrix[3].x * 0.05 + instanceMatrix[3].z * 0.03;
+    float bend = 4.0 * pow(position.y / ${KELP_HEIGHT.toFixed(1)}, 2.0);
+    transformed.x += sin(uTime * 1.1 + ph) * bend;
+    transformed.z += cos(uTime * 0.8 + ph * 1.3) * bend * 0.6;
+  }`,
+  )
+
+export const createGullMaterial = () =>
+  swaying(
+    new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+    'sc-gull-flap',
+    /* glsl */ `  {
     float id = float(gl_InstanceID);
     float burst = 0.35 + 0.65 * smoothstep(-0.2, 0.6, sin(uTime * 0.6 + id * 2.3));
-    transformed.y += sin(uTime * 7.0 + id * 1.7) * aFlap * 7.0 * burst;
+    transformed.y += sin(uTime * 7.0 + id * 1.7) * max(0.0, abs(position.x) - 1.0) * 0.41 * burst;
   }`,
-  })
-  return { material, uTime }
-}
+  )

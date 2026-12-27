@@ -1,3 +1,4 @@
+import { turnedRide } from '@/levels/environments/nightPreset'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from '@/levels/LevelRegistry'
@@ -14,7 +15,7 @@ import {
   medalsLine,
   navigateCards,
   nextLevelIndex,
-  nightPostcardSky,
+  turnedPostcardSky,
   totalStars,
   wallColumns,
   withPreviewWorlds,
@@ -25,7 +26,7 @@ import {
 
 const levels: LevelSelectSource[] = [
   { id: 'a', name: 'Alpha', description: '', biome: 'themePark', nextLevel: 'b' },
-  { id: 'b', name: 'Bravo', description: '', biome: 'city', nextLevel: 'c' },
+  { id: 'b', name: 'Bravo', description: '', biome: 'mine', nextLevel: 'c' },
   { id: 'c', name: 'Charlie', description: '', biome: 'ocean', nextLevel: null },
 ]
 
@@ -51,14 +52,16 @@ describe('buildLevelCards', () => {
     expect(totalStars(buildLevelCards(levels, scores, (id) => id !== 'c', {}))).toEqual({ earned: 3, max: 9 })
   })
 
-  it('offers a Night Ride on a level with 3 stars and a night preset only (#829)', () => {
+  it('offers the turned-over ride on a level with 3 stars, in a world that has one (#829)', () => {
     const night = (scores: Record<string, ScoreEntry>, unlocked = (id: string) => id !== 'c') =>
-      buildLevelCards(levels, scores, unlocked, {}).map((c) => c.nightRide)
+      buildLevelCards(levels, scores, unlocked, {}).map((c) => !!c.turned)
     expect(night({ a: entry('a', 900, 3), b: entry('b', 900, 3) })).toEqual([true, false, false])
     expect(night({ a: entry('a', 900, 2) })).toEqual([false, false, false])
     expect(night({ a: entry('a', 900, 3) }, () => false)).toEqual([false, false, false])
     const level1 = getAllLevels().filter((l) => l.id === 'level1')
-    expect(buildLevelCards(level1, { level1: entry('level1', 2000, 3) }, () => true, {})[0].nightRide).toBe(true)
+    expect(buildLevelCards(level1, { level1: entry('level1', 2000, 3) }, () => true, {})[0].turned?.name).toBe('Night Ride')
+    const level7 = getAllLevels().filter((l) => l.id === 'level7')
+    expect(buildLevelCards(level7, { level7: entry('level7', 2000, 3) }, () => true, {})[0].turned?.name).toBe('Sunrise Ride')
   })
 
   it("shows an open level's four medals, the won ones lit, and none on a locked one", () => {
@@ -114,10 +117,9 @@ describe('buildLevelCards', () => {
   })
 })
 
-describe('nightPostcardSky', () => {
-  it("paints a night preset's zenith down to its horizon, and nothing for a biome without one", () => {
-    expect(nightPostcardSky('themePark')).toBe('linear-gradient(#060a1f, #26305a)')
-    expect(nightPostcardSky('city')).toBeNull()
+describe('turnedPostcardSky', () => {
+  it("paints the turned-over ride's zenith down to its horizon", () => {
+    expect(turnedPostcardSky(turnedRide('themePark')!)).toBe('linear-gradient(#060a1f, #26305a)')
   })
 })
 

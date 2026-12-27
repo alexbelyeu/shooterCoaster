@@ -1,5 +1,7 @@
 import { useState, type ReactElement } from 'react'
 import type { BiomeType } from '@/types/level'
+import type { TurnedRide } from '@/levels/environments/nightPreset'
+import { turnedPostcardSky } from './levelSelectModel'
 import { biomeTheme, type BiomeUITheme } from '@/ui/theme'
 
 function ring(cx: number, cy: number, r: number, count: number): [number, number][] {
@@ -244,19 +246,20 @@ function WorldStill({ src }: { src: string }) {
 
 /**
  * Tiny inline-SVG "postcard" of a biome's hero landmark on its sky; `boarded`: planked up, a ride not open yet;
- * `nightSky`: the Night Ride's sky (`nightPostcardSky`), under stars with the landmark dimmed to the dark (#1057);
- * `still`: the world's rendered frame (`worldStill`) over the drawing (#2249).
+ * `turned`: on its turned-over ride's sky, by night under stars with the landmark dimmed to the dark (#1057);
+ * `still`: the world's rendered frame (`worldStill`) over the drawing (#2249), but at sunrise: it was taken in the dark.
  */
-export default function LevelPostcard({ biome, boarded = false, nightSky = null, still = null }: { biome: BiomeType; boarded?: boolean; nightSky?: string | null; still?: string | null }) {
+export default function LevelPostcard({ biome, boarded = false, turned, still = null }: { biome: BiomeType; boarded?: boolean; turned?: TurnedRide; still?: string | null }) {
+  const night = turned?.to === 'night'
   return (
     <span
-      className={`level-postcard${nightSky ? ' is-night' : ''}`}
-      style={{ background: nightSky ?? biomeTheme(biome).bg }}
+      className={`level-postcard${night ? ' is-night' : ''}`}
+      style={{ background: turned ? turnedPostcardSky(turned) : biomeTheme(biome).bg }}
       aria-hidden="true"
     >
-      {nightSky && <NightStars />}
+      {night && <NightStars />}
       <PostcardArt biome={biome} />
-      {still && <WorldStill key={still} src={still} />}
+      {still && turned?.to !== 'day' && <WorldStill key={still} src={still} />}
       {boarded && <Planks />}
     </span>
   )

@@ -7,6 +7,7 @@ import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { KRAKEN_SPLASH_DEATH_STYLE } from '@/effects/deathStyles'
 import type { ArcTable } from '@/track/arcLength'
 import { TRACK_TUNNEL_EVENT } from '@/track/setPieces'
+import { rideHeading } from './whaleBreach'
 
 /** The car hitting the sea: a hard kick (none with reduced motion, `effectiveShakeScale`). */
 const SPLASH_TRAUMA = 0.6
@@ -22,13 +23,10 @@ export default function Splashdown({ track }: { track: ArcTable }) {
       const span = kind === 'enter' && typeof index === 'number' ? track.tunnels?.[index] : undefined
       if (!span?.glass) return
       const i = span.from
-      const j = Math.min(i + 4, track.count - 1)
-      const fx = track.x[j] - track.x[i]
-      const fz = track.z[j] - track.z[i]
-      const h = Math.hypot(fx, fz) || 1
+      const ahead = rideHeading(track, i)
       const pool = getExplosionPool()
-      for (const [side, ahead] of [[-1, 0], [1, 0], [0, 1]]) {
-        at.set(track.x[i] + (-fz / h) * side * SPRAY_SIDE + (fx / h) * ahead * SPRAY_SIDE, 0, track.z[i] + (fx / h) * side * SPRAY_SIDE + (fz / h) * ahead * SPRAY_SIDE)
+      for (const [side, on] of [[-1, 0], [1, 0], [0, 1]]) {
+        at.set(track.x[i] + (ahead.x * on - ahead.z * side) * SPRAY_SIDE, 0, track.z[i] + (ahead.z * on + ahead.x * side) * SPRAY_SIDE)
         pool?.explode(at, KRAKEN_SPLASH_DEATH_STYLE)
       }
       eventBus.emit(CAMERA_TRAUMA_EVENT, SPLASH_TRAUMA, SPLASH_TRAUMA_MS)
