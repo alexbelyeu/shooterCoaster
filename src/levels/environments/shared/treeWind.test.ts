@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { bakeCrownShade, CANOPY_PART, patchTreeFillFragment, patchTreeWindVertex, TRUNK_PART } from './treeWind'
+import { CANOPY_PART, TRUNK_PART } from './treePlacement'
+import { bakeCrownShade, patchTreeFillFragment, patchTreeWindVertex } from './treeWind'
 
 describe('tree wind', () => {
   it('patches the Phong vertex shader at both anchors', () => {
