@@ -14,6 +14,8 @@ const icicle = (x: number, h: number): Block => [0.2, h, 0.2, ICE, x, -9 - h / 2
 /** The ice's: a weather balloon on its tether, a chairlift's last chair, a flag frozen stiff and a signpost to everywhere else. */
 export const scenery: WorldScenery = {
   glow: true,
+  // Not the steel or the ice: unlit, the chairlift's frame passed the rider as a flat navy slab (22 s, #2858).
+  burning: [RED, ORANGE, YELLOW, WHITE],
   pieces: [
     {
       at: [220, 249, 328], yaw: -Math.PI / 2, r: 16, move: 'burst', sound: 'pop',
@@ -27,7 +29,7 @@ export const scenery: WorldScenery = {
       at: [823, 142, -1190], yaw: -Math.PI / 2, r: 16, move: 'drop', pivot: [12, 14], sound: 'snap',
       puff: missPuff([ICE], 'chunk', [WHITE], { size: 3 }),
       blocks: [
-        [4, 70, 4, STEEL, 24, -11, 0], [44, 3, 4, STEEL, 4, 24, 0], [1.6, 10, 1.6, STEEL, 12, 19, 0], [1.6, 10, 1.6, STEEL, -12, 19, 0],
+        [4, 70, 4, STEEL, 24, -11, 0], [44, 3, 4, STEEL, 4, 24, 0], [46, 2, 5, WHITE, 4, 26, 0], [4.6, 12, 4.6, WHITE, 24, 6, 0], [1.6, 10, 1.6, STEEL, 12, 19, 0], [1.6, 10, 1.6, STEEL, -12, 19, 0],
         [2, 22, 2, YELLOW, 12, 3, 0, 1], [2, 22, 2, YELLOW, -12, 3, 0, 1], [28, 12, 2, RED, 0, 1, -3, 1], [28, 3, 11, ORANGE, 0, -7, 2, 1],
         icicle(-11, 8), icicle(-5, 13), icicle(1, 9), icicle(7, 14), icicle(12, 7),
       ],

@@ -9,12 +9,13 @@ import { isInRun } from '@/store/startPhase'
 import { cameraOffSeat } from '@/core/introShot'
 import { getPointerState } from '@/input/pointerInput'
 import { feedbackSeconds } from '@/testing/e2eState'
+import { prefersReducedMotion } from '@/ui/reducedMotion'
 import MuzzleFlash, { type MuzzleAnchor } from './MuzzleFlash'
 import { isFeedbackHeld, lastShot, muzzleTips, type Player } from './hitFeedback'
 import { driftAt } from './crosswind'
 import { mirrorX } from './mirror'
 import {
-  FLASH_SIZE, TIP, TRACER_WIDTH, buildTracerGeometry, buildWeaponGeometry, createTracerMaterial,
+  DRUM_STEP, FLASH_SIZE, TIP, TRACER_WIDTH, buildTracerGeometry, buildWeaponGeometry, createTracerMaterial,
   createWeaponMaterial,
 } from './weaponModel'
 import {
@@ -33,7 +34,7 @@ import { WEAPONS } from './weapons/weaponTypes'
  * The second player's (#2693) is its mirror image, bottom-left, in blue.
  */
 
-const SECOND_FINISH: GunFinish = { ...GUN_FINISHES[0], body: '#3f9ad8', dark: '#1d3f66', accent: '#fff1dc', sight: '#63b7e6' }
+const SECOND_FINISH: GunFinish = { ...GUN_FINISHES[0], body: '#3f9ad8', accent: '#fff1dc' }
 const SECOND_TRACER = [0.35, 0.75, 1] as const
 
 const AIM_FOLLOW = 18 // 1/s, gun slerps toward the aim
@@ -75,7 +76,8 @@ export default function WeaponViewModel({ player = 0 }: { player?: Player }) {
   const finish = player === 0 ? ownFinish : SECOND_FINISH
   const geometry = useMemo(() => buildWeaponGeometry(finish), [finish])
   const horizon = useMemo(() => new THREE.Color(1, 1, 1), [])
-  const material = useMemo(() => createWeaponMaterial(horizon, finish), [horizon, finish])
+  const drumTurn = useMemo(() => ({ value: 0 }), [])
+  const material = useMemo(() => createWeaponMaterial(horizon, finish, drumTurn), [horizon, finish, drumTurn])
   const tracerGeometry = useMemo(buildTracerGeometry, [])
   const tracerMaterial = useMemo(createTracerMaterial, [])
   const anchor = useMemo<MuzzleAnchor>(() => ({ tip: new THREE.Vector3(0, -1, -3), size: 0.3 }), [])
@@ -83,6 +85,7 @@ export default function WeaponViewModel({ player = 0 }: { player?: Player }) {
   const state = useRef({
     recoilMs: 0,
     recoilScale: 1,
+    drumPanel: 0,
     tracerMs: 0,
     tracerWidth: 1,
     tracerPending: false,
@@ -111,6 +114,7 @@ export default function WeaponViewModel({ player = 0 }: { player?: Player }) {
       const weapon = WEAPONS[lastShot.weapon]
       s.recoilMs = WEAPON_RECOIL_MS
       s.recoilScale = WEAPON_RECOIL_SCALE[weapon.id] ?? WORLD_GUN_RECOIL
+      if (!prefersReducedMotion()) s.drumPanel++
       s.aimHoldMs = SHOT_AIM_HOLD_MS
       s.tracerPending = true
       s.tracerX = side * mirrorX() * lastShot.x
@@ -185,7 +189,10 @@ export default function WeaponViewModel({ player = 0 }: { player?: Player }) {
     }
 
     // Recoil: kick back along the barrel and pitch the muzzle up.
-    const env = recoilEnvelope(s.recoilMs) * s.recoilScale
+    const kick = recoilEnvelope(s.recoilMs)
+    const env = kick * s.recoilScale
+    // The drum comes round one panel per shot as the kick dies away.
+    drumTurn.value = (s.drumPanel - (prefersReducedMotion() ? 0 : kick)) * DRUM_STEP
     s.recoilMs = Math.max(0, s.recoilMs - dt * 1000)
     s.aimHoldMs = Math.max(0, s.aimHoldMs - dt * 1000)
     gun.position.copy(_pivot)

@@ -278,7 +278,7 @@ export async function passGunCheck(newPage) {
   await page.waitForSelector('.level-select-pass', { timeout: 30000 })
   await page.waitForTimeout(800)
   await page.screenshot({ path: path.join(OUT, 'pass-wall.png'), timeout: SHOT_TIMEOUT })
-  await page.locator('.level-select-pass').focus()
+  await page.locator('.level-select-pass:not(.level-select-book)').focus()
   await page.screenshot({ path: path.join(OUT, 'pass-way-in.png'), timeout: SHOT_TIMEOUT })
   await page.keyboard.press('Enter')
   await page.locator('.pass-count button', { hasText: '4' }).click({ timeout: 30000 })
