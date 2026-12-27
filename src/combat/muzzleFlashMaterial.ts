@@ -1,13 +1,6 @@
 import * as THREE from 'three'
+import { quadVertex } from '@/levels/environments/shared/quadVertex'
 import { WEAPONS } from './weapons/weaponTypes'
-
-const vertexShader = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`
 
 // Procedural star-burst: hot core, 6 tapered spikes, soft glow. No texture.
 const fragmentShader = /* glsl */ `
@@ -33,7 +26,7 @@ const fragmentShader = /* glsl */ `
 /** Caller disposes. */
 export function createMuzzleFlashMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    vertexShader,
+    vertexShader: quadVertex,
     fragmentShader,
     uniforms: { uIntensity: { value: 0 }, uSpikes: { value: 6 }, uColor: { value: new THREE.Color(...WEAPONS.blaster.muzzleColor) } },
     transparent: true,

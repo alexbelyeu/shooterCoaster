@@ -95,7 +95,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from '../scripts/headless.mjs'
-import { imageStats, looksBlank, waitFrames } from './pageChecks.mjs'
+import { imageStats, looksBlank, shiftPageDate, waitFrames } from './pageChecks.mjs'
 import { planLevels, STEP_LEVELS } from './shards.mjs'
 import { throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, runnerMeasure, watchdogSeconds } from './shardTime.mjs'
@@ -130,20 +130,6 @@ import { captureTitleScene, fairCheck, firstVisitCheck, fontProblems, landingPat
 import { AUDIO_CHECK, audioCheck } from './steps/audio.mjs'
 import { MOBILE_LEVEL, runMobile } from './steps/phone.mjs'
 
-/** `Date` read `shift` ms later, in the page: `new Date()` and `Date.now()` move, timers and `performance.now()` don't. */
-function shiftPageDate(shift) {
-  const RealDate = Date
-  class ShiftedDate extends RealDate {
-    constructor(...args) {
-      if (args.length === 0) super(RealDate.now() + shift)
-      else super(...args)
-    }
-    static now() {
-      return RealDate.now() + shift
-    }
-  }
-  globalThis.Date = ShiftedDate
-}
 let preview // module scope so the top-level catch can kill it
 const results = [] // module scope so the time-budget watchdog can write what ran
 let buildAtStart = null // a --url run's deployed build (#822), fetched again when the run fails

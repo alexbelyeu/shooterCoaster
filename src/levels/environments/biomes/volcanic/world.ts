@@ -13,6 +13,7 @@ import { INFERNO_ENEMY_WARMUP } from '@/entities/enemies/infernoEnemyAssets'
 import { DRAKE_ROAR_WARMUP } from '@/entities/enemies/drakeRoar'
 import { TITAN_WARMUP } from '@/entities/bosses/titanAssets'
 import { ambience } from './ambience'
+import { car } from './car'
 import { gun } from './gun'
 import { miss } from './miss'
 import { scenery } from './scenery'
@@ -26,6 +27,7 @@ import { showstopper } from '@/effects/worldDeathStyles/volcanic'
 /** The volcanic world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
   showstopper,
+  car,
   gun,
   miss,
   trick,

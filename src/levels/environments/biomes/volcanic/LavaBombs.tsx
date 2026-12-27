@@ -457,8 +457,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
   }, [api, runId])
   useEffect(() => {
     const onHit = (e: unknown) => api.drakeHit((e as EnemyHitEvent).id)
-    eventBus.on('enemy:hit', onHit)
-    return () => eventBus.off('enemy:hit', onHit)
+    return eventBus.on('enemy:hit', onHit)
   }, [api])
 
   useFrame(() => {

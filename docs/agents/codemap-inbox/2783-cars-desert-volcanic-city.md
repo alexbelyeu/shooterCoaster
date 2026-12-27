@@ -1,0 +1,4 @@
+- `src/levels/environments/`: ride-car liveries (#2783): `biomes/desert/car.ts` (Pharaoh's chariot, cobra; low, since a higher one hid a crow from the phone's rider), `biomes/volcanic/car.ts` (basalt shards round a lava seam, horned head), `biomes/city/car.ts` (violet wedge, magenta light bar, chrome hawk). Ocean, gym, jungle and sky still draw none.
+- `src/levels/environments/shared/`: `quadVertex.ts` is the vertex shader of a quad that only needs its `vUv` (the city's screen and arc, the desert's sun, the muzzle flash); `noiseGlsl.ts` `hashGlsl` is the `hash` alone, without the value noise (the city's windows and shops), #2783.
+- `src/core/`: `eventBus.on` returns the function that takes the listener off again, #2783.
+- `src/levels/environments/biomes/city/cityShaders.ts`: `quadVertex` moved out to `shared/quadVertex.ts` (#2783); the file keeps the city's own GLSL.
