@@ -9,13 +9,10 @@ import type { DeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { useGameStore } from '@/store/useGameStore'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
-import { mergePainted, painted } from './paintedParts'
+import { type Block, type Part, blockGeometry, mergePainted } from './paintedParts'
 import { useDispose } from './useDispose'
 
-/** Which of a piece's parts a box or cone is: fixed, moved by its hit, or standing in the moved one's place after it. */
-type Part = 0 | 1 | 2
-/** One block of a piece from its spot's middle: size, colour, middle, part, then a round one's sides and its top's share of its foot (0 sides: a box), and its turn. */
-export type Block = readonly [w: number, h: number, d: number, color: string, x: number, y: number, z: number, part?: Part, sides?: number, top?: number, turn?: [x: number, y: number, z: number]]
+export type { Block }
 
 /** One thing beside the rails that answers a shot. */
 export interface SceneryPiece {
@@ -37,7 +34,7 @@ export interface WorldScenery {
   /** Unlit, as a neon world's are. */
   glow?: boolean
   /** The colours that give their own light; every other block is then shaded (`carve`). */
-  burning?: readonly string[]
+  burning?: readonly THREE.ColorRepresentation[]
   /** The light the world throws up at a shaded block's underside, linear rgb: none by default. */
   bounce?: readonly [r: number, g: number, b: number]
 }
@@ -73,9 +70,10 @@ export default function Scenery({ pieces, glow, burning, bounce = NO_BOUNCE }: W
     let from = 0
     pieces.forEach(({ at, yaw, blocks, pivot: [px, py] = [0, 0] }, piece) => {
       const frame = new THREE.Matrix4().makeRotationY(yaw).setPosition(...at).multiply(_m.makeTranslation(px, py, 0))
-      for (const [w, h, d, color, x, y, z, part = 0, sides, top, turn] of blocks) {
-        const g = painted(sides ? new THREE.CylinderGeometry(top, 1, 1, sides) : new THREE.BoxGeometry(), color, [x - px, y - py, z], turn, [w, h, d])
-        if (burning && !burning.includes(color)) carve(g, bounce)
+      for (const block of blocks) {
+        const part = block[7]
+        const g = blockGeometry(block, px, py)
+        if (burning && !burning.includes(block[3])) carve(g, bounce)
         const position = g.attributes.position
         if (part) moving.push({ from, rest: Float32Array.from(position.array), piece, part, frame })
         g.applyMatrix4(frame)

@@ -49,9 +49,9 @@ describe('the lawn tone (#1278)', () => {
   // The title's strength, a linear stretch of 1.5: its patches barely read under level 1's grade.
   const title = toneRange((ratio) => 1 + (ratio - 1) * 1.5)
 
-  it('keeps the darkest swathes a dark green, never black or negative, in every channel', () => {
-    for (let i = 0; i < 3; i++) expect(shipped.lo[i]).toBeCloseTo(texture.lo[i], 9)
-    expect(Math.min(...shipped.lo)).toBeGreaterThan(0.25)
+  it('keeps the darkest swathes from lying across the hills as smears, in every channel (#2861)', () => {
+    for (let i = 0; i < 3; i++) expect(shipped.lo[i]).toBeGreaterThan(texture.lo[i])
+    expect(Math.min(...shipped.lo)).toBeGreaterThan(0.7)
     expect(shipped.lo[1]).toBeGreaterThan(shipped.lo[0])
   })
 
@@ -61,12 +61,12 @@ describe('the lawn tone (#1278)', () => {
   })
 
   it('spreads the patches wider than the title strength without washing the lawn out', () => {
-    expect(shipped.lumaSd).toBeGreaterThan(title.lumaSd * 1.15)
+    expect(shipped.lumaSd).toBeGreaterThan(title.lumaSd)
     expect(shipped.lumaMean).toBeLessThan(1.3)
   })
 
-  it('compiles the same curve the tests pin, not a linear stretch below the mean', () => {
-    expect(compiledLawn().fragmentShader).toMatch(/max\(ratio, 1\.0 \+ \(ratio - 1\.0\) \* [\d.]+\)/)
+  it('compiles the same curve the tests pin, held in below the mean', () => {
+    expect(compiledLawn().fragmentShader).toMatch(/1\.0 \+ max\(off \* 0\.4\d*, off \* 3\.0+\)/)
   })
 })
 

@@ -2,97 +2,76 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '../../shared/types'
 import { getThemeParkLayout } from './layout'
-import { QUEUE_RAIL, type ThemeParkLayout } from './parkSpec'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { QUEUE_RAIL } from './parkSpec'
 import Midway from './Midway'
 import { standingMidway } from './runawayWheel'
 import TentsAndFlags from './TentsAndFlags'
 import { themeParkShadowCasters } from './shadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
-import { FLOWERS, SHIRTS, SKINS, buildPersonGeometry, buildPlanterGeometry } from './crowd'
-import { mergePainted, painted } from '../../shared/paintedParts'
+import { FLOWERS } from './crowd'
+import FairFolk from './FairFolk'
+import { type Block, blockGeometry, mergePainted, painted } from '../../shared/paintedParts'
 import { useDispose } from '../../shared/useDispose'
 
-function Hedges({ hedges }: { hedges: ThemeParkLayout['hedges'] }) {
-  const assets = useMemo(
-    () => ({
-      // Sunk 4 below y = 0 so it doesn't float on slopes.
-      hedge: new THREE.BoxGeometry(18, 14, 6).translate(0, 3, 0),
-      green: new THREE.MeshPhongMaterial({ color: '#2d6b2d', flatShading: true }),
-    }),
-    [],
-  )
-  useDispose(assets)
-  return <StaticInstances placements={hedges} geometry={assets.hedge} material={assets.green} />
-}
+const HEDGE = '#4a8a2a'
+const RED = '#c8352e'
+const WOOD = '#b5652e'
+const IRON = '#2b3a33'
+const CREAM = '#fff2c0'
 
-/** One queue rail section along local x: a post at its start, a hand rail and a knee rail, sunk 0.5 into the ground. */
-function buildQueueRailGeometry(): THREE.BufferGeometry {
-  return mergeGeometries([
-    new THREE.BoxGeometry(0.5, 4, 0.5).translate(-QUEUE_RAIL / 2, 1.5, 0),
-    new THREE.BoxGeometry(QUEUE_RAIL, 0.35, 0.35).translate(0, 3.3, 0),
-    new THREE.BoxGeometry(QUEUE_RAIL, 0.25, 0.25).translate(0, 1.7, 0),
-  ])
-}
+const built = (blocks: Block[], ...more: THREE.BufferGeometry[]) => mergePainted([...blocks.map((b) => blockGeometry(b)), ...more])
 
-/** A promenade bench facing local -z, a visitor's knee high, with a lamp post at its +x end (#1278). */
-function buildBenchGeometry(): THREE.BufferGeometry {
-  const wood = '#b5652e'
-  const iron = '#2b3a33'
-  return mergePainted([
-    painted(new THREE.BoxGeometry(9, 0.4, 2.6), wood, [0, 2.6, 0]),
-    painted(new THREE.BoxGeometry(9, 1.8, 0.35), wood, [0, 4, 1.2]),
-    painted(new THREE.BoxGeometry(0.4, 2.6, 2.4), iron, [-3.8, 1.3, 0]),
-    painted(new THREE.BoxGeometry(0.4, 2.6, 2.4), iron, [3.8, 1.3, 0]),
-    painted(new THREE.CylinderGeometry(0.3, 0.45, 15, 6), iron, [6, 7.5, 0]),
-    painted(new THREE.IcosahedronGeometry(1.3, 0), '#fff2c0', [6, 15.8, 0]),
-  ])
-}
+/** The park's small furniture by its list in the layout, each one draw call on the same paint. */
+const buildFurniture = () => ({
+  // A low clipped box hedge round `FairFolk`'s flowers: a bed, not a painted plank, from the rider's seat.
+  flowerBeds: built([[11, 1.6, 5, HEDGE, 0, 0.6, 0]]),
+  // A queue rail section along local x: a post at its start, a hand rail and a knee rail, sunk 0.5 into the ground.
+  queueRails: built([
+    [0.5, 4, 0.5, RED, -QUEUE_RAIL / 2, 1.5, 0],
+    [QUEUE_RAIL, 0.35, 0.35, RED, 0, 3.3, 0],
+    [QUEUE_RAIL, 0.25, 0.25, RED, 0, 1.7, 0],
+  ]),
+  // A promenade bench facing local -z, a visitor's knee high, with a lamp post at its +x end (#1278).
+  benches: built([
+    [9, 0.4, 2.6, WOOD, 0, 2.6, 0],
+    [9, 1.8, 0.35, WOOD, 0, 4, 1.2],
+    [0.4, 2.6, 2.4, IRON, -3.8, 1.3, 0],
+    [0.4, 2.6, 2.4, IRON, 3.8, 1.3, 0],
+    [0.7, 15, 0.7, IRON, 6, 7.5, 0],
+    [2, 2.4, 2, CREAM, 6, 16, 0],
+  ]),
+  // Clumps of flowers in rows, in a low clipped hedge: planted ground, never rings a rider could take for a target (#2861).
+  gardens: built(
+    [[34, 6, 20, HEDGE, 0, 0, 0]],
+    ...Array.from({ length: 18 }, (_, i) =>
+      painted(new THREE.ConeGeometry(2.7, 3, 5, 1, true), FLOWERS[i % 3], [i * 1.7 - 14.5, 4, (i % 3) * 6 - 6])),
+  ),
+  // A gingham blanket under a striped parasol (#2861).
+  picnics: built(
+    [[0.7, 15, 0.7, IRON, 0, 7.5, 0]],
+    painted(new THREE.PlaneGeometry(24, 16, 6, 4).rotateX(-Math.PI / 2), (x, _y, z) => (((x >> 2) + (z >> 2)) % 2 ? RED : CREAM), [0, 1.2, 0]),
+    painted(new THREE.ConeGeometry(9, 4, 12, 1, true), (x, _y, z) => (Math.floor(Math.atan2(z, x) * 1.91) % 2 ? '#3a8fd0' : CREAM), [0, 14, 0]),
+  ),
+})
 
-/** The promenades' and the station queue's visitors, flower beds, benches and queue rails (#1192, #1206, #1278): six draw calls. */
-function Crowd({ visitors, flowerBeds, benches, queueRails }: Pick<ThemeParkLayout, 'visitors' | 'flowerBeds' | 'benches' | 'queueRails'>) {
-  const assets = useMemo(
-    () => ({
-      ...buildPersonGeometry(),
-      // The title's planter of flowers sat in a low clipped box hedge: a bed, not a painted plank, from the rider's seat.
-      flowers: buildPlanterGeometry().translate(0, 0.9, 0),
-      bed: new THREE.BoxGeometry(11, 1.6, 5).translate(0, 0.6, 0),
-      tinted: new THREE.MeshLambertMaterial(),
-      green: new THREE.MeshLambertMaterial({ color: '#2d6b2d', flatShading: true }),
-      rail: buildQueueRailGeometry(),
-      railPaint: new THREE.MeshLambertMaterial({ color: '#c8342c', flatShading: true }),
-      bench: buildBenchGeometry(),
-      painted: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
-    }),
-    [],
-  )
-  useDispose(assets)
-  const shirts = useMemo(() => visitors.map((v) => SHIRTS[v.shirt]), [visitors])
-  const skins = useMemo(() => visitors.map((v) => SKINS[v.skin]), [visitors])
-  const flowers = useMemo(() => flowerBeds.map((b) => FLOWERS[b.color]), [flowerBeds])
-  return (
-    <>
-      <StaticInstances placements={visitors} colors={shirts} geometry={assets.body} material={assets.tinted} />
-      <StaticInstances placements={visitors} colors={skins} geometry={assets.head} material={assets.tinted} />
-      <StaticInstances placements={flowerBeds} geometry={assets.bed} material={assets.green} />
-      <StaticInstances placements={flowerBeds} colors={flowers} geometry={assets.flowers} material={assets.tinted} />
-      <StaticInstances placements={queueRails} geometry={assets.rail} material={assets.railPaint} />
-      <StaticInstances placements={benches} geometry={assets.bench} material={assets.painted} />
-    </>
-  )
-}
-
+/** The midway, the tents, the promenades' and the station queue's furniture and visitors (#1192, #1206, #1278), and the hillsides' gardens and picnics (#2861). */
 export default function FunfairDecorations({ heightFn, groundFn, track, atmosphere }: BiomeDecorationsProps) {
   const layout = useMemo(() => getThemeParkLayout(track, heightFn, groundFn), [track, heightFn, groundFn])
   const midway = useMemo(() => standingMidway(layout), [layout])
   useContactShadows(useMemo(() => themeParkShadowCasters(midway), [midway]))
+  const assets = useMemo(() => ({ ...buildFurniture(), paint: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) }), [])
+  useDispose(assets)
   return (
     <>
       <Midway layout={midway} lampGlow={atmosphere.lampGlow} />
       <TentsAndFlags layout={layout} />
-      <Hedges hedges={layout.hedges} />
-      <Crowd {...layout} />
+      <FairFolk visitors={layout.visitors} flowerBeds={layout.flowerBeds} />
+      <StaticInstances placements={layout.flowerBeds} geometry={assets.flowerBeds} material={assets.paint} />
+      <StaticInstances placements={layout.queueRails} geometry={assets.queueRails} material={assets.paint} />
+      <StaticInstances placements={layout.benches} geometry={assets.benches} material={assets.paint} />
+      <StaticInstances matrices={layout.gardens} geometry={assets.gardens} material={assets.paint} />
+      <StaticInstances matrices={layout.picnics} geometry={assets.picnics} material={assets.paint} />
     </>
   )
 }
