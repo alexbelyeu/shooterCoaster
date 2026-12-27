@@ -4,8 +4,8 @@ import { nextMedalLine } from './nextMedal'
 import { NO_RUN } from '@/testing/noRun'
 
 /** The line with only `id` left to win on the level. */
-const only = (levelId: string, id: string, run: Partial<MedalRun> = {}, night = false) =>
-  nextMedalLine(levelId, { ...NO_RUN, ...run }, levelMedals(levelId).map((m) => m.id).filter((m) => m !== id), night)
+const only = (levelId: string, id: string, run: Partial<MedalRun> = {}, turned?: { to: 'night' | 'day' }) =>
+  nextMedalLine(levelId, { ...NO_RUN, ...run }, levelMedals(levelId).map((m) => m.id).filter((m) => m !== id), turned)
 
 describe('nextMedalLine', () => {
   it('times a boss beaten too slowly, and asks for one that got away', () => {
@@ -15,8 +15,11 @@ describe('nextMedalLine', () => {
   })
 
   it('counts the hits a chain fell short', () => {
+    expect(only('level7', HIDDEN_GOLD_ID, {}, { to: 'day' })).toMatch(/ by night\.$/)
     expect(only('level1', 'hotStreak', { bestCombo: 99 })).toBe('Hot Streak went begging by 1 hit')
+    expect(only('level7', HIDDEN_GOLD_ID, {}, { to: 'day' })).toMatch(/ by night\.$/)
     expect(only('level1', 'hotStreak', { bestCombo: 1 })).toBe('Hot Streak went begging by 99 hits')
+    expect(only('level7', HIDDEN_GOLD_ID, {}, { to: 'day' })).toMatch(/ by night\.$/)
     expect(only('level1', 'hotStreak')).toBe('Still up for grabs: Hot Streak. Chain 100 hits in a row.')
   })
 
@@ -54,20 +57,21 @@ describe('nextMedalLine', () => {
 
   it('says no more of a Hidden Gold than its medal does, and sends a night rider back by day', () => {
     expect(only('level1', HIDDEN_GOLD_ID)).toBe('Still up for grabs: Hidden Gold. Spot the gold bullseye in the park.')
-    expect(only('level1', HIDDEN_GOLD_ID, {}, true)).toBe('Still up for grabs: Hidden Gold. Spot the gold bullseye in the park by day.')
-    expect(only('level1', 'hotStreak', {}, true)).not.toContain('by day')
+    expect(only('level1', HIDDEN_GOLD_ID, {}, { to: 'night' })).toBe('Still up for grabs: Hidden Gold. Spot the gold bullseye in the park by day.')
+    expect(only('level7', HIDDEN_GOLD_ID, {}, { to: 'day' })).toMatch(/ by night\.$/)
+    expect(only('level1', 'hotStreak', {}, { to: 'night' })).not.toContain('by day')
   })
 
   it('names the nearest miss, the Hidden Gold last', () => {
     const run = { ...NO_RUN, bossSeconds: 24, bestCombo: 90 }
-    expect(nextMedalLine('level1', run, [], false)).toContain('Hot Streak')
-    expect(nextMedalLine('level1', run, ['hotStreak'], false)).toContain('Blimp Buster')
-    expect(nextMedalLine('level1', NO_RUN, [], false)).toContain('Gold Rush')
+    expect(nextMedalLine('level1', run, [])).toContain('Hot Streak')
+    expect(nextMedalLine('level1', run, ['hotStreak'])).toContain('Blimp Buster')
+    expect(nextMedalLine('level1', NO_RUN, [])).toContain('Gold Rush')
   })
 
   it('has nothing to ask with every medal won, before or by this run, or without a run', () => {
-    expect(nextMedalLine('level1', NO_RUN, levelMedals('level1').map((m) => m.id), false)).toBeNull()
-    expect(nextMedalLine('level1', { ...NO_RUN, bestCombo: 100 }, ['goldRush', 'blimpBuster', HIDDEN_GOLD_ID], false)).toBeNull()
-    expect(nextMedalLine('level1', null, [], false)).toBeNull()
+    expect(nextMedalLine('level1', NO_RUN, levelMedals('level1').map((m) => m.id))).toBeNull()
+    expect(nextMedalLine('level1', { ...NO_RUN, bestCombo: 100 }, ['goldRush', 'blimpBuster', HIDDEN_GOLD_ID])).toBeNull()
+    expect(nextMedalLine('level1', null, [])).toBeNull()
   })
 })
