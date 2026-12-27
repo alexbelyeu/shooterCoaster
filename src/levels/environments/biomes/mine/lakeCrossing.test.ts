@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { buildArcTable } from '@/track/arcLength'
+import { sampleAtOrAfter } from '@/track/setPieces'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { CROSSING, lakeCrossing } from './lakeCrossing'
+import { mineLayout, mirrorY, mirroredBeam, shiftBell, type Beam, type Crystal, type Drip } from './mineLayout'
+import { STOPE, hallFloor, lakeDepthShare, stopeShare } from './config'
+
+type V3 = [number, number, number]
+
+describe("what level 10's car passes (#2776)", () => {
+  const table = buildArcTable(createTrackCurve(shippedLevel('level10').track))
+  const bell = shiftBell(table)
+  const into = { beams: [] as Beam[], lanterns: [] as V3[], crystals: [] as Crystal[], pulleys: [] as V3[], drips: [] as Drip[] }
+  lakeCrossing(table, bell, into)
+
+  it('stands the hoist, the barge and the crystal gate in the lake', () => {
+    for (const [x, , z] of [...into.beams.map((b) => b.a), ...into.crystals.map((c) => c.at), ...into.lanterns]) {
+      expect(lakeDepthShare(x, z), `${Math.round(x)}, ${Math.round(z)}`).toBeGreaterThan(0)
+    }
+  })
+
+  it('takes the hoist and every rib of the gate over the rails, in an upright phone’s view', () => {
+    const pasts = [CROSSING.hoist.past, ...Array.from({ length: CROSSING.gate.ribs }, (_, k) => CROSSING.gate.past + k * CROSSING.gate.every)]
+    const tops: V3[] = [
+      ...into.beams.flatMap((b) => [b.a, b.b]),
+      ...into.crystals.map((c): V3 => [c.at[0] + c.dir[0] * c.height, c.at[1] + c.dir[1] * c.height, c.at[2] + c.dir[2] * c.height]),
+    ]
+    for (const past of pasts) {
+      const i = sampleAtOrAfter(table, bell + past)
+      const over = tops.filter(([x, y, z]) => y > table.y[i] + 80 && Math.hypot(x - table.x[i], z - table.z[i]) < 40)
+      expect(over.length, `at ${past}`).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('mirrors a beam about the water', () => {
+    const beam: Beam = { a: [1, 40, 2], b: [3, 90, 4], thick: 5 }
+    expect(mirroredBeam(beam)).toEqual({ a: [1, mirrorY(40), 2], b: [3, mirrorY(90), 4], thick: 5 })
+  })
+
+  it('runs the drift over the stope for about two seconds, its rails and carts standing clear of the pit', () => {
+    let over = 0
+    for (let i = 1; i < table.count; i++) if (stopeShare(table.x[i], table.z[i]) > 0) over += table.s[i] - table.s[i - 1]
+    expect(over).toBeGreaterThan(300)
+    expect(hallFloor(STOPE.x, STOPE.z)).toBeLessThan(-200)
+    const layout = mineLayout(table)
+    for (const c of layout.carts) expect(stopeShare(c.x, c.z)).toBeLessThan(0)
+    for (const b of layout.beams.filter((l) => l.ore)) expect(stopeShare(b.a[0], b.a[2])).toBeLessThan(0)
+  })
+})
