@@ -355,7 +355,7 @@ the review as `after the boss:` with the enemies alive at the defeat and at the 
 goes on longer than its `pacing.afterBossSecondsMax` after the boss falls, the encore left out (#2686) (`bossTailProblems`, #2010), and one whose boss arrived and never fell (`bossStandingProblems`, #2033: a boss problem, so
 `knownOverOnly: "boss"` warns it while the gap and share still hold).
 **Flicker** (#2035, `docs/RIDE-KIT.md` rule 8): on each sampled step the run also draws the scene canvas (no HUD) down to 96×54 in
-the frame that rendered it and counts spikes on one probe every 0.5 s of level time (pure `scripts/flicker.mjs` `sceneFlicker`, `flicker.test.ts`;
+the settled frame it samples (every held frame from the third on, #2836) and counts spikes on one probe every 0.5 s of level time (pure `scripts/flicker.mjs` `sceneFlicker`, `flicker.test.ts`;
 the ride review counts its own run the same way, #2079): a region of the 8×6 grid whose brightness jumps for one step and comes straight back.
 Probes taken while the encore (#2686) is up are left out, as every other pacing measure leaves it out. The line ends `level8 flicker: worst 9 / ceiling 9 (bottom 4/8, first at 14.1 s)` (`— over` past it),
 `pacing.json` keeps each level's `flicker` regions, and a level with a region over its `pacing.flickerSpikesMax` fails naming the
