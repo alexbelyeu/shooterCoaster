@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { ECHO } from '@/combat/echo'
 
@@ -29,9 +30,7 @@ export const ECHO_FLARE = new THREE.InstancedMesh(
   new THREE.PlaneGeometry(1, 1),
   new THREE.MeshBasicMaterial({
     map: falloffTexture(),
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
+    ...ADDITIVE,
     fog: false,
     toneMapped: false,
   }),

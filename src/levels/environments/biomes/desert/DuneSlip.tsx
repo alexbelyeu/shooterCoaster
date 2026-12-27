@@ -1,3 +1,4 @@
+import { propTarget } from '@/levels/environments/shared/prizeTarget'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -132,11 +133,6 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
   const runId = useGameStore((s) => s.runId)
   const cornice = useRef<THREE.Group>(null)
   const crackMesh = useRef<THREE.Mesh>(null)
-  /** Game seconds since the hit; -1 until it. */
-  const age = useRef(-1)
-  /** Who shot the crack: what the slide buries is theirs. */
-  const by = useRef<Player>(0)
-  const state = useRef({ armed: false, registered: false, settled: false, dustIn: 0, dustSide: 0 })
 
   const assets = useMemo(() => {
     const { lip, crack } = buildCornice(site, groundFn)
@@ -154,123 +150,129 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
 
   const yaw = Math.atan2(-site.fz, site.fx)
   const crestY = useMemo(() => surfaceY(site, groundFn, 0, 0), [site, groundFn])
-  const dust = useRef(new THREE.Vector3()).current
-  const crack = useMemo(() => {
+  const { reset, frame } = useMemo(() => {
+    let armed = false
+    let registered = false
+    let settled = false
+    /** Game seconds since the hit; -1 until it. */
+    let age = -1
+    /** Who shot the crack: what the slide buries is theirs. */
+    let by: Player = 0
+    let dustIn = 0
+    let dustSide = 0
+    const dust = new THREE.Vector3()
+    const { geo, base, depth } = assets.sheet
+    const pos = geo.attributes.position as THREE.BufferAttribute
     const p = slipToWorld(site, 0.6 * DUNE_SLIP.lip, 0)
     const at = new THREE.Vector3(p.x, crestY - 0.5 * DUNE_SLIP.lipThick, p.z)
-    return {
-      id: DUNE_SLIP_CRACK_ID,
-      kind: 'prop' as const,
-      drawnBy: () => crackMesh.current,
-      getPosition: () => at,
-      radiusSq: DUNE_SLIP.hitRadius ** 2,
-      onHit: () => {
-        const s = state.current
-        if (!s.armed) return false
-        s.armed = false
-        s.registered = false
-        age.current = 0
-        by.current = shooter.now ?? 0
-        unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
-        sfx().duneSlip(placeSound(at))
-        return true
-      },
+    const crack = propTarget(DUNE_SLIP_CRACK_ID, DUNE_SLIP.hitRadius, at, () => crackMesh.current, () => {
+      if (!armed) return false
+      armed = registered = false
+      age = 0
+      by = shooter.now ?? 0
+      unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
+      sfx().duneSlip(placeSound(at))
+      return true
+    })
+
+    const reset = () => {
+      age = -1
+      armed = true
+      registered = settled = false
+      dustIn = dustSide = 0
+      for (let i = 0; i < base.length; i++) pos.setY(i, base[i])
+      pos.needsUpdate = true
+      geo.setDrawRange(0, 0)
+      const c = cornice.current
+      if (c) {
+        c.visible = true
+        c.position.set(0, crestY, 0)
+        c.rotation.set(0, 0, 0)
+        c.scale.setScalar(1)
+      }
     }
-  }, [site, crestY])
+
+    const frame = (_: unknown, delta: number) => {
+      const { phase, timeScale, runStartAt } = useGameStore.getState()
+      if (armed) {
+        const open = slipOpen(gameTime() + runStartAt, site)
+        if (open !== registered) {
+          registered = open
+          if (open) registerCollisionTarget(crack)
+          else unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
+        }
+      }
+      // Paused (or any phase but play), the slide and its dust hold still.
+      if (age < 0 || settled || phase !== 'playing') return
+      const dt = feedbackSeconds(delta) * timeScale
+      age += dt
+      const front = slideFront(age)
+      const cols = SHEET_GRID.v + 1
+      const c = cornice.current
+      if (c) {
+        if (front < 0) {
+          c.rotation.z = -0.45 * Math.min(1, age / DUNE_SLIP.breakS) ** 2
+        } else {
+          const left = 1 - front / DUNE_SLIP.face
+          c.visible = left > 0
+          c.position.set(front, sheetY(base, front) - SHEET.lift, 0)
+          c.scale.setScalar(Math.max(left, 1e-3))
+        }
+      }
+      if (front < 0) return
+
+      // The wave of sand at the front dies out by the time the front stops.
+      const rows = Math.min(SHEET_GRID.u, Math.floor((front / RUN) * SHEET_GRID.u) + 1)
+      const wave = SHEET.bulge * Math.sqrt(1 - front / RUN)
+      for (let r = 0; r <= rows; r++) {
+        const ahead = (rowU(r) - front) / SHEET.bulgeLength
+        const lift = wave * Math.exp(-ahead * ahead)
+        for (let k = 0; k < cols; k++) {
+          const i = r * cols + k
+          const across = (k / SHEET_GRID.v) * 2 - 1
+          pos.setY(i, base[i] + depth[i] + lift * (1 - across * across))
+        }
+      }
+      pos.needsUpdate = true
+      geo.setDrawRange(0, rows * SHEET_GRID.v * 6)
+
+      // Backwards: a kill unregisters its target.
+      const targets = getCollisionTargets()
+      for (let t = targets.length - 1; t >= 0; t--) {
+        const target = targets[t]
+        if (target === undefined || !isEnemyTarget(target)) continue
+        const p = target.getPosition()
+        if (!slideBuries(site, front, target.id, p.x, p.y, p.z, groundFn(p.x, p.z))) continue
+        SLIP_BURIAL.bonus = BURIED_BONUS
+        try {
+          processHit(target, false, undefined, false, null, by)
+        } finally {
+          SLIP_BURIAL.bonus = null
+        }
+      }
+
+      dustIn -= dt
+      if (dustIn <= 0 && front < RUN) {
+        dustIn = DUST_EVERY
+        dustSide = (dustSide + 1) % 3
+        const v = (dustSide - 1) * 0.6 * slideHalfWidth(front)
+        dust.set(site.x + site.fx * front - site.fz * v, sheetY(base, front) + SHEET.bulge, site.z + site.fz * front + site.fx * v)
+        getExplosionPool()?.explode(dust, DUNE_SLIDE_DUST_STYLE)
+      }
+      if (front >= RUN) {
+        settled = true
+        geo.computeVertexNormals()
+      }
+    }
+    return { reset, frame }
+  }, [assets, site, groundFn, crestY])
 
   useEffect(() => {
-    age.current = -1
-    Object.assign(state.current, { armed: true, registered: false, settled: false, dustIn: 0, dustSide: 0 })
-    const { geo, base } = assets.sheet
-    const pos = geo.attributes.position as THREE.BufferAttribute
-    for (let i = 0; i < base.length; i++) pos.setY(i, base[i])
-    pos.needsUpdate = true
-    geo.setDrawRange(0, 0)
-    const c = cornice.current
-    if (c) {
-      c.visible = true
-      c.position.set(0, crestY, 0)
-      c.rotation.set(0, 0, 0)
-      c.scale.setScalar(1)
-    }
+    reset()
     return () => unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
-  }, [assets, crestY, runId])
+  }, [reset, runId])
 
-  useFrame((_, delta) => {
-    const s = state.current
-    const { phase, timeScale, runStartAt } = useGameStore.getState()
-    if (s.armed) {
-      const open = slipOpen(gameTime() + runStartAt, site)
-      if (open !== s.registered) {
-        s.registered = open
-        if (open) registerCollisionTarget(crack)
-        else unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
-      }
-    }
-    // Paused (or any phase but play), the slide and its dust hold still.
-    if (age.current < 0 || s.settled || phase !== 'playing') return
-    const dt = feedbackSeconds(delta) * timeScale
-    age.current += dt
-    const front = slideFront(age.current)
-    const { geo, base, depth } = assets.sheet
-    const cols = SHEET_GRID.v + 1
-    const c = cornice.current
-    if (c) {
-      if (front < 0) {
-        c.rotation.z = -0.45 * Math.min(1, age.current / DUNE_SLIP.breakS) ** 2
-      } else {
-        const left = 1 - front / DUNE_SLIP.face
-        c.visible = left > 0
-        c.position.set(front, sheetY(base, front) - SHEET.lift, 0)
-        c.scale.setScalar(Math.max(left, 1e-3))
-      }
-    }
-    if (front < 0) return
-
-    // The wave of sand at the front dies out by the time the front stops.
-    const rows = Math.min(SHEET_GRID.u, Math.floor((front / RUN) * SHEET_GRID.u) + 1)
-    const wave = SHEET.bulge * Math.sqrt(1 - front / RUN)
-    const pos = geo.attributes.position as THREE.BufferAttribute
-    for (let r = 0; r <= rows; r++) {
-      const ahead = (rowU(r) - front) / SHEET.bulgeLength
-      const lift = wave * Math.exp(-ahead * ahead)
-      for (let k = 0; k < cols; k++) {
-        const i = r * cols + k
-        const across = (k / SHEET_GRID.v) * 2 - 1
-        pos.setY(i, base[i] + depth[i] + lift * (1 - across * across))
-      }
-    }
-    pos.needsUpdate = true
-    geo.setDrawRange(0, rows * SHEET_GRID.v * 6)
-
-    // Backwards: a kill unregisters its target.
-    const targets = getCollisionTargets()
-    for (let t = targets.length - 1; t >= 0; t--) {
-      const target = targets[t]
-      if (target === undefined || !isEnemyTarget(target)) continue
-      const p = target.getPosition()
-      if (!slideBuries(site, front, target.id, p.x, p.y, p.z, groundFn(p.x, p.z))) continue
-      SLIP_BURIAL.bonus = BURIED_BONUS
-      try {
-        processHit(target, false, undefined, false, null, by.current)
-      } finally {
-        SLIP_BURIAL.bonus = null
-      }
-    }
-
-    s.dustIn -= dt
-    if (s.dustIn <= 0 && front < RUN) {
-      s.dustIn = DUST_EVERY
-      s.dustSide = (s.dustSide + 1) % 3
-      const v = (s.dustSide - 1) * 0.6 * slideHalfWidth(front)
-      dust.set(site.x + site.fx * front - site.fz * v, sheetY(base, front) + SHEET.bulge, site.z + site.fz * front + site.fx * v)
-      getExplosionPool()?.explode(dust, DUNE_SLIDE_DUST_STYLE)
-    }
-    if (front >= RUN) {
-      s.settled = true
-      geo.computeVertexNormals()
-    }
-  })
+  useFrame(frame)
 
   return (
     <group position={[site.x, 0, site.z]} rotation-y={yaw}>

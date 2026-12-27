@@ -1,3 +1,4 @@
+import { propTarget } from '@/levels/environments/shared/prizeTarget'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -146,22 +147,15 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
   }, [assets])
 
   const knotTargets = useMemo(() => {
-    return assets.positions.map((at, i) => ({
-      id: targetId(i),
-      kind: 'prop' as const,
-      drawnBy: () => knots.current,
-      getPosition: () => at,
-      radiusSq: (OVERGROWTH.hitRadius * RIDE_EYE) ** 2,
-      onHit: () => {
-        if (phase[i] !== GROWING) return false
-        phase[i] = CUT
-        gone[i] = 0
-        unregisterCollisionTarget(targetId(i))
-        emitBonus(at, CUT_BONUS, { sound: CREEPER_CUT_DEATH_STYLE.sound })
-        getExplosionPool()?.explode(at, CREEPER_CUT_DEATH_STYLE)
-        recordE2EOvergrowth('cut')
-        return true
-      },
+    return assets.positions.map((at, i) => propTarget(targetId(i), OVERGROWTH.hitRadius * RIDE_EYE, at, () => knots.current, () => {
+      if (phase[i] !== GROWING) return false
+      phase[i] = CUT
+      gone[i] = 0
+      unregisterCollisionTarget(targetId(i))
+      emitBonus(at, CUT_BONUS, { sound: CREEPER_CUT_DEATH_STYLE.sound })
+      getExplosionPool()?.explode(at, CREEPER_CUT_DEATH_STYLE)
+      recordE2EOvergrowth('cut')
+      return true
     }))
   }, [assets, gone, phase])
 
