@@ -1,0 +1,1 @@
+- `src/levels/environments/`: `shared/chainLight.hot.ts` `stepChainLight` moves the chain light by `feedbackSeconds` (the level's step under the settled stepper), so a pacing run's picture is the same on every runner (#2847, `chainLight.test.ts`).

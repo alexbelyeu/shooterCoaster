@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CHAIN_LIGHT, stepChainLight, type ChainLight } from './chainLight.hot'
 import { WORLD_CHUNKS } from '../worlds'
 import type { BiomeType } from '@/types/level'
@@ -38,6 +38,27 @@ describe('stepChainLight', () => {
     expect(l.lit.value).toBe(10)
     stepChainLight(l, 0, 10)
     expect(l.lit.value).toBe(0)
+  })
+})
+
+describe('stepChainLight while a test steps the level', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  it('moves by the level step alone, however many held frames follow and however long they take', async () => {
+    const hook = { timerStep: 0.5 }
+    vi.stubGlobal('window', { location: { search: '?e2e=1' }, __SC_TEST__: hook })
+    vi.resetModules()
+    const { stepChainLight: step } = await import('./chainLight.hot')
+    const l = light()
+    step(l, 100, FRAME)
+    const lit = l.lit.value
+    expect(lit).toBeCloseTo((100 * 0.5) / CHAIN_LIGHT.riseS)
+    hook.timerStep = 0
+    for (const frame of [FRAME, 0.2, 1]) step(l, 100, frame)
+    expect(l.lit.value).toBe(lit)
   })
 })
 
