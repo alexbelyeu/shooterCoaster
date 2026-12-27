@@ -13,11 +13,11 @@ const shell = (from: number) => painted(new THREE.SphereGeometry(0.75, 14, 6, 0,
 export const encore: EncorePrizes = {
   label: 'Grab the Eggs!',
   motion: HOPS,
-  prize: () => mergePainted([shell(0), shell(Math.PI / 2), spot(-0.25, 0.3, 0.2), spot(0.3, -0.1, 0.24), spot(-0.3, -0.5, 0.16)]),
+  prize: () => mergePainted([shell(0), shell(Math.PI / 2), spot(-0.25, 0.3, 0.2), spot(0.3, -0.1, 0.24)]),
   last: () => mergePainted([
     // The shell's half, its broken rim in points.
     shell(Math.PI / 2),
-    ...[0, 1, 2, 3, 4, 5, 6].map((a) => painted(new THREE.ConeGeometry(0.33, 0.35, 3), SHELL, [0.6 * Math.sin(a * 0.9), -0.07, 0.6 * Math.cos(a * 0.9)])),
+    ...[0, 1, 2, 3, 4, 5].map((a) => painted(new THREE.ConeGeometry(0.33, 0.35, 3), SHELL, [0.6 * Math.sin(a), -0.07, 0.6 * Math.cos(a)])),
     // The hatchling: head, snout, eyes, horns and little wings.
     paintedBall(SKIN, [0, 0.35, 0], [0.45, 0.45, 0.42]),
     paintedBall(SKIN, [0, 0.2, 0.4], [0.27, 0.2, 0.27]),
