@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { geometryOf, mergePainted, painted, type Paint } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted, paintedBox, type Paint } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { TEMPLE, TEMPLE_PASSAGE } from './config'
 
@@ -34,10 +34,6 @@ function stoneMossed(top: number, seed: number): Paint {
   }
 }
 
-function box(w: number, h: number, d: number, at: [number, number, number], paint: Paint, yaw = 0): THREE.BufferGeometry {
-  return painted(new THREE.BoxGeometry(w, h, d), paint, at, [0, yaw, 0])
-}
-
 export function buildTempleGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
   const h = TEMPLE.tierHeight
@@ -49,16 +45,16 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
     const top = (i + 1) * h
     // Centred at the origin, the paint reads the box's own frame: its top face sits at half its height.
     if (i > 0) {
-      parts.push(box(w * 2, top - bottom, w * 2, [0, (top + bottom) / 2, 0], stoneMossed((top - bottom) / 2, 40 + i)))
+      parts.push(paintedBox(stoneMossed((top - bottom) / 2, 40 + i), [0, (top + bottom) / 2, 0], [w * 2, top - bottom, w * 2]))
       continue
     }
     // The bottom tier round the passage: the blocks either side of it, its floor and its roof
     const { z, halfWidth, height } = TEMPLE_PASSAGE
     for (const [from, to] of [[-w, z - halfWidth], [z + halfWidth, w]]) {
-      parts.push(box(w * 2, top - bottom, to - from, [0, (top + bottom) / 2, (from + to) / 2], stoneMossed((top - bottom) / 2, 40)))
+      parts.push(paintedBox(stoneMossed((top - bottom) / 2, 40), [0, (top + bottom) / 2, (from + to) / 2], [w * 2, top - bottom, to - from]))
     }
-    parts.push(box(w * 2, -bottom, 2 * halfWidth, [0, bottom / 2, z], stoneMossed(-bottom / 2, 41)))
-    parts.push(box(w * 2, top - height, 2 * halfWidth, [0, (top + height) / 2, z], stoneMossed((top - height) / 2, 42)))
+    parts.push(paintedBox(stoneMossed(-bottom / 2, 41), [0, bottom / 2, z], [w * 2, -bottom, 2 * halfWidth]))
+    parts.push(paintedBox(stoneMossed((top - height) / 2, 42), [0, (top + height) / 2, z], [w * 2, top - height, 2 * halfWidth]))
   }
 
   // The stair: from the foot in front of the bottom tier to the top tier's edge, solid back into the temple.
@@ -69,7 +65,7 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
     const y = ((k + 1) / steps) * topY
     const front = zFoot - (k / steps) * (zFoot - zTop)
     const back = zTop - 20
-    parts.push(box(STAIR_HALF_WIDTH * 2, y + 10, front - back, [0, (y - 10) / 2, (front + back) / 2], k % 2 ? STONE[0] : STONE[1]))
+    parts.push(paintedBox(k % 2 ? STONE[0] : STONE[1], [0, (y - 10) / 2, (front + back) / 2], [STAIR_HALF_WIDTH * 2, y + 10, front - back]))
   }
   // Balustrades: a sloped slab each side of the stair
   const slope = Math.atan2(topY, zFoot - zTop)
@@ -81,11 +77,11 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
 
   // The shrine on top: walls, a dark doorway facing the stair, a stepped roof and its comb
   const shrineW = tierHalfWidth(TEMPLE.tiers - 1) * 0.75
-  parts.push(box(shrineW * 2, 70, shrineW * 1.6, [0, topY + 35, 0], stoneMossed(35, 90)))
-  parts.push(box(40, 52, 6, [0, topY + 26, shrineW * 0.8 + 1], DOORWAY))
-  parts.push(box(shrineW * 2.2, 10, shrineW * 1.8, [0, topY + 75, 0], MOSS_DARK))
+  parts.push(paintedBox(stoneMossed(35, 90), [0, topY + 35, 0], [shrineW * 2, 70, shrineW * 1.6]))
+  parts.push(paintedBox(DOORWAY, [0, topY + 26, shrineW * 0.8 + 1], [40, 52, 6]))
+  parts.push(paintedBox(MOSS_DARK, [0, topY + 75, 0], [shrineW * 2.2, 10, shrineW * 1.8]))
   parts.push(painted(new THREE.CylinderGeometry(shrineW * 0.25, shrineW * 1.1, 24, 4, 1).rotateY(Math.PI / 4), STONE[2], [0, topY + 92, 0]))
-  parts.push(box(shrineW * 1.1, 32, 10, [0, topY + 118, 0], STONE[1]))
+  parts.push(paintedBox(STONE[1], [0, topY + 118, 0], [shrineW * 1.1, 32, 10]))
 
   // Vines down the faces, seeded
   const rng = createRng(870)
@@ -103,7 +99,7 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
     const [sx, sz] = [Math.sin(yaw), Math.cos(yaw)]
     // A face's outward normal is (sx, sz); `along` runs across it.
     const at: [number, number, number] = [sx * (w + 2) + sz * along, top - length / 2, sz * (w + 2) - sx * along]
-    parts.push(box(6 + rng() * 6, length, 3, at, VINE, yaw))
+    parts.push(paintedBox(VINE, at, [6 + rng() * 6, length, 3], yaw))
   }
   return mergePainted(parts)
 }

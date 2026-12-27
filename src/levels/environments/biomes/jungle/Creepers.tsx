@@ -38,8 +38,8 @@ import { useDispose } from '../../shared/useDispose'
 const SEGMENTS = 28
 const VINE_RADIUS = 0.7 * RIDE_EYE
 const LEAF = { length: 2.6 * RIDE_EYE, width: 1.1 * RIDE_EYE } as const
-const VINE_BROWN = new THREE.Color('#6b4a22')
-const LEAF_GREEN = new THREE.Color('#5c9a2e')
+const VINE_BROWN = '#6b4a22'
+const LEAF_GREEN = '#5c9a2e'
 /** The car tearing through: a kick, and the leaves burst this far ahead of the seat. */
 const SNAG_TRAUMA = 0.5
 const SNAG_TRAUMA_MS = 350
@@ -59,10 +59,9 @@ const TORN = 3
 /** One vine segment (+y, length 1 centred on its origin) with a leaf off its side, painted by vertex colour. */
 function segmentGeometry(): THREE.BufferGeometry {
   // A pointed leaf, not a card (#2014)
-  const leaf = new THREE.CircleGeometry(0.5, 4).scale(LEAF.width, LEAF.length, 1).rotateZ(-0.9).translate(LEAF.length * 0.4, 0.2, 0)
   return mergePainted([
     painted(new THREE.CylinderGeometry(VINE_RADIUS, VINE_RADIUS, 1, 5, 1, true), VINE_BROWN),
-    painted(leaf, LEAF_GREEN),
+    painted(new THREE.CircleGeometry(0.5, 4), LEAF_GREEN, [LEAF.length * 0.4, 0.2, 0], [0, 0, -0.9], [LEAF.width, LEAF.length, 1]),
   ])
 }
 
@@ -102,7 +101,7 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
       begin_vertex: VINE_GROW,
     })
     const segment = segmentGeometry()
-    const vine = new Float32Array(count * SEGMENTS * 2)
+    const vine: number[] = []
     const matrices: THREE.Matrix4[] = []
     const a = new THREE.Vector3()
     const b = new THREE.Vector3()
@@ -114,11 +113,10 @@ export default function Creepers({ track, speeds, groundFn }: { track: ArcTable;
         creeperPoint(c, s / SEGMENTS, reach, groundL, groundR, a)
         creeperPoint(c, (s + 1) / SEGMENTS, reach, groundL, groundR, b)
         matrices.push(alongMatrix(a, b, a.distanceTo(b) * 1.15))
-        vine[(k * SEGMENTS + s) * 2] = k
-        vine[(k * SEGMENTS + s) * 2 + 1] = (s + 0.5) / SEGMENTS
+        vine.push(k, (s + 0.5) / SEGMENTS)
       }
     })
-    segment.setAttribute('aVine', new THREE.InstancedBufferAttribute(vine, 2))
+    segment.setAttribute('aVine', new THREE.InstancedBufferAttribute(new Float32Array(vine), 2))
     return {
       uCreeper,
       segment,
