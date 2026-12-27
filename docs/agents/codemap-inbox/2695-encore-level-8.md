@@ -1,0 +1,1 @@
+- `src/levels/environments/`: level 8 has an encore (#2695): `biomes/jungle/encore.ts` (watermelon slices, then a monkey; `encore.hot.ts` `SWINGS`). The jungle's fireflies, the valley's (`JungleNight`) and the nave's (`Bloom`), are both `biomes/jungle/Fireflies.tsx`; its god rays, the clearings' and the nave's, are both `jungleProps.ts` `sunShafts` (geometry and material).
