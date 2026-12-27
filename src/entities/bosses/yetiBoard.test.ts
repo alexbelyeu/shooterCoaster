@@ -96,6 +96,12 @@ describe('the Yeti boards the train (#1385)', () => {
       moved += 1
       expect(rest.getX(i) + shed.getX(i)).toBeCloseTo(12 * Math.sign(rest.getX(i)), 4)
     }
+    const index = TRAIN_CAR_GEO.index
+    const vertex = (i: number) => (index ? index.getX(i) : i)
+    for (let i = 0; i < (index?.count ?? rest.count); i += 3) {
+      const ends = [0, 1, 2].map((k) => vertex(i + k)).map((v) => (shed.getX(v) ? `${Math.sign(rest.getX(v))} ${Math.sign(rest.getZ(v))}` : ''))
+      expect(new Set(ends).size).toBe(1)
+    }
     expect(moved).toBeGreaterThan(0)
     expect(moved).toBeLessThan(rest.count)
   })

@@ -213,12 +213,12 @@ const SLED: CarLivery = [
   ['ball', new THREE.Color(2, 1.2, 0.3), [1.75, 3.3, -2.6], [0.3, 0.36, 0.3]],
 ]
 
-/** What it carries: nothing over the middle line, or the morph target would tear it in two. */
+/** What it carries: no piece across x 0 or z 0, or the morph target would tear it. */
 const CARGO: CarLivery = [
   ['box', '#d9a05f', [0.82, 1.95, -1.2], [0.7, 0.6, 0.8]],
   ['ball', SNOW, [0.82, 2.55, -1.2], [0.6, 0.3, 0.7]],
-  ['ball', FACE_BLUE, [0.82, 2, 0.8], [0.75, 0.75, 0.9]],
-  ['ball', SNOW, [0.82, 2.6, 0.8], [0.6, 0.3, 0.7]],
+  ['ball', FACE_BLUE, [0.82, 2, 1], [0.75, 0.75, 0.9]],
+  ['ball', SNOW, [0.82, 2.6, 1], [0.6, 0.3, 0.7]],
 ]
 
 /** Its one morph target throws the cargo overboard, each piece shrinking to a point. */
