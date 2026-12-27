@@ -1,7 +1,7 @@
 /** What happens along a ride: waves, weather, bloom, night, pickups, split enemies, track switches. */
 import path from 'node:path'
 import { imageStats, looksBlank, waitFrames, waitVisible } from '../pageChecks.mjs'
-import { STEP_LEVELS } from '../shards.mjs'
+import { NIGHT_CHECK, STEP_LEVELS, turnedRideName } from '../shards.mjs'
 import { MIN_FRAMES, MIN_READABLE, OUT, PERF_GATE, READABLE_PX, SECONDS, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { gatePrograms, programsAfterWarmup, sceneBudgetCheck } from '../smokeBudgets.mjs'
 import { NOT_LOADED, captureEnemyCloseup, getStats, levelReady, pollUntil, rideToLevelTime, startLevelReady } from './level.mjs'
@@ -184,10 +184,6 @@ export async function bloomCheck(page, id) {
 }
 
 export const PICKUP_CHECK = { level: STEP_LEVELS.pickup[0], min: 2, max: 4, weapon: 'spread', gun: 'confetti', bullets: 3, pauseMs: 3000 }
-/** The Night Ride (#829, #880): its levels, and the brightest the sky band (top 30% of the frame, mean luma 0-255) may be. */
-/** `lit`: the levels whose turned-over ride turns the lights up instead (#2769), and what it is called; `sunrise`: the one whose sky is brighter than `maxSkyLuma`; `skyless`: the cave, its sky band not checked. */
-export const NIGHT_CHECK = { levels: STEP_LEVELS.night, maxSkyLuma: 80, lit: { level7: 'Sunrise Ride', level10: 'Day Shift' }, sunrise: 'level7', skyless: 'level10' }
-
 /**
  * A level's turned-over ride (a Night Ride, level 7's Sunrise Ride or level 10's Day Shift), ridden to the ride step's moment (`<id>-night.png`, `<id>-night-enemy.png`): that run, a
  * dark sky (a bright one at sunrise; the mine has none), enemies as readable as by day, the level's `scene` budget held and the night's own materials (lamps,
@@ -196,7 +192,7 @@ export const NIGHT_CHECK = { levels: STEP_LEVELS.night, maxSkyLuma: 80, lit: { l
 export async function nightCheck(page, level) {
   const { maxSkyLuma } = NIGHT_CHECK
   const sunrise = level === NIGHT_CHECK.sunrise
-  const name = NIGHT_CHECK.lit[level] ?? 'Night Ride'
+  const name = turnedRideName(level)
   const ride = await rideToLevelTime(page, level, SECONDS, MIN_FRAMES, { variant: 'night' })
   const stats = await page.evaluate(() => {
     const s = window.__SC_TEST__

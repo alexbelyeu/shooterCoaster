@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEABED_MAX_Y, SEABED_MIN_Y, encodeSeabedHeight, seabedHeightTexels } from './waterSurface'
-import { WATER_GRID } from './OceanWater'
+import { SEABED_MAX_Y, SEABED_MIN_Y, WATER_GRID, encodeSeabedHeight, seabedHeightTexels } from './waterSurface'
 
 describe('water grid', () => {
   it('spaces the inner cells evenly, then grows them out to the edge', () => {
@@ -22,13 +21,11 @@ describe('seabed heights', () => {
     expect(encodeSeabedHeight(SEABED_MAX_Y)).toBe(255)
     expect(encodeSeabedHeight(-500)).toBe(0)
     expect(encodeSeabedHeight(500)).toBe(255)
-    // The surface (y = 0) decodes back within a byte's step.
     const back = SEABED_MIN_Y + (encodeSeabedHeight(0) / 255) * (SEABED_MAX_Y - SEABED_MIN_Y)
     expect(Math.abs(back)).toBeLessThan((SEABED_MAX_Y - SEABED_MIN_Y) / 255)
   })
 
   it('samples one texel per grid vertex, row-major in z', () => {
-    // Height = x / 100 - 40 + z / 1000: x moves along a row, z picks the row.
     const data = seabedHeightTexels((x, z) => x / 100 - 40 + z / 1000, 4000, 4)
     expect(data).toHaveLength(25)
     expect(data[0]).toBe(encodeSeabedHeight(-2000 / 100 - 40 - 2))
