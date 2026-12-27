@@ -20,6 +20,7 @@ describe('night presets', () => {
     expect(turnedRide('city')).toEqual({ name: 'Sunrise Ride', to: 'day', atmosphere: SUNRISE })
     expect(luma(SUNRISE.sky.horizon)).toBeGreaterThan(luma(city.sky.horizon) * 3)
     expect(SUNRISE.lampGlow).toBeLessThan(city.lampGlow!)
+    expect([SUNRISE.sunlit, city.sunlit]).toEqual([true, undefined])
     // Grid Down takes the sun too
     expect(SUNRISE.dusk!.sunLightIntensity).toBeLessThan(SUNRISE.sunLightIntensity * 0.3)
     expect(luma(SUNRISE.dusk!.sky.horizon)).toBeLessThan(luma(SUNRISE.sky.horizon) * 0.5)

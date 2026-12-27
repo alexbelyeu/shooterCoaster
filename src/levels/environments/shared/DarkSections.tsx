@@ -147,7 +147,7 @@ export default function DarkSections({
       sun.color.setHex(light.sunLightColor)
     }
     // The baked sky lands on the frame after the mount (`SkyEnvironment`); before it there is nothing to dim.
-    if (scene.environment) scene.environmentIntensity = lerp(atmosphere.envIntensity, lerp(look.envIntensity, SUNLIT.envIntensity, lit), depth)
+    if (scene.environment) scene.environmentIntensity = lerp(light.envIntensity, lerp(look.envIntensity, SUNLIT.envIntensity, lit), depth)
     colours.fogNow.lerpColors(dark.fog, colours.sunlit.fog, lit)
     fogRef.current?.color.lerpColors(colours.fog, colours.fogNow, depth).lerp(colours.skyNow, DARKNESS.lightning / 5)
     fog.dark.far = lerp(1, lerp(look.fogFar, SUNLIT.fogFar, lit), depth)

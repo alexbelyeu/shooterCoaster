@@ -22,12 +22,13 @@ export interface LiveLight {
   hemiSkyColor: number
   hemiGroundColor: number
   hemiIntensity: number
+  envIntensity: number
 }
 
 export function createLiveLight(): LiveLight {
   return {
     zenith: 0, horizon: 0, ground: 0, sunColor: 0, sunGlow: 0, cloudColor: 0, sunDirection: [0, 1, 0],
-    sunLightColor: 0, sunLightIntensity: 0, hemiSkyColor: 0, hemiGroundColor: 0, hemiIntensity: 0,
+    sunLightColor: 0, sunLightIntensity: 0, hemiSkyColor: 0, hemiGroundColor: 0, hemiIntensity: 0, envIntensity: 0,
   }
 }
 
@@ -60,5 +61,6 @@ export function blendLight(atmosphere: AtmosphereConfig, k: number, out: LiveLig
   out.hemiSkyColor = lerpHex(atmosphere.hemiSkyColor, to.hemiSkyColor, d)
   out.hemiGroundColor = lerpHex(atmosphere.hemiGroundColor, to.hemiGroundColor, d)
   out.hemiIntensity = lerp(atmosphere.hemiIntensity, to.hemiIntensity, d)
+  out.envIntensity = lerp(atmosphere.envIntensity, to.envIntensity ?? atmosphere.envIntensity, d)
   return out
 }

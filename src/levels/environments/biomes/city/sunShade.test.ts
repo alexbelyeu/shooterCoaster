@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { SUNRISE } from '../../nightPreset'
-import { bakeSunShade, CAST, shadeAt } from './sunShade'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { buildArcTable } from '@/track/arcLength'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { cityOf, streetTowers } from './cityLayout'
+import { bakeSunShade, CAST, shadeAt, WALL_CLEAR } from './sunShade'
 
 const tower = { x: 0, z: 0, w: 100, d: 100, h: 400 / CAST }
 const far = { x: -2000, z: 1000, w: 100, d: 100, h: 200 }
@@ -24,5 +28,11 @@ describe("the towers' shadows at sunrise (#2769)", () => {
   it('leave the sunward side and the street beside them lit', () => {
     expect(shadeAt(shade, 90, 0)).toBe(0)
     expect(shadeAt(shade, -300, 90)).toBe(0)
+  })
+
+  it('are drawn fine enough for level 7 that a wall reads clear of its own tower (#2832)', () => {
+    const city = cityOf(buildArcTable(createTrackCurve(shippedLevel('level7').track)))
+    const { data, span } = bakeSunShade(streetTowers(city), sun)
+    expect((2 * span) / Math.sqrt(data.length)).toBeLessThanOrEqual(WALL_CLEAR / 1.5)
   })
 })

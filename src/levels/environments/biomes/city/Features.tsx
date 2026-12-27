@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
-import { atSunrise } from './config'
 import { layoutHeroTower } from './cityLayout'
 import { createHighwayMaterial, highwayGeometry } from './highwayGeometry'
 import { HIGHWAY, highwayPylons } from './highwayLayout'
@@ -24,7 +23,7 @@ export default function CityFeatures({ groundFn, track, atmosphere }: BiomeFeatu
   const highway = useMemo(() => highwayGeometry(HIGHWAY, highwayPylons(HIGHWAY, track), ground), [track, ground])
   const highwayMaterial = useMemo(createHighwayMaterial, [])
   // On the mains, unlike the hero tower's
-  const sunrise = atSunrise(atmosphere)
+  const sunrise = !!atmosphere.sunlit
   const neonMaterial = useMemo(() => createNeonMaterial({ sunrise }), [sunrise])
 
   useFrame((_, dt) => stepDance(dt))

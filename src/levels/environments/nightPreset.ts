@@ -399,6 +399,7 @@ export const SUNRISE: AtmosphereConfig = {
   },
   // Half the windows off, the signs turned down
   lampGlow: 0.5,
+  sunlit: true,
   enemyRimLift: 1.6,
   // Grid Down: the substation's smoke goes over the sun with the power, and the city is back in the last of the night
   dusk: {
@@ -409,6 +410,8 @@ export const SUNRISE: AtmosphereConfig = {
     hemiSkyColor: 0x5a64a8,
     hemiGroundColor: 0x3a2a40,
     hemiIntensity: 0.4,
+    // The bake is the bright sky's
+    envIntensity: 0.12,
     turnsFog: true,
   },
 }
@@ -437,12 +440,16 @@ export interface TurnedRide {
   to: 'night' | 'day'
 }
 
+/** The worlds dark already, whose turned-over ride brings the lights up (#2769). */
+const LIT_RIDES: Partial<Record<BiomeType, TurnedRide>> = {
+  city: { name: 'Sunrise Ride', atmosphere: SUNRISE, to: 'day' },
+  mine: { name: 'Day Shift', atmosphere: DAY_SHIFT, to: 'day', line: "The power's on. See how big the place is" },
+}
+
 /** `biome`'s turned-over ride: a Night Ride, or in a world that is dark already the lights coming up (#2769). */
 export function turnedRide(biome: BiomeType): TurnedRide | undefined {
-  if (biome === 'city') return { name: 'Sunrise Ride', atmosphere: SUNRISE, to: 'day' }
-  if (biome === 'mine') return { name: 'Day Shift', atmosphere: DAY_SHIFT, to: 'day', line: "The power's on. See how big the place is" }
   const night = NIGHT_ATMOSPHERES[biome]
-  return night && { name: 'Night Ride', atmosphere: night, to: 'night' }
+  return LIT_RIDES[biome] ?? (night && { name: 'Night Ride', atmosphere: night, to: 'night' })
 }
 
 /** The atmosphere a run of `biome` draws: its turned-over ride's on one that has it, else the biome's own. */

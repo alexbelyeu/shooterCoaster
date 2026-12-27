@@ -2,7 +2,6 @@ import { useLayoutEffect, useMemo } from 'react'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import { CITY_REACH, cityOf, streetTowers } from './cityLayout'
-import { atSunrise } from './config'
 import { bakeSunShade, setSunShade } from './sunShade'
 import { GLYPH_MAP } from './cityNeon'
 import { SIGN_MAP, signMap } from './cityShaders'
@@ -23,7 +22,7 @@ export default function CityDecorations({ groundFn, track, atmosphere }: BiomeDe
     const maps = [(SIGN_MAP.value = signMap(layout.signs)), (GLYPH_MAP.value = glyphMap())]
     return () => maps.forEach((map) => map.dispose())
   }, [layout])
-  const sunrise = atSunrise(atmosphere)
+  const sunrise = !!atmosphere.sunlit
   useLayoutEffect(() => {
     if (!sunrise) return
     const shade = setSunShade(bakeSunShade(streetTowers(layout), atmosphere.sunDirection), ground)
