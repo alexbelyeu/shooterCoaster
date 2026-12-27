@@ -185,18 +185,18 @@ export async function bloomCheck(page, id) {
 
 export const PICKUP_CHECK = { level: STEP_LEVELS.pickup[0], min: 2, max: 4, weapon: 'spread', gun: 'confetti', bullets: 3, pauseMs: 3000 }
 /** The Night Ride (#829, #880): its levels, and the brightest the sky band (top 30% of the frame, mean luma 0-255) may be. */
-/** `sunrise`: the levels whose turned-over ride is the sun coming up (#2769), its sky brighter than `maxSkyLuma`. */
-export const NIGHT_CHECK = { levels: STEP_LEVELS.night, maxSkyLuma: 80, sunrise: ['level7'] }
+/** `lit`: the levels whose turned-over ride turns the lights up instead (#2769), and what it is called; `sunrise`: the one whose sky is brighter than `maxSkyLuma`; `skyless`: the cave, its sky band not checked. */
+export const NIGHT_CHECK = { levels: STEP_LEVELS.night, maxSkyLuma: 80, lit: { level7: 'Sunrise Ride', level10: 'Day Shift' }, sunrise: 'level7', skyless: 'level10' }
 
 /**
- * A level's turned-over ride (a Night Ride, or level 7's Sunrise Ride), ridden to the ride step's moment (`<id>-night.png`, `<id>-night-enemy.png`): that run, a
- * dark sky (a bright one at sunrise), enemies as readable as by day, the level's `scene` budget held and the night's own materials (lamps,
+ * A level's turned-over ride (a Night Ride, level 7's Sunrise Ride or level 10's Day Shift), ridden to the ride step's moment (`<id>-night.png`, `<id>-night-enemy.png`): that run, a
+ * dark sky (a bright one at sunrise; the mine has none), enemies as readable as by day, the level's `scene` budget held and the night's own materials (lamps,
  * torches) compiled by the warm-up (programs after warm-up, gated under `--gate-programs`).
  */
 export async function nightCheck(page, level) {
   const { maxSkyLuma } = NIGHT_CHECK
-  const sunrise = NIGHT_CHECK.sunrise.includes(level)
-  const name = sunrise ? 'Sunrise Ride' : 'Night Ride'
+  const sunrise = level === NIGHT_CHECK.sunrise
+  const name = NIGHT_CHECK.lit[level] ?? 'Night Ride'
   const ride = await rideToLevelTime(page, level, SECONDS, MIN_FRAMES, { variant: 'night' })
   const stats = await page.evaluate(() => {
     const s = window.__SC_TEST__
@@ -214,7 +214,7 @@ export async function nightCheck(page, level) {
   if (stats.variant !== 'night') problems.push(`the run is "${stats.variant}", not the ${name}`)
   if (stats.phase !== 'playing') problems.push(`unexpected phase "${stats.phase}" on the ${name}`)
   if (looksBlank(img)) problems.push(`${name} frame looks blank`)
-  if (sky.mean > maxSkyLuma !== sunrise) problems.push(`the ${name}'s sky is too ${sunrise ? 'dark' : 'bright'}: mean luma ${sky.mean.toFixed(0)} (${sunrise ? 'over' : 'at most'} ${maxSkyLuma})`)
+  if (level !== NIGHT_CHECK.skyless && sky.mean > maxSkyLuma !== sunrise) problems.push(`the ${name}'s sky is too ${sunrise ? 'dark' : 'bright'}: mean luma ${sky.mean.toFixed(0)} (${sunrise ? 'over' : 'at most'} ${maxSkyLuma})`)
   if (enemies.error) problems.push(`enemy probe failed: ${enemies.error}`)
   else if (enemies.onScreen === 0) problems.push(`no enemies on screen at ${ride.levelTime?.toFixed(1)} s of the ${name}`)
   else if (enemies.readable < Math.min(MIN_READABLE, enemies.onScreen)) {

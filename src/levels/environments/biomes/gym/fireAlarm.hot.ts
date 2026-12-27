@@ -6,6 +6,7 @@
  * Flame reads `FIRE_RAIN`; the climbers read `FIRE_ALARM` to lower off and leave (`Climber`), the
  * lanternflies to crawl, grounded (`Lanternfly`).
  */
+import { smoothstep } from '@/utils/ease'
 
 /** The level second the car stops on the Shield's top (the drop track's stop in the ride's plan). */
 export const ALARM_AT = 28.5
@@ -52,20 +53,14 @@ export interface AlarmState {
 // eslint-disable-next-line sc/no-hot-path-alloc -- once per mount, not per frame
 export const newAlarmState = (): AlarmState => ({ smoke: 0, alarm: 0, lights: 1, beacon: 0, rain: 0, signs: SIGNS_IDLE })
 
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-const smooth = (x: number) => {
-  const c = clamp01(x)
-  return c * c * (3 - 2 * c)
-}
-
 /** The alarm at level second `t`, into `out`. */
 export function fireAlarm(t: number, out: AlarmState): AlarmState {
   const since = t - ALARM_AT
-  const gathered = SMOKE.start + (1 - SMOKE.start) * smooth(t / SMOKE.full)
-  out.rain = smooth((since - SPRINKLERS.delay) / SPRINKLERS.open)
-  out.smoke = gathered + (SMOKE.rained - gathered) * smooth((since - SPRINKLERS.delay) / SMOKE.clear)
+  const gathered = SMOKE.start + (1 - SMOKE.start) * smoothstep(t / SMOKE.full)
+  out.rain = smoothstep((since - SPRINKLERS.delay) / SPRINKLERS.open)
+  out.smoke = gathered + (SMOKE.rained - gathered) * smoothstep((since - SPRINKLERS.delay) / SMOKE.clear)
   out.alarm = since >= 0 ? 1 : 0
-  out.lights = 1 - (1 - ALARM_LIGHTS) * smooth(since / LIGHTS_FADE)
+  out.lights = 1 - (1 - ALARM_LIGHTS) * smoothstep(since / LIGHTS_FADE)
   out.beacon = out.alarm * (0.5 - 0.5 * Math.cos(2 * Math.PI * BEACON_HZ * since))
   out.signs = SIGNS_IDLE + (1 - SIGNS_IDLE) * out.alarm
   return out

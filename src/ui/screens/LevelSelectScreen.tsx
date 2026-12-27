@@ -343,7 +343,7 @@ function LevelWall() {
           const rule = ruleOpen ? rulePicks[card.id] : undefined
           const night = rule ? rule.variant === 'night' : !!card.turned && nightPicks.has(card.id)
           const turned = night ? turnedRide(card.biome) : undefined
-          const description = rule ? `House rule: ${rule.line}` : (night && card.nightDescription) || card.description
+          const description = rule ? `House rule: ${rule.line}` : (night && card.nightDescription) || turned?.line || card.description
           const best = rule ? (savedRuleScores[ruleKey(card.id, rule)]?.score ?? 0) : card.bestScore
           const initials = rule ? null : card.bestInitials
           const opens = card.unlockedBy ? `Opens with a star on ${card.unlockedBy}` : 'Not open yet'

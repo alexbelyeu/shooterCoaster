@@ -26,7 +26,7 @@ export function darkSectionAt(sections: readonly DarkSectionSpec[] | undefined, 
 export const DARKNESS = { value: 0, lightning: 0 }
 
 /**
- * How lit the dark is this frame, 0..1, by a light the rider lets in (level 2's sun mirror, #1362, which sets it): `DarkSections`
+ * How lit the dark is this frame, 0..1, by a light the rider lets in (level 2's sun mirror, #1362) or a mine with its power on (level 10's Day Shift, #2769); each sets it: `DarkSections`
  * eases its dim toward a sunlit gold by it. 0 (never lit) leaves every dark section as dark as it is built.
  */
 export const DARK_LIT = { value: 0 }

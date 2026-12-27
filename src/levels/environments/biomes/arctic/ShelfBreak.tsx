@@ -13,6 +13,8 @@ import { CLIFFS, CRACK_PATH, layFloes, laySeracs, RAILS_X, SHELF_BOUNDS } from '
 import * as SHELF from './shelf'
 import { auroraDown, brashReach, CALVED, crackFront, FIRST_BRASH, floePose, resetCalved, seaReach, seracPose, shelfBroken, type FloePose } from './shelfBreak.hot'
 import { snow } from './snow'
+import { fogUniforms } from '../../shared/patchShader'
+import { worldVertex } from '../../shared/quadVertex'
 import { useDispose } from '../../shared/useDispose'
 
 /** The boom as the shelf cracks: a long, heavy shake. */
@@ -20,18 +22,6 @@ const CRACK_TRAUMA = 0.7
 const CRACK_TRAUMA_MS = 1400
 /** Track samples the floe field keeps clear of (every few of the table's). */
 const CLEARANCE_SAMPLES = 900
-
-const vertexShader = /* glsl */ `
-  varying vec3 vWorld;
-  #include <fog_pars_vertex>
-  void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vWorld = world.xyz;
-    vec4 mvPosition = viewMatrix * world;
-    gl_Position = projectionMatrix * mvPosition;
-    #include <fog_vertex>
-  }
-`
 
 // The sea under the shelf: cold, deep water opened out from the crack (uReach units of it), and before that only the crack, a
 // jagged dark line with a pale rim drawn along its path up to uFront.
@@ -106,10 +96,10 @@ function createSea(): { geometry: THREE.PlaneGeometry; material: THREE.ShaderMat
   geometry.rotateX(-Math.PI / 2)
   geometry.translate((minX + maxX) / 2, SHELF.waterY, (minZ + maxZ) / 2)
   const material = new THREE.ShaderMaterial({
-    vertexShader,
+    vertexShader: worldVertex,
     fragmentShader,
     uniforms: {
-      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      ...fogUniforms(),
       uPath: { value: CRACK_PATH.flat() },
       uFront: { value: 0 },
       uReach: { value: 0 },

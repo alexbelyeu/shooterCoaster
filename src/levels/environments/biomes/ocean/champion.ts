@@ -36,14 +36,16 @@ export const champion: Champion = {
     sunShaded(mergePainted([-1, 1].map((s) => painted(new THREE.ConeGeometry(44, 90, 3), '#ff5fa2', [118 * s, -20, -30], [0, 0, 1.57 * s], [1, 1, 0.2])))),
   ],
   pose({ children, position, rotation }, { phase, left, jolt, fall, away }) {
-    children[1].position.set(0, 112, 16)
-    children[1].rotation.z = phase
-    children[1].scale.setScalar(0.3 + 0.7 * left + 0.3 * jolt)
-    children[1].visible = left > 0.01
-    children[2].rotation.x = 0.5 * Math.sin(7 * phase)
+    const [, lamp, fins] = children
+    const sway = Math.sin(1.3 * phase)
+    lamp.position.set(0, 112, 16)
+    lamp.rotation.z = phase
+    lamp.scale.setScalar(0.3 + 0.7 * left + 0.3 * jolt)
+    lamp.visible = left > 0.01
+    fins.rotation.x = 0.5 * Math.sin(7 * phase)
     // In from the dark ahead and back into it; with his lamp out he rolls over and sinks.
-    position.set(22 * Math.sin(1.3 * phase), 10 * Math.sin(2 * phase) - 50 - 500 * Math.max(0, fall - 0.4) ** 2, -900 * away - 30 * jolt)
-    rotation.z = 0.1 * Math.sin(1.3 * phase) + Math.PI * Math.min(1, 2 * fall)
+    position.set(22 * sway, 10 * Math.sin(2 * phase) - 50 - 500 * Math.max(0, fall - 0.4) ** 2, -900 * away - 30 * jolt)
+    rotation.z = 0.1 * sway + Math.PI * Math.min(1, 2 * fall)
   },
   burst: nightBurst([LAMP, '#ffffff'], 'hiss'),
 }

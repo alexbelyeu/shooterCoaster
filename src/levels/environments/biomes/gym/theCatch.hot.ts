@@ -1,4 +1,5 @@
 /** The catch's climber pose per frame (#1393); its rules (window, stages, site) are in `theCatch.ts`. */
+import { smoothstep } from '@/utils/ease'
 import { CATCH } from './theCatch'
 
 /** Peeling off: a slow toy fall, `rate` world units a second once it gets going, easing in over its first moments. */
@@ -24,12 +25,6 @@ export interface CatchPose {
 export function newCatchPose(): CatchPose {
   // eslint-disable-next-line sc/no-hot-path-alloc -- once per mount
   return { drop: 0, out: 0, flip: 0, ropeFrom: -CATCH.anchorAbove, thumbs: false, visible: true }
-}
-
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-const smooth = (x: number) => {
-  const c = clamp01(x)
-  return c * c * (3 - 2 * c)
 }
 
 /** How far they have fallen `t` s after peeling off, uncaught: slow to start, then `FALL.rate`. */
@@ -59,9 +54,9 @@ export function catchPose(sinceFall: number, caughtAt: number, floorDrop: number
     out.ropeFrom = CATCH.drawBelow
     const lowered = Math.max(0, s - HANG.hangS)
     out.drop += LOWER.speed * lowered
-    const over = smooth(s / HANG.flipS) * (1 - smooth(lowered / HANG.flipS))
+    const over = smoothstep(s / HANG.flipS) * (1 - smoothstep(lowered / HANG.flipS))
     out.flip = Math.PI * over
-    out.out = HANG.out * smooth(s / HANG.outS) * (1 - smooth(lowered / HANG.flipS))
+    out.out = HANG.out * smoothstep(s / HANG.outS) * (1 - smoothstep(lowered / HANG.flipS))
     out.thumbs = over > 0.9
   }
   out.visible = out.drop < floorDrop

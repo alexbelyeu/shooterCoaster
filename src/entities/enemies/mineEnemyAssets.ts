@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { geometryOf, mergePainted, painted, paintedAt, pose, strand, sunShaded } from '@/levels/environments/shared/paintedParts'
-import { DARKNESS } from '@/track/darkSection.hot'
+import { DARK_LIT, DARKNESS } from '@/track/darkSection.hot'
 import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
 import type { Warmable } from './warmable'
@@ -117,10 +117,10 @@ if (abs(transformed.x) > ${SHOULDER_X.toFixed(2)} && transformed.y < 1.7) {
 }
 `
 
-// In a dark section (`DARKNESS`) an unpinged echo bat is its eyes and a smoulder of its wings: its lit body fades out. Outlined, it
+// In a dark section (`DARKNESS`) an unpinged echo bat is its eyes and a smoulder of its wings: its lit body fades out, unless the dark is lit (`DARK_LIT`, the Day Shift). Outlined, it
 // shows whole with a cyan fresnel edge and a faint cyan fill.
 const BAT_ECHO_FRAGMENT = /* glsl */ `{
-  outgoingLight = mix(outgoingLight, totalEmissiveRadiance * max(vEchoEye, 0.4), uEchoDark * (1.0 - abs(vEcho)) * 0.94);
+  outgoingLight = mix(outgoingLight, totalEmissiveRadiance * max(vEchoEye, 0.4), uEchoDark * (1.0 - uEchoLit) * (1.0 - abs(vEcho)) * 0.94);
   float echoNdV = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
   outgoingLight += vec3(0.3, 0.95, 1.0) * max(vEcho, 0.0) * (2.4 * pow(1.0 - echoNdV, 1.6) + 0.12);
 }
@@ -136,6 +136,7 @@ function withBatWings<T extends THREE.Material>(material: T): T {
     base.call(material, shader, renderer)
     shader.uniforms.uBatTime = BAT_TIME
     shader.uniforms.uEchoDark = DARKNESS
+    shader.uniforms.uEchoLit = DARK_LIT
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -143,7 +144,7 @@ function withBatWings<T extends THREE.Material>(material: T): T {
       )
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BAT_WING_VERTEX}`)
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `${BAT_VARYINGS}uniform float uEchoDark;`)
+      .replace('#include <common>', `${BAT_VARYINGS}uniform float uEchoDark, uEchoLit;`)
       .replace('#include <opaque_fragment>', BAT_ECHO_FRAGMENT)
   }
   material.customProgramCacheKey = () => `${baseKey}-bat-wing`

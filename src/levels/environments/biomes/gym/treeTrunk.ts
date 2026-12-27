@@ -1,3 +1,4 @@
+import { clamp01 } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
 import { DEFAULT_BACK, TREE_GAP, TREE_ROOT_SPREAD, treeHeadLean, type PieceOf } from './blockout'
 import { pushTri, type PanelSpec, type V3 } from './wallPanels'
@@ -71,7 +72,7 @@ function loft(out: TreeWood, path: readonly V3[], radii: readonly [number, numbe
     const [ru, rv] = radii[j]
     return Array.from({ length: SEGMENTS }, (_, k) => {
       const a = (k / SEGMENTS) * Math.PI * 2
-      const s = 1 + BARK * Math.min(1, Math.max(0, ridge(k, j)))
+      const s = 1 + BARK * clamp01(ridge(k, j))
       const cu = Math.cos(a) * ru * s
       const cv = Math.sin(a) * rv * s
       return [c[0] + u[0] * cu + v[0] * cv, c[1] + u[1] * cu + v[1] * cv, c[2] + u[2] * cu + v[2] * cv] as V3
@@ -85,7 +86,7 @@ function loft(out: TreeWood, path: readonly V3[], radii: readonly [number, numbe
       const c = rings[j + 1][m]
       const d = rings[j + 1][k]
       const hint = norm(sub([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2], [(path[j][0] + path[j + 1][0]) / 2, (path[j][1] + path[j + 1][1]) / 2, (path[j][2] + path[j + 1][2]) / 2]))
-      const tone = Math.min(1, Math.max(0, (ridge(k, j) + ridge(m, j + 1)) / 2))
+      const tone = clamp01((ridge(k, j) + ridge(m, j + 1)) / 2)
       pushTri(out.positions, a, b, c, hint)
       pushTri(out.positions, a, c, d, hint)
       out.tone.push(tone, tone)

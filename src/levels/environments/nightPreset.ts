@@ -5,7 +5,7 @@ import { ATMOSPHERES, type AtmosphereConfig } from './atmosphere'
 /**
  * Night Ride presets (#829): a biome's atmosphere after dark, the whole of it (sky, moon, lights, fog, grade), so a
  * night run swaps one config and every reader of the atmosphere follows: the dome, its baked env map, the lights,
- * `combineFog`'s base fog and the post grade. A biome with no entry has no Night Ride; the city, dark already, has `SUNRISE`.
+ * `combineFog`'s base fog and the post grade. A biome with no entry has no Night Ride; the city and the mine, dark already, have `SUNRISE` and `DAY_SHIFT`.
  *
  * The moon is the sun slot (`sunDirection`, a small cool disc); the directional light stays strong enough, and the
  * hemisphere fill bright enough, for enemies to read against the dark sky. `lampGlow` lights the biome's own lamps (the aurora, the lava, the gym's work lights in place of its house lights, the jungle temple's torches and fireflies, the harbour's lighthouse), `enemyRimLift` brightens the enemies' edges.
@@ -413,10 +413,26 @@ export const SUNRISE: AtmosphereConfig = {
   },
 }
 
+/** The Haunted Mine with the power on (#2769): every lamp lit (`biomes/mine/Features.tsx`), warm from the timber to the far wall. */
+export const DAY_SHIFT: AtmosphereConfig = {
+  ...ATMOSPHERES.mine,
+  sky: { ...ATMOSPHERES.mine.sky, zenith: 0x4a2f1c, horizon: 0xc98a48, ground: 0x2a1a10 },
+  sunLightColor: 0xfff0d8,
+  sunLightIntensity: 2.2,
+  hemiSkyColor: 0xfff0dc,
+  hemiGroundColor: 0x8a7460,
+  hemiIntensity: 1.9,
+  // The work lamps and the turned-up lanterns
+  lampGlow: 1,
+  enemyRimLift: 2,
+}
+
 /** A level's other ride, what all its stars win: its light, what it is called and which way it turns the light. */
 export interface TurnedRide {
   name: string
   atmosphere: AtmosphereConfig
+  /** The card's line, where the level's own would be untrue. */
+  line?: string
   /** What it turns the usual ride's picture into. */
   to: 'night' | 'day'
 }
@@ -424,6 +440,7 @@ export interface TurnedRide {
 /** `biome`'s turned-over ride: a Night Ride, or in a world that is dark already the lights coming up (#2769). */
 export function turnedRide(biome: BiomeType): TurnedRide | undefined {
   if (biome === 'city') return { name: 'Sunrise Ride', atmosphere: SUNRISE, to: 'day' }
+  if (biome === 'mine') return { name: 'Day Shift', atmosphere: DAY_SHIFT, to: 'day', line: "The power's on. See how big the place is" }
   const night = NIGHT_ATMOSPHERES[biome]
   return night && { name: 'Night Ride', atmosphere: night, to: 'night' }
 }
