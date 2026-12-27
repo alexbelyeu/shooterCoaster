@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { levelTime } from '@/store/useGameStore'
+import { cameraOffSeat } from '@/core/introShot'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { DUSK } from '../../shared/dusk'
 import type { MechanicProps } from '@/levels/levelMechanics'
@@ -121,6 +122,9 @@ export default function Haboob({ waves, atmosphere }: Pick<MechanicProps<true>, 
   return insideAt === undefined ? null : <Storm insideAt={insideAt} horizon={atmosphere.sky.horizon} day={!atmosphere.lampGlow} />
 }
 
+/** How long the wall takes to come up once the intro's camera has landed. */
+const WALL_IN_SECONDS = 0.8
+
 /**
  * Three layered curtains of billowing dust (one plane each, shaped
  * and moved in the vertex shader, so no per-frame geometry) standing across the ride's frame beyond the Pyramid from GO,
@@ -151,10 +155,14 @@ function Storm({ insideAt, horizon, day }: { insideAt: number; horizon: number; 
     [],
   )
 
-  useFrame(({ camera }) => {
+  // Hidden on the intro's flyover (26 Dec): from up there the curtain is a flat slab hanging off the edge of the map. It
+  // rolls up over `WALL_IN_SECONDS` once the camera is in the seat.
+  const seated = useRef(1)
+  useFrame(({ camera }, delta) => {
     const t = levelTime()
     DUSK.value = duskBlend(insideAt, t)
-    const opacity = day ? wallOpacity(insideAt, t) : 0
+    seated.current = t <= 0 && cameraOffSeat() ? 0 : Math.min(1, seated.current + delta / WALL_IN_SECONDS)
+    const opacity = day ? wallOpacity(insideAt, t) * seated.current : 0
     group.visible = opacity > 0
     if (!group.visible) return
     const front = wallDistance(insideAt, t)
