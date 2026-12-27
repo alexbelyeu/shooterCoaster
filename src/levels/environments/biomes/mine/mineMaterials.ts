@@ -352,7 +352,7 @@ if (aPiece < ${f(carts - 0.5)}) {
 /**
  * The lake's surface: near black, see-through enough for its mirror, a thin mist drifting over it; looked at low across
  * it, it takes the lit roof's violet (`sheen`, a Fresnel stand-in for the rock's reflection, #2030), so it reads as water.
- * Ripples run over it, and the car, low over the water, pushes a bow wave ahead that trails back either side (`WAKE`, #2776).
+ * The car, low over the water, pushes a bow wave ahead that trails back either side (`WAKE`, #2776).
  */
 const LAKE_LOOK = { water: 0x03060a, mist: 0x5a6478, sheen: 0x3a3266, opacity: 0.5, mistOpacity: 0.32, glint: 0x7fb4d8 } as const
 /** The wake, in world units from the car: its bow `ahead`, trailing back `slope` along for each unit across, crests `crest` apart, gone `reach` out to the side. */
@@ -379,15 +379,11 @@ float grazing = 1.0 - normalize(cameraPosition - vLakeWorld).y;
 float sheen = grazing * grazing * grazing;
 diffuseColor.rgb = mix(mix(diffuseColor.rgb, uSheen, sheen), uMist, mist);
 diffuseColor.a = ${LAKE_LOOK.opacity.toFixed(2)} + sheen * ${(1 - LAKE_LOOK.opacity).toFixed(2)} * 0.6 + mist * ${LAKE_LOOK.mistOpacity.toFixed(2)};
-float far = distance(cameraPosition, vLakeWorld);
-float ripple = vnoise(vLakeXZ * vec2(0.05, 0.09) + uTime * vec2(0.5, 0.35)) * vnoise(vLakeXZ * vec2(0.11, 0.06) - uTime * vec2(0.4, 0.6));
-float glint = smoothstep(0.34, 0.6, ripple) * (1.0 - smoothstep(150.0, 600.0, far)) * 0.2;
 vec2 off = vLakeXZ - uCar.xy;
 float across = abs(dot(off, vec2(-uCar.w, uCar.z)));
-float behind = ${WAKE.ahead.toFixed(1)} - dot(off, uCar.zw) - across * ${WAKE.slope.toFixed(1)} + 14.0 * (vnoise(vLakeXZ * 0.04) - 0.5);
-float crest = 0.5 + 0.5 * cos(behind * ${(2 * Math.PI / WAKE.crest).toFixed(4)});
-float wake = crest * crest * crest * smoothstep(-6.0, 3.0, behind) * exp(-max(behind, 0.0) * 0.022) * (1.0 - smoothstep(${(WAKE.reach * 0.4).toFixed(1)}, ${WAKE.reach.toFixed(1)}, across)) * dot(uCar.zw, uCar.zw);
-glint = min(1.0, glint + 0.6 * wake);
+float behind = ${WAKE.ahead.toFixed(1)} - dot(off, uCar.zw) - across * ${WAKE.slope.toFixed(1)} + 14.0 * vnoise(vLakeXZ * 0.04) - 7.0;
+float glint = 0.6 * pow(0.5 + 0.5 * cos(behind * ${(2 * Math.PI / WAKE.crest).toFixed(4)}), 3.0) * smoothstep(-6.0, 3.0, behind) * exp(-max(behind, 0.0) * 0.022)
+  * (1.0 - smoothstep(${(WAKE.reach * 0.4).toFixed(1)}, ${WAKE.reach.toFixed(1)}, across)) * dot(uCar.zw, uCar.zw);
 diffuseColor.rgb = mix(diffuseColor.rgb, uGlint, glint);
 diffuseColor.a = max(diffuseColor.a, glint);`,
   })

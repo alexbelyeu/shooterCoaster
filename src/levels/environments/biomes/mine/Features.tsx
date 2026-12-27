@@ -19,7 +19,7 @@ import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
 import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE, lakeDepthShare } from './config'
 import { type BakedLight, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
-import { type Crystal, type MineLayout, mineLayout, mirrorY, mirrored, mirroredBeam, shiftBell, showsInLake } from './mineLayout'
+import { type MineLayout, mineLayout, mirrorY, mirrored, mirroredBeam, shiftBell, showsInLake } from './mineLayout'
 import { SHIFT_METER, machineStart } from './ghostShift'
 import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } from './ghostShift.hot'
 import {
@@ -178,19 +178,18 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     const iron = new THREE.Color(0x2a2626)
     // The crystals, then their mirrored copies (`aMirror` 1) under the lake
     const real = layout.crystals.length
-    const crystals = [...layout.crystals, ...layout.crystals.filter(showsInLake).map(mirrored)]
-    const singingCrystal = layout.crystals[layout.singing]
-    const sings = (c: Crystal) => c.at[0] === singingCrystal.at[0] && c.at[2] === singingCrystal.at[2] && c.height === singingCrystal.height
+    const singer = layout.crystals[layout.singing]
+    const inLake = layout.crystals.filter(showsInLake)
+    const grown = [...layout.crystals, ...inLake]
+    const crystals = [...layout.crystals, ...inLake.map(mirrored)]
     const crystal = unitCrystal()
     crystal.setAttribute('aMirror', new THREE.InstancedBufferAttribute(Float32Array.from(crystals, (_, i) => (i < real ? 0 : 1)), 1))
     // The singing crystal and its reflection (#1413): they hum and blaze with the geode's song.
-    crystal.setAttribute('aSing', new THREE.InstancedBufferAttribute(Float32Array.from(crystals, (c) => (sings(c) ? 1 : 0)), 1))
+    crystal.setAttribute('aSing', new THREE.InstancedBufferAttribute(Float32Array.from(grown, (c) => +(c === singer)), 1))
     // The timbers standing in the lake have their mirror too (#2776)
-    const mirroredBeams = layout.beams.filter(({ a, b }) => lakeDepthShare(a[0], a[2]) > 0 && Math.max(a[1], b[1]) > LAKE_SURFACE.y).map(mirroredBeam)
-    const beams = [...layout.beams, ...mirroredBeams]
-    const mirroredLanterns = [...layout.lanterns, ...layout.lanterns.map(([x, y, z]) => [x, mirrorY(y), z])]
+    const wet = layout.beams.filter(({ a }) => lakeDepthShare(a[0], a[2]) > 0)
     const beam = unitBeam()
-    beam.setAttribute('aMirror', new THREE.InstancedBufferAttribute(Float32Array.from(beams, (_, i) => (i < layout.beams.length ? 0 : 1)), 1))
+    beam.setAttribute('aMirror', new THREE.InstancedBufferAttribute(Float32Array.from([...layout.beams, ...wet], (_, i) => +(i >= layout.beams.length)), 1))
     const uTime = { value: 0 }
     const uCar = { value: new THREE.Vector4() }
     const uShift = { value: -1 }
@@ -210,16 +209,16 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       floorLight: FLOOR_LIGHT.value,
       beam,
       beamMat: timberMaterial(),
-      beamMatrices: beams.map(beamMatrix),
+      beamMatrices: [...layout.beams, ...wet.map(mirroredBeam)].map(beamMatrix),
       // Each its own shade, then the lanterns' light on it (its material glows the colour: `timberMaterial`)
-      beamColors: beams.map((b) =>
+      beamColors: [...layout.beams, ...wet].map((b) =>
         (b.iron ? iron.clone() : b.ore ? ORE[rng() < 0.2 ? 1 : 0].clone() : timber.clone().multiplyScalar(0.75 + rng() * 0.5))
-          .add(_warm.copy(warm).multiplyScalar(TIMBER_WARMTH * timberLight(b, mirroredLanterns))),
+          .add(_warm.copy(warm).multiplyScalar(TIMBER_WARMTH * timberLight(b, layout.lanterns))),
       ),
       crystal,
       crystalMat: crystalMaterial(GEODE_GLOW),
       crystalMatrices: crystals.map(crystalMatrix),
-      crystalColors: crystals.map((c) => (sings(c) ? singing : c.violet ? violet : cyan)),
+      crystalColors: grown.map((c) => (c === singer ? singing : c.violet ? violet : cyan)),
       lantern,
       lanternMat: lanternMaterial(uShift),
       lanternMatrices: [...layout.lanterns, ...layout.shift.map((l) => l.at)].map(([x, y, z]) => yawScaleMatrix({ x, y, z }, 0)),

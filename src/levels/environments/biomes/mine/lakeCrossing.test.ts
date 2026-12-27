@@ -15,7 +15,7 @@ describe("what level 10's car passes (#2776)", () => {
   const into = { beams: [] as Beam[], lanterns: [] as V3[], crystals: [] as Crystal[], pulleys: [] as V3[], drips: [] as Drip[] }
   lakeCrossing(table, bell, into)
 
-  it('stands the hoist, the barge and the crystal gate in the lake', () => {
+  it('stands the hoist and the crystal gate in the lake', () => {
     for (const [x, , z] of [...into.beams.map((b) => b.a), ...into.crystals.map((c) => c.at), ...into.lanterns]) {
       expect(lakeDepthShare(x, z), `${Math.round(x)}, ${Math.round(z)}`).toBeGreaterThan(0)
     }
