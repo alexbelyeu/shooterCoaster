@@ -31,6 +31,7 @@ export const FINDS: Record<string, Partial<Record<Named, readonly [name: string,
   level4: {
     rareSight: ['Rocket Penguin', 'Watch the northern lights.'],
     nightSight: ['Loose Ribbon of Aurora', 'Look up. It comes down to you.'],
+    champion: ['Walrus on Thin Ice', 'Look ahead, as the snowstorm starts.'],
   },
   level5: {
     rareSight: ['Phoenix', 'Watch the lava, past halfway.'],

@@ -41,23 +41,18 @@ const createFrozenMaterial = () =>
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 const _m = new THREE.Matrix4()
 const _p = new THREE.Vector3()
-const _s = new THREE.Vector3()
-
-/** Slot `slot`'s frame in the ice: along the track, up the arch, out toward the middle. */
-function slotBasis(out: THREE.Matrix4, slot: ThawSlot): THREE.Matrix4 {
-  return out.makeBasis(slot.side, slot.up, slot.facing)
-}
+/** A frozen snowman's scale in its slot's frame (along the track, up the arch, out toward the middle). */
+const FLAT = new THREE.Vector3(1.3, 1.3, 1.3 * THAW.flatten)
 
 /** A rider this far past a slot's `breakS` in one frame jumped there (a seek or a replay): its snowman breaks quietly. */
 const MAX_BREAK_STEP = 60
-const _burst = new THREE.Vector3()
 
 /** The ice bursting off the wall's inner face where a snowman breaks out: the explosion pool's shards, snow and flash, and its crunch. */
 function burst(slot: ThawSlot) {
   const { from, facing, thickness } = slot
-  _burst.copy(from).addScaledVector(facing, thickness / 2)
-  getExplosionPool()?.explode(_burst, ICE_BREAK_OUT_DEATH_STYLE)
-  sfx().kill(1, ICE_BREAK_OUT_DEATH_STYLE.sound, placeSound(_burst))
+  _p.copy(from).addScaledVector(facing, thickness / 2)
+  getExplosionPool()?.explode(_p, ICE_BREAK_OUT_DEATH_STYLE)
+  sfx().kill(1, ICE_BREAK_OUT_DEATH_STYLE.sound, placeSound(_p))
 }
 
 /**
@@ -69,35 +64,25 @@ function Thaw({ table, slots }: { table: ArcTable; slots: readonly ThawSlot[] })
   const frozenRef = useRef<THREE.InstancedMesh>(null)
   const frozenMat = useMemo(createFrozenMaterial, [])
   useDispose(frozenMat)
-  // Whether each slot has broken out, and whether the frozen shapes need writing.
-  const broke = useMemo(() => new Uint8Array(slots.length), [slots])
-  const dirty = useRef(true)
+  // Whether each slot has broken out (1) or not (0); 2 until it is first drawn.
+  const broke = useMemo(() => new Uint8Array(slots.length).fill(2), [slots])
 
   useFrame(() => {
     const frozen = frozenRef.current
     if (!frozen) return
     const riderS = distanceAtT(table, rideProgress())
     for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i]
       // Frozen again before its break-out (a replay starts the ride over).
-      const broken = riderS >= slots[i].breakS ? 1 : 0
+      const broken = riderS >= slot.breakS ? 1 : 0
       if (broken === broke[i]) continue
       broke[i] = broken
-      dirty.current = true
-      if (broken && riderS - slots[i].breakS < MAX_BREAK_STEP) burst(slots[i])
-    }
-    if (!dirty.current) return
-    dirty.current = false
-    for (let i = 0; i < slots.length; i++) {
-      const slot = slots[i]
-      if (broke[i]) {
-        frozen.setMatrixAt(i, HIDDEN)
-        continue
-      }
+      if (broken && riderS - slot.breakS < MAX_BREAK_STEP) burst(slot)
       // The snowman's model centred on its slot, flattened into the ice.
       _p.copy(slot.from).addScaledVector(slot.up, -THAW.centre)
-      frozen.setMatrixAt(i, slotBasis(_m, slot).scale(_s.set(1.3, 1.3, 1.3 * THAW.flatten)).setPosition(_p))
+      frozen.setMatrixAt(i, broken ? HIDDEN : _m.makeBasis(slot.side, slot.up, slot.facing).scale(FLAT).setPosition(_p))
+      frozen.instanceMatrix.needsUpdate = true
     }
-    frozen.instanceMatrix.needsUpdate = true
   })
 
   return <instancedMesh ref={frozenRef} name="ice-cave-frozen" args={[SNOWMAN_BODY_GEO, frozenMat, slots.length]} frustumCulled={false} />

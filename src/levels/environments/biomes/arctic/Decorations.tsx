@@ -6,7 +6,7 @@ import IceCrystals from './IceCrystals'
 import SnowDrifts from './SnowDrifts'
 import { createWaveMaterial, frozenWave } from './frozenWave'
 import { POND_MAX_RADIUS, arcticSites } from './decorationSites'
-import { roundCaster } from '../../shared/contactShadows'
+import { roundCaster, type ShadowCaster } from '../../shared/contactShadows'
 import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
 import { pose } from '../../shared/paintedParts'
@@ -47,28 +47,24 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
     const boulderRng = createRng(2413)
     const columnRng = createRng(2414)
     const pondRng = createRng(2415)
-    const boulderSizes: number[] = []
-    const columnScales = sites.columns.map(() => 0.5 + columnRng())
+    const casters: ShadowCaster[] = []
     return {
+      casters,
       boulders: sites.boulders.map((p) => {
         const s = 4 + boulderRng() * 12
-        boulderSizes.push(s)
-        const tilt: [number, number, number] = [boulderRng() * 0.5, boulderRng() * Math.PI * 2, boulderRng() * 0.5]
-        return pose([p.x, p.y + s * 0.3, p.z], tilt, [s, s * 0.7, s])
+        casters.push(roundCaster(p.x, p.z, s * 0.85, 0.4, 0.8))
+        return pose([p.x, p.y + s * 0.3, p.z], [boulderRng() * 0.5, boulderRng() * Math.PI * 2, boulderRng() * 0.5], [s, s * 0.7, s])
       }),
-      columns: sites.columns.map((p, i) => {
-        const s = columnScales[i]
-        return pose([p.x, p.y + (60 * s) / 2, p.z], [0, 0, 0], [s, s, s])
+      columns: sites.columns.map((p) => {
+        const s = 0.5 + columnRng()
+        // Translucent ice: a lighter shadow.
+        casters.push(roundCaster(p.x, p.z, COLUMN_BASE_RADIUS * s, 0.3, 1.2))
+        return pose([p.x, p.y + 30 * s, p.z], [0, 0, 0], [s, s, s])
       }),
       ponds: sites.ponds.map((p) => {
         const s = 15 + pondRng() * (POND_MAX_RADIUS - 15)
         return pose([p.x, p.y + 0.5, p.z], flatOnGround(pondRng() * Math.PI * 2), [s, s * (0.6 + pondRng() * 0.4), 1])
       }),
-      casters: [
-        ...sites.boulders.map((p, i) => roundCaster(p.x, p.z, boulderSizes[i] * 0.85, 0.4, 0.8)),
-        // Translucent ice: a lighter shadow.
-        ...sites.columns.map((p, i) => roundCaster(p.x, p.z, COLUMN_BASE_RADIUS * columnScales[i], 0.3, 1.2)),
-      ],
     }
   }, [sites])
   useContactShadows(casters)
