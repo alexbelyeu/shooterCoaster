@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { sfx } from '@/audio/sfx'
+import { canvasTexture } from '@/levels/environments/shared/lampGlow'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eSwitch, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import type { TrackCurve } from './curves/TrackCurve'
@@ -22,58 +23,52 @@ const HARD = { label: 'V8', bg: '#ea580c', fg: '#fff7ed' }
 
 /** Two faces on one canvas: the easy way (V2, straight on) on top, the hard way (V8, turning off) below. */
 function drawFaces(side: 1 | -1): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 256
-  const g = canvas.getContext('2d')
-  if (g) {
-    const face = (top: number, { label, bg, fg }: typeof EASY, arrow: (g: CanvasRenderingContext2D) => void) => {
-      g.fillStyle = '#1f2937'
-      g.fillRect(0, top, 256, 128)
-      g.fillStyle = bg
-      g.fillRect(8, top + 8, 240, 112)
-      g.fillStyle = fg
-      g.strokeStyle = fg
-      g.font = '800 76px "Big Shoulders", sans-serif'
-      g.textBaseline = 'middle'
-      g.textAlign = 'left'
-      g.fillText(label, 24, top + 68)
-      g.lineWidth = 12
-      g.lineCap = 'round'
-      g.lineJoin = 'round'
-      g.save()
-      g.translate(196, top + 64)
-      arrow(g)
-      g.restore()
-    }
-    const head = (g: CanvasRenderingContext2D, x: number, y: number, angle: number) => {
-      g.save()
-      g.translate(x, y)
-      g.rotate(angle)
-      g.beginPath()
-      g.moveTo(0, -16)
-      g.lineTo(14, 6)
-      g.lineTo(-14, 6)
-      g.closePath()
-      g.fill()
-      g.restore()
-    }
-    face(0, EASY, (g) => {
-      g.beginPath()
-      g.moveTo(0, 36)
-      g.lineTo(0, -24)
-      g.stroke()
-      head(g, 0, -30, 0)
-    })
-    face(128, HARD, (g) => {
-      g.beginPath()
-      g.moveTo(-side * 10, 36)
-      g.quadraticCurveTo(-side * 10, -16, side * 22, -18)
-      g.stroke()
-      head(g, side * 28, -18, (side * Math.PI) / 2)
-    })
+  const [g, texture] = canvasTexture(256, 256)
+  const face = (top: number, { label, bg, fg }: typeof EASY, arrow: (g: CanvasRenderingContext2D) => void) => {
+    g.fillStyle = '#1f2937'
+    g.fillRect(0, top, 256, 128)
+    g.fillStyle = bg
+    g.fillRect(8, top + 8, 240, 112)
+    g.fillStyle = fg
+    g.strokeStyle = fg
+    g.font = '800 76px "Big Shoulders", sans-serif'
+    g.textBaseline = 'middle'
+    g.textAlign = 'left'
+    g.fillText(label, 24, top + 68)
+    g.lineWidth = 12
+    g.lineCap = 'round'
+    g.lineJoin = 'round'
+    g.save()
+    g.translate(196, top + 64)
+    arrow(g)
+    g.restore()
   }
-  const texture = new THREE.CanvasTexture(canvas)
+  const head = (g: CanvasRenderingContext2D, x: number, y: number, angle: number) => {
+    g.save()
+    g.translate(x, y)
+    g.rotate(angle)
+    g.beginPath()
+    g.moveTo(0, -16)
+    g.lineTo(14, 6)
+    g.lineTo(-14, 6)
+    g.closePath()
+    g.fill()
+    g.restore()
+  }
+  face(0, EASY, (g) => {
+    g.beginPath()
+    g.moveTo(0, 36)
+    g.lineTo(0, -24)
+    g.stroke()
+    head(g, 0, -30, 0)
+  })
+  face(128, HARD, (g) => {
+    g.beginPath()
+    g.moveTo(-side * 10, 36)
+    g.quadraticCurveTo(-side * 10, -16, side * 22, -18)
+    g.stroke()
+    head(g, side * 28, -18, (side * Math.PI) / 2)
+  })
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 4
   return texture

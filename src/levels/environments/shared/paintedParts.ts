@@ -82,6 +82,15 @@ export const paintedBall = (color: string, at: [number, number, number], size: [
 export const paintedBox = (color: Paint, at: [number, number, number], size: [number, number, number], yaw = 0): THREE.BufferGeometry =>
   painted(new THREE.BoxGeometry(...size), color, at, [0, yaw, 0])
 
+/** Which of a piece's parts a box or cone is: fixed, moved by its hit, or standing in the moved one's place after it. */
+export type Part = 0 | 1 | 2
+/** One block of a piece from its spot's middle: size, colour, middle, part, then a round one's sides and its top's share of its foot (0 sides: a box), and its turn. */
+export type Block = readonly [w: number, h: number, d: number, color: THREE.ColorRepresentation, x: number, y: number, z: number, part?: Part, sides?: number, top?: number, turn?: [x: number, y: number, z: number]]
+
+/** A block's geometry, its middle measured from (`px`, `py`). */
+export const blockGeometry = ([w, h, d, color, x, y, z, , sides, top, turn]: Block, px = 0, py = 0): THREE.BufferGeometry =>
+  painted(sides ? new THREE.CylinderGeometry(top, 1, 1, sides) : new THREE.BoxGeometry(), color, [x - px, y - py, z], turn, [w, h, d])
+
 /** Two round white eyes `x` either side of the middle, facing +z, their pupils `color`. */
 export const eyes = (color: string, x: number, y: number, z: number): THREE.BufferGeometry[] =>
   [-1, 1].flatMap((s) => [paintedBall('#ffffff', [x * s, y, z], [9, 10, 5]), paintedBall(color, [(x - 2) * s, y - 1, z + 4], [4, 6, 4])])

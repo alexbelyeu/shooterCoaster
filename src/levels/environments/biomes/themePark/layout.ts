@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, Vector3 } from 'three'
+import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { type HeightFunction, TERRAIN_MESH_SEGMENTS, getTerrainMeshSize } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import { safeHeight } from '../../shared/safeHeight'
@@ -91,10 +91,20 @@ const SHIRT_COLORS = 8
 const SKIN_TONES = 4
 /** Seeded so the park looks the same every ride. */
 const SEED = 1
-/** The circus big tops beside the second half (#2466): past the bend at 30 s, and beside the second lift at 37 s, 40 clear of the rails so no canvas fills the view. */
+/** The hillsides the ride passes from 19 to 35 s, in track units, and the lots laid out on them: rows either side, a lot's half size. */
+const SLOPES_FROM = 2230
+const SLOPES_TO = 4420
+const SLOPE_NEAR = 24
+const SLOPE_ROW = 40
+const SLOPE_FAR = 200
+const SLOPE_LOT = 18
+/** A lot keeps this far out from rails less than SLOPE_UNDER above it, and may lie under higher ones. */
+const SLOPE_CLEAR = 36
+const SLOPE_UNDER = 30
+/** The circus big tops beside the second half (#2466): past the bend at 30 s, and beside the second lift at 37 s, 40 clear of the rails so no canvas fills the view; the doors face the rider coming up, a poster the car beside them. */
 export const BIG_TOPS = [
-  { x: -725, z: 595, color: 0, scale: 3.3 },
-  { x: -100, z: 690, color: 4, scale: 4 },
+  { x: -725, z: 595, color: 0, scale: 3.3, yaw: 3.05 },
+  { x: -100, z: 690, color: 4, scale: 4, yaw: 3.9 },
 ]
 /** The station queue (#1206): switchback lanes on the ground either side of the station straight, from just
  * behind the platform's front to past where the rider sits at 10 s, so the first seconds look down on it. */
@@ -495,11 +505,10 @@ function planQueue(index: TrackIndex, groundFn: HeightFunction, rand: () => numb
   return { rails, visitors }
 }
 
-/** Tents, a boundary hedge and flag poles beyond the midway. */
+/** Tents and flag poles beyond the midway. */
 function planScatter(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[], rand: () => number) {
   const tents: ThemeParkLayout['tents'] = []
   const flagPoles: (Placement & { color: number })[] = []
-  const hedges: Placement[] = []
   const ground = (x: number, z: number) => groundFn(x, z) - 1
 
   const ring = (count: number, r0: number, r1: number, colorOffset: number) => {
@@ -516,15 +525,6 @@ function planScatter(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
   ring(14, 1150, 1350, 0)
   ring(10, 1450, 1650, 3)
 
-  for (let i = 0; i < 40; i++) {
-    const theta = (i / 40) * Math.PI * 2
-    const x = Math.cos(theta) * 1100
-    const z = Math.sin(theta) * 1100
-    if (index.near(x, z, 25) || hitsAny(occupied, x, z, 10)) continue
-    // Long axis (local x) along the ring's tangent.
-    hedges.push({ x, y: ground(x, z), z, yaw: -theta - Math.PI / 2 })
-  }
-
   for (let i = 0; i < 30; i++) {
     const r = 100 + rand() * 800
     const theta = rand() * Math.PI * 2
@@ -540,8 +540,33 @@ function planScatter(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
     const z = 60 + i * 28
     tents.push({ x, y: ground(x, z), z, yaw: i, color: i % PALETTE.length })
   }
-  for (const t of BIG_TOPS) tents.push({ ...t, y: ground(t.x, t.z), yaw: 0.3 })
-  return { tents, hedges, flagPoles }
+  for (const t of BIG_TOPS) tents.push({ ...t, y: ground(t.x, t.z) })
+  return { tents, flagPoles }
+}
+
+/** Gardens and picnics in rows up the hillsides either side of the rails (#2861), clear of the rails, the paths and all else planned. */
+function planSlopes(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[], rand: () => number) {
+  const { table } = index
+  const gardens: Matrix4[] = []
+  const picnics: Matrix4[] = []
+  for (const sign of [1, -1]) {
+    for (let lateral = SLOPE_NEAR; lateral < SLOPE_FAR; lateral += SLOPE_ROW) {
+      for (let d = SLOPES_FROM; d < SLOPES_TO; d += SLOPE_ROW) {
+        const f = trackFrameAt(table, d)
+        if (headless(f)) continue
+        const { x, z } = beside(f, (lateral + rand() * 16) * sign)
+        const y = groundFn(x, z)
+        if (index.near(x, z, SLOPE_CLEAR, (i) => table.y[i] < y + SLOPE_UNDER) || hitsAny(occupied, x, z, SLOPE_LOT)) continue
+        occupied.push({ x, z, r: SLOPE_LOT })
+        // Sheared to the slope, its long side along the rails: what stands on it stays upright.
+        const slope = (dx: number, dz: number) => new Vector3(dx, (groundFn(x + dx * SLOPE_LOT, z + dz * SLOPE_LOT) - y) / SLOPE_LOT, dz)
+        const lot = new Matrix4().makeBasis(slope(f.tx, f.tz), new Vector3(0, 1, 0), slope(-f.tz, f.tx)).setPosition(x, y, z)
+        if (rand() < 0.5) gardens.push(lot)
+        else picnics.push(lot)
+      }
+    }
+  }
+  return { gardens, picnics }
 }
 
 // Keyed on the table alone: heightFn and groundFn are derived from the same curve
@@ -584,6 +609,8 @@ export function planThemePark(
   const scatter = planScatter(index, groundFn, occupied, rand)
   const crowd = planVisitors(index, groundFn, walks, stalls, poles, rand)
   const queue = planQueue(index, groundFn, rand)
+  for (const p of [...path, ...walks.flat()]) if (p.open) occupied.push({ x: p.x, z: p.z, r: PATH_HALF_WIDTH })
+  const slopes = planSlopes(index, groundFn, occupied, rand)
   // The walks' beds and benches alongside the queue would lie under its outer rail.
   const railed = queue.rails.map((r) => ({ x: r.x, z: r.z, r: QUEUE_RAIL }))
 
@@ -603,5 +630,6 @@ export function planThemePark(
     flowerBeds: crowd.flowerBeds.filter((b) => !hitsAny(railed, b.x, b.z, 0)),
     benches: crowd.benches.filter((b) => !hitsAny(railed, b.x, b.z, 0)),
     queueRails: queue.rails,
+    ...slopes,
   }
 }
