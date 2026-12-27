@@ -96,7 +96,7 @@ export const level3: LevelConfig = {
       // Fish with the first jellies, out in front of the station: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
       { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), ...over(450, 0, 0, 2) }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
       jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
-      shoal(4, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(4, -1), shoal(4), shoal(4, -1), FISH_SHOAL,
+      shoal(5, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(4), shoal(4, -1), FISH_SHOAL,
       jellyfishLine(3, 8, 1, 1.5, 'Jellyfish Bloom!'), jellyfishLine(3, 8, 1, 1.5), SURFERS, flyingFish(5, 2),
       jellyfishLine(3, 8, 1, 1), { ...jellyColumn(40, 450, 10, 3, 4), weight: 1 }, shoal(3, 1, 2), { ...ROLL_JELLIES, weight: 1 }, shoal(4),
       { ...jellyColumn(-40, 300, 10, 3, 4), weight: 2.7 }, { ...ROLL_JELLIES, weight: 1.3 }, { ...flyingFish(4, 14.5), ...ROLL_FISH },
