@@ -1,4 +1,4 @@
-import type { LevelConfig } from '@/types/level'
+import type { FormationOrigin, LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
 import { CHAMPION, ENCORE_POINTS, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
@@ -12,8 +12,8 @@ const FORTRESS_PAIR = { type: 'kiteRaider', count: 2, formation: 'line', formati
 
 /** Puffs and kites straight ahead of the rider, in an upright phone's frame too. */
 const AHEAD = { ahead: 450, side: 0, up: 40, onLook: true } as const
-const puffsAhead = (count: number): PacedWave => ({ type: 'stormPuff', count, formation: 'line', formationSpread: 3, formationOrigin: AHEAD })
-const kitesAhead = (count: number): PacedWave => ({ type: 'kiteRaider', count, formation: 'v', formationSpread: 2, formationOrigin: AHEAD })
+const puffsAhead = (count: number, at: Partial<FormationOrigin> = {}): PacedWave => ({ type: 'stormPuff', count, formation: 'line', formationSpread: 3, formationOrigin: { ...AHEAD, ...at } })
+const kitesAhead = (count: number, at: Partial<FormationOrigin> = {}): PacedWave => ({ type: 'kiteRaider', count, formation: 'v', formationSpread: 2, formationOrigin: { ...AHEAD, ...at } })
 
 export const level9: LevelConfig = {
   id: 'level9',
@@ -50,12 +50,15 @@ export const level9: LevelConfig = {
       { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 4 },
       // Closer than the others: a phone saw two of the ten, and nothing before the spiral (#2772).
       { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 2.4, weight: 3, merge: true },
-      { type: 'kiteRaider', count: 22, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
+      { type: 'kiteRaider', count: 15, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
       { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
-      { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
-      { type: 'kiteRaider', count: 8, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 3 },
-      { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 2 },
-      { type: 'stormPuff', count: 12, formation: 'ring', formationSpread: 3, weight: 3 },
+      { type: 'kiteRaider', count: 7, formation: 'v', formationSpread: 2.5 },
+      { ...kitesAhead(3, { ahead: 700, up: 75 }), weight: 2 },
+      { type: 'kiteRaider', count: 7, waveLabel: 'The Whole Harbour!', formation: 'ring', formationSpread: 3, weight: 2 },
+      kitesAhead(2, { ahead: 700, up: -75 }),
+      { type: 'stormPuff', count: 8, formation: 'line', formationSpread: 3, weight: 2 },
+      { type: 'stormPuff', count: 9, formation: 'ring', formationSpread: 3 },
+      { ...kitesAhead(3, { ahead: 700, up: 75 }), weight: 2 },
       { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 2 },
       { ...SKY_MANTAS, waveLabel: 'Sky Mantas!' },
       { type: 'stormPuff', count: 6, formation: 'ring', formationSpread: 3, merge: true },
@@ -64,10 +67,10 @@ export const level9: LevelConfig = {
     boss: 'stormRoc',
   }),
     // Straight ahead of the rider, for the seconds between waves that ran dry (#2618); one puff a second sooner and one kite a second later, for a phone's (#2772).
-    [[2], puffsAhead(1)], [[3], puffsAhead(2)], [[4], puffsAhead(3)],
-    [[10], kitesAhead(2)], [[11], kitesAhead(1)], [[18, 20, 22], kitesAhead(3)],
+    [[1, 2], puffsAhead(2, { ahead: 900, side: 450, up: 75 })], [[3], puffsAhead(2, { ahead: 700, up: 150 })], [[4], puffsAhead(3, { ahead: 700, up: 225 })], [[5], puffsAhead(2, { ahead: 700, up: 150 })],
+    [[10], kitesAhead(2)], [[11], kitesAhead(3, { ahead: 900, up: -150 })], [[18, 20], kitesAhead(3)], [[22], kitesAhead(2)],
     // An upright phone's view down the helix to the Fortress (#2694); the far pair stays under the fight's own, so they never bunch.
-    [[35, 36], puffsAhead(2)],
+    [[35], kitesAhead(3, { ahead: 500, side: -300, up: 0 })], [[36], kitesAhead(2, { ahead: 500, up: 150 })],
     [[37], kitesAhead(2)],
     [[39], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -450, onLook: true } }],
     [[44, 48], { ...FORTRESS_PAIR, formationSpread: 3, formationOrigin: { ahead: 1250, side: 0, up: -340, onLook: true }, releasedBy: 'fortress:launch' }],

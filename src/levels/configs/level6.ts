@@ -30,9 +30,10 @@ const hungDust = (count: number, ahead: number, side: number, up: number): Paced
 )
 /** After the opening's own rows (#2515, the roster's): into the dark cave and out to Alaska, over the climb out of the pit, a row a second from 35 s round the helix's pan onto the Medusa (a spot is in view for about a second, and a row is shootable 1.4 s after its second, #2541), and beside her in the fight. Each row starts with its seconds. */
 const HUNG_DUST = ([
-  [[13], 1, 700, 0, 60],
-  [[18], 2, 1000, 150, 130],
-  [[19], 2, 800, 200, 150],
+  [[12], 3, 700, -100, 0],
+  [[18], 3, 900, 0, 0],
+  [[18], 3, 900, -150, 225],
+  [[19], 3, 800, 200, 150],
   [[34], 3, 1000, 0, 260],
   [[35], 4, 700, -150, 160],
   [[36], 2, 500, -300, 160],
@@ -48,9 +49,9 @@ export const level6: LevelConfig = {
   nightDescription: 'Somebody hung up a mirror ball',
   order: 6,
   biome: 'gym',
-  // The pests (the 25 of `HUNG_DUST`, 3 rats and 5 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
-  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3956, + tricks = 4516, + the encore's prizes (#2695) = 4636, + the champion (#2655) = 4756
-  maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
+  // The pests (the 32 of `HUNG_DUST`, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
+  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3917, + tricks = 4477, + the encore's prizes (#2695) = 4597, + the champion (#2655) = 4717
+  maxScore: 58 * 15 + (44 + 32 + STARE_DUST) * 12 + (26 + 6 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
   message: 'You sent the Climbing Gym!',
   nextLevel: 'level7',
   // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -97,19 +98,21 @@ export const level6: LevelConfig = {
       { ...hungDust(2, 560, 0, 90), weight: 0.01 },
       { ...hungDust(3, 1000, 0, 140), weight: 0.01 },
       { ...hungDust(3, 1200, 220, 110), weight: 0.97 },
-      { ...hungDust(3, 700, 450, 160), weight: 2 },
+      { ...hungDust(3, 500, 300, 150), weight: 2 },
       hungDust(3, 700, 0, 160),
       hungDust(3, 700, 0, 160),
       { ...hungDust(3, 700, 0, 160), waveLabel: 'Dust Bunnies!' },
       { type: 'dustBunny', count: 2, formation: 'line', formationOrigin: { ahead: 900, side: 0, up: 60, onLook: true }, formationSpread: 3 },
-      { type: 'dustBunny', count: 7, perch: true },
-      hungDust(3, 700, -150, 160),
-      hungDust(2, 700, -150, 160),
-      { type: 'dustBunny', count: 6, perch: true },
+      { type: 'dustBunny', count: 6, perch: true, weight: 0.01 },
+      { ...hungDust(3, 500, 0, 150), weight: 0.99 },
+      { ...hungDust(3, 500, 0, 150), weight: 0.01 },
+      { ...hungDust(2, 500, -150, 200), weight: 1.99 },
+      { type: 'dustBunny', count: 3, perch: true, weight: 0.01 },
+      { ...hungDust(1, 700, -150, 160), weight: 0.99 },
       { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
       { type: 'lanternfly', count: 9, formationSpread: 3, swarmLead: [7] },
-      { type: 'lanternfly', count: 37, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
+      { type: 'lanternfly', count: 36, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
       { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 4, waveLabel: 'The Pack!', weight: 0.5, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       { type: 'lanternfly', count: 4, weight: 7, formationSpread: 4.5 },
@@ -117,7 +120,7 @@ export const level6: LevelConfig = {
       { type: 'rat', count: 8, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
     ],
     boss: 'medusa',
-    branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
+    branch: { type: 'rat', count: 6, waveLabel: 'Pad Rats!', at: 19 },
   }), ...HUNG_DUST, ...STARE_WAVES),
   mechanics: { encore: true },
   champion: true,
