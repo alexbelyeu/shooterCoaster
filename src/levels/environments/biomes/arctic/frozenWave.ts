@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { smoothstep } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
+import type { AtmosphereConfig } from '../../atmosphere'
 import { patchShader } from '../../shared/patchShader'
 import { mergePainted, painted } from '../../shared/paintedParts'
 
@@ -58,8 +59,12 @@ export function frozenWave(groundFn: HeightFunction): THREE.BufferGeometry {
   return mergePainted([ice, ...icicles])
 }
 
+/** How much of its daytime glow the ice keeps on a Night Ride: the sky behind it is dark. */
+const WAVE_NIGHT = 0.2
+
 /** Ice with the sky's light through it: every face glows in its own colour, the ones in shadow too. */
-export function createWaveMaterial(): THREE.Material {
+export function createWaveMaterial({ lampGlow }: Pick<AtmosphereConfig, 'lampGlow'>): THREE.Material {
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, emissive: '#c0c0c0' })
+  if (lampGlow) material.emissiveIntensity = WAVE_NIGHT
   return patchShader(material, 'frozen-wave', {}, {}, { emissivemap_fragment: 'totalEmissiveRadiance *= vColor.rgb;' })
 }

@@ -8,7 +8,7 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
-import { frozenWave } from './frozenWave'
+import { createWaveMaterial, frozenWave } from './frozenWave'
 
 const { track } = shippedLevel('level4')
 const curve = createTrackCurve(track)
@@ -60,5 +60,11 @@ describe('the frozen wave over the climb (level4, #2568)', () => {
       const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)]
       if (z === box.max.z) expect(y).toBeLessThanOrEqual(groundFn(x, z) + 0.01)
     }
+  })
+
+  it('stops glowing like day on a Night Ride (#1203)', () => {
+    const glow = (lampGlow?: number) => (createWaveMaterial({ lampGlow }) as THREE.MeshPhongMaterial).emissiveIntensity
+    expect(glow()).toBe(1)
+    expect(glow(1)).toBeLessThan(0.3)
   })
 })
