@@ -514,7 +514,7 @@ describe('computeStars', () => {
     level6: { weak: 1.1, default: 3.55 },
     level7: { weak: 0.71, default: 2.89 },
     level8: { weak: 0.75, default: 3.25 },
-    level9: { weak: 0.91, default: 3.4 },
+    level9: { weak: 0.97, default: 3.4 },
     level10: { weak: 1.02, default: 3.1 },
   }
   const MARGIN = 1.1
