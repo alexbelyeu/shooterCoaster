@@ -13,7 +13,7 @@ import type { MechanicProps } from '@/levels/levelMechanics'
 import { vec } from '../../shared/paintedParts'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { createWhaleGeometry } from './seaProps'
+import { createWhale } from './seaMaterials'
 import { FLOAT, FLOAT_COUNT, FREED_LABEL, RESCUE_LENGTH, isFreed, rescueSite, type WhaleRescueSpec } from './whaleRescue'
 import { SWIM, floatsOpen, rescuePose, type WhaleRescuePose } from './whaleRescue.hot'
 import { useDispose } from '../../shared/useDispose'
@@ -41,15 +41,14 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
   const assets = useMemo(() => {
     const net = new THREE.CylinderGeometry(NET.radius, NET.radius, NET.length, 14, 6, true, NET.from, NET.sweep).rotateX(Math.PI / 2)
     return {
-      whale: createWhaleGeometry(L),
-      whaleMaterial: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }),
+      whale: createWhale(L),
       net,
       netMaterial: new THREE.MeshBasicMaterial({ color: NET.colour, wireframe: true, transparent: true, opacity: 0.85 }),
       float: new THREE.SphereGeometry(FLOAT.radius, 10, 8),
       floatMaterial: new THREE.MeshBasicMaterial({ color: FLOAT_COLOUR }),
     }
   }, [])
-  const whale = useRef<THREE.Group>(null)
+  const whale = useRef<THREE.Mesh>(null)
   const net = useRef<THREE.Mesh>(null)
   const floats = useRef<THREE.InstancedMesh>(null)
   const state = useMemo(
@@ -68,10 +67,6 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
     const positions = site.floats.map((f) => vec(f))
     state.targets = positions.map((at, i) => {
       mesh?.setMatrixAt(i, _m.makeTranslation(at))
-      const hide = () => {
-        mesh?.setMatrixAt(i, _m.makeScale(0, 0, 0))
-        if (mesh) mesh.instanceMatrix.needsUpdate = true
-      }
       return {
         id: floatId(i),
         kind: 'prop',
@@ -82,7 +77,8 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
           if (state.shot[i] || state.stage !== 'open' || !floatsOpen(site, distanceAtT(track, rideProgress()))) return false
           state.shot[i] = true
           unregisterCollisionTarget(floatId(i))
-          hide()
+          mesh?.setMatrixAt(i, _m.makeScale(0, 0, 0))
+          if (mesh) mesh.instanceMatrix.needsUpdate = true
           const shot = state.shot.filter(Boolean).length
           const freed = isFreed(shot)
           const points = WHALE_FLOAT.score + (freed ? WHALE_FREED.score : 0)
@@ -141,9 +137,7 @@ export default function NettedWhale({ config: spec, track }: MechanicProps<Whale
   const yaw = Math.atan2(site.dirX, site.dirZ)
   return (
     <>
-      <group ref={whale} rotation-order="YXZ">
-        <mesh name="netted-whale" geometry={assets.whale} material={assets.whaleMaterial} />
-      </group>
+      <mesh ref={whale} name="netted-whale" rotation-order="YXZ" {...assets.whale} />
       <mesh
         ref={net}
         geometry={assets.net}

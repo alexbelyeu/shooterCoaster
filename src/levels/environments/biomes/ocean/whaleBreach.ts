@@ -4,6 +4,7 @@ import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenBetween } from '@/track/ridePhysics.hot'
+import { rideHeading } from '../../shared/trackClearance'
 
 /** A whale breaching across the ride (Ocean, #793), where and when the level puts it; the breach's own shape is `BREACH`. */
 export interface WhaleBreachSpec {
@@ -37,17 +38,6 @@ export interface BreachSite {
   z: number
   dirX: number
   dirZ: number
-}
-
-/** The ride's heading in plan at sample `i`. */
-export function rideHeading(table: ArcTable, i: number): { x: number; z: number } {
-  const n = table.count - 1
-  const a = (i - 2 + n) % n
-  const b = (i + 2) % n
-  const dx = table.x[b] - table.x[a]
-  const dz = table.z[b] - table.z[a]
-  const h = Math.hypot(dx, dz) || 1
-  return { x: dx / h, z: dz / h }
 }
 
 export function breachSite(table: ArcTable, speeds: RideSpeeds, spec: WhaleBreachSpec): BreachSite {

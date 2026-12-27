@@ -123,16 +123,12 @@ export default function RogueWave({ config: spec, track, speeds }: MechanicProps
     if (!mesh.visible) return
 
     const position = geometry.attributes.position as THREE.BufferAttribute
-    const arr = position.array as Float32Array
     const { p } = state
     for (let r = 0; r < ROWS; r++) {
       const v = rowV(r)
       for (let i = 0; i < SECTION_SAMPLES; i++) {
         wavePoint(site, shape, i, v, p)
-        const o = (r * SECTION_SAMPLES + i) * 3
-        arr[o] = p.x
-        arr[o + 1] = p.y
-        arr[o + 2] = p.z
+        position.setXYZ(r * SECTION_SAMPLES + i, p.x, p.y, p.z)
       }
     }
     position.needsUpdate = true

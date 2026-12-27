@@ -1,11 +1,8 @@
 import { useMemo } from 'react'
-import { useFrame } from '@react-three/fiber'
 import type { WaterlineLeg } from '@/track/supportTowers'
-import { createFoamMaterial, createFoamRingGeometry } from './seaMaterials'
+import { useFoamRings } from './useFoamRings'
 import StaticInstances from '../../shared/StaticInstances'
 import { yawScaleMatrix } from '../../shared/yawScaleMatrix'
-import { useDispose } from '../../shared/useDispose'
-import { sceneSeconds } from '@/testing/e2eState'
 
 /** The ring's inner edge, in leg half-thicknesses: wider than the leg, so the wash reads round a thin steel post. */
 const RING_INNER = 3.5
@@ -15,18 +12,11 @@ const FADE_FAR = 2000
 
 /** The sea's foam rings round every tower leg standing in it (#1748), on the sea stacks' wave clock. */
 export default function TowerFoam({ legs }: { legs: readonly WaterlineLeg[] }) {
-  const geometry = useMemo(() => createFoamRingGeometry(), [])
-  const foam = useMemo(() => createFoamMaterial(FADE_NEAR, FADE_FAR), [])
+  const foam = useFoamRings(FADE_NEAR, FADE_FAR)
   const matrices = useMemo(
     () => legs.map((l) => yawScaleMatrix({ x: l.x, y: 0, z: l.z }, 0, l.half * RING_INNER)),
     [legs],
   )
 
-  useDispose(geometry, foam.material)
-
-  useFrame(({ clock }) => {
-    foam.uTime.value = sceneSeconds(clock.elapsedTime)
-  })
-
-  return <StaticInstances matrices={matrices} geometry={geometry} material={foam.material} renderOrder={1} />
+  return <StaticInstances matrices={matrices} geometry={foam.geometry} material={foam.material} renderOrder={1} />
 }

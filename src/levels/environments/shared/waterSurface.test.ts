@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { SEABED_MAX_Y, SEABED_MIN_Y, encodeSeabedHeight, seabedHeightTexels, waterGridCoords } from './waterSurface'
+import { SEABED_MAX_Y, SEABED_MIN_Y, encodeSeabedHeight, seabedHeightTexels } from './waterSurface'
+import { WATER_GRID } from './OceanWater'
 
 describe('water grid', () => {
   it('spaces the inner cells evenly, then grows them out to the edge', () => {
-    const xs = waterGridCoords(3000, 80, 12000, 10)
+    const xs = WATER_GRID
     expect(xs).toHaveLength(101)
     expect(xs[0]).toBe(-12000)
     expect(xs[50]).toBe(0)
     expect(xs[100]).toBe(12000)
     for (let i = 10; i < 90; i++) expect(xs[i + 1] - xs[i]).toBeCloseTo(75, 6)
     for (let i = 90; i < 100; i++) expect(xs[i + 1] - xs[i]).toBeGreaterThan(xs[i] - xs[i - 1])
+    expect((xs[100] - xs[99]) / (xs[99] - xs[98])).toBeCloseTo((xs[99] - xs[98]) / (xs[98] - xs[97]), 9)
     for (let i = 0; i <= 100; i++) expect(xs[i]).toBeCloseTo(-xs[100 - i], 6)
   })
 })

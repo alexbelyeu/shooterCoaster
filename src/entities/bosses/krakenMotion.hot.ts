@@ -24,11 +24,11 @@ export function tentacleFrame(out: TentacleFrame, tau: number, sinkAt: number, s
     return out
   }
   const rise = tau / T.riseS
-  out.emerge = tau < sinkAt ? erupt(rise) : erupt(Math.min(1, rise)) * (1 - smooth((tau - sinkAt) / T.sinkS))
+  const fade = 1 - smooth((tau - sinkAt) / T.sinkS)
+  out.emerge = erupt(rise) * fade
   // A whip forward as it breaks the surface, then the sway.
   const sway = T.sway * Math.sin(tau * 1.9 + seed * 2.3) + 0.08 * Math.sin(tau * 3.7 + seed)
   let bend = sway - 0.6 * (1 - smooth(rise)) * Math.sin(rise * Math.PI)
-  const fade = tau < sinkAt ? 1 : 1 - smooth((tau - sinkAt) / T.sinkS)
   for (const at of T.slams) {
     const start = at + seed * T.slamSpread
     if (start < sinkAt) bend += slamBend(tau - start) * fade
@@ -229,11 +229,6 @@ export function armsLetGo(span: DragSpan, along: number, x: number, z: number): 
 /** A gripping tentacle with the rider `along` past the sea's edge: up and over the rails, held, then hauled under with them. */
 export function gripFrame(out: TentacleFrame, along: number): TentacleFrame {
   out.yaw = 0
-  if (along < GRIP.riseFrom || along > GRIP.haulTo) {
-    out.emerge = 0
-    out.bend = 0
-    return out
-  }
   const rise = (along - GRIP.riseFrom) / (GRIP.riseTo - GRIP.riseFrom)
   const haul = smooth((along - GRIP.haulFrom) / (GRIP.haulTo - GRIP.haulFrom))
   out.emerge = erupt(rise) * (1 - haul)
@@ -269,7 +264,7 @@ export function ramFrame(out: RamFrame, t: number): RamFrame {
   const leave = (t - RAM.at) / RAM.leaveS
   out.show = charge >= 0 && leave < 1
   out.reach = !out.show ? 0 : charge < 1 ? charge * charge : 1 - smooth(leave)
-  out.sink = out.show && leave > 0 ? smooth(leave) : 0
+  out.sink = out.show ? smooth(leave) : 0
   return out
 }
 
@@ -311,6 +306,9 @@ export function headUnder(out: Vec3, span: DragSpan, eyeAlong: number, rise = 0,
   return out
 }
 
+/** The living head's eye along the span, ahead of a rider `along` it. */
+export const leadAlong = (along: number) => Math.max(along + UNDER.lead, UNDER.lead / 2)
+
 /** The beaten head's eye along the span `dt` s after `eyeAlong` (`FALL`); one already past its resting place stays. */
 export function fallAlong(eyeAlong: number, dt: number): number {
   return Math.max(eyeAlong, Math.min(FALL.along, eyeAlong + FALL.rate * dt))
@@ -318,12 +316,7 @@ export function fallAlong(eyeAlong: number, dt: number): number {
 
 export function headFrame(out: HeadFrame, tau: number, sinkAt: number, sinkS: number): HeadFrame {
   const H = KRAKEN_HEAD
-  if (tau < 0) {
-    out.emerge = 0
-  } else {
-    const up = erupt(Math.min(1, tau / H.riseS))
-    out.emerge = tau < sinkAt ? up : up * (1 - smooth((tau - sinkAt) / sinkS))
-  }
+  out.emerge = erupt(tau / H.riseS) * (1 - smooth((tau - sinkAt) / sinkS))
   out.y = -H.depth * (1 - out.emerge) + (tau > 0 ? Math.sin(tau * 1.3) * H.bob : 0)
   return out
 }

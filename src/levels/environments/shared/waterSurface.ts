@@ -33,26 +33,14 @@ export function seabedHeightTexels(groundFn: HeightFunction, size: number, segme
 
 /**
  * Vertex coordinates along one axis of the water grid, symmetric about 0: `innerCells` (even) equal cells
- * over ±`innerHalf`, where the ride is and the swell shows, then `outerCells` each side growing
- * geometrically out to ±`outerHalf`, so the sea reaches the horizon for few triangles.
+ * over ±`innerHalf`, where the ride is and the swell shows, then `outerCells` each side growing `growth` times
+ * a cell out to ±`outerHalf`, so the sea reaches the horizon for few triangles.
  */
-export function waterGridCoords(innerHalf: number, innerCells: number, outerHalf: number, outerCells: number): number[] {
+export function waterGridCoords(innerHalf: number, innerCells: number, outerHalf: number, outerCells: number, growth: number): number[] {
   const inner = (2 * innerHalf) / innerCells
-  const reach = (ratio: number) => {
-    let sum = 0
-    for (let i = 1; i <= outerCells; i++) sum += inner * ratio ** i
-    return sum
-  }
-  // The growth ratio that ends the last cell at outerHalf, by bisection.
-  let lo = 1
-  let hi = 4
-  for (let i = 0; i < 60; i++) {
-    const mid = (lo + hi) / 2
-    if (reach(mid) < outerHalf - innerHalf) lo = mid
-    else hi = mid
-  }
   const half = Array.from({ length: innerCells / 2 + 1 }, (_, i) => i * inner)
   let x = innerHalf
-  for (let i = 1; i <= outerCells; i++) half.push(i === outerCells ? outerHalf : (x += inner * lo ** i))
+  for (let i = 1; i < outerCells; i++) half.push(x += inner * growth ** i)
+  half.push(outerHalf)
   return [...half.slice(1).reverse().map((v) => -v), ...half]
 }

@@ -15,7 +15,7 @@ import {
   ROGUE_WAVE, SECTION_SAMPLES, createWaveShape, crestPeak, shapeWave, surfPoint, waveSeconds, waveVisible, wavePoint,
 } from './rogueWave.hot'
 import { rogueWaveSite, surfSlots, waveSurfaceAt, type RogueWaveSpec } from './rogueWave'
-import { rideHeading } from './whaleBreach'
+import { rideHeading } from '../../shared/trackClearance'
 
 const WAVE_LEVELS = shippedLevels().filter((l): l is RiddenLevel & { mechanics: { rogueWave: RogueWaveSpec } } => !!l.mechanics?.rogueWave)
 /** The sea arch the corkscrew threads, ~28 s into level 3's run: the sea is calm again by then. */
