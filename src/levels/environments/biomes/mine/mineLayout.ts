@@ -4,7 +4,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { createRng } from '@/utils/rng'
 import { sampleAtOrAfter } from '@/track/setPieces'
 import { CART_LOOP, CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
-import { SHELL, shellRadius } from './caveShell'
+import { SHELL, roofHeight, shellRadius } from './caveShell'
 import { type ShiftLantern, shiftLanterns } from './ghostShift'
 import { lakeCrossing } from './lakeCrossing'
 import { beam, floorDressing, oreLumps } from './mineFloor'
@@ -186,6 +186,21 @@ function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: b
   if (lit) lanterns.push(add(add(p, right, SET.half - 7), up, SET.cap - 7))
   if (lit && both) lanterns.push(add(add(p, right, 7 - SET.half), up, SET.cap - 7))
   if (rng && air) setAir(p, up, right, rng, air)
+}
+
+/** The Day Shift's work lamps (#2769): five strings the length of the cave, each lamp hung under its roof and the string sagging between its hooks. */
+export function workLamps(): V3[] {
+  const lamps: V3[] = []
+  for (let row = -2; row <= 2; row++) {
+    for (let i = -8; i <= 8; i++) {
+      const x = i * 240
+      const z = row * 680 + 60 * Math.sin(i + row)
+      const roof = roofHeight(x, z)
+      // None where the wall has already come down
+      if (roof > 500) lamps.push([x, roof - 130 - (i % 2 ? 50 : 0), z])
+    }
+  }
+  return lamps
 }
 
 /** The lanterns on posts down the rider's left at the shaft's foot, in place of its sets (#2257): 44 off the rails, one every 45, whipping past the car as it lands. */

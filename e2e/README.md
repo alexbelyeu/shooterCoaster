@@ -279,7 +279,7 @@ in `level1-split.png`. On the settled grid every run pops the same animal at the
 moment; its earlier wall-time polling at a 3× clock drifted by up to a second and lost the bunch off screen in 2 of 5 runs (#1917).
 For each level with a turned-over ride in the run (`STEP_LEVELS.night`: every level but 10; #829, #880, #994, #1296; level 7's Sunrise Ride, #2769), a `night` step (nightly)
 rides it (`startLevel(id, seed, 'night')`, `variant()`) to the ride step's moment: the run must be `night`, the sky band (top 30%)
-dark (`NIGHT_CHECK.maxSkyLuma`; brighter than it at sunrise), the enemies as readable as the ride's probe asks (`<id>-night-enemy.png`) and the scene inside
+dark (`NIGHT_CHECK.maxSkyLuma`; brighter than it on level 7's Sunrise Ride), the enemies as readable as the ride's probe asks (`<id>-night-enemy.png`) and the scene inside
 the level's `scene` budget (`<id>-night.png`); its line ends with `programs after warm-up: +N` (failed under `--gate-programs`).
 The step looks at that one moment; `npm run review -- --level <id> --night` rides the whole Night Ride, and `npm run review:table -- --night`
 sets all eight beside their day rides (#2329).

@@ -31,7 +31,7 @@ describe('the ride review size and folder (#2288)', () => {
     expect(reviewVariant('level4', true)).toBe('night')
     expect(reviewVariant('level7', false)).toBe('day')
     expect(reviewVariant('level7', true)).toBe('night')
-    expect(() => reviewVariant('level10', true)).toThrow('level10 has no turned-over ride')
+    expect(() => reviewVariant('level99', true)).toThrow('level99 has no turned-over ride')
     expect(NIGHT_LEVELS).toEqual(getAllLevels().filter((l) => turnedRide(l.biome)).map((l) => l.id))
   })
 
