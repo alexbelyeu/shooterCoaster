@@ -50,14 +50,14 @@ function onFeedLayer(o: THREE.Object3D): void {
 
 /** The coaster car the rider sits in, as the drone sees it: built facing +z on the rails' centre line. */
 function createCarGeometry(): THREE.BufferGeometry {
-  return mergePainted([
-    painted(new THREE.BoxGeometry(5.6, 2.4, 9), FAIR.vermilion, [0, 2, 0]),
-    painted(new THREE.BoxGeometry(5.8, 0.6, 9.2), FAIR.cream, [0, 2.6, 0]),
-    painted(new THREE.BoxGeometry(5.2, 1.8, 2), FAIR.gilt, [0, 2.4, 5.2]),
-    painted(new THREE.BoxGeometry(4.4, 1.6, 1.2), FAIR.tar, [0, 4, -1.6]),
-    painted(new THREE.BoxGeometry(1.6, 1.8, 1.6), FAIR.tar, [-1.2, 5.4, -0.6]),
-    painted(new THREE.BoxGeometry(1.6, 1.8, 1.6), FAIR.tar, [1.2, 5.4, -0.6]),
-  ])
+  return mergePainted(([
+    [[5.6, 2.4, 9], FAIR.vermilion, [0, 2, 0]],
+    [[5.8, 0.6, 9.2], FAIR.cream, [0, 2.6, 0]],
+    [[5.2, 1.8, 2], FAIR.gilt, [0, 2.4, 5.2]],
+    [[4.4, 1.6, 1.2], FAIR.tar, [0, 4, -1.6]],
+    [[1.6, 1.8, 1.6], FAIR.tar, [-1.2, 5.4, -0.6]],
+    [[1.6, 1.8, 1.6], FAIR.tar, [1.2, 5.4, -0.6]],
+  ] as const).map(([size, color, at]) => painted(new THREE.BoxGeometry(...size), color, [...at])))
 }
 
 function drawCard(canvas: HTMLCanvasElement, score: number): void {
@@ -299,7 +299,7 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
       car.up.copy(run.up)
       car.lookAt(run.look.copy(carFrame.position).add(carFrame.forward))
       car.updateMatrixWorld()
-      camera.position.set(drone.x, drone.y, drone.z)
+      camera.position.copy(drone)
       camera.up.copy(run.up)
       camera.lookAt(run.look.copy(carFrame.position).addScaledVector(run.up, 3))
       camera.fov = feedFov(drone, carFrame.position)

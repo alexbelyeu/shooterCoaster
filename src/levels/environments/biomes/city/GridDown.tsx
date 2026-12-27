@@ -83,16 +83,11 @@ export default function GridDown({ track }: { track: ArcTable }) {
     return () => {
       eventBus.off('boss:hit', onHit)
       eventBus.off('boss:defeated', onDefeated)
-    }
-  }, [])
-  useEffect(
-    () => () => {
       resetGrid()
       DUSK.value = 0
       if (isE2E) e2eGrid.city = null
-    },
-    [],
-  )
+    }
+  }, [])
   useDispose(material, geometry)
 
   useFrame(({ camera }) => {

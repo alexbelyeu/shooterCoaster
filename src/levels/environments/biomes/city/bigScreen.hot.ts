@@ -88,6 +88,11 @@ function distance(a: Vec3Like, b: Vec3Like): number {
   return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)
 }
 
+/** How far `p` is from `eye` along the unit `n`. */
+function ahead(eye: Vec3Like, p: Vec3Like, n: Vec3Like): number {
+  return (p.x - eye.x) * n.x + (p.y - eye.y) * n.y + (p.z - eye.z) * n.z
+}
+
 /** Whether a drone can carry the feed: in range of the car, on any side (from behind, it films the car's tail). */
 export function canFilm(car: CarFrame, d: Vec3Like): boolean {
   const r = distance(car.position, d)
@@ -104,8 +109,8 @@ export interface ScreenSight {
 export function blocksScreen(sight: ScreenSight, d: Vec3Like): boolean {
   const { eye, centre } = sight
   const n = BIG_SCREEN.normal
-  const toDrone = (d.x - eye.x) * n.x + (d.y - eye.y) * n.y + (d.z - eye.z) * n.z
-  const toPlane = (centre.x - eye.x) * n.x + (centre.y - eye.y) * n.y + (centre.z - eye.z) * n.z
+  const toDrone = ahead(eye, d, n)
+  const toPlane = ahead(eye, centre, n)
   if (toDrone * toPlane <= 0 || Math.abs(toDrone) >= Math.abs(toPlane)) return false
   const t = toPlane / toDrone
   const hx = eye.x + (d.x - eye.x) * t - centre.x
@@ -224,7 +229,7 @@ export interface RiderView {
 export function screenInView(view: RiderView, centre: Vec3Like, normal: Vec3Like, width: number, height: number): boolean {
   const r = distance(view.eye, centre)
   if (r > SCREEN_SIGHT || r < 1e-6) return false
-  if (-((centre.x - view.eye.x) * normal.x + (centre.y - view.eye.y) * normal.y + (centre.z - view.eye.z) * normal.z) / r < MIN_FACING) return false
+  if (-ahead(view.eye, centre, normal) / r < MIN_FACING) return false
   return riderSees(view, centre, Math.hypot(width, height) / 2)
 }
 
@@ -234,11 +239,8 @@ export function screenInView(view: RiderView, centre: Vec3Like, normal: Vec3Like
  * A drone the rider may see is one the rider can shoot (#2008).
  */
 export function riderSees(view: RiderView, p: Vec3Like, half: number): boolean {
-  const dx = p.x - view.eye.x
-  const dy = p.y - view.eye.y
-  const dz = p.z - view.eye.z
-  const r = Math.hypot(dx, dy, dz)
-  const along = dx * view.forward.x + dy * view.forward.y + dz * view.forward.z
+  const r = distance(p, view.eye)
+  const along = ahead(view.eye, p, view.forward)
   if (along <= -half) return false
   const off = Math.acos(Math.max(-1, Math.min(1, along / r)))
   return off <= Math.atan(view.tanHalfFov * Math.hypot(1, view.aspect)) + Math.atan(half / r)

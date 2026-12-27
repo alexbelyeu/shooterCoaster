@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useThree } from '@react-three/fiber'
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import { blindAge, bossFell, lampSeeking, noteSeen, spotterDown, squadFlee, squadSweep, watch } from '@/entities/spawning/surveillance'
@@ -27,8 +27,8 @@ const LAMP_DROP = 12
 const NO_RAYCAST = () => {}
 const BLIND_BONUS: KillBonus = { points: BLIND.score, label: BLIND.label }
 
-const _lamp = { x: 0, y: 0, z: 0 }
-const _dir = { x: 0, y: 0, z: 0 }
+const _lamp = new THREE.Vector3()
+const _dir = new THREE.Vector3()
 const _drift = { x: 0, y: 0, z: 0 }
 
 /**
@@ -94,16 +94,14 @@ export default function HoverDrone(props: EnemyProps) {
       if (!squad || !beam) return
       mesh.userData.trick = lampSeeking(squad) ? 1 : 0
       // The spotter's beam: sweeping across the car, calling it once it finds it, then locked on as the squad goes.
-      _lamp.x = mesh.position.x
-      _lamp.y = mesh.position.y - LAMP_DROP
-      _lamp.z = mesh.position.z
+      _lamp.copy(mesh.position).y -= LAMP_DROP
       const car = camera.position
       if (watch(squad, time, beamOnCar(_lamp, aimBeam(_lamp, car, squadSweep(squad, time), _dir), car))) {
         eventBus.emit('wave:announce', SPOTTED_LABEL, 'line')
         aimBeam(_lamp, car, 0, _dir)
       }
-      beam.position.set(_lamp.x, _lamp.y, _lamp.z)
-      beam.lookAt(_lamp.x + _dir.x, _lamp.y + _dir.y, _lamp.z + _dir.z)
+      beam.position.copy(_lamp)
+      beam.lookAt(_dir.add(_lamp))
       beam.visible = true
     },
     [phase, bobRate, tiltSign, driftHeading, flee, squad, camera, beamRef],
