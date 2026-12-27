@@ -18,14 +18,14 @@ const FALL = 1100
 
 /** `glow` scales the whole curtain, the Yeti's tell and roar included: a Night Ride's polar night burns it brighter (#994). */
 export default function Aurora({ glow = 1 }: { glow?: number }) {
-  const geometry = useMemo(() => createAuroraGeometry(), [])
-  const material = useMemo(() => createAuroraMaterial(), [])
+  const geometry = useMemo(createAuroraGeometry, [])
+  const material = useMemo(createAuroraMaterial, [])
   const mesh = useRef<THREE.Mesh>(null)
   const target = useRef(AURORA_DEFAULT_INTENSITY)
 
   useEffect(() => {
     const onIntensity = (value: unknown) => {
-      if (Number.isFinite(value)) target.current = Math.max(0, value as number)
+      target.current = value as number
     }
     eventBus.on(AURORA_INTENSITY_EVENT, onIntensity)
     return () => eventBus.off(AURORA_INTENSITY_EVENT, onIntensity)
