@@ -16,7 +16,7 @@ function reach(geometry: THREE.BufferGeometry, fov: number, aspect: number): num
 }
 
 describe('the ride car', () => {
-  it('has a livery in six worlds', () => expect(cars.length).toBeGreaterThanOrEqual(6))
+  it('has a livery in all ten worlds', () => expect(cars.length).toBe(10))
 
   it.each(cars)('%s keeps to the bottom of the frame and the triangle budget', (_, livery) => {
     const geometry = buildRideCar(livery)
