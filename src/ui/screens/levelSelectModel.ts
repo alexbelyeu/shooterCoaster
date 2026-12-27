@@ -4,7 +4,7 @@ import type { LeaderboardEntry, ScoreEntry } from '@/types/game'
 import { previousLevel } from '@/levels/LevelRegistry'
 import { RUSH_STARS, bestOn, ridesLeft, rushKey, rushStages, rushUnlocked, type RushBest, type RushLevel } from '@/levels/bossRush'
 import { TOUR_STARS, tourBestOn, tourKey, tourStages, tourUnlocked, type TourBest } from '@/levels/grandTour'
-import { NIGHT_ATMOSPHERES, hasNightRide } from '@/levels/environments/nightPreset'
+import { turnedRide, type TurnedRide } from '@/levels/environments/nightPreset'
 import type { Medal } from '@/levels/medals'
 
 export interface LevelSelectSource {
@@ -29,9 +29,9 @@ export interface LevelCard {
   bestInitials: string | null
   /** Name of the level whose star unlocks this one (null when unlocked or first). */
   unlockedBy: string | null
-  /** Offers the Night Ride toggle (#829): the level has all its stars and its biome a night preset. */
-  nightRide: boolean
-  /** What its board says with that toggle on (`LevelConfig.nightDescription`); without one, its `description`. */
+  /** The turned-over ride its switch offers (#829, #2769), once the level has all its stars. */
+  turned: TurnedRide | undefined
+  /** What its board says with that switch on (`LevelConfig.nightDescription`); without one, its `description`. */
   nightDescription?: string
   /** The level's three medals (#879) and which it has won; none while it is locked. */
   medals: { id: string; name: string; line: string; earned: boolean }[]
@@ -48,10 +48,9 @@ export function medalsLine(medals: readonly Pick<LevelCard['medals'][number], 'n
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`
 
-/** A card flipped to its Night Ride (#1057) paints its postcard on the night preset's sky, zenith to horizon; null without one. */
-export function nightPostcardSky(biome: BiomeType): string | null {
-  const sky = NIGHT_ATMOSPHERES[biome]?.sky
-  return sky ? `linear-gradient(${hex(sky.zenith)}, ${hex(sky.horizon)})` : null
+/** A card flipped to its turned-over ride (#1057) paints its postcard on that ride's sky, zenith to horizon; a sunrise's gold stands clear of the plate. */
+export function turnedPostcardSky({ atmosphere: { sky }, to }: TurnedRide): string {
+  return `linear-gradient(${hex(sky.zenith)}, ${hex(sky.horizon)}${to === 'day' ? ' 55%' : ''})`
 }
 
 /** A world's still from its day ride (`npm run stills`, #2249); relative to the build's base, so the portal zip finds it too. */
@@ -83,7 +82,7 @@ export function buildLevelCards(
       bestScore: unlocked ? Math.max(0, (top ?? saved)?.score ?? 0) : 0,
       bestInitials: unlocked ? (top?.initials ?? null) : null,
       unlockedBy: levels.find((l) => l.id === previousId)?.name ?? null,
-      nightRide: stars === STARS_PER_LEVEL && hasNightRide(level.biome),
+      turned: stars === STARS_PER_LEVEL ? turnedRide(level.biome) : undefined,
       medals: unlocked
         ? medalsOf(level.id).map(({ id, name, line }) => ({ id, name, line, earned: savedMedals[level.id]?.includes(id) ?? false }))
         : [],

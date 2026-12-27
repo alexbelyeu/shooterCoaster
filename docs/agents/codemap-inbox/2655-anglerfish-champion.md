@@ -1,0 +1,1 @@
+- `src/levels/environments/`: level 3's champion, the anglerfish (#2655), is `biomes/ocean/champion.ts`, pinned by `shared/champion.test.ts`. The ocean's stacks, rocks, foam, reef and gulls are now all drawn by `biomes/ocean/Decorations.tsx` (`SeaStacks`, `Reef` and `Seabirds` are gone); its kelp and gulls sway by their height and span, with no attribute of their own.

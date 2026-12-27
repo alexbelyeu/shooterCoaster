@@ -36,7 +36,7 @@ describe('sweepTour', () => {
 
   it('leaves the ground out of the nearest, the ride out of the view, and a far thing out of both', () => {
     expect(sweepTour(flight(35), [tower('terrain')], VIEW).nearest).toEqual([])
-    expect(sweepTour(flight(1), [tower('station')], VIEW).fullest.share).toBe(0)
+    expect(sweepTour(flight(1), [tower('station')], VIEW)).toMatchObject({ nearest: [{ ride: true }], fullest: { share: 0 } })
     expect(sweepTour(flight(500), [tower('minaret')], VIEW)).toMatchObject({ nearest: [], through: [], fullest: { share: 0 } })
   })
 })

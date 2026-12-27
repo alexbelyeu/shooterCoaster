@@ -5,7 +5,7 @@ import { ATMOSPHERES, type AtmosphereConfig } from './atmosphere'
 /**
  * Night Ride presets (#829): a biome's atmosphere after dark, the whole of it (sky, moon, lights, fog, grade), so a
  * night run swaps one config and every reader of the atmosphere follows: the dome, its baked env map, the lights,
- * `combineFog`'s base fog and the post grade. A biome with no entry has no Night Ride.
+ * `combineFog`'s base fog and the post grade. A biome with no entry has no Night Ride; the city, dark already, has `SUNRISE`.
  *
  * The moon is the sun slot (`sunDirection`, a small cool disc); the directional light stays strong enough, and the
  * hemisphere fill bright enough, for enemies to read against the dark sky. `lampGlow` lights the biome's own lamps (the aurora, the lava, the gym's work lights in place of its house lights, the jungle temple's torches and fireflies, the harbour's lighthouse), `enemyRimLift` brightens the enemies' edges.
@@ -357,11 +357,78 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
   },
 }
 
-export function hasNightRide(biome: BiomeType): boolean {
-  return NIGHT_ATMOSPHERES[biome] !== undefined
+/**
+ * The Metropolis at sunrise (#2769): the sun just up at the end of the avenues, gold on what it reaches and pink in the
+ * haze, the canyons between still blue with the towers' long shadows (`biomes/city/sunShade.ts`).
+ */
+export const SUNRISE: AtmosphereConfig = {
+  sky: {
+    zenith: 0x5a90c4,
+    horizon: 0xffb684,
+    ground: 0x9a7a68,
+    horizonFalloff: 0.5,
+    sunColor: 0xffd080,
+    sunSize: 0.045,
+    sunGlow: 1,
+    cloudiness: 0.45,
+    cloudColor: 0xff9a94,
+    cloudSpeed: 3,
+    cloudStretch: 2.4,
+  },
+  // Up the street the station launches down, a little off its line so the shadows reach into it
+  sunDirection: [1, 0.24, -0.04],
+  sunLightColor: 0xffa648,
+  sunLightIntensity: 4.5,
+  hemiSkyColor: 0xa4bcd8,
+  hemiGroundColor: 0xa07458,
+  hemiIntensity: 0.9,
+  fogNear: 300,
+  fogFar: 4600,
+  envIntensity: 0.55,
+  grade: {
+    exposure: 0.95,
+    temperature: 0.06,
+    tint: 0.02,
+    shadowTint: 0x3a5a88,
+    highlightTint: 0xffc070,
+    splitTone: 0.22,
+    contrast: 1.1,
+    saturation: 1.08,
+    vibrance: 0.25,
+    vignette: 0.32,
+  },
+  // Half the windows off, the signs turned down
+  lampGlow: 0.5,
+  enemyRimLift: 1.6,
+  // Grid Down: the substation's smoke goes over the sun with the power, and the city is back in the last of the night
+  dusk: {
+    sky: { zenith: 0x141a38, horizon: 0x4a2c3c, sunColor: 0xff6a4a, sunGlow: 0.25, cloudColor: 0x2c2440 },
+    sunDirection: [1, 0.24, -0.04],
+    sunLightColor: 0xd0708a,
+    sunLightIntensity: 0.35,
+    hemiSkyColor: 0x5a64a8,
+    hemiGroundColor: 0x3a2a40,
+    hemiIntensity: 0.4,
+    turnsFog: true,
+  },
 }
 
-/** The atmosphere a run of `biome` draws: its night preset on a Night Ride that has one, else the biome's own. */
+/** A level's other ride, what all its stars win: its light, what it is called and which way it turns the light. */
+export interface TurnedRide {
+  name: string
+  atmosphere: AtmosphereConfig
+  /** What it turns the usual ride's picture into. */
+  to: 'night' | 'day'
+}
+
+/** `biome`'s turned-over ride: a Night Ride, or in a world that is dark already the lights coming up (#2769). */
+export function turnedRide(biome: BiomeType): TurnedRide | undefined {
+  if (biome === 'city') return { name: 'Sunrise Ride', atmosphere: SUNRISE, to: 'day' }
+  const night = NIGHT_ATMOSPHERES[biome]
+  return night && { name: 'Night Ride', atmosphere: night, to: 'night' }
+}
+
+/** The atmosphere a run of `biome` draws: its turned-over ride's on one that has it, else the biome's own. */
 export function atmosphereFor(biome: BiomeType, variant: RideVariant): AtmosphereConfig {
-  return (variant === 'night' && NIGHT_ATMOSPHERES[biome]) || ATMOSPHERES[biome]
+  return (variant === 'night' && turnedRide(biome)?.atmosphere) || ATMOSPHERES[biome]
 }

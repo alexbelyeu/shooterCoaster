@@ -5819,3 +5819,131 @@ startup (303) and the largest chunk (260) stay. Both features stay whole: a figh
 worth 3 KB, and every ride still downloads less than before the music moved (shared was 504).
 **Consequences:** About 0.6 KB shared and 0.5 KB in Theme Park are left once #2710 lands, and they are not a budget for the
 next feature. The spotter's book (#2656, 1.2 KB shared) has to win its room back from shared code first.
+
+## 2026-12-26 — Champions are props that ride ahead of the car (builder, #2648)
+
+**Context:** Each world gets a mid-ride fight smaller than its boss. Levels 1, 5 and 10 come first.
+**Decision:** A champion is a `prop` target, not an enemy or a boss: its hits keep the chain without adding links, and it pays one bonus (`CHAMPION`) in `maxScore`. It keeps ahead of the rider's smoothed look, so it can't be ridden past. It is data on its world (`World.champion`), switched on by `champion: true` and mounted by `LevelScene`, as the encore is; not in Boss Rush. "Never simultaneous" counts the whole on-screen window (`championWindow`): level 10's canary moved from 25.5 to 29.4 s and stays 3.8 s, not 5; level 5's phoenix from 31 to 32 s; level 1's second pair of night shells from 24.6 to 16.8 s.
+The king takes 7 hits, as golems wade past in front of him wherever he rides, and the drakes catch one lava bomb, at 28 s, not two at 27 and 29 s: with the king to shoot, a fling broke a phone's chain.
+**Consequences:** Champions count in no kill total, wave or medal. Points are the same in every world. Difficulty is `hits` against `seconds` (`champion.test.ts`), and `ahead`: the ride review's player shoots the nearest target, so a champion farther off than the crowd loses a third of its shots.
+
+## 2026-12-26 — The mine, the jungle and the city get room for what is queued; the total stays (Director, #2648)
+
+**Context:** The champions (#2648, branch `agent/2648-world-champions`) were trimmed to fit `world-mine`'s 32 KB, then the cavern's depth (#2756) landed first. With `main` at a52eb100 merged, the branch reads 32.2 KB. The jungle has 0.3 KB left and the city 0.4, and a champion (#2655), an encore (#2695) and shootable scenery (#2730) still want about 0.35, 0.25 and 0.3 KB a world. The champions have already cost three builder rounds.
+**Decision:** `world-mine` 32 -> 33 KB, `world-jungle` 36 -> 36.5, `world-city` 28 -> 28.5. `sharedJsGzipKB` gives the 2 KB back, 500 -> 498 (492.9 on `main` since #2723), so `jsTotalGzipKB` stays 837.
+**Consequences:** A player downloads at most 1 KB more for a world and no more in all. This room is for those three issues; anything else in these worlds pays for its bytes by trimming.
+
+## 2026-12-26 — The spotter's book saves its finds beside the medals (Builder, #2656)
+
+**Context:** The book needs one saved record of the sights and champions shot per world. Hidden Gold is already saved in
+`savedMedals`, a list of ids per level with its own merge and check, and every reader of it asks for ids it knows.
+**Decision:** A find is an id in that list (`rareSight`, `nightSight`, `champion`), not a new persisted field. It is
+saved at the shot, not with the results, so a ride quit after a visitor that comes one ride in four keeps it.
+The book's pictures are one SVG file, not JSX: they cost no JS.
+**Consequences:** No store change, no migration; "Clear local data" clears the book too. No medal may take one of those
+three ids, and code that counts `savedMedals` must count known ids, never the list's length.
+
+## 2026-12-26 — Levels 4 and 8: a long chain's light follows the world's shape (builder, #2691)
+
+**Context:** #2629's rose drift lines read as map contours on every slope, and its one flower, 9 to 16 units apart, was stamped over trunks, leaves and hills alike.
+**Decision:** Level 4: a rose alpenglow comes down from the peaks, 90 units lower with each milestone and lower still on faces turned to the sun; the crystals keep their rose light. Level 8: flowers of two shapes and many sizes grow in noise-shaped drifts on the ground and the crowns, wider and bigger with each milestone. A flower belongs to a cell in 3D and lies flat on the face that passes near its middle, so neither a steep bank nor a crown's facets stretch or cut it; brown surfaces (trunks) get none.
+**Consequences:** Both stay a uniform read by materials the world already draws. A light that should follow the land takes the surface's height and facing, not a repeating pattern over world XZ.
+
+## 2026-12-26 — The Helicopter is red and its rotor is clear (Builder, #2721)
+
+**Context:** Its cyan rim was the colour of the rails and the drones, and since #2651 brought it close, its rotor's blur disc covered up to half the screen.
+**Decision:** Its hull burns red-orange with dark glass. Its rotor (radius 150, not 200, which reached almost to the camera) is four blades with thin fading streaks at the rim. Its fourth place is ahead, not 190 to the right behind the avenue's tower.
+**Consequences:** Nothing else in the city should be red-orange at that size. The review's `same picture longest in the boss fight` on a phone rises from 3.8 s to about 9 s: much of what changed the picture there was the sheet itself.
+
+## 2026-12-26 — Builds drop the library methods nothing names (Builder, #2723)
+
+**Context:** Shared JS was at 498.9 of 500 KB with three features waiting. Tree shaking keeps every method of a class it
+keeps, so three, postprocessing, React and r3f shipped over 200 methods no code in the bundle names.
+**Decision:** `scripts/unreadMethods.json` lists them and the build cuts them. The list is written down, not worked out in
+each build, because a chunk's hash is fixed before the whole bundle can be searched. The build then searches every chunk
+for the names and fails on any it finds, in a string too, so a wrong cut can't ship unseen.
+**Consequences:** Shared JS 498.9 -> 491.9 KB, startup 300 -> 293. Code that starts using a listed method works in
+`npm run dev` and fails `npm run build` with the name to delete from the list. The check can't see a name put together at
+run time (`obj['set' + x]`): don't call library methods that way.
+
+## 2026-12-26 — Level 2: a long chain's lamplight comes from houses, not pools (builder, #2725)
+
+**Context:** #2646 lit soft slivers at random in the sand and darkened the dunes by up to 56% to set them off; it read as spilled paint on black ground.
+**Decision:** The light has a source: a buried house's flat roof, its arched doorway (the towers' own shape) and two windows, facing another house across a street, the spill widening and fading from the door. The dunes are no longer dimmed: only the small roofs are darker than with no chain. A fifth of the houses wake at each milestone; the last fifth stay dark, so the streets have gaps.
+**Consequences:** Still one uniform read by the terrain material: no mesh, material or bytes added. A light drawn flat on the ground needs the thing it comes from drawn beside it, not darker ground round it.
+
+## 2026-12-26 — The Guardian's heart takes five hits, his spiders the rest (Builder, #2728)
+
+**Context:** On an upright phone his heart is the only thing in the frame once his head is down, and nothing solid can stand behind it, so every extra heart hit is a third of a second with one target. Rubble shed off his jaw flew down the line to the heart and took the hits meant for it.
+**Decision:** The heart drops from 10 hits to 5 and temple spiders off his upper lip replace the jaw's rubble, on both screens, more often on a narrow one. The hp stays the same on every screen: runs share a leaderboard.
+**Consequences:** Don't raise the heart's hits to lengthen the fight, or throw anything down the line to it: shed more spiders instead. They share the rubble's cap (`GUARDIAN_RUBBLE.max`), so the server limits don't move.
+
+## 2026-12-26 — `budgets.json` comments say what a number means; the pacing history they held (builder, #2737)
+
+**Context:** The `_comment` fields had grown into 33 KB of dated notes that every agent opening the file paid to read. Most are entries in this file already; the ones below were only in the comments. No number changed.
+**Decision:** A `_comment` is one to three sentences: what the number holds, how it is measured, who may change it, where the reasons are. A new reason goes in a decision entry, never in the comment. Notes that had no entry (seed 1337; "targets" are #937's 3 s gap / 10% share / 0.6 boss):
+
+- **level1**: pacing on the targets once lift-hill rings and the Blimp's lead through the finale helix met them.
+- **level2**: pacing on the targets after three PRs held them on CI (#1076, #1078, #1080). #1111's retune met the challenge limits but read 14% on the deterministic run; re-timed waves hold 10% (#1130).
+- **level3**: pacing on the targets with lines of seven jellyfish up the lift, sharks and flying fish a second sooner (#1029).
+- **level4**: gap from #1078's denser waves, all targets once the Yeti arrived on the ride (#1146); it read exactly 10%, so one more empty half second failed it. Challenge limits met after #1098 (held on #1102, #1112). `scene` 80 draws / 70 objects after its fleets (#2467).
+- **level5**: pacing on the targets after two PRs held them on CI (#1069, #1088; earlier rounds #1076, #1078, #1080, #1082); challenge limits met after #1254. `scene` 110 draws / 120 objects after its fleets (#2365).
+- **level6**: gap from #1033, share and boss floor from #1038 and #1039, 10% share from #1187; challenge limits met after #1093. `afterBossSecondsMax` 4.5 -> 2 once the Medusa's fall ended the run (#2032); the pacing step beats her since #2046 (#2040).
+- **level7**: first lowered with its drone waves in rings (#950) and the Helicopter flying high enough to clear the towers (#967, #968, #989); 2.5 s gap from #1185 (PR #1202); 20% share and 0.7 boss floor from #1753, the hub's shut lunges being the fight's challenge. The hub takes 18 hits so the step's player beats it (#2047).
+- **level8**: gap from #1183, 10% share once passage spiders met the curtain (#1504).
+- **level9**: slice ceilings 5 s / 30% / 0.8 (#1172), then the targets with a wave every 3 s (#1176), which also met the challenge limits.
+- **level10**: slice ceilings 4 s / 25% / 0.85 (#1184), then the targets and the challenge limits with 182 bats (#1269). `afterBossSecondsMax` 5 -> 2 once the Mine Wyrm fell (#2028), for a 2-hits-a-second player too (#2038).
+- **A boss left standing fails the level** (#2033), in the boss's bucket, so `knownOverOnly: "boss"` excuses it.
+- The 2026-12-25 world music raises (shared JS 504 -> 497 KB) were #2683, for #2684.
+
+**Consequences:** `grep` a level or issue here for why a ceiling is what it is.
+
+## 2026-12-26 — The ride car hides what it covers (Builder, #2765)
+
+**Context:** The gun hangs on the camera, so `sight()` skips it. The front of the car you ride in is as near the eye, but a target behind it can't be seen.
+**Decision:** The car is a mesh of the world, placed by the seat, and `sight()` counts it as an occluder. A livery that changes a level's kills, score or chain on seed 1337 is made smaller, not marked `seeThrough`.
+**Consequences:** Level 4's sled is slimmer and lower than the other two cars. A new livery needs a ride review against `main` on desktop and phone.
+
+## 2026-12-26 — The target edge is drawn from the scene's alpha, not on the enemies (Builder, #2770)
+
+**Context:** Stand-out targets needs a light edge with a dark line outside it on every enemy, open weak point, projectile and
+bonus, at a steady width, with no change at all while it is off. The issue suggested the material enemies already use. A
+fresnel edge there follows the surface's angle, so a drone's flat sides would get none, and nothing in it can draw outside
+the shape. A second mesh each would have broken the 15% draw limit.
+**Decision:** While it is on, targets write 0 into the alpha of the frame the composer already renders, through blend state
+alone, and one more effect in the existing pass draws the edge round it. What is a target comes from the collision
+registry: a new target can't be registered without saying what draws it.
+**Consequences:** Same draw calls on and off, any shape, instanced or not. Targets that overlap share one outline. The edge is per draw, not per
+instance: a fleet, or a pooled prop's `InstancedMesh`, is edged whole while any of its instances is a target, so an enemy
+still flying in, or a spent knot, shares the edge of its shootable neighbours. A lone enemy has none until a shot can hit it. Two private calls of three's renderer are wrapped; a test fails if an
+upgrade moves them.
+
+## 2026-12-26 — The Mine's phone picture changes at the climb, the drift and the lake (Builder, #2776)
+
+**Context:** The issue measured the longest still picture on the lake. By the time it was built, #2731 and the champion had cut that to 6 s, and the longest on a phone was 11.2 s from the station to the shaft, then 9 s in the drift. The measure compares light and dark over the frame, and all of them were a dark roof over a bright floor.
+**Decision:** Change light and dark, not only add props: moonlight on the roof over the climb (wide and past the shaft: a tight pool blinked dark as the car crested, which put Daily days and seed 1337 over the flicker ceiling), a black stope under the drift, and a black lake bed so the water stops showing paving. The mirrors of crystals under 50 tall and back from the shore are dropped to pay for the new pieces' triangles.
+**Consequences:** Three of the drift's bats move to the first turn, for the hole at 2.8 s, so the level keeps its 167; those three have no Echo there, so `maxScore` falls 30. The scene stays under its triangle ceiling, with about 2,000 to spare.
+
+## 2026-12-27 — Level 4's sights move for its champion (builder, #2655)
+
+**Context:** A champion comes at 18 s or later, never with another sight, and level 4's ride is full: the rare visitor flew at 17 s, the mammoth's block comes on screen at 22.1 s, and the golden target stood at 30 s, after the champion.
+**Decision:** The walrus fights from 18 to 22 s, the shortest a champion may. The Rocket Penguin moves to 24.8 s and the golden target to 10 s. He takes 6 hits, not 7: on a phone the skuas in front of him take half the shots, and 7 left him one hit short.
+**Consequences:** At 3 hits a second he falls after 2.4 s on desktop and 2.0 s on a phone, and after 2.0 to 4.0 s in January's three Daily Runs here; at 2 he gets away on both sizes. Anything new on level 4 between 17.3 and 23.6 s has to share the screen with him.
+
+## 2026-12-27 — Level 5 has an encore; level 1 keeps its prize balloons instead (Builder, #2695)
+
+**Context:** #2695 asks for an encore on the other seven worlds, and for level 1's golden balloons on the encore's rule or a reason to keep them apart.
+**Decision:** Level 1 stays apart. Its tow sets the car down at 56.0 s, so at best 4.0 s are left on the rails: an encore from the kill would end the run on the cable, and one from the set-down would be `ENCORE.leastLeft` long at most. The prize balloons also come out for a late kill, which gets no encore, and the crew throw the same ones during the fight. They still leave from the kill, on the cable or not (#2256), so the wait for the rails is never empty. A world's prizes can now move their own way (`EncorePrizes.motion`); level 5's hop.
+**Consequences:** Levels 2, 3 and 10 still share one movement (`FLOATS`); a world added after them brings its own. Moving level 1's set-down earlier would reopen the question, and `prizeBalloons.test.ts` fails then.
+
+## 2026-12-27 — world-city budget 28.5 -> 30 KB for level 7's Sunrise Ride; the total stays (Director, #2799)
+
+**Context:** Three stars on level 7 won nothing until the Sunrise Ride (#2769, draft PR #2801). `world-city` on `main` is 29,072 B gz of 29,184. With the ride merged it is 29,933 B, 749 over; with the city's car (#2795) merged too, 29,890 B. About 790 B of the ride is the towers' shadows. Dropping them would fit it with a few bytes to spare at best, but long shadows are what make it a sunrise, and an acceptance criterion. The 0.5 KB given on 26 Dec for the city's champion (#2655) and encore (#2695) is nearly all used, and neither is built.
+**Decision:** `world-city` 28.5 -> 30 KB, shadows kept. `sharedJsGzipKB` gives the 1.5 KB back, 498 -> 496.5 (493.9 with both PRs merged), so `jsTotalGzipKB` stays 837.
+**Consequences:** About 0.8 KB is left once both PRs land: 0.35 for the champion, 0.25 for the encore, the rest for fixes. Any other city feature pays by trimming. `world-mine` is not raised for #2769's second half: it has no measured size yet, and #2776 is changing the same world. Its builder measures after that, trims, and asks with a number if it still doesn't fit.
+
+## 2026-12-27 — world-mine budget 33 -> 34.5 KB for level 10's lake crossing (Director, #2802)
+
+**Context:** #2776 (draft PR #2803) cuts the longest still picture before the Wyrm on a phone from 11.2 to 5.6 s, part of Alex's "the level feels flat" (#1736). `world-mine` is 34,830 B gz with it, 33,624 on `main`: 1,038 B over 33 KB, and 14 B over the 34 KB asked for. A barge, a third crystal rib and the ripples were already cut. What is left (hoist, gate, mirror, wake, black water, stope) is what the acceptance criteria ask for or what breaks up the still stretches. The raise to 33 on 26 Dec was for the champion and shootable scenery, both now on `main`.
+**Decision:** `world-mine` 33 -> 34.5 KB, nothing more cut. `jsTotalGzipKB` 837 -> 838.5, as it must equal the sum. The room is not taken from shared JS here because #2804 (the city's room) changes that same line and is still open: two edits would conflict.
+**Consequences:** A player on level 10 downloads 1.2 KB more. About 0.5 KB is left, for fixes such as #2784's flicker. The mine's half of #2769 still has no room of its own: it measures, trims, then asks. Once #2804 is on `main`, the Director can take the 1.5 KB back: `sharedJsGzipKB` 496.5 -> 495 (493.9 measured with the city's PRs) and the total to 837.
