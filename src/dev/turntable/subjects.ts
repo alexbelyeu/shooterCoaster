@@ -21,7 +21,7 @@ import { GUST, HANG } from '@/entities/bosses/stormRocMotion.hot'
  * specs are keyed by `EnemyType` and `BossType`, so an enemy or boss with no subject fails `tsc -b`.
  */
 /** The worlds' champions (#2648), which `ChampionPose.tsx` draws. */
-export type ChampionId = 'balloonGiraffe' | 'sunScarab' | 'anglerfish' | 'thinIceWalrus' | 'golemKing' | 'streetSweeper' | 'stoneFrog' | 'weathercock' | 'batMatriarch'
+export type ChampionId = 'balloonGiraffe' | 'sunScarab' | 'anglerfish' | 'thinIceWalrus' | 'golemKing' | 'stoneFrog' | 'streetSweeper' | 'weathercock' | 'batMatriarch'
 export type SubjectId = EnemyType | ChampionId | 'goldenBalloon' | 'blenderCrow' | BossType
 
 export interface Subject {

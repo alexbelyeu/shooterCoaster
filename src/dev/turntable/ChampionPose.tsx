@@ -16,7 +16,7 @@ import { champion as stoneFrog } from '@/levels/environments/biomes/jungle/champ
 import { champion as batMatriarch } from '@/levels/environments/biomes/mine/champion'
 import { REST_TIME, type ChampionId } from './subjects'
 
-const CHAMPIONS: Record<ChampionId, Champion> = { balloonGiraffe, sunScarab, anglerfish, thinIceWalrus, golemKing, streetSweeper, stoneFrog, weathercock, batMatriarch }
+const CHAMPIONS: Record<ChampionId, Champion> = { balloonGiraffe, sunScarab, anglerfish, thinIceWalrus, golemKing, stoneFrog, streetSweeper, weathercock, batMatriarch }
 /** Game seconds between the strip's hits. */
 const HIT_S = 0.3
 
