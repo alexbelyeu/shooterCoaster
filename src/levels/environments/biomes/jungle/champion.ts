@@ -41,7 +41,7 @@ export const champion: Champion = {
     painted(new THREE.CylinderGeometry(1, 1, 48, 12), TONGUE, [0, 0, 0], [0, 0, Math.PI / 2]),
     painted(new THREE.CylinderGeometry(130, 110, 12, 11), '#7fd82a', [0, -86, 0], [0, 0, 0], [1, 1, 0.45]),
   ],
-  pose({ children, position, rotation, scale }, { phase, left, jolt, fall, away }) {
+  pose({ children, position }, { phase, left, fall, away }) {
     const out = 1 - left
     const beat = Math.sin(2.5 * phase)
     const whip = Math.min(1, 6 * fall)
@@ -59,7 +59,6 @@ export const champion: Champion = {
     const haul = 2600 * Math.max(0, fall - 0.15) ** 2
     pad.position.y = -hop - 2 * haul
     position.set(900 * away, hop + haul, 0)
-    scale.y = 1 - 0.12 * jolt
   },
   blast: { reach: 1.2, targets: 3 },
   burst: nightBurst([JADE, GOLD, STONE], 'crunch', { shape: 'chunk', up: 40, gravity: 60 }),
