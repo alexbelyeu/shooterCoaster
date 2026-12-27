@@ -1,8 +1,9 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { flipWinding, geometryOf, mergePainted, painted, paintedAt, paintedPolygon, pose, strut, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { bent, darkUnder, grin, recolor } from './enemyPaint'
 import { EnemyFleet } from './enemyFleet'
-import { withEmissivePatch, withRim } from './enemyRim'
+import { withEmissivePatch, withRim, withVertexPatch } from './enemyRim'
 import { IMP_ORANGE, IMP_DARK, OBSIDIAN as OBSIDIAN_HEX, LAVA, LAVA_HOT, DRAKE_CHARCOAL, DRAKE_MEMBRANE, DRAKE_GLOW, WISP_EMBER, WISP_FLAME, WISP_WHITE, WISP_RIM, WISP_RIBBON_ROOT, WISP_RIBBON_TIP } from './enemyPalette'
 import type { Warmable } from './warmable'
 import { patchShader } from '@/levels/environments/shared/patchShader'
@@ -121,8 +122,7 @@ export const EMBER_WISP_FLICKER = { value: 0 }
  */
 export const EMBER_WISP_RIBBON_MAT = (() => {
   const material = new THREE.MeshBasicMaterial({
-    vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    blending: THREE.AdditiveBlending, fog: false, forceSinglePass: true,
+    vertexColors: true, side: THREE.DoubleSide, ...ADDITIVE, fog: false, forceSinglePass: true,
   })
   patchShader(material, 'sc-wisp-ribbon', { uFlicker: EMBER_WISP_FLICKER }, {
     common: 'uniform float uFlicker;\nattribute float aRibbon;',
@@ -541,19 +541,8 @@ transformed = (uDrakePose[int(aPart + 0.5)] * vec4(transformed, 1.0)).xyz;
 `
 
 /** Moves each part of `material`'s drake by its matrix in `pose` (`drakePose.hot.ts` `poseDrake`); every material built the same way shares one program. */
-export function withDrakePose<T extends THREE.Material>(material: T, pose: { value: THREE.Matrix4[] }): T {
-  const base = material.onBeforeCompile
-  const baseKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    base.call(material, shader, renderer)
-    shader.uniforms.uDrakePose = pose
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${DRAKE_POSE_PARS}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${DRAKE_POSE_APPLY}`)
-  }
-  material.customProgramCacheKey = () => `${baseKey}-drake-pose`
-  return material
-}
+export const withDrakePose = <T extends THREE.Material>(material: T, pose: { value: THREE.Matrix4[] }): T =>
+  withVertexPatch(material, 'drake-pose', { uDrakePose: pose }, DRAKE_POSE_PARS, DRAKE_POSE_APPLY)
 
 /** A drake at rest: each part's matrix the identity. */
 export const drakeRestPose = () => ({ value: Array.from({ length: DRAKE_PARTS }, () => new THREE.Matrix4()) })

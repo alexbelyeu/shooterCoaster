@@ -1,3 +1,5 @@
+import { propTarget } from '@/levels/environments/shared/prizeTarget'
+import { ADDITIVE, canvasTexture } from '../../shared/lampGlow'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -49,21 +51,12 @@ function buildShaftGeometry(): THREE.BufferGeometry {
   return mergePainted([0, 1, 2, 3].map((f) => new THREE.PlaneGeometry(1, 1).translate(0.5, 0, -0.5).rotateX((f * Math.PI) / 2)))
 }
 
-/** A `w` × `h` canvas and the texture that shows it. */
-function canvasTexture(w: number, h: number): [CanvasRenderingContext2D, THREE.CanvasTexture] {
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  return [canvas.getContext('2d')!, texture]
-}
-
 /** Sunlight in dust: streaks along the shaft, faded to each face's edges and down its length. */
 function buildShaftTexture(): THREE.CanvasTexture {
   const w = 128
   const h = 64
   const [ctx, texture] = canvasTexture(w, h)
+  texture.colorSpace = THREE.SRGBColorSpace
   const img = ctx.createImageData(w, h)
   for (let y = 0; y < h; y++) {
     const v = y / (h - 1)
@@ -94,6 +87,7 @@ const GLYPH_PATHS = [
 /** The glyphs in two rows on a dark ground, drawn at load. */
 function buildGlyphTexture(): THREE.CanvasTexture {
   const [ctx, texture] = canvasTexture(256, 128)
+  texture.colorSpace = THREE.SRGBColorSpace
   ctx.fillStyle = '#2a1c0c'
   ctx.fillRect(0, 0, 256, 128)
   ctx.strokeStyle = '#ffcc66'
@@ -171,10 +165,8 @@ export default function SunMirror({
       shaftMaterial: new THREE.MeshBasicMaterial({
         map: shaftTexture,
         color: SUN_GOLD,
-        transparent: true,
         opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
+        ...ADDITIVE,
         side: THREE.DoubleSide,
         fog: false,
         toneMapped: false,
@@ -192,23 +184,16 @@ export default function SunMirror({
     age.current = -1
     armed.current = true
     DARK_LIT.value = 0
-    registerCollisionTarget({
-      id: TARGET_ID,
-      kind: 'prop',
-      drawnBy: () => pivot.current,
-      getPosition: () => centre,
-      radiusSq: SUN_MIRROR.hitRadius ** 2,
-      onHit: () => {
-        if (!armed.current || !mirrorOpen(rideProgress(), doorT)) return false
-        armed.current = false
-        age.current = 0
-        unregisterCollisionTarget(TARGET_ID)
-        sfx().trackSwitch()
-        sfx().starChime(1)
-        eventBus.emit('wave:announce', LIT_LABEL)
-        return true
-      },
-    })
+    registerCollisionTarget(propTarget(TARGET_ID, SUN_MIRROR.hitRadius, centre, () => pivot.current, () => {
+      if (!armed.current || !mirrorOpen(rideProgress(), doorT)) return false
+      armed.current = false
+      age.current = 0
+      unregisterCollisionTarget(TARGET_ID)
+      sfx().trackSwitch()
+      sfx().starChime(1)
+      eventBus.emit('wave:announce', LIT_LABEL)
+      return true
+    }))
     return () => {
       unregisterCollisionTarget(TARGET_ID)
       DARK_LIT.value = 0

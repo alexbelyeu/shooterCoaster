@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { WATER_WAVE_GLSL } from '../../shared/waterWaves'
 import { KELP_HEIGHT } from './seaDimensions'
@@ -68,9 +69,7 @@ export function createFoamMaterial(fadeNear: number, fadeFar: number): AnimatedM
       uFadeNear: { value: fadeNear },
       uFadeFar: { value: fadeFar },
     },
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    ...ADDITIVE,
   })
   return { material, uTime }
 }

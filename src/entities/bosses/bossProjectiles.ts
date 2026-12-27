@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { eventBus } from '@/core/EventBus'
-import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import type { DeathStyle } from '@/effects/deathStyles'
 import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
+import { shake } from './groundBurst'
 import { smooth } from './bossCycle.hot'
 import { aimPoint, drawToCentre, lobAt, lobSpent, passedCamera, type LobFlight } from './bossProjectile.hot'
 
@@ -138,7 +137,7 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
           lobAt(b.pos, b.from, aimPoint(_to, _cam, _right, _up, b.side, flight), s, flight.arc)
           if (flight.centredBy) drawToCentre(b.pos, _cam, _forward, smooth(s / flight.centredBy))
           if (passedCamera(b.prevS, s)) {
-            eventBus.emit(CAMERA_TRAUMA_EVENT, kind.passTrauma[0], kind.passTrauma[1])
+            shake(kind.passTrauma)
             kind.onPass?.(b.side, ++letBy)
           }
           b.prevS = s
