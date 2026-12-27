@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { WATER_WAVE_GLSL } from '../../shared/waterWaves'
 import { KELP_HEIGHT } from './seaDimensions'
 import { patchShader } from '../../shared/patchShader'
+import { createWhaleGeometry } from './seaProps'
 
 /** `uTime` must be advanced with `sceneSeconds(clock.elapsedTime)`, the water's clock, so foam stays on the waves. */
 export interface AnimatedMaterial<T extends THREE.Material> {
@@ -29,7 +30,7 @@ const foamVertex = /* glsl */ `
   void main() {
     vec4 world = modelMatrix * instanceMatrix * vec4(position, 1.0);
     world.y = waterWave(world.xz, uTime) + 0.8;
-    vRing = (length(position.xz) - 1.0) / ${(FOAM_OUTER - 1).toFixed(2)};
+    vRing = (length(position.xz) - 1.0) / ${FOAM_OUTER - 1};
     vAngle = atan(position.z, position.x);
     vSeed = fract(instanceMatrix[3].x * 0.0137 + instanceMatrix[3].z * 0.0071);
     vec4 mv = viewMatrix * world;
@@ -106,7 +107,7 @@ export const createKelpMaterial = () =>
     'sc-kelp-sway',
     /* glsl */ `  {
     float ph = instanceMatrix[3].x * 0.05 + instanceMatrix[3].z * 0.03;
-    float bend = 4.0 * pow(position.y / ${KELP_HEIGHT.toFixed(1)}, 2.0);
+    float bend = 4.0 * pow(position.y / ${KELP_HEIGHT}., 2.0);
     transformed.x += sin(uTime * 1.1 + ph) * bend;
     transformed.z += cos(uTime * 0.8 + ph * 1.3) * bend * 0.6;
   }`,
@@ -122,3 +123,8 @@ export const createGullMaterial = () =>
     transformed.y += sin(uTime * 7.0 + id * 1.7) * max(0.0, abs(position.x) - 1.0) * 0.41 * burst;
   }`,
   )
+
+export const createWhale = (length: number, emissive = 0) => ({
+  geometry: createWhaleGeometry(length),
+  material: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, emissive }),
+})

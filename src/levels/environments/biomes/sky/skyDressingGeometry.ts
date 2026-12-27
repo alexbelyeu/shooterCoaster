@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { mergePainted, painted, pose, strand, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
 import { ISLAND_COLORS } from './config'
 import { airshipGeometry } from './skyGeometry'
@@ -229,8 +228,5 @@ export function skyDressingGeometry({ props, ropes }: SkyDressing): THREE.Buffer
   })
   for (const r of ropes) parts.push(...ropeParts(r))
   for (const set of Object.values(kinds)) for (const g of set) g.dispose()
-  const merged = mergeGeometries(parts)
-  for (const p of parts) p.dispose()
-  merged.computeBoundingSphere()
-  return sunShaded(merged)
+  return sunShaded(mergePainted(parts))
 }

@@ -61,7 +61,7 @@ varying vec2 vDisc;
 // fades out toward the eye.
 const vertexFunnel = /* glsl */ `
 vDisc = position.xz;
-transformed.y = nR * waterWave((modelMatrix * vec4(position, 1.0)).xz, uSwell) - uDepth * pow(wallDown, ${FUNNEL.profile.toFixed(1)});
+transformed.y = nR * waterWave((modelMatrix * vec4(position, 1.0)).xz, uSwell) - uDepth * pow(wallDown, ${FUNNEL.profile}.);
 `
 
 // The upward normal `(-slope * outward, 1)` (`funnelSlope`): the wall climbs outward, so it leans in toward the eye.
@@ -69,7 +69,7 @@ const normalFunnel = /* glsl */ `
 float nR = length(position.xz);
 float wallDown = 1.0 - min(nR, 1.0);
 vec2 nDir = position.xz / max(nR, 1e-4);
-float nSlope = uDepth * ${FUNNEL.profile.toFixed(1)} * pow(wallDown, ${(FUNNEL.profile - 1).toFixed(1)});
+float nSlope = uDepth * ${FUNNEL.profile}. * pow(wallDown, ${FUNNEL.profile - 1}.);
 objectNormal = normalize(vec3(-nDir.x * nSlope, 1.0, -nDir.y * nSlope));
 `
 
@@ -84,7 +84,7 @@ varying vec2 vDisc;
 ${valueNoiseGlsl}
 
 float swirlFoam(float rho, float life) {
-  float turned = (life - 0.5) * ${TURN_SECONDS.toFixed(1)} / (rho + 0.15);
+  float turned = (life - 0.5) * ${TURN_SECONDS} / (rho + 0.15);
   float ang = atan(vDisc.y, vDisc.x) - turned;
   vec2 at = rho * vec2(cos(ang), sin(ang));
   float run = log(rho);
@@ -100,7 +100,7 @@ float swirlFoam(float rho, float life) {
 const fragmentFunnel = /* glsl */ `
 float rho = max(length(vDisc), 0.01);
 vec3 funnel = mix(uDeep, uRim, smoothstep(0.35, 0.85, rho)) * mix(0.12, 1.0, smoothstep(0.06, 0.5, rho));
-float life = fract(uTime / ${TURN_SECONDS.toFixed(1)});
+float life = fract(uTime / ${TURN_SECONDS});
 float foam = mix(swirlFoam(rho, fract(life + 0.5)), swirlFoam(rho, life), 1.0 - abs(life * 2.0 - 1.0));
 diffuseColor.rgb = mix(funnel, uFoam, foam * smoothstep(0.04, 0.3, rho) * 0.85);
 `
@@ -114,7 +114,7 @@ ${WATER_WAVE_GLSL}
 `
 const plankSwell = /* glsl */ `
 vec3 plankAt = instanceMatrix[3].xyz;
-float swell = waterWave((modelMatrix * vec4(plankAt, 1.0)).xz, uSwell) * length(plankAt.xz) / ${(FUNNEL.radius * FUNNEL.reach).toFixed(1)};
+float swell = waterWave((modelMatrix * vec4(plankAt, 1.0)).xz, uSwell) * length(plankAt.xz) / ${FUNNEL.radius * FUNNEL.reach}.;
 transformed += swell * (vec3(0.0, 1.0, 0.0) * mat3(instanceMatrix)) / max(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), 1e-4);
 `
 /** Its share of the full pace under reduced motion. */

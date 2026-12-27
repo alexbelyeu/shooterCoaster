@@ -14,7 +14,7 @@ import {
 import { HOLE_FADE } from '../../shared/waterSurface'
 import { KELP_HEIGHT } from './seaDimensions'
 import { THROAT, oceanLayout, seaObstacles } from './seaPlacement'
-import { rideHeading } from './whaleBreach'
+import { rideHeading } from '../../shared/trackClearance'
 
 const level = shippedLevel('level3')
 const spec = level.mechanics!.maelstrom!

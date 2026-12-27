@@ -34,8 +34,7 @@ export const ambience: WorldAmbienceDraw = (kit) => {
       const { filter, gain } = surf
       const w = t0 + 0.3
       filter.frequency.setValueAtTime(350, w)
-      filter.frequency.exponentialRampToValueAtTime(2600, w + 2)
-      filter.frequency.exponentialRampToValueAtTime(500, w + 5.2)
+      for (const [hz, at] of [[2600, 2], [500, 5.2]]) filter.frequency.exponentialRampToValueAtTime(hz, w + at)
       gain.gain.setValueAtTime(0.15, w)
       gain.gain.linearRampToValueAtTime(1, w + 2.1)
       gain.gain.exponentialRampToValueAtTime(0.15, w + 5.2)
