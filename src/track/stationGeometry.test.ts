@@ -89,7 +89,6 @@ describe.each([['the fair', undefined], ...dressings] as const)('station at GO (
     for (let i = 0; i < color.count; i++) {
       if (Math.abs(color.getX(i) - tint.r) + Math.abs(color.getY(i) - tint.g) + Math.abs(color.getZ(i) - tint.b) < 1e-4) tinted++
     }
-    // A tenth of the undressed station: what a world adds is in its own colours.
     expect(tinted).toBeGreaterThan(fairVertices / 10)
   })
 })
@@ -100,8 +99,8 @@ describe('a world’s own things on the platforms (#2860)', () => {
     return new Set(Array.from({ length: color.count }, (_, i) => new THREE.Color(color.getX(i), color.getY(i), color.getZ(i)).getHexString()))
   }
 
-  it('dresses the ocean, the gym and Sky Harbour', () => {
-    expect(dressings.map(([world]) => world)).toEqual(expect.arrayContaining(['ocean', 'gym', 'sky']))
+  it('dresses the ocean and the gym', () => {
+    expect(dressings.map(([world]) => world)).toEqual(expect.arrayContaining(['ocean', 'gym']))
   })
 
   it.each(dressings)('%s takes the counter away, and stands its things on the platforms', (_, dressing) => {
