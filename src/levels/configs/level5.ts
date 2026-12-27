@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { STAR_SHARES, UNCORKED, CHAMPION } from '../scoring'
+import { ENCORE_POINTS, STAR_SHARES, UNCORKED, CHAMPION } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /** Straight ahead of where the car looks as they land: in the cone the rider sees little off that line, an upright phone nothing (#2689). */
@@ -31,8 +31,8 @@ export const level5: LevelConfig = {
   nightDescription: 'The volcano blows rings of blue fire',
   order: 5,
   biome: 'volcanic',
-  // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020, + the champion = 5140
-  maxScore: 130 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score + CHAMPION.score,
+  // 3660 + the Magma Titan's vents, heart and reward (bossSpecs.ts) = 4340, + "Uncorked!" (the volcano's plug, #1379) = 4460, + tricks = 5020, + the champion = 5140, + the encore's prizes (#2695) = 5260
+  maxScore: 130 * 12 + 20 * 18 + 24 * 35 + 15 * 60 + 3 * 60 + 500 + 16 * 35 + UNCORKED.score + CHAMPION.score + ENCORE_POINTS,
   message: 'You conquered the Inferno!',
   nextLevel: 'level6',
   // The ride kit's (#867, `infernoTrack.ts`).
@@ -100,6 +100,7 @@ export const level5: LevelConfig = {
     lavaBombs: { at: [4, 11, 23, 25, 28, 30, 32, 35], caught: [28] },
     volcanoPlug: true,
     overflow: true,
+    encore: true,
   },
   starThresholds: STAR_SHARES,
   environment: { treeCount: 60 },

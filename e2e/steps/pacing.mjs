@@ -49,7 +49,8 @@ export async function pacingCheck(page, id) {
           combo: st.combo, lapses: st.comboLapses,
           exposed: s.boss().exposed.map(({ id, open, onScreen, ndcX, ndcY }) => ({ id, open, onScreen, ndcX, ndcY })),
         })
-        run.probes.push({ t: v.levelTime, luma: s.sceneLuma() })
+        // The encore (#2686) is left out of every measure here, the flicker's too: its prizes' bursts are kills, and the ceilings were set before it.
+        if (v.encore == null) run.probes.push({ t: v.levelTime, luma: s.sceneLuma() })
         // This step's hits after its sample, on the settled state the sample read (#1273): the next sample sees what they killed.
         s.playerFire()
       } else if (run.samples.length) {
