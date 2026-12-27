@@ -108,3 +108,14 @@ export function trackFrameAt(table: ArcTable, dist: number): TrackFrame {
     index: lo,
   }
 }
+
+/** The ride's heading in plan at sample `i`. */
+export function rideHeading(table: ArcTable, i: number): { x: number; z: number } {
+  const n = table.count - 1
+  const a = (i - 2 + n) % n
+  const b = (i + 2) % n
+  const dx = table.x[b] - table.x[a]
+  const dz = table.z[b] - table.z[a]
+  const h = Math.hypot(dx, dz) || 1
+  return { x: dx / h, z: dz / h }
+}

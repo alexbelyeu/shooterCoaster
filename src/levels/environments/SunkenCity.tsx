@@ -63,6 +63,8 @@ const round = (count: number, radius: number, place: (x: number, z: number, angl
     return place(Math.cos(angle) * radius, Math.sin(angle) * radius, angle)
   })
 
+const part = (geometry: THREE.BufferGeometry, material: THREE.Material, matrices: THREE.Matrix4[]) => ({ geometry, material, matrices })
+
 /** One instanced draw call per repeated part. */
 function layoutCity() {
   const rng = createRng(2120)
@@ -83,13 +85,13 @@ function layoutCity() {
     return pose([x, height / 2 - 25, z], [0, angle, rng() * 0.1], [1, height / 40, 1])
   }, 0.5)
   return [
-    { geometry: FLOOR_GEO, material: FLOOR_MAT, matrices: [pose([40, -30, 30], [0.08, 0.2, 0.04]), pose([-50, -35, -20], [-0.05, -0.4, 0.03], [0.7, 1, 0.8])] },
-    { geometry: COLUMN_GEO, material: COLUMN_MAT, matrices: columns },
-    { geometry: PILLAR_CAP_GEO, material: STONE_MAT, matrices: caps },
-    { geometry: ARCH_GEO, material: STONE_MAT, matrices: round(4, 130, (x, z, angle) => pose([x, 25, z], [0, angle + Math.PI / 2, 0])) },
-    { geometry: WALL_GEO, material: WALL_MAT, matrices: walls },
+    part(FLOOR_GEO, FLOOR_MAT, [pose([40, -30, 30], [0.08, 0.2, 0.04]), pose([-50, -35, -20], [-0.05, -0.4, 0.03], [0.7, 1, 0.8])]),
+    part(COLUMN_GEO, COLUMN_MAT, columns),
+    part(PILLAR_CAP_GEO, STONE_MAT, caps),
+    part(ARCH_GEO, STONE_MAT, round(4, 130, (x, z, angle) => pose([x, 25, z], [0, angle + Math.PI / 2, 0]))),
+    part(WALL_GEO, WALL_MAT, walls),
     // Glowing runes on the dome's surface, then on the columns.
-    { geometry: RUNE_GEO, material: RUNE_MAT, matrices: [...round(8, 145, rune(-10, 40)), ...round(6, 128, rune(10, 20))] },
+    part(RUNE_GEO, RUNE_MAT, [...round(8, 145, rune(-10, 40)), ...round(6, 128, rune(10, 20))]),
   ]
 }
 
