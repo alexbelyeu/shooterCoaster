@@ -1,1 +1,0 @@
-- `src/levels/environments/biomes/sky/`: the islands' rock and what stands on them (`skyDressing.ts`) are one mesh in `Features.tsx`, merged to make room for the ride car (`car.ts`, #2783) in the scene object budget, which level 9 now fills (27 of 27). All ten worlds have a car; `rideCar.test.ts` counts them.

@@ -1,2 +1,0 @@
-- `src/levels/environments/`: level 4's champion, the walrus on thin ice (#2655), is `biomes/arctic/champion.ts`, pinned by `shared/champion.test.ts`. The Rocket Penguin (`rareSight.ts`) comes at 24.8 s and the golden target (`rides.ts`) at 10 s to leave him room.
-- `src/levels/environments/shared/`: `noiseGlsl.ts` `valueFbmGlsl` is the aurora's fbm (value noise, each octave turned); `paintedParts.ts` `eyes` is a pair of round eyes facing the rider.

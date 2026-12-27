@@ -1,1 +1,0 @@
-- `src/levels/environments/`: `biomes/desert/champion.test.ts` holds the sun scarab's last slab in sight in front of the grown sun (#2815).
