@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { alongMatrix, mergePainted, painted, paintedAt, pose, type Paint } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
-import { buildCarGeometry } from '@/track/coasterCar'
+import { buildRideCar, createRideCarMaterial, type CarLivery } from '@/track/carLivery'
 import { createRng } from '@/utils/rng'
 import type { Warmable } from '@/entities/enemies/warmable'
 
@@ -195,10 +195,47 @@ export const SNOW_LUMP_GEO = new THREE.IcosahedronGeometry()
 
 export const SNOW_LUMP_MAT = new THREE.MeshStandardMaterial({ color: '#f4f8ff', flatShading: true, emissive: '#394356' })
 
-/** A coaster car of the train ahead of the rider's seat (the Yeti Boards, #1385): the title coaster's car at scale 1, navy with a blue seat back, no riders. */
-export const TRAIN_CAR_GEO = buildCarGeometry({ body: NAVY, seat: FACE_BLUE }, 1, false)
+const WOOD = '#c98a4e'
+const SNOW = '#eef4fb'
+const GILT = '#ffd23f'
 
-export const TRAIN_CAR_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.2 })
+/** A sled of the train ahead of the rider's (the Yeti Boards, #1385, #2858): its front toward +z, y 0 on the rails. */
+const SLED: CarLivery = [
+  ['box', SNOW, [0, 1, 0], [1.6, 0.3, 2.5]],
+  ['box', ICE, [1.95, 0.35, -0.4], [0.14, 0.14, 3.2]],
+  ['hoop', ICE, [1.95, 0.5, 2.2], [1.3, 1.6, 1.2], [0, 1.57, 0]],
+  ['box', FACE_BLUE, [1.7, 1.5, 0], [0.1, 0.45, 2.6]],
+  ['box', GILT, [1.7, 2, 0], [0.14, 0.07, 2.6]],
+  ['box', WOOD, [0, 1.6, -2.6], [1.7, 0.6, 0.1]],
+  ...[0, 1.05, 2.1].map((roll) => ['box', SNOW, [0, 1.55, -2.7], [0.06, 0.5, 0.05], [0, 0, roll]] as const),
+  ['ball', SNOW, [0, 2.3, -2.6], [1.6, 0.25, 0.35]],
+  ['tube', NAVY_DEEP, [1.75, 2.1, -2.6], [0.09, 1.2, 0.09]],
+  ['ball', new THREE.Color(2, 1.2, 0.3), [1.75, 3.3, -2.6], [0.3, 0.36, 0.3]],
+]
+
+/** What it carries: no piece across x 0 or z 0, or the morph target would tear it. */
+const CARGO: CarLivery = [
+  ['box', '#d9a05f', [0.82, 1.95, -1.2], [0.7, 0.6, 0.8]],
+  ['ball', SNOW, [0.82, 2.55, -1.2], [0.6, 0.3, 0.7]],
+  ['ball', FACE_BLUE, [0.82, 2, 1], [0.75, 0.75, 0.9]],
+  ['ball', SNOW, [0.82, 2.6, 1], [0.6, 0.3, 0.7]],
+]
+
+/** Its one morph target throws the cargo overboard, each piece shrinking to a point. */
+export const TRAIN_CAR_GEO = buildRideCar([...SLED, ...CARGO])
+TRAIN_CAR_GEO.morphTargetsRelative = true
+TRAIN_CAR_GEO.morphAttributes.position = [TRAIN_CAR_GEO.attributes.position.clone()]
+{
+  const [out] = TRAIN_CAR_GEO.morphAttributes.position
+  const sled = buildRideCar(SLED).attributes.position.count
+  for (let i = 0; i < out.count; i++) {
+    const [x, y, z] = [out.getX(i), out.getY(i), out.getZ(i)]
+    if (i < sled) out.setXYZ(i, 0, 0, 0)
+    else out.setXYZ(i, Math.sign(x) * 12 - x, 6 - y, Math.sign(z) * 3 - z)
+  }
+}
+
+export const TRAIN_CAR_MAT = createRideCarMaterial()
 
 /** For ShaderWarmup (`warmable.ts`). */
 export const YETI_WARMUP: readonly Warmable[] = [YETI_FUR_MAT, YETI_CHEST_MAT, YETI_CHEST_EXPOSED_MAT, SNOWBALL_MAT, SLAB_MAT, SNOW_LUMP_MAT, TRAIN_CAR_MAT]

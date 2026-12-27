@@ -112,5 +112,5 @@ export function laySeracs(): Serac[] {
   })))
 }
 
-/** Where the last cliff's snowmen land: far enough out to show beside the Yeti aboard on an upright phone, near enough that the ride passes them soon after he falls. */
-export const CLINGERS = [0, 1, 2, 3].map((i) => ({ x: RAILS_X + (i % 2 ? -128 : 128), z: 585 + i * 28, breakZ: 65 + i * 42 }))
+/** Where the last cliff's snowmen land: far enough out to show beside the Yeti aboard on an upright phone, near enough that the ride passes them soon after he falls. The first breaks out in his leap, or he is all there is to shoot (#2858). */
+export const CLINGERS = [0, 1, 2, 3].map((i) => ({ x: RAILS_X + (i % 2 ? -128 : 128), z: 585 + i * 28, breakZ: [-20, 107, 149, 191][i] }))
