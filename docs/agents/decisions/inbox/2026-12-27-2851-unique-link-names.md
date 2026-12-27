@@ -7,5 +7,5 @@
 ## 2026-12-27 — World code reads a constant object's fields directly (Builder, #2851)
 
 **Context:** Terser turns the fields of a module-level `const X = { … } as const` into plain numbers, but only while every use reads `X.field`. One `const B = X` or `const { a, b } = X` keeps the whole object and all its field names in the chunk.
-**Decision:** In the arctic, jungle and sky worlds and their enemies, read `X.field` and don't alias or destructure a constant object. The 36 places that did now don't.
-**Consequences:** 595 B gz back in arctic, 474 in jungle, 117 in sky. The lines are longer. Passing the object whole or spreading it (`{ ...X }`) also keeps it. The other worlds still have such aliases, a cheap place to look for room.
+**Decision:** In the arctic, jungle and sky worlds and their enemies, read `X.field` and don't alias or destructure a constant object. About 40 places no longer do, spreads into a call or an object among them.
+**Consequences:** About 595 B gz back in arctic, 474 in jungle, 276 in sky. The lines are longer. Passing the object whole or spreading it (`{ ...X }`) also keeps it. The other worlds still have such aliases, a cheap place to look for room.
