@@ -62,7 +62,8 @@ export const level1: LevelConfig = {
       // balloons in one aim circle. More balloons than the model player can pop before they slip away (`BALLOON_FLIGHT`),
       // and the last waves split so a few Vs are in view at a time, not the whole finale.
       // Eight of them hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
-      { type: 'balloon', count: 12, waveLabel: 'More Balloons!', formation: 'v', formationSpread: 4.5, weight: 2 },
+      // The first V hangs straight ahead and closer, for an upright phone in the last second before the tunnel (#2772).
+      { type: 'balloon', count: 12, waveLabel: 'More Balloons!', formation: 'v', ...over(600, 0, 60, 1.8), weight: 2 },
       // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
       { type: 'balloonAnimal', count: 5, waveLabel: 'Balloon Animals!', formation: 'line', formationSpread: 3, weight: 3 },
       { type: 'balloon', count: 8, formation: 'v', formationSpread: 4, weight: 3 },

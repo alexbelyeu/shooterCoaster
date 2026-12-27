@@ -51,7 +51,7 @@ import { MEDUSA_DEFEAT_BURST_YS } from '@/entities/bosses/medusaMotion'
 import { TITAN_BREAK_POINTS } from '@/entities/bosses/titanMotion.hot'
 import { LIMP } from '@/entities/bosses/helicopterMotion.hot'
 import { GUARDIAN_DEFEAT_BURSTS } from '@/entities/bosses/guardianMotion.hot'
-import { WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
+import { WYRM_COIL_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import { WYRM_DEFEAT } from '@/entities/bosses/wyrmMotion.hot'
 import { ROC_DEFEAT_BURSTS } from '@/entities/bosses/stormRocMotion.hot'
 
@@ -92,6 +92,7 @@ const ALL: [string, DeathStyle][] = [
   ['rubble', RUBBLE_DEATH_STYLE],
   ['wyrmCrystal', WYRM_CRYSTAL_DEATH_STYLE],
   ['wyrmDust', WYRM_DUST_DEATH_STYLE],
+  ['wyrmCoilDust', WYRM_COIL_DUST_DEATH_STYLE],
   ['wyrmRock', WYRM_ROCK_DEATH_STYLE],
 ]
 
