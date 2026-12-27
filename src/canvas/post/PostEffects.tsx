@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { guardLuminance } from './bloomGuard'
 import { useFrame, useThree } from '@react-three/fiber'
 import { BlendFunction, BloomEffect, Effect, EffectComposer, EffectPass, RenderPass } from 'postprocessing'
 import { HalfFloatType, NoToneMapping } from 'three'
@@ -70,6 +71,12 @@ export default function PostEffects({ bloom, grade, heatShimmer, mirror }: { blo
         : null,
     [bloomOn],
   )
+  useLayoutEffect(() => {
+    if (!bloomEffect) return
+    const luminance = bloomEffect.luminanceMaterial
+    luminance.fragmentShader = guardLuminance(luminance.fragmentShader)
+    luminance.needsUpdate = true
+  }, [bloomEffect])
   useLayoutEffect(() => {
     if (!bloomEffect) return
     bloomEffect.luminanceMaterial.threshold = bloom.threshold
