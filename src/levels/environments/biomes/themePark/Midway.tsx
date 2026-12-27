@@ -50,7 +50,7 @@ function StallVariant({
 function Poles({ poles, material }: { poles: Pole[]; material: THREE.Material }) {
   const height = useMemo(() => Math.max(1, ...poles.map((p) => p.height)), [poles])
   const geometry = useMemo(
-    () => new THREE.CylinderGeometry(0.5, 0.7, height, 5, 1, true).translate(0, height / 2, 0),
+    () => new THREE.CylinderGeometry(0.5, 0.7, height, 4, 1, true).translate(0, height / 2, 0),
     [height],
   )
   useDispose(geometry)

@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-// The fair's toy visitors and flower colours (#1192), drawn by `FairFolk.tsx` and level 1's gardens and picnics.
+// The fair's toy visitors and flower colours (#1192), drawn by `FairFolk.tsx`; level 1's gardens plant the same flowers.
 
 export const SHIRTS = ['#e2302a', '#2f6fd6', '#f2c230', '#3aa655', '#ffffff', '#d04fc4', '#ff8a2a', '#2a2a40'].map((c) => new THREE.Color(c))
 export const SKINS = ['#f0c8a0', '#8a5a3c', '#e8b48a', '#c68e5e'].map((c) => new THREE.Color(c))

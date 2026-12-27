@@ -10,16 +10,13 @@ interface FairFolkProps {
   flowerBeds: readonly (Placement & { color: number })[]
 }
 
-/** The fair's toy visitors and its flower beds, four draw calls: the title park's and level 1's (#1192, #2861). */
+/** The fair's toy visitors and the flowers in its beds, three draw calls: the title park's and level 1's (#1192, #2861). */
 export default function FairFolk({ visitors, flowerBeds }: FairFolkProps) {
   const assets = useMemo(
     () => ({
       ...buildPersonGeometry(),
-      flowers: new THREE.BoxGeometry(9.5, 1, 3.6).translate(0, 1.4, 0),
+      flowers: new THREE.BoxGeometry(9.5, 1.9, 3.6).translate(0, 0.95, 0),
       tinted: new THREE.MeshLambertMaterial(),
-      // A low clipped box hedge round each: a bed, not a painted plank, from the rider's seat.
-      hedge: new THREE.BoxGeometry(11, 1.6, 5).translate(0, 0.6, 0),
-      green: new THREE.MeshLambertMaterial({ color: '#2d6b2d' }),
     }),
     [],
   )
@@ -32,7 +29,6 @@ export default function FairFolk({ visitors, flowerBeds }: FairFolkProps) {
       <StaticInstances placements={visitors} colors={shirts} geometry={assets.body} material={assets.tinted} />
       <StaticInstances placements={visitors} colors={skins} geometry={assets.head} material={assets.tinted} />
       <StaticInstances placements={flowerBeds} colors={flowers} geometry={assets.flowers} material={assets.tinted} />
-      <StaticInstances placements={flowerBeds} geometry={assets.hedge} material={assets.green} />
     </>
   )
 }

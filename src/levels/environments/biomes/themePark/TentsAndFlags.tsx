@@ -20,7 +20,7 @@ export default function TentsAndFlags({ layout, lampGlow = 0, palette }: TentsAn
     () => ({
       ...buildTent(),
       // Sunk below y = 0 so it doesn't float on slopes.
-      pole: painted(new THREE.CylinderGeometry(1, 1, 52, 4), '#888888', [0, 24, 0]),
+      pole: painted(new THREE.CylinderGeometry(1, 1, 52, 4, 1, true), '#888888', [0, 24, 0]),
       flag: new THREE.BoxGeometry(6, 4, 0.5).translate(3, 45, 0),
       painted: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
       light: new THREE.MeshBasicMaterial({ vertexColors: true }),
