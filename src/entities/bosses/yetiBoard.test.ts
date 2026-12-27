@@ -10,8 +10,9 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath, sightClear } from '@/utils/terrainNoise'
 import { YETI_BODY } from './bossBodies'
 import { YETI_STAND } from './yetiMotion.hot'
+import { TRAIN_CAR_GEO } from './yetiAssets'
 import {
-  NEAREST_CAR, YETI_BOARD, YETI_FALL, boardClimb, boardHit, boardLand, boundAt, carAhead, createBoard, landJolt, fallAt, landOut, lumpAt, pointAtLoopDistance, seatOf,
+  NEAREST_CAR, YETI_BOARD, YETI_FALL, boardClimb, boardHit, boardLand, boundAt, carAhead, createBoard, cargoLost, landJolt, fallAt, landOut, lumpAt, pointAtLoopDistance, seatOf,
   type Board, type Bound, type Fall, type Lump,
 } from './yetiBoard.hot'
 
@@ -80,6 +81,23 @@ describe('the Yeti boards the train (#1385)', () => {
     expect(end.t).toBe(1)
     expect(end.lift).toBeCloseTo(0, 6)
     expect(end.scale).toBeCloseTo(YETI_BOARD.scale, 6)
+  })
+
+  it('its landing throws every bit of cargo off its own side of the sleds and moves nothing else (#2858)', () => {
+    expect([cargoLost(0), cargoLost(YETI_BOARD.shedS), cargoLost(5)]).toEqual([0, 1, 1])
+    const rest = TRAIN_CAR_GEO.attributes.position
+    const [shed] = TRAIN_CAR_GEO.morphAttributes.position
+    let moved = 0
+    for (let i = 0; i < rest.count; i++) {
+      if (shed.getX(i) === 0) {
+        expect([shed.getY(i), shed.getZ(i)]).toEqual([0, 0])
+        continue
+      }
+      moved += 1
+      expect(rest.getX(i) + shed.getX(i)).toBeCloseTo(12 * Math.sign(rest.getX(i)), 4)
+    }
+    expect(moved).toBeGreaterThan(0)
+    expect(moved).toBeLessThan(rest.count)
   })
 
   it('it shrinks as it closes, so it never swells over the frame', () => {
