@@ -17,6 +17,7 @@ import { trick } from './trick'
 import { scenery } from './scenery'
 import { cues } from './cues'
 import { rareSight } from './rareSight'
+import { champion } from './champion'
 import { chainLight } from './chainLight'
 import { showstopper } from '@/effects/worldDeathStyles/city'
 
@@ -29,6 +30,7 @@ export const world: World = {
   trick,
   scenery,
   rareSight,
+  champion,
   chainLight,
   biome: city,
   enemies: { hoverDrone: HoverDrone, billboardBot: BillboardBot, repairDrone: RepairDrone },

@@ -15,11 +15,11 @@ const PLATES: readonly Plate[] = [
   [SCALES, -6, -18, 18, 18, 0, 16],
 ]
 
-/** A neon koi as big as a blimp (#2561) swims down the avenue ahead as the grid goes down. */
+/** A neon koi as big as a blimp (#2561) swims down the avenue ahead just before the grid goes down, and is away before the street sweeper comes (#2655). */
 export const rareSight: NightSight = {
   label: 'The Neon Koi!',
   seconds: 4.4,
-  visits: [{ from: 26.6, at: 31, side: 0, up: 110 }],
+  visits: [{ from: 24, at: 29.5, side: 0, up: 110 }],
   radius: 68,
   build: () => plated(PLATES),
   pose(mesh, k) {
