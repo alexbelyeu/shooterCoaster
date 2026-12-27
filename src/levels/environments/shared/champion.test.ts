@@ -47,8 +47,8 @@ const CHAMPIONS = [
   { level: 'level3', champion: ocean, sights: [oceanNight, oceanRare] },
   { level: 'level4', champion: arctic, sights: [arcticNight, arcticRare], retimed: { sight: arcticRare, froms: [24.8] } },
   { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare], retimed: { sight: infernoRare, froms: [32] } },
-  { level: 'level8', champion: jungle, sights: [jungleNight, jungleRare], retimed: { sight: jungleNight, froms: [] } }, // none had to move
   { level: 'level7', champion: city, sights: [cityRare], retimed: { sight: cityRare, froms: [24] } },
+  { level: 'level8', champion: jungle, sights: [jungleNight, jungleRare], retimed: { sight: jungleNight, froms: [] } }, // none had to move
   { level: 'level9', champion: sky, sights: [skyNight, skyRare], retimed: { sight: skyNight, froms: [26.8] } },
   { level: 'level10', champion: mine, sights: [mineRare], retimed: { sight: mineRare, froms: [29.4] } },
 ]
