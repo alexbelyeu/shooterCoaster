@@ -177,6 +177,11 @@ export function levelTimeStep(delta: number): number {
   return stopStep.step
 }
 
+/** True while a test steps the level (`timerStep`, the settled stepper): nothing drawn may follow a wall clock, the audio's included. */
+export function levelStepped(): boolean {
+  return isE2E && window.__SC_TEST__?.timerStep != null
+}
+
 /**
  * Seconds a frame of `delta` ages the shot's look (muzzle flash, its light in a dark section, recoil, kill pop) and a scene's
  * own stepped motion (the fair's rides and fireworks, level 8's creepers, a set piece's age, #2211): the level's
@@ -185,7 +190,7 @@ export function levelTimeStep(delta: number): number {
  * 3 spikes locally and 13-19 on CI (#2200).
  */
 export function feedbackSeconds(delta: number): number {
-  return isE2E && window.__SC_TEST__?.timerStep != null ? levelTimeStep(delta) : delta
+  return levelStepped() ? levelTimeStep(delta) : delta
 }
 
 /**
@@ -195,7 +200,7 @@ export function feedbackSeconds(delta: number): number {
  * them, and level 8's flicker probe read 6 to 10 spikes in one region on the same code (#2211).
  */
 export function sceneSeconds(elapsed: number): number {
-  return isE2E && window.__SC_TEST__?.timerStep != null ? gameTime() : elapsed
+  return levelStepped() ? gameTime() : elapsed
 }
 
 /** True while a test holds the level timer (`holdLevelTime`); never in normal play. */

@@ -13,6 +13,7 @@ import { useWorld } from '@/levels/environments/worlds'
 import { rideProgress } from './rideProgress.hot'
 import { useGameStore } from '@/store/useGameStore'
 import { isBeforeGo } from '@/store/startPhase'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 
 type RGB = [number, number, number]
@@ -72,9 +73,9 @@ export default function RideMechanics({ curve, table, mechanics, dims, color1, c
   )
   const lamps = useMemo(() => new THREE.Vector3(), [])
   const structureMaterial = useMemo(() => stationMaterial(lamps), [lamps])
-  useFrame((_, dt) => {
+  useFrame((_, delta) => {
     const waiting = isBeforeGo(useGameStore.getState().phase)
-    lamps.set((lamps.x + dt) % 1, Number(waiting && !prefersReducedMotion()), Number(!waiting))
+    lamps.set((lamps.x + feedbackSeconds(delta)) % 1, Number(waiting && !prefersReducedMotion()), Number(!waiting))
   })
   const drops = mechanics.filter((m) => m.kind === 'dropTrack')
   const piece = useMemo(() => (drops.length ? buildDropPieceGeometry(dims, color1, color2) : null), [drops.length, dims, color1, color2])

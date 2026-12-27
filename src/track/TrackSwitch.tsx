@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
-import { e2eSwitch, isE2E } from '@/testing/e2eState'
+import { e2eSwitch, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import type { TrackCurve } from './curves/TrackCurve'
 import { type Junction, type SwitchPose, SWITCH_BOARD_H, SWITCH_BOARD_W, SWITCH_HIT_RADIUS, switchOpen, switchPose } from './mechanics'
 import { rideProgress } from './rideProgress.hot'
@@ -173,7 +173,7 @@ export default function TrackSwitch({ main, junction, eyeHeight }: TrackSwitchPr
     let turn = 0
     if (flipAge.current >= 0) {
       const { phase, timeScale } = useGameStore.getState()
-      if (phase === 'playing') flipAge.current += delta * timeScale
+      if (phase === 'playing') flipAge.current += feedbackSeconds(delta) * timeScale
       const u = Math.min(flipAge.current / FLIP_S, 1)
       // Ease out with a small overshoot: the board slams round and settles.
       const k = 1 - (1 - u) ** 3

@@ -6,6 +6,7 @@ import { cameraOffSeat } from '@/core/introShot'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { DUSK } from '../../shared/dusk'
 import type { MechanicProps } from '@/levels/levelMechanics'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { levelWeather } from '../../shared/weatherPulse'
 import { HABOOB, duskBlend, wallDistance, wallHeight, wallOpacity } from './haboob.hot'
 import { PYRAMID, RIDE_FRAME } from './landmarks'
@@ -157,7 +158,7 @@ function Storm({ insideAt, horizon, day }: { insideAt: number; horizon: number; 
   useFrame(({ camera }, delta) => {
     const t = levelTime()
     DUSK.value = duskBlend(insideAt, t)
-    seated.current = t <= 0 && cameraOffSeat() ? 0 : Math.min(1, seated.current + delta / WALL_IN_SECONDS)
+    seated.current = t <= 0 && cameraOffSeat() ? 0 : Math.min(1, seated.current + feedbackSeconds(delta) / WALL_IN_SECONDS)
     const opacity = day ? wallOpacity(insideAt, t) * seated.current : 0
     group.visible = opacity > 0
     if (!group.visible) return

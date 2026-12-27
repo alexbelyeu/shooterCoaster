@@ -16,6 +16,7 @@ import type { SlipSite } from '@/entities/spawning/slipSpec'
 import { DESERT_SLIP, slideBuries, slideFront, slipOpen } from './duneSlip.hot'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { SLIP_BURIAL } from '@/entities/spawning/slipSpec'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { useDispose } from '../../shared/useDispose'
 
 /** The dune's sand (the terrain's golden dunes), the fresh slide's, paler, and the crack's shadow. */
@@ -208,7 +209,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
     }
     // Paused (or any phase but play), the slide and its dust hold still.
     if (age.current < 0 || s.settled || phase !== 'playing') return
-    const dt = delta * timeScale
+    const dt = feedbackSeconds(delta) * timeScale
     age.current += dt
     const front = slideFront(age.current)
     const { geo, base, depth } = assets.sheet

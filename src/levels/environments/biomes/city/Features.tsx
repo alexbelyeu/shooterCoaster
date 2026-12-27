@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { layoutHeroTower } from './cityLayout'
 import { createHighwayMaterial, highwayGeometry } from './highwayGeometry'
 import { HIGHWAY, highwayPylons } from './highwayLayout'
@@ -26,7 +27,7 @@ export default function CityFeatures({ groundFn, track, atmosphere }: BiomeFeatu
   const sunrise = !!atmosphere.sunlit
   const neonMaterial = useMemo(() => createNeonMaterial({ sunrise }), [sunrise])
 
-  useFrame((_, dt) => stepDance(dt))
+  useFrame((_, delta) => stepDance(feedbackSeconds(delta)))
 
   useDispose(neonMaterial, highwayMaterial, highway)
 

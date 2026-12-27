@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { useDispose } from '@/levels/environments/shared/useDispose'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { distanceToFall, easeSpray, sprayTarget } from './fallSpray'
 import type { Waterfall } from './skyLayout'
@@ -76,7 +77,7 @@ export default function FallSpray({ fall }: { fall: Waterfall }) {
     if (!mesh) return
     const { x, y, z } = camera.position
     const { uStrength, uFrom, uTime } = lens.material.uniforms
-    uStrength.value = easeSpray(uStrength.value, sprayTarget(distanceToFall(x, y, z, fall)), Math.min(delta, 0.1))
+    uStrength.value = easeSpray(uStrength.value, sprayTarget(distanceToFall(x, y, z, fall)), Math.min(feedbackSeconds(delta), 0.1))
     mesh.visible = uStrength.value > 0.005
     // Where the fall is from the lens; the shader holds it just off the frame's edge
     uFrom.value.set(fall.x, y, fall.z).applyMatrix4(camera.matrixWorldInverse).setLength(2)

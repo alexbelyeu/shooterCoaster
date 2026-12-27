@@ -11,7 +11,7 @@ import { FIRE_RAIN } from './fireAlarm.hot'
 import { FIRE_FLICKER } from './grimeShader'
 import { fogUniforms } from '../../shared/patchShader'
 import { useDispose } from '../../shared/useDispose'
-import { sceneSeconds } from '@/testing/e2eState'
+import { feedbackSeconds, sceneSeconds } from '@/testing/e2eState'
 
 const tongueVertex = /* glsl */ `
   #include <fog_pars_vertex>
@@ -366,7 +366,7 @@ export default function FlameFire() {
     camera.updateMatrixWorld()
     viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     const inView = shimmerRect(SHIMMER_COLUMN, viewProjection.elements, shimmerBounds)
-    const strength = easeShimmer(shimmerStrength.current, inView, delta)
+    const strength = easeShimmer(shimmerStrength.current, inView, feedbackSeconds(delta))
     shimmerStrength.current = strength
     // Fading out, it keeps the last rect it had in view
     if (inView) {
