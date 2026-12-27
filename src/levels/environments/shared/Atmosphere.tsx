@@ -52,7 +52,7 @@ function SkyEnvironment({ atmosphere }: { atmosphere: AtmosphereConfig }) {
 /**
  * Sky dome, its baked env map, hemisphere + sun lights and fog for one biome (see atmosphere.ts), dimmed in the track's dark
  * sections. The kinds of light, the fog and the baked env map's size are in every material's program: `levelStandIn`
- * (`canvas/sharedPrograms.ts`) copies them, so change both. A biome with a `dusk` blends its lights and fog colour towards it by `DUSK` (`shared/dusk.ts`) every frame; the
+ * (`canvas/sharedPrograms.ts`) copies them, so change both. A biome with a `dusk` blends its lights, the env map's strength and its fog colour towards it by `DUSK` (`shared/dusk.ts`) every frame; the
  * dark sections dim that blend, not the biome's own light.
  */
 export default function Atmosphere({
@@ -76,7 +76,7 @@ export default function Atmosphere({
   const hasDusk = !!atmosphere.dusk
   const lit = !darkSections?.sections.length
 
-  useFrame(() => {
+  useFrame(({ scene }) => {
     if (!hasDusk) return
     blendLight(atmosphere, DUSK.value, live)
     const sun = sunRef.current
@@ -96,6 +96,8 @@ export default function Atmosphere({
       hemi.groundColor.setHex(live.hemiGroundColor)
       hemi.intensity = live.hemiIntensity
     }
+    // Null until the bake lands, on the frame after the mount.
+    if (scene.environment) scene.environmentIntensity = live.envIntensity
     fogRef.current?.color.setHex(live.horizon)
   })
 

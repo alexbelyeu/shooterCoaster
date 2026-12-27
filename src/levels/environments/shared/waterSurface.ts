@@ -36,7 +36,7 @@ export function seabedHeightTexels(groundFn: HeightFunction, size: number, segme
  * over ±`innerHalf`, where the ride is and the swell shows, then `outerCells` each side growing `growth` times
  * a cell out to ±`outerHalf`, so the sea reaches the horizon for few triangles.
  */
-export function waterGridCoords(innerHalf: number, innerCells: number, outerHalf: number, outerCells: number, growth: number): number[] {
+function waterGridCoords(innerHalf: number, innerCells: number, outerHalf: number, outerCells: number, growth: number): number[] {
   const inner = (2 * innerHalf) / innerCells
   const half = Array.from({ length: innerCells / 2 + 1 }, (_, i) => i * inner)
   let x = innerHalf
@@ -44,3 +44,6 @@ export function waterGridCoords(innerHalf: number, innerCells: number, outerHalf
   half.push(outerHalf)
   return [...half.slice(1).reverse().map((v) => -v), ...half]
 }
+
+/** 75-unit cells over the terrain, where the swell shows, then out past the camera's far plane (11000) to the horizon. */
+export const WATER_GRID = waterGridCoords(3000, 80, 12000, 10, 1.4367356252986603)

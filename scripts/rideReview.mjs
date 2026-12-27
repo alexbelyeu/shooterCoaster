@@ -28,6 +28,7 @@ import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAim
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
 import { REVIEW_DEFAULTS, reviewFolder, reviewSize, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
+import { turnedRideName } from '../e2e/shards.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 import { stillLines, stillMetrics } from './stillPicture.mjs'
 import { thinLines, thinMetrics } from './thinSpells.mjs'
@@ -355,7 +356,7 @@ try {
   }
   fs.writeFileSync(path.join(OUT, 'review.json'), JSON.stringify(report, null, 1))
   const sheetFile = contactSheet(r.sheet)
-  console.log(`review: ${DAILY ? `Daily Run of ${DAILY.dateKey}, ${RULE?.line ?? 'no house rule'}: ` : ''}${LEVEL}${VARIANT === 'night' ? ' Night Ride' : ''} at ${SIZE}, ${r.samples.length} steps in ${r.renderSeconds} s, ${FIRE ? 'firing' : 'unfired'}`)
+  console.log(`review: ${DAILY ? `Daily Run of ${DAILY.dateKey}, ${RULE?.line ?? 'no house rule'}: ` : ''}${LEVEL}${VARIANT === 'night' ? ` ${turnedRideName(LEVEL)}` : ''} at ${SIZE}, ${r.samples.length} steps in ${r.renderSeconds} s, ${FIRE ? 'firing' : 'unfired'}`)
   if (SHOWSTOPPER_AT) console.log(`  Showstoppers: ${blasts.join(', ') || 'none fired'}`)
   console.log(`  nothing shootable ${(pacing.noTargetShare * 100).toFixed(0)}% of ${pacing.runSeconds.toFixed(0)} s; gaps ≥ 1 s:`)
   for (const g of pacing.gaps) console.log(`    ${g.start.toFixed(1)} s for ${g.seconds.toFixed(1)} s (track ${g.track.toFixed(3)})`)

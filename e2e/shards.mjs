@@ -28,6 +28,16 @@ export const STEP_LEVELS = {
   night: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level8', 'level9', 'level10'],
 }
 
+/**
+ * The `night` step (#829, #880): `maxSkyLuma`: the brightest a night's sky band (top 30% of the frame, mean luma 0-255)
+ * may be; `lit`: the levels whose turned-over ride turns the lights up instead (#2769), and what it is called;
+ * `sunrise`: the one whose sky is brighter than `maxSkyLuma`; `skyless`: the cave, its sky band not checked.
+ */
+export const NIGHT_CHECK = { levels: STEP_LEVELS.night, maxSkyLuma: 80, lit: { level7: 'Sunrise Ride', level10: 'Day Shift' }, sunrise: 'level7', skyless: 'level10' }
+
+/** What the game calls a level's turned-over ride. */
+export const turnedRideName = (level) => NIGHT_CHECK.lit[level] ?? 'Night Ride'
+
 /** Steps that run on another step's page: what they need in the same run. */
 const NEEDS = {
   tour: ['ride'],

@@ -17,7 +17,7 @@ describe("the spotter's book (#2656)", () => {
   it('counts the finds, and only those, among what is saved beside the medals', () => {
     const { total } = bookCount(levels, {})
     expect(total).toBe(levels.flatMap(spotsIn).length)
-    expect(bookCount(levels, { level1: ['hiddenGold', 'sharpshooter'], level7: ['rareSight', 'champion'], gone: ['rareSight'] })).toEqual({ found: 2, total })
+    expect(bookCount(levels, { level1: ['hiddenGold', 'sharpshooter'], level7: ['rareSight', 'nightSight'], gone: ['rareSight'] })).toEqual({ found: 2, total })
   })
 
   it('tells the results of first finds only', () => {
