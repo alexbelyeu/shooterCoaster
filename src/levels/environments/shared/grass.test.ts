@@ -66,7 +66,7 @@ describe('the lawn tone (#1278)', () => {
   })
 
   it('compiles the same curve the tests pin, held in below the mean', () => {
-    expect(compiledLawn().fragmentShader).toMatch(/1\.0 \+ max\(\(ratio - 1\.0\) \* 0\.4\d*, \(ratio - 1\.0\) \* 3\.0+\)/)
+    expect(compiledLawn().fragmentShader).toMatch(/1\.0 \+ max\(off \* 0\.4\d*, off \* 3\.0+\)/)
   })
 })
 

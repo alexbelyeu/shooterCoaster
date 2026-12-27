@@ -5,7 +5,6 @@ import * as THREE from 'three'
 export const SHIRTS = ['#e2302a', '#2f6fd6', '#f2c230', '#3aa655', '#ffffff', '#d04fc4', '#ff8a2a', '#2a2a40'].map((c) => new THREE.Color(c))
 export const SKINS = ['#f0c8a0', '#8a5a3c', '#e8b48a', '#c68e5e'].map((c) => new THREE.Color(c))
 export const FLOWERS = ['#ff3d6e', '#ffd23f', '#b04fe0', '#ff8a2a'].map((c) => new THREE.Color(c))
-export const HEDGE_GREEN = '#2d6b2d'
 
 /** A visitor at scale 1 stands 5 units tall: a body (one draw, shirts) and a head (one draw, skins). Caller disposes. */
 export function buildPersonGeometry() {

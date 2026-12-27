@@ -71,9 +71,9 @@ export default function Scenery({ pieces, glow, burning, bounce = NO_BOUNCE }: W
     pieces.forEach(({ at, yaw, blocks, pivot: [px, py] = [0, 0] }, piece) => {
       const frame = new THREE.Matrix4().makeRotationY(yaw).setPosition(...at).multiply(_m.makeTranslation(px, py, 0))
       for (const block of blocks) {
-        const [, , , color, , , , part = 0] = block
+        const part = block[7]
         const g = blockGeometry(block, px, py)
-        if (burning && !burning.includes(color)) carve(g, bounce)
+        if (burning && !burning.includes(block[3])) carve(g, bounce)
         const position = g.attributes.position
         if (part) moving.push({ from, rest: Float32Array.from(position.array), piece, part, frame })
         g.applyMatrix4(frame)

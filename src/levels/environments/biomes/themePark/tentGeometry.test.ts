@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import { TENT_RING } from '@/canvas/titlePark'
 import { BIG_TOPS } from './layout'
 import { TENT_SINK } from './parkSpec'
-import { ROPE_REACH, buildTent } from './tentGeometry'
+import { buildTent } from './tentGeometry'
 
 const { tentBase, tentStripes, tentLight } = buildTent()
 
@@ -22,7 +22,8 @@ describe('the big tops (#2861)', () => {
   it('keeps its guy ropes off the rails 40 from a big top and off the title\'s coaster', () => {
     const reach = Math.max(...corners(tentBase).map((p) => p.r))
     for (const t of BIG_TOPS) expect((reach - 25) * t.scale).toBeLessThan(40 - 6)
-    expect(ROPE_REACH * (TENT_RING.radius / 25)).toBeLessThan(TENT_RING.radius + 6)
+    const above = Math.max(...corners(tentBase).filter((p) => p.y > -TENT_SINK / 2 + 1).map((p) => p.r))
+    expect(above * (TENT_RING.radius / 25)).toBeLessThan(TENT_RING.radius + 6)
   })
 
   it('runs the lit doorway down to the foot of the wall, so a slope never shows its end', () => {

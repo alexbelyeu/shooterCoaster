@@ -62,8 +62,8 @@ const fragmentBody = /* glsl */ `
   // Rotated so the grain's repeat never lines up with the tufts'.
   float grain = dot(texture2D(uLawn, mat2(0.8, 0.6, -0.6, 0.8) * vLawnXZ / ${f(LAWN_NEAR_TILE)}).rgb, ${LUMA}) / meanLuma;
   float lawn = smoothstep(${f(LAWN_EDGE[0])}, ${f(LAWN_EDGE[1])}, vColor.g / max(vColor.r, 0.001) + (tuft - 1.0) * ${f(LAWN_EDGE_BREAK)});
-  vec3 ratio = texture2D(uLawn, vLawnXZ / ${f(GRASS_TILE)}).rgb / uLawnMean;
-  vec3 tone = min(vec3(${f(LAWN_TONE_MAX)}), 1.0 + max((ratio - 1.0) * ${f(LAWN_DARK_STRETCH)}, (ratio - 1.0) * ${f(LAWN_LIGHT_STRETCH)}));
+  vec3 off = texture2D(uLawn, vLawnXZ / ${f(GRASS_TILE)}).rgb / uLawnMean - 1.0;
+  vec3 tone = min(vec3(${f(LAWN_TONE_MAX)}), 1.0 + max(off * ${f(LAWN_DARK_STRETCH)}, off * ${f(LAWN_LIGHT_STRETCH)}));
   tone *= (1.0 + (tuft - 1.0) * ${f(LAWN_MID_STRENGTH)} * ${fade(LAWN_MID_FADE)});
   tone *= (1.0 + (grain - 1.0) * ${f(LAWN_NEAR_STRENGTH)} * ${fade(LAWN_NEAR_FADE)});
 #ifdef LAWN_STRIPES

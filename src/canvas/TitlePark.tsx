@@ -1,14 +1,13 @@
 /** The title park's ground, midway, tents and flags, crowds, tree clumps, hedges and lake (#454): static, one draw call per kind of piece. */
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import Midway from '@/levels/environments/biomes/themePark/Midway'
 import TentsAndFlags from '@/levels/environments/biomes/themePark/TentsAndFlags'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { useDispose } from '@/levels/environments/shared/useDispose'
 import { createGrassTexture } from '@/levels/environments/shared/grass'
 import FairFolk from '@/levels/environments/biomes/themePark/FairFolk'
-import { HEDGE_GREEN } from '@/levels/environments/biomes/themePark/crowd'
 import type { Dressing } from './fairCalendar'
 import { FOUNTAIN_RADIUS, GROUND_SIZE, GROUND_Y, HEDGE_LENGTH, POND, type Tree, buildTitlePark } from './titlePark'
 
@@ -38,7 +37,7 @@ function buildFountain() {
     painted(new THREE.CylinderGeometry(1, 1.4, 6, 8, 1, true), '#d8d0c0', [0, 3.5, 0]),
     painted(new THREE.CylinderGeometry(3.2, 0.8, 1.4, 12), '#eee6d6', [0, 6.6, 0]),
   ])
-  const water = mergeGeometries([
+  const water = mergePainted([
     new THREE.CircleGeometry(r - 0.2, 18).rotateX(-Math.PI / 2).translate(0, 1.5, 0),
     new THREE.CircleGeometry(3, 12).rotateX(-Math.PI / 2).translate(0, 7.25, 0),
   ])
@@ -47,11 +46,9 @@ function buildFountain() {
 
 export default function TitlePark({ water, dressing }: { water: THREE.Material; dressing: Dressing | null }) {
   const layout = useMemo(() => buildTitlePark(), [])
-  const assets = useMemo(() => {
-    const fountain = buildFountain()
-    return {
-      fountainStone: fountain.stone,
-      fountainWater: fountain.water,
+  const assets = useMemo(
+    () => ({
+      ...buildFountain(),
       ground: new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE).rotateX(-Math.PI / 2),
       groundMat: createGroundMaterial(),
       tintedMat: new THREE.MeshLambertMaterial(),
@@ -59,12 +56,12 @@ export default function TitlePark({ water, dressing }: { water: THREE.Material; 
       // Seen from 400+ units: an 8-triangle crown on its stump.
       forestTree: new THREE.OctahedronGeometry(7, 0).scale(1, 1.3, 1).translate(0, 9, 0),
       treeMat: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
-      hedge: new THREE.BoxGeometry(HEDGE_LENGTH, 2.8, 2.6).translate(0, 1.4, 0),
-      hedgeMat: new THREE.MeshLambertMaterial({ color: HEDGE_GREEN, flatShading: true }),
+      hedge: painted(new THREE.BoxGeometry(HEDGE_LENGTH, 2.8, 2.6), '#2d6b2d', [0, 1.4, 0]),
       pond: new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).scale(POND.rx, 1, POND.rz),
-    }
-  }, [])
-  useEffect(() => () => Object.values(assets).forEach((a) => a.dispose()), [assets])
+    }),
+    [],
+  )
+  useDispose(assets)
 
   const treeTints = useMemo(() => layout.trees.map(treeTint), [layout])
   const forestTints = useMemo(() => layout.forest.map((t) => treeTint(t).multiply(FOREST_GREEN)), [layout])
@@ -77,10 +74,10 @@ export default function TitlePark({ water, dressing }: { water: THREE.Material; 
       <FairFolk visitors={layout.people} flowerBeds={layout.planters} />
       <StaticInstances placements={layout.trees} colors={treeTints} geometry={assets.tree} material={assets.treeMat} />
       <StaticInstances placements={layout.forest} colors={forestTints} geometry={assets.forestTree} material={assets.tintedMat} />
-      <StaticInstances placements={layout.hedges} geometry={assets.hedge} material={assets.hedgeMat} />
+      <StaticInstances placements={layout.hedges} geometry={assets.hedge} material={assets.treeMat} />
       <group position={[0, GROUND_Y, 0]}>
-        <mesh name="title-fountain" geometry={assets.fountainStone} material={assets.treeMat} />
-        <mesh geometry={assets.fountainWater} material={water} />
+        <mesh name="title-fountain" geometry={assets.stone} material={assets.treeMat} />
+        <mesh geometry={assets.water} material={water} />
       </group>
       <mesh name="title-lake" geometry={assets.pond} material={water} position={[POND.x, GROUND_Y + 0.2, POND.z]} />
     </>

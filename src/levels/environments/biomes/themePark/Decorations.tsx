@@ -63,7 +63,7 @@ export default function FunfairDecorations({ heightFn, groundFn, track, atmosphe
     <>
       <Midway layout={midway} lampGlow={atmosphere.lampGlow} />
       <TentsAndFlags layout={layout} />
-      <FairFolk visitors={layout.visitors} flowerBeds={layout.flowerBeds} hedged />
+      <FairFolk visitors={layout.visitors} flowerBeds={layout.flowerBeds} />
       <StaticInstances placements={layout.queueRails} geometry={assets.queueRails} material={assets.paint} />
       <StaticInstances placements={layout.benches} geometry={assets.benches} material={assets.paint} />
       <StaticInstances matrices={layout.gardens} geometry={assets.gardens} material={assets.paint} />
