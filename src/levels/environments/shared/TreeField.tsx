@@ -7,7 +7,7 @@ import { CANOPY_PART, CROWN_WIDTH, type PlacedTree, TRUNK_PART } from './treePla
 import { bakeCrownShade, treeWindTime, withTreeWind } from './treeWind'
 import { sceneSeconds } from '@/testing/e2eState'
 
-/** A level's trees (`placeTrees`), swaying in the wind. */
+/** A level's trees (`levelTrees`), swaying in the wind. */
 export default function TreeField({ trees, config }: { trees: readonly PlacedTree[]; config: BiomeTreeConfig }) {
   const treeTypes = config.types
 

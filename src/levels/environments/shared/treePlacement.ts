@@ -1,9 +1,10 @@
 import { getTerrainSlope, type HeightFunction } from '@/utils/terrainNoise'
-import { createRng } from '@/utils/rng'
+import { createRng, hashString } from '@/utils/rng'
+import type { BiomeType } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
 import type { TourObstacle } from '@/track/introTour'
 import { buildTrackIndex } from './trackClearance'
-import type { BiomeTreeConfig } from './types'
+import type { BiomeDefinition, BiomeTreeConfig } from './types'
 
 /** XZ gap from the track to a trunk, past the widest canopy: a ride running low through the trees (level 4's) stays clear. */
 const TREE_TRACK_CLEAR = 40
@@ -32,7 +33,7 @@ export interface PlacedTree {
  * A level's trees (`TreeField` draws them; the volcanic Overflow sets them alight, #1386): scattered on the terrain with
  * slope rejection and biome variety, off the rails; `seed` fixes the layout. `count` is capped by the biome's `maxCount`.
  */
-export function placeTrees(count: number, config: BiomeTreeConfig, heightFn: HeightFunction, track: ArcTable, seed: number): PlacedTree[] {
+function placeTrees(count: number, config: BiomeTreeConfig, heightFn: HeightFunction, track: ArcTable, seed: number): PlacedTree[] {
   const treeTypes = config.types
   const actualCount = config.maxCount === undefined ? count : Math.min(config.maxCount, count)
   if (actualCount === 0 || treeTypes.length === 0) return []
@@ -57,6 +58,16 @@ export function placeTrees(count: number, config: BiomeTreeConfig, heightFn: Hei
 }
 
 /** The trees as the intro's tour keeps clear of them (#2810): each as wide as its crown, up to its top. */
-export function treeObstacles(trees: readonly PlacedTree[]): TourObstacle[] {
+function treeObstacles(trees: readonly PlacedTree[]): TourObstacle[] {
   return trees.map(({ x, y, z, height }) => ({ x, z, r: height * CROWN_WIDTH, top: y + height * (CANOPY_PART.base + CANOPY_PART.span) }))
+}
+
+/** `biome`'s trees on a level that asks for `count`, the same on every visit. */
+export function levelTrees(biome: BiomeType, { trees }: Pick<BiomeDefinition, 'trees'>, count: number | undefined, heightFn: HeightFunction, track: ArcTable): PlacedTree[] {
+  return trees ? placeTrees(count ?? 0, trees, heightFn, track, hashString(`trees:${biome}`)) : []
+}
+
+/** Everything the intro's tour keeps clear of in a world: what it lists as `tall`, and the level's `trees`. */
+export function tourObstacles({ tall }: Pick<BiomeDefinition, 'tall'>, groundFn: HeightFunction, track: ArcTable, trees: readonly PlacedTree[]): TourObstacle[] {
+  return [...(tall?.(groundFn, track) ?? []), ...treeObstacles(trees)]
 }

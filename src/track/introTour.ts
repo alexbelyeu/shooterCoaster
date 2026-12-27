@@ -476,15 +476,17 @@ function sampleTour(input: BuildInput, shots: TourShot[], trackIndex: number, se
   const clampTo = shotSamples[approach ? trackIndex : shotSamples.length - 2]
   const need = [new Float32Array(count), new Float32Array(count), new Float32Array(count)]
   const p = vec(0, 0, 0)
+  /** The least height at (x, z), `left` from the seat: no higher off the ground than the seat, as it nears. */
+  const floorAt = (x: number, z: number, left: number) => ground(x, z) + Math.min(CLEARANCE * trackScale, seatHeight + NEARING * left)
   let steep = 0
   for (let i = 0; i < clampTo; i++) {
     p.x = pos[i * 3]
     p.y = pos[i * 3 + 1]
     p.z = pos[i * 3 + 2]
     clampIntoBounds(p, inner)
-    // Less room as the seat nears: no higher off the ground than the seat, and what stands by the station is close to it.
     const left = Math.hypot(p.x - last.at.x, p.z - last.at.z)
-    p.y = Math.max(p.y, ground(p.x, p.z) + Math.min(CLEARANCE * trackScale, seatHeight + NEARING * left))
+    p.y = Math.max(p.y, floorAt(p.x, p.z, left))
+    // Less room as the seat nears: what stands by the station is close to it.
     const margin = Math.min(OBSTACLE_CLEARANCE * trackScale, NEARING * left)
     const o = tallest(p.x, p.z, margin)
     const over = o ? o.top + 2 * margin - p.y : 0
@@ -500,6 +502,7 @@ function sampleTour(input: BuildInput, shots: TourShot[], trackIndex: number, se
         const push = (side < 0 ? -aside : aside) / h
         p.x += dz * push
         p.z -= dx * push
+        clampIntoBounds(p, inner)
       } else {
         p.y += over
         steep = Math.max(steep, over / left)
@@ -513,16 +516,28 @@ function sampleTour(input: BuildInput, shots: TourShot[], trackIndex: number, se
   // Fully applied up to `clampTo`, then eased out: over the landing to the seat, or ahead of a track approach.
   const fadeFrom = approach ? Math.max(rawDist[clampTo] - ease, 0) : rawDist[clampTo]
   const fadeTo = approach ? rawDist[clampTo] : rawLength
-  for (let ax = 0; ax < 3; ax++) {
+  const shift = (ax: number) => {
     const offset = envelope(rawDist, need[ax], ease)
     for (let i = 0; i < count; i++) {
       const fade = fadeTo > fadeFrom ? 1 - smoothstep((rawDist[i] - fadeFrom) / (fadeTo - fadeFrom)) : rawDist[i] < fadeTo ? 1 : 0
-      pos[i * 3 + ax] += offset[i] * fade
+      offset[i] *= fade
+      pos[i * 3 + ax] += offset[i]
     }
+    return offset
   }
+  // Sideways first: the envelope moves the samples round a push too, over ground that can stand higher than their own.
+  const dx = shift(0)
+  const dz = shift(2)
+  for (let i = 0; i < clampTo; i++) {
+    if (dx[i] === 0 && dz[i] === 0) continue
+    const x = pos[i * 3]
+    const z = pos[i * 3 + 2]
+    need[1][i] = Math.max(need[1][i], floorAt(x, z, Math.hypot(x - last.at.x, z - last.at.z)) - pos[i * 3 + 1])
+  }
+  shift(1)
 
   // Evenly spaced along the path: the spline's samples bunch up on short spans and spread out on long ones, and
-  // \`tourPose\` curves through them as if they were even (a smooth camera needs both).
+  // `tourPose` curves through them as if they were even (a smooth camera needs both).
   const splineDist = pathDistances(pos, count)
   const length = splineDist[count - 1]
   const m = RESAMPLED

@@ -38,7 +38,6 @@ import { HOP } from '../enemies/hopGlideMotion'
 import { BIOMES, biomeHeightFunction } from '@/levels/environments/biomeRegistry'
 import { REFERENCE_FOV_DEG, ENEMY_SILHOUETTE, maxReadableDistance } from '../enemies/enemyReadability'
 import { DRONE_CLEARANCE } from '../enemies/hoverDroneMotion'
-import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import { cityTowers } from '@/levels/environments/biomes/city/cityLayout'
 import { ORBITS, orbitPoint, placeOrbit } from './swimOrbit'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
@@ -1053,7 +1052,7 @@ describe('a group on a long backwards straight', () => {
 describe('level7 hover drones keep out of the towers (#323)', () => {
   const { level, table, groundFn, rideFor } = world(shippedLevels().find((l) => l.id === 'level7')!)
   const clearAir = BIOMES.city.clearAir!(groundFn, table)
-  const towers = cityTowers(table, trackExtent(table))
+  const towers = cityTowers(table)
   const c = DRONE_CLEARANCE
   const profile = rideProfile(table, rideModel(level.track, table), 60)
   const riddenTo = (t: number) => profile[Math.round(t * 10)]
