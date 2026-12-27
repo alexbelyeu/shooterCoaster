@@ -47,5 +47,5 @@ export const buildTent = () => ({
       painted(new THREE.CylinderGeometry(0.2, 0.2, 31, 3, 1, true).rotateX(-0.245).translate(0, 1, 28.75).rotateY((k * Math.PI) / 6), '#f6e7c1')),
   ]),
   tentStripes: mergePainted(canvas(1)),
-  tentLight: mergePainted(doorway(3.6, '#ffd98a', WALL_R + 0.9)),
+  tentLight: mergePainted(doorway(3.6, '#ffd23f', WALL_R + 0.9)),
 })
