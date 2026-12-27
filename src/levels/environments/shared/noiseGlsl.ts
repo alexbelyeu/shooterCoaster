@@ -88,3 +88,21 @@ export const valueNoiseGlsl = /* glsl */ `
     );
   }
 `
+
+/** `valueNoiseGlsl` and an `fbm` of it, `octaves` deep. */
+export const valueFbmGlsl = /* glsl */ `
+  ${valueNoiseGlsl}
+
+  // fbm with per-octave rotation (no axis-aligned banding)
+  float fbm(vec2 p, int octaves) {
+    const mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < octaves; i++) {
+      v += a * vnoise(p);
+      p = rot * p * 2.03 + vec2(17.1, 9.7);
+      a *= 0.5;
+    }
+    return v;
+  }
+`

@@ -20,6 +20,7 @@ import { scenery } from './scenery'
 import { trick } from './trick'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
+import { champion } from './champion'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/arctic'
 
@@ -33,6 +34,7 @@ export const world: World = {
   scenery,
   nightSight,
   rareSight,
+  champion,
   chainLight,
   biome: arctic,
   enemies: { snowman: Snowman, snowmanScout: SnowmanScout, snowmanBrute: SnowmanBrute, skua: Skua },
