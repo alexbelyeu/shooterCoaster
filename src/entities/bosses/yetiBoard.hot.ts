@@ -1,50 +1,10 @@
 import type { ArcTable } from '@/track/arcLength'
 import { pointAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { clamp01, smooth } from './bossCycle.hot'
+import * as YETI_BOARD from './yetiBoardFigures'
+import * as YETI_FALL from './yetiFallFigures'
 
-/**
- * The Yeti Boards (#1385): its fists broken, it bounds off its ridge across the floes and leaps onto the front car of the
- * train, then hauls itself back along the cars at the rider; a chest hit knocks it back a car, once a roar window. Pure and allocation-free per frame. Everything aboard is
- * placed by ride distance ahead of the rider's seat, so the moving car frames it with no new ride mechanic.
- *
- * Sizes are world units on level 4's track (`trackScale` 1.32: the rider's eye 7.9 over the rails, the rails 2.6 apart).
- */
-export const YETI_BOARD = {
-  /**
-   * Cars drawn ahead of the rider's seat; the front car is car 0, the one ahead of the rider's is `cars - 1`. Two (#2122): on
-   * the front of four, 52 ahead, it stood ~40 px tall in the 540 px review frame, smaller than the HUD's score.
-   */
-  cars: 2,
-  carLength: 13,
-  carWidth: 4.2,
-  /** Its floor (where the Yeti stands) and the top of each car's seat back, over the rails. */
-  carTop: 2.25,
-  seatBack: 3.2,
-  /**
-   * Its scale aboard, from 1 on its ridge: ~14 units standing, ~180 px tall on the front car and twice that on the next, where
-   * it towers over the rider with its chest under the centre third's top (#2122).
-   */
-  scale: 0.016,
-  /** Its chest is hit at this many times its drawn size aboard: as wide in the world as it was at 0.007 × 3.5. */
-  hitScale: 1.6,
-  /** The bound from its ridge to the front car: hops across the floes, landing on the car as it rolls. */
-  boundS: 1.4,
-  hops: 3,
-  hopHeight: 160,
-  /** The first hop grows over this share of the bound: off the ridge at full size, a full hop put its head over the frame. */
-  hopEaseIn: 0.3,
-  /** See `boundAt`. */
-  shrinkLinear: 0.6,
-  /** A car's length hand over hand; a knock-back's stagger; the breath it takes before it climbs again. */
-  climbS: 0.9,
-  knockS: 0.6,
-  restS: 0.3,
-  /** The car it stands on sinks under its weight and rocks; the one it lands on slams down `jolt` more and eases back over `joltS`. */
-  dip: 0.45,
-  rock: 0.06,
-  jolt: 1.6,
-  joltS: 0.5,
-} as const
+export { YETI_BOARD, YETI_FALL }
 
 /** The car ahead of the rider's: the nearest the Yeti comes. */
 export const NEAREST_CAR = YETI_BOARD.cars - 1
@@ -69,12 +29,11 @@ export interface Bound {
  * speck mid-air between ~220 px on the ridge and on the car (#2122).
  */
 export function boundAt(out: Bound, u: number, from: number): Bound {
-  const B = YETI_BOARD
-  const s = clamp01(u / B.boundS)
+  const s = clamp01(u / YETI_BOARD.boundS)
   out.t = smooth(s)
   const k = 1 - out.t
-  out.scale = B.scale + (from - B.scale) * (B.shrinkLinear * k + (1 - B.shrinkLinear) * k ** 3)
-  out.lift = Math.abs(Math.sin(s * Math.PI * B.hops)) * B.hopHeight * k * Math.min(1, s / B.hopEaseIn)
+  out.scale = YETI_BOARD.scale + (from - YETI_BOARD.scale) * (YETI_BOARD.shrinkLinear * k + (1 - YETI_BOARD.shrinkLinear) * k ** 3)
+  out.lift = Math.abs(Math.sin(s * Math.PI * YETI_BOARD.hops)) * YETI_BOARD.hopHeight * k * Math.min(1, s / YETI_BOARD.hopEaseIn)
   return out
 }
 
@@ -139,6 +98,11 @@ export function landJolt(u: number): number {
   return k < 0 || k >= 1 ? 0 : YETI_BOARD.jolt * (1 - k) * (1 - k)
 }
 
+/** 0 lashed down … 1 overboard: the cars' cargo `u` seconds after it lands. */
+export function cargoLost(u: number): number {
+  return clamp01(u / YETI_BOARD.shedS)
+}
+
 /** Its car as a continuous position (0 the front car), easing from the last move. */
 export function seatOf(b: Board, age: number): number {
   const dur = b.knocked ? YETI_BOARD.knockS : YETI_BOARD.climbS
@@ -162,37 +126,6 @@ export function carLoad(seat: number, car: number): number {
   return Math.max(0, 1 - Math.abs(seat - car))
 }
 
-/**
- * Beaten, it is thrown up the valley, growing back as it goes, to land head first beside the rails and bring the slope down:
- * off the side of the car it was out of view 1 s into the 3 the run still has (#2293).
- */
-export const YETI_FALL = {
-  /** Where it lands: this far ahead of the seat at the kill (the seat rides ~390 of it by the run's end) and `landOut` out on the rails' left. */
-  ahead: 620,
-  out: 75,
-  /** Where the seat is about as it lands: `landOut` reads the bend from there. */
-  bendAhead: 260,
-  /** Its scale there: ~180 units tall. */
-  scale: 0.2,
-  flyS: 1.4,
-  hops: 2,
-  hopHeight: 90,
-  /** Backward turns in the air: a half over, so it lands upside down. */
-  turns: 1.5,
-  /** Its middle over the snow, as a share of its half height: buried to the shoulders. */
-  stuck: 0.55,
-  kick: 0.16,
-  /** If the ride goes on, the snow closes over it before the rider is alongside. */
-  sinkAt: 3.2,
-  sinkS: 0.8,
-  /** The avalanche: lumps set off over `slideDelayS`, each sliding for `slideS` from up the slope, `slideUp` out past it, across `slideWide` either way. */
-  lumps: 110,
-  slideDelayS: 0.7,
-  slideS: 1,
-  slideUp: 170,
-  slideWide: 100,
-} as const
-
 /** How far out it lands, `bend` radians round from `bendAhead`: wider past the valley's hairpin (50 s), or an upright phone swung in late to it. */
 export function landOut(bend: number): number {
   return YETI_FALL.out * (2 - Math.cos(bend))
@@ -212,16 +145,15 @@ export interface Fall {
 
 /** `u` seconds after its defeat, thrown from scale `from`. */
 export function fallAt(out: Fall, u: number, from: number): Fall {
-  const F = YETI_FALL
-  const s = clamp01(u / F.flyS)
-  const stuckFor = Math.max(0, u - F.flyS)
+  const s = clamp01(u / YETI_FALL.flyS)
+  const stuckFor = Math.max(0, u - YETI_FALL.flyS)
   out.t = smooth(s)
   // Grows ahead of its distance, so it is never a speck between the car and the snow.
-  out.scale = from + (F.scale - from) * out.t * (1.7 - 0.7 * out.t)
-  out.lift = Math.abs(Math.sin(s * Math.PI * F.hops)) * F.hopHeight * out.t
-  out.pitch = -2 * Math.PI * F.turns * s
-  out.roll = F.kick * Math.sin(stuckFor * 13)
-  out.sink = smooth((u - F.sinkAt) / F.sinkS)
+  out.scale = from + (YETI_FALL.scale - from) * out.t * (1.7 - 0.7 * out.t)
+  out.lift = Math.abs(Math.sin(s * Math.PI * YETI_FALL.hops)) * YETI_FALL.hopHeight * out.t
+  out.pitch = -2 * Math.PI * YETI_FALL.turns * s
+  out.roll = YETI_FALL.kick * Math.sin(stuckFor * 13)
+  out.sink = smooth((u - YETI_FALL.sinkAt) / YETI_FALL.sinkS)
   return out
 }
 
@@ -241,12 +173,11 @@ function scatter(i: number, step: number): number {
 
 /** Lump `i` of the avalanche `u` seconds after the Yeti lands. */
 export function lumpAt(out: Lump, i: number, u: number): Lump {
-  const F = YETI_FALL
-  const p = clamp01((u - F.slideDelayS * scatter(i, 0.29)) / F.slideS)
+  const p = clamp01((u - YETI_FALL.slideDelayS * scatter(i, 0.29)) / YETI_FALL.slideS)
   const run = p * Math.sqrt(p)
   const rest = 100 * scatter(i, 0.413) - 50
-  out.along = F.slideWide * (2 * scatter(i, 0.618) - 1)
-  out.out = rest + (F.slideUp * (0.5 + 0.5 * scatter(i, 0.755)) - rest) * (1 - run)
+  out.along = YETI_FALL.slideWide * (2 * scatter(i, 0.618) - 1)
+  out.out = rest + (YETI_FALL.slideUp * (0.5 + 0.5 * scatter(i, 0.755)) - rest) * (1 - run)
   out.radius = (4 + 10 * scatter(i, 0.867) ** 2) * Math.min(1, p * 5)
   out.roll = run * 14
   return out
