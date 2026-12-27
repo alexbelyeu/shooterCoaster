@@ -16,6 +16,7 @@ export const champion: Champion = {
   tempo: 2,
   up: 0,
   targets: [{ x: 0, y: 112, radius: 48, hits: 7 }],
+  glow: 1,
   build: () => [
     sunShaded(
       mergePainted([

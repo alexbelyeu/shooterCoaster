@@ -11,7 +11,7 @@ import * as THREE from 'three'
  * more of their colour at distance than the terrain behind them, which is the
  * single biggest readability win in the pale arctic/desert fog.
  *
- * Works with MeshPhongMaterial, MeshStandardMaterial and MeshPhysicalMaterial
+ * Works with MeshLambertMaterial, MeshPhongMaterial, MeshStandardMaterial and MeshPhysicalMaterial
  * (all expose `normal` and `vViewPosition` in the fragment shader). The patch is
  * applied once to each shared singleton material; rim parameters are per-material
  * uniforms, so all rim materials of the same type share one compiled program.
@@ -40,7 +40,7 @@ export interface RimUniforms {
   uRimLift: typeof RIM_LIFT
 }
 
-type LitMaterial = THREE.MeshPhongMaterial | THREE.MeshStandardMaterial
+type LitMaterial = THREE.MeshLambertMaterial | THREE.MeshPhongMaterial | THREE.MeshStandardMaterial
 
 /** Warm white, ~0.6 — the default from the readability spec (issue #15). */
 export const DEFAULT_RIM: Required<Omit<RimOptions, 'key'>> = {

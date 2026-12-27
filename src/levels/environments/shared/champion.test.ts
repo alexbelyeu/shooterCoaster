@@ -156,6 +156,12 @@ describe('champions (#2648)', () => {
       }
     })
 
+    it('has normals for the light to fall on, and glows, if at all, with a mesh it has', () => {
+      const meshes = champion.build()
+      for (const g of meshes) expect(g.attributes.normal?.count).toBe(g.attributes.position.count)
+      if (champion.glow !== undefined) expect(meshes[champion.glow]).toBeDefined()
+    })
+
     it('poses every state to finite numbers, and stands at least 200 units tall', () => {
       const body = new THREE.Group()
       for (const g of champion.build()) body.add(new THREE.Mesh(g))
