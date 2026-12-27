@@ -96,6 +96,7 @@ export default function BossSpawner({ boss, track, groundFn, rideAt, tow }: Boss
     if (stageRef.current === 'incoming' && arrives) advance('active')
   })
 
+  const arrived = useCallback(() => stageRef.current === 'active', [])
   const onDone = useCallback(() => {
     if (stageRef.current !== 'done') advance('done')
   }, [advance])
@@ -105,6 +106,7 @@ export default function BossSpawner({ boss, track, groundFn, rideAt, tow }: Boss
       id={boss.type}
       active={stage === 'active'}
       incoming={stage === 'incoming'}
+      arrived={arrived}
       onDone={onDone}
       track={track}
       groundFn={groundFn}
