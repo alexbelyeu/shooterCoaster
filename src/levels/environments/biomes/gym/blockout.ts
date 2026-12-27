@@ -1,6 +1,6 @@
 /**
  * Alex's blockout of the Climbing Gym (#513), read as typed pieces (pure). `blockout.json` is his file
- * verbatim; its format is in `docs/levels/README.md`. Everything here is in the blockout's metres:
+ * verbatim (the build drops what the game never reads or shows, `vite.config.ts`); its format is in `docs/levels/README.md`. Everything here is in the blockout's metres:
  * `x` along the hall (0 at the Starr end), `z` across (0 on the east side), `y` up (0 the main floor).
  * `toWorld` scales it to the level, uniformly by `GYM_SCALE` with the hall's centre at the origin.
  */

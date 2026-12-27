@@ -170,9 +170,6 @@ export const HOLD_COLORS = ['#ff3d7f', '#ffd23f', '#3fcf6a', '#2f7bff', '#9b5cff
 /** Volumes: big black and blue shapes on the boulders. */
 export const VOLUME_COLORS = ['#1d1d1f', '#2a3fae', '#1d1d1f', '#5b55b0']
 
-/** Pieces outside the hall that nothing in it looks into (Alex's note: "none of that is visible from inside"). */
-export const HIDDEN_PIECES = new Set(['stairs-up-1', 'landing-up', 'stairs-up-2', 'p-bathrooms'])
-
 /** The building's paint: worn white walls, a dark roof deck over grey steel, Bushwick-dim (#593). */
 export const BUILDING = {
   wall: '#d9d7cf',

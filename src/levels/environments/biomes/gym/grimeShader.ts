@@ -21,8 +21,6 @@ import { PATHS } from './floorPaths'
  */
 
 const f = (n: number) => n.toFixed(4)
-/** 1 / r², to six significant figures (`f`'s four decimals would round 1 / 11² by 0.4%). */
-const invSquare = (r: number) => (1 / (r * r)).toPrecision(6)
 /** The strip-light rows' spacing: they are evenly spaced (`config.test.ts`), so the nearest row is a snap. */
 const ROW_GAP = STRIP_LIGHTS.rows[1] - STRIP_LIGHTS.rows[0]
 const glslColor = (hex: string) => {
@@ -97,20 +95,13 @@ float grimeFbm(vec2 p) {
 }
 `
 
-/** Height (m) above the floor under a point: the main floor at 0, the pit's below it. */
-const heightAboveFloor = /* glsl */ `
-  float inPit = step(${f(PIT.minX)}, vGrimePos.x) * step(vGrimePos.x, ${f(PIT.maxX)}) * step(${f(PIT.minZ)}, vGrimePos.z) * step(vGrimePos.z, ${f(PIT.maxZ)});
-  float grimeH = vGrimePos.y - inPit * ${f(PIT.floorY)};
-`
-
 /**
  * The world-space normal, turned once from the view-space `normal` three has just worked out (#1156): the surfaces,
- * pools and firelight all compare it with world directions, rather than turning each direction into view space.
+ * pools and firelight all compare it with world directions, rather than turning each direction into view space. With it, how
+ * the face lies. Outside the surfaces' blocks, whose locals the build shortens only where no other text is put in (`glslMinify.mjs`).
  */
-const worldNormal = 'vec3 grimeWorldN = inverseTransformDirection(normal, viewMatrix);'
-
-/** Faces' orientation in the world. */
 const orientation = /* glsl */ `
+  vec3 grimeWorldN = inverseTransformDirection(normal, viewMatrix);
   float upness = grimeWorldN.y;
   float facesX = abs(grimeWorldN.x);
   float vertical = 1.0 - smoothstep(0.5, 0.8, abs(upness));
@@ -119,8 +110,9 @@ const orientation = /* glsl */ `
 
 const hallFragment = /* glsl */ `
 {
-  ${heightAboveFloor}
-  ${orientation}
+  // Height (m) above the floor under the point: the main floor at 0, the pit's below it
+  float inPit = step(${f(PIT.minX)}, vGrimePos.x) * step(vGrimePos.x, ${f(PIT.maxX)}) * step(${f(PIT.minZ)}, vGrimePos.z) * step(vGrimePos.z, ${f(PIT.maxZ)});
+  float grimeH = vGrimePos.y - inPit * ${f(PIT.floorY)};
   // Each term's noise is read only where its mask is non-zero (#1149): the hall fills the frame, so every
   // pixel skipped is the frame's cost; the masks are the terms' own, so the output is the same.
   float blotch = smoothstep(0.42, 0.82, grimeFbm(grimeUv * 0.3));
@@ -157,13 +149,13 @@ const pathDistance = PATHS.map((r) => `rectDistance(vGrimePos.xz, vec4(${f(r.min
  * bevels fade to their average where a pixel spans more than they do, so the far floor doesn't shimmer.
  */
 const matFragment = /* glsl */ `
+float pathD = ${pathDistance};
 {
   vec2 floorXz = vGrimePos.xz;
   float pixel = max(max(fwidth(floorXz.x), fwidth(floorXz.y)), 1e-4);
   vec2 cell = floor(floorXz / ${f(FLOOR.tile)});
   vec2 inTile = floorXz - cell * ${f(FLOOR.tile)};
   vec2 toEdge = min(inTile, ${f(FLOOR.tile)} - inTile);
-  float pathD = ${pathDistance};
   float onMainFloor = 1.0 - smoothstep(0.2, 0.4, abs(vGrimePos.y));
   float path = (1.0 - smoothstep(-pixel, pixel, pathD)) * onMainFloor;
   float edge = min(min(toEdge.x, toEdge.y), mix(1e3, max(pathD, 0.0), onMainFloor));
@@ -198,7 +190,7 @@ const poolFragment = /* glsl */ `
   vec3 toEnd = vec3(lampMid + sign(grimeWorldN.x) * ${f(STRIP_LIGHTS.length / 2)} - vGrimePos.x, toLamp.yz);
   facing = max(facing, max(dot(grimeWorldN, toEnd), 0.0) * inversesqrt(max(dot(toEnd, toEnd), 0.25)));
   float cone = smoothstep(0.35, 0.85, dirY) + ${f(STRIP_LIGHTS.uplight)} * smoothstep(0.0, 0.6, -dirY);
-  float pool = ${f(STRIP_LIGHTS.pool)} * facing * cone / (1.0 + dist2 * ${invSquare(STRIP_LIGHTS.reach)});
+  float pool = ${f(STRIP_LIGHTS.pool)} * facing * cone / (1.0 + dist2 / ${f(STRIP_LIGHTS.reach ** 2)});
   pool *= mix(1.0, ${f(BLACKLIGHT.pools)}, uDarkness) * uHouseLights;
   reflectedLight.directDiffuse += diffuseColor.rgb * (party(${glslColor(STRIP_LIGHTS.color)}) * pool + ${glslColor(BLACKLIGHT.fill)} * ${f(BLACKLIGHT.fillStrength)} * (1.0 + 1.5 * uParty) * uDarkness);
 }
@@ -223,7 +215,7 @@ const fireFragment = /* glsl */ `
   vec3 worldToFire = vec3(toFire.x * ${f(fireCos)} + toFire.z * ${f(fireSin)}, toFire.y, -toFire.x * ${f(fireSin)} + toFire.z * ${f(fireCos)});
   float facing = max(dot(grimeWorldN, worldToFire), 0.0) * invDist;
   facing = mix(1.0, facing, smoothstep(${f(FIRE_LIGHT.shell)}, ${f(FIRE_LIGHT.shell + 2)}, dist2 * invDist));
-  float fireLight = ${f(FIRE_LIGHT.strength)} * clamp(uFireFlicker, 0.0, 1.5) * facing / (1.0 + dist2 * ${invSquare(FIRE_LIGHT.reach)});
+  float fireLight = ${f(FIRE_LIGHT.strength)} * clamp(uFireFlicker, 0.0, 1.5) * facing / (1.0 + dist2 / ${f(FIRE_LIGHT.reach ** 2)});
   reflectedLight.directDiffuse += diffuseColor.rgb * ${glslColor(FIRE_LIGHT.color)} * fireLight;
 }
 `
@@ -231,7 +223,6 @@ const fireFragment = /* glsl */ `
 /** Holds: chalk caked on their tops, where hands go, patchy; in the dark, fluorescent under the blacklight, the chalk too. */
 const holdFragment = /* glsl */ `
 {
-  ${orientation}
   float caked = smoothstep(0.0, 0.7, upness);
   if (caked > 0.0) caked *= smoothstep(0.3, 0.7, vnoise(vGrimePos.xy * 9.0 + vGrimePos.zz * 5.0));
   // The chain's route: only the blue of HOLD_COLORS passes
@@ -294,7 +285,7 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
     shader.vertexShader = inject(shader.vertexShader, '#include <common>', vertexHead)
     shader.vertexShader = inject(shader.vertexShader, '#include <begin_vertex>', vertexBody)
     shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', fragmentHead)
-    shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', `${worldNormal}\n${surface}\n${backdropFragment}`)
+    shader.fragmentShader = inject(shader.fragmentShader, '#include <normal_fragment_maps>', `${orientation}\n${surface}\n${backdropFragment}`)
     if (cheapEnv) {
       const atlas = shader.envMap && shader.envMapCubeUVHeight !== null ? cubeUvDefines(shader.envMapCubeUVHeight) : ''
       shader.vertexShader = inject(shader.vertexShader, '#include <common>', atlas + hallEnvVertexHead)

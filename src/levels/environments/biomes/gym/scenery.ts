@@ -21,7 +21,7 @@ const slot = (x: number, y: number, w: number): Block[] => [[w, 3.6, 1, DARK, x,
 const blade = (turn: number): Block[] => ([[2, 1, 8, DARK, 7], [7.5, 1.2, 13, RED, 16], [7.5, 1.3, 4, YELLOW, 23]] as const).map(
   ([w, h, d, color, out]) => [w, h, d, color, Math.sin(turn) * out, -1, Math.cos(turn) * out, 1, 0, 1, [0, turn, 0.4]])
 
-/** The hall's, all hung from the roof clear of the walls and their climbers: a chalk bucket past the Flame, a hangboard by the dyno's landing, a fan and a punchbag before Medusa. */
+/** The hall's, all hung from the roof clear of the walls and their climbers: a hangboard and a chalk bucket over the Flame, a fan and a punchbag before Medusa. */
 export const scenery: WorldScenery = {
   glow: true,
   burning: [LIGHT],
@@ -36,9 +36,9 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [-1254, 958, 772], yaw: Math.PI / 2, r: 21, move: 'drop', pivot: [20, 7], sound: 'snap',
+      at: [84, 312, 212], yaw: 0, r: 21, move: 'drop', pivot: [20, 7], sound: 'snap',
       blocks: [
-        rope(958, 20, 7), rope(958, -20, 14),
+        rope(312, 20, 7), rope(312, -20, 14),
         [54, 21, 2, DARK, 0, 0, -3, 1], [48, 17, 5, WOOD, 0, 0, 0, 1], [48, 4, 6, WOOD, 0, 8.5, 0, 1, 0, 1, [0.5, 0, 0]],
         [3, 20, 7, RED, -25, 0, 0, 1], [3, 20, 7, RED, 25, 0, 0, 1], ...[[-15, 11], [0, 12], [15, 11]].flatMap(([x, w]) => slot(x, 2.5, w)), ...slot(-8, -4, 9), ...slot(8, -4, 9),
       ],

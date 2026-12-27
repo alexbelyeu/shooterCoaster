@@ -21,6 +21,7 @@ import { scenery } from './scenery'
 import { trick } from './trick'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
+import { champion } from './champion'
 import { cues } from './cues'
 import { car } from './car'
 import { showstopper } from '@/effects/worldDeathStyles/gym'
@@ -36,6 +37,7 @@ export const world: World = {
   nightSight,
   chainLight,
   rareSight,
+  champion,
   biome: gym,
   enemies: { climber: Climber, rat: Rat, dustBunny: DustBunny, lanternfly: Lanternfly },
   bosses: { medusa: Medusa },

@@ -80,8 +80,10 @@ const smokeFragment = /* glsl */ `
 
 /** How far a drop has fallen (world units): to the floor under it, then again from the top. */
 const dropFall = /* glsl */ `
-  float range = ${(RAIN.top * GYM_SCALE).toFixed(1)} - aDrop.z;
-  float fallen = mod(uTime * ${(RAIN.speed * GYM_SCALE).toFixed(1)} + aDrop.w * range, range);
+  float dropFall() {
+    float range = ${(RAIN.top * GYM_SCALE).toFixed(1)} - aDrop.z;
+    return mod(uTime * ${(RAIN.speed * GYM_SCALE).toFixed(1)} + aDrop.w * range, range);
+  }
 `
 
 const rainVertex = /* glsl */ `
@@ -91,8 +93,9 @@ const rainVertex = /* glsl */ `
   uniform float uRain;
   varying float vAlong;
   varying float vNear;
+  ${dropFall}
   void main() {
-    ${dropFall}
+    float fallen = dropFall();
     vec3 head = vec3(aDrop.x, ${(RAIN.top * GYM_SCALE).toFixed(1)} - fallen, aDrop.y);
     // Upright, turned to face the camera round y; a drop whose share of the rain isn't on yet has no width
     vec3 toCam = cameraPosition - head;
@@ -132,8 +135,9 @@ const splashVertex = /* glsl */ `
   uniform float uRain;
   varying vec2 vUv;
   varying float vAge;
+  ${dropFall}
   void main() {
-    ${dropFall}
+    float fallen = dropFall();
     vAge = fallen / ${(RAIN.speed * GYM_SCALE * SPLASH.life).toFixed(1)};
     float on = step(fract(aDrop.w * 7.31), uRain) * step(vAge, 1.0);
     vUv = vec2(position.x, position.y * 2.0 - 1.0);

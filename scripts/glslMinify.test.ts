@@ -109,6 +109,11 @@ describe('minifyGlsl shortens locals', () => {
     (expr) => expect(minifyGlsl(glsl('\n{\nfloat rim=${' + expr + '};\nshade=rim;\n}\n'))).toBe(glsl('\n{\nfloat a=${' + expr + '};\nshade=a;\n}\n')),
   )
 
+  it('drops the spaces between a number `${…}` and its operators, never making a `--` of a negative one (#2655)', () => {
+    const src = glsl('\na = b * ${f(x)} * (c - d), ${f(y)} + ${f(x)} - d;\ne = b - ${f(x)} - ${f(y)} - -c;\ng = b * ${code} * c;\n')
+    expect(minifyGlsl(src)).toBe(glsl('\na=b*${f(x)}*(c-d),${f(y)}+${f(x)}-d;\ne=b - ${f(x)} - ${f(y)} - -c;\ng=b* ${code} * c;\n'))
+  })
+
   it.each(['f(x) + code(y)', 'code(y) + f(x)', 'f(x) + f(y)', 'code(y) + x.toFixed(2)', 'x.toFixed(2) + code(y)', 'on ? code(y) : x.toFixed(2)', 'code(f(x))', 'half(x)'])(
     'never past ${%s}, which may be code',
     (expr) => same('\n{\nfloat rim=1.;\nshade=${' + expr + '};\n}\n'),
@@ -126,6 +131,11 @@ describe('minifyGlsl shortens locals', () => {
   it("shortens past the chunks that end a fragment shader, but for the names they use (#2520)", () => {
     const body = (rim: string) => `\nvoid main(){\nfloat ${rim}=1.;\nfloat fogFactor=${rim};\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}\n`
     expect(minifyGlsl(glsl(body('rim')))).toBe(glsl(body('a')))
+  })
+
+  it("shortens past the chunk that ends a vertex shader, but for the names it uses (#2655)", () => {
+    const body = (at: string) => `\nvoid main(){\nvec3 ${at}=position*2.;\nvec4 mvPosition=viewMatrix*vec4(${at},1.);\ngl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}\n`
+    expect(minifyGlsl(glsl(body('head')))).toBe(glsl(body('a')))
   })
 })
 

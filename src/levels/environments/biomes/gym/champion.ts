@@ -1,0 +1,67 @@
+import * as THREE from 'three'
+import type { Champion } from '../../shared/champion'
+import { nightBurst } from '../../shared/nightSight'
+import { eyes, mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
+
+const FUR = '#4a4468'
+const PINK = '#ff7fa0'
+const CREAM = '#fff0d0'
+
+/** Where each hit's chalk lands on him, in the order they come. */
+const CHALK = [[-32, 74], [30, 24], [4, 92], [-38, 20], [42, 66], [0, 6], [-8, 60]]
+
+/** A rat in the biggest chalk bag in the gym (#2655): every hit claps more chalk on him and swells his nose, till he sneezes himself out of it. */
+export const champion: Champion = {
+  label: 'Bless You!',
+  from: 25.4, // the last climber gone out of view as he comes; done before the fire alarm
+  seconds: 4,
+  ahead: 270,
+  tempo: 2,
+  up: 0,
+  targets: [{ x: 0, y: 10, radius: 90, hits: CHALK.length }],
+  build: () => [
+    sunShaded(
+      mergePainted([
+        paintedBall('#ff3b2a', [0, -58, 0], [80, 66, 64]),
+        painted(new THREE.TorusGeometry(76, 9, 6, 14), '#ffc21a', [0, -60, 0], [1.57, 0, 0], [1, 0.82, 1]),
+        painted(new THREE.TorusGeometry(72, 13, 6, 14), CREAM, [0, -20, 0], [1.57, 0, 0]),
+        painted(new THREE.CylinderGeometry(3, 3, 400, 4), CREAM, [0, 190, -50]),
+      ]),
+    ),
+    sunShaded(
+      mergePainted([
+        paintedBall(FUR, [0, -6, 0], [58, 50, 44]),
+        paintedBall(FUR, [0, 50, 8], [56, 46, 42]),
+        paintedBall(CREAM, [0, 32, 40], [30, 20, 26]),
+        painted(new THREE.BoxGeometry(16, 20, 5), '#ffffff', [0, 12, 56]),
+        ...eyes('#1b1430', 25, 64, 44),
+        ...[-1, 1].flatMap((s) => [
+          paintedBall(FUR, [50 * s, 92, 0], [32, 34, 9]),
+          paintedBall(PINK, [50 * s, 92, 6], [22, 24, 8]),
+          paintedBall(PINK, [40 * s, -12, 66], [18, 12, 12]),
+        ]),
+      ]),
+    ),
+    sunShaded(paintedBall(PINK, [0, 0, 0], [11, 10, 10])),
+    ...CHALK.map(([x, y]) => paintedBall('#ffffff', [x, y, 34], [21, 18, 18])),
+  ],
+  pose({ children, position, rotation }, { age, phase, left, jolt, fall, away }) {
+    const [bag, rat, nose] = children
+    const full = 1 - left
+    bag.position.y = -700 * fall * fall
+    rat.position.set(0, (4 + 8 * full) * Math.sin(5 * phase) - 110 * away + 260 * fall, -1800 * fall)
+    for (let i = 2; i < children.length; i++) {
+      children[i].position.copy(rat.position)
+      children[i].visible = i < 2.5 + CHALK.length * full
+    }
+    nose.position.y += 46
+    nose.position.z += 60
+    nose.scale.setScalar(1 + 1.4 * full + 0.4 * jolt)
+    // Further back with every "ah", and off backwards with the "choo".
+    rotation.x = 0.3 * jolt - 0.4 * full
+    // Let down on his rope from the roof, and hauled back up.
+    position.set(40 + 14 * Math.sin(phase), 420 * away * away + 70 * Math.max(0, 1 - age), 0)
+    rotation.z = 0.06 * Math.sin(phase)
+  },
+  burst: nightBurst(['#ffffff', CREAM], 'chalk', { up: 30 }),
+}
