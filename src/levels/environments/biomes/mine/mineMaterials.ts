@@ -41,14 +41,14 @@ function lakeUniforms() {
 }
 
 // `lakeMirror(world)`: where the camera's ray through mirrored point `world` meets the water (xyz), and how much of the
-// mirror shows there (w: 0 off the lake or with the camera under it, 1 well inside the shore). `surfaceDepth` is that
-// point's NDC depth.
+// mirror shows there (w: 1 well inside the shore, 0 off the lake, from under it, or for a sunk part, which mirrors to above
+// the water). `surfaceDepth` is that point's NDC depth.
 const MIRROR_GLSL = /* glsl */ `
 uniform vec4 uLake;
 uniform vec2 uLakeSurface;
 vec4 lakeMirror(vec3 world) {
   vec3 ray = world - cameraPosition;
-  if (cameraPosition.y <= uLakeSurface.x || ray.y >= 0.0) return vec4(0.0);
+  if (cameraPosition.y <= uLakeSurface.x || world.y >= uLakeSurface.x) return vec4(0.0);
   vec3 surface = cameraPosition + ray * ((uLakeSurface.x - cameraPosition.y) / ray.y);
   float share = 1.0 - length((surface.xz - uLake.xy) / uLake.zw);
   return vec4(surface, smoothstep(uLakeSurface.y, uLakeSurface.y + ${SHORE_FADE.toFixed(2)}, share));
@@ -358,10 +358,10 @@ const LAKE_LOOK = { water: 0x03060a, mist: 0x5a6478, sheen: 0x3a3266, opacity: 0
 /** The wake, in world units from the car: its bow `ahead`, trailing back `slope` along for each unit across, crests `crest` apart, gone `reach` out to the side. */
 const WAKE = { ahead: 105, slope: 1.7, crest: 15, reach: 70 } as const
 
-/** `uCar`: the car's place on the water (x, z) and its heading there (x, z), all 0 when it is not over it. */
-export function lakeSurfaceMaterial(uTime: { value: number }, uCar: { value: THREE.Vector4 }): THREE.MeshBasicMaterial {
+/** `uCar`: the car's place on the water (x, z) and its heading there (x, z); `uWake`: how strong its bow wave is (`wakeStrength`). */
+export function lakeSurfaceMaterial(uTime: { value: number }, uCar: { value: THREE.Vector4 }, uWake: { value: number }): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ color: LAKE_LOOK.water, transparent: true, depthWrite: false })
-  patchShader(material, 'mine-lake', { uTime, uCar, uGlint: { value: new THREE.Color(LAKE_LOOK.glint) }, uMist: { value: new THREE.Color(LAKE_LOOK.mist) }, uSheen: { value: new THREE.Color(LAKE_LOOK.sheen) } }, {
+  patchShader(material, 'mine-lake', { uTime, uCar, uWake, uGlint: { value: new THREE.Color(LAKE_LOOK.glint) }, uMist: { value: new THREE.Color(LAKE_LOOK.mist) }, uSheen: { value: new THREE.Color(LAKE_LOOK.sheen) } }, {
     common: /* glsl */ `varying vec3 vLakeWorld;`,
     project_vertex: /* glsl */ `vLakeWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
   }, {
@@ -370,6 +370,7 @@ uniform vec3 uMist;
 uniform vec3 uSheen;
 uniform vec3 uGlint;
 uniform vec4 uCar;
+uniform float uWake;
 varying vec3 vLakeWorld;
 ${valueNoiseGlsl}`,
     color_fragment: /* glsl */ `vec2 vLakeXZ = vLakeWorld.xz;
@@ -383,7 +384,7 @@ vec2 off = vLakeXZ - uCar.xy;
 float across = abs(dot(off, vec2(-uCar.w, uCar.z)));
 float behind = ${WAKE.ahead.toFixed(1)} - dot(off, uCar.zw) - across * ${WAKE.slope.toFixed(1)} + 14.0 * vnoise(vLakeXZ * 0.04) - 7.0;
 float glint = 0.6 * pow(0.5 + 0.5 * cos(behind * ${(2 * Math.PI / WAKE.crest).toFixed(4)}), 3.0) * smoothstep(-6.0, 3.0, behind) * exp(-max(behind, 0.0) * 0.022)
-  * (1.0 - smoothstep(${(WAKE.reach * 0.4).toFixed(1)}, ${WAKE.reach.toFixed(1)}, across)) * dot(uCar.zw, uCar.zw);
+  * (1.0 - smoothstep(${(WAKE.reach * 0.4).toFixed(1)}, ${WAKE.reach.toFixed(1)}, across)) * uWake;
 diffuseColor.rgb = mix(diffuseColor.rgb, uGlint, glint);
 diffuseColor.a = max(diffuseColor.a, glint);`,
   })
