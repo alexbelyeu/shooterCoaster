@@ -10,7 +10,7 @@ const CREAM = '#fff0d0'
 /** Where each hit's chalk lands on him, in the order they come. */
 const CHALK = [[-32, 74], [30, 24], [4, 92], [-38, 20], [42, 66], [0, 6], [-8, 60]]
 
-/** A rat asleep in the biggest chalk bag in the gym (#2655): every hit claps more chalk on him and swells his nose, till he sneezes himself out of it. */
+/** A rat in the biggest chalk bag in the gym (#2655): every hit claps more chalk on him and swells his nose, till he sneezes himself out of it. */
 export const champion: Champion = {
   label: 'Bless You!',
   from: 25.4, // the last climber gone out of view as he comes; done before the fire alarm
