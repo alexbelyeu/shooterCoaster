@@ -38,10 +38,21 @@ export function lakeDepthShare(x: number, z: number): number {
   return 1 - Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz)
 }
 
-/** The floor: rock at `FLOOR_Y` heaved into `rubble`, shelving into the lake's bowl over its outer quarter. */
+/**
+ * The old stope (#2776): the drift's straight crosses this pit, worked out from under it, on its timber sets' long posts;
+ * a squared-off hole (centre, half sizes) `depth` deep, clear of the cart spurs either side.
+ */
+export const STOPE = { x: -1105, z: -500, rx: 190, rz: 180, depth: 240 } as const
+
+/** How far inside the stope's rim a point is: 0 on the rim, 1 at the middle, negative outside. */
+export function stopeShare(x: number, z: number): number {
+  return 1 - (((x - STOPE.x) / STOPE.rx) ** 4 + ((z - STOPE.z) / STOPE.rz) ** 4) ** 0.25
+}
+
+/** The floor: rock at `FLOOR_Y` heaved into `rubble`, shelving into the lake's bowl over its outer quarter and falling into the stope. */
 export const hallFloor: HeightFunction = (x, z) => {
   const s = smoothstep(lakeDepthShare(x, z) / 0.25)
-  return FLOOR_Y - s * (FLOOR_Y + LAKE.depth) + (1 - s) * rubble(x, z)
+  return FLOOR_Y - s * (FLOOR_Y + LAKE.depth) + (1 - s) * rubble(x, z) - STOPE.depth * smoothstep(stopeShare(x, z) / 0.15)
 }
 
 /** The crystal spire the helix circles: the cavern's hero, the cold key light. */
@@ -146,6 +157,7 @@ export const HALL_COLORS = {
   rockDark: 0x1c1720,
   timber: 0x6b4a2e,
   lantern: 0xffb45a,
+  moonlight: 0x8fb4e8,
   crystalCyan: 0x52e8ff,
   crystalViolet: 0xb46cff,
   /** The geode's singing crystal (#1413), paler than the rest. */
