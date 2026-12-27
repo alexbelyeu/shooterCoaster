@@ -10,17 +10,18 @@ const TONGUE = '#ff3f86'
 const DARK = '#5a1030'
 /** The tongue's length unrolled, and the roll's radius while it is all rolled up. */
 const LENGTH = 210
-const ROLL = 36
+const ROLL = 24
 
 /** A stone frog on a lily pad with his tongue rolled up (#2655): every hit unrolls more of it, till it takes the toucans round him. */
 export const champion: Champion = {
   label: 'Cat Got Your Tongue?',
   from: 30, // once the idol is out of the passage and the car behind the falls
-  seconds: 4,
-  ahead: 260,
+  seconds: 4.1,
+  ahead: 240,
   tempo: 1.5,
-  up: 40,
-  targets: [{ x: 0, y: 10, radius: 80, hits: 6 }],
+  up: 0,
+  clear: 50, // he hops along the ground, and the Bloom's ribs hide less of him low down
+  targets: [{ x: 0, y: 10, radius: 100, hits: 7 }],
   build: () => [
     sunShaded(
       mergePainted([
@@ -47,24 +48,26 @@ export const champion: Champion = {
   ],
   pose({ children, position, rotation, scale }, { phase, left, jolt, fall, away }) {
     const out = 1 - left
+    const beat = Math.sin(2.5 * phase)
     // Beaten, all of it whips up over his head and hauls him off his pad.
-    const whip = Math.min(1, 4 * fall)
+    const whip = Math.min(1, 6 * fall)
     const long = 14 + LENGTH * out
-    const swing = Math.PI * whip + 0.2 * out * Math.sin(4 * phase)
-    const thick = ROLL * Math.sqrt(left) + 9
+    const swing = Math.PI * whip + 0.2 * out * beat
+    const thick = ROLL * Math.sqrt(left) + 7
     const [, tongue, roll, pad] = children
-    tongue.position.set(0, 26, 66)
+    tongue.position.set(0, 26, 50)
     tongue.scale.y = long
     tongue.rotation.z = swing
-    roll.position.set(long * Math.sin(swing), 26 - long * Math.cos(swing), 66)
+    roll.position.set(long * Math.sin(swing), 26 - long * Math.cos(swing), 50)
     roll.scale.set(1, thick, thick)
-    const hop = Math.abs(Math.sin(2.5 * phase))
-    const haul = 900 * Math.max(0, fall - 0.25) ** 2
-    pad.position.y = -40 * hop - 2 * haul
-    position.set(20 * Math.sin(1.2 * phase), 40 * hop + haul - 420 * away, 0)
+    // He hops in from the right and off again there, clear of the rope bridge.
+    const hop = 40 * Math.abs(beat)
+    const haul = 2600 * Math.max(0, fall - 0.15) ** 2
+    pad.position.y = -hop - 2 * haul
+    position.set(900 * away, hop + haul, 0)
     scale.y = 1 - 0.12 * jolt
-    rotation.z = 0.08 * Math.sin(2.5 * phase)
+    rotation.z = 0.08 * beat
   },
-  blast: { reach: 1.2, targets: 4 },
+  blast: { reach: 1.2, targets: 3 },
   burst: nightBurst([JADE, GOLD, STONE], 'crunch', { shape: 'chunk', up: 40, gravity: 60 }),
 }

@@ -55,10 +55,10 @@ function buildGlyph(): THREE.BufferGeometry {
   const r = GATE.glyphRadius
   const rays = Array.from({ length: 8 }, (_, i) => {
     const a = (i / 8) * Math.PI * 2
-    return painted(new THREE.BoxGeometry(3, r * 0.42, 2), i % 2 ? '#ffb000' : GOLD, [Math.sin(a) * r * 0.62, Math.cos(a) * r * 0.62, 0], [0, 0, -a])
+    return painted(new THREE.BoxGeometry(3, r * 0.42, 2), GOLD, [Math.sin(a) * r * 0.62, Math.cos(a) * r * 0.62, 0], [0, 0, -a])
   })
   return mergePainted([
-    painted(new THREE.TorusGeometry(r, 3, 6, 24), '#ffd23f'),
+    painted(new THREE.TorusGeometry(r, 3, 6, 24), GOLD),
     painted(new THREE.CircleGeometry(r * 0.32, 16), GOLD, [0, 0, 0.5]),
     ...rays,
   ])
@@ -73,7 +73,7 @@ function buildMask(): THREE.BufferGeometry {
     paintedBox('#8a6a30', [0, 6, 1], [w + 2, 4, 6]),
     paintedBox('#1c140c', [-5, 2.5, 2.2], [5, 3, 2]),
     paintedBox('#1c140c', [5, 2.5, 2.2], [5, 3, 2]),
-    paintedBox('#a07a3a', [0, -1.5, 2], [3, 7, 4]),
+    paintedBox('#8a6a30', [0, -1.5, 2], [3, 7, 4]),
     paintedBox('#1c140c', [0, -7.5, 2.2], [9, 2.5, 2]),
     paintedBox(GOLD, [0, h / 2, 0], [w + 6, 5, 4]),
     ...crown,
