@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { ARCH_BOARD_DEPTH, ARCH_BOARD_HEIGHT, ARCH_BOARD_WIDTH, type Arch } from './parkSpec'
+import { canvasTexture } from '../../shared/lampGlow'
 import { useDispose } from '../../shared/useDispose'
 
 const TITLE = 'SHOOTER COASTER'
@@ -8,9 +9,8 @@ const TITLE = 'SHOOTER COASTER'
 const FONT_FAMILY = 'Lobster, "Arial Black", Impact, sans-serif'
 const POST_SIZE = 6
 
-function drawSign(canvas: HTMLCanvasElement) {
-  const ctx = canvas.getContext('2d')!
-  const { width: w, height: h } = canvas
+function drawSign(ctx: CanvasRenderingContext2D) {
+  const { width: w, height: h } = ctx.canvas
   const bg = ctx.createLinearGradient(0, 0, 0, h)
   bg.addColorStop(0, '#c41e4a')
   bg.addColorStop(1, '#7a1036')
@@ -38,17 +38,14 @@ function drawSign(canvas: HTMLCanvasElement) {
 /** "SHOOTER COASTER" board on two posts across the track; its marquee bulbs come from the layout. */
 export default function EntranceArch({ arch }: { arch: Arch }) {
   const assets = useMemo(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 1024
-    canvas.height = Math.round((1024 * ARCH_BOARD_HEIGHT) / ARCH_BOARD_WIDTH)
-    drawSign(canvas)
-    const texture = new THREE.CanvasTexture(canvas)
+    const [ctx, texture] = canvasTexture(1024, Math.round((1024 * ARCH_BOARD_HEIGHT) / ARCH_BOARD_WIDTH))
+    drawSign(ctx)
     texture.colorSpace = THREE.SRGBColorSpace
     texture.anisotropy = 4
     const face = new THREE.MeshBasicMaterial({ map: texture })
     const trim = new THREE.MeshPhongMaterial({ color: '#7a1036', flatShading: true })
     return {
-      canvas,
+      ctx,
       texture,
       face,
       trim,
@@ -66,7 +63,7 @@ export default function EntranceArch({ arch }: { arch: Arch }) {
     let live = true
     document.fonts?.load(`64px ${FONT_FAMILY}`).then(() => {
       if (!live) return
-      drawSign(assets.canvas)
+      drawSign(assets.ctx)
       assets.texture.needsUpdate = true
     }, () => {})
     return () => {

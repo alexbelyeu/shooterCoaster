@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
@@ -155,9 +156,7 @@ function createMaterial(): THREE.ShaderMaterial {
       uHalfHeightPx: { value: 360 },
       uTime: { value: 0 },
     },
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    ...ADDITIVE,
   })
 }
 

@@ -10,19 +10,19 @@ import { patchShader } from './patchShader'
 /**
  * The title's patches, stronger under the level's grade and fog: at the title's strength they barely read in `level1.png` (#1278).
  * Only the light swathes and dry patches are stretched, capped so the dry patches' red can't run to a brown blotch; below the mean
- * the texture keeps its own tone, so the darkest swathes stay a dark green (stretching them too, `mix(1, ratio, k)`, went below
- * zero past k 1.5 and drew them black).
+ * the swathes are held to a part of the texture's own depth, or they lie across the hills as dark smears (#2861).
  */
 export const LAWN_LIGHT_STRETCH = 3
+const LAWN_DARK_STRETCH = 0.4
 export const LAWN_TONE_MAX = 2.5
 
 /** One channel's lawn tone from its texel / mean ratio: the shader's formula, here so a test can pin its range. */
-export const lawnTone = (ratio: number) => Math.min(LAWN_TONE_MAX, Math.max(ratio, 1 + (ratio - 1) * LAWN_LIGHT_STRETCH))
+export const lawnTone = (ratio: number) => Math.min(LAWN_TONE_MAX, 1 + Math.max((ratio - 1) * LAWN_DARK_STRETCH, (ratio - 1) * LAWN_LIGHT_STRETCH))
 
 /** The title's mowing stripes, stronger for the same reason: at 0.14 they barely read in `level1.png`. */
 const STRIPE_WIDTH = 14
 const STRIPE_AMPLITUDE = 0.2
-/** Mowing stripes stop at the park's boundary hedge (`planScatter`'s ring at 1100) and fade with distance before they alias. */
+/** Mowing stripes stop at the park's edge, short of its outer tents (`planScatter`) and fade with distance before they alias. */
 const STRIPE_RADIUS = 1050
 const STRIPE_FADE: [number, number] = [220, 650]
 
@@ -31,7 +31,7 @@ const LAWN_MID_TILE = 260
 const LAWN_NEAR_TILE = 30
 export const LAWN_MID_FADE: [number, number] = [350, 1100]
 export const LAWN_NEAR_FADE: [number, number] = [60, 240]
-export const LAWN_MID_STRENGTH = 0.45
+export const LAWN_MID_STRENGTH = 0.3
 export const LAWN_NEAR_STRENGTH = 0.6
 
 /** The shader's formulas, so a test can pin them. */
@@ -44,7 +44,7 @@ const LAWN_EDGE: [number, number] = [0.85, 1.6]
 const LAWN_EDGE_BREAK = 0.9
 
 /** The sky's light on level 1's lawn, lifted so slopes facing away from the sun stay green, not near black (#2327); it scales the sky light, so a dark section stays dark. */
-const LAWN_SKY_LIFT = 1.5
+const LAWN_SKY_LIFT = 2
 /** The Night Ride's lawn against the day's: the moonlit green it had before the day's ramp was brightened (#2327). */
 const LAWN_NIGHT = 0.42
 
@@ -62,8 +62,8 @@ const fragmentBody = /* glsl */ `
   // Rotated so the grain's repeat never lines up with the tufts'.
   float grain = dot(texture2D(uLawn, mat2(0.8, 0.6, -0.6, 0.8) * vLawnXZ / ${f(LAWN_NEAR_TILE)}).rgb, ${LUMA}) / meanLuma;
   float lawn = smoothstep(${f(LAWN_EDGE[0])}, ${f(LAWN_EDGE[1])}, vColor.g / max(vColor.r, 0.001) + (tuft - 1.0) * ${f(LAWN_EDGE_BREAK)});
-  vec3 ratio = texture2D(uLawn, vLawnXZ / ${f(GRASS_TILE)}).rgb / uLawnMean;
-  vec3 tone = min(vec3(${f(LAWN_TONE_MAX)}), max(ratio, 1.0 + (ratio - 1.0) * ${f(LAWN_LIGHT_STRETCH)}));
+  vec3 off = texture2D(uLawn, vLawnXZ / ${f(GRASS_TILE)}).rgb / uLawnMean - 1.0;
+  vec3 tone = min(vec3(${f(LAWN_TONE_MAX)}), 1.0 + max(off * ${f(LAWN_DARK_STRETCH)}, off * ${f(LAWN_LIGHT_STRETCH)}));
   tone *= (1.0 + (tuft - 1.0) * ${f(LAWN_MID_STRENGTH)} * ${fade(LAWN_MID_FADE)});
   tone *= (1.0 + (grain - 1.0) * ${f(LAWN_NEAR_STRENGTH)} * ${fade(LAWN_NEAR_FADE)});
 #ifdef LAWN_STRIPES
