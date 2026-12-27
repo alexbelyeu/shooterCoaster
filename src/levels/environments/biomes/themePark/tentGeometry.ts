@@ -33,7 +33,7 @@ const poster = (side: number) =>
     painted(new THREE.PlaneGeometry(9.6, 9.6), '#e9b53d'),
     painted(new THREE.PlaneGeometry(8.8, 8.8), '#5b1220', [0, 0, 0.3]),
     painted(new THREE.CircleGeometry(4, 10), (x, y) => (Math.floor((Math.atan2(y, x) / Math.PI) * 5) % 2 ? '#d9301f' : '#f6e7c1'), [0, 0, 0.6]),
-    ...[1, 2, 3, 4, 5].map((k) => painted(new THREE.CircleGeometry(1, 3), '#e9b53d', [0, 0, 0.9], [0, 0, 0.31 + k * 1.26], [3.4, 0.9, 1])),
+    ...[1, 2, 3, 4, 5].map((k) => painted(new THREE.CircleGeometry(1, 3), '#e9b53d', [0, 0, 0.9], [0, 0, k * 1.257 + 0.31], [3.4, 1, 1])),
   ].map((g) => g.translate(0, side < 0 ? -4 : 7, WALL_R + 0.2).rotateY((side * Math.PI) / 3))
 
 /** The white canvas with its ropes, posters and door frame; the stripes an instance's colour paints; the light in the open door. */
@@ -44,8 +44,8 @@ export const buildTent = () => ({
     ...[1, 5, -1].flatMap(poster),
     // Guy ropes, from the eaves to 29 out at y 0 and on into the ground: inside the 40 a big top keeps from the rails.
     ...[1, 3, 5, 7, 9, 11].map((k) =>
-      painted(new THREE.CylinderGeometry(0.2, 0.2, 31, 3, 1, true).rotateX(-0.245).translate(0, 1, 28.75).rotateY(k * 2 * STRIPE), '#f6e7c1')),
+      painted(new THREE.CylinderGeometry(0.2, 0.2, 31, 3, 1, true).rotateX(-0.245).translate(0, 1, 28.75).rotateY((k * Math.PI) / 6), '#f6e7c1')),
   ]),
   tentStripes: mergePainted(canvas(1)),
-  tentLight: mergePainted([...doorway(4, '#c8641c', WALL_R + 0.9), ...doorway(2.4, '#ffcf70', WALL_R + 1.2)]),
+  tentLight: mergePainted(doorway(3.6, '#ffd98a', WALL_R + 0.9)),
 })

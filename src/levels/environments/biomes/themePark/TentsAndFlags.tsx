@@ -24,7 +24,7 @@ export default function TentsAndFlags({ layout, lampGlow = 0, palette }: TentsAn
       flag: new THREE.BoxGeometry(6, 4, 0.5).translate(3, 45, 0),
       painted: new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
       light: new THREE.MeshBasicMaterial({ vertexColors: true }),
-      tinted: new THREE.MeshPhongMaterial({ flatShading: true, specular: '#333333', shininess: 30 }),
+      tinted: new THREE.MeshPhongMaterial({ flatShading: true }),
     }),
     [],
   )

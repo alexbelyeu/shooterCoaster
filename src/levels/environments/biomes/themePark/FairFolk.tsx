@@ -21,14 +21,15 @@ export default function FairFolk({ visitors, flowerBeds }: FairFolkProps) {
     [],
   )
   useDispose(assets)
-  const shirts = useMemo(() => visitors.map((v) => SHIRTS[v.shirt]), [visitors])
-  const skins = useMemo(() => visitors.map((v) => SKINS[v.skin]), [visitors])
-  const flowers = useMemo(() => flowerBeds.map((b) => FLOWERS[b.color]), [flowerBeds])
+  const tints = useMemo(
+    () => ({ shirts: visitors.map((v) => SHIRTS[v.shirt]), skins: visitors.map((v) => SKINS[v.skin]), flowers: flowerBeds.map((b) => FLOWERS[b.color]) }),
+    [visitors, flowerBeds],
+  )
   return (
     <>
-      <StaticInstances placements={visitors} colors={shirts} geometry={assets.body} material={assets.tinted} />
-      <StaticInstances placements={visitors} colors={skins} geometry={assets.head} material={assets.tinted} />
-      <StaticInstances placements={flowerBeds} colors={flowers} geometry={assets.flowers} material={assets.tinted} />
+      <StaticInstances placements={visitors} colors={tints.shirts} geometry={assets.body} material={assets.tinted} />
+      <StaticInstances placements={visitors} colors={tints.skins} geometry={assets.head} material={assets.tinted} />
+      <StaticInstances placements={flowerBeds} colors={tints.flowers} geometry={assets.flowers} material={assets.tinted} />
     </>
   )
 }

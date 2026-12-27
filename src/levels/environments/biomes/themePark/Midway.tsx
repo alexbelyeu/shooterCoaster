@@ -15,6 +15,7 @@ import {
 import { type StallGeometry, buildStallGeometries, createStallMaterials } from './stallGeometry'
 import StaticInstances from '../../shared/StaticInstances'
 import { buildDotTexture, setLampGlow } from '../../shared/lampGlow'
+import { geometryOf } from '../../shared/paintedParts'
 import { useDispose } from '../../shared/useDispose'
 
 /** Above 1 so the bulbs clear the bloom threshold (the material is not tone-mapped). */
@@ -62,29 +63,16 @@ function Poles({ poles, material }: { poles: Pole[]; material: THREE.Material })
 }
 
 function buildWireGeometry(wires: Wire[]): THREE.BufferGeometry {
-  const pos = new Float32Array(wires.length * WIRE_SEGMENTS * 6)
-  let o = 0
+  const position: number[] = []
   for (const w of wires) {
-    for (let k = 0; k < WIRE_SEGMENTS; k++) {
-      pos.set(wirePoint(w, k / WIRE_SEGMENTS), o)
-      pos.set(wirePoint(w, (k + 1) / WIRE_SEGMENTS), o + 3)
-      o += 6
-    }
+    for (let k = 0; k < WIRE_SEGMENTS; k++) position.push(...wirePoint(w, k / WIRE_SEGMENTS), ...wirePoint(w, (k + 1) / WIRE_SEGMENTS))
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  return g
+  return geometryOf({ position })
 }
 
 function buildBulbGeometry(bulbs: number[], palette: readonly string[]): THREE.BufferGeometry {
-  const n = bulbs.length / 3
-  const colors = new Float32Array(n * 3)
-  const lit = palette.map((c) => new THREE.Color(c).multiplyScalar(BULB_GAIN))
-  for (let i = 0; i < n; i++) lit[i % lit.length].toArray(colors, i * 3)
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(bulbs, 3))
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  return g
+  const lit = palette.map((c) => new THREE.Color(c).multiplyScalar(BULB_GAIN).toArray())
+  return geometryOf({ position: bulbs, color: bulbs.map((_, i) => lit[Math.floor(i / 3) % lit.length][i % 3]) })
 }
 
 /** Each loop of rows as one strip, all in one geometry; a loop's last row joins its first. */
@@ -101,16 +89,14 @@ function buildPathGeometry(loops: readonly PathRow[][]): THREE.BufferGeometry {
     // Both edges of a row share its Y so the strip never twists.
     pos.push(ax0, a.y, az0, ax1, a.y, az1, bx1, b.y, bz1, ax0, a.y, az0, bx1, b.y, bz1, bx0, b.y, bz0)
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  const g = geometryOf({ position: pos })
   g.computeVertexNormals()
   return g
 }
 
 function buildFlagGeometry(): THREE.BufferGeometry {
   const half = FLAG_SPACING * 0.42
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-half, 0, 0, half, 0, 0, 0, -FLAG_DROP, 0], 3))
+  const g = geometryOf({ position: [-half, 0, 0, half, 0, 0, 0, -FLAG_DROP, 0] })
   g.computeVertexNormals()
   return g
 }
@@ -137,10 +123,8 @@ export default function Midway({ layout, lampGlow = 0, palette = PALETTE, bulbCo
 
   const assets = useMemo(() => {
     const bulbTex = buildDotTexture()
-    const stall = createStallMaterials()
     return {
-      stallNeutral: stall.neutral,
-      stallAccent: stall.accent,
+      ...createStallMaterials(),
       poleMat: new THREE.MeshPhongMaterial({ color: '#f4f0e8', flatShading: true }),
       wireGeo: buildWireGeometry([...lightWires, ...buntingWires]),
       wireMat: new THREE.LineBasicMaterial({ color: '#2a2a2a' }),
@@ -170,8 +154,8 @@ export default function Midway({ layout, lampGlow = 0, palette = PALETTE, bulbCo
   useEffect(() => {
     assets.bulbMat.color.setScalar(1 + 0.8 * lampGlow)
     assets.bulbMat.size = BULB_SIZE * (1 + 0.4 * lampGlow)
-    setLampGlow(assets.stallNeutral, 0.18 * lampGlow)
-    setLampGlow(assets.stallAccent, 0.18 * lampGlow)
+    setLampGlow(assets.neutral, 0.18 * lampGlow)
+    setLampGlow(assets.accent, 0.18 * lampGlow)
   }, [assets, lampGlow])
 
   const byVariant = useMemo(
@@ -187,8 +171,8 @@ export default function Midway({ layout, lampGlow = 0, palette = PALETTE, bulbCo
           key={v}
           geometry={geometry}
           stalls={byVariant[v]}
-          neutralMat={assets.stallNeutral}
-          accentMat={assets.stallAccent}
+          neutralMat={assets.neutral}
+          accentMat={assets.accent}
         />
       ))}
       <Poles poles={lightPoles} material={assets.poleMat} />
