@@ -93,7 +93,9 @@ describe('mine wyrm motion', () => {
 
   // 10.5 s, not #2038's 12: the second its crystals were open in the rock and the half second its heart stayed shut in
   // the Coil's rise were seconds out of sight, not fight (#2074).
-  it('lasts 11 to 15 s at 3 hits a second with its dives and lunges shut, and is done in 20 s at 2 a second', () => {
+  // 9.5 s, not 10.5: so were half the dive for the Coil and half of each wait between its beats (#2854). The bats before him take
+  // some of the real player's hits: his fight stays 11.9 s in the ride review.
+  it('lasts 9.5 to 15 s at 3 hits a second with its dives and lunges shut, and is done in 20 s at 2 a second', () => {
     const fight = (hitsPerSecond: number) => {
       const crystals = MINE_WYRM.weakPoints.filter((w) => w.phase === 0).reduce((n, w) => n + w.hp, 0)
       const coil = MINE_WYRM.weakPoints.filter((w) => w.phase > 0).reduce((n, w) => n + w.hp, 0)
@@ -106,7 +108,7 @@ describe('mine wyrm motion', () => {
       }
       return t + WYRM_HEART.diveS / 2 + shut + coil / hitsPerSecond
     }
-    expect(fight(3)).toBeGreaterThanOrEqual(11)
+    expect(fight(3)).toBeGreaterThanOrEqual(9.5)
     expect(fight(3)).toBeLessThanOrEqual(15)
     expect(fight(2)).toBeLessThanOrEqual(20)
   })

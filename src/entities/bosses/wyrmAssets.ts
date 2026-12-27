@@ -6,11 +6,16 @@ import { WYRM } from './wyrmMotion.hot'
 
 // The Mine Wyrm (#1337): each body segment is one instance, so the Coil (#1414) can lay them on a spiral.
 
-/** Its basalt: the head and caps' plates, the seams between its body's scales, and the scales' two shades. */
+/** Its basalt: the caps' plates, the seams between its body's scales, and the scales' two shades. */
 const BASALT = '#2a2630'
 const SEAM = '#16131a'
 const PLATE = ['#3d3546', '#4a4054'] as const
-const TOOTH = '#b9ad9a'
+/** Its head alone is pale lamplit bone, so it never reads as a coil (#2854): its skull, and its lighter snout, jaw and brow. */
+const SKULL = '#c08f4a'
+const BONE = '#ecc98a'
+const TOOTH = '#fff1d0'
+/** Its brow and jaw chipped, a shade a facet: in one shade they read as smooth blobs. */
+const CHIPPED: Paint = (x, y, z) => ['#ecc98a', '#d3a560', '#dfb873'][Math.abs(Math.round(x * 0.06 + y * 0.09 + z * 0.05)) % 3]
 export const CYAN = '#5ff6ff'
 export const VIOLET = '#b07bff'
 const EAR = '#d8f4ff'
@@ -45,7 +50,7 @@ export const WYRM_SEGMENT_GEO = mergePainted([
   ...Array.from({ length: 13 }, (_, i) => scale((i - 6) * 0.275, i % 2 ? -L * 0.24 : L * 0.2, PLATE[i % 2])),
 ])
 
-/** The small crystals every segment carries on its back, cyan and violet: drawn unlit, one instance per segment. */
+/** The small crystals every segment carries on its back, cyan and violet, one instance per segment. */
 export const WYRM_RIDGE_GEO = mergePainted([
   shard(CYAN, [R * 0.35, R * 1.05, 0], [0, 0, -0.35], 26),
   shard(VIOLET, [-R * 0.3, R * 1.02, L * 0.15], [0.2, 0, 0.4], 22),
@@ -66,10 +71,10 @@ const teeth = (n: number, r: number, z: number, length: number, color: Paint) =>
   return tooth(color, [Math.cos(a) * r, MOUTH_Y + Math.sin(a) * r, z], [Math.PI / 2 + Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8], i % 3 ? length : length * 1.4)
 })
 
-/** Its blunt head, facing +z: a basalt skull open at the front, and a snout ring of stone teeth round its mouth. */
+/** Its blunt head, facing +z: a bone skull open at the front, and a snout ring of stone teeth round its mouth. */
 export const WYRM_HEAD_GEO = mergePainted([
-  paintedAt(new THREE.SphereGeometry(1, 12, 7, 0, Math.PI * 2, 0.75).rotateX(Math.PI / 2), BASALT, pose([0, 0, 0], [0, 0, 0], [H, H * 0.85, H * 1.25])),
-  paintedAt(new THREE.CylinderGeometry(H * 0.78, H * 0.92, H * 0.5, 12, 1, true).rotateX(Math.PI / 2), PLATE[0], pose([0, MOUTH_Y, H * 1.05])),
+  paintedAt(new THREE.SphereGeometry(1, 12, 7, 0, Math.PI * 2, 0.75).rotateX(Math.PI / 2), SKULL, pose([0, 0, 0], [0, 0, 0], [H, H * 0.85, H * 1.25])),
+  paintedAt(new THREE.CylinderGeometry(H * 0.78, H * 0.92, H * 0.5, 12, 1, true).rotateX(Math.PI / 2), BONE, pose([0, MOUTH_Y, H * 1.05])),
   ...teeth(12, H * 0.68, H * 1.26, 52, TOOTH),
 ])
 
@@ -97,11 +102,11 @@ export const WYRM_JAW_AT: V3 = [0, -H * 0.62, H * 0.35]
 
 /** Its heavy brow, two blades swept back and up from a point over the snout: pitched down it scowls (`WyrmFace`). */
 export const WYRM_BROW_GEO = mergePainted([-1, 1].map((k) =>
-  paintedAt(new THREE.SphereGeometry(1, 8, 5), PLATE[1], pose([k * H * 0.35, H * 0.06, H * 0.25], [0, k * 0.6, k * 0.28], [H * 0.62, H * 0.21, H * 0.4]))))
+  paintedAt(new THREE.SphereGeometry(1, 8, 5), CHIPPED, pose([k * H * 0.35, H * 0.06, H * 0.25], [0, k * 0.6, k * 0.28], [H * 0.62, H * 0.21, H * 0.4]))))
 
 /** Its lower jaw, hung under the snout, low enough to show seen face on (#2132): a slab with a row of fangs along its front. */
 export const WYRM_JAW_GEO = mergePainted([
-  paintedAt(new THREE.SphereGeometry(1, 10, 5), PLATE[0], pose([0, -H * 0.5, H * 0.6], [0.45, 0, 0], [H * 0.74, H * 0.2, H * 0.62])),
+  paintedAt(new THREE.SphereGeometry(1, 10, 5), CHIPPED, pose([0, -H * 0.5, H * 0.6], [0.45, 0, 0], [H * 0.74, H * 0.2, H * 0.62])),
   ...[-2, -1, 0, 1, 2].map((k) => tooth(TOOTH, [k * H * 0.23, -H * 0.5, H * (1.08 - k * k * 0.07)], [0.25, 0, -k * 0.08], k % 2 ? 62 : 44)),
 ])
 
@@ -136,17 +141,25 @@ export const WYRM_HEART_GEO = mergePainted([
 export const WYRM_ROCK_GEO = mergePainted([paintedAt(new THREE.DodecahedronGeometry(34, 0), BASALT, pose([0, 0, 0], [0.4, 0.2, 0], [1, 0.8, 1.15]))])
 
 /**
- * Basalt under the lantern-orange rim the lanterns light from below, bright enough to outline it in the dark (#2074). Smooth
- * shaded, with a key light from the rider, so each scale is a lit dome edged in orange: flat-shaded, a coil passing the car
- * turned whole faces orange (#2121).
+ * Its body's basalt, set back under a dim violet rim that still outlines it in the dark (#2074): in lantern orange its coils
+ * outshone its head (#2854). Smooth shaded, with a key light from the rider, so each scale is a lit dome: flat-shaded, a coil
+ * passing the car turned whole faces the rim's colour (#2121).
  */
 export const WYRM_STONE_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }),
+  { color: '#6d5a9c', intensity: 0.6, power: 3, key: 0.25 },
+)
+
+/** Its head's bone, holding the lanterns' light wherever it is in the cave. */
+export const WYRM_HEAD_MAT = withRim(
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: '#2e1a06' }),
   { color: '#ff9a3c', intensity: 1, power: 3, key: 0.4 },
 )
 
-/** Its crystals, unlit and bright like the cavern's (`mineMaterials.ts` `crystalMaterial`), so the bloom takes them. */
+/** The crystals that can be shot, unlit and bright like the cavern's (`mineMaterials.ts` `crystalMaterial`), so the bloom takes them. */
 export const WYRM_CRYSTAL_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(1.6, 1.6, 1.6) })
+/** The ridge's, which can't be: a dull glint. */
+export const WYRM_RIDGE_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(0.22, 0.22, 0.26) })
 
 /** Its ear crystals and its throat; `lightHead` sets their light. */
 export const WYRM_EAR_MAT = new THREE.MeshBasicMaterial({ vertexColors: true })
@@ -154,10 +167,11 @@ export const WYRM_THROAT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true 
 
 /** Its ears lit to `ear` (0 at rest, 1 flared, `wyrmMotion.hot.ts` `earFlare`), its throat to `throat` (`WyrmFace`). */
 export function lightHead(ear: number, throat: number): void {
-  const v = 0.55 + 2.2 * ear
+  // Flared, still under the gain of the crystals that can be shot
+  const v = 0.5 + 0.8 * ear
   WYRM_EAR_MAT.color.setRGB(v, v, v + 0.05)
   WYRM_THROAT_MAT.color.setScalar(throat)
 }
 lightHead(0, 0)
 
-export const WYRM_WARMUP: readonly Warmable[] = [WYRM_STONE_MAT, WYRM_CRYSTAL_MAT, WYRM_EAR_MAT, WYRM_THROAT_MAT]
+export const WYRM_WARMUP: readonly Warmable[] = [WYRM_STONE_MAT, WYRM_HEAD_MAT, WYRM_CRYSTAL_MAT, WYRM_RIDGE_MAT, WYRM_EAR_MAT, WYRM_THROAT_MAT]
