@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import { scatterNearTrack, settleOnGround, trackExtent } from '@/levels/environments/shared/trackScatter'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
-import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedBox, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
 import { headsByTheRide, onTemple, PATH_COLUMNS, RUIN_BURY, RUIN_DEPTH, undergrowth, vineGates } from './jungleLayout'
@@ -26,12 +26,11 @@ import { useDispose } from '../../shared/useDispose'
 
 /** A broken column, unit radius and about four high: a mossy drum on a plinth, its top snapped off at a slant. */
 function columnGeometry(): THREE.BufferGeometry {
-  const shaft = new THREE.CylinderGeometry(0.8, 0.9, 3.2, 9, 1)
-  const top = shaft.attributes.position
-  for (let i = 0; i < top.count; i++) if (top.getY(i) > 0) top.setY(i, top.getY(i) + top.getX(i) * 0.35)
+  // Sheared, so it ends in a slanted break; the plinth hides its foot.
+  const shaft = new THREE.CylinderGeometry(0.8, 0.9, 3.5, 9).applyMatrix4(new THREE.Matrix4().set(1, 0, 0, 0, 0.35, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1))
   return mergePainted([
-    painted(new THREE.BoxGeometry(2.2, 0.6, 2.2), STONE_DARK, [0, 0.3, 0]),
-    painted(shaft, (_x, y) => (y > 1.2 ? MOSS : STONE), [0, 2.2, 0]),
+    paintedBox(STONE_DARK, [0, 0.3, 0], [2.2, 0.6, 2.2]),
+    painted(shaft, (_x, y) => (y > 1.2 ? MOSS : STONE), [0, 2.05, 0]),
   ])
 }
 

@@ -11,19 +11,19 @@ import {
   bloomArches,
   bloomFlowers,
   bloomGrowth,
-  bloomShafts,
   bloomSpan,
   GLYPH_REST,
   glyphFlare,
   GUARDIAN_DUSK,
   guardianDusk,
   inClearing,
-  naveFireflies,
+  NAVE_FLIES,
+  NAVE_SHAFTS,
 } from './bloom'
 import { bloomGeometry } from './bloomGeometry'
 import { BLOOM_FRONT } from './jungleShaders'
 import { CLIFF, RIDE_EYE, TEMPLE_PASSAGE, templeToWorld } from './config'
-import { onTemple } from './jungleLayout'
+import { fireflies, godRays, onTemple } from './jungleLayout'
 import { tierHalfWidth } from './templeGeometry'
 
 const level = shippedLevel('level8')
@@ -96,8 +96,8 @@ describe("level 8's Bloom (#1418)", () => {
     expect(over(span.from, span.grown)).toBeGreaterThanOrEqual(8)
     expect(over(span.grown, span.to)).toBeGreaterThanOrEqual(8)
     expect(flowers.length).toBeGreaterThanOrEqual(20)
-    expect(bloomShafts(table, groundFn, span).length).toBeGreaterThanOrEqual(5)
-    expect(naveFireflies(table, groundFn, span).length).toBeGreaterThan(200)
+    expect(godRays(table, groundFn, NAVE_SHAFTS, span.from, span.to).length).toBeGreaterThanOrEqual(5)
+    expect(fireflies(table, groundFn, NAVE_FLIES, span.from, span.to).length).toBeGreaterThan(200)
   })
 
   it("keeps everything grown out of the ride's envelope on every stretch, the jump's flight and the helix's other turn included", () => {

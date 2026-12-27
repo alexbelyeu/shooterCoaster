@@ -13,7 +13,7 @@ import { GUARDIAN_DUST_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDe
 import { SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { e2eSluice, feedbackSeconds, isE2E } from '@/testing/e2eState'
-import { mergePainted, painted } from '../../shared/paintedParts'
+import { mergePainted, painted, paintedBox } from '../../shared/paintedParts'
 import { STONE, sluiceGateFoot } from './jungleProps'
 import {
   DRY_S,
@@ -69,13 +69,13 @@ function buildMask(): THREE.BufferGeometry {
   const { width: w, height: h } = MASK_SIZE
   const crown = [-1, 0, 1].map((k) => painted(new THREE.ConeGeometry(2.5, 6, 4), GOLD, [k * 7, h / 2 + 6, 0]))
   return mergePainted([
-    painted(new THREE.BoxGeometry(w, h - 4, 4), '#c9a05a'),
-    painted(new THREE.BoxGeometry(w + 2, 4, 6), '#8a6a30', [0, 6, 1]),
-    painted(new THREE.BoxGeometry(5, 3, 2), '#1c140c', [-5, 2.5, 2.2]),
-    painted(new THREE.BoxGeometry(5, 3, 2), '#1c140c', [5, 2.5, 2.2]),
-    painted(new THREE.BoxGeometry(3, 7, 4), '#a07a3a', [0, -1.5, 2]),
-    painted(new THREE.BoxGeometry(9, 2.5, 2), '#1c140c', [0, -7.5, 2.2]),
-    painted(new THREE.BoxGeometry(w + 6, 5, 4), GOLD, [0, h / 2, 0]),
+    paintedBox('#c9a05a', [0, 0, 0], [w, h - 4, 4]),
+    paintedBox('#8a6a30', [0, 6, 1], [w + 2, 4, 6]),
+    paintedBox('#1c140c', [-5, 2.5, 2.2], [5, 3, 2]),
+    paintedBox('#1c140c', [5, 2.5, 2.2], [5, 3, 2]),
+    paintedBox('#a07a3a', [0, -1.5, 2], [3, 7, 4]),
+    paintedBox('#1c140c', [0, -7.5, 2.2], [9, 2.5, 2]),
+    paintedBox(GOLD, [0, h / 2, 0], [w + 6, 5, 4]),
     ...crown,
   ])
 }

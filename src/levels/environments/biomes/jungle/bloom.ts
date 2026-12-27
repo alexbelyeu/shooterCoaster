@@ -2,12 +2,13 @@ import { clamp01 } from '@/utils/ease'
 import type { ArcTable } from '@/track/arcLength'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
+import { vec } from '@/levels/environments/shared/paintedParts'
 import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { smoothstep } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
 import { CLIFF, GUARDIAN_SITE, RIDE_EYE } from './config'
-import { onTemple, type Firefly, type Prop, type Shaft } from './jungleLayout'
+import { besideRails, onTemple, type FlyScatter, type Prop, type ShaftScatter } from './jungleLayout'
 
 // The Bloom (#1418), level 8's mid-run twist, pure: the car's run through the temple wakes it. As the car leaves the
 // passage's east door every glyph on the temple flares gold and its horn sounds, and over the next ~7 s, behind the falls
@@ -135,8 +136,7 @@ function rib(feet: Vec3[], crown: number, offset: number): Arch {
 export function archSamples(arch: Arch): { p: Vec3; r: number }[] {
   const out = arch.points.map((p, i) => ({ p, r: arch.radius[i] }))
   for (let i = 1; i < arch.points.length; i++) {
-    const [a, b] = [arch.points[i - 1], arch.points[i]]
-    out.push({ p: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }, r: Math.max(arch.radius[i - 1], arch.radius[i]) })
+    out.push({ p: vec(arch.points[i - 1]).lerp(vec(arch.points[i]), 0.5), r: Math.max(arch.radius[i - 1], arch.radius[i]) })
   }
   return out
 }
@@ -159,7 +159,6 @@ export function bloomArches(table: ArcTable, groundFn: HeightFunction, span: Blo
     // The feet a little either way along the rails, so the arch leans
     const lean = (rng() - 0.5) * 2 * ARCH.footFlare
     const offset = rng() * 0.15
-    if (f.tx === 0 && f.tz === 0) continue
     // As wide as it can stand: narrower where a foot would land by other rails (the helix's other turn)
     const feet = [1, 0.7].map((w) =>
       [1, -1].map((k) => {
@@ -197,13 +196,11 @@ export function bloomFlowers(table: ArcTable, groundFn: HeightFunction, span: Bl
   const out: Flower[] = []
   for (let s = span.from; s < span.to; s += FLOWERS.spacing * (0.7 + rng() * 0.6)) {
     const f = trackFrameAt(table, s)
-    if (f.tx === 0 && f.tz === 0) continue
-    const k = rng() < 0.5 ? 1 : -1
+    const side = rng() < 0.5 ? 1 : -1
     const scale = FLOWERS.scale.min + rng() * (FLOWERS.scale.max - FLOWERS.scale.min)
     // Its petals' tips outside the envelope
     const d = BLOOM_CLEAR.lateral + FLOWERS.reach * scale + FLOWERS.lateral.min + rng() * (FLOWERS.lateral.max - FLOWERS.lateral.min)
-    const x = f.x - f.tz * d * k
-    const z = f.z + f.tx * d * k
+    const { x, z } = besideRails(table, s, d * side)
     const y = groundFn(x, z)
     if (f.y - y > FLOWERS.below || y > f.y + RIDE_EYE || onTemple(x, z) || index.near(x, z, BLOOM_CLEAR.lateral + FLOWERS.reach * scale)) continue
     if (Math.hypot(x - CLIFF.x, z - CLIFF.z) < CLIFF_CLEAR || inClearing(sight, { x, y: y + 2 * FLOWERS.scale.max, z })) continue
@@ -212,41 +209,8 @@ export function bloomFlowers(table: ArcTable, groundFn: HeightFunction, span: Bl
   return out
 }
 
-/** Sun shafts through the nave's gaps, by day: beside the rails between the arches, fading in with the growth. */
-const SHAFTS = { count: 9, lateral: { min: 30, max: 90 } } as const
+/** Sun shafts through the nave's gaps (`godRays`), by day: beside the rails between the arches, fading in with the growth. */
+export const NAVE_SHAFTS: ShaftScatter = { count: 9, lateral: { min: 30, max: 90 }, height: [220, 80], width: [10, 8] }
 
-export function bloomShafts(table: ArcTable, groundFn: HeightFunction, span: BloomSpan): Shaft[] {
-  const rng = createRng(14182)
-  const index = buildTrackIndex(table)
-  const out: Shaft[] = []
-  for (let i = 0; i < SHAFTS.count; i++) {
-    const f = trackFrameAt(table, span.from + ((i + 0.5) / SHAFTS.count) * (span.to - span.from))
-    const k = i % 2 ? 1 : -1
-    const d = SHAFTS.lateral.min + rng() * (SHAFTS.lateral.max - SHAFTS.lateral.min)
-    const x = f.x - f.tz * d * k
-    const z = f.z + f.tx * d * k
-    if (index.near(x, z, SHAFTS.lateral.min - 10)) continue
-    out.push({ x, y: groundFn(x, z), z, height: 220 + rng() * 80, width: 10 + rng() * 8 })
-  }
-  return out
-}
-
-/** The Night Ride's fireflies thicken in the grown nave: this many more, round the rider's eye along it. */
-const NAVE_FLIES = { count: 320, min: 14, max: 70, band: 24 } as const
-
-export function naveFireflies(table: ArcTable, groundFn: HeightFunction, span: BloomSpan): Firefly[] {
-  const rng = createRng(14183)
-  const index = buildTrackIndex(table)
-  const out: Firefly[] = []
-  for (let tries = 0; out.length < NAVE_FLIES.count && tries < NAVE_FLIES.count * 10; tries++) {
-    const f = trackFrameAt(table, span.from + rng() * (span.to - span.from))
-    const a = rng() * Math.PI * 2
-    const d = NAVE_FLIES.min + rng() * (NAVE_FLIES.max - NAVE_FLIES.min)
-    const x = f.x + Math.cos(a) * d
-    const z = f.z + Math.sin(a) * d
-    const y = Math.max(f.y + RIDE_EYE + (rng() - 0.5) * NAVE_FLIES.band, groundFn(x, z) + 4)
-    if (index.near(x, z, NAVE_FLIES.min)) continue
-    out.push({ x, y, z, phase: rng() })
-  }
-  return out
-}
+/** The Night Ride's fireflies thicken in the grown nave (`fireflies`): this many more, round the rider's eye along it. */
+export const NAVE_FLIES: FlyScatter = { count: 320, min: 14, max: 70, under: 12, over: 12 }
