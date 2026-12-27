@@ -8,17 +8,24 @@ const CREAM = '#e6dcc8'
 const YELLOW = '#eab020'
 const WOOD = '#c08a4c'
 const DARK = '#4a2f1c'
+const LIGHT = '#fff0c0'
 
 /** A rope at `x` from `from` over a piece's spot at height `y` up to the roof. */
 const rope = (y: number, x: number, from: number): Block => {
   const h = HALL.h * GYM_SCALE - y - from
   return [1.2, h, 1.2, CREAM, x, from + h / 2, 0]
 }
-const slot = (x: number, y: number, w: number): Block => [w, 3.6, 1, DARK, x, y, 2.6, 1]
+/** A hold cut in the hangboard, over its lip. */
+const slot = (x: number, y: number, w: number): Block[] => [[w, 3.6, 1, DARK, x, y, 2.6, 1], [w + 1, 1.2, 2, YELLOW, x, y - 2.2, 3, 1]]
+/** One of the fan's blades, `turn` round its hub: an iron, the pitched blade and its painted tip. */
+const blade = (turn: number): Block[] => ([[2, 1, 8, DARK, 7], [7.5, 1.2, 13, RED, 16], [7.5, 1.3, 4, YELLOW, 23]] as const).map(
+  ([w, h, d, color, out]) => [w, h, d, color, Math.sin(turn) * out, -1, Math.cos(turn) * out, 1, 0, 1, [0, turn, 0.4]])
 
 /** The hall's, all hung from the roof clear of the walls and their climbers: a chalk bucket past the Flame, a hangboard by the dyno's landing, a fan and a punchbag before Medusa. */
 export const scenery: WorldScenery = {
   glow: true,
+  burning: [LIGHT],
+  bounce: [0.13, 0.03, 0.01],
   pieces: [
     {
       at: [154, 292, -140], yaw: 0, r: 14, move: 'burst', sound: 'chalk',
@@ -32,14 +39,16 @@ export const scenery: WorldScenery = {
       at: [-1254, 958, 772], yaw: Math.PI / 2, r: 21, move: 'drop', pivot: [20, 7], sound: 'snap',
       blocks: [
         rope(958, 20, 7), rope(958, -20, 14),
-        [50, 18, 5, WOOD, 0, 0, 0, 1], [50, 3, 6, RED, 0, 9, 0, 1], slot(-15, 2, 11), slot(0, 2, 12), slot(15, 2, 11), slot(-8, -5, 9), slot(8, -5, 9),
+        [54, 21, 2, DARK, 0, 0, -3, 1], [48, 17, 5, WOOD, 0, 0, 0, 1], [48, 4, 6, WOOD, 0, 8.5, 0, 1, 0, 1, [0.5, 0, 0]],
+        [3, 20, 7, RED, -25, 0, 0, 1], [3, 20, 7, RED, 25, 0, 0, 1], ...[[-15, 11], [0, 12], [15, 11]].flatMap(([x, w]) => slot(x, 2.5, w)), ...slot(-8, -4, 9), ...slot(8, -4, 9),
       ],
     },
     {
       at: [-323, 345, 146], yaw: Math.PI / 2, r: 17, move: 'spin', sound: 'flutter',
       blocks: [
-        rope(345, 0, 5), [5, 9, 5, RED, 0, 2, 0, 0, 8, 0.6],
-        [20, 3, 9, YELLOW, 14, -2, 0, 1], [20, 3, 9, YELLOW, -14, -2, 0, 1], [9, 3, 20, RED, 0, -2, 14, 1], [9, 3, 20, RED, 0, -2, -14, 1],
+        rope(345, 0, 5), [2.4, 5, 2.4, DARK, 0, 9, 0, 0, 8, 0.6], [6, 4, 6, RED, 0, 5, 0, 0, 10, 0.5], [6, 4, 6, RED, 0, 1, 0, 0, 10, 1],
+        [6.4, 1.2, 6.4, YELLOW, 0, 1, 0, 0, 10, 1], [3, 2, 3, DARK, 0, -2, 0, 0, 10, 1.6], [2.6, 3, 2.6, LIGHT, 0, -4.5, 0, 0, 10, 1.4],
+        ...[0, 1, 2, 3, 4].flatMap((i) => blade((i * Math.PI) / 2.5)),
       ],
     },
     {
