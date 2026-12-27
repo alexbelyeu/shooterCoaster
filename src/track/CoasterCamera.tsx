@@ -11,7 +11,7 @@ import { draggedFrames } from './rideDrag.hot'
 import { curveTangentY, type RideSpeeds, type RideState } from './ridePhysics'
 import { advanceRide, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideStartingAt, rideStepFrames, rideStopShare, rideTopShare, rideZone } from './ridePhysics.hot'
 import { planFastestLeadT } from './rideV2'
-import { e2eRideSeconds, levelTimeStep } from '@/testing/e2eState'
+import { e2eRideSeconds, e2eTour, levelTimeStep } from '@/testing/e2eState'
 import { useGameStore } from '@/store/useGameStore'
 import { isBeforeGo } from '@/store/startPhase'
 import { sfx } from '@/audio/sfx'
@@ -34,7 +34,7 @@ import {
   introProgress, orbitPose, tourPose, type HeroShot,
 } from './introCamera.hot'
 import { introStartedAt, setCameraOffSeat } from '@/core/introShot'
-import { buildIntroTour } from './introTour'
+import { buildIntroTour, type TourObstacle } from './introTour'
 import { createSeatPose, seatPose } from './seatPose.hot'
 import RideCar from './RideCar'
 import { carDrop, carHeading } from './rideCar.hot'
@@ -69,6 +69,8 @@ interface CoasterCameraProps {
   groundFn: (x: number, z: number) => number
   /** An interior's walls: the tour and orbit stay inside them. */
   bounds?: PlacementBounds
+  /** What stands tall in the world, for the tour to keep clear of (read once, only when a tour is built). */
+  obstacles: () => readonly TourObstacle[]
 }
 
 const RAD_TO_DEG = 180 / Math.PI
@@ -89,6 +91,7 @@ export default function CoasterCamera({
   hero,
   groundFn,
   bounds,
+  obstacles,
 }: CoasterCameraProps) {
   const together = useGameStore((s) => s.runMode.mode === 'together')
   const { set } = useThree()
@@ -159,13 +162,15 @@ export default function CoasterCamera({
   const tour = useMemo(
     () => (reducedMotion && !window.__SC_TEST__
       ? null
-      : buildIntroTour({ curve, table, seatT: 0, eyeHeight: heightOffset, trackScale, hero, heroGround, ground: groundFn, bounds })),
-    [reducedMotion, curve, table, heightOffset, trackScale, hero, heroGround, groundFn, bounds],
+      : buildIntroTour({ curve, table, seatT: 0, eyeHeight: heightOffset, trackScale, hero, heroGround, ground: groundFn, bounds, obstacles: obstacles() })),
+    [reducedMotion, curve, table, heightOffset, trackScale, hero, heroGround, groundFn, bounds, obstacles],
   )
   useEffect(() => {
     const testApi = window.__SC_TEST__
     if (testApi && tour) testApi.intro.marks = tour.marks
-  }, [tour])
+    e2eTour.current = tour
+    e2eTour.seatDir.copy(curve.getTangentAt(0))
+  }, [tour, curve])
   useEffect(() => {
     intro.current.anchor.set(hero.x, heroGround + hero.focus, hero.z)
   }, [hero, heroGround])

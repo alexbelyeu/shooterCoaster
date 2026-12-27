@@ -296,6 +296,7 @@ async function run() {
     const frameSeconds = ride.ms / 1000
     const problems = [...tour.problems, ...hole.problems]
     stats.tour = tour.shots
+    stats.tourClosest = tour.closest
     if (hole.result) stats.cloudHole = hole.result
     const spawnDigest = await nextSpawnDigest(page, null)
     if (!spawnDigest) problems.push('spawnDigest() never reported the spawns')

@@ -5,7 +5,7 @@ import { createAsphaltMaterial } from './cityShaders'
 import Decorations from './Decorations'
 import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import { DRONE_CLEARANCE } from '@/entities/enemies/hoverDroneMotion'
-import { cityTowers, clearOfTowers, crewPost, hidden, onPavement } from './cityLayout'
+import { cityObstacles, cityTowers, clearOfTowers, crewPost, hidden, onPavement } from './cityLayout'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import Features from './Features'
 import type { SpotClearer } from '@/entities/spawning/spawnPlacement'
@@ -34,5 +34,6 @@ export const city: BiomeDefinition = {
     const index = buildTrackIndex(track)
     return (p, eyesSeeing, taken, crew) => (crew ? crewPost : onPavement)(towers, index, p, eyesSeeing, taken)
   },
+  tall: (_groundFn, track) => cityObstacles(track, trackExtent(track)),
   hero: HERO_SHOT,
 }

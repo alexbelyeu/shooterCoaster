@@ -83,7 +83,7 @@ export default function RideMechanics({ curve, table, mechanics, dims, color1, c
   useEffect(() => () => piece?.dispose(), [piece])
   return (
     <>
-      {structures ? <mesh geometry={structures} material={structureMaterial} /> : null}
+      {structures ? <mesh name="ride-structures" geometry={structures} material={structureMaterial} /> : null}
       {piece
         ? drops.map((drop, i) => (
           <DropPiece key={i} curve={curve} table={table} drop={drop} geometry={piece} material={trackMaterial} dims={dims} />
