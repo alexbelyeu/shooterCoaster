@@ -13,7 +13,7 @@ const SLABS = Array.from({ length: 7 }, (_, i) => ({ x: i && 50 * Math.sin(i * 1
 /** The scarab that carries the sun over the sky (#2655), caked in sand: shots knock the slabs off, and more of the light shows. */
 export const champion: Champion = {
   label: 'Sunrise!',
-  from: 22.6,
+  from: 22.7,
   seconds: 4.2, // down or leaving before the dune slip's crack can be shot
   ahead: 260,
   tempo: 2,
