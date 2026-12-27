@@ -64,13 +64,11 @@ export function buildWeaponGeometry(finish: GunFinish = GUN_FINISHES[0]): THREE.
     { geo: tube(0.069, 0.065, 0.07), paint: 'accent', z: -0.6 },
     { geo: tube(0.05, 0.1, 0.13), paint: 'accent', z: -0.825 },
     { geo: tube(0.104, 0.104, 0.03, true), paint: 'sight', z: -0.905 },
-    { geo: tube(0.098, 0.098, 0.03), paint: 'sight', z: 0.088 },
     { geo: tube(0.086, 0.098, 0.18), paint: 'body', z: 0.2 },
     { geo: tube(0.05, 0.086, 0.05, true), paint: 'sight', z: 0.315 },
     // No stock: it would reach into the bottom-right HUD corner.
     { geo: ball(0.045), paint: 'dark', z: 0.335 },
-    { geo: tube(0.012, 0.012, 0.12).rotateX(Math.PI / 2), paint: 'sight', z: -0.7, y: 0.11 },
-    { geo: ball(0.026), paint: 'sight', z: -0.7, y: 0.18 },
+    { geo: ball(0.03), paint: 'sight', z: -0.7, y: 0.1 },
     { geo: new THREE.LatheGeometry(GRIP.map(([r, y]) => new THREE.Vector2(r, y)), 8).rotateX(-0.3), paint: 'dark', z: 0.2, y: -0.22 },
   ]
   for (let i = 0; i < DRUM_PANELS; i++) {
