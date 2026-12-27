@@ -177,7 +177,8 @@ export default function MagmaTitan(props: BossProps) {
      */
     const shutOnBeat = ({ parts, retract, state, age, sinceDefeat }: BossFrame, heartLive: boolean, hidden: boolean) => {
       const fighting = sinceDefeat < 0
-      WEAK_POINTS.forEach(({ id }, i) => {
+      for (let i = 0; i < WEAK_POINTS.length; i++) {
+        const { id } = WEAK_POINTS[i]
         const shutNow = fighting && weakPointHp(state, id) > 0 && (hidden || titanShut(id, age, heartLive))
         retract(id, shutNow)
         const part = parts.get(id)
@@ -187,7 +188,7 @@ export default function MagmaTitan(props: BossProps) {
           sfx().kill(0, 'hiss', placeSound(_p))
         }
         shut[i] = shutNow
-      })
+      }
     }
 
     /** Once a frame, before anything reads `_cam`, `_view` or `input`. */
