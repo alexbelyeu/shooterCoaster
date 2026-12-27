@@ -9,7 +9,7 @@ import {
   PYRAMID_LAYER_HEIGHT,
   PYRAMID_SHRINK,
 } from './landmarkDimensions'
-import { buildDotTexture } from './shared/lampGlow'
+import { ADDITIVE, buildDotTexture } from './shared/lampGlow'
 import { useDispose } from './shared/useDispose'
 import { buildPassageRock, PASSAGE_RELIEF } from './biomes/desert/passageRock'
 import { COLOSSI, KING } from './biomes/desert/colossi'
@@ -96,9 +96,7 @@ export default function Pyramid({ position, yaw, passage, lampGlow = 0 }: Pyrami
         map: dot,
         color: '#ff8a2a',
         size: PASSAGE_TORCH.glow,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        ...ADDITIVE,
         toneMapped: false,
       }),
     }

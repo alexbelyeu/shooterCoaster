@@ -1,3 +1,4 @@
+import { propTarget } from '@/levels/environments/shared/prizeTarget'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -202,30 +203,23 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
   )
 
   const target = useMemo(
-    () => ({
-      id: ICE_BLOCK_ID,
-      kind: 'prop' as const,
-      drawnBy: () => blockRef.current,
-      getPosition: () => run.centre,
-      radiusSq: BLOCK_SIZE.hitRadius ** 2,
-      onHit: () => {
-        const at = placeSound(run.centre)
-        const t = levelSeconds()
-        const open = iceOpen(run.state, t)
-        run.shake = 1
-        if (!crack(run.state, t)) {
-          sfx().hit(1, at)
-          return open
-        }
-        unregisterCollisionTarget(ICE_BLOCK_ID)
-        useGameStore.getState().addFeat('mammoth')
-        run.iceUp = false
-        run.by = shooter.now ?? 0
-        getExplosionPool()?.explode(run.centre, SNOW_BURST_DEATH_STYLE)
-        sfx().kill(1, 'shatter', at)
-        sfx().bossArrival(at)
-        return true
-      },
+    () => propTarget(ICE_BLOCK_ID, BLOCK_SIZE.hitRadius, run.centre, () => blockRef.current, () => {
+      const at = placeSound(run.centre)
+      const t = levelSeconds()
+      const open = iceOpen(run.state, t)
+      run.shake = 1
+      if (!crack(run.state, t)) {
+        sfx().hit(1, at)
+        return open
+      }
+      unregisterCollisionTarget(ICE_BLOCK_ID)
+      useGameStore.getState().addFeat('mammoth')
+      run.iceUp = false
+      run.by = shooter.now ?? 0
+      getExplosionPool()?.explode(run.centre, SNOW_BURST_DEATH_STYLE)
+      sfx().kill(1, 'shatter', at)
+      sfx().bossArrival(at)
+      return true
     }),
     [run],
   )

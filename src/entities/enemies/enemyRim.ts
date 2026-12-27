@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 
 /**
  * Fresnel rim light for enemy materials.
@@ -11,7 +12,7 @@ import * as THREE from 'three'
  * more of their colour at distance than the terrain behind them, which is the
  * single biggest readability win in the pale arctic/desert fog.
  *
- * Works with MeshPhongMaterial, MeshStandardMaterial and MeshPhysicalMaterial
+ * Works with MeshLambertMaterial, MeshPhongMaterial, MeshStandardMaterial and MeshPhysicalMaterial
  * (all expose `normal` and `vViewPosition` in the fragment shader). The patch is
  * applied once to each shared singleton material; rim parameters are per-material
  * uniforms, so all rim materials of the same type share one compiled program.
@@ -40,7 +41,7 @@ export interface RimUniforms {
   uRimLift: typeof RIM_LIFT
 }
 
-type LitMaterial = THREE.MeshPhongMaterial | THREE.MeshStandardMaterial
+type LitMaterial = THREE.MeshLambertMaterial | THREE.MeshPhongMaterial | THREE.MeshStandardMaterial
 
 /** Warm white, ~0.6 — the default from the readability spec (issue #15). */
 export const DEFAULT_RIM: Required<Omit<RimOptions, 'key'>> = {
@@ -120,38 +121,12 @@ export function withRim<T extends LitMaterial>(material: T, options: RimOptions 
   return material
 }
 
-/** Chains `edit` and its uniforms after `material`'s own patch, under its own program key. */
-function chained<T extends THREE.Material>(
-  material: T,
-  key: string,
-  uniforms: Record<string, THREE.IUniform>,
-  edit: (shader: THREE.WebGLProgramParametersWithUniforms) => void,
-): T {
-  const base = material.onBeforeCompile
-  const baseKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    base.call(material, shader, renderer)
-    Object.assign(shader.uniforms, uniforms)
-    edit(shader)
-  }
-  material.customProgramCacheKey = () => `${baseKey}-${key}`
-  return material
-}
-
 /** Chains a fragment patch after `material`'s rim, with its own uniforms and program key. */
 export const withEmissivePatch = <T extends THREE.Material>(
   material: T, key: string, uniforms: Record<string, THREE.IUniform>, pars: string, apply: string,
-): T => chained(material, key, uniforms, (shader) => {
-  shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\n${pars}`)
-    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${apply}`)
-})
+): T => patchShader(material, `${material.customProgramCacheKey()}-${key}`, uniforms, {}, { common: pars, emissivemap_fragment: apply })
 
 /** Chains a vertex patch: `apply` moves `transformed` alone, so the material must take its normals flat or not at all. */
 export const withVertexPatch = <T extends THREE.Material>(
   material: T, key: string, uniforms: Record<string, THREE.IUniform>, pars: string, apply: string,
-): T => chained(material, key, uniforms, (shader) => {
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', `#include <common>\n${pars}`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${apply}`)
-})
+): T => patchShader(material, `${material.customProgramCacheKey()}-${key}`, uniforms, { common: pars, begin_vertex: apply })

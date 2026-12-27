@@ -8,12 +8,12 @@ import { eventBus } from '@/core/EventBus'
 import { levelSeconds } from '@/core/gameClock'
 import { DEATH_STYLES } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { joinEnemy } from '@/entities/spawning/joinEnemy'
 import { SLIP_THE_MOORINGS } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eMoorings, isE2E } from '@/testing/e2eState'
-import { mergePainted, painted } from '../../shared/paintedParts'
+import { mergePainted, painted, vec } from '../../shared/paintedParts'
+import { prizeTarget, propTarget } from '../../shared/prizeTarget'
 import {
   BAIL_OUT,
   CRATE_COUNT,
@@ -44,16 +44,7 @@ const SLACK = { seconds: 0.6, hang: 0.7 } as const
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 const UP = new THREE.Vector3(0, 1, 0)
 const ONE = new THREE.Vector3(1, 1, 1)
-const _v = new THREE.Vector3()
-
-/** Writes `part`'s positions, placed by `m`, into `out` from vertex `at`; returns the vertex after them. */
-function writePart(out: THREE.BufferAttribute, at: number, part: Float32Array, m: THREE.Matrix4): number {
-  for (let k = 0; k < part.length; k += 3) {
-    _v.fromArray(part, k).applyMatrix4(m)
-    out.setXYZ(at++, _v.x, _v.y, _v.z)
-  }
-  return at
-}
+const MAST = vec(MAST_HEAD)
 
 /** A toy wooden crate under a striped canopy, its middle at the origin (docs/levels/level9.md "Slip the moorings"). */
 function buildCrate(): THREE.BufferGeometry {
@@ -68,6 +59,145 @@ function buildCrate(): THREE.BufferGeometry {
   ])
 }
 
+/** The rope and shackle vertices, and the ship's geometry they are written into, from its vertex `from` on. */
+interface Rig {
+  geometry: THREE.BufferGeometry
+  line: Float32Array
+  shackle: Float32Array
+  from: number
+}
+
+/** The run's state, held in locals so a build can shorten their names: its targets, and `frame`, which moves everything. */
+function createRun(drawnBy: () => THREE.Object3D | null) {
+  const state = createMoorings()
+  let run = -1
+  let open = false
+  let announced = false
+  let bailed = false
+  /** The level second each line was cut, for its fall slack. */
+  const cutAt = state.cut.map(() => 0)
+  const pose: ShipPose = { x: 0, y: 0, z: 0, yaw: 0 }
+  const v = new THREE.Vector3()
+  const eye = new THREE.Vector3()
+  const q = new THREE.Quaternion()
+  const m = new THREE.Matrix4()
+  /** World to the ship's frame, where its lines and shackles are written. */
+  const inv = new THREE.Matrix4()
+
+  const shackles = state.cut.map((_, i) => {
+    const at = shacklePoint(i, new THREE.Vector3())
+    const id = shackleId(i)
+    return propTarget(id, SHACKLE_HIT_RADIUS, at, null, () => {
+      const t = levelSeconds()
+      if (state.cut[i] || !shacklesOpen(state, t)) return false
+      const released = cutLine(state, i, t)
+      cutAt[i] = t
+      unregisterCollisionTarget(id)
+      getExplosionPool()?.explode(at, DEATH_STYLES.stormPuff)
+      if (released) {
+        sfx().trackSwitch()
+        sfx().starChime(1)
+      }
+      return true
+    })
+  })
+  const crates = Array.from({ length: CRATE_COUNT }, (_, i) => prizeTarget(crateId(i), CRATE_HIT_RADIUS, SLIP_THE_MOORINGS.crateScore, DEATH_STYLES.kiteRaider, drawnBy))
+  const live = crates.map(() => false)
+
+  let rope: THREE.BufferAttribute
+  let at = 0
+  /** Writes `part`'s positions, placed by `m` in the world, into the ship's geometry from vertex `at` on. */
+  const write = (part: Float32Array) => {
+    m.premultiply(inv)
+    for (let k = 0; k < part.length; k += 3) {
+      v.fromArray(part, k).applyMatrix4(m)
+      rope.setXYZ(at++, v.x, v.y, v.z)
+    }
+  }
+
+  const frame = (ship: THREE.Mesh, mesh: THREE.InstancedMesh | null, rig: Rig | null) => {
+    const t = levelSeconds()
+    shipPose(state.releasedAt, t, pose)
+    ship.position.copy(pose)
+    ship.rotation.y = pose.yaw
+    if (!rig || !mesh) return
+    const { phase, runId } = useGameStore.getState()
+    if (runId !== run) {
+      run = runId
+      resetMoorings(state)
+      announced = bailed = false
+      live.fill(false)
+      for (const crate of crates) {
+        crate.leftAt = 0
+        unregisterCollisionTarget(crate.id)
+      }
+    }
+    const playing = phase === 'playing'
+    if (playing && !bailed && state.releasedAt !== null && t >= bailOutAt(state.releasedAt)) {
+      bailed = true
+      const from = gondolaPoint(pose, { x: 0, y: 0, z: 0 })
+      for (const to of BAIL_OUT.spots) joinEnemy({ type: 'kiteRaider', from, to, seconds: BAIL_OUT.seconds })
+    }
+
+    const opens = playing && shacklesOpen(state, t)
+    if (opens !== open) {
+      open = opens
+      shackles.forEach((s, i) => {
+        if (open && !state.cut[i]) registerCollisionTarget(s)
+        else unregisterCollisionTarget(s.id)
+      })
+    }
+
+    inv.compose(ship.position, ship.quaternion, ONE).invert()
+    rope = rig.geometry.attributes.position as THREE.BufferAttribute
+    at = rig.from
+    for (let i = 0; i < LINE_COUNT; i++) {
+      noseEye(i, pose, eye)
+      if (state.cut[i]) eye.lerp(v.copy(MAST).setY(MAST.y - eye.distanceTo(MAST) * SLACK.hang), Math.min(1, (t - cutAt[i]) / SLACK.seconds))
+      eye.sub(MAST)
+      const length = eye.length()
+      m.compose(MAST, q.setFromUnitVectors(UP, eye.divideScalar(length)), v.set(1, length, 1))
+      write(rig.line)
+    }
+    for (let i = 0; i < LINE_COUNT; i++) {
+      if (state.cut[i]) m.copy(HIDDEN)
+      else m.makeTranslation(shackles[i].getPosition())
+      write(rig.shackle)
+    }
+    rope.clearUpdateRanges()
+    rope.addUpdateRange(rig.from * 3, (at - rig.from) * 3)
+    rope.needsUpdate = true
+
+    let falling = 0
+    for (let i = 0; i < CRATE_COUNT; i++) {
+      const crate = crates[i]
+      const out = crate.leftAt >= 0 && cratePosition(i, state.releasedAt, t, crate.at)
+      if (out !== live[i]) {
+        live[i] = out
+        if (out && playing) registerCollisionTarget(crate)
+        else unregisterCollisionTarget(crate.id)
+      }
+      if (out && !announced && t >= crateDropAt(i)) {
+        announced = true
+        eventBus.emit('wave:announce', CARGO_LABEL)
+      }
+      if (out) falling += 1
+      mesh.setMatrixAt(i, out ? m.makeRotationY(t * 0.8 + i).setPosition(crate.at) : HIDDEN)
+    }
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.visible = falling > 0
+    if (isE2E) {
+      Object.assign(e2eMoorings, {
+        cut: state.cut.filter(Boolean).length,
+        releasedAt: state.releasedAt,
+        falling,
+        shot: crates.filter((c) => c.leftAt < 0).length,
+      })
+    }
+  }
+  return { targets: [...shackles, ...crates], frame }
+}
+
 /**
  * Slip the Moorings (#1399, `airshipRelease.ts`): the airship at the mooring mast on its three lines, each a brass shackle
  * the rider can shoot (`kind: 'prop'`) on the run into the corkscrew. With all three cut the ship swings free over the helix;
@@ -79,7 +209,7 @@ function buildCrate(): THREE.BufferGeometry {
 export default function Moorings({ active, airship, material }: { active: boolean; airship: THREE.BufferGeometry; material: THREE.Material }) {
   const assets = useMemo(() => ({ crate: buildCrate(), crateMat: islandMaterial() }), [])
   // The ship with its three lines (a unit rope up +y) and brass shackles after it; `from` is the first line vertex.
-  const rig = useMemo(() => {
+  const rig = useMemo((): Rig | null => {
     if (!active) return null
     const line = painted(new THREE.CylinderGeometry(1.4, 1.4, 1, 5, 1, true).translate(0, 0.5, 0), '#4a3a2c')
     const shackle = painted(new THREE.TorusGeometry(7, 2.2, 6, 14), '#f2c040')
@@ -96,173 +226,18 @@ export default function Moorings({ active, airship, material }: { active: boolea
 
   const shipRef = useRef<THREE.Mesh>(null)
   const cratesRef = useRef<THREE.InstancedMesh>(null)
-  const run = useMemo(
-    () => ({
-      state: createMoorings(),
-      runId: -1,
-      shacklesUp: false,
-      announced: false,
-      /** Whether the raiders have bailed out of the gondola this run (`bailOutAt`). */
-      bailed: false,
-      /** The level second each line was cut, for its fall slack. */
-      cutAt: Array.from({ length: LINE_COUNT }, () => 0),
-      shackles: Array.from({ length: LINE_COUNT }, (_, i) => shacklePoint(i, new THREE.Vector3())),
-      crates: Array.from({ length: CRATE_COUNT }, () => ({ live: false, shot: false, at: new THREE.Vector3() })),
-      pose: { x: 0, y: 0, z: 0, yaw: 0 } as ShipPose,
-      mast: new THREE.Vector3(MAST_HEAD.x, MAST_HEAD.y, MAST_HEAD.z),
-      eye: new THREE.Vector3(),
-      end: new THREE.Vector3(),
-      dir: new THREE.Vector3(),
-      q: new THREE.Quaternion(),
-      s: new THREE.Vector3(),
-      m: new THREE.Matrix4(),
-      /** World to the ship's frame, where its lines and shackles are written. */
-      inv: new THREE.Matrix4(),
-    }),
-    [],
-  )
-
-  const targets = useMemo(() => {
-    const release = () => {
-      sfx().trackSwitch()
-      sfx().starChime(1)
-    }
-    const shackles = run.shackles.map((at, i) => ({
-      id: shackleId(i),
-      kind: 'prop' as const,
-      drawnBy: null,
-      getPosition: () => at,
-      radiusSq: SHACKLE_HIT_RADIUS ** 2,
-      onHit: () => {
-        const t = levelSeconds()
-        if (run.state.cut[i] || !shacklesOpen(run.state, t)) return false
-        const released = cutLine(run.state, i, t)
-        run.cutAt[i] = t
-        unregisterCollisionTarget(shackleId(i))
-        getExplosionPool()?.explode(at, DEATH_STYLES.stormPuff)
-        if (released) release()
-        return true
-      },
-    }))
-    const crates = run.crates.map((crate, i) => ({
-      id: crateId(i),
-      kind: 'bonus' as const,
-      drawnBy: () => cratesRef.current,
-      getPosition: () => crate.at,
-      radiusSq: CRATE_HIT_RADIUS ** 2,
-      onHit: () => {
-        if (!crate.live || crate.shot) return
-        crate.shot = true
-        crate.live = false
-        unregisterCollisionTarget(crateId(i))
-        scoreKill(SLIP_THE_MOORINGS.crateScore)
-        emitKill(crate.at, SLIP_THE_MOORINGS.crateScore, DEATH_STYLES.kiteRaider)
-        if (isE2E) e2eMoorings.shot += 1
-      },
-    }))
-    return { shackles, crates }
-  }, [run])
+  const { targets, frame } = useMemo(() => createRun(() => cratesRef.current), [])
 
   useEffect(() => {
     if (isE2E) e2eMoorings.mounted = active
     return () => {
-      targets.shackles.forEach((s) => unregisterCollisionTarget(s.id))
-      targets.crates.forEach((c) => unregisterCollisionTarget(c.id))
+      targets.forEach((t) => unregisterCollisionTarget(t.id))
       if (isE2E) e2eMoorings.mounted = false
     }
   }, [targets, active])
 
   useFrame(() => {
-    const ship = shipRef.current
-    const { state } = run
-    const t = levelSeconds()
-    const pose = shipPose(state.releasedAt, t, run.pose)
-    if (ship) {
-      ship.position.set(pose.x, pose.y, pose.z)
-      ship.rotation.y = pose.yaw
-    }
-    const crates = cratesRef.current
-    if (!rig || !ship || !crates) return
-    const { phase, runId } = useGameStore.getState()
-    if (runId !== run.runId) {
-      run.runId = runId
-      resetMoorings(state)
-      run.announced = false
-      run.bailed = false
-      for (let i = 0; i < CRATE_COUNT; i++) {
-        run.crates[i].live = run.crates[i].shot = false
-        unregisterCollisionTarget(targets.crates[i].id)
-      }
-      // eslint-disable-next-line sc/no-hot-path-alloc -- once a run, on its restart
-      if (isE2E) Object.assign(e2eMoorings, { cut: 0, releasedAt: null, falling: 0, shot: 0 })
-    }
-    const playing = phase === 'playing'
-    if (playing && !run.bailed && state.releasedAt !== null && t >= bailOutAt(state.releasedAt)) {
-      run.bailed = true
-      // eslint-disable-next-line sc/no-hot-path-alloc -- once a run, as the raiders bail out
-      const from = gondolaPoint(pose, { x: 0, y: 0, z: 0 })
-      // eslint-disable-next-line sc/no-hot-path-alloc -- the same once-a-run join, each kite its own entry
-      for (const to of BAIL_OUT.spots) joinEnemy({ type: 'kiteRaider', from, to, seconds: BAIL_OUT.seconds })
-    }
-
-    const open = playing && shacklesOpen(state, t)
-    if (open !== run.shacklesUp) {
-      run.shacklesUp = open
-      for (let i = 0; i < LINE_COUNT; i++) {
-        if (open && !state.cut[i]) registerCollisionTarget(targets.shackles[i])
-        else unregisterCollisionTarget(targets.shackles[i].id)
-      }
-    }
-
-    run.inv.compose(ship.position, ship.quaternion, ONE).invert()
-    const rope = ship.geometry.attributes.position as THREE.BufferAttribute
-    let at = rig.from
-    for (let i = 0; i < LINE_COUNT; i++) {
-      const slack = state.cut[i] ? Math.min(1, (t - run.cutAt[i]) / SLACK.seconds) : 0
-      noseEye(i, pose, run.eye)
-      if (slack > 0) {
-        const length = run.eye.distanceTo(run.mast)
-        run.end.set(run.mast.x, run.mast.y - length * SLACK.hang, run.mast.z)
-        run.eye.lerp(run.end, slack)
-      }
-      run.dir.subVectors(run.eye, run.mast)
-      const length = run.dir.length()
-      run.q.setFromUnitVectors(UP, run.dir.divideScalar(length))
-      at = writePart(rope, at, rig.line, run.m.compose(run.mast, run.q, run.s.set(1, length, 1)).premultiply(run.inv))
-    }
-    for (let i = 0; i < LINE_COUNT; i++) {
-      at = writePart(rope, at, rig.shackle, state.cut[i] ? HIDDEN : run.m.makeTranslation(run.shackles[i]).premultiply(run.inv))
-    }
-    rope.clearUpdateRanges()
-    rope.addUpdateRange(rig.from * 3, (at - rig.from) * 3)
-    rope.needsUpdate = true
-
-    let falling = 0
-    for (let i = 0; i < CRATE_COUNT; i++) {
-      const crate = run.crates[i]
-      const out = !crate.shot && cratePosition(i, state.releasedAt, t, crate.at)
-      if (out !== crate.live) {
-        crate.live = out
-        if (out && playing) registerCollisionTarget(targets.crates[i])
-        else unregisterCollisionTarget(targets.crates[i].id)
-      }
-      if (out && !run.announced && t >= crateDropAt(i)) {
-        run.announced = true
-        eventBus.emit('wave:announce', CARGO_LABEL)
-      }
-      if (out) {
-        crates.setMatrixAt(i, run.m.makeRotationY(t * 0.8 + i).setPosition(crate.at))
-        falling += 1
-      } else crates.setMatrixAt(i, HIDDEN)
-    }
-    crates.instanceMatrix.needsUpdate = true
-    crates.visible = falling > 0
-    if (isE2E) {
-      e2eMoorings.cut = 0
-      for (const c of state.cut) if (c) e2eMoorings.cut += 1
-      e2eMoorings.releasedAt = state.releasedAt
-      e2eMoorings.falling = falling
-    }
+    if (shipRef.current) frame(shipRef.current, cratesRef.current, rig)
   })
 
   return (

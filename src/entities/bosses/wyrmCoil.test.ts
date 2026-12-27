@@ -3,6 +3,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { withCoil } from '@/track/setPieces'
 import { MINE_LEVEL_TRACK } from '@/levels/environments/biomes/mine/mineLevel'
+import { BASE_VERTICAL_FOV, fovForAspect } from '@/track/cameraFov.hot'
 import { MINE_WYRM } from './bossSpecs'
 import { COIL_CAR, COIL_REACH, WYRM_COIL, buildCoil, type CoilFrame } from './wyrmCoil'
 import {
@@ -149,7 +150,7 @@ describe('the Wyrm coil (#1414)', () => {
       for (let i = 1; i < COIL_BEATS.length; i++) expect([beatOpen(i, 0), beatOpen(i, 0.95)]).toEqual([false, true])
     })
 
-    it('hold each heart in the middle 60% of the view, on the side the lunge did not pass', () => {
+    it('hold each heart in the middle 60% of the view, on the side the lunge did not go', () => {
       for (const side of [1, -1]) {
         COIL_BEATS.forEach((b, i) => {
           if (!b.heart) return
@@ -162,18 +163,25 @@ describe('the Wyrm coil (#1414)', () => {
       }
     })
 
-    it('lunge past the car and come round again without the head coming near the eye', () => {
-      for (const side of [1, -1]) {
-        for (let i = 1; i < COIL_BEATS.length; i++) {
-          const from = settled(i - 1, side)
+    it('keep its head in the view from beat to beat, on both sizes, never near the eye (#2854)', () => {
+      for (const aspect of [960 / 540, 390 / 844]) {
+        const up = Math.tan((fovForAspect(BASE_VERTICAL_FOV, aspect) * Math.PI) / 360)
+        const fit = up * aspect * WYRM_COIL.heartAhead
+        for (const side of [1, -1]) {
+          const from = head()
           const out = head()
-          let near = Infinity
-          for (let t = 0; t <= COIL_LUNGE.moveS; t += 0.02) {
-            headPose(out, from, i, t, side, FIT[0])
-            near = Math.min(near, Math.hypot(out.at.x, out.at.y, out.at.z))
+          headPose(from, head(), 0, 5, side, fit)
+          for (let i = 1; i < COIL_BEATS.length; i++) {
+            for (let t = 0; t <= COIL_LUNGE.moveS; t += 0.02) {
+              headPose(out, from, i, t, side, fit)
+              expect(Math.abs(out.at.x) / (up * aspect * out.at.z)).toBeLessThan(0.7)
+              expect(Math.abs(out.at.y) / (up * out.at.z)).toBeLessThan(0.7)
+              expect(Math.hypot(out.at.x, out.at.y, out.at.z)).toBeGreaterThan(WYRM_COIL.clearEye)
+            }
+            if (!COIL_BEATS[i].heart) expect(Math.sign(out.at.x)).toBe(side)
+            Object.assign(from.at, out.at)
+            Object.assign(from.back, out.back)
           }
-          expect(near).toBeGreaterThan(WYRM_COIL.clearEye)
-          if (!COIL_BEATS[i].heart) expect([out.at.z < 0, Math.sign(out.at.x)]).toEqual([true, side])
         }
       }
     })

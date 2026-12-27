@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { patchShader } from '@/levels/environments/shared/patchShader'
@@ -100,7 +101,7 @@ export const SPOTTER_BEAM_GEO = (() => {
 
 /** Vertex-coloured light added to what is behind it, clear of the fog. */
 export const lightMaterial = (options: THREE.MeshBasicMaterialParameters): THREE.MeshBasicMaterial =>
-  new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...options })
+  new THREE.MeshBasicMaterial({ vertexColors: true, ...ADDITIVE, fog: false, ...options })
 
 // Light in the haze over the street: drawn over the towers, so a squad behind them still shows its beam (#1404).
 // Its outside only: a car inside the cone (locked on) would see the whole inner wall wash the frame.

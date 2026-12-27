@@ -193,7 +193,7 @@ export function HatchedSpider({ id, index, carry, onKill, onEscape }: HatchedSpi
   const release = useCallback((): 'wait' | 'go' | 'gone' => {
     if (carry.stage === CLUTCH_STAGE.held || carry.stage === CLUTCH_STAGE.falling) return 'wait'
     if (carry.stage !== CLUTCH_STAGE.hatched) return 'gone'
-    at.set(carry.px, carry.py + CARRY.rest, carry.pz)
+    at.copy(carry.drop).y += CARRY.rest
     return 'go'
   }, [carry, at])
   const updatePosition = useCallback(

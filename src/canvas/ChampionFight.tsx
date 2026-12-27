@@ -7,6 +7,7 @@ import { glanceOff } from '@/combat/glance'
 import { payProp } from '@/combat/sightBlast'
 import { spot } from '@/combat/spot'
 import { championPath, createFight, type Champion } from '@/levels/environments/shared/champion'
+import { useChampionMaterial } from '@/levels/environments/shared/championMaterial'
 import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from '@/levels/environments/shared/champion.hot'
 import { useDispose } from '@/levels/environments/shared/useDispose'
 import { useUnlit } from '@/levels/environments/shared/useUnlit'
@@ -33,7 +34,8 @@ export default function ChampionFight({ champion, track, speeds, trackParams, he
   const camera = useThree((s) => s.camera)
   const anchor = useRef<THREE.Group>(null)
   const body = useRef<THREE.Group>(null)
-  const material = useUnlit()
+  const material = useChampionMaterial()
+  const glow = useUnlit()
   const parts = useMemo(() => champion.build(), [champion])
   useDispose(parts)
   const path = useMemo(
@@ -111,7 +113,7 @@ export default function ChampionFight({ champion, track, speeds, trackParams, he
   return (
     <group ref={anchor} visible={false}>
       <group ref={body}>
-        {parts.map((geometry, i) => <mesh key={i} geometry={geometry} material={material} frustumCulled={false} />)}
+        {parts.map((geometry, i) => <mesh key={i} geometry={geometry} material={i === champion.glow ? glow : material} frustumCulled={false} />)}
       </group>
     </group>
   )

@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -68,15 +69,6 @@ void main() {
 }
 `
 
-function additive(params: THREE.ShaderMaterialParameters): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    ...params,
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  })
-}
-
 export default function SunFlare({
   sunDirection,
   sunColor,
@@ -96,24 +88,21 @@ export default function SunFlare({
 }) {
   const { core, ghosts, owned } = useMemo(() => {
     const geometry = new THREE.PlaneGeometry(2, 2)
-    const flareMesh = (material: THREE.ShaderMaterial, renderOrder: number) => {
-      const mesh = new THREE.Mesh(geometry, material)
+    const flareMesh = (params: THREE.ShaderMaterialParameters, renderOrder: number) => {
+      const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ ...params, ...ADDITIVE }))
       mesh.frustumCulled = false
       mesh.renderOrder = renderOrder
       return mesh
     }
     const uColor = { value: new THREE.Color(sunColor) }
-    const core = flareMesh(additive({ vertexShader: quadVertex, fragmentShader: coreFragment, uniforms: { uColor } }), 10)
+    const core = flareMesh({ vertexShader: quadVertex, fragmentShader: coreFragment, uniforms: { uColor } }, 10)
     core.scale.setScalar(CORE_SIZE / 2)
-    const ghosts = flareMesh(
-      additive({
-        vertexShader: ghostVertex,
-        fragmentShader: ghostFragment,
-        uniforms: { uSun: { value: new THREE.Vector2() }, uAspect: { value: 1 }, uStrength: { value: 0 }, uColor },
-        depthTest: false,
-      }),
-      11,
-    )
+    const ghosts = flareMesh({
+      vertexShader: ghostVertex,
+      fragmentShader: ghostFragment,
+      uniforms: { uSun: { value: new THREE.Vector2() }, uAspect: { value: 1 }, uStrength: { value: 0 }, uColor },
+      depthTest: false,
+    }, 11)
     ghosts.visible = false
     return { core, ghosts, owned: [geometry, core.material, ghosts.material] }
   }, [sunColor])

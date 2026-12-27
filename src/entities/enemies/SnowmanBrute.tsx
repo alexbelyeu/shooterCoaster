@@ -8,8 +8,9 @@ import { SNOW_SINK } from './slipAway.hot'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { gameTime } from '@/core/gameClock'
+import { copyPoint } from '@/entities/bosses/bossProjectile.hot'
 import { inRiderSight } from './riderSight'
-import { AMMO_STAGE, BRUTE_THROW, createThrower, dropThrow, mayThrow, postThrower, startThrow, windUp } from './bruteThrow.hot'
+import { AMMO_STAGE, BRUTE_THROW, createThrower, dropThrow, mayThrow, startThrow, windUp } from './bruteThrow.hot'
 import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
 import { FleetMesh } from './useFleetSeat'
 import { SNOWMAN_BRUTE_FLEET, SNOWMAN_BRUTE_SHOULDER, SNOWMAN_LEFT_ARM_FLEET, SNOWMAN_RIGHT_ARM_FLEET } from './arcticEnemyAssets'
@@ -56,7 +57,7 @@ export default function SnowmanBrute(props: EnemyProps) {
         return 'escaped'
       }
       mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + STAND_HEIGHT - sunk
-      postThrower(thrower, mesh.position.x, mesh.position.y, mesh.position.z)
+      copyPoint(thrower, mesh.position)
       if (sunk === 0 && mayThrow(thrower, mesh.position.distanceTo(camera.position), inRiderSight(mesh.position, camera, BRUTE_THROW.far, BRUTE_THROW.seenCos))) {
         startThrow(thrower, time)
       }

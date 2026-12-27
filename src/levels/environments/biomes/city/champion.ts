@@ -16,6 +16,7 @@ export const champion: Champion = {
   tempo: 3,
   up: 0,
   targets: [{ x: 0, y: -8, radius: 76, hits: 7 }],
+  glow: 1,
   build: () => {
     const brush = mergePainted([
       ...Array.from({ length: 10 }, (_, i) => painted(new THREE.CircleGeometry(52, 3, -0.26, 0.52), i % 2 ? '#ffffff' : '#ff7a1a', [0, 0, 0], [0, 0, 0.628 * i])),

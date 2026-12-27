@@ -1,0 +1,1 @@
+- `src/levels/environments/`: every champion is drawn with `shared/championMaterial.ts` (#2852, `championMaterial.test.ts`): three tones from the side the scene's first directional light is on, on `enemyRim.ts`'s rim; its light (`Champion.glow`, a mesh index) and the night sights and rare visitors stay on `shared/useUnlit.ts`.

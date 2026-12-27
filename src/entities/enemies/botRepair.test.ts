@@ -8,10 +8,8 @@ import {
 /** A drone shadowing from over (`x`, 0, `z`), posted there. */
 const drone = (x: number, z: number): Repairer => {
   const r = createRepairer()
-  r.homeX = x
-  r.homeY = REPAIR_CREW.hover
-  r.homeZ = z
-  postRepairer(r, x, REPAIR_CREW.hover, z)
+  r.home = { x, y: REPAIR_CREW.hover, z }
+  postRepairer(r, r.home)
   return r
 }
 const pose = { x: 0, y: 0, z: 0 }

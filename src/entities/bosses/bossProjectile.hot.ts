@@ -7,6 +7,13 @@ export interface Point3 {
   z: number
 }
 
+/** Copies `p` into `out`. */
+export function copyPoint(out: Point3, p: Point3): void {
+  out.x = p.x
+  out.y = p.y
+  out.z = p.z
+}
+
 /** How a boss's projectiles fly. */
 export interface LobFlight {
   /** Seconds from the throw to the rider. */

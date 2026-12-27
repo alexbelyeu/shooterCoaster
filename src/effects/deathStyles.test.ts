@@ -110,6 +110,10 @@ describe('death styles', () => {
     expect(styleCounts(BOSS_DEFEAT_DEATH_STYLE).glow * BOSS_DEFEAT_BURST_OFFSETS.length).toBeGreaterThanOrEqual(180)
   })
 
+  it("clears the Mine Wyrm's shards and grit from the view within half a second (#2854)", () => {
+    for (const style of [WYRM_CRYSTAL_DEATH_STYLE, WYRM_COIL_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE]) expect(style.lifetime).toBeLessThanOrEqual(0.5)
+  })
+
   it('a golden balloon pops in gold: every confetti piece is a warm yellow, unlike a plain balloon', () => {
     const confetti = GOLDEN_BALLOON_DEATH_STYLE.layers.find((l) => l.shape === 'confetti')!
     for (const c of confetti.colors) {
