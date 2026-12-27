@@ -30,8 +30,8 @@ const hungDust = (count: number, ahead: number, side: number, up: number, weight
 )
 /** After the opening's own rows (#2515, the roster's): into the dark cave and out to Alaska, over the climb out of the pit, a row a second from 35 s round the helix's pan onto the Medusa (a spot is in view for about a second, and a row is shootable 1.4 s after its second, #2541), and beside her in the fight. Each row starts with its seconds. */
 const HUNG_DUST = ([
-  [[12], 3, 700, -100, 0],
-  [[18], 3, 900, 0, 0],
+  [[12], 3, 700, -100, 1],
+  [[18], 3, 900, 0, 40],
   [[18], 3, 900, -150, 225],
   [[19], 3, 800, 200, 150],
   [[34], 3, 1000, 0, 260],
@@ -81,7 +81,7 @@ export const level6: LevelConfig = {
   // pack's rats went to them), either side of the champion (#2655): he hides the Shield's wall from 28 s, and those that
   // landed there with the swarm's last outlived the drop and hung bunched behind the whole boss fight. Then eight more rats at 33 s as the car turns up out of the pit, sitting on
   // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`), and dust hung ahead over the climb out and round the helix
-  // (`HUNG_DUST`, #2416).
+  // (`HUNG_DUST`, #2416; `up` is truthy so a row hangs: 0 would leave it on the floor, so the two rows on the look carry a small `up`).
   // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
   // until the car reaches it, ~20 s), six line the branch ahead (ridden 20.2–22.5 s), and only that run meets them; they were twelve, most of them
   // specks on a phone, until the dust of 18 and 19 s hung nearer (#2862).
