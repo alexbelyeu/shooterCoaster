@@ -1,15 +1,16 @@
 import type { LevelConfig } from '@/types/level'
-import { paceLevel, type PacedWave } from '../pacing'
+import { paceLevel } from '../pacing'
 import { CHAMPION, ENCORE_POINTS, STAR_SHARES } from '../scoring'
-import { over, withWavesAt } from './shared'
+import { onLook, over, withWavesAt } from './shared'
 
 /** Level 2's first scorpions (#2297): an even line, so none stands on the rails. */
 const STATION_SCORPIONS = { ahead: 500, side: 0, up: 0 } as const
 
+/** A V of crows flying in over the track. */
+const crowV = (count: number, formationSpread: number) => ({ type: 'crow', count, formation: 'v', formationSpread }) as const
+
 /** Crows straight ahead of the rider, or to the side, in an upright phone's frame too (#2862): between the waves, where it had one thing to shoot or none. */
-const crowsAhead = (count: number, ahead: number, side: number, up: number): PacedWave => (
-  { type: 'crow', count, formation: 'v', formationSpread: 3, formationOrigin: { ahead, side, up, onLook: true } }
-)
+const crowsAhead = (count: number, ahead: number, side: number, up: number, weight?: number) => onLook('crow', 'v', 3, count, ahead, side, up, weight)
 
 export const level2: LevelConfig = {
   id: 'level2',
@@ -55,32 +56,32 @@ export const level2: LevelConfig = {
       { type: 'crow', count: 7, waveLabel: 'Over the Top!', formation: 'ring', ...over(290, 80, 80, 0.7) },
       crowsAhead(2, 700, 0, 150),
       { type: 'crow', count: 7, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 60 }, weight: 0.01 },
-      { ...crowsAhead(2, 700, 0, 150), weight: 1.99 },
+      crowsAhead(2, 700, 0, 150, 1.99),
       crowsAhead(3, 700, 0, 150),
-      { type: 'crow', count: 7, formation: 'v', formationSpread: 3 },
+      crowV(7, 3),
       crowsAhead(3, 700, 0, 150),
       { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, wakes: 3, weight: 2 },
       crowsAhead(2, 700, 0, 0),
       { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true },
       { type: 'scorpion', count: 3, darkFloor: true },
-      { type: 'crow', count: 14, waveLabel: 'Haboob!', formation: 'v', formationSpread: 6, weather: 'sandstorm' },
+      { ...crowV(14, 6), waveLabel: 'Haboob!', weather: 'sandstorm' },
       { type: 'scorpion', count: 3, darkFloor: true },
       crowsAhead(2, 500, 150, 75),
-      { type: 'crow', count: 14, formation: 'v', formationSpread: 6, weight: 0.01 },
-      { ...crowsAhead(3, 500, 0, 200), weight: 1.99 },
+      { ...crowV(14, 6), weight: 0.01 },
+      crowsAhead(3, 500, 0, 200, 1.99),
       crowsAhead(2, 500, 0, 0),
       crowsAhead(3, 500, 0, -75),
       crowsAhead(2, 500, 0, -75),
-      { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3 },
+      { ...crowV(9, 3), waveLabel: 'More Crows!' },
       { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
-      { type: 'crow', count: 12, formation: 'v', formationSpread: 5 },
+      crowV(12, 5),
       { type: 'scorpion', count: 4, waveLabel: 'Dune Slip!', slip: true, weight: 2 },
-      { type: 'crow', count: 12, formation: 'v', formationSpread: 5 },
+      crowV(12, 5),
       { type: 'scorpion', count: 3, formationSpread: 4, weight: 16 },
     ],
     boss: 'giantScorpion',
     bossAt: 34,
-  }), [[27], crowsAhead(5, 900, 300, -75)], [[38, 41, 43], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }], [[45, 47], { type: 'crow', count: 5, formation: 'v', formationSpread: 3 }], [[31], { type: 'crow', count: 3, formation: 'v', formationSpread: 5 }], [[32], { type: 'crow', count: 2, formation: 'v', formationSpread: 5 }]),
+  }), [[27], crowsAhead(5, 900, 300, -75)], [[38, 41, 43], crowV(5, 5)], [[45, 47], crowV(5, 3)], [[31], crowV(3, 5)], [[32], crowV(2, 5)]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: {},

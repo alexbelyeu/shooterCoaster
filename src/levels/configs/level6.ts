@@ -2,7 +2,7 @@ import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
 import { CHAMPION, ENCORE_POINTS, STAR_SHARES, THE_CATCH } from '../scoring'
 import { STONE_GAZE } from '@/combat/stoneGaze'
-import { withWavesAt } from './shared'
+import { onLook, withWavesAt } from './shared'
 
 /**
  * Level 6's pests let loose by the Medusa's stare (#1892), each `formationOrigin` from where the car is as her eyes open: a line of
@@ -25,8 +25,8 @@ const STARE_WAVES = [
  * Level 6's dust hung in the air where an upright phone looks with nothing else to shoot (#2416): `count` in a row, then how far
  * ahead along the rider's look, and to the side of and above the eye.
  */
-const hungDust = (count: number, ahead: number, side: number, up: number): PacedWave => (
-  { type: 'dustBunny', count, formation: 'line', formationOrigin: { ahead, side, up, onLook: true }, formationSpread: 1.5, scale: 1.6 }
+const hungDust = (count: number, ahead: number, side: number, up: number, weight?: number): PacedWave => (
+  { ...onLook('dustBunny', 'line', 1.5, count, ahead, side, up, weight), scale: 1.6 }
 )
 /** After the opening's own rows (#2515, the roster's): into the dark cave and out to Alaska, over the climb out of the pit, a row a second from 35 s round the helix's pan onto the Medusa (a spot is in view for about a second, and a row is shootable 1.4 s after its second, #2541), and beside her in the fight. Each row starts with its seconds. */
 const HUNG_DUST = ([
@@ -96,20 +96,20 @@ export const level6: LevelConfig = {
   ...withWavesAt(paceLevel({
     waves: [
       { type: 'dustBunny', count: 4, waveLabel: 'Chalk Dust!', weight: 0.01, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
-      { ...hungDust(2, 560, 0, 90), weight: 0.01 },
-      { ...hungDust(3, 1000, 0, 140), weight: 0.01 },
-      { ...hungDust(3, 1200, 220, 110), weight: 0.97 },
-      { ...hungDust(3, 500, 300, 150), weight: 2 },
+      hungDust(2, 560, 0, 90, 0.01),
+      hungDust(3, 1000, 0, 140, 0.01),
+      hungDust(3, 1200, 220, 110, 0.97),
+      hungDust(3, 500, 300, 150, 2),
       hungDust(3, 700, 0, 160),
       hungDust(3, 700, 0, 160),
       { ...hungDust(3, 700, 0, 160), waveLabel: 'Dust Bunnies!' },
-      { type: 'dustBunny', count: 2, formation: 'line', formationOrigin: { ahead: 900, side: 0, up: 60, onLook: true }, formationSpread: 3 },
+      onLook('dustBunny', 'line', 3, 2, 900, 0, 60),
       { type: 'dustBunny', count: 6, perch: true, weight: 0.01 },
-      { ...hungDust(3, 500, 0, 150), weight: 0.99 },
-      { ...hungDust(3, 500, 0, 150), weight: 0.01 },
-      { ...hungDust(2, 500, -150, 200), weight: 1.99 },
+      hungDust(3, 500, 0, 150, 0.99),
+      hungDust(3, 500, 0, 150, 0.01),
+      hungDust(2, 500, -150, 200, 1.99),
       { type: 'dustBunny', count: 3, perch: true, weight: 0.01 },
-      { ...hungDust(1, 700, -150, 160), weight: 0.99 },
+      hungDust(1, 700, -150, 160, 0.99),
       { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
       { type: 'lanternfly', count: 9, formationSpread: 3, swarmLead: [7] },
