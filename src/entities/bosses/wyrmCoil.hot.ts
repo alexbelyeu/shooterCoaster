@@ -21,33 +21,43 @@ export const COIL_RISE = { riseS: 1.2, burst: 300, under: 250, heartOpenS: 0.1 }
  */
 export const COIL_HEAD = { behind: 2.1 * 95 * WYRM_COIL.headGirth, under: 220, riseS: 0.45, lift: 120 } as const
 
+/** A place in the rider's view: across (NDC, at its own depth), up, ahead. */
+type InView = readonly [across: number, up: number, ahead: number]
+
 /**
- * The coil's beats, in the order of its weak points' phases after the first (#2331): its heart square on, a lunge past the car,
- * the heart from the other side, another lunge, the heart hung from above. On a heart beat `heart` is where it opens off the
- * view's centre (across in NDC, on the side the lunge did not pass, so a phone's narrow view holds it; up in units) and `back` the way its neck runs from its jaws, in the
- * rider's view (right, up, ahead); a lunge's `heart` is null.
+ * The coil's beats, in the order of its weak points' phases after the first (#2331): its heart square on, a lunge across the
+ * view, the heart from the other side, another lunge, the heart hung from above. His head never leaves the view (#2854).
+ * - `heart`: where it opens off the view's centre, across in NDC, on the side the lunge did not go, so a phone's narrow view
+ *   holds it; up in units, over the rails, whose trestle hid it on a phone. Null on a lunge.
+ * - `lunge`: where its head ends, and on the other side the middle of its neck, its back turned to the rider. One is low and
+ *   one high, or both are the same picture.
+ * - `back`: the way its neck runs from its jaws, in the rider's view (right, up, ahead).
  */
-export interface CoilBeat {
-  heart: readonly [number, number] | null
-  back: readonly [number, number, number]
-}
-const PASS_BACK = [0.25, 0, 0.97] as const
+type CoilBeat = { back: readonly [number, number, number] } & (
+  | { heart: readonly [number, number]; lunge?: undefined }
+  | { heart: null; lunge: { to: InView; neck: InView } }
+)
+const LUNGE_BACK = [0.4, 0.4, 0.82] as const
 export const COIL_BEATS: readonly CoilBeat[] = [
   { heart: [0, 0], back: [0, 0, 1] },
-  { heart: null, back: PASS_BACK },
-  { heart: [0.36, 10], back: [0.75, 0.15, 0.64] },
-  { heart: null, back: PASS_BACK },
-  { heart: [0, 36], back: [0, 0.75, 0.66] },
+  { heart: null, lunge: { to: [0.42, -60, 620], neck: [-0.3, 180, 620] }, back: LUNGE_BACK },
+  { heart: [0.36, 50], back: [0.4, 0.1, 0.91] },
+  { heart: null, lunge: { to: [0.42, 230, 620], neck: [-0.3, 90, 620] }, back: LUNGE_BACK },
+  { heart: [0, 36], back: [0, 0.5, 0.87] },
 ]
 
 /**
- * Between beats its head moves over `moveS` and the next weak points open `openS` in. It lunges by `via` to `past`, beside and
- * behind the rider; it comes round behind them by `round`, or over them by `over`, to open again (all in the view: across,
- * up, ahead). Lunging, the middle of its neck crosses the view at `neck`, its back turned to the rider.
+ * Between beats its head moves over `moveS`, swinging in at the rider by `via`, and the next weak points open `openS` in.
  */
-export const COIL_LUNGE = {
-  moveS: 0.8, openS: 0.6, via: [360, 40, 330], past: [430, 60, -260], round: [700, 60, -500], over: [0, 700, -300], neck: [0, 60, 400],
-} as const
+export const COIL_LUNGE = { moveS: 0.6, openS: 0.3, via: [0, 30, 340] } as const
+
+/** `place` in the rider's view for a lunge to `side` (±1); `fit` is the view's half-width at the heart. */
+export function placeInView<T extends Point3>(out: T, place: InView, side: number, fit: number): T {
+  out.x = (side * place[0] * fit * place[2]) / WYRM_COIL.heartAhead
+  out.y = place[1]
+  out.z = place[2]
+  return out
+}
 
 /** Whether beat `beat`'s weak points are open `since` s into it. */
 export function beatOpen(beat: number, since: number): boolean {
@@ -65,25 +75,21 @@ export interface HeadPose {
 }
 
 /**
- * Its head `since` s into `beat`, moving from where the last beat left it (`from`). `side` is where the last lunge passed
+ * Its head `since` s into `beat`, moving from where the last beat left it (`from`). `side` is where the last lunge went
  * (±1); `fit` is the view's half-width at the heart. Returns how far it is into a lunge, 0..1.
  */
 export function headPose(out: HeadPose, from: HeadPose, beat: number, since: number, side: number, fit: number): number {
-  const { heart, back } = COIL_BEATS[beat]
+  const { heart, lunge, back } = COIL_BEATS[beat]
   const k = beat === 0 ? 1 : smooth(since / COIL_LUNGE.moveS)
-  const across = heart ? -side : side
-  const [vx, vy, vz] = !heart ? COIL_LUNGE.via : heart[0] ? COIL_LUNGE.round : COIL_LUNGE.over
-  const [px, py, pz] = COIL_LUNGE.past
-  const reach = COIL_HEAD.behind
-  _via.x = across * vx
-  _via.y = vy
-  _via.z = vz
+  placeInView(_via, COIL_LUNGE.via, side, fit)
   _way.x = -side * back[0]
   _way.y = back[1]
   _way.z = back[2]
-  _to.x = heart ? across * heart[0] * fit + _way.x * reach : across * px
-  _to.y = heart ? heart[1] + _way.y * reach : py
-  _to.z = heart ? WYRM_COIL.heartAhead + _way.z * reach : pz
+  if (heart) {
+    _to.x = -side * heart[0] * fit + _way.x * COIL_HEAD.behind
+    _to.y = heart[1] + _way.y * COIL_HEAD.behind
+    _to.z = WYRM_COIL.heartAhead + _way.z * COIL_HEAD.behind
+  } else placeInView(_to, lunge.to, side, fit)
   bodyPoint(out.at, from.at, _via, _via, _to, k)
   bodyPoint(out.back, from.back, from.back, _way, _way, k)
   return heart ? (beat === 0 ? 0 : 1 - k) : k

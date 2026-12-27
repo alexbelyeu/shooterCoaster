@@ -1,0 +1,2 @@
+- `src/entities/bosses/`: the Mine Wyrm's head has its own bone material (`wyrmAssets.ts` `WYRM_HEAD_MAT`) and his ridge crystals a dull one (`WYRM_RIDGE_MAT`); only what can be shot wears `WYRM_CRYSTAL_MAT`. His head stays in the rider's view through the Coil: `COIL_BEATS` holds each lunge's `to` and `neck` (`wyrmCoil.hot.ts`, pinned on both aspects by `wyrmCoil.test.ts`).
+- `src/effects/`: the Wyrm's shards, coil dust and rocks clear in 0.5 s (`deathStyles.test.ts`).
