@@ -28,17 +28,15 @@ describe('massesOf (#2855)', () => {
   })
 
   it('never draws a wall and its trim in one plane, where they would flicker (#2884)', () => {
-    const overlap = (at: number, size: number, otherAt: number, other: number) => Math.min(at + size / 2, otherAt + other / 2) - Math.max(at - size / 2, otherAt - other / 2)
+    const overlap = (a: number, aSize: number, b: number, bSize: number) => Math.min(a + aSize / 2, b + bSize / 2) - Math.max(a - aSize / 2, b - bSize / 2) > 1e-6
+    const flush = (a: number, aSize: number, b: number, bSize: number) => [-0.5, 0.5].some((s) => Math.abs(a + s * aSize - (b + s * bSize)) < 0.1)
     for (const t of streetTowers(city)) {
       const masses = massesOf(t).filter((m) => m.yaw === 0)
       const trims = masses.filter((m) => m.look >= PART.trim)
-      for (const wall of masses.filter((m) => m.look < PART.trim)) {
-        for (const trim of trims) {
-          if (Math.min(wall.top, trim.top) - Math.max(wall.y, trim.y) < 1e-6) continue
-          const [x, z] = [overlap(wall.x, wall.w, trim.x, trim.w), overlap(wall.z, wall.d, trim.z, trim.d)]
-          const flush = (a: number, size: number, b: number, other: number) => [-0.5, 0.5].some((s) => Math.abs(a + s * size - b - s * other) < 0.1)
-          expect(x > 1e-6 && flush(wall.z, wall.d, trim.z, trim.d), `front of the tower at ${t.x}, ${t.z}`).toBe(false)
-          expect(z > 1e-6 && flush(wall.x, wall.w, trim.x, trim.w), `side of the tower at ${t.x}, ${t.z}`).toBe(false)
+      for (const a of masses.filter((m) => m.look < PART.trim)) {
+        for (const b of trims.filter((m) => Math.min(a.top, m.top) - Math.max(a.y, m.y) > 1e-6)) {
+          expect(overlap(a.x, a.w, b.x, b.w) && flush(a.z, a.d, b.z, b.d), `front of the tower at ${t.x}, ${t.z}`).toBe(false)
+          expect(overlap(a.z, a.d, b.z, b.d) && flush(a.x, a.w, b.x, b.w), `side of the tower at ${t.x}, ${t.z}`).toBe(false)
         }
       }
     }
