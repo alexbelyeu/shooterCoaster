@@ -3,13 +3,13 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
-import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { ECHO_LISTENER, ECHO_PINGS } from '@/combat/echo.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
 import { WYRM_COIL_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import { CAVE_BOUNDS } from '@/levels/environments/biomes/mine/caveShell'
+import { shake } from './groundBurst'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, hpFraction, type WeakPointSpec } from './bossModel'
 import { flatForward, frameAnchor, lookSlope, leadHeading, type LeadHeading } from './bossAim.hot'
@@ -117,7 +117,7 @@ const FROM_P: WaveRelease = { at: _p }
 
 function burst(at: THREE.Vector3, style: DeathStyle, trauma?: readonly [number, number]) {
   getExplosionPool()?.explode(at, style)
-  if (trauma) eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
+  if (trauma) shake(trauma)
 }
 
 /** Segment `i` and its ridge at `_p`, turned as `_m`, stretched to reach the last one (`_prev`); leaves `_p` relative to `root` and its turn in `_q`. */
@@ -267,7 +267,7 @@ export default function MineWyrm(props: BossProps) {
         headFrom.back.copy(headNow.back)
         if (!COIL_BEATS[beat].heart) {
           passed = age - heardAt < HEARD_TURN_S ? Math.sign(_look.copy(_aim).sub(_cam).dot(_right)) || 1 : -passed
-          eventBus.emit(CAMERA_TRAUMA_EVENT, ...PULSE_TRAUMA)
+          shake(PULSE_TRAUMA)
         }
       }
       const since = sinceCoil - beatAt

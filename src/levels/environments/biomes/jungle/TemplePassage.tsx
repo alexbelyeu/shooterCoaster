@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
+import { ADDITIVE, buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
@@ -69,7 +69,7 @@ export default function TemplePassage({ track, span }: { track: ArcTable; span: 
       glyphs: mergeGeometries(panels),
       dot,
       glyphMat: new THREE.MeshBasicMaterial({ color: GOLD, vertexColors: true, toneMapped: false }),
-      glowMat: new THREE.PointsMaterial({ map: dot, transparent: true, depthWrite: false, toneMapped: false, vertexColors: true, color: '#ffb050', size: TORCH.glow, blending: THREE.AdditiveBlending }),
+      glowMat: new THREE.PointsMaterial({ map: dot, toneMapped: false, vertexColors: true, color: '#ffb050', size: TORCH.glow, ...ADDITIVE }),
     }
   }, [])
 

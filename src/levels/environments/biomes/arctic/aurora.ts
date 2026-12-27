@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { valueFbmGlsl } from '../../shared/noiseGlsl'
@@ -132,9 +133,7 @@ export function createAuroraMaterial(): THREE.ShaderMaterial {
       uMid: { value: new THREE.Color(0x2ee6d6) },
       uHigh: { value: new THREE.Color(0xb05cff) },
     },
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    ...ADDITIVE,
     side: THREE.DoubleSide,
   })
 }

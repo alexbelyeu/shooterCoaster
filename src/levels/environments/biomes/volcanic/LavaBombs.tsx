@@ -1,3 +1,4 @@
+import { propTarget } from '@/levels/environments/shared/prizeTarget'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -261,9 +262,8 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       b.from.copy(slot.to)
       const distance = distanceAtT(track, rideProgress()) + riddenBetween(profile, levelTime, levelTime + DRAKE_CATCH.carryS + DRAKE_CATCH.flingS) + LAVA_BOMB.lead
       const landing = bombLanding(track, index, distance, groundFn, baseY, b.from)
-      b.to.set(landing.x, landing.y, landing.z)
-      const start = flingStart(track, distance, landing)
-      b.end.set(start.x, start.y, start.z)
+      b.to.copy(landing)
+      b.end.copy(flingStart(track, distance, landing))
       b.vel.set(0, 0, 0)
       recordDrakeCatch('caught')
     }
@@ -273,7 +273,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       for (let i = 0; i < bombs.length && !b; i++) if (!bombs[i].live) b = bombs[i]
       if (!b) return
       const landing = bombLanding(track, index, landingDistance(profile, distanceAtT(track, rideProgress()), levelTime), groundFn, baseY)
-      b.to.set(landing.x, landing.y, landing.z)
+      b.to.copy(landing)
       aimFor(b)
       b.aim.copy(_aim)
       b.pos.set(crater.x, crater.y, crater.z)
@@ -290,24 +290,15 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
     const arm = (b: Bomb) => {
       if (b.armed) return
       b.armed = true
-      registerCollisionTarget({
-        id: b.id,
-        kind: 'prop',
-        drawnBy: () => meshRef.current,
-        getPosition: () => b.pos,
-        radiusSq: LAVA_BOMB.hitRadius * LAVA_BOMB.hitRadius,
-        onHit: () => burst(b),
-      })
+      registerCollisionTarget(propTarget(b.id, LAVA_BOMB.hitRadius, b.pos, () => meshRef.current, () => burst(b)))
     }
 
-    /** The unshot fling bursts short of the rails: a splash, a jolt, the combo gone. */
-    const flingLands = (b: Bomb) => {
+    /** A bomb down unshot: a splash and a jolt. */
+    const land = (b: Bomb, trauma: number, sound: 'hiss' | 'crunch') => {
       drop(b)
       getExplosionPool()?.explode(b.to, LAVA_BURST_DEATH_STYLE)
-      eventBus.emit(CAMERA_TRAUMA_EVENT, DRAKE_CATCH.flingTrauma, LANDING_TRAUMA_MS)
-      breakCombo()
-      sfx().kill(1, 'crunch', placeSound(b.to))
-      recordDrakeCatch('flung')
+      eventBus.emit(CAMERA_TRAUMA_EVENT, trauma, LANDING_TRAUMA_MS)
+      sfx().kill(1, sound, placeSound(b.to))
     }
 
     /** The pass is over: the bomb goes in at the rails, the drake on along its pass and up, out of the fight. */
@@ -376,7 +367,10 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
           return false
         }
         if (b.stageAge >= DRAKE_CATCH.flingS) {
-          flingLands(b)
+          // The unshot fling, short of the rails: the combo gone.
+          land(b, DRAKE_CATCH.flingTrauma, 'crunch')
+          breakCombo()
+          recordDrakeCatch('flung')
           return false
         }
         flingAt(b.pos, b.from, b.to, b.stageAge / DRAKE_CATCH.flingS)
@@ -403,7 +397,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
           if (b.aimed) {
             const rider = distanceAtT(track, rideProgress())
             const landing = bombLanding(track, index, nearestDistance(track, b.aim, rider, rider + AIM_TRACK_SPAN), groundFn, baseY)
-            b.to.set(landing.x, landing.y, landing.z)
+            b.to.copy(landing)
           }
         }
         bombAt(b.pos, crater, b.aim, b.to, s)
@@ -429,12 +423,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
           next++
         }
       },
-      land(b: Bomb) {
-        drop(b)
-        getExplosionPool()?.explode(b.to, LAVA_BURST_DEATH_STYLE)
-        eventBus.emit(CAMERA_TRAUMA_EVENT, LANDING_TRAUMA, LANDING_TRAUMA_MS)
-        sfx().kill(1, 'hiss', placeSound(b.to))
-      },
+      land,
     }
   }, [track, speeds, groundFn, baseY, spec, getThree])
 
@@ -473,7 +462,7 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
       b.age += dt
       const s = b.age / LAVA_BOMB.flightS
       if (b.stage === 'thrown' && s >= 1) {
-        api.land(b)
+        api.land(b, LANDING_TRAUMA, 'hiss')
         continue
       }
       if (b.stage === 'thrown') api.fly(b, dt, s, levelTime)

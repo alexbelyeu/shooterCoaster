@@ -60,7 +60,7 @@ inside `budgets.json` with its heaviest wave on screen.
 
 ### Champions (#2648)
 
-One a world, halfway round: 200+ units tall, unlit with the light baked in, read in one frame as the big one. Each shows how close it is to falling by itself, never with a bar.
+One a world, halfway round: 200+ units tall, read in one frame as the big one. All ten share one material (`shared/championMaterial.ts`, #2852): three tones of each colour (cool shade, the colour itself, warm light) from the side the world's sun, moon or lamps are on, as bright in a dark world as in a sunlit one, with the enemies' rim for an edge. Plates shade as if domed, so paint them one colour and let the light do the rest. Only a light (`Champion.glow`: the scarab's sun, the angler's lamp, the sweeper's belly) is unlit, so it stays the brightest part. Each shows how close it is to falling by itself, never with a bar.
 
 | Champion (level) | Silhouette / personality | Palette | Motion, hurt and end |
 |---|---|---|---|

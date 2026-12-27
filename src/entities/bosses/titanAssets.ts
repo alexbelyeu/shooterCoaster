@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { withRim } from '@/entities/enemies/enemyRim'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 import { gradientNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import type { Warmable } from '@/entities/enemies/warmable'
 
@@ -36,7 +37,6 @@ ${gradientNoiseGlsl}
 
 /** Crack edges (F2 − F1 of a Voronoi) on three planes blended by the object normal, plus the painted lava. */
 const TITAN_CRACK_APPLY = /* glsl */ `
-#include <emissivemap_fragment>
 {
   vec3 w = abs(normalize(vCrackNormal)) + 1e-3;
   w /= (w.x + w.y + w.z);
@@ -66,24 +66,10 @@ function titanMaterial(paint: number, crust = 0) {
     { color: '#ff9a50', intensity: 1.1, power: 2.2 },
   )
   const uPaint = { value: paint }
-  const uCrust = { value: crust }
-  const rimCompile = material.onBeforeCompile
-  material.onBeforeCompile = (shader, renderer) => {
-    rimCompile(shader, renderer)
-    shader.uniforms.uGlow = crackUniforms.uGlow
-    shader.uniforms.uHeat = crackUniforms.uHeat
-    shader.uniforms.uPaint = uPaint
-    shader.uniforms.uCrust = uCrust
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vCrackPos;\nvarying vec3 vCrackNormal;')
-      .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
-vCrackPos = position;
-vCrackNormal = objectNormal;`)
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${TITAN_CRACK_PARS}`)
-      .replace('#include <emissivemap_fragment>', TITAN_CRACK_APPLY)
-  }
-  material.customProgramCacheKey = () => 'sc-titan-crack'
+  patchShader(material, 'sc-titan-crack', { ...crackUniforms, uPaint, uCrust: { value: crust } }, {
+    common: 'varying vec3 vCrackPos;\nvarying vec3 vCrackNormal;',
+    begin_vertex: 'vCrackPos = position;\nvCrackNormal = objectNormal;',
+  }, { common: TITAN_CRACK_PARS, emissivemap_fragment: TITAN_CRACK_APPLY })
   return { material, uPaint }
 }
 
