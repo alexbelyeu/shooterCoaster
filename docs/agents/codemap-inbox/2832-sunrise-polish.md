@@ -1,0 +1,3 @@
+- `src/levels/environments/`: `AtmosphereConfig.sunlit` (only `SUNRISE`) is what makes the city's materials draw it by the sun; it replaces `city/config.ts`'s `atSunrise` in #2769's notes. `DuskLook.envIntensity` turns the baked sky down as `DUSK` moves (`Atmosphere.tsx`, `DarkSections.tsx`); absent, the biome's stays. `LIT_RIDES` in `nightPreset.ts` holds the turned-over rides that turn the lights up.
+- `src/levels/environments/`: `city/sunShade.ts`'s map must keep `WALL_CLEAR` at 1.5 texels or more, or walls read their own tower's shade (`sunShade.test.ts`).
+- `e2e/`: `NIGHT_CHECK` and `turnedRideName` are in `shards.mjs` (importable without `smokeConfig.mjs`'s argument parsing); `scripts/reviewRun.test.ts` pins both to the game's `turnedRide`.

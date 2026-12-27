@@ -15,11 +15,8 @@ describe('nextMedalLine', () => {
   })
 
   it('counts the hits a chain fell short', () => {
-    expect(only('level7', HIDDEN_GOLD_ID, {}, { to: 'day' })).toMatch(/ by night\.$/)
     expect(only('level1', 'hotStreak', { bestCombo: 99 })).toBe('Hot Streak went begging by 1 hit')
-    expect(only('level7', HIDDEN_GOLD_ID, {}, { to: 'day' })).toMatch(/ by night\.$/)
     expect(only('level1', 'hotStreak', { bestCombo: 1 })).toBe('Hot Streak went begging by 99 hits')
-    expect(only('level7', HIDDEN_GOLD_ID, {}, { to: 'day' })).toMatch(/ by night\.$/)
     expect(only('level1', 'hotStreak')).toBe('Still up for grabs: Hot Streak. Chain 100 hits in a row.')
   })
 

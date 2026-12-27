@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DESKTOP_SIZE, NIGHT_LEVELS, REVIEW_DEFAULTS, dailyRide, reviewFolder, reviewSize, reviewVariant, sameSettings, sheetColumns, wrapLabel } from './reviewRun.mjs'
 import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
+import { NIGHT_CHECK, turnedRideName } from '../e2e/shards.mjs'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { dailySeed } from '@/levels/daily'
 import { turnedRide } from '@/levels/environments/nightPreset'
@@ -33,6 +34,12 @@ describe('the ride review size and folder (#2288)', () => {
     expect(reviewVariant('level7', true)).toBe('night')
     expect(() => reviewVariant('level99', true)).toThrow('level99 has no turned-over ride')
     expect(NIGHT_LEVELS).toEqual(getAllLevels().filter((l) => turnedRide(l.biome)).map((l) => l.id))
+  })
+
+  it("calls it what the game does, and checks for a bright sky at level 7's sunrise alone (#2769)", () => {
+    const rides = getAllLevels().map((l) => ({ id: l.id, ride: turnedRide(l.biome)! }))
+    expect(rides.map((r) => turnedRideName(r.id))).toEqual(rides.map((r) => r.ride.name))
+    expect(rides.filter((r) => r.ride.atmosphere.sunlit).map((r) => r.id)).toEqual([NIGHT_CHECK.sunrise])
   })
 
   it('reuses only a review of the same build at the same settings', () => {
