@@ -41,9 +41,8 @@ function lakeUniforms() {
 }
 
 // `lakeMirror(world)`: where the camera's ray through mirrored point `world` meets the water (xyz), and how much of the
-// mirror shows there (w: 0 off the lake, with the camera under it or for what stands under the water, whose mirrored copy
-// comes out above it; 1 well inside the shore). `surfaceDepth` is that
-// point's NDC depth.
+// mirror shows there (w: 1 well inside the shore, 0 off the lake, from under it, or for a sunk part, which mirrors to above
+// the water). `surfaceDepth` is that point's NDC depth.
 const MIRROR_GLSL = /* glsl */ `
 uniform vec4 uLake;
 uniform vec2 uLakeSurface;
