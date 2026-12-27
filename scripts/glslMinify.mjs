@@ -6,7 +6,7 @@
  * Per line of shader text: drop `//` and `/* *\/` comments, the indentation and trailing spaces,
  * then the lines left empty. Then the functions' own names go down to one letter (`shortenLocals`).
  * Newlines stay (preprocessor lines end at one). Text touching a `${…}` keeps its spaces on that
- * side (`float ${name}`), and a literal that can't be stripped safely (a comment running into a
+ * side (`float ${name}`) unless it is a number (`tightenAfterNumber`), and a literal that can't be stripped safely (a comment running into a
  * `${…}`, a nested template literal) is left exactly as written.
  */
 
@@ -76,15 +76,21 @@ function tightenLine(line) {
     .replace(/ ?([=,;(){}*/<>?:]|&&|\|\|) ?/g, '$1')
 }
 
+/** `tightenLine` for what follows a `${…}` that is a number: the `0` stands in for it. @param {string} line */
+const tightenAfterNumber = (line) => tightenLine(`0${line}`).slice(1)
+
 /**
  * One static part of a shader. `afterExpr` / `beforeExpr`: a `${…}` touches its start / end, so
- * that edge keeps its spaces. Null when a comment would swallow the expression that follows.
+ * that edge keeps its spaces, but beside a number (`afterNumber` / `beforeNumber`), which may be negative: a `-` before one
+ * keeps them, so `a - ${n}` never becomes a `--`. Null when a comment would swallow the expression that follows.
  * @param {string} text
  * @param {boolean} afterExpr
  * @param {boolean} beforeExpr
+ * @param {boolean} afterNumber
+ * @param {boolean} beforeNumber
  * @returns {string | null}
  */
-function minifyPart(text, afterExpr, beforeExpr) {
+function minifyPart(text, afterExpr, beforeExpr, afterNumber, beforeNumber) {
   const blocks = text.replace(/\/\*[\s\S]*?\*\//g, ' ')
   if (blocks.includes('/*')) return null
   const lines = blocks.split('\n')
@@ -98,7 +104,8 @@ function minifyPart(text, afterExpr, beforeExpr) {
     if (!line.startsWith('#') && !(k === 0 && afterExpr)) {
       const edge = k === last && beforeExpr ? /\s*$/.exec(line)[0] : ''
       line = tightenLine(line.slice(0, line.length - edge.length)) + edge
-    }
+    } else if (k === 0 && afterNumber) line = tightenAfterNumber(line)
+    if (k === last && beforeNumber && !line.startsWith('#')) line = line.replace(/([=,(*/<>?:]) $/, '$1').replace(/(^|[^+\- ]) \+ $/, '$1+')
     // The first and last line border the backtick or an expression: keep them, even empty, so
     // the newline after a `${…}` stays. Only the inner lines left empty go.
     if (line !== '' || k === 0 || k === last) out.push(line)
@@ -190,10 +197,11 @@ function shortenFunction(fn, bodyAt, reserved) {
   return fn.replace(/(?<![\w.])[A-Za-z_]\w*/g, (name) => short.get(name) ?? name)
 }
 
-/** Three's chunks at the end of a fragment shader, and every name of a shader's own they read or declare (`fog_fragment` as `aerialFog.ts` patches it). */
+/** Three's chunks at the end of a shader, and every name of a shader's own they read or declare (the fog's as `aerialFog.ts` patches them). */
 export const OUTPUT_CHUNKS = {
   tonemapping_fragment: [],
   colorspace_fragment: [],
+  fog_vertex: ['mvPosition', 'vFogDepth', 'vAerial', 'uAerialSun', 'viewMatrix'],
   fog_fragment: ['fogFactor', 'fogColor', 'fogDensity', 'fogNear', 'fogFar', 'vFogDepth', 'vAerial'],
 }
 const OUTPUT_INCLUDE = new RegExp(`#include <(?:${Object.keys(OUTPUT_CHUNKS).join('|')})>`, 'g')
@@ -245,7 +253,7 @@ export function minifyGlsl(code) {
     const parts = splitTemplate(code, bodyStart)
     if (!parts) continue
     const { quasis, exprs, end } = parts
-    const mini = quasis.map((q, k) => minifyPart(q, k > 0, k < exprs.length))
+    const mini = quasis.map((q, k) => minifyPart(q, k > 0, k < exprs.length, NUMBER_EXPR.test(exprs[k - 1] ?? ''), NUMBER_EXPR.test(exprs[k] ?? '')))
     TAG.lastIndex = end
     if (mini.some((q) => q === null)) continue
     const short = shortenLocals(mini, exprs)

@@ -114,7 +114,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5260, Medusa 4636, Helicopter 4775, Temple Guardian 4965, Sky Harbour 4500, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5260, Medusa 4756, Helicopter 4775, Temple Guardian 4965, Sky Harbour 4500, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
@@ -122,7 +122,7 @@ describe('LevelRegistry', () => {
       ['level3', 'kraken', 6900],
       ['level4', 'yeti', 4130],
       ['level5', 'magmaTitan', 5260],
-      ['level6', 'medusa', 4636],
+      ['level6', 'medusa', 4756],
       ['level7', 'helicopter', 4775],
       ['level8', 'templeGuardian', 4965],
       ['level9', 'stormRoc', 4500],
@@ -504,14 +504,14 @@ describe('computeStars', () => {
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
   // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2562, its toucans out of the trees after #2507's Guardian
   // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs; level 3 at
-  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); levels 4, 5 and 6 likewise, and the champions of 4 and 5 (#2695); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736, its phone sky likewise; level 3 again at #2655, its anglerfish, and level 7, its street sweeper; level 9 again with its champion and encore (#2695); level 7 with its encore (#2695); no other level's config moved.
+  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); levels 4, 5 and 6 likewise, and the champions of 4 and 5 (#2695); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736, its phone sky likewise; level 3 again at #2655, its anglerfish, level 6, its chalk bag rat, and level 7, its street sweeper; level 9 again with its champion and encore (#2695); level 7 with its encore (#2695); no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
     level2: { weak: 1.17, default: 3.3 },
     level3: { weak: 0.62, default: 2.79 },
     level4: { weak: 0.5, default: 3.24 },
     level5: { weak: 0.7, default: 3.35 },
-    level6: { weak: 1.2, default: 3.63 },
+    level6: { weak: 1.11, default: 3.59 },
     level7: { weak: 0.71, default: 2.89 },
     level8: { weak: 1.15, default: 3.21 },
     level9: { weak: 0.98, default: 3.26 },
