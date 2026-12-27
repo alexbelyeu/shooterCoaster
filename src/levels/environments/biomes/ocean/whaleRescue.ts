@@ -6,7 +6,7 @@
  */
 import type { ArcTable } from '@/track/arcLength'
 import { sampleAtOrAfter } from '@/track/setPieces'
-import { rideHeading } from './whaleBreach'
+import { rideHeading } from '../../shared/trackClearance'
 
 /**
  * Where Free the Whale's netted whale hangs (#1380, #1521): beside the track's first glass

@@ -167,8 +167,6 @@ export function oceanLayout(groundFn: HeightFunction, track: ArcTable): OceanLay
 
 /** Footprints of everything standing out of the water (stacks, breaching rocks), for things rising beside them. */
 export function seaObstacles(layout: OceanLayout): { x: number; z: number; r: number }[] {
-  return [
-    ...layout.stacks.map((p) => ({ x: p.x, z: p.z, r: STACK_FOOTPRINT * p.scale })),
-    ...layout.rocks.map((p) => ({ x: p.x, z: p.z, r: ROCK_FOOTPRINT * p.scale })),
-  ]
+  const round = (footprint: number) => ({ x, z, scale }: SeabedProp) => ({ x, z, r: footprint * scale })
+  return [...layout.stacks.map(round(STACK_FOOTPRINT)), ...layout.rocks.map(round(ROCK_FOOTPRINT))]
 }

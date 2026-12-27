@@ -15,37 +15,20 @@ const KRAKEN_UNDERSIDE = '#e7a898'
 const KRAKEN_SUCKER = '#ffb3a0'
 const PAD_CORAL = '#ff7a5c'
 
-/** Paints each triangle of a non-indexed `geo` the colour `paint` picks for its centroid. */
-function paintTriangles(geo: THREE.BufferGeometry, paint: (out: THREE.Color, x: number, y: number, z: number) => void): THREE.BufferGeometry {
-  const pos = geo.attributes.position
-  const colors = new Float32Array(pos.count * 3)
-  const c = new THREE.Color()
-  for (let t = 0; t < pos.count; t += 3) {
-    paint(
-      c,
-      (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3,
-      (pos.getY(t) + pos.getY(t + 1) + pos.getY(t + 2)) / 3,
-      (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3,
-    )
-    for (let k = 0; k < 3; k++) c.toArray(colors, (t + k) * 3)
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  return geo
-}
+const _paint = new THREE.Color()
 
 /** One tapered segment: base at y 0, height 1, radius 1 (instance scale: radius, length, radius); its −x side faces the rider. */
 function tentacleSegmentGeo(): THREE.BufferGeometry {
-  const body = new THREE.CylinderGeometry(0.86, 1, 1, 14, 1, true).translate(0, 0.5, 0).toNonIndexed()
-  body.deleteAttribute('uv')
+  const body = new THREE.CylinderGeometry(0.86, 1, 1, 14, 1, true).translate(0, 0.5, 0)
   const top = new THREE.Color(KRAKEN_TEAL)
   const back = new THREE.Color(KRAKEN_DARK)
   const under = new THREE.Color(KRAKEN_UNDERSIDE)
-  paintTriangles(body, (out, x, _y, z) => {
+  const skin = (x: number, _y: number, z: number) => {
     const side = -x / Math.hypot(x, z)
-    out.lerpColors(back, top, THREE.MathUtils.smoothstep(side, -0.9, 0)).lerp(under, THREE.MathUtils.smoothstep(side, 0.55, 0.85))
-  })
+    return _paint.lerpColors(back, top, THREE.MathUtils.smoothstep(side, -0.9, 0)).lerp(under, THREE.MathUtils.smoothstep(side, 0.55, 0.85))
+  }
   const sucker = (y: number, z: number) => painted(new THREE.SphereGeometry(0.24, 8, 4), KRAKEN_SUCKER, [-0.88, y, z])
-  return mergePainted([body, sucker(0.2, 0.24), sucker(0.5, -0.24), sucker(0.8, 0.24)])
+  return mergePainted([painted(body, skin), sucker(0.2, 0.24), sucker(0.5, -0.24), sucker(0.8, 0.24)])
 }
 
 export const KRAKEN_SEGMENT_GEO = tentacleSegmentGeo()
@@ -72,10 +55,9 @@ export const KRAKEN_PAD_MAT = withRim(
 )
 
 function paintHead(sun: THREE.Color, skin: THREE.Color, blotch: THREE.Color) {
-  return (out: THREE.Color, x: number, y: number, z: number) => {
+  return (x: number, y: number, z: number) => {
     const n = Math.sin(x * 0.028) * Math.sin(y * 0.034 + 1) * Math.sin(z * 0.03 + 2)
-    if (n > 0.3) out.copy(blotch)
-    else out.lerpColors(skin, sun, THREE.MathUtils.smoothstep(y, 0.2 * KRAKEN_HEAD.ry, 1.3 * KRAKEN_HEAD.ry))
+    return n > 0.3 ? blotch : _paint.lerpColors(skin, sun, THREE.MathUtils.smoothstep(y, 0.2 * KRAKEN_HEAD.ry, 1.3 * KRAKEN_HEAD.ry))
   }
 }
 
@@ -86,21 +68,16 @@ function paintHead(sun: THREE.Color, skin: THREE.Color, blotch: THREE.Color) {
 function headGeo(): THREE.BufferGeometry {
   const { rx, ry, rz, eyeRadius, eyeUp, eyeOut } = KRAKEN_HEAD
   const paint = paintHead(new THREE.Color(KRAKEN_SUN), new THREE.Color(KRAKEN_TEAL), new THREE.Color(KRAKEN_DARK))
-  const dome = new THREE.SphereGeometry(1, 34, 18, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(rx, ry, rz).toNonIndexed()
+  const dome = new THREE.SphereGeometry(1, 34, 18, 0, Math.PI * 2, 0, Math.PI * 0.62).scale(rx, ry, rz)
   const mantle = new THREE.SphereGeometry(1, 26, 16)
     .scale(rx * 0.62, ry * 0.95, rz * 0.72)
     .rotateX(-0.45)
     .translate(0, ry * 0.5, -rz * 0.3)
-    .toNonIndexed()
-  for (const g of [dome, mantle]) {
-    g.deleteAttribute('uv')
-    paintTriangles(g, paint)
-  }
   // The belly closes the dome's open bottom (its rim at y −0.37 ry), flatter than the dome.
   const belly = painted(new THREE.SphereGeometry(1, 26, 5, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38).scale(rx, ry * 0.7, rz), KRAKEN_UNDERSIDE, [0, -ry * 0.11, 0])
   const socket = painted(new THREE.TorusGeometry(eyeRadius * 1.02, 9, 8, 24), KRAKEN_DARK, [0, eyeUp, eyeOut - 10])
   const brow = painted(new THREE.TorusGeometry(eyeRadius * 1.15, 15, 8, 22, Math.PI), KRAKEN_DARK, [0, eyeUp + 8, eyeOut - 12], [-0.3, 0, 0])
-  return mergePainted([dome, mantle, belly, socket, brow])
+  return mergePainted([painted(dome, paint), painted(mantle, paint), belly, socket, brow])
 }
 
 export const KRAKEN_HEAD_GEO = headGeo()
