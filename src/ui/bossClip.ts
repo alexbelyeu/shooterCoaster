@@ -1,5 +1,5 @@
 import type { KillCam } from '@/store/useGameStore'
-import { KILLCAM, playbackFrame } from '@/canvas/killCam'
+import { KILLCAM, killCamStats, playbackFrame } from '@/canvas/killCam'
 import { coverCrop, scoreCardFileName, type ScoreCardRun } from '@/ui/scoreCard'
 import { paintScoreCard } from '@/ui/scoreCardImage'
 
@@ -11,6 +11,17 @@ const BITS_PER_SECOND = 5e6
 /** Seconds the last frame holds, so the score can be read, and the shortest clip (a run that ended inside the kill's window). */
 const HOLD_S = 1.2
 const MIN_S = 5
+/**
+ * A page that stalls while it records (#2827). For the file to reach its end, its last `TAIL_S` must hold draws `SETTLE_S`
+ * apart: the recorder drops a lone picture after a gap. Past `MAX_S` a clip is too long to add to, and enough if it was
+ * drawn for `ENOUGH_S`; if not, or if the recorder took over `START_S` to start, it is recorded again, `TAKES` times at most.
+ */
+const TAIL_S = 0.25
+const SETTLE_S = 0.1
+const MAX_S = 8
+const ENOUGH_S = 4.5
+const START_S = 1.5
+const TAKES = 3
 
 /** MP4 first, H.264 before whatever else the browser puts in one: it is what chat apps play. */
 const TYPES = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm']
@@ -25,20 +36,50 @@ export function clipSeconds(stamps: readonly number[]): number {
   return Math.max(MIN_S, stamps[stamps.length - 1] / KILLCAM.speed + HOLD_S)
 }
 
+/**
+ * What to do `t` seconds after the recorder said it started. Its file began up to `lead` seconds before, at its first
+ * picture, and ends at its last one, not when it is stopped. `tailAt` and `drawnAt`: the first and last draws in its tail.
+ */
+export function recordStep(t: number, lead: number, tailAt: number, drawnAt: number, seconds: number): 'draw' | 'stop' | 'again' {
+  if (lead > START_S) return 'again'
+  if (t >= seconds && drawnAt - tailAt >= SETTLE_S) return 'stop'
+  if (lead + t <= MAX_S) return 'draw'
+  return drawnAt >= ENOUGH_S ? 'stop' : 'again'
+}
+
+/** Whether a draw at `t` is in the recording's tail. */
+export function inTail(t: number, seconds: number): boolean {
+  return t >= seconds - TAIL_S
+}
+
 /** An empty file asks `canShare` before there is a clip. The type goes without its codecs: share sheets match it whole. */
 export function clipFile(parts: Blob[], type: string, { levelId, score }: Pick<ScoreCardRun, 'levelId' | 'score'>): File {
   const container = type.split(';')[0]
   return new File(parts, scoreCardFileName(levelId, score).replace('png', container.slice(6)), { type: container })
 }
 
-/** Records in real time. Null when `signal` stopped it or the next run freed its frames; rejects when the recorder fails. */
+/** Records in real time. Null when `signal` stopped it or the next run freed its frames; rejects when the recorder fails or the page stalled in every take. */
 export async function recordClip({ frames, stamps, width: frameWidth, height: frameHeight }: KillCam, run: ScoreCardRun, type: string, signal: AbortSignal): Promise<File | null> {
   const canvas = document.createElement('canvas')
   let stream: MediaStream | undefined
   let raf = 0
+  let card: ImageBitmap | undefined
+  const endStream = () => stream?.getTracks().forEach((track) => track.stop())
   try {
     const { ctx, art } = await paintScoreCard(canvas, run, 'story', null, SCALE)
-    ctx.imageSmoothingQuality = 'high'
+    // A graphics card lost while it records (#2827) wipes the canvas, a moment later gives it back blank: painted again from memory.
+    let wiped = false
+    canvas.addEventListener('contextlost', () => (wiped = true))
+    card = await createImageBitmap(ctx.getImageData(0, 0, canvas.width, canvas.height))
+    if (wiped) throw new Error('the graphics card was lost as the card was painted')
+    const paintCard = () => {
+      ctx.resetTransform()
+      if (card) ctx.drawImage(card, 0, 0)
+      ctx.scale(SCALE, SCALE)
+      ctx.imageSmoothingQuality = 'high'
+    }
+    paintCard()
+    canvas.addEventListener('contextrestored', paintCard)
     const seconds = clipSeconds(stamps)
     const hold = seconds - stamps[stamps.length - 1] / KILLCAM.speed
     const crop = coverCrop(frameWidth, frameHeight, art)
@@ -46,36 +87,60 @@ export async function recordClip({ frames, stamps, width: frameWidth, height: fr
     const draw = (t: number) => {
       const frame = frames[playbackFrame(stamps, t, KILLCAM.speed, hold)]
       if (!frame.width) return false
+      killCamStats.clipDraws++
       ctx.drawImage(frame, crop.x, crop.y, crop.width, crop.height, art.x, art.y, art.width, art.height)
       return true
     }
-    if (signal.aborted || !draw(0)) return null
-    stream = canvas.captureStream(30)
-    const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: BITS_PER_SECOND })
-    const parts: Blob[] = []
-    const whole = await new Promise<boolean>((resolve, reject) => {
-      let start = 0
-      const tick = () => {
-        const t = (performance.now() - start) / 1000
-        if (t >= seconds) recorder.stop()
-        else if (draw(t)) raf = requestAnimationFrame(tick)
-        else resolve(false)
-      }
-      recorder.onstart = () => {
-        start = performance.now()
-        tick()
-      }
-      recorder.ondataavailable = (e) => parts.push(e.data)
-      recorder.onstop = () => resolve(true)
-      recorder.onerror = reject
-      signal.addEventListener('abort', () => resolve(false))
-      recorder.start()
-    })
-    return whole ? clipFile(parts, type, run) : null
+    killCamStats.clipDraws = 0
+    if (signal.aborted) return null
+    const take = () =>
+      new Promise<Blob[] | 'again' | null>((resolve, reject) => {
+        if (!draw(0)) return resolve(null)
+        // A stream of its own: an earlier take's would open on that take's last picture.
+        endStream()
+        stream = canvas.captureStream(30)
+        const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: BITS_PER_SECOND })
+        const parts: Blob[] = []
+        const asked = performance.now()
+        let start = 0
+        let tailAt = Infinity
+        let drawnAt = 0
+        const tick = () => {
+          const t = (performance.now() - start) / 1000
+          const step = recordStep(t, (start - asked) / 1000, tailAt, drawnAt, seconds)
+          if (step === 'stop') return recorder.stop()
+          if (step === 'again') {
+            recorder.onstop = null
+            recorder.stop()
+            return resolve('again')
+          }
+          raf = requestAnimationFrame(tick)
+          // Nothing drawn now would reach the recorder (not every browser has the call).
+          if (ctx.isContextLost?.()) return
+          if (!draw(Math.min(t, seconds - 0.001))) return resolve(null)
+          drawnAt = t
+          if (inTail(t, seconds)) tailAt = Math.min(tailAt, t)
+        }
+        recorder.onstart = () => {
+          start = performance.now()
+          tick()
+        }
+        recorder.ondataavailable = (e) => parts.push(e.data)
+        recorder.onstop = () => resolve(parts)
+        recorder.onerror = reject
+        signal.addEventListener('abort', () => resolve(null))
+        recorder.start()
+      })
+    for (let i = 0; i < TAKES; i++) {
+      const parts = await take()
+      if (parts !== 'again') return parts && clipFile(parts, type, run)
+    }
+    throw new Error(`the page stalled in ${TAKES} takes`)
   } finally {
     cancelAnimationFrame(raf)
     // Ending the track ends a recorder still running.
-    stream?.getTracks().forEach((track) => track.stop())
+    endStream()
     canvas.width = canvas.height = 0
+    card?.close()
   }
 }

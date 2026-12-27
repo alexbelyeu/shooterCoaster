@@ -3,7 +3,7 @@ import { addAfterEffect, useFrame, useThree } from '@react-three/fiber'
 import { eventBus } from '@/core/EventBus'
 import { gameTime } from '@/core/gameClock'
 import type { BossSpawnEvent } from '@/entities/bosses/BossBase'
-import { freeFrames, useGameStore } from '@/store/useGameStore'
+import { freeFrames, useGameStore, type KillCam as KillCamClip } from '@/store/useGameStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { touchFirst } from '@/ui/touchFirst'
 import { KILLCAM, createRing, cropRect, killCamSize, killCamStats, planClip, ringCapacity, type KillCamSize } from './killCam'
@@ -79,26 +79,57 @@ function finish() {
 }
 
 /**
+ * Copies the clip's frames off the graphics card, one a task: losing the card blanks every 2D canvas, and the clip would
+ * play and record black (#2827). On the results, as each read waits for the card. A clip freed meanwhile ends it.
+ */
+async function keepFrames({ frames, width, height }: KillCamClip) {
+  for (let i = 0; i < frames.length; i++) {
+    const frame = frames[i]
+    if (!(frame instanceof HTMLCanvasElement)) continue
+    const context = frame.width && frame.getContext('2d')
+    if (!context) return
+    const copy = await createImageBitmap(context.getImageData(0, 0, width, height))
+    if (!frame.width) return copy.close()
+    frames[i] = copy
+    freeFrames([frame])
+  }
+}
+
+/**
  * The kill-cam's capture (#1309). From `boss:spawn` each kept frame (one every 1/fps s of play) is copied down from the
  * drawing buffer after the composer's render, as `RidePhoto` reads it; from `boss:defeated` it keeps one more second,
  * then hands the window round the kill to the store. A level whose boss never comes pays nothing.
  */
 export default function KillCam() {
   const gl = useThree((s) => s.gl)
+  const shown = useGameStore((s) => (s.phase === 'results' ? s.killCam : null))
+
+  useEffect(() => {
+    if (shown) void keepFrames(shown)
+  }, [shown])
 
   useEffect(() => {
     const onDefeated = () => {
       if (cam.ring && cam.ring.killAt < 0) cam.ring.killAt = cam.clock
     }
+    /** What is still on the graphics card is black now: no clip rather than a black one. */
+    const onLost = () => {
+      disarm()
+      const { killCam, setKillCam } = useGameStore.getState()
+      if (killCam?.frames.some((f) => f instanceof HTMLCanvasElement)) setKillCam(null)
+    }
+    const canvas = gl.domElement
+    canvas.addEventListener('webglcontextlost', onLost)
     eventBus.on('boss:spawn', arm)
     eventBus.on('boss:defeated', onDefeated)
     return () => {
+      canvas.removeEventListener('webglcontextlost', onLost)
       eventBus.off('boss:spawn', arm)
       eventBus.off('boss:defeated', onDefeated)
       disarm()
       useGameStore.getState().setKillCam(null)
     }
-  }, [])
+  }, [gl])
 
   useFrame((_, delta) => {
     const { runId, phase } = useGameStore.getState()

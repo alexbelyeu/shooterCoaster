@@ -271,8 +271,8 @@ export interface KillCam {
   runId: number
   /** The boss's name, for the card's label. */
   boss: string
-  /** 2D canvases in play order, each `width` x `height`. */
-  frames: HTMLCanvasElement[]
+  /** In play order, each `width` x `height`: 2D canvases, replaced in place on the results by bitmaps that outlast a lost graphics context (`canvas/KillCam.tsx`). */
+  frames: (HTMLCanvasElement | ImageBitmap)[]
   /** Each frame's time from the first, in seconds of play. */
   stamps: number[]
   /** The first frame after the boss fell. */
@@ -282,11 +282,14 @@ export interface KillCam {
 }
 
 /**
- * Gives canvases' memory back now rather than at the next collection: a kill-cam clip's here, the capture's ring in
+ * Gives canvases' and bitmaps' memory back now rather than at the next collection: a kill-cam clip's here, the capture's ring in
  * `canvas/KillCam.tsx` (kept here, not in `canvas/killCam.ts`: the store is in the startup chunk).
  */
-export function freeFrames(frames: readonly { width: number; height: number }[]) {
-  for (const f of frames) f.width = f.height = 0
+export function freeFrames(frames: readonly (HTMLCanvasElement | ImageBitmap)[]) {
+  for (const f of frames) {
+    if ('close' in f) f.close()
+    else f.width = f.height = 0
+  }
 }
 
 const NO_COMBO: ComboState = { count: 0, multiplier: 1, lastKillTime: 0 }
