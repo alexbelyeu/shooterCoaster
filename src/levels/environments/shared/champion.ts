@@ -55,7 +55,9 @@ export interface Champion {
   /** How much faster `ChampionState.phase` runs as its hits land: 1 + `tempo` times as fast once it is nearly down. */
   tempo: number
   targets: readonly ChampionTarget[]
-  /** Its meshes' geometries, coloured per vertex and unlit, drawn in one frame that faces the rider (+z). */
+  /** Which of its meshes is a light: drawn unlit, so it stays the brightest part. */
+  glow?: number
+  /** Its meshes' geometries, coloured per vertex, drawn in one frame that faces the rider (+z). */
   build(): THREE.BufferGeometry[]
   /** Moves `body` (its children are the meshes) for the frame. Allocates nothing. */
   pose(body: THREE.Object3D, state: ChampionState): void

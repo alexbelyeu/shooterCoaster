@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -68,7 +69,7 @@ export default function Overflow({ heightFn, groundFn, track, trees }: Pick<Mech
       // The flanks' streaks, as the volcano's own flows draw them.
       flowMat: createFlowMaterial(octaves),
       flameGeo,
-      flameMat: new THREE.MeshBasicMaterial({ color: FLAME.color, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }),
+      flameMat: new THREE.MeshBasicMaterial({ color: FLAME.color, vertexColors: true, ...ADDITIVE, toneMapped: false }),
     }
   }, [groundFn, octaves])
   useDispose(assets)

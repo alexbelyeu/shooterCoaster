@@ -19,6 +19,7 @@ export const champion: Champion = {
   tempo: 2,
   up: 0,
   targets: SLABS,
+  glow: 1,
   build: () => [
     // He holds it out before him and looks over the top.
     sunShaded(

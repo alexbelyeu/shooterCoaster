@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
 import { createFight, type Champion } from '@/levels/environments/shared/champion'
+import { useChampionMaterial } from '@/levels/environments/shared/championMaterial'
 import { useDispose } from '@/levels/environments/shared/useDispose'
 import { useUnlit } from '@/levels/environments/shared/useUnlit'
 import { champion as balloonGiraffe } from '@/levels/environments/biomes/themePark/champion'
@@ -27,7 +28,8 @@ export function ChampionPose({ id }: { id: ChampionId }) {
   const body = useRef<THREE.Group>(null)
   const parts = useMemo(() => champion.build(), [champion])
   useDispose(parts)
-  const material = useUnlit()
+  const material = useChampionMaterial()
+  const glow = useUnlit()
   const fight = useMemo(() => createFight(champion), [champion])
   const landed = useRef(0)
   useFrame(() => {
@@ -45,7 +47,7 @@ export function ChampionPose({ id }: { id: ChampionId }) {
   return (
     <group>
       <group ref={body}>
-        {parts.map((geometry, i) => <mesh key={i} geometry={geometry} material={material} />)}
+        {parts.map((geometry, i) => <mesh key={i} geometry={geometry} material={i === champion.glow ? glow : material} />)}
       </group>
     </group>
   )

@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { mergePainted, painted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
@@ -67,7 +68,7 @@ function medusaMaterial(params: THREE.MeshStandardMaterialParameters, light: num
 
 /** Unlit light in `color`, unseen until its opacity is raised. */
 const glow = (color: string) => new THREE.MeshBasicMaterial({
-  color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  color, opacity: 0, ...ADDITIVE, side: THREE.DoubleSide, toneMapped: false,
 })
 
 /** About how wide a piece of her is as she breaks up, root-local. */
