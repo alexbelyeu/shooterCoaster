@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { geometryOf } from '@/levels/environments/shared/paintedParts'
-import { valueNoiseGlsl } from '../../shared/noiseGlsl'
+import { valueFbmGlsl } from '../../shared/noiseGlsl'
 
 /**
  * Arctic aurora: vertical ribbons on a ring that follows the camera (like the sky
@@ -59,23 +59,6 @@ export function createAuroraGeometry(): THREE.BufferGeometry {
   return geo
 }
 
-const noiseGlsl = /* glsl */ `
-  ${valueNoiseGlsl}
-
-  // fbm with per-octave rotation (no axis-aligned banding)
-  float fbm(vec2 p, int octaves) {
-    const mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < octaves; i++) {
-      v += a * vnoise(p);
-      p = rot * p * 2.03 + vec2(17.1, 9.7);
-      a *= 0.5;
-    }
-    return v;
-  }
-`
-
 // The domain warp only varies along the ribbon, so it runs per vertex; fragments run one short fbm.
 const vertexShader = /* glsl */ `
   uniform float uTime;
@@ -83,7 +66,7 @@ const vertexShader = /* glsl */ `
   varying vec2 vUv;
   varying vec2 vRibbon;
   varying vec2 vWarp;
-  ${noiseGlsl}
+  ${valueFbmGlsl}
   void main() {
     vUv = uv;
     vRibbon = aRibbon;
@@ -105,7 +88,7 @@ const fragmentShader = /* glsl */ `
   varying vec2 vUv;
   varying vec2 vRibbon;
   varying vec2 vWarp;
-  ${noiseGlsl}
+  ${valueFbmGlsl}
 
   void main() {
     float h = vUv.y;

@@ -16,6 +16,7 @@ import { scenery } from './scenery'
 import { trick } from './trick'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
+import { champion } from './champion'
 import { chainLight } from './chainLight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/desert'
@@ -29,6 +30,7 @@ export const world: World = {
   scenery,
   nightSight,
   rareSight,
+  champion,
   chainLight,
   biome: desert,
   enemies: { crow: Crow, scorpion: Scorpion },

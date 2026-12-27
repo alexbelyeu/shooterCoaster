@@ -45,6 +45,14 @@
     <path d="M72 44L112 6M66 34L92 6M82 52l32-26" stroke="#e9b53d" stroke-width="4"/>
     <path d="M52 26l7 17 18 1-14 12 5 18-16-10-16 10 5-18-14-12 18-1z" fill="#f6e7c1"/>
   </symbol>
+  <symbol id="level2-champion" viewBox="0 0 120 80">
+    <path d="M52 34Q30 2 4 14q8 26 48 32zM68 34Q90 2 116 14q-8 26-48 32z" fill="#3f9a90"/>
+    <path d="M52 38Q34 16 18 20q8 16 34 24zM68 38Q86 16 102 20q-8 16-34 24z" fill="#e9b53d"/>
+    <ellipse cx="60" cy="24" rx="16" ry="14" fill="#2c4fa3"/>
+    <circle cx="60" cy="52" r="24" fill="#f7d94a"/>
+    <path d="M37 46l12-16 12 10-6 16zM60 74l-4-14 14-8 12 8zM40 62l12-2 2 12z" fill="#9a6428"/>
+    <circle cx="53" cy="20" r="4" fill="#f6e7c1"/><circle cx="67" cy="20" r="4" fill="#f6e7c1"/>
+  </symbol>
   <symbol id="level3-rareSight" viewBox="0 0 120 80">
     <g transform="rotate(-24 60 44)">
       <path d="M24 32h48q6 0 12 6h14v12H84q-6 6-12 6H24q-6 0-6-12t6-12z" fill="#7cc48a"/>
@@ -73,6 +81,16 @@
     <path d="M14 14q56-10 62 9T42 45t10 24 54-6" stroke-width="21"/>
     <path d="M14 14q56-10 62 9T42 45t10 24 54-6" stroke="#6fe0a0" stroke-width="16"/>
     <path d="M14 19q50-8 55 5T36 44t14 30 56-6" stroke="#d58bea" stroke-width="4"/>
+  </symbol>
+  <symbol id="level4-champion" viewBox="0 0 120 80">
+    <path d="M26 60h68l-6 8-10-2-6 12-10-10-12 10-6-12-12 2z" fill="#a9dcea"/>
+    <path d="M36 40L16 50l18 6zM84 40l20 10-18 6z" fill="#a4553f"/>
+    <path d="M32 60q-2-26 14-32h28q16 6 14 32z" fill="#a4553f"/>
+    <circle cx="60" cy="26" r="16" fill="#a4553f"/>
+    <path d="M48 14L60 0l12 14z" fill="#d8402f"/>
+    <path d="M51 38l3 18 4-18zM62 38l4 18 3-18z" fill="#f6e7c1"/>
+    <ellipse cx="53" cy="34" rx="8" ry="6" fill="#f6e7c1"/><ellipse cx="67" cy="34" rx="8" ry="6" fill="#f6e7c1"/>
+    <g stroke="none" fill="#1b110d"><circle cx="54" cy="22" r="2.5"/><circle cx="66" cy="22" r="2.5"/><circle cx="60" cy="29" r="3"/></g>
   </symbol>
   <symbol id="level5-rareSight" viewBox="0 0 120 80">
     <path d="M52 40Q34 6 6 12q4 8 12 10-6 2-8 6 10 4 14 4-4 4-4 8 18 8 34 8z" fill="#ef7a1a"/>
