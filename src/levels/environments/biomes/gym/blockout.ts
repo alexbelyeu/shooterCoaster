@@ -1,6 +1,6 @@
 /**
  * Alex's blockout of the Climbing Gym (#513), read as typed pieces (pure). `blockout.json` is his file
- * verbatim (the build drops what the game never reads or shows, `vite.config.ts`); its format is in `docs/levels/README.md`. Everything here is in the blockout's metres:
+ * verbatim (the build drops what the game never reads or shows, `scripts/stripBlockout.mjs`); its format is in `docs/levels/README.md`. Everything here is in the blockout's metres:
  * `x` along the hall (0 at the Starr end), `z` across (0 on the east side), `y` up (0 the main floor).
  * `toWorld` scales it to the level, uniformly by `GYM_SCALE` with the hall's centre at the origin.
  */
@@ -14,8 +14,9 @@ export interface Panel {
 }
 
 interface PieceBase {
+  /** Empty in a build when nothing reads it (`scripts/stripBlockout.mjs`). */
   id: string
-  /** Alex's name for it; the build strips it with his notes (`vite.config.ts`), so nothing in the game reads it. */
+  /** Alex's name for it; the build strips it with his notes, so nothing in the game reads it. */
   name?: string
   x: number
   z: number
@@ -47,7 +48,8 @@ export type PieceOf<K extends PieceKind> = Extract<BlockoutPiece, { kind: K }>
 
 export const HALL: { w: number; d: number; h: number } = data.hall
 
-export const PIECES: readonly BlockoutPiece[] = data.items.map((item) => ({ base: 0, ...item }) as BlockoutPiece)
+const LEFT_OUT = { id: '', base: 0 }
+export const PIECES: readonly BlockoutPiece[] = data.items.map((item) => ({ ...LEFT_OUT, ...item }) as BlockoutPiece)
 
 export function piece<K extends PieceKind>(kind: K, id?: string): PieceOf<K> {
   const found = PIECES.find((p) => p.kind === kind && (id === undefined || p.id === id))

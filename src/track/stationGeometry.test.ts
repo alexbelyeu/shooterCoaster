@@ -2,16 +2,20 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { getTrackDimensions } from './trackDimensions'
 import { getTunnelDims } from './setPieces'
+import { carPart } from './carLivery'
 import { mergePainted } from '@/levels/environments/shared/paintedParts'
-import { EAVE, EXIT, STATION_BEHIND, STATION_EYES, stationParts, stationTint } from './stationGeometry'
+import { EAVE, EXIT, STATION_BEHIND, STATION_EYES, stationParts, stationTint, type StationDressing } from './stationGeometry'
 
 const dims = getTrackDimensions({ scalar: 20 })
 const tint = stationTint([0.25, 0.44, 0.63], [0.19, 1, 0.84])
-const station = mergePainted(stationParts(tint))
-const position = station.attributes.position
-const color = station.attributes.color
+const fairVertices = mergePainted(stationParts(tint)).attributes.position.count
+const dressings = Object.entries(import.meta.glob<StationDressing>('../levels/environments/biomes/*/station.ts', { import: 'station', eager: true }))
+  .map(([path, dressing]) => [path.split('/')[4], dressing] as const)
 
-describe('station at GO (#2034)', () => {
+describe.each([['the fair', undefined], ...dressings] as const)('station at GO (#2034), dressed by %s', (_, dressing) => {
+  const station = mergePainted(stationParts(tint, false, dressing))
+  const { position, color } = station.attributes
+
   it('stays where it was: its platforms run STATION_EYES eye heights, most of them behind the car', () => {
     station.computeBoundingBox()
     const box = station.boundingBox!
@@ -44,7 +48,7 @@ describe('station at GO (#2034)', () => {
 
   it('hangs its awning inside a lava tube’s rock (level 5)', () => {
     const tube = getTunnelDims(dims.trackScale)
-    const { position: p } = mergePainted(stationParts(tint, true)).attributes
+    const { position: p } = mergePainted(stationParts(tint, true, dressing)).attributes
     let highest = 0
     for (let i = 0; i < p.count; i++) {
       if (p.getY(i) < 1.5 || Math.abs(p.getX(i)) > 1.2) continue
@@ -85,7 +89,34 @@ describe('station at GO (#2034)', () => {
     for (let i = 0; i < color.count; i++) {
       if (Math.abs(color.getX(i) - tint.r) + Math.abs(color.getY(i) - tint.g) + Math.abs(color.getZ(i) - tint.b) < 1e-4) tinted++
     }
-    expect(tinted).toBeGreaterThan(color.count / 10)
+    expect(tinted).toBeGreaterThan(fairVertices / 10)
+  })
+})
+
+describe('a world’s own things on the platforms (#2860)', () => {
+  const colours = (dressing?: StationDressing) => {
+    const { color } = mergePainted(stationParts(tint, false, dressing)).attributes
+    return new Set(Array.from({ length: color.count }, (_, i) => new THREE.Color(color.getX(i), color.getY(i), color.getZ(i)).getHexString()))
+  }
+
+  it('dresses the ocean and the gym', () => {
+    expect(dressings.map(([world]) => world)).toEqual(expect.arrayContaining(['ocean', 'gym']))
+  })
+
+  it.each(dressings)('%s takes the counter away, and stands its things on the platforms', (_, dressing) => {
+    expect(colours()).toContain('d9301f')
+    expect(colours(dressing)).not.toContain('d9301f')
+    const { position } = mergePainted(dressing.map((part) => carPart(part))).attributes
+    expect(position.count / 3).toBeLessThanOrEqual(4000)
+    let [near, far, low] = [Infinity, 0, Infinity]
+    for (let i = 0; i < position.count; i++) {
+      near = Math.min(near, Math.abs(position.getX(i)))
+      far = Math.max(far, Math.abs(position.getX(i)))
+      low = Math.min(low, position.getY(i))
+    }
+    expect(near).toBeGreaterThan(0.5)
+    expect(far).toBeLessThan(1.95)
+    expect(low).toBeGreaterThan(-0.4)
   })
 })
 

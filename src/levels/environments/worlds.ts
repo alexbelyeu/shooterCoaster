@@ -27,6 +27,7 @@ import type { TunnelDims } from '@/track/setPieces'
 import type { TrackCurve } from '@/track/curves/TrackCurve'
 import type { Junction } from '@/track/mechanics'
 import type { CarLivery } from '@/track/carLivery'
+import type { StationDressing } from '@/track/stationGeometry'
 import type { SpanIndexRange, buildTrackSpanGeometry } from '@/track/BreakableRails'
 
 /**
@@ -84,6 +85,8 @@ export interface World {
   trick?: WorldTrick
   /** The front of the car its riders sit in (#2765); without one they see none. */
   car?: CarLivery
+  /** What stands on its station's platforms (#2860); without it the fair's own counter and crates. */
+  station?: StationDressing
   /** What a shot that misses kicks up where it lands (#2647). */
   miss: WorldMiss
   /** What stands by its rails and answers a shot (#2688). */
