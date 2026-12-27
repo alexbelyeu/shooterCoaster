@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
-import { shortThreeErrors, tagScoreErrors, tagThrows } from './errorTags.mjs'
+import { FIBER_FILE, shortFiberErrors, shortThreeErrors, tagScoreErrors, tagThrows } from './errorTags.mjs'
 
 describe('tagThrows', () => {
   it('swaps each literal thrown message for its file and line', () => {
@@ -68,5 +68,17 @@ describe('shortThreeErrors', () => {
       `console.error( 'THREE.WebGLProgram: Shader Error ' + gl.getError() );`,
       `throw new Error( 'THREE.WebGLRenderer: WebGL 1 is not supported since r163.' );`,
     ]) expect(shortThreeErrors(code)).toBe(code)
+  })
+})
+
+describe('shortFiberErrors', () => {
+  it("keeps each R3F error's first sentence in the installed build, and drops the advice", () => {
+    const dir = 'node_modules/@react-three/fiber/dist/'
+    const file = fs.readdirSync(dir).find((f) => f.endsWith('.esm.js') && FIBER_FILE.test(`/${dir}${f}`))!
+    const short = shortFiberErrors(fs.readFileSync(dir + file, 'utf8'))
+    expect(short).toContain('Error(`R3F: Cannot set "${prop}".`)')
+    expect(short).toContain('is not part of the THREE namespace!`)')
+    expect(short).toContain("'R3F: Hooks can only be used within the Canvas component!'")
+    expect(short).not.toContain('using-3rd-party-objects-declaratively')
   })
 })
