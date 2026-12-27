@@ -30,10 +30,11 @@ export const champion: Champion = {
         ...[-1, 1].map((s) => paintedBall(LAPIS, [66 * s, 46, -12], [9, 40, 9])),
       ]),
     ),
+    // Set back, so it grows about its front and never over the slabs left on it (`champion.test.ts`).
     mergePainted([
-      paintedBall(SUN, [0, 0, -32], [72, 72, 50]),
+      paintedBall(SUN, [0, 0, -40], [72, 72, 50]),
       // Four triangles make a star of twelve rays.
-      ...[0, 1, 2, 3].map((i) => painted(new THREE.CircleGeometry(108, 3), GOLD, [0, 0, -32], [0, 0, i * 0.5236])),
+      ...[0, 1, 2, 3].map((i) => painted(new THREE.CircleGeometry(108, 3), GOLD, [0, 0, -40], [0, 0, i * 0.5236])),
     ]),
     // His wings, banded like the tomb's paintings.
     ...[-1, 1].map((s) =>
