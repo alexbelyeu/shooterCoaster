@@ -117,12 +117,8 @@ export interface Prop extends Vec3 {
 }
 
 /** The rider's eye at sample `i`: the rails plus their up times `RIDE_EYE`, the eye height at level 8's scalar. */
-export function eyeAt(track: ArcTable, i: number): Vec3 {
-  const up = track.ups
-  const ux = up ? up.x[i] : 0
-  const uy = up ? up.y[i] : 1
-  const uz = up ? up.z[i] : 0
-  return { x: track.x[i] + ux * RIDE_EYE, y: track.y[i] + uy * RIDE_EYE, z: track.z[i] + uz * RIDE_EYE }
+export function eyeAt({ x, y, z, ups }: ArcTable, i: number): Vec3 {
+  return { x: x[i] + (ups?.x[i] ?? 0) * RIDE_EYE, y: y[i] + (ups?.y[i] ?? 1) * RIDE_EYE, z: z[i] + (ups?.z[i] ?? 0) * RIDE_EYE }
 }
 
 /** The point `side` right of the rails (left, if negative) and `up` over them at arc distance `s`. */
@@ -289,17 +285,28 @@ export interface Shaft extends Vec3 {
   width: number
 }
 
-const SHAFTS = 18
 export const SHAFT_LATERAL = { min: 70, max: 240 }
+/** How many, their distance off the rails, and their height and width: at least, and up to so much more. */
+export interface ShaftScatter {
+  count: number
+  lateral: { min: number; max: number }
+  height: readonly [number, number]
+  width: readonly [number, number]
+}
 
-export function godRays(track: ArcTable, groundFn: HeightFunction): Shaft[] {
+const SHAFTS: ShaftScatter = { count: 18, lateral: SHAFT_LATERAL, height: [260, 140], width: [16, 18] }
+
+/** `shafts` spread along the ride from arc `from` to `to`: all of it, or the Bloom's nave (`bloom.ts`). */
+export function godRays(
+  track: ArcTable, groundFn: HeightFunction, { count, lateral, height, width }: ShaftScatter = SHAFTS, from = 0, to = track.length,
+): Shaft[] {
   const rng = createRng(8706)
   const index = buildTrackIndex(track)
   const out: Shaft[] = []
-  for (let tries = 0; out.length < SHAFTS && tries < SHAFTS * 40; tries++) {
-    const { x, z } = besideRails(track, ((out.length + rng()) / SHAFTS) * track.length, eitherSide(rng, SHAFT_LATERAL))
-    if (index.near(x, z, SHAFT_LATERAL.min - 10)) continue
-    out.push({ x, y: groundFn(x, z), z, height: 260 + rng() * 140, width: 16 + rng() * 18 })
+  for (let tries = 0; out.length < count && tries < count * 40; tries++) {
+    const { x, z } = besideRails(track, from + ((out.length + rng()) / count) * (to - from), eitherSide(rng, lateral))
+    if (index.near(x, z, lateral.min - 10)) continue
+    out.push({ x, y: groundFn(x, z), z, height: height[0] + rng() * height[1], width: width[0] + rng() * width[1] })
   }
   return out
 }
@@ -308,6 +315,7 @@ export function godRays(track: ArcTable, groundFn: HeightFunction): Shaft[] {
 
 /** How many, their distance off the rails, and their band round the rider's eye (under it to over it). */
 export const FIREFLIES = { count: 900, min: 16, max: 170, under: 18, over: 40 } as const
+export type FlyScatter = Record<keyof typeof FIREFLIES, number>
 
 export interface Firefly extends Vec3 {
   /** 0..1: where in its drift and blink this one starts. */
@@ -317,21 +325,22 @@ export interface Firefly extends Vec3 {
 /**
  * Fireflies over the ground near the ride, none over the rails or in the temple. Where the ground beside the rails stands
  * over the eye (a trench wall, a cut), a fly sits just over it, or is left out once that is more than `over` above the eye.
- * Each fly is placed by a random spot on the ride, so any prefix of the list (`fireflyCount`) still spreads along all of it.
+ * They keep to the ride from arc `from` to `to`: all of it, or the Bloom's nave (`bloom.ts`).
+ * Each fly is placed by a random spot on it, so any prefix of the list (`fireflyCount`) still spreads along the whole stretch.
  */
-export function fireflies(track: ArcTable, groundFn: HeightFunction): Firefly[] {
+export function fireflies(track: ArcTable, groundFn: HeightFunction, { count, min, max, under, over }: FlyScatter = FIREFLIES, from = 0, to = track.length): Firefly[] {
   const rng = createRng(12960)
   const index = buildTrackIndex(track)
   const flies: Firefly[] = []
-  for (let tries = 0; flies.length < FIREFLIES.count && tries < FIREFLIES.count * 10; tries++) {
-    const eye = eyeAt(track, Math.floor(rng() * track.count))
+  for (let tries = 0; flies.length < count && tries < count * 10; tries++) {
+    const eye = eyeAt(track, trackFrameAt(track, from + rng() * (to - from)).index)
     const a = rng() * Math.PI * 2
-    const d = FIREFLIES.min + rng() * (FIREFLIES.max - FIREFLIES.min)
+    const d = min + rng() * (max - min)
     const x = eye.x + Math.cos(a) * d
     const z = eye.z + Math.sin(a) * d
-    const y = Math.max(eye.y - FIREFLIES.under + rng() * (FIREFLIES.under + FIREFLIES.over), groundFn(x, z) + 4)
+    const y = Math.max(eye.y - under + rng() * (under + over), groundFn(x, z) + 4)
     const phase = rng()
-    if (y > eye.y + FIREFLIES.over || onTemple(x, z) || index.near(x, z, FIREFLIES.min)) continue
+    if (y > eye.y + over || onTemple(x, z) || index.near(x, z, min)) continue
     flies.push({ x, y, z, phase })
   }
   return flies

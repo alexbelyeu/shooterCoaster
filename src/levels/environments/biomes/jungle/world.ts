@@ -20,6 +20,7 @@ import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
 import { cues } from './cues'
 import { car } from './car'
+import { champion } from './champion'
 import { showstopper } from '@/effects/worldDeathStyles/jungle'
 
 /**
@@ -30,6 +31,7 @@ export const world: World = {
   showstopper,
   gun,
   car,
+  champion,
   miss,
   trick,
   scenery,

@@ -10,10 +10,10 @@ import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { bloomArches, bloomFlowers, bloomGrowth, bloomShafts, naveFireflies, type BloomSpan } from './bloom'
+import { bloomArches, bloomFlowers, bloomGrowth, NAVE_FLIES, NAVE_SHAFTS, type BloomSpan } from './bloom'
 import { bloomGeometry } from './bloomGeometry'
 import { TEMPLE, TEMPLE_HEIGHT } from './config'
-import { fireflyCount } from './jungleLayout'
+import { fireflies, fireflyCount, godRays } from './jungleLayout'
 import { raysGeometry } from './jungleProps'
 import { createBloomMaterial, createFireflyMaterial, fireflyGeometry } from './jungleShaders'
 import { DUSK } from '../../shared/dusk'
@@ -55,7 +55,7 @@ export default function Bloom({
   const shafts = useMemo(() => {
     if (night) return null
     return {
-      geometry: raysGeometry(bloomShafts(track, groundFn, span), atmosphere.sunDirection, atmosphere.sunLightColor),
+      geometry: raysGeometry(godRays(track, groundFn, NAVE_SHAFTS, span.from, span.to), atmosphere.sunDirection, atmosphere.sunLightColor),
       material: new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, opacity: 0 }),
     }
   }, [night, track, groundFn, span, atmosphere])
@@ -64,7 +64,7 @@ export default function Bloom({
   const flies = useMemo(() => {
     if (!night) return null
     const dot = buildDotTexture()
-    return { dot, geometry: fireflyGeometry(naveFireflies(track, groundFn, span)), material: createFireflyMaterial(dot, NAVE_FLY_SIZE) }
+    return { dot, geometry: fireflyGeometry(fireflies(track, groundFn, NAVE_FLIES, span.from, span.to)), material: createFireflyMaterial(dot, NAVE_FLY_SIZE) }
   }, [night, track, groundFn, span])
   useDispose(flies)
   const { particleScale } = useQualityProfile()

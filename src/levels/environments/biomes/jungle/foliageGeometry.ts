@@ -17,8 +17,9 @@ export function wrapNormals(g: THREE.BufferGeometry, squash = 1, drop = 0): THRE
   const p = g.attributes.position
   const n = g.attributes.normal
   for (let i = 0; i < p.count; i++) {
-    _n.set(p.getX(i) - _c.x, (p.getY(i) - _c.y) / (squash * squash), p.getZ(i) - _c.z).normalize()
-    n.setXYZ(i, _n.x, _n.y, _n.z)
+    _n.fromBufferAttribute(p, i).sub(_c)
+    _n.y /= squash * squash
+    _n.normalize().toArray(n.array, 3 * i)
   }
   return g
 }

@@ -1,6 +1,5 @@
-import * as THREE from 'three'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
-import { mergePainted, painted } from '../../shared/paintedParts'
+import { plated } from '../../shared/paintedParts'
 
 const LIT = '#d4ff5c'
 const AMBER = '#ffb52e'
@@ -24,12 +23,7 @@ export const nightSight: NightSight = {
     { from: 10.8, at: 13.8, side: 0, up: 250 },
   ],
   radius: 45,
-  build: () =>
-    mergePainted(
-      [-1, 1].flatMap((side) =>
-        PLATES.map(([color, x, y, w, h, lean], k) => painted(new THREE.CircleGeometry(1, 9), color, [side * x, y, k], [0, 0, side * lean], [w, h, 1])),
-      ),
-    ),
+  build: () => plated([-1, 1].flatMap((side) => PLATES.map(([color, x, y, w, h, lean]) => [color, side * x, y, w, h, side * lean, 9] as const))),
   pose(mesh, k) {
     mesh.position.set(50 * Math.sin(4 * k - 2), 14 * Math.sin(9 * k), 0)
     mesh.scale.x = 0.7 + 0.3 * Math.cos(20 * k)
