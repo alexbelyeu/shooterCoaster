@@ -80,8 +80,9 @@ function curl(side: number): THREE.BufferGeometry[] {
   const thick = side ? 2.6 : 4.4
   for (let i = 0; i < 5; i++) {
     const a = (side ? 0.5 : 1.2) + i * 0.45
+    const taper = 1 - i * 0.14
     const dir = new THREE.Vector3(side * 0.5 * Math.cos(a * 0.8), -Math.cos(a), Math.sin(a) + 0.2).normalize()
-    parts.push(strand(at, at.clone().addScaledVector(dir, 9), thick * (1 - i * 0.14), side ? IVORY : SKIN, 6, (0.84 - i * 0.14) / (1 - i * 0.14), false))
+    parts.push(strand(at, at.clone().addScaledVector(dir, 9), thick * taper, side ? IVORY : SKIN, 6, (taper - 0.16) / taper, false))
     at.addScaledVector(dir, 8)
   }
   return parts
@@ -149,8 +150,6 @@ function crackGeometry(): THREE.BufferGeometry {
 }
 
 const _m = new THREE.Matrix4()
-const _q = new THREE.Quaternion()
-const _axis = new THREE.Vector3(1, 0, 0)
 
 /**
  * The Mammoth in the Glacier (#1383): frozen in its block inside the helix until the block's hits burst it, then loping
@@ -278,11 +277,11 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
     root.scale.setScalar(p.scale)
     // The lope: the body rocks and bobs, the legs swing in diagonal pairs.
     const beat = p.running ? ride * LOPE_HZ * Math.PI * 2 : 0
-    body.position.y = p.running ? Math.abs(Math.sin(beat)) * 3 : 0
-    body.rotation.x = p.running ? Math.sin(beat) * 0.06 : 0
+    body.position.y = Math.abs(Math.sin(beat)) * 3
+    body.rotation.x = Math.sin(beat) * 0.06
     for (let i = 0; i < LEGS; i++) {
-      const swing = p.running ? Math.sin(beat + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5 : 0
-      _m.makeRotationFromQuaternion(_q.setFromAxisAngle(_axis, swing)).setPosition(i % 2 ? 10 : -10, LEG.length, i < 2 ? 22 : -18)
+      const swing = Math.sin(beat) * (i % 3 ? -0.5 : 0.5)
+      _m.makeRotationX(swing).setPosition(i % 2 ? 10 : -10, LEG.length, i < 2 ? 22 : -18)
       legs.setMatrixAt(i, _m)
     }
     legs.instanceMatrix.needsUpdate = true

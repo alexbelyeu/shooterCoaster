@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type * as THREE from 'three'
-import { JELLY_CHARGE_MATS } from './oceanEnemyAssets'
+import { JELLY_CHARGE_MATS, JELLY_GEO } from './oceanEnemyAssets'
 
 const FAKE = '#include <common>\n#include <begin_vertex>\n#include <emissivemap_fragment>\n#include <opaque_fragment>\n#include <fog_fragment>'
 const count = (text: string, part: string) => text.split(part).length - 1
@@ -14,5 +14,12 @@ describe('jelly shader patches', () => {
     expect(count(shader.fragmentShader, 'uniform float uJellySwim')).toBe(1)
     expect(count(shader.fragmentShader, 'uRimColor;')).toBe(1)
     expect(Object.keys(shader.uniforms)).toEqual(expect.arrayContaining(['uJellySwim', 'uRimColor']))
+  })
+})
+
+describe('jelly geometry', () => {
+  it('has no zero-length normal: one is NaN in the shader, and a NaN pixel blacks the frame through the bloom (26 Dec)', () => {
+    const n = JELLY_GEO.attributes.normal
+    for (let i = 0; i < n.count; i++) expect(Math.hypot(n.getX(i), n.getY(i), n.getZ(i))).toBeGreaterThan(0.99)
   })
 })
