@@ -20,7 +20,7 @@ import { nightSight as ocean } from '../biomes/ocean/nightSight'
 import { nightSight as sky } from '../biomes/sky/nightSight'
 import { nightSight as themePark } from '../biomes/themePark/nightSight'
 import { nightSight as volcanic } from '../biomes/volcanic/nightSight'
-import { hasNightRide } from '../nightPreset'
+import { turnedRide } from '../nightPreset'
 import { WORLD_CHUNKS } from '../worlds'
 import type { BiomeType } from '@/types/level'
 import { nightSightOut, rareSightOut, runSight, visitShare, type NightSight } from './nightSight'
@@ -47,7 +47,7 @@ describe('what comes out only after dark (#2510)', () => {
   it.each(getAllLevels())('$id says on its night board what its world has, and only then', async ({ biome, nightDescription }) => {
     const { world } = await WORLD_CHUNKS[biome]()
     expect(!!nightDescription).toBe(!!world.nightSight)
-    if (world.nightSight) expect(hasNightRide(biome)).toBe(true)
+    if (world.nightSight) expect(turnedRide(biome)?.to).toBe('night')
   })
 
   it.each(Object.entries(SIGHTS))('%s: comes at least twice, for over 2 s, before the boss', (biome, sight) => {

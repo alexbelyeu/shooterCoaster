@@ -1,10 +1,12 @@
 import * as THREE from 'three'
-import { STREET_GRID } from './config'
+import type { AtmosphereConfig } from '../../atmosphere'
+import { atSunrise, STREET_GRID } from './config'
 import type { NeonSign } from './cityLayout'
 import { NEON_RGB } from './cityNeon'
 import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE, surgeGlsl } from './gridLights'
 import { chainLight, DANCE } from './chainLight'
 import { CROSSING_X, HIGHWAY } from './highwayLayout'
+import { SUN_SHADE, sunlitGlsl } from './sunShade'
 import { hashGlsl } from '../../shared/noiseGlsl'
 import { patchShader } from '../../shared/patchShader'
 
@@ -98,6 +100,9 @@ const towerFragmentBody = /* glsl */ `
   float salt = seed * 113.0 + dot(vCityNormal.xz, vec2(12.9898, 78.233));
   float h = hash(cell + salt);
   float litShare = 0.18 + 0.4 * seed;
+#ifdef CITY_SUNRISE
+  litShare *= 0.5; // half of them gone home
+#endif
   float lit = step(1.0 - litShare, h);
   vec3 tint = cityTint(hash(cell.yx + seed * 71.0));
   // A long chain's level meters (#2619): twelve storeys each, a bar to a pair of bays, blue to violet: neither the drones' cyan nor the bots' pink
@@ -131,6 +136,10 @@ const towerFragmentBody = /* glsl */ `
   float lamp = step(220.0, vCityTower.z - vCityTower.y) * step(0.43, edge) * step(abs(below - 3.5), 1.5) * (1.0 - smoothstep(0.8, 1.6, rowPx));
   totalEmissiveRadiance += (1.0 - vGridLit) * wall * (vec3(0.27, 0.342, 0.558) * roofLine + vec3(3.0, 0.18, 0.09) * lamp);
 #endif
+#ifdef CITY_SUNRISE
+  windows *= 0.6;
+  dance *= 0.3; // the long chain's meters show in dark glass by day
+#endif
   // By torchlight in the blackout; the wall behind dims, so a target stands out as well as before
   windows = mix(windows, dance * mix(0.3, pane, aa) * mix(0.15, 0.6, vGridLit), bar);
   // The wall itself (#2104): a dim frame round the panes and lit corners (never under 1.5 px), so near windows and the
@@ -142,6 +151,14 @@ const towerFragmentBody = /* glsl */ `
   // Close up: a sill under each window, a line at each floor, the wall paler towards the lit street
   float sill = step(abs(f.y - 0.25), 0.02) * step(abs(f.x - 0.5), 0.36);
   facade *= mix(1.0, 0.65 + 0.7 * exp(-pos.y / 90.0) + 0.9 * sill - 0.5 * step(f.y, 0.05), close);
+#ifdef CITY_SUNRISE
+  // By the sun the wall is pale stone or concrete round dark glass that holds the sky
+  float glass = pane * aa;
+  diffuseColor.rgb = mix(vec3(0.6, 0.47, 0.42), vec3(0.4, 0.4, 0.46), smoothstep(0.35, 0.65, fract(seed * 5.0))) * mix(0.76, 1.0, aa) * (1.0 - 0.8 * glass);
+  diffuseColor.rgb *= mix(1.0, 1.0 + 0.25 * sill - 0.3 * step(f.y, 0.05), close);
+  roughnessFactor = mix(0.85, 0.16, glass);
+  facade = vec3(0.0);
+#endif
   float street = step(cell.y, 1.0) * (1.0 - smoothstep(0.04, 0.12, px)) * vGridLit;
   vec3 shops = cityShops(cellUv * 0.5, shopHash(cellUv.x * 0.5, pos.z, vCityNormal.x + vCityNormal.z));
   totalEmissiveRadiance += wall * (mix(facade * mix(0.35, 1.0, vGridLit) + windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4)
@@ -149,19 +166,27 @@ const towerFragmentBody = /* glsl */ `
 }
 `
 
+/** At sunrise the sun's light stops where a tower's shade starts (`sunShade.ts`); `gain`: the light a grazed street throws back. */
+const inTheSun = (at: string, normal: string, gain = 1) => /* glsl */ `
+float inSun = sunlit(${at}, ${normal});
+reflectedLight.directDiffuse *= inSun * ${gain.toFixed(1)};
+reflectedLight.directSpecular *= inSun;
+`
+
 /**
  * The towers' facade: dark glossy glass that reflects the sky's haze, lit windows on the shared box, out in Grid Down's
- * blackout; `generator`: the hero tower's, which keeps a few floors and its rim lit through it.
+ * blackout; `generator`: the hero tower's, which keeps a few floors and its rim lit through it; `sunrise`: by the sun, half the windows off.
  */
-export function createTowerMaterial({ generator = false } = {}): THREE.MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({ color: 0x1a1a26, roughness: 0.38, metalness: 0.55 })
-  if (generator) material.defines = { CITY_GENERATOR: '' }
-  patchShader(material, `city-tower-${generator}`, { ...GRID_UNIFORMS, uDance: DANCE, uBars: chainLight.lit }, {
+export function createTowerMaterial({ generator = false, sunrise = false } = {}): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ color: 0x1a1a26, roughness: 0.38, metalness: sunrise ? 0 : 0.55 })
+  material.defines = { ...material.defines, ...(generator && { CITY_GENERATOR: '' }), ...(sunrise && { CITY_SUNRISE: '' }) }
+  patchShader(material, `city-tower-${generator}-${sunrise}`, { ...GRID_UNIFORMS, ...(sunrise && SUN_SHADE), uDance: DANCE, uBars: chainLight.lit }, {
     common: towerVaryings + gridLitGlsl,
     begin_vertex: towerVertexBody,
   }, {
-    common: towerVaryings + towerFragmentHead,
+    common: towerVaryings + towerFragmentHead + (sunrise ? sunlitGlsl : ''),
     emissivemap_fragment: towerFragmentBody,
+    ...(sunrise && { lights_fragment_begin: inTheSun('vCityPos', 'vCityNormal') }),
   })
   return material
 }
@@ -273,23 +298,33 @@ float puddle;
   light = (light + vec3(0.065, 0.04, 0.105) * streetMask) * (1.0 + smoothstep(120.0, 500.0, far));
   float red = clamp(uLockdownAge / 0.6, 0.0, 1.0) * smoothstep(620.0, 200.0, distance(p, vec2(${CROSSING_X.toFixed(1)}, ${HIGHWAY.from.z.toFixed(1)})));
   light = mix(light, vec3(1.0, 0.05, 0.03) * (0.1 * wet + dot(light, vec3(0.6))), red);
+#ifdef CITY_SUNRISE
+  diffuseColor.rgb *= mix(3.6, 2.4, streetMask);
+  light *= 0.4;
+#endif
   totalEmissiveRadiance += light * (1.0 + paint) * vGridLit + surgeLight(vStreetPos, vec3(0.0, 1.0, 0.0));
 }
 `
 
+/** The low sun only grazes the street: how much more of it the wet asphalt throws back. */
+const STREET_SUN = 2.5
+
 // Wet: the streets nearly a mirror for the sky's haze, the pavements rougher
 const asphaltRoughness = /* glsl */ `roughnessFactor = mix(0.62, mix(0.22, 0.06, puddle), streetMask);`
 
-/** The city's ground: wet asphalt streets that mirror the shops and signs, and pale pavement blocks, on the vertex-coloured terrain (`COLOR_RAMP`). */
-export function createAsphaltMaterial(): THREE.MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35 })
-  patchShader(material, 'city-street', { uSigns: SIGN_MAP, uLockdownAge: LOCKDOWN_AGE, ...GRID_UNIFORMS }, {
+/** The city's ground: wet asphalt streets that mirror the shops and signs, and pale pavement blocks, on the vertex-coloured terrain (`COLOR_RAMP`); at sunrise the sun down the avenues, between the towers' shadows. */
+export function createAsphaltMaterial(atmosphere: Pick<AtmosphereConfig, 'lampGlow'>): THREE.MeshStandardMaterial {
+  const sunrise = atSunrise(atmosphere)
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: sunrise ? 0 : 0.35 })
+  if (sunrise) material.defines = { ...material.defines, CITY_SUNRISE: '' }
+  patchShader(material, `city-street-${sunrise}`, { ...(sunrise && SUN_SHADE), uSigns: SIGN_MAP, uLockdownAge: LOCKDOWN_AGE, ...GRID_UNIFORMS }, {
     common: asphaltVertexHead,
     begin_vertex: asphaltVertexBody,
   }, {
-    common: asphaltFragmentHead,
+    common: asphaltFragmentHead + (sunrise ? sunlitGlsl : ''),
     color_fragment: asphaltColour,
     roughnessmap_fragment: asphaltRoughness,
+    ...(sunrise && { lights_fragment_begin: inTheSun('vStreetPos', 'vec3(0.0)', STREET_SUN) }),
   })
   return material
 }

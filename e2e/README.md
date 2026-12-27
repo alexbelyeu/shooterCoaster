@@ -223,7 +223,7 @@ moved alone until its first phase is on screen, at most 20 s: the blimp places i
 through its arrival had turned away from on some runners, #905), with the boss bar clear of the HUD (`level1-boss.png`; a bar that never shows prints the phase, the screens mounted and the `runLog`, #938), only the balloons exposed; a real
 bullet must hit one (fired with `bulletsHitOnly: 'boss:'`, so no regular enemy crossing its path from the muzzle can take it: #1046, a bird in the way took the shot) and, unless it broke the part, show its small points popup clear of the weak point (`<level>-boss-hit.png`, #2252), `bossHit` clears them (in rounds of 0.5 s while a weak point is shut for now, `retract`: level3's pads while their arm slams, level6's snakes coiled between strikes, #1059; level6's second four too) and must expose only its gas cells and gondola (`level1-boss-gondola.png`; the step rides to the tow first, `rideTo`, since they show only once the blimp carries the car, #1426: `level1-boss.png` is the car hanging under it), then defeat it:
 `boss:defeated`, one kill per weak point and the big score popup over the confetti (`level1-boss-down.png`). On a level whose `BOSS_CHECKS` entry sets `killCam` (level1) the step then ends the run: its results must show the kill-cam card (#1309) with a clip of at least one frame, its kill frame inside it and the card's canvas not blank (`level1-killcam.png`, the card alone; `killCam` in the boss's `results.json` entry, with the capture's frames and mean ms). It then presses the plate under the print and plays the video it downloads (#2692): 4 to 8 s,
-720 px or more on the short side, under 6 MB, the right file ending, first and last pictures neither blank nor alike (`level1-clip-first.png`, `level1-clip-last.png`; `killCam.clip`). The phone run
+720 px or more on the short side, under 6 MB, the right file ending, first and last pictures neither blank nor alike (`level1-clip-first.png`, `level1-clip-last.png`; `killCam.clip`). A clip problem names the file, its size and type, and the frames drawn while recording (`killCam.clipDraws`, #2827). The phone run
 resumes after its Pause tap with the boss summoned: the bar must sit inside the viewport and clear of the HUD in portrait and
 landscape (`mobile-level1-boss.png`). Level 1's step first shoots the catch (`towShots`, #1888): summoned in the "Hold on!", the rails' gate ahead and the grapple
 coming down (`level1-tow-approach.png`), then the car just caught on the line (`level1-tow-caught.png`). Once the
@@ -277,9 +277,9 @@ screen, then 0.1 s) until one is shootable well inside the frame, pops it (`popB
 until its loose balloons are all out (`looseBalloons()`) and freezes 0.5 game seconds after the pop: all three must be out and on screen
 in `level1-split.png`. On the settled grid every run pops the same animal at the same level time (16.3 s) and freezes at the same
 moment; its earlier wall-time polling at a 3× clock drifted by up to a second and lost the bunch off screen in 2 of 5 runs (#1917).
-For each level with a Night Ride in the run (`STEP_LEVELS.night`: level1 to level6, level8 and level9; #829, #880, #994, #1296), a `night` step (nightly)
+For each level with a turned-over ride in the run (`STEP_LEVELS.night`: every level but 10; #829, #880, #994, #1296; level 7's Sunrise Ride, #2769), a `night` step (nightly)
 rides it (`startLevel(id, seed, 'night')`, `variant()`) to the ride step's moment: the run must be `night`, the sky band (top 30%)
-dark (`NIGHT_CHECK.maxSkyLuma`), the enemies as readable as the ride's probe asks (`<id>-night-enemy.png`) and the scene inside
+dark (`NIGHT_CHECK.maxSkyLuma`; brighter than it at sunrise), the enemies as readable as the ride's probe asks (`<id>-night-enemy.png`) and the scene inside
 the level's `scene` budget (`<id>-night.png`); its line ends with `programs after warm-up: +N` (failed under `--gate-programs`).
 The step looks at that one moment; `npm run review -- --level <id> --night` rides the whole Night Ride, and `npm run review:table -- --night`
 sets all eight beside their day rides (#2329).

@@ -1,4 +1,5 @@
 /** The medal a three-star rider goes for next (#2626). Pure, and imported only by the lazy results screen, like the medal table. */
+import type { TurnedRide } from '@/levels/environments/nightPreset'
 import { HIDDEN_GOLD_ID, featMet, levelMedals, type Medal, type MedalRun } from './medals'
 
 /** What the run got of what the medal wants, and what both are counted in; nothing got when it can't be measured. */
@@ -25,8 +26,8 @@ function tally({ feat, unit }: Medal, run: MedalRun): Tally {
   }
 }
 
-/** The nearest medal neither `saved` nor won by this run, ties in the level's order; a `night` ride has no golden target (#1304), so that line says when to look. */
-export function nextMedalLine(levelId: string, run: MedalRun | null, saved: readonly string[], night: boolean): string | null {
+/** The nearest medal neither `saved` nor won by this run, ties in the level's order; a `turned`-over ride has no golden target (#1304), so that line says when to look. */
+export function nextMedalLine(levelId: string, run: MedalRun | null, saved: readonly string[], turned?: Pick<TurnedRide, 'to'>): string | null {
   let line: string | null = null
   let nearest = -1
   if (run)
@@ -38,7 +39,7 @@ export function nextMedalLine(levelId: string, run: MedalRun | null, saved: read
       const short = Math.ceil(wanted - got)
       line = got
         ? `${medal.name} went begging by ${short} ${unit}${short > 1 ? 's' : ''}`
-        : `Still up for grabs: ${medal.name}. ${medal.line}${night && medal.id === HIDDEN_GOLD_ID ? ' by day' : ''}.`
+        : `Still up for grabs: ${medal.name}. ${medal.line}${turned && medal.id === HIDDEN_GOLD_ID ? ` by ${turned.to === 'night' ? 'day' : 'night'}` : ''}.`
     }
   return line
 }

@@ -86,5 +86,5 @@ export function playbackFrame(stamps: readonly number[], t: number, speed: numbe
   return i
 }
 
-/** Capture counters for the test hook: frames drawn into the ring and the ms they took. */
-export const killCamStats = { captures: 0, ms: 0 }
+/** Counters for the test hook: frames drawn into the ring, the ms they took, and the frames drawn into the last clip recorded (`ui/bossClip.ts`). */
+export const killCamStats = { captures: 0, ms: 0, clipDraws: 0 }

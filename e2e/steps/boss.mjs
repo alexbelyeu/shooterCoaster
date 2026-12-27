@@ -442,7 +442,7 @@ async function clipCheck(page, level) {
   await plate.click({ timeout: 10000 }).catch(() => {})
   const making = await page.waitForFunction(() => document.querySelector('.results-clip[aria-busy="true"]')?.textContent, null, { timeout: 5000, polling: 50 }).then(() => true, () => false)
   const file = await download
-  if (!file) return { problems: [`clip: no video 60 s after its plate was pressed (it says "${await plate.textContent({ timeout: 1000 }).catch(() => 'nothing')}")`], result: null }
+  if (!file) return { problems: [`clip: no video 60 s after its plate was pressed (it says "${await plate.textContent({ timeout: 1000 }).catch(() => 'nothing')}", ${await page.evaluate(() => window.__SC_TEST__.killCam.clipDraws)} frames drawn)`], result: null }
   const name = file.suggestedFilename()
   const saved = path.join(OUT, `${level}-${name.endsWith('.mp4') ? 'clip.mp4' : 'clip.webm'}`)
   await file.saveAs(saved)
@@ -450,12 +450,17 @@ async function clipCheck(page, level) {
   const isMp4 = bytes.toString('latin1', 4, 8) === 'ftyp'
   const played = await page.evaluate(playClip, { data: bytes.toString('base64'), type: isMp4 ? 'video/mp4' : 'video/webm' })
   const { shots, ...figures } = played
-  const result = { name, bytes: bytes.length, ...figures }
+  const draws = await page.evaluate(() => window.__SC_TEST__.killCam.clipDraws)
+  const result = { name, bytes: bytes.length, draws, ...figures }
   const problems = []
+  const report = () => ({ problems: problems.map((p) => `${p} [${name}, ${bytes.length} bytes, ${isMp4 ? 'MP4' : 'WebM'}, ${draws} frames drawn]`), result })
   if (!making) problems.push('clip: the plate never said it was making the clip')
   if (!name.endsWith(isMp4 ? '.mp4' : '.webm')) problems.push(`clip: ${name} holds ${isMp4 ? 'an MP4' : 'a WebM'}`)
   if (bytes.length > 6e6) problems.push(`clip: ${bytes.length} bytes, over 6 MB`)
-  if (played.error) return { problems: [...problems, `clip: the video does not play: ${played.error}`], result }
+  if (played.error) {
+    problems.push(`clip: the video does not play: ${played.error}`)
+    return report()
+  }
   for (const [at, shot] of Object.entries(shots)) {
     await page.evaluate((src) => {
       const img = Object.assign(document.createElement('img'), { id: 'clip-frame', src })
@@ -470,7 +475,7 @@ async function clipCheck(page, level) {
   if (Math.min(played.width, played.height) < 720) problems.push(`clip: ${played.width}x${played.height}, under 720 on its short side`)
   if (!(played.firstLuma > 8) || !(played.lastLuma > 8)) problems.push(`clip: a blank frame (mean ${played.firstLuma} first, ${played.lastLuma} last)`)
   if (!(played.moved > 2)) problems.push(`clip: its last frame is its first (mean difference ${played.moved})`)
-  return { problems, result }
+  return report()
 }
 
 /** In the page: a video file's length, size, and the mean brightness of the picture in its first and last frames. */

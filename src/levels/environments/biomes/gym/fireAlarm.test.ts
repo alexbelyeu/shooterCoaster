@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel } from '@/track/ridePhysics'
-import { GYM_LEVEL_TRACK } from './gymLevel'
+import { LOWER_SPEED } from '@/entities/enemies/climbRoute'
+import { climbableWalls } from '@/entities/spawning/enemyPlacement'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { GYM_LEVEL_TRACK, GYM_LEVEL_WALLS } from './gymLevel'
 import { ALARM_AT, ALARM_LIGHTS, BEACON_HZ, fireAlarm, newAlarmState } from './fireAlarm.hot'
 
 const at = (t: number) => fireAlarm(t, newAlarmState())
@@ -13,6 +16,13 @@ describe('the fire alarm (#1392)', () => {
     const drop = GYM_LEVEL_TRACK.mechanics!.find((m) => m.kind === 'dropTrack')!
     const stop = rideModel(GYM_LEVEL_TRACK, table).plan!.stops.find((s) => Math.abs(s.distance - drop.from * table.length) < 1)!
     expect(Math.abs(stop.start - ALARM_AT)).toBeLessThanOrEqual(0.5)
+  })
+
+  it("has every climber off the walls before Medusa comes, so none is behind the encore's prizes (#2695)", () => {
+    const tallest = Math.max(...climbableWalls(GYM_LEVEL_WALLS).map((w) => w.height))
+    const { boss, enemies } = shippedLevel('level6')
+    expect(ALARM_AT + tallest / LOWER_SPEED).toBeLessThan(boss!.at)
+    for (const w of enemies.filter((wave) => wave.bystanders)) expect(w.spawnDelay, w.waveLabel).toBeLessThan(ALARM_AT)
   })
 
   it('gathers smoke under the trusses from the start, thickest by the wall ride', () => {

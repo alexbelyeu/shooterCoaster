@@ -1,4 +1,5 @@
 import type { CrashPad, PadFlight } from '@/entities/spawning/padFlight.hot'
+import { clamp01 } from '@/utils/ease'
 import { PIT, toWorld, type Vec3 } from './blockout'
 import { GYM_SCALE } from './scale'
 
@@ -56,7 +57,7 @@ export const FLIGHTS: readonly PadFlight[] = PADS.flatMap((centre, p) =>
 
 /** 0 folded … 1 flat, `age` seconds after the buckle was shot: it springs open fast and settles flat. */
 export function padOpen(age: number): number {
-  const u = Math.min(1, Math.max(0, age / PAD.openSeconds))
+  const u = clamp01(age / PAD.openSeconds)
   return 1 - (1 - u) ** 3
 }
 

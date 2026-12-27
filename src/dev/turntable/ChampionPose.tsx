@@ -7,6 +7,7 @@ import { useDispose } from '@/levels/environments/shared/useDispose'
 import { useUnlit } from '@/levels/environments/shared/useUnlit'
 import { champion as balloonGiraffe } from '@/levels/environments/biomes/themePark/champion'
 import { champion as sunScarab } from '@/levels/environments/biomes/desert/champion'
+import { champion as anglerfish } from '@/levels/environments/biomes/ocean/champion'
 import { champion as weathercock } from '@/levels/environments/biomes/sky/champion'
 import { champion as thinIceWalrus } from '@/levels/environments/biomes/arctic/champion'
 import { champion as golemKing } from '@/levels/environments/biomes/volcanic/champion'
@@ -14,7 +15,7 @@ import { champion as stoneFrog } from '@/levels/environments/biomes/jungle/champ
 import { champion as batMatriarch } from '@/levels/environments/biomes/mine/champion'
 import { REST_TIME, type ChampionId } from './subjects'
 
-const CHAMPIONS: Record<ChampionId, Champion> = { balloonGiraffe, sunScarab, thinIceWalrus, golemKing, stoneFrog, weathercock, batMatriarch }
+const CHAMPIONS: Record<ChampionId, Champion> = { balloonGiraffe, sunScarab, anglerfish, thinIceWalrus, golemKing, stoneFrog, weathercock, batMatriarch }
 /** Game seconds between the strip's hits. */
 const HIT_S = 0.3
 

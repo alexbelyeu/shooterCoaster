@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { ColorRamp } from '@/levels/environments/shared/types'
+import type { AtmosphereConfig } from '../../atmosphere'
 
 // Neon Metropolis (#323): a flat city at night. The ground is asphalt (the street grid comes from `cityShaders.ts`).
 
@@ -11,6 +12,9 @@ export const COLOR_RAMP: ColorRamp = {
   ],
   cliffColor: new THREE.Color(0x2a2832),
 }
+
+/** The Sunrise Ride (#2769): the run's light has the city's lamps turned down, so its materials draw it by the sun. */
+export const atSunrise = ({ lampGlow = 0 }: Pick<AtmosphereConfig, 'lampGlow'>): boolean => lampGlow < 1
 
 /** Block pitch and street width (world units): the asphalt shader paints the same grid. */
 export const STREET_GRID = { pitch: 240, street: 64 } as const

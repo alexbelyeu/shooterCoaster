@@ -13,6 +13,7 @@ import { goldenTargetPosition } from '@/entities/enemies/goldenTarget'
 import { indexAhead, inRiderFrame, riderFrame } from '@/entities/spawning/spawnPlacement'
 import { champion as park } from '../biomes/themePark/champion'
 import { champion as desert } from '../biomes/desert/champion'
+import { champion as ocean } from '../biomes/ocean/champion'
 import { champion as arctic } from '../biomes/arctic/champion'
 import { champion as inferno } from '../biomes/volcanic/champion'
 import { champion as jungle } from '../biomes/jungle/champion'
@@ -20,12 +21,14 @@ import { champion as sky } from '../biomes/sky/champion'
 import { champion as mine } from '../biomes/mine/champion'
 import { nightSight as parkNight } from '../biomes/themePark/nightSight'
 import { nightSight as desertNight } from '../biomes/desert/nightSight'
+import { nightSight as oceanNight } from '../biomes/ocean/nightSight'
 import { nightSight as arcticNight } from '../biomes/arctic/nightSight'
 import { nightSight as infernoNight } from '../biomes/volcanic/nightSight'
 import { nightSight as jungleNight } from '../biomes/jungle/nightSight'
 import { nightSight as skyNight } from '../biomes/sky/nightSight'
 import { rareSight as parkRare } from '../biomes/themePark/rareSight'
 import { rareSight as desertRare } from '../biomes/desert/rareSight'
+import { rareSight as oceanRare } from '../biomes/ocean/rareSight'
 import { rareSight as arcticRare } from '../biomes/arctic/rareSight'
 import { rareSight as infernoRare } from '../biomes/volcanic/rareSight'
 import { rareSight as jungleRare } from '../biomes/jungle/rareSight'
@@ -39,6 +42,7 @@ import { CHAMPION_ENTER, CHAMPION_EXIT, pathAt } from './champion.hot'
 const CHAMPIONS = [
   { level: 'level1', champion: park, sights: [parkNight, parkRare], retimed: { sight: parkNight, froms: [16.8, 17.4] } },
   { level: 'level2', champion: desert, sights: [desertNight, desertRare], retimed: { sight: desertNight, froms: [19.1] } },
+  { level: 'level3', champion: ocean, sights: [oceanNight, oceanRare] },
   { level: 'level4', champion: arctic, sights: [arcticNight, arcticRare], retimed: { sight: arcticRare, froms: [24.8] } },
   { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare], retimed: { sight: infernoRare, froms: [32] } },
   { level: 'level8', champion: jungle, sights: [jungleNight, jungleRare], retimed: { sight: jungleNight, froms: [] } }, // none had to move
@@ -111,9 +115,9 @@ describe('champions (#2648)', () => {
       }
     })
 
-    it.each([0, 0.8])('moved its sight only to where the rider sees it for most of the visit, on the narrowest screen, %f s behind the full-speed ride', (behind) => {
+    it.runIf(retimed).each([0, 0.8])('moved its sight only to where the rider sees it for most of the visit, on the narrowest screen, %f s behind the full-speed ride', (behind) => {
       const { table, profile, riddenBy, frameAt } = rideOf(level)
-      const { sight, froms } = retimed
+      const { sight, froms } = retimed!
       const visits = sight.visits.filter((v) => froms.includes(v.from))
       expect(visits).toHaveLength(froms.length)
       for (const visit of visits) {
