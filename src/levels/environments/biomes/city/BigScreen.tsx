@@ -6,6 +6,7 @@ import { levelSeconds } from '@/core/gameClock'
 import { getCollisionTargets, type EnemyHitEvent } from '@/combat/CollisionManager'
 import { composerSceneTarget } from '@/canvas/post/composerTargets'
 import { useQualityProfile } from '@/canvas/useRenderBudget'
+import { copyPoint } from '@/entities/bosses/bossProjectile.hot'
 import { HOVER_DRONE_IDS } from '@/entities/enemies/hoverDroneMotion'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eBigScreen, isE2E, sceneSeconds } from '@/testing/e2eState'
@@ -38,6 +39,8 @@ const STRIP_SHARE = CARD.strip / (CARD.face + CARD.strip)
 const MODE: Record<ReturnType<typeof feedMode>, number> = { live: 0, static: 1, card: 2 }
 const FONT = { display: '"Ultra", serif', body: '"Big Shoulders", sans-serif' } as const
 
+const STATION = 'NEON 7 NEWS'
+
 function enableFeedLayer(o: THREE.Object3D): void {
   o.layers.enable(FEED_LAYER)
 }
@@ -68,30 +71,28 @@ function drawCard(canvas: HTMLCanvasElement, score: number): void {
     g.fillStyle = color
     g.fillRect(x, y, w, h)
   }
+  const text = (font: string, align: CanvasTextAlign, words: string, x: number, y: number) => {
+    g.fillStyle = FAIR.cream
+    g.font = font
+    g.textAlign = align
+    g.fillText(words, x, y)
+  }
+  g.textBaseline = 'middle'
   g.clearRect(0, 0, width, face + strip)
   // The still card: the station's ident
   rect(FAIR.tar, 0, 0, width, face)
   rect(FAIR.vermilion, 78, 26, 100, 44)
-  g.fillStyle = FAIR.cream
-  g.textAlign = 'center'
-  g.textBaseline = 'middle'
-  g.font = `400 30px ${FONT.display}`
-  g.fillText('LIVE', 128, 50)
-  g.font = `800 22px ${FONT.body}`
-  g.fillText('NEON 7 NEWS', 128, 92)
+  text(`400 30px ${FONT.display}`, 'center', 'LIVE', 128, 50)
+  text(`800 22px ${FONT.body}`, 'center', STATION, 128, 92)
   // The lower third: LIVE in its red box, the station, the rider's score
   const y = face + 4
   const mid = face + strip / 2 + 1
+  const small = `800 17px ${FONT.body}`
   rect(FAIR.vermilion, 6, y, 44, strip - 8)
   rect(FAIR.tar, 50, y, width - 56, strip - 8)
-  g.fillStyle = FAIR.cream
-  g.font = `800 17px ${FONT.body}`
-  g.fillText('LIVE', 28, mid)
-  g.textAlign = 'left'
-  g.fillText('NEON 7 NEWS', 58, mid)
-  g.textAlign = 'right'
-  g.font = `400 15px ${FONT.display}`
-  g.fillText(score.toLocaleString('en-US'), width - 12, mid)
+  text(small, 'center', 'LIVE', 28, mid)
+  text(small, 'left', STATION, 58, mid)
+  text(`400 15px ${FONT.display}`, 'right', score.toLocaleString('en-US'), width - 12, mid)
 }
 
 /** The picture (the feed, static or the still card) under the lower third; scanlines; lit like a screen, no fog; its back dark. */
@@ -126,6 +127,138 @@ void main() {
   gl_FragColor = vec4(picture * 1.25, 1.0);
 }`
 
+function createParts() {
+  const like = composerSceneTarget()
+  // Like the composer's scene target (format, samples, depth), so the GPU's pipelines are the ones the warm-up linked (#625).
+  const target = new THREE.WebGLRenderTarget(FEED_SIZE.width, FEED_SIZE.height, {
+    type: like?.texture.type ?? THREE.HalfFloatType,
+    format: like?.texture.format,
+    stencilBuffer: like?.stencilBuffer ?? false,
+    samples: like?.samples ?? 0,
+  })
+  const canvas = document.createElement('canvas')
+  canvas.width = CARD.width
+  canvas.height = CARD.face + CARD.strip
+  const card = new THREE.CanvasTexture(canvas)
+  card.colorSpace = THREE.SRGBColorSpace
+  const camera = new THREE.PerspectiveCamera(30, FEED_SIZE.width / FEED_SIZE.height, 2, 3000)
+  camera.layers.set(FEED_LAYER)
+  const car = new THREE.Mesh(createCarGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true }))
+  car.layers.set(FEED_LAYER)
+  const uniforms = {
+    feed: { value: target.texture },
+    card: { value: card },
+    mode: { value: MODE.card },
+    time: { value: 0 },
+  }
+  const material = new THREE.ShaderMaterial({ uniforms, vertexShader: quadVertex, fragmentShader, side: THREE.DoubleSide })
+  const geometry = new THREE.PlaneGeometry(BIG_SCREEN.width, BIG_SCREEN.height)
+  return { target, canvas, card, camera, car, material, geometry, uniforms }
+}
+
+/** The run's state, held in locals so a build can shorten their names: `frame` flies the feed's camera and draws it. */
+function createRun(
+  { target, camera, car, uniforms }: ReturnType<typeof createParts>, track: ArcTable, gl: THREE.WebGLRenderer, scene: THREE.Scene, centre: THREE.Vector3,
+) {
+  const feed = createFeed()
+  const drones = Array.from({ length: MAX_DRONES }, (): DroneSample => ({ id: '', x: 0, y: 0, z: 0 }))
+  const at = new THREE.Vector3()
+  const forward = new THREE.Vector3()
+  const carFrame: CarFrame = { position: at, forward }
+  const up = new THREE.Vector3()
+  const look = new THREE.Vector3()
+  const eye = new THREE.Vector3()
+  const gaze = new THREE.Vector3()
+  const view: RiderView = { eye, forward: gaze, tanHalfFov: 1, aspect: 1 }
+  const sight: ScreenSight = { eye, centre }
+  let run = -1
+  let shotId: string | null = null
+  let lastDraw = -Infinity
+  let shown = false
+  let mode: ReturnType<typeof feedMode> = 'card'
+  let renders = 0
+
+  const frame = (elapsed: number, cam: THREE.PerspectiveCamera, liveScreen: boolean) => {
+    const { phase, runId } = useGameStore.getState()
+    if (runId !== run) {
+      run = runId
+      resetFeed(feed)
+      shotId = null
+      renders = 0
+    }
+    uniforms.time.value = elapsed
+    // Paused, or before and after the run: the screen holds what it shows
+    if (phase !== 'playing') return
+    const now = levelSeconds()
+
+    // The car on the rails where the ride is now
+    const { x, y, z, ups } = track
+    const i = indexAtT(track, rideProgress())
+    const a = Math.max(0, i - 1)
+    const b = Math.min(track.count - 1, i + 1)
+    at.set(x[i], y[i], z[i])
+    forward.set(x[b] - x[a], y[b] - y[a], z[b] - z[a]).normalize()
+    up.set(ups?.x[i] ?? 0, ups?.y[i] ?? 1, ups?.z[i] ?? 0)
+
+    let count = 0
+    const targets = getCollisionTargets()
+    for (let k = 0; k < targets.length && count < MAX_DRONES; k++) {
+      const t = targets[k]
+      if (!HOVER_DRONE_IDS.has(t.id)) continue
+      const d = drones[count++]
+      d.id = t.id
+      copyPoint(d, t.getPosition())
+    }
+
+    eye.copy(cam.position)
+    cam.getWorldDirection(gaze)
+    view.tanHalfFov = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
+    view.aspect = cam.aspect
+    const inView = screenInView(view, centre, BIG_SCREEN.normal, BIG_SCREEN.width, BIG_SCREEN.height)
+    const on = stepFeed(feed, now, carFrame, drones, count, shotId, inView ? sight : null, view)
+    shotId = null
+    mode = feedMode(feed, now, liveScreen && inView && on >= 0)
+    uniforms.mode.value = MODE[mode]
+
+    if (inView && !shown) {
+      // Coming into view: put the feed's meshes on its layer (anything remounted since) and draw at once
+      scene.traverse(onFeedLayer)
+      lastDraw = -Infinity
+    }
+    shown = inView
+    if (mode === 'live' && elapsed - lastDraw >= 1 / FEED_FPS) {
+      lastDraw = elapsed
+      const drone = drones[on]
+      car.position.copy(at)
+      car.up.copy(up)
+      car.lookAt(look.copy(at).add(forward))
+      car.updateMatrixWorld()
+      camera.position.copy(drone)
+      camera.up.copy(up)
+      camera.lookAt(look.copy(at).addScaledVector(up, 3))
+      camera.fov = feedFov(drone, at)
+      camera.near = feedNear(drone, at)
+      camera.updateProjectionMatrix()
+      const prev = gl.getRenderTarget()
+      const { autoClear } = gl
+      gl.autoClear = true
+      gl.setRenderTarget(target)
+      gl.render(scene, camera)
+      gl.setRenderTarget(prev)
+      gl.autoClear = autoClear
+      renders += 1
+    }
+  }
+  return {
+    frame,
+    onHit: (e: unknown) => {
+      const { id } = e as EnemyHitEvent
+      if (id === feed.droneId) shotId = id
+    },
+    read: () => ({ ...feed, mode, inView: shown, renders }),
+  }
+}
+
 /**
  * Level 7's Big Screen (#1409): a screen off the hero tower's north face showing the rider live, the car on the rails
  * from a hover drone's camera, under a lower third with the rider's score. The feed is a small render target drawn by
@@ -141,54 +274,9 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
   // The low tier (the only one without bloom) shows the still card: a second render per frame is not for it.
   const liveScreen = useQualityProfile().bloom
 
-  const [parts] = useState(() => {
-    const like = composerSceneTarget()
-    // Like the composer's scene target (format, samples, depth), so the GPU's pipelines are the ones the warm-up linked (#625).
-    const target = new THREE.WebGLRenderTarget(FEED_SIZE.width, FEED_SIZE.height, {
-      type: like?.texture.type ?? THREE.HalfFloatType,
-      format: like?.texture.format,
-      stencilBuffer: like?.stencilBuffer ?? false,
-      samples: like?.samples ?? 0,
-    })
-    const canvas = document.createElement('canvas')
-    canvas.width = CARD.width
-    canvas.height = CARD.face + CARD.strip
-    const card = new THREE.CanvasTexture(canvas)
-    card.colorSpace = THREE.SRGBColorSpace
-    const camera = new THREE.PerspectiveCamera(30, FEED_SIZE.width / FEED_SIZE.height, 2, 3000)
-    camera.layers.set(FEED_LAYER)
-    const car = new THREE.Mesh(createCarGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true }))
-    car.layers.set(FEED_LAYER)
-    const uniforms = {
-      feed: { value: target.texture },
-      card: { value: card },
-      mode: { value: MODE.card },
-      time: { value: 0 },
-    }
-    const material = new THREE.ShaderMaterial({ uniforms, vertexShader: quadVertex, fragmentShader, side: THREE.DoubleSide })
-    const geometry = new THREE.PlaneGeometry(BIG_SCREEN.width, BIG_SCREEN.height)
-    return { target, canvas, card, camera, car, material, geometry, uniforms }
-  })
-  const run = useMemo(() => {
-    const view = { eye: new THREE.Vector3(), forward: new THREE.Vector3(), tanHalfFov: 1, aspect: 1 } satisfies RiderView
-    const centre = new THREE.Vector3(LANDMARK_SITE.x + BIG_SCREEN.x, ground + BIG_SCREEN.y, LANDMARK_SITE.z + BIG_SCREEN.z)
-    return {
-      runId: -1,
-      feed: createFeed(),
-      drones: Array.from({ length: MAX_DRONES }, (): DroneSample => ({ id: '', x: 0, y: 0, z: 0 })),
-      carFrame: { position: new THREE.Vector3(), forward: new THREE.Vector3() } satisfies CarFrame,
-      up: new THREE.Vector3(),
-      look: new THREE.Vector3(),
-      view,
-      centre,
-      sight: { eye: view.eye, centre } satisfies ScreenSight,
-      shotId: null as string | null,
-      lastDraw: -Infinity,
-      inView: false,
-      mode: 'card' as ReturnType<typeof feedMode>,
-      renders: 0,
-    }
-  }, [ground])
+  const [parts] = useState(createParts)
+  const centre = useMemo(() => new THREE.Vector3(LANDMARK_SITE.x + BIG_SCREEN.x, ground + BIG_SCREEN.y, LANDMARK_SITE.z + BIG_SCREEN.z), [ground])
+  const run = useMemo(() => createRun(parts, track, gl, scene, centre), [parts, track, gl, scene, centre])
 
   useDispose(parts.target, parts.card, parts.car.geometry, parts.car.material, parts.material, parts.geometry)
 
@@ -222,106 +310,23 @@ export default function BigScreen({ track, ground }: { track: ArcTable; ground: 
   }, [parts])
 
   useEffect(() => {
-    const onHit = (e: unknown) => {
-      const id = (e as EnemyHitEvent).id
-      if (id === run.feed.droneId) run.shotId = id
-    }
+    const { onHit, read } = run
     eventBus.on('enemy:hit', onHit)
-    if (isE2E) {
-      e2eBigScreen.read = () => ({ ...run.feed, mode: run.mode, inView: run.inView, renders: run.renders })
-    }
+    if (isE2E) e2eBigScreen.read = read
     return () => {
       eventBus.off('enemy:hit', onHit)
       e2eBigScreen.read = null
     }
   }, [run])
 
-  useFrame((state) => {
-    const { phase, runId } = useGameStore.getState()
-    const { feed, drones, carFrame, view, centre } = run
-    if (runId !== run.runId) {
-      run.runId = runId
-      resetFeed(feed)
-      run.shotId = null
-      run.renders = 0
-    }
-    const elapsed = sceneSeconds(state.clock.elapsedTime)
-    parts.uniforms.time.value = elapsed
-    // Paused, or before and after the run: the screen holds what it shows
-    if (phase !== 'playing') return
-    const now = levelSeconds()
-
-    // The car on the rails where the ride is now
-    const i = indexAtT(track, rideProgress())
-    const a = Math.max(0, i - 1)
-    const b = Math.min(track.count - 1, i + 1)
-    carFrame.position.set(track.x[i], track.y[i], track.z[i])
-    carFrame.forward.set(track.x[b] - track.x[a], track.y[b] - track.y[a], track.z[b] - track.z[a]).normalize()
-    const ups = track.ups
-    run.up.set(ups?.x[i] ?? 0, ups?.y[i] ?? 1, ups?.z[i] ?? 0)
-
-    let count = 0
-    const targets = getCollisionTargets()
-    for (let k = 0; k < targets.length && count < MAX_DRONES; k++) {
-      const t = targets[k]
-      if (!HOVER_DRONE_IDS.has(t.id)) continue
-      const p = t.getPosition()
-      const d = drones[count++]
-      d.id = t.id
-      d.x = p.x
-      d.y = p.y
-      d.z = p.z
-    }
-
-    const cam = state.camera as THREE.PerspectiveCamera
-    view.eye.copy(cam.position)
-    cam.getWorldDirection(view.forward)
-    view.tanHalfFov = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))
-    view.aspect = cam.aspect
-    const inView = screenInView(view, centre, BIG_SCREEN.normal, BIG_SCREEN.width, BIG_SCREEN.height)
-    const on = stepFeed(feed, now, carFrame, drones, count, run.shotId, inView ? run.sight : null, view)
-    run.shotId = null
-    const mode = feedMode(feed, now, liveScreen && inView && on >= 0)
-    run.mode = mode
-    parts.uniforms.mode.value = MODE[mode]
-
-    if (inView && !run.inView) {
-      // Coming into view: put the feed's meshes on its layer (anything remounted since) and draw at once
-      scene.traverse(onFeedLayer)
-      run.lastDraw = -Infinity
-    }
-    run.inView = inView
-    if (mode === 'live' && elapsed - run.lastDraw >= 1 / FEED_FPS) {
-      run.lastDraw = elapsed
-      const { camera, car, target } = parts
-      const drone = drones[on]
-      car.position.copy(carFrame.position)
-      car.up.copy(run.up)
-      car.lookAt(run.look.copy(carFrame.position).add(carFrame.forward))
-      car.updateMatrixWorld()
-      camera.position.copy(drone)
-      camera.up.copy(run.up)
-      camera.lookAt(run.look.copy(carFrame.position).addScaledVector(run.up, 3))
-      camera.fov = feedFov(drone, carFrame.position)
-      camera.near = feedNear(drone, carFrame.position)
-      camera.updateProjectionMatrix()
-      const prev = gl.getRenderTarget()
-      const autoClear = gl.autoClear
-      gl.autoClear = true
-      gl.setRenderTarget(target)
-      gl.render(scene, camera)
-      gl.setRenderTarget(prev)
-      gl.autoClear = autoClear
-      run.renders += 1
-    }
-  })
+  useFrame(({ clock, camera }) => run.frame(sceneSeconds(clock.elapsedTime), camera as THREE.PerspectiveCamera, liveScreen))
 
   return (
     <>
       <mesh
         geometry={parts.geometry}
         material={parts.material}
-        position={run.centre}
+        position={centre}
         rotation-y={BIG_SCREEN.yaw}
       />
       <primitive object={parts.car} />

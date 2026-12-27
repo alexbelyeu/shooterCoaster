@@ -78,7 +78,7 @@ export default function Snowman(props: EnemyProps) {
       const sunk = sink(mesh.position, time)
       if (sunk < 0) return 'escaped'
       mesh.position.y = heightFn(mesh.position.x, mesh.position.z) + STAND_HEIGHT - sunk
-      postAmmo(ammo, mesh.position.x, mesh.position.y, mesh.position.z, sunk > 0, time)
+      postAmmo(ammo, mesh.position, sunk > 0, time)
 
       if (bodyRef.current) bodyRef.current.rotation.z = Math.sin(time * 3) * 0.06
       if (leftArmRef.current) leftArmRef.current.rotation.z = 0.3 - Math.sin(time * 3) * 0.12

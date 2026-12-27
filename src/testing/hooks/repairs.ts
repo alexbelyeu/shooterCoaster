@@ -77,7 +77,7 @@ export default defineHook({
         onJob++
         if (repairPose(r, time, _pose) !== REPAIR_STAGE.mend) continue
         mending++
-        if (!mendingAt && onScreen(r.wreckX, r.wreckY + REPAIR_CREW.over / 2, r.wreckZ)) mendingAt = { x: _aim.x, y: _aim.y }
+        if (!mendingAt && onScreen(r.wreck.x, r.wreck.y + REPAIR_CREW.over / 2, r.wreck.z)) mendingAt = { x: _aim.x, y: _aim.y }
       }
       const posted = CREW.filter((r) => r.posted).length
       const down = CREW.filter((r) => r.down).length

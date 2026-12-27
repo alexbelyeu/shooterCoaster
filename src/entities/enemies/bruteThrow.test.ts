@@ -3,19 +3,19 @@ import { getLevelConfig } from '@/levels/LevelRegistry'
 import { thrownAllies } from '@/levels/scoring'
 import {
   AMMO_STAGE, BRUTE_THROW, THROWING, ammoPose, createAmmo, createThrower, dropThrow, endThrow, inFlight, mayThrow,
-  pickAmmo, postAmmo, postThrower, startThrow, takeSplat, windUp, type Ammo, type CameraFrame, type Thrower,
+  pickAmmo, postAmmo, startThrow, takeSplat, windUp, type Ammo, type CameraFrame, type Thrower,
 } from './bruteThrow.hot'
 import { aimPoint } from '@/entities/bosses/bossProjectile.hot'
 
 const T = BRUTE_THROW
 const snowman = (x: number, z: number, at = 0, sinking = false): Ammo => {
   const a = createAmmo()
-  postAmmo(a, x, 26, z, sinking, at)
+  postAmmo(a, { x, y: 26, z }, sinking, at)
   return a
 }
 const brute = (x = 0, z = 0): Thrower => {
   const t = createThrower()
-  postThrower(t, x, 36, z)
+  Object.assign(t, { x, y: 36, z })
   return t
 }
 /** A camera at (x, 30, z) looking down −z: right is +x, up is +y. */
