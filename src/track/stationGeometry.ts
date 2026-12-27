@@ -127,7 +127,7 @@ export const stationMaterial = (lamps: THREE.Vector3): THREE.MeshStandardMateria
   // An edge pixel extrapolates a round part's lamplight a little below 0: only -0.5 and under is a bulb.
   patchShader(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), 'station', { uLamps: { value: lamps } }, {}, {
     common: 'uniform vec3 uLamps;',
-    emissivemap_fragment: /* glsl */ `float lamp = vColor.a;
+    emissivemap_fragment: `float lamp = vColor.a;
 totalEmissiveRadiance += lamp > 1.5 ? vec3(1.0 - uLamps.z, 1.5 * uLamps.z, 0.1) :
 vec3(1.0, 0.7, 0.4) * (lamp < -0.5 ? vec3(1.5 - uLamps.y * (0.6 - 0.6 * cos(6.28 * (lamp - uLamps.x)))) : diffuseColor.rgb * max(lamp, 0.0));`,
   })

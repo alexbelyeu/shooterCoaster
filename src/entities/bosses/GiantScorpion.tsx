@@ -20,9 +20,10 @@ import {
   SCORPION_STINGER_GEO, SCORPION_STINGER_MAT, SCORPION_TAIL_MAT, SCORPION_TAIL_SEGMENT_GEO, SCORPION_TIBIA_GEO,
 } from './giantScorpionAssets'
 import {
-  SCORPION_BODY, SCORPION_RISE, advanceGait, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld, standGround, easeTurn, strikeClock, STRIKE_HOLD, windupDue, STAND, standOnLook, type Stand, type FootStep, type Perch, type PerchInput,
+  SCORPION_BODY, SCORPION_RISE, firstSlot, lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld,
+  easeTurn, strikeClock, STRIKE_HOLD, windupDue, STAND, standOnLook, type Stand, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
+import { advanceGait, createTailPose, faceYaw, footStep, layTail, standGround, type FootStep } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
 import { isNarrow } from '@/track/cameraFov.hot'

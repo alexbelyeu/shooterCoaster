@@ -26,7 +26,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 `
 
 /** The Mirror Ride (#2652): every effect reads the frame left for right, so the canvas, its photo and its kill-cam all show it flipped. */
-const MIRROR = /* glsl */ `void mainUv(inout vec2 uv) { uv.x = 1.0 - uv.x; }`
+const MIRROR = 'void mainUv(inout vec2 uv) { uv.x = 1.0 - uv.x; }'
 
 /**
  * Bloom (not on low quality), the heat shimmer, grade + vignette and ACES tone mapping, merged into one EffectPass;

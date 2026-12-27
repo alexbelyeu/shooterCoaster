@@ -102,11 +102,11 @@ export function createTerrainMaterial(glow?: Pick<TerrainGlow, 'color' | 'intens
 
   const glowColor = new THREE.Color(glow.color).multiplyScalar(glow.intensity)
   patchShader(material, 'terrain-glow', { uGlowColor: { value: glowColor } }, {
-    common: /* glsl */ `attribute float glow; varying float vGlow;`,
-    begin_vertex: /* glsl */ `vGlow = glow;`,
+    common: 'attribute float glow;\nvarying float vGlow;',
+    begin_vertex: 'vGlow = glow;',
   }, {
-    common: /* glsl */ `uniform vec3 uGlowColor; varying float vGlow;`,
-    emissivemap_fragment: /* glsl */ `totalEmissiveRadiance += uGlowColor * vGlow;`,
+    common: 'uniform vec3 uGlowColor;\nvarying float vGlow;',
+    emissivemap_fragment: 'totalEmissiveRadiance += uGlowColor * vGlow;',
   })
   return material
 }

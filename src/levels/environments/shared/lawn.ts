@@ -49,9 +49,9 @@ const LAWN_SKY_LIFT = 1.5
 const LAWN_NIGHT = 0.42
 
 const f = (n: number) => n.toFixed(5)
-const vertexHead = /* glsl */ `varying vec2 vLawnXZ;`
-const vertexBody = /* glsl */ `vLawnXZ = (modelMatrix * vec4(transformed, 1.0)).xz;`
-const fragmentHead = /* glsl */ `uniform sampler2D uLawn; uniform vec3 uLawnMean; varying vec2 vLawnXZ;`
+const vertexHead = 'varying vec2 vLawnXZ;'
+const vertexBody = 'vLawnXZ = (modelMatrix * vec4(transformed, 1.0)).xz;'
+const fragmentHead = 'uniform sampler2D uLawn;\nuniform vec3 uLawnMean;\nvarying vec2 vLawnXZ;'
 const LUMA = 'vec3(0.2126, 0.7152, 0.0722)'
 const fade = ([near, far]: [number, number]) => `(1.0 - smoothstep(${f(near)}, ${f(far)}, dist))`
 const fragmentBody = /* glsl */ `

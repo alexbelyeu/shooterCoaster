@@ -17,9 +17,10 @@ import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated,
 import { pointInFrame } from './bossAim.hot'
 import { approachAngle, inWindow } from './bossCycle.hot'
 import {
-  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, createTailPose, faceYaw, footStep, layTail,
-  lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, standGround, STAND, standOnLook, type Stand, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type TailPose, type PerchInput,
+  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standOnLook, type Stand,
+  perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
+import { createTailPose, faceYaw, footStep, layTail, standGround, type TailPose } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
 
 const tailTopY = (pose: TailPose) => pose.y[pose.count]

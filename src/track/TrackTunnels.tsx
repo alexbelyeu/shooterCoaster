@@ -24,12 +24,12 @@ function createTunnelMaterial(glass: boolean, fade: ReturnType<typeof ribFade>):
     uRibWall: { value: fade.wall },
   }
   patchShader(material, glass ? 'track-tunnel-glass' : 'track-tunnel', uniforms, {
-    common: /* glsl */ `attribute vec3 aEmissive; attribute float aNearFade; varying vec3 vTunnelEmissive; varying float vNearFade;`,
-    begin_vertex: /* glsl */ `vTunnelEmissive = aEmissive; vNearFade = aNearFade;`,
+    common: 'attribute vec3 aEmissive;\nattribute float aNearFade;\nvarying vec3 vTunnelEmissive;\nvarying float vNearFade;',
+    begin_vertex: 'vTunnelEmissive = aEmissive;\nvNearFade = aNearFade;',
   }, {
-    common: /* glsl */ `uniform vec2 uRibFade; uniform vec3 uRibWall; varying vec3 vTunnelEmissive; varying float vNearFade;`,
-    color_fragment: /* glsl */ `float ribLit = 1.0 - vNearFade * (1.0 - smoothstep(uRibFade.x, uRibFade.y, length(vViewPosition))); diffuseColor.rgb = mix(uRibWall, diffuseColor.rgb, ribLit);`,
-    emissivemap_fragment: /* glsl */ `totalEmissiveRadiance += vTunnelEmissive * ribLit;`,
+    common: 'uniform vec2 uRibFade;\nuniform vec3 uRibWall;\nvarying vec3 vTunnelEmissive;\nvarying float vNearFade;',
+    color_fragment: 'float ribLit = 1.0 - vNearFade * (1.0 - smoothstep(uRibFade.x, uRibFade.y, length(vViewPosition)));\ndiffuseColor.rgb = mix(uRibWall, diffuseColor.rgb, ribLit);',
+    emissivemap_fragment: 'totalEmissiveRadiance += vTunnelEmissive * ribLit;',
   })
   return material
 }
