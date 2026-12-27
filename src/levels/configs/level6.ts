@@ -67,7 +67,7 @@ export const level6: LevelConfig = {
   // Training Area's dark cave (11 s, as the last of the dust is shot) and on the mats after it,
   // 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), nine lanternflies at 15 s on
   // the cave's roof the car rides under, seven of them at once so the banner has a swarm under it (#2127), then the
-  // lanternflies (#575), 37 of them from 16 s (#1187; nine went to the V, #2205, to keep the level under 4 a second, two to 29–31 s, #2296),
+  // lanternflies (#575), 37 of them from 16 s (#1187; nine went to the V, #2205, to keep the level under 4 a second, two to the waves round the champion, #2296),
   // their swarm in groups landing one after another, the first two six strong (#2127),
   // the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
   // its way out of the cave, then on the Alaska walls beside the climbing car, each where the
@@ -76,9 +76,9 @@ export const level6: LevelConfig = {
   // (#957), six more from 23 s in two groups between the swarm's (#1187: the climb had a second and a half with
   // nothing to shoot; #2141: a second earlier, so the swarm's last are still being shot), and the pack, twelve of them so
   // more are in sight on the way down into the pit, from 25 s, as the last lanternflies are shot (#1033), four of them,
-  // four lanternflies at 29 s past the headwall (#2296) and three at 31 s as the
-  // car drops off the Shield's top (#2260; five of the pack's rats went to them), both 2 s later since the champion (#2655) has the roof's end to himself
-  // from 26 s (landing behind him, they came out bunched as he fell), then eight more rats at 33 s as the car turns up out of the pit, sitting on
+  // four lanternflies with them at 25.5 s and three at 32.5 s as the car drops off the Shield (#2296, #2260; five of the
+  // pack's rats went to them), either side of the champion (#2655): he hides the Shield's wall from 28 s, and those that
+  // landed there with the swarm's last outlived the drop and hung bunched behind the whole boss fight. Then eight more rats at 33 s as the car turns up out of the pit, sitting on
   // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`), and dust hung ahead over the climb out and round the helix
   // (`HUNG_DUST`, #2416).
   // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
@@ -111,9 +111,9 @@ export const level6: LevelConfig = {
       { type: 'lanternfly', count: 9, formationSpread: 3, swarmLead: [7] },
       { type: 'lanternfly', count: 37, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
       { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
-      { type: 'rat', count: 4, waveLabel: 'The Pack!', weight: 4, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
-      { type: 'lanternfly', count: 4, weight: 2, formationSpread: 4.5 },
-      { type: 'lanternfly', count: 3, weight: 2, formationSpread: 4.5 },
+      { type: 'rat', count: 4, waveLabel: 'The Pack!', weight: 0.5, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
+      { type: 'lanternfly', count: 4, weight: 7, formationSpread: 4.5 },
+      { type: 'lanternfly', count: 3, weight: 0.5, formationSpread: 4.5 },
       { type: 'rat', count: 8, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
     ],
     boss: 'medusa',
