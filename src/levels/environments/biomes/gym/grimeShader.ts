@@ -21,7 +21,6 @@ import { PATHS } from './floorPaths'
  */
 
 const f = (n: number) => n.toFixed(4)
-/** 1 / r², to six significant figures (`f`'s four decimals would round 1 / 11² by 0.4%). */
 /** The strip-light rows' spacing: they are evenly spaced (`config.test.ts`), so the nearest row is a snap. */
 const ROW_GAP = STRIP_LIGHTS.rows[1] - STRIP_LIGHTS.rows[0]
 const glslColor = (hex: string) => {
