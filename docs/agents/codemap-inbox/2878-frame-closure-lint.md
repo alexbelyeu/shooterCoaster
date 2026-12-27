@@ -1,0 +1,3 @@
+- `src/utils/`: `vec3.ts` holds `Vec3`, its alias `Point3` and the set-up factory `point()`; `vec3.hot.ts` holds `copyPoint(out, p)`. All but `Vec3` moved here from `src/entities/bosses/bossProjectile.hot.ts` and its importers.
+- `scripts/`: `sc/no-hot-path-alloc` also checks frame closures: a function returned as `frame` (`createRun`), passed to `useFrame` by name, or returned by a `useMemo` and called in a `useFrame` (`TowCarrier.tsx`'s `fly`); cases in `scripts/eslint/rules.test.ts`.
+- `src/audio/scrim/`, `scripts/scrimStrip.mjs`: `scrimStrip.test.ts` fails a source score whose melodic bar runs two tokens together (`D5E5`), which the parser reads without an error.

@@ -196,6 +196,7 @@ function createRun(assets: ReturnType<typeof createAssets>, glyphMesh: () => THR
       for (let i = 0; i < MASK_COUNT; i++) mesh.setMatrixAt(i, masks[i].leftAt < 0 ? HIDDEN : matrices[i])
       mesh.instanceMatrix.needsUpdate = true
     }
+    // eslint-disable-next-line sc/no-hot-path-alloc -- only under `?e2e=1`
     if (isE2E) Object.assign(e2eSluice, sluice, { dryFront: dryFront(sluice, t), dryAt, masksLive: live, masksShot: shot })
   }
   return { sluice, at, targets: [glyph, ...masks], frame }

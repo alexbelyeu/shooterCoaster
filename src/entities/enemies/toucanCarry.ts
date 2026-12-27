@@ -1,4 +1,4 @@
-import type { Point3 } from '@/entities/bosses/bossProjectile.hot'
+import { point, type Point3 } from '@/utils/vec3'
 import type { EnemyWave } from '@/types/level'
 
 /**
@@ -62,8 +62,6 @@ export interface Carry {
   /** Where the clutch left the beak. */
   left: Point3
 }
-
-const point = (): Point3 => ({ x: 0, y: 0, z: 0 })
 
 export function newCarry(side: number): Carry {
   return {
