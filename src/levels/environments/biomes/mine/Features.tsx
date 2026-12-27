@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
@@ -9,6 +9,7 @@ import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
 import { MINER_BODY_GEO, MINER_CART_GEO, MINER_HEAD_GEO, MINER_NECK } from '@/entities/enemies/mineEnemyAssets'
 import { useGameStore } from '@/store/useGameStore'
 import { distanceAtT, indexAtT } from '@/track/arcLength.hot'
+import { DARK_LIT } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import { geometryOf, mergePainted, painted } from '@/levels/environments/shared/paintedParts'
@@ -19,7 +20,7 @@ import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
 import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE, lakeDepthShare, wakeStrength } from './config'
 import { type BakedLight, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
-import { type MineLayout, mineLayout, mirrorY, mirrored, mirroredBeam, shiftBell, showsInLake } from './mineLayout'
+import { type MineLayout, mineLayout, mirrorY, mirrored, mirroredBeam, shiftBell, showsInLake, workLamps } from './mineLayout'
 import { SHIFT_METER, machineStart } from './ghostShift'
 import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } from './ghostShift.hot'
 import {
@@ -39,6 +40,9 @@ import { sceneSeconds } from '@/testing/e2eState'
 const LANTERN_LIGHT = { reach: 650, strength: 6 } as const
 const CRYSTAL_LIGHT = { reach: 520, strength: 3.5, minHeight: 90 } as const
 const GEODE_LIGHT = { reach: 380, strength: 3 } as const
+/** The Day Shift (#2769): the lanterns turned up, and the work lamps strung under the roof (`workLamps`), `size` lanterns' glows across, their light cream so the rock turns to pale stone and the orange bats stand off it. */
+const DAY_LANTERN_LIGHT = { reach: 750, strength: 5 } as const
+const WORK_LAMP = { light: { reach: 1000, strength: 2.6 }, size: 3 } as const
 /** The moonlight down the shaft's mouth, on the roof round it (#2776): what the climb up the trestle looks up at.
  * Past the shaft and wide, so the roof stays lit as the car tips over the top rather than blinking dark. */
 const SHAFT_MOUTH = { x: HEADFRAME.x, y: 500, z: -100, reach: 1300, strength: 72 } as const
@@ -52,6 +56,7 @@ const DRIP = { size: 0.07, color: new THREE.Color(0.55, 0.75, 0.85), cycle: 1.6,
 const ORE = [new THREE.Color(0x3a3034), new THREE.Color(0x7a5434)] as const
 /** How much of the lanterns' colour their light (`timberLight`) adds to a timber's (#2173). */
 const TIMBER_WARMTH = 0.12
+const DAY_TIMBER_WARMTH = 0.15
 const _warm = new THREE.Color()
 /** The stamp's beat when no score plays: level 10's own bar, from its score. */
 const STAMP_HEARD = 1600
@@ -60,7 +65,7 @@ const STAMP_HEARD = 1600
  * The cave's points, one draw: each lantern's glow, its mirror under the lake (the shader drops it off the water), and
  * the drips off the timber and the headframe's pulleys.
  */
-function minePoints(layout: MineLayout, warm: THREE.Color): THREE.BufferGeometry {
+function minePoints(layout: MineLayout, warm: THREE.Color, cream: THREE.Color, strung: MineLayout['lanterns']): THREE.BufferGeometry {
   const rng = createRng(1340_2)
   const position: number[] = []
   const color: number[] = []
@@ -76,14 +81,15 @@ function minePoints(layout: MineLayout, warm: THREE.Color): THREE.BufferGeometry
     drip.push(fall, DRIP.cycle + rng() * DRIP.cycleSpread, rng())
     caught.push(at)
   }
-  const lanterns = (list: readonly (readonly number[])[], c: THREE.Color, catches?: readonly number[]) => {
+  const lanterns = (list: readonly (readonly number[])[], c: THREE.Color, catches?: readonly number[], s = 1) => {
     const mirror = c.clone().multiplyScalar(MIRRORED_GLOW)
     list.forEach(([x, y, z], i) => {
-      push(x, y - 3.4, z, c, POINT_KIND.glow, 1, 0, catches?.[i])
-      push(x, mirrorY(y - 3.4), z, mirror, POINT_KIND.mirroredGlow, 1, 0, catches?.[i])
+      push(x, y - 3.4, z, c, POINT_KIND.glow, s, 0, catches?.[i])
+      push(x, mirrorY(y - 3.4), z, mirror, POINT_KIND.mirroredGlow, s, 0, catches?.[i])
     })
   }
   lanterns(layout.lanterns, warm.clone().multiplyScalar(GLOW_BRIGHTNESS))
+  lanterns(strung, cream.clone().multiplyScalar(GLOW_BRIGHTNESS), undefined, WORK_LAMP.size)
   lanterns(layout.shift.map((l) => l.at), new THREE.Color(GHOST_GLOW).multiplyScalar(GLOW_BRIGHTNESS), layout.shift.map((l) => l.catchS))
   for (const d of layout.drips) push(d.at[0], d.at[1], d.at[2], DRIP.color, POINT_KIND.drip, DRIP.size, d.fall)
   return geometryOf({ position, color, aKind: kind, aSize: size, aDrip: drip, aCatch: caught }, { aKind: 1, aSize: 1, aCatch: 1 })
@@ -145,9 +151,11 @@ function stampHeadGeometry(): THREE.BufferGeometry {
  * lake's misty surface; one draw of points (the lanterns' glow and its mirror, the drips); the ore
  * carts, the headframe's wheel and its pulleys, with the Ghost Shift's ghost carts and stamp heads, which their shader moves
  * (one painted draw: `machinesMaterial`, `ghostShift.hot.ts`). Seven draw calls. The echo's flares are the `echo` mechanic's (`EchoPings`, #1410).
+ * On its Day Shift (#2769) the power is on: the work lamps light the whole cave, the dark is only as dark as `DARK_LIT` lets it be, and Echo and the Ghost Shift run as ever.
  * On level 10 the geode's crystal sings (the `singingGeode` mechanic, #1413) and lights the crystals through their material's `GEODE_GLOW`.
  */
-export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
+export default function MineFeatures({ track, mechanics, atmosphere }: BiomeFeaturesProps) {
+  const day = !!atmosphere.lampGlow
   const ghostShift = !!mechanics.ghostShift
   const layout = useMemo(() => mineLayout(track), [track])
   const shift = useMemo(() => {
@@ -160,8 +168,11 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     const violet = new THREE.Color(HALL_COLORS.crystalViolet)
     const singing = new THREE.Color(HALL_COLORS.crystalSinging)
     const warm = new THREE.Color(HALL_COLORS.lantern)
+    const strung = day ? workLamps() : []
+    const cream = new THREE.Color(0xffeccc)
     const lights: BakedLight[] = [
-      ...layout.lanterns.map(([x, y, z]) => ({ x, y, z, color: warm, ...LANTERN_LIGHT })),
+      ...layout.lanterns.map(([x, y, z]) => ({ x, y, z, color: day ? cream : warm, ...(day ? DAY_LANTERN_LIGHT : LANTERN_LIGHT) })),
+      ...strung.map(([x, y, z]) => ({ x, y, z, color: cream, ...WORK_LAMP.light })),
       ...layout.crystals
         .filter((c) => c.height >= CRYSTAL_LIGHT.minHeight)
         .map((c) => ({
@@ -207,7 +218,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     FLOOR_LIGHT.value = buildFloorLight(lights)
     return {
       shell: mergePainted([buildCaveShell([...lights, { ...SHAFT_MOUTH, color: new THREE.Color(HALL_COLORS.moonlight) }]), buildGeode(lights, layout.geodeFacing)]),
-      shellMat: rockMaterial(),
+      shellMat: rockMaterial(day),
       floorLight: FLOOR_LIGHT.value,
       beam,
       beamMat: timberMaterial(),
@@ -215,7 +226,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       // Each its own shade, then the lanterns' light on it (its material glows the colour: `timberMaterial`)
       beamColors: [...layout.beams, ...wet].map((b) =>
         (b.iron ? iron.clone() : b.ore ? ORE[rng() < 0.2 ? 1 : 0].clone() : timber.clone().multiplyScalar(0.75 + rng() * 0.5))
-          .add(_warm.copy(warm).multiplyScalar(TIMBER_WARMTH * timberLight(b, layout.lanterns))),
+          .add(_warm.copy(day ? cream : warm).multiplyScalar((day ? DAY_TIMBER_WARMTH : TIMBER_WARMTH) * timberLight(b, layout.lanterns))),
       ),
       crystal,
       crystalMat: crystalMaterial(GEODE_GLOW),
@@ -226,7 +237,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       lanternMatrices: [...layout.lanterns, ...layout.shift.map((l) => l.at)].map(([x, y, z]) => yawScaleMatrix({ x, y, z }, 0)),
       lake: new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(LAKE.rx, 1, LAKE.rz).translate(LAKE.x, LAKE_SURFACE.y, LAKE.z),
       lakeMat: lakeSurfaceMaterial(uTime, uCar, uWake),
-      points: minePoints(layout, warm),
+      points: minePoints(layout, warm, cream, strung),
       dot,
       pointsMat: minePointsMaterial(dot, GLOW_SIZE, uTime, uShift),
       uTime,
@@ -246,9 +257,16 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       machineUniforms,
       machinesMat: machinesMaterial(machineUniforms),
     }
-  }, [layout])
+  }, [layout, day])
 
   useDispose(assets)
+
+  useEffect(() => {
+    DARK_LIT.value = +day
+    return () => {
+      DARK_LIT.value = 0
+    }
+  }, [day])
 
   const clock = useRef({ ridden: -1, stamp: { source: STAMP_CLOCK.none, offset: 0, bars: 0, bar: -1 } as StampClock })
 
