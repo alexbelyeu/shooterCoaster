@@ -19,12 +19,14 @@ import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
 import { chainLight } from '../../shared/OceanWater'
 import { cues } from './cues'
+import { car } from './car'
 import { showstopper } from '@/effects/worldDeathStyles/ocean'
 
 /** The ocean world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
   showstopper,
   gun,
+  car,
   miss,
   trick,
   scenery,
