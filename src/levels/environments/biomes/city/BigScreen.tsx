@@ -19,7 +19,8 @@ import {
   type CarFrame, type DroneSample, type RiderView, type ScreenSight,
 } from './bigScreen.hot'
 import { LANDMARK_SITE } from './config'
-import { HASH, quadVertex } from './cityShaders'
+import { hashGlsl } from '../../shared/noiseGlsl'
+import { quadVertex } from '../../shared/quadVertex'
 import { useDispose } from '../../shared/useDispose'
 
 /**
@@ -100,7 +101,7 @@ uniform sampler2D card;
 uniform float mode;
 uniform float time;
 varying vec2 vUv;
-${HASH}
+${hashGlsl}
 const float strip = ${STRIP_SHARE.toFixed(4)};
 void main() {
   if (!gl_FrontFacing) {
@@ -111,7 +112,7 @@ void main() {
   if (mode < 0.5) {
     picture = texture2D(feed, vUv).rgb;
   } else if (mode < 1.5) {
-    float n = cityHash(floor(vUv * vec2(96.0, 54.0)) + floor(time * 24.0));
+    float n = hash(floor(vUv * vec2(96.0, 54.0)) + floor(time * 24.0));
     float roll = smoothstep(0.0, 0.08, abs(fract(vUv.y - time * 0.7) - 0.5));
     picture = vec3(n * (0.45 + 0.55 * roll));
   } else {

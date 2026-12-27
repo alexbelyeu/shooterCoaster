@@ -28,12 +28,9 @@ export function createOverflowSheet(groundFn: HeightFunction, size: number): THR
     ground[k] = groundFn(x, z)
   }
   const index: number[] = []
-  for (let j = 0; j < cells; j++) {
-    for (let i = 0; i < cells; i++) {
-      if (!flooded(groundFn, -half + i * cell, -half + j * cell, cell)) continue
-      const a = j * side + i
-      index.push(a, a + side, a + 1, a + 1, a + side, a + side + 1)
-    }
+  // Every grid point but the last of its row and the last row is its cell's corner nearest -x, -z
+  for (let a = 0; a < side * cells; a++) {
+    if (a % side < cells && flooded(groundFn, position.getX(a), position.getZ(a), cell)) index.push(a, a + side, a + 1, a + 1, a + side, a + side + 1)
   }
   geo.setAttribute('aGround', new THREE.BufferAttribute(ground, 1))
   geo.setIndex(index)

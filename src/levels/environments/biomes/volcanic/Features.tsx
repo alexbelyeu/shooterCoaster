@@ -19,6 +19,7 @@ const ERUPTION_TRAUMA = 0.8
 const ERUPTION_TRAUMA_MS = 3000
 /** How far the fog closes in on an eruption (`eruption:start`): the cone's far wall stays in it. */
 const ERUPTION_FOG_FAR = 2600
+const STARTING = -1
 const RIVER_INTENSITY = 1.7
 /** How much hotter the rivers burn per unit of the atmosphere's `lampGlow`: on the Night Ride the lava does the lighting (#994). */
 const NIGHT_RIVER_GAIN = 0.4
@@ -31,8 +32,9 @@ const RIVER_PULSE = { gain: 1.4, seconds: 1.6 }
  * and lights the cone (`CONE_FLOOD`).
  */
 export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere, fog }: BiomeFeaturesProps) {
-  const fogPulseRef = useRef({ active: false, startTime: 0 })
-  const riverPulseRef = useRef({ active: false, startTime: 0 })
+  // When each pulse started on the R3F clock: null while none runs, `STARTING` until its first frame
+  const fogPulse = useRef<number | null>(null)
+  const riverPulse = useRef<number | null>(null)
   const runId = useGameStore((s) => s.runId)
   const riverIntensity = RIVER_INTENSITY * (1 + NIGHT_RIVER_GAIN * (atmosphere.lampGlow ?? 0))
 
@@ -49,27 +51,19 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
 
   useEffect(() => {
     const onEruption = () => {
-      const pulse = fogPulseRef.current
-      pulse.active = true
-      pulse.startTime = -1 // set from the R3F clock on the next frame
+      fogPulse.current = STARTING
       eventBus.emit(CAMERA_TRAUMA_EVENT, ERUPTION_TRAUMA, ERUPTION_TRAUMA_MS)
     }
     const onBossDefeated = () => {
-      riverPulseRef.current.active = true
-      riverPulseRef.current.startTime = -1
+      riverPulse.current = STARTING
     }
-    eventBus.on('eruption:start', onEruption)
-    eventBus.on('boss:defeated', onBossDefeated)
-    return () => {
-      eventBus.off('eruption:start', onEruption)
-      eventBus.off('boss:defeated', onBossDefeated)
-    }
+    const offs = [eventBus.on('eruption:start', onEruption), eventBus.on('boss:defeated', onBossDefeated)]
+    return () => offs.forEach((off) => off())
   }, [])
 
   // A new run had no eruption or boss defeat: the last run's fog pulse and river flare end here (#247)
   useEffect(() => {
-    fogPulseRef.current.active = false
-    riverPulseRef.current.active = false
+    fogPulse.current = riverPulse.current = null
     lavaRiverMat.uniforms.uIntensity.value = riverIntensity
   }, [runId, lavaRiverMat, riverIntensity])
 
@@ -79,29 +73,22 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
     lavaFlowMat.uniforms.uTime.value = t
     WAKE.value = wakeFront(levelTime())
 
-    const river = riverPulseRef.current
-    if (river.active) {
-      if (river.startTime < 0) river.startTime = t
-      const u = (t - river.startTime) / RIVER_PULSE.seconds
-      if (u >= 1) river.active = false
+    if (riverPulse.current !== null) {
+      if (riverPulse.current < 0) riverPulse.current = t
+      const u = (t - riverPulse.current) / RIVER_PULSE.seconds
+      if (u >= 1) riverPulse.current = null
       lavaRiverMat.uniforms.uIntensity.value = riverIntensity * (1 + (u < 1 ? RIVER_PULSE.gain * Math.sin(u * Math.PI) : 0))
     }
 
     // Fog pulse (a modifier `BiomeEnvironment` combines): close in over 2s, recover over 8s
-    const pulse = fogPulseRef.current
-    if (!pulse.active) {
-      fog.eruption.far = 1
-      return
-    }
-    if (pulse.startTime < 0) pulse.startTime = t
-    const elapsed = t - pulse.startTime
+    fog.eruption.far = 1
+    if (fogPulse.current === null) return
+    if (fogPulse.current < 0) fogPulse.current = t
+    const elapsed = t - fogPulse.current
     const closed = ERUPTION_FOG_FAR / atmosphere.fogFar
     if (elapsed < 2) fog.eruption.far = 1 + (closed - 1) * (elapsed / 2)
     else if (elapsed < 10) fog.eruption.far = closed + (1 - closed) * ((elapsed - 2) / 8)
-    else {
-      fog.eruption.far = 1
-      pulse.active = false
-    }
+    else fogPulse.current = null
   })
 
   return (

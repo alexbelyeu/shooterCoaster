@@ -1,18 +1,11 @@
 import * as THREE from 'three'
 import { mergePainted, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
-import { NEON_GAIN } from './cityNeon'
+import { NEON_GAIN, openBox } from './cityNeon'
 import { GRID_UNIFORMS, gridLitGlsl } from './gridLights'
 import { patchShader } from '../../shared/patchShader'
 
 /** A car (#324): `trail` is how far its light rod reaches past each end, `streak` how far its lights reach along the wet road (#2357), `film` how high that lies. */
 const CAR = { length: 16, width: 7.5, height: 5, trail: 18, streak: 60, film: 0.6, body: 0x16171f, head: 0xfff1d6, tail: 0xff1424 } as const
-
-/** A box without its underside, which no one sees: it pays for the streak's triangles. */
-function openBox(g: THREE.BoxGeometry): THREE.BufferGeometry {
-  const index = Array.from(g.index!.array)
-  index.splice(g.groups[3].start, g.groups[3].count)
-  return g.setIndex(index)
-}
 
 /** One car, nose to +z: a dark body run through by a light rod, white ahead and red behind (a bare lamp was a speck from the ride), over its lights' streak on the wet road. Caller disposes. */
 export function createCarGeometry(): THREE.BufferGeometry {

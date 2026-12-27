@@ -5,6 +5,7 @@ import { NEON_RGB } from './cityNeon'
 import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE, surgeGlsl } from './gridLights'
 import { chainLight, DANCE } from './chainLight'
 import { CROSSING_X, HIGHWAY } from './highwayLayout'
+import { hashGlsl } from '../../shared/noiseGlsl'
 import { patchShader } from '../../shared/patchShader'
 
 /**
@@ -12,17 +13,9 @@ import { patchShader } from '../../shared/patchShader'
  * the GLSL its other shaders share. Both materials work in world units from the fragment's world position, so every tower and street matches at any scale.
  */
 
-export const HASH = /* glsl */ `
-float cityHash(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-`
-
 /** The windows' and shops' colours, and a shopfront's own hash: the towers draw the shops, the wet street mirrors them (#2357). */
 const SHOPS = /* glsl */ `
-${HASH}
+${hashGlsl}
 // Mostly warm, some cold as a television, a few pink
 vec3 cityTint(float h) {
   return h < 0.62 ? vec3(1.0, 0.72, 0.42) : (h < 0.9 ? vec3(0.45, 0.8, 1.0) : vec3(1.0, 0.35, 0.8));
@@ -30,17 +23,9 @@ vec3 cityTint(float h) {
 // The shop at p (in shops) along the face of normal n, 'into' the block (world units)
 const float PITCH = ${STREET_GRID.pitch.toFixed(1)};
 float shopHash(float p, float into, float n) {
-  return cityHash(vec2(floor(p), 2.0 * floor(into / PITCH + 0.5) + n));
+  return hash(vec2(floor(p), 2.0 * floor(into / PITCH + 0.5) + n));
 }
 `
-
-/** A quad with its `vUv`: the Big Screen's and Grid Down's arc's. */
-export const quadVertex = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`
 
 // The normal and the tower are `flat`: they seed the window hashes, which turn interpolation's rounding into speckle (#2323).
 const towerVaryings = /* glsl */ `
@@ -78,11 +63,11 @@ vec3 cityShops(vec2 p, float h) {
   sign *= sign;
   // Goods on shelves in a warm window, a door to one side
   vec2 shelf = p * vec2(12.0, 6.0);
-  float goods = step(fract(shelf.y), 0.25 + 0.5 * cityHash(floor(shelf))) * step(0.12, fract(shelf.x)) * step(p.y, 0.5);
+  float goods = step(fract(shelf.y), 0.25 + 0.5 * hash(floor(shelf))) * step(0.12, fract(shelf.x)) * step(p.y, 0.5);
   vec3 front = vec3(1.0, 0.72, 0.42) * (0.1 + 0.55 * p.y) * (1.0 - 0.55 * goods) * step(0.01, abs(abs(x - 0.8) - 0.1));
   // The striped awning, lit from under, and the sign over it
   front = mix(front, mix(sign, vec3(0.7), step(0.5, fract(x * 7.0))) * (1.0 - p.y), step(0.63, p.y));
-  float letter = step(0.25, fract(p.x * 11.0)) * step(0.3, cityHash(floor(p.xx * 11.0))) * step(abs(x - 0.5), 0.36);
+  float letter = step(0.25, fract(p.x * 11.0)) * step(0.3, hash(floor(p.xx * 11.0))) * step(abs(x - 0.5), 0.36);
   front = mix(front, sign * (0.06 + 0.8 * letter * step(abs(p.y - 0.865), 0.047)), step(0.76, p.y));
   // Some shut for the night
   return front * step(abs(x - 0.5), 0.47) * (h < 0.8 ? 1.0 : 0.15);
@@ -111,13 +96,13 @@ const towerFragmentBody = /* glsl */ `
   vec2 f = fract(cellUv);
   float pane = step(abs(f.x - 0.5), 0.32) * step(abs(f.y - 0.53), 0.25);
   float salt = seed * 113.0 + dot(vCityNormal.xz, vec2(12.9898, 78.233));
-  float h = cityHash(cell + salt);
+  float h = hash(cell + salt);
   float litShare = 0.18 + 0.4 * seed;
   float lit = step(1.0 - litShare, h);
-  vec3 tint = cityTint(cityHash(cell.yx + seed * 71.0));
+  vec3 tint = cityTint(hash(cell.yx + seed * 71.0));
   // A long chain's level meters (#2619): twelve storeys each, a bar to a pair of bays, blue to violet: neither the drones' cyan nor the bots' pink
   float up = fract(cell.y / 12.0);
-  float swing = 0.75 + 0.25 * cos(3.14159 * uDance + 6.2832 * cityHash(vec2(floor(cell.x * 0.5), salt)));
+  float swing = 0.75 + 0.25 * cos(3.14159 * uDance + 6.2832 * hash(vec2(floor(cell.x * 0.5), salt)));
   float bar = smoothstep(0.0, 0.08, uBars * swing - up);
   vec3 dance = mix(vec3(0.12, 0.1, 1.0), vec3(0.5, 0.1, 1.0), up);
   float px = max(fwidth(cellUv.x), fwidth(cellUv.y));
@@ -137,7 +122,7 @@ const towerFragmentBody = /* glsl */ `
   float rim = step(0.55, seed) * step(below, 2.5);
   float edge = abs(vCityAcross);
 #ifdef CITY_GENERATOR
-  windows *= mix(step(0.78, cityHash(vec2(cell.y, seed * 7.0))), 1.0, vGridLit);
+  windows *= mix(step(0.78, hash(vec2(cell.y, seed * 7.0))), 1.0, vGridLit);
 #else
   windows *= vGridLit;
   rim *= vGridLit;
@@ -278,7 +263,7 @@ float puddle;
   float pale = max(kerb, max(bars.x, bars.y));
   float paint = max(pale, max(line.x, line.y)) * aa;
   puddle = smoothstep(0.1, 0.5, sin(p.x * 0.09 + 2.0 * sin(p.y * 0.05)) * sin(p.y * 0.07 + 2.0 * sin(p.x * 0.04)));
-  diffuseColor.rgb *= mix(1.6, 0.75, streetMask) * mix(1.0, 0.85 + 0.3 * cityHash(floor(p / 3.0)), aa);
+  diffuseColor.rgb *= mix(1.6, 0.75, streetMask) * mix(1.0, 0.85 + 0.3 * hash(floor(p / 3.0)), aa);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.6, 0.38, 0.08), vec3(0.3, 0.29, 0.34), pale), paint);
   vec3 ray = vStreetPos - cameraPosition;
   float far = length(ray);
