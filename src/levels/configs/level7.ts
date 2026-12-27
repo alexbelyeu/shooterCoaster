@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { REPAIR, STAR_SHARES } from '../scoring'
+import { CHAMPION, REPAIR, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /**
@@ -64,8 +64,8 @@ export const level7: LevelConfig = {
   biome: 'city',
   // 155 drones (15 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 17 the stragglers, 8 the start line and the climb) and 24 bots, 2820, + 52 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3975, + tricks = 4535
-  maxScore: 155 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits,
+  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3975, + tricks = 4535, + the champion = 4655
+  maxScore: 155 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score,
   message: 'You cleared Neon Metropolis!',
   nextLevel: 'level8',
   // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
@@ -108,11 +108,12 @@ export const level7: LevelConfig = {
       { ...NEAR_RING, ...over(380, 0, 10, 4.5), weight: 2, count: 8 },
       { ...NEAR_RING, ...over(330, 120, 130, 2.5), weight: 2, count: 9 },
       // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
-      { ...NEAR_RING, ...over(230, 60, 130, 2.5), count: 5 },
+      // All but the third hang further off than the street sweeper, who is there from 30 s (#2655)
+      { ...NEAR_RING, ...over(380, 60, 130, 2.5), count: 5 },
       // Round the helix's first turn, as the street rings run out (#2461)
-      { ...NEAR_RING, ...over(230, 0, 30, 1.4), count: 2 },
+      { ...NEAR_RING, ...over(450, 0, 30, 1.4), count: 2 },
       { ...NEAR_RING, count: 5 },
-      { ...NEAR_RING, ...over(230, -60, 80, 1.3), weight: 13, count: 3 },
+      { ...NEAR_RING, ...over(450, -60, 80, 1.3), weight: 13, count: 3 },
     ],
     boss: 'helicopter',
   }), ...SWEEP_LEAD, ...STRAGGLERS, ...ESCORTS, [[48], CLIMB_RING]),
@@ -122,4 +123,5 @@ export const level7: LevelConfig = {
   // the city comes back on from where the Helicopter falls.
   environment: {},
   mechanics: { gridDown: true },
+  champion: true,
 }
