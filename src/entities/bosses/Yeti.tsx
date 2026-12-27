@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
-import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
-import { groundBurst } from './groundBurst'
+import { groundBurst, shake } from './groundBurst'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_DEFEAT_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
 import { SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, YETI_PART_DEATH_STYLE } from '@/effects/worldDeathStyles/arctic'
@@ -267,20 +266,20 @@ export default function Yeti(props: BossProps) {
         fromY = lastY
         fromZ = lastZ
         roarEpoch = age - YETI_LAST_ROAR.first + YETI_REEL_S
-        eventBus.emit(CAMERA_TRAUMA_EVENT, RISE_TRAUMA[0], RISE_TRAUMA[1])
+        shake(RISE_TRAUMA)
       }
       const boarding = boardAt >= 0
       if (boarding && !landed && age - boardAt >= YETI_BOARD.boundS) {
         landed = true
         landedAt = age
         boardLand(board, age)
-        eventBus.emit(CAMERA_TRAUMA_EVENT, BOARD_TRAUMA[0], BOARD_TRAUMA[1])
+        shake(BOARD_TRAUMA)
       }
       if (landed && fighting) boardClimb(board, age)
       const chestHp = weakPointHp(state, 'chest')
       if (chestHp < lastChestHp) {
         chestHitAt = age
-        if (landed && fighting && boardHit(board, roarWindow, age)) eventBus.emit(CAMERA_TRAUMA_EVENT, KNOCK_TRAUMA[0], KNOCK_TRAUMA[1])
+        if (landed && fighting && boardHit(board, roarWindow, age)) shake(KNOCK_TRAUMA)
       }
       lastChestHp = chestHp
       const roarT = openingRoarT(heldRoarT(lastPhase, age - roarEpoch, age - chestHitAt), openingThrow && throwArm >= 0)

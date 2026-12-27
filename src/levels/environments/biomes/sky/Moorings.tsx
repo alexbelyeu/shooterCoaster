@@ -1,3 +1,4 @@
+import { propTarget } from '@/levels/environments/shared/prizeTarget'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -127,22 +128,15 @@ export default function Moorings({ active, airship, material }: { active: boolea
       sfx().trackSwitch()
       sfx().starChime(1)
     }
-    const shackles = run.shackles.map((at, i) => ({
-      id: shackleId(i),
-      kind: 'prop' as const,
-      drawnBy: null,
-      getPosition: () => at,
-      radiusSq: SHACKLE_HIT_RADIUS ** 2,
-      onHit: () => {
-        const t = levelSeconds()
-        if (run.state.cut[i] || !shacklesOpen(run.state, t)) return false
-        const released = cutLine(run.state, i, t)
-        run.cutAt[i] = t
-        unregisterCollisionTarget(shackleId(i))
-        getExplosionPool()?.explode(at, DEATH_STYLES.stormPuff)
-        if (released) release()
-        return true
-      },
+    const shackles = run.shackles.map((at, i) => propTarget(shackleId(i), SHACKLE_HIT_RADIUS, at, null, () => {
+      const t = levelSeconds()
+      if (run.state.cut[i] || !shacklesOpen(run.state, t)) return false
+      const released = cutLine(run.state, i, t)
+      run.cutAt[i] = t
+      unregisterCollisionTarget(shackleId(i))
+      getExplosionPool()?.explode(at, DEATH_STYLES.stormPuff)
+      if (released) release()
+      return true
     }))
     const crates = run.crates.map((crate, i) => ({
       id: crateId(i),

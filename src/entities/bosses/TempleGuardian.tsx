@@ -2,8 +2,6 @@ import { getCollisionTargets } from '@/combat/CollisionManager'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { eventBus } from '@/core/EventBus'
-import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE, DEATH_STYLES, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
 import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
@@ -16,6 +14,7 @@ import { isNarrow } from '@/track/cameraFov.hot'
 import { damp, smoothingFactor } from '@/track/cameraRig.hot'
 import { DARK_GATE } from '@/track/darkSection.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
+import { shake } from './groundBurst'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import type { WeakPointSpec } from './bossModel'
 import { GUARDIAN_BODY } from './bossBodies'
@@ -81,7 +80,6 @@ const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
 const _from = new THREE.Vector3()
 
-const shake = (trauma: readonly [number, number]) => eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
 
 function burst(at: THREE.Vector3, style = GUARDIAN_DUST_DEATH_STYLE, trauma?: readonly [number, number]) {
   getExplosionPool()?.explode(at, style)

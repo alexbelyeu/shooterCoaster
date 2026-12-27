@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
-import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { clearPetrify, PETRIFY, PETRIFY_BREAK, PETRIFY_EDGE } from '@/effects/petrify'
@@ -14,6 +13,7 @@ import { releaseCrawl, resetCrawl, stoneCrawl } from '@/levels/environments/biom
 import { installRideDrag } from '@/track/rideDrag.hot'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
+import { shake } from './groundBurst'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { smooth } from './bossCycle.hot'
@@ -167,7 +167,7 @@ export default function Medusa(props: BossProps) {
     if (since < MEDUSA_DEFEAT.breakS || sim.burst) return
     sim.burst = true
     for (const y of MEDUSA_DEFEAT_BURST_YS) getExplosionPool()?.explode(_p.set(0, y, 30).applyMatrix4(root.matrixWorld), MEDUSA_CHALK_BURST_DEATH_STYLE)
-    eventBus.emit(CAMERA_TRAUMA_EVENT, ...DEFEAT_TRAUMA)
+    shake(DEFEAT_TRAUMA)
   }, [sim])
 
   const pose = useCallback((root: THREE.Object3D, age: number, dt: number) => {
@@ -186,7 +186,7 @@ export default function Medusa(props: BossProps) {
       sim.placed = true
       // Under her chest, where the star's lower points are, so the cloud never hides her face.
       getExplosionPool()?.explode(_p.copy(HUB).addScaledVector(FACING, 40 * MEDUSA_SIZE).setY(HUB.y - 100 * MEDUSA_SIZE), MEDUSA_CHALK_BURST_DEATH_STYLE)
-      eventBus.emit(CAMERA_TRAUMA_EVENT, ...RISE_TRAUMA)
+      shake(RISE_TRAUMA)
     }
 
     _p.fromArray(MEDUSA_DEFEAT.crown).applyMatrix4(root.matrixWorld)
@@ -223,12 +223,12 @@ export default function Medusa(props: BossProps) {
         sim.gazeCued = true
         eventBus.emit('wave:announce', MEDUSA_GAZE.label)
         eventBus.emit(STONE_GAZE.event, STARE_RELEASE)
-        eventBus.emit(CAMERA_TRAUMA_EVENT, ...GAZE_TRAUMA)
+        shake(GAZE_TRAUMA)
       }
       if (sinceBreak >= 0) releaseCrawl()
       if (sinceBreak >= 0 && since >= 0 && !sim.breakCued) {
         sim.breakCued = true
-        eventBus.emit(CAMERA_TRAUMA_EVENT, ...BREAK_TRAUMA)
+        shake(BREAK_TRAUMA)
       }
       const broken = gazeBreak(sinceBreak)
       const reach = broken >= MEDUSA_GAZE.reach ? 0 : gazeReach(since)
@@ -303,7 +303,7 @@ export default function Medusa(props: BossProps) {
         head.scale.setScalar((s.phase === CROWN ? CROWN_HEAD_SCALE : 1) * Math.max(0.001, Math.min(1, grown * 1.5)))
         if (alive && grown > 0.95 && !hissed && strikeLandsBetween(s, age - dt, age)) {
           hissed = true
-          eventBus.emit(CAMERA_TRAUMA_EVENT, ...STRIKE_TRAUMA)
+          shake(STRIKE_TRAUMA)
           sfx().kill(0, 'hiss', placeSound(part.getWorldPosition(_p)))
         }
       }

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
 import { eventBus } from '@/core/EventBus'
-import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
@@ -21,6 +20,7 @@ import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
 import { haul, resetHauls } from '@/levels/environments/biomes/sky/hauledIslands.hot'
 import { carriedIsland, putIslandsBack, takeIsland } from '@/levels/environments/biomes/sky/islandCarries'
 import type { Island } from '@/levels/environments/biomes/sky/skyLayout'
+import { shake } from './groundBurst'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { weakPointHp, type WeakPointSpec } from './bossModel'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
@@ -96,7 +96,7 @@ interface Bolt {
 
 function flash(side: -1 | 0 | 1, trauma: readonly [number, number]) {
   eventBus.emit(STORM_FLASH_EVENT, side)
-  eventBus.emit(CAMERA_TRAUMA_EVENT, trauma[0], trauma[1])
+  shake(trauma)
 }
 
 function dropBolt(b: Bolt) {
@@ -256,7 +256,7 @@ export default function StormRoc(props: BossProps) {
       burst(landed ? rockTo : rockMid, GUARDIAN_BREAK_DEATH_STYLE)
       if (!landed) return
       burst(rockTo, GUARDIAN_DUST_CLOUD_DEATH_STYLE)
-      eventBus.emit(CAMERA_TRAUMA_EVENT, SMASH_TRAUMA[0], SMASH_TRAUMA[1])
+      shake(SMASH_TRAUMA)
       // On a breakable span the rails there are gone: the car jumps the break (#1498).
       breakSpanAt(track.t[toIndex])
     }

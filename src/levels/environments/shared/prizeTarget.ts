@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { unregisterCollisionTarget } from '@/combat/CollisionManager'
+import { unregisterCollisionTarget, type TargetSpec } from '@/combat/CollisionManager'
 import type { DeathStyle } from '@/effects/deathStyles'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 
@@ -25,3 +25,9 @@ export function prizeTarget(id: string, radius: number, score: number, style: De
   }
   return prize
 }
+
+type Prop = Extract<TargetSpec, { kind: 'prop' }>
+
+/** A set piece's target, `radius` round `at` (read each frame, so it can move); `onHit` says whether the hit worked it. */
+export const propTarget = (id: string, radius: number, at: THREE.Vector3, drawnBy: Prop['drawnBy'], onHit: Prop['onHit']): Prop =>
+  ({ id, kind: 'prop', drawnBy, getPosition: () => at, radiusSq: radius ** 2, onHit })

@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { gameTime } from '@/core/gameClock'
-import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
+import { ADDITIVE, buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { TEMPLE } from './config'
@@ -24,7 +24,7 @@ export default function JungleNight({ track, groundFn, glow }: { track: ArcTable
   const a = useMemo(() => {
     const dot = buildDotTexture()
     const torches = geometryOf({ position: templeTorches().flat() })
-    const points = { map: dot, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }
+    const points = { map: dot, toneMapped: false, ...ADDITIVE }
     return {
       dot,
       flies: fireflies(track, groundFn),

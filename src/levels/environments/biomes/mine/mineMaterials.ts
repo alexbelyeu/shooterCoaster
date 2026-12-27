@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
 import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP } from './config'
@@ -278,9 +279,7 @@ export function minePointsMaterial(
     size,
     vertexColors: true,
     sizeAttenuation: true,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    ...ADDITIVE,
   })
   patchShader(material, 'mine-points', { ...lakeUniforms(), uTime, uShift }, {
     common: /* glsl */ `attribute float aKind;\nattribute float aSize;\nattribute vec3 aDrip;\nattribute float aCatch;\nuniform float uTime;\nvarying float vShow;\n${MIRROR_GLSL}${SHIFT_GLSL}`,

@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -59,9 +60,7 @@ export default function GridDown({ track }: { track: ArcTable }) {
         uniforms: { uGlow: { value: new THREE.Vector3() } },
         vertexShader: quadVertex,
         fragmentShader: arcFragment,
-        blending: THREE.AdditiveBlending,
-        transparent: true,
-        depthWrite: false,
+        ...ADDITIVE,
       }),
     [],
   )
