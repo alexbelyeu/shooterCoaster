@@ -11,7 +11,7 @@ import { withWavesAt } from './shared'
  * rider meets stone pests on the way to breaking the stare (#2260).
  */
 const STARE_RATS = 3
-const STARE_DUST = 4
+const STARE_DUST = 5
 /**
  * Drawn this much larger, spaced wider to match (#1904): her stare holds the view ~850 units out, where a rat at its own size is
  * a ten-pixel fleck that reads as rubble on the pit floor. Their hit spheres grow with them.
@@ -48,8 +48,8 @@ export const level6: LevelConfig = {
   nightDescription: 'Somebody hung up a mirror ball',
   order: 6,
   biome: 'gym',
-  // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
-  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944, + tricks = 4504, + the encore's prizes (#2695) = 4624
+  // The pests (the 25 of `HUNG_DUST`, 3 rats and 5 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
+  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3956, + tricks = 4516, + the encore's prizes (#2695) = 4636
   maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS,
   message: 'You sent the Climbing Gym!',
   nextLevel: 'level7',

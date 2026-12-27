@@ -114,7 +114,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6730, Yeti 4130, Magma Titan 5260, Medusa 4624, Helicopter 4535, Temple Guardian 4845, Sky Harbour 4230, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6730, Yeti 4130, Magma Titan 5260, Medusa 4636, Helicopter 4535, Temple Guardian 4845, Sky Harbour 4230, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
@@ -122,7 +122,7 @@ describe('LevelRegistry', () => {
       ['level3', 'kraken', 6730],
       ['level4', 'yeti', 4130],
       ['level5', 'magmaTitan', 5260],
-      ['level6', 'medusa', 4624],
+      ['level6', 'medusa', 4636],
       ['level7', 'helicopter', 4535],
       ['level8', 'templeGuardian', 4845],
       ['level9', 'stormRoc', 4260],
@@ -511,7 +511,7 @@ describe('computeStars', () => {
     level3: { weak: 0.61, default: 3.16 },
     level4: { weak: 0.5, default: 3.24 },
     level5: { weak: 0.7, default: 3.35 },
-    level6: { weak: 1.21, default: 3.64 },
+    level6: { weak: 1.2, default: 3.63 },
     level7: { weak: 0.82, default: 3.1 },
     level8: { weak: 1.15, default: 3.21 },
     level9: { weak: 1.09, default: 3.41 },

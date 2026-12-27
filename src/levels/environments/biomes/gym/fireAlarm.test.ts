@@ -22,7 +22,7 @@ describe('the fire alarm (#1392)', () => {
     const tallest = Math.max(...climbableWalls(GYM_LEVEL_WALLS).map((w) => w.height))
     const { boss, enemies } = shippedLevel('level6')
     expect(ALARM_AT + tallest / LOWER_SPEED).toBeLessThan(boss!.at)
-    for (const w of enemies.filter((w) => w.bystanders)) expect(w.spawnDelay, w.waveLabel).toBeLessThan(ALARM_AT)
+    for (const w of enemies.filter((wave) => wave.bystanders)) expect(w.spawnDelay, w.waveLabel).toBeLessThan(ALARM_AT)
   })
 
   it('gathers smoke under the trusses from the start, thickest by the wall ride', () => {
