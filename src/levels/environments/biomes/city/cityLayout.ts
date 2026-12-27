@@ -87,14 +87,12 @@ function clearOfTrack(table: ArcTable, index: TrackIndex, t: Pick<Tower, 'x' | '
 interface NearPoint { x: number; z: number; dist: number }
 
 function nearestTrackPoint({ x: tx, z: tz, count }: ArcTable, x: number, z: number): NearPoint {
-  const squared = (i: number) => (tx[i] - x) ** 2 + (tz[i] - z) ** 2
-  let best = 0
-  let min = squared(0)
-  for (let i = 4; i < count; i += 4) {
-    const d = squared(i)
-    if (d < min) { min = d; best = i }
+  const near = { x: 0, z: 0, dist: Infinity }
+  for (let i = 0; i < count; i += 4) {
+    const dist = Math.hypot(tx[i] - x, tz[i] - z)
+    if (dist < near.dist) Object.assign(near, { x: tx[i], z: tz[i], dist })
   }
-  return { x: tx[best], z: tz[best], dist: Math.sqrt(min) }
+  return near
 }
 
 /** A neon slab facing `yaw`, `off` out from `at` and `along` its own width. */
@@ -117,15 +115,14 @@ function signsFor(t: Tower, near: NearPoint, rng: Rng, out: NeonSign[]): void {
   const reach = alongX ? t.w / 2 : t.d / 2
   const yaw = alongX ? Math.atan2(dx, 0) : Math.atan2(0, dz)
   const side = rng() < 0.5 ? -1 : 1
-  const pick = () => NEON[Math.floor(rng() * NEON.length)]
-  const color = pick()
+  const color = rng.pick(NEON)
   const bladeH = Math.min(110, t.h * rng.range(0.3, 0.5))
   const bladeY = rng.range(Math.max(bladeH / 2 + 12, t.h * 0.3), t.h - bladeH / 2 - 4)
   const bladeD = Math.min(26, near.dist - reach - SIGN_CLEARANCE)
   if (bladeD >= MIN_BLADE) out.push(slab(t, yaw, side * (half - 6), reach + bladeD / 2, bladeY, 3, bladeH, bladeD, color))
   if (rng() < 0.6) {
     const w = half * 2 * rng.range(0.5, 0.85)
-    out.push(slab(t, yaw, 0, reach + 1.5, rng.range(t.h * 0.45, t.h - 10), w, rng.range(8, 16), 2, pick()))
+    out.push(slab(t, yaw, 0, reach + 1.5, rng.range(t.h * 0.45, t.h - 10), w, rng.range(8, 16), 2, rng.pick(NEON)))
   }
 }
 

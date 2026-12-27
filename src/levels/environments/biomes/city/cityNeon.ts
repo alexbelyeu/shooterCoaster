@@ -33,11 +33,7 @@ export function withNeon(box: THREE.BufferGeometry, pattern: NeonPattern, seed =
   const count = box.attributes.position.count
   const neon = new Float32Array(count * 4)
   const index = NEON_PATTERNS.indexOf(pattern)
-  for (let v = 0; v < count; v++) {
-    neon[v * 4] = along(v)
-    neon[v * 4 + 2] = seed
-    neon[v * 4 + 3] = index
-  }
+  for (let v = 0; v < count; v++) neon.set([along(v), 0, seed, index], v * 4)
   box.setAttribute('aNeon', new THREE.BufferAttribute(neon, 4))
   return box
 }
@@ -177,15 +173,11 @@ export function createTowerGeometry(): THREE.BufferGeometry {
   return openBox(new THREE.BoxGeometry(1, 1, 1)).translate(0, 0.5, 0)
 }
 
-const _p = new THREE.Vector3()
-const _s = new THREE.Vector3()
-const _q = new THREE.Quaternion()
-
 /** How far below its lowest ground a tower's base sits. */
 const SINK = 4
 
 /** A tower's instance matrix, its base `SINK` under the lowest ground of its footprint: the skyline stands on slopes (#2334). */
 export function towerMatrix(t: Tower, groundFn: HeightFunction): THREE.Matrix4 {
   const base = groundedBaseY(groundFn, t.x, t.z, Math.hypot(t.w, t.d) / 2, SINK)
-  return new THREE.Matrix4().compose(_p.set(t.x, base, t.z), _q, _s.set(t.w, t.h + SINK, t.d))
+  return pose([t.x, base, t.z], undefined, [t.w, t.h + SINK, t.d])
 }

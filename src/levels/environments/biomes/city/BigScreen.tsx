@@ -64,12 +64,14 @@ function drawCard(canvas: HTMLCanvasElement, score: number): void {
   const g = canvas.getContext('2d')
   if (!g) return
   const { width, face, strip } = CARD
+  const rect = (color: string, x: number, y: number, w: number, h: number) => {
+    g.fillStyle = color
+    g.fillRect(x, y, w, h)
+  }
   g.clearRect(0, 0, width, face + strip)
   // The still card: the station's ident
-  g.fillStyle = FAIR.tar
-  g.fillRect(0, 0, width, face)
-  g.fillStyle = FAIR.vermilion
-  g.fillRect(78, 26, 100, 44)
+  rect(FAIR.tar, 0, 0, width, face)
+  rect(FAIR.vermilion, 78, 26, 100, 44)
   g.fillStyle = FAIR.cream
   g.textAlign = 'center'
   g.textBaseline = 'middle'
@@ -80,10 +82,8 @@ function drawCard(canvas: HTMLCanvasElement, score: number): void {
   // The lower third: LIVE in its red box, the station, the rider's score
   const y = face + 4
   const mid = face + strip / 2 + 1
-  g.fillStyle = FAIR.vermilion
-  g.fillRect(6, y, 44, strip - 8)
-  g.fillStyle = FAIR.tar
-  g.fillRect(50, y, width - 56, strip - 8)
+  rect(FAIR.vermilion, 6, y, 44, strip - 8)
+  rect(FAIR.tar, 50, y, width - 56, strip - 8)
   g.fillStyle = FAIR.cream
   g.font = `800 17px ${FONT.body}`
   g.fillText('LIVE', 28, mid)

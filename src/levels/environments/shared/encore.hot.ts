@@ -47,9 +47,9 @@ export interface PrizeMotion {
 
 const _e = new Euler(0, 0, 0, 'YXZ')
 
-/** Sets `out` to a turn of `yaw` round the upright and `roll` over to a side: the worlds' motions that rock or twist a prize. */
-export function yawRoll(yaw: number, roll: number, out: Quaternion): void {
-  out.setFromEuler(_e.set(0, yaw, roll))
+/** Sets `out` to a turn of `yaw` round the upright, `roll` over to a side and `pitch` head over heels: the worlds' motions that rock, twist or toss a prize. */
+export function yawRoll(yaw: number, roll: number, out: Quaternion, pitch = 0): void {
+  out.setFromEuler(_e.set(pitch, yaw, roll))
 }
 
 /** Bobbing and spinning: levels 2, 3 and 10. */
