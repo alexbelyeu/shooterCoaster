@@ -27,7 +27,7 @@ const DRUM_PANELS = 8
 export const DRUM_STEP = (2 * Math.PI) / DRUM_PANELS
 
 /** The turned grip's outline from its foot up: radius, height. */
-const GRIP = [[0, -0.15], [0.05, -0.148], [0.064, -0.12], [0.05, -0.092], [0.043, -0.08], [0.06, -0.03], [0.058, 0.03], [0.042, 0.08], [0.056, 0.105], [0.056, 0.15]]
+const GRIP = [[0, -0.15], [0.064, -0.12], [0.05, -0.092], [0.06, -0.03], [0.058, 0.03], [0.042, 0.08], [0.056, 0.15]]
 
 /** `aFace` away from any edge: on all but the walls of the tubes. */
 const NO_EDGE = [1, 1, 2, 2] as const
@@ -64,7 +64,6 @@ export function buildWeaponGeometry(finish: GunFinish = GUN_FINISHES[0]): THREE.
     { geo: tube(0.069, 0.065, 0.07), paint: 'accent', z: -0.6 },
     { geo: tube(0.05, 0.1, 0.13), paint: 'accent', z: -0.825 },
     { geo: tube(0.104, 0.104, 0.03), paint: 'sight', z: -0.905 },
-    { geo: tube(0.095, 0.095, 0.03), paint: 'sight', z: -0.19 },
     { geo: tube(0.098, 0.098, 0.03), paint: 'sight', z: 0.088 },
     { geo: tube(0.086, 0.098, 0.18), paint: 'body', z: 0.2 },
     { geo: tube(0.05, 0.086, 0.05), paint: 'sight', z: 0.315 },
@@ -72,8 +71,6 @@ export function buildWeaponGeometry(finish: GunFinish = GUN_FINISHES[0]): THREE.
     { geo: ball(0.045), paint: 'dark', z: 0.335 },
     { geo: tube(0.012, 0.012, 0.12).rotateX(Math.PI / 2), paint: 'sight', z: -0.7, y: 0.11 },
     { geo: ball(0.026), paint: 'sight', z: -0.7, y: 0.18 },
-    { geo: new THREE.TorusGeometry(0.045, 0.014, 5, 14), paint: 'sight', z: 0.2, y: 0.145 },
-    { geo: new THREE.TorusGeometry(0.055, 0.012, 5, 14).rotateY(Math.PI / 2), paint: 'sight', z: 0.06, y: -0.135 },
     { geo: new THREE.LatheGeometry(GRIP.map(([r, y]) => new THREE.Vector2(r, y)), 12).rotateX(-0.3), paint: 'dark', z: 0.2, y: -0.22 },
   ]
   for (let i = 0; i < DRUM_PANELS; i++) {
