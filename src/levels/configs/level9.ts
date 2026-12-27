@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { STAR_SHARES } from '../scoring'
+import { CHAMPION, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
@@ -26,8 +26,8 @@ export const level9: LevelConfig = {
   // Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward
   // (bossSpecs.ts) = 3310, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3550,
   // + six thunderheads (#1401, two in each `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3700,
-  // + tricks = 4260
-  maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 16 * 35 + 40 * SKY_MANTAS.count,
+  // + tricks = 4260, + the champion = 4380
+  maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 16 * 35 + 40 * SKY_MANTAS.count + CHAMPION.score,
   message: 'You cleared Sky Harbour!',
   nextLevel: 'level10',
   // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -80,6 +80,7 @@ export const level9: LevelConfig = {
     { start: 18, end: 22, dir: -1, strength: 1 },
     { start: 26, end: 29, dir: 1, strength: 1 },
   ],
+  champion: true,
   starThresholds: STAR_SHARES,
   // Slip the Moorings (#1399): the airship at the mast, shot free over the helix. The clouds part as the car lands the
   // jump gap (#1400): the rest of the ride hangs over the world below.
