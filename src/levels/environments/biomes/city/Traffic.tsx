@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { particleShare } from '@/canvas/graphicsQuality'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { createCarGeometry, createCarMaterial } from './carModel'
 import { driveTraffic, writeTraffic } from './traffic.hot'
 import type { Traffic as TrafficLayout } from './trafficPaths'
@@ -34,7 +35,7 @@ export default function Traffic({ traffic }: { traffic: TrafficLayout }) {
   useDispose(mesh, geometry, material)
 
   useFrame((_, delta) => {
-    driveTraffic(traffic, mesh.count, delta, driven, liveLitAt)
+    driveTraffic(traffic, mesh.count, feedbackSeconds(delta), driven, liveLitAt)
     writeTraffic(traffic, mesh.count, driven, mesh.instanceMatrix.array as Float32Array)
     mesh.instanceMatrix.needsUpdate = true
   })

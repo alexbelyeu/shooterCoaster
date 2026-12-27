@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
+import { feedbackSeconds } from '@/testing/e2eState'
 import type { DuskLook } from '../../atmosphere'
 import { DUSK, lerpHex } from '../../shared/dusk'
 import { sunOcclusion, type Occluder } from './sunOcclusion'
@@ -140,7 +141,7 @@ export default function SunFlare({
         uniforms.uSun.value.set(ndc.x, ndc.y)
       }
     }
-    state.strength += (target - state.strength) * Math.min(1, delta * FADE_RATE)
+    state.strength += (target - state.strength) * Math.min(1, feedbackSeconds(delta) * FADE_RATE)
     uniforms.uStrength.value = state.strength
     uniforms.uAspect.value = size.width / Math.max(1, size.height)
     ghosts.visible = state.strength > 0.01

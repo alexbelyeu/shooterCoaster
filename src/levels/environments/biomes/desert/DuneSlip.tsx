@@ -17,6 +17,7 @@ import type { SlipSite } from '@/entities/spawning/slipSpec'
 import { DESERT_SLIP, slideBuries, slideFront, slipOpen } from './duneSlip.hot'
 import type { MechanicProps } from '@/levels/levelMechanics'
 import { SLIP_BURIAL } from '@/entities/spawning/slipSpec'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { useDispose } from '../../shared/useDispose'
 
 /** The dune's sand (the terrain's golden dunes), the fresh slide's, paler, and the crack's shadow. */
@@ -191,7 +192,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
       }
     }
 
-    const frame = (delta: number) => {
+    const frame = (_: unknown, delta: number) => {
       const { phase, timeScale, runStartAt } = useGameStore.getState()
       if (armed) {
         const open = slipOpen(gameTime() + runStartAt, site)
@@ -203,7 +204,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
       }
       // Paused (or any phase but play), the slide and its dust hold still.
       if (age < 0 || settled || phase !== 'playing') return
-      const dt = delta * timeScale
+      const dt = feedbackSeconds(delta) * timeScale
       age += dt
       const front = slideFront(age)
       const cols = SHEET_GRID.v + 1
@@ -271,7 +272,7 @@ function Slip({ site, groundFn }: { site: SlipSite; groundFn: HeightFunction }) 
     return () => unregisterCollisionTarget(DUNE_SLIP_CRACK_ID)
   }, [reset, runId])
 
-  useFrame((_, delta) => frame(delta))
+  useFrame(frame)
 
   return (
     <group position={[site.x, 0, site.z]} rotation-y={yaw}>

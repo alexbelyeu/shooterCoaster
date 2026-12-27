@@ -215,12 +215,6 @@ export default function GiantScorpion(props: BossProps) {
     const footGround = new Float32Array(2 * B.feet.length)
     const liveTail = [0, 0, 0, 0]
 
-    /** It comes up out of the sand afresh where its perch is. */
-    const surface = (age: number) => {
-      placed = false
-      riseFrom = age
-    }
-
     /** Puts `part` at joint `j` of `tail`, its middle `out` along the segment there. */
     const seatOnTail = (part: THREE.Object3D, j: number, out: number) => {
       const th = tail.theta[j]
@@ -329,7 +323,8 @@ export default function GiantScorpion(props: BossProps) {
       const sinceDive = diveFrom < 0 ? -1 : age - diveFrom
       if (!inFunnel && sinceDive >= SINKHOLE.diveS) {
         inFunnel = true
-        surface(age)
+        placed = false
+        riseFrom = age
       }
       const burrowed = burrowFrom >= 0 && (!inFunnel || burrowFrom > diveFrom)
       const sunk = burrowed ? smooth((age - burrowFrom) / SINKHOLE.diveS) : 0
@@ -360,7 +355,8 @@ export default function GiantScorpion(props: BossProps) {
         perch.x = hole.x
         perch.z = hole.z
       } else if (fighting && aim(dt, frame)) {
-        surface(age)
+        placed = false
+        riseFrom = age
         unseen = 0
       }
       const p = perch
@@ -485,17 +481,17 @@ export default function GiantScorpion(props: BossProps) {
       for (let i = 0; i < T.segments; i++) {
         if (parts.get(TAIL_IDS[i])?.visible) liveTail[live++] = i
       }
-      const pose = layTail(tail, live, lunge, fighting ? Math.sin(age * 1.6) * T.sway : 0)
+      layTail(tail, live, lunge, fighting ? Math.sin(age * 1.6) * T.sway : 0)
       for (let j = 0; j < live; j++) {
         const seg = parts.get(TAIL_IDS[liveTail[j]])
         if (!seg) continue
         seatOnTail(seg, j, T.segLen * 0.5)
       }
       const stinger = parts.get('stinger')
-      const th = pose.theta[live]
+      const th = tail.theta[live]
       if (stinger) seatOnTail(stinger, live, 0)
       if (fighting && !burrowed && lungeImpactBetween(lastStrike, strike)) {
-        const tz = pose.z[live] + Math.sin(th) * STINGER_REACH
+        const tz = tail.z[live] + Math.sin(th) * STINGER_REACH
         const tx = root.position.x + tz * sy
         const tzw = root.position.z + tz * cy
         sandBurst(tx, groundFn(tx, tzw), tzw, LUNGE_TRAUMA)
