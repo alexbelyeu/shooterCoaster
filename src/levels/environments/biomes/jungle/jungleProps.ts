@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedBox, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted, paintedBox, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Shaft, VineGate } from './jungleLayout'
 import type { StranglerFig } from './stranglerFig'
@@ -25,10 +25,24 @@ const LEAF = '#3c8a2a'
  * lit as one plant and cut into leaflets by its material (`withFronds`, #2014).
  */
 export function fernGeometry(): THREE.BufferGeometry {
+  const corners: number[] = []
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2 + (k % 2) * 0.3
+    const c = Math.cos(a)
+    const s = Math.sin(a)
+    const side = 0.2
+    const mid = 0.5
+    const left = [c * mid - s * side, 0.42, s * mid + c * side]
+    const right = [c * mid + s * side, 0.42, s * mid - c * side]
+    const tip = [c, 0.12, s]
+    const base = [0, 0.05, 0]
+    corners.push(...base, ...left, ...tip, ...base, ...tip, ...right)
+  }
+  const g = geometryOf({ position: corners })
+  g.computeVertexNormals()
   // Alternate fronds lighter, so the fan reads as leaves, not a disc
-  const fronds = Array.from({ length: 5 }, (_, k) =>
-    paintedPolygon([0, 0.05, 0, 0.5, 0.42, 0.2, 1, 0.12, 0, 0, 0.05, 0, 1, 0.12, 0, 0.5, 0.42, -0.2], k % 2 ? '#2f7a24' : '#3f9a2c').rotateY(-(k / 5) * Math.PI * 2 - (k % 2) * 0.3))
-  return withFronds(wrapNormals(mergePainted(fronds), 1, 0.8), 5)
+  const fern = painted(g, (x, _y, z) => (Math.round(Math.atan2(z, x) * 0.8) % 2 === 0 ? '#3f9a2c' : '#2f7a24'))
+  return withFronds(wrapNormals(fern, 1, 0.8), 5)
 }
 
 /** A broadleaf clump, unit radius on the ground, one soft mass of leaves (#2014). */

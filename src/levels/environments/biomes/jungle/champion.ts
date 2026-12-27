@@ -33,17 +33,12 @@ export const champion: Champion = {
         ...[-1, 1].flatMap((s) => [
           paintedBall(STONE, [42 * s, 82, 10], [25, 28, 24]),
           paintedBall(STONE, [88 * s, -34, 0], [34, 44, 34]),
-          paintedBall(JADE, [92 * s, -30, 26], [16, 20, 12]),
-          paintedBall(GOLD, [58 * s, -72, 34], [30, 10, 20]),
         ]),
       ]),
     ),
     // The tongue hangs from its root, so stretching it unrolls it.
     painted(new THREE.BoxGeometry(44, 1, 6), TONGUE, [0, -0.5, 0]),
-    mergePainted([
-      painted(new THREE.CylinderGeometry(1, 1, 48, 12), TONGUE, [0, 0, 0], [0, 0, Math.PI / 2]),
-      painted(new THREE.CylinderGeometry(0.6, 0.6, 50, 8), DARK, [0, 0, 0], [0, 0, Math.PI / 2]),
-    ]),
+    painted(new THREE.CylinderGeometry(1, 1, 48, 12), TONGUE, [0, 0, 0], [0, 0, Math.PI / 2]),
     painted(new THREE.CylinderGeometry(130, 110, 12, 11), '#7fd82a', [0, -86, 0], [0, 0, 0], [1, 1, 0.45]),
   ],
   pose({ children, position, rotation, scale }, { phase, left, jolt, fall, away }) {
@@ -65,7 +60,6 @@ export const champion: Champion = {
     pad.position.y = -hop - 2 * haul
     position.set(900 * away, hop + haul, 0)
     scale.y = 1 - 0.12 * jolt
-    rotation.z = 0.08 * beat
   },
   blast: { reach: 1.2, targets: 3 },
   burst: nightBurst([JADE, GOLD, STONE], 'crunch', { shape: 'chunk', up: 40, gravity: 60 }),
