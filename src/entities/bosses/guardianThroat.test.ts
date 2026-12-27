@@ -28,7 +28,7 @@ describe("the Temple Guardian's throat (#1419)", () => {
   })
 
   it('is what the boss reads: the ride generator baked this very throat into level 8’s ride data (#2151)', () => {
-    expect(JUNGLE_GUARDIAN_THROAT).toEqual(roundNumbers(throat))
+    expect(JUNGLE_GUARDIAN_THROAT).toEqual(roundNumbers(throat, 4))
   })
 
   it('keeps every part of it out of the car’s way: the rails run down the middle of its throat, under its roof', () => {

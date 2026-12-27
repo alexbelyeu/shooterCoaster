@@ -110,3 +110,18 @@ export async function tapCentre(page, selector) {
   if (hit.error) throw new Error(hit.error)
   await page.touchscreen.tap(hit.x, hit.y)
 }
+
+/** `Date` read `shift` ms later, in the page: `new Date()` and `Date.now()` move, timers and `performance.now()` don't. */
+export function shiftPageDate(shift) {
+  const RealDate = Date
+  class ShiftedDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(RealDate.now() + shift)
+      else super(...args)
+    }
+    static now() {
+      return RealDate.now() + shift
+    }
+  }
+  globalThis.Date = ShiftedDate
+}

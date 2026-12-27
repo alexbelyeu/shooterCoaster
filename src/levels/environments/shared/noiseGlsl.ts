@@ -64,13 +64,18 @@ export const gradientNoiseGlsl = /* glsl */ `
   }
 `
 
-/** Sin-free value noise (`hash`, `vnoise`), stable on mobile mediump; for the sky and aurora, which build their own fbm on it. */
-export const valueNoiseGlsl = /* glsl */ `
+/** A sin-free `hash`, stable on mobile mediump. */
+export const hashGlsl = /* glsl */ `
   float hash(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
     return fract((p3.x + p3.y) * p3.z);
   }
+`
+
+/** Value noise on `hashGlsl` (`hash`, `vnoise`); for the sky and aurora, which build their own fbm on it. */
+export const valueNoiseGlsl = /* glsl */ `
+  ${hashGlsl}
 
   float vnoise(vec2 p) {
     vec2 i = floor(p);
