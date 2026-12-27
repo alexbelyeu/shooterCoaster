@@ -22,8 +22,11 @@ export const WYRM_DUST_DEATH_STYLE: DeathStyle = {
   lifetime: 2.2, scale: 4.5, sound: 'crunch',
 }
 
-/** A falling rock shot: it bursts into basalt and grit. */
-export const WYRM_ROCK_DEATH_STYLE: DeathStyle = { ...WYRM_DUST_DEATH_STYLE, lifetime: 1.5, scale: 1.6 }
+/** It winding round the rails: the same dust, gone before the car rides through it (#2784: its lumps blacked out a corner of the view). */
+export const WYRM_COIL_DUST_DEATH_STYLE: DeathStyle = { ...WYRM_DUST_DEATH_STYLE, lifetime: 1.2 }
+
+/** A falling rock shot: it bursts into basalt and grit, gone before the car reaches it too. */
+export const WYRM_ROCK_DEATH_STYLE: DeathStyle = { ...WYRM_DUST_DEATH_STYLE, lifetime: 0.6, scale: 1.6 }
 
 /** The mine's Showstopper: a ring of lamplight opening through the dark, crystals standing out round it. */
 const ring = (r: number, count: number): BlastForm => (p, _, v) => polar(v, r, (p / count) * 2 * Math.PI)

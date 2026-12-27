@@ -7,7 +7,7 @@ import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import { ECHO_LISTENER, ECHO_PINGS } from '@/combat/echo.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
-import { WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
+import { WYRM_COIL_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
 import { CAVE_BOUNDS } from '@/levels/environments/biomes/mine/caveShell'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -252,7 +252,7 @@ export default function MineWyrm(props: BossProps) {
         lastSinceCoil = sinceCoil
         if (seg) seg.count = COIL_SEGMENTS
         if (ridge) ridge.count = COIL_SEGMENTS
-        burst(_p.copy(root.position).addScaledVector(_view, BURST_BEHIND), WYRM_DUST_DEATH_STYLE, RISE_TRAUMA)
+        burst(_p.copy(root.position).addScaledVector(_view, BURST_BEHIND), WYRM_COIL_DUST_DEATH_STYLE, RISE_TRAUMA)
       }
       const clench = fighting ? pulseTell(sinceCoil) : 0
       const pose = coilPose(coilAt, sinceCoil, sinceDefeat, clench)
