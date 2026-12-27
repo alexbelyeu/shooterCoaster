@@ -68,7 +68,7 @@ function buildShaftTexture(): THREE.CanvasTexture {
   for (let y = 0; y < h; y++) {
     const v = y / (h - 1)
     const edge = Math.sin(Math.PI * v) ** 1.5
-    const streaks = 0.55 + 0.25 * Math.sin(v * 37) + 0.2 * Math.sin(v * 91 + 1.3)
+    const streaks = 0.55 + 0.4 * Math.sin(v * 37)
     for (let x = 0; x < w; x++) {
       const u = x / (w - 1)
       const along = Math.min(u * 12, 1) * (1 - u) ** 0.7
@@ -125,6 +125,12 @@ function buildGlyphPanels(): THREE.BufferGeometry {
   return mergePainted(panels)
 }
 
+const MIRROR_FACE = vec(MIRROR_CENTRE)
+/** The thrown shaft: from the mirror's face to the doorway's mouth, along +x of its own frame. */
+const THROWN = new THREE.Vector3(-PASSAGE.half, THROW.mouthY, 0).sub(MIRROR_FACE)
+const THROWN_LENGTH = THROWN.length()
+const THROWN_TURN = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), THROWN.normalize())
+
 /**
  * Level 2's sun mirror (#1362; pure rules in `sunMirror.ts`), in the Pyramid's frame (`position` / `yaw` its own): a
  * bronze mirror on a mast by the west door, turned away. Shot on the drop (a `prop` collision target until the car
@@ -180,14 +186,6 @@ export default function SunMirror({
   }, [])
   useDispose(assets)
 
-  /** The thrown shaft: from the mirror's face to the doorway's mouth, along +x of its own frame. */
-  const throwShaft = useMemo(() => {
-    const from = vec(MIRROR_CENTRE)
-    const to = new THREE.Vector3(-PASSAGE.half, THROW.mouthY, 0)
-    const dir = to.clone().sub(from)
-    const length = dir.length()
-    return { from, length, quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.normalize()) }
-  }, [])
   const centre = useMemo(() => vec(pyramidToWorld(MIRROR_CENTRE, position[1])), [position])
 
   useEffect(() => {
@@ -245,7 +243,7 @@ export default function SunMirror({
     }
     if (thrown.current) {
       thrown.current.visible = beam.glow > 0
-      thrown.current.scale.x = throwShaft.length * Math.min(1, 4 * beam.reach + 0.2)
+      thrown.current.scale.x = THROWN_LENGTH * Math.min(1, 4 * beam.reach + 0.2)
     }
   })
 
@@ -270,8 +268,8 @@ export default function SunMirror({
         visible={false}
         geometry={assets.shaft}
         material={assets.shaftMaterial}
-        position={throwShaft.from}
-        quaternion={throwShaft.quaternion}
+        position={MIRROR_FACE}
+        quaternion={THROWN_TURN}
         scale={[1, THROW.size, THROW.size]}
         userData={{ seeThrough: true }}
       />
