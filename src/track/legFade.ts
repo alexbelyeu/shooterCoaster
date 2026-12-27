@@ -9,7 +9,7 @@ export function withLegFade<T extends THREE.Material>(material: T, haze: TowerHa
     prevCompile.call(material, shader, renderer)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vScLegY;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvScLegY = (modelMatrix * vec4(transformed, 1.0)).y;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvScLegY=(modelMatrix*vec4(transformed,1.)).y;')
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vScLegY;')
       .replace('#include <dithering_fragment>', /* glsl */ `#include <dithering_fragment>

@@ -62,7 +62,7 @@ export function patchTreeFillFragment(fragmentShader: string): string {
     .replace('#include <common>', '#include <common>\nuniform float uTreeFill;')
     .replace(
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * uTreeFill;',
+      '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*uTreeFill;',
     )
 }
 

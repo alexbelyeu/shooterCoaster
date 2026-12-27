@@ -26,8 +26,8 @@ const TONES = /* glsl */ `
 
 export function championMaterial(): THREE.Material {
   const rimmed = withRim(new THREE.MeshLambertMaterial({ vertexColors: true, toneMapped: false, side: THREE.DoubleSide }), { intensity: 0.4, power: 3 })
-  const domed = withVertexPatch(rimmed, 'dome', {}, 'varying vec3 vDome;', 'vDome = mat3(modelViewMatrix) * transformed;')
-  return withEmissivePatch(domed, 'tones', {}, 'varying vec3 vDome;', TONES)
+  const domed = withVertexPatch(rimmed, 'dome', {}, /* glsl */ `varying vec3 vDome;`, /* glsl */ `vDome = mat3(modelViewMatrix) * transformed;`)
+  return withEmissivePatch(domed, 'tones', {}, /* glsl */ `varying vec3 vDome;`, TONES)
 }
 
 /** What a champion's meshes are drawn with, but for the one that glows (`Champion.glow`, `useUnlit`). */

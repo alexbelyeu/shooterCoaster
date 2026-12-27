@@ -165,7 +165,7 @@ export function createWeaponMaterial(
     shader.uniforms.uMark = { value: new THREE.Color(mark?.color) }
     shader.uniforms.uMarkShape = { value: mark ? new THREE.Vector4(+mark.dots, mark.per, mark.size, mark.glow) : new THREE.Vector4() }
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aFace;\nattribute vec2 aPart;\nuniform float uTurn;\nvarying vec4 vFace;\nvarying float vMark;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aFace;attribute vec2 aPart;uniform float uTurn;varying vec4 vFace;varying float vMark;')
       .replace('#include <beginnormal_vertex>', TURN_NORMAL)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xy = turn * transformed.xy;')
       .replace(
