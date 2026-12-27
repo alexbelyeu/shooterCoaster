@@ -91,8 +91,7 @@ const fragmentShader = /* glsl */ `
 `
 
 function createSea(): { geometry: THREE.PlaneGeometry; material: THREE.ShaderMaterial } {
-  const { minX, maxX, minZ, maxZ } = SHELF_BOUNDS
-  const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ).rotateX(-Math.PI / 2).translate((minX + maxX) / 2, SHELF.waterY, (minZ + maxZ) / 2)
+  const geometry = new THREE.PlaneGeometry(SHELF_BOUNDS.maxX - SHELF_BOUNDS.minX, SHELF_BOUNDS.maxZ - SHELF_BOUNDS.minZ).rotateX(-Math.PI / 2).translate((SHELF_BOUNDS.minX + SHELF_BOUNDS.maxX) / 2, SHELF.waterY, (SHELF_BOUNDS.minZ + SHELF_BOUNDS.maxZ) / 2)
   const material = new THREE.ShaderMaterial({
     vertexShader: worldVertex,
     fragmentShader,

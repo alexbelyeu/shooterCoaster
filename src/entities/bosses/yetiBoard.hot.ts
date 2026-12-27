@@ -69,12 +69,11 @@ export interface Bound {
  * speck mid-air between ~220 px on the ridge and on the car (#2122).
  */
 export function boundAt(out: Bound, u: number, from: number): Bound {
-  const B = YETI_BOARD
-  const s = clamp01(u / B.boundS)
+  const s = clamp01(u / YETI_BOARD.boundS)
   out.t = smooth(s)
   const k = 1 - out.t
-  out.scale = B.scale + (from - B.scale) * (B.shrinkLinear * k + (1 - B.shrinkLinear) * k ** 3)
-  out.lift = Math.abs(Math.sin(s * Math.PI * B.hops)) * B.hopHeight * k * Math.min(1, s / B.hopEaseIn)
+  out.scale = YETI_BOARD.scale + (from - YETI_BOARD.scale) * (YETI_BOARD.shrinkLinear * k + (1 - YETI_BOARD.shrinkLinear) * k ** 3)
+  out.lift = Math.abs(Math.sin(s * Math.PI * YETI_BOARD.hops)) * YETI_BOARD.hopHeight * k * Math.min(1, s / YETI_BOARD.hopEaseIn)
   return out
 }
 
@@ -212,16 +211,15 @@ export interface Fall {
 
 /** `u` seconds after its defeat, thrown from scale `from`. */
 export function fallAt(out: Fall, u: number, from: number): Fall {
-  const F = YETI_FALL
-  const s = clamp01(u / F.flyS)
-  const stuckFor = Math.max(0, u - F.flyS)
+  const s = clamp01(u / YETI_FALL.flyS)
+  const stuckFor = Math.max(0, u - YETI_FALL.flyS)
   out.t = smooth(s)
   // Grows ahead of its distance, so it is never a speck between the car and the snow.
-  out.scale = from + (F.scale - from) * out.t * (1.7 - 0.7 * out.t)
-  out.lift = Math.abs(Math.sin(s * Math.PI * F.hops)) * F.hopHeight * out.t
-  out.pitch = -2 * Math.PI * F.turns * s
-  out.roll = F.kick * Math.sin(stuckFor * 13)
-  out.sink = smooth((u - F.sinkAt) / F.sinkS)
+  out.scale = from + (YETI_FALL.scale - from) * out.t * (1.7 - 0.7 * out.t)
+  out.lift = Math.abs(Math.sin(s * Math.PI * YETI_FALL.hops)) * YETI_FALL.hopHeight * out.t
+  out.pitch = -2 * Math.PI * YETI_FALL.turns * s
+  out.roll = YETI_FALL.kick * Math.sin(stuckFor * 13)
+  out.sink = smooth((u - YETI_FALL.sinkAt) / YETI_FALL.sinkS)
   return out
 }
 
@@ -241,12 +239,11 @@ function scatter(i: number, step: number): number {
 
 /** Lump `i` of the avalanche `u` seconds after the Yeti lands. */
 export function lumpAt(out: Lump, i: number, u: number): Lump {
-  const F = YETI_FALL
-  const p = clamp01((u - F.slideDelayS * scatter(i, 0.29)) / F.slideS)
+  const p = clamp01((u - YETI_FALL.slideDelayS * scatter(i, 0.29)) / YETI_FALL.slideS)
   const run = p * Math.sqrt(p)
   const rest = 100 * scatter(i, 0.413) - 50
-  out.along = F.slideWide * (2 * scatter(i, 0.618) - 1)
-  out.out = rest + (F.slideUp * (0.5 + 0.5 * scatter(i, 0.755)) - rest) * (1 - run)
+  out.along = YETI_FALL.slideWide * (2 * scatter(i, 0.618) - 1)
+  out.out = rest + (YETI_FALL.slideUp * (0.5 + 0.5 * scatter(i, 0.755)) - rest) * (1 - run)
   out.radius = (4 + 10 * scatter(i, 0.867) ** 2) * Math.min(1, p * 5)
   out.roll = run * 14
   return out

@@ -55,14 +55,13 @@ const wobble = (a: number, b: number) => Math.sin(a * 1.7 + Math.sin(b * 2.3)) *
  * the track's left), `layer` 0 the inner shell, 1 the outer. The Thaw's frozen snowmen sit between the two (`iceCaveThaw.ts`).
  */
 export function iceCaveArchPoint(f: TrackFrame, s: number, crown: number, j: number, layer: 0 | 1, groundFn: HeightFunction): Vec3 {
-  const { halfWidth, wall, sink, facets } = ICE_CAVE
-  const a = (Math.PI * j) / facets
-  const rough = j === 0 || j === facets ? 0 : wobble(s * 0.02, j)
-  const lateral = Math.cos(a) * (halfWidth + layer * wall) + rough * 10
+  const a = (Math.PI * j) / ICE_CAVE.facets
+  const rough = j === 0 || j === ICE_CAVE.facets ? 0 : wobble(s * 0.02, j)
+  const lateral = Math.cos(a) * (ICE_CAVE.halfWidth + layer * ICE_CAVE.wall) + rough * 10
   const x = f.x + f.tz * lateral
   const z = f.z - f.tx * lateral
-  const foot = groundFn(x, z) - sink
-  const top = f.y + crown + layer * wall + rough * 0.06 * crown
+  const foot = groundFn(x, z) - ICE_CAVE.sink
+  const top = f.y + crown + layer * ICE_CAVE.wall + rough * 0.06 * crown
   return { x, y: foot + (top - foot) * Math.sqrt(Math.sin(a)), z }
 }
 
@@ -74,7 +73,6 @@ export function iceCaveArchPoint(f: TrackFrame, s: number, crown: number, j: num
 export function buildIceCaveGeometry(
   table: ArcTable, span: { fromS: number; toS: number }, groundFn: HeightFunction,
 ): { shell: THREE.BufferGeometry; ice: THREE.BufferGeometry } {
-  const { facets } = ICE_CAVE
   const sections = iceCaveRings(span)
   // ring[layer][k][j]: the arch's vertices, inner (0) and outer (1).
   const ring: Vec3[][][] = [[], []]
@@ -86,7 +84,7 @@ export function buildIceCaveGeometry(
     glow.push([])
     for (const layer of [0, 1] as const) {
       const row: Vec3[] = []
-      for (let j = 0; j <= facets; j++) {
+      for (let j = 0; j <= ICE_CAVE.facets; j++) {
         row.push(iceCaveArchPoint(f, s, crown, j, layer, groundFn))
         if (layer === 0) glow[k].push(Math.max(0, Math.sin(s * 0.03 + 3 * Math.sin(j * 0.9))) ** 6)
       }
@@ -98,9 +96,9 @@ export function buildIceCaveGeometry(
   const ice = facetBuffer()
   const shade = new THREE.Color()
   for (let k = 0; k < sections; k++) {
-    for (let j = 0; j < facets; j++) {
+    for (let j = 0; j < ICE_CAVE.facets; j++) {
       const [i0, i1] = [ring[0][k], ring[0][k + 1]]
-      const height = Math.sin((Math.PI * (j + 0.5)) / facets)
+      const height = Math.sin((Math.PI * (j + 0.5)) / ICE_CAVE.facets)
       shade.copy(DEEP_ICE).lerp(ICE, height * (0.75 + 0.25 * wobble(k, j)))
       ice.quad(i0[j], i1[j], i1[j + 1], i0[j + 1], shade, VEIN, [glow[k][j], glow[k + 1][j], glow[k + 1][j + 1], glow[k][j + 1]])
       const [o0, o1] = [ring[1][k], ring[1][k + 1]]
@@ -110,7 +108,7 @@ export function buildIceCaveGeometry(
   }
   // The ends: a band of ice from the inner shell to the outer one.
   for (const k of [0, sections]) {
-    for (let j = 0; j < facets; j++) shell.quad(ring[0][k][j], ring[0][k][j + 1], ring[1][k][j + 1], ring[1][k][j], SNOW)
+    for (let j = 0; j < ICE_CAVE.facets; j++) shell.quad(ring[0][k][j], ring[0][k][j + 1], ring[1][k][j + 1], ring[1][k][j], SNOW)
   }
   return { shell: shell.build(), ice: ice.build() }
 }
