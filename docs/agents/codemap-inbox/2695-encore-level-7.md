@@ -1,0 +1,1 @@
+- `src/levels/environments/`: level 7 has an encore (#2695): `biomes/city/encore.ts` (doughnuts, then a big one in a police cap; `encore.hot.ts` `TOSSED`). `src/entities/enemies/cityEnemyAssets.ts` has `shadedBy` (painted geometry times a brightness by place) and `lightMaterial` (additive, unfogged), which the spotters' and the Helicopter's lights share.

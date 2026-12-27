@@ -216,6 +216,14 @@ describe('final score band (#2073)', () => {
     expect(finalBandProblems(after)).toEqual([])
   })
 
+  it('passes with the encore on level 7, its champion in (#2695)', () => {
+    const after = runs({
+      level1: [15195, 4684], level2: [14710, 4460], level3: [21268, 6730], level4: [13375, 4130], level5: [17619, 5260],
+      level6: [16849, 4636], level7: [13820, 4775], level8: [15690, 4755], level9: [14690, 4500], level10: [17120, 5530],
+    })
+    expect(finalBandProblems(after)).toEqual([])
+  })
+
   it('passes with the roost pouring round the Mine Wyrm (#2563)', () => {
     const after = runs({
       level1: [15195, 4684], level2: [14535, 4340], level3: [18573, 6514], level4: [12675, 3960], level5: [16294, 5020],
