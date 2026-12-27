@@ -5,14 +5,12 @@ import type { AtmosphereConfig } from '../atmosphere'
 import { TERRAIN_MESH_SEGMENTS, type HeightFunction } from '@/utils/terrainNoise'
 import { WATER_WAVE_GLSL } from './waterWaves'
 import { valueNoiseGlsl } from './noiseGlsl'
-import { HOLE_FADE, SEABED_MAX_Y, SEABED_MIN_Y, WATER_COLOURS, seabedHeightTexels, waterGridCoords } from './waterSurface'
+import { HOLE_FADE, SEABED_MAX_Y, SEABED_MIN_Y, WATER_COLOURS, WATER_GRID, seabedHeightTexels } from './waterSurface'
 import { patchShader } from './patchShader'
 import { useDispose } from './useDispose'
 import type { ChainLight } from './chainLight.hot'
 import { sceneSeconds } from '@/testing/e2eState'
 
-/** 75-unit cells over the terrain, where the swell shows, then out past the camera's far plane (11000) to the horizon. */
-export const WATER_GRID = waterGridCoords(3000, 80, 12000, 10, 1.4367356252986603)
 /** The far sea keeps some of its own colour under the fog, so a darker line divides it from the sky. */
 const WATER_FOG_MAX = 0.6
 
