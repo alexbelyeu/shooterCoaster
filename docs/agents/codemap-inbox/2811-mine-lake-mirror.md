@@ -1,1 +1,0 @@
-- `src/levels/environments/`: the Haunted Mine's car's bow wave grows from the lake's shore and dies back there by `biomes/mine/config.ts` `wakeStrength` (`lakeCrossing.test.ts`); `mineMaterials.ts` `lakeMirror` shows no mirror of what stands under the water (#2811).

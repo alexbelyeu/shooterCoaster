@@ -1,1 +1,0 @@
-- `src/ui/`: on the board wall the level select's three mode tickets hang in `.level-booth`, a column of their own (`display: contents` on wrapping rows and phones), so a Daily line that wraps never moves the boards (#2800); the `levelSelect` smoke's wall check runs on `LONGEST_DAILY`, pinned by `levelSelectModel.test.ts`.

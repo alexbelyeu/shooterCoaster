@@ -1,1 +1,0 @@
-- `src/levels/environments/`: the lagoon's and the gym's `scenery.ts` are shaded too (#2780; pictures before and after: `docs/levels/scenery-lagoon-gym.jpg`). A shaded world names its own `bounce` (`shared/Scenery.tsx`), the light on what looks down: lava's orange in the volcanic world, the sea's teal, the hall's warm floor.

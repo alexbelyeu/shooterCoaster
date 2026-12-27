@@ -1,2 +1,0 @@
-# 2772: levels 1, 4 and 9 have no 0.6 s gap on a phone
-- `src/levels/LevelRegistry.ts`: a wave's second is a whole one, `withWavesAt` at 2.7 s arrives at 3 s, because the level clock ticks in seconds. An enemy is in view ~1.5 s after its wave's second. Level 4's `CAVE_EXIT_SNOWMEN` (15 s, `configs/level4.ts`) are in view as the "Snowmen Incoming!" card goes up; the ice cave freezes six (`thaw.ts` `count`), not nine.

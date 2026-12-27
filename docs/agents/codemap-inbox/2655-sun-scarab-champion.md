@@ -1,3 +1,0 @@
-- `src/levels/environments/`: level 2's champion, the sun scarab (#2655), is `biomes/desert/champion.ts`, pinned by `shared/champion.test.ts`. The night's second falling star (`nightSight.ts`) comes at 19.1 s to leave him room. The review's sight test looks for a target's centre through his own body: keep `targets` within their radius of his surface.
-- `src/levels/environments/`: `biomes/desert/Cacti.tsx` is gone; cacti, rocks and tumbleweeds are all in `biomes/desert/Decorations.tsx`.
-- `src/entities/enemies/`: the scorpion's scuttle goes on through `enemyRim.ts` `withVertexPatch`.
