@@ -13,7 +13,7 @@ import { ENCORE_PRIZE } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
 import { e2eEncore, isE2E } from '@/testing/e2eState'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
-import { AHEAD, FLOURISH, LAST_SCALE, PRIZE_HIT_RADIUS, PRIZE_SIZE, encorePrizeAt, prizeDue, prizeGone, yawToRider } from './encore.hot'
+import { AHEAD, FLOURISH, LAST_SCALE, PRIZE_HIT_RADIUS, PRIZE_SIZE, FLOATS, encorePrizeAt, prizeDue, prizeGone, yawToRider, type PrizeMotion } from './encore.hot'
 import { sunShaded } from './paintedParts'
 import { prizeTarget } from './prizeTarget'
 import { useDispose } from './useDispose'
@@ -23,6 +23,8 @@ export interface EncorePrizes {
   label: string
   prize: () => THREE.BufferGeometry
   last: () => THREE.BufferGeometry
+  /** How they move, `FLOATS` unless given. */
+  motion?: PrizeMotion
 }
 
 const LAST = ENCORE_PRIZE.count - 1
@@ -109,13 +111,15 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
     }
 
     const still = prefersReducedMotion()
+    const motion = prizes.motion ?? FLOATS
+    const yaw = yawToRider(run.look)
     // One Chain (#2566): its ride is over with the chain.
     const closing = t >= run.lastCall || chainLostAt !== null
     for (let i = 0; i < run.left; i++) {
       const p = run.targets[i]
       if (p.leftAt < 0) continue
       const age = t - p.leftAt
-      encorePrizeAt(i, age, p.from, camera.position, run.look, still, p.at)
+      encorePrizeAt(i, age, p.from, camera.position, run.look, still, motion, p.at)
       if (closing || prizeGone(i, age)) {
         p.leftAt = -1
         up--
@@ -125,7 +129,8 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
       }
       const mesh = i === LAST ? big : small
       _s.setScalar(PRIZE_SIZE * (i === LAST ? LAST_SCALE : 1) * Math.min(1, age * 5))
-      _q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, still ? yawToRider(run.look) : age * 3 + i)
+      if (still) _q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yaw)
+      else motion.turn(i, age, yaw, _q)
       mesh.visible = true
       mesh.setMatrixAt(mesh.count++, _m.compose(p.at, _q, _s))
       mesh.instanceMatrix.needsUpdate = true

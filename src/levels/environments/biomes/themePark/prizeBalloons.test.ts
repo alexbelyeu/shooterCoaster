@@ -3,7 +3,7 @@ import { Vector3 } from 'three'
 import { BLIMP_PRIZE } from '@/levels/scoring'
 import { CREW_LOBS } from '@/entities/bosses/blimpTow.hot'
 import { shippedLevel } from '@/levels/shippedLevels'
-import { BOSS_WIN_HOLD_SECONDS, soonestEnd, towSetDownAt } from '@/levels/bossWin'
+import { ENCORE, BOSS_WIN_HOLD_SECONDS, soonestEnd, towSetDownAt } from '@/levels/bossWin'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { buildArcTable } from '@/track/arcLength'
 import { indexAtT } from '@/track/arcLength.hot'
@@ -34,6 +34,11 @@ describe("the Golden Blimp's prize balloons (#2256)", () => {
     expect(soonestEnd(47, setDownAt)).toBeCloseTo(setDownAt + BOSS_WIN_HOLD_SECONDS)
     expect(soonestEnd(56.5, setDownAt)).toBeCloseTo(56.5 + BOSS_WIN_HOLD_SECONDS)
     expect(soonestEnd(58, setDownAt)).toBe(RUN_SECONDS)
+  })
+
+  it('stand in for the encore (#2695): the tow sets the car down with no more than its least time left', () => {
+    expect(shippedLevel('level1').mechanics?.encore).toBeUndefined()
+    expect(RUN_SECONDS - setDownAt).toBeLessThanOrEqual(ENCORE.leastLeft)
   })
 
   it('still all leave, one by one, after a late kill', () => {
