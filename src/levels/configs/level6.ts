@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { STAR_SHARES, THE_CATCH } from '../scoring'
+import { ENCORE_POINTS, STAR_SHARES, THE_CATCH } from '../scoring'
 import { STONE_GAZE } from '@/combat/stoneGaze'
 import { withWavesAt } from './shared'
 
@@ -49,8 +49,8 @@ export const level6: LevelConfig = {
   order: 6,
   biome: 'gym',
   // The pests (the 25 of `HUNG_DUST`, 3 rats and 4 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
-  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944, + tricks = 4504
-  maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score,
+  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3944, + tricks = 4504, + the encore's prizes (#2695) = 4624
+  maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS,
   message: 'You sent the Climbing Gym!',
   nextLevel: 'level7',
   // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -118,6 +118,7 @@ export const level6: LevelConfig = {
     boss: 'medusa',
     branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
   }), ...HUNG_DUST, ...STARE_WAVES),
+  mechanics: { encore: true },
   starThresholds: STAR_SHARES,
   environment: {},
 }

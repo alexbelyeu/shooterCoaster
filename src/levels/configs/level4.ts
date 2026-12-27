@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
-import { CHAMPION, STAR_SHARES } from '../scoring'
+import { CHAMPION, ENCORE_POINTS, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /**
@@ -50,12 +50,12 @@ export const level4: LevelConfig = {
   nightDescription: 'A ribbon falls off the northern lights',
   order: 4,
   biome: 'arctic',
-  maxScore: 8 * 15 + 98 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35 + CHAMPION.score, // 2870 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3390, + tricks = 3890, + the champion = 4010
+  maxScore: 8 * 15 + 98 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35 + CHAMPION.score + ENCORE_POINTS, // 2870 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3390, + tricks = 3890, + the champion = 4010, + the encore's prizes (#2695) = 4130
   message: "You've made it! Congrats!",
   nextLevel: 'level5',
   // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
   // brutes. The shelf break (#1384): at the airtime crest the ice shelf cracks into floes and open water for the rest of the run.
-  mechanics: { mammoth: true, shelfBreak: true },
+  mechanics: { mammoth: true, shelfBreak: true, encore: true },
   // The ride kit's (#866, `arcticTrack.ts`).
   ...withWavesAt(paceLevel({
     waves: [
