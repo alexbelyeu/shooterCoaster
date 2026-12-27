@@ -1,5 +1,6 @@
 import type { Matrix4 } from 'three'
 import type { ArcTable } from '@/track/arcLength'
+import type { TourObstacle } from '@/track/introTour'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { pose } from '../../shared/paintedParts'
 import { trackFrameAt } from '../../shared/trackClearance'
@@ -34,4 +35,12 @@ export function layoutCity(groundFn: HeightFunction, track: ArcTable): Matrix4[]
     const z = f.z + f.tx * side
     return pose([x, groundFn(x, z), z], [0, side, 0], [wide, high, wide])
   })
+}
+
+const MINARET_RADIUS = Math.max(...MINARET.map(({ size }) => Math.hypot(size[0], size[2]) / 2))
+const MINARET_TOP = Math.max(...MINARET.map(({ pos, size }) => pos[1] + size[1] / 2))
+
+/** The towers as the intro's tour keeps clear of them. */
+export function cityObstacles(towers: readonly Matrix4[]): TourObstacle[] {
+  return towers.map(({ elements: e }) => ({ x: e[12], z: e[14], r: MINARET_RADIUS * Math.hypot(e[0], e[1], e[2]), top: e[13] + MINARET_TOP * e[5] }))
 }

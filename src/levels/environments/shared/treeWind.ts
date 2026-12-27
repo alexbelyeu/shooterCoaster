@@ -1,16 +1,8 @@
 import * as THREE from 'three'
+import type { TreePart } from './treePlacement'
 
 /** Seconds since start; the one value TreeField updates per frame, shared by every tree material. */
 export const treeWindTime = { value: 0 }
-
-/** A mesh's place on its tree: h/H = base + span · local y, and its instance Y scale is span · H. */
-export interface TreePart {
-  base: number
-  span: number
-}
-
-export const TRUNK_PART: TreePart = { base: 0.3, span: 0.6 }
-export const CANOPY_PART: TreePart = { base: 0.75, span: 0.5 }
 
 const WIND_PARS = /* glsl */ `
 uniform float uWindTime;

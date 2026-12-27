@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, paintedAt, pose, strut, sunShaded } from '@/levels/environments/shared/paintedParts'
 import { darkUnder } from './enemyPaint'
-import { withEmissivePatch, withRim } from './enemyRim'
+import { withEmissivePatch, withRim, withVertexPatch } from './enemyRim'
 import { SCORPION_BODY_COLOR, SCORPION_PINCER_COLOR, SCORPION_LEG_COLOR } from './enemyPalette'
 import type { Warmable } from './warmable'
 
@@ -95,19 +95,6 @@ if (aLeg.w != 0.0) {
   transformed = aLeg.xyz + q;
 }
 `
-function withScuttle<T extends THREE.Material>(material: T): T {
-  const base = material.onBeforeCompile
-  const baseKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    base.call(material, shader, renderer)
-    shader.uniforms.uScuttle = SCORPION_SCUTTLE
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${SCUTTLE_PARS}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${SCUTTLE_VERTEX}`)
-  }
-  material.customProgramCacheKey = () => `${baseKey}-scorpion-scuttle`
-  return material
-}
 
 const SCORPION_RIM = { color: '#ffd9a0', intensity: 0.7, power: 2.2 }
 const chitin = () => withRim(new THREE.MeshStandardMaterial({
@@ -117,7 +104,7 @@ const chitin = () => withRim(new THREE.MeshStandardMaterial({
   flatShading: true,
 }), SCORPION_RIM)
 // Lacquered chitin: Standard, so its facets catch the baked sky (scene.environment).
-export const SCORPION_SHELL_MAT = withScuttle(chitin())
+export const SCORPION_SHELL_MAT = withVertexPatch(chitin(), 'scorpion-scuttle', { uScuttle: SCORPION_SCUTTLE }, SCUTTLE_PARS, SCUTTLE_VERTEX)
 // The stinger glows: its red vertex colour (the tail's is near black) lights it.
 const SCORPION_STING_APPLY = /* glsl */ `totalEmissiveRadiance += vec3(0.8, 0.02, 0.0) * step(0.4, vColor.r);`
 export const SCORPION_TAIL_MAT = withEmissivePatch(chitin(), 'scorpion-sting', {}, '', SCORPION_STING_APPLY)

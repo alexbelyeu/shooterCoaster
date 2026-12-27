@@ -1,11 +1,23 @@
 import { getTerrainSlope, type HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
 import type { ArcTable } from '@/track/arcLength'
+import type { TourObstacle } from '@/track/introTour'
 import { buildTrackIndex } from './trackClearance'
 import type { BiomeTreeConfig } from './types'
 
 /** XZ gap from the track to a trunk, past the widest canopy: a ride running low through the trees (level 4's) stays clear. */
 const TREE_TRACK_CLEAR = 40
+
+/** A mesh's place on its tree: h/H = base + span · local y, and its instance Y scale is span · H. */
+export interface TreePart {
+  base: number
+  span: number
+}
+
+export const TRUNK_PART: TreePart = { base: 0.3, span: 0.6 }
+export const CANOPY_PART: TreePart = { base: 0.75, span: 0.5 }
+/** A crown's half-width, as a share of its tree's height. */
+export const CROWN_WIDTH = 0.4
 
 export interface PlacedTree {
   x: number
@@ -42,4 +54,9 @@ export function placeTrees(count: number, config: BiomeTreeConfig, heightFn: Hei
     trees.push({ x, y: heightFn(x, z), z, height, color: tType.canopyColors(rng), typeIdx })
   }
   return trees
+}
+
+/** The trees as the intro's tour keeps clear of them (#2810): each as wide as its crown, up to its top. */
+export function treeObstacles(trees: readonly PlacedTree[]): TourObstacle[] {
+  return trees.map(({ x, y, z, height }) => ({ x, z, r: height * CROWN_WIDTH, top: y + height * (CANOPY_PART.base + CANOPY_PART.span) }))
 }
