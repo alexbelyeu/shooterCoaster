@@ -6,7 +6,7 @@ import { trackExtent } from '../../shared/trackScatter'
 import { buildTrackIndex } from '../../shared/trackClearance'
 import { createRng } from '@/utils/rng'
 import { cityTowers, clearOfTowers, footprintDistance, KERB_OFFSET, layoutCity, onPavement, streetAxis, TRACK_CLEARANCE, type Tower } from './cityLayout'
-import { towerMatrix } from './cityNeon'
+import { towerBase } from './cityNeon'
 import { HERO_SHOT, STREET_GRID } from './config'
 import { orbitPose } from '@/track/introCamera.hot'
 import { PASS_OUT } from '@/track/introTour'
@@ -63,7 +63,7 @@ describe('layoutCity', () => {
   it("seats every tower on its own ground, the skyline's on the hills: no corner floats, none sinks deep (#2334)", () => {
     const groundFn = createTerrainSurface(createHeightFunction('city', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('city'))
     for (const t of [...layout.towers, ...layout.skyline]) {
-      const base = towerMatrix(t, groundFn).elements[13]
+      const base = towerBase(t, groundFn)
       const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => groundFn(t.x + (sx * t.w) / 2, t.z + (sz * t.d) / 2)))
       expect(Math.min(...corners)).toBeGreaterThan(base)
       expect(groundFn(t.x, t.z) - base).toBeLessThan(15)

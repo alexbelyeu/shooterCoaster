@@ -22,6 +22,10 @@ export interface Tower {
   w: number
   d: number
   h: number
+  /** How high its signs reach. */
+  signTop?: number
+  /** What `towerMasses.ts` builds of it: by the ride 2, ledges and all; in the streets round it 1, its outline; a box beyond. */
+  detail?: number
 }
 
 export type NeonColor = 'magenta' | 'cyan' | 'amber' | 'lime'
@@ -59,6 +63,8 @@ const MIN_BLADE = 8
 const HIGHWAY_CLEARANCE = 8
 /** Towers within this of the track carry signs. */
 const SIGN_REACH = 420
+/** Towers with their centre within these of the track are built in detail, or in outline. */
+const DETAIL_REACH = { full: 130, outline: 500 } as const
 /** The signs' colours: never the drones' cyan (#2767). */
 const NEON: readonly NeonColor[] = ['magenta', 'lime', 'magenta', 'lime', 'amber']
 
@@ -119,10 +125,14 @@ function signsFor(t: Tower, near: NearPoint, rng: Rng, out: NeonSign[]): void {
   const bladeH = Math.min(110, t.h * rng.range(0.3, 0.5))
   const bladeY = rng.range(Math.max(bladeH / 2 + 12, t.h * 0.3), t.h - bladeH / 2 - 4)
   const bladeD = Math.min(26, near.dist - reach - SIGN_CLEARANCE)
-  if (bladeD >= MIN_BLADE) out.push(slab(t, yaw, side * (half - 6), reach + bladeD / 2, bladeY, 3, bladeH, bladeD, color))
+  const hang = (sign: NeonSign) => {
+    out.push(sign)
+    t.signTop = Math.max(t.signTop ?? 0, sign.y + sign.h / 2)
+  }
+  if (bladeD >= MIN_BLADE) hang(slab(t, yaw, side * (half - 6), reach + bladeD / 2, bladeY, 3, bladeH, bladeD, color))
   if (rng() < 0.6) {
     const w = half * 2 * rng.range(0.5, 0.85)
-    out.push(slab(t, yaw, 0, reach + 1.5, rng.range(t.h * 0.45, t.h - 10), w, rng.range(8, 16), 2, rng.pick(NEON)))
+    hang(slab(t, yaw, 0, reach + 1.5, rng.range(t.h * 0.45, t.h - 10), w, rng.range(8, 16), 2, rng.pick(NEON)))
   }
 }
 
@@ -133,8 +143,9 @@ export function layoutCity(track: ArcTable, extent: number, seed = 7323): CityLa
   const towers: Tower[] = []
   const signs: NeonSign[] = []
   for (const t of RIDE_TOWERS) {
-    towers.push({ ...t })
-    signsFor(t, nearestTrackPoint(track, t.x, t.z), rng, signs)
+    const tower = { ...t, detail: 2 }
+    towers.push(tower)
+    signsFor(tower, nearestTrackPoint(track, t.x, t.z), rng, signs)
   }
   const { pitch, street } = STREET_GRID
   const lot = (pitch - street) / 2
@@ -151,13 +162,14 @@ export function layoutCity(track: ArcTable, extent: number, seed = 7323): CityLa
         if (rng() < 0.12) continue
         const w = l.size * rng.range(0.7, 0.95)
         const d = l.size * rng.range(0.7, 0.95)
-        const t = { x: l.x, z: l.z, w, d, h: towerHeight(rng) }
+        const t: Tower = { x: l.x, z: l.z, w, d, h: towerHeight(rng) }
         if (!clearOfTrack(track, index, t, TRACK_CLEARANCE)) continue
         if (Math.hypot(l.x - LANDMARK_SITE.x, l.z - LANDMARK_SITE.z) < HERO_CLEARANCE) continue
         if (nearHighway(HIGHWAY, t.x, t.z, Math.hypot(t.w, t.d) / 2 + HIGHWAY_CLEARANCE)) continue
         if (RIDE_TOWERS.some((r) => Math.abs(r.x - t.x) < (r.w + t.w) / 2 && Math.abs(r.z - t.z) < (r.d + t.d) / 2)) continue
         towers.push(t)
         const near = nearestTrackPoint(track, t.x, t.z)
+        t.detail = near.dist < DETAIL_REACH.full ? 2 : near.dist < DETAIL_REACH.outline ? 1 : 0
         if (near.dist < SIGN_REACH && rng() < 0.75) signsFor(t, near, rng, signs)
       }
     }
