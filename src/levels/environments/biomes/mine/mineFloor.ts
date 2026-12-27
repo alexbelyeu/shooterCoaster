@@ -3,7 +3,7 @@ import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { segmentDistance } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
 import { CAVE_BOUNDS } from './caveShell'
-import { FLOOR_Y, HALL, hallFloor, lakeDepthShare, rubble } from './config'
+import { FLOOR_Y, HALL, hallFloor, lakeDepthShare, rubble, stopeShare } from './config'
 import type { Beam } from './mineLayout'
 
 // What lies on level 10's floor (#1840), pure: heaps of ore on the floor's swells, clear of the track, the lake and
@@ -45,6 +45,7 @@ export function floorDressing(t: ArcTable, beams: Beam[], feet: readonly V3[]): 
   const free = (x: number, z: number) =>
     !index.near(x, z, SITE.near) &&
     lakeDepthShare(x, z) < -0.06 &&
+    stopeShare(x, z) < -0.1 &&
     CAVE_BOUNDS.shell!.inside(x, FLOOR_Y + 40, z) &&
     low.every(({ a, b, thick }) => segmentDistance(x, z, a[0], a[2], b[0], b[2]) > SITE.clear + thick / 2) &&
     feet.every(([fx, , fz]) => Math.hypot(x - fx, z - fz) > SITE.clear + 20) &&
