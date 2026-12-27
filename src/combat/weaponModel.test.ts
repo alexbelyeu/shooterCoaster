@@ -8,7 +8,7 @@ describe('the gun reads in the dark (#2294)', () => {
     const geo = buildWeaponGeometry()
     const { aFace, aPart, position } = geo.attributes
     expect(aFace.count).toBe(position.count)
-    const ring = 21
+    const ring = 9
     expect(aFace.getX(0)).toBe(0)
     expect(aFace.getX(ring - 1)).toBeCloseTo(aFace.getZ(0))
     expect(aFace.getY(0) - aFace.getY(ring)).toBeCloseTo(0.62)

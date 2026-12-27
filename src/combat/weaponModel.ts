@@ -33,10 +33,10 @@ const GRIP = [[0, -0.15], [0.064, -0.12], [0.05, -0.092], [0.06, -0.03], [0.058,
 const NO_EDGE = [1, 1, 2, 2] as const
 
 /** A tube along the barrel, from radius `back` to radius `front`. Its seam is underneath. */
-const tube = (back: number, front: number, length: number) =>
-  new THREE.CylinderGeometry(back, front, length, 20).rotateX(Math.PI / 2)
+const tube = (back: number, front: number, length: number, capped = false) =>
+  new THREE.CylinderGeometry(back, front, length, 8, 1, !capped).rotateX(Math.PI / 2)
 
-const ball = (r: number) => new THREE.SphereGeometry(r, 10, 6)
+const ball = (r: number) => new THREE.SphereGeometry(r, 7, 4)
 
 /** `aFace`: the place on the tube's wall unrolled, then the wall's size, in model units. `aPart`: takes the finish's mark, turns with the drum. */
 function setPartAttributes(geo: THREE.BufferGeometry, paint: Paint, turns: boolean) {
@@ -63,15 +63,15 @@ export function buildWeaponGeometry(finish: GunFinish = GUN_FINISHES[0]): THREE.
     { geo: tube(0.079, 0.076, 0.07), paint: 'accent', z: -0.36 },
     { geo: tube(0.069, 0.065, 0.07), paint: 'accent', z: -0.6 },
     { geo: tube(0.05, 0.1, 0.13), paint: 'accent', z: -0.825 },
-    { geo: tube(0.104, 0.104, 0.03), paint: 'sight', z: -0.905 },
+    { geo: tube(0.104, 0.104, 0.03, true), paint: 'sight', z: -0.905 },
     { geo: tube(0.098, 0.098, 0.03), paint: 'sight', z: 0.088 },
     { geo: tube(0.086, 0.098, 0.18), paint: 'body', z: 0.2 },
-    { geo: tube(0.05, 0.086, 0.05), paint: 'sight', z: 0.315 },
+    { geo: tube(0.05, 0.086, 0.05, true), paint: 'sight', z: 0.315 },
     // No stock: it would reach into the bottom-right HUD corner.
     { geo: ball(0.045), paint: 'dark', z: 0.335 },
     { geo: tube(0.012, 0.012, 0.12).rotateX(Math.PI / 2), paint: 'sight', z: -0.7, y: 0.11 },
     { geo: ball(0.026), paint: 'sight', z: -0.7, y: 0.18 },
-    { geo: new THREE.LatheGeometry(GRIP.map(([r, y]) => new THREE.Vector2(r, y)), 12).rotateX(-0.3), paint: 'dark', z: 0.2, y: -0.22 },
+    { geo: new THREE.LatheGeometry(GRIP.map(([r, y]) => new THREE.Vector2(r, y)), 8).rotateX(-0.3), paint: 'dark', z: 0.2, y: -0.22 },
   ]
   for (let i = 0; i < DRUM_PANELS; i++) {
     const geo = new THREE.CylinderGeometry(0.105, 0.105, 0.25, 3, 1, true, i * DRUM_STEP, DRUM_STEP).rotateX(Math.PI / 2)
