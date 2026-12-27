@@ -7,7 +7,7 @@ import { tAtDistance } from './arcLength.hot'
 import { buildTrackGeometry, trackFrame } from './trackGeometry'
 import { dropPieceLength } from './mechanics'
 import { mergePainted, paintedAt } from '@/levels/environments/shared/paintedParts'
-import { stationParts, withLight } from './stationGeometry'
+import { stationParts, withLight, type StationDressing } from './stationGeometry'
 
 type RGB = [number, number, number]
 
@@ -40,12 +40,12 @@ function framePart(curve: TrackCurve, t: number, geometry: THREE.BufferGeometry,
 }
 
 /** The station (`stationGeometry.ts`) placed in the track's frame at the car's start, and its launch fins. */
-function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: TrackDimensions, tint: THREE.Color): THREE.BufferGeometry[] {
+function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: TrackDimensions, tint: THREE.Color, dressing?: StationDressing): THREE.BufferGeometry[] {
   trackFrame(curve, m.from, point, forward, right, up)
   matrix.makeBasis(right, up, forward).scale(up.setScalar(dims.eyeHeight)).setPosition(point)
   // Level 5's lava tube closes round the station's front.
   const inTube = table.tunnels?.some((t) => t.fromS < 3 * dims.eyeHeight)
-  const parts = stationParts(tint, inTube).map((g) => g.applyMatrix4(matrix))
+  const parts = stationParts(tint, inTube, dressing).map((g) => g.applyMatrix4(matrix))
   // Launch fins down the middle, one per tie, from the car's start to the launch's end.
   const fin: [number, number, number] = [dims.railRadius * 0.8, dims.railRadius * 3, dims.tieSpacing * 0.55]
   for (let d = m.from * table.length; d < m.to * table.length; d += dims.tieSpacing) {
@@ -110,7 +110,7 @@ function towEnds(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions): THR
 
 /**
  * The mechanics' structures (#699) as one vertex-coloured geometry: station and fins, drop guides, turntables, a tow's
- * ends; null if none. `tint` is the world's colour on the station (`stationTint`).
+ * ends; null if none. `tint` is the world's colour on the station (`stationTint`), `dressing` its own things there.
  */
 export function buildMechanicsGeometry(
   curve: TrackCurve,
@@ -118,6 +118,7 @@ export function buildMechanicsGeometry(
   mechanics: readonly RideMechanic[],
   dims: TrackDimensions,
   tint: THREE.Color,
+  dressing?: StationDressing,
 ): THREE.BufferGeometry | null {
   const parts: THREE.BufferGeometry[] = []
   const disc = (t: number) => {
@@ -131,7 +132,7 @@ export function buildMechanicsGeometry(
     }
   }
   for (const m of mechanics) {
-    if (m.kind === 'station') parts.push(...station(curve, table, m, dims, tint))
+    if (m.kind === 'station') parts.push(...station(curve, table, m, dims, tint, dressing))
     else if (m.kind === 'dropTrack') parts.push(...dropGuides(curve, m, dims))
     else if (m.kind === 'tow') parts.push(...towEnds(curve, m, dims))
     else if (m.kind === 'backwards') {
