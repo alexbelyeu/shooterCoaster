@@ -78,6 +78,10 @@ export function pose(
 export const paintedBall = (color: string, at: [number, number, number], size: [number, number, number]): THREE.BufferGeometry =>
   painted(new THREE.SphereGeometry(1, 14, 10), color, at, undefined, size)
 
+/** Two round white eyes `x` either side of the middle, facing +z, their pupils `color`. */
+export const eyes = (color: string, x: number, y: number, z: number): THREE.BufferGeometry[] =>
+  [-1, 1].flatMap((s) => [paintedBall('#ffffff', [x * s, y, z], [9, 10, 5]), paintedBall(color, [(x - 2) * s, y - 1, z + 4], [4, 6, 4])])
+
 /** Swap the 2nd and 3rd corner of every triangle of a non-indexed geometry. */
 export function flipWinding(g: THREE.BufferGeometry): THREE.BufferGeometry {
   for (const attr of Object.values(g.attributes) as THREE.BufferAttribute[]) {
