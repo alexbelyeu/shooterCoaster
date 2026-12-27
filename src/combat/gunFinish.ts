@@ -27,9 +27,9 @@ export interface GunFinish {
 
 /** In winning order. Bodies are no darker than the house gun's, so none is harder to see in the dark (#2294). */
 export const GUN_FINISHES: readonly GunFinish[] = [
-  { id: 'house', name: 'House gun', stars: 0, body: '#566072', dark: '#1f232b', accent: '#ff8a1f', sight: '#ff3b3b' },
-  { id: 'tin', name: 'Painted tin', stars: 3, body: '#2f9a68', dark: '#7d1c20', accent: '#f6e7c1', sight: '#ff3b3b' },
-  { id: 'brass', name: 'Brass', stars: 8, body: '#a87a3c', dark: '#4a2416', accent: '#a3262b', sight: '#ff3b3b' },
+  { id: 'house', name: 'House gun', stars: 0, body: '#b02c26', dark: '#5a2f1a', accent: '#f6e7c1', sight: '#e9b53d' },
+  { id: 'tin', name: 'Painted tin', stars: 3, body: '#2f9a68', dark: '#7d1c20', accent: '#f6e7c1', sight: '#e9b53d' },
+  { id: 'brass', name: 'Brass', stars: 8, body: '#a87a3c', dark: '#6a3420', accent: '#a3262b', sight: '#ffd98a' },
   {
     id: 'candy', name: 'Candy stripe', stars: 14, body: '#fff1dc', dark: '#9c1622', accent: '#d9301f', sight: '#63b7e6',
     mark: { color: '#d9301f', dots: false, per: 9, size: 0.25, glow: 0 },
@@ -39,7 +39,7 @@ export const GUN_FINISHES: readonly GunFinish[] = [
     mark: { color: '#fff1dc', dots: true, per: 9, size: 0.3, glow: 0 },
   },
   {
-    id: 'midnight', name: 'Midnight', stars: 25, body: '#3f5ab4', dark: '#262a5c', accent: '#e9b53d', sight: '#ff3b3b',
+    id: 'midnight', name: 'Midnight', stars: 25, body: '#3f5ab4', dark: '#3a3f86', accent: '#e9b53d', sight: '#f6e7c1',
     mark: { color: '#ffdf9a', dots: true, per: 9, size: 0.2, glow: 1 },
   },
   { id: 'gold', name: 'Solid gold', stars: 30, body: '#ffc42e', dark: '#c07d10', accent: '#fff0a8', sight: '#d9301f' },
