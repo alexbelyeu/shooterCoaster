@@ -86,8 +86,7 @@ export function turfGeometry(meshes: readonly TurfMesh[]): THREE.BufferGeometry 
   const parts = meshes.map((m) => {
     const colors = new Float32Array(m.rise.length * 3)
     for (let i = 0; i < m.rise.length; i++) c.copy(hollow).lerp(crown, Math.min(1, m.rise[i] / 0.05)).lerp(path, m.worn[i]).toArray(colors, i * 3)
-    return geometryOf({ position: m.positions, color: colors })
-      .setIndex(new THREE.BufferAttribute(m.index, 1))
+    return geometryOf({ position: m.positions, color: colors }).setIndex(new THREE.BufferAttribute(m.index, 1))
   })
   const g = mergePainted(parts)
   g.computeVertexNormals()
