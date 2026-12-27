@@ -134,6 +134,14 @@
     <g stroke="none"><path d="M61 33h11v8H61zM40 43h8v9h-8z" fill="#fff"/><path d="M48 54h11v8H48z" fill="#f28ac0"/><path d="M73 43h12v9H73z" fill="#e9b53d"/></g>
     <path d="M12 16l10 6M10 60l12-5M108 16l-10 6M110 60l-12-5" stroke="#e9b53d" stroke-width="4"/>
   </symbol>
+  <symbol id="level6-champion" viewBox="0 0 120 80">
+    <circle cx="38" cy="16" r="11" fill="#8d84a8"/><circle cx="82" cy="16" r="11" fill="#8d84a8"/>
+    <circle cx="38" cy="16" r="6" fill="#f28ac0"/><circle cx="82" cy="16" r="6" fill="#f28ac0"/>
+    <path d="M36 50q-6-36 24-36t24 36z" fill="#8d84a8"/><ellipse cx="60" cy="38" rx="13" ry="8" fill="#f6e7c1"/>
+    <circle cx="60" cy="34" r="6" fill="#d8402f"/><path d="M56 45h8v5h-8z" fill="#fff8e4"/>
+    <path d="M34 52h52l-6 26H40z" fill="#d8402f"/><path d="M36 60h48l-2 6H38z" fill="#f7c531"/><rect x="30" y="47" width="60" height="7" rx="3" fill="#fff8e4"/>
+    <circle cx="49" cy="26" r="2.5" fill="#1b110d" stroke="none"/><circle cx="71" cy="26" r="2.5" fill="#1b110d" stroke="none"/>
+  </symbol>
   <symbol id="level7-rareSight" viewBox="0 0 120 80">
     <path d="M84 40q14-26 30-20-8 12-8 20t8 20q-16 6-30-20z" fill="#f28ac0"/>
     <path d="M8 40q18-26 44-22t38 22q-12 18-38 22T8 40z" fill="#fff8e4"/>
