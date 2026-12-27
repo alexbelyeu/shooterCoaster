@@ -6,6 +6,7 @@ import { NEON_RGB } from './cityNeon'
 import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE, surgeGlsl } from './gridLights'
 import { chainLight, DANCE } from './chainLight'
 import { CROSSING_X, HIGHWAY } from './highwayLayout'
+import { BAYS, STOREY } from './towerMasses'
 import { SUN_SHADE, sunlitGlsl } from './sunShade'
 import { hashGlsl } from '../../shared/noiseGlsl'
 import { patchShader } from '../../shared/patchShader'
@@ -33,31 +34,31 @@ float shopHash(float p, float into, float n) {
 const towerVaryings = /* glsl */ `
 varying vec3 vCityPos;
 flat varying vec3 vCityNormal;
-flat varying vec3 vCityTower; // x: seed, y: base, z: top
+flat varying vec4 vCityTower; // x: seed, y: base, z: top of this box, w: its look
 varying float vCityAcross; // -0.5 to 0.5 across the face
 varying float vGridLit;
 `
 
-// The towers are an axis-aligned unit box scaled per instance in world space: the object normal names the face.
+// The towers are unit boxes scaled per instance in world space, their walls axis-aligned: the object normal names the face.
 const towerVertexBody = /* glsl */ `
 vCityPos = (instanceMatrix * vec4(transformed, 1.0)).xyz;
 vCityNormal = normal;
 vCityAcross = dot(transformed.zx, abs(normal.xz));
-vCityTower = vec3(
-  fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453),
-  instanceMatrix[3].y,
-  instanceMatrix[3].y + instanceMatrix[1].y
-);
-vGridLit = gridLit(instanceMatrix[3].xz);
+vCityTower = vec4(fract(sin(dot(aTower.xy, vec2(12.9898, 78.233))) * 43758.5453), aTower.z, instanceMatrix[3].y + instanceMatrix[1].y, aTower.w);
+vGridLit = gridLit(aTower.xy);
 `
+
+/** By facade (`FACADE`): a window's cell in world units and its half size in it. Built out here: a nested template would ship unminified. */
+const BAY_LIST = BAYS.map((bay) => `vec4(${bay})`).join()
 
 const towerFragmentHead = /* glsl */ `
 ${SHOPS}
 ${surgeGlsl}
 uniform float uDance;
 uniform float uBars;
-// A window bay's width and a storey's height (world units)
-const vec2 BAY = vec2(11.0, 13.0);
+// By facade: its windows, and the wall's colour by day
+const vec4 BAYS[4] = vec4[4](${BAY_LIST});
+const vec3 WALLS[4] = vec3[4](vec3(0.66, 0.53, 0.42), vec3(0.5, 0.47, 0.47), vec3(0.52, 0.23, 0.15), vec3(0.2, 0.26, 0.42));
 // The street level, two storeys of shopfronts: p along the wall and up it, in shops (the lowest 0.15 is in the ground)
 vec3 cityShops(vec2 p, float h) {
   float x = fract(p.x);
@@ -78,7 +79,7 @@ vec3 cityShops(vec2 p, float h) {
 
 // Lit windows by storey and bay, a share of them per tower; past a few pixels a window fades to the facade's average
 // glow so the far towers shimmer neither in nor out. Some towers wear a cool rim at the roof line for the dark rule.
-// Grid Down (#1406): the windows and rim go out with the tower's block; on the generator (the hero tower) a few floors
+// Grid Down (#1406): the windows, lanterns and rim go out with the tower's block; on the generator (the hero tower) a few floors
 // and the rim stay lit. In the dark (#2099) a moonlit roof line (never under 1.5 px, so the far skyline doesn't shimmer)
 // and steady red aircraft lamps on tall towers' corners (faded before they go sub-pixel) keep it readable.
 // Close up (#2323) a window is a room in a frame with a sill, or dark glass holding the sky, and the lowest two storeys
@@ -87,45 +88,51 @@ vec3 cityShops(vec2 p, float h) {
 const towerFragmentBody = /* glsl */ `
 {
   float seed = vCityTower.x;
-  float wall = 1.0 - step(0.5, abs(vCityNormal.y));
+  int facade = int(vCityTower.w) % 4;
+  float trim = step(3.5, vCityTower.w);
+  float lantern = step(7.5, vCityTower.w);
+  float upright = 1.0 - step(0.5, abs(vCityNormal.y));
+  float wall = upright * (1.0 - trim);
   // The face's own axes: along the wall, up, into it
   bool facesX = abs(vCityNormal.x) > 0.5;
   vec3 pos = facesX ? vCityPos.zyx : vCityPos;
   vec3 ray = pos - (facesX ? cameraPosition.zyx : cameraPosition);
   pos.y -= vCityTower.y;
-  vec2 cellUv = pos.xy / BAY;
+  vec4 bay = BAYS[facade];
+  vec2 cellUv = pos.xy / bay.xy;
   vec2 cell = floor(cellUv);
   vec2 f = fract(cellUv);
-  float pane = step(abs(f.x - 0.5), 0.32) * step(abs(f.y - 0.53), 0.25);
+  // Brick has its windows in pairs
+  if (facade == 2) f.x += 0.12 - 0.24 * mod(cell.x, 2.0);
+  float pane = step(abs(f.x - 0.5), bay.z) * step(abs(f.y - 0.5), bay.w);
   float salt = seed * 113.0 + dot(vCityNormal.xz, vec2(12.9898, 78.233));
-  float h = hash(cell + salt);
+  // Offices light by the run of windows, homes by the window
+  float h = hash((facade % 2 == 1 ? floor(cell / vec2(4.0, 1.0)) : cell) + salt);
   float litShare = 0.18 + 0.4 * seed;
 #ifdef CITY_SUNRISE
   litShare *= 0.5; // half of them gone home
 #endif
   float lit = step(1.0 - litShare, h);
-  vec3 tint = cityTint(hash(cell.yx + seed * 71.0));
-  // A long chain's level meters (#2619): twelve storeys each, a bar to a pair of bays, blue to violet: neither the drones' cyan nor the bots' pink
-  float up = fract(cell.y / 12.0);
-  float swing = 0.75 + 0.25 * cos(3.14159 * uDance + 6.2832 * hash(vec2(floor(cell.x * 0.5), salt)));
+  vec3 tint = cityTint(fract(h * 91.0));
+  // A long chain's level meters (#2619): twelve storeys each, a bar to a few bays, blue to violet: neither the drones' cyan nor the bots' pink
+  vec2 meter = floor(pos.xy / vec2(22.0, ${STOREY.toFixed(1)}));
+  float up = fract(meter.y / 12.0);
+  float swing = 0.75 + 0.25 * cos(3.14159 * uDance + 6.2832 * hash(vec2(meter.x, salt)));
   float bar = smoothstep(0.0, 0.08, uBars * swing - up);
   vec3 dance = mix(vec3(0.12, 0.1, 1.0), vec3(0.5, 0.1, 1.0), up);
   float px = max(fwidth(cellUv.x), fwidth(cellUv.y));
   float aa = 1.0 - smoothstep(0.25, 0.6, px);
   float close = 1.0 - smoothstep(0.05, 0.14, px);
-  float pick = fract(h * 37.0);
-  const vec3 wallTint = vec3(0.045, 0.05, 0.12);
-  vec2 look = ray.xy / BAY / abs(ray.z);
-  // The lamp on the back wall, someone at home halfway in (in some), a blind part way down
-  vec2 back = clamp(f + look * 9.0, 0.0, 1.0) - vec2(0.5, 0.95);
-  vec2 who = f + look * 4.0 - vec2(2.0 * pick, 0.56);
-  float body = max(step(length(who), 0.08), step(abs(who.x), 0.12) * step(who.y, -0.08));
-  float light = mix((0.16 + 0.95 / (1.0 + 9.0 * dot(back, back))) * (1.0 - 0.85 * body), 0.3, step(1.1 - pick, f.y));
-  vec3 room = mix(wallTint * f.y, tint * light, lit) * smoothstep(0.01, 0.04, min(abs(f.x - 0.5), abs(f.y - 0.62)));
+  vec3 stone = WALLS[facade] * (0.8 + 0.4 * fract(seed * 5.0));
+  // The city's glow by the way a face looks, so a pier, a ledge and the wall behind them part
+  vec3 wallTint = stone * vec3(0.12, 0.11, 0.2) * (0.95 + dot(vCityNormal, vec3(0.22, 0.4, 0.12)));
+  float look = ray.y / bay.y / abs(ray.z);
+  // Brighter towards the lamp on the back wall, a blind part way down
+  float light = mix(clamp(f.y + look * 9.0, 0.3, 1.0), 0.3, step(1.1 - fract(h * 37.0), f.y));
+  vec3 room = mix(vec3(0.045, 0.05, 0.12) * f.y, tint * light, lit) * smoothstep(0.01, 0.04, min(abs(f.x - 0.5), abs(f.y - 0.62)));
   vec3 windows = mix(vec3(1.0, 0.72, 0.42) * litShare * 0.33, pane * mix(tint * lit, room, close), aa);
   float below = vCityTower.z - vCityPos.y;
-  float rim = step(0.55, seed) * step(below, 2.5);
-  float edge = abs(vCityAcross);
+  float rim = wall * step(0.55, seed) * step(below, 2.5);
 #ifdef CITY_GENERATOR
   windows *= mix(step(0.78, hash(vec2(cell.y, seed * 7.0))), 1.0, vGridLit);
 #else
@@ -133,7 +140,7 @@ const towerFragmentBody = /* glsl */ `
   rim *= vGridLit;
   float rowPx = fwidth(vCityPos.y);
   float roofLine = step(below, max(1.6, 1.5 * rowPx));
-  float lamp = step(220.0, vCityTower.z - vCityTower.y) * step(0.43, edge) * step(abs(below - 3.5), 1.5) * (1.0 - smoothstep(0.8, 1.6, rowPx));
+  float lamp = step(220.0, vCityTower.z - vCityTower.y) * step(0.43, abs(vCityAcross)) * step(abs(below - 3.5), 1.5) * (1.0 - smoothstep(0.8, 1.6, rowPx));
   totalEmissiveRadiance += (1.0 - vGridLit) * wall * (vec3(0.27, 0.342, 0.558) * roofLine + vec3(3.0, 0.18, 0.09) * lamp);
 #endif
 #ifdef CITY_SUNRISE
@@ -142,27 +149,32 @@ const towerFragmentBody = /* glsl */ `
 #endif
   // By torchlight in the blackout; the wall behind dims, so a target stands out as well as before
   windows = mix(windows, dance * mix(0.3, pane, aa) * mix(0.15, 0.6, vGridLit), bar);
-  // The wall itself (#2104): a dim frame round the panes and lit corners (never under 1.5 px), so near windows and the
-  // signs read as on a tower, not as pale panels floating against the night sky; dimmer in the blackout.
-  float edgePx = fwidth(edge);
-  float cornerW = 0.5 - max(0.012, 1.5 * edgePx);
-  float corner = smoothstep(cornerW - edgePx, cornerW, edge);
-  vec3 facade = wallTint * (0.3 + 0.7 * (1.0 - pane) * aa + 2.0 * corner) * (1.0 - 0.3 * bar);
-  // Close up: a sill under each window, a line at each floor, the wall paler towards the lit street
-  float sill = step(abs(f.y - 0.25), 0.02) * step(abs(f.x - 0.5), 0.36);
-  facade *= mix(1.0, 0.65 + 0.7 * exp(-pos.y / 90.0) + 0.9 * sill - 0.5 * step(f.y, 0.05), close);
+  // The wall itself (#2104): dim round the panes, paler on the trim, so near windows and
+  // the signs read as on a tower, not as pale panels floating against the night sky; dimmer in the blackout.
+  // A roof is laid in sheets
+  vec2 sheet = step(fract(vCityPos.xz / 17.0), vec2(0.06));
+  float flatTop = 0.55 - 0.25 * max(sheet.x, sheet.y) * close;
+  // Close up: a sill under each window, a line at each floor, all of it paler towards the lit street
+  float sill = wall * step(abs(f.y - 0.48 + bay.w), 0.02) * step(abs(f.x - 0.5), bay.z + 0.04);
+  vec3 glow = wallTint * mix(mix(flatTop, 0.3 + 0.7 * (1.0 - pane) * aa, upright), 1.5, trim) * (1.0 - 0.3 * bar * wall);
+  glow *= mix(1.0, 0.65 + 0.7 * exp(-pos.y / 90.0) + 0.9 * sill - 0.5 * wall * step(f.y, 0.05), close);
 #ifdef CITY_SUNRISE
-  // By the sun the wall is pale stone or concrete round dark glass that holds the sky, the roof bare
+  // By the sun the wall is its own colour round dark glass that holds the sky
   float glass = wall * pane * aa;
-  diffuseColor.rgb = mix(vec3(0.6, 0.47, 0.42), vec3(0.4, 0.4, 0.46), smoothstep(0.35, 0.65, fract(seed * 5.0))) * mix(0.76, 1.0, aa) * (1.0 - 0.8 * glass);
+  diffuseColor.rgb = stone * mix(0.76, 1.0, max(aa, trim)) * (1.0 - 0.8 * glass);
   diffuseColor.rgb *= mix(1.0, 1.0 + 0.25 * sill - 0.3 * step(f.y, 0.05), wall * close);
   roughnessFactor = mix(0.85, 0.16, glass);
-  facade = vec3(0.0);
+  glow = vec3(0.0);
 #endif
-  float street = step(cell.y, 1.0) * (1.0 - smoothstep(0.04, 0.12, px)) * vGridLit;
-  vec3 shops = cityShops(cellUv * 0.5, shopHash(cellUv.x * 0.5, pos.z, vCityNormal.x + vCityNormal.z));
-  totalEmissiveRadiance += wall * (mix(facade * mix(0.35, 1.0, vGridLit) + windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4)
-    + surgeLight(vCityPos, vCityNormal) * (1.0 - 0.6 * pane * aa));
+  float pxShop = max(fwidth(pos.x), fwidth(pos.y)) / 12.0;
+  vec2 shop = pos.xy / vec2(22.0, ${(2 * STOREY).toFixed(1)});
+  float street = wall * step(shop.y, 1.0) * (1.0 - smoothstep(0.04, 0.12, pxShop)) * vGridLit;
+  vec3 shops = cityShops(shop, shopHash(shop.x, pos.z, vCityNormal.x + vCityNormal.z));
+  // A lantern is a cage of light, amber or pink
+  float cage = mix(0.7, step(0.2, fract(pos.x / 6.0)), aa) * vGridLit * lantern;
+  totalEmissiveRadiance += mix(glow * mix(0.35, 1.0, vGridLit) + wall * windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4)
+    + cage * mix(vec3(1.0, 0.5, 0.16), vec3(0.9, 0.2, 0.6), step(0.5, fract(seed * 9.0)))
+    + surgeLight(vCityPos, vCityNormal) * (1.0 - 0.6 * pane * aa * wall);
 }
 `
 
@@ -181,7 +193,7 @@ export function createTowerMaterial({ generator = false, sunrise = false } = {})
   const material = new THREE.MeshStandardMaterial({ color: 0x1a1a26, roughness: 0.38, metalness: sunrise ? 0 : 0.55 })
   material.defines = { ...material.defines, ...(generator && { CITY_GENERATOR: '' }), ...(sunrise && { CITY_SUNRISE: '' }) }
   patchShader(material, `city-tower-${generator}-${sunrise}`, { ...GRID_UNIFORMS, ...(sunrise && SUN_SHADE), uDance: DANCE, uBars: chainLight.lit }, {
-    common: towerVaryings + gridLitGlsl,
+    common: 'attribute vec4 aTower;' + towerVaryings + gridLitGlsl,
     begin_vertex: towerVertexBody,
   }, {
     common: towerVaryings + towerFragmentHead + (sunrise ? sunlitGlsl : ''),

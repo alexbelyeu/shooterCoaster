@@ -7,6 +7,7 @@ import { GLYPH_MAP } from './cityNeon'
 import { SIGN_MAP, signMap } from './cityShaders'
 import { glyphMap } from './signGlyphs'
 import Towers from './Towers'
+import { massesOf } from './towerMasses'
 import Traffic from './Traffic'
 import { laneRuns, layoutTraffic } from './trafficPaths'
 
@@ -17,7 +18,8 @@ export default function CityDecorations({ groundFn, track, atmosphere }: BiomeDe
   // `terrainNoise`'s city is flat out to the skyline ring
   const ground = groundFn(0, 0)
   const traffic = useMemo(() => layoutTraffic(laneRuns(track, extent * CITY_REACH, streetTowers(layout)), ground), [track, extent, layout, ground])
-  const towers = useMemo(() => [...layout.towers, ...layout.skyline], [layout])
+  // Those by the ride first: drawn first, they spare the GPU the walls behind them
+  const towers = useMemo(() => [...layout.towers, ...layout.skyline].sort((a, b) => (b.detail ?? 0) - (a.detail ?? 0)), [layout])
   useLayoutEffect(() => {
     const maps = [(SIGN_MAP.value = signMap(layout.signs)), (GLYPH_MAP.value = glyphMap())]
     return () => maps.forEach((map) => map.dispose())
@@ -25,7 +27,7 @@ export default function CityDecorations({ groundFn, track, atmosphere }: BiomeDe
   const sunrise = !!atmosphere.sunlit
   useLayoutEffect(() => {
     if (!sunrise) return
-    const shade = setSunShade(bakeSunShade(streetTowers(layout), atmosphere.sunDirection), ground)
+    const shade = setSunShade(bakeSunShade(streetTowers(layout).flatMap((t) => massesOf(t)), atmosphere.sunDirection), ground)
     return () => shade.dispose()
   }, [layout, ground, sunrise, atmosphere])
 
