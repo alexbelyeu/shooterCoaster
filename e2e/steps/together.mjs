@@ -38,7 +38,7 @@ export async function togetherCheck(newPage) {
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
   await page.setViewportSize({ width: 960, height: 540 })
   await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
-  await page.locator('.level-select-pass').click({ timeout: 30000 })
+  await page.locator('.level-select-pass:not(.level-select-book)').click({ timeout: 30000 })
   await page.locator('.pass-count button', { hasText: 'Together' }).click({ timeout: 30000 })
   if (await page.locator('.pass-setup .fair-go').count()) problems.push('Start is offered with no pad')
   if (!(await page.locator('.pass-setup [role="status"]').textContent())?.includes('controller')) problems.push('the page does not say what is needed')

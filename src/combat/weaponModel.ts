@@ -5,7 +5,7 @@ import { LUMA } from '@/canvas/post/colourGrade'
 import { GUN_FINISHES, type GunFinish } from './gunFinish'
 import { WEAPONS } from './weapons/weaponTypes'
 
-// Model space: barrel along -Z, receiver centre at the origin, ~1.4 units long.
+// Model space: barrel along -Z, drum at the origin, ~1.4 units long.
 export const TIP = new THREE.Vector3(0, 0, -0.93)
 export const FLASH_SIZE = 0.42 // model units
 export const TRACER_WIDTH = 0.045 // model units, at the barrel end
@@ -16,61 +16,71 @@ type Paint = 'body' | 'dark' | 'accent' | 'sight'
 interface Part {
   geo: THREE.BufferGeometry
   paint: Paint
-  pos: [number, number, number]
-  rotX?: number
+  /** Centre along the barrel, then up from its axis. */
+  z: number
+  y?: number
+  turns?: boolean
 }
 
-/** `aFace` on the barrel's cylinders: far from any edge. */
+const DRUM_PANELS = 8
+/** The drum's turn at each shot (radians): one panel, so the colours have changed places when it stops. */
+export const DRUM_STEP = (2 * Math.PI) / DRUM_PANELS
+
+/** The turned grip's outline from its foot up: radius, height. */
+const GRIP = [[0, -0.15], [0.064, -0.12], [0.05, -0.092], [0.06, -0.03], [0.058, 0.03], [0.042, 0.08], [0.056, 0.15]]
+
+/** `aFace` away from any edge: on all but the walls of the tubes. */
 const NO_EDGE = [1, 1, 2, 2] as const
 
-/** Per vertex: its place on its box face, then the face's size, in model units. */
-function faceAttribute(geo: THREE.BufferGeometry): THREE.BufferAttribute {
+/** A tube along the barrel, from radius `back` to radius `front`. Its seam is underneath. */
+const tube = (back: number, front: number, length: number, capped = false) =>
+  new THREE.CylinderGeometry(back, front, length, 8, 1, !capped).rotateX(Math.PI / 2)
+
+const ball = (r: number) => new THREE.SphereGeometry(r, 7, 4)
+
+/** `aFace`: the place on the tube's wall unrolled, then the wall's size, in model units. `aPart`: takes the finish's mark, turns with the drum. */
+function setPartAttributes(geo: THREE.BufferGeometry, paint: Paint, turns: boolean) {
   const { uv } = geo.attributes
-  const out = new Float32Array(uv.count * 4)
-  if (geo instanceof THREE.BoxGeometry) {
-    const { width: w, height: h, depth: d } = geo.parameters
-    // BoxGeometry's faces, 4 vertices each: +x, -x, +y, -y, +z, -z
-    const sizes = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]
-    for (let i = 0; i < uv.count; i++) {
-      const [su, sv] = sizes[Math.floor(i / 4)]
-      out.set([uv.getX(i) * su, uv.getY(i) * sv, su, sv], i * 4)
-    }
-  } else {
-    for (let i = 0; i < uv.count; i++) out.set(NO_EDGE, i * 4)
+  const face = new Float32Array(uv.count * 4)
+  const part = new Float32Array(uv.count * 2)
+  const wall = geo instanceof THREE.CylinderGeometry && !turns ? geo.parameters : null
+  // CylinderGeometry's wall is its first two rings of vertices, the caps come after
+  const wallEnd = wall ? 2 * (wall.radialSegments + 1) : 0
+  for (let i = 0; i < uv.count; i++) {
+    if (wall && i < wallEnd) {
+      const round = Math.PI * (wall.radiusTop + wall.radiusBottom)
+      face.set([uv.getX(i) * round, uv.getY(i) * wall.height, round, wall.height], i * 4)
+    } else face.set(NO_EDGE, i * 4)
+    part.set([paint === 'body' && i < wallEnd ? 1 : 0, turns ? 1 : 0], i * 2)
   }
-  return new THREE.BufferAttribute(out, 4)
+  geo.setAttribute('aFace', new THREE.BufferAttribute(face, 4))
+  geo.setAttribute('aPart', new THREE.BufferAttribute(part, 2))
 }
 
 export function buildWeaponGeometry(finish: GunFinish = GUN_FINISHES[0]): THREE.BufferGeometry {
-  const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d)
-  const cyl = (r: number, len: number, seg = 10) =>
-    new THREE.CylinderGeometry(r, r, len, seg).rotateX(Math.PI / 2)
   const parts: Part[] = [
-    { geo: box(0.2, 0.22, 0.62), paint: 'body', pos: [0, 0, 0.02] },
-    { geo: box(0.1, 0.05, 0.52), paint: 'dark', pos: [0, 0.135, 0.02] },
-    { geo: box(0.09, 0.07, 0.05), paint: 'dark', pos: [0, 0.19, 0.24] },
-    { geo: box(0.025, 0.025, 0.026), paint: 'sight', pos: [0, 0.235, 0.24] },
-    { geo: box(0.21, 0.035, 0.34), paint: 'accent', pos: [0, -0.045, 0.05] },
-    { geo: box(0.16, 0.16, 0.36), paint: 'body', pos: [0, 0, -0.46] },
-    { geo: box(0.168, 0.03, 0.28), paint: 'accent', pos: [0, 0.035, -0.46] },
-    { geo: box(0.03, 0.08, 0.03), paint: 'dark', pos: [0, 0.11, -0.6] },
-    { geo: cyl(0.036, 0.26), paint: 'dark', pos: [0, 0, -0.76] },
-    { geo: cyl(0.054, 0.08, 8), paint: 'dark', pos: [0, 0, -0.88] },
+    { geo: tube(0.08, 0.05, 0.62), paint: 'body', z: -0.48 },
+    { geo: tube(0.079, 0.076, 0.07), paint: 'accent', z: -0.36 },
+    { geo: tube(0.05, 0.1, 0.13), paint: 'accent', z: -0.825 },
+    { geo: tube(0.104, 0.104, 0.03, true), paint: 'sight', z: -0.905 },
+    { geo: tube(0.086, 0.098, 0.18), paint: 'body', z: 0.2 },
+    { geo: tube(0.05, 0.086, 0.05, true), paint: 'sight', z: 0.315 },
     // No stock: it would reach into the bottom-right HUD corner.
-    { geo: box(0.12, 0.3, 0.14), paint: 'dark', pos: [0, -0.22, 0.2], rotX: -0.3 },
-    { geo: box(0.1, 0.26, 0.15), paint: 'body', pos: [0, -0.2, -0.13], rotX: 0.15 },
-    { geo: box(0.17, 0.18, 0.06), paint: 'dark', pos: [0, 0, 0.35] },
+    { geo: ball(0.045), paint: 'dark', z: 0.335 },
+    { geo: new THREE.LatheGeometry(GRIP.map(([r, y]) => new THREE.Vector2(r, y)), 8).rotateX(-0.3), paint: 'dark', z: 0.2, y: -0.22 },
   ]
-  const geos = parts.map(({ geo, paint, pos, rotX }) => {
-    if (rotX) geo.rotateX(rotX)
-    geo.translate(pos[0], pos[1], pos[2])
+  for (let i = 0; i < DRUM_PANELS; i++) {
+    const geo = new THREE.CylinderGeometry(0.105, 0.105, 0.25, 3, 1, true, i * DRUM_STEP, DRUM_STEP).rotateX(Math.PI / 2)
+    parts.push({ geo, paint: i % 2 ? 'body' : 'accent', z: -0.05, turns: true })
+  }
+  const geos = parts.map(({ geo, paint, z, y = 0, turns = false }) => {
+    geo.translate(0, y, z)
     const n = geo.attributes.position.count
     const color = new THREE.Color(finish[paint])
     const col = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) color.toArray(col, i * 3)
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
-    geo.setAttribute('aFace', faceAttribute(geo))
-    geo.setAttribute('aMark', new THREE.BufferAttribute(new Float32Array(n).fill(paint === 'body' ? 1 : 0), 1))
+    setPartAttributes(geo, paint, turns)
     return geo
   })
   const merged = mergeGeometries(geos, false)
@@ -86,7 +96,7 @@ export function buildWeaponGeometry(finish: GunFinish = GUN_FINISHES[0]): THREE.
  * hue is taken at equal brightness, so a dark world lights the gun as well as a bright one.
  */
 const FLOOR = {
-  /** Share of the horizon's hue in the light, the rest white, so the gun is never red on a red world. */
+  /** Share of the horizon's hue in the light, the rest white, so a red world doesn't dye the gun red. */
   hue: 0.22,
   /** Fill on the paint, and the least a black part gets (linear). */
   fill: 0.6,
@@ -104,6 +114,14 @@ uniform vec3 uMark;
 uniform vec4 uMarkShape;
 varying vec4 vFace;
 varying float vMark;
+`
+
+/** The drum turns about the barrel's axis, which is the model's own z. */
+const TURN_NORMAL = /* glsl */ `
+#include <beginnormal_vertex>
+float turnBy = uTurn * aPart.y;
+mat2 turn = mat2(cos(turnBy), sin(turnBy), -sin(turnBy), cos(turnBy));
+objectNormal.xy = turn * objectNormal.xy;
 `
 
 /** The finish's pattern on the body, whole cells to a face so none is cut; `uMarkShape` is dots (0 or 1), cells per unit, size, glow. */
@@ -131,8 +149,10 @@ const FLOOR_APPLY = /* glsl */ `
 #include <opaque_fragment>
 `
 
-/** `horizon` is read live: the owner keeps it on the scene's fog colour. A finish is uniforms, so all share one program. */
-export function createWeaponMaterial(horizon: THREE.Color, { mark }: GunFinish = GUN_FINISHES[0]): THREE.MeshStandardMaterial {
+/** Read live: `horizon`, which the owner keeps on the scene's fog colour, and `turn`, the drum's angle (radians). A finish is uniforms, so all share one program. */
+export function createWeaponMaterial(
+  horizon: THREE.Color, { mark }: GunFinish = GUN_FINISHES[0], turn: THREE.IUniform<number> = { value: 0 },
+): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.42,
@@ -141,15 +161,18 @@ export function createWeaponMaterial(horizon: THREE.Color, { mark }: GunFinish =
   })
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uHorizon = { value: horizon }
+    shader.uniforms.uTurn = turn
     shader.uniforms.uMark = { value: new THREE.Color(mark?.color) }
     shader.uniforms.uMarkShape = { value: mark ? new THREE.Vector4(+mark.dots, mark.per, mark.size, mark.glow) : new THREE.Vector4() }
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aFace;\nattribute float aMark;\nvarying vec4 vFace;\nvarying float vMark;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aFace;\nattribute vec2 aPart;\nuniform float uTurn;\nvarying vec4 vFace;\nvarying float vMark;')
+      .replace('#include <beginnormal_vertex>', TURN_NORMAL)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xy = turn * transformed.xy;')
       .replace(
         '#include <project_vertex>',
         /* glsl */ `#include <project_vertex>
       vFace = aFace;
-      vMark = aMark;
+      vMark = aPart.x;
       // Front of the depth range: draws over the world, still self-occludes.
       gl_Position.z = (gl_Position.z + gl_Position.w) * ${VIEWMODEL_DEPTH_RANGE.toFixed(3)} - gl_Position.w;`,
       )
@@ -158,7 +181,7 @@ export function createWeaponMaterial(horizon: THREE.Color, { mark }: GunFinish =
       .replace('#include <color_fragment>', MARK_APPLY)
       .replace('#include <opaque_fragment>', FLOOR_APPLY)
   }
-  mat.customProgramCacheKey = () => 'sc-weapon-viewmodel-v3'
+  mat.customProgramCacheKey = () => 'sc-weapon-viewmodel-v4'
   return mat
 }
 
