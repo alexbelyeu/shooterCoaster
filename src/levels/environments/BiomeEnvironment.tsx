@@ -13,6 +13,7 @@ import {
   type HeightFunction,
 } from '@/utils/terrainNoise'
 import { useGameStore } from '@/store/useGameStore'
+import { feedbackSeconds } from '@/testing/e2eState'
 import { setRimLift } from '@/entities/enemies/enemyRim'
 import { TerrainContext } from './TerrainContext'
 import { useWorld } from './worlds'
@@ -100,8 +101,8 @@ export default function BiomeEnvironment({
     [chainLight],
   )
 
-  useFrame((_, dt) => {
-    if (chainLight) stepChainLight(chainLight, useGameStore.getState().combo.count, dt)
+  useFrame((_, delta) => {
+    if (chainLight) stepChainLight(chainLight, useGameStore.getState().combo.count, feedbackSeconds(delta))
     const fog = fogRef.current
     if (!fog) return
     combineFog(atmosphere, fogMods, fogRange)

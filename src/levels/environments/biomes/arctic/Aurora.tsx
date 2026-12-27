@@ -8,7 +8,7 @@ import {
   createAuroraGeometry,
   createAuroraMaterial,
 } from './aurora'
-import { sceneSeconds } from '@/testing/e2eState'
+import { feedbackSeconds, sceneSeconds } from '@/testing/e2eState'
 import { levelTime } from '@/store/useGameStore'
 import { auroraDown } from './shelfBreak.hot'
 import { useDispose } from '../../shared/useDispose'
@@ -37,7 +37,7 @@ export default function Aurora({ glow = 1 }: { glow?: number }) {
     mesh.current?.position.copy(camera.position).setY(camera.position.y - FALL * auroraDown(levelTime()))
     const u = material.uniforms
     u.uTime.value = sceneSeconds(clock.elapsedTime)
-    u.uIntensity.value += (target.current * glow - u.uIntensity.value) * Math.min(1, delta * 2)
+    u.uIntensity.value += (target.current * glow - u.uIntensity.value) * Math.min(1, feedbackSeconds(delta) * 2)
   })
 
   return <mesh ref={mesh} name="Aurora" geometry={geometry} material={material} frustumCulled={false} />
