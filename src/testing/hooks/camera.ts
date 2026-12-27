@@ -209,6 +209,7 @@ export default defineHook({
       get killIndex() { return useGameStore.getState().killCam?.killIndex ?? null },
       get width() { return useGameStore.getState().killCam?.width ?? 0 },
       get captures() { return killCamStats.captures },
+      get clipDraws() { return killCamStats.clipDraws },
       get captureMs() { return killCamStats.captures ? killCamStats.ms / killCamStats.captures : 0 },
     },
     view: readView,
