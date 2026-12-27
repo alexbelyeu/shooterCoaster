@@ -240,7 +240,7 @@ export default function Medusa(props: BossProps) {
       if (gazeRef.current) gazeRef.current.visible = eyes > 0.01
 
       // The jewels glint now and then, and blaze while she stares.
-      const glint = 1.4 + 2.2 * Math.max(0, Math.sin(age * 2.3)) ** 8
+      const glint = 0.5 + 0.9 * Math.max(0, Math.sin(age * 2.3)) ** 8
       MEDUSA_JEWEL_MAT.emissiveIntensity = glint + eyes * (4 + 1.5 * Math.sin(age * 6))
 
       if (!fighting) return // stone
