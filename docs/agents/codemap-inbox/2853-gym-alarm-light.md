@@ -1,0 +1,2 @@
+- `src/levels/environments/`: the gym's hall after the fire alarm is lit by `gym/grimeShader.ts` `ALARM_LIGHT` (`x` the white emergency lamps, `y` the amber beacons' pulse; its shader term stands them where `FireAlarm.tsx` hangs `BEACONS`), which `FireAlarm` sets each frame from `fireAlarm.hot.ts` `AlarmState.emergency` / `beacon`; the strip lights' pools (`HOUSE_LIGHTS`) drop to 15 % (#2853).
+- `src/entities/bosses/`: `medusaAssets.ts` `SNAKE_LIGHT` also lights the Medusa from one side, as the alarm's lamps do (#2853).

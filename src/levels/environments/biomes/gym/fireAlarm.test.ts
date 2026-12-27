@@ -33,16 +33,17 @@ describe('the fire alarm (#1392)', () => {
 
   it('is quiet before it sounds: house lights on, no beacon, no rain', () => {
     const s = at(ALARM_AT - 0.01)
-    expect(s).toMatchObject({ alarm: 0, lights: 1, beacon: 0, rain: 0 })
+    expect(s).toMatchObject({ alarm: 0, lights: 1, emergency: 0, beacon: 0, rain: 0 })
   })
 
-  it('then holds to the end: lights at 60 %, the sprinklers on as the car falls, the smoke thinned by them', () => {
+  it('then holds to the end: fittings at 60 %, the emergency lamps full, the sprinklers on as the car falls, the smoke thinned by them', () => {
     expect(at(ALARM_AT + 0.55).rain).toBe(0)
     let lowestRain = 1
     for (let t = ALARM_AT + 2.2; t <= 70; t += 0.25) lowestRain = Math.min(lowestRain, at(t).rain)
     expect(lowestRain).toBe(1)
     const late = at(60)
     expect(late.lights).toBeCloseTo(ALARM_LIGHTS, 5)
+    expect(late.emergency).toBe(1)
     expect(late.smoke).toBeLessThan(at(ALARM_AT).smoke)
     expect(late.signs).toBe(1)
   })

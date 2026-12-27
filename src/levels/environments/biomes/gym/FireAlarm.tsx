@@ -6,12 +6,13 @@ import { sfx } from '@/audio/sfx'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { eventBus } from '@/core/EventBus'
 import { levelTime, useGameStore } from '@/store/useGameStore'
+import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { createRng, hashString } from '@/utils/rng'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { scaleStreaks } from '../../shared/weatherPulse'
 import { FLAME, HALL, PIT, floorAt, toWorld } from './blockout'
 import { ALARM_AT, ALARM_LABEL, FIRE_ALARM, FIRE_RAIN, fireAlarm, newAlarmState } from './fireAlarm.hot'
-import { HOUSE_LIGHTS } from './grimeShader'
+import { ALARM_LIGHT, BEACON_Y, HOUSE_LIGHTS } from './grimeShader'
 import { GYM_SCALE } from './scale'
 import { fogUniforms } from '../../shared/patchShader'
 import { worldVertex } from '../../shared/quadVertex'
@@ -31,8 +32,7 @@ const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.
 const SPLASH = { radius: 0.5, life: 0.45 } as const
 /** The Flame in world units: the smoke's `at` is world / `GYM_SCALE`, hall-centred, not the blockout's corner frame. */
 const FLAME_AT = toWorld({ ...FLAME.centre, y: 0 })
-/** Amber beacons high on the long walls and the Starr's, under the windows (metres). */
-const BEACON_Y = 11
+/** Amber beacons high on the long walls, every 16 m as `grimeShader.ts` `alarmFragment` lights the hall from them, and on the Starr's, under the windows (metres). */
 const BEACONS: readonly [number, number][] = [
   ...[8, 24, 40, 56, 72].flatMap((x): [number, number][] => [[x, 0.25], [x, HALL.d - 0.25]]),
   [0.25, 6],
@@ -48,7 +48,7 @@ const EXITS: readonly [number, number, number, number][] = [
 ]
 const EXIT_COLOUR = new THREE.Color('#2bd46a')
 /** Over 1 at full, so Bloom picks the beacons and signs up. */
-const GLOW = { beacon: [0.25, 2.6], sign: 1.8 } as const
+const GLOW = { beaconRest: 0.25, beaconPulse: 2.35, sign: 1.8 }
 
 const smokeFragment = /* glsl */ `
   #define FBM_OCTAVES 3
@@ -68,13 +68,10 @@ const smokeFragment = /* glsl */ `
     float over = exp(-dot(off, off));
     float density = smoothstep(-0.25, 0.45, n + uDensity - 1.0 + over * 0.5) * (0.5 + 0.3 * over) * uDensity;
     density *= smoothstep(${SMOKE_CLEAR.from.toFixed(1)}, ${SMOKE_CLEAR.to.toFixed(1)}, distance(vWorld, cameraPosition) / ${GYM_SCALE.toFixed(1)});
-    vec3 rgb = vec3(0.52, 0.5, 0.47) * uLight * density;
     #ifdef USE_FOG
-      float fade = 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
-      rgb *= fade;
-      density *= fade;
+      density *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
     #endif
-    gl_FragColor = vec4(rgb, density);
+    gl_FragColor = vec4(vec3(0.52, 0.5, 0.47) * uLight * density, density);
   }
 `
 
@@ -114,12 +111,11 @@ const rainVertex = /* glsl */ `
 
 const rainFragment = /* glsl */ `
   #include <fog_pars_fragment>
-  uniform float uLight;
   varying float vAlong;
   varying float vNear;
   void main() {
     // Bright at the head, trailing off up the streak; blue, so it reads as water, not chalk (#1751)
-    float a = (1.0 - vAlong) * 0.55 * vNear * (0.5 + 0.5 * uLight);
+    float a = (1.0 - vAlong) * 0.44 * vNear;
     #ifdef USE_FOG
       a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
     #endif
@@ -204,6 +200,21 @@ function wallBoxes(spots: readonly [number, number, number, number][], size: [nu
   )
 }
 
+/** The smoke, the rain and its splashes: see-through, fading into the fog, seen from both sides. */
+const veil = (vertexShader: string, fragmentShader: string, uniforms: Record<string, THREE.IUniform>, blending: THREE.MaterialParameters) =>
+  new THREE.ShaderMaterial({
+    vertexShader,
+    fragmentShader,
+    uniforms: { ...fogUniforms(), uTime: { value: 0 }, ...uniforms },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: true,
+    ...blending,
+  })
+const RAINING = { uRain: FIRE_RAIN }
+const ADDED: THREE.MaterialParameters = { blending: THREE.AdditiveBlending }
+
 interface FireAlarmProps {
   /** The strip lights' level before the alarm (lower after hours) and the light fittings' material and its level. */
   houseLights: number
@@ -229,38 +240,13 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
   const signs = useMemo(() => wallBoxes(EXITS, [1.1, 0.4, 0.08]), [])
   const materials = useMemo(
     () => ({
-      smoke: new THREE.ShaderMaterial({
-        vertexShader: worldVertex,
-        fragmentShader: smokeFragment,
-        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uDensity: { value: 0 }, uLight: { value: 1 } },
-        transparent: true,
-        depthWrite: false,
+      smoke: veil(worldVertex, smokeFragment, { uDensity: { value: 0 }, uLight: { value: 1 } }, {
         blending: THREE.CustomBlending,
         blendSrc: THREE.OneFactor,
         blendDst: THREE.OneMinusSrcAlphaFactor,
-        side: THREE.DoubleSide,
-        fog: true,
       }),
-      rain: new THREE.ShaderMaterial({
-        vertexShader: rainVertex,
-        fragmentShader: rainFragment,
-        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uRain: FIRE_RAIN, uLight: { value: 1 } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        fog: true,
-      }),
-      splash: new THREE.ShaderMaterial({
-        vertexShader: splashVertex,
-        fragmentShader: splashFragment,
-        uniforms: { ...fogUniforms(), uTime: { value: 0 }, uRain: FIRE_RAIN },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        fog: true,
-      }),
+      rain: veil(rainVertex, rainFragment, RAINING, ADDED),
+      splash: veil(splashVertex, splashFragment, RAINING, ADDED),
       beacon: new THREE.MeshBasicMaterial({ color: BEACON_COLOUR.clone(), toneMapped: false }),
       sign: new THREE.MeshBasicMaterial({ color: EXIT_COLOUR.clone(), toneMapped: false }),
     }),
@@ -271,7 +257,6 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
     return () => {
       FIRE_ALARM.at = Number.POSITIVE_INFINITY
       FIRE_RAIN.value = 0
-      HOUSE_LIGHTS.value = 1
       sfx().rain(0)
     }
   }, [])
@@ -292,18 +277,21 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
     lastT.current = t
     const s = fireAlarm(t, state)
     sfx().rain(playing ? s.rain : 0)
-    HOUSE_LIGHTS.value = houseLights * s.lights
+    // The strip lights' pools all but go: in a long chain they are a deep blue that drowned the hall (#2853)
+    HOUSE_LIGHTS.value = houseLights * (1 - 0.85 * s.emergency)
     fittings.color.setScalar(fittingsLevel * s.lights)
-    const light = Math.min(1, houseLights) * s.lights
+    // Reduced motion holds the beacons at their middle
+    const beacon = prefersReducedMotion() ? 0.5 * s.alarm : s.beacon
+    // The alarm's lamps come up as the house lights go down; after hours they burn lower, so the Night Ride stays the darker one
+    ALARM_LIGHT.value.set((s.emergency * (1 + houseLights)) / 2, beacon)
     const u = materials.smoke.uniforms
     u.uTime.value = t
     u.uDensity.value = s.smoke
-    u.uLight.value = light
+    u.uLight.value = houseLights * s.lights
     materials.rain.uniforms.uTime.value = t
     materials.splash.uniforms.uTime.value = t
     FIRE_RAIN.value = s.rain
-    materials.rain.uniforms.uLight.value = light
-    materials.beacon.color.copy(BEACON_COLOUR).multiplyScalar(GLOW.beacon[0] + (GLOW.beacon[1] - GLOW.beacon[0]) * s.beacon)
+    materials.beacon.color.copy(BEACON_COLOUR).multiplyScalar(GLOW.beaconRest + GLOW.beaconPulse * beacon)
     materials.sign.color.copy(EXIT_COLOUR).multiplyScalar(GLOW.sign * s.signs)
   })
 
