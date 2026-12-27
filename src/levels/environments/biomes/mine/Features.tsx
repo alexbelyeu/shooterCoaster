@@ -17,7 +17,7 @@ import { useDispose } from '@/levels/environments/shared/useDispose'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
-import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE, lakeDepthShare } from './config'
+import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE, lakeDepthShare, wakeStrength } from './config'
 import { type BakedLight, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
 import { type MineLayout, mineLayout, mirrorY, mirrored, mirroredBeam, shiftBell, showsInLake } from './mineLayout'
 import { SHIFT_METER, machineStart } from './ghostShift'
@@ -193,6 +193,7 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     beam.setAttribute('aMirror', new THREE.InstancedBufferAttribute(Float32Array.from([...layout.beams, ...wet], (_, i) => +(i >= layout.beams.length)), 1))
     const uTime = { value: 0 }
     const uCar = { value: new THREE.Vector4() }
+    const uWake = { value: 0 }
     const uShift = { value: -1 }
     const lantern = lanternGeometry()
     lantern.setAttribute(
@@ -224,12 +225,13 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
       lanternMat: lanternMaterial(uShift),
       lanternMatrices: [...layout.lanterns, ...layout.shift.map((l) => l.at)].map(([x, y, z]) => yawScaleMatrix({ x, y, z }, 0)),
       lake: new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(LAKE.rx, 1, LAKE.rz).translate(LAKE.x, LAKE_SURFACE.y, LAKE.z),
-      lakeMat: lakeSurfaceMaterial(uTime, uCar),
+      lakeMat: lakeSurfaceMaterial(uTime, uCar, uWake),
       points: minePoints(layout, warm),
       dot,
       pointsMat: minePointsMaterial(dot, GLOW_SIZE, uTime, uShift),
       uTime,
       uCar,
+      uWake,
       uShift,
       machines: machinesGeometry(baked([
         [cartGeometry(), layout.carts.map((c) => yawScaleMatrix(c, c.yaw, 1))],
@@ -255,12 +257,13 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     const ridden = ghostShift ? distanceAtT(track, rideProgress()) : -1
     assets.uShift.value = ridden
     const i = indexAtT(track, rideProgress())
-    if (i > 0 && lakeDepthShare(track.x[i], track.z[i]) > 0) {
+    assets.uWake.value = wakeStrength(track.x[i], track.z[i])
+    if (i > 0 && assets.uWake.value > 0) {
       const dx = track.x[i] - track.x[i - 1]
       const dz = track.z[i] - track.z[i - 1]
       const l = Math.hypot(dx, dz) || 1
       assets.uCar.value.set(camera.position.x, camera.position.z, dx / l, dz / l)
-    } else assets.uCar.value.set(0, 0, 0, 0)
+    }
     const c = clock.current
     const playing = useGameStore.getState().phase === 'playing'
     if (playing && c.ridden < shift.bell && ridden >= shift.bell) sfx().shiftBell()
