@@ -5,7 +5,7 @@ import fs from 'fs'
 import { createHash } from 'crypto'
 import { build as esbuild } from 'esbuild'
 import { minify } from 'terser'
-import { linkNames } from './scripts/linkNames.mjs'
+import { linkNames, renameLinks, uniqueNames } from './scripts/linkNames.mjs'
 import { dropBloomKawaseBlur, dropUnusedBlendFunctions, dropUnusedThreeChunks, joinGlslLines, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
 import { stripBlockout } from './scripts/stripBlockout.mjs'
@@ -194,11 +194,18 @@ function serviceWorker(): Plugin {
 
 // `vite build --mode portal` (`npm run build:portal`): relative asset URLs, so the zip plays from any sub-path.
 // `vite build --mode turntable` (`npm run turntable`): only the dev pages (the enemy turntable, the ride elements), into dist-turntable/.
-/** Renames each minified chunk's imports and exports to the names the chunks share them by (scripts/linkNames.mjs, #2222). An output plugin, so it runs after Vite's terser. */
+/** Gives each binding the chunks share one name in the whole build (#2851), and each minified chunk calls it that inside too (#2222): scripts/linkNames.mjs. An output plugin, so it runs after Vite's terser. */
 function linkNamesPlugin(): Plugin {
   return {
     name: 'link-names',
-    async renderChunk(code, chunk) {
+    async renderChunk(minified, chunk, _options, meta) {
+      const chunks = Object.values(meta.chunks)
+      // three and r3f keep Rollup's names, so a change in the game doesn't have players download them again. A name a chunk's own module exports stays: a dynamic import reads it.
+      const names = uniqueNames(chunks, ({ name, facadeModuleId }, exported) =>
+        name === 'three' || name === 'r3f' || !!(facadeModuleId && this.getModuleInfo(facadeModuleId)?.exports?.includes(exported)))
+      const { code, whole } = renameLinks(minified, this.parse(minified), chunk.fileName, names, (source) => path.posix.join(path.posix.dirname(chunk.fileName), source))
+      const unread = whole.find((file) => meta.chunks[file] && !meta.chunks[file].facadeModuleId)
+      if (unread) this.error(`${chunk.name}: a dynamic import of ${unread} that renameLinks can't read`)
       const nameCache = { vars: { props: linkNames(this.parse(code)) }, props: { props: {} } }
       // Anonymous functions become arrows where they use no `this` (#2367), only in chunks made wholly of our own `src/` modules.
       // A chunk with any `node_modules` module (three, r3f, and React, zustand and the rest in the main chunk) is left alone: three
