@@ -9,7 +9,8 @@
  */
 import type { ArcTable } from '@/track/arcLength'
 import { pointAtT, tAtDistance } from '@/track/arcLength.hot'
-import { CLUTCH, CLUTCH_STAGE, type Carry } from './toucanCarry'
+import { copyPoint, type Point3 } from '@/entities/bosses/bossProjectile.hot'
+import { CLUTCH, CLUTCH_STAGE, type Carry, type ClutchStage, type RailPoint } from './toucanCarry'
 
 export const CARRY = {
   settle: 0.3,
@@ -39,17 +40,6 @@ export const CARRY = {
   passed: 10,
 } as const
 
-/** A point on the rails and the track's heading there in plan (unit). */
-export interface RailPoint {
-  x: number
-  y: number
-  z: number
-  fx: number
-  fz: number
-}
-
-const AT: RailPoint = { x: 0, y: 0, z: 0, fx: 0, fz: 1 }
-
 /** The rails' line at ride distance `s` (clamped to the track), interpolated between the table's samples. */
 export function railAt(table: ArcTable, s: number, out: RailPoint): RailPoint {
   const i = pointAtT(table, tAtDistance(table, s), out)
@@ -68,28 +58,20 @@ function readSpeed(c: Carry, sCar: number, dt: number): void {
 }
 
 /** Picks the drop and the run to it from where the bird is (`pos`). */
-function planRun(c: Carry, table: ArcTable, sCar: number, x: number, y: number, z: number): void {
+function planRun(c: Carry, table: ArcTable, sCar: number, pos: Point3): void {
   c.sDrop = Math.min(sCar + c.speed * (CARRY.carry + CARRY.lead), table.length)
-  railAt(table, c.sDrop, AT)
-  c.px = AT.x
-  c.py = AT.y
-  c.pz = AT.z
-  c.fx = AT.fx
-  c.fz = AT.fz
-  // Right of the rails in plan: up × forward.
-  const rx = AT.fz
-  const rz = -AT.fx
-  const across = (x - c.px) * rx + (z - c.pz) * rz
+  const { drop, over, swing } = c
+  railAt(table, c.sDrop, drop)
+  // Right of the rails in plan: up × forward, (fz, -fx).
+  const across = (pos.x - drop.x) * drop.fz - (pos.z - drop.z) * drop.fx
   if (across !== 0) c.side = Math.sign(across)
-  c.sx = x
-  c.sy = y
-  c.sz = z
-  c.tx = c.px
-  c.ty = c.py + CARRY.height
-  c.tz = c.pz
-  c.cx = c.tx + rx * c.side * CARRY.swing
-  c.cy = c.ty + CARRY.rise
-  c.cz = c.tz + rz * c.side * CARRY.swing
+  copyPoint(c.start, pos)
+  copyPoint(over, drop)
+  over.y += CARRY.height
+  copyPoint(swing, over)
+  swing.x += drop.fz * c.side * CARRY.swing
+  swing.y += CARRY.rise
+  swing.z -= drop.fx * c.side * CARRY.swing
   c.runAt = c.age
 }
 
@@ -97,77 +79,71 @@ function planRun(c: Carry, table: ArcTable, sCar: number, x: number, y: number, 
  * The bird's frame: true when it flies the run (`pos` moved, `c.heading` its heading in plan), false when it flies its
  * own way (before the run, after it, or off a ride with no `table`). It lets the clutch go as the run reaches the drop.
  */
-export function steerCarrier(c: Carry, table: ArcTable | null, sCar: number, pos: { x: number; y: number; z: number }, dt: number): boolean {
+export function steerCarrier(c: Carry, table: ArcTable | null, sCar: number, pos: Point3, dt: number): boolean {
   c.age += dt
   readSpeed(c, sCar, dt)
-  if (c.done || !table) return holdBird(c, pos)
+  const flies = flyRun(c, table, sCar, pos)
+  copyPoint(c.bird, pos)
+  return flies
+}
+
+function flyRun(c: Carry, table: ArcTable | null, sCar: number, pos: Point3): boolean {
+  if (c.done || !table) return false
   if (c.runAt < 0) {
-    if (c.stage !== CLUTCH_STAGE.held || c.age < CARRY.settle) return holdBird(c, pos)
-    planRun(c, table, sCar, pos.x, pos.y, pos.z)
+    if (c.stage !== CLUTCH_STAGE.held || c.age < CARRY.settle) return false
+    planRun(c, table, sCar, pos)
   }
+  const { start, swing, over } = c
   const t = c.age - c.runAt
-  let vx: number
-  let vz: number
+  let vx = over.x - swing.x
+  let vz = over.z - swing.z
   if (t < CARRY.carry) {
     // A quadratic Bézier from where it was through the swing out to over the drop.
     const u = t / CARRY.carry
     const a = (1 - u) * (1 - u)
     const b = 2 * (1 - u) * u
     const d = u * u
-    pos.x = a * c.sx + b * c.cx + d * c.tx
-    pos.y = a * c.sy + b * c.cy + d * c.ty
-    pos.z = a * c.sz + b * c.cz + d * c.tz
-    vx = (1 - u) * (c.cx - c.sx) + u * (c.tx - c.cx)
-    vz = (1 - u) * (c.cz - c.sz) + u * (c.tz - c.cz)
+    pos.x = a * start.x + b * swing.x + d * over.x
+    pos.y = a * start.y + b * swing.y + d * over.y
+    pos.z = a * start.z + b * swing.z + d * over.z
+    vx = (1 - u) * (swing.x - start.x) + u * vx
+    vz = (1 - u) * (swing.z - start.z) + u * vz
   } else {
     // On across at the speed it arrived with, climbing away.
     const k = t - CARRY.carry
     const v = 2 / CARRY.carry
-    vx = c.tx - c.cx
-    vz = c.tz - c.cz
-    pos.x = c.tx + vx * v * k
-    pos.y = c.ty + (15 + 20 * k) * k
-    pos.z = c.tz + vz * v * k
-    if (c.stage === CLUTCH_STAGE.held) letGo(c)
+    pos.x = over.x + vx * v * k
+    pos.y = over.y + (15 + 20 * k) * k
+    pos.z = over.z + vz * v * k
+    if (c.stage === CLUTCH_STAGE.held) letGo(c, CLUTCH_STAGE.falling, over)
     if (t > CARRY.carry + CARRY.after) c.done = true
   }
   c.heading = Math.atan2(vz, vx)
-  c.bx = pos.x
-  c.by = pos.y
-  c.bz = pos.z
   return true
 }
 
-function holdBird(c: Carry, pos: { x: number; y: number; z: number }): false {
-  c.bx = pos.x
-  c.by = pos.y
-  c.bz = pos.z
-  return false
+function setStage(c: Carry, stage: ClutchStage): void {
+  c.stage = stage
+  c.stageAt = c.clock
 }
 
-function letGo(c: Carry): void {
-  c.stage = CLUTCH_STAGE.falling
-  c.stageAt = c.clock
-  c.ox = c.tx
-  c.oy = c.ty - CARRY.hang
-  c.oz = c.tz
+/** The clutch leaves the beak of a bird at `from`. */
+function letGo(c: Carry, stage: ClutchStage, from: Point3): void {
+  setStage(c, stage)
+  copyPoint(c.left, from)
+  c.left.y -= CARRY.hang
 }
 
 /** The bird is shot. True when it still carried: the clutch falls away unhatched and the kill pays `CLUTCH.dropped`. */
 export function shootCarrier(c: Carry): boolean {
   if (c.stage !== CLUTCH_STAGE.held) return false
-  c.stage = CLUTCH_STAGE.dropped
-  c.stageAt = c.clock
-  c.ox = c.bx
-  c.oy = c.by - CARRY.hang
-  c.oz = c.bz
+  letGo(c, CLUTCH_STAGE.dropped, c.bird)
   return true
 }
 
 /** The clutch is shot, in the beak or falling: it bursts and no swarm hatches. */
 export function shootClutch(c: Carry): void {
-  c.stage = CLUTCH_STAGE.burst
-  c.stageAt = c.clock
+  setStage(c, CLUTCH_STAGE.burst)
 }
 
 /** What the clutch does this frame (`clutchStep`). */
@@ -178,34 +154,30 @@ export type ClutchMove = (typeof CLUTCH_MOVE)[keyof typeof CLUTCH_MOVE]
  * The clutch's frame: `pos` where it is. A target in the beak and falling; hatched the frame it lands (its swarm goes,
  * it goes); let fall unhatched, no target, then gone after `fallAway`.
  */
-export function clutchStep(c: Carry, dt: number, pos: { x: number; y: number; z: number }): ClutchMove {
+export function clutchStep(c: Carry, dt: number, pos: Point3): ClutchMove {
   c.clock += dt
+  const { stage, drop } = c
   const t = c.clock - c.stageAt
-  if (c.stage === CLUTCH_STAGE.held) {
-    pos.x = c.bx
-    pos.y = c.by - CARRY.hang
-    pos.z = c.bz
+  if (stage === CLUTCH_STAGE.held) {
+    copyPoint(pos, c.bird)
+    pos.y -= CARRY.hang
     return CLUTCH_MOVE.target
   }
-  if (c.stage === CLUTCH_STAGE.falling) {
-    pos.x = c.ox
-    pos.z = c.oz
-    pos.y = c.oy - 0.5 * CARRY.gravity * t * t
-    if (pos.y > c.py + CARRY.rest) return CLUTCH_MOVE.target
-    pos.y = c.py + CARRY.rest
-    c.stage = CLUTCH_STAGE.hatched
-    c.stageAt = c.clock
+  if (stage !== CLUTCH_STAGE.falling && stage !== CLUTCH_STAGE.dropped) return CLUTCH_MOVE.gone
+  copyPoint(pos, c.left)
+  pos.y -= 0.5 * CARRY.gravity * t * t
+  if (stage === CLUTCH_STAGE.falling) {
+    const ground = drop.y + CARRY.rest
+    if (pos.y > ground) return CLUTCH_MOVE.target
+    pos.y = ground
+    setStage(c, CLUTCH_STAGE.hatched)
     return CLUTCH_MOVE.hatched
   }
-  if (c.stage === CLUTCH_STAGE.dropped) {
-    // Off to its side of the rails, away from them, tumbling down.
-    const drift = c.runAt < 0 ? 0 : CARRY.drift * c.side * t
-    pos.x = c.ox + c.fz * drift
-    pos.y = c.oy - 0.5 * CARRY.gravity * t * t
-    pos.z = c.oz - c.fx * drift
-    return t < CARRY.fallAway ? CLUTCH_MOVE.away : CLUTCH_MOVE.gone
-  }
-  return CLUTCH_MOVE.gone
+  // Off to its side of the rails, away from them, tumbling down.
+  const drift = c.runAt < 0 ? 0 : CARRY.drift * c.side * t
+  pos.x += drop.fz * drift
+  pos.z -= drop.fx * drift
+  return t < CARRY.fallAway ? CLUTCH_MOVE.away : CLUTCH_MOVE.gone
 }
 
 const smooth = (u: number) => u * u * (3 - 2 * u)
@@ -214,7 +186,8 @@ const smooth = (u: number) => u * u * (3 - 2 * u)
  * Spider `i` of a hatched swarm `age` seconds after the hatch: run out from the drop to its spot across and along the
  * rails, then dashing from side to side of it. Returns its yaw (radians about world up) facing back down the rails at the car.
  */
-export function swarmPoint(c: Carry, i: number, age: number, pos: { x: number; y: number; z: number }): number {
+export function swarmPoint(c: Carry, i: number, age: number, pos: Point3): number {
+  const { drop } = c
   const lat = (i - (CLUTCH.swarm - 1) / 2) * CARRY.spread
   const along = ((i * 2) % 3 - 1) * CARRY.stride
   const beat = age / CARRY.dash + i * 0.37
@@ -226,10 +199,10 @@ export function swarmPoint(c: Carry, i: number, age: number, pos: { x: number; y
   const across = (lat + dash) * out
   const ahead = along * out
   // Right of the rails: up × forward.
-  pos.x = c.px + c.fx * ahead + c.fz * across
-  pos.y = c.py + CARRY.rest
-  pos.z = c.pz + c.fz * ahead - c.fx * across
-  return Math.atan2(c.fx, c.fz)
+  pos.x = drop.x + drop.fx * ahead + drop.fz * across
+  pos.y = drop.y + CARRY.rest
+  pos.z = drop.z + drop.fz * ahead - drop.fx * across
+  return Math.atan2(drop.fx, drop.fz)
 }
 
 /** A hatched spider is gone once the car is `passed` beyond the drop. */

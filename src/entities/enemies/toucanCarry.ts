@@ -1,3 +1,4 @@
+import type { Point3 } from '@/entities/bosses/bossProjectile.hot'
 import type { EnemyWave } from '@/types/level'
 
 /**
@@ -26,6 +27,12 @@ export function clutchCount(wave: Pick<EnemyWave, 'type' | 'count' | 'carriers'>
 export const CLUTCH_STAGE = { held: 0, falling: 1, hatched: 2, burst: 3, dropped: 4 } as const
 export type ClutchStage = (typeof CLUTCH_STAGE)[keyof typeof CLUTCH_STAGE]
 
+/** A point on the rails and the track's heading there in plan (unit). */
+export interface RailPoint extends Point3 {
+  fx: number
+  fz: number
+}
+
 /** One carrying toucan and its clutch, shared by the bird, the clutch and the swarm (`toucanCarry.hot.ts` moves it). */
 export interface Carry {
   stage: ClutchStage
@@ -42,39 +49,25 @@ export interface Carry {
   /** The bird's age when its run to the drop began (-1 before), and once it hands its flight back. */
   runAt: number
   done: boolean
-  /** The drop: its ride distance, the point on the rails, the track's heading there (unit, in plan). */
+  /** The drop: its ride distance, and the point on the rails with the track's heading there. */
   sDrop: number
-  px: number
-  py: number
-  pz: number
-  fx: number
-  fz: number
+  drop: RailPoint
   /** The run: from its start, past the swing out to its side, to over the drop point. */
-  sx: number
-  sy: number
-  sz: number
-  cx: number
-  cy: number
-  cz: number
-  tx: number
-  ty: number
-  tz: number
+  start: Point3
+  swing: Point3
+  over: Point3
   /** The bird this frame, and its heading in plan (radians, atan2 of z over x). */
-  bx: number
-  by: number
-  bz: number
+  bird: Point3
   heading: number
   /** Where the clutch left the beak. */
-  ox: number
-  oy: number
-  oz: number
+  left: Point3
 }
+
+const point = (): Point3 => ({ x: 0, y: 0, z: 0 })
 
 export function newCarry(side: number): Carry {
   return {
     stage: CLUTCH_STAGE.held, side, age: 0, clock: 0, stageAt: 0, sLast: -1, speed: 0, runAt: -1, done: false,
-    sDrop: 0, px: 0, py: 0, pz: 0, fx: 0, fz: 1,
-    sx: 0, sy: 0, sz: 0, cx: 0, cy: 0, cz: 0, tx: 0, ty: 0, tz: 0,
-    bx: 0, by: 0, bz: 0, heading: 0, ox: 0, oy: 0, oz: 0,
+    sDrop: 0, drop: { ...point(), fx: 0, fz: 1 }, start: point(), swing: point(), over: point(), bird: point(), heading: 0, left: point(),
   }
 }

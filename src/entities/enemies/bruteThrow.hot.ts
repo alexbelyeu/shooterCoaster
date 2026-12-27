@@ -11,7 +11,7 @@
  * stops posting (shot, sunk) is never picked. Times are game seconds.
  */
 import { clamp01, smooth } from '@/entities/bosses/bossCycle.hot'
-import { aimPoint, lobAt, lobSpent, passedCamera, type LobFlight, type Point3 } from '@/entities/bosses/bossProjectile.hot'
+import { aimPoint, copyPoint, lobAt, lobSpent, passedCamera, type LobFlight, type Point3 } from '@/entities/bosses/bossProjectile.hot'
 
 export const BRUTE_THROW = {
   /** Farthest a snowman can stand from the brute (on the ground) and be picked. */
@@ -39,11 +39,8 @@ export const BRUTE_THROW = {
 export const AMMO_STAGE = { free: 0, fetch: 1, lift: 2, flight: 3, drop: 4, spent: 5 } as const
 export type AmmoStage = (typeof AMMO_STAGE)[keyof typeof AMMO_STAGE]
 
-export interface Ammo {
-  /** Where it stands, posted while it walks. */
-  x: number
-  y: number
-  z: number
+/** Its point is where it stands, posted while it walks. */
+export interface Ammo extends Point3 {
   postedAt: number
   sinking: boolean
   stage: AmmoStage
@@ -59,11 +56,8 @@ export interface Ammo {
   splat: boolean
 }
 
-export interface Thrower {
-  /** The brute's centre, posted each frame. */
-  x: number
-  y: number
-  z: number
+/** Its point is the brute's centre, posted each frame (`copyPoint`). */
+export interface Thrower extends Point3 {
   ammo: Ammo | null
   /** Has released its throw: a brute throws once. */
   threw: boolean
@@ -105,18 +99,10 @@ export function leaveAmmo(a: Ammo): void {
   if (i >= 0) AMMO.splice(i, 1)
 }
 
-export function postAmmo(a: Ammo, x: number, y: number, z: number, sinking: boolean, time: number): void {
-  a.x = x
-  a.y = y
-  a.z = z
+export function postAmmo(a: Ammo, at: Point3, sinking: boolean, time: number): void {
+  copyPoint(a, at)
   a.sinking = sinking
   a.postedAt = time
-}
-
-export function postThrower(t: Thrower, x: number, y: number, z: number): void {
-  t.x = x
-  t.y = y
-  t.z = z
 }
 
 /** Its brute's part in it is over (shot, landed, gone): the next throw may start. */
@@ -156,9 +142,7 @@ export function startThrow(t: Thrower, time: number, ammo: readonly Ammo[] = AMM
   if (!a) return false
   a.stage = AMMO_STAGE.fetch
   a.since = time
-  a.from.x = a.x
-  a.from.y = a.y
-  a.from.z = a.z
+  copyPoint(a.from, a)
   a.thrower = t
   a.splat = false
   t.ammo = a
@@ -176,9 +160,7 @@ export function dropThrow(t: Thrower, time: number): void {
   if (a.stage === AMMO_STAGE.fetch || a.stage === AMMO_STAGE.lift) {
     a.stage = AMMO_STAGE.drop
     a.since = time
-    a.from.x = a.x
-    a.from.y = a.y
-    a.from.z = a.z
+    copyPoint(a.from, a)
     endThrow(a)
   }
 }
@@ -188,9 +170,8 @@ const _to: Point3 = { x: 0, y: 0, z: 0 }
 
 /** Held over its brute `u` of the way through the wind-up, into `out`. */
 export function holdPoint(t: Thrower, u: number, out: Point3): Point3 {
-  out.x = t.x
-  out.y = t.y + BRUTE_THROW.holdFrom + (BRUTE_THROW.holdUp - BRUTE_THROW.holdFrom) * smooth(u)
-  out.z = t.z
+  copyPoint(out, t)
+  out.y += BRUTE_THROW.holdFrom + (BRUTE_THROW.holdUp - BRUTE_THROW.holdFrom) * smooth(u)
   return out
 }
 
@@ -240,9 +221,8 @@ export function ammoPose(a: Ammo, time: number, cam: CameraFrame, groundY: numbe
   }
   if (a.stage === AMMO_STAGE.drop) {
     const u = clamp01((time - a.since) / T.dropSeconds)
-    out.x = a.from.x
-    out.y = a.from.y + (Math.min(groundY, a.from.y) - a.from.y) * u * u
-    out.z = a.from.z
+    copyPoint(out, a.from)
+    out.y += Math.min(0, groundY - out.y) * u * u
     place(a, out)
     if (u >= 1) a.stage = AMMO_STAGE.free
     return AMMO_STAGE.drop
@@ -257,9 +237,7 @@ function fetchPose(a: Ammo, t: Thrower, u: number, out: Point3): AmmoStage {
 }
 
 function place(a: Ammo, p: Point3): AmmoStage {
-  a.x = p.x
-  a.y = p.y
-  a.z = p.z
+  copyPoint(a, p)
   return a.stage
 }
 

@@ -34,9 +34,9 @@ export const WYRM_HEADING: LeadTiming = { rateTau: 0.6, headingTau: 0.4, lead: 0
 
 /**
  * It bursts out of the rock over `riseS`, from `depth` under where it holds; its back crystals open `openS` in, once they
- * are out of the rock (#2074: open from the start of a 1.6 s rise, they were hidden in it for 1.3 s).
+ * are out of the rock (#2074: open from the start of a 1.6 s rise, they were hidden in it for 1.3 s; #2854: a rise of 0.8 s kept him out of sight for 0.9 s).
  */
-export const WYRM_RISE = { riseS: 0.8, depth: 800, openS: 0.6 } as const
+export const WYRM_RISE = { riseS: 0.45, depth: 500, openS: 0.25 } as const
 
 /** One hunt's stages in seconds: wait, rear and turn to the sound, strike, hold the bite, draw back, dive with its crystals shut. */
 export const WYRM_HUNT = { first: 0.8, idleS: 1.2, tellS: 0.9, lungeS: 0.45, holdS: 0.4, backS: 0.75, diveS: 1.0, sink: 520, rear: 160 } as const
@@ -183,7 +183,7 @@ export function sinkDepth(age: number, h: HuntState, sinceDefeat: number, diving
 /**
  * Once its back crystals are broken it dives (`diveS`), and half way through bursts out as the Coil.
  */
-export const WYRM_HEART = { diveS: 1.8 } as const
+export const WYRM_HEART = { diveS: 1.2 } as const
 
 export function heartDive(sinceHeart: number): number {
   return sinceHeart < 0 || sinceHeart >= WYRM_HEART.diveS ? 0 : Math.sin(Math.PI * (sinceHeart / WYRM_HEART.diveS)) ** 0.6

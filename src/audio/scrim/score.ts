@@ -371,7 +371,8 @@ function parseMelodicBars(bars: string[], barSteps: number, voice: Voice, ctx: B
       return
     }
     let pos = start
-    for (const tok of trimmed.split(/\s+/)) {
+    // Shipped scores leave out a space after a digit, rest or hold (scripts/scrimStrip.mjs)
+    for (const tok of trimmed.replace(/([-.\d])(?=[A-G~[.])/g, '$1 ').split(/\s+/)) {
       let m: RegExpExecArray | null
       if (T_HOLD.test(tok)) {
         if (last && last.step + last.len === pos) last.len += tok.length

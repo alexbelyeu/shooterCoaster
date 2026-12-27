@@ -7,13 +7,13 @@ import { levelSeconds } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
 import { placeSound, sfx } from '@/audio/sfx'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
-import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { GUARDIAN_DUST_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { SHRINE_MASK, SLUICE_GLYPH_ID } from '@/levels/scoring'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { e2eSluice, feedbackSeconds, isE2E } from '@/testing/e2eState'
 import { mergePainted, painted, paintedBox } from '../../shared/paintedParts'
+import { prizeTarget } from '../../shared/prizeTarget'
 import { STONE, sluiceGateFoot } from './jungleProps'
 import {
   DRY_S,
@@ -82,165 +82,150 @@ function buildMask(): THREE.BufferGeometry {
 
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 
-/**
- * Shut the falls (#1416, `sluice.ts`): the gate's glyph is a bonus target; once it is shot shut and the sheet has run dry, the shrine's masks are too.
- * It owns the run's `SluiceState` and publishes it as `mountedSluice` for the curtain and its splash; the static stone is `sluiceStoneGeometry`.
- */
-export default function SluiceShrine() {
-  const sluice = useMemo(createSluice, [])
-  useEffect(() => {
-    mountedSluice.state = sluice
-    return () => {
-      mountedSluice.state = null
-    }
-  }, [sluice])
-  const run = useMemo(() => {
-    return {
-      gateFoot: sluiceGateFoot(),
-      runId: -1,
-      glyphUp: false,
-      flash: 0,
-      /** The masks' instances need writing: at mount, a new run and each mask shot. */
-      masksDirty: true,
-      glyph: glyphCentre(0, new THREE.Vector3()),
-      masks: Array.from({ length: MASK_COUNT }, (_, i) => ({ at: maskCentre(i, new THREE.Vector3()), shot: false, up: false })),
-    }
-  }, [])
+const glowing = (roughness: number, flatShading: boolean) =>
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness, flatShading, emissive: SHRINE_GLOW, emissiveIntensity: 0 })
 
-  const assets = useMemo(() => {
-    return {
-      slab: paintedBox(STONE, [0, 0, 0], [GATE.width, GATE.slabHeight, 10]),
-      glyph: buildGlyph(),
-      halo: new THREE.RingGeometry(GATE.glyphRadius + 2, GLYPH_GLOW.haloRadius, 40),
-      wall: paintedBox(SHRINE_WALL, [0, 0, 0], [2 * SHRINE.halfWidth, SHRINE.height, 4]),
-      mask: buildMask(),
-      stoneMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
-      glyphMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }),
-      haloMaterial: new THREE.MeshBasicMaterial({
-        color: GOLD,
-        transparent: true,
-        depthWrite: false,
-        toneMapped: false,
-        fog: false,
-      }),
-      wallMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, emissive: SHRINE_GLOW, emissiveIntensity: 0 }),
-      maskMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, flatShading: true, emissive: SHRINE_GLOW, emissiveIntensity: 0 }),
-      maskMatrices: run.masks.map((m) => new THREE.Matrix4().makeRotationY(SHRINE.bearing).setPosition(m.at)),
-      wallAt: shrinePoint(0, SHRINE.height / 2, -2, new THREE.Vector3()),
-    }
-  }, [run])
-  useDispose(assets)
+function createAssets() {
+  return {
+    slab: paintedBox(STONE, [0, 0, 0], [GATE.width, GATE.slabHeight, 10]),
+    glyph: buildGlyph(),
+    halo: new THREE.RingGeometry(GATE.glyphRadius + 2, GLYPH_GLOW.haloRadius, 40),
+    wall: paintedBox(SHRINE_WALL, [0, 0, 0], [2 * SHRINE.halfWidth, SHRINE.height, 4]),
+    mask: buildMask(),
+    stoneMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
+    glyphMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false }),
+    haloMaterial: new THREE.MeshBasicMaterial({
+      color: GOLD,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      fog: false,
+    }),
+    wallMaterial: glowing(0.9, false),
+    maskMaterial: glowing(0.7, true),
+    wallAt: shrinePoint(0, SHRINE.height / 2, -2, new THREE.Vector3()),
+  }
+}
 
-  const slabRef = useRef<THREE.Group>(null)
-  const glyphRef = useRef<THREE.Mesh>(null)
-  const masksRef = useRef<THREE.InstancedMesh>(null)
-  const haloRef = useRef<THREE.Mesh>(null)
-
-  const targets = useMemo(() => {
-    const glyph = {
-      id: SLUICE_GLYPH_ID,
-      kind: 'bonus' as const,
-      drawnBy: () => glyphRef.current,
-      getPosition: () => run.glyph,
-      radiusSq: GATE.hitRadius ** 2,
-      onHit: () => {
-        const shut = hitGate(sluice, levelSeconds(), rideProgress())
-        run.flash = 1
-        if (!shut) return
-        unregisterCollisionTarget(SLUICE_GLYPH_ID)
-        run.glyphUp = false
-        sfx().trackSwitch()
-        sfx().kill(1, 'crunch', placeSound(run.glyph))
-        getExplosionPool()?.explode(run.glyph, GUARDIAN_DUST_DEATH_STYLE)
-        eventBus.emit('wave:announce', DRY_LABEL)
-      },
-    }
-    const masks = run.masks.map((mask, i) => ({
-      id: maskId(i),
-      kind: 'bonus' as const,
-      drawnBy: () => masksRef.current,
-      getPosition: () => mask.at,
-      radiusSq: MASK_SIZE.hitRadius ** 2,
-      onHit: () => {
-        if (mask.shot) return
-        mask.shot = true
-        mask.up = false
-        run.masksDirty = true
-        unregisterCollisionTarget(maskId(i))
-        scoreKill(SHRINE_MASK.score)
-        emitKill(mask.at, SHRINE_MASK.score, RUBBLE_DEATH_STYLE)
-        if (isE2E) e2eSluice.masksShot += 1
-      },
-    }))
-    return { glyph, masks }
-  }, [run, sluice])
-
-  useEffect(() => {
-    if (isE2E) Object.assign(e2eSluice, { mounted: true, hitsToShut: HITS_TO_SHUT, glyph: run.glyph })
-    return () => {
+/** The run's state, held in locals so a build can shorten their names: its targets, and `frame`, which moves everything. */
+function createRun(assets: ReturnType<typeof createAssets>, glyphMesh: () => THREE.Object3D | null, masksMesh: () => THREE.Object3D | null) {
+  const sluice = createSluice()
+  const gateFoot = sluiceGateFoot()
+  let run = -1
+  let glyphUp = false
+  let flash = 0
+  /** The masks shot when their instances were last written; -1 writes them again. */
+  let written = -1
+  const at = glyphCentre(0, new THREE.Vector3())
+  const glyph = {
+    id: SLUICE_GLYPH_ID,
+    kind: 'bonus' as const,
+    drawnBy: glyphMesh,
+    getPosition: () => at,
+    radiusSq: GATE.hitRadius ** 2,
+    onHit: () => {
+      const shut = hitGate(sluice, levelSeconds(), rideProgress())
+      flash = 1
+      if (!shut) return
       unregisterCollisionTarget(SLUICE_GLYPH_ID)
-      targets.masks.forEach((m) => unregisterCollisionTarget(m.id))
-      if (isE2E) e2eSluice.mounted = false
-    }
-  }, [run, targets])
+      glyphUp = false
+      sfx().trackSwitch()
+      sfx().kill(1, 'crunch', placeSound(at))
+      getExplosionPool()?.explode(at, GUARDIAN_DUST_DEATH_STYLE)
+      eventBus.emit('wave:announce', DRY_LABEL)
+    },
+  }
+  const masks = Array.from({ length: MASK_COUNT }, (_, i) => {
+    const mask = prizeTarget(maskId(i), MASK_SIZE.hitRadius, SHRINE_MASK.score, RUBBLE_DEATH_STYLE, masksMesh)
+    maskCentre(i, mask.at)
+    return mask
+  })
+  const matrices = masks.map((m) => new THREE.Matrix4().makeRotationY(SHRINE.bearing).setPosition(m.at))
+  const up = masks.map(() => false)
 
-  useFrame((_, delta) => {
-    const masks = masksRef.current
-    const slab = slabRef.current
-    if (!masks || !slab) return
+  const frame = (slab: THREE.Object3D, halo: THREE.Object3D, mesh: THREE.InstancedMesh, delta: number) => {
     const { phase, runId } = useGameStore.getState()
-    if (runId !== run.runId) {
-      run.runId = runId
+    if (runId !== run) {
+      run = runId
       resetSluice(sluice)
-      run.flash = 0
-      run.masksDirty = true
-      for (let i = 0; i < MASK_COUNT; i++) {
-        run.masks[i].shot = run.masks[i].up = false
-        unregisterCollisionTarget(targets.masks[i].id)
+      flash = 0
+      written = -1
+      up.fill(false)
+      for (const mask of masks) {
+        mask.leftAt = 0
+        unregisterCollisionTarget(mask.id)
       }
-      if (isE2E) e2eSluice.masksShot = e2eSluice.splashes = 0
+      if (isE2E) e2eSluice.splashes = 0
     }
     const t = levelSeconds()
     const playing = phase === 'playing'
 
     const open = playing && gateOpen(sluice, rideProgress())
-    if (open !== run.glyphUp) {
-      run.glyphUp = open
-      if (open) registerCollisionTarget(targets.glyph)
+    if (open !== glyphUp) {
+      glyphUp = open
+      if (open) registerCollisionTarget(glyph)
       else unregisterCollisionTarget(SLUICE_GLYPH_ID)
     }
     const drop = slabDrop(sluice, t)
-    glyphCentre(drop, run.glyph)
-    slab.position.set(run.gateFoot.x, run.gateFoot.y + GATE.slabHeight / 2 + GATE.lift * (1 - drop), run.gateFoot.z)
-    run.flash = Math.max(0, run.flash - feedbackSeconds(delta) * 4)
-    const shut = sluice.shutAt !== null
-    assets.glyphMaterial.color.setScalar(glyphGlow(sluice, t, run.flash))
-    const halo = glyphHalo(sluice, t)
-    assets.haloMaterial.opacity = halo
-    if (haloRef.current) haloRef.current.visible = halo > 0
+    glyphCentre(drop, at)
+    slab.position.copy(gateFoot).y += GATE.slabHeight / 2 + GATE.lift * (1 - drop)
+    flash = Math.max(0, flash - feedbackSeconds(delta) * 4)
+    assets.glyphMaterial.color.setScalar(glyphGlow(sluice, t, flash))
+    const glow = glyphHalo(sluice, t)
+    assets.haloMaterial.opacity = glow
+    halo.visible = glow > 0
 
     const live = playing && shrineLive(sluice, t, rideProgress())
-    const light = shut ? clamp01((t - sluice.shutAt! - DRY_S) / LIGHT_S) : 0
+    const dryAt = sluice.shutAt === null ? null : sluice.shutAt + DRY_S
+    const light = dryAt === null ? 0 : clamp01((t - dryAt) / LIGHT_S)
     assets.wallMaterial.emissiveIntensity = SHRINE_GLOW_MAX * light
     assets.maskMaterial.emissiveIntensity = MASK_GLOW_MAX * light
+    let shot = 0
     for (let i = 0; i < MASK_COUNT; i++) {
-      const mask = run.masks[i]
-      const up = live && !mask.shot
-      if (up !== mask.up) {
-        mask.up = up
-        if (up) registerCollisionTarget(targets.masks[i])
-        else unregisterCollisionTarget(targets.masks[i].id)
+      const whole = masks[i].leftAt >= 0
+      if (!whole) shot++
+      const shown = live && whole
+      if (shown !== up[i]) {
+        up[i] = shown
+        if (shown) registerCollisionTarget(masks[i])
+        else unregisterCollisionTarget(masks[i].id)
       }
     }
-    if (run.masksDirty) {
-      run.masksDirty = false
-      for (let i = 0; i < MASK_COUNT; i++) masks.setMatrixAt(i, run.masks[i].shot ? HIDDEN : assets.maskMatrices[i])
-      masks.instanceMatrix.needsUpdate = true
+    if (shot !== written) {
+      written = shot
+      for (let i = 0; i < MASK_COUNT; i++) mesh.setMatrixAt(i, masks[i].leftAt < 0 ? HIDDEN : matrices[i])
+      mesh.instanceMatrix.needsUpdate = true
     }
-    if (isE2E) {
-      // eslint-disable-next-line sc/no-hot-path-alloc -- only under `?e2e=1`
-      Object.assign(e2eSluice, sluice, { dryFront: dryFront(sluice, t), dryAt: shut ? sluice.shutAt! + DRY_S : null, masksLive: live })
+    if (isE2E) Object.assign(e2eSluice, sluice, { dryFront: dryFront(sluice, t), dryAt, masksLive: live, masksShot: shot })
+  }
+  return { sluice, at, targets: [glyph, ...masks], frame }
+}
+
+/**
+ * Shut the falls (#1416, `sluice.ts`): the gate's glyph is a bonus target; once it is shot shut and the sheet has run dry, the shrine's masks are too.
+ * It owns the run's `SluiceState` and publishes it as `mountedSluice` for the curtain and its splash; the static stone is `sluiceStoneGeometry`.
+ */
+export default function SluiceShrine() {
+  const slabRef = useRef<THREE.Group>(null)
+  const glyphRef = useRef<THREE.Mesh>(null)
+  const masksRef = useRef<THREE.InstancedMesh>(null)
+  const haloRef = useRef<THREE.Mesh>(null)
+  const assets = useMemo(createAssets, [])
+  useDispose(assets)
+  const run = useMemo(() => createRun(assets, () => glyphRef.current, () => masksRef.current), [assets])
+
+  useEffect(() => {
+    mountedSluice.state = run.sluice
+    if (isE2E) Object.assign(e2eSluice, { mounted: true, hitsToShut: HITS_TO_SHUT, glyph: run.at })
+    return () => {
+      mountedSluice.state = null
+      run.targets.forEach((t) => unregisterCollisionTarget(t.id))
+      if (isE2E) e2eSluice.mounted = false
     }
+  }, [run])
+
+  useFrame((_, delta) => {
+    if (slabRef.current && haloRef.current && masksRef.current) run.frame(slabRef.current, haloRef.current, masksRef.current, delta)
   })
 
   return (
