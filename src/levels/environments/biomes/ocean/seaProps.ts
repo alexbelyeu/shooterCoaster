@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { GeometryWriter, buildRingedRock } from '../../shared/ringedRock'
+import { buildRingedRock } from '../../shared/ringedRock'
 import { mergePainted, painted, paintedAt, paintedPolygon, pose } from '../../shared/paintedParts'
 import { ARCH_DEPTH, ARCH_JITTER, ARCH_LEG_ANGLE, ARCH_TUBE, seaArchShape, type SeaArchSpec } from './seaArch'
 import { KELP_HEIGHT, ROCK_CAP_RISE, ROCK_RINGS, STACK_CAP_RISE, STACK_RINGS } from './seaDimensions'
@@ -7,19 +7,20 @@ import { KELP_HEIGHT, ROCK_CAP_RISE, ROCK_RINGS, STACK_CAP_RISE, STACK_RINGS } f
 /** Ocean prop geometry with heights baked in: instances only get a uniform scale + yaw. */
 
 const c = (hex: number) => new THREE.Color(hex)
+/** The stacks' and the arch's stone, foot to top, and the moss on it. */
+const LOWER = c(0x6c665c)
+const UPPER = c(0xa39680)
+const MOSS = c(0x6f9a44)
 
 export function createSeaStackGeometry(): THREE.BufferGeometry {
-  const lower = c(0x6c665c)
   const ledge = c(0x7d8a52) // weathered moss on the ledges
-  const mid = c(0x8f8471)
-  const upper = c(0xa39680)
   return buildRingedRock(
     STACK_RINGS,
     8,
     0.1,
     232,
-    [lower, ledge, mid, ledge, upper, ledge, upper],
-    c(0x6f9a44),
+    [LOWER, ledge, c(0x8f8471), ledge, UPPER, ledge, UPPER],
+    MOSS,
     STACK_CAP_RISE,
   )
 }
@@ -54,71 +55,37 @@ export function createCoralClusterGeometry(): THREE.BufferGeometry {
   return geo
 }
 
-/** Three twisting blades; `aSway` runs 0 at the root to 1 at the tallest tip. */
+/** Three twisting blades, rooted at y = 0; the kelp's material sways them more the higher up they are. */
 export function createKelpClumpGeometry(): THREE.BufferGeometry {
-  const rows = 5
   const base = c(0x4f6e1e)
   const tip = c(0xd2df4e)
   const color = new THREE.Color()
-  const w = new GeometryWriter()
-  const blades = [
-    { x: 0, z: 0, h: KELP_HEIGHT, twist: 1.2, yaw: 0 },
-    { x: 3, z: 2, h: KELP_HEIGHT * 0.8, twist: -1.0, yaw: 2.1 },
-    { x: -2.5, z: 2.5, h: KELP_HEIGHT * 0.65, twist: 0.9, yaw: 4.2 },
-  ]
-  for (const blade of blades) {
-    const row = (k: number): [THREE.Vector3, THREE.Vector3] => {
-      const t = k / rows
-      const half = 1.6 * Math.sin(Math.PI * (0.15 + t * 0.7)) + 0.3
-      const a = blade.yaw + blade.twist * t
+  const blade = (x: number, z: number, h: number, twist: number, yaw: number) => {
+    const ribbon = new THREE.PlaneGeometry(2, h, 1, 5).translate(0, h / 2, 0)
+    const pos = ribbon.attributes.position
+    for (let i = 0; i < pos.count; i++) {
+      const t = pos.getY(i) / h
+      const a = yaw + twist * t
+      const out = pos.getX(i) * (1.6 * Math.sin(Math.PI * (0.15 + t * 0.7)) + 0.3)
       const lean = t * t * 3
-      const cx = blade.x + Math.cos(blade.yaw) * lean
-      const cz = blade.z + Math.sin(blade.yaw) * lean
-      const y = t * blade.h
-      return [
-        new THREE.Vector3(cx - Math.cos(a) * half, y, cz - Math.sin(a) * half),
-        new THREE.Vector3(cx + Math.cos(a) * half, y, cz + Math.sin(a) * half),
-      ]
+      pos.setXYZ(i, x + Math.cos(yaw) * lean + Math.cos(a) * out, t * h, z + Math.sin(yaw) * lean + Math.sin(a) * out)
     }
-    for (let k = 0; k < rows; k++) {
-      const [l0, r0] = row(k)
-      const [l1, r1] = row(k + 1)
-      const t0 = (k / rows) * (blade.h / KELP_HEIGHT)
-      const t1 = ((k + 1) / rows) * (blade.h / KELP_HEIGHT)
-      color.copy(base).lerp(tip, (t0 + t1) / 2)
-      w.tri(l0, l1, r0, color, [t0, t1, t0])
-      w.tri(r0, l1, r1, color, [t0, t1, t1])
-    }
+    return paintedAt(ribbon, (_x, y) => color.copy(base).lerp(tip, y / KELP_HEIGHT), new THREE.Matrix4())
   }
-  return w.build('aSway')
+  const geo = mergePainted([blade(0, 0, KELP_HEIGHT, 1.2, 0), blade(3, 2, KELP_HEIGHT * 0.8, -1, 2.1), blade(-2.5, 2.5, KELP_HEIGHT * 0.65, 0.9, 4.2)])
+  geo.computeVertexNormals() // flat, a facet a face
+  return geo
 }
 
-/** Nose along +z; `aFlap` runs 0 at the shoulder to 1 at the wing tip. */
+/** Nose along +z, wings out along x; its material flaps them from the shoulder. */
 export function createGullGeometry(): THREE.BufferGeometry {
-  const white = c(0xf4f6f8)
-  const grey = c(0xc4ccd4)
-  const black = c(0x26292c)
-  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
-  const w = new GeometryWriter()
-
-  const waist = [v(-1.3, 0, 0), v(0, 1.2, 0), v(1.3, 0, 0), v(0, -1, 0)]
-  waist.forEach((a, i) => {
-    const b = waist[(i + 1) % 4]
-    w.tri(v(0, 0, 6), a, b, white, [0, 0, 0])
-    w.tri(v(0, 0.4, -6), b, a, white, [0, 0, 0])
-  })
-
-  for (const s of [-1, 1]) {
-    const front = v(s * 1, 0.3, 2.2)
-    const back = v(s * 1, 0.3, -1.6)
-    const elbowFront = v(s * 9, 1.6, 1.2)
-    const elbowBack = v(s * 9, 1.6, -2)
-    const wingTip = v(s * 18, -0.4, -3.5)
-    w.tri(front, elbowFront, back, grey, [0, 0.5, 0])
-    w.tri(back, elbowFront, elbowBack, grey, [0, 0.5, 0.5])
-    w.tri(elbowFront, wingTip, elbowBack, black, [0.5, 1, 0.5])
-  }
-  return w.build('aFlap')
+  return mergePainted([
+    painted(new THREE.OctahedronGeometry(1, 0).scale(1.3, 1.1, 6), 0xf4f6f8),
+    ...[-1, 1].flatMap((s) => [
+      paintedPolygon([s, 0.3, 2.2, s * 9, 1.6, 1.2, s, 0.3, -1.6, s, 0.3, -1.6, s * 9, 1.6, 1.2, s * 9, 1.6, -2], 0xc4ccd4),
+      paintedPolygon([s * 9, 1.6, 1.2, s * 18, -0.4, -3.5, s * 9, 1.6, -2], 0x26292c),
+    ]),
+  ])
 }
 
 /** A humpback `length` long, centred on its middle, nose along +z: dark back, pale belly, long flippers, flukes. */
@@ -165,16 +132,13 @@ export function createSeaArchGeometry(spec: SeaArchSpec): THREE.BufferGeometry {
     const rnd = (k: number) => ((h * k) % 1 + 1) % 1 - 0.5
     pos.setXYZ(i, v.x + rnd(1) * 2 * ARCH_JITTER, v.y + rnd(7) * 2 * ARCH_JITTER, v.z + rnd(13) * 2 * ARCH_JITTER)
   }
-  const lower = c(0x6c665c)
-  const upper = c(0xa39680)
-  const moss = c(0x6f9a44)
   const col = new THREE.Color()
   // One colour a face: by its height, moss where it faces the sky up top.
   const geo = paintedAt(
     torus,
     (_x, y) => {
-      col.copy(lower).lerp(upper, THREE.MathUtils.clamp((y + radius * 0.5) / (radius * 1.5 + ARCH_TUBE), 0, 1))
-      return y > radius ? col.lerp(moss, 0.7) : col
+      col.copy(LOWER).lerp(UPPER, THREE.MathUtils.clamp((y + radius * 0.5) / (radius * 1.5 + ARCH_TUBE), 0, 1))
+      return y > radius ? col.lerp(MOSS, 0.7) : col
     },
     new THREE.Matrix4(),
   )

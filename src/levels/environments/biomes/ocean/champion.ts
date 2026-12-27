@@ -21,10 +21,9 @@ export const champion: Champion = {
       mergePainted([
         paintedBall(HIDE, [0, -16, -30], [104, 88, 60]),
         paintedBall(DARK, [0, -40, 12], [80, 44, 26]),
-        ...[-3, -2, -1, 0, 1, 2, 3].flatMap((i) => [
-          painted(new THREE.ConeGeometry(9, 34 + 8 * (i & 1), 5), '#ffffff', [22 * i, -16 - i * i, 34 - 2 * i * i], [Math.PI, 0, 0.1 * i]),
-          painted(new THREE.ConeGeometry(9, 42 - 8 * (i & 1), 5), '#ffffff', [22 * i + 6, -68 + 2 * i * i, 34 - 2 * i * i], [0, 0, 0.1 * i]),
-        ]),
+        // Fangs down from the top lip and up from the bottom one, between each other.
+        ...[-3, -2, -1, 0, 1, 2, 3].flatMap((i) =>
+          [0, Math.PI].map((down) => painted(new THREE.ConeGeometry(9, 38, 5), '#ffffff', [22 * i - 2 * down, down ? -14 - i * i : -70 + 2 * i * i, 34 - 2 * i * i], [down, 0, 0.1 * i]))),
         ...eyes(DARK, 44, 30, 20),
         strut([0, 60, -30], [0, 156, -10], 7, 5, HIDE),
         strut([0, 156, -10], [0, 112, 10], 5, 4, HIDE),
