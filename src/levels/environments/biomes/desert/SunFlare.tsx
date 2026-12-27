@@ -2,10 +2,8 @@ import { useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { levelTime } from '@/store/useGameStore'
-import type { BiomeFeaturesProps } from '../../shared/types'
+import type { DuskLook } from '../../atmosphere'
 import { DUSK, lerpHex } from '../../shared/dusk'
-import { haboobVeil } from './haboob.hot'
 import { sunOcclusion, type Occluder } from './sunOcclusion'
 import { quadVertex } from '../../shared/quadVertex'
 import { useDispose } from '../../shared/useDispose'
@@ -79,17 +77,22 @@ function additive(params: THREE.ShaderMaterialParameters): THREE.ShaderMaterial 
 }
 
 export default function SunFlare({
-  atmosphere,
+  sunDirection,
+  sunColor,
   groundFn,
   occluders,
+  dusk,
+  veil,
 }: {
-  atmosphere: BiomeFeaturesProps['atmosphere']
+  sunDirection: readonly [number, number, number]
+  sunColor: number
   groundFn: HeightFunction
   occluders: readonly Occluder[]
+  /** The sun the run's dusk ends on (#1363): the flare follows it by `DUSK`. */
+  dusk?: DuskLook
+  /** How much of the sun something not in `occluders` hides now, 0–1: the haboob's wall, its dust after. */
+  veil: () => number
 }) {
-  // The flare follows the sun to where the run's dusk ends (#1363), by `DUSK`.
-  const { sunDirection, dusk } = atmosphere
-  const { sunColor } = atmosphere.sky
   const { core, ghosts, owned } = useMemo(() => {
     const geometry = new THREE.PlaneGeometry(2, 2)
     const flareMesh = (material: THREE.ShaderMaterial, renderOrder: number) => {
@@ -144,8 +147,7 @@ export default function SunFlare({
       const edge = Math.max(Math.abs(ndc.x), Math.abs(ndc.y))
       const onScreen = 1 - THREE.MathUtils.smoothstep(edge, 0.8, 1.2)
       if (onScreen > 0) {
-        // A haboob's wall hides the sun on level time (a Boss Rush stage starts past it, in its dusk), its dust after.
-        target = onScreen * (1 - sunOcclusion(camera.position, dir, groundFn, occluders)) * (1 - haboobVeil(levelTime()))
+        target = onScreen * (1 - sunOcclusion(camera.position, dir, groundFn, occluders)) * (1 - veil())
         uniforms.uSun.value.set(ndc.x, ndc.y)
       }
     }

@@ -51,7 +51,9 @@ function buildShaftGeometry(): THREE.BufferGeometry {
 
 /** A `w` × `h` canvas and the texture that shows it. */
 function canvasTexture(w: number, h: number): [CanvasRenderingContext2D, THREE.CanvasTexture] {
-  const canvas = Object.assign(document.createElement('canvas'), { width: w, height: h })
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   return [canvas.getContext('2d')!, texture]
@@ -70,8 +72,10 @@ function buildShaftTexture(): THREE.CanvasTexture {
     for (let x = 0; x < w; x++) {
       const u = x / (w - 1)
       const along = Math.min(u * 12, 1) * (1 - u) ** 0.7
-      const k = 255 * edge * streaks * along
-      img.data.set([k, k, k, 255], (y * w + x) * 4)
+      const k = Math.round(255 * edge * streaks * along)
+      const i = (y * w + x) * 4
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = k
+      img.data[i + 3] = 255
     }
   }
   ctx.putImageData(img, 0, 0)
@@ -222,7 +226,7 @@ export default function SunMirror({
     }
     const beam = sunBeam(age.current, beamRef.current)
     DARK_LIT.value = beam.glow
-    pivot.current!.rotation.y = MIRROR_AIM.away + (MIRROR_AIM.lit - MIRROR_AIM.away) * beam.swing
+    if (pivot.current) pivot.current.rotation.y = MIRROR_AIM.away + (MIRROR_AIM.lit - MIRROR_AIM.away) * beam.swing
     if (beam.glow > 0) assets.faceMaterial.color.lerpColors(FACE.dull, FACE.lit, beam.glow)
     else {
       // A glint every ~2.5 s while it waits to be shot.
@@ -230,13 +234,17 @@ export default function SunMirror({
       assets.faceMaterial.color.copy(FACE.dull).multiplyScalar(1 + FACE.glint * Math.max(0, Math.sin(t * 2.5)) ** 12)
     }
     // The panels show only in the mirror's light: unlit, the passage is as dark as it was before them (and as the Night Ride's).
-    glyphs.current!.visible = beam.glow > 0
+    if (glyphs.current) glyphs.current.visible = beam.glow > 0
     assets.glyphMaterial.color.setScalar(GLYPHS.dim + (GLYPHS.lit - GLYPHS.dim) * beam.glow)
     assets.shaftMaterial.opacity = SHAFT.opacity * beam.glow
-    shaft.current!.visible = beam.reach > 0
-    shaft.current!.scale.x = Math.max(beam.reach, 1e-3) * 2 * PASSAGE.half
-    thrown.current!.visible = beam.glow > 0
-    thrown.current!.scale.x = THROWN_LENGTH * Math.min(1, 4 * beam.reach + 0.2)
+    if (shaft.current) {
+      shaft.current.visible = beam.reach > 0
+      shaft.current.scale.x = Math.max(beam.reach, 1e-3) * 2 * PASSAGE.half
+    }
+    if (thrown.current) {
+      thrown.current.visible = beam.glow > 0
+      thrown.current.scale.x = THROWN_LENGTH * Math.min(1, 4 * beam.reach + 0.2)
+    }
   })
 
   return (

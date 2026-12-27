@@ -1,3 +1,1 @@
 - `src/levels/environments/`: `biomes/desert/champion.test.ts` holds the sun scarab's last slab in sight in front of the grown sun (#2815).
-- `src/levels/environments/`: `biomes/desert/city.ts` `MINARET_RADIUS` / `MINARET_TOP` are figures, not worked out at load (the chunk's budget); `city.test.ts` holds them to `MINARET`.
-- `src/levels/environments/`: the desert's `SunFlare` takes the whole `atmosphere` and reads the haboob's veil itself.
