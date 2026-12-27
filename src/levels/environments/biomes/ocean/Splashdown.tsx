@@ -20,8 +20,8 @@ export default function Splashdown({ track }: { track: ArcTable }) {
   useEffect(() => {
     const at = new THREE.Vector3()
     const onTunnel = (kind: unknown, index: unknown) => {
-      const span = kind === 'enter' && typeof index === 'number' ? track.tunnels?.[index] : undefined
-      if (!span?.glass) return
+      const span = kind === 'enter' && track.tunnels?.[index as number]
+      if (!span || !span.glass) return
       const i = span.from
       const ahead = rideHeading(track, i)
       const pool = getExplosionPool()
