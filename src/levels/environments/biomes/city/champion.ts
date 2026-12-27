@@ -43,8 +43,8 @@ export const champion: Champion = {
   pose({ children, position, rotation, scale }, { phase, left, jolt, fall, away }) {
     const [cab, light, ...brushes] = children
     light.position.set(0, -12, 27)
-    light.scale.setScalar(1.15 - left + 0.15 * jolt + 6 * fall)
-    light.visible = fall < 0.25
+    light.scale.setScalar(1.15 - left + 0.15 * jolt + 5 * fall)
+    light.visible = fall < 0.15
     cab.position.y = -700 * fall * fall
     cab.rotation.z = 3 * fall
     for (let i = 0; i < 2; i++) {
