@@ -5,7 +5,7 @@ import { sampleAtOrAfter } from '@/track/setPieces'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { CROSSING, lakeCrossing } from './lakeCrossing'
 import { mineLayout, mirrorY, mirroredBeam, shiftBell, type Beam, type Crystal, type Drip } from './mineLayout'
-import { STOPE, hallFloor, lakeDepthShare, stopeShare } from './config'
+import { STOPE, hallFloor, lakeDepthShare, stopeShare, wakeStrength } from './config'
 
 type V3 = [number, number, number]
 
@@ -37,6 +37,18 @@ describe("what level 10's car passes (#2776)", () => {
   it('mirrors a beam about the water', () => {
     const beam: Beam = { a: [1, 40, 2], b: [3, 90, 4], thick: 5 }
     expect(mirroredBeam(beam)).toEqual({ a: [1, mirrorY(40), 2], b: [3, mirrorY(90), 4], thick: 5 })
+  })
+
+  it('grows the bow wave from the shore and lets it die back there, never popping (#2811)', () => {
+    let full = 0
+    for (let i = 1; i < table.count; i++) {
+      const strength = wakeStrength(table.x[i], table.z[i])
+      const step = Math.abs(strength - wakeStrength(table.x[i - 1], table.z[i - 1]))
+      expect(step / (table.s[i] - table.s[i - 1]), `at ${Math.round(table.s[i])}`).toBeLessThan(0.02)
+      if (lakeDepthShare(table.x[i], table.z[i]) <= 0) expect(strength).toBe(0)
+      if (strength === 1) full += table.s[i] - table.s[i - 1]
+    }
+    expect(full).toBeGreaterThan(1000)
   })
 
   it('runs the drift over the stope for about two seconds, its rails and carts standing clear of the pit', () => {

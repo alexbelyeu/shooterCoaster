@@ -38,6 +38,14 @@ export function lakeDepthShare(x: number, z: number): number {
   return 1 - Math.hypot((x - LAKE.x) / LAKE.rx, (z - LAKE.z) / LAKE.rz)
 }
 
+/** How far in from the shore (in `lakeDepthShare`) the car's bow wave grows to full: about 90 units of track (#2811). */
+const WAKE_FADE = 0.12
+
+/** How strong the car's bow wave is at a point: 0 off the lake and on its shore, 1 well out on the water. */
+export function wakeStrength(x: number, z: number): number {
+  return smoothstep(lakeDepthShare(x, z) / WAKE_FADE)
+}
+
 /**
  * The old stope (#2776): the drift's straight crosses this pit, worked out from under it, on its timber sets' long posts;
  * a squared-off hole (centre, half sizes) `depth` deep, clear of the cart spurs either side.
