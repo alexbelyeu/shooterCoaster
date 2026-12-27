@@ -316,16 +316,29 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
 /** Largest screen radius a drawn bullet may have, as a fraction of the canvas height (#165). */
 export const BULLET_SCREEN_CAP = 0.02
 
-/** Shots at the ground beside the rails until one puffs (a target may stand in the way of the first). */
-async function missPuffCheck(page) {
-  const puffs = () => page.evaluate(() => window.__SC_TEST__.misses().puffs)
-  const before = await puffs()
-  for (let i = 0; i < 8; i++) {
-    await page.evaluate((x) => window.__SC_TEST__.fireShot(x, -0.6), i % 2 ? 0.4 : -0.4)
+/**
+ * Seconds of ride the miss shots go on for. High over level 9's clouds (10 to 12 and 15 to 17 s) no ground is within a
+ * bullet's `MISS_REACH`, so a count of shots passed or failed by the runner's speed (#1203).
+ */
+const MISS_SECONDS = 12
+
+/** Shots at the ground beside the rails until one puffs (a target may stand in the way of the first). The problem, or null. */
+async function missPuffProblem(page) {
+  const read = () => page.evaluate(() => {
+    const s = window.__SC_TEST__
+    return { puffs: s.misses().puffs, levelTime: s.sight().levelTime, phase: s.phase() }
+  })
+  const before = await read()
+  const deadline = Date.now() + 120000
+  let now = before
+  let fired = 0
+  for (let i = 0; now.phase === 'playing' && now.levelTime < before.levelTime + MISS_SECONDS && Date.now() < deadline; i++) {
+    if (await page.evaluate((x) => window.__SC_TEST__.fireShot(x, -0.6), i % 2 ? 0.4 : -0.4)) fired++
     await waitFrames(page, 3, { maxMs: 8000, pollMs: 40 })
-    if ((await puffs()) > before) return true
+    now = await read()
+    if (now.puffs > before.puffs) return null
   }
-  return false
+  return `a shot at the ground kicked up nothing (#2647): ${fired} fired from ${before.levelTime.toFixed(1)} to ${now.levelTime.toFixed(1)} s (${now.phase})`
 }
 
 /** Bullets under the cap since load (#165); with `fresh` (the `shot` step) one frozen real shot drawn at the muzzle tip, then <id>-shot.png mid-flight. */
@@ -364,8 +377,8 @@ async function freshShotProblems(page, id, { fresh }) {
     s.holdFeedback = false
     s.setTimeScale(1)
   })
-  const puff = await missPuffCheck(page)
-  if (!puff) problems.push('a shot at the ground kicked up nothing (#2647)')
+  const noPuff = await missPuffProblem(page)
+  if (noPuff) problems.push(noPuff)
 
   const { bullets, weapon } = atMuzzle
   const result = {
