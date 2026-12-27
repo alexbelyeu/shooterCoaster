@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { flipWinding, mergePainted, painted, paintedAt, paintedPolygon, pose, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { patchShader } from '@/levels/environments/shared/patchShader'
 import { wingTagged } from './enemyPaint'
 import { withRim } from './enemyRim'
 import { DUST_GREY, DUST_LIGHT, DUST_DARK, DUST_CHALK } from './enemyPalette'
@@ -244,30 +245,16 @@ export function dustBunnyRoll(influences: number[], roll: number) {
 const EYE_ROUGHNESS = '0.15'
 const EYE_METALNESS = '0.10'
 
-export function patchEyeGlossVertex(vertexShader: string): string {
-  return vertexShader
-    .replace('#include <common>', '#include <common>\nattribute float aGloss;\nvarying float vGloss;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloss = aGloss;')
-}
-
-export function patchEyeGlossFragment(fragmentShader: string): string {
-  return fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying float vGloss;')
-    .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, ${EYE_ROUGHNESS}, vGloss);`)
-    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, ${EYE_METALNESS}, vGloss);`)
-}
-
 /** Glosses `material` where the geometry's `aGloss` is 1 (the dust bunny's eyes); every material built the same way shares one program. */
 function withEyeGloss<T extends THREE.Material>(material: T): T {
-  const base = material.onBeforeCompile
-  const baseKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    base.call(material, shader, renderer)
-    shader.vertexShader = patchEyeGlossVertex(shader.vertexShader)
-    shader.fragmentShader = patchEyeGlossFragment(shader.fragmentShader)
-  }
-  material.customProgramCacheKey = () => `${baseKey}-eye-gloss`
-  return material
+  return patchShader(material, `${material.customProgramCacheKey()}-eye-gloss`, {}, {
+    common: 'attribute float aGloss;\nvarying float vGloss;',
+    begin_vertex: 'vGloss = aGloss;',
+  }, {
+    common: 'varying float vGloss;',
+    roughnessmap_fragment: `roughnessFactor = mix(roughnessFactor, ${EYE_ROUGHNESS}, vGloss);`,
+    metalnessmap_fragment: `metalnessFactor = mix(metalnessFactor, ${EYE_METALNESS}, vGloss);`,
+  })
 }
 
 /** The fluff's matte paint, and the eyes' gloss where `aGloss` is 1. */
@@ -429,17 +416,9 @@ const LANTERNFLY_SELF_LIT = 0.8
 
 /** Adds `lift` × the vertex colour as emissive, so the paint reads in shade and the black spots stay black. */
 function withSelfLit<T extends THREE.Material>(material: T, lift: number): T {
-  const base = material.onBeforeCompile
-  const baseKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    base.call(material, shader, renderer)
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>\ntotalEmissiveRadiance += vColor.rgb * ${lift.toFixed(3)};`,
-    )
-  }
-  material.customProgramCacheKey = () => `${baseKey}-self-lit`
-  return material
+  return patchShader(material, `${material.customProgramCacheKey()}-self-lit`, {}, {}, {
+    emissivemap_fragment: `totalEmissiveRadiance += vColor.rgb * ${lift.toFixed(3)};`,
+  })
 }
 
 const LANTERNFLY_WING_PARS = /* glsl */ `
@@ -472,23 +451,12 @@ const LANTERNFLY_WING_OPEN = /* glsl */ `
 }
 `
 
-export function patchLanternflyWingVertex(vertexShader: string): string {
-  return vertexShader
-    .replace('#include <common>', `#include <common>\n${LANTERNFLY_WING_PARS}`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\n${LANTERNFLY_WING_OPEN}`)
-}
-
 /** Opens `material`'s lanternfly wings by `wings` (0 folded, 1 open); every material built the same way shares one program. */
 function withLanternflyWings<T extends THREE.Material>(material: T, wings: { value: number }): T {
-  const base = material.onBeforeCompile
-  const baseKey = material.customProgramCacheKey()
-  material.onBeforeCompile = (shader, renderer) => {
-    base.call(material, shader, renderer)
-    shader.uniforms.uLanternflyWings = wings
-    shader.vertexShader = patchLanternflyWingVertex(shader.vertexShader)
-  }
-  material.customProgramCacheKey = () => `${baseKey}-lanternfly-wings`
-  return material
+  return patchShader(material, `${material.customProgramCacheKey()}-lanternfly-wings`, { uLanternflyWings: wings }, {
+    common: LANTERNFLY_WING_PARS,
+    begin_vertex: LANTERNFLY_WING_OPEN,
+  })
 }
 
 /** One lanternfly's paint, its wings opened by `wings`; every instance shares one program. */

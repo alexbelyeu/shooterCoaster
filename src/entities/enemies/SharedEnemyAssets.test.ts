@@ -12,9 +12,16 @@ import { SCORPION_GEO, SCORPION_TAIL_GEO } from './desertEnemyAssets'
 import {
   CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_LEGS_GEO, DUST_BUNNY_GEO, DUST_BUNNY_MAT, dustBunnyRoll, LANTERNFLY_FLASH_MAT,
   LANTERNFLY_FOLDED, LANTERNFLY_FOREWING_PIVOT, LANTERNFLY_GEO, LANTERNFLY_HINDWING_PIVOT, LANTERNFLY_MAT, LANTERNFLY_OPEN, RAT_BODY_GEO,
-  RAT_SNOUT_GEO, RAT_TAIL_GEO, createLanternflyFlashMaterial, createLanternflyMaterial, patchEyeGlossFragment, patchEyeGlossVertex,
-  patchLanternflyWingVertex,
+  RAT_SNOUT_GEO, RAT_TAIL_GEO, createLanternflyFlashMaterial, createLanternflyMaterial,
 } from './gymEnemyAssets'
+
+/** The standard shader as `material` patches it. */
+function compiled(material: THREE.Material): THREE.WebGLProgramParametersWithUniforms {
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.standard
+  const shader = { vertexShader, fragmentShader, uniforms: {} } as THREE.WebGLProgramParametersWithUniforms
+  material.onBeforeCompile(shader, undefined as unknown as THREE.WebGLRenderer)
+  return shader
+}
 
 describe('crow model', () => {
   it('tags body, both inner and both outer wings for the flap shader', () => {
@@ -173,10 +180,9 @@ describe('gym pests (#515)', () => {
   })
 
   it("glosses the dust bunny's eyes: every patch lands in the standard shader, one program with the warm-up", () => {
-    const vertex = patchEyeGlossVertex(THREE.ShaderLib.standard.vertexShader)
+    const { vertexShader: vertex, fragmentShader: fragment } = compiled(DUST_BUNNY_MAT)
     expect(vertex).toMatch(/#include <common>\nattribute float aGloss;/)
     expect(vertex).toMatch(/#include <begin_vertex>\nvGloss = aGloss;/)
-    const fragment = patchEyeGlossFragment(THREE.ShaderLib.standard.fragmentShader)
     expect(fragment).toMatch(/#include <common>\nvarying float vGloss;/)
     expect(fragment).toMatch(/#include <roughnessmap_fragment>\nroughnessFactor = mix\(roughnessFactor, [\d.]+, vGloss\);/)
     expect(fragment).toMatch(/#include <metalnessmap_fragment>\nmetalnessFactor = mix\(metalnessFactor, [\d.]+, vGloss\);/)
@@ -251,8 +257,10 @@ describe('lanternfly model (#516)', () => {
   })
 
   it('opens its wings in the vertex shader, one program for every lanternfly, its hit flash and the warm-up', () => {
-    const patched = patchLanternflyWingVertex(THREE.ShaderLib.standard.vertexShader)
+    const { vertexShader: patched, fragmentShader, uniforms } = compiled(LANTERNFLY_MAT)
     expect(patched).toContain('uniform float uLanternflyWings;')
+    expect(uniforms.uLanternflyWings).toEqual({ value: 0 })
+    expect(fragmentShader).toMatch(/#include <emissivemap_fragment>\ntotalEmissiveRadiance \+= vColor\.rgb \* 0\.800;/)
     expect(patched).toMatch(/#include <begin_vertex>\s+\{\s+float side = sign\(aWing\)/)
     const wings = { value: 0.5 }
     const material = createLanternflyMaterial(wings)
