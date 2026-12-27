@@ -32,7 +32,7 @@ export interface MechanicProps<C> {
   fog: FogModifiers
   /** The level's waves (a Boss Rush stage's too, though it spawns none), for a mechanic timed or placed from one of them. */
   waves: readonly EnemyWave[]
-  /** The level's placed trees (`placeTrees`), for a mechanic that reaches them (the Overflow sets them alight). */
+  /** The level's placed trees (`levelTrees`), for a mechanic that reaches them (the Overflow sets them alight). */
   trees: readonly PlacedTree[]
   /** The level's ride, for a mechanic placed from its track mechanics (the rope bridge's cut closes at the jump's booster). */
   trackParams: TrackParams

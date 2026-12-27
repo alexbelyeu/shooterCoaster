@@ -1,1 +1,0 @@
-- `src/entities/bosses/`: the Helicopter's main rotor blur (`helicopterAssets.ts` `HELI_ROTOR_BLUR_GEO`) is a thin rim of four fading streaks in the beam's additive program, never a disc; its hull's rim is red-orange and its glass dark, so its weak points are the brightest things on it (#2721).
