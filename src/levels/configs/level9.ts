@@ -10,7 +10,7 @@ const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', ...over(600,
 /** The Kite Fortress's raiders (#2460): the right sail's pair flies over it, the left's and its hangar's under it, clear of its lanterns and core. */
 const fortressPair = (up: number, formationSpread = 5) => onLook('kiteRaider', 'line', formationSpread, 2, 1250, 0, up)
 
-/** Kites on the rider's look, in an upright phone's frame too: puffs would take the view 10 s in over its triangle budget (#2862). */
+/** Kites on the rider's look: puffs would take the view 10 s in over its triangle budget (#2862). */
 const kitesAhead = (count: number, ahead = 450, side = 0, up = 40, weight?: number) => onLook('kiteRaider', 'v', 2, count, ahead, side, up, weight)
 
 export const level9: LevelConfig = {
@@ -44,7 +44,8 @@ export const level9: LevelConfig = {
   ...withWavesAt(paceLevel({
     waves: [
       { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
-      { type: 'stormPuff', count: 8, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 3 },
+      { type: 'stormPuff', count: 6, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 0.01 },
+      kitesAhead(2, 900, 450, 75, 3),
       { type: 'kiteRaider', count: 7, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 0.01 },
       kitesAhead(2, 700, 0, 150, 4),
       // Closer than the others: a phone saw two of the ten, and nothing before the spiral (#2772).
@@ -66,11 +67,11 @@ export const level9: LevelConfig = {
     boss: 'stormRoc',
   }),
     // Straight ahead of the rider, for the seconds between waves that ran dry (#2618); more of them for a phone's (#2772), some moved out of the waves it sees little of (#2862).
-    [[1, 2], kitesAhead(2, 900, 450, 75)], [[3], kitesAhead(2, 700, 0, 150)], [[4], kitesAhead(3, 700, 0, 225)],
+    [[1], kitesAhead(2, 900, 450, 75)], [[3], kitesAhead(2, 700, 0, 150)], [[4], kitesAhead(3, 700, 0, 225)],
     [[10], kitesAhead(2)], [[11], kitesAhead(3, 900, 0, -150)], [[18, 20, 22], kitesAhead(3)],
     // An upright phone's view down the helix to the Fortress (#2694), the first three off the look, where the helix turns to; the far pair stays under the fight's own, so they never bunch.
-    [[35], kitesAhead(3, 500, -300, 0)], [[36], kitesAhead(3, 500, 0, 150)],
-    [[37], kitesAhead(2)],
+    [[35], kitesAhead(4, 500, -300, 0)], [[36], kitesAhead(3, 500, 0, 150)],
+    [[37], kitesAhead(3)],
     [[39], fortressPair(-450)],
     [[44, 48], { ...fortressPair(-340, 3), releasedBy: 'fortress:launch' }],
     [[41], { ...fortressPair(360), releasedBy: 'fortress:wing-gem-r' }],
