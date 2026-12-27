@@ -1,3 +1,4 @@
+import { propTarget } from '@/levels/environments/shared/prizeTarget'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -107,27 +108,20 @@ export default function RopeBridge({ trackParams }: Pick<MechanicProps<true>, 't
   }
   const arm = (i: number) => {
     armed.current[i] = true
-    registerCollisionTarget({
-      id: ROPE_ID(SIDES[i]),
-      kind: 'prop',
-      drawnBy: null,
-      getPosition: () => wrapAt[i],
-      radiusSq: ROPE_BRIDGE.ropeHitRadius ** 2,
-      onHit: () => {
-        if (!armed.current[i]) return false
-        disarm(i)
-        cut.current[i] = true
-        BRIDGE.cuts += 1
-        if (isE2E) e2eBridge.cuts = BRIDGE.cuts
-        drawnAge.current = -1
-        sfx().trackSwitch()
-        if (BRIDGE.cuts < ANCHOR_ROPES) return true
-        BRIDGE.cutAt = gameTime()
-        if (isE2E) e2eBridge.cutAt = e2eLevelTime
-        sfx().starChime(1)
-        return true
-      },
-    })
+    registerCollisionTarget(propTarget(ROPE_ID(SIDES[i]), ROPE_BRIDGE.ropeHitRadius, wrapAt[i], null, () => {
+      if (!armed.current[i]) return false
+      disarm(i)
+      cut.current[i] = true
+      BRIDGE.cuts += 1
+      if (isE2E) e2eBridge.cuts = BRIDGE.cuts
+      drawnAge.current = -1
+      sfx().trackSwitch()
+      if (BRIDGE.cuts < ANCHOR_ROPES) return true
+      BRIDGE.cutAt = gameTime()
+      if (isE2E) e2eBridge.cutAt = e2eLevelTime
+      sfx().starChime(1)
+      return true
+    }))
   }
 
   useEffect(() => {

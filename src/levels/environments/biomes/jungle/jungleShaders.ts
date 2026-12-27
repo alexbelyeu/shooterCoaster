@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
@@ -81,9 +82,7 @@ export function createFireflyMaterial(dot: THREE.Texture, on = { value: 1 }): TH
       // Over 1 so the bloom takes them
       uColor: { value: new THREE.Color(1.5, 1.9, 0.6) },
     },
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    ...ADDITIVE,
   })
 }
 
@@ -210,18 +209,11 @@ if (diffuseColor.g > diffuseColor.r) diffuseColor.rgb = flower(diffuseColor.rgb)
  * whatever its `onBeforeCompile` already does (the trees' wind); returns the same material.
  */
 export function withLeafShade<T extends THREE.Material>(material: T, frond = false): T {
-  const before = material.onBeforeCompile.bind(material)
   if (frond) material.defines = { ...material.defines, SC_FROND: '' }
-  patchShader(material, `${material.customProgramCacheKey()}+sc-leaf`, { uOpen: chainLight.lit }, LEAF_VERTEX_PATCH, {
+  return patchShader(material, `${material.customProgramCacheKey()}+sc-leaf`, { uOpen: chainLight.lit }, LEAF_VERTEX_PATCH, {
     common: LEAF_FRAGMENT_PARS,
     color_fragment: LEAF_FRAGMENT,
   })
-  const leaf = material.onBeforeCompile
-  material.onBeforeCompile = (shader, renderer) => {
-    before(shader, renderer)
-    leaf(shader, renderer)
-  }
-  return material
 }
 
 /** The jungle's tree crowns (`TreeTypeConfig.canopyShading`): smooth, so the crowns' wrapped normals show, and leaf grain. */

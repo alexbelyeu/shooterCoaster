@@ -1,4 +1,5 @@
-import * as THREE from 'three'
+import { canvasTexture } from '../../shared/lampGlow'
+import type * as THREE from 'three'
 
 /**
  * What the neon signs show (#2767): pictures bent out of tubes, each an SVG path on an 8 by 8 grid, y down. No brands and
@@ -19,10 +20,7 @@ export const GLYPHS = [
 
 /** Every picture side by side, a unit of margin round each: its tubes, brighter down their middles. Caller disposes. */
 export function glyphMap(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas')
-  canvas.width = GLYPHS.length * 128
-  canvas.height = 128
-  const ctx = canvas.getContext('2d')!
+  const [ctx, map] = canvasTexture(GLYPHS.length * 128, 128)
   ctx.scale(12.8, 12.8)
   ctx.translate(1, 1)
   ctx.lineCap = ctx.lineJoin = 'round'
@@ -34,7 +32,6 @@ export function glyphMap(): THREE.CanvasTexture {
     }
     ctx.translate(10, 0)
   }
-  const map = new THREE.CanvasTexture(canvas)
   map.anisotropy = 4
   return map
 }

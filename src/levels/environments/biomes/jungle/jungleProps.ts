@@ -1,3 +1,4 @@
+import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { geometryOf, mergePainted, painted, paintedBox, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
 import type { AtmosphereConfig } from '../../atmosphere'
@@ -147,7 +148,7 @@ export function vinesGeometry(gates: readonly VineGate[], limbs: StranglerFig['l
 /** God rays (`raysGeometry`) through the day's sun, with their material, faded by its opacity. */
 export const sunShafts = (shafts: readonly Shaft[], { sunDirection, sunLightColor }: Pick<AtmosphereConfig, 'sunDirection' | 'sunLightColor'>) => ({
   geometry: raysGeometry(shafts, sunDirection, sunLightColor),
-  material: new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
+  material: new THREE.MeshBasicMaterial({ vertexColors: true, ...ADDITIVE, fog: false, side: THREE.DoubleSide }),
 })
 
 /**
