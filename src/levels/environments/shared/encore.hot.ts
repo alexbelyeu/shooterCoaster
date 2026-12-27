@@ -1,5 +1,5 @@
 /** The encore's prizes (#2686): when each flies out of the beaten boss and where it hangs in the rider's view. */
-import { Object3D, Quaternion, Vector3 } from 'three'
+import { Euler, Object3D, Quaternion, Vector3 } from 'three'
 import { ENCORE_PRIZE } from '@/levels/scoring'
 
 /** Level seconds from the kill to the first prize: the boss's fall first. */
@@ -43,6 +43,13 @@ export interface PrizeMotion {
   lift: (i: number, age: number) => number
   /** Prize `i`'s turn, `yaw` the one that faces the rider (`yawToRider`). */
   turn: (i: number, age: number, yaw: number, out: Quaternion) => void
+}
+
+const _e = new Euler(0, 0, 0, 'YXZ')
+
+/** Sets `out` to a turn of `yaw` round the upright and `roll` over to a side: the worlds' motions that rock or twist a prize. */
+export function yawRoll(yaw: number, roll: number, out: Quaternion): void {
+  out.setFromEuler(_e.set(0, yaw, roll))
 }
 
 /** Bobbing and spinning: levels 2, 3 and 10. */

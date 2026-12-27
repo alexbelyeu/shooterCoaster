@@ -77,7 +77,7 @@ export default function OceanDecorations({ groundFn, track, atmosphere: { fogFar
       const dir = Math.sign(o.speed)
       bird.position.set(o.cx + Math.cos(a) * o.radius, o.y + Math.sin(t * 0.4 + o.phase) * 6, o.cz + Math.sin(a) * o.radius)
       // Nose (+z) along the direction of travel, banked into the turn.
-      bird.rotation.set(0, Math.atan2(-Math.sin(a) * dir, Math.cos(a) * dir), BANK * dir, 'YXZ')
+      bird.rotation.set(0, (1 - dir) * Math.PI / 2 - a, BANK * dir, 'YXZ')
       bird.updateMatrix()
       mesh.setMatrixAt(i, bird.matrix)
     }

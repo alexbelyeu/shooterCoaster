@@ -13,6 +13,8 @@ import { FLAME, HALL, PIT, floorAt, toWorld } from './blockout'
 import { ALARM_AT, ALARM_LABEL, FIRE_ALARM, FIRE_RAIN, fireAlarm, newAlarmState } from './fireAlarm.hot'
 import { HOUSE_LIGHTS } from './grimeShader'
 import { GYM_SCALE } from './scale'
+import { fogUniforms } from '../../shared/patchShader'
+import { worldVertex } from '../../shared/quadVertex'
 import { useDispose } from '../../shared/useDispose'
 
 /** The smoke's sheets under the trusses (their bottom chord is at 22.5 m): metres up; the wall ride rolls through them. */
@@ -27,7 +29,7 @@ const SMOKE_CLEAR = { from: 4, to: 20 } as const
 const RAIN = { count: 2400, top: 22.4, minX: 0.5, maxX: 40, speed: 9, length: 1.1, width: 0.05, near: [4, 12] } as const
 /** A drop's splash on the floor as it lands (#1881): its ring's widest (metres) and its life (s). */
 const SPLASH = { radius: 0.5, life: 0.45 } as const
-/** The Flame in world units: the smoke's `vWorld` is world / `GYM_SCALE`, hall-centred, not the blockout's corner frame. */
+/** The Flame in world units: the smoke's `at` is world / `GYM_SCALE`, hall-centred, not the blockout's corner frame. */
 const FLAME_AT = toWorld({ ...FLAME.centre, y: 0 })
 /** Amber beacons high on the long walls and the Starr's, under the windows (metres). */
 const BEACON_Y = 11
@@ -48,20 +50,6 @@ const EXIT_COLOUR = new THREE.Color('#2bd46a')
 /** Over 1 at full, so Bloom picks the beacons and signs up. */
 const GLOW = { beacon: [0.25, 2.6], sign: 1.8 } as const
 
-const fogUniforms = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog)
-
-const smokeVertex = /* glsl */ `
-  #include <fog_pars_vertex>
-  varying vec3 vWorld;
-  void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
-    vWorld = world.xyz / ${GYM_SCALE.toFixed(1)};
-    vec4 mvPosition = viewMatrix * world;
-    gl_Position = projectionMatrix * mvPosition;
-    #include <fog_vertex>
-  }
-`
-
 const smokeFragment = /* glsl */ `
   #define FBM_OCTAVES 3
   #include <fog_pars_fragment>
@@ -71,14 +59,15 @@ const smokeFragment = /* glsl */ `
   varying vec3 vWorld;
   ${gradientNoiseGlsl}
   void main() {
+    vec3 at = vWorld / ${GYM_SCALE.toFixed(1)};
     // Each sheet rolls its own way along the hall, thickest over the Flame it comes off
-    float layer = vWorld.y * 3.7;
-    vec2 p = vWorld.xz * 0.07 + vec2(uTime * 0.03 + layer, layer * 0.6);
+    float layer = at.y * 3.7;
+    vec2 p = at.xz * 0.07 + vec2(uTime * 0.03 + layer, layer * 0.6);
     float n = fbm(p + fbm(p * 1.7 - uTime * 0.02) * 0.6);
-    vec2 off = (vWorld.xz - vec2(${(FLAME_AT.x / GYM_SCALE).toFixed(1)}, ${(FLAME_AT.z / GYM_SCALE).toFixed(1)})) / vec2(26.0, 14.0);
+    vec2 off = (at.xz - vec2(${(FLAME_AT.x / GYM_SCALE).toFixed(1)}, ${(FLAME_AT.z / GYM_SCALE).toFixed(1)})) / vec2(26.0, 14.0);
     float over = exp(-dot(off, off));
     float density = smoothstep(-0.25, 0.45, n + uDensity - 1.0 + over * 0.5) * (0.5 + 0.3 * over) * uDensity;
-    density *= smoothstep(${SMOKE_CLEAR.from.toFixed(1)}, ${SMOKE_CLEAR.to.toFixed(1)}, distance(vWorld, cameraPosition / ${GYM_SCALE.toFixed(1)}));
+    density *= smoothstep(${SMOKE_CLEAR.from.toFixed(1)}, ${SMOKE_CLEAR.to.toFixed(1)}, distance(vWorld, cameraPosition) / ${GYM_SCALE.toFixed(1)});
     vec3 rgb = vec3(0.52, 0.5, 0.47) * uLight * density;
     #ifdef USE_FOG
       float fade = 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
@@ -237,7 +226,7 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
   const materials = useMemo(
     () => ({
       smoke: new THREE.ShaderMaterial({
-        vertexShader: smokeVertex,
+        vertexShader: worldVertex,
         fragmentShader: smokeFragment,
         uniforms: { ...fogUniforms(), uTime: { value: 0 }, uDensity: { value: 0 }, uLight: { value: 1 } },
         transparent: true,

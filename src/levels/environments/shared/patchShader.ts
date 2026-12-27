@@ -1,4 +1,4 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 
 /** GLSL to add after each of three's shader chunks, by the chunk's name (`common`, `begin_vertex`...). */
 type ChunkPatches = Record<string, string>
@@ -24,3 +24,6 @@ export function patchShader<T extends THREE.Material>(
   material.customProgramCacheKey = () => key
   return material
 }
+
+/** three's fog uniforms, a copy for one fogged `ShaderMaterial`. */
+export const fogUniforms = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog)
