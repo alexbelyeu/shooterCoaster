@@ -6,7 +6,7 @@ import { riddenBetween } from '@/track/ridePhysics.hot'
 import type { Rng } from '@/utils/rng'
 import type { SurfSpec } from '@/entities/spawning/surfSpec'
 import { MARK_STEP, ROGUE_WAVE, createWaveShape, crestBow, crestPeak, crestTaper, rogueWaveNow, shapeWave, surfPoint, waveSeconds, type RogueWaveSite, type WaveShape } from './rogueWave.hot'
-import { rideHeading } from './whaleBreach'
+import { rideHeading } from '../../shared/trackClearance'
 
 /** Ocean's Rogue Wave (#1375): one swell that rolls at the ride, towers over it and breaks open under its crest; its shape is `ROGUE_WAVE` in `rogueWave.hot.ts`. */
 export interface RogueWaveSpec {

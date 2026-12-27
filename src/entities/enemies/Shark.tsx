@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { useFaceRider } from './useFaceRider'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
 import { SEA_DIVE, swimDepthY } from './seaDive.hot'
@@ -110,11 +111,11 @@ export default function Shark(props: EnemyProps) {
     if (tailRef.current) tailRef.current.rotation.y = 0.8
   }, [])
 
+  useFaceRider(modelRef)
   useFrame(() => {
     const model = modelRef.current
-    if (!model?.parent) return
-    const yaw = Math.atan2(camera.position.x - model.parent.position.x, camera.position.z - model.parent.position.z)
-    model.rotation.y = yaw
+    if (!model) return
+    const yaw = model.rotation.y
     // Its heading across the rider's view (the model's +x): it banks that way.
     const across = heading.current.x * Math.cos(yaw) - heading.current.z * Math.sin(yaw)
     model.rotation.z = -TURN_ROLL * across

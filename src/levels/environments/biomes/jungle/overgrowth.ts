@@ -1,3 +1,4 @@
+import { rideHeading } from '../../shared/trackClearance'
 import type { ArcTable } from '@/track/arcLength'
 import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'
 import { rideProfile, type RideSpeeds } from '@/track/ridePhysics'
@@ -53,15 +54,10 @@ export function placeCreepers(table: ArcTable, speeds: RideSpeeds, eye: number):
   const last = CREEPER_SECONDS[CREEPER_SECONDS.length - 1]
   const profile = rideProfile(table, speeds, last + 1)
   const tAt = (s: number) => tAtLoopDistance(table, riddenBetween(profile, 0, s))
-  const n = table.count - 1
   return CREEPER_SECONDS.map((second) => {
     const knotT = tAt(second)
     const i = indexAtT(table, knotT)
-    const a = (i - 2 + n) % n
-    const b = (i + 2) % n
-    const fx = table.x[b] - table.x[a]
-    const fz = table.z[b] - table.z[a]
-    const h = Math.hypot(fx, fz) || 1
+    const ahead = rideHeading(table, i)
     return {
       growT: tAt(second - OVERGROWTH.lead),
       knotT,
@@ -69,8 +65,8 @@ export function placeCreepers(table: ArcTable, speeds: RideSpeeds, eye: number):
       y: table.y[i] + OVERGROWTH.knotUp * eye,
       z: table.z[i],
       railY: table.y[i],
-      rightX: -fz / h,
-      rightZ: fx / h,
+      rightX: -ahead.z,
+      rightZ: ahead.x,
     }
   })
 }
