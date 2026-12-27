@@ -6,6 +6,7 @@ import { sampleAtOrAfter } from '@/track/setPieces'
 import { CART_LOOP, CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, SIDE_RAIL, SPIRE, geodeRim, hallFloor, lakeDepthShare } from './config'
 import { SHELL, shellRadius } from './caveShell'
 import { type ShiftLantern, shiftLanterns } from './ghostShift'
+import { lakeCrossing } from './lakeCrossing'
 import { beam, floorDressing, oreLumps } from './mineFloor'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
@@ -46,6 +47,16 @@ export const mirrorY = (y: number) => 2 * LAKE_SURFACE.y - y
 /** A crystal's reflection in the lake: its foot and direction mirrored about the water's surface. */
 export function mirrored(c: Crystal): Crystal {
   return { ...c, at: [c.at[0], mirrorY(c.at[1]), c.at[2]], dir: [c.dir[0], -c.dir[1], c.dir[2]] }
+}
+
+/** Whether a crystal's reflection is worth drawing: not a shard back from the shore, a pixel or two in the water. */
+export function showsInLake(c: Crystal): boolean {
+  return c.height >= 50 || lakeDepthShare(c.at[0], c.at[2]) > -0.2
+}
+
+/** A beam's reflection in the lake. */
+export function mirroredBeam(b: Beam): Beam {
+  return { ...b, a: [b.a[0], mirrorY(b.a[1]), b.a[2]], b: [b.b[0], mirrorY(b.b[1]), b.b[2]] }
 }
 
 /** A drip's source and how far it falls to the floor. */
@@ -165,7 +176,8 @@ function crystal(out: Crystal[], at: V3, dir: V3, height: number, radius: number
 function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: boolean, both: boolean, rng?: () => number, air?: Air) {
   const p: V3 = [t.x[i], t.y[i], t.z[i]]
   const { up, right } = frameAt(t, i)
-  const below = Math.min(40, Math.max(8, p[1] - hallFloor(p[0], p[2])))
+  const drop = p[1] - hallFloor(p[0], p[2])
+  const below = p[1] < FLOOR_Y + 60 ? drop : Math.min(40, drop)
   for (const s of [1, -1]) {
     const foot = add(add(p, right, s * SET.half), up, -below)
     beam(beams, foot, add(add(p, right, s * SET.half), up, SET.cap + SET.thick / 2), SET.thick)
@@ -514,5 +526,6 @@ export function mineLayout(t: ArcTable): MineLayout {
   const all = crystals(t)
   const singing = geodeCrystals(rng, facing, all)
   floorDressing(t, beams, all.filter((c) => c.at[1] < FLOOR_Y + 10).map((c) => c.at))
+  lakeCrossing(t, shiftBell(t), { beams, lanterns, crystals: all, pulleys, drips: air.drips })
   return { beams, lanterns, crystals: all, singing, geodeFacing: facing, carts, sideRail: rail.line, ...air, pulleys, shift }
 }

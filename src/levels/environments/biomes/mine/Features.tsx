@@ -8,7 +8,7 @@ import { sfx } from '@/audio/sfx'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
 import { MINER_BODY_GEO, MINER_CART_GEO, MINER_HEAD_GEO, MINER_NECK } from '@/entities/enemies/mineEnemyAssets'
 import { useGameStore } from '@/store/useGameStore'
-import { distanceAtT } from '@/track/arcLength.hot'
+import { distanceAtT, indexAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import { geometryOf, mergePainted, painted } from '@/levels/environments/shared/paintedParts'
@@ -17,9 +17,9 @@ import { useDispose } from '@/levels/environments/shared/useDispose'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createRng } from '@/utils/rng'
-import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE } from './config'
+import { CART_LOOP, FLOOR_Y, GEODE_CENTRE, HALL_COLORS, HEADFRAME, LAKE, LAKE_SURFACE, ORE_STAMP, PULLEY_SCALE, lakeDepthShare } from './config'
 import { type BakedLight, buildCaveShell, buildFloorLight, buildGeode } from './caveShell'
-import { type MineLayout, mineLayout, mirrorY, mirrored, shiftBell } from './mineLayout'
+import { type MineLayout, mineLayout, mirrorY, mirrored, mirroredBeam, shiftBell, showsInLake } from './mineLayout'
 import { SHIFT_METER, machineStart } from './ghostShift'
 import { STAMP_CLOCK, type StampClock, cartPlaces, stampLifts, tickStampClock } from './ghostShift.hot'
 import {
@@ -39,6 +39,9 @@ import { sceneSeconds } from '@/testing/e2eState'
 const LANTERN_LIGHT = { reach: 650, strength: 6 } as const
 const CRYSTAL_LIGHT = { reach: 520, strength: 3.5, minHeight: 90 } as const
 const GEODE_LIGHT = { reach: 380, strength: 3 } as const
+/** The moonlight down the shaft's mouth, on the roof round it (#2776): what the climb up the trestle looks up at.
+ * Past the shaft and wide, so the roof stays lit as the car tips over the top rather than blinking dark. */
+const SHAFT_MOUTH = { x: HEADFRAME.x, y: 500, z: -100, reach: 1300, strength: 72 } as const
 /** The lanterns' glow sprites, world units across, and how bright; their mirror's share of that. */
 const GLOW_SIZE = 46
 const GLOW_BRIGHTNESS = 0.55
@@ -176,12 +179,20 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     const iron = new THREE.Color(0x2a2626)
     // The crystals, then their mirrored copies (`aMirror` 1) under the lake
     const real = layout.crystals.length
-    const crystals = [...layout.crystals, ...layout.crystals.map(mirrored)]
+    const singer = layout.crystals[layout.singing]
+    const inLake = layout.crystals.filter(showsInLake)
+    const grown = [...layout.crystals, ...inLake]
+    const crystals = [...layout.crystals, ...inLake.map(mirrored)]
     const crystal = unitCrystal()
     crystal.setAttribute('aMirror', new THREE.InstancedBufferAttribute(Float32Array.from(crystals, (_, i) => (i < real ? 0 : 1)), 1))
     // The singing crystal and its reflection (#1413): they hum and blaze with the geode's song.
-    crystal.setAttribute('aSing', new THREE.InstancedBufferAttribute(Float32Array.from(crystals, (_, i) => (i % real === layout.singing ? 1 : 0)), 1))
+    crystal.setAttribute('aSing', new THREE.InstancedBufferAttribute(Float32Array.from(grown, (c) => +(c === singer)), 1))
+    // The timbers standing in the lake have their mirror too (#2776)
+    const wet = layout.beams.filter(({ a }) => lakeDepthShare(a[0], a[2]) > 0)
+    const beam = unitBeam()
+    beam.setAttribute('aMirror', new THREE.InstancedBufferAttribute(Float32Array.from([...layout.beams, ...wet], (_, i) => +(i >= layout.beams.length)), 1))
     const uTime = { value: 0 }
+    const uCar = { value: new THREE.Vector4() }
     const uShift = { value: -1 }
     const lantern = lanternGeometry()
     lantern.setAttribute(
@@ -194,30 +205,31 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     const dot = buildDotTexture()
     FLOOR_LIGHT.value = buildFloorLight(lights)
     return {
-      shell: mergePainted([buildCaveShell(lights), buildGeode(lights, layout.geodeFacing)]),
+      shell: mergePainted([buildCaveShell([...lights, { ...SHAFT_MOUTH, color: new THREE.Color(HALL_COLORS.moonlight) }]), buildGeode(lights, layout.geodeFacing)]),
       shellMat: rockMaterial(),
       floorLight: FLOOR_LIGHT.value,
-      beam: unitBeam(),
+      beam,
       beamMat: timberMaterial(),
-      beamMatrices: layout.beams.map(beamMatrix),
+      beamMatrices: [...layout.beams, ...wet.map(mirroredBeam)].map(beamMatrix),
       // Each its own shade, then the lanterns' light on it (its material glows the colour: `timberMaterial`)
-      beamColors: layout.beams.map((b) =>
+      beamColors: [...layout.beams, ...wet].map((b) =>
         (b.iron ? iron.clone() : b.ore ? ORE[rng() < 0.2 ? 1 : 0].clone() : timber.clone().multiplyScalar(0.75 + rng() * 0.5))
           .add(_warm.copy(warm).multiplyScalar(TIMBER_WARMTH * timberLight(b, layout.lanterns))),
       ),
       crystal,
       crystalMat: crystalMaterial(GEODE_GLOW),
       crystalMatrices: crystals.map(crystalMatrix),
-      crystalColors: crystals.map((c, i) => (i % real === layout.singing ? singing : c.violet ? violet : cyan)),
+      crystalColors: grown.map((c) => (c === singer ? singing : c.violet ? violet : cyan)),
       lantern,
       lanternMat: lanternMaterial(uShift),
       lanternMatrices: [...layout.lanterns, ...layout.shift.map((l) => l.at)].map(([x, y, z]) => yawScaleMatrix({ x, y, z }, 0)),
       lake: new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(LAKE.rx, 1, LAKE.rz).translate(LAKE.x, LAKE_SURFACE.y, LAKE.z),
-      lakeMat: lakeSurfaceMaterial(uTime),
+      lakeMat: lakeSurfaceMaterial(uTime, uCar),
       points: minePoints(layout, warm),
       dot,
       pointsMat: minePointsMaterial(dot, GLOW_SIZE, uTime, uShift),
       uTime,
+      uCar,
       uShift,
       machines: machinesGeometry(baked([
         [cartGeometry(), layout.carts.map((c) => yawScaleMatrix(c, c.yaw, 1))],
@@ -242,6 +254,13 @@ export default function MineFeatures({ track, mechanics }: BiomeFeaturesProps) {
     assets.uTime.value = sceneSeconds(frame.elapsedTime)
     const ridden = ghostShift ? distanceAtT(track, rideProgress()) : -1
     assets.uShift.value = ridden
+    const i = indexAtT(track, rideProgress())
+    if (i > 0 && lakeDepthShare(track.x[i], track.z[i]) > 0) {
+      const dx = track.x[i] - track.x[i - 1]
+      const dz = track.z[i] - track.z[i - 1]
+      const l = Math.hypot(dx, dz) || 1
+      assets.uCar.value.set(camera.position.x, camera.position.z, dx / l, dz / l)
+    } else assets.uCar.value.set(0, 0, 0, 0)
     const c = clock.current
     const playing = useGameStore.getState().phase === 'playing'
     if (playing && c.ridden < shift.bell && ridden >= shift.bell) sfx().shiftBell()
