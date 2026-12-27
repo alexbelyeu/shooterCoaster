@@ -17,7 +17,8 @@ import { CURTAIN, curtainRadius } from './curtain'
 import CurtainSplash from './CurtainSplash'
 import JungleNight from './JungleNight'
 import { dryFront, mountedSluice } from './sluice'
-import { createMistMaterial, mistGeometry } from './jungleShaders'
+import { billboardGeometry } from '../../shared/billboards'
+import { createMistMaterial } from './jungleShaders'
 import { bridgePostsGeometry, raysGeometry, sluiceStoneGeometry } from './jungleProps'
 import { buildTempleGeometry } from './templeGeometry'
 import TemplePassage from './TemplePassage'
@@ -125,7 +126,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
     [],
   )
 
-  const mist = useMemo(() => mistGeometry(mistBanks(track, groundFn)), [track, groundFn])
+  const mist = useMemo(() => billboardGeometry(mistBanks(track, groundFn)), [track, groundFn])
   const mistMat = useMemo(() => {
     const look = MIST_LOOK[night ? 'night' : 'day']
     return createMistMaterial(look.color, look.opacity)
@@ -170,7 +171,8 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
       <mesh geometry={stone} material={stoneMat} />
       <mesh geometry={water} material={poolMat} />
       <mesh geometry={sheet} material={sheetMat} renderOrder={1} />
-      <mesh geometry={mist} material={mistMat} renderOrder={2} />
+      {/* Its quads spread far past their centres, which are all the bounds know of */}
+      <mesh geometry={mist} material={mistMat} renderOrder={2} frustumCulled={false} />
       {!night && <mesh geometry={rays} material={rayMat} renderOrder={3} />}
       <CurtainSplash track={track} />
       <TemplePassage track={track} span={span} />

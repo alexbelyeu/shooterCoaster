@@ -71,7 +71,7 @@ uniform vec4 uGridDistricts[${DISTRICT.max}];
 ${surgeGlsl}
 float gridPassed(vec4 front, vec2 xz) {
   vec2 cell = floor(xz / ${PITCH} + 0.5);
-  float lag = fract(sin(cell.x * 12.9898 + cell.y * 78.233) * 43758.5453);
+  float lag = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
   float d = length(cell * ${PITCH} - front.xy) + ${(GRID_DOWN.jitter * STREET_GRID.pitch).toFixed(1)} * lag;
   return clamp((front.z - d) / front.w, 0.0, 1.0);
 }
