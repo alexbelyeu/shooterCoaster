@@ -1,5 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
+import type { TourObstacle } from '@/track/introTour'
 import { buildTrackIndex, type TrackIndex } from '@/levels/environments/shared/trackClearance'
+import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import { createRng, type Rng } from '@/utils/rng'
 import { BIG_SCREEN } from './bigScreen.hot'
 import { LANDMARK_SITE, RIDE_TOWERS, SPIRE_HEIGHT, STREET_GRID } from './config'
@@ -82,52 +84,48 @@ function clearOfTrack(table: ArcTable, index: TrackIndex, t: Pick<Tower, 'x' | '
   return true
 }
 
-function nearestTrackPoint(table: ArcTable, x: number, z: number): { x: number; z: number; dist: number } {
-  let best = Infinity
-  let bx = 0
-  let bz = 0
-  for (let i = 0; i < table.count; i += 4) {
-    const d = (table.x[i] - x) ** 2 + (table.z[i] - z) ** 2
-    if (d < best) {
-      best = d
-      bx = table.x[i]
-      bz = table.z[i]
-    }
+interface NearPoint { x: number; z: number; dist: number }
+
+function nearestTrackPoint({ x: tx, z: tz, count }: ArcTable, x: number, z: number): NearPoint {
+  const squared = (i: number) => (tx[i] - x) ** 2 + (tz[i] - z) ** 2
+  let best = 0
+  let min = squared(0)
+  for (let i = 4; i < count; i += 4) {
+    const d = squared(i)
+    if (d < min) { min = d; best = i }
   }
-  return { x: bx, z: bz, dist: Math.sqrt(best) }
+  return { x: tx[best], z: tz[best], dist: Math.sqrt(min) }
+}
+
+/** A neon slab facing `yaw`, `off` out from `at` and `along` its own width. */
+function slab(at: { x: number; z: number }, yaw: number, along: number, off: number, y: number, w: number, h: number, d: number, color: NeonColor): NeonSign {
+  const nx = Math.sin(yaw)
+  const nz = Math.cos(yaw)
+  return { x: at.x + nx * off + nz * along, y, z: at.z + nz * off - nx * along, w, h, d, yaw, color }
 }
 
 /**
- * Signs on the face of `t` that looks towards (tx, tz), the nearest track point `dist` from its centre: a vertical blade at
+ * Signs on the face of `t` that looks towards `near`, the track point nearest its centre: a vertical blade at
  * one corner (shortened to keep `SIGN_CLEARANCE` off the track), sometimes a band across it.
  */
-function signsFor(t: Tower, tx: number, tz: number, dist: number, rng: Rng, out: NeonSign[]): void {
-  const dx = tx - t.x
-  const dz = tz - t.z
-  // The face's outward normal (nx, nz), its half-width along the face and half-depth to it
+function signsFor(t: Tower, near: NearPoint, rng: Rng, out: NeonSign[]): void {
+  const dx = near.x - t.x
+  const dz = near.z - t.z
+  // The way the face looks, its half-width along the face and half-depth to it
   const alongX = Math.abs(dx) * t.d > Math.abs(dz) * t.w
-  const nx = alongX ? Math.sign(dx) : 0
-  const nz = alongX ? 0 : Math.sign(dz)
   const half = alongX ? t.d / 2 : t.w / 2
   const reach = alongX ? t.w / 2 : t.d / 2
-  // Yaw turns a slab's local +z onto the face normal; its local x then runs along the face
-  const yaw = Math.atan2(nx, nz)
+  const yaw = alongX ? Math.atan2(dx, 0) : Math.atan2(0, dz)
   const side = rng() < 0.5 ? -1 : 1
-  // Along-face unit vector (local +x after the yaw)
-  const ax = nz
-  const az = -nx
-  // A slab `along` the face from its middle and `off` the tower's centre
-  const put = (along: number, off: number, y: number, w: number, h: number, d: number, color: NeonColor) =>
-    out.push({ x: t.x + nx * off + ax * along, y, z: t.z + nz * off + az * along, w, h, d, yaw, color })
   const pick = () => NEON[Math.floor(rng() * NEON.length)]
   const color = pick()
   const bladeH = Math.min(110, t.h * rng.range(0.3, 0.5))
   const bladeY = rng.range(Math.max(bladeH / 2 + 12, t.h * 0.3), t.h - bladeH / 2 - 4)
-  const bladeD = Math.min(26, dist - reach - SIGN_CLEARANCE)
-  if (bladeD >= MIN_BLADE) put(side * (half - 6), reach + bladeD / 2, bladeY, 3, bladeH, bladeD, color)
+  const bladeD = Math.min(26, near.dist - reach - SIGN_CLEARANCE)
+  if (bladeD >= MIN_BLADE) out.push(slab(t, yaw, side * (half - 6), reach + bladeD / 2, bladeY, 3, bladeH, bladeD, color))
   if (rng() < 0.6) {
     const w = half * 2 * rng.range(0.5, 0.85)
-    put(0, reach + 1.5, rng.range(t.h * 0.45, t.h - 10), w, rng.range(8, 16), 2, pick())
+    out.push(slab(t, yaw, 0, reach + 1.5, rng.range(t.h * 0.45, t.h - 10), w, rng.range(8, 16), 2, pick()))
   }
 }
 
@@ -139,8 +137,7 @@ export function layoutCity(track: ArcTable, extent: number, seed = 7323): CityLa
   const signs: NeonSign[] = []
   for (const t of RIDE_TOWERS) {
     towers.push({ ...t })
-    const near = nearestTrackPoint(track, t.x, t.z)
-    signsFor(t, near.x, near.z, near.dist, rng, signs)
+    signsFor(t, nearestTrackPoint(track, t.x, t.z), rng, signs)
   }
   const { pitch, street } = STREET_GRID
   const lot = (pitch - street) / 2
@@ -164,7 +161,7 @@ export function layoutCity(track: ArcTable, extent: number, seed = 7323): CityLa
         if (RIDE_TOWERS.some((r) => Math.abs(r.x - t.x) < (r.w + t.w) / 2 && Math.abs(r.z - t.z) < (r.d + t.d) / 2)) continue
         towers.push(t)
         const near = nearestTrackPoint(track, t.x, t.z)
-        if (near.dist < SIGN_REACH && rng() < 0.75) signsFor(t, near.x, near.z, near.dist, rng, signs)
+        if (near.dist < SIGN_REACH && rng() < 0.75) signsFor(t, near, rng, signs)
       }
     }
   }
@@ -201,21 +198,10 @@ export function layoutHeroTower(): { tiers: Tower[]; neon: NeonSign[] } {
     // A neon crown round the top of each tier, magenta and cyan in turn
     const color = i % 2 === 0 ? 'magenta' : 'cyan'
     for (const side of [0, 1, 2, 3]) {
-      const yaw = (side * Math.PI) / 2
-      const out = t.w / 2 + CROWN.d / 2
-      neon.push({
-        x: LANDMARK_SITE.x + Math.sin(yaw) * out,
-        y: base - CROWN.h,
-        z: LANDMARK_SITE.z + Math.cos(yaw) * out,
-        w: t.w + CROWN.d * 2,
-        h: CROWN.h,
-        d: CROWN.d,
-        yaw,
-        color,
-      })
+      neon.push(slab(LANDMARK_SITE, (side * Math.PI) / 2, 0, (t.w + CROWN.d) / 2, base - CROWN.h, t.w + CROWN.d * 2, CROWN.h, CROWN.d, color))
     }
   }
-  neon.push({ x: LANDMARK_SITE.x, y: base + NEEDLE.h / 2, z: LANDMARK_SITE.z, w: NEEDLE.w, h: NEEDLE.h, d: NEEDLE.w, yaw: 0, color: 'amber' })
+  neon.push(slab(LANDMARK_SITE, 0, 0, 0, base + NEEDLE.h / 2, NEEDLE.w, NEEDLE.h, NEEDLE.w, 'amber'))
   screenFrame(neon)
   return { tiers, neon }
 }
@@ -226,13 +212,12 @@ export const SCREEN_FRAME = { bar: 4, depth: 6 } as const
 function screenFrame(out: NeonSign[]): void {
   const { bar, depth } = SCREEN_FRAME
   const { y, width, height, yaw } = BIG_SCREEN
-  const x = LANDMARK_SITE.x + BIG_SCREEN.x
-  const z = LANDMARK_SITE.z + BIG_SCREEN.z
+  const at = { x: LANDMARK_SITE.x + BIG_SCREEN.x, z: LANDMARK_SITE.z + BIG_SCREEN.z }
   for (const side of [-1, 1]) {
-    out.push({ x, y: y + side * (height + bar) / 2, z, w: width + 2 * bar, h: bar, d: depth, yaw, color: 'cyan' })
-    // Along the screen's width, its local x turned by the yaw
-    const along = side * (width + bar) / 2
-    out.push({ x: x + Math.cos(yaw) * along, y, z: z - Math.sin(yaw) * along, w: bar, h: height, d: depth, yaw, color: 'cyan' })
+    out.push(
+      slab(at, yaw, 0, 0, y + side * (height + bar) / 2, width + 2 * bar, bar, depth, 'cyan'),
+      slab(at, yaw, side * (width + bar) / 2, 0, y, bar, height, depth, 'cyan'),
+    )
   }
 }
 
@@ -241,9 +226,28 @@ export function streetTowers(layout: Pick<CityLayout, 'towers' | 'skyline'>): To
   return [...layout.towers, ...layout.skyline, ...layoutHeroTower().tiers]
 }
 
+const laidOut = new WeakMap<ArcTable, CityLayout>()
+
+/** The city round `track`, kept: the scene, the spawns' clearers and the intro's tour each read it at level mount. */
+export function cityOf(track: ArcTable): CityLayout {
+  const layout = laidOut.get(track) ?? layoutCity(track, trackExtent(track))
+  laidOut.set(track, layout)
+  return layout
+}
+
 /** Every tower an air enemy must stay out of: the street towers and the elevated highway. */
-export function cityTowers(track: ArcTable, extent: number): Tower[] {
-  return [...streetTowers(layoutCity(track, extent)), ...highwayObstacles(HIGHWAY)]
+export function cityTowers(track: ArcTable): Tower[] {
+  return [...streetTowers(cityOf(track)), ...highwayObstacles(HIGHWAY)]
+}
+
+/** The towers, the highway and the signs, for the intro's tour to keep clear of (#2810). A sign's yaw is a quarter turn, so its box stays square to the axes. */
+export function cityObstacles(track: ArcTable): TourObstacle[] {
+  const signs = cityOf(track).signs.map(({ x, y, z, w, h, d, yaw }) => {
+    const c = Math.abs(Math.cos(yaw))
+    const s = Math.abs(Math.sin(yaw))
+    return { x, z, w: c * w + s * d, d: s * w + c * d, top: y + h / 2 }
+  })
+  return cityTowers(track).map<TourObstacle>(({ x, z, w, d, h }) => ({ x, z, w, d, top: h })).concat(signs)
 }
 
 /** How far an air enemy's centre must stay from a tower's faces (x, z) and above its roof (y). */

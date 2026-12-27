@@ -3,11 +3,11 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { hslToRgb } from './scatter'
 import type { BiomeTreeConfig, TreeTypeConfig } from './types'
-import type { PlacedTree } from './treePlacement'
-import { bakeCrownShade, CANOPY_PART, treeWindTime, TRUNK_PART, withTreeWind } from './treeWind'
+import { CANOPY_PART, CROWN_WIDTH, type PlacedTree, TRUNK_PART } from './treePlacement'
+import { bakeCrownShade, treeWindTime, withTreeWind } from './treeWind'
 import { sceneSeconds } from '@/testing/e2eState'
 
-/** A level's trees (`placeTrees`), swaying in the wind. */
+/** A level's trees (`levelTrees`), swaying in the wind. */
 export default function TreeField({ trees, config }: { trees: readonly PlacedTree[]; config: BiomeTreeConfig }) {
   const treeTypes = config.types
 
@@ -101,7 +101,7 @@ function TreeTypeInstances({
       for (let i = 0; i < trees.length; i++) {
         const t = trees[i]
         _mat.makeTranslation(t.x, t.y + t.height * CANOPY_PART.base, t.z)
-        const width = t.height * 0.4
+        const width = t.height * CROWN_WIDTH
         _scale.set(width, t.height * CANOPY_PART.span, width)
         _mat.scale(_scale)
         mesh.setMatrixAt(i, _mat)
@@ -123,8 +123,8 @@ function TreeTypeInstances({
   const n = trees.length
   return (
     <>
-      <instancedMesh ref={setTrunkRef} args={[trunkGeo, trunkMat, n]} frustumCulled />
-      <instancedMesh ref={setCanopyRef} args={[canopyGeo, canopyMat, n]} frustumCulled />
+      <instancedMesh name="trees" ref={setTrunkRef} args={[trunkGeo, trunkMat, n]} frustumCulled />
+      <instancedMesh name="trees" ref={setCanopyRef} args={[canopyGeo, canopyMat, n]} frustumCulled />
     </>
   )
 }

@@ -12,12 +12,14 @@ import { scores } from './scores'
 import { SKY_ENEMY_WARMUP } from '@/entities/enemies/skyEnemyAssets'
 import { STORM_ROC_WARMUP } from '@/entities/bosses/stormRocAssets'
 import { ambience } from './ambience'
+import { car } from './car'
 import { gun } from './gun'
 import { miss } from './miss'
 import { trick } from './trick'
 import { scenery } from './scenery'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
+import { champion } from './champion'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/sky'
 
@@ -27,6 +29,7 @@ import { showstopper } from '@/effects/worldDeathStyles/sky'
  */
 export const world: World = {
   showstopper,
+  car,
   gun,
   miss,
   trick,
@@ -41,6 +44,7 @@ export const world: World = {
   rides,
   scores,
   rareSight,
+  champion,
   breakableRails: { build: buildTrackSpanGeometry, Mount: BreakableRails },
   // Its levels' mechanics (#1726): every `mechanics/<id>.ts`, so a new one needs no line here.
   mechanics: worldMechanics(import.meta.glob(['./mechanics/*.ts', '!./mechanics/*.test.ts'], { import: 'mechanic', eager: true })),

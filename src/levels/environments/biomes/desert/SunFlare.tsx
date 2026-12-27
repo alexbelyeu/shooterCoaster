@@ -5,6 +5,7 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { DuskLook } from '../../atmosphere'
 import { DUSK, lerpHex } from '../../shared/dusk'
 import { sunOcclusion, type Occluder } from './sunOcclusion'
+import { quadVertex } from '../../shared/quadVertex'
 import { useDispose } from '../../shared/useDispose'
 
 /**
@@ -16,14 +17,6 @@ import { useDispose } from '../../shared/useDispose'
 const CORE_DISTANCE = 8000
 const CORE_SIZE = 2200
 const FADE_RATE = 6 // 1/s
-
-const coreVertex = /* glsl */ `
-varying vec2 vUv;
-void main() {
-  vUv = uv;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`
 
 const coreFragment = /* glsl */ `
 uniform vec3 uColor;
@@ -68,8 +61,6 @@ void main() {
   vec3 col = uColor * streak;
   col += vec3(1.0, 0.75, 0.45) * ghost(uSun * 0.45, 0.06) * 0.10;
   col += vec3(0.95, 0.55, 0.3) * ghost(uSun * -0.15, 0.10) * 0.07;
-  col += vec3(0.6, 0.8, 1.0) * ghost(uSun * -0.55, 0.05) * 0.09;
-  col += vec3(1.0, 0.65, 0.35) * ghost(uSun * -0.95, 0.16) * 0.06;
   gl_FragColor = vec4(col * uStrength, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -111,7 +102,7 @@ export default function SunFlare({
       return mesh
     }
     const uColor = { value: new THREE.Color(sunColor) }
-    const core = flareMesh(additive({ vertexShader: coreVertex, fragmentShader: coreFragment, uniforms: { uColor } }), 10)
+    const core = flareMesh(additive({ vertexShader: quadVertex, fragmentShader: coreFragment, uniforms: { uColor } }), 10)
     core.scale.setScalar(CORE_SIZE / 2)
     const ghosts = flareMesh(
       additive({

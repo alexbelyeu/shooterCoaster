@@ -1,5 +1,5 @@
 /** The encore's prizes (#2686): when each flies out of the beaten boss and where it hangs in the rider's view. */
-import { Vector3 } from 'three'
+import { Object3D, Quaternion, Vector3 } from 'three'
 import { ENCORE_PRIZE } from '@/levels/scoring'
 
 /** Level seconds from the kill to the first prize: the boss's fall first. */
@@ -37,13 +37,29 @@ export function yawToRider(look: Vector3): number {
   return Math.atan2(-look.x, -look.z)
 }
 
+/** How a world's prizes move on their spots, `age` s out (#2695), each world its own way. Reduced motion has none of it. */
+export interface PrizeMotion {
+  /** Units prize `i` is over its spot, at most 15 either way: any more leaves the view. */
+  lift: (i: number, age: number) => number
+  /** Prize `i`'s turn, `yaw` the one that faces the rider (`yawToRider`). */
+  turn: (i: number, age: number, yaw: number, out: Quaternion) => void
+}
+
+/** Bobbing and spinning: levels 2, 3 and 10. */
+export const FLOATS: PrizeMotion = {
+  lift: (i, age) => 2 * Math.sin(age * 4 + i),
+  turn: (i, age, _yaw, out) => {
+    out.setFromAxisAngle(Object3D.DEFAULT_UP, age * 3 + i)
+  },
+}
+
 const _right = new Vector3()
 
 /**
  * Prize `i`'s place `age` s after it left `from`: thrown in an arc to its spot `AHEAD` of the rider's `eye` along `look`,
- * inside an upright phone's view, then bobbing there with the ride. `still` (reduced motion): it grows on its spot.
+ * inside an upright phone's view, then moving there by its world's `motion`. `still` (reduced motion): it grows on its spot.
  */
-export function encorePrizeAt(i: number, age: number, from: Vector3, eye: Vector3, look: Vector3, still: boolean, out: Vector3): Vector3 {
+export function encorePrizeAt(i: number, age: number, from: Vector3, eye: Vector3, look: Vector3, still: boolean, motion: PrizeMotion, out: Vector3): Vector3 {
   const last = i === ENCORE_PRIZE.count - 1
   // Five columns and three rows, stepped so no two of five in a row overlap.
   const side = last ? 0 : 18 * (((i * 2) % 5) - 2)
@@ -52,7 +68,7 @@ export function encorePrizeAt(i: number, age: number, from: Vector3, eye: Vector
   out.copy(eye).addScaledVector(look, AHEAD).addScaledVector(_right, side)
   out.y += up
   if (still) return out
-  out.y += 2 * Math.sin(age * 4 + i)
+  out.y += motion.lift(i, age)
   if (!last && age > HANGS) out.y -= 520 * (age - HANGS) ** 2
   const left = Math.max(0, 1 - age / FLIGHT)
   out.lerp(from, left * left)

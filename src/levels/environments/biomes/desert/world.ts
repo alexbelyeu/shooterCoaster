@@ -10,12 +10,14 @@ import { BIRD_WARMUP } from '@/entities/enemies/birdEnemyAssets'
 import { DESERT_ENEMY_WARMUP } from '@/entities/enemies/desertEnemyAssets'
 import { GIANT_SCORPION_WARMUP } from '@/entities/bosses/giantScorpionAssets'
 import { ambience } from './ambience'
+import { car } from './car'
 import { gun } from './gun'
 import { miss } from './miss'
 import { scenery } from './scenery'
 import { trick } from './trick'
 import { nightSight } from './nightSight'
 import { rareSight } from './rareSight'
+import { champion } from './champion'
 import { chainLight } from './chainLight'
 import { cues } from './cues'
 import { showstopper } from '@/effects/worldDeathStyles/desert'
@@ -23,12 +25,14 @@ import { showstopper } from '@/effects/worldDeathStyles/desert'
 /** The desert world's chunk (#862): its biome, the enemies its levels spawn, its boss and its ride. */
 export const world: World = {
   showstopper,
+  car,
   gun,
   miss,
   trick,
   scenery,
   nightSight,
   rareSight,
+  champion,
   chainLight,
   biome: desert,
   enemies: { crow: Crow, scorpion: Scorpion },

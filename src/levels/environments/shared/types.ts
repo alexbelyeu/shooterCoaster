@@ -19,6 +19,7 @@ import type { RoostSpec } from '@/entities/spawning/roost'
 import type { SpillSource } from '@/entities/spawning/spill'
 import type { BreakOutSlot } from '@/entities/spawning/breakOut'
 import type { HeroShot } from '@/track/introCamera.hot'
+import type { TourObstacle } from '@/track/introTour'
 import type { WaterlineLeg } from '@/track/supportTowers'
 
 /** One stop of a terrain colour ramp. */
@@ -223,6 +224,8 @@ export interface BiomeDefinition {
   surf?: SurfSpec
   /** Deals a `spotter` wave's squad (`spawning/surveillance.ts` `createSquad`): the city's, #1404. */
   squad?: (rng: () => number) => Squad
+  /** What stands tall besides the trees, for the intro's tour to keep clear of (#2810). A world with tall props must list them here: the tour flies through what it isn't told of. */
+  tall?: (groundFn: HeightFunction, track: ArcTable) => readonly TourObstacle[]
   /** The hero landmark the intro's tour passes (#675) and the results orbit circles (#328). */
   hero: HeroShot
 }

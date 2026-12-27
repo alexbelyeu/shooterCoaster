@@ -26,8 +26,8 @@ export const level10: LevelConfig = {
   description: 'Pitch dark, but every shot lights up the bats',
   order: 10,
   biome: 'mine',
-  // 167 bats (12 of them roosting, each shot asleep for QUIET; 113 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (4010) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4850, + tricks = 5410, + the encore's prizes (#2686) = 5530
-  maxScore: 167 * 15 + 12 * 10 + 113 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + ENCORE_POINTS + CHAMPION.score,
+  // 167 bats (12 of them roosting, each shot asleep for QUIET; 110 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3980) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4820, + tricks = 5380, + the encore's prizes (#2686) = 5500
+  maxScore: 167 * 15 + 12 * 10 + 110 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + ENCORE_POINTS + CHAMPION.score,
   message: 'You cleared the Haunted Mine!',
   nextLevel: null,
   // Every shot pings in the dark (Echo, #1410); the shift bell lights the cavern's dead lanterns and starts its machines
@@ -66,7 +66,7 @@ export const level10: LevelConfig = {
       { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, echo: true },
       { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, echo: true },
       { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
-      { type: 'bat', count: 8, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
+      { type: 'bat', count: 5, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
       { type: 'bat', count: 8, formation: 'v', formationSpread: 3, echo: true },
       { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 5.2, weight: 2, echo: true },
       // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
@@ -84,7 +84,8 @@ export const level10: LevelConfig = {
       batRing(5, 2.2, GEODE_TURN, { weight: 13 }),
     ],
     boss: 'mineWyrm',
-  }), [[39], roostPour('wyrm:plunges', 4, 700)],
+  }), [[1], { type: 'bat', count: 3, formation: 'ring', ...over(700, 0, 90, 2) }],
+    [[39], roostPour('wyrm:plunges', 4, 700)],
     [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
     [[34], batRing(5, 2.2, GEODE_TURN)],
     [[35], batRing(4, 2, GEODE_TURN)],

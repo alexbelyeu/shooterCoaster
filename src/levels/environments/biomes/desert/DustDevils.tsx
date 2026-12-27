@@ -36,11 +36,15 @@ function createDustMaterial(): THREE.MeshBasicMaterial {
   }, {
     common: 'varying float vFade;\nvarying vec2 vDustUv;',
     alphamap_fragment: /* glsl */ `        float spiral = 0.55 + 0.45 * sin(vDustUv.x * 18.85 + vDustUv.y * 5.0);
-        spiral *= 0.7 + 0.3 * sin(vDustUv.x * 43.98 - vDustUv.y * 9.0);
         diffuseColor.a *= vFade * spiral * sin(3.14159 * vDustUv.y);`,
   })
   return material
 }
+
+const foot = { x: 0, z: 0 }
+const matrix = new THREE.Matrix4()
+const position = new THREE.Vector3()
+const scale = new THREE.Vector3()
 
 /** All dust devils in one instanced mesh, every ring placed in one useFrame. */
 export default function DustDevils({ devils, groundFn }: { devils: readonly DustDevil[]; groundFn: HeightFunction }) {
@@ -57,15 +61,6 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
   }, [count])
   const material = useMemo(() => createDustMaterial(), [])
   const meshRef = useRef<THREE.InstancedMesh>(null)
-  const tmp = useMemo(
-    () => ({
-      foot: { x: 0, z: 0 },
-      matrix: new THREE.Matrix4(),
-      position: new THREE.Vector3(),
-      scale: new THREE.Vector3(),
-    }),
-    [],
-  )
 
   useDispose(geometry, material)
 
@@ -73,7 +68,6 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
     const mesh = meshRef.current
     if (!mesh) return
     const t = sceneSeconds(clock.elapsedTime)
-    const { foot, matrix, position, scale } = tmp
     for (let d = 0; d < devils.length; d++) {
       const devil = devils[d]
       dustDevilCenter(devil, t, foot)
@@ -90,7 +84,7 @@ export default function DustDevils({ devils, groundFn }: { devils: readonly Dust
           ground + (k + 0.5) * segment,
           foot.z + Math.sin(wobble * 0.8) * bend,
         )
-        const r = devil.radius * (0.2 + 0.8 * Math.pow(u, 1.3)) * (1 + 0.08 * Math.sin(t * 2.3 + k))
+        const r = devil.radius * (0.2 + 0.8 * Math.pow(u, 1.3))
         scale.set(r, segment * 1.3, r)
         mesh.setMatrixAt(d * RINGS + k, matrix.makeRotationY(devil.spin * t + k * 0.5).scale(scale).setPosition(position))
       }

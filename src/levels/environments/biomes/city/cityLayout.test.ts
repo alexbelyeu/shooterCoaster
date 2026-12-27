@@ -75,6 +75,15 @@ describe('layoutCity', () => {
     expect(new Set(layout.signs.map((s) => s.color))).toEqual(new Set(['magenta', 'lime', 'amber']))
     for (const s of layout.signs) expect(trackDistance(s.x, s.z)).toBeGreaterThan(8)
   })
+
+  it('seats the signs on the face of a tower, not floating off it', () => {
+    // A blade hangs half its depth out, a band 1.5; the crown's slabs stand against the landmark, so none is far from every tower
+    const all = [...layout.towers, ...layout.skyline]
+    for (const s of layout.signs) {
+      const near = Math.min(...all.map((t) => footprintDistance(t, s.x, s.z)))
+      expect(near).toBeLessThan(s.d + 2)
+    }
+  })
 })
 
 describe('clearOfTowers', () => {
@@ -96,7 +105,7 @@ describe('clearOfTowers', () => {
 })
 
 describe('onPavement', () => {
-  const towers = cityTowers(table, extent)
+  const towers = cityTowers(table)
   const index = buildTrackIndex(table)
 
   it('moves a ground spot onto a pavement kerb, off the rails (all but where the rails take every kerb) and out of every tower', () => {
@@ -148,7 +157,7 @@ describe('onPavement', () => {
 })
 
 describe('the hero shot', () => {
-  const towers = cityTowers(table, extent)
+  const towers = cityTowers(table)
   /** Margin round a footprint and over a roof the camera keeps. */
   const MARGIN = 30
   const insideTowers = (x: number, y: number, z: number) =>

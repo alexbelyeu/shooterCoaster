@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
-import { paceLevel } from '../pacing'
-import { STAR_SHARES } from '../scoring'
+import { paceLevel, type PacedWave } from '../pacing'
+import { CHAMPION, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /** Level 9's sky mantas (#1344): a line rising out of the hole in the clouds (its entry comes up out of the floor) beside and
@@ -9,6 +9,11 @@ const SKY_MANTAS = { type: 'skyManta', count: 5, formation: 'line', ...over(600,
 
 /** The Kite Fortress's raiders (#2460): the right sail's pair flies over it, the left's and its hangar's under it, clear of its lanterns and core. */
 const FORTRESS_PAIR = { type: 'kiteRaider', count: 2, formation: 'line', formationSpread: 5 } as const
+
+/** Puffs and kites straight ahead of the rider, in an upright phone's frame too. */
+const AHEAD = { ahead: 450, side: 0, up: 40, onLook: true } as const
+const puffsAhead = (count: number): PacedWave => ({ type: 'stormPuff', count, formation: 'line', formationSpread: 3, formationOrigin: AHEAD })
+const kitesAhead = (count: number): PacedWave => ({ type: 'kiteRaider', count, formation: 'v', formationSpread: 2, formationOrigin: AHEAD })
 
 export const level9: LevelConfig = {
   id: 'level9',
@@ -21,8 +26,8 @@ export const level9: LevelConfig = {
   // Slip the Moorings' 8 crates and 4 raiders (220, scoring.ts) + the Kite Fortress's two storm lanterns and reward
   // (bossSpecs.ts) = 3310, + the crosswind's 240 (`crosswindBonus`: 24 "Read the Wind!" kills over its 12 s of gusts) = 3550,
   // + six thunderheads (#1401, two in each `merge` wave, `thunderheadBonus`: 25 each over the three puffs it ate) = 3700,
-  // + tricks = 4260
-  maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 16 * 35 + 40 * SKY_MANTAS.count,
+  // + tricks = 4260, + the champion = 4380
+  maxScore: 158 * 15 + 8 * 20 + 4 * 15 + 2 * 60 + 400 + 240 + 6 * 25 + 16 * 35 + 40 * SKY_MANTAS.count + CHAMPION.score,
   message: 'You cleared Sky Harbour!',
   nextLevel: 'level10',
   // The first ride off Harbour Island (#1172, `skyTrack.ts`), shipped in the sky world's chunk. Kite raiders on the
@@ -43,7 +48,8 @@ export const level9: LevelConfig = {
       { type: 'kiteRaider', count: 9, waveLabel: 'Kite Raiders!', formation: 'v', formationSpread: 2.5, weight: 2 },
       { type: 'stormPuff', count: 8, waveLabel: 'Storm Puffs!', formation: 'ring', formationSpread: 3, weight: 3 },
       { type: 'kiteRaider', count: 9, waveLabel: 'The Squadron!', formation: 'v', formationSpread: 2.5, weight: 4 },
-      { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 3, weight: 3, merge: true },
+      // Closer than the others: a phone saw two of the ten, and nothing before the spiral (#2772).
+      { type: 'stormPuff', count: 10, formation: 'line', formationSpread: 2.4, weight: 3, merge: true },
       { type: 'kiteRaider', count: 22, waveLabel: 'Round the Islands!', formation: 'spiral', formationSpread: 3.5, weight: 3 },
       { type: 'stormPuff', count: 12, waveLabel: 'Into the Storm!', formation: 'line', formationSpread: 3, weight: 3, merge: true },
       { type: 'kiteRaider', count: 9, formation: 'v', formationSpread: 2.5, weight: 3 },
@@ -57,12 +63,12 @@ export const level9: LevelConfig = {
     ],
     boss: 'stormRoc',
   }),
-    // Straight ahead of the rider, for the seconds between waves that ran dry (#2618).
-    [[3, 4], { type: 'stormPuff', count: 3, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
-    [[10, 18, 20, 22], { type: 'kiteRaider', count: 3, formation: 'v', formationSpread: 2, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
+    // Straight ahead of the rider, for the seconds between waves that ran dry (#2618); one puff a second sooner and one kite a second later, for a phone's (#2772).
+    [[2], puffsAhead(1)], [[3], puffsAhead(2)], [[4], puffsAhead(3)],
+    [[10], kitesAhead(2)], [[11], kitesAhead(1)], [[18, 20, 22], kitesAhead(3)],
     // An upright phone's view down the helix to the Fortress (#2694); the far pair stays under the fight's own, so they never bunch.
-    [[35, 36], { type: 'stormPuff', count: 2, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
-    [[37], { type: 'kiteRaider', count: 2, formation: 'v', formationSpread: 2, formationOrigin: { ahead: 450, side: 0, up: 40, onLook: true } }],
+    [[35, 36], puffsAhead(2)],
+    [[37], kitesAhead(2)],
     [[39], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -450, onLook: true } }],
     [[44, 48], { ...FORTRESS_PAIR, formationSpread: 3, formationOrigin: { ahead: 1250, side: 0, up: -340, onLook: true }, releasedBy: 'fortress:launch' }],
     [[41], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: 360, onLook: true }, releasedBy: 'fortress:wing-gem-r' }],
@@ -74,6 +80,7 @@ export const level9: LevelConfig = {
     { start: 18, end: 22, dir: -1, strength: 1 },
     { start: 26, end: 29, dir: 1, strength: 1 },
   ],
+  champion: true,
   starThresholds: STAR_SHARES,
   // Slip the Moorings (#1399): the airship at the mast, shot free over the helix. The clouds part as the car lands the
   // jump gap (#1400): the rest of the ride hangs over the world below.

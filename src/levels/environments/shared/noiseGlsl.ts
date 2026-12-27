@@ -64,13 +64,18 @@ export const gradientNoiseGlsl = /* glsl */ `
   }
 `
 
-/** Sin-free value noise (`hash`, `vnoise`), stable on mobile mediump; for the sky and aurora, which build their own fbm on it. */
-export const valueNoiseGlsl = /* glsl */ `
+/** A sin-free `hash`, stable on mobile mediump. */
+export const hashGlsl = /* glsl */ `
   float hash(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
     return fract((p3.x + p3.y) * p3.z);
   }
+`
+
+/** Value noise on `hashGlsl` (`hash`, `vnoise`); for the sky and aurora, which build their own fbm on it. */
+export const valueNoiseGlsl = /* glsl */ `
+  ${hashGlsl}
 
   float vnoise(vec2 p) {
     vec2 i = floor(p);
@@ -81,5 +86,23 @@ export const valueNoiseGlsl = /* glsl */ `
       mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
       u.y
     );
+  }
+`
+
+/** `valueNoiseGlsl` and an `fbm` of it, `octaves` deep. */
+export const valueFbmGlsl = /* glsl */ `
+  ${valueNoiseGlsl}
+
+  // fbm with per-octave rotation (no axis-aligned banding)
+  float fbm(vec2 p, int octaves) {
+    const mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < octaves; i++) {
+      v += a * vnoise(p);
+      p = rot * p * 2.03 + vec2(17.1, 9.7);
+      a *= 0.5;
+    }
+    return v;
   }
 `

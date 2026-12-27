@@ -10,6 +10,7 @@ import { scores } from './scores'
 import { CITY_ENEMY_WARMUP } from '@/entities/enemies/cityEnemyAssets'
 import { HELICOPTER_WARMUP } from '@/entities/bosses/helicopterAssets'
 import { ambience } from './ambience'
+import { car } from './car'
 import { gun } from './gun'
 import { miss } from './miss'
 import { trick } from './trick'
@@ -22,6 +23,7 @@ import { showstopper } from '@/effects/worldDeathStyles/city'
 /** The city world's chunk (#862): its biome, the enemies its levels spawn and its boss, and level 7's ride (#871, #960). */
 export const world: World = {
   showstopper,
+  car,
   gun,
   miss,
   trick,

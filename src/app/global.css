@@ -1340,15 +1340,15 @@ body:has(.level-select-sound) .mute-button {
 }
 
 /* Each grid cell's tilt, inherited by its card and, on a Night Ride slot, by the switch on its corner. */
-.level-grid > * {
+:is(.level-grid, .level-booth) > * {
   --tilt: -0.8deg;
 }
 
-.level-grid > :nth-child(3n + 2) {
+:is(.level-grid, .level-booth) > :nth-child(3n + 2) {
   --tilt: 0.7deg;
 }
 
-.level-grid > :nth-child(3n) {
+:is(.level-grid, .level-booth) > :nth-child(3n) {
   --tilt: -0.3deg;
 }
 
@@ -1826,6 +1826,11 @@ body:has(.level-select-sound) .mute-button {
   filter: drop-shadow(6px 8px 0 var(--fair-tar));
 }
 
+/* The three mode tickets: among the boards on wrapping rows and phones, a column of their own on the board wall. */
+.level-booth {
+  display: contents;
+}
+
 /* The mode tickets (Daily Run, Boss Rush, Grand Tour): cream card, oxblood ink, the stub above a perforation. */
 .level-ticket {
   flex: 1;
@@ -1963,29 +1968,18 @@ body:has(.level-select-sound) .mute-button {
     gap: 1.4rem var(--wall-gap);
   }
 
-  .level-card-daily,
-  .level-card-rush,
-  .level-card-tour {
+  /* Three tickets beside two rows of boards (#1299), in a column of their own: a Daily line that wraps lengthens the
+     booth, not the boards' rows (#2800). A ticket drops its postcard to fit. */
+  .level-booth {
     grid-column: -2;
-    width: auto;
-  }
-
-  /* Three tickets beside two rows of boards (#1299): each board row is three grid rows, each ticket two, and a ticket
-     drops its postcard to fit. */
-  .level-grid > :not(.level-card-daily, .level-card-rush, .level-card-tour) {
-    grid-row: span 3;
-  }
-
-  .level-card-daily {
     grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
   }
 
-  .level-card-rush {
-    grid-row: 3 / span 2;
-  }
-
-  .level-card-tour {
-    grid-row: 5 / span 2;
+  .level-booth > .level-card {
+    width: auto;
   }
 
   .level-grid .level-ticket .level-postcard {
@@ -1993,7 +1987,9 @@ body:has(.level-select-sound) .mute-button {
   }
 
   .level-ticket {
-    padding: 12px 14px 16px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'stub' 'body';
+    padding: 10px 14px 12px;
   }
 
   .level-ticket-title {
@@ -2122,15 +2118,15 @@ body:has(.level-select-sound) .mute-button {
     margin-right: 52px;
   }
 
-  .level-grid > * {
+  :is(.level-grid, .level-booth) > * {
     --tilt: -0.4deg;
   }
 
-  .level-grid > :nth-child(3n + 2) {
+  :is(.level-grid, .level-booth) > :nth-child(3n + 2) {
     --tilt: 0.35deg;
   }
 
-  .level-grid > :nth-child(3n) {
+  :is(.level-grid, .level-booth) > :nth-child(3n) {
     --tilt: -0.15deg;
   }
 

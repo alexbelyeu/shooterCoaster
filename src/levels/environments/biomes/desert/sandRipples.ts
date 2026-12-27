@@ -4,22 +4,13 @@ import { patchShader } from '../../shared/patchShader'
 import { chainLight } from './chainLight'
 import { HARD, SOFT } from './mesaRock'
 
-const RIPPLE_STRENGTH = 0.08
-/** Steep ground is the mesas' sandstone, in level strata this many units deep (#2209). */
-const STRATUM = 14
-/** The pale sand the buried city stands in (#2509), world XZ: its glare sets the Giant Scorpion's dark shell off, and changes the picture as the ride crosses its edge. */
-const PAN = { x: -130, z: 400, radius: 620, edge: 130, glare: 3 } as const
-
-/** The buried city's house plots along a street, and from one street to the next, in units (#2725). */
-const PLOT = 130
-
 /**
  * The sand's bounce on shaded stone, or the cutting's walls and the Pyramid's west face read as a night sky: a share of the
  * stone's own colour, off the sky's light so a dark section and a Night Ride dim it.
  */
 export const BOUNCE = 'totalEmissiveRadiance += diffuseColor.rgb * hemisphereLights[0].skyColor.g * 0.55;'
 
-const glsl = (c: THREE.Color) => `vec3(${c.toArray().map((v) => v.toFixed(4)).join(', ')})`
+const glslVec3 = (v: readonly number[]) => `vec3(${v.map((n) => n.toFixed(4)).join(', ')})`
 
 const vertexHead = /* glsl */ `
 varying vec3 vSandPos;
@@ -84,21 +75,24 @@ const fragmentBody = /* glsl */ `
   float sandiness = smoothstep(0.38, 0.52, vColor.g / max(vColor.r, 0.001));
   // No branch on the per-pixel mask: sandRipples() takes fwidth(), which is
   // undefined where a 2x2 pixel quad straddles a non-uniform branch.
-  diffuseColor.rgb *= 1.0 + ${RIPPLE_STRENGTH.toFixed(3)} * flatness * sandiness * sandRipples(vSandPos.xz);
-  // Dunes cut to a bank show the rock under them; the strata blend to one tone once a few px deep.
-  float layer = vSandPos.y / ${STRATUM.toFixed(1)} + 0.5 * vnoise(vSandPos.xz * 0.012);
+  diffuseColor.rgb *= 1.0 + 0.08 * flatness * sandiness * sandRipples(vSandPos.xz);
+  // Dunes cut to a bank show the mesas' sandstone under them, in level strata 14 units deep (#2209) that blend to one tone once a few px deep.
+  float layer = vSandPos.y / 14.0 + 0.5 * vnoise(vSandPos.xz * 0.012);
   float grain = mix(hash(vec2(floor(layer), 3.0)), hash(vec2(floor(layer) + 1.0, 3.0)), smoothstep(0.85, 1.0, fract(layer)));
   float hard = mix(grain, 0.5, smoothstep(0.15, 0.5, fwidth(layer)));
   float bank = 1.0 - smoothstep(0.76, 0.9, dot(normal, upView));
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(${glsl(SOFT)}, ${glsl(HARD)}, hard), 0.9 * bank);
-  float dunes = smoothstep(${(PAN.radius - PAN.edge).toFixed(1)}, ${PAN.radius.toFixed(1)}, distance(vSandPos.xz, vec2(${PAN.x.toFixed(1)}, ${PAN.z.toFixed(1)})) + 200.0 * vnoise(vSandPos.xz * 0.012));
-  diffuseColor.rgb *= ${(1 + PAN.glare).toFixed(1)} - ${PAN.glare.toFixed(1)} * dunes;
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(${glslVec3(SOFT.toArray())}, ${glslVec3(HARD.toArray())}, hard), 0.9 * bank);
+  // The pale sand the buried city stands in (#2509), 620 units round, its edge 130 wide: its glare sets the Giant Scorpion's dark shell off, and changes the picture as the ride crosses its edge.
+  float dunes = smoothstep(490.0, 620.0, distance(vSandPos.xz, vec2(-130.0, 400.0)) + 200.0 * vnoise(vSandPos.xz * 0.012));
+  diffuseColor.rgb *= 4.0 - 3.0 * dunes;
   // The buried city by a long chain (#2619, #2646): its houses lie in quarters, brightest by the towers.
+  // Its plots are 130 units along a street and from one street to the next (#2725).
   float quarter = smoothstep(0.35, 0.7, vnoise(vSandPos.xz * 0.006) + 0.25 * (1.0 - dunes)) * flatness * sandiness;
-  vec2 house = cityLamps(vSandPos.xz / ${PLOT.toFixed(1)});
+  vec2 house = cityLamps(vSandPos.xz / 130.0);
   diffuseColor.rgb *= 1.0 - 0.45 * quarter * house.y;
   totalEmissiveRadiance += quarter * (3.0 - dunes) * house.x * vec3(1.0, 0.25 + 0.35 * house.x, 0.2 * house.x);
-  ${BOUNCE.replace('0.55', '0.4 * bank')}
+  // BOUNCE, by how steep the bank is
+  totalEmissiveRadiance += diffuseColor.rgb * hemisphereLights[0].skyColor.g * 0.4 * bank;
 }
 `
 

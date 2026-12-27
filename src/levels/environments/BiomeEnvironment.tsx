@@ -12,14 +12,13 @@ import {
   TERRAIN_MESH_SEGMENTS,
   type HeightFunction,
 } from '@/utils/terrainNoise'
-import { hashString } from '@/utils/rng'
 import { useGameStore } from '@/store/useGameStore'
 import { setRimLift } from '@/entities/enemies/enemyRim'
 import { TerrainContext } from './TerrainContext'
 import { useWorld } from './worlds'
 import Atmosphere from './shared/Atmosphere'
 import TreeField from './shared/TreeField'
-import { placeTrees } from './shared/treePlacement'
+import type { PlacedTree } from './shared/treePlacement'
 import ParticleField from './shared/ParticleField'
 import Scenery from './shared/Scenery'
 import Weather from './shared/Weather'
@@ -49,7 +48,8 @@ interface BiomeEnvironmentProps {
   /** The level's ride, for a mechanic placed from its track mechanics (`MechanicProps.trackParams`). */
   trackParams: TrackParams
   hasWater?: boolean
-  treeCount?: number
+  /** The level's placed trees (`levelTrees`). */
+  trees: readonly PlacedTree[]
 }
 
 /**
@@ -73,17 +73,13 @@ export default function BiomeEnvironment({
   trackParams,
   waves,
   hasWater = false,
-  treeCount = 0,
+  trees,
 }: BiomeEnvironmentProps) {
   const atmosphere = atmosphereFor(biome, useGameStore((s) => s.runVariant))
   const mounted = useMemo(() => mountedConfigs(mechanics), [mechanics])
   const { biome: def, chainLight, scenery } = useWorld()
   const heightFn = useContext(TerrainContext)
   const fogRef = useRef<THREE.Fog>(null)
-  const trees = useMemo(
-    () => (def.trees ? placeTrees(treeCount, def.trees, heightFn, track, hashString(`trees:${biome}`)) : []),
-    [def.trees, treeCount, heightFn, track, biome],
-  )
   const [fogMods] = useState(createFogModifiers)
   const [fogRange] = useState(() => ({ near: 0, far: 0 }))
   const runId = useGameStore((s) => s.runId)

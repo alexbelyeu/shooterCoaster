@@ -137,9 +137,14 @@ export interface DesertLayout {
   devils: DustDevil[]
 }
 
+/** The mesas as XZ circles up to their `top`. */
+export function mesaObstacles(mesas: readonly Mesa[]) {
+  return mesas.map(({ x, y, z, scale }) => ({ x, z, r: MESA_FOOTPRINT * scale, top: y + MESA_HEIGHT * scale }))
+}
+
 /** Landmarks and mesas as XZ circles, for anything that must keep off them. */
 export function desertObstacles(mesas: readonly Mesa[]): { x: number; z: number; r: number }[] {
-  return [...LANDMARK_FOOTPRINTS, ...mesas.map((m) => ({ x: m.x, z: m.z, r: MESA_FOOTPRINT * m.scale }))]
+  return [...LANDMARK_FOOTPRINTS, ...mesaObstacles(mesas)]
 }
 
 export function layoutDesert(groundFn: HeightFunction, track: ArcTable): DesertLayout {

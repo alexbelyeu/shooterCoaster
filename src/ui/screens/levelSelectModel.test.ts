@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig, previousLevel } from '@/levels/LevelRegistry'
 import type { ScoreEntry } from '@/types/game'
 import { EMPTY_CARD, dailyLevel } from '@/levels/daily'
+import { DAILY_RULES } from '@/levels/dailyRules'
 import { levelMedals } from '@/levels/medals'
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { buildDailyCard } from './dailyCard'
@@ -192,6 +193,11 @@ describe('navigateCards', () => {
     expect(wallKey(4, 'ArrowDown')).toBe(3)
   })
 
+  it('steps from a long Daily ticket to Boss Rush, not past it, when the row below starts beside it (#2800)', () => {
+    const long = [{ x: 0, y: 0, width: 100, height: 230 }, { x: 110, y: 0, width: 80, height: 255 }, { x: 110, y: 265, width: 80, height: 140 }, { x: 0, y: 290, width: 100, height: 255 }]
+    expect([0, 1, 2].map((i) => navigateCards(long, i, 'ArrowRight'))).toEqual([1, 2, 3])
+  })
+
   it('stays put on a single row', () => {
     const row = [rect(0, 0), rect(110, 0)]
     expect(navigateCards(row, 0, 'ArrowDown')).toBe(0)
@@ -256,6 +262,14 @@ describe('buildDailyCard', () => {
     const last = all[all.length - 1]
     const card = buildDailyCard(new Date('2027-01-10T08:00:00Z'), all, {}, { count: 0, lastKey: null }, EMPTY_CARD)
     expect(card).toMatchObject({ levelId: last.id, levelName: last.name, biome: last.biome })
+  })
+
+  it("prints its longest line on the day the smoke holds the board wall to (LONGEST_DAILY in e2e/steps/menus.mjs, #2800)", () => {
+    const names = all.map((l) => l.name.length)
+    const lines = DAILY_RULES.map((r) => r.line.length)
+    const card = buildDailyCard(new Date('2027-01-07T12:00:00Z'), all, {}, { count: 0, lastKey: null }, EMPTY_CARD)
+    expect(card.levelName).toHaveLength(Math.max(...names))
+    expect(card.rule).toHaveLength(Math.max(...lines))
   })
 
   it("prints the day's house rule from 2027 on (#2417)", () => {

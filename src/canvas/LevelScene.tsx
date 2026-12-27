@@ -1,4 +1,4 @@
-import { use, useEffect, useMemo } from 'react'
+import { use, useCallback, useEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getAllLevels, getLevelConfig } from '@/levels/LevelRegistry'
@@ -22,6 +22,7 @@ import BiomeEnvironment from '@/levels/environments/BiomeEnvironment'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { TrackTableContext } from '@/track/TrackTableContext'
 import { forgetWorldFailures, groundOf, levelRide, loadedWorld, loadWorld, WorldContext, type World } from '@/levels/environments/worlds'
+import { levelTrees, tourObstacles } from '@/levels/environments/shared/treePlacement'
 import ContactShadows from '@/levels/environments/shared/ContactShadows'
 import {
   createTerrainSurface,
@@ -233,6 +234,11 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     return def.standOn?.(ground, runConfigs) ?? ground
   }, [runConfigs, def, heightFn])
   const bossGround = useMemo(() => def.standOn?.(groundFn, runConfigs) ?? groundFn, [runConfigs, def, groundFn])
+  const trees = useMemo(
+    () => levelTrees(biome, def, environment.treeCount, heightFn, trackTable),
+    [def, environment.treeCount, heightFn, trackTable, biome],
+  )
+  const obstacles = useCallback(() => tourObstacles(def, groundFn, trackTable, trees), [def, groundFn, trackTable, trees])
   const weather = useMemo(() => levelWeather(enemies), [enemies])
   const keepOff = useMemo(() => def.keepOff?.(groundFn, trackTable), [def, groundFn, trackTable])
   const breakOut = useMemo(() => def.breakOut?.(groundFn, trackTable, track.darkSections ?? []), [def, groundFn, trackTable, track])
@@ -268,6 +274,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           hero={def.hero}
           groundFn={groundFn}
           bounds={def.bounds}
+          obstacles={obstacles}
         />
         <PhotoCamera groundFn={groundFn} bounds={def.bounds} eyeHeight={trackDims.eyeHeight} />
         <ContactShadows groundFn={groundFn}>
@@ -294,7 +301,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             waves={enemies}
             trackParams={track}
             hasWater={environment.hasWater}
-            treeCount={environment.treeCount}
+            trees={trees}
           />
         </ContactShadows>
         <BulletPool key={together ? 2 : 1} guns={together ? 2 : 1} bulletColor={combat?.bulletColor} bulletSize={combat?.bulletSize} miss={world.miss} groundFn={world.miss.ground ?? groundFn} />

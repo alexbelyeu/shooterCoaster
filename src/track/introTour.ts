@@ -1,7 +1,7 @@
 /**
  * The intro's tour of the level (#675): a calm 10 s flight from a high reveal of the world, past its hero landmark
  * (`BiomeDefinition.hero`), along the last stretch of track into the seat, landing on the ride's start pose. Built
- * once per level mount from the track and the hero, so every level (and every `npm run new-world` one) gets one; a
+ * once per level mount from the track, the hero and what stands tall in the world, so every level (and every `npm run new-world` one) gets one; a
  * hero's `tour` swaps in hand-picked shots for the reveal and landmark pass. `tourPose` (`introCamera.hot.ts`) plays it.
  */
 import type { Vec3Like } from './cameraRig.hot'
@@ -39,6 +39,24 @@ export interface IntroTour {
   marks: { reveal: number; landmark: number; track: number; landing: number }
 }
 
+/**
+ * Something tall the tour keeps clear of, from the ground up to `top` (world y): a circle of radius `r` or, with `w` and
+ * `d`, an upright box that size along x and z (a city's tower).
+ */
+export interface TourObstacle {
+  x: number
+  z: number
+  r?: number
+  w?: number
+  d?: number
+  top: number
+}
+
+/** Distance in XZ from (x, z) to the ground `o` stands on, 0 or less over it. */
+export function obstacleDistance({ x: ox, z: oz, r = 0, w = 0, d = 0 }: TourObstacle, x: number, z: number): number {
+  return Math.hypot(Math.max(Math.abs(x - ox) - w / 2, 0), Math.max(Math.abs(z - oz) - d / 2, 0)) - r
+}
+
 export interface TourInput {
   curve: TrackCurve
   table: ArcTable
@@ -50,6 +68,8 @@ export interface TourInput {
   heroGround: number
   ground: (x: number, z: number) => number
   bounds?: PlacementBounds
+  /** What stands tall in the world (`BiomeDefinition.tall`, its trees). */
+  obstacles?: readonly TourObstacle[]
 }
 
 /** The tour's fastest speed, world units × trackScale per second: unhurried even low over the track. */
@@ -65,11 +85,13 @@ const GLIDE = 700
 const GLIDE_UP = 150
 /** Headings (radians round from straight behind the seat) the glide may come in on. */
 const GLIDE_FROM = [0, 0.6, -0.6, 1.2, -1.2]
+/** ...and more, tried only where none of those is clear of the scenery. */
+const GLIDE_FROM_MORE = [0.3, -0.3, 0.9, -0.9]
 /** It looks this far down the track ahead of the seat. */
 const GLIDE_LOOK = 700
 /** The landing comes down this far behind the seat, this high over it. */
 const LAND_BACK = 80
-const LAND_UP = 14
+const LAND_UP = 8
 /** The seat looks this far ahead. */
 const LOOK_AHEAD = 260
 /** The reveal sits this many orbit radii out from the landmark, this far round from the pass (radians). */
@@ -82,6 +104,8 @@ export const PASS_OUT = 1.3
 const REVEAL_RISE = 0.3
 /** A track approach (`hero.approach`) is joined from this many times its length further back along the track's line. */
 const APPROACH_LEAD = 0.6
+/** ...and this high over it, × trackScale: down onto rails that turn in from the side, not skimming across them. */
+const APPROACH_UP = 20
 /** The reveal is at least this many times its height over the pass out from it. */
 const REVEAL_GLIDE = 1.5
 /** Radius of the swing out round the glide's start, × trackScale. */
@@ -89,6 +113,21 @@ const SWING = 320
 /** Least height over the ground anywhere off the landing, and how far inside an interior's walls. */
 const CLEARANCE = 30
 const WALL_MARGIN = 80
+/** How far over and beside an obstacle, × trackScale. */
+const OBSTACLE_CLEARANCE = 15
+/** Both clearances come down to the seat's own by this much of the distance left to it. */
+const NEARING = 0.15
+/** The last of the way in (× trackScale) runs between the station's posts and under its awning: at most this far off the line behind the seat, per unit left to it. */
+const STATION_BACK = 50
+const STATION_SLOPE = 0.2
+/** Degrees a second a layout's `steep` (`sampleTour`) counts as next to the look's turning. */
+const STEEP_WEIGHT = 100
+/** The `steep` a layout may have and still end the search. */
+const STEEP_CLEAN = 0.05
+/** Added to a layout that still flies into something, so it is flown only where every layout does. */
+const HIT_PENALTY = 1000
+/** Side of the grid cells the obstacles are looked up by, world units. */
+const OBSTACLE_CELL = 200
 /** Bank (radians) per unit of heading change per world unit, × trackScale, and its ceiling. */
 const BANK_GAIN = 45
 const BANK_MAX = 7 * (Math.PI / 180)
@@ -137,6 +176,17 @@ function progressAt(share: number): number {
   return (lo + hi) / 2
 }
 
+/** Whether the finished path still flies into an obstacle (one pushed aside from another can). */
+function hits(input: BuildInput, { pos, count }: Pick<IntroTour, 'pos' | 'count'>): boolean {
+  for (let i = 0; i < count; i++) {
+    const o = input.tallest(pos[i * 3], pos[i * 3 + 2], 0)
+    if (o && pos[i * 3 + 1] < o.top) return true
+  }
+  return false
+}
+
+const NONE: readonly TourObstacle[] = []
+
 const vec = (x: number, y: number, z: number): Vec3Like => ({ x, y, z })
 
 function trackAt(input: TourInput, back: number, up: number): { at: Vec3Like; tangent: Vec3Like } {
@@ -148,7 +198,7 @@ function trackAt(input: TourInput, back: number, up: number): { at: Vec3Like; ta
 }
 
 /** The input plus what every layout shares, worked out once per build. */
-type BuildInput = TourInput & { spread: { centre: Vec3Like; radius: number } }
+type BuildInput = TourInput & { spread: { centre: Vec3Like; radius: number }; seatHeight: number; tallest: Tallest }
 
 /** One way of laying the tour out; `buildIntroTour` tries them all and flies the smoothest. */
 interface Layout {
@@ -162,6 +212,33 @@ interface Layout {
   swing: number
   /** Draws the reveal and the glide in (1: not at all) for a level too big for the speed cap. */
   shrink: number
+}
+
+/** The tallest obstacle standing within `margin` of a point. */
+type Tallest = (x: number, z: number, margin: number) => TourObstacle | undefined
+
+/** `obstacles` on a grid, for margins up to `reach`. */
+function tallestNear(obstacles: readonly TourObstacle[], reach: number): Tallest {
+  const cells = new Map<number, TourObstacle[]>()
+  const key = (cx: number, cz: number) => cx * 4096 + cz
+  const cell = (v: number) => Math.floor(v / OBSTACLE_CELL)
+  for (const o of obstacles) {
+    const { x, z, r = 0, w = 0, d = 0 } = o
+    const rx = r + w / 2 + reach
+    const rz = r + d / 2 + reach
+    for (let cx = cell(x - rx); cx <= cell(x + rx); cx++) {
+      for (let cz = cell(z - rz); cz <= cell(z + rz); cz++) {
+        const bucket = cells.get(key(cx, cz))
+        if (bucket) bucket.push(o)
+        else cells.set(key(cx, cz), [o])
+      }
+    }
+  }
+  return (x, z, margin) => {
+    let tallest: TourObstacle | undefined
+    for (const o of cells.get(key(cell(x), cell(z))) ?? NONE) if (o.top > (tallest?.top ?? -Infinity) && obstacleDistance(o, x, z) < margin) tallest = o
+    return tallest
+  }
 }
 
 /** The track's middle (bounding box centre, mean height) and half-diagonal. */
@@ -235,7 +312,7 @@ function tourShots(input: BuildInput, seat: Vec3Like, seatDir: Vec3Like, layout:
     // Onto it along the track's own line, which runs clear of the structure behind its start.
     const start = trackAt(input, back, eyeHeight)
     const lead = back * APPROACH_LEAD
-    glide.unshift({ at: vec(start.at.x - start.tangent.x * lead, start.at.y - start.tangent.y * lead, start.at.z - start.tangent.z * lead), look: glide[0].look })
+    glide.unshift({ at: vec(start.at.x - start.tangent.x * lead, start.at.y - start.tangent.y * lead + APPROACH_UP * trackScale, start.at.z - start.tangent.z * lead), look: glide[0].look })
   } else {
     // Straight in, coming down, from behind the seat or `layout.from` round from there, settling onto the ride's
     // heading over the landing: following the track's own bends behind the seat would make it swerve.
@@ -308,6 +385,7 @@ function boxPasses(dist: Float32Array, values: Float32Array, radius: number, pas
  * stays inside the max's, so no sample gets less than it needs.
  */
 function envelope(dist: Float32Array, need: Float32Array, reach: number): Float32Array {
+  if (need.every((v) => v === 0)) return need
   const n = need.length
   const up = new Float32Array(n)
   const down = new Float32Array(n)
@@ -346,10 +424,11 @@ function catmullRomSpan(out: Float32Array, first: number, ax: number, steps: num
 }
 
 /**
- * The waypoints as a dense path held clear of the ground, with its distances and smoothed look; null when the spline
- * alone is already longer than `budget` (the ground clearance, the costly part, is then skipped).
+ * The waypoints as a dense path held clear of the ground and the obstacles, with its distances and smoothed look, and
+ * `steep`, how far it climbs over an obstacle or comes in off the line behind the seat, per unit left to it; null when
+ * the spline alone is already longer than `budget` (the ground clearance, the costly part, is then skipped).
  */
-function sampleTour(input: TourInput, shots: TourShot[], trackIndex: number, seatDir: Vec3Like, budget: number): (Omit<IntroTour, 'marks' | 'seat' | 'blend' | 'bank'> & { shotSamples: number[] }) | null {
+function sampleTour(input: BuildInput, shots: TourShot[], trackIndex: number, seatDir: Vec3Like, budget: number): (Omit<IntroTour, 'marks' | 'seat' | 'blend' | 'bank'> & { shotSamples: number[]; steep: number }) | null {
   const n = shots.length
   const approach = input.hero.approach !== undefined
   // Phantom ends: the reveal's mirrored, and one ahead of the seat along the ride so the landing arrives along it.
@@ -389,7 +468,7 @@ function sampleTour(input: TourInput, shots: TourShot[], trackIndex: number, sea
   // Clear of the ground and inside an interior's walls. A hard clamp per sample bumps the camera over every rise
   // and kinks where it lets go, so what each sample needs is lifted (or pushed in) as a smooth envelope: it
   // starts rising ahead of a hill and settles after it, then fades out before the seat so the landing is exact.
-  const { ground, bounds, trackScale } = input
+  const { ground, seatHeight, tallest, bounds, trackScale } = input
   const inner = bounds && { minX: bounds.minX + WALL_MARGIN, maxX: bounds.maxX - WALL_MARGIN, minZ: bounds.minZ + WALL_MARGIN, maxZ: bounds.maxZ - WALL_MARGIN, maxY: bounds.maxY - WALL_MARGIN, shell: bounds.shell }
   const rawDist = pathDistances(pos, count)
   const rawLength = rawDist[count - 1]
@@ -397,12 +476,38 @@ function sampleTour(input: TourInput, shots: TourShot[], trackIndex: number, sea
   const clampTo = shotSamples[approach ? trackIndex : shotSamples.length - 2]
   const need = [new Float32Array(count), new Float32Array(count), new Float32Array(count)]
   const p = vec(0, 0, 0)
+  /** The least height at (x, z), `left` from the seat: no higher off the ground than the seat, as it nears. */
+  const floorAt = (x: number, z: number, left: number) => ground(x, z) + Math.min(CLEARANCE * trackScale, seatHeight + NEARING * left)
+  let steep = 0
   for (let i = 0; i < clampTo; i++) {
     p.x = pos[i * 3]
     p.y = pos[i * 3 + 1]
     p.z = pos[i * 3 + 2]
     clampIntoBounds(p, inner)
-    p.y = Math.max(p.y, ground(p.x, p.z) + CLEARANCE * trackScale)
+    const left = Math.hypot(p.x - last.at.x, p.z - last.at.z)
+    p.y = Math.max(p.y, floorAt(p.x, p.z, left))
+    // Less room as the seat nears: what stands by the station is close to it.
+    const margin = Math.min(OBSTACLE_CLEARANCE * trackScale, NEARING * left)
+    const o = tallest(p.x, p.z, margin)
+    const over = o ? o.top + 2 * margin - p.y : 0
+    if (o && over > 0) {
+      // Round a tree or a tower where that is the shorter way, on the side the path passes it; else over it.
+      const j = i > 0 ? i - 1 : 0
+      const dx = pos[j * 3 + 3] - pos[j * 3]
+      const dz = pos[j * 3 + 5] - pos[j * 3 + 2]
+      const h = Math.hypot(dx, dz) || 1
+      const side = ((p.x - o.x) * dz - (p.z - o.z) * dx) / h
+      const aside = o.r === undefined ? Infinity : o.r + margin - Math.abs(side)
+      if (aside < over) {
+        const push = (side < 0 ? -aside : aside) / h
+        p.x += dz * push
+        p.z -= dx * push
+        clampIntoBounds(p, inner)
+      } else {
+        p.y += over
+        steep = Math.max(steep, over / left)
+      }
+    }
     need[0][i] = p.x - pos[i * 3]
     need[1][i] = p.y - pos[i * 3 + 1]
     need[2][i] = p.z - pos[i * 3 + 2]
@@ -411,16 +516,28 @@ function sampleTour(input: TourInput, shots: TourShot[], trackIndex: number, sea
   // Fully applied up to `clampTo`, then eased out: over the landing to the seat, or ahead of a track approach.
   const fadeFrom = approach ? Math.max(rawDist[clampTo] - ease, 0) : rawDist[clampTo]
   const fadeTo = approach ? rawDist[clampTo] : rawLength
-  for (let ax = 0; ax < 3; ax++) {
+  const shift = (ax: number) => {
     const offset = envelope(rawDist, need[ax], ease)
     for (let i = 0; i < count; i++) {
       const fade = fadeTo > fadeFrom ? 1 - smoothstep((rawDist[i] - fadeFrom) / (fadeTo - fadeFrom)) : rawDist[i] < fadeTo ? 1 : 0
-      pos[i * 3 + ax] += offset[i] * fade
+      offset[i] *= fade
+      pos[i * 3 + ax] += offset[i]
     }
+    return offset
   }
+  // Sideways first: the envelope moves the samples round a push too, over ground that can stand higher than their own.
+  const dx = shift(0)
+  const dz = shift(2)
+  for (let i = 0; i < clampTo; i++) {
+    if (dx[i] === 0 && dz[i] === 0) continue
+    const x = pos[i * 3]
+    const z = pos[i * 3 + 2]
+    need[1][i] = Math.max(need[1][i], floorAt(x, z, Math.hypot(x - last.at.x, z - last.at.z)) - pos[i * 3 + 1])
+  }
+  shift(1)
 
   // Evenly spaced along the path: the spline's samples bunch up on short spans and spread out on long ones, and
-  // \`tourPose\` curves through them as if they were even (a smooth camera needs both).
+  // `tourPose` curves through them as if they were even (a smooth camera needs both).
   const splineDist = pathDistances(pos, count)
   const length = splineDist[count - 1]
   const m = RESAMPLED
@@ -453,6 +570,15 @@ function sampleTour(input: TourInput, shots: TourShot[], trackIndex: number, sea
       }
     }
   }
+  // A track approach rides the rails in, whatever way they turn.
+  for (let i = 0; i < m && !approach; i++) {
+    const dx = ePos[i * 3] - last.at.x
+    const dz = ePos[i * 3 + 2] - last.at.z
+    const left = Math.hypot(dx, dz)
+    if (left > STATION_BACK * trackScale || left < 1) continue
+    const aside = (dx * seatDir.z - dz * seatDir.x) / (Math.hypot(seatDir.x, seatDir.z) || 1)
+    steep = Math.max(steep, Math.hypot(aside, ePos[i * 3 + 1] - last.at.y) / left - STATION_SLOPE)
+  }
   const eShots = shotSamples.map((sample) => Math.round((splineDist[sample] / length) * (m - 1)))
 
   // The look as a unit direction, averaged over a stretch of path round each sample: passing close by the
@@ -483,7 +609,7 @@ function sampleTour(input: TourInput, shots: TourShot[], trackIndex: number, sea
     eLook[i * 3 + 2] /= l
   }
 
-  return { count: m, pos: ePos, look: eLook, dist: eDist, length, shotSamples: eShots }
+  return { count: m, pos: ePos, look: eLook, dist: eDist, length, shotSamples: eShots, steep }
 }
 
 type Sampled = NonNullable<ReturnType<typeof sampleTour>>
@@ -559,37 +685,49 @@ function angle(a: number[], b: number[]): number {
 
 /** The level's tour into the seat at ride progress `seatT` (cold: once per level mount). */
 export function buildIntroTour(tourInput: TourInput): IntroTour {
-  const input: BuildInput = { ...tourInput, spread: trackSpread(tourInput.table) }
-  const { curve, seatT, eyeHeight, trackScale } = input
+  const { curve, seatT, eyeHeight, trackScale } = tourInput
   const sp = curve.getPointAt(seatT)
   const st = curve.getTangentAt(seatT)
   const seat = vec(sp.x, sp.y + eyeHeight, sp.z)
   const seatDir = vec(st.x, st.y, st.z)
+  const input: BuildInput = {
+    ...tourInput,
+    spread: trackSpread(tourInput.table),
+    seatHeight: seat.y - tourInput.ground(seat.x, seat.z),
+    tallest: tallestNear(tourInput.obstacles ?? NONE, OBSTACLE_CLEARANCE * trackScale),
+  }
   const budget = TOUR_SPEED_CAP * trackScale * INTRO_SECONDS * DISTANCE_PER_TOP_SPEED_SECOND
-  let best: { built: Sampled; shots: ReturnType<typeof tourShots>; rate: number } | null = null
-  for (const side of [1, -1]) {
-    for (const glide of [0.7, 1.2]) {
-      for (const from of GLIDE_FROM) {
-       for (const swing of [0, 1, -1]) {
-        // A level too big for the cap draws the reveal and the glide in until the tour fits.
-        const layout: Layout = { side, glide, from, swing, shrink: 1 }
-        let shots = tourShots(input, seat, seatDir, layout)
-        let built = sampleTour(input, shots.shots, shots.trackIndex, seatDir, budget)
-        for (let tries = 0; (!built || built.length > budget) && tries < 8; tries++) {
-          layout.shrink *= 0.85
-          shots = tourShots(input, seat, seatDir, layout)
-          built = sampleTour(input, shots.shots, shots.trackIndex, seatDir, budget)
+  let best: { built: Sampled; shots: ReturnType<typeof tourShots>; rate: number; clean: boolean } | null = null
+  // A track approach has no heading of its own to try.
+  for (const headings of input.hero.approach === undefined ? [GLIDE_FROM, GLIDE_FROM_MORE] : [[0]]) {
+    if (best?.clean) break
+    for (const from of headings) {
+      for (const side of [1, -1]) {
+        for (const glide of [0.7, 1.2]) {
+          for (const swing of [0, 1, -1]) {
+            // A level too big for the cap draws the reveal and the glide in until the tour fits.
+            const layout: Layout = { side, glide, from, swing, shrink: 1 }
+            let shots = tourShots(input, seat, seatDir, layout)
+            let built = sampleTour(input, shots.shots, shots.trackIndex, seatDir, budget)
+            for (let tries = 0; (!built || built.length > budget) && tries < 8; tries++) {
+              layout.shrink *= 0.85
+              shots = tourShots(input, seat, seatDir, layout)
+              built = sampleTour(input, shots.shots, shots.trackIndex, seatDir, budget)
+            }
+            if (!built || built.length > budget) continue
+            const turns = tourTurnRates(built)
+            let rate = Math.max(turns.look, turns.flight * FLIGHT_TURN_WEIGHT) + built.steep * STEEP_WEIGHT
+            if (best && rate >= best.rate) continue
+            const hit = hits(input, built)
+            if (hit) rate += HIT_PENALTY
+            if (!best || rate < best.rate) best = { built, shots, rate, clean: !hit && built.steep < STEEP_CLEAN }
+          }
         }
-        if (!built || built.length > budget) continue
-        const turns = tourTurnRates(built)
-        const rate = Math.max(turns.look, turns.flight * FLIGHT_TURN_WEIGHT)
-        if (!best || rate < best.rate) best = { built, shots, rate }
-       }
       }
     }
   }
   if (!best) throw new Error('buildIntroTour: no layout fits the speed cap')
-  const { shotSamples, ...tour } = best.built
+  const { shotSamples, steep: _steep, ...tour } = best.built
   const at = (sample: number) => progressAt(tour.dist[sample] / tour.length)
   return {
     ...tour,

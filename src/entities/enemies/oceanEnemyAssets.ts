@@ -110,16 +110,28 @@ const jellyLamp = () =>
   recolor(painted(new THREE.PlaneGeometry(1, 1), 0), (x, y, _z, c) => c.setRGB(x + 0.5, y + 0.5, 4.8)).scale(0, 0, 0).translate(0, 1.3, 0)
 
 /**
+ * Folding a part onto a line or a point zeroes its normals, and a zero normal is NaN once normalised. Under
+ * multisampling a far jelly's sub-pixel strand reads its paint extrapolated past its tip, takes the bell's branch with
+ * that NaN, and one NaN pixel blacks the whole frame when the bloom blurs it: the black flashes on level 3's flyover
+ * (26 Dec). So every folded vertex gets a real normal, straight up.
+ */
+function upNormals(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const n = geo.attributes.normal
+  for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 1e-6) n.setXYZ(i, 0, 1, 0)
+  return geo
+}
+
+/**
  * The bell, four oral arms, six tentacles and the lamp as one geometry and one single-pass material: one draw call a
  * jellyfish (#937: level3's lines float a dozen or more in view at once). The strands and the lamp blend over the bell.
  */
-export const JELLY_GEO = mergePainted([
+export const JELLY_GEO = upNormals(mergePainted([
   bellLathe([[0, 1.1], [2.2, 0.35], [3.05, -0.35]], 0.6),
   bellLathe([[0, 3], [0.95, 2.87], [1.8, 2.5], [2.5, 1.85], [2.95, 0.9], [3.05, -0.35]], 1),
   jellyLamp(),
   ...[1, 3, 5, 7].map((i) => jellyStrand(i * Math.PI / 4, 0.5, 0.6, 3.6, 0.9)),
   ...[0, 1, 2, 3, 4, 5].map((i) => jellyStrand(i * Math.PI / 3, 2.5, -0.1, 5.5, 0.32)),
-])
+]))
 
 /** The jellies' swim clock (game seconds), set by every live `Jellyfish` each frame: one value for all of them. */
 export const JELLY_SWIM = { value: 0 }

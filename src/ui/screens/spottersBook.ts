@@ -23,6 +23,7 @@ export const FINDS: Record<string, Partial<Record<Named, readonly [name: string,
   level2: {
     rareSight: ['Upside-Down Caravan', 'Look at the sky, early on.'],
     nightSight: ['Falling Star', 'Look up, and be quick.'],
+    champion: ['Sun Scarab', 'Look ahead, once the storm is past.'],
   },
   level3: {
     rareSight: ['Message in a Bottle', 'Watch the water behind the big wave.'],
@@ -31,6 +32,7 @@ export const FINDS: Record<string, Partial<Record<Named, readonly [name: string,
   level4: {
     rareSight: ['Rocket Penguin', 'Watch the northern lights.'],
     nightSight: ['Loose Ribbon of Aurora', 'Look up. It comes down to you.'],
+    champion: ['Walrus on Thin Ice', 'Look ahead, as the snowstorm starts.'],
   },
   level5: {
     rareSight: ['Phoenix', 'Watch the lava, past halfway.'],
@@ -51,6 +53,7 @@ export const FINDS: Record<string, Partial<Record<Named, readonly [name: string,
   level9: {
     rareSight: ['Flying Postman', 'Look over the islands, early on.'],
     nightSight: ['Ghost Ship', 'Look out across the clouds.'],
+    champion: ['Runaway Weathercock', 'Look ahead, over the islands.'],
   },
   level10: {
     rareSight: ['Canary of Light', 'Look ahead over the lake.'],

@@ -50,5 +50,5 @@ export default function BuriedCity({ groundFn, track }: { groundFn: HeightFuncti
     mesh.instanceMatrix.needsUpdate = true
   })
 
-  return <instancedMesh ref={meshRef} args={[built.geometry, built.material, towers.length]} />
+  return <instancedMesh name="minarets" ref={meshRef} args={[built.geometry, built.material, towers.length]} />
 }

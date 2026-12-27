@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { levelTime } from '@/store/useGameStore'
+import { cameraOffSeat } from '@/core/introShot'
 import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { DUSK } from '../../shared/dusk'
 import type { MechanicProps } from '@/levels/levelMechanics'
@@ -10,11 +11,6 @@ import { HABOOB, duskBlend, wallDistance, wallHeight, wallOpacity } from './habo
 import { PYRAMID, RIDE_FRAME } from './landmarks'
 import { useDispose } from '../../shared/useDispose'
 
-/** The curtain's half width across the ride's frame, and how much further away its ends bow (a front seen as an arc). */
-const HALF_WIDTH = 14000
-const BOW = 2500
-/** Its foot, under the dunes, so no gap shows under it. */
-const FOOT = -250
 /**
  * The layered curtains: how far behind the front, then `uLayer`: the top as a share of the wall's height, the billows'
  * units across, their roll and their seed. The back one is the tallest, so its billows stand over the front ones'.
@@ -36,10 +32,11 @@ const vertexShader = /* glsl */ `
   varying float vUp; // 0 at the foot, 1 at the wall's height
 
   void main() {
+    // 14000 to each side, its ends bowed 2500 further away (a front seen as an arc); its foot 250 down, under the dunes, so no gap shows
     float bow = (uv.x - 0.5) * 2.0;
-    float across = bow * ${HALF_WIDTH.toFixed(1)};
-    float up = uv.y * (uShape.y - ${FOOT.toFixed(1)});
-    vec3 local = vec3(uShape.x + uBehind + ${BOW.toFixed(1)} * bow * bow, ${FOOT.toFixed(1)} + up, across);
+    float across = bow * 14000.0;
+    float up = uv.y * (uShape.y + 250.0);
+    vec3 local = vec3(uShape.x + uBehind + 2500.0 * bow * bow, up - 250.0, across);
     vPos = vec2(across, up);
     vUp = uv.y;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(local, 1.0);
@@ -73,7 +70,7 @@ const fragmentShader = /* glsl */ `
     float edge = vUp + (billow - 0.5) * 0.22;
     float alpha = 1.0 - smoothstep(top - 0.1, top, edge);
     // Its ends thin out into the haze
-    alpha *= 1.0 - smoothstep(0.75, 1.0, abs(vPos.x) / ${HALF_WIDTH.toFixed(1)});
+    alpha *= 1.0 - smoothstep(0.75, 1.0, abs(vPos.x) / 14000.0);
     // The sun is behind it: a shaded face, lumps catching light, the thin dust at the top lit through
     vec3 colour = mix(uShade, uBody, smoothstep(0.2, 0.8, billow) * (0.4 + 0.4 * vUp / max(top, 0.01)));
     colour = mix(colour, uRim, smoothstep(top - 0.05, top, edge) * 0.6);
@@ -121,6 +118,9 @@ export default function Haboob({ waves, atmosphere }: Pick<MechanicProps<true>, 
   return insideAt === undefined ? null : <Storm insideAt={insideAt} horizon={atmosphere.sky.horizon} day={!atmosphere.lampGlow} />
 }
 
+/** How long the wall takes to come up once the intro's camera has landed. */
+const WALL_IN_SECONDS = 0.8
+
 /**
  * Three layered curtains of billowing dust (one plane each, shaped
  * and moved in the vertex shader, so no per-frame geometry) standing across the ride's frame beyond the Pyramid from GO,
@@ -151,10 +151,14 @@ function Storm({ insideAt, horizon, day }: { insideAt: number; horizon: number; 
     [],
   )
 
-  useFrame(({ camera }) => {
+  // Hidden on the intro's flyover (26 Dec): from up there the curtain is a flat slab hanging off the edge of the map. It
+  // rolls up over `WALL_IN_SECONDS` once the camera is in the seat.
+  const seated = useRef(1)
+  useFrame(({ camera }, delta) => {
     const t = levelTime()
     DUSK.value = duskBlend(insideAt, t)
-    const opacity = day ? wallOpacity(insideAt, t) : 0
+    seated.current = t <= 0 && cameraOffSeat() ? 0 : Math.min(1, seated.current + delta / WALL_IN_SECONDS)
+    const opacity = day ? wallOpacity(insideAt, t) * seated.current : 0
     group.visible = opacity > 0
     if (!group.visible) return
     const front = wallDistance(insideAt, t)

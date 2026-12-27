@@ -52,7 +52,7 @@ export function fromCrack(x: number, z: number): { distance: number; dx: number;
     const ox = x - ax - u * lx
     const oz = z - az - u * lz
     const d = Math.hypot(ox, oz)
-    if (d < best.distance) best = { distance: d, dx: d > 1e-6 ? ox / d : -lz / Math.hypot(lx, lz), dz: d > 1e-6 ? oz / d : lx / Math.hypot(lx, lz) }
+    if (d < best.distance) best = { distance: d, dx: ox / d, dz: oz / d }
   }
   return best
 }

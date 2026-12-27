@@ -114,19 +114,19 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4460, Kraken 6730, Yeti 3890, Magma Titan 5140, Medusa 4504, Helicopter 4535, Temple Guardian 4845, Sky Harbour 4230, Mine Wyrm 5650', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6730, Yeti 4010, Magma Titan 5260, Medusa 4504, Helicopter 4535, Temple Guardian 4845, Sky Harbour 4380, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
-      ['level2', 'giantScorpion', 4460],
+      ['level2', 'giantScorpion', 4580],
       ['level3', 'kraken', 6730],
-      ['level4', 'yeti', 3890],
-      ['level5', 'magmaTitan', 5140],
+      ['level4', 'yeti', 4010],
+      ['level5', 'magmaTitan', 5260],
       ['level6', 'medusa', 4504],
       ['level7', 'helicopter', 4535],
       ['level8', 'templeGuardian', 4845],
-      ['level9', 'stormRoc', 4260],
-      ['level10', 'mineWyrm', 5650],
+      ['level9', 'stormRoc', 4380],
+      ['level10', 'mineWyrm', 5620],
     ])
     // 140 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(170 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS + CHAMPION.score)
@@ -147,8 +147,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) and level 8's temple extras (#2690) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 2, level8: 3 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) level 8's temple extras (#2690) and level 10's three over the first turn (#2776) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 2, level8: 3, level10: 1 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -348,7 +348,7 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
-      'level10 bat 6', 'level10 bat 6', ...Array(3).fill('level10 bat 8'), 'level10 bat 9',
+      'level10 bat 6', 'level10 bat 6', 'level10 bat 8', 'level10 bat 5', 'level10 bat 8', 'level10 bat 9',
       ...[4, 5, 4, 4, 8, 7, 5, 4, 4, 4, 5, 4, 5, 5].map((n) => `level10 bat ${n}`),
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
@@ -504,13 +504,13 @@ describe('computeStars', () => {
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
   // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2562, its toucans out of the trees after #2507's Guardian
   // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs; level 3 at
-  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736, its phone sky likewise; no other level's config moved.
+  // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); level 5 likewise, and its champion (#2695); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736, its phone sky likewise; no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.92, default: 3.24 },
     level2: { weak: 1.17, default: 3.3 },
     level3: { weak: 0.61, default: 3.16 },
     level4: { weak: 0.6, default: 3.21 },
-    level5: { weak: 0.86, default: 3.25 },
+    level5: { weak: 0.7, default: 3.35 },
     level6: { weak: 1.22, default: 3.61 },
     level7: { weak: 0.82, default: 3.1 },
     level8: { weak: 1.15, default: 3.21 },

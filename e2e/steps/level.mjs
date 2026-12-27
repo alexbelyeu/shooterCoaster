@@ -150,6 +150,21 @@ export async function rideToLevelTime(page, id, seconds, minFrames, { started = 
   }
 }
 
+/** The least room (world units) the intro's camera keeps from anything it flies past. */
+const TOUR_ROOM = 3
+/** The share of the view near things may fill on the flight, the station and the tunnel it lands in aside. */
+const TOUR_VIEW_FILLED = 0.9
+
+/** What `introSweep()` found wrong along the intro's flight (#2810), each naming the progress and the object. */
+export function tourSweepProblems(sweep) {
+  if (!sweep) return ['tour: introSweep() had no tour to check']
+  const { nearest: [closest], through, fullest } = sweep
+  const problems = through.map((t) => `tour: the camera flies through ${t.object} at progress ${t.progress.toFixed(3)}`)
+  if (through.length === 0 && closest && closest.distance < TOUR_ROOM) problems.push(`tour: the camera comes within ${closest.distance.toFixed(1)} units of ${closest.object} at progress ${closest.progress.toFixed(3)}`)
+  if (fullest.share >= TOUR_VIEW_FILLED) problems.push(`tour: ${fullest.object} fills ${(fullest.share * 100).toFixed(0)}% of the view at progress ${fullest.progress.toFixed(3)}`)
+  return problems
+}
+
 /**
  * The level's intro tour (#675), pinned by `introAt` at its four marks with the level held at its start: at each, the
  * camera must be on the tour and over the ground, and at the landmark mark look at it. With `shots` (the nightly `tour`
@@ -186,8 +201,17 @@ export async function tourShots(page, id, { shots: shoot = false } = {}) {
     if (img && looksBlank(img)) problems.push(`tour ${name}: the frame looks blank`)
   }
   if (shots.landmark.anchorAngle > 25) problems.push(`tour landmark: the view is ${shots.landmark.anchorAngle.toFixed(1)}° off the landmark`)
+  const sweep = await page.evaluate(() => window.__SC_TEST__.introSweep())
+  problems.push(...tourSweepProblems(sweep))
+  // The ride's own rails and station are always the closest at the end: the picture is of the world's scenery.
+  const closest = sweep?.nearest.find(({ ride }) => !ride) ?? null
+  if (shoot && closest) {
+    await page.evaluate((p) => { window.__SC_TEST__.introAt = p }, closest.progress)
+    await waitFrames(page, 1, { maxMs: 30000 })
+    await page.screenshot({ path: path.join(OUT, `${id}-tour-closest.png`), timeout: SHOT_TIMEOUT })
+  }
   await page.evaluate(() => { window.__SC_TEST__.introAt = null })
-  return { problems, shots }
+  return { problems, shots, closest }
 }
 
 /** Poll `check()` until true; give up once `ms` passed *and* `frames` rendered, or at `ms` + FRAME_DEADLINE_MS. */

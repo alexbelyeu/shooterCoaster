@@ -15,6 +15,7 @@ import type { BossState } from '@/entities/bosses/bossModel'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { Roost, RoostBat } from '@/entities/enemies/batRoost'
 import type { ArcTable } from '@/track/arcLength'
+import type { IntroTour } from '@/track/introTour'
 import { hashString } from '@/utils/rng'
 import { gameTime } from '@/core/gameClock'
 import type { SCTestApi } from './e2eHook'
@@ -388,6 +389,9 @@ export const e2eSwitch: {
  * behind one is a shot away, the shot that shatters it.
  */
 export const e2eFreeze = { statues: 0, shatters: 0, blocked: 0, standing: new Set<THREE.Object3D>() }
+
+/** The level's intro tour as built and the ride's direction at its seat (`CoasterCamera.tsx`), for `introSweep()`. */
+export const e2eTour = { current: null as IntroTour | null, seatDir: new THREE.Vector3() }
 
 /** The encore (#2686): prizes up now, null while none is on. */
 export const e2eEncore = { up: null as number | null }

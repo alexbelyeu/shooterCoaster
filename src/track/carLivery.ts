@@ -36,7 +36,7 @@ export function buildRideCar(livery: CarLivery): THREE.BufferGeometry {
 
 /** Lit like the world, with a floor of its own colour so it still reads in a tunnel or the mine. */
 export function createRideCarMaterial(): THREE.MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.15 })
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 })
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',

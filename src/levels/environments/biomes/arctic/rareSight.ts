@@ -10,7 +10,7 @@ const COAT = '#1a1c33'
 export const rareSight: NightSight = {
   label: 'Rocket Penguin!',
   seconds: 4.2,
-  visits: [{ from: 17, at: 20, side: 0, up: -12 }],
+  visits: [{ from: 24.8, at: 28.3, side: 0, up: -12 }],
   radius: 42,
   // Side on, riding to the right.
   build: () =>

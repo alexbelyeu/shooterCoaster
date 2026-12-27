@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import type { BiomeDecorationsProps } from '@/levels/environments/shared/types'
 import { trackExtent } from '@/levels/environments/shared/trackScatter'
-import { CITY_REACH, layoutCity, streetTowers } from './cityLayout'
+import { CITY_REACH, cityOf, streetTowers } from './cityLayout'
 import { atSunrise } from './config'
 import { bakeSunShade, setSunShade } from './sunShade'
 import { GLYPH_MAP } from './cityNeon'
@@ -14,7 +14,7 @@ import { laneRuns, layoutTraffic } from './trafficPaths'
 /** The city (#323): the towers and skyline in one instanced draw call, all the neon in one more, the traffic (#324) in a third. On the Sunrise Ride (#2769) it casts the towers' shadows. */
 export default function CityDecorations({ groundFn, track, atmosphere }: BiomeDecorationsProps) {
   const extent = useMemo(() => trackExtent(track), [track])
-  const layout = useMemo(() => layoutCity(track, extent), [track, extent])
+  const layout = useMemo(() => cityOf(track), [track])
   // `terrainNoise`'s city is flat out to the skyline ring
   const ground = groundFn(0, 0)
   const traffic = useMemo(() => layoutTraffic(laneRuns(track, extent * CITY_REACH, streetTowers(layout)), ground), [track, extent, layout, ground])
