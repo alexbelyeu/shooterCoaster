@@ -1,6 +1,6 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel } from '../pacing'
-import { STAR_SHARES } from '../scoring'
+import { CHAMPION, STAR_SHARES } from '../scoring'
 import { over, withWavesAt } from './shared'
 
 /** Level 8's toucan rings, each hung where that second of the ride has open air (`over`, #2562). */
@@ -23,9 +23,10 @@ export const level8: LevelConfig = {
   nightDescription: 'The fireflies have made a moth',
   order: 8,
   biome: 'jungle',
-  maxScore: 208 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35, // 168 toucans, 14 snapjaws and 26 temple spiders, 3120, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3950, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4285, + tricks = 4845
+  maxScore: 208 * 15 + 2 * 45 + 4 * 60 + 500 + 7 * 30 + 125 + 16 * 35 + CHAMPION.score, // 168 toucans, 14 snapjaws and 26 temple spiders, 3120, + 2 spider clutches burst (45 each, #1612) + the Temple Guardian's chest glyphs, eyes and reward (bossSpecs.ts) = 3950, + the shrine's 7 masks (`SHRINE_MASK`) and the 5 creepers (`OVERGROWTH_BONUS`) = 4285, + tricks = 4845, + the champion = 4965
   message: 'You cleared Jungle Ruins!',
   nextLevel: 'level9',
+  champion: true,
   // Overgrowth (#1415): creepers across the rails in the cut and the east valley; shoot the knot or the car is snagged.
   // Shut the falls (#1416): shoot the sluice gate's glyph and the car rides behind dry falls into a shrine of masks.
   // The rope bridge (#1417) beside the jump, which its `bridge` wave crosses.

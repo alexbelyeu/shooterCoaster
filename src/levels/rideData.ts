@@ -151,15 +151,25 @@ export function unpackPoints({ position, up, xyz, ups, yaw = 0 }: PackedPoints):
   return yaw ? points.map((p) => turnPoint(p, yaw, true)) : points
 }
 
-/** A wall as the generated rides keep it: its id, its origin, `right` and `up` (x, y, z each), its size, and what else it says. */
-export type PackedWall = readonly [id: string, spot: readonly number[], width: number, height: number, more?: Pick<WallSurface, 'perch' | 'dark'>]
-
-export const packWall = ({ id, origin, right, up, width, height, ...more }: WallSurface): PackedWall => [
-  id, [origin, right, up].flatMap(({ x, y, z }) => [x, y, z]), width, height, ...((Object.keys(more).length ? [more] : []) as [PackedWall[4]?]),
+/** A wall as the generated rides keep it: its id, where it is, its size, and what else it says. Where: its origin, the turn of its level
+ * `right` about y and the lean of its `up` out of the wall, in radians. */
+export type PackedWall = readonly [
+  id: string, spot: readonly [x: number, y: number, z: number, yaw: number, lean: number], width: number, height: number,
+  more?: Pick<WallSurface, 'perch' | 'dark'>,
 ]
 
+/** Decimals of an angle: a wall 1,000 units wide ends within 0.05 of where it was built. */
+const ANGLE_DIGITS = 4
+
+export const packWall = ({ id, origin, right, up, width, height, ...more }: WallSurface): PackedWall => {
+  const yaw = Math.atan2(-right.z, right.x)
+  const lean = Math.atan2(up.x * Math.sin(yaw) + up.z * Math.cos(yaw), up.y)
+  const spot = [origin.x, origin.y, origin.z, roundTo(yaw, ANGLE_DIGITS), roundTo(lean, ANGLE_DIGITS)] as const
+  return Object.keys(more).length ? [id, spot, width, height, more] : [id, spot, width, height]
+}
+
 export const unpackWalls = (walls: readonly PackedWall[]): WallSurface[] =>
-  walls.map(([id, spot, width, height, more]) => {
-    const [origin, right, up] = [0, 3, 6].map((k) => ({ x: spot[k], y: spot[k + 1], z: spot[k + 2] }))
-    return { id, origin, right, up, width, height, ...more }
+  walls.map(([id, [x, y, z, yaw, lean], width, height, more]) => {
+    const [c, s, out] = [Math.cos(yaw), Math.sin(yaw), Math.sin(lean)]
+    return { id, origin: { x, y, z }, right: { x: c, y: 0, z: -s }, up: { x: s * out, y: Math.cos(lean), z: c * out }, width, height, ...more }
   })

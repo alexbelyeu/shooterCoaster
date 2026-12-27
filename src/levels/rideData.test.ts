@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { RailPoint } from '@/track/curves/SplineCurve'
+import { GYM_WALLS } from '@/levels/environments/biomes/gym/walls'
+import { JUNGLE_WALLS } from '@/levels/environments/biomes/jungle/walls'
 import { createRng } from '@/utils/rng'
-import { decode, encode, packPoints, roundNumbers, roundPoints, unpackPoints, type RidePrecision } from './rideData'
+import { decode, encode, packPoints, packWall, roundNumbers, roundPoints, unpackPoints, unpackWalls, type RidePrecision } from './rideData'
 
 /** A ride-sized wander of control points, every third one rolled. */
 function points(seed: number): RailPoint[] {
@@ -94,5 +96,16 @@ describe('ride data', () => {
     const rounded = roundNumbers({ a: 0.123456789, b: [123456.789, -1.11e-16], c: 'kept', d: { e: 98765.4321 } })
     expect(rounded).toEqual({ a: 0.123457, b: [123457, 0], c: 'kept', d: { e: 98765.4 } })
     expect(Object.is(roundNumbers(-1e-12), 0)).toBe(true)
+  })
+})
+
+describe('packed walls', () => {
+  it.each([...GYM_WALLS, ...JUNGLE_WALLS].map((w) => [w.id, w] as const))('%s comes back with its far corner within 0.1 of where it was built', (_id, wall) => {
+    const [back] = unpackWalls([packWall(wall)])
+    expect(back).toMatchObject({ ...wall, right: {}, up: {} })
+    for (const axis of ['x', 'y', 'z'] as const) {
+      const corner = (w: typeof wall) => w.origin[axis] + w.right[axis] * w.width + w.up[axis] * w.height
+      expect(Math.abs(corner(back) - corner(wall))).toBeLessThan(0.1)
+    }
   })
 })

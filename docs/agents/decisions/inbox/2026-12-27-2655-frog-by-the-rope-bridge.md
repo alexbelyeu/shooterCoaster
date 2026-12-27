@@ -1,0 +1,5 @@
+## 2026-12-27 — Level 8's champion hops in once the rope bridge is cut (builder, #2655)
+
+**Context:** The only seconds free of level 8's sights and golden target are from about 28 s, and the rule wants a champion by 30 s. The rope bridge's second rope is shot at 30.8 s by the default player. A frog rising out of the ground in front of it left the bridge up on both sizes.
+**Decision:** He fights from 30 to 34.1 s and hops in from the right, so the ropes stay in sight until he stands. `Champion.clear` (how far over the ground one keeps, 120 unless it says) is 50 for him: at 120 the valley's ground held him over the top of the screen, and the Bloom's ribs hid him. To fit `world-jungle`'s budget the Bloom's geometry, the ferns, the god rays and the fireflies are built with less code, and `rideData.ts` packs a wall as a turn and a lean instead of six numbers (levels 6 and 8).
+**Consequences:** The nave's shafts and fireflies stand in other places than before, by the same rules. Anything new on level 8 between 29.3 and 35.7 s shares the screen with him.
