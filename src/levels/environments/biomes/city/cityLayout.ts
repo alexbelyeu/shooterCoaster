@@ -1,6 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
 import type { TourObstacle } from '@/track/introTour'
 import { buildTrackIndex, type TrackIndex } from '@/levels/environments/shared/trackClearance'
+import { trackExtent } from '@/levels/environments/shared/trackScatter'
 import { createRng, type Rng } from '@/utils/rng'
 import { BIG_SCREEN } from './bigScreen.hot'
 import { LANDMARK_SITE, RIDE_TOWERS, SPIRE_HEIGHT, STREET_GRID } from './config'
@@ -227,26 +228,26 @@ export function streetTowers(layout: Pick<CityLayout, 'towers' | 'skyline'>): To
 
 const laidOut = new WeakMap<ArcTable, CityLayout>()
 
-/** The city round `track`, kept: the spawns' clearers and the intro's tour each read it at level mount. */
-function cityOf(track: ArcTable, extent: number): CityLayout {
-  const layout = laidOut.get(track) ?? layoutCity(track, extent)
+/** The city round `track`, kept: the scene, the spawns' clearers and the intro's tour each read it at level mount. */
+export function cityOf(track: ArcTable): CityLayout {
+  const layout = laidOut.get(track) ?? layoutCity(track, trackExtent(track))
   laidOut.set(track, layout)
   return layout
 }
 
 /** Every tower an air enemy must stay out of: the street towers and the elevated highway. */
-export function cityTowers(track: ArcTable, extent: number): Tower[] {
-  return [...streetTowers(cityOf(track, extent)), ...highwayObstacles(HIGHWAY)]
+export function cityTowers(track: ArcTable): Tower[] {
+  return [...streetTowers(cityOf(track)), ...highwayObstacles(HIGHWAY)]
 }
 
 /** The towers, the highway and the signs, for the intro's tour to keep clear of (#2810). A sign's yaw is a quarter turn, so its box stays square to the axes. */
-export function cityObstacles(track: ArcTable, extent: number): TourObstacle[] {
-  const signs = cityOf(track, extent).signs.map(({ x, y, z, w, h, d, yaw }) => {
+export function cityObstacles(track: ArcTable): TourObstacle[] {
+  const signs = cityOf(track).signs.map(({ x, y, z, w, h, d, yaw }) => {
     const c = Math.abs(Math.cos(yaw))
     const s = Math.abs(Math.sin(yaw))
     return { x, z, w: c * w + s * d, d: s * w + c * d, top: y + h / 2 }
   })
-  return cityTowers(track, extent).map<TourObstacle>(({ x, z, w, d, h }) => ({ x, z, w, d, top: h })).concat(signs)
+  return cityTowers(track).map<TourObstacle>(({ x, z, w, d, h }) => ({ x, z, w, d, top: h })).concat(signs)
 }
 
 /** How far an air enemy's centre must stay from a tower's faces (x, z) and above its roof (y). */

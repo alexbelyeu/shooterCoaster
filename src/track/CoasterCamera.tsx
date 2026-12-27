@@ -11,7 +11,7 @@ import { draggedFrames } from './rideDrag.hot'
 import { curveTangentY, type RideSpeeds, type RideState } from './ridePhysics'
 import { advanceRide, jumpRide, rideLaunches, rideOnLift, rideSpeedNorm, rideStartingAt, rideStepFrames, rideStopShare, rideTopShare, rideZone } from './ridePhysics.hot'
 import { planFastestLeadT } from './rideV2'
-import { e2eRideSeconds, e2eTour, levelTimeStep } from '@/testing/e2eState'
+import { e2eRideSeconds, e2eTour, isE2E, levelTimeStep } from '@/testing/e2eState'
 import { useGameStore } from '@/store/useGameStore'
 import { isBeforeGo } from '@/store/startPhase'
 import { sfx } from '@/audio/sfx'
@@ -168,8 +168,12 @@ export default function CoasterCamera({
   useEffect(() => {
     const testApi = window.__SC_TEST__
     if (testApi && tour) testApi.intro.marks = tour.marks
+    if (!isE2E) return
     e2eTour.current = tour
     e2eTour.seatDir.copy(curve.getTangentAt(0))
+    return () => {
+      e2eTour.current = null
+    }
   }, [tour, curve])
   useEffect(() => {
     intro.current.anchor.set(hero.x, heroGround + hero.focus, hero.z)

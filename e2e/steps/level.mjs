@@ -204,7 +204,7 @@ export async function tourShots(page, id, { shots: shoot = false } = {}) {
   const sweep = await page.evaluate(() => window.__SC_TEST__.introSweep())
   problems.push(...tourSweepProblems(sweep))
   // The ride's own rails and station are always the closest at the end: the picture is of the world's scenery.
-  const closest = sweep?.nearest.find(({ object }) => !/^(ride-structures|track|tunnel) /.test(object)) ?? null
+  const closest = sweep?.nearest.find(({ ride }) => !ride) ?? null
   if (shoot && closest) {
     await page.evaluate((p) => { window.__SC_TEST__.introAt = p }, closest.progress)
     await waitFrames(page, 1, { maxMs: 30000 })

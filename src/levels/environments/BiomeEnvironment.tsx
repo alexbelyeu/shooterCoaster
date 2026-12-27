@@ -48,7 +48,7 @@ interface BiomeEnvironmentProps {
   /** The level's ride, for a mechanic placed from its track mechanics (`MechanicProps.trackParams`). */
   trackParams: TrackParams
   hasWater?: boolean
-  /** The level's placed trees (`placeTrees`). */
+  /** The level's placed trees (`levelTrees`). */
   trees: readonly PlacedTree[]
 }
 

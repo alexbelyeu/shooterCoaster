@@ -18,8 +18,8 @@ export interface SweepHit {
 }
 
 export interface TourSweep {
-  /** How close each mesh but the ground comes to the camera, closest first (one that never comes within `near` left out). */
-  nearest: (SweepHit & { distance: number })[]
+  /** How close each mesh but the ground comes to the camera, closest first (one that never comes within `near` left out); `ride`: one of `SweepOptions.ride`. */
+  nearest: (SweepHit & { distance: number; ride: boolean })[]
   /** Where the camera passes through a surface: into something, or out of it. */
   through: SweepHit[]
   /** The point whose view near things fill the most, and that share (0–1). */
@@ -164,7 +164,7 @@ export function sweepTour(points: readonly SweepPoint[], meshes: readonly THREE.
     if (share > fullest.share) fullest = { share, progress, t: last }
   })
   return {
-    nearest: [...nearest.values()].sort((a, b) => a.distance - b.distance).map(({ distance, progress, t }) => ({ distance, progress, object: label(t) })),
+    nearest: [...nearest.values()].sort((a, b) => a.distance - b.distance).map(({ distance, progress, t }) => ({ distance, progress, object: label(t), ride: isRide[t] })),
     through,
     fullest: { share: fullest.share, progress: fullest.progress, object: fullest.t < 0 ? 'nothing' : label(fullest.t) },
   }
