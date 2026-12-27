@@ -1,0 +1,1 @@
+- `src/levels/LevelRegistry.ts`: `configs/level2.ts` (`crowsAhead`), `level6.ts` (`hungDust`) and `level9.ts` (`puffsAhead`, `kitesAhead`) place small rows on the rider's look (`formationOrigin.onLook`) between the waves, so an upright phone has more than one target (#2862).

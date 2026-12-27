@@ -63,12 +63,12 @@ export const level6: LevelConfig = {
   // dust before the rats kept at 44 every later wave keeps its seeded places; the weights before them are seconds.
   // The waves follow the storyboard (#768): dust from
   // 7 s round the Flame's top and up in its fire's updraft (#945, the gym's `perch`), in sight on the climb to it and all
-  // through the roll across it, two rows hung over the roll at 8 and 9 s, and two hung past it at 6 s (#2205: perched pests are out of sight from the station, so a
+  // through the roll across it, two rows hung over the roll at 8 and 9 s, two hung past it at 6 s and eight from 7 to 10 s where a phone looks over its lip (#2862; #2205: perched pests are out of sight from the station, so a
   // car still there at 10 s, as in the smoke's ride shot, had two far ones to shoot), rats in the
   // Training Area's dark cave (11 s, as the last of the dust is shot) and on the mats after it,
   // 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), nine lanternflies at 15 s on
   // the cave's roof the car rides under, seven of them at once so the banner has a swarm under it (#2127), then the
-  // lanternflies (#575), 37 of them from 16 s (#1187; nine went to the V, #2205, to keep the level under 4 a second, two to the waves round the champion, #2296),
+  // lanternflies (#575), 36 of them from 16 s (#1187; nine went to the V, #2205, to keep the level under 4 a second, two to the waves round the champion, #2296, one to the dust, #2862),
   // their swarm in groups landing one after another, the first two six strong (#2127),
   // the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
   // its way out of the cave, then on the Alaska walls beside the climbing car, each where the
@@ -83,8 +83,9 @@ export const level6: LevelConfig = {
   // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`), and dust hung ahead over the climb out and round the helix
   // (`HUNG_DUST`, #2416).
   // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
-  // until the car reaches it, ~20 s), they line the branch ahead (ridden 20.2–22.5 s), and only that run meets them.
-  // A skill again (#1059): the dust and the rats come a few at a time (the perch's 13 in two, the mats' 14 in two),
+  // until the car reaches it, ~20 s), six line the branch ahead (ridden 20.2–22.5 s), and only that run meets them; they were twelve, most of them
+  // specks on a phone, until the dust of 18 and 19 s hung nearer (#2862).
+  // A skill again (#1059): the dust and the rats come a few at a time (the perch's nine in two, the mats' 14 in two),
   // spread twice to three times as wide, as do the lanternflies' groups, and they leave if not shot in time (`DUST_DRAUGHT`,
   // `MAT_DIVE`), so a missed one is a lost score.
   // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time

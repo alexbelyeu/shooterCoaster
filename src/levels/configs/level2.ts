@@ -18,7 +18,7 @@ export const level2: LevelConfig = {
   nightDescription: 'Hit a falling star, if you can',
   order: 2,
   biome: 'desert',
-  maxScore: 34 * 20 + 151 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35 + ENCORE_POINTS + CHAMPION.score, // 3130 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3810, + tricks = 4370, + the encore's prizes (#2686) = 4490, + the champion = 4610
+  maxScore: 34 * 20 + 149 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35 + ENCORE_POINTS + CHAMPION.score, // 3100 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3780, + tricks = 4340, + the encore's prizes (#2686) = 4460, + the champion = 4580
   message: 'Ready for this one?',
   nextLevel: 'level3',
   // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -37,11 +37,11 @@ export const level2: LevelConfig = {
     // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
     // at 34 s: its claws and tail across the flats' slalom, then it ploughs on under the sand, its stinger up for a hit every 2 s (#2354, #2424), and that falls only in the sinkhole
     // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), or, missed there, opens again ahead (#2335), the run ending 2 s after the kill (`endsRun`, #2012); a
-    // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (31 and 32 s, #2509), then one every 2 s from 39 to 47 s (the last two close together, so a phone sees them) carries the wait while it is under the sand (#2322, #2424).
+    // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (31 and 32 s, #2509), then one at 38 s and every 2 s from 41 to 47 s (the last two close together, so a phone sees them) carries the wait while it is under the sand (#2322, #2424).
     // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
     // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
     // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
-    // #2862: an upright phone sees few of the wide Vs, so 26 crows of the three widest and the second ring's V fly in on the
+    // #2862: an upright phone sees few of the wide Vs, so 28 of their crows fly in on the
     // rider's look instead (`crowsAhead`), a second or two before the ride would run dry (one is shootable 1.4 to 2 s after its second).
     // #1361: the two packs on the open sand, at the station and before the door, send some of theirs as sand wakes
     // (`wakes`), furrows ploughing in to their slots to be shot at the head before they surface.
@@ -63,7 +63,7 @@ export const level2: LevelConfig = {
       crowsAhead(2, 700, 0, 0),
       { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true },
       { type: 'scorpion', count: 3, darkFloor: true },
-      { type: 'crow', count: 16, waveLabel: 'Haboob!', formation: 'v', formationSpread: 6, weather: 'sandstorm' },
+      { type: 'crow', count: 14, waveLabel: 'Haboob!', formation: 'v', formationSpread: 6, weather: 'sandstorm' },
       { type: 'scorpion', count: 3, darkFloor: true },
       crowsAhead(2, 500, 150, 75),
       { type: 'crow', count: 14, formation: 'v', formationSpread: 6, weight: 0.01 },
@@ -80,7 +80,7 @@ export const level2: LevelConfig = {
     ],
     boss: 'giantScorpion',
     bossAt: 34,
-  }), [[27], { ...crowsAhead(5, 900, 300, -75) }], [[39, 41, 43], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }], [[45, 47], { type: 'crow', count: 5, formation: 'v', formationSpread: 3 }], [[31], { type: 'crow', count: 3, formation: 'v', formationSpread: 5 }], [[32], { type: 'crow', count: 2, formation: 'v', formationSpread: 5 }]),
+  }), [[27], crowsAhead(5, 900, 300, -75)], [[38, 41, 43], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }], [[45, 47], { type: 'crow', count: 5, formation: 'v', formationSpread: 3 }], [[31], { type: 'crow', count: 3, formation: 'v', formationSpread: 5 }], [[32], { type: 'crow', count: 2, formation: 'v', formationSpread: 5 }]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: {},

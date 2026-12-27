@@ -38,7 +38,7 @@ export const level9: LevelConfig = {
   // at 33 s for the helix down, and 160 are more than a player clears as they come (`challenge`'s base score share).
   // Thunderheads (#1401): from the second puff wave on, a `merge` wave's puffs drift together in threes into thunderheads
   // (the first puff wave introduces the puff alone, before its gust). The last is only two thunderheads' six, which
-  // leaves room for #2694's eight under the pacing test's four enemies a second.
+  // leaves room for the rows ahead of the rider under the pacing test's four enemies a second.
   // Kite raiders in the Fortress's fight, a pair at a time: off each wing sail as its lantern breaks (#2460) and out of its
   // central cell (#1796), all `ROC_LAUNCH`. They fly in its slipstream further off than it is, so a 2 hits/s player's shots still go to its
   // lanterns and core, and it falls before the run ends (#2105).
@@ -66,10 +66,10 @@ export const level9: LevelConfig = {
     ],
     boss: 'stormRoc',
   }),
-    // Straight ahead of the rider, for the seconds between waves that ran dry (#2618); one puff a second sooner and one kite a second later, for a phone's (#2772).
+    // Straight ahead of the rider, for the seconds between waves that ran dry (#2618); more of them for a phone's (#2772), some moved out of the waves it sees little of (#2862).
     [[1, 2], puffsAhead(2, { ahead: 900, side: 450, up: 75 })], [[3], puffsAhead(2, { ahead: 700, up: 150 })], [[4], puffsAhead(3, { ahead: 700, up: 225 })], [[5], puffsAhead(2, { ahead: 700, up: 150 })],
     [[10], kitesAhead(2)], [[11], kitesAhead(3, { ahead: 900, up: -150 })], [[18, 20], kitesAhead(3)], [[22], kitesAhead(2)],
-    // An upright phone's view down the helix to the Fortress (#2694); the far pair stays under the fight's own, so they never bunch.
+    // An upright phone's view down the helix to the Fortress (#2694), the first three off the look, where the helix turns to; the far pair stays under the fight's own, so they never bunch.
     [[35], kitesAhead(3, { ahead: 500, side: -300, up: 0 })], [[36], kitesAhead(2, { ahead: 500, up: 150 })],
     [[37], kitesAhead(2)],
     [[39], { ...FORTRESS_PAIR, formationOrigin: { ahead: 1250, side: 0, up: -450, onLook: true } }],
