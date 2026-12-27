@@ -66,7 +66,6 @@ function createCarGeometry(): THREE.BufferGeometry {
 function drawCard(canvas: HTMLCanvasElement, score: number): void {
   const g = canvas.getContext('2d')
   if (!g) return
-  const { width, face, strip } = CARD
   const rect = (color: string, x: number, y: number, w: number, h: number) => {
     g.fillStyle = color
     g.fillRect(x, y, w, h)
@@ -78,21 +77,21 @@ function drawCard(canvas: HTMLCanvasElement, score: number): void {
     g.fillText(words, x, y)
   }
   g.textBaseline = 'middle'
-  g.clearRect(0, 0, width, face + strip)
+  g.clearRect(0, 0, CARD.width, CARD.face + CARD.strip)
   // The still card: the station's ident
-  rect(FAIR.tar, 0, 0, width, face)
+  rect(FAIR.tar, 0, 0, CARD.width, CARD.face)
   rect(FAIR.vermilion, 78, 26, 100, 44)
   text(`400 30px ${FONT.display}`, 'center', 'LIVE', 128, 50)
   text(`800 22px ${FONT.body}`, 'center', STATION, 128, 92)
   // The lower third: LIVE in its red box, the station, the rider's score
-  const y = face + 4
-  const mid = face + strip / 2 + 1
+  const y = CARD.face + 4
+  const mid = CARD.face + CARD.strip / 2 + 1
   const small = `800 17px ${FONT.body}`
-  rect(FAIR.vermilion, 6, y, 44, strip - 8)
-  rect(FAIR.tar, 50, y, width - 56, strip - 8)
+  rect(FAIR.vermilion, 6, y, 44, CARD.strip - 8)
+  rect(FAIR.tar, 50, y, CARD.width - 56, CARD.strip - 8)
   text(small, 'center', 'LIVE', 28, mid)
   text(small, 'left', STATION, 58, mid)
-  text(`400 15px ${FONT.display}`, 'right', score.toLocaleString('en-US'), width - 12, mid)
+  text(`400 15px ${FONT.display}`, 'right', score.toLocaleString('en-US'), CARD.width - 12, mid)
 }
 
 /** The picture (the feed, static or the still card) under the lower third; scanlines; lit like a screen, no fog; its back dark. */
