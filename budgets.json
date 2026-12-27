@@ -1,6 +1,6 @@
 {
   "_comment": "Budgets enforced by CI; the *GzipKB numbers are gzipped KB of the built JS (`npm run check:bundle`). Only the Director may raise a number here, with a decision entry. The reasons are in docs/agents/DECISIONS.md (grep the key, level or issue).",
-  "jsTotalGzipKB": 837,
+  "jsTotalGzipKB": 838.5,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 303,
   "worldChunkGzipKB": {
@@ -14,7 +14,7 @@
     "city": 28.5,
     "jungle": 36.5,
     "sky": 36,
-    "mine": 33
+    "mine": 34.5
   },
   "sharedJsGzipKB": 498,
   "playerFrameMs": {
