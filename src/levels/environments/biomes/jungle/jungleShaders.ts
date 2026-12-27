@@ -5,7 +5,7 @@ import { createTerrainMaterial } from '@/levels/environments/shared/terrainMesh'
 import type { AtmosphereConfig } from '../../atmosphere'
 import { FROND_LEAFLETS, FROND_SWEEP } from './foliage'
 import type { ChainLight } from '../../shared/chainLight.hot'
-import { billboardGeometry, createBillboardMaterial, type Billboard } from '../../shared/billboards'
+import { createBillboardMaterial } from '../../shared/billboards'
 import { patchShader } from '../../shared/patchShader'
 
 // Jungle Ruins' mist banks lying in the valleys (#870); the waterfall's sheet is `shared/waterfall.ts`.
@@ -25,7 +25,7 @@ const mistFragment = /* glsl */ `
   }
 `
 
-/** Soft mist banks (over `mistGeometry`); a bank the rider rides into thins out instead of filling the screen. */
+/** Soft mist banks (over `billboardGeometry`); a bank the rider rides into thins out instead of filling the screen. */
 export function createMistMaterial(color: THREE.ColorRepresentation, opacity: number): THREE.ShaderMaterial {
   return createBillboardMaterial(
     'varying float vNear;',
@@ -34,13 +34,6 @@ export function createMistMaterial(color: THREE.ColorRepresentation, opacity: nu
     opacity,
     { uColor: { value: new THREE.Color(color) } },
   )
-}
-
-export function mistGeometry(banks: readonly Billboard[]): THREE.BufferGeometry {
-  const geo = billboardGeometry(banks)
-  // The quads spread far past their centres: bound them generously so they are never culled while in view
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5)
-  return geo
 }
 
 // The Night Ride's fireflies (#1296): points drifting on slow loops round where they were placed and blinking on and off,

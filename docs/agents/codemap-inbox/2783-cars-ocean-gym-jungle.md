@@ -1,0 +1,2 @@
+- `src/levels/environments/`: ride-car liveries (#2783): `biomes/ocean/car.ts` (skiff, whale's tail; slim, since a wider bow hid a flying fish from the phone's rider), `biomes/gym/car.ts` (two crash pads, mountain goat; a wider, higher pad cost score), `biomes/jungle/car.ts` (dugout banded in red, jaguar). The jungle's mist is a plain `billboardGeometry`, its mesh never culled.
+- `scripts/`: `gen-ride-levels.mjs` takes `extra.digits`, the significant digits of a ride's extra data (level 8's `JUNGLE_GUARDIAN_THROAT` keeps 4), #2783.
