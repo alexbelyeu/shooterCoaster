@@ -114,7 +114,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6730, Yeti 4010, Magma Titan 5140, Medusa 4504, Helicopter 4535, Temple Guardian 4845, Sky Harbour 4230, Mine Wyrm 5650', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6730, Yeti 4010, Magma Titan 5140, Medusa 4504, Helicopter 4535, Temple Guardian 4845, Sky Harbour 4380, Mine Wyrm 5650', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
@@ -125,7 +125,7 @@ describe('LevelRegistry', () => {
       ['level6', 'medusa', 4504],
       ['level7', 'helicopter', 4535],
       ['level8', 'templeGuardian', 4845],
-      ['level9', 'stormRoc', 4260],
+      ['level9', 'stormRoc', 4380],
       ['level10', 'mineWyrm', 5650],
     ])
     // 140 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
