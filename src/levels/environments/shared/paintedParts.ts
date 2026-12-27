@@ -78,6 +78,10 @@ export function pose(
 export const paintedBall = (color: string, at: [number, number, number], size: [number, number, number]): THREE.BufferGeometry =>
   painted(new THREE.SphereGeometry(1, 14, 10), color, at, undefined, size)
 
+/** A box of `color` at `at`, `size` its width, height and depth, turned `yaw`. */
+export const paintedBox = (color: Paint, at: [number, number, number], size: [number, number, number], yaw = 0): THREE.BufferGeometry =>
+  painted(new THREE.BoxGeometry(...size), color, at, [0, yaw, 0])
+
 /** Two round white eyes `x` either side of the middle, facing +z, their pupils `color`. */
 export const eyes = (color: string, x: number, y: number, z: number): THREE.BufferGeometry[] =>
   [-1, 1].flatMap((s) => [paintedBall('#ffffff', [x * s, y, z], [9, 10, 5]), paintedBall(color, [(x - 2) * s, y - 1, z + 4], [4, 6, 4])])

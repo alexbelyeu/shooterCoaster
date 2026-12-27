@@ -17,6 +17,7 @@ import { champion as ocean } from '../biomes/ocean/champion'
 import { champion as arctic } from '../biomes/arctic/champion'
 import { champion as inferno } from '../biomes/volcanic/champion'
 import { champion as gym } from '../biomes/gym/champion'
+import { champion as jungle } from '../biomes/jungle/champion'
 import { champion as city } from '../biomes/city/champion'
 import { champion as sky } from '../biomes/sky/champion'
 import { champion as mine } from '../biomes/mine/champion'
@@ -26,6 +27,7 @@ import { nightSight as oceanNight } from '../biomes/ocean/nightSight'
 import { nightSight as arcticNight } from '../biomes/arctic/nightSight'
 import { nightSight as infernoNight } from '../biomes/volcanic/nightSight'
 import { nightSight as gymNight } from '../biomes/gym/nightSight'
+import { nightSight as jungleNight } from '../biomes/jungle/nightSight'
 import { nightSight as skyNight } from '../biomes/sky/nightSight'
 import { rareSight as parkRare } from '../biomes/themePark/rareSight'
 import { rareSight as desertRare } from '../biomes/desert/rareSight'
@@ -33,6 +35,7 @@ import { rareSight as oceanRare } from '../biomes/ocean/rareSight'
 import { rareSight as arcticRare } from '../biomes/arctic/rareSight'
 import { rareSight as infernoRare } from '../biomes/volcanic/rareSight'
 import { rareSight as gymRare } from '../biomes/gym/rareSight'
+import { rareSight as jungleRare } from '../biomes/jungle/rareSight'
 import { rareSight as cityRare } from '../biomes/city/rareSight'
 import { rareSight as skyRare } from '../biomes/sky/rareSight'
 import { rareSight as mineRare } from '../biomes/mine/rareSight'
@@ -49,6 +52,7 @@ const CHAMPIONS = [
   { level: 'level5', champion: inferno, sights: [infernoNight, infernoRare], retimed: { sight: infernoRare, froms: [32] } },
   { level: 'level6', champion: gym, sights: [gymNight, gymRare] },
   { level: 'level7', champion: city, sights: [cityRare], retimed: { sight: cityRare, froms: [24] } },
+  { level: 'level8', champion: jungle, sights: [jungleNight, jungleRare], retimed: { sight: jungleNight, froms: [] } }, // none had to move
   { level: 'level9', champion: sky, sights: [skyNight, skyRare], retimed: { sight: skyNight, froms: [26.8] } },
   { level: 'level10', champion: mine, sights: [mineRare], retimed: { sight: mineRare, froms: [29.4] } },
 ]

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { geometryOf, mergePainted, painted, paintedAt, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted, paintedBox, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Shaft, VineGate } from './jungleLayout'
 import type { StranglerFig } from './stranglerFig'
@@ -53,12 +53,7 @@ export function shrubGeometry(): THREE.BufferGeometry {
 /** A buttress-rooted giant, unit height: a slim trunk on four root fins, two layers of crown. */
 export function giantGeometry(): THREE.BufferGeometry {
   const parts = [painted(new THREE.CylinderGeometry(0.028, 0.045, 0.9, 6, 1, true), '#5c4a34', [0, 0.45, 0])]
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2 + 0.4
-    const c = Math.cos(a)
-    const s = Math.sin(a)
-    parts.push(paintedPolygon([c * 0.03, 0.24, s * 0.03, c * 0.15, -0.02, s * 0.15, c * 0.02, -0.02, s * 0.02], '#4e3f2c'))
-  }
+  for (let k = 0; k < 4; k++) parts.push(paintedPolygon([0.03, 0.24, 0, 0.15, -0.02, 0, 0.02, -0.02, 0], '#4e3f2c').rotateY(-(k / 4) * Math.PI * 2 - 0.4))
   const crowns: [number, number, number, number, string][] = [
     [0, 0.94, 0, 0.3, '#2c6a22'],
     [0.16, 0.8, 0.08, 0.2, '#357a26'],
@@ -73,32 +68,29 @@ export function giantGeometry(): THREE.BufferGeometry {
 export function rockGeometry(): THREE.BufferGeometry {
   const g = new THREE.DodecahedronGeometry()
   const pos = g.attributes.position
+  const p = new THREE.Vector3()
   // Squash and skew by position (not by vertex), so shared corners move together and the rock stays closed
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i)
-    const y = pos.getY(i)
-    const z = pos.getZ(i)
-    const k = 1 + 0.18 * Math.sin(x * 5.1 + z * 3.7)
-    pos.setXYZ(i, x * k * 1.2, y * 0.7 * k, z * k)
+    p.fromBufferAttribute(pos, i)
+    p.multiplyScalar(1 + 0.18 * Math.sin(p.x * 5.1 + p.z * 3.7)).toArray(pos.array, 3 * i)
   }
+  g.scale(1.2, 0.7, 1)
   g.computeVertexNormals()
   return painted(g, (_x, y) => (y > 0.35 ? MOSS : y > -0.1 ? STONE_DARK : SHADOW))
 }
 
 /** A carved head, unit high, its face to +z, sunk to its cheeks: headdress, brow, shut eyes, a broad nose. */
 export function headGeometry(): THREE.BufferGeometry {
-  const box = (w: number, h: number, d: number, color: string, at: [number, number, number]) =>
-    painted(new THREE.BoxGeometry(w, h, d), color, at)
   return mergePainted([
-    box(0.8, 1, 0.74, STONE, [0, 0.5, 0]),
-    box(1.0, 0.16, 0.86, MOSS, [0, 1.06, -0.02]),
-    box(0.84, 0.1, 0.12, STONE_DARK, [0, 0.72, 0.4]),
-    box(0.2, 0.06, 0.06, SHADOW, [-0.2, 0.62, 0.38]),
-    box(0.2, 0.06, 0.06, SHADOW, [0.2, 0.62, 0.38]),
-    box(0.16, 0.3, 0.16, STONE, [0, 0.45, 0.42]),
-    box(0.4, 0.06, 0.06, SHADOW, [0, 0.22, 0.38]),
-    box(0.1, 0.36, 0.22, STONE_DARK, [-0.45, 0.55, 0]),
-    box(0.1, 0.36, 0.22, STONE_DARK, [0.45, 0.55, 0]),
+    paintedBox(STONE, [0, 0.5, 0], [0.8, 1, 0.74]),
+    paintedBox(MOSS, [0, 1.06, -0.02], [1.0, 0.16, 0.86]),
+    paintedBox(STONE_DARK, [0, 0.72, 0.4], [0.84, 0.1, 0.12]),
+    paintedBox(SHADOW, [-0.2, 0.62, 0.38], [0.2, 0.06, 0.06]),
+    paintedBox(SHADOW, [0.2, 0.62, 0.38], [0.2, 0.06, 0.06]),
+    paintedBox(STONE, [0, 0.45, 0.42], [0.16, 0.3, 0.16]),
+    paintedBox(SHADOW, [0, 0.22, 0.38], [0.4, 0.06, 0.06]),
+    paintedBox(STONE_DARK, [-0.45, 0.55, 0], [0.1, 0.36, 0.22]),
+    paintedBox(STONE_DARK, [0.45, 0.55, 0], [0.1, 0.36, 0.22]),
   ]).translate(0, -0.38, 0)
 }
 
@@ -163,22 +155,14 @@ export function raysGeometry(
   const axis = new THREE.Vector3(...sunDir).normalize()
   const across = axis.clone().cross(_up).normalize()
   const sides = [across, across.clone().cross(axis)]
-  const glow = new THREE.Color(tint).multiplyScalar(0.2).toArray()
-  const position: number[] = []
-  const color: number[] = []
-  for (const s of shafts) {
-    const foot = vec(s)
-    const top = foot.clone().addScaledVector(axis, s.height)
-    for (const side of sides) {
-      for (const [x0, x1] of [[-1, 0], [0, 1]]) {
-        for (const [x, at] of [[x0, foot], [x1, foot], [x1, top], [x0, foot], [x1, top], [x0, top]] as const) {
-          position.push(...at.clone().addScaledVector(side, x * s.width).toArray())
-          color.push(...(x === 0 && at === foot ? glow : [0, 0, 0]))
-        }
-      }
-    }
-  }
-  return geometryOf({ position, color })
+  const glow = new THREE.Color(tint).multiplyScalar(0.2)
+  return mergePainted(shafts.flatMap((s) => sides.map((side) => {
+    const g = new THREE.PlaneGeometry(2 * s.width, s.height, 2)
+    const color = new Float32Array(18)
+    glow.toArray(color, 12) // the middle of its foot
+    g.setAttribute('color', new THREE.BufferAttribute(color, 3))
+    return g.applyMatrix4(new THREE.Matrix4().makeBasis(side, axis, side.clone().cross(axis)).setPosition(vec(s).addScaledVector(axis, s.height / 2)))
+  })))
 }
 
 /** Level 8's rope bridge (#1417): its four carved posts, two on each rim, feet sunk into the ground. Static, so they join the temple's stone mesh. */
@@ -196,11 +180,6 @@ export function bridgePostsGeometry(): THREE.BufferGeometry {
   return mergePainted(parts)
 }
 
-/** A world matrix in a frame at `origin`, turned `yaw` about +y (its +z out from the cliff, +x across). */
-function frame(origin: THREE.Vector3Like, yaw: number): THREE.Matrix4 {
-  return pose([origin.x, origin.y, origin.z], [0, yaw, 0])
-}
-
 /** Level 8's sluice gate (#1416): where its slab stands, on the cliff's lip. */
 export function sluiceGateFoot(): THREE.Vector3 {
   return new THREE.Vector3(CLIFF.x + Math.sin(GATE.bearing) * GATE.radius, GATE.foot, CLIFF.z + Math.cos(GATE.bearing) * GATE.radius)
@@ -211,22 +190,23 @@ export function sluiceGateFoot(): THREE.Vector3 {
  * space. Static, so they join the temple's stone mesh; `SluiceShrine` draws the parts that move or glow.
  */
 export function sluiceStoneGeometry(): THREE.BufferGeometry {
-  const gate = frame(sluiceGateFoot(), GATE.bearing)
-  const shrine = frame(SHRINE_FRAME, SHRINE.bearing)
-  const at = (m: THREE.Matrix4, geo: THREE.BufferGeometry, color: string, p: [number, number, number]) => paintedAt(geo, color, m.clone().multiply(pose(p)))
   const { width, postHeight } = GATE
   const { halfWidth, height } = SHRINE
   return mergePainted([
-    at(gate, new THREE.BoxGeometry(width + 44, 10, 34), STONE_DARK, [0, 5, 0]),
-    at(gate, new THREE.BoxGeometry(18, postHeight, 24), STONE, [-(width / 2 + 9), postHeight / 2, 0]),
-    at(gate, new THREE.BoxGeometry(18, postHeight, 24), STONE, [width / 2 + 9, postHeight / 2, 0]),
-    at(gate, new THREE.BoxGeometry(width + 56, 16, 30), STONE, [0, postHeight + 8, 0]),
-    at(gate, new THREE.BoxGeometry(44, 14, 22), STONE_DARK, [0, postHeight + 23, 0]),
-    at(gate, new THREE.BoxGeometry(width + 60, 3, 32), MOSS, [0, postHeight + 17.5, 0]),
-    at(shrine, new THREE.BoxGeometry(2 * halfWidth + 30, 8, 26), STONE_DARK, [0, 4, 9]),
-    at(shrine, new THREE.BoxGeometry(14, height, 12), STONE, [-(halfWidth + 7), height / 2, 6]),
-    at(shrine, new THREE.BoxGeometry(14, height, 12), STONE, [halfWidth + 7, height / 2, 6]),
-    at(shrine, new THREE.BoxGeometry(2 * halfWidth + 40, 14, 18), STONE, [0, height + 7, 6]),
-    at(shrine, new THREE.BoxGeometry(2 * halfWidth + 16, 4, 2), '#b8892a', [0, height + 2, 15]),
+    mergePainted([
+      paintedBox(STONE_DARK, [0, 5, 0], [width + 44, 10, 34]),
+      paintedBox(STONE, [-(width / 2 + 9), postHeight / 2, 0], [18, postHeight, 24]),
+      paintedBox(STONE, [width / 2 + 9, postHeight / 2, 0], [18, postHeight, 24]),
+      paintedBox(STONE, [0, postHeight + 8, 0], [width + 56, 16, 30]),
+      paintedBox(STONE_DARK, [0, postHeight + 23, 0], [44, 14, 22]),
+      paintedBox(MOSS, [0, postHeight + 17.5, 0], [width + 60, 3, 32]),
+    ]).applyMatrix4(pose(sluiceGateFoot().toArray(), [0, GATE.bearing, 0])),
+    mergePainted([
+      paintedBox(STONE_DARK, [0, 4, 9], [2 * halfWidth + 30, 8, 26]),
+      paintedBox(STONE, [-(halfWidth + 7), height / 2, 6], [14, height, 12]),
+      paintedBox(STONE, [halfWidth + 7, height / 2, 6], [14, height, 12]),
+      paintedBox(STONE, [0, height + 7, 6], [2 * halfWidth + 40, 14, 18]),
+      paintedBox('#b8892a', [0, height + 2, 15], [2 * halfWidth + 16, 4, 2]),
+    ]).applyMatrix4(pose(vec(SHRINE_FRAME).toArray(), [0, SHRINE.bearing, 0])),
   ])
 }

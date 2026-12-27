@@ -13,10 +13,11 @@ import { champion as streetSweeper } from '@/levels/environments/biomes/city/cha
 import { champion as weathercock } from '@/levels/environments/biomes/sky/champion'
 import { champion as thinIceWalrus } from '@/levels/environments/biomes/arctic/champion'
 import { champion as golemKing } from '@/levels/environments/biomes/volcanic/champion'
+import { champion as stoneFrog } from '@/levels/environments/biomes/jungle/champion'
 import { champion as batMatriarch } from '@/levels/environments/biomes/mine/champion'
 import { REST_TIME, type ChampionId } from './subjects'
 
-const CHAMPIONS: Record<ChampionId, Champion> = { balloonGiraffe, sunScarab, anglerfish, thinIceWalrus, golemKing, chalkBagRat, streetSweeper, weathercock, batMatriarch }
+const CHAMPIONS: Record<ChampionId, Champion> = { balloonGiraffe, sunScarab, anglerfish, thinIceWalrus, golemKing, chalkBagRat, stoneFrog, streetSweeper, weathercock, batMatriarch }
 /** Game seconds between the strip's hits. */
 const HIT_S = 0.3
 

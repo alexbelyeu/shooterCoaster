@@ -171,6 +171,14 @@
     <path d="M57 28Q52 14 44 12M63 28q5-14 13-16" stroke="#c8e65a"/>
     <g stroke="none" fill="#f6e7c1"><circle cx="28" cy="24" r="5"/><circle cx="92" cy="24" r="5"/><circle cx="40" cy="62" r="3"/><circle cx="80" cy="62" r="3"/></g>
   </symbol>
+  <symbol id="level8-champion" viewBox="0 0 120 80">
+    <ellipse cx="60" cy="66" rx="50" ry="9" fill="#7fb83a"/>
+    <path d="M26 62q-10-22 10-26-4-20 10-24 12 0 14 10 2-10 14-10 14 4 10 24 20 4 10 26z" fill="#cdb27c"/>
+    <circle cx="44" cy="20" r="8" fill="#f6e7c1"/><circle cx="76" cy="20" r="8" fill="#f6e7c1"/>
+    <g stroke="none" fill="#1b110d"><circle cx="45" cy="21" r="3"/><circle cx="75" cy="21" r="3"/></g>
+    <path d="M36 36q24 12 48 0"/>
+    <path d="M53 41h14v24H53z" fill="#e0457c"/><circle cx="60" cy="68" r="9" fill="#e0457c"/><circle cx="60" cy="68" r="3"/>
+  </symbol>
   <symbol id="level9-rareSight" viewBox="0 0 120 80">
     <ellipse cx="60" cy="16" rx="24" ry="14" fill="#d9301f"/><path d="M60 2q-12 14 0 28M60 2q12 14 0 28M50 29l4 18M70 29l-4 18"/>
     <circle cx="42" cy="66" r="11" fill="#f6e7c1"/><circle cx="80" cy="66" r="11" fill="#f6e7c1"/>

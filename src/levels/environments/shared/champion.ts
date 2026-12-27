@@ -50,6 +50,8 @@ export interface Champion {
   /** World units ahead of the rider, and over his line of sight. */
   ahead: number
   up: number
+  /** At least this far over the ground, `CLEARANCE` if it doesn't say: less keeps one that goes on foot low in the view. */
+  clear?: number
   /** How much faster `ChampionState.phase` runs as its hits land: 1 + `tempo` times as fast once it is nearly down. */
   tempo: number
   targets: readonly ChampionTarget[]
@@ -96,9 +98,9 @@ export function createFight(champion: Pick<Champion, 'targets' | 'seconds' | 'te
   }
 }
 
-/** Where the champion rides from its arrival to its exit, a point a `PATH_STEP`: ahead of the rider's look, `CLEARANCE` over the ground. */
+/** Where the champion rides from its arrival to its exit, a point a `PATH_STEP`: ahead of the rider's look, clear of the ground. */
 export function championPath(
-  { from, seconds, ahead, up }: Pick<Champion, 'from' | 'seconds' | 'ahead' | 'up'>,
+  { from, seconds, ahead, up, clear = CLEARANCE }: Pick<Champion, 'from' | 'seconds' | 'ahead' | 'up' | 'clear'>,
   table: ArcTable, profile: Float64Array, trackScale: number, ground: HeightFunction,
 ): THREE.Vector3[] {
   const count = Math.ceil((CHAMPION_ENTER + seconds + CHAMPION_EXIT) / PATH_STEP) + 2
@@ -106,7 +108,7 @@ export function championPath(
     const ridden = riddenAt(profile, from - CHAMPION_ENTER + (k - SMOOTH) * PATH_STEP) % table.length
     const { eye, dir } = trackView(table, indexAhead(table, 0, ridden), trackScale)
     const at = vec(eye).addScaledVector(vec(dir), ahead)
-    at.y = Math.max(at.y + up, ground(at.x, at.z) + CLEARANCE)
+    at.y = Math.max(at.y + up, ground(at.x, at.z) + clear)
     return at
   })
   return Array.from({ length: count }, (_, i) =>

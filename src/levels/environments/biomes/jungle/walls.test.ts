@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { roundNumbers } from '@/levels/rideData'
+import { packWall, roundNumbers, unpackWalls } from '@/levels/rideData'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
@@ -23,7 +23,7 @@ const curve = createTrackCurve(shippedLevel('level8').track)
 
 describe("the temple's walls (#1195)", () => {
   it('ship with level 8, with its ruins (regenerate with `node scripts/gen-ride-levels.mjs level8`)', () => {
-    expect(shippedLevel('level8').walls).toEqual(roundNumbers(JUNGLE_WALLS, 4))
+    expect(shippedLevel('level8').walls).toEqual(unpackWalls(roundNumbers(JUNGLE_WALLS, 4).map(packWall)))
     expect(RUIN_WALLS).toHaveLength(RUINS.length)
   })
 
