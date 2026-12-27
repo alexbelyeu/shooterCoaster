@@ -295,10 +295,10 @@ const wyrmPart = (id: string, phase: number, hp: number, score = 0): WeakPointSp
 /**
  * The Mine Wyrm (level 10, #1337): its four back crystals, sunk and shut through each dive (`wyrmMotion.hot.ts`
  * `crystalsShut`, #1059), then the Coil's five beats, a phase each (#2331, `wyrmCoil.hot.ts` `COIL_BEATS`): the heart in its
- * jaws, two back crystals as it lunges past the car, the heart from the other side, two more, the heart from above.
+ * jaws, two back crystals as it lunges across the view, the heart from the other side, two more, the heart from above.
  * The colony's leftovers fill the helix from ~44 s to ~52 s and take every shot of a player who shoots the nearest, so the
  * first crystals break at one hit each, before they come (#2038: at 3 each a 2 hits/s player broke two by 60 s), and the
- * Coil holds the fight's length: 11-15 s at the pacing step's `PLAYER_HITS_PER_SECOND` with each beat shut
+ * Coil holds the fight's length: 9.5-15 s at the pacing step's `PLAYER_HITS_PER_SECOND` with each beat shut
  * `COIL_LUNGE.openS`, done before the run's 60 s at 2 hits a second too. Its fall ends the run. Its parts are placed every
  * frame along its body (`offset` unused).
  */
