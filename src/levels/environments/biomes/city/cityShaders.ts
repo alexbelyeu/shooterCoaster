@@ -123,13 +123,15 @@ const towerFragmentBody = /* glsl */ `
   float px = max(fwidth(cellUv.x), fwidth(cellUv.y));
   float aa = 1.0 - smoothstep(0.25, 0.6, px);
   float close = 1.0 - smoothstep(0.05, 0.14, px);
+  // Glazing bars, in the meters' panes too: no pane of glass is wider than about 6% of the frame
+  pane *= mix(1.0, smoothstep(0.01, 0.04, min(abs(f.x - 0.5), abs(f.y - 0.62))), close);
   vec3 stone = WALLS[facade] * (0.8 + 0.4 * fract(seed * 5.0));
   // The city's glow by the way a face looks, so a pier, a ledge and the wall behind them part
   vec3 wallTint = stone * vec3(0.12, 0.11, 0.2) * (0.95 + dot(vCityNormal, vec3(0.22, 0.4, 0.12)));
   float look = ray.y / bay.y / abs(ray.z);
   // Brighter towards the lamp on the back wall, a blind part way down
   float light = mix(clamp(f.y + look * 9.0, 0.3, 1.0), 0.3, step(1.1 - fract(h * 37.0), f.y));
-  vec3 room = mix(vec3(0.045, 0.05, 0.12) * f.y, tint * light, lit) * smoothstep(0.01, 0.04, min(abs(f.x - 0.5), abs(f.y - 0.62)));
+  vec3 room = mix(vec3(0.045, 0.05, 0.12) * f.y, tint * light, lit);
   vec3 windows = mix(vec3(1.0, 0.72, 0.42) * litShare * 0.33, pane * mix(tint * lit, room, close), aa);
   float below = vCityTower.z - vCityPos.y;
   float rim = wall * step(0.55, seed) * step(below, 2.5);
@@ -171,7 +173,7 @@ const towerFragmentBody = /* glsl */ `
   float street = wall * step(shop.y, 1.0) * (1.0 - smoothstep(0.04, 0.12, pxShop)) * vGridLit;
   vec3 shops = cityShops(shop, shopHash(shop.x, pos.z, vCityNormal.x + vCityNormal.z));
   // A lantern is a cage of light, amber or pink
-  float cage = mix(0.7, step(0.2, fract(pos.x / 6.0)), aa) * vGridLit * lantern;
+  float cage = mix(0.7, step(0.2, fract(pos.x / 5.0)), aa) * vGridLit * lantern;
   totalEmissiveRadiance += mix(glow * mix(0.35, 1.0, vGridLit) + wall * windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4)
     + cage * mix(vec3(1.0, 0.5, 0.16), vec3(0.9, 0.2, 0.6), step(0.5, fract(seed * 9.0)))
     + surgeLight(vCityPos, vCityNormal) * (1.0 - 0.6 * pane * aa * wall);
