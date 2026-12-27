@@ -16,6 +16,8 @@ import { dryFront, mountedSluice, sheetDown, wetAt } from './sluice'
 /** The water hitting the car: a kick lighter than the ocean's splashdown (none with reduced motion, `effectiveShakeScale`). */
 const CURTAIN_TRAUMA = 0.45
 const CURTAIN_TRAUMA_MS = 400
+const _at = new THREE.Vector3()
+
 /** Spray either side of the car and one dead ahead, this far off the centreline, and this far over the rails. */
 const SPRAY_SIDE = 14
 const SPRAY_UP = 10
@@ -27,7 +29,6 @@ const SPRAY_UP = 10
  */
 export default function CurtainSplash({ track }: { track: ArcTable }) {
   const crossings = useMemo(() => curtainCrossings(track).map((c) => c.index), [track])
-  const at = useMemo(() => new THREE.Vector3(), [])
   const last = useRef(0)
 
   useFrame(() => {
@@ -48,15 +49,15 @@ export default function CurtainSplash({ track }: { track: ArcTable }) {
       for (let k = 0; k < 3; k++) {
         const side = k - 1
         const ahead = k === 1 ? 1 : 0
-        at.set(
+        _at.set(
           track.x[i] + ((-fz * side + fx * ahead) / h) * SPRAY_SIDE,
           track.y[i] + SPRAY_UP,
           track.z[i] + ((fx * side + fz * ahead) / h) * SPRAY_SIDE,
         )
-        pool?.explode(at, KRAKEN_SPLASH_DEATH_STYLE)
+        pool?.explode(_at, KRAKEN_SPLASH_DEATH_STYLE)
       }
       eventBus.emit(CAMERA_TRAUMA_EVENT, CURTAIN_TRAUMA, CURTAIN_TRAUMA_MS)
-      sfx().kill(1, 'splash', placeSound(at))
+      sfx().kill(1, 'splash', placeSound(_at))
     }
   })
   return null

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { geometryOf, mergePainted, painted, paintedBox, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
+import type { AtmosphereConfig } from '../../atmosphere'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Shaft, VineGate } from './jungleLayout'
 import type { StranglerFig } from './stranglerFig'
@@ -143,11 +144,17 @@ export function vinesGeometry(gates: readonly VineGate[], limbs: StranglerFig['l
   return mergePainted(parts)
 }
 
+/** God rays (`raysGeometry`) through the day's sun, with their material, faded by its opacity. */
+export const sunShafts = (shafts: readonly Shaft[], { sunDirection, sunLightColor }: Pick<AtmosphereConfig, 'sunDirection' | 'sunLightColor'>) => ({
+  geometry: raysGeometry(shafts, sunDirection, sunLightColor),
+  material: new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }),
+})
+
 /**
  * God rays: each shaft two crossed strips up the sun's direction from its foot, the sunlight's `tint` down its middle
  * fading to black at its edges and top, for an additive material (no shader, no volumetrics).
  */
-export function raysGeometry(
+function raysGeometry(
   shafts: readonly Shaft[],
   sunDir: readonly [number, number, number],
   tint: THREE.ColorRepresentation,

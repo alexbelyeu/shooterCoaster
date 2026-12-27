@@ -27,7 +27,7 @@ export function tierHalfWidth(i: number): number {
 /** Weathered stone with moss on whatever faces up: picked per triangle by its centroid. */
 function stoneMossed(top: number, seed: number): Paint {
   const rng = createRng(seed)
-  const shades = Array.from({ length: 16 }, () => STONE[Math.floor(rng() * STONE.length)])
+  const shades = Array.from({ length: 16 }, () => rng.pick(STONE))
   return (x, y, z) => {
     if (y > top - 0.5) return Math.abs(Math.sin(x * 0.05) + Math.cos(z * 0.04)) > 0.4 ? MOSS : MOSS_DARK
     return shades[Math.floor(Math.abs(x * 0.013 + y * 0.03 + z * 0.011) * 7) % shades.length]
@@ -96,7 +96,8 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
     // Not over the passage's doors on the east and west faces (centred on the faces: `TEMPLE_PASSAGE.z` is 0)
     if (tier === 0 && face % 2 === 1 && Math.abs(along) < TEMPLE_PASSAGE.halfWidth + 12) continue
     const yaw = (face * Math.PI) / 2
-    const [sx, sz] = [Math.sin(yaw), Math.cos(yaw)]
+    const sx = Math.sin(yaw)
+    const sz = Math.cos(yaw)
     // A face's outward normal is (sx, sz); `along` runs across it.
     const at: [number, number, number] = [sx * (w + 2) + sz * along, top - length / 2, sz * (w + 2) - sx * along]
     parts.push(paintedBox(VINE, at, [6 + rng() * 6, length, 3], yaw))

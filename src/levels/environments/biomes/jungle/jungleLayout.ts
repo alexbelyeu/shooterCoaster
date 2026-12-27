@@ -219,8 +219,7 @@ export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[]
       const { x, z } = besideRails(track, s, GATE_HALF * k)
       return { x, z, ground: groundFn(x, z) }
     })
-    if (sides.some((p) => f.y - p.ground > GATE_MAX_RISE || onTemple(p.x, p.z))) continue
-    if (sides.some((p) => nearOtherStretch(index, track, p.x, p.z, GATE_HALF - 6, s, 120))) continue
+    if (sides.some((p) => f.y - p.ground > GATE_MAX_RISE || onTemple(p.x, p.z) || nearOtherStretch(index, track, p.x, p.z, GATE_HALF - 6, s, 120))) continue
 
     const anchorY = f.y + 30 + rng() * 8
     const giants = sides.map((p) => ({
@@ -247,7 +246,7 @@ export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[]
         rope.push(point)
         if (Math.abs(lateral) >= STRAND_MIN_LATERAL && k % 2 === 1) {
           const bottom = Math.max(f.y + RIDE_EYE + VINE_EYE_CLEARANCE, y - 8 - rng() * 16)
-          strands.push([point, { x: point.x, y: bottom, z: point.z }])
+          strands.push([point, { ...point, y: bottom }])
         }
       }
       ropes.push(rope)

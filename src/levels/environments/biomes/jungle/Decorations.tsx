@@ -75,33 +75,10 @@ function leafTints(count: number, rng: () => number, bright = 0.75): THREE.Color
   })
 }
 
-/**
- * The jungle round the ride (#870, #1193): ferns and broadleaf clumps over the trench walls, wet stone breaking up the
- * turf, buttressed giants by the rails with vines slung between them over the rider, the strangler fig the lift climbs
- * through (#2421), and the ruins: broken columns, half-buried heads and the standing ruin walls the temple spiders swarm on.
- * The leaves soft-shaded with a leaf grain, the ferns' fronds cut into leaflets (#2014). Placement is `jungleLayout.ts`'s
- * (the walls `walls.ts`'s); eight draws.
- */
+/** The jungle round the ride (#870): undergrowth, stone, giants, vines and ruins, eight draws, placed by `jungleLayout.ts` and `walls.ts`. */
 export default function JungleDecorations({ groundFn, track }: BiomeDecorationsProps) {
-  const geos = useMemo(
-    () => ({
-      column: columnGeometry(),
-      fern: fernGeometry(),
-      shrub: shrubGeometry(),
-      giant: giantGeometry(),
-      rock: rockGeometry(),
-      head: headGeometry(),
-    }),
-    [],
-  )
-  const stone = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, flatShading: true }), [])
-  const [leaves, fronds] = useMemo(
-    () => [false, true].map((leaflets) => withLeafShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), leaflets)),
-    [],
-  )
-
-  const ruins = useMemo(() => {
-    const rng = createRng(8702)
+  const [a, placed] = useMemo(() => {
+    const ruinRng = createRng(8702)
     const points = scatterNearTrack({
       count: 120,
       track,
@@ -111,19 +88,9 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
       maxRadius: trackExtent(track) * 1.5,
       maxSlope: Math.PI / 7,
       bias: 1.8,
-      rng,
+      rng: ruinRng,
     }).filter((p) => !onTemple(p.x, p.z))
-    const columns = settleOnGround(points, groundFn, { count: 36, scaleRange: [9, 16], footprint: 1.1, height: 4, sink: 0.2, maxBury: 0.4, rng })
-    return {
-      columns: [
-        ...columns.map((p) => yawScaleMatrix(p, rng() * Math.PI * 2, p.scale)),
-        ...PATH_COLUMNS.map(([x, z]) => yawScaleMatrix({ x, y: groundFn(x, z), z }, x, 4.5)),
-      ],
-      heads: headsByTheRide(track, groundFn),
-    }
-  }, [groundFn, track])
-
-  const { flora, vines } = useMemo(() => {
+    const columns = settleOnGround(points, groundFn, { count: 36, scaleRange: [9, 16], footprint: 1.1, height: 4, sink: 0.2, maxBury: 0.4, rng: ruinRng })
     const rng = createRng(8707)
     const u = undergrowth(track, groundFn)
     const fig = stranglerFig(track, groundFn)
@@ -133,8 +100,27 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
       ...u.giants.map((p) => yawScaleMatrix({ x: p.x, y: p.y - 2, z: p.z }, spin(), 55 + rng() * 35)),
       ...gates.flatMap((g) => g.giants.map((p) => yawScaleMatrix(p, p.yaw, p.scale))),
     ]
-    return {
-      flora: {
+    const [leaves, fronds] = [false, true].map((leaflets) => withLeafShade(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), leaflets))
+    return [
+      {
+        column: columnGeometry(),
+        fern: fernGeometry(),
+        shrub: shrubGeometry(),
+        giant: giantGeometry(),
+        rock: rockGeometry(),
+        head: headGeometry(),
+        ruinWalls: ruinWallsGeometry(),
+        vines: vinesGeometry(gates, fig.limbs),
+        stone: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, flatShading: true }),
+        leaves,
+        fronds,
+      },
+      {
+        columns: [
+          ...columns.map((p) => yawScaleMatrix(p, ruinRng() * Math.PI * 2, p.scale)),
+          ...PATH_COLUMNS.map(([x, z]) => yawScaleMatrix({ x, y: groundFn(x, z), z }, x, 4.5)),
+        ],
+        heads: headsByTheRide(track, groundFn),
         ferns: u.ferns.map((p) => slopeMatrix(p, groundFn, spin(), 7 + rng() * 7, 0.7, 0.06)),
         fernTints: leafTints(u.ferns.length, rng),
         shrubs: [
@@ -145,23 +131,21 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
         rocks: u.rocks.map((p) => slopeMatrix(p, groundFn, spin(), 9 + rng() * 14, 0.6, 0.35)),
         giants: [...giants, ...u.saplings.map((p) => yawScaleMatrix(p, spin(), 11 + rng() * 8))],
       },
-      vines: vinesGeometry(gates, fig.limbs),
-    }
+    ]
   }, [groundFn, track])
 
-  const ruinWalls = useMemo(() => ruinWallsGeometry(), [])
-  useDispose(geos, stone, leaves, fronds, vines, ruinWalls)
+  useDispose(a)
 
   return (
     <>
-      <StaticInstances matrices={ruins.columns} geometry={geos.column} material={stone} />
-      <StaticInstances placements={ruins.heads} geometry={geos.head} material={stone} />
-      <mesh geometry={ruinWalls} material={stone} />
-      <StaticInstances matrices={flora.rocks} geometry={geos.rock} material={stone} />
-      <StaticInstances matrices={flora.ferns} colors={flora.fernTints} geometry={geos.fern} material={fronds} />
-      <StaticInstances matrices={flora.shrubs} colors={flora.shrubTints} geometry={geos.shrub} material={leaves} />
-      <StaticInstances matrices={flora.giants} geometry={geos.giant} material={leaves} />
-      <mesh geometry={vines} material={leaves} />
+      <StaticInstances matrices={placed.columns} geometry={a.column} material={a.stone} />
+      <StaticInstances placements={placed.heads} geometry={a.head} material={a.stone} />
+      <mesh geometry={a.ruinWalls} material={a.stone} />
+      <StaticInstances matrices={placed.rocks} geometry={a.rock} material={a.stone} />
+      <StaticInstances matrices={placed.ferns} colors={placed.fernTints} geometry={a.fern} material={a.fronds} />
+      <StaticInstances matrices={placed.shrubs} colors={placed.shrubTints} geometry={a.shrub} material={a.leaves} />
+      <StaticInstances matrices={placed.giants} geometry={a.giant} material={a.leaves} />
+      <mesh geometry={a.vines} material={a.leaves} />
     </>
   )
 }
