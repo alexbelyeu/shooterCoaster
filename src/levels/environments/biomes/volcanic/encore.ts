@@ -17,13 +17,12 @@ export const encore: EncorePrizes = {
   last: () => mergePainted([
     // The shell's half, its broken rim in points.
     shell(Math.PI / 2),
-    ...[0, 1, 2, 3, 4, 5].map((a) => painted(new THREE.ConeGeometry(0.33, 0.35, 3), SHELL, [0.6 * Math.sin(a), -0.07, 0.6 * Math.cos(a)])),
+    ...[0, 1, 2, 3].map((a) => painted(new THREE.ConeGeometry(0.33, 0.35, 3), SHELL, [0.6 * Math.sin(a * 1.3), -0.07, 0.6 * Math.cos(a * 1.3)])),
     // The hatchling: head, snout, eyes, horns and little wings.
     paintedBall(SKIN, [0, 0.35, 0], [0.45, 0.45, 0.42]),
     paintedBall(SKIN, [0, 0.2, 0.4], [0.27, 0.2, 0.27]),
     ...[-1, 1].flatMap((s) => [
       paintedBall(BONE, [s * 0.2, 0.47, 0.34], [0.15, 0.17, 0.12]),
-      paintedBall('#1a1030', [s * 0.19, 0.47, 0.45], [0.07, 0.09, 0.05]),
       painted(new THREE.ConeGeometry(0.11, 0.4, 5), BONE, [s * 0.25, 0.87, 0], [0, 0, -s * 0.3]),
       painted(new THREE.CircleGeometry(0.62, 3), '#ff5fa8', [s * 0.72, 0.35, -0.1], [0, 0, s * 0.35 + (s < 0 ? Math.PI : 0)]),
     ]),
