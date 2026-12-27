@@ -1,0 +1,34 @@
+# Diagnostic, this branch only, never merged (#2836): level 5's pacing step several times on one commit, on CI's own runner.
+name: probe 2836
+on:
+  push:
+    branches: [agent/2836-fork-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - { n: 1, held: 3 }
+          - { n: 2, held: 3 }
+          - { n: 3, held: 3 }
+          - { n: 4, held: 5 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: bash scripts/install-chromium.sh
+      - name: Probe
+        run: |
+          lscpu | grep 'Model name'
+          sed -i "s/const MIN_HELD_FRAMES = 3$/const MIN_HELD_FRAMES = ${{ matrix.held }}/" e2e/settledSteps.mjs
+          node e2e/smoke.mjs --levels level5 --steps pacing
