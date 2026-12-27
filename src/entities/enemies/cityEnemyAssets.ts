@@ -73,6 +73,16 @@ export const DRONE_FLEET = new EnemyFleet(DRONE_GEO, DRONE_MAT, FLEET_SIZE)
 export const DRONE_BLIND_MAT = cityMachineMaterial(DRONE_BLIND_RIM, 0.25, 0.5)
 export const DRONE_BLIND_FLEET = new EnemyFleet(DRONE_GEO, DRONE_BLIND_MAT, FLEET_SIZE)
 
+/** Multiplies painted `g`'s colours by `k(x, z)` at each vertex; returns it. */
+export function shadedBy(g: THREE.BufferGeometry, k: (x: number, z: number) => number): THREE.BufferGeometry {
+  const { position, color } = g.attributes
+  for (let i = 0; i < position.count; i++) {
+    const a = k(position.getX(i), position.getZ(i))
+    color.setXYZ(i, color.getX(i) * a, color.getY(i) * a, color.getZ(i) * a)
+  }
+  return g
+}
+
 /**
  * A spotter's searchlight (#1404): the lamp's warm face and, from it along +z, the beam's open cone, `BEAM.length` long
  * and `BEAM.drawHalfAngle` wide, a faint haze round a bright core a third as wide, both fading to nothing at its end. Never scaled: the
@@ -81,41 +91,26 @@ export const DRONE_BLIND_FLEET = new EnemyFleet(DRONE_GEO, DRONE_BLIND_MAT, FLEE
 export const SPOTTER_BEAM_GEO = (() => {
   const L = BEAM.length
   const cone = (halfAngle: number) => new THREE.ConeGeometry(L * Math.tan(halfAngle), L, 12, 4, true).translate(0, -L / 2, 0).rotateX(-Math.PI / 2)
-  const g = mergePainted([
+  return shadedBy(mergePainted([
     painted(cone(BEAM.drawHalfAngle), SPOTTER_HAZE),
     painted(cone(BEAM.drawHalfAngle / 3), SPOTTER_LAMP),
     ...[0, Math.PI].map((yaw) => painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1], [0, yaw, 0])),
-  ])
-  const pos = g.attributes.position
-  const color = g.attributes.color
-  for (let i = 0; i < pos.count; i++) {
-    const z = pos.getZ(i)
-    if (z <= 2) continue
-    const a = (1 - z / L) ** 1.2 * 2.5
-    color.setXYZ(i, color.getX(i) * a, color.getY(i) * a, color.getZ(i) * a)
-  }
-  return g
+  ]), (_x, z) => (z <= 2 ? 1 : (1 - z / L) ** 1.2 * 2.5))
 })()
-export const SPOTTER_BEAM_MAT = new THREE.MeshBasicMaterial({
-  vertexColors: true,
-  transparent: true,
-  blending: THREE.AdditiveBlending,
-  depthWrite: false,
-  // Light in the haze over the street: drawn over the towers, so a squad behind them still shows its beam (#1404).
-  depthTest: false,
-  // Its outside only: a car inside the cone (locked on) would see the whole inner wall wash the frame.
-  fog: false,
-})
-/**
- * View depths over which the beam's cone fades in (#2200): a sweep that passes the lens fills half the frame for one
- * step and is gone the next, the flicker RIDE-KIT rule 8 counts. The lamp's face (local z of 2 or less) keeps its glow.
- */
-export const SPOTTER_BEAM_NEAR_FADE: readonly [number, number] = [20, 110]
-const [BEAM_NEAR, BEAM_FAR] = SPOTTER_BEAM_NEAR_FADE
+
+/** Vertex-coloured light added to what is behind it, clear of the fog. */
+export const lightMaterial = (options: THREE.MeshBasicMaterialParameters): THREE.MeshBasicMaterial =>
+  new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, ...options })
+
+// Light in the haze over the street: drawn over the towers, so a squad behind them still shows its beam (#1404).
+// Its outside only: a car inside the cone (locked on) would see the whole inner wall wash the frame.
+export const SPOTTER_BEAM_MAT = lightMaterial({ depthTest: false })
 const beamVaryings = /* glsl */ `
 varying float vBeamDepth;
 varying float vBeamZ;
 `
+// The cone fades in over view depths of 20 to 110 (#2200): a sweep that passes the lens fills half the frame for one step and
+// is gone the next, the flicker RIDE-KIT rule 8 counts. The lamp's face (local z of 2 or less) keeps its glow.
 patchShader(SPOTTER_BEAM_MAT, 'spotter-beam', {}, {
   common: beamVaryings,
   project_vertex: /* glsl */ `
@@ -125,7 +120,7 @@ vBeamZ = position.z;
 }, {
   common: beamVaryings,
   opaque_fragment: /* glsl */ `
-gl_FragColor.rgb *= mix(1.0, smoothstep(${BEAM_NEAR.toFixed(1)}, ${BEAM_FAR.toFixed(1)}, vBeamDepth), step(2.0, vBeamZ));
+gl_FragColor.rgb *= mix(1.0, smoothstep(20.0, 110.0, vBeamDepth), step(2.0, vBeamZ));
 `,
 })
 /** Every spotter's searchlight in one draw call. */

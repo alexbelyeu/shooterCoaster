@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
-import { cityMachineMaterial } from '@/entities/enemies/cityEnemyAssets'
+import { cityMachineMaterial, lightMaterial, shadedBy } from '@/entities/enemies/cityEnemyAssets'
 import { clamp01 } from './bossCycle.hot'
 import { HELI_LAYOUT } from './bossSpecs'
 import type { Warmable } from '@/entities/enemies/warmable'
@@ -22,7 +22,7 @@ const RIM = '#ff3a1a'
 const GLASS = '#0e4a66'
 const LAMP = '#fff1b8'
 const AMBER = '#ffb020'
-const BEAM_COLOR = new THREE.Color('#fff4d0')
+const BEAM_COLOR = '#fff4d0'
 
 const { rotorRadius, rotorY, tailRotor } = HELI_LAYOUT
 const TAIL_Z = tailRotor[2]
@@ -71,9 +71,8 @@ export const HELI_ROTOR_AT: [number, number, number] = [0, rotorY, 0]
  * The spinning main rotor's blur (#2721): a thin rim, a streak behind each of the four blades' tips that fades out before
  * the next, and nothing inside it, so the street stays clear through it. Unit radius, in the xz plane.
  */
-export const HELI_ROTOR_BLUR_GEO = shaded(
-  new THREE.RingGeometry(0.988, 1, 48).rotateX(-Math.PI / 2),
-  new THREE.Color('#ffffff'),
+export const HELI_ROTOR_BLUR_GEO = shadedBy(
+  painted(new THREE.RingGeometry(0.988, 1, 48).rotateX(-Math.PI / 2), '#ffffff'),
   // The .01 keeps rounding from putting a tip at the last streak's dark end.
   (x, z) => (1 - ((Math.atan2(z, x) / (Math.PI / 2) + 4.01) % 1)) ** 2,
 )
@@ -110,56 +109,26 @@ HELI_HUB_MAT.emissiveIntensity = 0
  * length). Added light, brightest at the lamp and fading to nothing at the street, so it tints what it crosses.
  */
 export const BEAM_SPREAD = 0.2
-export const HELI_BEAM_GEO = shaded(
-  new THREE.ConeGeometry(BEAM_SPREAD, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2),
-  BEAM_COLOR,
+export const HELI_BEAM_GEO = shadedBy(
+  painted(new THREE.ConeGeometry(BEAM_SPREAD, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), BEAM_COLOR),
   (_x, z) => clamp01(1 - z) ** 2,
 )
 
 /** The spot on the street: a unit disc lying flat, bright in the middle. */
-export const HELI_SPOT_GEO = shaded(unitDisc(), BEAM_COLOR, (x, z) => clamp01(1 - Math.hypot(x, z)) ** 2)
-
-/** A unit disc in the xz plane. */
-function unitDisc(): THREE.BufferGeometry {
-  return new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2)
-}
-
-/** Paints `g` in `color` times `k(x, z)`. */
-function shaded(g: THREE.BufferGeometry, color: THREE.Color, k: (x: number, z: number) => number): THREE.BufferGeometry {
-  const pos = g.attributes.position
-  const colors = new Float32Array(pos.count * 3)
-  for (let i = 0; i < pos.count; i++) {
-    const a = k(pos.getX(i), pos.getZ(i))
-    colors.set([color.r * a, color.g * a, color.b * a], i * 3)
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3))
-  return g
-}
+export const HELI_SPOT_GEO = shadedBy(painted(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), BEAM_COLOR), (x, z) => clamp01(1 - Math.hypot(x, z)) ** 2)
 
 /** Additive, so it brightens what is behind it and never darkens; its opacity fades it in and out. */
-export const HELI_BEAM_MAT = new THREE.MeshBasicMaterial({
-  vertexColors: true,
-  transparent: true,
-  opacity: 0,
-  blending: THREE.AdditiveBlending,
-  depthWrite: false,
-  side: THREE.DoubleSide,
-  fog: false,
-})
+export const HELI_BEAM_MAT = lightMaterial({ opacity: 0, side: THREE.DoubleSide })
 
 /** The main rotor's streaks: the beam's program, so they add light and never veil what is behind. */
-export const HELI_ROTOR_BLUR_MAT = HELI_BEAM_MAT.clone()
-HELI_ROTOR_BLUR_MAT.opacity = 0.7
+export const HELI_ROTOR_BLUR_MAT = lightMaterial({ opacity: 0.7, side: THREE.DoubleSide })
 
 /** The engine fire (#2651): a tongue of flame along +z, hottest at its root, unit length; the beam's program in orange. */
-export const HELI_FIRE_GEO = shaded(
-  new THREE.ConeGeometry(0.17, 1, 7, 6, true).translate(0, 0.5, 0).rotateX(Math.PI / 2),
-  new THREE.Color('#ffffff'),
+export const HELI_FIRE_GEO = shadedBy(
+  painted(new THREE.ConeGeometry(0.17, 1, 7, 6, true).translate(0, 0.5, 0).rotateX(Math.PI / 2), '#ffffff'),
   (_x, z) => 2 * clamp01(1 - z),
 )
-export const HELI_FIRE_MAT = HELI_BEAM_MAT.clone()
-HELI_FIRE_MAT.color.set('#ff4a08')
-HELI_FIRE_MAT.opacity = 0.75
+export const HELI_FIRE_MAT = lightMaterial({ color: '#ff4a08', opacity: 0.75, side: THREE.DoubleSide })
 
 /** For ShaderWarmup (`warmable.ts`). */
 export const HELICOPTER_WARMUP: readonly Warmable[] = [HELI_MAT, HELI_ROTOR_BLUR_MAT, HELI_HUB_MAT, HELI_BEAM_MAT, HELI_FIRE_MAT]
