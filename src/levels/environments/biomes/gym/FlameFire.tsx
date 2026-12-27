@@ -9,6 +9,7 @@ import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { FLAME_EMBERS, buildFlameTongues, buildSmokePuffs, emberAnchor, fireFlicker, fireFootprint, fireHeights, shimmerColumn, smokeCount, tongueCount } from './flameFire'
 import { FIRE_RAIN } from './fireAlarm.hot'
 import { FIRE_FLICKER } from './grimeShader'
+import { fogUniforms } from '../../shared/patchShader'
 import { useDispose } from '../../shared/useDispose'
 import { sceneSeconds } from '@/testing/e2eState'
 
@@ -238,8 +239,6 @@ const SHIMMER_COLUMN = shimmerColumn()
 const viewProjection = new THREE.Matrix4()
 const shimmerBounds = new Float32Array(5)
 const EMBER_GLOW = { value: 1 }
-const fogUniforms = () => THREE.UniformsUtils.clone(THREE.UniformsLib.fog)
-
 /** A unit quad to instance: the vertex shader places and sizes each copy. */
 function instancedQuad(): THREE.InstancedBufferGeometry {
   const plane = new THREE.PlaneGeometry(1, 1)
