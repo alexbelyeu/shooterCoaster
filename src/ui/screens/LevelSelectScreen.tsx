@@ -782,13 +782,12 @@ function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void })
   )
 }
 
-function GunIcon({ finish: { body, dark, accent, sight } }: { finish: GunFinish }) {
+function GunIcon({ finish: { body, dark, accent } }: { finish: GunFinish }) {
   return (
     <svg viewBox="0 0 32 16" aria-hidden="true">
       <path fill={dark} d="M23 9h5l2 7h-5zM29 5h3v3.5h-3z" />
       <path fill={body} d="M4 5.5 17 4v6L4 8.5zM17 3h12v8H17z" />
-      <path fill={accent} d="M0 2.5l5 3v3l-5 3zM7.5 5H10v4H7.5zM12.5 4.5H15v5h-2.5zM17 4.5h6v1.7h-6zM17 8h6v1.7h-6z" />
-      <path fill={sight} d="M16 2.5h1.5v9H16zM23 2.5h1.5v9H23zM6 2h1v3.3H6zM25 .5h2V3h-2z" />
+      <path fill={accent} d="M0 2.5l5 3v3l-5 3zM7.5 5H10v4H7.5zM12.5 4.5H15v5h-2.5z" />
     </svg>
   )
 }
