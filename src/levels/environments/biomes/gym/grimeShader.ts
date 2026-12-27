@@ -40,6 +40,15 @@ export const FIRE_FLICKER = { value: 1 }
 /** The strip lights' level, 1 = the house lights on; after hours (a Night Ride, `GymFeatures`) only the work lights' share is left. */
 export const HOUSE_LIGHTS = { value: 1 }
 
+/**
+ * What the fire alarm lights the hall with once the strip lights drop (#2853), set by `FireAlarm` each frame: `x` the white
+ * emergency lamps, 0 before it sounds; `y` the amber beacons' pulse beside them.
+ */
+export const ALARM_LIGHT = { value: new THREE.Vector2() }
+
+/** How high the beacons hang on the long walls (metres), a white emergency lamp beside each. */
+export const BEACON_Y = 11
+
 /** A long chain makes the hall a finals night (#2687): blue light, one blue route lit higher with each milestone, and every other hold faded to grey by 50, so enemies stand out more than with no chain. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 0.25, 0.5, 0.75, 1] }
 
@@ -77,6 +86,7 @@ varying vec3 vGrimePos;
 uniform float uFireFlicker;
 uniform float uDarkness;
 uniform float uHouseLights;
+uniform vec2 uAlarm;
 uniform float uBackdrop;
 ${partyGlsl}
 ${valueNoiseGlsl}
@@ -196,11 +206,28 @@ const poolFragment = /* glsl */ `
 }
 `
 
-/** The Medusa's backdrop: the walls and holds at the Starr's end (x 0) lose their colours and most of their light. */
+/**
+ * The fire alarm's light: a white emergency lamp and an amber beacon at each of `FireAlarm`'s `BEACONS` on the long walls,
+ * 3 m out from the wall so it washes down it, the nearest pair across the hall; and a dim fill that falls most on what faces
+ * up, so the floor, the walls and the roof each keep their own tone.
+ */
+const alarmFragment = /* glsl */ `
+{
+  vec3 alarmLight = vec3(0.07 + 0.05 * upness);
+  if (uAlarm.x > 0.0) for (float z = 3.0; z < 40.0; z += 34.0) {
+    vec3 toUnit = vec3(floor(vGrimePos.x / 16.0) * 16.0 + 8.0, ${f(BEACON_Y)}, z) - vGrimePos;
+    float dist2 = dot(toUnit, toUnit) + 1.0;
+    alarmLight += (0.55 + vec3(1.3, 0.6, 0.1) * uAlarm.y) * max(0.2 + 0.8 * dot(grimeWorldN, toUnit) * inversesqrt(dist2), 0.0) / (1.0 + dist2 / 45.0);
+  }
+  reflectedLight.directDiffuse += diffuseColor.rgb * alarmLight * uAlarm.x;
+}
+`
+
+/** The Medusa's backdrop: the walls and holds at the Starr's end (x 0) lose their colours and half their light, still walls behind her. */
 const backdropFragment = /* glsl */ `
 {
   float muted = uBackdrop * (1.0 - smoothstep(14.0, 30.0, vGrimePos.x));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.055, 0.08), muted);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.125, 0.14), muted);
   totalEmissiveRadiance *= 1.0 - muted;
 }
 `
@@ -215,7 +242,7 @@ const fireFragment = /* glsl */ `
   vec3 worldToFire = vec3(toFire.x * ${f(fireCos)} + toFire.z * ${f(fireSin)}, toFire.y, -toFire.x * ${f(fireSin)} + toFire.z * ${f(fireCos)});
   float facing = max(dot(grimeWorldN, worldToFire), 0.0) * invDist;
   facing = mix(1.0, facing, smoothstep(${f(FIRE_LIGHT.shell)}, ${f(FIRE_LIGHT.shell + 2)}, dist2 * invDist));
-  float fireLight = ${f(FIRE_LIGHT.strength)} * clamp(uFireFlicker, 0.0, 1.5) * facing / (1.0 + dist2 / ${f(FIRE_LIGHT.reach ** 2)});
+  float fireLight = ${f(FIRE_LIGHT.strength)} * uFireFlicker * facing / (1.0 + dist2 / ${f(FIRE_LIGHT.reach ** 2)});
   reflectedLight.directDiffuse += diffuseColor.rgb * ${glslColor(FIRE_LIGHT.color)} * fireLight;
 }
 `
@@ -241,12 +268,11 @@ const holdFragment = /* glsl */ `
  * irradiance is a function of the normal alone. The hall is flat-shaded and its normals are its faces' (`buildHall`),
  * so each face's three vertices read the same value the face's pixels would: the env map is read per vertex, not per
  * pixel, on the surface that fills the frame. The vertex stage gets the cube-UV atlas' defines three gives only the
- * fragment stage (`cubeUvDefines`, three's own `generateCubeUVSize`).
+ * fragment stage (`cubeUvDefines`, three's own `generateCubeUVSize`). With no env map neither stage touches it.
  */
 const hallEnvVertexHead = /* glsl */ `
 varying vec3 vHallIrradiance;
-#ifdef HALL_ENV_CUBE_UV
-#define ENVMAP_TYPE_CUBE_UV
+#ifdef ENVMAP_TYPE_CUBE_UV
 uniform sampler2D envMap;
 uniform float envMapIntensity;
 uniform mat3 envMapRotation;
@@ -255,19 +281,15 @@ uniform mat3 envMapRotation;
 `
 
 const hallEnvVertex = /* glsl */ `
-#ifdef HALL_ENV_CUBE_UV
+#ifdef ENVMAP_TYPE_CUBE_UV
 vHallIrradiance = PI * textureCubeUV( envMap, envMapRotation * inverseTransformDirection( transformedNormal, viewMatrix ), 1.0 ).rgb * envMapIntensity;
-#else
-vHallIrradiance = vec3( 0.0 );
 #endif
 `
 
 const hallEnvFragment = /* glsl */ `
-#if defined( RE_IndirectDiffuse ) && defined( USE_ENVMAP ) && defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )
+#ifdef ENVMAP_TYPE_CUBE_UV
   iblIrradiance += vHallIrradiance;
-  #if defined( RE_IndirectSpecular )
   radiance += vHallIrradiance * RECIPROCAL_PI;
-  #endif
 #endif
 `
 
@@ -275,7 +297,7 @@ const hallEnvFragment = /* glsl */ `
 function cubeUvDefines(height: number): string {
   const maxMip = Math.log2(height) - 2
   const texelWidth = 1 / (3 * Math.max(2 ** maxMip, 7 * 16))
-  return `#define HALL_ENV_CUBE_UV\n#define CUBEUV_TEXEL_WIDTH ${texelWidth}\n#define CUBEUV_TEXEL_HEIGHT ${1 / height}\n#define CUBEUV_MAX_MIP ${maxMip}.0\n`
+  return `#define ENVMAP_TYPE_CUBE_UV\n#define CUBEUV_TEXEL_WIDTH ${texelWidth}\n#define CUBEUV_TEXEL_HEIGHT ${1 / height}\n#define CUBEUV_MAX_MIP ${maxMip}.0\n`
 }
 
 const inject = (source: string, chunk: string, extra: string) => source.replace(chunk, `${chunk}\n${extra}`)
@@ -293,10 +315,11 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
       shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', 'varying vec3 vHallIrradiance;')
       shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', hallEnvFragment)
     }
-    if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${fireFragment}`)
+    if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${alarmFragment}\n${fireFragment}`)
     shader.uniforms.uFireFlicker = FIRE_FLICKER
     shader.uniforms.uDarkness = DARKNESS
     shader.uniforms.uHouseLights = HOUSE_LIGHTS
+    shader.uniforms.uAlarm = ALARM_LIGHT
     shader.uniforms.uBackdrop = BACKDROP
     shader.uniforms.uParty = chainLight.lit
   }

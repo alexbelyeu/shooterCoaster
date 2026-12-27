@@ -19,12 +19,14 @@ export const MEDUSA_STONE = { value: new THREE.Vector4() }
 /** Seconds since her defeat: her stone cracks open, then falls (`MEDUSA_DEFEAT.breakS`). */
 export const MEDUSA_FALL = { value: 0 }
 
-// The snakes' green light, from over her crown down her face and shoulders, and round her edges; gone where she is stone.
+// The snakes' green light, from over her crown down her face and shoulders, and round her edges, and the alarm's lamps on one
+// side of her (#2853), so her brow, jaw and curls turn from light to shadow; gone where she is stone.
 const SNAKE_LIGHT = /* glsl */ `
 {
   float crownLit = 0.5 + 0.5 * dot(normal, normalize((viewMatrix * vec4(uPetrify.xyz - vPetrifyPos, 0.0)).xyz));
   float edge = 1.0 - max(dot(normal, normalize(vViewPosition)), 0.0);
-  totalEmissiveRadiance += vec3(0.25, 1.0, 0.5) * uSnakeLight * (crownLit * crownLit * diffuseColor.rgb + 0.7 * edge * edge * edge);
+  float side = max(dot(normal, normalize((viewMatrix * vec4(4.0, 5.0, 8.0, 0.0)).xyz)), 0.0);
+  totalEmissiveRadiance += uSnakeLight * (vec3(0.25, 1.0, 0.5) * (crownLit * crownLit * diffuseColor.rgb + 0.7 * edge * edge * edge) + vec3(1.9, 1.6, 1.3) * side * diffuseColor.rgb);
 }
 `
 
@@ -300,7 +302,7 @@ function almondEye(side: number): THREE.BufferGeometry[] {
   const lid = (thetaStart: number, turn: number) =>
     skin(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, thetaStart, Math.PI / 2), at(pose([0, 0, 0], [turn, 0, 0], lidRadii)))
   return [
-    paintedAt(new THREE.SphereGeometry(1, 16, 12), '#f3ebe0', at(pose([0, 0, 0], [0, 0, 0], [ex, ey, ez]))),
+    paintedAt(new THREE.SphereGeometry(1, 16, 12), '#a89c8c', at(pose([0, 0, 0], [0, 0, 0], [ex, ey, ez]))),
     paintedAt(new THREE.SphereGeometry(1, 14, 10), IRIS, at(pose([ex * 0.3, 0, ez * 0.9], [0, 0.3, 0], [6.4, 6.4, 2.6]))),
     paintedAt(new THREE.SphereGeometry(1, 8, 6), '#ffffff', at(pose([ex * 0.3 + 2, 2, ez * 0.9 + 2.4], [0, 0, 0], [1.6, 1.6, 0.8]))),
     lid(0, EYE.upperLid),
@@ -367,7 +369,7 @@ export const MEDUSA_BODY_GEO = sharded(mergePainted([
   paintedAt(new THREE.TorusGeometry(1, 0.14, 6, 20, Math.PI), '#5e1f2d', pose([2, -5, 56], [-0.25, 0, Math.PI + 0.08], [21, 9, 9])),
 ]))
 
-export const MEDUSA_SKIN_MAT = medusaMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }, 0.5, 0.5)
+export const MEDUSA_SKIN_MAT = medusaMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }, 0.5, 0.2)
 
 /** Her curls: faceted clusters round the back, top and sides of her head, falling to her shoulders; laid from a fixed seed. */
 export const MEDUSA_HAIR_GEO = (() => {
@@ -394,7 +396,7 @@ export const MEDUSA_HAIR_GEO = (() => {
   return sharded(mergePainted(parts))
 })()
 
-export const MEDUSA_HAIR_MAT = medusaMaterial({ vertexColors: true, roughness: 0.45, flatShading: true, side: THREE.DoubleSide }, 0.3, 0.5)
+export const MEDUSA_HAIR_MAT = medusaMaterial({ vertexColors: true, roughness: 0.45, flatShading: true, side: THREE.DoubleSide }, 0.45, 0.5)
 
 /** A jewel each side of the bridge of her nose, in one draw; never a target (#1752), they blaze while she stares (Medusa.tsx). */
 export const MEDUSA_JEWELS_GEO = (() => {
@@ -425,7 +427,7 @@ export const MEDUSA_SNAKE_SEGMENT_GEO = (() => {
   return carved(g)
 })()
 /** Her open snakes' own light, face on: they are what to shoot, the brightest thing on her. */
-const SNAKE_KEY = 0.8
+const SNAKE_KEY = 1.1
 export const MEDUSA_SNAKE_MAT = medusaMaterial({ roughness: 0.45 }, 0.4, SNAKE_KEY)
 export const MEDUSA_SNAKE_COLORS = ['#2fb36a', '#25a593', '#7cc63a', '#3ec28a'] as const
 export const MEDUSA_CROWN_SNAKE_COLOR = '#d8b03a'
