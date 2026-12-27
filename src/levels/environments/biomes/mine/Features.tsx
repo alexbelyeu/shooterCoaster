@@ -39,8 +39,8 @@ import { sceneSeconds } from '@/testing/e2eState'
 const LANTERN_LIGHT = { reach: 650, strength: 6 } as const
 const CRYSTAL_LIGHT = { reach: 520, strength: 3.5, minHeight: 90 } as const
 const GEODE_LIGHT = { reach: 380, strength: 3 } as const
-/** The moonlight down the shaft's mouth, on the roof round it (#2776): what the climb up the trestle looks up at. */
-const SHAFT_MOUTH = { x: HEADFRAME.x, y: 500, z: 250, reach: 1000, strength: 110 } as const
+/** The moonlight down the shaft's mouth, on the roof round it (#2776): what the climb up the trestle looks up at. Brighter flickers as the car tips over the top. */
+const SHAFT_MOUTH = { x: HEADFRAME.x, y: 500, z: 250, reach: 1000, strength: 80 } as const
 /** The lanterns' glow sprites, world units across, and how bright; their mirror's share of that. */
 const GLOW_SIZE = 46
 const GLOW_BRIGHTNESS = 0.55
