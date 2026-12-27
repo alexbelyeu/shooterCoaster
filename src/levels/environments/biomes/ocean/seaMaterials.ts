@@ -13,9 +13,7 @@ export interface AnimatedMaterial<T extends THREE.Material> {
 export const FOAM_OUTER = 1.8
 
 export function createFoamRingGeometry(): THREE.BufferGeometry {
-  const geo = new THREE.RingGeometry(1, FOAM_OUTER, 32, 1)
-  geo.rotateX(-Math.PI / 2)
-  return geo
+  return new THREE.RingGeometry(1, FOAM_OUTER, 32, 1).rotateX(-Math.PI / 2)
 }
 
 const foamVertex = /* glsl */ `
@@ -42,7 +40,6 @@ const foamVertex = /* glsl */ `
 
 const foamFragment = /* glsl */ `
   uniform float uTime;
-  uniform vec3 uColor;
   varying float vRing;
   varying float vAngle;
   varying float vSeed;
@@ -56,7 +53,7 @@ const foamFragment = /* glsl */ `
     float wave = fract(uTime * 0.22 + vSeed);
     float wash = (1.0 - smoothstep(0.0, 0.1, abs(vRing - wave))) * (1.0 - wave) * 0.7;
     float a = clamp(body * lace + wash, 0.0, 1.0) * vFade;
-    gl_FragColor = vec4(uColor, a);
+    gl_FragColor = vec4(0.823, 0.973, 1.0, a); // #eafcff, linear
   }
 `
 
@@ -67,7 +64,6 @@ export function createFoamMaterial(fadeNear: number, fadeFar: number): AnimatedM
     fragmentShader: foamFragment,
     uniforms: {
       uTime,
-      uColor: { value: new THREE.Color(0xeafcff) },
       uFadeNear: { value: fadeNear },
       uFadeFar: { value: fadeFar },
     },

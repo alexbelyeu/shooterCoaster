@@ -37,22 +37,26 @@ export function createBreachingRockGeometry(): THREE.BufferGeometry {
   )
 }
 
+/** `geo` (non-indexed) lit a facet a face. */
+function faceted(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  geo.computeVertexNormals()
+  return geo
+}
+
 /** A brain-coral dome, a fan of branching coral and a few tube sponges. */
 export function createCoralClusterGeometry(): THREE.BufferGeometry {
   const brain = painted(new THREE.IcosahedronGeometry(6, 0).scale(1, 0.6, 1), 0xff7a1f, [-3, 1.5, 2])
-  const branches = Array.from({ length: 5 }, (_, i) => {
+  const branches = [0, 1, 2, 3, 4].map((i) => {
     const h = 11 + (i % 3) * 2.5
     const branch = new THREE.ConeGeometry(1.5, h, 5, 1, true)
     branch.translate(0, h / 2, 0).rotateZ(0.25 + (i % 2) * 0.25)
     return painted(branch, 0xff3b4e, [5, 0, -3], [0, (i / 5) * Math.PI * 2, 0])
   })
-  const tubes = Array.from({ length: 3 }, (_, i) => {
+  const tubes = [0, 1, 2].map((i) => {
     const h = 7 + i * 2
     return painted(new THREE.CylinderGeometry(1.8, 2.3, h, 5, 1, true), 0xffc21f, [-6 + i * 3.2, h / 2, -6 + (i % 2) * 2.5])
   })
-  const geo = mergePainted([brain, ...branches, ...tubes])
-  geo.computeVertexNormals() // flat, a facet a face
-  return geo
+  return faceted(mergePainted([brain, ...branches, ...tubes]))
 }
 
 /** Three twisting blades, rooted at y = 0; the kelp's material sways them more the higher up they are. */
@@ -72,9 +76,7 @@ export function createKelpClumpGeometry(): THREE.BufferGeometry {
     }
     return paintedAt(ribbon, (_x, y) => color.copy(base).lerp(tip, y / KELP_HEIGHT), new THREE.Matrix4())
   }
-  const geo = mergePainted([blade(0, 0, KELP_HEIGHT, 1.2, 0), blade(3, 2, KELP_HEIGHT * 0.8, -1, 2.1), blade(-2.5, 2.5, KELP_HEIGHT * 0.65, 0.9, 4.2)])
-  geo.computeVertexNormals() // flat, a facet a face
-  return geo
+  return faceted(mergePainted([blade(0, 0, KELP_HEIGHT, 1.2, 0), blade(3, 2, KELP_HEIGHT * 0.8, -1, 2.1), blade(-2.5, 2.5, KELP_HEIGHT * 0.65, 0.9, 4.2)]))
 }
 
 /** Nose along +z, wings out along x; its material flaps them from the shoulder. */
@@ -134,14 +136,12 @@ export function createSeaArchGeometry(spec: SeaArchSpec): THREE.BufferGeometry {
   }
   const col = new THREE.Color()
   // One colour a face: by its height, moss where it faces the sky up top.
-  const geo = paintedAt(
+  return faceted(paintedAt(
     torus,
     (_x, y) => {
       col.copy(LOWER).lerp(UPPER, THREE.MathUtils.clamp((y + radius * 0.5) / (radius * 1.5 + ARCH_TUBE), 0, 1))
       return y > radius ? col.lerp(MOSS, 0.7) : col
     },
     new THREE.Matrix4(),
-  )
-  geo.computeVertexNormals()
-  return geo
+  ))
 }
