@@ -15,7 +15,7 @@ export const encore: EncorePrizes = {
     painted(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 12), FLEECE, [0, -0.5, 0]),
   ]),
   last: () => mergePainted([
-    painted(new THREE.SphereGeometry(0.85, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), WOOL, [0, -0.4, 0], undefined, [1, 1.4, 1]),
+    paintedBall(WOOL, [0, 0, 0], [0.85, 1.2, 0.85]),
     painted(new THREE.CylinderGeometry(0.9, 0.9, 0.4, 12), FLEECE, [0, -0.5, 0]),
     paintedBall(FLEECE, [0, 0.9, 0], [0.35, 0.35, 0.35]),
   ]),
