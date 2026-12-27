@@ -1,4 +1,5 @@
-import type { Block, WorldScenery } from '../../shared/Scenery'
+import type { Block } from '../../shared/paintedParts'
+import type { WorldScenery } from '../../shared/Scenery'
 
 const PINK = '#ff2fb0'
 const CYAN = '#2ee8ff'
