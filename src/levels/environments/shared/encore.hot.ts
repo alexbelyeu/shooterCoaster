@@ -1,5 +1,5 @@
 /** The encore's prizes (#2686): when each flies out of the beaten boss and where it hangs in the rider's view. */
-import { Vector3, type Euler } from 'three'
+import { Object3D, Quaternion, Vector3 } from 'three'
 import { ENCORE_PRIZE } from '@/levels/scoring'
 
 /** Level seconds from the kill to the first prize: the boss's fall first. */
@@ -41,15 +41,15 @@ export function yawToRider(look: Vector3): number {
 export interface PrizeMotion {
   /** Units prize `i` is over its spot, at most 15 either way: any more leaves the view. */
   lift: (i: number, age: number) => number
-  /** Sets prize `i`'s turn off facing the rider: `out.y` round its upright, `out.z` over to a side. */
-  turn: (i: number, age: number, out: Euler) => void
+  /** Prize `i`'s turn, `yaw` the one that faces the rider (`yawToRider`). */
+  turn: (i: number, age: number, yaw: number, out: Quaternion) => void
 }
 
 /** Bobbing and spinning: levels 2, 3 and 10. */
 export const FLOATS: PrizeMotion = {
   lift: (i, age) => 2 * Math.sin(age * 4 + i),
-  turn: (i, age, out) => {
-    out.y = age * 3 + i
+  turn: (i, age, _yaw, out) => {
+    out.setFromAxisAngle(Object3D.DEFAULT_UP, age * 3 + i)
   },
 }
 

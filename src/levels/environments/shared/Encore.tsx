@@ -32,7 +32,6 @@ const LAST = ENCORE_PRIZE.count - 1
 const FOLLOW = 14
 const _m = new THREE.Matrix4()
 const _q = new THREE.Quaternion()
-const _e = new THREE.Euler()
 const _s = new THREE.Vector3()
 const _look = new THREE.Vector3()
 
@@ -130,11 +129,10 @@ export default function Encore({ prizes }: { prizes: EncorePrizes }) {
       }
       const mesh = i === LAST ? big : small
       _s.setScalar(PRIZE_SIZE * (i === LAST ? LAST_SCALE : 1) * Math.min(1, age * 5))
-      _e.set(0, 0, 0, 'YXZ')
-      if (!still) motion.turn(i, age, _e)
-      _e.y += yaw
+      if (still) _q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yaw)
+      else motion.turn(i, age, yaw, _q)
       mesh.visible = true
-      mesh.setMatrixAt(mesh.count++, _m.compose(p.at, _q.setFromEuler(_e), _s))
+      mesh.setMatrixAt(mesh.count++, _m.compose(p.at, _q, _s))
       mesh.instanceMatrix.needsUpdate = true
     }
     if (isE2E) e2eEncore.up = up
