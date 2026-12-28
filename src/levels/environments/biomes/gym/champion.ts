@@ -57,10 +57,13 @@ export const champion: Champion = {
     nose.position.y += 46
     nose.position.z += 60
     nose.scale.setScalar(1 + 1.4 * full + 0.4 * jolt)
+    // The rider climbs straight up at him, then levels off: he leans over to look down, so his face is what comes in, not the bag's underside.
+    const lean = 1.7 * (1 - THREE.MathUtils.smoothstep(age, -0.6, 1.1))
     // Further back with every "ah", and off backwards with the "choo".
-    rotation.x = 0.3 * jolt - 0.4 * full
-    // Let down on his rope from the roof, and hauled back up.
-    position.set(40 + 14 * Math.sin(phase), 420 * away * away + 70 * Math.max(0, 1 - age), 0)
+    rotation.x = lean + 0.3 * jolt - 0.4 * full
+    // Let down on his rope from the roof, on under the beam before the alarm, and hauled back up.
+    const up = 420 * away * away + 70 * Math.max(0, 1 - age) - 55 * THREE.MathUtils.smoothstep(age, 1.1, 1.7)
+    position.set(5 + 14 * Math.sin(phase), up * Math.cos(lean), up * Math.sin(lean))
     rotation.z = 0.06 * Math.sin(phase)
   },
   burst: nightBurst(['#ffffff', CREAM], 'chalk', { up: 30 }),

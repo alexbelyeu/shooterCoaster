@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { nightBurst, type NightSight } from '../../shared/nightSight'
-import { mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
+import { mergePainted, painted, paintedBall, paintedBox, sunShaded } from '../../shared/paintedParts'
 
 const RED = '#ff3326'
 const FLAME = '#ffb01f'
@@ -16,7 +16,7 @@ export const rareSight: NightSight = {
   build: () =>
     sunShaded(
       mergePainted([
-        painted(new THREE.BoxGeometry(70, 6, 24), RED, [0, -20, 0]),
+        paintedBox(RED, [0, -20, 0], [70, 6, 24]),
         painted(new THREE.BoxGeometry(24, 6, 24), RED, [42, -12, 0], [0, 0, 0.8]),
         painted(new THREE.CylinderGeometry(8, 8, 34, 8), '#ffffff', [-34, -9, 0], [0, 0, 1.57]),
         painted(new THREE.ConeGeometry(9, 46, 8), FLAME, [-73, -9, 0], [0, 0, 1.57]),

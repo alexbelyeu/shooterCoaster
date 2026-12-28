@@ -15,6 +15,7 @@ import { TITAN_WARMUP } from '@/entities/bosses/titanAssets'
 import { ambience } from './ambience'
 import { car } from './car'
 import { gun } from './gun'
+import { station } from './station'
 import { miss } from './miss'
 import { scenery } from './scenery'
 import { trick } from './trick'
@@ -29,6 +30,7 @@ export const world: World = {
   showstopper,
   car,
   gun,
+  station,
   miss,
   trick,
   scenery,
