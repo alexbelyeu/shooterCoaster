@@ -2,7 +2,7 @@
  * The Golden Blimp fighting back (#1059): it weaves across the rider's view and dips, so the rider tracks its towed
  * balloons, and once they are gone the gondola's hatch opens only in windows, shut (no target) between them.
  */
-import { inWindow, windowCycle, type ExposureWindow } from './bossCycle.hot'
+import { clamp01, inWindow, windowCycle, type ExposureWindow } from './bossCycle.hot'
 
 export const BLIMP_HATCH: ExposureWindow = { first: 0, period: 3, openS: 2, rampS: 0.25 }
 
@@ -20,6 +20,34 @@ export function weaveAcross(age: number): number {
 
 export function weaveUp(age: number): number {
   return BLIMP_WEAVE.up * Math.sin(age * BLIMP_WEAVE.rate * 1.6)
+}
+
+/**
+ * Its move after dark (#2952): its towed balloons are dark, and a target only where a lamp running down the line and back
+ * at a steady `stepS` a balloon lights them, `reach` balloons either side of it. By day all five are open.
+ */
+export const BLIMP_NIGHT = { label: 'Chase the Lamp!', stepS: 0.8, reach: 0.6 } as const
+
+/** Where the lamp hangs `age` s into its fight, in balloons down the line of `count`: out from the first to the last and back. */
+export function lampAt(age: number, count: number): number {
+  const lap = 2 * (count - 1)
+  const u = (Math.max(0, age) / BLIMP_NIGHT.stepS) % lap
+  return u < count - 1 ? u : lap - u
+}
+
+/** Whether the lamp at `lamp` lights balloon `i`; over a gap it lights the nearest one left. `hp` has the `count` balloons first. */
+export function lampLights(i: number, lamp: number, hp: readonly number[], count: number): boolean {
+  if (hp[i] <= 0) return false
+  const away = Math.abs(i - lamp)
+  if (away <= BLIMP_NIGHT.reach) return true
+  for (let j = 0; j < count; j++) if (hp[j] > 0 && Math.abs(j - lamp) < away) return false
+  return true
+}
+
+/** The lamp's local x (axis 0) or y (1) along the `line` its balloons hang on. */
+export function lampOnLine(axis: 0 | 1, lamp: number, line: readonly (readonly [number, number])[]): number {
+  const i = Math.min(line.length - 2, Math.floor(lamp))
+  return line[i][axis] + (line[i + 1][axis] - line[i][axis]) * clamp01(lamp - i)
 }
 
 /** Whether the gondola is shut `sinceExposed` s after its last balloon fell (open at once, then on the hatch's beat). */

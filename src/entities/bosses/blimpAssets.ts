@@ -218,6 +218,12 @@ export const BLIMP_BALLOON_MAT = withRim(
   { color: '#fff0b0', intensity: 0.7, power: 2.5 },
 )
 
+/** A towed balloon the night's lamp has left dark. */
+export const BLIMP_BALLOON_DARK_MAT = withRim(
+  new THREE.MeshStandardMaterial({ color: '#4a3512', metalness: 0.35, roughness: 0.5 }),
+  { color: '#8a7030', intensity: 0.35, power: 2.5 },
+)
+
 /** BALLOON_GEO's knot (y -35), scaled. */
 const BLIMP_KNOT_DROP = 35 * balloonScale * 1.05
 
@@ -255,6 +261,7 @@ export const BLIMP_WARMUP: readonly Warmable[] = [
   BLIMP_GONDOLA_MAT,
   BLIMP_GONDOLA_EXPOSED_MAT,
   BLIMP_BALLOON_MAT,
+  BLIMP_BALLOON_DARK_MAT,
   BLIMP_CABLE_MAT,
   BLIMP_BULB_LIT_MAT,
   BLIMP_BULB_DARK_MAT,

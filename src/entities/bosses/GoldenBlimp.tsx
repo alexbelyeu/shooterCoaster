@@ -10,11 +10,11 @@ import BossBase, { type BossFrame, type BossHitEvent, type BossProps } from './B
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
 import { BLIMP_LAYOUT, GOLDEN_BLIMP } from './bossSpecs'
 import {
-  BLIMP_BALLOON_MAT, BLIMP_BULB_DARK_MAT, BLIMP_BULB_GEOS, BLIMP_BULB_LIT_MAT, BLIMP_BULLSEYE_GEO, BLIMP_BULLSEYE_MAT, BLIMP_HATCH_DOOR_GEO, BLIMP_HATCH_HINGE_Z, TARGET_RADIUS, TARGET_Y, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_CELL_GEO, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO,
+  BLIMP_BALLOON_DARK_MAT, BLIMP_BALLOON_MAT, BLIMP_BULB_DARK_MAT, BLIMP_BULB_GEOS, BLIMP_BULB_LIT_MAT, BLIMP_BULLSEYE_GEO, BLIMP_BULLSEYE_MAT, BLIMP_HATCH_DOOR_GEO, BLIMP_HATCH_HINGE_Z, TARGET_RADIUS, TARGET_Y, BLIMP_CABLE_GEO, BLIMP_CABLE_MAT, BLIMP_CELL_GEO, BLIMP_GONDOLA_EXPOSED_MAT, BLIMP_GONDOLA_GEO,
   BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
 import { flatForward, leadHeading } from './bossAim.hot'
-import { hatchShut, hatchSwing, hatchTell, towStage, waitsForTow } from './blimpMotion.hot'
+import { BLIMP_NIGHT, hatchShut, hatchSwing, hatchTell, lampAt, lampLights, lampOnLine, towStage, waitsForTow } from './blimpMotion.hot'
 import { BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
 import { BLIMP_TOW as TOW, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crashDrift, crippledDrop, crippledPitch, escapeClimb, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
@@ -65,10 +65,11 @@ const JOLT = 0.18
 const JOLT_RATE = 14
 const GONDOLA_HIT_BURST = scaleDeathStyle(GOLDEN_TARGET_DEATH_STYLE, 1.6)
 
-const towLine = <mesh geometry={BLIMP_CABLE_GEO} material={BLIMP_CABLE_MAT} userData={SEE_THROUGH} />
+/** The night's lamp runs this far over its balloons' middles. */
+const LAMP_OVER = 85
 
 /**
- * Theme Park finale: pop its five towed balloons as it weaves; then, on a track with a tow, it grapples the car and carries
+ * Theme Park finale: pop its five towed balloons as it weaves (by night only where its lamp lights them, `BLIMP_NIGHT`); then, on a track with a tow, it grapples the car and carries
  * it, its two gas cells and the gondola (through its hatch's windows) shown from below until it sags on the cable.
  */
 export default function GoldenBlimp(props: BossProps) {
@@ -81,6 +82,7 @@ export default function GoldenBlimp(props: BossProps) {
   const doorR = useRef<THREE.Mesh>(null)
   const bulbsA = useRef<THREE.Mesh>(null)
   const bulbsB = useRef<THREE.Mesh>(null)
+  const lamp = useRef<THREE.Mesh>(null)
 
   const { move, exitSeconds, onHit } = useMemo(() => {
     let placed = false
@@ -115,6 +117,9 @@ export default function GoldenBlimp(props: BossProps) {
     let wasShut = true
     let hitPending = false
     let hitAt = -Infinity
+    /** By night, the balloons the lamp has left dark. */
+    const dark = BLIMP_LAYOUT.balloons.map(() => false)
+    let lampCalled = false
 
     const land = (root: THREE.Object3D, sinceDefeat: number) => {
       landedAt = sinceDefeat
@@ -125,7 +130,7 @@ export default function GoldenBlimp(props: BossProps) {
       eventBus.emit(BLIMP_CRASH_EVENT, _dust)
     }
 
-    const move = ({ root, parts, camera, state, retract, dt, age, sinceDefeat }: BossFrame) => {
+    const move = ({ root, parts, camera, state, retract, dt, age, sinceDefeat, night }: BossFrame) => {
       const t = rideProgress()
       if (tow && !placed) waits = waitsForTow(t, tow.from, tow.to, TOW.reach / track.length)
       const stage = tow && waits ? towStage(t, tow.from, tow.to, TOW.holdOn / track.length) : 'before'
@@ -239,6 +244,25 @@ export default function GoldenBlimp(props: BossProps) {
         const part = parts.get(w.id)
         if (part && w.phase === 0) part.position.y = w.offset[1] + Math.sin(age * 1.7 + i * 1.3) * 6
       }
+      if (night && lamp.current) {
+        const balloons = BLIMP_LAYOUT.balloons
+        const at = lampAt(age, balloons.length)
+        lamp.current.visible = pose.balloons
+        lamp.current.position.set(lampOnLine(0, at, balloons), lampOnLine(1, at, balloons) + LAMP_OVER, 0)
+        if (!lampCalled) {
+          lampCalled = true
+          eventBus.emit('wave:announce', BLIMP_NIGHT.label)
+        }
+        for (let i = 0; i < balloons.length; i++) {
+          const shut = state.hp[i] > 0 && !lampLights(i, at, state.hp, balloons.length)
+          if (shut === dark[i]) continue
+          dark[i] = shut
+          const w = GOLDEN_BLIMP.weakPoints[i]
+          retract(w.id, shut)
+          const mesh = parts.get(w.id)?.children[0] as THREE.Mesh | undefined
+          if (mesh) mesh.material = shut ? BLIMP_BALLOON_DARK_MAT : BLIMP_BALLOON_MAT
+        }
+      }
       // Beaten, the propeller winds down.
       if (prop.current) prop.current.rotation.x += PROP_SPIN * dt * Math.max(0, 1 - Math.max(0, sinceDefeat) / EXIT_SECONDS)
       // Its balloons gone and the car on its cable, the gondola's hatch opens and shuts on its beat until the blimp falls.
@@ -313,6 +337,13 @@ export default function GoldenBlimp(props: BossProps) {
     return <mesh geometry={BALLOON_GEO} material={BLIMP_BALLOON_MAT} scale={BLIMP_LAYOUT.balloonScale} />
   }, [])
 
+  const rigging = (
+    <>
+      <mesh geometry={BLIMP_CABLE_GEO} material={BLIMP_CABLE_MAT} userData={SEE_THROUGH} />
+      <mesh ref={lamp} geometry={BALLOON_GEO} material={BLIMP_BULB_LIT_MAT} scale={0.6} visible={false} userData={SEE_THROUGH} />
+    </>
+  )
+
   const body = (
     <>
       <mesh geometry={BLIMP_HULL_GEO} material={BLIMP_HULL_MAT} />
@@ -326,7 +357,7 @@ export default function GoldenBlimp(props: BossProps) {
       spec={GOLDEN_BLIMP}
       move={move}
       body={body}
-      rigging={towLine}
+      rigging={rigging}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={exitSeconds}
       defeatBurst={PAPER}

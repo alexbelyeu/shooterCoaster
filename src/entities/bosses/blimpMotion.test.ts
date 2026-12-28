@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_NIGHT, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, lampAt, lampLights, lampOnLine, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
 import { BLIMP_HANDOFF as H, BLIMP_TOW, CRIPPLED_DROP, CRIPPLED_LURCH, CRIPPLED_PITCH, LURCH_SECONDS, PITCH_SECONDS, crashDrift, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { shippedLevel } from '@/levels/shippedLevels'
@@ -44,6 +44,45 @@ describe('the Golden Blimp fights back (#1059)', () => {
     expect(hatchTell(period - tell / 2)).toBe(true)
     expect(hatchTell(0.1)).toBe(false)
     expect(hatchTell(-0.1)).toBe(false)
+  })
+})
+
+describe('the lamp on its tow line by night (#2952)', () => {
+  const COUNT = BLIMP_LAYOUT.balloons.length
+  const ages = Array.from({ length: 400 }, (_, i) => i * 0.05)
+  const lit = (age: number, hp: number[]) => hp.map((_, i) => i).filter((i) => lampLights(i, lampAt(age, COUNT), hp, COUNT))
+
+  it('runs down the line and back without a jump, so the rider can lead it', () => {
+    expect(lampAt(0, COUNT)).toBe(0)
+    expect(lampAt((COUNT - 1) * BLIMP_NIGHT.stepS, COUNT)).toBeCloseTo(COUNT - 1)
+    expect(lampAt(2 * (COUNT - 1) * BLIMP_NIGHT.stepS, COUNT)).toBeCloseTo(0)
+    for (const t of ages) expect(Math.abs(lampAt(t + 0.05, COUNT) - lampAt(t, COUNT))).toBeLessThanOrEqual(0.05 / BLIMP_NIGHT.stepS + 1e-9)
+  })
+
+  it('always lights a balloon that is left, and never more than two', () => {
+    for (const hp of [[3, 3, 3, 3, 3], [0, 3, 0, 0, 3], [3, 0, 0, 0, 0], [0, 0, 0, 0, 1]]) {
+      for (const t of ages) {
+        const on = lit(t, hp)
+        expect(on.length).toBeGreaterThanOrEqual(1)
+        expect(on.length).toBeLessThanOrEqual(2)
+        for (const i of on) expect(hp[i]).toBeGreaterThan(0)
+      }
+    }
+    expect(lit(0, [0, 0, 0, 0, 0])).toEqual([])
+  })
+
+  it.each([2, 3])('its balloons fall within 12 s to %i hits a second that follow it', (rate) => {
+    const hp = [3, 3, 3, 3, 3]
+    let t = 0
+    for (; hp.some((h) => h > 0); t += 1 / rate) hp[lit(t, hp)[0]]--
+    expect(t).toBeLessThan(12)
+  })
+
+  it('hangs over each balloon as it lights it', () => {
+    BLIMP_LAYOUT.balloons.forEach(([x, y], i) => {
+      expect(lampOnLine(0, i, BLIMP_LAYOUT.balloons)).toBeCloseTo(x)
+      expect(lampOnLine(1, i, BLIMP_LAYOUT.balloons)).toBeCloseTo(y)
+    })
   })
 })
 

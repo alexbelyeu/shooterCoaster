@@ -31,7 +31,7 @@ import {
   LAKE_HEAT, TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_HEAVE, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,
 } from './titanMotion.hot'
-import { SURGE, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
+import { SURGE, SURGE_NIGHT, crownCrusted, crownHeat, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
 import { createSurgeGeometry, shapeSurge } from './titanSurgeMesh'
 import { TITAN_BODY } from './bossBodies'
 
@@ -167,19 +167,23 @@ export default function MagmaTitan(props: BossProps) {
     let depth = 0
     let raised = 0
     let gapAtDefeat = 0
+    /** Boss age of the surge's last hit on him; -1 before its first. */
+    let hitAt = -1
     let waveT = 0
+    const sinceHit = (age: number) => (hitAt < 0 ? -1 : age - hitAt)
     /** Each weak point's last `retract`, for its opening tell. */
     const shut = WEAK_POINTS.map(() => false)
 
     /**
-     * Each weak point shown or hidden on the beat (`titanShut`, or all shut while `hidden`), and its tell as it opens (#1750): a
+     * Each weak point shown or hidden on the beat (`titanShut`, or all shut while `hidden`), his crown too once he has cooled by night (`SURGE_NIGHT`), and its tell as it opens (#1750): a
      * crack of light and a hiss of sparks out of it, so the eye goes to it before the first shot.
      */
-    const shutOnBeat = ({ parts, retract, state, age, sinceDefeat }: BossFrame, heartLive: boolean, hidden: boolean) => {
+    const shutOnBeat = ({ parts, retract, state, age, sinceDefeat, night }: BossFrame, heartLive: boolean, hidden: boolean) => {
       const fighting = sinceDefeat < 0
+      const crusted = night && crownCrusted(sinceHit(age))
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const { id } = WEAK_POINTS[i]
-        const shutNow = fighting && weakPointHp(state, id) > 0 && (hidden || titanShut(id, age, heartLive))
+        const shutNow = fighting && weakPointHp(state, id) > 0 && (hidden || (crusted && id === 'crown') || titanShut(id, age, heartLive))
         retract(id, shutNow)
         const part = parts.get(id)
         if (fighting && shut[i] && !shutNow && part) {
@@ -355,6 +359,7 @@ export default function MagmaTitan(props: BossProps) {
           shake(CATCH_TRAUMA)
           breakCombo()
         }
+        if (hpNow < lastHp) hitAt = age
         lastHp = hpNow
         gapAtDefeat = surge.gap
       }
@@ -394,7 +399,7 @@ export default function MagmaTitan(props: BossProps) {
     }
 
     const move = (frame: BossFrame) => {
-      const { root, state, dt, age, sinceDefeat } = frame
+      const { root, state, dt, age, sinceDefeat, night } = frame
       const fighting = sinceDefeat < 0
       locateRider()
       const heartLive = weakPointHp(state, 'heart') > 0
@@ -402,7 +407,7 @@ export default function MagmaTitan(props: BossProps) {
       if (fighting && mode === WADING && placed && surgeDue(age, currentPhase(state) !== 0)) {
         mode = DIVING
         diveAt = age
-        eventBus.emit('wave:announce', SURGE_LABEL)
+        eventBus.emit('wave:announce', night ? SURGE_NIGHT.label : SURGE_LABEL)
         splash(RISE_TRAUMA)
       }
       root.rotation.order = 'YXZ'
@@ -424,7 +429,7 @@ export default function MagmaTitan(props: BossProps) {
       const heat = !fighting || age < TITAN_PLUNGE.first ? 1 : mode === WADING && age > TITAN_PLUNGE.standsAt ? LAKE_HEAT.black : LAKE_HEAT.blaze
       LAKE_GAIN.value += (heat - LAKE_GAIN.value) * (1 - Math.exp(-dt / LAKE_HEAT.tau))
       TITAN_CRACK_UNIFORMS.uHeat.value = defeatHeat(sinceDefeat)
-      TITAN_OPEN_PAINT.value = openPulse(age)
+      TITAN_OPEN_PAINT.value = openPulse(age) * (night && fighting ? crownHeat(sinceHit(age)) : 1)
       if (!fighting && !burst && sinceDefeat >= BURST_AT) {
         burst = true
         for (const p of TITAN_BREAK_POINTS) getExplosionPool()?.explode(_p.set(p[0], p[1], p[2]).applyMatrix4(root.matrixWorld), TITAN_BREAK_DEATH_STYLE)
