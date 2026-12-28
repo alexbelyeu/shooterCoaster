@@ -190,9 +190,9 @@ export function slamClock(stance: GuardianStance, since: number): number {
   return since + (stance === 'second' || stance === 'near' ? GUARDIAN_WADE.slamLead : GUARDIAN_RISE.riseS)
 }
 
-/** Where it stands on a bank along the rails: the bank's `x`, or further on to stay `keepAway` ahead of the car at `carX`. */
-export function bankX(bank: { x: number }, carX: number): number {
-  return Math.min(bank.x, carX - GUARDIAN_WADE.keepAway)
+/** Where it stands on a bank along the rails: the bank's `x` (an upright phone's `narrowX`), or further on to stay `keepAway` ahead of the car at `carX`. */
+export function bankX(bank: { x: number; narrowX: number }, carX: number, narrow: boolean): number {
+  return Math.min(narrow ? bank.narrowX : bank.x, carX - GUARDIAN_WADE.keepAway)
 }
 
 /** Where it stands on a bank across the rails, which run at `railZ`. */

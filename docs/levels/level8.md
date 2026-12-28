@@ -46,6 +46,8 @@ of 140, bunching p90 3). #1183 is already on the pacing and challenge numbers; t
   *Since #2621 his waking turns the day to a deep amber dusk over 38–43 s (`guardianDusk` in `jungle/bloom.ts`): he stands
   dark against it and his open glyphs are the brightest thing in the frame (before and after, desktop and phone, in
   `level8-guardian-dusk-before-after.jpg`). The Night Ride keeps its night.*
+  *Since #2857 he turns pale bone in it, under a deeper sky, and each bank shows another side of him: far left, close on the right,
+  close on the left, then head down (before and after, by day and night: `level8-guardian-moves-before-after.jpg` and `level8-guardian-moves-phone-before-after.jpg`). The ride out of the helix (36-41 s) runs through a ruined colonnade (`colonnade`, `bigLeaves`).*
 
 Nothing in the run reacts to the rider but the enemies, and the jungle never does anything a forest in another world
 couldn't.
