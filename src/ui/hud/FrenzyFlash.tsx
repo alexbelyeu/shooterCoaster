@@ -1,12 +1,12 @@
 import { useGameStore } from '@/store/useGameStore'
 import { TOP_TIER, COMBO_TIERS } from '@/combat/comboTiers'
 import { FairBoard } from '@/ui/Fair'
-import { useCallRefused } from './callStage'
+import { FRENZY_CALL, useCallRefused } from './callStage'
 
 /** "×5 Frenzy" on a gilt show card in a gilt frame round the screen, for the store's `frenzy` stage: exactly as long as the slow-mo. */
 export default function FrenzyFlash() {
   const stage = useGameStore((s) => s.frenzy)
-  const refused = useCallRefused('frenzy', stage !== 'off')
+  const refused = useCallRefused(FRENZY_CALL, stage !== 'off')
 
   if (stage === 'off' || refused) return null
   const out = stage === 'out' ? ' is-out' : ''

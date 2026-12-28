@@ -12,7 +12,7 @@ import { recordGhost, recordScore, resetGhostRecording } from '@/combat/ghostTra
 import { gameTime, setLevelSeconds } from '@/core/gameClock'
 import { getPointerState } from '@/input/pointerInput'
 import { getLevelConfig } from '@/levels/LevelRegistry'
-import { heardCalls } from '@/levels/firstRide'
+import { firstHeard } from '@/levels/firstRide'
 import { callFollower, levelCalls, type BarkerCall } from '@/levels/barkerCall'
 
 /**
@@ -40,7 +40,7 @@ export default function GameTimer() {
   useLayoutEffect(() => {
     const { runStartAt, setTimeRemaining, currentLevel, runSeed, firstRide } = useGameStore.getState()
     const barkerCalls = levelCalls(getLevelConfig(currentLevel ?? ''), runSeed, RUN_SECONDS, runStartAt)
-    nextCall.current = barkerCalls && callFollower(heardCalls(barkerCalls, firstRide), runStartAt)
+    nextCall.current = barkerCalls && callFollower(barkerCalls.slice(firstHeard(firstRide)), runStartAt)
     useGameStore.setState({ barkerCalls })
     elapsed.current = runStartAt
     setLevelSeconds(runStartAt)
@@ -65,12 +65,11 @@ export default function GameTimer() {
     const onEncore = (at: unknown) => {
       endsAt.current = at as number
     }
-    eventBus.on('run:cleared', onCleared)
-    eventBus.on('run:encore', onEncore)
-    return () => {
-      eventBus.off('run:cleared', onCleared)
-      eventBus.off('run:encore', onEncore)
-    }
+    const offs = [
+      eventBus.on('run:cleared', onCleared),
+      eventBus.on('run:encore', onEncore),
+    ]
+    return () => offs.forEach((off) => off())
   }, [])
 
   // However the run reached results (timer, `endLevel`), the slow-mo must not follow it there.

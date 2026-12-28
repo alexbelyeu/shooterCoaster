@@ -1,29 +1,33 @@
 import { useLayoutEffect } from 'react'
-import { create } from 'zustand'
 import { useGameStore } from '@/store/useGameStore'
 
-/** What the HUD can call out, the most worth reading first. */
-const CALLS = ['showstopper', 'frenzy', 'waveCard', 'waveLine', 'milestone', 'barker'] as const
-export type HudCall = (typeof CALLS)[number]
+/** What the HUD can call out, a bit each, the most worth reading first. */
+export const SHOWSTOPPER_CALL = 1
+export const FRENZY_CALL = 2
+export const WAVE_CARD_CALL = 4
+export const WAVE_LINE_CALL = 8
+export const MILESTONE_CALL = 16
+export const BARKER_CALL_UP = 32
 
-const MOST_AT_ONCE = 2
-
-/** Of the calls that are up, those a first ride shows (#2966): the Showstopper's how-to line alone, else the first two. */
-export function callsShown(up: readonly HudCall[]): readonly HudCall[] {
-  if (up.includes('showstopper')) return ['showstopper']
-  return CALLS.filter((call) => up.includes(call)).slice(0, MOST_AT_ONCE)
+/** Whether a first ride has no room for `call` among those `up` (#2966): the Showstopper's how-to line is alone, any other has at most one before it. */
+export function callRefused(call: number, up: number): boolean {
+  const before = up & (call - 1)
+  // `n & (n - 1)` is 0 with one bit set or none.
+  return (before & (SHOWSTOPPER_CALL | (before - 1))) > 0
 }
 
-const useCallsUp = create<{ up: readonly HudCall[] }>(() => ({ up: [] }))
-
 /** Tells the HUD a call is up; true while a first ride has no room for it. Every other ride shows them all. */
-export function useCallRefused(call: HudCall, up: boolean): boolean {
+export function useCallRefused(call: number, up: boolean): boolean {
   const counted = useGameStore((s) => s.firstRide) && up
-  // A layout effect, so a call with no room is taken down before it is ever painted.
+  const callsUp = useGameStore((s) => s.callsUp)
+  // A layout effect, so what the call outranks is gone before this one is painted.
   useLayoutEffect(() => {
     if (!counted) return
-    useCallsUp.setState((s) => ({ up: [...s.up, call] }))
-    return () => useCallsUp.setState((s) => ({ up: s.up.filter((c) => c !== call) }))
+    const flip = () => {
+      useGameStore.setState((s) => ({ callsUp: s.callsUp ^ call }))
+    }
+    flip()
+    return flip
   }, [call, counted])
-  return useCallsUp((s) => counted && s.up.includes(call) && !callsShown(s.up).includes(call))
+  return counted && callRefused(call, callsUp)
 }

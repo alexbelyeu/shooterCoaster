@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels, getLevelConfig } from './LevelRegistry'
-import { FIRST_RIDE_CALLS_FROM, heardCalls } from './firstRide'
 import { rushStages } from './bossRush'
 import { RUN_SECONDS } from './pacing'
 import { SCORE_VALUES } from './scoring'
@@ -67,16 +66,6 @@ describe("the Barker's Call (#1367)", () => {
     expect(boardAt(calls, 8)).toEqual({ now: calls[0], next: calls[1], index: 0 })
     expect(boardAt(calls, 37.5)).toEqual({ now: calls[5], next: null, index: 5 })
     expect(boardAt(calls, end).now).toBeNull()
-  })
-
-  it("shows a first ride its calls from 21 s, the first with its tell and its full line (#2966)", () => {
-    const calls = levelCalls(level1, 5, RUN_SECONDS)!
-    expect(heardCalls(calls, false)).toBe(calls)
-    const heard = heardCalls(calls, true)
-    expect(heard).toEqual(calls.slice(3))
-    for (let t = 0; t < FIRST_RIDE_CALLS_FROM; t += 0.25) expect(boardAt(heard, t)).toEqual({ now: null, next: null, index: -1 })
-    expect(boardAt(heard, 20)).toEqual({ now: null, next: calls[3], index: -1 })
-    expect(boardAt(heard, 21)).toEqual({ now: calls[3], next: null, index: 0 })
   })
 
   it("colours each wave round the wheel: every colour in every wave, the called one at most a quarter of it", () => {

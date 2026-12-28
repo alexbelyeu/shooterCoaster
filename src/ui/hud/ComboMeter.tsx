@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { comboTime } from '@/core/gameClock'
 import { COMBO_MILESTONE_EVENT, milestoneCall, milestoneRank } from '@/combat/comboMilestones'
 import { COMBO_TIERS, comboTierIndex, comboWindowS } from '@/combat/comboTiers'
-import { useCallRefused } from './callStage'
+import { MILESTONE_CALL, useCallRefused } from './callStage'
 import type { ComboBrokenEvent } from '@/combat/comboRuntime.hot'
 
 const RING_R = 26
@@ -49,7 +49,8 @@ export default function ComboMeter() {
   const fillRef = useRef<SVGCircleElement>(null)
   const live = count >= 2
   const won = live && wonRun === runId
-  const refused = useCallRefused('milestone', live && called !== null)
+  const calling = live && called !== null
+  const refused = useCallRefused(MILESTONE_CALL, calling)
 
   useEffect(() => {
     const onBroken = (e: unknown) => setLost({ ...(e as ComboBrokenEvent) })
@@ -58,14 +59,12 @@ export default function ComboMeter() {
       if (combo.count >= 2) setWonRun(runId)
     }
     const onMilestone = (milestone: unknown) => setCalled(milestone as number)
-    eventBus.on('combo:broken', onBroken)
-    eventBus.on(COMBO_MILESTONE_EVENT, onMilestone)
-    eventBus.on('boss:defeated', onDefeated)
-    return () => {
-      eventBus.off('combo:broken', onBroken)
-      eventBus.off(COMBO_MILESTONE_EVENT, onMilestone)
-      eventBus.off('boss:defeated', onDefeated)
-    }
+    const offs = [
+      eventBus.on('combo:broken', onBroken),
+      eventBus.on(COMBO_MILESTONE_EVENT, onMilestone),
+      eventBus.on('boss:defeated', onDefeated),
+    ]
+    return () => offs.forEach((off) => off())
   }, [])
 
   useEffect(() => {
@@ -110,12 +109,10 @@ export default function ComboMeter() {
   const shown = lastShown.current.count
   const tier = comboTierIndex(shown)
   const rank = milestoneRank(shown)
-  const style = { '--ring-c': RING_C } as CSSProperties
 
   return (
     <div
       className={`hud-combo hud-combo--tier${tier}${live || showLost ? ' is-visible' : ''}${rank > 0 ? ' is-dressed' : ''}${lastShown.current.lost ? ' is-lost' : ''}${won ? ' is-won' : ''}`}
-      style={style}
       aria-hidden={!live && !showLost}
     >
       <div className="hud-combo-ring">
@@ -145,7 +142,7 @@ export default function ComboMeter() {
         </span>
         <span className="hud-combo-word">{lastShown.current.word}</span>
       </div>
-      {live && called !== null && !refused && (
+      {calling && !refused && (
         <span key={called} className="hud-combo-call" role="status">
           {milestoneCall(called)}
         </span>

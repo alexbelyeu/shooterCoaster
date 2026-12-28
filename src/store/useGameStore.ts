@@ -101,6 +101,8 @@ interface GameState {
   runDay: string
   /** The run is its rider's first (`levels/firstRide.ts`), set by every `startRun`: fewer calls on the HUD, the same scoring. */
   firstRide: boolean
+  /** What a first ride's HUD has to call out now, shown or not (`ui/hud/callStage.ts`). */
+  callsUp: number
   /** The run's Barker's Calls (#1367, `levels/barkerCall.ts`), or null on a level the barker doesn't call: set once a run by `GameTimer`. */
   barkerCalls: readonly BarkerCall[] | null
   /** The last campaign level started, persisted: title PLAY falls back to it once every level has a star. */
@@ -447,6 +449,7 @@ export const useGameStore = create<GameState>()(
       runStartAt: 0,
       runDay: '',
       firstRide: false,
+      callsUp: 0,
       barkerCalls: null,
       lastLevel: null,
       startRun: (levelId, { seed, mode = CAMPAIGN, replay = false, from = 'select', variant = 'day', day = dailyKey(new Date()) } = {}) => {
