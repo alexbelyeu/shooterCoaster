@@ -148,7 +148,7 @@ function LevelWall() {
     keepStills(getAllLevels().map((l) => worldStill(l.id))).catch(() => {}) // no worker or storage here: the drawings stay
   }, [])
 
-  /** A mouse over a card selects it, as the arrow keys do, so the prize ticket shows the card under the pointer. */
+  /** A mouse moved over a card selects it, as the arrow keys do. On move, not enter: keys that scroll the wall bring another card under a resting mouse. */
   function pointTo(e: PointerEvent<HTMLButtonElement>, i: number) {
     if (e.pointerType !== 'mouse' || launching || i === focusIndex) return
     setFocusIndex(i)
@@ -371,7 +371,7 @@ function LevelWall() {
                   : `${card.name}. ${card.description}. ${opens}`
               }
               onFocus={() => setFocusIndex(i)}
-              onPointerEnter={(e) => pointTo(e, i)}
+              onPointerMove={(e) => pointTo(e, i)}
               onClick={() => select(i)}
             >
               <FairBoard as="span" className="level-board" shadowClassName="level-board-shadow">
