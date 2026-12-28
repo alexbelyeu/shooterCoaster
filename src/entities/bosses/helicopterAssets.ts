@@ -108,10 +108,10 @@ HELI_HUB_MAT.emissiveIntensity = 0
  * The searchlight's beam: an open cone with its apex at the origin along +z, radius `BEAM_SPREAD` at z = 1 (scaled to its
  * length). Added light, brightest at the lamp and fading to nothing at the street, so it tints what it crosses.
  */
-export const BEAM_SPREAD = 0.2
+export const BEAM_SPREAD = 0.32
 export const HELI_BEAM_GEO = shadedBy(
   painted(new THREE.ConeGeometry(BEAM_SPREAD, 1, 20, 6, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2), BEAM_COLOR),
-  (_x, z) => clamp01(1 - z) ** 2,
+  (_x, z) => clamp01(1 - z),
 )
 
 /** The spot on the street: a unit disc lying flat, bright in the middle. */
