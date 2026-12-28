@@ -126,9 +126,9 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
     const sluice = mountedSluice.state
     a.sheetMat.uniforms.uDry.value = sluice ? dryFront(sluice, levelSeconds()) : 0
     a.mistMat.uniforms.uTime.value = t
-    if (!atmosphere.dusk) return
     const dusk = guardianDusk(levelTime())
     DUSK.value = dusk
+    if (night) return
     a.mistMat.uniforms.uColor.value.lerpColors(MIST_DAY, MIST_DUSK, dusk)
     a.rays.material.opacity = 1 - dusk
   })

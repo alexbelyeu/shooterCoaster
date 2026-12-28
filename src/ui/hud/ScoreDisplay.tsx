@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react'
-import { dareScore, runBest, useGameStore } from '@/store/useGameStore'
+import { useEffect, useMemo, useRef } from 'react'
+import { scoreMarks } from '@/combat/ghostTrack.hot'
+import { loadPace, raceLine } from '@/combat/scorePace'
+import { countsForCampaign, dareScore, runBest, useGameStore } from '@/store/useGameStore'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { fmt } from '@/ui/fmt'
 
@@ -8,6 +10,19 @@ const TWEEN_RATE = 8
 /** A point scored knocks the numbers down a notch, like a ticket counter's wheel clicking over. */
 const TICK_KEYFRAMES: Keyframe[] = [{ transform: 'translateY(-0.12em)' }, { transform: 'none' }]
 const TICK_TIMING: KeyframeAnimationOptions = { duration: 120, easing: 'ease-out' }
+
+/**
+ * The line under the score: how the run stands against the level's best one, second by second (#2944), or just that best
+ * on a run that isn't raced (a daily, a house rule) and where no timeline of it is kept.
+ */
+function BestLine({ best }: { best: number }) {
+  const levelId = useGameStore((s) => (countsForCampaign(s.runMode) ? s.currentLevel : null))
+  const pace = useMemo(() => levelId && loadPace(levelId, best), [levelId, best])
+  // A render a second: the store's time left moves in whole ones.
+  useGameStore((s) => s.timeRemaining)
+  const race = pace ? raceLine(scoreMarks.at, scoreMarks.count - 1, pace) : null
+  return <div className={race?.lead ? 'hud-best fair-hook' : 'hud-best'}>{race?.text ?? `Best ${fmt(Math.round(best))}`}</div>
+}
 
 /**
  * Score numerals that tween toward the store value. Never re-renders for score
@@ -71,7 +86,7 @@ export default function ScoreDisplay() {
           {fmt(beat)} to beat
         </div>
       ) : (
-        best > 0 && <div className="hud-best">Best {fmt(Math.round(best))}</div>
+        best > 0 && <BestLine best={best} />
       )}
     </div>
   )

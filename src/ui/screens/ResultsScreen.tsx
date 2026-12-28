@@ -31,6 +31,7 @@ import { nextMedalLine } from '@/levels/nextMedal'
 import { isReloadDue, reloadIfDue } from '@/app/staleReload'
 import { encodeGhost, saveGhost } from '@/combat/ghost'
 import { recording } from '@/combat/ghostTrack.hot'
+import { finishedPace, loadPace, raceVerdict, savePace } from '@/combat/scorePace'
 import { bindings, matchesKey } from '@/input/bindings'
 import { STAGE, STAGE_AT_MS, stageDue } from './resultsReveal'
 import { fmt } from '@/ui/fmt'
@@ -134,6 +135,11 @@ export default function ResultsScreen() {
   const guest = guestRide(run.mode)
   const beat = dareScore(run.mode) ?? 0
   const record = !guest && isNewRecord(run.score, run.previousBest)
+  /** Where the run beat the best one before it or fell short (#2944). Read once, before this run's own timeline is saved over it. */
+  const [verdict] = useState(() => {
+    const pace = run.levelId && !beat && countsForCampaign(run.mode) && loadPace(run.levelId, run.previousBest)
+    return pace ? raceVerdict(finishedPace(run.score), pace) : null
+  })
   const counting = stage >= STAGE.count
   const done = stage >= STAGE.done
 
@@ -215,7 +221,10 @@ export default function ResultsScreen() {
     const writes = runWrites(run.mode, record)
     const daily = run.mode.mode === 'daily' ? run.mode.dateKey : null
     let placed: number | null = null
-    if (writes.ghost) saveGhost(config.id, recording)
+    if (writes.ghost) {
+      saveGhost(config.id, recording)
+      savePace(config.id, finishedPace(run.score))
+    }
     if (writes.board) {
       placed = store.addLeaderboardEntry(config.id, { score: run.score, stars, date: run.date })
       setRank(placed)
@@ -414,6 +423,11 @@ export default function ResultsScreen() {
             {!called && !record && run.previousBest > 0 && (
               <p className="results-best">
                 {daily ? "Today's best is" : 'Your best is'} {fmt(Math.round(run.previousBest))}
+              </p>
+            )}
+            {verdict && (
+              <p className="results-stamp" data-race data-shown={stage >= STAGE.stats}>
+                {verdict}
               </p>
             )}
             {stamped && (

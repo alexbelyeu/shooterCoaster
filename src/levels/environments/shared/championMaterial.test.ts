@@ -9,7 +9,7 @@ describe('championMaterial', () => {
     const shader = { uniforms: {}, vertexShader, fragmentShader }
     material.onBeforeCompile(shader as unknown as THREE.WebGLProgramParametersWithUniforms, undefined as unknown as THREE.WebGLRenderer)
     expect(shader.vertexShader).toContain('vDome = ')
-    const order = ['#include <lights_pars_begin>', '#include <normal_fragment_begin>', 'totalEmissiveRadiance = paint', '#include <lights_lambert_fragment>', 'uRimIntensity * uRimLift']
+    const order = ['#include <lights_pars_begin>', '#include <normal_fragment_begin>', 'totalEmissiveRadiance = paint', '#include <lights_lambert_fragment>', 'outgoingLight += uRimColor']
     const at = order.map((s) => shader.fragmentShader.indexOf(s))
     expect(at).not.toContain(-1)
     expect(at).toEqual([...at].sort((a, b) => a - b))

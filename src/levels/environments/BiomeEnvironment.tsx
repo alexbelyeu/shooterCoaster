@@ -88,7 +88,7 @@ export default function BiomeEnvironment({
 
   useEffect(() => resetFogModifiers(fogMods), [runId, fogMods])
   useEffect(() => {
-    setRimLift(atmosphere.enemyRimLift ?? 1)
+    setRimLift(atmosphere.enemyRimLift ?? 1, atmosphere.enemySheen)
     return () => setRimLift(1)
   }, [atmosphere])
   const aerial = useMemo(() => resolveAerialFog(atmosphere), [atmosphere])
