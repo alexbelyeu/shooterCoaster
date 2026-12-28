@@ -47,7 +47,7 @@ Procedural knowledge for building levels in the Three.js on-rails shooter coaste
 | `src/entities/enemies/*.tsx` | Individual enemy components |
 | `src/levels/environments/biomes/<biome>/world.ts` | A world's chunk (#862): its biome, the enemy components its levels spawn and its boss; `EnemySpawner` / `BossSpawner` mount from it |
 | `src/entities/enemies/enemyComponents.ts` | `ENEMY_COMPONENTS`: every enemy type → component, for tests and the turntable only (`bossComponents.ts` the same for bosses) |
-| `src/entities/spawning/EnemySpawner.tsx` | Spawn logic, collision radii (`RADII`), scores |
+| `src/entities/spawning/` | Spawn logic: `waveEnemies.ts` deals the waves, `wavePlacement.ts` places them, `EnemySpawner.tsx` mounts them; collision radii in `enemyRadii.ts` (`ENEMY_RADII`) |
 | `src/dev/turntable/subjects.ts` | Turntable subject per enemy and boss (`npm run turntable`) |
 | `src/entities/spawning/spawnPlacement.ts` | Formation waves (`formation: 'v' \| 'line' \| 'school' \| 'spiral' \| 'ring' \| 'column'` on an `EnemyWave`; a `column` is single file down the rails' line, held, the one shape that fits a tunnel or a hole in a wall the rider sees straight through, and the only one not lifted clear of the ground): seeded slots at load, placed when the wave activates: each group in view of where the rider will be once it has flown in, later groups spread over the arc the rider covers until the next wave (`rideAheadOfWaves`, from `rideProfile`), kept on / above `groundFn` and outside the 40-unit near field, with an entry path. Each placement carries a `motion` intent: an enemy that moves on its own should follow `useMarch(props.motion)` (`entities/enemies/useMarch.ts`: the group's heading, and `moving()`, false until the rider reaches the group) so its group keeps its shape and is still there when the rider arrives (see `Crow.tsx`), and stay at its slot on `{ kind: 'hold' }` (see `Balloon.tsx`) |
 | `src/levels/environments/BiomeEnvironment.tsx` | Thin host: atmosphere, terrain mesh, water, trees, then the biome's `Decorations` + `Features`. No per-biome code here |
@@ -216,7 +216,7 @@ timed by the run: a lap takes 99–228 s (`track/ridePhysics.ts`, pinned in its 
 7. `src/levels/environments/biomes/<biome>/world.ts` — add the component to the `enemies` of every world whose levels
    spawn it (`EnemySpawner` mounts from the running level's world; `worlds.test.ts` fails a missing one), and to
    `ENEMY_COMPONENTS` in `src/entities/enemies/enemyComponents.ts` (the map tests and the turntable use)
-8. `src/entities/spawning/EnemySpawner.tsx` — add its collision radius to `RADII`
+8. `src/entities/spawning/enemyRadii.ts` — add its collision radius to `ENEMY_RADII`
 9. `src/dev/turntable/subjects.ts` — add its turntable subject to `ENEMY_SUBJECTS` (`tsc -b` fails without it):
    - `front`: turntable yaw (radians) that shows the rider's view of it (its face; the climber's back)
    - `motion: at(span, from?)`: the motion strip, four frames over `span` game seconds from `from` (default
@@ -261,4 +261,4 @@ timed by the run: a lap takes 99–228 s (`track/ridePhysics.ts`, pinned in its 
 | A wave blows the draw-call budget | One `<mesh>` per enemy part × 25+ enemies on screen (Arctic scouts were 12 draws each, 393 for the level) | Merge the parts that share a material and move together with `placedParts` in `shared/paintedParts.ts` (one colour) or `mergePainted` (vertex-coloured parts, one material); only animated parts stay separate meshes |
 | Terrain holes/spikes | Missing noise config | Add entry to terrainNoise.ts |
 | No music plays | No score for the level | Add `scores/<levelId>.scrim` to the world's `biomes/<biome>/scores.ts` and its key to `SCORE_KEYS` (`sfxDesign.ts`) |
-| Enemies don't spawn | Missing spawner registration | Walk the Enemy Registration checklist above: its world's `enemies` (`biomes/<biome>/world.ts`) and `ENEMY_COMPONENTS`, `RADII` (`EnemySpawner.tsx`), `ENEMY_PLACEMENT` and `SCORE_VALUES` |
+| Enemies don't spawn | Missing spawner registration | Walk the Enemy Registration checklist above: its world's `enemies` (`biomes/<biome>/world.ts`) and `ENEMY_COMPONENTS`, `ENEMY_RADII` (`enemyRadii.ts`), `ENEMY_PLACEMENT` and `SCORE_VALUES` |
