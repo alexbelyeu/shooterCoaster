@@ -35,7 +35,7 @@ export interface PopupSize {
 }
 /** A kill's points (#2899), `+375 ×5`. */
 export const KILL_POPUP: PopupSize = { width: 100, height: 30 }
-/** Points with words: a trick shot's call (#2459; the longest, "Last Chance!"), a champion's, a prize's, a boss's or a penalty's. */
+/** Points with words: a trick shot's call (#2459; the longest, "Last Chance!"), a champion's, the encore's last prize's, a boss's or a penalty's. */
 export const SIGN_POPUP: PopupSize = { width: 200, height: 84 }
 /** A placed popup's climb, and what it leaves free: `head` holds the score and the timer, `foot` the Showstopper's button and the combo meter. */
 export const POPUP_ROOM = { rise: 12, margin: 8, head: 106, foot: 150 } as const

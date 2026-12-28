@@ -121,6 +121,20 @@ describe('popupPlace', () => {
     }
   })
 
+  it.each([
+    ['six plain prizes', Array.from({ length: 6 }, () => KILL_POPUP)],
+    ["four and the encore's last", [KILL_POPUP, KILL_POPUP, KILL_POPUP, KILL_POPUP, SIGN_POPUP]],
+  ])('a burst on one spot of a landscape phone all stays readable: %s', (_label, sizes) => {
+    const keepOut = [crosshair(422, 195, true), { x: 617, y: 181, w: 212, h: 61 }]
+    const placed: Box[] = []
+    for (const size of sizes) {
+      const { screenX, startY } = popupPlace(size, 422, 195, 844, 390, keepOut, placed)
+      const box = popupBox(size, screenX, startY)
+      for (const b of [...keepOut, ...placed]) expect(overlap(box, b), `popup ${placed.length}`).toBe(0)
+      placed.push(box)
+    }
+  })
+
   it('hangs clear of a wave card', () => {
     const card = boardBox({ offsetWidth: 270, offsetTop: 200, offsetHeight: 80 }, 390)
     const { screenX, startY } = popupPlace(SIGN_POPUP, 195, 240, 390, 844, [], [card])
