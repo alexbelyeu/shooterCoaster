@@ -101,6 +101,15 @@ float shiftGlow(float c) {
  * navy of the cave behind them and flickered as they passed (#2195).
  */
 const TIMBER_GLOW = '0.65'
+/**
+ * A timber's top drops into shadow as the car reaches it: its full colour from `far` away, `shade` of it within `near`, from
+ * the rider's eye level to `above` over it. In full lamplight the caps and the heads of the posts flashed bright against the
+ * black roof as each went over (#2921). Below the eye it keeps its light: a dark post flashes just as hard against the lit floor.
+ */
+const TIMBER_NEAR = { near: 50, far: 170, above: 20, shade: 0.3 } as const
+const TIMBER_SHADOW = /* glsl */ `float overhead = smoothstep(0.0, ${TIMBER_NEAR.above.toFixed(1)}, vMirrorWorld.y - cameraPosition.y);
+float timberShow = mirrorShow * mix(1.0, mix(${TIMBER_NEAR.shade.toFixed(1)}, 1.0, smoothstep(${TIMBER_NEAR.near.toFixed(1)}, ${TIMBER_NEAR.far.toFixed(1)}, length(vViewPosition))), overhead);
+diffuseColor.rgb *= timberShow;`
 
 /**
  * The timbers, rails and ore (#2173): lit like any prop, and glowing `TIMBER_GLOW` of their own instance colour too, which
@@ -112,9 +121,9 @@ export function timberMaterial(): THREE.MeshStandardMaterial {
   patchShader(material, 'mine-timber', lakeUniforms(), MIRRORED_VERTEX, {
     common: MIRRORED_FRAGMENT.common,
     clipping_planes_fragment: MIRRORED_FRAGMENT.clipping_planes_fragment(TIMBER_MIRROR),
-    color_fragment: 'diffuseColor.rgb *= mirrorShow;',
+    color_fragment: TIMBER_SHADOW,
     emissivemap_fragment: /* glsl */ `#ifdef USE_COLOR
-totalEmissiveRadiance += vColor.rgb * mirrorShow * ${TIMBER_GLOW};
+totalEmissiveRadiance += vColor.rgb * timberShow * ${TIMBER_GLOW};
 #endif`,
   })
   return material
