@@ -9,7 +9,6 @@ import { GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, type Death
 import { encore } from '@/levels/environments/biomes/sky/encore'
 import {
   ROC_BOLT_DEATH_STYLE,
-  ROC_CLOUD_DEATH_STYLE,
   ROC_PART_DEATH_STYLE,
   ROC_THUNDER_DEATH_STYLE,
 } from '@/effects/worldDeathStyles/sky'
@@ -168,7 +167,6 @@ export default function StormRoc(props: BossProps) {
     let throws = 0
     let nextSide: 1 | -1 = 1
     let fallFrom = 0
-    let under = false
     let thundered = false
     /** Its age when it next sends where its hangar is, for the fight's kite raiders to launch from (#1796). */
     let nextLaunch = 0
@@ -231,8 +229,7 @@ export default function StormRoc(props: BossProps) {
       b.from.copy(from)
       b.pos.copy(from)
       b.live = true
-      b.age = 0
-      b.prevS = 0
+      b.age = b.prevS = 0
       b.side = nextSide
       nextSide = -nextSide as 1 | -1
       registerCollisionTarget({
@@ -312,23 +309,16 @@ export default function StormRoc(props: BossProps) {
       root.position.copy(_anchor)
       SLIPSTREAM.at.lerp(_anchor, placed ? 1 - Math.exp(-dt / ROC_LAUNCH.slipTau) : 1)
       SLIPSTREAM.live = fighting
-      if (!placed) {
-        root.rotation.order = 'YXZ'
-        placed = true
-      }
+      root.rotation.order = 'YXZ'
+      placed = true
       if (fighting) {
         fallFrom = root.position.y
       } else {
         haul(3, _cam.x, gameTime())
         const aside = ROC_FALL.aside * sinceDefeat
-        const x = (root.position.x -= heading.z * aside)
-        const z = (root.position.z += heading.x * aside)
-        const floor = groundFn(x, z)
+        root.position.x -= heading.z * aside
+        root.position.z += heading.x * aside
         root.position.y = fallFrom - _pose.drop
-        if (!under && root.position.y < floor) {
-          under = true
-          burst(_at.set(x, floor, z), ROC_CLOUD_DEATH_STYLE)
-        }
       }
       // Its face (+z) at the rider. Its sails shudder about their middle spar, where the lanterns hang, so a lantern stays
       // on its sail; they fold back only once it is struck down.
@@ -403,7 +393,7 @@ export default function StormRoc(props: BossProps) {
       const arcMesh = arcs.current
       if (arcMesh) {
         arcMesh.visible = gusting
-        if (arcMesh.visible && wingR.current && wingL.current) {
+        if (gusting && wingR.current && wingL.current) {
           _tipR.copy(TIP).applyMatrix4(wingR.current.matrix)
           _tipL.copy(TIP).applyMatrix4(wingL.current.matrix)
           for (let i = 0; i < ROC_ARCS; i++) layArc(arcMesh, i, _tipL, _tipR)

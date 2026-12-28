@@ -38,8 +38,7 @@ export default function PartingClouds({ trackParams, track, atmosphere }: Pick<M
     return () => {
       CLOUD_HOLE.value = 0
       DUSK.value = 0
-      const api = window.__SC_TEST__
-      if (api) api.cloudHole = null
+      if (testApi) testApi.cloudHole = null
     }
   }, [parting])
   useFrame(() => {

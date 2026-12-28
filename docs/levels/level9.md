@@ -79,6 +79,8 @@ Then #2565: the place changes with him. His first gust swings an island over the
 climbs for the rocks six more rise out of the hole on both sides, a pass he hangs at the end of; then he pulls them on up
 and the cloud sea shut under the ride (`hauledIslands.hot.ts`). The sun he hid breaks out low behind him as
 he arrives (#2622): a gold skyline and cloud floor under a deep blue sky, so his white checks are the brightest thing in it.
+Struck down he lets go of all of it (#2947): he tumbles off to the right through the cloud sea as it springs open, the pass comes
+down round the car again and the dawn sky comes back (`2947-fortress-falls.jpg`: before and after, day, night, phone).
 
 **Sky mantas (#1344): changed, not dropped.** As filed they were a third enemy with no reason to be there. Now they are
 what lives under the cloud sea: never seen until the clouds part, then gliding up out of the hole and across the drop under

@@ -143,7 +143,7 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
     const carriedMesh = carriedRef.current
     const fall = hauledFall.current
     if (carriedMesh && fall) {
-      for (let n = 0; n < carriedMatrices.length; n++) carriedMesh.setMatrixAt(n, islandTaken(n) ? GONE : carriedMatrices[n])
+      for (let n = 0; n < carried.length; n++) carriedMesh.setMatrixAt(n, islandTaken(n) ? GONE : carriedMatrices[n])
       const hauling = fall.visible = t >= HAULED[0]
       carriedMesh.count = carried.length + (hauling ? HAULED_ISLES.length : 0)
       if (hauling) {
