@@ -21,7 +21,8 @@ gate: every PR's CI cancelled from outside the repo since 11 Dec (#1829), so wee
 before any new set piece; three world-chunk budgets settled; the idea backlog, all shipped, is rewritten); v10 on
 2026-12-21 (the gate cleared and ~200 PRs landed: M4 is a release candidate waiting on Alex's sign-off, #2203; **M5
 "Ready to show"** opens with the first public post, a first run that earns a star (#2206) and phones from real data;
-no budget raises while #2204 makes room).
+no budget raises while #2204 makes room); v11 on 2026-12-28 (~390 commits in a week and the idea backlog empty again:
+**no new systems until Alex signs M4 off**; the queue is the first ride, real phones and finishing what is started).
 Rewritten or amended weekly; direction changes are logged in DECISIONS.md._
 
 ## Elevator pitch
@@ -79,12 +80,11 @@ code-generated, flat-shaded, saturated look:
   rim light, not a brighter sky.
 - **Per-frame budget**: ≤ 250 draw calls, ≤ 250k triangles per level on the smoke
   test; no per-frame allocations in hot paths; everything created is disposed.
-- **Bundle**: `budgets.json` is a ceiling, not a target: 321 KB startup, 260 KB largest chunk, and since #1509
-  a budget where each cost lands: every world's own chunk (`worldChunkGzipKB`, 25–51 KB gz on 21 Dec), the shared
-  code every level loads (`sharedJsGzipKB`, 528), and the total (836) as their sum. A world loads in its own chunk
-  with its own enemies, boss and score (#1188, #1682), and never adds to startup; a set piece that stays in its
-  world spends only that world's room. Since 21 Dec a polish PR pays for its bytes by trimming; #2204 makes room
-  and lowers the ceilings (decision 2026-12-21).
+- **Bundle**: `budgets.json` is a ceiling, not a target. What a stranger waits for is startup: 296 KB (290 on 28 Dec).
+  Each world has a ceiling for its own chunk (`worldChunkGzipKB`, 30–55 KB gz) and the code every level loads has one
+  (`sharedJsGzipKB`, 496.5); the total is their sum. A world loads in its own chunk with its own enemies, boss and score
+  (#1188, #1682), and never adds to startup. World ceilings carry about 1.5 KB of room so that two finished PRs fit together;
+  that room isn't a feature fund (decision 2026-12-28, #2943).
 - **The ride is a thrill** (`docs/RIDE-KIT.md`): every level's ride is a storyboard with a start, a drop,
   airtime, a near miss and an ending, inside the comfort limits (`rideComfort.ts`).
 
@@ -206,6 +206,12 @@ replay verdict, theme picks for levels 8–10 (#1436), and the telemetry migrati
 empty opening, #2207 level 9's white-out, #2208 level 1's plain box, #2209 level 2's canyon walls), room in the
 bundle (#2204), and the last ride-review follow-ups (#2176, #2177, #2185, #2192, #2200).
 
+**Status 2026-12-28 (week 10 done, 10 days left): still a release candidate, much richer, still waiting on Alex.** Every
+world gained its own Showstopper, prize gun, trick shot, champion, encore, rare visitor, car, station and an answer to a long
+chain; the campaign has an ending; upright phones get waves placed for them. In the Director's playtest every ride keeps its
+chain and every boss falls, on desktop and phone. M4 closes on Alex's word alone (#2203, cut down to three rides and a reply).
+The phone criterion moves to M5, where #2967 measures it without the telemetry migrations.
+
 Exit criteria:
 - **Ten levels**, each at the quality bar above (its own silhouette, palette, sky, landmark, enemies
   drawn to `docs/art/ENEMIES.md`, a set-piece, a boss finale, its own theme Alex picked), all on the
@@ -219,8 +225,7 @@ Exit criteria:
 - Bosses all to their briefs (the Blimp #872, the Scorpion and the Yeti #873).
 - Smooth on a modest laptop holds as worlds are added: the nightly `slow` part has a long-frame
   ceiling (#848) and the Neo verdict from M3 holds.
-- Carried from the old M4: remappable input, PWA install and offline play, 60 fps on a 2020
-  mid-range phone at dpr 1.5 from real telemetry (once Alex's telemetry migration runs), WebGPU only
+- Carried from the old M4: remappable input, PWA install and offline play, WebGPU only
   on real data (the capability event shipped, #851) and behind a flag (rule 7).
 
 ### M5 — "Ready to show" (from 21 Dec, due 31 Jan; GitHub milestone 4)
@@ -229,33 +234,40 @@ M4 makes ten worlds at the bar. M5 makes the game ready for strangers, then show
 post before the game is AAA, and the W50 numbers show what strangers do today: they finish runs (61 % of starts) but
 23 of 28 finishes earn no star, and some leave on the loading screen or in the intro.
 
+**Status 2026-12-28 (week 1 of 6):** done on `main`: a first run earns a star (#2206), a first visit timed in the smoke with
+ceilings (#2236, #2295), a stalled load that says so (#2254), pictures of the worlds on the level select (#2249, #2264),
+results that celebrate (#2250), Swallowed's maw (#2130). The star criterion has no real players to read yet.
+
 Exit criteria:
 - **Alex's M4 sign-off** (#2203): every playtest issue (#1728–#1736, #1887) closed by him or its notes done.
 - **A first run earns a star** on every level, and the results say how far the next star is (#2206); the weekly
   metrics show most real completes at 1★ or better.
 - **The first 30 seconds of a stranger's visit**: from the link to the first kill with no blank screen, no
   unexplained wait and no text to read first, on a desktop and on a phone; measured by the smoke, not judged.
-- **Phones from real data**: 60 fps on a 2020 mid-range phone at dpr 1.5 from telemetry (moved from M4 if the
-  migrations haven't run by 7 Jan), and no level over the phone frame budget in `studio-health`.
+- **Phones from real data**: 60 fps on a 2020 mid-range phone at dpr 1.5 (moved from M4 on 28 Dec), read from the
+  `ride_smoothness` event (#2967) or from telemetry once the migrations run, and no level over the phone frame budget in
+  `studio-health`.
+- **A first ride teaches one thing at a time** (#2966): never more than two calls on screen, and the line that teaches the
+  Showstopper alone while it is up.
+- **The production nightly green** three nights running (#1203).
 - **The first public post** (the three.js Showcase draft from #102, refreshed by the Marketer), placed by Alex, with its
   `/go/` link measured in the weekly metrics.
-- Carried: WebGPU only on real data and behind a flag; Swallowed's maw (#2130, parked from M4).
+- Carried: WebGPU only on real data and behind a flag.
 
 ## Idea backlog (pre-approved; builders may pull from the top when `agent:ready` is empty)
 
 Ranked. Each must still be filed as an issue by whoever picks it up, following the
 issue contract in PROTOCOL.md, with the milestone set. Items filed as issues are not
-repeated here. Rewritten 2026-12-21: the last list's "Night Rides for levels 8 and 9" had already shipped (#1298).
-While builders keep one open PR per level (decision 2026-12-07), prefer items that touch no level's own files.
+repeated here. Rewritten 2026-12-28: the last list's first three shipped in week 10.
 
-1. **First-visit flow timed in the smoke** (M5) — link → title → first kill on desktop and phone as a measured step
-   with a budget in `budgets.json` (Director sets the number), and a report line; the first 30 seconds criterion's gate.
-2. **A level-select card that sells each world** (M5) — the card shows the world's own 10 s frame (pre-rendered at
-   build time like the poster, #376) and its best stars, so a stranger picks by the look.
-3. **Results that celebrate** (M5) — a new best, a first star and a first 3★ each get their own moment on the results
-   screen (fanfare from the world's cue set, the prize from item 1), within the results' reveal timing (#2062).
-4. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if a world can't
-   hold 250 draws by batching alone.
+**Until #2203 closes, only items that finish, fix or simplify belong here** (decision 2026-12-28): no new mode, collectible,
+HUD element or per-level mechanic. An empty queue is fine; a run with nothing to build ends early.
+
+1. **`spawnPlacement.ts` in parts** (M5): 1,392 lines covering formations, trackside, walls and view tests. Split by kind, no
+   behaviour change, same spawn lists for fixed seeds. After #2971.
+2. **One look at the HUD as a whole** (M5): every call, card, board and popup in one table (who shows it, how long, how big, what it
+   gives way to), then cut or merge what says the same thing twice. After #2966.
+3. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if #2967 shows a level over the phone budget.
 
 Not doing (from the slop-newyork review, #126): unpinned three.js from a CDN,
 city-scale geodata, SSR / clustered lighting / cascaded shadows, leaf-card trees, FFT
