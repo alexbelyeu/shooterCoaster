@@ -35,7 +35,7 @@ export default function ChampionFight({ champion, track, speeds, trackParams, he
   const anchor = useRef<THREE.Group>(null)
   const body = useRef<THREE.Group>(null)
   const material = useChampionMaterial()
-  const glow = useUnlit()
+  const glow = useUnlit(true)
   const parts = useMemo(() => champion.build(), [champion])
   useDispose(parts)
   const path = useMemo(

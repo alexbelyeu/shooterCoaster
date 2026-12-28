@@ -16,16 +16,20 @@ const NEAR_RING = { type: 'hoverDrone', formation: 'ring', ...over(450, 0, 10, 3
  */
 const DROP_RING = { ...NEAR_RING, spotter: true } as const
 /**
- * The Helicopter's escorts (#1753), fifteen drones a few at a time (#2651): second, count, place, spread. Each hangs where an
+ * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651): second, count, place, spread. Each hangs where an
  * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
- * they are left for its shut moments. Its kill ends the run (`endsRun`), so an escort left up is a lost score.
+ * they are left for its shut moments. Each can be shot about two seconds after it is sent.
+ * Its kill ends the run (`endsRun`), so an escort left up is a lost score.
  */
 const ESCORTS = ([
-  [41, 4, { ahead: 700, side: -160, up: -80, onLook: true }, 0.3],
-  [42, 4, { ahead: 800, side: -160, up: 80, onLook: true }, 0.6],
-  [43, 3, { ahead: 700, side: -60, up: 160, onLook: true }, 0.3],
-  [47, 2, { ahead: 380, side: -60, up: 80, onLook: true }, 0.3],
-  [47, 2, { ahead: 300, side: -60, up: 160 }, 0.3],
+  [40, 1, { ahead: 750, side: -60, up: 150, onLook: true }, 0.3],
+  [41, 2, { ahead: 750, side: -60, up: 150, onLook: true }, 0.3],
+  [42, 3, { ahead: 800, side: -160, up: 80, onLook: true }, 0.6],
+  [43, 2, { ahead: 700, side: -60, up: 160, onLook: true }, 0.3],
+  [45, 3, { ahead: 750, side: -130, up: 120, onLook: true }, 0.5],
+  [45, 3, { ahead: 200, side: 40, up: 420, onLook: true }, 0.5],
+  [47, 3, { ahead: 200, side: -20, up: 480, onLook: true }, 0.5],
+  [48, 3, { ahead: 200, side: 0, up: 170, onLook: true }, 1.2],
 ] as const).map(([at, count, formationOrigin, formationSpread]): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', formationOrigin, formationSpread }])
 /**
  * Three drones for the second the last ring is shot and the next is still flying in (#2104): a formation takes ~1.5 s to
@@ -48,8 +52,6 @@ const STRAGGLERS = [
 ]
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
 const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
-/** Up the sky the climb points at (#2461), between two rings of escorts: over the car's nose, since the climb steepens by the time they are in (#2474). */
-const CLIMB_RING = { type: 'hoverDrone', count: 5, formation: 'ring', formationOrigin: { ahead: 200, side: 0, up: 170, onLook: true }, formationSpread: 1.2 } as const
 /**
  * Under the highway (21–23 s) its deck hides all but a band of street over the rails: the ring before Lockdown hangs low and
  * close in it, over the closed corner (#2104), more than the rider clears before the banner (#2291).
@@ -62,7 +64,7 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 155 drones (15 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 17 the stragglers, 8 the start line and the climb) and 24 bots, 2820, + 52 drones shot blind (the V's, the lift rings' and
+  // 155 drones (20 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 17 the stragglers, 3 the start line) and 24 bots, 2820, + 52 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
   // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3975, + tricks = 4535, + the champion = 4655, + the encore's prizes (#2695) = 4775
   maxScore: 155 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
@@ -116,7 +118,7 @@ export const level7: LevelConfig = {
       { ...NEAR_RING, ...over(450, -60, 80, 1.3), weight: 13, count: 3 },
     ],
     boss: 'helicopter',
-  }), ...SWEEP_LEAD, ...STRAGGLERS, ...ESCORTS, [[48], CLIMB_RING]),
+  }), ...SWEEP_LEAD, ...STRAGGLERS, ...ESCORTS),
   starThresholds: STAR_SHARES,
   // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
   // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and

@@ -8,11 +8,11 @@ import { EAVE, EXIT, STATION_BEHIND, STATION_EYES, stationParts, stationTint, ty
 
 const dims = getTrackDimensions({ scalar: 20 })
 const tint = stationTint([0.25, 0.44, 0.63], [0.19, 1, 0.84])
-const fairVertices = mergePainted(stationParts(tint)).attributes.position.count
+const bareVertices = mergePainted(stationParts(tint)).attributes.position.count
 const dressings = Object.entries(import.meta.glob<StationDressing>('../levels/environments/biomes/*/station.ts', { import: 'station', eager: true }))
   .map(([path, dressing]) => [path.split('/')[4], dressing] as const)
 
-describe.each([['the fair', undefined], ...dressings] as const)('station at GO (#2034), dressed by %s', (_, dressing) => {
+describe.each([['nothing', undefined], ...dressings] as const)('station at GO (#2034), dressed by %s', (_, dressing) => {
   const station = mergePainted(stationParts(tint, false, dressing))
   const { position, color } = station.attributes
 
@@ -89,23 +89,17 @@ describe.each([['the fair', undefined], ...dressings] as const)('station at GO (
     for (let i = 0; i < color.count; i++) {
       if (Math.abs(color.getX(i) - tint.r) + Math.abs(color.getY(i) - tint.g) + Math.abs(color.getZ(i) - tint.b) < 1e-4) tinted++
     }
-    expect(tinted).toBeGreaterThan(fairVertices / 10)
+    expect(tinted).toBeGreaterThan(bareVertices / 10)
   })
 })
 
 describe('a world’s own things on the platforms (#2860)', () => {
-  const colours = (dressing?: StationDressing) => {
-    const { color } = mergePainted(stationParts(tint, false, dressing)).attributes
-    return new Set(Array.from({ length: color.count }, (_, i) => new THREE.Color(color.getX(i), color.getY(i), color.getZ(i)).getHexString()))
-  }
-
-  it('dresses six worlds', () => {
-    expect(dressings.map(([world]) => world)).toEqual(expect.arrayContaining(['ocean', 'gym', 'sky', 'arctic', 'volcanic', 'jungle']))
+  it('dresses every world', () => {
+    const worlds = Object.keys(import.meta.glob('../levels/environments/biomes/*/world.ts')).map((path) => path.split('/')[4])
+    expect(dressings.map(([world]) => world)).toEqual(worlds)
   })
 
-  it.each(dressings)('%s takes the counter away, and stands its things on the platforms', (_, dressing) => {
-    expect(colours()).toContain('d9301f')
-    expect(colours(dressing)).not.toContain('d9301f')
+  it.each(dressings)('%s stands its things on the platforms', (_, dressing) => {
     const { position } = mergePainted(dressing.map((part) => carPart(part))).attributes
     expect(position.count / 3).toBeLessThanOrEqual(4000)
     let [near, far, low] = [Infinity, 0, Infinity]

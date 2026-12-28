@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Champion } from '../../shared/champion'
+import { lightDisc } from '../../shared/lightDisc'
 import { nightBurst } from '../../shared/nightSight'
 import { eyes, mergePainted, painted, paintedBall, sunShaded } from '../../shared/paintedParts'
 
@@ -31,12 +32,7 @@ export const champion: Champion = {
         ...[-1, 1].map((s) => paintedBall(LAPIS, [66 * s, 46, -12], [9, 40, 9])),
       ]),
     ),
-    // Set back, so it grows about its front and never over the slabs left on it (`champion.test.ts`).
-    mergePainted([
-      paintedBall(SUN, [0, 0, -40], [72, 72, 50]),
-      // Four triangles make a star of twelve rays.
-      ...[0, 1, 2, 3].map((i) => painted(new THREE.CircleGeometry(108, 3), GOLD, [0, 0, -40], [0, 0, i * 0.5236])),
-    ]),
+    lightDisc(SUN, GOLD, 72, 128, 12),
     // His wings, banded like the tomb's paintings.
     ...[-1, 1].map((s) =>
       mergePainted(['#19d0b8', GOLD, '#e0402a'].map((color, i) => painted(new THREE.CircleGeometry(180 - 36 * i, 9, 0, 1), color, [0, 40, i - 62], [0, 0, 0], [s, 1, 1]))),
@@ -45,6 +41,8 @@ export const champion: Champion = {
   ],
   pose({ children, position, rotation }, { phase, left, out, fall, away }) {
     // Under its crust to begin with, its rays out past it by the last slab.
+    // Set back, never over the slabs left on it (`champion.test.ts`).
+    children[1].position.z = -24
     children[1].rotation.z = 0.5 * phase
     children[1].scale.setScalar(1.08 - 0.36 * left + 0.5 * fall)
     children[2].rotation.y = 0.5 * Math.sin(9 * phase)
