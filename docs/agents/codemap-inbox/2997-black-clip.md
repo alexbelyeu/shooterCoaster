@@ -1,0 +1,2 @@
+- `src/canvas/`: `KillCam.tsx` `keepFrames` drops the kill-cam when a frame it copies is all black (`killCam.ts` `isBlank`, `killCam.test.ts`): the graphics card was lost before `webglcontextlost` was heard.
+- `src/ui/`: `bossClip.ts` `recordClip` records a take again if its canvas was wiped during it, so no black picture is left in the file.
