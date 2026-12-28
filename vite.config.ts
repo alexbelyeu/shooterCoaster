@@ -8,6 +8,7 @@ import { minify } from 'terser'
 import { linkNames, renameLinks, uniqueNames } from './scripts/linkNames.mjs'
 import { dropBloomKawaseBlur, dropUnusedBlendFunctions, dropUnusedThreeChunks, joinGlslLines, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
+import { nightVoices } from './src/audio/scores/night'
 import { stripBlockout } from './scripts/stripBlockout.mjs'
 import { FIBER_FILE, THREE_FILES, shortFiberErrors, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
 import { cutThreeJson, cutUnusedThree, nullSafeInfoLogs } from './scripts/threeCuts.mjs'
@@ -76,7 +77,10 @@ function stripScrimNotesPlugin(): Plugin {
     enforce: 'pre',
     load(id) {
       if (!id.endsWith('.scrim?raw')) return null
-      return `export default ${JSON.stringify(stripScrim(fs.readFileSync(id.slice(0, -'?raw'.length), 'utf8')))}`
+      const file = id.slice(0, -'?raw'.length)
+      const score = stripScrim(fs.readFileSync(file, 'utf8'), nightVoices(path.basename(file, '.scrim')))
+      // A template literal: a line break is one character in it, two (`\n`) in a string
+      return `export default \`${score.replace(/[\\`$]/g, '\\$&')}\``
     },
   }
 }

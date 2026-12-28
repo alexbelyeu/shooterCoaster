@@ -72,6 +72,12 @@ export const NIGHT_RULES: Readonly<Record<string, NightRule>> = {
   },
 }
 
+/** The voices a score's night rule names. */
+export const nightVoices = (level: string): string[] => {
+  const rule = NIGHT_RULES[level]
+  return rule ? [...Object.keys(rule.voices), ...Object.keys(rule.bars)] : []
+}
+
 /** A bar as the rules name it: neither its spaces nor the holds and rests it ends on, which shipped scores leave out (scripts/scrimStrip.mjs). */
 export const bare = (bar: string) => bar.replace(/\s+/g, '').replace(/[-.]+$/, '')
 
