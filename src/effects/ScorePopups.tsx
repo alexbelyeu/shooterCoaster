@@ -6,11 +6,12 @@ import { BYSTANDER_HIT_EVENT } from '@/combat/bystanders'
 import { COMBO_MILESTONE_EVENT } from '@/combat/comboMilestones'
 import { isFeedbackHeld, shooter } from '@/combat/hitFeedback'
 import { useGameStore } from '@/store/useGameStore'
+import { nameOnce } from './bonusNames'
 import { clearOfBoards, climbClearOf, offSigns, placedBox } from './clearOfBoards'
 import { HIT_POPUP, KILL_POPUP, SIGN_POPUP, boardBox, grown, popupClimb, popupPlace, type Box, type PopupSize, type TopBoard } from './hitPopupPlace'
 
 /** What 'score-popup:screen' carries. */
-interface ScorePopupEvent {
+export interface ScorePopupEvent {
   score: number
   multiplier: number
   screenX: number
@@ -114,12 +115,7 @@ function withPlaced(popups: ScorePopup[], batch: PendingPopup[], keepOut: Box[],
   return capPopups(offSigns(next, signs))
 }
 
-/**
- * Renders floating score popups projected from 3D kill positions.
- * Listens to 'score-popup:screen' events: a kill's, a bystander hit's (a red penalty), belay duty's (#1391), a shattered statue's,
- * a trick shot's (#2459) or a boss hit's (#2252) popup at screen coords.
- * Batches rapid kills into a single state update.
- */
+/** The score popups 'score-popup:screen' asks for, a small bonus named once a ride (`nameOnce`, #2970); rapid kills share one state update. */
 export default function ScorePopups() {
   const [popups, setPopups] = useState<ScorePopup[]>([])
   const [cardsHung, setCardsHung] = useState(0)
@@ -138,12 +134,12 @@ export default function ScorePopups() {
     const timeouts: ReturnType<typeof setTimeout>[] = []
     let pending: PendingPopup[] = []
     const onPopup = (data: unknown) => {
-      const event = data as ScorePopupEvent
-      const size = sizeOf(event)
-      const { screenX, screenY } = event
-      // A plain kill's out of the frame: nothing there to point at.
-      if (size === KILL_POPUP && (screenX < 0 || screenY < 0 || screenX > innerWidth || screenY > innerHeight)) return
-      const popup: PendingPopup = { ...event, id: nextId++, second: shooter.now === 1, size }
+      const paid = data as ScorePopupEvent
+      const { screenX, screenY } = paid
+      // A plain kill's out of the frame: nothing there to point at (a bonus's comes to the edge, named or not).
+      if (sizeOf(paid) === KILL_POPUP && (screenX < 0 || screenY < 0 || screenX > innerWidth || screenY > innerHeight)) return
+      const event = nameOnce(paid, useGameStore.getState().runId)
+      const popup: PendingPopup = { ...event, id: nextId++, second: shooter.now === 1, size: sizeOf(event) }
       const after = (ms: number, then: () => void) => timeouts.push(setTimeout(then, ms))
       const leave = () => {
         if (isFeedbackHeld()) return after(HELD_POLL_MS, leave)
@@ -152,7 +148,6 @@ export default function ScorePopups() {
       }
       after(solidMs(popup), leave)
 
-      // Batch: the first popup pending flushes them all in one microtask
       if (pending.push(popup) === 1) {
         queueMicrotask(() => {
           const boards = topBoards()
