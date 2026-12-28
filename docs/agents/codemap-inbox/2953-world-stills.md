@@ -1,0 +1,1 @@
+- `e2e/`, `scripts/`: `scripts/world-stills.mjs` keeps each level select picture's moment (`seconds`) and size cap (`maxKB`) in one table, `WORLDS`; `levelSelectModel.test.ts` holds the ten under 200 KB together (#2953).
