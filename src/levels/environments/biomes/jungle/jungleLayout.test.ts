@@ -131,11 +131,12 @@ describe('the undergrowth', () => {
 
   it('fills the trench walls and keeps off the rails', () => {
     expect(u.ferns.length).toBeGreaterThan(1150)
-    expect(u.shrubs.length).toBeGreaterThan(380)
+    // The colonnade's stretch has big leaves in place of its small ones (#2857)
+    expect(u.shrubs.length + bigLeaves(table, groundFn).length).toBeGreaterThan(380)
     expect(u.rocks.length).toBeGreaterThan(60)
     expect(u.giants.length).toBeGreaterThan(30)
-    // The scatter checks every other arc sample: a hair inside between two
-    expect(closestToRails([...u.ferns.slice(0, 1150), ...u.shrubs])).toBeGreaterThan(UNDERGROWTH_MIN_DIST - 1)
+    // The first 800 are the valleys'; the opening's, nearer, come after. The scatter checks every other arc sample: a hair inside between two
+    expect(closestToRails([...u.ferns.slice(0, 800), ...u.shrubs])).toBeGreaterThan(UNDERGROWTH_MIN_DIST - 1)
   })
 
   it('closes in on the car from GO, in three heights, off the rails (#2771)', () => {
@@ -252,7 +253,7 @@ describe('the colonnade out of the helix (#2857)', () => {
 
   it('has big leaves between, off the rails', () => {
     const leaves = bigLeaves(table, groundFn)
-    expect(leaves.length).toBeGreaterThan(200)
+    expect(leaves.length).toBeGreaterThan(150)
     for (const p of leaves) expect(index.near(p.x, p.z, UNDERGROWTH_MIN_DIST)).toBe(false)
   })
 })

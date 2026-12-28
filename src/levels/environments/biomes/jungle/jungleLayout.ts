@@ -146,6 +146,7 @@ export const UNDERGROWTH_MIN_DIST = 20
 /** The share of the track the jungle closes in on (#2771): further up the lift, or on higher ground than each `maxY`, its plants hide toucans. */
 const OPENING = 0.052
 export const OPENING_MIN_DIST = 8
+const SEEN = 200
 export const PATH_CLEAR = 10
 
 /** Broken columns either side of the path (x, z). */
@@ -169,11 +170,15 @@ export function undergrowth(track: ArcTable, groundFn: HeightFunction): Undergro
     )
   const ferns = near(1300, UNDERGROWTH_MIN_DIST, 300, 2.2, Math.PI / 2.4)
   const shrubs = near(420, UNDERGROWTH_MIN_DIST + 4, 380, 1.8, Math.PI / 2.6)
+  const index = buildTrackIndex(track)
+  // The colonnade's stretch has big leaves instead, and past `SEEN` a plant is a speck: their triangles pay for the ruins (#2857).
+  const small = (p: ScatterPoint) =>
+    index.near(p.x, p.z, SEEN) && !index.near(p.x, p.z, BIG_LEAVES.max, (i) => track.s[i] > COLONNADE.from && track.s[i] < COLONNADE.to)
   return {
     rocks: near(120, 45, 260, 1.5, Math.PI / 2.2),
     giants: near(44, 48, 240, 1.4, Math.PI / 4),
-    ferns: ferns.concat(near(1000, OPENING_MIN_DIST, 130, 0.9, Math.PI / 2.4, opening, 60)),
-    shrubs: shrubs.concat(near(120, 26, 110, 1, Math.PI / 2.4, opening, 12)),
+    ferns: ferns.filter(small).concat(near(1000, OPENING_MIN_DIST, 130, 0.9, Math.PI / 2.4, opening, 60)),
+    shrubs: shrubs.filter(small).concat(near(120, 26, 110, 1, Math.PI / 2.4, opening, 12)),
     saplings: near(52, 12, 45, 1, Math.PI / 4, opening, 0),
   }
 }
@@ -281,7 +286,7 @@ export function headsByTheRide(track: ArcTable, groundFn: HeightFunction): Prop[
  * Arc distances of the ruined colonnade the ride runs through out of the helix (36 to 41 s, #2857): a column by the rails and one
  * further out on each side every `spacing`, its broken top within `top` of the rails' height.
  */
-export const COLONNADE = { from: 7200, to: 8440, spacing: 64, rows: [38, 88], jitter: 16, top: [-6, 34], girth: { min: 7, max: 12 }, clear: 26 } as const
+export const COLONNADE = { from: 7200, to: 8440, spacing: 84, rows: [38, 88], jitter: 16, top: [-6, 34], girth: { min: 7, max: 12 }, clear: 26 } as const
 
 /** As tall as its drop from the rails asks: over the valley it stands on its floor, broken off up at the car. */
 export function colonnade(track: ArcTable, groundFn: HeightFunction): (Prop & { height: number })[] {
@@ -304,20 +309,23 @@ export function colonnade(track: ArcTable, groundFn: HeightFunction): (Prop & { 
   return columns
 }
 
-/** Big leaves over the bare slopes the colonnade stands on, in plants this far apart along the rails on each side, this big. */
-export const BIG_LEAVES = { step: 4, min: 27, max: 150, scale: { min: 15, max: 27 } } as const
+/**
+ * Big leaves over the bare slopes the colonnade stands on, instead of the small undergrowth (`undergrowth`), in plants this far apart along the
+ * rails on each side, this big; none on the valley floor, further `below` the rails than this. */
+export const BIG_LEAVES = { step: 5, min: 27, max: 150, below: 82, scale: { min: 18, max: 32 } } as const
 
 export function bigLeaves(track: ArcTable, groundFn: HeightFunction): Prop[] {
   const rng = createRng(8710)
   const index = buildTrackIndex(track)
-  const { step, min, max, scale } = BIG_LEAVES
+  const { step, min, max, below, scale } = BIG_LEAVES
   const plants: Prop[] = []
   for (let s: number = COLONNADE.from; s < COLONNADE.to; s += step) {
     for (const side of [-1, 1]) {
-      const { x, z } = besideRails(track, s, side * (min + rng() * (max - min)))
+      const { x, y, z } = besideRails(track, s, side * (min + rng() * (max - min)))
+      const ground = groundFn(x, z)
       const size = scale.min + rng() * (scale.max - scale.min)
       const yaw = rng() * Math.PI * 2
-      if (!index.near(x, z, min - 1)) plants.push({ x, y: groundFn(x, z), z, yaw, scale: size })
+      if (ground > y - below && !index.near(x, z, min - 1)) plants.push({ x, y: ground, z, yaw, scale: size })
     }
   }
   return plants
