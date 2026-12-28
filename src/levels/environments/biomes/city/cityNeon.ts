@@ -188,7 +188,7 @@ export interface TowerMass {
 /** The base of `t`, `SINK` under the lowest ground of its footprint: the skyline stands on slopes (#2334). */
 export const towerBase = (t: Tower, groundFn: HeightFunction): number => groundedBaseY(groundFn, t.x, t.z, Math.hypot(t.w, t.d) / 2, SINK)
 
-export function massMatrix({ mass: { x, z, w, d, y, h, yaw }, base }: TowerMass): THREE.Matrix4 {
+export function massMatrix({ mass: { x, z, w, d, y, top, yaw }, base }: TowerMass): THREE.Matrix4 {
   const foot = y && y + SINK
-  return pose([x, base + foot, z], [0, yaw, 0], [w, h + SINK - foot, d])
+  return pose([x, base + foot, z], [0, yaw, 0], [w, top + SINK - foot, d])
 }
