@@ -57,7 +57,7 @@ behind the curtain's chord, time frozen: with the sluice gate open the sheet mus
 run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700),
 and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
 `level7-repair.png` and `level7-repair-closeup.png` (#1613: from the ride's frozen moment the level runs on in settled steps, so on the same frames on any runner (#2602), to the next street whose repair drone is free, `downRepairableBot()`
-shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen the frame the mending is first seen (`rideRate` 1 from that street's wave on, #1826), then the bot must stand again, `repairs().rebuilt`;
+shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen the frame the mending is first seen (`rideRate` 1 from that street's wave on, #1826), then the bot must stand again within 5 s of game time (#2875), `repairs().rebuilt`;
 any level with a repair crew out, `repairs().crew`, gets it), on level10 `level10-roost.png` and `level10-roost-woken.png` (#1994: the level runs on
 until a roost hangs, the car is put 100 arc units short of its first cap (`roostView()`), time frozen: every bat must hang asleep, drawn folded (its mesh
 mirrored, which the wing shader folds on) and upside down, 2+ on screen; then `nearMissRoost()` fires a real shot past a sleeper, aimed at no bat, and with
