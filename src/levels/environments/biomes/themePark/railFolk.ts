@@ -23,7 +23,6 @@ const body = (...more: THREE.BufferGeometry[]) =>
 
 /** What the skin colours: a round head of radius `r` with hair and a face, open under its chin (and its hat), and bare arms from the shoulders to each of `hands`. */
 function headAndArms(r: number, hair: string, hands: readonly Point[], hatted = false) {
-  // Every head tips about its middle, so its face is laid out on it before it turns.
   const face = mergePainted([
     painted(new THREE.SphereGeometry(1, 6, hatted ? 2 : 3, 0, Math.PI * 2, hatted ? Math.PI / 4 : 0, Math.PI * (hatted ? 0.5 : 0.75)), (_x, y, z) => (y > 0.6 || z < 0 ? hair : PLAIN)),
     ...[-0.24, 0.24].map((x) => painted(new THREE.PlaneGeometry(0.17, 0.3), INK, [x, 0.2, 0.84], [-0.34, 0, 0])),

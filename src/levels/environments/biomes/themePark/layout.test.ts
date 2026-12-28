@@ -299,20 +299,18 @@ describe('theme park layout (level 1)', () => {
     expect(crowded).toBe(0)
   })
 
-  it('turns the visitors at the rails to the ride, as at least three figures (#2998)', () => {
+  it('turns the visitors at the rails to the ride, in three figures the scene's triangle budget holds (#2998)', () => {
     const watching = layout.visitors.filter((v) => v.figure !== undefined)
     const figures = buildRailFolk()
     for (let k = 0; k < figures.length; k++) expect(watching.filter((v) => v.figure === k).length).toBeGreaterThan(watching.length / 5)
     const queued = layout.visitors.filter((v) => trackNear(v.x, v.z, 15).some((i) => Math.abs(table.y[i] - v.y) < 30))
     expect(queued.filter((v) => v.figure === undefined)).toEqual([])
-    // Something of the track lies ahead of each one's face.
-    const away = watching.filter((v) => !trackNear(v.x, v.z, 60).some((i) => {
+    const facingAway = watching.filter((v) => !trackNear(v.x, v.z, 60).some((i) => {
       const dx = table.x[i] - v.x
       const dz = table.z[i] - v.z
       return (dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)) / Math.hypot(dx, dz) > 0.95
     }))
-    expect(away).toEqual([])
-    // The scene's triangle budget has room for this many over the far figure's 16.
+    expect(facingAway).toEqual([])
     const triangles = figures.map(({ body, head }) => (body.attributes.position.count + head.attributes.position.count) / 3)
     expect(watching.reduce((sum, v) => sum + triangles[v.figure!] - 16, 0)).toBeLessThan(21500)
   })
