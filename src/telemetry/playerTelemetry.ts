@@ -4,7 +4,6 @@ import {
   addFrame,
   buildReport,
   cleanMessage,
-  clearFrames,
   createLevelFrames,
   detectWebGpu,
   firstStackFrame,
@@ -23,7 +22,7 @@ export const TELEMETRY_ENDPOINT = '/api/telemetry'
 const errors: ErrorEntry[] = []
 const levels = new Map<string, LevelFrames>()
 /** The current run's frames alone: `levels` adds up every run of a level, quits included. */
-const ride = createLevelFrames('')
+let ride = createLevelFrames('')
 let rideRunId = -1
 let contextLost = 0
 let gpu: string | null = null
@@ -35,7 +34,7 @@ export const telemetryActive = () => active
 export function recordFrame(runId: number, level: string, ms: number, quality: string, dpr: number): void {
   if (runId !== rideRunId) {
     rideRunId = runId
-    clearFrames(ride)
+    ride = createLevelFrames(level)
   }
   addFrame(ride, ms)
   let lf = levels.get(level)

@@ -21,7 +21,7 @@ describe('rideP95Ms (#2967)', () => {
     expect(rideP95Ms(4)).toBeNull()
   })
 
-  it('still times a level past the beacon\'s cap', () => {
+  it("still times a level past the beacon's cap", () => {
     for (let i = 0; i <= MAX_LEVELS; i++) ride(10 + i, `cap${i}`, 30)
     expect(rideP95Ms(10 + MAX_LEVELS)).toBe(30.25)
   })

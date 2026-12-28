@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { track } from '@vercel/analytics'
 import { Analytics } from '@vercel/analytics/react'
 import App from './app/App'
-import { createRideSmoothness, createRunEvents, SHARED_EVENT, shareEvent } from './app/analyticsEvents'
+import { createRideSmoothness, createRunEvents, SHARED_EVENT, shareEvent, type AnalyticsEvent } from './app/analyticsEvents'
 import type { ShareMethod } from './ui/share'
 import {
   analyticsEnabled,
@@ -44,23 +44,22 @@ if (serviceWorkerEnabled(__BUILT_ON_VERCEL__, __PORTAL_BUILD__, search) && 'serv
 
 const analyticsOn = analyticsEnabled(__BUILT_ON_VERCEL__, search, internal)
 if (analyticsOn) {
+  const send = (event: AnalyticsEvent | null) => {
+    if (event) track(event.name, event.props)
+  }
   const runEvents = createRunEvents(() => performance.now())
   const rideSmoothness = createRideSmoothness()
   useGameStore.subscribe((next, prev) => {
     const event = runEvents.change(prev, next)
-    if (!event) return
-    track(event.name, event.props)
-    const smoothness = rideSmoothness(event, next.runMode, rideP95Ms(next.runId))
-    if (smoothness) track(smoothness.name, smoothness.props)
+    send(event)
+    if (event) send(rideSmoothness(event, next.runMode, rideP95Ms(next.runId)))
   })
   // Only `pagehide`: a hidden tab (a phone switching apps) is a pause, not an abandon (#1208).
   window.addEventListener('pagehide', () => {
-    const event = runEvents.pageHide(useGameStore.getState())
-    if (event) track(event.name, event.props)
+    send(runEvents.pageHide(useGameStore.getState()))
   })
   eventBus.on(SHARED_EVENT, (level, method, daily) => {
-    const { name, props } = shareEvent(level as string, method as ShareMethod, daily === true)
-    track(name, props)
+    send(shareEvent(level as string, method as ShareMethod, daily === true))
   })
   installTelemetry(__APP_VERSION__, storage)
 }
