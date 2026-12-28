@@ -7,8 +7,8 @@ export const FIRST_VISIT_STAGES = [
   { key: 'killMs', name: 'first kill' },
 ]
 
-/** 26 when set, 60 before #2558: a few over for a feature's own; more means programs level 1 can't draw, a near-twin, or a title lit unlike a level. */
-export const MAX_FIRST_RIDE_PROGRAMS = 30
+/** 26 when set, 60 before #2558: a few over for a feature's own (31 since #2859: the death pool's glow pieces are shaded by a patched program of their own); more means programs level 1 can't draw, a near-twin, or a title lit unlike a level. */
+export const MAX_FIRST_RIDE_PROGRAMS = 31
 
 /** `linked` counts `linkProgram` calls from PLAY to the end of the warm-up, null when either was never reached. */
 export function firstRideProgramProblems(linked, max = MAX_FIRST_RIDE_PROGRAMS) {

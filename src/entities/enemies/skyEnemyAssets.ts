@@ -187,9 +187,9 @@ export const PUFF_BOLT_FLEET = new EnemyFleet(PUFF_BOLT_GEO, PUFF_BOLT_MAT, FLEE
 /** A thunderhead shot down (#1401, `StormPuff.tsx`): it rains out, a curtain of rain falling from dark wisps, its last sparks crackling. */
 export const THUNDERHEAD_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'drop', count: 44, colors: ['#dfe8ff', '#a9b8e8', '#7f8cc4'], glow: 1.3, speed: [5, 30], drag: 0.4, gravity: 160, size: 3.2, hold: 0.7 }),
-    layer({ shape: 'mote', count: 14, colors: ['#3a3466', '#4c4680', '#6a63a0'], glow: 1, speed: [10, 45], up: 6, drag: 2, gravity: -3, size: 9, hold: 0.5 }),
-    layer({ shape: 'spark', count: 12, colors: ['#ffd23a', '#fff4b0'], glow: 3, speed: [70, 150], drag: 3.5, size: 1.8 }),
+    layer('drop', 44, 3.2, ['#dfe8ff', '#a9b8e8', '#7f8cc4'], [5, 30], { glow: 1.3, drag: 0.4, gravity: 160, hold: 0.7 }),
+    layer('mote', 14, 9, ['#3a3466', '#4c4680', '#6a63a0'], [10, 45], { glow: 1, up: 6, drag: 2, gravity: -3, hold: 0.5 }),
+    layer('spark', 12, 1.8, ['#ffd23a', '#fff4b0'], [70, 150], { glow: 3, drag: 3.5 }),
   ],
   lifetime: 2.4, scale: 2.2, flash: 8, flashColor: '#ffe27a', sound: 'zap', name: 'thunderhead',
 }

@@ -9,7 +9,7 @@ export const TITAN_PART_DEATH_STYLE: DeathStyle = {
 
 /** A Titan weak point opening (#1750): a crack of light, a burst of sparks out of it, before any shot lands. */
 export const TITAN_OPEN_DEATH_STYLE: DeathStyle = {
-  layers: [layer({ shape: 'spark', count: 28, colors: ['#ffb030', '#fff0c0', '#ff6a10'], glow: 4, speed: [60, 160], up: 40, drag: 1.6, gravity: 90, size: 3, hold: 0.15 })],
+  layers: [layer('spark', 28, 3, ['#ffb030', '#fff0c0', '#ff6a10'], [60, 160], { glow: 4, up: 40, drag: 1.6, gravity: 90, hold: 0.15 })],
   lifetime: 0.9, scale: 3, flash: 6, flashColor: '#ffd080', sound: 'hiss',
 }
 
@@ -31,8 +31,8 @@ export const LAVA_BOMB_AIRBURST_DEATH_STYLE: DeathStyle = { ...TITAN_BREAK_DEATH
 /** Lava heaving where the Titan climbs out: sparks and a few clots, no flash. */
 export const LAVA_BURST_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'spark', count: 36, colors: ['#ff6a10', '#ff3a08', '#ffb030'], glow: 3, speed: [20, 90], up: 110, drag: 1, gravity: 160, size: 3.2, hold: 0.3 }),
-    layer({ shape: 'chunk', count: 6, colors: ['#ff6a10', '#4a2414'], speed: [20, 60], up: 90, drag: 0.5, gravity: 170, size: 7, spin: 4, hold: 0.7 }),
+    layer('spark', 36, 3.2, ['#ff6a10', '#ff3a08', '#ffb030'], [20, 90], { glow: 3, up: 110, drag: 1, gravity: 160, hold: 0.3 }),
+    layer('chunk', 6, 7, ['#ff6a10', '#4a2414'], [20, 60], { up: 90, drag: 0.5, gravity: 170, spin: 4, hold: 0.7 }),
   ],
   lifetime: 1.6, scale: 3, sound: 'hiss',
 }

@@ -8,7 +8,7 @@ import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarge
 import { COMBO_HOLD } from '@/combat/comboRuntime.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { glanceOff } from '@/combat/glance'
-import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_PART_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_PART_DEATH_STYLE, fallOf, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillPop } from '@/entities/enemies/killPop'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
@@ -70,8 +70,10 @@ interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn' | 'tow'> {
   exitSeconds: number | (() => number)
   /** Each destroyed weak point's burst. */
   deathStyle?: DeathStyle
-  /** Burst at each of `BOSS_DEFEAT_BURST_OFFSETS` around the body on its defeat (the fair's confetti shower). */
-  defeatBurst?: DeathStyle
+  /** What it falls in (`fallOf`): its world's stuff, at each of `BOSS_DEFEAT_BURST_OFFSETS` around the body. */
+  defeatBurst?: readonly DeathLayer[]
+  /** How much wider and bigger a giant's fall is, so it clears him. */
+  fallScale?: number
   /** World space, not moved with the body (e.g. the Yeti's snowballs). */
   children?: ReactNode
 }
@@ -127,6 +129,7 @@ export default function BossBase({
   exitSeconds,
   deathStyle = BOSS_PART_DEATH_STYLE,
   defeatBurst,
+  fallScale = 1,
   children,
 }: BossBaseProps) {
   const camera = useThree((s) => s.camera)
@@ -324,9 +327,10 @@ export default function BossBase({
       if (isE2E) e2eBoss.stage = 'defeated'
       const event: BossDefeatedEvent = { id, position: bodyRef.current?.getWorldPosition(new THREE.Vector3()) ?? part.getWorldPosition(new THREE.Vector3()) }
       eventBus.emit('boss:defeated', event)
-      if (defeatBurst) for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(event.position).add(o), defeatBurst)
+      const fall = defeatBurst && fallOf(defeatBurst, fallScale)
+      if (fall) for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(fallScale).add(event.position), fall)
     },
-    [id, spec, parts, fx, publishHud, deathStyle, defeatBurst],
+    [id, spec, parts, fx, publishHud, deathStyle, defeatBurst, fallScale],
   )
 
   useFrame(() => {
