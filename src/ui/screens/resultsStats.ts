@@ -2,7 +2,9 @@
 import type { RunMode } from '@/types/game'
 import { countsForCampaign } from '@/store/useGameStore'
 import type { SfxEngine } from '@/audio/sfx'
+import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { milestoneAt } from '@/combat/comboMilestones'
+import type { NextStar } from '@/levels/scoring'
 import { starPrize, type PrizeKind } from './prizeShelf'
 import { fmt } from '@/ui/fmt'
 
@@ -122,9 +124,49 @@ export function runLines(run: RunLineInput): RunLine[] {
 const ORDINAL = ['first', 'second', 'third']
 
 /** The line under the score: what the next star costs, then the medal to go for (`nextMedalLine`), or a bow with nothing left to win. */
-export function nextStarLine(next: { stars: number; points: number } | null, medalLine: string | null = null): string {
+export function nextStarLine(next: NextStar | null, medalLine: string | null = null): string {
   if (!next) return medalLine ?? 'All three stars. Take a bow.'
   return `${fmt(next.points)} more for the ${ORDINAL[next.stars - 1]} star`
+}
+
+export interface AdviceRun {
+  score: number
+  hits: number
+  shotsFired: number
+  bestCombo: number
+  /** The boss that came and wasn't beaten, or null. */
+  bossLeft: string | null
+}
+
+/** The next star is out of sight: the line says how to get there, not how far it is (#2969). */
+const FAR_TIMES_SCORE = 2
+/** Under this share of shots on target, missing is what cost the run. */
+const WILD_PERCENT = 30
+
+/** The one thing to try next, and the two stat lines behind it, which a save's first results show alone. */
+export interface Advice {
+  text: string
+  stats: readonly [RunLine['stat'], RunLine['stat']]
+}
+
+/** What held the run back, first match first: shots missed, the chain broken early, the boss left standing; else, or with the next star near, its price. */
+export function runAdvice(run: AdviceRun, next: NextStar | null, medalLine: string | null = null): Advice {
+  const top = COMBO_TIERS[TOP_TIER]
+  if (next && next.points > FAR_TIMES_SCORE * run.score) {
+    const pct = accuracyPercent(run.hits, run.shotsFired)
+    if (pct === null || pct < WILD_PERCENT)
+      return {
+        text: `${pct === null ? 'You never fired' : `Only ${pct}% of your shots hit`}. Land one every ${COMBO_TIERS[0].windowS} seconds and the chain builds.`,
+        stats: ['hits', 'accuracy'],
+      }
+    if (run.bestCombo < top.minCount)
+      return {
+        text: `${run.bestCombo > 1 ? `Your best chain was ${run.bestCombo}` : 'You never got a chain going'}. At ${top.minCount} every hit pays ${top.multiplier} times over.`,
+        stats: ['hits', 'combo'],
+      }
+    if (run.bossLeft) return { text: `${run.bossLeft} got away. Save your best aim for its weak points.`, stats: ['hits', 'accuracy'] }
+  }
+  return { text: nextStarLine(next, medalLine), stats: ['hits', 'combo'] }
 }
 
 /**

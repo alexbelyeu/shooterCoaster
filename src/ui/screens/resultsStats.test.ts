@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { accuracyPercent, bulbRing, bulbStar, chainLine, counterWheels, dareLine, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runLines, runMoment, runWrites, type RunLineInput } from './resultsStats'
+import { accuracyPercent, bulbRing, bulbStar, chainLine, counterWheels, dareLine, formatAccuracy, formatBestCombo, isNewRecord, nextStarLine, runAdvice, runLines, runMoment, runWrites, type AdviceRun, type RunLineInput } from './resultsStats'
+import { COMBO_TIERS, TOP_TIER } from '@/combat/comboTiers'
 import { buildPrizeShelf } from './prizeShelf'
 
 describe('accuracy', () => {
@@ -89,6 +90,39 @@ describe('nextStarLine', () => {
   it('names a medal only once all three stars are lit', () => {
     expect(nextStarLine({ stars: 3, points: 90 }, 'Hot Streak went begging by 1 hit')).toBe('90 more for the third star')
     expect(nextStarLine(null, 'Hot Streak went begging by 1 hit')).toBe('Hot Streak went begging by 1 hit')
+  })
+})
+
+describe('runAdvice (#2969)', () => {
+  const far = { stars: 2, points: 6333 }
+  const top = COMBO_TIERS[TOP_TIER]
+  const advice = (over: Partial<AdviceRun>, next: Parameters<typeof runAdvice>[1] = far) =>
+    runAdvice({ score: 502, hits: 13, shotsFired: 26, bestCombo: 6, bossLeft: null, ...over }, next)
+
+  it('a chain broken early: how long it got, and what the top tier pays', () => {
+    expect(advice({ bossLeft: 'The Kraken' })).toEqual({
+      text: `Your best chain was 6. At ${top.minCount} every hit pays ${top.multiplier} times over.`,
+      stats: ['hits', 'combo'],
+    })
+    for (const bestCombo of [0, 1]) expect(advice({ bestCombo }).text).toMatch(/^You never got a chain going\. At /)
+  })
+
+  it('shots missed come first: the time a chain waits for its next hit', () => {
+    const line = `Land one every ${COMBO_TIERS[0].windowS} seconds and the chain builds.`
+    expect(advice({ shotsFired: 130 })).toEqual({ text: `Only 10% of your shots hit. ${line}`, stats: ['hits', 'accuracy'] })
+    expect(advice({ hits: 0, shotsFired: 0, score: 0 }).text).toBe(`You never fired. ${line}`)
+  })
+
+  it('a boss left standing, once the aim and the chain were good', () => {
+    expect(advice({ bestCombo: top.minCount, bossLeft: 'The Kraken' }).text).toBe('The Kraken got away. Save your best aim for its weak points.')
+    expect(advice({ bestCombo: top.minCount }).text).toBe('6,333 more for the second star')
+  })
+
+  it('a strong run keeps the distance, up to twice its score away', () => {
+    expect(advice({ score: 5000 }).text).toBe('6,333 more for the second star')
+    expect(advice({ score: 100 }, { stars: 2, points: 200 }).text).toBe('200 more for the second star')
+    expect(advice({ score: 100 }, { stars: 2, points: 201 }).text).toContain('best chain')
+    expect(advice({}, null).text).toBe('All three stars. Take a bow.')
   })
 })
 

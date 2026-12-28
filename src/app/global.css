@@ -2282,7 +2282,7 @@ body:has(.level-select-sound) .mute-button {
 }
 
 /* The prints (#701, #1309) drop in with the stats. */
-.results-screen[data-sequence='running'] .results-print {
+.results-screen[data-sequence='running']:not([data-first]) .results-print {
   animation: results-photo-drop 450ms 2400ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
 }
 

@@ -7,7 +7,7 @@ import { LEVEL_CHUNK_DELAY_MS, OUT, SECONDS, SEED, SHOT_TIMEOUT, has } from '../
 import { NOT_LOADED, collectErrors, delayLevelChunk, getStats, levelReady, pollUntil } from './level.mjs'
 import { BULLET_SCREEN_CAP } from './play.mjs'
 import { ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
-import { resultsActionsProblems, revealStall, shareMenuProblems } from './results.mjs'
+import { pastFirstFinish, resultsActionsProblems, revealStall, shareMenuProblems } from './results.mjs'
 import { HUD_SELECTORS, aspectProblems, audioBurstProblems, hudLayoutProblems, longChainProblems, offsetTapKills, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
 import { pauseCardLayout, widestPauseCard } from './pause.mjs'
 import { settingsLayout } from './menus.mjs'
@@ -86,6 +86,7 @@ async function mobileResultsPhoto(page, { ended }) {
 /** Phone results (#87, #40): initials by tap through 44 px buttons, then the buttons, board and share menu fit portrait and landscape (mobile-results*.png). */
 async function mobileResults(page) {
   const problems = []
+  await pastFirstFinish(page, 'level1')
   await page.evaluate(() => window.__SC_TEST__.endLevel())
   const shown = await page
     .waitForFunction(() => document.querySelector('.results-screen')?.getAttribute('data-sequence') === 'done', null, { timeout: 60000, polling: 250 })

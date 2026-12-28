@@ -16,7 +16,7 @@ import type { ShareMethod } from '@/ui/share'
 import { scoreCardRun } from '@/ui/scoreCard'
 import type { LeaderboardEntry } from '@/types/game'
 import { onlineEndpoint, onlineLeaderboard, onlinePlan, runAccuracy, worldRows, type OnlineEntry } from '@/app/onlineLeaderboard'
-import { chainLine, dareLine, isNewRecord, nextStarLine, runLines, runMoment, runWrites } from './resultsStats'
+import { chainLine, dareLine, isNewRecord, runAdvice, runLines, runMoment, runWrites } from './resultsStats'
 import { bystanderCount, bystanderNoun, bystanderType } from '@/combat/bystanders'
 import { buildLevelCards, totalStars } from './levelSelectModel'
 import { initialsKey, type InitialsState } from './initialsEntry'
@@ -76,6 +76,9 @@ function snapshotRun() {
     secondsLeft: secondsLeft(s.timeRemaining, s.runMode),
     chainLostAt: s.chainLostAt,
     bossBeaten: s.bossSeconds !== null,
+    bossLeft: s.boss && !s.boss.defeated ? s.boss.name : null,
+    /** A save's first finished ride (#2969): the star, the score and one thing to try. What it won is saved, and hangs on the level select. */
+    first: countsForCampaign(s.runMode) && dareScore(s.runMode) === undefined && Object.keys(s.savedScores).length === 0,
     previousBest: best?.score ?? 0,
     previousStars: best?.stars ?? 0,
     starsInAll: totalStars(buildLevelCards(getAllLevels(), s.savedScores, s.isLevelUnlocked, {})).earned,
@@ -148,13 +151,13 @@ export default function ResultsScreen() {
   /** A house rule its player called (#2516): the run keeps a best of its own, off the stars, medals and boards. */
   const called = calledRule(run.mode) !== undefined
   const apart = daily || called || guest
-  const moment = useMemo(() => runMoment({ ...run, stars, apart }), [run, stars, apart])
+  const moment = useMemo(() => (run.first ? null : runMoment({ ...run, stars, apart })), [run, stars, apart])
   /** The week's card (#2625) once this run is saved, `run.stampCard` until then. */
   const stampCard = useGameStore((s) => s.stampCard)
   const stamped = daily ? stampLine(run.stampCard, stampCard) : null
   /** The gun finish this run's new stars (#2560) or its stamp won. */
   const newStars = countsForCampaign(run.mode) ? Math.max(0, stars - run.previousStars) : 0
-  const finish = finishWon({ stars: run.starsInAll, stamps: run.stampCard.best }, { stars: run.starsInAll + newStars, stamps: stampCard.best })
+  const finish = run.first ? null : finishWon({ stars: run.starsInAll, stamps: run.stampCard.best }, { stars: run.starsInAll + newStars, stamps: stampCard.best })
   const fitted = useSettingsStore((s) => s.gunFinish === finish?.id)
   const momentShown = moment !== null && stage >= STAGE.stats
   /** No Next Level after a daily or a guest ride: each is one run, not a step in the campaign. */
@@ -228,7 +231,7 @@ export default function ResultsScreen() {
     if (writes.board) {
       placed = store.addLeaderboardEntry(config.id, { score: run.score, stars, date: run.date })
       setRank(placed)
-      if (placed !== null) setInitials({ letters: store.lastInitials, slot: 0 })
+      if (placed !== null && !run.first) setInitials({ letters: store.lastInitials, slot: 0 })
     }
     if (!online || !writes.world) return
     const plan = onlinePlan(config.id, daily, record, placed !== null)
@@ -330,10 +333,11 @@ export default function ResultsScreen() {
   const entryOpen = done && initials !== null
   const starsShown = done ? stars : Math.max(0, Math.min(stars, stage - STAGE.star + 1))
   const bystanders = bystanderType(config.enemies)
+  const advice = runAdvice(run, next, run.medalLine)
   const lines = runLines({
     ...run,
     bystanders: bystanders && { noun: bystanderNoun(bystanders), total: bystanderCount(config.enemies), hit: run.bystandersHit },
-  })
+  }).filter((line) => !run.first || advice.stats.includes(line.stat))
   const plates = [
     { to: 'ending', label: 'See the Ending', shown: ending },
     { to: 'next', label: 'Next Level', shown: nextOpen },
@@ -341,13 +345,14 @@ export default function ResultsScreen() {
     { to: 'levels', label: 'Levels', shown: true },
   ] as const
   const go = plates.find((p) => p.to === enterTo)
-  const medals = levelMedals(config.id).filter((m) => run.medals.includes(m.id))
+  const medals = run.first ? [] : levelMedals(config.id).filter((m) => run.medals.includes(m.id))
 
   return (
     <div
       className="results-screen fair-stage"
       data-sequence={done ? 'done' : 'running'}
       data-mode={run.mode.mode}
+      data-first={run.first || undefined}
       onPointerDown={() => {
         if (!done) setStage(STAGE.done)
       }}
@@ -360,7 +365,7 @@ export default function ResultsScreen() {
             <h2 id="results-title" className="fair-title">
               {config.name}
             </h2>
-            <p className="results-message">{rule ? `House rule: ${rule.line}` : config.message}</p>
+            {!run.first && <p className="results-message">{rule ? `House rule: ${rule.line}` : config.message}</p>}
 
             {beat > 0 && (
               <p className="results-dare" data-shown={stage >= STAGE.stats}>
@@ -368,9 +373,9 @@ export default function ResultsScreen() {
               </p>
             )}
 
-            <div className={`results-score${record && !moment ? ' has-record' : ''}`}>
+            <div className={`results-score${record && !moment && !run.first ? ' has-record' : ''}`}>
               <ResultsMarquee score={run.score} stars={stars} counting={counting} lit={stage >= STAGE.star} chase={chase} done={done} />
-              {record && !moment && stage >= STAGE.stats && (
+              {record && !moment && !run.first && stage >= STAGE.stats && (
                 <span className="results-record fair-showcard">{apart ? 'New best' : 'New record'}</span>
               )}
             </div>
@@ -398,7 +403,7 @@ export default function ResultsScreen() {
                   ? 'Your own rule, your own best. Prizes and boards stay put.'
                   : guest
                     ? 'This ride was on the house. Open the world yourself to keep your stars.'
-                    : nextStarLine(next, run.medalLine)}
+                    : advice.text}
             </p>
             {medals.length > 0 && (
               <ul className="results-medals" data-shown={stage >= STAGE.stats} aria-label="Medals won this run">
@@ -410,7 +415,7 @@ export default function ResultsScreen() {
                 ))}
               </ul>
             )}
-            {run.found && (
+            {run.found && !run.first && (
               <p className="results-stamp" data-found data-shown={stage >= STAGE.stats}>
                 {run.found}
               </p>
@@ -498,11 +503,11 @@ export default function ResultsScreen() {
                 <figcaption>On-ride photo</figcaption>
               </figure>
             )}
-            {killCam && <ResultsKillCam clip={killCam} still={reducedMotion} card={card} onShared={onShared} />}
+            {killCam && <ResultsKillCam clip={killCam} still={reducedMotion || run.first} card={card} onShared={onShared} />}
           </div>
         )}
 
-        {!called && !guest && (!daily || world) && (
+        {!called && !guest && !run.first && (!daily || world) && (
           <Animated
             className="results-board-slot"
             from={false}

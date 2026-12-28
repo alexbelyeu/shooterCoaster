@@ -8,6 +8,72 @@ import { copyProblems, watchAnswer } from '../shareAnswer.mjs'
 import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { FRENZY_PRIME } from './hud.mjs'
 
+/** A ride on another world already saved, so this run's results aren't the pared-down first ones (#2969) and show everything it won. */
+export async function pastFirstFinish(page, id) {
+  const other = id === 'level2' ? 'level3' : 'level2'
+  await page.evaluate((level) => window.__SC_TEST__.setSavedScores({ [level]: { level, score: 1, maxScore: 1, stars: 0, timestamp: 0 } }), other)
+}
+
+/** Everything a save's first results leave for the second (#2969): what was won, the board and its initials, the wall's own line. */
+const NOT_ON_FIRST = ['.results-moment', '.results-medal', '.results-stamp', '.results-record', '.results-board', '.results-message', '.results-opened']
+const FIRST_VIEWPORTS = [['desktop', 1280, 720], ['portrait', 390, 844], ['landscape', 844, 390]]
+
+/** A new player's weak first ride (#2969): one star, the second over twice the score away. */
+const FIRST_SCORE = 502
+
+/** Ends the page's ride, a save's first, with a star and a medal won: only the star, the score, one line of advice, two stats and the way on, nothing overlapping (`first-results-<size>.png`). */
+export async function firstFinishProblems(page, prefix) {
+  await page.evaluate((score) => {
+    const t = window.__SC_TEST__
+    t.primeWorldMedal()
+    t.setScore(score)
+    t.endLevel()
+  }, FIRST_SCORE)
+  const shown = await page
+    .waitForFunction(() => document.querySelector('.results-screen')?.getAttribute('data-sequence') === 'done', null, { timeout: 60000, polling: 250 })
+    .then(() => true, () => false)
+  if (!shown) return [`first results: the reveal never finished (${await revealStall(page)})`]
+  const problems = []
+  const viewport = page.viewportSize()
+  for (const [size, width, height] of FIRST_VIEWPORTS) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(600)
+    const screen = await page.evaluate((extra) => {
+      const el = document.querySelector('.results-screen')
+      const box = (e) => {
+        const r = e.getBoundingClientRect()
+        return { name: e.className || e.textContent, x: r.left, y: r.top, w: r.width, h: r.height }
+      }
+      return {
+        extra: extra.filter((s) => el.querySelector(s)),
+        line: el.querySelector('.results-next')?.textContent ?? '',
+        stars: el.querySelectorAll('.results-stars .earned').length,
+        stats: el.querySelectorAll('.results-stat').length,
+        buttons: [...el.querySelectorAll('.results-actions button')].map((b) => b.textContent),
+        boxes: [...el.querySelectorAll('.fair-title, .results-score, .results-stars, .results-next, .results-stats, .results-actions, .results-keys')].map(box).filter((b) => b.w > 0),
+      }
+    }, NOT_ON_FIRST)
+    if (screen.extra.length) problems.push(`first results (${size}): show ${screen.extra.join(', ')}`)
+    if (screen.stars !== 1) problems.push(`first results (${size}): ${screen.stars} stars on ${FIRST_SCORE}, expected 1`)
+    if (!ADVICE_LINE.test(screen.line)) problems.push(`first results (${size}): the line reads "${screen.line}"`)
+    if (screen.stats !== 2) problems.push(`first results (${size}): ${screen.stats} stats, expected the advice's two`)
+    for (const label of ['Next Level', 'Replay'])
+      if (!screen.buttons.includes(label)) problems.push(`first results (${size}): buttons ${JSON.stringify(screen.buttons)} lack ${label}`)
+    screen.boxes.forEach((a, i) => {
+      if (a.x < 0 || a.x + a.w > width) problems.push(`first results (${size}): ${a.name} runs off the side`)
+      for (const b of screen.boxes.slice(i + 1)) if (boxesTouch(a, b)) problems.push(`first results (${size}): ${a.name} overlaps ${b.name}`)
+    })
+    await page.screenshot({ path: path.join(OUT, `${prefix}first-results-${size}.png`), timeout: SHOT_TIMEOUT })
+  }
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('shootercoaster-scores') ?? '{}').state?.savedMedals?.level1 ?? [])
+  if (saved.length === 0) problems.push("first results: the medal the run won wasn't saved for the shelf")
+  await page.setViewportSize(viewport)
+  return problems
+}
+
+/** How to get a star that is far off (#2969, `runAdvice`). */
+const ADVICE_LINE = /^(Only \d+% of your shots hit|You never fired|Your best chain was \d+|You never got a chain going|.+ got away)\. .+\.$/
+
 export async function resultsScreenProblems(page, id, stats, { share }) {
   const screen = await page.evaluate(() => {
     const el = document.querySelector('.results-screen')
@@ -60,9 +126,9 @@ export async function resultsScreenProblems(page, id, stats, { share }) {
   problems.push(...(await resultsActionsProblems(page, 'desktop')))
   // #1309: this run never met its boss, so no kill-cam card (and no empty frame for one).
   if (screen.killCam) problems.push('the results show a kill-cam card for a run that never beat its boss')
-  // #2206: under three stars the results say how far the next one is; with all three, which medal to go for (#2626), or a bow.
+  // #2206: under three stars the results say how to get the next one; with all three, which medal to go for (#2626), or a bow.
   const nextLine = screen.stars < 3 ? /^[\d,]+ more for the (first|second|third) star$/ : /^(All three stars|Still up for grabs: |.+ went begging by \d+ )/
-  if (!nextLine.test(screen.nextStar)) problems.push(`results next-star line "${screen.nextStar}" doesn't fit ${screen.stars} star(s)`)
+  if (!nextLine.test(screen.nextStar) && !(screen.stars < 3 && ADVICE_LINE.test(screen.nextStar))) problems.push(`results next-star line "${screen.nextStar}" doesn't fit ${screen.stars} star(s)`)
   // #2250: the fresh save's first ride leads with its first star (or first three) and the prize that star won; without a star, nothing.
   const [kind, prize] = screen.stars >= 3 ? ['firstThree', 'plush'] : screen.stars > 0 ? ['firstStar', 'pennant'] : []
   if (kind ? screen.moment?.kind !== kind || screen.moment.prize !== prize || !screen.moment.inView : screen.moment)
