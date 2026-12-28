@@ -15,6 +15,7 @@ import { YETI_WARMUP } from '@/entities/bosses/yetiAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { car } from './car'
+import { station } from './station'
 import { miss } from './miss'
 import { scenery } from './scenery'
 import { trick } from './trick'
@@ -29,6 +30,7 @@ export const world: World = {
   showstopper,
   gun,
   car,
+  station,
   miss,
   trick,
   scenery,
