@@ -28,7 +28,7 @@ const DEFLATE_SECONDS = 0.8
 const WRECK_SECONDS = 2
 const FLAT = 0.3
 /** The crash's burst at the hull's middle, on top of its dust (#1890). */
-const CRASH_BURST = scaleDeathStyle(fallOf(PAPER), 0.6)
+const CRASH_BURST = fallOf(PAPER, 0.6)
 /** Propeller, radians a second; it winds down once the blimp is beaten. */
 const PROP_SPIN = 14
 const { hullX, hullRx, hullR } = BLIMP_LAYOUT

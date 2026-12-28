@@ -8,7 +8,7 @@ import { registerCollisionTarget, unregisterCollisionTarget, type CollisionTarge
 import { COMBO_HOLD } from '@/combat/comboRuntime.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { glanceOff } from '@/combat/glance'
-import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_PART_DEATH_STYLE, fallOf, scaleDeathStyle, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_PART_DEATH_STYLE, fallOf, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillPop } from '@/entities/enemies/killPop'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
@@ -327,7 +327,8 @@ export default function BossBase({
       if (isE2E) e2eBoss.stage = 'defeated'
       const event: BossDefeatedEvent = { id, position: bodyRef.current?.getWorldPosition(new THREE.Vector3()) ?? part.getWorldPosition(new THREE.Vector3()) }
       eventBus.emit('boss:defeated', event)
-      if (defeatBurst) for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(fallScale).add(event.position), scaleDeathStyle(fallOf(defeatBurst), fallScale))
+      const fall = defeatBurst && fallOf(defeatBurst, fallScale)
+      if (fall) for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(fallScale).add(event.position), fall)
     },
     [id, spec, parts, fx, publishHud, deathStyle, defeatBurst, fallScale],
   )

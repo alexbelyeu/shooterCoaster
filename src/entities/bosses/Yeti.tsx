@@ -37,8 +37,6 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
 
-const FALL_BURST = fallOf(encore.burst)
-
 const B = YETI_BODY
 const FISTS = ['fist-l', 'fist-r'] as const
 const FIST_SIDE = [1, -1] as const
@@ -252,7 +250,7 @@ export default function Yeti(props: BossProps) {
         nextPuff = 0
         const k = landed ? YETI_BOARD.scale : 1
         root.getWorldPosition(_p)
-        const fall = scaleDeathStyle(FALL_BURST, k)
+        const fall = fallOf(encore.burst, k)
         for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(k).add(_p), fall)
       }
       camera.getWorldPosition(_cam)
