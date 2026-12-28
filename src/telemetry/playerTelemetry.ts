@@ -1,5 +1,7 @@
 /** Player telemetry (#373): one beacon per page load; `main.tsx` installs it behind the Web Analytics gate. */
+import type { BrokenStage } from '@/app/analyticsEvents'
 import { isInternalBrowser, type FlagStorage } from '@/app/analyticsGate'
+import { isChunkFailure } from '@/core/staleBuild'
 import {
   addFrame,
   buildReport,
@@ -64,20 +66,30 @@ export function noteRenderer(gl: WebGLRenderingContext | WebGL2RenderingContext)
   gpu ??= rendererName(gl)
 }
 
-export function installTelemetry(version: string, storage: FlagStorage | null): void {
+/** `onBroke` hears each uncaught error of the game's own and each lost WebGL context as it happens (#2986). */
+export function installTelemetry(version: string, storage: FlagStorage | null, onBroke: (stage: BrokenStage) => void): void {
   if (active) return
   active = true
   // Phones and tablets, as `useRenderBudget`'s `isCoarsePointer`.
   const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false
   const origin = window.location.origin
-  const note = (message: unknown, stack: unknown, filename?: string) => {
-    const text = cleanMessage(message)
-    if (isGameError(filename, text, stack, origin)) recordError(errors, text, firstStackFrame(stack))
+  const note = (err: unknown, stack: unknown, filename?: string) => {
+    const text = cleanMessage(err)
+    if (!isGameError(filename, text, stack, origin)) return
+    recordError(errors, text, firstStackFrame(stack))
+    onBroke(isChunkFailure(err) ? 'chunk' : 'error')
   }
   window.addEventListener('error', (e) => note(e.error ?? e.message, e.error?.stack, e.filename))
   window.addEventListener('unhandledrejection', (e) => note(e.reason, (e.reason as Error | undefined)?.stack))
   // The event doesn't bubble: capture it on its way to the canvas.
-  window.addEventListener('webglcontextlost', () => contextLost++, true)
+  window.addEventListener(
+    'webglcontextlost',
+    () => {
+      contextLost++
+      onBroke('context_lost')
+    },
+    true,
+  )
   void detectWebGpu(navigator as GpuNavigator).then((yes) => {
     webgpu = yes
   })
