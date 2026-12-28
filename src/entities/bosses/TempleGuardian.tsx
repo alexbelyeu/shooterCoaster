@@ -231,9 +231,11 @@ export default function TempleGuardian(props: BossProps) {
       const down = lunge >= 0.5 || (stance === 'rear' && !swapped && laid)
       const bank = place !== 'throat' && place !== 'site' && GUARDIAN_BANKS[place]
       const standing = bank || stance === 'reared'
-      GUARDIAN_STONE_MAT.color.lerpColors(STONE_DAY, STONE_DUSK, DUSK.value)
-      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : STONE_GLOW.dusk * DUSK.value
-      GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * DUSK.value
+      // Under the night's own dark he keeps the day's stone, lit by his glow
+      const dusk = night ? 0 : DUSK.value
+      GUARDIAN_STONE_MAT.color.lerpColors(STONE_DAY, STONE_DUSK, dusk)
+      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : STONE_GLOW.dusk * dusk
+      GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * dusk
       const slamming = fighting && standing && !wading
 
       // Its glyphs shut through each slam while it stands; its heart shut through the lunge and the rear.

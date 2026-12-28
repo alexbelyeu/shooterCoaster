@@ -39,6 +39,7 @@ export interface RimUniforms {
   uEnemyFog: { value: number }
   uKey: { value: number }
   uRimLift: typeof RIM_LIFT
+  uSheen: typeof SHEEN
 }
 
 type LitMaterial = THREE.MeshLambertMaterial | THREE.MeshPhongMaterial | THREE.MeshStandardMaterial
@@ -51,7 +52,7 @@ export const DEFAULT_RIM: Required<Omit<RimOptions, 'key'>> = {
   fog: 0.6,
 }
 
-const RIM_CACHE_KEY = 'sc-enemy-rim-v3'
+const RIM_CACHE_KEY = 'sc-enemy-rim-v4'
 
 /**
  * One uniform shared by every rim material (as `FIRE_FLICKER` is by the gym's grime): it scales each rim from its
@@ -59,24 +60,27 @@ const RIM_CACHE_KEY = 'sc-enemy-rim-v3'
  * material made after `setRimLift` still gets the lift.
  */
 export const RIM_LIFT = { value: 1 }
+/** Shared the same way: the rim's colour laid softly over the whole body, not only its edge (0 = none). */
+export const SHEEN = { value: 0 }
 
 /**
  * Scales every enemy's rim (1 = as authored): a night atmosphere's `enemyRimLift` (#829), so enemies keep a bright
- * edge against a dark sky. Scene-wide.
+ * edge against a dark sky, and its `enemySheen` (#2942), which gives a black body its shape there. Scene-wide.
  */
-export function setRimLift(lift: number): void {
+export function setRimLift(lift: number, sheen = 0): void {
   RIM_LIFT.value = lift
+  SHEEN.value = sheen
 }
 
 const RIM_PARS = /* glsl */ `
 uniform vec3 uRimColor;
-uniform float uRimIntensity, uRimLift, uRimPower, uEnemyFog, uKey;
+uniform float uRimIntensity, uRimLift, uRimPower, uSheen, uEnemyFog, uKey;
 `
 
 const RIM_APPLY = /* glsl */ `
 {
   float rimNdV = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-  outgoingLight += uRimColor * (uRimIntensity * uRimLift * pow(1.0 - rimNdV, uRimPower));
+  outgoingLight += uRimColor * (uRimIntensity * (uRimLift * pow(1.0 - rimNdV, uRimPower) + uSheen * (1.0 - rimNdV)));
   outgoingLight += diffuseColor.rgb * (uKey * rimNdV);
 }
 #include <opaque_fragment>
@@ -106,6 +110,7 @@ export function withRim<T extends LitMaterial>(material: T, options: RimOptions 
     uEnemyFog: { value: options.fog ?? DEFAULT_RIM.fog },
     uKey: { value: options.key ?? 0 },
     uRimLift: RIM_LIFT,
+    uSheen: SHEEN,
   }
   material.userData.rim = uniforms
   material.onBeforeCompile = (shader) => {
