@@ -70,7 +70,7 @@ export interface BoardState {
 export function boardAt(calls: readonly BarkerCall[], t: number): BoardState {
   const index = callIndexAt(calls, t)
   const now = index < 0 ? null : calls[index]
-  const upcoming = index < 0 ? (t < BARKER_CALL.firstAt ? calls[0] : undefined) : calls[index + 1]
+  const upcoming = index < 0 ? calls.find((c) => c.from > t) : calls[index + 1]
   const next = upcoming && upcoming.from - t <= BARKER_CALL.tellSeconds ? upcoming : null
   return { now, next, index }
 }

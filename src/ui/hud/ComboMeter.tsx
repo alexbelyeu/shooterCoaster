@@ -4,6 +4,7 @@ import { eventBus } from '@/core/EventBus'
 import { comboTime } from '@/core/gameClock'
 import { COMBO_MILESTONE_EVENT, milestoneCall, milestoneRank } from '@/combat/comboMilestones'
 import { COMBO_TIERS, comboTierIndex, comboWindowS } from '@/combat/comboTiers'
+import { useCallRefused } from './callStage'
 import type { ComboBrokenEvent } from '@/combat/comboRuntime.hot'
 
 const RING_R = 26
@@ -48,6 +49,7 @@ export default function ComboMeter() {
   const fillRef = useRef<SVGCircleElement>(null)
   const live = count >= 2
   const won = live && wonRun === runId
+  const refused = useCallRefused('milestone', live && called !== null)
 
   useEffect(() => {
     const onBroken = (e: unknown) => setLost({ ...(e as ComboBrokenEvent) })
@@ -76,9 +78,10 @@ export default function ComboMeter() {
 
   useEffect(() => {
     if (called === null) return
-    const t = setTimeout(() => setCalled(null), CALL_MS)
+    // Dropped, not held: room made late would show it for a blink.
+    const t = setTimeout(() => setCalled(null), refused ? 0 : CALL_MS)
     return () => clearTimeout(t)
-  }, [called])
+  }, [called, refused])
 
   useEffect(() => {
     if (!lost) return
@@ -142,7 +145,7 @@ export default function ComboMeter() {
         </span>
         <span className="hud-combo-word">{lastShown.current.word}</span>
       </div>
-      {live && called !== null && (
+      {live && called !== null && !refused && (
         <span key={called} className="hud-combo-call" role="status">
           {milestoneCall(called)}
         </span>

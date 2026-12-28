@@ -81,7 +81,9 @@ function KillProjector() {
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
       if (d.label && !d.trick) onWord(d.label)
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big && (d.bossPart ? 'boss' : 'prize'), trick: d.trick, [d.trick ? 'call' : 'label']: d.label })
+      // A first ride's trick (#2966) pays without its call.
+      const words = !d.trick ? { label: d.label } : useGameStore.getState().firstRide ? {} : { trick: d.trick, call: d.label }
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big && (d.bossPart ? 'boss' : 'prize'), ...words })
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent

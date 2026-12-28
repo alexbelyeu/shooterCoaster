@@ -1,8 +1,10 @@
 import { useGameStore } from '@/store/useGameStore'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { boardAt, callLine, tellLine } from '@/levels/barkerCall'
+import { heardCalls } from '@/levels/firstRide'
 import { BALLOON_COLORS } from '@/entities/enemies/enemyPalette'
 import { FairBoard } from '@/ui/Fair'
+import { useCallRefused } from './callStage'
 
 /**
  * The Barker's Call (#1367): the showman's painted board at the top of the screen naming the colour that pays double,
@@ -11,10 +13,12 @@ import { FairBoard } from '@/ui/Fair'
  */
 export default function BarkerBoard() {
   const calls = useGameStore((s) => s.barkerCalls)
+  const firstRide = useGameStore((s) => s.firstRide)
   const levelTime = useGameStore((s) => RUN_SECONDS - s.timeRemaining)
-  const board = calls ? boardAt(calls, levelTime) : null
+  const board = calls ? boardAt(heardCalls(calls, firstRide), levelTime) : null
   const shown = board?.next ?? board?.now
-  if (!board || !shown) return null
+  const refused = useCallRefused('barker', !!shown)
+  if (!board || !shown || refused) return null
   const telling = board.next !== null
   return (
     <div key={`${shown.from}-${telling}`} className="hud-barker fair-hook" role="status" data-barker-colour={shown.colour} data-barker-tell={telling}>
