@@ -132,7 +132,6 @@ export interface ThemeParkLayout {
   buntingWires: Wire[]
   flags: Placement[]
   tents: (Placement & { color: number; scale?: number })[]
-  hedges: Placement[]
   flagPoles: (Placement & { color: number })[]
   /** Promenades along both sides of the track where it runs low (#1192): open strips, like `path`. */
   walks: PathRow[][]
@@ -142,6 +141,9 @@ export interface ThemeParkLayout {
   benches: Placement[]
   /** The station queue's rail sections (#1206), each QUEUE_RAIL long along its local x. */
   queueRails: Placement[]
+  /** On the hillsides beside the rails from 19 to 35 s (#2861): walled flower gardens and picnics, each laid to its slope. */
+  gardens: THREE.Matrix4[]
+  picnics: THREE.Matrix4[]
 }
 
 export function wirePoint(w: Wire, u: number): [number, number, number] {

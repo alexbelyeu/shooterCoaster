@@ -36,3 +36,14 @@ const MISUSE = /(console\.error|throw new Error)\(\s*(['"])(THREE\.[^\s'"]+(?: \
 export function shortThreeErrors(code) {
   return code.replace(MISUSE, (all, raise, _quote, who) => (/shader|context|WebGL 1/i.test(all) ? all : `${raise}('${who}')`))
 }
+
+/** react-three-fiber's file that throws its misuse messages, and those of the two libraries it brings in (`shortFiberErrors`). */
+export const FIBER_FILE = /\/node_modules\/(@react-three\/fiber\/dist\/events-[\w.-]+|react-use-measure\/dist\/index|react-dom\/cjs\/react-dom-client\.production)\.js$/
+
+/**
+ * react-three-fiber's `R3F: …` errors, react-use-measure's missing ResizeObserver and react-dom's stray form submit keep
+ * their first sentence: the advice and the docs link after it are for whoever is writing the code.
+ */
+export function shortFiberErrors(code) {
+  return code.replace(/(Error\((["'`])(?:R3F: |This browser |A React form )(?:(?!\2\)).)*?[.!]) [A-Z].*?\2\)/g, '$1$2)')
+}
