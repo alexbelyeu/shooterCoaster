@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formationSlots } from '@/entities/spawning/spawnPlacement'
+import { formationSlots } from '@/entities/spawning/formations'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { indexAtT, tAtLoopDistance } from '@/track/arcLength.hot'

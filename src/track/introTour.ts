@@ -9,7 +9,7 @@ import type { ArcTable } from './arcLength'
 import { distanceAtT, tAtLoopDistance } from './arcLength.hot'
 import type { TrackCurve } from './curves/TrackCurve'
 import type { HeroShot } from './introCamera.hot'
-import { clampIntoBounds, type PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import { clampIntoBounds, type PlacementBounds } from '@/entities/spawning/placementBounds'
 import { INTRO_SECONDS } from '@/core/introShot'
 import { smoothstep } from '@/utils/ease'
 

@@ -2,7 +2,7 @@ import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Rng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
-import { clearOfKeepOff, type KeepOff } from './spawnPlacement'
+import { clearOfKeepOff, type KeepOff } from './placementBounds'
 
 /**
  * Level 2's sand wakes (#1361): a scorpion that travels under the sand, all the rider sees a furrow ploughing across the

@@ -1,4 +1,4 @@
-/** Places a wave as it comes, by its kind; the placement rules themselves are `spawnPlacement.ts`'s. Pure: no React, three.js or DOM. */
+/** Places a wave as it comes, by its kind; the rules of each kind are `formationWave.ts`, `tracksideWave.ts` and `wallSwarm.ts`. Pure: no React, three.js or DOM. */
 import type { DarkSectionSpec, EnemyType, EnemyWave, WallSurface } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
 import type { HardRoute } from '@/track/mechanics'
@@ -10,10 +10,13 @@ import { TUBE_BALLOON_SCALE, placeInTube } from '@/track/mirrorMaze'
 import { LOOP_BALLOON_SCALE, placeInLoop } from '@/track/loopBalloons'
 import type { EnemyEntry } from '../enemies/EnemyBase'
 import type { Roost } from '../enemies/batRoost'
-import {
-  clampToBounds, firstLanding, outsideNearField, placeFormationWave, placeTracksideWave, placeWallClimbers, placeWallSwarm, rideToMerge,
-  type EnemyOut, type FormationMotion, type KeepOff, type PlacementBounds, type RideAhead, type SpotClearer,
-} from './spawnPlacement'
+import { clampToBounds, outsideNearField, type KeepOff, type PlacementBounds, type SpotClearer } from './placementBounds'
+import { firstLanding, placeWallClimbers, placeWallSwarm } from './wallSwarm'
+import { placeFormationWave } from './formationWave'
+import { placeTracksideWave } from './tracksideWave'
+import { rideToMerge, type RideAhead } from './rideAhead'
+import type { EnemyOut } from './waveSight'
+import type { FormationMotion } from './formationMotion'
 import { ENEMY_PLACEMENT, WALL_STANDOFF, wallPoint, type WallSlot } from './enemyPlacement'
 import { narrowView, type NarrowView } from './narrowView'
 import { ORBITS, placeOrbit, type SwimOrbit } from './swimOrbit'

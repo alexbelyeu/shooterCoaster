@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
-import { marchHeading, marchMoving, type FormationMotion } from '@/entities/spawning/spawnPlacement'
+import { marchHeading, marchMoving, type FormationMotion } from '@/entities/spawning/formationMotion'
 
 /**
  * A formation member's march: its group's `heading` (undefined: no march, the enemy's own wander) and `moving()`,

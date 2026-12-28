@@ -119,7 +119,7 @@ describe('scorpionSinkhole', () => {
       const steps = seconds * 60
       for (let i = 1; i <= steps; i++) {
         due += hitsPerSecond / 60
-        if (hp <= ploughSpare(i / 60)) shut++
+        if (hp < ploughSpare(i / 60)) shut++
         else if (due >= 1) {
           hp -= PLOUGH_HARM
           due = 0

@@ -53,6 +53,11 @@ export function layoutJetties(track: ArcTable): Matrix4[] {
   })
 }
 
+/** Each jetty's world-to-jetty matrix, for `jettyHides`. */
+export function jettyScreens(jetties: readonly Matrix4[]): Matrix4[] {
+  return jetties.map((m) => m.clone().invert())
+}
+
 /** A flat roof of the old town the rails cross past the first jetty (#2946), at the car's height: dark stone where the last seconds were one pale slope. */
 export const ROOF: readonly StoneBlock[] = [{ pos: [0, -195, 0], size: [112, 300, 112] }]
 

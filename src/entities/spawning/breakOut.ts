@@ -1,5 +1,5 @@
 import type { Vec3 } from '@/utils/vec3'
-import type { RideAhead } from './spawnPlacement'
+import type { RideAhead } from './rideAhead'
 
 /**
  * A wave that breaks out of the world (#1382: level 4's Thaw, snowmen frozen in the ice cave's walls): each member waits

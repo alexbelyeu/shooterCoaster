@@ -16,10 +16,14 @@ import type { EnemyType, EnemyWave, RiddenLevel } from '@/types/level'
 import { maxReadableDistance } from '../enemies/enemyReadability'
 import { ENEMY_PLACEMENT } from './enemyPlacement'
 import { NARROW_BELOW, bestOf, narrowView, stretchCost, type NarrowView, type OnScreen } from './narrowView'
-import {
-  ENTRY_SECONDS, NEAR_FIELD, formationSlots, indexAhead, placeFormationWave, placeTracksideWave, rideAheadOfWaves, riderFrame, trackPoint, tracksideSlots,
-  type ChoreographedFormation, type EnemyOut, type RiderFrame,
-} from './spawnPlacement'
+import { ENTRY_SECONDS, rideAheadOfWaves } from './rideAhead'
+import { NEAR_FIELD } from './placementBounds'
+import { formationSlots, type ChoreographedFormation } from './formations'
+import { indexAhead, riderFrame, trackPoint, type RiderFrame } from './riderView'
+import { placeFormationWave } from './formationWave'
+import { placeTracksideWave } from './tracksideWave'
+import { tracksideSlots } from './tracksideSlots'
+import type { EnemyOut } from './waveSight'
 import type { Vec3 } from '@/utils/vec3'
 
 const UPRIGHT = 390 / 844
