@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { track } from '@vercel/analytics'
 import { Analytics } from '@vercel/analytics/react'
 import App from './app/App'
-import { createRunEvents, SHARED_EVENT, shareEvent } from './app/analyticsEvents'
+import { createRideSmoothness, createRunEvents, SHARED_EVENT, shareEvent } from './app/analyticsEvents'
 import type { ShareMethod } from './ui/share'
 import {
   analyticsEnabled,
@@ -21,7 +21,7 @@ import { markStartup } from './core/startupMarks'
 import { useGameStore } from './store/useGameStore'
 import { startLeftRide } from './app/rideAgain'
 import { installStaleReload } from './app/staleReload'
-import { installTelemetry } from './telemetry/playerTelemetry'
+import { installTelemetry, rideP95Ms } from './telemetry/playerTelemetry'
 import { isE2E } from './testing/e2eState'
 import { perfRequested } from './perf/perfFlag'
 
@@ -45,9 +45,13 @@ if (serviceWorkerEnabled(__BUILT_ON_VERCEL__, __PORTAL_BUILD__, search) && 'serv
 const analyticsOn = analyticsEnabled(__BUILT_ON_VERCEL__, search, internal)
 if (analyticsOn) {
   const runEvents = createRunEvents(() => performance.now())
+  const rideSmoothness = createRideSmoothness()
   useGameStore.subscribe((next, prev) => {
     const event = runEvents.change(prev, next)
-    if (event) track(event.name, event.props)
+    if (!event) return
+    track(event.name, event.props)
+    const smoothness = rideSmoothness(event, next.runMode, rideP95Ms(next.runId))
+    if (smoothness) track(smoothness.name, smoothness.props)
   })
   // Only `pagehide`: a hidden tab (a phone switching apps) is a pause, not an abandon (#1208).
   window.addEventListener('pagehide', () => {

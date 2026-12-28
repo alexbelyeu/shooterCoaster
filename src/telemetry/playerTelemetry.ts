@@ -4,11 +4,14 @@ import {
   addFrame,
   buildReport,
   cleanMessage,
+  clearFrames,
   createLevelFrames,
   detectWebGpu,
   firstStackFrame,
   isGameError,
   MAX_LEVELS,
+  MIN_FRAMES,
+  percentileMs,
   recordError,
   type ErrorEntry,
   type GpuNavigator,
@@ -19,6 +22,9 @@ export const TELEMETRY_ENDPOINT = '/api/telemetry'
 
 const errors: ErrorEntry[] = []
 const levels = new Map<string, LevelFrames>()
+/** The current run's frames alone: `levels` adds up every run of a level, quits included. */
+const ride = createLevelFrames('')
+let rideRunId = -1
 let contextLost = 0
 let gpu: string | null = null
 let webgpu: boolean | null = null
@@ -26,7 +32,12 @@ let active = false
 
 export const telemetryActive = () => active
 
-export function recordFrame(level: string, ms: number, quality: string, dpr: number): void {
+export function recordFrame(runId: number, level: string, ms: number, quality: string, dpr: number): void {
+  if (runId !== rideRunId) {
+    rideRunId = runId
+    clearFrames(ride)
+  }
+  addFrame(ride, ms)
   let lf = levels.get(level)
   if (!lf) {
     if (levels.size >= MAX_LEVELS) return
@@ -36,6 +47,11 @@ export function recordFrame(level: string, ms: number, quality: string, dpr: num
   addFrame(lf, ms)
   lf.quality = quality
   lf.dpr = dpr
+}
+
+/** Run `runId`'s p95 frame time (#2967); null when too few of its frames were timed. */
+export function rideP95Ms(runId: number): number | null {
+  return runId === rideRunId && ride.frames >= MIN_FRAMES ? percentileMs(ride.hist, ride.frames, 0.95) : null
 }
 
 /** The unmasked renderer where the browser offers it (newer Chrome returns it from RENDERER anyway). */

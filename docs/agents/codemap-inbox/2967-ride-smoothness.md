@@ -1,0 +1,1 @@
+- `src/telemetry/`: `playerTelemetry.ts` `recordFrame` also keeps the current run's frames alone (keyed by `runId`, outside the beacon's `MAX_LEVELS`); `rideP95Ms(runId)` reads them (`playerTelemetry.test.ts`). `main.tsx` sends it as `ride_smoothness` beside `level_complete`: pure `createRideSmoothness` / `smoothnessBucket` in `src/app/analyticsEvents.ts` (#2967).

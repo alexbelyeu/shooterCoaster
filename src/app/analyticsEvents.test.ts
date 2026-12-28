@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import type { GamePhase } from '@/types/game'
-import { analyticsEventFor, createRunEvents, shareEvent, tensPercent, type RunSnapshot } from './analyticsEvents'
+import { analyticsEventFor, createRideSmoothness, createRunEvents, shareEvent, smoothnessBucket, tensPercent, type RunSnapshot } from './analyticsEvents'
 
 const level1 = getLevelConfig('level1')!
 
@@ -256,5 +256,59 @@ describe('shareEvent', () => {
   it("carries the level and the method, and a Daily Run's share as level `daily` (#268)", () => {
     expect(shareEvent('level3', 'x', false)).toEqual({ name: 'share', props: { level: 'level3', method: 'x' } })
     expect(shareEvent('level3', 'image_native', true)).toEqual({ name: 'share', props: { level: 'daily', method: 'image_native' } })
+  })
+})
+
+describe('ride_smoothness (#2967)', () => {
+  it('puts each bucket edge in the lower bucket', () => {
+    const edges = [[1, 'le17'], [17, 'le17'], [17.25, 'le25'], [25, 'le25'], [25.25, 'le34'], [34, 'le34'], [34.25, 'le50'], [50, 'le50'], [50.25, 'gt50'], [100, 'gt50']] as const
+    for (const [ms, bucket] of edges) expect(smoothnessBucket(ms), `${ms} ms`).toBe(bucket)
+  })
+
+  /** A page load: feeds store changes through the run events, as `main.tsx` does, and keeps the smoothness ones. */
+  function pageLoad(p95Ms: number | null = 16.75) {
+    const runs = createRunEvents(() => 0)
+    const smoothness = createRideSmoothness()
+    return {
+      runs,
+      change(prev: RunSnapshot, next: RunSnapshot, p95 = p95Ms) {
+        const event = runs.change(prev, next)
+        return event && smoothness(event, next.runMode, p95)
+      },
+    }
+  }
+
+  it('goes with a finished ride, once per level per page load, carrying only the level and the bucket', () => {
+    const { change } = pageLoad()
+    expect(change(snap('levelSelect'), snap('playing'))).toBeNull()
+    expect(change(snap('playing'), snap('results'))).toEqual({ name: 'ride_smoothness', props: { level: 'level1', p95: 'le17' } })
+    const again = { runId: 2 }
+    expect(change(snap('results'), snap('playing', again))).toBeNull()
+    expect(change(snap('playing', again), snap('results', again), 60)).toBeNull()
+    const other = { runId: 3, currentLevel: 'level2' }
+    expect(change(snap('playing', other), snap('results', other), 60)).toEqual({ name: 'ride_smoothness', props: { level: 'level2', p95: 'gt50' } })
+  })
+
+  it('sends nothing for a quit or an abandoned ride, even one that finishes after a restore', () => {
+    const { runs, change } = pageLoad()
+    change(snap('levelSelect'), snap('playing'))
+    expect(change(snap('paused'), snap('title'))).toBeNull()
+    const second = { runId: 2 }
+    change(snap('title'), snap('playing', second))
+    expect(runs.pageHide(snap('playing', second))?.name).toBe('level_abandon')
+    expect(change(snap('playing', second), snap('results', second))).toBeNull()
+  })
+
+  it("counts campaign rides only, and a skipped finish doesn't use up the level's event", () => {
+    const { change } = pageLoad()
+    const others: RunSnapshot['runMode'][] = [
+      { mode: 'daily', dateKey: '2026-10-31' },
+      { mode: 'together', pads: 2 },
+      { mode: 'pass', names: ['ACE', 'BOB'], order: [0, 1], scores: [], beat: 0 },
+      { mode: 'bossRush', stage: 1, seconds: 20 },
+    ]
+    for (const runMode of others) expect(change(snap('playing', { runMode }), snap('results', { runMode }))).toBeNull()
+    expect(change(snap('playing'), snap('results'), null)).toBeNull()
+    expect(change(snap('playing'), snap('results'))).not.toBeNull()
   })
 })

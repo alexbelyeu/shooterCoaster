@@ -68,6 +68,12 @@ export function addFrame(lf: LevelFrames, ms: number): void {
   if (ms > lf.maxMs) lf.maxMs = ms
 }
 
+export function clearFrames(lf: LevelFrames): void {
+  lf.hist.fill(0)
+  lf.frames = 0
+  lf.maxMs = 0
+}
+
 /** The bin's midpoint (100 for the open last bin). */
 export function percentileMs(hist: Uint32Array, total: number, p: number): number {
   if (total <= 0) return 0
