@@ -120,16 +120,13 @@ export function skyDressing(layout: SkyLayout, track: ArcTable, bare: readonly n
   const kept = props.filter((p) => ashore(p.x, p.z, footprint(p)))
   const rigged = ropes.filter((r) => [r.a, r.b].every(([x, , z]) => ashore(x, z, 4)))
   const quay = Array.from({ length: QUAY.planks }, (_, i) => trackFrameAt(track, QUAY.from + i * QUAY.plank))
-  for (const n of CARGO) {
-    const { x, z, tx, tz } = quay[Math.abs(n)]
-    const out = Math.sign(n) * 66
-    kept.push({ kind: 'crates', x: x - tz * out, y: 0, z: z + tx * out, yaw: n, scale: 1.25, height: 0, variant: n & 1 })
+  // Cargo by three of its planks, on the rider's right: the left is the view
+  for (const n of [14, 23, 57]) {
+    const { x, z, tx, tz } = quay[n]
+    kept.push({ kind: 'crates', x: x - tz * 66, y: 0, z: z + tx * 66, yaw: n, scale: 1.25, height: 0, variant: n })
   }
   return { props: kept, ropes: rigged, quay }
 }
-
-/** Cargo stacked along the quay: the plank each stack stands by, to the rider's left when negative. */
-const CARGO = [14, 23, -45, 57] as const
 
 interface Spot { x: number; z: number }
 interface Patch extends Spot { spread: number }

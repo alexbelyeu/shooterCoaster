@@ -48,7 +48,6 @@ export function islandsGeometry(islands: readonly { matrix: THREE.Matrix4; seed:
         const shore = harbourShore(p.getX(i), p.getZ(i))
         p.setXYZ(i, p.getX(i) * shore, p.getY(i), p.getZ(i) * shore)
       }
-      g.computeVertexNormals()
     }
     return g.applyMatrix4(matrix)
   })
@@ -117,12 +116,14 @@ function pierParts(): THREE.BufferGeometry[] {
   const z = STATION.z
   const length = PIER.to - PIER.from
   const mid = (PIER.from + PIER.to) / 2
-  const parts: THREE.BufferGeometry[] = [
-    // Two stringers under the planks, then the planks across them in two tones
-    ...[-1, 1].map((s) => paintedBox('#5a4230', [mid, PIER.deck - PIER.thick - 0.7, z + s * PIER.width * 0.3], [length, 1.4, 1.6])),
-    // Sleepers from the deck up into the station's platforms (54 long, their middle 8 behind the car's start: `mechanicsGeometry.ts`)
-    ...[-1, 1].map((s) => paintedBox('#5a4230', [STATION.x + 8, PIER.deck + 0.5, z + s * 9.6], [54, 1.2, 2.4])),
-  ]
+  // Along each side: a stringer under the planks, a sleeper from the deck up into the station's platforms (54 long, their middle
+  // 8 behind the car's start: `mechanicsGeometry.ts`), the railing's top rail, and a bollard at the far end
+  const parts = [-1, 1].flatMap((s) => [
+    paintedBox('#5a4230', [mid, PIER.deck - PIER.thick - 0.7, z + s * PIER.width * 0.3], [length, 1.4, 1.6]),
+    paintedBox('#5a4230', [STATION.x + 8, PIER.deck + 0.5, z + s * 9.6], [54, 1.2, 2.4]),
+    paintedBox('#7d5735', [mid, PIER.deck + 4, z + s * (PIER.width / 2 - 1)], [length - 2, 0.6, 0.6]),
+    cylinder(1.1, 1.3, 2.8, 8, '#3b3640', [PIER.to - 4, PIER.deck - 0.4, z + s * (PIER.width / 2 - 4)]),
+  ])
   const plank = 3.2
   for (let k = 0, x = PIER.from + plank / 2; x < PIER.to; k++, x += plank) {
     parts.push(paintedBox(k % 3 ? '#93693f' : '#7d5735', [x, PIER.deck - PIER.thick / 2, z], [plank - 0.35, PIER.thick, PIER.width]))
@@ -147,11 +148,6 @@ function pierParts(): THREE.BufferGeometry[] {
     }
     if (!onHarbourTurf(x, z)) parts.push(paintedBox('#4e3a2a', [x, PIER.deck - PIER.piling * 0.6, z], [1, 1, PIER.width - 2]))
   }
-  // The railing's top rails, and two bollards at the far end
-  for (const s of [-1, 1]) {
-    parts.push(paintedBox('#7d5735', [mid, PIER.deck + 4, z + s * (PIER.width / 2 - 1)], [length - 2, 0.6, 0.6]))
-    parts.push(cylinder(1.1, 1.3, 2.8, 8, '#3b3640', [PIER.to - 4, PIER.deck - 0.4, z + s * (PIER.width / 2 - 4)]))
-  }
   return parts
 }
 
@@ -169,7 +165,7 @@ export function harbourGeometry(): THREE.BufferGeometry {
       const a = (k / 6) * Math.PI * 2
       return paintedBox('#2c2a30', [LIGHTHOUSE.x + Math.sin(a) * LIGHTHOUSE.radius * 0.6, top + 24 + LIGHTHOUSE.height + 23, LIGHTHOUSE.z + Math.cos(a) * LIGHTHOUSE.radius * 0.6], [2.5, 30, 2.5])
     }),
-    painted(new THREE.ConeGeometry(CAP_RADIUS, CAP_TIP_Y - CAP_BASE_Y, 12), '#c8352e', [LIGHTHOUSE.x, (CAP_BASE_Y + CAP_TIP_Y) / 2, LIGHTHOUSE.z]),
+    cylinder(0, CAP_RADIUS, CAP_TIP_Y - CAP_BASE_Y, 12, '#c8352e', [LIGHTHOUSE.x, CAP_BASE_Y, LIGHTHOUSE.z]),
     // Mooring mast: a tapered dark iron tower, cross braces, and a head cap the airship's nose is tied to
     cylinder(4, 14, mast, 4, '#3b3640', [MAST.x, top, MAST.z]),
     ...[0.25, 0.5, 0.75].map((f) => paintedBox('#5a525e', [MAST.x, top + mast * f, MAST.z], [34 * (1 - f * 0.7), 3, 3])),

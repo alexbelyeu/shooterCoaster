@@ -82,8 +82,8 @@ function tree(leaf: string): THREE.BufferGeometry[] {
 function pine(leaf: string): THREE.BufferGeometry[] {
   return [
     cylinder(1.2, 1.6, 8, 5, WOOD, [0, 0, 0], true),
-    painted(new THREE.ConeGeometry(10, 20, 6), leaf, [0, 16, 0]),
-    painted(new THREE.ConeGeometry(7, 16, 6), leaf, [0, 26, 0]),
+    cylinder(0, 10, 20, 6, leaf, [0, 6, 0]),
+    cylinder(0, 7, 16, 6, leaf, [0, 18, 0]),
   ]
 }
 
@@ -91,7 +91,7 @@ function lamp(): THREE.BufferGeometry[] {
   return [
     cylinder(0.6, 0.9, PROP.lamp - 2, 5, '#2c2a30', [0, 0, 0], true),
     box(3, 4, 3, '#ffd98a', [0, PROP.lamp - 4, 0]),
-    painted(new THREE.ConeGeometry(2.6, 2.5, 4), '#2c2a30', [0, PROP.lamp + 1.2, 0]),
+    cylinder(0, 2.6, 2.5, 4, '#2c2a30', [0, PROP.lamp - 0.05, 0]),
   ]
 }
 
@@ -103,7 +103,7 @@ function crates(wood: string, band: string): THREE.BufferGeometry[] {
   return [
     crate(9, wood, band, [0, 0, 0]),
     crate(7, '#a87c4f', band, [1, 9, 1], 0.7),
-    box(8, 8, 8, '#7d5735', [9, 0, 3], [0, 0.4, 0]),
+    crate(8, wood, band, [9, 0, 3], 0.4),
   ]
 }
 
@@ -225,7 +225,7 @@ function quayParts(quay: SkyDressing['quay']): THREE.BufferGeometry[] {
   const at = (n: number, out: number, y: number): Vec3 => [quay[n].x - quay[n].tz * out, y, quay[n].z + quay[n].tx * out]
   const slab = (n: number, from: number, to: number, y: number, color: string) =>
     paintedPolygon([[n, from], [n, to], [n + 1, from], [n, to], [n + 1, to], [n + 1, from]].flatMap(([k, out]) => at(k, out, y)), color)
-  const parts = BAY_ROCKS.map(([x, z]) => cylinder(30, 6, 90, 7, (_x, y) => (y > 44 ? ISLAND_COLORS.turf : ISLAND_COLORS.stone), [x, -TURF_SINK - 90, z]))
+  const parts = BAY_ROCKS.map(([x, z]) => cylinder(30, 6, 90, 7, ISLAND_COLORS.stone, [x, -TURF_SINK - 90, z]))
   for (let n = 0; n < quay.length - 1; n++) {
     parts.push(slab(n, -QUAY_HALF, QUAY_HALF, 2, n % 3 ? '#a87c4f' : '#93693f'))
     for (const side of [-QUAY_HALF, QUAY_HALF - 4]) parts.push(slab(n, side, side + 4, 3, '#e8c9a0'))
