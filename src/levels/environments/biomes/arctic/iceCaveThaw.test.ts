@@ -3,7 +3,8 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
-import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { biomeHeightFunction } from '@/levels/environments/biomeRegistry'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
@@ -16,7 +17,8 @@ import { CLINGERS } from './shelfBreak'
 
 const curve = createTrackCurve(ARCTIC_TRACK)
 const table = buildArcTable(curve)
-const groundFn = createTerrainSurface(biomeHeightFunction('arctic', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('arctic'))
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const groundFn = drawnTerrain('arctic', biomeHeightFunction('arctic', trackSamples), trackSamples).surface
 const cave = ARCTIC_TRACK.darkSections!.find((s) => s.look === 'ice')!
 const span = iceCaveSpan(table, cave)
 const sections = ARCTIC_TRACK.darkSections!

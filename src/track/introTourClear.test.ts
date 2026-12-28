@@ -3,7 +3,8 @@ import { BIOMES, biomeHeightFunction } from '@/levels/environments/biomeRegistry
 import { cityObstacles, layoutCity } from '@/levels/environments/biomes/desert/city'
 import { levelTrees, tourObstacles } from '@/levels/environments/shared/treePlacement'
 import { shippedLevels } from '@/levels/shippedLevels'
-import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain, type DrawnTerrain } from '@/utils/thinTerrain'
 import { buildArcTable } from './arcLength'
 import { createTrackCurve } from './curves/createTrackCurve'
 import { tourPose } from './introCamera.hot'
@@ -16,10 +17,11 @@ const LEVELS = shippedLevels().map((level) => {
   const table = buildArcTable(curve)
   const { eyeHeight, trackScale } = getTrackDimensions(level.track)
   const biome = BIOMES[level.biome]
-  const height = biomeHeightFunction(level.biome, sampleTrackPath((t) => curve.getPointAt(t)))
-  const ground = biome.floorAsDrawn ? height : createTerrainSurface(height, getTerrainMeshSize(level.biome))
+  const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+  const height = biomeHeightFunction(level.biome, trackSamples)
+  const { surface: ground, index }: DrawnTerrain = biome.floorAsDrawn ? { surface: height } : drawnTerrain(level.biome, height, trackSamples)
   const { hero, bounds } = biome
-  const obstacles = tourObstacles(biome, ground, table, levelTrees(level.biome, biome, level.environment.treeCount, height, table))
+  const obstacles = tourObstacles(biome, ground, table, levelTrees(level.biome, biome, level.environment.treeCount, height, index ? ground : height, table))
   const input = { curve, table, seatT: 0, eyeHeight, trackScale, hero, heroGround: hero.ground ?? ground(hero.x, hero.z), ground, bounds }
   return { id: level.id, input, obstacles }
 })

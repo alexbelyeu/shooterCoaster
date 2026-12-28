@@ -150,7 +150,7 @@ describe("level 4's ice cave keeps scenery out (#911)", () => {
   })
 
   it('places no boulder, ice column, pond, crystal or drift under it', () => {
-    const { boulders, columns, ponds } = arcticSites(table, flat)
+    const { boulders, columns, ponds } = arcticSites(table, flat, flat)
     expect([...boulders, ...columns, ...ponds].filter(underVault)).toEqual([])
     expect(scatter(table).filter(underVault)).toEqual([])
     // Without the vault on the table the same scatter does land under it: the check above is not vacuous.

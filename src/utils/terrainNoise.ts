@@ -40,6 +40,15 @@ function seedNoise(seed: number) {
 
 seedNoise(42)
 
+/** One corner's share of the noise, (x, y) away from it. */
+function cornerNoise(corner: number, x: number, y: number): number {
+  let t = 0.5 - x * x - y * y
+  if (t < 0) return 0
+  t *= t
+  const [gx, gy] = grad3[permMod12[corner]]
+  return t * t * (gx * x + gy * y)
+}
+
 function simplex2(x: number, y: number): number {
   const s = (x + y) * F2
   const i = Math.floor(x + s)
@@ -61,28 +70,10 @@ function simplex2(x: number, y: number): number {
   const ii = i & 255
   const jj = j & 255
 
-  let n0 = 0, n1 = 0, n2 = 0
+  const n0 = cornerNoise(ii + perm[jj], x0, y0)
+  const n1 = cornerNoise(ii + i1 + perm[jj + j1], x1, y1)
+  const n2 = cornerNoise(ii + 1 + perm[jj + 1], x2, y2)
 
-  let t0 = 0.5 - x0 * x0 - y0 * y0
-  if (t0 >= 0) {
-    t0 *= t0
-    const gi0 = permMod12[ii + perm[jj]]
-    n0 = t0 * t0 * (grad3[gi0][0] * x0 + grad3[gi0][1] * y0)
-  }
-
-  let t1 = 0.5 - x1 * x1 - y1 * y1
-  if (t1 >= 0) {
-    t1 *= t1
-    const gi1 = permMod12[ii + i1 + perm[jj + j1]]
-    n1 = t1 * t1 * (grad3[gi1][0] * x1 + grad3[gi1][1] * y1)
-  }
-
-  let t2 = 0.5 - x2 * x2 - y2 * y2
-  if (t2 >= 0) {
-    t2 *= t2
-    const gi2 = permMod12[ii + 1 + perm[jj + 1]]
-    n2 = t2 * t2 * (grad3[gi2][0] * x2 + grad3[gi2][1] * y2)
-  }
 
   // Returns value in [-1, 1]
   return 70 * (n0 + n1 + n2)
@@ -118,6 +109,8 @@ export interface NoiseTerrainConfig {
   terraces?: readonly Terrace[]
   /** Gorges cut down through the hills (the jungle's ravine under level 8's jump gap, #1181). */
   ravines?: readonly Ravine[]
+  /** Draw fewer triangles where the ground is level or far from the rails (`thinTerrain.ts`, #2904). */
+  thin?: boolean
 }
 
 /** Flat ground at height `y` within `radius` of (x, z), easing back into the noise over the next `falloff`. */
@@ -214,6 +207,7 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
     flatRadius: 600,
     transitionWidth: 600,
     meshSize: 6000,
+    thin: true,
   },
   ocean: {
     frequency: 0.0007,
@@ -242,6 +236,7 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
     flatRadius: 600,
     transitionWidth: 900,
     meshSize: 10000,
+    thin: true,
     // The ice shelf (biomes/arctic/shelfBreak.ts, #1384): a flat floor in the helix's basin and down the Yeti's valley,
     // which breaks into floes and black water at the airtime crest.
     ravines: [
@@ -281,6 +276,7 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
     flatRadius: 2600,
     transitionWidth: 1200,
     meshSize: 6000,
+    thin: true,
   },
   // Jungle Ruins (#870): steep wooded hills close round the ride, the track's corridor carving the valleys it runs in.
   jungle: {
@@ -386,20 +382,14 @@ export function createHeightFunction(
   const config = BIOME_TERRAIN_CONFIGS[biome]
   if ('authoredFloor' in config) throw new Error(`${biome} has an authored floor: use groundOf`)
 
+  // Past its farthest reach from the middle no ground is suppressed, so most of it needn't look for a track point.
+  const trackReach = Math.max(...(trackSamples ?? []).map((s) => Math.hypot(s.x, s.z))) + TRACK_SOFT_RADIUS
+
   return (x: number, z: number): number => {
     const dist = Math.sqrt(x * x + z * z)
 
-    // Distance-based amplitude envelope: flat center, rising to full at edges
-    let envelope: number
-    if (dist < config.flatRadius) {
-      envelope = 0
-    } else if (dist < config.flatRadius + config.transitionWidth) {
-      const t = (dist - config.flatRadius) / config.transitionWidth
-      // Smooth ease-in curve
-      envelope = t * t * (3 - 2 * t)
-    } else {
-      envelope = 1
-    }
+    // Distance-based amplitude envelope: flat center, rising smoothly to full at edges
+    const envelope = smoothstep01(Math.min(1, Math.max(0, (dist - config.flatRadius) / config.transitionWidth)))
 
     // Multi-octave fractal noise
     let value = 0
@@ -439,18 +429,13 @@ export function createHeightFunction(
       height += mesaNoise(x, z) * envelope
     }
 
-    // Ensure flat center stays at base level
-    if (envelope === 0) {
-      height = config.baseY
-    }
-
     if (config.terraces) height = onTerraces(config.terraces, x, z, height)
     if (config.ravines) height = inRavines(config.ravines, x, z, height)
 
     // --- Track corridor suppression ---
     // Find the lowest track Y among all nearby samples, then suppress terrain below it.
     // Two zones: hard clamp (inner) and smooth blend (outer).
-    if (trackSamples) {
+    if (trackSamples && dist < trackReach) {
       const softR2 = TRACK_SOFT_RADIUS * TRACK_SOFT_RADIUS
       let minDist2D = Infinity
       let lowestTrackY = Infinity
@@ -462,12 +447,8 @@ export function createHeightFunction(
         const d2 = dx * dx + dz * dz
         if (d2 < softR2) {
           // Track the closest point AND the lowest track Y within range
-          if (d2 < minDist2D) {
-            minDist2D = d2
-          }
-          if (s.y < lowestTrackY) {
-            lowestTrackY = s.y
-          }
+          minDist2D = Math.min(minDist2D, d2)
+          lowestTrackY = Math.min(lowestTrackY, s.y)
         }
       }
 
@@ -476,15 +457,9 @@ export function createHeightFunction(
         const maxAllowed = lowestTrackY - TRACK_CLEARANCE
 
         if (height > maxAllowed) {
-          if (dist2D < TRACK_HARD_RADIUS) {
-            // Hard zone: always clamp
-            height = maxAllowed
-          } else {
-            // Soft zone: smooth blend from clamped to natural
-            const blend = (dist2D - TRACK_HARD_RADIUS) / (TRACK_SOFT_RADIUS - TRACK_HARD_RADIUS)
-            const smoothBlend = blend * blend * (3 - 2 * blend)
-            height = maxAllowed + (height - maxAllowed) * smoothBlend
-          }
+          // Hard zone: always clamped; soft zone: a smooth blend from clamped to natural
+          const blend = Math.max(0, (dist2D - TRACK_HARD_RADIUS) / (TRACK_SOFT_RADIUS - TRACK_HARD_RADIUS))
+          height = maxAllowed + (height - maxAllowed) * smoothstep01(blend)
         }
       }
     }
@@ -519,33 +494,20 @@ export function getTerrainMeshSize(biome: BiomeType): number {
   return BIOME_TERRAIN_CONFIGS[biome].meshSize
 }
 
-/**
- * Height of the terrain *as drawn*: the rendered mesh only samples `heightFn` at
- * its grid vertices (~47–94 units apart) and is linear in between, so on ridged
- * biomes it can differ from `heightFn` by tens of units. Anything that must sit
- * exactly on the visible ground (support-tower footings) should use this.
- * Matches THREE.PlaneGeometry's triangulation after rotateX(-PI/2).
- */
-export function createTerrainSurface(
-  heightFn: HeightFunction,
-  size: number,
-  segments = TERRAIN_MESH_SEGMENTS,
-): HeightFunction {
-  const n = segments + 1
+/** `heightFn` at every vertex of the rendered mesh, row-major in z. */
+export function gridHeights(heightFn: HeightFunction, size: number): Float64Array {
+  const n = TERRAIN_MESH_SEGMENTS + 1
+  const at = (i: number) => (i * size) / TERRAIN_MESH_SEGMENTS - size / 2
+  return new Float64Array(n * n).map((_, k) => heightFn(at(k % n), at(Math.floor(k / n))))
+}
+
+/** Height of the ground over `heights` (`gridHeights`), linear in each triangle: THREE.PlaneGeometry's after rotateX(-PI/2). */
+export function gridSurface(heights: Float64Array, size: number): HeightFunction {
+  const segments = TERRAIN_MESH_SEGMENTS
   const cell = size / segments
   const half = size / 2
-  const cache = new Float64Array(n * n).fill(NaN)
-  const vertex = (ix: number, iz: number) => {
-    const cx = Math.min(segments, Math.max(0, ix))
-    const cz = Math.min(segments, Math.max(0, iz))
-    const k = cz * n + cx
-    let h = cache[k]
-    if (Number.isNaN(h)) {
-      h = heightFn(-half + cx * cell, -half + cz * cell)
-      cache[k] = h
-    }
-    return h
-  }
+  const clamp = (i: number) => Math.min(segments, Math.max(0, i))
+  const vertex = (ix: number, iz: number) => heights[clamp(iz) * (segments + 1) + clamp(ix)]
   return (x: number, z: number): number => {
     const gx = (x + half) / cell
     const gz = (z + half) / cell
@@ -561,4 +523,12 @@ export function createTerrainSurface(
     const hc = vertex(ix + 1, iz + 1)
     return hc + (vertex(ix, iz + 1) - hc) * (1 - fx) + (vertex(ix + 1, iz) - hc) * (1 - fz)
   }
+}
+
+/**
+ * The ground as an unthinned mesh draws it, tens of units off `heightFn` between its vertices on ridged biomes.
+ * A level's is `drawnTerrain` (`thinTerrain.ts`).
+ */
+export function createTerrainSurface(heightFn: HeightFunction, size: number): HeightFunction {
+  return gridSurface(gridHeights(heightFn, size), size)
 }

@@ -7,13 +7,15 @@ import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { getTrackDimensions } from '@/track/trackDimensions'
-import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { createWaveMaterial, frozenWave } from './frozenWave'
 
 const { track } = shippedLevel('level4')
 const curve = createTrackCurve(track)
 const table = buildArcTable(curve)
-const groundFn = createTerrainSurface(createHeightFunction('arctic', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('arctic'))
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const groundFn = drawnTerrain('arctic', createHeightFunction('arctic', trackSamples), trackSamples).surface
 const profile = rideProfile(table, rideModel(track, table), RUN_SECONDS)
 const { eyeHeight } = getTrackDimensions(track)
 const wave = new THREE.Mesh(frozenWave(groundFn), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath, sightClear } from '@/utils/terrainNoise'
+import { createHeightFunction, sampleTrackPath, sightClear } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { tAtLoopDistance } from '@/track/arcLength.hot'
 import { BASE_VERTICAL_FOV, SPEED_FOV_DEG } from '@/track/cameraFov.hot'
 import { LOOK_AHEAD_UNITS, lookAheadDirection } from '@/track/cameraRig.hot'
@@ -212,10 +213,8 @@ describe('gait and facing', () => {
 describe('perch (level 2)', () => {
   const curve = createTrackCurve(shippedLevel('level2').track)
   const table = buildArcTable(curve)
-  const groundFn = createTerrainSurface(
-    createHeightFunction('desert', sampleTrackPath((t) => curve.getPointAt(t))),
-    getTerrainMeshSize('desert'),
-  )
+  const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+  const groundFn = drawnTerrain('desert', createHeightFunction('desert', trackSamples), trackSamples).surface
   const index = buildTrackIndex(table)
   const avoid = desertObstacles(layoutDesert(groundFn, table).mesas)
   const riders = Array.from({ length: 80 }, (_, i) => indexAhead(table, 0, (i / 80) * table.length))
