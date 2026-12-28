@@ -3,8 +3,10 @@ import Animated from '@/ui/Animated'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT } from '@/combat/bystanders'
+import { COMBO_MILESTONE_EVENT } from '@/combat/comboMilestones'
 import { isFeedbackHeld, shooter } from '@/combat/hitFeedback'
-import { clearOfBoards, placedBox } from './clearOfBoards'
+import { useGameStore } from '@/store/useGameStore'
+import { clearOfBoards, climbClearOf, offSigns, placedBox } from './clearOfBoards'
 import { HIT_POPUP, KILL_POPUP, SIGN_POPUP, boardBox, grown, popupClimb, popupPlace, type Box, type PopupSize, type TopBoard } from './hitPopupPlace'
 
 /** What 'score-popup:screen' carries. */
@@ -33,7 +35,7 @@ interface PendingPopup extends ScorePopupEvent {
 }
 
 /** With its place, clear of the crosshair and the HUD (`popupPlace`), or a boss hit's climb beside the weak point (`popupClimb`). */
-type ScorePopup = PendingPopup & ReturnType<typeof popupClimb> & { leaving?: boolean }
+type ScorePopup = PendingPopup & ReturnType<typeof popupClimb> & { leaving?: boolean; moved?: boolean }
 
 let nextId = 0
 
@@ -71,8 +73,11 @@ function popupClass(popup: ScorePopup): string {
 }
 
 /** What a popup keeps clear of: the Barker's and the boss's boards, a wave's card and its line (those two hang in a fixed strip that has their top), the don't-shoot hint. */
-const topBoards = (): TopBoard[] =>
-  Array.from(document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss, .hud-bystander-hint, .wave-banner, .wave-line'), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
+const topBoards = () => laidOut('.hud-barker, .hud-boss, .hud-bystander-hint, .wave-banner, .wave-line')
+
+/** Elements centred across the screen, at rest: their pop-in doesn't count. */
+const laidOut = (selector: string): TopBoard[] =>
+  Array.from(document.querySelectorAll<HTMLElement>(selector), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
     ({ offsetWidth, offsetHeight, offsetTop: offsetTop + parentElement!.offsetTop }))
 
 /** What a popup never covers (#2513): the Showstopper's how-to line counts before it shows, since the trick may be the kill that earns it. */
@@ -82,14 +87,29 @@ const popupKeepOut = (): Box[] =>
     return grown({ x, y, w: width, h: height }, el.matches('.crosshair-svg') ? width : 0)
   })
 
+/** The signs up now that a popup is never printed over (#2941): the milestone call, the Frenzy card, the combo meter, the Showstopper's how-to line. */
+const signsUp = (): Box[] => [
+  ...laidOut('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible').map((sign) => boardBox(sign, innerWidth)),
+  ...Array.from(document.querySelectorAll('.hud-showstopper-hint:not(.is-waiting)'), (el) => {
+    const { x, y, width, height } = el.getBoundingClientRect()
+    return { x, y, w: width, h: height }
+  }),
+]
+
+/** What hangs a card or a sign, or makes the combo meter wider; the rest of the signs come up with the store (`signStage`). */
+const HUNG_EVENTS = ['wave:announce', 'wave:incoming', BYSTANDER_HIT_EVENT, COMBO_MILESTONE_EVENT, 'combo:broken', 'boss:defeated']
+
 /** `popups` and the newly landed `batch`, each clear of the ones still up. */
-function withPlaced(popups: ScorePopup[], batch: PendingPopup[], keepOut: Box[], boards: TopBoard[]): ScorePopup[] {
+function withPlaced(popups: ScorePopup[], batch: PendingPopup[], keepOut: Box[], signs: Box[], boards: TopBoard[]): ScorePopup[] {
   const next = [...popups]
   for (const p of batch) {
     const taken = [...boards.map((board) => boardBox(board, innerWidth)), ...next.map(placedBox)]
-    next.push({ ...p, ...(p.hit ? popupClimb(p.screenX, p.screenY, innerWidth, boards) : popupPlace(p.size, p.screenX, p.screenY, innerWidth, innerHeight, keepOut, taken)) })
+    const place = p.hit
+      ? climbClearOf(popupClimb(p.screenX, p.screenY, innerWidth, boards), p.screenX, innerWidth, innerHeight, signs)
+      : popupPlace(p.size, p.screenX, p.screenY, innerWidth, innerHeight, [...keepOut, ...signs], taken)
+    next.push({ ...p, ...place })
   }
-  return capPopups(next)
+  return capPopups(offSigns(next, signs))
 }
 
 /**
@@ -101,15 +121,16 @@ function withPlaced(popups: ScorePopup[], batch: PendingPopup[], keepOut: Box[],
 export default function ScorePopups() {
   const [popups, setPopups] = useState<ScorePopup[]>([])
   const [cardsHung, setCardsHung] = useState(0)
+  const signStage = useGameStore((s) => `${s.combo.count >= 2} ${s.frenzy !== 'off'} ${s.showstopper}`)
   const reducedMotion = usePrefersReducedMotion()
 
-  // Counted in state so this runs in the commit that hangs the card, when it can be measured.
+  // Counted in state so this runs in the commit that hangs the card or sign, when it can be measured.
   useLayoutEffect(() => {
-    if (cardsHung === 0) return
     const boards = topBoards().map((board) => boardBox(board, innerWidth))
     const keepOut = popupKeepOut()
-    setPopups((prev) => (prev.length ? clearOfBoards(prev, innerWidth, innerHeight, keepOut, boards) : prev))
-  }, [cardsHung])
+    const signs = signsUp()
+    setPopups((prev) => (prev.length ? clearOfBoards(prev, innerWidth, innerHeight, keepOut, boards, signs) : prev))
+  }, [cardsHung, signStage])
 
   useEffect(() => {
     const timeouts: ReturnType<typeof setTimeout>[] = []
@@ -134,30 +155,27 @@ export default function ScorePopups() {
         queueMicrotask(() => {
           const boards = topBoards()
           const keepOut = popupKeepOut()
+          const signs = signsUp()
           const batch = pending
           pending = []
-          setPopups((prev) => withPlaced(prev, batch, keepOut, boards))
+          setPopups((prev) => withPlaced(prev, batch, keepOut, signs, boards))
         })
       }
     }
     const onCard = () => setCardsHung((n) => n + 1)
     eventBus.on('score-popup:screen', onPopup)
-    eventBus.on('wave:announce', onCard)
-    eventBus.on('wave:incoming', onCard)
-    eventBus.on(BYSTANDER_HIT_EVENT, onCard)
+    for (const event of HUNG_EVENTS) eventBus.on(event, onCard)
     return () => {
       for (const timeoutId of timeouts) clearTimeout(timeoutId)
       eventBus.off('score-popup:screen', onPopup)
-      eventBus.off('wave:announce', onCard)
-      eventBus.off('wave:incoming', onCard)
-      eventBus.off(BYSTANDER_HIT_EVENT, onCard)
+      for (const event of HUNG_EVENTS) eventBus.off(event, onCard)
     }
   }, [])
 
   return (
     <div className="score-popups-container">
       {popups.map((popup) => {
-        const { id, screenX, startY, endY, trick, leaving, score, label, call, multiplier } = popup
+        const { id, screenX, startY, endY, trick, leaving, moved, score, label, call, multiplier } = popup
         const at = (y: number, scale: number) => `translate(${screenX}px,${y}px) scale(${scale})`
         return (
           <Animated
@@ -166,7 +184,7 @@ export default function ScorePopups() {
             // Reduced motion: it grows and fades where it ends, without the rise.
             from={{ opacity: 1, transform: at(reducedMotion ? endY : startY, 0.5) }}
             to={{ opacity: leaving ? 0 : 1, transform: at(reducedMotion || trick || leaving ? endY : startY, 1) }}
-            enter={{ duration: trick ? TRICK_FADE_S : leaving ? FADE_S : POP_IN_S, ease: 'easeOut' }}
+            enter={{ duration: moved && !leaving ? POP_IN_S : trick ? TRICK_FADE_S : leaving ? FADE_S : POP_IN_S, ease: 'easeOut' }}
           >
             {call && <span className="score-popup-shatter">{call}</span>}
             {score !== 0 && (score < 0 ? `−${-score}` : `+${score}`)}
