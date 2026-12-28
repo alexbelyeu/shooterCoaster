@@ -23,7 +23,8 @@ const TEAR_TRAUMA_MS = 1800
  * The clouds part (#1400, `cloudParting.ts`, level 9's mechanic `mechanics/cloudParting.ts`): from the jump's landing the
  * hole torn in Sky's cloud sea follows the ride (`CLOUD_HOLE`), the world below shows through it (`GroundBelow`, one draw,
  * only then), and the tear roars and shakes the camera. The Kite Fortress hauls it shut
- * again late in its fight (#2565), under the sun that breaks out behind it (`DUSK`, #2622).
+ * again late in its fight (#2565), under the sun that breaks out behind it (`DUSK`, #2622). Struck down, he
+ * falls through it as it springs open, and the dawn comes back (#2947).
  */
 export default function PartingClouds({ trackParams, track, atmosphere }: Pick<MechanicProps<true>, 'trackParams' | 'track' | 'atmosphere'>) {
   const parting = useMemo(() => partingTimes(trackParams, track), [trackParams, track])
@@ -37,15 +38,15 @@ export default function PartingClouds({ trackParams, track, atmosphere }: Pick<M
     return () => {
       CLOUD_HOLE.value = 0
       DUSK.value = 0
-      const api = window.__SC_TEST__
-      if (api) api.cloudHole = null
+      if (testApi) testApi.cloudHole = null
     }
   }, [parting])
   useFrame(() => {
     if (!parting) return
     const at = rideProgress()
-    DUSK.value = sunBreak(at)
-    const radius = holeRadius(parting, at) * (1 - hauled(2, gameTime()))
+    const held = 1 - hauled(3, gameTime())
+    DUSK.value = sunBreak(at) * held
+    const radius = holeRadius(parting, at) * (1 - hauled(2, gameTime()) * held)
     CLOUD_HOLE.value = radius
     if (groundRef.current) groundRef.current.visible = radius > 0
     if (tearsNow(lastRadius.current, radius, useGameStore.getState().phase === 'playing')) {

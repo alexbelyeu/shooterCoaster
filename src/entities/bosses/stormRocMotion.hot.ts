@@ -135,8 +135,9 @@ export function followCourse(c: Course, m: Manoeuvre, wingGem: number, dt: numbe
 /** Its ball lightning, from its core while its sails hold steady and three at once as its lanterns shut, passing the camera `side` to one side (alternating) and `drop` below. */
 export const ROC_THROW = { every: 2.4, flightS: 2.2, side: 90, drop: 20, wobble: 26, overshoot: 0.12, pool: 6 } as const
 
-/** Its defeat: struck by its own thunder, its wing sails fold shut (`fold` radians over `foldS`) and it tumbles into the cloud sea. */
-export const ROC_FALL = { gravity: 240, tumble: 1.6, pitch: 1.1, exitSeconds: 3.5, under: 300, fold: 1.3, foldS: 0.9 } as const
+/** Its defeat: struck by its own thunder, its wing sails fold shut (`fold` radians over `foldS`) and it tumbles off to
+ * the right (`aside` units a second), whole in the view, down through the hole the cloud sea springs open (#2947). */
+export const ROC_FALL = { gravity: 330, tumble: 1.6, pitch: 1.1, exitSeconds: 3.5, aside: 130, fold: 1.3, foldS: 0.9 } as const
 
 export interface RocPose {
   /** Added to its anchor's height (the bob and the rise). */
