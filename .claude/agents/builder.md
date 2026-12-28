@@ -29,10 +29,14 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
   means it hit the cap: split the work into smaller runs, never raise the cap. **One long run per message:** the
   cap is per turn, not per command. Two capped runs in one command, a loop over levels or seeds, or several
   calls in one message add up (#2347: gaps of 5–9 minutes, 22 misses, 3.5M of a 7.0M run). `quiet.sh` holds one
-  turn's runs to 270 s together and says when it cut one short, so a scratchpad script that renders or
-  rides goes through it too. The clock starts when you send the message and several Bash calls in one message run one
-  after another, so a `sleep 2` in front of the second call buys nothing (#2679: that habit and scratchpad scripts run
-  without `quiet.sh` left gaps of 5–14 minutes, 23 misses, 4.5M of 12.7M in two runs). To save time, run
+  turn's runs to 270 s together and says when it cut one short. The clock starts when you send the message and several Bash
+  calls in one message run one after another, so a `sleep 2` in front of the second call buys nothing (#2679).
+- **Your own render and ride scripts too.** Run them through `quiet.sh`, and open the browser with `launchBrowser` from the
+  worktree's `scripts/headless.mjs`, never with Playwright directly: it stops the script when the message's 270 s are up
+  (#2893: one builder comparing ten worlds before and after cost 4.0M, with gaps of 5–8 minutes after scratchpad commands
+  at 190–320k context). Give the script a `--level` and a `--shots` list so one message is one or two levels, write each
+  frame as it is taken so a cut run keeps what it has, and look at one contact sheet, not a PNG per shot.
+- **To save time**, run
   **independent** short parts at once in one command, two at most on this shared machine, each under the cap:
   `(bash scripts/quiet.sh timeout 270 A) & (bash scripts/quiet.sh timeout 270 B) & wait`; both share the one clock without adding up. Pass the Bash tool `timeout: 300000` with it: by default the
   tool moves a command to the background after 120 s, and you end up waiting for it. A capped command that still returns after more than ~4.5 minutes is a

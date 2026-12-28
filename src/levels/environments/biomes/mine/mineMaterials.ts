@@ -338,7 +338,7 @@ export function machinesMaterial(uniforms: MachineUniforms) {
     emissive: GHOST_GLOW,
     emissiveIntensity: 0.3,
   })
-  const { carts } = CART_LOOP
+  const carts = CART_LOOP.carts
   const moving = carts + ORE_STAMP.heads
   patchShader(material, 'mine-machines', uniforms, {
     common: /* glsl */ `attribute float aPiece;\nuniform vec4 uCart[${carts}];\nuniform float uLift[${ORE_STAMP.heads}];

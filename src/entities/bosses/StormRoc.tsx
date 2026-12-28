@@ -5,14 +5,15 @@ import { eventBus } from '@/core/EventBus'
 import { registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { emitKill, scoreKill } from '@/entities/enemies/killPop'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
+import { GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE, type DeathStyle } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/sky/encore'
 import {
   ROC_BOLT_DEATH_STYLE,
   ROC_CLOUD_DEATH_STYLE,
   ROC_PART_DEATH_STYLE,
   ROC_THUNDER_DEATH_STYLE,
 } from '@/effects/worldDeathStyles/sky'
-import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E } from '@/testing/e2eState'
+import { BOSS_PROJECTILE_PREFIX, e2eBoss, isE2E, levelStepped } from '@/testing/e2eState'
 import { indexAtT } from '@/track/arcLength.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import { breakSpanAt, breakableSpansOnShow } from '@/track/trackBreaks.hot'
@@ -20,6 +21,7 @@ import { STORM_FLASH_EVENT } from '@/ui/hud/SnowSplat'
 import { haul, resetHauls } from '@/levels/environments/biomes/sky/hauledIslands.hot'
 import { carriedIsland, putIslandsBack, takeIsland } from '@/levels/environments/biomes/sky/islandCarries'
 import type { Island } from '@/levels/environments/biomes/sky/skyLayout'
+import { createRng } from '@/utils/rng'
 import { shake } from './groundBurst'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { weakPointHp, type WeakPointSpec } from './bossModel'
@@ -70,7 +72,7 @@ const _yAxis = new THREE.Vector3(0, 1, 0)
 const _pose: RocPose = { dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, drop: 0 }
 const _carry: CarryState = { stage: 'none', k: 0, n: 0 }
 const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
-const TALON = new THREE.Vector3(...ROC_CARRY.talon)
+const TALON = new THREE.Vector3(ROC_CARRY.talon[0], ROC_CARRY.talon[1], ROC_CARRY.talon[2])
 const LAUNCH = { at: new THREE.Vector3() } satisfies WaveRelease
 
 function burst(at: THREE.Vector3, style: DeathStyle) {
@@ -104,6 +106,10 @@ function dropBolt(b: Bolt) {
   unregisterCollisionTarget(b.id)
 }
 
+/** The lightning's jitter: seeded with the boss's age while a test steps the level, so its held frames draw the same arcs (#2865). */
+// eslint-disable-next-line sc/no-math-random -- cosmetic: it crackles afresh every frame
+let crackle: () => number = Math.random
+
 /** Lays `ROC_ARC_SEGMENTS` jittered segments of arc `k` from `a` to `b` (root frame), arched up over its head, into `mesh` from instance `k × segments`. */
 function layArc(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, b: THREE.Vector3) {
   const n = ROC_ARC_SEGMENTS
@@ -112,8 +118,7 @@ function layArc(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, b: THREE
     const s = i / n
     _to.lerpVectors(a, b, s)
     _to.y += 150 * Math.sin(Math.PI * s)
-    // eslint-disable-next-line sc/no-math-random -- cosmetic: the arcs crackle afresh every frame
-    if (i < n) _to.set(_to.x + (Math.random() - 0.5) * 50, _to.y + (Math.random() - 0.5) * 50, _to.z + (Math.random() - 0.5) * 40)
+    if (i < n) _to.set(_to.x + (crackle() - 0.5) * 50, _to.y + (crackle() - 0.5) * 50, _to.z + (crackle() - 0.5) * 40)
     _s.subVectors(_to, _at)
     const len = _s.length()
     _q.setFromUnitVectors(_yAxis, _s.divideScalar(Math.max(len, 1e-3)))
@@ -204,8 +209,7 @@ export default function StormRoc(props: BossProps) {
         const b = pool[i]
         if (!b.live) continue
         _q.setFromEuler(_e.set(b.age * 7, b.age * 5 + i, 0))
-        // eslint-disable-next-line sc/no-math-random -- cosmetic: ball lightning flickers in size
-        mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _s.setScalar(0.85 + 0.3 * Math.random())))
+        mesh.setMatrixAt(n++, _m.compose(b.pos, _q, _s.setScalar(0.85 + 0.3 * crackle())))
       }
       mesh.count = n
       mesh.instanceMatrix.needsUpdate = true
@@ -282,6 +286,7 @@ export default function StormRoc(props: BossProps) {
     }
 
     const move = ({ root, camera, retract, state, dt, age, sinceDefeat }: BossFrame) => {
+      if (levelStepped()) crackle = createRng(Math.round(age * 1000))
       const fighting = sinceDefeat < 0
       if (fighting) flyManoeuvre(flight, dt, weakPointHp(state, 'wing-gem-r') > 0, weakPointHp(state, 'wing-gem-l') > 0)
       // Its gusts and ball lightning are its lanterns' phase; then it carries rocks.
@@ -471,7 +476,7 @@ export default function StormRoc(props: BossProps) {
       renderWeakPoint={renderWeakPoint}
       exitSeconds={ROC_FALL.exitSeconds}
       deathStyle={ROC_PART_DEATH_STYLE}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={encore.burst}
     >
       <instancedMesh ref={bolts} args={[ROC_BOLT_GEO, ROC_GLOW_MAT, ROC_THROW.pool]} visible={active} frustumCulled={false} count={0} />
       <mesh ref={rockMesh} geometry={ROC_ROCK_GEO} material={ROC_ROCK_MAT} scale={ROC_CARRY.rockRadius} visible={false} />

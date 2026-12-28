@@ -16,6 +16,7 @@ import { encore as ocean } from '../biomes/ocean/encore'
 import { encore as sky } from '../biomes/sky/encore'
 import { encore as volcanic } from '../biomes/volcanic/encore'
 import { DROPS, FLIGHT, FLOURISH, HANGS, FLOATS, encorePrizeAt, prizeDue, prizeGone, yawToRider } from './encore.hot'
+import { DUST_PER_SLOT, CHUNKS_PER_SLOT, GLINTS, GLOW_PER_SLOT, SHAPE_BODY, fallOf, styleCounts } from '@/effects/deathStyles'
 import { frontFacingShare } from '@/testing/frontFacingShare'
 
 const worlds = { desert, ocean, arctic, volcanic, gym, city, jungle, sky, mine }
@@ -113,5 +114,24 @@ describe('the encore (#2686)', () => {
     const levels = shippedLevels().filter((l) => l.mechanics?.encore)
     expect(levels.map((l) => l.id)).toEqual(['level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level8', 'level9', 'level10'])
     for (const l of levels) expect(computeStars((l.maxScore - ENCORE_POINTS) * TOP_MULTIPLIER, l.maxScore, l.starThresholds), l.id).toBe(3)
+  })
+})
+
+describe('what the prizes burst into (#2859)', () => {
+  it.each(Object.entries(worlds))("%s's burst fits a pool slot with its glints, and so does its boss's fall", (_, { burst }) => {
+    for (const layers of [[GLINTS(['#ffffff']), ...burst], fallOf(burst).layers]) {
+      const { glow, chunks, dust } = styleCounts({ layers, lifetime: 1, scale: 1, sound: 'pop' })
+      expect(glow).toBeLessThanOrEqual(GLOW_PER_SLOT)
+      expect(chunks).toBeLessThanOrEqual(CHUNKS_PER_SLOT)
+      expect(dust).toBeLessThanOrEqual(DUST_PER_SLOT)
+    }
+  })
+
+  it('is each world\'s own, in solid pieces: the paper is the fair\'s', () => {
+    const looks = Object.values(worlds).map(({ burst }) => burst.map((l) => l.shape + l.colors.join()).join('|'))
+    expect(new Set(looks).size).toBe(looks.length)
+    for (const { burst } of Object.values(worlds)) {
+      for (const { shape } of burst) expect(shape === 'dust' || SHAPE_BODY[shape]! > 1, shape).toBe(true)
+    }
   })
 })

@@ -51,6 +51,35 @@ describe("budgets.json's first-visit ceilings (#2295)", () => {
       }
     })
   }
+
+  const visit = (rideMs: number, buildSeconds?: number | null) =>
+    firstVisitProblems('desktop', { ...budgets.firstVisit.desktop, rideMs }, budgets.firstVisit, buildSeconds)
+
+  it('scales by a build over 50 s, naming the scaled limit, the budget key and the build (#2892)', () => {
+    expect(visit(52124, 58)).toEqual([])
+    expect(visit(60320, 58)).toEqual([])
+    expect(visit(60321, 58)).toEqual([
+      'first visit (desktop): ride started at 60321 ms, over its 60320 ms limit (budgets.json firstVisit.desktop.rideMs, scaled 1.16x for a 58 s build)',
+    ])
+  })
+
+  it.each([undefined, null, 33, 50])('keeps the plain limit and message with a build of %s s', (buildSeconds) => {
+    expect(visit(52000, buildSeconds)).toEqual([])
+    expect(visit(52001, buildSeconds)).toEqual([
+      'first visit (desktop): ride started at 52001 ms, over its 52000 ms limit (budgets.json firstVisit.desktop.rideMs)',
+    ])
+  })
+
+  it('never scales past 2x', () => {
+    expect(visit(104000, 500)).toEqual([])
+    expect(visit(104001, 500)).toEqual([expect.stringContaining('over its 104000 ms limit')])
+  })
+
+  it('fails a stage never reached at any build time', () => {
+    for (const buildSeconds of [null, 58, 500]) {
+      expect(firstVisitProblems('desktop', { titleMs: 200, rideMs: null, killMs: null }, budgets.firstVisit, buildSeconds)).toEqual(['first visit (desktop) never reached "ride started"'])
+    }
+  })
 })
 
 const runLog = [

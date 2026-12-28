@@ -20,8 +20,7 @@ export function seaReach(t: number): number {
 
 /** The sea's height where it is drawn at (x, z) at level second `t`; -Infinity where it hasn't opened. */
 export function seaLevel(x: number, z: number, t: number): number {
-  const { minX, maxX, minZ, maxZ } = SHELF_BOUNDS
-  if (!shelfBroken(t) || x < minX || x > maxX || z < minZ || z > maxZ) return -Infinity
+  if (!shelfBroken(t) || x < SHELF_BOUNDS.minX || x > SHELF_BOUNDS.maxX || z < SHELF_BOUNDS.minZ || z > SHELF_BOUNDS.maxZ) return -Infinity
   return crackDistance(x, z) <= seaReach(t) ? SHELF.waterY : -Infinity
 }
 

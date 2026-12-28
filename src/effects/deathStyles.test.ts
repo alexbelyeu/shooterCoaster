@@ -3,7 +3,6 @@ import { describe, it, expect } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import {
   BOSS_DEFEAT_BURST_OFFSETS,
-  BOSS_DEFEAT_DEATH_STYLE,
   BOSS_PART_DEATH_STYLE,
   DEATH_SLOTS,
   drawnSlots,
@@ -30,10 +29,11 @@ import {
   MISS_SLOTS,
   sizeAt,
   dustSize,
+  fallOf,
   styleCounts,
   type DeathStyle,
 } from './deathStyles'
-import { AXLE_STEAM_DEATH_STYLE, BLIMP_CRASH_DEATH_STYLE, PARK_DUST_DEATH_STYLE } from './worldDeathStyles/themePark'
+import { AXLE_STEAM_DEATH_STYLE, BLIMP_CRASH_DEATH_STYLE, PAPER, PARK_DUST_DEATH_STYLE } from './worldDeathStyles/themePark'
 import { SNOW_BURST_DEATH_STYLE, ICE_BREAK_OUT_DEATH_STYLE, SNOWBALL_DEATH_STYLE, YETI_PART_DEATH_STYLE } from './worldDeathStyles/arctic'
 import { WHALE_SPLASH_DEATH_STYLE } from '@/effects/worldDeathStyles/ocean'
 import { DUNE_SLIDE_DUST_STYLE, SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
@@ -58,7 +58,7 @@ import { ROC_DEFEAT_BURSTS } from '@/entities/bosses/stormRocMotion.hot'
 const ALL: [string, DeathStyle][] = [
   ...Object.entries(DEATH_STYLES),
   ['bossPart', BOSS_PART_DEATH_STYLE],
-  ['bossDefeat', BOSS_DEFEAT_DEATH_STYLE],
+  ['bossDefeat', fallOf(PAPER)],
   ['goldenBalloon', GOLDEN_BALLOON_DEATH_STYLE],
   ['goldenTarget', GOLDEN_TARGET_DEATH_STYLE],
   ['krakenSplash', KRAKEN_SPLASH_DEATH_STYLE],
@@ -97,8 +97,8 @@ const ALL: [string, DeathStyle][] = [
 ]
 
 describe('death styles', () => {
-  it("every boss's defeat fits the pool with a slot to spare: its last part, the confetti and its own bursts", () => {
-    // The confetti lives 3.2 s and every boss's own defeat bursts fire within it, so all of these overlap.
+  it("every boss's defeat fits the pool with a slot to spare: its last part, its world's stuff and its own bursts", () => {
+    // The stuff lives 3.2 s and every boss's own defeat bursts fire within it, so all of these overlap.
     const lastPart = 1
     const spareForAKill = 1
     // The Helicopter's: the smoke puffs alive at once as it falls, and its crash.
@@ -107,7 +107,7 @@ describe('death styles', () => {
     for (const own of Object.values(ownDefeatBursts)) {
       expect(lastPart + BOSS_DEFEAT_BURST_OFFSETS.length + own + spareForAKill).toBeLessThanOrEqual(DEATH_SLOTS)
     }
-    expect(styleCounts(BOSS_DEFEAT_DEATH_STYLE).glow * BOSS_DEFEAT_BURST_OFFSETS.length).toBeGreaterThanOrEqual(180)
+    expect(styleCounts(fallOf(PAPER)).glow * BOSS_DEFEAT_BURST_OFFSETS.length).toBeGreaterThanOrEqual(180)
   })
 
   it("clears the Mine Wyrm's shards and grit from the view within half a second (#2854)", () => {

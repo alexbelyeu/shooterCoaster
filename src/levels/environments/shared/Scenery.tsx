@@ -12,8 +12,6 @@ import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { type Block, type Part, blockGeometry, mergePainted } from './paintedParts'
 import { useDispose } from './useDispose'
 
-export type { Block }
-
 /** One thing beside the rails that answers a shot. */
 export interface SceneryPiece {
   at: readonly [x: number, y: number, z: number]

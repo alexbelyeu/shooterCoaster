@@ -124,10 +124,9 @@ export const YETI_SLAB = {
 
 /** Chunk `i`'s place before its body, `u` seconds into the tear. */
 export function slabPose<P extends Point3>(out: P, i: number, u: number): P {
-  const S = YETI_SLAB
-  out.x = i % 2 ? S.x : -S.x
-  out.y = S.y + (i < 2 ? S.half : -S.half) - S.rise * (1 - smooth(clamp01(u / S.riseS)))
-  out.z = S.z
+  out.x = i % 2 ? YETI_SLAB.x : -YETI_SLAB.x
+  out.y = YETI_SLAB.y + (i < 2 ? YETI_SLAB.half : -YETI_SLAB.half) - YETI_SLAB.rise * (1 - smooth(clamp01(u / YETI_SLAB.riseS)))
+  out.z = YETI_SLAB.z
   return out
 }
 
@@ -185,10 +184,9 @@ export const YETI_LAST_FIST_IN = 0.6
 
 /** One axis of a fist: its rest plus `sway`, towards the swing's pose, then the roar's. */
 function fistAxis(axis: 0 | 1 | 2, sway: number, swing: number, roar: number): number {
-  const B = YETI_BODY
-  const rest = B.fistRest[axis] + sway
-  const swung = rest + ((swing < 0 ? B.fistBack : B.fistForward)[axis] - rest) * Math.abs(swing)
-  return swung + (B.fistRoar[axis] - swung) * roar
+  const rest = YETI_BODY.fistRest[axis] + sway
+  const swung = rest + ((swing < 0 ? YETI_BODY.fistBack : YETI_BODY.fistForward)[axis] - rest) * Math.abs(swing)
+  return swung + (YETI_BODY.fistRoar[axis] - swung) * roar
 }
 
 /** Root-local; `side` +1 is its left. `guard` (0–1) draws the fist in towards its midline, `YETI_LAST_FIST_IN` of the way: its last fist, held before its chest. */
@@ -201,10 +199,9 @@ export function fistPose(out: Point3, side: 1 | -1, roar: number, swing: number,
 }
 
 export function elbowPose(out: Point3, side: 1 | -1, fist: Point3): Point3 {
-  const B = YETI_BODY
-  out.x = (side * B.shoulder[0] + fist.x) / 2 + side * B.elbowOut
-  out.y = (B.shoulder[1] + fist.y) / 2
-  out.z = (B.shoulder[2] + fist.z) / 2 - B.elbowBack
+  out.x = (side * YETI_BODY.shoulder[0] + fist.x) / 2 + side * YETI_BODY.elbowOut
+  out.y = (YETI_BODY.shoulder[1] + fist.y) / 2
+  out.z = (YETI_BODY.shoulder[2] + fist.z) / 2 - YETI_BODY.elbowBack
   return out
 }
 

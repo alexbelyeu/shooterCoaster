@@ -7,8 +7,8 @@ const WYRM_CRYSTAL = ['#5ff6ff', '#b07bff', '#d8f4ff', '#8fe9ff']
 /** A Mine Wyrm back crystal shot out: cyan and violet shards in a burst of crystal light, off the view in half a second (#2854). */
 export const WYRM_CRYSTAL_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'chunk', count: 10, colors: WYRM_CRYSTAL, glow: 2.5, speed: [40, 120], up: 50, drag: 0.6, gravity: 140, size: 6, spin: 6, hold: 0.6 }),
-    layer({ shape: 'spark', count: 36, colors: WYRM_CRYSTAL, glow: 3.5, speed: [50, 160], up: 30, drag: 1.6, gravity: 60, size: 2.6, hold: 0.2 }),
+    layer('chunk', 10, 6, WYRM_CRYSTAL, [40, 120], { glow: 2.5, up: 50, drag: 0.6, gravity: 140, spin: 6, hold: 0.6 }),
+    layer('spark', 36, 2.6, WYRM_CRYSTAL, [50, 160], { glow: 3.5, up: 30, drag: 1.6, gravity: 60, hold: 0.2 }),
   ],
   lifetime: 0.5, scale: 2.2, flash: 8, flashColor: '#8fe9ff', sound: 'crunch',
 }
@@ -16,8 +16,8 @@ export const WYRM_CRYSTAL_DEATH_STYLE: DeathStyle = {
 /** It bursting out of the rock, each dive and each strike's bite: basalt and grit thrown up in dust. */
 export const WYRM_DUST_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'chunk', count: 10, colors: WYRM_BASALT, speed: [30, 90], up: 70, drag: 0.4, gravity: 160, size: 9, spin: 4, hold: 0.75 }),
-    layer({ shape: 'mote', count: 36, colors: ['#6a5f66', '#7d7076', '#544a50'], glow: 0.6, speed: [10, 55], up: 20, drag: 1.8, gravity: -4, size: 10, hold: 0.5 }),
+    layer('chunk', 10, 9, WYRM_BASALT, [30, 90], { up: 70, drag: 0.4, gravity: 160, spin: 4, hold: 0.75 }),
+    layer('mote', 36, 10, ['#6a5f66', '#7d7076', '#544a50'], [10, 55], { glow: 0.6, up: 20, drag: 1.8, gravity: -4, hold: 0.5 }),
   ],
   lifetime: 2.2, scale: 4.5, sound: 'crunch',
 }

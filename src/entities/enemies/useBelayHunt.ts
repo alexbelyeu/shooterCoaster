@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Vector3 } from 'three'
-import { BELAY } from '@/combat/belay'
+import { mayClaim } from '@/combat/belay'
 import { claimClimber, releaseHunt, shootHunt, steerHunt, type Hunt } from '@/combat/belayBoard'
+import { levelStepped } from '@/testing/e2eState'
 
 export type HuntStep = 'free' | 'hunting'
 
@@ -19,7 +20,7 @@ export interface BelayHunter {
 /** A pest's belay duty (#1391, `combat/belay.ts`): on `wall` (null on the floor), it goes for a climber in reach as it lands. */
 export function useBelayHunt(id: string, wall: unknown): BelayHunter {
   const landedAt = useRef(-1)
-  const lastTime = useRef(0)
+  const lastTime = useRef(Number.NaN)
   const hunt = useRef<Hunt | null>(null)
   const ended = useRef(false)
   const offset = useRef(new Vector3()).current
@@ -27,11 +28,12 @@ export function useBelayHunt(id: string, wall: unknown): BelayHunter {
 
   const step = useCallback(
     (position: Vector3, time: number, ready: boolean): HuntStep => {
+      const last = lastTime.current
       lastTime.current = time
       if (!hunt.current) {
         if (!ready) return 'free'
         if (landedAt.current < 0) landedAt.current = time
-        if (time - landedAt.current > BELAY.claimWindowS) return 'free'
+        if (!mayClaim(landedAt.current, time, last, levelStepped())) return 'free'
         hunt.current = claimClimber(id, position, wall, time)
         if (!hunt.current) return 'free'
       }

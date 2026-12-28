@@ -15,8 +15,8 @@ export interface WorldMiss {
 /** A soft breath of `dust` and a few `bits` thrown up: no flash and no glow, so it never reads as a hit. */
 export const missPuff = (dust: readonly string[], shape: ParticleShape, bits: readonly string[], more?: Partial<DeathLayer>): DeathStyle => ({
   layers: [
-    layer({ shape: 'dust', count: 6, colors: dust, speed: [4, 14], up: 12, size: 8, spin: 1, hold: 0.3 }),
-    layer({ shape, count: 8, colors: bits, speed: [6, 22], up: 34, drag: 0.8, gravity: 90, size: 1.8, spin: 8, hold: 0.6, ...more }),
+    layer('dust', 6, 8, dust, [4, 14], { up: 12, spin: 1, hold: 0.3 }),
+    layer(shape, 8, 1.8, bits, [6, 22], { up: 34, drag: 0.8, gravity: 90, spin: 8, hold: 0.6, ...more }),
   ],
   lifetime: 0.8, scale: 1, lift: 3, sound: 'pop',
 })
