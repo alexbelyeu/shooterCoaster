@@ -28,6 +28,9 @@ export const THREE_FILES = /\/node_modules\/three\/(build\/three\.(core|module)|
 /** A logged or thrown message of plain strings and names, and at most one value after it. */
 const MISUSE = /(console\.error|throw new Error)\(\s*(['"])(THREE\.[^\s'"]+(?: \.\w+\(\))?|blur direction)(?:\\.|(?!\2).)*\2(?: \+ (?:[\w.]+|'[^']*'))*(?:, *[\w.]+)?\s*\)/g
 
+/** The six throws about a render target's depth texture, whose messages don't name three (#2859). */
+const DEPTH_MISUSE = /throw new Error\( '[^']*depth ?texture[^']*' \)/gi
+
 /**
  * three's `console.error('THREE.Object3D.add: object not an instance of …')` keeps only who complains (#2353), as do its
  * `throw new Error('THREE.…')`s (#2377): the prose
@@ -35,15 +38,18 @@ const MISUSE = /(console\.error|throw new Error)\(\s*(['"])(THREE\.[^\s'"]+(?: \
  */
 export function shortThreeErrors(code) {
   return code.replace(MISUSE, (all, raise, _quote, who) => (/shader|context|WebGL 1/i.test(all) ? all : `${raise}('${who}')`))
+    .replace(DEPTH_MISUSE, "throw new Error('THREE.DepthTexture')")
 }
 
-/** react-three-fiber's file that throws its misuse messages, and those of the two libraries it brings in (`shortFiberErrors`). */
-export const FIBER_FILE = /\/node_modules\/(@react-three\/fiber\/dist\/events-[\w.-]+|react-use-measure\/dist\/index|react-dom\/cjs\/react-dom-client\.production)\.js$/
+/** react-three-fiber's file that throws its misuse messages, and those of react and the two libraries it brings in (`shortFiberErrors`). */
+export const FIBER_FILE = /\/node_modules\/(@react-three\/fiber\/dist\/events-[\w.-]+|react-use-measure\/dist\/index|react-dom\/cjs\/react-dom-client\.production|react\/cjs\/react\.production)\.js$/
 
 /**
  * react-three-fiber's `R3F: …` errors, react-use-measure's missing ResizeObserver and react-dom's stray form submit keep
- * their first sentence: the advice and the docs link after it are for whoever is writing the code.
+ * their first sentence: the advice and the docs link after it are for whoever is writing the code. So do react's own two (#2859).
  */
 export function shortFiberErrors(code) {
   return code.replace(/(Error\((["'`])(?:R3F: |This browser |A React form )(?:(?!\2\)).)*?[.!]) [A-Z].*?\2\)/g, '$1$2)')
+    .replace('). If you meant to render a collection of children, use an array instead.', ').')
+    .replace('state variables to update or a function which returns an object of state variables.', 'state variables.')
 }
