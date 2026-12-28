@@ -83,13 +83,13 @@ Painted on things in the scene, not over the picture: they pass with the ride an
 
 ## What said the same thing twice (#2985)
 
-Cut or merged:
+Cut or merged (`hud-says-it-once.jpg`: before on the left, after on the right):
 
 | Repeat or clash | Now |
 |---|---|
 | Shooting a climber raised "−18 Don't shoot climbers!" and "Climbers are friends. Don't shoot them!" at once | The hit's popup says it. The hint is for the first start only |
 | ×5 stood on every popup while the meter showed ×5; the popup's points already had it in | Points alone. The meter holds the multiplier |
-| "That's 25!" went up on the Frenzy card, in the same place, when a chain jumped past 15 and 25 together (a Showstopper) | The Frenzy card wins. The count and the rosette still mark the 25 |
+| "That's 25!" was printed over the Frenzy card on a desktop, and hung under it on a phone, when a chain jumped past 15 and 25 together (a Showstopper) | The Frenzy card wins. The count and the rosette still mark the 25 |
 
 Left alone:
 
