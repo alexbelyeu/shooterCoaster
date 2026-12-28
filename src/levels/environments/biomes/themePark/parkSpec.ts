@@ -101,6 +101,8 @@ export interface PathRow {
   z: number
   nx: number
   nz: number
+  /** Half its width, where it isn't PATH_HALF_WIDTH. */
+  half?: number
   /** False under low track: the path stops short there. */
   open: boolean
 }
@@ -133,7 +135,7 @@ export interface ThemeParkLayout {
   flags: Placement[]
   tents: (Placement & { color: number; scale?: number })[]
   flagPoles: (Placement & { color: number })[]
-  /** Promenades along both sides of the track where it runs low (#1192): open strips, like `path`. */
+  /** Promenades along both sides of the track where it runs low (#1192), then `fairground.ts` LANES (#2907): open strips, like `path`. */
   walks: PathRow[][]
   visitors: Visitor[]
   flowerBeds: (Placement & { scale: number; color: number })[]

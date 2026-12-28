@@ -2,6 +2,7 @@ import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { type HeightFunction, TERRAIN_MESH_SEGMENTS, getTerrainMeshSize } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import { createRng } from '@/utils/rng'
+import { LANES } from './fairground'
 import { BATTERY, STRIKER } from './ringTheBell'
 import { type TrackFrame, type TrackIndex, buildTrackIndex, trackFrameAt } from '../../shared/trackClearance'
 import {
@@ -97,8 +98,12 @@ const SLOPES_FROM = 2230
 const SLOPES_TO = 4420
 const SLOPE_NEAR = 24
 const SLOPE_ROW = 40
-const SLOPE_FAR = 200
+const SLOPE_FAR = 90
 const SLOPE_LOT = 18
+/** Half a garden, the bigger lot, as drawn in Decorations.tsx, and how far the ground may leave a lot's plane: under a blanket's lift. */
+const LOT_HALF_X = 17
+const LOT_HALF_Z = 10
+const LOT_BEND = 1.2
 /** A lot keeps this far out from rails less than SLOPE_UNDER above it, and may lie under higher ones. */
 const SLOPE_CLEAR = 36
 const SLOPE_UNDER = 30
@@ -547,34 +552,33 @@ function planScatter(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
   return { tents, flagPoles }
 }
 
-/** Gardens and picnics in rows up the hillsides either side of the rails (#2861), clear of the rails, the paths and the props in `occupied` (`layout.test.ts` checks the rest), where the ground is even enough for them (#2883). */
-function planSlopes(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[], rand: () => number) {
+/** Gardens and picnics in a row on the hillsides either side of the rails (#2861), clear of the rails, the paths and the props in `occupied` (`layout.test.ts` checks the rest), where the ground is even enough for them (#2883). */
+function planSlopes(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[]) {
   const { table } = index
   const gardens: Matrix4[] = []
   const picnics: Matrix4[] = []
   for (const sign of [1, -1]) {
-    for (let lateral = SLOPE_NEAR; lateral < SLOPE_FAR; lateral += SLOPE_ROW) {
-      for (let d = SLOPES_FROM; d < SLOPES_TO; d += SLOPE_ROW) {
-        const f = trackFrameAt(table, d)
-        if (headless(f)) continue
-        const { x, z } = beside(f, (lateral + rand() * 16) * sign)
+    for (let d = SLOPES_FROM; d < SLOPES_TO; d += SLOPE_ROW) {
+      const f = trackFrameAt(table, d)
+      // Only the nearest that fits: rows of them were litter from the air (#2907).
+      for (let lateral = SLOPE_NEAR; lateral < SLOPE_FAR; lateral += SLOPE_ROW / 2) {
+        const { x, z } = beside(f, lateral * sign)
         const y = groundFn(x, z)
         if (index.near(x, z, SLOPE_CLEAR, (i) => table.y[i] < y + SLOPE_UNDER) || hitsAny(occupied, x, z, SLOPE_LOT)) continue
-        // Half sizes as drawn in Decorations.tsx, and how far the ground may leave the lot's plane.
-        const [lots, halfX, halfZ, bend] = rand() < 0.5 ? ([gardens, 17, 10, 2.5] as const) : ([picnics, 12, 8, 1.1] as const)
         // Sheared to the slope, its long side along the rails: what stands on it stays upright.
-        const rise = (u: number, v: number) => groundFn(x + f.tx * u * halfX - f.tz * v * halfZ, z + f.tz * u * halfX + f.tx * v * halfZ) - y
+        const rise = (u: number, v: number) => groundFn(x + f.tx * u * LOT_HALF_X - f.tz * v * LOT_HALF_Z, z + f.tz * u * LOT_HALF_X + f.tx * v * LOT_HALF_Z) - y
         const along = (rise(1, 0) - rise(-1, 0)) / 2
         const up = (rise(0, 1) - rise(0, -1)) / 2
         // Where the hill bends away from that plane a hedge would show its end face, or grass come through a blanket (#2883).
-        if (LOT_SAMPLES.some((u) => LOT_SAMPLES.some((v) => Math.abs(rise(u, v) - along * u - up * v) > bend))) continue
-        lots.push(new Matrix4().set(
+        if (LOT_SAMPLES.some((u) => LOT_SAMPLES.some((v) => Math.abs(rise(u, v) - along * u - up * v) > LOT_BEND))) continue
+        ;(d % 3 ? gardens : picnics).push(new Matrix4().set(
           f.tx, 0, -f.tz, x,
-          along / halfX, 1, up / halfZ, y,
+          along / LOT_HALF_X, 1, up / LOT_HALF_Z, y,
           f.tz, 0, f.tx, z,
           0, 0, 0, 1,
         ))
         occupied.push({ x, z, r: SLOPE_LOT })
+        break
       }
     }
   }
@@ -622,7 +626,7 @@ export function planThemePark(
   const crowd = planVisitors(index, groundFn, walks, stalls, poles, rand)
   const queue = planQueue(index, groundFn, rand)
   for (const p of [...path, ...walks.flat()]) if (p.open) occupied.push({ x: p.x, z: p.z, r: PATH_HALF_WIDTH })
-  const slopes = planSlopes(index, groundFn, occupied, rand)
+  const slopes = planSlopes(index, groundFn, occupied)
   // The walks' beds and benches alongside the queue would lie under its outer rail.
   const railed = queue.rails.map((r) => ({ x: r.x, z: r.z, r: QUEUE_RAIL }))
 
@@ -634,7 +638,7 @@ export function planThemePark(
     bulbs: bulbsAlong(lights.lightWires, stalls, arch),
     ...bunting,
     ...scatter,
-    walks,
+    walks: [...walks, ...LANES],
     visitors: [...crowd.visitors, ...queue.visitors],
     flowerBeds: crowd.flowerBeds.filter((b) => !hitsAny(railed, b.x, b.z, 0)),
     benches: crowd.benches.filter((b) => !hitsAny(railed, b.x, b.z, 0)),
