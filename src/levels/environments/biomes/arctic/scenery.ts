@@ -16,8 +16,8 @@ const SHIP = -410
 const WHALER: Block[] = [
   [84, 22, 24, TIMBER, -115, 2, SHIP], [28, 14, 24, TIMBER, -73, 9, SHIP, 0, 0, 0, [0, 0, 0.5]], [84, 4, 28, YELLOW, -115, 6, SHIP], [84, 4, 28, WHITE, -115, 14, SHIP],
   [80, 3, 3, TIMBER, -45, 20, SHIP],
-  ...[-93, -133].flatMap((x): Block[] => [[3, 90, 3, TIMBER, x, 60, SHIP], [44, 5, 5, WHITE, x, 60, SHIP], [14, 8, 1, RED, x, 104, SHIP]]),
-  ...[-59, -33, -23, -13].map((x, i) => icicle(x, 8 + (i % 2) * 4, 14, SHIP, 0)),
+  ...[-93, -133].flatMap((x): Block[] => [[3, 90, 3, TIMBER, x, 60, SHIP], [44, 5, 5, WHITE, x, 60, SHIP]]),
+  ...[-59, -33, -13].map((x, i) => icicle(x, 8 + (i % 2) * 4, 14, SHIP, 0)),
   [6, 8, 6, YELLOW, -43, 8, SHIP, 0, 6, 0.7], [7, 6, 7, RED, -43, 15, SHIP, 0, 4, 0.1],
 ]
 
