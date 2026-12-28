@@ -137,7 +137,7 @@ frame for the last 16 s); the Tree stays as scenery.
   a slow corkscrew through a sea arch (the `seaArch` mechanic), the second lift cresting as the Kraken rises, the fight run
   east across the open lagoon facing it (40–46 s), Dragged Under (#1376: the run dives under the lagoon at 46.5 s, runs on
   at depth under the Kraken's head to 54 s and climbs out), and a quarter helix home along the north shore. No U-turns after the corkscrew: a hairpin or a half helix puts trackside
-  waves behind the rider on their approach (`spawnPlacement.test.ts`).
+  waves behind the rider on their approach (`tracksideWave.test.ts`).
 - **Antarctica (4):** built (#866, `arctic/arcticTrack.ts`, its storyboard and seconds at the top): a station launch,
   a lift up the valley, a 71° first drop into the ice cave (a dark section with the `ice` look, `IceCave.tsx`, its mouth
   low over the rails), a second lift up the ridge, an airtime crest heading into the aurora (27 s), a 1.25-turn helix

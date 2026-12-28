@@ -3,7 +3,7 @@ import type { ColorRamp } from '../../shared/types'
 import { HALL, floorAt, piece, toBlockout } from './blockout'
 import { GYM_SCALE } from './scale'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { PlacementBounds } from '@/entities/spawning/placementBounds'
 import type { WallStyle } from './wallPanels'
 
 /**

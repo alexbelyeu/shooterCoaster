@@ -214,7 +214,7 @@ export type DarkLook = 'blacklight' | 'ice' | 'storm' | 'cave'
 export type LoopLeg = 'up' | 'down' | 'out'
 
 /**
- * How a wave arrives; anything but `scatter` (the default) is laid out ahead of the rider by `spawnPlacement.ts`. A `column`
+ * How a wave arrives; anything but `scatter` (the default) is laid out ahead of the rider by `formationWave.ts`. A `column`
  * is single file down the rails' own line, held there: the one shape that fits a tunnel or a hole the rider sees straight
  * through (#937: level 5's lava tube and the volcano's exit hole), so it keeps the track's clearance, not the air's.
  */
@@ -267,7 +267,7 @@ export interface EnemyWave {
   bystanders?: { type: 'climber'; count: number }
   /**
    * Only a run on this route meets the wave (#720): 'hard', a run that shot its track's junction switch. It arrives on the
-   * branch (`spawnPlacement.ts` `HardRoute`) while the car rides it; on the easy route it never spawns and never joins the
+   * branch (`track/mechanics.ts` `HardRoute`) while the car rides it; on the easy route it never spawns and never joins the
    * kill count. `maxScore` counts it: the harder way is the way to three stars.
    */
   route?: 'hard'

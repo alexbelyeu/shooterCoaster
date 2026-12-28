@@ -13,7 +13,11 @@ import { COLOR_RAMP as DESERT_RAMP } from '@/levels/environments/biomes/desert/c
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { MIN_DELTA_E, bestContrast } from '../enemies/colourVision'
 import { WAKE_DUST_COLOR, WAKE_HOLE_COLOR } from '../enemies/desertEnemyAssets'
-import { clearOfKeepOff, placeTracksideWave, rideAheadOfWaves, trackPoint, tracksideSlots } from './spawnPlacement'
+import { clearOfKeepOff } from './placementBounds'
+import { placeTracksideWave } from './tracksideWave'
+import { rideAheadOfWaves } from './rideAhead'
+import { trackPoint } from './riderView'
+import { tracksideSlots } from './tracksideSlots'
 import { SAND_WAKE, planWake, type SandWake } from './sandWake'
 import { surfaced, unearths, wakeDistance, wakePoint, wakeScale, wakeSetsOff } from './sandWake.hot'
 

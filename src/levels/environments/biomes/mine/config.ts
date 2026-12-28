@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { ColorRamp } from '@/levels/environments/shared/types'
 import { type HeightFunction, segmentDistance } from '@/utils/terrainNoise'
 import { smoothstep } from '@/utils/ease'
-import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { PlacementBounds } from '@/entities/spawning/placementBounds'
 
 // Haunted Mine (#1184), north being -z: every place the ride and the props agree on; `mineTrack.test.ts` holds the
 // ride clear of them.

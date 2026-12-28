@@ -7,7 +7,7 @@ import { DRONE_CLEARANCE } from '@/entities/enemies/hoverDroneMotion'
 import { cityObstacles, cityTowers, clearOfTowers, crewPost, hidden, onPavement } from './cityLayout'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import Features from './Features'
-import type { SpotClearer } from '@/entities/spawning/spawnPlacement'
+import type { SpotClearer } from '@/entities/spawning/placementBounds'
 import { createSquad } from '@/entities/spawning/surveillance'
 
 /** Neon Metropolis (level7, #323): a night city on a flat street grid; towers, neon and a hero spire. */

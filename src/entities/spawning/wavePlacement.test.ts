@@ -6,7 +6,8 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel } from '@/track/ridePhysics'
 import { createRng } from '@/utils/rng'
 import { generateEnemies } from './waveEnemies'
-import { rideAheadOfWaves, trackPoint } from './spawnPlacement'
+import { rideAheadOfWaves } from './rideAhead'
+import { trackPoint } from './riderView'
 import { placeWave, type DealtWaves, type Placed, type WaveWorld } from './wavePlacement'
 
 const { track } = shippedLevels()[0]

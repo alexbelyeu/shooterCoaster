@@ -3,7 +3,7 @@ import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
 import type { Rng } from '@/utils/rng'
 import type { Vec3 } from '@/utils/vec3'
-import { indexAhead, trackTangent } from './spawnPlacement'
+import { indexAhead, trackTangent } from './riderView'
 
 /**
  * A wave on a dark section's floor (#937: level 2's passage through the Pyramid, ridden in the dark over a floor high above
@@ -28,7 +28,7 @@ const FLOOR_LEAD = 120
  *  `darkFloor` waves are checked in `darkFloor.test.ts`, not here at run time. */
 export const FLOOR_RAIL_CLEAR = 10
 export const FLOOR_WALL_CLEAR = 17
-/** Above the floor, as `spawnPlacement.ts` stands a ground enemy on the terrain. */
+/** Above the floor, as `placementBounds.ts` `settle` stands a ground enemy on the terrain. */
 const FLOOR_OFFSET = 5
 
 /** One per even step of the stretch (jittered inside it), alternating sides out by the walls, so the passage has no empty run. */
@@ -61,7 +61,7 @@ export function placeOnDarkFloor(
     const out = Math.sign(side || 1) * (FLOOR_RAIL_CLEAR + Math.abs(side) * (outMax - FLOOR_RAIL_CLEAR))
     const y = table.y[i] - below
     return {
-      // To the track's right (`spawnPlacement.ts` `tracksidePoint`'s side) for a positive side.
+      // To the track's right (`tracksideSlots.ts` `tracksidePoint`'s side) for a positive side.
       position: { x: table.x[i] - (t.z / h) * out, y: y + FLOOR_OFFSET, z: table.z[i] + (t.x / h) * out },
       floor: { y, heading: Math.atan2(-t.z, -t.x) },
     }
