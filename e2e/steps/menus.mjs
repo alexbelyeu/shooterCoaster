@@ -269,10 +269,7 @@ const SHORT_WINDOW = { width: 1366, height: 560 }
 
 const MIN_TEXT_PX = 12
 
-/**
- * #2940: a starred board is taller than a boarded one, so the wall is measured with none, half and all of the rides at three
- * stars and two medals. Leaves the save as it found it.
- */
+/** #2940: a board grows once it is starred, so the wall is measured with none, half and all of them won; leaves the save as it found it. */
 async function starredWallProblems(page, levels) {
   const problems = []
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('shootercoaster-scores')).state)
@@ -304,6 +301,9 @@ async function starredWallProblems(page, levels) {
     }
   }
   await page.setViewportSize(SHORT_WINDOW)
+  // A mouse resting on the next column's upper board has that column's lower one under it once the wall scrolls.
+  const beside = await page.locator('.level-card').nth(1).boundingBox()
+  await page.mouse.move(beside.x + beside.width / 2, beside.y + beside.height - 10)
   await page.locator('.level-card').first().focus()
   await page.keyboard.press('ArrowDown')
   await page.waitForTimeout(100)
@@ -311,14 +311,15 @@ async function starredWallProblems(page, levels) {
     const r = document.activeElement.getBoundingClientRect()
     return { level: document.activeElement.dataset.level, scrolled: document.querySelector('.level-select').scrollTop, whole: r.top >= 0 && r.bottom <= window.innerHeight }
   })
-  if (!picked.level || !picked.scrolled || !picked.whole)
-    problems.push(`ArrowDown at ${SHORT_WINDOW.width}x${SHORT_WINDOW.height} picked ${JSON.stringify(picked)}, expected a lower board scrolled whole into view`)
+  const below = ids[Math.ceil(ids.length / 2)]
+  if (picked.level !== below || !picked.scrolled || !picked.whole)
+    problems.push(`ArrowDown at ${SHORT_WINDOW.width}x${SHORT_WINDOW.height} picked ${JSON.stringify(picked)}, expected ${below} scrolled whole into view`)
   await show(saved.savedScores, saved.leaderboards, saved.savedMedals)
   await page.setViewportSize({ width: 1280, height: 720 })
   return problems
 }
 
-/** Runs in the page: the boards and foot plates past the window's edge (the wall unscrolled), and what is lettered under `minPx`. */
+/** Runs in the page, with the wall scrolled to its top. */
 function starredWallFigures(minPx) {
   const wall = document.querySelector('.level-select')
   wall.scrollTop = 0
