@@ -3,15 +3,12 @@ import { painted } from '../../shared/paintedParts'
 import { VOLCANO_SITE } from '../../volcanoGeometry'
 import { INFERNO_TOWER } from './plug'
 
-/** A stone of the cone's inside: its middle on the ground plane from the drop tower (`ahead` east, `side` south), its top and foot over the volcano's base, the radius of each, and the width of the lava pouring off its top towards the tower. */
+/** From the drop tower, east and south; heights over the volcano's base; `fall` the width of the lava pouring off it towards the tower. */
 type Stone = readonly [ahead: number, side: number, top: number, foot: number, topRadius: number, footRadius: number, fall?: number]
 
-/**
- * The inside of the volcano as the drop tower shows it (#2949), near to far, and the stones on its way out. All of it
- * stands clear of the rails and of the lines from the tower's top to the plug's seams and the imps under it (`throat.test.ts`).
- */
-export const THROAT: readonly Stone[] = [
-  // Near: rock hanging from the wall leaning over the car, and a stack beside the tower, all of which it falls past.
+/** The inside of the volcano as the drop tower shows it (#2949), clear of the rails and of the sight lines to the plug's seams and the imps (`throat.test.ts`). */
+const THROAT: readonly Stone[] = [
+  // Near: rock hanging from the wall leaning over the car, and a stack beside the tower.
   [250, -150, 1000, 400, 80, 5],
   [250, 150, 1000, 330, 80, 5],
   [175, -140, 395, -60, 60, 52, 84],
@@ -28,7 +25,7 @@ export const THROAT: readonly Stone[] = [
   [-1290, 2150, 720, -120, 125, 110, 220],
 ]
 
-/** The stones' basalt, each one's sides broken by a wobble that is the same where two of its corners meet. */
+/** The wobble goes twice round, so the cylinder's seam stays closed. */
 const stoneGeometry = (baseY: number) => ([ahead, side, top, foot, topRadius, footRadius]: Stone): THREE.BufferGeometry => {
   const geo = new THREE.CylinderGeometry(topRadius, footRadius, top - foot, 7, 12)
   const at = geo.attributes.position
@@ -41,7 +38,7 @@ const stoneGeometry = (baseY: number) => ([ahead, side, top, foot, topRadius, fo
 
 export const throatRocks = (baseY: number): THREE.BufferGeometry[] => THROAT.map(stoneGeometry(baseY))
 
-/** The lava off the stones, for the rivers' material, each facing the tower from its stone's lip down to the floor. */
+/** For the rivers' material. */
 export const throatFalls = (baseY: number): THREE.BufferGeometry[] =>
   THROAT.flatMap(([ahead, side, top, , radius, , width]) => width
     ? new THREE.PlaneGeometry(width, top + 40)
