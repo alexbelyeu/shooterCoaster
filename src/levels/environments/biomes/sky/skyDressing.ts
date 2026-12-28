@@ -244,7 +244,8 @@ function dresser(isle: Island, rng: Rng, props: Prop[], ropes: Rope[], free: (x:
    * with bunting and stays, a crane beside it, and sometimes an airship at anchor off its outer mast.
    */
   const dock = (a: number, airship: boolean): boolean => {
-    const { back, out: reach } = PROP.dock
+    const back = PROP.dock.back
+    const reach = PROP.dock.out
     const root = out(isle, a, 0.92 * R)
     const along = (d: number) => out(root, a, d * s)
     for (const d of [-back, 0, reach / 2, reach]) {

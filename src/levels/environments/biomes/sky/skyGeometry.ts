@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { geometryOf, mergePainted, painted, paintedBox, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
-import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
+import { AIRSHIP, HARBOUR, ISLAND_CROWN, ISLAND_HOLLOW, ISLAND_PATH, ISLAND_TURF, ISLAND_TURF_EDGE, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
 import { keelGeometry } from './islandKeel'
 import { harbourShore, HEM_SIDES, onHarbourTurf } from './skyLayout'
 import type { TurfMesh } from './islandTurf'
@@ -81,8 +81,8 @@ function hemGeometry(turfTop: boolean): THREE.BufferGeometry {
     turf.setIndex([...index.slice(band.start, band.start + band.count), ...index.slice(under.start, under.start + under.count)])
     turf.clearGroups()
   }
-  const turfTopColor = new THREE.Color(ISLAND_COLORS.turf)
-  const turfEdge = new THREE.Color(ISLAND_COLORS.turfEdge)
+  const turfTopColor = new THREE.Color(ISLAND_TURF)
+  const turfEdge = new THREE.Color(ISLAND_TURF_EDGE)
   return painted(turf, (_x, y) => (y > -0.01 ? turfTopColor : turfEdge))
 }
 
@@ -91,9 +91,9 @@ function hemGeometry(turfTop: boolean): THREE.BufferGeometry {
  * the hollows, the paths worn to a dry tan. Callers dispose.
  */
 export function turfGeometry(meshes: readonly TurfMesh[]): THREE.BufferGeometry {
-  const hollow = new THREE.Color(ISLAND_COLORS.hollow)
-  const crown = new THREE.Color(ISLAND_COLORS.crown)
-  const path = new THREE.Color(ISLAND_COLORS.path)
+  const hollow = new THREE.Color(ISLAND_HOLLOW)
+  const crown = new THREE.Color(ISLAND_CROWN)
+  const path = new THREE.Color(ISLAND_PATH)
   const c = new THREE.Color()
   const parts = meshes.map((m) => {
     const colors = new Float32Array(m.rise.length * 3)
