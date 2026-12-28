@@ -114,7 +114,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5296, Medusa 4717, Helicopter 4775, Temple Guardian 5085, Sky Harbour 4500, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5296, Medusa 4717, Helicopter 4775, Temple Guardian 5085, Sky Harbour 4500, Mine Wyrm 5580', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
@@ -126,7 +126,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 4775],
       ['level8', 'templeGuardian', 5085],
       ['level9', 'stormRoc', 4500],
-      ['level10', 'mineWyrm', 5620],
+      ['level10', 'mineWyrm', 5580],
     ])
     // 140 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(170 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS + CHAMPION.score)
@@ -147,8 +147,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) level 8's temple extras (#2690) and level 10's three over the first turn (#2776) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 2, level8: 3, level10: 1 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) level 8's temple extras (#2690) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 2, level8: 3, level10: 2 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -348,7 +348,7 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
-      'level10 bat 6', 'level10 bat 6', 'level10 bat 8', 'level10 bat 5', 'level10 bat 8', 'level10 bat 9',
+      'level10 bat 6', 'level10 bat 6', 'level10 bat 8', 'level10 bat 5', 'level10 bat 4', 'level10 bat 9',
       ...[4, 5, 4, 4, 8, 7, 5, 4, 4, 4, 5, 4, 5, 5].map((n) => `level10 bat ${n}`),
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
