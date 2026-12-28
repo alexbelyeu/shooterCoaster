@@ -26,19 +26,21 @@ export const SINKHOLE = {
   /** Seconds the dive takes (sinking at its last perch) before it bursts out of the throat; the funnel opens over it.
    * Short, and `fromT` (`HOLES`) late enough that the funnel is ahead when it is up: the stinger is out of sight briefly (#1864). */
   diveS: 0.6,
+  /** Its stinger still takes hits this long into the dive, until the sand closes over it (#2973). */
+  shutS: 0.2,
   openS: 1.8,
 } as const
 
 /**
  * Where it opens, world XZ, and the ride's track fraction (`rideProgress`) from which its dive may start, the second
  * for an upright phone, whose narrower view the turn brings a funnel into later (#2286).
- * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame. Before
- * it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner ploughs on ahead, its stinger open
+ * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame, past the old
+ * town's first jetty, which hides the throat from a wide view until 46.8 s (#2973). Before it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner ploughs on ahead, its stinger open
  * to a steady gun (`ploughSpare`) and the crows with it (#2322, #2424). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
  * alive, it closes, and the one funnel opens again where the ride's last straight heads, in a wide frame to the run's end.
  */
 export const HOLES = [
-  { x: -730, z: 262, fromT: [0.872, 0.886] },
+  { x: -730, z: 262, fromT: [0.878, 0.886] },
   { x: -20, z: -410, fromT: [0.94, 0.929] },
 ] as const
 

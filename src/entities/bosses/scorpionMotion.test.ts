@@ -1,3 +1,5 @@
+import { JETTY, jettyScreens, layoutJetties } from '@/levels/environments/biomes/desert/city'
+import { jettyHides } from '@/levels/environments/biomes/desert/city.hot'
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
@@ -319,19 +321,21 @@ describe('perch (level 2)', () => {
     }
   })
 
-  it('keeps its distance in a wide view through the turns of its fight, its open parts in the frame (#2371)', () => {
+  it('keeps its distance in a wide view through the turns of its fight, its open parts in the frame (#2371), only stepping nearer on the last lift (#2973)', () => {
     const track = shippedLevel('level2').track
     const { eyeHeight, trackScale } = getTrackDimensions(track)
     const profile = rideProfile(table, rideModel(track, table), 70)
     const arrives = shippedLevel('level2').boss!.at
     const railAt = (s: number) => curve.getPointAt(tAtLoopDistance(table, s)).clone()
     const pose = createTailPose()
+    let share = 0
+    const jetties = jettyScreens(layoutJetties(table))
     for (const fov of [BASE_VERTICAL_FOV, BASE_VERTICAL_FOV + SPEED_FOV_DEG]) {
       const camera = new THREE.PerspectiveCamera(fov, 16 / 9, 1, 1e5)
       const seesPoint = (x: number, up: number, z: number, ndc: number) => pointInFrame(camera, camera.position, groundFn, x, groundFn(x, z) + up, z, ndc)
       const input: PerchInput = {
         index, avoid, camera: camera.position, forwardX: 0, forwardZ: -1,
-        seen: (x, z, whole) => seesPoint(x, 80, z, 0.75) && (!whole || seesPoint(x, 480, z, 0.75)),
+        seen: (x, z, whole) => seesPoint(x, 80, z, 0.75) && !(share >= STAND.jettiesFrom && jettyHides(jetties, JETTY, camera.position, { x, y: groundFn(x, z) + 80, z }, STAND.jettyMargin)) && (!whole || seesPoint(x, 480, z, 0.75)),
       }
       const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
       const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
@@ -344,6 +348,7 @@ describe('perch (level 2)', () => {
         const age = f / 60
         const k = Math.floor((arrives + age) * 10)
         const s = profile[k] + (profile[k + 1] - profile[k]) * ((arrives + age) * 10 - k)
+        share = s / table.length
         const eye = railAt(s)
         const look = lookAheadDirection(curve.getTangentAt(tAtLoopDistance(table, s)).clone(), railAt(s + LOOK_AHEAD_UNITS * trackScale).sub(eye).normalize(), new THREE.Vector3())
         camera.position.copy(eye).y += eyeHeight
@@ -358,7 +363,8 @@ describe('perch (level 2)', () => {
         const was = stand.on ? stand.ahead : 0
         const reach = f > 0 ? openZ : 0
         if (!standOnLook(stand, perch, input, Math.sin(body.yaw) * reach, Math.cos(body.yaw) * reach, STAND.wide, 1 / 60)) stand.on = false
-        if (was && Math.abs(stand.ahead - was) >= 200) steps.push(`${(arrives + age).toFixed(2)} s: ${was} > ${stand.ahead}`)
+        const lastLift = share >= STAND.jettiesFrom
+        if (was && Math.abs(stand.ahead - was) >= 200 && !(lastLift && stand.ahead < was)) steps.push(`${(arrives + age).toFixed(2)} s: ${was} > ${stand.ahead}`)
         const follow = f > 0 ? 1 - Math.exp(-1 / 60 / STAND.followTau) : 1
         body.x += (perch.x - body.x) * follow
         body.z += (perch.z - body.z) * follow
@@ -366,7 +372,7 @@ describe('perch (level 2)', () => {
         body.yaw = approachAngle(body.yaw, faceYaw(toRider, Math.atan2(input.forwardX, input.forwardZ), 0.35), f > 0 ? 1 - Math.exp(-1 / 60 / 0.6) : 1)
         const partSeen = (z: number, up: number) => seesPoint(body.x + Math.sin(body.yaw) * z, up, body.z + Math.cos(body.yaw) * z, 0.9)
         if (striking ? [0, 1, 2, 3].some((i) => partSeen(pose.z[i], pose.y[i])) : partSeen(openZ, SCORPION_BODY.claw[1])) inView++
-        if (Math.hypot(body.x - camera.position.x, body.z - camera.position.z) < 550) crowded++
+        if (!lastLift && Math.hypot(body.x - camera.position.x, body.z - camera.position.z) < 550) crowded++
       }
       expect(steps.length, steps.join(', ')).toBeLessThanOrEqual(2)
       expect(inView / frames).toBeGreaterThan(0.95)

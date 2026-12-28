@@ -6,7 +6,8 @@ import { encore } from '@/levels/environments/biomes/desert/encore'
 import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
-import { PLOUGHING } from '@/levels/environments/biomes/desert/city'
+import { JETTY, jettyScreens, layoutJetties, PLOUGHING } from '@/levels/environments/biomes/desert/city'
+import { jettyHides } from '@/levels/environments/biomes/desert/city.hot'
 import { SINKHOLE_HOLE } from '@/levels/environments/biomes/desert/sandRipples'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -52,18 +53,21 @@ const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
 
 /** A perch it can burst out on: its claws and, `whole`, its raised stinger too well inside the rider's frame as it looks now, no dune
- * between. Near slots put a tail ~480 tall over the top of the frame, and a lift's pitch puts the near sand under it (#937). */
+ * between, nor in a wide view a jetty (#2973; an upright phone has no room for it to step round one). Near slots put a tail ~480 tall over the top of the frame, and a lift's pitch puts the near sand under it (#937). */
 const SEEN_NDC = 0.75
 const CLAW_HEIGHT = 80
 const STINGER_HEIGHT = 480
 /** No weak point in the frame this long, it burrows and bursts out again in it. */
 const BURROW_AFTER_S = 0.5
 const WEAK_POINT_NDC = 0.9
-function inFrame(camera: THREE.Camera, groundFn: HeightFunction, x: number, z: number, whole: boolean): boolean {
-  const ground = groundFn(x, z)
-  return pointInFrame(camera, _cam, groundFn, x, ground + CLAW_HEIGHT, z, SEEN_NDC) && (!whole || pointInFrame(camera, _cam, groundFn, x, ground + STINGER_HEIGHT, z, SEEN_NDC))
+function inFrame(camera: THREE.Camera, groundFn: HeightFunction, jetties: readonly THREE.Matrix4[], x: number, z: number, whole: boolean): boolean {
+  _spot.set(x, groundFn(x, z) + CLAW_HEIGHT, z)
+  if (!pointInFrame(camera, _cam, groundFn, _spot.x, _spot.y, _spot.z, SEEN_NDC)) return false
+  if (!isNarrow(camera) && rideProgress() >= STAND.jettiesFrom && jettyHides(jetties, JETTY, _cam, _spot, STAND.jettyMargin)) return false
+  return !whole || pointInFrame(camera, _cam, groundFn, x, _spot.y + STINGER_HEIGHT - CLAW_HEIGHT, z, SEEN_NDC)
 }
 
+const _spot = new THREE.Vector3()
 const _wp = new THREE.Vector3()
 
 const partAt = ({ parts, state }: BossFrame, i: number) => parts.get(state.spec.weakPoints[i].id)?.getWorldPosition(_wp)
@@ -174,7 +178,8 @@ export default function GiantScorpion(props: BossProps) {
       forwardZ: -1,
     }
     /** For `standOnLook`: only spots in the frame, seen over the dunes. */
-    const seenInput: PerchInput = { ...input, seen: (x, z, whole = false) => inFrame(camera, groundFn, x, z, whole) }
+    const jetties = jettyScreens(layoutJetties(track))
+    const seenInput: PerchInput = { ...input, seen: (x, z, whole = false) => inFrame(camera, groundFn, jetties, x, z, whole) }
     const look = { heading: new THREE.Vector3(), headed: false }
     const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
     const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
@@ -267,7 +272,8 @@ export default function GiantScorpion(props: BossProps) {
       const risen = frame !== null && frame.age - riseFrom > SCORPION_RISE.riseS
       const burrow = risen && unseen > BURROW_AFTER_S
       if (burrow) stand.on = false
-      const standView = burrowFrom >= 0 ? STAND.plough : isNarrow(camera) ? STAND.narrow : STAND.wide
+      const narrow = isNarrow(camera)
+      const standView = burrowFrom >= 0 ? (narrow ? STAND.plough : STAND.ploughWide) : narrow ? STAND.narrow : STAND.wide
       const onLook = standOnLook(stand, perch, seenInput, openX, openZ, standView, dt)
       if (!onLook) stand.on = false
       if (onLook || pickPerch(perch, input)) perched = true
@@ -458,7 +464,7 @@ export default function GiantScorpion(props: BossProps) {
       const raised = Math.max(0, lunge)
       const wps = state.spec.weakPoints
       if (ploughing) frame.harm = PLOUGH_HARM
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (holding || (burrowed && (showFunnel || holeAt > 0 || state.hp[i] <= ploughSpare(age - burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike)))
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (holding || (burrowed && (sinceDive > SINKHOLE.shutS || holeAt > 0 || state.hp[i] <= ploughSpare(age - burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike)))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'

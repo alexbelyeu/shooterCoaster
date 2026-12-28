@@ -289,10 +289,14 @@ export const STAND = {
   /** Nearer than this in a wide view its legs fill the frame: it backs off once a spot from `far` on has been clear this long, s; some last a frame or two (#2371). */
   crowds: 700,
   backAfterS: 0.15,
+  /** From this share of the ride, the last lift, it keeps out from behind the old town's jetties, `jettyMargin` off its sight line (#2973). Sooner, on the slalom, it hopped between near and far to dodge them. */
+  jettiesFrom: 0.868,
+  jettyMargin: 20,
   wide: { far: 800, side: 0.14, off: 0.3, whole: true },
   narrow: { far: 1000, side: 0.08, off: 0.12, whole: false },
-  /** Under the sand (`PLOUGH`), only its stinger showing. */
+  /** Under the sand (`PLOUGH`), only its stinger showing; a wide view leaves it room to step out from behind the old town (#2973). */
   plough: { far: 500, side: 0.08, off: 0.12, whole: false },
+  ploughWide: { far: 500, side: 0.14, off: 0.3, whole: false },
 } as const
 
 /**
