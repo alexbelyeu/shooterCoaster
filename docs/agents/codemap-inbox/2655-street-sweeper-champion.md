@@ -1,1 +1,0 @@
-- `src/levels/environments/`: level 7's champion, the street sweeper (#2655), is `biomes/city/champion.ts`, pinned by `shared/champion.test.ts`. The neon koi (`biomes/city/rareSight.ts`) comes at 24 s to leave him room, and three of the drone rings round 30 s hang further off than he does (`configs/level7.ts`).

@@ -1,5 +1,0 @@
-## 2026-12-28 — The Helicopter's searchlight takes nine hits, his hub twelve (builder, #2900)
-
-**Context:** From 41 to 49 s the car creeps down one straight street, and the camera's picture hardly changes. #2651 moved him closer with every loss, but the still-picture measure compares the whole composition: where he hovers barely moves it (painting him in other places over the recorded frames left it at 7-8 s). What does change it is light: his searchlight's beam over the blacked-out street, then the districts his hub's hits relight. The beam was shot out within about a second.
-**Decision:** The searchlight has 9 hp (was 3) and the hub 12 (was 18), 24 hits in all as before, and the beam is broader and brighter, over the left of the street. So the fight has three pictures: his beam in the dark, the street coming back, the climb.
-**Consequences:** Fewer hub hits relight fewer districts before he falls; Lights On still brings back the rest. Moving hp back to the hub, or thinning the beam, brings the 7 s picture back on a phone. He stays left of the rails: the tower beside the avenue hides the right from 44 to 48 s.

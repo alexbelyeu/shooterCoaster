@@ -5947,3 +5947,165 @@ upgrade moves them.
 **Context:** #2776 (draft PR #2803) cuts the longest still picture before the Wyrm on a phone from 11.2 to 5.6 s, part of Alex's "the level feels flat" (#1736). `world-mine` is 34,830 B gz with it, 33,624 on `main`: 1,038 B over 33 KB, and 14 B over the 34 KB asked for. A barge, a third crystal rib and the ripples were already cut. What is left (hoist, gate, mirror, wake, black water, stope) is what the acceptance criteria ask for or what breaks up the still stretches. The raise to 33 on 26 Dec was for the champion and shootable scenery, both now on `main`.
 **Decision:** `world-mine` 33 -> 34.5 KB, nothing more cut. `jsTotalGzipKB` 837 -> 838.5, as it must equal the sum. The room is not taken from shared JS here because #2804 (the city's room) changes that same line and is still open: two edits would conflict.
 **Consequences:** A player on level 10 downloads 1.2 KB more. About 0.5 KB is left, for fixes such as #2784's flicker. The mine's half of #2769 still has no room of its own: it measures, trims, then asks. Once #2804 is on `main`, the Director can take the 1.5 KB back: `sharedJsGzipKB` 496.5 -> 495 (493.9 measured with the city's PRs) and the total to 837.
+
+## 2026-12-27 — Level 6's champion takes the roof's end, the golden target the Flame (builder, #2655)
+
+**Context:** Level 6 has climbers in view from 19 to 25.7 s and again from 34.5 s, and the fire alarm's sign from 28.5 s. Shooting a climber breaks the chain, so the champion has the seconds between.
+**Decision:** He is a target from 25.4 to 29.4 s of the ride, off Alaska's top to the Shield, and falls before the alarm to the default player. The golden target moved from 28 to 13 s, the hangboard from the dyno's landing to over the Flame (it hung in front of him), and seven lanternflies from 27 and 29 s to 25.5 and 32.5 s, either side of him. He hides the Shield's wall from 28 s, so any that land there meanwhile come out bunched as he goes, and those not shot before the drop hang in one aim circle behind the whole Medusa fight (bunching p90 4, ceiling 3).
+**Consequences:** Anything new on level 6 between 24.7 and 31 s shares the screen with him. A climber there would be shot by mistake.
+
+## 2026-12-27 — Level 8's champion hops in once the rope bridge is cut (builder, #2655)
+
+**Context:** The only seconds free of level 8's sights and golden target are from about 28 s, and the rule wants a champion by 30 s. The rope bridge's second rope is shot at 30.8 s by the default player. A frog rising out of the ground in front of it left the bridge up on both sizes.
+**Decision:** He fights from 30 to 34.1 s and hops in from the right, so the ropes stay in sight until he stands. `Champion.clear` (how far over the ground one keeps, 120 unless it says) is 50 for him: at 120 the valley's ground held him over the top of the screen, and the Bloom's ribs hid him. To fit `world-jungle`'s budget the Bloom's geometry, the ferns, the god rays and the fireflies are built with less code, and `rideData.ts` packs a wall as a turn and a lean instead of six numbers (levels 6 and 8).
+**Consequences:** The nave's shafts and fireflies stand in other places than before, by the same rules. Anything new on level 8 between 29.3 and 35.7 s shares the screen with him.
+
+## 2026-12-27 — Levels 4 and 6 have an encore; Medusa's stare looses a fifth dust bunny (Builder, #2695)
+
+**Context:** The encore pays 120 points in `maxScore` and five times that to a rider at ×5, so it lifts every level's score share a little. Level 6's default player was already the nearest to three stars, and its encore took him to 3.642x, past the 10% that `LevelRegistry.test.ts` keeps between him and the 4x line.
+**Decision:** One more dust bunny in the last row her stare lets loose: 3.634x, 12 more in `maxScore`. It is last in the roster, so no other wave's seeded places move. The margin, the thresholds and the encore's rule are untouched. She falls at 55.0 s instead of 54.4 for that player, still with an encore.
+**Consequences:** Level 6 sits right at that margin: anything that adds points at ×5 there must add as much that he misses.
+
+## 2026-12-27 — The mine's Day Shift lights the dark section instead of removing it (builder, #2769)
+
+**Context:** Level 10 is one dark section from the drift to the end. Echo's pings, its "Echo!" bonus and the star thresholds hang on it.
+
+**Decision:** With the power on the section stays, lit through `DARK_LIT` as level 2's sun mirror does. Shots still ping, outline bats and pay; the bats are simply visible without it. The Ghost Shift's cold lanterns still catch green. The work lamps are cream, not amber: under amber light the rock turned the bats' own orange and hid them.
+
+**Consequences:** Both rides score the same. Anything new that reads `DARKNESS` in the mine should read `DARK_LIT` too.
+
+## 2026-12-27 — A dark world's three stars turn the lights up, under the same `night` variant (builder, #2769)
+
+**Context:** Levels 7 and 10 are dark already, so they had no Night Ride. Links (`?dare=`), the daily rules and the review tools all know a run's variant as `'night'`.
+
+**Decision:** `RideVariant` keeps its two values: `'night'` is the level's turned-over ride, and `turnedRide(biome)` gives its name, light and direction. The daily `night` rule's `levels` are untouched, and a test holds them to real nights. The towers' shadows are baked into a map of shade heights when the ride mounts instead of a shadow map: nothing in the city moves and the sun is fixed, so it costs one texture read and no extra pass. Towers cast at 0.6 of their height, or blocks this close would leave the sun only the roofs.
+
+**Consequences:** Enemies and the track are not shaded by the towers, which keeps enemies bright in the street.
+
+## 2026-12-27 — Level 8's frog sits higher on his pad and his tongue unrolls aside (builder, #2831)
+
+**Context:** At `clear` 50 (#2655) his path runs as low as 31 units over the ground, since smoothing the path cuts below `clear`, so his pad and the end of his tongue were in the hillside for much of the fight. Keeping all of him well over the ground (120) puts him over the top of the screen.
+**Decision:** `clear` is 60, his pad sits 27 units higher under a squatter body, and rides up his belly over the ledge before the gorge. His tongue is half as long and swings aside as it unrolls.
+**Consequences:** A longer or straighter tongue, a lower pad or a smaller `clear` puts them back in the ground: `biomes/jungle/champion.test.ts` fails.
+
+## 2026-12-27 — A binding the chunks share has one name in the whole build (Builder, #2851)
+
+**Context:** Rollup names each chunk's exports from `a` on. A world imports from about eleven chunks, so most of what it took came in under an alias (`e as te`): 107 to 189 B gz a world.
+**Decision:** The build's last step gives every shared binding its own name, the most imported ones the shortest (`uniqueNames` and `renameLinks` in `scripts/linkNames.mjs`). three and r3f keep Rollup's names.
+**Consequences:** Total JS is about 1.8 KB gz lower. A new or removed export can rename others, so more chunks can change hash in a deploy; three and r3f, 210 KB of the download, stay cached because they are left out. A link the step can't rename fails the build.
+
+## 2026-12-27 — World code reads a constant object's fields directly (Builder, #2851)
+
+**Context:** Terser turns the fields of a module-level `const X = { … } as const` into plain numbers, but only while every use reads `X.field`. One `const B = X` or `const { a, b } = X` keeps the whole object and all its field names in the chunk.
+**Decision:** In the arctic, jungle and sky worlds and their enemies, read `X.field` and don't alias or destructure a constant object. About 40 places no longer do, spreads into a call or an object among them.
+**Consequences:** About 595 B gz back in arctic, 474 in jungle, 276 in sky. The lines are longer. Passing the object whole or spreading it (`{ ...X }`) also keeps it. The other worlds still have such aliases, a cheap place to look for room.
+
+## 2026-12-27 — After the alarm the gym is lit by its emergency lamps, not by the chain's blue (builder, #2853)
+
+**Context:** From the alarm to the end level 6 was navy and black. The alarm's 60 % was not the cause: a chain of 50 or more turns the strip lights deep blue (#2687), and the Medusa's backdrop (#2326) painted the walls behind her almost black.
+**Decision:** The alarm takes the strip lights' pools down to 15 %, so their blue is only a tint, and lights the hall with white emergency lamps and amber beacons that no chain recolours. The chain still shows after the alarm in the blue fittings, the lit route and the grey holds. The backdrop is now a neutral dark grey.
+**Consequences:** Mean brightness of the middle of the frame, desktop, seven frames from 32 s: 65 of 255, against 92 before the alarm and 36 before this change. A new light in the hall after 28.5 s belongs in `ALARM_LIGHT`, not `HOUSE_LIGHTS`.
+
+## 2026-12-27 — The Mine Wyrm lunges across the view, not past the car (builder, #2854)
+
+**Context:** In the Coil his head swung behind the rider on each lunge, so he was out of sight for 40% of the fight.
+**Decision:** His lunges swing in at the rider and end 620 ahead, one low and one high, on the side he last heard an echo. His head is the only bone-coloured thing in the cave; his coils and ridge crystals are dim. The waits between beats are half as long.
+**Consequences:** The end of a lunge is deliberately far off: at 420 a phone could not hold his head, and with his back crystals always the nearest shot, the player killed 6% fewer bats. Ending both lunges at one height makes the fight one picture for 6 s again.
+
+## 2026-12-27 — Level 7's buildings are carved out of their boxes (builder, #2855)
+
+**Context:** The spawns, the signs, the traffic, the intro's tour and the track's clearances all read the city's plan, a box a tower.
+**Decision:** The four kinds of building are made inside those boxes, never past them, all of them instances of one unit box. Only towers along the ride carry piers, balconies and fire escapes, those in the streets round it have their outline, and the rest stay a box: they are 1,078 and the triangles go quickly.
+**Consequences:** The outlines changed without moving a tower, and the draw calls stay as they were. Anything that sticks out past a tower's box has to go into the plan first.
+
+## 2026-12-27 — A boss and his encore's prizes burst into one thing, his world's (builder, #2859)
+
+**Context:** Every encore ended in the same gold paper and most bosses fell in the same confetti, all flat unlit boxes.
+**Decision:** Each world names what it is full of once, as `burst` in its `encore.ts`; the prizes and the boss's fall (`fallOf`) are made from it. The paper stays the fair's. Pieces get their shape and shade in the glow mesh's vertex shader from an instanced attribute, not from a mesh per shape, so there is no extra draw call.
+**Consequences:** A glow piece is 24 triangles, not 12, and the mesh is drawn only as far as its last slot is filled, so an ordinary kill costs about what it did (at most 11,520 with all ten slots full). `mote`, `drop` and `confetti` pieces are rounded or shaded in every other effect too. A new world gives its encore a `burst`; its glow layers stay at 40 pieces or fewer (`encore.test.ts`). To fit the shared JS, `layer()` takes shape, count, size, colours and speed by position, a few small enemies' feather and confetti layers took `stuff`'s spin, drag, hold or launch where theirs was close, and small spark layers share `GLINTS`.
+
+## 2026-12-27 — Level 1's flower beds are rows, never rings; the hedge ring is gone (Builder, #2861)
+
+**Context:** The hillsides from 19 to 35 s were plain grass. A first pass planted round beds in rings of colour, and from the car they looked exactly like the game's bullseye targets.
+**Decision:** Gardens are clumps in straight rows inside a hedge. They and the picnics replace the 40 lone boundary hedges, which stood 170 apart and read as black slabs on the hills.
+**Consequences:** No round, ringed prop on level 1's ground. The title park sits 82 triangles under its 60,000 ceiling, so a tent has three posters and six ropes: more detail there needs triangles saved elsewhere in the title. The shared and park chunks are also within 0.1 KB of their budgets.
+
+## 2026-12-27 — Levels 2, 6 and 9 hang small rows on the rider's look for a phone (builder, #2862)
+
+**Context:** An upright phone had one target or none for 30% of level 2 and 24% of levels 6 and 9 before the boss. Its narrow view misses most of a wide V or spiral, and each level already sits at the four enemies a second `LevelRegistry.test.ts` allows.
+**Decision:** Members move out of the wide waves into rows of two to four on `onLook`, a second or two before each dry spell. Level 2: 28 crows. Level 9: spiral 22 to 15, six other waves one to three fewer. Level 6: the V8's rats 12 to 6 (most were specks on a phone), four of the Flame's dust and one lanternfly.
+**Consequences:** A row reaches its place 1.2 to 1.8 s after its second, one enemy at a time, about as fast as the default player shoots: it holds two targets up only if some are left from before. Level 6 is touchy. Keep 44 enemies before its first rats, or every later wave moves and 35 to 37 s runs dry; take three lanternflies off its swarm and the same happens. More than one dust bunny at 9 to 10 s keeps the desktop player off the rat that reaches a climber at 14.9 s, which breaks the chain. Its desktop bunching sits on the ceiling of 3. Level 9's view 10 s in is within 1,500 of its triangle budget (235,800), and a puff costs about 1,000.
+
+## 2026-12-27 — Level 10's ore heaps are placed by hand, not scattered (Builder, #2863)
+
+**Context:** `floorDressing` scattered heaps of ore over the cave's floor, but on the shipped level it placed none: `segmentDistance` is NaN for a beam that stands straight up, so every site failed its clearance check. Its test passed because it gave the function an empty list. With the check mended it lays about 700 lumps, 8,400 triangles, and the scene has about 2,000 to spare.
+**Decision:** Remove it. Four spoil heaps stand at fixed places by the ride (`HEAPS`), and the rubble between slabs is drawn in the floor's shader.
+**Consequences:** Nothing a player saw is lost. `world-mine` has almost no room left, so the next addition to level 10 needs a cut or a Director's raise. `segmentDistance` still returns NaN for a zero-length segment.
+
+## 2026-12-27 — Room for level 7's four kinds of building: `scene.level7` 240k triangles, `world-city` 31.5 KB; `world-gym` 54 KB (Director, #2872)
+
+**Context:** #2855 (P1, Alex's notes in #1734 and #1347) replaces the one blue box every tower was. Its draft PR #2871, with `main` at dfb4a816 merged in, measures 236,472 triangles against 210,000 (39 draws of 62) and `world-city` 31,930 B gz against 30,720; `main` is at 30,663 B. Side by side at 4, 8, 12 and 16 s it is plainly the better city, with the same score, hits and shootable targets. `world-gym` is 54,778 B on `main` against 54,784: hashed import names alone moved it 3 to 5 B in #2871, which touches no gym code, and once put it over, so any PR could fail on it.
+**Decision:** `scene.level7.triangles` 210,000 -> 240,000, under VISION's 250k bar and not the usual +15%, which would pass it. `world-city` 30 -> 31.5 KB, `world-gym` 53.5 -> 54, `jsTotalGzipKB` 838.5 -> 840.5, their sum. Shared JS gives nothing back this time: it reads 496.2 of 496.5. The balconies, piers and fire escapes stay: they are the depth the issue asks for. The ground's 32,768 triangles stay too: every world shares that mesh, so thinning it is work of its own.
+**Consequences:** A ride on level 7 downloads 1.2 KB more. It has about 3,500 triangles and 0.3 KB left, for fixes: the next city feature, its station (#2864) included, pays by trimming. Triangles can't be raised again without passing the bar, so thin the flat city ground first. The gym's 0.5 KB is slack against that jitter, not room for a feature. Frame time on a real phone is unmeasured; the watchdog's `playerFrameMs` is the check once it ships.
+
+## 2026-12-28 — The Temple Guardian is pale in his dusk, and the dusk is deeper (builder, #2857)
+
+**Context:** He was dark olive over dark olive ground, so desktop held one picture for 8 s of the fight. Pale stone under the old amber sky fixed the ground but matched the sky's brightness, and the picture held for 9 s.
+**Decision:** His stone goes pale bone as `DUSK` comes in and the dusk's sky is darkened with it. By day before the dusk his stone is still the dark of #2076.
+**Consequences:** The two go together: brightening the jungle's `dusk.sky` or darkening `STONE_DUSK` alone brings the still picture back (`npm run review -- --level level8`, "same picture longest in the boss fight").
+
+## 2026-12-28 — The first-visit ceilings scale with a slow runner's build time, only past 50 s (builder, #2892; the Director's decision and figures)
+
+**Context:** The `firstVisit` ceilings (#2295) are wall time, so a slow CI runner alone turned `main` red: desktop's ride started at 52.1 s against 52 s, on a runner that took 58 s to build. Across the last 40 completed CI runs (27 Dec), ride started / slowest first kill:
+
+| Visit | Build | Visits | Ride started | Slowest kill | Ceilings |
+|---|---|---|---|---|---|
+| Desktop | 50 s or less | 16 | 30.2 to 34.6 s | 37.0 s | 52 / 60 s |
+| Desktop | over 50 s | 17 | 34.3 to 52.1 s | 54.5 s | 52 / 60 s |
+| Phone | 50 s or less | 23 | 33.4 to 41.7 s | 45.2 s | 62 / 70 s |
+| Phone | over 50 s | 10 | 45.9 to 54.3 s | 59.4 s | 62 / 70 s |
+
+**Decision:** Each ceiling is multiplied by build seconds / 50, clamped to 1x to 2x (`COVERED_BUILD_SECONDS`, `e2e/firstVisit.mjs`). The numbers in `budgets.json` stay. Refused: raising `desktop.rideMs` (looser on ordinary runners, where a slowdown of about 50% already goes unnoticed); scaling from the shard check's 33 s build (ordinary runners take 37 s or more, so nearly every run would be looser); scaling by the ride's ms per frame (not measured yet, and a slower level 1 would raise its own ceiling).
+**Consequences:** At a 58 s build desktop's ride has 60.3 s, and every visit above is at least 13% under its limit. With no build timed (local runs, the nightly) the plain ceilings hold. If the build itself grows past 50 s on ordinary runners, the ceilings loosen on every run: raise the 50 then.
+
+## 2026-12-28 — The turn clock also runs in `launchBrowser` (Builder, #2893)
+
+**Context:** A builder cost 4.0M weighted tokens: its largest cache misses followed idle gaps of 5–8 minutes after commands that began with a scratchpad path. The ledger cut the commands off there, so which script ran, and whether it went through `quiet.sh`, is not known. Two leaks were found: a browser script run without `quiet.sh` has no cap, and `run-usage.cjs`, called from outside the worktree, read the dispatcher's transcript, so `--self` said "within budget" and `--turn-start` said nothing.
+**Decision:** `launchBrowser` stops an agent's script (exit 124) when its message's 270 s are up. `run-usage.cjs` also knows the builder by the worktree the script sits in. The ledger names the command after any `cd` or variable.
+**Consequences:** A foreground browser run in an agent session that must be longer needs `QUIET_CAP=0`, as with `quiet.sh`. A script that calls Playwright directly is still not capped.
+
+## 2026-12-28 — The Helicopter's searchlight takes nine hits, his hub twelve (builder, #2900)
+
+**Context:** From 41 to 49 s the car creeps down one straight street, and the camera's picture hardly changes. #2651 moved him closer with every loss, but the still-picture measure compares the whole composition: where he hovers barely moves it (painting him in other places over the recorded frames left it at 7-8 s). What does change it is light: his searchlight's beam over the blacked-out street, then the districts his hub's hits relight. The beam was shot out within about a second.
+**Decision:** The searchlight has 9 hp (was 3) and the hub 12 (was 18), 24 hits in all as before, and the beam is broader and brighter, over the left of the street. So the fight has three pictures: his beam in the dark, the street coming back, the climb.
+**Consequences:** Fewer hub hits relight fewer districts before he falls; Lights On still brings back the rest. Moving hp back to the hub, or thinning the beam, brings the 7 s picture back on a phone. He stays left of the rails: the tower beside the avenue hides the right from 44 to 48 s.
+
+## 2026-12-28 — A long chain softens the gym's holds, it doesn't blacken them (builder, #2901)
+
+**Context:** #2687 faded every hold but the blue route to a near-black grey by a chain of 50, so the pests stood out. Up close, from 20 to 30 s, that made the walls look like coal, and a good player saw it all ride long.
+**Decision:** A hold now goes 62 % of the way to a dark grey and keeps its hue, with a trace of its own light so the blue strip lights don't black out the red and yellow ones. The chalked panel edges of the Shield, Alaska and the headwall drop from over white to a chalk grey. The chalk bag rat leans over to face the rider climbing at him, and stands lower once the ride levels off, clear of the roof beam.
+**Consequences:** Frozen frames with the pests nearer than half the hall shown and hidden, 17 to 32 s, chain 46 to 85: their mean colour distance from what is behind them is 53.3 on `main` and 53.5 now on desktop, 52.4 and 52.5 on a phone. Brighter holds need that measured again. The rat's lean is timed to this climb: retime it with `from` or the track.
+
+## 2026-12-28 — The desert's long chain raises real houses, not light painted on the sand (Builder, #2902)
+
+**Context:** Three rounds of light drawn by the sand's shader (#2619 streets, #2646 lamps, #2725 doorways) read as circuitry, flecks, then smudges: at the ride's speed and angle, anything flat on the sand is a streak.
+**Decision:** The houses are instanced boxes in the towers' stone, under the sand until the chain raises a quarter of them with each milestone. The sand's shader only gilds its shaded slopes.
+**Consequences:** They keep 160 units or so off the rails and stay low: nearer and larger, they hid the trackside scorpions (32 of 51 sightings left at 30 s on a phone, against 43 now). Don't paint the city on the ground again.
+
+## 2026-12-28 — The ground is thinned by block, in the desert and arctic only (Builder, #2904)
+
+**Context:** Every world drew 32,768 ground triangles. A lower segment count per world would have changed the facets beside the rails, which are part of the look.
+**Decision:** `src/utils/thinTerrain.ts` merges blocks of 2, 4 or 8 cells where the ground is exactly level, or where the block looks no bigger from the rails than a near cell does and its vertices move less than 0.009 of their distance (0.04 where hills hide it from the whole ride). Vertices a block drops settle onto it, so what is drawn and what props stand on are the same grid. Worlds opt in with `thin: true`.
+**Consequences:** The ground is 21,822 triangles in the desert, 19,045 in the arctic; the city keeps its full grid: its asphalt lights each street per vertex (`vGridLit`, a step per 240-unit block), which blocks up to 375 units across would blend across blocks (QA, #2922); lighting per pixel would loop the districts over every ground pixel on phones. The park, ocean, volcano and jungle would save about as much as the desert, but water, lava and lawn are laid on their grids and need their own before / after look first. `budgets.json` is unchanged: lowering the scene budgets is the Director's. The new code put shared JS over budget, so builds now drop three's lookup of GPU-compressed texture formats (`cutUnusedThree`): the game ships none, and a compressed texture would need it back.
+
+## 2026-12-28 — The Giant Scorpion's stinger stays open in the furrow, at under half harm (builder, #2910)
+
+**Context:** #2424 let the stinger give up one hit every 2 s in the furrow. It was shut the rest of the time, so on an upright phone there was no boss to shoot for most of 43 to 47 s. More hit points would have kept it open, but a weak player already beats him only 2 s before the run ends.
+**Decision:** in the furrow a shot takes 7/16 of a hit point, and the stinger shuts only on a gun faster than about three hits a second. The sinkhole still takes whole hits.
+**Consequences:** the default player reaches the sinkhole with three hits left (was five), so the fight ends about a second sooner on a phone and its one long picture of the lift is shorter. A player who comes late still has nine. Keep the fraction binary (n/16): hit points must come out whole.
+
+## 2026-12-28 — `world-desert` 30 -> 30.5 KB and `world-themePark` 29.5 -> 30, for `main` after the stations (Director, #2926)
+
+**Context:** `main` at 60995297 fails `check:bundle`, so `unit + build` is red on every PR. `world-desert` is 30,794 B gz against 30,720 and `world-themePark` 30,221 B against 30,208. The stations (#2920) had already trimmed to 11 B of room in the desert; #2918 (the scorpion in an upright phone's frame) passed on its own too, and #2920 had measured the two together at 73 B over.
+**Decision:** Raise both by 0.5 KB, and `jsTotalGzipKB` 840.5 -> 841.5, their sum. Shared JS gives nothing back: it reads 496.1 of 496.5. A trim was refused this time: both changes are finished things players see, the easy cut (the jar necks) saves 21 B, and landing within a few bytes again would let the next pair of merges turn `main` red the same way.
+**Consequences:** About 440 B are left in the desert and 500 B in the park. That is slack for fixes and merges, not room for a feature: the next feature in either chunk names its cut first. When a PR's notes say it doesn't fit beside another open PR, the second to merge takes `main` in and re-measures before approval.

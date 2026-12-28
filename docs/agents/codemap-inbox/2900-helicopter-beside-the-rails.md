@@ -1,2 +1,0 @@
-- `src/entities/bosses/`: the Helicopter's place in the view is `STATIONS` by `damageStage`, laid across the look by pure `takeStation` (`helicopterMotion.hot.ts`, #2900): always left of the rails, whole on an upright phone (`helicopterMotion.test.ts`). It holds the first place, tail first (`TAIL_ON`), until its tail rotor is gone. `climbLean`, `railRise` and `HUB_DIP` are gone.
-- `src/levels/configs/level7.ts`: `ESCORTS` is every drone of the fight, 40-48 s, the climb's ring among them (#2900).
