@@ -124,8 +124,8 @@ export function createBloomMaterial(): { material: THREE.MeshStandardMaterial; g
 // leaf is smaller than a pixel or two (as the lawn's blade grain is, #1738), and fern fronds cut into leaflets
 // (`foliage.ts` `frondLeaf`). For smooth-shaded materials: the tint reads `vNormal`.
 
-/** A long chain opens flowers in drifts, wider and in bigger bloom with each milestone, on the ground and the crowns. */
-export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1.2, 2, 3, 4] }
+/** A long chain opens flowers in drifts on the ground and the crowns, spreading from their middles with each milestone; `lit` goes as the ground they cover. */
+export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 0.16, 0.21, 0.29, 0.385] }
 
 /** Leaf cells a world unit: one about two units across. */
 const LEAF_GRAIN = 0.45
@@ -158,30 +158,34 @@ varying vec2 vFrond;
 #endif
 uniform float uOpen;
 ${valueNoiseGlsl}
-// One flower a 3D cell at most, flat on the face that passes near its middle, so no facet or steep bank cuts or stretches it
+// Two sizes of flower, one a 3D cell at most, flat on the face that passes near its middle, so no facet or steep bank cuts or
+// stretches it. Each opens where its drift reaches; one too small on screen to show its petals is left out.
 vec3 flower(vec3 ground) {
-  vec3 p = vLeafWorld / 5.0;
-  vec3 cell = floor(p);
-  vec2 at = cell.xz + 19.0 * cell.y;
-  float h = hash(at);
-  float kind = fract(h * 9.0);
-  vec3 d = p - cell - 0.5 + 0.3 * (vec3(h, kind, hash(at + 7.0)) - 0.5);
   vec3 n = normalize(cross(dFdx(vLeafWorld), dFdy(vLeafWorld)));
-  float off = dot(d, n);
-  float open = smoothstep(0.3, 0.2, abs(off)) * smoothstep(0.0, 0.2, vnoise(cell.xz * 0.085) - 0.72 + 0.155 * uOpen - 0.2 * h);
-  vec3 across = normalize(cross(n, vec3(0.6, 0.0, 0.8)));
-  float turn = atan(dot(d, across), dot(d, cross(n, across)));
-  float r = length(d - off * n) / (1e-4 + open * (0.2 + 0.14 * kind) * min(uOpen, 0.4 + 0.15 * uOpen));
-  float petal = smoothstep(1.0, 0.85, r / (0.75 + 0.25 * cos((kind > 0.5 ? 5.0 : 8.0) * turn + 9.0 * h)));
-  vec3 bloom = mix(vec3(1.0, 0.8, 0.3), mix(vec3(1.0, 0.7, 0.9), vec3(0.6, 0.3, 1.0), kind), smoothstep(0.2, 0.3, r));
-  return mix(ground, bloom, petal * smoothstep(0.3, 0.1, length(fwidth(p))));
+  vec3 across = cross(n, n.zxy);
+  for (float size = 2.6; size < 6.0 && uOpen > 0.0; size += 2.8) {
+    vec3 p = vLeafWorld / size;
+    vec3 cell = floor(p);
+    vec3 dice = fract(hash(cell.xz + 19.0 * cell.y + size) * vec3(1.0, 9.0, 81.0));
+    vec2 q = cell.xz * size / 38.0;
+    float drift = 0.65 * vnoise(q) + 0.35 * vnoise(q * 2.9);
+    float radius = (0.2 + 0.2 * dice.y) * smoothstep(1.0, 1.12, drift + sqrt(uOpen) - 0.15 * dice.x);
+    vec3 d = p - cell - mix(vec3(radius), vec3(1.0 - radius), dice);
+    float off = dot(d, n);
+    float turn = 2.5 * atan(dot(d, across), dot(d, cross(n, across))) + 9.0 * dice.x;
+    float r = length(d - off * n) / (1e-4 + radius * (0.65 + 0.35 * abs(cos(turn))));
+    vec3 petal = mix(vec3(1.0, 0.5, 0.6), vec3(0.6, 0.3, 1.0), smoothstep(0.6, 0.7, vnoise(q + 9.0) + 0.3 * dice.y));
+    float shown = smoothstep(1.0, 0.85, r) * step(abs(off), 0.35) * smoothstep(0.9, 2.6, radius / length(fwidth(p)));
+    ground = mix(ground, mix(vec3(1.0, 0.8, 0.3), petal, smoothstep(0.2, 0.3, r)), shown);
+  }
+  return ground;
 }
 `
 
 // The sun / shade tint is `foliage.ts` `foliageTint` on the view-space normal's share of up.
 const LEAF_FRAGMENT = /* glsl */ `
 {
-  float up = smoothstep(-0.6, 0.8, dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));
+  float up = smoothstep(-0.6, 0.8, dot(normalize(vNormal), viewMatrix[1].xyz));
   diffuseColor.rgb *= vec3(0.66, 0.86, 0.84) + up * vec3(0.72, 0.4, 0.0);
   vec3 q = vLeafWorld * ${LEAF_GRAIN};
   float grain = (vnoise(q.xz) + vnoise(q.xy + 17.0) + vnoise(q.zy + 31.0)) / 3.0;

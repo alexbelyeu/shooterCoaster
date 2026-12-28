@@ -6,15 +6,13 @@ import { eyes, mergePainted, painted, paintedBall, sunShaded } from '../../share
 const STONE = '#d9c08a'
 const JADE = '#18e08a'
 const GOLD = '#ffc21a'
-const TONGUE = '#ff3f86'
+const TONGUE = '#f4607f'
 const DARK = '#5a1030'
-/** What unrolling adds to the tongue, and how far aside it swings by then (radians): longer or straighter down, its end is in the ground (#2831). */
-const LENGTH = 100
+/** What the hits add to the tongue, and how far aside it swings by then (radians): longer or straighter down, its tip is in the ground (#2831). */
+const LENGTH = 70
 const ASIDE = 0.85
-/** What unrolling takes off the roll's radius: any thicker and he would hide his target's middle from the review's sight test. */
-const ROLL = 24
 
-/** A stone frog on a lily pad with his tongue rolled up (#2655): every hit unrolls more of it, till it takes the toucans round him. */
+/** A stone frog on a lily pad with his tongue out (#2655): every hit pulls more of it from his mouth, till it takes the toucans round him. */
 export const champion: Champion = {
   label: 'Cat Got Your Tongue?',
   from: 30, // once the idol is out of the passage and the car behind the falls
@@ -37,24 +35,26 @@ export const champion: Champion = {
         ]),
       ]),
     ),
-    // The tongue hangs from its root, so stretching it unrolls it.
-    painted(new THREE.BoxGeometry(44, 1, 6), TONGUE, [0, -0.5, 0]),
-    painted(new THREE.CylinderGeometry(1, 1, 48, 12), TONGUE, [0, 0, 0], [0, 0, Math.PI / 2]),
+    // The tongue hangs from its root, so stretching it keeps the root in his mouth.
+    mergePainted([
+      painted(new THREE.CylinderGeometry(28, 21, 1, 12), TONGUE, [0, -0.5, 0], [0, 0, 0], [1, 1, 0.25]),
+      paintedBall(DARK, [0, -0.5, 5], [3, 0.5, 3]),
+    ]),
+    // Its tip, as wide as the tongue's end, hanging from its own middle
+    paintedBall(TONGUE, [0, 0, 0], [21, 22, 8]),
     painted(new THREE.CylinderGeometry(130, 110, 18, 11), '#7fd82a', [0, -59, 0], [0, 0, 0], [1, 1, 0.45]),
   ],
   pose({ children, position }, { age, phase, left, fall, away }) {
     const out = 1 - left
     const beat = Math.sin(2.5 * phase)
     const whip = Math.min(1, 6 * fall)
-    const long = 14 + LENGTH * out
+    const long = 19 + LENGTH * out
     const swing = Math.PI * whip + out * (ASIDE + 0.2 * beat) * (1 - whip)
-    const thick = ROLL * Math.sqrt(left) + 7
-    const [, tongue, roll, pad] = children
-    tongue.position.set(0, 17, 50)
+    const [, tongue, tip, pad] = children
+    tongue.position.set(0, 22, 46)
     tongue.scale.y = long
-    tongue.rotation.z = swing
-    roll.position.set(long * Math.sin(swing), 17 - long * Math.cos(swing), 50)
-    roll.scale.set(1, thick, thick)
+    tip.position.set(long * Math.sin(swing), 22 - long * Math.cos(swing), 46)
+    tongue.rotation.z = tip.rotation.z = swing
     // He hops in from the right and off again there, clear of the rope bridge.
     const hop = 40 * Math.abs(beat)
     const haul = 2600 * Math.max(0, fall - 0.15) ** 2
