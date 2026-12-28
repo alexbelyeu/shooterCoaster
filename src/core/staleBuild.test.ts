@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GamePhase } from '@/types/game'
-import { claimReload, entryScriptSrc, isReloadSafe, lazyChunk, onChunkFailure, RELOAD_GUARD_KEY } from './staleBuild'
+import { claimReload, entryScriptSrc, isChunkFailure, isReloadSafe, lazyChunk, onChunkFailure, RELOAD_GUARD_KEY } from './staleBuild'
 
 const missing = () => new TypeError('Failed to fetch dynamically imported module: https://scoaster.com/assets/engine-abc.js')
 
@@ -34,6 +34,14 @@ describe('lazyChunk', () => {
     await expect(load()).rejects.toThrow()
     await expect(load()).rejects.toThrow()
     expect(seen).toHaveLength(2)
+  })
+
+  it('tells a failed load from code that threw (#2986)', async () => {
+    const err = missing()
+    await expect(lazyChunk(() => Promise.reject(err))()).rejects.toThrow()
+    expect(isChunkFailure(err)).toBe(true)
+    expect(isChunkFailure(missing())).toBe(false)
+    expect(isChunkFailure(undefined)).toBe(false)
   })
 })
 

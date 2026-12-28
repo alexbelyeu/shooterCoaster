@@ -106,7 +106,7 @@ export function firstStackFrame(stack: unknown): string {
 
 /** Errors from extensions, injected scripts or other origins (or hidden as "Script error.") aren't the game's. */
 export function isGameError(filename: string | undefined, message: string, stack: unknown, origin: string): boolean {
-  if (/^Script error\.?$/i.test(message.trim())) return false
+  if (/^(Script error\.?$|ResizeObserver loop )/i.test(message.trim())) return false
   if (filename && !filename.startsWith(origin)) return false
   return !(typeof stack === 'string' && /\b(chrome|moz|safari(-web)?)-extension:\/\//.test(stack))
 }
