@@ -21,7 +21,9 @@ const SIDES = [-1, 1] as const
 const LIFTS = [0, ROPE_BRIDGE.rail] as const
 const ROPE_ID = (side: number) => `rope-bridge-${side < 0 ? 'west' : 'east'}`
 
-const { planks: PLANKS, rail: RAIL, halfWidth: HALF } = ROPE_BRIDGE
+const PLANKS = ROPE_BRIDGE.planks
+const RAIL = ROPE_BRIDGE.rail
+const HALF = ROPE_BRIDGE.halfWidth
 /** Rope segments: the hand ropes and the deck's edge ropes, a segment a plank each, then a suspender every third plank a side, then the near ties (one a side, to the posts). */
 const SUSPENDERS = Math.floor(PLANKS / 3)
 const ROPES = 4 * PLANKS + 2 * SUSPENDERS + 2

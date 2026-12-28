@@ -37,7 +37,6 @@ import { rideProgress } from '@/track/rideProgress.hot'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
 
-const B = YETI_BODY
 const FISTS = ['fist-l', 'fist-r'] as const
 const FIST_SIDE = [1, -1] as const
 const TURN_TAU = 0.5
@@ -482,7 +481,7 @@ export default function Yeti(props: BossProps) {
       }
 
       const roar = fighting ? windowAmount(roarW, roarT) : 0
-      head.rotation.x = -B.roarTilt * roar + Math.sin(age * 1.3) * 0.04
+      head.rotation.x = -YETI_BODY.roarTilt * roar + Math.sin(age * 1.3) * 0.04
       mouth.scale.y = 0.3 + 1.5 * roar
       guard = leftAlive !== rightAlive ? Math.min(1, guard + dt * 3) : 0
       let n = 0
@@ -492,8 +491,8 @@ export default function Yeti(props: BossProps) {
         const swing = shielded ? 1 : throwArm === s ? throwSwing(age - throwStart, openingThrow ? YETI_WARNING : YETI_THROW) : climb * Math.sin(age * 9 + s * Math.PI)
         fistPose(fistAt, side, roar, swing, age, !shielded && (s === 0 ? leftAlive : rightAlive) ? guard : 0)
         elbowPose(elbowAt, side, fistAt)
-        setLimb(limbs, n++, side * B.shoulder[0], B.shoulder[1], B.shoulder[2], elbowAt.x, elbowAt.y, elbowAt.z, B.upperArmRadius)
-        setLimb(limbs, n++, elbowAt.x, elbowAt.y, elbowAt.z, fistAt.x, fistAt.y, fistAt.z, B.forearmRadius)
+        setLimb(limbs, n++, side * YETI_BODY.shoulder[0], YETI_BODY.shoulder[1], YETI_BODY.shoulder[2], elbowAt.x, elbowAt.y, elbowAt.z, YETI_BODY.upperArmRadius)
+        setLimb(limbs, n++, elbowAt.x, elbowAt.y, elbowAt.z, fistAt.x, fistAt.y, fistAt.z, YETI_BODY.forearmRadius)
         const fist = parts.get(FISTS[s])
         if (fist) {
           fist.position.set(fistAt.x, fistAt.y, fistAt.z)
@@ -542,7 +541,7 @@ export default function Yeti(props: BossProps) {
   const body = (
     <>
       <mesh geometry={YETI_BODY_GEO} material={YETI_FUR_MAT} />
-      <group ref={headRef} position={[...B.head]}>
+      <group ref={headRef} position={[...YETI_BODY.head]}>
         <mesh geometry={YETI_HEAD_GEO} material={YETI_FUR_MAT} />
         <mesh ref={mouthRef} geometry={YETI_MOUTH_GEO} material={YETI_FUR_MAT} position={YETI_MOUTH_OFFSET} />
       </group>
