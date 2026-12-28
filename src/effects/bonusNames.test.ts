@@ -5,7 +5,7 @@ import { medalRun, useGameStore } from '@/store/useGameStore'
 import { nameOnce } from './bonusNames'
 import { killPopup } from './killPopup'
 
-const at = { screenX: 100, screenY: 100, multiplier: 5 }
+const at = { screenX: 100, screenY: 100 }
 const store = () => useGameStore.getState()
 const blind = { ...at, score: 125, label: BLIND.label }
 const shatter = { ...at, score: 25, call: 'Shatter!' }

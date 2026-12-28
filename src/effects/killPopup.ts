@@ -8,5 +8,5 @@ export function killPopup(d: Omit<EnemyKilledEvent, 'position' | 'combo'>): Omit
   if (d.label && !d.trick) addFeat(d.label)
   // A first ride's trick (#2966) pays without its call.
   const sign = !d.trick ? { label: d.label } : firstRide ? {} : { trick: d.trick, call: d.label }
-  return { multiplier: d.multiplier, score: d.score, big: d.big && (d.bossPart ? 'boss' : 'prize'), ...sign }
+  return { score: d.score, big: d.big && (d.bossPart ? 'boss' : 'prize'), ...sign }
 }

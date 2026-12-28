@@ -27,7 +27,7 @@ export function statueGone(group: THREE.Object3D | null): void {
   if (isE2E && group) e2eFreeze.standing.delete(group)
 }
 
-const shattered: StatueShatteredEvent = { position: { x: 0, y: 0, z: 0 }, score: 0, multiplier: 1 }
+const shattered: StatueShatteredEvent = { position: { x: 0, y: 0, z: 0 }, score: 0 }
 
 /**
  * A statue breaks at `position`: ice shards, a glass crack. `points` > 0 is a shot's shatter (`scoreShatter`); 0 is a dropped
@@ -47,7 +47,6 @@ export function scoreShatter(position: THREE.Vector3, points: number): void {
   shattered.position.x = position.x
   shattered.position.y = position.y
   shattered.position.z = position.z
-  shattered.multiplier = store.combo.multiplier
   shattered.score = Math.round(points * store.combo.multiplier)
   eventBus.emit(STATUE_SHATTERED_EVENT, shattered)
   if (isE2E) e2eFreeze.shatters++

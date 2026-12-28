@@ -9,25 +9,31 @@ export const WAVE_LINE_CALL = 8
 export const MILESTONE_CALL = 16
 export const BARKER_CALL_UP = 32
 
-/** Whether a first ride has no room for `call` among those `up` (#2966): the Showstopper's how-to line is alone, any other has at most one before it. */
-export function callRefused(call: number, up: number): boolean {
-  const before = up & (call - 1)
+/**
+ * Whether `call` has no room among those `up`. On every ride a milestone gives way to the Frenzy card, which hangs where it is called (#2985).
+ * A first ride (#2966) has two calls at most, and the Showstopper's how-to line alone.
+ */
+export function callRefused(call: number, up: number, firstRide: boolean): boolean {
+  const underFrenzy = up & FRENZY_CALL ? MILESTONE_CALL : 0
+  if (call === underFrenzy) return true
+  if (!firstRide) return false
+  const before = up & ~underFrenzy & (call - 1)
   // `n & (n - 1)` is 0 with one bit set or none.
   return (before & (SHOWSTOPPER_CALL | (before - 1))) > 0
 }
 
-/** Tells the HUD a call is up; true while a first ride has no room for it. Every other ride shows them all. */
+/** Tells the HUD a call is up; true while there is no room for it. */
 export function useCallRefused(call: number, up: boolean): boolean {
-  const counted = useGameStore((s) => s.firstRide) && up
+  const firstRide = useGameStore((s) => s.firstRide)
   const callsUp = useGameStore((s) => s.callsUp)
   // A layout effect, so what the call outranks is gone before this one is painted.
   useLayoutEffect(() => {
-    if (!counted) return
+    if (!up) return
     const flip = () => {
       useGameStore.setState((s) => ({ callsUp: s.callsUp ^ call }))
     }
     flip()
     return flip
-  }, [call, counted])
-  return counted && callRefused(call, callsUp)
+  }, [call, up])
+  return up && callRefused(call, callsUp, firstRide)
 }

@@ -86,26 +86,26 @@ function KillProjector() {
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent
-      emitAt(d.position, { multiplier: 1, score: -d.penalty, label: bystanderWarning(d.type) })
+      emitAt(d.position, { score: -d.penalty, label: bystanderWarning(d.type) })
     }
     const onSaved = (data: unknown) => {
       const d = data as BelayEvent
-      emitAt(d.position, { multiplier: useGameStore.getState().combo.multiplier, score: d.points, label: SAVED_WORD })
+      emitAt(d.position, { score: Math.round(d.points * useGameStore.getState().combo.multiplier), label: SAVED_WORD })
     }
-    const onWhipper = (data: unknown) => emitAt((data as BelayEvent).position, { multiplier: 1, score: 0, label: WHIPPER_WORD })
+    const onWhipper = (data: unknown) => emitAt((data as BelayEvent).position, { score: 0, label: WHIPPER_WORD })
     const onShattered = (data: unknown) => {
       const d = data as StatueShatteredEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, call: 'Shatter!' })
+      emitAt(d.position, { score: d.score, call: 'Shatter!' })
     }
     const onBossHit = (data: unknown) => {
-      const { score, multiplier, position, radius } = data as BossHitEvent
+      const { score, position, radius } = data as BossHitEvent
       if (score <= 0) return
       const distance = camera.position.distanceTo(position)
       vec.copy(position).project(camera)
       if (vec.z > 1) return
       const r = projectedPx(radius, distance, size.height, (camera as THREE.PerspectiveCamera).fov)
       const at = hitPopupPlace(((mirrorX() * vec.x + 1) / 2) * size.width, ((1 - vec.y) / 2) * size.height, r, size.width)
-      eventBus.emit('score-popup:screen', { screenX: at.x, screenY: at.y, multiplier, score, hit: true })
+      eventBus.emit('score-popup:screen', { screenX: at.x, screenY: at.y, score, hit: true })
     }
     const offs = [
       eventBus.on('boss:hit', onBossHit),

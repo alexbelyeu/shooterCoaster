@@ -27,7 +27,6 @@ export interface StatueShatteredEvent {
   position: Point
   /** Its bonus at the combo multiplier of the moment, as scored. */
   score: number
-  multiplier: number
 }
 
 /** How a statue leaves: a flier drops, a ground enemy sinks. */
