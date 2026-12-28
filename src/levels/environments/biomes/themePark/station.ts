@@ -4,7 +4,7 @@ const RED = '#d8262c'
 const CREAM = '#fff1dc'
 const GILT = '#f2b233'
 
-/** The park gate: a popcorn cart on its wheels, heaped full, on the left; a striped ticket booth on the right. */
+/** The park gate: a popcorn cart on its wheels, heaped full, on the left; a ticket booth on the right. */
 export const station: StationDressing = [
   ['box', RED, [1.2, 0.2, 2.9], [0.3, 0.12, 0.15]],
   ['box', GILT, [1.2, 0.34, 2.9], [0.33, 0.02, 0.18]],
