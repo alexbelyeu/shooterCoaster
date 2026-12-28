@@ -1,2 +1,0 @@
-- `src/levels/LevelRegistry.ts`: `configs/level2.ts` (`crowsAhead`), `level6.ts` (`hungDust`) and `level9.ts` (`kitesAhead`) use `shared.ts` `onLook` to place small rows on the rider's look (`formationOrigin.onLook`) between the waves, so an upright phone has more than one target (#2862).
-- `src/entities/bosses/`: `scorpionGait.hot.ts` holds the Giant Scorpion's tail and walk, split from `scorpionMotion.hot.ts` (whose perches the Magma Titan shares) so only the desert loads them (#2862; `scorpionMotion.test.ts`).

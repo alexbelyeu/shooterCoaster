@@ -1,5 +1,0 @@
-## 2026-12-28 — A long chain softens the gym's holds, it doesn't blacken them (builder, #2901)
-
-**Context:** #2687 faded every hold but the blue route to a near-black grey by a chain of 50, so the pests stood out. Up close, from 20 to 30 s, that made the walls look like coal, and a good player saw it all ride long.
-**Decision:** A hold now goes 62 % of the way to a dark grey and keeps its hue, with a trace of its own light so the blue strip lights don't black out the red and yellow ones. The chalked panel edges of the Shield, Alaska and the headwall drop from over white to a chalk grey. The chalk bag rat leans over to face the rider climbing at him, and stands lower once the ride levels off, clear of the roof beam.
-**Consequences:** Frozen frames with the pests nearer than half the hall shown and hidden, 17 to 32 s, chain 46 to 85: their mean colour distance from what is behind them is 53.3 on `main` and 53.5 now on desktop, 52.4 and 52.5 on a phone. Brighter holds need that measured again. The rat's lean is timed to this climb: retime it with `from` or the track.

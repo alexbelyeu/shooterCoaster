@@ -1,3 +1,0 @@
-- `src/testing/`: `e2eState.ts` `levelStepped()` is true while a test steps the level; scenery that follows the audio clock drops it then (level 7's dancing windows, `biomes/city/chainLight.ts` `stepDance`, `chainLight.test.ts`) (#2849).
-- `src/levels/environments/`: anything a scene advances by the frame's `delta` goes through `feedbackSeconds(delta)`: the city's traffic and dance, the haboob, sun flare and dune slip, the aurora, the fall spray, the flame's shimmer. On the raw `delta` it runs on through a stepped run's held frames, and two pacing runs draw different pictures (#2849).
-- `src/track/`: the station's lamps (`RideMechanics`) and the switch board's flip (`TrackSwitch`) run on `feedbackSeconds` too (#2849).

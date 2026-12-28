@@ -1,1 +1,0 @@
-- `src/levels/environments/`: level 9's champion, the runaway weathercock (#2655), is `biomes/sky/champion.ts`, pinned by `shared/champion.test.ts`. The ghost ship's second visit (`biomes/sky/nightSight.ts`) comes at 26.8 s to leave him room.

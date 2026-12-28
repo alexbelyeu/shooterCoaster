@@ -1,2 +1,0 @@
-- `src/levels/environments/`: level 1's hillside gardens and picnics (`themePark/layout.ts` `planSlopes`) are sheared to a central-difference slope and skipped where the ground leaves that plane under any of a 5x5 grid of the footprint by more than the hedge box or the blanket hides; `layout.test.ts` samples the footprints (their half sizes repeat `Decorations.tsx`) and keeps them off tents, poles, benches and beds (#2883).
-- `src/levels/environments/`: the scenery `Block` type is imported from `shared/paintedParts.ts`; `Scenery.tsx` no longer re-exports it (#2883).

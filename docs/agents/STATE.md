@@ -93,12 +93,13 @@ at 0★**, 0 shares. No public post yet (held until M4, #610).
 
 ## Known bugs and problems (ranked)
 
-_Updated by the Maintainer on 2026-12-27. Fixed since the Director's list: the flaky pacing gates (#2200, #2211), the
+_Updated by the Maintainer on 2026-12-28. Fixed since the Director's list: the flaky pacing gates (#2200, #2211), the
 bundle ceiling (#2204, #2222), level 6's empty opening (#2205) and level 9's cloud white-out (#2207)._
 
-1. **Production nightly** (#1203, `agent:prod-broken`): still red. The 26 Dec run passed `loadStall` and `dare`, red the night
-   before, and failed three others: `night level4` (the frozen wave glows like day) and `level9` (the miss-puff check depended
-   on the runner's speed), both fixed in #2828, and `boss level1` (a black 10.4 s clip, cause unknown, #2827).
+1. **Production nightly** (#1203, `agent:prod-broken`): still red. The 27 Dec run had six red steps, and all six pass on `main`
+   @ 237a3610, which production got on 28 Dec: `night level4` (#2828), `boss level1` (#2834), `passGun` and `together` (a selector),
+   `book` (measured mid-swing) and `calledRule` (a Mirror Ride click that hit nothing, not reproduced). #2932 makes the last two
+   independent of the runner's speed.
 2. **Telemetry dead**: no real-player frame data, so M4's phone criterion can't be measured.
 
 ## Tech debt / architecture notes
