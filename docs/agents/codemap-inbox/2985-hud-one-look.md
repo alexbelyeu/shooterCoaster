@@ -1,0 +1,3 @@
+- `src/ui/`: `docs/art/HUD.md` lists everything a ride shows over the picture (what, who, when, how long, how big, what it gives way to): read it before adding or changing a call, card, board or popup, and update its row.
+- `src/ui/`: `hud/callStage.ts` `callRefused` now holds a rule for every ride too: a milestone's call gives way to the Frenzy card (`callStage.test.ts`). `callsUp` counts calls on every ride, not only a first one.
+- `src/effects/`: score popups show points alone; the multiplier is in them and only the combo meter names it. A shot bystander's popup says the rule, and `hud/BystanderHint.tsx` shows on the first start only.

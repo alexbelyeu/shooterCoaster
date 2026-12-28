@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import Animated from '@/ui/Animated'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'
-import { BYSTANDER_HIT_EVENT } from '@/combat/bystanders'
 import { COMBO_MILESTONE_EVENT } from '@/combat/comboMilestones'
 import { isFeedbackHeld, shooter } from '@/combat/hitFeedback'
 import { useGameStore } from '@/store/useGameStore'
@@ -12,8 +11,8 @@ import { HIT_POPUP, KILL_POPUP, SIGN_POPUP, boardBox, grown, popupClimb, popupPl
 
 /** What 'score-popup:screen' carries. */
 export interface ScorePopupEvent {
+  /** The multiplier is in it, and not said again: the combo meter shows it (#2985). */
   score: number
-  multiplier: number
   screenX: number
   screenY: number
   /** A penalty's warning (negative `score`, #518), or what a bonus was for. */
@@ -100,7 +99,7 @@ const signsUp = (): Box[] =>
   })
 
 /** What hangs a card or a sign, or makes the combo meter wider; the rest of the signs come up with the store (`signStage`). */
-const HUNG_EVENTS = ['wave:announce', 'wave:incoming', BYSTANDER_HIT_EVENT, COMBO_MILESTONE_EVENT, 'combo:broken', 'boss:defeated']
+const HUNG_EVENTS = ['wave:announce', 'wave:incoming', COMBO_MILESTONE_EVENT, 'combo:broken', 'boss:defeated']
 
 /** `popups` and the newly landed `batch`, each clear of the ones still up. */
 function withPlaced(popups: ScorePopup[], batch: PendingPopup[], keepOut: Box[], signs: Box[], boards: TopBoard[]): ScorePopup[] {
@@ -175,7 +174,7 @@ export default function ScorePopups() {
   return (
     <div className="score-popups-container">
       {popups.map((popup) => {
-        const { id, screenX, startY, endY, trick, leaving, moved, score, label, call, multiplier } = popup
+        const { id, screenX, startY, endY, trick, leaving, moved, score, label, call } = popup
         const at = (y: number, scale: number) => `translate(${screenX}px,${y}px) scale(${scale})`
         return (
           <Animated
@@ -189,7 +188,6 @@ export default function ScorePopups() {
             {call && <span className="score-popup-shatter">{call}</span>}
             {score !== 0 && (score < 0 ? `−${-score}` : `+${score}`)}
             {label && <span className="score-popup-label">{label}</span>}
-            {multiplier > 1 && !popup.hit && <span className="score-popup-combo">×{multiplier}</span>}
           </Animated>
         )
       })}
