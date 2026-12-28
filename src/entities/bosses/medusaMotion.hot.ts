@@ -7,8 +7,8 @@
 import type { Camera, Object3D, Vector3 } from 'three'
 import { smooth } from './bossCycle.hot'
 import {
-  MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
-  type V3,
+  MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  type Statues, type V3,
 } from './medusaMotion'
 import { SNAKE_SLOTS, type SnakeSlot } from './bossBodies'
 
@@ -66,6 +66,50 @@ export function snakeShut(i: number, t: number, hp: readonly number[]): boolean 
   return false
 }
 
+/** Moves the snakes of `phase` on by `dt` s of her night (`MEDUSA_NIGHT`); one `ready` false (still uncoiling) isn't woken. */
+export function turnStatues(s: Statues, phase: number, hp: readonly number[], dt: number, ready: boolean): void {
+  let alive = 0
+  let live = 0
+  for (let i = 0; i < SNAKE_SLOTS.length; i++) {
+    if (SNAKE_SLOTS[i].phase !== phase) continue
+    const hit = hp[i] < s.hp[i]
+    s.hp[i] = hp[i]
+    s.still[i] += dt
+    if (s.awake[i] >= 0) {
+      s.awake[i] += dt
+      if (hit || s.awake[i] > MEDUSA_NIGHT.strikeS + MEDUSA_NIGHT.holdS) {
+        s.awake[i] = -1
+        s.still[i] = 0
+        s.side = Math.sign(SNAKE_SLOTS[i].root[0])
+      }
+    }
+    if (hp[i] <= 0) continue
+    alive++
+    if (s.awake[i] >= 0) live++
+  }
+  if (!ready) return
+  // One of the last two rests, so a hit sends the rider across even then.
+  for (const want = Math.max(1, Math.min(MEDUSA_NIGHT.live, alive - 1)); alive > 0 && live < want; live++) {
+    let next = -1
+    for (let i = 0; i < SNAKE_SLOTS.length; i++) {
+      if (SNAKE_SLOTS[i].phase !== phase || hp[i] <= 0 || s.awake[i] >= 0) continue
+      if (next < 0 || wakes(s, i) > wakes(s, next)) next = i
+    }
+    s.awake[next] = 0
+    s.side = Math.sign(SNAKE_SLOTS[next].root[0])
+  }
+}
+
+/** How much slot `i` is the next to wake: the longest still, those across from `side` before the rest, the one just hit last. */
+const wakes = (s: Statues, i: number): number => (s.still[i] === 0 ? -100 : s.still[i] + (Math.sign(SNAKE_SLOTS[i].root[0]) === -s.side ? 50 : 0))
+
+/** A live snake's strike, `awake` s after it woke (`strikePose`'s −windup..1); 0 for a stone one. */
+export function nightStrike(awake: number): number {
+  const { rearS, strikeS } = MEDUSA_NIGHT
+  if (awake < 0) return 0
+  return awake < rearS ? -SNAKE.windup * smooth(awake / rearS) : -SNAKE.windup + (1 + SNAKE.windup) * smooth((awake - rearS) / (strikeS - rearS))
+}
+
 /** True when the strike lands (reaches full reach) between game seconds `t0` and `t1`. */
 export function strikeLandsBetween(s: SnakeSlot, t0: number, t1: number): boolean {
   if (t1 <= t0) return false
@@ -90,9 +134,9 @@ export function snakeRadius(s: SnakeSlot, k: number): number {
 /**
  * Lays the snake's centreline into `points` (`SNAKE.segments + 1` xyz triples, root-local), a quadratic curve from its
  * root out along `out` to its head: rearing over the root, swaying, then struck along `dir` (unit, towards the camera).
- * `grown` 0..1 scales it about its root; a dead stub (`alive` false) hooks back into the hair.
+ * `grown` 0..1 scales it about its root; a dead stub (`alive` false) hooks back into the hair. `strike` as `strikePose`.
  */
-export function laySnake(s: SnakeSlot, t: number, grown: number, alive: boolean, dir: V3, points: Float32Array): void {
+export function laySnake(s: SnakeSlot, t: number, grown: number, alive: boolean, dir: V3, points: Float32Array, strike = alive ? strikePose(s, t) : 0): void {
   const L = s.length * grown
   const [rx, ry, rz] = s.root
   const [ox, oy, oz] = s.out
@@ -108,7 +152,6 @@ export function laySnake(s: SnakeSlot, t: number, grown: number, alive: boolean,
     sx /= sl
     sz /= sl
   }
-  const strike = alive ? strikePose(s, t) : 0
   const curl = alive ? 0 : -0.6
   // Control point: out along its growth; head: reared up and swayed, then thrown along `dir`.
   const cx = rx + ox * L * 0.6

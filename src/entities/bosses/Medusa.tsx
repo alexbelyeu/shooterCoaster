@@ -24,11 +24,11 @@ import {
   MEDUSA_JEWELS_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS, MEDUSA_STARE_SNAKE_COLOR,
   MEDUSA_SHUT_BRIGHT, MEDUSA_SHUT_HEAD_MAT, MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT, MEDUSA_STONE,
 } from './medusaAssets'
-import { MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
+import { createStatues, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, MEDUSA_NIGHT, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
-  stoneReach, strikeLandsBetween,
+  bendSnake, bodyPlacement, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, nightStrike, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
+  stoneReach, strikeLandsBetween, turnStatues,
 } from './medusaMotion.hot'
 
 const N = SNAKE.segments
@@ -55,6 +55,10 @@ const STARE = 2
 const CROWN = 3
 /** An open snake's colour over its own (`MEDUSA_SHUT_BRIGHT` a shut one's). */
 const OPEN_BRIGHT = 1.4
+
+/** A stone snake by night. */
+const STATUE = 0x4a4d50
+const isAwake = (seconds: number) => seconds >= 0
 
 /** The star's front at its hub (world), and the way it faces. */
 const HUB = new THREE.Vector3(...MEDUSA_HUB)
@@ -105,6 +109,11 @@ export default function Medusa(props: BossProps) {
       gazeCued: false,
       breakCued: false,
       open: [] as boolean[],
+      /** By night (`MEDUSA_NIGHT`): her side snakes' turns, their eased strikes, and a clock each that stops while it is stone. */
+      statues: createStatues(SNAKE_SLOTS.length),
+      strikes: SNAKE_SLOTS.map(() => 0),
+      clocks: SNAKE_SLOTS.map(() => 0),
+      nightCued: false,
       leans: SNAKE_SLOTS.map(() => new THREE.Vector3()),
     }),
     [],
@@ -199,7 +208,7 @@ export default function Medusa(props: BossProps) {
   }, [sim, showStar])
 
   const move = useCallback(
-    ({ root, parts, camera, state, dt, age, sinceDefeat, retract }: BossFrame) => {
+    ({ root, parts, camera, state, dt, age, sinceDefeat, retract, night }: BossFrame) => {
       const fighting = sinceDefeat < 0
       const phase = currentPhase(state)
       if (phase > 0 && sim.phaseAt[phase] === null) sim.phaseAt[phase] = age
@@ -252,6 +261,15 @@ export default function Medusa(props: BossProps) {
       const follow = 1 - Math.exp(-dt / SNAKE_LEAN.tau)
       const spine = spineRef.current
       let hissed = false
+      const statues = night && phase < STARE ? sim.statues : null
+      if (statues) {
+        turnStatues(statues, phase, state.hp, dt, smooth((age - (sim.phaseAt[phase] ?? age)) / SNAKE.emergeS) >= SNAKE_TARGET_GROWN)
+        if (!sim.nightCued && statues.awake.some(isAwake)) {
+          sim.nightCued = true
+          eventBus.emit('wave:announce', MEDUSA_NIGHT.label)
+        }
+      }
+      const settle = 1 - Math.exp(-dt / MEDUSA_NIGHT.poseTau)
       for (let i = 0; i < SNAKE_SLOTS.length; i++) {
         const s = SNAKE_SLOTS[i]
         const w = MEDUSA.weakPoints[i]
@@ -260,13 +278,14 @@ export default function Medusa(props: BossProps) {
         const head = heads.get(w.id)
         const inPhase = alive && s.phase === phase
         // Still uncoiling inside her curls, or coiled between strikes (`snakeShut`): not a target.
-        const shut = inPhase && (grown < SNAKE_TARGET_GROWN || snakeShut(i, age, state.hp))
+        const shut = inPhase && (grown < SNAKE_TARGET_GROWN || (statues ? statues.awake[i] < 0 : snakeShut(i, age, state.hp)))
         // Before the head's material changes: it ends a hit flash, which would put the old one back.
         retract(w.id, shut)
         const open = inPhase && !shut
         if (spine && sim.open[i] !== open) {
           sim.open[i] = open
-          _color.copy(SNAKE_COLORS[i]).multiplyScalar(open ? OPEN_BRIGHT : MEDUSA_SHUT_BRIGHT)
+          if (night && s.phase < STARE && !open) _color.setHex(STATUE)
+          else _color.copy(SNAKE_COLORS[i]).multiplyScalar(open ? OPEN_BRIGHT : MEDUSA_SHUT_BRIGHT)
           for (let k = 0; k < N; k++) spine.setColorAt(i * N + k, _color)
           spine.instanceColor!.needsUpdate = true
           // A shot one's head keeps its own through its pop.
@@ -274,7 +293,12 @@ export default function Medusa(props: BossProps) {
         }
         _a.subVectors(_camLocal, _a.fromArray(s.root)).normalize().toArray(_dir)
         const p = points[i]
-        laySnake(s, age, grown, alive, _dir, p)
+        const awake = statues && inPhase ? statues.awake[i] : -1
+        if (statues && inPhase) {
+          if (awake >= 0) sim.clocks[i] += dt
+          sim.strikes[i] += (nightStrike(awake) - sim.strikes[i]) * settle
+          laySnake(s, sim.clocks[i], grown, alive, _dir, p, sim.strikes[i])
+        } else laySnake(s, age, grown, alive, _dir, p)
         if (narrow) {
           const most = inPhase ? SNAKE_LEAN.most * s.length * grown : 0
           leanIntoView(_a.fromArray(p, N * 3), _camLocal, root, camera, most, _lean)
@@ -301,7 +325,7 @@ export default function Medusa(props: BossProps) {
         _b.subVectors(part.position, _b.fromArray(p, N * 3 - 3))
         if (_b.lengthSq() > 1e-6) part.quaternion.setFromUnitVectors(Z_AXIS, _b.normalize())
         head.scale.setScalar((s.phase === CROWN ? CROWN_HEAD_SCALE : 1) * Math.max(0.001, Math.min(1, grown * 1.5)))
-        if (alive && grown > 0.95 && !hissed && strikeLandsBetween(s, age - dt, age)) {
+        if (alive && grown > 0.95 && !hissed && (statues ? awake >= MEDUSA_NIGHT.strikeS && awake - dt < MEDUSA_NIGHT.strikeS : strikeLandsBetween(s, age - dt, age))) {
           hissed = true
           shake(STRIKE_TRAUMA)
           sfx().kill(0, 'hiss', placeSound(part.getWorldPosition(_p)))

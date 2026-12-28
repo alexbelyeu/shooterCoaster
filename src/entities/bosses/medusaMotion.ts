@@ -121,6 +121,28 @@ export const SNAKE_LEAN = {
   tau: 0.15,
 } as const
 
+/**
+ * Her eight side snakes after dark (#2948): all but `live` are stone. One that is hit or has struck turns to stone and
+ * another wakes across her curls, so the rider can't hold on one.
+ */
+export const MEDUSA_NIGHT = { label: 'Shoot What Moves!', live: 2, rearS: 0.9, strikeS: 1.1, holdS: 0.25, poseTau: 0.07 } as const
+
+/** Her side snakes' turns by night, by slot. */
+export interface Statues {
+  /** Seconds each has been awake; -1 while it is stone. */
+  awake: number[]
+  /** Its hit points as last seen: fewer now, and it was hit. */
+  hp: number[]
+  /** Seconds since each turned to stone. */
+  still: number[]
+  /** The side (sign of x) the last one to turn to stone is on: the next wakes across from it. */
+  side: number
+}
+
+export const createStatues = (count: number): Statues => ({
+  awake: new Array<number>(count).fill(-1), hp: new Array<number>(count).fill(0), still: new Array<number>(count).fill(0), side: -1,
+})
+
 /** Her root's pose against the hub (her units, as `Medusa.tsx` places it): `bodyPlacement`'s offset, scale and pitch, and her turn. */
 export interface RootPose {
   y: number
