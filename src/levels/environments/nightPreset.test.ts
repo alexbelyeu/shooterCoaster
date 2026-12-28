@@ -49,6 +49,13 @@ describe('night presets', () => {
     expect(luma(dusk!.sky.horizon)).toBeLessThan(luma(sky.horizon) * 0.5)
   })
 
+  it("fills Sky Harbour's night with cloud under a moon with no glow, so the sky turns with the ride (#2947)", () => {
+    const { sky } = NIGHT_ATMOSPHERES.sky!
+    expect(sky.cloudiness).toBeGreaterThanOrEqual(0.4)
+    expect(luma(sky.cloudColor)).toBeGreaterThan(luma(sky.horizon))
+    expect(sky.sunGlow).toBeLessThanOrEqual(0.05)
+  })
+
   it.each(nights)('%s at night is darker than by day, its lamps lit and its lights still there', (biome, night) => {
     const day = ATMOSPHERES[biome]
     expect(luma(night.sky.zenith)).toBeLessThan(luma(day.sky.zenith) * 0.5)

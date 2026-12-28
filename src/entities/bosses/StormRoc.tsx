@@ -140,7 +140,7 @@ const renderWeakPoint = (w: WeakPointSpec, exposed: boolean) => (
  * its crane claws carry rocks (#1402): it climbs, tears one off the islands below, hangs belly-on over the track ahead with it,
  * climbs again and drops it on the rails: shoot it apart as it falls or it smashes onto the track. Its core is open all
  * through, but while the rock falls. As it fights it hauls the
- * harbour's islands over the rails (`hauledIslands.hot.ts`, #2565). Struck down, it lets go, its wing sails fold and it falls into the clouds.
+ * harbour's islands over the rails (`hauledIslands.hot.ts`, #2565). Struck down, it lets go of them, its wing sails fold and it falls through the clouds, which spring open under it.
  */
 export default function StormRoc(props: BossProps) {
   const { id, active, groundFn, track } = props
@@ -319,12 +319,14 @@ export default function StormRoc(props: BossProps) {
       if (fighting) {
         fallFrom = root.position.y
       } else {
-        const { x, z } = root.position
+        haul(3, _cam.x, gameTime())
+        const aside = ROC_FALL.aside * sinceDefeat
+        const x = (root.position.x -= heading.z * aside)
+        const z = (root.position.z += heading.x * aside)
         const floor = groundFn(x, z)
         root.position.y = fallFrom - _pose.drop
-        if (!under && root.position.y < floor - ROC_FALL.under) {
+        if (!under && root.position.y < floor) {
           under = true
-          root.visible = false
           burst(_at.set(x, floor, z), ROC_CLOUD_DEATH_STYLE)
         }
       }

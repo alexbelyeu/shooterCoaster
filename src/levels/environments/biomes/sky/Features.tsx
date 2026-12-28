@@ -12,6 +12,7 @@ import { geometryOf, mergePainted } from '@/levels/environments/shared/paintedPa
 import { buildDotTexture } from '@/levels/environments/shared/lampGlow'
 import { createIslandTurfMaterial } from '@/levels/environments/shared/lawn'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
+import { KITE_MAT } from '@/entities/enemies/skyEnemyAssets'
 import { setSkyTime, withBeams } from './beams'
 import FallSpray from './FallSpray'
 import WindTells from './WindTells'
@@ -40,6 +41,8 @@ const BEACON = { size: 260, pulse: 0.9 } as const
 /** The first hauled island at night (#2595): its rock's gain on the moonlight, as if lit by the lanterns hung `out` of its corners. */
 const LANTERN_LIT = new THREE.Color(42, 19, 6)
 const LANTERN = { size: 13, out: 1.05 } as const
+/** The light from the car on the kites' red at night (`RimOptions.key`). */
+const KITE_KEY = 0.9
 /** Carried off by the Kite Fortress: none on a ride whose rails don't break. */
 const NONE: readonly number[] = []
 /** The width of the fall it hauls over the rails (#2565). */
@@ -128,6 +131,10 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   useEffect(() => {
     if (night) carriedRef.current?.setColorAt(carried.length, LANTERN_LIT)
   }, [night, carried, assets])
+  // By night the kites are lit from the car too, or their red goes black under the blue moon (#2947)
+  useEffect(() => {
+    KITE_MAT.userData.rim.uKey.value = night ? KITE_KEY : 0
+  }, [night])
   const veilRef = useRef<THREE.Mesh>(null)
   const strike = useMemo(() => ({ level: 0, bearing: 0 }), [])
   useFrame(({ camera, scene }) => {
