@@ -1,0 +1,5 @@
+## 2026-12-28 — Level 8's chain flowers grow in drifts and thin out with distance (builder, #2911)
+
+**Context:** #2691's flowers opened one to every 5-unit cell over nearly all the ground at a long chain, so near and far slopes wore the same evenly spaced white star. The champion's tongue was a box with a roller on its end.
+**Decision:** Two sizes of round-petalled flower, violet or pink by the drift they are in. A drift opens from its middle and `chainLight.lit` sets how much ground it covers, so each milestone widens it and leaves bare green between. A flower too small on screen to show its petals isn't drawn. The frog's tongue is a tapered strip with a round tip that hits pull out of his mouth; it is no longer rolled up.
+**Consequences:** `chainLight.at` goes as the ground covered (its square root is the drifts' reach), not a brightness: much over 0.4 covers the hills again. `biomes/jungle/champion.test.ts` measures the tongue's tip. `world-jungle` has almost no room left in its budget, so the next addition there has to cut something first.
