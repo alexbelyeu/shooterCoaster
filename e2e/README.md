@@ -96,6 +96,7 @@ the kill's level time, which a slow runner doesn't stretch, and `startup` every 
 `desktop, from the link: title usable …, ride started … (loading …, intro tour …, countdown …), first kill …`; the three `parts` (#2295) run from PLAY and split at the `runLog`'s phase changes. Shots: `first-kill.png`, `mobile-first-kill.png` (HUD complete, inside the viewport). A stage
 never reached fails by name. Ceilings are `budgets.json` `firstVisit` (`{ "desktop": { "titleMs", "rideMs", "killMs" }, "phone": … }`, any subset; only
 the Director raises them), for CI's software-drawn runners: a stage over its own fails, one with none is only reported (`e2e/firstVisit.mjs`).
+A runner that took over `COVERED_BUILD_SECONDS` (50 s) to build (`SC_BUILD_SECONDS`, set by ci.yml only) scales them by build / 50 s, up to 2x (#2892).
 
 `npm run smoke` also passes `--mobile`:
 an iPhone 13-like touch context (390x844) taps WORLDS (at its centre, `tapCentre`: its pulse never settles, so no Playwright stability wait) and a level (the title music must ramp out from full and be disposed, the level music ramp in), then in portrait and

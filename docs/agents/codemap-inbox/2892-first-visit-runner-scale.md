@@ -1,0 +1,1 @@
+- `e2e/`, `scripts/`: `firstVisitProblems` (`e2e/firstVisit.mjs`) scales the `budgets.json` `firstVisit` ceilings by `SC_BUILD_SECONDS` over `COVERED_BUILD_SECONDS` (50 s), 1x to 2x (#2892, `firstVisit.test.ts`).

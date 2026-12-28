@@ -52,7 +52,7 @@
     "level10": 500
   },
   "firstVisit": {
-    "_comment": "A stranger's first visit, ms to each stage (e2e/firstVisit.mjs): a stage over its ceiling fails the smoke. Set at about 1.5x the slowest CI run, on software GL. Only the Director raises them; why: DECISIONS.md #2295.",
+    "_comment": "A stranger's first visit, ms to each stage (e2e/firstVisit.mjs): a stage over its ceiling fails the smoke. Set at about 1.5x the slowest CI run, on software GL. A CI runner that took over 50 s to build scales them by build / 50 s, up to 2x. Only the Director raises them; why: DECISIONS.md #2295, #2892.",
     "desktop": { "titleMs": 1000, "rideMs": 52000, "killMs": 60000 },
     "phone": { "titleMs": 1000, "rideMs": 62000, "killMs": 70000 }
   },
