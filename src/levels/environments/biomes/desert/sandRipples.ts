@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { AtmosphereConfig } from '../../atmosphere'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
 import { patchShader } from '../../shared/patchShader'
 import { chainLight } from './chainLight'
@@ -24,6 +25,7 @@ const fragmentHead = /* glsl */ `
 varying vec3 vSandPos;
 uniform vec3 uSinkhole;
 uniform float uCity;
+uniform float uDay;
 
 ${valueNoiseGlsl}
 // Gentle windward rise, bright crest, steep dark lee face; fades out once a ripple is a few px wide.
@@ -65,11 +67,11 @@ const fragmentBody = /* glsl */ `
   float hard = mix(grain, 0.5, smoothstep(0.15, 0.5, fwidth(layer)));
   float bank = 1.0 - smoothstep(0.76, 0.9, dot(normal, upView));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(${glslVec3(SOFT.toArray())}, ${glslVec3(HARD.toArray())}, hard), 0.9 * bank);
-  // The houses' lamplight on the sand by a long chain (#2902): shaded slopes keep the evening's gold. Before the pale sand, which needs none.
-  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.3, 1.0, 0.6) * uCity * 0.13 * sandiness * flatness;
-  // The pale sand the buried city stands in (#2509), 620 units round, its edge 130 wide: its glare sets the Giant Scorpion's dark shell off, and changes the picture as the ride crosses its edge.
+  // The houses' lamplight on the sand by a long chain (#2902): shaded slopes keep the evening's gold. Before the pale sand, which needs none. Not by night (#2946): the windows are the light there.
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.3, 1.0, 0.6) * uCity * 0.13 * uDay * sandiness * flatness;
+  // The pale sand the buried city stands in (#2509), 620 units round, its edge 130 wide: its glare sets the Giant Scorpion's dark shell off, and changes the picture as the ride crosses its edge; moonlit sand is dimmer.
   float dunes = smoothstep(490.0, 620.0, distance(vSandPos.xz, vec2(-130.0, 400.0)) + 200.0 * vnoise(vSandPos.xz * 0.012));
-  diffuseColor.rgb *= 4.0 - 3.0 * dunes;
+  diffuseColor.rgb *= mix(mix(1.8, 4.0, uDay), 1.0, dunes);
   // BOUNCE, by how steep the bank is
   totalEmissiveRadiance += diffuseColor.rgb * hemisphereLights[0].skyColor.g * 0.4 * bank;
 }
@@ -84,11 +86,11 @@ if (distance(vSandPos.xz, uSinkhole.xy) < uSinkhole.z) discard;
 export const SINKHOLE_HOLE = { value: new THREE.Vector3() }
 
 /** Flat-shaded vertex-coloured Phong plus wind-blown ripples (±8% luminance) on flat sand and sandstone strata on steep banks. */
-export function createSandTerrainMaterial(): THREE.MeshPhongMaterial {
+export function createSandTerrainMaterial({ lampGlow }: Pick<AtmosphereConfig, 'lampGlow'>): THREE.MeshPhongMaterial {
   return patchShader(
     new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }),
     'desert-sand-ripples',
-    { uSinkhole: SINKHOLE_HOLE, uCity: chainLight.lit },
+    { uSinkhole: SINKHOLE_HOLE, uCity: chainLight.lit, uDay: { value: lampGlow ? 0 : 1 } },
     { common: vertexHead, begin_vertex: vertexBody },
     { common: fragmentHead, clipping_planes_fragment: holeBody, normal_fragment_maps: fragmentBody },
   )
