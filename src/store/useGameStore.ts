@@ -37,6 +37,7 @@ import { scoreAfterPenalty, shownScore } from '@/levels/scoring'
 import { addMedals, sanitizeSavedMedals } from '@/levels/savedMedals'
 import type { MedalRun } from '@/levels/medals'
 import type { BarkerCall } from '@/levels/barkerCall'
+import { isFirstRide } from '@/levels/firstRide'
 import { bestAfter, rushKey, rushStages, rushUnlocked, sanitizeRushBest, stageSeconds, type RushBest } from '@/levels/bossRush'
 import { sanitizeTourBest, tourBestAfter, tourKey, tourStages, tourUnlocked, type TourBest } from '@/levels/grandTour'
 import { RUN_SECONDS } from '@/levels/pacing'
@@ -98,6 +99,10 @@ interface GameState {
   runStartAt: number
   /** The UTC day the run started on: only a daily started on its own day stamps the week's card (#2625). */
   runDay: string
+  /** The run is its rider's first (`levels/firstRide.ts`), set by every `startRun`: fewer calls on the HUD, the same scoring. */
+  firstRide: boolean
+  /** What a first ride's HUD has to call out now, shown or not (`ui/hud/callStage.ts`). */
+  callsUp: number
   /** The run's Barker's Calls (#1367, `levels/barkerCall.ts`), or null on a level the barker doesn't call: set once a run by `GameTimer`. */
   barkerCalls: readonly BarkerCall[] | null
   /** The last campaign level started, persisted: title PLAY falls back to it once every level has a star. */
@@ -443,6 +448,8 @@ export const useGameStore = create<GameState>()(
       runVariant: 'day',
       runStartAt: 0,
       runDay: '',
+      firstRide: false,
+      callsUp: 0,
       barkerCalls: null,
       lastLevel: null,
       startRun: (levelId, { seed, mode = CAMPAIGN, replay = false, from = 'select', variant = 'day', day = dailyKey(new Date()) } = {}) => {
@@ -472,6 +479,7 @@ export const useGameStore = create<GameState>()(
           runVariant: rule || (mode.mode !== 'campaign' && mode.mode !== 'pass' && mode.mode !== 'together') ? (rule?.variant ?? 'day') : variant,
           runStartAt: mode.mode === 'bossRush' ? (rushStages(getAllLevels())[mode.stage]?.startAt ?? 0) : 0,
           runDay: day,
+          firstRide: isFirstRide(levelId, mode, s.savedScores),
           lastLevel: mode.mode === 'campaign' && !mode.guest ? levelId : s.lastLevel,
           dare: null,
           runId: s.runId + 1,

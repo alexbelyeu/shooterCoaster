@@ -5,6 +5,7 @@ import { padConnected } from '@/input/gamepadInput'
 import { useGameStore } from '@/store/useGameStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { touchFirst } from '@/ui/touchFirst'
+import { SHOWSTOPPER_CALL, useCallRefused } from './callStage'
 import { watchShowstopperHint } from './showstopperHint'
 
 function howTo(): string {
@@ -21,9 +22,12 @@ export default function Showstopper() {
   const loaded = useGameStore((s) => s.showstopper)
   const hint = useSettingsStore((s) => !s.showstopperHintSeen)
 
+  const telling = loaded && hint
+  useCallRefused(SHOWSTOPPER_CALL, telling)
+
   useEffect(() => {
-    if (loaded && hint) return watchShowstopperHint()
-  }, [loaded, hint])
+    if (telling) return watchShowstopperHint()
+  }, [telling])
 
   return (
     <>

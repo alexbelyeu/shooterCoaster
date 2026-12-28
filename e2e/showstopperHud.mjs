@@ -18,6 +18,7 @@ async function boxesOnScreen(card) {
       await new Promise((r) => setTimeout(r, 10))
     }
   }
+  t.firstRide = false
   t.showstopper = false
   t.showstopperHintSeen = false
   t.primeCombo(138)
@@ -114,6 +115,7 @@ export async function showstopperHudProblems(page, label, viewports, { stamp = f
 /** Runs in the page: the four milestone calls and what they share the bottom row with, a trick call a wave card is hung over, then ones on the hint and the crosshair, boxed at rest. */
 async function callsOnScreen(want) {
   const t = window.__SC_TEST__
+  t.firstRide = false
   const $ = (sel) => document.querySelector(sel)
   const until = async (what, find) => {
     const deadline = Date.now() + 15000
