@@ -1,0 +1,1 @@
+- `scripts/errorTags.mjs`: builds also cut three's depth texture throws to `THREE.DepthTexture` (`shortThreeErrors`) and react's two long misuse messages to their first sentence (`shortFiberErrors`, `FIBER_FILE`); pinned by `errorTags.test.ts` (#2859).

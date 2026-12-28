@@ -1,5 +1,6 @@
 import { missPuff } from '@/effects/missPuff'
-import type { Block, WorldScenery } from '../../shared/Scenery'
+import type { Block } from '../../shared/paintedParts'
+import type { WorldScenery } from '../../shared/Scenery'
 
 const RED = '#c8352e'
 const CREAM = '#f4f0e8'

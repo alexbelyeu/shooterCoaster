@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BELAY, approachProgress, arrivalSeconds, belayMaxBonus, inDanger, lostSight, pickClimber, type BelayCandidate } from './belay'
+import { BELAY, approachProgress, arrivalSeconds, belayMaxBonus, inDanger, lostSight, mayClaim, pickClimber, type BelayCandidate } from './belay'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 
 const WALL_A = { name: 'Alaska' }
@@ -36,6 +36,22 @@ describe('belay duty (#1391): which climber a pest goes for', () => {
     expect(pickClimber({ x: 99, y: 0, z: 30 }, null, climbers)).toBe(3)
     expect(pickClimber({ x: 0, y: -400, z: BELAY.floorReach - 1 }, null, [climber(0, WALL_A)])).toBe(0)
     expect(pickClimber({ x: 0, y: 0, z: BELAY.floorReach + 1 }, null, [climber(0, WALL_A)])).toBe(-1)
+  })
+})
+
+describe('belay duty: when a pest may claim', () => {
+  it('claims on any frame in its first `claimWindowS`, then never', () => {
+    expect(mayClaim(10, 10, NaN, false)).toBe(true)
+    expect(mayClaim(10, 10, 10, false)).toBe(true)
+    expect(mayClaim(10, 10 + BELAY.claimWindowS, 11, false)).toBe(true)
+    expect(mayClaim(10, 10.1 + BELAY.claimWindowS, 11, false)).toBe(false)
+  })
+
+  it('while a test steps the level, only on the frame that moved time on, however many it holds (#2865)', () => {
+    expect(mayClaim(10, 10, NaN, true)).toBe(false)
+    expect(mayClaim(10, 10, 10, true)).toBe(false)
+    expect(mayClaim(10, 10.5, 10, true)).toBe(true)
+    expect(mayClaim(10, 12, 11.5, true)).toBe(false)
   })
 })
 

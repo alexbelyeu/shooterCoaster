@@ -1,5 +1,5 @@
 {
-  "glow": 8,
+  "glow": 5,
   "frosted": 2,
   "gradientSurface": 1,
   "pill": 0,
@@ -7,5 +7,5 @@
   "allCaps": 0,
   "edgeAccent": 0,
   "defaultSans": 0,
-  "middleDot": 10
+  "middleDot": 9
 }

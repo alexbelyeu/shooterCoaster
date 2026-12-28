@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HIT_POPUP, TRICK_POPUP, boardBox, grown, hitPopupPlace, overlap, popupClimb, trickPopupBox, trickPopupPlace, type Box } from './hitPopupPlace'
+import { HIT_POPUP, KILL_POPUP, POPUP_ROOM, SIGN_POPUP, boardBox, grown, hitPopupPlace, overlap, popupClimb, popupBox, popupPlace, type Box } from './hitPopupPlace'
 
 /** Whether the popup's box, over its whole climb, touches the weak point's circle. */
 function covers(p: { x: number; y: number }, x: number, y: number, r: number): boolean {
@@ -27,36 +27,36 @@ describe('popupClimb', () => {
   const board = { offsetWidth: 200, offsetTop: 14, offsetHeight: 56 }
 
   it('climbs its full rise where no board hangs', () => {
-    expect(popupClimb({ screenX: 400, screenY: 90 }, 844, [])).toEqual({ startY: 90, endY: 30 })
-    expect(popupClimb({ screenX: 600, screenY: 90 }, 844, [board])).toEqual({ startY: 90, endY: 30 })
-    expect(popupClimb({ screenX: 250, screenY: 90, hit: true }, 844, [board])).toEqual({ startY: 90, endY: 30 })
+    expect(popupClimb(400, 90, 844, [])).toEqual({ startY: 90, endY: 30 })
+    expect(popupClimb(600, 90, 844, [board])).toEqual({ startY: 90, endY: 30 })
+    expect(popupClimb(250, 90, 844, [board])).toEqual({ startY: 90, endY: 30 })
   })
 
   it('stops under the lowest board it would cross', () => {
-    const { startY, endY } = popupClimb({ screenX: 400, screenY: 90 }, 844, [board, { offsetWidth: 270, offsetTop: 12, offsetHeight: 53 }])
+    const { startY, endY } = popupClimb(400, 90, 844, [board, { offsetWidth: 270, offsetTop: 12, offsetHeight: 53 }])
     expect(startY).toBe(90)
     expect(endY).toBeGreaterThan(70)
     expect(endY).toBeLessThan(90)
   })
 
   it('starts under the board when its target is behind it, never climbing down', () => {
-    const { startY, endY } = popupClimb({ screenX: 400, screenY: 30 }, 844, [board])
+    const { startY, endY } = popupClimb(400, 30, 844, [board])
     expect(startY).toBe(endY)
     expect(endY).toBeGreaterThan(70)
   })
 
   it('climbs on from above a card it would only cross further down', () => {
     const card = { offsetWidth: 270, offsetTop: 200, offsetHeight: 80 }
-    expect(popupClimb({ screenX: 400, screenY: 120 }, 844, [card])).toEqual({ startY: 120, endY: 60 })
-    expect(popupClimb({ screenX: 400, screenY: 240 }, 844, [card]).endY).toBeGreaterThan(280)
+    expect(popupClimb(400, 120, 844, [card])).toEqual({ startY: 120, endY: 60 })
+    expect(popupClimb(400, 240, 844, [card]).endY).toBeGreaterThan(280)
   })
 
   it('leaves one off the top of the screen where it is', () => {
-    expect(popupClimb({ screenX: 400, screenY: -20 }, 844, [board])).toEqual({ startY: -20, endY: -80 })
+    expect(popupClimb(400, -20, 844, [board])).toEqual({ startY: -20, endY: -80 })
   })
 })
 
-describe('trickPopupPlace', () => {
+describe('popupPlace', () => {
   /** The crosshair at (`x`, `y`) with its own width round it: a mouse's, or a finger's (bigger, 40 px above it). */
   const crosshair = (x: number, y: number, touch: boolean): Box => {
     const half = touch ? 30 : 24
@@ -71,24 +71,26 @@ describe('trickPopupPlace', () => {
     [844, 390, true, { x: 617, y: 181, w: 212, h: 61 }],
   ]
 
-  it.each(frames)('%ix%i: whole, between the head and the foot, off the crosshair and the how-to line, wherever the target is', (w, h, touch, hint) => {
+  it.each(
+    Object.entries({ kill: KILL_POPUP, sign: SIGN_POPUP }).flatMap(([name, size]) => frames.map((f) => [name, ...f, size] as const)),
+  )('a %s at %ix%i: whole, between the head and the foot, off the crosshair and the how-to line, wherever the target is', (_name, w, h, touch, hint, size) => {
     for (let x = -10; x <= w + 10; x += 20)
       for (let y = -10; y <= h + 10; y += 20) {
         const keepOut = [crosshair(x, y, touch), hint]
-        const { screenX, startY, endY } = trickPopupPlace(x, y, w, h, keepOut)
+        const { screenX, startY, endY } = popupPlace(size, x, y, w, h, keepOut)
         expect(screenX).toBeGreaterThanOrEqual(0)
-        expect(screenX + TRICK_POPUP.width).toBeLessThanOrEqual(w)
-        expect(endY).toBeGreaterThanOrEqual(TRICK_POPUP.head)
-        expect(startY + TRICK_POPUP.height).toBeLessThanOrEqual(h - TRICK_POPUP.foot)
-        for (const b of keepOut) expect(overlap(trickPopupBox(screenX, startY), b), `target at ${x}, ${y}`).toBe(0)
+        expect(screenX + size.width).toBeLessThanOrEqual(w)
+        expect(endY).toBeGreaterThanOrEqual(POPUP_ROOM.head)
+        expect(startY + size.height).toBeLessThanOrEqual(h - POPUP_ROOM.foot)
+        for (const b of keepOut) expect(overlap(popupBox(size, screenX, startY), b), `target at ${x}, ${y}`).toBe(0)
       }
   })
 
   it('finds room off the crosshair on the smallest phone', () => {
     for (let y = 0; y <= 640; y += 4) {
       const aim = crosshair(180, y, true)
-      const { screenX, startY } = trickPopupPlace(180, y, 360, 640, [aim])
-      expect(overlap(trickPopupBox(screenX, startY), aim), `aim at ${y}`).toBe(0)
+      const { screenX, startY } = popupPlace(SIGN_POPUP, 180, y, 360, 640, [aim])
+      expect(overlap(popupBox(SIGN_POPUP, screenX, startY), aim), `aim at ${y}`).toBe(0)
     }
   })
 
@@ -97,27 +99,38 @@ describe('trickPopupPlace', () => {
       const x = 60 + ((i * 0.618) % 1)
       const y = 483 + ((i * 0.414) % 1)
       const aim = crosshair(x, y, true)
-      const { screenX, startY } = trickPopupPlace(x, y - 40, 390, 844, [aim])
-      expect(overlap(trickPopupBox(screenX, startY), grown(aim, 1e-4)), `aim at ${x}, ${y}`).toBe(0)
+      const { screenX, startY } = popupPlace(SIGN_POPUP, x, y - 40, 390, 844, [aim])
+      expect(overlap(popupBox(SIGN_POPUP, screenX, startY), grown(aim, 1e-4)), `aim at ${x}, ${y}`).toBe(0)
     }
   })
 
   it('leaves the target in sight when the crosshair is elsewhere, and stays by it', () => {
-    const { screenX, startY } = trickPopupPlace(700, 200, 960, 540, [crosshair(480, 270, false)])
-    expect(overlap(trickPopupBox(screenX, startY), { x: 690, y: 190, w: 20, h: 20 })).toBe(0)
-    expect(Math.hypot(screenX + TRICK_POPUP.width / 2 - 700, startY + TRICK_POPUP.height / 2 - 200)).toBeLessThan(200)
+    const { screenX, startY } = popupPlace(SIGN_POPUP, 700, 200, 960, 540, [crosshair(480, 270, false)])
+    expect(overlap(popupBox(SIGN_POPUP, screenX, startY), { x: 690, y: 190, w: 20, h: 20 })).toBe(0)
+    expect(Math.hypot(screenX + SIGN_POPUP.width / 2 - 700, startY + SIGN_POPUP.height / 2 - 200)).toBeLessThan(200)
+  })
+
+  it('six kills on one spot all stay readable: none over another or the crosshair', () => {
+    const aim = crosshair(195, 422, true)
+    const placed: Box[] = []
+    for (let i = 0; i < 6; i++) {
+      const { screenX, startY } = popupPlace(KILL_POPUP, 195, 422, 390, 844, [aim], placed)
+      const box = popupBox(KILL_POPUP, screenX, startY)
+      for (const b of [aim, ...placed]) expect(overlap(box, b), `kill ${i}`).toBe(0)
+      placed.push(box)
+    }
   })
 
   it('hangs clear of a wave card', () => {
     const card = boardBox({ offsetWidth: 270, offsetTop: 200, offsetHeight: 80 }, 390)
-    const { screenX, startY } = trickPopupPlace(195, 240, 390, 844, [], [card])
-    expect(overlap(trickPopupBox(screenX, startY), card)).toBe(0)
+    const { screenX, startY } = popupPlace(SIGN_POPUP, 195, 240, 390, 844, [], [card])
+    expect(overlap(popupBox(SIGN_POPUP, screenX, startY), card)).toBe(0)
   })
 
   it('goes behind a card before it covers the crosshair or the how-to line', () => {
     const keepOut = [{ x: 123, y: 350, w: 144, h: 144 }, { x: 162, y: 539, w: 212, h: 61 }]
     const card = boardBox({ offsetWidth: 270, offsetTop: 200, offsetHeight: 80 }, 390)
-    const { screenX, startY } = trickPopupPlace(195, 240, 390, 844, keepOut, [card])
-    for (const b of keepOut) expect(overlap(trickPopupBox(screenX, startY), b)).toBe(0)
+    const { screenX, startY } = popupPlace(SIGN_POPUP, 195, 240, 390, 844, keepOut, [card])
+    for (const b of keepOut) expect(overlap(popupBox(SIGN_POPUP, screenX, startY), b)).toBe(0)
   })
 })

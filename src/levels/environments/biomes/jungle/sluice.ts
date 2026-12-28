@@ -86,10 +86,9 @@ export const SHRINE_FRAME = (() => {
 
 /** A point in the shrine's frame (`across` the wall, `up` from the ground, `out` from the back wall) in the world. */
 export function shrinePoint<T extends Vec3>(across: number, up: number, out: number, result: T): T {
-  const f = SHRINE_FRAME
-  result.x = f.x + f.ax * across + f.ox * out
-  result.y = f.y + up
-  result.z = f.z + f.az * across + f.oz * out
+  result.x = SHRINE_FRAME.x + SHRINE_FRAME.ax * across + SHRINE_FRAME.ox * out
+  result.y = SHRINE_FRAME.y + up
+  result.z = SHRINE_FRAME.z + SHRINE_FRAME.az * across + SHRINE_FRAME.oz * out
   return result
 }
 

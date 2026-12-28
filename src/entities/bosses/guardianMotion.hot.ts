@@ -84,8 +84,7 @@ export function throatRecoil(sinceDefeat: number): number {
 
 /** 0 to 1, from the end of the recoil. */
 export function throatFall(sinceDefeat: number): number {
-  const { recoilS, fallS } = GUARDIAN_THROAT_DEFEAT
-  return smooth(clamp01((sinceDefeat - recoilS) / fallS))
+  return smooth(clamp01((sinceDefeat - GUARDIAN_THROAT_DEFEAT.recoilS) / GUARDIAN_THROAT_DEFEAT.fallS))
 }
 
 /** Where it breaks, in its local frame: its head and its chest, each a burst of blocks and moss. */
@@ -105,8 +104,7 @@ export const GUARDIAN_DEFEAT_BURSTS = GUARDIAN_BREAK_POINTS.length + GUARDIAN_DU
 
 /** Its height as it tears up out of the ground, `t` of the way (0 to 1) at `clock` s, juddering until it is out. */
 function tearUp(t: number, clock: number): number {
-  const { depth, shudder } = GUARDIAN_RISE
-  return depth * (smooth(t) - 1) + Math.sin(clock * 47) * shudder * (1 - t)
+  return GUARDIAN_RISE.depth * (smooth(t) - 1) + Math.sin(clock * 47) * GUARDIAN_RISE.shudder * (1 - t)
 }
 
 /** Below the ground at first, tearing up through it over `riseS`. */
@@ -116,12 +114,11 @@ export function riseOffset(age: number): number {
 
 /** Its fists: 0 at rest, 1 raised over its head, below 0 smashed into the ground at the impact. */
 export function slamRaise(age: number): number {
-  const { openS, raiseS, impactS } = GUARDIAN_SLAM
   const u = windowCycle(GUARDIAN_SLAM, age)
-  if (u < 0 || u >= openS) return 0
-  if (u < raiseS) return smooth(u / raiseS)
-  if (u < impactS) return 1 - 1.2 * smooth((u - raiseS) / (impactS - raiseS))
-  return -0.2 * (1 - smooth((u - impactS) / (openS - impactS)))
+  if (u < 0 || u >= GUARDIAN_SLAM.openS) return 0
+  if (u < GUARDIAN_SLAM.raiseS) return smooth(u / GUARDIAN_SLAM.raiseS)
+  if (u < GUARDIAN_SLAM.impactS) return 1 - 1.2 * smooth((u - GUARDIAN_SLAM.raiseS) / (GUARDIAN_SLAM.impactS - GUARDIAN_SLAM.raiseS))
+  return -0.2 * (1 - smooth((u - GUARDIAN_SLAM.impactS) / (GUARDIAN_SLAM.openS - GUARDIAN_SLAM.impactS)))
 }
 
 /** Whether `at` s into a slam fell between `prev` and `now` (its clock). */
@@ -149,8 +146,7 @@ export function leanTarget(age: number, raise: number): number {
 export function jawAngle(age: number): number {
   if (buried(age)) return 0
   const open = 1 - windowAmount(GUARDIAN_SLAM, age)
-  const { open: wide, grind, grindHz } = GUARDIAN_JAW
-  return open * (wide + grind * Math.sin(age * grindHz * 2 * Math.PI))
+  return open * (GUARDIAN_JAW.open + GUARDIAN_JAW.grind * Math.sin(age * GUARDIAN_JAW.grindHz * 2 * Math.PI))
 }
 
 /** Sinking into the ground on defeat. */
@@ -206,8 +202,7 @@ export function bankZ(bank: { side: number; narrow: number }, railZ: number, nar
 
 /** Whether a stride of a wade landed between `prev` and `now` (s into it; a `prev` before it began counts as its start). */
 export function footfallBetween(prev: number, now: number): boolean {
-  const { seconds, strides } = GUARDIAN_WADE
-  return Math.floor((now / seconds) * strides) > Math.floor((Math.max(prev, 0) / seconds) * strides)
+  return Math.floor((now / GUARDIAN_WADE.seconds) * GUARDIAN_WADE.strides) > Math.floor((Math.max(prev, 0) / GUARDIAN_WADE.seconds) * GUARDIAN_WADE.strides)
 }
 
 export const GUARDIAN_DIVE = {
@@ -285,9 +280,8 @@ export function rearSwapped(stance: GuardianStance, since: number): boolean {
 /** Its height through a rear: sinking where it was, then tearing up, juddering, at its site. */
 export function rearOffset(stance: GuardianStance, since: number): number {
   if (stance !== 'rear') return 0
-  const { sinkS, riseS } = GUARDIAN_DIVE
-  if (since < sinkS) return -GUARDIAN_RISE.depth * smooth(since / sinkS)
-  return tearUp(clamp01((since - sinkS) / riseS), since)
+  if (since < GUARDIAN_DIVE.sinkS) return -GUARDIAN_RISE.depth * smooth(since / GUARDIAN_DIVE.sinkS)
+  return tearUp(clamp01((since - GUARDIAN_DIVE.sinkS) / GUARDIAN_DIVE.riseS), since)
 }
 
 /** Where it breaks with its head down, once pulled back: by its ear spools, framing its face rather than hiding it. */

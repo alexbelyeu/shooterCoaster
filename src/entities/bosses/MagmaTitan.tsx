@@ -6,7 +6,7 @@ import { placeSound, sfx } from '@/audio/sfx'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { breakCombo } from '@/combat/comboRuntime.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/volcanic/encore'
 import {
   LAVA_BOMB_AIRBURST_DEATH_STYLE, LAVA_BURST_DEATH_STYLE, TITAN_BREAK_DEATH_STYLE, TITAN_HIT_DEATH_STYLE, TITAN_OPEN_DEATH_STYLE, TITAN_PART_DEATH_STYLE,
 } from '@/effects/worldDeathStyles/volcanic'
@@ -470,7 +470,8 @@ export default function MagmaTitan(props: BossProps) {
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={EXIT_SECONDS}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={encore.burst}
+      fallScale={2.5}
       deathStyle={TITAN_PART_DEATH_STYLE}
     />
     <mesh ref={waveRef} geometry={wave.geo} material={wave.mat} visible={false} frustumCulled={false} />

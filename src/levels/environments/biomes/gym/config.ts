@@ -58,8 +58,8 @@ export const WALL_PAINT: Record<string, readonly string[]> = {
   'b-training': ['#e3e6ee', '#3d6fd0', '#e3e6ee'],
 }
 
-/** Chalked panel edges on the walls the car skims (#2732): over 1, since the strip lights only graze those faces. */
-export const EDGE_CHALK = new THREE.Color(1.8, 1.7, 1.4)
+/** Chalked panel edges on the walls the car skims (#2732): chalk grey, not white, which outlined every panel and outshone the holds (#2901). */
+export const EDGE_CHALK = new THREE.Color(0.8, 0.76, 0.62)
 
 /**
  * Per-wall panel shapes and paint patterns from Alex's notes (#519): the Shield's big shield-shaped bulge

@@ -36,8 +36,8 @@ const MAX_STEP_S = 1
 
 const WHEEL_SPARKS: DeathStyle = {
   layers: [
-    layer({ shape: 'spark', count: 26, colors: ['#ffffff', '#ffe28a', '#ffa030'], glow: 4, speed: [40, 120], up: 70, drag: 1.4, gravity: 200, size: 0.8 }),
-    layer({ shape: 'mote', count: 8, colors: ['#ff7a20', '#ff4a10'], glow: 2.2, speed: [10, 35], up: 30, drag: 2, gravity: -10, size: 2.5 }),
+    layer('spark', 26, 0.8, ['#ffffff', '#ffe28a', '#ffa030'], [40, 120], { glow: 4, up: 70, drag: 1.4, gravity: 200 }),
+    layer('mote', 8, 2.5, ['#ff7a20', '#ff4a10'], [10, 35], { glow: 2.2, up: 30, drag: 2, gravity: -10 }),
   ],
   lifetime: 1, scale: 1, lift: 2, sound: 'crunch',
 }

@@ -59,15 +59,17 @@ function tuft(at: THREE.Vector3, normal: THREE.Vector3, length: number, droop: n
   return furShard(at, normal, length, 0.45, droop, rng.pick(colors), turn)
 }
 
-/** Tufts over an ellipsoid (centre, radii), from the top down to `to` (a fraction of pi), shade below the middle. */
-function coat(seed: number, centre: THREE.Vector3, radii: THREE.Vector3, length: number, count: number, to: number): THREE.BufferGeometry[] {
+/** Tufts over an ellipsoid (`centre`, radii `size`), from the top down to `to` (a fraction of pi), shade below the middle. */
+function coat(seed: number, centre: [number, number, number], size: [number, number, number], length: number, count: number, to: number): THREE.BufferGeometry[] {
   const rng = createRng(seed)
+  const middle = new THREE.Vector3(...centre)
+  const radii = new THREE.Vector3(...size)
   const out: THREE.BufferGeometry[] = []
   for (let k = 0; k < count; k++) {
     const phi = Math.acos(1 - (1 - Math.cos(Math.PI * to)) * ((k + 0.5) / count))
     const theta = k * 2.39996
     const u = new THREE.Vector3().setFromSphericalCoords(1, phi, theta)
-    const at = u.clone().multiply(radii).add(centre)
+    const at = u.clone().multiply(radii).add(middle)
     const n = u.clone().divide(radii).normalize()
     out.push(tuft(at, n, length * (0.8 + rng() * 0.4), u.y < 0 ? 0.85 : 0.5, u.y < -0.1 ? FUR_SHADE : FUR, rng))
   }
@@ -102,9 +104,9 @@ function bodyGeometry(): THREE.BufferGeometry {
       painted(new THREE.OctahedronGeometry(1.4), '#000', [side * 6, 44, 38]),
       ...curl(side),
     ]),
-    ...coat(1383, new THREE.Vector3(0, 35, 0), new THREE.Vector3(20, 18, 28), 11, 90, 0.62),
-    ...coat(1384, new THREE.Vector3(0, 46, 12), new THREE.Vector3(14, 13, 15), 8, 22, 0.4),
-    ...coat(1385, new THREE.Vector3(0, 42, 29), new THREE.Vector3(11, 11, 10), 6, 16, 0.35),
+    ...coat(1383, [0, 35, 0], [20, 18, 28], 11, 90, 0.62),
+    ...coat(1384, [0, 46, 12], [14, 13, 15], 8, 22, 0.4),
+    ...coat(1385, [0, 42, 29], [11, 11, 10], 6, 16, 0.35),
   ]
   return mergePainted(parts)
 }
@@ -160,13 +162,13 @@ const _m = new THREE.Matrix4()
 export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
   const blockY = groundFn(BLOCK.x, BLOCK.z)
   const assets = useMemo(
-    () => ({
-      body: bodyGeometry(),
-      leg: legGeometry(),
-      ice: new THREE.IcosahedronGeometry(1, 1).scale(BLOCK_SIZE.halfWidth, BLOCK_CENTRE_Y, BLOCK_SIZE.halfWidth).translate(0, BLOCK_CENTRE_Y, 0),
-      cracks: crackGeometry(),
-      material: withRim(new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }), { intensity: 0.3, fog: 0.25, key: 0.6 }),
-      iceMaterial: new THREE.MeshPhongMaterial({
+    () => [
+      bodyGeometry(),
+      legGeometry(),
+      new THREE.IcosahedronGeometry(1, 1).scale(BLOCK_SIZE.halfWidth, BLOCK_CENTRE_Y, BLOCK_SIZE.halfWidth).translate(0, BLOCK_CENTRE_Y, 0),
+      crackGeometry(),
+      withRim(new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true }), { intensity: 0.3, fog: 0.25, key: 0.6 }),
+      new THREE.MeshPhongMaterial({
         color: '#c0e8ff',
         emissive: '#9fd8ff',
         specular: '#ffffff',
@@ -176,10 +178,11 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
         opacity: 0.55,
         depthWrite: false,
       }),
-      crackMaterial: new THREE.LineBasicMaterial({ color: '#f4fcff' }),
-    }),
+      new THREE.LineBasicMaterial({ color: '#f4fcff' }),
+    ] as const,
     [],
   )
+  const [bodyGeo, legGeo, iceGeo, cracks, material, iceMaterial, crackMaterial] = assets
   useDispose(assets)
 
   const rootRef = useRef<THREE.Group>(null)
@@ -258,8 +261,8 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
     block.visible = frozen
     if (frozen) {
       const cracked = crackFraction(state)
-      assets.cracks.setDrawRange(0, 2 * Math.round(cracked * CRACK_LINES * CRACK_STEPS))
-      assets.iceMaterial.emissiveIntensity = 0.35 * cracked
+      cracks.setDrawRange(0, 2 * Math.round(cracked * CRACK_LINES * CRACK_STEPS))
+      iceMaterial.emissiveIntensity = 0.35 * cracked
       run.shake = Math.max(0, run.shake - feedbackSeconds(delta) * 8)
       block.position.set(BLOCK.x + Math.sin(t * 90) * run.shake * 1.5, blockY, BLOCK.z)
     }
@@ -299,13 +302,13 @@ export default function Mammoth({ groundFn }: { groundFn: HeightFunction }) {
     <>
       <group ref={rootRef}>
         <group ref={bodyRef}>
-          <mesh geometry={assets.body} material={assets.material} />
-          <instancedMesh ref={legsRef} args={[assets.leg, assets.material, LEGS]} frustumCulled={false} />
+          <mesh geometry={bodyGeo} material={material} />
+          <instancedMesh ref={legsRef} args={[legGeo, material, LEGS]} frustumCulled={false} />
         </group>
       </group>
       <group ref={blockRef} rotation-y={FROZEN_HEADING}>
-        <mesh geometry={assets.ice} material={assets.iceMaterial} renderOrder={1} />
-        <lineSegments geometry={assets.cracks} material={assets.crackMaterial} renderOrder={2} />
+        <mesh geometry={iceGeo} material={iceMaterial} renderOrder={1} />
+        <lineSegments geometry={cracks} material={crackMaterial} renderOrder={2} />
       </group>
     </>
   )

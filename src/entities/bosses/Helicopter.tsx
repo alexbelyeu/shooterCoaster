@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/city/encore'
 import { HELI_CRASH_DEATH_STYLE, HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
 import { DRONE_BLIND_MAT } from '@/entities/enemies/cityEnemyAssets'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -227,7 +227,7 @@ export default function Helicopter(props: BossProps) {
       renderWeakPoint={renderWeakPoint}
       exitSeconds={HELI_FALL.exitSeconds}
       deathStyle={HELI_PART_DEATH_STYLE}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={encore.burst}
     >
       <group ref={beam} visible={false}>
         <mesh ref={cone} geometry={HELI_BEAM_GEO} material={HELI_BEAM_MAT} frustumCulled={false} renderOrder={2} />

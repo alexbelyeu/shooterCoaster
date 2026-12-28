@@ -70,7 +70,7 @@ function KillProjector() {
   useEffect(() => {
     const emitAt = (
       position: { x: number; y: number; z: number },
-      popup: { multiplier: number; score: number; label?: string; big?: true; trick?: number; call?: string },
+      popup: { multiplier: number; score: number; label?: string; big?: 'boss' | 'prize'; trick?: number; call?: string },
     ) => {
       vec.set(position.x, position.y, position.z).project(camera)
       const screenX = ((mirrorX() * vec.x + 1) / 2) * size.width
@@ -82,7 +82,7 @@ function KillProjector() {
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
       if (d.label && !d.trick) onWord(d.label)
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big, trick: d.trick, [d.trick ? 'call' : 'label']: d.label })
+      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big && (d.bossPart ? 'boss' : 'prize'), trick: d.trick, [d.trick ? 'call' : 'label']: d.label })
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent
