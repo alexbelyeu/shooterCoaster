@@ -105,10 +105,8 @@ function dropBolt(b: Bolt) {
   unregisterCollisionTarget(b.id)
 }
 
-/**
- * The lightning's cosmetic jitter, afresh every frame. While a test steps the level, `move` seeds it with the boss's age: on
- * `Math.random` every held frame drew other arcs, and two pacing runs of level 9 other pictures (#2865).
- */
+/** The lightning's jitter: seeded with the boss's age while a test steps the level, so its held frames draw the same arcs (#2865). */
+// eslint-disable-next-line sc/no-math-random -- cosmetic: it crackles afresh every frame
 let crackle: () => number = Math.random
 
 /** Lays `ROC_ARC_SEGMENTS` jittered segments of arc `k` from `a` to `b` (root frame), arched up over its head, into `mesh` from instance `k × segments`. */
