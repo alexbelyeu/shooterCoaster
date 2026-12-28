@@ -10,7 +10,7 @@ import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { GIANT_SCORPION } from './bossSpecs'
 import { SCORPION_BODY, SCORPION_RISE } from './scorpionMotion.hot'
-import { FALL, fallLift, fallPitch, HOLES, offSinkhole, PLOUGH, ploughSpare, sinkDepth, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { FALL, fallLift, fallPitch, HOLES, offSinkhole, PLOUGH, PLOUGH_HARM, ploughSpare, sinkDepth, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const D = 180 / Math.PI
 
@@ -110,17 +110,26 @@ describe('scorpionSinkhole', () => {
     expect(sinkDepth(1, 0, true)).toBe(SCORPION_RISE.depth)
   })
 
-  it('takes a hit every 2 s in the furrow, most of its hits kept for the sinkhole (#2424)', () => {
+  it('stays open to three hits a second for most of the furrow, shuts on a faster gun, and keeps three hits for the sinkhole (#2424, #2910)', () => {
     const stinger = GIANT_SCORPION.weakPoints.find((w) => w.id === 'stinger')!
-    let hp = stinger.hp
-    const hits: number[] = []
-    for (let i = 1; i <= 200; i++) {
-      if (hp <= ploughSpare(i / 10)) continue
-      hp--
-      hits.push(i / 10)
+    const shoot = (hitsPerSecond: number, seconds: number) => {
+      let hp = stinger.hp
+      let due = 0
+      let shut = 0
+      const steps = seconds * 60
+      for (let i = 1; i <= steps; i++) {
+        due += hitsPerSecond / 60
+        if (hp <= ploughSpare(i / 60)) shut++
+        else if (due >= 1) {
+          hp -= PLOUGH_HARM
+          due = 0
+        }
+      }
+      return { hp, shut: shut / steps }
     }
-    expect(hits).toEqual([0.1, 2.1, 4.1, 6.1])
-    expect(hp).toBeGreaterThan(stinger.hp / 2)
+    expect(shoot(3, 4.5).shut).toBeLessThan(0.05)
+    expect(shoot(16, 4.5).shut).toBeGreaterThan(0.5)
+    expect(Math.ceil(shoot(16, 20).hp), 'hits left for the sinkhole').toBe(3)
   })
 
   it('opens from the dive', () => {

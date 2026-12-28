@@ -39,6 +39,8 @@ export interface BossFrame {
   forfeit: (weakPoint: string) => void
   /** Its weak points are hit at `scale` times their spec radius from now on (the Yeti shrunk aboard the train, #1385). */
   scaleHits: (scale: number) => void
+  /** What a hit takes until the next frame: 1 before each `move`, which may set a binary fraction (0.25), so hit points still come out whole (the Giant Scorpion under the sand, #2910). */
+  harm: number
 }
 
 export interface BossProps {
@@ -165,7 +167,7 @@ export default function BossBase({
   const hit = useCallback(
     (wpId: string) => {
       const before = stateRef.current
-      const after = applyHit(before, wpId)
+      const after = applyHit(before, wpId, frame.harm)
       if (after === before) return
       stateRef.current = after
       // A hit on an open weak point keeps the chain alive, as a kill does (#2170); a shut or armoured part never reaches here.
@@ -375,6 +377,7 @@ export default function BossBase({
     frame.retract = retract
     frame.forfeit = forfeit
     frame.scaleHits = scaleHits
+    frame.harm = 1
     flipped.clear()
     move(frame)
     // Announced once placed, so the arrival is heard from where the boss is.

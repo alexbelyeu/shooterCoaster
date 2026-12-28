@@ -18,8 +18,8 @@ import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated,
 import { pointInFrame } from './bossAim.hot'
 import { approachAngle, inWindow } from './bossCycle.hot'
 import {
-  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standOnLook, type Stand,
-  perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
+  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standAt, standOnLook, type RiderView, type Stand,
+  carryWithLook, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { createTailPose, faceYaw, footStep, layTail, standGround, type TailPose } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -449,6 +449,22 @@ describe('standOnLook (#2286, #2354)', () => {
     expect([s.ahead, s.side]).toEqual([900, 0])
     expect(standOnLook(s, p, open(() => true), 0, 0, STAND.narrow)).toBe(false)
     expect([s.ahead, p.z]).toEqual([900, -900])
+  })
+})
+
+describe('carryWithLook (#2910)', () => {
+  it('keeps a point where it is in the picture as the rider moves and turns, only when carried', () => {
+    const was: RiderView = { x: 0, z: 0, lookX: 0, lookZ: -1 }
+    const at = { x: 0, z: 0 }
+    standAt(at, { ahead: 900, side: 120 }, was.x, was.z, was.lookX, was.lookZ)
+    carryWithLook(at, was, 50, -80, Math.sin(0.4), -Math.cos(0.4), true)
+    const want = { x: 0, z: 0 }
+    standAt(want, { ahead: 900, side: 120 }, 50, -80, Math.sin(0.4), -Math.cos(0.4))
+    expect(at.x).toBeCloseTo(want.x)
+    expect(at.z).toBeCloseTo(want.z)
+    carryWithLook(at, was, 0, 0, 0, -1, false)
+    expect(at.x).toBeCloseTo(want.x)
+    expect(was).toEqual({ x: 0, z: 0, lookX: 0, lookZ: -1 })
   })
 })
 
