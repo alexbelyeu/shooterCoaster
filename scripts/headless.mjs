@@ -2,6 +2,7 @@
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { turnSecondsLeft } from './turnClock.mjs'
 
 /** `--name value` on the command line; a bare `--name` (last, or before another flag) is 'true'; `fallback` when absent. */
 export function arg(name, fallback) {
@@ -55,18 +56,33 @@ export async function startPreview({ dist = 'dist', base = '', page = '/' } = {}
  * Playwright's own SIGTERM handler closes the browser but leaves the script running: a smoke poll that
  * swallows "browser has been closed" then runs to its own deadline, so `timeout 270` overran by minutes
  * (#475). Ours closes the browser and exits 143; a stuck close gets 5 s.
+ *
+ * In an agent session the script also stops itself (exit 124) when the message's 270 s are up, so one run
+ * without `quiet.sh` can't outlast the prompt cache either (#2893).
  */
 export async function launchBrowser(extraArgs = []) {
+  const left = turnSecondsLeft()
+  if (left !== null && left <= 0) {
+    console.error("NOT STARTED: this message's earlier commands used its time. Send this one alone in your next message.")
+    process.exit(124)
+  }
   const browser = await chromium.launch({
     headless: true,
     handleSIGTERM: false,
     executablePath: process.env.SC_CHROME || undefined,
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', ...extraArgs],
   })
-  process.once('SIGTERM', () => {
-    setTimeout(() => process.exit(143), 5000).unref()
-    browser.close().finally(() => process.exit(143))
-  })
+  const stop = (code) => {
+    setTimeout(() => process.exit(code), 5000).unref()
+    browser.close().finally(() => process.exit(code))
+  }
+  process.once('SIGTERM', () => stop(143))
+  if (left !== null) {
+    setTimeout(() => {
+      console.error("STOPPED: this message's 270 s are up (the prompt cache expires at 5 minutes). Split the work: fewer levels or shots per message.")
+      stop(124)
+    }, left * 1000).unref()
+  }
   return browser
 }
 
