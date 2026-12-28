@@ -11,6 +11,7 @@ import { DESERT_ENEMY_WARMUP } from '@/entities/enemies/desertEnemyAssets'
 import { GIANT_SCORPION_WARMUP } from '@/entities/bosses/giantScorpionAssets'
 import { ambience } from './ambience'
 import { car } from './car'
+import { station } from './station'
 import { gun } from './gun'
 import { miss } from './miss'
 import { scenery } from './scenery'
@@ -26,6 +27,7 @@ import { showstopper } from '@/effects/worldDeathStyles/desert'
 export const world: World = {
   showstopper,
   car,
+  station,
   gun,
   miss,
   trick,

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { mergePainted, painted, paintedPolygon } from '../../shared/paintedParts'
+import { mergePainted, painted, paintedBox, paintedPolygon } from '../../shared/paintedParts'
 import { SIGN_HEIGHT, SIGN_WIDTH, SIGN_Y, SIGN_Z, STALL_DEPTH, STALL_WIDTH } from './parkSpec'
 
 /**
@@ -26,7 +26,7 @@ const PROUD = 0.08
 
 /** Box from y0 to y1, centred on (x, z). */
 function box(w: number, y0: number, y1: number, d: number, color: THREE.Color, x = 0, z = 0) {
-  return painted(new THREE.BoxGeometry(w, y1 - y0, d), color, [x, (y0 + y1) / 2, z])
+  return paintedBox(color, [x, (y0 + y1) / 2, z], [w, y1 - y0, d])
 }
 
 // Flat pieces are single-sided; the stall materials are double-sided.

@@ -11,6 +11,7 @@ import { CITY_ENEMY_WARMUP } from '@/entities/enemies/cityEnemyAssets'
 import { HELICOPTER_WARMUP } from '@/entities/bosses/helicopterAssets'
 import { ambience } from './ambience'
 import { car } from './car'
+import { station } from './station'
 import { gun } from './gun'
 import { miss } from './miss'
 import { trick } from './trick'
@@ -25,6 +26,7 @@ import { showstopper } from '@/effects/worldDeathStyles/city'
 export const world: World = {
   showstopper,
   car,
+  station,
   gun,
   miss,
   trick,

@@ -6,8 +6,8 @@ import { carPart, type CarPart } from './carLivery'
 type RGB = [number, number, number]
 
 /**
- * What a world stands on the platforms in place of the fair's counter and crates (`World.station`, #2860): the ride car's
- * pieces in the station's frame (`stationParts`), none mirrored.
+ * What a world stands on the platforms (`World.station`, #2860): the ride car's pieces in the station's frame
+ * (`stationParts`), none mirrored.
  */
 export type StationDressing = readonly CarPart[]
 
@@ -65,9 +65,9 @@ export function withLight(g: THREE.BufferGeometry, light: (i: number) => number)
  * The station at GO (#2034), a fairground ride's loading platform in eye heights, in the track's frame at the car's start
  * (x to the rider's left, y up, z forward, the rails' centre at the origin). What hangs under the awning stays inside its
  * front edge as seen from the seat, so the exit is no smaller for it (#2768).
- * A world's `dressing` replaces the counter and the crates; the lever stays.
+ * `dressing` is the world's own things on the platforms; the rest is the same everywhere.
  */
-export function stationParts(tint: THREE.Color, inTube = false, dressing?: StationDressing): THREE.BufferGeometry[] {
+export function stationParts(tint: THREE.Color, inTube = false, dressing: StationDressing = []): THREE.BufferGeometry[] {
   const along = STATION_EYES * (0.5 - STATION_BEHIND)
   const length = STATION_EYES * 1.05
   const parts: THREE.BufferGeometry[] = []
@@ -104,18 +104,9 @@ export function stationParts(tint: THREE.Color, inTube = false, dressing?: Stati
   for (let i = -3; i <= 3; i++) bulb(i * 0.26, 2.49, 3.4, EXIT)
 
   // The ride's lever, whose knob turns green with the exit.
-  const booth = SIDE + 0.05
-  box([0.05, 0.6, 0.05], booth - 0.43, FLOOR + 0.3, 2.7, CREAM, -0.12)
-  bulb(booth - 0.39, FLOOR + 0.62, 2.7, EXIT)
-  if (dressing) for (const part of dressing) lit(carPart(part))
-  else {
-    // The operator's booth, a striped counter beside the lever.
-    add(new THREE.BoxGeometry(0.6, 0.5, 0.32, 5), booth, FLOOR + 0.25, 2.7, (x, y) => (y > 0.1 ? GILT : Math.floor(x / 0.12 + 2.5) % 2 ? CREAM : VERMILION))
-    // Prize crates by the other post, each with a cream lid.
-    for (const [x, y, size] of [[0.1, 0.18, 0.36], [-0.3, 0.15, 0.3]] as const) {
-      box([size, size, size], x - SIDE, FLOOR + y, 2.7, (_x, top) => (top > 0.1 ? CREAM : WOOD))
-    }
-  }
+  box([0.05, 0.6, 0.05], SIDE - 0.38, FLOOR + 0.3, 2.7, CREAM, -0.12)
+  bulb(SIDE - 0.34, FLOOR + 0.62, 2.7, EXIT)
+  for (const part of dressing) lit(carPart(part))
 
   // The sign in the gable just past the awning's front (3.375): a gilt lining with the oxblood board standing proud of it.
   for (const [w, h, d, color] of [[1.7, 0.62, 0.04, GILT], [1.4, 0.4, 0.08, '#5b1220']] as const) box([w, h, d], 0, EAVE + RISE / 2, 3.45, color)

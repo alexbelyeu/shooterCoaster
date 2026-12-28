@@ -10,6 +10,7 @@ import { TEMPLE_SPIDER_GEO } from '@/entities/enemies/jungleEnemyAssets'
 import { SCORE_VALUES } from '@/levels/scoring'
 import { GUARDIAN_BANKS, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
 import { distanceAtT } from '@/track/arcLength.hot'
+import { useGameStore } from '@/store/useGameStore'
 import { DUSK } from '@/levels/environments/shared/dusk'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { damp, smoothingFactor } from '@/track/cameraRig.hot'
@@ -54,9 +55,11 @@ const THROAT_DARK_TAU = 0.25
 /** The throat shakes round the car riding through it. */
 const THROAT_RUMBLE_EVERY_S = 0.5
 const THROAT_RUMBLE = [0.1, 400] as const
-/** The dusk's amber on his stone (#2728): against its sky he was a black mass. */
+/** The dusk's light on his stone (#2728): pale bone in it, against the dark ground and trees (#2857). */
 const STONE_DAY = new THREE.Color(1, 1, 1)
-const STONE_DUSK = new THREE.Color(3.4, 2.4, 1.4)
+const STONE_DUSK = new THREE.Color(9, 6.4, 7.8)
+/** His own pale glow in the dusk, and all through a Night Ride: the light is behind him, his face in its own shade. */
+const STONE_GLOW = { dusk: 0.2, night: 0.05 }
 const TURN_TAU = 0.4
 /** How fast it sinks to its eyes' height once its chest breaks. */
 const SINK_TAU = 0.35
@@ -151,6 +154,7 @@ export default function TempleGuardian(props: BossProps) {
   }, [camera, groundFn])
 
   const move = useMemo(() => {
+    const night = useGameStore.getState().runVariant === 'night'
     const heartTarget = `boss:${id}:${HEART}`
     let placed = false
     let yaw = 0
@@ -228,6 +232,7 @@ export default function TempleGuardian(props: BossProps) {
       const bank = place !== 'throat' && place !== 'site' && GUARDIAN_BANKS[place]
       const standing = bank || stance === 'reared'
       GUARDIAN_STONE_MAT.color.lerpColors(STONE_DAY, STONE_DUSK, DUSK.value)
+      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : STONE_GLOW.dusk * DUSK.value
       GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * DUSK.value
       const slamming = fighting && standing && !wading
 
@@ -251,12 +256,12 @@ export default function TempleGuardian(props: BossProps) {
         const k = wading ? smooth(since / GUARDIAN_WADE.seconds) : 1
         const ground = groundFn(GUARDIAN_BANKS.first.x, pose.z)
         const { y } = at
-        at.lerpVectors(from, _p.set(bankX(bank, _cam.x), 0, bankZ(bank, pose.z, narrow)), k)
+        at.lerpVectors(from, _p.set(bankX(bank, _cam.x, narrow), 0, bankZ(bank, pose.z, narrow)), k)
         at.y = placed ? damp(y, broken < 2 ? ground : bank.y, 1 / SINK_TAU, dt) : ground
       } else if (swapped) at.set(GUARDIAN_SITE.x, groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z), GUARDIAN_SITE.z)
 
       const raise = slamming ? slamRaise(clock) : 0
-      const target = Math.atan2(_cam.x - at.x, _cam.z - at.z)
+      const target = Math.atan2(_cam.x - at.x, _cam.z - at.z) + (bank ? bank.turn : 0)
       yaw = placed
         ? approachAngle(yaw, target, smoothingFactor(dt, 1 / TURN_TAU))
         : target
