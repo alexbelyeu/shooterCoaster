@@ -1,7 +1,7 @@
 import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
-import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP } from './config'
+import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP, STATION_Z } from './config'
 import { FLOOR_MAP_SIZE } from './caveShell'
 import { GEODE_SONG } from './singingGeode'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
@@ -15,8 +15,8 @@ import { patchShader } from '../../shared/patchShader'
 // when that is off the lake, and takes the surface's depth there, so whatever stands between the rider and the water
 // still hides it, and the lake bed under the water never does.
 
-/** A slab of the floor's rock, world units across. */
-const SLAB = '30.0'
+/** The floor's middling slab, world units across: a heavy one grows to twice it, its light neighbours to chips. */
+const SLAB = '36.0'
 
 /** A long chain turns the cave to crystal: a slab of the floor and a seam in the rock in four with each milestone, the crystals brighter. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
@@ -27,7 +27,7 @@ const FLOOR_GLOW = '.1,.065,.09'
 const SUNK = { from: FLOOR_Y - 4, black: FLOOR_Y - 28 } as const
 
 /** How far in from the shore (in `lakeDepthShare`) the mirror fades up to full. */
-const SHORE_FADE = 0.08
+const SHORE_FADE = '0.08'
 /** The mirrored crystals' share of their own colour: the black water keeps most of it. */
 const CRYSTAL_MIRROR = 0.55
 /** The mirrored timbers' share: more, as they are duller to start with. */
@@ -52,7 +52,7 @@ vec4 lakeMirror(vec3 world) {
   if (cameraPosition.y <= uLakeSurface.x || world.y >= uLakeSurface.x) return vec4(0.0);
   vec3 surface = cameraPosition + ray * ((uLakeSurface.x - cameraPosition.y) / ray.y);
   float share = 1.0 - length((surface.xz - uLake.xy) / uLake.zw);
-  return vec4(surface, smoothstep(uLakeSurface.y, uLakeSurface.y + ${SHORE_FADE.toFixed(2)}, share));
+  return vec4(surface, smoothstep(uLakeSurface.y, uLakeSurface.y + ${SHORE_FADE}, share));
 }
 float surfaceDepth(vec3 surface) {
   vec4 clip = projectionMatrix * viewMatrix * vec4(surface, 1.0);
@@ -100,7 +100,7 @@ float shiftGlow(float c) {
  * How much of its own colour a timber glows. At half, the drift's posts the car brushes past at the frame's edge read the
  * navy of the cave behind them and flickered as they passed (#2195).
  */
-const TIMBER_GLOW = 0.65
+const TIMBER_GLOW = '0.65'
 
 /**
  * The timbers, rails and ore (#2173): lit like any prop, and glowing `TIMBER_GLOW` of their own instance colour too, which
@@ -114,7 +114,7 @@ export function timberMaterial(): THREE.MeshStandardMaterial {
     clipping_planes_fragment: MIRRORED_FRAGMENT.clipping_planes_fragment(TIMBER_MIRROR),
     color_fragment: 'diffuseColor.rgb *= mirrorShow;',
     emissivemap_fragment: /* glsl */ `#ifdef USE_COLOR
-totalEmissiveRadiance += vColor.rgb * mirrorShow * ${TIMBER_GLOW.toFixed(2)};
+totalEmissiveRadiance += vColor.rgb * mirrorShow * ${TIMBER_GLOW};
 #endif`,
   })
   return material
@@ -173,10 +173,12 @@ diffuseColor.rgb += mix(vec3(1, 0.5, 0.12), vec3(0.12, 0.6, 0.8), smoothstep(-90
 export const FLOOR_LIGHT: { value: THREE.Texture | null } = { value: null }
 
 /**
- * The cave's floor (#2257): split slabs of rock, each tilted its own way so it catches the light on its own (the muzzle
- * flash too), dark cracks between them, grit on top, ochre and slate in broad stains, and wet patches that catch the
- * lanterns; lit by `FLOOR_LIGHT` over `FLOOR_GLOW`, black down in the lake's bed and the stope (`SUNK`, #2776). Slabs, cracks and grit narrower than a pixel fade out
- * rather than shimmer.
+ * The cave's floor (#2257, #2863): split rock in slabs of every size, bent out of any grid, each tilted its own way so it catches
+ * the light on its own (the muzzle flash too). The joins between them close up, crack or gape full of rubble, and long
+ * fissures run across them; ochre and slate stain it, and wet patches catch the lanterns. South of the headframe it is worked
+ * dirt with old sleepers sunk in it, under the ride; east of the drift crystal grows up through it.
+ * Lit by `FLOOR_LIGHT` over `FLOOR_GLOW`, black down in the lake's bed and the stope (`SUNK`, #2776). What is narrower than a pixel
+ * fades out rather than shimmer.
  */
 export function floorMaterial(): THREE.MeshPhongMaterial {
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x666666 })
@@ -186,25 +188,34 @@ export function floorMaterial(): THREE.MeshPhongMaterial {
   }, {
     common: `uniform float uGem;\nuniform sampler2D uFloorLight;\nvarying vec2 vFloor;\nvarying float vFloorY;\n${valueNoiseGlsl}`,
     color_fragment: /* glsl */ `float dry = smoothstep(${SUNK.black.toFixed(1)}, ${SUNK.from.toFixed(1)}, vFloorY);
-vec2 cell = vFloor / ${SLAB};
+float stain = vnoise(vFloor * 0.007);
+float dirt = smoothstep(800.0, 1000.0, vFloor.y + 200.0 * stain);
+vec2 warp = vec2(vnoise(vFloor * 0.03), vnoise(vFloor.yx * 0.03));
+vec2 cell = (vFloor + 45.0 * warp) / ${SLAB};
 float blur = length(fwidth(cell));
-vec2 slab;
-vec2 within;
-vec2 nearest = vec2(9.0);
+vec2 lean, within, nearest = vec2(9.0);
+float size;
 for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
   vec2 id = floor(cell) + vec2(float(i), float(j));
-  vec2 off = cell - id - vec2(hash(id), hash(id + 31.7));
-  float d = length(off);
-  if (d < nearest.x) { nearest = vec2(d, nearest.x); slab = id; within = off; }
+  vec2 at = vec2(hash(id), hash(id + 31.7));
+  vec2 off = cell - id - at;
+  float h = fract(at.x * 9.0);
+  float d = dot(off, off) - 0.8 * h * h;
+  if (d < nearest.x) { nearest = vec2(d, nearest.x); lean = at; within = off; size = h; }
   else nearest.y = min(nearest.y, d);
 }
-float sharp = 1.0 - smoothstep(0.25, 1.1, blur);
-vec2 tilt = (vec2(hash(slab), hash(slab + 31.7)) - 0.5) * sharp;
-float crack = (1.0 - smoothstep(0.0, 0.05 + blur, nearest.y - nearest.x)) * sharp;
-float grit = (vnoise(vFloor * 0.17) + vnoise(vFloor.yx * 0.5) - 1.0) * max(0.0, 1.0 - 5.0 * blur);
-float stain = vnoise(vFloor * 0.007);
+float sharp = max(0.0, 1.0 - blur);
+float bare = sharp * (1.0 - dirt);
+vec2 tilt = (lean - 0.5) * bare;
+float grain = vnoise(vFloor.yx * 0.5);
+float close = max(0.0, 1.0 - 5.0 * blur);
+float gape = smoothstep(0.3, 0.8, warp.y);
+float crack = max(0.0, 1.0 - (nearest.y - nearest.x) / (0.06 + 0.4 * gape * gape + blur));
+crack *= min(1.0, 3.0 * gape) - smoothstep(0.5, 0.6, grain) * gape * close;
+crack = max(crack, 0.8 - abs(vnoise(cell.yx * 1.7) - 0.5) / (0.03 + 0.5 * blur)) * bare;
 float wet = smoothstep(0.5, 0.75, vnoise(vFloor.yx * 0.011 + 40.0));
-vec3 rock = mix(vec3(0.62, 0.6, 0.8), vec3(1.35, 0.95, 0.62), stain) * max(0.35, 0.9 + 0.95 * (tilt.x + dot(within, tilt)) + 0.85 * grit) * (1.0 - 0.55 * crack) * (1.0 - 0.35 * wet) * dry;
+vec3 rock = mix(vec3(0.62, 0.6, 0.8), vec3(1.35, 0.95, 0.62), max(stain, dirt)) * max(0.3, 0.9 + dot(within + 0.4, tilt) + 0.5 * close * (vnoise(vFloor * 0.17) + grain - 1.0)) * (1.0 - 0.6 * crack) * dry;
+rock *= 1.0 - 0.75 * dirt * close * step(abs(fract(vFloor.x * 0.04) - 0.5), 0.22) * step(abs(vFloor.y - ${STATION_Z}.0), 18.0);
 diffuseColor.rgb *= rock;`,
     specularmap_fragment: 'specularStrength = (0.15 + wet * (1.0 - crack)) * dry;',
     normal_fragment_begin: /* glsl */ `normal = normalize(normal + (viewMatrix * vec4(tilt.x, 0.0, tilt.y, 0.0)).xyz * 0.8);`,
@@ -212,8 +223,8 @@ diffuseColor.rgb *= rock;`,
 pool *= 0.1 + max(pool.r, pool.b);
 float graze = 1.0 - abs(dot(normal, normalize(vViewPosition)));
 totalEmissiveRadiance += rock * (vec3(${FLOOR_GLOW}) + pool * (0.18 + 0.4 * wet * graze));
-float gem = mix(0.25 * uGem, clamp(uGem - 4.0 * hash(slab + 5.0), 0.0, 1.0), sharp);
-totalEmissiveRadiance += gem * dry * (1.0 - crack) * mix(vec3(0.35, 0.05, 0.9), vec3(0.05, 0.5, 0.7), hash(slab + 3.0)) * (0.15 + 0.6 * abs(fract(3.0 * dot(within, normalize(tilt + 0.01))) - 0.5));`,
+float gem = mix(0.25 * uGem, clamp(uGem + bare * smoothstep(-700.0, -100.0, vFloor.x) - 4.0 * size, 0.0, 1.0), sharp);
+totalEmissiveRadiance += gem * dry * (1.0 - crack) * mix(vec3(0.35, 0.05, 0.9), vec3(0.05, 0.5, 0.7), lean.y) * (0.15 + 0.6 * abs(fract(3.0 * dot(within, normalize(tilt + 0.01))) - 0.5));`,
   })
   return material
 }
