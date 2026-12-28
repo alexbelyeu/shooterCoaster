@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { mirrorX } from '@/combat/mirror'
 import { setCameraOffSeat } from '@/core/introShot'
 import { useGameStore } from '@/store/useGameStore'
-import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { PlacementBounds } from '@/entities/spawning/placementBounds'
 import {
   PHOTO_STICK_RAD_PER_S, PHOTO_ZOOM_PER_S, orbitPosition, photoLimits, startOrbit, stepOrbit,
 } from './photoCamera'

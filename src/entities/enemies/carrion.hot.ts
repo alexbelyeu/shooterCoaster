@@ -11,7 +11,7 @@
  * are game seconds.
  */
 import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
-import type { KeepOff } from '@/entities/spawning/spawnPlacement'
+import type { KeepOff } from '@/entities/spawning/placementBounds'
 import type { HeightFunction } from '@/utils/terrainNoise'
 
 

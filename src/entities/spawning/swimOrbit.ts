@@ -3,7 +3,7 @@ import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Rng } from '@/utils/rng'
 import { WATER_DEPTH } from './enemyPlacement'
-import type { KeepOff } from './spawnPlacement'
+import type { KeepOff } from './placementBounds'
 
 /**
  * A circle a swimmer laps through its spawn point (#356, #922): its centre is `radius` from the spawn point,

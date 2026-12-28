@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ENTRY_SECONDS, ENTRY_STAGGER } from './spawnPlacement'
+import { ENTRY_SECONDS, ENTRY_STAGGER } from './rideAhead'
 import { releasedEntry } from './waveRelease'
 
 describe('releasedEntry', () => {

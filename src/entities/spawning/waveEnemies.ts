@@ -8,7 +8,8 @@ import { GOLDEN_BALLOON, REPAIR, SCORE_VALUES, padCount, wakeCount } from '@/lev
 import { balloonColour } from '@/levels/barkerCall'
 import { tubeSlots, type TubeSlot } from '@/track/mirrorMaze'
 import { ENEMY_RADII } from './enemyRadii'
-import { formationSlots, tracksideSlots, type FormationSlot, type TracksideSlot } from './spawnPlacement'
+import { formationSlots, type FormationSlot } from './formations'
+import { tracksideSlots, type TracksideSlot } from './tracksideSlots'
 import {
   ENEMY_PLACEMENT, GOLDEN_BALLOON_SCATTER, WALL_STANDOFF, bystanderSlots, needWalls, readableScatterSpawn, swarmSlots, wallPoint, wallSlots, type SwarmSlot, type WallSlot,
 } from './enemyPlacement'
