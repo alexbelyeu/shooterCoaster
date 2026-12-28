@@ -117,6 +117,8 @@ export const SNAKE_LEAN = {
   most: 2.1,
   /** The share of the way to the eye it comes for each NDC leant, so it passes in front of her face. */
   forward: 0.25,
+  /** The most of the way it comes, so a strike with the view swung off her doesn't fill the screen (#2950). */
+  forwardMost: 0.1,
   /** Seconds it takes to follow the view. */
   tau: 0.15,
 } as const
@@ -142,6 +144,23 @@ export interface Statues {
 export const createStatues = (count: number): Statues => ({
   awake: new Array<number>(count).fill(-1), hp: new Array<number>(count).fill(0), still: new Array<number>(count).fill(0), side: -1,
 })
+
+/**
+ * On an upright phone she keeps her face in the picture as the serpentine swings the view off her, and comes out of the star
+ * at the rider partway through her first snakes, so the picture changes (#2950).
+ */
+export const MEDUSA_CRANE = {
+  /** Her face's middle further off the middle of the view than this (NDC, 1 its edge) comes across to it. */
+  within: 0.5,
+  /** The furthest she comes across, her units. */
+  most: 85,
+  /**
+   * Seconds of her fight from which to which she lunges, and how much further out she stands: her curls reach over the rails
+   * of the ride's last second then, 13 s before the car gets there.
+   */
+  lungeAt: [2.8, 5.8],
+  lunge: 130,
+} as const
 
 /** Her root's pose against the hub (her units, as `Medusa.tsx` places it): `bodyPlacement`'s offset, scale and pitch, and her turn. */
 export interface RootPose {

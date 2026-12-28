@@ -19,6 +19,8 @@ import { RUN_SECONDS } from '@/levels/pacing'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import {
   MEDUSA_BODY,
+  MEDUSA_BUST,
+  MEDUSA_CRANE,
   MEDUSA_HUB,
   MEDUSA_RISE,
   SNAKE_LEAN,
@@ -26,7 +28,7 @@ import {
   bustClearance,
 } from '@/entities/bosses/medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS, type SnakeSlot } from '@/entities/bosses/bossBodies'
-import { bodyPlacement, laySnake, leanIntoView, yawToward } from '@/entities/bosses/medusaMotion.hot'
+import { bodyPlacement, craneAcross, laySnake, leanIntoView, yawToward } from '@/entities/bosses/medusaMotion.hot'
 import {
   ARCH,
   BLOCKOUT_BOXES,
@@ -443,27 +445,57 @@ describe('the gym track', () => {
     expect(off, 'moments a snake is off the side of the screen').toEqual([])
   })
 
-  it("keeps the rails and the camera clear of the Medusa's bust from her rise to the run's end, leant out, ducked or not", () => {
+  it("holds the Medusa's whole face in an upright phone's picture while the serpentine swings off her, only because she cranes across (#2950)", () => {
+    const { at, radii } = MEDUSA_BUST.head
+    const face = new THREE.Vector3()
+    const away = { still: 0, craned: 0 }
+    // From her rise's end to before her stare: risen, then lunging, then leant out.
+    for (const [from, to, lean, lunge] of [[42, 43.5, 0, 0], [43.5, 45.5, 0, MEDUSA_CRANE.lunge], [46.5, 49, 1, 0]]) {
+      const out = MEDUSA_BODY.out + MEDUSA_RISE.leanOut * lean + lunge
+      for (let k = from * 10; k <= to * 10; k++) {
+        const eye = view.at(k)
+        const phone = view.phone()
+        const halfWidth = 1 / phone.projectionMatrix.elements[0]
+        const edge = (across: number) => {
+          face.set(MEDUSA_HUB[0] + (STAR.facing.x * out + STAR.facing.z * across) * MEDUSA_SIZE, MEDUSA_HUB[1] + at[1] * MEDUSA_SIZE, MEDUSA_HUB[2] + (STAR.facing.z * out - STAR.facing.x * across) * MEDUSA_SIZE)
+          const distance = face.distanceTo(eye) / MEDUSA_SIZE
+          return { distance, x: face.project(phone).x, half: radii[0] / distance / halfWidth }
+        }
+        const still = edge(0)
+        const craned = edge(craneAcross(still.x, still.distance, halfWidth))
+        if (Math.abs(still.x) + still.half > 1) away.still++
+        if (Math.abs(craned.x) + craned.half > 1) away.craned++
+      }
+    }
+    expect(away.still, 'tenths of a second her face is cut off without it').toBeGreaterThan(10)
+    expect(away.craned, 'tenths of a second her face is cut off').toBe(0)
+  })
+
+  it("keeps the rails and the camera clear of the Medusa's bust from her rise to the run's end, leant out, ducked, craning across or lunging", () => {
     /** Kept between her bust and the rails or the rider's eye, in her own units (world / `MEDUSA_SIZE`). */
     const MARGIN = 20
     const from = getLevelConfig('level6')!.boss!.at
     const local: [number, number, number] = [0, 0, 0]
     let worst = Infinity
-    // Risen, leant out (her second phase) and ducked back (her last).
-    for (const [lean, duck] of [[0, 0], [1, 0], [0, 1]]) {
-      const out = MEDUSA_BODY.out + MEDUSA_RISE.leanOut * lean
+    // Risen, leant out (her second phase), ducked back (her last), and lunging on a phone, where she also cranes either way.
+    // Lunged she is held to the rails the car rides until well after she has drawn back: her curls reach over the ride's last second (`MEDUSA_CRANE`).
+    const { most, lunge } = MEDUSA_CRANE
+    const poses = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, lunge]].flatMap((pose) => [-most, 0, most].map((across) => [...pose, across]))
+    for (const [lean, duck, forward, across] of poses) {
+      const out = MEDUSA_BODY.out + MEDUSA_RISE.leanOut * lean + forward
       const drop = MEDUSA_RISE.duck * duck
       const pitch = MEDUSA_RISE.leanPitch * lean
-      for (let k = from * 10; k <= RUN_SECONDS * 10; k++) {
+      const until = forward ? from + MEDUSA_CRANE.lungeAt[1] + 10 : RUN_SECONDS
+      for (let k = from * 10; k <= until * 10; k++) {
         const p = curve.getPointAt((profile[k] % table.length) / table.length)
         for (const lift of [0, dims.eyeHeight]) {
           // Into her root's frame (her own units, `MEDUSA_SIZE`): x across, z out of the star, y up; then her turn towards the rider, then her lean.
           const dx = (p.x - MEDUSA_HUB[0]) / MEDUSA_SIZE
           const dz = (p.z - MEDUSA_HUB[2]) / MEDUSA_SIZE
-          const x = dx * STAR.facing.z - dz * STAR.facing.x
+          const x = dx * STAR.facing.z - dz * STAR.facing.x - across
           const z = dx * STAR.facing.x + dz * STAR.facing.z - out
           const y = (p.y + lift - MEDUSA_HUB[1]) / MEDUSA_SIZE + drop
-          const yaw = yawToward(x, z + out)
+          const yaw = yawToward(x + across, z + out)
           const xr = x * Math.cos(yaw) - z * Math.sin(yaw)
           const zr = x * Math.sin(yaw) + z * Math.cos(yaw)
           local[0] = xr

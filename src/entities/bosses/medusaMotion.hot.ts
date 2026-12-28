@@ -7,7 +7,7 @@
 import type { Camera, Object3D, Vector3 } from 'three'
 import { smooth } from './bossCycle.hot'
 import {
-  MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  MEDUSA_BODY, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
   type Statues, type V3,
 } from './medusaMotion'
 import { SNAKE_SLOTS, type SnakeSlot } from './bossBodies'
@@ -35,6 +35,16 @@ export function bodyPlacement(age: number, lean: number, duck: number, out: { y:
   out.z = MEDUSA_BODY.out * r + fz * (1 - r) + MEDUSA_RISE.leanOut * lean * r
   out.scale = MEDUSA_RISE.fromScale + (1 - MEDUSA_RISE.fromScale) * r
   out.pitch = MEDUSA_RISE.leanPitch * lean
+}
+
+/**
+ * How far across (her units, + to the rider's right) she comes to hold her face on a narrow view: its middle at `x` across it (NDC),
+ * `distance` from the eye (her units), `halfWidth` the view's half width per unit of distance.
+ */
+export function craneAcross(x: number, distance: number, halfWidth: number): number {
+  const { within, most } = MEDUSA_CRANE
+  const past = x - Math.max(-within, Math.min(within, x))
+  return Math.max(-most, Math.min(most, -past * distance * halfWidth))
 }
 
 /** Its strike cycle at `t` seconds: −windup..0 rearing back, 0..1 the strike out towards the camera. */
@@ -186,7 +196,7 @@ export function leanIntoView(head: Vector3, eye: Vector3, root: Object3D, camera
   if (!past || out.z > 1) return out.set(0, 0, 0)
   out.x = x
   root.worldToLocal(out.unproject(camera))
-  out.lerp(eye, SNAKE_LEAN.forward * past)
+  out.lerp(eye, Math.min(SNAKE_LEAN.forwardMost, SNAKE_LEAN.forward * past))
   return out.sub(head).clampLength(0, most)
 }
 
