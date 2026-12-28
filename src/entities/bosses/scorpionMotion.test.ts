@@ -20,7 +20,7 @@ import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated,
 import { pointInFrame } from './bossAim.hot'
 import { approachAngle, inWindow } from './bossCycle.hot'
 import {
-  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standAt, standOnLook, type RiderView, type Stand,
+  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standAt, standOnLook, openPartY, type RiderView, type Stand,
   carryWithLook, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { createTailPose, faceYaw, footStep, layTail, standGround, type TailPose } from './scorpionGait.hot'
@@ -321,7 +321,7 @@ describe('perch (level 2)', () => {
     }
   })
 
-  it('keeps its distance in a wide view through the turns of its fight, its open parts in the frame (#2371), only stepping nearer on the last lift (#2973)', () => {
+  it('keeps its distance in a wide view through the turns of its fight, its open parts in the frame (#2371)', () => {
     const track = shippedLevel('level2').track
     const { eyeHeight, trackScale } = getTrackDimensions(track)
     const profile = rideProfile(table, rideModel(track, table), 70)
@@ -329,13 +329,18 @@ describe('perch (level 2)', () => {
     const railAt = (s: number) => curve.getPointAt(tAtLoopDistance(table, s)).clone()
     const pose = createTailPose()
     let share = 0
+    const open = { x: 0, z: 0 }
     const jetties = jettyScreens(layoutJetties(table))
     for (const fov of [BASE_VERTICAL_FOV, BASE_VERTICAL_FOV + SPEED_FOV_DEG]) {
       const camera = new THREE.PerspectiveCamera(fov, 16 / 9, 1, 1e5)
       const seesPoint = (x: number, up: number, z: number, ndc: number) => pointInFrame(camera, camera.position, groundFn, x, groundFn(x, z) + up, z, ndc)
       const input: PerchInput = {
         index, avoid, camera: camera.position, forwardX: 0, forwardZ: -1,
-        seen: (x, z, whole) => seesPoint(x, 80, z, 0.75) && !(share >= STAND.jettiesFrom && jettyHides(jetties, JETTY, camera.position, { x, y: groundFn(x, z) + 80, z }, STAND.jettyMargin)) && (!whole || seesPoint(x, 480, z, 0.75)),
+        seen: (x, z, whole) => {
+          const y = openPartY(groundFn(x, z), groundFn(x - open.x, z - open.z))
+          return pointInFrame(camera, camera.position, groundFn, x, y, z, 0.75)
+            && !(share >= STAND.jettiesFrom && jettyHides(jetties, JETTY, camera.position, { x, y, z }, STAND.jettyMargin)) && (!whole || seesPoint(x, 480, z, 0.75))
+        },
       }
       const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
       const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
@@ -362,9 +367,10 @@ describe('perch (level 2)', () => {
         const openZ = striking ? pose.z.slice(0, pose.count).reduce((a, b) => a + b) / pose.count : SCORPION_BODY.claw[2]
         const was = stand.on ? stand.ahead : 0
         const reach = f > 0 ? openZ : 0
-        if (!standOnLook(stand, perch, input, Math.sin(body.yaw) * reach, Math.cos(body.yaw) * reach, STAND.wide, 1 / 60)) stand.on = false
-        const lastLift = share >= STAND.jettiesFrom
-        if (was && Math.abs(stand.ahead - was) >= 200 && !(lastLift && stand.ahead < was)) steps.push(`${(arrives + age).toFixed(2)} s: ${was} > ${stand.ahead}`)
+        open.x = Math.sin(body.yaw) * reach
+        open.z = Math.cos(body.yaw) * reach
+        if (!standOnLook(stand, perch, input, open.x, open.z, STAND.wide, 1 / 60)) stand.on = false
+        if (was && Math.abs(stand.ahead - was) >= 200) steps.push(`${(arrives + age).toFixed(2)} s: ${was} > ${stand.ahead}`)
         const follow = f > 0 ? 1 - Math.exp(-1 / 60 / STAND.followTau) : 1
         body.x += (perch.x - body.x) * follow
         body.z += (perch.z - body.z) * follow
@@ -372,7 +378,7 @@ describe('perch (level 2)', () => {
         body.yaw = approachAngle(body.yaw, faceYaw(toRider, Math.atan2(input.forwardX, input.forwardZ), 0.35), f > 0 ? 1 - Math.exp(-1 / 60 / 0.6) : 1)
         const partSeen = (z: number, up: number) => seesPoint(body.x + Math.sin(body.yaw) * z, up, body.z + Math.cos(body.yaw) * z, 0.9)
         if (striking ? [0, 1, 2, 3].some((i) => partSeen(pose.z[i], pose.y[i])) : partSeen(openZ, SCORPION_BODY.claw[1])) inView++
-        if (!lastLift && Math.hypot(body.x - camera.position.x, body.z - camera.position.z) < 550) crowded++
+        if (Math.hypot(body.x - camera.position.x, body.z - camera.position.z) < 550) crowded++
       }
       expect(steps.length, steps.join(', ')).toBeLessThanOrEqual(2)
       expect(inView / frames).toBeGreaterThan(0.95)
@@ -455,6 +461,14 @@ describe('standOnLook (#2286, #2354)', () => {
     expect([s.ahead, s.side]).toEqual([900, 0])
     expect(standOnLook(s, p, open(() => true), 0, 0, STAND.narrow)).toBe(false)
     expect([s.ahead, p.z]).toEqual([900, -900])
+  })
+})
+
+describe('openPartY (#2973)', () => {
+  it('is over the sand under the claws on the flat, and keeps the level of the body where the dune climbs ahead of it', () => {
+    expect(openPartY(100, 100)).toBe(180)
+    expect(openPartY(200, 100)).toBe(100 + SCORPION_BODY.claw[1])
+    expect(openPartY(100, 200)).toBe(180)
   })
 })
 

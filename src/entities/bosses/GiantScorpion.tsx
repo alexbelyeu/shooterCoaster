@@ -22,7 +22,7 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, firstSlot, lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld,
-  carryWithLook, easeTurn, strikeClock, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, type Stand, type Perch, type PerchInput, type RiderView,
+  carryWithLook, easeTurn, strikeClock, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
 } from './scorpionMotion.hot'
 import { advanceGait, createTailPose, faceYaw, footStep, layTail, standGround, type FootStep } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -52,19 +52,19 @@ const DEFEAT_TRAUMA = [0.7, 900] as const
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
 
-/** A perch it can burst out on: its claws and, `whole`, its raised stinger too well inside the rider's frame as it looks now, no dune
- * between, nor in a wide view a jetty (#2973; an upright phone has no room for it to step round one). Near slots put a tail ~480 tall over the top of the frame, and a lift's pitch puts the near sand under it (#937). */
+/** A perch it can burst out on: its open parts over `x`, `z` (`openX`, `openZ` off its body) and, `whole`, its raised stinger too well inside the rider's frame,
+ * no dune between, nor in a wide view a jetty (an upright phone has no room for it to step round one, #2973). */
 const SEEN_NDC = 0.75
-const CLAW_HEIGHT = 80
 const STINGER_HEIGHT = 480
 /** No weak point in the frame this long, it burrows and bursts out again in it. */
 const BURROW_AFTER_S = 0.5
 const WEAK_POINT_NDC = 0.9
-function inFrame(camera: THREE.Camera, groundFn: HeightFunction, jetties: readonly THREE.Matrix4[], x: number, z: number, whole: boolean): boolean {
-  _spot.set(x, groundFn(x, z) + CLAW_HEIGHT, z)
+function inFrame(camera: THREE.Camera, groundFn: HeightFunction, jetties: readonly THREE.Matrix4[], x: number, z: number, openX: number, openZ: number, whole: boolean): boolean {
+  const ground = groundFn(x, z)
+  _spot.set(x, openPartY(ground, groundFn(x - openX, z - openZ)), z)
   if (!pointInFrame(camera, _cam, groundFn, _spot.x, _spot.y, _spot.z, SEEN_NDC)) return false
   if (!isNarrow(camera) && rideProgress() >= STAND.jettiesFrom && jettyHides(jetties, JETTY, _cam, _spot, STAND.jettyMargin)) return false
-  return !whole || pointInFrame(camera, _cam, groundFn, x, _spot.y + STINGER_HEIGHT - CLAW_HEIGHT, z, SEEN_NDC)
+  return !whole || pointInFrame(camera, _cam, groundFn, x, ground + STINGER_HEIGHT, z, SEEN_NDC)
 }
 
 const _spot = new THREE.Vector3()
@@ -179,7 +179,7 @@ export default function GiantScorpion(props: BossProps) {
     }
     /** For `standOnLook`: only spots in the frame, seen over the dunes. */
     const jetties = jettyScreens(layoutJetties(track))
-    const seenInput: PerchInput = { ...input, seen: (x, z, whole = false) => inFrame(camera, groundFn, jetties, x, z, whole) }
+    const seenInput: PerchInput = { ...input, seen: (x, z, whole = false) => inFrame(camera, groundFn, jetties, x, z, openX, openZ, whole) }
     const look = { heading: new THREE.Vector3(), headed: false }
     const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
     const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
@@ -464,7 +464,7 @@ export default function GiantScorpion(props: BossProps) {
       const raised = Math.max(0, lunge)
       const wps = state.spec.weakPoints
       if (ploughing) frame.harm = PLOUGH_HARM
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (holding || (burrowed && (sinceDive > SINKHOLE.shutS || holeAt > 0 || state.hp[i] <= ploughSpare(age - burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike)))
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (holding || (burrowed && (sinceDive > SINKHOLE.shutS || holeAt > 0 || state.hp[i] < ploughSpare(age - burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike)))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'

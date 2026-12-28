@@ -299,6 +299,13 @@ export const STAND = {
   ploughWide: { far: 500, side: 0.14, off: 0.3, whole: false },
 } as const
 
+const OPEN_UP = 80
+
+/** How high its open parts stand over sand at `ground`, its body's at `bodyGround`: the claws keep the body's level, so up a dune a crest hides them sooner (#2973). */
+export function openPartY(ground: number, bodyGround: number): number {
+  return Math.min(ground + OPEN_UP, bodyGround + SCORPION_BODY.claw[1])
+}
+
 /**
  * Lays `perch` so that its open parts, (`openX`, `openZ`) off its body, stand in the middle of the look: at `stand` while
  * that is clear and they are seen, else at the spot nearest to it and to `view.far` ahead; false (and both unchanged) when there is none.
