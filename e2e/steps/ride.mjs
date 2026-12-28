@@ -290,6 +290,8 @@ const REPAIR_STEP = 0.25
 const REPAIR_FIND_BY = 20
 /** Game seconds a called drone has to start mending; its flight takes at most 1.4 s (`REPAIR_CREW`). */
 const REPAIR_MEND_WITHIN = 5
+/** Game seconds the mended bot has to stand again; the mending takes 2 (`REPAIR_CREW`). On game time, as a slow runner's 30 s was too few frames for it (#2875). */
+const REPAIR_REBUILD_WITHIN = 5
 
 /**
  * Repair drones (#1613, level 7): runs the level on to the next street with a free repair drone over it and shoots down
@@ -365,15 +367,18 @@ export async function repairCheck(page, id) {
     s.rideRate = null
     s.setTimeScale(1)
   })
-  const rebuilt = await page
-    .waitForFunction((n) => window.__SC_TEST__.repairs().rebuilt > n, before.rebuilt, { timeout: 30000, polling: 100 })
-    .then(() => true, () => false)
+  await page
+    .waitForFunction(([n, until]) => {
+      const r = window.__SC_TEST__.repairs()
+      return r.rebuilt > n || r.time >= until
+    }, [before.rebuilt, atShot.time + REPAIR_REBUILD_WITHIN], { timeout: 90000, polling: 100 })
+    .catch(() => {})
   const after = await page.evaluate(() => window.__SC_TEST__.repairs())
   const problems = []
   if (!down.called) problems.push(`repair drones: no drone took the job when bot ${down.id} went down`)
   else if (!mending) problems.push('repair drones: the drone never reached the wreck to mend it')
   else if (!atShot.mendingAt) problems.push('repair drones: the wreck being mended is off screen in the repair shot')
-  if (down.called && !rebuilt) problems.push(`repair drones: bot ${down.id} was never rebuilt`)
+  if (down.called && after.rebuilt <= before.rebuilt) problems.push(`repair drones: bot ${down.id} was never rebuilt (${(after.time - atShot.time).toFixed(1)} s of game time after the shot)`)
   return { problems, result: { down, before, atShot, after } }
 }
 
