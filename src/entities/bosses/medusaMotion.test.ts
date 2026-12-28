@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, maxHp } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  MEDUSA_BODY, MEDUSA_BUST, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  MEDUSA_BODY, MEDUSA_BUST, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
 } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, riseAmount, snakeLength, snakeShut, stoneReach,
+  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, riseAmount, snakeLength, snakeShut, stoneReach,
   strikeLandsBetween, strikePose,
 } from './medusaMotion.hot'
 
@@ -208,6 +208,20 @@ describe('snakes', () => {
   })
 })
 
+describe('her crane across on an upright phone (#2950)', () => {
+  const { within, most } = MEDUSA_CRANE
+
+  it('leaves a face near the middle alone and brings one past it back to `within`, against the side it is on', () => {
+    expect(craneAcross(within, 300, 0.5)).toBeCloseTo(0)
+    expect(craneAcross(within + 0.2, 300, 0.5)).toBeCloseTo(-30)
+    expect(craneAcross(-within - 0.2, 300, 0.5)).toBeCloseTo(30)
+  })
+
+  it('goes no further than she can', () => {
+    expect(craneAcross(5, 300, 0.5)).toBe(-most)
+  })
+})
+
 describe('her snakes on an upright phone (#2315)', () => {
   const camera = new THREE.PerspectiveCamera(100, 390 / 844, 1, 5000)
   camera.position.set(0, 60, 600)
@@ -229,6 +243,11 @@ describe('her snakes on an upright phone (#2315)', () => {
       expect(by.z).toBeGreaterThan(0)
       expect(lean(at, 50).length()).toBeCloseTo(50)
     }
+  })
+
+  it('never brings a head further than `forwardMost` of the way to the eye for it, however far off it is', () => {
+    const at = new THREE.Vector3(2000, 60, 0)
+    expect(lean(at).z / 600).toBeCloseTo(SNAKE_LEAN.forwardMost)
   })
 
   it('bends from the root to the head', () => {
