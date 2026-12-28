@@ -14,7 +14,7 @@ import { FIREWORK_SHOW_EVENT } from '@/effects/fireworkEvents'
 import { BELL_SHELL } from '@/levels/scoring'
 import { e2eStriker, isE2E } from '@/testing/e2eState'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { mergePainted, painted, paintedAt, pose } from '../../shared/paintedParts'
+import { mergePainted, painted, paintedAt, type Paint, pose } from '../../shared/paintedParts'
 import {
   BATTERY,
   RISE_S,
@@ -52,9 +52,10 @@ const BANDS = ['#c8102e', '#f4efe6', '#ffc21a'] as const
 
 /** The striker (plinth, pad, the column and its scale, the bell) at its foot facing +z, and the battery's crate and tubes: one mesh in world space. */
 function buildProps(strikerY: number, batteryY: number): THREE.BufferGeometry {
-  const striker = pose([STRIKER.x, strikerY, STRIKER.z], [0, STRIKER_YAW, 0])
-  const at = (geo: THREE.BufferGeometry, color: string, position: [number, number, number], rotation?: [number, number, number]) =>
-    paintedAt(geo, color, striker.clone().multiply(pose(position, rotation)))
+  const standingAt = (foot: THREE.Matrix4) =>
+    (geo: THREE.BufferGeometry, color: Paint, position: [number, number, number], rotation?: [number, number, number]) =>
+      paintedAt(geo, color, foot.clone().multiply(pose(position, rotation)))
+  const at = standingAt(pose([STRIKER.x, strikerY, STRIKER.z], [0, STRIKER_YAW, 0]))
   const band = (_x: number, y: number) => BANDS[Math.floor(Math.max(0, y + SCALE_TO / 2) / BAND) % BANDS.length]
   const face: [number, number, number] = [Math.PI / 2, 0, 0]
   const parts = [
@@ -62,20 +63,20 @@ function buildProps(strikerY: number, batteryY: number): THREE.BufferGeometry {
     at(new THREE.BoxGeometry(4, PAD_Y - 8, 4), '#5a3a22', [0, (PAD_Y + 8) / 2, 9]),
     at(new THREE.CylinderGeometry(PAD_RADIUS, PAD_RADIUS, 2, 20), '#f4efe6', [0, PAD_Y, 11], face),
     at(new THREE.CylinderGeometry(PAD_RADIUS * 0.62, PAD_RADIUS * 0.62, 2, 20), '#c8102e', [0, PAD_Y, 11.6], face),
-    paintedAt(new THREE.BoxGeometry(COLUMN_WIDTH, SCALE_TO, 6), band, striker.clone().multiply(pose([0, 8 + SCALE_TO / 2, 0]))),
+    at(new THREE.BoxGeometry(COLUMN_WIDTH, SCALE_TO, 6), band, [0, 8 + SCALE_TO / 2, 0]),
     at(new THREE.BoxGeometry(2, SCALE_TO, 2), '#ffd23f', [-(COLUMN_WIDTH / 2 + 1), 8 + SCALE_TO / 2, 3]),
     at(new THREE.BoxGeometry(2, SCALE_TO, 2), '#ffd23f', [COLUMN_WIDTH / 2 + 1, 8 + SCALE_TO / 2, 3]),
     at(new THREE.BoxGeometry(COLUMN_WIDTH + 8, 4, 8), '#8a3b2a', [0, BELL_Y - 2, 0]),
     at(new THREE.SphereGeometry(BELL_RADIUS, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), '#ffc21a', [0, BELL_Y, 2]),
     at(new THREE.SphereGeometry(3, 8, 6), '#c8102e', [0, BELL_Y + BELL_RADIUS + 2, 2]),
   ]
-  const battery = pose([BATTERY.x, batteryY, BATTERY.z])
-  parts.push(paintedAt(new THREE.BoxGeometry(44, 10, 26), '#6b4a2b', battery.clone().multiply(pose([0, 5, 0]))))
+  const battery = standingAt(pose([BATTERY.x, batteryY, BATTERY.z]))
+  parts.push(battery(new THREE.BoxGeometry(44, 10, 26), '#6b4a2b', [0, 5, 0]))
   for (let i = 0; i < SHELL_COUNT; i++) {
     const x = ((i % 4) - 1.5) * 10
     const z = (Math.floor(i / 4) - 0.5) * 11
-    parts.push(paintedAt(new THREE.CylinderGeometry(3.2, 3.6, 14, 10), '#2a2c33', battery.clone().multiply(pose([x, 15, z]))))
-    parts.push(paintedAt(new THREE.CylinderGeometry(3.7, 3.7, 2.5, 10), '#c8102e', battery.clone().multiply(pose([x, 19, z]))))
+    parts.push(battery(new THREE.CylinderGeometry(3.2, 3.6, 14, 10), '#2a2c33', [x, 15, z]))
+    parts.push(battery(new THREE.CylinderGeometry(3.7, 3.7, 2.5, 10), '#c8102e', [x, 19, z]))
   }
   return mergePainted(parts)
 }
