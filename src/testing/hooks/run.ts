@@ -1,5 +1,5 @@
 /** Levels and the run's flow: start, restart, phase, level time, the title's clock, errors and the run log. */
-import { setTimeScaleOverride } from '@/combat/slowMo.hot'
+import { endSlowMo, setTimeScaleOverride } from '@/combat/slowMo.hot'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { levelWeather, weatherSeconds } from '@/levels/environments/shared/weatherPulse'
 import { dailyKey } from '@/levels/daily'
@@ -57,6 +57,8 @@ declare module '../e2eHook' {
     setScore: (score: number) => void
     /** Override the game time scale (0 freezes camera + enemies; 1 hands it back to the slow-mo envelopes, `combat/slowMo.hot.ts`). */
     setTimeScale: (s: number) => void
+    /** Ends a Frenzy or last-kill slow-mo now: `holdFeedback` and a time scale of 0 each keep one up for good. An overridden time scale stays. */
+    endSlowMo: () => void
     /** The current level's lazy scene has loaded, mounted and warmed up: `startLevel` enters `playing` before that (#464). */
     levelReady: () => boolean
   }
@@ -140,6 +142,7 @@ export default defineHook({
       },
       setScore: (score: number) => useGameStore.setState({ score }),
       setTimeScale: (s: number) => setTimeScaleOverride(s === 1 ? null : s),
+      endSlowMo: () => endSlowMo(),
     }
   },
 })
