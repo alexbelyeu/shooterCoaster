@@ -266,7 +266,7 @@ describe('ride_smoothness (#2967)', () => {
   })
 
   /** A page load: feeds store changes through the run events, as `main.tsx` does, and keeps the smoothness ones. */
-  function pageLoad(p95Ms: number | null = 16.75) {
+  function pageLoad(p95Ms = 16.75) {
     const runs = createRunEvents(() => 0)
     const smoothness = createRideSmoothness()
     return {
@@ -308,7 +308,7 @@ describe('ride_smoothness (#2967)', () => {
       { mode: 'bossRush', stage: 1, seconds: 20 },
     ]
     for (const runMode of others) expect(change(snap('playing', { runMode }), snap('results', { runMode }))).toBeNull()
-    expect(change(snap('playing'), snap('results'), null)).toBeNull()
+    expect(change(snap('playing'), snap('results'), 0)).toBeNull()
     expect(change(snap('playing'), snap('results'))).not.toBeNull()
   })
 })

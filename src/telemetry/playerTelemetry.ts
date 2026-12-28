@@ -9,7 +9,6 @@ import {
   firstStackFrame,
   isGameError,
   MAX_LEVELS,
-  MIN_FRAMES,
   percentileMs,
   recordError,
   type ErrorEntry,
@@ -48,10 +47,8 @@ export function recordFrame(runId: number, level: string, ms: number, quality: s
   lf.dpr = dpr
 }
 
-/** Run `runId`'s p95 frame time (#2967); null when too few of its frames were timed. */
-export function rideP95Ms(runId: number): number | null {
-  return runId === rideRunId && ride.frames >= MIN_FRAMES ? percentileMs(ride.hist, ride.frames, 0.95) : null
-}
+/** The current (or just finished) run's p95 frame time (#2967); 0 when none of its frames counted. */
+export const rideP95Ms = () => percentileMs(ride.hist, ride.frames, 0.95)
 
 /** The unmasked renderer where the browser offers it (newer Chrome returns it from RENDERER anyway). */
 export function rendererName(gl: WebGLRenderingContext | WebGL2RenderingContext): string | null {

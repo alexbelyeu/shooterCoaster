@@ -52,7 +52,7 @@ if (analyticsOn) {
   useGameStore.subscribe((next, prev) => {
     const event = runEvents.change(prev, next)
     send(event)
-    if (event) send(rideSmoothness(event, next.runMode, rideP95Ms(next.runId)))
+    if (event) send(rideSmoothness(event, next.runMode, rideP95Ms()))
   })
   // Only `pagehide`: a hidden tab (a phone switching apps) is a pause, not an abandon (#1208).
   window.addEventListener('pagehide', () => {

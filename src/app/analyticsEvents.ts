@@ -95,11 +95,11 @@ export function smoothnessBucket(p95Ms: number): SmoothnessBucket {
   return bound ? `le${bound}` : 'gt50'
 }
 
-/** Once per level per page load; a ride with too few timed frames (`p95Ms` null) doesn't use up its level's event. */
+/** Once per level per page load; a ride with no timed frames (`p95Ms` 0) doesn't use up its level's event. */
 export function createRideSmoothness() {
   const sent = new Set<string>()
-  return (event: AnalyticsEvent, mode: RunMode, p95Ms: number | null): AnalyticsEvent | null => {
-    if (event.name !== 'level_complete' || mode.mode !== 'campaign' || p95Ms === null) return null
+  return (event: AnalyticsEvent, mode: RunMode, p95Ms: number): AnalyticsEvent | null => {
+    if (event.name !== 'level_complete' || mode.mode !== 'campaign' || !p95Ms) return null
     const { level } = event.props
     if (sent.has(level)) return null
     sent.add(level)
