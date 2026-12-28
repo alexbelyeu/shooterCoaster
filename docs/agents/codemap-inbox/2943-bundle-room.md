@@ -1,0 +1,3 @@
+- `src/audio/`: `scrim/score.ts` reads a `short` line, which `scripts/scrimStrip.mjs` writes in builds: bars may leave out the hold or rest they end on (`scrimStrip.test.ts`).
+- `e2e/`, `scripts/`: `glslMinify.mjs` `joinGlslLines` also merges neighbouring declarations of one type (`float a=1.,b=2.;`); `errorTags.mjs` cuts the score compiler's complaint about a bar to where the bar is.
+- `src/levels/environments/`: the imports in the arctic, jungle and sky `world.ts` stand in the order that gzips the chunk smallest; a new import can go anywhere, but sorting them costs up to ~180 B gz.
