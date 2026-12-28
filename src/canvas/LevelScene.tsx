@@ -36,6 +36,8 @@ import EnemySpawner from '@/entities/spawning/EnemySpawner'
 import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { projectedPx } from '@/entities/enemies/enemyReadability'
 import { hitPopupPlace } from '@/effects/hitPopupPlace'
+import { killPopup } from '@/effects/killPopup'
+import type { ScorePopupEvent } from '@/effects/ScorePopups'
 import type { PlacedSlip } from '@/entities/spawning/slipSpec'
 import { breakableSpans, hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
@@ -69,7 +71,7 @@ function KillProjector() {
   useEffect(() => {
     const emitAt = (
       position: { x: number; y: number; z: number },
-      popup: { multiplier: number; score: number; label?: string; big?: 'boss' | 'prize'; trick?: number; call?: string },
+      popup: Omit<ScorePopupEvent, 'screenX' | 'screenY'>,
     ) => {
       vec.set(position.x, position.y, position.z).project(camera)
       const screenX = ((mirrorX() * vec.x + 1) / 2) * size.width
@@ -80,10 +82,7 @@ function KillProjector() {
     const onWord = (word: unknown) => useGameStore.getState().addFeat(word as string)
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
-      if (d.label && !d.trick) onWord(d.label)
-      // A first ride's trick (#2966) pays without its call.
-      const quiet = d.trick && useGameStore.getState().firstRide
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big && (d.bossPart ? 'boss' : 'prize'), ...(quiet ? {} : d.trick ? { trick: d.trick, call: d.label } : { label: d.label }) })
+      emitAt(d.position, killPopup(d))
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent

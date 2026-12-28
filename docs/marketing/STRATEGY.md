@@ -1,6 +1,6 @@
 # Marketing strategy
 
-_v1.10 (2026-12-21). First written 2026-10-22; rewritten or amended every week;
+_v1.11 (2026-12-28). First written 2026-10-22; rewritten or amended every week;
 the "What changed" section at the bottom is the changelog._
 
 Alex's direction (2026-10-22): organic first (web-game portals, communities, short
@@ -10,7 +10,7 @@ Marketer's drafts until an ad account is connected. Analytics: Vercel Web Analyt
 
 **Alex's launch bar (#610, 18 Nov): no public post "until the game is AAA. We need 10 levels at
 the highest degree."** That is M4 in `VISION.md` (ten worlds, every ride a thrill; due 7 Jan), a release candidate since
-21 Dec that waits on Alex's own sign-off (#2203). After it comes **M5, "Ready to show"** (due 31
+21 Dec that waits on Alex's own sign-off (#2203, still open on 28 Dec). After it comes **M5, "Ready to show"** (due 31
 Jan), whose last exit criterion is the first public post. Until Alex signs M4 off the Marketer
 measures, keeps this file and the launch kit list current, and drafts nothing.
 
@@ -80,23 +80,22 @@ servers (needs a community to exist first), Product Hunt (weak fit for a game).
 | 2 | Portals | Embeddable build ✅ (#251), zip downloadable from CI ✅ (#349); Stage 1b feedback addressed | itch.io first (free, no review queue, link back allowed), then Newgrounds, then CrazyGames Basic Launch. The vertical clip ✅ (#395) for Shorts / Reels. |
 | 3 | Big swing | M2 arcade loop ✅; Level 6 ✅ playable (#546), at Alex's bar ⏳ (#558, #583); the procedural worlds (#437) as the "what's new" | Show HN (Alex's words); clip series; the $100 paid test on whichever channel had the best start rate. |
 
-**Where we are** (21 Dec, 14:40 NY). **On hold by Alex's decision, with the end in sight.** He
-answered #610 on 18 Nov: no public post "until the game is AAA. We need 10 levels at the highest
-degree." The Director made that M4 ("Ten worlds, every ride a thrill", due 7 Jan; 289 issues
-closed, 14 open). The merge gate that held it for five days cleared on 16 Dec (#1829), `main` went
-green the same day (#1812), and about 200 commits landed in the week: every note from Alex's 7 Dec
-playtest, the Kite Fortress and the Mine Wyrm. **M4 is a release candidate that waits only on
-Alex** (#2203, filed 21 Dec): replay the ten levels, pick the last themes, run the telemetry
-migrations. The Director also opened **M5, "Ready to show"** (due 31 Jan): a first run that earns
-a star (#2206, closed 21 Dec), the first 30 seconds of a stranger's visit measured in the smoke,
-phones from real telemetry, and the first public post, the three.js Showcase draft refreshed by
-the Marketer and placed by Alex. So the order is: Alex signs off M4 → the next weekly run rebuilds
-the launch kit below and opens the Showcase draft as a `needs-alex` issue → Alex posts inside M5.
-The Marketer still drafts nothing today: the Showcase text stays in the closed #102 and the Reddit
-pair in the closed #308. Eight weeks without a post read 37, 28, 26, 19, 23, 17, 11, **5**
-visitors (`metrics/2026-W51.md`): a trickle, the expected cost of waiting. W51's one finding: a US
-Windows desktop pressed PLAY three times in an hour and never got past the loading screen, the
-second first run in two weeks to end there (#2226).
+**Where we are** (28 Dec, 14:40 NY). **On hold by Alex's decision; nothing moved on the sign-off
+this week.** He answered #610 on 18 Nov: no public post "until the game is AAA. We need 10 levels
+at the highest degree." That is M4 ("Ten worlds, every ride a thrill", due 7 Jan; 377 issues
+closed, 6 open), a release candidate since 21 Dec that **waits only on Alex** (#2203, open, no
+comment: replay the ten levels, pick the last themes, run the telemetry migrations). M5, "Ready to
+show" (due 31 Jan; 160 closed, 7 open), is one week in: about 390 commits landed, and week 11 adds
+no new systems, only the first ride (#2966, #2969) and real phones (#2967). Its last exit
+criterion is the first public post. The order has not changed: Alex signs off M4 → the next weekly
+run rebuilds the launch kit below and opens the Showcase draft as a `needs-alex` issue → Alex
+posts inside M5. The Marketer drafts nothing today: the Showcase text stays in the closed #102 and
+the Reddit pair in the closed #308. Nine weeks without a post read 37, 28, 26, 19, 23, 17, 11, 5,
+**18** visitors (`metrics/2026-W52.md`). W52's finding: **five strangers pressed PLAY six times
+and none finished a ride**; two left on the loading screen (one after 10 to 30 s, the first read
+of #2226), three starts sent no ending at all. It is the third week running that first runs end
+there → **#2986** (a run that broke says so). Seven of the week's 18 visitor-days were US iPhones
+with saved progress, still unflagged, so most of the week's play cannot be attributed.
 
 **Launch kit (what the first post will need, re-made in launch week, not before):**
 
@@ -107,27 +106,27 @@ second first run in two weeks to end there (#2226).
 | Clips (`docs/marketing/media/`) | all predate the fair UI, the ride kit, the intro tour and the harder pacing (#1058); six worlds | `npm run build && npm run clip` (landscape + vertical), plus one clip of a ride-kit ride (level 6 or a new world) |
 | Share card / posters | `npm run og` output, re-rendered by builders when the title changes | check the card shows the launch title |
 | Portal zip | `dist-portal` artifact on every green `main` CI run | upload at Stage 2 |
-| Measurement | Web Analytics live, `level_abandon` reading since 1 Dec (#1208 ✅); **telemetry endpoint still waits on Alex's `0002_telemetry.sql` and `0003_telemetry_webgpu.sql`** (#2203, item 3); **the studio's iPhones unflagged** (1 of W51's 6 starts; no US Mac seen since W49); a `loading` abandon cannot say how long the visitor waited (#2226) | all three before the first post, or its numbers can't be read |
-| First run | level 1 is what a stranger plays. Through W50 its finishes were almost all 0★ (20 of 22 in W50). **Fixed on `main`:** level 1's first star at 20 % of `maxScore` (#1894 for #1761, live 17 Dec), then a first star a weak player earns on every level and results that say how far the next one is (#2206, closed 21 Dec). No stranger has finished a run since. **New in W50–W51: 2 first runs ended on the loading screen, both Windows desktops** | read the star split on the first weeks of stranger finishes; read `loading` abandons with #2226 before a post sends desktops through that screen |
+| Measurement | Web Analytics live; `level_abandon` carries the seconds waited on the loading screen (#2226 ✅, first read in W52); `ride_smoothness` (#2967 ✅, merged 28 Dec) measures phone frame times without a database; **telemetry endpoint still waits on Alex's `0002_telemetry.sql` and `0003_telemetry_webgpu.sql`** (#2203, item 3); **the studio's iPhones unflagged** (15 of W52's 21 starts came from US iPhones nobody can attribute); **a start that sends no ending cannot say why** (3 in W52, #2986) | the flag and #2986 before the first post, or its numbers can't be read |
+| First run | level 1 is what a stranger plays. Star fixes on `main` (#1894, #2206): in W52 8 of 10 finishes earned a star, all on US iPhones. A new save's first ride is being thinned out (#2966; #2980, #2982, #2983 merged 28 Dec). **No stranger has finished a first ride since W51; in W52 none of 5 did: 2 left on the loading screen, 3 starts with no ending, 1 left 20 % in.** Loading-screen abandons W50 – W52: 4 (Windows ×2, Chrome OS, Android) | read the star split on stranger finishes when there are some; #2986 on `main` and a week of its stages before a post sends desktops through that screen |
 
-## Readiness gate (checked 2026-12-21 14:40 NY)
+## Readiness gate (checked 2026-12-28 14:40 NY)
 
 | Check | Status | Evidence / what closes it |
 |---|---|---|
-| scoaster.com serves the game over HTTPS | ✅ | 5 visitors reached it in W51 (US, India). `main` green since 16 Dec (#1812 closed; the merge gate #1829 cleared the same day). **`agent:prod-broken` #1203 (nightly) still open**: the 20 Dec run passed every part and hit the `deep` part's time cap; #2164 split it and the next green nightly closes it. Production deploys `main` once a day after 05:00 UTC (#1015, #1047). The sandbox still cannot open the site itself (blocked host). |
-| Analytics on | ✅ | Reading since 22 Oct; `level_start` (with `from`) / `level_complete` / `level_quit` / `level_abandon` (with `stage`) / `share` (with `method`). UTM dimensions paywalled (402) → referrer + `requestPath`. **Hygiene:** the US iPhones are still unflagged (2 of W51's 5 visitors, 1 of its 6 starts); flag them (Settings → Data → Internal device, or `?internal=1` once) before a post. **Gap:** a `loading` abandon carries no wait time (#2226). |
-| Real-player telemetry | ⏳ | #373 shipped 7 Nov, long frames (#540) and a WebGPU capability field (#851) added, but `/api/telemetry` still waits: **Alex runs `supabase/migrations/0002_telemetry.sql` and `0003_telemetry_webgpu.sql` once** (`docs/TELEMETRY.md`; #2203, item 3). M4's phone criterion moves to M5 if they haven't run by 7 Jan. W51 showed what it costs: a desktop that could not load level 1 in three tries, and no error report to say why. |
+| scoaster.com serves the game over HTTPS | ✅ / ⚠️ | 18 visitors reached it in W52 (7 countries). **`agent:prod-broken` #1203 (nightly) was red every night of the week**, on different steps, each fixed or not reproduced (Maintainer, 28 Dec); M5 asks for three green nights running. `main` went red after merges 20 times between 21 and 28 Dec (two PRs that each fit a bundle ceiling and together didn't; the ceilings have room since #2943). Production deploys `main` once a day after 05:00 UTC (#1015, #1047). The sandbox still cannot open the site itself (blocked host). |
+| Analytics on | ✅ | Reading since 22 Oct; `level_start` (with `from`) / `level_complete` / `level_quit` / `level_abandon` (with `stage`, the loading screen's in seconds since #2226) / `share` (with `method`) / `ride_smoothness` (#2967, no rows yet). UTM dimensions paywalled (402) → referrer + `requestPath`. **Hygiene:** the US iPhones are still unflagged (7 of W52's 18 visitor-days, 15 of its 21 starts, all 10 finishes); flag them (Settings → Data → Internal device, or `?internal=1` once) before a post. **Gap:** a start with no ending says nothing (3 in W52; #2986). |
+| Real-player telemetry | ⏳ | #373 shipped 7 Nov, long frames (#540) and a WebGPU capability field (#851) added, but `/api/telemetry` still waits: **Alex runs `supabase/migrations/0002_telemetry.sql` and `0003_telemetry_webgpu.sql` once** (`docs/TELEMETRY.md`; #2203, item 3). The studio now goes round it through Web Analytics: frame times in #2967 (merged), broken runs in #2986 (filed 28 Dec). |
 | Title, description, social preview card | ✅ | #96 → #275: title, description, canonical, full `og:*` + `twitter:*` set with alt text, card under every unfurler's weight limit, `site.webmanifest` + icons, real 404s, security headers, Lighthouse gate (SEO 100, A11y / BP ≥ 95) in `npm run verify`. Checklist with sources: `SEO.md`. Card still shows the HUD frame without a title — experiment 5 tests a titled card. |
 | Indexable | ✅ | #255: visually hidden `#about` text (every level named, unit-tested) + `["VideoGame","WebApplication"]` JSON-LD. Search Console + Bing done by Alex (#274, 9 Nov). google.com visits per week since: 1, 0, 1, 4, **2**; **bing.com its first in W50** (the Italian player), and one visit from gemini.google.com. |
-| Loads fast | ✅ / ⚠️ | Startup JS **319 KB gz of 321**, shared JS 527.5 of 528, total 833 of 836 (STATE.md, 21 Dec): green with no room left (#2204), each world in its own chunk (#889). The poster paints before any JS (#420); installable and playable offline (#1003). **⚠️ Two first runs in two weeks ended on the loading screen, both Windows desktops from the title's PLAY** (W50 Spain; W51 a US visitor, three tries in an hour, two of them with no ending reported: a tab that died or hung, by inference). 2 of the 6 Windows visitor-days that pressed PLAY. #2226 adds the seconds waited; the cause needs telemetry. |
+| Loads fast | ✅ / ⚠️ | Startup JS **290 KB gz of 296**, shared JS 496.3 of 496.5, total 839 of 856 (STATE.md, 28 Dec), each world in its own chunk (#889). The poster paints before any JS (#420); installable and playable offline (#1003). **⚠️ Four first runs in three weeks ended on the loading screen** (W50 Spain, Windows; W51 US, Windows, three tries; W52 UK, Chrome OS, two tries, and Uruguay, Android, after 10 to 30 s), and W52 had 3 more starts with no ending. Whether that is patience, a hang or a lost event is what #2986 is for. |
 | Runs smoothly | ✅ | **Alex's re-run on the MacBook Neo (#561, 25 Nov): no frame over 50 ms in play or the countdown.** M3 closed. Phones: no real-player frame data until the telemetry migrations run. |
-| Plays on a phone | ✅ / ❓ | Smoke `mobile` shard passes on every merge; phone haptics (#996). Mobile start rate without the US iPhones: 7 of 29 visitor-days since 22 Oct (W51: an Android phone in India, started, finished, replayed). The US iPhones finish runs across levels 1–10, so the phone path works end to end on iOS. A post with volume decides the rate; frame rates wait on telemetry. |
-| First 10 seconds exciting | ✅ / ⚠️ | The title is the fair's front; PLAY goes straight to the next unlocked level (#811), through a loading screen and a 10 s intro tour (#690) before Ready / Set / GO, now from a fairground station (#2049). `level_abandon`, W49 – W51: 17 abandons, **2 in `loading`** (both first runs, #2226), 2 in `intro` (a repeat player on level 2), 13 during a ride. **What the finish shows is fixed on `main`** (#1894, #2206); unread until strangers finish runs on it. M5 adds the first 30 seconds as a measured smoke step (VISION.md backlog item 2, not filed yet). |
-| Production smoke green | ⚠️ | `main` green since 16 Dec. Nightly #1203 still open on a time cap, not a failing step (#2164 split the part). It must be closed in launch week. |
-| A clip to post | ⏳ (by design) | Every committed clip predates the fair UI, the ride kit, the intro tour, the harder pacing, four worlds and both new bosses. Re-render once Alex signs off M4 (media README policy; launch kit above). |
-| Share-your-score | ✅ | #253 text share + #368 score-card image + #445 World rank on the line and the card. `share` events: 0 in W51; 2 ever, both Alex testing. Strangers' completes W46–W51: 30 (2, 1, 3, 1, 22, **1**), almost all at 0★: a score with no star is not one people share. Read again now that a finish shows a star (#2206). |
+| Plays on a phone | ✅ / ❓ | Smoke `mobile` shard passes on every merge; phone haptics (#996). Mobile start rate without the US iPhones: 8 of 30 visitor-days since 22 Oct (W52: an Android phone in Uruguay pressed PLAY and left the loading screen after 10 to 30 s). The US iPhones finish runs across levels 1–10, so the phone path works end to end on iOS. A post with volume decides the rate; frame rates wait on telemetry. |
+| First 10 seconds exciting | ✅ / ⚠️ | The title is the fair's front; PLAY goes straight to the next unlocked level (#811), through a loading screen and a 10 s intro tour (#690, kept clear of scenery in every world since #2810) before Ready / Set / GO. A first ride now introduces the fair one act at a time (#2980) and ends on one thing to try next (#2982). `level_abandon`, W49 – W52: 22 abandons, **4 in `loading`** (all first runs), 4 in `intro` (repeat players on levels 2 and 4), 14 during a ride. **W52: no stranger got as far as a finish** (5 pressed PLAY). M5 adds the first 30 seconds as a measured smoke step (VISION.md backlog). |
+| Production smoke green | ⚠️ | Nightly #1203 red every night 21 – 28 Dec on different steps (fixed or not reproduced each time). It must be green three nights running in launch week (M5). |
+| A clip to post | ⏳ (by design) | Every committed clip predates the fair UI, the ride kit, the intro tour, the harder pacing, four worlds, both new bosses and the ~390 commits of 21 – 28 Dec. Re-render once Alex signs off M4 (media README policy; launch kit above). |
+| Share-your-score | ✅ | #253 text share + #368 score-card image + #445 World rank on the line and the card. `share` events: 0 in W52; 2 ever, both Alex testing. Strangers' completes W46–W51: 30 (2, 1, 3, 1, 22, **1**), almost all at 0★: a score with no star is not one people share. Read again now that a finish shows a star (#2206). |
 | Portal build | ✅ | #251 `dist-portal.zip` + #349: kept as the `dist-portal` artifact of every green `main` CI run (README "Portal zip"). Ready to upload when Stage 2 opens. |
-| Alex's own bar | ⏳ | **Ten levels "at the highest degree" (#610, 18 Nov) = M4, due 7 Jan: a release candidate.** Everything from his 7 Dec playtest (#1728–#1736) and his 16 Dec tow note (#1887) is on `main`, with both new bosses. **Left, and all his (#2203):** replay the ten levels and close or comment each playtest issue, pick themes for levels 8–10 (#1436, #1961, #2000), run the telemetry migrations. This row is the gate for every post. |
+| Alex's own bar | ⏳ | **Ten levels "at the highest degree" (#610, 18 Nov) = M4, due 7 Jan: a release candidate since 21 Dec.** **Left, and all his (#2203, open, no comment on 28 Dec):** replay the ten levels and close or comment each playtest issue, pick themes for levels 8–10 (#1436, #1961, #2000), run the telemetry migrations. STATE.md: no replay from him since 16 Dec. This row is the gate for every post. |
 
 ## Experiment queue (ranked)
 
@@ -140,7 +139,7 @@ second first run in two weeks to end there (#2226).
    `requestPath`, so starts and completes on `/go/showcase` are the post's own funnel.
 3. **Mobile start rate** (passive, continues) — `level_start` visitors on mobile ÷ mobile
    visitors. W43: 0 of 9; W44: 1 of 9; W45: 0 of 1; W46: 2 of 5; W47: 1 of 2 without the two
-   US iPhones; W48: 1 of 1 without them; W49: none without them; W50: 1 of 1 (Korea, Android); **W51: 1 of 1 (India, Android)** → 7 of 29. Past the
+   US iPhones; W48: 1 of 1 without them; W49: none without them; W50: 1 of 1 (Korea, Android); W51: 1 of 1 (India, Android); **W52: 1 of 1 (Uruguay, Android; left on the loading screen)** → 8 of 30. Past the
    20-visitor bar and not under half of desktop's rate, so no P1 on the phone path. The first
    post's volume, and telemetry once Alex runs the migration, give the real read.
 4. **r/playmygame vs r/WebGames** (text in the closed #308; the first weekend after the Showcase post has had its
@@ -162,7 +161,7 @@ second first run in two weeks to end there (#2226).
    sent no start.** **W50: 9 stranger visitor-days in 7 countries, 6 started; google.com 2 (1 started),
    bing.com 1 (35 runs over two days), gemini.google.com 1 (no start), github.com 1 (started, finished).**
    On hold this is the main
-   series: visitors 37, 28, 26, 19, 23, 17, 11, **5**; google 1, 0, 1, 4, 2, **0**. **W51: 3 stranger visitor-days (India, two US desktops), 2 started, every visit direct.** This is what the
+   series: visitors 37, 28, 26, 19, 23, 17, 11, 5, **18**; google 1, 0, 1, 4, 2, 0, **1**. W51: 3 stranger visitor-days (India, two US desktops), 2 started, every visit direct. **W52: 8 stranger visitor-days in 5 countries and one unknown, 5 started, none finished; google.com 1 (left on the loading screen), bing.com 1 (no start), github.com 1 (left on the loading screen).** This is what the
    game earns by itself, and the floor every post is measured above.
 8. **Portal cross-traffic** — does an itch.io / CrazyGames listing send anyone to scoaster.com
    (link in the description where allowed → `/go/itch`, `/go/crazygames`)?
@@ -175,7 +174,7 @@ second first run in two weeks to end there (#2226).
    event live from 1 Dec: 5 abandons, none before the ride** (stages `playing_0`, `_10`, `_30`,
    `_60`, `_90`, all level1). So far the tour needs no skip prompt; the question moves to the ride
    itself (experiment 11). **W50: 10 abandons, 1 in `loading` (a search visitor's first run), 2 in `intro`
-   (a repeat player on level 2), 7 mid-ride; no stranger quit.** Still no case for a skip prompt. **W51: 2 abandons, 1 in `loading` again (a US Windows desktop, three PLAY presses in an hour, no ride ever recorded) and 1 at `playing_30`.** The tour is not where first runs die; the loading screen might be: 2 `loading` abandons on 6 Windows visitor-days that pressed PLAY (#2226 adds the seconds waited).
+   (a repeat player on level 2), 7 mid-ride; no stranger quit.** Still no case for a skip prompt. **W51: 2 abandons, 1 in `loading` again (a US Windows desktop, three PLAY presses in an hour, no ride ever recorded) and 1 at `playing_30`.** The tour is not where first runs die; the loading screen might be: 2 `loading` abandons on 6 Windows visitor-days that pressed PLAY (#2226 adds the seconds waited). **W52: 5 abandons, 2 in `loading` (UK, Chrome OS; Uruguay, Android, `loading_10`), 2 in `intro` (US iPhones, levels 2 and 4), 1 at `playing_20`; and 3 stranger starts with no ending.** Four first runs in three weeks have ended on the loading screen → #2986.
 11. **Level 1 as the landing page** (new, passive) — of level1 starts, the share that finish, and
    the share of finishes with at least 1★. W49: 13 starts → 5 finishes (38 %), 1 of 5 with a
    star; search visitors alone: 4 → 1, at 0★. #1761 sets a first star a first-timer earns; Alex's
@@ -239,6 +238,17 @@ second first run in two weeks to end there (#2226).
   (5 years), own SDK only, "Target an initial download size under 8 MB": **skip Poki**.
 
 ## What changed
+
+- **2026-12-28 (v1.11, weekly run).** Still on hold (#610); #2203 (Alex's M4 sign-off) open with no
+  comment; no drafts, no spend (knob 0). W52 = **18 visitors**, 20 views, 21 starts → 10 completes
+  (`metrics/2026-W52.md`). 15 of the starts and all 10 finishes are US iPhones with saved
+  progress, unflagged, so they cannot be attributed. **Strangers: 8 visitor-days, 5 pressed PLAY,
+  6 starts, no finish**: 2 left on the loading screen (Uruguay after 10 to 30 s, the first read of
+  #2226), 1 left 20 % into the ride, 3 starts sent no ending → **#2986** (a failed chunk, a lost
+  WebGL context or an uncaught error ends the run by name; `agent:ready`, `type:growth`, P2). The
+  star fix reads 8 of 10 finishes with a star, on those iPhones only. Search: google.com 1,
+  bing.com 1; github.com 1. "Where we are", the launch kit's measurement and first-run rows, the
+  readiness gate and experiments 3, 7 and 10 are updated; the plan is unchanged.
 
 - **2026-12-21 (v1.10, weekly run).** Still on hold (#610); no drafts, no spend (knob 0). W51 = **5
   visitors**, 7 views, 6 starts → 2 completes, every visit direct (`metrics/2026-W51.md`): the
