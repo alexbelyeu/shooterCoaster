@@ -4,7 +4,8 @@ import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT } from '@/combat/bystanders'
 import { isFeedbackHeld, shooter } from '@/combat/hitFeedback'
-import { HIT_POPUP, KILL_POPUP, SIGN_POPUP, boardBox, clearOfBoards, grown, placedBox, popupClimb, popupPlace, type Box, type PopupSize, type TopBoard } from './hitPopupPlace'
+import { clearOfBoards, placedBox } from './clearOfBoards'
+import { HIT_POPUP, KILL_POPUP, SIGN_POPUP, boardBox, grown, popupClimb, popupPlace, type Box, type PopupSize, type TopBoard } from './hitPopupPlace'
 
 /** What 'score-popup:screen' carries. */
 interface ScorePopupEvent {
