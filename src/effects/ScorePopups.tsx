@@ -134,17 +134,6 @@ export default function ScorePopups() {
     setPopups((prev) => (prev.length ? clearOfBoards(prev, innerWidth, innerHeight, keepOut, boards, signs) : prev))
   }, [cardsHung, signStage])
 
-  // A sign that grows once it is up (its face loads late, a slow machine) is measured again: points placed against its first width move aside.
-  useLayoutEffect(() => {
-    const signs = document.querySelectorAll<HTMLElement>('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible')
-    const widths = () => Array.from(signs, (el) => el.offsetWidth).join()
-    const was = widths()
-    // Observing reports each sign once as it is now: only a change counts.
-    const watcher = new ResizeObserver(() => widths() !== was && setCardsHung((n) => n + 1))
-    signs.forEach((el) => watcher.observe(el))
-    return () => watcher.disconnect()
-  }, [cardsHung, signStage])
-
   useEffect(() => {
     const timeouts: ReturnType<typeof setTimeout>[] = []
     let pending: PendingPopup[] = []
