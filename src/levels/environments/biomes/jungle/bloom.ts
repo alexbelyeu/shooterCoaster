@@ -112,9 +112,9 @@ export interface Arch {
 const ARCH = { spacing: 62, half: 52, crown: { min: 20, max: 30 }, lift: 6, lifts: 9, foot: 5.5, top: 1.8, segments: 16, footFlare: 8 } as const
 /** The feet keep this far (plan) from every rail and support, and the arches this far from the cliff under the falls. */
 const FOOT_OFF_RAILS = 18
+const CLIFF_CLEAR = CLIFF.radius * 1.1 + 30
 /** No arch this near before the cloister's gate: the Guardian's face over it is seen whole. */
 const GATE_VIEW = 150
-const CLIFF_CLEAR = CLIFF.radius * 1.1 + 30
 
 /** A rib from `feet[0]` up over `crown` and down to `feet[1]`: upright at the feet, round over the crown, a gothic nave's. */
 function rib(feet: Vec3[], crown: number, offset: number): Arch {
