@@ -114,7 +114,7 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5296, Medusa 4717, Helicopter 4775, Temple Guardian 5085, Sky Harbour 4500, Mine Wyrm 5580', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5296, Medusa 4717, Helicopter 4775, Temple Guardian 5085, Sky Harbour 4500, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
@@ -126,7 +126,7 @@ describe('LevelRegistry', () => {
       ['level7', 'helicopter', 4775],
       ['level8', 'templeGuardian', 5085],
       ['level9', 'stormRoc', 4500],
-      ['level10', 'mineWyrm', 5580],
+      ['level10', 'mineWyrm', 5620],
     ])
     // 140 balloons, and 10 balloon animals' 30 loose ones, a fifth of them called; the animals and their bunches (#1608).
     expect(getLevelConfig('level1')!.maxScore).toBe(170 * 13 * 1.2 + 10 * (20 + 25) + bossMaxScore(BOSS_SPECS.goldenBlimp) + BLIMP_PRIZE.count * BLIMP_PRIZE.score + TRICKS_PER_RUN * TRICK_POINTS + CHAMPION.score)
@@ -348,7 +348,7 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
-      'level10 bat 6', 'level10 bat 6', 'level10 bat 8', 'level10 bat 5', 'level10 bat 4', 'level10 bat 9',
+      'level10 bat 6', 'level10 bat 6', 'level10 bat 8', 'level10 bat 5', 'level10 bat 8', 'level10 bat 9',
       ...[4, 5, 4, 4, 8, 7, 5, 4, 4, 4, 5, 4, 5, 5].map((n) => `level10 bat ${n}`),
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.

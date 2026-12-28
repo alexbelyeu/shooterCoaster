@@ -26,8 +26,8 @@ export const level10: LevelConfig = {
   description: 'Pitch dark, but every shot lights up the bats',
   order: 10,
   biome: 'mine',
-  // 167 bats (12 of them roosting, each shot asleep for QUIET; 106 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3940) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4780, + tricks = 5340, + the encore's prizes (#2686) = 5460
-  maxScore: 167 * 15 + 12 * 10 + 106 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + ENCORE_POINTS + CHAMPION.score,
+  // 167 bats (12 of them roosting, each shot asleep for QUIET; 110 in the dark from the drift on with an "Echo!" each, #1410, #1411), 3 skeleton miners and 9 ghost lanterns (3 freed by the miners, `scoring.ts` `FREES`) (3980) + the Mine Wyrm's 4 back crystals and reward (bossSpecs.ts) + The Geode Sings! (#1413) = 4820, + tricks = 5380, + the encore's prizes (#2686) = 5500
+  maxScore: 167 * 15 + 12 * 10 + 110 * 10 + 3 * 25 + 9 * 20 + 4 * 60 + 500 + 16 * 35 + GEODE_SINGS.score + ENCORE_POINTS + CHAMPION.score,
   message: 'You cleared the Haunted Mine!',
   nextLevel: null,
   // Every shot pings in the dark (Echo, #1410); the shift bell lights the cavern's dead lanterns and starts its machines
@@ -55,8 +55,8 @@ export const level10: LevelConfig = {
       // Over the lift's crest, close and small (#2324): on the climb the seat looks up past the winding wheel, where an
       // upright phone had nothing to shoot for 1.9 s. At 4 s, not 5, so they are in reach by the slow part (#2906); the row at 3 s fills the climb before.
       { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'ring', ...over(300, 0, 190, 1.2) },
-      { type: 'bat', count: 4, formation: 'ring', ...over(420, 0, 150, 1.2), weight: 2 },
-      { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
+      { type: 'bat', count: 2, formation: 'ring', ...over(420, 0, 150, 1.2), weight: 2 },
+      { type: 'bat', count: 6, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
       // The skeleton miners (#1339) wait on the side rail beside the drift and race the car along it (9.8-15 s on the
       // ride). Where their carts sit follows the car (`minerRace.hot.ts`), not the wave's time: at 9 s they stand on the
       // rail's start, in the frame all the way down the shaft, so the banner names what the rider sees (#2257; at 10 s
@@ -67,7 +67,7 @@ export const level10: LevelConfig = {
       { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, echo: true },
       { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
       { type: 'bat', count: 5, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
-      { type: 'bat', count: 4, formation: 'v', formationSpread: 3, echo: true },
+      { type: 'bat', count: 8, formation: 'v', formationSpread: 3, echo: true },
       { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 5.2, weight: 2, echo: true },
       // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
       batRing(4, 2.2, LAKE_FAR),

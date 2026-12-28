@@ -104,7 +104,7 @@ const LAMP_EVERY = 70
  * The hoods over the rails (#2906), arc distances: a wall of planks on a set's cap. The iron one hides the winding wheel until
  * the car is through it, late on the lift; the timber one shuts the shaft's mouth over the car.
  */
-const HOODS = { iron: 1812, timber: 2330 } as const
+const HOODS = { iron: 1802, timber: 2330 } as const
 /** Track units between the side rail's points; its sleepers lie at every point, a post to the floor at every fourth. */
 const RAIL_STEP = 30
 
