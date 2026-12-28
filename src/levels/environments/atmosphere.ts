@@ -69,6 +69,8 @@ export interface AtmosphereConfig {
   sunlit?: true
   /** Scales every enemy's rim light (`setRimLift`), 1 or absent by day: a night preset lifts it so enemies read (#829). */
   enemyRimLift?: number
+  /** Lays each enemy's rim colour over its whole body (`setRimLift`), 0 or absent for none: a night whose enemies are black themselves sets it (#2942). */
+  enemySheen?: number
   /** The fog's tint towards and away from the sun (`shared/aerialFog.ts`, #836); absent derives it from the sky. */
   aerialFog?: AerialFogConfig
   /** The light an event leaves the run in (`shared/dusk.ts` `DUSK`): level 2's haboob's dusk (#1363); absent, nothing changes it. */

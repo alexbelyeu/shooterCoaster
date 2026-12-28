@@ -3,7 +3,6 @@ import * as THREE from 'three'
 import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import { createTerrainMaterial } from '@/levels/environments/shared/terrainMesh'
-import type { AtmosphereConfig } from '../../atmosphere'
 import { FROND_LEAFLETS, FROND_SWEEP } from './foliage'
 import type { ChainLight } from '../../shared/chainLight.hot'
 import { createBillboardMaterial } from '../../shared/billboards'
@@ -226,9 +225,6 @@ export function leafCanopy(material: THREE.MeshPhongMaterial): void {
   withLeafShade(material)
 }
 
-/** The Night Ride's ground against the day's ramp: lower it if the ramp gets brighter (#2355). */
-const GROUND_NIGHT = 0.42
-
 const GROUND_SUN = /* glsl */ `
 {
   vec2 q = vLeafWorld.xz / 46.0;
@@ -255,13 +251,11 @@ vec3 forestFloor(vec3 ground, vec3 earth) {
 }
 `
 
-/** Level 8's terrain (#2355): by day the sun comes through the canopy in patches, on the opening's litter and path (#2771). */
-export function createGroundMaterial({ lampGlow }: Pick<AtmosphereConfig, 'lampGlow'>): THREE.MeshPhongMaterial {
-  const material = createTerrainMaterial()
-  if (lampGlow) material.color.setScalar(GROUND_NIGHT)
-  return patchShader(material, `sc-ground-${!lampGlow}`, { uOpen: chainLight.lit }, LEAF_VERTEX_PATCH, {
+/** Level 8's terrain (#2355): the sun, or the moon (#2942), comes through the canopy in patches, on the opening's litter and path (#2771). */
+export function createGroundMaterial(): THREE.MeshPhongMaterial {
+  return patchShader(createTerrainMaterial(), 'sc-ground', { uOpen: chainLight.lit }, LEAF_VERTEX_PATCH, {
     common: LEAF_FRAGMENT_PARS + FOREST_FLOOR,
     color_fragment: 'diffuseColor.rgb = flower(forestFloor(diffuseColor.rgb, diffuse * vec3(0.17, 0.11, 0.045)));',
-    lights_fragment_end: lampGlow ? '' : GROUND_SUN,
+    lights_fragment_end: GROUND_SUN,
   })
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { RIM_LIFT, setRimLift, withRim, withVertexPatch } from './enemyRim'
+import { RIM_LIFT, SHEEN, setRimLift, withRim, withVertexPatch } from './enemyRim'
 
 /** Runs the material's patch on a stand-in shader and returns the uniforms it wired. */
 function compiledUniforms(material: THREE.Material): Record<string, { value: unknown }> {
@@ -20,6 +20,15 @@ describe('setRimLift', () => {
     expect(late.uRimIntensity.value).toBe(0.4)
     setRimLift(1)
     expect(late.uRimLift.value).toBe(1)
+  })
+
+  it('lays a sheen over the body only when the night asks for one (#2942)', () => {
+    const { uSheen } = compiledUniforms(withRim(new THREE.MeshPhongMaterial()))
+    expect(uSheen).toBe(SHEEN)
+    setRimLift(3.5, 0.5)
+    expect(uSheen.value).toBe(0.5)
+    setRimLift(2.5)
+    expect(uSheen.value).toBe(0)
   })
 
   it('shares one lift across every rim material', () => {
