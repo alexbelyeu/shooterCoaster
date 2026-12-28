@@ -67,6 +67,15 @@ export function pickClimber(p: Point, wall: unknown, climbers: readonly BelayCan
   return best
 }
 
+/**
+ * May a pest that landed at `landedAt` claim a climber now? In its first `claimWindowS`, and while a test steps the level (`stepped`)
+ * only on a frame that moved time on from `last` (NaN: its first frame): a held frame claimed a climber React had just mounted
+ * at one step or the next by how many frames the runner held (#2865).
+ */
+export function mayClaim(landedAt: number, time: number, last: number, stepped: boolean): boolean {
+  return time - landedAt <= BELAY.claimWindowS && (!stepped || time > last)
+}
+
 /** Seconds a pest `d` from its climber takes to reach them: `minS` beside them to `maxS` at the edge of reach. */
 export function arrivalSeconds(d: number, onWall: boolean): number {
   const f = Math.min(1, Math.max(0, d / (onWall ? BELAY.reach : BELAY.floorReach)))
