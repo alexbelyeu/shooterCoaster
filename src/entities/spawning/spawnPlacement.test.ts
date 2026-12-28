@@ -450,6 +450,7 @@ describe('level6: dust hung on the look (#2416)', () => {
       const slots = formationSlots('line', wave.count, createRng(1337), wave.formationSpread)
       const placed = placeFormationWave({ table, riderIndex, camera: trackPoint(table, riderIndex), formation: 'line', origin: wave.formationOrigin, type: wave.type, groundFn, slots, ride, bounds })
       const looks = Array.from({ length: 16 }, (_, i) => riderFrame(table, indexAhead(table, riderIndex, ride.riddenAfter!(1.2 + i / 10)), ride.trackScale))
+      expect(placed.every((p) => p.floor)).toBe(true)
       expect(placed.every(({ position }) => insideBounds(position, bounds!))).toBe(true)
       const toRails = Math.min(...placed.map(({ position }) => dist(position, trackPoint(table, nearestIndex(table, position)))))
       expect(toRails).toBeGreaterThan((ENEMY_SILHOUETTE[wave.type] / 2) * (wave.scale ?? 1))

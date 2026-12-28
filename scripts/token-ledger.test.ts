@@ -112,6 +112,20 @@ describe('run-usage summarize', () => {
     expect(usage.turnStart('')).toBeNull()
   })
 
+  it('names the command behind a cd or a variable, not its scratchpad path (#2893)', () => {
+    const named = (command: string) => usage.describeTool({ name: 'Bash', input: { command } })
+    expect(named('S=/tmp/claude-0/scratchpad\ncd $S && node shots.mjs --level 4')).toBe('Bash: node shots.mjs --level 4')
+    expect(named('S=/tmp/x; cd /w; bash scripts/quiet.sh npm test')).toBe('Bash: bash scripts/quiet.sh npm test')
+    expect(named('export A="b c" && SC_CHROME=$(scripts/ensure-browser.sh) node e2e/smoke.mjs')).toBe('Bash: node e2e/smoke.mjs')
+    expect(named('S=/tmp/x')).toBe('Bash: S=/tmp/x')
+  })
+
+  it("finds a worktree builder's transcript after it has cd'ed out of the worktree (#2893)", () => {
+    const session = { id: 's', main: '/p/s.jsonl', subagents: ['/p/s/subagents/agent-a1.jsonl', '/p/s/subagents/agent-b2.jsonl'] }
+    expect(usage.findSelf(session, ['/tmp/scratchpad', '/repo/.claude/worktrees/agent-b2/scripts'])).toBe(session.subagents[1])
+    expect(usage.findSelf(session, ['/repo', '/repo/scripts'])).toBe(session.main)
+  })
+
   it('normalizes refs', () => {
     expect(usage.normalizeRef('PR #12, #14')).toBe('#12,#14')
     expect(usage.normalizeRef('123')).toBe('#123')

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { stuff } from '@/effects/deathStyles'
 import type { EncorePrizes } from '../../shared/Encore'
 import { eyes, mergePainted, painted, paintedBall } from '../../shared/paintedParts'
 import { TOSSED } from './encore.hot'
@@ -12,6 +13,7 @@ const doughnut = () => painted(new THREE.TorusGeometry(19, 12, 10, 22), (x, y, z
 /** What the police helicopter was full of (#2695): doughnuts, then the sergeant. Mint, which no lit window or sign behind them is. */
 export const encore: EncorePrizes = {
   label: 'Grab the Doughnuts!',
+  burst: [stuff('drop', 40, 5, ['#ff2fb0', '#5dffa8', '#ffffff', '#ffd21a'])],
   motion: TOSSED,
   prize: () => doughnut().scale(0.032, 0.032, 0.032),
   last: () => mergePainted([

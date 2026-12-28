@@ -62,6 +62,12 @@ describe('shortThreeErrors', () => {
       .toBe(`throw new Error('THREE.Matrix4.makePerspective():');`)
   })
 
+  it("names only the class in the installed build's depth texture throws", () => {
+    const short = ['core', 'module'].map((f) => shortThreeErrors(fs.readFileSync(`node_modules/three/build/three.${f}.js`, 'utf8'))).join('')
+    expect(short.match(/throw new Error\('THREE\.DepthTexture'\)/g)).toHaveLength(6)
+    expect(short).not.toContain('Attached DepthTexture')
+  })
+
   it('leaves what a player\'s machine can cause', () => {
     for (const code of [
       `console.error( 'THREE.WebGLRenderer: A WebGL context could not be created. Reason: ' + why );`,
@@ -80,5 +86,17 @@ describe('shortFiberErrors', () => {
     expect(short).toContain('is not part of the THREE namespace!`)')
     expect(short).toContain("'R3F: Hooks can only be used within the Canvas component!'")
     expect(short).not.toContain('using-3rd-party-objects-declaratively')
+  })
+
+  it('does the same to the messages of react-use-measure, react-dom and react', () => {
+    const read = (file: string) => {
+      expect(FIBER_FILE.test(`/${file}`)).toBe(true)
+      return shortFiberErrors(fs.readFileSync(file, 'utf8'))
+    }
+    expect(read('node_modules/react-use-measure/dist/index.js')).toContain('Error("This browser does not support ResizeObserver out of the box.")')
+    expect(read('node_modules/react-dom/cjs/react-dom-client.production.js')).toContain(`"javascript:throw new Error('A React form was unexpectedly submitted.')"`)
+    const react = read('node_modules/react/cjs/react.production.js')
+    expect(react).toContain('"takes an object of state variables."')
+    expect(react).toMatch(/: array\) \+\s*"\)\."/)
   })
 })

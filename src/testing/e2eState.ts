@@ -14,6 +14,7 @@ import type { E2EBigScreen } from './hooks/bigScreen'
 import type { BossState } from '@/entities/bosses/bossModel'
 import type { Squad } from '@/entities/spawning/surveillance'
 import type { Roost, RoostBat } from '@/entities/enemies/batRoost'
+import type { DeathStyle } from '@/effects/deathStyles'
 import type { ArcTable } from '@/track/arcLength'
 import type { IntroTour } from '@/track/introTour'
 import { hashString } from '@/utils/rng'
@@ -408,9 +409,9 @@ export const e2eDeaths = {
   live: 0,
   /** Pool meshes disposed since the page loaded: none while a run moves from world to world (#2395). */
   disposed: 0,
-  lastStyle: '',
+  lastStyle: null as DeathStyle | null,
   /** The newest enemy kill's burst (`emitKill`): ambient bursts (a repair drone's weld sparks) don't overwrite it (#1905). */
-  killStyle: '',
+  killStyle: null as DeathStyle | null,
   hasLast: false,
   last: new THREE.Vector3(),
 }

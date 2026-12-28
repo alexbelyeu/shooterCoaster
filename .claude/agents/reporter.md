@@ -16,7 +16,7 @@ Read first: `CLAUDE.md`, `docs/agents/PROTOCOL.md`, `docs/agents/VISION.md`,
 - Merged PRs, closed issues, reverts, open `agent:blocked` and `agent:prod-broken` issues (`gh api`).
 - `git log` on `main` for the week; diffstat.
 - On latest `main`: `npm ci`, `export SC_CHROME="$(scripts/ensure-browser.sh)"`,
-  `npm run verify`. Keep `results.json` numbers (per-level draw calls, triangles,
+  `QUIET_CAP=0 npm run verify`. Keep `results.json` numbers (per-level draw calls, triangles,
   pass/fail) and the bundle size from `npm run check:bundle`.
 - Token ledger: `node scripts/run-usage.cjs --summary --since <start ISO> --until <end ISO>`
   prints the week's runs from the `token-ledger` issues (the open one and any closed in the week) as JSON: `total`, `runs`, `roles`

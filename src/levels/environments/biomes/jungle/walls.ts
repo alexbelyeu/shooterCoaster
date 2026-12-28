@@ -71,11 +71,10 @@ const TEMPLE_WALLS: readonly WallSurface[] = FACES.flatMap(({ name, out, along }
  * stone face, so a spider clings just off the face, from the floor to the roof and door to door.
  */
 const PASSAGE_WALLS: readonly WallSurface[] = [1, -1].map((side) => {
-  const { z, halfWidth, height } = TEMPLE_PASSAGE
   const half = tierHalfWidth(0)
-  const plane = halfWidth + CRAWL.standoff - 3
+  const plane = TEMPLE_PASSAGE.halfWidth + CRAWL.standoff - 3
   // The face's normal is (0, -side) in the model frame; `right × up` is that with `up` straight up.
-  const origin = templeToWorld(side * half, z + side * plane)
+  const origin = templeToWorld(side * half, TEMPLE_PASSAGE.z + side * plane)
   const right = templeTurn(-side, 0)
   return {
     id: `passage-${side > 0 ? 'l' : 'r'}`,
@@ -83,7 +82,7 @@ const PASSAGE_WALLS: readonly WallSurface[] = [1, -1].map((side) => {
     right: { x: right.x, y: 0, z: right.z },
     up: { x: 0, y: 1, z: 0 },
     width: 2 * half,
-    height,
+    height: TEMPLE_PASSAGE.height,
     dark: true,
   }
 })
@@ -105,7 +104,6 @@ export const RUIN_SIZE = { width: 340, height: 170, sink: 12 } as const
 function ruinWalls(): WallSurface[] {
   const curve = createTrackCurve(JUNGLE_TRACK as TrackParams)
   const ground = createHeightFunction('jungle', sampleTrackPath((t) => curve.getPointAt(t)))
-  const { width, height, sink } = RUIN_SIZE
   return RUINS.map(({ t, side, off }, i) => {
     const p = curve.getPointAt(t)
     const d = curve.getTangentAt(t)
@@ -117,18 +115,18 @@ function ruinWalls(): WallSurface[] {
     const cz = p.z - face.z * off
     let foot = -Infinity
     for (let k = 0; k <= 32; k++) {
-      const u = (k / 32 - 0.5) * width
+      const u = (k / 32 - 0.5) * RUIN_SIZE.width
       for (const out of [0, CRAWL.standoff / 2, CRAWL.standoff]) {
         foot = Math.max(foot, ground(cx + right.x * u + face.x * out, cz + right.z * u + face.z * out))
       }
     }
     return {
       id: `ruin-${i}`,
-      origin: { x: cx - (right.x * width) / 2, y: foot - sink, z: cz - (right.z * width) / 2 },
+      origin: { x: cx - (right.x * RUIN_SIZE.width) / 2, y: foot - RUIN_SIZE.sink, z: cz - (right.z * RUIN_SIZE.width) / 2 },
       right,
       up: { x: 0, y: 1, z: 0 },
-      width,
-      height,
+      width: RUIN_SIZE.width,
+      height: RUIN_SIZE.height,
     }
   })
 }

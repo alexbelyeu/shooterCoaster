@@ -2,7 +2,7 @@ import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
 import { CHAMPION, ENCORE_POINTS, STAR_SHARES, THE_CATCH } from '../scoring'
 import { STONE_GAZE } from '@/combat/stoneGaze'
-import { withWavesAt } from './shared'
+import { onLook, withWavesAt } from './shared'
 
 /**
  * Level 6's pests let loose by the Medusa's stare (#1892), each `formationOrigin` from where the car is as her eyes open: a line of
@@ -25,14 +25,15 @@ const STARE_WAVES = [
  * Level 6's dust hung in the air where an upright phone looks with nothing else to shoot (#2416): `count` in a row, then how far
  * ahead along the rider's look, and to the side of and above the eye.
  */
-const hungDust = (count: number, ahead: number, side: number, up: number): PacedWave => (
-  { type: 'dustBunny', count, formation: 'line', formationOrigin: { ahead, side, up, onLook: true }, formationSpread: 1.5, scale: 1.6 }
+const hungDust = (count: number, ahead: number, side: number, up: number, weight?: number): PacedWave => (
+  { ...onLook('dustBunny', 'line', 1.5, count, ahead, side, up, weight), scale: 1.6 }
 )
 /** After the opening's own rows (#2515, the roster's): into the dark cave and out to Alaska, over the climb out of the pit, a row a second from 35 s round the helix's pan onto the Medusa (a spot is in view for about a second, and a row is shootable 1.4 s after its second, #2541), and beside her in the fight. Each row starts with its seconds. */
 const HUNG_DUST = ([
-  [[13], 1, 700, 0, 60],
-  [[18], 2, 1000, 150, 130],
-  [[19], 2, 800, 200, 150],
+  [[12], 3, 700, -100, 1],
+  [[18], 3, 900, 0, 40],
+  [[18], 3, 900, -150, 225],
+  [[19], 3, 800, 200, 150],
   [[34], 3, 1000, 0, 260],
   [[35], 4, 700, -150, 160],
   [[36], 2, 500, -300, 160],
@@ -48,9 +49,9 @@ export const level6: LevelConfig = {
   nightDescription: 'Somebody hung up a mirror ball',
   order: 6,
   biome: 'gym',
-  // The pests (the 25 of `HUNG_DUST`, 3 rats and 5 dust bunnies of her stare and the V8’s 12 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
-  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3956, + tricks = 4516, + the encore's prizes (#2695) = 4636, + the champion (#2655) = 4756
-  maxScore: 59 * 15 + (14 + 30 + 25 + STARE_DUST) * 12 + (26 + 12 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
+  // The pests (the 32 of `HUNG_DUST`, 3 rats and 5 dust bunnies of her stare and the V8’s 6 rats included) + the Medusa’s eight snakes and reward (bossSpecs.ts)
+  // + 13 climbers saved at 25 (belay duty, #1391, `BELAY.saveBonus`) + the catch (#1393, `THE_CATCH`) = 3917, + tricks = 4477, + the encore's prizes (#2695) = 4597, + the champion (#2655) = 4717
+  maxScore: 58 * 15 + (44 + 32 + STARE_DUST) * 12 + (26 + 6 + STARE_RATS) * 18 + 8 * 15 + 8 * 50 + 500 + 13 * 25 + 16 * 35 + THE_CATCH.score + ENCORE_POINTS + CHAMPION.score,
   message: 'You sent the Climbing Gym!',
   nextLevel: 'level7',
   // Authored from Alex's blockout (#514), the ride rebuilt from the ride kit's storyboard (#700, `gymTrack.ts`).
@@ -62,12 +63,12 @@ export const level6: LevelConfig = {
   // dust before the rats kept at 44 every later wave keeps its seeded places; the weights before them are seconds.
   // The waves follow the storyboard (#768): dust from
   // 7 s round the Flame's top and up in its fire's updraft (#945, the gym's `perch`), in sight on the climb to it and all
-  // through the roll across it, two rows hung over the roll at 8 and 9 s, and two hung past it at 6 s (#2205: perched pests are out of sight from the station, so a
+  // through the roll across it, two rows hung over the roll at 8 and 9 s, two hung past it at 6 s and eight from 7 to 10 s where a phone looks over its lip (#2862; #2205: perched pests are out of sight from the station, so a
   // car still there at 10 s, as in the smoke's ride shot, had two far ones to shoot), rats in the
   // Training Area's dark cave (11 s, as the last of the dust is shot) and on the mats after it,
   // 14 so some are still ahead on the U-turn out of the cave (#1038, #1039), nine lanternflies at 15 s on
   // the cave's roof the car rides under, seven of them at once so the banner has a swarm under it (#2127), then the
-  // lanternflies (#575), 37 of them from 16 s (#1187; nine went to the V, #2205, to keep the level under 4 a second, two to the waves round the champion, #2296),
+  // lanternflies (#575), 36 of them from 16 s (#1187; nine went to the V, #2205, to keep the level under 4 a second, two to the waves round the champion, #2296, one to the dust, #2862),
   // their swarm in groups landing one after another, the first two six strong (#2127),
   // the first on the cave's roof as the scouts are shot, then on the Starr the car looks at on
   // its way out of the cave, then on the Alaska walls beside the climbing car, each where the
@@ -80,10 +81,11 @@ export const level6: LevelConfig = {
   // pack's rats went to them), either side of the champion (#2655): he hides the Shield's wall from 28 s, and those that
   // landed there with the swarm's last outlived the drop and hung bunched behind the whole boss fight. Then eight more rats at 33 s as the car turns up out of the pit, sitting on
   // the pit's crash pads (#1394: shoot a pad's buckle and its rats fly, `crashPads.ts`), and dust hung ahead over the climb out and round the helix
-  // (`HUNG_DUST`, #2416).
+  // (`HUNG_DUST`, #2416; `up` is truthy so a row hangs: 0 would leave it on the floor, so the two rows on the look carry a small `up`).
   // Shoot the V2 sign and the V8 way round (#702) brings its own rats (#720): from 19 s, once the sign is shot (it can be
-  // until the car reaches it, ~20 s), they line the branch ahead (ridden 20.2–22.5 s), and only that run meets them.
-  // A skill again (#1059): the dust and the rats come a few at a time (the perch's 13 in two, the mats' 14 in two),
+  // until the car reaches it, ~20 s), six line the branch ahead (ridden 20.2–22.5 s), and only that run meets them; they were twelve, most of them
+  // specks on a phone, until the dust of 18 and 19 s hung nearer (#2862).
+  // A skill again (#1059): the dust and the rats come a few at a time (the perch's nine in two, the mats' 14 in two),
   // spread twice to three times as wide, as do the lanternflies' groups, and they leave if not shot in time (`DUST_DRAUGHT`,
   // `MAT_DIVE`), so a missed one is a lost score.
   // Belay duty (#1391, `combat/belay.ts`): a pest that lands near a climber goes for them instead, a save if shot in time
@@ -94,22 +96,24 @@ export const level6: LevelConfig = {
   ...withWavesAt(paceLevel({
     waves: [
       { type: 'dustBunny', count: 4, waveLabel: 'Chalk Dust!', weight: 0.01, formationSpread: 2, bystanders: { type: 'climber', count: 4 } },
-      { ...hungDust(2, 560, 0, 90), weight: 0.01 },
-      { ...hungDust(3, 1000, 0, 140), weight: 0.01 },
-      { ...hungDust(3, 1200, 220, 110), weight: 0.97 },
-      { ...hungDust(3, 700, 450, 160), weight: 2 },
+      hungDust(2, 560, 0, 90, 0.01),
+      hungDust(3, 1000, 0, 140, 0.01),
+      hungDust(3, 1200, 220, 110),
+      hungDust(3, 500, 300, 150, 2),
       hungDust(3, 700, 0, 160),
       hungDust(3, 700, 0, 160),
       { ...hungDust(3, 700, 0, 160), waveLabel: 'Dust Bunnies!' },
-      { type: 'dustBunny', count: 2, formation: 'line', formationOrigin: { ahead: 900, side: 0, up: 60, onLook: true }, formationSpread: 3 },
-      { type: 'dustBunny', count: 7, perch: true },
-      hungDust(3, 700, -150, 160),
-      hungDust(2, 700, -150, 160),
-      { type: 'dustBunny', count: 6, perch: true },
+      onLook('dustBunny', 'line', 3, 2, 900, 0, 60),
+      { type: 'dustBunny', count: 6, perch: true, weight: 0.01 },
+      hungDust(3, 500, 0, 150),
+      hungDust(3, 500, 0, 150, 0.01),
+      hungDust(2, 500, -150, 200, 2),
+      { type: 'dustBunny', count: 3, perch: true, weight: 0.01 },
+      hungDust(1, 700, -150, 160),
       { type: 'rat', count: 7, waveLabel: 'Rats on the Mats!', weight: 2, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 7, weight: 2, formationSpread: 3 },
       { type: 'lanternfly', count: 9, formationSpread: 3, swarmLead: [7] },
-      { type: 'lanternfly', count: 37, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
+      { type: 'lanternfly', count: 36, waveLabel: 'Lanternflies!', weight: 7, formationSpread: 2.5, swarmLead: [6, 12] },
       { type: 'lanternfly', count: 6, weight: 2, formationSpread: 2, bystanders: { type: 'climber', count: 3 } },
       { type: 'rat', count: 4, waveLabel: 'The Pack!', weight: 0.5, formationSpread: 3, bystanders: { type: 'climber', count: 3 } },
       { type: 'lanternfly', count: 4, weight: 7, formationSpread: 4.5 },
@@ -117,7 +121,7 @@ export const level6: LevelConfig = {
       { type: 'rat', count: 8, waveLabel: 'Crash Pads!', weight: 12, formationSpread: 3, pads: 8 },
     ],
     boss: 'medusa',
-    branch: { type: 'rat', count: 12, waveLabel: 'Pad Rats!', at: 19 },
+    branch: { type: 'rat', count: 6, waveLabel: 'Pad Rats!', at: 19 },
   }), ...HUNG_DUST, ...STARE_WAVES),
   mechanics: { encore: true },
   champion: true,

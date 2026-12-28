@@ -3,7 +3,7 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT, indexAtT, tAtDistance } from '@/track/arcLength.hot'
 import { clamp01, inWindow, smooth, windowAmount, type ExposureWindow } from './bossCycle.hot'
-import { fallDrop, frameAnchor, type FlatDir, type LeadTiming } from './bossAim.hot'
+import { fallDrop, frameAnchor, type FlatDir, type FrameRule, type LeadTiming } from './bossAim.hot'
 
 /**
  * The Helicopter's motion (Neon Metropolis's finale, #325), pure and on game time so a test can sample it.
@@ -54,6 +54,8 @@ export const HELI = {
   mainRotor: 22,
   tailRotor: 40,
 } as const
+/** `frameAnchor`'s part of `HELI`: `HELI` itself is only ever read by field, so the build turns it into plain numbers (#2851). */
+const HELI_FRAME: FrameRule = { above: HELI.above, minClearance: HELI.minClearance, maxLookSlope: HELI.maxLookSlope }
 
 /**
  * Its heading: the rider's, eased over `headingTau` and turned on by the measured turn rate × `lead` (`leadHeading`, the
@@ -156,11 +158,9 @@ export function dropInHeight(age: number): number {
 /** The angle it has spun through `t` s after its defeat: the rate ramps up linearly, then holds. */
 export function fallSpin(t: number): number {
   if (t <= 0) return 0
-  const { spin, spinRamp } = HELI_FALL
-  if (t < spinRamp) return (spin * t * t) / (2 * spinRamp)
-  return spin * (t - spinRamp / 2)
+  if (t < HELI_FALL.spinRamp) return (HELI_FALL.spin * t * t) / (2 * HELI_FALL.spinRamp)
+  return HELI_FALL.spin * (t - HELI_FALL.spinRamp / 2)
 }
-
 
 /**
  * Its pose at `age` s of its fight: a slow bob, a nose-down tilt that breathes and a lazy bank; without its tail rotor
@@ -172,9 +172,9 @@ export function heliPose(out: HeliPose, age: number, tailLost: boolean, sinceDef
   out.roll = Math.sin(age * 0.55 + 1) * 0.08
   out.yaw = -HELI.quarter * Math.sin(age * 0.25 + 0.6)
   if (tailLost) {
-    const { amplitude, rate } = TAIL_LOST_WOBBLE
-    out.yaw += amplitude * Math.sin(age * rate) + 0.3 * amplitude * Math.sin(age * rate * 2.1 + 0.7)
-    out.roll += 0.06 * Math.sin(age * rate * 1.3)
+    const swing = age * TAIL_LOST_WOBBLE.rate
+    out.yaw += TAIL_LOST_WOBBLE.amplitude * Math.sin(swing) + 0.3 * TAIL_LOST_WOBBLE.amplitude * Math.sin(swing * 2.1 + 0.7)
+    out.roll += 0.06 * Math.sin(swing * 1.3)
   }
   out.drop = 0
   if (sinceDefeat >= 0) {
@@ -212,7 +212,7 @@ export function anchorAt(out: Vector3, cam: Vector3, h: FlatDir, age: number, gr
   const ahead = HELI.ahead / Math.hypot(1, up)
   const lean = clamp01(Math.max(up, rise) / HELI.maxLookSlope)
   const side = HELI.climbLean * lean + HELI.side * Math.sin(age * HELI.weaveRate)
-  frameAnchor(out, cam, h, ahead, side, HELI, ground, Math.min(slope, 0)).y += up * ahead
+  frameAnchor(out, cam, h, ahead, side, HELI_FRAME, ground, Math.min(slope, 0)).y += up * ahead
   return out
 }
 
@@ -303,10 +303,9 @@ export function orbitWeight(radius: number): number {
 export function orbitAt(out: Vector3, cam: Vector3, turn: TurnCircle): Vector3 {
   // The turn's inward side: towards its centre, across the tangent
   const side = (turn.x - cam.x) * -turn.tz + (turn.z - cam.z) * turn.tx >= 0 ? 1 : -1
-  const { ahead, into, above } = ROOF_ORBIT
-  const along = Math.cos(into) * ahead
-  const across = Math.sin(into) * ahead * side
-  out.set(cam.x + turn.tx * along - turn.tz * across, cam.y + above, cam.z + turn.tz * along + turn.tx * across)
+  const along = Math.cos(ROOF_ORBIT.into) * ROOF_ORBIT.ahead
+  const across = Math.sin(ROOF_ORBIT.into) * ROOF_ORBIT.ahead * side
+  out.set(cam.x + turn.tx * along - turn.tz * across, cam.y + ROOF_ORBIT.above, cam.z + turn.tz * along + turn.tx * across)
   return out
 }
 

@@ -1,3 +1,4 @@
+import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
@@ -193,6 +194,48 @@ describe('theme park layout (level 1)', () => {
         expect(l.m.determinant()).toBeGreaterThan(0.5)
         for (const i of trackNear(l.x, l.z, 30)) expect(table.y[i] - l.y).toBeGreaterThan(20)
       }
+    })
+
+    // Half sizes as drawn in Decorations.tsx.
+    const footed = [
+      // The hedge box runs 3 under and 3 over its lot's plane; the blanket lies 1.2 over it.
+      ...layout.gardens.map((m) => ({ kind: 'garden', m, halfX: 17, halfZ: 10, under: 3, over: 3 })),
+      ...layout.picnics.map((m) => ({ kind: 'picnic', m, halfX: 12, halfZ: 8, under: 1.2, over: 1.2 })),
+    ]
+    const name = (l: (typeof footed)[number]) => `${l.kind} (${l.m.elements[12].toFixed(0)}, ${l.m.elements[14].toFixed(0)})`
+
+    it('fits each to the ground under its whole footprint, corners and all (#2883)', () => {
+      const steps = Array.from({ length: 9 }, (_, i) => i / 4 - 1)
+      const misfits: string[] = []
+      for (const l of footed) {
+        const bends = steps.flatMap((sx) => steps.map((sz) => {
+          const p = new Vector3(sx * l.halfX, 0, sz * l.halfZ).applyMatrix4(l.m)
+          return groundFn(p.x, p.z) - p.y
+        }))
+        const lo = Math.min(...bends)
+        const hi = Math.max(...bends)
+        if (lo < -l.under) misfits.push(`${name(l)} hangs ${(-lo).toFixed(1)} over the ground`)
+        if (hi > l.over) misfits.push(`${name(l)} has ground ${hi.toFixed(1)} through it`)
+      }
+      expect(misfits).toEqual([])
+    })
+
+    it('stands none of them on a tent, a pole, a bench, a flower bed or a stall (#2883)', () => {
+      const props = [
+        ...footprints(),
+        ...layout.benches.map((b) => ({ kind: 'bench', x: b.x, z: b.z, r: 7 })),
+        ...layout.flowerBeds.map((b) => ({ kind: 'flower bed', x: b.x, z: b.z, r: 7 })),
+      ]
+      const clashes: string[] = []
+      for (const l of footed) {
+        const toLot = l.m.clone().invert()
+        for (const p of props) {
+          const at = new Vector3(p.x, 0, p.z).applyMatrix4(toLot)
+          const off = Math.hypot(Math.max(0, Math.abs(at.x) - l.halfX), Math.max(0, Math.abs(at.z) - l.halfZ))
+          if (off < p.r) clashes.push(`${name(l)} on ${p.kind} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`)
+        }
+      }
+      expect(clashes).toEqual([])
     })
   })
 

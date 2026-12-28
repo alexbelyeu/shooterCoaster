@@ -383,7 +383,7 @@ export async function firstVisitCheck(browser, base, id, viewport) {
   })
   const times = { titleMs: startup.playReady ?? null, rideMs: startup.firstPlayingFrame ?? null, killMs: kill?.ms ?? null }
   const parts = firstVisitParts(runLog, times.rideMs)
-  problems.push(...firstVisitProblems(viewport, times, BUDGETS.firstVisit))
+  problems.push(...firstVisitProblems(viewport, times, BUDGETS.firstVisit, Number(process.env.SC_BUILD_SECONDS) || null))
   const shot = await page.screenshot({ path: path.join(OUT, phone ? 'mobile-first-kill.png' : 'first-kill.png'), timeout: SHOT_TIMEOUT })
   if (kill) {
     if (level !== 'level1') problems.push(`PLAY on a first visit started ${level}, not level1`)

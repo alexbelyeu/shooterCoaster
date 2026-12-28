@@ -4,7 +4,7 @@ import { eventBus } from '@/core/EventBus'
 import { placeSound, sfx } from '@/audio/sfx'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { clearPetrify, PETRIFY, PETRIFY_BREAK, PETRIFY_EDGE } from '@/effects/petrify'
-import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/gym/encore'
 import { MEDUSA_CHALK_BURST_DEATH_STYLE, MEDUSA_SNAKE_DEATH_STYLE } from '@/effects/worldDeathStyles/gym'
 import { STAR } from '@/levels/environments/biomes/gym/blockout'
 import { BACKDROP } from '@/levels/environments/biomes/gym/grimeShader'
@@ -340,7 +340,7 @@ export default function Medusa(props: BossProps) {
       rigging={<instancedMesh ref={spineRef} args={[MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_MAT, SEGMENTS]} frustumCulled={false} />}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={MEDUSA_DEFEAT.goneS}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={encore.burst}
       deathStyle={MEDUSA_SNAKE_DEATH_STYLE}
     >
       <group ref={starRef} position={HUB} rotation={[0, FACING_YAW, 0]} visible={false}>

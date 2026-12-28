@@ -245,22 +245,21 @@ function carrySeconds(sinceWings: number): number {
 
 /** Its carry `sinceWings` s after both storm lanterns broke (negative before). */
 export function carryAt(out: CarryState, sinceWings: number): CarryState {
-  const { grabS, holdS, period } = ROC_CARRY
   const c = carrySeconds(sinceWings)
   out.stage = 'none'
   out.k = 0
   out.n = 0
   if (c < 0) return out
   out.n = carryIndex(sinceWings)
-  if (c < grabS) {
+  if (c < ROC_CARRY.grabS) {
     out.stage = 'grab'
-    out.k = c / grabS
-  } else if (c < grabS + holdS) {
+    out.k = c / ROC_CARRY.grabS
+  } else if (c < ROC_CARRY.grabS + ROC_CARRY.holdS) {
     out.stage = 'hold'
-    out.k = (c - grabS) / holdS
+    out.k = (c - ROC_CARRY.grabS) / ROC_CARRY.holdS
   } else {
     out.stage = 'after'
-    out.k = (c - grabS - holdS) / (period - grabS - holdS)
+    out.k = (c - ROC_CARRY.grabS - ROC_CARRY.holdS) / (ROC_CARRY.period - ROC_CARRY.grabS - ROC_CARRY.holdS)
   }
   return out
 }

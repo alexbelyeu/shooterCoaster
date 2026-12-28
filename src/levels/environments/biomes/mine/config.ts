@@ -30,6 +30,9 @@ export const HALL_BOUNDS: PlacementBounds = {
 /** The cave floor's height; the lake's bed sinks below the water (`LAKE_SURFACE`) inside `LAKE`. */
 export const FLOOR_Y = 20
 
+/** The ride's line west out of the station. */
+export const STATION_Z = 1250
+
 /** The underground lake: an ellipse in the loop's middle, its bed `depth` under the water at the centre. */
 export const LAKE = { x: 150, z: -150, rx: 650, rz: 760, depth: 55 } as const
 
@@ -121,7 +124,7 @@ export const ORE_STAMP = { x: 740, z: -600, yaw: -0.6, heads: 3, gap: 16, height
 
 /**
  * The floor's low rubble (#1840): up to `height` over `FLOOR_Y`, none within `flat` of the machines and the spire's foot,
- * nor within `clear` of the drift's `lane` (the ride's line along the floor, from the shaft's foot to the helix), rising
+ * nor within `clear` of the `lane` (the ride's line along the floor, from the station to the helix), rising
  * to full over the next `rise`; its swells `shift`ed so none lies on the cart spurs' rails (`mineFloor.test.ts`).
  */
 export const RUBBLE = {
@@ -130,6 +133,8 @@ export const RUBBLE = {
   clear: 40,
   rise: 120,
   lane: [
+    [200, 1205],
+    [-1100, 1205],
     [-1100, 350],
     [-1170, -60],
     [-1100, -560],
