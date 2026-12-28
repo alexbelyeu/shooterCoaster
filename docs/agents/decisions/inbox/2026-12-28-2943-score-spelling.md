@@ -4,7 +4,7 @@
 **Decision:** The build writes a black key as one letter (`C#5` → `H5`), drops the octave of a note that is the nearest one to the note before it in its bar,
 and names voices `a`, `b`, … Under the score's first line `short`, the parser reads that. A score's source can't use it: `H4` there is still an error.
 Voices a night rule names (`nightVoices`) keep their names. The score ships as a template literal, where a line break is one byte, not two.
-**Consequences:** 134 B gz back in arctic, 207 in jungle, 273 in sky, 244 in the park. Code that looks a voice up by name must add that name to `nightVoices`.
+**Consequences:** 96 B gz back in arctic, 158 in jungle, 137 in sky, 151 in the park. Code that looks a voice up by name must add that name to `nightVoices`.
 Carrying the octave over the bar line was tried too: it won bytes in the sky and the park and none in arctic or jungle.
 
 ## 2026-12-28 — The jungle guardian and the blimp read constant objects field by field too (Builder, #2943)
