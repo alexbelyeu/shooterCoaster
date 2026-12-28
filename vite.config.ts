@@ -257,8 +257,11 @@ export default defineConfig(({ mode }) => {
       // arguments a call, which gzips smaller than its body pasted at each use (#2222, DECISIONS). Builds drop `console.warn` / `console.log`
       // calls, three's ~80 warnings with their text (~1.8 KB gz, #1507): no player reads them, the smoke and telemetry read
       // only errors, and `npm run dev` (unminified) still prints them. `console.error` stays.
+      // `pure_getters` takes a property read as free of side effects: a bare `void el.offsetWidth` that forces a layout is dropped, so
+      // call `getBoundingClientRect()`, as lint asks. Never `unsafe`: it reads an exported `{ value: 0 }` that only other chunks write as 0 for
+      // good (`DUSK`: no world's sky turned to dusk), and no test sees it (#2943, DECISIONS).
       minify: 'terser',
-      terserOptions: { ecma: 2020, module: true, compress: { passes: 3, inline: 1, pure_funcs: ['console.warn', 'console.log'] } },
+      terserOptions: { ecma: 2020, module: true, compress: { passes: 3, inline: 1, pure_getters: true, pure_funcs: ['console.warn', 'console.log'] } },
       rollupOptions: {
         ...(turntable && { input: [path.resolve(__dirname, 'turntable.html'), path.resolve(__dirname, 'rides.html')] }),
         output: {

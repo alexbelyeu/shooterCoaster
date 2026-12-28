@@ -14,7 +14,7 @@ export default function BossBar() {
     const el = barRef.current
     if (el && hpLeft < lastHp.current) {
       el.classList.remove('is-hit')
-      void el.offsetWidth
+      void el.getBoundingClientRect()
       el.classList.add('is-hit')
     }
     lastHp.current = hpLeft

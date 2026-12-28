@@ -28,7 +28,7 @@ function play(el: HTMLDivElement, track: GhostTrack): () => void {
     if (at.index !== last && track.shot[at.index]) {
       // Restart the flick's animation.
       el.classList.remove('is-firing')
-      void el.offsetWidth
+      void el.getBoundingClientRect()
       el.classList.add('is-firing')
     }
     last = at.index
