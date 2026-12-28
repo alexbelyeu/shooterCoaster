@@ -20,6 +20,8 @@ over the slow finale); the `challenge` gate's figures are near their limits: bas
 - **0–8 s, the station and the lift.** Kite raiders and storm puffs ahead while the chain climbs past the lighthouse:
   well paced (5–10 targets), but it is level 1's lift with kites for balloons and level 2's with crows. At 8 s the
   lighthouse fills the right of the frame and one target is left.
+  Since #2908 the launch runs along a planked quay round a bay bitten out of Harbour Island's south shore: open air and cloud
+  left and ahead of the rider from the first second (`2908-harbour-bay.jpg`: before, after, night, phone).
 - **10–14 s, the crest and the drop.** "Round the Islands!" sends 30 kites in a spiral: 23 shootable at 14 s, a cloud of
   red specks rather than a moment.
 - **16–17 s, the whiteout.** "Into the Storm!" over a blank white frame: the dip under the cloud sea is a dark section in

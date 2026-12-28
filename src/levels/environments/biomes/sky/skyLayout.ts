@@ -9,7 +9,7 @@ import { CLOUD_Y, FAR_ISLANDS, FALL_ISLE, HARBOUR, ISLAND_SIDES, ISLANDS, JUMP_I
 // and loose rocks drifting round them.
 
 /** How far under the turf's top the floor lies there: the station's rails, 11.5 over the turf at their lowest, keep `TRACK_CLEARANCE` over the floor. */
-const TURF_SINK = 5
+export const TURF_SINK = 5
 /** How far a fall runs on under the cloud sea's top, so once the clouds part it thins to spray in the air, not on the old cloud line (#1555). */
 export const FALL_HANG = 240
 
@@ -22,7 +22,25 @@ export function onTurf(isle: { x: number; z: number; radius: number }, x: number
   return Math.hypot(dx, dz) < (isle.radius * Math.cos(side / 2)) / Math.cos(off)
 }
 
+/** Harbour Island's whole 14-gon, its bay included: the towers in the bay stand at the turf's height, on `BAY_ROCKS`. */
 export const onHarbourTurf = (x: number, z: number): boolean => onTurf(HARBOUR, x, z)
+
+/**
+ * Harbour Island's bay (#2908): how far out its shore lies, as a share of the plain 14-gon's, at each of the turf band's 42
+ * corners from bearing -34 degrees on (0 is +z, south), so the station's quay looks out over open air. 1 everywhere else.
+ */
+const BAY = [1, 0.66, 0.5, 0.42, 0.34, 0.34, 0.34, 0.34, 0.36, 0.4, 0.8] as const
+const BAY_FROM = -4
+/** The turf band's corners, three to a side of the 14-gon. */
+export const HEM_SIDES = ISLAND_SIDES * 3
+
+/** The shore's share of the plain 14-gon on the bearing (dx, dz) from the harbour's middle; near enough straight between two corners. */
+export function harbourShore(dx: number, dz: number): number {
+  const at = (Math.atan2(dx, dz) * HEM_SIDES) / (2 * Math.PI) - BAY_FROM
+  const k = Math.floor(at)
+  const share = (n: number) => BAY[n] ?? 1
+  return 1 / ((k + 1 - at) / share(k) + (at - k) / share(k + 1))
+}
 
 /**
  * Sky Harbour's floor and its ground as drawn (`index.ts`): Harbour Island's turf and the jump's islands' (#1175), the
@@ -34,6 +52,9 @@ export function skyFloor(x: number, z: number): number {
   const isle = JUMP_ISLES.find((i) => onTurf(i, x, z))
   return isle ? isle.top - TURF_SINK : CLOUD_Y
 }
+
+/** The loose rocks under the ride's towers in the bay: x, z, their tops at the floor the towers are planned on. */
+export const BAY_ROCKS = [[145, 623], [93, 509], [-3, 429]] as const
 
 export interface Island {
   x: number

@@ -5,7 +5,7 @@ import { sampleAtOrAfter } from '@/track/setPieces'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { mineLayout } from './mineLayout'
-import { HEAPS } from './mineFloor'
+import { CASTOFFS, HEAPS, beside } from './mineFloor'
 import { FLOOR_Y, RUBBLE, lakeDepthShare, rubble, stopeShare } from './config'
 
 describe("level 10's floor (#1840)", () => {
@@ -47,6 +47,18 @@ describe("level 10's floor (#1840)", () => {
       expect(index.near(x, z, 60), `heap at ${x}, ${z}`).toBe(false)
       expect(lakeDepthShare(x, z)).toBeLessThan(0)
       expect(stopeShare(x, z)).toBeLessThan(0)
+    }
+  })
+
+  it('lays something of the mine on the slope every second from the drift to the lake, close to the rails and off them (#2906)', () => {
+    const { from, every, count, off } = CASTOFFS
+    expect(every).toBeLessThan(160) // units the car rides in a second
+    for (let k = 0; k < count; k++) {
+      const side = k === 2 ? 1 : -1
+      const [x, , z] = beside(table, from + k * every, 0, side * off)
+      expect(index.near(x, z, 26), `castoff ${k}`).toBe(false)
+      expect(rubble(x, z)).toBeLessThan(1)
+      expect(layout.beams.some(({ a }) => Math.hypot(a[0] - x, a[2] - z) < 40) || layout.carts.some((c) => c.tip && Math.hypot(c.x - x, c.z - z) < 1), `castoff ${k}`).toBe(true)
     }
   })
 })

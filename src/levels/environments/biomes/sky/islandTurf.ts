@@ -2,8 +2,8 @@ import type { TrackIndex } from '@/levels/environments/shared/trackClearance'
 import { clamp01, smoothstep } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
 import { ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
-import { BUILDINGS, footprint, type SkyDressing } from './skyDressing'
-import type { Island, SkyLayout } from './skyLayout'
+import { BUILDINGS, footprint, QUAY_HALF, type SkyDressing } from './skyDressing'
+import { harbourShore, type Island, type SkyLayout } from './skyLayout'
 
 // Sky Harbour's turf as grass on a hill (#1839), pure: each island's top is a subdivided 14-gon over its keel
 // (`skyGeometry.ts` `turfGeometry`), raised in a crown and a few hummocks that fall to nothing at the rim. Everything
@@ -69,12 +69,12 @@ function segmentDistance(x: number, z: number, [ax, az, bx, bz]: Segment): numbe
 /**
  * One island's turf: `rings` rings of a subdivided 14-gon (ring k has 14k vertices along the sides, `14 * rings²`
  * triangles), turned by the island's yaw so its rim lies on the keel's turf band. A spot is flat over every cell that
- * reaches into it, so the drawn turf under it is flat too.
+ * reaches into it, so the drawn turf under it is flat too. `shore` pulls its rim in (Harbour Island's bay).
  */
-export function islandTurf(isle: Island, rings: number, spots: readonly TurfSpot[], track: TrackIndex, seed: number, paths: readonly Segment[] = []): TurfMesh {
+export function islandTurf(isle: Island, rings: number, spots: readonly TurfSpot[], track: TrackIndex, seed: number, paths: readonly Segment[] = [], shore?: (u: number, w: number) => number): TurfMesh {
   const rng = createRng(seed)
   const R = isle.radius
-  const cell = (1.15 / rings) * R
+  const cell = (1.3 / rings) * R
   // The crown, then four hummocks: (u, w) in radii, size, height
   const bumps = [[(rng() - 0.5) * 0.4, (rng() - 0.5) * 0.4, 0.9 + rng() * 0.3, CROWN]]
   for (let k = 0; k < 4; k++) {
@@ -98,8 +98,9 @@ export function islandTurf(isle: Island, rings: number, spots: readonly TurfSpot
   let v = 0
   const vertex = (u: number, w: number, ring: number) => {
     // Turned as `yawScaleMatrix` turns the keel: about +y by the island's yaw
-    const x = isle.x + (cos * u + sin * w) * R
-    const z = isle.z + (-sin * u + cos * w) * R
+    const reach = (shore?.(u, w) ?? 1) * R
+    const x = isle.x + (cos * u + sin * w) * reach
+    const z = isle.z + (-sin * u + cos * w) * reach
     let flat = track.near(x, z, TRACK_FLAT + cell) ? 0 : track.near(x, z, TRACK_FLAT + 1.5 * cell) ? 0.5 : 1
     for (const s of spots) flat = Math.min(flat, smoothstep((Math.hypot(x - s.x, z - s.z) - s.r - cell) / (cell / 2)))
     let relief = 0
@@ -138,14 +139,15 @@ export function islandTurf(isle: Island, rings: number, spots: readonly TurfSpot
  * buildings, lighthouse and mast are joined to the pier by worn paths. Harbour Island's town is in the ride's opening
  * shot (30 rings); the skyline is far off in the fog (2).
  */
-export function skyTurf(layout: SkyLayout, { props }: SkyDressing, track: TrackIndex, carried: readonly number[] = []): TurfMesh[] {
+export function skyTurf(layout: SkyLayout, { props, quay }: SkyDressing, track: TrackIndex, carried: readonly number[] = []): TurfMesh[] {
   return layout.islands.flatMap((isle, n) => {
     if (carried.includes(n)) return []
     const mine = props.filter((p) => footprint(p) > 0 && p.y === isle.top && Math.hypot(p.x - isle.x, p.z - isle.z) < isle.radius * 1.02)
     const spots = mine.map((p) => ({ x: p.x, z: p.z, r: footprint(p) }))
     if (n > 0) return [islandTurf(isle, n < layout.skyline ? 5 : 2, spots, track, 1839 + n)]
     const harbour = [{ x: LIGHTHOUSE.x, z: LIGHTHOUSE.z, r: LIGHTHOUSE.radius * 2.3 }, { x: MAST.x, z: MAST.z, r: 18 }]
+    const deck = quay.map(({ x, z }) => ({ x, z, r: QUAY_HALF }))
     const paths = pathNetwork([{ x: STATION.x - 50, z: STATION.z }, ...harbour, ...mine.filter((p) => BUILDINGS.includes(p.kind))])
-    return [islandTurf(isle, 30, [...spots, ...harbour], track, 1839, paths)]
+    return [islandTurf(isle, 30, [...spots, ...harbour, ...deck], track, 1839, paths, harbourShore)]
   })
 }
