@@ -11,6 +11,8 @@ import { glanceOff } from '@/combat/glance'
 import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_PART_DEATH_STYLE, fallOf, type DeathLayer, type DeathStyle } from '@/effects/deathStyles'
 import { flashMesh, restoreMesh } from '@/entities/enemies/hitFlash'
 import { createKillPop, finishKillPop, startKillPop, tickKillPop, type KillPop } from '@/entities/enemies/killPop'
+import { getLevelConfig } from '@/levels/LevelRegistry'
+import { afterDark } from '@/levels/environments/nightPreset'
 import { e2eBoss, isE2E } from '@/testing/e2eState'
 import type { ArcTable } from '@/track/arcLength'
 import type { TowMechanic } from '@/track/mechanics'
@@ -41,6 +43,8 @@ export interface BossFrame {
   scaleHits: (scale: number) => void
   /** What a hit takes until the next frame: 1 before each `move`, which may set a binary fraction (0.25), so hit points still come out whole (the Giant Scorpion under the sand, #2910). */
   harm: number
+  /** A Night Ride (`afterDark`, #2948): a boss swaps one of his day's moves for one he makes only then. */
+  night: boolean
 }
 
 export interface BossProps {
@@ -149,6 +153,10 @@ export default function BossBase({
   /** `killer`: the weak point whose hit beat it. */
   const clock = useRef({ age: 0, defeatedAt: -1, killer: -1, told: false, placed: false, announced: false })
   const frame = useRef({} as BossFrame).current
+  const [night] = useState(() => {
+    const { currentLevel, runVariant } = useGameStore.getState()
+    return afterDark(getLevelConfig(currentLevel ?? '')?.biome, runVariant)
+  })
   // Two clocks: the fight's starts on the arrival frame (that frame moves 0), whatever the tell already ran.
   const [gameStep] = useState(gameClockStep)
   const [tellStep] = useState(gameClockStep)
@@ -378,6 +386,7 @@ export default function BossBase({
     frame.forfeit = forfeit
     frame.scaleHits = scaleHits
     frame.harm = 1
+    frame.night = night
     flipped.clear()
     move(frame)
     // Announced once placed, so the arrival is heard from where the boss is.

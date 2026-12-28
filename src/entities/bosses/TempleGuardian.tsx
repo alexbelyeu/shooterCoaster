@@ -10,7 +10,6 @@ import { TEMPLE_SPIDER_GEO } from '@/entities/enemies/jungleEnemyAssets'
 import { SCORE_VALUES } from '@/levels/scoring'
 import { GUARDIAN_BANKS, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
 import { distanceAtT } from '@/track/arcLength.hot'
-import { useGameStore } from '@/store/useGameStore'
 import { DUSK } from '@/levels/environments/shared/dusk'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { damp, smoothingFactor } from '@/track/cameraRig.hot'
@@ -153,7 +152,6 @@ export default function TempleGuardian(props: BossProps) {
   }, [camera, groundFn])
 
   const move = useMemo(() => {
-    const night = useGameStore.getState().runVariant === 'night'
     const heartTarget = `boss:${id}:${HEART}`
     let placed = false
     let yaw = 0
@@ -187,7 +185,7 @@ export default function TempleGuardian(props: BossProps) {
       shake(SLAM_TRAUMA)
       hurl()
     }
-    return ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
+    return ({ root, parts, state, dt, age, sinceDefeat, retract, night }: BossFrame) => {
       const fighting = sinceDefeat < 0
       const narrow = isNarrow(camera)
       camera.getWorldPosition(_cam)

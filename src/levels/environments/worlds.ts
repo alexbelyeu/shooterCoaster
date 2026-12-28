@@ -81,6 +81,8 @@ export interface World {
   showstopper: readonly DeathLayer[]
   /** The prize gun only it hands out (#2411), in the ring of its rides' second pickup; `loadWorld` puts it in `WEAPONS`. */
   gun?: WorldGun
+  /** The HUD's board for the Barker's Call (#1367), on a world with a `barkerCall` level. */
+  barkerBoard?: ComponentType
   /** The trick shot only its rides have (#2734); without one they call the shared ones alone. */
   trick?: WorldTrick
   /** The front of the car its riders sit in (#2765); without one they see none. */

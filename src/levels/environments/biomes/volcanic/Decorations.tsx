@@ -13,6 +13,8 @@ import { VOLCANO, VOLCANO_SITE } from '../../volcanoGeometry'
 import { createCalderaTerrainMaterial } from './lakeLight'
 import { dragon } from './dragon'
 import { lavaArch } from './lavaArch'
+import { throatRocks } from './throat'
+import { volcanoBaseY } from './volcanoShared'
 import { shardGroup } from './wake'
 
 /** A shard group's footprint at scale 1, for its contact shadow. */
@@ -45,7 +47,7 @@ export default function VolcanicDecorations({ heightFn, groundFn, track }: Biome
     return scatterPositions(createRng(2511), 30, 200, 4000, heightFn, heightFn, Math.PI / 6).map((p) => ({ ...p, y: p.y + 5, yaw: rng() * Math.PI * 2, scale: 8 + rng() * 12 }))
   }, [heightFn])
 
-  const rocks = useMemo(() => mergePainted([dragon(groundFn), ...lavaArch()]), [groundFn])
+  const rocks = useMemo(() => mergePainted([dragon(groundFn), ...lavaArch(), ...throatRocks(volcanoBaseY(heightFn))]), [groundFn, heightFn])
   useDispose(rocks)
 
   useContactShadows(

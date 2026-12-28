@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ATMOSPHERES, type AtmosphereConfig } from './atmosphere'
-import { DAY_SHIFT, NIGHT_ATMOSPHERES, SUNRISE, atmosphereFor, turnedRide } from './nightPreset'
+import { afterDark, DAY_SHIFT, NIGHT_ATMOSPHERES, SUNRISE, atmosphereFor, turnedRide } from './nightPreset'
 import type { BiomeType } from '@/types/level'
 
 /** Relative luminance of an sRGB hex, near enough for "darker than". */
@@ -13,6 +13,15 @@ const nights = Object.entries(NIGHT_ATMOSPHERES) as [BiomeType, AtmosphereConfig
 describe('night presets', () => {
   it.each(['themePark', 'desert', 'ocean', 'arctic', 'volcanic', 'gym', 'jungle', 'sky'] as const)('%s has one', (biome) => {
     expect(turnedRide(biome)).toMatchObject({ name: 'Night Ride', to: 'night' })
+  })
+
+  it('is after dark on a Night Ride alone: not by day, nor where turning the ride over brings the lights up (#2948)', () => {
+    for (const [biome] of nights) {
+      expect(afterDark(biome, 'night'), biome).toBe(true)
+      expect(afterDark(biome, 'day'), biome).toBe(false)
+    }
+    for (const biome of ['city', 'mine'] as const) expect(afterDark(biome, 'night'), biome).toBe(false)
+    expect(afterDark(undefined, 'night')).toBe(false)
   })
 
   it('turns the night city to sunrise, never called a night (#2769)', () => {

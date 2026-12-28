@@ -107,24 +107,17 @@ function KillProjector() {
       const at = hitPopupPlace(((mirrorX() * vec.x + 1) / 2) * size.width, ((1 - vec.y) / 2) * size.height, r, size.width)
       eventBus.emit('score-popup:screen', { screenX: at.x, screenY: at.y, multiplier, score, hit: true })
     }
-    eventBus.on('boss:hit', onBossHit)
-    eventBus.on('enemy:killed', onKilled)
-    eventBus.on('wave:announce', onWord)
-    eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
-    eventBus.on(BELAY_SAVED_EVENT, onSaved)
-    eventBus.on(BELAY_WHIPPER_EVENT, onWhipper)
-    eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
-    eventBus.on(BONUS_SCORED_EVENT, onKilled)
-    return () => {
-      eventBus.off('boss:hit', onBossHit)
-      eventBus.off('enemy:killed', onKilled)
-      eventBus.off('wave:announce', onWord)
-      eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
-      eventBus.off(BELAY_SAVED_EVENT, onSaved)
-      eventBus.off(BELAY_WHIPPER_EVENT, onWhipper)
-      eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
-      eventBus.off(BONUS_SCORED_EVENT, onKilled)
-    }
+    const offs = [
+      eventBus.on('boss:hit', onBossHit),
+      eventBus.on('enemy:killed', onKilled),
+      eventBus.on('wave:announce', onWord),
+      eventBus.on(BYSTANDER_HIT_EVENT, onBystander),
+      eventBus.on(BELAY_SAVED_EVENT, onSaved),
+      eventBus.on(BELAY_WHIPPER_EVENT, onWhipper),
+      eventBus.on(STATUE_SHATTERED_EVENT, onShattered),
+      eventBus.on(BONUS_SCORED_EVENT, onKilled),
+    ]
+    return () => offs.forEach((off) => off())
   }, [camera, size, vec])
 
   return null
