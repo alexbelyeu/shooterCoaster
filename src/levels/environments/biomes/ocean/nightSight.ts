@@ -40,6 +40,6 @@ export const nightSight: NightSight = {
   call: (at) => sfx().whaleSong(placeSound(at)),
   burst: {
     ...WHALE_RAM_DEATH_STYLE,
-    layers: [layer({ shape: 'mote', count: 48, colors: ['#7dffe6'], glow: 1.1, speed: [30, 110], size: 1.6, form: ring })],
+    layers: [layer('mote', 48, 1.6, ['#7dffe6'], [30, 110], { glow: 1.1, form: ring })],
   },
 }
