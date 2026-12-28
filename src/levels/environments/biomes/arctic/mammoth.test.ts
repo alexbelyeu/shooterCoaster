@@ -8,7 +8,8 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { ENTRY_SECONDS_MAX, formationSlots, placeFormationWave, rideAheadOfWaves, trackPoint } from '@/entities/spawning/spawnPlacement'
-import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { createRng } from '@/utils/rng'
 import {
   BLOCK,
@@ -77,7 +78,8 @@ describe('the Mammoth on level 4’s ride', () => {
   const table = buildArcTable(curve)
   const speeds = rideModel(level.track, table)
   const profile = rideProfile(table, speeds, 60)
-  const groundFn = createTerrainSurface(biomeHeightFunction(level.biome, sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize(level.biome))
+  const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+  const groundFn = drawnTerrain(level.biome, biomeHeightFunction(level.biome, trackSamples), trackSamples).surface
   const { trackScale } = getTrackDimensions(level.track)
   const indexAt = (s: number) => indexAtT(table, tAtLoopDistance(table, profile[Math.round(s * 10)]))
 

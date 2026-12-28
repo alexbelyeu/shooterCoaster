@@ -7,7 +7,8 @@ import { riddenBetween } from '@/track/ridePhysics.hot'
 import { withDarkSections, withTunnels } from '@/track/setPieces'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { createRng } from '@/utils/rng'
-import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { BIOMES, biomeHeightFunction } from '../../biomeRegistry'
 import { buildTrackIndex, trackFrameAt } from '../../shared/trackClearance'
 import { DUNE_SLIP, RUN, duneRise, placeOnSlip, slideHalfWidth, slipSite, slipSlots, slipToWorld } from './duneSlip'
@@ -18,8 +19,9 @@ const level = SLIP_LEVELS.find((l) => l.id === 'level2')!
 const curve = createTrackCurve(level.track)
 // The table the scene rides (`LevelScene`).
 const table = withDarkSections(withTunnels(buildArcTable(curve), level.track.tunnels, getTrackDimensions(level.track).trackScale), level.track.darkSections)
-const heightFn = biomeHeightFunction(level.biome, sampleTrackPath((t) => curve.getPointAt(t)))
-const groundFn = createTerrainSurface(heightFn, getTerrainMeshSize(level.biome))
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const heightFn = biomeHeightFunction(level.biome, trackSamples)
+const groundFn = drawnTerrain(level.biome, heightFn, trackSamples).surface
 const speeds = rideModel(level.track, table)
 const wave = level.enemies.find((w) => w.slip)!
 const site = slipSite(table, speeds, wave.spawnDelay!, groundFn)

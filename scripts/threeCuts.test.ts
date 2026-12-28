@@ -117,6 +117,14 @@ describe('three cuts', () => {
     expect(src.match(/\.xr\b|navigator\.xr/)?.[0]).toBeUndefined()
   })
 
+  it('cuts the compressed texture formats, which src/ and the models never use, and no other', () => {
+    expect(src.match(/Compressed\w*Texture|KTX2|_(S3TC|PVRTC|ETC[12]|ASTC|BPTC|RGTC[12])_/)?.[0]).toBeUndefined()
+    for (const file of files.filter((f) => /\.(glb|gltf)$/i.test(f))) expect(JSON.stringify(modelJson(fs.readFileSync(file))), file).not.toContain('KHR_texture_basisu')
+    const formats = (code: string) => [...code.slice(code.indexOf('function WebGLUtils('), code.indexOf('return { convert: convert }')).matchAll(/p === (\w+)/g)].map((m) => m[1])
+    expect(formats(three).length).toBeGreaterThan(40)
+    expect(formats(cut)).toEqual(formats(three).filter((f) => !/_(S3TC|PVRTC|ETC[12]|ASTC|BPTC|RGTC[12])_/.test(f)))
+  })
+
   it('leaves every shader the same program under the defines the game can have', () => {
     const before = shaders(three)
     const after = shaders(cut)

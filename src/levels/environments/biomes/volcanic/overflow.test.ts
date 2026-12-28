@@ -75,7 +75,7 @@ describe("level 5's Overflow (#1386)", () => {
   })
 
   it('sets some of the plain\'s trees alight before the Titan rises', () => {
-    const trees = levelTrees('volcanic', { trees: TREES }, 60, heightFn, table)
+    const trees = levelTrees('volcanic', { trees: TREES }, 60, heightFn, heightFn, table)
     const lit = trees.filter((tree) => treeCatches(tree.y, 1) < OVERFLOW.to)
     expect(lit.length).toBeGreaterThan(5)
     expect(lit.length).toBeLessThan(trees.length)

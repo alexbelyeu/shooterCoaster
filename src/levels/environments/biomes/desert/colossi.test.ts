@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { getTrackDimensions } from '@/track/trackDimensions'
-import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { COLOSSI, KING } from './colossi'
 import { PYRAMID_BASE_Y } from './desertTrack'
 import { PYRAMID } from './landmarks'
@@ -13,7 +14,8 @@ const { track } = shippedLevel('level2')
 const curve = createTrackCurve(track)
 const { eyeHeight } = getTrackDimensions(track)
 const rails = Array.from({ length: 3000 }, (_, i) => curve.getPointAt(i / 3000).clone())
-const groundFn = createTerrainSurface(createHeightFunction('desert', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('desert'))
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const groundFn = drawnTerrain('desert', createHeightFunction('desert', trackSamples), trackSamples).surface
 const site = new THREE.Matrix4().makeRotationY(PYRAMID.yaw).setPosition(PYRAMID.x, PYRAMID_BASE_Y, PYRAMID.z)
 const kings = COLOSSI.map((m) => buildPyramidStone(KING, 48).applyMatrix4(m).applyMatrix4(site))
 
