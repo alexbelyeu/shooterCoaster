@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { type Roster, RUN_SECONDS, paceLevel, pacingTimes } from './pacing'
-import { ENTRY_SECONDS_MAX } from '@/entities/spawning/spawnPlacement'
+import { ENTRY_SECONDS_MAX } from '@/entities/spawning/rideAhead'
 
 const balloons = (n: number, weight?: number) => ({ type: 'balloon' as const, count: n, ...(weight ? { weight } : {}) })
 

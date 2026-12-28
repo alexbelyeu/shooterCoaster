@@ -200,7 +200,7 @@ export function wallSlots(count: number, walls: readonly WallSurface[], rng: Rng
 export const BYSTANDER_SPACING = 90
 
 /**
- * Bystander climbers' slots, placed on a wall when their wave activates (`spawnPlacement.ts` `placeWallClimbers`):
+ * Bystander climbers' slots, placed on a wall when their wave activates (`wallSwarm.ts` `placeWallClimbers`):
  * `du` the nudge off its place in the row, `dv` its start as a fraction of the wall's height.
  */
 export function bystanderSlots(count: number, rng: Rng): SwarmSlot[] {

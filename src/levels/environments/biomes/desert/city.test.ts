@@ -7,8 +7,8 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { drawnTerrain } from '@/utils/thinTerrain'
 import { buildTrackIndex } from '../../shared/trackClearance'
-import { HOUSE, HOUSE_DOWN, HOUSE_RADIUS, JETTY, jettyObstacles, layoutCity, layoutHouses, layoutJetties, layoutRoofs, MINARET, PLOUGHING, ROOF } from './city'
-import { broughtDown, ploughedThrough } from './city.hot'
+import { HOUSE, HOUSE_DOWN, HOUSE_RADIUS, JETTY, jettyObstacles, jettyScreens, layoutCity, layoutHouses, layoutJetties, layoutRoofs, MINARET, PLOUGHING, ROOF } from './city'
+import { broughtDown, jettyHides, ploughedThrough } from './city.hot'
 import { desertObstacles, layoutDesert } from './desertLayout'
 
 const curve = createTrackCurve(shippedLevel('level2').track)
@@ -104,6 +104,19 @@ describe('the old town the final lift climbs through (level 2, #2946)', () => {
         expect(holding(roofs, ROOF, at, 0)).toEqual([])
       }
     }
+  })
+
+  it('hides what stands behind it from the rider, not what is in front of it, beside it or under its storeys (#2973)', () => {
+    const screens = jettyScreens(jetties)
+    const [jetty] = jetties
+    const world = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(jetty)
+    const eye = world(0, 15, -300)
+    expect(jettyHides(screens, JETTY, eye, world(-140, 0, 200), 0)).toBe(true)
+    expect(jettyHides(screens, JETTY, eye, world(0, 250, 200), 0)).toBe(true)
+    expect(jettyHides(screens, JETTY, eye, world(-60, 0, -100), 0)).toBe(false)
+    expect(jettyHides(screens, JETTY, eye, world(100, 0, 100), 0)).toBe(false)
+    expect(jettyHides(screens, JETTY, eye, world(0, 80, 60), 0)).toBe(false)
+    expect(jettyHides(screens, JETTY, eye, world(0, 80, 60), 20)).toBe(true)
   })
 
   it('stands on the ground, clear of the sinkholes', () => {
