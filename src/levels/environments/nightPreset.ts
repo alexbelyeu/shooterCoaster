@@ -312,6 +312,17 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
     enemyRimLift: 3.5,
     enemySheen: 0.5,
     aerialFog: { strength: 0 },
+    // The dark closes in as the Temple Guardian wakes (`guardianDusk`), so his pale stone and glyphs are the picture
+    dusk: {
+      sky: { zenith: 0x040c14, horizon: 0x1a3036, ground: 0x0e1a16, sunColor: 0xe6f0ff, sunGlow: 0.3, cloudColor: 0x24363c },
+      sunDirection: [0.5, 0.5, -0.7],
+      sunLightColor: 0xa4c0f0,
+      sunLightIntensity: 0.8,
+      hemiSkyColor: 0x8aa8c8,
+      hemiGroundColor: 0x2a3a26,
+      hemiIntensity: 0.9,
+      envIntensity: 0.3,
+    },
   },
   // Sky Harbour under the stars: a low moon ahead of the lift where the dawn sun rises, its light silver on the cloud sea
   // far below (`biomes/sky/cloudSea.ts`), the lighthouse burning on Harbour Island

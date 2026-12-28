@@ -5,5 +5,7 @@ for up to 7 s. By day the same stretch never holds one for 3 s: the bright sky c
 **Decision:** the night sky is a moonlit teal, much brighter than the other nights', behind dark trees. The moon's glow,
 the reflections on the rails and the vignette are turned down, because each stays put while the ride moves. More fill light on
 everything (the first try) made the birds readable and left the picture as still as before.
+For the Guardian's fight the preset's `dusk` brings the old near-black sky back: against the teal one his pale stone
+no longer led the picture and the fight held one picture for 6.6 s instead of 3.2 s.
 **Consequences:** darkening the sky, or bringing back the moon's glow, brings the still picture back; check
 `same picture longest` in `npm run review -- --level level8 --night`, desktop and `--phone`, after touching the preset.
