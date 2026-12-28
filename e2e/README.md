@@ -375,6 +375,8 @@ store's level time, as `Balloon` scores a kill): `{ colour, called }`, the calle
 balloons are that colour (each wave balloon registers its spawner-dealt `colour`; golden balloons have none), null between calls,
 before the first, from the boss's tell and on every other level. The review keeps it as each row's `barker` and prints
 `barker's call: a called balloon shootable in N of M calls; …`, each call's window and whether one of its colour was ever shootable.
+A first ride (#2966: a fresh save's level 1, so the default here and in the review) pays the calls before 20 s with no board up; set
+`firstRide = false` for the calls every later ride shows, as `showstopperHud.mjs` does.
 On a Grid Down level (#1406, level 7) the review keeps `grid()` as each row's `grid`, labels each frame with the city's lit share and prints
 `grid down: city lit 24 s N%, …; at the end N%`, the lit share as the blackout crosses the city and after the boss (`(relit after the boss)` once the power comes back).
 Besides the nightly, CI runs this step on a PR for every level the PR can change

@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, maxHp } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  MEDUSA_BODY, MEDUSA_BUST, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  createStatues, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
 } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, riseAmount, snakeLength, snakeShut, stoneReach,
-  strikeLandsBetween, strikePose,
+  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, nightStrike, riseAmount, snakeLength, snakeShut, stoneReach,
+  strikeLandsBetween, strikePose, turnStatues,
 } from './medusaMotion.hot'
 
 const N = SNAKE.segments
@@ -110,6 +110,68 @@ describe('snakeShut', () => {
     for (let t = SNAKE.emergeS; t < 2.2; t += 0.05) for (let i = 0; i < 4; i++) if (!snakeShut(i, t, alive)) open[i] += 0.05
     const side = (sign: number) => open.reduce((n, s, i) => n + (Math.sign(SNAKE_SLOTS[i].root[0]) === sign ? s : 0), 0)
     expect(side(1)).toBeGreaterThan(side(-1) * 1.5)
+  })
+})
+
+describe('her living statues by night (#2948)', () => {
+  const FULL = MEDUSA.weakPoints.map((w) => w.hp)
+  const live = (s: { awake: number[] }) => s.awake.flatMap((t, i) => (t >= 0 ? [i] : []))
+  const side = (i: number) => Math.sign(SNAKE_SLOTS[i].root[0])
+
+  it('wakes two, one each side of her, from +x first; none while they uncoil', () => {
+    const s = createStatues(SNAKE_SLOTS.length)
+    turnStatues(s, 0, FULL, 0.1, false)
+    expect(live(s)).toEqual([])
+    turnStatues(s, 0, FULL, 0.1, true)
+    expect(live(s)).toHaveLength(2)
+    expect(live(s).map(side).sort()).toEqual([-1, 1])
+  })
+
+  it('a hit turns that snake to stone at once and wakes another across from it, even with two left', () => {
+    for (const alone of [[0, 1, 2, 3], [0, 1], [0, 3]]) {
+      const hp = FULL.map((h, i) => (alone.includes(i) ? h : 0))
+      const s = createStatues(SNAKE_SLOTS.length)
+      turnStatues(s, 0, hp, 0.1, true)
+      const shot = live(s)[0]
+      const before = live(s)
+      hp[shot]--
+      turnStatues(s, 0, hp, 0.1, true)
+      expect(live(s)).not.toContain(shot)
+      expect(live(s)).toHaveLength(before.length)
+      const woken = live(s).filter((i) => !before.includes(i))
+      expect(woken.map(side)).toEqual([-side(shot)])
+    }
+  })
+
+  it('unhit, a live snake strikes once, then rests while the others take their turns', () => {
+    const s = createStatues(SNAKE_SLOTS.length)
+    const turns = [0, 0, 0, 0, 0, 0, 0, 0]
+    let was: number[] = []
+    for (let t = 0; t < 8; t += 1 / 60) {
+      turnStatues(s, 1, FULL, 1 / 60, true)
+      expect(live(s)).toHaveLength(MEDUSA_NIGHT.live)
+      for (const i of live(s)) if (!was.includes(i)) turns[i]++
+      was = live(s)
+    }
+    expect(turns.slice(0, 4)).toEqual([0, 0, 0, 0])
+    for (const n of turns.slice(4)) expect(n).toBeGreaterThanOrEqual(2)
+  })
+
+  it('the last one is always live', () => {
+    const s = createStatues(SNAKE_SLOTS.length)
+    const hp = FULL.map((h, i) => (i === 2 ? h : 0))
+    for (let t = 0; t < 4; t += 1 / 60) {
+      if (t > 2) hp[2] = 1
+      turnStatues(s, 0, hp, 1 / 60, true)
+      expect(live(s)).toEqual([2])
+    }
+  })
+
+  it('rears back for most of a second before it strikes', () => {
+    expect(nightStrike(-1)).toBe(0)
+    expect(nightStrike(MEDUSA_NIGHT.rearS)).toBeCloseTo(-SNAKE.windup)
+    expect(nightStrike(MEDUSA_NIGHT.strikeS)).toBeCloseTo(1)
+    expect(nightStrike(MEDUSA_NIGHT.strikeS + MEDUSA_NIGHT.holdS)).toBe(1)
   })
 })
 
