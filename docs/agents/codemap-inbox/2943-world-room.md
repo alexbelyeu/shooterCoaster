@@ -1,0 +1,1 @@
+- `src/audio/`: under a score's `short` line, `scrim/score.ts` (`shortToMidi`) also reads one-letter black keys (`H` to `L`) and notes without an octave; `scripts/scrimStrip.mjs` writes them and names voices `a`, `b`, … but for `nightVoices` (`scores/night.ts`), pinned by `scrimStrip.test.ts`.
