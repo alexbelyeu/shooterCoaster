@@ -13,7 +13,7 @@ const TURN_EMBERS = { ahead: 500, side: 0, up: 30 }
 /** Level 5's last embers: right of the turn to the turntable, in view until the Titan's tell holds the combo (#2258). */
 const TELL_EMBERS = { ahead: 1000, side: 400, up: 60 }
 
-/** The Magma Titan's company (#2423), thrown on `TITAN_THROWS`: near embers take hits off him, drakes circle just beyond him so shots still go to his crown. */
+/** The Magma Titan's company (#2423), thrown on `TITAN_THROWS`: near embers take hits off him, drakes circle beyond him so shots still go to his crown. */
 const TITAN_EMBERS = { type: 'emberWisp', formation: 'ring', ...over(650, 0, 130, 1.5) } as const
 /** Those he throws in the fight: a ring an upright phone shows whole (#2511). */
 const THROWN_EMBERS = { ...TITAN_EMBERS, formationSpread: 1, formationOrigin: { ahead: 600, side: 0, up: 130, onLook: true } } as const
