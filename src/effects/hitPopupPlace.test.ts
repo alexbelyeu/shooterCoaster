@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HIT_POPUP, KILL_POPUP, POPUP_ROOM, SIGN_POPUP, boardBox, grown, hitPopupPlace, overlap, popupClimb, popupBox, popupPlace, type Box } from './hitPopupPlace'
+import { HIT_POPUP, KILL_POPUP, POPUP_ROOM, SIGN_POPUP, boardBox, clearOfBoards, grown, hitPopupPlace, overlap, popupClimb, popupBox, placedBox, popupPlace, type Box, type PlacedPopup, type PopupSize } from './hitPopupPlace'
 
 /** Whether the popup's box, over its whole climb, touches the weak point's circle. */
 function covers(p: { x: number; y: number }, x: number, y: number, r: number): boolean {
@@ -121,6 +121,20 @@ describe('popupPlace', () => {
     }
   })
 
+  it.each([
+    ['six plain prizes', Array.from({ length: 6 }, () => KILL_POPUP)],
+    ["four and the encore's last", [KILL_POPUP, KILL_POPUP, KILL_POPUP, KILL_POPUP, SIGN_POPUP]],
+  ])('a burst on one spot of a landscape phone all stays readable: %s', (_label, sizes) => {
+    const keepOut = [crosshair(422, 195, true), { x: 617, y: 181, w: 212, h: 61 }]
+    const placed: Box[] = []
+    for (const size of sizes) {
+      const { screenX, startY } = popupPlace(size, 422, 195, 844, 390, keepOut, placed)
+      const box = popupBox(size, screenX, startY)
+      for (const b of [...keepOut, ...placed]) expect(overlap(box, b), `popup ${placed.length}`).toBe(0)
+      placed.push(box)
+    }
+  })
+
   it('hangs clear of a wave card', () => {
     const card = boardBox({ offsetWidth: 270, offsetTop: 200, offsetHeight: 80 }, 390)
     const { screenX, startY } = popupPlace(SIGN_POPUP, 195, 240, 390, 844, [], [card])
@@ -132,5 +146,30 @@ describe('popupPlace', () => {
     const card = boardBox({ offsetWidth: 270, offsetTop: 200, offsetHeight: 80 }, 390)
     const { screenX, startY } = popupPlace(SIGN_POPUP, 195, 240, 390, 844, keepOut, [card])
     for (const b of keepOut) expect(overlap(popupBox(SIGN_POPUP, screenX, startY), b)).toBe(0)
+  })
+})
+
+describe('clearOfBoards', () => {
+  const card = boardBox({ offsetWidth: 270, offsetTop: 200, offsetHeight: 80 }, 960)
+  const at = (screenX: number, startY: number, size: PopupSize = KILL_POPUP): PlacedPopup => ({ size, screenX, startY, endY: startY - POPUP_ROOM.rise })
+  const clear = (popups: PlacedPopup[]) => clearOfBoards(popups, 960, 540, [], [card])
+
+  it('moves popups on one spot under a card each to a place of its own', () => {
+    const boxes = clear([at(430, 225), at(430, 225), at(430, 225), at(380, 200, SIGN_POPUP)]).map(placedBox)
+    boxes.forEach((box, i) => {
+      for (const b of [card, ...boxes.slice(0, i)]) expect(overlap(box, b), `popup ${i}`).toBe(0)
+    })
+  })
+
+  it('moves one clear of a later popup the card leaves alone', () => {
+    const [alone] = clear([at(430, 225)])
+    const [moved, stayed] = clear([at(430, 225), alone])
+    expect(stayed).toBe(alone)
+    expect(overlap(placedBox(moved), placedBox(stayed))).toBe(0)
+  })
+
+  it("leaves a boss hit's and a fading one where they are", () => {
+    const popups = [{ ...at(430, 225), hit: true }, { ...at(430, 225), leaving: true }]
+    expect(clear(popups)).toEqual(popups)
   })
 })

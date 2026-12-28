@@ -3891,7 +3891,7 @@ body:has(.level-select-sound) .mute-button {
 .score-popup-combo {
   margin-left: 4px;
   font-size: 1rem;
-  color: #ff4444;
+  color: var(--fair-gilt);
 }
 
 /* Points with what they were for under them, `SIGN_POPUP`: a kill that paid extra, and the bigger ones below. */
@@ -3923,12 +3923,13 @@ body:has(.level-select-sound) .mute-button {
 
 .score-popup--penalty {
   font-size: 1.9rem;
-  color: #ff6a4d;
+  color: var(--fair-vermilion);
 }
 
 .score-popup--prize .score-popup-combo,
 .score-popup--boss .score-popup-combo {
   line-height: 20px;
+  color: var(--fair-cream);
 }
 
 .score-popup-label {

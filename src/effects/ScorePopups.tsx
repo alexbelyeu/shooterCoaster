@@ -4,7 +4,7 @@ import { usePrefersReducedMotion } from '@/ui/reducedMotion'
 import { eventBus } from '@/core/EventBus'
 import { BYSTANDER_HIT_EVENT } from '@/combat/bystanders'
 import { isFeedbackHeld, shooter } from '@/combat/hitFeedback'
-import { HIT_POPUP, KILL_POPUP, SIGN_POPUP, boardBox, grown, overlap, popupBox, popupClimb, popupPlace, type Box, type PopupSize, type TopBoard } from './hitPopupPlace'
+import { HIT_POPUP, KILL_POPUP, SIGN_POPUP, boardBox, clearOfBoards, grown, placedBox, popupClimb, popupPlace, type Box, type PopupSize, type TopBoard } from './hitPopupPlace'
 
 /** What 'score-popup:screen' carries. */
 interface ScorePopupEvent {
@@ -14,7 +14,7 @@ interface ScorePopupEvent {
   screenY: number
   /** A penalty's warning (negative `score`, #518), or what a bonus was for. */
   label?: string
-  /** A boss defeat's, or a champion's or a prize's (`EnemyKilledEvent.big`). */
+  /** A boss defeat's, or another big one's (`EnemyKilledEvent.big`). */
   big?: 'boss' | 'prize'
   /** The showman's call over the points: "Shatter!" for an ice statue shot to pieces (Flash Freeze, #1381), or a trick shot's. */
   call?: string
@@ -81,23 +81,14 @@ const popupKeepOut = (): Box[] =>
     return grown({ x, y, w: width, h: height }, el.matches('.crosshair-svg') ? width : 0)
   })
 
-const boxOf = ({ size, screenX, startY }: ScorePopup): Box => popupBox(size, screenX, startY)
-
 /** `popups` and the newly landed `batch`, each clear of the ones still up. */
 function withPlaced(popups: ScorePopup[], batch: PendingPopup[], keepOut: Box[], boards: TopBoard[]): ScorePopup[] {
   const next = [...popups]
   for (const p of batch) {
-    const taken = [...boards.map((board) => boardBox(board, innerWidth)), ...next.map(boxOf)]
+    const taken = [...boards.map((board) => boardBox(board, innerWidth)), ...next.map(placedBox)]
     next.push({ ...p, ...(p.hit ? popupClimb(p.screenX, p.screenY, innerWidth, boards) : popupPlace(p.size, p.screenX, p.screenY, innerWidth, innerHeight, keepOut, taken)) })
   }
   return capPopups(next)
-}
-
-/** Moves a popup aside from under a card or the don't-shoot hint hung over it. */
-function clearOfBoards(popup: ScorePopup, keepOut: Box[], boards: Box[]): ScorePopup {
-  const { screenX, startY, size, hit, leaving } = popup
-  if (hit || leaving || !boards.some((b) => overlap(boxOf(popup), b) > 0)) return popup
-  return { ...popup, ...popupPlace(size, screenX + size.width / 2, startY + size.height / 2, innerWidth, innerHeight, keepOut, boards) }
 }
 
 /**
@@ -116,7 +107,7 @@ export default function ScorePopups() {
     if (cardsHung === 0) return
     const boards = topBoards().map((board) => boardBox(board, innerWidth))
     const keepOut = popupKeepOut()
-    setPopups((prev) => (prev.length ? prev.map((p) => clearOfBoards(p, keepOut, boards)) : prev))
+    setPopups((prev) => (prev.length ? clearOfBoards(prev, innerWidth, innerHeight, keepOut, boards) : prev))
   }, [cardsHung])
 
   useEffect(() => {

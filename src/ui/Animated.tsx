@@ -59,7 +59,7 @@ export default function Animated({ as = 'div', from, to, exit, enter, leave = en
     const now = getComputedStyle(el)
     const first = start || Object.fromEntries(Object.keys(target).map((k) => [k, now.getPropertyValue(kebab(k))]))
     // Cancelling drops the previous animation's `fill` styles: commit them first, so keys this one doesn't animate
-    // (a popup's translate, when `exit` is only opacity) stay where they were.
+    // (a transform, when `exit` is only opacity) stay where they were.
     commitAndCancel(playing.current)
     const animation = el.animate([first, target], { duration: ms, delay, easing: EASE[timing?.ease ?? 'easeInOut'], fill: 'both' })
     playing.current = animation

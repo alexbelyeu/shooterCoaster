@@ -1,0 +1,2 @@
+- `src/effects/`: a card or hint hung over live popups moves them with `hitPopupPlace.ts` `clearOfBoards`, each clear of the other popups too (#2914). The "prize" look and its `SIGN_POPUP` room are for `EnemyKilledEvent.big` (and `emitBonus`'s) only, not every prize.
+- `src/levels/environments/`: a `shared/prizeTarget.ts` prize pops a plain kill's points unless its caller passes `{ big: true }`, as `Encore.tsx` does for the last one (`prizeTarget.test.ts`, #2914).

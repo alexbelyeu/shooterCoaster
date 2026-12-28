@@ -35,7 +35,7 @@ export interface PopupSize {
 }
 /** A kill's points (#2899), `+375 ×5`. */
 export const KILL_POPUP: PopupSize = { width: 100, height: 30 }
-/** Points with words: a trick shot's call (#2459; the longest, "Last Chance!"), a champion's, a prize's, a boss's or a penalty's. */
+/** Points with words: a trick shot's call (#2459; the longest, "Last Chance!"), a champion's, the encore's last prize's, a boss's or a penalty's. */
 export const SIGN_POPUP: PopupSize = { width: 200, height: 84 }
 /** A placed popup's climb, and what it leaves free: `head` holds the score and the timer, `foot` the Showstopper's button and the combo meter. */
 export const POPUP_ROOM = { rise: 12, margin: 8, head: 106, foot: 150 } as const
@@ -77,6 +77,32 @@ export function popupPlace(size: PopupSize, x: number, y: number, frameWidth: nu
       }
     }
   return best
+}
+
+/** A popup on screen: its size and where it stands. */
+export interface PlacedPopup {
+  size: PopupSize
+  screenX: number
+  startY: number
+  endY: number
+  /** A boss hit's or a fading one: it stays where it is. */
+  hit?: boolean
+  leaving?: boolean
+}
+
+export const placedBox = ({ size, screenX, startY }: PlacedPopup): Box => popupBox(size, screenX, startY)
+
+/** `popups` with the ones under a newly hung board moved aside, each clear of the others too (#2914). */
+export function clearOfBoards<P extends PlacedPopup>(popups: readonly P[], frameWidth: number, frameHeight: number, keepOut: readonly Box[], boards: readonly Box[]): P[] {
+  const covered = (p: P) => !p.hit && !p.leaving && boards.some((b) => overlap(placedBox(p), b) > 0)
+  const taken = [...boards, ...popups.filter((p) => !covered(p)).map(placedBox)]
+  return popups.map((p) => {
+    if (!covered(p)) return p
+    const { size, screenX, startY } = p
+    const moved = { ...p, ...popupPlace(size, screenX + size.width / 2, startY + size.height / 2, frameWidth, frameHeight, keepOut, taken) }
+    taken.push(placedBox(moved))
+    return moved
+  })
 }
 
 /** Clear air under a board, its cast shadow included (px). */
