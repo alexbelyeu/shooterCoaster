@@ -41,6 +41,8 @@ Called balloons score double, the rest their usual. The rider stops sweeping and
 by which target you choose. No penalty for a wrong colour: this is the first level.
 Built (#1367): five balloon colours round the wheel in every wave, a call every 6 s from 3 s to the boss's tell; after:
 `level1-sheet-barker.jpg` (a called balloon shootable in 6 of 6 calls, seed 1337).
+On a rider's first ride (#2966) the board and bell start at the fourth call, at 21 s, and the earlier ones pay unannounced; before
+and after: `level1-first-ride.jpg`, `level1-first-ride-phone.jpg`.
 
 **(b) Set pieces**
 - **Ring the Bell** (#1368, shot to trigger, 5–15 s): a High Striker beside the lift hill. Hits on its pad drive the
