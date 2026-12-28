@@ -1,3 +1,5 @@
+import { runnerSlowness } from './shardTime.mjs'
+
 /** A first visit's stages in order (#2236): `key` is its ms from navigation, in a visit's times and in budgets.json `firstVisit.<viewport>`. */
 export const FIRST_VISIT_STAGES = [
   { key: 'titleMs', name: 'title usable' },
@@ -32,14 +34,19 @@ export function firstVisitParts(runLog, rideMs) {
   }))
 }
 
-/** `limits` is budgets.json `firstVisit` (`{ desktop: { killMs }, phone: … }`); a stage with no limit there is only reported. */
-export function firstVisitProblems(viewport, times, limits) {
+/** The slowest `npm run build`, in seconds, the ceilings cover unscaled; not shardTime.mjs's NORMAL_BUILD_SECONDS, which would loosen them on ordinary runners (#2892). */
+export const COVERED_BUILD_SECONDS = 50
+
+/** `limits` is budgets.json `firstVisit` (`{ desktop: { killMs }, phone: … }`); a stage with no limit there is only reported. `buildSeconds` is null when not timed. */
+export function firstVisitProblems(viewport, times, limits, buildSeconds = null) {
+  const slowness = runnerSlowness(buildSeconds, COVERED_BUILD_SECONDS)
+  const scaled = slowness > 1 ? `, scaled ${slowness.toFixed(2)}x for a ${buildSeconds} s build` : ''
   const problems = []
   for (const { key, name } of FIRST_VISIT_STAGES) {
     const ms = times[key]
     if (!Number.isFinite(ms)) return [...problems, `first visit (${viewport}) never reached "${name}"`]
-    const limit = limits?.[viewport]?.[key]
-    if (ms > limit) problems.push(`first visit (${viewport}): ${name} at ${ms} ms, over its ${limit} ms limit (budgets.json firstVisit.${viewport}.${key})`)
+    const limit = Math.round(limits?.[viewport]?.[key] * slowness)
+    if (ms > limit) problems.push(`first visit (${viewport}): ${name} at ${ms} ms, over its ${limit} ms limit (budgets.json firstVisit.${viewport}.${key}${scaled})`)
   }
   return problems
 }
