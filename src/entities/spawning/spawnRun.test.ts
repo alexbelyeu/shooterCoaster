@@ -130,7 +130,6 @@ describe('who leaves', () => {
 
   it('counts a follower out only when it is too far back to catch the car (#1124)', () => {
     const crow = types({ c: 'crow' })
-    // The run's last second, the rider far round the ring.
     const [t, s] = [0.5, 59]
     const back = { x: R, y: 0, z: 0 }
     const there = { x: -R, y: 8, z: 0 }

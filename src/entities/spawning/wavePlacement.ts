@@ -1,7 +1,4 @@
-/**
- * Where a wave's enemies go as it comes (#2971): each kind of wave from its members' slots (`waveEnemies.ts`), the rider's spot
- * and what the world gives it (`WaveWorld`). Pure: no React, three.js or DOM.
- */
+/** Places a wave as it comes, by its kind; the placement rules themselves are `spawnPlacement.ts`'s. Pure: no React, three.js or DOM. */
 import type { DarkSectionSpec, EnemyType, EnemyWave, WallSurface } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
 import type { HardRoute } from '@/track/mechanics'
@@ -89,7 +86,6 @@ export interface Placed<P extends Vec3 = Vec3> {
   bridge?: BridgeSlot
 }
 
-/** A run's waves, dealt and ready to place. */
 export interface DealtWaves {
   waves: readonly EnemyWave[]
   enemies: readonly SpawnedEnemy[]
@@ -101,18 +97,15 @@ export interface DealtWaves {
   world: WaveWorld
 }
 
-/** The rider as a wave comes. */
 export interface WaveRider {
   /** The track sample the car is at. */
   index: number
   camera: Vec3
-  /** The screen's width over its height. */
   aspect: number
   /** The last shot fired (`lastShot.serial`): a roost judges only later ones. */
   shotSerial: number
 }
 
-/** What every member of one wave is placed by: the rider, the route's own track and ride, and who is already out on an upright screen. */
 interface Arrival extends WaveRider {
   table: ArcTable
   ride: RideAhead
@@ -225,10 +218,7 @@ function placeMembers({ roosts, runSeed, world }: DealtWaves, arrival: Arrival, 
   })
 }
 
-/**
- * Places wave `waveIdx` ahead of the rider, its hunter and its bystanders with it. `there`: who is up already, which an
- * upright screen's wave keeps clear of.
- */
+/** `there`: the enemies already up, which a wave on an upright screen keeps clear of. */
 export function placeWave(dealt: DealtWaves, waveIdx: number, rider: WaveRider, there: ReadonlyMap<string, Placed>): PlacedById {
   const { waves, enemies, rideAhead, world: { trackTable, hardRoute, walls = [], bounds } } = dealt
   const riderIndex = rider.index

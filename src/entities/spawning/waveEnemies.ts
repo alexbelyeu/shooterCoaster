@@ -1,7 +1,4 @@
-/**
- * What a level's waves are made of (#2971): every enemy dealt from the run's seed before the ride starts, each with its spot or
- * the slot `wavePlacement.ts` places it from when its wave comes. Pure: no React, three.js or DOM.
- */
+/** Deals a level's enemies from the run's seed, each with its spot or the slot `wavePlacement.ts` places it from. Pure: no React, three.js or DOM. */
 import type { EnemyType, EnemyWave } from '@/types/level'
 import type { ArcTable } from '@/track/arcLength'
 import type { HeightFunction } from '@/utils/terrainNoise'
@@ -69,7 +66,7 @@ export interface SpawnedEnemy {
   hunter?: boolean
 }
 
-/** Every enemy of the level, in wave order off one rng: scatter positions now, every other wave's slots for placement at activation. */
+/** Every enemy of the level, in wave order off one rng: a reordered draw changes every later wave. */
 export function generateEnemies(
   waves: readonly EnemyWave[],
   heightFn: HeightFunction,
@@ -200,8 +197,7 @@ export function generateEnemies(
   return enemies
 }
 
-/** A golden balloon: out from the start, whatever the waves do. */
-export type GoldenBalloonSpawn = SpawnedEnemy & { position: Vec3 }
+type GoldenBalloonSpawn = SpawnedEnemy & { position: Vec3 }
 
 export function generateGoldenBalloons(
   count: number,

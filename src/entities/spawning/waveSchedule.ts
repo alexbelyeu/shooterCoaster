@@ -36,7 +36,7 @@ export function tickWaves(
   }
 }
 
-/** The last wave live from GO: every wave up to it is out at the start. -1 with no waves (a Boss Rush stage, #1011). */
+/** The last wave live from GO; -1 with no waves (a Boss Rush stage, #1011). */
 export function openingWave(waves: readonly Pick<EnemyWave, 'spawnDelay'>[]): number {
   return waves.reduce((max, w, i) => ((w.spawnDelay ?? 0) === 0 ? i : max), waves.length ? 0 : -1)
 }

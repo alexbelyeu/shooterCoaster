@@ -1,4 +1,4 @@
-/** Who leaves a run and when it is won (#2971), read every frame off the spawner's tally (`spawnRun.ts`): nothing here allocates. */
+/** Who leaves a run and when to look for a win, off the spawner's tally (`spawnRun.ts`). */
 import type { EnemyType } from '@/types/level'
 import { FOLLOWS_RIDER, LEAVES_UNSEEN, LEAVES_WITH_BOSS, outOfReach, tooFarToFlyBack, type RunReach } from '@/levels/bossWin'
 import { indexAtT } from '@/track/arcLength.hot'
@@ -19,7 +19,7 @@ interface Target {
 }
 type Types = ReadonlyMap<string, EnemyType>
 
-/** Whether to look for leavers now; the next look is set. */
+/** Sets the next look when it is due. */
 export function leaveCheckDue(run: SpawnRun, levelTime: number): boolean {
   if (levelTime < run.nextLeaveCheck) return false
   run.nextLeaveCheck = levelTime + LEAVE_CHECK_SECONDS
@@ -27,7 +27,7 @@ export function leaveCheckDue(run: SpawnRun, levelTime: number): boolean {
 }
 
 /**
- * Whether to look for a win now: the boss is beaten and the run not cleared yet; the next look is set. Beaten over the tow,
+ * Sets the next look when it is due. Beaten over the tow,
  * the run waits for the car to be set down on the rails, where the blimp lets go and crashes (#1890).
  */
 export function clearCheckDue(run: SpawnRun, levelTime: number, t: number, tow: Pick<TowMechanic, 'from' | 'to'> | undefined): boolean {

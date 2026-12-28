@@ -1,7 +1,4 @@
-/**
- * One run's tally in the spawner (#2971): which waves have come, who is gone, who joined and what a release event let out.
- * Pure: no React, three.js or DOM. Its per-frame reads are in `spawnRun.hot.ts`.
- */
+/** The spawner's tally of one run; its per-frame reads are in `spawnRun.hot.ts`. Pure: no React, three.js or DOM. */
 import type { EnemyType, EnemyWave } from '@/types/level'
 import type { Route } from '@/track/mechanics'
 import { unjoinedIds, type EnemyJoinEvent } from './joinEnemy'
@@ -17,7 +14,6 @@ export interface SpawnRun {
   lastTick: number | null
   /** The latest of each `releasedBy` event heard this run. */
   released: Map<string, WaveRelease>
-  /** Counted enemies shot. */
   killed: Set<string>
   /** Counted enemies gone unshot (`onEscape`): misses. */
   escaped: number
@@ -45,7 +41,7 @@ export function newSpawnRun(waveCount: number): SpawnRun {
   }
 }
 
-/** Counts a join into the run and gives the new ids: one for an enemy to mount, a split's not yet counted. */
+/** Counts a join into the run; returns the ids it added, none for a split already counted. */
 export function countJoin(run: SpawnRun, join: EnemyJoinEvent): string[] {
   const ids = join.kind === 'split' ? unjoinedIds(run.joinedTypes, join.ids) : [`joined-${run.mounted++}`]
   for (const id of ids) run.joinedTypes.set(id, join.type)
@@ -53,7 +49,6 @@ export function countJoin(run: SpawnRun, join: EnemyJoinEvent): string[] {
   return ids
 }
 
-/** The events that let a level's `releasedBy` waves out, each once. */
 export function releaseEventsOf(waves: readonly EnemyWave[]): string[] {
   return [...new Set(waves.flatMap((w) => (w.releasedBy ? [w.releasedBy] : [])))]
 }
@@ -73,7 +68,6 @@ export function fromRelease<P extends Placed>(run: SpawnRun, wave: Pick<EnemyWav
   return release && placed.entry ? { ...placed, entry: releasedEntry(placed.entry, release) } : placed
 }
 
-/** The placed enemies still up: not shot, not slipping away. */
 export function stillUp<P>(run: SpawnRun, placed: ReadonlyMap<string, P>): Map<string, P> {
   return new Map([...placed].filter(([id]) => !run.killed.has(id) && !run.leaving.has(id)))
 }
