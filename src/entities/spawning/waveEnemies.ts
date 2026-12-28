@@ -230,8 +230,8 @@ export function seededSpot(e: SpawnedEnemy): Vec3 {
   if (e.perchSlot) return { x: e.perchSlot.u, y: e.perchSlot.h, z: e.perchSlot.v }
   if (e.breakOut) return { x: 0, y: 0, z: 0 }
   if (e.slipSlot) return { x: e.slipSlot.a, y: 0, z: e.slipSlot.b }
-  if (e.surfSlot !== undefined) return { x: e.surfSlot, y: 0, z: 0 }
-  if (e.roostSlot !== undefined) return { x: e.roostSlot, y: 0, z: 0 }
+  const place = e.surfSlot ?? e.roostSlot
+  if (place !== undefined) return { x: place, y: 0, z: 0 }
   if (e.spillSlot) return { x: e.spillSlot.angle, y: e.spillSlot.out, z: 0 }
   if (e.tubeSlot) return { x: e.tubeSlot.along, y: e.tubeSlot.up, z: e.tubeSlot.out }
   if (e.bridgeSlot) return { x: e.bridgeSlot.u, y: 0, z: e.bridgeSlot.v }
