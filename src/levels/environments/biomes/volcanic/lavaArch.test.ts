@@ -4,6 +4,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { getTrackDimensions } from '@/track/trackDimensions'
+import { mergePainted } from '../../shared/paintedParts'
 import { archFalls, lavaArch } from './lavaArch'
 import { OVERFLOW } from './overflow'
 
@@ -11,7 +12,7 @@ const { track } = shippedLevel('level5')
 const table = buildArcTable(createTrackCurve(track))
 const { eyeHeight, spineOffset, spineRadius } = getTrackDimensions(track)
 const [arch, reef] = lavaArch()
-const falls = archFalls()
+const falls = mergePainted(archFalls())
 const box = (geo: THREE.BufferGeometry) => new THREE.Box3().setFromBufferAttribute(geo.attributes.position as THREE.BufferAttribute)
 const site = box(arch)
 /** The rails' points under the arch and over the reef. */
