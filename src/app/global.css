@@ -342,6 +342,11 @@ canvas {
   text-shadow: var(--hud-ink-thin);
 }
 
+/* The run just passed the best one (#2944): the line drops in on its hook, in gilt. */
+.hud-best.fair-hook {
+  color: var(--fair-gilt);
+}
+
 /* Not Ultra: under ~30 px its counters close up behind the keyline (a 0 reads as a blob). */
 .hud-kills-value,
 .hud-combo-count {
