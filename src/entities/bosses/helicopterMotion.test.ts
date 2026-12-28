@@ -4,11 +4,11 @@ import { bossMaxScore, currentPhase, applyHit, createBossState, exposedWeakPoint
 import { HELICOPTER } from './bossSpecs'
 import {
   BEAM, CLIMB_OUT, FACE_DOWN, FAILING_AT, FIRE_AT, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, LIMP, ROOF_ORBIT, STATIONS, TAIL_LOST_WOBBLE, anchorAt, beamSpot,
-  climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, railRise, spotAt,
-  turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
+  climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, spotAt,
+  TAIL_ON, takeStation, turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
 } from './helicopterMotion.hot'
 import { fallDrop as fallDropUnder, lookSlope } from './bossAim.hot'
-import { buildArcTable, type ArcTable } from '@/track/arcLength'
+import { buildArcTable } from '@/track/arcLength'
 import { indexAtT, tAtDistance } from '@/track/arcLength.hot'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
@@ -21,25 +21,28 @@ const pose = (): HeliPose => ({ dy: 0, pitch: 0, roll: 0, yaw: 0, drop: 0 })
 const times = (from: number, to: number, step = 0.05) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step)
 
 describe('the Helicopter spec', () => {
-  it('the searchlight and the tail rotor first (3 hp, 60 each), then the hub (18 hp); 400 for bringing it down', () => {
+  it('the searchlight and the tail rotor first (9 and 3 hp, 60 each), then the hub (12 hp); 400 for bringing it down', () => {
     let state = createBossState(HELICOPTER)
     expect(exposedWeakPoints(state).map((w) => w.id).sort()).toEqual(['searchlight', 'tail-rotor'])
-    for (const id of ['searchlight', 'searchlight', 'searchlight', 'tail-rotor', 'tail-rotor', 'tail-rotor']) state = applyHit(state, id)
+    for (const id of [...Array<string>(9).fill('searchlight'), ...Array<string>(3).fill('tail-rotor')]) state = applyHit(state, id)
     expect(currentPhase(state)).toBe(1)
     expect(exposedWeakPoints(state).map((w) => w.id)).toEqual(['hub'])
-    expect(HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp).toBe(18)
+    expect(HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp).toBe(12)
     expect(bossMaxScore(HELICOPTER)).toBe(60 + 60 + 400)
   })
 })
 
 describe('the Helicopter fights back (#1059)', () => {
   it('shows its hub only in its lunges, nose down', () => {
-    expect(hubShut(0)).toBe(false)
-    expect(hubShut(HUB_LUNGE.openS + 0.01)).toBe(true)
-    expect(hubShut(HUB_LUNGE.period + 0.01)).toBe(false)
-    expect(lungePitch(0)).toBe(0)
-    expect(lungePitch(HUB_LUNGE.openS / 2)).toBeCloseTo(LUNGE_PITCH)
-    expect(lungePitch(HUB_LUNGE.openS + 0.1)).toBe(0)
+    const { first, openS, period } = HUB_LUNGE
+    // It turns round to face the rider first
+    expect(hubShut(first - 0.01)).toBe(true)
+    expect(hubShut(first + 0.01)).toBe(false)
+    expect(hubShut(first + openS + 0.01)).toBe(true)
+    expect(hubShut(first + period + 0.01)).toBe(false)
+    expect(lungePitch(first)).toBe(0)
+    expect(lungePitch(first + openS / 2)).toBeCloseTo(LUNGE_PITCH)
+    expect(lungePitch(first + openS + 0.1)).toBe(0)
   })
 })
 
@@ -59,23 +62,60 @@ describe('the Helicopter breaks up (#2651)', () => {
     expect(STATIONS[1].near).toBeLessThan(STATIONS[0].near)
     for (const s of STATIONS.slice(2)) expect(s.near).toBeLessThan(STATIONS[1].near)
   })
+
+  it('stands beside the rails, its cabin whole on an upright phone, on a level look and up the climb (#2900)', () => {
+    // The phone's half width as a slope off the middle of the view, and the cabin's half width face on (`HELI_BODY_GEO`)
+    const half = Math.tan((40 * Math.PI) / 180) * (390 / 844)
+    const cabin = 48
+    const cam = new THREE.Vector3()
+    const at = new THREE.Vector3()
+    const h = { x: 0, z: -1 }
+    for (const slope of [0, Math.tan((70 * Math.PI) / 180)]) {
+      const look = new THREE.Vector3(0, slope, -1).normalize()
+      for (const s of STATIONS.slice(1)) {
+        takeStation(anchorAt(at, cam, h, 0, () => -1e4, slope), cam, h, slope, s)
+        const depth = at.dot(look)
+        expect((at.x + cabin) / depth, `right edge, near ${s.near}`).toBeLessThan(0)
+        expect((at.x - cabin) / depth, `left edge, near ${s.near}`).toBeGreaterThan(-half)
+      }
+    }
+  })
+
+  it('moves up the frame by `up` with the look level or up a climb, never further off for it', () => {
+    const cam = new THREE.Vector3()
+    const h = { x: 0, z: -1 }
+    for (const slope of [0, 1, 3]) {
+      const look = new THREE.Vector3(0, slope, -1).normalize()
+      const from = anchorAt(new THREE.Vector3(), cam, h, 0, () => -1e4, slope)
+      const moved = takeStation(from.clone(), cam, h, slope, { near: 1, side: 0, up: 50 }).sub(from)
+      expect(moved.length()).toBeCloseTo(50, 6)
+      expect(moved.dot(look)).toBeCloseTo(0, 6)
+    }
+  })
+
+  it('flies tail first until it loses its tail rotor, the rotor beside its cabin towards the rails', () => {
+    const tail = new THREE.Vector3(...HELICOPTER.weakPoints.find((w) => w.id === 'tail-rotor')!.offset)
+    // Facing back at a rider who looks north (-z) from behind it
+    tail.applyAxisAngle(new THREE.Vector3(0, 1, 0), TAIL_ON)
+    expect(tail.z, 'towards the rider').toBeGreaterThan(100)
+    // Seen from the rider, past the cabin's half width of 48
+    const far = STATIONS[0].near * HELI.ahead
+    expect(tail.x / (far - tail.z)).toBeGreaterThan(1.3 * (48 / far))
+  })
 })
 
 describe('the Helicopter motion', () => {
-  it('bobs, tilts and banks a little while it fights, and stays turned within its three-quarter view', () => {
+  it('bobs, tilts and banks a little while it fights', () => {
     const p = pose()
     let maxDy = 0
-    let maxYaw = 0
     for (const t of times(0, 40)) {
       heliPose(p, t, false, -1)
       maxDy = Math.max(maxDy, Math.abs(p.dy))
-      maxYaw = Math.max(maxYaw, Math.abs(p.yaw))
       expect(p.pitch).toBeGreaterThan(0)
       expect(p.drop).toBe(0)
     }
     expect(maxDy).toBeGreaterThan(8)
     expect(maxDy).toBeLessThanOrEqual(16)
-    expect(maxYaw).toBeLessThanOrEqual(HELI.quarter)
   })
 
   it('wobbles about its yaw once its tail rotor is gone', () => {
@@ -130,13 +170,13 @@ describe('the Helicopter motion', () => {
 
   it('sweeps its searchlight across the street ahead of the rider, and brings it in from off the side in the tell', () => {
     const s: BeamSpot = { ahead: 0, side: 0 }
-    let left = 0
-    let right = 0
+    let left = Infinity
+    let right = -Infinity
     for (const t of times(0, 20)) {
       beamSpot(s, t)
       expect(s.ahead).toBeGreaterThanOrEqual(BEAM.ahead - BEAM.aheadSwing)
       expect(s.ahead).toBeLessThan(HELI.ahead)
-      expect(Math.abs(s.side)).toBeLessThanOrEqual(BEAM.side)
+      expect(Math.abs(s.side - BEAM.middle)).toBeLessThanOrEqual(BEAM.side)
       left = Math.min(left, s.side)
       right = Math.max(right, s.side)
     }
@@ -200,32 +240,8 @@ describe('the Helicopter motion', () => {
     const run = -out.z
     expect(Math.hypot(run, steep * run)).toBeCloseTo(HELI.ahead, 6)
     expect(out.y).toBeCloseTo(cam.y + steep * run + HELI.above, 6)
-    // Leaned over to its left, off the climb's rail up the middle of the view.
-    expect(out.x).toBeLessThanOrEqual(HELI.climbLean + HELI.side)
     // Looking straight up it is `ahead` over the camera, no further.
     expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 1e9).y).toBeCloseTo(cam.y + HELI.ahead + HELI.above, 3)
-  })
-
-  it('leans off a climb\'s rail before the look comes up, from the rail\'s rise ahead (#1407)', () => {
-    // 2000 units north on the level, then 1000 up the climb's face; a sample a unit apart.
-    const n = 3000
-    const table = {
-      count: n + 1, length: n,
-      t: Float64Array.from({ length: n + 1 }, (_, i) => i / n),
-      s: Float64Array.from({ length: n + 1 }, (_, i) => i),
-      x: new Float64Array(n + 1),
-      y: Float64Array.from({ length: n + 1 }, (_, i) => Math.max(0, i - 2000)),
-      z: Float64Array.from({ length: n + 1 }, (_, i) => -Math.min(i, 2000)),
-    } as ArcTable
-    expect(railRise(table, 1000 / n)).toBe(0)
-    expect(railRise(table, (2000 - HELI.ahead / 2) / n)).toBeCloseTo(0.5, 6)
-    expect(railRise(table, 2000 / n)).toBeCloseTo(1, 6)
-    const out = new THREE.Vector3()
-    const cam = new THREE.Vector3(0, 100, 0)
-    expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 0, 0).x).toBe(0)
-    expect(anchorAt(out, cam, { x: 0, z: -1 }, 0, () => 0, 0, HELI.maxLookSlope).x).toBeCloseTo(HELI.climbLean, 6)
-    // The rise only leans it: it stays `above` a level look, `ahead` on the heading.
-    expect([out.y, out.z]).toEqual([cam.y + HELI.above, -HELI.ahead])
   })
 
   it('lands the searchlight\'s spot on the street, `ahead` along the heading and `side` to its right', () => {
@@ -288,7 +304,7 @@ describe('the Helicopter climbs out (#1408)', () => {
     const height = (sec: number, slope: number) => {
       const t = tAt(sec)
       camAt(cam, sec)
-      return climbOutHeight(anchorAt(at, cam, tangent(sec), 0, () => 0, slope, railRise(table, t)).y, climbFloor(table, t))
+      return climbOutHeight(anchorAt(at, cam, tangent(sec), 0, () => 0, slope).y, climbFloor(table, t))
     }
     const hub = HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.offset[1]
     for (let s = 42; s <= 46.5; s += 0.5) {
@@ -300,7 +316,7 @@ describe('the Helicopter climbs out (#1408)', () => {
     expect(height(48.5, climbing), 'over the top with the car on the climb').toBeGreaterThan(railY(51))
   })
 
-  it('circles the rooftop circuit with the car, round its middle at one distance, ahead in its view and above its eye', () => {
+  it('circles the rooftop circuit with the car, round its middle at one distance, ahead in its view and about level with its eye', () => {
     const centre = { x: 0, z: 0 }
     const radii: number[] = []
     const secs = Array.from({ length: 70 }, (_, i) => 52 + i * 0.1)
