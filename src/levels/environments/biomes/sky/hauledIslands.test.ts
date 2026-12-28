@@ -36,7 +36,8 @@ describe('what the Kite Fortress hauls about (#2565)', () => {
     haul(0, 0, 0)
     haul(1, 50, 3)
     haul(2, 150, 6)
-    for (let t = 0; t < 9; t += 0.05) {
+    haul(3, 250, 9)
+    for (let t = 0; t < 12; t += 0.05) {
       HAULED_ISLES.forEach(([n, , , , radius, tall], i) => {
         if (t < HAULED[n]) return
         const p = at(i, t)
@@ -45,6 +46,18 @@ describe('what the Kite Fortress hauls about (#2565)', () => {
         expect(Math.max(beside, over)).toBeGreaterThan(40)
       })
     }
+  })
+
+  it('brings the pass down round the car again as he lets go, from out of sight (#2947)', () => {
+    haul(1, 0, 0)
+    haul(2, 100, 5)
+    const held = at(1, 8)
+    haul(3, 400, 8)
+    expect(at(1, 8)).toEqual(held)
+    expect(held.y).toBeGreaterThan(STRAIGHT.y + 1500)
+    HAULED_ISLES.forEach(([n, ahead, aside, up], i) => {
+      if (n) expect(at(i, 10)).toEqual({ x: 400 + ahead, y: STRAIGHT.y + up, z: STRAIGHT.z + aside })
+    })
   })
 
   it('swings its fall across the car: its near edge comes from ahead to behind', () => {

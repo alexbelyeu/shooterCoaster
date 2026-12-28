@@ -1,0 +1,2 @@
+- `src/levels/environments/`: level 2's final lift climbs through the old town (`biomes/desert/city.ts` `JETTY` / `layoutJetties`, `ROOF` / `layoutRoofs`, drawn by `BuriedCity.tsx`, never brought down): `city.test.ts` holds them clear of the car, the sinkholes and every sightline to the first sinkhole.
+- `src/levels/environments/`: `biomes/desert/sandRipples.ts` takes the atmosphere: `uDay` is 0 on a Night Ride, so a long chain doesn't gild the sand there and the pale sand is dimmer.

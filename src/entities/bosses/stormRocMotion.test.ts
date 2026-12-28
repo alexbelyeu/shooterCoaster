@@ -157,11 +157,11 @@ describe('the Storm Roc motion', () => {
     expect(rocPose(p, 30, level(), flight(), ROC_FALL.foldS).fold).toBeCloseTo(ROC_FALL.fold)
   })
 
-  it('tumbles back through the cloud sea before it leaves', () => {
+  it('tumbles through the cloud sea well before it leaves', () => {
     const p = pose()
     rocPose(p, 30, level(), flight(), ROC_FALL.exitSeconds - 0.5)
-    // From a little over the rider's height, down past the cloud sea's top and under it.
-    expect(CAM.y + ROC.ahead * HANG[0][2] - fallDrop(ROC_FALL.exitSeconds - 0.5, ROC_FALL.gravity)).toBeLessThan(CLOUDS() - ROC_FALL.under)
+    // From a little over the rider's height, down past the cloud sea's top.
+    expect(CAM.y + ROC.ahead * HANG[0][2] - p.drop).toBeLessThan(CLOUDS() - 300)
     expect(p.drop).toBe(fallDrop(ROC_FALL.exitSeconds - 0.5, ROC_FALL.gravity))
   })
 

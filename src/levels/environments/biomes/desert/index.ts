@@ -7,7 +7,7 @@ import { createSandTerrainMaterial } from './sandRipples'
 import { DESERT_SLIP } from './duneSlip.hot'
 import { planWake } from '@/entities/spawning/sandWake'
 import { PYRAMID } from './landmarks'
-import { cityObstacles, layoutCity } from './city'
+import { cityObstacles, jettyObstacles, layoutCity, layoutJetties } from './city'
 import { desertObstacles, layoutDesert, mesaObstacles } from './desertLayout'
 import { PYRAMID_HEIGHT } from '../../landmarkDimensions'
 
@@ -23,6 +23,7 @@ export const desert: BiomeDefinition = {
   keepOff: (groundFn, track) => desertObstacles(layoutDesert(groundFn, track).mesas),
   tall: (groundFn, track) => [
     ...cityObstacles(layoutCity(groundFn, track)),
+    ...jettyObstacles(layoutJetties(track)),
     ...mesaObstacles(layoutDesert(groundFn, track).mesas),
   ],
   hero: { x: PYRAMID.x, z: PYRAMID.z, focus: PYRAMID_HEIGHT * 0.4, orbitRadius: 1300, orbitHeight: 520 },
