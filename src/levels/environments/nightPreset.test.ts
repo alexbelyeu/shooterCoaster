@@ -40,6 +40,13 @@ describe('night presets', () => {
     for (const day of Object.values(ATMOSPHERES)) expect(day.sky.stars ?? 0).toBe(0)
   })
 
+  it("gives the jungle's black birds a sheen under a sky they stand out against, with no moon glow to hold the picture still (#2942)", () => {
+    const { sky, enemySheen } = NIGHT_ATMOSPHERES.jungle!
+    expect(enemySheen).toBeGreaterThan(0)
+    expect(luma(sky.zenith)).toBeGreaterThan(luma(NIGHT_ATMOSPHERES.sky!.sky.zenith))
+    expect(sky.sunGlow).toBeLessThanOrEqual(0.05)
+  })
+
   it.each(nights)('%s at night is darker than by day, its lamps lit and its lights still there', (biome, night) => {
     const day = ATMOSPHERES[biome]
     expect(luma(night.sky.zenith)).toBeLessThan(luma(day.sky.zenith) * 0.5)
@@ -53,6 +60,7 @@ describe('night presets', () => {
     expect(day.lampGlow ?? 0).toBe(0)
     expect(night.enemyRimLift).toBeGreaterThan(1)
     expect(day.enemyRimLift ?? 1).toBe(1)
+    expect(day.enemySheen ?? 0).toBe(0)
     expect(night.heatShimmer).toBe(day.heatShimmer)
   })
 })
