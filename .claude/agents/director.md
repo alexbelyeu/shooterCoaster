@@ -24,7 +24,7 @@ If STEERING.md says `pause: true`, stop and report that you are paused.
 ## 1. Understand where the game really is
 
 - `git log --since="8 days ago" --stat` on `main`; open issues and PRs (`gh api`).
-- Playtest: `npm ci`, `export SC_CHROME="$(scripts/ensure-browser.sh)"`, `npm run verify`,
+- Playtest: `npm ci`, `export SC_CHROME="$(scripts/ensure-browser.sh)"`, `QUIET_CAP=0 npm run verify`,
   then **look at every screenshot** in `e2e-results/` and read `results.json`.
   Judge them as a player and an art director would. Note what looks cheap, empty,
   broken, or samey.
