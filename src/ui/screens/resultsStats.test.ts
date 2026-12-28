@@ -101,10 +101,10 @@ describe('runAdvice (#2969)', () => {
 
   it('a chain broken early: how long it got, and what the top tier pays', () => {
     expect(advice({ bossLeft: 'The Kraken' })).toEqual({
-      text: `Your best chain was 6. At ${top.minCount} every hit pays ${top.multiplier} times over.`,
+      text: `Your best chain was 6. Chain ${top.minCount} and every hit pays ${top.multiplier} times over.`,
       stats: ['hits', 'combo'],
     })
-    for (const bestCombo of [0, 1]) expect(advice({ bestCombo }).text).toMatch(/^You never got a chain going\. At /)
+    for (const bestCombo of [0, 1]) expect(advice({ bestCombo }).text).toMatch(/^You never got a chain going\. Chain /)
   })
 
   it('shots missed come first: the time a chain waits for its next hit', () => {

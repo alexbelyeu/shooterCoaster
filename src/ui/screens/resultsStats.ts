@@ -161,7 +161,7 @@ export function runAdvice(run: AdviceRun, next: NextStar | null, medalLine: stri
       }
     if (run.bestCombo < top.minCount)
       return {
-        text: `${run.bestCombo > 1 ? `Your best chain was ${run.bestCombo}` : 'You never got a chain going'}. At ${top.minCount} every hit pays ${top.multiplier} times over.`,
+        text: `${run.bestCombo > 1 ? `Your best chain was ${run.bestCombo}` : 'You never got a chain going'}. Chain ${top.minCount} and every hit pays ${top.multiplier} times over.`,
         stats: ['hits', 'combo'],
       }
     if (run.bossLeft) return { text: `${run.bossLeft} got away. Save your best aim for its weak points.`, stats: ['hits', 'accuracy'] }
