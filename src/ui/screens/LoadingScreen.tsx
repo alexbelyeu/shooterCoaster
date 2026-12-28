@@ -42,10 +42,8 @@ function StalledPlates() {
 }
 
 /**
- * The run's loading screen (#674): a fair board with the level's postcard and name over a gilt track filling for what
- * it waits on (`core/loadProgress.ts`: the level chunk, the scene's mount, the whole shader warm-up and, once audio is
- * unlocked, the SFX bake and the score's start). It ends once all of it is done and the level has drawn, so nothing heavy runs in the intro or the
- * countdown after it. A load that stops (`core/loadWatchdog.ts`, #2254) says so and offers Try again and the way back,
+ * The run's loading screen (#674): it ends once everything in `core/loadProgress.ts` is done and the level has drawn, so
+ * nothing heavy runs in the intro or the countdown after it. A load that stops (`core/loadWatchdog.ts`, #2254) says so and offers Try again and the way back,
  * until it moves again; a failed download (`app/giveUpRun.ts`, #2990) brings up the same board for good. When only the
  * audio has stopped, the ride starts and the sound joins when it can.
  * Targets to shoot cross the board meanwhile (`ShootingGallery`, #2733); no press here reaches the ride.
@@ -60,8 +58,6 @@ export default function LoadingScreen() {
 
   useEffect(() => {
     let live = true
-    // The level core, then the level's world chunk (#862), and the run's screens (HUD, countdown, results:
-    // `app/lazyScreens.tsx`). A failure brings up the board (`giveUpRun`).
     const biome = levelId ? getLevelConfig(levelId)?.biome : undefined
     if (biome) {
       const beat = () => beatLoad(levelId)

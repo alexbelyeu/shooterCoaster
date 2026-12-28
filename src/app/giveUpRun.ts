@@ -7,9 +7,8 @@ import type { BrokenStage } from './analyticsEvents'
 export const RUN_BROKE_EVENT = 'run:broke'
 
 /**
- * Ends a run whose screen, scene or chunk failed: back to the title, or, for a chunk that failed on the loading screen,
- * that screen's board with Try again (#2990). The reason goes out before the phase change, which analytics would
- * otherwise read as the player quitting (#2986).
+ * Ends a run that failed: on the title, or on the loading screen's Try again board if a chunk failed there (#2990). The
+ * reason goes out before the phase change, which analytics would otherwise read as the player quitting (#2986).
  */
 export function giveUpRun(err: unknown): void {
   const { phase, downloadFailed, setPhase } = useGameStore.getState()
