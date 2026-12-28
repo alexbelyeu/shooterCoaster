@@ -30,10 +30,10 @@ export interface PlacedTree {
 }
 
 /**
- * A level's trees (`TreeField` draws them; the volcanic Overflow sets them alight, #1386): scattered on the terrain with
+ * A level's trees (`TreeField` draws them; the volcanic Overflow sets them alight, #1386): standing on `groundFn`, scattered over `heightFn` with
  * slope rejection and biome variety, off the rails; `seed` fixes the layout. `count` is capped by the biome's `maxCount`.
  */
-function placeTrees(count: number, config: BiomeTreeConfig, heightFn: HeightFunction, track: ArcTable, seed: number): PlacedTree[] {
+function placeTrees(count: number, config: BiomeTreeConfig, heightFn: HeightFunction, groundFn: HeightFunction, track: ArcTable, seed: number): PlacedTree[] {
   const treeTypes = config.types
   const actualCount = config.maxCount === undefined ? count : Math.min(config.maxCount, count)
   if (actualCount === 0 || treeTypes.length === 0) return []
@@ -52,7 +52,7 @@ function placeTrees(count: number, config: BiomeTreeConfig, heightFn: HeightFunc
     const typeIdx = Math.floor(rng() * treeTypes.length)
     const tType = treeTypes[typeIdx]
     const height = rng.range(tType.heightRange[0], tType.heightRange[1])
-    trees.push({ x, y: heightFn(x, z), z, height, color: tType.canopyColors(rng), typeIdx })
+    trees.push({ x, y: groundFn(x, z), z, height, color: tType.canopyColors(rng), typeIdx })
   }
   return trees
 }
@@ -63,8 +63,8 @@ function treeObstacles(trees: readonly PlacedTree[]): TourObstacle[] {
 }
 
 /** `biome`'s trees on a level that asks for `count`, the same on every visit. */
-export function levelTrees(biome: BiomeType, { trees }: Pick<BiomeDefinition, 'trees'>, count: number | undefined, heightFn: HeightFunction, track: ArcTable): PlacedTree[] {
-  return trees ? placeTrees(count ?? 0, trees, heightFn, track, hashString(`trees:${biome}`)) : []
+export function levelTrees(biome: BiomeType, { trees }: Pick<BiomeDefinition, 'trees'>, count: number | undefined, heightFn: HeightFunction, groundFn: HeightFunction, track: ArcTable): PlacedTree[] {
+  return trees ? placeTrees(count ?? 0, trees, heightFn, groundFn, track, hashString(`trees:${biome}`)) : []
 }
 
 /** Everything the intro's tour keeps clear of in a world: what it lists as `tall`, and the level's `trees`. */

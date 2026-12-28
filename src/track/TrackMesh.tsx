@@ -43,7 +43,7 @@ interface TrackMeshProps {
   /** Structural dimensions; defaults to a scalar-20 (trackScale 1) coaster. */
   dims?: TrackDimensions
   /**
-   * Height of the terrain as rendered (see createTerrainSurface). Footings sit on
+   * Height of the terrain as rendered (see `drawnTerrain`). Footings sit on
    * this; defaults to the TerrainContext heightFn.
    */
   groundFn?: HeightFunction

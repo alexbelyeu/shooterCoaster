@@ -155,7 +155,14 @@ export function cutUnusedThree(code) {
     return glsl.includes('#if') ? `\n${kind} ${name} = ${JSON.stringify(foldUnusedDefines(glsl))};` : all
   })
   if (shaders === code) throw new Error("cutUnusedThree: no shader chunks in three's build")
-  return replaceTopLevel(replaceTopLevel(shaders, 'class WebXRManager ', NO_XR), 'function WebGLShadowMap(', NO_SHADOW_MAP)
+  return cutCompressedFormats(replaceTopLevel(replaceTopLevel(shaders, 'class WebXRManager ', NO_XR), 'function WebGLShadowMap(', NO_SHADOW_MAP))
+}
+
+/** three's texture format lookup without the GPU-compressed ones (S3TC, PVRTC, ETC, ASTC, BPTC, RGTC, #2922), whose textures come from files the game doesn't ship. */
+function cutCompressedFormats(code) {
+  const cut = code.replace(/\n\t\t\/\/ S3TC\n[\s\S]*?(?=\n\t\tif \( p === UnsignedInt248Type \))/, '')
+  if (cut === code) throw new Error("cutUnusedThree: no compressed texture formats in three's build")
+  return cut
 }
 
 /**

@@ -9,7 +9,8 @@ import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { getTrackDimensions } from '@/track/trackDimensions'
-import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { createRng } from '@/utils/rng'
 import type { EnemyType, EnemyWave, RiddenLevel } from '@/types/level'
 import { maxReadableDistance } from '../enemies/enemyReadability'
@@ -35,7 +36,8 @@ function inUprightPicture(look: RiderFrame, p: Vec3, reach: number): boolean {
 function world(level: RiddenLevel) {
   const curve = createTrackCurve(level.track)
   const table = buildArcTable(curve)
-  const groundFn = createTerrainSurface(biomeHeightFunction(level.biome, sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize(level.biome))
+  const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+  const groundFn = drawnTerrain(level.biome, biomeHeightFunction(level.biome, trackSamples), trackSamples).surface
   const { trackScale } = getTrackDimensions(level.track)
   const hardTable = hardRouteFor(curve, level.track.mechanics)?.table
   const rides = rideAheadOfWaves(table, rideModel(level.track, table), level.enemies, level.boss?.at, trackScale)

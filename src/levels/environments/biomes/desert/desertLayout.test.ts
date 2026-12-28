@@ -2,12 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import {
-  createHeightFunction,
-  createTerrainSurface,
-  getTerrainMeshSize,
-  sampleTrackPath,
-} from '@/utils/terrainNoise'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { trackExtent } from '../../shared/trackScatter'
 import {
   dustDevilCenter, layoutDesert, MESA_CLIFF_RADIUS, MESA_FOOTPRINT, MESA_HEIGHT, MESA_SHADOW_RADIUS, MESA_TOP_RADIUS,
@@ -17,10 +13,8 @@ import { CANYON_MESAS, LANDMARK_FOOTPRINTS } from './landmarks'
 const level = shippedLevel('level2')
 const curve = createTrackCurve(level.track)
 const table = buildArcTable(curve)
-const groundFn = createTerrainSurface(
-  createHeightFunction('desert', sampleTrackPath((t) => curve.getPointAt(t))),
-  getTerrainMeshSize('desert'),
-)
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const groundFn = drawnTerrain('desert', createHeightFunction('desert', trackSamples), trackSamples).surface
 const layout = layoutDesert(groundFn, table)
 const extent = trackExtent(table)
 

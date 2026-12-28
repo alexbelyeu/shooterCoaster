@@ -10,7 +10,8 @@ import { towerBase } from './cityNeon'
 import { HERO_SHOT, STREET_GRID } from './config'
 import { orbitPose } from '@/track/introCamera.hot'
 import { PASS_OUT } from '@/track/introTour'
-import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 
 const curve = createTrackCurve(shippedLevel('level7').track)
 const table = buildArcTable(curve)
@@ -61,7 +62,8 @@ describe('layoutCity', () => {
   })
 
   it("seats every tower on its own ground, the skyline's on the hills: no corner floats, none sinks deep (#2334)", () => {
-    const groundFn = createTerrainSurface(createHeightFunction('city', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('city'))
+    const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+    const groundFn = drawnTerrain('city', createHeightFunction('city', trackSamples), trackSamples).surface
     for (const t of [...layout.towers, ...layout.skyline]) {
       const base = towerBase(t, groundFn)
       const corners = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => groundFn(t.x + (sx * t.w) / 2, t.z + (sz * t.d) / 2)))

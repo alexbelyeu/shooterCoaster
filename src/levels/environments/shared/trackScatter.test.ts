@@ -5,13 +5,8 @@ import { buildTrackIndex } from './trackClearance'
 import type { TrigTrackParams } from '@/types/level'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import {
-  createHeightFunction,
-  createTerrainSurface,
-  getTerrainMeshSize,
-  getTerrainSlope,
-  sampleTrackPath,
-} from '@/utils/terrainNoise'
+import { createHeightFunction, getTerrainSlope, sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 
 // Level 2's trig loop before its ride-kit ride (#864): the desert terrain the scatter settings were tuned on.
 const track: TrigTrackParams = {
@@ -20,8 +15,9 @@ const track: TrigTrackParams = {
 const curve = createTrackCurve(track)
 const table = buildArcTable(curve)
 const index = buildTrackIndex(table)
-const heightFn = createHeightFunction('desert', sampleTrackPath((t) => curve.getPointAt(t)))
-const groundFn = createTerrainSurface(heightFn, getTerrainMeshSize('desert'))
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const heightFn = createHeightFunction('desert', trackSamples)
+const groundFn = drawnTerrain('desert', heightFn, trackSamples).surface
 
 describe('trackExtent', () => {
   it('matches the varC * 13 * scalar rule', () => {
