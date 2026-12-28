@@ -33,9 +33,8 @@ describe('the Helicopter spec', () => {
 })
 
 describe('the Helicopter fights back (#1059)', () => {
-  it('shows its hub only in its lunges, nose down', () => {
+  it('turns to face the rider, then shows its hub only in its lunges, nose down', () => {
     const { first, openS, period } = HUB_LUNGE
-    // It turns round to face the rider first
     expect(hubShut(first - 0.01)).toBe(true)
     expect(hubShut(first + 0.01)).toBe(false)
     expect(hubShut(first + openS + 0.01)).toBe(true)
@@ -64,9 +63,8 @@ describe('the Helicopter breaks up (#2651)', () => {
   })
 
   it('stands beside the rails, its cabin whole on an upright phone, on a level look and up the climb (#2900)', () => {
-    // The phone's half width as a slope off the middle of the view, and the cabin's half width face on (`HELI_BODY_GEO`)
-    const half = Math.tan((40 * Math.PI) / 180) * (390 / 844)
-    const cabin = 48
+    const phoneHalfWidth = Math.tan((40 * Math.PI) / 180) * (390 / 844)
+    const cabinHalfWidth = 48
     const cam = new THREE.Vector3()
     const at = new THREE.Vector3()
     const h = { x: 0, z: -1 }
@@ -75,8 +73,8 @@ describe('the Helicopter breaks up (#2651)', () => {
       for (const s of STATIONS.slice(1)) {
         takeStation(anchorAt(at, cam, h, 0, () => -1e4, slope), cam, h, slope, s)
         const depth = at.dot(look)
-        expect((at.x + cabin) / depth, `right edge, near ${s.near}`).toBeLessThan(0)
-        expect((at.x - cabin) / depth, `left edge, near ${s.near}`).toBeGreaterThan(-half)
+        expect((at.x + cabinHalfWidth) / depth, `right edge, near ${s.near}`).toBeLessThan(0)
+        expect((at.x - cabinHalfWidth) / depth, `left edge, near ${s.near}`).toBeGreaterThan(-phoneHalfWidth)
       }
     }
   })
@@ -95,12 +93,11 @@ describe('the Helicopter breaks up (#2651)', () => {
 
   it('flies tail first until it loses its tail rotor, the rotor beside its cabin towards the rails', () => {
     const tail = new THREE.Vector3(...HELICOPTER.weakPoints.find((w) => w.id === 'tail-rotor')!.offset)
-    // Facing back at a rider who looks north (-z) from behind it
     tail.applyAxisAngle(new THREE.Vector3(0, 1, 0), TAIL_ON)
     expect(tail.z, 'towards the rider').toBeGreaterThan(100)
-    // Seen from the rider, past the cabin's half width of 48
     const far = STATIONS[0].near * HELI.ahead
-    expect(tail.x / (far - tail.z)).toBeGreaterThan(1.3 * (48 / far))
+    const cabinHalfWidth = 48
+    expect(tail.x / (far - tail.z)).toBeGreaterThan(1.3 * (cabinHalfWidth / far))
   })
 })
 

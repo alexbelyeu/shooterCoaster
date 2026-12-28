@@ -205,8 +205,8 @@ export const HELI_LAYOUT = {
 /**
  * The searchlight and the tail rotor first, in the canyon; then the main rotor's hub brings it down, fought up the climb
  * and round the rooftop circuit (#1408): its hp and its hub's lunges (`HUB_LUNGE`) keep it up into the circuit at the pacing
- * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up. The searchlight's 9 hp of the 24 (#2900)
- * keep its beam over the blacked-out street until the hub's hits bring the lights back. The hub's 12: the pacing step
+ * step's hit rate, and its fall ends the run (#1720), whatever escorts are still up. The searchlight's 9 hp (#2900) keep
+ * its beam over the blacked-out street until the hub's hits bring the lights back. The hub's 12: the pacing step
  * lands one hit a 0.5 s step on it, open 2.5 s of each 3.1, so by that arithmetic it falls at ~52 s of the 60 (the ride review at `--hits 2` measures 56 s, with the escorts in the way); at 30 the timer ended the run first.
  */
 export const HELICOPTER: BossSpec = {

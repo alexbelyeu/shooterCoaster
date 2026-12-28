@@ -114,7 +114,7 @@ describe('Grid Down (#1406)', () => {
     expect(lit().map((d) => [d.x, d.z])).toEqual([[x, z], expect.not.arrayContaining([x, z])])
   })
 
-  it("wins back a block of the city at every hit, about three quarters of it by the hub's last (#2099)", () => {
+  it("wins back a block of the city at every hit, about two thirds of it by the hub's last (#2099)", () => {
     const hp = HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp
     const reach = trackExtent(table) * CITY_REACH
     const state = createGridState()

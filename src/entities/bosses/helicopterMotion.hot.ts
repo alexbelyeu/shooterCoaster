@@ -52,7 +52,7 @@ const HELI_FRAME: FrameRule = { above: HELI.above, minClearance: HELI.minClearan
  */
 export const HELI_HEADING: LeadTiming = { rateTau: 0.25, headingTau: 0.15, lead: 0.3 }
 
-/** The searchlight's spot on the street, from the camera along the rider's heading: ahead, swept across it about `middle`, on the left where an upright phone sees it (#2900). */
+/** The searchlight's spot on the street, from the camera along the rider's heading: ahead, swept across it about `middle`, on the left, clear of the rails (#2900). */
 export const BEAM = {
   ahead: 260,
   aheadSwing: 50,
@@ -83,13 +83,8 @@ export function hubShut(sinceExposed: number): boolean {
 }
 
 /**
- * It comes closer as it breaks (#2651), a place for each `damageStage`: `near` is its share of the full distance from the
- * camera, `side` across the view to the right and `up` over the look, both at the full distance. It swings to the next over
- * `STATION_TAU`. Always left of the rails (#2900), which run up the middle of the view and hid half of him: the right is the
- * tower beside the avenue. An upright phone holds the cabin whole there from `near` 0.55. It holds the first place until its
- * tail rotor is gone: any nearer the tail, towards the rider, was over the top of a wide screen. Then it comes down over the
- * street as its lights come back, and up again as it fails: over the slow, straight face-off the camera sees one street, and
- * his height, his searchlight and the lights are all that change the picture.
+ * Its place for each `damageStage`, from the camera: `near` a share of the full distance (closer as it breaks, #2651; an upright phone cuts the
+ * cabin off under 0.55), `side` to the right and `up` over the look at that distance. Always left of the rails (#2900): the right is a tower.
  */
 export const STATIONS = [
   { near: 0.85, side: -112, up: 10 },
@@ -99,16 +94,15 @@ export const STATIONS = [
   { near: 0.58, side: -128, up: 20 },
 ] as const
 export const STATION_TAU = 0.45
-/** Its turn off facing the rider while it has its tail rotor (#2900): flying ahead tail first, the rotor clear of the cabin on the rails' side. Without it, it turns to face the rider. */
+/** Its turn off facing the rider while it has its tail rotor (#2900): tail first, the rotor clear of its cabin. */
 export const TAIL_ON = -2.88
-/** A place between two stations, eased. */
 export interface StationPlace {
   near: number
   side: number
   up: number
 }
 
-/** Moves its anchor `out` to `place` for the look `slope` (rise over run): `up` is across the look, so on a climb it is up the frame, not further off. */
+/** Moves its anchor `out` to `place`, `up` across the look `slope`: on a climb straight up would only be further off. */
 export function takeStation(out: Vector3, cam: Vector3, h: FlatDir, slope: number, place: StationPlace): Vector3 {
   const rise = Math.max(slope, 0)
   const up = place.up / Math.hypot(1, rise)
@@ -153,7 +147,7 @@ export interface HeliPose {
   dy: number
   pitch: number
   roll: number
-  /** Yaw added to its facing (the quarter turn, the tail-lost wobble, the defeat's spin). */
+  /** Yaw added to its facing (the tail-lost wobble, the defeat's spin). */
   yaw: number
   /** How far it has fallen since its defeat. */
   drop: number
@@ -248,7 +242,7 @@ export function climbOutHeight(framed: number, floor: number): number {
 /**
  * Phase 2 on the roofs (#1408): with its hub the target and the rail turning steadily round (level 7's rooftop circuit),
  * it circles the turn's middle with the car, `ahead` of it along the rail's tangent and `into` the turn by that angle
- * (the camera looks a little into a turn), `above` the eye (just under it, so the hub over its middle stays central, #2900): the same distance from the turn's centre all the way round,
+ * (the camera looks a little into a turn), `above` the eye (under it, which keeps the hub on its mast central): the same distance from the turn's centre all the way round,
  * so it holds in the frame, its line from the car over the roofs the circuit rides over. A turn of `full` radius or
  * tighter orbits it fully, from `none` it doesn't; the turn is read over `sample` either side of the car.
  */

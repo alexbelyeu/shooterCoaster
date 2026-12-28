@@ -18,8 +18,8 @@ const DROP_RING = { ...NEAR_RING, spotter: true } as const
 /**
  * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651): second, count, place, spread. Each hangs where an
  * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
- * they are left for its shut moments. They can be shot about two seconds after they are sent, so there is a second thing to shoot from
- * its arrival on and up the climb, where they hang in the sky the car points at (#2900). Its kill ends the run (`endsRun`), so an escort left up is a lost score.
+ * they are left for its shut moments. Each can be shot about two seconds after it is sent.
+ * Its kill ends the run (`endsRun`), so an escort left up is a lost score.
  */
 const ESCORTS = ([
   [40, 1, { ahead: 750, side: -60, up: 150, onLook: true }, 0.3],
