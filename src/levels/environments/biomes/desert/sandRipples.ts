@@ -35,23 +35,6 @@ float rippleTrain(float phase) {
   return (crest * 0.7 - lee) * aa;
 }
 
-// The buried houses, down both sides of each street: x, lamplight from a doorway and two windows, spilling over the sand; y, the flat roof.
-vec2 cityLamps(vec2 p) {
-  float px = fwidth(p.x) + fwidth(p.y);
-  vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * p;
-  float pick = hash(floor(q * vec2(1.0, 2.0)));
-  // Along the wall from the doorway, and out from the middle of the street: the wall stands at 0.3.
-  float along = abs(fract(q.x) - 0.4 - 0.2 * pick);
-  float mid = abs(fract(q.y) - 0.5);
-  float door = length(vec2(along, max(mid - 0.36, 0.0))) - 0.045;
-  float window = max(abs(along - 0.16), abs(mid - 0.375)) - 0.022;
-  float spill = 22.0 * mid * mid * mid * smoothstep(0.38 - 0.6 * mid, 0.0, along);
-  float wall = smoothstep(px, -px, 0.3 - mid);
-  // A fifth of the houses wake with each milestone; the last fifth never do.
-  return clamp(uCity - floor(pick * 5.0), 0.0, 1.0) * smoothstep(0.4, 0.1, px)
-    * vec2(mix(spill, smoothstep(px, -px, min(door, window)), wall), wall * smoothstep(px, -px, max(along - 0.27, mid - 0.46)));
-}
-
 float sandRipples(vec2 p) {
   // The wind blows along 0.6 radians in XZ and ripple crests run across it. x: along the wind, y: along the crests.
   vec2 q = mat2(0.8253, -0.5646, 0.5646, 0.8253) * p;
@@ -82,15 +65,11 @@ const fragmentBody = /* glsl */ `
   float hard = mix(grain, 0.5, smoothstep(0.15, 0.5, fwidth(layer)));
   float bank = 1.0 - smoothstep(0.76, 0.9, dot(normal, upView));
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(${glslVec3(SOFT.toArray())}, ${glslVec3(HARD.toArray())}, hard), 0.9 * bank);
+  // The houses' lamplight on the sand by a long chain (#2902): shaded slopes keep the evening's gold. Before the pale sand, which needs none.
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.3, 1.0, 0.6) * uCity * 0.13 * sandiness * flatness;
   // The pale sand the buried city stands in (#2509), 620 units round, its edge 130 wide: its glare sets the Giant Scorpion's dark shell off, and changes the picture as the ride crosses its edge.
   float dunes = smoothstep(490.0, 620.0, distance(vSandPos.xz, vec2(-130.0, 400.0)) + 200.0 * vnoise(vSandPos.xz * 0.012));
   diffuseColor.rgb *= 4.0 - 3.0 * dunes;
-  // The buried city by a long chain (#2619, #2646): its houses lie in quarters, brightest by the towers.
-  // Its plots are 130 units along a street and from one street to the next (#2725).
-  float quarter = smoothstep(0.35, 0.7, vnoise(vSandPos.xz * 0.006) + 0.25 * (1.0 - dunes)) * flatness * sandiness;
-  vec2 house = cityLamps(vSandPos.xz / 130.0);
-  diffuseColor.rgb *= 1.0 - 0.45 * quarter * house.y;
-  totalEmissiveRadiance += quarter * (3.0 - dunes) * house.x * vec3(1.0, 0.25 + 0.35 * house.x, 0.2 * house.x);
   // BOUNCE, by how steep the bank is
   totalEmissiveRadiance += diffuseColor.rgb * hemisphereLights[0].skyColor.g * 0.4 * bank;
 }
