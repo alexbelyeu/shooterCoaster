@@ -631,13 +631,14 @@ export async function settingsCheck(page) {
   if (!(await waitVisible(page, '.title-screen .title-play', 30000))) problems.push('the title did not come back after settings')
 
   await page.reload({ waitUntil: 'load' })
-  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+  // The hook is installed before React mounts; the reticle comes with its first commit (#2965).
+  await page.waitForFunction(() => !!window.__SC_TEST__ && !!document.querySelector('.crosshair-svg'), null, { timeout: 30000 })
   const reloaded = await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('shootercoaster-settings') ?? '{}').state ?? {}
-    const reticle = document.querySelector('.crosshair-svg')?.getBoundingClientRect()
+    const reticle = document.querySelector('.crosshair-svg').getBoundingClientRect()
     return {
       quality: window.__SC_TEST__.graphics().quality, musicVolume: saved.musicVolume,
-      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, standOutTargets: saved.standOutTargets, reducedCameraMotion: saved.reducedCameraMotion, reticleWidth: reticle ? Math.round(reticle.width) : null,
+      aimAssist: saved.aimAssist, largeCrosshair: saved.largeCrosshair, standOutTargets: saved.standOutTargets, reducedCameraMotion: saved.reducedCameraMotion, reticleWidth: Math.round(reticle.width),
     }
   })
   if (reloaded.quality !== 'low') problems.push(`quality "${reloaded.quality}" after a reload, expected low`)
@@ -646,8 +647,8 @@ export async function settingsCheck(page) {
   if (reloaded.largeCrosshair !== true) problems.push('Large crosshair off after a reload')
   if (reloaded.standOutTargets !== true) problems.push('Stand-out targets off after a reload')
   if (reloaded.reducedCameraMotion !== true) problems.push('Reduced camera motion off after a reload')
-  // 48 px at normal size, ×1.6 large (Crosshair.tsx LARGE_CROSSHAIR_SCALE); null when the title draws none (a touch-first page).
-  if (reloaded.reticleWidth !== null && reloaded.reticleWidth < 70) problems.push(`the title's reticle is ${reloaded.reticleWidth} px wide with Large crosshair on, expected ~77`)
+  // 48 px at normal size, ×1.6 large (reticleDom.ts LARGE_CROSSHAIR_SCALE).
+  if (reloaded.reticleWidth < 70) problems.push(`the title's reticle is ${reloaded.reticleWidth} px wide with Large crosshair on, expected ~77`)
   if (!(await waitVisible(page, '.internal-marker', 30000))) problems.push('no "not tracked" marker after turning on the internal-device toggle and reloading')
   const steady = await steadyRideCheck(page)
   problems.push(...steady.problems)

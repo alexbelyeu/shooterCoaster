@@ -18,6 +18,13 @@ export type AnalyticsEvent =
   | { name: 'level_abandon'; props: { level: string; stage: AbandonStage } }
   /** `level` is `daily` for a Daily Run's share (#268), like `level_start`'s `from`: the day's level follows from its date. */
   | { name: 'share'; props: { level: string; method: ShareMethod } }
+  /** A finished campaign ride's p95 frame time (#2967), sent beside its `level_complete`. */
+  | { name: 'ride_smoothness'; props: { level: string; p95: SmoothnessBucket } }
+
+/** Upper bounds in ms, inclusive: 60, 40, 30 and 20 fps. */
+const SMOOTHNESS_BUCKETS = [17, 25, 34, 50] as const
+
+export type SmoothnessBucket = `le${(typeof SMOOTHNESS_BUCKETS)[number]}` | 'gt50'
 
 /** Each bucket is named after the seconds it starts at; the last is open-ended. */
 const LOADING_BUCKETS = [30, 10, 3, 0] as const
@@ -81,6 +88,23 @@ export function analyticsEventFor(prev: RunSnapshot, next: RunSnapshot): Analyti
     }
   }
   return null
+}
+
+export function smoothnessBucket(p95Ms: number): SmoothnessBucket {
+  const bound = SMOOTHNESS_BUCKETS.find((ms) => p95Ms <= ms)
+  return bound ? `le${bound}` : 'gt50'
+}
+
+/** Once per level per page load; a ride with no timed frames (`p95Ms` 0) doesn't use up its level's event. */
+export function createRideSmoothness() {
+  const sent = new Set<string>()
+  return (event: AnalyticsEvent, mode: RunMode, p95Ms: number): AnalyticsEvent | null => {
+    if (event.name !== 'level_complete' || mode.mode !== 'campaign' || !p95Ms) return null
+    const { level } = event.props
+    if (sent.has(level)) return null
+    sent.add(level)
+    return { name: 'ride_smoothness', props: { level, p95: smoothnessBucket(p95Ms) } }
+  }
 }
 
 /** The in-run phases a stage is named after; `paused` keeps the stage it paused in (closing a tab blurs and hides it first). */

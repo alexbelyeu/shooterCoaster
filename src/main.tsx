@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { track } from '@vercel/analytics'
 import { Analytics } from '@vercel/analytics/react'
 import App from './app/App'
-import { createRunEvents, SHARED_EVENT, shareEvent } from './app/analyticsEvents'
+import { createRideSmoothness, createRunEvents, SHARED_EVENT, shareEvent, type AnalyticsEvent } from './app/analyticsEvents'
 import type { ShareMethod } from './ui/share'
 import {
   analyticsEnabled,
@@ -21,7 +21,7 @@ import { markStartup } from './core/startupMarks'
 import { useGameStore } from './store/useGameStore'
 import { startLeftRide } from './app/rideAgain'
 import { installStaleReload } from './app/staleReload'
-import { installTelemetry } from './telemetry/playerTelemetry'
+import { installTelemetry, rideP95Ms } from './telemetry/playerTelemetry'
 import { isE2E } from './testing/e2eState'
 import { perfRequested } from './perf/perfFlag'
 
@@ -44,19 +44,22 @@ if (serviceWorkerEnabled(__BUILT_ON_VERCEL__, __PORTAL_BUILD__, search) && 'serv
 
 const analyticsOn = analyticsEnabled(__BUILT_ON_VERCEL__, search, internal)
 if (analyticsOn) {
+  const send = (event: AnalyticsEvent | null) => {
+    if (event) track(event.name, event.props)
+  }
   const runEvents = createRunEvents(() => performance.now())
+  const rideSmoothness = createRideSmoothness()
   useGameStore.subscribe((next, prev) => {
     const event = runEvents.change(prev, next)
-    if (event) track(event.name, event.props)
+    send(event)
+    if (event) send(rideSmoothness(event, next.runMode, rideP95Ms()))
   })
   // Only `pagehide`: a hidden tab (a phone switching apps) is a pause, not an abandon (#1208).
   window.addEventListener('pagehide', () => {
-    const event = runEvents.pageHide(useGameStore.getState())
-    if (event) track(event.name, event.props)
+    send(runEvents.pageHide(useGameStore.getState()))
   })
   eventBus.on(SHARED_EVENT, (level, method, daily) => {
-    const { name, props } = shareEvent(level as string, method as ShareMethod, daily === true)
-    track(name, props)
+    send(shareEvent(level as string, method as ShareMethod, daily === true))
   })
   installTelemetry(__APP_VERSION__, storage)
 }
