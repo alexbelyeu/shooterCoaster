@@ -249,11 +249,91 @@ async function wallCheck(page, levels) {
   }
   figures.reached = reached.size
   if (reached.size !== expectCards) problems.push(`wall: ArrowRight from the first card reached ${reached.size} of ${expectCards} cards`)
+  if (extra) await reopen(0)
+  problems.push(...(await starredWallProblems(page, levels)))
   await page.evaluate(() => {
     globalThis.Date = window.__realDate
   })
   await reopen(0)
   return { problems, figures }
+}
+
+/** A 1280x720 window and a 1366x768 laptop's page inside its browser; `foot`: the plates under the wall show without scrolling too. */
+const STARRED_SIZES = [
+  { width: 1280, height: 720, foot: true },
+  { width: 1366, height: 650, foot: false },
+]
+
+/** Too short for two rows of boards, so the keys have to scroll to the lower one. */
+const SHORT_WINDOW = { width: 1366, height: 560 }
+
+const MIN_TEXT_PX = 12
+
+/**
+ * #2940: a starred board is taller than a boarded one, so the wall is measured with none, half and all of the rides at three
+ * stars and two medals. Leaves the save as it found it.
+ */
+async function starredWallProblems(page, levels) {
+  const problems = []
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('shootercoaster-scores')).state)
+  const show = (scores, boards, medals) =>
+    page.evaluate(([s, b, m]) => {
+      window.__SC_TEST__.setSavedScores(s)
+      window.__SC_TEST__.setLeaderboards(b)
+      window.__SC_TEST__.setSavedMedals(m)
+    }, [scores, boards, medals])
+  const ids = levels.map((l) => l.id)
+  const medalIds = await page.evaluate((ids) => Object.fromEntries(ids.map((id) => [id, window.__SC_TEST__.levelMedalIds(id).slice(0, 2)])), ids)
+  for (const starred of new Set([0, Math.ceil(ids.length / 2), ids.length])) {
+    const won = ids.slice(0, starred)
+    const each = (value) => Object.fromEntries(won.map((id) => [id, value(id)]))
+    await show(
+      each((id) => ({ level: id, score: 128450, maxScore: 0, stars: 3, timestamp: 0 })),
+      each(() => [{ initials: 'WWW', score: 128450, stars: 3, date: 1 }]),
+      each((id) => medalIds[id]),
+    )
+    for (const { width, height, foot } of STARRED_SIZES) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(100)
+      const seen = await page.evaluate(starredWallFigures, MIN_TEXT_PX)
+      const at = `${width}x${height} with ${starred} rides starred`
+      if (seen.boardsOff.length) problems.push(`boards cut off at ${at}: ${seen.boardsOff.join(', ')}`)
+      if (foot && seen.platesOff.length) problems.push(`out of sight at ${at}: ${seen.platesOff.join(', ')}`)
+      if (seen.small.length) problems.push(`text under ${MIN_TEXT_PX} px at ${at}: ${seen.small.join(', ')}`)
+      if (starred === ids.length) await page.screenshot({ path: path.join(OUT, `levelSelect-starred-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+    }
+  }
+  await page.setViewportSize(SHORT_WINDOW)
+  await page.locator('.level-card').first().focus()
+  await page.keyboard.press('ArrowDown')
+  await page.waitForTimeout(100)
+  const picked = await page.evaluate(() => {
+    const r = document.activeElement.getBoundingClientRect()
+    return { level: document.activeElement.dataset.level, scrolled: document.querySelector('.level-select').scrollTop, whole: r.top >= 0 && r.bottom <= window.innerHeight }
+  })
+  if (!picked.level || !picked.scrolled || !picked.whole)
+    problems.push(`ArrowDown at ${SHORT_WINDOW.width}x${SHORT_WINDOW.height} picked ${JSON.stringify(picked)}, expected a lower board scrolled whole into view`)
+  await show(saved.savedScores, saved.leaderboards, saved.savedMedals)
+  await page.setViewportSize({ width: 1280, height: 720 })
+  return problems
+}
+
+/** Runs in the page: the boards and foot plates past the window's edge (the wall unscrolled), and what is lettered under `minPx`. */
+function starredWallFigures(minPx) {
+  const wall = document.querySelector('.level-select')
+  wall.scrollTop = 0
+  const off = (selector, name) =>
+    [...wall.querySelectorAll(selector)].flatMap((el) => {
+      const r = el.getBoundingClientRect()
+      const over = Math.ceil(Math.max(r.bottom - window.innerHeight, -r.top))
+      return over > 0 ? [`${name(el)} by ${over} px`] : []
+    })
+  const lettered = [...wall.querySelectorAll('*')].filter((el) => el.offsetParent && [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim()))
+  return {
+    boardsOff: off('.level-card[data-level]', (el) => el.dataset.level),
+    platesOff: off('.level-select-pass', (el) => el.firstChild.data.trim()),
+    small: lettered.filter((el) => parseFloat(getComputedStyle(el).fontSize) < minPx).map((el) => el.className),
+  }
 }
 
 const SOUND_SIZES = [[1280, 720], [1366, 768], [960, 540], [1920, 1080], [1024, 768], [390, 844], [844, 390]]

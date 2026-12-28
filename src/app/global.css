@@ -1279,6 +1279,10 @@ canvas {
   flex: none;
 }
 
+.level-select-sound .mute-key-hint {
+  font-size: 12px;
+}
+
 body:has(.level-select-sound) .mute-button {
   display: none;
 }
@@ -1543,6 +1547,8 @@ body:has(.level-select-sound) .mute-button {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+  /* The clamp cuts at the line box; the tails of g and p hang below it. */
+  padding-bottom: 2px;
 }
 
 .level-prizes:empty {
@@ -5004,6 +5010,87 @@ span:is(.fair-board-shadow, .fair-board) {
   font-variation-settings: 'opsz' 10;
   font-size: 1.0625rem;
   font-weight: 500;
+}
+
+/* A laptop's window (#2940): closed up so ten starred boards are whole with Pass the Gun under them at 720 px, and whole at
+   650. The medals sit beside the stars, the best score under both. A window from 900 px holds the wall at its full size. */
+@media (min-width: 960px) and (min-height: 521px) and (max-height: 899px) {
+  .level-select {
+    padding-block: calc(0.6rem + env(safe-area-inset-top)) calc(0.6rem + env(safe-area-inset-bottom));
+  }
+
+  .level-prizes {
+    margin-bottom: 0.6rem;
+  }
+
+  .level-grid {
+    row-gap: 0.8rem;
+  }
+
+  /* Room for the focus outline when the keys scroll to a board. */
+  .level-card {
+    scroll-margin: 10px;
+  }
+
+  .level-board.fair-board {
+    padding: 16px;
+  }
+
+  .level-plate {
+    margin-top: -18px;
+    font-size: 1.125rem;
+  }
+
+  .level-board .level-card-body {
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .level-board .level-card-meta {
+    column-gap: 0.25rem;
+  }
+
+  .level-board .level-card-best {
+    order: 1;
+    flex-basis: 100%;
+    text-align: center;
+  }
+
+  .level-board .fair-stars {
+    gap: 2px;
+  }
+
+  .level-board :is(.fair-stars svg, .fair-medal) {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* The booth keeps to the two rows beside it on the day its Daily line is longest (#2800). */
+  .level-booth {
+    gap: 8px;
+  }
+
+  .level-booth .level-ticket {
+    gap: 0.35rem;
+    padding-block: 7px 9px;
+  }
+
+  .level-booth .level-ticket-stub {
+    padding-bottom: 0.3rem;
+  }
+
+  .level-select-foot {
+    margin: 0.8rem 0 0.3rem;
+  }
+
+  .level-select-pass {
+    padding-block: 0.45rem 0.35rem;
+  }
+
+  .level-select-pass span {
+    display: inline;
+    margin-left: 0.4rem;
+  }
 }
 
 .pass-line {
