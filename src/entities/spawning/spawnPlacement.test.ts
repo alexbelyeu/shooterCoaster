@@ -466,18 +466,34 @@ describe("level5: the lake's embers round the turntable (#2495)", () => {
   const table = withBackwards(rails, level.track.mechanics)
   const profile = rideProfile(table, rideModel(level.track, table), RUN_SECONDS)
   const riderAt = (second: number) => indexAhead(table, 0, riddenAt(profile, second))
-  const rings = level.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave).map((wave) => {
+  const rings = level.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave && w.spawnDelay! < level.boss!.at).map((wave) => {
     const riderIndex = riderAt(wave.spawnDelay!)
     const slots = formationSlots('ring', wave.count, createRng(1337), wave.formationSpread)
     return placeFormationWave({ table, riderIndex, camera: trackPoint(table, riderIndex), formation: 'ring', origin: wave.formationOrigin, type: wave.type, groundFn, slots, ride: rideFor(wave) }).map((p) => p.position)
   })
+  const [behind, sweep, right, middle] = rings
 
-  it('each ring has a member in the narrowest view from the last one landing to 41 s', () => {
+  it('four rings: over the track ridden, one the turn sweeps past and two where the car ends up facing', () => {
+    expect(rings).toHaveLength(4)
+  })
+
+  it('the swept ring stands beside the car, in neither the view it turns from nor the one it turns to (#2909)', () => {
+    for (const second of [39, 40]) {
+      const look = riderFrame(table, riderAt(second), trackScale)
+      for (const p of sweep) {
+        const off = { x: p.x - look.eye.x, z: p.z - look.eye.z }
+        const ahead = (off.x * look.dir.x + off.z * look.dir.z) / (Math.hypot(off.x, off.z) * Math.hypot(look.dir.x, look.dir.z))
+        expect(Math.abs(ahead), `${second} s`).toBeLessThan(0.5)
+      }
+    }
+  })
+
+  it('each ring but that one has a member in the narrowest view from the last one landing to 41 s', () => {
     const landed = 39 + ENTRY_SECONDS_MAX + TITAN_THROWS.quick
     expect(landed).toBeLessThan(41)
     for (let second = landed; second <= 41; second += 0.1) {
       const look = riderFrame(table, riderAt(second), trackScale)
-      for (const ring of rings) expect(ring.some((p) => inRiderFrame(look, p, maxReadableDistance('emberWisp'))), `${second.toFixed(1)} s`).toBe(true)
+      for (const ring of [behind, right, middle]) expect(ring.some((p) => inRiderFrame(look, p, maxReadableDistance('emberWisp'))), `${second.toFixed(1)} s`).toBe(true)
     }
   })
 
