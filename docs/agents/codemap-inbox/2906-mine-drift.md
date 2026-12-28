@@ -1,2 +1,2 @@
 - `src/levels/environments/biomes/mine/`: `mineFloor.ts` `castoffs` lays cable drums, timber and tipped carts (`Cart.tip`) on the slope from the drift's end to the lake (`CASTOFFS`, pinned by `mineFloor.test.ts`); `beside` is the place so far along and to the side of the rails, shared with `lakeCrossing.ts`, which also leans the crystal vein over the drift at 18 s (`VEIN`) (#2906).
-- `src/levels/configs/level10.ts`: the drift's rows hang on the rider's look (`inLook`, `LAKE_LOOK`), with small ones at 10, 16, 21 and 28 s taken from the flocks round them (#2906).
+- `src/levels/configs/level10.ts`: the drift's rows hang on the rider's look (`inLook`, `LAKE_LOOK`), with small ones at 11, 16, 21 and 28 s taken from the flocks round them (#2906).

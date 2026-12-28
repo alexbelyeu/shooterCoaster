@@ -48,6 +48,6 @@ export function lakeCrossing(t: ArcTable, bellS: number, { beams, lanterns, crys
     grow(from, at(s, side * 22, side * (foot + 34), 112 + k * 6), 10, !violet)
     drips.push({ at: at(s, 9, side * 20, apex - 22), fall: apex - 40 })
     // The vein in the drift
-    grow(at(VEIN + k * 36, 0, side * -72), at(VEIN + k * 36, 0, side * 15, 218 - k * 12), 15, violet)
+    grow(at(k * 36 + VEIN, 0, side * 72), at(k * 36 + VEIN, 0, side * -15, 218), 15, violet)
   }
 }

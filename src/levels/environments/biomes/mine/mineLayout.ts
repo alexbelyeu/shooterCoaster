@@ -7,7 +7,7 @@ import { CART_LOOP, CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_
 import { SHELL, roofHeight, shellRadius } from './caveShell'
 import { type ShiftLantern, shiftLanterns } from './ghostShift'
 import { lakeCrossing } from './lakeCrossing'
-import { beam, castoffs, oreLumps, workings } from './mineFloor'
+import { beam, beside, castoffs, oreLumps, workings } from './mineFloor'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
 // the rails.
@@ -222,11 +222,9 @@ function footPosts(t: ArcTable, beams: Beam[], lanterns: V3[]) {
   for (let i = 0; i < t.count; i++) {
     if (!inDrift(t, i) || !atFoot(t, i) || t.s[i] < next) continue
     next = t.s[i] + 45
-    const { right } = frameAt(t, i)
-    const x = t.x[i] - right[0] * 44
-    const z = t.z[i] - right[2] * 44
-    beam(beams, [x, FLOOR_Y, z], [x, FLOOR_Y + 36, z], 4)
-    lanterns.push([x, FLOOR_Y + 42, z])
+    const at = (y: number) => beside(t, t.s[i], 0, -44, FLOOR_Y + y)
+    beam(beams, at(0), at(36), 4)
+    lanterns.push(at(42))
   }
 }
 
@@ -251,8 +249,7 @@ export function sideRailLine(t: ArcTable): SideRail {
   const side: V3[] = []
   for (let s = from; s <= from + SIDE_RAIL.length; s += RAIL_STEP) {
     const i = sampleAtOrAfter(t, s)
-    const { right } = frameAt(t, i)
-    const r = unit([right[0], 0, right[2]])
+    const r = frameAt(t, i).right // level: a frame's right lies flat
     side.push(r)
     line.push(add([t.x[i], t.y[i], t.z[i]], r, SIDE_RAIL.offset))
   }
@@ -430,35 +427,20 @@ function cartSpurs(t: ArcTable, beams: Beam[], lanterns: V3[]): Cart[] {
   const index = buildTrackIndex(t)
   const carts: Cart[] = []
   const length = 320
-  const offset = 90
-  const gauge = 7
-  for (const share of [0.02, 0.055, 0.2, 0.24, 0.3, 0.84, 0.9, 0.96]) {
-    if (carts.length >= 10) break
-    const i = sampleAtOrAfter(t, share * t.length)
-    if (t.y[i] > FLOOR_Y + 60) continue
-    const f = tangent(t, i)
-    const [fx, , fz] = unit([f[0], 0, f[2]])
+  for (const share of [0.02, 0.055, 0.2, 0.24, 0.3]) {
+    const s = share * t.length
     for (const side of [1, -1]) {
-      const cx = t.x[i] - fz * offset * side
-      const cz = t.z[i] + fx * offset * side
-      const ends = [-0.5, 0, 0.5].map((k) => [cx + fx * length * k, cz + fz * length * k])
-      if (ends.some(([x, z]) => index.near(x, z, 45) || lakeDepthShare(x, z) > -0.05)) continue
-      const y = FLOOR_Y + 1
-      for (const g of [1, -1]) {
-        const ox = -fz * gauge * g
-        const oz = fx * gauge * g
-        beam(beams, [ends[0][0] + ox, y, ends[0][1] + oz], [ends[2][0] + ox, y, ends[2][1] + oz], 1.6, true)
+      const at = (k: number, r: number, y: number) => beside(t, s, length * k, side * 90 + r, FLOOR_Y + y)
+      if ([-0.5, 0, 0.5].map((k) => at(k, 0, 0)).some(([x, , z]) => index.near(x, z, 45) || lakeDepthShare(x, z) > -0.05)) continue
+      for (const g of [7, -7]) beam(beams, at(-0.5, g, 1), at(0.5, g, 1), 1.6, true)
+      for (let k = -0.5; k <= 0.5; k += 1 / 12) beam(beams, at(k, -11, -0.5), at(k, 11, -0.5), 2.4)
+      for (const k of [-0.22, 0.12]) {
+        const [x, y, z] = at(k, 0, 2)
+        const [ax, , az] = at(1, 0, 2)
+        carts.push({ x, y, z, yaw: Math.atan2(ax - x, az - z) })
       }
-      for (let k = -0.5; k <= 0.5; k += 1 / 12) {
-        const x = cx + fx * length * k
-        const z = cz + fz * length * k
-        beam(beams, [x + fz * 11, y - 1.5, z - fx * 11], [x - fz * 11, y - 1.5, z + fx * 11], 2.4)
-      }
-      const yaw = Math.atan2(fx, fz)
-      for (const k of [-0.22, 0.12]) carts.push({ x: cx + fx * length * k, y: y + 1, z: cz + fz * length * k, yaw })
-      const [ex, ez] = ends[2]
-      beam(beams, [ex - fz * 18, FLOOR_Y, ez + fx * 18], [ex - fz * 18, FLOOR_Y + 46, ez + fx * 18], 4)
-      lanterns.push([ex - fz * 18, FLOOR_Y + 40, ez + fx * 18 + 4])
+      beam(beams, at(0.5, 18, 0), at(0.5, 18, 40), 4)
+      lanterns.push(at(0.5, 18, 46))
       break
     }
   }
@@ -523,8 +505,8 @@ export function mineLayout(t: ArcTable): MineLayout {
   headframe(beams, lanterns)
   headframeChains(beams, pulleys, air.drips)
   const carts = cartSpurs(t, beams, lanterns)
-  castoffs(t, { beams, lanterns, carts })
   for (const c of carts) oreLumps(rng, c.x, c.z, 14, 16, 4, beams)
+  castoffs(t, beams, carts)
   const shift = shiftLanterns(t, shiftBell(t))
   lanternPosts(shift, beams)
   cartLoopTrack(beams)

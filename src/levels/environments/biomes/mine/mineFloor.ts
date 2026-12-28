@@ -1,7 +1,7 @@
 import type { ArcTable } from '@/track/arcLength'
 import { sampleAtOrAfter } from '@/track/setPieces'
 import { FLOOR_Y, STATION_Z, hallFloor } from './config'
-import type { Beam, MineLayout } from './mineLayout'
+import type { Beam, Cart } from './mineLayout'
 
 // What lies on level 10's floor (#1840, #2863), pure: spilled ore, spoil heaps and the old workings by the station. All of it
 // is beams.
@@ -48,34 +48,29 @@ export function beside(t: ArcTable, s: number, d: number, r: number, y?: number)
 
 /**
  * What lies on the slope from the drift's end round to the lake (#2906): cable drums, timber and tipped carts in turn, `count`
- * of them `every` units from arc distance `from`, `off` the rails. Every fourth is on the rider's right, the rest outside the
+ * of them `every` units from arc distance `from`, `off` the rails. The third is on the rider's right, the rest outside the
  * turn, which a phone's narrow view looks across.
  */
-export const CASTOFFS = { from: 4130, every: 72, count: 11, off: 44 } as const
+export const CASTOFFS = { from: 4130, every: 125, count: 6, off: 44 } as const
 
-/** Lays the `CASTOFFS`, a lantern by each cart. */
-export function castoffs(t: ArcTable, { beams, lanterns, carts }: Pick<MineLayout, 'beams' | 'lanterns' | 'carts'>): void {
+/** Lays the `CASTOFFS`. */
+export function castoffs(t: ArcTable, beams: Beam[], carts: Cart[]): void {
   for (let k = 0; k < CASTOFFS.count; k++) {
-    const side = k % 4 === 2 ? 1 : -1
+    const side = k === 2 ? 1 : -1
     const at = (d: number, r: number, y: number) => beside(t, CASTOFFS.from + k * CASTOFFS.every, d, side * CASTOFFS.off + r, FLOOR_Y + y)
     if (k % 3 === 0) {
-      // A cable drum stood on its rims, a spoke across each, the cable wound between them
+      // A cable drum stood on its rims, the cable wound between them
       for (const r of [-11, 11]) {
-        const rim = (n: number) => at(DRUM * Math.cos((n * Math.PI) / 4), r, DRUM + DRUM * Math.sin((n * Math.PI) / 4))
-        for (let n = 0; n < 8; n++) beam(beams, rim(n), rim(n + 1), 4)
-        beam(beams, rim(1), rim(5), 4)
+        const rim = (n: number) => at(DRUM * Math.cos(n), r, DRUM * (1 + Math.sin(n)))
+        for (let n = 0; n < 7; n++) beam(beams, rim(n), rim(n + 1), 4)
       }
-      beam(beams, at(0, -9, DRUM), at(0, 9, DRUM), DRUM, true)
+      beam(beams, at(0, -11, DRUM), at(0, 11, DRUM), DRUM)
     } else if (k % 3 === 1) {
-      // Six spare timbers stacked three, two, one
-      for (let row = 0; row < 3; row++) {
-        for (let n = row - 2; n <= 2 - row; n += 2) beam(beams, at(-26, n * 3.5, 3 + row * 6), at(26, n * 3.5, 3 + row * 6), 6)
-      }
+      // Spare timbers, two laid and one on top
+      for (const r of [0, 4, 8]) beam(beams, at(-26, r, 3 + (r % 8)), at(26, r, 3 + (r % 8)), 6)
     } else {
       const [x, y, z] = at(0, 0, 8)
-      const [ax, , az] = at(1, 0, 0)
-      carts.push({ x, y, z, yaw: Math.atan2(ax - x, az - z) + 0.5, tip: side * 1.8 })
-      lanterns.push(at(24, 0, 7))
+      carts.push({ x, y, z, yaw: k, tip: 2 })
     }
   }
 }

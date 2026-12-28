@@ -54,7 +54,7 @@ describe("level 10's floor (#1840)", () => {
     const { from, every, count, off } = CASTOFFS
     expect(every).toBeLessThan(160) // units the car rides in a second
     for (let k = 0; k < count; k++) {
-      const side = k % 4 === 2 ? 1 : -1
+      const side = k === 2 ? 1 : -1
       const [x, , z] = beside(table, from + k * every, 0, side * off)
       expect(index.near(x, z, 26), `castoff ${k}`).toBe(false)
       expect(rubble(x, z)).toBeLessThan(1)

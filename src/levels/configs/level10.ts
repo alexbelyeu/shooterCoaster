@@ -67,7 +67,7 @@ export const level10: LevelConfig = {
       // it was all but over before they came).
       { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 2 },
       // Six at most in the drift's flocks (#1610): its roosts are the rest. All but the first hang on the rider's look (#2906), so a
-      // phone has them too, with a row more at 10, 16, 21 and 28 s taken from the bigger flocks round them.
+      // phone has them too, with a row more at 11, 16, 21 and 28 s taken from the bigger flocks round them.
       { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 2.4, echo: true },
       { type: 'bat', count: 5, formation: 'ring', ...inLook(700, 90, 2.4), echo: true },
       { type: 'bat', count: 4, formation: 'ring', ...inLook(800, 100, 2.4), weight: 2, echo: true },
@@ -90,7 +90,7 @@ export const level10: LevelConfig = {
     ],
     boss: 'mineWyrm',
   }), [[1], { type: 'bat', count: 3, formation: 'ring', ...over(700, 0, 90, 2) }],
-    [[10], { type: 'bat', count: 5, formation: 'ring', ...inLook(600, 60, 2.4), echo: true }],
+    [[11], { type: 'bat', count: 5, formation: 'ring', ...inLook(600, 60, 2.4), echo: true }],
     [[16], { type: 'bat', count: 3, formation: 'ring', ...inLook(600, 60, 2.4), echo: true }],
     [[39], roostPour('wyrm:plunges', 4, 700)],
     [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
