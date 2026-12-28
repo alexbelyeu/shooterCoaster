@@ -45,13 +45,15 @@ import { placeWave, type DealtWaves, type Placed, type WaveWorld } from './waveP
 import type { WaveRelease } from './waveRelease'
 import { enemiesLeft, enemyCounts, nextWaveDue, onRoute, openingWave, tickWaves } from './waveSchedule'
 
-interface EnemySpawnerProps extends WaveWorld {
+interface EnemySpawnerProps {
   waves: EnemyWave[]
+  /** Keep its identity through a run: a new one deals and places the waves again. */
+  world: WaveWorld
   goldenBalloonCount?: number
   /** The world's hidden golden target (#1304); none when unset. Never part of a wave, and never left to shoot for the boss win. */
   goldenTarget?: GoldenTargetSpot
   /** What the boss stands on: `groundFn`, or the level's `standOn` over it (Antarctica's broken shelf, #1566). */
-  bossGround?: HeightFunction
+  bossGround: HeightFunction
   /** The level's finale. */
   boss?: LevelConfig['boss']
   /** The ride's speeds: waves are placed where the rider will be looking (`RideAhead`). */
@@ -77,44 +79,13 @@ interface JoinedEnemy {
 }
 
 export default function EnemySpawner({
-  waves,
-  goldenBalloonCount = 0,
-  goldenTarget,
-  trackTable,
-  groundFn,
-  bossGround = groundFn,
-  boss,
-  rideSpeeds,
-  trackScale,
-  walls,
-  bounds,
-  keepOff,
-  clearAir,
-  clearGround,
-  hardRoute,
-  tow,
-  darkSections,
-  perch,
-  slip,
-  pads,
-  roost,
-  spill,
-  breakOut,
-  bridge,
-  surf,
-  squad: dealSquad,
-  planWake,
+  waves, world, goldenBalloonCount = 0, goldenTarget, bossGround, boss, rideSpeeds, tow, squad: dealSquad,
 }: EnemySpawnerProps) {
+  const { trackTable, groundFn, trackScale, keepOff, hardRoute, roost } = world
   const heightFn = useContext(TerrainContext)
   const { enemies: components, ShoalShimmer } = useWorld()
   const getThree = useThree((s) => s.get)
   const runSeed = useGameStore((s) => s.runSeed)
-  const world = useMemo<WaveWorld>(
-    () => ({
-      trackTable, groundFn, trackScale, walls, bounds, keepOff, clearAir, clearGround, hardRoute, darkSections, perch, slip, pads, roost, spill, breakOut, bridge, surf, planWake,
-    }),
-    [trackTable, groundFn, trackScale, walls, bounds, keepOff, clearAir, clearGround, hardRoute, darkSections, perch, slip, pads, roost, spill, breakOut, bridge, surf, planWake],
-  )
   // One stream per run: the same seed gives the same enemies and golden balloons.
   const { enemies, goldenBalloons } = useMemo(() => {
     const rng = createRng(runSeed)

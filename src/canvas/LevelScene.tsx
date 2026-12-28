@@ -33,6 +33,7 @@ import Pickups from '@/combat/pickups/Pickups'
 import ShotLinks from '@/combat/projectiles/ShotLinks'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
+import type { WaveWorld } from '@/entities/spawning/wavePlacement'
 import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { projectedPx } from '@/entities/enemies/enemyReadability'
 import { hitPopupPlace } from '@/effects/hitPopupPlace'
@@ -251,6 +252,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     const hard = track.mechanics && hardRouteOf(curve, track.mechanics)
     setTrackOutline(levelId, hard ? [sampleTrackXZ(curve), sampleTrackXZ(hard)] : [sampleTrackXZ(curve)])
   }, [levelId, curve, track.mechanics])
+  const waveWorld = useMemo(
+    (): WaveWorld => ({
+      trackTable, groundFn, walls, keepOff, clearAir, clearGround, hardRoute, spill, breakOut, slip,
+      trackScale: trackDims.trackScale, darkSections: track.darkSections,
+      bounds: def.bounds, perch: def.perch, pads: def.pads, roost: def.roost, bridge: def.bridge, surf: def.surf, planWake: def.wake,
+    }),
+    [trackTable, groundFn, walls, keepOff, clearAir, clearGround, hardRoute, spill, breakOut, slip, trackDims, track, def],
+  )
   const color1 = useMemo(() => hexToRgb(track.color1), [track.color1])
   const color2 = useMemo(() => hexToRgb(track.color2), [track.color2])
 
@@ -311,30 +320,12 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             waves={bossOnly ? NO_WAVES : enemies}
             goldenBalloonCount={bossOnly ? 0 : goldenBalloons}
             goldenTarget={bossOnly || night ? undefined : goldenTarget}
-            trackTable={trackTable}
-            groundFn={groundFn}
+            world={waveWorld}
             bossGround={bossGround}
             boss={stageBoss}
             rideSpeeds={speeds}
-            trackScale={trackDims.trackScale}
-            walls={walls}
-            bounds={def.bounds}
-            keepOff={keepOff}
-            clearAir={clearAir}
-            clearGround={clearGround}
-            hardRoute={hardRoute}
             tow={tow}
-            darkSections={track.darkSections}
-            perch={def.perch}
-            pads={def.pads}
-            roost={def.roost}
-            spill={spill}
-            breakOut={breakOut}
-            bridge={def.bridge}
-            slip={slip}
-            surf={def.surf}
             squad={def.squad}
-            planWake={def.wake}
           />
         </TerrainContext.Provider>
         {config.champion && world.champion && !bossOnly && (
