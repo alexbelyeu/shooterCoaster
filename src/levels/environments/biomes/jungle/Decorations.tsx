@@ -6,7 +6,7 @@ import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { mergePainted, painted, paintedBox, paintedAt, pose } from '@/levels/environments/shared/paintedParts'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { createRng } from '@/utils/rng'
-import { headsByTheRide, onTemple, PATH_COLUMNS, RUIN_BURY, RUIN_DEPTH, undergrowth, vineGates } from './jungleLayout'
+import { bigLeaves, colonnade, headsByTheRide, onTemple, PATH_COLUMNS, RUIN_BURY, RUIN_DEPTH, undergrowth, vineGates } from './jungleLayout'
 import { stranglerFig } from './stranglerFig'
 import { withLeafShade } from './jungleShaders'
 import {
@@ -95,6 +95,7 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
     const u = undergrowth(track, groundFn)
     const fig = stranglerFig(track, groundFn)
     const gates = [...vineGates(track, groundFn), fig]
+    const [bigShrubs, bigFerns] = [0, 1].map((k) => bigLeaves(track, groundFn).filter((_, i) => (i % 3 === 0) === (k === 0)))
     const spin = () => rng() * Math.PI * 2
     const giants = [
       ...u.giants.map((p) => yawScaleMatrix({ x: p.x, y: p.y - 2, z: p.z }, spin(), 55 + rng() * 35)),
@@ -118,16 +119,21 @@ export default function JungleDecorations({ groundFn, track }: BiomeDecorationsP
       {
         columns: [
           ...columns.map((p) => yawScaleMatrix(p, ruinRng() * Math.PI * 2, p.scale)),
+          ...colonnade(track, groundFn).map((p) => yawScaleMatrix(p, p.yaw, p.scale).multiply(new THREE.Matrix4().makeScale(1, p.height / p.scale, 1))),
           ...PATH_COLUMNS.map(([x, z]) => yawScaleMatrix({ x, y: groundFn(x, z), z }, x, 4.5)),
         ],
         heads: headsByTheRide(track, groundFn),
-        ferns: u.ferns.map((p) => slopeMatrix(p, groundFn, spin(), 7 + rng() * 7, 0.7, 0.06)),
-        fernTints: leafTints(u.ferns.length, rng),
+        ferns: [
+          ...u.ferns.map((p) => slopeMatrix(p, groundFn, spin(), 7 + rng() * 7, 0.7, 0.06)),
+          ...bigFerns.map((p) => slopeMatrix(p, groundFn, p.yaw, p.scale, 0.7, 0.06)),
+        ],
+        fernTints: leafTints(u.ferns.length + bigFerns.length, rng),
         shrubs: [
           ...u.shrubs.map((p) => slopeMatrix(p, groundFn, spin(), 8 + rng() * 9, 0.5, 0.15)),
+          ...bigShrubs.map((p) => slopeMatrix(p, groundFn, p.yaw, p.scale * 0.7, 0.5, 0.15)),
           ...fig.leaves.map((p) => yawScaleMatrix(p, p.yaw, p.scale)),
         ],
-        shrubTints: [...leafTints(u.shrubs.length, rng), ...leafTints(fig.leaves.length, rng, 1.35)],
+        shrubTints: [...leafTints(u.shrubs.length + bigShrubs.length, rng), ...leafTints(fig.leaves.length, rng, 1.35)],
         rocks: u.rocks.map((p) => slopeMatrix(p, groundFn, spin(), 9 + rng() * 14, 0.6, 0.35)),
         giants: [...giants, ...u.saplings.map((p) => yawScaleMatrix(p, spin(), 11 + rng() * 8))],
       },

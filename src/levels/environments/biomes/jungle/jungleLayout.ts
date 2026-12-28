@@ -277,6 +277,52 @@ export function headsByTheRide(track: ArcTable, groundFn: HeightFunction): Prop[
   return heads
 }
 
+/**
+ * Arc distances of the ruined colonnade the ride runs through out of the helix (36 to 41 s, #2857): a column by the rails and one
+ * further out on each side every `spacing`, its broken top within `top` of the rails' height.
+ */
+export const COLONNADE = { from: 7200, to: 8440, spacing: 64, rows: [38, 88], jitter: 16, top: [-6, 34], girth: { min: 7, max: 12 }, clear: 26 } as const
+
+/** As tall as its drop from the rails asks: over the valley it stands on its floor, broken off up at the car. */
+export function colonnade(track: ArcTable, groundFn: HeightFunction): (Prop & { height: number })[] {
+  const rng = createRng(8709)
+  const index = buildTrackIndex(track)
+  const { from, to, spacing, rows, jitter, top, girth, clear } = COLONNADE
+  const columns: (Prop & { height: number })[] = []
+  for (let s = from; s < to; s += spacing) {
+    for (const row of rows) {
+      for (const side of [-1, 1]) {
+        const { x, y, z } = besideRails(track, s + rng() * jitter, side * (row + rng() * jitter))
+        const ground = Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dz]) => groundFn(x + dx * girth.max, z + dz * girth.max)))
+        const scale = girth.min + rng() * (girth.max - girth.min)
+        const height = Math.max(scale, (y + top[0] + rng() * (top[1] - top[0]) - ground) / 4)
+        const yaw = rng() * Math.PI * 2
+        if (!index.near(x, z, clear)) columns.push({ x, y: ground - 2, z, yaw, scale, height })
+      }
+    }
+  }
+  return columns
+}
+
+/** Big leaves over the bare slopes the colonnade stands on, in plants this far apart along the rails on each side, this big. */
+export const BIG_LEAVES = { step: 4, min: 27, max: 150, scale: { min: 15, max: 27 } } as const
+
+export function bigLeaves(track: ArcTable, groundFn: HeightFunction): Prop[] {
+  const rng = createRng(8710)
+  const index = buildTrackIndex(track)
+  const { step, min, max, scale } = BIG_LEAVES
+  const plants: Prop[] = []
+  for (let s: number = COLONNADE.from; s < COLONNADE.to; s += step) {
+    for (const side of [-1, 1]) {
+      const { x, z } = besideRails(track, s, side * (min + rng() * (max - min)))
+      const size = scale.min + rng() * (scale.max - scale.min)
+      const yaw = rng() * Math.PI * 2
+      if (!index.near(x, z, min - 1)) plants.push({ x, y: groundFn(x, z), z, yaw, scale: size })
+    }
+  }
+  return plants
+}
+
 // God rays (#1193): shafts of sun down into the clearings beside the ride.
 
 export interface Shaft extends Vec3 {
