@@ -7,7 +7,8 @@ import { biomeHeightFunction } from '@/levels/environments/biomeRegistry'
 import { ARCTIC_TRACK } from '@/levels/environments/biomes/arctic/arcticTrack'
 import { BOSS_WIN_HOLD_SECONDS } from '@/levels/bossWin'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath, sightClear } from '@/utils/terrainNoise'
+import { sampleTrackPath, sightClear } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { YETI_BODY } from './bossBodies'
 import { YETI_STAND } from './yetiMotion.hot'
 import { TRAIN_CAR_GEO } from './yetiAssets'
@@ -203,7 +204,8 @@ describe('its fall (#2293)', () => {
   it('stays ahead of the rider, in view and in sight, from any second of the fight, on a wide view and (but for the swing out of the hairpin) an upright phone', () => {
     const curve = createTrackCurve(ARCTIC_TRACK)
     const table = buildArcTable(curve)
-    const ground = createTerrainSurface(biomeHeightFunction('arctic', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('arctic'))
+    const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+    const ground = drawnTerrain('arctic', biomeHeightFunction('arctic', trackSamples), trackSamples).surface
     const profile = rideProfile(table, rideModel(ARCTIC_TRACK, table), RUN_SECONDS)
     const phoneHalf = Math.tan(V_HALF) * (390 / 844)
     const point = (d: number) => pointAtLoopDistance(table, d, { x: 0, y: 0, z: 0 })

@@ -90,7 +90,7 @@ Landmarks must be dramatically larger than intuition suggests:
 This is the hardest visual problem. Features that sit on terrain (lava rivers, paths, water channels) must follow terrain exactly.
 
 ### Why Flat Planes Fail
-The terrain mesh uses 128 segments over the terrain size (e.g., 12000 units = ~94 unit cells). Between terrain vertices, the GPU interpolates linearly, but `heightFn()` returns exact noise values. Any geometry sampling `heightFn` will disagree with the rendered terrain surface between grid points — causing features to clip in and out of the terrain.
+The terrain mesh uses 128 segments over the terrain size (e.g., 12000 units = ~94 unit cells). Between terrain vertices, the GPU interpolates linearly, but `heightFn()` returns exact noise values. Any geometry sampling `heightFn` will disagree with the rendered terrain surface between grid points — causing features to clip in and out of the terrain. The desert, arctic and city also draw blocks of cells as one where it is level or far from the rails (`thin`, #2904).
 
 ### The safeHeight() Pattern (Required)
 Use the shared helper in `src/levels/environments/shared/safeHeight.ts` (max of a
@@ -254,7 +254,7 @@ timed by the run: a lap takes 99–228 s (`track/ridePhysics.ts`, pinned in its 
 | Landmark feels tiny | Undersized geometry | Double initial size estimate |
 | Landmark feels disconnected | Placed too far (>3000) | Keep within ~2400 units of origin |
 | Hexagonal stick geometry | height-via-scale trick | Bake height into CylinderGeometry constructor |
-| Grounded object floats / sinks on ridged terrain | Placed on `heightFn`, but the drawn mesh is linear between grid vertices (up to ~55 units off on Arctic) | Sample `createTerrainSurface(heightFn, getTerrainMeshSize(biome))` for things that must touch the visible ground (see `src/track/supportTowers.ts`) |
+| Grounded object floats / sinks on ridged terrain | Placed on `heightFn`, but the drawn mesh is linear between grid vertices (up to ~55 units off on Arctic) | Sample `groundFn` (`drawnTerrain`, `src/utils/thinTerrain.ts`) for things that must touch the visible ground (see `src/track/supportTowers.ts`) |
 | A junction's branch (#702) runs through scenery or the ground | Towers, `trackClearance.ts` / `trackScatter.ts` and enemy placement see only the main curve; the branch gets no towers | Prove the branch clear in the level's own test, as `gymTrack.test.ts` does; one junction per track, its sign after t 0 (`checkMechanics`, `docs/RIDE-KIT.md`) |
 | Prop or ride intersects the track or a support tower | Placed by radius from the origin, ignoring the track | Plan positions against `buildTrackIndex(track)` (2D clearance) and unit-test them, as `themePark/layout.test.ts` does |
 | Level blows its draw-call budget | One `<mesh>` per prop part (a Ferris wheel was 88 draws) | InstancedMesh per part, or `paintedParts.ts` to merge a multi-coloured prop into one geometry |

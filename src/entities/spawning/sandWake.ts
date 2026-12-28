@@ -10,7 +10,7 @@ import { clearOfKeepOff, type KeepOff } from './spawnPlacement'
  * plus `scoring.ts` `UNEARTHED`); missed, it surfaces at its trackside slot and scuttles like any scorpion.
  *
  * A wake runs straight from `from` to its surfacing slot `to` at `SAND_WAKE.speed`, picked at placement so no point of it
- * comes near the rails or a landmark, over the drawn ground (`createTerrainSurface`): its height sampled every `WAKE_STEP` at
+ * comes near the rails or a landmark, over the drawn ground (`drawnTerrain`): its height sampled every `WAKE_STEP` at
  * placement, which is linear between its grid vertices tens of units apart, so the frame's lookup is two reads. Pure: no
  * React, no three. Its per-frame reads (where the head is, when it starts and surfaces) are `sandWake.hot.ts`.
  */

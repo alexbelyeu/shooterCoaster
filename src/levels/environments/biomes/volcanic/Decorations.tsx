@@ -42,7 +42,7 @@ export default function VolcanicDecorations({ heightFn, groundFn, track }: Biome
 
   const pools = useMemo(() => {
     const rng = createRng(2515)
-    return scatterPositions(createRng(2511), 30, 200, 4000, heightFn, Math.PI / 6).map((p) => ({ ...p, y: p.y + 5, yaw: rng() * Math.PI * 2, scale: 8 + rng() * 12 }))
+    return scatterPositions(createRng(2511), 30, 200, 4000, heightFn, heightFn, Math.PI / 6).map((p) => ({ ...p, y: p.y + 5, yaw: rng() * Math.PI * 2, scale: 8 + rng() * 12 }))
   }, [heightFn])
 
   const rocks = useMemo(() => mergePainted([dragon(groundFn), ...lavaArch()]), [groundFn])
