@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
@@ -24,11 +24,11 @@ import {
   KRAKEN_SEGMENT_GEO, KRAKEN_SKIN_KEY, KRAKEN_SKIN_MAT,
 } from './krakenAssets'
 import {
-  createChain, dragSpan, GRIP, PAD_LOW, RAM, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type TentacleFrame,
+  createChain, dragSpan, GRIP, KRAKEN_NIGHT, PAD_LOW, RAM, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, behind, dragAlong, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, leadAlong, ramFrame, ramHitBetween,
+  armLit, armsLetGo, behind, dragAlong, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, lightNextArm, nightSlamLands, padDrop, padShut, pickSpot, leadAlong, ramFrame, ramHitBetween,
   segmentRadius, sideShare, slamImpactBetween, spotAt, surfacing, tentacleFrame, tippedEye, turnToward, UNDER_EYE,
 } from './krakenMotion.hot'
 import { flatForward } from './bossAim.hot'
@@ -64,12 +64,14 @@ interface Run {
   sinkS: number
   wait: number
   spot: Spot
+  /** By night, when it last lit up to strike (`Striker`). */
+  litAt: number
   /** Arm lengths it stands lowered so its pad stays in the aim (#2031). */
   drop: number
 }
 
 const newRun = (wait: number, sinkS: number): Run => ({
-  mode: 'waiting', tau: 0, sinkAt: Infinity, sinkS, wait, spot: { x: 0, z: 0, outX: 1, outZ: 0 }, drop: 0,
+  mode: 'waiting', tau: 0, sinkAt: Infinity, sinkS, wait, spot: { x: 0, z: 0, outX: 1, outZ: 0 }, litAt: -Infinity, drop: 0,
 })
 
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0)
@@ -77,10 +79,14 @@ const _m = new THREE.Matrix4()
 const _cam = new THREE.Vector3()
 const _fwd = new THREE.Vector3()
 const _p = new THREE.Vector3()
+const _color = new THREE.Color()
 const _under = { x: 0, y: 0, z: 0 }
 const _eyeOff = { y: 0, out: 0 }
 const _ramFrom = new THREE.Vector3()
 const _ramTo = new THREE.Vector3()
+/** An arm's colour over its own by night (#2948): lit to strike, or dark. */
+const LIT_BRIGHT = 4
+const DARK_BRIGHT = 0.4
 /** The eye squashed this flat while it is shut under the sea. */
 const EYE_SHUT_SCALE = 0.15
 /** The head this far out of the sea shows its eye; lower, the eye is parked out of sight. */
@@ -226,6 +232,9 @@ export default function Kraken(props: BossProps) {
       ram: { show: false, reach: 0, sink: 0 } as RamFrame,
       lastAlong: -Infinity,
       taken: tentacles.map((r) => r.spot),
+      /** By night: his move has been called, and which arms are shut, dark. */
+      called: false,
+      shut: [] as boolean[],
       noTaken: [] as Spot[],
       /** `SpotInput.viewHalf`. */
       viewHalf: Infinity,
@@ -258,6 +267,7 @@ export default function Kraken(props: BossProps) {
       run.mode = 'up'
       run.tau = 0
       run.drop = 0
+      run.litAt = -Infinity
       run.sinkAt = (kind === 'head' ? H.riseS + H.upS : T.riseS + T.upS)
       return true
     },
@@ -276,8 +286,11 @@ export default function Kraken(props: BossProps) {
     return run.tau < run.sinkAt + run.sinkS
   }, [sim])
 
+  // The arms' colours, all white, exist from the mount, so the warm-up compiles their shader with them.
+  useEffect(() => segmentsRef.current?.setColorAt(0, _color.setScalar(1)), [])
+
   const move = useCallback(
-    ({ root, parts, camera, state, dt, age, sinceDefeat, retract, forfeit }: BossFrame) => {
+    ({ root, parts, camera, state, dt, age, sinceDefeat, retract, forfeit, night }: BossFrame) => {
       const segments = segmentsRef.current
       const foamRings = foamRef.current
       const head = headRef.current
@@ -371,6 +384,10 @@ export default function Kraken(props: BossProps) {
       const ox = root.position.x
       const oz = root.position.z
 
+      if (night && lightNextArm(sim.tentacles, state.hp) && !sim.called) {
+        sim.called = true
+        eventBus.emit('wave:announce', KRAKEN_NIGHT.label)
+      }
       for (let i = 0; i < T.count; i++) {
         const run = sim.tentacles[i]
         const alive = state.hp[i] > 0 && !letGo
@@ -391,11 +408,18 @@ export default function Kraken(props: BossProps) {
             rest(run, alive, T.gapS)
             // The arm has left the Maelstrom's eye, which falls open again (#2649).
             if (run.spot.x === MAELSTROM_NOW.x && run.spot.z === MAELSTROM_NOW.z) MAELSTROM_NOW.risen = false
-          } else impact = slamImpactBetween(prev, run.tau, run.sinkAt, i)
+          } else impact = night ? alive && nightSlamLands(run, prev) : slamImpactBetween(prev, run.tau, run.sinkAt, i)
         }
         // The last pad stays open through its slam, as the Medusa's crown snake does: with one pad left a shut one is
         // nothing to shoot (#1376's pacing).
-        retract(KRAKEN.weakPoints[i].id, alive && padsLeft > 1 && run.mode === 'up' && padShut(run.tau, run.sinkAt, i))
+        const shut = alive && padsLeft > 1 && run.mode === 'up' && (night ? !armLit(run) : padShut(run.tau, run.sinkAt, i))
+        retract(KRAKEN.weakPoints[i].id, shut)
+        if (night && sim.shut[i] !== shut) {
+          sim.shut[i] = shut
+          _color.setScalar(shut ? DARK_BRIGHT : LIT_BRIGHT)
+          for (let k = 0; k < T.segments; k++) segments.setColorAt(i * T.segments + k, _color)
+          segments.instanceColor!.needsUpdate = true
+        }
 
         if (run.mode !== 'up') {
           hideArm(segments, foamRings, i, i)
@@ -403,7 +427,7 @@ export default function Kraken(props: BossProps) {
           continue
         }
 
-        const f = tentacleFrame(sim.tentacle, run.tau, run.sinkAt, i)
+        const f = tentacleFrame(sim.tentacle, run.tau, run.sinkAt, i, night ? run.litAt : undefined)
         // Where its waterline and its pad at full height fall in the view: on the run in to the Maelstrom the pad stood
         // over the aim, so the arm stands lower in the water (#2031).
         const waterY = _p.set(run.spot.x, 0, run.spot.z).project(camera).y
@@ -419,7 +443,7 @@ export default function Kraken(props: BossProps) {
         const foamR = layTentacle(segments, i, chain, dx, dz, px, pz, pad)
         if (pad && alive) {
           const out = pad.position.y > 0 && f.emerge > 0.25
-          pad.visible = out
+          pad.visible = out && !(night && shut)
           if (!out) pad.position.y = PARKED_Y
         }
         if (impact) {

@@ -466,6 +466,10 @@ export function turnedRide(biome: BiomeType): TurnedRide | undefined {
   return LIT_RIDES[biome] ?? (night && { name: 'Night Ride', atmosphere: night, to: 'night' })
 }
 
+/** Whether a run of `biome` is in the dark of a Night Ride: a turned-over ride where the lights come up is not. */
+export const afterDark = (biome: BiomeType | undefined, variant: RideVariant): boolean =>
+  variant === 'night' && biome !== undefined && turnedRide(biome)?.to === 'night'
+
 /** The atmosphere a run of `biome` draws: its turned-over ride's on one that has it, else the biome's own. */
 export function atmosphereFor(biome: BiomeType, variant: RideVariant): AtmosphereConfig {
   return (variant === 'night' && turnedRide(biome)?.atmosphere) || ATMOSPHERES[biome]
