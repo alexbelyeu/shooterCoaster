@@ -123,7 +123,7 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
       for (const narrow of [false, true]) {
         const z = bankZ(bank, pose.z, narrow)
         let nearest = Infinity
-        for (let i = 0; table.s[i] <= early; i++) nearest = Math.min(nearest, Math.hypot(table.x[i] - bank.x, table.z[i] - z))
+        for (let i = 0; table.s[i] <= early; i++) nearest = Math.min(nearest, Math.hypot(table.x[i] - bankX(bank, Infinity, narrow), table.z[i] - z))
         expect(nearest, `${name}, ${narrow ? 'phone' : 'desktop'}`).toBeGreaterThan(200 * GUARDIAN_SCALE)
       }
     }
@@ -132,9 +132,9 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
   it('gives ground to a near car, right up to where it backs off', () => {
     const carX = curve.getPointAt(tAtDistance(table, early)).x
     for (const bank of Object.values(GUARDIAN_BANKS)) {
-      expect(bankX(bank, bank.x + GUARDIAN_WADE.keepAway + 1)).toBe(bank.x)
-      expect(bankX(bank, carX)).toBeCloseTo(carX - GUARDIAN_WADE.keepAway)
-      expect(bankX(bank, carX)).toBeLessThan(bank.x)
+      expect(bankX(bank, bank.x + GUARDIAN_WADE.keepAway + 1, false)).toBe(bank.x)
+      expect(bankX(bank, bank.narrowX + GUARDIAN_WADE.keepAway + 1, true)).toBe(bank.narrowX)
+      for (const narrow of [false, true]) expect(bankX(bank, carX, narrow)).toBeCloseTo(carX - GUARDIAN_WADE.keepAway)
     }
   })
 
@@ -144,6 +144,9 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
       expect(Math.sign(first[width])).toBe(-Math.sign(second[width]))
       expect(Math.sign(near[width])).toBe(-Math.sign(second[width]))
     }
+    // A side of it not seen yet on each (#2857), and never so far round that its nose hides an eye.
+    expect(Math.sign(near.turn)).toBe(-Math.sign(second.turn))
+    for (const { turn } of [second, near]) expect(Math.abs(turn)).toBeLessThanOrEqual(0.45)
     // As near as it lets the car come, from the last of the straight it stands on.
     const p = curve.getPointAt(tAtDistance(table, early))
     const eyeY = near.y + GUARDIAN_BODY.eye[1] * GUARDIAN_SCALE

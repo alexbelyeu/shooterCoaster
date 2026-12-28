@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { createHeightFunction, onTerraces, sampleTrackPath, type Terrace } from '@/utils/terrainNoise'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { FALLS, RAVINE, RIDE_EYE, TEMPLE, TEMPLE_PASSAGE } from './config'
 import {
   besideRails,
+  bigLeaves,
+  COLONNADE,
+  colonnade,
   eyeAt,
   FIREFLIES,
   fireflies,
@@ -126,11 +131,12 @@ describe('the undergrowth', () => {
 
   it('fills the trench walls and keeps off the rails', () => {
     expect(u.ferns.length).toBeGreaterThan(1150)
-    expect(u.shrubs.length).toBeGreaterThan(380)
+    // The colonnade's stretch has big leaves in place of its small ones (#2857)
+    expect(u.shrubs.length + bigLeaves(table, groundFn).length).toBeGreaterThan(380)
     expect(u.rocks.length).toBeGreaterThan(60)
     expect(u.giants.length).toBeGreaterThan(30)
-    // The scatter checks every other arc sample: a hair inside between two
-    expect(closestToRails([...u.ferns.slice(0, 1150), ...u.shrubs])).toBeGreaterThan(UNDERGROWTH_MIN_DIST - 1)
+    // The first 800 are the valleys'; the opening's, nearer, come after. The scatter checks every other arc sample: a hair inside between two
+    expect(closestToRails([...u.ferns.slice(0, 800), ...u.shrubs])).toBeGreaterThan(UNDERGROWTH_MIN_DIST - 1)
   })
 
   it('closes in on the car from GO, in three heights, off the rails (#2771)', () => {
@@ -219,6 +225,36 @@ describe('statue heads', () => {
     expect(heads.length).toBeGreaterThanOrEqual(8)
     expect(closestToRails(heads)).toBeGreaterThan(44)
     expect(Math.max(...heads.map((p) => closestToRails([p])))).toBeLessThan(121)
+  })
+})
+
+describe('the colonnade out of the helix (#2857)', () => {
+  const columns = colonnade(table, groundFn)
+  const index = buildTrackIndex(table)
+
+  it('stands on both sides all along 36 to 41 s, clear of every rail', () => {
+    const level = shippedLevel('level8')
+    const profile = rideProfile(table, rideModel(level.track, table), 42)
+    expect(COLONNADE.from).toBeLessThan(profile[36 * PROFILE_RATE])
+    expect(COLONNADE.to).toBeGreaterThan(profile[41 * PROFILE_RATE])
+    for (const p of columns) expect(index.near(p.x, p.z, p.scale * 1.6)).toBe(false)
+    for (let s = COLONNADE.from + 100; s < COLONNADE.to - 100; s += 100) {
+      for (const side of [-1, 1]) {
+        const by = besideRails(table, s, side * 70)
+        expect(columns.some((p) => Math.hypot(p.x - by.x, p.z - by.z) < 150), `${s} ${side}`).toBe(true)
+      }
+    }
+  })
+
+  it('reaches up to the car, its foot in the ground', () => {
+    for (const p of columns) expect(p.y).toBeLessThan(groundFn(p.x, p.z))
+    expect(columns.filter((p) => index.near(p.x, p.z, 70, (i) => Math.abs(p.y + p.height * 4 - table.y[i]) < 50)).length).toBeGreaterThan(10)
+  })
+
+  it('has big leaves between, off the rails', () => {
+    const leaves = bigLeaves(table, groundFn)
+    expect(leaves.length).toBeGreaterThan(150)
+    for (const p of leaves) expect(index.near(p.x, p.z, UNDERGROWTH_MIN_DIST)).toBe(false)
   })
 })
 
