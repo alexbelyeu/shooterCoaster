@@ -3876,8 +3876,9 @@ body:has(.level-select-sound) .mute-button {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  /* under the HUD's boards, the Showstopper and the wave cards: a popup never covers one (#2459) */
-  z-index: 9;
+  /* under the HUD's boards and signs, the Showstopper and the wave cards: a popup never covers one (#2459). 0, with the HUD later in
+     `App.tsx`: the HUD's fade wrapper stacks at 0 too, so its own 10 counts for nothing out here (#2941) */
+  z-index: 0;
   overflow: hidden;
 }
 
