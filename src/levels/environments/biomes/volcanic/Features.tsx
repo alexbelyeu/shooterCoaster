@@ -4,6 +4,7 @@ import { eventBus } from '@/core/EventBus'
 import { levelTime, useGameStore } from '@/store/useGameStore'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
 import type { BiomeFeaturesProps } from '../../shared/types'
+import { mergePainted } from '../../shared/paintedParts'
 import { useDispose } from '../../shared/useDispose'
 import Volcano from '../../Volcano'
 import { CONE_HOLE, VOLCANO_SITE, coneCrossings } from '../../volcanoGeometry'
@@ -12,6 +13,7 @@ import { useFbmOctaves } from '@/canvas/useRenderBudget'
 import { createLavaRiverGeometries } from './lavaRivers'
 import { CONE_FLOOD, createFlowMaterial, volcanoBaseY } from './volcanoShared'
 import { archFalls } from './lavaArch'
+import { throatFalls } from './throat'
 import { WAKE, wakeFront } from './wake'
 import { sceneSeconds } from '@/testing/e2eState'
 
@@ -45,7 +47,7 @@ export default function VolcanicFeatures({ heightFn, groundFn, track, atmosphere
 
   const volcanoY = volcanoBaseY(heightFn)
   const holes = useMemo(() => coneCrossings(track, volcanoY).map((p) => ({ x: p.x, y: p.y + CONE_HOLE.centreUp, z: p.z })), [track, volcanoY])
-  const lavaRiverGeos = useMemo(() => [archFalls(), ...createLavaRiverGeometries(groundFn)], [groundFn])
+  const lavaRiverGeos = useMemo(() => [mergePainted([...archFalls(), ...throatFalls(volcanoY)]), ...createLavaRiverGeometries(groundFn)], [groundFn, volcanoY])
 
   useDispose(lavaRiverMat, lavaFlowMat, lavaRiverGeos)
 
