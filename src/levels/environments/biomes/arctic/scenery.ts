@@ -1,5 +1,5 @@
 import { missPuff } from '@/effects/missPuff'
-import type { Block } from '../../shared/paintedParts'
+import type { Block, Part } from '../../shared/paintedParts'
 import type { WorldScenery } from '../../shared/Scenery'
 
 const RED = '#e2382c'
@@ -7,15 +7,24 @@ const ORANGE = '#ff8a24'
 const YELLOW = '#ffd04a'
 const WHITE = '#f4f8ff'
 const ICE = '#8fdcf4'
-const STEEL = '#3c4668'
+const TIMBER = '#a8573f'
 
 const arm = (y: number, x: number, color: string, z = 0): Block[] => [[24, 5, 2, color, x, y, z, 1], [5, 3, 2.2, WHITE, x * 2.1, y, z, 1]]
-const icicle = (x: number, h: number): Block => [0.2, h, 0.2, ICE, x, -9 - h / 2, 4, 1, 5, 10]
+const icicle = (x: number, h: number, y = -9 - h / 2, z = 4, part: Part = 1): Block => [0.2, h, 0.2, ICE, x, y, z, part, 5, 10]
+/** A whaler locked in the ice wall past the crest (#2905), drawn from the chairlift: the ride dives past too steeply for a piece of her own to be shot. */
+const SHIP = -410
+const WHALER: Block[] = [
+  [84, 22, 24, TIMBER, -115, 2, SHIP], [28, 14, 24, TIMBER, -73, 9, SHIP, 0, 0, 0, [0, 0, 0.5]], [84, 4, 28, YELLOW, -115, 6, SHIP], [84, 4, 28, WHITE, -115, 14, SHIP],
+  [80, 3, 3, TIMBER, -45, 20, SHIP],
+  ...[-93, -133].flatMap((x): Block[] => [[3, 90, 3, TIMBER, x, 60, SHIP], [44, 5, 5, WHITE, x, 60, SHIP], [14, 8, 1, RED, x, 104, SHIP]]),
+  ...[-59, -33, -23, -13].map((x, i) => icicle(x, 8 + (i % 2) * 4, 14, SHIP, 0)),
+  [6, 8, 6, YELLOW, -43, 8, SHIP, 0, 6, 0.7], [7, 6, 7, RED, -43, 15, SHIP, 0, 4, 0.1],
+]
 
-/** The ice's: a weather balloon on its tether, a chairlift's last chair, a flag frozen stiff and a signpost to everywhere else. */
+/** The ice's: a weather balloon on its tether, a chairlift's last chair, a whaler locked in the ice, a flag frozen stiff and a signpost to everywhere else. */
 export const scenery: WorldScenery = {
   glow: true,
-  // Not the steel or the ice: unlit, the chairlift's frame passed the rider as a flat navy slab (22 s, #2858).
+  // Not the timber or the ice: unlit, a big block passes the rider as a flat slab (#2858).
   burning: [RED, ORANGE, YELLOW, WHITE],
   pieces: [
     {
@@ -27,12 +36,15 @@ export const scenery: WorldScenery = {
       ],
     },
     {
-      at: [823, 142, -1190], yaw: -Math.PI / 2, r: 16, move: 'drop', pivot: [12, 14], sound: 'snap',
+      at: [880, 215, -1126], yaw: -Math.PI / 2, r: 16, move: 'drop', pivot: [12, 14], sound: 'snap',
       puff: missPuff([ICE], 'chunk', [WHITE], { size: 3 }),
       blocks: [
-        [4, 70, 4, STEEL, 24, -11, 0], [44, 3, 4, STEEL, 4, 24, 0], [46, 2, 5, WHITE, 4, 26, 0], [4.6, 12, 4.6, WHITE, 24, 6, 0], [1.6, 10, 1.6, STEEL, 12, 19, 0], [1.6, 10, 1.6, STEEL, -12, 19, 0],
+        // Its pylon stands on the far side of the chair: beside the rails it filled the frame (#2905).
+        ...[-90, -60, -30, 0, 30, 60, 90].map((y, i): Block => [5, 30, 5, i % 2 ? WHITE : RED, 24, y, 0]), [28, 2, 2, YELLOW, 12, 16, 0], [1, 1, 300, TIMBER, 0, 14, 0],
         [2, 22, 2, YELLOW, 12, 3, 0, 1], [2, 22, 2, YELLOW, -12, 3, 0, 1], [28, 12, 2, RED, 0, 1, -3, 1], [28, 3, 11, ORANGE, 0, -7, 2, 1],
-        icicle(-11, 8), icicle(-5, 13), icicle(1, 9), icicle(7, 14), icicle(12, 7),
+        [54, 5, 30, WHITE, 14, 104, -9], [44, 24, 24, RED, 14, 118, -9], [14, 14, 28, YELLOW, 14, 118, -9],
+        [44, 14, 24, WHITE, 14, 137, -9, 0, 4, 0.1, [0, 0.8, 0]],
+        ...[-13, -3, 7].map((x, i) => icicle(x, 8 + (i % 2) * 4)), ...WHALER,
       ],
     },
     {
