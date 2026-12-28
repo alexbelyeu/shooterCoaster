@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { BiomeDecorationsProps } from '../../shared/types'
+import { LAKE } from './fairground'
 import { getThemeParkLayout } from './layout'
 import { QUEUE_RAIL } from './parkSpec'
-import Midway from './Midway'
+import Midway, { buildPathGeometry } from './Midway'
 import { standingMidway } from './runawayWheel'
 import TentsAndFlags from './TentsAndFlags'
 import { themeParkShadowCasters } from './shadows'
@@ -19,6 +20,9 @@ const RED = '#c8352e'
 const WOOD = '#b5652e'
 const IRON = '#2b3a33'
 const CREAM = '#fff2c0'
+/** The lake: the day's sky, or the night's, lying in it. */
+const WATER = '#7fd4fb'
+const NIGHT_WATER = '#16324f'
 
 const built = (blocks: Block[], ...more: THREE.BufferGeometry[]) => mergePainted([...blocks.map((b) => blockGeometry(b)), ...more])
 
@@ -53,6 +57,12 @@ const buildFurniture = () => ({
     painted(new THREE.PlaneGeometry(24, 16, 6, 4).rotateX(-Math.PI / 2), (x, _y, z) => (((x >> 2) + (z >> 2)) % 2 ? RED : CREAM), [0, 1.2, 0]),
     painted(new THREE.ConeGeometry(9, 4, 12, 1, true), (x, _y, z) => (Math.floor(Math.atan2(z, x) * 1.91) % 2 ? '#3a8fd0' : CREAM), [0, 14, 0]),
   ),
+  // The bandstand, square so its roof is no ring from the air (#2861).
+  bandstand: built([
+    [40, 4, 40, CREAM, 0, 2, 0],
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z): Block => [1.5, 20, 1.5, IRON, x * 17, 14, z * 17])),
+    [32, 14, 32, RED, 0, 31, 0, 0, 4, 0, [0, Math.PI / 4, 0]],
+  ]),
 })
 
 /** The midway, the tents, the promenades' and the station queue's furniture and visitors (#1192, #1206, #1278), and the hillsides' gardens and picnics (#2861). */
@@ -60,7 +70,7 @@ export default function FunfairDecorations({ heightFn, groundFn, track, atmosphe
   const layout = useMemo(() => getThemeParkLayout(track, heightFn, groundFn), [track, heightFn, groundFn])
   const midway = useMemo(() => standingMidway(layout), [layout])
   useContactShadows(useMemo(() => themeParkShadowCasters(midway), [midway]))
-  const assets = useMemo(() => ({ ...buildFurniture(), paint: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) }), [])
+  const assets = useMemo(() => ({ ...buildFurniture(), lake: buildPathGeometry([LAKE]), water: new THREE.MeshBasicMaterial({ color: atmosphere.lampGlow ? NIGHT_WATER : WATER }), paint: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) }), [atmosphere])
   useDispose(assets)
   return (
     <>
@@ -73,6 +83,9 @@ export default function FunfairDecorations({ heightFn, groundFn, track, atmosphe
       {(['gardens', 'picnics'] as const).map((kind) => (
         <StaticInstances key={kind} matrices={layout[kind]} geometry={assets[kind]} material={assets.paint} />
       ))}
+      <mesh geometry={assets.bandstand} material={assets.paint} position={[-390, 0, 380]} />
+      {/* Over the shore, which is a path's strip. */}
+      <mesh geometry={assets.lake} material={assets.water} renderOrder={2} />
     </>
   )
 }

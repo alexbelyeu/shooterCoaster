@@ -12,6 +12,7 @@ import {
   sampleTrackPath,
 } from '@/utils/terrainNoise'
 import { trackFrameAt } from '../../shared/trackClearance'
+import { LAKE, LANES } from './fairground'
 import { planThemePark } from './layout'
 import { ARCH_BOARD_HEIGHT, ARCH_HALF_SPAN, FLAG_DROP, PATH_HALF_WIDTH, PATH_RIDES, RIDES, STALL_DEPTH, STALL_WIDTH, TENT_SINK } from './parkSpec'
 
@@ -22,6 +23,7 @@ const table = withTunnels(buildArcTable(curve), level.track.tunnels, scale)
 const heightFn = createHeightFunction('themePark', sampleTrackPath((t) => curve.getPointAt(t)))
 const groundFn = createTerrainSurface(heightFn, getTerrainMeshSize('themePark'))
 const layout = planThemePark(table, heightFn, groundFn)
+const promenades = layout.walks.slice(0, -LANES.length)
 const eye = getTrackDimensions(level.track).eyeHeight
 
 /** Track samples within `r` (XZ) of a point. */
@@ -169,8 +171,8 @@ describe('theme park layout (level 1)', () => {
     const lots = [...layout.gardens, ...layout.picnics].map((m) => ({ x: m.elements[12], y: m.elements[13], z: m.elements[14], m }))
 
     it('has a garden, a picnic, a stall or a ride at each side of the rails within a second\'s ride', () => {
-      expect(layout.gardens.length).toBeGreaterThan(30)
-      expect(layout.picnics.length).toBeGreaterThan(30)
+      expect(layout.gardens.length).toBeGreaterThan(20)
+      expect(layout.picnics.length).toBeGreaterThan(10)
       const SECOND = 130
       for (let from = 2250; from + SECOND < 4300; from += SECOND) {
         for (const side of [1, -1]) {
@@ -186,6 +188,11 @@ describe('theme park layout (level 1)', () => {
           expect(passed, `side ${side} from ${from}`).toBe(true)
         }
       }
+    })
+
+    it('keeps them in one row beside the rails, so the Blimp fight looks down on no sprinkle of them (#2907)', () => {
+      for (const l of lots) expect(trackNear(l.x, l.z, 90).length, `lot (${l.x.toFixed(0)}, ${l.z.toFixed(0)})`).toBeGreaterThan(0)
+      for (const a of lots) for (const b of lots) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(30)
     })
 
     it('lays them on the ground, clear of the rails or well under them', () => {
@@ -239,13 +246,31 @@ describe('theme park layout (level 1)', () => {
     })
   })
 
+  it('lays the lanes and the lake flat on the ground, well under the rails and clear of every prop (#2907)', () => {
+    const wrong: string[] = []
+    for (const [what, rows] of [...LANES.map((lane, i) => [`lane ${i}`, lane] as const), ['lake', LAKE] as const]) {
+      if (rows.some((r, i) => i > 0 && r.x < rows[i - 1].x - 1e-6)) wrong.push(`${what} doubles back: it faces down`)
+      for (const r of rows) {
+        const half = r.half ?? PATH_HALF_WIDTH
+        for (let z = r.z - half; z <= r.z + half; z += 3) {
+          const at = `${what} at (${r.x.toFixed(0)}, ${z.toFixed(0)})`
+          const over = r.y - groundFn(r.x, z)
+          if (over < 0.3 || over > 7) wrong.push(`${at} is ${over.toFixed(1)} over the ground`)
+          if (trackNear(r.x, z, 14).some((i) => table.y[i] < r.y + 30)) wrong.push(`${at} is under low rails`)
+          for (const b of footprints()) if (Math.hypot(b.x - r.x, b.z - z) < Math.min(b.r, 9)) wrong.push(`${at} runs under a ${b.kind}`)
+        }
+      }
+    }
+    expect(wrong).toEqual([])
+  })
+
   it('lays a mostly open path between the rides', () => {
     const open = layout.path.filter((r) => r.open).length
     expect(open / layout.path.length).toBeGreaterThan(0.5)
   })
 
   it('walks promenades along the low track, crowded and lined with flower beds, all clear of the rails (#1192)', () => {
-    const open = layout.walks.flatMap((rows) => rows.filter((r) => r.open))
+    const open = promenades.flatMap((rows) => rows.filter((r) => r.open))
     // Both sides of the midway at least: a promenade is a run of 6+ rows, 8 apart.
     expect(open.length).toBeGreaterThan(100)
     let onTrack = 0
@@ -261,7 +286,7 @@ describe('theme park layout (level 1)', () => {
     // A slab rests at most PATH_LIFT (2.5) + the slope it may span (2) over the ground; a visitor
     // stands 1 into it and may stray a few units off the row's samples.
     let floating = 0
-    for (const rows of layout.walks) for (const r of rows) if (r.open && Math.abs(r.y - groundFn(r.x, r.z)) > 5) floating++
+    for (const rows of promenades) for (const r of rows) if (r.open && Math.abs(r.y - groundFn(r.x, r.z)) > 5) floating++
     for (const v of layout.visitors) if (Math.abs(v.y - groundFn(v.x, v.z)) > 5) floating++
     for (const b of layout.flowerBeds) if (Math.abs(b.y - groundFn(b.x, b.z)) > 1) floating++
     expect(floating).toBe(0)
