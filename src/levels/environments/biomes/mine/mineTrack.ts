@@ -28,7 +28,7 @@ import { climbingStraight, straightTo, trimUnrolledUps } from '@/track/elements/
 import { placeMechanics, station } from '@/track/elements/mechanicElements'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { RIDE_V2_DEFAULTS } from '@/track/rideV2'
-import { FLOOR_Y, HEADFRAME, SPIRE } from './config'
+import { FLOOR_Y, HEADFRAME, SPIRE, STATION_Z } from './config'
 
 const SCALAR = 20
 const EYE = getTrackDimensions({ scalar: SCALAR }).eyeHeight
@@ -47,7 +47,7 @@ const SPEED = { launch: 200, lift: 150, crest: 70, run: 170, helix: 160, brake: 
 
 const CORNER = 150
 /** The station in the lamp room on the timber landing at the hall's south, heading west. */
-export const STATION = { x: 200, y: FLOOR_Y + 24, z: 1250 } as const
+export const STATION = { x: 200, y: FLOOR_Y + 24, z: STATION_Z } as const
 /** The lift: north up the trestle from `fromZ`, its crest just short of the headframe, whose wheel hangs over the shaft. */
 const LIFT = { x: HEADFRAME.x, fromZ: HEADFRAME.z + 460, run: 340, topY: 420 } as const
 /** The level crest the train tips over the shaft from, slowly. */
