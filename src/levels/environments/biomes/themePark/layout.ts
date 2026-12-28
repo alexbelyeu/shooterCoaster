@@ -17,6 +17,7 @@ import {
   PATH_HALF_WIDTH,
   type PathRow,
   type Placement,
+  CHILD_SCALE,
   QUEUE_RAIL,
   type Pole,
   PATH_RIDES,
@@ -80,6 +81,13 @@ const WALK_MAX_STEP = 2
 /** Visitors and flower beds keep this far from a light or bunting pole's centre. */
 const POLE_CLEAR = 3
 const VISITOR_SCALE = 1.5
+/** Visitors this near the track watch it, from the queue out to the promenades' far edge. */
+const WATCH_WITHIN = 36
+/** They look this far back along the track, so the rider coming up to them sees their faces. */
+const WATCH_BACK = 25
+/** `buildRailFolk`'s figures, and the child among them. */
+const RAIL_FIGURES = 3
+const CHILD = 2
 /** Share of promenade rows with a group of visitors on them. */
 const WALK_CROWD = 0.5
 const FLOWER_BED_SCALE = 1.2
@@ -420,6 +428,29 @@ function visitorMaker(rand: () => number) {
   })
 }
 
+/** Visitors by the rails turn to the ride, to where the car comes from, and are drawn as people: a figure each, the third a child. */
+function watchRide(table: ArcTable, visitors: Visitor[]): Visitor[] {
+  // Its own seed: the rest of the park stays where it was.
+  const rand = createRng(SEED + 1)
+  return visitors.map((v) => {
+    let near = 0
+    let best = Infinity
+    for (let i = 0; i < table.count; i++) {
+      const d = Math.hypot(table.x[i] - v.x, table.y[i] - v.y, table.z[i] - v.z)
+      if (d < best) [near, best] = [i, d]
+    }
+    if (best > WATCH_WITHIN) return v
+    const seen = trackFrameAt(table, (table.s[near] - WATCH_BACK + table.length) % table.length)
+    const figure = Math.floor(rand() * RAIL_FIGURES)
+    return {
+      ...v,
+      yaw: Math.atan2(seen.x - v.x, seen.z - v.z) + (rand() - 0.5) * 0.5,
+      scale: figure === CHILD ? VISITOR_SCALE * CHILD_SCALE : VISITOR_SCALE,
+      figure,
+    }
+  })
+}
+
 /** Groups strolling the promenades, a queue at each stall, flower beds along both edges of the promenades and
  * benches with a lamp post between them, one edge then the other. */
 function planVisitors(
@@ -639,7 +670,7 @@ export function planThemePark(
     ...bunting,
     ...scatter,
     walks: [...walks, ...LANES],
-    visitors: [...crowd.visitors, ...queue.visitors],
+    visitors: watchRide(table, [...crowd.visitors, ...queue.visitors]),
     flowerBeds: crowd.flowerBeds.filter((b) => !hitsAny(railed, b.x, b.z, 0)),
     benches: crowd.benches.filter((b) => !hitsAny(railed, b.x, b.z, 0)),
     queueRails: queue.rails,
