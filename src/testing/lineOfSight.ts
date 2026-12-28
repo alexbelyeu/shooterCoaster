@@ -55,7 +55,7 @@ const _dir = new THREE.Vector3()
 const _ndc = new THREE.Vector3()
 const _hits: THREE.Intersection[] = []
 
-/** How far in from its `uv.x` edges a lava material looks solid though it writes no depth (`createLavaMaterial`); undefined for any other. */
+/** How far in from its `uv.x` edges a material looks solid though it writes no depth (`createLavaMaterial`, a champion's light); undefined for any other. */
 const solidFrom = (m: THREE.Material | THREE.Material[]): number | undefined => (Array.isArray(m) ? undefined : m.userData.solidFrom)
 
 /** A material that hides what is behind it: drawn, writing depth, not see-through. */

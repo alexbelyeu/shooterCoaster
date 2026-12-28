@@ -150,6 +150,19 @@ describe('bossSpecs', () => {
     expect(paid.reduce((sum, points) => sum + points, kill)).toBe(bossMaxScore(boss))
   })
 
+  it('softened hits pay no more in all than whole ones (#2910)', () => {
+    const { reward, weakPoints } = BOSS_SPECS.giantScorpion
+    const stinger = weakPoints.find((w) => w.id === 'stinger')!
+    let s = createBossState({ ...BOSS_SPECS.giantScorpion, weakPoints: [{ ...stinger, phase: 0 }] })
+    let paid = 0
+    for (let i = 0; !isDefeated(s); i++) {
+      const next = applyHit(s, 'stinger', i < 14 ? 0.4375 : 1)
+      paid += hitScore(s, next, 'stinger')
+      s = next
+    }
+    expect(paid).toBe(reward)
+  })
+
   it('a retracted weak point is not exposed, keeps its phase and takes no hits until shown again', () => {
     const cleared = hitAll(hitAll(createBossState(spec), 'a', 2), 'b', 1)
     const hidden = setRetracted(cleared, 'core', true)

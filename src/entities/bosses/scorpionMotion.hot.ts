@@ -74,6 +74,34 @@ export function standAt(out: { x: number; z: number }, stand: { ahead: number; s
   out.z = camZ + lookZ * stand.ahead + lookX * stand.side
 }
 
+/** A rider's place and look (unit XZ) at one frame. */
+export interface RiderView {
+  x: number
+  z: number
+  lookX: number
+  lookZ: number
+}
+
+/**
+ * Moves `at` as the rider's view moved from `was` to (`x`, `z`) looking along (`lookX`, `lookZ`), so it keeps its place in the
+ * picture (#2910), and `was` on to that view. Easing after a perch that swings with the look trails it by the turn times the ease:
+ * most of an upright phone's half width in level 2's slalom.
+ */
+export function carryWithLook(at: { x: number; z: number }, was: RiderView, x: number, z: number, lookX: number, lookZ: number, carried: boolean): void {
+  if (carried) {
+    const dx = at.x - was.x
+    const dz = at.z - was.z
+    const ahead = dx * was.lookX + dz * was.lookZ
+    const side = dz * was.lookX - dx * was.lookZ
+    at.x = x + lookX * ahead - lookZ * side
+    at.z = z + lookZ * ahead + lookX * side
+  }
+  was.x = x
+  was.z = z
+  was.lookX = lookX
+  was.lookZ = lookZ
+}
+
 /** The view's turn rate (rad/s), eased so one frame's jolt doesn't count. */
 export function easeTurn(turn: number, fromYaw: number, toYaw: number, dt: number): number {
   if (dt <= 0) return turn
