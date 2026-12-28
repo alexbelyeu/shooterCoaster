@@ -3,7 +3,9 @@ import type { ArcTable } from '@/track/arcLength'
 import type { TourObstacle } from '@/track/introTour'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { pose } from '../../shared/paintedParts'
-import { trackFrameAt } from '../../shared/trackClearance'
+import { buildTrackIndex, trackFrameAt } from '../../shared/trackClearance'
+import { createRng } from '@/utils/rng'
+import { offSinkhole } from '@/entities/bosses/scorpionSinkhole'
 import type { StoneBlock } from './pyramidStone'
 
 /** The city the desert buried (#2509): one minaret, wide and low for a rooftop, down both sides of the flats' slalom and the final lift. */
@@ -35,6 +37,42 @@ export function layoutCity(groundFn: HeightFunction, track: ArcTable): Matrix4[]
     const z = f.z + f.tx * side
     return pose([x, groundFn(x, z), z], [0, side, 0], [wide, high, wide])
   })
+}
+
+/** A house of the city's (#2902): buried to its lamplit windows (`chainLight.ts`), a hut with a door on its flat roof. */
+export const HOUSE: readonly StoneBlock[] = [
+  { pos: [0, -20, 0], size: [64, 96, 48] },
+  { pos: [14, 40, 0], size: [32, 24, 32] },
+]
+/** A house's circle in plan, at scale 1. */
+export const HOUSE_RADIUS = 40
+/** How far down a house lies until its milestone. */
+export const HOUSE_DOWN = 90
+
+/** Where the streets run: the stretch of the ride, and the houses' distances from the rails on either side. */
+const STREETS = { from: 0.62, to: 0.96, plots: 64, sides: [-420, -290, -160, 160, 290, 420] } as const
+
+/** The houses the desert buried, in streets along the rails from the esses to the end, clear of the track and of `obstacles`. */
+export function layoutHouses(groundFn: HeightFunction, track: ArcTable, obstacles: readonly { x: number; z: number; r: number }[]): Matrix4[] {
+  const rng = createRng(2902)
+  const index = buildTrackIndex(track)
+  const out: Matrix4[] = []
+  for (let i = 0; i < STREETS.plots; i++) {
+    for (const lane of STREETS.sides) {
+      const f = trackFrameAt(track, (STREETS.from + ((STREETS.to - STREETS.from) * (i + 0.5 * rng())) / STREETS.plots) * track.length)
+      const side = lane + 40 * (rng() - 0.5)
+      const x = f.x - f.tz * side
+      const z = f.z + f.tx * side
+      const size = 0.75 + 0.3 * rng()
+      const yaw = Math.atan2(f.tx, f.tz) + 0.3 * (rng() - 0.5)
+      const r = HOUSE_RADIUS * size
+      if (rng() < 0.4 || index.near(x, z, r + 45) || !offSinkhole({ x, z })) continue
+      if (obstacles.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + r)) continue
+      if (out.some(({ elements: e }) => Math.hypot(e[12] - x, e[14] - z) < 2 * HOUSE_RADIUS + 10)) continue
+      out.push(pose([x, groundFn(x, z), z], [0.2 * (rng() - 0.5), yaw, 0.2 * (rng() - 0.5)], [size, size, size]))
+    }
+  }
+  return out
 }
 
 const MINARET_RADIUS = Math.max(...MINARET.map(({ size }) => Math.hypot(size[0], size[2]) / 2))

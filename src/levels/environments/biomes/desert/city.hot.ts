@@ -16,3 +16,8 @@ export function broughtDown(tower: XZ, eye: XZ, boss: XZ): boolean {
   const ahead = (x * dx + z * dz) / far
   return ahead > 0 && ahead < far + PLOUGHS.beyond && Math.abs(x * dz - z * dx) / far < (PLOUGHS.wide * ahead) / far + PLOUGHS.margin
 }
+
+/** Whether the Giant Scorpion at `boss` ploughs through the house at `house`: too low to hide it, a house stands until its claws reach it. */
+export function ploughedThrough(house: XZ, boss: XZ): boolean {
+  return Math.hypot(house.x - boss.x, house.z - boss.z) < PLOUGHS.wide + PLOUGHS.margin
+}
