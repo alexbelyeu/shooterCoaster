@@ -39,6 +39,15 @@
   --fair-tar: #1b110d;
   --fair-night: #1c2147;
   --fair-notch: 16px;
+  /* The keyline of letters painted straight on the ride, HUD and score popups. */
+  --hud-ink:
+    -2px -2px 0 var(--fair-tar), 0 -2px 0 var(--fair-tar), 2px -2px 0 var(--fair-tar), 2px 0 0 var(--fair-tar),
+    2px 2px 0 var(--fair-tar), 0 2px 0 var(--fair-tar), -2px 2px 0 var(--fair-tar), -2px 0 0 var(--fair-tar),
+    3px 4px 0 var(--fair-tar);
+  --hud-ink-thin:
+    -1.5px -1.5px 0 var(--fair-tar), 0 -1.5px 0 var(--fair-tar), 1.5px -1.5px 0 var(--fair-tar), 1.5px 0 0 var(--fair-tar),
+    1.5px 1.5px 0 var(--fair-tar), 0 1.5px 0 var(--fair-tar), -1.5px 1.5px 0 var(--fair-tar), -1.5px 0 0 var(--fair-tar),
+    2px 3px 0 var(--fair-tar);
 }
 
 * {
@@ -262,14 +271,6 @@ canvas {
 /* HUD: painted on the car, no panels (docs/art/PERSONALITY.md "Over the ride"); the keyline keeps it readable on any sky. */
 .hud {
   --hud-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.45);
-  --hud-ink:
-    -2px -2px 0 var(--fair-tar), 0 -2px 0 var(--fair-tar), 2px -2px 0 var(--fair-tar), 2px 0 0 var(--fair-tar),
-    2px 2px 0 var(--fair-tar), 0 2px 0 var(--fair-tar), -2px 2px 0 var(--fair-tar), -2px 0 0 var(--fair-tar),
-    3px 4px 0 var(--fair-tar);
-  --hud-ink-thin:
-    -1.5px -1.5px 0 var(--fair-tar), 0 -1.5px 0 var(--fair-tar), 1.5px -1.5px 0 var(--fair-tar), 1.5px 0 0 var(--fair-tar),
-    1.5px 1.5px 0 var(--fair-tar), 0 1.5px 0 var(--fair-tar), -1.5px 1.5px 0 var(--fair-tar), -1.5px 0 0 var(--fair-tar),
-    2px 3px 0 var(--fair-tar);
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -3869,14 +3870,19 @@ body:has(.level-select-sound) .mute-button {
   overflow: hidden;
 }
 
+/* A kill's points (#2899), painted like the HUD's counts; its size is `KILL_POPUP` in `effects/hitPopupPlace.ts`. */
 .score-popup {
   position: absolute;
   top: 0;
   left: 0;
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #ffd700;
-  text-shadow: 0 0 8px rgba(255, 200, 0, 0.8), 0 2px 4px rgba(0, 0, 0, 0.6);
+  width: 100px;
+  font-family: 'Big Shoulders', sans-serif;
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 30px;
+  text-align: center;
+  color: var(--fair-cream);
+  text-shadow: var(--hud-ink-thin);
   white-space: nowrap;
   pointer-events: none;
   will-change: transform, opacity;
@@ -3888,15 +3894,51 @@ body:has(.level-select-sound) .mute-button {
   color: #ff4444;
 }
 
+/* Points with what they were for under them, `SIGN_POPUP`: a kill that paid extra, and the bigger ones below. */
+.score-popup--named,
+.score-popup--prize,
+.score-popup--boss,
+.score-popup--penalty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 200px;
+}
+
+.score-popup--prize,
+.score-popup--boss,
+.score-popup--penalty {
+  font-family: 'Ultra', serif;
+  font-size: 2.2rem;
+  font-weight: 400;
+  line-height: 38px;
+  color: var(--fair-gilt);
+  text-shadow: var(--hud-ink);
+}
+
+.score-popup--boss {
+  font-size: 3.3rem;
+  line-height: 60px;
+}
+
 .score-popup--penalty {
   font-size: 1.9rem;
-  color: #ff4d4d;
-  text-shadow: 0 0 8px rgba(255, 40, 40, 0.8), 0 2px 4px rgba(0, 0, 0, 0.7);
+  color: #ff6a4d;
+}
+
+.score-popup--prize .score-popup-combo,
+.score-popup--boss .score-popup-combo {
+  line-height: 20px;
 }
 
 .score-popup-label {
-  font-size: 1rem;
-  font-weight: 600;
+  font-family: 'Big Shoulders', sans-serif;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 22px;
+  color: var(--fair-cream);
+  white-space: normal;
+  text-wrap: balance;
 }
 
 /* Flash Freeze (#1381): a statue shot to pieces, "Shatter!" in the poster face over its bonus, sky blue with a hard shadow. */
@@ -3904,7 +3946,9 @@ body:has(.level-select-sound) .mute-button {
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 200px;
   font-family: 'Ultra', serif;
+  font-size: 1.4rem;
   font-weight: 400;
   color: var(--fair-cream);
   text-shadow: 0 2px 0 var(--fair-tar);
@@ -3915,9 +3959,8 @@ body:has(.level-select-sound) .mute-button {
   color: var(--fair-sky);
 }
 
-/* A trick shot (#2459): the same layout, its call in gilt; its size is `TRICK_POPUP` in `effects/hitPopupPlace.ts`. */
+/* A trick shot (#2459): the same layout, its call in gilt; its size is `SIGN_POPUP` in `effects/hitPopupPlace.ts`. */
 .score-popup--trick {
-  width: 200px;
   line-height: 28px;
   text-shadow:
     -1.5px -1.5px 0 var(--fair-tar), 1.5px -1.5px 0 var(--fair-tar), -1.5px 1.5px 0 var(--fair-tar),
@@ -3931,6 +3974,7 @@ body:has(.level-select-sound) .mute-button {
 
 /* A hit on a boss's weak point (#2252): beside it, smaller than a kill's; its size is `HIT_POPUP` in `effects/hitPopupPlace.ts`. */
 .score-popup--hit {
+  width: auto;
   font-family: 'Big Shoulders', sans-serif;
   font-size: 1.35rem;
   font-weight: 800;
@@ -3939,17 +3983,11 @@ body:has(.level-select-sound) .mute-button {
   text-shadow: 0 2px 0 var(--fair-tar);
 }
 
-.score-popup--big {
-  font-size: 2.6rem;
-  font-weight: 800;
-  text-shadow: 0 0 18px rgba(255, 200, 0, 0.95), 0 2px 6px rgba(0, 0, 0, 0.7);
-}
-
 /* The second player's (#2693), whatever its kind. */
 .score-popup--second,
-.score-popup--second .score-popup-shatter {
+.score-popup--second .score-popup-shatter,
+.score-popup--second .score-popup-label {
   color: var(--fair-sky);
-  text-shadow: 0 2px 0 var(--fair-tar);
 }
 
 /* Wave announcement: a show card hung over the ride, its name in gilt (`WaveAnnouncement`).

@@ -324,7 +324,7 @@ export async function bossCheck(page, check) {
     if (!inView) problems.push(`the crashed blimp's centre is out of the rider's view (${level}-boss-down.png)`)
   }
   await page.screenshot({ path: path.join(OUT, `${level}-boss-down.png`), timeout: SHOT_TIMEOUT })
-  const popup = await page.evaluate(() => [...document.querySelectorAll('.score-popup--big')].map((e) => e.textContent))
+  const popup = await page.evaluate(() => [...document.querySelectorAll('.score-popup--boss')].map((e) => e.textContent))
   const end = await getStats(page)
   const after = await boss()
   const stillPlaying = await playing()
