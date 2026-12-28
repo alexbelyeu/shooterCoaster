@@ -61,7 +61,7 @@ export interface BiomeTreeConfig {
 /** Props every biome's decorations component receives. */
 export interface BiomeDecorationsProps {
   heightFn: HeightFunction
-  /** Terrain as drawn (`createTerrainSurface`): stand grounded props on this. */
+  /** Terrain as drawn (`drawnTerrain`): stand grounded props on this. */
   groundFn: HeightFunction
   /** The level's only track input: use with `shared/trackClearance.ts` and `shared/trackScatter.ts`. */
   track: ArcTable
@@ -181,7 +181,7 @@ export interface BiomeDefinition {
   floor?: HeightFunction
   /**
    * The `floor` is the ground as drawn, where the terrain mesh isn't (Sky Harbour: Harbour Island's turf, the cloud sea round it,
-   * #1172): what stands on the ground (the towers' feet) reads `floor` itself in place of the mesh's surface (`createTerrainSurface`).
+   * #1172): what stands on the ground (the towers' feet) reads `floor` itself in place of the mesh's surface (`drawnTerrain`).
    */
   floorAsDrawn?: boolean
   /** A floor that is haze, not ground (Sky Harbour's cloud sea, which parts mid-run, #1555): tower legs fade out over `fade` above `y` (`withLegFade`), and a foot at or under `y` gets no pad. */

@@ -42,7 +42,7 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
   useDispose(assets)
 
   const { boulders, columns, ponds, casters } = useMemo(() => {
-    const sites = arcticSites(track, heightFn)
+    const sites = arcticSites(track, heightFn, groundFn)
     const boulderRng = createRng(2413)
     const columnRng = createRng(2414)
     const pondRng = createRng(2415)
@@ -65,7 +65,7 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
         return pose([p.x, p.y + 0.5, p.z], flatOnGround(pondRng() * Math.PI * 2), [s, s * (0.6 + pondRng() * 0.4), 1])
       }),
     }
-  }, [track, heightFn])
+  }, [track, heightFn, groundFn])
   useContactShadows(casters)
 
   return (

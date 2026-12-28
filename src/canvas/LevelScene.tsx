@@ -25,10 +25,9 @@ import { forgetWorldFailures, groundOf, levelRide, loadedWorld, loadWorld, World
 import { levelTrees, tourObstacles } from '@/levels/environments/shared/treePlacement'
 import ContactShadows from '@/levels/environments/shared/ContactShadows'
 import {
-  createTerrainSurface,
-  getTerrainMeshSize,
   sampleTrackPath,
 } from '@/utils/terrainNoise'
+import { drawnTerrain, type DrawnTerrain } from '@/utils/thinTerrain'
 import BulletPool from '@/combat/projectiles/BulletPool'
 import Pickups from '@/combat/pickups/Pickups'
 import ShotLinks from '@/combat/projectiles/ShotLinks'
@@ -217,9 +216,9 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   const pointAt = useMemo(() => (t: number) => curve.getPointAt(t), [curve])
   const trackSamples = useMemo(() => sampleTrackPath((t) => curve.getPointAt(t)), [curve])
   const heightFn = useMemo(() => groundOf(biome, def, trackSamples), [biome, def, trackSamples])
-  const groundFn = useMemo(
-    () => (def.floorAsDrawn ? heightFn : createTerrainSurface(heightFn, getTerrainMeshSize(biome))),
-    [heightFn, biome, def],
+  const { surface: groundFn, index: groundIndex } = useMemo<DrawnTerrain>(
+    () => (def.floorAsDrawn ? { surface: heightFn } : drawnTerrain(biome, heightFn, trackSamples)),
+    [heightFn, biome, def, trackSamples],
   )
 
   const mechanics = useMemo(
@@ -235,8 +234,8 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
   }, [runConfigs, def, heightFn])
   const bossGround = useMemo(() => def.standOn?.(groundFn, runConfigs) ?? groundFn, [runConfigs, def, groundFn])
   const trees = useMemo(
-    () => levelTrees(biome, def, environment.treeCount, heightFn, trackTable),
-    [def, environment.treeCount, heightFn, trackTable, biome],
+    () => levelTrees(biome, def, environment.treeCount, heightFn, groundIndex ? groundFn : heightFn, trackTable),
+    [def, environment.treeCount, heightFn, groundFn, groundIndex, trackTable, biome],
   )
   const obstacles = useCallback(() => tourObstacles(def, groundFn, trackTable, trees), [def, groundFn, trackTable, trees])
   const weather = useMemo(() => levelWeather(enemies), [enemies])
@@ -292,6 +291,7 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
           <BiomeEnvironment
             biome={biome}
             groundFn={groundFn}
+            groundIndex={groundIndex}
             track={trackTable}
             speeds={speeds}
             darkSections={track.darkSections}
