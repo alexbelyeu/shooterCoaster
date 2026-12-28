@@ -42,7 +42,7 @@ import { comfortLook, createComfortHeading, resetComfortHeading, viewUp } from '
 import { offRails, routeCurve, routeSpeedScale } from './mechanics.hot'
 import { towOf } from './mechanics'
 import { TOW_JOLT, towJolt, towSettle } from './towCatch.hot'
-import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { PlacementBounds } from '@/entities/spawning/placementBounds'
 import type { RideMechanic } from '@/types/level'
 
 /** How far before its top speed the smoke's speed step drops the car, so it rides into it while the rig eases in. */

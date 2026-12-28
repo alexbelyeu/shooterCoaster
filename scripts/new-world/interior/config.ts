@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { ColorRamp } from '@/levels/environments/shared/types'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import type { PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { PlacementBounds } from '@/entities/spawning/placementBounds'
 
 // __NAME__, scaffolded by `npm run new-world --interior`: the hall, palette and props are this world's to author
 // (the Climbing Gym, biomes/gym/, is the worked example).

@@ -9,7 +9,7 @@ import { PYRAMID_PASSAGE, PYRAMID_PASSAGE_FLOOR, RIDE_FRAME } from '@/levels/env
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { levelRide, loadWorld } from '@/levels/environments/worlds'
 import { darkFloorSlots, FLOOR_RAIL_CLEAR, FLOOR_WALL_CLEAR, placeOnDarkFloor } from './darkFloor'
-import { indexAhead } from './spawnPlacement'
+import { indexAhead } from './riderView'
 
 const table = buildArcTable(createTrackCurve(DESERT_TRACK))
 const sections = DESERT_TRACK.darkSections!

@@ -263,9 +263,7 @@ repeated here. Rewritten 2026-12-28: the last list's first three shipped in week
 **Until #2203 closes, only items that finish, fix or simplify belong here** (decision 2026-12-28): no new mode, collectible,
 HUD element or per-level mechanic. An empty queue is fine; a run with nothing to build ends early.
 
-1. **`spawnPlacement.ts` in parts** (M5): 1,392 lines covering formations, trackside, walls and view tests. Split by kind, no
-   behaviour change, same spawn lists for fixed seeds. After #2971.
-2. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if #2967 shows a level over the phone budget.
+1. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if #2967 shows a level over the phone budget.
 
 Not doing (from the slop-newyork review, #126): unpinned three.js from a CDN,
 city-scale geodata, SSR / clustered lighting / cascaded shadows, leaf-card trees, FFT

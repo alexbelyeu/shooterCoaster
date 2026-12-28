@@ -8,7 +8,7 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { riddenAt } from '@/track/ridePhysics.hot'
-import { RIDE_PACE_SLACK } from './spawnPlacement'
+import { RIDE_PACE_SLACK } from './rideAhead'
 import { RUN_SECONDS } from '@/levels/pacing'
 
 describe('hanging level 10\'s bat roosts (#1610, #1636)', () => {

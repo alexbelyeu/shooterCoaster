@@ -3,7 +3,7 @@
  * goes under the terrain, out of an interior's walls or far into the fog. `PhotoCamera.tsx` drives it.
  */
 
-import { clampIntoBounds, type PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import { clampIntoBounds, type PlacementBounds } from '@/entities/spawning/placementBounds'
 
 export interface Vec3 {
   x: number
