@@ -19,8 +19,8 @@ export function createCarGeometry(): THREE.BufferGeometry {
   ])
 }
 
-// Grid Down (#1406): where the power is out the cars stand in the dark (`traffic.hot.ts`), headlights off and brake
-// lights on. The headlight is the rod's white end (green high), the tail its red end (red high, green low).
+// Grid Down (#1406): where the power is out the cars stand in the dark (`traffic.hot.ts`), brake lights on and headlights
+// dimmed, a river of them down the streets (#2945); off on the Sunrise Ride. The headlight is the rod's white end (green high), the tail its red end (red high, green low).
 const carVertexHead = /* glsl */ `
 varying float vGridLit;
 varying vec3 vStreak; // across and along the car, and 1 on the streak
@@ -30,11 +30,11 @@ const carVertexBody = /* glsl */ `
 vGridLit = gridLit(instanceMatrix[3].xz);
 vStreak = vec3(position.xz / vec2(${(CAR.width * 0.7).toFixed(2)}, ${CAR.streak.toFixed(1)}), step(abs(position.y - ${CAR.film.toFixed(1)}), 0.01));
 `
-const carLights = /* glsl */ `
+const carLights = (sunrise: boolean) => /* glsl */ `
 {
   float head = step(0.5, diffuseColor.g);
   float tail = step(0.5, diffuseColor.r) * (1.0 - head);
-  diffuseColor.rgb *= mix(1.0, 1.0 - head + 0.8 * tail, 1.0 - vGridLit);
+  diffuseColor.rgb *= mix(1.0 - ${sunrise ? '1.0' : '0.6'} * head + 0.8 * tail, 1.0, vGridLit);
   // Fading out along the road and to its sides, gone with the headlights
   vec2 fade = 1.0 - abs(vStreak.xy);
   if (vStreak.z > 0.5) diffuseColor.a = 0.5 * fade.x * fade.y * fade.y * min(diffuseColor.r, 1.0);
@@ -42,15 +42,15 @@ const carLights = /* glsl */ `
 `
 
 /** The cars' unlit vertex colours, the lights burning past white as the neon does. Caller disposes. */
-export function createCarMaterial(): THREE.MeshBasicMaterial {
+export function createCarMaterial(sunrise: boolean): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true })
   material.color.setScalar(NEON_GAIN)
-  patchShader(material, 'city-car-lights', GRID_UNIFORMS, {
+  patchShader(material, `city-car-${sunrise}`, GRID_UNIFORMS, {
     common: carVertexHead,
     begin_vertex: carVertexBody,
   }, {
     common: 'varying float vGridLit;\nvarying vec3 vStreak;',
-    color_fragment: carLights,
+    color_fragment: carLights(sunrise),
   })
   return material
 }

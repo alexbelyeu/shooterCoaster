@@ -325,18 +325,19 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
     },
   },
   // Sky Harbour under the stars: a low moon ahead of the lift where the dawn sun rises, its light silver on the cloud sea
-  // far below (`biomes/sky/cloudSea.ts`), the lighthouse burning on Harbour Island
+  // far below (`biomes/sky/cloudSea.ts`), the lighthouse burning on Harbour Island. Moonlit cloud crosses the sky, which
+  // turns with the ride; a glow round the moon would hold one picture (#2947)
   sky: {
     sky: {
-      zenith: 0x040a22,
-      horizon: 0x22305a,
+      zenith: 0x141f4c,
+      horizon: 0x505f98,
       ground: 0x1a2240,
       horizonFalloff: 0.42,
       sunColor: 0xf0f4ff,
       sunSize: 0.032,
-      sunGlow: 0.45,
-      cloudiness: 0.15,
-      cloudColor: 0x2c3a62,
+      sunGlow: 0.05,
+      cloudiness: 0.45,
+      cloudColor: 0x6474ac,
       cloudSpeed: 3,
       cloudStretch: 1.8,
       stars: 1,
@@ -361,7 +362,7 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
       contrast: 1.06,
       saturation: 1.05,
       vibrance: 0.3,
-      vignette: 0.42,
+      vignette: 0.2,
     },
     // The lighthouse's lamp and the cloud sea by moonlight (`SkyFeatures`)
     lampGlow: 1,

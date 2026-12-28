@@ -480,7 +480,8 @@ export async function calledRuleCheck(newPage, levels) {
 /**
  * Race your best (#2944, `race-*.png` at 960x540 and 390x844): level 1 ridden against a saved best and its timeline. The line
  * under the score reads behind, then the moment in front, then ahead, holds through points and a pause until the next
- * second, and moves nothing under reduced motion; the results name the stretch that decided it and save the new
+ * second, and moves nothing under reduced motion; a pause inside the moment doesn't drop it in again (#2958), a second
+ * lead does; the results name the stretch that decided it and save the new
  * timeline; a damaged one leaves the plain best.
  */
 export async function raceCheck(newPage) {
@@ -503,6 +504,12 @@ export async function raceCheck(newPage) {
       .waitForFunction((t) => window.__SC_TEST__.sight().levelTime >= t, at, { timeout: 60000, polling: 50 })
       .catch(() => problems.push(`the ride never reached second ${at}`))
     await waitFrames(page, 2, { maxMs: 8000 })
+  }
+  const pauseAndResume = async () => {
+    await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
+    await page.waitForSelector('.pause-card', { timeout: 30000 })
+    await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
+    await page.waitForFunction(() => !document.querySelector('.pause-card'), null, { timeout: 30000 }).catch(() => {})
   }
   const shots = async (name) => {
     for (const [size, width, height] of [['phone', 390, 844], ['desktop', 960, 540]]) {
@@ -534,20 +541,33 @@ export async function raceCheck(newPage) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await rideTo(6.5)
   await says("You're in front by 120!", 'on taking the lead')
-  const motion = () => page.evaluate(() => getComputedStyle(document.querySelector('.hud-best')).animationName)
+  const style = (prop) => page.evaluate((p) => getComputedStyle(document.querySelector('.hud-best'))[p], prop)
+  const motion = () => style('animationName')
   const still = await motion()
   if (still !== 'none') problems.push(`the lead plays ${still} under reduced motion`)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const moving = await motion()
   if (moving !== 'fair-hook-drop') problems.push(`the lead plays "${moving}", expected fair-hook-drop`)
   await shots('front')
-  await rideTo(9.5)
-  await says('120 ahead of your best', 'at second 9')
+  const gilt = await style('color')
+  await pauseAndResume()
+  await says("You're in front by 120!", 'after a pause inside the moment')
+  const replayed = await motion()
+  if (replayed !== 'none') problems.push(`a pause inside the moment plays ${replayed} again`)
+  const resumedIn = await style('color')
+  if (resumedIn !== gilt) problems.push(`a pause inside the moment turns the line from ${gilt} to ${resumedIn}`)
+  await setScore(2900)
+  await rideTo(7.5)
+  await says('100 behind your best', 'on losing the lead')
+  await setScore(3120)
+  await rideTo(8.5)
+  await says("You're in front by 120!", 'on taking the lead back')
+  const again = await motion()
+  if (again !== 'fair-hook-drop') problems.push(`the second lead plays "${again}", expected fair-hook-drop`)
+  await rideTo(11.5)
+  await says('120 ahead of your best', 'at second 11')
   await shots('ahead')
-  await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
-  await page.waitForSelector('.pause-card', { timeout: 30000 })
-  await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
-  await page.waitForFunction(() => !document.querySelector('.pause-card'), null, { timeout: 30000 }).catch(() => {})
+  await pauseAndResume()
   await says('120 ahead of your best', 'after a pause')
 
   const finish = async (score) => {
@@ -560,7 +580,7 @@ export async function raceCheck(newPage) {
   if (!/^You won it with \d+ seconds to go: [\d,]+ in the next ten$/.test(won ?? '')) problems.push(`the results say "${won}" of a race won`)
   await shots('won')
   const kept = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
-  if (kept?.at(-1) !== 3200 || kept.length !== 11) problems.push(`the new best left the timeline ${JSON.stringify(kept)}`)
+  if (kept?.at(-1) !== 3200 || kept.length !== 13) problems.push(`the new best left the timeline ${JSON.stringify(kept)}`)
 
   await page.evaluate((k) => {
     window.__SC_TEST__.stopAtLevelTime = 2.5

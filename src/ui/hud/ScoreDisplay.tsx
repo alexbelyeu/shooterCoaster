@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { scoreMarks } from '@/combat/ghostTrack.hot'
 import { loadPace, raceLine } from '@/combat/scorePace'
 import { countsForCampaign, dareScore, runBest, useGameStore } from '@/store/useGameStore'
@@ -21,7 +21,11 @@ function BestLine({ best }: { best: number }) {
   // A render a second: the store's time left moves in whole ones.
   useGameStore((s) => s.timeRemaining)
   const race = pace ? raceLine(scoreMarks.at, scoreMarks.count - 1, pace) : null
-  return <div className={race?.lead ? 'hud-best fair-hook' : 'hud-best'}>{race?.text ?? `Best ${fmt(Math.round(best))}`}</div>
+  const lead = race?.lead ?? false
+  // A pause unmounts the HUD: a moment already up when the line mounts has had its drop-in (#2958).
+  const [resumed, setResumed] = useState(lead)
+  if (resumed && !lead) setResumed(false)
+  return <div className={`hud-best${lead ? ' hud-best--front' : ''}${lead && !resumed ? ' fair-hook' : ''}`}>{race?.text ?? `Best ${fmt(Math.round(best))}`}</div>
 }
 
 /**

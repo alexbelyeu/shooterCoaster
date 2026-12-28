@@ -27,15 +27,6 @@ export const ROC_THUNDER_DEATH_STYLE: DeathStyle = {
   lifetime: 2.4, scale: 3.2, flash: 10, flashColor: '#eaf8ff', sound: 'crunch',
 }
 
-/** The Kite Fortress falling into the cloud sea: a puff of cloud where it goes under. */
-export const ROC_CLOUD_DEATH_STYLE: DeathStyle = {
-  layers: [
-    layer('mote', 30, 12, ['#fff0e2', '#f3c9b4', '#b9b4d6'], [15, 70], { glow: 0.9, up: 40, drag: 2, gravity: -6, hold: 0.5 }),
-    layer('spark', 10, 2, ['#dff8ff', '#ffffff'], [30, 90], { glow: 3, drag: 3 }),
-  ],
-  lifetime: 2, scale: 3.5, flash: 4, flashColor: '#dff8ff', sound: 'flutter',
-}
-
 /** Sky Harbour's Showstopper: a swarm of kites on the wind, a tail streaming from each; `tail` strings its bows. */
 const kites = (tail: number): BlastForm => (p, _, v) => {
   const kite = p % 8

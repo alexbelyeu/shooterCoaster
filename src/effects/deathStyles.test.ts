@@ -42,7 +42,6 @@ import { MEDUSA_SNAKE_DEATH_STYLE, MEDUSA_CHALK_BURST_DEATH_STYLE } from '@/effe
 import { HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE, HELI_CRASH_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
 import {
   ROC_BOLT_DEATH_STYLE,
-  ROC_CLOUD_DEATH_STYLE,
   ROC_PART_DEATH_STYLE,
   ROC_THUNDER_DEATH_STYLE,
 } from '@/effects/worldDeathStyles/sky'
@@ -84,7 +83,6 @@ const ALL: [string, DeathStyle][] = [
   ['rocPart', ROC_PART_DEATH_STYLE],
   ['rocBolt', ROC_BOLT_DEATH_STYLE],
   ['rocThunder', ROC_THUNDER_DEATH_STYLE],
-  ['rocCloud', ROC_CLOUD_DEATH_STYLE],
   ['guardianPart', GUARDIAN_PART_DEATH_STYLE],
   ['guardianBreak', GUARDIAN_BREAK_DEATH_STYLE],
   ['guardianDust', GUARDIAN_DUST_DEATH_STYLE],
