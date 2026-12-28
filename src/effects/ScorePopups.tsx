@@ -165,7 +165,10 @@ export default function ScorePopups() {
     const onCard = () => setCardsHung((n) => n + 1)
     eventBus.on('score-popup:screen', onPopup)
     for (const event of HUNG_EVENTS) eventBus.on(event, onCard)
+    // A sign set in a face that loads as it first shows (the call, in Ultra) is wider once it lands: measure again then.
+    document.fonts?.addEventListener('loadingdone', onCard)
     return () => {
+      document.fonts?.removeEventListener('loadingdone', onCard)
       for (const timeoutId of timeouts) clearTimeout(timeoutId)
       eventBus.off('score-popup:screen', onPopup)
       for (const event of HUNG_EVENTS) eventBus.off(event, onCard)
