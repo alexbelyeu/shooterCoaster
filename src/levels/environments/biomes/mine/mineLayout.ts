@@ -7,7 +7,7 @@ import { CART_LOOP, CAVERN, FLOOR_Y, GEODE, GEODE_CENTRE, HEADFRAME, LAKE, LAKE_
 import { SHELL, roofHeight, shellRadius } from './caveShell'
 import { type ShiftLantern, shiftLanterns } from './ghostShift'
 import { lakeCrossing } from './lakeCrossing'
-import { beam, oreLumps, workings } from './mineFloor'
+import { beam, castoffs, oreLumps, workings } from './mineFloor'
 
 // Where the Haunted Mine's props stand (#1184), pure, from the ride's arc table; `mineTrack.test.ts` holds them off
 // the rails.
@@ -39,6 +39,8 @@ export interface Cart {
   y: number
   z: number
   yaw: number
+  /** Radians it has rolled over on its side, if it has. */
+  tip?: number
 }
 
 /** A height mirrored about the lake's surface. */
@@ -521,6 +523,7 @@ export function mineLayout(t: ArcTable): MineLayout {
   headframe(beams, lanterns)
   headframeChains(beams, pulleys, air.drips)
   const carts = cartSpurs(t, beams, lanterns)
+  castoffs(t, { beams, lanterns, carts })
   for (const c of carts) oreLumps(rng, c.x, c.z, 14, 16, 4, beams)
   const shift = shiftLanterns(t, shiftBell(t))
   lanternPosts(shift, beams)

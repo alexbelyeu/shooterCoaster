@@ -16,7 +16,9 @@ describe("what level 10's car passes (#2776)", () => {
   lakeCrossing(table, bell, into)
 
   it('stands the hoist and the crystal gate in the lake', () => {
-    for (const [x, , z] of [...into.beams.map((b) => b.a), ...into.crystals.map((c) => c.at), ...into.lanterns]) {
+    const gate = into.crystals.filter((c) => c.radius < 15) // the wider ones are the vein in the drift
+    expect(gate).toHaveLength(CROSSING.gate.ribs * 4)
+    for (const [x, , z] of [...into.beams.map((b) => b.a), ...gate.map((c) => c.at), ...into.lanterns]) {
       expect(lakeDepthShare(x, z), `${Math.round(x)}, ${Math.round(z)}`).toBeGreaterThan(0)
     }
   })
