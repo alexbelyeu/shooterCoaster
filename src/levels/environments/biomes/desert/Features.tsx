@@ -65,7 +65,7 @@ export default function DesertFeatures({ heightFn, groundFn, track, darkSections
       <Pyramid position={[PYRAMID.x, pyramidY, PYRAMID.z]} yaw={PYRAMID.yaw} passage={PYRAMID_PASSAGE} lampGlow={atmosphere.lampGlow} />
       <Sandstone build={buildArchRock} placements={ARCHES} />
       <Mesas mesas={layout.mesas} />
-      <BuriedCity groundFn={groundFn} track={track} />
+      <BuriedCity groundFn={groundFn} track={track} mesas={layout.mesas} />
       <DustDevils devils={layout.devils} groundFn={groundFn} />
       {/* A Night Ride's moon doesn't flare (#880), nor light the tomb. The mirror lights the first dark section, which on
           every desert ride with one (level 2's) is the Pyramid's passage: `SunMirror` aims its beam there. */}

@@ -29,6 +29,8 @@ From the sheet and `review.json` (57 s ridden, 7% with nothing shootable, boss d
   8 and 9, and the trackside scorpion packs between crow Vs are any level's mid-run.
 - **29–50 s, the last stretch.** Was bare brown dunes; since #2509 it crosses the city the desert buried, minarets standing in
   pale sand that the Giant Scorpion brings down as it ploughs through (`level2-buried-city-before-after.jpg`).
+  A long chain raises the city's half-buried houses out of the sand, a quarter with each milestone (25, 50, 75, 100), their windows
+  lit and the shaded dunes gold; the boss ploughs under those its claws reach (#2902).
 - **32–46 s, the Giant Scorpion.** Framed well (shootable 11.1 of 14 s), but it is every boss's dance: burst out of a
   perch, strike, burrow, burst out again. Nothing about the ride or the world changes.
 - **46–57 s, after the boss.** The run rolls on 10.6 s past the kill with nothing to shoot (sheet frames 50–56 s red):
