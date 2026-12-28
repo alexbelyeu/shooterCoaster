@@ -1,25 +1,37 @@
 #!/usr/bin/env node
 /**
- * Renders the level select's pictures from the built game: each world's own day ride about 10 s in, with no HUD or gun, to
+ * Renders the level select's pictures from the built game: each world's own day ride at its best moment, with no HUD or gun, to
  * public/worlds/<level id>.webp (#2249).
  *
  *   npm run build && npm run stills                 (cloud sessions: export SC_CHROME first, see docs/COMMANDS.md)
  *   npm run stills -- --only level3,level7          (just those)
  *
- * Options: --seconds 10 (every still at that level time) --url http://localhost:4173 (skip vite preview)
+ * Options: --seconds 9 (every still at that level time) --url http://localhost:4173 (skip vite preview)
  */
 import { arg, launchBrowser, startPreview, stopPreview, waitFrames, webpUnder } from './headless.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
-/** Level time of each still: about 10 s, nudged to where a world's landmark or targets stand in view (level 6 rolls over from 10 to 12 s). */
-const SECONDS = 10
-const SECONDS_OF = { level1: 11, level2: 11, level6: 6.5, level8: 10.5, level9: 8.5, level10: 11 }
+/** `seconds`: the level time its landmark and targets stand in view together; `maxKB`: a busy frame's own cap, so the ten stay under 200 KB. */
+const WORLDS = {
+  level1: { seconds: 23.6, maxKB: 28 },
+  level2: { seconds: 24 },
+  level3: { seconds: 20.5 },
+  level4: { seconds: 20, maxKB: 16.5 },
+  level5: { seconds: 13, maxKB: 13.5 },
+  level6: { seconds: 6 },
+  level7: { seconds: 23.7 },
+  level8: { seconds: 21.5, maxKB: 12.5 },
+  level9: { seconds: 24, maxKB: 14.5 },
+  level10: { seconds: 24.5 },
+}
+const NEW_WORLD = { seconds: 10 }
 const ONLY = arg('only')?.split(',')
 const OUT = 'public/worlds'
 /** Shot at twice the size it is kept at, so rails and far props come down smooth. */
 const SHOT = { width: 1024, height: 576 }
-const STILL = { width: 512, height: 288, maxBytes: 32 * 1024 }
+const STILL = { width: 512, height: 288 }
+const MAX_KB = 32
 const SEED = 7
 /** Most level time a slow software-rendered frame may step, so enemies and effects move as they do in play. */
 const MAX_STEP_S = 0.1
@@ -35,7 +47,8 @@ async function openGame(browser, url) {
 }
 
 async function shootWorld(browser, url, id) {
-  const seconds = Number(arg('seconds', SECONDS_OF[id] ?? SECONDS))
+  const world = WORLDS[id] ?? NEW_WORLD
+  const seconds = Number(arg('seconds', world.seconds))
   const page = await openGame(browser, url)
   await page.addStyleTag({ content: `body * { visibility: hidden !important; } ${VIEW} { visibility: visible !important; }` })
   await page.evaluate(
@@ -59,7 +72,7 @@ async function shootWorld(browser, url, id) {
   if (!(await page.evaluate(() => window.__SC_TEST__.hideGun()))) throw new Error(`stills: ${id} has no gun to hide`)
   await waitFrames(page, 3)
   const png = await page.locator(VIEW).screenshot({ timeout: TIMEOUT })
-  const shot = await webpUnder(page, png, STILL)
+  const shot = await webpUnder(page, png, { ...STILL, maxBytes: (world.maxKB ?? MAX_KB) * 1024 })
   await page.close()
   return shot
 }

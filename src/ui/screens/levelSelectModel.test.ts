@@ -321,6 +321,11 @@ describe('worldStill', () => {
     expect(existsSync(file)).toBe(true)
     expect(statSync(file).size).toBeLessThanOrEqual(32 * 1024)
   })
+
+  it('keeps every picture together under 200 KB', () => {
+    const bytes = getAllLevels().reduce((sum, l) => sum + statSync(`public${worldStill(l.id)}`).size, 0)
+    expect(bytes).toBeLessThan(200 * 1024)
+  })
 })
 
 describe("a boarded world's peek (#2364)", () => {
