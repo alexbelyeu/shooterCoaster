@@ -50,9 +50,8 @@ describe('the intro tour among tall scenery (#2810)', () => {
     expect(room(level, level.obstacles, minarets)).toBeGreaterThan(20)
   })
 
-  it('leaves room round every tree, tower and mesa of every world', () => {
-    const rows = LEVELS.map((level) => ({ id: level.id, clear: room(level, level.obstacles, level.obstacles) > 10 }))
-    expect(rows).toEqual(rows.map(({ id }) => ({ id, clear: true })))
+  it.each(LEVELS)('leaves room round every tree, tower and mesa of $id', (level) => {
+    expect(room(level, level.obstacles, level.obstacles)).toBeGreaterThan(10)
   })
 
   it('is told of the tall props of every world but these, which stand none by the flight', () => {
@@ -60,19 +59,16 @@ describe('the intro tour among tall scenery (#2810)', () => {
     expect(none.sort()).toEqual(['arctic', 'gym', 'jungle', 'mine', 'ocean', 'sky', 'themePark', 'volcanic'])
   })
 
-  it('stays well off the ground on the way round a tower, not only over the line it was pushed off', () => {
-    const rows = LEVELS.map(({ id, input, obstacles }) => {
-      const tour = buildIntroTour({ ...input, obstacles })
-      const pos = { x: 0, y: 0, z: 0 }
-      const dir = { x: 0, y: 0, z: 0 }
-      let lowest = Infinity
-      for (let i = 0; i <= 1000; i++) {
-        tourPose(tour, i / 1000, tour.seat, input.curve.getTangentAt(0), pos, dir)
-        if (Math.hypot(pos.x - tour.seat.x, pos.z - tour.seat.z) < LANDING * input.trackScale) continue
-        lowest = Math.min(lowest, (pos.y - input.ground(pos.x, pos.z)) / input.trackScale)
-      }
-      return { id, clear: lowest > 24 }
-    })
-    expect(rows).toEqual(rows.map(({ id }) => ({ id, clear: true })))
+  it.each(LEVELS)('stays well off the ground on the way round a tower of $id, not only over the line it was pushed off', ({ input, obstacles }) => {
+    const tour = buildIntroTour({ ...input, obstacles })
+    const pos = { x: 0, y: 0, z: 0 }
+    const dir = { x: 0, y: 0, z: 0 }
+    let lowest = Infinity
+    for (let i = 0; i <= 1000; i++) {
+      tourPose(tour, i / 1000, tour.seat, input.curve.getTangentAt(0), pos, dir)
+      if (Math.hypot(pos.x - tour.seat.x, pos.z - tour.seat.z) < LANDING * input.trackScale) continue
+      lowest = Math.min(lowest, (pos.y - input.ground(pos.x, pos.z)) / input.trackScale)
+    }
+    expect(lowest).toBeGreaterThan(24)
   })
 })

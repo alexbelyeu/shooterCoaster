@@ -1,7 +1,7 @@
 import { createElement } from 'react'
-import { advance, createRoot, extend } from '@react-three/fiber'
+import { act, advance, createRoot, extend } from '@react-three/fiber'
 import * as THREE from 'three'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { getCollisionTargets } from '@/combat/CollisionManager'
 import { advanceGameTime, resetGameTime } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
@@ -9,8 +9,12 @@ import EnemyBase from './EnemyBase'
 
 extend({ Group: THREE.Group })
 
-/** Lets React render and run its effects. */
-const reactQuiet = () => new Promise((r) => setTimeout(r, 50))
+/** Runs `step`, then every render and effect React has queued; the flag is on only here, as `advance(1)` must run outside `act`. */
+async function flushReact(step: () => void = () => {}) {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  await act(async () => step())
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
+}
 
 async function mount(props: Partial<Parameters<typeof EnemyBase>[0]>) {
   const nothing = () => {}
@@ -18,10 +22,9 @@ async function mount(props: Partial<Parameters<typeof EnemyBase>[0]>) {
   const gl = { render: nothing, setSize: nothing, setPixelRatio: nothing, shadowMap: {}, xr: { addEventListener: nothing, removeEventListener: nothing } } as unknown as THREE.WebGLRenderer
   const root = createRoot(canvas)
   await root.configure({ gl: () => gl, frameloop: 'never', size: { width: 64, height: 64, top: 0, left: 0 } })
-  root.render(createElement(EnemyBase, {
+  await flushReact(() => root.render(createElement(EnemyBase, {
     id: 'ember', type: 'emberWisp', spawnPosition: new THREE.Vector3(), scoreValue: 12, radius: 10, onKill: nothing, updatePosition: nothing, children: null, ...props,
-  }))
-  await reactQuiet()
+  })))
   advance(0)
   return root
 }
@@ -44,9 +47,8 @@ it.each([
   advanceGameTime(1)
   advance(1)
   expect(targets()).toEqual(['ember'])
-  await reactQuiet()
+  await flushReact()
   expect(targets()).toEqual(['ember'])
-  root.unmount()
-  await reactQuiet()
+  await flushReact(() => root.unmount())
   expect(targets()).toEqual([])
 })
