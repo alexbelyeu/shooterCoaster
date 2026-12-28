@@ -29,7 +29,7 @@ export function ChampionPose({ id }: { id: ChampionId }) {
   const parts = useMemo(() => champion.build(), [champion])
   useDispose(parts)
   const material = useChampionMaterial()
-  const glow = useUnlit()
+  const glow = useUnlit(true)
   const fight = useMemo(() => createFight(champion), [champion])
   const landed = useRef(0)
   useFrame(() => {

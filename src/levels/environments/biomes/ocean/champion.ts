@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Champion } from '../../shared/champion'
+import { lightDisc } from '../../shared/lightDisc'
 import { nightBurst } from '../../shared/nightSight'
 import { eyes, mergePainted, painted, paintedBall, strut, sunShaded } from '../../shared/paintedParts'
 
@@ -30,10 +31,7 @@ export const champion: Champion = {
         strut([0, 156, -10], [0, 112, 10], 5, 4, HIDE),
       ]),
     ),
-    mergePainted([
-      paintedBall('#ffffff', [0, 0, 4], [22, 24, 12]),
-      ...[0, 0.785].map((turn) => painted(new THREE.CircleGeometry(92, 4), LAMP, [0, 0, 0], [0, 0, turn])),
-    ]),
+    lightDisc(LAMP, '#ffb024', 42, 104, 8),
     sunShaded(mergePainted([-1, 1].map((s) => painted(new THREE.ConeGeometry(44, 90, 3), '#ff5fa2', [118 * s, -20, -30], [0, 0, 1.57 * s], [1, 1, 0.2])))),
   ],
   pose({ children, position, rotation }, { phase, left, jolt, fall, away }) {
