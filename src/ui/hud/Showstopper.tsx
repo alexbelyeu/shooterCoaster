@@ -22,11 +22,12 @@ export default function Showstopper() {
   const loaded = useGameStore((s) => s.showstopper)
   const hint = useSettingsStore((s) => !s.showstopperHintSeen)
 
-  useCallRefused(SHOWSTOPPER_CALL, loaded && hint)
+  const telling = loaded && hint
+  useCallRefused(SHOWSTOPPER_CALL, telling)
 
   useEffect(() => {
-    if (loaded && hint) return watchShowstopperHint()
-  }, [loaded, hint])
+    if (telling) return watchShowstopperHint()
+  }, [telling])
 
   return (
     <>

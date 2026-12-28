@@ -30,13 +30,16 @@ export default function SnowSplat() {
     const onSea = on('sea')
     const onStorm = on('storm')
     const onFrost = on('frost')
-    const offs = [
-      eventBus.on(SNOWBALL_SPLAT_EVENT, onSnow),
-      eventBus.on(SEA_SPRAY_EVENT, onSea),
-      eventBus.on(STORM_FLASH_EVENT, onStorm),
-      eventBus.on(FROST_SMEAR_EVENT, onFrost),
-    ]
-    return () => offs.forEach((off) => off())
+    eventBus.on(SNOWBALL_SPLAT_EVENT, onSnow)
+    eventBus.on(SEA_SPRAY_EVENT, onSea)
+    eventBus.on(STORM_FLASH_EVENT, onStorm)
+    eventBus.on(FROST_SMEAR_EVENT, onFrost)
+    return () => {
+      eventBus.off(SNOWBALL_SPLAT_EVENT, onSnow)
+      eventBus.off(SEA_SPRAY_EVENT, onSea)
+      eventBus.off(STORM_FLASH_EVENT, onStorm)
+      eventBus.off(FROST_SMEAR_EVENT, onFrost)
+    }
   }, [])
 
   useEffect(() => {

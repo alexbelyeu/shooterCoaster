@@ -16,7 +16,6 @@ import BossBar from './BossBar'
 import Showstopper from './Showstopper'
 import WeaponBadge from './WeaponBadge'
 import BystanderHint from './BystanderHint'
-import BarkerBoard from './BarkerBoard'
 import TrackRadar from './TrackRadar'
 import { setTimeScaleOverride, timeScaleOverride } from '@/combat/slowMo.hot'
 
@@ -59,6 +58,9 @@ function TourStrip({ stage, name }: { stage: number; name: string }) {
 
 /** The second player's (#2693), in the level core with the gun it aims. */
 const SecondCrosshair = lazy(() => loadLevelScene().then((core) => ({ default: core.SecondCrosshair })))
+
+/** The Barker's board (#1367), in the theme park's chunk: only its level calls colours. */
+const BarkerBoard = lazy(() => loadLevelScene().then((core) => core.loadWorld('themePark')).then((world) => ({ default: world.barkerBoard! })))
 
 /**
  * In-play HUD. The root only subscribes to the current level, so it renders once
@@ -115,7 +117,11 @@ export default function HUD() {
       <WeaponBadge />
       <Showstopper />
       <BystanderHint levelId={currentLevel} />
-      <BarkerBoard />
+      {config.barkerCall && (
+        <Suspense fallback={null}>
+          <BarkerBoard />
+        </Suspense>
+      )}
       <TrackRadar levelId={currentLevel} />
       {/* Touch has no Escape key: an always-available pause button. */}
       <button
