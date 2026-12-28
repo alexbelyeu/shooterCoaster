@@ -450,7 +450,7 @@ function maelstromScript({ at }: OfflineRenderScope, s: SfxEngine, seconds: numb
 /** Only the beds of `engine`: what a kill must read over besides the music. */
 function bedOf(engine: SfxEngine): SfxEngine {
   return silentBut({
-    prepare: (level, biome, ambience, variant) => engine.prepare(level, biome, ambience, variant),
+    prepare: (...args) => engine.prepare(...args),
     wind: (speed) => engine.wind(speed),
     maelstrom: (open, fill, distance, pan) => engine.maelstrom(open, fill, distance, pan),
   })
@@ -859,7 +859,7 @@ export async function renderAudio(req: AudioRenderRequest, seed = 1): Promise<Au
     if (req.kind !== 'music') {
       const level = req.level ?? 'level1'
       worldAmbience = await ambienceOf(level)
-      await sfx.prepare(level, biomeOf(level), worldAmbience, req.kind === 'mix' ? variantOf(req) : undefined)
+      await sfx.prepare(level, biomeOf(level), worldAmbience, req.kind === 'mix' ? variantOf(req) : undefined, true)
     }
     plan = (RENDERS[req.kind] as (r: GamePlanRequest) => Plan)(req)
   }

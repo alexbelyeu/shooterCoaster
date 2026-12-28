@@ -53,12 +53,16 @@ interface TitleScreenProps {
   onSettings: () => void
 }
 
-/** PLAY / WORLDS wait this long at most for audio and the menu sounds (the whoosh): the title music starts from App's `whenAudioReady`. */
+/** PLAY / WORLDS wait this long at most for audio (WORLDS for its sounds too); the title music starts from App's `whenAudioReady`. */
 const PLAY_AUDIO_WAIT_MS = 300
 
-/** Every call resumes the context inside its gesture (`initAudio`), so a PLAY / WORLDS click retries what a touch pointerdown couldn't. */
-function startAudio(): Promise<void> {
+/**
+ * Every call resumes the context inside its gesture (`initAudio`), so a PLAY / WORLDS click retries what a touch pointerdown couldn't.
+ * `riding`: the press opens a ride, whose own sounds are baked next; the menus' would only slow them (#2996).
+ */
+function startAudio(riding: boolean): Promise<void> {
   return initAudio().then(() => {
+    if (riding) return
     // A level that mounted before audio unlocked has prepared its own sounds already.
     const { phase } = useGameStore.getState()
     if (phase === 'title' || phase === 'levelSelect') return prepareSfx(null, 'themePark')
@@ -127,33 +131,35 @@ export default function TitleScreen({ onPlay, onWorlds, onSettings }: TitleScree
     if (started.current) return
     started.current = true
     // A browser that refuses audio, or a slow network, still gets to play.
-    const audio = startAudio().catch(() => {})
+    const audio = startAudio(action !== 'worlds').catch(() => {})
     await Promise.race([audio, new Promise((r) => window.setTimeout(r, PLAY_AUDIO_WAIT_MS))])
     if (action === 'worlds') onWorlds()
     else onPlay(dare !== null && action === 'play')
   }
 
   useEffect(() => {
-    const kickstart = () => void startAudio().catch(() => {})
+    const kickstart = (riding: boolean) => void startAudio(riding).catch(() => {})
+    const onRidePlate = (e: Event) => e.target instanceof Element && e.target.closest('.title-play, .title-skip-dare') !== null
+    const onPointerDown = (e: PointerEvent) => kickstart(onRidePlate(e))
     const onKey = (e: KeyboardEvent) => {
-      kickstart()
+      // Enter / Space on a focused button already click it.
+      const onControl = e.target instanceof HTMLElement && e.target.closest('button, a, input') !== null
+      const action = titleAction(e, bindings())
+      kickstart(!attractRef.current && (onControl ? onRidePlate(e) : action === 'play'))
       // The key that ends attract mode only brings the menu back.
       if (wake()) {
         e.preventDefault()
         return
       }
-      // Enter / Space on a focused button already click it.
-      const onControl = e.target instanceof HTMLElement && e.target.closest('button, a, input') !== null
-      const action = titleAction(e, bindings())
       if (action === 'worlds' || (action === 'play' && !onControl)) {
         e.preventDefault()
         void leave(action)
       }
     }
-    window.addEventListener('pointerdown', kickstart, { once: true })
+    window.addEventListener('pointerdown', onPointerDown, { once: true })
     window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener('pointerdown', kickstart)
+      window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('keydown', onKey)
     }
   })

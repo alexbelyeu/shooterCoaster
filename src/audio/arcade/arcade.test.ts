@@ -6,7 +6,7 @@ import {
 import { FRENZY } from '@/combat/comboTiers'
 import { ENEMY_HIT_FLASH_MS } from '@/combat/hitFeedback'
 import { spatial, SPATIAL } from '../spatial'
-import { RECIPES } from './recipes'
+import { RECIPES, isOpeningSound, isUiSound } from './recipes'
 import { AMBIENCE_KIT, type WorldAmbienceDraw } from './ambience'
 import { SFX_COLOUR, SFX_COLOUR_PLACEHOLDER, type SfxColour } from '../sfxColour'
 import { foldLoop, normalise, trimTail } from './bake'
@@ -175,6 +175,23 @@ describe('recipes', () => {
     expect(ARCADE_SOUNDS.hit.prio).toBeGreaterThan(ARCADE_SOUNDS.fire.prio)
     expect(ARCADE_SOUNDS.waveTell.prio).toBeGreaterThan(ARCADE_SOUNDS['kill.payout'].prio)
     for (const id of ['fire', 'fire.prize'] as const) expect(ARCADE_SOUNDS['kill.pop'].db).toBeGreaterThanOrEqual(ARCADE_SOUNDS[id].db + 6)
+  })
+})
+
+describe('the opening sounds, which the loading screen waits for (#2996)', () => {
+  const ids = Object.keys(ARCADE_SOUNDS) as ArcadeSoundId[]
+
+  it('hold every gun, hit, miss, kill, countdown and menu sound', () => {
+    const early = ids.filter((id) => /^(fire|kill)(\.|$)|^(hit|miss|count|ui[A-Z])/.test(id))
+    expect(early.filter((id) => !isOpeningSound(id))).toEqual([])
+    expect(ids.filter((id) => isUiSound(id) && !isOpeningSound(id))).toEqual([])
+  })
+
+  it.each(BIOME_TYPES)('stay a short bake in %s', (biome) => {
+    const spec = { key: { tonic: 60, minor: false }, beatS: 0.5, beats: 4, biome, boss: true, fireworks: true, barker: true, ambience: WORLDS[0](AMBIENCE_KIT), shelfBreak: true, overflow: true, duneSlip: true }
+    const seconds = RECIPES.filter((r) => isOpeningSound(r.id) && (!r.when || r.when(spec)))
+      .reduce((s, r) => s + (r.variants ?? 1) * r.lengthS(spec, 0), 0)
+    expect(seconds).toBeLessThan(22)
   })
 })
 
