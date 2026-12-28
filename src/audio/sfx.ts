@@ -33,8 +33,8 @@ export type UiSound = 'select' | 'back' | 'launch' | 'whoosh'
 export type TowCue = 'grapple' | 'hatchOpen' | 'hatchShut' | 'setDown' | 'release' | 'crash'
 
 export interface SfxEngine {
-  /** `level` null: the menus' sounds. `ambience`: the level's world's (`World.ambience`, #1446), none without it. `variant`: a Night Ride's cues keep its score's time (#2471). */
-  prepare(level: string | null, biome: BiomeType, ambience?: WorldAmbienceDraw, variant?: RideVariant): Promise<void>
+  /** `level` null: the menus' sounds. `ambience`: the level's world's (`World.ambience`, #1446), none without it. `variant`: a Night Ride's cues keep its score's time (#2471). It ends once the sounds of a ride's first seconds can play, the rest following; `whole`: once all can (#2996). */
+  prepare(level: string | null, biome: BiomeType, ambience?: WorldAmbienceDraw, variant?: RideVariant, whole?: boolean): Promise<void>
   fire(auto: boolean, sound?: WeaponType['sound']): void
   pickup(): void
   /** The ring held the world's prize gun (#2426). */
@@ -161,7 +161,7 @@ export const silentBut = (own: Partial<SfxEngine>): SfxEngine =>
 export const silentSfx = silentBut({ prepare: () => Promise.resolve() })
 
 /** Until the arcade chunk has loaded. */
-const pendingArcade = silentBut({ prepare: (level, biome, ambience, variant) => loadArcade().then((m) => m.arcadeSfx.prepare(level, biome, ambience, variant)) })
+const pendingArcade = silentBut({ prepare: (...args) => loadArcade().then((m) => m.arcadeSfx.prepare(...args)) })
 
 let active: SfxEngine = pendingArcade
 
@@ -170,8 +170,8 @@ export function sfx(): SfxEngine {
 }
 
 /** A failed bake drops the level's sounds, never the page; the promise never rejects. */
-export function prepareSfx(level: string | null, biome: BiomeType, ambience?: WorldAmbienceDraw, variant?: RideVariant): Promise<void> {
-  return active.prepare(level, biome, ambience, variant).catch((e) => dropSound('sfx prepare', e))
+export function prepareSfx(...args: Parameters<SfxEngine['prepare']>): Promise<void> {
+  return active.prepare(...args).catch((e) => dropSound('sfx prepare', e))
 }
 
 let listener: THREE.Camera | null = null

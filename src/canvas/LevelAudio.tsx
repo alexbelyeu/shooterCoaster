@@ -173,7 +173,9 @@ export default function LevelAudio() {
       ['boss:defeated', onBossDefeated],
     ]
     // Audio can unlock after the level mounts (PLAY waits for it only briefly).
-    // The loading screen waits for the SFX bake and the score's start (#674).
+    // The loading screen waits for the SFX bake and the score's start (#674), the whole bake
+    // when the run starts part-way through its level (a Boss Rush stage), whose later cues come at once.
+    const startsMidRide = useGameStore.getState().runStartAt > 0
     let stale = false
     onCable = false
     const cancelStart = whenAudioReady(() => {
@@ -181,7 +183,7 @@ export default function LevelAudio() {
       // So does the level's score (`World.scores`, #1682): the music starts once the world is in.
       const world = loadWorld(biome)
       const bank = world
-        .then((w) => (stale ? undefined : prepareSfx(level, biome, w.ambience, variant)))
+        .then((w) => (stale ? undefined : prepareSfx(level, biome, w.ambience, variant, startsMidRide)))
         .catch((e) => dropSound('ambience world', e))
       const music = world.then(() => (stale ? undefined : followPhase(useGameStore.getState().phase, level, score)), () => undefined)
       void Promise.all([music, bank]).then(() => {
