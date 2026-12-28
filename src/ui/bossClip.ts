@@ -68,6 +68,7 @@ export async function recordClip({ frames, stamps, width: frameWidth, height: fr
     canvas.addEventListener('contextlost', () => (wiped = true))
     card = await createImageBitmap(ctx.getImageData(0, 0, canvas.width, canvas.height))
     if (wiped) throw new Error('the graphics card was lost as the card was painted')
+    const isLost = () => ctx.isContextLost?.() ?? false
     const paintCard = () => {
       ctx.resetTransform()
       if (card) ctx.drawImage(card, 0, 0)
@@ -101,9 +102,11 @@ export async function recordClip({ frames, stamps, width: frameWidth, height: fr
         let start = 0
         let tailAt = Infinity
         let drawnAt = 0
+        wiped = isLost()
         const tick = () => {
           const t = (performance.now() - start) / 1000
-          const step = recordStep(t, (start - asked) / 1000, tailAt, drawnAt, seconds)
+          // A wiped canvas has sent the recorder black: once it is back, or the take has run out, record again.
+          const step = !wiped ? recordStep(t, (start - asked) / 1000, tailAt, drawnAt, seconds) : isLost() && t <= MAX_S ? 'draw' : 'again'
           if (step === 'stop') return recorder.stop()
           if (step === 'again') {
             recorder.onstop = null
@@ -112,7 +115,7 @@ export async function recordClip({ frames, stamps, width: frameWidth, height: fr
           }
           raf = requestAnimationFrame(tick)
           // Nothing drawn now would reach the recorder (not every browser has the call).
-          if (ctx.isContextLost?.()) return
+          if (isLost()) return
           if (!draw(Math.min(t, seconds - 0.001))) return resolve(null)
           drawnAt = t
           if (inTail(t, seconds)) tailAt = Math.min(tailAt, t)
