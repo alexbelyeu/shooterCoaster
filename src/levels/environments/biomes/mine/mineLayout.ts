@@ -100,6 +100,11 @@ const BENT_THICK = 6
 /** The lamp room round the station: this many units of the track, a lit set every `LAMP_EVERY`, a lantern each side. Its sets carry on to the lift, one every 100 and every other one lit (#2863). */
 const LAMP_ROOM = 420
 const LAMP_EVERY = 70
+/**
+ * The hoods over the rails (#2906), arc distances: a wall of planks on a set's cap. The iron one hides the winding wheel until
+ * the car is through it, late on the lift; the timber one shuts the shaft's mouth over the car.
+ */
+const HOODS = { iron: 1802, timber: 2330 } as const
 /** Track units between the side rail's points; its sleepers lie at every point, a post to the floor at every fourth. */
 const RAIL_STEP = 30
 
@@ -198,6 +203,18 @@ function timberSet(t: ArcTable, i: number, beams: Beam[], lanterns: V3[], lit: b
         air.drips.push({ at: drip, fall: Math.max(10, drip[1] - hallFloor(drip[0], drip[2])) })
       }
     }
+  }
+}
+
+function hood(t: ArcTable, s: number, iron: boolean, beams: Beam[], lanterns: V3[]) {
+  const i = sampleAtOrAfter(t, s)
+  timberSet(t, i, beams, lanterns, !iron, true)
+  const { up, right } = frameAt(t, i)
+  // The iron one hangs plumb
+  const rise: V3 = iron ? [0, 1, 0] : up
+  for (const u of [47, 69, 91]) {
+    const at = (r: number) => add(add([t.x[i], t.y[i], t.z[i]], right, r), rise, u)
+    beam(beams, at(-42), at(42), 21, iron)
   }
 }
 
@@ -309,7 +326,7 @@ function headframe(beams: Beam[], lanterns: V3[]) {
 }
 
 /** A chain's links, `LINK` long with a gap between, hanging straight down from `top` for `length`. */
-const LINK = 7
+const LINK = 9
 const LINK_GAP = 1.6
 const LINK_THICK = 2.2
 
@@ -494,6 +511,8 @@ export function mineLayout(t: ArcTable): MineLayout {
   let nextBent = 0
   for (let s = 0; s < LAMP_ROOM; s += LAMP_EVERY) timberSet(t, sampleAtOrAfter(t, s), beams, lanterns, true, true)
   for (let k = 5; k < 15; k++) timberSet(t, sampleAtOrAfter(t, k * 100), beams, lanterns, k % 2 > 0, false)
+  hood(t, HOODS.iron, true, beams, lanterns)
+  hood(t, HOODS.timber, false, beams, lanterns)
   for (const i of driftSets(t)) timberSet(t, i, beams, lanterns, sets++ % 2 === 0 || t.y[i] > FLOOR_Y + 60, false, rng, air)
   footPosts(t, beams, lanterns)
   for (let i = 0; i < t.count; i++) {

@@ -1,13 +1,13 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { offSinkhole } from '@/entities/bosses/scorpionSinkhole'
+import { HOLES, offSinkhole } from '@/entities/bosses/scorpionSinkhole'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { drawnTerrain } from '@/utils/thinTerrain'
 import { buildTrackIndex } from '../../shared/trackClearance'
-import { HOUSE, HOUSE_DOWN, HOUSE_RADIUS, layoutCity, layoutHouses, MINARET, PLOUGHING } from './city'
+import { HOUSE, HOUSE_DOWN, HOUSE_RADIUS, JETTY, jettyObstacles, layoutCity, layoutHouses, layoutJetties, layoutRoofs, MINARET, PLOUGHING, ROOF } from './city'
 import { broughtDown, ploughedThrough } from './city.hot'
 import { desertObstacles, layoutDesert } from './desertLayout'
 
@@ -45,7 +45,7 @@ describe('the buried city (level 2, #2509)', () => {
 
 describe("the city's houses by a long chain (level 2, #2902)", () => {
   const landmarks = desertObstacles(layoutDesert(groundFn, track).mesas)
-  const houses = layoutHouses(groundFn, track, landmarks)
+  const houses = layoutHouses(groundFn, track, [...landmarks, ...jettyObstacles(layoutJetties(track))])
 
   it('stand clear of the whole ride, the sinkholes, the landmarks and each other', () => {
     expect(houses.length).toBeGreaterThan(80)
@@ -69,6 +69,49 @@ describe("the city's houses by a long chain (level 2, #2902)", () => {
           expect(corner.y - HOUSE_DOWN).toBeLessThan(ground)
           if (size === HOUSE[0].size && !(k & 2)) expect(corner.y).toBeLessThan(ground)
         }
+      }
+    }
+  })
+})
+
+describe('the old town the final lift climbs through (level 2, #2946)', () => {
+  const jetties = layoutJetties(track)
+  const roofs = layoutRoofs(track)
+  /** The blocks of the buildings at `matrices` that hold the world point (x, y, z), grown by `gap`. */
+  const holding = (matrices: readonly THREE.Matrix4[], blocks: typeof JETTY, [x, y, z]: readonly number[], gap: number) =>
+    matrices.flatMap((matrix) => {
+      const p = new THREE.Vector3(x, y, z).applyMatrix4(matrix.clone().invert())
+      return blocks.filter(({ pos, size }) => [p.x, p.y, p.z].every((v, i) => Math.abs(v - pos[i]) < size[i] / 2 + gap))
+    })
+
+  it('leaves the car its room: nothing within 50 of its line under the jetties, nor within 35 of it over the roofs', () => {
+    for (let i = 0; i < track.count; i++) {
+      const at = [track.x[i], track.y[i], track.z[i]]
+      expect(holding(jetties, JETTY, at, 50)).toEqual([])
+      expect(holding(roofs, ROOF, at, 35)).toEqual([])
+    }
+  })
+
+  it('hides nothing of the sinkhole while the scorpion is fought there', () => {
+    const [hole] = HOLES
+    const ground = groundFn(hole.x, hole.z)
+    // From the dive's burst (47 s) until the rider is past it (50.5 s).
+    for (let share = 0.888; share < 0.912; share += 0.002) {
+      const i = track.s.findIndex((s) => s >= share * track.length)
+      for (let k = 0; k <= 1; k += 0.005) {
+        const at = [track.x[i] + (hole.x - track.x[i]) * k, track.y[i] + 15 + (ground - track.y[i] - 15) * k, track.z[i] + (hole.z - track.z[i]) * k]
+        expect(holding(jetties, JETTY, at, 0)).toEqual([])
+        expect(holding(roofs, ROOF, at, 0)).toEqual([])
+      }
+    }
+  })
+
+  it('stands on the ground, clear of the sinkholes', () => {
+    for (const [matrices, [{ pos, size }]] of [[jetties, JETTY], [roofs, ROOF]] as const) {
+      for (const matrix of matrices) {
+        const foot = new THREE.Vector3(pos[0], pos[1] - size[1] / 2, pos[2]).applyMatrix4(matrix)
+        expect(foot.y).toBeLessThan(groundFn(foot.x, foot.z))
+        expect(offSinkhole(foot)).toBe(true)
       }
     }
   })

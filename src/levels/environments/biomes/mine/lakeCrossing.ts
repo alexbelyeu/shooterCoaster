@@ -10,7 +10,7 @@ type V3 = [number, number, number]
  */
 export const CROSSING = {
   hoist: { past: 1070, half: 34, top: 156 },
-  gate: { past: 1400, ribs: 2, every: 80, foot: 84, apex: 170 },
+  gate: { past: 1530, ribs: 2, every: 110, foot: 84, apex: 170 },
 } as const
 
 /** The crystal that has broken into the drift, leaning over the car from both sides at 18 s (#2906): where it starts, past the bell. */
