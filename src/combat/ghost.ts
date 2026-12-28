@@ -4,13 +4,11 @@
  * decode exactly (another version, a hand edit, half a write) is no ghost. Timeline and sampling: `ghostTrack.hot.ts`.
  */
 import { GHOST_KEY as KEY } from './ghostKey'
-import { GHOST_MAX_SAMPLES, decimateGhost, type GhostTrack } from './ghostTrack.hot'
+import { GHOST_MAX_SAMPLES, type GhostTrack } from './ghostTrack.hot'
 
 export const GHOST_VERSION = 1
 
-/** Decimates the track in place until it fits `GHOST_MAX_SAMPLES` (a recording never needs it). */
 export function encodeGhost(t: GhostTrack): string {
-  while (t.count > GHOST_MAX_SAMPLES) decimateGhost(t)
   let bytes = ''
   for (let i = 0; i < t.count; i++) {
     const x = t.x[i]

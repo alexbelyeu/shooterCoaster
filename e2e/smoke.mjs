@@ -122,7 +122,7 @@ import { chunkRetryCheck, cloudHoleShot, lateMotionCheck, repairCheck, roostChec
 import { PICKUP_CHECK, SPLIT_CHECK, SWITCH_CHECK, WAVE_CHECK, WEATHER_LEVELS, bloomCheck, nightCheck, pickupCheck, splitCheck, switchCheck, waveCheck, weatherCheck } from './steps/rideEvents.mjs'
 import { PACING_STEP, pacingCheck } from './steps/pacing.mjs'
 import { bossCheck } from './steps/boss.mjs'
-import { bossRushCheck, calledRuleCheck, dailyCheck, dareCheck, endingCheck, grandTourCheck, modeOpensCheck, passGunCheck } from './steps/modes.mjs'
+import { bossRushCheck, calledRuleCheck, dailyCheck, dareCheck, endingCheck, grandTourCheck, modeOpensCheck, passGunCheck, raceCheck } from './steps/modes.mjs'
 import { togetherCheck } from './steps/together.mjs'
 import { bookCheck } from './steps/book.mjs'
 import { levelSelectCheck, qualityCheck, settingsCheck } from './steps/menus.mjs'
@@ -243,6 +243,7 @@ async function run() {
   // 1b'''. Grand Tour (#1299): 2 stars everywhere open it, a stage change carries the score, the last boss ends it on its results
   if (has('grandTour')) await step(() => grandTourCheck(newPage), 'grandTour')
   if (has('calledRule')) await step(() => calledRuleCheck(newPage, levels), 'calledRule')
+  if (has('race')) await step(() => raceCheck(newPage), 'race')
   if (has('dare')) await step((problems) => dareCheck(newPage, levels, problems), 'dare')
   if (has('fair')) await step(() => fairCheck(browser, base, newPage), 'fair')
   if (has('passGun')) await step(() => passGunCheck(newPage), 'passGun')
@@ -625,6 +626,8 @@ async function run() {
         ? ` ${r.fair}`
       : r.dare
         ? ` ${r.dare}`
+      : r.race
+        ? ` ${r.race}`
       : r.passGun
         ? ` ${r.passGun}`
       : r.together

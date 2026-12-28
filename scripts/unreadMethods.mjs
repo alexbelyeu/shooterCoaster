@@ -22,8 +22,8 @@ export function unreadIn(id) {
 const IDENTIFIER = /[A-Za-z_$][\w$]*/g
 const isFunction = (node) => /Function/.test(node.type)
 
-/** Every named function a library hangs off an object, as `{ name, start, end, instead }`: class methods and `x.name = function …` statements. */
-function namedFunctions(ast) {
+/** Every named function a library hangs off an object, as `{ name, start, end, instead }`: class methods and `x.name = function …` statements, and with `aliases` `x.name = fn` ones, which could as well be data. */
+function namedFunctions(ast, aliases = false) {
   const found = []
   const add = (key, node, instead = '') => found.push({ name: key.name, start: node.start, end: node.end, instead })
   const visit = (node) => {
@@ -33,7 +33,7 @@ function namedFunctions(ast) {
     // An assignment nothing reads the value of: a statement, or any but the last of a minified `a.b = …, a.c = …` run.
     const unread = node.type === 'ExpressionStatement' ? [node.expression] : node.type === 'SequenceExpression' ? node.expressions.slice(0, -1) : []
     for (const e of unread) {
-      if (e.type === 'AssignmentExpression' && e.left.type === 'MemberExpression' && !e.left.computed && isFunction(e.right)) add(e.left.property, e, '0')
+      if (e.type === 'AssignmentExpression' && e.left.type === 'MemberExpression' && !e.left.computed && (isFunction(e.right) || (aliases && e.right.type === 'Identifier'))) add(e.left.property, e, '0')
     }
     for (const key in node) if (typeof node[key] === 'object') visit(node[key])
   }
@@ -44,7 +44,7 @@ function namedFunctions(ast) {
 /** `code` without the functions named in `names`. Throws on a name the file doesn't have. */
 export function dropMethods(code, names) {
   const wanted = new Set(names)
-  const cuts = namedFunctions(parseAst(code)).filter((f) => wanted.has(f.name))
+  const cuts = namedFunctions(parseAst(code), true).filter((f) => wanted.has(f.name))
   const missing = names.filter((name) => !cuts.some((f) => f.name === name))
   if (missing.length) throw new Error(`dropMethods: not in the library any more: ${missing.join(', ')} (scripts/unreadMethods.json)`)
   return blank(code, cuts)

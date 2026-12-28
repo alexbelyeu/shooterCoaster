@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { GHOST_VERSION, decodeGhost, encodeGhost } from './ghost'
 import { checkGhost, GHOST_MAX_SAMPLES as SERVER_MAX_SAMPLES, MAX_GHOST_CHARS } from '../../api/_lib/rules'
+import { RUN_SECONDS } from '@/levels/pacing'
 import {
   GHOST_AXIS_MAX,
   GHOST_MAX_SAMPLES,
@@ -59,13 +60,11 @@ describe('ghost recording', () => {
     expect(recording.count).toBe(3)
   })
 
-  it('halves its rate when the buffer fills, keeping every shot', () => {
-    const seconds = GHOST_MAX_SAMPLES * GHOST_STEP_S * 1.5
-    for (let f = 0; f * 0.05 <= seconds; f++) recordGhost(f * 0.05, 0.5, 0.5, (f >= 1 ? 1 : 0) + (f >= 2001 ? 1 : 0))
-    expect(recording.step).toBeCloseTo(GHOST_STEP_S * 2, 9)
-    expect(recording.count * recording.step).toBeGreaterThanOrEqual(seconds)
-    expect(recording.count).toBeLessThanOrEqual(GHOST_MAX_SAMPLES)
-    expect(recording.shot.slice(0, recording.count).reduce((a, b) => a + b, 0)).toBe(2)
+  it('has room for twice the longest ride, and stops recording when it is full', () => {
+    expect(GHOST_MAX_SAMPLES * GHOST_STEP_S).toBeGreaterThanOrEqual(RUN_SECONDS * 2)
+    recordGhost(RUN_SECONDS * 10, 0.5, 0.5, 0)
+    expect(recording.count).toBe(GHOST_MAX_SAMPLES)
+    expect(decodeGhost(encodeGhost(recording))?.count).toBe(GHOST_MAX_SAMPLES)
   })
 })
 
@@ -95,18 +94,6 @@ describe('sampleGhost', () => {
 })
 
 describe('ghost storage', () => {
-  it('decimates a timeline over the cap instead of dropping it', () => {
-    const n = GHOST_MAX_SAMPLES * 3
-    const long = track(Array.from({ length: n }, (_, i): [number, number, number] => [i % 1024, 7, i === n - 1 ? 1 : 0]))
-    const back = decodeGhost(encodeGhost(long))
-    expect(back).not.toBeNull()
-    if (!back) return
-    expect(back.count).toBe(Math.ceil(n / 4))
-    expect(back.step).toBeCloseTo(GHOST_STEP_S * 4, 6)
-    expect(back.count * back.step).toBeCloseTo(n * GHOST_STEP_S, 6)
-    expect(back.shot[back.count - 1]).toBe(1)
-  })
-
   it('reads corrupt or foreign data as no ghost', () => {
     const good = encodeGhost(track([[1, 2, 0], [3, 4, 1]]))
     expect(decodeGhost(good)).not.toBeNull()
@@ -134,7 +121,7 @@ describe('ghost storage', () => {
   it("passes the server's check on every ghost it encodes, the longest included (#1042)", () => {
     expect(SERVER_MAX_SAMPLES).toBe(GHOST_MAX_SAMPLES)
     const full = (n: number, step: number) => encodeGhost(track(Array.from({ length: n }, (_, i): [number, number, number] => [GHOST_AXIS_MAX, i % 1024, i % 2]), step))
-    for (const ghost of [encodeGhost(track([[0, 0, 0]])), full(GHOST_MAX_SAMPLES, GHOST_STEP_S), full(GHOST_MAX_SAMPLES * 4, 59.999 / 4)]) {
+    for (const ghost of [encodeGhost(track([[0, 0, 0]])), full(GHOST_MAX_SAMPLES, GHOST_STEP_S), full(GHOST_MAX_SAMPLES, 59.999)]) {
       expect(ghost.length).toBeLessThanOrEqual(MAX_GHOST_CHARS)
       expect(checkGhost(ghost)).toBe(ghost)
     }
