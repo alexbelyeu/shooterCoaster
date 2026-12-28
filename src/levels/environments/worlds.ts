@@ -85,7 +85,7 @@ export interface World {
   trick?: WorldTrick
   /** The front of the car its riders sit in (#2765); without one they see none. */
   car?: CarLivery
-  /** What stands on its station's platforms (#2860); without it the fair's own counter and crates. */
+  /** What stands on its station's platforms (#2860); without it they are bare. */
   station?: StationDressing
   /** What a shot that misses kicks up where it lands (#2647). */
   miss: WorldMiss

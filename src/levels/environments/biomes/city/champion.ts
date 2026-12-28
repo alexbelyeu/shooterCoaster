@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { Champion } from '../../shared/champion'
+import { lightDisc } from '../../shared/lightDisc'
 import { nightBurst } from '../../shared/nightSight'
 import { eyes, mergePainted, painted, paintedBall, strut, sunShaded } from '../../shared/paintedParts'
 
@@ -36,14 +37,15 @@ export const champion: Champion = {
           ...[-1, 1].map((s) => strut([70 * s, -30, -20], [112 * s, -40, -6], 14, 9, DARK)),
         ]),
       ),
-      mergePainted([paintedBall(LIGHT, [0, 0, 0], [66, 62, 12]), paintedBall('#ffffff', [0, 0, 8], [40, 37, 8])]),
+      lightDisc(LIGHT, '#a01cff', 56, 84, 7),
       brush,
       brush.clone(),
     ]
   },
   pose({ children, position, rotation, scale }, { phase, left, jolt, fall, away }) {
     const [cab, light, ...brushes] = children
-    light.position.set(0, -12, 27)
+    light.position.set(0, -12, 39)
+    light.rotation.z = phase
     light.scale.setScalar(1.15 - left + 0.15 * jolt + 5 * fall)
     light.visible = fall < 0.15
     cab.position.y = -700 * fall * fall

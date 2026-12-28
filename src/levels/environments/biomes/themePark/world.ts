@@ -13,6 +13,7 @@ import TitleFireworks from './TitleFireworks'
 import { ambience } from './ambience'
 import { gun } from './gun'
 import { car } from './car'
+import { station } from './station'
 import { miss } from './miss'
 import { trick } from './trick'
 import { scenery } from './scenery'
@@ -27,6 +28,7 @@ export const world: World = {
   showstopper,
   gun,
   car,
+  station,
   miss,
   trick,
   scenery,
