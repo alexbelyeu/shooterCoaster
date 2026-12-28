@@ -299,7 +299,7 @@ describe('theme park layout (level 1)', () => {
     expect(crowded).toBe(0)
   })
 
-  it('turns the visitors at the rails to the ride, in three figures the scene's triangle budget holds (#2998)', () => {
+  it('turns the visitors at the rails to the ride, in three figures within the triangle budget (#2998)', () => {
     const watching = layout.visitors.filter((v) => v.figure !== undefined)
     const figures = buildRailFolk()
     for (let k = 0; k < figures.length; k++) expect(watching.filter((v) => v.figure === k).length).toBeGreaterThan(watching.length / 5)
