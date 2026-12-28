@@ -2,8 +2,8 @@
 import type { Vec3 } from '@/utils/vec3'
 import { clamp01, smooth } from './bossCycle.hot'
 import {
-  FALL, GRIP, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
-  type TentacleFrame,
+  FALL, GRIP, KRAKEN_NIGHT, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, type Chain, type DragSpan, type HeadFrame, type RamFrame, type Spot, type SpotInput,
+  type Striker, type TentacleFrame,
 } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 
@@ -14,8 +14,18 @@ const erupt = (x: number) => {
   return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
 }
 
-/** Tentacle at `tau` s into its cycle (0 = starts rising), sinking from `sinkAt`; `seed` sets it apart from the others. */
-export function tentacleFrame(out: TentacleFrame, tau: number, sinkAt: number, seed: number): TentacleFrame {
+/** When tentacle `seed`'s latest slam by `tau` began, before `sinkAt`; -Infinity before its first. Each is over before the next. */
+function slamStart(tau: number, sinkAt: number, seed: number): number {
+  let latest = -Infinity
+  for (const at of KRAKEN_TENTACLE.slams) {
+    const start = at + seed * KRAKEN_TENTACLE.slamSpread
+    if (start <= tau && start < sinkAt) latest = start
+  }
+  return latest
+}
+
+/** Tentacle at `tau` s into its cycle (0 = starts rising), sinking from `sinkAt`; `seed` sets it apart from the others; `litAt` is its night slam's start (`Striker`), in place of the day's; shot down, it stops there. */
+export function tentacleFrame(out: TentacleFrame, tau: number, sinkAt: number, seed: number, litAt?: number): TentacleFrame {
   const T = KRAKEN_TENTACLE
   if (tau < 0) {
     out.emerge = 0
@@ -28,23 +38,20 @@ export function tentacleFrame(out: TentacleFrame, tau: number, sinkAt: number, s
   out.emerge = erupt(rise) * fade
   // A whip forward as it breaks the surface, then the sway.
   const sway = T.sway * Math.sin(tau * 1.9 + seed * 2.3) + 0.08 * Math.sin(tau * 3.7 + seed)
-  let bend = sway - 0.6 * (1 - smooth(rise)) * Math.sin(rise * Math.PI)
-  for (const at of T.slams) {
-    const start = at + seed * T.slamSpread
-    if (start < sinkAt) bend += slamBend(tau - start) * fade
-  }
-  out.bend = bend
+  const whip = 0.6 * (1 - smooth(rise)) * Math.sin(rise * Math.PI)
+  const slam = litAt === undefined ? slamBend(tau - slamStart(tau, sinkAt, seed)) : slamBend(Math.min(tau, sinkAt) - litAt, KRAKEN_NIGHT.chargeS)
+  out.bend = sway - whip + slam * fade
   out.yaw = 0.18 * Math.sin(tau * 0.8 + seed * 1.7)
   return out
 }
 
-/** Extra bend `t` s into one slam: wind back, strike over, hold on the water, recover. */
-export function slamBend(t: number): number {
+/** Extra bend `t` s into one slam: wind back over `windupS`, strike over, hold on the water, recover. */
+export function slamBend(t: number, windupS: number = KRAKEN_TENTACLE.windupS): number {
   const T = KRAKEN_TENTACLE
   if (t <= 0) return 0
   let k = t
-  if (k < T.windupS) return T.windup * smooth(k / T.windupS)
-  k -= T.windupS
+  if (k < windupS) return T.windup * smooth(k / windupS)
+  k -= windupS
   if (k < T.strikeS) return T.windup + (T.slam - T.windup) * (k / T.strikeS) ** 2
   k -= T.strikeS
   if (k < T.holdS) return T.slam
@@ -55,12 +62,8 @@ export function slamBend(t: number): number {
 
 /** Does `(prev, now]` contain an impact of one of tentacle `seed`'s slams that starts before `sinkAt`? */
 export function slamImpactBetween(prev: number, now: number, sinkAt: number, seed: number): boolean {
-  for (const at of KRAKEN_TENTACLE.slams) {
-    const start = at + seed * KRAKEN_TENTACLE.slamSpread
-    const impact = start + SLAM_IMPACT_S
-    if (start < sinkAt && prev < impact && impact <= now) return true
-  }
-  return false
+  const impact = slamStart(now, sinkAt, seed) + SLAM_IMPACT_S
+  return prev < impact && impact <= now
 }
 
 /**
@@ -68,12 +71,41 @@ export function slamImpactBetween(prev: number, now: number, sinkAt: number, see
  * rears and turns its pad away, so the rider moves on to another arm and comes back.
  */
 export function padShut(tau: number, sinkAt: number, seed: number): boolean {
-  const T = KRAKEN_TENTACLE
-  for (const at of T.slams) {
-    const start = at + seed * T.slamSpread
-    if (start < sinkAt && tau >= start && tau < start + SLAM_IMPACT_S + T.holdS) return true
+  return tau < slamStart(tau, sinkAt, seed) + SLAM_IMPACT_S + KRAKEN_TENTACLE.holdS
+}
+
+const LIT_S = KRAKEN_NIGHT.chargeS + KRAKEN_TENTACLE.strikeS
+const NIGHT_SLAM_S = LIT_S + KRAKEN_TENTACLE.holdS + KRAKEN_TENTACLE.recoverS
+
+export function armLit(arm: Striker): boolean {
+  return arm.tau < KRAKEN_TENTACLE.riseS || arm.tau - arm.litAt < LIT_S
+}
+
+/** Does `arm`'s night slam land as its `tau` goes from `prev` to now? */
+export function nightSlamLands(arm: Striker, prev: number): boolean {
+  const impact = arm.litAt + LIT_S
+  return prev < impact && impact <= arm.tau
+}
+
+/** Lights the arm dark longest when it is time for another, and keeps it up through its slam; false when it isn't. */
+export function lightNextArm(arms: readonly Striker[], hp: readonly number[]): boolean {
+  let next: Striker | undefined
+  let longest = NIGHT_SLAM_S
+  for (let i = 0; i < arms.length; i++) {
+    const arm = arms[i]
+    if (hp[i] <= 0 || arm.tau >= arm.sinkAt) continue
+    const dark = arm.tau - arm.litAt
+    if (dark < KRAKEN_NIGHT.apartS) return false
+    if (!armLit(arm) && dark > longest) {
+      next = arm
+      longest = dark
+    }
   }
-  return false
+  if (next) {
+    next.litAt = next.tau
+    next.sinkAt = Math.max(next.sinkAt, next.tau + NIGHT_SLAM_S)
+  }
+  return !!next
 }
 
 /**

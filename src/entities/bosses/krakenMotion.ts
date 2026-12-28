@@ -40,6 +40,20 @@ export interface TentacleFrame {
 
 export const SLAM_IMPACT_S = KRAKEN_TENTACLE.windupS + KRAKEN_TENTACLE.strikeS
 
+/**
+ * The Kraken's move after dark (#2948): an arm is lit, and a target, only as it rises and as it winds back to slam. The next
+ * lights before a slam lands, late enough that three hits a second beat every one.
+ */
+export const KRAKEN_NIGHT = { label: 'Follow the Glow!', chargeS: 1.5, apartS: 1.3 } as const
+
+/** An arm of the Kraken as his night's turns read it. */
+export interface Striker {
+  tau: number
+  sinkAt: number
+  /** Its `tau` when it last lit; -Infinity when it hasn't since it rose. */
+  litAt: number
+}
+
 /** Segment k's base (u, y) and angle from vertical (theta); index `segments` is the tip. */
 export interface Chain {
   u: Float32Array
