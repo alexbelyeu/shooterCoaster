@@ -136,6 +136,25 @@ export const GUARDIAN_BANKS = {
  */
 export const TEMPLE_PASSAGE = { z: 0, halfWidth: 45, height: 44, rail: 12 } as const
 
+/** The Guardian's cloister over the helix (`cloister.ts`, #2951): the arc distances of its gate and its far end (36.6 to 37.5 s), and in how many bays. */
+export const CLOISTER = {
+  from: 7390,
+  to: 7640,
+  bays: 6,
+  /** Its wall's and its columns' faces off the rails, and its roof's underside over them. */
+  half: 34,
+  roof: 48,
+  /** No big leaves nearer the rails than this along it. */
+  leaves: 72,
+  /** How deep it stands in the lowest ground under it. */
+  sink: 8,
+} as const
+
+/** Whether arc distance `s` is in the cloister, or `margin` short of it or past it: nothing else is built there. */
+export function inCloister(s: number, margin = 0): boolean {
+  return s > CLOISTER.from - margin && s < CLOISTER.to + margin
+}
+
 /** The waterfall: a cliff on the hills right of the temple, its fall into a pool on the second terrace. */
 export const FALLS = {
   x: TERRACES[1].x,

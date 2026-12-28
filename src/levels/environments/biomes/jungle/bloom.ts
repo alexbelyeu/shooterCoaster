@@ -7,7 +7,7 @@ import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environ
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { smoothstep } from '@/utils/ease'
 import { createRng } from '@/utils/rng'
-import { CLIFF, GUARDIAN_SITE, RIDE_EYE } from './config'
+import { CLIFF, GUARDIAN_SITE, inCloister, RIDE_EYE } from './config'
 import { besideRails, onTemple, type FlyScatter, type Prop, type ShaftScatter } from './jungleLayout'
 
 // The Bloom (#1418), level 8's mid-run twist, pure: the car's run through the temple wakes it. As the car leaves the
@@ -112,6 +112,8 @@ export interface Arch {
 const ARCH = { spacing: 62, half: 52, crown: { min: 20, max: 30 }, lift: 6, lifts: 9, foot: 5.5, top: 1.8, segments: 16, footFlare: 8 } as const
 /** The feet keep this far (plan) from every rail and support, and the arches this far from the cliff under the falls. */
 const FOOT_OFF_RAILS = 18
+/** No arch this near before the cloister's gate: the Guardian's face over it is seen whole. */
+const GATE_VIEW = 150
 const CLIFF_CLEAR = CLIFF.radius * 1.1 + 30
 
 /** A rib from `feet[0]` up over `crown` and down to `feet[1]`: upright at the feet, round over the crown, a gothic nave's. */
@@ -164,7 +166,7 @@ export function bloomArches(table: ArcTable, groundFn: HeightFunction, span: Blo
         return { x, y: groundFn(x, z) - 3, z }
       }),
     ).find((pair) => pair.every((p) => p.y < crown - 12 && !onTemple(p.x, p.z) && !index.near(p.x, p.z, FOOT_OFF_RAILS)))
-    if (!feet) continue
+    if (!feet || inCloister(s, 30) || inCloister(s + GATE_VIEW)) continue
     for (let lift = 0; lift < ARCH.lifts; lift++) {
       const arch = rib(feet, crown + lift * ARCH.lift, offset)
       const samples = archSamples(arch)
@@ -199,7 +201,7 @@ export function bloomFlowers(table: ArcTable, groundFn: HeightFunction, span: Bl
     const d = BLOOM_CLEAR.lateral + FLOWERS.reach * scale + FLOWERS.lateral.min + rng() * (FLOWERS.lateral.max - FLOWERS.lateral.min)
     const { x, z } = besideRails(table, s, d * side)
     const y = groundFn(x, z)
-    if (f.y - y > FLOWERS.below || y > f.y + RIDE_EYE || onTemple(x, z) || index.near(x, z, BLOOM_CLEAR.lateral + FLOWERS.reach * scale)) continue
+    if (inCloister(s, 40) || f.y - y > FLOWERS.below || y > f.y + RIDE_EYE || onTemple(x, z) || index.near(x, z, BLOOM_CLEAR.lateral + FLOWERS.reach * scale)) continue
     if (Math.hypot(x - CLIFF.x, z - CLIFF.z) < CLIFF_CLEAR || inClearing(sight, { x, y: y + 2 * FLOWERS.scale.max, z })) continue
     out.push({ x, y, z, yaw: rng() * Math.PI * 2, scale, grow: 0.5 + rng() * 0.35 })
   }

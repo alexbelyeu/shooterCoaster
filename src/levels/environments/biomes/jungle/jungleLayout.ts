@@ -4,7 +4,7 @@ import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environ
 import { scatterNearTrack, type ScatterPoint } from '@/levels/environments/shared/trackScatter'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
-import { FALLS, RAVINE, RIDE_EYE, TEMPLE, worldToTemple } from './config'
+import { CLOISTER, inCloister, FALLS, RAVINE, RIDE_EYE, TEMPLE, worldToTemple } from './config'
 import { pathDistance } from './foliage'
 import type { Billboard } from '../../shared/billboards'
 
@@ -301,7 +301,7 @@ export function colonnade(track: ArcTable, groundFn: HeightFunction): (Prop & { 
         const scale = COLONNADE.girth.min + rng() * (COLONNADE.girth.max - COLONNADE.girth.min)
         const height = Math.max(scale, (y + COLONNADE.top[0] + rng() * (COLONNADE.top[1] - COLONNADE.top[0]) - ground) / 4)
         const yaw = rng() * Math.PI * 2
-        if (!index.near(x, z, COLONNADE.clear)) columns.push({ x, y: ground - 2, z, yaw, scale, height })
+        if (!index.near(x, z, COLONNADE.clear) && !(row === COLONNADE.rows[0] && inCloister(s, 30))) columns.push({ x, y: ground - 2, z, yaw, scale, height })
       }
     }
   }
@@ -319,11 +319,12 @@ export function bigLeaves(track: ArcTable, groundFn: HeightFunction): Prop[] {
   const plants: Prop[] = []
   for (let s: number = COLONNADE.from; s < COLONNADE.to; s += BIG_LEAVES.step) {
     for (const side of [-1, 1]) {
-      const { x, y, z } = besideRails(track, s, side * (BIG_LEAVES.min + rng() * (BIG_LEAVES.max - BIG_LEAVES.min)))
+      const off = BIG_LEAVES.min + rng() * (BIG_LEAVES.max - BIG_LEAVES.min)
+      const { x, y, z } = besideRails(track, s, side * off)
       const ground = groundFn(x, z)
       const size = BIG_LEAVES.scale.min + rng() * (BIG_LEAVES.scale.max - BIG_LEAVES.scale.min)
       const yaw = rng() * Math.PI * 2
-      if (ground > y - BIG_LEAVES.below && !index.near(x, z, BIG_LEAVES.min - 1)) plants.push({ x, y: ground, z, yaw, scale: size })
+      if (ground > y - BIG_LEAVES.below && !index.near(x, z, BIG_LEAVES.min - 1) && !(off < CLOISTER.leaves && inCloister(s, 30))) plants.push({ x, y: ground, z, yaw, scale: size })
     }
   }
   return plants
