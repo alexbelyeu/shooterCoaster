@@ -56,7 +56,7 @@ stopped by ice; nothing shootable 5% of 53 s, no gap of 1 s, boss framed 9.1 of 
   Built (`arctic/frozenWave.ts`). Before and after, at 2, 4, 6, 8 and 12 s: `level4-frozen-wave-before-after.jpg`.
 - **The lift and the whaler** (#2905, the ridge, 20–26 s): the rider climbs beside a chairlift, up its red and white pylon to the hut
   at the top; over the crest a whaler lies locked in the ice wall and her bowsprit, icicles and lantern pass overhead (~26 s). Built in
-  `arctic/scenery.ts`; the walls' beds, ledges and cracks are shading (`arctic/snow.ts`). Before and after: `level4-ridge-before-after.jpg`.
+  `arctic/scenery.ts`; the walls' beds, ledges and cracks are shading (`arctic/snow.ts`). Before and after: `level4-ridge-before-after.jpg`; at night: `level4-ridge-night.jpg`.
 - **The Mammoth in the Glacier** (#1383, shot to trigger, 29–40 s): a woolly mammoth frozen in the glacier wall the helix
   circles. Hits crack the ice; crack it open and the mammoth tears free, trumpets and stampedes down the slope through
   the brutes, flinging snowmen ("Stampede!"). Missed, it stays frozen.
