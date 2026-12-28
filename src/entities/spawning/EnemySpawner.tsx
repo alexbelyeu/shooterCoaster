@@ -67,7 +67,7 @@ interface EnemySpawnerProps {
 type Mounted = Placed<THREE.Vector3>
 
 const toVector3 = (p: Vec3) => new THREE.Vector3(p.x, p.y, p.z)
-const mounted = (p: Placed): Mounted => ({ ...p, position: toVector3(p.position) })
+const mounted = <T extends { position: Vec3 }>(p: T) => ({ ...p, position: toVector3(p.position) })
 
 /** An enemy that joined mid-run (`joinEnemy.ts`): flying in from where it came out of another. */
 interface JoinedEnemy {
@@ -91,7 +91,7 @@ export default function EnemySpawner({
     const rng = createRng(runSeed)
     return {
       enemies: generateEnemies(waves, heightFn, rng, world),
-      goldenBalloons: generateGoldenBalloons(goldenBalloonCount, heightFn, rng, trackTable).map((g) => ({ ...g, position: toVector3(g.position) })),
+      goldenBalloons: generateGoldenBalloons(goldenBalloonCount, heightFn, rng, trackTable).map(mounted),
     }
   }, [runSeed, waves, goldenBalloonCount, heightFn, trackTable, world])
   useEffect(() => {
@@ -320,17 +320,18 @@ export default function EnemySpawner({
     const s = useGameStore.getState()
     if (phase !== 'playing' || s.phase !== 'playing') return
     const levelTime = RUN_SECONDS - s.timeRemaining
-    tickWaves(waveDelays, levelTime, run.current.waves, tellWave, activateWave)
-    run.current.lastTick = levelTime
+    const tally = run.current
+    tickWaves(waveDelays, levelTime, tally.waves, tellWave, activateWave)
+    tally.lastTick = levelTime
     const t = rideProgress()
     const eye = getThree().camera.position
-    if (leaveCheckDue(run.current, levelTime)) markLeavers(run.current, getCollisionTargets(), enemyTypes, reach, groundFn, eye, t, levelTime)
+    const targets = getCollisionTargets()
+    if (leaveCheckDue(tally, levelTime)) markLeavers(tally, targets, enemyTypes, reach, groundFn, eye, t, levelTime)
     // The boss beaten with nothing left to shoot or still to come: GameTimer ends the run after the defeat's hold (#961).
-    if (!clearCheckDue(run.current, levelTime, t, tow)) return
-    const { joined: extra, killed, escaped, goneGolden, bossBeaten } = run.current
-    const left = enemiesLeft(totalEnemyCount + extra, killed.size, escaped) - countGone(run.current, getCollisionTargets(), enemyTypes, reach, groundFn, eye, t, levelTime)
-    if (!nothingLeft(bossBeaten, left, goldenBalloons.length - goneGolden.size, nextWaveDue(waveDelays, run.current.waves))) return
-    run.current.cleared = true
+    if (!clearCheckDue(tally, levelTime, t, tow)) return
+    const left = enemiesLeft(totalEnemyCount + tally.joined, tally.killed.size, tally.escaped) - countGone(tally, targets, enemyTypes, reach, groundFn, eye, t, levelTime)
+    if (!nothingLeft(tally.bossBeaten, left, goldenBalloons.length - tally.goneGolden.size, nextWaveDue(waveDelays, tally.waves))) return
+    tally.cleared = true
     eventBus.emit('run:cleared')
   })
 
