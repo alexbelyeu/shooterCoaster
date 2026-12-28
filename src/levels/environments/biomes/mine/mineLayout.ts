@@ -473,12 +473,11 @@ function lanternPosts(lanterns: readonly ShiftLantern[], beams: Beam[]) {
 
 /** The cart loop's old track (`CART_LOOP`): two iron rails round the ellipse on timber sleepers. */
 function cartLoopTrack(beams: Beam[]) {
-  const { x, z, rx, rz } = CART_LOOP
   const n = 36
   const y = FLOOR_Y + 1
   const at = (k: number, g: number): V3 => {
     const a = (k / n) * Math.PI * 2
-    return [x + (rx + g) * Math.cos(a), y, z + (rz + g) * Math.sin(a)]
+    return [CART_LOOP.x + (CART_LOOP.rx + g) * Math.cos(a), y, CART_LOOP.z + (CART_LOOP.rz + g) * Math.sin(a)]
   }
   for (let k = 0; k < n; k++) {
     for (const g of [-7, 7]) beam(beams, at(k, g), at(k + 1, g), 1.6, true)
@@ -490,14 +489,14 @@ function cartLoopTrack(beams: Beam[]) {
 
 /** The ore stamp's frame (`ORE_STAMP`): a timber mortar box on the floor, two posts and a cam beam across the top. */
 function stampFrame(beams: Beam[]) {
-  const { x, z, yaw, heads, gap, height } = ORE_STAMP
-  const half = (heads / 2) * gap + 6
-  const ax = Math.cos(yaw)
-  const az = -Math.sin(yaw)
-  const p = (k: number, y: number): V3 => [x + ax * k, y, z + az * k]
+  const half = (ORE_STAMP.heads / 2) * ORE_STAMP.gap + 6
+  const ax = Math.cos(ORE_STAMP.yaw)
+  const az = -Math.sin(ORE_STAMP.yaw)
+  const top = FLOOR_Y + ORE_STAMP.height
+  const p = (k: number, y: number): V3 => [ORE_STAMP.x + ax * k, y, ORE_STAMP.z + az * k]
   beam(beams, p(-half, FLOOR_Y + 6), p(half, FLOOR_Y + 6), 14)
-  for (const k of [-half, half]) beam(beams, p(k, FLOOR_Y), p(k, FLOOR_Y + height + 8), 6)
-  beam(beams, p(-half, FLOOR_Y + height), p(half, FLOOR_Y + height), 7)
+  for (const k of [-half, half]) beam(beams, p(k, FLOOR_Y), p(k, top + 8), 6)
+  beam(beams, p(-half, top), p(half, top), 7)
 }
 
 export function mineLayout(t: ArcTable): MineLayout {

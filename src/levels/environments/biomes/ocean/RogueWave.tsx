@@ -23,8 +23,8 @@ import { useDispose } from '../../shared/useDispose'
  */
 const ROGUE_SPRAY_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'drop', count: 44, colors: ['#ffffff', '#c8f8ff', '#5fe8f8'], glow: 1.9, speed: [6, 22], up: 40, drag: 1.6, gravity: 60, size: 0.7, hold: 0.6 }),
-    layer({ shape: 'mote', count: 4, colors: ['#eafcff', '#9ff4ff'], glow: 1.4, speed: [8, 20], drag: 2.5, size: 1.6, hold: 0.3 }),
+    layer('drop', 44, 0.7, ['#ffffff', '#c8f8ff', '#5fe8f8'], [6, 22], { glow: 1.9, up: 40, drag: 1.6, gravity: 60, hold: 0.6 }),
+    layer('mote', 4, 1.6, ['#eafcff', '#9ff4ff'], [8, 20], { glow: 1.4, drag: 2.5, hold: 0.3 }),
   ],
   lifetime: 1.6, scale: 4, sound: 'splash',
 }

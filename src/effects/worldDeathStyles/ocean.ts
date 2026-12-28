@@ -7,8 +7,8 @@ export const WHALE_SPLASH_DEATH_STYLE: DeathStyle = { ...KRAKEN_SPLASH_DEATH_STY
 /** The freed whale ramming the Kraken under the sea (#1486): a cloud of bubbles bursting out of the blow and rising. */
 export const WHALE_RAM_DEATH_STYLE: DeathStyle = {
   layers: [
-    layer({ shape: 'mote', count: 60, colors: ['#ffffff', '#d8fbff', '#8ff0ff'], glow: 1.6, speed: [20, 70], up: 20, drag: 1.8, gravity: -40, size: 4, hold: 0.4 }),
-    layer({ shape: 'drop', count: 16, colors: ['#eafcff', '#9ff4ff'], glow: 1.2, speed: [40, 90], drag: 2.2, gravity: -20, size: 3, hold: 0.2 }),
+    layer('mote', 60, 4, ['#ffffff', '#d8fbff', '#8ff0ff'], [20, 70], { glow: 1.6, up: 20, drag: 1.8, gravity: -40, hold: 0.4 }),
+    layer('drop', 16, 3, ['#eafcff', '#9ff4ff'], [40, 90], { glow: 1.2, drag: 2.2, gravity: -20, hold: 0.2 }),
   ],
   lifetime: 2.2, scale: 3, sound: 'splash',
 }

@@ -49,12 +49,11 @@ export function buildTempleGeometry(): THREE.BufferGeometry {
       continue
     }
     // The bottom tier round the passage: the blocks either side of it, its floor and its roof
-    const { z, halfWidth, height } = TEMPLE_PASSAGE
-    for (const [from, to] of [[-w, z - halfWidth], [z + halfWidth, w]]) {
+    for (const [from, to] of [[-w, TEMPLE_PASSAGE.z - TEMPLE_PASSAGE.halfWidth], [TEMPLE_PASSAGE.z + TEMPLE_PASSAGE.halfWidth, w]]) {
       parts.push(paintedBox(stoneMossed((top - bottom) / 2, 40), [0, (top + bottom) / 2, (from + to) / 2], [w * 2, top - bottom, to - from]))
     }
-    parts.push(paintedBox(stoneMossed(-bottom / 2, 41), [0, bottom / 2, z], [w * 2, -bottom, 2 * halfWidth]))
-    parts.push(paintedBox(stoneMossed((top - height) / 2, 42), [0, (top + height) / 2, z], [w * 2, top - height, 2 * halfWidth]))
+    parts.push(paintedBox(stoneMossed(-bottom / 2, 41), [0, bottom / 2, TEMPLE_PASSAGE.z], [w * 2, -bottom, 2 * TEMPLE_PASSAGE.halfWidth]))
+    parts.push(paintedBox(stoneMossed((top - TEMPLE_PASSAGE.height) / 2, 42), [0, (top + TEMPLE_PASSAGE.height) / 2, TEMPLE_PASSAGE.z], [w * 2, top - TEMPLE_PASSAGE.height, 2 * TEMPLE_PASSAGE.halfWidth]))
   }
 
   // The stair: from the foot in front of the bottom tier to the top tier's edge, solid back into the temple.
@@ -179,18 +178,17 @@ const LINER_FLOOR = 0.35
  * each torch and falls dark between them, and the floor's pools of light show the rider the way through.
  */
 export function passageLinerGeometry(torches: readonly number[]): THREE.BufferGeometry {
-  const { z, halfWidth, height } = TEMPLE_PASSAGE
   const w = tierHalfWidth(0)
   const rng = createRng(2124)
   const position: number[] = []
   const color: number[] = []
-  const across = halfWidth - 1
+  const across = TEMPLE_PASSAGE.halfWidth - 1
   // Each surface: its rows' count and span, a block's length, the point at a block's (along, across its row) corner, and
   // whether the torches light it (the floor has its own even light)
   const surfaces: [number, number, number, number, (a: number, b: number) => number[], boolean?][] = [
-    [6, 0, height, 20, (a, b) => [a, b, z - across], true],
-    [6, 0, height, 20, (a, b) => [a, b, z + across], true],
-    [4, z - across, z + across, 26, (a, b) => [a, 1, b]],
+    [6, 0, TEMPLE_PASSAGE.height, 20, (a, b) => [a, b, TEMPLE_PASSAGE.z - across], true],
+    [6, 0, TEMPLE_PASSAGE.height, 20, (a, b) => [a, b, TEMPLE_PASSAGE.z + across], true],
+    [4, TEMPLE_PASSAGE.z - across, TEMPLE_PASSAGE.z + across, 26, (a, b) => [a, 1, b]],
   ]
   for (const [rows, from, to, length, at, lit] of surfaces) {
     const row = (to - from) / rows
