@@ -15,6 +15,9 @@ import { HIGHWAY, highwayObstacles, nearHighway } from './highwayLayout'
  * close at speed. The ride's own towers (`RIDE_TOWERS`: the lift's, the first drop's) stand where the ride needs them.
  */
 
+/** What `towerMasses.ts` builds of a tower: by the ride in full, ledges and all; in the streets round it its outline; the hero tower's tiers. */
+export type TowerDetail = 'full' | 'outline' | 'hero'
+
 /** A box tower standing on the ground at (x, z): footprint `w` × `d`, `h` tall, axis-aligned to the grid. */
 export interface Tower {
   x: number
@@ -24,8 +27,8 @@ export interface Tower {
   h: number
   /** How high its signs reach. */
   signTop?: number
-  /** What `towerMasses.ts` builds of it: by the ride 2, ledges and all; in the streets round it 1, its outline; a box beyond. */
-  detail?: number
+  /** A plain box without. */
+  detail?: TowerDetail
 }
 
 export type NeonColor = 'magenta' | 'cyan' | 'amber' | 'lime'
@@ -109,10 +112,11 @@ function slab(at: { x: number; z: number }, yaw: number, along: number, off: num
 }
 
 /**
- * Signs on the face of `t` that looks towards `near`, the track point nearest its centre: a vertical blade at
+ * The signs on the face of `t` that looks towards `near`, the track point nearest its centre: a vertical blade at
  * one corner (shortened to keep `SIGN_CLEARANCE` off the track), sometimes a band across it.
  */
-function signsFor(t: Tower, near: NearPoint, rng: Rng, out: NeonSign[]): void {
+function signsFor(t: Tower, near: NearPoint, rng: Rng): NeonSign[] {
+  const signs: NeonSign[] = []
   const dx = near.x - t.x
   const dz = near.z - t.z
   // The way the face looks, its half-width along the face and half-depth to it
@@ -125,15 +129,12 @@ function signsFor(t: Tower, near: NearPoint, rng: Rng, out: NeonSign[]): void {
   const bladeH = Math.min(110, t.h * rng.range(0.3, 0.5))
   const bladeY = rng.range(Math.max(bladeH / 2 + 12, t.h * 0.3), t.h - bladeH / 2 - 4)
   const bladeD = Math.min(26, near.dist - reach - SIGN_CLEARANCE)
-  const hang = (sign: NeonSign) => {
-    out.push(sign)
-    t.signTop = Math.max(t.signTop ?? 0, sign.y + sign.h / 2)
-  }
-  if (bladeD >= MIN_BLADE) hang(slab(t, yaw, side * (half - 6), reach + bladeD / 2, bladeY, 3, bladeH, bladeD, color))
+  if (bladeD >= MIN_BLADE) signs.push(slab(t, yaw, side * (half - 6), reach + bladeD / 2, bladeY, 3, bladeH, bladeD, color))
   if (rng() < 0.6) {
     const w = half * 2 * rng.range(0.5, 0.85)
-    hang(slab(t, yaw, 0, reach + 1.5, rng.range(t.h * 0.45, t.h - 10), w, rng.range(8, 16), 2, rng.pick(NEON)))
+    signs.push(slab(t, yaw, 0, reach + 1.5, rng.range(t.h * 0.45, t.h - 10), w, rng.range(8, 16), 2, rng.pick(NEON)))
   }
+  return signs
 }
 
 /** Seeded: the same city on every visit. `extent` is the track's reach (`trackExtent`). */
@@ -142,11 +143,11 @@ export function layoutCity(track: ArcTable, extent: number, seed = 7323): CityLa
   const index = buildTrackIndex(track)
   const towers: Tower[] = []
   const signs: NeonSign[] = []
-  for (const t of RIDE_TOWERS) {
-    const tower = { ...t, detail: 2 }
-    towers.push(tower)
-    signsFor(tower, nearestTrackPoint(track, t.x, t.z), rng, signs)
+  const build = (t: Tower, hung: NeonSign[]) => {
+    signs.push(...hung)
+    towers.push({ ...t, signTop: Math.max(0, ...hung.map((s) => s.y + s.h / 2)) })
   }
+  for (const t of RIDE_TOWERS) build({ ...t, detail: 'full' }, signsFor(t, nearestTrackPoint(track, t.x, t.z), rng))
   const { pitch, street } = STREET_GRID
   const lot = (pitch - street) / 2
   const reach = extent * CITY_REACH
@@ -167,10 +168,9 @@ export function layoutCity(track: ArcTable, extent: number, seed = 7323): CityLa
         if (Math.hypot(l.x - LANDMARK_SITE.x, l.z - LANDMARK_SITE.z) < HERO_CLEARANCE) continue
         if (nearHighway(HIGHWAY, t.x, t.z, Math.hypot(t.w, t.d) / 2 + HIGHWAY_CLEARANCE)) continue
         if (RIDE_TOWERS.some((r) => Math.abs(r.x - t.x) < (r.w + t.w) / 2 && Math.abs(r.z - t.z) < (r.d + t.d) / 2)) continue
-        towers.push(t)
         const near = nearestTrackPoint(track, t.x, t.z)
-        t.detail = near.dist < DETAIL_REACH.full ? 2 : near.dist < DETAIL_REACH.outline ? 1 : 0
-        if (near.dist < SIGN_REACH && rng() < 0.75) signsFor(t, near, rng, signs)
+        const detail = near.dist < DETAIL_REACH.full ? 'full' : near.dist < DETAIL_REACH.outline ? 'outline' : undefined
+        build({ ...t, detail }, near.dist < SIGN_REACH && rng() < 0.75 ? signsFor(t, near, rng) : [])
       }
     }
   }
@@ -202,7 +202,7 @@ export function layoutHeroTower(): { tiers: Tower[]; neon: NeonSign[] } {
   let base = 0
   for (const [i, t] of TIERS.entries()) {
     const h = SPIRE_HEIGHT * t.h
-    tiers.push({ x: LANDMARK_SITE.x, z: LANDMARK_SITE.z, w: t.w, d: t.w, h: base + h })
+    tiers.push({ x: LANDMARK_SITE.x, z: LANDMARK_SITE.z, w: t.w, d: t.w, h: base + h, detail: 'hero' })
     base += h
     // A neon crown round the top of each tier, magenta and cyan in turn
     const color = i % 2 === 0 ? 'magenta' : 'cyan'
