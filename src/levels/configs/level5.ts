@@ -17,14 +17,14 @@ const TELL_EMBERS = { ahead: 1000, side: 400, up: 60 }
 const TITAN_EMBERS = { type: 'emberWisp', formation: 'ring', ...over(650, 0, 130, 1.5) } as const
 /** Those he throws in the fight: a ring an upright phone shows whole (#2511). */
 const THROWN_EMBERS = { ...TITAN_EMBERS, formationSpread: 1, formationOrigin: { ahead: 600, side: 0, up: 130, onLook: true } } as const
-/** High over his crown: lower, he hid them from the rider for the end of the fight (#2909). */
+/** Lower, his own body hid them for the end of the fight (#2909). */
 const TITAN_DRAKES = { type: 'infernalDrake', count: 2, formation: 'line', formationSpread: 3, formationOrigin: { ahead: 1400, side: 0, up: 850, onLook: true } } as const
 /**
  * The lake heaving before he rises (#2470): embers out of its fountains, a ring behind the car, over the track it has ridden, then
  * rings round where the turntable turns the car to (#2495). Few of those, or the shots at them draw his fight out.
  */
 const HEAVE_EMBERS = { ...TITAN_EMBERS, releasedBy: 'titan:heave' } as const
-/** One off the line the car faces once turned: far to the left it crosses the view mid-turn, when a phone had nothing (#2909). */
+/** Placed from where the car faces once turned; one far to its left crosses the view mid-turn (#2909). */
 const heaveRing = (count: number, ahead: number, side: number) => ({ ...HEAVE_EMBERS, count, formationOrigin: { ahead, side, up: 130, onLook: true } }) as const
 const thrown = (count: number, releasedBy: 'titan:heave' | 'titan:pound' | 'titan:dive') => ({ ...THROWN_EMBERS, count, releasedBy }) as const
 
@@ -59,8 +59,8 @@ export const level5: LevelConfig = {
       // there), then the imps out on the plain, as the first golem line is shot (#2174: a second with nothing on the first
       // camelback). From the camelbacks on, each golem line or `v` of drakes is in view before the last is shot, so a 5x chain
       // holds until the Titan's tell holds it (#2258).
-      // The tube's own wave is a column too: anything off the rails' line is in the rock. With it, over the skull outside, a ring for
-      // the second the car leaves the tube, when the skull hides the column's far end and the next wave is still flying in (#2909).
+      // The tube's own wave is a column too: anything off the rails' line is in the rock. With it a ring over the skull
+      // outside, which hides the column's far end as the car leaves the tube (#2909).
       { type: 'emberWisp', count: 5, waveLabel: 'Embers Rise!', formation: 'column', formationSpread: 4.5, weight: 0.001 },
       { type: 'emberWisp', count: 4, formation: 'ring', formationSpread: 0.6, formationOrigin: { ahead: 830, side: 0, up: 330, onLook: true } },
       { type: 'emberWisp', count: 6, formation: 'v', ...over(700, 60, 40, 1.2), weight: 2 },
@@ -97,7 +97,6 @@ export const level5: LevelConfig = {
   [[38], heaveRing(3, 100, -600)],
   [[39], heaveRing(2, 600, 350)],
   [[39], heaveRing(2, 900, 50)],
-  // The last heave's come as his vents open, before his first pound's.
   [[41], thrown(2, 'titan:heave')],
   [[41], thrown(3, 'titan:pound')],
   [[44], thrown(4, 'titan:pound')],
