@@ -20,7 +20,9 @@ export const TOW_JOLT = { depth: 0.6, fall: 0.07, spring: 0.5, seconds: 0.4, pit
 
 /** How far down the car is jolted (a share of `TOW_JOLT.depth`, negative springing back up), `since` s after the catch. */
 export function towJolt(since: number): number {
-  const { fall, spring, seconds } = TOW_JOLT
+  const fall = TOW_JOLT.fall
+  const spring = TOW_JOLT.spring
+  const seconds = TOW_JOLT.seconds
   if (since <= 0 || since >= seconds) return 0
   const x = since / fall
   return x * Math.exp(1 - x) * Math.cos((2 * Math.PI * (since - fall)) / spring) * (1 - since / seconds)

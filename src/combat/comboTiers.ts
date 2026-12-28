@@ -53,7 +53,9 @@ export const FRENZY = {
 const smoothstep = (x: number): number => x * x * (3 - 2 * x)
 
 export function frenzyTimeScale(t: number): number {
-  const { durationS, timeScale, easeS } = FRENZY
+  const durationS = FRENZY.durationS
+  const timeScale = FRENZY.timeScale
+  const easeS = FRENZY.easeS
   if (!(t > 0) || t >= durationS) return 1
   const depth = smoothstep(Math.min(1, t / easeS, (durationS - t) / easeS))
   return 1 - (1 - timeScale) * depth

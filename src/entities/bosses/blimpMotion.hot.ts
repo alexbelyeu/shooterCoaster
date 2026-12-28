@@ -38,7 +38,8 @@ export function hatchSwing(sinceExposed: number): number {
   if (sinceExposed < 0) return 0
   const u = windowCycle(BLIMP_HATCH, sinceExposed)
   if (u < BLIMP_HATCH.openS) return 1
-  const { tell, slam } = BLIMP_HATCH_DOORS
+  const tell = BLIMP_HATCH_DOORS.tell
+  const slam = BLIMP_HATCH_DOORS.slam
   const closing = 1 - Math.min(1, (u - BLIMP_HATCH.openS) / slam)
   const lead = BLIMP_HATCH.period - u
   return Math.max(closing, lead < tell ? 1 - lead / tell : 0)

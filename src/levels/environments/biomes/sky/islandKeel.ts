@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
-import { ISLAND_COLORS } from './config'
+import { ISLAND_KEEL, ISLAND_STONE } from './config'
 
 // The rock an island hangs on (#2078): from the track the rider mostly sees islands from below, so each keel is its own
 // shape, seeded by its island: a soil band under the turf, strata stepped one under the next (each band its own
@@ -14,9 +14,9 @@ const SIDES = 10
 export const KEEL_REACH = 0.92
 const SOIL = new THREE.Color(0x6b5040)
 /** The strata's colours: sandstones, a rust and a slate, each island taking them in its own order. */
-const STRATA = [ISLAND_COLORS.stone, 0xd2b48f, 0x99604a, 0x7d7686, 0xb78a55].map((c) => new THREE.Color(c))
+const STRATA = [ISLAND_STONE, 0xd2b48f, 0x99604a, 0x7d7686, 0xb78a55].map((c) => new THREE.Color(c))
 /** What the rock darkens to at the spire's tip. */
-const DEEP = new THREE.Color(ISLAND_COLORS.keel)
+const DEEP = new THREE.Color(ISLAND_KEEL)
 
 /** Its rings down the depth: each stratum's ledge falls between two. */
 const RINGS = 8

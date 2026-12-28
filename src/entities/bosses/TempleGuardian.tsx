@@ -37,7 +37,6 @@ import {
 } from './guardianMotion.hot'
 import { JUNGLE_GUARDIAN_THROAT as throat } from '@/levels/environments/biomes/jungle/jungleLevel'
 
-const B = GUARDIAN_BODY
 const SIDES = [1, -1] as const
 const WEAK_POINTS = TEMPLE_GUARDIAN.weakPoints
 /** Its arms' swing about the shoulder: fists on the ground in front at rest, over its head raised. */
@@ -247,7 +246,7 @@ export default function TempleGuardian(props: BossProps) {
       for (const target of getCollisionTargets()) if (target.id === heartTarget) target.radiusSq = radius * radius
       const heart = parts.get(HEART)
       if (heart && heartOnBrow(stance, down)) {
-        heart.position.fromArray(B.brow)
+        heart.position.fromArray(GUARDIAN_BODY.brow)
         heart.scale.setScalar(HEART_REARED_SCALE)
       }
 
@@ -343,7 +342,7 @@ export default function TempleGuardian(props: BossProps) {
       }
       if (!dusted && sinceDefeat >= GUARDIAN_DEFEAT.dustS) {
         dusted = true
-        if (down) _from.fromArray(B.head).applyMatrix4(root.matrixWorld)
+        if (down) _from.fromArray(GUARDIAN_BODY.head).applyMatrix4(root.matrixWorld)
         else _from.set(at.x, at.y + 200, at.z)
         for (const f of down ? GUARDIAN_THROAT_DUST_ALONG : GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
@@ -365,7 +364,7 @@ export default function TempleGuardian(props: BossProps) {
         <mesh geometry={GUARDIAN_JAW_GEO} material={GUARDIAN_STONE_MAT} />
       </group>
       {SIDES.map((side, i) => (
-        <group key={`arm-${side}`} ref={(g) => { armRefs.current[i] = g }} position={[side * B.shoulder[0], B.shoulder[1], B.shoulder[2]]}>
+        <group key={`arm-${side}`} ref={(g) => { armRefs.current[i] = g }} position={[side * GUARDIAN_BODY.shoulder[0], GUARDIAN_BODY.shoulder[1], GUARDIAN_BODY.shoulder[2]]}>
           <mesh geometry={GUARDIAN_ARM_GEO} material={GUARDIAN_STONE_MAT} />
           {/* Inside its forearm, where the rubble breaks off it. */}
           <group ref={(g) => { fistRefs.current[i] = g }} position={[-side * 200, -60, 160]} />

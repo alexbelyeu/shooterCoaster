@@ -145,6 +145,11 @@ describe('joinGlslLines (#2520)', () => {
     expect(joinGlslLines(src)).toBe(glsl('\nuniform float a;void main(){\n#ifdef A\nb=1.;\n#endif\nc=a\n+b;\n${chunk}\nd=1.;e=2.;}\n'))
   })
 
+  it('declares neighbours of one type together, never across a type, a function or a `${…}`', () => {
+    const src = glsl('\nuniform float uA;\nuniform float uB[2];\nuniform vec3 uC;\nvarying vec3 vD;\nfloat f(float a){\nfloat b=max(a,1.);\nfloat c=b;\nvec2 d;\nfloat e=${N};\nfloat g;\nreturn a;\n}\n')
+    expect(joinGlslLines(src)).toBe(glsl('\nuniform float uA,uB[2];uniform vec3 uC;varying vec3 vD;float f(float a){float b=max(a,1.),c=b;vec2 d;float e=${N};\nfloat g;return a;}\n'))
+  })
+
   it("joins a literal's first and last lines, and a line whose `${…}` are numbers", () => {
     expect(joinGlslLines(glsl('float a;\nfloat b=${N.toFixed(1)};\nfloat c;\nd=${chunk};\ne=1.;'))).toBe(glsl('float a;float b=${N.toFixed(1)};float c;d=${chunk};\ne=1.;'))
     expect(joinGlslLines(glsl('a;\n#define N ${f(n)};\nb;\n#endif'))).toBe(glsl('a;\n#define N ${f(n)};\nb;\n#endif'))

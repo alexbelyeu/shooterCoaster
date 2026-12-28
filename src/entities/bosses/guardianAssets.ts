@@ -107,32 +107,30 @@ export const GUARDIAN_BODY_GEO = mergePainted([
 /** The mouth's dark hollow over the jaw, while it stands. */
 export const GUARDIAN_MOUTH_GEO = mergePainted([painted(new THREE.BoxGeometry(250, 36, 40), SHADOW, [0, 440, 168])])
 
-const T = GUARDIAN_THROAT
 
 // ── Swallowed (#1419, #2130): its head down across the rails, the car riding into its mouth ──
 
 /** Near black, so the mouth reads as a hole and the fangs stand out of it. */
 const GULLET = ['#15170f', '#23271a', '#11130c'] as const
 
-const M = GUARDIAN_MAW
-const LIP_FRONT = T.mouthZ + M.depth
-const LIP_TOP = M.cy + M.ry + M.lip
+const LIP_FRONT = GUARDIAN_THROAT.mouthZ + GUARDIAN_MAW.depth
+const LIP_TOP = GUARDIAN_MAW.cy + GUARDIAN_MAW.ry + GUARDIAN_MAW.lip
 /** Where the mouth's funnel narrows into the gullet, a tunnel from here back to the heart: ahead of the head's and torso's blocks, which would show through it. */
-const FUNNEL_Z = T.mouthZ - 6
-const GULLET_Y = (T.floorY + T.roofY) / 2
+const FUNNEL_Z = GUARDIAN_THROAT.mouthZ - 6
+const GULLET_Y = (GUARDIAN_THROAT.floorY + GUARDIAN_THROAT.roofY) / 2
 
 /** How far above (and below) its centre line the mouth's edge is at `x`. */
-const mawHalfHeight = (x: number) => M.ry * (1 - (x / M.rx) ** M.round) ** (1 / M.round)
+const mawHalfHeight = (x: number) => GUARDIAN_MAW.ry * (1 - (x / GUARDIAN_MAW.rx) ** GUARDIAN_MAW.round) ** (1 / GUARDIAN_MAW.round)
 
 /** A superellipse outline `rx` by `ry` about height `cy`, counter-clockwise from the right. */
 const outline = (rx: number, ry: number, cy: number) => Array.from({ length: 28 }, (_, i) => {
   const c = Math.cos(i * Math.PI / 14)
   const s = Math.sin(i * Math.PI / 14)
-  const r = (c ** M.round + s ** M.round) ** (-1 / M.round)
+  const r = (c ** GUARDIAN_MAW.round + s ** GUARDIAN_MAW.round) ** (-1 / GUARDIAN_MAW.round)
   return [rx * r * c, cy + ry * r * s]
 })
-const MAW_OUTLINE = outline(M.rx, M.ry, M.cy)
-const GULLET_OUTLINE = outline(T.halfWidth + 2, T.roofY - GULLET_Y, GULLET_Y)
+const MAW_OUTLINE = outline(GUARDIAN_MAW.rx, GUARDIAN_MAW.ry, GUARDIAN_MAW.cy)
+const GULLET_OUTLINE = outline(GUARDIAN_THROAT.halfWidth + 2, GUARDIAN_THROAT.roofY - GULLET_Y, GULLET_Y)
 
 /** A block per edge of the mouth, `thick` outward from `inset`; shadowed inside, so the fangs stand out of it. */
 const lipBand = (inset: number, thick: number, deep: number, shades?: readonly string[]) => MAW_OUTLINE.map(([x0, y0], i) => {
@@ -141,7 +139,7 @@ const lipBand = (inset: number, thick: number, deep: number, shades?: readonly s
   const out = inset + thick / 2
   return block(
     [Math.hypot(x1 - x0, y1 - y0) + thick * 0.4, thick, deep],
-    [(x0 + x1) / 2 + Math.sin(a) * out, (y0 + y1) / 2 - Math.cos(a) * out, T.mouthZ + deep / 2],
+    [(x0 + x1) / 2 + Math.sin(a) * out, (y0 + y1) / 2 - Math.cos(a) * out, GUARDIAN_THROAT.mouthZ + deep / 2],
     [0, 0, a], shades, GULLET[1],
   )
 })
@@ -157,16 +155,16 @@ const FANGS = [[48, 24], [64, 26], [82, 32], [100, 34], [118, 58], [136, 50], [1
 
 /** The heart's light on the gullet at `z`, dying out toward the lips; over-bright (`gain`), so it glows in the lit stone's draw. */
 const heartLit = (z: number, gain: number) =>
-  new THREE.Color('#20231a').lerp(_col.set('#ffb347').multiplyScalar(gain), (1 - (z - T.heartZ) / (T.mouthZ - T.heartZ)) ** 1.6)
+  new THREE.Color('#20231a').lerp(_col.set('#ffb347').multiplyScalar(gain), (1 - (z - GUARDIAN_THROAT.heartZ) / (GUARDIAN_THROAT.mouthZ - GUARDIAN_THROAT.heartZ)) ** 1.6)
 
 /** Shown only while its head is down. */
 export const GUARDIAN_THROAT_GEO = mergePainted([
-  ...lipBand(0, M.lip, M.depth),
-  ...lipBand(-M.bead, 11, M.depth + 12, TEMPLE_STONE),
+  ...lipBand(0, GUARDIAN_MAW.lip, GUARDIAN_MAW.depth),
+  ...lipBand(-GUARDIAN_MAW.bead, 11, GUARDIAN_MAW.depth + 12, TEMPLE_STONE),
   ...SIDES.flatMap((side) => [
     ...FANGS.map(([x, length], k) => painted(
       new THREE.CylinderGeometry(5 + length / 5, 2, length, 5).translate(0, -length / 2, 0), TOOTH,
-      [side * x, M.cy + (k % 2 ? -1 : 1) * (mawHalfHeight(x) + 6), LIP_FRONT - 22], [k % 2 ? Math.PI : 0, 0, 0],
+      [side * x, GUARDIAN_MAW.cy + (k % 2 ? -1 : 1) * (mawHalfHeight(x) + 6), LIP_FRONT - 22], [k % 2 ? Math.PI : 0, 0, 0],
     )),
     mossClump([side * 70, LIP_TOP, LIP_FRONT - 24], 34),
     mossClump([side * 160, LIP_TOP - 12, LIP_FRONT - 30], 30),
@@ -175,20 +173,20 @@ export const GUARDIAN_THROAT_GEO = mergePainted([
   // Jagged cracks across its lips' faces, up the upper one and down the lower in turn.
   ...[-150, -104, -36, 40, 96, 150].flatMap((x, k) => [0, 1, 2].map((j) => painted(
     new THREE.BoxGeometry(3.5, 13, 1.5), SHADOW,
-    [x + (j % 2 ? 2 : -2), M.cy + (k % 2 ? -1 : 1) * (mawHalfHeight(x) + 7 + j * 10), LIP_FRONT + 0.8], [0, 0, j % 2 ? 0.4 : -0.4],
+    [x + (j % 2 ? 2 : -2), GUARDIAN_MAW.cy + (k % 2 ? -1 : 1) * (mawHalfHeight(x) + 7 + j * 10), LIP_FRONT + 0.8], [0, 0, j % 2 ? 0.4 : -0.4],
   ))),
   ...loft(MAW_OUTLINE, LIP_FRONT - 26, GULLET_OUTLINE, FUNNEL_Z),
-  ...loft(GULLET_OUTLINE, FUNNEL_Z, GULLET_OUTLINE, T.heartZ - 4),
-  ...loft(GULLET_OUTLINE, T.heartZ - 4, outline(0, 0, GULLET_Y), T.heartZ - 4),
+  ...loft(GULLET_OUTLINE, FUNNEL_Z, GULLET_OUTLINE, GUARDIAN_THROAT.heartZ - 4),
+  ...loft(GULLET_OUTLINE, GUARDIAN_THROAT.heartZ - 4, outline(0, 0, GULLET_Y), GUARDIAN_THROAT.heartZ - 4),
   // Its ribs, and the heart's gold running along them in jagged veins.
   ...[0, 1, 2, 3, 4, 5].flatMap((j) => {
-    const z = T.heartZ + 12 + j * 20
+    const z = GUARDIAN_THROAT.heartZ + 12 + j * 20
     return [
-      painted(new THREE.BoxGeometry(2 * T.halfWidth, 4, 7), heartLit(z, 0.3), [0, T.roofY - 2, z]),
+      painted(new THREE.BoxGeometry(2 * GUARDIAN_THROAT.halfWidth, 4, 7), heartLit(z, 0.3), [0, GUARDIAN_THROAT.roofY - 2, z]),
       ...SIDES.flatMap((side) => [
-        painted(new THREE.BoxGeometry(4, T.roofY - T.floorY, 7), heartLit(z, 0.3), [side * (T.halfWidth - 2), GULLET_Y, z]),
+        painted(new THREE.BoxGeometry(4, GUARDIAN_THROAT.roofY - GUARDIAN_THROAT.floorY, 7), heartLit(z, 0.3), [side * (GUARDIAN_THROAT.halfWidth - 2), GULLET_Y, z]),
         ...[-11, 0, 11].map((y) => painted(
-          new THREE.BoxGeometry(1, 1.5, 21), heartLit(z, 3), [side * (T.halfWidth - 4), GULLET_Y + y + (j % 2 ? 3 : -3), z + 10], [j % 2 ? 0.3 : -0.3, 0, 0],
+          new THREE.BoxGeometry(1, 1.5, 21), heartLit(z, 3), [side * (GUARDIAN_THROAT.halfWidth - 4), GULLET_Y + y + (j % 2 ? 3 : -3), z + 10], [j % 2 ? 0.3 : -0.3, 0, 0],
         )),
       ]),
     ]

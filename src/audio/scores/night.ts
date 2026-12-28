@@ -10,7 +10,7 @@ export interface NightRule {
   settings: { tempo: number; swing: number; reverb: number }
   /** Per voice, the instrument that takes its part and the options that change; its other options, `layer=` among them, stay. */
   voices: Readonly<Record<string, string>>
-  /** Per voice, the bars that change: the day's bar without its spaces → the night's, wherever it plays it. */
+  /** Per voice, the bars that change: the day's bar without its spaces and the holds and rests it ends on → the night's, wherever it plays it. */
   bars: Readonly<Record<string, Readonly<Record<string, string>>>>
 }
 
@@ -31,10 +31,10 @@ export const NIGHT_RULES: Readonly<Record<string, NightRule>> = {
       line: 'brush',
     },
     bars: {
-      kick: { 'x...x...': 'x.......', 'x...x.x.': 'x.....x.', 'x...x.xx': 'x.....x.', 'x.x.x.x.': 'x.....x.', 'x.x.xxXX': 'x...x...' },
-      snare: { '..x.XXXX': '....o.xx', '..x...x.': '....x...', '..x..xXX': '....x.oo', '..x.xxXX': '....x.xx' },
+      kick: { 'x...x': 'x.......', 'x...x.x': 'x.....x.', 'x...x.xx': 'x.....x.', 'x.x.x.x': 'x.....x.', 'x.x.xxXX': 'x...x...' },
+      snare: { '..x.XXXX': '....o.xx', '..x...x': '....x...', '..x..xXX': '....x.oo', '..x.xxXX': '....x.xx' },
       hat: { '.x.x.x.x': 'x.xox.xo' },
-      hit: { '[C]!-.-[C]!-[C]!-': '[C]!- .- [C]!- .-', '[C7]!-.-[C7]!-[C7]!-': '[C7]!- .- [C7]!- .-' },
+      hit: { '[C]!-.-[C]!-[C]!': '[C]!- .- [C]!- .-', '[C7]!-.-[C7]!-[C7]!': '[C7]!- .- [C7]!- .-' },
     },
   },
   // The campfire: a nylon guitar picks the riff, the twang only strums, shaking; the gallop slows to a walk.
@@ -48,8 +48,8 @@ export const NIGHT_RULES: Readonly<Record<string, NightRule>> = {
       tp2: 'mutetrumpet',
     },
     bars: {
-      tom: { 'X.o.x.o.': 'X.....o.', 'X.o.x.xx': 'X...x..x' },
-      rim: { '.x.x.x.x': '....x...', '.x.x.xx.': '....x.o.' },
+      tom: { 'X.o.x.o': 'X.....o.', 'X.o.x.xx': 'X...x..x' },
+      rim: { '.x.x.x.x': '....x...', '.x.x.xx': '....x.o.' },
     },
   },
   // The boat with its lights down: a dark horn sings the tune, the melodica answers; one skank a bar, deep in the tank.
@@ -64,15 +64,22 @@ export const NIGHT_RULES: Readonly<Record<string, NightRule>> = {
     },
     bars: {
       skank: {
-        ".---[Am7]'.--.---[Am7]'.--": ".------- .--- [Am7]' .--",
-        ".---[D]'.--.---[D]'.--": ".------- .--- [D]' .--",
+        ".---[Am7]'.--.---[Am7]'": ".------- .--- [Am7]' .--",
+        ".---[D]'.--.---[D]'": ".------- .--- [D]' .--",
       },
       hat: { 'x.oxx.oxx.oxx.ox': 'x...x...x...x..o' },
     },
   },
 }
 
-const bare = (bar: string) => bar.replace(/\s+/g, '')
+/** The voices a score's night rule names. */
+export const nightVoices = (level: string): string[] => {
+  const rule = NIGHT_RULES[level]
+  return rule ? [...Object.keys(rule.voices), ...Object.keys(rule.bars)] : []
+}
+
+/** A bar as the rules name it: neither its spaces nor the holds and rests it ends on, which shipped scores leave out (scripts/scrimStrip.mjs). */
+export const bare = (bar: string) => bar.replace(/\s+/g, '').replace(/[-.]+$/, '')
 
 /** The day's `voice` line under the night's instrument and options. */
 function nightVoice(line: string, change: string): string {

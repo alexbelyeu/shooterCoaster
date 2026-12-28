@@ -29,7 +29,7 @@ export const DRUMS = ['kick', 'snare', 'rim', 'hat', 'ohat', 'ride', 'crash', 's
   'castanet', 'brush', 'sleighbells', 'anvil', 'syntomlo', 'syntommid', 'syntomhi',
   'scratch', 'shout', 'stomp', 'drip', 'heartbeat', 'whip']
 
-const PC: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }
+const PC: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11, h: 1, i: 3, j: 6, k: 8, l: 10 }
 const NOTE_RE = /^([A-Ga-g])(##|bb|#|b)?([0-8])$/
 const ACC: Record<string, number> = { '': 0, '#': 1, '##': 2, b: -1, bb: -2 }
 
@@ -38,6 +38,16 @@ export function noteToMidi(s: string): number | null {
   const m = NOTE_RE.exec(s)
   if (!m) return null
   return 12 * (+m[3] + 1) + PC[m[1].toLowerCase()] + ACC[m[2] || '']
+}
+
+/**
+ * A note as shipped scores spell it (`shortNotes` in scripts/scrimStrip.mjs) as MIDI: `H` to `L` are the black keys, and one without
+ * an octave is the nearest to `near`, the note before it in its bar.
+ */
+function shortToMidi(s: string, near: number): number {
+  const [, letter, accidental, octave] = /(.)([#b]*)(.?)/.exec(s) as RegExpExecArray
+  const pc = PC[letter.toLowerCase()] + ACC[accidental]
+  return octave ? 12 * (+octave + 1) + pc : placeNear(pc, near - 5)
 }
 
 const CHORDS: Record<string, number[]> = {
@@ -73,7 +83,9 @@ const T_REST = /^(\.+)(-*)$/
 const NOTE_SRC = '[A-Ga-g](?:##|bb|#|b)?[0-8]'
 /** Accents (`!` `?`) and ShooterCoaster's articulations (`ARTICULATION`), before or after the note's dashes. */
 const MARKS = "([!?'>/\\\\]*)"
-const T_NOTE = new RegExp('^(~?)(\\[[^\\]]+\\]|' + NOTE_SRC + '(?:\\+' + NOTE_SRC + ')*)' + MARKS + '(-*)' + MARKS + '$')
+const noteToken = (note: string) => new RegExp('^(~?)(\\[[^\\]]+\\]|' + note + '(?:\\+' + note + ')*)' + MARKS + '(-*)' + MARKS + '$')
+const T_NOTE = noteToken(NOTE_SRC)
+const T_SHORT_NOTE = noteToken('[A-L][#b]*\\d?')
 
 /** ShooterCoaster's per-note articulations (#1513), a bit each in a note's `a`: `'` mute, `>` echo throw, `/` scoop, `\` fall. */
 export const ARTICULATION = { mute: 1, throw: 2, scoop: 4, fall: 8 } as const
@@ -164,6 +176,7 @@ interface PatternRef {
 }
 
 interface ParsedSong {
+  short?: boolean
   title: string
   tempo: number
   beats: number
@@ -278,6 +291,8 @@ function parse(text: string): { song: ParsedSong; errors: ScoreError[] } {
       case 'beats': target.beats = Math.round(num(restStr, 1, 16, 4)); break
       case 'steps': target.steps = Math.round(num(restStr, 1, 12, 4)); break
       case 'swing': target.swing = num(restStr, 0, 0.75, 0); break
+      // Shipped scores leave out what a bar ends on (scripts/scrimStrip.mjs)
+      case 'short': song.short = true; break
       case 'reverb': song.reverb = num(restStr, 0, 1, 0.3); break
       case 'voice': parseVoice(words.slice(1), ln); break
       case 'pattern': {
@@ -345,6 +360,8 @@ interface StepEvent {
 }
 
 interface BarCtx {
+  /** The score's bars may end short: the last note or rest runs on to the bar line. */
+  short?: boolean
   pattern: string
   err: (msg: string) => void
 }
@@ -371,8 +388,9 @@ function parseMelodicBars(bars: string[], barSteps: number, voice: Voice, ctx: B
       return
     }
     let pos = start
-    // Shipped scores leave out a space after a digit, rest or hold (scripts/scrimStrip.mjs)
-    for (const tok of trimmed.replace(/([-.\d])(?=[A-G~[.])/g, '$1 ').split(/\s+/)) {
+    let near = 0
+    // Shipped scores leave out the spaces (scripts/scrimStrip.mjs)
+    for (const tok of trimmed.replace(/([^+~ ])(?=[A-L~[.])(?![^[]*\])/g, '$1 ').split(/\s+/)) {
       let m: RegExpExecArray | null
       if (T_HOLD.test(tok)) {
         if (last && last.step + last.len === pos) last.len += tok.length
@@ -380,7 +398,7 @@ function parseMelodicBars(bars: string[], barSteps: number, voice: Voice, ctx: B
       } else if ((m = T_REST.exec(tok))) {
         pos += m[1].length + m[2].length
         last = null
-      } else if ((m = T_NOTE.exec(tok))) {
+      } else if ((m = (ctx.short ? T_SHORT_NOTE : T_NOTE).exec(tok))) {
         const head = m[2]
         let notes: number[]
         if (head[0] === '[') {
@@ -389,7 +407,7 @@ function parseMelodicBars(bars: string[], barSteps: number, voice: Voice, ctx: B
           notes = chord ?? []
         } else {
           // The note regex guarantees each part parses.
-          notes = head.split('+').map((n) => noteToMidi(n) as number)
+          notes = head.split('+').map((n) => (near = ctx.short ? shortToMidi(n, near) : (noteToMidi(n) as number)))
         }
         const len = 1 + m[4].length
         const ev: StepEvent = { step: pos, len, notes, vel: velFrom(m[3] + m[5]), glide: m[1] === '~' }
@@ -405,7 +423,9 @@ function parseMelodicBars(bars: string[], barSteps: number, voice: Voice, ctx: B
       }
     }
     const used = pos - start
-    if (used !== barSteps) {
+    if (ctx.short && used < barSteps) {
+      if (last && last.step + last.len === pos) last.len += barSteps - used
+    } else if (used !== barSteps) {
       ctx.err(`${where[0].toUpperCase() + where.slice(1)} has ${used} steps; a bar here holds ${barSteps}.`)
       // clip anything spilling into the next bar so later bars stay aligned
       for (const e of events) if (e.step >= start + barSteps) e.len = 0
@@ -441,7 +461,7 @@ function parseDrumBars(bars: string[], barSteps: number, voice: Voice, ctx: BarC
       }
       k++
     }
-    if (k !== barSteps) ctx.err(`${where[0].toUpperCase() + where.slice(1)} has ${k} steps; a bar here holds ${barSteps}.`)
+    if (k !== barSteps && !ctx.short) ctx.err(`${where[0].toUpperCase() + where.slice(1)} has ${k} steps; a bar here holds ${barSteps}.`)
   })
   return events
 }
@@ -567,6 +587,7 @@ export function compile(text: string): CompiledSong {
       const barLine: number[] = []
       for (const l of lines) for (let k = 0; k < l.bars.length; k++) barLine.push(l.ln)
       const ctx: BarCtx = {
+        short: song.short,
         pattern: name,
         err: (m) => {
           const bm = /bar (\d+)/.exec(m)
