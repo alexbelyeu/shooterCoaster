@@ -24,10 +24,10 @@ import {
   MEDUSA_JEWELS_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS, MEDUSA_STARE_SNAKE_COLOR,
   MEDUSA_SHUT_BRIGHT, MEDUSA_SHUT_HEAD_MAT, MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT, MEDUSA_STONE,
 } from './medusaAssets'
-import { MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
+import { MEDUSA_BODY, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
+  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
   stoneReach, strikeLandsBetween,
 } from './medusaMotion.hot'
 
@@ -61,6 +61,8 @@ const HUB = new THREE.Vector3(...MEDUSA_HUB)
 /** Her eyes opening lets level 6's stare pests loose (#1892): the stone is on them as they land (#2260). */
 const STARE_RELEASE: WaveRelease = { at: HUB }
 const FACING = new THREE.Vector3(STAR.facing.x, 0, STAR.facing.z).normalize()
+/** Across the star, to the right of a rider facing it. */
+const ACROSS = new THREE.Vector3(FACING.z, 0, -FACING.x)
 const FACING_YAW = Math.atan2(FACING.x, FACING.z)
 
 const ZERO = new THREE.Matrix4().makeScale(0, 0, 0)
@@ -100,6 +102,8 @@ export default function Medusa(props: BossProps) {
       phaseAt: [FIRST_SNAKES_AT, null, null, null] as (number | null)[],
       lean: 0,
       duck: 0,
+      across: 0,
+      lunge: 0,
       spin: 0,
       burst: false,
       gazeCued: false,
@@ -170,7 +174,7 @@ export default function Medusa(props: BossProps) {
     shake(DEFEAT_TRAUMA)
   }, [sim])
 
-  const pose = useCallback((root: THREE.Object3D, age: number, dt: number) => {
+  const pose = useCallback((root: THREE.Object3D, camera: THREE.Camera, age: number, dt: number) => {
     // Rise out of the hub, lean out from her second phase through her stare, draw back and duck for the crown snake; turn a little towards the rider.
     bodyPlacement(age, sim.lean, sim.duck, _pose)
     _p.subVectors(_cam, HUB)
@@ -178,8 +182,19 @@ export default function Medusa(props: BossProps) {
     root.rotation.order = 'YXZ'
     root.rotation.set(_pose.pitch, FACING_YAW + _pose.yaw, 0)
     root.scale.setScalar(_pose.scale * MEDUSA_SIZE)
-    root.position.copy(HUB).addScaledVector(FACING, _pose.z * MEDUSA_SIZE)
+    root.position.copy(HUB).addScaledVector(FACING, (_pose.z + sim.lunge) * MEDUSA_SIZE)
     root.position.y += _pose.y * MEDUSA_SIZE
+    if (isNarrow(camera)) {
+      _p.copy(root.position)
+      _p.y += MEDUSA_BODY.head[1] * MEDUSA_SIZE
+      const distance = _p.distanceTo(_cam) / MEDUSA_SIZE
+      const to = craneAcross(_p.project(camera).x, distance, 1 / camera.projectionMatrix.elements[0])
+      const ease = 1 - Math.exp(-dt / LEAN_TAU)
+      sim.across += (to - sim.across) * ease
+      const out = age > MEDUSA_CRANE.lungeAt[0] && age < MEDUSA_CRANE.lungeAt[1] ? MEDUSA_CRANE.lunge : 0
+      sim.lunge += (out - sim.lunge) * ease
+      root.position.addScaledVector(ACROSS, sim.across * MEDUSA_SIZE)
+    }
     root.updateMatrixWorld()
 
     if (!sim.placed) {
@@ -209,7 +224,7 @@ export default function Medusa(props: BossProps) {
       sim.duck += ((ducked ? 1 : 0) - sim.duck) * ease
 
       camera.getWorldPosition(_cam)
-      if (fighting) pose(root, age, dt)
+      if (fighting) pose(root, camera, age, dt)
       else fall(root, sinceDefeat)
 
       // Her stare (#1395): two snakes rear either side of her face, her jewels light and her eyes open, the stone spreads out from her
