@@ -28,8 +28,8 @@ const ESCORTS = ([
   [43, 2, { ahead: 700, side: -60, up: 160, onLook: true }, 0.3],
   [45, 3, { ahead: 750, side: -130, up: 120, onLook: true }, 0.5],
   [45, 3, { ahead: 200, side: 40, up: 420, onLook: true }, 0.5],
-  [47, 3, { ahead: 200, side: -20, up: 480, onLook: true }, 0.5],
-  [48, 3, { ahead: 200, side: 0, up: 170, onLook: true }, 1.2],
+  [49, 3, { ahead: 200, side: -20, up: 480, onLook: true }, 0.5],
+  [50, 3, { ahead: 200, side: 0, up: 170, onLook: true }, 1.2],
 ] as const).map(([at, count, formationOrigin, formationSpread]): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', formationOrigin, formationSpread }])
 /**
  * Three drones for the second the last ring is shot and the next is still flying in (#2104): a formation takes ~1.5 s to

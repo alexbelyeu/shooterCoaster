@@ -36,7 +36,7 @@ export default function CityDecorations({ groundFn, track, atmosphere }: BiomeDe
   return (
     <>
       <Towers name="city" towers={towers} signs={layout.signs} groundFn={groundFn} sunrise={sunrise} />
-      <Traffic traffic={traffic} />
+      <Traffic traffic={traffic} sunrise={sunrise} />
     </>
   )
 }

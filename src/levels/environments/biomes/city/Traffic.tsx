@@ -14,10 +14,10 @@ import { useDispose } from '../../shared/useDispose'
  * The city's traffic (#324): every car in one instanced draw call, thinned by the quality's `particleScale`; scenery,
  * never raycast. The cars stop where Grid Down's blackout is (#1406, `liveLitAt`).
  */
-export default function Traffic({ traffic }: { traffic: TrafficLayout }) {
+export default function Traffic({ traffic, sunrise }: { traffic: TrafficLayout; sunrise: boolean }) {
   const { particleScale } = useQualityProfile()
   const geometry = useMemo(createCarGeometry, [])
-  const material = useMemo(createCarMaterial, [])
+  const material = useMemo(() => createCarMaterial(sunrise), [sunrise])
   const mesh = useMemo(() => {
     const m = new THREE.InstancedMesh(geometry, material, traffic.count)
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
