@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BIOMES } from '@/levels/environments/biomeRegistry'
-import { dist, world } from '@/testing/placementWorlds'
+import { dist, world } from '@/dev/placementWorlds'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { NEAR_FIELD, clampToBounds, outsideNearField } from './placementBounds'
 

@@ -240,6 +240,46 @@ describe('createRunEvents', () => {
       expect(run.sent.length).toBe(2)
     }
   })
+
+  describe('a run that broke (#2986)', () => {
+    const stages = ['chunk', 'context_lost', 'error'] as const
+
+    it.each(stages)('%s ends an open run once, whatever phase it is in, and nothing follows', (stage) => {
+      const phases: GamePhase[] = ['loading', 'intro', 'countdown', 'playing', 'paused']
+      for (let n = 1; n <= phases.length; n++) {
+        const { events, sent, step, last } = ride(phases.slice(0, n))
+        expect(events.broke(stage, last())).toEqual(abandon(stage))
+        for (const again of stages) expect(events.broke(again, last())).toBeNull()
+        expect(events.pageHide(last())).toBeNull()
+        step(snap('title'))
+        expect(sent).toEqual(['level_start'])
+      }
+    })
+
+    it('a run that plays on to its results adds no second ending, and the next run reports again', () => {
+      const { events, sent, step, last } = ride(['loading', 'countdown', 'playing'])
+      events.broke('error', last())
+      step(snap('results'))
+      expect(sent).toEqual(['level_start'])
+      step(snap('loading', { runId: 2, runFrom: 'results' }))
+      expect(events.broke('chunk', last())).toEqual(abandon('chunk'))
+    })
+
+    it.each(stages)('%s sends nothing with no run open, after its ending, in a Boss Rush or a Grand Tour', (stage) => {
+      const runs = [
+        ride([]),
+        ride(['levelSelect']),
+        ride(['countdown', 'playing', 'results']),
+        ride(['countdown', 'playing', 'paused', 'title']),
+        ride(['loading', 'playing'], { runMode: { mode: 'bossRush', stage: 1, seconds: 20 } }),
+        ride(['loading', 'playing'], { runMode: { mode: 'grandTour', stage: 3, score: 900 } }),
+      ]
+      for (const { events, last } of runs) expect(events.broke(stage, last())).toBeNull()
+      const left = ride(['loading'])
+      left.events.pageHide(left.last())
+      expect(left.events.broke(stage, left.last())).toBeNull()
+    })
+  })
 })
 
 describe('tensPercent', () => {

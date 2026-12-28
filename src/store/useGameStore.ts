@@ -101,7 +101,7 @@ interface GameState {
   runDay: string
   /** The run is its rider's first (`levels/firstRide.ts`), set by every `startRun`: fewer calls on the HUD, the same scoring. */
   firstRide: boolean
-  /** What a first ride's HUD has to call out now, shown or not (`ui/hud/callStage.ts`). */
+  /** What the HUD has to call out now, shown or not (`ui/hud/callStage.ts`). */
   callsUp: number
   /** The run's Barker's Calls (#1367, `levels/barkerCall.ts`), or null on a level the barker doesn't call: set once a run by `GameTimer`. */
   barkerCalls: readonly BarkerCall[] | null

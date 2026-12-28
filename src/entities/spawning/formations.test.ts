@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createRng } from '@/utils/rng'
 import { shippedLevels } from '@/levels/shippedLevels'
-import { STILL, nearestIndex, world } from '@/testing/placementWorlds'
+import { STILL, nearestIndex, world } from '@/dev/placementWorlds'
 import { FORMATIONS, formationFrame, formationSlots, slotOffset, type ChoreographedFormation } from './formations'
 import { indexAhead } from './riderView'
 

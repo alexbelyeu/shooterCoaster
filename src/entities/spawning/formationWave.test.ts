@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { shippedLevels } from '@/levels/shippedLevels'
-import { HALF_FOV_COS, RIDER_FRACTIONS, bearingCos, choreographed, dist, longBackwardsRide, nearestIndex, world } from '@/testing/placementWorlds'
+import { HALF_FOV_COS, RIDER_FRACTIONS, bearingCos, choreographed, dist, longBackwardsRide, nearestIndex, world } from '@/dev/placementWorlds'
 import { createRng } from '@/utils/rng'
 import { riddenAt } from '@/track/ridePhysics.hot'
 import { rideModel, rideProfile } from '@/track/ridePhysics'

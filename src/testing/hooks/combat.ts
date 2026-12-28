@@ -451,7 +451,7 @@ export default defineHook({
         return milestoneCall(milestone)
       },
       callTrick: (screenX: number, screenY: number) =>
-        eventBus.emit('score-popup:screen', { screenX, screenY, score: TRICK_POINTS, multiplier: 5, trick: TRICK_POINTS, call: TRICKS.lastChance }),
+        eventBus.emit('score-popup:screen', { screenX, screenY, score: TRICK_POINTS, trick: TRICK_POINTS, call: TRICKS.lastChance }),
       triggerHeld: () => getPointerState().down,
       aimPoint: () => {
         const p = getPointerState()

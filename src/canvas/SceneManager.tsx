@@ -1,4 +1,5 @@
 import { Component, lazy, startTransition, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { giveUpRun } from '@/app/giveUpRun'
 import { houseRule, useGameStore } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import TitleScene from './TitleScene'
@@ -18,11 +19,11 @@ class LevelSceneBoundary extends Component<{ children: ReactNode }, { failed: bo
   static getDerivedStateFromError() {
     return { failed: true }
   }
-  componentDidCatch() {
+  componentDidCatch(err: unknown) {
     LevelScene = lazy(loadLevelScene)
     // A failed world (#889): the core is in, and it forgets the failure before the player can start again.
     loadLevelScene().then((core) => core.forgetWorldFailures(), () => {})
-    useGameStore.getState().setPhase('title')
+    giveUpRun(err)
     this.setState({ failed: false })
   }
   render() {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { shippedLevels } from '@/levels/shippedLevels'
-import { world } from '@/testing/placementWorlds'
+import { world } from '@/dev/placementWorlds'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'

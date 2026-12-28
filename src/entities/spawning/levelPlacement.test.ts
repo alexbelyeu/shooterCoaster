@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RIDER_FRACTIONS, besideTrack, choreographed, dist, world } from '@/testing/placementWorlds'
+import { RIDER_FRACTIONS, besideTrack, choreographed, dist, world } from '@/dev/placementWorlds'
 import { shippedLevels } from '@/levels/shippedLevels'
 import type { Vec3 } from '@/utils/vec3'
 import { createRng } from '@/utils/rng'

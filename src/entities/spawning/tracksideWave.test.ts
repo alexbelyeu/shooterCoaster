@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { shippedLevels } from '@/levels/shippedLevels'
-import { RIDER_FRACTIONS, besideTrack, dist, world } from '@/testing/placementWorlds'
+import { RIDER_FRACTIONS, besideTrack, dist, world } from '@/dev/placementWorlds'
 import type { ArcTable } from '@/track/arcLength'
 import type { Vec3 } from '@/utils/vec3'
 import { createRng } from '@/utils/rng'

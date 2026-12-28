@@ -36,7 +36,7 @@ export interface PopupSize {
   width: number
   height: number
 }
-/** A kill's points (#2899), `+375 ×5`. */
+/** A kill's points (#2899), `+375`. */
 export const KILL_POPUP: PopupSize = { width: 100, height: 30 }
 /** Points with words: a trick shot's call (#2459; the longest, "Last Chance!"), a champion's, the encore's last prize's, a boss's or a penalty's. */
 export const SIGN_POPUP: PopupSize = { width: 200, height: 84 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { STILL, world } from '@/testing/placementWorlds'
+import { STILL, world } from '@/dev/placementWorlds'
 import { shippedLevels } from '@/levels/shippedLevels'
 import type { EnemyWave, WallSurface } from '@/types/level'
 import { createRng } from '@/utils/rng'
