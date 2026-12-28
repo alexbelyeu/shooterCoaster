@@ -342,8 +342,8 @@ canvas {
   text-shadow: var(--hud-ink-thin);
 }
 
-/* The run just passed the best one (#2944): the line drops in on its hook, in gilt. */
-.hud-best.fair-hook {
+/* The run just passed the best one (#2944): the line turns gilt, and `fair-hook` drops it in. */
+.hud-best--front {
   color: var(--fair-gilt);
 }
 
