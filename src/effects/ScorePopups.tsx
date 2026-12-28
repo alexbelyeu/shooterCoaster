@@ -51,11 +51,12 @@ const HELD_POLL_MS = 1000
 const sizeOf = ({ hit, call, label, big }: ScorePopupEvent): PopupSize =>
   hit ? HIT_POPUP : call || label || big ? SIGN_POPUP : KILL_POPUP
 
-/** The newest popups within both caps. */
+/** The newest popups within both caps; a plain kill's goes before one with something to read. */
 function capPopups(popups: ScorePopup[]): ScorePopup[] {
   let extraHits = popups.filter((p) => p.hit).length - MAX_HIT_POPUPS
-  const kept = extraHits > 0 ? popups.filter((p) => !p.hit || extraHits-- <= 0) : popups
-  return kept.length > MAX_POPUPS ? kept.slice(kept.length - MAX_POPUPS) : kept
+  const kept = popups.filter((p) => !p.hit || extraHits-- <= 0)
+  while (kept.length > MAX_POPUPS) kept.splice(Math.max(0, kept.findIndex((p) => p.size !== SIGN_POPUP)), 1)
+  return kept
 }
 
 function popupClass(popup: ScorePopup): string {
@@ -82,11 +83,11 @@ const popupKeepOut = (): Box[] =>
 
 const boxOf = ({ size, screenX, startY }: ScorePopup): Box => popupBox(size, screenX, startY)
 
-/** `popups` and the newly landed `batch`, each clear of the ones still solid. */
+/** `popups` and the newly landed `batch`, each clear of the ones still up. */
 function withPlaced(popups: ScorePopup[], batch: PendingPopup[], keepOut: Box[], boards: TopBoard[]): ScorePopup[] {
   const next = [...popups]
   for (const p of batch) {
-    const taken = [...boards.map((board) => boardBox(board, innerWidth)), ...next.filter((other) => !other.leaving).map(boxOf)]
+    const taken = [...boards.map((board) => boardBox(board, innerWidth)), ...next.map(boxOf)]
     next.push({ ...p, ...(p.hit ? popupClimb(p.screenX, p.screenY, innerWidth, boards) : popupPlace(p.size, p.screenX, p.screenY, innerWidth, innerHeight, keepOut, taken)) })
   }
   return capPopups(next)

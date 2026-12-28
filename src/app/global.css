@@ -3879,7 +3879,7 @@ body:has(.level-select-sound) .mute-button {
   font-family: 'Big Shoulders', sans-serif;
   font-size: 1.7rem;
   font-weight: 900;
-  line-height: 30px;
+  line-height: 26px;
   text-align: center;
   color: var(--fair-cream);
   text-shadow: var(--hud-ink-thin);
