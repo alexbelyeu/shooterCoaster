@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { AtmosphereConfig } from '../../atmosphere'
-import { STREET_GRID } from './config'
+import { RIDE_TOWERS, STREET_GRID } from './config'
 import type { NeonSign } from './cityLayout'
 import { NEON_RGB } from './cityNeon'
 import { GRID_UNIFORMS, gridLitGlsl, LOCKDOWN_AGE, surgeGlsl } from './gridLights'
@@ -39,12 +39,21 @@ varying float vCityAcross; // -0.5 to 0.5 across the face
 varying float vGridLit;
 `
 
+/**
+ * The lift's tower lights up by night, floor by floor from the street, as the car climbs past it: a picture of its own on a
+ * phone (#2945). Its seed, over any hash's 1, then when (seconds before the lockdown) and how fast (units a second).
+ */
+const PARTY = { seed: 1.3, before: 9.9, speed: 400 } as const
+
 // The towers are unit boxes scaled per instance in world space, their walls axis-aligned: the object normal names the face.
 const towerVertexBody = /* glsl */ `
 vCityPos = (instanceMatrix * vec4(transformed, 1.0)).xyz;
 vCityNormal = normal;
 vCityAcross = dot(transformed.zx, abs(normal.xz));
 vCityTower = vec4(fract(sin(dot(aTower.xy, vec2(12.9898, 78.233))) * 43758.5453), aTower.z, instanceMatrix[3].y + instanceMatrix[1].y, aTower.w);
+#ifndef CITY_SUNRISE
+if (aTower.xy == vec2(${RIDE_TOWERS[0].x.toFixed(1)}, ${RIDE_TOWERS[0].z.toFixed(1)})) vCityTower.x = ${PARTY.seed.toFixed(1)};
+#endif
 vGridLit = gridLit(aTower.xy);
 `
 
@@ -55,6 +64,7 @@ const towerFragmentHead = /* glsl */ `
 ${SHOPS}
 ${surgeGlsl}
 uniform float uDance;
+uniform float uLockdownAge;
 uniform float uBars;
 // By facade: its windows, and the wall's colour by day
 const vec4 BAYS[4] = vec4[4](${BAY_LIST});
@@ -87,7 +97,7 @@ vec3 cityShops(vec2 p, float h) {
 // first: their lettering is the finest detail.
 const towerFragmentBody = /* glsl */ `
 {
-  float seed = vCityTower.x;
+  float seed = fract(vCityTower.x);
   int facade = int(vCityTower.w) % ${PART.trim};
   float trim = step(${PART.trim.toFixed(1)}, vCityTower.w);
   float lantern = step(${PART.lantern.toFixed(1)}, vCityTower.w);
@@ -108,7 +118,8 @@ const towerFragmentBody = /* glsl */ `
   float salt = seed * 113.0 + dot(vCityNormal.xz, vec2(12.9898, 78.233));
   // Offices light by the run of windows, homes by the window
   float h = hash((facade % 2 == 1 ? floor(cell / vec2(4.0, 1.0)) : cell) + salt);
-  float litShare = 0.18 + 0.4 * seed;
+  bool party = vCityTower.x > 1.0 && cell.y * bay.y < (uLockdownAge + ${PARTY.before.toFixed(1)}) * ${PARTY.speed.toFixed(1)};
+  float litShare = party ? 1.0 : 0.18 + 0.4 * seed;
 #ifdef CITY_SUNRISE
   litShare *= 0.5; // half of them gone home
 #endif
@@ -130,7 +141,7 @@ const towerFragmentBody = /* glsl */ `
   vec3 wallTint = stone * vec3(0.12, 0.11, 0.2) * (0.95 + dot(vCityNormal, vec3(0.22, 0.4, 0.12)));
   float look = ray.y / bay.y / abs(ray.z);
   // Brighter towards the lamp on the back wall, a blind part way down
-  float light = mix(clamp(f.y + look * 9.0, 0.3, 1.0), 0.3, step(1.1 - fract(h * 37.0), f.y));
+  float light = party ? 1.0 : mix(clamp(f.y + look * 9.0, 0.3, 1.0), 0.3, step(1.1 - fract(h * 37.0), f.y));
   vec3 room = mix(vec3(0.045, 0.05, 0.12) * f.y, tint * light, lit);
   vec3 windows = mix(vec3(1.0, 0.72, 0.42) * litShare * 0.33, pane * mix(tint * lit, room, close), aa);
   float below = vCityTower.z - vCityPos.y;
@@ -174,7 +185,7 @@ const towerFragmentBody = /* glsl */ `
   vec3 shops = cityShops(shop, shopHash(shop.x, pos.z, vCityNormal.x + vCityNormal.z));
   // A lantern is a cage of light, amber or pink
   float cage = mix(0.7, step(0.2, fract(pos.x / 5.0)), aa) * vGridLit * lantern;
-  totalEmissiveRadiance += mix(glow * mix(0.35, 1.0, vGridLit) + wall * windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4)
+  totalEmissiveRadiance += mix(glow * mix(0.8, 1.0, vGridLit) + wall * windows * 1.6, shops, street) + rim * vec3(0.35, 1.19, 1.4)
     + cage * mix(vec3(1.0, 0.5, 0.16), vec3(0.9, 0.2, 0.6), step(0.5, fract(seed * 9.0)))
     + surgeLight(vCityPos, vCityNormal) * (1.0 - 0.6 * pane * aa * wall);
 }
@@ -194,7 +205,7 @@ reflectedLight.directSpecular *= inSun;
 export function createTowerMaterial({ generator = false, sunrise = false } = {}): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({ color: 0x1a1a26, roughness: 0.38, metalness: sunrise ? 0 : 0.55 })
   material.defines = { ...material.defines, ...(generator && { CITY_GENERATOR: '' }), ...(sunrise && { CITY_SUNRISE: '' }) }
-  patchShader(material, `city-tower-${generator}-${sunrise}`, { ...GRID_UNIFORMS, ...(sunrise && SUN_SHADE), uDance: DANCE, uBars: chainLight.lit }, {
+  patchShader(material, `city-tower-${generator}-${sunrise}`, { ...GRID_UNIFORMS, ...(sunrise && SUN_SHADE), uLockdownAge: LOCKDOWN_AGE, uDance: DANCE, uBars: chainLight.lit }, {
     common: 'attribute vec4 aTower;' + towerVaryings + gridLitGlsl,
     begin_vertex: towerVertexBody,
   }, {
@@ -315,6 +326,9 @@ float puddle;
 #ifdef CITY_SUNRISE
   diffuseColor.rgb *= mix(3.6, 2.4, streetMask);
   light *= 0.4;
+#else
+  // In the blackout the moon lies on the wet streets, less on the pavements
+  totalEmissiveRadiance += (1.0 - vGridLit) * vec3(0.022, 0.034, 0.055) * (1.0 + 2.0 * wet * streetMask);
 #endif
   totalEmissiveRadiance += light * (1.0 + paint) * vGridLit + surgeLight(vStreetPos, vec3(0.0, 1.0, 0.0));
 }
