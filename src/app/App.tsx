@@ -149,6 +149,9 @@ export default function App() {
     <>
       {canvas}
 
+      {/* Before the HUD, whose fade wrapper is a layer of its own at 0: points go under its signs (#2941). */}
+      {phase === 'playing' && <ScorePopups />}
+
       <AnimatePresence wait>
         {phase === 'title' && !showSettings && (
           <Animated
@@ -224,7 +227,6 @@ export default function App() {
       {phase === 'playing' && <GhostCrosshair />}
       {showCrosshair && <Crosshair />}
 
-      {phase === 'playing' && <ScorePopups />}
       {phase === 'playing' && <WaveAnnouncement />}
 
       {perfRequested() && (
