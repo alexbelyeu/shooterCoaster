@@ -24,14 +24,15 @@ export function weaveUp(age: number): number {
 
 /**
  * Its move after dark (#2952): its towed balloons are dark, and a target only where a lamp running down the line and back
- * at a steady `stepS` a balloon lights them, `reach` balloons either side of it. By day all five are open.
+ * at a steady `stepS` a balloon lights them, `reach` balloons either side of it; it waits `waitS` on the first. By day all
+ * five are open.
  */
-export const BLIMP_NIGHT = { label: 'Chase the Lamp!', stepS: 0.8, reach: 0.6 } as const
+export const BLIMP_NIGHT = { label: 'Chase the Lamp!', waitS: 0.4, stepS: 0.8, reach: 0.6 } as const
 
 /** Where the lamp hangs `age` s into its fight, in balloons down the line of `count`: out from the first to the last and back. */
 export function lampAt(age: number, count: number): number {
   const lap = 2 * (count - 1)
-  const u = (Math.max(0, age) / BLIMP_NIGHT.stepS) % lap
+  const u = (Math.max(0, age - BLIMP_NIGHT.waitS) / BLIMP_NIGHT.stepS) % lap
   return u < count - 1 ? u : lap - u
 }
 

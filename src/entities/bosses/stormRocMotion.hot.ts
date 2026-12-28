@@ -267,9 +267,9 @@ export function carryAt(out: CarryState, sinceWings: number): CarryState {
 
 /**
  * Its carry after dark (#2952): its lightning holds the rock `front` before its core, on the rider's line to it, and the
- * core is shut behind it until the rock is shot apart. By day it hangs in its claws, the core open over it.
+ * core is shut behind it until `hits` shots have broken the rock. By day it hangs in its claws, the core open over it.
  */
-export const ROC_NIGHT = { label: 'Break the Rock!', front: 190 } as const
+export const ROC_NIGHT = { label: 'Break the Rock!', front: 190, hits: 3 } as const
 
 /**
  * Its core is shut only while the rock it let go is out (`rockOut`: held or falling), so a rock shot at once leaves no gap

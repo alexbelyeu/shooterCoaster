@@ -54,8 +54,8 @@ describe('the lamp on its tow line by night (#2952)', () => {
 
   it('runs down the line and back without a jump, so the rider can lead it', () => {
     expect(lampAt(0, COUNT)).toBe(0)
-    expect(lampAt((COUNT - 1) * BLIMP_NIGHT.stepS, COUNT)).toBeCloseTo(COUNT - 1)
-    expect(lampAt(2 * (COUNT - 1) * BLIMP_NIGHT.stepS, COUNT)).toBeCloseTo(0)
+    expect(lampAt(BLIMP_NIGHT.waitS + (COUNT - 1) * BLIMP_NIGHT.stepS, COUNT)).toBeCloseTo(COUNT - 1)
+    expect(lampAt(BLIMP_NIGHT.waitS + 2 * (COUNT - 1) * BLIMP_NIGHT.stepS, COUNT)).toBeCloseTo(0)
     for (const t of ages) expect(Math.abs(lampAt(t + 0.05, COUNT) - lampAt(t, COUNT))).toBeLessThanOrEqual(0.05 / BLIMP_NIGHT.stepS + 1e-9)
   })
 

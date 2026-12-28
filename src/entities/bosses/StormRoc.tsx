@@ -181,6 +181,8 @@ export default function StormRoc(props: BossProps) {
     let rockFalling = false
     /** It is a target: falling, or by night held before its core. */
     let rockShootable = false
+    /** Shots left in it. */
+    let rockHp = 1
     /** By night, the last carry whose rock was shot out of its hold; -1 before any. */
     let brokenCarry = -1
     /** The rock's fall so far, 0 → 1, over `fallS` s. */
@@ -268,15 +270,22 @@ export default function StormRoc(props: BossProps) {
       breakSpanAt(track.t[toIndex])
     }
 
-    const openRock = () => {
+    const hitRock = () => {
+      if (--rockHp <= 0) endRock(false)
+      else burst(rockMid, GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+    }
+
+    /** Makes it a target that breaks at `hits` shots. */
+    const openRock = (hits: number) => {
       if (rockShootable) return
+      rockHp = hits
       rockShootable = true
       registerCollisionTarget({
         id: rockId,
         drawnBy: () => rockMesh.current,
         getPosition: () => rockMid,
         radiusSq: ROC_CARRY.rockRadius * ROC_CARRY.rockRadius,
-        onHit: () => endRock(false),
+        onHit: hitRock,
       })
     }
 
@@ -291,7 +300,7 @@ export default function StormRoc(props: BossProps) {
       fallen = 0
       fallS = rockFallSeconds(rockFrom.y - rockTo.y)
       rockFalling = true
-      openRock()
+      openRock(1)
     }
 
     const move = ({ root, camera, retract, state, dt, age, sinceDefeat, night }: BossFrame) => {
@@ -355,6 +364,8 @@ export default function StormRoc(props: BossProps) {
         if (flight.move === 'swoop') flash(0, SWOOP_TRAUMA)
         else {
           if (gusting) flash(0, BOLT_TRAUMA)
+          // A line, not a card: the card would hang over the rock.
+          else if (night) eventBus.emit('wave:announce', ROC_NIGHT.label, 'line')
           for (let i = -1; i <= 1; i++) loose(root, 0.5 * i * ROC_LAYOUT.wingGem[0])
           nextThrow = age + ROC_THROW.every
         }
@@ -370,7 +381,6 @@ export default function StormRoc(props: BossProps) {
         if (!rockHeld) {
           // It tears the carry's island off the skyline (#1531), gone for the rest of the run.
           rockHeld = true
-          if (night && _carry.n === 0) eventBus.emit('wave:announce', ROC_NIGHT.label)
           grabbedAt = age
           isle = carriedIsland(_carry.n)
           takeIsland(_carry.n)
@@ -384,7 +394,7 @@ export default function StormRoc(props: BossProps) {
           // The island flies up into its claws; past the last island a rock comes up from below.
           if (isle) islandGrabAt(rockPos, isle, rockPos, _carry.k)
           else rockPos.y -= ROC_CARRY.rise * (1 - smooth(_carry.k))
-        } else if (night) openRock()
+        } else if (night) openRock(ROC_NIGHT.hits)
       } else if (rockHeld) {
         // Its carry's drop, or its defeat: it lets go.
         rockHeld = false
@@ -409,6 +419,7 @@ export default function StormRoc(props: BossProps) {
       const arcMesh = arcs.current
       if (arcMesh) {
         const hoisting = night && rockHeld
+        ROC_ROCK_MAT.emissiveIntensity = hoisting ? 0.55 + 0.25 * Math.sin(age * 12) : 0
         arcMesh.visible = gusting || hoisting
         if (arcMesh.visible && wingR.current && wingL.current) {
           _tipR.copy(TIP).applyMatrix4(wingR.current.matrix)

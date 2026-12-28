@@ -251,7 +251,7 @@ export default function GoldenBlimp(props: BossProps) {
         lamp.current.position.set(lampOnLine(0, at, balloons), lampOnLine(1, at, balloons) + LAMP_OVER, 0)
         if (!lampCalled) {
           lampCalled = true
-          eventBus.emit('wave:announce', BLIMP_NIGHT.label)
+          eventBus.emit('wave:announce', BLIMP_NIGHT.label, 'line')
         }
         for (let i = 0; i < balloons.length; i++) {
           const shut = state.hp[i] > 0 && !lampLights(i, at, state.hp, balloons.length)
