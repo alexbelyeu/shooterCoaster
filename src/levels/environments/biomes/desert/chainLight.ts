@@ -2,7 +2,7 @@ import type { Material } from 'three'
 import type { ChainLight } from '../../shared/chainLight.hot'
 import { patchShader } from '../../shared/patchShader'
 
-/** A long chain lights the lost city: lamps in the stone, a row in four with each milestone, and buried houses in the sand (`sandRipples.ts`). */
+/** A long chain lights the lost city: lamps in the stone, a row in four with each milestone, its houses up out of the sand (`BuriedCity.tsx`) and gold on the sand's shaded slopes (`sandRipples.ts`). */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 
 const STONE = 'varying vec3 vStone;\nvarying vec3 vFace;\n'
