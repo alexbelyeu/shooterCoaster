@@ -8,6 +8,9 @@ import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import type { ChainLight } from '../../shared/chainLight.hot'
 import { patchShader } from '../../shared/patchShader'
 
+/** A number as GLSL writes a float. */
+const f = (n: number) => n.toFixed(2)
+
 // The Haunted Mine's patched materials (#1340): the lake's mirror, its misty surface, and the points that glow and drip.
 //
 // The mirror is no reflection pass. The crystals and the lanterns' glow have mirrored copies under the water (y flipped
@@ -80,7 +83,7 @@ gl_FragDepth = gl_FragCoord.z;
 if (vMirror > 0.5) {
   vec4 lake = lakeMirror(vMirrorWorld);
   if (lake.w <= 0.0) discard;
-  mirrorShow = lake.w * ${share.toFixed(2)};
+  mirrorShow = lake.w * ${share};
   gl_FragDepth = 0.5 * surfaceDepth(lake.xyz) + 0.5;
 }`,
 }
@@ -97,22 +100,18 @@ float shiftGlow(float c) {
 `
 
 /**
- * How much of its own colour a timber glows. At half, the drift's posts the car brushes past at the frame's edge read the
- * navy of the cave behind them and flickered as they passed (#2195).
+ * A timber's top drops into shadow as the car reaches it: its full colour from 170 away, 0.3 of it within 50, coming
+ * on from 8 to 24 above the rider's eye. In full lamplight the caps and the heads of the posts flashed bright against the black
+ * roof as each went over (#2921). Lower down it keeps its light: a dark post flashes just as hard against the lit floor.
+ * Then it glows 0.65 of that colour. At half, the drift's posts the car brushes past at the frame's edge read the navy of
+ * the cave behind them and flickered as they passed (#2195).
  */
-const TIMBER_GLOW = '0.65'
-/**
- * A timber's top drops into shadow as the car reaches it: its full colour from `far` away, `shade` of it within `near`, from
- * the rider's eye level to `above` over it. In full lamplight the caps and the heads of the posts flashed bright against the
- * black roof as each went over (#2921). Below the eye it keeps its light: a dark post flashes just as hard against the lit floor.
- */
-const TIMBER_NEAR = { near: 50, far: 170, above: 20, shade: 0.3 } as const
-const TIMBER_SHADOW = /* glsl */ `float overhead = smoothstep(0.0, ${TIMBER_NEAR.above.toFixed(1)}, vMirrorWorld.y - cameraPosition.y);
-float timberShow = mirrorShow * mix(1.0, mix(${TIMBER_NEAR.shade.toFixed(1)}, 1.0, smoothstep(${TIMBER_NEAR.near.toFixed(1)}, ${TIMBER_NEAR.far.toFixed(1)}, length(vViewPosition))), overhead);
-diffuseColor.rgb *= timberShow;`
+const TIMBER_COLOR = /* glsl */ `vec3 ray = vMirrorWorld - cameraPosition;
+diffuseColor.rgb *= mirrorShow * (1.0 - 0.7 * smoothstep(8.0, 24.0, ray.y) * smoothstep(-170.0, -50.0, -length(ray)));
+totalEmissiveRadiance += diffuseColor.rgb * 0.65;`
 
 /**
- * The timbers, rails and ore (#2173): lit like any prop, and glowing `TIMBER_GLOW` of their own instance colour too, which
+ * The timbers, rails and ore (#2173): lit like any prop, and glowing (`TIMBER_COLOR`) in their own instance colour too, which
  * carries the lanterns' baked light (`timberLight`), so a post by a lantern reads warm in the dark and none goes black
  * against the rock. What stands in the lake has its mirror in it (#2776).
  */
@@ -121,10 +120,7 @@ export function timberMaterial(): THREE.MeshStandardMaterial {
   patchShader(material, 'mine-timber', lakeUniforms(), MIRRORED_VERTEX, {
     common: MIRRORED_FRAGMENT.common,
     clipping_planes_fragment: MIRRORED_FRAGMENT.clipping_planes_fragment(TIMBER_MIRROR),
-    color_fragment: TIMBER_SHADOW,
-    emissivemap_fragment: /* glsl */ `#ifdef USE_COLOR
-totalEmissiveRadiance += vColor.rgb * timberShow * ${TIMBER_GLOW};
-#endif`,
+    color_fragment: TIMBER_COLOR,
   })
   return material
 }
@@ -196,7 +192,7 @@ export function floorMaterial(): THREE.MeshPhongMaterial {
     begin_vertex: `vFloor = transformed.xz;\nvFloorY = transformed.y;`,
   }, {
     common: `uniform float uGem;\nuniform sampler2D uFloorLight;\nvarying vec2 vFloor;\nvarying float vFloorY;\n${valueNoiseGlsl}`,
-    color_fragment: /* glsl */ `float dry = smoothstep(${SUNK.black.toFixed(1)}, ${SUNK.from.toFixed(1)}, vFloorY);
+    color_fragment: /* glsl */ `float dry = smoothstep(${f(SUNK.black)}, ${f(SUNK.from)}, vFloorY);
 float stain = vnoise(vFloor * 0.007);
 float dirt = smoothstep(800.0, 1000.0, vFloor.y + 200.0 * stain);
 vec2 warp = vec2(vnoise(vFloor * 0.03), vnoise(vFloor.yx * 0.03));
@@ -256,7 +252,7 @@ export const GEODE_GLOW: GeodeGlow = { uSing: { value: new THREE.Vector4(0, 0, 0
 const SING_GLSL = /* glsl */ `
 if (uSing.w >= 0.0) {
   float singD = distance(vMirrorWorld, uSing.xyz);
-  float singFront = (singD - uSing.w) / ${GEODE_SONG.waveWidth.toFixed(1)};
+  float singFront = (singD - uSing.w) / ${f(GEODE_SONG.waveWidth)};
   diffuseColor.rgb *= 1.0 + 2.4 * exp(-singFront * singFront) + 1.1 * uSingGlow * step(singD, uSing.w);
 }
 diffuseColor.rgb *= 1.0 + vSing * (1.8 * uHum + 2.5 * uSingGlow);`
@@ -306,11 +302,11 @@ export function minePointsMaterial(
     begin_vertex: /* glsl */ `vShow = 1.0;
 if (aKind > 1.5) {
   float cycle = fract(uTime / aDrip.y + aDrip.z);
-  float fall = max(0.0, cycle - ${DRIP_HANG.toFixed(2)}) / ${(1 - DRIP_HANG).toFixed(2)};
+  float fall = max(0.0, cycle - ${f(DRIP_HANG)}) / ${f(1 - DRIP_HANG)};
   transformed.y -= aDrip.x * fall * fall;
   vShow = smoothstep(0.0, 0.25, cycle) * (1.0 - smoothstep(0.85, 1.0, fall));
 }`,
-    fog_vertex: /* glsl */ `if (aKind < 0.5) vShow = smoothstep(${GLOW_NEAR.gone.toFixed(1)}, ${GLOW_NEAR.full.toFixed(1)}, length(mvPosition.xyz));
+    fog_vertex: /* glsl */ `if (aKind < 0.5) vShow = smoothstep(${f(GLOW_NEAR.gone)}, ${f(GLOW_NEAR.full)}, length(mvPosition.xyz));
 if (aKind > 0.5 && aKind < 1.5) {
   vec4 lake = lakeMirror((modelMatrix * vec4(transformed, 1.0)).xyz);
   vShow = lake.w;
@@ -332,7 +328,6 @@ gl_PointSize *= aSize;`,
  */
 export type MachineUniforms = { uCart: { value: Float32Array }; uLift: { value: Float32Array } }
 
-const f = (n: number) => n.toFixed(2)
 
 /**
  * The Ghost Shift's carts and stamp heads in one draw (#1411), each vertex moved by its `aPiece` so the scene keeps its
@@ -398,12 +393,12 @@ mist = smoothstep(0.12, 0.6, mist);
 float grazing = 1.0 - normalize(cameraPosition - vLakeWorld).y;
 float sheen = grazing * grazing * grazing;
 diffuseColor.rgb = mix(mix(diffuseColor.rgb, uSheen, sheen), uMist, mist);
-diffuseColor.a = ${LAKE_LOOK.opacity.toFixed(2)} + sheen * ${(1 - LAKE_LOOK.opacity).toFixed(2)} * 0.6 + mist * ${LAKE_LOOK.mistOpacity.toFixed(2)};
+diffuseColor.a = ${f(LAKE_LOOK.opacity)} + sheen * ${f(1 - LAKE_LOOK.opacity)} * 0.6 + mist * ${f(LAKE_LOOK.mistOpacity)};
 vec2 off = vLakeXZ - uCar.xy;
 float across = abs(dot(off, vec2(-uCar.w, uCar.z)));
-float behind = ${WAKE.ahead.toFixed(1)} - dot(off, uCar.zw) - across * ${WAKE.slope.toFixed(1)} + 14.0 * vnoise(vLakeXZ * 0.04) - 7.0;
+float behind = ${f(WAKE.ahead)} - dot(off, uCar.zw) - across * ${f(WAKE.slope)} + 14.0 * vnoise(vLakeXZ * 0.04) - 7.0;
 float glint = 0.6 * pow(0.5 + 0.5 * cos(behind * ${(2 * Math.PI / WAKE.crest).toFixed(4)}), 3.0) * smoothstep(-6.0, 3.0, behind) * exp(-max(behind, 0.0) * 0.022)
-  * (1.0 - smoothstep(${(WAKE.reach * 0.4).toFixed(1)}, ${WAKE.reach.toFixed(1)}, across)) * uWake;
+  * (1.0 - smoothstep(${f(WAKE.reach * 0.4)}, ${f(WAKE.reach)}, across)) * uWake;
 diffuseColor.rgb = mix(diffuseColor.rgb, uGlint, glint);
 diffuseColor.a = max(diffuseColor.a, glint);`,
   })
