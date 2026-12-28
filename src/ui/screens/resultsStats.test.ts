@@ -115,7 +115,7 @@ describe('runAdvice (#2969)', () => {
 
   it('a boss left standing, once the aim and the chain were good', () => {
     expect(advice({ bestCombo: top.minCount, bossLeft: 'The Kraken' }).text).toBe('The Kraken got away. Save your best aim for its weak points.')
-    expect(advice({ bestCombo: top.minCount }).text).toBe('6,333 more for the second star')
+    expect(advice({ bestCombo: top.minCount }).text).toBe(`Your best chain was ${top.minCount}. Hold it longer: past ${top.minCount} every hit pays ${top.multiplier} times over.`)
   })
 
   it('a strong run keeps the distance, up to twice its score away', () => {

@@ -149,7 +149,7 @@ export interface Advice {
   stats: readonly [RunLine['stat'], RunLine['stat']]
 }
 
-/** What held the run back, first match first: shots missed, the chain broken early, the boss left standing; else, or with the next star near, its price. */
+/** What held the run back, first match first: shots missed, the chain broken early, the boss left standing, else the chain not held; with the next star near, its price. */
 export function runAdvice(run: AdviceRun, next: NextStar | null, medalLine: string | null = null): Advice {
   const top = COMBO_TIERS[TOP_TIER]
   if (next && next.points > FAR_TIMES_SCORE * run.score) {
@@ -165,6 +165,7 @@ export function runAdvice(run: AdviceRun, next: NextStar | null, medalLine: stri
         stats: ['hits', 'combo'],
       }
     if (run.bossLeft) return { text: `${run.bossLeft} got away. Save your best aim for its weak points.`, stats: ['hits', 'accuracy'] }
+    return { text: `Your best chain was ${run.bestCombo}. Hold it longer: past ${top.minCount} every hit pays ${top.multiplier} times over.`, stats: ['hits', 'combo'] }
   }
   return { text: nextStarLine(next, medalLine), stats: ['hits', 'combo'] }
 }
