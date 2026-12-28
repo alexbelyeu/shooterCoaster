@@ -406,8 +406,9 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
     // Grid Down's blackout (#1406, `biomes/city/GridDown.tsx`): the city's glow gone off the clouds and the haze, only
     // the moon's cold light left, in the sky too: the dark towers and the Helicopter stand against it, not in a void (#2945).
     dusk: {
-      sky: { zenith: 0x232e4c, horizon: 0x2e3c5a, sunColor: 0xc8d4ff, sunGlow: 0, cloudColor: 0x4e5e80 },
-      sunDirection: [-0.35, 0.65, -0.6],
+      sky: { zenith: 0x232e4c, horizon: 0x2e3c5a, sunColor: 0xc8d4ff, sunGlow: 0.7, cloudColor: 0x4e5e80 },
+      // High over the last climb: the Helicopter fights beside the moon there
+      sunDirection: [-0.18, 1.04, 0.06],
       sunLightColor: 0x8094d8,
       sunLightIntensity: 0.6,
       hemiSkyColor: 0x4a4a90,
