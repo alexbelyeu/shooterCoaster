@@ -164,6 +164,7 @@ interface PatternRef {
 }
 
 interface ParsedSong {
+  short?: boolean
   title: string
   tempo: number
   beats: number
@@ -278,6 +279,8 @@ function parse(text: string): { song: ParsedSong; errors: ScoreError[] } {
       case 'beats': target.beats = Math.round(num(restStr, 1, 16, 4)); break
       case 'steps': target.steps = Math.round(num(restStr, 1, 12, 4)); break
       case 'swing': target.swing = num(restStr, 0, 0.75, 0); break
+      // Shipped scores leave out what a bar ends on (scripts/scrimStrip.mjs)
+      case 'short': song.short = true; break
       case 'reverb': song.reverb = num(restStr, 0, 1, 0.3); break
       case 'voice': parseVoice(words.slice(1), ln); break
       case 'pattern': {
@@ -345,6 +348,8 @@ interface StepEvent {
 }
 
 interface BarCtx {
+  /** The score's bars may end short: the last note or rest runs on to the bar line. */
+  short?: boolean
   pattern: string
   err: (msg: string) => void
 }
@@ -405,7 +410,9 @@ function parseMelodicBars(bars: string[], barSteps: number, voice: Voice, ctx: B
       }
     }
     const used = pos - start
-    if (used !== barSteps) {
+    if (ctx.short && used < barSteps) {
+      if (last && last.step + last.len === pos) last.len += barSteps - used
+    } else if (used !== barSteps) {
       ctx.err(`${where[0].toUpperCase() + where.slice(1)} has ${used} steps; a bar here holds ${barSteps}.`)
       // clip anything spilling into the next bar so later bars stay aligned
       for (const e of events) if (e.step >= start + barSteps) e.len = 0
@@ -441,7 +448,7 @@ function parseDrumBars(bars: string[], barSteps: number, voice: Voice, ctx: BarC
       }
       k++
     }
-    if (k !== barSteps) ctx.err(`${where[0].toUpperCase() + where.slice(1)} has ${k} steps; a bar here holds ${barSteps}.`)
+    if (k !== barSteps && !ctx.short) ctx.err(`${where[0].toUpperCase() + where.slice(1)} has ${k} steps; a bar here holds ${barSteps}.`)
   })
   return events
 }
@@ -567,6 +574,7 @@ export function compile(text: string): CompiledSong {
       const barLine: number[] = []
       for (const l of lines) for (let k = 0; k < l.bars.length; k++) barLine.push(l.ln)
       const ctx: BarCtx = {
+        short: song.short,
         pattern: name,
         err: (m) => {
           const bm = /bar (\d+)/.exec(m)

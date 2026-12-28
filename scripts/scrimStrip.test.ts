@@ -28,7 +28,15 @@ describe('stripScrim', () => {
   })
 
   it('drops the spaces the parser puts back, keeping one after a mark', () => {
-    expect(stripScrim("lead | C#4--- . [Am7]' .-- ~D4 E4+G4 |\nhat | x.x. X.o. |")).toBe("lead|C#4---.[Am7]' .--~D4E4+G4\nhat|x.x.X.o.")
+    expect(stripScrim("lead | C#4--- . [Am7]' .-- ~D4 E4+G4 |\nhat | x.x. X.o. |")).toBe("short\nlead|C#4---.[Am7]' .--~D4E4+G4\nhat|x.x.X.o")
+  })
+
+  it('leaves out what a bar ends on, which the parser fills again', () => {
+    const text = 'steps 2\nvoice lead saw\nvoice hat hat\npattern A\nlead | C4------- | -------- | E4---.--- | .------- |\nhat | x.x..... | ........ | % | ...x...x |\nloop A'
+    const stripped = stripScrim(text)
+    expect(stripped).toContain('lead|C4|-|E4---.|.\nhat|x.x|.|%|...x...x')
+    expect(compile(stripped).errors).toEqual([])
+    expect(comparable(stripped)).toBe(comparable(text))
   })
 
   it.each(files)('%s compiles to the same song stripped', (file) => {
