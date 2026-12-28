@@ -114,14 +114,14 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5260, Medusa 4717, Helicopter 4775, Temple Guardian 5085, Sky Harbour 4500, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5296, Medusa 4717, Helicopter 4775, Temple Guardian 5085, Sky Harbour 4500, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
       ['level2', 'giantScorpion', 4580],
       ['level3', 'kraken', 6900],
       ['level4', 'yeti', 4130],
-      ['level5', 'magmaTitan', 5260],
+      ['level5', 'magmaTitan', 5296],
       ['level6', 'medusa', 4717],
       ['level7', 'helicopter', 4775],
       ['level8', 'templeGuardian', 5085],
@@ -175,13 +175,13 @@ describe('LevelRegistry', () => {
   it('the Magma Titan throws his own company: embers and drakes on the pound, more of both from the dive on (#2423, #2511)', () => {
     const level5 = getLevelConfig('level5')!
     const thrown = level5.enemies.filter((w) => inFight(level5, w)).map((w) => [w.type, w.releasedBy])
-    const { pound, dive } = TITAN_THROWS
+    const { heave, pound, dive } = TITAN_THROWS
     expect(thrown).toEqual([
-      ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', pound], ['infernalDrake', dive], ['infernalDrake', dive],
+      ['emberWisp', heave], ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', pound], ['infernalDrake', dive], ['infernalDrake', dive],
     ])
     // The lake heaving through his tell (#2470).
     const heaved = level5.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave)
-    expect(heaved.map((w) => w.type)).toEqual(['emberWisp', 'emberWisp', 'emberWisp'])
+    expect(heaved.map((w) => w.type)).toEqual(Array(5).fill('emberWisp'))
     for (const w of heaved) expect(w.spawnDelay).toBeGreaterThanOrEqual(level5.boss!.at - BOSS_SPECS.magmaTitan.tell.seconds)
   })
 
