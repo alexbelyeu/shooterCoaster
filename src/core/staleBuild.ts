@@ -9,6 +9,8 @@ import type { GamePhase } from '@/types/game'
 
 type FailureListener = (err: unknown) => void
 let listener: FailureListener | null = null
+/** What failed chunk imports rejected with. */
+const chunkErrors = new WeakSet<Error>()
 
 /** The page's one listener for failed chunk imports (`app/staleReload.ts`). */
 export function onChunkFailure(fn: FailureListener | null): void {
@@ -24,12 +26,16 @@ export function lazyChunk<T>(importer: () => Promise<T>): () => Promise<T> {
   return () => {
     pending ??= importer().catch((err: unknown) => {
       pending = null
+      if (err instanceof Error) chunkErrors.add(err)
       listener?.(err)
       throw err
     })
     return pending
   }
 }
+
+/** Whether `err` is a chunk that failed to load, rather than code that threw. */
+export const isChunkFailure = (err: unknown): boolean => err instanceof Error && chunkErrors.has(err)
 
 /** The page's module entry script (`<script type="module" src>`), from the HTML a build serves; null when it has none. */
 export function entryScriptSrc(html: string): string | null {

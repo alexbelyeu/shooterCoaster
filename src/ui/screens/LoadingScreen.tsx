@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '@/store/useGameStore'
 import { phaseAfterLoading } from '@/store/startPhase'
 import { getLevelConfig } from '@/levels/LevelRegistry'
+import { giveUpRun } from '@/app/giveUpRun'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 import { loadPlayScreens } from '@/app/lazyScreens'
 import { isAudioReady } from '@/audio/AudioEngine'
@@ -73,9 +74,8 @@ export default function LoadingScreen() {
       )
       Promise.all([world.then(beat), loadPlayScreens().then(beat)]).then(
         () => live && reportLoad(levelId, 'chunk', 1),
-        () => {
-          const s = useGameStore.getState()
-          if (live && s.phase === 'loading') s.setPhase('title')
+        (err: unknown) => {
+          if (live && useGameStore.getState().phase === 'loading') giveUpRun(err)
         },
       )
     }

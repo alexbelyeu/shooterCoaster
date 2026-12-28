@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { track } from '@vercel/analytics'
 import { Analytics } from '@vercel/analytics/react'
 import App from './app/App'
-import { createRideSmoothness, createRunEvents, SHARED_EVENT, shareEvent, type AnalyticsEvent } from './app/analyticsEvents'
+import { createRideSmoothness, createRunEvents, SHARED_EVENT, shareEvent, type AnalyticsEvent, type BrokenStage } from './app/analyticsEvents'
 import type { ShareMethod } from './ui/share'
 import {
   analyticsEnabled,
@@ -13,6 +13,7 @@ import {
   searchWithoutInternalParam,
   serviceWorkerEnabled,
 } from './app/analyticsGate'
+import { RUN_BROKE_EVENT } from './app/giveUpRun'
 import { captureInstallPrompt } from './app/installPrompt'
 import { registerServiceWorker } from './app/serviceWorker'
 import './app/global.css'
@@ -58,10 +59,12 @@ if (analyticsOn) {
   window.addEventListener('pagehide', () => {
     send(runEvents.pageHide(useGameStore.getState()))
   })
+  const runBroke = (stage: BrokenStage) => send(runEvents.broke(stage, useGameStore.getState()))
+  eventBus.on(RUN_BROKE_EVENT, (stage) => runBroke(stage as BrokenStage))
   eventBus.on(SHARED_EVENT, (level, method, daily) => {
     send(shareEvent(level as string, method as ShareMethod, daily === true))
   })
-  installTelemetry(__APP_VERSION__, storage)
+  installTelemetry(__APP_VERSION__, storage, runBroke)
 }
 
 const mount = () => {

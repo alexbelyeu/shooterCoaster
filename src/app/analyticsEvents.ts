@@ -13,7 +13,7 @@ export type AnalyticsEvent =
   | { name: 'level_complete'; props: { level: string; stars: number } }
   /** `progress_pct`: share of the level timer used, floored to tens. */
   | { name: 'level_quit'; props: { level: string; progress_pct: number } }
-  /** The page went away mid-run (#1208). `stage` folds in the seconds waited on the loading screen (#2226) or the ride's
+  /** The page went away mid-run (#1208), or the run broke (`BrokenStage`). `stage` folds in the seconds waited on the loading screen (#2226) or the ride's
    * `level_quit` tens: one property, not two, within the 2-property cap. */
   | { name: 'level_abandon'; props: { level: string; stage: AbandonStage } }
   /** `level` is `daily` for a Daily Run's share (#268), like `level_start`'s `from`: the day's level follows from its date. */
@@ -31,7 +31,10 @@ const LOADING_BUCKETS = [30, 10, 3, 0] as const
 
 type LoadingStage = `loading_${(typeof LOADING_BUCKETS)[number]}`
 
-export type AbandonStage = LoadingStage | 'intro' | 'countdown' | `playing_${number}`
+/** What broke a run (#2986): a chunk it needs didn't load, the WebGL context was lost, or an error nothing caught. */
+export type BrokenStage = 'chunk' | 'context_lost' | 'error'
+
+export type AbandonStage = LoadingStage | 'intro' | 'countdown' | `playing_${number}` | BrokenStage
 
 /** Bus event the results screen emits on a completed share: `(levelId, method, daily)`. */
 export const SHARED_EVENT = 'results:shared'
@@ -111,13 +114,22 @@ export function createRideSmoothness() {
 type StagePhase = Exclude<InRunPhase, 'paused'>
 
 /**
- * A run's custom events from store changes and `pagehide` (#1208): `level_start` plus exactly one of `level_complete`,
- * `level_quit` or `level_abandon`. An abandoned run restored from the back/forward cache reports nothing more, so a run
- * never sends two endings. No DOM: `main.tsx` feeds it the store, the window's `pagehide` and a clock in milliseconds.
+ * A run's custom events from store changes, `pagehide` (#1208) and what breaks a run (#2986): `level_start` plus exactly
+ * one of `level_complete`, `level_quit` or `level_abandon`. An abandoned run that plays on (restored from the back/forward
+ * cache, or after an error it survived) reports nothing more, so a run never sends two endings. No DOM: `main.tsx` feeds
+ * it the store, the window's events and a clock in milliseconds.
  */
 export function createRunEvents(clock: () => number) {
   let open: { runId: number; stage: StagePhase; since: number } | null = null
   let abandonedRunId: number | null = null
+
+  function abandon(now: RunSnapshot, stage: AbandonStage): AnalyticsEvent | null {
+    if (!open || open.runId !== now.runId || open.runId === abandonedRunId) return null
+    const config = now.currentLevel ? getLevelConfig(now.currentLevel) : undefined
+    if (!config) return null
+    abandonedRunId = open.runId
+    return { name: 'level_abandon', props: { level: config.id, stage } }
+  }
 
   return {
     change(prev: RunSnapshot, next: RunSnapshot): AnalyticsEvent | null {
@@ -131,15 +143,13 @@ export function createRunEvents(clock: () => number) {
       return event
     },
     pageHide(now: RunSnapshot): AnalyticsEvent | null {
-      if (!open || open.runId !== now.runId || open.runId === abandonedRunId) return null
-      const config = now.currentLevel ? getLevelConfig(now.currentLevel) : undefined
-      if (!config) return null
-      abandonedRunId = open.runId
+      if (!open) return null
       let stage: AbandonStage
       if (open.stage === 'loading') stage = loadingStage(clock() - open.since)
       else if (open.stage === 'playing') stage = `playing_${tensPercent(1 - now.timeRemaining / RUN_SECONDS)}`
       else stage = open.stage
-      return { name: 'level_abandon', props: { level: config.id, stage } }
+      return abandon(now, stage)
     },
+    broke: (stage: BrokenStage, now: RunSnapshot) => abandon(now, stage),
   }
 }
