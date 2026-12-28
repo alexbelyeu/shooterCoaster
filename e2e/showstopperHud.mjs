@@ -140,6 +140,9 @@ async function callsOnScreen(want) {
     const popup = await until('a trick call', () => [...document.querySelectorAll('.score-popup--trick')].find((el) => !before.includes(el)))
     return { boxes: () => [popup, ...popup.children].map((el) => box(`the trick call "${popup.textContent}" on ${name}`, el)) }
   }
+  // A Frenzy the shots before this set off is frozen on screen, and a milestone gives way to its card (#2999).
+  t.endSlowMo()
+  await until('the Frenzy card to go', () => !$('.hud-frenzy'))
   const held = t.holdFeedback
   t.holdFeedback = true
   t.showstopperHintSeen = true
