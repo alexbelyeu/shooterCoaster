@@ -19,8 +19,8 @@ const levels = shippedLevels()
 const thinned = levels.filter((l) => l.index)
 
 describe('the thinned ground (#2904)', () => {
-  it('is levels 2, 4 and 7, each at least 10,000 triangles lighter', () => {
-    expect(thinned.map((l) => l.id)).toEqual(['level2', 'level4', 'level7'])
+  it('is levels 2 and 4, each at least 10,000 triangles lighter', () => {
+    expect(thinned.map((l) => l.id)).toEqual(['level2', 'level4'])
     for (const { id, index } of thinned) expect(index!.length / 3, id).toBeLessThanOrEqual(FULL - 10_000)
   })
 

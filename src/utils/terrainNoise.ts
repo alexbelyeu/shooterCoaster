@@ -276,7 +276,6 @@ export const BIOME_TERRAIN_CONFIGS: Record<BiomeType, TerrainConfig> = {
     flatRadius: 2600,
     transitionWidth: 1200,
     meshSize: 6000,
-    thin: true,
   },
   // Jungle Ruins (#870): steep wooded hills close round the ride, the track's corridor carving the valleys it runs in.
   jungle: {
