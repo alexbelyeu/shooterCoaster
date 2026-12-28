@@ -227,6 +227,9 @@ export async function nightCheck(page, level) {
 /** Track-parameter leads behind the first pickup to park the coaster at. */
 const PICKUP_LEADS = [0.006, 0.01, 0.015, 0.004, 0.02, 0.03]
 
+/** Seconds the spread pull flies before it is held: its pellets apart and still in front of the balloons. */
+const FAN_STEP_S = 0.05
+
 /** Weapon pickups (#185): shoot the first, then the spread fan, badge, pause-safe expiry and restart (level1-pickup.png). */
 export async function pickupCheck(page) {
   const { level, min, max, weapon, gun, bullets, pauseMs } = PICKUP_CHECK
@@ -262,6 +265,7 @@ export async function pickupCheck(page) {
     result.px = { x: Math.round(target.x), y: Math.round(target.y), distance: Math.round(target.distance) }
     await api(({ x, y }) => {
       window.__SC_TEST__.bulletStep = 0.25
+      window.__SC_TEST__.bulletsHitOnly = 'pickup' // not a balloon on the way
       window.__SC_TEST__.fireShot(x, y)
     }, { x: target.ndcX, y: target.ndcY })
     const got = await pollUntil(page, async () => (await weaponState()).pickup === weapon, { ms: 8000, frames: 8, pollMs: 200 })
@@ -274,11 +278,22 @@ export async function pickupCheck(page) {
 
   const before = await getStats(page)
   await page.waitForTimeout(100) // past the fire interval
-  await api(() => {
-    window.__SC_TEST__.bulletStep = 0
-    window.__SC_TEST__.holdFeedback = true
-    window.__SC_TEST__.fireShot(0.1, 0.35)
-  })
+  // The rider can be inside a balloon's hit radius here, which spent the pellets before they were counted (#2997): these
+  // hit nothing. One frame's flight carries them out of the muzzle flash, then they hold for the screenshot.
+  await api((step) => new Promise((resolve) => {
+    const s = window.__SC_TEST__
+    s.bulletsHitOnly = 'none:'
+    s.bulletStep = step
+    s.holdFeedback = true
+    s.fireShot(0.1, 0.35)
+    const f0 = s.frames
+    const frame = () => {
+      if (s.frames === f0) return requestAnimationFrame(frame)
+      s.bulletStep = 0
+      resolve()
+    }
+    requestAnimationFrame(frame)
+  }), FAN_STEP_S)
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const after = await getStats(page)
   const drawn = (await api(() => window.__SC_TEST__.bullets())).drawn
@@ -295,6 +310,7 @@ export async function pickupCheck(page) {
   await api(() => {
     window.__SC_TEST__.holdFeedback = false
     window.__SC_TEST__.bulletStep = null
+    window.__SC_TEST__.bulletsHitOnly = null
   })
 
   const held = await weaponState()

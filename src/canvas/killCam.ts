@@ -87,4 +87,10 @@ export function playbackFrame(stamps: readonly number[], t: number, speed: numbe
 }
 
 /** Counters for the test hook: frames drawn into the ring, the ms they took, and the frames drawn into the last clip recorded (`ui/bossClip.ts`). */
+/** Whether a picture's RGBA pixels are all black, as a canvas the graphics card lost reads back: no level's frame is. */
+export function isBlank(pixels: ArrayLike<number>): boolean {
+  for (let i = 0; i < pixels.length; i += 4) if (pixels[i] || pixels[i + 1] || pixels[i + 2]) return false
+  return true
+}
+
 export const killCamStats = { captures: 0, ms: 0, clipDraws: 0 }
