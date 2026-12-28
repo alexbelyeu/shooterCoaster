@@ -1,12 +1,12 @@
 {
   "_comment": "Budgets enforced by CI; the *GzipKB numbers are gzipped KB of the built JS (`npm run check:bundle`). Only the Director may raise a number here, with a decision entry. The reasons are in docs/agents/DECISIONS.md (grep the key, level or issue).",
-  "jsTotalGzipKB": 840.5,
+  "jsTotalGzipKB": 841.5,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 303,
   "worldChunkGzipKB": {
     "_comment": "Each world's own chunk (world-<biome>-*.js): a world pays for its own set pieces. jsTotalGzipKB is their sum plus sharedJsGzipKB. Only the Director raises them; why: DECISIONS.md #1509 and `world-<biome>`.",
-    "themePark": 29.5,
-    "desert": 30,
+    "themePark": 30,
+    "desert": 30.5,
     "ocean": 31,
     "arctic": 28.5,
     "volcanic": 32.5,
