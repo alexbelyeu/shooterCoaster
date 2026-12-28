@@ -31,8 +31,9 @@ import { addTerrainGlow, createNoiseTerrain, createTerrainMaterial } from './sha
 
 interface BiomeEnvironmentProps {
   biome: BiomeType
-  /** Terrain as drawn (createTerrainSurface). */
+  /** Terrain as drawn (`drawnTerrain`), and its triangles where it is thinned. */
   groundFn: HeightFunction
+  groundIndex?: Uint16Array
   track: ArcTable
   speeds: RideSpeeds
   /** The track's dark sections (#752), dimming the atmosphere while the rider is in one. */
@@ -64,6 +65,7 @@ interface BiomeEnvironmentProps {
 export default function BiomeEnvironment({
   biome,
   groundFn,
+  groundIndex,
   track,
   speeds,
   darkSections,
@@ -116,10 +118,10 @@ export default function BiomeEnvironment({
   })
 
   const groundGeo = useMemo(() => {
-    const geo = createNoiseTerrain(def.colorRamp, heightFn, getTerrainMeshSize(biome), TERRAIN_MESH_SEGMENTS)
+    const geo = createNoiseTerrain(def.colorRamp, groundFn, getTerrainMeshSize(biome), TERRAIN_MESH_SEGMENTS, groundIndex)
     if (def.terrainGlow) addTerrainGlow(geo, def.terrainGlow)
     return geo
-  }, [biome, def, heightFn])
+  }, [biome, def, groundFn, groundIndex])
   const groundMat = useMemo(
     () => def.createTerrainMaterial?.(atmosphere) ?? createTerrainMaterial(def.terrainGlow),
     [def, atmosphere],

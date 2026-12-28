@@ -4,7 +4,8 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { GIANT_SCORPION } from './bossSpecs'
@@ -56,7 +57,8 @@ describe('scorpionSinkhole', () => {
   })
 
   it('keeps the funnel and its lip off the rails, the landmarks and the mesas', () => {
-    const ground = createTerrainSurface(createHeightFunction('desert', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('desert'))
+    const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+    const ground = drawnTerrain('desert', createHeightFunction('desert', trackSamples), trackSamples).surface
     const obstacles = desertObstacles(layoutDesert(ground, table).mesas)
     for (const { x, z } of HOLES) {
       let nearest = Infinity
