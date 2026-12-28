@@ -91,7 +91,7 @@ export function cartGeometry(ore = true): THREE.BufferGeometry {
     painted(tub, HALL_COLORS.cart, [0, 11, 0]),
     ...(ore ? [painted(new THREE.DodecahedronGeometry(6.5, 0), 0x2a2228, [0, 15, 0])] : []),
     painted(new THREE.BoxGeometry(15, 1.2, 23), 0x8a3a22, [0, 16, 0]),
-    ...[-7, 7].flatMap((z) => [-6, 6].map((x) => painted(new THREE.CylinderGeometry(3, 3, 1.6, 10), 0x2a2624, [x, 3.5, z], [0, 0, Math.PI / 2]))),
+    ...[-7, 7].flatMap((z) => [-6, 6].map((x) => painted(new THREE.CylinderGeometry(3, 3, 1.6, 8), 0x2a2624, [x, 3.5, z], [0, 0, Math.PI / 2]))),
   ])
 }
 

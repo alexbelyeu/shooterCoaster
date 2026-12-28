@@ -245,7 +245,7 @@ export default function MineFeatures({ track, mechanics, atmosphere }: BiomeFeat
       uWake,
       uShift,
       machines: machinesGeometry(baked([
-        [cartGeometry(), layout.carts.map((c) => yawScaleMatrix(c, c.yaw, 1))],
+        [cartGeometry(), layout.carts.map((c) => yawScaleMatrix(c, c.yaw, 1).multiply(new THREE.Matrix4().makeRotationZ(c.tip ?? 0)))],
         [
           wheelGeometry(),
           [

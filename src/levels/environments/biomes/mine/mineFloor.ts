@@ -1,5 +1,7 @@
+import type { ArcTable } from '@/track/arcLength'
+import { sampleAtOrAfter } from '@/track/setPieces'
 import { FLOOR_Y, STATION_Z, hallFloor } from './config'
-import type { Beam } from './mineLayout'
+import type { Beam, Cart } from './mineLayout'
 
 // What lies on level 10's floor (#1840, #2863), pure: spilled ore, spoil heaps and the old workings by the station. All of it
 // is beams.
@@ -10,6 +12,8 @@ type V3 = [number, number, number]
 export const HEAPS = [[-660, 1330], [-960, 1140], [-1060, 1312], [-1170, -800]] as const
 /** A spilled lump of ore, at its smallest. */
 const SPILL = 2.5
+/** A cable drum's radius. */
+const DRUM = 18
 
 /** Adds a beam from `a` to `b` to `beams` (`iron` or `ore` in place of timber). */
 export function beam(beams: Beam[], a: V3, b: V3, thick: number, iron?: boolean, ore?: boolean): void {
@@ -28,6 +32,46 @@ export function oreLumps(rng: () => number, x: number, z: number, r0: number, dr
     const tilt = rng() * Math.PI
     const y = hallFloor(lx, lz)
     beam(beams, [lx, y - size * 0.3, lz], [lx + Math.cos(tilt) * size, y + size * 0.4 + (least - SPILL) * 2 * (1 - out), lz + Math.sin(tilt) * size], size, false, true)
+  }
+}
+
+/** The place `d` along the line from arc distance `s`, `r` to the rider's right, at height `y` (the floor or the lake's bed without one). */
+export function beside(t: ArcTable, s: number, d: number, r: number, y?: number): V3 {
+  const i = sampleAtOrAfter(t, s)
+  const dx = t.x[i + 1] - t.x[i]
+  const dz = t.z[i + 1] - t.z[i]
+  const l = Math.hypot(dx, dz)
+  const x = t.x[i] + (dx * d - dz * r) / l
+  const z = t.z[i] + (dz * d + dx * r) / l
+  return [x, y ?? hallFloor(x, z), z]
+}
+
+/**
+ * What lies on the slope from the drift's end round to the lake (#2906): cable drums, timber and tipped carts in turn, `count`
+ * of them `every` units from arc distance `from`, `off` the rails. The third is on the rider's right, the rest outside the
+ * turn, which a phone's narrow view looks across.
+ */
+export const CASTOFFS = { from: 4130, every: 125, count: 6, off: 44 } as const
+
+/** Lays the `CASTOFFS`. */
+export function castoffs(t: ArcTable, beams: Beam[], carts: Cart[]): void {
+  for (let k = 0; k < CASTOFFS.count; k++) {
+    const side = k === 2 ? 1 : -1
+    const at = (d: number, r: number, y: number) => beside(t, CASTOFFS.from + k * CASTOFFS.every, d, side * CASTOFFS.off + r, FLOOR_Y + y)
+    if (k % 3 === 0) {
+      // A cable drum stood on its rims, the cable wound between them
+      for (const r of [-11, 11]) {
+        const rim = (n: number) => at(DRUM * Math.cos(n), r, DRUM * (1 + Math.sin(n)))
+        for (let n = 0; n < 7; n++) beam(beams, rim(n), rim(n + 1), 4)
+      }
+      beam(beams, at(0, -11, DRUM), at(0, 11, DRUM), DRUM)
+    } else if (k % 3 === 1) {
+      // Spare timbers, two laid and one on top
+      for (const r of [0, 4, 8]) beam(beams, at(-26, r, 3 + (r % 8)), at(26, r, 3 + (r % 8)), 6)
+    } else {
+      const [x, y, z] = at(0, 0, 8)
+      carts.push({ x, y, z, yaw: k, tip: 2 })
+    }
   }
 }
 
