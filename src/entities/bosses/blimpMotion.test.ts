@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_NIGHT, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, lampAt, lampLights, lampOnLine, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_NIGHT, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, lampAt, lampLights, lampOnLine, litX, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
 import { BLIMP_HANDOFF as H, BLIMP_TOW, CRIPPLED_DROP, CRIPPLED_LURCH, CRIPPLED_PITCH, LURCH_SECONDS, PITCH_SECONDS, crashDrift, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { shippedLevel } from '@/levels/shippedLevels'
@@ -76,6 +76,13 @@ describe('the lamp on its tow line by night (#2952)', () => {
     let t = 0
     for (; hp.some((h) => h > 0); t += 1 / rate) hp[lit(t, hp)[0]]--
     expect(t).toBeLessThan(12)
+  })
+
+  it('a narrow view crosses with the balloon it lights', () => {
+    const line = BLIMP_LAYOUT.balloons
+    expect(litX(2, [3, 3, 3, 3, 3], line)).toBe(line[2][0])
+    expect(litX(0, [0, 0, 0, 0, 3], line)).toBe(line[4][0])
+    expect(litX(0, [0, 0, 0, 0, 0], line)).toBe(0)
   })
 
   it('hangs over each balloon as it lights it', () => {

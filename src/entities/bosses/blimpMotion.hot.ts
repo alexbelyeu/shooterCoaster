@@ -27,7 +27,7 @@ export function weaveUp(age: number): number {
  * at a steady `stepS` a balloon lights them, `reach` balloons either side of it; it waits `waitS` on the first. By day all
  * five are open.
  */
-export const BLIMP_NIGHT = { label: 'Chase the Lamp!', waitS: 0.4, stepS: 0.8, reach: 0.6 } as const
+export const BLIMP_NIGHT = { label: 'Chase the Lamp!', waitS: 0.4, stepS: 0.9, reach: 0.6 } as const
 
 /** Where the lamp hangs `age` s into its fight, in balloons down the line of `count`: out from the first to the last and back. */
 export function lampAt(age: number, count: number): number {
@@ -49,6 +49,18 @@ export function lampLights(i: number, lamp: number, hp: readonly number[], count
 export function lampOnLine(axis: 0 | 1, lamp: number, line: readonly (readonly [number, number])[]): number {
   const i = Math.min(line.length - 2, Math.floor(lamp))
   return line[i][axis] + (line[i + 1][axis] - line[i][axis]) * clamp01(lamp - i)
+}
+
+/** The middle, along x, of the balloons the lamp lights: a narrow view crosses with it, or the lit one hangs off its side. */
+export function litX(lamp: number, hp: readonly number[], line: readonly (readonly [number, number])[]): number {
+  let sum = 0
+  let n = 0
+  for (let i = 0; i < line.length; i++) {
+    if (!lampLights(i, lamp, hp, line.length)) continue
+    sum += line[i][0]
+    n++
+  }
+  return n ? sum / n : 0
 }
 
 /** Whether the gondola is shut `sinceExposed` s after its last balloon fell (open at once, then on the hatch's beat). */

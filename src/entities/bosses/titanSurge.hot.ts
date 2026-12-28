@@ -65,7 +65,7 @@ export const PROFILE_ROWS = PROFILE.length
  * His surge after dark (#2952): his crown cools once the rider lets up on it, and `letUpS` after the last hit it crusts shut
  * for `crustS`, then flares open for as long again. By day it burns open all through. Not hit yet, it waits.
  */
-export const SURGE_NIGHT = { label: 'Keep Him Burning!', letUpS: 1.2, crustS: 0.6, coolest: 0.3 } as const
+export const SURGE_NIGHT = { label: 'Keep Him Burning!', letUpS: 0.9, crustS: 0.6, coolest: 0.3 } as const
 
 const coolingCycle = (sinceHit: number) => sinceHit % (SURGE_NIGHT.letUpS + SURGE_NIGHT.crustS)
 

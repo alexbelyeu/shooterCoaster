@@ -301,6 +301,8 @@ export default function StormRoc(props: BossProps) {
       fallS = rockFallSeconds(rockFrom.y - rockTo.y)
       rockFalling = true
       openRock(1)
+      // Let go of whole by night, it still falls to one shot.
+      rockHp = 1
     }
 
     const move = ({ root, camera, retract, state, dt, age, sinceDefeat, night }: BossFrame) => {
