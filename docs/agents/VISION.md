@@ -265,9 +265,7 @@ HUD element or per-level mechanic. An empty queue is fine; a run with nothing to
 
 1. **`spawnPlacement.ts` in parts** (M5): 1,392 lines covering formations, trackside, walls and view tests. Split by kind, no
    behaviour change, same spawn lists for fixed seeds. After #2971.
-2. **One look at the HUD as a whole** (M5): every call, card, board and popup in one table (who shows it, how long, how big, what it
-   gives way to), then cut or merge what says the same thing twice. After #2966.
-3. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if #2967 shows a level over the phone budget.
+2. **Spatial chunking + fog-distance cut** for whole-level InstancedMeshes; only if #2967 shows a level over the phone budget.
 
 Not doing (from the slop-newyork review, #126): unpinned three.js from a CDN,
 city-scale geodata, SSR / clustered lighting / cascaded shadows, leaf-card trees, FFT

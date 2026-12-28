@@ -64,6 +64,7 @@ describe('errors', () => {
     expect(isGameError('https://scoaster.com/assets/index.js', 'boom', undefined, origin)).toBe(true)
     expect(isGameError(undefined, 'boom', 'at f (https://scoaster.com/a.js:1:1)', origin)).toBe(true)
     expect(isGameError('', 'Script error.', undefined, origin)).toBe(false)
+    expect(isGameError('https://scoaster.com/', 'ResizeObserver loop completed with undelivered notifications.', undefined, origin)).toBe(false)
     expect(isGameError('chrome-extension://abc/content.js', 'boom', undefined, origin)).toBe(false)
     expect(isGameError(undefined, 'boom', 'at f (chrome-extension://abc/x.js:1:1)', origin)).toBe(false)
   })

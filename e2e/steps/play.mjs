@@ -601,12 +601,12 @@ async function bystanderProblems(page, id) {
     const before = s.stats()
     const hit = s.shootBystander()
     await new Promise((resolve) => setTimeout(resolve, 250))
-    return { hit, before, after: s.stats(), hint: document.querySelector('.hud-bystander-hint')?.textContent ?? null }
+    return { hit, before, after: s.stats(), warning: document.querySelector('.score-popup--penalty .score-popup-label')?.textContent ?? null }
   })
   if (!r) return []
   await page.screenshot({ path: path.join(OUT, `${id}-bystander.png`), timeout: SHOT_TIMEOUT })
   await page.evaluate(() => { window.__SC_TEST__.holdFeedback = false })
-  const { hit, before, after, hint } = r
+  const { hit, before, after, warning } = r
   if (!hit) return ['no live climber to check the bystander penalty on']
   const problems = []
   const expected = Math.max(0, before.score - hit.penalty)
@@ -614,7 +614,7 @@ async function bystanderProblems(page, id) {
   if (after.combo !== 0) problems.push(`bystander hit left the combo at ${after.combo}`)
   if (after.kills !== before.kills || after.hits !== before.hits) problems.push('bystander hit counted as a kill or a hit')
   if (after.bystandersHit !== 1) problems.push(`bystandersHit ${after.bystandersHit}, expected 1`)
-  if (!hint) problems.push("no don't-shoot hint after the first bystander hit")
+  if (!warning) problems.push("the first bystander hit's popup didn't say the don't-shoot rule")
   console.log(`  ${id} bystander: score ${before.score} → ${after.score}, combo ${before.combo} → ${after.combo} (${hit.id}, ${before.onScreenBystanders} climbers on screen)`)
   return problems
 }
