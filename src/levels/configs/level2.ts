@@ -1,10 +1,13 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel } from '../pacing'
 import { CHAMPION, ENCORE_POINTS, STAR_SHARES } from '../scoring'
-import { over, withWavesAt } from './shared'
+import { onLook, over, withWavesAt } from './shared'
 
-/** Level 2's first scorpions (#2297): an even line, so none stands on the rails. */
-const STATION_SCORPIONS = { ahead: 500, side: 0, up: 0 } as const
+/** A V of crows flying in over the track. */
+const crowV = (count: number, formationSpread: number) => ({ type: 'crow', count, formation: 'v', formationSpread }) as const
+
+/** Crows straight ahead of the rider, or to the side, in an upright phone's frame too (#2862): between the waves, where it had one thing to shoot or none. */
+const crowsAhead = (count: number, up = 150, ahead = 700, side = 0) => onLook('crow', 'v', 3, count, ahead, side, up)
 
 export const level2: LevelConfig = {
   id: 'level2',
@@ -32,37 +35,50 @@ export const level2: LevelConfig = {
     // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
     // at 34 s: its claws and tail across the flats' slalom, then it ploughs on under the sand, its stinger up for a hit every 2 s (#2354, #2424), and that falls only in the sinkhole
     // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), or, missed there, opens again ahead (#2335), the run ending 2 s after the kill (`endsRun`, #2012); a
-    // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (31 and 32 s, #2509), then one every 2 s from 39 to 47 s (the last two close together, so a phone sees them) carries the wait while it is under the sand (#2322, #2424).
+    // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (31 and 32 s, #2509), then one at 38 s and every 2 s from 41 to 47 s (the last two close together, so a phone sees them) carries the wait while it is under the sand (#2322, #2424).
     // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
     // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
     // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
+    // #2862: an upright phone sees few of the wide Vs, so 28 of their crows fly in on the
+    // rider's look instead (`crowsAhead`), a second or two before the ride would run dry (one is shootable 1.4 to 2 s after its second).
     // #1361: the two packs on the open sand, at the station and before the door, send some of theirs as sand wakes
     // (`wakes`), furrows ploughing in to their slots to be shot at the head before they surface.
     // #1364: the esses' second pack crosses the foot of the dune slip (`slip`): shoot the cornice's crack and it buries them.
     waves: [
-      // From the platform the pack is specks and wakes still under the sand, so four stand in front of the station (#2297).
+      // From the platform the pack is specks and wakes still under the sand, so four stand in front of the station (#2297), in an even line that leaves the rails clear.
       { type: 'scorpion', count: 5, waveLabel: 'Incoming!', formationSpread: 3.5, wakes: 4, weight: 0.01 },
-      { type: 'scorpion', count: 4, formation: 'line', formationOrigin: STATION_SCORPIONS, formationSpread: 2, weight: 0.01 },
-      { type: 'crow', count: 4, formation: 'ring', ...over(500, 0, 150, 0.5), weight: 2 },
-      { type: 'crow', count: 7, waveLabel: 'Over the Top!', formation: 'ring', ...over(290, 80, 80, 0.7), weight: 2 },
-      { type: 'crow', count: 7, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 60 }, weight: 3 },
-      { type: 'crow', count: 9, formation: 'v', formationSpread: 3, weight: 2 },
-      { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, wakes: 3, weight: 3 },
+      { type: 'scorpion', count: 4, formation: 'line', formationOrigin: { ahead: 500, side: 0, up: 0 }, formationSpread: 2, weight: 0.01 },
+      { type: 'crow', count: 4, formation: 'ring', ...over(500, 0, 150, 0.5) },
+      crowsAhead(4, 150, 900),
+      { type: 'crow', count: 7, waveLabel: 'Over the Top!', formation: 'ring', ...over(290, 80, 80, 0.7) },
+      crowsAhead(2),
+      { type: 'crow', count: 7, formation: 'ring', formationOrigin: { ahead: 450, side: 0, up: 60 }, weight: 0.01 },
+      { ...crowsAhead(2), weight: 2 },
+      crowsAhead(3),
+      crowV(7, 3),
+      crowsAhead(3),
+      { type: 'scorpion', count: 5, waveLabel: 'Out of the Sand!', formationSpread: 5, wakes: 3, weight: 2 },
+      crowsAhead(2, 0),
       { type: 'scorpion', count: 3, waveLabel: 'In the Tomb!', darkFloor: true },
       { type: 'scorpion', count: 3, darkFloor: true },
-      { type: 'crow', count: 26, waveLabel: 'Haboob!', formation: 'v', formationSpread: 6, weather: 'sandstorm' },
-      { type: 'scorpion', count: 3, darkFloor: true, weight: 2 },
-      { type: 'crow', count: 26, formation: 'v', formationSpread: 6, weight: 5 },
-      { type: 'crow', count: 9, waveLabel: 'More Crows!', formation: 'v', formationSpread: 3 },
+      { ...crowV(14, 6), waveLabel: 'Haboob!', weather: 'sandstorm' },
+      { type: 'scorpion', count: 3, darkFloor: true },
+      crowsAhead(2, 75, 500, 150),
+      { ...crowV(14, 6), weight: 0.01 },
+      { ...crowsAhead(3, 200, 500), weight: 2 },
+      crowsAhead(2, 0, 500),
+      crowsAhead(3, -75, 500),
+      crowsAhead(2, -75, 500),
+      { ...crowV(9, 3), waveLabel: 'More Crows!' },
       { type: 'scorpion', count: 4, formationSpread: 4, weight: 2 },
-      { type: 'crow', count: 14, formation: 'v', formationSpread: 5 },
+      crowV(12, 5),
       { type: 'scorpion', count: 4, waveLabel: 'Dune Slip!', slip: true, weight: 2 },
-      { type: 'crow', count: 12, formation: 'v', formationSpread: 5 },
+      crowV(12, 5),
       { type: 'scorpion', count: 3, formationSpread: 4, weight: 16 },
     ],
     boss: 'giantScorpion',
     bossAt: 34,
-  }), [[27, 39, 41, 43], { type: 'crow', count: 5, formation: 'v', formationSpread: 5 }], [[45, 47], { type: 'crow', count: 5, formation: 'v', formationSpread: 3 }], [[31], { type: 'crow', count: 3, formation: 'v', formationSpread: 5 }], [[32], { type: 'crow', count: 2, formation: 'v', formationSpread: 5 }]),
+  }), [[27], crowsAhead(5, -75, 900, 300)], [[38, 41, 43], crowV(5, 5)], [[45, 47], crowV(5, 3)], [[31], crowV(3, 5)], [[32], crowV(2, 5)]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: {},
