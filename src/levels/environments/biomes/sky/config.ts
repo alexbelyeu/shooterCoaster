@@ -86,16 +86,14 @@ export const FAR_ISLANDS = {
   ring: [2600, 4300] as const,
 } as const
 
-/** Island colours: the turf, its sunlit edge, the stone keel lit and in shade; the hills' turf in its hollows and on its crowns, and a worn path (#1839). */
-export const ISLAND_COLORS = {
-  turf: 0x6fa046,
-  hollow: 0x4b7a30,
-  crown: 0x9cc45a,
-  path: 0xb4a46e,
-  turfEdge: 0x8dbb55,
-  stone: 0xb08d74,
-  keel: 0x6a5a66,
-} as const
+/** Island colours: the turf, its sunlit edge, the stone keel lit and in shade; the hills' turf in its hollows and on its crowns, and a worn path (#1839). A constant each: as one object the build keeps it whole (#2943). */
+export const ISLAND_TURF = 0x6fa046
+export const ISLAND_HOLLOW = 0x4b7a30
+export const ISLAND_CROWN = 0x9cc45a
+export const ISLAND_PATH = 0xb4a46e
+export const ISLAND_TURF_EDGE = 0x8dbb55
+export const ISLAND_STONE = 0xb08d74
+export const ISLAND_KEEL = 0x6a5a66
 
 /** Where the intro's tour and the results orbit look: the lighthouse. */
 export const LANDMARK_SITE = { x: LIGHTHOUSE.x, z: LIGHTHOUSE.z } as const

@@ -138,7 +138,8 @@ const _to = new THREE.Vector3()
  * `centre` straight ahead, and as the car's nose dips to set it down, lower by as much, so it keeps its place in the view.
  */
 export function towAnchor(out: THREE.Vector3, eye: THREE.Vector3, hx: number, hz: number, look: THREE.Vector3, centre: number): THREE.Vector3 {
-  const { ahead, above } = BLIMP_TOW
+  const ahead = BLIMP_TOW.ahead
+  const above = BLIMP_TOW.above
   const pitchDrop = (ahead * look.y) / Math.max(0.2, Math.hypot(look.x, look.z))
   return out.set(eye.x + hx * ahead + hz * centre, eye.y + above + pitchDrop, eye.z + hz * ahead - hx * centre)
 }

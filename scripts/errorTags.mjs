@@ -15,12 +15,13 @@ export function tagThrows(code, file) {
 
 const lineAt = (code, offset) => code.slice(0, offset).split('\n').length
 
-/** The score compiler's complaints; a bar's own (`ctx.err`) keep their words, which its caller reads the bar number from. */
+/** The score compiler's complaints about a line, and those about a bar (`BAR_COMPLAINT`), which keep `where` it is: their caller reads the bar number from it (#2943). */
 const COMPLAINT = /(?<!\.)\berr\(([\w.[\]]+), (`[^`]*`|'(?:[^'\\\n]|\\.)*')\)/g
+const BAR_COMPLAINT = /\bctx\.err\(`[^`]*\bwhere\b[^`]*`\)/g
 
-/** `scrim/score.ts` with each complaint about a score line replaced by its source position: the unit tests, which run the source, are what a composer reads. */
+/** `scrim/score.ts` with each complaint about a score line replaced by its source position, a bar's by the bar's: the unit tests, which run the source, are what a composer reads. */
 export function tagScoreErrors(code) {
-  return code.replace(COMPLAINT, (_match, line, _message, offset) => `err(${line}, 'score:${lineAt(code, offset)}')`)
+  return code.replace(COMPLAINT, (_match, line, _message, offset) => `err(${line}, 'score:${lineAt(code, offset)}')`).replace(BAR_COMPLAINT, 'ctx.err(where)')
 }
 
 /** three's files whose misuse messages builds shorten (`shortThreeErrors`). */

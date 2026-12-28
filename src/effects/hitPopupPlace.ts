@@ -6,7 +6,10 @@ export const HIT_POPUP = { width: 56, height: 28, rise: 60, gap: 10 } as const
  * radius of `r` px in a frame `frameWidth` wide: on its right, on its left when that runs out of the frame, else above it.
  */
 export function hitPopupPlace(x: number, y: number, r: number, frameWidth: number): { x: number; y: number } {
-  const { width, height, rise, gap } = HIT_POPUP
+  const width = HIT_POPUP.width
+  const height = HIT_POPUP.height
+  const rise = HIT_POPUP.rise
+  const gap = HIT_POPUP.gap
   const beside = y - height / 2 + rise / 2
   if (x + r + gap + width <= frameWidth) return { x: x + r + gap, y: beside }
   if (x - r - gap - width >= 0) return { x: x - r - gap - width, y: beside }
@@ -52,7 +55,10 @@ export const popupBox = ({ width, height }: PopupSize, x: number, startY: number
  */
 export function popupPlace(size: PopupSize, x: number, y: number, frameWidth: number, frameHeight: number, keepOut: readonly Box[], boards: readonly Box[] = []): { screenX: number; startY: number; endY: number } {
   const { width, height } = size
-  const { rise, margin, head, foot } = POPUP_ROOM
+  const rise = POPUP_ROOM.rise
+  const margin = POPUP_ROOM.margin
+  const head = POPUP_ROOM.head
+  const foot = POPUP_ROOM.foot
   const target = grown({ x, y, w: 0, h: 0 }, TARGET_REACH)
   const lefts = [x - width / 2]
   const tops = [y - height / 2]

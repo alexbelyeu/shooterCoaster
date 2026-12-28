@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mergePainted, painted, paintedPolygon, pose, strand, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
-import { ISLAND_COLORS } from './config'
+import { ISLAND_STONE, ISLAND_TURF } from './config'
 import { airshipGeometry, cylinder } from './skyGeometry'
 import { BAY_ROCKS, TURF_SINK } from './skyLayout'
 import { PROP, QUAY_HALF, type Prop, type PropKind, type Rope, type SkyDressing } from './skyDressing'
@@ -109,7 +109,9 @@ function crates(wood: string, band: string): THREE.BufferGeometry[] {
 
 /** A dock: its origin at the island's rim, its deck from `back` inside it to `out` past it along +z, pilings hanging off the edge. */
 function dock(): THREE.BufferGeometry[] {
-  const { deck, back, out } = PROP.dock
+  const deck = PROP.dock.deck
+  const back = PROP.dock.back
+  const out = PROP.dock.out
   const len = back + out
   const mid = (out - back) / 2
   const parts = [
@@ -158,7 +160,7 @@ const plinth = (rTop: number, rFoot: number, sides: number, rings: number, top: 
   [painted(new THREE.CylinderGeometry(rTop, rFoot, 1, sides, rings).translate(0, -0.5, 0), (_x, y) => (y > -0.01 ? top : stone(y)))]
 
 /** Turf on stone in bands. */
-const terrace = () => plinth(1, 1.04, 9, 1, ISLAND_COLORS.turf, (y) => (Math.floor(-y * 3) % 2 ? '#9a7f6e' : ISLAND_COLORS.stone))
+const terrace = () => plinth(1, 1.04, 9, 1, ISLAND_TURF, (y) => (Math.floor(-y * 3) % 2 ? '#9a7f6e' : ISLAND_STONE))
 /** Rough stone, mossy on top. */
 const crag = (stone: THREE.ColorRepresentation) => plinth(0.55, 1, 6, 2, '#7a9a4a', () => stone)
 /** Water in a stone basin. */
@@ -182,7 +184,7 @@ function templates(): Record<PropKind, THREE.BufferGeometry[]> {
     mast: [mergePainted(mast())],
     airship: [airshipGeometry(true)],
     terrace: [mergePainted(terrace())],
-    crag: [ISLAND_COLORS.stone, '#9c8070'].map((c) => mergePainted(crag(c))),
+    crag: [ISLAND_STONE, '#9c8070'].map((c) => mergePainted(crag(c))),
     pond: [mergePainted(pond())],
     root: ['#5a4230', '#4f8a3a'].map((c) => mergePainted(root(c))),
   }
@@ -225,7 +227,7 @@ function quayParts(quay: SkyDressing['quay']): THREE.BufferGeometry[] {
   const at = (n: number, out: number, y: number): Vec3 => [quay[n].x - quay[n].tz * out, y, quay[n].z + quay[n].tx * out]
   const slab = (n: number, from: number, to: number, y: number, color: string) =>
     paintedPolygon([[n, from], [n, to], [n + 1, from], [n, to], [n + 1, to], [n + 1, from]].flatMap(([k, out]) => at(k, out, y)), color)
-  const parts = BAY_ROCKS.map(([x, z]) => cylinder(30, 6, 90, 7, ISLAND_COLORS.stone, [x, -TURF_SINK - 90, z]))
+  const parts = BAY_ROCKS.map(([x, z]) => cylinder(30, 6, 90, 7, ISLAND_STONE, [x, -TURF_SINK - 90, z]))
   for (let n = 0; n < quay.length - 1; n++) {
     parts.push(slab(n, -QUAY_HALF, QUAY_HALF, 2, n % 3 ? '#a87c4f' : '#93693f'))
     for (const side of [-QUAY_HALF, QUAY_HALF - 4]) parts.push(slab(n, side, side + 4, 3, '#e8c9a0'))
