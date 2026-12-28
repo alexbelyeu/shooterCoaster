@@ -1,8 +1,9 @@
 import * as THREE from 'three'
-import { mergePainted, painted, pose, strand, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
+import { mergePainted, painted, paintedPolygon, pose, strand, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
 import { ISLAND_COLORS } from './config'
-import { airshipGeometry } from './skyGeometry'
-import { PROP, type Prop, type PropKind, type Rope, type SkyDressing } from './skyDressing'
+import { airshipGeometry, cylinder } from './skyGeometry'
+import { BAY_ROCKS, TURF_SINK } from './skyLayout'
+import { PROP, QUAY_HALF, type Prop, type PropKind, type Rope, type SkyDressing } from './skyDressing'
 
 // Sky Harbour's island dressing (#1754): each prop kind built once per colourway at scale 1, copied to every place
 // `skyDressing.ts` gives it and merged with the rigging into one vertex-coloured mesh (one draw). Callers dispose.
@@ -23,9 +24,6 @@ function gable(w: number, rise: number, len: number, over: number, color: string
 /** A four-sided hipped roof over `w` × `d`, rising `rise` from y, `z` along. */
 const hip = (w: number, d: number, rise: number, color: string, y: number, z = 0) =>
   painted(new THREE.ConeGeometry(1, rise, 4).rotateY(Math.PI / 4), color, [0, y + rise / 2, z], [0, 0, 0], [w / Math.SQRT2, 1, d / Math.SQRT2])
-
-const cylinder = (rTop: number, rBottom: number, h: number, sides: number, color: THREE.ColorRepresentation, at: Vec3, open = false) =>
-  painted(new THREE.CylinderGeometry(rTop, rBottom, h, sides, 1, open), color, [at[0], at[1] + h / 2, at[2]])
 
 const WOOD = '#6b4a2e'
 const DARK_WOOD = '#4e3a2a'
@@ -97,11 +95,15 @@ function lamp(): THREE.BufferGeometry[] {
   ]
 }
 
-function crates(wood: string): THREE.BufferGeometry[] {
+/** A cargo crate: a pale lid, a dark band round its middle. */
+const crate = (size: number, wood: string, band: string, at: Vec3, turn = 0) =>
+  painted(new THREE.BoxGeometry(size, size, size, 1, 3, 1), (_x, y) => (y > size * 0.49 ? '#e8c9a0' : Math.abs(y) < size * 0.1 ? band : wood), [at[0], at[1] + size / 2, at[2]], [0, turn, 0])
+
+function crates(wood: string, band: string): THREE.BufferGeometry[] {
   return [
-    box(9, 9, 9, wood),
+    crate(9, wood, band, [0, 0, 0]),
+    crate(7, '#a87c4f', band, [1, 9, 1], 0.7),
     box(8, 8, 8, '#7d5735', [9, 0, 3], [0, 0.4, 0]),
-    box(7, 7, 7, wood, [2, 9, 1], [0, 0.7, 0]),
   ]
 }
 
@@ -174,7 +176,7 @@ function templates(): Record<PropKind, THREE.BufferGeometry[]> {
     tree: ['#4f8a3a', '#6aa84f', '#e39bb0'].map((c) => mergePainted(tree(c))),
     pine: ['#2f6b3f', '#3e7d4a'].map((c) => mergePainted(pine(c))),
     lamp: [mergePainted(lamp())],
-    crates: ['#a87c4f', '#8f6a40'].map((c) => mergePainted(crates(c))),
+    crates: [['#a87c4f', '#c8352e'], ['#93693f', '#3d6e8f']].map(([w, b]) => mergePainted(crates(w, b))),
     dock: [mergePainted(dock())],
     crane: [mergePainted(crane())],
     mast: [mergePainted(mast())],
@@ -218,8 +220,21 @@ function ropeParts(r: Rope): THREE.BufferGeometry[] {
   return parts
 }
 
-/** Every prop and rope of the dressing in world space, one geometry. */
-export function skyDressingGeometry({ props, ropes }: SkyDressing): THREE.BufferGeometry {
+/** The quay (#2908), its kerbs, and the loose rocks the ride's towers stand on in the bay. */
+function quayParts(quay: SkyDressing['quay']): THREE.BufferGeometry[] {
+  const at = (n: number, out: number, y: number): Vec3 => [quay[n].x - quay[n].tz * out, y, quay[n].z + quay[n].tx * out]
+  const slab = (n: number, from: number, to: number, y: number, color: string) =>
+    paintedPolygon([[n, from], [n, to], [n + 1, from], [n, to], [n + 1, to], [n + 1, from]].flatMap(([k, out]) => at(k, out, y)), color)
+  const parts = BAY_ROCKS.map(([x, z]) => cylinder(30, 6, 90, 7, (_x, y) => (y > 44 ? ISLAND_COLORS.turf : ISLAND_COLORS.stone), [x, -TURF_SINK - 90, z]))
+  for (let n = 0; n < quay.length - 1; n++) {
+    parts.push(slab(n, -QUAY_HALF, QUAY_HALF, 2, n % 3 ? '#a87c4f' : '#93693f'))
+    for (const side of [-QUAY_HALF, QUAY_HALF - 4]) parts.push(slab(n, side, side + 4, 3, '#e8c9a0'))
+  }
+  return parts
+}
+
+/** Every prop and rope of the dressing and the quay in world space, one geometry. */
+export function skyDressingGeometry({ props, ropes, quay }: SkyDressing): THREE.BufferGeometry {
   const kinds = templates()
   const m = new THREE.Matrix4()
   const parts = props.map((p) => {
@@ -227,6 +242,7 @@ export function skyDressingGeometry({ props, ropes }: SkyDressing): THREE.Buffer
     return set[p.variant % set.length].clone().applyMatrix4(propMatrix(p, m))
   })
   for (const r of ropes) parts.push(...ropeParts(r))
+  parts.push(...quayParts(quay))
   for (const set of Object.values(kinds)) for (const g of set) g.dispose()
   return sunShaded(mergePainted(parts))
 }

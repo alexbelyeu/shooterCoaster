@@ -1,8 +1,8 @@
 import type { ArcTable } from '@/track/arcLength'
-import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
+import { buildTrackIndex, trackFrameAt, type TrackFrame } from '@/levels/environments/shared/trackClearance'
 import { createRng, type Rng } from '@/utils/rng'
-import { LIGHTHOUSE, MAST, STATION } from './config'
-import type { Island, SkyLayout } from './skyLayout'
+import { HARBOUR, LIGHTHOUSE, MAST, STATION } from './config'
+import { harbourShore, type Island, type SkyLayout } from './skyLayout'
 
 // What stands on and hangs off Sky Harbour's islands (#1754: Alex found them "just green plains"), pure. Nothing stands
 // within `TRACK_GAP` of the rails in plan; `skyDressingGeometry.ts` builds it all into one mesh.
@@ -41,7 +41,13 @@ export interface Rope {
 export interface SkyDressing {
   props: Prop[]
   ropes: Rope[]
+  /** The planked quay the ride leaves the station along (#2908): the ride at every plank's edge. */
+  quay: TrackFrame[]
 }
+
+/** The quay's half-width, and the planks along it: from the pier's end to past where the lift takes the car. */
+export const QUAY_HALF = 58
+const QUAY = { from: 45, planks: 82, plank: 6 } as const
 
 /** Prop sizes the layout plans round, at scale 1 (the geometry is built to them). */
 export const PROP = {
@@ -104,8 +110,26 @@ export function skyDressing(layout: SkyLayout, track: ArcTable, bare: readonly n
       ropes.length = ropeCount
     }
   })
-  return { props, ropes }
+  // Cleared after the dressing, not refused while placing, so every other island keeps its seed (#2908)
+  const ashore = (x: number, z: number, r: number) => {
+    const [dx, dz] = [x - HARBOUR.x, z - HARBOUR.z]
+    const reach = harbourShore(dx, dz) * HARBOUR.radius
+    const d = Math.hypot(dx, dz)
+    return reach === HARBOUR.radius || d > 700 || d + r < reach * 0.97
+  }
+  const kept = props.filter((p) => ashore(p.x, p.z, footprint(p)))
+  const rigged = ropes.filter((r) => [r.a, r.b].every(([x, , z]) => ashore(x, z, 4)))
+  const quay = Array.from({ length: QUAY.planks }, (_, i) => trackFrameAt(track, QUAY.from + i * QUAY.plank))
+  for (const n of CARGO) {
+    const { x, z, tx, tz } = quay[Math.abs(n)]
+    const out = Math.sign(n) * 66
+    kept.push({ kind: 'crates', x: x - tz * out, y: 0, z: z + tx * out, yaw: n, scale: 1.25, height: 0, variant: n & 1 })
+  }
+  return { props: kept, ropes: rigged, quay }
 }
+
+/** Cargo stacked along the quay: the plank each stack stands by, to the rider's left when negative. */
+const CARGO = [14, 23, -45, 57] as const
 
 interface Spot { x: number; z: number }
 interface Patch extends Spot { spread: number }
