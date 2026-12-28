@@ -9,14 +9,13 @@ const CAR = { length: 16, width: 7.5, height: 5, trail: 18, streak: 60, film: 0.
 
 /** One car, nose to +z: a dark body run through by a light rod, white ahead and red behind (a bare lamp was a speck from the ride), over its lights' streak on the wet road. Caller disposes. */
 export function createCarGeometry(): THREE.BufferGeometry {
-  const { length, width, height, trail, streak, film } = CAR
   const lights = (_x: number, _y: number, z: number) => (z > 0 ? CAR.head : CAR.tail)
   // Two segments along z, so each triangle lies wholly ahead of the middle or behind it
-  const rod = openBox(new THREE.BoxGeometry(width - 1, 1.8, length + trail * 2, 1, 1, 2))
+  const rod = openBox(new THREE.BoxGeometry(CAR.width - 1, 1.8, CAR.length + CAR.trail * 2, 1, 1, 2))
   return mergePainted([
-    paintedAt(openBox(new THREE.BoxGeometry(width, height, length)), CAR.body, pose([0, height / 2, 0])),
-    paintedAt(rod, lights, pose([0, height * 0.5, 0])),
-    paintedAt(new THREE.PlaneGeometry(width * 1.4, streak * 2, 1, 2).rotateX(-Math.PI / 2), lights, pose([0, film, 0])),
+    paintedAt(openBox(new THREE.BoxGeometry(CAR.width, CAR.height, CAR.length)), CAR.body, pose([0, CAR.height / 2, 0])),
+    paintedAt(rod, lights, pose([0, CAR.height * 0.5, 0])),
+    paintedAt(new THREE.PlaneGeometry(CAR.width * 1.4, CAR.streak * 2, 1, 2).rotateX(-Math.PI / 2), lights, pose([0, CAR.film, 0])),
   ])
 }
 

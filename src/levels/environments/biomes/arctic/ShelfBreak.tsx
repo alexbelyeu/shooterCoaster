@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
@@ -91,8 +91,7 @@ const fragmentShader = /* glsl */ `
 `
 
 function createSea(): { geometry: THREE.PlaneGeometry; material: THREE.ShaderMaterial } {
-  const { minX, maxX, minZ, maxZ } = SHELF_BOUNDS
-  const geometry = new THREE.PlaneGeometry(maxX - minX, maxZ - minZ).rotateX(-Math.PI / 2).translate((minX + maxX) / 2, SHELF.waterY, (minZ + maxZ) / 2)
+  const geometry = new THREE.PlaneGeometry(SHELF_BOUNDS.maxX - SHELF_BOUNDS.minX, SHELF_BOUNDS.maxZ - SHELF_BOUNDS.minZ).rotateX(-Math.PI / 2).translate((SHELF_BOUNDS.minX + SHELF_BOUNDS.maxX) / 2, SHELF.waterY, (SHELF_BOUNDS.minZ + SHELF_BOUNDS.maxZ) / 2)
   const material = new THREE.ShaderMaterial({
     vertexShader: worldVertex,
     fragmentShader,
@@ -116,6 +115,10 @@ function clearanceSamples({ count, x, y, z }: ArcTable): TrackSample[] {
   return Array.from({ length: CLEARANCE_SAMPLES }, (_, n) => Math.floor((n * count) / CLEARANCE_SAMPLES)).map((i) => ({ x: x[i], y: y[i], z: z[i] }))
 }
 
+const _at = new THREE.Vector3()
+const _dummy = new THREE.Object3D()
+const _pose: FloePose = { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 1 }
+
 /**
  * Antarctica's shelf break (#1384, `shelfBreak.ts`): at the airtime crest the crack races along the shelf (drawn on the
  * sea's plane, which shows nothing else until then), with a boom and a shake, then the sea opens out from it and the floes
@@ -138,34 +141,35 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
     for (let i = 0; i < mesh.instanceMatrix.count; i++) mesh.setColorAt(i, new THREE.Color(i < floes.length ? '#fff' : 0x58c4ea))
     return mesh
   }, [floeGeometry, floeMaterial, floes, seracs])
-  const [state] = useState(() => ({ last: Number.NaN, played: CLIFFS.map(() => false), pose: { x: 0, y: 0, z: 0, yaw: 0, tiltX: 0, tiltZ: 0, scale: 1 } as FloePose, dummy: new THREE.Object3D(), at: new THREE.Vector3() }))
+  const last = useRef(Number.NaN)
+  const played = useRef<boolean[]>([])
   const runId = useGameStore((s) => s.runId)
 
   useDispose(sea, floeGeometry, floeMaterial, floeMesh)
   // A restart's boom waits for its own crest
   // and a restart stands the ice back up; the boss that brings it down never does, it leaves before the run ends
   useEffect(() => {
-    state.last = Number.NaN
-    state.played.fill(false)
+    last.current = Number.NaN
+    played.current = []
     resetCalved()
     return resetCalved
-  }, [runId, state])
+  }, [runId])
 
   useFrame(() => {
     const t = levelTime()
-    if (state.last < SHELF.crackAt && t >= SHELF.crackAt && t < SHELF.crackAt + 1) {
+    if (last.current < SHELF.crackAt && t >= SHELF.crackAt && t < SHELF.crackAt + 1) {
       eventBus.emit(CAMERA_TRAUMA_EVENT, CRACK_TRAUMA, CRACK_TRAUMA_MS)
-      sfx().iceBreak(placeSound(state.at.set(CRACK_PATH[1][0], SHELF.waterY, CRACK_PATH[1][1])))
+      sfx().iceBreak(placeSound(_at.set(CRACK_PATH[1][0], SHELF.waterY, CRACK_PATH[1][1])))
     }
     for (let i = 0; i < CLIFFS.length; i++) {
-      // A flag, not `state.last`: the Yeti may calve after this callback ran in the same frame
-      if (state.played[i] || t < CALVED[i]) continue
-      state.played[i] = true
-      state.at.set(RAILS_X - 130, SHELF.waterY + 60, CLIFFS[i] + 90)
-      getExplosionPool()?.explode(state.at, SNOW_BURST_DEATH_STYLE)
-      sfx().iceBreak(placeSound(state.at))
+      // A flag, not `last`: the Yeti may calve after this callback ran in the same frame
+      if (played.current[i] || t < CALVED[i]) continue
+      played.current[i] = true
+      _at.set(RAILS_X - 130, SHELF.waterY + 60, CLIFFS[i] + 90)
+      getExplosionPool()?.explode(_at, SNOW_BURST_DEATH_STYLE)
+      sfx().iceBreak(placeSound(_at))
     }
-    state.last = t
+    last.current = t
     const u = sea.material.uniforms
     u.uFront.value = crackFront(t)
     u.uReach.value = seaReach(t)
@@ -177,17 +181,16 @@ export default function ShelfBreak({ heightFn, track }: { heightFn: HeightFuncti
       floeMesh.count = 0
       return
     }
-    const { pose, dummy } = state
     const slabs = floes.length + seracs.length
     for (let i = 0; i < slabs; i++) {
       const serac = i < floes.length ? null : seracs[i - floes.length]
-      if (serac) seracPose(serac, t, pose)
-      else floePose(floes[i], t, pose)
-      dummy.position.copy(pose)
-      dummy.rotation.set(pose.tiltX, pose.yaw, pose.tiltZ)
-      dummy.scale.set(pose.scale, serac ? serac.height / SHELF.floeThickness : 1, pose.scale)
-      dummy.updateMatrix()
-      floeMesh.setMatrixAt(i, dummy.matrix)
+      if (serac) seracPose(serac, t, _pose)
+      else floePose(floes[i], t, _pose)
+      _dummy.position.copy(_pose)
+      _dummy.rotation.set(_pose.tiltX, _pose.yaw, _pose.tiltZ)
+      _dummy.scale.set(_pose.scale, serac ? serac.height / SHELF.floeThickness : 1, _pose.scale)
+      _dummy.updateMatrix()
+      floeMesh.setMatrixAt(i, _dummy.matrix)
     }
     floeMesh.count = slabs
     floeMesh.instanceMatrix.needsUpdate = true

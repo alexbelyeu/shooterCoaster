@@ -230,14 +230,13 @@ export const shippedGuardianThroat = (track: TrackParams) => throatOn(buildArcTa
 function guardianThroatDark(curve: ReturnType<typeof createSplineCurve>): DarkSectionSpec {
   const table = buildArcTable(curve)
   const throat = throatOn(table)
-  const { ramp, flashReach, reach } = THROAT_DARK
   const at = (s: number) => tAtDistance(table, s)
   return {
-    from: at(throat.mouthS - ramp),
+    from: at(throat.mouthS - THROAT_DARK.ramp),
     to: at(throat.heartS - GUARDIAN_DIVE.rearAhead),
-    ramp: at(throat.mouthS) - at(throat.mouthS - ramp),
-    flashReach,
-    reach,
+    ramp: at(throat.mouthS) - at(throat.mouthS - THROAT_DARK.ramp),
+    flashReach: THROAT_DARK.flashReach,
+    reach: THROAT_DARK.reach,
     gated: true,
   }
 }

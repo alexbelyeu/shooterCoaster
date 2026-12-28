@@ -117,14 +117,15 @@ export const TEMPLE_HEIGHT = TEMPLE.tiers * TEMPLE.tierHeight + 110
 export const GUARDIAN_SITE = { x: -700, z: -50 } as const
 /**
  * Where it fights level 8's straight (#2507), `side` units left of the rails (negative: right) near their end: out of the ground
- * at `first`, across to `second`, then back and nearer (`near`). An upright phone stands it `narrow` off them, its glyphs in the
- * frame, and starts it from the other side, where no tree hides them. On the ground until its chest breaks, then sunk to `y`, its
+ * at `first`, across to `second`, then back (`near`), turned `turn` off the car (radians) so each bank shows another side of it (#2857).
+ * An upright phone stands it `narrow` off them at `narrowX`, its glyphs in the frame and the crossing seen, and starts it from the other side,
+ * where no tree hides them. On the ground until its chest breaks, then sunk to `y`, its
  * eyes in the frame (`guardianMotion.test.ts`).
  */
 export const GUARDIAN_BANKS = {
-  first: { x: 250, y: -200, side: 330, narrow: -100 },
-  second: { x: 260, y: -200, side: -250, narrow: 112 },
-  near: { x: 350, y: -280, side: 150, narrow: -110 },
+  first: { x: 250, narrowX: 250, y: -200, side: 380, narrow: -100, turn: 0 },
+  second: { x: 410, narrowX: 200, y: -280, side: -310, narrow: 190, turn: 0.4 },
+  near: { x: 350, narrowX: 350, y: -280, side: 210, narrow: -110, turn: -0.4 },
 } as const
 
 /**

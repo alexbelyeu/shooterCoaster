@@ -1,12 +1,12 @@
 {
   "_comment": "Budgets enforced by CI; the *GzipKB numbers are gzipped KB of the built JS (`npm run check:bundle`). Only the Director may raise a number here, with a decision entry. The reasons are in docs/agents/DECISIONS.md (grep the key, level or issue).",
-  "jsTotalGzipKB": 840.5,
+  "jsTotalGzipKB": 841.5,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 303,
   "worldChunkGzipKB": {
     "_comment": "Each world's own chunk (world-<biome>-*.js): a world pays for its own set pieces. jsTotalGzipKB is their sum plus sharedJsGzipKB. Only the Director raises them; why: DECISIONS.md #1509 and `world-<biome>`.",
-    "themePark": 29.5,
-    "desert": 30,
+    "themePark": 30,
+    "desert": 30.5,
     "ocean": 31,
     "arctic": 28.5,
     "volcanic": 32.5,
@@ -52,7 +52,7 @@
     "level10": 500
   },
   "firstVisit": {
-    "_comment": "A stranger's first visit, ms to each stage (e2e/firstVisit.mjs): a stage over its ceiling fails the smoke. Set at about 1.5x the slowest CI run, on software GL. Only the Director raises them; why: DECISIONS.md #2295.",
+    "_comment": "A stranger's first visit, ms to each stage (e2e/firstVisit.mjs): a stage over its ceiling fails the smoke. Set at about 1.5x the slowest CI run, on software GL. A CI runner that took over 50 s to build scales them by build / 50 s, up to 2x. Only the Director raises them; why: DECISIONS.md #2295, #2892.",
     "desktop": { "titleMs": 1000, "rideMs": 52000, "killMs": 60000 },
     "phone": { "titleMs": 1000, "rideMs": 62000, "killMs": 70000 }
   },

@@ -71,14 +71,13 @@ const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math
 
 /** The last sample of a straight run at the Guardian's site, or -1: the finale's straight on level 8's track. */
 export function finaleStraightEnd(table: ArcTable): number {
-  const { aimDeg, straightDeg, straightRun } = GUARDIAN_THROAT
   for (let i = table.count - 2; i > 0; i--) {
-    if (table.s[i] < straightRun) break
+    if (table.s[i] < GUARDIAN_THROAT.straightRun) break
     const h = heading(table, i)
     const toSite = Math.atan2(GUARDIAN_SITE.x - table.x[i], GUARDIAN_SITE.z - table.z[i])
-    if (turn(h, toSite) > aimDeg * DEG) continue
-    const back = sampleAt(table, table.s[i] - straightRun)
-    if (turn(h, heading(table, back)) <= straightDeg * DEG) return i
+    if (turn(h, toSite) > GUARDIAN_THROAT.aimDeg * DEG) continue
+    const back = sampleAt(table, table.s[i] - GUARDIAN_THROAT.straightRun)
+    if (turn(h, heading(table, back)) <= GUARDIAN_THROAT.straightDeg * DEG) return i
   }
   return -1
 }
@@ -87,9 +86,8 @@ export function finaleStraightEnd(table: ArcTable): number {
 export function guardianThroat(table: ArcTable): GuardianThroat | null {
   const end = finaleStraightEnd(table)
   if (end < 0) return null
-  const { railY, mouthZ, heartZ, endMargin } = GUARDIAN_THROAT
-  const heartS = table.s[end] - endMargin
-  const mouthS = heartS - (mouthZ - heartZ) * GUARDIAN_SCALE
+  const heartS = table.s[end] - GUARDIAN_THROAT.endMargin
+  const mouthS = heartS - (GUARDIAN_THROAT.mouthZ - GUARDIAN_THROAT.heartZ) * GUARDIAN_SCALE
   if (mouthS < 0) return null
   const m = sampleAt(table, mouthS)
   const b = sampleAt(table, heartS)
@@ -100,8 +98,8 @@ export function guardianThroat(table: ArcTable): GuardianThroat | null {
   const yaw = Math.atan2(-fx, -fz)
   const pitch = Math.asin(fy / len)
   // Its lips' rail point, (0, railY, mouthZ) in its model frame, onto the mouth's sample: rotate by pitch (x), then yaw (y).
-  const ly = railY * Math.cos(pitch) - mouthZ * Math.sin(pitch)
-  const lz = railY * Math.sin(pitch) + mouthZ * Math.cos(pitch)
+  const ly = GUARDIAN_THROAT.railY * Math.cos(pitch) - GUARDIAN_THROAT.mouthZ * Math.sin(pitch)
+  const lz = GUARDIAN_THROAT.railY * Math.sin(pitch) + GUARDIAN_THROAT.mouthZ * Math.cos(pitch)
   return {
     mouthS,
     heartS,

@@ -5,7 +5,8 @@ import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { rideModel } from '@/track/ridePhysics'
 import { getTrackDimensions } from '@/track/trackDimensions'
-import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { createRng, hashString } from '@/utils/rng'
 import { BIOMES, biomeHeightFunction } from '@/levels/environments/biomeRegistry'
 import { COLOR_RAMP as DESERT_RAMP } from '@/levels/environments/biomes/desert/config'
@@ -19,8 +20,9 @@ import { surfaced, unearths, wakeDistance, wakePoint, wakeScale, wakeSetsOff } f
 const level = shippedLevels().find((l) => l.id === 'level2')!
 const curve = createTrackCurve(level.track)
 const table = buildArcTable(curve)
-const heightFn = biomeHeightFunction(level.biome, sampleTrackPath((t) => curve.getPointAt(t)))
-const groundFn = createTerrainSurface(heightFn, getTerrainMeshSize(level.biome))
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const heightFn = biomeHeightFunction(level.biome, trackSamples)
+const groundFn = drawnTerrain(level.biome, heightFn, trackSamples).surface
 const keepOff = BIOMES[level.biome].keepOff?.(groundFn, table) ?? []
 const index = buildTrackIndex(table)
 const rides = rideAheadOfWaves(table, rideModel(level.track, table), level.enemies, level.boss?.at, getTrackDimensions(level.track).trackScale)

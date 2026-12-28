@@ -23,10 +23,10 @@ export default function Towers({ name, towers, signs, groundFn, generator, sunri
   const [box, matrices] = useMemo(() => {
     const masses = towers.flatMap((tower) => {
       const base = towerBase(tower, groundFn)
-      return massesOf(tower, generator).map((mass) => ({ mass, tower, base }))
+      return massesOf(tower).map((mass) => ({ mass, tower, base }))
     })
     return [createTowerGeometry(masses), masses.map(massMatrix)]
-  }, [towers, groundFn, generator])
+  }, [towers, groundFn])
   const [windows, glow] = useMemo(() => [createTowerMaterial({ generator, sunrise }), createNeonMaterial({ generator, sunrise })], [generator, sunrise])
   const neon = useMemo(() => neonGeometry(signs, !generator), [signs, generator])
   useNeonClock()

@@ -39,7 +39,7 @@ export interface NightSight {
 
 /** A hit sight going up in `colors`: 48 lights, moved by `more`. */
 export const nightBurst = (colors: readonly string[], sound: KillSound, more?: Partial<DeathLayer>): DeathStyle => ({
-  layers: [layer({ shape: 'mote', count: 48, colors, glow: 1.3, speed: [30, 80], drag: 1.2, size: 4, hold: 0.5, ...more })],
+  layers: [layer('mote', 48, 4, colors, [30, 80], { glow: 1.3, drag: 1.2, hold: 0.5, ...more })],
   lifetime: 2.6, scale: 3, sound,
 })
 

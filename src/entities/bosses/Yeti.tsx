@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { groundBurst, shake } from './groundBurst'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
-import { BOSS_DEFEAT_BURST_OFFSETS, BOSS_DEFEAT_DEATH_STYLE, scaleDeathStyle } from '@/effects/deathStyles'
+import { BOSS_DEFEAT_BURST_OFFSETS, fallOf, scaleDeathStyle } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/arctic/encore'
 import { SNOWBALL_DEATH_STYLE, SNOW_BURST_DEATH_STYLE, YETI_PART_DEATH_STYLE } from '@/effects/worldDeathStyles/arctic'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { AURORA_DEFAULT_INTENSITY, AURORA_INTENSITY_EVENT } from '@/levels/environments/biomes/arctic/aurora'
@@ -51,8 +52,6 @@ const FALL_SNOW = scaleDeathStyle(SNOW_BURST_DEATH_STYLE, 0.45)
 const EXIT_SECONDS = YETI_FALL.sinkAt + YETI_FALL.sinkS
 /** Half its height at scale 1. */
 const HALF_HEIGHT = 450
-/** Its defeat confetti aboard, at its size on the car: full size the bursts flew past the rider as slabs (#2122). */
-const ABOARD_BURST = scaleDeathStyle(BOSS_DEFEAT_DEATH_STYLE, YETI_BOARD.scale)
 
 const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
@@ -246,12 +245,13 @@ export default function Yeti(props: BossProps) {
       const fighting = sinceDefeat < 0
       const beaten = !fighting && !burst
       if (beaten) {
-        // Its own defeat burst (not BossBase's `defeatBurst`), so it can shrink with it aboard; shared JS has no room (#2122).
+        // Its own defeat burst (not BossBase's `defeatBurst`), so it can shrink with it aboard: full size the bursts flew past the rider as slabs (#2122).
         burst = true
         nextPuff = 0
         const k = landed ? YETI_BOARD.scale : 1
         root.getWorldPosition(_p)
-        for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(k).add(_p), landed ? ABOARD_BURST : BOSS_DEFEAT_DEATH_STYLE)
+        const fall = fallOf(encore.burst, k)
+        for (const o of BOSS_DEFEAT_BURST_OFFSETS) getExplosionPool()?.explode(_burstAt.copy(o).multiplyScalar(k).add(_p), fall)
       }
       camera.getWorldPosition(_cam)
       if (fighting && age >= YETI_BOARD_BY_S) for (const f of FISTS) forfeit(f)

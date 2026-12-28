@@ -17,10 +17,10 @@ const COLUMNAR_BASE_RADIUS = 4
 const dome = (r: number, theta: number) => new THREE.SphereGeometry(r, 10, 6, 0, Math.PI * 2, 0, theta)
 
 /** Desert ground clutter: saguaro, barrel and columnar cacti, rocks and tumbleweeds. Every scatter has its own fixed seed, so the layout is the same each visit. */
-export default function DesertDecorations({ heightFn }: BiomeDecorationsProps) {
+export default function DesertDecorations({ heightFn, groundFn }: BiomeDecorationsProps) {
   const { props, casters } = useMemo(() => {
     /** `count` sites off the sinkhole, between `minR` and `maxR` from the middle. */
-    const scatter = (seed: number, count: number, minR: number, maxR = 2800) => scatterPositions(createRng(seed), count, minR, maxR, heightFn).filter(offSinkhole)
+    const scatter = (seed: number, count: number, minR: number, maxR = 2800) => scatterPositions(createRng(seed), count, minR, maxR, heightFn, groundFn).filter(offSinkhole)
     const casters: ShadowCaster[] = []
     const matte = (color: string) => new THREE.MeshPhongMaterial({ color, flatShading: true })
     const green = new THREE.MeshPhongMaterial({ color: '#2a7d3a', specular: '#558844', flatShading: true })
@@ -82,7 +82,7 @@ export default function DesertDecorations({ heightFn }: BiomeDecorationsProps) {
       tumbleweed.matrices.push(pose([x, y + s, z], undefined, [s, s, s]))
     }
     return { casters, props: [trunk, cap, arm, barrel, flower, column, rock, tumbleweed] }
-  }, [heightFn])
+  }, [heightFn, groundFn])
   useContactShadows(casters)
   useDispose(props)
 

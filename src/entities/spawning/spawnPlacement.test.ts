@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import { createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { createRng } from '@/utils/rng'
 import type { EnemyWave, Formation, RiddenLevel, WallSurface } from '@/types/level'
 import { buildArcTable, type ArcTable } from '@/track/arcLength'
@@ -51,8 +52,9 @@ const besideTrack = (w: EnemyWave) => !choreographed(w.formation) && ENEMY_PLACE
 function world(level: RiddenLevel) {
   const curve = createTrackCurve(level.track)
   const table = buildArcTable(curve)
-  const heightFn = biomeHeightFunction(level.biome, sampleTrackPath((t) => curve.getPointAt(t)))
-  const groundFn = createTerrainSurface(heightFn, getTerrainMeshSize(level.biome))
+  const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+  const heightFn = biomeHeightFunction(level.biome, trackSamples)
+  const groundFn = drawnTerrain(level.biome, heightFn, trackSamples).surface
   // What EnemySpawner hands each wave: the ride from GO over its entry and its window.
   const { trackScale } = getTrackDimensions(level.track)
   const hardRoute = hardRouteFor(curve, level.track.mechanics)
@@ -450,6 +452,7 @@ describe('level6: dust hung on the look (#2416)', () => {
       const slots = formationSlots('line', wave.count, createRng(1337), wave.formationSpread)
       const placed = placeFormationWave({ table, riderIndex, camera: trackPoint(table, riderIndex), formation: 'line', origin: wave.formationOrigin, type: wave.type, groundFn, slots, ride, bounds })
       const looks = Array.from({ length: 16 }, (_, i) => riderFrame(table, indexAhead(table, riderIndex, ride.riddenAfter!(1.2 + i / 10)), ride.trackScale))
+      expect(placed.every((p) => p.floor)).toBe(true)
       expect(placed.every(({ position }) => insideBounds(position, bounds!))).toBe(true)
       const toRails = Math.min(...placed.map(({ position }) => dist(position, trackPoint(table, nearestIndex(table, position)))))
       expect(toRails).toBeGreaterThan((ENEMY_SILHOUETTE[wave.type] / 2) * (wave.scale ?? 1))

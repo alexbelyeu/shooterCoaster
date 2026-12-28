@@ -52,12 +52,12 @@ it fails as a stalled render loop only if the frames haven't rendered by 4× `--
 `<id>-enemy.png` (4× close-up of the largest on-screen enemy, time frozen), on level6 `level6-bystander.png` (#518: first in
 its combat, two kills (their real shot left to land or fly out first) and a primed 5-chain, then `shootBystander()` on a live climber: the score must drop by the penalty it returns
 (floored at 0; any level whose `stats().levelBystanders` is above 0 gets this check), the combo reset, no kill or hit counted, `bystandersHit` 1 and the don't-shoot hint shown; the shot holds the red
-"−18 · Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log; then, time frozen, at 960x540, 390x844 and 844x390 the hint must clear a wave card, GO!, the crosshair, the meter and a trick call, and there and at 320x568 every boss's "is down!" must stay on one line, clear of its bar and the panels: `hudSigns.mjs`, #2627), on level8 with the nightly's `falls` step `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
+"−18 Don't shoot climbers!" popup and the chalk puff; `level6 bystander: score a → b, combo 5 → 0` in the log; then, time frozen, at 960x540, 390x844 and 844x390 the hint must clear a wave card, GO!, the crosshair, the meter and a trick call, and there and at 320x568 every boss's "is down!" must stay on one line, clear of its bar and the panels: `hudSigns.mjs`, #2627), on level8 with the nightly's `falls` step `level8-falls-open.png` and `level8-falls.png` (#1416: after the on-ride photo, the car held
 behind the curtain's chord, time frozen: with the sluice gate open the sheet must run; then `shutFalls()` with the car in the gate's window, the level timer
 run to `sluice().dryAt` and stopped there exactly (`stopAtLevelTime`, the same moment on any runner, #1700),
 and from the same point the shrine's masks must be live with at least 4 on screen; any level whose `sluice()` is not null gets it), on level7
 `level7-repair.png` and `level7-repair-closeup.png` (#1613: from the ride's frozen moment the level runs on in settled steps, so on the same frames on any runner (#2602), to the next street whose repair drone is free, `downRepairableBot()`
-shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen the frame the mending is first seen (`rideRate` 1 from that street's wave on, #1826), then the bot must stand again, `repairs().rebuilt`;
+shoots its bot; a drone must take the job and mend over the wreck, on screen, frozen the frame the mending is first seen (`rideRate` 1 from that street's wave on, #1826), then the bot must stand again within 5 s of game time (#2875), `repairs().rebuilt`;
 any level with a repair crew out, `repairs().crew`, gets it), on level10 `level10-roost.png` and `level10-roost-woken.png` (#1994: the level runs on
 until a roost hangs, the car is put 100 arc units short of its first cap (`roostView()`), time frozen: every bat must hang asleep, drawn folded (its mesh
 mirrored, which the wing shader folds on) and upside down, 2+ on screen; then `nearMissRoost()` fires a real shot past a sleeper, aimed at no bat, and with
@@ -96,6 +96,7 @@ the kill's level time, which a slow runner doesn't stretch, and `startup` every 
 `desktop, from the link: title usable …, ride started … (loading …, intro tour …, countdown …), first kill …`; the three `parts` (#2295) run from PLAY and split at the `runLog`'s phase changes. Shots: `first-kill.png`, `mobile-first-kill.png` (HUD complete, inside the viewport). A stage
 never reached fails by name. Ceilings are `budgets.json` `firstVisit` (`{ "desktop": { "titleMs", "rideMs", "killMs" }, "phone": … }`, any subset; only
 the Director raises them), for CI's software-drawn runners: a stage over its own fails, one with none is only reported (`e2e/firstVisit.mjs`).
+A runner that took over `COVERED_BUILD_SECONDS` (50 s) to build (`SC_BUILD_SECONDS`, set by ci.yml only) scales them by build / 50 s, up to 2x (#2892).
 
 `npm run smoke` also passes `--mobile`:
 an iPhone 13-like touch context (390x844) taps WORLDS (at its centre, `tapCentre`: its pulse never settles, so no Playwright stability wait) and a level (the title music must ramp out from full and be disposed, the level music ramp in), then in portrait and

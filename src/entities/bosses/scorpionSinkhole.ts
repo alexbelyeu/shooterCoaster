@@ -34,11 +34,11 @@ export const SINKHOLE = {
  * for an upright phone, whose narrower view the turn brings a funnel into later (#2286).
  * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame. Before
  * it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner ploughs on ahead, its stinger open
- * a hit at a time (`ploughSpare`) and the crows with it (#2322, #2424). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
+ * to a steady gun (`ploughSpare`) and the crows with it (#2322, #2424). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
  * alive, it closes, and the one funnel opens again where the ride's last straight heads, in a wide frame to the run's end.
  */
 export const HOLES = [
-  { x: -730, z: 262, fromT: [0.872, 0.883] },
+  { x: -730, z: 262, fromT: [0.872, 0.886] },
   { x: -20, z: -410, fromT: [0.94, 0.929] },
 ] as const
 
@@ -53,8 +53,11 @@ export function offSinkhole(p: XZ): boolean {
  */
 export const PLOUGH = { depth: 60, height: 55, radius: 150 } as const
 
-/** The stinger's hits kept back `t` s into the furrow (#2424): it takes one more every 2 s, so it lasts a phone's long wait and still falls in the sinkhole. */
-export const ploughSpare = (t: number) => Math.max(5, 9 - t / 2)
+/** What a shot takes off the stinger there: the sand soaks up the rest, so it stays open to a steady gun all the way to the sinkhole (#2910). */
+export const PLOUGH_HARM = 0.4375
+
+/** The stinger's hits kept back `t` s into the furrow (#2424): a gun faster than three hits a second finds it shut in between, so it lasts a phone's long wait and still falls in the sinkhole. */
+export const ploughSpare = (t: number) => Math.max(2.5, 9 - 1.5 * t)
 
 /** How deep it is: `sunk` 0..1 of its burrow, `sinceDive` s after it dived for the sinkhole (< 0: not yet); `under` when it goes from hole to hole. */
 export function sinkDepth(sunk: number, sinceDive: number, under: boolean): number {

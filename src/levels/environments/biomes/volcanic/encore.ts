@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { stuff } from '@/effects/deathStyles'
 import type { EncorePrizes } from '../../shared/Encore'
 import { mergePainted, painted, paintedBall } from '../../shared/paintedParts'
 import { HOPS } from './encore.hot'
@@ -12,6 +13,7 @@ const shell = (from: number) => painted(new THREE.SphereGeometry(0.75, 14, 6, 0,
 /** The dead dragon's clutch the Titan had been sitting on (#2695): spotted eggs, then one hatching. Mint and lime, clear of the lava's reds and the purple sky. */
 export const encore: EncorePrizes = {
   label: 'Grab the Eggs!',
+  burst: [stuff('leaf', 18, 6, [SHELL, BONE]), stuff('bead', 22, 3, ['#ff6a10', '#ffb030'], { glow: 2, gravity: -10 })],
   motion: HOPS,
   prize: () => mergePainted([shell(0), shell(Math.PI / 2), spot(-0.25, 0.3, 0.2), spot(0.3, -0.1, 0.24)]),
   last: () => mergePainted([

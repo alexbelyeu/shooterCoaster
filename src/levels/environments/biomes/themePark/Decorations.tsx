@@ -67,11 +67,12 @@ export default function FunfairDecorations({ heightFn, groundFn, track, atmosphe
       <Midway layout={midway} lampGlow={atmosphere.lampGlow} />
       <TentsAndFlags layout={layout} />
       <FairFolk visitors={layout.visitors} flowerBeds={layout.flowerBeds} />
-      <StaticInstances placements={layout.flowerBeds} geometry={assets.flowerBeds} material={assets.paint} />
-      <StaticInstances placements={layout.queueRails} geometry={assets.queueRails} material={assets.paint} />
-      <StaticInstances placements={layout.benches} geometry={assets.benches} material={assets.paint} />
-      <StaticInstances matrices={layout.gardens} geometry={assets.gardens} material={assets.paint} />
-      <StaticInstances matrices={layout.picnics} geometry={assets.picnics} material={assets.paint} />
+      {(['flowerBeds', 'queueRails', 'benches'] as const).map((kind) => (
+        <StaticInstances key={kind} placements={layout[kind]} geometry={assets[kind]} material={assets.paint} />
+      ))}
+      {(['gardens', 'picnics'] as const).map((kind) => (
+        <StaticInstances key={kind} matrices={layout[kind]} geometry={assets[kind]} material={assets.paint} />
+      ))}
     </>
   )
 }

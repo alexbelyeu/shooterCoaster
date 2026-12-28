@@ -48,14 +48,13 @@ function dim({ attributes: { position, color } }: THREE.BufferGeometry, full: Fl
  */
 export default function TemplePassage({ track, span }: { track: ArcTable; span: BloomSpan }) {
   const a = useMemo(() => {
-    const { z, halfWidth } = TEMPLE_PASSAGE
     const torches: number[] = []
     const panels: THREE.BufferGeometry[] = []
     for (let k = 0; k < LAMPS.pairs; k++) {
       const x = (k - (LAMPS.pairs - 1) / 2) * LAMPS.spacing
       for (const side of [-1, 1]) {
-        torches.push(x, TORCH.height, z + side * (halfWidth - TORCH.inset))
-        if (k < LAMPS.pairs - 1) panels.push(shaded(new THREE.BoxGeometry(GLYPH.width, GLYPH.height, 2).translate(x + LAMPS.spacing / 2, GLYPH.y, z + side * (halfWidth - 1)), 1))
+        torches.push(x, TORCH.height, TEMPLE_PASSAGE.z + side * (TEMPLE_PASSAGE.halfWidth - TORCH.inset))
+        if (k < LAMPS.pairs - 1) panels.push(shaded(new THREE.BoxGeometry(GLYPH.width, GLYPH.height, 2).translate(x + LAMPS.spacing / 2, GLYPH.y, TEMPLE_PASSAGE.z + side * (TEMPLE_PASSAGE.halfWidth - 1)), 1))
       }
     }
     for (const { at, yaw } of templeGlyphs()) {

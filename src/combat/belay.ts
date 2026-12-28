@@ -35,7 +35,7 @@ export interface Point {
 }
 
 export interface BelayCandidate extends Point {
-  /** Its wall: a pest on a wall only goes for climbers on the same one. */
+  /** Its wall: a pest on a wall takes climbers on the same one first. */
   wall: unknown
   /** Free to be hunted: not hunted now, never saved, not whipped. */
   free: boolean
@@ -65,6 +65,11 @@ export function pickClimber(p: Point, wall: unknown, climbers: readonly BelayCan
     }
   }
   return best
+}
+
+/** Never on a held frame while a test steps the level (`stepped`): how many a runner holds decided which step a climber React had just mounted was claimed on (#2865). `last` is NaN on its first frame. */
+export function mayClaim(landedAt: number, time: number, last: number, stepped: boolean): boolean {
+  return time - landedAt <= BELAY.claimWindowS && (!stepped || time > last)
 }
 
 /** Seconds a pest `d` from its climber takes to reach them: `minS` beside them to `maxS` at the edge of reach. */

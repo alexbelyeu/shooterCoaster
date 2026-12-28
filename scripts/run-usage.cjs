@@ -124,12 +124,15 @@ function summarize(files) {
 const MISS_MIN_TOKENS = 20_000
 const IDLE_MINUTES = 5
 
+/** What a command does before the part worth naming: `cd dir &&`, `S=/long/path;`, `SC_CHROME=… ` (#2893: every miss read "Bash: S=/tmp/…"). */
+const COMMAND_PREAMBLE = /^(?:cd \S+ ?(?:&&|;) |(?:export )?\w+=(?:"[^"]*"|'[^']*'|\$\([^)]*\)|[^\s;"'$]|\$(?!\())*(?: ?(?:&&|;))? )+/
+
 /** Pure: "Bash: npm run verify" from a tool_use block, short enough for a ledger line. */
 function describeTool(block) {
   if (!block) return null
   const input = block.input || {}
   const arg = input.command || input.file_path || input.pattern || input.description || input.subagent_type || ''
-  const short = String(arg).replace(/\s+/g, ' ').replace(/^(cd \S+ (&&|;) )+/, '')
+  const short = String(arg).replace(/\s+/g, ' ').replace(COMMAND_PREAMBLE, '')
   return `${block.name}${short ? `: ${short}` : ''}`.slice(0, 90)
 }
 
@@ -312,10 +315,9 @@ function turnStart(text) {
   return waiting.size && !Number.isNaN(start) ? start : null
 }
 
-/** The calling agent's own transcript: the worktree builder's subagent file (from anywhere inside the worktree), else the session's. */
-function findSelf(cwd = process.cwd()) {
-  const session = findSession()
-  const dirs = cwd.split(path.sep)
+/** The calling agent's own transcript: the worktree builder's subagent file (known by this script's path once it has `cd`ed out, #2893), else the session's. */
+function findSelf(session = findSession(), from = [process.cwd(), __dirname]) {
+  const dirs = from.flatMap((d) => d.split(path.sep))
   const own = session.subagents.find((f) => dirs.includes(path.basename(f, '.jsonl')))
   return own || session.main
 }
@@ -523,7 +525,7 @@ function main() {
   }
 }
 
-module.exports = { summarize, diagnose, selfCheck, turnStart, weighted, ledgerComment, normalizeRef, fmtTokens, ledgerPostPlan, isLedgerFullError, LEDGER_ROLLOVER_AT }
+module.exports = { summarize, diagnose, selfCheck, describeTool, turnStart, findSelf, weighted, ledgerComment, normalizeRef, fmtTokens, ledgerPostPlan, isLedgerFullError, LEDGER_ROLLOVER_AT }
 
 if (require.main === module) {
   Promise.resolve()

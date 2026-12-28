@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { rideProgress } from '@/track/rideProgress.hot'
-import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/city/encore'
 import { HELI_CRASH_DEATH_STYLE, HELI_PART_DEATH_STYLE, HELI_SMOKE_DEATH_STYLE } from '@/effects/worldDeathStyles/city'
 import { DRONE_BLIND_MAT } from '@/entities/enemies/cityEnemyAssets'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
@@ -17,13 +17,13 @@ import {
 import { flatForward, lookSlope, leadHeading } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
 import {
-  FIRE_AT, HELI, HELI_FALL, HELI_HEADING, HUB_DIP, LIMP, ORBIT_NEAR, STATIONS, STATION_TAU, anchorAt,
+  FIRE_AT, HELI, HELI_FALL, HELI_HEADING, LIMP, ORBIT_NEAR, STATIONS, STATION_TAU, TAIL_ON, anchorAt,
   beamSpot, climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, heliPose, hubShut,
-  lungePitch, orbitAt, orbitWeight, railRise, spotAt, turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
+  lungePitch, orbitAt, orbitWeight, spotAt, takeStation, turnCircle, type BeamSpot, type HeliPose, type StationPlace, type TurnCircle,
 } from './helicopterMotion.hot'
 
 /** The beam's opacity once it has swept in; it fades in over the tell. */
-const BEAM_OPACITY = 0.5
+const BEAM_OPACITY = 0.8
 /** Its engine fire's length with the hub all but gone. */
 const FIRE_LENGTH = 270
 const HUB_HP = HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp
@@ -86,8 +86,8 @@ export default function Helicopter(props: BossProps) {
     let nextSmoke = 0
     let crashed = false
     let exposedAt = -1
-    let near: number = STATIONS[0].near
-    let side: number = STATIONS[0].side
+    const place: StationPlace = { ...STATIONS[0] }
+    let turn: number = TAIL_ON
 
     // The tell: the beam sweeps in from off the side of the frame, from up where it will drop in from.
     const tell = (dt: number) => {
@@ -97,7 +97,7 @@ export default function Helicopter(props: BossProps) {
       flatForward(camera, _fwd)
       leadHeading(heading, _fwd.x, _fwd.z, dt, first, HELI_HEADING)
       camera.getWorldPosition(_cam)
-      anchorAt(_lamp, _cam, heading, 0, groundFn).y += dropInHeight(tellAge - HELICOPTER.tell.seconds)
+      takeStation(anchorAt(_lamp, _cam, heading, 0, groundFn), _cam, heading, 0, STATIONS[0]).y += dropInHeight(tellAge - HELICOPTER.tell.seconds)
       const k = tellAge / HELICOPTER.tell.seconds
       spotAt(_spot, _cam, heading, beamSpot(_beam, tellAge, k), groundFn)
       layBeam(beam.current, cone.current, pool.current, _lamp, _spot)
@@ -123,19 +123,19 @@ export default function Helicopter(props: BossProps) {
       leadHeading(heading, _fwd.x, _fwd.z, dt, !placed, HELI_HEADING)
       camera.getWorldPosition(_cam)
       const t = rideProgress()
-      anchorAt(_anchor, _cam, heading, age, groundFn, slope, railRise(track, t))
+      anchorAt(_anchor, _cam, heading, age, groundFn, slope)
       // Out of the canyon ahead of the car's climb, then round the rooftop circuit with it once the hub is the target (#1408)
       _anchor.y = climbOutHeight(_anchor.y, climbFloor(track, t))
       const w = exposedAt >= 0 ? orbitWeight(turnCircle(_turn, track, t).radius) : 0
       if (w > 0) _anchor.lerp(orbitAt(_orbit, _cam, _turn), w)
       const settle = 1 - Math.exp(-dt / STATION_TAU)
-      const station = STATIONS[stage]
-      near += (Math.max(station.near, ORBIT_NEAR * w) - near) * settle
-      side += (station.side * (1 - w) - side) * settle
-      _anchor.x -= heading.z * side
-      _anchor.z += heading.x * side
-      _anchor.lerp(_cam, 1 - near)
-      _anchor.y -= HUB_DIP * (1 - near)
+      const station = STATIONS[tailLost ? stage : 0]
+      place.near += (Math.max(station.near, ORBIT_NEAR * w) - place.near) * settle
+      place.side += (station.side * (1 - w) - place.side) * settle
+      place.up += (station.up * (1 - w) - place.up) * settle
+      turn += ((tailLost ? 0 : TAIL_ON) - turn) * settle
+      _pose.yaw += turn
+      takeStation(_anchor, _cam, heading, slope, place)
       if (!fighting) {
         _anchor.x += heading.x * fallOut(sinceDefeat)
         _anchor.z += heading.z * fallOut(sinceDefeat)
@@ -227,7 +227,7 @@ export default function Helicopter(props: BossProps) {
       renderWeakPoint={renderWeakPoint}
       exitSeconds={HELI_FALL.exitSeconds}
       deathStyle={HELI_PART_DEATH_STYLE}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={encore.burst}
     >
       <group ref={beam} visible={false}>
         <mesh ref={cone} geometry={HELI_BEAM_GEO} material={HELI_BEAM_MAT} frustumCulled={false} renderOrder={2} />

@@ -190,39 +190,38 @@ export function windUp(t: Thrower, time: number): number {
  * lands where the car is at its end; passing the camera sets `splat` once.
  */
 export function ammoPose(a: Ammo, time: number, cam: CameraFrame, groundY: number, out: Point3): AmmoStage {
-  const T = BRUTE_THROW
   if (a.stage === AMMO_STAGE.fetch && a.thrower) {
-    const u = (time - a.since) / T.fetchSeconds
+    const u = (time - a.since) / BRUTE_THROW.fetchSeconds
     if (u < 1) return fetchPose(a, a.thrower, u, out)
     a.stage = AMMO_STAGE.lift
-    a.since += T.fetchSeconds
+    a.since += BRUTE_THROW.fetchSeconds
   }
   if (a.stage === AMMO_STAGE.lift && a.thrower) {
     const t = a.thrower
-    const u = (time - a.since) / T.windUpSeconds
+    const u = (time - a.since) / BRUTE_THROW.windUpSeconds
     if (u < 1) return place(a, holdPoint(t, u, out))
     // The release: from overhead, to the side of the view it is already on.
     holdPoint(t, 1, a.from)
     a.side = sideOf(cam, a.from)
     a.prevS = 0
     a.stage = AMMO_STAGE.flight
-    a.since += T.windUpSeconds
+    a.since += BRUTE_THROW.windUpSeconds
     t.threw = true
   }
   if (a.stage === AMMO_STAGE.flight) {
-    const s = (time - a.since) / T.lob.flightS
-    lobAt(out, a.from, aimPoint(_to, cam.position, cam.right, cam.up, a.side, T.lob), s, T.lob.arc)
+    const s = (time - a.since) / BRUTE_THROW.lob.flightS
+    lobAt(out, a.from, aimPoint(_to, cam.position, cam.right, cam.up, a.side, BRUTE_THROW.lob), s, BRUTE_THROW.lob.arc)
     if (passedCamera(a.prevS, s) && a.thrower) {
       a.splat = true
       endThrow(a)
     }
     a.prevS = s
     place(a, out)
-    if (lobSpent(T.lob, s)) a.stage = AMMO_STAGE.spent
+    if (lobSpent(BRUTE_THROW.lob, s)) a.stage = AMMO_STAGE.spent
     return a.stage
   }
   if (a.stage === AMMO_STAGE.drop) {
-    const u = clamp01((time - a.since) / T.dropSeconds)
+    const u = clamp01((time - a.since) / BRUTE_THROW.dropSeconds)
     copyPoint(out, a.from)
     out.y += Math.min(0, groundY - out.y) * u * u
     place(a, out)

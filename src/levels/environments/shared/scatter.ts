@@ -1,13 +1,14 @@
 import * as THREE from 'three'
-import type { HeightFunction } from '@/utils/terrainNoise'
+import { getTerrainSlope, type HeightFunction } from '@/utils/terrainNoise'
 
-/** Scatter positions in an annular ring, rejecting steep slopes; pass a fixed-seed rng so the layout never changes. */
+/** Scatter positions in an annular ring, rejecting steep slopes, each standing on `groundFn`; pass a fixed-seed rng so the layout never changes. */
 export function scatterPositions(
   rng: () => number,
   count: number,
   minR: number,
   maxR: number,
   heightFn: HeightFunction,
+  groundFn: HeightFunction,
   maxSlope = Math.PI / 4,
 ): { x: number; y: number; z: number }[] {
   const arr: { x: number; y: number; z: number }[] = []
@@ -18,18 +19,9 @@ export function scatterPositions(
     const theta = rng() * Math.PI * 2
     const x = Math.cos(theta) * r
     const z = Math.sin(theta) * r
-    const y = heightFn(x, z)
+    if (getTerrainSlope(heightFn, x, z) > maxSlope) continue
 
-    // Simple slope check
-    const delta = 5
-    const hx = heightFn(x + delta, z)
-    const hz = heightFn(x, z + delta)
-    const dx = (hx - y) / delta
-    const dz = (hz - y) / delta
-    const slope = Math.atan(Math.sqrt(dx * dx + dz * dz))
-    if (slope > maxSlope) continue
-
-    arr.push({ x, y, z })
+    arr.push({ x, y: groundFn(x, z), z })
   }
   return arr
 }

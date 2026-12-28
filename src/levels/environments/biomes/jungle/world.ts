@@ -13,6 +13,7 @@ import { JUNGLE_ENEMY_WARMUP } from '@/entities/enemies/jungleEnemyAssets'
 import { GUARDIAN_WARMUP } from '@/entities/bosses/guardianAssets'
 import { ambience } from './ambience'
 import { gun } from './gun'
+import { station } from './station'
 import { miss } from './miss'
 import { scenery } from './scenery'
 import { trick } from './trick'
@@ -32,6 +33,7 @@ export const world: World = {
   gun,
   car,
   champion,
+  station,
   miss,
   trick,
   scenery,

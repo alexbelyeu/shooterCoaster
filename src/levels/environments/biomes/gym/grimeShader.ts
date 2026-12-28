@@ -49,7 +49,7 @@ export const ALARM_LIGHT = { value: new THREE.Vector2() }
 /** How high the beacons hang on the long walls (metres), a white emergency lamp beside each. */
 export const BEACON_Y = 11
 
-/** A long chain makes the hall a finals night (#2687): blue light, one blue route lit higher with each milestone, and every other hold faded to grey by 50, so enemies stand out more than with no chain. */
+/** A long chain makes the hall a finals night (#2687): blue light, one blue route lit higher with each milestone, and every other hold dimmed and softened by 50 but still in its colour (#2901), so enemies stand out. */
 export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 0.25, 0.5, 0.75, 1] }
 
 /** The strip lights' blue is as bright as the lamps it replaces: a darker one hid the dark dust bunnies. */
@@ -255,9 +255,10 @@ const holdFragment = /* glsl */ `
   // The chain's route: only the blue of HOLD_COLORS passes
   float route = step(diffuseColor.r, 0.1) * step(0.9, diffuseColor.b);
   float faded = min(2.0 * uParty, 1.0) * (1.0 - route);
-  vec3 plastic = mix(diffuseColor.rgb, vec3(0.12), faded);
+  vec3 plastic = mix(diffuseColor.rgb, vec3(0.1), 0.62 * faded);
   diffuseColor.rgb = mix(plastic, ${glslColor(GRIME.chalk)}, ${f(GRIME.holdChalk)} * caked);
   totalEmissiveRadiance += (plastic * plastic * 1.6 + 0.12 * caked * (1.0 - faded)) * ${f(BLACKLIGHT.holdGlow)} * uDarkness;
+  totalEmissiveRadiance += plastic * 0.05 * faded;
   totalEmissiveRadiance += vec3(0.0, 0.2, 1.2) * route * smoothstep(0.0, 1.0, uParty * ${f(HALL.h)} - vGrimePos.y);
 }
 `

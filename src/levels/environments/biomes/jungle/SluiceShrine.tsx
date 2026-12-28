@@ -66,16 +66,15 @@ function buildGlyph(): THREE.BufferGeometry {
 
 /** A carved mask facing +z: its face, brow, nose, eyes and mouth cut dark, and a gold crown. */
 function buildMask(): THREE.BufferGeometry {
-  const { width: w, height: h } = MASK_SIZE
-  const crown = [-1, 0, 1].map((k) => painted(new THREE.ConeGeometry(2.5, 6, 4), GOLD, [k * 7, h / 2 + 6, 0]))
+  const crown = [-1, 0, 1].map((k) => painted(new THREE.ConeGeometry(2.5, 6, 4), GOLD, [k * 7, MASK_SIZE.height / 2 + 6, 0]))
   return mergePainted([
-    paintedBox('#c9a05a', [0, 0, 0], [w, h - 4, 4]),
-    paintedBox('#8a6a30', [0, 6, 1], [w + 2, 4, 6]),
+    paintedBox('#c9a05a', [0, 0, 0], [MASK_SIZE.width, MASK_SIZE.height - 4, 4]),
+    paintedBox('#8a6a30', [0, 6, 1], [MASK_SIZE.width + 2, 4, 6]),
     paintedBox('#1c140c', [-5, 2.5, 2.2], [5, 3, 2]),
     paintedBox('#1c140c', [5, 2.5, 2.2], [5, 3, 2]),
     paintedBox('#8a6a30', [0, -1.5, 2], [3, 7, 4]),
     paintedBox('#1c140c', [0, -7.5, 2.2], [9, 2.5, 2]),
-    paintedBox(GOLD, [0, h / 2, 0], [w + 6, 5, 4]),
+    paintedBox(GOLD, [0, MASK_SIZE.height / 2, 0], [MASK_SIZE.width + 6, 5, 4]),
     ...crown,
   ])
 }

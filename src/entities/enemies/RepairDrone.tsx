@@ -28,14 +28,14 @@ const SPARK_EVERY = 0.3
 /** The welder at work: a spit of white and orange sparks off the wreck. */
 const MEND_SPARKS: DeathStyle = {
   layers: [
-    layer({ shape: 'spark', count: 10, colors: [REPAIR_TIP, REPAIR_GLOW, '#ffffff'], glow: 4, speed: [30, 90], up: 25, drag: 2.5, gravity: 120, size: 1.4 }),
+    layer('spark', 10, 1.4, [REPAIR_TIP, REPAIR_GLOW, '#ffffff'], [30, 90], { glow: 4, up: 25, drag: 2.5, gravity: 120 }),
   ],
   lifetime: 0.6, scale: 1, flash: 2.5, flashColor: REPAIR_GLOW, sound: 'zap',
 }
 /** A repair dropped (its drone shot mid-job): the half-built bot shorts out in a burst. */
 const SCRAP_SPARKS: DeathStyle = {
   layers: [
-    layer({ shape: 'spark', count: 28, colors: [REPAIR_GLOW, REPAIR_TIP, '#ff2fb0'], glow: 4, speed: [50, 150], up: 40, drag: 2.2, gravity: 90, size: 2 }),
+    layer('spark', 28, 2, [REPAIR_GLOW, REPAIR_TIP, '#ff2fb0'], [50, 150], { glow: 4, up: 40, drag: 2.2, gravity: 90 }),
   ],
   lifetime: 1, scale: 1, flash: 6, flashColor: REPAIR_GLOW, sound: 'zap',
 }

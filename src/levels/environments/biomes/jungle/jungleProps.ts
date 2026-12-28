@@ -173,14 +173,14 @@ function raysGeometry(
   })))
 }
 
-/** Level 8's rope bridge (#1417): its four carved posts, two on each rim, feet sunk into the ground. Static, so they join the temple's stone mesh. */
+/** Level 8's rope bridge (#1417): its four carved posts, two on each rim, feet sunk into the ground and tops under their caps, so both ends are open. Static, so they join the temple's stone mesh. */
 export function bridgePostsGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = []
   const post = ROPE_BRIDGE.postHeight
   for (const side of [-1, 1]) {
     const near = postFoot(side, { x: 0, y: 0, z: 0 })
     for (const [x, y, z] of [[near.x, near.y, near.z], [near.x, ROPE_BRIDGE.far.y, ROPE_BRIDGE.far.z + 10]]) {
-      parts.push(painted(new THREE.CylinderGeometry(3.2, 4.2, post + 24, 7), BRIDGE_WOOD, [x, y + (post - 24) / 2, z]))
+      parts.push(painted(new THREE.CylinderGeometry(3.2, 4.2, post + 24, 7, 1, true), BRIDGE_WOOD, [x, y + (post - 24) / 2, z]))
       // A carved cap: the jungle's temple stone, a squat knob over the rope.
       parts.push(painted(new THREE.CylinderGeometry(5.5, 4, 6, 7), STONE, [x, y + post + 3, z]))
     }
@@ -198,23 +198,21 @@ export function sluiceGateFoot(): THREE.Vector3 {
  * space. Static, so they join the temple's stone mesh; `SluiceShrine` draws the parts that move or glow.
  */
 export function sluiceStoneGeometry(): THREE.BufferGeometry {
-  const { width, postHeight } = GATE
-  const { halfWidth, height } = SHRINE
   return mergePainted([
     mergePainted([
-      paintedBox(STONE_DARK, [0, 5, 0], [width + 44, 10, 34]),
-      paintedBox(STONE, [-(width / 2 + 9), postHeight / 2, 0], [18, postHeight, 24]),
-      paintedBox(STONE, [width / 2 + 9, postHeight / 2, 0], [18, postHeight, 24]),
-      paintedBox(STONE, [0, postHeight + 8, 0], [width + 56, 16, 30]),
-      paintedBox(STONE_DARK, [0, postHeight + 23, 0], [44, 14, 22]),
-      paintedBox(MOSS, [0, postHeight + 17.5, 0], [width + 60, 3, 32]),
+      paintedBox(STONE_DARK, [0, 5, 0], [GATE.width + 44, 10, 34]),
+      paintedBox(STONE, [-(GATE.width / 2 + 9), GATE.postHeight / 2, 0], [18, GATE.postHeight, 24]),
+      paintedBox(STONE, [GATE.width / 2 + 9, GATE.postHeight / 2, 0], [18, GATE.postHeight, 24]),
+      paintedBox(STONE, [0, GATE.postHeight + 8, 0], [GATE.width + 56, 16, 30]),
+      paintedBox(STONE_DARK, [0, GATE.postHeight + 23, 0], [44, 14, 22]),
+      paintedBox(MOSS, [0, GATE.postHeight + 17.5, 0], [GATE.width + 60, 3, 32]),
     ]).applyMatrix4(pose(sluiceGateFoot().toArray(), [0, GATE.bearing, 0])),
     mergePainted([
-      paintedBox(STONE_DARK, [0, 4, 9], [2 * halfWidth + 30, 8, 26]),
-      paintedBox(STONE, [-(halfWidth + 7), height / 2, 6], [14, height, 12]),
-      paintedBox(STONE, [halfWidth + 7, height / 2, 6], [14, height, 12]),
-      paintedBox(STONE, [0, height + 7, 6], [2 * halfWidth + 40, 14, 18]),
-      paintedBox('#b8892a', [0, height + 2, 15], [2 * halfWidth + 16, 4, 2]),
+      paintedBox(STONE_DARK, [0, 4, 9], [2 * SHRINE.halfWidth + 30, 8, 26]),
+      paintedBox(STONE, [-(SHRINE.halfWidth + 7), SHRINE.height / 2, 6], [14, SHRINE.height, 12]),
+      paintedBox(STONE, [SHRINE.halfWidth + 7, SHRINE.height / 2, 6], [14, SHRINE.height, 12]),
+      paintedBox(STONE, [0, SHRINE.height + 7, 6], [2 * SHRINE.halfWidth + 40, 14, 18]),
+      paintedBox('#b8892a', [0, SHRINE.height + 2, 15], [2 * SHRINE.halfWidth + 16, 4, 2]),
     ]).applyMatrix4(pose(vec(SHRINE_FRAME).toArray(), [0, SHRINE.bearing, 0])),
   ])
 }

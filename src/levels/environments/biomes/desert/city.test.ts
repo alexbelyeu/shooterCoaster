@@ -4,15 +4,17 @@ import { offSinkhole } from '@/entities/bosses/scorpionSinkhole'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { buildTrackIndex } from '../../shared/trackClearance'
-import { layoutCity, MINARET, PLOUGHING } from './city'
-import { broughtDown } from './city.hot'
+import { HOUSE, HOUSE_DOWN, HOUSE_RADIUS, layoutCity, layoutHouses, MINARET, PLOUGHING } from './city'
+import { broughtDown, ploughedThrough } from './city.hot'
 import { desertObstacles, layoutDesert } from './desertLayout'
 
 const curve = createTrackCurve(shippedLevel('level2').track)
 const track = buildArcTable(curve)
-const groundFn = createTerrainSurface(createHeightFunction('desert', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('desert'))
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const groundFn = drawnTerrain('desert', createHeightFunction('desert', trackSamples), trackSamples).surface
 /** How far the widest block's corner reaches, at width 1. */
 const REACH = Math.max(...MINARET.map(({ size }) => Math.hypot(size[0], size[2]) / 2))
 const city = layoutCity(groundFn, track).map((matrix) => ({ matrix, x: matrix.elements[12], z: matrix.elements[14], r: REACH * new THREE.Vector3().setFromMatrixColumn(matrix, 0).length() }))
@@ -41,6 +43,37 @@ describe('the buried city (level 2, #2509)', () => {
   })
 })
 
+describe("the city's houses by a long chain (level 2, #2902)", () => {
+  const landmarks = desertObstacles(layoutDesert(groundFn, track).mesas)
+  const houses = layoutHouses(groundFn, track, landmarks)
+
+  it('stand clear of the whole ride, the sinkholes, the landmarks and each other', () => {
+    expect(houses.length).toBeGreaterThan(80)
+    const index = buildTrackIndex(track)
+    houses.forEach(({ elements: e }, i) => {
+      const [x, z] = [e[12], e[14]]
+      expect(index.near(x, z, HOUSE_RADIUS)).toBe(false)
+      expect(offSinkhole({ x, z })).toBe(true)
+      for (const l of landmarks) expect(Math.hypot(l.x - x, l.z - z)).toBeGreaterThan(l.r)
+      for (const o of houses.slice(0, i)) expect(Math.hypot(o.elements[12] - x, o.elements[14] - z)).toBeGreaterThan(2 * HOUSE_RADIUS)
+    })
+  })
+
+  it('lie wholly under the sand until their milestone, and stand rooted in it after', () => {
+    const corner = new THREE.Vector3()
+    for (const house of houses) {
+      for (const { pos, size } of HOUSE) {
+        for (let k = 0; k < 8; k++) {
+          corner.set(pos[0] + (k & 1 ? 0.5 : -0.5) * size[0], pos[1] + (k & 2 ? 0.5 : -0.5) * size[1], pos[2] + (k & 4 ? 0.5 : -0.5) * size[2]).applyMatrix4(house)
+          const ground = groundFn(corner.x, corner.z)
+          expect(corner.y - HOUSE_DOWN).toBeLessThan(ground)
+          if (size === HOUSE[0].size && !(k & 2)) expect(corner.y).toBeLessThan(ground)
+        }
+      }
+    }
+  })
+})
+
 describe('the Giant Scorpion bringing towers down', () => {
   const eye = { x: 0, z: 0 }
   const boss = { x: 800, z: 0 }
@@ -53,7 +86,15 @@ describe('the Giant Scorpion bringing towers down', () => {
     expect(broughtDown({ x: -100, z: 0 }, eye, boss)).toBe(false)
   })
 
+  it('takes the houses its claws reach, not the low ones in front of it', () => {
+    expect(ploughedThrough({ x: 900, z: 100 }, boss)).toBe(true)
+    expect(ploughedThrough({ x: 400, z: 0 }, boss)).toBe(false)
+  })
+
   it('takes none while there is no scorpion', () => {
-    for (const t of city) expect(broughtDown(t, eye, PLOUGHING)).toBe(false)
+    for (const t of city) {
+      expect(broughtDown(t, eye, PLOUGHING)).toBe(false)
+      expect(ploughedThrough(t, PLOUGHING)).toBe(false)
+    }
   })
 })

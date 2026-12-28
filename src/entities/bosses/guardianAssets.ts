@@ -231,7 +231,7 @@ export const GUARDIAN_RUBBLE_GEO = mergePainted([stone(new THREE.DodecahedronGeo
 const GUARDIAN_FOG = 0.1
 
 export const GUARDIAN_STONE_MAT = withRim(
-  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }),
+  new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, emissive: '#e6dcc0', emissiveIntensity: 0 }),
   { color: '#ffe2a0', intensity: 0.45, power: 2.6, fog: GUARDIAN_FOG },
 )
 

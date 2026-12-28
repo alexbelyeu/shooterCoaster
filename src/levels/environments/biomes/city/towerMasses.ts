@@ -16,9 +16,15 @@ export const STOREY = 13
 /** How far below its lowest ground a tower's base sits: its storeys count from there. */
 export const SINK = 4
 
-/** A box of a tower: `y` its foot and `h` its top over the street, turned by `yaw`. */
-export interface Mass extends Tower {
+/** A box of a tower, centred on (x, z): `y` its foot and `top` its roof over the street, turned by `yaw`. */
+export interface Mass {
+  x: number
+  z: number
+  w: number
+  d: number
   y: number
+  top: number
+  /** `FACADE` + `PART`. */
   look: number
   yaw: number
 }
@@ -28,14 +34,14 @@ const REVEAL = 3
 const BRICK_REVEAL = 5
 const BALCONY = 5
 
-/** The boxes of `t`, as many as its `detail` asks for; the hero tower's tiers (`hero`) are plain stone shafts. */
-export function massesOf(t: Tower, hero = false): Mass[] {
+/** The boxes of `t`, as many as its `detail` asks for; the hero tower's tiers are plain stone shafts. */
+export function massesOf(t: Tower): Mass[] {
   const masses: Mass[] = []
   const rng = createRng(Math.abs(Math.round(t.x * 31 + t.z * 17)))
   const { w, d, h, detail, signTop = 0 } = t
-  const near = detail === 2
+  const near = detail === 'full'
   const box = (look: number, bw: number, bd: number, y: number, top: number, x = 0, z = 0, yaw = 0) => {
-    masses.push({ x: t.x + x, z: t.z + z, w: bw, d: bd, y, h: top, look, yaw })
+    masses.push({ x: t.x + x, z: t.z + z, w: bw, d: bd, y, top, look, yaw })
   }
   const [stone, concrete, brick, glass] = [0, 1, 2, 3].map((facade) => facade + PART.trim)
   /** Lines up the wall every `pitch`, on the window grid (which counts from the city's middle), each a box right through the tower. */
@@ -52,7 +58,7 @@ export function massesOf(t: Tower, hero = false): Mass[] {
     if (near) box(facade + PART.trim, w * s, d * s, top - 7, top - 2)
   }
 
-  if (hero) {
+  if (detail === 'hero') {
     shaft(FACADE.stone, 0, h)
     box(stone, w, d, h - 7, h - 2)
     piers(1, 0, h - 7, 26)
@@ -111,16 +117,19 @@ export function massesOf(t: Tower, hero = false): Mass[] {
     for (const s of [-1, 1]) box(FACADE.concrete, 8, d, 0, top + 2, s * (w / 2 - 4))
   }
   if (near) {
-    // Balconies in two stacks, or a fire escape with its ladders
+    // Balconies in two stacks, or a fire escape with its ladders, their fronts just behind the end walls' and the cornice's
     const wide = isBrick ? 19 : 0.36 * w
     const at = rng.range(-0.2, 0.2) * w
     for (let y = 2 * STOREY - SINK, i = 1; y < top - 12; y += STOREY, i = -i) {
       for (const x of isBrick ? [at] : [-0.23 * w, 0.23 * w]) {
-        box(trim, wide, d, y - 1, y + 0.5, x)
-        box(trim, wide, d, y + 4.5, y + 5.2, x)
+        box(trim, wide, d - 1, y - 1, y + 0.5, x)
+        box(trim, wide, d - 1, y + 4.5, y + 5.2, x)
       }
       if (isBrick) box(trim, 2, d - 2, y - STOREY, y, at + 6 * i)
     }
   }
   return masses
 }
+
+/** The boxes of `t` that cast its shade at sunrise (`sunShade.ts`): in its coarse map a ledge would shade the wall it juts from. */
+export const wallsOf = (t: Tower): Mass[] => massesOf(t).filter((m) => m.look < PART.trim)

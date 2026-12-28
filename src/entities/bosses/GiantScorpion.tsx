@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { HeightFunction } from '@/utils/terrainNoise'
-import { BOSS_DEFEAT_DEATH_STYLE } from '@/effects/deathStyles'
+import { encore } from '@/levels/environments/biomes/desert/encore'
 import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { desertObstacles, layoutDesert } from '@/levels/environments/biomes/desert/desertLayout'
@@ -20,14 +20,15 @@ import {
   SCORPION_STINGER_GEO, SCORPION_STINGER_MAT, SCORPION_TAIL_MAT, SCORPION_TAIL_SEGMENT_GEO, SCORPION_TIBIA_GEO,
 } from './giantScorpionAssets'
 import {
-  SCORPION_BODY, SCORPION_RISE, advanceGait, createTailPose, faceYaw, firstSlot, footStep, layTail,
-  lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld, standGround, easeTurn, strikeClock, STRIKE_HOLD, windupDue, STAND, standOnLook, type Stand, type FootStep, type Perch, type PerchInput,
+  SCORPION_BODY, SCORPION_RISE, firstSlot, lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld,
+  carryWithLook, easeTurn, strikeClock, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, type Stand, type Perch, type PerchInput, type RiderView,
 } from './scorpionMotion.hot'
+import { advanceGait, createTailPose, faceYaw, footStep, layTail, standGround, type FootStep } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { approachAngle, smooth } from './bossCycle.hot'
-import { FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, ploughSpare, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, PLOUGH_HARM, ploughSpare, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
@@ -177,6 +178,7 @@ export default function GiantScorpion(props: BossProps) {
     const look = { heading: new THREE.Vector3(), headed: false }
     const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
     const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
+    const viewed: RiderView = { x: 0, z: 0, lookX: 0, lookZ: -1 }
     let perched = false
     let placed = false
     /** Its age when it last burst out of the sand, and how long no weak point has been in the rider's frame. */
@@ -224,7 +226,8 @@ export default function GiantScorpion(props: BossProps) {
 
     /**
      * Whether the rider can shoot it (#937): a live, open weak point in the frame, no dune between; one shut between strikes doesn't
-     * count. `openX`, `openZ` get the middle of the open ones off its body (`lastX`, `lastZ`).
+     * count. `openX`, `openZ` get the middle of the open ones off its body (`lastX`, `lastZ`);
+     * on an upright phone, of its tail while a windup waits for that to come into the view (`strikeHeld`).
      */
     const openSeen = (frame: BossFrame): boolean => {
       const { state } = frame
@@ -235,12 +238,15 @@ export default function GiantScorpion(props: BossProps) {
       let n = 0
       let dx = 0
       let dz = 0
+      const next = strikeHeld > 0 && isNarrow(camera) ? strike + STRIKE_WINDOW.rampS : strike
       for (let i = 0; i < wps.length; i++) {
-        if (state.hp[i] <= 0 || wps[i].phase !== phase || scorpionPartShut(wps, state.hp, i, strike)) continue
-        if (!partAt(frame, i)) continue
-        dx += _wp.x - lastX
-        dz += _wp.z - lastZ
-        n++
+        if (state.hp[i] <= 0 || wps[i].phase !== phase || !partAt(frame, i)) continue
+        if (!scorpionPartShut(wps, state.hp, i, next)) {
+          dx += _wp.x - lastX
+          dz += _wp.z - lastZ
+          n++
+        }
+        if (scorpionPartShut(wps, state.hp, i, strike)) continue
         // The top of its hit sphere: a stinger half in the sand is still a target, not a reason to burrow again.
         seen ||= pointInFrame(camera, _cam, groundFn, _wp.x, _wp.y + wps[i].radius, _wp.z, WEAK_POINT_NDC)
       }
@@ -362,6 +368,7 @@ export default function GiantScorpion(props: BossProps) {
       const p = perch
       // Under the sand its tail (`throat`) follows the perch and the body hangs off that; on the sand the body does.
       const follow = burrowFrom >= 0 ? throat : root.position
+      carryWithLook(follow, viewed, _cam.x, _cam.z, riderLook.x, riderLook.z, view > 0 && stand.on && fighting && !ploughing)
       if (!placed) {
         follow.x = p.x
         follow.z = p.z
@@ -450,6 +457,7 @@ export default function GiantScorpion(props: BossProps) {
       const lunge = fighting ? lungeAmount(strike) : 0
       const raised = Math.max(0, lunge)
       const wps = state.spec.weakPoints
+      if (ploughing) frame.harm = PLOUGH_HARM
       for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (holding || (burrowed && (showFunnel || holeAt > 0 || state.hp[i] <= ploughSpare(age - burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike)))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
@@ -554,7 +562,7 @@ export default function GiantScorpion(props: BossProps) {
       body={body}
       renderWeakPoint={renderWeakPoint}
       exitSeconds={FALL.goneS}
-      defeatBurst={BOSS_DEFEAT_DEATH_STYLE}
+      defeatBurst={encore.burst}
       deathStyle={SCORPION_SHARD_DEATH_STYLE}
     >
       <mesh ref={moundRef} geometry={SCORPION_MOUND_GEO} material={SCORPION_MOUND_MAT} visible={false} />

@@ -1,7 +1,6 @@
 import { CatmullRomCurve3, Matrix4, Vector3 } from 'three'
 import { type HeightFunction, TERRAIN_MESH_SEGMENTS, getTerrainMeshSize } from '@/utils/terrainNoise'
 import type { ArcTable } from '@/track/arcLength'
-import { safeHeight } from '../../shared/safeHeight'
 import { createRng } from '@/utils/rng'
 import { BATTERY, STRIKER } from './ringTheBell'
 import { type TrackFrame, type TrackIndex, buildTrackIndex, trackFrameAt } from '../../shared/trackClearance'
@@ -66,6 +65,8 @@ const BUNTING_APPROACH = 80
 const PATH_STEP = 8
 const PATH_LIFT = 2.5
 const TERRAIN_HALF_CELL = (getTerrainMeshSize('themePark') / TERRAIN_MESH_SEGMENTS) * 0.6
+/** `safeHeight`'s neighbourhood of a point, for `groundRange`: a path row stands on the highest ground in it. */
+const AROUND = [-TERRAIN_HALF_CELL, 0, TERRAIN_HALF_CELL]
 /** The promenades' centre lines either side of the rails, between them and the stalls (`STALL_LATERAL`). */
 const WALK_LATERAL = 27
 /** Only where the rider is this close over the ground: the midway's level, not the lift or a camelback's crest. */
@@ -101,6 +102,8 @@ const SLOPE_LOT = 18
 /** A lot keeps this far out from rails less than SLOPE_UNDER above it, and may lie under higher ones. */
 const SLOPE_CLEAR = 36
 const SLOPE_UNDER = 30
+/** Where a lot is checked against the ground, in half sizes from its middle. */
+const LOT_SAMPLES = [-1, -0.5, 0, 0.5, 1]
 /** The circus big tops beside the second half (#2466): past the bend at 30 s, and beside the second lift at 37 s, 40 clear of the rails so no canvas fills the view; the doors face the rider coming up, a poster the car beside them. */
 export const BIG_TOPS = [
   { x: -725, z: 595, color: 0, scale: 3.3, yaw: 3.05 },
@@ -215,7 +218,7 @@ function planPath(index: TrackIndex, heightFn: HeightFunction): PathRow[] {
       const t = (k + j / steps) / n
       const { x, z } = loop.getPoint(t)
       const along = loop.getTangent(t)
-      const y = safeHeight(heightFn, x, z, TERRAIN_HALF_CELL, PATH_LIFT)
+      const y = groundRange(heightFn, x, z, 0, AROUND, AROUND).hi + PATH_LIFT
       rows.push({
         x,
         y,
@@ -266,7 +269,7 @@ function planStalls(
 
 /** A pole in front of each stall, wired to the next stall's pole on the same side. */
 function planLights(index: TrackIndex, groundFn: HeightFunction, sides: Stall[][]) {
-  const poles: Pole[] = []
+  const lightPoles: Pole[] = []
   const lightWires: Wire[] = []
   for (const row of sides) {
     let prev: Pole | null = null
@@ -279,7 +282,7 @@ function planLights(index: TrackIndex, groundFn: HeightFunction, sides: Stall[][
         continue
       }
       const pole = { x, y: groundFn(x, z) - 1, z, height: LIGHT_POLE_HEIGHT + 1 }
-      poles.push(pole)
+      lightPoles.push(pole)
       if (prev) {
         const span = Math.hypot(pole.x - prev.x, pole.z - prev.z)
         const w: Wire = {
@@ -292,7 +295,7 @@ function planLights(index: TrackIndex, groundFn: HeightFunction, sides: Stall[][
       prev = pole
     }
   }
-  return { poles, lightWires }
+  return { lightPoles, lightWires }
 }
 
 function pushLocal(out: number[], p: Placement, lx: number, ly: number, lz: number) {
@@ -336,8 +339,8 @@ export function bulbsAlong(wires: Wire[], stalls: Stall[], arch: Arch | null): n
 /** Ropes of pennants strung across the track, high enough to ride under. */
 function planBunting(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[]) {
   const { table } = index
-  const poles: Pole[] = []
-  const wires: Wire[] = []
+  const buntingPoles: Pole[] = []
+  const buntingWires: Wire[] = []
   const flags: Placement[] = []
   const step = table.length / BUNTING_COUNT
   for (let k = 0; k < BUNTING_COUNT; k++) {
@@ -351,9 +354,9 @@ function planBunting(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
       const ends = spanAcross(index, f, BUNTING_HALF_SPAN, occupied)
       if (!ends) continue
       const ground = ends.map((p) => groundFn(p.x, p.z) - 1)
-      ends.forEach((p, i) => poles.push({ x: p.x, y: ground[i], z: p.z, height: ropeY - ground[i] }))
+      ends.forEach((p, i) => buntingPoles.push({ x: p.x, y: ground[i], z: p.z, height: ropeY - ground[i] }))
       const w: Wire = { a: [ends[0].x, ropeY, ends[0].z], b: [ends[1].x, ropeY, ends[1].z], sag: BUNTING_SAG }
-      wires.push(w)
+      buntingWires.push(w)
       const yaw = Math.atan2(f.tx, f.tz)
       const n = Math.round((BUNTING_HALF_SPAN * 2) / FLAG_SPACING)
       for (let j = 1; j < n; j++) {
@@ -363,7 +366,7 @@ function planBunting(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
       break
     }
   }
-  return { poles, wires, flags }
+  return { buntingPoles, buntingWires, flags }
 }
 
 /** Promenades along both sides of the low track (#1192): what the rider looks down on from the first seconds. */
@@ -544,7 +547,7 @@ function planScatter(index: TrackIndex, groundFn: HeightFunction, occupied: Circ
   return { tents, flagPoles }
 }
 
-/** Gardens and picnics in rows up the hillsides either side of the rails (#2861), clear of the rails, the paths and all else planned. */
+/** Gardens and picnics in rows up the hillsides either side of the rails (#2861), clear of the rails, the paths and the props in `occupied` (`layout.test.ts` checks the rest), where the ground is even enough for them (#2883). */
 function planSlopes(index: TrackIndex, groundFn: HeightFunction, occupied: Circle[], rand: () => number) {
   const { table } = index
   const gardens: Matrix4[] = []
@@ -557,12 +560,21 @@ function planSlopes(index: TrackIndex, groundFn: HeightFunction, occupied: Circl
         const { x, z } = beside(f, (lateral + rand() * 16) * sign)
         const y = groundFn(x, z)
         if (index.near(x, z, SLOPE_CLEAR, (i) => table.y[i] < y + SLOPE_UNDER) || hitsAny(occupied, x, z, SLOPE_LOT)) continue
-        occupied.push({ x, z, r: SLOPE_LOT })
+        // Half sizes as drawn in Decorations.tsx, and how far the ground may leave the lot's plane.
+        const [lots, halfX, halfZ, bend] = rand() < 0.5 ? ([gardens, 17, 10, 2.5] as const) : ([picnics, 12, 8, 1.1] as const)
         // Sheared to the slope, its long side along the rails: what stands on it stays upright.
-        const slope = (dx: number, dz: number) => new Vector3(dx, (groundFn(x + dx * SLOPE_LOT, z + dz * SLOPE_LOT) - y) / SLOPE_LOT, dz)
-        const lot = new Matrix4().makeBasis(slope(f.tx, f.tz), new Vector3(0, 1, 0), slope(-f.tz, f.tx)).setPosition(x, y, z)
-        if (rand() < 0.5) gardens.push(lot)
-        else picnics.push(lot)
+        const rise = (u: number, v: number) => groundFn(x + f.tx * u * halfX - f.tz * v * halfZ, z + f.tz * u * halfX + f.tx * v * halfZ) - y
+        const along = (rise(1, 0) - rise(-1, 0)) / 2
+        const up = (rise(0, 1) - rise(0, -1)) / 2
+        // Where the hill bends away from that plane a hedge would show its end face, or grass come through a blanket (#2883).
+        if (LOT_SAMPLES.some((u) => LOT_SAMPLES.some((v) => Math.abs(rise(u, v) - along * u - up * v) > bend))) continue
+        lots.push(new Matrix4().set(
+          f.tx, 0, -f.tz, x,
+          along / halfX, 1, up / halfZ, y,
+          f.tz, 0, f.tx, z,
+          0, 0, 0, 1,
+        ))
+        occupied.push({ x, z, r: SLOPE_LOT })
       }
     }
   }
@@ -602,10 +614,10 @@ export function planThemePark(
   for (const s of stalls) occupied.push({ x: s.x, z: s.z, r: 17 })
   const walks = planWalks(index, groundFn, occupied)
   const lights = planLights(index, groundFn, stallSides)
-  for (const p of lights.poles) occupied.push({ x: p.x, z: p.z, r: 2 })
+  for (const p of lights.lightPoles) occupied.push({ x: p.x, z: p.z, r: 2 })
   const bunting = planBunting(index, groundFn, occupied)
-  for (const p of bunting.poles) occupied.push({ x: p.x, z: p.z, r: 2 })
-  const poles = [...lights.poles, ...bunting.poles].map((p) => ({ x: p.x, z: p.z, r: 0 }))
+  for (const p of bunting.buntingPoles) occupied.push({ x: p.x, z: p.z, r: 2 })
+  const poles = [...lights.lightPoles, ...bunting.buntingPoles].map((p) => ({ x: p.x, z: p.z, r: 0 }))
   const scatter = planScatter(index, groundFn, occupied, rand)
   const crowd = planVisitors(index, groundFn, walks, stalls, poles, rand)
   const queue = planQueue(index, groundFn, rand)
@@ -618,12 +630,9 @@ export function planThemePark(
     arch,
     path,
     stalls,
-    lightPoles: lights.poles,
-    lightWires: lights.lightWires,
+    ...lights,
     bulbs: bulbsAlong(lights.lightWires, stalls, arch),
-    buntingPoles: bunting.poles,
-    buntingWires: bunting.wires,
-    flags: bunting.flags,
+    ...bunting,
     ...scatter,
     walks,
     visitors: [...crowd.visitors, ...queue.visitors],

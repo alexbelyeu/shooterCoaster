@@ -115,12 +115,12 @@ export function weakPointHp(state: BossState, id: string): number {
   return i < 0 ? 0 : state.hp[i]
 }
 
-/** One hit on `id`; the same state back if it isn't exposed (unknown, destroyed, a later phase). */
-export function applyHit(state: BossState, id: string): BossState {
+/** One hit on `id`, taking `harm` (at most 1) of its hp; the same state back if it isn't exposed (unknown, destroyed, a later phase). */
+export function applyHit(state: BossState, id: string, harm = 1): BossState {
   if (!isExposed(state, id)) return state
   const i = state.spec.weakPoints.findIndex((w) => w.id === id)
   const hp = state.hp.slice()
-  hp[i] -= 1
+  hp[i] -= harm
   return { ...state, hp }
 }
 
@@ -168,7 +168,8 @@ const rewardHits = (spec: BossSpec) => spec.weakPoints.reduce((sum, w) => sum + 
  * none; the rest of the score when it breaks, the rest of the reward when the boss falls. A full fight adds up to `bossMaxScore`.
  */
 export function hitScore(before: BossState, after: BossState, id: string): number {
-  if (after === before) return 0
+  // Softened hits (`applyHit`'s `harm`) pay as each whole hit point goes, so they add up to no more.
+  if (Math.ceil(weakPointHp(after, id)) === Math.ceil(weakPointHp(before, id))) return 0
   const { weakPoints, reward } = after.spec
   const w = weakPoints.find((p) => p.id === id)
   if (!w) return 0

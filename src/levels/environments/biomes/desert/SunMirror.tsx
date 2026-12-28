@@ -66,9 +66,7 @@ function buildShaftTexture(): THREE.CanvasTexture {
       const u = x / (w - 1)
       const along = Math.min(u * 12, 1) * (1 - u) ** 0.7
       const k = Math.round(255 * edge * streaks * along)
-      const i = (y * w + x) * 4
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = k
-      img.data[i + 3] = 255
+      img.data.set([k, k, k, 255], (y * w + x) * 4)
     }
   }
   ctx.putImageData(img, 0, 0)

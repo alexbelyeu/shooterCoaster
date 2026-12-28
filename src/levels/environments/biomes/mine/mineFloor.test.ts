@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
+import { sampleAtOrAfter } from '@/track/setPieces'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { type Beam, mineLayout } from './mineLayout'
-import { floorDressing } from './mineFloor'
-import { FLOOR_Y, RUBBLE, lakeDepthShare, rubble } from './config'
+import { mineLayout } from './mineLayout'
+import { HEAPS } from './mineFloor'
+import { FLOOR_Y, RUBBLE, lakeDepthShare, rubble, stopeShare } from './config'
 
 describe("level 10's floor (#1840)", () => {
   const table = buildArcTable(createTrackCurve(shippedLevel('level10').track))
@@ -31,16 +32,21 @@ describe("level 10's floor (#1840)", () => {
     for (const c of layout.carts) expect(rubble(c.x, c.z)).toBeLessThan(1)
   })
 
-  it('dresses the floor beside the ride with heaps of ore, off the rails and out of the lake', () => {
-    const dressing: Beam[] = []
-    floorDressing(table, dressing, [])
-    expect(dressing.length).toBeGreaterThan(200)
-    expect(dressing.every((b) => b.ore)).toBe(true)
-    for (const { a, b } of dressing) {
-      for (const [x, , z] of [a, b]) {
-        expect(index.near(x, z, 40), `beam at ${Math.round(x)}, ${Math.round(z)}`).toBe(false)
-        expect(lakeDepthShare(x, z)).toBeLessThan(0)
-      }
+  it('passes something close on both sides, and over the rails, all the way from the lamp room to the lift (#2863)', () => {
+    for (let s = 500; s <= 1400; s += 100) {
+      const i = sampleAtOrAfter(table, s)
+      const [x, y, z] = [table.x[i], table.y[i], table.z[i]]
+      const near = layout.beams.filter(({ a }) => Math.hypot(a[0] - x, a[2] - z) < 45)
+      expect(near.some(({ a, b }) => Math.min(a[1], b[1]) > y + 20), `over the rails at ${s}`).toBe(true)
+      expect(near.filter(({ a, b }) => Math.abs(b[1] - a[1]) > 40).length, `posts at ${s}`).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('stands its spoil heaps off the rails, out of the lake and the stope', () => {
+    for (const [x, z] of HEAPS) {
+      expect(index.near(x, z, 60), `heap at ${x}, ${z}`).toBe(false)
+      expect(lakeDepthShare(x, z)).toBeLessThan(0)
+      expect(stopeShare(x, z)).toBeLessThan(0)
     }
   })
 })

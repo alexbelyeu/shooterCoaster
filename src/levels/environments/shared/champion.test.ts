@@ -178,6 +178,29 @@ describe('champions (#2648)', () => {
     })
   })
 
+  it("has the chalk bag rat's face to the rider from its arrival to the fire alarm, though he climbs straight up at it (#2901)", () => {
+    const { table, profile, trackScale, frameAt } = rideOf('level6')
+    const path = championPath(gym, table, profile, trackScale, () => -Infinity)
+    const anchor = new THREE.Group()
+    const body = new THREE.Group()
+    anchor.add(body)
+    for (const g of gym.build()) body.add(new THREE.Mesh(g))
+    const fight = createFight(gym)
+    const eye = new THREE.Vector3()
+    const face = new THREE.Vector3()
+    for (let age = -0.4; age <= 3; age += 0.1) {
+      fight.tick(age)
+      pathAt(path, age, anchor.position)
+      const { x, y, z } = frameAt(gym.from + age).eye
+      eye.set(x, y, z)
+      anchor.rotation.y = Math.atan2(x - anchor.position.x, z - anchor.position.z)
+      gym.pose(body, fight.state)
+      anchor.updateMatrixWorld(true)
+      face.set(0, 0, 1).transformDirection(body.matrixWorld)
+      expect(THREE.MathUtils.radToDeg(face.angleTo(eye.sub(body.getWorldPosition(new THREE.Vector3())))), `${age.toFixed(1)} s in`).toBeLessThan(40)
+    }
+  })
+
   it('is no target before it arrives, a shield while shut, and none once a target is out', () => {
     const fight = createFight(mine)
     expect(fight.takes(0)).toBeUndefined()

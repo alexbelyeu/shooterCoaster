@@ -38,7 +38,7 @@ export const RELIGHT = { lead: 0.3, speed: 3500, label: 'Lights On!' } as const
 
 /**
  * The districts hub hits relight (#1408, #2099): a square grid `span` of the city's reach across (37 at any reach, so the
- * hub's 18 hp win back about three quarters of it), each coming on over `grow` s; `max` is the uniform array's length.
+ * hub's 12 hp win back about two thirds of it), each coming on over `grow` s; `max` is the uniform array's length.
  */
 export const DISTRICT = { span: 0.3, grow: 0.6, edge: 160, max: 40 } as const
 
