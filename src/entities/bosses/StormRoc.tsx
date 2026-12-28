@@ -72,7 +72,7 @@ const _yAxis = new THREE.Vector3(0, 1, 0)
 const _pose: RocPose = { dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, drop: 0 }
 const _carry: CarryState = { stage: 'none', k: 0, n: 0 }
 const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
-const TALON = new THREE.Vector3(...ROC_CARRY.talon)
+const TALON = new THREE.Vector3(ROC_CARRY.talon[0], ROC_CARRY.talon[1], ROC_CARRY.talon[2])
 const LAUNCH = { at: new THREE.Vector3() } satisfies WaveRelease
 
 function burst(at: THREE.Vector3, style: DeathStyle) {

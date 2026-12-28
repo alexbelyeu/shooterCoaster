@@ -137,14 +137,13 @@ export default function TempleGuardian(props: BossProps) {
   const tell = useMemo(() => {
     let age = 0
     let k = 0
-    const { first } = GUARDIAN_BANKS
-    const tellZ = bankZ(first, throat.pose.z, isNarrow(camera))
+    const tellZ = bankZ(GUARDIAN_BANKS.first, throat.pose.z, isNarrow(camera))
     return (dt: number) => {
       age += dt
-      const ground = groundFn(first.x, tellZ)
+      const ground = groundFn(GUARDIAN_BANKS.first.x, tellZ)
       if (age >= k * TELL_DUST_EVERY_S) {
         if (k % 2 === 0) shake(TELL_RUMBLE)
-        _p.set(first.x + Math.cos(k * 2.4) * 200, ground + 520 + Math.cos(k * 1.7) * 120, tellZ + Math.sin(k * 2.4) * 320)
+        _p.set(GUARDIAN_BANKS.first.x + Math.cos(k * 2.4) * 200, ground + 520 + Math.cos(k * 1.7) * 120, tellZ + Math.sin(k * 2.4) * 320)
         burst(_p)
         k++
       }

@@ -144,7 +144,7 @@ export function skyTurf(layout: SkyLayout, { props }: SkyDressing, track: TrackI
     const mine = props.filter((p) => footprint(p) > 0 && p.y === isle.top && Math.hypot(p.x - isle.x, p.z - isle.z) < isle.radius * 1.02)
     const spots = mine.map((p) => ({ x: p.x, z: p.z, r: footprint(p) }))
     if (n > 0) return [islandTurf(isle, n < layout.skyline ? 5 : 2, spots, track, 1839 + n)]
-    const harbour = [{ ...LIGHTHOUSE, r: LIGHTHOUSE.radius * 2.3 }, { ...MAST, r: 18 }]
+    const harbour = [{ x: LIGHTHOUSE.x, z: LIGHTHOUSE.z, r: LIGHTHOUSE.radius * 2.3 }, { x: MAST.x, z: MAST.z, r: 18 }]
     const paths = pathNetwork([{ x: STATION.x - 50, z: STATION.z }, ...harbour, ...mine.filter((p) => BUILDINGS.includes(p.kind))])
     return [islandTurf(isle, 30, [...spots, ...harbour], track, 1839, paths)]
   })
