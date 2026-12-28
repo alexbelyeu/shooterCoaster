@@ -1,10 +1,11 @@
 /** Modes: the ending and its house rules, the daily, Boss Rush, the Grand Tour. */
 import path from 'node:path'
-import { waitFrames, waitVisible } from '../pageChecks.mjs'
+import { offScreen, waitFrames, waitVisible } from '../pageChecks.mjs'
 import { OUT, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { nextSpawnDigest, pollUntil } from './level.mjs'
 import { GHOST_AT, ghostAimingAt, ghostSeenProblems, readGhost } from './play.mjs'
 import { ONLINE_ENDPOINT, readBoard, resultsActionsProblems, revealStall, scoreCardProblems, stubOnlineBoard } from './results.mjs'
+import { FLIGHT_STEP_S, flyOut } from './target.mjs'
 
 /**
  * #2486, in a context whose save has seen the ending: Back before a held level core arrives stays on the title; the reload
@@ -155,10 +156,7 @@ export async function dareCheck(newPage, levels, problems = []) {
     for (const [size, width, height] of [['phone', 390, 844], ['landscape', 844, 390], ['desktop', 960, 540]]) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(300)
-      const spill = await page.evaluate(() => [...document.querySelectorAll('.title-screen > *, .results-dare, .results-panel, .hud-best')].filter((e) => {
-        const r = e.getBoundingClientRect()
-        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
-      }).map((e) => e.className))
+      const spill = await offScreen(page, '.title-screen > *, .results-dare, .results-panel, .hud-best')
       if (spill.length) problems.push(`${shot} at ${width}x${height}: ${spill.join(', ')} off the screen`)
       await page.screenshot({ path: path.join(OUT, `dare-${shot}-${size}.png`), timeout: SHOT_TIMEOUT })
     }
@@ -249,10 +247,7 @@ export async function passGunCheck(newPage) {
     for (const [size, width, height] of [['phone', 390, 844], ['landscape', 844, 390], ['desktop', 960, 540]]) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(300)
-      const spill = await page.evaluate(() => [...document.querySelectorAll('.results-panel, .results-panel button, .results-panel input')].filter((e) => {
-        const r = e.getBoundingClientRect()
-        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
-      }).map((e) => e.className || e.tagName))
+      const spill = await offScreen(page, '.results-panel, .results-panel button, .results-panel input')
       if (spill.length) problems.push(`${name} at ${width}x${height}: ${spill.join(', ')} off the screen`)
       await page.screenshot({ path: path.join(OUT, `pass-${name}-${size}.png`), timeout: SHOT_TIMEOUT })
     }
@@ -470,9 +465,10 @@ export async function calledRuleCheck(newPage, levels) {
   await page.waitForSelector('.level-rule', { timeout: 30000 }).catch(() => {})
   for (let i = 0; i < 8; i++) await page.locator('.level-slot:has([data-level="level1"]) .level-rule').click()
   if ((await picked()) !== 'mirror') problems.push(`eight presses called ${await picked()}, expected mirror`)
-  await card.click()
-  await phaseIs('playing')
-  const mirrored = await mirrorTellingShot(page, 3, (x, y) => page.mouse.click(x, y))
+  const mirrored = await mirrorTellingShot(page, 3, async () => {
+    await card.click()
+    await phaseIs('playing')
+  }, (x, y) => page.mouse.click(x, y))
   await shot('mirror-ride')
   if (!mirrored.hits) problems.push(`Mirror Ride: a click on an enemy hit nothing (${JSON.stringify(mirrored)})`)
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
@@ -482,25 +478,28 @@ export async function calledRuleCheck(newPage, levels) {
 }
 
 /**
- * Freezes the ride at level second `at` and `press`es, where the picture shows it, on the near enemy whose place in the picture turned
- * left for right is furthest from any other: the bullets that landed. The caller pins the seed; the ride runs on level time, so every
- * run freezes the same picture.
+ * Freezes the ride at level second `at` (set before the start, or a slow page rides past it) and `press`es, where the flipped
+ * picture shows it, on the near enemy the rider can shoot whose place turned left for right is furthest from any other. The
+ * bullet is flown out by the frame; a miss says how big the enemy was, when, and how many frames were drawn (#1203).
  */
-export async function mirrorTellingShot(page, at, press) {
+export async function mirrorTellingShot(page, at, start, press) {
   await page.evaluate((t) => Object.assign(window.__SC_TEST__, { rideRate: 1, timerStepMax: 0.05, stopAtLevelTime: t }), at)
+  await start()
   await page.waitForFunction((t) => window.__SC_TEST__.sight().levelTime >= t, at, { timeout: 90000, polling: 100 }).catch(() => {})
-  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
+  await page.evaluate((s) => {
+    window.__SC_TEST__.setTimeScale(0)
+    window.__SC_TEST__.bulletStep = s
+  }, FLIGHT_STEP_S)
   await waitFrames(page, 3, { maxMs: 8000 })
-  const hits = () => page.evaluate(() => window.__SC_TEST__.combat.hits)
-  const before = await hits()
-  const point = await page.evaluate(() => {
-    const all = window.__SC_TEST__.enemyScreenPoints(50)
+  const { before, levelTime, point } = await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    // `shootablePoints` are the camera's, before the picture is flipped.
+    const all = s.shootablePoints(50).map((p) => ({ ...p, x: innerWidth - p.x }))
     const room = (p) => Math.min(...all.map((q) => Math.hypot(innerWidth - p.x - q.x, p.y - q.y)))
-    return all.slice(0, 10).sort((a, b) => room(b) - room(a))[0] ?? null
+    return { before: s.combat.hits, levelTime: s.sight().levelTime, point: all.slice(0, 10).sort((a, b) => room(b) - room(a))[0] ?? null }
   })
   if (point) await press(point.x, point.y)
-  await page.waitForFunction((n) => window.__SC_TEST__.combat.hits > n, before, { timeout: 15000, polling: 100 }).catch(() => {})
-  return { point, hits: (await hits()) - before }
+  return { point, levelTime, ...(await flyOut(page, before)) }
 }
 
 /** Click the level select's Daily card (#184) and return the run it started and its spawnDigest(). */
