@@ -12,6 +12,7 @@ import { recordGhost, recordScore, resetGhostRecording } from '@/combat/ghostTra
 import { gameTime, setLevelSeconds } from '@/core/gameClock'
 import { getPointerState } from '@/input/pointerInput'
 import { getLevelConfig } from '@/levels/LevelRegistry'
+import { firstHeard } from '@/levels/firstRide'
 import { callFollower, levelCalls, type BarkerCall } from '@/levels/barkerCall'
 
 /**
@@ -19,7 +20,7 @@ import { callFollower, levelCalls, type BarkerCall } from '@/levels/barkerCall'
  * boss, #1011), kept through GO, pause and resume. A boss win with nothing left (`run:cleared`, #961) ends it early, after
  * the defeat's hold or the encore (`run:encore`, #2686), and so does a One Chain ride's lost chain (#2566); either way the store's `endRun` hears when play ended.
  * Also the frame that owns the exact level time (`levelSeconds`), the combo game clock (`tickCombo`), the slow-mo (`tickSlowMo`), the run's recordings (`recordGhost`, `recordScore`)
- * and the Barker's Call (#1367): it works out the run's calls (the store's `barkerCalls`) and emits `barker:call` as each one begins.
+ * and the Barker's Call (#1367): it works out the run's calls (the store's `barkerCalls`) and emits `barker:call` as each one the rider hears begins.
  */
 export default function GameTimer() {
   const phase = useGameStore((s) => s.phase)
@@ -37,9 +38,9 @@ export default function GameTimer() {
 
   // A layout effect, so the reset lands in the same commit as the new run and no frame can tick the old run's time.
   useLayoutEffect(() => {
-    const { runStartAt, setTimeRemaining, currentLevel, runSeed } = useGameStore.getState()
+    const { runStartAt, setTimeRemaining, currentLevel, runSeed, firstRide } = useGameStore.getState()
     const barkerCalls = levelCalls(getLevelConfig(currentLevel ?? ''), runSeed, RUN_SECONDS, runStartAt)
-    nextCall.current = barkerCalls && callFollower(barkerCalls, runStartAt)
+    nextCall.current = barkerCalls && callFollower(barkerCalls.slice(firstHeard(firstRide)), runStartAt)
     useGameStore.setState({ barkerCalls })
     elapsed.current = runStartAt
     setLevelSeconds(runStartAt)
@@ -64,12 +65,11 @@ export default function GameTimer() {
     const onEncore = (at: unknown) => {
       endsAt.current = at as number
     }
-    eventBus.on('run:cleared', onCleared)
-    eventBus.on('run:encore', onEncore)
-    return () => {
-      eventBus.off('run:cleared', onCleared)
-      eventBus.off('run:encore', onEncore)
-    }
+    const offs = [
+      eventBus.on('run:cleared', onCleared),
+      eventBus.on('run:encore', onEncore),
+    ]
+    return () => offs.forEach((off) => off())
   }, [])
 
   // However the run reached results (timer, `endLevel`), the slow-mo must not follow it there.

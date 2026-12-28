@@ -11,7 +11,6 @@ import { stationParts, withLight, type StationDressing } from './stationGeometry
 
 type RGB = [number, number, number]
 
-const STEEL = '#9aa3ad'
 const FIN = '#d8893a'
 /** The fair's paint (`docs/art/PERSONALITY.md`): a tow's rails' ends (#1888) and a turntable's wedges (#2258: in dark steel its disc read as a hole in the lava). */
 const VERMILION = '#d9301f'
@@ -54,32 +53,6 @@ function station(curve: TrackCurve, table: ArcTable, m: RideMechanic, dims: Trac
   return parts
 }
 
-/** Two guide posts either side of the shaft, from the bottom's rails to above the top's; `margin` grows each on every side. */
-function dropGuides(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions, margin = 0): THREE.BufferGeometry[] {
-  const top = curve.getPointAt(m.from).clone()
-  const bottom = curve.getPointAt(m.to).clone()
-  const heading = curve.getTangentAt(m.from).clone().setY(0).normalize()
-  const across = new THREE.Vector3(heading.z, 0, -heading.x)
-  const height = top.y - bottom.y + dims.eyeHeight * 2
-  const reach = dims.railGauge + dims.eyeHeight * 0.6
-  const along = dropPieceLength(dims.eyeHeight) / 2
-  const width = dims.eyeHeight * 0.2 + margin * 2
-  const parts: THREE.BufferGeometry[] = []
-  for (const s of [1, -1]) {
-    for (const f of [1, -1]) {
-      const at = top.clone().setY(bottom.y + height / 2).addScaledVector(across, s * reach).addScaledVector(heading, f * along)
-      matrix.makeBasis(across, THREE.Object3D.DEFAULT_UP, heading).setPosition(at)
-      parts.push(paintedAt(new THREE.BoxGeometry(width, height + margin * 2, width), STEEL, matrix))
-    }
-  }
-  return parts
-}
-
-/** A drop track's guide posts, a little bigger: drawn back faces only, in a glowing colour, they edge the posts with light (#2325). */
-export function buildDropGuideEdges(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions): THREE.BufferGeometry {
-  return mergePainted(dropGuides(curve, m, dims, dims.eyeHeight * 0.014))
-}
-
 /**
  * Where a tow's rails end (#1888), at both cuts: a buffer beam across the rails and a fairground gate over them,
  * vermilion-and-cream posts, a chevron board on top and a string of pennants, so the cut reads from the lift's crest as
@@ -109,7 +82,7 @@ function towEnds(curve: TrackCurve, m: RideMechanic, dims: TrackDimensions): THR
 }
 
 /**
- * The mechanics' structures (#699) as one vertex-coloured geometry: station and fins, drop guides, turntables, a tow's
+ * The mechanics' structures (#699) as one vertex-coloured geometry: station and fins, turntables, a tow's
  * ends; null if none. `tint` is the world's colour on the station (`stationTint`), `dressing` its own things there.
  */
 export function buildMechanicsGeometry(
@@ -133,7 +106,6 @@ export function buildMechanicsGeometry(
   }
   for (const m of mechanics) {
     if (m.kind === 'station') parts.push(...station(curve, table, m, dims, tint, dressing))
-    else if (m.kind === 'dropTrack') parts.push(...dropGuides(curve, m, dims))
     else if (m.kind === 'tow') parts.push(...towEnds(curve, m, dims))
     else if (m.kind === 'backwards') {
       disc(m.from)
