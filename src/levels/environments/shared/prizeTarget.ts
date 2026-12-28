@@ -20,7 +20,7 @@ export function prizeTarget(id: string, radius: number, score: number, style: De
       prize.leftAt = -1
       unregisterCollisionTarget(id)
       scoreKill(score)
-      emitKill(prize.at, score, style)
+      emitKill(prize.at, score, style, { big: true })
     },
   }
   return prize
