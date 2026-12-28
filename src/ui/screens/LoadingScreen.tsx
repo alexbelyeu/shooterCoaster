@@ -22,6 +22,7 @@ import ShootingGallery from './ShootingGallery'
  */
 const SETTLE_FRAMES = 3
 
+const DOWNLOAD_FAILED = "This ride didn't download. Check your connection, then try again."
 const DOWNLOAD_STALLED = "Part of this ride hasn't turned up. Check your connection, then try again."
 const SETUP_STALLED = "The ride stopped halfway through setting up. Try again and we'll build it from scratch."
 
@@ -45,7 +46,8 @@ function StalledPlates() {
  * it waits on (`core/loadProgress.ts`: the level chunk, the scene's mount, the whole shader warm-up and, once audio is
  * unlocked, the SFX bake and the score's start). It ends once all of it is done and the level has drawn, so nothing heavy runs in the intro or the
  * countdown after it. A load that stops (`core/loadWatchdog.ts`, #2254) says so and offers Try again and the way back,
- * until it moves again; when only the audio has stopped, the ride starts and the sound joins when it can.
+ * until it moves again; a failed download (`app/giveUpRun.ts`, #2990) brings up the same board for good. When only the
+ * audio has stopped, the ride starts and the sound joins when it can.
  * Targets to shoot cross the board meanwhile (`ShootingGallery`, #2733); no press here reaches the ride.
  */
 export default function LoadingScreen() {
@@ -53,11 +55,13 @@ export default function LoadingScreen() {
   const level = levelId ? getLevelConfig(levelId) : undefined
   const bar = useRef<HTMLDivElement>(null)
   const [stalled, setStalled] = useState<LoadStage | null>(null)
+  const failed = useGameStore((s) => s.downloadFailed)
+  const problem = failed ? DOWNLOAD_FAILED : stalled && (stalled === 'chunk' ? DOWNLOAD_STALLED : SETUP_STALLED)
 
   useEffect(() => {
     let live = true
     // The level core, then the level's world chunk (#862), and the run's screens (HUD, countdown, results:
-    // `app/lazyScreens.tsx`). A failure returns to the title, where `app/staleReload.ts` reloads the page (#888).
+    // `app/lazyScreens.tsx`). A failure brings up the board (`giveUpRun`).
     const biome = levelId ? getLevelConfig(levelId)?.biome : undefined
     if (biome) {
       const beat = () => beatLoad(levelId)
@@ -85,7 +89,7 @@ export default function LoadingScreen() {
     let frame = 0
     const tick = (now: number) => {
       const s = useGameStore.getState()
-      if (s.phase !== 'loading' || s.currentLevel !== levelId) return
+      if (s.phase !== 'loading' || s.currentLevel !== levelId || s.downloadFailed) return
       const skip = audioLate || !isAudioReady() ? 'audio' : undefined
       if (bar.current) bar.current.style.transform = `scaleX(${loadFraction(skip)})`
       const waitingOn = pendingStage(skip) ?? (s.sceneReady ? null : 'shaders')
@@ -109,20 +113,20 @@ export default function LoadingScreen() {
     <div
       className="loading-screen"
       data-no-fire
-      {...(stalled
+      {...(problem
         ? { role: 'alertdialog', 'aria-modal': true, 'aria-labelledby': 'loading-stalled-title', 'aria-describedby': 'loading-stalled-text' }
         : { role: 'status', 'aria-label': `Loading ${level?.name ?? 'level'}` })}
     >
       <FairBoard className="loading-card" shadowClassName="loading-board-shadow fair-arrive">
         {level && <LevelPostcard biome={level.biome} />}
         <h2 id="loading-stalled-title" className="fair-title loading-name">{level?.name}</h2>
-        {level && !stalled && <p className="loading-desc">{level.description}</p>}
-        {stalled && <p id="loading-stalled-text" className="loading-desc">{stalled === 'chunk' ? DOWNLOAD_STALLED : SETUP_STALLED}</p>}
-        {!stalled && <ShootingGallery />}
+        {level && !problem && <p className="loading-desc">{level.description}</p>}
+        {problem && <p id="loading-stalled-text" className="loading-desc">{problem}</p>}
+        {!problem && <ShootingGallery />}
         <div className="loading-bar" aria-hidden="true">
           <div ref={bar} className="loading-bar-fill" />
         </div>
-        {stalled && <StalledPlates />}
+        {problem && <StalledPlates />}
       </FairBoard>
     </div>
   )

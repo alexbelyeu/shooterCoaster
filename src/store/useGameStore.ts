@@ -257,6 +257,8 @@ interface GameState {
   /** The mounted level's shader warm-up is done (`canvas/ShaderWarmup.tsx`); the loading screen holds until then. */
   sceneReady: boolean
   setSceneReady: (ready: boolean) => void
+  /** A chunk this run needs failed on its loading screen, which now offers to try again (`app/giveUpRun.ts`, #2990). */
+  downloadFailed: boolean
 
   isLevelUnlocked: (levelId: string) => boolean
 }
@@ -347,6 +349,7 @@ const FRESH_RUN = {
   frenzyHits: 0,
   feats: [],
   whaleFreed: false,
+  downloadFailed: false,
   bossArrivedAt: null,
   bossSeconds: null,
   chainLostAt: null,

@@ -615,7 +615,7 @@ async function run() {
       : r.id === 'chunkRetry'
         ? ` ${r.level}: the level chunk's first request aborted, ${r.requests} request(s) over ${r.loads} page load(s); runs started 0-2 tasks into the title's fade`
       : r.id === 'loadStall'
-        ? ` ${r.level}: a hung world chunk, hung audio, WebGL lost loading and playing, no WebGL`
+        ? ` ${r.level}: a hung and a failed world chunk, hung audio, WebGL lost loading and playing, no WebGL`
       : r.id === 'loadingTargets'
         ? ` ${r.level}: a click, a tap and a late press each tip a target, reduced motion holds the row, a held press stays out of the ride`
       : r.speed

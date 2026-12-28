@@ -1,6 +1,7 @@
 /**
  * The `loadStall` step (#2254, nightly): each way a load can stop, forced on a page of its own. A world chunk whose
- * request hangs must bring up the stalled board, and Try again the ride; hanging audio must not hold the ride; a lost
+ * request hangs must bring up the stalled board, and Try again the ride; one that fails while the loading screen is open the same,
+ * with the session's automatic reload unspent and spent (#2990); hanging audio must not hold the ride; a lost
  * WebGL context (loading, as a shader is linked, then playing) and no WebGL at all must show their boards, and Reload bring the ride back.
  */
 import path from 'node:path'
@@ -12,6 +13,9 @@ const DESKTOP = { width: 1280, height: 720 }
 const BOARD_MS = 150_000
 /** A software renderer's whole warm-up. */
 const LOAD_MS = 180_000
+
+/** A failed chunk's own errors: the request, the import, and React's note (#520) that it recovered through the scene's boundary. */
+const FAILED_DOWNLOAD = /net::ERR_FAILED|Failed to fetch dynamically imported module: \S*\/world-|Minified React error #520/
 
 const appears = (page, selector, timeout) =>
   page.waitForSelector(selector, { state: 'visible', timeout }).then(() => true, () => false)
@@ -51,7 +55,8 @@ async function clickToReload(page, name) {
 const holdRequests = (page, pattern, held) => page.route(pattern, (route) => (held() ? undefined : route.continue()))
 
 /**
- * `open(query, prepare)` opens a page on the title, `prepare(page)` before it loads; `close` closes it and returns its errors.
+ * `open(query, prepare)` opens a page on the title, `prepare(page)` before it loads; `close` closes it and returns its errors,
+ * of which a visit's `expected` are its point.
  */
 export async function loadStallCheck({ open, levelId, seed, out, shotTimeout }) {
   const problems = []
@@ -63,10 +68,10 @@ export async function loadStallCheck({ open, levelId, seed, out, shotTimeout }) 
       await page.screenshot({ path: path.join(out, `${name}-${suffix}.png`), timeout: shotTimeout })
     }
   }
-  const visit = async (query, prepare, check) => {
+  const visit = async (query, prepare, check, expected) => {
     const p = await open(query, prepare)
     await check(p.page)
-    problems.push(...(await p.close()))
+    problems.push(...(await p.close()).filter((e) => !expected?.test(e)))
   }
 
   let dead = true
@@ -79,6 +84,34 @@ export async function loadStallCheck({ open, levelId, seed, out, shotTimeout }) 
     await clickToReload(page, 'Try again')
     if (!(await phaseIn(page, ['intro', 'countdown', 'playing'], LOAD_MS))) problems.push('Try again never reached the ride')
   })
+
+  let failing = true
+  let failNow = () => {}
+  const opened = new Promise((resolve) => { failNow = resolve })
+  const failWorld = (page) =>
+    page.route(/\/world-[^/]*\.js$/, async (route) => {
+      if (!failing) return route.continue()
+      await opened
+      return route.abort()
+    })
+  await visit('e2e=1&countdown=1', failWorld, async (page) => {
+    await start(page)
+    await page.waitForSelector('.loading-screen', { state: 'visible', timeout: 30_000 })
+    failNow()
+    if (!(await appears(page, '.loading-plates', 30_000))) return problems.push('no board for a world chunk that failed')
+    // Longer than `staleReload`'s check of the page takes: its reload must not pull the board away.
+    let reloaded = false
+    page.once('load', () => { reloaded = true })
+    await page.waitForTimeout(5_000)
+    if (reloaded) problems.push('the page reloaded under the failed board')
+    await shots(page, 'load-failed')
+    await page.evaluate(() => sessionStorage.setItem('shootercoaster-stale-reload', '1'))
+    await clickToReload(page, 'Try again')
+    if (!(await appears(page, '.loading-plates', 60_000))) return problems.push('no board for a second failure, the automatic reload spent')
+    failing = false
+    await clickToReload(page, 'Try again')
+    if (!(await phaseIn(page, ['intro', 'countdown', 'playing'], LOAD_MS))) problems.push('Try again never reached the ride after a failed download')
+  }, FAILED_DOWNLOAD)
 
   await visit('e2e=1&countdown=1', (page) => holdRequests(page, /\/(engine|player)-[^/]*\.js$/, () => true), async (page) => {
     await page.locator('.title-play').click()
