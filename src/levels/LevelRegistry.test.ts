@@ -224,7 +224,7 @@ describe('LevelRegistry', () => {
 
   it('the lake crossing always has a flock coming, each in the middle of the view, and the colony is its biggest (#2469)', () => {
     const lake = getLevelConfig('level10')!.enemies.filter((w) => w.type === 'bat' && !w.releasedBy && w.spawnDelay! >= 20 && w.spawnDelay! < 37)
-    const at = lake.map((w) => w.spawnDelay!).sort((a, b) => a - b)
+    const at = lake.map((w) => w.spawnDelay!)
     expect(Math.max(...at.slice(1).map((s, i) => s - at[i]))).toBeLessThanOrEqual(3)
     // A narrow screen draws a wave in across the track only (`narrowView.ts`), so what is above or below its view stays there.
     for (const w of lake) expect(w.formationOrigin, `${w.spawnDelay} s`).toMatchObject({ up: expect.toSatisfy((up: number) => up >= 200) })
@@ -348,7 +348,8 @@ describe('computeMaxScore', () => {
     expect(computeMaxScore([{ type: 'bat', count: 8, echo: true }])).toBe(8 * (SCORE_VALUES.bat + ECHO_KILL.score))
     const dark = levels.flatMap((l) => l.enemies.filter((w) => w.echo).map((w) => `${l.id} ${w.type} ${w.count}`))
     expect(dark).toEqual([
-      ...[6, 5, 4, 3, 5, 5, 4, 5, 4, 4, 8, 5, 5, 5, 3, 4, 4, 4, 5, 4, 5, 5, 5, 3].map((n) => `level10 bat ${n}`),
+      'level10 bat 6', 'level10 bat 6', 'level10 bat 8', 'level10 bat 5', 'level10 bat 8', 'level10 bat 9',
+      ...[4, 5, 4, 4, 8, 7, 5, 4, 4, 4, 5, 4, 5, 5].map((n) => `level10 bat ${n}`),
     ])
     // Its pings come from the `echo` mechanic (biomes/mine/mechanics/echo.ts): every level with a wave in the dark mounts it.
     expect(levels.filter((l) => l.mechanics?.echo).map((l) => l.id)).toEqual(levels.filter((l) => l.enemies.some((w) => w.echo)).map((l) => l.id))

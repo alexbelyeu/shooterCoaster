@@ -11,15 +11,11 @@ const ROOSTS_AT = [9, 15]
 /** Level 10's rings from the lake on (#2469): far enough down the crossing that a phone still has the last of one as the next flies in. */
 const LAKE_FAR: FormationOrigin = { ahead: 1300, side: 0, up: 220 }
 const LAKE_NEAR: FormationOrigin = { ...LAKE_FAR, ahead: 1000 }
-/** Straight ahead of the rider, over the bat matriarch, for a phone's narrow view (#2906). */
-const LAKE_LOOK: FormationOrigin = { ahead: 800, side: 0, up: 300, onLook: true }
 /** Outside the turn onto the geode straight, where the seat looks. */
 const GEODE_TURN: FormationOrigin = { ahead: 700, side: -250, up: 200 }
 const batRing = (count: number, formationSpread: number, formationOrigin: FormationOrigin, wave: Partial<PacedWave> = {}): PacedWave => ({
   type: 'bat', count, formation: 'ring', formationSpread, formationOrigin, echo: true, ...wave,
 })
-/** Hung straight ahead of the rider, for a phone's narrow view (#2906). */
-const inLook = (ahead: number, up: number, formationSpread: number) => ({ formationOrigin: { ahead, side: 0, up, onLook: true as const }, formationSpread })
 /** The roost the Mine Wyrm breaks through (#2563, `ROOST_POURS`): a tight ring pouring out round him, past his weak points so they stay the nearer shot (at spread 2.5 a phone lost one of his six central windows). */
 const roostPour = (releasedBy: string, count: number, ahead: number): PacedWave =>
   batRing(count, 1, { ahead, side: 120, up: 100, onLook: true }, { releasedBy })
@@ -66,39 +62,35 @@ export const level10: LevelConfig = {
       // rail's start, in the frame all the way down the shaft, so the banner names what the rider sees (#2257; at 10 s
       // it was all but over before they came).
       { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 2 },
-      // Six at most in the drift's flocks (#1610): its roosts are the rest. All but the first hang on the rider's look (#2906), so a
-      // phone has them too, with a row more at 11, 16, 21 and 28 s taken from the bigger flocks round them.
-      { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 2.4, echo: true },
-      { type: 'bat', count: 5, formation: 'ring', ...inLook(700, 90, 2.4), echo: true },
-      { type: 'bat', count: 4, formation: 'ring', ...inLook(800, 100, 2.4), weight: 2, echo: true },
-      { type: 'bat', count: 3, formation: 'ring', ...inLook(900, 120, 2.4), weight: 2, echo: true },
-      { type: 'bat', count: 5, formation: 'ring', ...inLook(700, 90, 2.4), echo: true },
-      { type: 'bat', count: 5, waveLabel: 'The Crystal Cavern!', formation: 'spiral', ...inLook(800, 120, 2.4), weight: 2, echo: true },
+      // Six, not eight, in the drift's two flocks (#1610): its roosts are the rest.
+      { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, echo: true },
+      { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, echo: true },
+      { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
+      { type: 'bat', count: 5, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
+      { type: 'bat', count: 8, formation: 'v', formationSpread: 3, echo: true },
+      { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 5.2, weight: 2, echo: true },
       // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
-      batRing(4, 2.2, LAKE_LOOK),
+      batRing(4, 2.2, LAKE_FAR),
       // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
       // the line, every other one freeing a ghost lantern (#1338) as it does (`breakOut`, `biomes/mine/ghostShift.ts`).
       { type: 'ghostLantern', count: 6, waveLabel: "Shift's On!", breakOut: true, weight: 2 },
-      batRing(5, 2.2, LAKE_LOOK, { waveLabel: 'Over the Lake!', weight: 2 }),
+      batRing(5, 2.2, LAKE_FAR, { waveLabel: 'Over the Lake!', weight: 2 }),
       batRing(4, 2.4, LAKE_FAR, { weight: 2 }),
       batRing(4, 2.2, LAKE_FAR, { weight: 2 }),
       batRing(8, 2.4, LAKE_NEAR, { waveLabel: 'The Whole Colony!', weight: 2 }),
       // Rings of 8 at most (#1458): a ring's radius is its spread whatever its count, so more on one circle crowd an
       // aim-assist circle.
-      batRing(5, 2.4, LAKE_NEAR, { waveLabel: 'The Spire!' }),
+      batRing(7, 2.4, LAKE_NEAR, { waveLabel: 'The Spire!' }),
       batRing(5, 2.2, GEODE_TURN, { weight: 13 }),
     ],
     boss: 'mineWyrm',
   }), [[1], { type: 'bat', count: 3, formation: 'ring', ...over(700, 0, 90, 2) }],
-    [[11], { type: 'bat', count: 5, formation: 'ring', ...inLook(600, 60, 2.4), echo: true }],
-    [[16], { type: 'bat', count: 3, formation: 'ring', ...inLook(600, 60, 2.4), echo: true }],
     [[39], roostPour('wyrm:plunges', 4, 700)],
     [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
     [[34], batRing(5, 2.2, GEODE_TURN)],
     [[35], batRing(4, 2, GEODE_TURN)],
     [[36], { type: 'bat', count: 5, formation: 'ring', ...over(420, 0, 40, 2), releasedBy: 'wyrm:stirs', echo: true }],
-    [[38], roostPour('wyrm:cracks', 5, 1100)],
-    [[21], batRing(5, 2, LAKE_LOOK)], [[28], batRing(3, 2, LAKE_LOOK)]),
+    [[38], roostPour('wyrm:cracks', 5, 1100)]),
   starThresholds: STAR_SHARES,
   // The Ghost Shift (#1411): the cavern's dead lanterns and machines start as the car enters it, dark from there to the end.
   environment: {},
