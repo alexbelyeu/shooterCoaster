@@ -4,7 +4,8 @@ import { offSinkhole } from '@/entities/bosses/scorpionSinkhole'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
-import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 import { buildTrackIndex } from '../../shared/trackClearance'
 import { HOUSE, HOUSE_DOWN, HOUSE_RADIUS, layoutCity, layoutHouses, MINARET, PLOUGHING } from './city'
 import { broughtDown, ploughedThrough } from './city.hot'
@@ -12,7 +13,8 @@ import { desertObstacles, layoutDesert } from './desertLayout'
 
 const curve = createTrackCurve(shippedLevel('level2').track)
 const track = buildArcTable(curve)
-const groundFn = createTerrainSurface(createHeightFunction('desert', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('desert'))
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const groundFn = drawnTerrain('desert', createHeightFunction('desert', trackSamples), trackSamples).surface
 /** How far the widest block's corner reaches, at width 1. */
 const REACH = Math.max(...MINARET.map(({ size }) => Math.hypot(size[0], size[2]) / 2))
 const city = layoutCity(groundFn, track).map((matrix) => ({ matrix, x: matrix.elements[12], z: matrix.elements[14], r: REACH * new THREE.Vector3().setFromMatrixColumn(matrix, 0).length() }))

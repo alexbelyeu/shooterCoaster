@@ -6,14 +6,16 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { planTowers, towerShadowCasters } from '@/track/supportTowers'
-import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
+import { drawnTerrain } from '@/utils/thinTerrain'
 
 // Arctic: the most ridged terrain, where the drawn mesh strays furthest from heightFn.
 const level = shippedLevel('level4')
 const curve = createTrackCurve(level.track)
 const table = buildArcTable(curve)
-const heightFn = createHeightFunction('arctic', sampleTrackPath((t) => curve.getPointAt(t)))
-const groundFn = createTerrainSurface(heightFn, getTerrainMeshSize('arctic'))
+const trackSamples = sampleTrackPath((t) => curve.getPointAt(t))
+const heightFn = createHeightFunction('arctic', trackSamples)
+const groundFn = drawnTerrain('arctic', heightFn, trackSamples).surface
 
 function scatterCasters(n: number): ShadowCaster[] {
   const rng = createRng(7)
