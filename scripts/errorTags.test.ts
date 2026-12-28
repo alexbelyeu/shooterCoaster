@@ -81,4 +81,13 @@ describe('shortFiberErrors', () => {
     expect(short).toContain("'R3F: Hooks can only be used within the Canvas component!'")
     expect(short).not.toContain('using-3rd-party-objects-declaratively')
   })
+
+  it('does the same to the messages of react-use-measure and react-dom', () => {
+    const read = (file: string) => {
+      expect(FIBER_FILE.test(`/${file}`)).toBe(true)
+      return shortFiberErrors(fs.readFileSync(file, 'utf8'))
+    }
+    expect(read('node_modules/react-use-measure/dist/index.js')).toContain('Error("This browser does not support ResizeObserver out of the box.")')
+    expect(read('node_modules/react-dom/cjs/react-dom-client.production.js')).toContain(`"javascript:throw new Error('A React form was unexpectedly submitted.')"`)
+  })
 })
