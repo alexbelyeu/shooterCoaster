@@ -40,6 +40,8 @@ type ScorePopup = PendingPopup & ReturnType<typeof popupClimb> & { leaving?: boo
 let nextId = 0
 
 const MAX_POPUPS = 6
+/** The clear air round a sign (px). */
+const SIGN_GAP = 12
 /** Of them, boss hits': a fast gun's never push a kill's out. */
 const MAX_HIT_POPUPS = 3
 /** A popup is at full size this soon (s), stands solid until its `solidMs` (ms), then climbs and fades. */
@@ -88,13 +90,13 @@ const popupKeepOut = (): Box[] =>
   })
 
 /** The signs up now that a popup is never printed over (#2941): the milestone call, the Frenzy card, the combo meter, the Showstopper's how-to line. */
-const signsUp = (): Box[] => [
-  ...laidOut('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible').map((sign) => boardBox(sign, innerWidth)),
-  ...Array.from(document.querySelectorAll('.hud-showstopper-hint:not(.is-waiting)'), (el) => {
+const signsUp = (): Box[] =>
+  Array.from(document.querySelectorAll('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint:not(.is-waiting)'), (el) => {
+    // As painted, not as laid out: the call hangs off the meter at a tilt (-3°), so its box is taller than its `offsetHeight` and
+    // not centred on the screen. Its pop-in is bigger than at rest, which only keeps points further off.
     const { x, y, width, height } = el.getBoundingClientRect()
-    return { x, y, w: width, h: height }
-  }),
-]
+    return el.matches('.hud-showstopper-hint') ? { x, y, w: width, h: height } : grown({ x, y, w: width, h: height }, SIGN_GAP)
+  })
 
 /** What hangs a card or a sign, or makes the combo meter wider; the rest of the signs come up with the store (`signStage`). */
 const HUNG_EVENTS = ['wave:announce', 'wave:incoming', BYSTANDER_HIT_EVENT, COMBO_MILESTONE_EVENT, 'combo:broken', 'boss:defeated']
