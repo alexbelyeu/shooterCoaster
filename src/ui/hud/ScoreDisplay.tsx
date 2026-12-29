@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { scoreMarks } from '@/combat/ghostTrack.hot'
 import { loadPace, raceLine } from '@/combat/scorePace'
-import { countsForCampaign, dareScore, runBest, useGameStore } from '@/store/useGameStore'
+import { bestOn, rushKey, rushStages, rushTimeLine } from '@/levels/bossRush'
+import { getAllLevels } from '@/levels/LevelRegistry'
+import { countsForCampaign, dareScore, runBest, rushSeconds, useGameStore } from '@/store/useGameStore'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { fmt } from '@/ui/fmt'
 
@@ -28,6 +30,14 @@ function BestLine({ best }: { best: number }) {
   return <div className={`hud-best${lead ? ' hud-best--front' : ''}${lead && !resumed ? ' fair-hook' : ''}`}>{race?.text ?? `Best ${fmt(Math.round(best))}`}</div>
 }
 
+/** The line under the score in a Boss Rush, which races its best time and no score (#3021). */
+function RushLine() {
+  const stages = useMemo(() => rushKey(rushStages(getAllLevels())), [])
+  const best = useGameStore((s) => bestOn(s.bossRushBest, stages))
+  const seconds = useGameStore(rushSeconds)
+  return <div className="hud-best">{rushTimeLine(seconds, best)}</div>
+}
+
 /**
  * Score numerals that tween toward the store value. Never re-renders for score
  * changes: it subscribes to the store outside React and runs one rAF loop only
@@ -36,6 +46,7 @@ function BestLine({ best }: { best: number }) {
 export default function ScoreDisplay() {
   const valueRef = useRef<HTMLSpanElement>(null)
   const best = useGameStore((s) => runBest(s)?.score ?? 0)
+  const rush = useGameStore((s) => s.runMode.mode === 'bossRush')
   const beat = useGameStore((s) => dareScore(s.runMode) ?? 0)
 
   useEffect(() => {
@@ -85,7 +96,9 @@ export default function ScoreDisplay() {
       <span ref={valueRef} className="hud-score-value hud-number">
         0
       </span>
-      {beat > 0 ? (
+      {rush ? (
+        <RushLine />
+      ) : beat > 0 ? (
         <div className="hud-best">
           {fmt(beat)} to beat
         </div>

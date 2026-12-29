@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, nextRunLevel, runBest, targetsHit, useGameStore } from './useGameStore'
+import { BOSS_RUSH, GRAND_TOUR, freeFrames, medalRun, nextRunLevel, runBest, rushSeconds, targetsHit, useGameStore } from './useGameStore'
 import { useSettingsStore } from './useSettingsStore'
 import { rushKey, rushStages } from '@/levels/bossRush'
 import { tourKey, tourStages } from '@/levels/grandTour'
@@ -608,6 +608,43 @@ describe('boss rush (#1011)', () => {
     store().startRun(stages[0].levelId, { mode: BOSS_RUSH })
     store().endRun(70)
     expect(store()).toMatchObject({ phase: 'results', currentLevel: stages[0].levelId, runMode: { mode: 'bossRush', stage: 0, seconds: 60 - stages[0].startAt } })
+  })
+
+  it('holds no campaign best against a rush, on any stage (#3021)', () => {
+    useGameStore.setState({ savedScores: Object.fromEntries(stages.map((s) => [s.levelId, entry(s.levelId, 4000, 3)])) })
+    stages.forEach((s, stage) => {
+      store().startRun(s.levelId, { mode: { mode: 'bossRush', stage, seconds: 10 } })
+      expect(runBest(store())).toBeUndefined()
+    })
+    store().startRun(stages[0].levelId, { seed: 1 })
+    expect(runBest(store())?.score).toBe(4000)
+    expect(rushSeconds(store())).toBe(0)
+  })
+
+  it('rushSeconds is the time the results show: none while a stage loads, stopped by the clear through the defeat's hold, held in a pause, carried to the next stage (#3021)', () => {
+    const at = (second: number) => store().setTimeRemaining(60 - second)
+    store().startRun(stages[0].levelId, { mode: BOSS_RUSH })
+    at(60)
+    expect(rushSeconds(store())).toBe(0)
+    store().setPhase('playing')
+    at(stages[0].startAt + 7)
+    expect(rushSeconds(store())).toBe(7)
+    store().setPhase('paused')
+    expect(rushSeconds(store())).toBe(7)
+    store().setPhase('playing')
+    beatBoss()
+    const clearedAt = stages[0].startAt + 8.25
+    useGameStore.setState({ clearedAt })
+    at(stages[0].startAt + 11)
+    expect(rushSeconds(store())).toBe(8.25)
+    store().endRun(clearedAt)
+    expect(store()).toMatchObject({ runMode: { stage: 1, seconds: 8.25 }, clearedAt: null })
+    expect(rushSeconds(store())).toBe(8.25)
+    store().setPhase('playing')
+    at(60)
+    store().endRun(60.02)
+    expect(store().phase).toBe('results')
+    expect(rushSeconds(store())).toBe(8.25 + 60 - stages[1].startAt)
   })
 
   it('restart goes back to the first stage', () => {
