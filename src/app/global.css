@@ -970,6 +970,18 @@ canvas {
   .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
 }
 
+/* Shorter than 375px held sideways (#3064), a wave card comes down to the rocket: its how-to line hangs under the card,
+   between the crosshair and the rocket. Its first sentence, 199px, sets the least width it may have (640px wide: 201px) */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 374px) and (min-width: 601px) {
+  .hud-showstopper-hint {
+    top: calc(max(14px, env(safe-area-inset-top)) + 178px);
+    right: calc(1rem + 70px + env(safe-area-inset-right));
+    bottom: auto;
+    max-width: min(12em, calc(50% - 119px - env(safe-area-inset-right)));
+    font-size: 1.1rem;
+  }
+}
+
 /* A phone held sideways (#3051): the meter smaller and down between pause and sound, so its rosette starts 80px under the
    crosshair even at 320px tall, and the don't-shoot hint over it; a touch left of centre, clear of the gun at 568px wide */
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
