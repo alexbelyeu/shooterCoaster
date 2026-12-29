@@ -464,11 +464,11 @@ try {
     console.log(`  crosswind: gusts ${((gusty.length * STEP_MS) / 1000).toFixed(1)} s, shootable in ${Math.round((100 * gusty.filter((s) => s.targets > 0).length) / gusty.length)}%, ` +
       `${r.samples.at(-1)?.windReads ?? 0} "Read the Wind!" hits`)
   }
-  // Charge the Jelly (#1374): how often the player charged a jelly, how many it popped at full charge.
-  const { charges, pops } = r.result.jellies
+  // Charge the Jelly (#1374): how often the player charged a jelly, how many it popped at full charge, how many it left to burst (#3070).
+  const { charges, pops, left } = r.result.jellies
   if (charges || pops) {
     const charged = r.samples.filter((s) => s.charged > 0).length
-    console.log(`  charge the jelly: ${charges} charging hits, ${pops} popped at full charge; a charged jelly shootable in ${charged} of ${r.samples.length} steps`)
+    console.log(`  charge the jelly: ${charges} charging hits, ${pops} popped at full charge, ${left} left and burst; a charged jelly shootable in ${charged} of ${r.samples.length} steps`)
   }
   // Flash Freeze (#1381): the run's statues, those shot to pieces and the player's shots ice stopped short of an enemy.
   const freeze = r.samples.at(-1)?.freeze
