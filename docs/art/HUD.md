@@ -16,7 +16,8 @@ Who gives way to whom lives in two places:
 | What it says | Who | When | How long | Size and place | Gives way to |
 |---|---|---|---|---|---|
 | The score | `ScoreDisplay.tsx` | the ride | all of it | Ultra, top left | nothing |
-| "120 ahead of your best", "Best 9,400", "8,000 to beat" | `ScoreDisplay.tsx` (`src/combat/scorePace.ts`) | a best or a score to beat exists | all of it | one small line under the score | nothing |
+| "120 ahead of your best", "Best 9,400", "8,000 to beat" | `ScoreDisplay.tsx` (`src/combat/scorePace.ts`) | a best or a score to beat exists | all of it | one small line under the score | the rush's time in a Boss Rush |
+| "1:23 on the clock", "1:23, best 3:12.4" | `ScoreDisplay.tsx` (`rushTimeLine` in `src/levels/bossRush.ts`) | a Boss Rush stage | all of it; stops at the stage's clear and in a pause | the same line | nothing |
 | "5 of 86 hit" | `HUD.tsx` `KillStrip` | the ride | all of it | small, under the score | "Boss 2 of 8" in a Boss Rush |
 | "Boss 2 of 8" | `HUD.tsx` `RushStrip` | a Boss Rush stage | all of it | as above | nothing |
 | "World 3 of 10, Frozen Peaks" | `HUD.tsx` `TourStrip` | a Grand Tour stage | all of it | under the hit count | nothing |
