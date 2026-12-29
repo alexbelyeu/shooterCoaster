@@ -8,7 +8,7 @@ import { NOT_LOADED, collectErrors, delayLevelChunk, getStats, levelReady, pollU
 import { BULLET_SCREEN_CAP } from './play.mjs'
 import { ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
 import { pastFirstFinish, resultsActionsProblems, revealStall, shareMenuProblems, soundButtonProblems } from './results.mjs'
-import { HUD_SELECTORS, aspectProblems, audioBurstProblems, hudLayoutProblems, longChainProblems, offsetTapKills, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
+import { HUD_SELECTORS, SIDEWAYS_PHONES, aspectProblems, audioBurstProblems, hudLayoutProblems, longChainProblems, offsetTapKills, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
 import { pauseCardLayout, widestPauseCard } from './pause.mjs'
 import { settingsLayout } from './menus.mjs'
 import { musicCrossfade, musicSwitches } from './audio.mjs'
@@ -443,8 +443,8 @@ export async function runMobile(browser, base) {
   const portrait = await hudLayoutProblems(page, 'portrait 390x844')
   problems.push(...portrait.problems)
   problems.push(...(await longChainProblems(page)))
-  problems.push(...(await showstopperHudProblems(page, 'phone', [[390, 844], [360, 740], [844, 390], [667, 375]])).problems)
-  problems.push(...(await hudCallProblems(page, 'phone', [[390, 844], [360, 640, true]])).problems)
+  problems.push(...(await showstopperHudProblems(page, 'phone', [[390, 844], [360, 740], ...SIDEWAYS_PHONES])).problems)
+  problems.push(...(await hudCallProblems(page, 'phone', [[390, 844], [360, 640, true], ...SIDEWAYS_PHONES.map(([w, h]) => [w, h, true])])).problems)
   problems.push(...(await weaponAimSweepProblems(page, 'portrait 390x844')))
 
   await page.setViewportSize({ width: 844, height: 390 })

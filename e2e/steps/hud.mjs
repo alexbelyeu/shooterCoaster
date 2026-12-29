@@ -145,7 +145,7 @@ export async function hudLayoutProblems(page, label, selectors = HUD_SELECTORS) 
 /**
  * A long chain on an upright phone (#2362): 138 with its rosette and each of the meter's longest words (written in, no boss
  * needs to fall) stays clear of pause and of the sound button at its widest, with its key hint. Game time must be frozen.
- * Then the same chain lost, on a phone held sideways, against the gun.
+ * Then on a phone held sideways: the same chain clear of the middle of the view and of its neighbours, and lost, against the gun.
  */
 export async function longChainProblems(page) {
   const problems = []
@@ -179,24 +179,88 @@ export async function longChainProblems(page) {
     })
     for (const m of meter) for (const b of buttons) if (boxesTouch(m, b)) problems.push(`phone ${width}x${height}: ${m.name} ("${m.word}", 138) overlaps ${b.name}`)
   }
-  if (shown) for (const [width, height] of [[844, 390], [667, 375]]) problems.push(...(await lostMeterGunProblems(page, width, height)))
+  if (shown) for (const [width, height] of [...SIDEWAYS_PHONES, SHORTEST_PHONE]) {
+    await page.setViewportSize({ width, height })
+    problems.push(...(await sidewaysMeterProblems(page, width, height)), ...(await lostMeterGunProblems(page, width, height)))
+  }
   await page.setViewportSize(viewport)
   await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), combo)
   return problems
 }
 
+/** Phones held sideways. */
+export const SIDEWAYS_PHONES = [[844, 390], [667, 375]]
+/** The shortest one: its Showstopper line meets the wave cards, so only the meter is held to it. */
+const SHORTEST_PHONE = [568, 320]
+/** From the crosshair's rest place, the middle of the screen, down to the meter as painted (px). */
+const METER_UNDER_CROSSHAIR = 80
+
+/** The meter with its rosette as painted, on a phone held sideways (#3051): low enough to leave the rails in view, on screen, and clear of what is beside it. */
+async function sidewaysMeterProblems(page, width, height) {
+  const label = `phone ${width}x${height}`
+  await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height])
+  const { meter, others, hint, bare } = await page.evaluate(() => {
+    const box = (name, el, grow = 0) => {
+      const r = el.getBoundingClientRect()
+      return { name, x: r.left - grow, y: r.top - grow, w: r.width + 2 * grow, h: r.height + 2 * grow }
+    }
+    const $ = (sel) => document.querySelector(sel)
+    // What only a pickup, a Showstopper or a bystander brings, written in with its own classes.
+    const standIns = document.createElement('div')
+    standIns.innerHTML =
+      '<div class="hud-weapon is-visible"><div class="hud-weapon-ring"><svg width="52" height="52"></svg></div><span class="hud-weapon-label">Piercing</span></div>' +
+      '<div class="hud-showstopper"></div><div class="hud-showstopper-hint">You\'ve earned a Showstopper! Tap the rocket.</div>' +
+      '<div class="hud-bystander-hint">Penguins are friends. Don\'t shoot them!</div>'
+    $('.hud').append(standIns)
+    const others = [
+      ...['.hud-pause-button', '.mute-button', '.hud-radar'].map((sel) => box(sel, $(sel))),
+      ...['the pickup badge', 'the rocket', "the Showstopper's hint"].map((name, i) => box(name, standIns.children[i])),
+    ]
+    // Gone 3 s into the ride, before a chain can earn a rosette: held to the bare meter.
+    const hint = box('the bystander hint', standIns.lastChild)
+    const bare = ['.hud-combo-ring', '.hud-combo-label'].map((sel) => box(sel, $(sel)))
+    standIns.remove()
+    // A shape's box leaves its stroke out.
+    const px = $('.hud-combo-ring svg').getBoundingClientRect().width / 64
+    const meter = [...document.querySelectorAll('.hud-combo-rosette :is(circle, path)')].map((el) => box('the rosette', el, (parseFloat(getComputedStyle(el).strokeWidth) / 2) * px))
+    const word = $('.hud-combo-word').firstChild
+    const was = word.data
+    for (const w of ['in the bag', 'combo lost']) {
+      word.data = w
+      meter.push(box(`the meter's label ("${w}")`, $('.hud-combo-label')))
+    }
+    word.data = was
+    return { meter, others, hint, bare }
+  })
+  const problems = new Set()
+  const top = Math.min(...meter.map((m) => m.y))
+  if (top < height / 2 + METER_UNDER_CROSSHAIR) problems.add(`${label}: the combo meter starts ${(top - height / 2).toFixed(1)} px under the crosshair's rest place (< ${METER_UNDER_CROSSHAIR})`)
+  for (const m of meter) {
+    if (m.x < 0 || m.x + m.w > width || m.y + m.h > height) problems.add(`${label}: ${m.name} is outside the screen`)
+    for (const o of others) if (boxesTouch(m, o)) problems.add(`${label}: ${m.name} overlaps ${o.name}`)
+  }
+  for (const b of bare) if (boxesTouch(hint, b)) problems.add(`${label}: ${b.name} overlaps ${hint.name}`)
+  return [...problems]
+}
+
 /** A shot point (NDC) that brings the gun nearest the combo meter on a phone held sideways. */
 const GUN_NEAR_METER_AIM = [-0.6, 0.6]
 
-/** The lost chain's meter, at every moment of its swing, against the gun on a phone held sideways (#2761). */
+/** The longest milestone call, and the lost chain's meter at every moment of its swing, against the gun on a phone held sideways (#2761). */
 async function lostMeterGunProblems(page, width, height) {
   const label = `phone ${width}x${height}`
-  await page.setViewportSize({ width, height })
   await page.waitForTimeout(100) // past the trigger interval
   if (!(await page.evaluate(([x, y]) => window.__SC_TEST__.fireShot(x, y), GUN_NEAR_METER_AIM))) return [`${label}: the shot beside the combo meter did not fire`]
   await waitFrames(page, 2, { maxMs: 8000, pollMs: 40 })
-  const { gun, swing } = await page.evaluate(() => {
+  const { gun, swing, call } = await page.evaluate(() => {
     const meter = document.querySelector('.hud-combo')
+    const words = document.createElement('span')
+    words.className = 'hud-combo-call'
+    words.textContent = 'The full 100!'
+    meter.append(words)
+    for (const a of words.getAnimations()) a.finish()
+    const c = words.getBoundingClientRect()
+    words.remove()
     const word = meter.querySelector('.hud-combo-word').firstChild
     const was = word.data
     word.data = 'combo lost'
@@ -212,14 +276,16 @@ async function lostMeterGunProblems(page, width, height) {
     }
     meter.classList.remove('is-lost')
     word.data = was
-    return { gun: { ...window.__SC_TEST__.weapon }, swing }
+    return { gun: { ...window.__SC_TEST__.weapon }, swing, call: { x: c.left, y: c.top, w: c.width, h: c.height } }
   })
   if (gun.width !== width) return [`${label}: the gun was not drawn at this size (${gun.width}x${gun.height})`]
   if (!swing.length) return [`${label}: the lost combo meter did not swing`]
   const gunBox = { x: gun.minX, y: gun.minY, w: gun.maxX - gun.minX, h: gun.maxY - gun.minY }
-  if (!swing.some((r) => boxesTouch(r, gunBox))) return []
   const right = Math.max(...swing.map((r) => r.x + r.w))
-  return [`${label}: the lost combo meter swings into the gun (${right.toFixed(0)} px, gun from ${gun.minX.toFixed(0)})`]
+  const problems = []
+  if (swing.some((r) => boxesTouch(r, gunBox))) problems.push(`${label}: the lost combo meter swings into the gun (${right.toFixed(0)} px, gun from ${gun.minX.toFixed(0)})`)
+  if (boxesTouch(call, gunBox)) problems.push(`${label}: "The full 100!" runs into the gun (${(call.x + call.w).toFixed(0)} px, gun from ${gun.minX.toFixed(0)})`)
+  return problems
 }
 
 // ── Camera aspect + offset touch taps (issue #66) ──
