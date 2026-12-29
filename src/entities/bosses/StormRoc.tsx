@@ -37,7 +37,7 @@ import { smooth } from './bossCycle.hot'
 import {
   ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse, landingIndex, lanternsShut, passedCamera,
   spanLandingIndex, islandGrabAt, rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type Course, type Manoeuvre, type RocPose,
-  ROCK_KEEL,
+  ROCK_KEEL, ROC_NIGHT,
 } from './stormRocMotion.hot'
 
 /** Its sails' shudder: each wing's pitch per unit of `RocPose.flap`. */
@@ -72,6 +72,7 @@ const _pose: RocPose = { dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, dro
 const _carry: CarryState = { stage: 'none', k: 0, n: 0 }
 const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
 const TALON = new THREE.Vector3(ROC_CARRY.talon[0], ROC_CARRY.talon[1], ROC_CARRY.talon[2])
+const CORE = new THREE.Vector3(...ROC_LAYOUT.chestGem)
 const LAUNCH = { at: new THREE.Vector3() } satisfies WaveRelease
 
 function burst(at: THREE.Vector3, style: DeathStyle) {
@@ -138,7 +139,7 @@ const renderWeakPoint = (w: WeakPointSpec, exposed: boolean) => (
  * at once as its lanterns shut. Shoot the storm lanterns on its wing sails, lit one at a time while its sails hold steady. Then
  * its crane claws carry rocks (#1402): it climbs, tears one off the islands below, hangs belly-on over the track ahead with it,
  * climbs again and drops it on the rails: shoot it apart as it falls or it smashes onto the track. Its core is open all
- * through, but while the rock falls. As it fights it hauls the
+ * through, but while the rock falls; by night the rock hides it until it is shot apart (`ROC_NIGHT`). As it fights it hauls the
  * harbour's islands over the rails (`hauledIslands.hot.ts`, #2565). Struck down, it lets go of them, its wing sails fold and it falls through the clouds, which spring open under it.
  */
 export default function StormRoc(props: BossProps) {
@@ -178,6 +179,12 @@ export default function StormRoc(props: BossProps) {
     /** Its age when this carry's grab started: the rock turns from its island's yaw from then. */
     let grabbedAt = 0
     let rockFalling = false
+    /** It is a target: falling, or by night held before its core. */
+    let rockShootable = false
+    /** Shots left in it. */
+    let rockHp = 1
+    /** By night, the last carry whose rock was shot out of its hold; -1 before any. */
+    let brokenCarry = -1
     /** The rock's fall so far, 0 → 1, over `fallS` s. */
     let fallen = 0
     let fallS = 1
@@ -248,10 +255,11 @@ export default function StormRoc(props: BossProps) {
       if (throwBolt(root.localToWorld(_a.copy(BOLT_FROM).setX(x)))) throws += 1
     }
 
-    /** The rock stops falling: shot apart in the air, or smashed onto the rails (`landed`). */
+    /** The rock is gone: shot apart in the air (or by night as it is held), or smashed onto the rails (`landed`). */
     const endRock = (landed: boolean) => {
-      if (!rockFalling) return
-      rockFalling = false
+      if (!rockShootable) return
+      if (rockHeld) brokenCarry = _carry.n
+      rockHeld = rockFalling = rockShootable = false
       unregisterCollisionTarget(rockId)
       // Shot apart, it pays nothing: its points are its lanterns and core, and shooting the rock saves the rails.
       burst(landed ? rockTo : rockMid, GUARDIAN_BREAK_DEATH_STYLE)
@@ -260,6 +268,25 @@ export default function StormRoc(props: BossProps) {
       shake(SMASH_TRAUMA)
       // On a breakable span the rails there are gone: the car jumps the break (#1498).
       breakSpanAt(track.t[toIndex])
+    }
+
+    const hitRock = () => {
+      if (--rockHp <= 0) endRock(false)
+      else burst(rockMid, GUARDIAN_DUST_CLOUD_DEATH_STYLE)
+    }
+
+    /** Makes it a target that breaks at `hits` shots. */
+    const openRock = (hits: number) => {
+      if (rockShootable) return
+      rockHp = hits
+      rockShootable = true
+      registerCollisionTarget({
+        id: rockId,
+        drawnBy: () => rockMesh.current,
+        getPosition: () => rockMid,
+        radiusSq: ROC_CARRY.rockRadius * ROC_CARRY.rockRadius,
+        onHit: hitRock,
+      })
     }
 
     /** Lets the rock go where it is now, to fall onto the rails ahead of the car. */
@@ -273,16 +300,12 @@ export default function StormRoc(props: BossProps) {
       fallen = 0
       fallS = rockFallSeconds(rockFrom.y - rockTo.y)
       rockFalling = true
-      registerCollisionTarget({
-        id: rockId,
-        drawnBy: () => rockMesh.current,
-        getPosition: () => rockMid,
-        radiusSq: ROC_CARRY.rockRadius * ROC_CARRY.rockRadius,
-        onHit: () => endRock(false),
-      })
+      openRock(1)
+      // Let go of whole by night, it still falls to one shot.
+      rockHp = 1
     }
 
-    const move = ({ root, camera, retract, state, dt, age, sinceDefeat }: BossFrame) => {
+    const move = ({ root, camera, retract, state, dt, age, sinceDefeat, night }: BossFrame) => {
       if (levelStepped()) crackle = createRng(Math.round(age * 1000))
       const fighting = sinceDefeat < 0
       if (fighting) flyManoeuvre(flight, dt, weakPointHp(state, 'wing-gem-r') > 0, weakPointHp(state, 'wing-gem-l') > 0)
@@ -292,7 +315,7 @@ export default function StormRoc(props: BossProps) {
       if (fighting) followCourse(course, flight, ROC_LAYOUT.wingGem[0], dt, !placed)
       rocPose(_pose, age, course, flight, sinceDefeat)
       // It fights back (#1059): its lanterns shut in a gust, then its core while the rock it let go falls.
-      const shut = fighting && (wings ? lanternsShut(flight, age) : !chestOpen(_carry, rockHeld || rockFalling))
+      const shut = fighting && (wings ? lanternsShut(flight, age) : !chestOpen(_carry, rockHeld || rockFalling, night))
       retract('wing-gem-r', shut || flight.lantern < 0)
       retract('wing-gem-l', shut || flight.lantern > 0)
       retract('chest-gem', shut)
@@ -343,6 +366,8 @@ export default function StormRoc(props: BossProps) {
         if (flight.move === 'swoop') flash(0, SWOOP_TRAUMA)
         else {
           if (gusting) flash(0, BOLT_TRAUMA)
+          // A line, not a card: the card would hang over the rock.
+          else if (night) eventBus.emit('wave:announce', ROC_NIGHT.label, 'line')
           for (let i = -1; i <= 1; i++) loose(root, 0.5 * i * ROC_LAYOUT.wingGem[0])
           nextThrow = age + ROC_THROW.every
         }
@@ -354,7 +379,7 @@ export default function StormRoc(props: BossProps) {
         burst(root.position, ROC_THUNDER_DEATH_STYLE)
       }
 
-      if (fighting && (_carry.stage === 'grab' || _carry.stage === 'hold')) {
+      if (fighting && (_carry.stage === 'grab' || (_carry.stage === 'hold' && _carry.n !== brokenCarry))) {
         if (!rockHeld) {
           // It tears the carry's island off the skyline (#1531), gone for the rest of the run.
           rockHeld = true
@@ -363,12 +388,15 @@ export default function StormRoc(props: BossProps) {
           takeIsland(_carry.n)
           if (isle) burst(_at.set(isle.x, isle.top, isle.z), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
         }
-        root.localToWorld(rockPos.copy(TALON))
+        if (night) {
+          root.localToWorld(rockPos.copy(CORE))
+          rockPos.addScaledVector(_at.subVectors(_cam, rockPos).normalize(), ROC_NIGHT.front).y += ROCK_MID
+        } else root.localToWorld(rockPos.copy(TALON))
         if (_carry.stage === 'grab') {
           // The island flies up into its claws; past the last island a rock comes up from below.
           if (isle) islandGrabAt(rockPos, isle, rockPos, _carry.k)
           else rockPos.y -= ROC_CARRY.rise * (1 - smooth(_carry.k))
-        }
+        } else if (night) openRock(ROC_NIGHT.hits)
       } else if (rockHeld) {
         // Its carry's drop, or its defeat: it lets go.
         rockHeld = false
@@ -392,11 +420,17 @@ export default function StormRoc(props: BossProps) {
 
       const arcMesh = arcs.current
       if (arcMesh) {
-        arcMesh.visible = gusting
-        if (gusting && wingR.current && wingL.current) {
+        const hoisting = night && rockHeld
+        ROC_ROCK_MAT.emissiveIntensity = hoisting ? 0.55 + 0.25 * Math.sin(age * 12) : 0
+        arcMesh.visible = gusting || hoisting
+        if (arcMesh.visible && wingR.current && wingL.current) {
           _tipR.copy(TIP).applyMatrix4(wingR.current.matrix)
           _tipL.copy(TIP).applyMatrix4(wingL.current.matrix)
-          for (let i = 0; i < ROC_ARCS; i++) layArc(arcMesh, i, _tipL, _tipR)
+          if (hoisting) {
+            root.worldToLocal(_a.copy(rockMid))
+            layArc(arcMesh, 0, _tipL, _a)
+            layArc(arcMesh, 1, _tipR, _a)
+          } else for (let i = 0; i < ROC_ARCS; i++) layArc(arcMesh, i, _tipL, _tipR)
           arcMesh.instanceMatrix.needsUpdate = true
         }
       }
@@ -420,7 +454,7 @@ export default function StormRoc(props: BossProps) {
       layBolts()
     }
 
-    return { move, pool, rockId, rock: () => (rockFalling ? rockMid : null) }
+    return { move, pool, rockId, rock: () => (rockShootable ? rockMid : null) }
   }, [groundFn, id, track])
 
   useEffect(() => {

@@ -218,6 +218,16 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     expect(period - grabS - holdS).toBeGreaterThan(rockFallSeconds(200))
   })
 
+  it('by night shuts its core behind the rock it holds, and shows it once the rock is broken (#2952)', () => {
+    const c = carry()
+    const holding = lead + grabS + 0.1
+    expect(chestOpen(carryAt(c, lead + grabS / 2), true, true)).toBe(true)
+    expect(chestOpen(carryAt(c, holding), true, true)).toBe(false)
+    expect(chestOpen(carryAt(c, holding), false, true)).toBe(true)
+    expect(chestOpen(carryAt(c, holding), true)).toBe(true)
+    for (const t of times(lead, lead + period)) expect(chestOpen(carryAt(c, t), false, true)).toBe(true)
+  })
+
   it('lands every dropped rock before the next grab, however far it falls (one rock serves the carry)', () => {
     const gap = period - grabS - holdS
     // The rider looking up, or the rails dipping ahead, can put the drop far above its landing.
