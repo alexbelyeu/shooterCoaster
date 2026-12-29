@@ -621,7 +621,7 @@ describe('boss rush (#1011)', () => {
     expect(rushSeconds(store())).toBe(0)
   })
 
-  it('rushSeconds is the time the results show: none while a stage loads, stopped by the clear through the defeat's hold, held in a pause, carried to the next stage (#3021)', () => {
+  it('rushSeconds is the time the results show: none while a stage loads, stopped by the clear through the hold after it, held in a pause, carried to the next stage (#3021)', () => {
     const at = (second: number) => store().setTimeRemaining(60 - second)
     store().startRun(stages[0].levelId, { mode: BOSS_RUSH })
     at(60)

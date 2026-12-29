@@ -204,7 +204,7 @@ interface GameState {
   /** Game time of the boss's arrival (its first HUD), and the game seconds it took to beat; null until then. */
   bossArrivedAt: number | null
   bossSeconds: number | null
-  /** Level second the run was won at (`run:cleared`), where a Boss Rush stage's clock stops, or null. */
+  /** Level second of the run's `run:cleared`, where a Boss Rush stage's clock stops, or null. */
   clearedAt: number | null
   /** Level seconds at which a One Chain ride (#2566) lost its chain, or null. */
   chainLostAt: number | null
