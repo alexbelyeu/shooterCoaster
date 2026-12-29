@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { shippedLevel } from '@/levels/shippedLevels'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { MAX_VERTICAL_FOV, BASE_VERTICAL_FOV } from '@/track/cameraFov.hot'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { tAtDistance } from '@/track/arcLength.hot'
@@ -14,8 +16,8 @@ import { BLIMP_CELL_GEO, BLIMP_GONDOLA_GEO, BLIMP_HULL_GEO } from './blimpAssets
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { leadHeading } from './bossAim.hot'
 import { towStage } from './blimpMotion.hot'
-import { BLIMP_TOW, flyBeat, towAnchor } from './blimpTow.hot'
-import { BLIMP_FLOOR, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, pointsFloor, type BlimpPose } from './blimpFlight.hot'
+import { BLIMP_HANDOFF, BLIMP_HEADING, BLIMP_TOW, flyBeat, towAnchor } from './blimpTow.hot'
+import { BLIMP_FLOOR, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, lineEndX, towCentre, pointsFloor, type BlimpPose } from './blimpFlight.hot'
 
 const level = shippedLevel('level1')
 const curve = createTrackCurve(level.track)
@@ -48,12 +50,12 @@ function drawnPoints(withBalloons: boolean): number[] {
 const DRAWN = { aloft: drawnPoints(true), carried: drawnPoints(false) }
 
 /** The gap under its lowest drawn point, origin at `y`. */
-const gapUnder = (p: BlimpPose, y: number) => y - pointsFloor(p.balloons ? DRAWN.aloft : DRAWN.carried, ground, p, 0)
+const gapUnder = (p: BlimpPose, y: number) => y - pointsFloor(p.hp.length ? DRAWN.aloft : DRAWN.carried, ground, p, 0)
 
 /** GoldenBlimp's frames from its arrival through the tow (balloons popped as it grapples), beaten as the tow lets go. */
 function rideTheFinale() {
   const dt = 1 / 60
-  const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, balloons: true }
+  const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp: BALLOONS_UP }
   const heading = { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }
   const eye = new THREE.Vector3()
   const look = new THREE.Vector3()
@@ -74,7 +76,7 @@ function rideTheFinale() {
     const share = d / table.length
     const stage = towStage(share, tow.from, tow.to, BLIMP_TOW.holdOn / table.length)
     carried ||= stage === 'carried'
-    pose.balloons = !carried
+    pose.hp = carried ? [] : BALLOONS_UP
     const flatLength = Math.hypot(look.x, look.z)
     leadHeading(heading, look.x / flatLength, look.z / flatLength, dt, age === 0, { rateTau: 0.6, headingTau: 0.4, lead: 0.4 })
 
@@ -130,9 +132,81 @@ describe('the Golden Blimp never dips into the ground (#1737)', () => {
 
   it('climbs for a rise ahead before it is over it', () => {
     const slope = (x: number) => Math.max(0, x) * 0.5
-    const p: BlimpPose = { x: -400, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, balloons: false }
+    const p: BlimpPose = { x: -400, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp: [] }
     const y = flyHeight(-1000, -1000, 0.1, slope, p, 500, 0)
     expect(y).toBeGreaterThan(hullFloor(slope, p, BLIMP_FLOOR.clearance) + 100)
+  })
+})
+
+/** The longest stretch (s) of the last 8 s with no open part of an unbeaten blimp, `hp` left on it, in a view of `aspect`. */
+function longestOutOfTheEnding(hp: readonly number[], aspect: number): number {
+  const dt = 1 / 30
+  const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp }
+  const heading = { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }
+  const camera = new THREE.PerspectiveCamera(aspect < 1 ? MAX_VERTICAL_FOV : BASE_VERTICAL_FOV, aspect, 1, 5000)
+  const look = new THREE.Vector3()
+  const place = new THREE.Vector3()
+  const part = new THREE.Vector3()
+  const towing = hp.slice(0, balloons.length).some((h) => h > 0)
+  const open = !towing ? cells : balloons.filter((_, i) => hp[i] > 0)
+  const k = 1 - Math.exp(-dt / BLIMP_TOW.blendTau)
+  let y = 0
+  let centre = 0
+  let gap = 0
+  let longest = 0
+  for (let s = RUN_SECONDS - 9; s < RUN_SECONDS; s += dt) {
+    const first = y === 0
+    const d = riddenAt(profile, s)
+    const t = tAtDistance(table, d)
+    const share = d / table.length
+    look.copy(curve.getTangentAt(t))
+    camera.position.copy(curve.getPointAt(t)).y += eyeUp
+    camera.lookAt(part.copy(camera.position).add(look))
+    camera.updateMatrixWorld()
+    const flat = Math.hypot(look.x, look.z)
+    leadHeading(heading, look.x / flat, look.z / flat, dt, first, BLIMP_HEADING)
+    const settling = share > tow.to - BLIMP_HANDOFF.lowers / table.length
+    const wanted = towCentre(!towing ? null : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling)
+    centre = first ? wanted : centre + (wanted - centre) * k
+    towAnchor(place, camera.position, heading.x, heading.z, look, centre)
+    const turn = flyBeat(place, (share - tow.from) / (tow.to - tow.from), 1, heading.x, heading.z, centre)
+    const yaw = Math.atan2(-heading.x, -heading.z) + turn
+    pose.rx = Math.cos(yaw)
+    pose.rz = -Math.sin(yaw)
+    const vx = first ? 0 : (place.x - pose.x) / dt
+    const vz = first ? 0 : (place.z - pose.z) / dt
+    pose.x = place.x
+    pose.z = place.z
+    y = flyHeight(first ? place.y : y, place.y, k, ground, pose, vx, vz, settling ? BLIMP_HANDOFF.clearance : undefined)
+    if (s < RUN_SECONDS - 8) continue
+    const seen = open.some(([px, py]) => {
+      part.set(pose.x + pose.rx * px, y + py, pose.z + pose.rz * px).project(camera)
+      return Math.abs(part.x) < 1 && Math.abs(part.y) < 1 && part.z < 1
+    })
+    gap = seen ? 0 : gap + dt
+    longest = Math.max(longest, gap)
+  }
+  return longest
+}
+
+describe('an unbeaten Golden Blimp leads the car home (#3024)', () => {
+  const left: [string, number[]][] = [
+    ['all five balloons', [3, 3, 3, 3, 3, 7, 7, 6]],
+    ['the outer balloons', [3, 0, 0, 3, 3, 7, 7, 6]],
+    ['the far balloon', [0, 0, 0, 0, 3, 7, 7, 6]],
+    ['the near balloon', [3, 0, 0, 0, 0, 7, 7, 6]],
+    ['its gas cells', [0, 0, 0, 0, 0, 7, 7, 6]],
+  ]
+  for (const [view, aspect] of [['an upright phone', 390 / 844], ['a desktop', 16 / 9]] as const) {
+    it.each(left)(`keeps %s in the view of ${view} for the last 8 s`, (_, hp) => {
+      expect(longestOutOfTheEnding(hp, aspect)).toBeLessThan(1)
+    })
+  }
+
+  it('is centred by a narrow view on the far end of its line, whichever balloons are popped', () => {
+    expect(lineEndX([3, 0, 0, 3, 3], false)).toBe(lineEndX(BALLOONS_UP, false))
+    expect(lineEndX([3, 0, 0, 0, 0], false)).toBeGreaterThan(lineEndX([3, 0, 3, 0, 0], false))
+    expect(lineEndX([0, 0, 0, 0, 0, 7, 7, 6], false)).toBe(0)
   })
 })
 
@@ -144,7 +218,7 @@ describe('the Golden Blimp crosses the view with the balloons still up (#2175)',
   })
 
   it('puts that local x on the crossing', () => {
-    const p: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, balloons: true }
+    const p: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp: BALLOONS_UP }
     hoverAnchor(p, 0, 0, 0, 0, -1, 0, () => 0)
     const tail = p.x
     hoverAnchor(p, 0, 0, 0, 0, -1, 0, () => 0, balloons[4][0])

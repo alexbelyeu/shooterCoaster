@@ -16,8 +16,8 @@ import {
 } from './blimpAssets'
 import { flatForward, leadHeading } from './bossAim.hot'
 import { BLIMP_NIGHT, hatchShut, hatchSwing, hatchTell, lampAt, lampLights, lampOnLine, litX, towStage, waitsForTow } from './blimpMotion.hot'
-import { BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, type BlimpPose } from './blimpFlight.hot'
-import { BLIMP_TOW as TOW, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crashDrift, crippledDrop, crippledPitch, escapeClimb, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
+import { BALLOONS_X, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, lineEndX, towCentre, type BlimpPose } from './blimpFlight.hot'
+import { BLIMP_TOW as TOW, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crashDrift, crippledDrop, crippledPitch, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
 
 const FALL_ACCEL = 90
@@ -48,13 +48,6 @@ const _anchor = new THREE.Vector3()
 const _towAnchor = new THREE.Vector3()
 const _camPos = new THREE.Vector3()
 const _look = new THREE.Vector3()
-/**
- * Local x the tow centres in the view while balloons are left: halfway from here, between them and the hull, to the middle
- * of those still up (`balloonsLeftX`), so the last ones aren't at the frame's edge as "Hold on!" begins (#2175).
- */
-const BALLOONS_X = -150
-/** Then the gondola sits this far beside the rider's line of sight, so the grapple's hook near the car doesn't cover its target (#1889). */
-const GONDOLA_ASIDE = 80
 const _dust = new THREE.Vector3()
 
 /** Radians the hatch's doors swing out to. */
@@ -71,7 +64,7 @@ const LAMP_OVER = 85
 
 /**
  * Theme Park finale: pop its five towed balloons as it weaves (by night only where its lamp lights them, `BLIMP_NIGHT`); then, on a track with a tow, it grapples the car and carries
- * it, its two gas cells and the gondola (through its hatch's windows) shown from below until it sags on the cable.
+ * it, its two gas cells and the gondola (through its hatch's windows) shown from below until it sags on the cable; unbeaten at the tow's end it leads the car home, still there to be shot.
  */
 export default function GoldenBlimp(props: BossProps) {
   const { id, groundFn, tow, track } = props
@@ -110,7 +103,7 @@ export default function GoldenBlimp(props: BossProps) {
     /** Seconds after its defeat it started to fall, and it touched the ground; -1 until then. */
     let fallFrom = -1
     let landedAt = -1
-    const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, balloons: true }
+    const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp: [] }
     /** Last frame's x, z give its velocity for the floor's lead. */
     let lastX = 0
     let lastZ = 0
@@ -155,20 +148,21 @@ export default function GoldenBlimp(props: BossProps) {
       }
       const onCable = stage === 'carried' || (setDownAt >= 0 && releasedAt < 0)
       // Coming up to the set-down it swings right of the track and comes down low, in the view the drop pitches down.
-      const settling = tow && towed && (setDownAt >= 0 || t > tow.to - BLIMP_HANDOFF.lowers / track.length)
-      // Let go unbeaten, it stays on its tow place and climbs away.
-      const escaping = releasedAt >= 0 && sinceDefeat < 0
-      const carrying = stage === 'holdOn' || onCable || escaping
+      const settling = !!tow && towed && (setDownAt >= 0 || t > tow.to - BLIMP_HANDOFF.lowers / track.length)
+      // Let go unbeaten, it leads the car home on its tow place, there to be shot to the last second (#3024).
+      const leading = releasedAt >= 0 && sinceDefeat < 0
+      const carrying = stage === 'holdOn' || onCable || leading
       if (sinceDefeat >= 0 && fallFrom < 0 && !onCable) fallFrom = sinceDefeat
       const sinceFall = fallFrom < 0 ? -1 : sinceDefeat - fallFrom
 
       flatForward(camera, _fwd)
       leadHeading(h, _fwd.x, _fwd.z, dt, !placed, BLIMP_HEADING)
-      pose.balloons = currentPhase(state) === 0
+      pose.hp = state.hp
+      const towing = currentPhase(state) === 0
       camera.getWorldPosition(_camPos)
       const lampNow = lampAt(age, BLIMP_LAYOUT.balloons.length)
-      const followsLamp = night && isNarrow(camera)
-      const balloonsX = followsLamp ? litX(lampNow, state.hp, BLIMP_LAYOUT.balloons) : balloonsLeftX(state.hp)
+      const narrow = isNarrow(camera)
+      const balloonsX = night && narrow ? litX(lampNow, state.hp, BLIMP_LAYOUT.balloons) : narrow || settling ? lineEndX(state.hp, settling) : balloonsLeftX(state.hp)
       hoverCentre = placed ? hoverCentre + (balloonsX - hoverCentre) * (1 - Math.exp(-dt / BLIMP_HOVER.followTau)) : balloonsX
       _anchor.y = hoverAnchor(pose, _camPos.x, _camPos.y, _camPos.z, h.x, h.z, age, groundFn, hoverCentre)
       _anchor.x = pose.x
@@ -178,13 +172,12 @@ export default function GoldenBlimp(props: BossProps) {
       blend += ((carrying ? 1 : 0) - blend) * (1 - Math.exp(-dt / TOW.blendTau))
       let turn = 0
       if (blend > 0.001) {
-        const wanted = settling ? hullX - BLIMP_HANDOFF.side : currentPhase(state) === 0 ? (followsLamp ? balloonsX : (balloonsX + BALLOONS_X) / 2) : hullX + GONDOLA_ASIDE
+        const wanted = towCentre(towing ? balloonsX : null, narrow, settling)
         centre += (wanted - centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), centre)
         // It fights to shake the car off, until it is beaten (#2359).
         if (tow && towed) turn = flyBeat(_towAnchor, (t - tow.from) / (tow.to - tow.from), Math.exp(-Math.max(0, sinceDefeat) / TOW.blendTau), h.x, h.z, centre)
         if (sinceDefeat >= 0) _towAnchor.y -= crippledDrop(sinceDefeat)
-        if (escaping) _towAnchor.y += escapeClimb(age - releasedAt)
         _anchor.lerp(_towAnchor, blend)
       }
 
@@ -249,7 +242,7 @@ export default function GoldenBlimp(props: BossProps) {
       }
       if (night && lamp.current) {
         const balloons = BLIMP_LAYOUT.balloons
-        lamp.current.visible = pose.balloons
+        lamp.current.visible = towing
         lamp.current.position.set(lampOnLine(0, lampNow, balloons), lampOnLine(1, lampNow, balloons) + LAMP_OVER, 0)
         if (!lampCalled) {
           lampCalled = true
