@@ -20,7 +20,7 @@ cat <BUNDLE_PATH> .claude/skills/branch-review/SKILL.md
 
 That single call gives you the intent, commits, changed files, the code diff with 10
 lines of context (docs are listed, not diffed: `git diff <base>...HEAD --word-diff -- <file>`
-for one you need, e.g. to check CLAUDE.md or docs/CODEMAP.md were updated), and your
+for one you need, e.g. to check CLAUDE.md or the `docs/agents/codemap-inbox/` file; `node scripts/codemap.mjs <path>` looks a file up in the code map), and your
 review rubric. CLAUDE.md is already in your context. For a level, enemy or track change,
 grep `.claude/skills/shooter-coaster-level-design/SKILL.md` for the system in question.
 Use `cat`, not Read. Then apply the rubric, with these overrides:

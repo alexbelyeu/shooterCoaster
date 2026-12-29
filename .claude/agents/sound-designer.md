@@ -23,7 +23,7 @@ Token budget; one file per command, never several in one `cat`):
   and the instruments the synth has.
 - `docs/audio/COMPOSER-PROMPT.md` "Writing for the game": the technical rules every score keeps.
 - `docs/audio/reference/README.md` only for engine work: the Scrimshaw engine we ported.
-- The `src/audio/` files the issue touches, plus the `src/audio/` row of `docs/CODEMAP.md`.
+- The `src/audio/` files the issue touches, plus the code map's facts on them (`node scripts/codemap.mjs <path>`).
 
 ## Produce the world, not a tune
 

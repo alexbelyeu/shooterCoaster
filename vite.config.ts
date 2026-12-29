@@ -14,6 +14,7 @@ import { FIBER_FILE, THREE_FILES, shortFiberErrors, shortThreeErrors, tagScoreEr
 import { cutThreeJson, cutUnusedThree, nullSafeInfoLogs } from './scripts/threeCuts.mjs'
 import { assertUnread, dropMethods, unreadIn } from './scripts/unreadMethods.mjs'
 import { constToLet } from './scripts/constToLet.mjs'
+import { RIDE_FILES_SLOT, rideFiles } from './scripts/rideFiles.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
 
 /**
@@ -165,6 +166,21 @@ function r3fCatalogue(): Plugin {
   }
 }
 
+/** Writes the chunks each ride downloads over `__RIDE_FILES__` in `src/canvas/rideAhead.ts` (#3018, scripts/rideFiles.mjs). The chunk that holds it names every one of them, directly or through its imports, so its own hash moves with theirs. */
+function rideFilesPlugin(): Plugin {
+  return {
+    name: 'ride-files',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const holders = Object.values(bundle).flatMap((out) => (out.type === 'chunk' && out.code.includes(RIDE_FILES_SLOT) ? [out] : []))
+      if (!holders.length) this.error(`ride-files: no chunk reads ${RIDE_FILES_SLOT}`)
+      const files = JSON.stringify(rideFiles(bundle))
+      for (const chunk of holders) chunk.code = chunk.code.replaceAll(RIDE_FILES_SLOT, () => files)
+    },
+  }
+}
+
 /** Writes `sw.js` (#999): `src/sw/sw.ts` bundled under the line naming what it precaches (`scripts/swPrecache.mjs`). */
 function serviceWorker(): Plugin {
   let publicDir = ''
@@ -224,14 +240,14 @@ function linkNamesPlugin(): Plugin {
   }
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const portal = mode === 'portal'
   const turntable = mode === 'turntable'
   const { version } = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'))
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
   return {
     base: portal ? './' : '/',
-    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), pureThreeMath(), stripScrimNotesPlugin(), tagThrowsPlugin(), constToLetPlugin(), turntable || process.env.SC_BLENDER_CROW === '1' ? [] : dropUnreadMethods(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
+    plugins: [react(), stripBlockoutNotes(), minifyGlslPlugin(), r3fCatalogue(), pureThreeMath(), stripScrimNotesPlugin(), tagThrowsPlugin(), constToLetPlugin(), turntable || process.env.SC_BLENDER_CROW === '1' ? [] : dropUnreadMethods(), turntable ? [] : rideFilesPlugin(), portal ? portalHtml() : turntable ? [] : serviceWorker()],
     define: {
       // Vercel sets VERCEL=1 during its builds; gates Web Analytics (src/app/analyticsGate.ts). Portal builds never send it.
       __BUILT_ON_VERCEL__: JSON.stringify(process.env.VERCEL === '1' && !portal),
@@ -239,6 +255,8 @@ export default defineConfig(({ mode }) => {
       __PORTAL_BUILD__: JSON.stringify(portal),
       // Sent with online leaderboard scores (`client_version`, #365).
       __APP_VERSION__: JSON.stringify(commit ? `${version}+${commit}` : version),
+      // Builds keep the name for `rideFilesPlugin` to fill.
+      ...(command === 'serve' && { __RIDE_FILES__: 'null' }),
       // The Blender crow spike (#1040): its chunk, loader and GLB only in dev and `SC_BLENDER_CROW=1` builds (the turntable imports it itself).
       __BLENDER_CROW__: JSON.stringify(mode === 'development' || process.env.SC_BLENDER_CROW === '1'),
     },
