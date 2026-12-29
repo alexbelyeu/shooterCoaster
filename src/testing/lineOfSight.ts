@@ -129,6 +129,73 @@ export function judgeTarget(
   return t.body && clearLine(t.body, t.radius, meshes) ? 'shootable' : 'occluded'
 }
 
+/** Triangle corners in one of `chunkBoxes`' boxes. */
+const CHUNK = 192
+/** Under this many corners a mesh is cast at whole. */
+const CHUNKED_FROM = CHUNK * 4
+
+interface Chunks {
+  position: THREE.BufferAttribute
+  index: THREE.BufferAttribute | null
+  version: number
+  indexVersion: number | undefined
+  boxes: THREE.Box3[]
+}
+const _chunks = new WeakMap<THREE.BufferGeometry, Chunks>()
+const _corner = new THREE.Vector3()
+const _sphere = new THREE.Sphere()
+const _toLocal = new THREE.Matrix4()
+const _localRay = new THREE.Ray()
+const _entry = new THREE.Vector3()
+
+/** The local box round each run of `CHUNK` corners, kept until the geometry's positions or index change. */
+function chunkBoxes(geometry: THREE.BufferGeometry, position: THREE.BufferAttribute): THREE.Box3[] {
+  const { index } = geometry
+  const known = _chunks.get(geometry)
+  if (known && known.position === position && known.index === index && known.version === position.version && known.indexVersion === index?.version) return known.boxes
+  const corners = (index ?? position).count
+  const boxes: THREE.Box3[] = []
+  for (let start = 0; start < corners; start += CHUNK) {
+    const box = new THREE.Box3()
+    for (let i = start; i < Math.min(start + CHUNK, corners); i++) box.expandByPoint(_corner.fromBufferAttribute(position, index ? index.getX(i) : i))
+    // A flat chunk's box has no depth: the margin keeps rounding from missing it.
+    boxes.push(box.expandByScalar(1e-4 * (1 + box.getSize(_corner).length() + box.getCenter(_corner).length())))
+  }
+  _chunks.set(geometry, { position, index, version: position.version, indexVersion: index?.version, boxes })
+  return boxes
+}
+
+/**
+ * `o.raycast` with the same hits (#3055), cast only at the runs of triangles whose box the ray meets: every triangle of the
+ * terrain and the track for every target was two thirds of a ride review.
+ */
+export function raycastNear(o: THREE.Mesh, ray: THREE.Raycaster, hits: THREE.Intersection[]): void {
+  const { geometry } = o
+  const position = geometry.attributes.position
+  const { start, count } = geometry.drawRange
+  const special = (o as THREE.InstancedMesh).isInstancedMesh || (o as THREE.SkinnedMesh).isSkinnedMesh || o.raycast !== THREE.Mesh.prototype.raycast
+  if (special || !(position instanceof THREE.BufferAttribute) || geometry.morphAttributes.position || start % 3 !== 0 || (geometry.index ?? position).count < CHUNKED_FROM) {
+    o.raycast(ray, hits)
+    return
+  }
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere()
+  if (!ray.ray.intersectsSphere(_sphere.copy(geometry.boundingSphere!).applyMatrix4(o.matrixWorld))) return
+  const boxes = chunkBoxes(geometry, position)
+  _localRay.copy(ray.ray).applyMatrix4(_toLocal.copy(o.matrixWorld).invert())
+  const end = start + count
+  try {
+    for (let i = 0; i < boxes.length; i++) {
+      const from = Math.max(start, i * CHUNK)
+      const to = Math.min(end, (i + 1) * CHUNK)
+      if (from >= to || !_localRay.intersectBox(boxes[i], _entry)) continue
+      geometry.setDrawRange(from, to - from)
+      o.raycast(ray, hits)
+    }
+  } finally {
+    geometry.setDrawRange(start, count)
+  }
+}
+
 /** No occluder between the camera (`_cam`) and `point`, short of `radius` before it. */
 function clearLine(point: THREE.Vector3, radius: number, occluders: readonly THREE.Mesh[]): boolean {
   _dir.copy(point).sub(_cam)
@@ -138,7 +205,7 @@ function clearLine(point: THREE.Vector3, radius: number, occluders: readonly THR
   _ray.far = Math.max(0, distance - radius)
   for (const o of occluders) {
     _hits.length = 0
-    o.raycast(_ray, _hits)
+    raycastNear(o, _ray, _hits)
     const edge = solidFrom(o.material) ?? 0
     if (_hits.some((h) => h.distance <= _ray.far && (!edge || !h.uv || Math.abs(h.uv.x - 0.5) <= 0.5 - edge))) return false
   }
