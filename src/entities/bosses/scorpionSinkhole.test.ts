@@ -86,7 +86,7 @@ describe('scorpionSinkhole', () => {
       const leaveAt = reaches(HOLES[1].fromT[view])
       expect(widest(HOLES[0], leaveAt, leaveAt), 'the first is at the edge of the frame').toBeGreaterThan(left)
       const upAt = leaveAt + 2 * SINKHOLE.diveS
-      expect(widest(HOLES[1], upAt + 0.5, view === 0 ? RUN_SECONDS : 57)).toBeLessThan(half)
+      expect(widest(HOLES[1], upAt + 0.5, RUN_SECONDS)).toBeLessThan(half)
       expect(RUN_SECONDS - upAt, 'time to beat it').toBeGreaterThan(5)
     }
   })

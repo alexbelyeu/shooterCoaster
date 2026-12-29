@@ -23,7 +23,7 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, firstSlot, lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld,
-  carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
+  ACROSS_YAW, pivotOnLook, roomAcross, carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
 } from './scorpionMotion.hot'
 import { advanceGait, createTailPose, faceYaw, footStep, layTail, standGround, type FootStep } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -54,18 +54,25 @@ const _cam = new THREE.Vector3()
 const _p = new THREE.Vector3()
 
 /** A perch it can burst out on: its open parts over `x`, `z` (`openX`, `openZ` off its body) and, `whole`, its raised stinger too well inside the rider's frame,
- * no dune between, nor in a wide view a jetty (an upright phone has no room for it to step round one, #2973). */
+ * no dune between, nor (`jetties` given) a jetty (#2973) or the station (#3032). */
 const SEEN_NDC = 0.75
 const STINGER_HEIGHT = 480
 /** No weak point in the frame this long, it burrows and bursts out again in it. */
 const BURROW_AFTER_S = 0.5
 const WEAK_POINT_NDC = 0.9
-function inFrame(camera: THREE.Camera, groundFn: HeightFunction, jetties: readonly THREE.Matrix4[], x: number, z: number, openX: number, openZ: number, whole: boolean): boolean {
+function inFrame(camera: THREE.Camera, groundFn: HeightFunction, jetties: readonly THREE.Matrix4[] | null, x: number, z: number, openX: number, openZ: number, whole: boolean): boolean {
   const ground = groundFn(x, z)
   _spot.set(x, openPartY(ground, groundFn(x - openX, z - openZ)), z)
   if (!pointInFrame(camera, _cam, groundFn, _spot.x, _spot.y, _spot.z, SEEN_NDC)) return false
-  if (!isNarrow(camera) && rideProgress() >= STAND.jettiesFrom && jettyHides(jetties, JETTY, _cam, _spot, STAND.jettyMargin)) return false
+  const narrow = isNarrow(camera)
+  if (jetties && (narrow || rideProgress() >= STAND.jettiesFrom) && jettyHides(jetties, JETTY, _cam, _spot, STAND.jettyMargin)) return false
+  if (jetties && narrow && rideProgress() >= STAND.stationFrom && behindStation(x - _cam.x, z - _cam.z)) return false
   return !whole || pointInFrame(camera, _cam, groundFn, x, ground + STINGER_HEIGHT, z, SEEN_NDC)
+}
+
+/** Whether a spot (`dx`, `dz`) from the rider is behind the station at the end of the straight home. */
+function behindStation(dx: number, dz: number): boolean {
+  return Math.abs(dz * riderLook.x - dx * riderLook.z) < STAND.stationSide * (dx * riderLook.x + dz * riderLook.z)
 }
 
 const _spot = new THREE.Vector3()
@@ -180,9 +187,13 @@ export default function GiantScorpion(props: BossProps) {
     }
     /** For `standOnLook`: only spots in the frame, seen over the dunes. */
     const jetties = jettyScreens(layoutJetties(track))
-    const seenInput: PerchInput = { ...input, seen: (x, z, whole = false) => inFrame(camera, groundFn, jetties, x, z, openX, openZ, whole) }
+    const seenInput: PerchInput = { ...input, seen: (x, z, whole = false) => inFrame(camera, groundFn, behindTown ? null : jetties, x, z, openX, openZ, whole) }
     const look = { heading: new THREE.Vector3(), headed: false }
     const perch: Perch = { x: 0, z: 0, slot: 0, sign: 1 }
+    /** An upright phone has little room to step round the old town and the station: behind them will do there when no other spot does. */
+    let behindTown = false
+    /** The way it has turned across the look (`roomAcross`), 0 until it has. */
+    let across: 1 | -1 | 0 = 0
     const stand: Stand = { ahead: 0, side: 0, on: false, backS: 0 }
     const viewed: RiderView = { x: 0, z: 0, lookX: 0, lookZ: -1 }
     let perched = false
@@ -276,7 +287,20 @@ export default function GiantScorpion(props: BossProps) {
       if (burrow) stand.on = false
       const narrow = isNarrow(camera)
       const standView = burrowFrom >= 0 ? (narrow ? STAND.plough : STAND.ploughWide) : narrow ? STAND.narrow : STAND.wide
-      const onLook = standOnLook(stand, perch, seenInput, openX, openZ, standView, dt)
+      behindTown = false
+      let onLook = standOnLook(stand, perch, seenInput, openX, openZ, standView, dt)
+      if (!onLook && narrow) {
+        behindTown = true
+        onLook = standOnLook(stand, perch, seenInput, openX, openZ, standView, dt)
+      }
+      // Turned (#3032): facing as it did, the rails of the straight home left its last claw off the side of the picture to the run's end.
+      if (!onLook && narrow && risen && !burrow && burrowFrom < 0) {
+        across ||= roomAcross(stand, seenInput, openX, openZ, standView)
+        if (across) {
+          pivotOnLook(stand, perch, seenInput, openX, openZ)
+          onLook = true
+        }
+      }
       if (!onLook) stand.on = false
       if (onLook || pickPerch(perch, input)) perched = true
       else if (!perched) firstSlot(perch, input)
@@ -362,9 +386,9 @@ export default function GiantScorpion(props: BossProps) {
         sandBurst(px, groundFn(px, pz), pz)
       }
       if (inFunnel) {
-        // Through its fall too, or the turn leaves it at the frame's edge.
+        // Through its fall too, or the turn leaves it at the frame's edge; an upright phone's is too narrow for the eased heading, which trails the turn home by up to 38° (#3032).
         aimAtRider(camera, _cam, look, input, dt)
-        sinkholePerch(perch, hole, _cam, falling ? riderLook : look.heading, falling ? FALL.slide : SINKHOLE.slide)
+        sinkholePerch(perch, hole, _cam, falling || view > 0 ? riderLook : look.heading, falling ? FALL.slide : SINKHOLE.slide)
       } else if (ploughing && showFunnel) {
         perch.x = hole.x
         perch.z = hole.z
@@ -391,7 +415,7 @@ export default function GiantScorpion(props: BossProps) {
       const x = follow.x
       const z = follow.z
       const toRider = Math.atan2(_cam.x - x, _cam.z - z)
-      const target = ploughing ? toRider + Math.PI : faceYaw(toRider, Math.atan2(look.heading.x, look.heading.z), FACE_BLEND)
+      const target = ploughing ? toRider + Math.PI : across ? Math.atan2(riderLook.x, riderLook.z) - across * ACROSS_YAW : faceYaw(toRider, Math.atan2(look.heading.x, look.heading.z), FACE_BLEND)
       faceTo = placed ? approachAngle(faceTo, target, 1 - Math.exp(-dt / TURN_TAU)) : target
       root.rotation.order = 'YXZ'
       root.rotation.y = faceTo

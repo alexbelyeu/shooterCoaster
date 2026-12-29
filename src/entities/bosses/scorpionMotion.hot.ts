@@ -299,9 +299,12 @@ export const STAND = {
   /** Nearer than this in a wide view its legs fill the frame: it backs off once a spot from `far` on has been clear this long, s; some last a frame or two (#2371). */
   crowds: 700,
   backAfterS: 0.15,
-  /** From this share of the ride, the last lift, it keeps out from behind the old town's jetties, `jettyMargin` off its sight line (#2973). Sooner, on the slalom, it hopped between near and far to dodge them. */
+  /** From this share of the ride, the last lift, it keeps out from behind the old town's jetties, `jettyMargin` off its sight line (#2973). Sooner, on the slalom, it hopped between near and far to dodge them; an upright phone does from the start (#3032). */
   jettiesFrom: 0.868,
   jettyMargin: 20,
+  /** From this share, the straight home, the station stands in the middle of an upright phone: its open parts keep `stationSide` (a share of the distance) off the look (#3032). */
+  stationFrom: 0.965,
+  stationSide: 0.12,
   wide: { far: 800, side: 0.14, off: 0.3, whole: true },
   narrow: { far: 1000, side: 0.08, off: 0.12, whole: false },
   /** Under the sand (`PLOUGH`), only its stinger showing; a wide view leaves it room to step out from behind the old town (#2973). */
@@ -333,6 +336,28 @@ export function standOnLook(stand: Stand, perch: Perch, input: PerchInput, openX
   } else return false
   standAt(perch, stand, camera.x, camera.z, forwardX, forwardZ)
   return true
+}
+
+/** Its facing off the rider's look once it has turned across it, rad: side on, its claws reaching to the middle. */
+export const ACROSS_YAW = 1.75
+
+/**
+ * Which way (1: to the right) its claws should reach when no spot will do as it faces now (#3032): the other way, if turned so it
+ * would have one, else 0. In level 2's home straight the rails fill the side it comes from, and its last claw reached off the other.
+ */
+export function roomAcross(stand: Stand, input: PerchInput, openX: number, openZ: number, view: StandView): 1 | -1 | 0 {
+  const { forwardX, forwardZ } = input
+  const lean = openZ * forwardX - openX * forwardZ
+  if (!findSpot(stand, input, openX + 2 * lean * forwardZ, openZ - 2 * lean * forwardX, -lean, view, STAND.nearest, false)) return 0
+  return lean > 0 ? -1 : 1
+}
+
+/** Lays `perch` as far off as `stand` with its open parts mid-look, over the rails if need be: they stay put while it turns behind them. */
+export function pivotOnLook(stand: Stand, perch: Perch, input: PerchInput, openX: number, openZ: number): void {
+  const { camera, forwardX, forwardZ } = input
+  stand.side = openX * forwardZ - openZ * forwardX
+  stand.on = true
+  standAt(perch, stand, camera.x, camera.z, forwardX, forwardZ)
 }
 
 const _spot = { ahead: 0, side: 0 }
