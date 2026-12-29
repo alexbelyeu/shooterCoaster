@@ -49,6 +49,10 @@ export const SURGE = {
   raiseTau: 0.3,
   /** His bob in the swell. */
   bob: 14,
+  /** The surge follows where the rider looks, eased over this many seconds so the track's sway doesn't swing it… */
+  headingTau: 0.6,
+  /** …but never this far (rad) behind it: the last turntable turns the car half round in 2 s, and the eased wave left the view (#3048). */
+  maxTrail: 0.25,
 } as const
 
 /**
@@ -111,6 +115,16 @@ export function surgeStep(s: Surge, dt: number, hits: number, age: number): bool
   s.rearAt = age
   s.caught += 1
   return true
+}
+
+/** One frame of the surge's heading (unit) after the rider's flat look (unit): eased, at most `SURGE.maxTrail` behind it. */
+export function followLook(heading: { x: number; z: number }, look: { x: number; z: number }, dt: number): void {
+  const angle = Math.atan2(look.x * heading.z - look.z * heading.x, look.x * heading.x + look.z * heading.z)
+  const trail = Math.max(-SURGE.maxTrail, Math.min(SURGE.maxTrail, angle * Math.exp(-dt / SURGE.headingTau)))
+  const cos = Math.cos(trail)
+  const sin = Math.sin(trail)
+  heading.x = look.x * cos - look.z * sin
+  heading.z = look.z * cos + look.x * sin
 }
 
 /** The crest's height over the lake `sinceRear` s after it reared: up out of the lake over `riseS`. */
