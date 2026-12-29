@@ -6109,3 +6109,208 @@ upgrade moves them.
 **Context:** `main` at 60995297 fails `check:bundle`, so `unit + build` is red on every PR. `world-desert` is 30,794 B gz against 30,720 and `world-themePark` 30,221 B against 30,208. The stations (#2920) had already trimmed to 11 B of room in the desert; #2918 (the scorpion in an upright phone's frame) passed on its own too, and #2920 had measured the two together at 73 B over.
 **Decision:** Raise both by 0.5 KB, and `jsTotalGzipKB` 840.5 -> 841.5, their sum. Shared JS gives nothing back: it reads 496.1 of 496.5. A trim was refused this time: both changes are finished things players see, the easy cut (the jar necks) saves 21 B, and landing within a few bytes again would let the next pair of merges turn `main` red the same way.
 **Consequences:** About 440 B are left in the desert and 500 B in the park. That is slack for fixes and merges, not room for a feature: the next feature in either chunk names its cut first. When a PR's notes say it doesn't fit beside another open PR, the second to merge takes `main` in and re-measures before approval.
+
+## 2026-12-28 — Level 10's lift goes under a dark hood and its shaft under a lit one (Builder, #2906)
+
+**Context:** On a phone the lift and the shaft were one picture for 5.4 s, and the climb often had one bat or none.
+**Decision:** An iron plank wall hides the winding wheel on the lift and a lit timber one closes over the shaft's mouth. The crystal gate stands 130 further down the lake. Six bats come at 3 s over the lift and two more over the first turn; the crest's ring comes a second sooner. They are taken from the flocks at 5 and 7 s, so the level still has 167 bats.
+**Consequences:** A bat is shootable about 1.5 s after its wave comes, so a gap at 6 s is filled from 3 or 4 s. A lit wall on the lift matched the shaft's lit top and changed nothing in the same-picture figure; a wall wider than 50 either side, or nearer than arc 1800, hides the bats. The scene 10 s in is at its triangle budget: four more bats alive by then broke it by 2,000. The headframe's chain links are longer, which pays for the beams.
+
+## 2026-12-28 — Level 10's drift breaks through a crystal vein, its castoffs lie outside the turn (Builder, #2906)
+
+**Context:** A phone saw one picture for 5.6 s in the drift. Its narrow view looks across the outside of the turn, so what lay on the inside, 46 off the rails, never came into it.
+**Decision:** Four tall crystals lean over the car at 18 s, and all but one of the drums, timber and tipped carts lie on the rider's left. No bat was added or moved.
+**Consequences:** The view 10 s in is within about 100 triangles of its budget (199,992), so ore carts have 8-sided wheels and there are six castoffs, not eleven; a row at 10 s instead of 11 breaks it. Every step of the phone's ride from 2 to 10 s with one target or none (about 38 of 341) comes before the drift, so the 15% goal needs the lift's bats too. The usual seed stays at 21% on a phone; January's three Daily Runs there fall by 3 to 6 points each. Taking a bat from the flocks at 31 and 32 s empties 34 to 36 s on a phone. A crystal further in than 72 off the rails hides the bats behind it. `world-mine` is at its 34.5 KB budget.
+
+**Flicker:** hanging the drift's bats on the rider's look (`onLook`) put 15 shot spikes in one bottom screen region of the pacing step (ceiling 11; main 10), whatever their height, spread or count, so the waves stay as on main and a phone's view of the drift is still open.
+
+## 2026-12-28 — Level 1's ground under the Blimp is a few big shapes; its lots line the rails (Builder, #2907)
+
+**Context:** The gardens and picnics laid in up to five rows for 19-35 s (#2861) were litter seen from the Blimp's fight, 130 up. On a phone the fight also held one picture for 5.0 s.
+**Decision:** One garden or picnic a side, the nearest to the rails that fits. Inside the loop: a lake under the last straight, a square with a bandstand, and lanes to them. The lake is unlit and pale on purpose: lit like the grass, its picture stayed too close to the turn's before it (4.6 s); unlit it is 3.4 s.
+**Consequences:** New scenery inside the loop should join those shapes, not sprinkle round them. No visitors on the lanes: from up there they are specks. `world-themePark` takes about 0.3 KB of the 30 KB set in #2926. The Director allowed it (#2929) as an exception to that entry's 'next feature names its cut first', because the work was already built and measured; the rule holds for the feature after this one.
+
+## 2026-12-28 — Sky Harbour's bay is cut from the drawing, not the floor (builder, #2908)
+
+**Context:** The bay by the station takes a third of Harbour Island's south shore. Cutting it from `skyFloor` too made four towers reach down to the cloud sea; the lattice's triangle budget then respaced every tower of the ride and left the jump's islands with none.
+**Decision:** `skyFloor` keeps the island whole. The three towers over the bay stand on loose rocks (`BAY_ROCKS`) at that height.
+**Consequences:** A change of ride or tower spacing can move a tower off its rock: `skyDressing.test.ts` fails and says where to move it.
+
+## 2026-12-28 — The Magma Titan's company stands where an upright phone looks (builder, #2909)
+
+**Context:** On a phone a third of the Titan's fight had one target or none. Most of the enemies were there, but out of the narrow view: the last heave's left ring stayed off its edge, and his own body or the hills hid the drakes behind him.
+**Decision:** The drakes circle over his crown (`up: 850`, was 450). The tell's embers split into a smaller ring behind the car, three the turntable sweeps past, and two rings nearer the line the car ends up facing. The first pound's embers lost one, the second pound's went from five to four, and small rings now come at 41 s and 47 s. At the start, four of the tube column's nine embers hang over the skull outside.
+**Consequences:** Three more embers a run (`maxScore` 5296). The tube column and the skull's ring must keep nine between them and both start at 0 s: two tries with ten and eleven between them (and two fewer embers by the turntable) moved every later wave's seeded places, and the share of the ride with one target or none rose from about 13% to 20-25%. A wave added at 0 s through `withWavesAt` brings every wave before it in the list at once, so the ring is in the paced list with the column at weight 0.001. More than two embers at 41 s or 47 s draw shots off his vents, and he falls about a second later.
+
+## 2026-12-28 — Level 8's chain flowers grow in drifts and thin out with distance (builder, #2911)
+
+**Context:** #2691's flowers opened one to every 5-unit cell over nearly all the ground at a long chain, so near and far slopes wore the same evenly spaced white star. The champion's tongue was a box with a roller on its end.
+**Decision:** Two sizes of round-petalled flower, violet or pink by the drift they are in. A drift opens from its middle and `chainLight.lit` sets how much ground it covers, so each milestone widens it and leaves bare green between. A flower too small on screen to show its petals isn't drawn. The frog's tongue is a tapered strip with a round tip that hits pull out of his mouth; it is no longer rolled up.
+**Consequences:** `chainLight.at` goes as the ground covered (its square root is the drifts' reach), not a brightness: much over 0.4 covers the hills again. `biomes/jungle/champion.test.ts` measures the tongue's tip. `world-jungle` has almost no room left in its budget, so the next addition there has to cut something first.
+
+## 2026-12-28 — The jungle's night reads by its sky, not by its lamps (builder, #2942)
+
+**Context:** level 8's Night Ride was close to black from 2 to 20 s, black toucans on a black sky, and held one picture
+for up to 7 s. By day the same stretch never holds one for 3 s: the bright sky cuts the passing trees out as shapes.
+**Decision:** the night sky is a moonlit teal, much brighter than the other nights', behind dark trees. The moon's glow,
+the reflections on the rails and the vignette are turned down, because each stays put while the ride moves. More fill light on
+everything (the first try) made the birds readable and left the picture as still as before.
+For the Guardian's fight the preset's `dusk` brings the old near-black sky back: against the teal one his pale stone
+no longer led the picture and the fight held one picture for 6.6 s instead of 3.2 s.
+**Consequences:** darkening the sky, or bringing back the moon's glow, brings the still picture back; check
+`same picture longest` in `npm run review -- --level level8 --night`, desktop and `--phone`, after touching the preset.
+
+## 2026-12-28 — World chunk ceilings get 1.5 KB of room, startup comes down 7 KB (Director, #2943)
+
+**Context:** Since 21 Dec the ceilings have sat within bytes of what is built. Two PRs that each fit then don't fit together, and `main` goes red after the merge: ten repair PRs in the week were only that (#2386, #2445, #2454, #2496, #2538, #2586, #2600, #2822, #2891, #2928), on top of ten budget PRs and eighteen `perf(bundle)` ones. The savings left are minifier tricks with teeth: #2959 found one that silently stopped level 9's dusk. A player downloads one world at a time, so all this guards about 1 KB in a ride of over 520.
+**Decision:** Each `worldChunkGzipKB` is what `main` @ 3e1ad857 measures plus at least 1.5 KB, rounded up to half a KB: themePark 31.5, desert 32, ocean 32.5, arctic 30, volcanic 34, gym 55, city 33, jungle 38, sky 37.5, mine 36. `sharedJsGzipKB` stays 496.5 (#2959 leaves 1.8 KB there). `jsTotalGzipKB` is their sum, 856. `startupJsGzipKB` comes down from 303 to 296 (290 measured): that is the one a stranger waits for.
+**Consequences:** The room is for merges and fixes, not a feature fund. A PR that leaves its world under 0.5 KB says what it cuts, in the same PR. No more issues whose only goal is bytes, unless startup or a real player's load needs them. Replaces the 21 Dec rule that no ceiling goes up until #2204 and the 28 Dec one that the next feature in the park or the desert names its cut first. #2943 closes with #2959.
+
+## 2026-12-28 — Terser may drop an unused property read, and never runs with `unsafe` (Builder, #2943)
+
+**Context:** Shared JS had 0.4 KB free. Terser's `pure_getters` and `unsafe` options together won about 1.6 KB of it.
+**Decision:** `pure_getters` is on (about 0.9 KB). `unsafe` stays off. It takes the fields of an exported constant object as fixed when only
+other chunks write them: `DUSK.value` became 0 in the level core, so level 9's sky never turned to dusk, with every unit test green.
+**Consequences:** A bare `void el.offsetWidth` is dropped from builds. The ghost crosshair and the boss bar restarted their hit animation that
+way; both call `getBoundingClientRect()` now, and lint fails a new `void x.y`. After a change to the minifier's options, compare late
+frames of a ride (`npm run review`, 40 s on), not just the tests.
+
+## 2026-12-28 — Shipped scores leave out what a bar ends on (Builder, #2943)
+
+**Context:** Every world carries its score as text, 1.3 to 2.2 KB gz of its chunk, and most bars end in a run of holds or rests.
+**Decision:** The build trims those ends and writes `short` as the score's first line; under it the parser runs the last note or rest on to
+the bar line. Score sources are written in full, and a short bar there is still an error.
+**Consequences:** 40 to 140 B gz back in each world. A night rule (`audio/scores/night.ts`) names a day's bar without its spaces and without that end.
+
+## 2026-12-28 — Shipped scores spell notes and voices short (Builder, #2943)
+
+**Context:** After #2959 a world's score text was still 1.3 to 2.1 KB gz of its chunk, much of it octave digits, sharps and voice names.
+**Decision:** The build writes a black key as one letter (`C#5` → `H5`), drops the octave of a note that is the nearest one to the note before it in its bar,
+and names voices `a`, `b`, … Under the score's first line `short`, the parser reads that. A score's source can't use it: `H4` there is still an error.
+Voices a night rule names (`nightVoices`) keep their names. The score ships as a template literal, where a line break is one byte, not two.
+**Consequences:** Roughly 100 to 160 B gz back in each of the arctic, the jungle, the sky and the park. Code that looks a voice up by name must add that name to `nightVoices`.
+Carrying the octave over the bar line was tried too: it won bytes in the sky and the park and none in arctic or jungle.
+
+## 2026-12-28 — The jungle, the park and the sky read constant objects field by field too (Builder, #2943)
+
+**Context:** #2851 left aliases such as `const T = GUARDIAN_THROAT` and `const { lead } = BLIMP_FLOOR` in the jungle and the park.
+**Decision:** They are gone: `GUARDIAN_THROAT.mouthZ`, or `const lead = BLIMP_FLOOR.lead`.
+**Consequences:** About 250 B gz back in the jungle and in the park, 120 in the sky. The sky's `ISLAND_COLORS` is a constant a colour (`ISLAND_TURF`, …): terser kept the object whole though every use read a field.
+`BLIMP_LAYOUT` is still destructured: it is in a shared chunk, so its fields can't become numbers.
+
+## 2026-12-28 — One timeline a level, on the ride's clock (builder, #2944)
+
+**Context:** the HUD races a run against the level's best, second by second. Day and Night Rides share one board and one best, and game time slows in a slow-mo while the ride's timer doesn't.
+**Decision:** a level keeps one timeline, its best run's, whichever light that was ridden in, keyed on level time (the timer the player reads). It counts only while its last entry equals the saved best, so a stale or damaged one falls back to "Best 3,099".
+**Consequences:** no version field: a changed format has to fail that check. A Night Ride with a best of its own would need its own board first.
+
+## 2026-12-28 — Level 7's blackout is moonlit, not black (builder, #2945)
+
+**Context:** From 42 to 50 s 63 to 88% of the desktop picture was near black (brightness under 24 of 255). Most of that was the sky and the unlit street, so no silhouette showed, and up the last climb the Helicopter hung in front of nothing.
+**Decision:** The dusk's sky is a moonlit slate blue. The city stays unlit and stands dark against it, with the moon on the wet streets and dimmed headlights on the stopped cars. The moon stands high over the last climb (`dusk.sunDirection`, `sunGlow`): under a plain slate sky the fight held one picture for 6.2 s on a phone, with its halo 4.0 s. For a phone's first half, the lift's tower lights up floor by floor at 10 s: lit from the start, it left the same picture on for 6.6 s. The last two escort rings come 2 s later, so the default player finishes him about a second sooner on desktop and the run no longer ends on an empty second.
+**Consequences:** The near-black share falls off a cliff around the sky's zenith: at `0x1c2648` half the picture at 50 s is still under 24, at `0x232e4c` it is 18%. Don't darken it without measuring. Moving the moon off the climb, or a fainter halo (0.35), brings the long still picture back. Red and orange stand out more against the blue than they did against black. The Sunrise Ride has its own dusk and keeps its headlights off.
+
+## 2026-12-28 — The desert's last lift climbs through an old town that keeps to the right (Builder, #2946)
+
+**Context:** The last eight seconds were one pale slope. A gatehouse with a pier either side, and towers leaning out from the left, broke the picture up but stood between the rider and the Giant Scorpion: he was out of sight for 2 to 3 s and a 99- and a 113-link chain were lost.
+**Decision:** Two towers stand on the right, the inside of the lift's turn, and only their upper storeys cross the rails, over every sightline to the sinkhole. Past the first the rails cross flat roofs 45 under the car: on an upright phone the towers alone left one picture for 6.4 s. The scarab champion's wings are dark lapis and carnelian for the same reason: pale wings on a pale sky read as no change. By night neither the chain's gold nor the full glare of the pale sand is drawn.
+**Consequences:** Don't put anything tall on the left of the final lift (43 to 52 s). `city.test.ts` holds the sightline.
+
+## 2026-12-28 — Struck down, the Kite Fortress lets go of all he hauled, his gold sky too (builder, #2947)
+
+**Context:** From 48 s to the end level 9 held one picture for over 7 s. Opening the clouds and dropping the islands as he
+falls still left 6 s, because the deep blue and gold sky (#2622) stayed over both.
+**Decision:** his fall undoes the fight: the cloud sea springs open under him, the pass comes down round the car and the
+dawn sky comes back. The gold sky belongs to the fight. By night, clouds cross the sky and the moon has no glow, as in
+the jungle (#2942), and the raiders' red cloth is lit from the car, since a blue moon turns any red black.
+**Consequences:** the pinwheels fly over the pale dawn sky. After touching `HAULED_ISLES`, `PATHS` or the sky's night
+preset, check `same picture longest` in `npm run review -- --level level9`, desktop, `--phone` and `--night`. The canyon of
+islands and the emptied sky after it are only just different pictures, so smaller islands there bring a 6 s hold back.
+
+## 2026-12-28 — A boss after dark: which part is open changes, not his hit points or his clock (builder, #2948)
+
+**Context:** A Night Ride's boss was the day's fight with the lights off. Night and day share one board, and the ocean and gym chunks had under 1 KB to spare.
+**Decision:** By night a boss swaps one of his day's moves, and only which of his weak points is open, and when, may differ: same hit points, phases, points and arrival. Each asks for something the day doesn't. The Kraken's arm is a target only while it lights up to strike (by day it is shut while it strikes), one every 1.3 s so that three hits a second beat each slam. The Medusa's side snakes are stone but for two, and a hit wakes one across from it (by day the rider holds on one). Bosses read `BossFrame.night`, never `runVariant`, which is also set on level 7's Sunrise Ride and level 10's Day Shift. The day's code paths are kept as they were.
+**Consequences:** On seed 1337 the day fights score as before; the night's are +2.0% (level 3) and +0.4% (level 6) of the day's. The other worlds' night moves should keep to the same rule and re-measure both rides with `npm run review`. `world-ocean` has about 30 bytes left.
+
+## 2026-12-28 — The drop tower's guide posts are gone; the cone's rock is one list (Builder, #2949)
+
+**Context:** in level 5's volcano the rider saw a red wall and the drop track's two black guide posts, edged with light in
+#2325. Rock grown over the posts was tried: they are 8 units from the car, so any sheath was still a slab across a quarter of the view.
+**Decision:** drop tracks have no guide posts (only level 5 has a drop track). The fall is read from rock 200–300 units away
+that the car passes, in `volcanic/throat.ts`, drawn in the two rock and lava meshes that existed (no new draw call).
+The plug's flood leaves the wall's foot dark: lit to the floor, the exit wall read as the same picture as the plain after it on a phone.
+**Consequences:** a new drop track elsewhere needs scenery near its shaft, or the fall reads as standing still. `world-volcanic`
+has about 10 bytes left under its 32.5 KB: the next thing added there has to pay for itself.
+
+## 2026-12-28 — On a phone the Medusa comes to the view, and her dust hangs behind her snakes (builder, #2950)
+
+**Context:** The finale's serpentine swings an upright phone's view off her: at 44 s half her face was cut off. One picture held for 4.6 s, and 18% of the fight had one target or none.
+**Decision:** She moves, not the track or the camera, so the desktop's view of her stays as it was. She cranes across to stay in the view and lunges out from 2.8 to 5.8 s of her fight. The fight's six dust bunnies (were three at 43 and three at 50 s) come at 42 s (left of her), 44 s (right of her) and 47 s, most of them further off than her snakes.
+**Consequences:** The default player shoots the nearest target, so dust nearer than the snakes takes their shots: tried at 600 units, it left her up 1.6 s longer and thin spells rose to 26%. Dust straight over her is hidden by her curls as she lunges. The lunge has to last until the view has swung back: ended at 4.7 or 5 s, 45 s looks like 41 s again and one picture holds for up to 4.8 s. It needs its 130 units too: at 80, the most that keeps her curls clear of every rail, the picture holds for 4.2 s. At 130 they reach over the rails of the ride's last second, 13 s before the car gets there.
+
+## 2026-12-28 — Three more bosses after dark: chase, keep firing, break its cover (builder, #2952)
+
+**Context:** #2948 gave the Kraken (hit the arm before it slams) and the Medusa (jump to the snake across) a move for the night, and its rule: only which weak point is open, and when, may change. No two may ask for the same thing.
+**Decision:** The Golden Blimp's balloons are lit by a lamp that runs down the line at a steady 0.9 s a balloon: lead it. An upright phone, too narrow for the whole line, keeps the lit balloon in its middle. The Magma Titan's crown, open all through the surge by day, crusts over for 0.6 s if 0.9 s pass without a hit: don't let up. The Kite Fortress holds its rock in front of its core instead of in its claws, and three shots break it: clear the cover first. The Blimp and the Fortress call theirs on the small line, as a card hung over the target; the Titan's takes the place of his day's "He's Coming!" card.
+**Consequences:** A rider who never stops hitting the Titan has the day's fight. The Giant Scorpion, the Yeti and the Temple Guardian are left on #2952 and each needs an ask not yet used.
+
+## 2026-12-28 — A first ride is told less, and scores the same (builder, #2966)
+
+**Context:** a stranger's first ride showed up to four calls at once. Leaving out the Barker's calls before 20 s cost a weak rider (0.4 hits a second) a tenth of their score, 0.10x to 0.09x `maxScore`, with one star at 0.08x.
+**Decision:** on a first ride every call and trick still pays; only the board, the bell and the trick's words wait. Two calls at most are up at once, and the Showstopper's how-to line is alone. A timed call with no room is dropped, not queued. "First" is level 1 missing from `savedScores`, so a rider who first earns a Showstopper on a later ride meets its line among the usual calls.
+**Consequences:** for its first 20 s a first ride can pay double for a colour nothing on screen has named. Leaderboards, stars and "beat me" links need no new-rider case.
+
+## 2026-12-28 — `ride_smoothness`: a finished ride's p95, through Web Analytics (builder, #2967)
+
+**Context:** M5 needs real phones' frame times, and the telemetry table waits on migrations only Alex can run (#2203). Web Analytics already works and splits every event by device.
+**Decision:** a finished campaign ride sends `ride_smoothness` with `level` and `p95` (`le17`, `le25`, `le34`, `le50`, `gt50` ms), once per level per page load. The recorder is telemetry's, but the figure is that run's alone: the beacon's per-level histogram adds up every run, quits included, and stops at 8 levels. The p95 is the middle of a 0.5 ms bin, as in the beacon, so a frame of exactly 17.0 ms counts as 17.25 (`le25`). Called house rules and shared dares are campaign rides; every other mode is out.
+**Consequences:** it only sees rides that finish, so it flatters devices too slow to play on. Player telemetry stays the fuller record (median, long frames, quality, dpr, GPU, unfinished rides) once the migrations run. `le34` is a bucket edge, not the budget: `playerFrameMs.touchP95` is 33.4. Changing a bucket breaks comparison with earlier weeks.
+
+## 2026-12-28 — A save's first results hold back everything but the star and one line of advice (Builder, #2969)
+
+**Context:** A new player's first score card showed a distance thirteen times their score, a pennant, medals, a book line, five stats, a photo and an initials entry that takes Enter and scrolls a phone away from Replay.
+**Decision:** On the first finished campaign ride of a save (a dare excepted), the results show the star, the score, one line of advice, its two stats and the plates. Medals, prize card, book line, gun finish, leaderboard and initials entry wait for the second finish; the photo and kill-cam prints stay, still.
+**Consequences:** Everything won is saved as before and hangs on the level select. The run still goes on the device's and the world's board, under the last initials used (AAA on a new save), as when a player leaves without signing.
+
+## 2026-12-28 — The Giant Scorpion keeps out from behind the old town only on the last lift (Builder, #2973)
+
+**Context:** The scorpion picks its spot by the dunes alone, so on a desktop the old town's first tower (#2946) hid it from 45.2 to 46.2 s, and its sinkhole opened behind that tower. It also judged a spot as if its claws stood 80 over the sand under them, but they keep the level of its body, 440 behind: up a dune it took spots where a crest hid them (39.0-39.6 and 43.9-44.3 s).
+**Decision:** It judges a spot by the height its open parts will have there (`openPartY`), the whole fight, in every view. From share 0.868 of the ride a spot the towers hide doesn't count, in a wide view only. The first sinkhole opens at 0.878 there (was 0.872), once the throat is about to come clear, and the stinger takes hits for the first 0.2 s of the dive.
+**Consequences:** Applied to the whole fight the same rule put him in the picture for 88%, but he hopped between near and far on the slalom, which #2371 fixed. An upright phone lost 5 points with it. With both, a desktop has him in the picture for 85% of the fight, an upright phone for 83%. Before the height fix the figures were sensitive to where the tower rule starts (0.872 gave 72%, 0.868 78%). Ride the review again after any change to it.
+
+## 2026-12-28 — The HUD says a thing once (builder, #2985)
+
+**Context:** Calls, cards and popups were added one issue at a time. The table of all of them (`docs/art/HUD.md`) shows ×5 on every kill's points while the combo meter reads ×5 (about 90% of a default run), two lines saying "don't shoot climbers" at one hit, and a milestone called on top of the Frenzy card.
+
+**Decision:** A popup shows the points it paid, multiplier included, and never the multiplier: that is the meter's. A bystander hit's popup is the only reminder of the rule after the first start. The Frenzy card outranks a milestone's call on every ride, not only the first.
+
+**Consequences:** Scores, stars and leaderboard limits are unchanged. A saved climber's popup used to show its base points beside the multiplier; it now shows what was added to the score. New HUD elements get a row in the table.
+
+## 2026-12-28 — The loading screen waits for a ride's opening sounds, not all of them (Builder, #2996)
+
+**Context:** A first ride waited about 7 s for its SFX after the world was ready: the title's bank (42 s of audio) and the level's (79 s) baked side by side.
+**Decision:** A level is baked in two renders: about 19 s of audio a ride can play in its first seconds, which the loading screen waits for, then the rest while the shaders warm up and the tour runs. The menus bake only their UI sounds, and PLAY bakes none of them. Rejected: baking level 1 on the idle title, since the audio chunks load only after a gesture and the context's sample rate is unknown until then.
+**Consequences:** It narrows #674's "nothing heavy runs in the intro": the later render may end inside the tour, off the main thread, its graph and cutting in 8 ms tasks (#625). A cue that can sound within seconds of GO belongs in `OPENING_SOUNDS`; a run that starts part-way through a level waits for everything.
+
+## 2026-12-28 — Week 11: stop adding systems, make the first ride land (Director)
+
+**Context:** In a week about 390 commits landed: Showstoppers, prize guns, trick shots, champions, encores, rare visitors, house rules, two guns, pass the gun, a spotter's book, race your best. The game has had 5 visitors in its last measured week and Alex hasn't replayed it since 16 Dec. In the review of level 1 a brand-new save meets six kinds of call in twelve seconds. Nobody has measured a real phone.
+**Decision:** Until Alex has signed off M4 (#2203), no new system, mode, collectible or HUD element is filed or pulled from the backlog. The queue is what a stranger meets first (#2966), what real devices do (#2967), and finishing what is started. Polish of a level needs something a person would see at thumbnail size, not only a review figure over its goal.
+**Consequences:** The on-demand Director runs follow this too: an empty queue is allowed. Lift it with a decision when #2203 closes or real players show what is missing.
+
+## 2026-12-29 — The last three bosses after dark: tip first, the empty hand, the true flame (builder, #2952)
+
+**Context:** The Giant Scorpion, the Yeti and the Temple Guardian were left, by #2948's rule (only which weak point is open, and when, may change; no two ask for the same thing). Taken: before it strikes, the one across, a moving light, don't let up, clear the cover.
+**Decision:** The Scorpion's strike lights only the tip of its tail: take it apart in order, from the end that whips the furthest. The Yeti packs snow round the fist he throws with next, and that one is shut: hit the hand that just threw. Of each pair of the Guardian's glyphs one burns gold and the other gutters blue and is shut, dealt anew every 1.1 s and at times the same again: look before you shoot. His glyphs no longer shut together through a slam while a pair is whole. All three call their move on the small line.
+**Rejected:** A Scorpion that strikes as soon as its claws have taken a few hits. It moved the strikes off the day's clock, its claws then opened behind the town's buildings, and the rider's chain lapsed on desktop or on a phone at 2, 3 or 4 hits.
+**Consequences:** One part of a group is open whenever the day has one open, so the fights keep the day's length. The Yeti throws with his right hand first by night, because his left is hidden for part of the second throw.
+
+## 2026-12-29 — After dark the balloons glow in their own colour, with the day's rim (builder, #3014)
+
+**Context:** on level 1's Night Ride the showman pays double for a called colour, but the white rim, lifted 2.5 times,
+and too little light on the body made every balloon a dark ball with a white edge.
+**Decision:** a balloon gives off its own colour at night (`LANTERN_GLOW`), as a paper lantern would, and its rim opts
+out of the night's lift (`withRim`'s `lifted: false`). The body now does what the lifted rim was for: it stands out from
+the sky. The lift stays as it was for every other enemy and world.
+**Consequences:** an enemy whose colour the player must name should glow in it at night, not take the lifted rim.

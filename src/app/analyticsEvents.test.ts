@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { pendingStage, reportLoad, resetLoad, skipStage, type LoadStage } from '@/core/loadProgress'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import type { GamePhase } from '@/types/game'
@@ -116,10 +117,10 @@ describe('analyticsEventFor', () => {
   })
 })
 
-/** Feeds `createRunEvents` a run through `phases` from the title; returns it, the events sent, the last snapshot and its clock. */
-function ride(phases: GamePhase[], extra: Partial<RunSnapshot> = {}) {
+/** Feeds `createRunEvents` a run through `phases` from the title, its load waiting on `chunk` unless told otherwise. */
+function ride(phases: GamePhase[], extra: Partial<RunSnapshot> = {}, waitingOn: () => LoadStage | null = () => 'chunk') {
   let ms = 5000
-  const events = createRunEvents(() => ms)
+  const events = createRunEvents(() => ms, waitingOn)
   const sent: string[] = []
   let prev = snap('title', { runId: 0, currentLevel: null })
   const step = (next: RunSnapshot) => {
@@ -139,7 +140,7 @@ describe('createRunEvents', () => {
     const stages = ['loading', 'intro', 'countdown'] as const
     for (const [i, stage] of stages.entries()) {
       const { events, last } = ride(stages.slice(0, i + 1) as GamePhase[])
-      expect(events.pageHide(last())).toEqual(abandon(stage === 'loading' ? 'loading_0' : stage))
+      expect(events.pageHide(last())).toEqual(abandon(stage === 'loading' ? 'loading_0_chunk' : stage))
       expect(events.pageHide(last())).toBeNull()
     }
     const { events, step } = ride(['loading', 'intro', 'countdown', 'playing'])
@@ -148,18 +149,62 @@ describe('createRunEvents', () => {
   })
 
   it.each([
-    [0, 'loading_0'],
-    [2.999, 'loading_0'],
-    [3, 'loading_3'],
-    [9.999, 'loading_3'],
-    [10, 'loading_10'],
-    [29.999, 'loading_10'],
-    [30, 'loading_30'],
-    [600, 'loading_30'],
+    [0, 'loading_0_chunk'],
+    [2.999, 'loading_0_chunk'],
+    [3, 'loading_3_chunk'],
+    [9.999, 'loading_3_chunk'],
+    [10, 'loading_10_chunk'],
+    [29.999, 'loading_10_chunk'],
+    [30, 'loading_30_chunk'],
+    [600, 'loading_30_chunk'],
   ])('after %s s on the loading screen an abandon reports %s', (seconds, stage) => {
     const { events, wait, last } = ride(['loading'])
     wait(seconds)
     expect(events.pageHide(last())).toEqual(abandon(stage))
+  })
+
+  describe('what the load was waiting on (#3017)', () => {
+    it.each([
+      ['chunk', 'loading_10_chunk'],
+      ['scene', 'loading_10_scene'],
+      ['shaders', 'loading_10_shaders'],
+      ['audio', 'loading_10_audio'],
+      [null, 'loading_10_frames'],
+    ] as const)('a load waiting on %s reports %s', (waitingOn, stage) => {
+      const { events, wait, last } = ride(['loading'], {}, () => waitingOn)
+      wait(12)
+      expect(events.pageHide(last())).toEqual(abandon(stage))
+    })
+
+    it('follows the real load to the moment the page goes, and passes over locked audio', () => {
+      const leaveAfter = (done: LoadStage[], sceneReady: boolean, audioLocked: boolean) => {
+        resetLoad('level1')
+        for (const stage of done) reportLoad('level1', stage, 1)
+        skipStage(audioLocked ? 'audio' : undefined)
+        const { events, last } = ride(['loading'], {}, () => pendingStage(sceneReady))
+        return events.pageHide(last())
+      }
+      expect(leaveAfter([], false, true)).toEqual(abandon('loading_0_chunk'))
+      expect(leaveAfter(['chunk', 'scene'], false, true)).toEqual(abandon('loading_0_shaders'))
+      expect(leaveAfter(['chunk', 'scene', 'shaders'], true, false)).toEqual(abandon('loading_0_audio'))
+      expect(leaveAfter(['chunk', 'scene', 'shaders'], true, true)).toEqual(abandon('loading_0_frames'))
+    })
+
+    it('a reload while the download hangs says so once: no second abandon, no broken run, no quit', () => {
+      const { events, sent, step, wait, last } = ride(['loading'])
+      wait(45)
+      expect(events.pageHide(last())).toEqual(abandon('loading_30_chunk'))
+      expect(events.pageHide(last())).toBeNull()
+      expect(events.broke('chunk', last())).toBeNull()
+      step(snap('title'))
+      expect(sent).toEqual(['level_start'])
+    })
+
+    it('a download that failed is the run breaking, and leaving its board adds nothing', () => {
+      const { events, last } = ride(['loading'])
+      expect(events.broke('chunk', last())).toEqual(abandon('chunk'))
+      expect(events.pageHide(last())).toBeNull()
+    })
   })
 
   it.each(['results', 'loading'] as const)("a new run's loading screen starts its own count (from %s)", (from) => {
@@ -167,7 +212,7 @@ describe('createRunEvents', () => {
     wait(40)
     step(snap('loading', { runId: 2, runFrom: 'results' }))
     wait(4)
-    expect(events.pageHide(last())).toEqual(abandon('loading_3'))
+    expect(events.pageHide(last())).toEqual(abandon('loading_3_chunk'))
   })
 
   it('store changes during a load do not restart the count', () => {
@@ -175,7 +220,7 @@ describe('createRunEvents', () => {
     wait(8)
     step(snap('loading', { score: 1 }))
     wait(4)
-    expect(events.pageHide(last())).toEqual(abandon('loading_10'))
+    expect(events.pageHide(last())).toEqual(abandon('loading_10_chunk'))
   })
 
   it('names the stage the run paused in: closing a tab blurs and hides it first', () => {
@@ -307,7 +352,7 @@ describe('ride_smoothness (#2967)', () => {
 
   /** A page load: feeds store changes through the run events, as `main.tsx` does, and keeps the smoothness ones. */
   function pageLoad(p95Ms = 16.75) {
-    const runs = createRunEvents(() => 0)
+    const runs = createRunEvents(() => 0, () => null)
     const smoothness = createRideSmoothness()
     return {
       runs,

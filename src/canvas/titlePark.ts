@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { createRng } from '@/utils/rng'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
-import { PALETTE, PATH_HALF_WIDTH, STALL_DEPTH, STALL_WIDTH, type PathRow, type Placement, type Pole, type Stall, type Visitor, type Wire, wirePoint } from '@/levels/environments/biomes/themePark/parkSpec'
+import { CHILD_SCALE, PALETTE, PATH_HALF_WIDTH, STALL_DEPTH, STALL_WIDTH, type PathRow, type Placement, type Pole, type Stall, type Visitor, type Wire, wirePoint } from '@/levels/environments/biomes/themePark/parkSpec'
 import { CROSSING_LOOP, MAIN_LOOP, type TitleLoop, loopTrack } from './titleCoaster'
 
 export interface Spot {
@@ -273,7 +273,7 @@ function buildPeople(rng: ReturnType<typeof createRng>): Visitor[] {
       const px = x + (g ? (rng() - 0.5) * 4 : 0)
       const pz = z + (g ? (rng() - 0.5) * 4 : 0)
       if (onRide(px, pz, 1) || distanceToPath(px, pz) > PATH_HALF_WIDTH) continue
-      people.push({ x: px, y: GROUND_Y, z: pz, yaw: rng() * Math.PI * 2, shirt: Math.floor(rng() * 8), skin: Math.floor(rng() * 4) })
+      people.push({ x: px, y: GROUND_Y, z: pz, scale: people.length % 4 === 3 ? CHILD_SCALE : 1, yaw: rng() * Math.PI * 2, shirt: Math.floor(rng() * 8), skin: Math.floor(rng() * 4) })
     }
   }
   return people

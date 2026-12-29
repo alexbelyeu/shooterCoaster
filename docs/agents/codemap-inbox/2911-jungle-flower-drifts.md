@@ -1,1 +1,0 @@
-- `src/levels/environments/`: level 8's chain flowers (`jungle/jungleShaders.ts` `flower`, #2911) come in two cell sizes, coloured by drift, and `chainLight.lit` goes as the ground the drifts cover; one too small on screen is not drawn. The champion's tongue is a strip and a round tip, both parts of `jungle/champion.ts`.

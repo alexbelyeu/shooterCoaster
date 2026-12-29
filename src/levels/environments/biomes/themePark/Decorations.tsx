@@ -12,6 +12,7 @@ import { useContactShadows } from '../../shared/ContactShadows'
 import StaticInstances from '../../shared/StaticInstances'
 import { FLOWERS } from './crowd'
 import FairFolk from './FairFolk'
+import RailFolk from './RailFolk'
 import { type Block, blockGeometry, mergePainted, painted } from '../../shared/paintedParts'
 import { useDispose } from '../../shared/useDispose'
 
@@ -69,6 +70,10 @@ const buildFurniture = () => ({
 export default function FunfairDecorations({ heightFn, groundFn, track, atmosphere }: BiomeDecorationsProps) {
   const layout = useMemo(() => getThemeParkLayout(track, heightFn, groundFn), [track, heightFn, groundFn])
   const midway = useMemo(() => standingMidway(layout), [layout])
+  const folk = useMemo(() => ({
+    atRails: layout.visitors.filter((v) => v.figure !== undefined),
+    away: layout.visitors.filter((v) => v.figure === undefined),
+  }), [layout])
   useContactShadows(useMemo(() => themeParkShadowCasters(midway), [midway]))
   const assets = useMemo(() => ({ ...buildFurniture(), lake: buildPathGeometry([LAKE]), water: new THREE.MeshBasicMaterial({ color: atmosphere.lampGlow ? NIGHT_WATER : WATER }), paint: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) }), [atmosphere])
   useDispose(assets)
@@ -76,7 +81,8 @@ export default function FunfairDecorations({ heightFn, groundFn, track, atmosphe
     <>
       <Midway layout={midway} lampGlow={atmosphere.lampGlow} />
       <TentsAndFlags layout={layout} />
-      <FairFolk visitors={layout.visitors} flowerBeds={layout.flowerBeds} />
+      <FairFolk visitors={folk.away} flowerBeds={layout.flowerBeds} />
+      <RailFolk visitors={folk.atRails} />
       {(['flowerBeds', 'queueRails', 'benches'] as const).map((kind) => (
         <StaticInstances key={kind} placements={layout[kind]} geometry={assets[kind]} material={assets.paint} />
       ))}

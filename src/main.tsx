@@ -18,6 +18,7 @@ import { captureInstallPrompt } from './app/installPrompt'
 import { registerServiceWorker } from './app/serviceWorker'
 import './app/global.css'
 import { eventBus } from './core/EventBus'
+import { pendingStage } from './core/loadProgress'
 import { markStartup } from './core/startupMarks'
 import { useGameStore } from './store/useGameStore'
 import { startLeftRide } from './app/rideAgain'
@@ -48,7 +49,10 @@ if (analyticsOn) {
   const send = (event: AnalyticsEvent | null) => {
     if (event) track(event.name, event.props)
   }
-  const runEvents = createRunEvents(() => performance.now())
+  const runEvents = createRunEvents(
+    () => performance.now(),
+    () => pendingStage(useGameStore.getState().sceneReady),
+  )
   const rideSmoothness = createRideSmoothness()
   useGameStore.subscribe((next, prev) => {
     const event = runEvents.change(prev, next)

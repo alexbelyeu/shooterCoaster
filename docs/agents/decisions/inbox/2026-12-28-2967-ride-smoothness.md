@@ -1,5 +1,0 @@
-## 2026-12-28 — `ride_smoothness`: a finished ride's p95, through Web Analytics (builder, #2967)
-
-**Context:** M5 needs real phones' frame times, and the telemetry table waits on migrations only Alex can run (#2203). Web Analytics already works and splits every event by device.
-**Decision:** a finished campaign ride sends `ride_smoothness` with `level` and `p95` (`le17`, `le25`, `le34`, `le50`, `gt50` ms), once per level per page load. The recorder is telemetry's, but the figure is that run's alone: the beacon's per-level histogram adds up every run, quits included, and stops at 8 levels. The p95 is the middle of a 0.5 ms bin, as in the beacon, so a frame of exactly 17.0 ms counts as 17.25 (`le25`). Called house rules and shared dares are campaign rides; every other mode is out.
-**Consequences:** it only sees rides that finish, so it flatters devices too slow to play on. Player telemetry stays the fuller record (median, long frames, quality, dpr, GPU, unfinished rides) once the migrations run. `le34` is a bucket edge, not the budget: `playerFrameMs.touchP95` is 33.4. Changing a bucket breaks comparison with earlier weeks.

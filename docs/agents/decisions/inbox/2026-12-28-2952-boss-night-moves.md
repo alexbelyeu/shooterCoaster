@@ -1,5 +1,0 @@
-## 2026-12-28 — Three more bosses after dark: chase, keep firing, break its cover (builder, #2952)
-
-**Context:** #2948 gave the Kraken (hit the arm before it slams) and the Medusa (jump to the snake across) a move for the night, and its rule: only which weak point is open, and when, may change. No two may ask for the same thing.
-**Decision:** The Golden Blimp's balloons are lit by a lamp that runs down the line at a steady 0.9 s a balloon: lead it. An upright phone, too narrow for the whole line, keeps the lit balloon in its middle. The Magma Titan's crown, open all through the surge by day, crusts over for 0.6 s if 0.9 s pass without a hit: don't let up. The Kite Fortress holds its rock in front of its core instead of in its claws, and three shots break it: clear the cover first. The Blimp and the Fortress call theirs on the small line, as a card hung over the target; the Titan's takes the place of his day's "He's Coming!" card.
-**Consequences:** A rider who never stops hitting the Titan has the day's fight. The Giant Scorpion, the Yeti and the Temple Guardian are left on #2952 and each needs an ask not yet used.
