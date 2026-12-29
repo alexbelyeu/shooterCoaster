@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import FerrisWheel from '../../FerrisWheel'
 import Carousel from '../../Carousel'
 import SwingRide from '../../SwingRide'
@@ -12,6 +12,7 @@ import { RUNAWAY_WHEEL, runawayRoll } from './runawayWheel'
 import { DropTower, GreatCarousel } from './LiftRides'
 import BlimpFlyover from './BlimpFlyover'
 import { blimpFlyover } from './blimpFlyover'
+import { BALLOON_LANTERN, LANTERN_GLOW } from '@/entities/enemies/balloonAssets'
 import Fireworks from '@/effects/Fireworks'
 import type { Vec3 } from '@/utils/vec3'
 
@@ -27,6 +28,12 @@ export default function ThemeParkFeatures({ heightFn, groundFn, track, speeds, a
     if (arch) pads.push({ x: arch.x, y: arch.groundY, z: arch.z })
     return pads
   }, [arch, groundFn])
+  useEffect(() => {
+    BALLOON_LANTERN.value = LANTERN_GLOW * (atmosphere.lampGlow ?? 0)
+    return () => {
+      BALLOON_LANTERN.value = 0
+    }
+  }, [atmosphere])
   return (
     <>
       {[...RIDES, ...LIFT_RIDES].filter((r) => r !== RUNAWAY_WHEEL).map((r) => {
