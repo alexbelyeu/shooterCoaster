@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { createRng } from '@/utils/rng'
 import { createLavaMaterial } from '@/levels/environments/LavaShader'
-import { countSight, drawnCentre, judgeTarget, largestCluster, sightOccluders, type SightTarget } from './lineOfSight'
+import { countSight, drawnCentre, judgeTarget, largestCluster, raycastNear, sightOccluders, type SightTarget } from './lineOfSight'
 
 function setup() {
   const scene = new THREE.Scene()
@@ -132,5 +133,62 @@ describe('largestCluster', () => {
     const pts = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: -30, y: 30 }, { x: 400, y: 0 }]
     expect(largestCluster(pts, 44)).toBe(3)
     expect(largestCluster(pts, 20)).toBe(1)
+  })
+})
+
+describe('raycastNear (#3055)', () => {
+  const ray = new THREE.Raycaster()
+  /** `mesh`'s hits from `rays` seeded rays, cast the short way and by three: [distance, face, u] each. */
+  function bothWays(mesh: THREE.Mesh, rays = 400) {
+    mesh.updateMatrixWorld(true)
+    const rng = createRng(7)
+    const at = (spread: number) => new THREE.Vector3(rng.next() - 0.5, rng.next() - 0.5, rng.next() - 0.5).multiplyScalar(spread)
+    const near: unknown[] = []
+    const whole: unknown[] = []
+    for (let i = 0; i < rays; i++) {
+      const from = at(120)
+      ray.set(from, at(60).sub(from).normalize())
+      ray.far = 20 + rng.next() * 80
+      for (const [cast, out] of [[(h: THREE.Intersection[]) => raycastNear(mesh, ray, h), near], [(h: THREE.Intersection[]) => mesh.raycast(ray, h), whole]] as const) {
+        const hits: THREE.Intersection[] = []
+        cast(hits)
+        out.push(hits.map((h) => [h.distance, h.faceIndex, h.uv?.x]))
+      }
+    }
+    return { near, whole }
+  }
+  const knot = () => new THREE.TorusKnotGeometry(18, 5, 160, 16)
+  const meshes: Record<string, () => THREE.Mesh> = {
+    indexed: () => new THREE.Mesh(knot()),
+    'not indexed, both sides': () => new THREE.Mesh(knot().toNonIndexed(), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })),
+    'a flat plane': () => new THREE.Mesh(new THREE.PlaneGeometry(60, 60, 40, 40).rotateX(-Math.PI / 2)),
+    'a part drawn': () => {
+      const g = knot()
+      g.setDrawRange(300, 4001)
+      return new THREE.Mesh(g)
+    },
+  }
+
+  for (const [name, make] of Object.entries(meshes)) {
+    it(`hits what three's own raycast hits: ${name}`, () => {
+      const mesh = make()
+      mesh.position.set(4, -3, 2)
+      mesh.rotation.set(0.4, 1.1, -0.3)
+      mesh.scale.set(1.5, 0.7, 1)
+      const { start, count } = mesh.geometry.drawRange
+      const { near, whole } = bothWays(mesh)
+      expect(whole.flat().length).toBeGreaterThan(30)
+      expect(near).toEqual(whole)
+      expect(mesh.geometry.drawRange).toEqual({ start, count })
+    })
+  }
+
+  it('follows a geometry whose positions change', () => {
+    const mesh = new THREE.Mesh(knot())
+    bothWays(mesh)
+    mesh.geometry.translate(15, 0, 0)
+    mesh.geometry.computeBoundingSphere()
+    const { near, whole } = bothWays(mesh)
+    expect(near).toEqual(whole)
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DESKTOP_SIZE, NIGHT_LEVELS, REVIEW_DEFAULTS, dailyRide, reviewFolder, reviewSize, reviewVariant, sameSettings, sheetColumns, wrapLabel } from './reviewRun.mjs'
+import { DESKTOP_SIZE, NIGHT_LEVELS, REVIEW_DEFAULTS, dailyRide, reviewFolder, reviewHits, reviewSize, reviewVariant, sameSettings, sheetColumns, wrapLabel } from './reviewRun.mjs'
 import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
 import { NIGHT_CHECK, turnedRideName } from '../e2e/shards.mjs'
 import { getAllLevels } from '@/levels/LevelRegistry'
@@ -26,6 +26,19 @@ describe('the ride review size and folder (#2288)', () => {
     expect(reviewFolder('level4', PHONE_SIZE, 'night')).toBe('level4-night-phone')
     expect(reviewFolder('level4', '1280x720', 'night')).toBe('level4-night-1280x720')
     expect(reviewFolder('level4', DESKTOP_SIZE, 'day')).toBe('level4')
+  })
+
+  it('gives a weaker player folders of their own, the default rate keeping the plain ones (#3055)', () => {
+    expect(reviewFolder('level5', PHONE_SIZE, 'day', 1)).toBe('level5-phone-hits1')
+    expect(reviewFolder('level5', DESKTOP_SIZE, 'day', 1.5)).toBe('level5-hits1.5')
+    expect(reviewFolder('level5', PHONE_SIZE, 'night', 1)).toBe('level5-night-phone-hits1')
+    expect(reviewFolder('level5', PHONE_SIZE, 'day', reviewHits(undefined))).toBe('level5-phone')
+    expect(reviewFolder('level5', DESKTOP_SIZE, 'day', reviewHits('3'))).toBe('level5')
+  })
+
+  it('wants a rate of hits', () => {
+    expect(reviewHits('1')).toBe(1)
+    for (const hits of ['true', '0', '-1', '']) expect(() => reviewHits(hits)).toThrow('--hits')
   })
 
   it('rides the turned-over ride only where the game has one (#2329, #2769)', () => {

@@ -19,6 +19,13 @@ export function reviewSize(size, phone) {
   return wanted
 }
 
+/** The hits a second a review plays at, from its `--hits` flag (undefined when absent). */
+export function reviewHits(hits) {
+  const rate = Number(hits ?? REVIEW_DEFAULTS.playerHits)
+  if (!(rate > 0 && rate < Infinity)) throw new Error(`--hits ${hits}: want a number of hits a second over 0`)
+  return rate
+}
+
 /** What `contents`, a line of TypeScript, exports from the game's own modules. */
 async function gameModule(contents) {
   const { build } = await import('esbuild')
@@ -52,11 +59,13 @@ export function reviewVariant(level, night) {
   return night ? 'night' : 'day'
 }
 
-/** A review's folder under e2e-results/review/: one per variant and size, so none overwrites another's. */
-export function reviewFolder(level, size, variant = 'day') {
-  const ride = variant === 'night' ? `${level}-night` : level
-  if (size === DESKTOP_SIZE) return ride
-  return `${ride}-${size === PHONE_SIZE ? 'phone' : size}`
+/** A review's folder under e2e-results/review/: one per variant, size and rate of hits (#3055), so none overwrites another's. */
+export function reviewFolder(level, size, variant = 'day', hits = REVIEW_DEFAULTS.playerHits) {
+  const parts = [level]
+  if (variant === 'night') parts.push('night')
+  if (size !== DESKTOP_SIZE) parts.push(size === PHONE_SIZE ? 'phone' : size)
+  if (hits !== REVIEW_DEFAULTS.playerHits) parts.push(`hits${hits}`)
+  return parts.join('-')
 }
 
 /** Whether a review.json was ridden with these settings; the table reuses it then instead of riding again. */
