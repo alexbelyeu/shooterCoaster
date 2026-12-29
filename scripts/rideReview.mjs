@@ -69,7 +69,7 @@ const BUDGETS = JSON.parse(fs.readFileSync(new URL('../budgets.json', import.met
 /** Hits a second a firing review puts on level 4's ice block while it is on screen (#1383): half the blaster's 16 shots a second, a rider holding the trigger on it. */
 const MAMMOTH_HITS_PER_SECOND = 8
 
-/** Levels whose unbeaten boss must still be there by day for a weak player (`--hits` under the default) as the run ends (#3024); level 1's night is #3015's. */
+/** Levels whose unbeaten boss must still be there by day for a weak player (`--hits` under the default) as the run ends (#3024); level 1's night is #3039's. */
 const ENDS_ON_ITS_BOSS = ['level1', 'level2']
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))

@@ -151,7 +151,8 @@ describe('the hand-off back onto the rails (#1890)', () => {
 
   // Level 1: let go at the tow's end, 520 ahead of the rider with its hull about `side` right of the line of sight (a
   // little short of it while it swings there), it crashes `back` nearer: clear of the rails and
-  // in the narrowest view (a portrait phone) while the car rides on.
+  // in the narrowest view (a portrait phone) while the car rides on. That phone centres the parts left
+  // instead (`towCentre`, #3015), so the hull may fall up to a cell's offset either side of the line of sight.
   it("crashes in level 1 clear of the track and inside the rider's view", () => {
     const track = shippedLevel('level1').track
     const curve = createTrackCurve(track)
@@ -164,7 +165,8 @@ describe('the hand-off back onto the rails (#1890)', () => {
     const d = curve.getTangentAt(tow.to)
     const hx = d.x / Math.hypot(d.x, d.z)
     const hz = d.z / Math.hypot(d.x, d.z)
-    for (const swung of [H.side - 60, H.side - 30, H.side]) {
+    const { hullX, cells } = BLIMP_LAYOUT
+    for (const swung of [H.side - 60, H.side - 30, H.side, 0, ...cells.map(([x]) => hullX - x)]) {
       const x = eye.x + hx * (BLIMP_TOW.ahead - H.back) - hz * swung
       const z = eye.z + hz * (BLIMP_TOW.ahead - H.back) + hx * swung
       // Along the hull, across the view: nowhere over the rails.

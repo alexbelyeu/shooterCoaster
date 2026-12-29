@@ -127,14 +127,29 @@ export const BALLOONS_X = -150
 /** Then the gondola sits this far beside the rider's line of sight, so the grapple's hook near the car doesn't cover its target (#1889). */
 const GONDOLA_ASIDE = 80
 
+/** The local x midway between the outermost of its gas cells and gondola still up; beaten, the side it crashes on. */
+function hullPartsX(hp: readonly number[]): number {
+  const gondola = hp[balloons.length + cells.length] > 0
+  let low = gondola ? hullX : Infinity
+  let high = gondola ? hullX : -Infinity
+  for (let i = 0; i < cells.length; i++) {
+    if (hp[balloons.length + i] <= 0) continue
+    low = Math.min(low, cells[i][0])
+    high = Math.max(high, cells[i][0])
+  }
+  return low > high ? hullX - BLIMP_HANDOFF.side : (low + high) / 2
+}
+
 /**
  * Local x it centres in the view on its tow place. `balloonsX` is its crossing's (`lineEndX` for a narrow view or as
  * it settles), or null with none left; `settling` holds from just before the set-down on: over the hill left of the track
- * the blimp would sit above the frame (`BLIMP_HANDOFF`).
+ * the blimp would sit above a wide frame (`BLIMP_HANDOFF`), while a narrow one is tall enough for it but loses its right
+ * cell off the edge if the hull stands aside (#3015).
  */
-export function towCentre(balloonsX: number | null, narrow: boolean, settling: boolean): number {
+export function towCentre(balloonsX: number | null, narrow: boolean, settling: boolean, hp: readonly number[]): number {
   if (balloonsX !== null) return narrow || settling ? balloonsX : (balloonsX + BALLOONS_X) / 2
-  return settling ? hullX - BLIMP_HANDOFF.side : hullX + GONDOLA_ASIDE
+  if (!settling) return hullX + GONDOLA_ASIDE
+  return narrow ? hullPartsX(hp) : hullX - BLIMP_HANDOFF.side
 }
 
 /**

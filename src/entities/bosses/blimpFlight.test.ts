@@ -148,7 +148,8 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number): number {
   const place = new THREE.Vector3()
   const part = new THREE.Vector3()
   const towing = hp.slice(0, balloons.length).some((h) => h > 0)
-  const open = !towing ? cells : balloons.filter((_, i) => hp[i] > 0)
+  const cellsLeft = cells.filter((_, i) => hp[balloons.length + i] > 0)
+  const open = towing ? balloons.filter((_, i) => hp[i] > 0) : cellsLeft.length > 0 ? cellsLeft : [[hullX, gondolaY]]
   const k = 1 - Math.exp(-dt / BLIMP_TOW.blendTau)
   let y = 0
   let centre = 0
@@ -166,7 +167,7 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number): number {
     const flat = Math.hypot(look.x, look.z)
     leadHeading(heading, look.x / flat, look.z / flat, dt, first, BLIMP_HEADING)
     const settling = share > tow.to - BLIMP_HANDOFF.lowers / table.length
-    const wanted = towCentre(!towing ? null : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling)
+    const wanted = towCentre(!towing ? null : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling, hp)
     centre = first ? wanted : centre + (wanted - centre) * k
     towAnchor(place, camera.position, heading.x, heading.z, look, centre)
     const turn = flyBeat(place, (share - tow.from) / (tow.to - tow.from), 1, heading.x, heading.z, centre)
@@ -196,6 +197,10 @@ describe('an unbeaten Golden Blimp leads the car home (#3024)', () => {
     ['the far balloon', [0, 0, 0, 0, 3, 7, 7, 6]],
     ['the near balloon', [3, 0, 0, 0, 0, 7, 7, 6]],
     ['its gas cells', [0, 0, 0, 0, 0, 7, 7, 6]],
+    ['its left cell', [0, 0, 0, 0, 0, 7, 0, 6]],
+    ['its right cell', [0, 0, 0, 0, 0, 0, 7, 6]],
+    ['its right cell alone', [0, 0, 0, 0, 0, 0, 7, 0]],
+    ['its gondola', [0, 0, 0, 0, 0, 0, 0, 6]],
   ]
   for (const [view, aspect] of [['an upright phone', 390 / 844], ['a desktop', 16 / 9]] as const) {
     it.each(left)(`keeps %s in the view of ${view} for the last 8 s`, (_, hp) => {
