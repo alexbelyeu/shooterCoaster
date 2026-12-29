@@ -15,9 +15,12 @@
 // and an API error on one PR never stops the run (or the CI dispatch after its merges).
 // Its `revoke-on-push` job (`revoke`) sends an approved PR back to QA on a push of a head
 // QA hasn't approved.
+// A PR that fits the bundle budget alone but not with what merged since its CI run is handed back too (bundleGate.cjs).
 //
 // Local dry run of the sweep through the `gh` CLI (prints what it would do, writes nothing):
 //   node scripts/automerge.cjs --dry-run
+
+const { RECORD_CHECK, ceilings, readRecord, mainSizer, overBudget, overLine } = require('./bundleGate.cjs')
 
 const APPROVED = 'agent:qa-approved'
 const CHANGES_REQUESTED = 'agent:changes-requested'
@@ -44,6 +47,11 @@ const HANDBACK_SLOTS = 2
  * `verify` cancelled for good: nothing pushes to the head, so CI never ran again (#1519, #1488 sat 69 h, #1771).
  */
 const MAX_RERUN_ATTEMPT = 2
+/**
+ * Times one PR is handed back over the bundle budget on today's main (#3023); then it merges on its own green `verify`,
+ * so a wrong estimate or a main that keeps moving can't hold it for good.
+ */
+const MAX_BUDGET_HANDBACKS = 2
 
 // ---------- pure rules (unit-tested in automerge.test.ts) ----------
 
@@ -166,6 +174,35 @@ const handbackComment = (sha) =>
     '3. Run `bash scripts/ship-check.sh`, push, and swap the label to `agent:needs-qa` for a light re-review.',
   ].join('\n')
 
+const BUDGET_FAILED = "Auto-merge failed: over the bundle budget on today's `main`."
+
+// fix-on-label.md step 2, builder.md step 1 and qa.md "Light re-review" key on BUDGET_FAILED's wording.
+const budgetComment = (over, sha, fixIt) =>
+  [
+    BUDGET_FAILED,
+    `Head: \`${sha}\`. Its own CI run fits, but with what has merged since it would break the budget on \`main\`:`,
+    ...over.map((o) => `- ${overLine(o)}`),
+    '',
+    "It needs `main` merged in, not a CI re-run: GitHub re-runs a job on the same merge commit, so it would measure the old `main` again.",
+    ...(fixIt
+      ? [
+          `This is not a QA send-back (it doesn't count towards the 3). Changes requested (\`${APPROVED}\` → \`${CHANGES_REQUESTED}\`):`,
+          '1. `bash scripts/merge-main.sh`: no rebase, no force-push.',
+          "2. `bash scripts/ship-check.sh`. If the bundle is over, trim this PR's own bytes until it fits; never raise the budget. If it fits, change nothing else.",
+          '3. Push, and swap the label to `agent:needs-qa`: a light re-review if only `main` was merged in.',
+        ]
+      : ["Fix doesn't take this branch: its owner merges `main` and trims it if it is still over. Checked again on every sweep until then."]),
+  ].join('\n')
+
+/** `here`: this head was already handed back over budget; `earlier`: how many other heads were. */
+function budgetHandbacks(comments, sha) {
+  const heads = new Set(comments
+    .filter((c) => c.user?.type === 'Bot' && c.body?.startsWith(BUDGET_FAILED))
+    .map((c) => /Head: `(\w+)`/.exec(c.body)?.[1]))
+  const here = heads.delete(sha)
+  return { here, earlier: heads.size }
+}
+
 /** False when the newest auto-merge comment on the PR already says exactly this. */
 function shouldComment(body, comments) {
   const ours = comments.filter((c) => c.user?.type === 'Bot' && /^Auto-merge (skipped|failed):/.test(c.body || ''))
@@ -218,6 +255,56 @@ async function candidates(api, event, payload, owner, log) {
     log.warning(`CI run ${run.id} on ${run.head_branch} (${run.head_sha.slice(0, 7)}): no open PR found; the scheduled sweep will pick it up if it is approved`)
   }
   return numbers
+}
+
+/** The budgets a PR would break on today's main (`over`), and a few words for the log; figures it can't read never hold a PR. */
+function bundleChecker(api, log) {
+  const recordIn = async (checkRuns) => {
+    const runs = checkRuns.filter((r) => r.name === RECORD_CHECK && r.status === 'completed')
+      .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
+    for (const run of runs) {
+      const record = readRecord(await getAll(api, '/repos/{owner}/{repo}/check-runs/{check_run_id}/annotations', { check_run_id: run.id }))
+      if (record) return record
+    }
+    return null
+  }
+  const once = (read) => {
+    const seen = new Map()
+    return (commit) => {
+      if (!seen.has(commit.sha)) seen.set(commit.sha, read(commit))
+      return seen.get(commit.sha)
+    }
+  }
+  const recordAt = async (ref) =>
+    recordIn((await api('GET /repos/{owner}/{repo}/commits/{ref}/check-runs', { ref, check_name: RECORD_CHECK, per_page: 100 })).check_runs)
+  const builtOn = once((commit) => recordAt(commit.sha))
+  const mergedAs = once(async (commit) => {
+    const number = /\(#(\d+)\)$/.exec(commit.commit.message.split('\n')[0])?.[1]
+    if (!number) return null
+    return recordAt((await api('GET /repos/{owner}/{repo}/pulls/{pull_number}', { pull_number: Number(number) })).head.sha)
+  })
+  const ceilingsAt = async (ref) => {
+    const file = await api('GET /repos/{owner}/{repo}/contents/{path}', { path: 'budgets.json', ref })
+    return ceilings(JSON.parse(Buffer.from(file.content, 'base64').toString('utf8')))
+  }
+
+  return async (pr, checkRuns) => {
+    try {
+      const record = await recordIn(checkRuns)
+      if (!record) return { over: [], text: 'no bundle record' }
+      const commits = await api('GET /repos/{owner}/{repo}/commits', { sha: 'main', per_page: 50 })
+      const today = commits[0].sha
+      if (record.main === today) return { over: [], text: "bundle measured on today's main" }
+      const sizesAt = mainSizer(commits, { builtOn, mergedAs })
+      const [then, now] = [await sizesAt(record.main), await sizesAt(today)]
+      if (!then || !now) return { over: [], text: 'no bundle figures for main' }
+      const over = overBudget(record, { sizes: then, ceilings: await ceilingsAt(record.main) }, { sizes: now, ceilings: await ceilingsAt(today) })
+      return { over, text: over.length ? over.map(overLine).join('; ') : "bundle fits today's main" }
+    } catch (e) {
+      log.warning(`#${pr.number}: bundle figures unreadable, not checked: ${e.message}`)
+      return { over: [], text: 'bundle figures unreadable' }
+    }
+  }
 }
 
 async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
@@ -274,6 +361,24 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     note(number, `handed back to Fix: it conflicts with main (${sha.slice(0, 7)})`)
   }
 
+  // Takes no conflict slot, and adds before it removes, as handBack does.
+  const handBackOverBudget = async (pr, bundle, saidHere) => {
+    const { number } = pr
+    const sha = pr.head.sha
+    const why = `over the bundle budget on today's main: ${bundle.text} (${sha.slice(0, 7)})`
+    const fixIt = fixTakes(pr)
+    if (dryRun) {
+      note(number, `[dry run] would ${fixIt ? 'hand back to Fix' : 'hold for its owner'}: ${why}`)
+      return
+    }
+    if (!saidHere) await api('POST /repos/{owner}/{repo}/issues/{issue_number}/comments', { issue_number: number, body: budgetComment(bundle.over, sha, fixIt) })
+    if (fixIt) {
+      await api('POST /repos/{owner}/{repo}/issues/{issue_number}/labels', { issue_number: number, labels: [CHANGES_REQUESTED] })
+      await api('DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels/{name}', { issue_number: number, name: APPROVED })
+    }
+    note(number, `${fixIt ? 'handed back to Fix' : 'held for its owner'}: ${why}`)
+  }
+
   // "Re-run failed jobs" re-runs the cancelled ones too and keeps the green ones; latestVerify waits for it (#369).
   const rerun = async (pr, verify) => {
     const { number } = pr
@@ -302,12 +407,15 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     note(number, `re-ran CI run ${runId} (attempt ${ci.run_attempt + 1}): \`verify\` was cancelled (${sha})`)
   }
 
+  const checkBundle = bundleChecker(api, log)
   const merged = []
   const gatePr = async (number) => {
     const pr = await api('GET /repos/{owner}/{repo}/pulls/{pull_number}', { pull_number: number })
     let verify
+    let checkRuns = []
     if (pr.state === 'open' && hasLabel(pr, APPROVED)) {
       const { check_runs } = await api('GET /repos/{owner}/{repo}/commits/{ref}/check-runs', { ref: pr.head.sha, per_page: 100 })
+      checkRuns = check_runs
       verify = latestVerify(check_runs)
     }
     const verdict = decide(pr, verify, `${owner}/${repo}`)
@@ -328,8 +436,15 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     }
     if (verdict.action === 'handback') return handBack(pr)
     if (verdict.action === 'rerun') return rerun(pr, verify)
+    const bundle = await checkBundle(pr, checkRuns)
+    if (bundle.over.length) {
+      const comments = await getAll(api, '/repos/{owner}/{repo}/issues/{issue_number}/comments', { issue_number: number })
+      const { here, earlier } = budgetHandbacks(comments, pr.head.sha)
+      if (earlier < MAX_BUDGET_HANDBACKS) return handBackOverBudget(pr, bundle, here)
+      bundle.text = `handed back ${earlier} times over the bundle budget already, so not again: ${bundle.text}`
+    }
     if (dryRun) {
-      note(number, `[dry run] would merge (${sha})`)
+      note(number, `[dry run] would merge (${sha}): ${bundle.text}`)
       return
     }
     try {
@@ -351,7 +466,7 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
       return
     }
     merged.push(number)
-    note(number, `merged (${sha})`)
+    note(number, `merged (${sha}): ${bundle.text}`)
   }
 
   for (const number of numbers) {
@@ -440,6 +555,7 @@ module.exports.isConflictError = isConflictError
 module.exports.skipComment = skipComment
 module.exports.failComment = failComment
 module.exports.handbackComment = handbackComment
+module.exports.budgetComment = budgetComment
 module.exports.runGate = runGate
 module.exports.mergeableBranch = mergeableBranch
 module.exports.getAll = getAll

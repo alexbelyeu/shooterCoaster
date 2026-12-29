@@ -88,7 +88,7 @@ claims against the code/screenshots and that nothing outside `docs/` changed.
 Use this instead of steps 1–4 only when **all** of these hold: an earlier QA comment on
 this PR says the full review passed and the only change requested was resolving a
 merge conflict, or the auto-merge workflow sent an approved PR back with
-`Auto-merge failed: this branch conflicts with main` (the head it names is the reviewed
+`Auto-merge failed: this branch conflicts with main` or `over the bundle budget on today's main` (the head it names is the reviewed
 head); and every commit after the head that review named is a merge of
 `origin/main` (`git log --first-parent --no-merges <reviewed-head>..HEAD` is empty;
 without `--first-parent` it also lists the commits those merges brought in). Then:

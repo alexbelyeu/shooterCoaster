@@ -8,6 +8,7 @@
  * left out of the total, which measures what a player can download (#1114); it fails if index.html ever loads it. So is every
  * chunk only the hook imports (`audioRender`, the offline render `npm run audio:render` drives, #1316), and so are the
  * theme options waiting on Alex's pick (`theme-<slot>.<name>-*.js`, fetched only under `?theme=`, #1229).
+ * In CI it also records what it measured for the merge gate (`bundleGate.cjs`, #3023).
  * Raising a budget is a Director decision and must be logged in docs/agents/DECISIONS.md.
  * Also fails if the online leaderboard's server side (api/: Supabase's REST API and its key) reaches the browser,
  * or if one of Alex's notes in the gym blockout does (vite.config.ts strips them, #544), or the blockout is in the startup JS (#589).
@@ -15,7 +16,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
+import { execFileSync } from 'node:child_process'
 import { checkChunkBudgets } from './bundleBudgets.mjs'
+import bundleGate from './bundleGate.cjs'
 
 const budgets = JSON.parse(fs.readFileSync('budgets.json', 'utf8'))
 const dir = 'dist/assets'
@@ -105,6 +108,20 @@ const perChunk = checkChunkBudgets(counted, budgets)
 for (const line of perChunk.lines) console.log(line)
 console.log(`Startup JS: ${startupKb.toFixed(0)} KB gz, ${startupGz} B (budget ${budgets.startupJsGzipKB} KB; ${startup.size} files from index.html, the rest loads on demand)`)
 console.log(`Total JS: ${totalKb.toFixed(0)} KB gz, ${totalGz} B, without the e2e hook and theme options (budget ${budgets.jsTotalGzipKB} KB); largest chunk ${largestKb.toFixed(0)} KB gz (budget ${budgets.jsLargestChunkGzipKB} KB)`)
+
+// Before the exit below: a red main's figures count for the next PR too (#3023).
+if (process.env.GITHUB_ACTIONS === 'true') {
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
+  try {
+    console.log(bundleGate.recordLine({
+      main: bundleGate.mainOf(git('cat-file', 'commit', 'HEAD'), git('rev-parse', 'HEAD').trim()),
+      sizes: { total: totalGz, largest: largestGz, startup: startupGz, shared: perChunk.sharedGz, ...perChunk.worldSizes },
+      ceilings: bundleGate.ceilings(budgets),
+    }))
+  } catch (e) {
+    console.log(`No record for the merge gate: ${e.message}`)
+  }
+}
 
 let ok = true
 // The smoke's chunk routes (chunkRetry, the slow-chunk check) and the budgets find the level core by its name; rollup's folding once named it `waterfall-` (#2396, vite.config.ts pins it).
