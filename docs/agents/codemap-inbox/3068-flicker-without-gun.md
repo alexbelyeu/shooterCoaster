@@ -1,0 +1,1 @@
+- `src/testing/hooks/sceneProbe.ts`: `probeScene` renders the frames it reads without the gun (`gunMaterial` in `shared.ts`), so the pacing step's and the review's flicker counts, and `stillPicture.mjs`, see only the world; with `probeKeepsGun` it renders the frame once more with the gun, in the same task, for the review's sheet (#3068).

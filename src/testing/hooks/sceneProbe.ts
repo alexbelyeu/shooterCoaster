@@ -11,8 +11,8 @@ declare module '../e2eHook' {
      * Those frames are rendered without the gun: it points at the last target shot, so it would count as the world's flicker.
      */
     probeScene: (size: { width: number; height: number } | null, when?: () => boolean) => void
-    /** Renders the frame `probeScene` just read once more, with the gun, for a picture of it. */
-    showGun: () => void
+    /** While true, each probed frame is rendered once more with the gun after its probe, for a picture of it. */
+    probeKeepsGun: boolean
     /** The last frame `probeScene` drew, as base64 luma bytes row by row ('' before one). */
     sceneLuma: () => string
   }
@@ -27,6 +27,7 @@ const scene: { ctx: CanvasRenderingContext2D | null; drawn: boolean; stop: (() =
 
 export default defineHook({
   install: () => ({
+    probeKeepsGun: false,
     probeScene: (size, when) => {
       scene.stop?.()
       scene.stop = null
@@ -41,16 +42,16 @@ export default defineHook({
         if (!probe.canvas || !probing()) return
         ctx.drawImage(probe.canvas, 0, 0, size.width, size.height)
         scene.drawn = true
+        // In the frame's own task: a commit after it would already have taken out the enemies its hits killed.
+        if (!window.__SC_TEST__?.probeKeepsGun) return
+        setGunShown(true)
+        renderComposer()
       })
       scene.stop = () => {
         stopHiding()
         stopDrawing()
         setGunShown(true)
       }
-    },
-    showGun: () => {
-      setGunShown(true)
-      if (!renderComposer()) throw new Error('showGun: no composer is mounted')
     },
     sceneLuma: () => {
       const ctx = scene.ctx

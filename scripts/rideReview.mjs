@@ -171,6 +171,9 @@ async function run(browser, url) {
   const sheet = []
   let nextSheet = 0
   for (let step = 0; ; step++) {
+    // The probe leaves the gun out (#3068), so a frame the sheet may take is drawn again with it. Level time runs a step at most.
+    const pictured = !samples.length || samples.at(-1).t + STEP_MS / 1000 >= nextSheet - 1e-3
+    await hook((on) => { window.__SC_TEST__.probeKeepsGun = on }, pictured)
     await frame(STEP_MS)
     const { exposed, ...row } = await hook(([fire, crackPerStep, strikesPerStep, showstopperAt, blastBoss]) => {
       const t = window.__SC_TEST__
@@ -291,7 +294,6 @@ async function run(browser, url) {
     samples.push(s)
     probes.push({ t: s.t, luma: await hook(() => window.__SC_TEST__.sceneLuma()) })
     if (s.t >= nextSheet) {
-      await hook(() => window.__SC_TEST__.showGun())
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 })
       const file = path.join(FRAMES, `${String(sheet.length + 1).padStart(3, '0')}.jpg`)
       fs.writeFileSync(file, await labelled(shot.data, labelParts(s), s.targets))

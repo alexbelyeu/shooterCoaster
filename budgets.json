@@ -151,14 +151,14 @@
       "noTargetShare": 0.1,
       "bossFramedShare": 0.6,
       "afterBossSecondsMax": 5,
-      "flickerSpikesMax": 12
+      "flickerSpikesMax": 11
     },
     "level2": {
       "longestGapSeconds": 3,
       "noTargetShare": 0.1,
       "bossFramedShare": 0.6,
       "afterBossSecondsMax": 2,
-      "flickerSpikesMax": 11
+      "flickerSpikesMax": 10
     },
     "level3": {
       "longestGapSeconds": 3,
@@ -172,7 +172,7 @@
       "noTargetShare": 0.1,
       "bossFramedShare": 0.6,
       "afterBossSecondsMax": 3,
-      "flickerSpikesMax": 15
+      "flickerSpikesMax": 13
     },
     "level5": {
       "longestGapSeconds": 3,
@@ -186,7 +186,7 @@
       "noTargetShare": 0.1,
       "bossFramedShare": 0.7,
       "afterBossSecondsMax": 2,
-      "flickerSpikesMax": 14
+      "flickerSpikesMax": 13
     },
     "level7": {
       "longestGapSeconds": 2.5,
@@ -207,14 +207,14 @@
       "noTargetShare": 0.1,
       "bossFramedShare": 0.6,
       "afterBossSecondsMax": 2,
-      "flickerSpikesMax": 12
+      "flickerSpikesMax": 8
     },
     "level10": {
       "longestGapSeconds": 3,
       "noTargetShare": 0.1,
       "bossFramedShare": 0.6,
       "afterBossSecondsMax": 2,
-      "flickerSpikesMax": 11
+      "flickerSpikesMax": 13
     }
   },
   "challenge": {
