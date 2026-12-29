@@ -246,8 +246,8 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     const out = new THREE.Vector3()
     const passes: { near: number; far: number }[] = []
     let from = -1
-    // A beginner's fight: its lanterns broken 9.8 s in.
-    fly(9.8 + ROC_CARRY.lead + 3 * period, 3, 9.8, (m, c, age) => {
+    const beginnerBreaksBoth = 9.8
+    fly(beginnerBreaksBoth + lead + 3 * period, 3, beginnerBreaksBoth, (m, c, age) => {
       if (age < PRESS_AT_S) {
         if (m.move === 'carry') expect(c.ahead).toBeGreaterThan(700)
         return

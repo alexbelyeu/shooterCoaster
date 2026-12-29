@@ -65,13 +65,9 @@ export const CARRY: readonly CourseKey[] = [
   [4.6, 0, 0.58, 920, 0, 0, -0.6],
   [6, 0, 0.1, 1000, 0, 0, 0],
 ]
-/** Still up this long into its fight, seconds, it presses the car: its carries fly `PRESS` (#3054). The default player beats it before then. */
+/** Seconds into its fight from which it presses the car (`PRESS`, #3054): just after the default player has beaten it. */
 export const PRESS_AT_S = 11.5
-/**
- * A carry once it presses: it dives down the rails until its hull fills an upright phone's view, rocks there from side to side
- * as the rock flies up to it, then hauls that up and out to let it go as `CARRY` does, tipped less so the rock hangs clear of
- * its core. Each carry is near, then far.
- */
+/** A carry once it presses: near enough to fill an upright phone, then far, tipped less than in `CARRY` so the rock it lets go hangs clear of its core. */
 export const PRESS: readonly CourseKey[] = [
   [0, 0.1, 0.1, 340, 0.4, 0.4, -0.3],
   [1.8, -0.1, 0.1, 300, -0.4, -0.4, -0.3],
