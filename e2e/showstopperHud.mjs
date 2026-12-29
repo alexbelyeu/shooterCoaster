@@ -4,7 +4,8 @@
 export const boxesTouch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 
 /** Levels 2 and 3's cards, where the first Showstopper met one, and the longest name a wave has. */
-const CARDS = ['In the Tomb!', 'Sharks!', 'Something Stirs Beneath!']
+export const LONGEST_CARD = 'Something Stirs Beneath!'
+const CARDS = ['In the Tomb!', 'Sharks!', LONGEST_CARD]
 const TOUCH_TARGET = 44
 
 /** Runs in the page: loads the first Showstopper ever under a wave card and the longest meter, and boxes what is on screen. */
@@ -82,7 +83,7 @@ async function boxesOnScreen(card) {
 }
 
 /**
- * At each viewport and wave card: the hint in view and clear of everything else, the rocket clear of a won chain of 138.
+ * At each viewport (`[width, height, cards]`, all of them by default) and wave card: the hint in view and clear of everything else, the rocket clear of a won chain of 138.
  * `stamp`: also while the meter is stamped, which on a phone's short bottom row it may reach for a moment. Game time must be frozen.
  */
 export async function showstopperHudProblems(page, label, viewports, { stamp = false } = {}) {
@@ -90,9 +91,9 @@ export async function showstopperHudProblems(page, label, viewports, { stamp = f
   const viewport = page.viewportSize()
   const { combo } = await page.evaluate(() => window.__SC_TEST__.stats())
   const figures = []
-  for (const [width, height] of viewports) {
+  for (const [width, height, cards = CARDS] of viewports) {
     await page.setViewportSize({ width, height })
-    for (const card of CARDS) {
+    for (const card of cards) {
       const at = `${label} ${width}x${height}`
       const b = await page.evaluate(boxesOnScreen, card)
       const meter = stamp ? [...b.atRest, ...b.stamped] : b.atRest
