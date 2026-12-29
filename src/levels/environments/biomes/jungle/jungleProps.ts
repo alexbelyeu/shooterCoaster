@@ -1,10 +1,11 @@
 import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
-import { geometryOf, mergePainted, painted, paintedBox, paintedPolygon, pose, strand, vec } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted, paintedBox, paintedPolygon, pose, strand, vec, type Paint } from '@/levels/environments/shared/paintedParts'
 import type { AtmosphereConfig } from '../../atmosphere'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Shaft, VineGate } from './jungleLayout'
 import type { StranglerFig } from './stranglerFig'
+import type { FallenGiant } from './fallenGiant'
 import { CLIFF } from './config'
 import { withFronds, wrapNormals } from './foliageGeometry'
 import { ROPE_BRIDGE, postFoot } from './ropeBridge'
@@ -19,6 +20,9 @@ export const MOSS = '#3f6a24'
 const SHADOW = '#2a2a20'
 /** The rope bridge's planks and posts (#1417). */
 export const BRIDGE_WOOD = '#7a5432'
+const BARK = '#5c4a34'
+const BARK_DARK = '#4e3f2c'
+const BARK_PALE = '#b08c60'
 const VINE = '#3a4a1e'
 const LEAF = '#3c8a2a'
 
@@ -54,8 +58,8 @@ export function shrubGeometry(): THREE.BufferGeometry {
 
 /** A buttress-rooted giant, unit height: a slim trunk on four root fins, two layers of crown. */
 export function giantGeometry(): THREE.BufferGeometry {
-  const parts = [painted(new THREE.CylinderGeometry(0.028, 0.045, 0.9, 6, 1, true), '#5c4a34', [0, 0.45, 0])]
-  for (let k = 0; k < 4; k++) parts.push(paintedPolygon([0.03, 0.24, 0, 0.15, -0.02, 0, 0.02, -0.02, 0], '#4e3f2c').rotateY(-(k / 4) * Math.PI * 2 - 0.4))
+  const parts = [painted(new THREE.CylinderGeometry(0.028, 0.045, 0.9, 6, 1, true), BARK, [0, 0.45, 0])]
+  for (let k = 0; k < 4; k++) parts.push(paintedPolygon([0.03, 0.24, 0, 0.15, -0.02, 0, 0.02, -0.02, 0], BARK_DARK).rotateY(-(k / 4) * Math.PI * 2 - 0.4))
   const crowns: [number, number, number, number, string][] = [
     [0, 0.94, 0, 0.3, '#2c6a22'],
     [0.16, 0.8, 0.08, 0.2, '#357a26'],
@@ -122,8 +126,26 @@ function leaf(p: THREE.Vector3, size: number, yaw: number): THREE.BufferGeometry
   ).rotateY(yaw).translate(p.x, p.y, p.z)
 }
 
+/** The fallen giant's wood (`fallenGiant.ts`): its bark painted paler under its belly, where no sun reaches. */
+export function fallenWood({ trunk, roots }: FallenGiant): THREE.BufferGeometry[] {
+  const logs = trunk.slice(1).map(([end, r1], k) => {
+    const [start, r0] = trunk[k]
+    const [a, b] = [vec(start), vec(end)]
+    const along = b.clone().sub(a).setY(0).normalize()
+    const paint: Paint = (x, _y, z) => {
+      // Laid down by the shortest turn, the cylinder's side facing back along the trunk ends on top
+      const up = -(x * along.x + z * along.z) / r0
+      if (up > 0.6) return MOSS
+      const ridge = (Math.round((Math.atan2(z, x) / Math.PI) * 6) + k) % 2 === 0
+      return up < -0.4 ? (ridge ? BARK_PALE : BRIDGE_WOOD) : ridge ? BARK : BARK_DARK
+    }
+    return strand(a, b, r0, paint, 12, r1 / r0, k > 0 && k < trunk.length - 2)
+  })
+  return [...logs, ...roots.map(([a, b, r], k) => strand(vec(a), vec(b), r, k % 2 ? BARK : BARK_DARK, 6, 0.4))]
+}
+
 /** Every gate's vines and strands, leaves along them, and the strangler fig's `limbs`, in world space: one geometry. */
-export function vinesGeometry(gates: readonly VineGate[], limbs: StranglerFig['limbs']): THREE.BufferGeometry {
+export function vinesGeometry(gates: readonly Pick<VineGate, 'ropes' | 'strands'>[], limbs: StranglerFig['limbs']): THREE.BufferGeometry {
   const parts = limbs.map(([a, b, r]) => strand(vec(a), vec(b), r, BRIDGE_WOOD, 6))
   let n = 0
   for (const gate of gates) {
