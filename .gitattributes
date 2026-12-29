@@ -18,7 +18,7 @@
 
 # Docs many PRs edit, with short lines: they merge by keeping both sides in local merges
 # (scripts/merge-main.sh applies this to older branches too). GitHub's own conflict check ignores it.
-# CODEMAP.md is not here: its rows are single long lines, so feature PRs use docs/agents/codemap-inbox/.
+# CODEMAP.md is not here: only the Maintainer's fold edits it, and feature PRs use docs/agents/codemap-inbox/.
 docs/LEVEL-KIT.md merge=union
 docs/RIDE-KIT.md merge=union
 docs/ASSETS.md merge=union

@@ -1,1 +1,0 @@
-`src/levels/environments/biomes/mine/`: `mineMaterials.ts` `timberMaterial` shades what of a near timber stands well above the rider's eye (`TIMBER_COLOR`), so the lamplit caps and post heads don't flash against the black roof as each goes over (#2921). Lower down they keep their light, or the posts flash dark against the lit lamp-room floor instead.

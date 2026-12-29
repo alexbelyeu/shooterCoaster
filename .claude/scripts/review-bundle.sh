@@ -16,8 +16,8 @@ git rev-parse --verify --quiet "$BASE" >/dev/null || {
 
 OUT="${2:-${TMPDIR:-/tmp}/review-bundle-${BRANCH//\//-}.md}"
 EXCLUDES=(':!package-lock.json' ':!*.lock' ':!e2e-results' ':!*.png' ':!*.webp' ':!*.mp3' ':!docs/reports')
-# Prose and data the reviewers judge by name, not line by line: CLAUDE.md / CODEMAP.md rows are
-# one very long line each, so 30 lines of context around an edited row was 30-40 KB per PR.
+# Prose and data the reviewers judge by name, not line by line: CLAUDE.md's rules are long lines,
+# and a fold of the code map is hundreds of them.
 DOCS=(':(glob)**/*.md' 'docs/audio/renders')
 mkdir -p "$(dirname "$OUT")"
 
@@ -51,7 +51,7 @@ CODE=(. "${EXCLUDES[@]}" ':!*.md' ':!docs/audio/renders')
   echo
   if [ -n "$(git diff "$BASE...HEAD" --name-only -- "${DOCS[@]}")" ]; then
     echo "Docs and render data are listed above but not diffed below. To read one:"
-    echo "\`git diff $BASE...HEAD -U3 -- <file>\` (for CLAUDE.md or docs/CODEMAP.md, add \`--word-diff\`)."
+    echo "\`git diff $BASE...HEAD -U3 -- <file>\` (for CLAUDE.md, add \`--word-diff\`)."
     echo
   fi
   echo "## Conventions"

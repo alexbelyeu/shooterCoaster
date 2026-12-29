@@ -1,5 +1,0 @@
-## 2026-12-28 — Week 11: stop adding systems, make the first ride land (Director)
-
-**Context:** In a week about 390 commits landed: Showstoppers, prize guns, trick shots, champions, encores, rare visitors, house rules, two guns, pass the gun, a spotter's book, race your best. The game has had 5 visitors in its last measured week and Alex hasn't replayed it since 16 Dec. In the review of level 1 a brand-new save meets six kinds of call in twelve seconds. Nobody has measured a real phone.
-**Decision:** Until Alex has signed off M4 (#2203), no new system, mode, collectible or HUD element is filed or pulled from the backlog. The queue is what a stranger meets first (#2966), what real devices do (#2967), and finishing what is started. Polish of a level needs something a person would see at thumbnail size, not only a review figure over its goal.
-**Consequences:** The on-demand Director runs follow this too: an empty queue is allowed. Lift it with a decision when #2203 closes or real players show what is missing.

@@ -107,11 +107,16 @@ export interface PathRow {
   open: boolean
 }
 
+/** A child's size, of a grown visitor's. */
+export const CHILD_SCALE = 0.7
+
 /** One of the fair's toy visitors (`crowd.ts`): `shirt` indexes SHIRTS, `skin` SKINS. */
 export interface Visitor extends Placement {
   scale?: number
   shirt: number
   skin: number
+  /** At level 1's rails: which of `buildRailFolk`'s figures they are. The rest are `buildPersonGeometry`'s. */
+  figure?: number
 }
 
 export interface Arch extends Placement {
