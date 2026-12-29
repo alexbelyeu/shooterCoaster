@@ -141,7 +141,7 @@ describe('the hand-off back onto the rails (#1890)', () => {
     expect(whipProgress(10)).toBe(1)
   })
 
-  it('beaten, drifts as it falls, never past its drift; unbeaten, climbs away ever faster', () => {
+  it('beaten, drifts as it falls, never past its drift; the carrier climbs away ever faster', () => {
     expect(crashDrift(0)).toBe(0)
     expect(crashDrift(H.driftTau)).toBeGreaterThan(0.6)
     expect(crashDrift(10)).toBeLessThanOrEqual(1)

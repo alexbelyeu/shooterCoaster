@@ -20,6 +20,7 @@ export default defineConfig({
     __PORTAL_BUILD__: 'false',
     __APP_VERSION__: JSON.stringify('test'),
     __BLENDER_CROW__: 'false',
+    __RIDE_FILES__: 'null',
   },
   test: {
     environment: 'node',

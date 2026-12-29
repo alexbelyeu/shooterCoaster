@@ -66,8 +66,8 @@ export function crippledPitch(since: number): number {
  * the second the car touches the rails the hook holds it `hold` s more, then opens and its line whips `whipUp` units up and
  * away towards the blimp as it reels in over `whipSeconds`. Beaten, the blimp then drifts `back` towards the rider as it
  * falls (time constant `driftTau`) and crashes there: in level 1's finale, clear of the rails
- * and in the view while the car rides on to its turn home (`blimpMotion.test.ts`). Not beaten, it climbs away at `climb`
- * units a second squared.
+ * and in the view while the car rides on to its turn home (`blimpMotion.test.ts`). Not beaten,
+ * the Golden Blimp stays on its tow place and leads the car home (#3024), and the carrier climbs away at `climb` units a second squared.
  */
 export const BLIMP_HANDOFF = { lowers: 90, side: 150, clearance: 5, hold: 0.4, whipSeconds: 0.6, whipUp: 60, back: 150, driftTau: 0.7, climb: 50 } as const
 
@@ -82,7 +82,7 @@ export function crashDrift(sinceFall: number): number {
   return sinceFall <= 0 ? 0 : 1 - Math.exp(-sinceFall / BLIMP_HANDOFF.driftTau)
 }
 
-/** How far an escaping blimp has climbed, `since` s after it let go. */
+/** How far the carrier (`TowCarrier.tsx`) has climbed away, `since` s after it let go. */
 export function escapeClimb(since: number): number {
   return since <= 0 ? 0 : 0.5 * BLIMP_HANDOFF.climb * since * since
 }
