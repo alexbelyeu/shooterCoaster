@@ -1,1 +1,0 @@
-- `src/levels/environments/`: Sky Harbour's bay (#2908): pure `biomes/sky/skyLayout.ts` `harbourShore` pulls Harbour Island's shore in (turf, hem and keel alike), `BAY_ROCKS` stand under the ride's towers there; `skyDressing.ts` clears what stood in it and lays the station's `quay`, built in `skyDressingGeometry.ts` `quayParts` (`skyDressing.test.ts`).

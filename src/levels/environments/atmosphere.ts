@@ -67,7 +67,7 @@ export interface AtmosphereConfig {
   lampGlow?: number
   /** The city's materials draw it by the sun, not by its own lamps (level 7's Sunrise Ride, #2769). */
   sunlit?: true
-  /** Scales every enemy's rim light (`setRimLift`), 1 or absent by day: a night preset lifts it so enemies read (#829). */
+  /** Scales every enemy's rim light but the balloons' (`setRimLift`), 1 or absent by day: a night preset lifts it so enemies read (#829). */
   enemyRimLift?: number
   /** Lays each enemy's rim colour over its whole body (`setRimLift`), 0 or absent for none: a night whose enemies are black themselves sets it (#2942). */
   enemySheen?: number

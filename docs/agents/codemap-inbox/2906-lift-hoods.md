@@ -1,2 +1,0 @@
-- `src/levels/environments/biomes/mine/`: `mineLayout.ts` `HOODS` hangs a plank wall on a timber set twice, dark iron late on the lift and lit timber over the shaft's mouth; `lakeCrossing.ts` `CROSSING.gate` stands further down the lake (#2906).
-- `src/levels/configs/`: `level10.ts` has six bats over the lift at 3 s and five over the first turn at 1 s, outside the paced waves (`LevelRegistry.test.ts` counts them) (#2906).

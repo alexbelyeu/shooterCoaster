@@ -15,10 +15,13 @@ let level: string | null = null
 /** Goes up each time the load moves: `core/loadWatchdog.ts` tells a stalled load from a slow one by it. */
 let moves = 0
 const done: Record<LoadStage, number> = { chunk: 0, scene: 0, shaders: 0, audio: 0 }
+/** Counts as done while set: audio that is locked, or so late the ride starts without it. */
+let skipped: LoadStage | undefined
 
 /** A new level starts loading: every stage back to 0. */
 export function resetLoad(levelId: string | null): void {
   level = levelId
+  skipped = undefined
   for (const stage of STAGES) done[stage] = 0
 }
 
@@ -46,9 +49,13 @@ export function beatLoad(levelId: string | null): void {
 
 export const loadMoves = (): number => moves
 
-/** The stage the load waits on: the first not done. `skip` counts as done, as in `loadFraction`; null once all are. */
-export function pendingStage(skip?: LoadStage): LoadStage | null {
-  return STAGES.find((stage) => stage !== skip && done[stage] < 1) ?? null
+export function skipStage(stage: LoadStage | undefined): void {
+  skipped = stage
+}
+
+/** The first stage not done, or null once only the level's first frames are left to draw. */
+export function pendingStage(sceneReady: boolean): LoadStage | null {
+  return STAGES.find((stage) => stage !== skipped && done[stage] < 1) ?? (sceneReady ? null : 'shaders')
 }
 
 /** How far a stage of the loading level has got (0–1). */
@@ -56,9 +63,9 @@ export function loadStage(stage: LoadStage): number {
   return done[stage]
 }
 
-/** The bar: the stages' weighted progress, 0–1. `skip` stages count as done (audio still locked). */
-export function loadFraction(skip?: LoadStage): number {
+/** The bar: the stages' weighted progress, 0–1. */
+export function loadFraction(): number {
   let sum = 0
-  for (const stage of STAGES) sum += WEIGHTS[stage] * (stage === skip ? 1 : done[stage])
+  for (const stage of STAGES) sum += WEIGHTS[stage] * (stage === skipped ? 1 : done[stage])
   return sum
 }

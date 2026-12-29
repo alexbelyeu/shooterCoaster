@@ -88,10 +88,10 @@ Real players, W51 (`docs/marketing/metrics/2026-W51.md`): 5 visitors, 6 starts, 
 
 ## Known bugs and problems (ranked)
 
-1. **`main` red on a race** (#2968, cause and fix in #2965): the reticle is drawn before it is placed.
-2. **Production nightly** (#1203, `agent:prod-broken`): red every night this week, on different steps; each has been fixed or didn't reproduce.
-   The 28 Dec run, on production @ 237a3610, was still going when this was written. M5 now asks for three green nights running.
-3. **Telemetry dead**: no errors or frame data from real players.
+1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 to 28 Dec, on different steps; each has been fixed or didn't
+   reproduce. The 28 Dec run (production @ 237a3610) was red on `pickup` and `boss`, level 1, both addressed in #3001; both pass on
+   `main` @ df18e40c, and production has had #3001 since 29 Dec. M5 asks for three green nights running.
+2. **Telemetry dead**: no errors or frame data from real players.
 
 ## Tech debt / architecture notes
 

@@ -151,8 +151,9 @@ async function callsOnScreen(want) {
   for (const n of [25, 50, 75, 100]) {
     t.primeCombo(n)
     await until(`a chain of ${n}`, () => $('.hud-combo-count')?.textContent === String(n))
-    // Called again if a stalled frame let it run out before it was seen.
+    // Primed and called again if a stalled frame let the chain or the call run out before it was seen (a slow runner broke both).
     const call = await until(`the call at ${n}`, () => {
+      if ($('.hud-combo-count')?.textContent !== String(n)) t.primeCombo(n)
       const words = t.callMilestone(n)
       return [$('.hud-combo-call')].find((el) => el?.textContent === words)
     })
