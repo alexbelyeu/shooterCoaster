@@ -11,3 +11,6 @@ declare const __APP_VERSION__: string
 
 /** The Blender crow spike (#1040, `entities/enemies/Crow.tsx`) is in this build: dev or `SC_BLENDER_CROW=1`. */
 declare const __BLENDER_CROW__: boolean
+
+/** Chunk names (no `assets/`, no `.js`) by the ride that loads them, for `canvas/rideAhead.ts`; written into builds by `rideFiles()` in vite.config.ts; null in dev (#3018). */
+declare const __RIDE_FILES__: { ride: string[]; worlds: Record<string, string[]> } | null

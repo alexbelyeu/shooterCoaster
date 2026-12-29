@@ -32,9 +32,22 @@ export async function captureTitleScene(page, file, maxMs) {
   }
 }
 
-/** Fetches of the score engine's chunks so far (`audio/musicEngine.ts`, `scrim/synth.ts`: loaded on the first gesture, never at startup). */
-const engineRequests = (page) =>
-  page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /\/(player|synth)-[^/]*\.js$/.test(e.name)).length)
+/** Imports of the score engine's chunks so far (`audio/musicEngine.ts`, `scrim/synth.ts`: run on the first gesture, never at startup). `canvas/rideAhead.ts` only `fetch`es them. */
+const engineImports = (page) =>
+  page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.initiatorType !== 'fetch' && /\/(player|synth|engine)-[^/]*\.js$/.test(e.name)).length)
+
+/** #3018: the ride PLAY starts is on the device before the press. The chunks still missing after 15 s. */
+const RIDE_AHEAD = ['playScreens', 'player', 'synth', 'engine', 'world-themePark']
+async function rideAheadMissing(page) {
+  const missing = () =>
+    page.evaluate((names) => {
+      const fetched = performance.getEntriesByType('resource').filter((e) => e.initiatorType === 'fetch' && e.responseEnd > 0)
+      return names.filter((name) => !fetched.some((e) => e.name.includes(`/assets/${name}-`)))
+    }, RIDE_AHEAD)
+  const until = Date.now() + 15000
+  while ((await missing()).length && Date.now() < until) await page.waitForTimeout(250)
+  return missing()
+}
 
 /** Attract mode (#419, #493): idle at once, the menu steps aside, letterbox bars slide in and the camera blends to its closer shot
  *  (`title-attract.png`); a pointer move (not a key: the first key press must still be what loads the score engine) brings the menu back. */
@@ -116,8 +129,10 @@ export async function titleFlyBy(page, drawCalls, lap) {
   lap('attract')
   problems.push(...attract.problems)
 
-  const engineBefore = { requests: await engineRequests(page), loaded: await page.evaluate(() => window.__SC_TEST__.audio().engineLoaded) }
-  if (engineBefore.requests > 0 || engineBefore.loaded) problems.push('the score engine loaded before the first key press on the title')
+  const notAhead = await rideAheadMissing(page)
+  if (notAhead.length) problems.push(`not fetched while the title was up: ${notAhead.join(', ')} (src/canvas/rideAhead.ts)`)
+  const engineBefore = { imports: await engineImports(page), loaded: await page.evaluate(() => window.__SC_TEST__.audio().engineLoaded) }
+  if (engineBefore.imports > 0 || engineBefore.loaded) problems.push('the score engine loaded before the first key press on the title')
   // The veil lives ~1 s; on a slow software renderer rAF-polled waits can fall between its frames, so a MutationObserver records it.
   await page.evaluate(() => {
     window.__veilSeen = false
