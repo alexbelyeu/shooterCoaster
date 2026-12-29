@@ -15,7 +15,7 @@ import { BALLOON_GEO } from '@/entities/enemies/SharedEnemyAssets'
 import { BLIMP_CELL_GEO, BLIMP_GONDOLA_GEO, BLIMP_HULL_GEO } from './blimpAssets'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { leadHeading } from './bossAim.hot'
-import { towStage } from './blimpMotion.hot'
+import { BLIMP_NIGHT, lampAt, lampHome, lampLights, litX, towStage } from './blimpMotion.hot'
 import { BLIMP_HANDOFF, BLIMP_HEADING, BLIMP_TOW, flyBeat, towAnchor } from './blimpTow.hot'
 import { BLIMP_FLOOR, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, lineEndX, towCentre, pointsFloor, type BlimpPose } from './blimpFlight.hot'
 
@@ -138,8 +138,8 @@ describe('the Golden Blimp never dips into the ground (#1737)', () => {
   })
 })
 
-/** The longest stretch (s) of the last 8 s with no open part of an unbeaten blimp, `hp` left on it, in a view of `aspect`. */
-function longestOutOfTheEnding(hp: readonly number[], aspect: number): number {
+/** The longest stretch (s) of the last 8 s with no open part of an unbeaten blimp, `hp` left on it, in a view of `aspect`; by `night` only the balloon its lamp lights is open. */
+function longestOutOfTheEnding(hp: readonly number[], aspect: number, night = false): number {
   const dt = 1 / 30
   const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp }
   const heading = { x: 0, z: 0, rate: 0, lastX: 0, lastZ: 0 }
@@ -149,12 +149,14 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number): number {
   const part = new THREE.Vector3()
   const towing = hp.slice(0, balloons.length).some((h) => h > 0)
   const cellsLeft = cells.filter((_, i) => hp[balloons.length + i] > 0)
+  const balloonsUp = balloons.map((_, i) => i).filter((i) => hp[i] > 0)
   const open = towing ? balloons.filter((_, i) => hp[i] > 0) : cellsLeft.length > 0 ? cellsLeft : [[hullX, gondolaY]]
   const k = 1 - Math.exp(-dt / BLIMP_TOW.blendTau)
   let y = 0
   let centre = 0
   let gap = 0
   let longest = 0
+  let lamp = 0
   for (let s = RUN_SECONDS - 9; s < RUN_SECONDS; s += dt) {
     const first = y === 0
     const d = riddenAt(profile, s)
@@ -167,10 +169,12 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number): number {
     const flat = Math.hypot(look.x, look.z)
     leadHeading(heading, look.x / flat, look.z / flat, dt, first, BLIMP_HEADING)
     const settling = share > tow.to - BLIMP_HANDOFF.lowers / table.length
-    const wanted = towCentre(!towing ? null : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling, hp)
+    const towShare = (share - tow.from) / (tow.to - tow.from)
+    lamp = towShare > BLIMP_NIGHT.homeFrom ? lampHome(lamp, dt, balloons.length) : lampAt(s - at, balloons.length)
+    const wanted = towCentre(!towing ? null : night && aspect < 1 && !settling ? litX(lamp, hp, balloons) : aspect < 1 || settling ? lineEndX(hp, settling) : balloonsLeftX(hp), aspect < 1, settling, hp)
     centre = first ? wanted : centre + (wanted - centre) * k
     towAnchor(place, camera.position, heading.x, heading.z, look, centre)
-    const turn = flyBeat(place, (share - tow.from) / (tow.to - tow.from), 1, heading.x, heading.z, centre)
+    const turn = flyBeat(place, towShare, 1, heading.x, heading.z, centre)
     const yaw = Math.atan2(-heading.x, -heading.z) + turn
     pose.rx = Math.cos(yaw)
     pose.rz = -Math.sin(yaw)
@@ -180,7 +184,8 @@ function longestOutOfTheEnding(hp: readonly number[], aspect: number): number {
     pose.z = place.z
     y = flyHeight(first ? place.y : y, place.y, k, ground, pose, vx, vz, settling ? BLIMP_HANDOFF.clearance : undefined)
     if (s < RUN_SECONDS - 8) continue
-    const seen = open.some(([px, py]) => {
+    const seen = open.some(([px, py], i) => {
+      if (night && towing && !lampLights(balloonsUp[i], lamp, hp, balloons.length)) return false
       part.set(pose.x + pose.rx * px, y + py, pose.z + pose.rz * px).project(camera)
       return Math.abs(part.x) < 1 && Math.abs(part.y) < 1 && part.z < 1
     })
@@ -205,6 +210,10 @@ describe('an unbeaten Golden Blimp leads the car home (#3024)', () => {
   for (const [view, aspect] of [['an upright phone', 390 / 844], ['a desktop', 16 / 9]] as const) {
     it.each(left)(`keeps %s in the view of ${view} for the last 8 s`, (_, hp) => {
       expect(longestOutOfTheEnding(hp, aspect)).toBeLessThan(1)
+    })
+
+    it.each(left.slice(0, 4))(`keeps the one its lamp lights of %s in the view of ${view} for the last 8 s by night (#3039)`, (_, hp) => {
+      expect(longestOutOfTheEnding(hp, aspect, true)).toBeLessThan(1)
     })
   }
 
