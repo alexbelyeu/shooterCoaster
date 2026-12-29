@@ -136,6 +136,16 @@ export const GUARDIAN_BANKS = {
  */
 export const TEMPLE_PASSAGE = { z: 0, halfWidth: 45, height: 44, rail: 12 } as const
 
+/** The fallen giant over the cut to the temple (`fallenGiant.ts`, #3004): the arc distances of its roots and its broken end (16.1 to 17.1 s); longer, it hides the first snapjaws. */
+export const FALLEN_GIANT = {
+  from: 2625,
+  to: 2880,
+  /** Its underside over the rails, its trunk's radius at either end, and how far off the rails its middle starts and ends. */
+  belly: 30,
+  radius: [46, 37],
+  askew: 10,
+} as const
+
 /** The Guardian's cloister over the helix (`cloister.ts`, #2951): the arc distances of its gate and its far end (36.6 to 37.5 s), and in how many bays. */
 export const CLOISTER = {
   from: 7390,
