@@ -182,7 +182,7 @@ export async function longChainProblems(page) {
   if (shown) for (const [width, height] of SIDEWAYS_PHONES) {
     await page.setViewportSize({ width, height })
     const meter = await sidewaysMeterProblems(page, width, height)
-    problems.push(...meter.problems, ...(await sidewaysGunProblems(page, width, height, meter.call)))
+    problems.push(...meter.problems, ...(await sidewaysGunProblems(page, width, height, meter)))
   }
   await page.setViewportSize(viewport)
   await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), combo)
@@ -194,7 +194,7 @@ const SIDEWAYS_PHONES = [[844, 390], [667, 375], [568, 320]]
 /** From the crosshair's rest place, the middle of the screen, down to the meter as painted (px). */
 const METER_UNDER_CROSSHAIR = 80
 
-/** The meter with its rosette as painted, on a phone held sideways (#3051): low enough to leave the rails in view, on screen, and clear of what is beside it. */
+/** The meter with its rosette as painted, on a phone held sideways (#3051): low enough to leave the rails in view, on screen, and clear of what is beside it. The pickup badge there is clear of the radar and pause too (#3059). */
 async function sidewaysMeterProblems(page, width, height) {
   const label = `phone ${width}x${height}`
   await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h, [width, height])
@@ -246,15 +246,17 @@ async function sidewaysMeterProblems(page, width, height) {
     if (m.x < 0 || m.x + m.w > width || m.y + m.h > height) problems.add(`${label}: ${m.name} is outside the screen`)
     for (const o of others) if (boxesTouch(m, o)) problems.add(`${label}: ${m.name} overlaps ${o.name}`)
   }
+  const badge = others.find((o) => o.name === 'the pickup badge')
+  for (const o of others) if (o !== badge && boxesTouch(badge, o)) problems.add(`${label}: ${badge.name} overlaps ${o.name}`)
   for (const b of bare) if (boxesTouch(hint, b)) problems.add(`${label}: ${b.name} overlaps ${hint.name}`)
-  return { problems: [...problems], call }
+  return { problems: [...problems], call, badge }
 }
 
 /** A shot point (NDC) that brings the gun nearest the combo meter on a phone held sideways. */
 const GUN_NEAR_METER_AIM = [-0.6, 0.6]
 
-/** The longest milestone call as boxed, and the lost chain's meter at every moment of its swing, against the gun on a phone held sideways (#2761). */
-async function sidewaysGunProblems(page, width, height, call) {
+/** The longest milestone call and the pickup badge as boxed, and the lost chain's meter at every moment of its swing, against the gun on a phone held sideways (#2761). */
+async function sidewaysGunProblems(page, width, height, { call, badge }) {
   const label = `phone ${width}x${height}`
   await page.waitForTimeout(100) // past the trigger interval
   if (!(await page.evaluate(([x, y]) => window.__SC_TEST__.fireShot(x, y), GUN_NEAR_METER_AIM))) return [`${label}: the shot beside the combo meter did not fire`]
@@ -285,6 +287,7 @@ async function sidewaysGunProblems(page, width, height, call) {
   const problems = []
   if (swing.some((r) => boxesTouch(r, gunBox))) problems.push(`${label}: the lost combo meter swings into the gun (${right.toFixed(0)} px, gun from ${gun.minX.toFixed(0)})`)
   if (boxesTouch(call, gunBox)) problems.push(`${label}: "The full 100!" runs into the gun (${(call.x + call.w).toFixed(0)} px, gun from ${gun.minX.toFixed(0)})`)
+  if (boxesTouch(badge, gunBox)) problems.push(`${label}: the pickup badge runs into the gun (${(badge.x + badge.w).toFixed(0)} px, gun from ${gun.minX.toFixed(0)})`)
   return problems
 }
 
