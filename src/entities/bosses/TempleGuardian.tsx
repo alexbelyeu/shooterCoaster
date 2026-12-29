@@ -170,7 +170,6 @@ export default function TempleGuardian(props: BossProps) {
     let nextShake = 0
     let hurled = 0
     let rumbles = 0
-    /** His night's move has been called. */
     let called = false
     /** A block hurled at the rider, off one arm then the other (or off `off`), dust bursting where it breaks loose. */
     const hurl = (off?: THREE.Object3D | null) => {
@@ -246,7 +245,7 @@ export default function TempleGuardian(props: BossProps) {
         called = true
         eventBus.emit('wave:announce', GUARDIAN_NIGHT.label, 'line')
       }
-      // By night a whole pair is never shut: one of it burns true, through his slams too (`GUARDIAN_NIGHT`).
+      // Through his slams too, or the night has less open than the day.
       const dealt = night && fighting && standing && risen
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const paired = dealt && i < HEART_AT && state.hp[i] > 0 && state.hp[i ^ 1] > 0

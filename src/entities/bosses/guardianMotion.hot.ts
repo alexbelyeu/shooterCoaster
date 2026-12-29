@@ -136,10 +136,7 @@ export function guardianShut(age: number): boolean {
   return inWindow(GUARDIAN_SLAM, age)
 }
 
-/**
- * His glyphs after dark (#2952): of a pair, one burns true and the other, shut, gutters cold; which is which is dealt anew every
- * `beatS`, at times the same again, so the rider has to look. By day both are open and shut together through each slam.
- */
+/** After dark one glyph of a pair is open and the other a cold false one, dealt anew every `beatS` (#2952); `deal` repeats a side at times, so the rider has to look. */
 export const GUARDIAN_NIGHT = { label: 'Only One Burns True!', beatS: 1.1, deal: [0, 1, 0, 0, 1, 1, 0, 1] } as const
 
 /** Whether glyph `i` (left 0, right 1 of its pair) is the true one, `age` s into the fight. */
@@ -148,7 +145,6 @@ export function burnsTrue(i: number, age: number): boolean {
   return deal[Math.floor(age / beatS) % deal.length] === i % 2
 }
 
-/** A false glyph's glow, guttering (0..1). */
 export function falseGlow(age: number): number {
   return 0.5 + 0.3 * Math.sin(age * 23) + 0.2 * Math.sin(age * 37)
 }

@@ -247,7 +247,7 @@ export const GUARDIAN_GLYPH_MAT = withRim(
   { color: GOLD_HOT, intensity: 0.9, power: 2, fog: GUARDIAN_FOG },
 )
 
-/** A false glyph by night (`GUARDIAN_NIGHT`): the cold fire of the same shader, its gold all but out. */
+/** A false glyph by night (`GUARDIAN_NIGHT`). */
 export const GUARDIAN_FALSE_MAT = withRim(
   new THREE.MeshStandardMaterial({ vertexColors: true, color: '#3a4a58', roughness: 0.4, emissive: '#4f8fc0' }),
   { color: '#4f8fc0', intensity: 0.3, power: 2, fog: GUARDIAN_FOG },

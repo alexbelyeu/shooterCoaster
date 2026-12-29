@@ -187,7 +187,6 @@ export default function GiantScorpion(props: BossProps) {
     const viewed: RiderView = { x: 0, z: 0, lookX: 0, lookZ: -1 }
     let perched = false
     let placed = false
-    /** Its night's move has been called. */
     let called = false
     /** Its age when it last burst out of the sand, and how long no weak point has been in the rider's frame. */
     let riseFrom = 0

@@ -39,7 +39,6 @@ import { e2eBoss, isE2E } from '@/testing/e2eState'
 
 const FISTS = ['fist-l', 'fist-r'] as const
 const FIST_SIDE = [1, -1] as const
-/** The snow packed round a fist by night (`YETI_NIGHT`), over its knuckles. */
 const PACKED_AT = [0, 0, 20] as const
 const PACKED_SCALE = 2.4
 const TURN_TAU = 0.5
