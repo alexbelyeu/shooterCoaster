@@ -1,0 +1,1 @@
+- `src/levels/configs/level10.ts`: the plunge's bats (#3052): two at 5 s out over the cavern floor and a V of six off the rails at the shaft's foot at 6 s, so a beginner has a target from the crest to the drift; pinned in `levelPlacement.test.ts`.
