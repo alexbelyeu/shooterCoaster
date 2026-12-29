@@ -139,10 +139,8 @@ export function countsForAccuracy(target: CollisionTarget): boolean {
 }
 
 /**
- * Resolve one hit on a target: count it for accuracy, emit `enemy:hit`, then run its own
- * hit handler. The bullet pool's collision pass and the e2e hook both take this path. `inFrenzy` is whether
- * the shot was fired in FRENZY (a bullet's, from the pool); a hit with no bullet (the e2e hook) is fired now. `windRead`:
- * a gust carried the shot onto it (#1398), passed to the target's handler as `HitInfo.windRead`, and `pull` as `HitInfo.pull`.
+ * Every hit's one path, a bullet's or the e2e hook's: its accuracy, `enemy:hit`, the target's handler and the chain it keeps alive.
+ * `inFrenzy`: the shot was fired in FRENZY (a hit with no bullet is fired now). `windRead` and `pull` are passed on as `HitInfo`'s.
  * `by` is who fired it; a hit made by another's handler is its player's.
  */
 export function processHit(
@@ -179,6 +177,8 @@ function resolveHit(target: CollisionTarget, countHit: boolean, inFrenzy: boolea
   hitEvent.position.copy(target.getPosition())
   eventBus.emit('enemy:hit', hitEvent)
   target.onHit(hitInfo)
+  // No answer asked, unlike a prop: these are registered only while a hit on them counts (#3050).
+  if (isEnemyTarget(target)) useGameStore.getState().keepChain()
 }
 
 /**
