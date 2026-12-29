@@ -24,6 +24,13 @@ concurrency:
   # merge, main had no finished green run from 00:19 to 07:20 UTC on 23 Dec 2026, and the daily deploy waits for one.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# A checkout's fetch sometimes stalls without an error (#3045). git now fails one under 1 kB/s for 20 s, which
+# actions/checkout tries again itself; any other stall ends at the step's limit and gets one second checkout.
+# The first checkout has no `name`, so studio-health doesn't file a stall that the second one recovered from.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 20
+
 jobs:
   # The required check `verify` (main's ruleset, automerge.cjs, studio-status.cjs) is the gate job at the end (#353).
   # This job decides which jobs the run needs (scripts/ciPlan.cjs, #371): a docs-only PR (studioHealthRules.cjs
@@ -46,7 +53,17 @@ jobs:
       smokeParallel: ${{ steps.plan.outputs.smokeParallel }}
       pacingParallel: ${{ steps.plan.outputs.pacingParallel }}
     steps:
-      - uses: actions/checkout@v4
+      - id: checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+        with:
+          sparse-checkout: scripts
+
+      - name: Check out again after a stall
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v4
+        timeout-minutes: 2
         with:
           sparse-checkout: scripts
 
@@ -96,7 +113,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        id: checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 2
+        continue-on-error: true
+
+      - &checkout-again
+        name: Check out again after a stall
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v4
+        timeout-minutes: 2
 
       - uses: actions/setup-node@v4
         with:
@@ -127,7 +154,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
+      - *checkout-again
 
       - uses: actions/setup-node@v4
         with:
@@ -176,7 +204,8 @@ jobs:
       # fails with its time result and screenshots instead of a bare cancel (e2e/shardTime.mjs watchdogSeconds, #2212).
       - run: echo "SC_JOB_DEADLINE=$(( $(date +%s) + 25 * 60 ))" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - *checkout
+      - *checkout-again
 
       - uses: actions/setup-node@v4
         with:
@@ -224,7 +253,8 @@ jobs:
       matrix:
         level: ${{ fromJSON(needs.changes.outputs.pacing || '["none"]') }}
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
+      - *checkout-again
 
       - uses: actions/setup-node@v4
         with:
@@ -263,7 +293,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
+      - *checkout-again
 
       - uses: actions/setup-node@v4
         with:
@@ -382,7 +413,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - *checkout
+      - *checkout-again
 
       - uses: actions/setup-node@v4
         with:
