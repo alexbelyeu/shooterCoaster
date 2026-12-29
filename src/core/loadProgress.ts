@@ -53,10 +53,7 @@ export function skipStage(stage: LoadStage | undefined): void {
   skipped = stage
 }
 
-/**
- * The stage the loading screen waits on, and the one an abandon there reports (`app/analyticsEvents.ts`): the first not
- * done, or null once only the level's first frames are left to draw.
- */
+/** The first stage not done, or null once only the level's first frames are left to draw. */
 export function pendingStage(sceneReady: boolean): LoadStage | null {
   return STAGES.find((stage) => stage !== skipped && done[stage] < 1) ?? (sceneReady ? null : 'shaders')
 }
