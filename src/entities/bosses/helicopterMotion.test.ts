@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { bossMaxScore, currentPhase, applyHit, createBossState, exposedWeakPoints } from './bossModel'
 import { HELICOPTER } from './bossSpecs'
 import {
-  BEAM, CLIMB_OUT, FACE_DOWN, FAILING_AT, FIRE_AT, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, LIMP, ROOF_ORBIT, STATIONS, TAIL_LOST_WOBBLE, anchorAt, beamSpot,
-  climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, spotAt,
+  BEAM, CLIMB_OUT, FACE_DOWN, FAILING_AT, FIRE_AT, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, LIMP, ROOF_ORBIT, ROOF_STATIONS, STATIONS, TAIL_LOST_WOBBLE, anchorAt, beamSpot,
+  climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, roofStation, spotAt,
   TAIL_ON, takeStation, turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
 } from './helicopterMotion.hot'
 import { fallDrop as fallDropUnder, lookSlope } from './bossAim.hot'
@@ -335,6 +335,26 @@ describe('the Helicopter climbs out (#1408)', () => {
     expect(Math.max(...radii) - Math.min(...radii), 'one orbit round the middle').toBeLessThan(60)
     // Outside the circuit's own rails, clear of the car's way round
     expect(Math.min(...radii)).toBeGreaterThan(turn.radius + 100)
+  })
+
+  it("unbeaten, swoops in on the roofs after three seconds, in the middle of an upright phone and clear of the circuit's rails (#3053)", () => {
+    const [off, close] = ROOF_STATIONS
+    const circuit = indexAtT(table, tAt(52))
+    expect(roofStation(0)).toBe(off)
+    expect(roofStation(close.from - 0.01)).toBe(off)
+    expect(roofStation(close.from)).toBe(close)
+    expect(roofStation(60)).toBe(close)
+    expect(close.near).toBeLessThan(0.75 * off.near)
+    const phoneHalfWidth = Math.tan((40 * Math.PI) / 180) * (390 / 844)
+    for (let s = 52 + close.from; s < 60; s += 0.1) {
+      turnCircle(turn, table, tAt(s))
+      takeStation(orbitAt(at, camAt(cam, s), turn), cam, tangent(s), 0, close)
+      const dx = at.x - cam.x, dz = at.z - cam.z
+      expect(Math.tan(bearing(s, dx, dz)), `its middle in the frame at ${s.toFixed(1)} s`).toBeLessThan(0.4 * phoneHalfWidth)
+      let gap = Infinity
+      for (let i = circuit; i < table.x.length; i++) gap = Math.min(gap, Math.hypot(table.x[i] - at.x, table.y[i] - at.y, table.z[i] - at.z))
+      expect(gap, `from the rails at ${s.toFixed(1)} s`).toBeGreaterThan(50)
+    }
   })
 
   it("doesn't orbit down the face-off's straight or up the climb", () => {

@@ -112,8 +112,20 @@ export function takeStation(out: Vector3, cam: Vector3, h: FlatDir, slope: numbe
   return out.lerp(cam, 1 - place.near)
 }
 
-/** On the roofs' orbit no nearer than this, and no step aside: the car turns under it. */
-export const ORBIT_NEAR = 0.7
+/**
+ * Its places on the roofs' orbit, each from `from` seconds after it went over to it: the car turns under it so evenly that in one place
+ * it is one picture (#3053). Any nearer and it is over the circuit's rails.
+ */
+export const ROOF_STATIONS: readonly (StationPlace & { from: number })[] = [
+  { from: 0, near: 0.7, side: 0, up: 0 },
+  { from: 3, near: 0.48, side: 0, up: 20 },
+]
+
+export function roofStation(seconds: number): StationPlace {
+  let i = ROOF_STATIONS.length - 1
+  while (i > 0 && seconds < ROOF_STATIONS[i].from) i--
+  return ROOF_STATIONS[i]
+}
 
 /** The share of its hub's hp at which its engine catches fire: at the default player's rate, as its first lunge ends. */
 export const FIRE_AT = 0.8
