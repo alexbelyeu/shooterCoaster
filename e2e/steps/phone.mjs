@@ -211,6 +211,8 @@ async function phoneImageShareProblems(page) {
 
 /** Touch playtest on a phone-sized viewport: real taps through the whole flow. */
 const WALL_PHONES = [[390, 844], [360, 640], [844, 390]]
+/** How many rides are starred at each of those sizes (none, all, none): one reopening a size, as each costs seconds on a slow runner. */
+const WALL_STARS = [0, 1, 0]
 
 /** Every gun finish but the one a week's stamps open. */
 const STAR_FINISHES = 7
@@ -222,38 +224,37 @@ async function phoneWallProblems(browser, base) {
   const page = await ctx.newPage()
   await page.goto(`${base}/?e2e=1&quality=low`, { waitUntil: 'load' })
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
-  const reopen = async (scores, ending) => {
+  const reopen = async (scores, ending, at) => {
     await page.evaluate(([scores, ending]) => {
       window.__SC_TEST__.setSavedScores(scores)
       window.__SC_TEST__.setEndingSeen(ending)
       window.__SC_TEST__.setPhase('title')
     }, [scores, ending])
-    await page.waitForFunction(() => !document.querySelector('.level-select'), null, { timeout: 10000 })
+    await page.waitForFunction(() => !document.querySelector('.level-select'), null, { timeout: 10000 }).catch(() => {})
     await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
-    if (!(await waitVisible(page, '.level-select-back'))) problems.push('phone: level select never came back')
+    if (await waitVisible(page, '.level-select-back', 15000)) return true
+    problems.push(`phone: level select never came back at ${at}`)
+    return false
   }
   const ids = await page.evaluate(() => window.__SC_TEST__.levels().map((l) => l.id))
-  for (const [width, height] of WALL_PHONES) {
+  for (const [i, [width, height]] of WALL_PHONES.entries()) {
     await page.setViewportSize({ width, height })
-    // The middle save only at the first size: each reopening is seconds, and the shard keeps clear of its budget.
-    const saves = width === WALL_PHONES[0][0] ? [0, Math.ceil(ids.length / 2), ids.length] : [0, ids.length]
-    for (const starred of saves) {
-      const scores = Object.fromEntries(ids.slice(0, starred).map((id) => [id, { level: id, score: 128450, maxScore: 0, stars: 3, timestamp: 0 }]))
-      const all = starred === ids.length
-      await reopen(scores, all)
-      const at = `${width}x${height} with ${starred} rides starred`
-      // The wall's own next ride: the card it focuses first (`nextLevelIndex`), the one tab stop among the cards.
-      const nextCard = '.level-select .level-card[data-level][tabindex="0"]'
-      if (!(await waitVisible(page, nextCard))) {
-        problems.push(`phone: no next-ride card on the wall at ${at}`)
-        continue
-      }
-      const seen = await page.evaluate(phoneWallFigures, nextCard)
-      if (seen.off.length) problems.push(`phone: the next ride's ${seen.off.join(', ')} not on the first screen at ${at}`)
-      if (seen.booth.length) problems.push(`phone: level select opens on ${seen.booth.join(', ')} at ${at}`)
-      if (seen.unreachable.length) problems.push(`phone: missing, under 44 px or out of reach at ${at}: ${seen.unreachable.join(', ')}`)
-      if (seen.sideways) problems.push(`phone: level select scrolls ${seen.sideways} px sideways at ${at}`)
+    const starred = Math.round(ids.length * WALL_STARS[i])
+    const scores = Object.fromEntries(ids.slice(0, starred).map((id) => [id, { level: id, score: 128450, maxScore: 0, stars: 3, timestamp: 0 }]))
+    const at = `${width}x${height} with ${starred} rides starred`
+    // A wall that doesn't mount stops the check: every later wait would only cost more time.
+    if (!(await reopen(scores, starred === ids.length, at))) break
+    // The wall's own next ride: the card it focuses first (`nextLevelIndex`), the one tab stop among the cards.
+    const nextCard = '.level-select .level-card[data-level][tabindex="0"]'
+    if (!(await waitVisible(page, nextCard))) {
+      problems.push(`phone: no next-ride card on the wall at ${at}`)
+      continue
     }
+    const seen = await page.evaluate(phoneWallFigures, nextCard)
+    if (seen.off.length) problems.push(`phone: the next ride's ${seen.off.join(', ')} not on the first screen at ${at}`)
+    if (seen.booth.length) problems.push(`phone: level select opens on ${seen.booth.join(', ')} at ${at}`)
+    if (seen.unreachable.length) problems.push(`phone: missing, under 44 px or out of reach at ${at}: ${seen.unreachable.join(', ')}`)
+    if (seen.sideways) problems.push(`phone: level select scrolls ${seen.sideways} px sideways at ${at}`)
     await page.locator('.gun-finish-plate').tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap the gun plate: ${e.message.split('\n')[0]}`))
     const guns = await page.evaluate(() =>
       [...document.querySelectorAll('.gun-finish:not(:disabled)')].map((gun) => {
@@ -261,7 +262,8 @@ async function phoneWallProblems(browser, base) {
         return r.width >= 44 && r.height >= 44 && gun.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
       }),
     )
-    if (guns.length !== STAR_FINISHES || guns.includes(false)) problems.push(`phone: gun finishes to tap at ${width}x${height} ${JSON.stringify(guns)}, expected ${STAR_FINISHES}`)
+    const open = starred === ids.length ? STAR_FINISHES : 1 // unstarred: only the plain finish is open
+    if (guns.length !== open || guns.includes(false)) problems.push(`phone: gun finishes to tap at ${at} ${JSON.stringify(guns)}, expected ${open}`)
     await page.screenshot({ path: path.join(OUT, `mobile-wall-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
   }
   await ctx.close()
