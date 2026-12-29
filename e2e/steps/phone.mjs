@@ -443,7 +443,7 @@ export async function runMobile(browser, base) {
   const portrait = await hudLayoutProblems(page, 'portrait 390x844')
   problems.push(...portrait.problems)
   problems.push(...(await longChainProblems(page)))
-  problems.push(...(await showstopperHudProblems(page, 'phone', [[390, 844], [360, 740], [844, 390], [667, 375], [568, 320, [LONGEST_CARD]]])).problems)
+  problems.push(...(await showstopperHudProblems(page, 'phone', [[390, 844], [360, 740], [844, 390], [667, 375], [640, 360, [LONGEST_CARD]], [568, 320, [LONGEST_CARD]]])).problems)
   problems.push(...(await hudCallProblems(page, 'phone', [[390, 844], [360, 640, true]])).problems)
   problems.push(...(await weaponAimSweepProblems(page, 'portrait 390x844')))
 

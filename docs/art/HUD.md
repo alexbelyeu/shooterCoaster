@@ -53,7 +53,7 @@ Who gives way to whom lives in two places:
 | Vermilion frame | `WaveAnnouncement.tsx` `wave-tell` | every `wave:incoming` | 1 s | 6 to 12 px round the screen | nothing |
 | "×5 Frenzy" and a gilt frame | `FrenzyFlash.tsx` | the chain reaches ×5, at most every 10 s | 1.5 s, the slow-mo's length | gilt board, 2 to 2.6rem, over the meter | first ride: Showstopper line |
 | "That's 25!", "50, folks!" … | `ComboMeter.tsx` | a chain of 25, 50, 75, 100, then every 50 | 1.3 s | Ultra 1.75rem, tilted, over the meter | **the Frenzy card** (#2985); first ride: two calls above it |
-| "You've earned a Showstopper! …" | `Showstopper.tsx` | the first one loaded, until read once | 4.25 s, or until fired | up to four lines, 1.1 to 1.4rem, over the rocket; on a phone held sideways up to 600 px wide, top centre between score and timer (#3059) | nothing |
+| "You've earned a Showstopper! …" | `Showstopper.tsx` | the first one loaded, until read once | 4.25 s, or until fired | up to four lines, 1.1 to 1.4rem, over the rocket; on a phone held sideways up to 600 px wide, top centre between score and timer (#3059); wider but under 375 px tall, left of the rocket at 1.1rem (#3064) | nothing |
 | "Climbers are friends. Don't shoot them!" | `BystanderHint.tsx` | the first start ever of a level with bystanders | 3 s | two lines, 1.1 to 1.4rem, under the middle | nothing |
 | Snow, sea, lightning or frost on the glass | `SnowSplat.tsx` | a boss's throw reaches the rider | 0.4 to 1 s | the screen's edges | a newer one |
 | The on-ride photo's flash | `src/canvas/RidePhoto.tsx` | the photo is taken | 0.35 s | the whole screen | nothing |
