@@ -218,14 +218,114 @@ async function phoneImageShareProblems(page) {
 }
 
 /** Touch playtest on a phone-sized viewport: real taps through the whole flow. */
+const WALL_PHONES = [[390, 844], [360, 640], [844, 390]]
+/** How many rides are starred at each of those sizes (none, all, none): one reopening a size, as each costs seconds on a slow runner. */
+const WALL_STARS = [0, 1, 0]
+
+/** `GUN_FINISHES` in src/combat/gunFinish.ts: the house gun is open from the start, six more by 30 stars, and the last takes a week's stamps. */
+const STAR_FINISHES = 7
+
+/**
+ * #3016: level select is rides first on a phone. Runs before the run's own page opens: the two share one software GPU
+ * process, and a page that starts beside a drawing one sits in its first GL calls for 10-30 s, the wall unmounted.
+ */
+async function phoneWallProblems(browser, base) {
+  const problems = []
+  const ctx = await browser.newContext({ ...PHONE, deviceScaleFactor: 1 })
+  const page = await ctx.newPage()
+  await page.goto(`${base}/?e2e=1&quality=low`, { waitUntil: 'load' })
+  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+  const reopen = async (scores, ending, at) => {
+    await page.evaluate(([scores, ending]) => {
+      window.__SC_TEST__.setSavedScores(scores)
+      window.__SC_TEST__.setEndingSeen(ending)
+      window.__SC_TEST__.setPhase('title')
+    }, [scores, ending])
+    await page.waitForFunction(() => !document.querySelector('.level-select'), null, { timeout: 10000 }).catch(() => {})
+    await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+    if (await waitVisible(page, '.level-select-back', 15000)) return true
+    problems.push(`phone: level select never came back at ${at}`)
+    return false
+  }
+  // The poster lies over the wall until the canvas has drawn.
+  if (!(await page.waitForFunction(() => !document.getElementById('poster'), null, { timeout: 60000 }).then(() => true, () => false))) {
+    await ctx.close()
+    return ['phone: the poster never left, so level select was not checked']
+  }
+  const ids = await page.evaluate(() => window.__SC_TEST__.levels().map((l) => l.id))
+  for (const [i, [width, height]] of WALL_PHONES.entries()) {
+    await page.setViewportSize({ width, height })
+    const starred = Math.round(ids.length * WALL_STARS[i])
+    const scores = Object.fromEntries(ids.slice(0, starred).map((id) => [id, { level: id, score: 128450, maxScore: 0, stars: 3, timestamp: 0 }]))
+    const at = `${width}x${height} with ${starred} rides starred`
+    // A wall that doesn't mount stops the check: every later wait would only cost more time.
+    if (!(await reopen(scores, starred === ids.length, at))) break
+    // The wall's own next ride: the card it focuses first (`nextLevelIndex`), the one tab stop among the cards.
+    const nextCard = '.level-select .level-card[data-level][tabindex="0"]'
+    if (!(await waitVisible(page, nextCard))) {
+      problems.push(`phone: no next-ride card on the wall at ${at}`)
+      continue
+    }
+    const seen = await page.evaluate(phoneWallFigures, nextCard)
+    if (seen.off.length) problems.push(`phone: the next ride's ${seen.off.join(', ')} not on the first screen at ${at}`)
+    if (seen.booth.length) problems.push(`phone: level select opens on ${seen.booth.join(', ')} at ${at}`)
+    if (seen.unreachable.length) problems.push(`phone: missing, under 44 px or out of reach at ${at}: ${seen.unreachable.join(', ')}`)
+    if (seen.sideways) problems.push(`phone: level select scrolls ${seen.sideways} px sideways at ${at}`)
+    await page.locator('.gun-finish-plate').tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap the gun plate: ${e.message.split('\n')[0]}`))
+    const guns = await page.evaluate(() =>
+      [...document.querySelectorAll('.gun-finish:not(:disabled)')].map((gun) => {
+        const r = gun.getBoundingClientRect()
+        return r.width >= 44 && r.height >= 44 && gun.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      }),
+    )
+    const open = starred === ids.length ? STAR_FINISHES : 1 // unstarred: only the plain finish is open
+    if (guns.length !== open || guns.includes(false)) problems.push(`phone: gun finishes to tap at ${at} ${JSON.stringify(guns)}, expected ${open}`)
+    await page.screenshot({ path: path.join(OUT, `mobile-wall-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+  }
+  await ctx.close()
+  return problems
+}
+
+/** Runs in the page. */
+function phoneWallFigures(nextCard) {
+  const wall = document.querySelector('.level-select')
+  const inSight = (el) => {
+    const r = el.getBoundingClientRect()
+    return r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth
+  }
+  const onTop = (el, owner = el) => {
+    const r = el.getBoundingClientRect()
+    return owner.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+  }
+  const board = document.querySelector(nextCard)
+  const off = Object.entries({ picture: '.level-postcard', name: '.level-plate', stars: '.fair-stars' })
+    .filter(([, sel]) => {
+      const part = board.querySelector(sel)
+      return !inSight(part) || !onTop(part, board)
+    })
+    .map(([name]) => name)
+  const booth = ['.gun-finish:disabled', '.prize-hook'].filter((sel) => [...wall.querySelectorAll(sel)].some(inSight))
+  const ways = ['.level-card-daily', '.level-card-rush', '.level-card-tour', '.gun-finish-plate', '.level-select-pass', '.level-select-book', '.level-select-back']
+  if (wall.querySelector('.level-rule')) ways.push('.level-select-ending')
+  const opened = wall.scrollTop
+  const unreachable = [...ways, '.prize-shelf', '.level-feats'].filter((sel) => {
+    const el = [...wall.querySelectorAll(sel)].find((e) => e.offsetHeight > 0)
+    if (!el || el.offsetWidth < 44 || el.offsetHeight < 44) return true
+    el.scrollIntoView({ block: 'center' })
+    return !onTop(el)
+  })
+  wall.scrollTop = opened
+  return { off, booth, unreachable, sideways: wall.scrollWidth - wall.clientWidth }
+}
+
 export async function runMobile(browser, base) {
   const started = Date.now()
+  const problems = await phoneWallProblems(browser, base)
   const ctx = await browser.newContext(PHONE)
   const page = await ctx.newPage()
   if (LEVEL_CHUNK_DELAY_MS > 0) await delayLevelChunk(page)
   const errors = []
   collectErrors(page, errors)
-  const problems = []
   const phase = () => page.evaluate(() => window.__SC_TEST__.phase())
   const waitPhase = (p, timeout) =>
     page.waitForFunction((want) => window.__SC_TEST__.phase() === want, p, { timeout }).catch(() => {})

@@ -2052,6 +2052,7 @@ body:has(.level-select-sound) .mute-button {
 /* Short landscape screens (phones on their side): smaller boards, four to a row, no description. */
 @media (max-height: 520px) and (min-width: 601px) {
   .level-select-header {
+    grid-template-columns: 1fr auto 1fr auto;
     margin-bottom: 0.9rem;
   }
 
@@ -2071,35 +2072,34 @@ body:has(.level-select-sound) .mute-button {
     display: none;
   }
 
-  .level-prizes {
-    margin-bottom: 0.8rem;
+  /* The switches and the name plate would leave little of a picture this small. */
+  .level-board.fair-board {
+    padding: 14px;
   }
 
   .level-plate {
+    margin-top: -4px;
     font-size: 1rem;
-    white-space: nowrap;
   }
 }
 
 /* Phones: one board per row, the picture on the left. */
 @media (max-width: 600px) {
   .level-select-header {
-    grid-template-columns: auto 1fr;
-    grid-template-areas: 'title title' 'back total';
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 0.6rem;
     width: min(480px, 100%);
   }
 
   .level-select-header h2.fair-title {
-    grid-area: title;
+    order: -1;
+    flex-basis: 100%;
     font-size: 2.125rem;
   }
 
   .level-select-back {
-    grid-area: back;
-  }
-
-  .level-select-corner {
-    grid-area: total;
+    margin-right: auto;
   }
 
   .level-grid {
@@ -2143,7 +2143,8 @@ body:has(.level-select-sound) .mute-button {
   }
 
   .level-board.fair-board {
-    grid-template-columns: 42% 1fr;
+    /* The picture gives way to a long name beside a switch, or the wall scrolls sideways. */
+    grid-template-columns: minmax(0, 42%) 1fr;
     grid-template-rows: auto 1fr;
     grid-template-areas: 'art plate' 'art body';
     column-gap: 0.75rem;
@@ -4784,6 +4785,73 @@ span:is(.fair-board-shadow, .fair-board) {
   animation: none;
 }
 
+/* No height to spare on the wall layout or a phone: the row opens over what is under it, from a plate with the picked gun on it. */
+@media (min-width: 960px), (max-width: 600px), (max-height: 520px) {
+  .gun-finish-plate {
+    display: block;
+    width: 62px;
+  }
+
+  .gun-finish-row {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 360px;
+    padding: 10px 6px;
+    border-radius: 5px;
+    background: var(--fair-oxblood);
+    box-shadow: 6px 8px 0 var(--fair-tar);
+  }
+
+  .gun-finish-plate[aria-expanded='false'] + .gun-finish-row {
+    display: none;
+  }
+}
+
+/* A phone's wall is rides first (#3016), on the same query as LevelSelectScreen's `phoneWall`. */
+@media (max-width: 600px), (max-height: 520px) {
+  .gun-finishes {
+    grid-column: auto;
+  }
+
+  .gun-finish-plate {
+    width: 50px;
+    padding-inline: 0;
+  }
+
+  .gun-finish-row {
+    box-sizing: border-box;
+    width: 288px;
+    padding: 12px;
+  }
+
+  .gun-finish {
+    width: 63px;
+  }
+
+  .level-select > .prize-shelf {
+    flex: none;
+    order: 1;
+    width: min(480px, 100%);
+    margin-top: 1.4rem;
+  }
+
+  .level-prizes {
+    height: auto;
+    margin: 1.4rem 0 0;
+  }
+
+  .level-prizes .level-feat-line {
+    display: block;
+  }
+
+  .level-prizes,
+  .level-select-foot {
+    order: 1;
+  }
+}
+
 @media (min-width: 960px) and (min-height: 521px) {
   .level-select-header {
     grid-template-columns: auto auto minmax(0, 1fr) auto auto;
@@ -4810,31 +4878,9 @@ span:is(.fair-board-shadow, .fair-board) {
     column-gap: 0.8rem;
   }
 
-  /* No height to spare here: the row opens over the prize ticket, from a plate with the picked gun on it. */
   .gun-finishes {
     grid-column: 4;
     grid-row: 1;
-  }
-
-  .gun-finish-plate {
-    display: block;
-    width: 62px;
-  }
-
-  .gun-finish-row {
-    position: absolute;
-    z-index: 5;
-    top: calc(100% + 12px);
-    right: 0;
-    width: 360px;
-    padding: 10px 6px;
-    border-radius: 5px;
-    background: var(--fair-oxblood);
-    box-shadow: 6px 8px 0 var(--fair-tar);
-  }
-
-  .gun-finish-plate[aria-expanded='false'] + .gun-finish-row {
-    display: none;
   }
 
   /* On one line while the hooks keep 200px beside it. */
