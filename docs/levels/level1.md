@@ -55,6 +55,7 @@ and after: `level1-first-ride.jpg`, `level1-first-ride-phone.jpg`.
   one gap, and it is the only level where you tell a target from its double.
   Built: eight balloons hang in the tube from 14 s (`TUNNEL_BALLOONS_AT`, `mirrorMaze.ts` `placeInTube`); in the
   review (seed 1337) one to three are shootable every step through the tunnel, with their reflections in the panels.
+  The last hangs at the exit on every seed (#3033).
 
 **(c) Mid-run twist: the Runaway Wheel** (#1372, 30–40 s). The Golden Blimp's first pass, high and far, snags the big
 wheel with its anchor line; the wheel tears off its stand and rolls west across the park, tipping stalls and
