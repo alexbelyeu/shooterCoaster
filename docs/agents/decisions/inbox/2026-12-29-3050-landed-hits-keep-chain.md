@@ -1,0 +1,5 @@
+## 2026-12-29 — Every hit an enemy or a boss's projectile takes keeps the chain; it is not a link (Builder, #3050)
+
+**Context:** A hit on a boss, a set piece or scenery kept a chain going, but one that a storm cloud, a fed golem or the Kite Fortress's boulder took and survived didn't. At a hit a second, level 9 lost a 19 chain at 21 s and another at 55 s while every shot landed.
+**Decision:** `processHit` calls `keepChain` after the handler of every target with no `kind` (enemies, open weak points, a boss's projectiles), in place of `BossBase`'s own call. It needs no answer from the handler, as a prop's does (#2255): these are registered only while a hit counts, and a kill or a charging jelly (#2073) has already restarted the window with its link. The shot that breaks the boulder counts too: it pays nothing, but it landed. Bonuses, pickups, switches and statues still don't.
+**Consequences:** A new enemy that takes several hits keeps the chain with nothing to add. One that could soak up hits without end would hold a chain for free, so each needs a limit: a cloud takes four, a golem one more than it was fed, the rock its few.

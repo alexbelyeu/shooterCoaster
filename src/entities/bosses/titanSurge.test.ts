@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { shippedLevel } from '@/levels/shippedLevels'
+import { OVERFLOW } from '@/levels/environments/biomes/volcanic/overflow'
+import { buildArcTable } from '@/track/arcLength'
+import { tAtLoopDistance } from '@/track/arcLength.hot'
+import { BASE_VERTICAL_FOV, fovForAspect } from '@/track/cameraFov.hot'
+import { LOOK_RESPONSE, smoothingFactor } from '@/track/cameraRig.hot'
+import { createTrackCurve } from '@/track/curves/createTrackCurve'
+import { rideModel } from '@/track/ridePhysics'
+import { planDistance, planStopShare } from '@/track/rideV2.hot'
+import { createSeatPose, seatPose } from '@/track/seatPose.hot'
+import { getTrackDimensions } from '@/track/trackDimensions'
+import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import { TITAN_BODY } from './bossBodies'
+import { smooth } from './bossCycle.hot'
 import {
   SURGE_NIGHT, crownCrusted, crownHeat,
-  PROFILE_ROWS, SURGE, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, wavePoint, type Surge,
+  PROFILE_ROWS, SURGE, crustedGap, followLook, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, wavePoint, type Surge,
 } from './titanSurge.hot'
 
 const fresh = (): Surge => {
@@ -109,5 +124,60 @@ describe('his crown by night (#2952)', () => {
     expect(crownCrusted(letUpS + crustS - 0.01)).toBe(true)
     expect(crownCrusted(letUpS + crustS + 0.01)).toBe(false)
     expect(crownHeat(letUpS + crustS + 0.01)).toBeGreaterThan(0.95)
+  })
+})
+
+describe('the ride ends on him (#3048)', () => {
+  const level5 = shippedLevel('level5')
+  const { track } = level5
+  const { trackScale, eyeHeight } = getTrackDimensions(track)
+  const curve = createTrackCurve(track)
+  const table = buildArcTable(curve)
+  const plan = rideModel(track, table).plan!
+  const ground = createTerrainSurface(createHeightFunction('volcanic', sampleTrackPath((t) => curve.getPointAt(t))), getTerrainMeshSize('volcanic'))
+
+  it.each([
+    ['an upright phone', 390 / 844],
+    ['a desktop', 16 / 9],
+  ])('holds his crown in the view of %s to the last frame, one hit a second, as the last turntable turns the car', (_, aspect) => {
+    const dt = 1 / 60
+    const startsAt = level5.boss!.at + SURGE.latestS + SURGE.diveS
+    const surge: Surge = { gap: 0, rearAt: 0, caught: 0 }
+    startSurge(surge, startsAt)
+    const pose = createSeatPose()
+    const camera = new THREE.PerspectiveCamera(fovForAspect(BASE_VERTICAL_FOV, aspect), aspect, 0.5, 5000)
+    const look = new THREE.Vector3()
+    const flat = new THREE.Vector3()
+    const heading = { x: 0, z: 0 }
+    const crown = new THREE.Vector3()
+    let turned = false
+    let frames = 0
+    for (let second = startsAt; second < RUN_SECONDS; second += dt, frames++) {
+      const stopShare = planStopShare(plan, second)
+      seatPose(curve, table, tAtLoopDistance(table, planDistance(plan, second)), trackScale, eyeHeight, pose, track.mechanics, stopShare)
+      turned ||= stopShare > 0.9
+      if (frames === 0) look.copy(pose.look)
+      else look.lerp(pose.look, smoothingFactor(dt, LOOK_RESPONSE)).normalize()
+      flat.set(look.x, 0, look.z).normalize()
+      if (frames === 0) Object.assign(heading, { x: flat.x, z: flat.z })
+      followLook(heading, flat, dt)
+      surgeStep(surge, dt, frames % 60 === 59 ? 1 : 0, second)
+
+      const back = surge.gap + SURGE.stand
+      const x = pose.eye.x + heading.x * back
+      const z = pose.eye.z + heading.z * back
+      const base = Math.max(OVERFLOW.high, ground(x, z))
+      camera.position.copy(pose.eye)
+      camera.up.copy(pose.up)
+      camera.lookAt(crown.copy(pose.eye).add(look))
+      camera.updateMatrixWorld()
+      const [, up, forward] = TITAN_BODY.crown
+      const rearing = SURGE.rearFrom * (1 - smooth((second - surge.rearAt) / SURGE.riseS))
+      crown.set(x - heading.x * forward, base - rideDepth(back, pose.eye.y - base) - rearing + up, z - heading.z * forward).project(camera)
+      expect(crown.z).toBeLessThan(1)
+      expect(Math.abs(crown.x), `${second.toFixed(1)} s, across`).toBeLessThan(0.8)
+      expect(Math.abs(crown.y), `${second.toFixed(1)} s, up`).toBeLessThan(0.9)
+    }
+    expect(turned).toBe(true)
   })
 })
