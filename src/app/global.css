@@ -999,6 +999,23 @@ canvas {
   .hud-bystander-hint { bottom: calc(1rem + 58px + env(safe-area-inset-bottom)); max-width: 12em; }
 }
 
+/* Narrower than most, held sideways (#3059): the pickup badge's name would lie on the track radar, so only its ring stays */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
+  .hud-weapon-label { display: none; }
+}
+
+/* The smallest: a wave card and the boss bar come down to the rocket, so its how-to line goes over them, between score and timer */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
+  .hud-showstopper-hint {
+    top: max(14px, env(safe-area-inset-top));
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    translate: -50% 0;
+    text-align: center;
+  }
+}
+
 /* Reduced motion: the OS setting, or the in-game toggle (html.reduce-motion) */
 @media (prefers-reduced-motion: reduce) {
   .hud-timer--critical .hud-timer-value,
