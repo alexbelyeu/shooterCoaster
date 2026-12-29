@@ -197,10 +197,23 @@ export const GUARDIAN_WADE = {
   slamLead: 2,
 } as const
 
-/** The time its slams run on (`GUARDIAN_SLAM`), `since` s into a stance: from its burial in the first alone, already risen in the rest. */
+/** Reared, its glyphs stay open this long before it slams: past the run's end, for a rider who has not beaten it (#3049). */
+const REARED_OPEN_S = 6
+
+/** The time its slams run on (`GUARDIAN_SLAM`), `since` s into a stance: from its burial in the first alone, already risen in the rest. Reared, its first slam waits `REARED_OPEN_S`. */
 export function slamClock(stance: GuardianStance, since: number): number {
   if (stance === 'first') return since
+  if (stance === 'reared') {
+    const left = REARED_OPEN_S - since
+    return left > 0 ? GUARDIAN_SLAM.first - (GUARDIAN_SLAM.first - GUARDIAN_RISE.riseS) * (left / REARED_OPEN_S) : GUARDIAN_SLAM.first - left
+  }
   return since + (stance === 'second' || stance === 'near' ? GUARDIAN_WADE.slamLead : GUARDIAN_RISE.riseS)
+}
+
+/** The height of its base where it stands: on the ground until its chest breaks, then sunk to `eyesY`, and to `heartY` once its eyes have. */
+export function footing(broken: number, ground: number, eyesY: number, heartY = eyesY): number {
+  if (broken < 2) return ground
+  return broken < HEART_AT ? eyesY : heartY
 }
 
 /** Where it stands on a bank along the rails: the bank's `x` (an upright phone's `narrowX`), or further on to stay `keepAway` ahead of the car at `carX`. */
