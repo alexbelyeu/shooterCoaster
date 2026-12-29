@@ -187,6 +187,13 @@ async function callsOnScreen(want) {
   t.announceWave('In the Tomb!')
   const banner = await until('the wave card', () => $('.wave-banner'))
   box('its hook', banner)
+  // The call steps clear of the card in the commit after the card hangs (ScorePopups' `cardsHung`): give it that frame, so a slow runner isn't read as a call left under it.
+  // A call that never clears still times out here and is measured, and reported, where it sits.
+  const clearOfCard = () => {
+    const [a, b] = [covered.boxes()[0], box('the wave card', banner.querySelector('.wave-card'))]
+    return a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
+  }
+  await until('the call to clear the card', clearOfCard).catch(() => {})
   const moved = { was, calls: covered.boxes(), card: box('the wave card', banner.querySelector('.wave-card')) }
   t.showstopperHintSeen = false
   const hint = box('the hint', await until('the hint', () => $('.hud-showstopper-hint:not(.is-waiting)')))
