@@ -15,8 +15,10 @@ const FIGHT_LEFT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: -200
 const FIGHT_RIGHT = { ...FIGHT_TOUCANS, formationOrigin: { ahead: 900, side: 350, up: 80 } } as const
 /** Level 8's run-up to it (#2289): Vs left of the rails, where the helix looks. */
 const HELIX_TOUCANS = { ...FIGHT_TOUCANS, ...over(600, -200, 100, 2) } as const
-/** The first of them further round it, in the open sky before the guardian's body fills the view (#3019). */
-const FAR_HELIX_TOUCANS = { ...FIGHT_TOUCANS, ...over(875, -200, 100, 2) } as const
+/** The first of them near, on the rider's look as it swings round the helix (#3049): each second's four are in an upright phone's view as the last second's leave it. */
+const HELIX_LEAD = onLook('toucan', 'v', 2, 4, 260, -120, 60)
+/** Nearer and dead ahead, before the giants that wall the helix's left (#3049). */
+const NEAR_TOUCANS = onLook('toucan', 'v', 1.2, 4, 180, 0, 45)
 /** Beside the rails as the car passes under the guardian, whose body hides anything in the air behind it (#3019). */
 const HELIX_SNAPJAWS = { type: 'snapjaw', count: 4, within: [600, 1150] } as const
 /** Ahead of The Flock: the birds of 2 and 3 s can all be behind the giants by 6 s (#3019). */
@@ -53,7 +55,7 @@ export const level8: LevelConfig = {
   // rope bridge over the ravine (27 s, #1417, unlabelled: the curtain hides it then; shoot its two anchor ropes and it swings down into the gorge with them,
   // `jungle/ropeBridge.ts`), toucans over the jump (28 s), on the helix
   // (31 s) and into the boss's tell (33 s), small Vs over the rails round the helix up to its first window
-  // (`HELIX_TOUCANS`, #2289, from 34 s: an upright phone had nothing from 35.6 to 36.5 s, #2328; snapjaws by the rails at 35 s, `HELIX_SNAPJAWS`), then a few through the guardian's fight (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183; the left near enough the middle that an upright phone sees it, #2421),
+  // (`HELIX_LEAD` from 34 s and `NEAR_TOUCANS` at 36 s, #3049, and `HELIX_TOUCANS` from 37 s, #2289; snapjaws by the rails at 35 s, `HELIX_SNAPJAWS`), then a few through the guardian's fight (`FIGHT_LEFT` / `FIGHT_RIGHT`, #1183; the left near enough the middle that an upright phone sees it, #2421),
   // for when its glyphs are shut: more take the rider's hits off it. 41 and 42 s fly past his shoulders on
   // an upright phone (#2728); the left's 45 and 47 s cover a chest broken early and the wait after the first eyes (#2476). His own spiders take over from his last eye (`TempleGuardian.tsx`).
   // The Flock's two point toucans carry spider clutches (#1612, `toucanCarry.ts`): flown across the lift and dropped on the
@@ -87,7 +89,7 @@ export const level8: LevelConfig = {
       { type: 'toucan', count: 7, formation: 'v', ...over(500, -300, 150, 1.6), weight: 12 },
     ],
     boss: 'templeGuardian',
-  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[34], FAR_HELIX_TOUCANS], [[35, 36, 37, 38, 39], HELIX_TOUCANS], [[41, 50], FIGHT_RIGHT], [[42, 45, 47, 53], FIGHT_LEFT], [[4], FLOCK_LEAD], [[35], HELIX_SNAPJAWS]),
+  }), [[19], LATE_SNAPJAWS], [[20, 22], { ...PASSAGE_SPIDERS, count: 1 }], [[34, 35], HELIX_LEAD], [[36], NEAR_TOUCANS], [[37, 38, 39], HELIX_TOUCANS], [[41, 50], FIGHT_RIGHT], [[42, 45, 47, 53], FIGHT_LEFT], [[4], FLOCK_LEAD], [[35], HELIX_SNAPJAWS]),
   starThresholds: STAR_SHARES,
   // Fewer far trees than before #1193, #1418, #2771 and #3019: the triangles went to the undergrowth, the giants by the rails, the Bloom's nave and The Flock's lead.
   environment: { treeCount: 260 },

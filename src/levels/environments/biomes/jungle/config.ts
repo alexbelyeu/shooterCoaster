@@ -113,8 +113,10 @@ export const TEMPLE_HEIGHT = TEMPLE.tiers * TEMPLE.tierHeight + 110
  * Where the temple guardian (level 8's boss, #1180) rears up for the last of the fight if missed: dead ahead of the finale's long straight west
  * (`jungleTrack.ts`), past where it turns for home, 400 or more from every rail. The hero temple
  * is 2 km off, 70–100° right of the finale's view, so the guardian wakes in a buried temple of its own, its top tier on its shoulders (`guardianAssets.ts`).
+ * It stands on the ground until its chest breaks, then sinks to `eyesY`, and to `heartY` once its eyes do: what is left to shoot is in the frame to
+ * the run's end, under the crowns between (#3049).
  */
-export const GUARDIAN_SITE = { x: -700, z: -50 } as const
+export const GUARDIAN_SITE = { x: -700, z: -50, eyesY: -200, heartY: -300 } as const
 /**
  * Where it fights level 8's straight (#2507), `side` units left of the rails (negative: right) near their end: out of the ground
  * at `first`, across to `second`, then back (`near`), turned `turn` off the car (radians) so each bank shows another side of it (#2857).
