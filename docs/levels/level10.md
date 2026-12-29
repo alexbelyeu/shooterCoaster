@@ -25,7 +25,8 @@ killed 132 of 182, bunching p90 2):
 - **2–8 s, the lift up the trestle.** Bats in Vs and rings ahead of a chain lift: level 1's and level 2's lift
   (balloons, crows) again. The headframe wheel is the one mine-shaped thing.
 - **8–12 s, the shaft drop.** The car drops into an open hall, not a shaft: there is no rock close to the car. The
-  review's flicker spikes all start here (9.6–11.5 s), and the run's one 0.6 s gap is at 8.4 s.
+  review's flicker spikes all start here (9.6–11.5 s), and the run's one 0.6 s gap is at 8.4 s. Since #3052 the crest
+  opens on two bats over the cavern floor and six wait at the shaft's foot (`level10-first-drop-phone-before-after.jpg`).
 - **12–16 s, the drift.** Two timber sets with lanterns, then open cave again; the drift is as wide as the hall and lit
   like it, nothing like a tunnel.
 - **16–36 s, the crystal cavern.** The longest stretch and the flattest: 20 s of the same cyan and violet crystal
