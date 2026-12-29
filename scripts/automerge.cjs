@@ -15,9 +15,7 @@
 // and an API error on one PR never stops the run (or the CI dispatch after its merges).
 // Its `revoke-on-push` job (`revoke`) sends an approved PR back to QA on a push of a head
 // QA hasn't approved.
-// Two PRs that each fit the bundle budget can go over it together (#3023): before a merge the gate adds what main has
-// grown since the PR's CI run to what that run measured (bundleGate.cjs) and hands back a PR that would go over, at most
-// `MAX_BUDGET_HANDBACKS` times. With no figures to add up it merges.
+// A PR that fits the bundle budget alone but not with what merged since its CI run is handed back too (bundleGate.cjs).
 //
 // Local dry run of the sweep through the `gh` CLI (prints what it would do, writes nothing):
 //   node scripts/automerge.cjs --dry-run
@@ -50,8 +48,8 @@ const HANDBACK_SLOTS = 2
  */
 const MAX_RERUN_ATTEMPT = 2
 /**
- * Times one PR is handed back because it would go over the bundle budget on today's main (#3023); after that it merges on
- * its own green `verify`, so an estimate that is wrong, or a main that keeps moving, can't hold it for good.
+ * Times one PR is handed back over the bundle budget on today's main (#3023); then it merges on its own green `verify`,
+ * so a wrong estimate or a main that keeps moving can't hold it for good.
  */
 const MAX_BUDGET_HANDBACKS = 2
 
@@ -182,7 +180,7 @@ const BUDGET_FAILED = "Auto-merge failed: over the bundle budget on today's `mai
 const budgetComment = (over, sha, fixIt) =>
   [
     BUDGET_FAILED,
-    `Head: \`${sha}\`. Its own CI run fits, but with what has merged since it would turn \`main\` red:`,
+    `Head: \`${sha}\`. Its own CI run fits, but with what has merged since it would break the budget on \`main\`:`,
     ...over.map((o) => `- ${overLine(o)}`),
     '',
     "It needs `main` merged in, not a CI re-run: GitHub re-runs a job on the same merge commit, so it would measure the old `main` again.",
@@ -196,7 +194,7 @@ const budgetComment = (over, sha, fixIt) =>
       : ["Fix doesn't take this branch: its owner merges `main` and trims it if it is still over. Checked again on every sweep until then."]),
   ].join('\n')
 
-/** The gate's budget hand-backs on a PR, as `{ here, earlier }`: whether this head has one, and how many other heads did. */
+/** `here`: this head was already handed back over budget; `earlier`: how many other heads were. */
 function budgetHandbacks(comments, sha) {
   const heads = new Set(comments
     .filter((c) => c.user?.type === 'Bot' && c.body?.startsWith(BUDGET_FAILED))
@@ -259,10 +257,7 @@ async function candidates(api, event, payload, owner, log) {
   return numbers
 }
 
-/**
- * Reads the bundle figures of one gate run: `check(pr, checkRuns)` gives the budgets `pr` would break on today's main
- * (`over`) and a few words for the log. A figure that is missing or can't be read is never a reason to hold a PR.
- */
+/** The budgets a PR would break on today's main (`over`), and a few words for the log; figures it can't read never hold a PR. */
 function bundleChecker(api, log) {
   const recordIn = async (checkRuns) => {
     const runs = checkRuns.filter((r) => r.name === RECORD_CHECK && r.status === 'completed')
@@ -273,7 +268,6 @@ function bundleChecker(api, log) {
     }
     return null
   }
-  /** `read` once per commit: the PRs of one sweep share main's history. */
   const once = (read) => {
     const seen = new Map()
     return (commit) => {
@@ -298,7 +292,7 @@ function bundleChecker(api, log) {
     try {
       const record = await recordIn(checkRuns)
       if (!record) return { over: [], text: 'no bundle record' }
-      const commits = await api('GET /repos/{owner}/{repo}/commits', { sha: 'main', per_page: 100 })
+      const commits = await api('GET /repos/{owner}/{repo}/commits', { sha: 'main', per_page: 50 })
       const today = commits[0].sha
       if (record.main === today) return { over: [], text: "bundle measured on today's main" }
       const sizesAt = mainSizer(commits, { builtOn, mergedAs })
@@ -367,7 +361,7 @@ async function runGate({ api, event, payload, owner, repo, dryRun, log }) {
     note(number, `handed back to Fix: it conflicts with main (${sha.slice(0, 7)})`)
   }
 
-  // Labels as in handBack: add before remove. No conflict slot: a budget fix doesn't make other branches re-merge main.
+  // Takes no conflict slot, and adds before it removes, as handBack does.
   const handBackOverBudget = async (pr, bundle, saidHere) => {
     const { number } = pr
     const sha = pr.head.sha

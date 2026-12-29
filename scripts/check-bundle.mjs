@@ -109,7 +109,7 @@ for (const line of perChunk.lines) console.log(line)
 console.log(`Startup JS: ${startupKb.toFixed(0)} KB gz, ${startupGz} B (budget ${budgets.startupJsGzipKB} KB; ${startup.size} files from index.html, the rest loads on demand)`)
 console.log(`Total JS: ${totalKb.toFixed(0)} KB gz, ${totalGz} B, without the e2e hook and theme options (budget ${budgets.jsTotalGzipKB} KB); largest chunk ${largestKb.toFixed(0)} KB gz (budget ${budgets.jsLargestChunkGzipKB} KB)`)
 
-// The merge gate adds these up over the merges since (#3023). Recorded on a red run too: main's own figures are what the next PR is held to.
+// Before the exit below: a red main's figures count for the next PR too (#3023).
 if (process.env.GITHUB_ACTIONS === 'true') {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
   try {

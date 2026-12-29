@@ -1,9 +1,7 @@
-// The merge gate's bundle rule (#3023): two PRs that each fit budgets.json can go over it together. CI's
-// `Bundle budget` step builds the PR merged with main and records what it measured, and on which main, as a notice
-// on its check run (`recordLine`). Before merging, automerge.cjs adds what main has grown since (`mainSizer`) and holds
-// a PR that would go over (`overBudget`). Pure but for the lookups passed in; unit tests: bundleGate.test.ts.
+// The merge gate's bundle rule (#3023): two PRs that each fit budgets.json can go over it together, so CI records what a
+// PR's build measured and on which main, and automerge.cjs adds what main has grown since before it merges.
 
-/** The check run that carries the record: ci.yml's job name. */
+/** ci.yml's job that runs check:bundle: its check run carries the record. */
 const RECORD_CHECK = 'unit + build'
 const RECORD_TITLE = 'Bundle sizes for the merge gate'
 
@@ -21,21 +19,18 @@ function ceilings(budgets) {
   return Object.fromEntries(Object.entries(kb).map(([key, size]) => [key, size * 1024]))
 }
 
-/**
- * The commit of main a build stands on, from `git cat-file commit HEAD`: a PR's CI checks out GitHub's merge of the PR
- * into main, whose first parent is main; any other commit is its own.
- */
+/** The main a build stands on, from its raw commit: a PR's CI builds GitHub's merge commit, whose first parent is main. */
 function mainOf(commit, head) {
   const parents = [...commit.split('\n\n')[0].matchAll(/^parent ([0-9a-f]{40})$/gm)].map((m) => m[1])
   return parents.length > 1 ? parents[0] : head
 }
 
-/** The workflow command that records a build: GitHub keeps it as an annotation of the job's check run. */
+/** A workflow command, which GitHub keeps as an annotation of the job's check run: the gate reads it with `checks: read`. */
 const recordLine = (record) => `::notice title=${RECORD_TITLE}::${JSON.stringify(record)}`
 
 const isSizes = (o) => Boolean(o) && typeof o === 'object' && Object.values(o).length > 0 && Object.values(o).every(Number.isFinite)
 
-/** `{ main, sizes, ceilings }` (bytes) from a check run's annotations, or null when there is none or it can't be read. */
+/** `{ main, sizes, ceilings }` in bytes, or null when it is missing or malformed. */
 function readRecord(annotations) {
   const note = annotations.find((a) => a.title === RECORD_TITLE)
   try {
@@ -47,10 +42,8 @@ function readRecord(annotations) {
 }
 
 /**
- * What main measures at a commit, as `async (sha) => sizes | null`. `commits`: main's, newest first. `builtOn(commit)`:
- * the record of CI's own run on that commit; `mergedAs(commit)`: the record of the PR it merged. Merges come faster than CI
- * runs on main, so a commit without a run of its own is the one before it plus what its PR added to the main it was built
- * on; a merge with no record either (a docs-only PR builds nothing) adds nothing. Null: no measured commit in `commits`.
+ * What main measures at a commit, as `async (sha) => sizes | null` (`commits` newest first). Merges come faster than CI runs
+ * on main, so a commit CI didn't build (`builtOn`) is the one before it plus what its PR (`mergedAs`) added to its own main.
  */
 function mainSizer(commits, { builtOn, mergedAs }) {
   const index = new Map(commits.map((c, i) => [c.sha, i]))
@@ -72,24 +65,20 @@ function mainSizer(commits, { builtOn, mergedAs }) {
   return sizesAt
 }
 
-/** `sizes` plus what changed between `from` and `to`. */
 function plusGrowth(sizes, from, to) {
   const keys = new Set([...Object.keys(sizes), ...Object.keys(to)])
   return Object.fromEntries([...keys].map((k) => [k, (sizes[k] ?? 0) + (to[k] ?? 0) - (from[k] ?? 0)]))
 }
 
 /**
- * Bytes an estimate may be short by: gzip sizes don't add up exactly. Over the 286 merges of 23-29 Dec 2026 the total
- * CI measured afterwards was never more than 95 B over the estimate (#3023). Never more than either side added.
+ * Bytes an estimate may be short by, as gzip sizes don't add up exactly: at most 95 B on the total over the 75
+ * merges of 23-29 Dec 2026 where both the PR and main had grown.
  */
 const MARGIN = 100
 
 /**
- * The budgets a PR would break on today's main, as `[{ key, size, ceiling, added, grown }]` (bytes). `pr`: its CI record;
- * `then` / `now`: main's `{ sizes, ceilings }` at the commit that CI built on and today. A budget the PR itself changed
- * counts as it sets it, any other as main has it now. A key the PR doesn't grow is never its fault, nor is one already
- * over on main that it grows by no more than MARGIN (other chunks' hashed names alone move a gzip size that much), or
- * nothing could merge until main is trimmed.
+ * The budgets a PR would break on today's main; `then` / `now`: main when the PR's CI built on it, and today. One already
+ * over on main doesn't hold a PR that grows it by up to MARGIN: other chunks' hashed names alone move a gzip size.
  */
 function overBudget(pr, then, now) {
   const over = []
@@ -108,8 +97,7 @@ function overBudget(pr, then, now) {
 const kb = (bytes) => (bytes / 1024).toFixed(2)
 const NAMES = { total: 'total JS', largest: 'the largest chunk', startup: 'startup JS', shared: 'shared JS' }
 
-/** One `overBudget` entry in words. */
 const overLine = ({ key, size, ceiling, added, grown }) =>
-  `${NAMES[key] ?? `\`${key}\``}: about ${kb(size)} KB gz, budget ${kb(ceiling)} KB (this PR adds ${kb(added)} KB; \`main\` changed by ${kb(grown)} KB since this PR's CI run)`
+  `${NAMES[key] ?? `\`${key}\``}: about ${kb(size)} KB gz, budget ${kb(ceiling)} KB${size > ceiling ? '' : `, inside the ${MARGIN}-byte margin`} (this PR adds ${kb(added)} KB; \`main\` changed by ${kb(grown)} KB since this PR's CI run)`
 
 module.exports = { RECORD_CHECK, MARGIN, ceilings, mainOf, recordLine, readRecord, mainSizer, overBudget, overLine }

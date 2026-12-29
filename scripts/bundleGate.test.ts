@@ -31,6 +31,11 @@ describe('overBudget', () => {
     expect(near(KB, 0, 0)).toEqual([])
   })
 
+  it('says when only the margin is short', () => {
+    const [near] = gate.overBudget(adds(KB), then, main(499 * KB - 10))
+    expect(gate.overLine(near)).toContain('budget 500.00 KB, inside the 100-byte margin (')
+  })
+
   it('a budget raised on main, or by the PR, counts as raised', () => {
     const now = main(499.5 * KB)
     const raised = { ...CEILINGS, shared: 502 * KB }
