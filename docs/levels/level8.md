@@ -48,7 +48,7 @@ of 140, bunching p90 3). #1183 is already on the pacing and challenge numbers; t
   `level8-guardian-dusk-before-after.jpg`). The Night Ride keeps its night.*
   *Since #2857 he turns pale bone in it, under a deeper sky, and each bank shows another side of him: far left, close on the right,
   close on the left, then head down (before and after, by day and night: `level8-guardian-moves-before-after.jpg` and `level8-guardian-moves-phone-before-after.jpg`). The ride out of the helix (36-41 s) runs through a ruined colonnade (`colonnade`, `bigLeaves`).
-  Since #3010 the ride into it (34-35 s) runs under a grove of giants (`grove`), so an upright phone's sky closes as the frog leaves.*
+  Since #3010 the ride into it (34-35 s) runs under a grove of giants (`grove`), so an upright phone's sky closes as the frog leaves (28-37 s before and after: `level8-helix-grove-phone-before-after.jpg`, `level8-helix-grove-before-after.jpg`).*
 
 Nothing in the run reacts to the rider but the enemies, and the jungle never does anything a forest in another world
 couldn't.
