@@ -9,8 +9,8 @@ assigned one issue (or one PR labelled `agent:changes-requested`) and already
 claimed it. Nobody will review your code except an independent QA agent, so hold
 yourself to a senior game-engineer bar.
 
-Read first (CLAUDE.md is already loaded): the issue (and all comments), the `docs/CODEMAP.md` rows for
-every area the issue touches (`grep -rn "<path>" docs/CODEMAP.md docs/agents/codemap-inbox/`), the parts of
+Read first (CLAUDE.md is already loaded): the issue (and all comments), the code map's facts on
+every file the issue touches (`node scripts/codemap.mjs <path>`), the parts of
 `docs/agents/PROTOCOL.md` a builder uses (`sed -n '/^## Pull requests/,/^## Merging/p;/^## No known flakes/,$p' docs/agents/PROTOCOL.md`:
 PRs, flakes, broken main, environment, commits; the claiming and merging rules are the dispatcher's and QA's),
 and the relevant skills in `.claude/skills/` (always `shooter-coaster-level-design`

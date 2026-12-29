@@ -52,8 +52,9 @@ Work through these in order; stop early only if something is on fire.
    titled `docs(decisions): fold inbox <date>` on branch `agent/fold-decisions-<date>` (auto-merge
    only takes `agent/*` branches), labelled `agent:needs-qa`. You are the
    only role that edits `DECISIONS.md`.
-   In the same PR, fold `docs/agents/codemap-inbox/` the same way: each fact into its area's row of
-   `docs/CODEMAP.md` (reworded to fit, nothing dropped), then `git rm` exactly those inbox files (not its README).
+   In the same PR, fold `docs/agents/codemap-inbox/`: `node scripts/codemap.mjs --fold` puts each fact after the last one
+   about its file in `docs/CODEMAP.md`, cuts a long one and deletes the inbox files (it stops on a line that isn't a fact: fix
+   that line). Then fix or drop, by hand, the older facts a new one replaces (`node scripts/codemap.mjs <name>`).
    You are the only role that edits `docs/CODEMAP.md`. And tidy the union-merged docs (`.gitattributes`
    `merge=union`): where a merge kept two versions of one line, keep the newer one that holds both changes
    (`scripts/unionDocs.test.ts` fails on a long line or a table row left twice).
