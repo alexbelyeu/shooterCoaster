@@ -171,6 +171,15 @@ export function throwArmAlive(preferred: number, leftAlive: boolean, rightAlive:
   return -1
 }
 
+/** After dark the fist it throws with next is packed in snow and shut, the empty one open (#2952). */
+export const YETI_NIGHT = { label: 'Hit the Hand That Threw!' } as const
+
+/** -1 with only one fist left, so its last is never shut. */
+export function packedFist(arm: number, thrown: boolean, next: number, leftAlive: boolean, rightAlive: boolean): number {
+  if (!leftAlive || !rightAlive) return -1
+  return arm >= 0 && !thrown ? arm : next
+}
+
 /** −1 wound up behind the head … 0 rest … +1 thrown forward. */
 export function throwSwing(u: number, T: { windupS: number; followS: number } = YETI_THROW): number {
   if (u <= 0 || u >= T.windupS + T.followS) return 0

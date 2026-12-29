@@ -247,5 +247,11 @@ export const GUARDIAN_GLYPH_MAT = withRim(
   { color: GOLD_HOT, intensity: 0.9, power: 2, fog: GUARDIAN_FOG },
 )
 
+/** A false glyph by night (`GUARDIAN_NIGHT`). */
+export const GUARDIAN_FALSE_MAT = withRim(
+  new THREE.MeshStandardMaterial({ vertexColors: true, color: '#3a4a58', roughness: 0.4, emissive: '#4f8fc0' }),
+  { color: '#4f8fc0', intensity: 0.3, power: 2, fog: GUARDIAN_FOG },
+)
+
 /** For ShaderWarmup (`warmable.ts`). */
-export const GUARDIAN_WARMUP: readonly Warmable[] = [GUARDIAN_STONE_MAT, GUARDIAN_THROAT_MAT, GUARDIAN_GLYPH_MAT]
+export const GUARDIAN_WARMUP: readonly Warmable[] = [GUARDIAN_STONE_MAT, GUARDIAN_THROAT_MAT, GUARDIAN_GLYPH_MAT, GUARDIAN_FALSE_MAT]

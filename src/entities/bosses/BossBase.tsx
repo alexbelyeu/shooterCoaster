@@ -71,7 +71,8 @@ interface BossBaseProps extends Omit<BossProps, 'track' | 'groundFn' | 'tow'> {
   /** Its bounds are the boss's on-screen size (e2e `boss().box`). */
   body: ReactNode
   rigging?: ReactNode
-  renderWeakPoint: (weakPoint: WeakPointSpec, exposed: boolean) => ReactNode
+  /** `night`: how it looks after dark in the phase being fought (#2952), left out by day and in the others. */
+  renderWeakPoint: (weakPoint: WeakPointSpec, exposed: boolean, night?: 'open' | 'shut') => ReactNode
   /** Seconds from its defeat to its exit; a function is read each frame (the Golden Blimp holds the car to the tow's end). */
   exitSeconds: number | (() => number)
   /** Each destroyed weak point's burst. */
@@ -415,7 +416,7 @@ export default function BossBase({
               else parts.delete(w.id)
             }}
           >
-            {renderWeakPoint(w, isExposed(state, w.id))}
+            {renderWeakPoint(w, isExposed(state, w.id), night && w.phase === currentPhase(state) ? (isExposed(state, w.id) ? 'open' : 'shut') : undefined)}
           </group>
         ))}
       </group>
