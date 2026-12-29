@@ -31,7 +31,7 @@ Who gives way to whom lives in two places:
 
 | What it says | Who | When | How long | Size and place | Gives way to |
 |---|---|---|---|---|---|
-| Chain, multiplier, "combo" | `ComboMeter.tsx` | a chain of 2 or more | while it lives (window 2 s at ×1 down to 1.4 s at ×5) | 64 px ring, multiplier 1.6 to 2.5rem, bottom centre | nothing |
+| Chain, multiplier, "combo" | `ComboMeter.tsx` | a chain of 2 or more | while it lives (window 2 s at ×1 down to 1.4 s at ×5) | 64 px ring, multiplier 1.6 to 2.5rem, bottom centre; on a phone held sideways 50 px and 1.7rem, down between pause and sound (#3051) | nothing |
 | "combo lost" | `ComboMeter.tsx` | a ×2 or longer chain breaks | 0.9 s, 0.3 s more per milestone reached | the same meter | a new chain |
 | "in the bag" | `ComboMeter.tsx` | the boss falls with a chain live | while the chain lives | the same meter | nothing |
 | The rosette | `ComboMeter.tsx` `Rosette` | a chain of 25, 50, 75, 100 | while the chain lives | round the ring | nothing |

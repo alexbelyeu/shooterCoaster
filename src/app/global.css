@@ -970,6 +970,23 @@ canvas {
   .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
 }
 
+/* A phone held sideways (#3051): the meter smaller and down between pause and sound, so its rosette starts 80px under the
+   crosshair even at 320px tall, and the don't-shoot hint over it; a touch left of centre, clear of the gun at 568px wide */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .hud-combo { left: calc(50% - 8px); bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .hud-combo-ring,
+  .hud-combo-ring svg {
+    width: 50px;
+    height: 50px;
+  }
+  .hud-combo-count,
+  .hud-combo-word { font-size: 1.1rem; }
+  .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
+  .hud-combo .hud-combo-mult { font-size: 1.7rem; }
+  .hud-combo-call { bottom: calc(100% + 18px); font-size: 1.2rem; }
+  .hud-bystander-hint { bottom: calc(1rem + 58px + env(safe-area-inset-bottom)); max-width: 12em; }
+}
+
 /* Reduced motion: the OS setting, or the in-game toggle (html.reduce-motion) */
 @media (prefers-reduced-motion: reduce) {
   .hud-timer--critical .hud-timer-value,
