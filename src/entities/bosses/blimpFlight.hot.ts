@@ -60,7 +60,8 @@ for (const s of [-1, 1]) {
 }
 for (const x of [34, 72]) HULL_POINTS.push(x, -FIN, 0, x, 0, FIN, x, 0, -FIN)
 
-const BALLOON_POINTS = balloons.map(([x, y]) => [x, y - BALLOON_HALF[1], 0, x - BALLOON_HALF[0], y, 0, x + BALLOON_HALF[0], y, 0])
+const BALLOON_POINTS: number[][] = []
+for (const [x, y] of balloons) BALLOON_POINTS.push([x, y - BALLOON_HALF[1], 0, x - BALLOON_HALF[0], y, 0, x + BALLOON_HALF[0], y, 0])
 
 /** The least origin y with every local point in `points` `clearance` over `ground`, turned as three.js turns the root (Euler XYZ). */
 export function pointsFloor(points: readonly number[], ground: Ground, p: BlimpPose, clearance: number, dx = 0, dz = 0): number {
