@@ -149,13 +149,24 @@ const NO_SHADOW_MAP = `function WebGLShadowMap() {
 	this.render = () => {};
 }`
 
+/** The uniform buffers of a shader material's `uniformsGroups`, always empty here; the renderer calls the rest per group. */
+const NO_UNIFORMS_GROUPS = `function WebGLUniformsGroups() {
+	this.dispose = () => {};
+}`
+
+const REPLACED = [
+  ['class WebXRManager ', NO_XR],
+  ['function WebGLShadowMap(', NO_SHADOW_MAP],
+  ['function WebGLUniformsGroups(', NO_UNIFORMS_GROUPS],
+]
+
 export function cutUnusedThree(code) {
   const shaders = code.replace(/\n(const|var) ([\w$]+) = ("(?:[^"\\\n]|\\.)*");/g, (all, kind, name, literal) => {
     const glsl = JSON.parse(literal)
     return glsl.includes('#if') ? `\n${kind} ${name} = ${JSON.stringify(foldUnusedDefines(glsl))};` : all
   })
   if (shaders === code) throw new Error("cutUnusedThree: no shader chunks in three's build")
-  return cutCompressedFormats(replaceTopLevel(replaceTopLevel(shaders, 'class WebXRManager ', NO_XR), 'function WebGLShadowMap(', NO_SHADOW_MAP))
+  return cutCompressedFormats(REPLACED.reduce((cut, [head, body]) => replaceTopLevel(cut, head, body), shaders))
 }
 
 /** three's texture format lookup without the GPU-compressed ones (S3TC, PVRTC, ETC, ASTC, BPTC, RGTC, #2922), whose textures come from files the game doesn't ship. */
