@@ -1,5 +1,6 @@
 /** Boss Rush (#1011): every level's boss back to back in campaign order against the clock, each stage with no waves. */
 import type { BossType } from '@/types/level'
+import { RUN_SECONDS } from './pacing'
 
 /** Seconds of ride each stage starts before its boss arrives: the boss's tell and a look at the track. */
 export const STAGE_LEAD_SECONDS = 5
@@ -49,9 +50,9 @@ export function bestOn(best: RushBest | null, key: string): number | null {
   return best !== null && best.stages === key ? best.seconds : null
 }
 
-/** `endedAt` is its boss's clear or the timer's end. */
-export function stageSeconds(stage: RushStage, endedAt: number): number {
-  return Math.max(0, endedAt - stage.startAt)
+/** `endedAt` is its boss's clear or the timer's end (a frame can run past it). */
+export function stageSeconds(stage: Pick<RushStage, 'startAt'>, endedAt: number): number {
+  return Math.max(0, Math.min(endedAt, RUN_SECONDS) - stage.startAt)
 }
 
 /** Stages behind a rush that ended on stage `stage` (0-based), its boss beaten or not. */
@@ -88,4 +89,10 @@ export function formatRushTime(seconds: number): string {
   const rest = tenths - minutes * 600
   const secs = Math.floor(rest / 10)
   return `${minutes}:${String(secs).padStart(2, '0')}.${rest % 10}`
+}
+
+/** The HUD's line under the score (#3021). The time so far is in whole seconds, rounded down: the HUD hears the clock once a second. */
+export function rushTimeLine(seconds: number, best: number | null): string {
+  const soFar = formatRushTime(seconds).slice(0, -2)
+  return best === null ? `${soFar} on the clock` : `${soFar}, best ${formatRushTime(best)}`
 }

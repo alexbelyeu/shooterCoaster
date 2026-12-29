@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import gate from './automerge.cjs'
+import { recordLine } from './bundleGate.cjs'
 
 const REPO = 'alexbelyeu/shootercoaster'
 const SHA = 'abc1234def'
@@ -112,6 +113,8 @@ describe('shouldComment', () => {
 function fakeApi(opts: {
   prs: ReturnType<typeof pr>[]; verify?: Record<string, object>; comments?: Record<number, object[]>; commitPrs?: object[]
   fail?: (route: string, params: Record<string, any>) => string | undefined; runAttempt?: number; jobs?: object[]
+  /** Main's commits (newest first), and per head SHA the main and shared JS in KB its CI run recorded. */
+  main?: { sha: string; commit: { message: string } }[]; bundles?: Record<string, { main: string; kb: number } | 'unreadable'>
 }) {
   const writes: { route: string; params: Record<string, unknown> }[] = []
   const api = async (route: string, params: Record<string, any> = {}) => {
@@ -124,7 +127,18 @@ function fakeApi(opts: {
       if (route === 'GET /repos/{owner}/{repo}/commits/{commit_sha}/pulls') return opts.commitPrs ?? []
       if (route === 'GET /repos/{owner}/{repo}/commits/{ref}/check-runs') {
         const v = opts.verify?.[params.ref]
-        return { check_runs: v ? [v] : [] }
+        const unit = opts.bundles?.[params.ref] && { ...verify('completed', 'success', '2026-10-30T19:50:00Z', 'unit + build'), id: params.ref }
+        return { check_runs: [v, unit].filter(Boolean) }
+      }
+      if (route === 'GET /repos/{owner}/{repo}/check-runs/{check_run_id}/annotations') {
+        const b = opts.bundles![params.check_run_id]
+        if (b === 'unreadable') throw new Error('Server Error')
+        const [, title, message] = /title=(.*?)::(.*)$/.exec(recordLine({ main: b.main, sizes: { shared: b.kb * 1024 }, ceilings: { shared: 500 * 1024 } }))!
+        return [{ title, message }]
+      }
+      if (route === 'GET /repos/{owner}/{repo}/commits') return opts.main
+      if (route === 'GET /repos/{owner}/{repo}/contents/{path}') {
+        return { content: Buffer.from(JSON.stringify({ jsTotalGzipKB: 900, jsLargestChunkGzipKB: 260, startupJsGzipKB: 300, sharedJsGzipKB: 500 })).toString('base64') }
       }
       if (route === 'GET /repos/{owner}/{repo}/issues/{issue_number}/comments') return opts.comments?.[params.issue_number] ?? []
       if (route === 'GET /repos/{owner}/{repo}/branches/{branch}') return { commit: { sha: 'main000999' } }
@@ -160,7 +174,7 @@ describe('runGate', () => {
     ])
     expect(f.writes[0].params).toMatchObject({ pull_number: 234, sha: `${SHA}234`, merge_method: 'squash', commit_title: 'PR 234 (#234)' })
     expect(f.writes[1].params).toMatchObject({ workflow_id: 'ci.yml', ref: 'main', inputs: { merged: '#234 (main000)' } })
-    expect(res.lines).toEqual([`#234: merged (abc1234)`, `#241: waiting: \`verify\` is in progress (abc1234)`])
+    expect(res.lines).toEqual([`#234: merged (abc1234): no bundle record`, `#241: waiting: \`verify\` is in progress (abc1234)`])
   })
 
   it('after CI, finds the PR by branch when the commit lookup comes back empty (#234)', async () => {
@@ -400,8 +414,69 @@ describe('runGate', () => {
     const f = fakeApi({ prs: [pr(1), pr(2, { draft: true }), pr(3, { mergeable: false })], verify: { [`${SHA}1`]: green, [`${SHA}2`]: green } })
     const res = await run(f, 'workflow_dispatch', { inputs: { dry_run: 'true' } }, true)
     expect(f.writes).toEqual([])
-    expect(res.lines[0]).toBe('#1: [dry run] would merge (abc1234)')
+    expect(res.lines[0]).toBe('#1: [dry run] would merge (abc1234): no bundle record')
     expect(res.lines[2]).toBe('#3: [dry run] would hand back to Fix: it conflicts with main (abc1234)')
+  })
+})
+
+describe('the bundle budget on today\'s main (#3023)', () => {
+  // Main was 498 KB of shared JS at `m0`; #1 merged since. #2 and #3 were built on `m0`.
+  const history = [{ sha: 'm1', commit: { message: 'feat: one (#1)\n\nbody' } }, { sha: 'm0', commit: { message: 'feat: zero (#9)' } }]
+  const setup = (two: number, over: Partial<Parameters<typeof fakeApi>[0]> = {}) => fakeApi({
+    prs: [pr(1, { state: 'closed' }), pr(2)], verify: { [`${SHA}2`]: green }, main: history,
+    bundles: { m0: { main: 'm0', kb: 498 }, [`${SHA}1`]: { main: 'm0', kb: 499.5 }, [`${SHA}2`]: { main: 'm0', kb: two } }, ...over,
+  })
+  const bot = (body: string) => ({ user: { type: 'Bot' }, body, created_at: '2026-12-29T08:00:00Z' })
+  const sentBack = (sha: string) => bot(gate.budgetComment([], sha, true))
+  const labelled = (f: ReturnType<typeof fakeApi>) => f.writes.filter((w) => w.route.includes('/labels')).map((w) => w.params.labels ?? w.params.name)
+
+  it('merges a PR that still fits with what merged since', async () => {
+    const res = await run(setup(498.3), 'schedule')
+    expect(res.merged).toEqual([2])
+    expect(res.lines[0]).toBe("#2: merged (abc1234): bundle fits today's main")
+  })
+
+  it('hands back one that does not, with the figures and why, and a repeat says nothing twice', async () => {
+    const f = setup(499.8)
+    expect((await run(f, 'schedule')).merged).toEqual([])
+    const body = f.writes[0].params.body as string
+    expect(body).toMatch(/^Auto-merge failed: over the bundle budget on today's `main`\./)
+    expect(body).toContain('- shared JS: about 501.30 KB gz, budget 500.00 KB (this PR adds 1.80 KB; `main` changed by 1.50 KB')
+    expect(body).toContain('not a CI re-run')
+    expect(labelled(f)).toEqual([['agent:changes-requested'], 'agent:qa-approved'])
+
+    const again = setup(499.8, { comments: { 2: [bot(body)] } })
+    await run(again, 'schedule')
+    expect(again.writes.some((w) => w.route.endsWith('/comments'))).toBe(false)
+    expect(labelled(again)).toEqual([['agent:changes-requested'], 'agent:qa-approved'])
+  })
+
+  it('merges after two hand-backs of earlier heads, so it can never strand a PR', async () => {
+    const res = (heads: string[]) => run(setup(499.8, { comments: { 2: heads.map(sentBack) } }), 'schedule')
+    expect((await res(['aaa'])).merged).toEqual([])
+    expect((await res(['aaa', 'aaa', `${SHA}2`])).merged).toEqual([])
+    expect((await res(['aaa', 'bbb'])).merged).toEqual([2])
+  })
+
+  it('merges on a missing or unreadable record, its own or main\'s', async () => {
+    const own = { main: 'm0', kb: 499.8 }
+    for (const bundles of [{}, { [`${SHA}2`]: 'unreadable' as const }, { [`${SHA}2`]: own }, { [`${SHA}2`]: own, m0: 'unreadable' as const }, { [`${SHA}2`]: { main: 'gone', kb: 499.8 }, m0: { main: 'm0', kb: 498 } }]) {
+      expect((await run(setup(0, { bundles }), 'schedule')).merged).toEqual([2])
+    }
+  })
+
+  it("holds a claude/* PR for its owner: one comment, approval kept", async () => {
+    const f = setup(499.8, { prs: [pr(1, { state: 'closed' }), pr(2, { head: { ref: 'claude/x', sha: `${SHA}2`, repo: { full_name: REPO } } })] })
+    expect((await run(f, 'schedule')).lines[0]).toContain('held for its owner')
+    expect(f.writes.map((w) => w.route)).toEqual(['POST /repos/{owner}/{repo}/issues/{issue_number}/comments'])
+    expect(f.writes[0].params.body).toContain('its owner merges `main`')
+  })
+
+  it('a dry run prints the decision and writes nothing', async () => {
+    const f = setup(499.8)
+    const res = await run(f, 'schedule', {}, true)
+    expect(res.lines[0]).toMatch(/^#2: \[dry run\] would hand back to Fix: over the bundle budget on today's main: shared JS: about 501\.30 KB/)
+    expect(f.writes).toEqual([])
   })
 })
 
@@ -482,9 +557,13 @@ describe('automerge.yml', () => {
     expect(yml.replace(/^\s*#.*$/gm, '')).not.toMatch(/concurrency:/)
   })
 
+  it('both jobs check out the script and the module it requires', () => {
+    const files = [...yml.matchAll(/sparse-checkout: \|\n((?: {12}\S+\n)+)/g)].map((m) => m[1].trim().split(/\s+/))
+    expect(files).toEqual(Array(2).fill(['scripts/automerge.cjs', 'scripts/bundleGate.cjs']))
+  })
+
   it('revoke-on-push runs the tested revoke() from the script, not inline logic (#1329)', () => {
     const job = yml.slice(yml.indexOf('\n  revoke-on-push:'), yml.indexOf('\n  merge:'))
-    expect(job).toContain('sparse-checkout: scripts/automerge.cjs')
     expect(job).toMatch(/const \{ revoke \} = require\(.*scripts\/automerge\.cjs`\)\s*\n\s*await revoke\(\{ github, context, core \}\)/)
   })
 })

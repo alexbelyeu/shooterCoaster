@@ -32,8 +32,6 @@ export default function GameTimer() {
   const lastCeiled = useRef(-1)
   /** Level time a boss win ends the run at, or null. */
   const endsAt = useRef<number | null>(null)
-  /** Level time of this run's `run:cleared`, or null. */
-  const clearedAt = useRef<number | null>(null)
   const nextCall = useRef<((t: number) => BarkerCall | null) | null>(null)
 
   // A layout effect, so the reset lands in the same commit as the new run and no frame can tick the old run's time.
@@ -41,13 +39,12 @@ export default function GameTimer() {
     const { runStartAt, setTimeRemaining, currentLevel, runSeed, firstRide } = useGameStore.getState()
     const barkerCalls = levelCalls(getLevelConfig(currentLevel ?? ''), runSeed, RUN_SECONDS, runStartAt)
     nextCall.current = barkerCalls && callFollower(barkerCalls.slice(firstHeard(firstRide)), runStartAt)
-    useGameStore.setState({ barkerCalls })
+    useGameStore.setState({ barkerCalls, clearedAt: null })
     elapsed.current = runStartAt
     setLevelSeconds(runStartAt)
     running.current = false
     lastCeiled.current = -1
     endsAt.current = null
-    clearedAt.current = null
     resetComboRuntime()
     resetSlowMo()
     resetGhostRecording()
@@ -57,8 +54,8 @@ export default function GameTimer() {
   useEffect(() => {
     // A boss whose defeat ends the run sends its own hold (`BOSS_KILL_HOLD_SECONDS`, #1498).
     const onCleared = (hold?: unknown) => {
-      if (clearedAt.current !== null) return
-      clearedAt.current = elapsed.current
+      if (useGameStore.getState().clearedAt !== null) return
+      useGameStore.setState({ clearedAt: elapsed.current })
       endsAt.current = bossWinEndsAt(elapsed.current, RUN_SECONDS, typeof hold === 'number' ? hold : undefined)
     }
     // The encore (#2686) holds the run open for its prizes, then ends it on their flourish.
@@ -81,7 +78,7 @@ export default function GameTimer() {
 
   useFrame((_, delta) => {
     // The rendered `phase` lags a store change by a render, so a pause from a DOM event (tab hide) is read live.
-    const { phase: livePhase, runId: liveRunId, timeScale, score, shotsFired, runMode, setTimeRemaining, endRun } = useGameStore.getState()
+    const { phase: livePhase, runId: liveRunId, timeScale, score, shotsFired, runMode, clearedAt, setTimeRemaining, endRun } = useGameStore.getState()
     // A Boss Rush's next stage can start playing at once (under the e2e hook): not on this run's time, before its reset.
     if (phase !== 'playing' || livePhase !== 'playing' || liveRunId !== runId) return
     markStartup('firstPlayingFrame')
@@ -113,7 +110,7 @@ export default function GameTimer() {
       // A boss win ends between whole seconds: the results' "seconds to spare" reads the exact time left.
       setTimeRemaining(remaining)
       endSlowMo()
-      endRun(clearedAt.current ?? elapsed.current)
+      endRun(clearedAt ?? elapsed.current)
     }
   })
 

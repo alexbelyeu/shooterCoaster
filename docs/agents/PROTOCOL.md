@@ -147,6 +147,12 @@ conflicting approved PRs wait approved with `agent:merge-waiting`, and the next 
 any CI run, or the control center's sweep every 12 minutes) hands back the oldest first. Branches stop re-merging main
 all at once and breaking each other (4 Dec: 94 bounces in a day). A conflicting approved branch Fix doesn't take
 (`claude/*`) is never handed back: it waits for its owner.
+An approved PR that would break the **bundle budget on today's `main`** is handed back too, though its own `verify` is green
+(#3023): CI's `Bundle budget` step records what each budgeted chunk measured and on which `main`, and before merging the gate
+adds what `main` has grown since (`scripts/bundleGate.cjs`, keeping up to 100 bytes free because gzip sizes don't add up exactly).
+It comments `Auto-merge failed: over the bundle budget on today's `main`` once per head, with the chunk and the figures; Fix merges
+`origin/main` and trims the PR only if it is still over. It doesn't count towards the 3 sends back, and after two on one PR the gate
+merges it on its own `verify`. A `claude/*` branch keeps its approval and waits for its owner. A PR with no readable record merges as if the check weren't there.
 Pushing new commits to an approved PR removes the label automatically, unless the newest `QA: approved` comment's `Reviewed head` already is the PR's head (a late job, #1329).
 
 QA applies `agent:qa-approved` only when **all** hold:

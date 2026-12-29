@@ -20,6 +20,9 @@ name: Auto-merge approved PRs
 # Fix (on label) task. At most two at a time (HANDBACK_SLOTS): the rest wait approved (`agent:merge-waiting`) and the
 # next run with a free slot hands back the oldest first (automerge.cjs).
 #
+# An approved PR that fits the bundle budget alone but not with what merged since its CI run goes back to Fix too, at
+# most twice (#3023, scripts/bundleGate.cjs).
+#
 # An approved PR whose `verify` was cancelled (its whole CI run cancelled, which no push will replace) has that
 # run's failed and cancelled jobs re-run, at most twice (#1771).
 #
@@ -61,7 +64,9 @@ jobs:
       # Keeps the approval when QA already approved the pushed head (a late job, #1329).
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts/automerge.cjs
+          sparse-checkout: |
+            scripts/automerge.cjs
+            scripts/bundleGate.cjs
           sparse-checkout-cone-mode: false
       - uses: actions/github-script@v7
         with:
@@ -90,7 +95,9 @@ jobs:
       # (which already take their workflow definition from the PR).
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts/automerge.cjs
+          sparse-checkout: |
+            scripts/automerge.cjs
+            scripts/bundleGate.cjs
           sparse-checkout-cone-mode: false
       - uses: actions/github-script@v7
         with:
