@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
 import { ruleKey, useGameStore } from '@/store/useGameStore'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { formatRushTime } from '@/levels/bossRush'
@@ -43,6 +43,14 @@ import {
 } from './levelSelectModel'
 import { turnedRide } from '@/levels/environments/nightPreset'
 import { fmt } from '@/ui/fmt'
+
+/** A phone, upright or on its side: rides first (#3016), on the same query as global.css. */
+const phoneWall = window.matchMedia('(max-width: 600px), (max-height: 520px)')
+
+function onPhoneWallChange(onChange: () => void): () => void {
+  phoneWall.addEventListener('change', onChange)
+  return () => phoneWall.removeEventListener('change', onChange)
+}
 
 /** Card expand + fade before the run starts. */
 const LAUNCH_MS = 300
@@ -141,9 +149,14 @@ function LevelWall() {
   /** The open ride whose medals the prize ticket over the grid shows: the focused card, when it is one. */
   const prizeCard = cards[focusIndex]?.unlocked ? cards[focusIndex] : null
 
-  // Mount only: start keyboard players on the next level to play.
+  const phone = useSyncExternalStore(onPhoneWallChange, () => phoneWall.matches)
+
+  // Mount only: start keyboard players on the next level to play, and a phone with its board in sight.
   useEffect(() => {
-    cardRefs.current[focusIndex]?.focus({ preventScroll: true })
+    const next = cardRefs.current[focusIndex]
+    next?.focus({ preventScroll: true })
+    const board = next?.querySelector('.level-board')
+    if (phone && board && board.getBoundingClientRect().bottom > window.innerHeight) board.scrollIntoView({ block: 'center' })
     void prepareSfx(null, 'themePark')
     keepStills(getAllLevels().map((l) => worldStill(l.id))).catch(() => {}) // no worker or storage here: the drawings stay
   }, [])
@@ -305,6 +318,13 @@ function LevelWall() {
   /** The world a page under the wall opens on: the focused card's, or the next to play. */
   const pageWorld = () => (prizeCard ?? cards[nextLevelIndex(cards, useGameStore.getState().lastLevel)]).id
 
+  const prizes = <PrizeShelfRow shelf={shelf} />
+  const ending = endingSeen && (
+    <button className="fair-plate level-select-ending" disabled={!!launching} onClick={() => setEndingAsked(true)}>
+      The Ending
+    </button>
+  )
+
   return (
     <div className={`level-select fair-stage${launching ? ' is-launching' : ''}`} data-wall={wallColumns(cards.length)}>
       <header className="level-select-header">
@@ -318,13 +338,9 @@ function LevelWall() {
           </p>
           <MuteToggle className="fair-plate level-select-sound" />
         </div>
-        <PrizeShelfRow shelf={shelf} />
+        {!phone && prizes}
         <GunFinishes stars={total.earned} stamps={stampCard.best} onLeave={() => cardRefs.current[focusIndex]?.focus()} />
-        {endingSeen && (
-          <button className="fair-plate level-select-ending" disabled={!!launching} onClick={() => setEndingAsked(true)}>
-            The Ending
-          </button>
-        )}
+        {!phone && ending}
       </header>
 
       {/* The focused ride's medals (#978) on one prize ticket over the grid, where no card is (#1057); a phone hangs each under its board. */}
@@ -486,13 +502,19 @@ function LevelWall() {
         </div>
       </div>
 
+      {phone && prizes}
+
       <div
         className="level-select-foot"
         onKeyDown={(e) => {
           if (!isNavKey(e.key)) return
           e.preventDefault()
           if (e.key === 'ArrowUp') cardRefs.current[focusIndex]?.focus()
-          else if (e.key !== 'ArrowDown') (e.target === passRef.current ? bookRef : passRef).current?.focus()
+          else if (e.key !== 'ArrowDown') {
+            const plates = [...e.currentTarget.querySelectorAll('button')]
+            const step = e.key === 'ArrowLeft' || e.key === 'Home' ? plates.length - 1 : 1
+            plates[(plates.findIndex((plate) => plate === e.target) + step) % plates.length]?.focus()
+          }
         }}
       >
         <button
@@ -519,6 +541,7 @@ function LevelWall() {
         >
           Spotter's Book <span>{book.found} of {book.total} found</span>
         </button>
+        {phone && ending}
       </div>
     </div>
   )
@@ -701,13 +724,13 @@ function PrizeShelfRow({ shelf }: { shelf: PrizeShelf }) {
   )
 }
 
-/** Focuses the picked finish, or on the wall layout the plate its row opens from. */
+/** Focuses the picked finish, or off a tablet the plate its row opens from. */
 function focusFinishes(first = '.gun-finish-plate') {
   const shown = [...document.querySelectorAll<HTMLElement>(`${first}, .gun-finish[aria-checked="true"]`)].filter((el) => el.offsetParent)
   shown[0]?.focus()
 }
 
-/** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout: the won ones to pick from, the rest with the stars or the week's stamps they take. */
+/** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout and a phone: the won ones to pick from, the rest with the stars or the week's stamps they take. */
 function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void }) {
   const picked = gunFinish(useSettingsStore((s) => s.gunFinish))
   const [open, setOpen] = useState(false)

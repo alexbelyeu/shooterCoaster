@@ -210,6 +210,88 @@ async function phoneImageShareProblems(page) {
 }
 
 /** Touch playtest on a phone-sized viewport: real taps through the whole flow. */
+const WALL_PHONES = [[390, 844], [360, 640], [844, 390]]
+
+/** Every gun finish but the one a week's stamps open. */
+const STAR_FINISHES = 7
+
+/** #3016: level select is rides first on a phone. A page of its own at `quality=low`, as the full park made each reopening take 4 s. */
+async function phoneWallProblems(browser, base) {
+  const problems = []
+  const ctx = await browser.newContext({ ...PHONE, deviceScaleFactor: 1 })
+  const page = await ctx.newPage()
+  await page.goto(`${base}/?e2e=1&quality=low`, { waitUntil: 'load' })
+  await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
+  const reopen = async (scores, ending) => {
+    await page.evaluate(([scores, ending]) => {
+      window.__SC_TEST__.setSavedScores(scores)
+      window.__SC_TEST__.setEndingSeen(ending)
+      window.__SC_TEST__.setPhase('title')
+    }, [scores, ending])
+    await page.waitForFunction(() => !document.querySelector('.level-select'), null, { timeout: 10000 })
+    await page.evaluate(() => window.__SC_TEST__.setPhase('levelSelect'))
+    if (!(await waitVisible(page, '.level-select-back'))) problems.push('phone: level select never came back')
+  }
+  const ids = await page.evaluate(() => window.__SC_TEST__.levels().map((l) => l.id))
+  for (const [width, height] of WALL_PHONES) {
+    await page.setViewportSize({ width, height })
+    for (const starred of [0, Math.ceil(ids.length / 2), ids.length]) {
+      const scores = Object.fromEntries(ids.slice(0, starred).map((id) => [id, { level: id, score: 128450, maxScore: 0, stars: 3, timestamp: 0 }]))
+      const all = starred === ids.length
+      await reopen(scores, all)
+      const at = `${width}x${height} with ${starred} rides starred`
+      const seen = await page.evaluate(phoneWallFigures, all ? ids[0] : ids[starred])
+      if (seen.off.length) problems.push(`phone: the next ride's ${seen.off.join(', ')} not on the first screen at ${at}`)
+      if (seen.booth.length) problems.push(`phone: level select opens on ${seen.booth.join(', ')} at ${at}`)
+      if (seen.unreachable.length) problems.push(`phone: missing, under 44 px or out of reach at ${at}: ${seen.unreachable.join(', ')}`)
+      if (seen.sideways) problems.push(`phone: level select scrolls ${seen.sideways} px sideways at ${at}`)
+    }
+    await page.locator('.gun-finish-plate').tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap the gun plate: ${e.message.split('\n')[0]}`))
+    const guns = await page.evaluate(() =>
+      [...document.querySelectorAll('.gun-finish:not(:disabled)')].map((gun) => {
+        const r = gun.getBoundingClientRect()
+        return r.width >= 44 && r.height >= 44 && gun.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      }),
+    )
+    if (guns.length !== STAR_FINISHES || guns.includes(false)) problems.push(`phone: gun finishes to tap at ${width}x${height} ${JSON.stringify(guns)}, expected ${STAR_FINISHES}`)
+    await page.screenshot({ path: path.join(OUT, `mobile-wall-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+  }
+  await ctx.close()
+  return problems
+}
+
+/** Runs in the page. */
+function phoneWallFigures(next) {
+  const wall = document.querySelector('.level-select')
+  const inSight = (el) => {
+    const r = el.getBoundingClientRect()
+    return r.height > 0 && r.top >= 0 && r.left >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth
+  }
+  const onTop = (el, owner = el) => {
+    const r = el.getBoundingClientRect()
+    return owner.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+  }
+  const board = wall.querySelector(`.level-card[data-level="${next}"]`)
+  const off = Object.entries({ picture: '.level-postcard', name: '.level-plate', stars: '.fair-stars' })
+    .filter(([, sel]) => {
+      const part = board.querySelector(sel)
+      return !inSight(part) || !onTop(part, board)
+    })
+    .map(([name]) => name)
+  const booth = ['.gun-finish:disabled', '.prize-hook'].filter((sel) => [...wall.querySelectorAll(sel)].some(inSight))
+  const ways = ['.level-card-daily', '.level-card-rush', '.level-card-tour', '.gun-finish-plate', '.level-select-pass', '.level-select-book', '.level-select-back']
+  if (wall.querySelector('.level-rule')) ways.push('.level-select-ending')
+  const opened = wall.scrollTop
+  const unreachable = [...ways, '.prize-shelf', '.level-feats'].filter((sel) => {
+    const el = [...wall.querySelectorAll(sel)].find((e) => e.offsetHeight > 0)
+    if (!el || el.offsetWidth < 44 || el.offsetHeight < 44) return true
+    el.scrollIntoView({ block: 'center' })
+    return !onTop(el)
+  })
+  wall.scrollTop = opened
+  return { off, booth, unreachable, sideways: wall.scrollWidth - wall.clientWidth }
+}
+
 export async function runMobile(browser, base) {
   const started = Date.now()
   const ctx = await browser.newContext(PHONE)
@@ -252,6 +334,7 @@ export async function runMobile(browser, base) {
   // #978: a phone can't hover or focus a card without launching it, so every open board shows its medals' feats.
   if (selectLayout.noFeats.length) problems.push(`phone level cards without their medal ticket: ${selectLayout.noFeats.join(',')}`)
   if (selectLayout.bad.length) problems.push(`phone level cards off screen or under 44 px: ${selectLayout.bad.join(',')}`)
+  problems.push(...(await phoneWallProblems(browser, base)))
   await page.locator(card).tap({ timeout: 30000 }).catch((e) => problems.push(`tap level: ${e.message}`))
   await waitPhase('playing', 15000)
   if ((await phase()) !== 'playing') problems.push('tapping the level card did not start the level')

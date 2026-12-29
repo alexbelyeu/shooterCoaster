@@ -1,0 +1,2 @@
+- `src/ui/`: the level select on a phone is rides first (#3016): `LevelSelectScreen`'s `phoneWall` query (`(max-width: 600px), (max-height: 520px)`, the same one in `global.css`) puts the prize shelf, the medal ticket and the ending's plate under the boards, folds the gun finishes behind `.gun-finish-plate` as on the wall layout, and opens scrolled to the next ride when its board is off the first screen.
+- `e2e/`: the `mobile` step's `phoneWallProblems` (`steps/phone.mjs`) holds that at 390x844, 360x640 and 844x390 with none, half and all of the rides starred.
