@@ -19,6 +19,7 @@ import { useHaptics } from '@/input/useHaptics'
 import Animated, { type Timing } from '@/ui/Animated'
 import { perfRequested } from '@/perf/perfFlag'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
+import { savesData } from '@/core/savesData'
 import { whenIdle } from '@/core/whenIdle'
 import {
   BossRushResults,
@@ -73,6 +74,7 @@ export default function App() {
   useEffect(() => () => stopTitleMusic(), [])
   // The menus and the run's screens: once the level chunk is in (fetched under the poster), when the title is idle.
   useEffect(() => {
+    if (savesData()) return
     void loadLevelScene().catch(() => {}).finally(() => whenIdle(preloadScreens))
   }, [])
 
