@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TITAN_BODY } from './bossBodies'
 import {
+  SURGE_NIGHT, crownCrusted, crownHeat,
   PROFILE_ROWS, SURGE, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, wavePoint, type Surge,
 } from './titanSurge.hot'
 
@@ -87,5 +88,26 @@ describe('the Titan\'s surge', () => {
     const mid = wavePoint(p, 0, 3, SURGE.crest, 0).y
     expect(wavePoint(p, 1, 3, SURGE.crest, 0).y).toBeLessThan(mid)
     expect(wavePoint(p, 1, 0, SURGE.crest, 0).x).toBe(SURGE.width / 2)
+  })
+})
+
+describe('his crown by night (#2952)', () => {
+  const { letUpS, crustS, coolest } = SURGE_NIGHT
+
+  it('burns open until his first hit, and for as long as the hits keep coming', () => {
+    expect(crownCrusted(-1)).toBe(false)
+    expect(crownHeat(-1)).toBe(1)
+    // Two hits a second.
+    for (let t = 0; t <= 0.5; t += 0.05) expect(crownCrusted(t)).toBe(false)
+  })
+
+  it('cools as it is left alone, crusts shut, then flares open again', () => {
+    expect(crownHeat(0)).toBe(1)
+    expect(crownHeat(letUpS / 2)).toBeLessThan(crownHeat(letUpS / 4))
+    expect(crownHeat(letUpS - 1e-6)).toBeCloseTo(coolest)
+    expect(crownCrusted(letUpS + 0.01)).toBe(true)
+    expect(crownCrusted(letUpS + crustS - 0.01)).toBe(true)
+    expect(crownCrusted(letUpS + crustS + 0.01)).toBe(false)
+    expect(crownHeat(letUpS + crustS + 0.01)).toBeGreaterThan(0.95)
   })
 })

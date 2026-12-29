@@ -1,10 +1,11 @@
 /** Modes: the ending and its house rules, the daily, Boss Rush, the Grand Tour. */
 import path from 'node:path'
-import { waitFrames, waitVisible } from '../pageChecks.mjs'
+import { offScreen, waitFrames, waitVisible } from '../pageChecks.mjs'
 import { OUT, SHOT_TIMEOUT } from '../smokeConfig.mjs'
-import { nextSpawnDigest, pollUntil } from './level.mjs'
+import { NOT_LOADED, nextSpawnDigest, pollUntil, startLevelReady } from './level.mjs'
 import { GHOST_AT, ghostAimingAt, ghostSeenProblems, readGhost } from './play.mjs'
 import { ONLINE_ENDPOINT, readBoard, resultsActionsProblems, revealStall, scoreCardProblems, stubOnlineBoard } from './results.mjs'
+import { FLIGHT_STEP_S, flyOut } from './target.mjs'
 
 /**
  * #2486, in a context whose save has seen the ending: Back before a held level core arrives stays on the title; the reload
@@ -155,10 +156,7 @@ export async function dareCheck(newPage, levels, problems = []) {
     for (const [size, width, height] of [['phone', 390, 844], ['landscape', 844, 390], ['desktop', 960, 540]]) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(300)
-      const spill = await page.evaluate(() => [...document.querySelectorAll('.title-screen > *, .results-dare, .results-panel, .hud-best')].filter((e) => {
-        const r = e.getBoundingClientRect()
-        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
-      }).map((e) => e.className))
+      const spill = await offScreen(page, '.title-screen > *, .results-dare, .results-panel, .hud-best')
       if (spill.length) problems.push(`${shot} at ${width}x${height}: ${spill.join(', ')} off the screen`)
       await page.screenshot({ path: path.join(OUT, `dare-${shot}-${size}.png`), timeout: SHOT_TIMEOUT })
     }
@@ -249,10 +247,7 @@ export async function passGunCheck(newPage) {
     for (const [size, width, height] of [['phone', 390, 844], ['landscape', 844, 390], ['desktop', 960, 540]]) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(300)
-      const spill = await page.evaluate(() => [...document.querySelectorAll('.results-panel, .results-panel button, .results-panel input')].filter((e) => {
-        const r = e.getBoundingClientRect()
-        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
-      }).map((e) => e.className || e.tagName))
+      const spill = await offScreen(page, '.results-panel, .results-panel button, .results-panel input')
       if (spill.length) problems.push(`${name} at ${width}x${height}: ${spill.join(', ')} off the screen`)
       await page.screenshot({ path: path.join(OUT, `pass-${name}-${size}.png`), timeout: SHOT_TIMEOUT })
     }
@@ -470,9 +465,10 @@ export async function calledRuleCheck(newPage, levels) {
   await page.waitForSelector('.level-rule', { timeout: 30000 }).catch(() => {})
   for (let i = 0; i < 8; i++) await page.locator('.level-slot:has([data-level="level1"]) .level-rule').click()
   if ((await picked()) !== 'mirror') problems.push(`eight presses called ${await picked()}, expected mirror`)
-  await card.click()
-  await phaseIs('playing')
-  const mirrored = await mirrorTellingShot(page, 3, (x, y) => page.mouse.click(x, y))
+  const mirrored = await mirrorTellingShot(page, 3, async () => {
+    await card.click()
+    await phaseIs('playing')
+  }, (x, y) => page.mouse.click(x, y))
   await shot('mirror-ride')
   if (!mirrored.hits) problems.push(`Mirror Ride: a click on an enemy hit nothing (${JSON.stringify(mirrored)})`)
   errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
@@ -482,25 +478,148 @@ export async function calledRuleCheck(newPage, levels) {
 }
 
 /**
- * Freezes the ride at level second `at` and `press`es, where the picture shows it, on the near enemy whose place in the picture turned
- * left for right is furthest from any other: the bullets that landed. The caller pins the seed; the ride runs on level time, so every
- * run freezes the same picture.
+ * Race your best (#2944, `race-*.png` at 960x540 and 390x844): level 1 ridden against a saved best and its timeline. The line
+ * under the score reads behind, then the moment in front, then ahead, holds through points and a pause until the next
+ * second, and moves nothing under reduced motion; a pause inside the moment doesn't drop it in again (#2958), a second
+ * lead does; the results name the stretch that decided it and save the new
+ * timeline; a damaged one leaves the plain best.
  */
-export async function mirrorTellingShot(page, at, press) {
-  await page.evaluate((t) => Object.assign(window.__SC_TEST__, { rideRate: 1, timerStepMax: 0.05, stopAtLevelTime: t }), at)
-  await page.waitForFunction((t) => window.__SC_TEST__.sight().levelTime >= t, at, { timeout: 90000, polling: 100 }).catch(() => {})
-  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
+export async function raceCheck(newPage) {
+  const problems = []
+  const { page, ctx, errors } = await newPage('e2e=1&quality=low')
+  const id = 'level1'
+  const key = `shootercoaster-ghost:pace:${id}`
+  // 3,000 points at second 3, the last 99 at the end.
+  const best = Array.from({ length: 61 }, (_, s) => (s < 3 ? 0 : s < 60 ? 3000 : 3099))
+  const line = () => page.locator('.hud-best').textContent({ timeout: 30000 }).catch(() => null)
+  const says = async (want, when) => {
+    const text = await line()
+    if (text !== want) problems.push(`${when} the line reads "${text}", expected "${want}"`)
+  }
+  const setScore = (score) => page.evaluate((s) => window.__SC_TEST__.setScore(s), score)
+  // With no shot fired, the score is what `setScore` makes it.
+  const rideTo = async (at) => {
+    await page.evaluate((t) => Object.assign(window.__SC_TEST__, { timerStepMax: 0.05, stopAtLevelTime: t }), at)
+    await page
+      .waitForFunction((t) => window.__SC_TEST__.sight().levelTime >= t, at, { timeout: 60000, polling: 50 })
+      .catch(() => problems.push(`the ride never reached second ${at}`))
+    await waitFrames(page, 2, { maxMs: 8000 })
+  }
+  const pauseAndResume = async () => {
+    await page.evaluate(() => window.__SC_TEST__.setPhase('paused'))
+    await page.waitForSelector('.pause-card', { timeout: 30000 })
+    await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
+    await page.waitForFunction(() => !document.querySelector('.pause-card'), null, { timeout: 30000 }).catch(() => {})
+  }
+  const shots = async (name) => {
+    for (const [size, width, height] of [['phone', 390, 844], ['desktop', 960, 540]]) {
+      await page.setViewportSize({ width, height })
+      await waitFrames(page, 3, { maxMs: 8000 })
+      await page.waitForTimeout(500)
+      await page.screenshot({ path: path.join(OUT, `race-${name}-${size}.png`), timeout: SHOT_TIMEOUT })
+      const spill = await offScreen(page, '.hud-best, .results-panel')
+      if (spill.length) problems.push(`${name} ${size}: ${JSON.stringify(spill)} off the screen`)
+    }
+  }
+
+  await page.setViewportSize({ width: 960, height: 540 })
+  await page.evaluate(([lid, k, pace]) => {
+    window.__SC_TEST__.setSavedScores({ [lid]: { level: lid, score: 3099, maxScore: 1, stars: 1, timestamp: 0 } })
+    localStorage.setItem(k, JSON.stringify(pace))
+    window.__SC_TEST__.stopAtLevelTime = 0.5
+  }, [id, key, best])
+  if (!(await startLevelReady(page, id))) problems.push(NOT_LOADED(id))
+  await rideTo(0.5)
+  await says('Best 3,099', 'before either run scores')
+  await setScore(1000)
+  await rideTo(5.5)
+  await says('2,000 behind your best', 'at second 5')
+  await shots('behind')
+  await setScore(3120)
   await waitFrames(page, 3, { maxMs: 8000 })
-  const hits = () => page.evaluate(() => window.__SC_TEST__.combat.hits)
-  const before = await hits()
-  const point = await page.evaluate(() => {
-    const all = window.__SC_TEST__.enemyScreenPoints(50)
+  await says('2,000 behind your best', 'on points scored within the second')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await rideTo(6.5)
+  await says("You're in front by 120!", 'on taking the lead')
+  const style = (prop) => page.evaluate((p) => getComputedStyle(document.querySelector('.hud-best'))[p], prop)
+  const motion = () => style('animationName')
+  const still = await motion()
+  if (still !== 'none') problems.push(`the lead plays ${still} under reduced motion`)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const moving = await motion()
+  if (moving !== 'fair-hook-drop') problems.push(`the lead plays "${moving}", expected fair-hook-drop`)
+  await shots('front')
+  const gilt = await style('color')
+  await pauseAndResume()
+  await says("You're in front by 120!", 'after a pause inside the moment')
+  const replayed = await motion()
+  if (replayed !== 'none') problems.push(`a pause inside the moment plays ${replayed} again`)
+  const resumedIn = await style('color')
+  if (resumedIn !== gilt) problems.push(`a pause inside the moment turns the line from ${gilt} to ${resumedIn}`)
+  await setScore(2900)
+  await rideTo(7.5)
+  await says('100 behind your best', 'on losing the lead')
+  await setScore(3120)
+  await rideTo(8.5)
+  await says("You're in front by 120!", 'on taking the lead back')
+  const again = await motion()
+  if (again !== 'fair-hook-drop') problems.push(`the second lead plays "${again}", expected fair-hook-drop`)
+  await rideTo(11.5)
+  await says('120 ahead of your best', 'at second 11')
+  await shots('ahead')
+  await pauseAndResume()
+  await says('120 ahead of your best', 'after a pause')
+
+  const finish = async (score) => {
+    await setScore(score)
+    await page.evaluate(() => window.__SC_TEST__.endLevel())
+    await page.waitForFunction(() => document.querySelector('.results-screen')?.dataset.sequence === 'done', null, { timeout: 60000, polling: 250 }).catch(() => problems.push('the results never settled'))
+    return page.locator('[data-race]').textContent({ timeout: 5000 }).catch(() => null)
+  }
+  const won = await finish(3200)
+  if (!/^You won it with \d+ seconds to go: [\d,]+ in the next ten$/.test(won ?? '')) problems.push(`the results say "${won}" of a race won`)
+  await shots('won')
+  const kept = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
+  if (kept?.at(-1) !== 3200 || kept.length !== 13) problems.push(`the new best left the timeline ${JSON.stringify(kept)}`)
+
+  await page.evaluate((k) => {
+    window.__SC_TEST__.stopAtLevelTime = 2.5
+    localStorage.setItem(k, localStorage.getItem(k).slice(0, 12))
+  }, key)
+  await startLevelReady(page, id)
+  await page.waitForFunction(() => !document.querySelector('.results-screen'), null, { timeout: 30000 }).catch(() => {})
+  await setScore(50)
+  await rideTo(2.5)
+  await says('Best 3,200', 'over a damaged timeline')
+  errors.push(...(await page.evaluate(() => window.__SC_TEST__.errors)))
+  await ctx.close()
+  if (errors.length) problems.push(`${errors.length} error(s)`)
+  return { id: 'race', ok: problems.length === 0, problems, errors, race: won }
+}
+
+/**
+ * Freezes the ride at level second `at` (set before the start, or a slow page rides past it) and `press`es, where the flipped
+ * picture shows it, on the near enemy the rider can shoot whose place turned left for right is furthest from any other. The
+ * bullet is flown out by the frame; a miss says how big the enemy was, when, and how many frames were drawn (#1203).
+ */
+export async function mirrorTellingShot(page, at, start, press) {
+  await page.evaluate((t) => Object.assign(window.__SC_TEST__, { rideRate: 1, timerStepMax: 0.05, stopAtLevelTime: t }), at)
+  await start()
+  await page.waitForFunction((t) => window.__SC_TEST__.sight().levelTime >= t, at, { timeout: 90000, polling: 100 }).catch(() => {})
+  await page.evaluate((s) => {
+    window.__SC_TEST__.setTimeScale(0)
+    window.__SC_TEST__.bulletStep = s
+  }, FLIGHT_STEP_S)
+  await waitFrames(page, 3, { maxMs: 8000 })
+  const { before, levelTime, point } = await page.evaluate(() => {
+    const s = window.__SC_TEST__
+    // `shootablePoints` are the camera's, before the picture is flipped.
+    const all = s.shootablePoints(50).map((p) => ({ ...p, x: innerWidth - p.x }))
     const room = (p) => Math.min(...all.map((q) => Math.hypot(innerWidth - p.x - q.x, p.y - q.y)))
-    return all.slice(0, 10).sort((a, b) => room(b) - room(a))[0] ?? null
+    return { before: s.combat.hits, levelTime: s.sight().levelTime, point: all.slice(0, 10).sort((a, b) => room(b) - room(a))[0] ?? null }
   })
   if (point) await press(point.x, point.y)
-  await page.waitForFunction((n) => window.__SC_TEST__.combat.hits > n, before, { timeout: 15000, polling: 100 }).catch(() => {})
-  return { point, hits: (await hits()) - before }
+  return { point, levelTime, ...(await flyOut(page, before)) }
 }
 
 /** Click the level select's Daily card (#184) and return the run it started and its spawnDigest(). */

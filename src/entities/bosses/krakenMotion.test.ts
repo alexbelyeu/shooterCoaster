@@ -11,13 +11,13 @@ import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { createRng } from '@/utils/rng'
 import { buildTrackIndex } from '@/levels/environments/shared/trackClearance'
 import { oceanLayout, seaObstacles } from '@/levels/environments/biomes/ocean/seaPlacement'
-import { indexAhead, trackTangent } from '@/entities/spawning/spawnPlacement'
+import { indexAhead, trackTangent } from '@/entities/spawning/riderView'
 import { KRAKEN, BOSS_SPECS } from './bossSpecs'
 import { createBossState, applyHit, exposedWeakPoints } from './bossModel'
-import { FALL, GRIP, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, createChain, dragSpan, type Spot } from './krakenMotion'
+import { FALL, GRIP, KRAKEN_NIGHT, NARROW, PAD_LOW, RAM, SLAM_IMPACT_S, SPOTS, SURFACE, UNDER, createChain, dragSpan, type Spot, type Striker } from './krakenMotion'
 import { KRAKEN_HEAD, KRAKEN_TENTACLE } from './bossBodies'
 import {
-  armsLetGo, dragAlong, eyeShut, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, sideShare, slamBend, slamImpactBetween, surfacing, tippedEye, turnToward,
+  armLit, armsLetGo, dragAlong, eyeShut, eyeShutUnder, fallAlong, goesUnder, gripFrame, headFrame, headUnder, layChain, lightNextArm, nightSlamLands, padDrop, padShut, pickSpot, ramFrame, ramHitBetween, sideShare, slamBend, slamImpactBetween, surfacing, tippedEye, turnToward,
   tentacleFrame, UNDER_EYE,
 } from './krakenMotion.hot'
 
@@ -97,6 +97,75 @@ describe('tentacle cycle', () => {
     expect(up.y[T.segments]).toBeGreaterThan(LENGTH * 0.8)
     const down = layChain(createChain(), 0, 0.3)
     expect(Math.max(...down.y)).toBeLessThan(1)
+  })
+})
+
+describe('his lights by night (#2948)', () => {
+  const LIT_S = KRAKEN_NIGHT.chargeS + T.strikeS
+  const upUntil = T.riseS + T.upS
+  /** A fight of his arms, `hitEvery` s a hit on the pad lit longest (never when 0): seconds with nothing lit, most lit at once, slams. */
+  function fight(hitEvery: number) {
+    const hp = Array.from({ length: T.count }, () => 4)
+    const arms: Striker[] = hp.map((_, i) => ({ tau: -i * T.stagger, sinkAt: upUntil, litAt: -Infinity }))
+    let [begun, dark, most, slams, sinceHit, t] = [false, 0, 0, 0, 0, 0]
+    const dt = 1 / 60
+    for (; t < upUntil - T.riseS && hp.filter((h) => h > 0).length > 1; t += dt) {
+      for (const [i, arm] of arms.entries()) {
+        const prev = arm.tau
+        arm.tau += dt
+        if (hp[i] > 0 && nightSlamLands(arm, prev)) slams++
+      }
+      if (lightNextArm(arms, hp)) begun = true
+      const lit = arms.flatMap((arm, i) => (hp[i] > 0 && arm.tau >= T.riseS && armLit(arm) ? [i] : []))
+      most = Math.max(most, lit.length)
+      if (begun && !lit.length) dark += dt
+      sinceHit += dt
+      if (hitEvery && lit.length && sinceHit >= hitEvery) {
+        sinceHit = 0
+        hp[lit.reduce((a, b) => (arms[a].tau - arms[a].litAt >= arms[b].tau - arms[b].litAt ? a : b))]--
+      }
+    }
+    return { dark, most, slams }
+  }
+
+  it('lights an arm for a second and a half before it strikes, and no longer', () => {
+    const arm: Striker = { tau: 2, sinkAt: upUntil, litAt: 2 }
+    expect(armLit(arm)).toBe(true)
+    arm.tau = 2 + LIT_S - 0.01
+    expect(armLit(arm)).toBe(true)
+    const before = arm.tau
+    arm.tau = 2 + LIT_S + 0.01
+    expect(armLit(arm)).toBe(false)
+    expect(nightSlamLands(arm, before)).toBe(true)
+    expect(nightSlamLands(arm, arm.tau)).toBe(false)
+  })
+
+  it('winds back all the while it is lit, then slams as by day', () => {
+    const out = { emerge: 0, bend: 0, yaw: 0 }
+    const still = { emerge: 0, bend: 0, yaw: 0 }
+    const bend = (t: number) => tentacleFrame(out, 3 + t, upUntil, 0, 3).bend - tentacleFrame(still, 3 + t, upUntil, 0, -Infinity).bend
+    expect(bend(KRAKEN_NIGHT.chargeS / 2)).toBeCloseTo(T.windup / 2)
+    expect(bend(KRAKEN_NIGHT.chargeS)).toBeCloseTo(T.windup)
+    expect(bend(LIT_S)).toBeCloseTo(T.slam)
+  })
+
+  it('an arm shot down while lit stops where it was, its slam never thrown', () => {
+    const shot = 3 + KRAKEN_NIGHT.chargeS / 2
+    const out = { emerge: 0, bend: 0, yaw: 0 }
+    for (let tau = shot; tau < shot + T.sinkS; tau += 0.05) expect(Math.abs(tentacleFrame(out, tau, shot, 0, 3).bend)).toBeLessThan(1)
+  })
+
+  it('always has a lit arm once the first lights, never more than two, whatever the rider hits', () => {
+    for (const hitEvery of [0, 0.34, 0.5, 1]) {
+      const { dark, most } = fight(hitEvery)
+      expect(dark, `a hit every ${hitEvery} s`).toBeLessThan(0.1)
+      expect(most).toBeLessThanOrEqual(2)
+    }
+  })
+
+  it('a rider who follows the glow at three hits a second beats every slam; one who shoots nothing takes them all', () => {
+    expect(fight(0.34).slams).toBe(0)
+    expect(fight(0).slams).toBeGreaterThanOrEqual(3)
   })
 })
 

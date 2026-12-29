@@ -4,7 +4,7 @@ import { buildTrackIndex, trackFrameAt, type TrackIndex } from '@/levels/environ
 import { scatterNearTrack, type ScatterPoint } from '@/levels/environments/shared/trackScatter'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { createRng } from '@/utils/rng'
-import { FALLS, RAVINE, RIDE_EYE, TEMPLE, worldToTemple } from './config'
+import { CLOISTER, inCloister, FALLS, RAVINE, RIDE_EYE, TEMPLE, worldToTemple } from './config'
 import { pathDistance } from './foliage'
 import type { Billboard } from '../../shared/billboards'
 
@@ -292,17 +292,16 @@ export const COLONNADE = { from: 7200, to: 8440, spacing: 84, rows: [38, 88], ji
 export function colonnade(track: ArcTable, groundFn: HeightFunction): (Prop & { height: number })[] {
   const rng = createRng(8709)
   const index = buildTrackIndex(track)
-  const { from, to, spacing, rows, jitter, top, girth, clear } = COLONNADE
   const columns: (Prop & { height: number })[] = []
-  for (let s = from; s < to; s += spacing) {
-    for (const row of rows) {
+  for (let s = COLONNADE.from; s < COLONNADE.to; s += COLONNADE.spacing) {
+    for (const row of COLONNADE.rows) {
       for (const side of [-1, 1]) {
-        const { x, y, z } = besideRails(track, s + rng() * jitter, side * (row + rng() * jitter))
-        const ground = Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dz]) => groundFn(x + dx * girth.max, z + dz * girth.max)))
-        const scale = girth.min + rng() * (girth.max - girth.min)
-        const height = Math.max(scale, (y + top[0] + rng() * (top[1] - top[0]) - ground) / 4)
+        const { x, y, z } = besideRails(track, s + rng() * COLONNADE.jitter, side * (row + rng() * COLONNADE.jitter))
+        const ground = Math.min(...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dz]) => groundFn(x + dx * COLONNADE.girth.max, z + dz * COLONNADE.girth.max)))
+        const scale = COLONNADE.girth.min + rng() * (COLONNADE.girth.max - COLONNADE.girth.min)
+        const height = Math.max(scale, (y + COLONNADE.top[0] + rng() * (COLONNADE.top[1] - COLONNADE.top[0]) - ground) / 4)
         const yaw = rng() * Math.PI * 2
-        if (!index.near(x, z, clear)) columns.push({ x, y: ground - 2, z, yaw, scale, height })
+        if (!index.near(x, z, COLONNADE.clear) && !(row === COLONNADE.rows[0] && inCloister(s, 30))) columns.push({ x, y: ground - 2, z, yaw, scale, height })
       }
     }
   }
@@ -317,15 +316,15 @@ export const BIG_LEAVES = { step: 5, min: 27, max: 150, below: 82, scale: { min:
 export function bigLeaves(track: ArcTable, groundFn: HeightFunction): Prop[] {
   const rng = createRng(8710)
   const index = buildTrackIndex(track)
-  const { step, min, max, below, scale } = BIG_LEAVES
   const plants: Prop[] = []
-  for (let s: number = COLONNADE.from; s < COLONNADE.to; s += step) {
+  for (let s: number = COLONNADE.from; s < COLONNADE.to; s += BIG_LEAVES.step) {
     for (const side of [-1, 1]) {
-      const { x, y, z } = besideRails(track, s, side * (min + rng() * (max - min)))
+      const off = BIG_LEAVES.min + rng() * (BIG_LEAVES.max - BIG_LEAVES.min)
+      const { x, y, z } = besideRails(track, s, side * off)
       const ground = groundFn(x, z)
-      const size = scale.min + rng() * (scale.max - scale.min)
+      const size = BIG_LEAVES.scale.min + rng() * (BIG_LEAVES.scale.max - BIG_LEAVES.scale.min)
       const yaw = rng() * Math.PI * 2
-      if (ground > y - below && !index.near(x, z, min - 1)) plants.push({ x, y: ground, z, yaw, scale: size })
+      if (ground > y - BIG_LEAVES.below && !index.near(x, z, BIG_LEAVES.min - 1) && !(off < CLOISTER.leaves && inCloister(s, 30))) plants.push({ x, y: ground, z, yaw, scale: size })
     }
   }
   return plants

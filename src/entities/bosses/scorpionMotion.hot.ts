@@ -130,8 +130,18 @@ export function scorpionShut(id: string, age: number, othersLive: boolean): bool
   return id.startsWith('claw') ? striking : !striking
 }
 
+/** After dark a strike opens only the last segment of its tail, not all of it (#2952). */
+export const SCORPION_NIGHT = { label: 'Snip It From the Tip!' } as const
+
+function behindTip(wps: readonly { id: string }[], hp: ArrayLike<number>, i: number): boolean {
+  if (!wps[i].id.startsWith('tail')) return false
+  for (let j = i + 1; j < wps.length; j++) if (hp[j] > 0 && wps[j].id.startsWith('tail')) return true
+  return false
+}
+
 /** `scorpionShut` for weak point `i` of `wps`, with `hp` the hits each has left: whether the other group is live, read off `hp`. */
-export function scorpionPartShut(wps: readonly { id: string }[], hp: ArrayLike<number>, i: number, age: number): boolean {
+export function scorpionPartShut(wps: readonly { id: string }[], hp: ArrayLike<number>, i: number, age: number, night = false): boolean {
+  if (night && behindTip(wps, hp, i)) return true
   const claw = wps[i].id.startsWith('claw')
   let othersLive = false
   for (let j = 0; j < wps.length && !othersLive; j++) {
@@ -289,11 +299,22 @@ export const STAND = {
   /** Nearer than this in a wide view its legs fill the frame: it backs off once a spot from `far` on has been clear this long, s; some last a frame or two (#2371). */
   crowds: 700,
   backAfterS: 0.15,
+  /** From this share of the ride, the last lift, it keeps out from behind the old town's jetties, `jettyMargin` off its sight line (#2973). Sooner, on the slalom, it hopped between near and far to dodge them. */
+  jettiesFrom: 0.868,
+  jettyMargin: 20,
   wide: { far: 800, side: 0.14, off: 0.3, whole: true },
   narrow: { far: 1000, side: 0.08, off: 0.12, whole: false },
-  /** Under the sand (`PLOUGH`), only its stinger showing. */
+  /** Under the sand (`PLOUGH`), only its stinger showing; a wide view leaves it room to step out from behind the old town (#2973). */
   plough: { far: 500, side: 0.08, off: 0.12, whole: false },
+  ploughWide: { far: 500, side: 0.14, off: 0.3, whole: false },
 } as const
+
+const OPEN_UP = 80
+
+/** How high its open parts stand over sand at `ground`, its body's at `bodyGround`: the claws keep the body's level, so up a dune a crest hides them sooner (#2973). */
+export function openPartY(ground: number, bodyGround: number): number {
+  return Math.min(ground + OPEN_UP, bodyGround + SCORPION_BODY.claw[1])
+}
 
 /**
  * Lays `perch` so that its open parts, (`openX`, `openZ`) off its body, stand in the middle of the look: at `stand` while

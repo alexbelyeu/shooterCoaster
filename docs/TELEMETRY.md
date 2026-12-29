@@ -25,6 +25,9 @@ played a level for at least 60 frames, hit an error, or lost its WebGL context (
 No ids, cookies or IPs. Same gate as Web Analytics: only scoaster.com's Vercel build, never dev, `vite preview`,
 CI, the smoke (`?e2e=1`), Alex's browsers (`?internal=1`) or the portal build.
 
+The same recorder gives Web Analytics its `ride_smoothness` event (#2967): one finished campaign ride's p95 as a bucket
+(`rideP95Ms`; docs/marketing/README.md). That one needs neither the API nor the migrations below.
+
 ## The API
 
 `api/telemetry.ts` (checks and summary in `api/_lib/telemetryRules.ts`):

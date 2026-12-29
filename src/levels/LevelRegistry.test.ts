@@ -11,7 +11,7 @@ import { COLONY_FLEES, ROOST_POURS } from '@/entities/bosses/wyrmMotion.hot'
 import { WYRM_COIL } from '@/entities/bosses/wyrmCoil'
 import { bossMaxScore } from '@/entities/bosses/bossModel'
 import { RUN_SECONDS, pacingTimes } from './pacing'
-import { ENTRY_SECONDS_MAX, spreadsAlongRide } from '@/entities/spawning/spawnPlacement'
+import { ENTRY_SECONDS_MAX, spreadsAlongRide } from '@/entities/spawning/rideAhead'
 import { BARKER_CALL, CALL_COLOURS, barkerCallBonus } from './barkerCall'
 import { BALLOON_SPLIT } from './balloonSplit'
 import { belayMaxBonus } from '@/combat/belay'
@@ -114,14 +114,14 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5260, Medusa 4717, Helicopter 4775, Temple Guardian 5085, Sky Harbour 4500, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 4882, Giant Scorpion 4580, Kraken 6900, Yeti 4130, Magma Titan 5296, Medusa 4717, Helicopter 4775, Temple Guardian 5085, Sky Harbour 4500, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4882],
       ['level2', 'giantScorpion', 4580],
       ['level3', 'kraken', 6900],
       ['level4', 'yeti', 4130],
-      ['level5', 'magmaTitan', 5260],
+      ['level5', 'magmaTitan', 5296],
       ['level6', 'medusa', 4717],
       ['level7', 'helicopter', 4775],
       ['level8', 'templeGuardian', 5085],
@@ -147,8 +147,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) level 8's temple extras (#2690) and level 10's three over the first turn (#2776) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 2, level8: 3, level10: 1 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) level 8's temple extras (#2690) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 2, level8: 3, level10: 2 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -175,13 +175,13 @@ describe('LevelRegistry', () => {
   it('the Magma Titan throws his own company: embers and drakes on the pound, more of both from the dive on (#2423, #2511)', () => {
     const level5 = getLevelConfig('level5')!
     const thrown = level5.enemies.filter((w) => inFight(level5, w)).map((w) => [w.type, w.releasedBy])
-    const { pound, dive } = TITAN_THROWS
+    const { heave, pound, dive } = TITAN_THROWS
     expect(thrown).toEqual([
-      ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', pound], ['infernalDrake', dive], ['infernalDrake', dive],
+      ['emberWisp', heave], ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', pound], ['emberWisp', dive], ['infernalDrake', pound], ['infernalDrake', dive], ['infernalDrake', dive],
     ])
     // The lake heaving through his tell (#2470).
     const heaved = level5.enemies.filter((w) => w.releasedBy === TITAN_THROWS.heave)
-    expect(heaved.map((w) => w.type)).toEqual(['emberWisp', 'emberWisp', 'emberWisp'])
+    expect(heaved.map((w) => w.type)).toEqual(Array(5).fill('emberWisp'))
     for (const w of heaved) expect(w.spawnDelay).toBeGreaterThanOrEqual(level5.boss!.at - BOSS_SPECS.magmaTitan.tell.seconds)
   })
 
@@ -510,7 +510,7 @@ describe('computeStars', () => {
     level2: { weak: 1.1, default: 3.13 },
     level3: { weak: 0.62, default: 2.79 },
     level4: { weak: 0.5, default: 3.24 },
-    level5: { weak: 0.7, default: 3.35 },
+    level5: { weak: 0.7, default: 3.48 },
     level6: { weak: 1.1, default: 3.55 },
     level7: { weak: 0.71, default: 2.89 },
     level8: { weak: 0.75, default: 3.25 },

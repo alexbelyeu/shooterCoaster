@@ -26,6 +26,65 @@ const PLAN: readonly (readonly [at: number, side: number, wide: number, high: nu
   [0.95, -900, 2, 1.5],
 ]
 
+/**
+ * A tower beside the final lift whose upper storeys lean out over the rails (#2946), in the rails' frame at the car's height: the rails run
+ * along z, +x to their left. It stands on the right, the inside of the lift's turn, over the bare sand: its foot is out of the way to the Giant Scorpion, and
+ * what leans out is above it.
+ */
+export const JETTY: readonly StoneBlock[] = [
+  { pos: [-140, -40, 0], size: [96, 480, 110] },
+  { pos: [-80, 84, 0], size: [40, 30, 96] },
+  { pos: [-40, 126, 0], size: [320, 54, 130] },
+  { pos: [-80, 186, 0], size: [240, 66, 110] },
+  { pos: [-130, 247, 0], size: [140, 56, 100] },
+]
+/** A jetty's circle in plan, and its top over the car. */
+const JETTY_RADIUS = 200
+const JETTY_TOP = 275
+
+/** Where the ride goes under one: shares of it. */
+const JETTIES: readonly number[] = [0.902, 0.93]
+
+/** The towers that lean out over the rails, upright and square on to them. */
+export function layoutJetties(track: ArcTable): Matrix4[] {
+  return JETTIES.map((at) => {
+    const f = trackFrameAt(track, at * track.length)
+    return pose([f.x, f.y, f.z], [0, Math.atan2(f.tx, f.tz), 0])
+  })
+}
+
+/** Each jetty's world-to-jetty matrix, for `jettyHides`. */
+export function jettyScreens(jetties: readonly Matrix4[]): Matrix4[] {
+  return jetties.map((m) => m.clone().invert())
+}
+
+/** A flat roof of the old town the rails cross past the first jetty (#2946), at the car's height: dark stone where the last seconds were one pale slope. */
+export const ROOF: readonly StoneBlock[] = [{ pos: [0, -195, 0], size: [112, 300, 112] }]
+
+/** The stretch of the ride over the roofs, their distances from the rails, and how much lower than its neighbour one may lie. */
+const ROOFS = { from: 0.906, to: 0.964, rows: 8, sides: [-200, -70, 70, 200], step: 14 } as const
+
+/** The roofs under the rails, clear of the sinkholes. */
+export function layoutRoofs(track: ArcTable): Matrix4[] {
+  const rng = createRng(2946)
+  const out: Matrix4[] = []
+  for (let row = 0; row < ROOFS.rows; row++) {
+    const f = trackFrameAt(track, (ROOFS.from + ((ROOFS.to - ROOFS.from) * row) / (ROOFS.rows - 1)) * track.length)
+    for (const side of ROOFS.sides) {
+      const x = f.x - f.tz * side
+      const z = f.z + f.tx * side
+      const y = f.y - ROOFS.step * rng()
+      if (offSinkhole({ x, z })) out.push(pose([x, y, z], [0, Math.atan2(f.tx, f.tz), 0]))
+    }
+  }
+  return out
+}
+
+/** The jetties as the houses and the intro's tour keep clear of them. */
+export function jettyObstacles(jetties: readonly Matrix4[]) {
+  return jetties.map(({ elements: e }) => ({ x: e[12], z: e[14], r: JETTY_RADIUS, top: e[13] + JETTY_TOP }))
+}
+
 /** Where the Giant Scorpion is (`GiantScorpion.tsx` sets it); nowhere, `x` infinite, while it isn't in the level. */
 export const PLOUGHING = { x: Infinity, z: 0 }
 

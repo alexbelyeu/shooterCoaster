@@ -8,6 +8,7 @@ import { minify } from 'terser'
 import { linkNames, renameLinks, uniqueNames } from './scripts/linkNames.mjs'
 import { dropBloomKawaseBlur, dropUnusedBlendFunctions, dropUnusedThreeChunks, joinGlslLines, minifyGlsl, stripChunkIndent } from './scripts/glslMinify.mjs'
 import { stripScrim } from './scripts/scrimStrip.mjs'
+import { nightVoices } from './src/audio/scores/night'
 import { stripBlockout } from './scripts/stripBlockout.mjs'
 import { FIBER_FILE, THREE_FILES, shortFiberErrors, shortThreeErrors, tagScoreErrors, tagThrows } from './scripts/errorTags.mjs'
 import { cutThreeJson, cutUnusedThree, nullSafeInfoLogs } from './scripts/threeCuts.mjs'
@@ -76,7 +77,10 @@ function stripScrimNotesPlugin(): Plugin {
     enforce: 'pre',
     load(id) {
       if (!id.endsWith('.scrim?raw')) return null
-      return `export default ${JSON.stringify(stripScrim(fs.readFileSync(id.slice(0, -'?raw'.length), 'utf8')))}`
+      const file = id.slice(0, -'?raw'.length)
+      const score = stripScrim(fs.readFileSync(file, 'utf8'), nightVoices(path.basename(file, '.scrim')))
+      // A template literal: a line break is one character in it, two (`\n`) in a string
+      return `export default \`${score.replace(/[\\`$]/g, '\\$&')}\``
     },
   }
 }
@@ -257,8 +261,11 @@ export default defineConfig(({ mode }) => {
       // arguments a call, which gzips smaller than its body pasted at each use (#2222, DECISIONS). Builds drop `console.warn` / `console.log`
       // calls, three's ~80 warnings with their text (~1.8 KB gz, #1507): no player reads them, the smoke and telemetry read
       // only errors, and `npm run dev` (unminified) still prints them. `console.error` stays.
+      // `pure_getters` takes a property read as free of side effects: a bare `void el.offsetWidth` that forces a layout is dropped, so
+      // call `getBoundingClientRect()`, as lint asks. Never `unsafe`: it reads an exported `{ value: 0 }` that only other chunks write as 0 for
+      // good (`DUSK`: no world's sky turned to dusk), and no test sees it (#2943, DECISIONS).
       minify: 'terser',
-      terserOptions: { ecma: 2020, module: true, compress: { passes: 3, inline: 1, pure_funcs: ['console.warn', 'console.log'] } },
+      terserOptions: { ecma: 2020, module: true, compress: { passes: 3, inline: 1, pure_getters: true, pure_funcs: ['console.warn', 'console.log'] } },
       rollupOptions: {
         ...(turntable && { input: [path.resolve(__dirname, 'turntable.html'), path.resolve(__dirname, 'rides.html')] }),
         output: {

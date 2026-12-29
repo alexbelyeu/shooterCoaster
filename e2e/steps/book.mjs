@@ -1,5 +1,6 @@
 /** The spotter's book (#2656), from the foot of the level wall. */
 import path from 'node:path'
+import { offScreen } from '../pageChecks.mjs'
 import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 
 const SIZES = [['phone', 390, 844], ['landscape', 844, 390], ['desktop', 960, 540]]
@@ -28,10 +29,7 @@ export async function bookCheck(newPage) {
     for (const [size, width, height] of SIZES) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(400)
-      const spill = await page.evaluate(() => [...document.querySelectorAll('.book, .book button, .book-spot')].filter((e) => {
-        const r = e.getBoundingClientRect()
-        return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
-      }).map((e) => e.className))
+      const spill = await offScreen(page, '.book, .book button, .book-spot')
       if (spill.length) problems.push(`${name} at ${width}x${height}: ${spill.join(', ')} off the screen`)
       await page.screenshot({ path: path.join(OUT, `book-${name}-${size}.png`), timeout: SHOT_TIMEOUT })
     }

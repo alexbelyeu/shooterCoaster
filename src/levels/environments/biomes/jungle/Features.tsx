@@ -14,6 +14,7 @@ import Bloom from './Bloom'
 import { bloomSpan, guardianDusk } from './bloom'
 import { godRays, mistBanks } from './jungleLayout'
 import { CURTAIN, curtainRadius } from './curtain'
+import Cloister from './Cloister'
 import CurtainSplash from './CurtainSplash'
 import JungleNight from './JungleNight'
 import { dryFront, mountedSluice } from './sluice'
@@ -126,9 +127,9 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
     const sluice = mountedSluice.state
     a.sheetMat.uniforms.uDry.value = sluice ? dryFront(sluice, levelSeconds()) : 0
     a.mistMat.uniforms.uTime.value = t
-    if (!atmosphere.dusk) return
     const dusk = guardianDusk(levelTime())
     DUSK.value = dusk
+    if (night) return
     a.mistMat.uniforms.uColor.value.lerpColors(MIST_DAY, MIST_DUSK, dusk)
     a.rays.material.opacity = 1 - dusk
   })
@@ -151,6 +152,7 @@ export default function JungleFeatures({ groundFn, track, speeds, atmosphere, me
       <CurtainSplash track={track} />
       <TemplePassage track={track} span={a.span} />
       <Bloom track={track} groundFn={groundFn} span={a.span} atmosphere={atmosphere} night={night} />
+      <Cloister track={track} groundFn={groundFn} />
       {night && <JungleNight track={track} groundFn={groundFn} glow={glow} />}
     </>
   )

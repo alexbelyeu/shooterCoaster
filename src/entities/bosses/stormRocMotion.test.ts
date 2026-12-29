@@ -157,11 +157,11 @@ describe('the Storm Roc motion', () => {
     expect(rocPose(p, 30, level(), flight(), ROC_FALL.foldS).fold).toBeCloseTo(ROC_FALL.fold)
   })
 
-  it('tumbles back through the cloud sea before it leaves', () => {
+  it('tumbles through the cloud sea well before it leaves', () => {
     const p = pose()
     rocPose(p, 30, level(), flight(), ROC_FALL.exitSeconds - 0.5)
-    // From a little over the rider's height, down past the cloud sea's top and under it.
-    expect(CAM.y + ROC.ahead * HANG[0][2] - fallDrop(ROC_FALL.exitSeconds - 0.5, ROC_FALL.gravity)).toBeLessThan(CLOUDS() - ROC_FALL.under)
+    // From a little over the rider's height, down past the cloud sea's top.
+    expect(CAM.y + ROC.ahead * HANG[0][2] - p.drop).toBeLessThan(CLOUDS() - 300)
     expect(p.drop).toBe(fallDrop(ROC_FALL.exitSeconds - 0.5, ROC_FALL.gravity))
   })
 
@@ -216,6 +216,16 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     expect(chestOpen(carryAt(c, lead + grabS + holdS + 0.1), false)).toBe(true)
     expect(chestOpen(carryAt(c, lead / 2), false)).toBe(false)
     expect(period - grabS - holdS).toBeGreaterThan(rockFallSeconds(200))
+  })
+
+  it('by night shuts its core behind the rock it holds, and shows it once the rock is broken (#2952)', () => {
+    const c = carry()
+    const holding = lead + grabS + 0.1
+    expect(chestOpen(carryAt(c, lead + grabS / 2), true, true)).toBe(true)
+    expect(chestOpen(carryAt(c, holding), true, true)).toBe(false)
+    expect(chestOpen(carryAt(c, holding), false, true)).toBe(true)
+    expect(chestOpen(carryAt(c, holding), true)).toBe(true)
+    for (const t of times(lead, lead + period)) expect(chestOpen(carryAt(c, t), false, true)).toBe(true)
   })
 
   it('lands every dropped rock before the next grab, however far it falls (one rock serves the carry)', () => {

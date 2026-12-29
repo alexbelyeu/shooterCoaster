@@ -239,6 +239,9 @@ export const ROC_BOLT_GEO = new THREE.IcosahedronGeometry(26, 0)
 /** The rock its claws carry and drop on the track (#1402): one of the harbour's floating islands (unit radius, turf top at y 0), in their material. */
 export const ROC_ROCK_GEO = islandGeometry()
 export const ROC_ROCK_MAT = islandMaterial()
+/** Alight only while its lightning holds it, by night (`StormRoc.tsx` sets its intensity each frame). */
+ROC_ROCK_MAT.emissive.set(GLOW)
+ROC_ROCK_MAT.emissiveIntensity = 0
 
 /** For ShaderWarmup (`warmable.ts`). */
 export const STORM_ROC_WARMUP: readonly Warmable[] = [ROC_MAT, ROC_GLOW_MAT, ROC_GEM_MAT, ROC_GEM_SHUT_MAT, ROC_ROCK_MAT]

@@ -4,7 +4,7 @@
  */
 export const GHOST_KEY = 'shootercoaster-ghost:'
 
-/** Settings "Clear local data": every level's ghost goes with the scores. */
+/** Settings "Clear local data": every level's ghost, and its best run's timeline (`scorePace.ts`, under the same prefix), goes with the scores. */
 export function clearGhosts(): void {
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith(GHOST_KEY)) localStorage.removeItem(k)

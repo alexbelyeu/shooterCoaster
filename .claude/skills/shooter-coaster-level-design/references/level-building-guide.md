@@ -8,7 +8,7 @@ Complete reference for building levels in the Three.js on-rails shooter coaster 
 - `src/levels/configs/<levelId>.ts` — One level's config, listed in `LevelRegistry.ts`: track params, enemy waves, environment settings
 - `src/entities/enemies/SharedEnemyAssets.ts` — All shared geometries and materials for enemies
 - `src/entities/enemies/*.tsx` — Individual enemy components (one per enemy type)
-- `src/entities/spawning/EnemySpawner.tsx` — Spawn logic, collision radii, score values
+- `src/entities/spawning/` — Spawn logic (`waveEnemies.ts` deals, `wavePlacement.ts` places, `EnemySpawner.tsx` mounts), collision radii (`enemyRadii.ts`)
 - `src/levels/environments/BiomeEnvironment.tsx` — Terrain, sky, fog, trees, landmark placement
 - `src/levels/environments/BiomeDecorations.tsx` — Per-biome InstancedMesh decorations
 - `src/levels/environments/*.tsx` — Individual landmark components (Pyramid, IceFortress, etc.)

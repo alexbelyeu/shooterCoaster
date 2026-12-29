@@ -8,7 +8,7 @@ import { ATMOSPHERES, type AtmosphereConfig } from './atmosphere'
  * `combineFog`'s base fog and the post grade. A biome with no entry has no Night Ride; the city and the mine, dark already, have `SUNRISE` and `DAY_SHIFT`.
  *
  * The moon is the sun slot (`sunDirection`, a small cool disc); the directional light stays strong enough, and the
- * hemisphere fill bright enough, for enemies to read against the dark sky. `lampGlow` lights the biome's own lamps (the aurora, the lava, the gym's work lights in place of its house lights, the jungle temple's torches and fireflies, the harbour's lighthouse), `enemyRimLift` brightens the enemies' edges.
+ * hemisphere fill bright enough, for enemies to read against the dark sky. `lampGlow` lights the biome's own lamps (the aurora, the lava, the gym's work lights in place of its house lights, the jungle temple's torches and fireflies, the harbour's lighthouse), `enemyRimLift` brightens the enemies' edges, `enemySheen` their bodies too.
  */
 export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
   // The fair after dark: deep blue sky, a high moon, the midway's bulbs and the wheels' cabins lit
@@ -266,19 +266,20 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
     enemyRimLift: 2.5,
     aerialFog: { strength: 0 },
   },
-  // The Jungle by night: a humid blue-green dark over the canopy, a high moon through thin cloud, stars where the canopy
-  // opens, fireflies drifting along the ride and torches on the temple's tiers (`biomes/jungle/`)
+  // The Jungle by night: a deep moonlit teal behind the black canopy, bright enough for its trees and black toucans to
+  // stand out against (#2942), with hardly a glow round the moon, which would hold one picture all along the lift; stars
+  // where the canopy opens, fireflies along the ride and torches on the temple's tiers (`biomes/jungle/`)
   jungle: {
     sky: {
-      zenith: 0x040c14,
-      horizon: 0x1a3036,
-      ground: 0x0e1a16,
-      horizonFalloff: 0.55,
+      zenith: 0x194858,
+      horizon: 0x4a7478,
+      ground: 0x16281f,
+      horizonFalloff: 0.5,
       sunColor: 0xe6f0ff,
       sunSize: 0.024,
-      sunGlow: 0.3,
+      sunGlow: 0.05,
       cloudiness: 0.3,
-      cloudColor: 0x24363c,
+      cloudColor: 0x4f7a80,
       cloudSpeed: 3,
       cloudStretch: 1.4,
       stars: 0.7,
@@ -286,13 +287,13 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
     // Where the day's sun is, so the temple and the falls are lit on the side the player sees them by day
     sunDirection: [0.5, 0.5, -0.7],
     sunLightColor: 0xa4c0f0,
-    sunLightIntensity: 0.8,
-    hemiSkyColor: 0x8aa8c8,
-    hemiGroundColor: 0x2a3a26,
-    hemiIntensity: 0.9,
-    fogNear: 220,
+    sunLightIntensity: 0.75,
+    hemiSkyColor: 0x9cc0dc,
+    hemiGroundColor: 0x4a6a4e,
+    hemiIntensity: 1.15,
+    fogNear: 300,
     fogFar: 3600,
-    envIntensity: 0.3,
+    envIntensity: 0.12,
     // Blue-green shadows, the torches' and the fireflies' warm light in the highlights
     grade: {
       exposure: 1.08,
@@ -301,29 +302,42 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
       shadowTint: 0x1a4a5a,
       highlightTint: 0xffc070,
       splitTone: 0.3,
-      contrast: 1.08,
+      contrast: 1.02,
       saturation: 1.05,
       vibrance: 0.3,
-      vignette: 0.44,
+      vignette: 0.2,
     },
     // The temple's torches and the fireflies (`JungleFeatures`)
     lampGlow: 1,
-    enemyRimLift: 2.5,
+    enemyRimLift: 3.5,
+    enemySheen: 0.5,
     aerialFog: { strength: 0 },
+    // The dark closes in as the Temple Guardian wakes (`guardianDusk`), so his pale stone and glyphs are the picture
+    dusk: {
+      sky: { zenith: 0x040c14, horizon: 0x1a3036, ground: 0x0e1a16, sunColor: 0xe6f0ff, sunGlow: 0.3, cloudColor: 0x24363c },
+      sunDirection: [0.5, 0.5, -0.7],
+      sunLightColor: 0xa4c0f0,
+      sunLightIntensity: 0.8,
+      hemiSkyColor: 0x8aa8c8,
+      hemiGroundColor: 0x2a3a26,
+      hemiIntensity: 0.9,
+      envIntensity: 0.3,
+    },
   },
   // Sky Harbour under the stars: a low moon ahead of the lift where the dawn sun rises, its light silver on the cloud sea
-  // far below (`biomes/sky/cloudSea.ts`), the lighthouse burning on Harbour Island
+  // far below (`biomes/sky/cloudSea.ts`), the lighthouse burning on Harbour Island. Moonlit cloud crosses the sky, which
+  // turns with the ride; a glow round the moon would hold one picture (#2947)
   sky: {
     sky: {
-      zenith: 0x040a22,
-      horizon: 0x22305a,
+      zenith: 0x141f4c,
+      horizon: 0x505f98,
       ground: 0x1a2240,
       horizonFalloff: 0.42,
       sunColor: 0xf0f4ff,
       sunSize: 0.032,
-      sunGlow: 0.45,
-      cloudiness: 0.15,
-      cloudColor: 0x2c3a62,
+      sunGlow: 0.05,
+      cloudiness: 0.45,
+      cloudColor: 0x6474ac,
       cloudSpeed: 3,
       cloudStretch: 1.8,
       stars: 1,
@@ -348,7 +362,7 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
       contrast: 1.06,
       saturation: 1.05,
       vibrance: 0.3,
-      vignette: 0.42,
+      vignette: 0.2,
     },
     // The lighthouse's lamp and the cloud sea by moonlight (`SkyFeatures`)
     lampGlow: 1,
@@ -451,6 +465,10 @@ export function turnedRide(biome: BiomeType): TurnedRide | undefined {
   const night = NIGHT_ATMOSPHERES[biome]
   return LIT_RIDES[biome] ?? (night && { name: 'Night Ride', atmosphere: night, to: 'night' })
 }
+
+/** Whether a run of `biome` is in the dark of a Night Ride: a turned-over ride where the lights come up is not. */
+export const afterDark = (biome: BiomeType | undefined, variant: RideVariant): boolean =>
+  variant === 'night' && biome !== undefined && turnedRide(biome)?.to === 'night'
 
 /** The atmosphere a run of `biome` draws: its turned-over ride's on one that has it, else the biome's own. */
 export function atmosphereFor(biome: BiomeType, variant: RideVariant): AtmosphereConfig {

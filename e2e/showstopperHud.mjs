@@ -18,6 +18,7 @@ async function boxesOnScreen(card) {
       await new Promise((r) => setTimeout(r, 10))
     }
   }
+  t.firstRide = false
   t.showstopper = false
   t.showstopperHintSeen = false
   t.primeCombo(138)
@@ -114,6 +115,7 @@ export async function showstopperHudProblems(page, label, viewports, { stamp = f
 /** Runs in the page: the four milestone calls and what they share the bottom row with, a trick call a wave card is hung over, then ones on the hint and the crosshair, boxed at rest. */
 async function callsOnScreen(want) {
   const t = window.__SC_TEST__
+  t.firstRide = false
   const $ = (sel) => document.querySelector(sel)
   const until = async (what, find) => {
     const deadline = Date.now() + 15000
@@ -138,6 +140,9 @@ async function callsOnScreen(want) {
     const popup = await until('a trick call', () => [...document.querySelectorAll('.score-popup--trick')].find((el) => !before.includes(el)))
     return { boxes: () => [popup, ...popup.children].map((el) => box(`the trick call "${popup.textContent}" on ${name}`, el)) }
   }
+  // A Frenzy the shots before this set off is frozen on screen, and a milestone gives way to its card (#2999).
+  t.endSlowMo()
+  await until('the Frenzy card to go', () => !$('.hud-frenzy'))
   const held = t.holdFeedback
   t.holdFeedback = true
   t.showstopperHintSeen = true
@@ -156,6 +161,24 @@ async function callsOnScreen(want) {
       others: ['.hud-combo-rosette', '.hud-combo-label', '.hud-showstopper', '.hud-pause-button', '.mute-button'].map((sel) => box(sel, $(sel))),
     })
   }
+  // Points already where the next call goes up, then new ones landing on it (#2941).
+  const callBox = milestones[milestones.length - 1].call
+  const onCall = [callBox.x + callBox.w / 2, callBox.y + callBox.h / 2]
+  await until('the last call to go', () => !$('.hud-combo-call'))
+  const points = [await trick('a call to come', ...onCall)]
+  const wasOnCall = points[0].boxes()[0]
+  await until('the call over points', () => {
+    const words = t.callMilestone(100)
+    return $('.hud-combo-call')?.textContent === words
+  })
+  points.push(await trick('a call', ...onCall))
+  const signs = ['.hud-combo-call', '.hud-combo-ring', '.hud-combo-label'].map((sel) => box(sel, $(sel)))
+  // `elementFromPoint` skips what takes no pointer.
+  const [popupLayer, call] = [$('.score-popups-container'), $('.hud-combo-call')]
+  popupLayer.style.pointerEvents = call.style.pointerEvents = 'auto'
+  const callOnTop = document.elementFromPoint(...onCall) === call
+  popupLayer.style.pointerEvents = call.style.pointerEvents = ''
+  const called = { callOnTop, was: wasOnCall, points: points.flatMap((p) => p.boxes()), signs }
   // No card may be up as the call goes, or it starts clear of it.
   await until('the wave cards to go', () => !$('.wave-banner'))
   const covered = await trick('a card to come', innerWidth / 2, innerHeight * 0.2)
@@ -173,12 +196,12 @@ async function callsOnScreen(want) {
     tricks.push((await trick(at.name, at.x + at.w / 2, at.y + at.h / 2)).boxes())
   }
   t.holdFeedback = held
-  return { milestones, moved, tricks, hint, crosshair, vw: innerWidth, vh: innerHeight }
+  return { milestones, called, moved, tricks, hint, crosshair, vw: innerWidth, vh: innerHeight }
 }
 
 const rectText = (r) => `x ${Math.round(r.x)} y ${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)}`
 
-/** At each viewport: the milestone calls whole and clear of the bottom row; except on a `small` screen, which has no room for all of it, a trick call whole and clear of the Showstopper's hint, the crosshair and a wave card. */
+/** At each viewport: the milestone calls whole and clear of the bottom row, and points up before or landing on one clear of it; except on a `small` screen, which has no room for all of it, a trick call whole and clear of the Showstopper's hint, the crosshair and a wave card. */
 export async function hudCallProblems(page, label, viewports) {
   const problems = new Set()
   const viewport = page.viewportSize()
@@ -191,6 +214,8 @@ export async function hudCallProblems(page, label, viewports) {
     const at = `${label} ${width}x${height}`
     const b = await page.evaluate(callsOnScreen, { width, height })
     const checks = b.milestones.map((m) => [m.call, m.others])
+    checks.push(...b.called.points.map((c) => [c, b.called.signs]))
+    if (!b.called.callOnTop) problems.add(`${at}: points are painted over the milestone call`)
     if (!small) checks.push(...b.moved.calls.map((c) => [c, [b.moved.card, b.crosshair]]), ...b.tricks.flat().map((c) => [c, [b.hint, b.crosshair]]))
     for (const [call, others] of checks) {
       if (call.x < 0 || call.y < 0 || call.x + call.w > b.vw || call.y + call.h > b.vh) problems.add(`${at}: ${call.name} is outside the screen (${rectText(call)} in ${b.vw}x${b.vh})`)

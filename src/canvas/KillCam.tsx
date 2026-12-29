@@ -6,7 +6,7 @@ import type { BossSpawnEvent } from '@/entities/bosses/BossBase'
 import { freeFrames, useGameStore, type KillCam as KillCamClip } from '@/store/useGameStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { touchFirst } from '@/ui/touchFirst'
-import { KILLCAM, createRing, cropRect, killCamSize, killCamStats, planClip, ringCapacity, type KillCamSize } from './killCam'
+import { KILLCAM, createRing, cropRect, isBlank, killCamSize, killCamStats, planClip, ringCapacity, type KillCamSize } from './killCam'
 import { pushFrame, ringFate, sampleDue, type KillCamRing } from './killCam.hot'
 
 /** Longest step the capture clock takes in one frame: a hidden tab's gap is not play. */
@@ -88,7 +88,10 @@ async function keepFrames({ frames, width, height }: KillCamClip) {
     if (!(frame instanceof HTMLCanvasElement)) continue
     const context = frame.width && frame.getContext('2d')
     if (!context) return
-    const copy = await createImageBitmap(context.getImageData(0, 0, width, height))
+    const pixels = context.getImageData(0, 0, width, height)
+    // Wiped before `webglcontextlost` was heard: copied, it would be offered black (#2997).
+    if (isBlank(pixels.data)) return useGameStore.getState().setKillCam(null)
+    const copy = await createImageBitmap(pixels)
     if (!frame.width) return copy.close()
     frames[i] = copy
     freeFrames([frame])

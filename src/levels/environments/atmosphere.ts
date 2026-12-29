@@ -69,6 +69,8 @@ export interface AtmosphereConfig {
   sunlit?: true
   /** Scales every enemy's rim light (`setRimLift`), 1 or absent by day: a night preset lifts it so enemies read (#829). */
   enemyRimLift?: number
+  /** Lays each enemy's rim colour over its whole body (`setRimLift`), 0 or absent for none: a night whose enemies are black themselves sets it (#2942). */
+  enemySheen?: number
   /** The fog's tint towards and away from the sun (`shared/aerialFog.ts`, #836); absent derives it from the sky. */
   aerialFog?: AerialFogConfig
   /** The light an event leaves the run in (`shared/dusk.ts` `DUSK`): level 2's haboob's dusk (#1363); absent, nothing changes it. */
@@ -402,10 +404,11 @@ export const ATMOSPHERES: Record<BiomeType, AtmosphereConfig> = {
     enemyRimLift: 2.5,
     aerialFog: { strength: 0 },
     // Grid Down's blackout (#1406, `biomes/city/GridDown.tsx`): the city's glow gone off the clouds and the haze, only
-    // the moon's cold light left on the towers' glass.
+    // the moon's cold light left, in the sky too: the dark towers and the Helicopter stand against it, not in a void (#2945).
     dusk: {
-      sky: { zenith: 0x03040f, horizon: 0x141020, sunColor: 0xc8d4ff, sunGlow: 0, cloudColor: 0x120e1e },
-      sunDirection: [-0.35, 0.65, -0.6],
+      sky: { zenith: 0x232e4c, horizon: 0x2e3c5a, sunColor: 0xc8d4ff, sunGlow: 0.7, cloudColor: 0x4e5e80 },
+      // High over the last climb: the Helicopter fights beside the moon there
+      sunDirection: [-0.18, 1.04, 0.06],
       sunLightColor: 0x8094d8,
       sunLightIntensity: 0.6,
       hemiSkyColor: 0x4a4a90,

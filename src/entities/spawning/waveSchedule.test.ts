@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
-import { WAVE_TELL_SECONDS, enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, tickWaves, waveWindows } from './waveSchedule'
+import { WAVE_TELL_SECONDS, enemiesLeft, enemyCounts, newWaveProgress, nextWaveDue, onRoute, openingWave, tickWaves, waveWindows } from './waveSchedule'
 
 /** Ticks the schedule at each elapsed time; returns the events in order. */
 function run(delays: number[], times: number[], progress = newWaveProgress(delays.length)) {
@@ -120,4 +120,9 @@ describe('enemyCounts', () => {
       lastTotal = total
     }
   })
+})
+
+it('openingWave is the last wave out at GO: the first with every wave delayed, none in a Boss Rush stage (#1011)', () => {
+  const last = (...delays: (number | undefined)[]) => openingWave(delays.map((spawnDelay) => ({ spawnDelay })))
+  expect([last(0, undefined, 9), last(4, 9), last()]).toEqual([1, 0, -1])
 })

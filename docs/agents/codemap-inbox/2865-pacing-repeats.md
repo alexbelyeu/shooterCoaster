@@ -1,2 +1,0 @@
-- `src/combat/`: `belay.ts` `mayClaim`: while a test steps the level, a pest claims a climber only on the frame that moved time on, never on a held one (a climber React had just mounted was claimed a step early or late by the runner's speed, and level 6's pacing pictures differed, #2865, `belay.test.ts`).
-- `src/entities/bosses/`: `StormRoc.tsx` draws its lightning's jitter from `crackle`: `Math.random` in play, seeded with the boss's age while a test steps the level (#2865).

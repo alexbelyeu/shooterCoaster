@@ -8,18 +8,19 @@ import { levelTimeHeld, levelTimeStep, noteE2ELevelTime } from '@/testing/e2eSta
 import { RUN_SECONDS } from '@/levels/pacing'
 import { bossWinEndsAt } from '@/levels/bossWin'
 import { eventBus } from '@/core/EventBus'
-import { recordGhost, resetGhostRecording } from '@/combat/ghostTrack.hot'
+import { recordGhost, recordScore, resetGhostRecording } from '@/combat/ghostTrack.hot'
 import { gameTime, setLevelSeconds } from '@/core/gameClock'
 import { getPointerState } from '@/input/pointerInput'
 import { getLevelConfig } from '@/levels/LevelRegistry'
+import { firstHeard } from '@/levels/firstRide'
 import { callFollower, levelCalls, type BarkerCall } from '@/levels/barkerCall'
 
 /**
  * Counts down the level; reset when a run starts (`runId`), from the run's `runStartAt` (a Boss Rush stage starts near its
  * boss, #1011), kept through GO, pause and resume. A boss win with nothing left (`run:cleared`, #961) ends it early, after
  * the defeat's hold or the encore (`run:encore`, #2686), and so does a One Chain ride's lost chain (#2566); either way the store's `endRun` hears when play ended.
- * Also the frame that owns the exact level time (`levelSeconds`), the combo game clock (`tickCombo`), the slow-mo (`tickSlowMo`), the ghost's recording (`recordGhost`)
- * and the Barker's Call (#1367): it works out the run's calls (the store's `barkerCalls`) and emits `barker:call` as each one begins.
+ * Also the frame that owns the exact level time (`levelSeconds`), the combo game clock (`tickCombo`), the slow-mo (`tickSlowMo`), the run's recordings (`recordGhost`, `recordScore`)
+ * and the Barker's Call (#1367): it works out the run's calls (the store's `barkerCalls`) and emits `barker:call` as each one the rider hears begins.
  */
 export default function GameTimer() {
   const phase = useGameStore((s) => s.phase)
@@ -37,9 +38,9 @@ export default function GameTimer() {
 
   // A layout effect, so the reset lands in the same commit as the new run and no frame can tick the old run's time.
   useLayoutEffect(() => {
-    const { runStartAt, setTimeRemaining, currentLevel, runSeed } = useGameStore.getState()
+    const { runStartAt, setTimeRemaining, currentLevel, runSeed, firstRide } = useGameStore.getState()
     const barkerCalls = levelCalls(getLevelConfig(currentLevel ?? ''), runSeed, RUN_SECONDS, runStartAt)
-    nextCall.current = barkerCalls && callFollower(barkerCalls, runStartAt)
+    nextCall.current = barkerCalls && callFollower(barkerCalls.slice(firstHeard(firstRide)), runStartAt)
     useGameStore.setState({ barkerCalls })
     elapsed.current = runStartAt
     setLevelSeconds(runStartAt)
@@ -64,12 +65,11 @@ export default function GameTimer() {
     const onEncore = (at: unknown) => {
       endsAt.current = at as number
     }
-    eventBus.on('run:cleared', onCleared)
-    eventBus.on('run:encore', onEncore)
-    return () => {
-      eventBus.off('run:cleared', onCleared)
-      eventBus.off('run:encore', onEncore)
-    }
+    const offs = [
+      eventBus.on('run:cleared', onCleared),
+      eventBus.on('run:encore', onEncore),
+    ]
+    return () => offs.forEach((off) => off())
   }, [])
 
   // However the run reached results (timer, `endLevel`), the slow-mo must not follow it there.
@@ -81,7 +81,7 @@ export default function GameTimer() {
 
   useFrame((_, delta) => {
     // The rendered `phase` lags a store change by a render, so a pause from a DOM event (tab hide) is read live.
-    const { phase: livePhase, runId: liveRunId, timeScale, shotsFired, runMode, setTimeRemaining, endRun } = useGameStore.getState()
+    const { phase: livePhase, runId: liveRunId, timeScale, score, shotsFired, runMode, setTimeRemaining, endRun } = useGameStore.getState()
     // A Boss Rush's next stage can start playing at once (under the e2e hook): not on this run's time, before its reset.
     if (phase !== 'playing' || livePhase !== 'playing' || liveRunId !== runId) return
     markStartup('firstPlayingFrame')
@@ -98,6 +98,8 @@ export default function GameTimer() {
     if (call) eventBus.emit('barker:call', call)
     const aim = getPointerState()
     recordGhost(gameTime(), aim.x / window.innerWidth, aim.y / window.innerHeight, shotsFired)
+    // Before `setTimeRemaining`, on which the HUD reads the second just begun.
+    recordScore(elapsed.current, score)
 
     const remaining = Math.max(0, RUN_SECONDS - elapsed.current)
     // A whole second of level time, which the waves read, or of the rider's own, which the timer shows (`secondsLeft`).

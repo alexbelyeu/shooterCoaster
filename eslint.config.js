@@ -71,6 +71,13 @@ export default tseslint.config(
     rules: { 'sc/no-connect-as-arg': 'error' },
   },
   {
+    // Builds drop a property read whose value goes unused (`pure_getters`, vite.config.ts, #2943)
+    files: SRC,
+    rules: {
+      'no-restricted-syntax': ['error', { selector: "UnaryExpression[operator='void'] > MemberExpression", message: 'Builds drop this read: force a layout with `void el.getBoundingClientRect()`.' }],
+    },
+  },
+  {
     // The one writer of the store's timeScale / frenzy stage, and the store that declares them.
     files: SRC,
     ignores: ['src/**/*.test.ts', 'src/combat/slowMo.hot.ts', 'src/store/useGameStore.ts'],

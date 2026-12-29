@@ -8,12 +8,12 @@ export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 /**
  * Snow in the low sun (#2468): the biome's lights alone leave flat ground navy, because the sun grazes it and the fill is dim.
  * The snow scatters the sky's fill itself: bright where a face turns to the sun, violet where it turns away, the aurora's
- * green on level crests, and wind-cut drift lines that show the ground's speed. Off the hemisphere light, and
+ * green on level crests, and wind-cut drift lines that show the ground's speed. Its steep faces are bedded ice (#2905). Off the hemisphere light, and
  * faster than it, so the cave and a Night Ride stay dark.
  */
 const snowHead = /* glsl */ `
   uniform float uLit;
-  vec3 snowLight(vec3 n, vec3 toEye) {
+  vec3 snowLight(vec3 n, vec3 toEye, inout vec3 tint) {
     float up = (vec4(n, 0.0) * viewMatrix).y;
     vec3 at = cameraPosition - (vec4(toEye, 0.0) * viewMatrix).xyz;
     // Along and across the wind (SnowDrifts' WIND_YAW)
@@ -22,6 +22,11 @@ const snowHead = /* glsl */ `
     // A long windward rise to a crest, then a short lee; gone once a drift is a few pixels wide.
     float ridge = fract(drift);
     ridge = (ridge * smoothstep(1.0, 0.86, ridge) - 0.45) * smoothstep(0.35, 0.1, fwidth(drift)) * smoothstep(0.6, 0.95, up);
+    // Steep ice: beds of old snow, each a dark seam under a white ledge, split by cracks; gone before they shimmer.
+    float bed = at.y / 17.0 + sin(q.x * 0.011);
+    float cut = fract(bed);
+    float seam = max(smoothstep(0.3, 1.0, cut), smoothstep(0.05, 0.0, abs(fract(q.y / 34.0 + sin(bed - cut)) - 0.5)));
+    tint *= 1.0 - (seam * vec3(0.6, 0.45, 0.2) - 0.45 * smoothstep(0.2, 0.1, cut)) * smoothstep(0.6, 0.1, fwidth(bed)) * smoothstep(1.0, 0.86, up);
     float sun = dot(n, directionalLights[0].direction);
     float lit = clamp(0.38 + 0.8 * sun + 0.4 * ridge, 0.0, 1.0);
     float glow = min(uLit, 1.0) * smoothstep(0.0, 300.0, at.y + 200.0 * sun + 90.0 * uLit - 310.0);
@@ -34,5 +39,5 @@ const snowHead = /* glsl */ `
 export const snow = <T extends THREE.Material>(material: T): T =>
   patchShader(material, 'snow', { uLit: chainLight.lit }, {}, {
     lights_pars_begin: snowHead,
-    emissivemap_fragment: 'totalEmissiveRadiance += diffuseColor.rgb * snowLight(normal, vViewPosition);',
+    emissivemap_fragment: 'vec3 fill = snowLight(normal, vViewPosition, diffuseColor.rgb); totalEmissiveRadiance += diffuseColor.rgb * fill;',
   })

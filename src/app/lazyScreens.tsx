@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { lazyChunk } from '@/core/staleBuild'
-import { useGameStore } from '@/store/useGameStore'
+import { giveUpRun } from './giveUpRun'
 
 /**
  * The screens the title's first frame doesn't need (#861): level select and Settings in one chunk, the run's HUD,
@@ -17,37 +17,32 @@ export function preloadScreens(): void {
   loadPlayScreens().catch(() => {})
 }
 
-function backToTitle(): void {
-  const { phase, setPhase } = useGameStore.getState()
-  if (phase !== 'title') setPhase('title')
-}
-
 /**
  * Renders nothing for good once its screen failed: the element it holds still points at the rejected `React.lazy`, and
  * a screen leaving under `AnimatePresence` keeps that element, so rendering it again would throw in a loop. The next
  * show mounts a new boundary around the fresh `Lazy`.
  */
-class ChunkBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
+class ChunkBoundary extends Component<{ children: ReactNode; onFail: (err: unknown) => void }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
   }
-  componentDidCatch() {
-    this.props.onFail()
+  componentDidCatch(err: unknown) {
+    this.props.onFail(err)
   }
   render() {
     return this.state.failed ? null : this.props.children
   }
 }
 
-function lazyScreen<P extends object>(load: () => Promise<ComponentType<P>>, onFail: (props: P) => void = backToTitle) {
+function lazyScreen<P extends object>(load: () => Promise<ComponentType<P>>, onFail: (err: unknown, props: P) => void = giveUpRun) {
   const fresh = () => lazy(() => load().then((screen) => ({ default: screen })))
   // `React.lazy` keeps a rejection: a failed screen gets a fresh one, so the next time it shows it fetches again.
   let Lazy = fresh()
   return function LazyScreen(props: P) {
-    const fail = () => {
+    const fail = (err: unknown) => {
       Lazy = fresh()
-      onFail(props)
+      onFail(err, props)
     }
     return (
       <ChunkBoundary onFail={fail}>
@@ -62,7 +57,7 @@ function lazyScreen<P extends object>(load: () => Promise<ComponentType<P>>, onF
 export const LevelSelectScreen = lazyScreen(() => loadMenuScreens().then((m) => m.LevelSelectScreen))
 export const SettingsScreen = lazyScreen(
   () => loadMenuScreens().then((m) => m.SettingsScreen),
-  (props) => props.onClose(),
+  (_err, props) => props.onClose(),
 )
 export const HUD = lazyScreen(() => loadPlayScreens().then((m) => m.HUD))
 export const Countdown = lazyScreen(() => loadPlayScreens().then((m) => m.Countdown))

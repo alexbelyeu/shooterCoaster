@@ -1,4 +1,5 @@
 import { Component, lazy, startTransition, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { giveUpRun } from '@/app/giveUpRun'
 import { houseRule, useGameStore } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import TitleScene from './TitleScene'
@@ -10,19 +11,19 @@ import { loadLevelScene } from './loadLevelScene'
 let LevelScene = lazy(loadLevelScene)
 
 /**
- * A level chunk that failed to load (the page reloads when it can, `app/staleReload.ts`): back to the title, and a fresh `lazy` and no remembered world
- * failure (#889), so the next start fetches again.
+ * A level chunk that failed to load ends the run (`app/giveUpRun.ts`), with a fresh `lazy` and no remembered world failure
+ * (#889), so the next start fetches again.
  */
 class LevelSceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
   }
-  componentDidCatch() {
+  componentDidCatch(err: unknown) {
     LevelScene = lazy(loadLevelScene)
     // A failed world (#889): the core is in, and it forgets the failure before the player can start again.
     loadLevelScene().then((core) => core.forgetWorldFailures(), () => {})
-    useGameStore.getState().setPhase('title')
+    giveUpRun(err)
     this.setState({ failed: false })
   }
   render() {
@@ -39,8 +40,9 @@ export default function SceneManager() {
   const currentLevel = useGameStore((s) => s.currentLevel)
   const variant = useGameStore((s) => s.runVariant)
   const mirror = useGameStore((s) => houseRule(s.runMode)?.mirror === true)
+  const downloadFailed = useGameStore((s) => s.downloadFailed)
 
-  const wanted = phase === 'title' || phase === 'levelSelect' || !currentLevel ? null : currentLevel
+  const wanted = phase === 'title' || phase === 'levelSelect' || downloadFailed || !currentLevel ? null : currentLevel
   // A scene swap renders in a transition (#597): React builds the next scene a few milliseconds at a time over
   // several frames, while the old one keeps drawing, instead of in one long frame.
   const [level, setLevel] = useState(wanted)

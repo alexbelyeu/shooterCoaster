@@ -2,7 +2,7 @@
  * The Barker's Call (#1367, level 1's special mechanic, `docs/levels/level1.md`): every few seconds the showman names a
  * balloon colour and balloons of that colour pay double. Pure: the call schedule over level time, seeded from the run's
  * seed (a Daily is the same call for everyone), worked out once a run (`GameTimer` keeps it in the store's `barkerCalls`),
- * and the points a kill scores. A balloon's colour is dealt by the spawner (`EnemySpawner` `generateEnemies`); its draw
+ * and the points a kill scores. A balloon's colour is dealt by the spawner (`spawning/waveEnemies.ts` `generateEnemies`); its draw
  * (`Balloon.tsx`), its score and the board (`ui/hud/BarkerBoard.tsx`) all read these, so they agree.
  */
 import type { EnemyWave, LevelConfig } from '@/types/level'
@@ -76,7 +76,7 @@ export function boardAt(calls: readonly BarkerCall[], t: number): BoardState {
 }
 
 /**
- * A balloon's colour from its number: the spawner numbers enemies in wave order (`EnemySpawner` `generateEnemies`), so
+ * A balloon's colour from its number: the spawner numbers enemies in wave order (`spawning/waveEnemies.ts` `generateEnemies`), so
  * colours run round the wheel through each wave and any five balloons of one wave are five colours: the called one is a
  * fifth of every wave.
  */

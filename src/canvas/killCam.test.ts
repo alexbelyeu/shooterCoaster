@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KILLCAM, createRing, cropRect, killCamSize, planClip, playbackFrame, ringCapacity } from './killCam'
+import { KILLCAM, createRing, cropRect, isBlank, killCamSize, planClip, playbackFrame, ringCapacity } from './killCam'
 import { pushFrame, ringFate, sampleDue, windowDone, type KillCamRing } from './killCam.hot'
 
 /** Runs the capture's rules over frames `dt` apart from 0 to `until`, the boss falling at `killAt`. */
@@ -141,5 +141,12 @@ describe('kill-cam frames', () => {
     const out = { sx: 0, sy: 0, sw: 0, sh: 0 }
     expect(cropRect(1600, 900, 4 / 3, out)).toEqual({ sx: 200, sy: 0, sw: 1200, sh: 900 })
     expect(cropRect(390, 844, 4 / 3, out)).toEqual({ sx: 0, sy: 422 - 146.25, sw: 390, sh: 292.5 })
+  })
+})
+
+describe('isBlank', () => {
+  it('is an all-black picture, whatever its alpha, and no other', () => {
+    expect(isBlank([0, 0, 0, 255, 0, 0, 0, 255])).toBe(true)
+    expect(isBlank([0, 0, 0, 255, 0, 0, 1, 255])).toBe(false)
   })
 })

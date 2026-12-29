@@ -6,7 +6,7 @@
  */
 import type { Vec3Like } from './cameraRig.hot'
 import { type IntroTour, type TourShot, tourDistance } from './introTour'
-import { clampIntoBounds, type PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import { clampIntoBounds, type PlacementBounds } from '@/entities/spawning/placementBounds'
 import { INTRO_SECONDS } from '@/core/introShot'
 import { smoothstep } from '@/utils/ease'
 

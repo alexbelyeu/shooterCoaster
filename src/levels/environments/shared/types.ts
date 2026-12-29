@@ -7,7 +7,7 @@ import type { DarkSectionSpec, LevelMechanics } from '@/types/level'
 import type { Rng } from '@/utils/rng'
 import type { AtmosphereConfig } from '../atmosphere'
 import type { FogModifiers } from './sceneFog'
-import type { SpotClearer, KeepOff, PlacementBounds } from '@/entities/spawning/spawnPlacement'
+import type { KeepOff, PlacementBounds, SpotClearer } from '@/entities/spawning/placementBounds'
 import type { CrashPad } from '@/entities/spawning/padFlight.hot'
 import type { BridgeSpec } from '@/entities/spawning/bridgeSpec'
 import type { SlipSpec } from '@/entities/spawning/slipSpec'
@@ -190,7 +190,7 @@ export interface BiomeDefinition {
   surface?: HeightFunction
   /** An interior's walls and roof, inset: enemies are placed inside them, never behind a wall. */
   bounds?: PlacementBounds
-  /** Landmarks and big props a ground enemy stood away from the track keeps out of (`spawnPlacement.ts` `whereTheApproachLooks`), and a swimmer's circle (`swimOrbit.ts`). */
+  /** Landmarks and big props a ground enemy stood away from the track keeps out of (`tracksideSpots.ts` `whereTheApproachLooks`), and a swimmer's circle (`swimOrbit.ts`). */
   keepOff?: (groundFn: HeightFunction, track: ArcTable) => readonly KeepOff[]
   /**
    * What the enemies and the boss stand on over `ground` when the level's `mechanics` opt in to the biome's twist
@@ -202,7 +202,7 @@ export interface BiomeDefinition {
   standOn?: (ground: HeightFunction, mechanics: LevelMechanics) => HeightFunction | undefined
   /** Moves an air enemy's placed spot out of the world's buildings (the city's towers, #323): scatter and formation alike, a formation's to where its approach sees it best (#871). */
   clearAir?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
-  /** Moves a ground enemy's trackside spot onto open ground (the city's pavements, #963): `spawnPlacement.ts` `placeTracksideWave`. */
+  /** Moves a ground enemy's trackside spot onto open ground (the city's pavements, #963): `tracksideWave.ts` `placeTracksideWave`. */
   clearGround?: (groundFn: HeightFunction, track: ArcTable) => SpotClearer
   /** The raised top a `perch` wave hangs over (`spawning/perch.ts`): the gym's Flame. */
   perch?: PerchSpec

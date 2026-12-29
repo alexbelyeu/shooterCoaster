@@ -33,9 +33,12 @@ import Pickups from '@/combat/pickups/Pickups'
 import ShotLinks from '@/combat/projectiles/ShotLinks'
 import ParticleExplosionPool from '@/effects/ParticleExplosion'
 import EnemySpawner from '@/entities/spawning/EnemySpawner'
+import type { WaveWorld } from '@/entities/spawning/wavePlacement'
 import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { projectedPx } from '@/entities/enemies/enemyReadability'
 import { hitPopupPlace } from '@/effects/hitPopupPlace'
+import { killPopup } from '@/effects/killPopup'
+import type { ScorePopupEvent } from '@/effects/ScorePopups'
 import type { PlacedSlip } from '@/entities/spawning/slipSpec'
 import { breakableSpans, hardRouteFor, hardRouteOf, towOf, withBackwards } from '@/track/mechanics'
 import { sampleTrackXZ, setTrackOutline } from '@/track/trackOutline'
@@ -69,7 +72,7 @@ function KillProjector() {
   useEffect(() => {
     const emitAt = (
       position: { x: number; y: number; z: number },
-      popup: { multiplier: number; score: number; label?: string; big?: 'boss' | 'prize'; trick?: number; call?: string },
+      popup: Omit<ScorePopupEvent, 'screenX' | 'screenY'>,
     ) => {
       vec.set(position.x, position.y, position.z).project(camera)
       const screenX = ((mirrorX() * vec.x + 1) / 2) * size.width
@@ -80,50 +83,42 @@ function KillProjector() {
     const onWord = (word: unknown) => useGameStore.getState().addFeat(word as string)
     const onKilled = (data: unknown) => {
       const d = data as EnemyKilledEvent
-      if (d.label && !d.trick) onWord(d.label)
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, big: d.big && (d.bossPart ? 'boss' : 'prize'), trick: d.trick, [d.trick ? 'call' : 'label']: d.label })
+      emitAt(d.position, killPopup(d))
     }
     const onBystander = (data: unknown) => {
       const d = data as BystanderHitEvent
-      emitAt(d.position, { multiplier: 1, score: -d.penalty, label: bystanderWarning(d.type) })
+      emitAt(d.position, { score: -d.penalty, label: bystanderWarning(d.type) })
     }
     const onSaved = (data: unknown) => {
       const d = data as BelayEvent
-      emitAt(d.position, { multiplier: useGameStore.getState().combo.multiplier, score: d.points, label: SAVED_WORD })
+      emitAt(d.position, { score: Math.round(d.points * useGameStore.getState().combo.multiplier), label: SAVED_WORD })
     }
-    const onWhipper = (data: unknown) => emitAt((data as BelayEvent).position, { multiplier: 1, score: 0, label: WHIPPER_WORD })
+    const onWhipper = (data: unknown) => emitAt((data as BelayEvent).position, { score: 0, label: WHIPPER_WORD })
     const onShattered = (data: unknown) => {
       const d = data as StatueShatteredEvent
-      emitAt(d.position, { multiplier: d.multiplier, score: d.score, call: 'Shatter!' })
+      emitAt(d.position, { score: d.score, call: 'Shatter!' })
     }
     const onBossHit = (data: unknown) => {
-      const { score, multiplier, position, radius } = data as BossHitEvent
+      const { score, position, radius } = data as BossHitEvent
       if (score <= 0) return
       const distance = camera.position.distanceTo(position)
       vec.copy(position).project(camera)
       if (vec.z > 1) return
       const r = projectedPx(radius, distance, size.height, (camera as THREE.PerspectiveCamera).fov)
       const at = hitPopupPlace(((mirrorX() * vec.x + 1) / 2) * size.width, ((1 - vec.y) / 2) * size.height, r, size.width)
-      eventBus.emit('score-popup:screen', { screenX: at.x, screenY: at.y, multiplier, score, hit: true })
+      eventBus.emit('score-popup:screen', { screenX: at.x, screenY: at.y, score, hit: true })
     }
-    eventBus.on('boss:hit', onBossHit)
-    eventBus.on('enemy:killed', onKilled)
-    eventBus.on('wave:announce', onWord)
-    eventBus.on(BYSTANDER_HIT_EVENT, onBystander)
-    eventBus.on(BELAY_SAVED_EVENT, onSaved)
-    eventBus.on(BELAY_WHIPPER_EVENT, onWhipper)
-    eventBus.on(STATUE_SHATTERED_EVENT, onShattered)
-    eventBus.on(BONUS_SCORED_EVENT, onKilled)
-    return () => {
-      eventBus.off('boss:hit', onBossHit)
-      eventBus.off('enemy:killed', onKilled)
-      eventBus.off('wave:announce', onWord)
-      eventBus.off(BYSTANDER_HIT_EVENT, onBystander)
-      eventBus.off(BELAY_SAVED_EVENT, onSaved)
-      eventBus.off(BELAY_WHIPPER_EVENT, onWhipper)
-      eventBus.off(STATUE_SHATTERED_EVENT, onShattered)
-      eventBus.off(BONUS_SCORED_EVENT, onKilled)
-    }
+    const offs = [
+      eventBus.on('boss:hit', onBossHit),
+      eventBus.on('enemy:killed', onKilled),
+      eventBus.on('wave:announce', onWord),
+      eventBus.on(BYSTANDER_HIT_EVENT, onBystander),
+      eventBus.on(BELAY_SAVED_EVENT, onSaved),
+      eventBus.on(BELAY_WHIPPER_EVENT, onWhipper),
+      eventBus.on(STATUE_SHATTERED_EVENT, onShattered),
+      eventBus.on(BONUS_SCORED_EVENT, onKilled),
+    ]
+    return () => offs.forEach((off) => off())
   }, [camera, size, vec])
 
   return null
@@ -256,6 +251,14 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
     const hard = track.mechanics && hardRouteOf(curve, track.mechanics)
     setTrackOutline(levelId, hard ? [sampleTrackXZ(curve), sampleTrackXZ(hard)] : [sampleTrackXZ(curve)])
   }, [levelId, curve, track.mechanics])
+  const waveWorld = useMemo(
+    (): WaveWorld => ({
+      trackTable, groundFn, walls, keepOff, clearAir, clearGround, hardRoute, spill, breakOut, slip,
+      trackScale: trackDims.trackScale, darkSections: track.darkSections,
+      bounds: def.bounds, perch: def.perch, pads: def.pads, roost: def.roost, bridge: def.bridge, surf: def.surf, planWake: def.wake,
+    }),
+    [trackTable, groundFn, walls, keepOff, clearAir, clearGround, hardRoute, spill, breakOut, slip, trackDims, track, def],
+  )
   const color1 = useMemo(() => hexToRgb(track.color1), [track.color1])
   const color2 = useMemo(() => hexToRgb(track.color2), [track.color2])
 
@@ -316,30 +319,12 @@ function LevelWorld({ levelId, config, ride, world }: { levelId: string; config:
             waves={bossOnly ? NO_WAVES : enemies}
             goldenBalloonCount={bossOnly ? 0 : goldenBalloons}
             goldenTarget={bossOnly || night ? undefined : goldenTarget}
-            trackTable={trackTable}
-            groundFn={groundFn}
+            world={waveWorld}
             bossGround={bossGround}
             boss={stageBoss}
             rideSpeeds={speeds}
-            trackScale={trackDims.trackScale}
-            walls={walls}
-            bounds={def.bounds}
-            keepOff={keepOff}
-            clearAir={clearAir}
-            clearGround={clearGround}
-            hardRoute={hardRoute}
             tow={tow}
-            darkSections={track.darkSections}
-            perch={def.perch}
-            pads={def.pads}
-            roost={def.roost}
-            spill={spill}
-            breakOut={breakOut}
-            bridge={def.bridge}
-            slip={slip}
-            surf={def.surf}
             squad={def.squad}
-            planWake={def.wake}
           />
         </TerrainContext.Provider>
         {config.champion && world.champion && !bossOnly && (

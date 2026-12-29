@@ -64,6 +64,8 @@ declare module '../e2eHook' {
     showstopper: boolean
     /** Whether the Showstopper's how-to line counts as seen (#2410); set it false to have the next one loaded show it. */
     showstopperHintSeen: boolean
+    /** Whether the run is its rider's first (`levels/firstRide.ts`); set it false for the calls every later ride has. */
+    firstRide: boolean
     /** Fires a loaded one round whichever enemy the rider can shoot puts the most of them in the blast; returns how many, 0 unfired
      *  with fewer than `atLeast`. `onBoss`: only round the boss's weak points open to shots, counting those. */
     fireShowstopper: (atLeast: number, onBoss?: boolean) => number
@@ -351,6 +353,12 @@ export default defineHook({
       set showstopperHintSeen(showstopperHintSeen: boolean) {
         useSettingsStore.setState({ showstopperHintSeen })
       },
+      get firstRide() {
+        return useGameStore.getState().firstRide
+      },
+      set firstRide(firstRide: boolean) {
+        useGameStore.setState({ firstRide })
+      },
       fireShowstopper: (atLeast: number, onBoss = false) => (probe.camera ? fireBestShowstopper(probe.camera, atLeast, onBoss) : 0),
       killNearest: (n: number) => {
         const victims = liveTargetsByDistance(probe.camera).slice(0, Math.max(0, n))
@@ -443,7 +451,7 @@ export default defineHook({
         return milestoneCall(milestone)
       },
       callTrick: (screenX: number, screenY: number) =>
-        eventBus.emit('score-popup:screen', { screenX, screenY, score: TRICK_POINTS, multiplier: 5, trick: TRICK_POINTS, call: TRICKS.lastChance }),
+        eventBus.emit('score-popup:screen', { screenX, screenY, score: TRICK_POINTS, trick: TRICK_POINTS, call: TRICKS.lastChance }),
       triggerHeld: () => getPointerState().down,
       aimPoint: () => {
         const p = getPointerState()

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useEffect, useState } from 'react'
+import { lazy, Suspense, useRef, useLayoutEffect, useState } from 'react'
 import { getPointerState, subscribePointer, type PointerKind } from '@/input/pointerInput'
 import { useGameStore } from '@/store/useGameStore'
 import { isInRun } from '@/store/startPhase'
@@ -26,7 +26,7 @@ export default function Crosshair() {
   const scale = reticleScale(kind, large)
 
   // Follow the active pointer (transform only, no layout reflow).
-  useEffect(() => {
+  useLayoutEffect(() => {
     return subscribePointer((p, type) => {
       if (ref.current) placeReticle(ref.current, p.x, p.y, p.kind, reticleScale(p.kind, useSettingsStore.getState().largeCrosshair))
       setKind(p.kind)
@@ -35,9 +35,8 @@ export default function Crosshair() {
     })
   }, [])
 
-  // Place on mount (keeps the aim across screens) and when the pointer kind
-  // or size changes (touch adds the offset + scale).
-  useEffect(() => {
+  // Before the paint: a passive effect lets a frame show it mid-screen at normal size (#2965).
+  useLayoutEffect(() => {
     if (!ref.current) return
     const p = getPointerState()
     placeReticle(ref.current, p.x, p.y, kind, scale)

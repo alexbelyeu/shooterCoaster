@@ -267,8 +267,20 @@ export function minifyGlsl(code) {
   return out + code.slice(from)
 }
 
+/** Two declarations in a row of the same type, whole, after a statement's end or a line's. */
+const TWIN_DECLARATIONS = new RegExp(`((?<=[;{}\\n])((?:uniform |varying |attribute )?(?:${TYPE}|sampler2D) )\\w+(?:=[^;{}]*|\\[\\d+\\]|,\\w+)*);\\2(?=\\w+[=;,[])`, 'g')
+
+/** `float a=1.;float b=2.;` → `float a=1.,b=2.;` (#2943). @param {string} text */
+function mergeDeclarations(text) {
+  for (let before; before !== text; ) {
+    before = text
+    text = text.replace(TWIN_DECLARATIONS, '$1,')
+  }
+  return text
+}
+
 /**
- * Joins `minifyGlsl`'s lines where one ends in `;`, `{`, `}` or `,`: GLSL reads no line but a preprocessor's. A line that
+ * Joins `minifyGlsl`'s lines, and their neighbouring declarations of one type, where one ends in `;`, `{`, `}` or `,`: GLSL reads no line but a preprocessor's. A line that
  * holds a `${…}` joins the next only when each is a plain number (`NUMBER_EXPR`), as other text may bring such a line; an
  * empty first or last line stays, keeping the literal apart from what it is put into.
  * @param {string} code
@@ -296,13 +308,15 @@ function joinParts(quasis, exprs) {
   let held = false
   quasis.forEach((text, part) => {
     const lines = text.split('\n')
+    let joined = ''
     lines.forEach((line, k) => {
       if (k > 0 || part === 0) held = /^\s*#/.test(line)
-      out += line
+      joined += line
       if (k === lines.length - 1) return
       const joins = !held && /[;{},]$/.test(line) && /^\s*[^\s#]/.test(lines[k + 1])
-      if (!joins) out += '\n'
+      if (!joins) joined += '\n'
     })
+    out += mergeDeclarations(joined)
     if (part === exprs.length) return
     out += exprs[part]
     held ||= !NUMBER_EXPR.test(exprs[part])

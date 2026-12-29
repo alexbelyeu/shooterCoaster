@@ -2,11 +2,13 @@
  * Ghost replay (#844): the aim and shots of a run on a fixed game-time timeline, recorded while the level plays and
  * sampled back on the next run of that level. Game time (`core/gameClock.ts`), not wall time, so a pause or the
  * slow-mo can't desync it. Per-frame code only: the storage codec is `ghost.ts`.
+ * The run's score at each second is recorded here too (#2944), for `scorePace.ts` to race the next run against.
  */
+import { RUN_SECONDS } from '@/levels/pacing'
 
 /** Seconds of game time between samples while recording. */
 export const GHOST_STEP_S = 0.05
-/** Samples kept: past it the timeline halves its rate (`decimateGhost`), it is never cut short. 120 s at 20 Hz. */
+/** Samples kept: 120 s at 20 Hz, twice the longest ride (`RUN_SECONDS`), so only a level a test holds open is cut short. */
 export const GHOST_MAX_SAMPLES = 2400
 /** Aim is stored as 10 bits per axis over the viewport. */
 export const GHOST_AXIS_MAX = 1023
@@ -31,22 +33,6 @@ export interface GhostPoint {
   index: number
 }
 
-/**
- * Halves the timeline in place: every other sample is kept, a dropped sample's shot folds into the one before it,
- * and the step doubles.
- */
-export function decimateGhost(track: GhostTrack): void {
-  const { x, y, shot } = track
-  const half = Math.ceil(track.count / 2)
-  for (let i = 0; i < half; i++) {
-    x[i] = x[2 * i]
-    y[i] = y[2 * i]
-    shot[i] = shot[2 * i] | (2 * i + 1 < track.count ? shot[2 * i + 1] : 0)
-  }
-  track.count = half
-  track.step *= 2
-}
-
 /** The aim at game time `t`, between the two samples around it; held at the first and last sample outside the track. */
 export function sampleGhost(track: GhostTrack, t: number, out: GhostPoint): void {
   const f = Math.min(track.count - 1, Math.max(0, t / track.step))
@@ -67,10 +53,21 @@ export const recording: GhostTrack = {
 }
 let shotsSeen = 0
 
+/** The run's score as each whole second of level time began: `count` of them so far, none for the last second's end. */
+export const scoreMarks = { count: 0, at: new Float64Array(RUN_SECONDS) }
+
+/**
+ * One playing frame at level time `t` (the ride timer's, which a pause holds and the slow-mo leaves alone, so second 20
+ * is the same moment of any two runs): `score` fills every second begun by `t`.
+ */
+export function recordScore(t: number, score: number): void {
+  while (scoreMarks.count <= t && scoreMarks.count < RUN_SECONDS) scoreMarks.at[scoreMarks.count++] = score
+}
+
 /** A run starts: the recording starts over. */
 export function resetGhostRecording(): void {
-  recording.step = GHOST_STEP_S
   recording.count = 0
+  scoreMarks.count = 0
   shotsSeen = 0
 }
 
@@ -79,8 +76,7 @@ export function resetGhostRecording(): void {
  * run's shot count marks the sample the frame falls in.
  */
 export function recordGhost(t: number, nx: number, ny: number, shots: number): void {
-  while (recording.count * recording.step <= t) {
-    if (recording.count === GHOST_MAX_SAMPLES) decimateGhost(recording)
+  while (recording.count * GHOST_STEP_S <= t && recording.count < GHOST_MAX_SAMPLES) {
     const i = recording.count++
     recording.x[i] = Math.round(Math.min(1, Math.max(0, nx)) * GHOST_AXIS_MAX)
     recording.y[i] = Math.round(Math.min(1, Math.max(0, ny)) * GHOST_AXIS_MAX)

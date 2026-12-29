@@ -31,6 +31,9 @@ From the sheet and `review.json` (57 s ridden, 7% with nothing shootable, boss d
   pale sand that the Giant Scorpion brings down as it ploughs through (`level2-buried-city-before-after.jpg`).
   A long chain raises the city's half-buried houses out of the sand, a quarter with each milestone (25, 50, 75, 100), their windows
   lit and the shaded dunes gold; the boss ploughs under those its claws reach (#2902, `level2-buried-houses-before-after.jpg`).
+  The final lift climbs through what is left of the old town (#2946, `level2-old-town-before-after.jpg`; day, night, phones, before over or
+  left of after): two towers inside its turn lean their upper storeys out over the rails, and the rails cross flat roofs where there was one
+  pale slope. By night the sand stays dark under a long chain, so the windows light the ground.
 - **32–46 s, the Giant Scorpion.** Framed well (shootable 11.1 of 14 s), but it is every boss's dance: burst out of a
   perch, strike, burrow, burst out again. Nothing about the ride or the world changes.
 - **46–57 s, after the boss.** The run rolls on 10.6 s past the kill with nothing to shoot (sheet frames 50–56 s red):

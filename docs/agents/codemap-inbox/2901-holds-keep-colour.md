@@ -1,1 +1,0 @@
-- `src/levels/environments/`: on a long chain level 6's holds are dimmed and softened in their own colour, not greyed (`biomes/gym/grimeShader.ts` `holdFragment`), and its champion leans to face the rider climbing at him (`biomes/gym/champion.ts` `pose`, pinned by `shared/champion.test.ts`) (#2901).

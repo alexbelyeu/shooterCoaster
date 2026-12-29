@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compile, type CompiledSong } from '@/audio/scrim/score'
 import { SCORES, scoreIdFor } from './index'
-import { NIGHT_RULES } from './night'
+import { bare, NIGHT_RULES } from './night'
 import { scoreSlot } from './scoreSlot'
 import { addWorldScores } from './table'
 
@@ -29,7 +29,7 @@ describe('night takes (#2471)', () => {
       const voices = day.voices.map((v) => v.name)
       for (const name of [...Object.keys(rule.voices), ...Object.keys(rule.bars)]) expect(voices).toContain(name)
       for (const [voice, bars] of Object.entries(rule.bars)) {
-        const written = SCORES[level].split('\n').filter((l) => new RegExp(`^${voice}\\s*\\|`).test(l)).flatMap((l) => l.split('|').map((b) => b.replace(/\s+/g, '')))
+        const written = SCORES[level].split('\n').filter((l) => new RegExp(`^${voice}\\s*\\|`).test(l)).flatMap((l) => l.split('|').map(bare))
         for (const bar of Object.keys(bars)) expect(written, `${voice}: ${bar}`).toContain(bar)
       }
     })

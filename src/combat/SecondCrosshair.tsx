@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import ReticleMarks from './ReticleMarks'
 import { placeReticle, reticleScale } from './reticleDom'
@@ -10,7 +10,7 @@ export default function SecondCrosshair() {
   const [firing, setFiring] = useState(secondAim.down)
   const large = useSettingsStore((s) => s.largeCrosshair)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const show = () => {
       if (ref.current) placeReticle(ref.current, secondAim.x, secondAim.y, secondAim.kind, reticleScale(secondAim.kind, large))
       setFiring(secondAim.down)

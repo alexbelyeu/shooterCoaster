@@ -35,7 +35,7 @@ export const champion: Champion = {
     lightDisc(SUN, GOLD, 72, 128, 12),
     // His wings, banded like the tomb's paintings.
     ...[-1, 1].map((s) =>
-      mergePainted(['#19d0b8', GOLD, '#e0402a'].map((color, i) => painted(new THREE.CircleGeometry(180 - 36 * i, 9, 0, 1), color, [0, 40, i - 62], [0, 0, 0], [s, 1, 1]))),
+      mergePainted([GOLD, '#10207a', '#b02818', '#0c6a68'].map((color, i) => painted(new THREE.CircleGeometry([190, 180, 120, 80][i], 9, -0.6, 1.6), color, [0, 40, i - 62], [0, 0, 0], [s, 1, 1]))),
     ),
     ...SLABS.map((_, i) => sunShaded(painted(new THREE.DodecahedronGeometry(34), '#d08a3a', [0, 0, 0], [i, i, 0], [1, 1, 0.6]))),
   ],

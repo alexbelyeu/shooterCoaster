@@ -135,8 +135,9 @@ export function followCourse(c: Course, m: Manoeuvre, wingGem: number, dt: numbe
 /** Its ball lightning, from its core while its sails hold steady and three at once as its lanterns shut, passing the camera `side` to one side (alternating) and `drop` below. */
 export const ROC_THROW = { every: 2.4, flightS: 2.2, side: 90, drop: 20, wobble: 26, overshoot: 0.12, pool: 6 } as const
 
-/** Its defeat: struck by its own thunder, its wing sails fold shut (`fold` radians over `foldS`) and it tumbles into the cloud sea. */
-export const ROC_FALL = { gravity: 240, tumble: 1.6, pitch: 1.1, exitSeconds: 3.5, under: 300, fold: 1.3, foldS: 0.9 } as const
+/** Its defeat: struck by its own thunder, its wing sails fold shut (`fold` radians over `foldS`) and it tumbles off to
+ * the right (`aside` units a second), whole in the view, down through the hole the cloud sea springs open (#2947). */
+export const ROC_FALL = { gravity: 330, tumble: 1.6, pitch: 1.1, exitSeconds: 3.5, aside: 130, fold: 1.3, foldS: 0.9 } as const
 
 export interface RocPose {
   /** Added to its anchor's height (the bob and the rise). */
@@ -264,9 +265,18 @@ export function carryAt(out: CarryState, sinceWings: number): CarryState {
   return out
 }
 
-/** Its core is shut only while the rock it let go is out (`rockOut`: held or falling), so a rock shot at once leaves no gap (#2177). */
-export function chestOpen(c: CarryState, rockOut: boolean): boolean {
-  return c.stage === 'grab' || c.stage === 'hold' || (c.stage === 'after' && !rockOut)
+/**
+ * Its carry after dark (#2952): its lightning holds the rock `front` before its core, on the rider's line to it, and the
+ * core is shut behind it until `hits` shots have broken the rock. By day it hangs in its claws, the core open over it.
+ */
+export const ROC_NIGHT = { label: 'Break the Rock!', front: 190, hits: 3 } as const
+
+/**
+ * Its core is shut only while the rock it let go is out (`rockOut`: held or falling), so a rock shot at once leaves no gap
+ * (#2177); by `night` while it holds one too (`ROC_NIGHT`).
+ */
+export function chestOpen(c: CarryState, rockOut: boolean, night = false): boolean {
+  return c.stage === 'grab' || (c.stage === 'hold' && !(night && rockOut)) || (c.stage === 'after' && !rockOut)
 }
 
 /** The shortest fall, and the longest: one rock serves the carry, so a drop must land before the next grab starts. */

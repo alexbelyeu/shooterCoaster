@@ -24,9 +24,9 @@ export interface VolcanoFlood {
 }
 
 /**
- * The flood's colour (HDR, so Bloom takes the brightest of it) and its reach from the hole, world units. It lights the wall as
- * ledged rock lit from its floor (#2098), not one flat orange sheet: a face turned from the hole keeps 0.2 of it, the wall
- * dims to 0.08 by 600 above the hole, and strata 130 tall (wavering round the cone) keep 0.3 in their shadowed part.
+ * The flood's colour (HDR, so Bloom takes the brightest of it) and how far from the hole it falls to a third, world units. It lights the wall as
+ * ledged rock (#2098), not one flat orange sheet: a face turned from the hole keeps 0.2 of it, the wall
+ * is brightest 500 up, about the hole's height, and dark at its foot and far above (#2949), and strata 130 tall (wavering round the cone) keep 0.3 in their shadowed part.
  */
 const FLOOD = { color: new THREE.Color(0xff5a18).multiplyScalar(1.6), reach: 2400 } as const
 
@@ -45,10 +45,10 @@ function cutHoles(material: THREE.MeshPhongMaterial, holes: readonly { x: number
     common: `uniform vec3 uHoles[${MAX_HOLES}];\nuniform float uFlood;\nuniform vec3 uFloodAt;\nuniform vec3 uFloodColor;\nvarying vec3 vHoleWorld;\n${magmaGlsl}`,
     clipping_planes_fragment: `float lip=1e9;for(int i=0;i<${MAX_HOLES};i++)lip=min(lip,distance(vHoleWorld,uHoles[i])-${CONE_HOLE.radius}.);if(lip<0.)discard;`,
     // The flood lights the inside only (its back faces), brightest round the hole and over the whole cone further off, on the
-    // faces turned to the hole (the flat-shaded `normal`, view space), low on the wall and on each stratum's lit part.
+    // faces turned to the hole (the flat-shaded `normal`, view space), about its height on the wall and on each stratum's lit part.
     emissivemap_fragment: `vec3 c=fromSite(vHoleWorld);vec2 m=wake(c),p=vec2(atan(c.x,c.z)*8.,c.y/110.);p=plates(p,length(fwidth(p)));
-totalEmissiveRadiance+=MAGMA*((gl_FrontFacing?.4*p.x+3.*m.x+m.y*dot(p,vec2(1.,.18)):.5*p.x+.65*p.y*exp(-c.y/400.))+2.*(1.-smoothstep(0.,9.,lip)));
-if(!gl_FrontFacing){vec3 r=vHoleWorld-uFloodAt;float b=fract(r.y/130.+.12*(sin(r.x*.013+r.z*.004)+.7*sin(r.z*.031-r.x*.017)));totalEmissiveRadiance+=uFloodColor*uFlood*(.2+.8*max(dot(normal,normalize((viewMatrix*vec4(uFloodAt,1.)).xyz+vViewPosition)),0.))*mix(1.,.08,smoothstep(0.,600.,r.y))*(1.-.7*smoothstep(0.,${FLOOD.reach}.,length(r)))*mix(.3,.75+.25*b,smoothstep(.35,.5,b));}
+totalEmissiveRadiance+=MAGMA*((gl_FrontFacing?.4*p.x+3.*m.x+m.y*dot(p,vec2(1.,.18))+.8*exp(-lip/50.):.5*p.x+.65*p.y*exp(-c.y/200.))+2.*(1.-smoothstep(0.,9.,lip)));
+if(!gl_FrontFacing){vec3 r=vHoleWorld-uFloodAt;float b=fract(r.y/130.+.12*(sin(r.x*.013+r.z*.004)+.7*sin(r.z*.031-r.x*.017)));totalEmissiveRadiance+=uFloodColor*uFlood*(.2+.8*max(dot(normal,normalize((viewMatrix*vec4(uFloodAt,1.)).xyz+vViewPosition)),0.))*exp(.4-abs(c.y/200.-2.5))*exp(-length(r)/${FLOOD.reach}.)*mix(.3,.75+.25*b,smoothstep(.35,.5,b));}
 totalEmissiveRadiance=sulphur(totalEmissiveRadiance,p.x,vHoleWorld);`,
   })
 }

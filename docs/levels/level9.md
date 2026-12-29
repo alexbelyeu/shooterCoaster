@@ -20,6 +20,8 @@ over the slow finale); the `challenge` gate's figures are near their limits: bas
 - **0–8 s, the station and the lift.** Kite raiders and storm puffs ahead while the chain climbs past the lighthouse:
   well paced (5–10 targets), but it is level 1's lift with kites for balloons and level 2's with crows. At 8 s the
   lighthouse fills the right of the frame and one target is left.
+  Since #2908 the launch runs along a planked quay round a bay bitten out of Harbour Island's south shore: open air and cloud
+  left and ahead of the rider from the first second (`2908-harbour-bay.jpg`: before, after, night, phone).
 - **10–14 s, the crest and the drop.** "Round the Islands!" sends 30 kites in a spiral: 23 shootable at 14 s, a cloud of
   red specks rather than a moment.
 - **16–17 s, the whiteout.** "Into the Storm!" over a blank white frame: the dip under the cloud sea is a dark section in
@@ -77,6 +79,8 @@ Then #2565: the place changes with him. His first gust swings an island over the
 climbs for the rocks six more rise out of the hole on both sides, a pass he hangs at the end of; then he pulls them on up
 and the cloud sea shut under the ride (`hauledIslands.hot.ts`). The sun he hid breaks out low behind him as
 he arrives (#2622): a gold skyline and cloud floor under a deep blue sky, so his white checks are the brightest thing in it.
+Struck down he lets go of all of it (#2947): he tumbles off to the right through the cloud sea as it springs open, the pass comes
+down round the car again and the dawn sky comes back (`2947-fortress-falls.jpg`: before and after, day, night, phone).
 
 **Sky mantas (#1344): changed, not dropped.** As filed they were a third enemy with no reason to be there. Now they are
 what lives under the cloud sea: never seen until the clouds part, then gliding up out of the hole and across the drop under

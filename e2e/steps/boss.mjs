@@ -1,6 +1,7 @@
 /** The boss step (per-level checks in `../bossChecks.mjs`) and its kill cam. */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { launchBrowser } from '../../scripts/headless.mjs'
 import { waitFrames, waitVisible } from '../pageChecks.mjs'
 import { BOSS_FIGHT_SECONDS } from '../pacingMetric.mjs'
 import { FRAME_DEADLINE_MS, OUT, SHOT_TIMEOUT } from '../smokeConfig.mjs'
@@ -414,13 +415,7 @@ async function killCamCheck(page, level) {
   if (card) {
     // Two frames so the card's first frame is drawn, then the card alone.
     await waitFrames(page, 2, { minMs: 500, maxMs: 8000, pollMs: 100 })
-    const { lit } = await page.evaluate(() => {
-      const c = document.querySelector('.results-killcam canvas')
-      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
-      let sum = 0
-      for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]
-      return { lit: sum / (d.length / 4) / 3 }
-    })
+    const { luma: lit } = await cardState(page)
     result.meanLuma = Math.round(lit)
     if (!(lit > 8)) problems.push(`kill-cam: the card's frame is blank (mean ${lit.toFixed(1)})`)
     await page.locator('.results-killcam').screenshot({ path: path.join(OUT, `${level}-killcam.png`), timeout: SHOT_TIMEOUT })
@@ -431,9 +426,32 @@ async function killCamCheck(page, level) {
   return { problems, result }
 }
 
+/** The kill-cam card's mean brightness now, and whether the game's graphics are lost. */
+function cardState(page) {
+  return page.evaluate(() => {
+    const c = document.querySelector('.results-killcam canvas')
+    const d = c?.getContext('2d').getImageData(0, 0, c.width, c.height).data ?? []
+    let sum = 0
+    for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]
+    const lost = [...document.querySelectorAll('canvas')].some((canvas) => canvas.getContext('webgl2')?.isContextLost())
+    return { luma: d.length ? sum / (d.length / 4) / 3 : null, lost }
+  })
+}
+
+/** Plays the file in a browser of its own: losing the game's graphics process, or its load, can't blank the player (#2997). */
+async function playApart(clip) {
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage()
+    return await page.evaluate(playClip, clip)
+  } finally {
+    await browser.close()
+  }
+}
+
 /**
- * The kill-cam's clip (#2692): the plate under the print makes a video and downloads it. The file is played back in the
- * page: 4 to 8 s, 720 px or more on its short side, under 6 MB, its first and last frames not blank and not the same
+ * The kill-cam's clip (#2692): the plate under the print makes a video and downloads it. The file is played back in
+ * a second browser: 4 to 8 s, 720 px or more on its short side, under 6 MB, its first and last frames not blank and not the same
  * (`<level>-clip-first.png`, `-last.png`).
  */
 async function clipCheck(page, level) {
@@ -448,12 +466,13 @@ async function clipCheck(page, level) {
   await file.saveAs(saved)
   const bytes = readFileSync(saved)
   const isMp4 = bytes.toString('latin1', 4, 8) === 'ftyp'
-  const played = await page.evaluate(playClip, { data: bytes.toString('base64'), type: isMp4 ? 'video/mp4' : 'video/webm' })
+  const played = await playApart({ data: bytes.toString('base64'), type: isMp4 ? 'video/mp4' : 'video/webm' })
   const { shots, ...figures } = played
   const draws = await page.evaluate(() => window.__SC_TEST__.killCam.clipDraws)
-  const result = { name, bytes: bytes.length, draws, ...figures }
+  const card = await cardState(page)
+  const result = { name, bytes: bytes.length, draws, card, ...figures }
   const problems = []
-  const report = () => ({ problems: problems.map((p) => `${p} [${name}, ${bytes.length} bytes, ${isMp4 ? 'MP4' : 'WebM'}, ${draws} frames drawn]`), result })
+  const report = () => ({ problems: problems.map((p) => `${p} [${name}, ${bytes.length} bytes, ${isMp4 ? 'MP4' : 'WebM'}, ${draws} frames drawn, the card after it ${card.luma === null ? 'gone' : `mean ${card.luma.toFixed(1)}`}, graphics ${card.lost ? 'lost' : 'up'}]`), result })
   if (!making) problems.push('clip: the plate never said it was making the clip')
   if (!name.endsWith(isMp4 ? '.mp4' : '.webm')) problems.push(`clip: ${name} holds ${isMp4 ? 'an MP4' : 'a WebM'}`)
   if (bytes.length > 6e6) problems.push(`clip: ${bytes.length} bytes, over 6 MB`)
@@ -478,7 +497,10 @@ async function clipCheck(page, level) {
   return report()
 }
 
-/** In the page: a video file's length, size, and the mean brightness of the picture in its first and last frames. */
+/**
+ * In a page: each picture is grabbed when the player says it has presented it (`requestVideoFrameCallback`): at
+ * `loadeddata` or `seeked` it may still have the one before, or none, to draw (#2997). Returns a video file's length, size, and the mean brightness of the picture in its first and last frames.
+ */
 async function playClip({ data, type }) {
   const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type }))
   const video = Object.assign(document.createElement('video'), { muted: true, preload: 'auto' })
@@ -489,15 +511,24 @@ async function playClip({ data, type }) {
       setTimeout(() => reject(new Error(`no ${event} in 20 s`)), 20000)
     })
   try {
+    // Resolves with the picture's time in the file.
+    const presented = () =>
+      new Promise((resolve, reject) => {
+        video.requestVideoFrameCallback((_, { mediaTime }) => resolve(mediaTime))
+        setTimeout(() => reject(new Error('no picture presented in 20 s')), 20000)
+      })
     const loaded = until('loadeddata')
+    const opening = presented()
     video.src = url
-    await loaded
+    await Promise.all([loaded, opening])
     const { videoWidth: width, videoHeight: height } = video
     const canvas = Object.assign(document.createElement('canvas'), { width, height })
     const context = canvas.getContext('2d', { willReadFrequently: true })
     // The picture's middle, inside the painted board: the board alone is never blank.
     const grab = () => {
+      context.clearRect(0, 0, width, height)
       context.drawImage(video, 0, 0)
+      if (!context.getImageData(0, 0, 1, 1).data[3]) throw new Error('the player had no picture to draw')
       const d = context.getImageData(width * 0.2, height * 0.1, width * 0.6, height * 0.25).data
       return { shot: canvas.toDataURL('image/png'), d }
     }
@@ -509,8 +540,9 @@ async function playClip({ data, type }) {
     const first = grab()
     // A recorder's WebM carries no length: a seek past the end lands on the last frame and finds it.
     const ended = until('seeked')
+    const closing = presented()
     video.currentTime = 1e6
-    await ended
+    await Promise.all([ended, closing])
     const seconds = Math.round(video.currentTime * 100) / 100
     const last = grab()
     return {

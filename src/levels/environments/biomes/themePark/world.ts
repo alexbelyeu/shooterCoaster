@@ -1,6 +1,7 @@
 import type { World } from '@/levels/environments/worlds'
 import { worldMechanics } from '@/levels/levelMechanics'
 import { themePark } from '.'
+import BarkerBoard from '@/ui/hud/BarkerBoard'
 import Balloon from '@/entities/enemies/Balloon'
 import BalloonAnimal from '@/entities/enemies/BalloonAnimal'
 import { BALLOON_WARMUP } from '@/entities/enemies/balloonAssets'
@@ -31,6 +32,7 @@ export const world: World = {
   station,
   miss,
   trick,
+  barkerBoard: BarkerBoard,
   scenery,
   nightSight,
   rareSight,

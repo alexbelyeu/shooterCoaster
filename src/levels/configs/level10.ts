@@ -52,18 +52,18 @@ export const level10: LevelConfig = {
     waves: [
       { type: 'bat', count: 10, waveLabel: 'Bats!', formation: 'v', formationSpread: 3, weight: 2 },
       { type: 'bat', count: 8, formation: 'ring', formationSpread: 3.5, weight: 2 },
-      { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'v', formationSpread: 3 },
       // Over the lift's crest, close and small (#2324): on the climb the seat looks up past the winding wheel, where an
-      // upright phone had nothing to shoot for 1.9 s.
-      { type: 'bat', count: 8, formation: 'ring', ...over(300, 0, 190, 1.2), weight: 2 },
-      { type: 'bat', count: 8, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
+      // upright phone had nothing to shoot for 1.9 s. At 4 s, not 5, so they are in reach by the slow part (#2906); the row at 3 s fills the climb before.
+      { type: 'bat', count: 8, waveLabel: 'Up the Trestle!', formation: 'ring', ...over(300, 0, 190, 1.2) },
+      { type: 'bat', count: 2, formation: 'ring', ...over(420, 0, 150, 1.2), weight: 2 },
+      { type: 'bat', count: 6, waveLabel: 'Down the Shaft!', formation: 'spiral', formationSpread: 3.5, weight: 2 },
       // The skeleton miners (#1339) wait on the side rail beside the drift and race the car along it (9.8-15 s on the
       // ride). Where their carts sit follows the car (`minerRace.hot.ts`), not the wave's time: at 9 s they stand on the
       // rail's start, in the frame all the way down the shaft, so the banner names what the rider sees (#2257; at 10 s
       // it was all but over before they came).
       { type: 'skeletonMiner', count: 3, waveLabel: 'Skeleton Miners!', weight: 2 },
       // Six, not eight, in the drift's two flocks (#1610): its roosts are the rest.
-      { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'v', formationSpread: 4, echo: true },
+      { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'ring', ...over(600, 0, 60, 2), echo: true },
       { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, echo: true },
       { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
       { type: 'bat', count: 5, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
@@ -74,7 +74,8 @@ export const level10: LevelConfig = {
       // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
       // the line, every other one freeing a ghost lantern (#1338) as it does (`breakOut`, `biomes/mine/ghostShift.ts`).
       { type: 'ghostLantern', count: 6, waveLabel: "Shift's On!", breakOut: true, weight: 2 },
-      batRing(5, 2.2, LAKE_FAR, { waveLabel: 'Over the Lake!', weight: 2 }),
+      // Nearer than the rings after it (#2906): from 1300 ahead, a phone had one target from 24 to 26 s.
+      batRing(5, 2.2, LAKE_NEAR, { waveLabel: 'Over the Lake!', weight: 2 }),
       batRing(4, 2.4, LAKE_FAR, { weight: 2 }),
       batRing(4, 2.2, LAKE_FAR, { weight: 2 }),
       batRing(8, 2.4, LAKE_NEAR, { waveLabel: 'The Whole Colony!', weight: 2 }),
@@ -84,7 +85,8 @@ export const level10: LevelConfig = {
       batRing(5, 2.2, GEODE_TURN, { weight: 13 }),
     ],
     boss: 'mineWyrm',
-  }), [[1], { type: 'bat', count: 3, formation: 'ring', ...over(700, 0, 90, 2) }],
+  }), [[1], { type: 'bat', count: 5, formation: 'ring', ...over(700, 0, 90, 2) }],
+    [[3], { type: 'bat', count: 6, formation: 'ring', ...over(700, 0, 210, 1) }],
     [[39], roostPour('wyrm:plunges', 4, 700)],
     [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
     [[34], batRing(5, 2.2, GEODE_TURN)],

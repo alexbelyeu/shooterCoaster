@@ -1,3 +1,0 @@
-- `src/entities/enemies/`: `EnemyBase` registers its collision target on the frame its fly-in or wait ends, never in an effect after React renders it (`enemyArrival.test.ts` mounts it in Node with a stub renderer): what reads the targets a frame later (level 5's lava bombs) otherwise saw one enemy fewer on some runners (#2836).
-- `src/entities/bosses/`: a boss's tell stops on the frame `BossSpawner` brings it in (`BossProps.arrived`, read live), not once React has rendered `active` (#2836).
-- `e2e/`, `scripts/`: the pacing step's flicker probe reads the settled frame, drawn on every held frame from the third (#2836).

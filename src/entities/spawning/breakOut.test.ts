@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { placeBreakOut, secondsToRide, type BreakOutSlot } from './breakOut'
-import type { RideAhead } from './spawnPlacement'
+import type { RideAhead } from './rideAhead'
 
 /** A rider at 200 units a second. */
 const ride: RideAhead = { entry: 0, window: 0, trackScale: 1, riddenAfter: (t) => 200 * t }

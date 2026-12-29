@@ -7,7 +7,7 @@ import { createRevealWait } from '../revealWait.mjs'
 import { COMBAT_MIN_FRAMES, COMBAT_SECONDS, OUT, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { getStats, runReport } from './level.mjs'
 import { fallsShot, ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
-import { ONLINE_ENDPOINT, entryRowProblems, leaderboardEntryProblems, resultsEnterProblems, resultsScreenProblems } from './results.mjs'
+import { ONLINE_ENDPOINT, entryRowProblems, leaderboardEntryProblems, pastFirstFinish, resultsEnterProblems, resultsScreenProblems } from './results.mjs'
 import { COMBO_WIDEST_PRIME, FRENZY_PRIME, audioBurstProblems, cameraWeightProblems, weaponAimProblem, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
 import { FLIGHT_STEP_S, flyOut, frozenEnemyTarget } from './target.mjs'
 
@@ -175,6 +175,7 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
     await frozenEnemyTarget(page)
     await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
   }
+  if (resultsScreen) await pastFirstFinish(page, id)
   // With `leaderboard`, seed nine entries so this run places 4th, in the same turn as the end so the score can't move.
   const seeding = await page.evaluate(
     ([lid, seed, endpoint, medal]) => {
@@ -600,12 +601,12 @@ async function bystanderProblems(page, id) {
     const before = s.stats()
     const hit = s.shootBystander()
     await new Promise((resolve) => setTimeout(resolve, 250))
-    return { hit, before, after: s.stats(), hint: document.querySelector('.hud-bystander-hint')?.textContent ?? null }
+    return { hit, before, after: s.stats(), warning: document.querySelector('.score-popup--penalty .score-popup-label')?.textContent ?? null }
   })
   if (!r) return []
   await page.screenshot({ path: path.join(OUT, `${id}-bystander.png`), timeout: SHOT_TIMEOUT })
   await page.evaluate(() => { window.__SC_TEST__.holdFeedback = false })
-  const { hit, before, after, hint } = r
+  const { hit, before, after, warning } = r
   if (!hit) return ['no live climber to check the bystander penalty on']
   const problems = []
   const expected = Math.max(0, before.score - hit.penalty)
@@ -613,7 +614,7 @@ async function bystanderProblems(page, id) {
   if (after.combo !== 0) problems.push(`bystander hit left the combo at ${after.combo}`)
   if (after.kills !== before.kills || after.hits !== before.hits) problems.push('bystander hit counted as a kill or a hit')
   if (after.bystandersHit !== 1) problems.push(`bystandersHit ${after.bystandersHit}, expected 1`)
-  if (!hint) problems.push("no don't-shoot hint after the first bystander hit")
+  if (!warning) problems.push("the first bystander hit's popup didn't say the don't-shoot rule")
   console.log(`  ${id} bystander: score ${before.score} → ${after.score}, combo ${before.combo} → ${after.combo} (${hit.id}, ${before.onScreenBystanders} climbers on screen)`)
   return problems
 }

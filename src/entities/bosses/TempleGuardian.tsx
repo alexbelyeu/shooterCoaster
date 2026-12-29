@@ -2,6 +2,7 @@ import { getCollisionTargets } from '@/combat/CollisionManager'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { eventBus } from '@/core/EventBus'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { DEATH_STYLES, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
 import { encore } from '@/levels/environments/biomes/jungle/encore'
@@ -10,7 +11,6 @@ import { TEMPLE_SPIDER_GEO } from '@/entities/enemies/jungleEnemyAssets'
 import { SCORE_VALUES } from '@/levels/scoring'
 import { GUARDIAN_BANKS, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
 import { distanceAtT } from '@/track/arcLength.hot'
-import { useGameStore } from '@/store/useGameStore'
 import { DUSK } from '@/levels/environments/shared/dusk'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { damp, smoothingFactor } from '@/track/cameraRig.hot'
@@ -25,19 +25,18 @@ import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
-  GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_GLOW, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_JAW_AT,
+  GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_FALSE_MAT, GUARDIAN_GLOW, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_JAW_AT,
   GUARDIAN_JAW_GEO, GUARDIAN_MOUTH_GEO, GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_THROAT_GEO, GUARDIAN_THROAT_MAT,
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_WADE,
-  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, crumbleSink, crumbleTilt, footfallBetween, guardianShut, heartOnBrow,
+  GUARDIAN_NIGHT, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_WADE,
+  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, buried, burnsTrue, crumbleSink, crumbleTilt, falseGlow, footfallBetween, guardianShut, heartOnBrow,
   heartRadius, jawAngle, leanTarget, nextStance, rearOffset, rearSwapped, riseOffset,
   slamClock, slamMomentBetween, slamRaise, throatFall, throatRecoil, type GuardianStance,
 } from './guardianMotion.hot'
 import { JUNGLE_GUARDIAN_THROAT as throat } from '@/levels/environments/biomes/jungle/jungleLevel'
 
-const B = GUARDIAN_BODY
 const SIDES = [1, -1] as const
 const WEAK_POINTS = TEMPLE_GUARDIAN.weakPoints
 /** Its arms' swing about the shoulder: fists on the ground in front at rest, over its head raised. */
@@ -154,7 +153,6 @@ export default function TempleGuardian(props: BossProps) {
   }, [camera, groundFn])
 
   const move = useMemo(() => {
-    const night = useGameStore.getState().runVariant === 'night'
     const heartTarget = `boss:${id}:${HEART}`
     let placed = false
     let yaw = 0
@@ -172,6 +170,7 @@ export default function TempleGuardian(props: BossProps) {
     let nextShake = 0
     let hurled = 0
     let rumbles = 0
+    let called = false
     /** A block hurled at the rider, off one arm then the other (or off `off`), dust bursting where it breaks loose. */
     const hurl = (off?: THREE.Object3D | null) => {
       const i = hurled++ % 2
@@ -188,7 +187,7 @@ export default function TempleGuardian(props: BossProps) {
       shake(SLAM_TRAUMA)
       hurl()
     }
-    return ({ root, parts, state, dt, age, sinceDefeat, retract }: BossFrame) => {
+    return ({ root, parts, state, dt, age, sinceDefeat, retract, night }: BossFrame) => {
       const fighting = sinceDefeat < 0
       const narrow = isNarrow(camera)
       camera.getWorldPosition(_cam)
@@ -231,21 +230,34 @@ export default function TempleGuardian(props: BossProps) {
       const down = lunge >= 0.5 || (stance === 'rear' && !swapped && laid)
       const bank = place !== 'throat' && place !== 'site' && GUARDIAN_BANKS[place]
       const standing = bank || stance === 'reared'
-      GUARDIAN_STONE_MAT.color.lerpColors(STONE_DAY, STONE_DUSK, DUSK.value)
-      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : STONE_GLOW.dusk * DUSK.value
-      GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * DUSK.value
+      // Under the night's own dark he keeps the day's stone, lit by his glow
+      const dusk = night ? 0 : DUSK.value
+      GUARDIAN_STONE_MAT.color.lerpColors(STONE_DAY, STONE_DUSK, dusk)
+      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : STONE_GLOW.dusk * dusk
+      GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * dusk
       const slamming = fighting && standing && !wading
 
       // Its glyphs shut through each slam while it stands; its heart shut through the lunge and the rear.
       const clock = slamClock(stance, since)
       const shut = fighting && (standing ? !wading && guardianShut(clock) : stance !== 'lowered')
-      for (const w of WEAK_POINTS) retract(w.id, shut)
+      const risen = stance !== 'first' || !buried(clock)
+      if (night && fighting && risen && !called) {
+        called = true
+        eventBus.emit('wave:announce', GUARDIAN_NIGHT.label, 'line')
+      }
+      // Through his slams too, or the night has less open than the day.
+      const dealt = night && fighting && standing && risen
+      for (let i = 0; i < WEAK_POINTS.length; i++) {
+        const paired = dealt && i < HEART_AT && state.hp[i] > 0 && state.hp[i ^ 1] > 0
+        retract(WEAK_POINTS[i].id, paired ? !burnsTrue(i, age) : shut)
+      }
+      if (night) GUARDIAN_FALSE_MAT.emissiveIntensity = falseGlow(age)
       // Hit as drawn: small in its throat, the old brow glyph's size on its brow (a target registered at the spec's throat size).
       const radius = heartRadius(stance, down)
       for (const target of getCollisionTargets()) if (target.id === heartTarget) target.radiusSq = radius * radius
       const heart = parts.get(HEART)
       if (heart && heartOnBrow(stance, down)) {
-        heart.position.fromArray(B.brow)
+        heart.position.fromArray(GUARDIAN_BODY.brow)
         heart.scale.setScalar(HEART_REARED_SCALE)
       }
 
@@ -341,15 +353,16 @@ export default function TempleGuardian(props: BossProps) {
       }
       if (!dusted && sinceDefeat >= GUARDIAN_DEFEAT.dustS) {
         dusted = true
-        if (down) _from.fromArray(B.head).applyMatrix4(root.matrixWorld)
+        if (down) _from.fromArray(GUARDIAN_BODY.head).applyMatrix4(root.matrixWorld)
         else _from.set(at.x, at.y + 200, at.z)
         for (const f of down ? GUARDIAN_THROAT_DUST_ALONG : GUARDIAN_DUST_ALONG) burst(_p.copy(_from).lerp(_cam, f), GUARDIAN_DUST_CLOUD_DEATH_STYLE)
       }
     }
   }, [camera, groundFn, id, rubble, spiders, track])
 
-  const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
+  const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean, night?: 'open' | 'shut') => {
     const s = GLYPH_SCALE[w.id.split('-')[0] as keyof typeof GLYPH_SCALE]
+    if (night === 'shut' && w.id !== HEART) return <mesh geometry={GUARDIAN_GLYPH_OPEN_GEO} material={GUARDIAN_FALSE_MAT} scale={s} />
     return <mesh geometry={exposed ? GUARDIAN_GLYPH_OPEN_GEO : GUARDIAN_GLYPH_SHUT_GEO} material={exposed ? GUARDIAN_GLYPH_MAT : GUARDIAN_STONE_MAT} scale={s} />
   }, [])
 
@@ -363,7 +376,7 @@ export default function TempleGuardian(props: BossProps) {
         <mesh geometry={GUARDIAN_JAW_GEO} material={GUARDIAN_STONE_MAT} />
       </group>
       {SIDES.map((side, i) => (
-        <group key={`arm-${side}`} ref={(g) => { armRefs.current[i] = g }} position={[side * B.shoulder[0], B.shoulder[1], B.shoulder[2]]}>
+        <group key={`arm-${side}`} ref={(g) => { armRefs.current[i] = g }} position={[side * GUARDIAN_BODY.shoulder[0], GUARDIAN_BODY.shoulder[1], GUARDIAN_BODY.shoulder[2]]}>
           <mesh geometry={GUARDIAN_ARM_GEO} material={GUARDIAN_STONE_MAT} />
           {/* Inside its forearm, where the rubble breaks off it. */}
           <group ref={(g) => { fistRefs.current[i] = g }} position={[-side * 200, -60, 160]} />

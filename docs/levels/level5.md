@@ -35,6 +35,9 @@ lengthens the fight.
 *Since #2689 the climb's embers are small Vs and rings, each hung where that second has open air; the bones and the cone
 hid most of the wide spirals above (before and after in `level5-climb-before-after.jpg`).*
 
+*Since #2949 the cone has an inside (`volcanic/throat.ts`): hanging rock, stacks and shelves pouring lava, no guide posts on the
+drop tower (before and after, 14 to 32 s, in `level5-throat-before-after.jpg`).*
+
 The flicker lines (bottom rows from 0.7 s) come from the lava's pulse; the Overflow (below) must not add to them.
 
 ## Signature moments

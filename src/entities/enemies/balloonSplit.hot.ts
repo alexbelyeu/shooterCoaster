@@ -26,7 +26,13 @@ export const LOOSE_FLIGHT = {
 
 /** Loose balloon `i`'s place `age` s after its animal popped at `origin`; `side` is the level unit vector across the rider's view at the pop. */
 export function loosePosition(out: THREE.Vector3, origin: THREE.Vector3, side: THREE.Vector3, i: number, heading: number, age: number): THREE.Vector3 {
-  const { burst, lift, out: speed, rise, climb, wobble, wobbleRate } = LOOSE_FLIGHT
+  const burst = LOOSE_FLIGHT.burst
+  const lift = LOOSE_FLIGHT.lift
+  const speed = LOOSE_FLIGHT.out
+  const rise = LOOSE_FLIGHT.rise
+  const climb = LOOSE_FLIGHT.climb
+  const wobble = LOOSE_FLIGHT.wobble
+  const wobbleRate = LOOSE_FLIGHT.wobbleRate
   const a = heading + (i * Math.PI * 2) / BALLOON_SPLIT.loose
   const cos = Math.cos(a)
   const sin = Math.sin(a)

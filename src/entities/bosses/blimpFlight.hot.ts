@@ -108,7 +108,10 @@ export function balloonsLeftX(hp: readonly number[]): number {
  * heading to the anchor's, returns its y.
  */
 export function hoverAnchor(p: BlimpPose, ex: number, ey: number, ez: number, hx: number, hz: number, age: number, ground: Ground, centre = 0): number {
-  const { ahead, above, side, crossSeconds } = BLIMP_HOVER
+  const ahead = BLIMP_HOVER.ahead
+  const above = BLIMP_HOVER.above
+  const side = BLIMP_HOVER.side
+  const crossSeconds = BLIMP_HOVER.crossSeconds
   const across = side * (2 * Math.min(1, age / crossSeconds) - 1) + weaveAcross(age) - centre
   p.rx = -hz
   p.rz = hx
@@ -122,7 +125,7 @@ export function hoverAnchor(p: BlimpPose, ex: number, ey: number, ez: number, hx
  * towards the floor would lag into a rise.
  */
 export function flyHeight(y: number, target: number, k: number, ground: Ground, p: BlimpPose, vx: number, vz: number, clearance: number = BLIMP_FLOOR.clearance): number {
-  const { lead } = BLIMP_FLOOR
+  const lead = BLIMP_FLOOR.lead
   const eased = y + (target - y) * k
   return Math.max(eased, hullFloor(ground, p, clearance), hullFloor(ground, p, clearance, vx * lead, vz * lead))
 }

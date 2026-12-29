@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { TEMPLE, templeToWorld, templeTurn, worldToTemple } from './config'
 import { pathDistance } from './foliage'
 import { createGroundMaterial } from './jungleShaders'
-import { ATMOSPHERES } from '../../atmosphere'
-import { NIGHT_ATMOSPHERES } from '../../nightPreset'
 
 describe('the temple model frame', () => {
   it('round-trips a point world → model → world and model → world → model', () => {
@@ -29,33 +27,22 @@ describe('the temple model frame', () => {
   })
 })
 
-describe('the jungle is daylit by day and moonlit by night (#2355)', () => {
-  const ground = (atmosphere: Parameters<typeof createGroundMaterial>[0]) => {
-    const material = createGroundMaterial(atmosphere)
-    const shader = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common>\n#include <lights_fragment_end>' }
-    material.onBeforeCompile(shader as never, null as never)
-    material.dispose()
-    return { brightness: material.color.g, shader: shader.fragmentShader }
-  }
+describe('the jungle floor under the sun and the moon (#2355, #2942)', () => {
+  const material = createGroundMaterial()
+  const shader = { uniforms: {}, vertexShader: '#include <common>', fragmentShader: '#include <common>\n#include <lights_fragment_end>' }
+  material.onBeforeCompile(shader as never, null as never)
+  material.dispose()
 
-  it('breaks the sun into patches by day, leaving the sky light alone', () => {
-    const day = ground(ATMOSPHERES.jungle)
-    expect(day.brightness).toBe(1)
-    expect(day.shader).toContain('reflectedLight.directDiffuse *=')
-    expect(day.shader).not.toContain('indirectDiffuse')
+  it('breaks the direct light into patches, leaving the sky light alone', () => {
+    expect(shader.fragmentShader).toContain('reflectedLight.directDiffuse *=')
+    expect(shader.fragmentShader).not.toContain('indirectDiffuse')
   })
 
   it('draws the path where `pathDistance` keeps the plants off it (#2771)', () => {
-    const drawn = /float d = abs\((.*)\);/.exec(ground(ATMOSPHERES.jungle).shader)![1]
+    const drawn = /float d = abs\((.*)\);/.exec(shader.fragmentShader)![1]
     const at = new Function('at', 'max', `return Math.abs(${drawn})`)
     for (const [x, z] of [[-100, 600], [-440, 560], [-300, 100], [700, -1900]]) {
       expect(at({ x, y: z }, Math.max)).toBeCloseTo(pathDistance(x, z), 6)
     }
-  })
-
-  it("darkens the Night Ride's ground, with no sun patches", () => {
-    const night = ground(NIGHT_ATMOSPHERES.jungle!)
-    expect(night.brightness).toBeLessThan(0.5)
-    expect(night.shader).not.toContain('directDiffuse')
   })
 })

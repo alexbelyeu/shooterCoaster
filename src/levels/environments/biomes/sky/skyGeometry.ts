@@ -1,14 +1,18 @@
 import * as THREE from 'three'
-import { geometryOf, mergePainted, painted, sunShaded } from '@/levels/environments/shared/paintedParts'
+import { geometryOf, mergePainted, painted, paintedBox, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
-import { AIRSHIP, HARBOUR, ISLAND_COLORS, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
+import { AIRSHIP, HARBOUR, ISLAND_CROWN, ISLAND_HOLLOW, ISLAND_PATH, ISLAND_TURF, ISLAND_TURF_EDGE, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
 import { keelGeometry } from './islandKeel'
-import { onHarbourTurf } from './skyLayout'
+import { harbourShore, HEM_SIDES, onHarbourTurf } from './skyLayout'
 import type { TurfMesh } from './islandTurf'
 import { CAP_BASE_Y, CAP_RADIUS, CAP_TIP_Y, FLAGS, type Flag } from './gustTells'
 
 // Sky Harbour's props as vertex-coloured geometry (#1172), each one merged mesh: the island (unit radius, turf top at
 // y 0), the harbour's lighthouse, mooring mast and pier, and the moored airship. Callers dispose.
+
+/** An upright cylinder of `sides` with its foot (not its middle) at `at`. */
+export const cylinder = (rTop: number, rBottom: number, h: number, sides: number, color: Paint, at: [number, number, number], open = false) =>
+  painted(new THREE.CylinderGeometry(rTop, rBottom, h, sides, 1, open), color, [at[0], at[1] + h / 2, at[2]])
 
 /** A keel's depth under its turf, in island radii. */
 export const KEEL_DEPTH = HARBOUR.depth / HARBOUR.radius
@@ -20,8 +24,6 @@ export function islandMaterial(): THREE.MeshStandardMaterial {
 
 /** How deep the turf band hangs over the keel's top, in island radii: ragged, so the edge doesn't read as a drawn line. */
 const HEM = [0.05, 0.15] as const
-/** The band's sides: three to each of the 14-gon's, laid on its edges so the turf (`turfGeometry`) meets it. */
-const HEM_SIDES = ISLAND_SIDES * 3
 
 /**
  * A floating island of unit radius: a turf band (its top at y 0, its hem ragged) over `keelGeometry`'s rock, seeded by
@@ -34,11 +36,21 @@ export function islandGeometry(turfTop = true, seed = 0): THREE.BufferGeometry {
 
 /**
  * Every island in `islands` (each placed by its matrix) as one mesh, its turf band open on top for `turfGeometry`'s hills,
- * each over its own keel, so no two hang on the same rock (#2078). Callers dispose.
+ * each over its own keel, so no two hang on the same rock (#2078); Harbour Island (seed 0) with its bay (#2908). Callers dispose.
  */
 export function islandsGeometry(islands: readonly { matrix: THREE.Matrix4; seed: number }[]): THREE.BufferGeometry {
   const hem = hemGeometry(false)
-  const parts = islands.map(({ matrix, seed }) => mergePainted([hem.clone(), keelGeometry(seed, HEM[0], KEEL_DEPTH)]).applyMatrix4(matrix))
+  const parts = islands.map(({ matrix, seed }) => {
+    const g = mergePainted([hem.clone(), keelGeometry(seed, HEM[0], KEEL_DEPTH)])
+    if (seed === 0) {
+      const p = g.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const shore = harbourShore(p.getX(i), p.getZ(i))
+        p.setXYZ(i, p.getX(i) * shore, p.getY(i), p.getZ(i) * shore)
+      }
+    }
+    return g.applyMatrix4(matrix)
+  })
   hem.dispose()
   return sunShaded(mergePainted(parts))
 }
@@ -69,8 +81,8 @@ function hemGeometry(turfTop: boolean): THREE.BufferGeometry {
     turf.setIndex([...index.slice(band.start, band.start + band.count), ...index.slice(under.start, under.start + under.count)])
     turf.clearGroups()
   }
-  const turfTopColor = new THREE.Color(ISLAND_COLORS.turf)
-  const turfEdge = new THREE.Color(ISLAND_COLORS.turfEdge)
+  const turfTopColor = new THREE.Color(ISLAND_TURF)
+  const turfEdge = new THREE.Color(ISLAND_TURF_EDGE)
   return painted(turf, (_x, y) => (y > -0.01 ? turfTopColor : turfEdge))
 }
 
@@ -79,9 +91,9 @@ function hemGeometry(turfTop: boolean): THREE.BufferGeometry {
  * the hollows, the paths worn to a dry tan. Callers dispose.
  */
 export function turfGeometry(meshes: readonly TurfMesh[]): THREE.BufferGeometry {
-  const hollow = new THREE.Color(ISLAND_COLORS.hollow)
-  const crown = new THREE.Color(ISLAND_COLORS.crown)
-  const path = new THREE.Color(ISLAND_COLORS.path)
+  const hollow = new THREE.Color(ISLAND_HOLLOW)
+  const crown = new THREE.Color(ISLAND_CROWN)
+  const path = new THREE.Color(ISLAND_PATH)
   const c = new THREE.Color()
   const parts = meshes.map((m) => {
     const colors = new Float32Array(m.rise.length * 3)
@@ -104,15 +116,17 @@ function pierParts(): THREE.BufferGeometry[] {
   const z = STATION.z
   const length = PIER.to - PIER.from
   const mid = (PIER.from + PIER.to) / 2
-  const parts: THREE.BufferGeometry[] = [
-    // Two stringers under the planks, then the planks across them in two tones
-    ...[-1, 1].map((s) => painted(new THREE.BoxGeometry(length, 1.4, 1.6), '#5a4230', [mid, PIER.deck - PIER.thick - 0.7, z + s * PIER.width * 0.3])),
-    // Sleepers from the deck up into the station's platforms (54 long, their middle 8 behind the car's start: `mechanicsGeometry.ts`)
-    ...[-1, 1].map((s) => painted(new THREE.BoxGeometry(54, 1.2, 2.4), '#5a4230', [STATION.x + 8, PIER.deck + 0.5, z + s * 9.6])),
-  ]
+  // Along each side: a stringer under the planks, a sleeper from the deck up into the station's platforms (54 long, their middle
+  // 8 behind the car's start: `mechanicsGeometry.ts`), the railing's top rail, and a bollard at the far end
+  const parts = [-1, 1].flatMap((s) => [
+    paintedBox('#5a4230', [mid, PIER.deck - PIER.thick - 0.7, z + s * PIER.width * 0.3], [length, 1.4, 1.6]),
+    paintedBox('#5a4230', [STATION.x + 8, PIER.deck + 0.5, z + s * 9.6], [54, 1.2, 2.4]),
+    paintedBox('#7d5735', [mid, PIER.deck + 4, z + s * (PIER.width / 2 - 1)], [length - 2, 0.6, 0.6]),
+    cylinder(1.1, 1.3, 2.8, 8, '#3b3640', [PIER.to - 4, PIER.deck - 0.4, z + s * (PIER.width / 2 - 4)]),
+  ])
   const plank = 3.2
   for (let k = 0, x = PIER.from + plank / 2; x < PIER.to; k++, x += plank) {
-    parts.push(painted(new THREE.BoxGeometry(plank - 0.35, PIER.thick, PIER.width), k % 3 ? '#93693f' : '#7d5735', [x, PIER.deck - PIER.thick / 2, z]))
+    parts.push(paintedBox(k % 3 ? '#93693f' : '#7d5735', [x, PIER.deck - PIER.thick / 2, z], [plank - 0.35, PIER.thick, PIER.width]))
   }
   // Posts every 16 along both sides: down to the turf on the island, a piling hanging below the deck past its edge
   const step = 16
@@ -123,8 +137,8 @@ function pierParts(): THREE.BufferGeometry[] {
       const bottom = ground ?? PIER.deck - PIER.piling
       // Topped inside the planks and footed inside the deck, so no face lies in another's plane
       const head = PIER.deck - PIER.thick / 2
-      parts.push(painted(new THREE.BoxGeometry(1.8, head - bottom, 1.8), '#4e3a2a', [x, (head + bottom) / 2, pz]))
-      parts.push(painted(new THREE.BoxGeometry(0.7, 4.4, 0.7), '#5a4230', [x, PIER.deck + 1.8, pz]))
+      parts.push(paintedBox('#4e3a2a', [x, (head + bottom) / 2, pz], [1.8, head - bottom, 1.8]))
+      parts.push(paintedBox('#5a4230', [x, PIER.deck + 1.8, pz], [0.7, 4.4, 0.7]))
       // Past the edge, a brace from this piling's foot up to the next one's head
       if (ground === null && x + step <= PIER.to - 2) {
         const rise = PIER.piling * 0.9 - 1.5
@@ -132,12 +146,7 @@ function pierParts(): THREE.BufferGeometry[] {
         parts.push(painted(brace, '#4e3a2a', [x + step / 2, PIER.deck - 1.5 - rise / 2, pz], [0, 0, -Math.atan2(step, rise)]))
       }
     }
-    if (!onHarbourTurf(x, z)) parts.push(painted(new THREE.BoxGeometry(1, 1, PIER.width - 2), '#4e3a2a', [x, PIER.deck - PIER.piling * 0.6, z]))
-  }
-  // The railing's top rails, and two bollards at the far end
-  for (const s of [-1, 1]) {
-    parts.push(painted(new THREE.BoxGeometry(length - 2, 0.6, 0.6), '#7d5735', [mid, PIER.deck + 4, z + s * (PIER.width / 2 - 1)]))
-    parts.push(painted(new THREE.CylinderGeometry(1.1, 1.3, 2.8, 8), '#3b3640', [PIER.to - 4, PIER.deck + 1, z + s * (PIER.width / 2 - 4)]))
+    if (!onHarbourTurf(x, z)) parts.push(paintedBox('#4e3a2a', [x, PIER.deck - PIER.piling * 0.6, z], [1, 1, PIER.width - 2]))
   }
   return parts
 }
@@ -149,21 +158,21 @@ export function harbourGeometry(): THREE.BufferGeometry {
   const mast = MAST.height
   const parts = [
     // Lighthouse: a stone footing, the banded tower, the gallery, the lamp room's glazing bars and the cap
-    painted(new THREE.CylinderGeometry(LIGHTHOUSE.radius * 1.9, LIGHTHOUSE.radius * 2.2, 24, 12), '#a8977f', [LIGHTHOUSE.x, top + 12, LIGHTHOUSE.z]),
+    cylinder(LIGHTHOUSE.radius * 1.9, LIGHTHOUSE.radius * 2.2, 24, 12, '#a8977f', [LIGHTHOUSE.x, top, LIGHTHOUSE.z]),
     painted(new THREE.CylinderGeometry(LIGHTHOUSE.radius * 0.72, LIGHTHOUSE.radius, LIGHTHOUSE.height, 12, 6), band, [LIGHTHOUSE.x, top + 24 + LIGHTHOUSE.height / 2, LIGHTHOUSE.z]),
-    painted(new THREE.CylinderGeometry(LIGHTHOUSE.radius * 1.15, LIGHTHOUSE.radius * 1.0, 8, 12), '#2c2a30', [LIGHTHOUSE.x, top + 24 + LIGHTHOUSE.height + 4, LIGHTHOUSE.z]),
+    cylinder(LIGHTHOUSE.radius * 1.15, LIGHTHOUSE.radius, 8, 12, '#2c2a30', [LIGHTHOUSE.x, top + 24 + LIGHTHOUSE.height, LIGHTHOUSE.z]),
     ...[0, 1, 2, 3, 4, 5].map((k) => {
       const a = (k / 6) * Math.PI * 2
-      return painted(new THREE.BoxGeometry(2.5, 30, 2.5), '#2c2a30', [LIGHTHOUSE.x + Math.sin(a) * LIGHTHOUSE.radius * 0.6, top + 24 + LIGHTHOUSE.height + 23, LIGHTHOUSE.z + Math.cos(a) * LIGHTHOUSE.radius * 0.6])
+      return paintedBox('#2c2a30', [LIGHTHOUSE.x + Math.sin(a) * LIGHTHOUSE.radius * 0.6, top + 24 + LIGHTHOUSE.height + 23, LIGHTHOUSE.z + Math.cos(a) * LIGHTHOUSE.radius * 0.6], [2.5, 30, 2.5])
     }),
-    painted(new THREE.ConeGeometry(CAP_RADIUS, CAP_TIP_Y - CAP_BASE_Y, 12), '#c8352e', [LIGHTHOUSE.x, (CAP_BASE_Y + CAP_TIP_Y) / 2, LIGHTHOUSE.z]),
+    cylinder(0, CAP_RADIUS, CAP_TIP_Y - CAP_BASE_Y, 12, '#c8352e', [LIGHTHOUSE.x, CAP_BASE_Y, LIGHTHOUSE.z]),
     // Mooring mast: a tapered dark iron tower, cross braces, and a head cap the airship's nose is tied to
-    painted(new THREE.CylinderGeometry(4, 14, mast, 4), '#3b3640', [MAST.x, top + mast / 2, MAST.z]),
-    ...[0.25, 0.5, 0.75].map((f) => painted(new THREE.BoxGeometry(34 * (1 - f * 0.7), 3, 3), '#5a525e', [MAST.x, top + mast * f, MAST.z])),
-    painted(new THREE.CylinderGeometry(9, 6, 12, 8), '#c8352e', [MAST.x, top + mast + 6, MAST.z]),
+    cylinder(4, 14, mast, 4, '#3b3640', [MAST.x, top, MAST.z]),
+    ...[0.25, 0.5, 0.75].map((f) => paintedBox('#5a525e', [MAST.x, top + mast * f, MAST.z], [34 * (1 - f * 0.7), 3, 3])),
+    cylinder(9, 6, 12, 8, '#c8352e', [MAST.x, top + mast, MAST.z]),
     ...pierParts(),
     // The windsocks' and pennants' staffs (#1468, `gustTells.ts`); their cloth follows, swung by `flagSwing.ts`
-    ...FLAGS.map((f) => painted(new THREE.CylinderGeometry(f.length * 0.025, f.length * 0.035, f.y - f.base + 2, 5), '#2c2a30', [f.x, (f.base + f.y) / 2, f.z])),
+    ...FLAGS.map((f) => cylinder(f.length * 0.025, f.length * 0.035, f.y - f.base + 2, 5, '#2c2a30', [f.x, f.base - 1, f.z])),
   ]
   for (const part of parts) tagFlag(part, 0, 0, 0, 0)
   return sunShaded(mergePainted([...parts, ...FLAGS.map(flagCloth)]))
@@ -211,8 +220,8 @@ export function airshipGeometry(low = false): THREE.BufferGeometry {
   return sunShaded(mergePainted([
     painted(env, stripe),
     ...[0, Math.PI / 2, Math.PI, -Math.PI / 2].map(fin),
-    painted(new THREE.BoxGeometry(AIRSHIP.radius * 0.5, AIRSHIP.radius * 0.32, AIRSHIP.length * 0.26), '#6b4a2e', [0, -AIRSHIP.radius * 1.2, -AIRSHIP.length * 0.45]),
-    ...[0.38, 0.52].map((back) => painted(new THREE.BoxGeometry(3, AIRSHIP.radius * 0.3, 3), '#3b3640', [0, -AIRSHIP.radius * 0.95, -AIRSHIP.length * back])),
+    paintedBox('#6b4a2e', [0, -AIRSHIP.radius * 1.2, -AIRSHIP.length * 0.45], [AIRSHIP.radius * 0.5, AIRSHIP.radius * 0.32, AIRSHIP.length * 0.26]),
+    ...[0.38, 0.52].map((back) => paintedBox('#3b3640', [0, -AIRSHIP.radius * 0.95, -AIRSHIP.length * back], [3, AIRSHIP.radius * 0.3, 3])),
     ...[1, -1].map((s) => painted(new THREE.CapsuleGeometry(AIRSHIP.radius * 0.16, AIRSHIP.radius * 0.4, low ? 1 : 2, low ? 5 : 8).rotateX(Math.PI / 2), '#3b3640', [s * AIRSHIP.radius * 0.95, -AIRSHIP.radius * 0.55, -AIRSHIP.length * 0.62])),
   ]))
 }

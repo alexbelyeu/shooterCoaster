@@ -19,17 +19,17 @@ export const LAKE_LIGHT = { value: 0 }
 /** The ground's rock plates, world units across. */
 const PLATE = 70
 
-/** The default flat-shaded terrain with its lava `glow`, the lake's light and the volcano's cracked, burning floor (#2325); all of it lit by the crack up the climb (`WAKE`, #2420) on the faces turned to it; without `glow`, for the rock shards: the lake lights only the foot. Caller disposes. */
+/** The default flat-shaded terrain with its lava `glow`, the lake's light and the volcano's cracked, burning floor (#2325), which lights the undersides of the rock in the cone (#2949); all of it lit by the crack up the climb (`WAKE`, #2420) on the faces turned to it; without `glow`, for the rock shards: the lake lights only the foot. Caller disposes. */
 export function createCalderaTerrainMaterial(glow?: TerrainGlow): THREE.MeshPhongMaterial {
   return patchShader(createTerrainMaterial(glow), `lake-magma-${!glow}`, { uLakeLight: LAKE_LIGHT, uWake: WAKE, uFire: chainLight.lit }, {
     common: 'varying vec3 vGround;',
     worldpos_vertex: 'vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvGround=(modelMatrix*q).xyz;',
   }, {
     common: `uniform float uLakeLight;\nvarying vec3 vGround;\n${magmaGlsl}`,
-    emissivemap_fragment: `float a=vGround.y-${OVERFLOW.high}.,h=smoothstep(0.,360.,a);vec3 c=fromSite(vGround);vec2 g=c.xz/${PLATE}.,m=wake(c);float w=length(fwidth(g));vec2 q=plates(g,w);
+    emissivemap_fragment: `float a=vGround.y-${OVERFLOW.high}.,h=smoothstep(0.,360.,a);vec3 c=fromSite(vGround),o=inverseTransformDirection(normal,viewMatrix);vec2 g=c.xz/${PLATE}.,m=wake(c);float w=length(fwidth(g));vec2 q=plates(g,w);
 float k=q.y*mix(mix(.35,1.5,smoothstep(0.,.3,fract(vGround.y/18.+gnoise(g*1.3)))*(.2+smoothstep(-.1,.1,gnoise(g*7.))*.8+gnoise(g*23.)*.6)),1.,smoothstep(.2,.7,w));diffuseColor.rgb*=mix(1.,k*1.5,min(uLakeLight,1.));
-totalEmissiveRadiance+=vec3(1.,.1,.01)*uLakeLight*k*mix(1.,.1,max(dot(normal,normalize(viewMatrix[1].xyz)),0.))*(.51-${glow ? '.35*smoothstep(0.,30.,a)-.16*h' : '.51*smoothstep(0.,16.,a)'})
-+MAGMA*(${glow ? '3.*m.x+' : ''}m.y*(.5-.5*sign(c.z)*inverseTransformDirection(normal,viewMatrix).z)*dot(q,vec2(1.8,.35))+dot(q,length(g)<${VOLCANO.baseRadius / PLATE}?vec2(1.4,.2):vec2(uLakeLight*(1.-h),0.)));
+totalEmissiveRadiance+=vec3(1.,.1,.01)*uLakeLight*k*mix(1.,.1,max(o.y,0.))*(.51-${glow ? '.35*smoothstep(0.,30.,a)-.16*h' : '.51*smoothstep(0.,16.,a)'})
++MAGMA*(${glow ? '3.*m.x+' : ''}m.y*(.5-.5*sign(c.z)*o.z)*dot(q,vec2(1.8,.35))+dot(q,length(g)<${VOLCANO.baseRadius / PLATE}?vec2(1.,max(-o.y,.05)*.7):vec2(uLakeLight*(1.-h),0.)));
 totalEmissiveRadiance=sulphur(totalEmissiveRadiance,q.x,vGround);`,
   })
 }

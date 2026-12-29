@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import type { GamePhase } from '@/types/game'
-import { analyticsEventFor, createRunEvents, shareEvent, tensPercent, type RunSnapshot } from './analyticsEvents'
+import { analyticsEventFor, createRideSmoothness, createRunEvents, shareEvent, smoothnessBucket, tensPercent, type RunSnapshot } from './analyticsEvents'
 
 const level1 = getLevelConfig('level1')!
 
@@ -240,6 +240,46 @@ describe('createRunEvents', () => {
       expect(run.sent.length).toBe(2)
     }
   })
+
+  describe('a run that broke (#2986)', () => {
+    const stages = ['chunk', 'context_lost', 'error'] as const
+
+    it.each(stages)('%s ends an open run once, whatever phase it is in, and nothing follows', (stage) => {
+      const phases: GamePhase[] = ['loading', 'intro', 'countdown', 'playing', 'paused']
+      for (let n = 1; n <= phases.length; n++) {
+        const { events, sent, step, last } = ride(phases.slice(0, n))
+        expect(events.broke(stage, last())).toEqual(abandon(stage))
+        for (const again of stages) expect(events.broke(again, last())).toBeNull()
+        expect(events.pageHide(last())).toBeNull()
+        step(snap('title'))
+        expect(sent).toEqual(['level_start'])
+      }
+    })
+
+    it('a run that plays on to its results adds no second ending, and the next run reports again', () => {
+      const { events, sent, step, last } = ride(['loading', 'countdown', 'playing'])
+      events.broke('error', last())
+      step(snap('results'))
+      expect(sent).toEqual(['level_start'])
+      step(snap('loading', { runId: 2, runFrom: 'results' }))
+      expect(events.broke('chunk', last())).toEqual(abandon('chunk'))
+    })
+
+    it.each(stages)('%s sends nothing with no run open, after its ending, in a Boss Rush or a Grand Tour', (stage) => {
+      const runs = [
+        ride([]),
+        ride(['levelSelect']),
+        ride(['countdown', 'playing', 'results']),
+        ride(['countdown', 'playing', 'paused', 'title']),
+        ride(['loading', 'playing'], { runMode: { mode: 'bossRush', stage: 1, seconds: 20 } }),
+        ride(['loading', 'playing'], { runMode: { mode: 'grandTour', stage: 3, score: 900 } }),
+      ]
+      for (const { events, last } of runs) expect(events.broke(stage, last())).toBeNull()
+      const left = ride(['loading'])
+      left.events.pageHide(left.last())
+      expect(left.events.broke(stage, left.last())).toBeNull()
+    })
+  })
 })
 
 describe('tensPercent', () => {
@@ -256,5 +296,59 @@ describe('shareEvent', () => {
   it("carries the level and the method, and a Daily Run's share as level `daily` (#268)", () => {
     expect(shareEvent('level3', 'x', false)).toEqual({ name: 'share', props: { level: 'level3', method: 'x' } })
     expect(shareEvent('level3', 'image_native', true)).toEqual({ name: 'share', props: { level: 'daily', method: 'image_native' } })
+  })
+})
+
+describe('ride_smoothness (#2967)', () => {
+  it('puts each bucket edge in the lower bucket', () => {
+    const edges = [[1, 'le17'], [17, 'le17'], [17.25, 'le25'], [25, 'le25'], [25.25, 'le34'], [34, 'le34'], [34.25, 'le50'], [50, 'le50'], [50.25, 'gt50'], [100, 'gt50']] as const
+    for (const [ms, bucket] of edges) expect(smoothnessBucket(ms), `${ms} ms`).toBe(bucket)
+  })
+
+  /** A page load: feeds store changes through the run events, as `main.tsx` does, and keeps the smoothness ones. */
+  function pageLoad(p95Ms = 16.75) {
+    const runs = createRunEvents(() => 0)
+    const smoothness = createRideSmoothness()
+    return {
+      runs,
+      change(prev: RunSnapshot, next: RunSnapshot, p95 = p95Ms) {
+        const event = runs.change(prev, next)
+        return event && smoothness(event, next.runMode, p95)
+      },
+    }
+  }
+
+  it('goes with a finished ride, once per level per page load, carrying only the level and the bucket', () => {
+    const { change } = pageLoad()
+    expect(change(snap('levelSelect'), snap('playing'))).toBeNull()
+    expect(change(snap('playing'), snap('results'))).toEqual({ name: 'ride_smoothness', props: { level: 'level1', p95: 'le17' } })
+    const again = { runId: 2 }
+    expect(change(snap('results'), snap('playing', again))).toBeNull()
+    expect(change(snap('playing', again), snap('results', again), 60)).toBeNull()
+    const other = { runId: 3, currentLevel: 'level2' }
+    expect(change(snap('playing', other), snap('results', other), 60)).toEqual({ name: 'ride_smoothness', props: { level: 'level2', p95: 'gt50' } })
+  })
+
+  it('sends nothing for a quit or an abandoned ride, even one that finishes after a restore', () => {
+    const { runs, change } = pageLoad()
+    change(snap('levelSelect'), snap('playing'))
+    expect(change(snap('paused'), snap('title'))).toBeNull()
+    const second = { runId: 2 }
+    change(snap('title'), snap('playing', second))
+    expect(runs.pageHide(snap('playing', second))?.name).toBe('level_abandon')
+    expect(change(snap('playing', second), snap('results', second))).toBeNull()
+  })
+
+  it("counts campaign rides only, and a skipped finish doesn't use up the level's event", () => {
+    const { change } = pageLoad()
+    const others: RunSnapshot['runMode'][] = [
+      { mode: 'daily', dateKey: '2026-10-31' },
+      { mode: 'together', pads: 2 },
+      { mode: 'pass', names: ['ACE', 'BOB'], order: [0, 1], scores: [], beat: 0 },
+      { mode: 'bossRush', stage: 1, seconds: 20 },
+    ]
+    for (const runMode of others) expect(change(snap('playing', { runMode }), snap('results', { runMode }))).toBeNull()
+    expect(change(snap('playing'), snap('results'), 0)).toBeNull()
+    expect(change(snap('playing'), snap('results'))).not.toBeNull()
   })
 })

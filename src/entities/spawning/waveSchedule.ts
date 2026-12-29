@@ -36,6 +36,11 @@ export function tickWaves(
   }
 }
 
+/** The last wave live from GO; -1 with no waves (a Boss Rush stage, #1011). */
+export function openingWave(waves: readonly Pick<EnemyWave, 'spawnDelay'>[]): number {
+  return waves.reduce((max, w, i) => ((w.spawnDelay ?? 0) === 0 ? i : max), waves.length ? 0 : -1)
+}
+
 /** Whether a run on `route` meets the wave: a route wave (#720) only on its own route. */
 export function onRoute(wave: Pick<EnemyWave, 'route'>, route: Route): boolean {
   return !wave.route || wave.route === route

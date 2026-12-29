@@ -33,9 +33,7 @@ export default function ArcticDecorations(props: BiomeDecorationsProps) {
     columnGeo: iceColumnGeometry(),
     columnMat: new THREE.MeshPhongMaterial({ color: '#b0d8f0', flatShading: true, transparent: true, opacity: 0.7 }),
     pondGeo: new THREE.CircleGeometry(1, 24),
-    pondMat: new THREE.MeshPhongMaterial({
-      color: '#88bbdd', emissive: '#304858', emissiveIntensity: 0.2, flatShading: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide,
-    }),
+    pondMat: new THREE.MeshPhongMaterial({ color: '#88bbdd', transparent: true, opacity: 0.6 }),
     wave: frozenWave(groundFn),
     waveMat: createWaveMaterial(atmosphere),
   }), [groundFn, atmosphere])

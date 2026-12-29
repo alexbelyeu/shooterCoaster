@@ -17,7 +17,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import {
   CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, chestRetracted, heldRoarT, elbowPose, fistPose, leapAt,
-  SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, slabPose, throwArmAlive, throwSwing,
+  SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, packedFist, riseOffset, slabPose, throwArmAlive, throwSwing,
 } from './yetiMotion.hot'
 
 const ids = (s: BossState) => exposedWeakPoints(s).map((w) => w.id)
@@ -281,6 +281,21 @@ describe('its stands (#2414)', () => {
     expect(leapAt(leap, YETI_LEAP.s / 2).lift).toBeCloseTo(YETI_LEAP.height)
     expect(leapAt(leap, YETI_LEAP.s).t).toBe(1)
     expect(leap.lift).toBeCloseTo(0)
+  })
+})
+
+describe('its fists by night (#2952)', () => {
+  it('packs the hand it is winding up, then the other once it has thrown', () => {
+    expect(packedFist(-1, false, 1, true, true)).toBe(1)
+    expect(packedFist(1, false, 0, true, true)).toBe(1)
+    expect(packedFist(1, true, 0, true, true)).toBe(0)
+  })
+
+  it('never shuts its last fist', () => {
+    for (const next of [0, 1]) for (const thrown of [false, true]) {
+      expect(packedFist(next, thrown, next, true, false)).toBe(-1)
+      expect(packedFist(next, thrown, next, false, true)).toBe(-1)
+    }
   })
 })
 

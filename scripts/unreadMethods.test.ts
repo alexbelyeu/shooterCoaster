@@ -4,14 +4,15 @@ import { UNREAD, assertUnread, dropMethods, findUnread, unreadIn } from './unrea
 describe('dropMethods', () => {
   it('drops a class method, a getter and setter, and an assigned function, and keeps the rest running', () => {
     const lib = `class A { used() { return 1 } gone() { return 2 } get size() { return 3 } set size(v) {} }
-      exports.A = A; exports.gone2 = function () {}; exports.kept = function () { return new A().used() }`
+      exports.A = A; exports.gone2 = function () {}; exports.gone3 = A; exports.kept = function () { return new A().used() }`
     const exports: Record<string, unknown> = {}
-    new Function('exports', dropMethods(lib, ['gone', 'size', 'gone2']))(exports)
+    new Function('exports', dropMethods(lib, ['gone', 'size', 'gone2', 'gone3']))(exports)
     const A = exports.A as new () => Record<string, unknown>
     expect((exports.kept as () => number)()).toBe(1)
     expect(new A().gone).toBeUndefined()
     expect(new A().size).toBeUndefined()
     expect(exports.gone2).toBeUndefined()
+    expect(exports.gone3).toBeUndefined()
   })
 
   it('throws on a name the library no longer has', () => {

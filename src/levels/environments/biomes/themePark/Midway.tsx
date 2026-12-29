@@ -76,18 +76,18 @@ function buildBulbGeometry(bulbs: number[], palette: readonly string[]): THREE.B
 }
 
 /** Each loop of rows as one strip, all in one geometry; a loop's last row joins its first. */
-function buildPathGeometry(loops: readonly PathRow[][]): THREE.BufferGeometry {
+export function buildPathGeometry(loops: readonly PathRow[][]): THREE.BufferGeometry {
   const pos: number[] = []
   for (const rows of loops) for (let i = 0; i < rows.length; i++) {
     const a = rows[i]
     const b = rows[(i + 1) % rows.length]
     if (!a.open || !b.open) continue
-    const ax0 = a.x - a.nx * PATH_HALF_WIDTH, az0 = a.z - a.nz * PATH_HALF_WIDTH
-    const ax1 = a.x + a.nx * PATH_HALF_WIDTH, az1 = a.z + a.nz * PATH_HALF_WIDTH
-    const bx0 = b.x - b.nx * PATH_HALF_WIDTH, bz0 = b.z - b.nz * PATH_HALF_WIDTH
-    const bx1 = b.x + b.nx * PATH_HALF_WIDTH, bz1 = b.z + b.nz * PATH_HALF_WIDTH
+    const edge = (r: PathRow, side: number) => {
+      const off = (r.half ?? PATH_HALF_WIDTH) * side
+      return [r.x + r.nx * off, r.y, r.z + r.nz * off]
+    }
     // Both edges of a row share its Y so the strip never twists.
-    pos.push(ax0, a.y, az0, ax1, a.y, az1, bx1, b.y, bz1, ax0, a.y, az0, bx1, b.y, bz1, bx0, b.y, bz0)
+    pos.push(...edge(a, -1), ...edge(a, 1), ...edge(b, 1), ...edge(a, -1), ...edge(b, 1), ...edge(b, -1))
   }
   const g = geometryOf({ position: pos })
   g.computeVertexNormals()

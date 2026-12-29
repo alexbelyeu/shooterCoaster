@@ -8,7 +8,7 @@ import { firstRideProgramProblems, firstVisitParts, firstVisitProblems } from '.
 import { BUDGETS, FRAME_DEADLINE_MS, LEVEL_CHUNK_DELAY_MS, OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { sceneBudgetCheck } from '../smokeBudgets.mjs'
 import { collectErrors, delayLevelChunk } from './level.mjs'
-import { clickWhenHit } from './results.mjs'
+import { clickWhenHit, firstFinishProblems } from './results.mjs'
 import { hudLayoutProblems } from './hud.mjs'
 import { PHONE } from './phone.mjs'
 
@@ -390,6 +390,8 @@ export async function firstVisitCheck(browser, base, id, viewport) {
     if (phase !== 'playing') problems.push(`the first kill's shot is in phase "${phase}", not the ride`)
     problems.push(...(await hudLayoutProblems(page, `first visit (${viewport})`)).problems)
     if (looksBlank(await imageStats(page, shot))) problems.push("the first kill's shot looks blank")
+    await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+    problems.push(...(await firstFinishProblems(page, phone ? 'mobile-' : '')))
   }
   errors.push(...(await page.evaluate(() => window.__SC_TEST__?.errors ?? [])))
   if (errors.length) problems.push(`${errors.length} error(s)`)

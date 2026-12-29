@@ -1,4 +1,0 @@
-- `src/levels/environments/`: level 8's champion, the tongue-tied frog (#2655), is `biomes/jungle/champion.ts`, pinned by `shared/champion.test.ts`. `Champion.clear` is how far over the ground a champion keeps.
-- `src/levels/environments/`: `biomes/jungle/bloom.ts` no longer places the nave's shafts and fireflies: `NAVE_SHAFTS` and `NAVE_FLIES` are what `jungleLayout.ts` `godRays` and `fireflies` take for the nave's stretch.
-- `src/levels/environments/shared/`: `paintedParts.ts` `paintedBox` is a painted box, as `paintedBall` is a ball.
-- `src/levels/`: `rideData.ts` packs a wall as its origin, its turn about y and its lean (`packWall`, `unpackWalls`; `rideData.test.ts`).

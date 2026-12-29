@@ -1,1 +1,0 @@
-- `e2e/`, `scripts/`: `linkNames.mjs` also gives every binding the built chunks share one name across the build (`uniqueNames`, `renameLinks`; #2851), called from `vite.config.ts`'s `linkNamesPlugin` and pinned by `linkNames.test.ts`.

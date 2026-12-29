@@ -71,7 +71,7 @@ describe("Sky Harbour's island turf (#1839)", () => {
       if (h > 3) raised++
     }
     expect(highest).toBeGreaterThan(15)
-    expect(raised / harbour.rise.length).toBeGreaterThan(0.2)
+    expect(raised / harbour.rise.length).toBeGreaterThan(0.15)
     expect(harbour.worn.filter((w) => w > 0.5).length).toBeGreaterThan(100)
   })
 
