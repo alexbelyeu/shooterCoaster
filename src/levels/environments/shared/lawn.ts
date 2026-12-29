@@ -46,7 +46,7 @@ const LAWN_EDGE_BREAK = 0.9
 /** The sky's light on level 1's lawn, lifted so slopes facing away from the sun stay green, not near black (#2327); it scales the sky light, so a dark section stays dark. */
 const LAWN_SKY_LIFT = 2
 /** The Night Ride's lawn against the day's: the moonlit green it had before the day's ramp was brightened (#2327). */
-const LAWN_NIGHT = 0.42
+export const LAWN_NIGHT = 0.42
 
 const f = (n: number) => n.toFixed(5)
 const vertexHead = 'varying vec2 vLawnXZ;'
