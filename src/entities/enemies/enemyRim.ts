@@ -30,6 +30,8 @@ export interface RimOptions {
    * a scene light instead would change every program's light count and recompile them all mid-ride.
    */
   key?: number
+  /** False keeps the rim as authored on every night: `setRimLift`'s lift would whiten a body told apart by its colour (#3014). */
+  lifted?: boolean
 }
 
 export interface RimUniforms {
@@ -45,7 +47,7 @@ export interface RimUniforms {
 type LitMaterial = THREE.MeshLambertMaterial | THREE.MeshPhongMaterial | THREE.MeshStandardMaterial
 
 /** Warm white, ~0.6 — the default from the readability spec (issue #15). */
-export const DEFAULT_RIM: Required<Omit<RimOptions, 'key'>> = {
+export const DEFAULT_RIM: Required<Omit<RimOptions, 'key' | 'lifted'>> = {
   color: '#fff0dc',
   intensity: 0.6,
   power: 2.5,
@@ -55,7 +57,7 @@ export const DEFAULT_RIM: Required<Omit<RimOptions, 'key'>> = {
 const RIM_CACHE_KEY = 'sc-enemy-rim-v4'
 
 /**
- * One uniform shared by every rim material (as `FIRE_FLICKER` is by the gym's grime): it scales each rim from its
+ * One uniform shared by every rim material but the `lifted: false` ones (as `FIRE_FLICKER` is by the gym's grime): it scales each rim from its
  * own intensity. No registry, so per-enemy materials (crow, lanternfly) leave nothing behind when disposed, and a
  * material made after `setRimLift` still gets the lift.
  */
@@ -109,7 +111,7 @@ export function withRim<T extends LitMaterial>(material: T, options: RimOptions 
     uRimPower: { value: options.power ?? DEFAULT_RIM.power },
     uEnemyFog: { value: options.fog ?? DEFAULT_RIM.fog },
     uKey: { value: options.key ?? 0 },
-    uRimLift: RIM_LIFT,
+    uRimLift: options.lifted === false ? { value: 1 } : RIM_LIFT,
     uSheen: SHEEN,
   }
   material.userData.rim = uniforms
