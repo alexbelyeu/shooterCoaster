@@ -3209,9 +3209,17 @@ body:has(.level-select-sound) .mute-button {
 }
 
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --sound-right: max(0.5rem, env(safe-area-inset-right));
+  }
+
+  button.mute-button {
+    right: var(--sound-right);
+  }
+
   :is(.pause-screen, .results-screen) {
     padding-right: 0.5rem;
-    border-right: calc(44px + 1rem + env(safe-area-inset-right)) solid transparent;
+    border-right: calc(44px + var(--sound-right)) solid transparent;
   }
 
   /* The strip's width, won back: "Theme Park" stays on one line and a five-digit score inside its bulbs. */

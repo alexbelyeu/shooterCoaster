@@ -243,7 +243,7 @@ export async function runMobile(browser, base) {
   const ring = () => page.locator('.crosshair-svg').count()
   if (await ring()) problems.push('phone: the aiming ring shows on level select before any mouse')
   await page.mouse.move(195, 422)
-  if (!(await waitVisible(page, '.crosshair-svg', 10000))) problems.push('phone: no aiming ring on level select once a mouse moved')
+  if (!(await page.waitForSelector('.crosshair-svg', { timeout: 10000 }).catch(() => null))) problems.push('phone: no aiming ring on level select once a mouse moved')
 
   // Level select -> level 1 (tap)
   const card = `.level-card[data-level="${MOBILE_LEVEL}"]`
