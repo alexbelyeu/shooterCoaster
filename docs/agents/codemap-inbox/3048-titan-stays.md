@@ -1,0 +1,1 @@
+- `src/entities/bosses/titanSurge.hot.ts`: `followLook` eases the Magma Titan's surge after the rider's look, never more than `SURGE.maxTrail` behind it, so the last turntable (57.6 to 59.7 s) cannot turn a slow rider away from him (#3048, `titanSurge.test.ts` rides it to the last frame, phone and desktop).
