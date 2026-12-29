@@ -1,3 +1,0 @@
-- `src/levels/environments/`: a night preset's `enemySheen` (level 8's) lays each enemy's rim colour softly over its whole body through `enemyRim.ts` `setRimLift(lift, sheen)`, so black toucans have a shape in the dark (`enemyRim.test.ts`); 0 by day and on the other nights (#2942).
-- `src/levels/environments/`: the jungle's night preset has a `dusk` too (`guardianDusk`, 38 to 43 s): the sky goes back to near black for the Guardian's fight (#2942).
-- `src/levels/environments/`: `biomes/jungle/jungleShaders.ts` `createGroundMaterial` is one material by day and night: the moon falls through the canopy in the sun's patches (#2942).

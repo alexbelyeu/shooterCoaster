@@ -1,2 +1,0 @@
-- `src/levels/environments/`: the Kite Fortress's fall (#2947): `biomes/sky/hauledIslands.hot.ts` haul 3 is him letting go. The pass comes down round the car again, and `PartingClouds.tsx` springs the cloud sea open and brings the dawn's light back (`DUSK` to 0). By night `Features.tsx` lights the kite raiders from the car (`KITE_KEY`, the rim's `key` uniform on `KITE_MAT`).
-- `src/entities/bosses/`: the Kite Fortress falls off to the right (`stormRocMotion.hot.ts` `ROC_FALL.aside`), in view down through the hole in the clouds.

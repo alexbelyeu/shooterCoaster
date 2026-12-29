@@ -1,6 +1,0 @@
-## 2026-12-29 — The last three bosses after dark: tip first, the empty hand, the true flame (builder, #2952)
-
-**Context:** The Giant Scorpion, the Yeti and the Temple Guardian were left, by #2948's rule (only which weak point is open, and when, may change; no two ask for the same thing). Taken: before it strikes, the one across, a moving light, don't let up, clear the cover.
-**Decision:** The Scorpion's strike lights only the tip of its tail: take it apart in order, from the end that whips the furthest. The Yeti packs snow round the fist he throws with next, and that one is shut: hit the hand that just threw. Of each pair of the Guardian's glyphs one burns gold and the other gutters blue and is shut, dealt anew every 1.1 s and at times the same again: look before you shoot. His glyphs no longer shut together through a slam while a pair is whole. All three call their move on the small line.
-**Rejected:** A Scorpion that strikes as soon as its claws have taken a few hits. It moved the strikes off the day's clock, its claws then opened behind the town's buildings, and the rider's chain lapsed on desktop or on a phone at 2, 3 or 4 hits.
-**Consequences:** One part of a group is open whenever the day has one open, so the fights keep the day's length. The Yeti throws with his right hand first by night, because his left is hidden for part of the second throw.
