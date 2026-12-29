@@ -146,7 +146,7 @@ export const UNDERGROWTH_MIN_DIST = 20
 /** The share of the track the jungle closes in on (#2771): further up the lift, or on higher ground than each `maxY`, its plants hide toucans. */
 const OPENING = 0.052
 export const OPENING_MIN_DIST = 8
-const SEEN = 200
+const SEEN = 180
 export const PATH_CLEAR = 10
 
 /** Broken columns either side of the path (x, z). */
@@ -171,7 +171,7 @@ export function undergrowth(track: ArcTable, groundFn: HeightFunction): Undergro
   const ferns = near(1300, UNDERGROWTH_MIN_DIST, 300, 2.2, Math.PI / 2.4)
   const shrubs = near(420, UNDERGROWTH_MIN_DIST + 4, 380, 1.8, Math.PI / 2.6)
   const index = buildTrackIndex(track)
-  // The colonnade's stretch has big leaves instead, and past `SEEN` a plant is a speck: their triangles pay for the ruins (#2857).
+  // The colonnade's stretch has big leaves instead, and past `SEEN` a plant is a speck: their triangles pay for the ruins (#2857) and the grove (#3010).
   const small = (p: ScatterPoint) =>
     index.near(p.x, p.z, SEEN) && !index.near(p.x, p.z, BIG_LEAVES.max, (i) => track.s[i] > COLONNADE.from && track.s[i] < COLONNADE.to)
   return {
@@ -259,6 +259,24 @@ export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[]
     gates.push({ giants, ropes, strands })
   }
   return gates
+}
+
+/** The grove at the foot of the helix (34.1 to 34.9 s, #3010), by arc distance; taller than `top`, a world height, it stands in the finale's rails and the Guardian's clearing. */
+export const GROVE = { from: 6760, to: 6970, spacing: 70, half: 38, top: 172 } as const
+/** How far a giant's crown tops its trunk's height (`giantGeometry`). */
+const GIANT_TOP = 1.07
+
+export function grove(track: ArcTable, groundFn: HeightFunction): Prop[] {
+  const rng = createRng(3010)
+  const giants: Prop[] = []
+  for (let s: number = GROVE.from; s <= GROVE.to; s += GROVE.spacing) {
+    for (const side of [-1, 1]) {
+      const { x, z } = besideRails(track, s, side * GROVE.half)
+      const y = groundFn(x, z) - 2
+      giants.push({ x, y, z, yaw: rng() * Math.PI * 2, scale: (GROVE.top - rng() * 6 - y) / GIANT_TOP })
+    }
+  }
+  return giants
 }
 
 // Half-buried statue heads watching the rails (#1193).
