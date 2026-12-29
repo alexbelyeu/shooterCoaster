@@ -65,6 +65,21 @@ export const CARRY: readonly CourseKey[] = [
   [4.6, 0, 0.58, 920, 0, 0, -0.6],
   [6, 0, 0.1, 1000, 0, 0, 0],
 ]
+/** Still up this long into its fight, seconds, it presses the car: its carries fly `PRESS` (#3054). The default player beats it before then. */
+export const PRESS_AT_S = 11.5
+/**
+ * A carry once it presses: it dives down the rails until its hull fills an upright phone's view, rocks there from side to side
+ * as the rock flies up to it, then hauls that up and out to let it go as `CARRY` does, tipped less so the rock hangs clear of
+ * its core. Each carry is near, then far.
+ */
+export const PRESS: readonly CourseKey[] = [
+  [0, 0.1, 0.1, 340, 0.4, 0.4, -0.3],
+  [1.8, -0.1, 0.1, 300, -0.4, -0.4, -0.3],
+  [3.7, 0.1, 0.1, 290, 0.4, 0.4, -0.3],
+  [4, 0, 0.58, 1100, 0, 0, -0.3],
+  [5.2, 0, 0.58, 1100, 0, 0, -0.3],
+  [6, 0, 0.1, 1000, 0, 0, 0],
+]
 
 const lastT = (keys: readonly CourseKey[]) => keys[keys.length - 1][0]
 
@@ -112,9 +127,9 @@ export interface Course {
   gem: number
 }
 
-/** `wingGem`: how far out its lanterns hang; `snap` sets the course outright. */
-export function followCourse(c: Course, m: Manoeuvre, wingGem: number, dt: number, snap: boolean): void {
-  const keys = m.move === 'hang' ? HANG : m.move === 'gust' ? GUST : m.move === 'swoop' ? SWOOP : CARRY
+/** `age`: seconds into its fight; `wingGem`: how far out its lanterns hang; `snap` sets the course outright. */
+export function followCourse(c: Course, m: Manoeuvre, age: number, wingGem: number, dt: number, snap: boolean): void {
+  const keys = m.move === 'hang' ? HANG : m.move === 'gust' ? GUST : m.move === 'swoop' ? SWOOP : age < PRESS_AT_S ? CARRY : PRESS
   const u = m.move === 'carry' ? Math.max(0, carrySeconds(m.u)) : m.u
   let i = 0
   while (i < keys.length - 2 && keys[i + 1][0] <= u) i++
@@ -273,10 +288,10 @@ export const ROC_NIGHT = { label: 'Break the Rock!', front: 190, hits: 3 } as co
 
 /**
  * Its core is shut only while the rock it let go is out (`rockOut`: held or falling), so a rock shot at once leaves no gap
- * (#2177); by `night` while it holds one too (`ROC_NIGHT`).
+ * (#2177), and not even then once it presses the car (`PRESS_AT_S`); by `night` while it holds one too (`ROC_NIGHT`).
  */
-export function chestOpen(c: CarryState, rockOut: boolean, night = false): boolean {
-  return c.stage === 'grab' || (c.stage === 'hold' && !(night && rockOut)) || (c.stage === 'after' && !rockOut)
+export function chestOpen(c: CarryState, rockOut: boolean, night = false, pressing = false): boolean {
+  return c.stage === 'grab' || (c.stage === 'hold' && !(night && rockOut)) || (c.stage === 'after' && (!rockOut || pressing))
 }
 
 /** The shortest fall, and the longest: one rock serves the carry, so a drop must land before the next grab starts. */

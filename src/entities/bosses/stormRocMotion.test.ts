@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints } from './bossModel'
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  BEAT_SWING, CARRY, GUST, HANG, ROC, ROC_CARRY, ROC_FALL, ROC_THROW, ROCK_KEEL, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse,
+  BEAT_SWING, CARRY, GUST, HANG, PRESS_AT_S, ROC, ROC_CARRY, ROC_FALL, ROC_THROW, ROCK_KEEL, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse,
   islandGrabAt, landingIndex, lanternsShut, riseHeight, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap,
   type CarryState, type Course, type Manoeuvre, type RocPose,
 } from './stormRocMotion.hot'
@@ -50,7 +50,7 @@ function fly(seconds: number, rightAt: number, leftAt: number, see: (m: Manoeuvr
   for (let i = 0; i <= seconds * 60; i++) {
     const age = i / 60
     flyManoeuvre(m, i ? 1 / 60 : 0, age < rightAt, age < leftAt)
-    followCourse(c, m, GEM, 1 / 60, i === 0)
+    followCourse(c, m, age, GEM, 1 / 60, i === 0)
     see(m, c, age)
   }
 }
@@ -137,7 +137,7 @@ describe('the Storm Roc motion', () => {
   it('rises out of the cloud sea ahead: under it at its arrival, at its anchor once risen', () => {
     const out = new THREE.Vector3()
     const c = level()
-    followCourse(c, flight(), GEM, 0, true)
+    followCourse(c, flight(), 0, GEM, 0, true)
     rocAnchor(out, CAM, NORTH, c, VIEWS[0].w, VIEWS[0].h, CLOUDS)
     expect(out.y + riseHeight(0)).toBeLessThan(CLOUDS())
     expect(riseHeight(ROC.riseSeconds)).toBeCloseTo(0)
@@ -214,6 +214,7 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     expect(open).toBeGreaterThan(0.7)
     expect(chestOpen(carryAt(c, lead + grabS + holdS + 0.1), true)).toBe(false)
     expect(chestOpen(carryAt(c, lead + grabS + holdS + 0.1), false)).toBe(true)
+    expect(chestOpen(carryAt(c, lead + grabS + holdS + 0.1), true, false, true)).toBe(true)
     expect(chestOpen(carryAt(c, lead / 2), false)).toBe(false)
     expect(period - grabS - holdS).toBeGreaterThan(rockFallSeconds(200))
   })
@@ -239,6 +240,31 @@ describe('the Storm Roc carries rocks (#1402)', () => {
   it('climbs through the grab and hangs belly-on with the rock', () => {
     expect(CARRY[CARRY.length - 1][0]).toBe(period)
     expect(Math.min(...CARRY.filter((k) => k[0] >= grabS && k[0] <= grabS + holdS).map((k) => -k[6]))).toBeGreaterThan(0.6)
+  })
+
+  it.each(VIEWS)('presses the car once the fight runs long, near then far in each carry, its core in the middle of the view (#3054): $name', ({ w, h }) => {
+    const out = new THREE.Vector3()
+    const passes: { near: number; far: number }[] = []
+    let from = -1
+    // A beginner's fight: its lanterns broken 9.8 s in.
+    fly(9.8 + ROC_CARRY.lead + 3 * period, 3, 9.8, (m, c, age) => {
+      if (age < PRESS_AT_S) {
+        if (m.move === 'carry') expect(c.ahead).toBeGreaterThan(700)
+        return
+      }
+      const n = carryAt(carry(), m.u).n
+      if (n !== from) passes.push({ near: 0, far: 0 })
+      from = n
+      const pass = passes[passes.length - 1]
+      if (c.ahead < 400) pass.near += 1 / 60
+      if (c.ahead > 850) pass.far += 1 / 60
+      rocAnchor(out, CAM, NORTH, c, w, h, () => -1e4)
+      expect(Math.max(Math.abs(out.x) / (-out.z * w), Math.abs(out.y - CAM.y) / (-out.z * h))).toBeLessThan(0.6)
+    })
+    for (const { near, far } of passes.slice(0, 3)) {
+      expect(near).toBeGreaterThan(1.5)
+      expect(far).toBeGreaterThan(1.2)
+    }
   })
 
   it.each(VIEWS)('lets each rock go high over rails level with the camera, in the view, for a fall of ~0.9 s or more: $name', ({ w, h }) => {

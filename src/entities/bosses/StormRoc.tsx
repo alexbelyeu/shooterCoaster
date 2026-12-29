@@ -35,7 +35,7 @@ import { flatForward, lookSlope, followHeading } from './bossAim.hot'
 import { aimPoint } from './bossProjectile.hot'
 import { smooth } from './bossCycle.hot'
 import {
-  ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse, landingIndex, lanternsShut, passedCamera,
+  PRESS_AT_S, ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse, landingIndex, lanternsShut, passedCamera,
   spanLandingIndex, islandGrabAt, rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type Course, type Manoeuvre, type RocPose,
   ROCK_KEEL, ROC_NIGHT,
 } from './stormRocMotion.hot'
@@ -312,10 +312,10 @@ export default function StormRoc(props: BossProps) {
       // Its gusts and ball lightning are its lanterns' phase; then it carries rocks.
       const wings = flight.move !== 'carry'
       carryAt(_carry, fighting && !wings ? flight.u : -1)
-      if (fighting) followCourse(course, flight, ROC_LAYOUT.wingGem[0], dt, !placed)
+      if (fighting) followCourse(course, flight, age, ROC_LAYOUT.wingGem[0], dt, !placed)
       rocPose(_pose, age, course, flight, sinceDefeat)
       // It fights back (#1059): its lanterns shut in a gust, then its core while the rock it let go falls.
-      const shut = fighting && (wings ? lanternsShut(flight, age) : !chestOpen(_carry, rockHeld || rockFalling, night))
+      const shut = fighting && (wings ? lanternsShut(flight, age) : !chestOpen(_carry, rockHeld || rockFalling, night, age >= PRESS_AT_S))
       retract('wing-gem-r', shut || flight.lantern < 0)
       retract('wing-gem-l', shut || flight.lantern > 0)
       retract('chest-gem', shut)
