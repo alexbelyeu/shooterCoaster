@@ -91,6 +91,7 @@ Cut or merged (`hud-says-it-once.jpg`: before on the left, after on the right):
 | Shooting a climber raised "−18 Don't shoot climbers!" and "Climbers are friends. Don't shoot them!" at once | The hit's popup says it. The hint is for the first start only |
 | ×5 stood on every popup while the meter showed ×5; the popup's points already had it in | Points alone. The meter holds the multiplier |
 | "That's 25!" was printed over the Frenzy card on a desktop, and hung under it on a phone, when a chain jumped past 15 and 25 together (a Showstopper) | The Frenzy card wins. The count and the rosette still mark the 25 |
+| On a phone held sideways under 375 px tall and over 600 px wide, the first Showstopper's line ran under a wave card | The line hangs under the card, left of the rocket, at 1.1rem (#3064) |
 
 Left alone:
 
