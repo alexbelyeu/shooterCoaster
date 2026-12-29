@@ -17,9 +17,9 @@ import {
 import { flatForward, lookSlope, leadHeading } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
 import {
-  FIRE_AT, HELI, HELI_FALL, HELI_HEADING, LIMP, ORBIT_NEAR, STATIONS, STATION_TAU, TAIL_ON, anchorAt,
+  FIRE_AT, HELI, HELI_FALL, HELI_HEADING, LIMP, STATIONS, STATION_TAU, TAIL_ON, anchorAt,
   beamSpot, climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, heliPose, hubShut,
-  lungePitch, orbitAt, orbitWeight, spotAt, takeStation, turnCircle, type BeamSpot, type HeliPose, type StationPlace, type TurnCircle,
+  lungePitch, orbitAt, orbitWeight, roofStation, spotAt, takeStation, turnCircle, type BeamSpot, type HeliPose, type StationPlace, type TurnCircle,
 } from './helicopterMotion.hot'
 
 /** The beam's opacity once it has swept in; it fades in over the tell. */
@@ -86,6 +86,7 @@ export default function Helicopter(props: BossProps) {
     let nextSmoke = 0
     let crashed = false
     let exposedAt = -1
+    let roofSeconds = 0
     const place: StationPlace = { ...STATIONS[0] }
     let turn: number = TAIL_ON
 
@@ -130,9 +131,11 @@ export default function Helicopter(props: BossProps) {
       if (w > 0) _anchor.lerp(orbitAt(_orbit, _cam, _turn), w)
       const settle = 1 - Math.exp(-dt / STATION_TAU)
       const station = STATIONS[tailLost ? stage : 0]
-      place.near += (Math.max(station.near, ORBIT_NEAR * w) - place.near) * settle
-      place.side += (station.side * (1 - w) - place.side) * settle
-      place.up += (station.up * (1 - w) - place.up) * settle
+      if (w >= 1) roofSeconds += dt
+      const roof = roofStation(roofSeconds)
+      place.near += (station.near + (roof.near - station.near) * w - place.near) * settle
+      place.side += (station.side + (roof.side - station.side) * w - place.side) * settle
+      place.up += (station.up + (roof.up - station.up) * w - place.up) * settle
       turn += ((tailLost ? 0 : TAIL_ON) - turn) * settle
       _pose.yaw += turn
       takeStation(_anchor, _cam, heading, slope, place)
