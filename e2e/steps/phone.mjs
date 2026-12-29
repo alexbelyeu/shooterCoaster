@@ -335,15 +335,12 @@ export async function runMobile(browser, base) {
 
   // Title -> WORLDS (tap); a tap on PLAY is the prod check's phone run (e2e/prod-check.mjs)
   if (!(await waitVisible(page, '.title-screen .worlds-button'))) problems.push('WORLDS button never appeared')
-  if (await page.locator('.crosshair-svg').count()) problems.push('phone: the aiming ring shows on the title before any mouse')
+  if (await page.locator('.crosshair-svg:visible').count()) problems.push('phone: the aiming ring shows on the title')
   await tapCentre(page, '.title-screen .worlds-button').catch((e) => problems.push(`tap WORLDS: ${e.message}`))
   await waitPhase('levelSelect', 15000)
   if ((await phase()) !== 'levelSelect') problems.push('tapping WORLDS did not open level select')
-  // #3020: a finger has no cursor, so no aiming ring until a mouse moves.
-  const ring = () => page.locator('.crosshair-svg').count()
-  if (await ring()) problems.push('phone: the aiming ring shows on level select before any mouse')
-  await page.mouse.move(195, 422)
-  if (!(await page.waitForSelector('.crosshair-svg', { timeout: 10000 }).catch(() => null))) problems.push('phone: no aiming ring on level select once a mouse moved')
+  // #3020: a finger has no cursor, so no aiming ring on the menus.
+  if (await page.locator('.crosshair-svg:visible').count()) problems.push('phone: the aiming ring shows on level select')
 
   // Level select -> level 1 (tap)
   const card = `.level-card[data-level="${MOBILE_LEVEL}"]`

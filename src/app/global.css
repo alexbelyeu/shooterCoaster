@@ -1136,6 +1136,13 @@ canvas {
   will-change: transform;
 }
 
+/* A finger has no cursor for the ring to stand in for: none on a phone's title or level select (#3020). In a ride it stays. */
+@media (hover: none) and (pointer: coarse) {
+  body:has(.title-screen, .level-select) .crosshair-svg {
+    display: none;
+  }
+}
+
 /* Two guns at once (#2693): each ring in its player's colour, as their popups. */
 .crosshair-first > circle,
 .crosshair-first > line {

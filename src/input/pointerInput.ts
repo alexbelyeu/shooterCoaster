@@ -53,8 +53,6 @@ let activeId: number | null = null
 let padHeld = false
 /** Presses made before this (ms, the events' clock) belong to a screen that has gone (`dropEarlierPresses`). */
 let pressesFrom = 0
-/** Something has moved the aim or fired since the page loaded; until then the state above is only a guess. */
-let used = false
 const listeners = new Set<PointerListener>()
 
 const UI_SELECTOR = 'button, a, input, select, textarea, label, [role="button"], [data-no-fire]'
@@ -69,7 +67,6 @@ function toKind(t: string): PointerKind {
 }
 
 function emit(type: PointerEventType) {
-  used = true
   for (const l of listeners) l(state, type)
 }
 
@@ -203,11 +200,6 @@ export function subscribePointer(listener: PointerListener): () => void {
 /** Current aim pointer state (read-only snapshot reference). */
 export function getPointerState(): Readonly<AimPointerState> {
   return state
-}
-
-/** A mouse, a pen or a gamepad had the aim last: not a finger, and not nothing yet. */
-export function hasCursor(): boolean {
-  return used && state.kind !== 'touch'
 }
 
 /** The gamepad's cursor moved the aim to (x, y), CSS px; it aims as a mouse does. */
