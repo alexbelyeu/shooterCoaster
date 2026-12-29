@@ -44,7 +44,7 @@ export function repeatedSteps(text: string): string[] {
 }
 
 describe('union-merged docs', () => {
-  it('lists the busy docs and leaves CODEMAP.md out (only the Maintainer's fold edits it)', () => {
+  it('lists the busy docs and leaves CODEMAP.md out (only the nightly fold edits it)', () => {
     expect(unionFiles).toContain('docs/LEVEL-KIT.md')
     expect(unionFiles).not.toContain('docs/CODEMAP.md')
   })
