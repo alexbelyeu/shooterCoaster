@@ -14,6 +14,12 @@ export const probe = {
   dpr: 1,
 }
 
+/** The rider's gun's material, null while no gun is mounted. Hide this, not the mesh: `WeaponViewModel` sets the mesh's `visible` every frame. */
+export function gunMaterial(): THREE.Material | null {
+  const gun = probe.scene?.getObjectByName('weapon-viewmodel')
+  return gun instanceof THREE.Mesh ? gun.material : null
+}
+
 /**
  * `settle()`'s barrier (#1938): <E2EFrameProbe> sets `bump` to a state update of its own; an update joins the canvas's queued
  * ones in one render, so its effect runs once they have committed and resolves `waiting`.

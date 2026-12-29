@@ -291,6 +291,7 @@ async function run(browser, url) {
     samples.push(s)
     probes.push({ t: s.t, luma: await hook(() => window.__SC_TEST__.sceneLuma()) })
     if (s.t >= nextSheet) {
+      await hook(() => window.__SC_TEST__.showGun())
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 })
       const file = path.join(FRAMES, `${String(sheet.length + 1).padStart(3, '0')}.jpg`)
       fs.writeFileSync(file, await labelled(shot.data, labelParts(s), s.targets))
