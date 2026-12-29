@@ -261,6 +261,27 @@ export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[]
   return gates
 }
 
+/**
+ * The grove at the foot of the helix (#3010): a giant either side of the rails every `spacing` between these arc distances (34.1 to
+ * 34.9 s), their crowns shutting out the sky the frog stood against. They grow to `top`, a world height: under the finale's rails and out of the Guardian's clearing.
+ */
+export const GROVE = { from: 6760, to: 6970, spacing: 70, half: 38, top: 172 } as const
+/** How far a giant's crown tops its trunk's height (`giantGeometry`). */
+const GIANT_TOP = 1.07
+
+export function grove(track: ArcTable, groundFn: HeightFunction): Prop[] {
+  const rng = createRng(3010)
+  const giants: Prop[] = []
+  for (let s: number = GROVE.from; s <= GROVE.to; s += GROVE.spacing) {
+    for (const side of [-1, 1]) {
+      const { x, z } = besideRails(track, s, side * GROVE.half)
+      const y = groundFn(x, z) - 2
+      giants.push({ x, y, z, yaw: rng() * Math.PI * 2, scale: (GROVE.top - rng() * 6 - y) / GIANT_TOP })
+    }
+  }
+  return giants
+}
+
 // Half-buried statue heads watching the rails (#1193).
 
 const HEAD_LATERAL = { min: 55, max: 120 }
