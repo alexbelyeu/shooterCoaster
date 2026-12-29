@@ -24,10 +24,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
-import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossEndingProblems, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, scoreBySummary, trickMetrics, trickSummary } from '../e2e/pacingMetric.mjs'
+import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossEndingProblems, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, rideEnding, scoreBySummary, trickMetrics, trickSummary } from '../e2e/pacingMetric.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
 import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
-import { REVIEW_DEFAULTS, reviewFolder, reviewSize, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
+import { REVIEW_DEFAULTS, reviewFolder, reviewHits, reviewSize, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
 import { turnedRideName } from '../e2e/shards.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 import { stillLines, stillMetrics } from './stillPicture.mjs'
@@ -48,7 +48,9 @@ const SEED = DAILY?.seed ?? Number(arg('seed', REVIEW_DEFAULTS.seed))
 const QUALITY = arg('quality', REVIEW_DEFAULTS.quality)
 const FIRE = !process.argv.includes('--no-fire')
 /** Hits a game second (#1746: `--hits 1.5` plays as a weaker player, to see what the combo pays one); the pacing gate's rate by default. */
-const HITS = Number(arg('hits', REVIEW_DEFAULTS.playerHits))
+const HITS = reviewHits(arg('hits'))
+/** A weaker player than the gate's, whose ride is judged on how it ends (#3024, #3055). */
+const WEAK = FIRE && HITS < PLAYER_HITS_PER_SECOND
 const CAP_S = Number(arg('seconds', REVIEW_DEFAULTS.capSeconds))
 const [WIDTH, HEIGHT] = SIZE.split('x').map(Number)
 /** The phone size rides as a phone (#2518): `touchFirst()` is true, so the hints, the buttons and the touch layout are a player's. */
@@ -60,7 +62,7 @@ const RARE = process.argv.includes('--rare')
 /** Fire each loaded Showstopper (#2353) once this many enemies are in its reach; by default the player never does, so the figures stay the gate's. `--showstopper boss`: at the boss's open weak points instead. */
 const SHOWSTOPPER_AT = process.argv.includes('--showstopper') ? 4 : 0
 const BLAST_BOSS = arg('showstopper') === 'boss'
-const OUT = path.resolve('e2e-results/review', (DAILY ? reviewFolder(`daily-${DAILY.dateKey}`, SIZE) : reviewFolder(LEVEL, SIZE, VARIANT) + (RULE ? `-${RULE.id}` : '')) + (SHOWSTOPPER_AT ? '-showstopper' : '') + (RARE ? '-rare' : ''))
+const OUT = path.resolve('e2e-results/review', (DAILY ? reviewFolder(`daily-${DAILY.dateKey}`, SIZE, 'day', HITS) : reviewFolder(LEVEL, SIZE, VARIANT, HITS) + (RULE ? `-${RULE.id}` : '')) + (SHOWSTOPPER_AT ? '-showstopper' : '') + (RARE ? '-rare' : ''))
 const FRAMES = path.join(OUT, 'frames')
 const LOAD_TIMEOUT_MS = 300_000
 const EPOCH = Date.UTC(2026, 0, 1)
@@ -69,7 +71,7 @@ const BUDGETS = JSON.parse(fs.readFileSync(new URL('../budgets.json', import.met
 /** Hits a second a firing review puts on level 4's ice block while it is on screen (#1383): half the blaster's 16 shots a second, a rider holding the trigger on it. */
 const MAMMOTH_HITS_PER_SECOND = 8
 
-/** Levels whose unbeaten boss must still be there for a weak player (`--hits` under the default) as the run ends: level 1 by day (#3024) and by night (#3039), level 2 by day. */
+/** Levels a weak player's review fails on when their unbeaten boss isn't there as the run ends; the others only print it (#3055): level 1 by day (#3024) and by night (#3039), level 2 by day. */
 const ENDS_ON_ITS_BOSS = ['level1', 'level2']
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -352,7 +354,7 @@ try {
   const lost = chainLosses(r.samples.filter((s) => s.t !== null))
   const report = {
     level: LEVEL, daily: DAILY?.dateKey ?? null, build, seed: SEED, size: SIZE, variant: VARIANT, rule: RULE?.id ?? null, stepMs: STEP_MS, fired: FIRE, quality: QUALITY, playerHits: HITS, capSeconds: CAP_S, renderSeconds: r.renderSeconds,
-    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, bossTail: tail, challenge, hits: r.result.hits, still, thin, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, tricks: trickMetrics(r.result.score, r.result.scoreBy ?? {}, r.result.tricks ?? []), golemFeeds: r.result.golemFeeds ?? {},
+    pacing, arrivalGap: arriving, cards, boss, bossAim: aim, chainLosses: lost, ending: WEAK ? rideEnding(r.samples, r.end, lost) : null, bossTail: tail, challenge, hits: r.result.hits, still, thin, flicker, flickerEveryStep, airbursts: r.result.airbursts ?? [], drakeCatches: r.result.drakeCatches ?? [], score: r.result.score, scoreBy: r.result.scoreBy ?? {}, tricks: trickMetrics(r.result.score, r.result.scoreBy ?? {}, r.result.tricks ?? []), golemFeeds: r.result.golemFeeds ?? {},
     timeline: r.samples.map((s) => ({ ...s, t: round(s.t), track: round(s.track, 3) })),
     sheet: r.sheet.map((f) => ({ t: round(f.t), file: path.relative(OUT, f.file) })),
     errors: r.errors,
@@ -391,11 +393,11 @@ try {
     console.log(`  CHAIN LOST IN THE BOSS FIGHT: ${bossChain.join('; ')}`)
     process.exitCode = 1
   }
-  // A weak player's ride ends on the boss (#3024), on the levels held to it.
-  const ending = ENDS_ON_ITS_BOSS.includes(LEVEL) && FIRE && HITS < PLAYER_HITS_PER_SECOND ? bossEndingProblems(LEVEL, r.samples, r.end, lost) : []
+  const ending = WEAK ? bossEndingProblems(LEVEL, r.samples, r.end, lost) : []
   if (ending.length) {
-    console.log(`  THE RIDE ENDS ON NOTHING: ${ending.join('; ')}`)
-    process.exitCode = 1
+    const gated = ENDS_ON_ITS_BOSS.includes(LEVEL)
+    console.log(`  THE RIDE ENDS ON NOTHING${gated ? '' : ' (not gated)'}: ${ending.join('; ')}`)
+    if (gated) process.exitCode = 1
   }
   // Where the score came from (#1746): the largest source first, what no source tallied as `other`.
   console.log(`  ${scoreBySummary(r.result.score, r.result.scoreBy ?? {})}`)

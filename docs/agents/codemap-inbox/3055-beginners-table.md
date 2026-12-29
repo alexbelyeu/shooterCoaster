@@ -1,0 +1,4 @@
+- `scripts/reviewRun.mjs`: `reviewFolder` gives a review at another `--hits` than the default a folder of its own (`level5-phone-hits1/`), and `reviewHits` reads the flag (#3055; `reviewRun.test.ts`).
+- `scripts/reviewTable.mjs`: `--hits 1` rides every level as a beginner, desktop against phone (or day against night with `--night`), and resumes as the default table does (#3055).
+- `e2e/pacingMetric.mjs`: `rideEnding` measures a weak player's last 8 s (empty seconds, the boss as the ride stops, chains lapsed in its fight), `review.json`'s `ending`, null at the default rate; `figuresTable` (`e2e/rideFigures.mjs`) shows it as a last column only when a run has it (#3055).
+- `scripts/rideReview.mjs`: under the default rate every level prints `THE RIDE ENDS ON NOTHING`; only those in `ENDS_ON_ITS_BOSS` exit 1 on it (#3055).
