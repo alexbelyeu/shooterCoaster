@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
 import { shippedLevel } from '@/levels/shippedLevels'
+import { RUN_SECONDS } from '@/levels/pacing'
+import { BASE_VERTICAL_FOV, MAX_VERTICAL_FOV } from '@/track/cameraFov.hot'
+import { EYE_HEIGHT, getTrackDimensions } from '@/track/trackDimensions'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { tAtDistance } from '@/track/arcLength.hot'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
-import { PROFILE_RATE } from '@/track/ridePhysics.hot'
+import { PROFILE_RATE, riddenAt } from '@/track/ridePhysics.hot'
 import { GUARDIAN_BANKS, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { GUARDIAN_BODY } from './bossBodies'
 import { TEMPLE_GUARDIAN } from './bossSpecs'
 import { guardianThroat } from './guardianThroat'
 import {
-  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_NIGHT, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
-  HEART_AT, bankX, bankZ, burnsTrue, crumbleSink, falseGlow, footfallBetween, guardianShut, heartRadius, jawAngle, nextStance, rearOffset, rearSwapped, riseOffset, slamClock, slamMomentBetween, slamRaise,
+  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_NIGHT, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
+  HEART_AT, bankX, bankZ, burnsTrue, crumbleSink, falseGlow, footfallBetween, footing, guardianShut, heartRadius, jawAngle, nextStance, rearOffset, rearSwapped, riseOffset, slamClock, slamMomentBetween, slamRaise,
 } from './guardianMotion.hot'
 
 describe('temple guardian motion', () => {
@@ -179,6 +184,57 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
     expect(Math.atan2(eyeY - p.y, GUARDIAN_WADE.keepAway - GUARDIAN_BODY.eye[2])).toBeLessThan(0.45)
     expect(Math.abs(p.z - pose.z)).toBeLessThan(1)
   })
+})
+
+describe('an unbeaten Temple Guardian is there to shoot as the ride stops (#3049)', () => {
+  const level = shippedLevel('level8')
+  const curve = createTrackCurve(level.track)
+  const table = buildArcTable(curve)
+  const { heartS } = guardianThroat(table)!
+  const profile = rideProfile(table, rideModel(level.track, table), 90)
+  const eyeUp = EYE_HEIGHT * getTrackDimensions(level.track).trackScale
+  const ground = createHeightFunction('jungle', sampleTrackPath((t) => curve.getPointAt(t)))(GUARDIAN_SITE.x, GUARDIAN_SITE.z)
+  const { eye, brow } = GUARDIAN_BODY
+  const left = [['an eye', 3, eye], ['its other eye', 3, [-eye[0], eye[1], eye[2]]], ['its heart', HEART_AT, brow]] as const
+
+  /** The furthest off the middle of a view of `aspect` (1: its edge) that `part` gets from its rear to the run's end, on a ride `lag` s behind its profile, and whether a slam shuts it. */
+  function ending(part: readonly [number, number, number], broken: number, aspect: number, lag: number) {
+    const camera = new THREE.PerspectiveCamera(aspect < 1 ? MAX_VERTICAL_FOV : BASE_VERTICAL_FOV, aspect, 1, 5000)
+    const body = new THREE.Object3D()
+    body.rotation.order = 'YXZ'
+    body.scale.setScalar(GUARDIAN_SCALE)
+    body.position.set(GUARDIAN_SITE.x, footing(broken, ground, GUARDIAN_SITE.eyesY, GUARDIAN_SITE.heartY), GUARDIAN_SITE.z)
+    const v = new THREE.Vector3()
+    const arcAt = (s: number) => riddenAt(profile, s - lag)
+    let reared = level.boss!.at
+    while (arcAt(reared) < heartS - GUARDIAN_DIVE.lateAhead) reared += 1 / 30
+    reared += GUARDIAN_STANCES.rear.afterS!
+    let furthest = 0
+    let shut = false
+    for (let s = reared; s < RUN_SECONDS; s += 1 / 30) {
+      const t = tAtDistance(table, arcAt(s))
+      camera.position.copy(curve.getPointAt(t)).y += eyeUp
+      camera.lookAt(v.copy(camera.position).add(curve.getTangentAt(t)))
+      camera.updateMatrixWorld()
+      body.rotation.set(GUARDIAN_LEAN.rest, Math.atan2(camera.position.x - body.position.x, camera.position.z - body.position.z), 0)
+      body.updateMatrixWorld()
+      v.fromArray(part).applyMatrix4(body.matrixWorld).project(camera)
+      furthest = Math.max(furthest, Math.abs(v.x), Math.abs(v.y))
+      shut ||= guardianShut(slamClock('reared', s - reared))
+    }
+    return { furthest, shut }
+  }
+
+  for (const [view, aspect] of [['an upright phone', 390 / 844], ['a desktop', 16 / 9]] as const) {
+    // The ride review runs ~0.9 s behind the ride profile.
+    it.each(left)(`holds %s open and inside the frame of ${view} from its rear to the run's end`, (_, broken, part) => {
+      for (const lag of [0, 0.9]) {
+        const { furthest, shut } = ending(part, broken, aspect, lag)
+        expect(shut, `shut, ${lag} s behind`).toBe(false)
+        expect(furthest, `off the middle, ${lag} s behind`).toBeLessThan(0.95)
+      }
+    })
+  }
 })
 
 describe("the Temple Guardian's heart (#1419)", () => {

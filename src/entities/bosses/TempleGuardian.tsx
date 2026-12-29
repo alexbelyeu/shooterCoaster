@@ -31,7 +31,7 @@ import {
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
   GUARDIAN_NIGHT, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_WADE,
-  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, buried, burnsTrue, crumbleSink, crumbleTilt, falseGlow, footfallBetween, guardianShut, heartOnBrow,
+  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, buried, burnsTrue, crumbleSink, crumbleTilt, falseGlow, footfallBetween, footing, guardianShut, heartOnBrow,
   heartRadius, jawAngle, leanTarget, nextStance, rearOffset, rearSwapped, riseOffset,
   slamClock, slamMomentBetween, slamRaise, throatFall, throatRecoil, type GuardianStance,
 } from './guardianMotion.hot'
@@ -266,11 +266,14 @@ export default function TempleGuardian(props: BossProps) {
       if (place === 'throat') at.lerpVectors(from, _p.set(pose.x, pose.y, pose.z), smooth(lunge))
       else if (bank) {
         const k = wading ? smooth(since / GUARDIAN_WADE.seconds) : 1
-        const ground = groundFn(GUARDIAN_BANKS.first.x, pose.z)
         const { y } = at
         at.lerpVectors(from, _p.set(bankX(bank, _cam.x, narrow), 0, bankZ(bank, pose.z, narrow)), k)
-        at.y = placed ? damp(y, broken < 2 ? ground : bank.y, 1 / SINK_TAU, dt) : ground
-      } else if (swapped) at.set(GUARDIAN_SITE.x, groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z), GUARDIAN_SITE.z)
+        const ground = groundFn(GUARDIAN_BANKS.first.x, pose.z)
+        at.y = placed ? damp(y, footing(broken, ground, bank.y), 1 / SINK_TAU, dt) : ground
+      } else if (swapped) {
+        const y = footing(broken, groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z), GUARDIAN_SITE.eyesY, GUARDIAN_SITE.heartY)
+        at.set(GUARDIAN_SITE.x, damp(at.y, y, 1 / SINK_TAU, dt), GUARDIAN_SITE.z)
+      }
 
       const raise = slamming ? slamRaise(clock) : 0
       const target = Math.atan2(_cam.x - at.x, _cam.z - at.z) + (bank ? bank.turn : 0)
