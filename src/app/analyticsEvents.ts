@@ -1,3 +1,4 @@
+import type { LoadStage } from '@/core/loadProgress'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { runStars } from '@/levels/scoring'
@@ -13,7 +14,7 @@ export type AnalyticsEvent =
   | { name: 'level_complete'; props: { level: string; stars: number } }
   /** `progress_pct`: share of the level timer used, floored to tens. */
   | { name: 'level_quit'; props: { level: string; progress_pct: number } }
-  /** The page went away mid-run (#1208), or the run broke (`BrokenStage`). `stage` folds in the seconds waited on the loading screen (#2226) or the ride's
+  /** The page went away mid-run (#1208), or the run broke (`BrokenStage`). `stage` folds in the loading screen's wait and what it waited on (#2226, #3017) or the ride's
    * `level_quit` tens: one property, not two, within the 2-property cap. */
   | { name: 'level_abandon'; props: { level: string; stage: AbandonStage } }
   /** `level` is `daily` for a Daily Run's share (#268), like `level_start`'s `from`: the day's level follows from its date. */
@@ -29,7 +30,8 @@ export type SmoothnessBucket = `le${(typeof SMOOTHNESS_BUCKETS)[number]}` | 'gt5
 /** Each bucket is named after the seconds it starts at; the last is open-ended. */
 const LOADING_BUCKETS = [30, 10, 3, 0] as const
 
-type LoadingStage = `loading_${(typeof LOADING_BUCKETS)[number]}`
+/** `frames`: all loaded, the level's first frames still drawing under the screen. */
+type LoadingStage = `loading_${(typeof LOADING_BUCKETS)[number]}_${LoadStage | 'frames'}`
 
 /** What broke a run (#2986): a chunk it needs didn't load, the WebGL context was lost, or an error nothing caught. */
 export type BrokenStage = 'chunk' | 'context_lost' | 'error'
@@ -58,8 +60,8 @@ export function tensPercent(fraction: number): number {
   return Math.min(100, Math.max(0, Math.floor(fraction * 10) * 10))
 }
 
-function loadingStage(waitedMs: number): LoadingStage {
-  return `loading_${LOADING_BUCKETS.find((from) => waitedMs >= from * 1000) ?? 0}`
+function loadingStage(waitedMs: number, waitingOn: LoadStage | null): LoadingStage {
+  return `loading_${LOADING_BUCKETS.find((from) => waitedMs >= from * 1000) ?? 0}_${waitingOn ?? 'frames'}`
 }
 
 const isSideMode = (mode: RunMode) => mode.mode === 'bossRush' || mode.mode === 'grandTour'
@@ -117,9 +119,9 @@ type StagePhase = Exclude<InRunPhase, 'paused'>
  * A run's custom events from store changes, `pagehide` (#1208) and what breaks a run (#2986): `level_start` plus exactly
  * one of `level_complete`, `level_quit` or `level_abandon`. An abandoned run that plays on (restored from the back/forward
  * cache, or after an error it survived) reports nothing more, so a run never sends two endings. No DOM: `main.tsx` feeds
- * it the store, the window's events and a clock in milliseconds.
+ * it the store, the window's events, a clock in milliseconds and the stage the load waits on.
  */
-export function createRunEvents(clock: () => number) {
+export function createRunEvents(clock: () => number, waitingOn: () => LoadStage | null) {
   let open: { runId: number; stage: StagePhase; since: number } | null = null
   let abandonedRunId: number | null = null
 
@@ -145,7 +147,7 @@ export function createRunEvents(clock: () => number) {
     pageHide(now: RunSnapshot): AnalyticsEvent | null {
       if (!open) return null
       let stage: AbandonStage
-      if (open.stage === 'loading') stage = loadingStage(clock() - open.since)
+      if (open.stage === 'loading') stage = loadingStage(clock() - open.since, waitingOn())
       else if (open.stage === 'playing') stage = `playing_${tensPercent(1 - now.timeRemaining / RUN_SECONDS)}`
       else stage = open.stage
       return abandon(now, stage)

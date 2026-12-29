@@ -7,7 +7,7 @@ import { loadLevelScene } from '@/canvas/loadLevelScene'
 import { loadPlayScreens } from '@/app/lazyScreens'
 import { isAudioReady } from '@/audio/AudioEngine'
 import { prepareSfx } from '@/audio/sfx'
-import { beatLoad, loadFraction, loadMoves, pendingStage, reportLoad, type LoadStage } from '@/core/loadProgress'
+import { beatLoad, loadFraction, loadMoves, pendingStage, reportLoad, skipStage, type LoadStage } from '@/core/loadProgress'
 import { createLoadWatchdog, stalledStage } from '@/core/loadWatchdog'
 import { reloadIntoRide } from '@/app/rideAgain'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
@@ -86,9 +86,9 @@ export default function LoadingScreen() {
     const tick = (now: number) => {
       const s = useGameStore.getState()
       if (s.phase !== 'loading' || s.currentLevel !== levelId || s.downloadFailed) return
-      const skip = audioLate || !isAudioReady() ? 'audio' : undefined
-      if (bar.current) bar.current.style.transform = `scaleX(${loadFraction(skip)})`
-      const waitingOn = pendingStage(skip) ?? (s.sceneReady ? null : 'shaders')
+      skipStage(audioLate || !isAudioReady() ? 'audio' : undefined)
+      if (bar.current) bar.current.style.transform = `scaleX(${loadFraction()})`
+      const waitingOn = pendingStage(s.sceneReady)
       const stuck = waitingOn && stalledStage(dog, now, loadMoves(), waitingOn)
       if (stuck === 'audio') audioLate = true
       else setStalled(stuck)
