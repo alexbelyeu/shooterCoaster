@@ -1,8 +1,9 @@
 import { lazy, Suspense, useRef, useLayoutEffect, useState } from 'react'
-import { getPointerState, subscribePointer, type PointerKind } from '@/input/pointerInput'
+import { getPointerState, hasCursor, subscribePointer, type PointerKind } from '@/input/pointerInput'
 import { useGameStore } from '@/store/useGameStore'
 import { isInRun } from '@/store/startPhase'
 import { useSettingsStore } from '@/store/useSettingsStore'
+import { touchFirst } from '@/ui/touchFirst'
 import ReticleMarks from './ReticleMarks'
 import { TOUCH_OFFSET_PX, placeReticle, reticleScale } from './reticleDom'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
@@ -16,11 +17,14 @@ const WindsockTick = lazy(() =>
  * SVG shooter reticle that follows the active pointer with fire-feedback animation.
  * On touch the reticle is larger and floats above the finger, with a short
  * tether down to the true aim point (the finger), so it stays visible.
+ * On a phone's menus there is none until a mouse or a gamepad moves (#3020): a finger has no cursor to stand in for.
  */
 export default function Crosshair() {
   const ref = useRef<SVGSVGElement>(null)
   const [firing, setFiring] = useState(() => getPointerState().down)
   const [kind, setKind] = useState<PointerKind>(() => getPointerState().kind)
+  const [cursor, setCursor] = useState(hasCursor)
+  const shown = useGameStore((s) => s.phase !== 'title' && s.phase !== 'levelSelect') || cursor || !touchFirst()
   const large = useSettingsStore((s) => s.largeCrosshair)
   const together = useGameStore((s) => s.runMode.mode === 'together' && isInRun(s.phase))
   const scale = reticleScale(kind, large)
@@ -30,6 +34,7 @@ export default function Crosshair() {
     return subscribePointer((p, type) => {
       if (ref.current) placeReticle(ref.current, p.x, p.y, p.kind, reticleScale(p.kind, useSettingsStore.getState().largeCrosshair))
       setKind(p.kind)
+      setCursor(hasCursor())
       if (type === 'down') setFiring(true)
       else if (type === 'up') setFiring(false)
     })
@@ -40,7 +45,9 @@ export default function Crosshair() {
     if (!ref.current) return
     const p = getPointerState()
     placeReticle(ref.current, p.x, p.y, kind, scale)
-  }, [kind, scale])
+  }, [kind, scale, shown])
+  if (!shown) return null
+
   const fingerY = 24 + TOUCH_OFFSET_PX / scale
 
   const ringR = firing ? 15 : 18

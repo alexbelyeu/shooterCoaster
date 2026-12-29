@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eventBus } from '@/core/EventBus'
-import { dropEarlierPresses, getPointerState, subscribePointer } from './pointerInput'
+import { dropEarlierPresses, gamepadAim, getPointerState, hasCursor, subscribePointer } from './pointerInput'
 import { SHOWSTOPPER_PULL_EVENT } from './showstopperTrigger'
 
 const LEFT = 1
@@ -38,6 +38,20 @@ describe('mouse buttons', () => {
     unsubscribe()
     eventBus.off(SHOWSTOPPER_PULL_EVENT, onPull)
     vi.unstubAllGlobals()
+  })
+
+  // First in the file: the module starts as a page does, with nothing moved yet.
+  it('there is a cursor once a mouse or a gamepad has moved, and none after a finger (#3020)', () => {
+    expect(hasCursor()).toBe(false)
+    send('pointerdown', 0, LEFT, { pointerType: 'touch' })
+    send('pointerup', 0, 0, { pointerType: 'touch' })
+    expect(hasCursor()).toBe(false)
+    send('pointermove', -1, 0)
+    expect(hasCursor()).toBe(true)
+    send('pointerdown', 0, LEFT, { pointerType: 'touch' })
+    send('pointerup', 0, 0, { pointerType: 'touch' })
+    gamepadAim(5, 5)
+    expect(hasCursor()).toBe(true)
   })
 
   it('a plain move only aims', () => {

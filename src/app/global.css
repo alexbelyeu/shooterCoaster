@@ -3199,6 +3199,52 @@ body:has(.level-select-sound) .mute-button {
     calc(1rem + env(safe-area-inset-left));
 }
 
+/* A phone's boards fill its width and scroll, so they keep out of the corner sound button's strip (#3020): under them
+   upright, beside them on its side. A clear border, as the dim shows through it and scrolled boards don't. */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 600px) {
+  :is(.pause-screen, .results-screen) {
+    padding-bottom: 0.5rem;
+    border-bottom: calc(44px + 1rem + env(safe-area-inset-bottom)) solid transparent;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  :is(.pause-screen, .results-screen) {
+    padding-right: 0.5rem;
+    border-right: calc(44px + 1rem + env(safe-area-inset-right)) solid transparent;
+  }
+
+  /* The strip's width, won back: "Theme Park" stays on one line and a five-digit score inside its bulbs. */
+  .results-screen:has(.results-board-slot) {
+    padding-left: calc(0.5rem + env(safe-area-inset-left));
+  }
+
+  .results-card {
+    gap: 0.6rem;
+  }
+
+  .fair-board.results-panel {
+    column-gap: 0.8rem;
+    padding-inline: 1.1rem;
+  }
+
+  .results-panel h2.fair-title {
+    font-size: 1.65rem;
+  }
+}
+
+/* No room beside the board for the leaderboard: it goes under. */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
+  .results-card:has(.results-board-slot) {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .results-card:has(.results-board-slot) .results-panel-shadow {
+    flex: 1 1 100%;
+  }
+}
+
 /* Pause menu: a fair board over the stopped ride (docs/art/PERSONALITY.md). */
 .pause-card h2.fair-title {
   margin: 0;

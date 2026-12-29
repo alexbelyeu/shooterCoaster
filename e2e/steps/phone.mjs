@@ -7,7 +7,7 @@ import { LEVEL_CHUNK_DELAY_MS, OUT, SECONDS, SEED, SHOT_TIMEOUT, has } from '../
 import { NOT_LOADED, collectErrors, delayLevelChunk, getStats, levelReady, pollUntil } from './level.mjs'
 import { BULLET_SCREEN_CAP } from './play.mjs'
 import { ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
-import { pastFirstFinish, resultsActionsProblems, revealStall, shareMenuProblems } from './results.mjs'
+import { pastFirstFinish, resultsActionsProblems, revealStall, shareMenuProblems, soundButtonProblems } from './results.mjs'
 import { HUD_SELECTORS, aspectProblems, audioBurstProblems, hudLayoutProblems, longChainProblems, offsetTapKills, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
 import { pauseCardLayout, widestPauseCard } from './pause.mjs'
 import { settingsLayout } from './menus.mjs'
@@ -83,6 +83,9 @@ async function mobileResultsPhoto(page, { ended }) {
   return { problems, print: { ...developed.photo, portrait, landscape } }
 }
 
+/** The phones whose results the corner's sound button must keep off (#3020). */
+const SOUND_PHONES = [[360, 640], [568, 320], [844, 390], [390, 844]]
+
 /** Phone results (#87, #40): initials by tap through 44 px buttons, then the buttons, board and share menu fit portrait and landscape (mobile-results*.png). */
 async function mobileResults(page) {
   const problems = []
@@ -149,6 +152,11 @@ async function mobileResults(page) {
   if (!landscape.boardInView) problems.push('phone landscape 844x390: the leaderboard is cut off')
   await page.screenshot({ path: path.join(OUT, 'mobile-results-landscape.png'), timeout: SHOT_TIMEOUT })
   problems.push(...(await shareMenuProblems(page, 'phone landscape 844x390', { shot: 'mobile-share-landscape.png' })).problems)
+  for (const [width, height] of SOUND_PHONES) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(500)
+    problems.push(...(await soundButtonProblems(page, `phone ${width}x${height}`)))
+  }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(1000)
   // No share sheet in headless Chromium, so the phone gets the menu too: it must fit 390 px.
@@ -227,9 +235,15 @@ export async function runMobile(browser, base) {
 
   // Title -> WORLDS (tap); a tap on PLAY is the prod check's phone run (e2e/prod-check.mjs)
   if (!(await waitVisible(page, '.title-screen .worlds-button'))) problems.push('WORLDS button never appeared')
+  if (await page.locator('.crosshair-svg').count()) problems.push('phone: the aiming ring shows on the title before any mouse')
   await tapCentre(page, '.title-screen .worlds-button').catch((e) => problems.push(`tap WORLDS: ${e.message}`))
   await waitPhase('levelSelect', 15000)
   if ((await phase()) !== 'levelSelect') problems.push('tapping WORLDS did not open level select')
+  // #3020: a finger has no cursor, so no aiming ring until a mouse moves.
+  const ring = () => page.locator('.crosshair-svg').count()
+  if (await ring()) problems.push('phone: the aiming ring shows on level select before any mouse')
+  await page.mouse.move(195, 422)
+  if (!(await waitVisible(page, '.crosshair-svg', 10000))) problems.push('phone: no aiming ring on level select once a mouse moved')
 
   // Level select -> level 1 (tap)
   const card = `.level-card[data-level="${MOBILE_LEVEL}"]`

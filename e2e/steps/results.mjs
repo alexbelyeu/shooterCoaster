@@ -647,3 +647,28 @@ export async function resultsActionsProblems(page, label) {
   }
   return problems
 }
+
+/** The corner's sound button (#3020) is up, and covers no button on the results at any scroll position; what the screen's own edge clips isn't covered. */
+export async function soundButtonProblems(page, label) {
+  const covered = await page.evaluate(() => {
+    const screen = document.querySelector('.results-screen')
+    const sound = document.querySelector('.mute-button').getBoundingClientRect()
+    if (sound.width < 44 || sound.bottom > window.innerHeight || sound.right > window.innerWidth) return ['nothing: it is off screen or under 44 px']
+    const from = screen.scrollTop
+    const end = screen.scrollHeight - screen.clientHeight
+    const names = new Set()
+    for (let y = 0; y < end + 10; y += 10) {
+      screen.scrollTop = y
+      const edge = screen.getBoundingClientRect()
+      for (const b of screen.querySelectorAll('button')) {
+        const r = b.getBoundingClientRect()
+        const right = Math.min(r.right, edge.left + screen.clientWidth)
+        const bottom = Math.min(r.bottom, edge.top + screen.clientHeight)
+        if (r.left < sound.right && sound.left < right && r.top < sound.bottom && sound.top < bottom) names.add(b.textContent || b.getAttribute('aria-label'))
+      }
+    }
+    screen.scrollTop = from
+    return [...names]
+  })
+  return covered.length ? [`${label}: the sound button covers ${covered.join(', ')} on the results`] : []
+}

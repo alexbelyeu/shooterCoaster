@@ -1,0 +1,2 @@
+- `src/combat/Crosshair.tsx`: draws no ring on the title or level select of a `touchFirst()` device until a mouse, pen or gamepad moves (`hasCursor()` in `src/input/pointerInput.ts`, `pointerInput.test.ts`); in a ride it always shows (#3020).
+- `src/ui/MuteButton.tsx`: on phones `.pause-screen` and `.results-screen` (every results screen, the Spotter's Book, Pass the Gun) keep a clear border for the corner button in `global.css`, under the boards upright and beside them on its side; the smoke's `soundButtonProblems` holds the results to it (#3020).
