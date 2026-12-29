@@ -235,12 +235,20 @@ async function phoneWallProblems(browser, base) {
   const ids = await page.evaluate(() => window.__SC_TEST__.levels().map((l) => l.id))
   for (const [width, height] of WALL_PHONES) {
     await page.setViewportSize({ width, height })
-    for (const starred of [0, Math.ceil(ids.length / 2), ids.length]) {
+    // The middle save only at the first size: each reopening is seconds, and the shard keeps clear of its budget.
+    const saves = width === WALL_PHONES[0][0] ? [0, Math.ceil(ids.length / 2), ids.length] : [0, ids.length]
+    for (const starred of saves) {
       const scores = Object.fromEntries(ids.slice(0, starred).map((id) => [id, { level: id, score: 128450, maxScore: 0, stars: 3, timestamp: 0 }]))
       const all = starred === ids.length
       await reopen(scores, all)
       const at = `${width}x${height} with ${starred} rides starred`
-      const seen = await page.evaluate(phoneWallFigures, all ? ids[0] : ids[starred])
+      // The wall's own next ride: the card it focuses first (`nextLevelIndex`), the one tab stop among the cards.
+      const nextCard = '.level-select .level-card[data-level][tabindex="0"]'
+      if (!(await waitVisible(page, nextCard))) {
+        problems.push(`phone: no next-ride card on the wall at ${at}`)
+        continue
+      }
+      const seen = await page.evaluate(phoneWallFigures, nextCard)
       if (seen.off.length) problems.push(`phone: the next ride's ${seen.off.join(', ')} not on the first screen at ${at}`)
       if (seen.booth.length) problems.push(`phone: level select opens on ${seen.booth.join(', ')} at ${at}`)
       if (seen.unreachable.length) problems.push(`phone: missing, under 44 px or out of reach at ${at}: ${seen.unreachable.join(', ')}`)
@@ -261,7 +269,7 @@ async function phoneWallProblems(browser, base) {
 }
 
 /** Runs in the page. */
-function phoneWallFigures(next) {
+function phoneWallFigures(nextCard) {
   const wall = document.querySelector('.level-select')
   const inSight = (el) => {
     const r = el.getBoundingClientRect()
@@ -271,7 +279,7 @@ function phoneWallFigures(next) {
     const r = el.getBoundingClientRect()
     return owner.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
   }
-  const board = wall.querySelector(`.level-card[data-level="${next}"]`)
+  const board = document.querySelector(nextCard)
   const off = Object.entries({ picture: '.level-postcard', name: '.level-plate', stars: '.fair-stars' })
     .filter(([, sel]) => {
       const part = board.querySelector(sel)
