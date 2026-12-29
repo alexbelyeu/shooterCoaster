@@ -31,7 +31,7 @@ import {
   LAKE_HEAT, TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_HEAVE, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,
 } from './titanMotion.hot'
-import { SURGE, SURGE_NIGHT, crownCrusted, crownHeat, crustedGap, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
+import { SURGE, SURGE_NIGHT, crownCrusted, crownHeat, crustedGap, followLook, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
 import { createSurgeGeometry, shapeSurge } from './titanSurgeMesh'
 import { TITAN_BODY } from './bossBodies'
 
@@ -72,8 +72,6 @@ const SURGE_LABEL = "He's Coming!"
 /** The surge's lava: brighter than the lake, crusting to this once he falls. */
 const SURGE_INTENSITY = 1.7
 const CRUST_INTENSITY = 0.15
-/** The surge follows where the rider looks, eased so the track's sway doesn't swing it. */
-const HEADING_TAU = 0.6
 
 function totalHp(state: BossState): number {
   return state.hp.reduce((sum, hp) => sum + hp, 0)
@@ -161,8 +159,8 @@ export default function MagmaTitan(props: BossProps) {
     let mode = WADING
     let diveAt = 0
     const surge: Surge = { gap: 0, rearAt: 0, caught: 0 }
-    let hx = 0
-    let hz = -1
+    /** From the rider to the surge. */
+    const heading: Point2 = { x: 0, z: -1 }
     let lastHp = 0
     let depth = 0
     let raised = 0
@@ -330,8 +328,8 @@ export default function MagmaTitan(props: BossProps) {
       if (diving && fighting && sinceDive >= SURGE.diveS) {
         mode = SURFING
         startSurge(surge, age)
-        hx = _view.x
-        hz = _view.z
+        heading.x = _view.x
+        heading.z = _view.z
         lastHp = totalHp(state)
       }
       if (mode === DIVING) {
@@ -346,16 +344,11 @@ export default function MagmaTitan(props: BossProps) {
       }
 
       if (fighting) {
-        const k = 1 - Math.exp(-dt / HEADING_TAU)
-        hx += (_view.x - hx) * k
-        hz += (_view.z - hz) * k
-        const n = Math.hypot(hx, hz) || 1
-        hx /= n
-        hz /= n
+        followLook(heading, _view, dt)
         const hpNow = totalHp(state)
         if (surgeStep(surge, dt, lastHp - hpNow, age)) {
           // It breaks over the car: lava and its heat flash fill the view.
-          getExplosionPool()?.explode(_p.set(_cam.x + hx * CATCH_BURST_AHEAD, _cam.y, _cam.z + hz * CATCH_BURST_AHEAD), LAVA_BOMB_AIRBURST_DEATH_STYLE)
+          getExplosionPool()?.explode(_p.set(_cam.x + heading.x * CATCH_BURST_AHEAD, _cam.y, _cam.z + heading.z * CATCH_BURST_AHEAD), LAVA_BOMB_AIRBURST_DEATH_STYLE)
           shake(CATCH_TRAUMA)
           breakCombo()
         }
@@ -366,8 +359,8 @@ export default function MagmaTitan(props: BossProps) {
       // Still once crusted: the car rides on away from it.
       if (sinceDefeat < SURGE.crustS) {
         const back = (fighting ? surge.gap : crustedGap(gapAtDefeat, sinceDefeat)) + SURGE.stand
-        pos.x = _cam.x + hx * back
-        pos.z = _cam.z + hz * back
+        pos.x = _cam.x + heading.x * back
+        pos.z = _cam.z + heading.z * back
         waveT = age
       }
       const { x, z } = pos
@@ -375,7 +368,7 @@ export default function MagmaTitan(props: BossProps) {
       const crest = surgeCrest(sinceRear)
       // On the lake, or on the rock where the plain stands over it, so the ridges by the rails don't hide it.
       const base = surfaceY(pos)
-      yaw = Math.atan2(-hx, -hz)
+      yaw = Math.atan2(-heading.x, -heading.z)
       root.rotation.y = yaw
       root.rotation.z = 0
       const bob = fighting ? Math.sin(age * 2.1) * SURGE.bob : 0
@@ -395,7 +388,7 @@ export default function MagmaTitan(props: BossProps) {
         if (leg) leg.rotation.x = 0
       }
 
-      drawWave(x + hx * SURGE.behind, base, z + hz * SURGE.behind, crest, waveT, surgeHeat(sinceDefeat))
+      drawWave(x + heading.x * SURGE.behind, base, z + heading.z * SURGE.behind, crest, waveT, surgeHeat(sinceDefeat))
     }
 
     const move = (frame: BossFrame) => {
