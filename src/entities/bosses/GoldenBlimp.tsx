@@ -172,7 +172,7 @@ export default function GoldenBlimp(props: BossProps) {
       blend += ((carrying ? 1 : 0) - blend) * (1 - Math.exp(-dt / TOW.blendTau))
       let turn = 0
       if (blend > 0.001) {
-        const wanted = towCentre(towing ? balloonsX : null, narrow, settling)
+        const wanted = towCentre(towing ? balloonsX : null, narrow, settling, state.hp)
         centre += (wanted - centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), centre)
         // It fights to shake the car off, until it is beaten (#2359).
