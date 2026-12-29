@@ -405,6 +405,22 @@ export function bossChainProblems(level, losses) {
     .map((l) => `${level} lost a ${l.chain}-link chain at ${l.t.toFixed(1)} s with the boss ${l.bossStage}`)
 }
 
+/** The end of the run an unbeaten boss is held to, and the longest it may be out of sight in it, seconds (#3024). */
+const ENDING_SECONDS = 8
+const ENDING_OUT_OF_SIGHT_MAX = 1
+
+/**
+ * A weak player's ride ends on its boss (#3024): a boss still up at the end that has no part shootable for
+ * `ENDING_OUT_OF_SIGHT_MAX` or more of the last `ENDING_SECONDS`, or a 2x+ chain lost in its fight, is a problem.
+ * @param {{ t: number, bossStage?: string, bossFramed?: boolean }[]} samples
+ */
+export function bossEndingProblems(level, samples, end, losses) {
+  if (samples.at(-1)?.bossStage !== 'active') return []
+  const { longestUnframed: gap } = bossFraming(samples.filter((s) => s.t >= end - ENDING_SECONDS), end)
+  const lost = gap.seconds >= ENDING_OUT_OF_SIGHT_MAX ? [`${level}'s unbeaten boss is out of sight ${gap.seconds.toFixed(1)} s from ${gap.start.toFixed(1)} s`] : []
+  return [...lost, ...bossChainProblems(level, losses)]
+}
+
 /**
  * The pacing step's boss-chain gate (#2182): `chainKnownOver: "#<open issue>"` (its own key, so it never excuses a pacing
  * ceiling or the boss's framing) warns until that issue lands.
