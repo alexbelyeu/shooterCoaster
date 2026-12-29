@@ -5,6 +5,7 @@
 import type { HeightFunction as Ground } from '@/utils/terrainNoise'
 import { BLIMP_LAYOUT, blimpHullRadius } from './bossSpecs'
 import { BLIMP_WEAVE, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { BLIMP_HANDOFF } from './blimpTow.hot'
 
 export const BLIMP_HOVER = {
   /** It rides with the coaster, `ahead` of the eye (a fixed boss would be behind the rider within seconds), crossing `side` each way over `crossSeconds`. */
@@ -35,8 +36,8 @@ export interface BlimpPose {
   roll: number
   /** `root.scale.y`: 1 aloft, less as it deflates on the ground. */
   squash: number
-  /** Its towed balloons still hang under it. */
-  balloons: boolean
+  /** Its weak points' hp, its towed balloons' first: the popped ones hang under it no more. */
+  hp: readonly number[]
 }
 
 const { hullX, hullRx, hullR, gondolaY, cells, balloons } = BLIMP_LAYOUT
@@ -59,8 +60,8 @@ for (const s of [-1, 1]) {
 }
 for (const x of [34, 72]) HULL_POINTS.push(x, -FIN, 0, x, 0, FIN, x, 0, -FIN)
 
-const BALLOON_POINTS: number[] = []
-for (const [x, y] of balloons) BALLOON_POINTS.push(x, y - BALLOON_HALF[1], 0, x - BALLOON_HALF[0], y, 0, x + BALLOON_HALF[0], y, 0)
+const BALLOON_POINTS: number[][] = []
+for (const [x, y] of balloons) BALLOON_POINTS.push([x, y - BALLOON_HALF[1], 0, x - BALLOON_HALF[0], y, 0, x + BALLOON_HALF[0], y, 0])
 
 /** The least origin y with every local point in `points` `clearance` over `ground`, turned as three.js turns the root (Euler XYZ). */
 export function pointsFloor(points: readonly number[], ground: Ground, p: BlimpPose, clearance: number, dx = 0, dz = 0): number {
@@ -83,8 +84,9 @@ export function pointsFloor(points: readonly number[], ground: Ground, p: BlimpP
 }
 
 export function hullFloor(ground: Ground, p: BlimpPose, clearance: number, dx = 0, dz = 0): number {
-  const hull = pointsFloor(HULL_POINTS, ground, p, clearance, dx, dz)
-  return p.balloons ? Math.max(hull, pointsFloor(BALLOON_POINTS, ground, p, clearance, dx, dz)) : hull
+  let floor = pointsFloor(HULL_POINTS, ground, p, clearance, dx, dz)
+  for (let i = 0; i < BALLOON_POINTS.length; i++) if (p.hp[i] > 0) floor = Math.max(floor, pointsFloor(BALLOON_POINTS[i], ground, p, clearance, dx, dz))
+  return floor
 }
 
 /**
@@ -101,6 +103,38 @@ export function balloonsLeftX(hp: readonly number[]): number {
     n++
   }
   return n ? sum / n : 0
+}
+
+/** A narrow view centres this far to the hull's side of the last balloon on the line, so it and the next one or two are in it. */
+const LINE_END_ASIDE = 90
+
+/**
+ * What a narrow view centres on, and any view as it sets the car down (#3024): the far end of the balloons still up, so they are popped along the line towards the
+ * hull. On the middle of those left, a player who popped the middle ones first had the outer ones off both its sides.
+ * As it settles it is the last balloon itself, clear of the hill left of the track.
+ */
+export function lineEndX(hp: readonly number[], settling: boolean): number {
+  let end = Infinity
+  for (let i = 0; i < balloons.length; i++) if (hp[i] > 0) end = Math.min(end, balloons[i][0])
+  return end === Infinity ? 0 : settling ? end : end + LINE_END_ASIDE
+}
+
+/**
+ * Local x the tow centres in the view while balloons are left: halfway from here, between them and the hull, to the middle
+ * of those still up (`balloonsLeftX`), so the last ones aren't at the frame's edge as "Hold on!" begins (#2175).
+ */
+export const BALLOONS_X = -150
+/** Then the gondola sits this far beside the rider's line of sight, so the grapple's hook near the car doesn't cover its target (#1889). */
+const GONDOLA_ASIDE = 80
+
+/**
+ * Local x it centres in the view on its tow place. `balloonsX` is its crossing's (`lineEndX` for a narrow view or as
+ * it settles), or null with none left; `settling` holds from just before the set-down on: over the hill left of the track
+ * the blimp would sit above the frame (`BLIMP_HANDOFF`).
+ */
+export function towCentre(balloonsX: number | null, narrow: boolean, settling: boolean): number {
+  if (balloonsX !== null) return narrow || settling ? balloonsX : (balloonsX + BALLOONS_X) / 2
+  return settling ? hullX - BLIMP_HANDOFF.side : hullX + GONDOLA_ASIDE
 }
 
 /**

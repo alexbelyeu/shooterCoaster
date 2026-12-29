@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingFingerprint, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, trickMetrics, trickSummary, cardMetrics } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossEndingProblems, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingFingerprint, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, trickMetrics, trickSummary, cardMetrics } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -403,6 +403,24 @@ describe('chainLosses / bossChainProblems (#2170)', () => {
     expect(bossChainProblems('level1', chainLosses(samples))).toEqual([
       'level1 lost a 118-link chain at 56.3 s with the boss defeated', 'level1 lost a 6-link chain at 58.0 s with the boss done',
     ])
+  })
+})
+
+describe('bossEndingProblems (#3024)', () => {
+  const fight = (framed: (t: number) => boolean, stage = 'active') =>
+    ride(60, () => 1, 0.1, (t) => ({ bossStage: t < 40 ? 'none' : stage, bossFramed: framed(t) }))
+
+  it("fails level 1's beginner as it was: the blimp gone for the last 4 s, the chain lost", () => {
+    const lost = [{ t: 53.2, chain: 39, bossStage: 'active', lapsed: true }]
+    expect(bossEndingProblems('level1', fight((t) => t < 55.95), 60, lost)).toEqual([
+      "level1's unbeaten boss is out of sight 4.0 s from 56.0 s", 'level1 lost a 39-link chain at 53.2 s with the boss active',
+    ])
+  })
+
+  it('passes a boss held to the end, a blink behind an arch, a gap before the last seconds and one that fell', () => {
+    expect(bossEndingProblems('level1', fight((t) => t < 56.35 || t > 56.65), 60, [])).toEqual([])
+    expect(bossEndingProblems('level1', fight((t) => t < 45 || t > 50), 60, [])).toEqual([])
+    expect(bossEndingProblems('level1', fight(() => false, 'defeated'), 60, [])).toEqual([])
   })
 })
 
