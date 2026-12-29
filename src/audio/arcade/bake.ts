@@ -1,4 +1,4 @@
-/** Every recipe laid end to end in one OfflineAudioContext (rendered off the main thread), cut into mono buffers normalised to 0 dBFS. */
+/** A bank's recipes laid end to end in one OfflineAudioContext (rendered off the main thread), cut into mono buffers normalised to 0 dBFS. */
 import { createRng } from '@/utils/rng'
 import type { ArcadeSoundId } from '../sfxDesign'
 import { createCore } from '../scrim/synth'
@@ -38,11 +38,12 @@ async function inTasks<T>(items: readonly T[], step: (item: T) => void): Promise
   }
 }
 
-export async function bakeBank(spec: BakeSpec, sampleRate: number, seed: number): Promise<Bank> {
+/** `wants` picks the sounds: a level's bank is baked in two parts (`engine.ts` `prepare`), the menus' is their own few. */
+export async function bakeBank(spec: BakeSpec, sampleRate: number, seed: number, wants: (id: ArcadeSoundId) => boolean): Promise<Bank> {
   const slots: Slot[] = []
   let t = GAP_S
   for (const recipe of [...RECIPES, ...(spec.ambience?.sounds ?? [])]) {
-    if (recipe.when && !recipe.when(spec)) continue
+    if (!wants(recipe.id) || (recipe.when && !recipe.when(spec))) continue
     for (let variant = 0; variant < (recipe.variants ?? 1); variant++) {
       const length = recipe.lengthS(spec, variant)
       slots.push({ recipe, variant, start: t, length, loopS: recipe.loopS ? recipe.loopS(spec) : null })
@@ -60,7 +61,7 @@ export async function bakeBank(spec: BakeSpec, sampleRate: number, seed: number)
   hp1.connect(hp2).connect(ctx.destination)
 
   // The graph is built over several tasks, seeded only while each slot's recipe runs (other code runs in between):
-  // every bake of a level is the same.
+  // every bake of the same part of a level is the same.
   const rng = createRng(seed)
   const seeded = <R>(fn: () => R): R => {
     const random = Math.random

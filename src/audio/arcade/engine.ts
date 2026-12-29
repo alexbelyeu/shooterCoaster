@@ -22,7 +22,7 @@ import type { Placement, SfxEngine, TowCue, UiSound, VoiceStats } from '../sfx'
 import { AMBIENCE_KIT, type WorldAmbienceDraw } from './ambience'
 import { bakeBank, type Bank } from './bake'
 import { spatial } from '../spatial'
-import type { BakeSpec } from './recipes'
+import { isOpeningSound, isUiSound, type BakeSpec } from './recipes'
 
 /** Its loader (`musicEngine.ts` / `sfx.ts`) waits on it: `?theme=` options are lazy chunks of their own. */
 export { themesReady } from '../scores'
@@ -96,7 +96,8 @@ let bankKey: string | null = null
 let bankSpec: BakeSpec | null = null
 /** `bankKeyOf` of the last `prepare`. */
 let wanted: string | null = null
-let baking: { key: string; promise: Promise<void> } | null = null
+/** `opening` ends with the bank installed, `whole` with its later sounds in it too. */
+let baking: { key: string; opening: Promise<void>; whole: Promise<void> } | null = null
 let liftOn = false
 let strainOn = false
 
@@ -499,38 +500,56 @@ function install(key: string, spec: BakeSpec, baked: Bank) {
   if (isAudioReady()) ensureGraph()
 }
 
+const bakeOpening = (key: string, spec: BakeSpec, rate: number) => bakeBank(spec, rate, hashString(key), isOpeningSound)
+
+/** The rest of a level's sounds, added to the `bank` its opening ones are in. */
+async function bakeLater(key: string, spec: BakeSpec, rate: number, into: Bank): Promise<void> {
+  const later = await bakeBank(spec, rate, hashString(`${key}:later`), (id) => !isOpeningSound(id))
+  for (const [id, buffers] of later) into.set(id, buffers)
+}
+
 /** Offline renders (`npm run audio:render -- --launch`): bakes a level's bank now, to land at a scripted moment of the render. */
 export async function prebake(level: string, levelBiome: BiomeType, ambience?: WorldAmbienceDraw): Promise<() => void> {
   const id = scoreIdOf(level)
   const key = bankKeyOf(id, levelBiome, level, ambience)
   const spec = bakeSpec(id, levelBiome, level, ambience)
-  const baked = await bakeBank(spec, BAKE_RATE, hashString(key))
+  const baked = await bakeOpening(key, spec, BAKE_RATE)
+  await bakeLater(key, spec, BAKE_RATE, baked)
   return () => {
     wanted = key
     install(key, spec, baked)
   }
 }
 
-/** A bake installs only if it is still the one `wanted`: a menu's and a level's prepare can overlap. */
-function prepare(level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw, variant?: RideVariant): Promise<void> {
+/**
+ * A level is baked in two parts so the loading screen waits only for the opening one (#2996); `whole` waits for both.
+ * A bake installs only if it is still the one `wanted`: a menu's and a level's prepare can overlap.
+ */
+function prepare(level: string | null, levelBiome: BiomeType, ambience?: WorldAmbienceDraw, variant?: RideVariant, whole = false): Promise<void> {
   const id = scoreIdOf(level, variant)
   const key = bankKeyOf(id, levelBiome, level, ambience)
   wanted = key
-  if (bank && bankKey === key) {
-    if (isAudioReady()) ensureGraph()
-    return Promise.resolve()
-  }
-  if (baking?.key === key) return baking.promise
+  const installed = bank !== null && bankKey === key
+  if (installed && isAudioReady()) ensureGraph()
+  if (baking?.key === key) return whole ? baking.whole : baking.opening
+  if (installed) return Promise.resolve()
   const spec = bakeSpec(id, levelBiome, level, ambience)
-  const promise = bakeBank(spec, isAudioReady() ? audioContext().sampleRate : BAKE_RATE, hashString(key))
-    .then((baked) => {
-      if (wanted === key) install(key, spec, baked)
-    })
-    .finally(() => {
-      if (baking?.key === key) baking = null
-    })
-  baking = { key, promise }
-  return promise
+  const rate = isAudioReady() ? audioContext().sampleRate : BAKE_RATE
+  const first = level === null ? bakeBank(spec, rate, hashString(key), isUiSound) : bakeOpening(key, spec, rate)
+  const opening = first.then((baked) => {
+    if (wanted === key) install(key, spec, baked)
+  })
+  const later = async () => {
+    await opening
+    const baked = await first
+    if (level !== null && bank === baked) await bakeLater(key, spec, rate, baked)
+  }
+  const mine = { key, opening, whole: later().finally(() => {
+    if (baking === mine) baking = null
+  }) }
+  mine.whole.catch((e) => dropSound('sfx later bake', e))
+  baking = mine
+  return whole ? mine.whole : opening
 }
 
 const NO_PLACE: Placement = { pan: 0, cutoffHz: 20000, wet: 1 }

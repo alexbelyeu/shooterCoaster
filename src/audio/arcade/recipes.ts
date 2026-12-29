@@ -1,7 +1,7 @@
 /** The arcade SFX drawn with the score engine's own instruments; musical ones in scale degrees of the level score's key. */
 import type { BiomeType } from '@/types/level'
 import {
-  keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, type ArcadeSoundId, type KillSound, type MusicKey,
+  ARCADE_SOUNDS, keyNote, WHISTLE_LENGTHS_S, FIREWORK_SFX, type ArcadeSoundId, type KillSound, type MusicKey,
 } from '../sfxDesign'
 import { SFX_COLOUR, type GunVoice, type HitVoice, type KillAccent } from '../sfxColour'
 import { createRng } from '@/utils/rng'
@@ -30,6 +30,14 @@ export interface BakeSpec {
   /** The level has a dune slip (a `slip` wave, #1364). */
   duneSlip: boolean
 }
+
+/** With every kill and UI sound, what a ride can play in its first seconds: the loading screen waits for these alone, so each second here is a longer first wait (#2996). */
+const OPENING_SOUNDS: ReadonlySet<ArcadeSoundId> = new Set<ArcadeSoundId>([
+  'fire', 'fire.spread', 'fire.rapid', 'fire.piercing', 'fire.prize', 'pickup', 'hit', 'miss', 'comboBreak', 'penalty', 'waveTell',
+  'rideLaunch', 'rideChain', 'trackSwitch', 'jellyCharge', 'jellyPop',
+])
+export const isUiSound = (id: ArcadeSoundId) => ARCADE_SOUNDS[id].bus === 'ui'
+export const isOpeningSound = (id: ArcadeSoundId) => OPENING_SOUNDS.has(id) || id.startsWith('kill.') || isUiSound(id)
 
 export interface Recipe {
   id: ArcadeSoundId

@@ -1,7 +1,7 @@
 /**
  * What the loading screen (#674) waits on, reported by the parts doing the work: the level's lazy chunks
  * (`canvas/loadLevelScene.ts`: the level core and its world), its scene's mount, the shader warm-up (`canvas/ShaderWarmup.tsx`) and the audio
- * (`canvas/LevelAudio.tsx`: the level's SFX bake and its score started). Reports carry the level they are for, so
+ * (`canvas/LevelAudio.tsx`: the bake of the SFX a ride opens with and its score started). Reports carry the level they are for, so
  * a level being left can't fill the next one's bar.
  */
 
