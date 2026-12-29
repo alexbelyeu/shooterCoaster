@@ -20,7 +20,7 @@ import { applyHit, bossMaxScore, createBossState, exposedWeakPoints, isDefeated,
 import { pointInFrame } from './bossAim.hot'
 import { approachAngle, inWindow } from './bossCycle.hot'
 import {
-  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standAt, standOnLook, openPartY, type RiderView, type Stand,
+  LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standAt, standOnLook, pivotOnLook, roomAcross, ACROSS_YAW, openPartY, type RiderView, type Stand,
   carryWithLook, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionPartShut, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { createTailPose, faceYaw, footStep, layTail, standGround, type TailPose } from './scorpionGait.hot'
@@ -440,6 +440,23 @@ describe('standOnLook (#2286, #2354)', () => {
     input.forwardZ = 0
     standOnLook(s, p, input, 0, 200, STAND.narrow)
     expect([p.x, p.z]).toEqual([STAND.narrow.far, -200])
+  })
+
+  it('turns across the look when the rails leave room for that side only, its parts staying mid-look (#3032)', () => {
+    // Rails from 200 left of the look rightwards; its last claw reaches 450 to its left.
+    const input = open((x) => x > -200)
+    const s = stand()
+    const p = perch()
+    expect(standOnLook(s, p, input, -450, 0, STAND.narrow)).toBe(false)
+    expect(roomAcross(s, input, -450, 0, STAND.narrow)).toBe(1)
+    expect(roomAcross(s, open(() => true), -450, 0, STAND.narrow)).toBe(0)
+    s.ahead = 900
+    pivotOnLook(s, p, input, -450, 0)
+    expect([p.x, p.z]).toEqual([450, -900])
+    // Turned: its claw's reach to the right of the look, for a body facing ACROSS_YAW off it.
+    const reach = SCORPION_BODY.claw[2] * Math.sin(ACROSS_YAW)
+    expect(standOnLook(s, p, input, reach, 0, STAND.narrow)).toBe(true)
+    expect(Math.abs(p.x + reach)).toBeLessThanOrEqual(3 * STAND.narrow.side * s.ahead)
   })
 
   it('holds its spot through a small sway of its parts and steps over for a big one', () => {
