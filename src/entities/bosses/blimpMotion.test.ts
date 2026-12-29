@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_NIGHT, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, lampAt, lampLights, lampOnLine, litX, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
+import { BLIMP_HATCH, BLIMP_HATCH_DOORS, BLIMP_NIGHT, BLIMP_WEAVE, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litX, towStage, waitsForTow, weaveAcross, weaveUp } from './blimpMotion.hot'
 import { BLIMP_HANDOFF as H, BLIMP_TOW, CRIPPLED_DROP, CRIPPLED_LURCH, CRIPPLED_PITCH, LURCH_SECONDS, PITCH_SECONDS, crashDrift, crippledDrop, crippledPitch, escapeClimb, whipProgress } from './blimpTow.hot'
 import { BLIMP_LAYOUT } from './bossSpecs'
 import { shippedLevel } from '@/levels/shippedLevels'
@@ -57,6 +57,19 @@ describe('the lamp on its tow line by night (#2952)', () => {
     expect(lampAt(BLIMP_NIGHT.waitS + (COUNT - 1) * BLIMP_NIGHT.stepS, COUNT)).toBeCloseTo(COUNT - 1)
     expect(lampAt(BLIMP_NIGHT.waitS + 2 * (COUNT - 1) * BLIMP_NIGHT.stepS, COUNT)).toBeCloseTo(0)
     for (const t of ages) expect(Math.abs(lampAt(t + 0.05, COUNT) - lampAt(t, COUNT))).toBeLessThanOrEqual(0.05 / BLIMP_NIGHT.stepS + 1e-9)
+  })
+
+  it('runs out to the last balloon from wherever it is, at the same pace, and stays there (#3039)', () => {
+    for (const from of [0, 1.5, COUNT - 1]) {
+      let lamp = from
+      for (let t = 0; t < (COUNT - 1) * BLIMP_NIGHT.stepS + 0.1; t += 0.05) {
+        const next = lampHome(lamp, 0.05, COUNT)
+        expect(next - lamp).toBeGreaterThanOrEqual(0)
+        expect(next - lamp).toBeLessThanOrEqual(0.05 / BLIMP_NIGHT.stepS + 1e-9)
+        lamp = next
+      }
+      expect(lamp).toBe(COUNT - 1)
+    }
   })
 
   it('always lights a balloon that is left, and never more than two', () => {

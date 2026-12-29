@@ -27,13 +27,21 @@ export function weaveUp(age: number): number {
  * at a steady `stepS` a balloon lights them, `reach` balloons either side of it; it waits `waitS` on the first. By day all
  * five are open.
  */
-export const BLIMP_NIGHT = { label: 'Chase the Lamp!', waitS: 0.4, stepS: 0.9, reach: 0.6 } as const
+export const BLIMP_NIGHT = { label: 'Chase the Lamp!', waitS: 0.4, stepS: 0.9, reach: 0.6, homeFrom: 0.4 } as const
 
 /** Where the lamp hangs `age` s into its fight, in balloons down the line of `count`: out from the first to the last and back. */
 export function lampAt(age: number, count: number): number {
   const lap = 2 * (count - 1)
   const u = (Math.max(0, age - BLIMP_NIGHT.waitS) / BLIMP_NIGHT.stepS) % lap
   return u < count - 1 ? u : lap - u
+}
+
+/**
+ * The lamp `dt` s on from `lamp`, running out to the last balloon to stay. From `homeFrom` of the tow ridden it does this, so
+ * it is there before the set-down, when only the line's far end is in the view (#3039).
+ */
+export function lampHome(lamp: number, dt: number, count: number): number {
+  return Math.min(count - 1, lamp + dt / BLIMP_NIGHT.stepS)
 }
 
 /** Whether the lamp at `lamp` lights balloon `i`; over a gap it lights the nearest one left. `hp` has the `count` balloons first. */

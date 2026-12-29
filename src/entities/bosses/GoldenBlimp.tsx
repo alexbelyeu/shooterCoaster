@@ -15,7 +15,7 @@ import {
   BLIMP_GONDOLA_MAT, BLIMP_GRAPPLE_GEO, BLIMP_HOOK_GEO, BLIMP_HULL_GEO, BLIMP_HULL_MAT, BLIMP_PROP_AT, BLIMP_PROP_GEO,
 } from './blimpAssets'
 import { flatForward, leadHeading } from './bossAim.hot'
-import { BLIMP_NIGHT, hatchShut, hatchSwing, hatchTell, lampAt, lampLights, lampOnLine, litX, towStage, waitsForTow } from './blimpMotion.hot'
+import { BLIMP_NIGHT, hatchShut, hatchSwing, hatchTell, lampAt, lampHome, lampLights, lampOnLine, litX, towStage, waitsForTow } from './blimpMotion.hot'
 import { BALLOONS_X, BLIMP_HOVER, balloonsLeftX, flyHeight, hoverAnchor, hullFloor, lineEndX, towCentre, type BlimpPose } from './blimpFlight.hot'
 import { BLIMP_TOW as TOW, BLIMP_HANDOFF, BLIMP_HEADING, SEE_THROUGH, crashDrift, crippledDrop, crippledPitch, flyBeat, grappleReach, hangGrapple, prizeHold, towAnchor, whipProgress } from './blimpTow.hot'
 import { BLIMP_CRASH_EVENT, BLIMP_GRAPPLE_EVENT, BLIMP_HATCH_EVENT, BLIMP_RELEASE_EVENT, BLIMP_SET_DOWN_EVENT } from '@/track/towCatch.hot'
@@ -114,6 +114,7 @@ export default function GoldenBlimp(props: BossProps) {
     /** By night, the balloons the lamp has left dark. */
     const dark = BLIMP_LAYOUT.balloons.map(() => false)
     let lampCalled = false
+    let lampNow = 0
 
     const land = (root: THREE.Object3D, sinceDefeat: number) => {
       landedAt = sinceDefeat
@@ -160,9 +161,11 @@ export default function GoldenBlimp(props: BossProps) {
       pose.hp = state.hp
       const towing = currentPhase(state) === 0
       camera.getWorldPosition(_camPos)
-      const lampNow = lampAt(age, BLIMP_LAYOUT.balloons.length)
+      const towShare = tow && towed ? (t - tow.from) / (tow.to - tow.from) : 0
+      const count = BLIMP_LAYOUT.balloons.length
+      lampNow = towShare > BLIMP_NIGHT.homeFrom ? lampHome(lampNow, dt, count) : lampAt(age, count)
       const narrow = isNarrow(camera)
-      const balloonsX = night && narrow ? litX(lampNow, state.hp, BLIMP_LAYOUT.balloons) : narrow || settling ? lineEndX(state.hp, settling) : balloonsLeftX(state.hp)
+      const balloonsX = night && narrow && !settling ? litX(lampNow, state.hp, BLIMP_LAYOUT.balloons) : narrow || settling ? lineEndX(state.hp, settling) : balloonsLeftX(state.hp)
       hoverCentre = placed ? hoverCentre + (balloonsX - hoverCentre) * (1 - Math.exp(-dt / BLIMP_HOVER.followTau)) : balloonsX
       _anchor.y = hoverAnchor(pose, _camPos.x, _camPos.y, _camPos.z, h.x, h.z, age, groundFn, hoverCentre)
       _anchor.x = pose.x
@@ -176,7 +179,7 @@ export default function GoldenBlimp(props: BossProps) {
         centre += (wanted - centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), centre)
         // It fights to shake the car off, until it is beaten (#2359).
-        if (tow && towed) turn = flyBeat(_towAnchor, (t - tow.from) / (tow.to - tow.from), Math.exp(-Math.max(0, sinceDefeat) / TOW.blendTau), h.x, h.z, centre)
+        if (towed) turn = flyBeat(_towAnchor, towShare, Math.exp(-Math.max(0, sinceDefeat) / TOW.blendTau), h.x, h.z, centre)
         if (sinceDefeat >= 0) _towAnchor.y -= crippledDrop(sinceDefeat)
         _anchor.lerp(_towAnchor, blend)
       }
