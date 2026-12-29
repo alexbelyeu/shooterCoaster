@@ -261,10 +261,7 @@ export function vineGates(track: ArcTable, groundFn: HeightFunction): VineGate[]
   return gates
 }
 
-/**
- * The grove at the foot of the helix (#3010): a giant either side of the rails every `spacing` between these arc distances (34.1 to
- * 34.9 s), their crowns shutting out the sky the frog stood against. They grow to `top`, a world height: under the finale's rails and out of the Guardian's clearing.
- */
+/** The grove at the foot of the helix (34.1 to 34.9 s, #3010), by arc distance; taller than `top`, a world height, it stands in the finale's rails and the Guardian's clearing. */
 export const GROVE = { from: 6760, to: 6970, spacing: 70, half: 38, top: 172 } as const
 /** How far a giant's crown tops its trunk's height (`giantGeometry`). */
 const GIANT_TOP = 1.07
