@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { BOSS_RUSH, GRAND_TOUR, useGameStore } from '@/store/useGameStore'
 import { eventBus } from '@/core/EventBus'
 import { comboTime, gameTime, setLevelSeconds } from '@/core/gameClock'
-import { processHit, registerCollisionTarget, unregisterCollisionTarget } from './CollisionManager'
+import { processHit, registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from './CollisionManager'
 import { hitBystander } from './bystanderHit'
 import { FRENZY } from './comboTiers'
 import { COMBO_HOLD, COMBO_LAPSES, breakCombo, resetComboRuntime, tickCombo } from './comboRuntime.hot'
@@ -190,6 +190,57 @@ describe('set piece (#2255)', () => {
     }
     expect(store().combo.count).toBe(0)
     expect(broken).toHaveBeenCalledOnce()
+  })
+})
+
+describe('a hit that lands (#3050)', () => {
+  afterEach(() => unregisterCollisionTarget('t'))
+
+  const at = { id: 't', getPosition: () => new THREE.Vector3(), radiusSq: 1 }
+  /** Hits `target` ten times over 4 s, longer than a 16 chain's window. */
+  const fireAt = (target: CollisionTarget) => {
+    for (let i = 0; i < 10; i++) {
+      processHit(target)
+      tick(0.4)
+    }
+  }
+
+  it('an enemy or boss projectile that takes hit after hit carries a chain, with no link added', () => {
+    const target = registerCollisionTarget({ ...at, drawnBy: null, onHit: () => {} })
+    kills(16)
+    fireAt(target)
+    expect(store().combo.count).toBe(16)
+    expect(broken).not.toHaveBeenCalled()
+  })
+
+  it('never revives a lapsed chain', () => {
+    const target = registerCollisionTarget({ ...at, drawnBy: null, onHit: () => {} })
+    kills(5)
+    tick(2)
+    processHit(target)
+    expect(store().combo).toEqual({ count: 0, multiplier: 1, lastKillTime: 0 })
+  })
+
+  it('a kill adds its one link, and so does a charging jelly (#2073)', () => {
+    kills(5)
+    processHit(registerCollisionTarget({ ...at, drawnBy: null, onHit: () => store().registerKill() }))
+    expect(store().combo.count).toBe(6)
+    processHit(registerCollisionTarget({ ...at, drawnBy: null, onHit: () => store().registerChainHit() }))
+    expect(store().combo.count).toBe(7)
+  })
+
+  it.each(['bystander', 'decoy', 'shield'] as const)("a %s doesn't hold it", (kind) => {
+    const target = registerCollisionTarget({ ...at, kind, onHit: () => {} })
+    kills(16)
+    fireAt(target)
+    expect(store().combo.count).toBe(0)
+  })
+
+  it.each(['pickup', 'switch', 'bonus', 'statue'] as const)("nor does a %s's hit", (kind) => {
+    const target = registerCollisionTarget({ ...at, kind, drawnBy: null, onHit: () => {} })
+    kills(16)
+    fireAt(target)
+    expect(store().combo.count).toBe(0)
   })
 })
 

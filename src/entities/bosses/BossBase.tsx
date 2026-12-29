@@ -179,9 +179,7 @@ export default function BossBase({
       const after = applyHit(before, wpId, frame.harm)
       if (after === before) return
       stateRef.current = after
-      // A hit on an open weak point keeps the chain alive, as a kill does (#2170); a shut or armoured part never reaches here.
       const store = useGameStore.getState()
-      store.keepChain()
       const index = spec.weakPoints.findIndex((w) => w.id === wpId)
       const part = parts.get(wpId)
       const partFx = fx[index]
@@ -253,7 +251,7 @@ export default function BossBase({
       }
     })
     // Its own lull holds the chain, as its arrival does (#2128): from its banner to its first open window, and from each
-    // window's shutting to the next's opening (#2170). An open window's hits keep the chain alive (`hit`).
+    // window's shutting to the next's opening (#2170). An open window's hits keep the chain alive (`processHit`).
     const beaten = isDefeated(state)
     COMBO_HOLD.boss = !open && !beaten
     if (beaten) COMBO_HOLD.won = true
