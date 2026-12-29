@@ -1136,9 +1136,10 @@ canvas {
   will-change: transform;
 }
 
-/* A finger has no cursor for the ring to stand in for: none on a phone's title or level select (#3020). In a ride it stays. */
+/* A finger has no cursor for the ring to stand in for: on a phone it draws only over the ride's HUD, never the title,
+   level select or the gap while a lazy screen loads (#3020). */
 @media (hover: none) and (pointer: coarse) {
-  body:has(.title-screen, .level-select) .crosshair-svg {
+  body:not(:has(.hud)) .crosshair-svg {
     display: none;
   }
 }
