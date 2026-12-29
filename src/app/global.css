@@ -970,8 +970,8 @@ canvas {
   .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
 }
 
-/* Shorter than 375px held sideways (#3064), a wave card comes down to the rocket: its how-to line hangs under the card,
-   between the crosshair and the rocket. Its first sentence, 199px, sets the least width it may have (640px wide: 201px) */
+/* Under 375px tall held sideways, a wave card comes down to the rocket (#3064). The line's first sentence is 199px, so the
+   119px is as near the crosshair as keeps it on one row at 640px wide */
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 374px) and (min-width: 601px) {
   .hud-showstopper-hint {
     top: calc(max(14px, env(safe-area-inset-top)) + 178px);
