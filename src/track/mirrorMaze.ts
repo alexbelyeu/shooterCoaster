@@ -31,7 +31,7 @@ export const TUBE_BALLOON_SCALE = 0.08
 const HANG = { out: [3.2, 4.8], up: [5.5, 7.5] } as const
 /** Arc units (× `trackScale`) of the tube kept free at its mouth and its end. */
 const HANG_LEAD = 30
-const HANG_TAIL = 15
+const HANG_TAIL = 5
 
 export interface MirrorPanel {
   /** Arc distance of its centre. */
@@ -149,7 +149,8 @@ export function tubeSlots(count: number, rng: Rng): TubeSlot[] {
 /**
  * The tube balloons of the tunnel the rider is in or comes to next (the last one once past them all), spread down it from
  * `HANG_LEAD` past its mouth (or past the rider, if further) to `HANG_TAIL` short of its end, either side of the rails
- * between them and the mirrors.
+ * between them and the mirrors. The last hangs right there on every seed, a target until the wave outside
+ * comes into view (#3033).
  */
 export function placeInTube(table: ArcTable, riderIndex: number, trackScale: number, slots: readonly TubeSlot[]): Vec3[] {
   const spans = table.tunnels ?? []
@@ -158,8 +159,9 @@ export function placeInTube(table: ArcTable, riderIndex: number, trackScale: num
   const span = spans.find((t) => t.toS > rider) ?? spans[spans.length - 1]
   const end = span.toS - HANG_TAIL * trackScale
   const start = Math.min(end, Math.max(span.fromS, rider) + HANG_LEAD * trackScale)
+  const last = Math.max(...slots.map((slot) => slot.along))
   return slots.map(({ along, out, up }) => {
-    const f = tableFrame(table, start + along * (end - start))
+    const f = tableFrame(table, start + (along / last) * (end - start))
     const side = Math.sign(out || 1) * (HANG.out[0] + Math.abs(out) * (HANG.out[1] - HANG.out[0])) * trackScale
     return add(f.point, f.right, side, f.up, (HANG.up[0] + up * (HANG.up[1] - HANG.up[0])) * trackScale)
   })

@@ -12,10 +12,11 @@ const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
 const CAROUSEL_RING = { ahead: 230, side: 0, up: 30 }
 /**
  * Level 1's small rings over the rails (#2466), where an upright phone sees them too: one balloon of each colour, in view by
- * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp.
+ * each of the Barker's calls at 21, 27 and 33 s, then up the second lift to the Blimp. The 33 s ring has flown in
+ * before the 32 s one slips away, or a slow player's chain lapses between them (#3033).
  */
 const RAIL_RINGS = { ahead: 550, side: 0, up: 170 }
-const RAIL_RINGS_AT = [19, 25, 32, 34, 35, 36]
+const RAIL_RINGS_AT = [19, 25, 32, 33, 35, 36]
 
 /** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
 const TUNNEL_BALLOONS_AT = 14
