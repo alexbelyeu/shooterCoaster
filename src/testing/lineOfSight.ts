@@ -158,17 +158,14 @@ function chunkBoxes(geometry: THREE.BufferGeometry, position: THREE.BufferAttrib
   for (let start = 0; start < corners; start += CHUNK) {
     const box = new THREE.Box3()
     for (let i = start; i < Math.min(start + CHUNK, corners); i++) box.expandByPoint(_corner.fromBufferAttribute(position, index ? index.getX(i) : i))
-    // A flat chunk's box has no depth: the margin keeps rounding from missing it.
+    // The margin keeps rounding from missing a flat chunk's box, which has no depth.
     boxes.push(box.expandByScalar(1e-4 * (1 + box.getSize(_corner).length() + box.getCenter(_corner).length())))
   }
   _chunks.set(geometry, { position, index, version: position.version, indexVersion: index?.version, boxes })
   return boxes
 }
 
-/**
- * `o.raycast` with the same hits (#3055), cast only at the runs of triangles whose box the ray meets: every triangle of the
- * terrain and the track for every target was two thirds of a ride review.
- */
+/** `o.raycast`'s own hits, cast only at the triangles near the ray: trying them all took two thirds of a ride review (#3055). */
 export function raycastNear(o: THREE.Mesh, ray: THREE.Raycaster, hits: THREE.Intersection[]): void {
   const { geometry } = o
   const position = geometry.attributes.position
@@ -183,17 +180,14 @@ export function raycastNear(o: THREE.Mesh, ray: THREE.Raycaster, hits: THREE.Int
   const boxes = chunkBoxes(geometry, position)
   _localRay.copy(ray.ray).applyMatrix4(_toLocal.copy(o.matrixWorld).invert())
   const end = start + count
-  try {
-    for (let i = 0; i < boxes.length; i++) {
-      const from = Math.max(start, i * CHUNK)
-      const to = Math.min(end, (i + 1) * CHUNK)
-      if (from >= to || !_localRay.intersectBox(boxes[i], _entry)) continue
-      geometry.setDrawRange(from, to - from)
-      o.raycast(ray, hits)
-    }
-  } finally {
-    geometry.setDrawRange(start, count)
+  for (let i = 0; i < boxes.length; i++) {
+    const from = Math.max(start, i * CHUNK)
+    const to = Math.min(end, (i + 1) * CHUNK)
+    if (from >= to || !_localRay.intersectBox(boxes[i], _entry)) continue
+    geometry.setDrawRange(from, to - from)
+    o.raycast(ray, hits)
   }
+  geometry.setDrawRange(start, count)
 }
 
 /** No occluder between the camera (`_cam`) and `point`, short of `radius` before it. */
