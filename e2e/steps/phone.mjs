@@ -214,10 +214,13 @@ const WALL_PHONES = [[390, 844], [360, 640], [844, 390]]
 /** How many rides are starred at each of those sizes (none, all, none): one reopening a size, as each costs seconds on a slow runner. */
 const WALL_STARS = [0, 1, 0]
 
-/** Every gun finish but the one a week's stamps open. */
+/** `GUN_FINISHES` in src/combat/gunFinish.ts: the house gun is open from the start, six more by 30 stars, and the last takes a week's stamps. */
 const STAR_FINISHES = 7
 
-/** #3016: level select is rides first on a phone. A page of its own at `quality=low`, as the full park made each reopening take 4 s. */
+/**
+ * #3016: level select is rides first on a phone. Runs before the run's own page opens: the two share one software GPU
+ * process, and a page that starts beside a drawing one sits in its first GL calls for 10-30 s, the wall unmounted.
+ */
 async function phoneWallProblems(browser, base) {
   const problems = []
   const ctx = await browser.newContext({ ...PHONE, deviceScaleFactor: 1 })
@@ -235,6 +238,11 @@ async function phoneWallProblems(browser, base) {
     if (await waitVisible(page, '.level-select-back', 15000)) return true
     problems.push(`phone: level select never came back at ${at}`)
     return false
+  }
+  // The poster lies over the wall until the canvas has drawn.
+  if (!(await page.waitForFunction(() => !document.getElementById('poster'), null, { timeout: 60000 }).then(() => true, () => false))) {
+    await ctx.close()
+    return ['phone: the poster never left, so level select was not checked']
   }
   const ids = await page.evaluate(() => window.__SC_TEST__.levels().map((l) => l.id))
   for (const [i, [width, height]] of WALL_PHONES.entries()) {
@@ -304,12 +312,12 @@ function phoneWallFigures(nextCard) {
 
 export async function runMobile(browser, base) {
   const started = Date.now()
+  const problems = await phoneWallProblems(browser, base)
   const ctx = await browser.newContext(PHONE)
   const page = await ctx.newPage()
   if (LEVEL_CHUNK_DELAY_MS > 0) await delayLevelChunk(page)
   const errors = []
   collectErrors(page, errors)
-  const problems = []
   const phase = () => page.evaluate(() => window.__SC_TEST__.phase())
   const waitPhase = (p, timeout) =>
     page.waitForFunction((want) => window.__SC_TEST__.phase() === want, p, { timeout }).catch(() => {})
@@ -344,7 +352,6 @@ export async function runMobile(browser, base) {
   // #978: a phone can't hover or focus a card without launching it, so every open board shows its medals' feats.
   if (selectLayout.noFeats.length) problems.push(`phone level cards without their medal ticket: ${selectLayout.noFeats.join(',')}`)
   if (selectLayout.bad.length) problems.push(`phone level cards off screen or under 44 px: ${selectLayout.bad.join(',')}`)
-  problems.push(...(await phoneWallProblems(browser, base)))
   await page.locator(card).tap({ timeout: 30000 }).catch((e) => problems.push(`tap level: ${e.message}`))
   await waitPhase('playing', 15000)
   if ((await phase()) !== 'playing') problems.push('tapping the level card did not start the level')
