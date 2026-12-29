@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { BiomeType, EnemyType } from '@/types/level'
 import { ENEMY_PLACEMENT } from '@/entities/spawning/enemyPlacement'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
+import { NIGHT_ATMOSPHERES } from '@/levels/environments/nightPreset'
+import { LAWN_NIGHT } from '@/levels/environments/shared/lawn'
 import type { ColorRamp } from '@/levels/environments/shared/types'
 import { COLOR_RAMP as THEME_PARK_RAMP } from '@/levels/environments/biomes/themePark/config'
 import { COLOR_RAMP as DESERT_RAMP } from '@/levels/environments/biomes/desert/config'
@@ -29,7 +31,7 @@ import * as sky from './skyEnemyAssets'
 import * as mine from './mineEnemyAssets'
 import * as palette from './enemyPalette'
 import * as gymPalette from './gymPalette'
-import type { RimUniforms } from './enemyRim'
+import { RIM_LIFT, type RimUniforms } from './enemyRim'
 
 const P = { ...palette, ...gymPalette }
 const A = { ...shared, ...balloon, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
@@ -185,6 +187,37 @@ function failures(vision: Vision, min: number): string[] {
   }
   return out
 }
+
+/** A balloon after dark by its own light alone (#3014): the moon and the lamps only add to it. */
+const LANTERNS = P.BALLOON_COLORS.map((c, i) => {
+  const body = glowColour(0, hex(c), balloon.LANTERN_GLOW)
+  return { name: P.BALLOON_COLOR_NAMES[i], body, reads: [body, ...rimBand(body, balloon.BALLOON_BODY_MATS[i])] }
+})
+
+describe('the balloons by night (#3014)', () => {
+  const { sky } = NIGHT_ATMOSPHERES.themePark!
+  const lawn = THEME_PARK_RAMP.stops.map((s) => s.color.clone().multiplyScalar(LAWN_NIGHT).getHex())
+
+  it.each([
+    ['normal', MIN_DELTA_E], ['deuteranopia', MIN_DELTA_E], ['protanopia', MIN_DELTA_E_PROTAN],
+  ] as const)('stand out from the night sky and the dark lawn (%s)', (vision, min) => {
+    const failed = LANTERNS.flatMap(({ name, reads }) => [sky.zenith, sky.horizon, ...lawn]
+      .map((c) => ({ c, d: bestContrast(reads, c, vision) }))
+      .filter(({ d }) => d < min)
+      .map(({ c, d }) => `${name} vs ${fmt(c)}: ${d.toFixed(3)}`))
+    expect(failed).toEqual([])
+  })
+
+  it('keep the colours the showman calls apart', () => {
+    LANTERNS.forEach((a, i) => LANTERNS.slice(i + 1).forEach((b) => {
+      expect(deltaE(a.body, b.body), `${a.name} vs ${b.name}`).toBeGreaterThan(MIN_DELTA_E)
+    }))
+  })
+
+  it("keep their rim as thin as by day: the night's lift would whiten them", () => {
+    for (const m of balloon.BALLOON_BODY_MATS) expect((m.userData.rim as RimUniforms).uRimLift).not.toBe(RIM_LIFT)
+  })
+})
 
 describe('enemy palettes under colour-vision deficiency (#838)', () => {
   it('checks every enemy type (a new one adds its read colours to enemyPalette.ts and to ENEMIES here)', () => {
