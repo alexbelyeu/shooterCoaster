@@ -110,7 +110,7 @@ Pattern names use letters, digits and underscores, like `A`, `B2` or `intro`. A 
 
 ## Melodic bars
 
-A melodic bar is a row of tokens separated by spaces. Each token takes up a number of steps, and together they must add up to exactly beats × steps.
+A melodic bar is a row of tokens separated by spaces. Each token takes up a number of steps, and together they must add up to exactly beats × steps. Always leave the space: `D5 E5`, never `D5E5`. The game would read the joined form as two notes without an error, but the project's tests reject it.
 
 - Note: a letter A to G, an optional accidental (`#` `##` `b` `bb`), then an octave 0 to 8. `C4` is middle C, `B3` is just below it, `A4` is 440 Hz. Examples: `D5` `F#4` `Bb3`. A note lasts one step.
 - Each dash after a note adds a step: `D5---` lasts four steps.

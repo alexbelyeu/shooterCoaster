@@ -135,13 +135,16 @@ function createRun(drawnBy: () => THREE.Object3D | null) {
     const playing = phase === 'playing'
     if (playing && !bailed && state.releasedAt !== null && t >= bailOutAt(state.releasedAt)) {
       bailed = true
+      // eslint-disable-next-line sc/no-hot-path-alloc -- once a run, as the raiders bail out
       const from = gondolaPoint(pose, { x: 0, y: 0, z: 0 })
+      // eslint-disable-next-line sc/no-hot-path-alloc -- the same once-a-run join, each kite its own entry
       for (const to of BAIL_OUT.spots) joinEnemy({ type: 'kiteRaider', from, to, seconds: BAIL_OUT.seconds })
     }
 
     const opens = playing && shacklesOpen(state, t)
     if (opens !== open) {
       open = opens
+      // eslint-disable-next-line sc/no-hot-path-alloc -- as the shackles open or close, not every frame
       shackles.forEach((s, i) => {
         if (open && !state.cut[i]) registerCollisionTarget(s)
         else unregisterCollisionTarget(s.id)
@@ -187,12 +190,14 @@ function createRun(drawnBy: () => THREE.Object3D | null) {
     mesh.instanceMatrix.needsUpdate = true
     mesh.visible = falling > 0
     if (isE2E) {
+      /* eslint-disable sc/no-hot-path-alloc -- only under `?e2e=1` */
       Object.assign(e2eMoorings, {
         cut: state.cut.filter(Boolean).length,
         releasedAt: state.releasedAt,
         falling,
         shot: crates.filter((c) => c.leftAt < 0).length,
       })
+      /* eslint-enable sc/no-hot-path-alloc */
     }
   }
   return { targets: [...shackles, ...crates], frame }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
-import { copyPoint } from '@/entities/bosses/bossProjectile.hot'
+import { copyPoint } from '@/utils/vec3.hot'
 import { layer, type DeathStyle } from '@/effects/deathStyles'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { joinEnemy } from '@/entities/spawning/joinEnemy'

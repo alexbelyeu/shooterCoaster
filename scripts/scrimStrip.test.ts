@@ -18,6 +18,12 @@ const comparable = (text: string) =>
     return key === 'ln' || key === 'title' ? undefined : value
   })
 
+/** The melodic bars of `text` with two tokens run together (`D5E5`); a run of rests (`....`) is one token. */
+const joinedTokens = (text: string) =>
+  text.split('\n').map((raw) => raw.replace(/(^|\s)#.*$/, '')).filter((line) => /^\s*\w+\s*\|/.test(line))
+    .flatMap((line) => line.split('|').slice(1))
+    .filter((bar) => !/^[xXo. -]*$/.test(bar) && /[-\d](?=[A-G~[.])|\.(?=[A-G~[])/.test(bar))
+
 describe('stripScrim', () => {
   it('drops comments, the title, about and composer lines and empty lines, keeping a sharp note', () => {
     expect(stripScrim('title T\ncomposer Me\nby Me\nabout prose # here\n\n# a note\nlead | C#4 D # trailing\n  bass | C2')).toBe('short\nlead|H4D\nbass|C2')
@@ -55,6 +61,16 @@ describe('stripScrim', () => {
     expect(stripScrim('voice b saw\nvoice bass sub\nvoice hat hat\npattern bass\nbass | C2 |\nhat | x |\nloop bass', ['hat'])).toBe(
       'voice b saw\nvoice a sub\nvoice hat hat\npattern bass\na|C2\nhat|x\nloop bass',
     )
+  })
+
+  it('finds tokens run together', () => {
+    const text = 'lead | D5E5 F5 | C4--.. D4 | ...~D4 | C4+E4 [Am7]--- .... |\nhat | x.x.X.o. | # D5E5'
+    expect(joinedTokens(text)).toEqual([' D5E5 F5 ', ' C4--.. D4 ', ' ...~D4 '])
+  })
+
+  // The parser also reads `D5E5` as two notes, so that a stripped bar works: only this catches a missing space in a source
+  it.each(files)('%s spaces every token of its melodic bars', (file) => {
+    expect(joinedTokens(fs.readFileSync(path.join(SCORES, file), 'utf8'))).toEqual([])
   })
 
   it.each(files)('%s compiles to the same song stripped', (file) => {

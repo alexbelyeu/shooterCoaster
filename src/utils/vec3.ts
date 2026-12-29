@@ -5,6 +5,12 @@ export interface Vec3 {
   z: number
 }
 
+/** A `Vec3` that is a place, not a direction. */
+export type Point3 = Vec3
+
+/** A new point at the origin, for set-up: it allocates. */
+export const point = (): Point3 => ({ x: 0, y: 0, z: 0 })
+
 export function sub(a: Vec3, b: Vec3): Vec3 {
   return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }
 }

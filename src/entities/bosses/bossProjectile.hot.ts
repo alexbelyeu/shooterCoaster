@@ -1,18 +1,7 @@
 // A boss's lobbed projectile (the Yeti's snowballs, the Temple Guardian's rubble), pure and allocation-free per frame:
 // thrown from a fist, it arcs to just beside and below the rider and keeps going past them.
 
-export interface Point3 {
-  x: number
-  y: number
-  z: number
-}
-
-/** Copies `p` into `out`. */
-export function copyPoint(out: Point3, p: Point3): void {
-  out.x = p.x
-  out.y = p.y
-  out.z = p.z
-}
+import type { Point3 } from '@/utils/vec3'
 
 /** How a boss's projectiles fly. */
 export interface LobFlight {

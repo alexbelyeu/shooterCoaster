@@ -1,5 +1,6 @@
 import { clamp01, inWindow, smooth, windowCycle } from './bossCycle.hot'
-import type { LobFlight, Point3 } from './bossProjectile.hot'
+import type { LobFlight } from './bossProjectile.hot'
+import type { Point3 } from '@/utils/vec3'
 import { YETI_BODY } from './bossBodies'
 
 /** The Yeti's motion, pure and allocation-free per frame. Local frame: +z faces the rider, +y up, +x its left. */

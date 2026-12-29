@@ -9,7 +9,8 @@
  */
 import type { ArcTable } from '@/track/arcLength'
 import { pointAtT, tAtDistance } from '@/track/arcLength.hot'
-import { copyPoint, type Point3 } from '@/entities/bosses/bossProjectile.hot'
+import type { Point3 } from '@/utils/vec3'
+import { copyPoint } from '@/utils/vec3.hot'
 import { CLUTCH, CLUTCH_STAGE, type Carry, type ClutchStage, type RailPoint } from './toucanCarry'
 
 export const CARRY = {

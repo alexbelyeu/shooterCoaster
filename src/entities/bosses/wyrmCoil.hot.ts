@@ -1,5 +1,5 @@
 import { smooth } from './bossCycle.hot'
-import type { Point3 } from './bossProjectile.hot'
+import type { Point3 } from '@/utils/vec3'
 import { COIL_STEP, WYRM_COIL, type CoilFrame, type WyrmCoil } from './wyrmCoil'
 import { bodyPoint } from './wyrmMotion.hot'
 

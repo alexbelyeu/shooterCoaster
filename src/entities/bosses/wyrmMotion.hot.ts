@@ -3,7 +3,7 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { FrameRule } from './bossAim.hot'
 import type { FlatDir, LeadTiming } from './bossAim.hot'
 import { clamp01, smooth } from './bossCycle.hot'
-import type { Point3 } from './bossProjectile.hot'
+import type { Point3 } from '@/utils/vec3'
 
 /** Its tell's `WaveRelease` event (#2290); `configs/level10.ts` (startup JS) names it as a string, pinned by its test. */
 export const COLONY_FLEES = 'wyrm:stirs'

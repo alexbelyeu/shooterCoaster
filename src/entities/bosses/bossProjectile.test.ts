@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { lobAt, lobSpent, passedCamera, type LobFlight, type Point3 } from './bossProjectile.hot'
+import { lobAt, lobSpent, passedCamera, type LobFlight } from './bossProjectile.hot'
+import type { Point3 } from '@/utils/vec3'
 
 const FLIGHT: LobFlight = { flightS: 2, arc: 240, side: 90, drop: 15, overshoot: 0.12, pool: 4 }
 

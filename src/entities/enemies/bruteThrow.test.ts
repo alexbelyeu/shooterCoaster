@@ -6,6 +6,7 @@ import {
   pickAmmo, postAmmo, startThrow, takeSplat, windUp, type Ammo, type CameraFrame, type Thrower,
 } from './bruteThrow.hot'
 import { aimPoint } from '@/entities/bosses/bossProjectile.hot'
+import { point } from '@/utils/vec3'
 
 const T = BRUTE_THROW
 const snowman = (x: number, z: number, at = 0, sinking = false): Ammo => {
@@ -20,7 +21,6 @@ const brute = (x = 0, z = 0): Thrower => {
 }
 /** A camera at (x, 30, z) looking down −z: right is +x, up is +y. */
 const camera = (x: number, z: number): CameraFrame => ({ position: { x, y: 30, z }, right: { x: 1, y: 0, z: 0 }, up: { x: 0, y: 1, z: 0 } })
-const point = () => ({ x: 0, y: 0, z: 0 })
 
 beforeEach(() => {
   THROWING.current = null

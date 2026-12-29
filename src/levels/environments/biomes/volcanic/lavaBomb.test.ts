@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Point3 } from '@/entities/bosses/bossProjectile.hot'
+import type { Point3 } from '@/utils/vec3'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { AIRBURST, airburstBonus } from '@/levels/scoring'
 import { shippedLevel } from '@/levels/shippedLevels'
