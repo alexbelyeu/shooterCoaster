@@ -19,17 +19,22 @@ const DROP_RING = { ...NEAR_RING, spotter: true } as const
  * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651): second, count, place, spread. Each hangs where an
  * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
  * they are left for its shut moments. Each can be shot about two seconds after it is sent.
+ * The last four hang over the rooftop circuit for a rider he is still up on (#3053), high enough to clear the towers: the look turns left ~38° a second
+ * there, so an upright phone has each for about a second.
  * Its kill ends the run (`endsRun`), so an escort left up is a lost score.
  */
 const ESCORTS = ([
   [40, 1, { ahead: 750, side: -60, up: 150, onLook: true }, 0.3],
   [41, 2, { ahead: 750, side: -60, up: 150, onLook: true }, 0.3],
-  [42, 3, { ahead: 800, side: -160, up: 80, onLook: true }, 0.6],
+  [42, 2, { ahead: 800, side: -160, up: 80, onLook: true }, 0.6],
   [43, 2, { ahead: 700, side: -60, up: 160, onLook: true }, 0.3],
   [45, 3, { ahead: 750, side: -130, up: 120, onLook: true }, 0.5],
   [45, 3, { ahead: 200, side: 40, up: 420, onLook: true }, 0.5],
   [49, 3, { ahead: 200, side: -20, up: 480, onLook: true }, 0.5],
-  [50, 3, { ahead: 200, side: 0, up: 170, onLook: true }, 1.2],
+  [52, 1, { ahead: 600, side: -240, up: 180, onLook: true }, 0.3],
+  [54, 1, { ahead: 600, side: -240, up: 180, onLook: true }, 0.3],
+  [56, 1, { ahead: 500, side: -400, up: 180, onLook: true }, 0.3],
+  [57, 1, { ahead: 600, side: -240, up: 180, onLook: true }, 0.3],
 ] as const).map(([at, count, formationOrigin, formationSpread]): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', formationOrigin, formationSpread }])
 /**
  * Three drones for the second the last ring is shot and the next is still flying in (#2104): a formation takes ~1.5 s to
