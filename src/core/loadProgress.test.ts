@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { beatLoad, loadFraction, loadMoves, loadStage, pendingStage, reportLoad, resetLoad, unloadLevel } from './loadProgress'
+import { beatLoad, loadFraction, loadMoves, loadStage, pendingStage, reportLoad, resetLoad, skipStage, unloadLevel } from './loadProgress'
 
 describe('loadProgress', () => {
   beforeEach(() => resetLoad('level1'))
@@ -49,10 +49,27 @@ describe('loadProgress', () => {
   })
 
   it('waits on the first stage not done, less the skipped one', () => {
-    expect(pendingStage()).toBe('chunk')
-    for (const stage of ['chunk', 'scene', 'shaders'] as const) reportLoad('level1', stage, 1)
-    expect(pendingStage()).toBe('audio')
-    expect(pendingStage('audio')).toBeNull()
+    for (const stage of ['chunk', 'scene', 'shaders', 'audio'] as const) {
+      expect(pendingStage(false)).toBe(stage)
+      if (stage !== 'audio') reportLoad('level1', stage, 1)
+    }
+    skipStage('audio')
+    expect(pendingStage(true)).toBeNull()
+    skipStage(undefined)
+    expect(pendingStage(true)).toBe('audio')
+  })
+
+  it('still waits on the shaders with every stage done until the scene is ready', () => {
+    for (const stage of ['chunk', 'scene', 'shaders', 'audio'] as const) reportLoad('level1', stage, 1)
+    expect(pendingStage(false)).toBe('shaders')
+    expect(pendingStage(true)).toBeNull()
+  })
+
+  it('a new level skips nothing until told to', () => {
+    skipStage('audio')
+    resetLoad('level2')
+    for (const stage of ['chunk', 'scene', 'shaders'] as const) reportLoad('level2', stage, 1)
+    expect(pendingStage(true)).toBe('audio')
   })
 
   it('counts a skipped stage as done', () => {
@@ -60,7 +77,8 @@ describe('loadProgress', () => {
     reportLoad('level1', 'scene', 1)
     reportLoad('level1', 'shaders', 1)
     expect(loadFraction()).toBeLessThan(1)
-    expect(loadFraction('audio')).toBeCloseTo(1, 10)
+    skipStage('audio')
+    expect(loadFraction()).toBeCloseTo(1, 10)
   })
 
   it('starts a new level from nothing', () => {
