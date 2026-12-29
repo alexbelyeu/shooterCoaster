@@ -53,5 +53,5 @@ export function checkChunkBudgets(chunks, budgets) {
   if (sharedGz > budgets.sharedJsGzipKB * 1024) {
     failures.push(`shared JS ${kb(sharedGz)} KB gz, budget ${budgets.sharedJsGzipKB} KB: ${kb(sharedGz - budgets.sharedJsGzipKB * 1024)} KB over (code every level loads; can it live in a world chunk?)`)
   }
-  return { lines, failures, sharedGz }
+  return { lines, failures, sharedGz, worldSizes: Object.fromEntries([...worldGz].map(([world, gz]) => [`world-${world}`, gz])) }
 }

@@ -9,6 +9,7 @@ import {
   isNewBest,
   rushKey,
   rushStages,
+  rushTimeLine,
   rushUnlocked,
   sanitizeRushBest,
   stageSeconds,
@@ -101,6 +102,13 @@ describe('boss rush', () => {
     expect(sanitizeRushBest({ seconds: 95.25, stages: 'a,b' })).toEqual({ seconds: 95.25, stages: 'a,b' })
     for (const bad of [95.25, 0, '95', null, undefined, {}, { seconds: 95 }, { seconds: 95, stages: '' }, { seconds: -3, stages: 'a' }, { seconds: Number.NaN, stages: 'a' }, { seconds: Infinity, stages: 'a' }, { seconds: '95', stages: 'a' }])
       expect(sanitizeRushBest(bad)).toBe(null)
+  })
+
+  it('puts the time so far under the score in whole seconds, beside the best time once there is one (#3021)', () => {
+    expect(rushTimeLine(0, null)).toBe('0:00 on the clock')
+    expect(rushTimeLine(83.99, null)).toBe('1:23 on the clock')
+    expect(rushTimeLine(83.99, 192.45)).toBe('1:23, best 3:12.4')
+    expect(rushTimeLine(600.1, 192.45)).toBe('10:00, best 3:12.4')
   })
 
   it('shows a time as minutes, seconds and tenths, rounded down', () => {

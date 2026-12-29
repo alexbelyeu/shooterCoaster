@@ -871,13 +871,14 @@ export async function bossRushCheck(newPage) {
   const run = () => page.evaluate(() => {
     const s = window.__SC_TEST__
     const stats = s.stats()
-    return { phase: s.phase(), mode: s.daily().runMode, level: stats.currentLevel, enemies: s.enemyScreenPoints(50).length, strip: document.querySelector('[data-rush-stage]')?.textContent ?? null }
+    return { phase: s.phase(), mode: s.daily().runMode, level: stats.currentLevel, enemies: s.enemyScreenPoints(50).length, strip: document.querySelector('[data-rush-stage]')?.textContent ?? null, line: document.querySelector('.hud-best')?.textContent ?? null }
   })
   const ready = () => page.waitForFunction(() => window.__SC_TEST__.levelReady(), null, { timeout: 120000 }).catch(() => {})
   await page.waitForFunction(() => window.__SC_TEST__.phase() === 'playing', null, { timeout: 30000 }).catch(() => {})
   await ready()
   const first = await run()
   if (first.mode?.mode !== 'bossRush' || first.mode.stage !== 0) problems.push(`the ticket started ${JSON.stringify(first.mode)}, expected Boss Rush stage 0`)
+  if (!/^\d+:\d\d on the clock$/.test(first.line ?? '')) problems.push(`the line under the score reads "${first.line}", expected the rush's time (#3021)`)
   const disposedBefore = await page.evaluate(() => window.__SC_TEST__.deaths().disposed)
   if (first.enemies !== 0) problems.push(`a rush stage shows ${first.enemies} wave enemies, expected the boss alone`)
   await page.evaluate(() => window.__SC_TEST__.summonBoss())
@@ -900,6 +901,7 @@ export async function bossRushCheck(newPage) {
   if (!deaths.mounted || deaths.disposed !== disposedBefore) problems.push(`the move to stage 2's world disposed ${deaths.disposed - disposedBefore} death-effect meshes still in the scene (pool mounted: ${deaths.mounted})`)
   if (!(second.mode?.seconds > 0)) problems.push(`stage 2 carries no time from stage 1: ${JSON.stringify(second.mode)}`)
   if (!second.strip?.startsWith('Boss 2 of')) problems.push(`the HUD's stage strip reads "${second.strip}", expected "Boss 2 of …"`)
+  if (!/^\d+:\d\d on the clock$/.test(second.line ?? '')) problems.push(`stage 2's line under the score reads "${second.line}", expected the rush's time (#3021)`)
   // The timer runs out on stage 2: the rush ends there.
   await page.evaluate(() => { window.__SC_TEST__.timerStep = 1 })
   const ended = await page

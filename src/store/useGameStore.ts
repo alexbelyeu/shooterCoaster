@@ -204,6 +204,8 @@ interface GameState {
   /** Game time of the boss's arrival (its first HUD), and the game seconds it took to beat; null until then. */
   bossArrivedAt: number | null
   bossSeconds: number | null
+  /** Level second of the run's `run:cleared`, where a Boss Rush stage's clock stops, or null. */
+  clearedAt: number | null
   /** Level seconds at which a One Chain ride (#2566) lost its chain, or null. */
   chainLostAt: number | null
 
@@ -352,6 +354,7 @@ const FRESH_RUN = {
   downloadFailed: false,
   bossArrivedAt: null,
   bossSeconds: null,
+  clearedAt: null,
   chainLostAt: null,
   bystandersHit: [] as readonly string[],
   tricks: 0,
@@ -380,11 +383,20 @@ function urlSeed(): number | null {
 /** The current run's best so far in its own mode: today's daily best, the level's best under the called rule, or its campaign best. */
 export function runBest(s: Pick<GameState, 'runMode' | 'currentLevel' | 'savedDaily' | 'savedRuleScores' | 'savedScores'>): ScoreEntry | undefined {
   if (s.runMode.mode === 'daily') return s.savedDaily[s.runMode.dateKey]
-  // A Grand Tour's score runs over every world, and a passed gun is in several hands: one level's campaign best is no mark for either.
-  if (s.runMode.mode === 'grandTour' || s.runMode.mode === 'pass' || s.runMode.mode === 'together' || guestRide(s.runMode)) return undefined
+  // A Boss Rush races the clock (`rushSeconds`), a Grand Tour's score runs over every world, and a passed gun is in several hands:
+  // one level's campaign best is no mark for any of them.
+  if (s.runMode.mode === 'bossRush' || s.runMode.mode === 'grandTour' || s.runMode.mode === 'pass' || s.runMode.mode === 'together' || guestRide(s.runMode)) return undefined
   if (!s.currentLevel) return undefined
   const rule = calledRule(s.runMode)
   return rule ? s.savedRuleScores[ruleKey(s.currentLevel, rule)] : s.savedScores[s.currentLevel]
+}
+
+/** The Boss Rush's time so far, as its results will count it: the stages behind plus this one's up to its clear. 0 in any other mode. */
+export function rushSeconds(s: Pick<GameState, 'runMode' | 'phase' | 'resuming' | 'runStartAt' | 'clearedAt' | 'timeRemaining'>): number {
+  if (s.runMode.mode !== 'bossRush') return 0
+  // Off the ride `timeRemaining` is the last stage's, and on the results `endRun` has added this stage already.
+  const riding = s.phase === 'playing' || s.phase === 'paused' || s.resuming
+  return s.runMode.seconds + (riding ? stageSeconds({ startAt: s.runStartAt }, s.clearedAt ?? RUN_SECONDS - s.timeRemaining) : 0)
 }
 
 /** What the current run did that medals read (#879); null on a daily or under a called rule, neither a step in the campaign. */
@@ -549,7 +561,7 @@ export const useGameStore = create<GameState>()(
           return
         }
         const stages = rushStages(getAllLevels())
-        const seconds = mode.seconds + stageSeconds(stages[mode.stage], Math.min(endedAt, RUN_SECONDS))
+        const seconds = mode.seconds + stageSeconds(stages[mode.stage], endedAt)
         const next = s.bossSeconds !== null ? stages[mode.stage + 1] : undefined
         if (next) s.startRun(next.levelId, { mode: { mode: 'bossRush', stage: mode.stage + 1, seconds }, from: s.runFrom })
         else set({ runMode: { ...mode, seconds }, phase: 'results', resuming: false, photo: false })

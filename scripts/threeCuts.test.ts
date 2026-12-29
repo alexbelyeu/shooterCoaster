@@ -117,6 +117,12 @@ describe('three cuts', () => {
     expect(src.match(/\.xr\b|navigator\.xr/)?.[0]).toBeUndefined()
   })
 
+  it('src/ never gives a material a uniforms group, whose buffers the build cuts', () => {
+    expect(src.match(/uniformsGroups|UniformsGroup/)?.[0]).toBeUndefined()
+    expect(three).toContain('createBuffer( uniformsGroup )')
+    expect(cut).not.toContain('createBuffer( uniformsGroup )')
+  })
+
   it('cuts the compressed texture formats, which src/ and the models never use, and no other', () => {
     expect(src.match(/Compressed\w*Texture|KTX2|_(S3TC|PVRTC|ETC[12]|ASTC|BPTC|RGTC[12])_/)?.[0]).toBeUndefined()
     for (const file of files.filter((f) => /\.(glb|gltf)$/i.test(f))) expect(JSON.stringify(modelJson(fs.readFileSync(file))), file).not.toContain('KHR_texture_basisu')
