@@ -59,7 +59,7 @@ reviewer yourself; the scheduled QA dispatcher spawns one per PR instead.
      as you just read it: "`verify`: success / running / failed". State that fact only: never
      predict whether or when the PR will merge (the auto-merge workflow decides that, and says
      so on the PR if it can't). Then swap `agent:needs-qa` → `agent:qa-approved`.
-   - **Close** if QA has sent it back 3 times already (auto-merge conflict hand-backs
+   - **Close** if QA has sent it back 3 times already (auto-merge conflict and bundle budget hand-backs
      don't count): close the PR, label its issue
      `agent:blocked`, and explain for the Director.
    - Say "merge conflict only; full review passed" in a change request whose only

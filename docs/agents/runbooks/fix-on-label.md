@@ -14,8 +14,8 @@ pressed Run now), reply "No PR event — nothing to do" and stop.
    `agent/`, and it is labelled `agent:changes-requested`. Otherwise reply "Nothing to
    fix" and stop.
 2. If QA has sent it back 3 or more times, leave it for the Director: reply so and stop.
-   The auto-merge workflow's `Auto-merge failed: this branch conflicts with main`
-   hand-backs don't count; they always get fixed.
+   The auto-merge workflow's `Auto-merge failed:` hand-backs (`this branch conflicts with main`,
+   `over the bundle budget on today's main`) don't count; they always get fixed.
 3. If the PR has a *live* `Builder run … is on it` claim (see "Live claims" in the
    runbooks README: under 2 hours old, posted after the latest QA change request, with
    no builder reply after it), reply "Already being fixed" and stop. Otherwise comment

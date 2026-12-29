@@ -89,6 +89,8 @@ commands, whole-file reads of 15–20k-character files, and 260+ turns at 200–
    both sides' behaviour, run `bash scripts/ship-check.sh`, push, reply in two or three lines, swap the labels
    and finish. CI runs `verify` (the PR depth) and QA does a light re-review, so skip steps
    2–7 unless a conflict touched `src/` or `e2e/` (then do steps 3 and 7).
+   `Auto-merge failed: over the bundle budget on today's main` is the same short path: merge main, run `ship-check.sh`, and only if
+   its bundle step fails trim this PR's own bytes (never the budget), saying in your reply what you cut.
 2. Plan briefly, then implement. Stay inside the issue's scope; note follow-ups instead
    of expanding scope. **Size it first:** if doing it properly means reading more than ~10 modules
    or well over ~150 turns (an engine swap, a rewrite across a whole system), ship the first
