@@ -37,11 +37,11 @@ export const SINKHOLE = {
  * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame, past the old
  * town's first jetty, which hides the throat from a wide view until 46.8 s (#2973). Before it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner ploughs on ahead, its stinger open
  * to a steady gun (`ploughSpare`) and the crows with it (#2322, #2424). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
- * alive, it closes, and the one funnel opens again where the ride's last straight heads, in a wide frame to the run's end.
+ * alive, it closes, and the one funnel opens again where the ride's last straight heads, in the frame to the run's end, an upright phone's too (#3032).
  */
 export const HOLES = [
   { x: -730, z: 262, fromT: [0.878, 0.886] },
-  { x: -20, z: -410, fromT: [0.94, 0.929] },
+  { x: 120, z: -520, fromT: [0.94, 0.929] },
 ] as const
 
 /** Whether ground clutter at `p` stands clear of either funnel's mouth and lip, so nothing hangs over the hole when it opens. */
