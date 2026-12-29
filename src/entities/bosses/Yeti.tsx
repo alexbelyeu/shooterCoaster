@@ -302,7 +302,7 @@ export default function Yeti(props: BossProps) {
       const leftAlive = weakPointHp(state, FISTS[0]) > 0
       const rightAlive = weakPointHp(state, FISTS[1]) > 0
       if (!placed) {
-        // By night his right throws first: the ridge's foot hides his left hand for a part of the next throw.
+        // By night his right throws first: with his left first, the ride review had the open left out of sight for 0.8 s of the next throw.
         if (night) nextArm = 1
         feetCap = _cam.y - YETI_STAND.underEye
         takeStand(0)
