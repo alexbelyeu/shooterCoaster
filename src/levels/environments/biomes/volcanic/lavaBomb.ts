@@ -6,7 +6,8 @@
  */
 import type { ArcTable } from '@/track/arcLength'
 import { riddenBetween } from '@/track/ridePhysics.hot'
-import { lobAt, type Point3 } from '@/entities/bosses/bossProjectile.hot'
+import { lobAt } from '@/entities/bosses/bossProjectile.hot'
+import type { Point3 } from '@/utils/vec3'
 import { trackFrameAt, type TrackIndex } from '../../shared/trackClearance'
 import { VOLCANO, VOLCANO_SITE } from '../../volcanoGeometry'
 

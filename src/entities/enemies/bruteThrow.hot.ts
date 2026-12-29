@@ -11,7 +11,9 @@
  * stops posting (shot, sunk) is never picked. Times are game seconds.
  */
 import { clamp01, smooth } from '@/entities/bosses/bossCycle.hot'
-import { aimPoint, copyPoint, lobAt, lobSpent, passedCamera, type LobFlight, type Point3 } from '@/entities/bosses/bossProjectile.hot'
+import { aimPoint, lobAt, lobSpent, passedCamera, type LobFlight } from '@/entities/bosses/bossProjectile.hot'
+import type { Point3 } from '@/utils/vec3'
+import { copyPoint } from '@/utils/vec3.hot'
 
 export const BRUTE_THROW = {
   /** Farthest a snowman can stand from the brute (on the ground) and be picked. */

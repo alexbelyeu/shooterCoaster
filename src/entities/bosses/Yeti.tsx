@@ -24,7 +24,7 @@ import {
   SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_RISE, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_NIGHT, YETI_THROW, YETI_WARNING, THROW_S,
   chestRetracted, heldRoarT, elbowPose, fistPose, leapAt, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, packedFist, riseOffset, slabPose, throwArmAlive, throwSwing, type Leap,
 } from './yetiMotion.hot'
-import type { Point3 } from './bossProjectile.hot'
+import type { Point3 } from '@/utils/vec3'
 import { THROWING } from '@/entities/enemies/bruteThrow.hot'
 import { snowballLetBy } from './yetiSnowball'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'

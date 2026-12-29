@@ -8,7 +8,8 @@
  * Every drone alive joins `CREW` (`joinCrew`) and posts where it is each frame (`postRepairer`); a bot's kill calls
  * `callRepair`, and the drone reads where it is from `repairPose`. Times are game seconds.
  */
-import { copyPoint, type Point3 } from '@/entities/bosses/bossProjectile.hot'
+import { point, type Point3 } from '@/utils/vec3'
+import { copyPoint } from '@/utils/vec3.hot'
 import { REPAIR } from '@/levels/scoring'
 import { smoothstep } from '@/utils/ease'
 
@@ -50,9 +51,6 @@ export interface Repairer extends Point3 {
   /** The job's bot is rebuilt (`finishRepair` said so once). */
   rebuilt: boolean
 }
-
-// eslint-disable-next-line sc/no-hot-path-alloc -- cold: as a drone mounts
-const point = (): Point3 => ({ x: 0, y: 0, z: 0 })
 
 export function createRepairer(): Repairer {
   // eslint-disable-next-line sc/no-hot-path-alloc -- cold: once per drone, as it mounts

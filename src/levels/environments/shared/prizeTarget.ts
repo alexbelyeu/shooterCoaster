@@ -3,7 +3,10 @@ import { unregisterCollisionTarget, type TargetSpec } from '@/combat/CollisionMa
 import type { DeathStyle } from '@/effects/deathStyles'
 import { emitKill, scoreKill, type KillExtras } from '@/entities/enemies/killPop'
 
-/** A beaten boss's prize flying out (level 1's balloons, #2256; the encore's, #2686): a bonus target, shot once for `score`; its popup is a plain kill's unless `extras` says `big`. */
+/**
+ * A bonus target shot once for `score`: a beaten boss's prize flying out (level 1's balloons, #2256; the encore's, #2686)
+ * or a set piece's (the airship's crates, the shrine's masks). Its popup is a plain kill's unless `extras` says `big`.
+ */
 export function prizeTarget(id: string, radius: number, score: number, style: DeathStyle, drawnBy: () => THREE.Object3D | null, extras?: KillExtras) {
   const prize = {
     id,
@@ -11,7 +14,7 @@ export function prizeTarget(id: string, radius: number, score: number, style: De
     drawnBy,
     at: new THREE.Vector3(),
     from: new THREE.Vector3(),
-    /** The level second it left; -1 once shot. */
+    /** `>= 0` while it is still up: the level second a boss's prize left, or 0 for a set piece's. -1 once shot, and until its owner sets it. */
     leftAt: -1,
     getPosition: () => prize.at,
     radiusSq: radius ** 2,

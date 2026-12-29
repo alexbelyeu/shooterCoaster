@@ -64,6 +64,10 @@ tester.run('sc/no-hot-path-alloc', plugin.rules['no-hot-path-alloc'], {
     { code: 'const v = new Vector3()\nconst TABLE = [1, 2, 3].map((x) => x * 2)\nexport const step = (p) => { p.x = TABLE[0] }', filename: hot },
     { code: 'export function step() { return [1] }', filename: at('src/combat/thing.test.ts') },
     { code: 'defineHook({ install: () => ({ a: [1] }), frame: (api) => { api.n += 1 } })\nother({ frame: () => [1] })' },
+    { code: 'function createRun() { const xs = [1].map(f); const frame = () => { xs[0] += 1 }; return { targets: [...xs], frame } }' },
+    { code: 'function build() { const frame = () => [1]; frame(); return { size: 1 } }' },
+    { code: 'const die = () => ({ x: 1 })\nconst fly = useMemo(() => { const h = { x: 0 }; return () => { h.x += 1 } }, [])\nuseFrame(() => { if (dead) die(); fly() })' },
+    { code: 'const make = useMemo(() => () => [1], [])\nonClick(() => make())\nexport default function (a) { return [a] }' },
   ],
   invalid: [
     { code: frame('const b = [...a]'), errors: [alloc] },
@@ -82,6 +86,13 @@ tester.run('sc/no-hot-path-alloc', plugin.rules['no-hot-path-alloc'], {
     { code: 'export function step(m) { for (const [k, v] of m) v.x = k }', filename: hot, errors: [alloc] },
     { code: 'export const hook = defineHook({ install: () => ({}), frame: (api, s) => { api.at = { x: s.x } } })', errors: [alloc] },
     { code: "defineHook<Slice>({ frame(api) { log(`${api.n}`) }, 'frame': 0 })", errors: [alloc] },
+    { code: 'function createRun() { const frame = () => { const v = new Vector3() }; return { frame } }', errors: [alloc] },
+    { code: 'const createRun = () => { function step() { return [1] }\nreturn { targets, frame: step } }', errors: [alloc] },
+    { code: 'function createRun() { return { frame: () => [1] } }', errors: [alloc] },
+    { code: 'const { reset, frame } = useMemo(() => { const frame = (_, dt) => [dt]; return { reset, frame } }, [])\nuseFrame(frame)', errors: [alloc] },
+    { code: 'const tick = (_, dt) => [dt]\nuseFrame(tick)', errors: [alloc] },
+    { code: 'const fly = useMemo(() => { const h = { x: 0 }; return (camera) => { h.at = camera.clone() } }, [])\nuseFrame(({ camera }) => fly(camera))', errors: [alloc] },
+    { code: 'const fly = useMemo(() => () => ({ x: 0 }), [])\nuseFrame(fly)', errors: [alloc] },
   ],
 })
 
