@@ -2,6 +2,7 @@ import { getCollisionTargets } from '@/combat/CollisionManager'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { eventBus } from '@/core/EventBus'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { DEATH_STYLES, GUARDIAN_BREAK_DEATH_STYLE, GUARDIAN_DUST_CLOUD_DEATH_STYLE } from '@/effects/deathStyles'
 import { encore } from '@/levels/environments/biomes/jungle/encore'
@@ -24,13 +25,13 @@ import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
-  GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_GLOW, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_JAW_AT,
+  GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_FALSE_MAT, GUARDIAN_GLOW, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_JAW_AT,
   GUARDIAN_JAW_GEO, GUARDIAN_MOUTH_GEO, GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_THROAT_GEO, GUARDIAN_THROAT_MAT,
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_WADE,
-  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, crumbleSink, crumbleTilt, footfallBetween, guardianShut, heartOnBrow,
+  GUARDIAN_NIGHT, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_WADE,
+  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, buried, burnsTrue, crumbleSink, crumbleTilt, falseGlow, footfallBetween, guardianShut, heartOnBrow,
   heartRadius, jawAngle, leanTarget, nextStance, rearOffset, rearSwapped, riseOffset,
   slamClock, slamMomentBetween, slamRaise, throatFall, throatRecoil, type GuardianStance,
 } from './guardianMotion.hot'
@@ -169,6 +170,8 @@ export default function TempleGuardian(props: BossProps) {
     let nextShake = 0
     let hurled = 0
     let rumbles = 0
+    /** His night's move has been called. */
+    let called = false
     /** A block hurled at the rider, off one arm then the other (or off `off`), dust bursting where it breaks loose. */
     const hurl = (off?: THREE.Object3D | null) => {
       const i = hurled++ % 2
@@ -238,7 +241,18 @@ export default function TempleGuardian(props: BossProps) {
       // Its glyphs shut through each slam while it stands; its heart shut through the lunge and the rear.
       const clock = slamClock(stance, since)
       const shut = fighting && (standing ? !wading && guardianShut(clock) : stance !== 'lowered')
-      for (const w of WEAK_POINTS) retract(w.id, shut)
+      const risen = stance !== 'first' || !buried(clock)
+      if (night && fighting && risen && !called) {
+        called = true
+        eventBus.emit('wave:announce', GUARDIAN_NIGHT.label, 'line')
+      }
+      // By night a whole pair is never shut: one of it burns true, through his slams too (`GUARDIAN_NIGHT`).
+      const dealt = night && fighting && standing && risen
+      for (let i = 0; i < WEAK_POINTS.length; i++) {
+        const paired = dealt && i < HEART_AT && state.hp[i] > 0 && state.hp[i ^ 1] > 0
+        retract(WEAK_POINTS[i].id, paired ? !burnsTrue(i, age) : shut)
+      }
+      if (night) GUARDIAN_FALSE_MAT.emissiveIntensity = falseGlow(age)
       // Hit as drawn: small in its throat, the old brow glyph's size on its brow (a target registered at the spec's throat size).
       const radius = heartRadius(stance, down)
       for (const target of getCollisionTargets()) if (target.id === heartTarget) target.radiusSq = radius * radius
@@ -347,8 +361,9 @@ export default function TempleGuardian(props: BossProps) {
     }
   }, [camera, groundFn, id, rubble, spiders, track])
 
-  const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
+  const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean, night?: 'open' | 'shut') => {
     const s = GLYPH_SCALE[w.id.split('-')[0] as keyof typeof GLYPH_SCALE]
+    if (night === 'shut' && w.id !== HEART) return <mesh geometry={GUARDIAN_GLYPH_OPEN_GEO} material={GUARDIAN_FALSE_MAT} scale={s} />
     return <mesh geometry={exposed ? GUARDIAN_GLYPH_OPEN_GEO : GUARDIAN_GLYPH_SHUT_GEO} material={exposed ? GUARDIAN_GLYPH_MAT : GUARDIAN_STONE_MAT} scale={s} />
   }, [])
 

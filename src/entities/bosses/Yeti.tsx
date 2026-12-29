@@ -21,8 +21,8 @@ import {
 } from './yetiAssets'
 import { approachAngle, inWindow, timeToWindow, windowAmount } from './bossCycle.hot'
 import {
-  SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_RISE, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, THROW_S,
-  chestRetracted, heldRoarT, elbowPose, fistPose, leapAt, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, riseOffset, slabPose, throwArmAlive, throwSwing, type Leap,
+  SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_RISE, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_NIGHT, YETI_THROW, YETI_WARNING, THROW_S,
+  chestRetracted, heldRoarT, elbowPose, fistPose, leapAt, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, packedFist, riseOffset, slabPose, throwArmAlive, throwSwing, type Leap,
 } from './yetiMotion.hot'
 import type { Point3 } from './bossProjectile.hot'
 import { THROWING } from '@/entities/enemies/bruteThrow.hot'
@@ -39,6 +39,9 @@ import { e2eBoss, isE2E } from '@/testing/e2eState'
 
 const FISTS = ['fist-l', 'fist-r'] as const
 const FIST_SIDE = [1, -1] as const
+/** The snow packed round a fist by night (`YETI_NIGHT`), over its knuckles. */
+const PACKED_AT = [0, 0, 20] as const
+const PACKED_SCALE = 2.4
 const TURN_TAU = 0.5
 const AURORA_ROAR = 2.6
 const PUFF_EVERY_S = 0.5
@@ -234,7 +237,7 @@ export default function Yeti(props: BossProps) {
       }
     }
 
-    const move = ({ root, parts, state, dt, age, sinceDefeat, retract, forfeit, scaleHits }: BossFrame) => {
+    const move = ({ root, parts, state, dt, age, sinceDefeat, retract, forfeit, scaleHits, night }: BossFrame) => {
       const limbs = limbsRef.current
       const cars = carsRef.current
       const lumps = lumpsRef.current
@@ -299,6 +302,8 @@ export default function Yeti(props: BossProps) {
       const leftAlive = weakPointHp(state, FISTS[0]) > 0
       const rightAlive = weakPointHp(state, FISTS[1]) > 0
       if (!placed) {
+        // By night his right throws first: the ridge's foot hides his left hand for a part of the next throw.
+        if (night) nextArm = 1
         feetCap = _cam.y - YETI_STAND.underEye
         takeStand(0)
       }
@@ -332,7 +337,8 @@ export default function Yeti(props: BossProps) {
         }
       }
       const shielded = slabAt >= 0
-      for (const f of FISTS) retract(f, age < YETI_RISE.openS || shielded)
+      const packed = night && fighting ? packedFist(throwArm, thrown, nextArm, leftAlive, rightAlive) : -1
+      for (let i = 0; i < FISTS.length; i++) retract(FISTS[i], age < YETI_RISE.openS || shielded || packed === i)
 
       // Aboard, everything is placed by ride distance ahead of the rider's seat, so the moving car frames it.
       const rideS = distanceAtT(track, rideProgress())
@@ -460,6 +466,7 @@ export default function Yeti(props: BossProps) {
           throwStart = age
           thrown = false
           openingThrow = opening
+          if (night && throws === 0) eventBus.emit('wave:announce', YETI_NIGHT.label, 'line')
           nextArm = 1 - arm
         }
       }
@@ -533,9 +540,14 @@ export default function Yeti(props: BossProps) {
     return { move, tell }
   }, [track, groundFn, camera, balls, slab])
 
-  const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean) => {
+  const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean, night?: 'open' | 'shut') => {
     if (w.id === 'chest') return <mesh geometry={YETI_CHEST_GEO} material={exposed ? YETI_CHEST_EXPOSED_MAT : YETI_CHEST_MAT} />
-    return <mesh geometry={YETI_FIST_GEO} material={YETI_FUR_MAT} scale={w.id === 'fist-r' ? [-1, 1, 1] : [1, 1, 1]} />
+    return (
+      <>
+        <mesh geometry={YETI_FIST_GEO} material={YETI_FUR_MAT} scale={w.id === 'fist-r' ? [-1, 1, 1] : [1, 1, 1]} />
+        {night === 'shut' && <mesh geometry={SNOWBALL_GEO} material={SNOWBALL_MAT} position={PACKED_AT} scale={PACKED_SCALE} />}
+      </>
+    )
   }, [])
 
   const body = (

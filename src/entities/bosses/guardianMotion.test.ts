@@ -10,8 +10,8 @@ import { GUARDIAN_BODY } from './bossBodies'
 import { TEMPLE_GUARDIAN } from './bossSpecs'
 import { guardianThroat } from './guardianThroat'
 import {
-  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
-  HEART_AT, bankX, bankZ, crumbleSink, footfallBetween, guardianShut, heartRadius, jawAngle, nextStance, rearOffset, rearSwapped, riseOffset, slamClock, slamMomentBetween, slamRaise,
+  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_NIGHT, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
+  HEART_AT, bankX, bankZ, burnsTrue, crumbleSink, falseGlow, footfallBetween, guardianShut, heartRadius, jawAngle, nextStance, rearOffset, rearSwapped, riseOffset, slamClock, slamMomentBetween, slamRaise,
 } from './guardianMotion.hot'
 
 describe('temple guardian motion', () => {
@@ -63,6 +63,32 @@ describe('temple guardian motion', () => {
     }
     expect(nearest).toBeGreaterThan(400)
     expect(TEMPLE_GUARDIAN.weakPoints.map((w) => w.phase)).toEqual([0, 0, 1, 1, 2])
+  })
+})
+
+describe('his glyphs by night (#2952)', () => {
+  const { beatS, deal } = GUARDIAN_NIGHT
+
+  it('burns one of each pair true at any time, both pairs by the same side', () => {
+    for (let age = 0; age < 20; age += 0.05) {
+      expect(burnsTrue(0, age)).not.toBe(burnsTrue(1, age))
+      expect(burnsTrue(2, age)).toBe(burnsTrue(0, age))
+    }
+  })
+
+  it('deals each side as often, and not simply in turn', () => {
+    const changes = deal.map((side, k) => side !== deal[(k + 1) % deal.length])
+    expect(deal.filter((side) => side === 0).length).toBe(deal.length / 2)
+    expect(changes).toContain(false)
+    expect(burnsTrue(0, 0.1)).toBe(true)
+    expect(burnsTrue(0, beatS + 0.1)).toBe(false)
+  })
+
+  it('gutters the false one without going dark or past full', () => {
+    for (let age = 0; age < 5; age += 0.01) {
+      expect(falseGlow(age)).toBeGreaterThanOrEqual(0)
+      expect(falseGlow(age)).toBeLessThanOrEqual(1)
+    }
   })
 })
 

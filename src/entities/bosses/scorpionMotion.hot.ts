@@ -130,8 +130,22 @@ export function scorpionShut(id: string, age: number, othersLive: boolean): bool
   return id.startsWith('claw') ? striking : !striking
 }
 
-/** `scorpionShut` for weak point `i` of `wps`, with `hp` the hits each has left: whether the other group is live, read off `hp`. */
-export function scorpionPartShut(wps: readonly { id: string }[], hp: ArrayLike<number>, i: number, age: number): boolean {
+/**
+ * Its strikes after dark (#2952): venom lights the last segment of its tail alone, the one that whips the furthest, so the tail comes
+ * off from the tip down. By day a strike bares all of it.
+ */
+export const SCORPION_NIGHT = { label: 'Snip It From the Tip!' } as const
+
+/** By night, whether tail segment `i` is dark: another is left beyond it. */
+function behindTip(wps: readonly { id: string }[], hp: ArrayLike<number>, i: number): boolean {
+  if (!wps[i].id.startsWith('tail')) return false
+  for (let j = i + 1; j < wps.length; j++) if (hp[j] > 0 && wps[j].id.startsWith('tail')) return true
+  return false
+}
+
+/** `scorpionShut` for weak point `i` of `wps`, with `hp` the hits each has left: whether the other group is live, read off `hp`; by `night`, all its tail but the tip too. */
+export function scorpionPartShut(wps: readonly { id: string }[], hp: ArrayLike<number>, i: number, age: number, night = false): boolean {
+  if (night && behindTip(wps, hp, i)) return true
   const claw = wps[i].id.startsWith('claw')
   let othersLive = false
   for (let j = 0; j < wps.length && !othersLive; j++) {

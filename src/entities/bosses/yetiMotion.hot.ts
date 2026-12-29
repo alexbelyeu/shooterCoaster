@@ -171,6 +171,18 @@ export function throwArmAlive(preferred: number, leftAlive: boolean, rightAlive:
   return -1
 }
 
+/**
+ * Its throws after dark (#2952): it packs snow round one fist, shut until it throws it, while the other, just thrown and empty,
+ * is open: hit the hand that threw. By day both are open all along.
+ */
+export const YETI_NIGHT = { label: 'Hit the Hand That Threw!' } as const
+
+/** The fist packed with snow: the one it is winding up (`arm`), or its next once that has `thrown`; -1 with only one fist left. */
+export function packedFist(arm: number, thrown: boolean, next: number, leftAlive: boolean, rightAlive: boolean): number {
+  if (!leftAlive || !rightAlive) return -1
+  return arm >= 0 && !thrown ? arm : next
+}
+
 /** −1 wound up behind the head … 0 rest … +1 thrown forward. */
 export function throwSwing(u: number, T: { windupS: number; followS: number } = YETI_THROW): number {
   if (u <= 0 || u >= T.windupS + T.followS) return 0

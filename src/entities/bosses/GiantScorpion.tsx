@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { eventBus } from '@/core/EventBus'
 import type { HeightFunction } from '@/utils/terrainNoise'
 import { encore } from '@/levels/environments/biomes/desert/encore'
 import { SAND_BURST_DEATH_STYLE, SCORPION_SHARD_DEATH_STYLE } from '@/effects/worldDeathStyles/desert'
@@ -22,7 +23,7 @@ import {
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, firstSlot, lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld,
-  carryWithLook, easeTurn, strikeClock, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
+  carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
 } from './scorpionMotion.hot'
 import { advanceGait, createTailPose, faceYaw, footStep, layTail, standGround, type FootStep } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -186,6 +187,8 @@ export default function GiantScorpion(props: BossProps) {
     const viewed: RiderView = { x: 0, z: 0, lookX: 0, lookZ: -1 }
     let perched = false
     let placed = false
+    /** Its night's move has been called. */
+    let called = false
     /** Its age when it last burst out of the sand, and how long no weak point has been in the rider's frame. */
     let riseFrom = 0
     let unseen = 0
@@ -235,7 +238,7 @@ export default function GiantScorpion(props: BossProps) {
      * on an upright phone, of its tail while a windup waits for that to come into the view (`strikeHeld`).
      */
     const openSeen = (frame: BossFrame): boolean => {
-      const { state } = frame
+      const { state, night } = frame
       // By index, not `for…of parts`: that allocates an iterator and an entry array per weak point every frame (hard rule 8).
       const wps = state.spec.weakPoints
       const phase = currentPhase(state)
@@ -246,12 +249,12 @@ export default function GiantScorpion(props: BossProps) {
       const next = strikeHeld > 0 && isNarrow(camera) ? strike + STRIKE_WINDOW.rampS : strike
       for (let i = 0; i < wps.length; i++) {
         if (state.hp[i] <= 0 || wps[i].phase !== phase || !partAt(frame, i)) continue
-        if (!scorpionPartShut(wps, state.hp, i, next)) {
+        if (!scorpionPartShut(wps, state.hp, i, next, night)) {
           dx += _wp.x - lastX
           dz += _wp.z - lastZ
           n++
         }
-        if (scorpionPartShut(wps, state.hp, i, strike)) continue
+        if (scorpionPartShut(wps, state.hp, i, strike, night)) continue
         // The top of its hit sphere: a stinger half in the sand is still a target, not a reason to burrow again.
         seen ||= pointInFrame(camera, _cam, groundFn, _wp.x, _wp.y + wps[i].radius, _wp.z, WEAK_POINT_NDC)
       }
@@ -298,7 +301,7 @@ export default function GiantScorpion(props: BossProps) {
     }
 
     const move = (frame: BossFrame) => {
-      const { root, parts, state, retract, dt, age, sinceDefeat } = frame
+      const { root, parts, state, retract, dt, age, sinceDefeat, night } = frame
       const limbs = limbsRef.current
       const mound = moundRef.current
       const funnelMesh = funnelRef.current
@@ -426,6 +429,10 @@ export default function GiantScorpion(props: BossProps) {
       if (!placed && !holding) {
         placed = true
         sandBurst(x, centre, z, RISE_TRAUMA)
+        if (night && !called) {
+          called = true
+          eventBus.emit('wave:announce', SCORPION_NIGHT.label, 'line')
+        }
       }
       limbs.visible = (!inFunnel && sunk < 1) || falling
       limbs.scale.y = 1 - sunk
@@ -464,7 +471,7 @@ export default function GiantScorpion(props: BossProps) {
       const raised = Math.max(0, lunge)
       const wps = state.spec.weakPoints
       if (ploughing) frame.harm = PLOUGH_HARM
-      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (holding || (burrowed && (sinceDive > SINKHOLE.shutS || holeAt > 0 || state.hp[i] < ploughSpare(age - burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike)))
+      for (let i = 0; i < wps.length; i++) retract(wps[i].id, fighting && (holding || (burrowed && (sinceDive > SINKHOLE.shutS || holeAt > 0 || state.hp[i] < ploughSpare(age - burrowFrom))) || scorpionPartShut(wps, state.hp, i, strike, night)))
       for (let s = 0; s < 2; s++) {
         const side = s === 0 ? 1 : -1
         const id = s === 0 ? 'claw-l' : 'claw-r'
@@ -522,7 +529,7 @@ export default function GiantScorpion(props: BossProps) {
   }, [track, groundFn, camera, funnel])
 
   const renderWeakPoint = useCallback(
-    (w: WeakPointSpec, exposed: boolean) => {
+    (w: WeakPointSpec, exposed: boolean, night?: 'open' | 'shut') => {
       if (w.id === 'stinger') {
         return <mesh geometry={SCORPION_STINGER_GEO} material={exposed ? SCORPION_STINGER_EXPOSED_MAT : SCORPION_STINGER_MAT} />
       }
@@ -543,7 +550,7 @@ export default function GiantScorpion(props: BossProps) {
         )
       }
       const s = T.radii[Number(w.id.slice('tail-'.length))] / T.radii[0]
-      return <mesh geometry={SCORPION_TAIL_SEGMENT_GEO} material={SCORPION_TAIL_MAT} scale={[s, 1, s]} />
+      return <mesh geometry={SCORPION_TAIL_SEGMENT_GEO} material={night === 'open' ? SCORPION_STINGER_EXPOSED_MAT : SCORPION_TAIL_MAT} scale={[s, 1, s]} />
     },
     [],
   )

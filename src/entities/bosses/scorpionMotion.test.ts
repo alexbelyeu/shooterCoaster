@@ -21,7 +21,7 @@ import { pointInFrame } from './bossAim.hot'
 import { approachAngle, inWindow } from './bossCycle.hot'
 import {
   LUNGE_IMPACT_S, PERCH, SCORPION_LUNGE, SCORPION_RISE, lungeAmount, lungeImpactBetween, FIRST_RISE, firstRiseHeld, SCORPION_BODY, STAND, standAt, standOnLook, openPartY, type RiderView, type Stand,
-  carryWithLook, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
+  carryWithLook, perchClear, pickPerch, pickSeenPerch, riseOffset, scorpionPartShut, scorpionShut, strikeClock, easeTurn, STRIKE_HOLD, leadLook, STRIKE_WINDOW, type Perch, type PerchInput,
 } from './scorpionMotion.hot'
 import { createTailPose, faceYaw, footStep, layTail, standGround, type TailPose } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -131,6 +131,34 @@ describe('lunge', () => {
     }
     expect(strikes).toBe(3)
     expect(lungeImpactBetween(5, 5)).toBe(false)
+  })
+})
+
+describe('its tail by night (#2952)', () => {
+  const wps = GIANT_SCORPION.weakPoints
+  const striking = STRIKE_WINDOW.first + 0.1
+  const open = (hp: number[], age: number, night: boolean) => wps.filter((w, i) => w.phase === 0 && hp[i] > 0 && !scorpionPartShut(wps, hp, i, age, night)).map((w) => w.id)
+  const whole = wps.map((w) => w.hp)
+
+  it('comes off from the tip down, one segment lit at a time', () => {
+    const hp = [...whole]
+    for (const id of ['tail-3', 'tail-2', 'tail-1', 'tail-0']) {
+      expect(open(hp, striking, true)).toEqual([id])
+      hp[wps.findIndex((w) => w.id === id)] = 0
+    }
+    expect(open(hp, striking, true)).toEqual(['claw-l', 'claw-r'])
+  })
+
+  it('has something open whenever the day does, and the day is as it was', () => {
+    for (let age = 0; age < 12; age += 0.05) {
+      expect(open(whole, age, true).length > 0).toBe(open(whole, age, false).length > 0)
+      expect(open(whole, age, false).length).toBe(inWindow(STRIKE_WINDOW, age) ? SCORPION_TAIL.segments : 2)
+    }
+  })
+
+  it('stays lit at the tip once its claws are broken', () => {
+    const hp = whole.map((n, i) => (wps[i].id.startsWith('claw') ? 0 : n))
+    for (let age = 0; age < 8; age += 0.1) expect(open(hp, age, true)).toEqual(['tail-3'])
   })
 })
 
