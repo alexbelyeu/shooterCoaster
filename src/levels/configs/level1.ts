@@ -4,7 +4,7 @@ import { STAR_SHARES, CHAMPION } from '../scoring'
 // The ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from '../environments/biomes/themePark/parkLevel'
-import { over, withWavesAt } from './shared'
+import { onLook, over, withWavesAt } from './shared'
 
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
@@ -29,6 +29,13 @@ const LOOP_UP_AT = 26
 const LOOP_DOWN_AT = 28
 const LOOP_OUT_AT = 30
 
+/**
+ * Two balloons on the turn where the Blimp swings out of sight (45 to 46 s), when an upright iPad had nothing for 1.3 s (#3120).
+ * Any sooner, or a third, and they are shot in place of the Blimp: it falls two seconds later.
+ */
+const TURN_BALLOONS_AT = 44
+const TURN_BALLOONS = onLook('balloon', 'ring', 0.6, 2, 600, -60, 150)
+
 export const level1: LevelConfig = {
   id: 'level1',
   name: 'Theme Park',
@@ -36,10 +43,10 @@ export const level1: LevelConfig = {
   nightDescription: 'Pop my fireworks',
   order: 1,
   biome: 'themePark',
-  // 140 balloons and 10 balloon animals (2020) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
-  // Barker's Call's 442 (a fifth of the 170 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4202, + tricks = 4762, + the champion = 4882
-  maxScore: 140 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (170 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
+  // 142 balloons and 10 balloon animals (2046) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
+  // Barker's Call's 442 (a fifth of the 170 balloons before the boss paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
+  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4228, + tricks = 4788, + the champion = 4908
+  maxScore: 142 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (170 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
   message: 'Well, that was easy...',
   nextLevel: 'level2',
   // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
@@ -75,7 +82,7 @@ export const level1: LevelConfig = {
       { type: 'balloon', count: 8, spill: true, weight: 14 },
     ],
     boss: 'goldenBlimp',
-  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }]),
+  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }], [[TURN_BALLOONS_AT], TURN_BALLOONS]),
   starThresholds: STAR_SHARES,
   environment: { treeCount: 120 },
 }

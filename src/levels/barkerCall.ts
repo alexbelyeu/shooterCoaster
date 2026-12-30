@@ -5,7 +5,7 @@
  * and the points a kill scores. A balloon's colour is dealt by the spawner (`spawning/waveEnemies.ts` `generateEnemies`); its draw
  * (`Balloon.tsx`), its score and the board (`ui/hud/BarkerBoard.tsx`) all read these, so they agree.
  */
-import type { EnemyWave, LevelConfig } from '@/types/level'
+import type { LevelConfig } from '@/types/level'
 import { BALLOON_COLOR_NAMES } from '@/entities/enemies/enemyPalette'
 import { BOSS_SPECS } from '@/entities/bosses/bossSpecs'
 import { createRng, hashString } from '@/utils/rng'
@@ -101,9 +101,11 @@ export function balloonPoints(calls: readonly BarkerCall[], colour: number, t: n
 
 /**
  * What the call adds to `maxScore`: the called share of the balloons' base (one in `CALL_COLOURS`), paid once more. A
- * rider who follows the call earns it; one who shoots whatever is nearest earns a fifth of it.
+ * rider who follows the call earns it; one who shoots whatever is nearest earns a fifth of it. Balloons sent in the
+ * boss's fight come after the last call.
  */
-export function barkerCallBonus(waves: readonly EnemyWave[]): number {
+export function barkerCallBonus({ enemies, boss }: Pick<LevelConfig, 'enemies' | 'boss'>): number {
+  const waves = enemies.filter((w) => (w.spawnDelay ?? 0) < (boss?.at ?? Infinity))
   // A balloon animal's loose balloons are its colour, called with it (#1608); the animal itself pays its own.
   const balloons = waves.reduce((n, w) => n + (w.type === 'balloon' ? w.count : 0), looseBalloonCount(waves))
   return (balloons * SCORE_VALUES.balloon * (BARKER_CALL.multiplier - 1)) / CALL_COLOURS

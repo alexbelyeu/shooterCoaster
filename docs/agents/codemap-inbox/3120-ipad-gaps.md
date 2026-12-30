@@ -1,0 +1,3 @@
+- `src/levels/configs/level1.ts`: `TURN_BALLOONS`, two balloons at 44 s, fill the turn where the Golden Blimp swings out of an iPad's frame (45-46 s); a third, or any sooner, is shot in its place and it falls ~2 s later (#3120).
+- `src/levels/configs/level4.ts`: `TURN_SKUAS` (30 s) fill the ridge's left turn on an iPad, and `YETI_LEAD_SKUAS` (40 s) keep an upright phone's night fight from having only the Yeti until 43 s (#3120).
+- `src/levels/barkerCall.ts`: `barkerCallBonus(level)` counts only the balloons sent before the boss: nobody calls in its fight (#3120).

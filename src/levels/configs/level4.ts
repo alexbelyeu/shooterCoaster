@@ -1,7 +1,7 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
 import { CHAMPION, ENCORE_POINTS, STAR_SHARES } from '../scoring'
-import { over, withWavesAt } from './shared'
+import { onLook, over, withWavesAt } from './shared'
 
 /**
  * Level 4's skuas (#1060, #937), up in the sky a climb looks at: the car pitches ~34° up the chain lift and up onto the ridge,
@@ -16,11 +16,15 @@ const skuaFile = (count: number, ahead: number, side: number, up: number, format
   skuas({ count, waveLabel, formation: 'column', ...over(ahead, side, up, formationSpread), weight })
 
 /**
- * The Yeti's skuas (#2261): four in the first half of its fight, something else to shoot. Out past it, so its fists are not hidden behind them as they
- * come. One wave (#2321): three kept up to six of them nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
+ * The Yeti's skuas (#2261): six in the first half of its fight, something else to shoot. Out past it, so its fists are not hidden behind them as they
+ * come. Two come a second sooner and nearer, or an upright phone by night had only the Yeti until 43 s (#3120). No more than that (#2321): three waves
+ * of four kept up to six of them nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
  */
+const YETI_LEAD_SKUAS = onLook('skua', 'ring', 1, 2, 1300, 0, 250)
 const YETI_SKUAS: PacedWave = skuas({ count: 4, ...over(1500, 0, 250, 3) })
-const YETI_SKUAS_AT = [41]
+
+/** Three skuas on the ridge's left turn (31.6 s), where an iPad had nothing between one ring and the next (#3120). */
+const TURN_SKUAS = onLook('skua', 'ring', 1, 3, 400, 90, 40)
 
 /** Down the ice cave ahead of the rider (#2727): its snowmen break out to the sides, past the edge of an upright phone's frame. */
 const caveSkuas = (count: number) => skuaFile(count, 420, 0, 5, 3, 1)
@@ -50,7 +54,7 @@ export const level4: LevelConfig = {
   nightDescription: 'A ribbon falls off the northern lights',
   order: 4,
   biome: 'arctic',
-  maxScore: 8 * 15 + 98 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35 + CHAMPION.score + ENCORE_POINTS, // 2870 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3390, + tricks = 3890, + the champion = 4010, + the encore's prizes (#2695) = 4130
+  maxScore: 8 * 15 + 103 * 15 + 40 * 20 + 12 * 35 + 2 * 60 + 400 + 16 * 35 + CHAMPION.score + ENCORE_POINTS, // 2945 (scouts, skuas, snowmen, brutes) + the Yeti's fists and reward (bossSpecs.ts; snowballs and thrown snowmen are bonus kills) = 3465, + tricks = 3965, + the champion = 4085, + the encore's prizes (#2695) = 4205
   message: "You've made it! Congrats!",
   nextLevel: 'level5',
   // The Mammoth in the Glacier (#1383): shoot the ice block on the helix's approach and the mammoth leads the car through the
@@ -110,7 +114,7 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[16], caveSkuas(2)], [[36], VALLEY_SKUAS], [YETI_SKUAS_AT, YETI_SKUAS], [[47], YETI_CLINGERS]),
+  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[16], caveSkuas(2)], [[30], TURN_SKUAS], [[36], VALLEY_SKUAS], [[40], YETI_LEAD_SKUAS], [[41], YETI_SKUAS], [[47], YETI_CLINGERS]),
   champion: true,
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.

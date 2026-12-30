@@ -10,7 +10,7 @@ const called = (level: LevelConfig, w: EnemyWave) => (level.barkerCall && w.type
 export const barkerCall: ScoreSource = {
   // A balloon animal's loose balloons (#1608) are balloons of their colour, so called with it.
   maxScore: (level) => (level.barkerCall
-    ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(level, w) - 1), looseBalloonCount(level.enemies) * SCORE_VALUES.balloon * (BARKER_CALL.multiplier - 1)) - barkerCallBonus(level.enemies)
+    ? level.enemies.reduce((n, w) => n + w.count * SCORE_VALUES[w.type] * (called(level, w) - 1), looseBalloonCount(level.enemies) * SCORE_VALUES.balloon * (BARKER_CALL.multiplier - 1)) - barkerCallBonus(level)
     : 0),
   killWorth: (level, w) => (called(level, w) > 1 ? SCORE_VALUES[w.type] * called(level, w) : undefined),
 }
