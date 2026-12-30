@@ -19,6 +19,7 @@ const DROP_RING = { ...NEAR_RING, spotter: true } as const
  * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651): second, count, place, spread. Each hangs where an
  * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
  * they are left for its shut moments. Each can be shot about two seconds after it is sent.
+ * The high ring at 45 s hangs far up the climb: nearer, its drones were black shapes against his light (#3095).
  * The last four hang over the rooftop circuit for a rider he is still up on (#3053), high enough to clear the towers: the look turns left ~38° a second
  * there, so an upright phone has each for about a second.
  * Its kill ends the run (`endsRun`), so an escort left up is a lost score.
@@ -29,7 +30,7 @@ const ESCORTS = ([
   [42, 2, { ahead: 800, side: -160, up: 80, onLook: true }, 0.6],
   [43, 2, { ahead: 700, side: -60, up: 160, onLook: true }, 0.3],
   [45, 3, { ahead: 750, side: -130, up: 120, onLook: true }, 0.5],
-  [45, 3, { ahead: 200, side: 40, up: 420, onLook: true }, 0.5],
+  [45, 3, { ahead: 450, side: 0, up: 700, onLook: true }, 0.9],
   [49, 3, { ahead: 200, side: -20, up: 480, onLook: true }, 0.5],
   [52, 1, { ahead: 600, side: -240, up: 180, onLook: true }, 0.3],
   [54, 1, { ahead: 600, side: -240, up: 180, onLook: true }, 0.3],
@@ -41,19 +42,25 @@ const ESCORTS = ([
  * fly into view, so each comes about that long before the frame would empty.
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
-const ring = (at: number, count: number, place: ReturnType<typeof over>): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', ...place }]
+const ring = (at: number, count: number, place: Pick<PacedWave, 'formationOrigin' | 'formationSpread'>): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', ...place }]
 /** The first of Street Sweep (#2736): one in sight as its banner goes up, one for the turn under it, where an upright phone had nothing until the ring itself is in. */
 const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 4, over(450, 0, 160, 1.3))]
 /**
- * Stragglers round the helix for the last of the blackout (#2259, #2461), each hung where both an upright phone and a wide screen look
- * from two seconds after it is sent, when its drones can be shot (#2736).
+ * Stragglers round the helix for the last of the blackout (#2259, #2461), each hung where an upright phone, an iPad and a wide screen all look
+ * from two seconds after it is sent, when its drones can be shot (#2736). The two at 31 s hang nearer than the street sweeper, who fills an
+ * upright frame at 33.8 s (#3095). The first is not round the helix: it hangs low under the highway, where an iPad saw nothing.
  */
 const STRAGGLERS = [
-  ring(34, 2, over(330, -160, 20, 1.3)),
-  ring(35, 3, over(600, 0, 80, 2.4)),
+  ring(20, 2, over(230, 0, 10, 1.3)),
+  ring(31, 2, { formationOrigin: { ahead: 330, side: 160, up: 50, onLook: true }, formationSpread: 1 }),
+  ring(31, 2, over(230, -120, 10, 1)),
+  ring(33, 2, over(450, -240, 50, 1)),
+  ring(34, 2, over(450, 240, 50, 1)),
+  ring(35, 2, over(600, 0, 80, 2.4)),
+  ring(35, 2, over(600, -60, 250, 1)),
   ring(36, 2, over(600, -60, 80, 1.3)),
   ring(36, 4, over(330, -160, 20, 1.3)),
-  ring(37, 4, over(600, -160, 20, 1.3)),
+  ring(37, 2, { formationOrigin: { ahead: 600, side: 240, up: 180, onLook: true }, formationSpread: 1 }),
 ]
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
 const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
@@ -69,7 +76,7 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 155 drones (20 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 17 the stragglers, 3 the start line) and 24 bots, 2820, + 52 drones shot blind (the V's, the lift rings' and
+  // 155 drones (20 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 22 the stragglers, 3 the start line) and 24 bots, 2820, + 52 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
   // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3975, + tricks = 4535, + the champion = 4655, + the encore's prizes (#2695) = 4775
   maxScore: 155 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
@@ -97,7 +104,7 @@ export const level7: LevelConfig = {
       { type: 'billboardBot', count: 12, waveLabel: 'Billboard Bots!', formationSpread: 4, within: [60, 1700], repairCrew: 1, weight: 0.4 },
       { ...START_LINE, weight: 0.6 },
       { type: 'hoverDrone', count: 9, waveLabel: 'Drones Incoming!', formation: 'v', ...over(450, 120, 60, 3.2), spotter: true },
-      { ...FILL_RING },
+      { ...FILL_RING, ...over(450, 60, 130, 2) },
       { type: 'hoverDrone', count: 7, waveLabel: 'Surveillance Ring!', formation: 'ring', weight: 2.99, formationSpread: 2.5, spotter: true },
       { ...FILL_RING, ...over(330, 120, 30, 1.4), weight: 0.01 },
       { type: 'hoverDrone', count: 8, waveLabel: 'Rooftop Patrol!', formation: 'ring', weight: 2, ...over(550, 60, 130, 1.4), spotter: true },
@@ -107,19 +114,19 @@ export const level7: LevelConfig = {
       { type: 'billboardBot', count: 12, waveLabel: 'Street March!', weight: 2, formationSpread: 2, within: [60, 1300], repairCrew: 1 },
       { ...NEAR_RING, ...over(180, 0, 60, 2.4), waveLabel: 'Street Sweep!', weight: 2, count: 4 },
       { ...DROP_RING, ...over(330, 120, 10, 2), weight: 1, count: 7 },
-      { ...FILL_RING, ...over(600, 0, 160, 1.3), weight: 1 },
+      { ...FILL_RING, ...over(450, 0, 90, 1.3), weight: 1 },
       { ...DROP_RING, ...over(230, 60, 130, 1.3), weight: 2, count: 7 },
       { ...DROP_RING, ...UNDER_DECK, weight: 2, count: 7 },
       { ...DROP_RING, ...over(200, 90, 130, 3.2), waveLabel: 'Lockdown!', weight: 2, count: 9 },
       { ...FILL_RING, ...over(330, 60, 20, 1.3), weight: 1 },
-      { ...NEAR_RING, ...over(380, 0, 10, 4.5), weight: 2, count: 8 },
-      { ...NEAR_RING, ...over(330, 120, 130, 2.5), weight: 2, count: 9 },
+      { ...NEAR_RING, ...over(380, 0, 10, 4.5), weight: 2, count: 7 },
+      { ...NEAR_RING, ...over(330, 120, 130, 2.5), weight: 2, count: 7 },
       // The last three rings are short: the towers hid most of them, so their drones come as the stragglers (#2259, #2291, #2461)
       // All but the third hang further off than the street sweeper, who is there from 30 s (#2655)
-      { ...NEAR_RING, ...over(380, 60, 130, 2.5), count: 5 },
+      { ...NEAR_RING, ...over(380, 60, 130, 2.5), count: 3 },
       // Round the helix's first turn, as the street rings run out (#2461)
       { ...NEAR_RING, ...over(450, 0, 30, 1.4), count: 2 },
-      { ...NEAR_RING, count: 5 },
+      { ...NEAR_RING, ...over(450, -240, 130, 1.3), count: 3 },
       { ...NEAR_RING, ...over(450, -60, 80, 1.3), weight: 13, count: 3 },
     ],
     boss: 'helicopter',
