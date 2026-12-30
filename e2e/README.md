@@ -422,6 +422,8 @@ The boss step runs whole under `--cpu-throttle` too (#2241).
 **Slow runner (`--frame-ms <ms>`, #3069):** every page of any step draws no more than one frame every `ms`, its main thread busy for
 most of it (`e2e/slowFrames.mjs`). A nightly runner at its worst is `--frame-ms 1000`: a red that passes at full speed is tried with
 this first. A check must pass with it, so it waits on frames, on the level's own time or on an animation's clock, never on seconds.
+Inside the page the HUD-call and sign checks wait with `__SC_UNTIL__` (`pageUntil.mjs`, #3127): it gives up after 15 s and 30 frames, both,
+or after no frame for 40 s, and its error says how long the longest frame was, the time scale, the chain and the signs up.
 The frames of 100 ms or more stay a trend with no ceiling: the settled stepper draws as many frames a step as the runner needs, and at
 4x nearly all of them are over 100 ms, so the count follows how many frames were drawn (a faster runner can count more).
 
