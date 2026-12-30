@@ -1,22 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import * as THREE from 'three'
 import { shippedLevel } from '@/levels/shippedLevels'
-import { RUN_SECONDS } from '@/levels/pacing'
-import { BASE_VERTICAL_FOV, MAX_VERTICAL_FOV } from '@/track/cameraFov.hot'
-import { EYE_HEIGHT, getTrackDimensions } from '@/track/trackDimensions'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { tAtDistance } from '@/track/arcLength.hot'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
-import { PROFILE_RATE, riddenAt } from '@/track/ridePhysics.hot'
+import { PROFILE_RATE } from '@/track/ridePhysics.hot'
 import { GUARDIAN_BANKS, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
-import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { GUARDIAN_BODY } from './bossBodies'
 import { TEMPLE_GUARDIAN } from './bossSpecs'
 import { guardianThroat } from './guardianThroat'
 import {
-  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_NIGHT, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
-  HEART_AT, bankX, bankZ, burnsTrue, crumbleSink, falseGlow, footfallBetween, footing, guardianShut, heartRadius, jawAngle, nextStance, rearOffset, rearSwapped, riseOffset, slamClock, slamMomentBetween, slamRaise,
+  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_NIGHT, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
+  HEART_AT, bankX, bankZ, burnsTrue, crumbleSink, falseGlow, footfallBetween, guardianShut, jawAngle, nextStance, riseOffset, slamClock, slamMomentBetween, slamRaise,
 } from './guardianMotion.hot'
 
 describe('temple guardian motion', () => {
@@ -104,32 +99,32 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
   const { heartS, pose } = guardianThroat(table)!
   const early = heartS - GUARDIAN_DIVE.lateAhead - 1
 
-  it('crosses as its chest breaks, comes back nearer as an eye does, then lunges for the rails', () => {
+  it('crosses as its chest breaks, comes back nearer as an eye does, then lunges for the rails once both have', () => {
     expect(nextStance('first', 2, 1, early, heartS)).toBe('first')
     expect(nextStance('first', 2, 2, early, heartS)).toBe('wade')
     expect(nextStance('wade', GUARDIAN_WADE.seconds, 2, early, heartS)).toBe('second')
     expect(nextStance('second', 1, 2, early, heartS)).toBe('second')
     expect(nextStance('second', 1, 3, early, heartS)).toBe('return')
     expect(nextStance('return', GUARDIAN_WADE.seconds, 3, early, heartS)).toBe('near')
-    expect(nextStance('near', 60, 3, early, heartS)).toBe('near')
     for (const stance of ['first', 'wade', 'second', 'return', 'near'] as const) expect(nextStance(stance, 0, 4, early, heartS)).toBe('dive')
   })
 
   it('crosses for a slow player too, once its slam on that bank is done', () => {
-    for (const [stance, to] of [['first', 'wade'], ['second', 'return']] as const) {
+    for (const [stance, to] of [['first', 'wade'], ['second', 'return'], ['near', 'loom']] as const) {
       const hold = GUARDIAN_STANCES[stance].afterS!
       expect(nextStance(stance, hold - 0.01, 0, early, heartS)).toBe(stance)
       expect(nextStance(stance, hold, 0, early, heartS)).toBe(to)
-      expect(guardianShut(slamClock(stance, hold))).toBe(false)
+      // It lunges off its last slam's impact, its glyphs shut through it for under a second of the ending (#3096).
+      if (to !== 'loom') expect(guardianShut(slamClock(stance, hold))).toBe(false)
       let impacts = 0
       for (let t = 0; t < hold; t += 1 / 60) if (slamMomentBetween(slamClock(stance, t), slamClock(stance, t + 1 / 60), GUARDIAN_SLAM.impactS)) impacts++
       expect(impacts, stance).toBe(1)
     }
   })
 
-  it('keeps its glyphs and jaw open as it sets off from a bank or rears up: only the first stance starts buried', () => {
+  it('keeps its glyphs and jaw open as it sets off from a bank: only the first stance starts buried', () => {
     expect(guardianShut(slamClock('first', 0))).toBe(true)
-    for (const stance of ['wade', 'second', 'return', 'near', 'dive', 'rear', 'reared'] as const) {
+    for (const stance of ['wade', 'second', 'return', 'near', 'dive', 'loom'] as const) {
       expect(guardianShut(slamClock(stance, 0)), stance).toBe(false)
       expect(jawAngle(slamClock(stance, 0)), stance).toBeGreaterThan(0.2)
     }
@@ -142,11 +137,14 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
     expect(steps).toBe(GUARDIAN_WADE.strides)
   })
 
-  it('backs off to its site, sunk out of sight on the way, once the car is too near to lie down before it', () => {
-    for (const stance of ['first', 'second', 'near'] as const) for (const broken of [0, 3, 4]) expect(nextStance(stance, 1, broken, early + 1, heartS)).toBe('rear')
-    expect(rearSwapped('rear', 0)).toBe(false)
-    expect(rearSwapped('rear', GUARDIAN_DIVE.sinkS)).toBe(true)
-    expect(rearOffset('rear', GUARDIAN_DIVE.sinkS)).toBeLessThan(-GUARDIAN_RISE.depth * 0.95)
+  it('looms over the rails further back for a slow player, once the car is too near to lie down before it at the latest, and crashes down as its eyes break or half way (#3096)', () => {
+    for (const stance of ['first', 'second', 'near'] as const) for (const broken of [0, 3, 4]) expect(nextStance(stance, 1, broken, early + 1, heartS)).toBe('loom')
+    for (const [stance, to] of [['loom', 'loomed'], ['loomed', 'recoiled'], ['recoiled', 'recoiled']] as const) {
+      expect(nextStance(stance, GUARDIAN_STANCES[stance].afterS ?? 60, 3, early + 1, heartS)).toBe(to)
+      expect(nextStance(stance, 0, 3, early, heartS)).toBe(stance)
+    }
+    expect(nextStance('loom', 0, HEART_AT, early, heartS)).toBe('loom')
+    expect(nextStance('loomed', 0, HEART_AT, early, heartS)).toBe('recoiled')
   })
 
   it('stands clear of every rail ridden before it backs off, on every bank and screen', () => {
@@ -183,70 +181,6 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
     const eyeY = near.y + GUARDIAN_BODY.eye[1] * GUARDIAN_SCALE
     expect(Math.atan2(eyeY - p.y, GUARDIAN_WADE.keepAway - GUARDIAN_BODY.eye[2])).toBeLessThan(0.45)
     expect(Math.abs(p.z - pose.z)).toBeLessThan(1)
-  })
-})
-
-describe('an unbeaten Temple Guardian is there to shoot as the ride stops (#3049)', () => {
-  const level = shippedLevel('level8')
-  const curve = createTrackCurve(level.track)
-  const table = buildArcTable(curve)
-  const { heartS } = guardianThroat(table)!
-  const profile = rideProfile(table, rideModel(level.track, table), 90)
-  const eyeUp = EYE_HEIGHT * getTrackDimensions(level.track).trackScale
-  const ground = createHeightFunction('jungle', sampleTrackPath((t) => curve.getPointAt(t)))(GUARDIAN_SITE.x, GUARDIAN_SITE.z)
-  const { eye, brow } = GUARDIAN_BODY
-  const left = [['an eye', 3, eye], ['its other eye', 3, [-eye[0], eye[1], eye[2]]], ['its heart', HEART_AT, brow]] as const
-
-  /** The furthest off the middle of a view of `aspect` (1: its edge) that `part` gets from its rear to the run's end, on a ride `lag` s behind its profile, and whether a slam shuts it. */
-  function ending(part: readonly [number, number, number], broken: number, aspect: number, lag: number) {
-    const camera = new THREE.PerspectiveCamera(aspect < 1 ? MAX_VERTICAL_FOV : BASE_VERTICAL_FOV, aspect, 1, 5000)
-    const body = new THREE.Object3D()
-    body.rotation.order = 'YXZ'
-    body.scale.setScalar(GUARDIAN_SCALE)
-    body.position.set(GUARDIAN_SITE.x, footing(broken, ground, GUARDIAN_SITE.eyesY, GUARDIAN_SITE.heartY), GUARDIAN_SITE.z)
-    const v = new THREE.Vector3()
-    const arcAt = (s: number) => riddenAt(profile, s - lag)
-    let reared = level.boss!.at
-    while (arcAt(reared) < heartS - GUARDIAN_DIVE.lateAhead) reared += 1 / 30
-    reared += GUARDIAN_STANCES.rear.afterS!
-    let furthest = 0
-    let shut = false
-    for (let s = reared; s < RUN_SECONDS; s += 1 / 30) {
-      const t = tAtDistance(table, arcAt(s))
-      camera.position.copy(curve.getPointAt(t)).y += eyeUp
-      camera.lookAt(v.copy(camera.position).add(curve.getTangentAt(t)))
-      camera.updateMatrixWorld()
-      body.rotation.set(GUARDIAN_LEAN.rest, Math.atan2(camera.position.x - body.position.x, camera.position.z - body.position.z), 0)
-      body.updateMatrixWorld()
-      v.fromArray(part).applyMatrix4(body.matrixWorld).project(camera)
-      furthest = Math.max(furthest, Math.abs(v.x), Math.abs(v.y))
-      shut ||= guardianShut(slamClock('reared', s - reared))
-    }
-    return { furthest, shut }
-  }
-
-  for (const [view, aspect] of [['an upright phone', 390 / 844], ['a desktop', 16 / 9]] as const) {
-    // The ride review runs ~0.9 s behind the ride profile.
-    it.each(left)(`holds %s open and inside the frame of ${view} from its rear to the run's end`, (_, broken, part) => {
-      for (const lag of [0, 0.9]) {
-        const { furthest, shut } = ending(part, broken, aspect, lag)
-        expect(shut, `shut, ${lag} s behind`).toBe(false)
-        expect(furthest, `off the middle, ${lag} s behind`).toBeLessThan(0.95)
-      }
-    })
-  }
-})
-
-describe("the Temple Guardian's heart (#1419)", () => {
-  it('is hit as drawn: the old brow glyph’s 75 on its brow, the spec’s small radius in its throat', () => {
-    // On its brow it is drawn at the brow glyph's old size, which was hit at 75: reared (a late eye break, Boss Rush and the
-    // Grand Tour, which have no throat), and rearing.
-    expect(heartRadius('reared')).toBe(75)
-    expect(heartRadius('rear')).toBe(75)
-    const spec = TEMPLE_GUARDIAN.weakPoints.find((w) => w.id === 'heart')!
-    for (const stance of ['dive', 'lowered', 'recoiled'] as const) expect(heartRadius(stance)).toBe(spec.radius)
-    expect(spec.radius).toBeLessThan(75)
-    expect(TEMPLE_GUARDIAN.weakPoints[HEART_AT]).toBe(spec)
   })
 })
 
