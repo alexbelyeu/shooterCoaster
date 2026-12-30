@@ -104,12 +104,11 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
     for (const stance of ['first', 'wade', 'second', 'return', 'near'] as const) expect(nextStance(stance, 0, 4, early, heartS)).toBe('dive')
   })
 
-  it('crosses for a slow player too, once its slam on that bank is done', () => {
+  it('crosses for a slow player too, once its slam on that bank is done, and lunges off its last one's impact', () => {
     for (const [stance, to] of [['first', 'wade'], ['second', 'return'], ['near', 'loom']] as const) {
       const hold = GUARDIAN_STANCES[stance].afterS!
       expect(nextStance(stance, hold - 0.01, 0, early, heartS)).toBe(stance)
       expect(nextStance(stance, hold, 0, early, heartS)).toBe(to)
-      // It lunges off its last slam's impact, its glyphs shut through it for under a second of the ending (#3096).
       if (to !== 'loom') expect(guardianShut(slamClock(stance, hold))).toBe(false)
       let impacts = 0
       for (let t = 0; t < hold; t += 1 / 60) if (slamMomentBetween(slamClock(stance, t), slamClock(stance, t + 1 / 60), GUARDIAN_SLAM.impactS)) impacts++

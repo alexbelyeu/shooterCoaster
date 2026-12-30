@@ -150,7 +150,6 @@ describe("the Temple Guardian's throat (#1419)", () => {
     const root = new THREE.Object3D()
     const p = new THREE.Vector3()
     const { eye: [x, y, z], heart } = GUARDIAN_BODY
-    // Its fight as the clock alone runs it, from its rise to its head down.
     let lowered = shippedLevel('level8').boss!.at + GUARDIAN_DIVE.lungeS
     for (const stance of ['first', 'wade', 'second', 'return', 'near'] as const) lowered += GUARDIAN_STANCES[stance].afterS!
     const crash = lowered + GUARDIAN_STANCES.loomed.afterS!

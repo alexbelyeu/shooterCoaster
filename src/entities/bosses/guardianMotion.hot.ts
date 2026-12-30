@@ -250,7 +250,7 @@ export const GUARDIAN_HEAD_AT = {
 
 /**
  * Each stance: where it stands or is on its way to, and the stance after it `afterS` s on, or as soon as `broken` of its glyphs
- * are. It holds a bank just past its slam there (`slamClock`) at the most.
+ * are. It holds a bank just past its slam there (`slamClock`) at the most, and lunges off the last slam's impact (`near`), so its glyphs are shut for under a second.
  */
 export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; next?: GuardianStance; afterS?: number; broken?: number }> = {
   first: { place: 'first', next: 'wade', afterS: 4.7, broken: 2 },
