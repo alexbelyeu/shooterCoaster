@@ -5,9 +5,10 @@ import { buildArcTable } from '@/track/arcLength'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
 import { GUARDIAN_BODY } from '@/entities/bosses/bossBodies'
-import { GUARDIAN_SCALE } from '@/entities/bosses/guardianMotion.hot'
+import { GUARDIAN_SCALE, bankX, bankZ } from '@/entities/bosses/guardianMotion.hot'
+import { guardianThroat } from '@/entities/bosses/guardianThroat'
 import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
-import { GUARDIAN_SITE, RIDE_EYE } from './config'
+import { GUARDIAN_BANKS, RIDE_EYE } from './config'
 import { eyeAt, type Vec3 } from './jungleLayout'
 import { shrubGeometry, vinesGeometry } from './jungleProps'
 import { FIG, stranglerFig } from './stranglerFig'
@@ -55,21 +56,32 @@ describe("level 8's strangler fig (#2421)", () => {
     for (const s of FIG.storeys) expect(fig.leaves.filter((p) => Math.abs(p.y - track.y[track.s.findIndex((d) => d >= s)] - 35) < 16).length).toBeGreaterThan(8)
   })
 
-  it("leaves the finale's rider a clear line to the Guardian's chest glyphs behind the lift", () => {
+  it("leaves the finale's rider a clear line to the Guardian's chest glyphs on his first bank, behind the lift", () => {
     const [across, up, out] = GUARDIAN_BODY.chestGlyph.map((v) => v * GUARDIAN_SCALE)
+    const bank = GUARDIAN_BANKS.first
+    const { pose } = guardianThroat(track)!
+    const at = new THREE.Vector3()
     const blocked: string[] = []
     for (const share of [0.815, 0.825, 0.835, 0.845]) {
       const eye = new THREE.Vector3().copy(eyeAt(track, track.s.findIndex((d) => d >= share * track.length)))
       // Its glyphs dip as it leans over the track.
-      for (const side of [-1, 1]) for (const dip of [0, 40]) {
-        const glyph = new THREE.Vector3(GUARDIAN_SITE.x + out, groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z) + up - dip, GUARDIAN_SITE.z + side * across)
+      for (const narrow of [false, true]) for (const side of [-1, 1]) for (const dip of [0, 40]) {
+        at.set(bankX(bank, eye.x, narrow), groundFn(bank.x, pose.z), bankZ(bank, pose.z, narrow))
+        const facing = Math.atan2(eye.x - at.x, eye.z - at.z)
+        const glyph = new THREE.Vector3(side * across, up - dip, out).applyAxisAngle(THREE.Object3D.DEFAULT_UP, facing).add(at)
+        const reach = glyph.distanceTo(eye)
         const ray = new THREE.Ray(eye, glyph.sub(eye).normalize())
-        const off = (a: Vec3, b: Vec3) => Math.sqrt(ray.distanceSqToSegment(new THREE.Vector3().copy(a), new THREE.Vector3().copy(b)))
-        fig.limbs.forEach(([a, b, r], i) => { if (off(a, b) < r) blocked.push(`${share} ${side} limb ${i}`) })
-        fig.leaves.forEach((p, i) => { if (off({ ...p, y: p.y + p.scale * 0.55 }, { ...p, y: p.y + p.scale * 0.55 }) < p.scale) blocked.push(`${share} ${side} leaves ${i}`) })
+        const seen = new THREE.Vector3()
+        const off = (a: Vec3, b: Vec3) => {
+          const distance = Math.sqrt(ray.distanceSqToSegment(new THREE.Vector3().copy(a), new THREE.Vector3().copy(b), seen))
+          const behindGlyph = seen.distanceTo(eye) >= reach
+          return behindGlyph ? Infinity : distance
+        }
+        fig.limbs.forEach(([a, b, r], i) => { if (off(a, b) < r) blocked.push(`${share} ${narrow ? 'phone' : 'desktop'} ${side} limb ${i}`) })
+        fig.leaves.forEach((p, i) => { if (off({ ...p, y: p.y + p.scale * 0.55 }, { ...p, y: p.y + p.scale * 0.55 }) < p.scale) blocked.push(`${share} ${narrow ? 'phone' : 'desktop'} ${side} leaves ${i}`) })
         for (const p of fig.giants) {
           const crown = { ...p, y: p.y + p.scale * 0.85 }
-          if (off(p, crown) < p.scale * 0.05 || off(crown, crown) < p.scale * 0.35) blocked.push(`${share} ${side} giant`)
+          if (off(p, crown) < p.scale * 0.05 || off(crown, crown) < p.scale * 0.35) blocked.push(`${share} ${narrow ? 'phone' : 'desktop'} ${side} giant`)
         }
       }
     }

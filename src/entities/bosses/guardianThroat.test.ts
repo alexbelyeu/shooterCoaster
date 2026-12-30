@@ -13,6 +13,7 @@ import { GUARDIAN_BODY } from './bossBodies'
 import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { GUARDIAN_DIVE, GUARDIAN_HEAD_AT, GUARDIAN_SCALE, GUARDIAN_STANCES, GUARDIAN_THROAT_DEFEAT, nextStance, throatFall, throatRecoil } from './guardianMotion.hot'
 import { GUARDIAN_MAW, GUARDIAN_THROAT, guardianThroat } from './guardianThroat'
+import { createHeightFunction, sampleTrackPath } from '@/utils/terrainNoise'
 import { roundNumbers } from '@/levels/rideData'
 import { JUNGLE_GUARDIAN_THROAT } from '@/levels/environments/biomes/jungle/jungleLevel'
 
@@ -34,6 +35,13 @@ function layHead(root: THREE.Object3D, back: number, fall = 0) {
   root.position.set(pose.x + along[0] * back, pose.y + along[1] * back - sinkDepth * fall, pose.z + along[2] * back)
   root.scale.setScalar(GUARDIAN_SCALE)
   root.updateMatrixWorld()
+}
+
+/** When it looms over a slow rider at the latest (level time): every stance on its banks run out, then the lunge. */
+function loomedAt(): number {
+  let at = shippedLevel('level8').boss!.at + GUARDIAN_DIVE.lungeS
+  for (const stance of ['first', 'wade', 'second', 'return', 'near'] as const) at += GUARDIAN_STANCES[stance].afterS!
+  return at
 }
 
 /** Whether `p`, the rider's eye in its model frame, is inside its throat or out in front of its face: never in its stone. */
@@ -150,8 +158,7 @@ describe("the Temple Guardian's throat (#1419)", () => {
     const root = new THREE.Object3D()
     const p = new THREE.Vector3()
     const { eye: [x, y, z], heart } = GUARDIAN_BODY
-    let lowered = shippedLevel('level8').boss!.at + GUARDIAN_DIVE.lungeS
-    for (const stance of ['first', 'wade', 'second', 'return', 'near'] as const) lowered += GUARDIAN_STANCES[stance].afterS!
+    const lowered = loomedAt()
     const crash = lowered + GUARDIAN_STANCES.loomed.afterS!
     expect(crash + GUARDIAN_THROAT_DEFEAT.recoilS).toBeLessThan(RUN_SECONDS - 2)
     const { back, up, side } = GUARDIAN_HEAD_AT.over
@@ -170,6 +177,36 @@ describe("the Temple Guardian's throat (#1419)", () => {
         for (const part of [[x, y, z], [-x, y, z], heart] as const) {
           p.fromArray(part).applyMatrix4(root.matrixWorld).project(camera)
           expect(Math.max(Math.abs(p.x), Math.abs(p.y)), `${part}, ${s.toFixed(2)} s, ${lag} s behind`).toBeLessThan(1)
+          expect(p.z).toBeLessThan(1)
+        }
+      }
+    }
+  })
+
+  it.each([['an upright phone', 390 / 844], ['a desktop', 16 / 9]] as const)("a slow rider's, its chest unbroken: each glyph stays above the ground, and in the frame of %s until the car turns for home (#3114)", (_, aspect) => {
+    const profile = rideProfile(table, rideModel(track, table), 90)
+    const groundFn = createHeightFunction('jungle', sampleTrackPath((t) => curve.getPointAt(t)))
+    const camera = new THREE.PerspectiveCamera(aspect < 1 ? MAX_VERTICAL_FOV : BASE_VERTICAL_FOV, aspect, 1, 5000)
+    const root = new THREE.Object3D()
+    const p = new THREE.Vector3()
+    const { chestGlyph: [x, y, z] } = GUARDIAN_BODY
+    const { back, up, side } = GUARDIAN_HEAD_AT.over
+    layHead(root, back)
+    root.position.y += up
+    if (aspect > 1) root.position.z += side
+    root.updateMatrixWorld()
+    for (const [lag, turningHomeS] of [[0, 1.1], [RIDE_REVIEW_LAG_S, 0.2]]) {
+      for (let s = loomedAt(); s < RUN_SECONDS - turningHomeS; s += 1 / 60) {
+        const t = tAtDistance(table, riddenAt(profile, s - lag))
+        camera.position.copy(curve.getPointAt(t)).y += eye
+        camera.lookAt(p.copy(camera.position).add(curve.getTangentAt(t)))
+        camera.updateMatrixWorld()
+        expect(eyeClear(root.worldToLocal(p.copy(camera.position))), `${s.toFixed(2)} s`).toBe(true)
+        for (const across of [x, -x]) {
+          p.set(across, y, z).applyMatrix4(root.matrixWorld)
+          expect(p.y, 'over the ground').toBeGreaterThan(groundFn(p.x, p.z))
+          p.project(camera)
+          expect(Math.max(Math.abs(p.x), Math.abs(p.y)), `${across}, ${s.toFixed(2)} s, ${lag} s behind`).toBeLessThan(1)
           expect(p.z).toBeLessThan(1)
         }
       }

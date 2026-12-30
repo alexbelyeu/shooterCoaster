@@ -141,6 +141,12 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
     expect(nextStance('loomed', 0, HEART_AT, early, heartS)).toBe('recoiled')
   })
 
+  it('looms on with a chest glyph unbroken, which crashing down would bury, and crashes down once that breaks (#3114)', () => {
+    const late = GUARDIAN_STANCES.loomed.afterS! + 5
+    for (const broken of [0, 1]) expect(nextStance('loomed', late, broken, heartS, heartS)).toBe('loomed')
+    expect(nextStance('loomed', late, 2, heartS, heartS)).toBe('recoiled')
+  })
+
   it('stands clear of every rail ridden before it backs off, on every bank and screen', () => {
     for (const [name, bank] of Object.entries(GUARDIAN_BANKS)) {
       for (const narrow of [false, true]) {
