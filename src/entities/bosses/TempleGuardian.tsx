@@ -221,10 +221,9 @@ export default function TempleGuardian(props: BossProps) {
       const place = GUARDIAN_STANCES[stance].place
       const recoiled = stance === 'recoiled'
       /** 0 to 1 through its lunge, and 1 while it lies there. */
-      const lunge = stance === 'dive' ? clamp01(since / GUARDIAN_DIVE.lungeS) : stance === 'lowered' || recoiled ? 1 : 0
+      const lunge = stance === 'dive' ? clamp01(since / GUARDIAN_DIVE.lungeS) : place === 'throat' ? 1 : 0
       const swapped = rearSwapped(stance, since)
-      // Posed head down across the rails from halfway through its lunge. Beaten there it stays so (its stance stops with the
-      // fight): it breaks round the car.
+      // Beaten there it stays so (its stance stops with the fight): it breaks round the car.
       const down = lunge >= 0.5
       const bank = place !== 'throat' && place !== 'site' && GUARDIAN_BANKS[place]
       const standing = bank || stance === 'reared'
@@ -235,9 +234,9 @@ export default function TempleGuardian(props: BossProps) {
       GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * dusk
       const slamming = fighting && standing && !wading
 
-      // Its glyphs shut through each slam while it stands; its heart shut through the lunge and the rear, open as it pulls its head back.
+      // Its glyphs shut through each slam while it stands; its heart shut through the lunge and the rear.
       const clock = slamClock(stance, since)
-      const shut = fighting && (standing ? !wading && guardianShut(clock) : stance !== 'lowered' && !recoiled)
+      const shut = fighting && (standing ? !wading && guardianShut(clock) : lunge < 1)
       const risen = stance !== 'first' || !buried(clock)
       if (night && fighting && risen && !called) {
         called = true
@@ -285,7 +284,6 @@ export default function TempleGuardian(props: BossProps) {
       /** Where it is in its stride: 0 with both feet down. */
       const stride = wading ? Math.sin((since / GUARDIAN_WADE.seconds) * GUARDIAN_WADE.strides * Math.PI) : 0
       root.rotation.z = stride * GUARDIAN_WADE.roll
-      // Its head goes down over the whole lunge, and stays down until it has sunk out of sight.
       const bow = smooth(lunge)
       root.rotation.y = approachAngle(yaw, pose.yaw, bow)
       root.rotation.x = lean + (pose.pitch - lean) * bow

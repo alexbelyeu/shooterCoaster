@@ -21,6 +21,8 @@ const curve = createTrackCurve(track)
 const table = buildArcTable(curve)
 const throat = guardianThroat(table)!
 const eye = getTrackDimensions(track).eyeHeight
+/** How far the ride review runs behind the ride profile. */
+const RIDE_REVIEW_LAG_S = 0.9
 /** The face's furthest reach towards the car, its nose and brow, in its model frame. */
 const NOSE_AND_BROW_FRONT_Z = 244
 
@@ -119,13 +121,12 @@ describe("the Temple Guardian's throat (#1419)", () => {
     expect(kills).toBeGreaterThan(5)
   })
 
-  // The ride review runs ~0.9 s behind the ride profile.
   it.each([['an upright phone', 390 / 844], ['a desktop', 16 / 9]] as const)("missed, it keeps its heart in the frame of %s to the run's end, its head clear of the car (#3072)", (_, aspect) => {
     const profile = rideProfile(table, rideModel(track, table), 90)
     const camera = new THREE.PerspectiveCamera(aspect < 1 ? MAX_VERTICAL_FOV : BASE_VERTICAL_FOV, aspect, 1, 5000)
     const root = new THREE.Object3D()
     const p = new THREE.Vector3()
-    for (const lag of [0, 0.9]) {
+    for (const lag of [0, RIDE_REVIEW_LAG_S]) {
       const arcAt = (s: number) => riddenAt(profile, s - lag)
       let missed = 50
       while (arcAt(missed) < throat.heartS - GUARDIAN_DIVE.recoilAhead) missed += 1 / 60
