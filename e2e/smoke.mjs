@@ -70,7 +70,7 @@
  *   node e2e/smoke.mjs --nightly-part deep --url <site>   # one of the nightly's parallel parts (e2e/shards.mjs NIGHTLY_PARTS)
  *   node e2e/smoke.mjs --nightly-part slow              # level1 + level3 ride and results under cpu 4x, programs after warm-up gated (throttle.json, #539)
  *
- * Without --shard / --steps / --nightly-part this is the full run (the nightly's depth, run nightly as five parallel parts
+ * Without --shard / --steps / --nightly-part this is the full run (the nightly's depth, run nightly as parallel parts
  * plus the throttled `slow` pass); CI's PR shards run part of it (#372).
  *
  * --dist / --base: preview that build folder under that sub-path (`npm run smoke:portal`),
@@ -133,6 +133,9 @@ import { MOBILE_LEVEL, runMobile } from './steps/phone.mjs'
 
 let preview // module scope so the top-level catch can kill it
 const results = [] // module scope so the time-budget watchdog can write what ran
+// Stopped at a cap (`timeout`): launchBrowser's handler closes the browser and exits, and what throws meanwhile is no finding.
+let stopped = false
+process.once('SIGTERM', () => { stopped = true })
 let buildAtStart = null // a --url run's deployed build (#822), fetched again when the run fails
 
 function throttleSummary(t) {
@@ -176,13 +179,18 @@ async function run() {
     await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30000 })
     return { ctx, page, errors, loading }
   }
+  /** As each step ends: a run stopped at its cap prints no summary, and this is what it leaves (#1693, #3171). */
+  const record = (r, name, seconds) => {
+    if (stopped) return
+    results.push(r)
+    fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2))
+    console.log(`step ${name} ${r.ok ? 'ok' : 'failed'} ${seconds.toFixed(0)}s (${((Date.now() - runStarted) / 1000).toFixed(0)}s in)`)
+  }
   /** `id` (and `level`) name the failed check when the step throws (`runStep.mjs`). */
   const step = async (fn, id, level) => {
     const r = await runStep(fn, { id, level, browser })
     failed ||= !r.ok
-    results.push(r)
-    // As each step ends: a run stopped at its cap prints no summary, and this is what its log keeps (#1693).
-    console.log(`step ${r.id}${level && level !== r.id ? ` ${level}` : ''} ${r.ok ? 'ok' : 'failed'} ${r.seconds.toFixed(0)}s (${((Date.now() - runStarted) / 1000).toFixed(0)}s in)`)
+    record(r, `${r.id}${level && level !== r.id ? ` ${level}` : ''}`, r.seconds)
     return r
   }
   // `finish(r)`: after the page's errors are counted, before the step passes or fails.
@@ -355,11 +363,11 @@ async function run() {
     const ok = problems.length === 0
     failed ||= !ok
     delete stats.hookErrors
-    results.push({
+    record({
       id, ok, problems, frames, frameSeconds, rideMsPerFrame: frames > 0 ? ride.ms / frames : null,
       seconds: (Date.now() - started) / 1000, spawnDigest, ...stats, perfGate, shaders, throttled,
       kills: play.kills, score: play.score, combat: play.combat, results: play.results, frenzyEnd: frenzyEnd?.result ?? null, image: img, enemies: enemyShot, errors: allErrors,
-    })
+    }, `ride ${id}`, (Date.now() - started) / 1000)
     await ctx.close()
   }
 
@@ -787,6 +795,7 @@ function sceneSummary(scene) {
 
 // An exception that escapes run() still leaves results.json with what finished, plus the crash as a failed check.
 run().catch(async (e) => {
+  if (stopped) return
   console.error(e)
   if (preview) stopPreview(preview.proc) // don't leak the vite preview server on failure
   results.push({ id: 'crash', ok: false, problems: [`the run stopped: ${String(e?.message ?? e).split('\n')[0]}`], errors: [] })

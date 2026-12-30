@@ -8,15 +8,20 @@ const prodCheck = (checks: { id: string; ok: boolean; problems?: string[] }[], r
 
 describe('decide', () => {
   it('alerts only on green → red and closes on red → green', () => {
-    expect(alert.decide(true, undefined)).toBe('open')
-    expect(alert.decide(true, { number: 1 })).toBe('none')
-    expect(alert.decide(false, { number: 1 })).toBe('close')
-    expect(alert.decide(false, undefined)).toBe('none')
+    expect(alert.decide(true, undefined, 'deploy')).toBe('open')
+    expect(alert.decide(true, { number: 1 }, 'deploy')).toBe('none')
+    expect(alert.decide(false, { number: 1 }, 'deploy')).toBe('close')
+    expect(alert.decide(false, undefined, 'deploy')).toBe('none')
+  })
+
+  it('brings the open issue up to date on a nightly still red (#3171)', () => {
+    expect(alert.decide(true, undefined, 'nightly')).toBe('open')
+    expect(alert.decide(true, { number: 1 }, 'nightly')).toBe('update')
   })
 
   it('says nothing either way on an inconclusive run (#822: production redeployed mid-run)', () => {
-    expect(alert.decide(null, undefined)).toBe('none')
-    expect(alert.decide(null, { number: 1 })).toBe('none')
+    expect(alert.decide(null, undefined, 'nightly')).toBe('none')
+    expect(alert.decide(null, { number: 1 }, 'nightly')).toBe('none')
   })
 
   it('owns only the issue with its own marker (not CI\'s red main, not the other suite\'s)', () => {
@@ -57,7 +62,7 @@ describe('whatHappened', () => {
 
 function fakeGitHub() {
   const issues: { number: number; title: string; body: string; state: string; labels: string[] }[] = []
-  const comments: { issue: number; body: string }[] = []
+  const comments: { id: number; issue: number; body: string; user: { login: string } }[] = []
   const github = {
     paginate: async (fn: (p: object) => Promise<{ data: unknown[] }>, params: object) => (await fn(params)).data,
     rest: {
@@ -71,7 +76,11 @@ function fakeGitHub() {
           return { data: issue }
         },
         createComment: async ({ issue_number, body }: { issue_number: number; body: string }) => {
-          comments.push({ issue: issue_number, body })
+          comments.push({ id: 1 + comments.length, issue: issue_number, body, user: { login: 'github-actions[bot]' } })
+        },
+        listComments: async ({ issue_number }: { issue_number: number }) => ({ data: comments.filter((c) => c.issue === issue_number) }),
+        updateComment: async ({ comment_id, body }: { comment_id: number; body: string }) => {
+          comments.find((c) => c.id === comment_id)!.body = body
         },
         update: async ({ issue_number, state }: { issue_number: number; state: string }) => {
           issues.find((i) => i.number === issue_number)!.state = state
@@ -112,7 +121,7 @@ describe('a run sequence against GitHub', () => {
     write(prodCheck([{ id: 'routes', ok: true }]))
     await alert({ github, context: context(3), core, env: env(0) })
     expect(opened[0].state).toBe('closed')
-    expect(comments).toEqual([{ issue: opened[0].number, body: expect.stringContaining('green again') }])
+    expect(comments).toMatchObject([{ issue: opened[0].number, body: expect.stringContaining('green again') }])
     expect(issues.find((i) => i.number === 7)!.state).toBe('open')
 
     await alert({ github, context: context(4), core, env: env(0) })
@@ -129,6 +138,26 @@ describe('a run sequence against GitHub', () => {
     expect(issues[0].body).not.toContain('abcdef1')
     await alert({ github, context: context(2), core, env: env(0) })
     expect(comments[0].body).toContain('green again at `42c8130`')
+  })
+
+  it('keeps one comment on the open nightly issue at the latest red run, its capped part and link (#3171)', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prod-alert-'))
+    const { github, issues, comments } = fakeGitHub()
+    const night = (runId: number, exitCode: number, checks: object[]) => {
+      fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify(checks))
+      return alert({ github, context: context(runId), core, env: { SUITE: 'nightly', EXIT_CODE: String(exitCode), CAP_MINUTES: '60', RESULTS_DIR: dir } })
+    }
+    await night(1, 1, [{ id: 'audio', ok: false, problems: ['silent'] }])
+    const agents = { id: 1, issue: issues[0].number, body: 'quoting <!-- prod-smoke:nightly:latest -->', user: { login: 'alexbelyeu' } }
+    comments.push({ ...agents })
+    await night(2, 1, [{ id: 'race', ok: false, problems: ['no gap line'] }])
+    await night(3, 124, [{ id: 'part main', ok: false, problems: ['stopped at the 60 min cap'] }])
+    expect(issues).toHaveLength(1)
+    expect(comments).toHaveLength(2)
+    expect(comments[0]).toEqual(agents)
+    expect(comments[1].body).toContain('**part main**: stopped at the 60 min cap')
+    expect(comments[1].body).toContain('/actions/runs/3')
+    expect(comments[1].body).not.toContain('race')
   })
 
   it('ignores a TESTED_SHA that is no commit (deployedRef prints `main` when it finds none)', () => {
