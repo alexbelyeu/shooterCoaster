@@ -31,13 +31,22 @@ const REVIEW_COLUMNS = [
   ['fight with ≤1 target', (r) => (r.still.fightThinShare === null ? 'no fight' : `${(r.still.fightThinShare * 100).toFixed(0)}%`)],
 ]
 
+function endingCell({ emptySeconds, boss, bossFramed, chainsLost }) {
+  const stands = { none: 'no boss', active: bossFramed ? 'boss in' : 'boss OUT' }[boss] ?? 'boss beaten'
+  return `${emptySeconds.toFixed(1)} s, ${stands}, ${chainsLost} lost`
+}
+
+/** A weak player's own (#3055): the last 8 s with nothing to shoot, the boss as the ride stops, chains lost in its fight. */
+const ENDING_COLUMN = ['ending: empty, boss, chains', (r) => (r.ending ? endingCell(r.ending) : 'not measured')]
+
 /**
  * A row a level; a cell holds each of its `runs`' figure, ` / ` between, `-` for a run not made.
- * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought), `chainLosses` and, from a review, `still` (`stillMetrics`) and `thin` (`thinMetrics`).
- * @param {{ level: string, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[], still?: { ride: { seconds: number } | null, fight: { seconds: number } | null, fightThinShare: number | null }, thin?: { shareBeforeBoss: number | null } } | null)[] }[]} rows
+ * A run: `pacingMetrics`' figures with its `challenge`, `bossAim` (null when the boss never fought), `chainLosses` and, from a review, `still` (`stillMetrics`), `thin` (`thinMetrics`) and, below the default rate, `ending` (`rideEnding`).
+ * @param {{ level: string, runs: ({ noTargetShare: number, longestGapSeconds: number, challenge: { killShare: number }, bossAim: { mostlyCentral: number, windows: object[] } | null, chainLosses: object[], still?: { ride: { seconds: number } | null, fight: { seconds: number } | null, fightThinShare: number | null }, thin?: { shareBeforeBoss: number | null }, ending?: { emptySeconds: number, boss: string, bossFramed: boolean, chainsLost: number } | null } | null)[] }[]} rows
  */
 export function figuresTable(rows) {
-  const columns = rows.some(({ runs }) => runs.some((r) => r?.still)) ? [...COLUMNS, ...REVIEW_COLUMNS] : COLUMNS
+  const measured = (figure) => rows.some(({ runs }) => runs.some((r) => r?.[figure]))
+  const columns = [...COLUMNS, ...(measured('still') ? REVIEW_COLUMNS : []), ...(measured('ending') ? [ENDING_COLUMN] : [])]
   const cells = [
     ['level', ...columns.map(([name]) => name)],
     ...rows.map(({ level, runs }) => [level, ...columns.map(([, figure]) => runs.map((r) => (r ? figure(r) : '-')).join(' / '))]),

@@ -230,7 +230,7 @@ across the hall all counted. These rules come from that playtest; each says how 
    pixelated sprite edges, and an effect fades before the camera goes into it.
 8. **No flicker** (seen in the review's `flicker` list): a region of the screen that jumps in brightness for one step and
    comes straight back is a light popping, z-fighting or a blinking sprite. Find each spike's cause; explained ones (a
-   muzzle flash, a kill) go in the PR. Checked (#2035): the pacing step counts the spikes on the scene canvas every 0.5 s and
+   muzzle flash, a kill) go in the PR. Checked (#2035): the pacing step counts the spikes on the scene canvas, without the gun (#3068), every 0.5 s and
    fails a level with a region over its `budgets.json` `pacing.flickerSpikesMax` (`flickerKnownOver: "#<open issue>"` warns).
    The review counts the same way and prints `flicker: worst N / ceiling M` (#2079); its `every 100 ms step` line, not
    gated, shows a strobe faster than 0.5 s.
@@ -256,6 +256,8 @@ nothing is) and `review.json` (the timeline, gaps, the boss's framing, flicker).
 put its summary lines in the PR body, and QA looks at it again.
 Add `--phone` for the same ride on an upright phone (390x844, in `<id>-phone/`), which sees far less to each side: what is
 shootable on the desktop may never enter its view. `npm run review:table` sets every level's phone figures beside its desktop's (#2288).
+Both ride as a good player. Add `--hits 1` to either to ride as a beginner (#3055), who still has the boss before them as the
+ride stops: the review prints `THE RIDE ENDS ON NOTHING` when he has left, and the table gains a column for the ending.
 
 - Clearance from **everything solid**, railings, stairs and props included, never only the
   blockout's pieces (level 6 rode through the pit's railing on 19 Nov because they weren't checked).

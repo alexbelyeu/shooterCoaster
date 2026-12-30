@@ -33,6 +33,8 @@ export const shrinkLinear = 0.6
 /** A car's length hand over hand; a knock-back's stagger; the breath it takes before it climbs again. */
 export const climbS = 0.9
 export const knockS = 0.6
+/** Seconds into each roar before a hit knocks it back (#3071): on a roar's first hit it left the next car as it got there. */
+export const gripS = 1.1
 export const restS = 0.3
 /** The car it stands on sinks under its weight and rocks; the one it lands on slams down `jolt` more and eases back over `joltS`. */
 export const dip = 0.45

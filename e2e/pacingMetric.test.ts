@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossEndingProblems, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingFingerprint, pacingGate, pacingMetrics, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, trickMetrics, trickSummary, cardMetrics } from './pacingMetric.mjs'
+import { BOSS_FIGHT_SECONDS, arrivalGap, bossAim, bossAimSummary, bossEndingProblems, bossFraming, bossFramingProblems, bossScoreStill, bossStandingProblems, bossTail, bossTailProblems, bossTailSummary, bossChainGate, bossChainProblems, bossTrace, chainLosses, challengeBudget, challengeGate, challengeMetrics, challengeSummary, pacingBudgetProblems, pacingFingerprint, pacingGate, pacingMetrics, rideEnding, pacingSummary, pacingTimeline, samplingCutShort, scoreBySource, scoreBySummary, trickMetrics, trickSummary, cardMetrics } from './pacingMetric.mjs'
 import { RUN_SECONDS, pacingTimes } from '@/levels/pacing'
 
 /** One sample per `step` s from 0 to `end`, `targets(t)` on screen, track = t / end. */
@@ -421,6 +421,22 @@ describe('bossEndingProblems (#3024)', () => {
     expect(bossEndingProblems('level1', fight((t) => t < 56.35 || t > 56.65), 60, [])).toEqual([])
     expect(bossEndingProblems('level1', fight((t) => t < 45 || t > 50), 60, [])).toEqual([])
     expect(bossEndingProblems('level1', fight(() => false, 'defeated'), 60, [])).toEqual([])
+  })
+})
+
+describe('rideEnding (#3055)', () => {
+  const ending = (targets: (t: number) => number, framed: (t: number) => boolean, stage = 'active') =>
+    ride(60, targets, 0.1, (t) => ({ bossStage: t < 40 ? 'none' : stage, bossFramed: framed(t) }))
+
+  it('adds up the empty seconds of the last eight alone, and says whether the boss is there as the ride stops', () => {
+    const empty = (t: number) => (t < 30 || (t > 53.95 && t < 54.95) || t > 58.45 ? 0 : 1)
+    expect(rideEnding(ending(empty, (t) => t < 58.45), 60, [])).toEqual({ emptySeconds: 2.5, boss: 'active', bossFramed: false, chainsLost: 0 })
+    expect(rideEnding(ending(() => 1, (t) => t > 50), 60, [])).toEqual({ emptySeconds: 0, boss: 'active', bossFramed: true, chainsLost: 0 })
+  })
+
+  it("counts the chains that lapsed in the fight, not one lost before it or broken by the boss's hazard", () => {
+    const loss = (bossStage: string, lapsed: boolean) => ({ t: 50, chain: 20, bossStage, lapsed })
+    expect(rideEnding(ending(() => 1, () => true), 60, [loss('none', true), loss('active', false), loss('active', true)]).chainsLost).toBe(1)
   })
 })
 

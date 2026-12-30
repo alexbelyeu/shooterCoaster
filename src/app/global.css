@@ -970,6 +970,18 @@ canvas {
   .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
 }
 
+/* Under 375px tall held sideways, a wave card comes down to the rocket (#3064). The line's first sentence is 199px, so the
+   119px is as near the crosshair as keeps it on one row at 640px wide */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 374px) and (min-width: 601px) {
+  .hud-showstopper-hint {
+    top: calc(max(14px, env(safe-area-inset-top)) + 178px);
+    right: calc(1rem + 70px + env(safe-area-inset-right));
+    bottom: auto;
+    max-width: min(12em, calc(50% - 119px - env(safe-area-inset-right)));
+    font-size: 1.1rem;
+  }
+}
+
 /* A phone held sideways (#3051): the meter smaller and down between pause and sound, so its rosette starts 80px under the
    crosshair even at 320px tall, and the don't-shoot hint over it; a touch left of centre, clear of the gun at 568px wide */
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
@@ -985,6 +997,23 @@ canvas {
   .hud-combo .hud-combo-mult { font-size: 1.7rem; }
   .hud-combo-call { bottom: calc(100% + 18px); font-size: 1.2rem; }
   .hud-bystander-hint { bottom: calc(1rem + 58px + env(safe-area-inset-bottom)); max-width: 12em; }
+}
+
+/* Narrower than most, held sideways (#3059): the pickup badge's name would lie on the track radar, so only its ring stays */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
+  .hud-weapon-label { display: none; }
+}
+
+/* The smallest: a wave card and the boss bar come down to the rocket, so its how-to line goes over them, between score and timer */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
+  .hud-showstopper-hint {
+    top: max(14px, env(safe-area-inset-top));
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    translate: -50% 0;
+    text-align: center;
+  }
 }
 
 /* Reduced motion: the OS setting, or the in-game toggle (html.reduce-motion) */
@@ -1665,6 +1694,15 @@ body:has(.level-select-sound) .mute-button {
   outline-offset: 2px;
 }
 
+/* 34 px tall as painted: a finger gets 44. */
+@media (pointer: coarse) {
+  :is(.level-rule, .level-night)::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+}
+
 /* After the ending every finished board carries its house rule on the other corner (#2516): a word on a tar plate, gilt once one is called. */
 .level-rule {
   position: absolute;
@@ -1983,7 +2021,8 @@ body:has(.level-select-sound) .mute-button {
 }
 
 /* The board wall (#1191): the worlds in rows, the mode tickets (Daily Run, Boss Rush, Grand Tour: modes, not rides) a booth column at their end,
-   so ten worlds make two rows on 1280x720 at the boards' old size; narrower or short screens keep the wrapping rows. */
+   so ten worlds make two rows on 1280x720 at the boards' old size; a tablet held upright has its own four columns below, narrower or
+   short screens keep the wrapping rows. */
 @media (min-width: 960px) and (min-height: 521px) {
   .level-select {
     --wall-cols: 4;
@@ -2006,7 +2045,7 @@ body:has(.level-select-sound) .mute-button {
   }
 
   /* Three tickets beside two rows of boards (#1299), in a column of their own: a Daily line that wraps lengthens the
-     booth, not the boards' rows (#2800). A ticket drops its postcard to fit. */
+     booth, not the boards' rows (#2800). */
   .level-booth {
     grid-column: -2;
     grid-row: 1 / span 2;
@@ -2018,7 +2057,10 @@ body:has(.level-select-sound) .mute-button {
   .level-booth > .level-card {
     width: auto;
   }
+}
 
+/* A ticket drops its postcard to fit beside the boards. */
+@media (min-width: 740px) and (min-height: 521px) {
   .level-grid .level-ticket .level-postcard {
     display: none;
   }
@@ -2037,6 +2079,80 @@ body:has(.level-select-sound) .mute-button {
 @media (min-width: 1220px) and (min-height: 521px) {
   .level-select[data-wall='5'] {
     --wall-cols: 5;
+  }
+}
+
+/* A tablet on its side (#3076) has the width for five boards only when they share it out, and no height for a third row. */
+@media (min-width: 1000px) and (max-width: 1219px) and (min-height: 521px) and (max-height: 899px) {
+  .level-select[data-wall='5'] {
+    --wall-cols: 5;
+    --booth-w: 168px;
+    --wall-w: 100%;
+  }
+
+  .level-grid {
+    grid-template-columns: repeat(var(--wall-cols), minmax(0, 1fr)) var(--booth-w);
+  }
+
+  .level-card {
+    width: 100%;
+  }
+
+  .level-ticket-title {
+    font-size: 1.125rem;
+  }
+}
+
+/* A tablet held upright (#3076): four boards to a row, and the tickets fill the two places ten rides leave in the third,
+   the Daily Run beside the other two. */
+@media (min-width: 740px) and (max-width: 959px) and (min-height: 521px) {
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 14px;
+  }
+
+  .level-card {
+    width: 100%;
+  }
+
+  .level-booth {
+    display: grid;
+    grid-column: span 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+  }
+
+  .level-card-daily {
+    grid-row: span 2;
+  }
+
+  /* Two tickets tall, so it has room for its picture. */
+  .level-grid .level-card-daily .level-postcard {
+    display: block;
+  }
+
+  .level-card-daily .level-ticket {
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'stub' 'art' 'body';
+  }
+
+  .level-ticket-title {
+    font-size: 1.125rem;
+  }
+
+  .level-prizes {
+    column-gap: 0.6rem;
+    padding-inline: 12px;
+  }
+
+  .level-prizes-name {
+    padding-right: 0.6rem;
+    font-size: 1.125rem;
+  }
+
+  .level-prizes .level-feat-name {
+    font-size: 1rem;
   }
 }
 
@@ -4810,8 +4926,8 @@ span:is(.fair-board-shadow, .fair-board) {
   animation: none;
 }
 
-/* No height to spare on the wall layout or a phone: the row opens over what is under it, from a plate with the picked gun on it. */
-@media (min-width: 960px), (max-width: 600px), (max-height: 520px) {
+/* No height to spare on the wall layout, a tablet or a phone: the row opens over what is under it, from a plate with the picked gun on it. */
+@media (min-width: 740px), (max-width: 600px), (max-height: 520px) {
   .gun-finish-plate {
     display: block;
     width: 62px;
@@ -4877,7 +4993,7 @@ span:is(.fair-board-shadow, .fair-board) {
   }
 }
 
-@media (min-width: 960px) and (min-height: 521px) {
+@media (min-width: 740px) and (min-height: 521px) {
   .level-select-header {
     grid-template-columns: auto auto minmax(0, 1fr) auto auto;
     gap: 0 1.25rem;
@@ -4934,9 +5050,8 @@ span:is(.fair-board-shadow, .fair-board) {
   }
 }
 
-/* Four boards wide, the header closes up; the ending's plate would still squeeze the prizes away (#2580), so with it the
-   shelf keeps its hooks and leaves its line to screen readers. */
-@media (min-width: 960px) and (max-width: 1219px) and (min-height: 521px) {
+/* Under 1220 px the header closes up. */
+@media (min-width: 740px) and (max-width: 1219px) and (min-height: 521px) {
   .level-select-header,
   .level-select-header:has(.level-select-ending) {
     column-gap: 0.6rem;
@@ -4945,7 +5060,24 @@ span:is(.fair-board-shadow, .fair-board) {
   .level-select-header h2.fair-title {
     font-size: 1.75rem;
   }
+}
 
+/* A tablet held upright gives the prizes a line of their own under the plates (#3076). */
+@media (min-width: 740px) and (max-width: 959px) and (min-height: 521px) {
+  .level-select-header {
+    row-gap: 0.6rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .prize-shelf {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* On one line with them, the ending's plate would squeeze the prizes away (#2580), so with it the shelf keeps its hooks and
+   leaves its line to screen readers. */
+@media (min-width: 960px) and (max-width: 1219px) and (min-height: 521px) {
   .level-select-header:has(.level-select-ending) .prize-shelf > .prize-shelf-line {
     position: absolute;
     width: 1px;
@@ -5132,8 +5264,8 @@ span:is(.fair-board-shadow, .fair-board) {
 }
 
 /* A laptop's window (#2940), closed up so ten starred boards are whole at 650 px, with Pass the Gun under them at 720;
-   from 900 px the wall fits at its full size. */
-@media (min-width: 960px) and (min-height: 521px) and (max-height: 899px) {
+   from 900 px the wall fits at its full size. A tablet held upright has three rows to fit, so it closes up at any height (#3076). */
+@media (min-width: 960px) and (min-height: 521px) and (max-height: 899px), (min-width: 740px) and (max-width: 959px) and (min-height: 521px) {
   .level-select {
     padding-block: calc(0.6rem + env(safe-area-inset-top)) calc(0.6rem + env(safe-area-inset-bottom));
   }
@@ -5209,6 +5341,23 @@ span:is(.fair-board-shadow, .fair-board) {
   .level-select-pass span {
     display: inline;
     margin-left: 0.4rem;
+  }
+}
+
+/* A tablet's boards are the narrowest: the longest name, Neon Metropolis, stays inside its board. */
+@media (min-width: 1000px) and (max-width: 1219px) and (min-height: 521px) and (max-height: 899px), (min-width: 740px) and (max-width: 959px) and (min-height: 521px) {
+  .level-board.fair-board {
+    padding: 14px;
+  }
+
+  .level-plate {
+    padding-inline: 0.3rem;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1099px) and (min-height: 521px) and (max-height: 899px) {
+  .level-plate {
+    font-size: 1rem;
   }
 }
 

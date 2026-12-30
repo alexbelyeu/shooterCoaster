@@ -37,6 +37,15 @@ describe('figuresTable', () => {
     ])
   })
 
+  it("adds a weak player's ending, and only for a table that measured one (#3055)", () => {
+    const ended = (boss: string, bossFramed: boolean) => ({ ...run(0.04, 1.2), ending: { emptySeconds: 1.52, boss, bossFramed, chainsLost: 1 } })
+    const lastCells = (runs: Parameters<typeof figuresTable>[0][number]['runs']) => figuresTable([{ level: 'level5', runs }]).split('\n').map((line) => line.split(/ {2,}/).at(-1))
+    expect(lastCells([ended('active', true), ended('active', false)])).toEqual(['ending: empty, boss, chains', '1.5 s, boss in, 1 lost / 1.5 s, boss OUT, 1 lost'])
+    expect(lastCells([ended('done', false), ended('none', false)])[1]).toBe('1.5 s, boss beaten, 1 lost / 1.5 s, no boss, 1 lost')
+    expect(lastCells([ended('active', true), null])[1]).toBe('1.5 s, boss in, 1 lost / -')
+    expect(lastCells([{ ...run(0.04, 1.2), ending: null }])[0]).toBe('fight with ≤1 target')
+  })
+
   it("leaves out the still-picture columns when no run measured them, as the nightly's phone report", () => {
     const { still: _still, thin: _thin, ...measured } = run(0.04, 1.2)
     const table = figuresTable([{ level: 'level1', runs: [measured] }])

@@ -422,6 +422,21 @@ export function bossEndingProblems(level, samples, end, losses) {
 }
 
 /**
+ * How a weak player's run ends (#3055): of its last `ENDING_SECONDS`, the seconds with nothing to shoot, whether the boss is
+ * shootable as the run stops, and the 2x+ chains that lapsed in its fight. `boss` is its stage then: `active` when unbeaten.
+ * @param {{ t: number, targets: number, bossStage?: string, bossFramed?: boolean }[]} samples in level-time order
+ */
+export function rideEnding(samples, end, losses) {
+  const from = end - ENDING_SECONDS
+  const emptySeconds = samples.reduce((sum, s, i) => {
+    const until = Math.min(samples[i + 1]?.t ?? end, end)
+    return s.targets > 0 ? sum : sum + Math.max(0, until - Math.max(s.t, from))
+  }, 0)
+  const last = samples.at(-1)
+  return { emptySeconds: round(emptySeconds, 2), boss: last?.bossStage ?? 'none', bossFramed: !!last?.bossFramed, chainsLost: bossChainProblems('', losses).length }
+}
+
+/**
  * The pacing step's boss-chain gate (#2182): `chainKnownOver: "#<open issue>"` (its own key, so it never excuses a pacing
  * ceiling or the boss's framing) warns until that issue lands.
  * @param {{ chainKnownOver?: string } | undefined} budget

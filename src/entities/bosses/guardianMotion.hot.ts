@@ -66,7 +66,7 @@ export const GUARDIAN_DEFEAT = {
   tilt: 0.3,
 } as const
 
-/** Beaten head down (#2004): sinking round the car would bury the rider's eye, so it pulls its head back first, then falls. */
+/** Beaten head down (#2004): sinking round the car would bury the rider's eye, so it pulls its head back first, then falls. A miss pulls it back the same way (#3072). */
 export const GUARDIAN_THROAT_DEFEAT = {
   /** World units back along the rails: past the car's ride to the results and its face's overhang (`guardianThroat.test.ts`). */
   recoil: 460,
@@ -77,9 +77,9 @@ export const GUARDIAN_THROAT_DEFEAT = {
   fallS: 1.6,
 } as const
 
-/** World units. */
-export function throatRecoil(sinceDefeat: number): number {
-  return GUARDIAN_THROAT_DEFEAT.recoil * smooth(clamp01(sinceDefeat / GUARDIAN_THROAT_DEFEAT.recoilS))
+/** World units back along the rails, `since` s after its defeat or the miss. */
+export function throatRecoil(since: number): number {
+  return GUARDIAN_THROAT_DEFEAT.recoil * smooth(clamp01(since / GUARDIAN_THROAT_DEFEAT.recoilS))
 }
 
 /** 0 to 1, from the end of the recoil. */
@@ -177,9 +177,10 @@ export function crumbleTilt(sinceDefeat: number): number {
  * back and nearer once an eye does (which side is which depends on the screen, `GUARDIAN_BANKS`), each at the latest after a
  * slam there (`GUARDIAN_STANCES`), so the picture turns over for a slow player too. Swallowed (#1419): its eyes broken, it
  * lunges head first across the rails (`guardianThroat.ts`), its jaw dropped and its throat open, its heart in the back of it.
- * Unbroken when the car is about to reach it, it sinks away and rears up at its site for the last of the fight.
+ * Its heart unbroken as the car reaches it, it pulls its head back along the rails and holds it there, throat open (#3072); with
+ * an eye still unbroken by then it sinks away and rears up at its site for the last of the fight.
  */
-export type GuardianStance = 'first' | 'wade' | 'second' | 'return' | 'near' | 'dive' | 'lowered' | 'rear' | 'reared'
+export type GuardianStance = 'first' | 'wade' | 'second' | 'return' | 'near' | 'dive' | 'lowered' | 'recoiled' | 'rear' | 'reared'
 export type GuardianBank = 'first' | 'second' | 'near'
 export type GuardianPlace = GuardianBank | 'site' | 'throat'
 
@@ -236,7 +237,7 @@ export const GUARDIAN_DIVE = {
   lungeS: 0.9,
   /** World units its head heaves up in the lunge before it crashes down. */
   heave: 90,
-  /** A miss: it sinks away in `sinkS` and tears up at its site in `riseS`. */
+  /** Too late to lie down: it sinks away in `sinkS` and tears up at its site in `riseS`. */
   sinkS: 0.6,
   riseS: 0.9,
   /**
@@ -244,21 +245,21 @@ export const GUARDIAN_DIVE = {
    * finale's 51 a second) and too near to keep its eyes in the frame, it backs off to its site, its heart on its brow.
    */
   lateAhead: 210,
-  /** Its heart unbroken with the car this far short of it, it sinks away and rears up at its site (a miss). */
-  rearAhead: 30,
+  /** Its heart unbroken with the car this far short of it (a miss), it pulls its head back off the car (`throatRecoil`). */
+  recoilAhead: 30,
   /** Its jaw while its head is down: dropped and swung open, clear under the throat's floor. */
   jawDrop: 60,
   jawOpen: 0.3,
 } as const
 
-/** True while its heart sits on its brow: reared, or rearing with its head no longer down across the rails. */
-export function heartOnBrow(stance: GuardianStance, down: boolean): boolean {
-  return stance === 'reared' || (stance === 'rear' && !down)
+/** True while its heart sits on its brow: reared, or rearing. */
+export function heartOnBrow(stance: GuardianStance): boolean {
+  return stance === 'reared' || stance === 'rear'
 }
 
 /**
  * Its heart's hit radius, as drawn: small in the back of its throat, and the old brow glyph's size on its brow once it has
- * reared up (a miss, a late eye break, a track with no throat: Boss Rush and the Grand Tour fight it reared from the start).
+ * reared up (a late eye break, a track with no throat: Boss Rush and the Grand Tour fight it reared from the start).
  */
 export const GUARDIAN_HEART_RADIUS = { throat: 30, brow: 75 } as const
 
@@ -266,8 +267,8 @@ export const GUARDIAN_HEART_RADIUS = { throat: 30, brow: 75 } as const
 export const HEART_AT = 4
 
 /** Its heart's hit radius this frame (`GUARDIAN_HEART_RADIUS`). */
-export function heartRadius(stance: GuardianStance, down: boolean): number {
-  return heartOnBrow(stance, down) ? GUARDIAN_HEART_RADIUS.brow : GUARDIAN_HEART_RADIUS.throat
+export function heartRadius(stance: GuardianStance): number {
+  return heartOnBrow(stance) ? GUARDIAN_HEART_RADIUS.brow : GUARDIAN_HEART_RADIUS.throat
 }
 
 /**
@@ -282,6 +283,7 @@ export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; ne
   near: { place: 'near' },
   dive: { place: 'throat', next: 'lowered', afterS: GUARDIAN_DIVE.lungeS },
   lowered: { place: 'throat' },
+  recoiled: { place: 'throat' },
   rear: { place: 'site', next: 'reared', afterS: GUARDIAN_DIVE.sinkS + GUARDIAN_DIVE.riseS },
   reared: { place: 'site' },
 }
@@ -290,7 +292,7 @@ export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; ne
 export function nextStance(stance: GuardianStance, since: number, broken: number, rideS: number, heartS: number): GuardianStance {
   const { place, next = stance, afterS = Infinity, broken: enough = Infinity } = GUARDIAN_STANCES[stance]
   const ahead = heartS - rideS
-  if (stance === 'lowered') return ahead <= GUARDIAN_DIVE.rearAhead ? 'rear' : stance
+  if (stance === 'lowered') return ahead <= GUARDIAN_DIVE.recoilAhead ? 'recoiled' : stance
   if (place !== 'throat' && place !== 'site') {
     if (ahead <= GUARDIAN_DIVE.lateAhead) return 'rear'
     if (broken >= HEART_AT) return 'dive'
@@ -298,7 +300,7 @@ export function nextStance(stance: GuardianStance, since: number, broken: number
   return since >= afterS || broken >= enough ? next : stance
 }
 
-/** Whether it has sunk out of sight on a miss and comes up at (or stands at) its site. */
+/** Whether it has sunk out of sight in a rear and comes up at (or stands at) its site. */
 export function rearSwapped(stance: GuardianStance, since: number): boolean {
   return stance === 'reared' || (stance === 'rear' && since >= GUARDIAN_DIVE.sinkS)
 }

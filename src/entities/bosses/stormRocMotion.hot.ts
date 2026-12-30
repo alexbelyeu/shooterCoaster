@@ -65,6 +65,17 @@ export const CARRY: readonly CourseKey[] = [
   [4.6, 0, 0.58, 920, 0, 0, -0.6],
   [6, 0, 0.1, 1000, 0, 0, 0],
 ]
+/** Seconds into its fight from which it presses the car (`PRESS`, #3054): just after the default player has beaten it. */
+export const PRESS_AT_S = 11.5
+/** A carry once it presses: near enough to fill an upright phone, then far, tipped less than in `CARRY` so the rock it lets go hangs clear of its core. */
+export const PRESS: readonly CourseKey[] = [
+  [0, 0.1, 0.1, 340, 0.4, 0.4, -0.3],
+  [1.8, -0.1, 0.1, 300, -0.4, -0.4, -0.3],
+  [3.7, 0.1, 0.1, 290, 0.4, 0.4, -0.3],
+  [4, 0, 0.58, 1100, 0, 0, -0.3],
+  [5.2, 0, 0.58, 1100, 0, 0, -0.3],
+  [6, 0, 0.1, 1000, 0, 0, 0],
+]
 
 const lastT = (keys: readonly CourseKey[]) => keys[keys.length - 1][0]
 
@@ -112,9 +123,9 @@ export interface Course {
   gem: number
 }
 
-/** `wingGem`: how far out its lanterns hang; `snap` sets the course outright. */
-export function followCourse(c: Course, m: Manoeuvre, wingGem: number, dt: number, snap: boolean): void {
-  const keys = m.move === 'hang' ? HANG : m.move === 'gust' ? GUST : m.move === 'swoop' ? SWOOP : CARRY
+/** `age`: seconds into its fight; `wingGem`: how far out its lanterns hang; `snap` sets the course outright. */
+export function followCourse(c: Course, m: Manoeuvre, age: number, wingGem: number, dt: number, snap: boolean): void {
+  const keys = m.move === 'hang' ? HANG : m.move === 'gust' ? GUST : m.move === 'swoop' ? SWOOP : age < PRESS_AT_S ? CARRY : PRESS
   const u = m.move === 'carry' ? Math.max(0, carrySeconds(m.u)) : m.u
   let i = 0
   while (i < keys.length - 2 && keys[i + 1][0] <= u) i++
@@ -267,16 +278,41 @@ export function carryAt(out: CarryState, sinceWings: number): CarryState {
 
 /**
  * Its carry after dark (#2952): its lightning holds the rock `front` before its core, on the rider's line to it, and the
- * core is shut behind it until `hits` shots have broken the rock. By day it hangs in its claws, the core open over it.
+ * core is shut behind it until `hits` shots have broken the rock or it presses the car (`nightHold`).
+ * By day it hangs in its claws, the core open over it.
  */
 export const ROC_NIGHT = { label: 'Break the Rock!', front: 190, hits: 3 } as const
 
+/** By night once it presses the car (#3073) the rock hangs `over` radii above its open core: under it, the hull tipped at the rider hides it. */
+const NIGHT_PRESS = { swingS: 0.6, nearSize: 0.45, near: 350, far: 700, over: 1.4, clear: 60 } as const
+
+export interface NightHold {
+  radius: number
+  /** Its middle, `front` before the core towards the rider and `over` above it. */
+  front: number
+  over: number
+}
+
+/** How the lightning holds the rock `age` s into its fight, the core `distance` from the rider. */
+export function nightHold(out: NightHold, age: number, distance: number): void {
+  const k = smooth(clamp01((age - PRESS_AT_S) / NIGHT_PRESS.swingS))
+  const close = 1 - smooth(clamp01((distance - NIGHT_PRESS.near) / (NIGHT_PRESS.far - NIGHT_PRESS.near)))
+  out.radius = ROC_CARRY.rockRadius * (1 - (1 - NIGHT_PRESS.nearSize) * close * k)
+  out.front = ROC_NIGHT.front + (NIGHT_PRESS.clear + out.radius - ROC_NIGHT.front) * k
+  out.over = NIGHT_PRESS.over * out.radius * k
+}
+
+/** The held rock's glow, 0 to 1, by its distance from the rider: near the car a full one drowns its facets. */
+export function rockGlow(distance: number): number {
+  return 0.08 + 0.92 * smooth(clamp01((distance - 250) / 250))
+}
+
 /**
  * Its core is shut only while the rock it let go is out (`rockOut`: held or falling), so a rock shot at once leaves no gap
- * (#2177); by `night` while it holds one too (`ROC_NIGHT`).
+ * (#2177), and not even then once it presses the car (`PRESS_AT_S`); before then by `night` while it holds one too (`ROC_NIGHT`).
  */
-export function chestOpen(c: CarryState, rockOut: boolean, night = false): boolean {
-  return c.stage === 'grab' || (c.stage === 'hold' && !(night && rockOut)) || (c.stage === 'after' && !rockOut)
+export function chestOpen(c: CarryState, rockOut: boolean, night = false, pressing = false): boolean {
+  return c.stage === 'grab' || (c.stage === 'hold' && (!(night && rockOut) || pressing)) || (c.stage === 'after' && (!rockOut || pressing))
 }
 
 /** The shortest fall, and the longest: one rock serves the carry, so a drop must land before the next grab starts. */
