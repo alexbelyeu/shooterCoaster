@@ -7,7 +7,7 @@
 import type { Camera, Object3D, Vector3 } from 'three'
 import { smooth } from './bossCycle.hot'
 import {
-  MEDUSA_BODY, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_MAX_YAW, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  MEDUSA_BODY, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_LOOM, MEDUSA_MAX_YAW, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
   type Statues, type V3,
 } from './medusaMotion'
 import { SNAKE_SLOTS, type SnakeSlot } from './bossBodies'
@@ -45,6 +45,14 @@ export function craneAcross(x: number, distance: number, halfWidth: number): num
   const { within, most } = MEDUSA_CRANE
   const past = x - Math.max(-within, Math.min(within, x))
   return Math.max(-most, Math.min(most, -past * distance * halfWidth))
+}
+
+/** How much further out of the star she stands (her units, negative drawn back) at `age` seconds of her fight, `staring` once her side snakes are shot. */
+export function lungeOut(age: number, narrow: boolean, staring: boolean): number {
+  if (narrow) return age > MEDUSA_CRANE.lungeAt[0] && age < MEDUSA_CRANE.lungeAt[1] ? MEDUSA_CRANE.lunge : 0
+  const { at: [from, to], out, back, backUntil } = MEDUSA_LOOM
+  if (staring || age <= from || age >= backUntil) return 0
+  return age < to ? out : -back
 }
 
 /** Its strike cycle at `t` seconds: −windup..0 rearing back, 0..1 the strike out towards the camera. */

@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints, maxHp } from './bossModel'
 import { MEDUSA } from './bossSpecs'
 import {
-  createStatues, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
+  createStatues, MEDUSA_BODY, MEDUSA_BUST, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_GAZE, MEDUSA_LOOM, MEDUSA_NIGHT, MEDUSA_RISE, SNAKE, SNAKE_LEAN,
 } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, nightStrike, riseAmount, snakeLength, snakeShut, stoneReach,
+  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, riseAmount, snakeLength, snakeShut, stoneReach,
   strikeLandsBetween, strikePose, turnStatues,
 } from './medusaMotion.hot'
 
@@ -319,5 +319,25 @@ describe('her snakes on an upright phone (#2315)', () => {
     bendSnake(pts, new THREE.Vector3(100, 0, 40))
     expect([pts[0], pts[1], pts[2]]).toEqual([...s.root])
     expect(dist(head(), [before[0] + 100, before[1], before[2] + 40])).toBeLessThan(1e-3)
+  })
+})
+
+describe('her lunges out of the star', () => {
+  const during = ([from, to]: readonly number[]) => (from + to) / 2
+
+  it('looms on a wide view over a rider still on her side snakes, never over one who has met her stare (#3075)', () => {
+    const { at: [from, to], back, backUntil } = MEDUSA_LOOM
+    expect(lungeOut(during(MEDUSA_LOOM.at), false, false)).toBe(MEDUSA_LOOM.out)
+    expect(lungeOut(during(MEDUSA_LOOM.at), false, true)).toBe(0)
+    expect(lungeOut(from - 0.1, false, false)).toBe(0)
+    expect(lungeOut(to + 0.1, false, false), 'then draws back').toBe(-back)
+    expect(lungeOut(to + 0.1, false, true)).toBe(0)
+    expect(lungeOut(backUntil + 0.1, false, false)).toBe(0)
+  })
+
+  it("keeps a phone's lunge to a phone and the loom to a wide view", () => {
+    expect(lungeOut(during(MEDUSA_CRANE.lungeAt), true, false)).toBe(MEDUSA_CRANE.lunge)
+    expect(lungeOut(during(MEDUSA_CRANE.lungeAt), false, false)).toBe(0)
+    expect(lungeOut(during(MEDUSA_LOOM.at), true, false)).toBe(0)
   })
 })

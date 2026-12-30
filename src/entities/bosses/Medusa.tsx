@@ -24,10 +24,10 @@ import {
   MEDUSA_JEWELS_GEO, MEDUSA_JEWEL_MAT, MEDUSA_SKIN_MAT, MEDUSA_SNAKE_SEGMENT_GEO, MEDUSA_SNAKE_COLORS, MEDUSA_STARE_SNAKE_COLOR,
   MEDUSA_SHUT_BRIGHT, MEDUSA_SHUT_HEAD_MAT, MEDUSA_SNAKE_HEAD_GEO, MEDUSA_SNAKE_HEAD_MAT, MEDUSA_SNAKE_MAT, MEDUSA_STAR_GLOW_GEO, MEDUSA_STAR_GLOW_MAT, MEDUSA_STONE,
 } from './medusaAssets'
-import { createStatues, MEDUSA_BODY, MEDUSA_CRANE, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, MEDUSA_NIGHT, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
+import { createStatues, MEDUSA_BODY, MEDUSA_DEFEAT, MEDUSA_DEFEAT_BURST_YS, MEDUSA_GAZE, MEDUSA_NIGHT, SNAKE, SNAKE_LEAN, MEDUSA_HUB, type RootPose } from './medusaMotion'
 import { MEDUSA_SIZE, SNAKE_SLOTS } from './bossBodies'
 import {
-  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, nightStrike, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
+  bendSnake, bodyPlacement, craneAcross, gazeBreak, gazeEdge, gazeEyes, gazeReach, laySnake, leanIntoView, lungeOut, nightStrike, riseAmount, yawToward, snakeLength, snakeRadius, snakeShut,
   stoneReach, strikeLandsBetween, turnStatues,
 } from './medusaMotion.hot'
 
@@ -193,15 +193,15 @@ export default function Medusa(props: BossProps) {
     root.scale.setScalar(_pose.scale * MEDUSA_SIZE)
     root.position.copy(HUB).addScaledVector(FACING, (_pose.z + sim.lunge) * MEDUSA_SIZE)
     root.position.y += _pose.y * MEDUSA_SIZE
-    if (isNarrow(camera)) {
+    const narrow = isNarrow(camera)
+    const ease = 1 - Math.exp(-dt / LEAN_TAU)
+    sim.lunge += (lungeOut(age, narrow, sim.phaseAt[STARE] !== null) - sim.lunge) * ease
+    if (narrow) {
       _p.copy(root.position)
       _p.y += MEDUSA_BODY.head[1] * MEDUSA_SIZE
       const distance = _p.distanceTo(_cam) / MEDUSA_SIZE
       const to = craneAcross(_p.project(camera).x, distance, 1 / camera.projectionMatrix.elements[0])
-      const ease = 1 - Math.exp(-dt / LEAN_TAU)
       sim.across += (to - sim.across) * ease
-      const out = age > MEDUSA_CRANE.lungeAt[0] && age < MEDUSA_CRANE.lungeAt[1] ? MEDUSA_CRANE.lunge : 0
-      sim.lunge += (out - sim.lunge) * ease
       root.position.addScaledVector(ACROSS, sim.across * MEDUSA_SIZE)
     }
     root.updateMatrixWorld()
