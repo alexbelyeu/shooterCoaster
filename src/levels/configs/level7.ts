@@ -47,7 +47,7 @@ const ESCORTS = [
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
 const ring = (at: number, count: number, place: ReturnType<typeof over>): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', ...place }]
 /** The first of Street Sweep (#2736): one in sight as its banner goes up, one for the turn under it, where an upright phone had nothing until the ring itself is in. */
-const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 3, over(450, 0, 160, 1.3))]
+const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 4, over(450, 0, 160, 1.3))]
 /**
  * Stragglers round the helix for the last of the blackout (#2259, #2461), each hung where an upright phone, an iPad and a wide screen all look
  * from two seconds after it is sent, when its drones can be shot (#2736). The two at 31 s hang nearer than the street sweeper, who fills an
@@ -59,8 +59,6 @@ const STRAGGLERS = [
   ring(20, 2, over(230, 0, 10, 1.3)),
   lookRing(31, 2, 330, 160, 50, 1),
   ring(31, 2, over(230, -120, 10, 1)),
-  ring(34, 1, over(450, 240, 50, 1)),
-  ring(35, 1, over(600, -60, 250, 1)),
   ring(36, 4, over(330, -160, 20, 1.3)),
   lookRing(37, 2, 600, 240, 180, 1),
   lookRing(34, 1, 700, -60, 200, 1),
@@ -82,10 +80,10 @@ export const level7: LevelConfig = {
   description: "The power goes out, the drones don't",
   order: 7,
   biome: 'city',
-  // 163 drones (20 of them the Helicopter's escorts, 15 the fill rings, 5 Street Sweep's lead, 31 the stragglers, 3 the start line) and 24 bots, 2940, + 52 drones shot blind (the V's, the lift rings' and
+  // 155 drones (20 of them the Helicopter's escorts, 15 the fill rings, 6 Street Sweep's lead, 22 the stragglers, 3 the start line) and 24 bots, 2820, + 52 drones shot blind (the V's, the lift rings' and
   // the drop rings' but their spotters, #1404), 520, + 2 repair drones and the 4 bots their kits rebuild (#1613), 130,
-  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 4095, + tricks = 4655, + the champion = 4775, + the encore's prizes (#2695) = 4895
-  maxScore: 163 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
+  // + the Helicopter's searchlight, tail rotor and reward (bossSpecs.ts) = 3975, + tricks = 4535, + the champion = 4655, + the encore's prizes (#2695) = 4775
+  maxScore: 155 * 15 + 24 * 20 + 52 * 10 + 2 * 25 + 60 + 60 + 400 + 16 * 35 + 40 * REPAIR.kits + CHAMPION.score + ENCORE_POINTS,
   message: 'You cleared Neon Metropolis!',
   nextLevel: 'level8',
   // The ride kit's storyboard down the city's streets (#871, `cityTrack.ts`), shipped in the city world's chunk (#960).
