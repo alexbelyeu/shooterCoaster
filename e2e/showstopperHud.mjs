@@ -181,6 +181,10 @@ async function callsOnScreen(want) {
   const called = { callOnTop, was: wasOnCall, points: [...early(), ...late()].flat(), signs }
   // No card may be up as the call goes, or it starts clear of it.
   await until('the wave cards to go', () => !$('.wave-banner'))
+  // Nor any points: held ones (the calls above, the ride's last tap) can leave a phone no place clear of the card, or keep the call out from under it (#3135).
+  t.holdFeedback = false
+  await until('the points before to go', () => !$('.score-popup'))
+  t.holdFeedback = true
   const covered = await tricksOn(['a card to come', innerWidth / 2, innerHeight * 0.2])
   const [[was]] = covered()
   t.announceWave('In the Tomb!')
