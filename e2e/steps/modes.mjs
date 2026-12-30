@@ -7,6 +7,9 @@ import { GHOST_AT, ghostAimingAt, ghostSeenProblems, readGhost } from './play.mj
 import { ONLINE_ENDPOINT, readBoard, resultsActionsProblems, revealStall, scoreCardProblems, stubOnlineBoard } from './results.mjs'
 import { FLIGHT_STEP_S, flyOut } from './target.mjs'
 
+/** Most level seconds a frame may take of a ride to a held second: 4 frames a second of it, however slow the runner. */
+const LEVEL_STEP_S = 0.25
+
 /**
  * #2486, in a context whose save has seen the ending: Back before a held level core arrives stays on the title; the reload
  * for a failed park chunk waits for the ending to close; Enter held since the plate doesn't click the focused Levels button.
@@ -499,9 +502,9 @@ export async function raceCheck(newPage) {
   const setScore = (score) => page.evaluate((s) => window.__SC_TEST__.setScore(s), score)
   // With no shot fired, the score is what `setScore` makes it.
   const rideTo = async (at) => {
-    await page.evaluate((t) => Object.assign(window.__SC_TEST__, { timerStepMax: 0.05, stopAtLevelTime: t }), at)
+    await page.evaluate(([t, step]) => Object.assign(window.__SC_TEST__, { timerStepMax: step, stopAtLevelTime: t }), [at, LEVEL_STEP_S])
     await page
-      .waitForFunction((t) => window.__SC_TEST__.sight().levelTime >= t, at, { timeout: 60000, polling: 50 })
+      .waitForFunction((t) => window.__SC_TEST__.rideLevelTime() >= t, at, { timeout: 60000, polling: 50 })
       .catch(() => problems.push(`the ride never reached second ${at}`))
     await waitFrames(page, 2, { maxMs: 8000 })
   }
@@ -546,6 +549,8 @@ export async function raceCheck(newPage) {
   const still = await motion()
   if (still !== 'none') problems.push(`the lead plays ${still} under reduced motion`)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
+  // The page's own class goes in the render after the setting's change event, a frame or more behind the media query (#3069).
+  await page.waitForFunction(() => !document.documentElement.classList.contains('reduce-motion'), null, { timeout: 30000, polling: 50 }).catch(() => problems.push('reduced motion never came off'))
   const moving = await motion()
   if (moving !== 'fair-hook-drop') problems.push(`the lead plays "${moving}", expected fair-hook-drop`)
   await shots('front')
@@ -603,9 +608,10 @@ export async function raceCheck(newPage) {
  * bullet is flown out by the frame; a miss says how big the enemy was, when, and how many frames were drawn (#1203).
  */
 export async function mirrorTellingShot(page, at, start, press) {
-  await page.evaluate((t) => Object.assign(window.__SC_TEST__, { rideRate: 1, timerStepMax: 0.05, stopAtLevelTime: t }), at)
+  await page.evaluate(([t, step]) => Object.assign(window.__SC_TEST__, { rideRate: 1, timerStepMax: step, stopAtLevelTime: t }), [at, LEVEL_STEP_S])
   await start()
-  await page.waitForFunction((t) => window.__SC_TEST__.sight().levelTime >= t, at, { timeout: 90000, polling: 100 }).catch(() => {})
+  // `sight().levelTime` still holds the last ride's seconds until this one's first frame (#3069).
+  await page.waitForFunction((t) => window.__SC_TEST__.rideLevelTime() >= t, at, { timeout: 90000, polling: 100 }).catch(() => {})
   await page.evaluate((s) => {
     window.__SC_TEST__.setTimeScale(0)
     window.__SC_TEST__.bulletStep = s

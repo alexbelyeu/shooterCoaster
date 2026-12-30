@@ -1,4 +1,12 @@
-// The run's own screens (#861): one lazy chunk (`lazyScreens.tsx`), out of the startup JS.
+// The run's own screens (#861): one lazy chunk (`lazyScreens.tsx`), out of the startup JS, and their sheets with it.
+import '@/ui/hud/HUD.css'
+import '@/effects/ScorePopups.css'
+import '@/ui/screens/ResultsScreen.css'
+import '@/ui/ShareMenu.css'
+import '@/ui/screens/PauseScreen.css'
+import '@/ui/screens/PassResults.css'
+// Photo mode's own chunk opens from the pause card, so its sheet is in by then.
+import '@/ui/screens/PhotoMode.css'
 export { default as HUD } from '@/ui/hud/HUD'
 export { default as Countdown } from '@/ui/hud/Countdown'
 export { default as Intro } from '@/ui/hud/Intro'

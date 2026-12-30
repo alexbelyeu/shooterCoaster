@@ -1,0 +1,42 @@
+/* Pass the gun's and two guns' results: the players' scores. */
+.pass-board {
+  align-self: stretch;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pass-board li {
+  display: grid;
+  grid-template-columns: 1.2rem 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.6rem 0.25rem;
+  border-radius: 3px;
+  font-size: 1.375rem;
+}
+
+.pass-board li:nth-child(even) {
+  background: var(--fair-oxblood-deep);
+}
+
+.pass-board li.is-winner {
+  color: var(--fair-tar);
+  background: var(--fair-gilt);
+}
+
+.together-board li > span {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--fair-gilt);
+}
+
+.together-board li:last-child > span {
+  background: var(--fair-sky);
+}
+
+.pass-board strong {
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+}

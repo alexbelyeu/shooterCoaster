@@ -73,7 +73,7 @@ describe('the boss step rides to its boss (#769)', () => {
     })
   }
 
-  it("level8: lastShot rides into the Guardian's throat, short of where it rears up from a car that reaches its heart", () => {
+  it("level8: lastShot rides into the Guardian's throat, short of where it pulls its head back off a car that reaches its heart", () => {
     const check = BOSS_CHECKS.find((c) => c.level === 'level8')!
     const table = buildArcTable(createTrackCurve(shippedLevel('level8').track))
     const throat = guardianThroat(table)!

@@ -44,7 +44,7 @@ import {
 import { turnedRide } from '@/levels/environments/nightPreset'
 import { fmt } from '@/ui/fmt'
 
-/** A phone, upright or on its side: rides first (#3016), on the same query as global.css. */
+/** A phone, upright or on its side: rides first (#3016), on the same query as LevelSelectScreen.css. */
 const phoneWall = window.matchMedia('(max-width: 600px), (max-height: 520px)')
 
 function onPhoneWallChange(onChange: () => void): () => void {
