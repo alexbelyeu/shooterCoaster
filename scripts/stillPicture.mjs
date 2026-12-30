@@ -1,6 +1,6 @@
 /**
  * The picture standing still (#2418, `rideReview.mjs`): the longest stretch in which every frame looks like every other, on the
- * flicker probe's small greyscale copies of the scene canvas, which holds no HUD but the gun.
+ * flicker probe's small greyscale copies of the scene canvas, without the HUD or the gun.
  * It judges the whole composition: a boss who moves about before a backdrop that holds still reads as a still picture.
  */
 import { FLICKER_PROBE, probesEvery } from './flicker.mjs'
@@ -15,7 +15,7 @@ const MEDIAN_S = 1
 /** Two frames are the same picture under this difference (1 - correlation, so a change of exposure alone is none). */
 export const SAME_PICTURE = 0.35
 
-/** The gun's corner, bottom right: it swings with the aim. */
+/** The gun's corner, bottom right. The probe leaves the gun out (#3068); the mask stays so every review's figures compare. */
 const masked = (col, row) => col >= COLS * 0.62 && row >= ROWS * 0.66
 
 function cells(luma) {
