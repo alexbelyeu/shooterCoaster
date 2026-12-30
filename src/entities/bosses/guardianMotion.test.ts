@@ -104,7 +104,7 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
     for (const stance of ['first', 'wade', 'second', 'return', 'near'] as const) expect(nextStance(stance, 0, 4, early, heartS)).toBe('dive')
   })
 
-  it('crosses for a slow player too, once its slam on that bank is done, and lunges off its last one's impact', () => {
+  it('crosses for a slow player too, once its slam on that bank is done, and lunges off the impact of its last', () => {
     for (const [stance, to] of [['first', 'wade'], ['second', 'return'], ['near', 'loom']] as const) {
       const hold = GUARDIAN_STANCES[stance].afterS!
       expect(nextStance(stance, hold - 0.01, 0, early, heartS)).toBe(stance)
