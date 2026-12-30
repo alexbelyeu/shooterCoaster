@@ -258,17 +258,19 @@ async function wallCheck(page, levels) {
   return { problems, figures }
 }
 
-/** A 1280x720 window, a 1366x768 laptop's page inside its browser, and iPads on their side and upright (#3076); `foot`: the plates under the wall show without scrolling too. */
+/** A 1280x720 window, 1366x768 and 1280x720 laptops' pages inside their browsers (#3092), and iPads on their side and upright (#3076). */
 const STARRED_SIZES = [
-  { width: 1280, height: 720, foot: true },
-  { width: 1366, height: 650, foot: false },
-  { width: 1180, height: 820, foot: true },
-  { width: 1133, height: 744, foot: true },
-  { width: 820, height: 1180, foot: true },
+  { width: 1280, height: 720 },
+  { width: 1366, height: 650 },
+  { width: 1366, height: 625 },
+  { width: 1280, height: 585 },
+  { width: 1180, height: 820 },
+  { width: 1133, height: 744 },
+  { width: 820, height: 1180 },
 ]
 
 /** Too short for two rows of boards, so the keys have to scroll to the lower one. */
-const SHORT_WINDOW = { width: 1366, height: 560 }
+const SHORT_WINDOW = { width: 1366, height: 530 }
 
 const MIN_TEXT_PX = 12
 
@@ -292,16 +294,26 @@ async function starredWallProblems(page, levels) {
       each(() => [{ initials: 'WWW', score: 128450, stars: 3, date: 1 }]),
       each((id) => medalIds[id]),
     )
-    for (const { width, height, foot } of STARRED_SIZES) {
+    for (const { width, height } of STARRED_SIZES) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(100)
       const seen = await page.evaluate(starredWallFigures, MIN_TEXT_PX)
       const at = `${width}x${height} with ${starred} rides starred`
       if (seen.boardsOff.length) problems.push(`boards cut off at ${at}: ${seen.boardsOff.join(', ')}`)
       if (seen.spilt.length) problems.push(`boards wider than their place at ${at}: ${seen.spilt.join(', ')}`)
-      if (foot && seen.platesOff.length) problems.push(`out of sight at ${at}: ${seen.platesOff.join(', ')}`)
+      if (seen.platesOff.length) problems.push(`out of sight at ${at}: ${seen.platesOff.join(', ')}`)
       if (seen.small.length) problems.push(`text under ${MIN_TEXT_PX} px at ${at}: ${seen.small.join(', ')}`)
       if (starred === ids.length) await page.screenshot({ path: path.join(OUT, `levelSelect-starred-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+    }
+  }
+  // An upright tablet's prize ticket, the narrowest, prints every ride's medals whole (#3092).
+  for (const [width, height] of [[820, 1180], [744, 1133]]) {
+    await page.setViewportSize({ width, height })
+    for (const id of ids) {
+      await page.locator(`.level-card[data-level="${id}"]`).focus()
+      await page.waitForSelector(`.level-prizes[data-level="${id}"]`, { timeout: 5000 })
+      const cut = await page.evaluate(() => [...document.querySelectorAll('.level-prizes .level-feat-line')].filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent))
+      if (cut.length) problems.push(`medal text cut at ${width}x${height} on ${id}: ${cut.join(', ')}`)
     }
   }
   await page.setViewportSize(SHORT_WINDOW)
@@ -487,6 +499,29 @@ export async function settingsLayout(page, label, { fromTitle = false } = {}) {
   return { ...r, problems: problems.map((p) => `${label}: ${p}`) }
 }
 
+/** #3092: a laptop's page inside its browser, and one too narrow for the Controls' third column. */
+const BACK_SIZES = [[1366, 625], [1280, 585], [1024, 768]]
+
+/** At `BACK_SIZES` the open Settings show the whole Back plate before any scrolling, and nothing scrolls sideways. */
+export async function backInSightProblems(page) {
+  const problems = []
+  const viewport = page.viewportSize()
+  for (const [width, height] of BACK_SIZES) {
+    await page.setViewportSize({ width, height })
+    await waitFrames(page, 2, { minMs: 100, maxMs: 5000 })
+    const seen = await page.evaluate(() => {
+      const root = document.querySelector('.settings-screen')
+      root.scrollTop = 0
+      const { top, bottom } = root.querySelector('.settings-back').getBoundingClientRect()
+      return { top: Math.round(top), bottom: Math.round(bottom), whole: top >= 0 && bottom <= window.innerHeight, hScroll: root.scrollWidth > root.clientWidth }
+    })
+    if (!seen.whole) problems.push(`Settings' Back (${seen.top} to ${seen.bottom}) is not whole at ${width}x${height}`)
+    if (seen.hScroll) problems.push(`settings scroll sideways at ${width}x${height}`)
+  }
+  await page.setViewportSize(viewport)
+  return problems
+}
+
 const savedPauseKey = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('shootercoaster-bindings') ?? 'null')?.keys.pause ?? 'Escape')
 
 /** Rebind pause to `key` in the open Settings' Controls (#998); null clicks Reset. */
@@ -586,6 +621,7 @@ export async function settingsCheck(page) {
   const layout = await settingsLayout(page, 'desktop 1280x720', { fromTitle: true })
   problems.push(...layout.problems)
   await page.screenshot({ path: path.join(OUT, 'settings.png'), timeout: SHOT_TIMEOUT })
+  problems.push(...(await backInSightProblems(page)))
   // Low first (#1327): the title's scene behind the card renders at its cheapest for the rest of the step.
   const before = await page.evaluate(() => window.__SC_TEST__.graphics().quality)
   if (before !== 'auto') problems.push(`quality "${before}" by default, expected auto`)
@@ -596,7 +632,10 @@ export async function settingsCheck(page) {
   if (picked !== 'low') problems.push(`clicking Low set the quality to "${picked}"`)
   const aimDefault = await page.locator('[aria-labelledby="settings-aim-label"] [aria-checked="true"]').textContent()
   if (aimDefault !== 'Normal') problems.push(`aim assist "${aimDefault}" by default, expected Normal`)
+  const aimNote = () => page.locator('#settings-aim-label .settings-note').textContent()
+  if (!/not a mouse/.test(await aimNote())) problems.push(`aim assist tells a mouse "${await aimNote()}"`)
   await page.getByRole('radio', { name: 'Strong', exact: true }).click({ timeout: 30000 })
+  if (/tap|finger/.test(await aimNote())) problems.push(`aim assist Strong tells a mouse "${await aimNote()}"`)
   await page.getByRole('switch', { name: /^Large crosshair/ }).click({ timeout: 30000 })
   const standOutSwitch = page.getByRole('switch', { name: /^Stand-out targets/ })
   if (await standOutSwitch.isChecked({ timeout: 30000 })) problems.push('Stand-out targets is on in a fresh browser')

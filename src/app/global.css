@@ -2141,14 +2141,27 @@ body:has(.level-select-sound) .mute-button {
     font-size: 1.125rem;
   }
 
+  /* Narrow feats (#3092): the ride's name wraps to leave them its room, and a line may take three. */
   .level-prizes {
-    column-gap: 0.6rem;
+    grid-template-columns: min-content repeat(4, minmax(0, 1fr));
+    column-gap: 0.5rem;
+    height: calc(1.125rem * 1.05 + 3 * 1rem * 1.1 + 8px);
     padding-inline: 12px;
+  }
+
+  .level-prizes .level-feat {
+    column-gap: 0.25rem;
+  }
+
+  .level-prizes .level-feat-line {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
   }
 
   .level-prizes-name {
     padding-right: 0.6rem;
     font-size: 1.125rem;
+    white-space: normal;
   }
 
   .level-prizes .level-feat-name {
@@ -3917,7 +3930,7 @@ body:has(.level-select-sound) .mute-button {
 }
 
 /* A desktop board with Controls (#998): a third column for them, so the card still fits 720 px tall. */
-@media (min-width: 1100px) and (min-height: 600px) {
+@media (min-width: 1100px) and (min-height: 521px) {
   .fair-board-shadow.settings-board-shadow:has(.settings-binds) {
     width: min(100%, 66rem);
   }
@@ -3981,14 +3994,16 @@ body:has(.level-select-sound) .mute-button {
   }
 }
 
-/* Phone landscape: the title and Back share the top row. */
-@media (orientation: landscape) and (max-height: 520px) {
+/* Phone landscape, a laptop's window under 700 px tall, and one too narrow for the third column (#3092): the title and
+   Back share the top row, so Back shows without scrolling. */
+@media (orientation: landscape) and (max-height: 520px), (min-width: 760px) and (min-height: 541px) and (max-height: 699px), (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (max-height: 905px) {
   .fair-board.settings-card {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
     column-gap: 1.5rem;
-    padding: 0.6rem 1.5rem 0.9rem;
+    /* A window has the room to keep Back off the lining; a phone hasn't. */
+    padding: clamp(0.6rem, 100vh - 520px, 1.1rem) 1.5rem 0.9rem;
   }
 
   .settings-card h2.fair-title {
@@ -5341,6 +5356,50 @@ span:is(.fair-board-shadow, .fair-board) {
   .level-select-pass span {
     display: inline;
     margin-left: 0.4rem;
+  }
+}
+
+/* The smallest upright tablets win back the prize ticket's third line. */
+@media (min-width: 740px) and (max-width: 959px) and (min-height: 521px) and (max-height: 1100px) {
+  .level-grid {
+    row-gap: 0.4rem;
+  }
+
+  .level-select-foot {
+    margin-top: 0.5rem;
+  }
+}
+
+/* A laptop's window with the browser's bars on (#3092): pictures and stars, no descriptions, so two rows of boards and the
+   plates under them are whole from 585 px. */
+@media (min-width: 960px) and (min-height: 541px) and (max-height: 699px) {
+  .level-prizes {
+    margin-bottom: 0.4rem;
+  }
+
+  .level-grid {
+    row-gap: 0.5rem;
+  }
+
+  .level-card:not(.has-rule) .level-board .level-card-desc,
+  :is(.level-card-rush, .level-card-tour) .level-card-desc {
+    display: none;
+  }
+
+  .level-card .level-board .level-postcard {
+    aspect-ratio: 5 / 2;
+  }
+
+  .level-booth .level-ticket {
+    padding-block: 5px 6px;
+  }
+
+  .level-booth .locked .level-ticket-date {
+    display: none;
+  }
+
+  .level-select-foot {
+    margin: 0.6rem 0 0.3rem;
   }
 }
 

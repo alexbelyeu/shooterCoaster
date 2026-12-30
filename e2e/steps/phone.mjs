@@ -10,7 +10,7 @@ import { ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
 import { pastFirstFinish, resultsActionsProblems, revealStall, shareMenuProblems, soundButtonProblems } from './results.mjs'
 import { HUD_SELECTORS, aspectProblems, audioBurstProblems, hudLayoutProblems, longChainProblems, offsetTapKills, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
 import { pauseCardLayout, widestPauseCard } from './pause.mjs'
-import { settingsLayout } from './menus.mjs'
+import { backInSightProblems, settingsLayout } from './menus.mjs'
 import { musicCrossfade, musicSwitches } from './audio.mjs'
 
 export const MOBILE_LEVEL = 'level1'
@@ -527,6 +527,9 @@ export async function runMobile(browser, base) {
       problems.push(...settings.problems)
       await page.screenshot({ path: path.join(OUT, 'mobile-settings.png'), timeout: SHOT_TIMEOUT })
       pauseCards.settings = settings.rect
+      problems.push(...(await backInSightProblems(page)).map((p) => `touch: ${p}`))
+      const aimNote = await page.locator('#settings-aim-label .settings-note').textContent()
+      if (!/tap/.test(aimNote)) problems.push(`touch: aim assist tells a finger "${aimNote}"`)
       await page.locator('.settings-back').tap({ timeout: 30000 }).catch((e) => problems.push(`tap settings Back: ${e.message}`))
       if (!(await waitVisible(page, '.pause-card', 60000))) problems.push('phone: Back from settings did not return to the pause menu')
     } else problems.push('phone: Settings in the pause menu never opened')
