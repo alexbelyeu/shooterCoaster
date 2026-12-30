@@ -552,17 +552,15 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   Back-to-back deploys: the job's concurrency group cancels the older run, which reports nothing.
 - **Nightly full smoke** (06:00 UTC): every step on every level, so it is also where the deep checks the PR shards leave
   out run (#372, "Two depths" above). One run outgrew its 60 min cap once level 6 joined every deep step (#570), so it runs
-  as nine parallel jobs (plus `slow` and the three `phone` parts), each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <main|modes|rides|rides-late|deep|deep-late|pacing|pacing-mid|pacing-late> --url <site> --seconds 10`
-  (`e2e/shards.mjs` `NIGHTLY_PARTS`: `main` the title / landing / level select / settings, first-level and phone steps and level 1's ride / tour / shot / results / share,
-  `modes` the daily, Boss Rush and Grand Tour and the same five steps on levels 2–4, `rides` on levels 5–7 and `rides-late` on every later level,
-  `deep` wave / weather / bloom / boss, `deep-late` pickup / split / switch / dark / audio / night (one `deep` hit the cap on 20 Dec), `pacing` levels 1–4's whole runs, `pacing-mid` levels 5–7's and `pacing-late` every later level's.
-  The same build's part takes 1.2–1.9× longer on one night's runner than on another's, so each is sized to keep a third of its cap free on the slow one
-  (#1046, #1203, #1693: `main` with levels 1–4 took 36 min one night and stopped at the cap the next; `pacing-late` with levels 6–10 took 3532 s);
-  `shards.test.ts` holds the parts to the full run, to the workflow's matrix and to 4 whole runs and 4 rides each).
-  Each step prints a `step <id> ok|failed <s>s (<s>s in)` line as it ends, so a part stopped at its cap still logs where its time went.
-  A ninth, `slow` (#539), is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
-  (the part sets it), writing `throttle.json`. `slow` and the three `pacing` parts set `gatePrograms`: a shader compiled after the warm-up fails the level.
-  `phone`, `phone-mid` and `phone-late` (#2288, also `extra`) play the `pacing` parts' levels again at 390x844 and end their log with a table: nothing
+  as fourteen parallel jobs (plus `slow` and the three `phone` parts), each under its own 60 min cap: `node e2e/smoke.mjs --nightly-part <name> --url <site> --seconds 10`.
+  `e2e/shards.mjs` `NIGHTLY_PARTS` lists each part's steps and levels: `main` level 1's ride and the first-level steps, `screens` the title, menus and phone steps,
+  `modes` the daily, Boss Rush, Grand Tour and the other modes with level 2's ride, the `rides` parts the other rides, `deep`, `bosses-late` and `deep-late` the deep checks, the `pacing` parts the whole runs.
+  A part takes up to 1.9× longer on one night's runner than on another's, so each is held to 40 minutes with every step at its slowest of five nights
+  (#1046, #1203, #1693, #3171): `shards.test.ts` has those seconds and fails a part over it, and holds the parts to the full run, the workflow's matrix and its combine list.
+  Each step prints a `step <id> ok|failed <s>s (<s>s in)` line as it ends (a ride `step ride <level>`) and rewrites `results.json`, so a part stopped at its cap still says where its time went and what had failed.
+  `slow` (#539) is an `extra` part outside that count: level1 and level3's ride + results again under `--cpu-throttle 4`
+  (the part sets it), writing `throttle.json`. `slow` and the `pacing` parts set `gatePrograms`: a shader compiled after the warm-up fails the level.
+  `phone`, `phone-mid` and `phone-late` (#2288, also `extra`) play every level's whole run again at 390x844 and end their log with a table: nothing
   shootable, longest gap, killed, central boss windows and chain losses per level (`rideFigures.mjs` `figuresTable`; whole in `pacing.json`). They hold no
   ceiling, and the verdict leaves them out, so a broken one only warns. Locally: `node e2e/smoke.mjs --steps pacing --levels <id> --phone`.
   Compare a phone figure only with another nightly's: these runs sample every 0.5 s and the review every 0.1 s, and on 22 Dec level 1 read 23% with nothing
@@ -590,11 +588,12 @@ Two suites watch https://scoaster.com, each under GNU `timeout` (exit 124 = it h
   is neither red nor green: if no other part is red, the verdict is inconclusive (exit 3), the `nightly` job stays green
   with a warning, and `prod-alert.cjs` neither opens nor closes the issue; the next nightly tests the new build. A
   failure on an unchanged (or unreadable) fingerprint stays red exactly as before. It is not re-run in the same job: a
-  part takes most of its 60 min cap.
+  part takes up to 40 min of its 60 min cap.
 
 `scripts/prod-alert.cjs` reports both: one `agent:prod-broken` issue per suite (marked `<!-- prod-smoke:<suite> -->`),
-opened on a green → red transition with the failed checks (or "timed out after N min, no check failed"), silent while it
-stays open, commented on and closed by the next green run of that suite; an inconclusive nightly (above) does neither. CI's red-`main` issue is separate. Manual runs:
+opened on a green → red transition with the failed checks (or "timed out after N min, no check failed"), closed with a comment
+by the next green run of that suite. While it stays open a red deploy check is silent, and a red nightly edits its one "Latest red run" comment there: that run's failed checks, any part
+stopped at its cap and the run's link (#3171). An inconclusive nightly (above) does none of it. CI's red-`main` issue is separate. Manual runs:
 Actions → Production smoke → `suite` (deploy / nightly), `dry_run` to open or close nothing.
 
 

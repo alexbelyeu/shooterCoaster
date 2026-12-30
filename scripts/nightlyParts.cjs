@@ -1,5 +1,5 @@
 // The nightly full smoke runs as parallel parts (prod-smoke.yml `nightly-part` matrix, e2e/shards.mjs NIGHTLY_PARTS,
-// #570). Each part's artifact holds its `results.json` (the smoke writes it when it ends) and `exit-code` (the
+// #570). Each part's artifact holds its `results.json` (the smoke writes it as each step ends) and `exit-code` (the
 // `timeout`-wrapped smoke's). This folds them into the one verdict `prod-alert.cjs` reports: an exit code and one
 // results array, with a stand-in failed check for a part that timed out or left nothing.
 //
@@ -32,7 +32,8 @@ function combine(parts, capMinutes) {
     }
     if (TIMED_OUT.includes(exitCode)) {
       timedOut = true
-      results.push({ id: `part ${name}`, ok: false, problems: [`stopped at the ${capMinutes} min cap${own ? '' : ' before it reported any result'}`] })
+      const last = own?.at(-1)
+      results.push({ id: `part ${name}`, ok: false, problems: [`stopped at the ${capMinutes} min cap${last ? `; the last check to finish was ${last.id}${last.level ? ` ${last.level}` : ''}` : ' before it reported any result'}`] })
     } else {
       red = true
       if (exitCode === null) results.push({ id: `part ${name}`, ok: false, problems: ['left no result: the job failed before the smoke ended'] })
