@@ -196,7 +196,7 @@ export default function StormRoc(props: BossProps) {
     /** Its turf's middle (the mesh's origin), and the middle of the whole rock (its target). */
     const rockPos = new THREE.Vector3()
     const rockMid = new THREE.Vector3()
-    /** Its size: less while it is held close to the car by night, and as it was let go. */
+    /** Its size, kept as it was let go. */
     let rockRadius: number = ROC_CARRY.rockRadius
     const pool = Array.from({ length: ROC_THROW.pool }, (_, i): Bolt => ({
       id: `${BOSS_PROJECTILE_PREFIX}${id}:${i}`,

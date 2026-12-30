@@ -283,16 +283,12 @@ export function carryAt(out: CarryState, sinceWings: number): CarryState {
  */
 export const ROC_NIGHT = { label: 'Break the Rock!', front: 190, hits: 3 } as const
 
-/**
- * Its rock by night once it presses the car (`PRESS_AT_S`, #3073): swung, in `swingS`, to `over` radii above its open core
- * and `clear` of the hull, which tips away there; `nearSize` of itself within `near` of the rider, whole from `far`.
- */
+/** By night once it presses the car (#3073) the rock hangs `over` radii above its open core: under it, the hull tipped at the rider hides it. */
 const NIGHT_PRESS = { swingS: 0.6, nearSize: 0.45, near: 350, far: 700, over: 1.4, clear: 60 } as const
 
 export interface NightHold {
-  /** The rock's radius. */
   radius: number
-  /** Its middle's place: `front` before the core towards the rider, `over` above it. */
+  /** Its middle, `front` before the core towards the rider and `over` above it. */
   front: number
   over: number
 }
@@ -306,7 +302,7 @@ export function nightHold(out: NightHold, age: number, distance: number): void {
   out.over = NIGHT_PRESS.over * out.radius * k
 }
 
-/** The held rock's glow by its distance from the rider: whole out where a carry hangs, a hint near the car, where it would drown the facets. */
+/** The held rock's glow, 0 to 1, by its distance from the rider: near the car a full one drowns its facets. */
 export function rockGlow(distance: number): number {
   return 0.08 + 0.92 * smooth(clamp01((distance - 250) / 250))
 }
