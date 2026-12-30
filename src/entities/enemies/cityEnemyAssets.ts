@@ -151,10 +151,13 @@ if (vBeamZ > 0.002) {
   float along = dot(eye, axis);
   float across = sqrt(max(1.0 - along * along, 1e-4));
   // How squarely the wall faces the eye, over the most any part of it does: 1 along the middle, 0 at the outline.
+  // rim: the share of the wall's length over which it fades to its open end, long on the far one, seen end on.
   #ifdef FLIP_SIDED
     float wall = -1.0;
+    float rim = 0.8;
   #else
     float wall = 1.0;
+    float rim = 0.25;
   #endif
   float lean = beamSpread * along;
   float middle = clamp(wall * (dot(eye, normalize(vBeamOut)) - lean) / max(across - wall * lean, 1e-3), 0.0, 1.0);
@@ -165,7 +168,7 @@ if (vBeamZ > 0.002) {
   // Along the axis itself that nearest point flips from far ahead to behind the eye, so the light is gone by then.
   float haze = middle * middle * smoothstep(0.0, 0.1, across);
   gl_FragColor.rgb *= (${BEAM_HAZE.toFixed(2)} * haze + ${BEAM_CORE.toFixed(2)} * pow(haze, 8.0) * left) * left * vBeamSeen
-    * smoothstep(0.0, 0.8, 1.0 - vBeamZ) * smoothstep(10.0, 70.0, vBeamView.z + inward * eye.z);
+    * smoothstep(0.0, rim, 1.0 - vBeamZ) * smoothstep(10.0, 70.0, vBeamView.z + inward * eye.z);
 }
 `,
   })

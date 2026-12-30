@@ -111,8 +111,8 @@ export const HELI_BEAM_GEO = beamCone(1, BEAM_SPREAD, BEAM_COLOR)
 /** The spot on the street: a unit disc lying flat, bright in the middle. */
 export const HELI_SPOT_GEO = shadedBy(painted(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), BEAM_COLOR), (x, z) => clamp01(1 - Math.hypot(x, z)) ** 2)
 
-/** Its opacity fades it in and out; the spot's follows it. */
-export const HELI_BEAM_MAT = beamMaterial(1, BEAM_SPREAD, { opacity: 0, color: new THREE.Color().setScalar(1.8) })
+/** Its opacity fades it in and out; the spot's follows it. Brighter than a spotter's: it is short, and shows over the lit street. */
+export const HELI_BEAM_MAT = beamMaterial(1, BEAM_SPREAD, { opacity: 0, color: new THREE.Color().setScalar(2.4) })
 export const HELI_SPOT_MAT = lightMaterial({ opacity: 0, side: THREE.DoubleSide })
 
 /** The main rotor's streaks: the spot's program, so they add light and never veil what is behind. */
