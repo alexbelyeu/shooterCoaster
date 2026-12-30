@@ -508,14 +508,16 @@ export async function settingsLayout(page, label, { fromTitle = false } = {}) {
   return { ...r, problems: problems.map((p) => `${label}: ${p}`) }
 }
 
-/** #3092: a laptop's page inside its browser, and one too narrow for the Controls' third column, and big monitors (#3101). */
-const BACK_SIZES = [[1366, 625], [1280, 585], [1024, 768], [2560, 1440], [2560, 1080]]
+/** #3092: a laptop's page inside its browser, and one too narrow for the Controls' third column. */
+const BACK_SIZES = [[1366, 625], [1280, 585], [1024, 768]]
+/** Big monitors (#3101). */
+const BIG_SIZES = [[2560, 1440], [2560, 1080]]
 
-/** At `BACK_SIZES` the open Settings show the whole Back plate before any scrolling, and nothing scrolls sideways. */
-export async function backInSightProblems(page) {
+/** At `sizes` the open Settings show the whole Back plate before any scrolling, and nothing scrolls sideways. */
+export async function backInSightProblems(page, sizes = BACK_SIZES) {
   const problems = []
   const viewport = page.viewportSize()
-  for (const [width, height] of BACK_SIZES) {
+  for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height })
     await waitFrames(page, 2, { minMs: 100, maxMs: 5000 })
     const seen = await page.evaluate(() => {
@@ -638,6 +640,8 @@ export async function settingsCheck(page) {
   await page.waitForFunction(() => window.__SC_TEST__.graphics().quality === 'low', null, { timeout: 5000 }).catch(() => {})
   const picked = await page.evaluate(() => window.__SC_TEST__.graphics().quality)
   await page.locator('.settings-card input[type="range"]').first().fill('0.3')
+  // After Low: a software renderer takes seconds over a frame this big at any other quality.
+  problems.push(...(await backInSightProblems(page, BIG_SIZES)))
   if (picked !== 'low') problems.push(`clicking Low set the quality to "${picked}"`)
   const aimDefault = await page.locator('[aria-labelledby="settings-aim-label"] [aria-checked="true"]').textContent()
   if (aimDefault !== 'Normal') problems.push(`aim assist "${aimDefault}" by default, expected Normal`)
