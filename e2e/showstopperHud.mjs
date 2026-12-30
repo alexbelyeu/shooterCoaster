@@ -17,6 +17,8 @@ async function boxesOnScreen(card) {
   t.firstRide = false
   t.showstopper = false
   t.showstopperHintSeen = false
+  // A shot still flying from an earlier check would add its kill to the chain, which then never reads 138 (#3132).
+  t.bulletsHitOnly = 'none:'
   t.primeCombo(138)
   await until('the rocket to go', () => !$('.hud-showstopper') && $('.hud-combo.is-dressed .hud-combo-count')?.textContent === '138')
   t.showstopper = true
@@ -101,6 +103,7 @@ export async function showstopperHudProblems(page, label, viewports, { stamp = f
   await page.evaluate((n) => {
     window.__SC_TEST__.showstopper = false
     window.__SC_TEST__.showstopperHintSeen = true
+    window.__SC_TEST__.bulletsHitOnly = null
     window.__SC_TEST__.primeCombo(n)
   }, combo)
   return { problems: [...problems], figures }

@@ -169,7 +169,11 @@ export async function longChainProblems(page) {
   const problems = []
   const viewport = page.viewportSize()
   const { combo } = await getStats(page)
-  await page.evaluate(() => window.__SC_TEST__.primeCombo(138))
+  await page.evaluate(() => {
+    // Neither the last tap's shot nor the sideways ones below may add a kill to the chain (#3132).
+    window.__SC_TEST__.bulletsHitOnly = 'none:'
+    window.__SC_TEST__.primeCombo(138)
+  })
   const shown = await page.waitForFunction(() => {
     const meter = document.querySelector('.hud-combo.is-dressed')
     return meter?.querySelector('.hud-combo-count').textContent === '138' && meter.getAnimations({ subtree: true }).every((a) => a.playState !== 'running')
@@ -203,7 +207,10 @@ export async function longChainProblems(page) {
     problems.push(...meter.problems, ...(await sidewaysGunProblems(page, width, height, meter)))
   }
   await page.setViewportSize(viewport)
-  await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), combo)
+  await page.evaluate((n) => {
+    window.__SC_TEST__.bulletsHitOnly = null
+    window.__SC_TEST__.primeCombo(n)
+  }, combo)
   return problems
 }
 
