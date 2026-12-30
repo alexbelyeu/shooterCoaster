@@ -9,7 +9,7 @@ import { WALL_STANDOFF } from '@/entities/spawning/enemyPlacement'
 import GoldenBalloon from '@/entities/enemies/GoldenBalloon'
 import BlenderCrow from '@/entities/enemies/BlenderCrow'
 import { BOSS_COMPONENTS } from '@/entities/bosses/bossComponents'
-import { HELI_BEAM_MAT } from '@/entities/bosses/helicopterAssets'
+import { HELI_BEAM_MAT, HELI_SPOT_MAT } from '@/entities/bosses/helicopterAssets'
 import { shippedLevels } from '@/levels/shippedLevels'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
 import Atmosphere from '@/levels/environments/shared/Atmosphere'
@@ -47,7 +47,7 @@ const noop = () => {}
 const ORIGIN = new THREE.Vector3()
 
 // The Helicopter's searchlight lands past this close camera, which stands in its beam: a white sheet over him (#2900).
-HELI_BEAM_MAT.visible = false
+HELI_BEAM_MAT.visible = HELI_SPOT_MAT.visible = false
 
 const tracks = new Map<BossType, ArcTable>()
 /** The track of the level the boss ends, which the Giant Scorpion lays out its perches on. */
