@@ -37,11 +37,12 @@ export const SINKHOLE = {
  * The first is on the final lift, where the stinger comes out of the throat (`diveS` later) in the rider's frame, past the old
  * town's first jetty, which hides the throat from a wide view until 46.8 s (#2973). Before it the funnel is beside or behind the rider (40–45 s): a scorpion that burrowed sooner ploughs on ahead, its stinger open
  * to a steady gun (`ploughSpare`) and the crows with it (#2322, #2424). The second is a slow player's second chance (#2335): as the first leaves the view with the stinger
- * alive, it closes, and the one funnel opens again where the ride's last straight heads, in the frame to the run's end, an upright phone's too (#3032).
+ * alive, it closes, and the one funnel opens again where the ride's last straight heads, in the frame to the run's end, an upright phone's too (#3032):
+ * near enough to stand large there, and left of the station, which hides the stinger of one nearer the look (#3093).
  */
 export const HOLES = [
   { x: -730, z: 262, fromT: [0.878, 0.886] },
-  { x: 120, z: -520, fromT: [0.94, 0.929] },
+  { x: 20, z: -440, fromT: [0.94, 0.929] },
 ] as const
 
 /** Whether ground clutter at `p` stands clear of either funnel's mouth and lip, so nothing hangs over the hole when it opens. */
@@ -69,6 +70,14 @@ export function sinkDepth(sunk: number, sinceDive: number, under: boolean): numb
 /** Its fall (#2322), in seconds from the kill: thrown up whole out of the throat, `back` from the rider and
  * up to `slide` off its centre towards the middle of the frame (#2335), then dragged under tail first. */
 export const FALL = { heaveS: 0.35, dragS: 0.7, goneS: 2.7, up: 40, down: 380, back: 60, slide: 190 } as const
+
+/** Out of the second hole it breaches (#3093): thrown up whole, `up` over its stand, for a moment, then back down to its stub. In seconds from its burst. */
+export const BREACH = { up: 240, fromS: 0.1, riseS: 0.5, dropAt: 1.9, dropS: 0.6 } as const
+
+/** How far over its stand it is `t` s after it burst out of the second hole. */
+export function breachLift(t: number): number {
+  return BREACH.up * smooth((t - BREACH.fromS) / BREACH.riseS) * (1 - smooth((t - BREACH.dropAt) / BREACH.dropS))
+}
 
 /** How far over its fighting stand it is `t` s into its fall. */
 export function fallLift(t: number): number {
