@@ -64,14 +64,18 @@ const RIM_CACHE_KEY = 'sc-enemy-rim-v4'
 export const RIM_LIFT = { value: 1 }
 /** Shared the same way: the rim's colour laid softly over the whole body, not only its edge (0 = none). */
 export const SHEEN = { value: 0 }
+/** The moon on a bird's feathers (`birdEnemyAssets.ts`, #3074), 0 by day: here, not there, so the world's shell doesn't load the birds. */
+export const BIRD_MOON = { value: 0 }
 
 /**
  * Scales every enemy's rim (1 = as authored): a night atmosphere's `enemyRimLift` (#829), so enemies keep a bright
- * edge against a dark sky, and its `enemySheen` (#2942), which gives a black body its shape there. Scene-wide.
+ * edge against a dark sky, its `enemySheen` (#2942), which gives a black body its shape there, and its `birdMoon`
+ * (#3074), which lights the crows and skuas alone. Scene-wide.
  */
-export function setRimLift(lift: number, sheen = 0): void {
+export function setRimLift(lift: number, sheen = 0, birdMoon = 0): void {
   RIM_LIFT.value = lift
   SHEEN.value = sheen
+  BIRD_MOON.value = birdMoon
 }
 
 const RIM_PARS = /* glsl */ `
