@@ -34,6 +34,8 @@ const SPRINKLERS = { delay: 0.6, open: 1.5 } as const
 export const GROUNDED_AFTER = SPRINKLERS.delay + SPRINKLERS.open / 2
 /** Seconds after the alarm the shutters roll down over the high windows and back up, as the car dives from them, and how long each takes. */
 export const SHUTTERS = { down: 0.1, up: 4.1, roll: 0.9 } as const
+/** Seconds after the alarm a second fire engine's headlights shine in over the Medusa, midway through her fight, on a Night Ride (#3167). */
+export const SECOND_ENGINE = { down: 17.5, up: 20.5, roll: 0.9 } as const
 /** The exit signs are always lit; the alarm turns them up. */
 const SIGNS_IDLE = 0.35
 
@@ -50,14 +52,18 @@ export interface AlarmState {
   beacon: number
   /** 0..1: the sprinklers' rain. */
   rain: number
-  /** 0..1: how far the shutters are down over the high windows; after hours, the fire engine's headlights across them (`headlightsGlsl`). */
+  /** 0..1: how far the shutters are down over the high windows; after hours, the first fire engine's headlights across them (`headlightsGlsl`). */
   shutters: number
+  /** 0..1: the second engine's headlights, across the windows and up on the roof (`roofBeamFragment`); drawn after hours only. */
+  roofBeam: number
   /** 0..1: the exit signs' glow. */
   signs: number
 }
 
 // eslint-disable-next-line sc/no-hot-path-alloc -- once per mount, not per frame
-export const newAlarmState = (): AlarmState => ({ smoke: 0, alarm: 0, lights: 1, emergency: 0, beacon: 0, rain: 0, shutters: 0, signs: SIGNS_IDLE })
+export const newAlarmState = (): AlarmState => ({ smoke: 0, alarm: 0, lights: 1, emergency: 0, beacon: 0, rain: 0, shutters: 0, roofBeam: 0, signs: SIGNS_IDLE })
+
+const pass = (since: number, { down, up, roll }: { down: number; up: number; roll: number }) => smoothstep((since - down) / roll) - smoothstep((since - up) / roll)
 
 /** The alarm at level second `t`, into `out`. */
 export function fireAlarm(t: number, out: AlarmState): AlarmState {
@@ -69,7 +75,8 @@ export function fireAlarm(t: number, out: AlarmState): AlarmState {
   out.emergency = smoothstep(since / LIGHTS_FADE)
   out.lights = 1 - (1 - ALARM_LIGHTS) * out.emergency
   out.beacon = out.alarm * (0.5 - 0.5 * Math.cos(2 * Math.PI * BEACON_HZ * since))
-  out.shutters = smoothstep((since - SHUTTERS.down) / SHUTTERS.roll) - smoothstep((since - SHUTTERS.up) / SHUTTERS.roll)
+  out.shutters = pass(since, SHUTTERS)
+  out.roofBeam = pass(since, SECOND_ENGINE)
   out.signs = SIGNS_IDLE + (1 - SIGNS_IDLE) * out.alarm
   return out
 }

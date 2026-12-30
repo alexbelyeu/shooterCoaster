@@ -61,6 +61,7 @@ export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeatures
         houseLights={1 + (AFTER_HOURS.pools - 1) * afterHours}
         fittings={materials.light}
         fittingsLevel={LIGHT_BOOST * (1 + (AFTER_HOURS.fittings - 1) * afterHours)}
+        night={afterHours > 0}
       />
     </>
   )
