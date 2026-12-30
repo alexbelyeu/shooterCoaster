@@ -62,7 +62,7 @@ describe('level10: the plunge down the shaft (#3052)', () => {
   const profile = rideProfile(table, rideModel(level.track, table), RUN_SECONDS)
   const tenths = Array.from({ length: 12 }, (_, i) => 80 + i)
 
-  it.each([['desktop', 16 / 9], ['upright phone', 390 / 844]])('%s: a bat of it is in the frame from the crest to the foot, 8 to 9.1 s', (_, aspect) => {
+  it.each([['desktop', 16 / 9], ['upright phone', 390 / 844]])('%s: two bats of it are in the frame from the crest to the foot, 8 to 9.1 s', (_, aspect) => {
     const tanUp = Math.tan((fovForAspect(BASE_VERTICAL_FOV, aspect) * Math.PI) / 360)
     for (const seed of [1337, 1, 7]) {
       const bats = plunge.flatMap((wave) => {
@@ -74,11 +74,11 @@ describe('level10: the plunge down the shaft (#3052)', () => {
         }).map((p) => p.position)
       })
       expect(bats).toHaveLength(8)
-      const empty = tenths.filter((t) => {
+      const thin = tenths.filter((t) => {
         const frame = riderFrame(table, indexAhead(table, 0, profile[t]), trackScale)
-        return !bats.some((p) => inFrustum(frame, p, maxReadableDistance('bat'), tanUp * aspect, tanUp))
+        return bats.filter((p) => inFrustum(frame, p, maxReadableDistance('bat'), tanUp * aspect, tanUp)).length < 2
       })
-      expect(empty, `seed ${seed}: tenths of a second with none`).toEqual([])
+      expect(thin, `seed ${seed}: tenths of a second with fewer`).toEqual([])
     }
   })
 })
