@@ -91,6 +91,7 @@ export function resetRunTally() {
   e2eGolemFeeds.clear()
   e2eJellies.charges = 0
   e2eJellies.pops = 0
+  e2eJellies.left = 0
   e2eFreeze.statues = 0
   e2eFreeze.shatters = 0
   e2eFreeze.blocked = 0
@@ -103,8 +104,8 @@ export function resetRunTally() {
  */
 export const belayHunting = { on: true }
 
-/** Charge the Jelly (#1374), written by `Jellyfish.tsx` when the e2e flag is on: each live jelly's charge, and this run's charging hits and full-charge pops. */
-export const e2eJellies = { charge: new Map<string, number>(), charges: 0, pops: 0 }
+/** Charge the Jelly (#1374), written by `Jellyfish.tsx` when the e2e flag is on: each live jelly's charge, and this run's charging hits, full-charge pops and jellies left charged that burst (#3070). */
+export const e2eJellies = { charge: new Map<string, number>(), charges: 0, pops: 0, left: 0 }
 export function recordE2EJellyCharge(id: string, charge: number, popped: boolean) {
   if (!isE2E) return
   if (popped) {
@@ -114,6 +115,14 @@ export function recordE2EJellyCharge(id: string, charge: number, popped: boolean
     e2eJellies.charges++
     e2eJellies.charge.set(id, charge)
   }
+}
+
+/** A jelly left charged bursts: no shot lands on that frame, so the run's tally takes the kill here. */
+export function recordE2EJellyLeft(id: string) {
+  if (!isE2E) return
+  e2eJellies.left++
+  e2eJellies.charge.delete(id)
+  if (countsInTally(id)) runTally.killed.add(id)
 }
 
 /** This run's lava golems fed by fire imps (#1611): each golem's feeds, by id. */

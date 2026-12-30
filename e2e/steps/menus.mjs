@@ -258,16 +258,25 @@ async function wallCheck(page, levels) {
   return { problems, figures }
 }
 
-/** A 1280x720 window and a 1366x768 laptop's page inside its browser; `foot`: the plates under the wall show without scrolling too. */
+/** A 1280x720 window, 1366x768 and 1280x720 laptops' pages inside their browsers (#3092), iPads on their side and upright (#3076), and big monitors (#3101). */
 const STARRED_SIZES = [
-  { width: 1280, height: 720, foot: true },
-  { width: 1366, height: 650, foot: false },
+  { width: 1280, height: 720 },
+  { width: 1366, height: 650 },
+  { width: 1366, height: 625 },
+  { width: 1280, height: 585 },
+  { width: 1180, height: 820 },
+  { width: 1133, height: 744 },
+  { width: 820, height: 1180 },
+  { width: 2560, height: 1440 },
+  { width: 2560, height: 1080 },
 ]
 
 /** Too short for two rows of boards, so the keys have to scroll to the lower one. */
-const SHORT_WINDOW = { width: 1366, height: 560 }
+const SHORT_WINDOW = { width: 1366, height: 530 }
 
 const MIN_TEXT_PX = 12
+/** #3101: at 2560x1440 the wall spans this much of the width, in type no smaller than this. */
+const BIG_WALL = { width: 2560, share: 0.65, textPx: 16 }
 
 /** #2940: a board grows once it is starred, so the wall is measured with none, half and all of them won; leaves the save as it found it. */
 async function starredWallProblems(page, levels) {
@@ -289,15 +298,29 @@ async function starredWallProblems(page, levels) {
       each(() => [{ initials: 'WWW', score: 128450, stars: 3, date: 1 }]),
       each((id) => medalIds[id]),
     )
-    for (const { width, height, foot } of STARRED_SIZES) {
+    for (const { width, height } of STARRED_SIZES) {
       await page.setViewportSize({ width, height })
       await page.waitForTimeout(100)
-      const seen = await page.evaluate(starredWallFigures, MIN_TEXT_PX)
+      const big = width === BIG_WALL.width && height === 1440
+      const minPx = big ? BIG_WALL.textPx : MIN_TEXT_PX
+      const seen = await page.evaluate(starredWallFigures, minPx)
       const at = `${width}x${height} with ${starred} rides starred`
       if (seen.boardsOff.length) problems.push(`boards cut off at ${at}: ${seen.boardsOff.join(', ')}`)
-      if (foot && seen.platesOff.length) problems.push(`out of sight at ${at}: ${seen.platesOff.join(', ')}`)
-      if (seen.small.length) problems.push(`text under ${MIN_TEXT_PX} px at ${at}: ${seen.small.join(', ')}`)
+      if (seen.spilt.length) problems.push(`boards wider than their place at ${at}: ${seen.spilt.join(', ')}`)
+      if (seen.platesOff.length) problems.push(`out of sight at ${at}: ${seen.platesOff.join(', ')}`)
+      if (seen.small.length) problems.push(`text under ${minPx} px at ${at}: ${seen.small.join(', ')}`)
+      if (big && seen.span < BIG_WALL.share) problems.push(`the wall spans ${(seen.span * 100).toFixed(0)}% of the width at ${at}`)
       if (starred === ids.length) await page.screenshot({ path: path.join(OUT, `levelSelect-starred-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+    }
+  }
+  // An upright tablet's prize ticket, the narrowest, prints every ride's medals whole (#3092).
+  for (const [width, height] of [[820, 1180], [744, 1133]]) {
+    await page.setViewportSize({ width, height })
+    for (const id of ids) {
+      await page.locator(`.level-card[data-level="${id}"]`).focus()
+      await page.waitForSelector(`.level-prizes[data-level="${id}"]`, { timeout: 5000 })
+      const cut = await page.evaluate(() => [...document.querySelectorAll('.level-prizes .level-feat-line')].filter((el) => el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent))
+      if (cut.length) problems.push(`medal text cut at ${width}x${height} on ${id}: ${cut.join(', ')}`)
     }
   }
   await page.setViewportSize(SHORT_WINDOW)
@@ -330,14 +353,20 @@ function starredWallFigures(minPx) {
       return over > 0 ? [`${name(el)} by ${over} px`] : []
     })
   const lettered = [...wall.querySelectorAll('*')].filter((el) => el.offsetParent && [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim()))
+  const cards = [...wall.querySelectorAll('.level-card')].map((el) => el.getBoundingClientRect())
   return {
+    span: (Math.max(...cards.map((r) => r.right)) - Math.min(...cards.map((r) => r.left))) / window.innerWidth,
     boardsOff: off('.level-card[data-level]', (el) => el.dataset.level),
-    platesOff: off('.level-select-pass', (el) => el.firstChild.data.trim()),
+    platesOff: off('.level-select-pass, .level-booth > .level-card', (el) => (el.querySelector('.level-ticket-title') ?? el.firstChild).textContent.trim()),
+    spilt: [...wall.querySelectorAll('.level-card[data-level]')].flatMap((el) => {
+      const over = el.querySelector('.fair-board').offsetWidth - el.offsetWidth
+      return over > 1 ? [`${el.dataset.level} by ${over} px`] : []
+    }),
     small: lettered.filter((el) => parseFloat(getComputedStyle(el).fontSize) < minPx).map((el) => el.className),
   }
 }
 
-const SOUND_SIZES = [[1280, 720], [1366, 768], [960, 540], [1920, 1080], [1024, 768], [390, 844], [844, 390]]
+const SOUND_SIZES = [[1280, 720], [1366, 768], [960, 540], [1920, 1080], [2560, 1440], [1024, 768], [390, 844], [844, 390]]
 
 /**
  * #2773: with every ride locked, some open and all open, at each size and all the way down the scroll, the sound button covers
@@ -479,6 +508,31 @@ export async function settingsLayout(page, label, { fromTitle = false } = {}) {
   return { ...r, problems: problems.map((p) => `${label}: ${p}`) }
 }
 
+/** #3092: a laptop's page inside its browser, and one too narrow for the Controls' third column. */
+const BACK_SIZES = [[1366, 625], [1280, 585], [1024, 768]]
+/** Big monitors (#3101). */
+const BIG_SIZES = [[2560, 1440], [2560, 1080]]
+
+/** At `sizes` the open Settings show the whole Back plate before any scrolling, and nothing scrolls sideways. */
+export async function backInSightProblems(page, sizes = BACK_SIZES) {
+  const problems = []
+  const viewport = page.viewportSize()
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height })
+    await waitFrames(page, 2, { minMs: 100, maxMs: 5000 })
+    const seen = await page.evaluate(() => {
+      const root = document.querySelector('.settings-screen')
+      root.scrollTop = 0
+      const { top, bottom } = root.querySelector('.settings-back').getBoundingClientRect()
+      return { top: Math.round(top), bottom: Math.round(bottom), whole: top >= 0 && bottom <= window.innerHeight, hScroll: root.scrollWidth > root.clientWidth }
+    })
+    if (!seen.whole) problems.push(`Settings' Back (${seen.top} to ${seen.bottom}) is not whole at ${width}x${height}`)
+    if (seen.hScroll) problems.push(`settings scroll sideways at ${width}x${height}`)
+  }
+  await page.setViewportSize(viewport)
+  return problems
+}
+
 const savedPauseKey = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('shootercoaster-bindings') ?? 'null')?.keys.pause ?? 'Escape')
 
 /** Rebind pause to `key` in the open Settings' Controls (#998); null clicks Reset. */
@@ -578,6 +632,7 @@ export async function settingsCheck(page) {
   const layout = await settingsLayout(page, 'desktop 1280x720', { fromTitle: true })
   problems.push(...layout.problems)
   await page.screenshot({ path: path.join(OUT, 'settings.png'), timeout: SHOT_TIMEOUT })
+  problems.push(...(await backInSightProblems(page)))
   // Low first (#1327): the title's scene behind the card renders at its cheapest for the rest of the step.
   const before = await page.evaluate(() => window.__SC_TEST__.graphics().quality)
   if (before !== 'auto') problems.push(`quality "${before}" by default, expected auto`)
@@ -585,10 +640,15 @@ export async function settingsCheck(page) {
   await page.waitForFunction(() => window.__SC_TEST__.graphics().quality === 'low', null, { timeout: 5000 }).catch(() => {})
   const picked = await page.evaluate(() => window.__SC_TEST__.graphics().quality)
   await page.locator('.settings-card input[type="range"]').first().fill('0.3')
+  // After Low: a software renderer takes seconds over a frame this big at any other quality.
+  problems.push(...(await backInSightProblems(page, BIG_SIZES)))
   if (picked !== 'low') problems.push(`clicking Low set the quality to "${picked}"`)
   const aimDefault = await page.locator('[aria-labelledby="settings-aim-label"] [aria-checked="true"]').textContent()
   if (aimDefault !== 'Normal') problems.push(`aim assist "${aimDefault}" by default, expected Normal`)
+  const aimNote = () => page.locator('#settings-aim-label .settings-note').textContent()
+  if (!/not a mouse/.test(await aimNote())) problems.push(`aim assist tells a mouse "${await aimNote()}"`)
   await page.getByRole('radio', { name: 'Strong', exact: true }).click({ timeout: 30000 })
+  if (/tap|finger/.test(await aimNote())) problems.push(`aim assist Strong tells a mouse "${await aimNote()}"`)
   await page.getByRole('switch', { name: /^Large crosshair/ }).click({ timeout: 30000 })
   const standOutSwitch = page.getByRole('switch', { name: /^Stand-out targets/ })
   if (await standOutSwitch.isChecked({ timeout: 30000 })) problems.push('Stand-out targets is on in a fresh browser')

@@ -119,7 +119,7 @@ export async function endingCheck(newPage, levels) {
     return { withPlate, without }
   })
   if (Math.abs(wall.withPlate - wall.without) > 1) problems.push(`the ending's plate moves the 1280x720 wall: ${JSON.stringify(wall)}`)
-  for (const width of [960, 1024, 1180, 1280]) {
+  for (const width of [744, 960, 1024, 1180, 1280]) {
     await page.setViewportSize({ width, height: 720 })
     const hook = await page.evaluate(() => document.querySelector('.prize-hook').getBoundingClientRect().width)
     if (hook < 13) problems.push(`the ending's plate squeezes the prize shelf at ${width} px: a hook is ${hook.toFixed(1)} px wide, expected 13`)

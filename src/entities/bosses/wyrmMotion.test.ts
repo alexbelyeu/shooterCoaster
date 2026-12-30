@@ -3,8 +3,8 @@ import { createEchoPings, emitPing } from '@/combat/echo'
 import { MINE_WYRM } from './bossSpecs'
 import { COIL_BEATS, COIL_LUNGE, COIL_RISE } from './wyrmCoil.hot'
 import {
-  HUNT_PERIOD, Stage, WYRM_FRAME, WYRM_HEAR, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, clampToFrame, crystalsShut,
-  earFlare, huntAt, lungeReach, pickLungeTarget, rearAmount, sinkDepth, tellBegan, type HuntState,
+  HEART_WEAVE, HUNT_PERIOD, Stage, WYRM_FRAME, WYRM_HEAR, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, clampToFrame, crystalsShut,
+  earFlare, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, sinkDepth, tellBegan, type HuntState,
 } from './wyrmMotion.hot'
 
 const hunt = (age: number): HuntState => huntAt({ stage: Stage.Idle, k: 0, cycle: -1 }, age)
@@ -89,6 +89,13 @@ describe('mine wyrm motion', () => {
     expect(sinkDepth(10, hunt(WYRM_HUNT.first + HUNT_PERIOD - WYRM_HUNT.diveS / 2), -1, 0)).toBeCloseTo(WYRM_HUNT.sink)
     expect(sinkDepth(10, idle, -1, 1)).toBeCloseTo(WYRM_HUNT.sink)
     expect(sinkDepth(10, idle, 5, 0)).toBeGreaterThan(WYRM_HUNT.sink)
+  })
+
+  it('swings the first heart to one side, then to the other by turns, without a jump', () => {
+    const { first, every, moveS } = HEART_WEAVE
+    expect(heartWeave(0)).toBe(0)
+    expect([0, 1, 2, 3].map((n) => heartWeave(first + n * every + moveS))).toEqual([-1, 1, -1, 1])
+    for (let t = 0; t < 10; t += 1 / 60) expect(Math.abs(heartWeave(t + 1 / 60) - heartWeave(t))).toBeLessThan(0.1)
   })
 
   // 10.5 s, not #2038's 12: the second its crystals were open in the rock and the half second its heart stayed shut in

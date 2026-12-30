@@ -27,6 +27,7 @@ const TELL_BANNER_WAIT_MS = 1000
  * Spawn choreography (#30): the crow wave's tell must lead it, then its V flies in, frozen for `level2-wave.png`.
  * The run is paused and resumed between the tell and the wave: the wave must still come, and no tell or wave twice (#198).
  * The level timer is held on the tick the tell fires, so the pause lands in that gap on any runner, however fast (#279).
+ * All of it is set before the run starts, which plays up to 10 s of level time before `levelReady` on a busy runner (#3110).
  */
 export async function waveCheck(page) {
   const { level, type, label, minOnScreen } = WAVE_CHECK
@@ -40,11 +41,19 @@ export async function waveCheck(page) {
     const push = s.waveEvents.push.bind(s.waveEvents)
     s.waveEvents.push = (...entries) => {
       for (const e of entries.filter((e) => e.label === l)) {
-        if (e.kind === 'incoming') s.holdLevelTime = true
-        else arrivedAt ??= s.rideLevelTime()
+        if (e.kind === 'incoming') {
+          s.holdLevelTime = true
+          s.heldAt = s.rideLevelTime()
+        } else arrivedAt ??= s.rideLevelTime()
       }
       return push(...entries)
     }
+    // Noted in the page: the card is up 1.5 s of wall time, which a poll can miss.
+    new MutationObserver((_, observer) => {
+      if (s.heldAt === undefined || ![...document.querySelectorAll('.wave-banner-text')].some((el) => el.textContent === l)) return
+      s.tellCard = { pulse: !!document.querySelector('.wave-tell'), text: l }
+      observer.disconnect()
+    }).observe(document.body, { childList: true, characterData: true, subtree: true })
     s.rideRun = window.__SC_STEP_SETTLED__(step, () => {
       const levelTime = s.rideLevelTime()
       // Nor while the tell holds the timer or the run is paused: a step would still move the car.
@@ -60,14 +69,9 @@ export async function waveCheck(page) {
     .waitForFunction(([k, l]) => window.__SC_TEST__.waveEvents.find((e) => e.kind === k && e.label === l) ?? null, [kind, label], { timeout: 90000, polling: 200 })
     .then((h) => h.jsonValue(), () => null)
   const tell = await event('incoming')
-  // Read every banner card, not the first: an earlier wave's card can still be mounted for its 0.2 s exit
-  // (AnimatePresence) while the tell's own card commits, so wait briefly for the tell's label among them.
   const tellShown = tell
     ? await page
-      .waitForFunction((l) => {
-        const texts = [...document.querySelectorAll('.wave-banner-text')].map((el) => el.textContent)
-        return texts.includes(l) ? { pulse: !!document.querySelector('.wave-tell'), text: l } : null
-      }, label, { timeout: TELL_BANNER_WAIT_MS, polling: 50 })
+      .waitForFunction(() => window.__SC_TEST__.tellCard, null, { timeout: TELL_BANNER_WAIT_MS, polling: 50 })
       .then((h) => h.jsonValue(), () => page.evaluate(() => ({
         pulse: !!document.querySelector('.wave-tell'),
         text: [...document.querySelectorAll('.wave-banner-text')].map((el) => el.textContent).join(' | ') || null,
@@ -78,10 +82,12 @@ export async function waveCheck(page) {
     const s = window.__SC_TEST__
     s.setPhase('paused')
     s.holdLevelTime = false
-    return { levelTime: s.nextWave()?.levelTime ?? null, arrived: s.waveEvents.find((e) => e.kind === 'announce' && e.label === l) ?? null }
+    return { heldAt: s.heldAt, levelTime: s.rideLevelTime(), arrived: s.waveEvents.find((e) => e.kind === 'announce' && e.label === l) ?? null }
   }, label)
   if (atPause.arrived)
     problems.push(`the wave arrived at ${atPause.arrived.levelTime?.toFixed(2)} s, before the pause at ${atPause.levelTime?.toFixed(2)} s: the pause between tell and wave was skipped`)
+  if (tell && atPause.levelTime !== atPause.heldAt)
+    problems.push(`the level timer ran on from the tell at ${atPause.heldAt?.toFixed(2)} s to ${atPause.levelTime?.toFixed(2)} s before the pause`)
   await page.waitForTimeout(WAVE_PAUSE_MS)
   await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
   const arrival = await event('announce')

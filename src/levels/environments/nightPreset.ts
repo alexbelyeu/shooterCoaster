@@ -8,7 +8,7 @@ import { ATMOSPHERES, type AtmosphereConfig } from './atmosphere'
  * `combineFog`'s base fog and the post grade. A biome with no entry has no Night Ride; the city and the mine, dark already, have `SUNRISE` and `DAY_SHIFT`.
  *
  * The moon is the sun slot (`sunDirection`, a small cool disc); the directional light stays strong enough, and the
- * hemisphere fill bright enough, for enemies to read against the dark sky. `lampGlow` lights the biome's own lamps (the aurora, the lava, the gym's work lights in place of its house lights, the jungle temple's torches and fireflies, the harbour's lighthouse), `enemyRimLift` brightens the enemies' edges, `enemySheen` their bodies too.
+ * hemisphere fill bright enough, for enemies to read against the dark sky. `lampGlow` lights the biome's own lamps (the aurora, the lava, the gym's work lights in place of its house lights, the jungle temple's torches and fireflies, the harbour's lighthouse), `enemyRimLift` brightens the enemies' edges, `enemySheen` their bodies too, `birdMoon` the feathers of the crows and skuas.
  */
 export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
   // The fair after dark: deep blue sky, a high moon, the midway's bulbs and the wheels' cabins lit
@@ -93,6 +93,7 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
     },
     lampGlow: 1,
     enemyRimLift: 2.5,
+    birdMoon: 1.45,
     aerialFog: { strength: 0 },
   },
   // Open sea under a low moon: its path on the water ahead, the jellyfish glowing from inside
@@ -177,6 +178,7 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
     // The aurora (`ArcticFeatures`)
     lampGlow: 1,
     enemyRimLift: 2.5,
+    birdMoon: 1.2,
     aerialFog: { strength: 0 },
   },
   // Black ash night: no red in the sky, the key light the volcano's and the fill coming up off the lava, which burns hotter

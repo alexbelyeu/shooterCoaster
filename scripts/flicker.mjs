@@ -11,7 +11,7 @@ export const FLICKER_GRID = { cols: 8, rows: 6 }
 export const FLICKER_JUMP = 18
 export const FLICKER_RETURN = 6
 
-/** The scene canvas (no HUD) drawn down to this, enough to see a region of the grid light up. */
+/** The scene canvas (no HUD, no gun) drawn down to this, enough to see a region of the grid light up. */
 export const FLICKER_PROBE = { width: 96, height: 54 }
 /** Level seconds between counted probes: the pacing step's settled step, which every `flickerSpikesMax` was set on. */
 export const FLICKER_STEP_S = 0.5

@@ -56,6 +56,12 @@
     </script>
     <!-- Visually hidden, never display:none: crawlers and screen readers read the #about text, players never see it. -->
     <style>
+      /* The menus and HUD grow with a window over 1600x900 (#3101), by its tighter side: rem through the root's size, and px
+         through --u, which scripts/uiPx.mjs writes into every px length of the stylesheets. src/ui/uiScale.ts is the same sum. */
+      :root {
+        --u: clamp(1PX, min(100vw / 1600, 100vh / 900), 2PX);
+        font-size: clamp(100%, min(1vw, 100vh / 56.25), 200%);
+      }
       .visually-hidden {
         position: absolute;
         width: 1px;

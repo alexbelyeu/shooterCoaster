@@ -79,7 +79,7 @@ describe('the boss step rides to its boss (#769)', () => {
     const throat = guardianThroat(table)!
     const s = check.lastShot!.at * table.length
     expect(s).toBeGreaterThan(throat.mouthS)
-    expect(s).toBeLessThan(throat.heartS - GUARDIAN_DIVE.rearAhead)
+    expect(s).toBeLessThan(throat.heartS - GUARDIAN_DIVE.recoilAhead)
   })
 
   it("level2: lastRideTo reaches the Giant Scorpion's dive, before the run ends", () => {

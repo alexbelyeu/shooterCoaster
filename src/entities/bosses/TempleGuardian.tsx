@@ -1,4 +1,3 @@
-import { getCollisionTargets } from '@/combat/CollisionManager'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -9,7 +8,7 @@ import { encore } from '@/levels/environments/biomes/jungle/encore'
 import { GUARDIAN_DUST_DEATH_STYLE, GUARDIAN_PART_DEATH_STYLE, RUBBLE_DEATH_STYLE } from '@/effects/worldDeathStyles/jungle'
 import { TEMPLE_SPIDER_GEO } from '@/entities/enemies/jungleEnemyAssets'
 import { SCORE_VALUES } from '@/levels/scoring'
-import { GUARDIAN_BANKS, GUARDIAN_SITE } from '@/levels/environments/biomes/jungle/config'
+import { GUARDIAN_BANKS } from '@/levels/environments/biomes/jungle/config'
 import { distanceAtT } from '@/track/arcLength.hot'
 import { DUSK } from '@/levels/environments/shared/dusk'
 import { isNarrow } from '@/track/cameraFov.hot'
@@ -30,10 +29,10 @@ import {
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  GUARDIAN_NIGHT, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_WADE,
-  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, buried, burnsTrue, crumbleSink, crumbleTilt, falseGlow, footfallBetween, footing, guardianShut, heartOnBrow,
-  heartRadius, jawAngle, leanTarget, nextStance, rearOffset, rearSwapped, riseOffset,
-  slamClock, slamMomentBetween, slamRaise, throatFall, throatRecoil, type GuardianStance,
+  GUARDIAN_HEAD_AT, GUARDIAN_NIGHT, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_WADE,
+  GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, buried, burnsTrue, crumbleSink, crumbleTilt, falseGlow, footfallBetween, footing, guardianShut,
+  jawAngle, leanTarget, nextStance, riseOffset,
+  slamClock, slamMomentBetween, slamRaise, throatFall, throatRecoil, type GuardianBank, type GuardianStance,
 } from './guardianMotion.hot'
 import { JUNGLE_GUARDIAN_THROAT as throat } from '@/levels/environments/biomes/jungle/jungleLevel'
 
@@ -44,8 +43,6 @@ const ARM_REST = -0.75
 const ARM_RAISED = -2.6
 /** Each glyph's size: the chest's biggest, the eyes' smallest. */
 const GLYPH_SCALE = { chest: 1, eye: 0.62, heart: 0.24 }
-/** Its heart's glyph on its brow once it has reared up (a miss, #1419): the brow glyph's size it had before. */
-const HEART_REARED_SCALE = 0.78 / GLYPH_SCALE.heart
 const HEART = 'heart'
 /** His upper lip, where his spiders drop from: over the line to his heart, still in an upright phone's frame close by. */
 const LIP = [0, 495, 262] as const
@@ -115,8 +112,8 @@ const SPIDERS: BossProjectileKind = {
  * From its last bank on the temple's spiders spill off its lip, a kill each (#2728).
  * Swallowed (#1419): with its eyes broken it lunges and drops its head across the rails at the straight's end (`guardianThroat.ts`) and
  * the car rides into its mouth, its heart glowing in the back of its throat. Beaten there, it cracks round the car, wrenches
- * its head back off the rails and topples back into the ground (#2004); missed, it sinks away and rears up at its site, its
- * heart on its brow. Beaten standing, it crumbles into the ground. A cloud of dust rolls out over the ride either way, and
+ * its head back off the rails and topples back into the ground (#2004); missed, or its eyes left unbroken (#3096), it holds its
+ * head further back along the rails, its face ahead of the car to the run's end. Beaten standing, it crumbles into the ground. A cloud of dust rolls out over the ride either way, and
  * the run ends on its fall (`endsRun`).
  */
 export default function TempleGuardian(props: BossProps) {
@@ -153,7 +150,6 @@ export default function TempleGuardian(props: BossProps) {
   }, [camera, groundFn])
 
   const move = useMemo(() => {
-    const heartTarget = `boss:${id}:${HEART}`
     let placed = false
     let yaw = 0
     let lean = 0
@@ -165,8 +161,6 @@ export default function TempleGuardian(props: BossProps) {
     /** Where it stands, and where it set off from in this stance: its base, on the ground or sunk below it. */
     const at = new THREE.Vector3()
     const from = new THREE.Vector3()
-    /** Whether its head has lain across the rails. */
-    let laid = false
     let nextShake = 0
     let hurled = 0
     let rumbles = 0
@@ -221,58 +215,45 @@ export default function TempleGuardian(props: BossProps) {
       const since = age - stanceAt
       const wading = fighting && (stance === 'wade' || stance === 'return')
       const place = GUARDIAN_STANCES[stance].place
+      const bank = place in GUARDIAN_BANKS ? GUARDIAN_BANKS[place as GuardianBank] : null
+      const { back, up, side } = GUARDIAN_HEAD_AT[place as keyof typeof GUARDIAN_HEAD_AT] ?? GUARDIAN_HEAD_AT.throat
       /** 0 to 1 through its lunge, and 1 while it lies there. */
-      const lunge = stance === 'dive' ? clamp01(since / GUARDIAN_DIVE.lungeS) : stance === 'lowered' ? 1 : 0
-      if (stance === 'lowered') laid = true
-      const swapped = rearSwapped(stance, since)
-      // Posed head down across the rails: from halfway through its lunge until halfway through a rear from there. Beaten there
-      // it stays so (its stance stops with the fight): it breaks round the car.
-      const down = lunge >= 0.5 || (stance === 'rear' && !swapped && laid)
-      const bank = place !== 'throat' && place !== 'site' && GUARDIAN_BANKS[place]
-      const standing = bank || stance === 'reared'
+      const lunge = stance === 'dive' || stance === 'loom' ? clamp01(since / GUARDIAN_DIVE.lungeS) : bank ? 0 : 1
+      // Beaten there it stays so (its stance stops with the fight): it breaks round the car.
+      const down = lunge >= 0.5
       // Under the night's own dark he keeps the day's stone, lit by his glow
       const dusk = night ? 0 : DUSK.value
       GUARDIAN_STONE_MAT.color.lerpColors(STONE_DAY, STONE_DUSK, dusk)
       GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : STONE_GLOW.dusk * dusk
       GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * dusk
-      const slamming = fighting && standing && !wading
+      const slamming = fighting && bank && !wading
 
-      // Its glyphs shut through each slam while it stands; its heart shut through the lunge and the rear.
+      // Its glyphs shut through each slam while it stands; its heart shut through the lunge.
       const clock = slamClock(stance, since)
-      const shut = fighting && (standing ? !wading && guardianShut(clock) : stance !== 'lowered')
+      const shut = fighting && (bank ? !wading && guardianShut(clock) : lunge < 1 && (stance === 'dive' || broken >= HEART_AT))
       const risen = stance !== 'first' || !buried(clock)
       if (night && fighting && risen && !called) {
         called = true
         eventBus.emit('wave:announce', GUARDIAN_NIGHT.label, 'line')
       }
       // Through his slams too, or the night has less open than the day.
-      const dealt = night && fighting && standing && risen
+      const dealt = night && fighting && risen
       for (let i = 0; i < WEAK_POINTS.length; i++) {
         const paired = dealt && i < HEART_AT && state.hp[i] > 0 && state.hp[i ^ 1] > 0
         retract(WEAK_POINTS[i].id, paired ? !burnsTrue(i, age) : shut)
       }
       if (night) GUARDIAN_FALSE_MAT.emissiveIntensity = falseGlow(age)
-      // Hit as drawn: small in its throat, the old brow glyph's size on its brow (a target registered at the spec's throat size).
-      const radius = heartRadius(stance, down)
-      for (const target of getCollisionTargets()) if (target.id === heartTarget) target.radiusSq = radius * radius
-      const heart = parts.get(HEART)
-      if (heart && heartOnBrow(stance, down)) {
-        heart.position.fromArray(GUARDIAN_BODY.brow)
-        heart.scale.setScalar(HEART_REARED_SCALE)
-      }
-
-      // Its base: over the rails from bank to bank, onto them in the lunge, at its site after a rear.
+      // Its base: over the rails from bank to bank, onto them in the lunge, and back along them off the car.
       const { pose, along } = throat
-      if (place === 'throat') at.lerpVectors(from, _p.set(pose.x, pose.y, pose.z), smooth(lunge))
-      else if (bank) {
+      if (bank) {
         const k = wading ? smooth(since / GUARDIAN_WADE.seconds) : 1
         const { y } = at
         at.lerpVectors(from, _p.set(bankX(bank, _cam.x, narrow), 0, bankZ(bank, pose.z, narrow)), k)
         const ground = groundFn(GUARDIAN_BANKS.first.x, pose.z)
         at.y = placed ? damp(y, footing(broken, ground, bank.y), 1 / SINK_TAU, dt) : ground
-      } else if (swapped) {
-        const y = footing(broken, groundFn(GUARDIAN_SITE.x, GUARDIAN_SITE.z), GUARDIAN_SITE.eyesY, GUARDIAN_SITE.heartY)
-        at.set(GUARDIAN_SITE.x, damp(at.y, y, 1 / SINK_TAU, dt), GUARDIAN_SITE.z)
+      } else {
+        _p.set(pose.x + along[0] * back, pose.y + along[1] * back + up, pose.z + along[2] * back + (narrow ? 0 : side))
+        at.lerpVectors(from, _p, stance === 'recoiled' ? throatRecoil(since) / GUARDIAN_THROAT_DEFEAT.recoil : smooth(lunge))
       }
 
       const raise = slamming ? slamRaise(clock) : 0
@@ -280,22 +261,21 @@ export default function TempleGuardian(props: BossProps) {
       yaw = placed
         ? approachAngle(yaw, target, smoothingFactor(dt, 1 / TURN_TAU))
         : target
-      lean = damp(lean, fighting && standing ? leanTarget(age, raise) : 0, 1 / GUARDIAN_LEAN.tau, dt)
+      lean = damp(lean, fighting && bank ? leanTarget(age, raise) : 0, 1 / GUARDIAN_LEAN.tau, dt)
       root.scale.setScalar(GUARDIAN_SCALE)
       root.rotation.order = 'YXZ'
-      const lift = riseOffset(age) + rearOffset(stance, since)
+      const lift = riseOffset(age)
       /** Where it is in its stride: 0 with both feet down. */
       const stride = wading ? Math.sin((since / GUARDIAN_WADE.seconds) * GUARDIAN_WADE.strides * Math.PI) : 0
       root.rotation.z = stride * GUARDIAN_WADE.roll
-      // Its head goes down over the whole lunge, and stays down until it has sunk out of sight.
-      const bow = down && !lunge ? 1 : smooth(lunge)
+      const bow = smooth(lunge)
       root.rotation.y = approachAngle(yaw, pose.yaw, bow)
       root.rotation.x = lean + (pose.pitch - lean) * bow
       if (down) {
-        const back = throatRecoil(sinceDefeat)
+        const recoil = back ? 0 : throatRecoil(sinceDefeat)
         const fall = throatFall(sinceDefeat)
         root.rotation.x -= GUARDIAN_THROAT_DEFEAT.tilt * fall
-        root.position.set(at.x + along[0] * back, at.y + along[1] * back + lift - GUARDIAN_THROAT_DEFEAT.sinkDepth * fall, at.z + along[2] * back)
+        root.position.set(at.x + along[0] * recoil, at.y + along[1] * recoil + lift - GUARDIAN_THROAT_DEFEAT.sinkDepth * fall, at.z + along[2] * recoil)
       } else {
         root.rotation.x += crumbleTilt(sinceDefeat)
         root.position.set(at.x, at.y + lift + crumbleSink(sinceDefeat) + Math.abs(stride) * GUARDIAN_WADE.heave, at.z)
@@ -305,8 +285,8 @@ export default function TempleGuardian(props: BossProps) {
       // Hidden, the head would be hollow round the rails as it falls.
       if (throatRef.current) throatRef.current.visible = down
       // The throat's dark section (`jungleTrack.ts`) only while its head lies across the rails, whole: not where it stands
-      // on (eyes unbroken or broken late), sank away (a miss) or crumbled ahead of the car (its heart shot from down the straight).
-      DARK_GATE.value = broke ? 0 : damp(DARK_GATE.value, down ? 1 : 0, 1 / THROAT_DARK_TAU, dt)
+      // on, further back (a miss, its eyes unbroken) or crumbled ahead of the car (its heart shot from down the straight).
+      DARK_GATE.value = broke ? 0 : damp(DARK_GATE.value, down && place === 'throat' ? 1 : 0, 1 / THROAT_DARK_TAU, dt)
       if (!placed) {
         placed = true
         burst(_p.set(at.x, at.y + 80, at.z), GUARDIAN_BREAK_DEATH_STYLE, RISE_TRAUMA)
@@ -335,12 +315,12 @@ export default function TempleGuardian(props: BossProps) {
       }
       if (wading && footfallBetween(since - dt, since)) pound()
       // From its last bank on, with one eye or its heart left to shoot, it sheds spiders (#2728); its throat shakes round the car inside.
-      if (fighting && (stance === 'near' || stance === 'lowered') && age >= nextShake) {
-        const inside = rideS >= throat.mouthS
+      if (fighting && (stance === 'near' || lunge === 1) && age >= nextShake) {
+        const inside = stance === 'lowered' && rideS >= throat.mouthS
         nextShake = age + (inside ? THROAT_RUMBLE_EVERY_S : SHED_EVERY_S[narrow ? 'narrow' : 'wide'])
         if (inside) {
           shake(THROAT_RUMBLE)
-          if (rumbles++ % 2) shed(heart, THROAT_SPIDER)
+          if (rumbles++ % 2) shed(parts.get(HEART), THROAT_SPIDER)
         } else shed(lipRef.current)
       }
 

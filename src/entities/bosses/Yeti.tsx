@@ -19,14 +19,14 @@ import {
   SLAB_GEO, SLAB_MAT, SNOWBALL_GEO, SNOWBALL_MAT, SNOW_LUMP_GEO, SNOW_LUMP_MAT, TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BODY_GEO, YETI_CHEST_EXPOSED_MAT, YETI_CHEST_GEO, YETI_CHEST_MAT, YETI_FIST_GEO,
   YETI_FUR_MAT, YETI_HEAD_GEO, YETI_LIMB_GEO, YETI_MOUTH_GEO, YETI_MOUTH_OFFSET,
 } from './yetiAssets'
-import { approachAngle, inWindow, timeToWindow, windowAmount } from './bossCycle.hot'
+import { approachAngle, inWindow, timeToWindow, windowAmount, windowCycle } from './bossCycle.hot'
 import {
-  SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_RISE, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_NIGHT, YETI_THROW, YETI_WARNING, THROW_S,
-  chestRetracted, heldRoarT, elbowPose, fistPose, leapAt, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, packedFist, riseOffset, slabPose, throwArmAlive, throwSwing, type Leap,
+  SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_RISE, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_NIGHT, YETI_THROW, YETI_WARNING, YETI_FLURRY, YETI_GUST, THROW_S,
+  chestRetracted, elbowPose, fistPose, flurryBall, flurryT, flurryThrowT, leapAt, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, packedFist, riseOffset, slabPose, throwArmAlive, throwSwing, type Leap,
 } from './yetiMotion.hot'
 import type { Point3 } from '@/utils/vec3'
 import { THROWING } from '@/entities/enemies/bruteThrow.hot'
-import { snowballLetBy } from './yetiSnowball'
+import { SLAB_UP, snowballLetBy } from './yetiSnowball'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 import {
@@ -134,7 +134,16 @@ const SNOWBALLS: BossProjectileKind = {
 
 const SLAB: BossProjectileKind = { ...SNOWBALLS, flight: YETI_SLAB, label: 'Cracked!', radius: 130 }
 
-/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; a snowball shot down is a bonus kill, one let by splats and, from the second on, breaks the combo. */
+/** Whistles past without a splat: with the chest to shoot too, a slow player lets some by, and they would cost its chain (#3071). */
+const FLURRY: BossProjectileKind = {
+  ...SNOWBALLS,
+  flight: YETI_FLURRY,
+  deathStyle: scaleDeathStyle(SNOWBALL_DEATH_STYLE, 0.05),
+  passTrauma: KNOCK_TRAUMA,
+  onPass: undefined,
+}
+
+/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; a snowball shot down is a bonus kill, one let by splats and, from the second on, breaks the combo unless his slab is up. */
 export default function Yeti(props: BossProps) {
   const { id, track, groundFn, active } = props
   const camera = useThree((s) => s.camera)
@@ -145,10 +154,12 @@ export default function Yeti(props: BossProps) {
   const lumpsRef = useRef<THREE.InstancedMesh>(null)
   const balls = useBossProjectiles(id, SNOWBALLS)
   const slab = useBossProjectiles(`${id}-slab`, SLAB)
+  const flurry = useBossProjectiles(`${id}-flurry`, FLURRY)
 
   useEffect(() => () => {
     eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_DEFAULT_INTENSITY)
     THROWING.held = false
+    SLAB_UP.value = false
     if (isE2E) e2eBoss.aboard = null
   }, [])
 
@@ -158,9 +169,10 @@ export default function Yeti(props: BossProps) {
     let placed = false
     let anchorX = 0
     let anchorZ = 0
-    /** When its chest last took a hit, for `heldRoarT`. */
     let lastChestHp = 0
-    let chestHitAt = -Infinity
+    /** Seconds into its flurry (-1 outside one), and the throws of it that have left its hand. */
+    let flurrying = -1
+    let flurried = 0
     let leapStart = -1
     let fromX = 0
     let fromZ = 0
@@ -204,6 +216,7 @@ export default function Yeti(props: BossProps) {
     const bound: Bound = { t: 0, lift: 0, scale: 1 }
     /** Its roar windows aboard, counted as they open. */
     let roarWindow = -1
+    let gusted = false
     /** Beaten: the car and scale it was thrown from (`fromX/Y/Z` off that car, still mid-bound), and where it lands (`YETI_FALL`). */
     const fall: Fall = { t: 0, lift: 0, scale: 1, pitch: 0, roll: 0, sink: 0 }
     let fellSeat = 0
@@ -278,14 +291,11 @@ export default function Yeti(props: BossProps) {
         boardLand(board, age)
         shake(BOARD_TRAUMA)
       }
-      if (landed && fighting) boardClimb(board, age)
+      if (landed && fighting && flurrying < 0) boardClimb(board, age)
       const chestHp = weakPointHp(state, 'chest')
-      if (chestHp < lastChestHp) {
-        chestHitAt = age
-        if (landed && fighting && boardHit(board, roarWindow, age)) shake(KNOCK_TRAUMA)
-      }
+      const chestHit = chestHp < lastChestHp
       lastChestHp = chestHp
-      const roarT = openingRoarT(heldRoarT(lastPhase, age - roarEpoch, age - chestHitAt), openingThrow && throwArm >= 0)
+      const roarT = openingRoarT(age - roarEpoch, openingThrow && throwArm >= 0)
       roarEpoch = age - roarT
       const roarW = lastPhase ? YETI_LAST_ROAR : YETI_ROAR
       const roaring = fighting && inWindow(roarW, roarT)
@@ -295,6 +305,13 @@ export default function Yeti(props: BossProps) {
         // Aboard, each roar window knocks it back once (`boardHit`).
         if (boarding && roaring) roarWindow += 1
       }
+      if (!gusted && roaring && roarWindow === 1 && windowCycle(roarW, roarT) >= YETI_GUST.afterS) {
+        gusted = true
+        eventBus.emit('weather:start', 'blizzard', YETI_GUST)
+      }
+      if (chestHit && landed && fighting && windowCycle(roarW, roarT) >= YETI_BOARD.gripS && boardHit(board, roarWindow, age)) shake(KNOCK_TRAUMA)
+      flurrying = landed && fighting ? flurryT(roarT) : -1
+      if (flurrying < 0) flurried = 0
       // Aboard, its last stand, the chest stays open to the fall (#2172): shut a second between roars, the review's frame at 52 s had nothing to shoot.
       retract('chest', !landed && chestRetracted(lastPhase, roarT))
 
@@ -486,6 +503,23 @@ export default function Yeti(props: BossProps) {
         }
       }
 
+      // It rides on with the rider, so what is in the air is thrown from where it is now.
+      root.updateMatrixWorld()
+      if (flurrying >= 0) {
+        const ball = flurryBall(flurrying)
+        if (flurried === ball && flurryThrowT(flurrying) >= YETI_FLURRY.windupS && throws < YETI_SNOWBALL.max) {
+          const fist = parts.get(FISTS[ball % 2])
+          if (fist && flurry.launch(fist, FIST_SIDE[ball % 2])) throws += 1
+          flurried += 1
+        }
+      }
+      for (const ball of flurry.slots) {
+        if (!ball.live) continue
+        if (!fighting) flurry.drop(ball)
+        else ball.from.set(ball.side * YETI_BODY.fistForward[0], YETI_BODY.fistForward[1], YETI_BODY.fistForward[2]).applyMatrix4(root.matrixWorld)
+      }
+      flurry.step(dt, camera)
+
       const roar = fighting ? windowAmount(roarW, roarT) : 0
       head.rotation.x = -YETI_BODY.roarTilt * roar + Math.sin(age * 1.3) * 0.04
       mouth.scale.y = 0.3 + 1.5 * roar
@@ -494,7 +528,7 @@ export default function Yeti(props: BossProps) {
       for (let s = 0; s < 2; s++) {
         const side = FIST_SIDE[s]
         // Hand over hand along the car tops while it climbs.
-        const swing = shielded ? 1 : throwArm === s ? throwSwing(age - throwStart, openingThrow ? YETI_WARNING : YETI_THROW) : climb * Math.sin(age * 9 + s * Math.PI)
+        const swing = shielded ? 1 : flurrying >= 0 ? (flurryBall(flurrying) % 2 === s ? throwSwing(flurryThrowT(flurrying), YETI_FLURRY) : 0) : throwArm === s ? throwSwing(age - throwStart, openingThrow ? YETI_WARNING : YETI_THROW) : climb * Math.sin(age * 9 + s * Math.PI)
         fistPose(fistAt, side, roar, swing, age, !shielded && (s === 0 ? leftAlive : rightAlive) ? guard : 0)
         elbowPose(elbowAt, side, fistAt)
         setLimb(limbs, n++, side * YETI_BODY.shoulder[0], YETI_BODY.shoulder[1], YETI_BODY.shoulder[2], elbowAt.x, elbowAt.y, elbowAt.z, YETI_BODY.upperArmRadius)
@@ -523,6 +557,7 @@ export default function Yeti(props: BossProps) {
           slabPose(chunk.from, i, age - slabAt).applyMatrix4(root.matrixWorld)
         }
       }
+      SLAB_UP.value = chunks > 0
       slab.step(dt, camera)
 
       const slide = sinceDefeat - YETI_FALL.flyS
@@ -537,7 +572,7 @@ export default function Yeti(props: BossProps) {
     }
 
     return { move, tell }
-  }, [track, groundFn, camera, balls, slab])
+  }, [track, groundFn, camera, balls, slab, flurry])
 
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean, night?: 'open' | 'shut') => {
     if (w.id === 'chest') return <mesh geometry={YETI_CHEST_GEO} material={exposed ? YETI_CHEST_EXPOSED_MAT : YETI_CHEST_MAT} />
@@ -573,6 +608,7 @@ export default function Yeti(props: BossProps) {
     >
       <instancedMesh ref={balls.ref} args={[SNOWBALL_GEO, SNOWBALL_MAT, YETI_THROW.pool]} visible={active} frustumCulled={false} count={0} />
       <instancedMesh ref={slab.ref} args={[SLAB_GEO, SLAB_MAT, YETI_SLAB.pool]} visible={active} frustumCulled={false} count={0} />
+      <instancedMesh ref={flurry.ref} args={[SNOWBALL_GEO, SNOWBALL_MAT, YETI_FLURRY.pool]} visible={active} frustumCulled={false} count={0} />
       <instancedMesh ref={lumpsRef} args={[SNOW_LUMP_GEO, SNOW_LUMP_MAT, YETI_FALL.lumps]} frustumCulled={false} count={0} />
       <instancedMesh ref={carsRef} args={[TRAIN_CAR_GEO, TRAIN_CAR_MAT, YETI_BOARD.cars]} morphTargetInfluences={_shed} visible={active} frustumCulled={false} />
     </BossBase>

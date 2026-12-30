@@ -38,6 +38,7 @@ import type { WaveWorld } from '@/entities/spawning/wavePlacement'
 import type { BossHitEvent } from '@/entities/bosses/BossBase'
 import { projectedPx } from '@/entities/enemies/enemyReadability'
 import { hitPopupPlace } from '@/effects/hitPopupPlace'
+import { uiScale } from '@/ui/uiScale'
 import { killPopup } from '@/effects/killPopup'
 import type { ScorePopupEvent } from '@/effects/ScorePopups'
 import type { PlacedSlip } from '@/entities/spawning/slipSpec'
@@ -106,8 +107,9 @@ function KillProjector() {
       vec.copy(position).project(camera)
       if (vec.z > 1) return
       const r = projectedPx(radius, distance, size.height, (camera as THREE.PerspectiveCamera).fov)
-      const at = hitPopupPlace(((mirrorX() * vec.x + 1) / 2) * size.width, ((1 - vec.y) / 2) * size.height, r, size.width)
-      eventBus.emit('score-popup:screen', { screenX: at.x, screenY: at.y, score, hit: true })
+      const u = uiScale()
+      const at = hitPopupPlace((((mirrorX() * vec.x + 1) / 2) * size.width) / u, (((1 - vec.y) / 2) * size.height) / u, r / u, size.width / u)
+      eventBus.emit('score-popup:screen', { screenX: at.x * u, screenY: at.y * u, score, hit: true })
     }
     const offs = [
       eventBus.on('boss:hit', onBossHit),

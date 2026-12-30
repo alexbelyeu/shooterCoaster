@@ -128,7 +128,7 @@ const yetiFist = (id: string): WeakPointSpec => ({ id, radius: 85, offset: ON_IT
 
 /**
  * Snowballs: a 20-point kill each; ~11 fit in its 20 s fight, the cap is what the server allows. Shot down it is "Dodged!";
- * unshot it splats over the view and, from the second one let by, breaks the combo (`yetiSnowball.ts`, #2261), as a brute's thrown snowman does (#1746).
+ * unshot it splats over the view and, from the second one let by, breaks the combo (`yetiSnowball.ts`, #2261; not while his slab is up, #3084), as a brute's thrown snowman does (#1746).
  */
 export const YETI_SNOWBALL = { score: 20, max: 16 } as const
 
@@ -140,7 +140,7 @@ export const YETI: BossSpec = {
   weakPoints: [
     yetiFist('fist-l'),
     yetiFist('fist-r'),
-    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 13, score: 0, phase: 1 },
+    { id: 'chest', radius: 95, offset: [...YETI_BODY.chest], hp: 11, score: 0, phase: 1 },
   ],
   projectiles: { score: YETI_SNOWBALL.score, max: YETI_SNOWBALL.max },
   arriveOnRide: true,
@@ -269,7 +269,7 @@ export const GUARDIAN_RUBBLE = { score: 20, max: 24, radius: 70 } as const
  * The chest glyphs, then the eyes, each shut while it slams (`guardianShut`, #1059), then the heart in its throat once its head
  * is down across the rails (#1419). The chest falls to four hits, so it wades across the rails (#2507, `GUARDIAN_BANKS`) early in
  * the straight, and the heart to five, for his spiders take the rest (#2728); the 17 in all are a fight of ~11 to 12 s at the pacing step's `PLAYER_HITS_PER_SECOND`, and a 2 hits/s player's
- * eyes break in time for the throat and its heart before it rears.
+ * eyes break in time for the throat and its heart before it looms.
  * The run ends on its fall (#2004).
  */
 export const TEMPLE_GUARDIAN: BossSpec = {
@@ -281,7 +281,6 @@ export const TEMPLE_GUARDIAN: BossSpec = {
     guardianGlyph('chest-r', GUARDIAN_BODY.chestGlyph, -1, 88, 2, 0),
     guardianGlyph('eye-l', GUARDIAN_BODY.eye, 1, 62, 4, 1),
     guardianGlyph('eye-r', GUARDIAN_BODY.eye, -1, 62, 4, 1),
-    // Radius 30 is `GUARDIAN_HEART_RADIUS.throat` (guardianMotion.test.ts holds them equal).
     guardianGlyph('heart', GUARDIAN_BODY.heart, 1, 30, 5, 2, 0),
   ],
   projectiles: { score: GUARDIAN_RUBBLE.score, max: GUARDIAN_RUBBLE.max },

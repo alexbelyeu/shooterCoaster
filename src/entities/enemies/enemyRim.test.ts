@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { RIM_LIFT, SHEEN, setRimLift, withRim, withVertexPatch } from './enemyRim'
+import { BIRD_MOON, RIM_LIFT, SHEEN, setRimLift, withRim, withVertexPatch } from './enemyRim'
 
 /** Runs the material's patch on a stand-in shader and returns the uniforms it wired. */
 function compiledUniforms(material: THREE.Material): Record<string, { value: unknown }> {
@@ -29,6 +29,13 @@ describe('setRimLift', () => {
     expect(uSheen.value).toBe(0.5)
     setRimLift(2.5)
     expect(uSheen.value).toBe(0)
+  })
+
+  it("lights the birds' feathers only on a night that asks for it (#3074)", () => {
+    setRimLift(2.5, 0, 1.2)
+    expect(BIRD_MOON.value).toBe(1.2)
+    setRimLift(1)
+    expect(BIRD_MOON.value).toBe(0)
   })
 
   it('shares one lift across every rim material', () => {

@@ -71,8 +71,8 @@ const BUDGETS = JSON.parse(fs.readFileSync(new URL('../budgets.json', import.met
 /** Hits a second a firing review puts on level 4's ice block while it is on screen (#1383): half the blaster's 16 shots a second, a rider holding the trigger on it. */
 const MAMMOTH_HITS_PER_SECOND = 8
 
-/** Levels a weak player's review fails on when their unbeaten boss isn't there as the run ends; the others only print it (#3055): level 1 by day (#3024) and by night (#3039), level 2 by day, level 5 (#3048), level 7 (#3053). */
-const ENDS_ON_ITS_BOSS = ['level1', 'level2', 'level5', 'level7']
+/** Levels a weak player's review fails on when their unbeaten boss isn't there as the run ends; the others only print it (#3055): level 1 by day (#3024) and by night (#3039), level 2 by day, level 5 (#3048), level 7 (#3053), level 8 (#3096). */
+const ENDS_ON_ITS_BOSS = ['level1', 'level2', 'level5', 'level7', 'level8']
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -171,6 +171,9 @@ async function run(browser, url) {
   const sheet = []
   let nextSheet = 0
   for (let step = 0; ; step++) {
+    // The probe leaves the gun out (#3068), so a frame the sheet may take is drawn again with it. Level time runs a step at most.
+    const pictured = !samples.length || samples.at(-1).t + STEP_MS / 1000 >= nextSheet - 1e-3
+    await hook((on) => { window.__SC_TEST__.probeKeepsGun = on }, pictured)
     await frame(STEP_MS)
     const { exposed, ...row } = await hook(([fire, crackPerStep, strikesPerStep, showstopperAt, blastBoss]) => {
       const t = window.__SC_TEST__
@@ -464,11 +467,11 @@ try {
     console.log(`  crosswind: gusts ${((gusty.length * STEP_MS) / 1000).toFixed(1)} s, shootable in ${Math.round((100 * gusty.filter((s) => s.targets > 0).length) / gusty.length)}%, ` +
       `${r.samples.at(-1)?.windReads ?? 0} "Read the Wind!" hits`)
   }
-  // Charge the Jelly (#1374): how often the player charged a jelly, how many it popped at full charge.
-  const { charges, pops } = r.result.jellies
+  // Charge the Jelly (#1374): how often the player charged a jelly, how many it popped at full charge, how many it left to burst (#3070).
+  const { charges, pops, left } = r.result.jellies
   if (charges || pops) {
     const charged = r.samples.filter((s) => s.charged > 0).length
-    console.log(`  charge the jelly: ${charges} charging hits, ${pops} popped at full charge; a charged jelly shootable in ${charged} of ${r.samples.length} steps`)
+    console.log(`  charge the jelly: ${charges} charging hits, ${pops} popped at full charge, ${left} left and burst; a charged jelly shootable in ${charged} of ${r.samples.length} steps`)
   }
   // Flash Freeze (#1381): the run's statues, those shot to pieces and the player's shots ice stopped short of an enemy.
   const freeze = r.samples.at(-1)?.freeze

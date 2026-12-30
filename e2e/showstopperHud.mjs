@@ -26,7 +26,7 @@ async function boxesOnScreen(card) {
   await until('the rocket to go', () => !$('.hud-showstopper') && $('.hud-combo.is-dressed .hud-combo-count')?.textContent === '138')
   t.showstopper = true
   t.announceWave(card)
-  await until(`the hint and the card "${card}"`, () => $('.hud-showstopper-hint:not(.is-waiting)') && [...document.querySelectorAll('.wave-card')].at(-1)?.textContent === card)
+  await until(`the hint and the card "${card}"`, () => $('.hud-showstopper-hint:not(.is-waiting)') && $('.wave-card')?.textContent === card)
   // No await below: the card and the hint are on timers and would leave before they are measured.
   const box = (name, el) => {
     const r = el.getBoundingClientRect()
@@ -37,10 +37,7 @@ async function boxesOnScreen(card) {
     for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish()
     return el
   }
-  // A card still fading out holds a place in the row and pushes the new one aside.
-  const banners = [...document.querySelectorAll('.wave-banner')]
-  const banner = settled(banners.pop())
-  for (const old of banners) old.style.display = 'none'
+  const banner = settled($('.wave-banner'))
   // What only a boss, a pickup or a bystander brings, written in with its own classes.
   const standIns = document.createElement('div')
   standIns.innerHTML =
@@ -138,7 +135,8 @@ async function callsOnScreen(want) {
   const trick = async (name, x, y) => {
     const before = [...document.querySelectorAll('.score-popup--trick')]
     t.callTrick(x, y)
-    const popup = await until('a trick call', () => [...document.querySelectorAll('.score-popup--trick')].find((el) => !before.includes(el)))
+    // A call that can't be placed clear of a sign is dropped on purpose (#2941): on a timeout say which one and what was up, so a red run names its cause.
+    const popup = await until(`a trick call on ${name} at ${Math.round(x)},${Math.round(y)} in ${innerWidth}x${innerHeight} (up: ${[...document.querySelectorAll('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint:not(.is-waiting), .wave-banner')].map((el) => el.className.split(' ')[0]).join(' ') || 'nothing'}; ${before.length} trick calls already up)`, () => [...document.querySelectorAll('.score-popup--trick')].find((el) => !before.includes(el)))
     return { boxes: () => [popup, ...popup.children].map((el) => box(`the trick call "${popup.textContent}" on ${name}`, el)) }
   }
   // A Frenzy the shots before this set off is frozen on screen, and a milestone gives way to its card (#2999).

@@ -16,6 +16,7 @@ import { assertUnread, dropMethods, unreadIn } from './scripts/unreadMethods.mjs
 import { constToLet } from './scripts/constToLet.mjs'
 import { RIDE_FILES_SLOT, rideFiles } from './scripts/rideFiles.mjs'
 import { manifestLine, precacheList } from './scripts/swPrecache.mjs'
+import { uiPx } from './scripts/uiPx.mjs'
 
 /**
  * Portal pages carry their own share card, canonical URL and structured data, and the zip may
@@ -260,6 +261,7 @@ export default defineConfig(({ mode, command }) => {
       // The Blender crow spike (#1040): its chunk, loader and GLB only in dev and `SC_BLENDER_CROW=1` builds (the turntable imports it itself).
       __BLENDER_CROW__: JSON.stringify(mode === 'development' || process.env.SC_BLENDER_CROW === '1'),
     },
+    css: { postcss: { plugins: [uiPx()] } },
     resolve: {
       alias: [
         { find: '@', replacement: path.resolve(__dirname, './src') },

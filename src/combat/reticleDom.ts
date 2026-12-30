@@ -24,7 +24,5 @@ export function flashHitmarker(el: SVGGElement | null, kind: 'is-hit' | 'is-kill
 
 export function placeReticle(el: SVGSVGElement, x: number, y: number, kind: PointerKind, scale: number) {
   const lift = kind === 'touch' ? TOUCH_OFFSET_PX : 0
-  el.style.transform = scale === 1
-    ? `translate(${x - 24}px, ${y - 24}px)`
-    : `translate(${x - 24}px, ${y - 24 - lift}px) scale(${scale})`
+  el.style.transform = `translate(${x}px, ${y - lift}px) scale(${scale})`
 }

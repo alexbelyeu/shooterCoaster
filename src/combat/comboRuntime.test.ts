@@ -6,6 +6,7 @@ import { comboTime, gameTime, setLevelSeconds } from '@/core/gameClock'
 import { processHit, registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from './CollisionManager'
 import { hitBystander } from './bystanderHit'
 import { FRENZY } from './comboTiers'
+import { hazardHit } from './hazardHits'
 import { COMBO_HOLD, COMBO_LAPSES, breakCombo, resetComboRuntime, tickCombo } from './comboRuntime.hot'
 import { resetSlowMo, setTimeScaleOverride, tickSlowMo } from './slowMo.hot'
 
@@ -236,7 +237,20 @@ describe('a hit that lands (#3050)', () => {
     expect(store().combo.count).toBe(0)
   })
 
-  it.each(['pickup', 'switch', 'bonus', 'statue'] as const)("nor does a %s's hit", (kind) => {
+  it('a shattered ice statue restarts the window, adds no link and never revives a lapsed chain (#3071)', () => {
+    const shatter = () => processHit(registerCollisionTarget({ ...at, kind: 'statue', drawnBy: null, onHit: () => unregisterCollisionTarget('t') }))
+    kills(5)
+    tick(1.2)
+    shatter()
+    tick(1.2)
+    expect(store().combo.count).toBe(5)
+    tick(1)
+    expect(store().combo.count).toBe(0)
+    shatter()
+    expect(store().combo).toEqual({ count: 0, multiplier: 1, lastKillTime: 0 })
+  })
+
+  it.each(['pickup', 'switch', 'bonus'] as const)("nor does a %s's hit", (kind) => {
     const target = registerCollisionTarget({ ...at, kind, drawnBy: null, onHit: () => {} })
     kills(16)
     fireAt(target)
@@ -281,6 +295,38 @@ describe('boss arrival (#2128)', () => {
     COMBO_HOLD.boss = true
     resetComboRuntime()
     expect(COMBO_HOLD.boss).toBe(false)
+  })
+})
+
+describe("a hazard's first hit warns (#3091)", () => {
+  let run = 0
+  const newRun = () => useGameStore.setState({ runId: ++run })
+  beforeEach(newRun)
+
+  it('leaves the chain; the second of its kind breaks it', () => {
+    kills(5)
+    hazardHit('drake')
+    expect(store().combo.count).toBe(5)
+    hazardHit('drake')
+    expect(store().combo.count).toBe(0)
+    expect(broken).toHaveBeenCalledOnce()
+  })
+
+  it('counts each kind apart', () => {
+    kills(5)
+    hazardHit('drake')
+    hazardHit('surge')
+    expect(store().combo.count).toBe(5)
+    hazardHit('surge')
+    expect(store().combo.count).toBe(0)
+  })
+
+  it('warns again in a new run', () => {
+    hazardHit('snowman')
+    newRun()
+    kills(5)
+    hazardHit('snowman')
+    expect(store().combo.count).toBe(5)
   })
 })
 

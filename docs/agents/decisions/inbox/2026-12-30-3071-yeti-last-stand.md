@@ -1,0 +1,5 @@
+## 2026-12-30 — The Yeti's last stand cycles: flurry, climb, roar, whiteout (Builder, #3071)
+
+**Context:** A chest hit held his last roar open, and at one hit a second it never closed: from 54 s to the stop he stood on the near car, one target in one picture.
+**Decision:** The hold is gone, as his chest is open all the way aboard anyway. Between roars he throws four snowballs from the front car, then climbs to the near car to roar. His second roar aboard blows up a short whiteout. The flurry neither splats nor breaks the chain, unlike his earlier throws: with the chest to shoot too, a slow player can't catch them all. It counts in the 16 throws the server already allows, so `maxScore` stands. His chest has 11 hp, not 13, for the shots the snowballs take from a quick player, and he leaves the slab's stand a second sooner.
+**Consequences:** A quick player beats him during the first flurry and never sees the whiteout. An upright phone's bottom half is the train and its rails, which stay put, so the review's `same picture` figure there still runs over 4 s although he changes size and place.

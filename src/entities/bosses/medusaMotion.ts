@@ -162,6 +162,19 @@ export const MEDUSA_CRANE = {
   lunge: 130,
 } as const
 
+/**
+ * On a wide view she comes out at a rider still on her side snakes while the car crawls (`STONE_CRAWL`), so the last stretch
+ * isn't one picture (#3075); a quicker rider has met her stare by then.
+ */
+export const MEDUSA_LOOM = {
+  /** Seconds of her fight from which to which she stands `out` further (her units): at 100 her open snakes leave the picture. */
+  at: [11.2, 13.8],
+  out: 85,
+  /** Then she stands this far behind her usual place until `backUntil`: without it a night's two pictures are too alike. */
+  back: 45,
+  backUntil: 16.8,
+} as const
+
 /** Her root's pose against the hub (her units, as `Medusa.tsx` places it): `bodyPlacement`'s offset, scale and pitch, and her turn. */
 export interface RootPose {
   y: number

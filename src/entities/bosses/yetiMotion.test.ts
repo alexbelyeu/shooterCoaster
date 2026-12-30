@@ -10,13 +10,14 @@ import {
 import { YETI, YETI_SNOWBALL } from './bossSpecs'
 import { YETI_BODY } from './bossBodies'
 import { inWindow, smooth, timeToWindow } from './bossCycle.hot'
+import { YETI_BOARD } from './yetiBoard.hot'
 import { drawToCentre, lobAt } from './bossProjectile.hot'
-import { snowballLetBy } from './yetiSnowball'
+import { SLAB_UP, snowballLetBy } from './yetiSnowball'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import {
-  CHEST_HOLD_S, THROW_S, YETI_RISE, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, chestRetracted, heldRoarT, elbowPose, fistPose, leapAt,
+  THROW_S, YETI_FLURRY, YETI_RISE, YETI_LAST_ROAR, YETI_REEL_S, YETI_ROAR, YETI_THROW, YETI_WARNING, chestRetracted, elbowPose, fistPose, flurryBall, flurryT, flurryThrowT, leapAt,
   SLAB_STAND, YETI_BOARD_BY_S, YETI_FRAME, YETI_LEAP, YETI_SLAB, YETI_STAND, YETI_STANDS, YETI_LAST_FIST_IN, frameCeiling, openingRoarT, ridgeFit, opensWithThrow, packedFist, riseOffset, slabPose, throwArmAlive, throwSwing,
 } from './yetiMotion.hot'
 
@@ -86,10 +87,6 @@ describe('yetiMotion', () => {
     expect(YETI_ROAR.period - YETI_ROAR.openS).toBeGreaterThan(THROW_S)
   })
 
-  it('shuts the last phase chest at most a second between roars, its fists gone and nothing else to shoot (#1288)', () => {
-    expect(YETI_LAST_ROAR.period - YETI_LAST_ROAR.openS).toBeLessThanOrEqual(1)
-  })
-
   it('reels at most a second from its last broken fist before the chest opens (#2005)', () => {
     expect(YETI_REEL_S).toBeGreaterThan(0)
     expect(YETI_REEL_S).toBeLessThanOrEqual(1)
@@ -145,17 +142,26 @@ describe('yetiMotion', () => {
   })
 })
 
-describe('heldRoarT (#1145)', () => {
-  const closing = YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS - YETI_LAST_ROAR.rampS
-  it('holds the last phase roar at the start of its close while the chest is being hit', () => {
-    expect(heldRoarT(true, closing + 0.2, 0.1)).toBeCloseTo(closing)
-    expect(inWindow(YETI_LAST_ROAR, heldRoarT(true, closing + 0.2, 0.1))).toBe(true)
+describe('its flurry aboard (#3071)', () => {
+  const starts = YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS
+
+  it('comes between two roars, every throw with its follow-through, and leaves time to climb a car before the second is under way', () => {
+    expect(flurryT(YETI_LAST_ROAR.first)).toBe(-1)
+    expect(flurryT(starts - 0.01)).toBe(-1)
+    expect(flurryT(starts + 0.1)).toBeCloseTo(0.1)
+    const lasts = YETI_FLURRY.balls * (YETI_FLURRY.windupS + YETI_FLURRY.followS)
+    expect(flurryT(starts + lasts)).toBe(-1)
+    expect(lasts + YETI_BOARD.climbS).toBeLessThan(YETI_LAST_ROAR.period - YETI_LAST_ROAR.openS + YETI_BOARD.gripS)
   })
-  it('lets it close once the rider lets up, before the last phase, and leaves an earlier roar time alone', () => {
-    expect(heldRoarT(true, closing + 0.2, CHEST_HOLD_S)).toBe(closing + 0.2)
-    expect(heldRoarT(false, closing + 0.2, 0)).toBe(closing + 0.2)
-    expect(heldRoarT(true, closing - 1, 0)).toBe(closing - 1)
-    expect(heldRoarT(true, YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS + 0.5, 0)).toBe(YETI_LAST_ROAR.first + YETI_LAST_ROAR.openS + 0.5)
+
+  it('throws its balls one after another', () => {
+    const throwS = YETI_FLURRY.windupS + YETI_FLURRY.followS
+    expect([0.1, throwS + 0.1, 2 * throwS + 0.1].map(flurryBall)).toEqual([0, 1, 2])
+    expect(flurryThrowT(throwS + 0.1)).toBeCloseTo(0.1)
+  })
+
+  it('has him landed on the train before his first roar there is over', () => {
+    expect(YETI_REEL_S + YETI_LAST_ROAR.openS).toBeGreaterThan(YETI_BOARD.boundS)
   })
 })
 
@@ -205,18 +211,22 @@ describe('the warning throw (#2261)', () => {
     expect(centredS).toBeGreaterThanOrEqual(1.2)
   })
 
-  it('a first miss only splats and keeps the chain; a second breaks it', () => {
+  it('a first miss, or any with his slab up (#3084), only splats and keeps the chain; a second breaks it', () => {
     const store = useGameStore.getState
     const splats: unknown[] = []
     const onSplat = (side: unknown) => splats.push(side)
     eventBus.on(SNOWBALL_SPLAT_EVENT, onSplat)
     store().resetCombo()
     for (let i = 0; i < 20; i++) store().registerKill()
-    snowballLetBy(0, 1)
+    snowballLetBy(0)
     expect(store().combo.count).toBe(20)
-    snowballLetBy(1, 2)
+    SLAB_UP.value = true
+    snowballLetBy(0)
+    SLAB_UP.value = false
+    expect(store().combo.count).toBe(20)
+    snowballLetBy(1)
     expect(store().combo.count).toBe(0)
-    expect(splats).toEqual([0, 1])
+    expect(splats).toEqual([0, 0, 1])
     eventBus.off(SNOWBALL_SPLAT_EVENT, onSplat)
   })
 })

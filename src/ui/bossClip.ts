@@ -55,7 +55,8 @@ export function wholeClip(fileSeconds: number): boolean {
 /** The length of a video as the browser plays it; 0 when it won't. */
 async function playedSeconds(file: File): Promise<number> {
   const url = URL.createObjectURL(file)
-  const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'metadata' })
+  const video = document.createElement('video')
+  video.preload = 'metadata'
   try {
     return await new Promise((resolve) => {
       video.onloadedmetadata = () => {
