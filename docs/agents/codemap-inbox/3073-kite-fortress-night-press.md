@@ -1,0 +1,1 @@
+- `src/entities/bosses/stormRocMotion.hot.ts`: by night, once the Kite Fortress presses the car (`PRESS_AT_S`), `nightHold` hangs the held rock over its core, smaller up close, `chestOpen` leaves the core open under it, and `rockGlow` dims the rock's glow near the car so its facets show (#3073, `stormRocMotion.test.ts`).
