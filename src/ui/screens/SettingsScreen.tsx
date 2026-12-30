@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import { useGameStore } from '@/store/useGameStore'
 import { SCREEN_SHAKE_LEVELS, type ScreenShakeLevel } from '@/combat/screenShake.hot'
@@ -21,10 +21,18 @@ const AIM_ASSIST_STRENGTHS: readonly AimAssistStrength[] = ['off', 'normal', 'st
 
 const AIM_ASSIST_LABELS: Record<AimAssistStrength, string> = { off: 'Off', normal: 'Normal', strong: 'Strong' }
 
-const AIM_ASSIST_NOTES: Record<AimAssistStrength, string> = {
-  off: 'Every shot lands right where you aim',
-  normal: 'A tap snaps to a target by your finger',
-  strong: 'A wider snap, and a small one for mouse',
+/** What each setting does for a finger and for a mouse (a pad's cursor counts as one): `assistRadiusPx`. */
+const AIM_ASSIST_NOTES: Record<'touch' | 'mouse', Record<AimAssistStrength, string>> = {
+  touch: {
+    off: 'Every shot lands right where you aim',
+    normal: 'A tap snaps to a target by your finger',
+    strong: 'A tap snaps to a target further off',
+  },
+  mouse: {
+    off: 'Every shot lands right where you aim',
+    normal: 'Helps a finger, not a mouse',
+    strong: 'Snaps to a target close to your aim',
+  },
 }
 
 const QUALITY_LABELS: Record<GraphicsQuality, string> = { auto: 'Auto', low: 'Low', medium: 'Med', high: 'High' }
@@ -178,6 +186,8 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
   const showVibration = canVibrate() && touchFirst()
   // A phone has no keys to rebind; one with a pad connected still gets the list.
   const showControls = !touchFirst() || padConnected()
+  const [touch, setTouch] = useState(touchFirst)
+  const followPointer = (e: PointerEvent) => setTouch(e.pointerType === 'touch')
   const screen = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   close.current = onClose
@@ -193,7 +203,7 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
   }, [])
 
   return (
-    <div ref={screen} className="pause-screen settings-screen fair-stage">
+    <div ref={screen} className="pause-screen settings-screen fair-stage" onPointerDown={followPointer} onPointerMove={followPointer}>
       <FairBoard
         className="settings-card"
         shadowClassName="settings-board-shadow"
@@ -246,7 +256,7 @@ export default function SettingsScreen({ onClose }: SettingsScreenProps) {
             <div className="settings-row settings-row--stacked">
               <span id="settings-aim-label">
                 Aim assist
-                <small className="settings-note">{AIM_ASSIST_NOTES[s.aimAssist]}</small>
+                <small className="settings-note">{AIM_ASSIST_NOTES[touch ? 'touch' : 'mouse'][s.aimAssist]}</small>
               </span>
               <Segmented labelId="settings-aim-label" options={AIM_ASSIST_STRENGTHS} labels={AIM_ASSIST_LABELS} value={s.aimAssist} onChange={s.setAimAssist} />
             </div>

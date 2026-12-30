@@ -35,7 +35,8 @@ export const level2: LevelConfig = {
     // then small trackside scorpion packs (23, 26 and 29 s) between wide crow Vs (25 and 28 s). The Giant Scorpion comes
     // at 34 s: its claws and tail across the flats' slalom, then it ploughs on under the sand, its stinger up to be shot at (#2354, #2424, #2910), and that falls only in the sinkhole
     // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), or, missed there, opens again ahead (#2335), the run ending 2 s after the kill (`endsRun`, #2012); a
-    // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (31 and 32 s, #2509), then one at 38 s and every 2 s from 41 to 47 s (the last two close together, so a phone sees them) carries the wait while it is under the sand (#2322, #2424).
+    // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (31 and 32 s, #2509), then small rows on the rider's look at 38, 40 and 42 s and two
+    // close Vs at 45 and 47 s carry the fight (#2322, #2424), and pairs at 49, 51, 54 and 56 s fly for a rider who hasn't beaten it by then (#3093).
     // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
     // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
     // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
@@ -78,7 +79,7 @@ export const level2: LevelConfig = {
     ],
     boss: 'giantScorpion',
     bossAt: 34,
-  }), [[27], crowsAhead(5, -75, 900, 300)], [[38, 41, 43], crowV(5, 5)], [[45, 47], crowV(5, 3)], [[31], crowV(3, 5)], [[32], crowV(2, 5)]),
+  }), [[27], crowsAhead(5, -75, 900, 300)], [[38, 40], crowsAhead(2)], [[42], crowsAhead(3)], [[45, 47], crowV(5, 3)], [[49, 51, 54, 56], crowsAhead(2)], [[31], crowV(3, 5)], [[32], crowV(2, 5)]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: {},
