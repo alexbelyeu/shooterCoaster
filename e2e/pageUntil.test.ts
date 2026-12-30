@@ -13,13 +13,11 @@ const page = {
   __SC_UNTIL__: undefined as unknown as (check: string) => Until,
 }
 
-/** Draws a frame every `frameMs`, for `forMs` or for good. */
 function drawEvery(frameMs: number, forMs = Infinity) {
   const timer = setInterval(() => page.frames++, frameMs)
   if (forMs < Infinity) setTimeout(() => clearInterval(timer), forMs)
 }
 
-/** What a wait for something that never comes says as it gives up, and when. */
 async function givesUp(): Promise<{ ms: number; message: string }> {
   const start = performance.now()
   const outcome = page.__SC_UNTIL__('HUD calls')('the call at 50', () => null).then(

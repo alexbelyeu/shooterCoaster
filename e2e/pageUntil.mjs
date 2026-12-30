@@ -2,17 +2,14 @@
 export const UNTIL_LIMITS = { ms: 15_000, frames: 30, stallMs: 40_000 }
 
 /**
- * Runs in the page (`page.evaluate(installPageUntil, UNTIL_LIMITS)`), so it is self-contained. Defines
- * `__SC_UNTIL__(check)`, which gives that check its `until(what, find)`: what `find` returns once it is truthy. In seconds
- * alone, one stall of the page failed a sign the next frame would have drawn (#3127). A wait that gives up says what the
- * page was doing.
+ * Runs in the page: defines `__SC_UNTIL__(check)`, that check's `until(what, find)`, which returns what `find` does once it is truthy.
+ * Never on seconds alone: one long stall failed a sign the next frame would have drawn (#3127).
  */
 export function installPageUntil(limits) {
   const state = () => {
     const t = window.__SC_TEST__
     const { phase, timeScale, combo } = t.stats()
     const $ = (sel) => document.querySelector(sel)
-    // The timed signs; the Frenzy card refuses every milestone call while it is up (#2999).
     const up = ['.hud-frenzy', '.hud-combo-call', '.wave-banner', '.wave-line', '.hud-showstopper', '.hud-showstopper-hint:not(.is-waiting)'].filter($)
     return `phase ${phase}, timeScale ${timeScale}, chain ${combo}, meter "${$('.hud-combo')?.className}" at ${$('.hud-combo-count')?.textContent}, rocket ${t.showstopper ? 'loaded' : 'not loaded'}, card "${$('.wave-card')?.textContent}", up: ${up.join(' ') || 'nothing'}`
   }
