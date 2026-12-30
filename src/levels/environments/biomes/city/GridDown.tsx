@@ -104,11 +104,14 @@ export default function GridDown({ track }: { track: ArcTable }) {
 
     const flash = arcFlash(t)
     const { surge, surgeLevel } = LIVE_GRID
-    const { size, color } = flash ? ARC : surge
-    material.uniforms.uGlow.value.fromArray(color).multiplyScalar(flash + SURGE_FLASH * surgeLevel)
+    // The substation's glow (`SURGES`) swells as its arc dies: one quad, for the brighter
+    const glow = SURGE_FLASH * surgeLevel
+    const arcing = flash > glow
+    const { size, color } = arcing ? ARC : surge
+    material.uniforms.uGlow.value.fromArray(color).multiplyScalar(Math.max(flash, glow))
     if (arc.current) {
-      arc.current.visible = flash + surgeLevel > 0
-      arc.current.position.copy(flash ? GRID_DOWN.substation : GRID_UNIFORMS.uSurgeAt.value)
+      arc.current.visible = flash + glow > 0
+      arc.current.position.copy(arcing ? GRID_DOWN.substation : GRID_UNIFORMS.uSurgeAt.value)
       arc.current.scale.setScalar(size)
       arc.current.quaternion.copy(camera.quaternion)
     }
