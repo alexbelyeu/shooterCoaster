@@ -255,7 +255,7 @@ across the hall all counted. These rules come from that playtest; each says how 
 nothing is) and `review.json` (the timeline, gaps, the boss's framing, flicker). Look at the whole sheet before shipping,
 put its summary lines in the PR body, and QA looks at it again.
 Add `--phone` for the same ride on an upright phone (390x844, in `<id>-phone/`), which sees far less to each side: what is
-shootable on the desktop may never enter its view. `npm run review:table` sets every level's phone figures beside its desktop's (#2288).
+shootable on the desktop may never enter its view. `npm run review:table` sets every level's phone figures beside its desktop's (#2288), `-- --night --phone` a phone's Night Rides beside its day, `-- --tablet` an iPad's beside a phone's (#3100).
 Both ride as a good player. Add `--hits 1` to either to ride as a beginner (#3055), who still has the boss before them as the
 ride stops: the review prints `THE RIDE ENDS ON NOTHING` when he has left, and the table gains a column for the ending.
 

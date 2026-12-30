@@ -73,6 +73,8 @@ export async function launchBrowser(extraArgs = []) {
     args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', ...extraArgs],
   })
   const stop = (code) => {
+    // A page call the closing browser rejects would end the script as a crash, exit 1, before `code` (#3100).
+    process.on('uncaughtException', () => {})
     setTimeout(() => process.exit(code), 5000).unref()
     browser.close().finally(() => process.exit(code))
   }
