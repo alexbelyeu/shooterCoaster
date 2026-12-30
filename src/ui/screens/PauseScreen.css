@@ -1,0 +1,130 @@
+/* Pause menu: a fair board over the stopped ride (docs/art/PERSONALITY.md). */
+.pause-card h2.fair-title {
+  margin: 0;
+  font-family: 'Ultra', serif;
+  font-size: 2.5rem;
+  text-align: center;
+}
+
+.pause-state {
+  margin-top: 0.6rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pause-run {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.35rem 1rem;
+  margin: 1.4rem 0.25rem 1.3rem;
+}
+
+.pause-run .fair-number {
+  font-size: 3.25rem;
+}
+
+.pause-run p {
+  font-size: 1.25rem;
+}
+
+.pause-run p b {
+  font-weight: 800;
+}
+
+.pause-run .pause-hits,
+.pause-run .pause-stage {
+  text-align: right;
+}
+
+.pause-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.65rem;
+}
+
+.pause-actions .fair-go {
+  grid-column: 1 / -1;
+  margin-bottom: 0.4rem;
+  padding: 1rem 1rem 0.8rem;
+  font-size: 2.1rem;
+}
+
+.pause-keys {
+  margin-top: 1.1rem;
+  font-size: 1.05rem;
+  text-align: center;
+  opacity: 0.72;
+}
+
+@media (hover: none) {
+  .pause-keys {
+    display: none;
+  }
+}
+
+/* Phone landscape: the run on the left, the plates on the right. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .fair-board-shadow.pause-board-shadow {
+    width: min(100%, 42rem);
+  }
+
+  .pause-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1.5rem;
+    align-items: center;
+    padding: 1.4rem 1.6rem 1.2rem;
+  }
+
+  .pause-card h2.fair-title,
+  .pause-state,
+  .pause-run {
+    grid-column: 1;
+    text-align: left;
+  }
+
+  .pause-card h2.fair-title {
+    font-size: 2rem;
+  }
+
+  .pause-run {
+    margin: 0.9rem 0 0;
+  }
+
+  .pause-actions {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  .pause-keys {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A five-digit score doesn't fit beside three stars on a small phone's board: upright, it takes its own row; sideways, it shrinks. */
+@media (orientation: portrait) and (max-width: 480px) {
+  .pause-run {
+    grid-auto-flow: dense;
+    align-items: start;
+  }
+
+  .pause-run .fair-number {
+    grid-column: 1 / -1;
+  }
+
+  .pause-run :is(.fair-stars, .pause-stage, .pause-hits) {
+    grid-column: 2;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 640px) and (max-height: 520px) {
+  .pause-run .fair-number {
+    font-size: 2.25rem;
+  }
+
+  .pause-run .pause-stage {
+    white-space: nowrap;
+  }
+}

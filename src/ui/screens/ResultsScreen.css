@@ -1,0 +1,744 @@
+/* The results, whatever the mode; the board's frame and plates are in global.css. */
+.results-message {
+  margin-top: 0.35rem;
+  font-size: 1.15rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.results-badge {
+  margin-bottom: 0.7rem;
+  color: var(--fair-tar);
+  background: var(--fair-sky);
+  rotate: -3deg;
+}
+
+.results-score {
+  position: relative;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+/* Space above the score for the record's card, so it covers neither the bulbs nor the line above. */
+.results-score.has-record {
+  margin-top: 2.1rem;
+}
+
+/* A Boss Rush's time (#1011), or a Grand Tour's score (#1299), in the score's place, the size of the score's wheels: cream Ultra on its hard shadow. */
+.results-rush-time {
+  margin: 0;
+  font-family: 'Ultra', serif;
+  font-size: 3.25rem;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--fair-cream);
+  text-shadow: 3px 4px 0 var(--fair-tar);
+}
+
+.results-record {
+  position: absolute;
+  right: -0.5rem;
+  bottom: calc(100% + 2px);
+  color: var(--fair-oxblood);
+  background: var(--fair-cream);
+  rotate: 4deg;
+}
+
+.results-screen[data-sequence='running'] .results-record,
+.results-screen[data-sequence='running'] .results-moment-card {
+  animation: results-card-slap 220ms ease-out;
+}
+
+/* The prints (#701, #1309) drop in with the stats. */
+.results-screen[data-sequence='running']:not([data-first]) .results-print {
+  animation: results-photo-drop 450ms 2400ms cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+@keyframes results-photo-drop {
+  from {
+    opacity: 0;
+    translate: 0 -40px;
+    rotate: -16deg;
+  }
+}
+
+@keyframes results-card-slap {
+  from {
+    scale: 1.7;
+    rotate: -10deg;
+  }
+}
+
+/* The score in a sunk well, ringed with chaser bulbs (ResultsMarquee). */
+.results-marquee {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 1.25rem 1rem 1.1rem;
+  border-radius: 5px;
+  background: var(--fair-oxblood-deep);
+}
+
+.results-bulbs {
+  position: absolute;
+  inset: 9px;
+}
+
+.results-bulbs i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: var(--fair-oxblood);
+  box-shadow: 0 0 0 1.5px var(--fair-tar);
+}
+
+.results-bulbs i.lit {
+  background: var(--fair-cream);
+  box-shadow: 0 0 0 2px var(--fair-gilt);
+}
+
+/* One pass round the ring: each bulb flashes as the chase reaches it, then holds lit or goes dark. */
+.results-bulbs.is-chasing i {
+  animation: results-chase 260ms linear calc(var(--i) * 28ms) backwards;
+}
+
+@keyframes results-chase {
+  0% {
+    background: var(--fair-oxblood);
+    box-shadow: 0 0 0 1.5px var(--fair-tar);
+  }
+
+  1%,
+  60% {
+    background: var(--fair-cream);
+    box-shadow: 0 0 0 2px var(--fair-gilt);
+  }
+}
+
+/* The ticket counter: one wheel per digit, its faces stacked and rolled by transform. */
+.results-score-value {
+  display: flex;
+  font-size: 3.25rem;
+}
+
+.results-wheel-slot {
+  display: flex;
+}
+
+.results-wheel {
+  display: block;
+  width: 0.8em;
+  height: 1.1em;
+  margin: 0 0.04em;
+  border-radius: 3px;
+  background: var(--fair-oxblood);
+  overflow-x: visible;
+  overflow-y: clip;
+  text-align: center;
+}
+
+.results-wheel-strip {
+  display: block;
+  line-height: 1.1em;
+}
+
+.results-wheel-strip > span {
+  display: block;
+  height: 1.1em;
+}
+
+.results-comma {
+  width: 0.3em;
+  line-height: 1.1em;
+}
+
+.results-stars {
+  margin-top: 0.8rem;
+}
+
+.results-stars .fair-stars svg {
+  width: 40px;
+  height: 40px;
+}
+
+.results-screen[data-sequence='running'] .results-stars .earned {
+  animation: results-star-pop 240ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes results-star-pop {
+  from {
+    scale: 0.2;
+    rotate: -40deg;
+  }
+}
+
+/* The run's moment (#2250): the prize a first star or first three stars won, on its hook beside a card; a new best has
+   the card alone, in sky. Its height is held from the start, so nothing moves when it lands. */
+.results-moment {
+  --hook: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  height: var(--hook);
+  margin-top: 0.7rem;
+}
+
+.results-moment[data-moment='firstThree'] {
+  --hook: 5rem;
+}
+
+.results-moment .prize-hook {
+  flex: none;
+  width: calc(var(--hook) * 0.85);
+  height: var(--hook);
+}
+
+.results-moment-card {
+  margin: 0;
+  padding: 0.4rem 0.7rem 0.3rem;
+  border-radius: 3px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  box-shadow: 3px 4px 0 var(--fair-tar);
+  rotate: 2deg;
+}
+
+.results-moment-card strong {
+  display: block;
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+}
+
+.results-moment[data-moment='newBest'] .results-moment-card {
+  background: var(--fair-sky);
+  rotate: -3deg;
+}
+
+.results-next,
+.results-dare,
+.results-stamp,
+.results-best {
+  margin-top: 0.4rem;
+  font-size: 1.15rem;
+  text-align: center;
+}
+
+.results-next {
+  text-wrap: balance;
+}
+
+.results-best {
+  color: var(--fair-sky);
+}
+
+.results-dare,
+.results-stamp {
+  color: var(--fair-gilt);
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.results-medals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 0.7rem;
+  margin-top: 0.7rem;
+  list-style: none;
+}
+
+.results-medal {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  rotate: -2deg;
+}
+
+.results-medal:nth-child(even) {
+  rotate: 2deg;
+}
+
+.results-medal .fair-medal {
+  width: 24px;
+  height: 24px;
+}
+
+.results-stats {
+  list-style: none;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+}
+
+.results-stat {
+  padding: 0.2rem 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.results-actions .results-share {
+  flex: 1;
+}
+
+/* A mode this run opened (#2356): the prize counter's slip, its own plate at the end of the line. */
+.results-actions > .results-opened {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.5rem 0.55rem 0.8rem;
+  border-radius: 3px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  box-shadow: 3px 4px 0 var(--fair-tar);
+}
+
+.results-opened p {
+  flex: 1;
+  margin: 0;
+}
+
+.results-opened .fair-plate {
+  padding-inline: 0.9rem;
+}
+
+.results-keys {
+  margin-top: 1rem;
+  font-size: 1.05rem;
+  text-align: center;
+  opacity: 0.72;
+}
+
+@media (hover: none) {
+  .results-keys {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-bulbs.is-chasing i,
+  .results-screen[data-sequence] .results-record,
+  .results-screen[data-sequence] .results-moment-card,
+  .results-screen[data-sequence] .results-print,
+  .results-screen[data-sequence] .results-stars .earned {
+    animation: none;
+  }
+}
+.reduce-motion :is(.results-bulbs.is-chasing i, .results-screen[data-sequence] .results-record, .results-screen[data-sequence] .results-moment-card, .results-screen[data-sequence] .results-print, .results-screen[data-sequence] .results-stars .earned) { animation: none; }
+
+.results-actions .results-share[aria-expanded='true'] {
+  color: var(--fair-gilt);
+}
+
+/* The leaderboard (ResultsLeaderboard): the gallery's prize board, under the results board on a phone, beside it when
+   there is room. Rank and initials in Big Shoulders, the score in Ultra figures, the run's own row in gilt. */
+.results-board-slot,
+.fair-board-shadow.results-board-shadow {
+  width: 100%;
+}
+
+.fair-board.results-board {
+  padding: 1.35rem 1.25rem 1.3rem;
+}
+
+.results-board h3.fair-title {
+  font-size: 1.6rem;
+  text-align: center;
+}
+
+.results-board-source {
+  margin: 0.3rem 0 0.7rem;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.results-board ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.results-board li {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(2.6rem, auto) 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.45rem 0.1rem;
+  border-radius: 3px;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.results-board li:nth-child(odd) {
+  background: var(--fair-oxblood-deep);
+}
+
+.results-board li.is-new {
+  color: var(--fair-tar);
+  background: var(--fair-gilt);
+  box-shadow: 0 3px 0 var(--fair-gilt-block);
+}
+
+.results-board-rank {
+  text-align: right;
+}
+
+.results-board-initials {
+  display: flex;
+  gap: 0.25rem;
+  font-variation-settings: 'opsz' 40;
+  font-weight: 800;
+}
+
+.results-board-stars .fair-stars {
+  gap: 1px;
+}
+
+.results-board-stars .fair-stars svg {
+  width: 14px;
+  height: 14px;
+}
+
+.results-board li.is-new .fair-stars path {
+  fill: var(--fair-gilt-block);
+  stroke: var(--fair-gilt-block);
+}
+
+.results-board li.is-new .fair-stars .earned path {
+  fill: var(--fair-tar);
+  stroke: var(--fair-tar);
+}
+
+.results-board-score {
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+  font-size: 0.95em;
+  text-align: right;
+}
+
+.results-board-empty {
+  padding: 0.6rem 0;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+/* While it takes initials the stars hang over the score: three 44 px tiles leave no room for a fourth column. */
+.results-board li:has(button) {
+  grid-template-columns: 1.4rem auto 1fr;
+}
+
+.results-board li:has(button) :is(.results-board-stars, .results-board-score) {
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+
+.results-board li:has(button) .results-board-stars { align-self: start; }
+.results-board li:has(button) .results-board-score { align-self: end; }
+
+/* The run's row while it takes initials: three letters slotted into a ticket counter, the active tile lined in gilt. */
+.results-board-initials button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.2rem 0 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--fair-oxblood-deep);
+  color: var(--fair-cream);
+  font-family: 'Ultra', serif;
+  font-size: 1.35rem;
+  line-height: 1;
+  box-shadow: inset 0 3px 0 var(--fair-tar);
+  cursor: pointer;
+}
+
+.results-board-initials button.is-active {
+  color: var(--fair-gilt);
+  box-shadow: inset 0 3px 0 var(--fair-tar), inset 0 0 0 3px var(--fair-gilt);
+}
+
+.results-board-initials button:focus-visible {
+  outline: 3px solid var(--fair-cream);
+  outline-offset: 2px;
+}
+
+.results-initials-pad {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+}
+
+.results-initials-pad .fair-plate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 0.6rem;
+}
+
+.results-initials-pad svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.results-initials-pad .results-initials-ok {
+  padding: 0.25rem 1rem 0;
+}
+
+/* Desktop and phone landscape: the board in two columns (the score, then the lines and plates), the leaderboard beside it. */
+@media (min-width: 900px) and (min-height: 521px), (orientation: landscape) and (max-height: 520px) {
+  .results-board-slot {
+    flex: 0 0 19rem;
+  }
+}
+
+/* The prints: the on-ride photo (#701) and the kill-cam (#1309), stacked. Last on a phone (under the leaderboard); on a
+   desktop a row under the board, or a column left of it from 1240 px; in phone landscape a small column left of the
+   board, a row under it below 780 px. */
+.results-prints {
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+  width: min(80%, 17rem);
+}
+
+.results-print {
+  rotate: -4deg;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem 0.5rem 0.3rem;
+  background: var(--fair-cream);
+  border-radius: 2px;
+  box-shadow: 4px 5px 0 var(--fair-tar);
+}
+
+/* The kill-cam leans the other way, so the two read as prints dropped on the counter, not a grid. */
+.results-killcam {
+  rotate: 3deg;
+}
+
+.results-print :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* One print shape for a landscape desktop frame and a portrait phone one. */
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.results-print figcaption {
+  padding-top: 0.3rem;
+  font-family: 'Big Shoulders', sans-serif;
+  font-weight: 800;
+  font-size: 1.05rem;
+  text-align: center;
+  color: var(--fair-tar);
+}
+
+/* The kill-cam's caption where its clip can be sent (#2692): a plate as wide as the picture. */
+.results-print .fair-plate.results-clip {
+  width: 100%;
+  margin-bottom: 5px;
+  padding-inline: 0;
+  font-size: 1.15rem;
+}
+
+/* 900 to 1239 px: the board and the leaderboard fill the row, so the prints go under the board. */
+@media (min-width: 900px) and (min-height: 521px) {
+  .results-card.has-prints .results-board-slot {
+    grid-area: 1 / 2 / 3;
+  }
+
+  .results-prints {
+    grid-area: 2 / 1;
+    justify-self: start;
+    flex-direction: row;
+    width: auto;
+    margin-left: 1.5rem;
+  }
+
+  .results-print {
+    width: 11rem;
+  }
+}
+
+@media (min-width: 1240px) and (min-height: 521px) {
+  .results-prints {
+    order: -1;
+    flex: 0 0 12rem;
+    flex-direction: column;
+    margin-left: 0;
+  }
+
+  .results-print {
+    width: 100%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .results-prints {
+    order: -1;
+    flex: 0 0 7.5rem;
+    gap: 0.8rem;
+  }
+
+  .results-print {
+    padding: 0.35rem 0.35rem 0.2rem;
+  }
+
+  .results-print figcaption {
+    font-size: 0.9rem;
+  }
+
+  .results-print .fair-plate.results-clip {
+    font-size: 0.85rem;
+    letter-spacing: 0;
+  }
+}
+
+/* Half a small phone's board on its side: the moment's card keeps to its title, wrapped beside a prize. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
+  .results-moment-card {
+    white-space: normal;
+  }
+
+  .results-moment-card span {
+    display: none;
+  }
+}
+
+/* A small phone on its side has no width to spare: the prints go on a line of their own under the row. */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
+  .results-prints {
+    order: 2;
+    flex-basis: auto;
+    flex-direction: row;
+  }
+
+  .results-print {
+    width: 11rem;
+  }
+}
+
+/* Phone landscape: tighter, so the board and the leaderboard fit 390 px. */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* A run that opened both modes: their two slips take the stats' room, so every plate stays on screen. */
+  .results-side:has(.results-opened + .results-opened) .results-stats {
+    display: none;
+  }
+
+  .results-moment[data-moment] {
+    --hook: 3.4rem;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+  }
+
+  .results-moment-card {
+    padding-inline: 0.45rem;
+    font-size: 0.95rem;
+  }
+
+  .results-message {
+    display: none;
+  }
+
+  .results-badge {
+    margin-bottom: 0.4rem;
+  }
+
+  .results-score {
+    margin-top: 0.6rem;
+  }
+
+  .results-score.has-record {
+    margin-top: 1.9rem;
+  }
+
+  .results-score-value {
+    font-size: 2.4rem;
+  }
+
+  .results-marquee {
+    padding: 0.9rem 0.8rem 0.8rem;
+  }
+
+  .results-stars {
+    margin-top: 0.5rem;
+  }
+
+  .results-stars .fair-stars svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .results-next,
+  .results-dare,
+  .results-stamp,
+  .results-best {
+    margin-top: 0.2rem;
+    font-size: 1rem;
+  }
+
+  .results-stat {
+    padding: 0.05rem 0;
+    font-size: 1.1rem;
+  }
+
+  .results-board-slot {
+    flex: 0 0 15rem;
+  }
+
+  .fair-board.results-board {
+    padding: 0.95rem 0.95rem 1rem;
+  }
+
+  .results-board h3.fair-title {
+    font-size: 1.15rem;
+  }
+
+  .results-board-source {
+    margin: 0.1rem 0 0.35rem;
+    font-size: 0.95rem;
+  }
+
+  .results-board li {
+    grid-template-columns: 1.2rem auto 1fr;
+    gap: 0.35rem;
+    padding: 0 0.35rem;
+    font-size: 0.95rem;
+  }
+
+  .results-board-stars {
+    display: none;
+  }
+
+  .results-board li:has(button) .results-board-score {
+    align-self: center;
+  }
+
+  .results-board-initials button {
+    font-size: 1.1rem;
+  }
+
+  .results-initials-pad {
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+  }
+}
