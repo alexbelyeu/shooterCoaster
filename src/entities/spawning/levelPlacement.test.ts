@@ -4,6 +4,7 @@ import { shippedLevels } from '@/levels/shippedLevels'
 import type { Vec3 } from '@/utils/vec3'
 import { createRng } from '@/utils/rng'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
+import { BASE_VERTICAL_FOV, fovForAspect } from '@/track/cameraFov.hot'
 import { RUN_SECONDS } from '@/levels/pacing'
 import { BIOMES } from '@/levels/environments/biomeRegistry'
 import { cityTowers } from '@/levels/environments/biomes/city/cityLayout'
@@ -11,7 +12,7 @@ import { REPAIR_CREW } from '@/entities/enemies/botRepair.hot'
 import { REFERENCE_FOV_DEG, maxReadableDistance } from '../enemies/enemyReadability'
 import { DRONE_CLEARANCE } from '../enemies/hoverDroneMotion'
 import { NEAR_FIELD, insideBounds, outsideNearField } from './placementBounds'
-import { inRiderFrame, indexAhead, riderFrame, trackPoint, trackView } from './riderView'
+import { inFrustum, inRiderFrame, indexAhead, riderFrame, trackPoint, trackView } from './riderView'
 import { formationSlots, type ChoreographedFormation } from './formations'
 import { placeFormationWave } from './formationWave'
 import { tracksideSlots } from './tracksideSlots'
@@ -52,6 +53,33 @@ describe.each([['level6', 700], ['level10', 1500]] as const)('%s: inside the hal
     }
     expect(placements).toBeGreaterThan(minPlacements)
     expect(outside).toEqual([])
+  })
+})
+
+describe('level10: the plunge down the shaft (#3052)', () => {
+  const { level, table, groundFn, bounds, rideFor, trackScale } = world(shippedLevels().find((l) => l.id === 'level10')!)
+  const plunge = level.enemies.filter((w) => w.spawnDelay === 5 || w.spawnDelay === 6)
+  const profile = rideProfile(table, rideModel(level.track, table), RUN_SECONDS)
+  const tenths = Array.from({ length: 12 }, (_, i) => 80 + i)
+
+  it.each([['desktop', 16 / 9], ['upright phone', 390 / 844]])('%s: two bats of it are in the frame from the crest to the foot, 8 to 9.1 s', (_, aspect) => {
+    const tanUp = Math.tan((fovForAspect(BASE_VERTICAL_FOV, aspect) * Math.PI) / 360)
+    for (const seed of [1337, 1, 7]) {
+      const bats = plunge.flatMap((wave) => {
+        const riderIndex = indexAhead(table, 0, profile[wave.spawnDelay! * 10])
+        return placeFormationWave({
+          table, riderIndex, camera: trackView(table, riderIndex, trackScale).eye, formation: wave.formation as ChoreographedFormation,
+          origin: wave.formationOrigin, type: wave.type, groundFn, bounds, ride: rideFor(wave),
+          slots: formationSlots(wave.formation as ChoreographedFormation, wave.count, createRng(seed), wave.formationSpread),
+        }).map((p) => p.position)
+      })
+      expect(bats).toHaveLength(8)
+      const thin = tenths.filter((t) => {
+        const frame = riderFrame(table, indexAhead(table, 0, profile[t]), trackScale)
+        return bats.filter((p) => inFrustum(frame, p, maxReadableDistance('bat'), tanUp * aspect, tanUp)).length < 2
+      })
+      expect(thin, `seed ${seed}: tenths of a second with fewer`).toEqual([])
+    }
   })
 })
 

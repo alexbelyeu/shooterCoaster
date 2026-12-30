@@ -12,7 +12,7 @@ import { YETI_BODY } from './bossBodies'
 import { inWindow, smooth, timeToWindow } from './bossCycle.hot'
 import { YETI_BOARD } from './yetiBoard.hot'
 import { drawToCentre, lobAt } from './bossProjectile.hot'
-import { snowballLetBy } from './yetiSnowball'
+import { SLAB_UP, snowballLetBy } from './yetiSnowball'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
@@ -211,7 +211,7 @@ describe('the warning throw (#2261)', () => {
     expect(centredS).toBeGreaterThanOrEqual(1.2)
   })
 
-  it('a first miss only splats and keeps the chain; a second breaks it', () => {
+  it('a first miss, or any with his slab up (#3084), only splats and keeps the chain; a second breaks it', () => {
     const store = useGameStore.getState
     const splats: unknown[] = []
     const onSplat = (side: unknown) => splats.push(side)
@@ -220,9 +220,13 @@ describe('the warning throw (#2261)', () => {
     for (let i = 0; i < 20; i++) store().registerKill()
     snowballLetBy(0, 1)
     expect(store().combo.count).toBe(20)
+    SLAB_UP.value = true
+    snowballLetBy(0, 2)
+    SLAB_UP.value = false
+    expect(store().combo.count).toBe(20)
     snowballLetBy(1, 2)
     expect(store().combo.count).toBe(0)
-    expect(splats).toEqual([0, 1])
+    expect(splats).toEqual([0, 0, 1])
     eventBus.off(SNOWBALL_SPLAT_EVENT, onSplat)
   })
 })
