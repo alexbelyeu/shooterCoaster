@@ -38,6 +38,15 @@ describe('combine (#570)', () => {
     expect(text).toContain('**part pacing**: stopped at the 60 min cap before it reported any result')
   })
 
+  it('names what a capped part last finished, and lists the checks it had failed by then (#3171)', () => {
+    const combined = parts.combine([
+      { name: 'main', exitCode: 124, results: [fail('loadingTargets', 'no targets'), { ...pass('speed'), level: 'level1' }] },
+    ], 60)
+    const text = alert.whatHappened({ exitCode: combined.exitCode, capMinutes: 60, results: combined.results })
+    expect(text).toContain('**loadingTargets**: no targets')
+    expect(text).toContain('**part main**: stopped at the 60 min cap; the last check to finish was speed level1')
+  })
+
   it('is red when a part left nothing or crashed without a failed check', () => {
     const missing = parts.combine([{ name: 'deep', exitCode: null, results: null }], 60)
     expect(missing.exitCode).toBe(1)

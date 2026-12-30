@@ -55,44 +55,42 @@ const NEEDS = {
 const PHONE_STEPS = ['mobileFirstVisit', 'mobile', 'mobileMenus']
 
 /**
- * The nightly production run of the full smoke, split into parallel jobs (prod-smoke.yml's `nightly-part` matrix, #570):
- * one run outgrew the job's 60 min cap once level 6 joined every deep step. Together the parts not marked `extra` make
- * every step of the full run once. `gatePrograms` fails a level whose run compiled a shader after its warm-up (#539).
- * `main` rides `MAIN_LEVELS` with the UI, first-level and phone steps, `modes` the daily, Boss Rush, Grand Tour, dare and passed gun with
- * `MODES_LEVELS`' rides, `rides` `RIDES_LEVELS` and `rides-late` every later level, new ones included (`exceptLevels`).
- * `pacing` plays `PACING_LEVELS` whole, `pacing-mid` `PACING_MID_LEVELS` and `pacing-late` every later level.
- * The same build's parts take 1.2–1.9× longer on one night's runner than another's (#1693: `rides` 1158 s / 1917 s,
- * `pacing` 1311 s / 2410 s), so each part is sized to keep a third of its cap free on the slow one: `main` with levels 1–4
- * took 36 min one night and stopped at the cap the next, and `pacing-late` with levels 6–10 took 3532 s (#1693); before
- * that, one part with 8 levels' rides stopped at the cap on level 8 (#1046), `rides` with levels 5–10 did (3 Dec), and
- * `pacing` with levels 1–7 did (#1203).
- * `phone`, `phone-mid` and `phone-late` (#2288) are extra passes of the `pacing` parts' levels at an upright phone's size: they
+ * The nightly production run of the full smoke, split into parallel jobs (prod-smoke.yml's `nightly-part` matrix, #570).
+ * Together the parts not marked `extra` make every step of the full run once. A later level goes to the parts with
+ * `exceptLevels`. `gatePrograms` fails a level whose run compiled a shader after its warm-up (#539).
+ *
+ * Sizing: the same build's part takes up to 1.9× longer on one night's runner than another's (#1693), so each part is
+ * held to 40 of its cap's 60 minutes with every step at its slowest of five nights (`shards.test.ts` has the seconds).
+ * Parts that outgrew it: #1046, #1203, #1693, #3171 (`main` stopped at its cap on 30 December).
+ *
+ * The `phone` parts (#2288) are extra passes of the `pacing` step at an upright phone's size: they
  * print the figures and gate none, and prod-smoke.yml leaves them out of the nightly's verdict.
  * `slow` is an extra pass (#539): level1 and level3's ride under `--cpu-throttle 4`, for the long-frame trend (throttle.json);
  * `gateLongFrames` fails a level whose longest frame is over its budgets.json `throttle` ceiling (#848).
  */
-const MAIN_LEVELS = ['level1']
-const MODES_LEVELS = ['level2', 'level3', 'level4']
-const RIDES_LEVELS = ['level5', 'level6', 'level7']
-const PACING_LEVELS = ['level1', 'level2', 'level3', 'level4']
-const PACING_MID_LEVELS = ['level5', 'level6', 'level7']
 const RIDE_STEPS = ['ride', 'tour', 'shot', 'results', 'share', 'falls']
 const MODE_STEPS = ['daily', 'bossRush', 'grandTour', 'calledRule', 'race', 'dare', 'passGun', 'together', 'book']
+const EARLY_BOSS_LEVELS = ['level1', 'level2', 'level3', 'level4', 'level5']
+const PHONE_LEVELS = ['level1', 'level2', 'level3', 'level4']
+const PHONE_MID_LEVELS = ['level5', 'level6', 'level7']
 export const NIGHTLY_PARTS = {
-  main: { steps: [...UI_STEPS.filter((s) => !MODE_STEPS.includes(s)), ...FIRST_LEVEL_STEPS, ...RIDE_STEPS], levels: MAIN_LEVELS },
-  modes: { steps: [...MODE_STEPS, ...RIDE_STEPS], levels: MODES_LEVELS },
-  rides: { steps: RIDE_STEPS, levels: RIDES_LEVELS },
-  'rides-late': { steps: RIDE_STEPS, exceptLevels: [...MAIN_LEVELS, ...MODES_LEVELS, ...RIDES_LEVELS] },
-  // One `deep` part hit its 60 min cap in `night` (20 Dec, 3542 s in on a slow runner; 3500 s on 18 Dec): the boss
-  // fights stay here (up to 2520 s), the rest moved to `deep-late` (up to ~2200 s on that runner).
-  deep: { steps: ['wave', 'weather', 'bloom', 'boss'] },
+  main: { steps: [...FIRST_LEVEL_STEPS, ...RIDE_STEPS], levels: ['level1'] },
+  screens: { steps: UI_STEPS.filter((s) => !MODE_STEPS.includes(s)) },
+  modes: { steps: [...MODE_STEPS, ...RIDE_STEPS], levels: ['level2'] },
+  rides: { steps: RIDE_STEPS, levels: ['level3', 'level4', 'level10'] },
+  'rides-mid': { steps: RIDE_STEPS, levels: ['level5', 'level6'] },
+  'rides-level7': { steps: RIDE_STEPS, levels: ['level7'] },
+  'rides-late': { steps: RIDE_STEPS, exceptLevels: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level10'] },
+  deep: { steps: ['wave', 'weather', 'boss'], levels: EARLY_BOSS_LEVELS },
+  'bosses-late': { steps: ['bloom', 'boss'], exceptLevels: EARLY_BOSS_LEVELS },
   'deep-late': { steps: ['pickup', 'split', 'switch', 'dark', 'audio', 'night'] },
-  pacing: { steps: ['pacing'], levels: PACING_LEVELS, gatePrograms: true },
-  'pacing-mid': { steps: ['pacing'], levels: PACING_MID_LEVELS, gatePrograms: true },
-  'pacing-late': { steps: ['pacing'], exceptLevels: [...PACING_LEVELS, ...PACING_MID_LEVELS], gatePrograms: true },
-  phone: { steps: ['pacing'], levels: PACING_LEVELS, phone: true, extra: true },
-  'phone-mid': { steps: ['pacing'], levels: PACING_MID_LEVELS, phone: true, extra: true },
-  'phone-late': { steps: ['pacing'], exceptLevels: [...PACING_LEVELS, ...PACING_MID_LEVELS], phone: true, extra: true },
+  pacing: { steps: ['pacing'], levels: ['level1', 'level2', 'level3'], gatePrograms: true },
+  'pacing-short': { steps: ['pacing'], levels: ['level4', 'level5', 'level10'], gatePrograms: true },
+  'pacing-mid': { steps: ['pacing'], levels: ['level6', 'level7'], gatePrograms: true },
+  'pacing-late': { steps: ['pacing'], exceptLevels: ['level1', 'level2', 'level3', 'level4', 'level5', 'level6', 'level7', 'level10'], gatePrograms: true },
+  phone: { steps: ['pacing'], levels: PHONE_LEVELS, phone: true, extra: true },
+  'phone-mid': { steps: ['pacing'], levels: PHONE_MID_LEVELS, phone: true, extra: true },
+  'phone-late': { steps: ['pacing'], exceptLevels: [...PHONE_LEVELS, ...PHONE_MID_LEVELS], phone: true, extra: true },
   slow: { steps: ['ride', 'results'], levels: ['level1', 'level3'], cpuThrottle: 4, gatePrograms: true, gateLongFrames: true, extra: true },
 }
 

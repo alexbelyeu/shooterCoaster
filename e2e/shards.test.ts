@@ -16,6 +16,29 @@ const full = (stepLevelPairs(planRun({ mobile: true }) as Plan, levels) as Pair[
 const sharded = shardNames.flatMap((s) => stepLevelPairs(planRun({ shard: s }) as Plan, levels) as Pair[]).map(key)
 const nightly = (nightlyOnly(levels) as Pair[]).map(key)
 
+/**
+ * Seconds of each nightly step on the slowest of the nights of 26–30 Dec 2026, from the parts' logs (#3171). Two were
+ * estimated, their logs having no line of their own: `ride` (with tour, shot, results, share and falls) for levels 2–10,
+ * a part's total shared out by each ride's frame time, and `mobile`, cut off at the cap on the slow night. A level
+ * missing here counts as the average one: add its time from a nightly's `step <id> … <s>s` lines.
+ */
+const SLOWEST: { setup: number; steps: Record<string, number>; levels: Record<string, Record<string, number>> } = {
+  setup: 100, // checkout, npm ci, Chromium, the browser's start, the upload
+  steps: {
+    title: 97, programs: 36, firstVisit: 144, landing: 10, levelSelect: 162, ending: 89, fair: 35, settings: 172, mobileFirstVisit: 225, mobile: 910,
+    daily: 153, bossRush: 212, grandTour: 212, calledRule: 180, race: 187, dare: 114, passGun: 75, together: 66, book: 85,
+    quality: 95, seed: 10, pause: 164, countdown: 100, speed: 291, chunkRetry: 85, loadStall: 460, loadingTargets: 43,
+  },
+  levels: {
+    ride: { level1: 685, level2: 518, level3: 602, level4: 643, level5: 867, level6: 854, level7: 1331, level8: 945, level9: 956, level10: 561 },
+    pacing: { level1: 484, level2: 588, level3: 627, level4: 595, level5: 566, level6: 955, level7: 1145, level8: 814, level9: 664, level10: 579 },
+    boss: { level1: 365, level2: 159, level3: 249, level4: 170, level5: 177, level6: 463, level7: 374, level8: 370, level9: 210, level10: 201 },
+    night: { level1: 91, level2: 89, level3: 108, level4: 114, level5: 125, level6: 154, level7: 254, level8: 207, level9: 166, level10: 96 },
+    wave: { level2: 70 }, weather: { level2: 132, level4: 179 }, bloom: { level8: 154 },
+    pickup: { level1: 42 }, split: { level1: 197 }, switch: { level6: 242 }, audio: { level1: 97 },
+  },
+}
+
 describe('smoke shards (#353, #372)', () => {
   it('run part of the full smoke, each step once; the full run makes the rest', () => {
     expect(new Set(full).size).toBe(full.length)
@@ -84,9 +107,7 @@ describe('the throttled nightly pass (#539)', () => {
     expect(slow.gatePrograms).toBe(true)
     expect(slow.gateLongFrames).toBe(true)
     expect(stepLevelPairs(slow as Plan, levels).map(key).sort()).toEqual(['results@level1', 'results@level3', 'ride@level1', 'ride@level3'])
-    expect(planRun({ nightlyPart: 'pacing' }).gatePrograms).toBe(true)
-    expect(planRun({ nightlyPart: 'pacing-mid' }).gatePrograms).toBe(true)
-    expect(planRun({ nightlyPart: 'pacing-late' }).gatePrograms).toBe(true)
+    for (const p of ['pacing', 'pacing-short', 'pacing-mid', 'pacing-late']) expect(planRun({ nightlyPart: p }).gatePrograms).toBe(true)
     expect(planRun({ nightlyPart: 'main' })).toMatchObject({ cpuThrottle: 1, gatePrograms: false, gateLongFrames: false })
     expect(planRun({ nightlyPart: 'pacing' }).gateLongFrames).toBe(false)
   })
@@ -101,41 +122,33 @@ describe('the throttled nightly pass (#539)', () => {
     expect(() => planRun({ steps: 'ride', phone: true })).toThrow('--phone')
   })
 
-  it('splits the rides between `main`, `modes`, `rides` and `rides-late`, a level added later going to `rides-late` (#1046, #1693)', () => {
+  it('sends a level added later to the `-late` parts and the phone\'s, every step of it once (#1046, #1693)', () => {
     const withNew = [...levels, 'level99']
-    const ridden = (p: string) => (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, withNew) as Pair[]).filter(([s]) => s === 'ride').map(([, l]) => l)
-    expect(ridden('main')).toEqual(['level1'])
-    expect(ridden('modes')).toEqual(['level2', 'level3', 'level4'])
-    expect(ridden('rides')).toEqual(['level5', 'level6', 'level7'])
-    expect([...ridden('main'), ...ridden('modes'), ...ridden('rides'), ...ridden('rides-late')]).toEqual(withNew)
-    const steps = (p: string) => [...planRun({ nightlyPart: p }).steps]
-    expect(steps('modes')).toEqual(expect.arrayContaining(['daily', 'bossRush', 'grandTour', 'calledRule', 'dare']))
-    expect(steps('main')).toEqual(expect.arrayContaining(['title', 'mobile', 'mobileMenus', 'frenzy', 'pause']))
+    const makes = (step: string, gated: boolean) => Object.keys(NIGHTLY_PARTS)
+      .filter((p) => gated !== 'extra' in NIGHTLY_PARTS[p as keyof typeof NIGHTLY_PARTS])
+      .filter((p) => (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, withNew) as Pair[]).some(([s, l]) => s === step && l === 'level99'))
+    expect(makes('ride', true)).toEqual(['rides-late'])
+    expect(makes('pacing', true)).toEqual(['pacing-late'])
+    expect(makes('pacing', false)).toEqual(['phone-late'])
   })
 
-  it('splits the deep checks between `deep` (boss fights) and `deep-late`, each step in one of them (#1203)', () => {
-    const steps = (p: string) => [...planRun({ nightlyPart: p }).steps]
-    expect(steps('deep')).toEqual(['wave', 'weather', 'bloom', 'boss'])
-    expect(steps('deep-late')).toEqual(['pickup', 'split', 'switch', 'dark', 'audio', 'night'])
-  })
-
-  it('splits the pacing runs between `pacing`, `pacing-mid` and `pacing-late`, a level added later going to `pacing-late` (#1203, #1693)', () => {
-    const withNew = [...levels, 'level99']
-    const paced = (p: string) => (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, withNew) as Pair[]).filter(([s]) => s === 'pacing').map(([, l]) => l)
-    expect(paced('pacing')).toEqual(['level1', 'level2', 'level3', 'level4'])
-    expect(paced('pacing-mid')).toEqual(['level5', 'level6', 'level7'])
-    expect([...paced('pacing'), ...paced('pacing-mid'), ...paced('pacing-late')]).toEqual(withNew)
-  })
-
-  it('keeps every nightly part to 4 whole runs and 4 rides, so a new world splits it before it nears the 60 min cap (#1203, #1693)', () => {
-    // A later level's whole run took up to 895 s and its ride + tour / shot / results / share up to 756 s on a slow
-    // runner (5 Dec, 4 Dec): `pacing-late` with 5 runs took 3532 s, `main` with 4 rides and the UI steps hit the cap.
-    for (const p of Object.keys(NIGHTLY_PARTS)) {
-      const pairs = stepLevelPairs(planRun({ nightlyPart: p }) as Plan, levels) as Pair[]
-      const split = `nightly part ${p}: split its levels into another part (e2e/shards.mjs NIGHTLY_PARTS)`
-      expect(pairs.filter(([s]) => s === 'pacing').length, split).toBeLessThanOrEqual(4)
-      expect(pairs.filter(([s]) => s === 'ride').length, split).toBeLessThanOrEqual(4)
+  it('keeps every nightly part to 40 of its 60 minutes with every step at its slowest (#3171)', () => {
+    // The `phone` parts' runs are faster than the seconds below (23 min at most) and the verdict leaves them out.
+    for (const p of Object.keys(NIGHTLY_PARTS).filter((n) => !n.startsWith('phone'))) {
+      const { steps, levels: ran } = SLOWEST
+      const seconds = (stepLevelPairs(planRun({ nightlyPart: p }) as Plan, levels) as Pair[]).reduce((sum, [step, level]) => {
+        if (step in steps) return sum + steps[step]
+        if (!(step in ran)) return sum
+        const known = Object.values(ran[step])
+        return sum + (ran[step][level!] ?? known.reduce((a, b) => a + b) / known.length)
+      }, SLOWEST.setup)
+      expect(seconds / 60, `nightly part ${p}: move steps or levels to a lighter or a new part (e2e/shards.mjs NIGHTLY_PARTS)`).toBeLessThanOrEqual(40)
     }
+  })
+
+  it('has a slowest time for every step of the full run, or knows whose time it is in', () => {
+    const inside = ['tour', 'shot', 'results', 'share', 'falls', 'frenzy', 'dark', 'mobileMenus']
+    expect([...Object.keys(SLOWEST.steps), ...Object.keys(SLOWEST.levels), ...inside].sort()).toEqual([...STEPS].sort())
   })
 
   it('leaves the PR shards ungated and unthrottled', () => {
