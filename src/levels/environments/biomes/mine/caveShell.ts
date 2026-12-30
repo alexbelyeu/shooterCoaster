@@ -87,6 +87,9 @@ function pullIntoShell(p: Vec3): void {
   p.z = SHELL.z + oz * share
 }
 
+/** How far the Mine Wyrm's bare heart lights the rock, 0..1 (#3148): he writes it (`heartLight`), `rockMaterial` reads it. */
+export const HEART_LIGHT = { value: 0 }
+
 /** The mine's placement bounds: the hall's box, then the rock shell that actually draws. */
 export const CAVE_BOUNDS: PlacementBounds = { ...HALL_BOUNDS, shell: { inside: insideShell, pullIn: pullIntoShell } }
 

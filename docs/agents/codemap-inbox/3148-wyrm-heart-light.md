@@ -1,0 +1,1 @@
+- `src/levels/environments/biomes/mine/caveShell.ts`: the Mine Wyrm's bare heart in the Coil lights the cave's rock violet and it goes dark as the heart breaks: `MineWyrm.tsx` `coilRound` writes `HEART_LIGHT` by `heartLight` (`wyrmMotion.hot.ts`, pinned by `wyrmMotion.test.ts`), `mineMaterials.ts` `rockMaterial` reads it as `uHeart` (#3148).

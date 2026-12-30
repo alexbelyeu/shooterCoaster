@@ -205,6 +205,14 @@ export function heartWeave(since: number): number {
   return from + (to - from) * smooth((t - n * HEART_WEAVE.every) / HEART_WEAVE.moveS)
 }
 
+/** Over how long the cavern lights up round a bare heart and goes dark as it breaks: slow, so no hit or beat flashes it (#1736). */
+const HEART_LIGHT_TAU = 0.25
+
+/** The light on the rock (0..1) `dt` s on from `light`: it comes up while a heart is `bare` (#3148). */
+export function heartLight(light: number, bare: boolean, dt: number): number {
+  return light + ((bare ? 1 : 0) - light) * (1 - Math.exp(-dt / HEART_LIGHT_TAU))
+}
+
 /** Its body's cubic from the tail in the rock (`t` 0) to the head (1), into `out`. */
 export function bodyPoint(out: Point3, a: Point3, b: Point3, c: Point3, d: Point3, t: number): void {
   const u = 1 - t
