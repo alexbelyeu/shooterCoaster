@@ -46,6 +46,10 @@ export const DISTRICT = { span: 0.3, grow: 0.6, edge: 160, max: 40 } as const
 const districtReach = (pitch: number) => pitch * Math.SQRT1_2 + GRID_DOWN.jitter * STREET_GRID.pitch + DISTRICT.edge
 
 export interface Surge {
+  /** The level second it starts (`Infinity`: not yet). */
+  at: number
+  /** The seconds it has, `SURGE.life` by default. */
+  life?: number
   x: number
   z: number
   size: number
@@ -53,21 +57,26 @@ export interface Surge {
 }
 
 /**
- * The surges (#2461): with the grid down, transformers ahead of the car overload one after another. The blocks within `radius`
+ * The surges (#2461): with the grid failing, transformers ahead of the car overload one after another. The blocks within `radius`
  * swell up lit, the blast throws its colour (linear RGB) on the walls and street round it, and they die again. Each stands
  * where the helix looks as it peaks, on a street corner; the colours keep off the drones' cyan. One of size `SKY` goes
  * up behind the skyline (#2474): it lights the sky and leaves the walls dark against it, the street ones' picture inside out.
+ * Three of those come before the helix (#3152), where an upright phone had one picture for five to seven seconds: the grid's first
+ * signs of strain, down the launch's avenue and ahead of the lift, and the substation burning on behind its arc.
  */
 const SKY = 10
 export const SURGES: readonly Surge[] = [
-  { x: -600, z: -960, size: 1, color: [1, 0.45, 0.1] },
-  { x: -1080, z: -1080, size: 1, color: [0.25, 1, 0.4] },
-  { x: 0, z: 600, size: SKY, color: [1, 0.45, 0.1] },
-  { x: -600, z: -840, size: 1, color: [1, 0.2, 0.45] },
-  { x: -2400, z: -360, size: SKY, color: [0.25, 1, 0.4] },
+  { at: 2, x: 1500, z: 600, size: SKY, color: [1, 0.2, 0.45] },
+  { at: 10, life: 3.4, x: -120, z: -1500, size: SKY, color: [1.6, 0.72, 0.16] },
+  { at: 26.1, x: -2000, z: -900, size: SKY, color: [1, 1.15, 1.45] },
+  { at: 28.5, x: -600, z: -960, size: 1, color: [1, 0.45, 0.1] },
+  { at: 30.9, x: -1080, z: -1080, size: 1, color: [0.25, 1, 0.4] },
+  { at: 33.3, x: 0, z: 600, size: SKY, color: [1, 0.45, 0.1] },
+  { at: 35.7, x: -600, z: -840, size: 1, color: [1, 0.2, 0.45] },
+  { at: 38.1, x: -2400, z: -360, size: SKY, color: [0.25, 1, 0.4] },
 ]
-/** The first surge's level second, the seconds each has (one is out as the next starts), its swell up and down (slow, never a blink), and its reach in units. */
-export const SURGE = { from: 28.5, every: 2.4, rise: 0.6, fall: 0.7, radius: 300 } as const
+/** The seconds a surge has (one is out as the next starts), its swell up and down (slow, never a blink), and its reach in units. */
+export const SURGE = { life: 2.4, rise: 0.6, fall: 0.7, radius: 300 } as const
 
 /** How dark the sky and lights go (`DUSK`) trails the car's block by this many seconds' fade either way. */
 const DUSK_FADE = 1.6
@@ -107,8 +116,8 @@ export interface GridState {
   /** The surge now and its level, 0 to 1. */
   surge: Surge
   surgeLevel: number
-  /** The searchlight's surge, from level second `at` (`Infinity`: it is still lit). */
-  lampSurge: Surge & { at: number }
+  /** The searchlight's surge (`at` is `Infinity` while it is still lit). */
+  lampSurge: Surge
   districts: District[]
   cellCount: number
   pitch: number
@@ -230,8 +239,8 @@ function passed(front: Front, x: number, z: number, width: number): number {
 }
 
 /** A surge's level `age` seconds after it starts, 0 to 1. */
-export function surgeLevel(age: number): number {
-  return clamp01(Math.min(age / SURGE.rise, (SURGE.every - age) / SURGE.fall))
+export function surgeLevel(age: number, life: number = SURGE.life): number {
+  return clamp01(Math.min(age / SURGE.rise, (life - age) / SURGE.fall))
 }
 
 /** The lit amount at (x, z): 1 powered, 0 out; the relight and the districts win over the failure. A surge is only
@@ -261,13 +270,12 @@ export function stepGrid(state: GridState, t: number, fellAt: number | null, x =
   if (t < lampSurge.at) lampSurge.at = Infinity
   if (t >= lampSurge.at) {
     state.surge = lampSurge
-    state.surgeLevel = surgeLevel(t - lampSurge.at)
   } else {
-    const age = t - SURGE.from
-    const i = Math.min(Math.max(Math.floor(age / SURGE.every), 0), SURGES.length - 1)
+    let i = 0
+    while (i + 1 < SURGES.length && t >= SURGES[i + 1].at) i++
     state.surge = SURGES[i]
-    state.surgeLevel = surgeLevel(age - i * SURGE.every)
   }
+  state.surgeLevel = surgeLevel(t - state.surge.at, state.surge.life)
   const full = districtReach(state.pitch)
   for (let i = 0; i < state.cellCount; i++) state.districts[i].radius = districtRadius(state.districts[i].at, t, full)
   return state
