@@ -72,12 +72,11 @@ describe('the lamp on its tow line by night (#2952)', () => {
     }
   })
 
-  it('always lights a balloon that is left, and never more than two', () => {
+  it('always lights two of the balloons left, or the last one, so a phone has a second to shoot (#3094)', () => {
     for (const hp of [[3, 3, 3, 3, 3], [0, 3, 0, 0, 3], [3, 0, 0, 0, 0], [0, 0, 0, 0, 1]]) {
       for (const t of ages) {
         const on = lit(t, hp)
-        expect(on.length).toBeGreaterThanOrEqual(1)
-        expect(on.length).toBeLessThanOrEqual(2)
+        expect(on.length).toBe(Math.min(BLIMP_NIGHT.lit, hp.filter((h) => h > 0).length))
         for (const i of on) expect(hp[i]).toBeGreaterThan(0)
       }
     }
@@ -91,10 +90,20 @@ describe('the lamp on its tow line by night (#2952)', () => {
     expect(t).toBeLessThan(12)
   })
 
-  it('a narrow view crosses with the balloon it lights', () => {
+  it('lights the balloon it hangs by and the one it is nearer, each beside a gap once those are popped', () => {
+    const on = (lamp: number, hp: number[]) => hp.map((_, i) => i).filter((i) => lampLights(i, lamp, hp, COUNT))
+    expect(on(1.8, [3, 3, 3, 3, 3])).toEqual([1, 2])
+    expect(on(2.2, [3, 3, 3, 3, 3])).toEqual([2, 3])
+    expect(on(2, [3, 3, 0, 3, 3])).toEqual([1, 3])
+  })
+
+  it('a narrow view crosses with the middle of the balloons it lights', () => {
     const line = BLIMP_LAYOUT.balloons
-    expect(litX(2, [3, 3, 3, 3, 3], line)).toBe(line[2][0])
+    expect(litX(2.2, [3, 3, 3, 3, 3], line)).toBe((line[2][0] + line[3][0]) / 2)
     expect(litX(0, [0, 0, 0, 0, 3], line)).toBe(line[4][0])
+    expect(litX(2, [3, 3, 0, 3, 3], line)).toBe(line[2][0])
+    expect(litX(2.2, [3, 0, 0, 0, 3], line), 'both ends are too far apart for one view').toBe(line[3][0])
+    expect(litX(1.8, [3, 0, 0, 0, 3], line)).toBe(line[1][0])
     expect(litX(0, [0, 0, 0, 0, 0], line)).toBe(0)
   })
 
