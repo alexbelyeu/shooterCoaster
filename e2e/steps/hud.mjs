@@ -142,6 +142,24 @@ export async function hudLayoutProblems(page, label, selectors = HUD_SELECTORS) 
   return { problems, rects }
 }
 
+/** #3101: on big monitors the HUD is whole, and an ultrawide's score and clock are no further from the middle than a 16:9 window's of its height. Game time must be frozen. */
+export async function bigScreenHudProblems(page) {
+  const problems = []
+  const viewport = page.viewportSize()
+  for (const [width, height] of [[2560, 1440], [2560, 1080], [3440, 1440]]) {
+    await page.setViewportSize({ width, height })
+    const at = `desktop ${width}x${height}`
+    problems.push(...(await hudLayoutProblems(page, at)).problems)
+    const reach = await page.evaluate(() => {
+      const [left, right] = ['.hud-panel--left', '.hud-panel--right'].map((sel) => document.querySelector(sel).getBoundingClientRect())
+      return Math.max(innerWidth / 2 - left.left, right.right - innerWidth / 2)
+    })
+    if (reach > (height * 8) / 9) problems.push(`${at}: the score or clock is ${Math.round(reach)} px from the middle, past a 16:9 window's edge`)
+  }
+  await page.setViewportSize(viewport)
+  return problems
+}
+
 /**
  * A long chain on an upright phone (#2362): 138 with its rosette and each of the meter's longest words (written in, no boss
  * needs to fall) stays clear of pause and of the sound button at its widest, with its key hint. Game time must be frozen.

@@ -4,6 +4,7 @@ import { subscribeTrackOutline, trackOutline } from '@/track/trackOutline'
 import { getCollisionTargets } from '@/combat/CollisionManager'
 import { mirrorX } from '@/combat/mirror'
 import { FAIR } from '@/ui/theme'
+import { uiScale } from '@/ui/uiScale'
 import { fitRadar, radarBox, radarLongSide, radarShown, radarX, radarY, type RadarFit } from './trackRadar'
 import { drawRadarFrame } from './trackRadarDraw.hot'
 
@@ -52,15 +53,15 @@ export default function TrackRadar({ levelId }: { levelId: string }) {
     const ctx = canvas?.getContext('2d')
     if (!shown || !paths || !canvas || !ctx) return
     const box = radarBox(paths, radarLongSide(view.width, view.height))
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR) * uiScale()
     const fit = fitRadar(paths, box.width, box.height, PADDING)
     const outline = document.createElement('canvas')
     for (const c of [canvas, outline]) {
       c.width = Math.round(box.width * dpr)
       c.height = Math.round(box.height * dpr)
     }
-    canvas.style.width = `${box.width}px`
-    canvas.style.height = `${box.height}px`
+    canvas.style.width = `calc(var(--u)*${box.width})`
+    canvas.style.height = `calc(var(--u)*${box.height})`
     paintOutline(outline, paths, fit, dpr)
 
     let raf = 0

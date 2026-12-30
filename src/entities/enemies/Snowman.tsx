@@ -8,7 +8,7 @@ import { SNOW_SINK } from './slipAway.hot'
 import { leashedTurnRate, orbitStep } from './wanderLeash.hot'
 import { TerrainContext } from '@/levels/environments/TerrainContext'
 import { eventBus } from '@/core/EventBus'
-import { breakCombo } from '@/combat/comboRuntime.hot'
+import { hazardHit } from '@/combat/hazardHits'
 import { SNOWBALLED } from '@/levels/scoring'
 import { FROST_SMEAR_EVENT } from '@/ui/hud/SnowSplat'
 import type { KillBonus } from './killPop'
@@ -31,7 +31,7 @@ const _pose = new THREE.Vector3()
 /**
  * A snowman wanders by the track and sinks back into the snow soon after the rider sees it. A brute can pick it up and
  * throw it at the car (#1609, `bruteThrow.hot.ts`): it hops to the brute, is held overhead and tumbles at the camera. Shot
- * in flight it is `SNOWBALLED`; unshot it splats on that edge of the view (`FROST_SMEAR_EVENT`) and breaks the combo.
+ * in flight it is `SNOWBALLED`; unshot it splats on that edge of the view (`FROST_SMEAR_EVENT`) and, from the run's second on, breaks the combo.
  * Walking, it waves at the car with its right arm.
  */
 export default function Snowman(props: EnemyProps) {
@@ -65,7 +65,7 @@ export default function Snowman(props: EnemyProps) {
         // Before the spent return: a long frame that carries it past the camera and out still splats.
         if (takeSplat(ammo)) {
           // One thrown before the boss's tell lands as its fight opens: it smears the view, but the chain rides on (#2321).
-          if (!THROWING.held) breakCombo()
+          if (!THROWING.held) hazardHit('snowman')
           eventBus.emit(FROST_SMEAR_EVENT, ammo.side)
         }
         if (stage === AMMO_STAGE.spent) return 'escaped'

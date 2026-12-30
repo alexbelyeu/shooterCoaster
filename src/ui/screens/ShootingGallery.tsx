@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type PointerEvent } from 'reac
 import { sfx } from '@/audio/sfx'
 import { FairStar } from '@/ui/Fair'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
+import { uiScale } from '@/ui/uiScale'
 import { LAP_MS, lapStart, ROW, TARGET_PX, targetAt } from './shootingRow'
 
 /** Long enough to see the last target down before a still row stands up again. */
@@ -40,7 +41,8 @@ export default function ShootingGallery() {
     const lap = rail.querySelector('.loading-target')?.getAnimations()[0]
     const laps = lap && typeof lap.startTime === 'number' ? Math.max(0, e.timeStamp - lap.startTime) / LAP_MS : 0
     const { left, width } = rail.getBoundingClientRect()
-    const i = targetAt(e.clientX - left, laps, width)
+    const u = uiScale()
+    const i = targetAt((e.clientX - left) / u, laps, width / u)
     if (i < 0 || down.includes(i)) return
     setDown([...down, i])
     // Silent until audio is unlocked and the menus' sounds are baked.
@@ -51,7 +53,7 @@ export default function ShootingGallery() {
     <div
       className="loading-row"
       aria-hidden="true"
-      style={{ '--target': `${TARGET_PX}px`, '--lap': `${LAP_MS}ms` } as CSSProperties}
+      style={{ '--target': `calc(var(--u)*${TARGET_PX})`, '--lap': `${LAP_MS}ms` } as CSSProperties}
       onPointerDown={shoot}
     >
       {ROW.map((kind, i) => (

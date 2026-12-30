@@ -1,5 +1,6 @@
 /** Level play: combat, the first shot, ghosts, the gamepad (`playLevel` runs them all, then the results). */
 import path from 'node:path'
+import { autofireProblem } from '../autofireCheck.mjs'
 import { getFrames, waitFrames } from '../pageChecks.mjs'
 import { hudSignProblems } from '../hudSigns.mjs'
 import { hudCallProblems, showstopperHudProblems } from '../showstopperHud.mjs'
@@ -8,7 +9,7 @@ import { COMBAT_MIN_FRAMES, COMBAT_SECONDS, OUT, SHOT_TIMEOUT } from '../smokeCo
 import { getStats, runReport } from './level.mjs'
 import { fallsShot, ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
 import { ONLINE_ENDPOINT, entryRowProblems, leaderboardEntryProblems, pastFirstFinish, resultsEnterProblems, resultsScreenProblems } from './results.mjs'
-import { COMBO_WIDEST_PRIME, FRENZY_PRIME, audioBurstProblems, cameraWeightProblems, weaponAimProblem, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
+import { COMBO_WIDEST_PRIME, FRENZY_PRIME, audioBurstProblems, bigScreenHudProblems, cameraWeightProblems, weaponAimProblem, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
 import { FLIGHT_STEP_S, flyOut, frozenEnemyTarget } from './target.mjs'
 
 /**
@@ -49,11 +50,11 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
   // the muzzle flash / hitmarker, then killNearest fires one real shot and
   // resolves the hits. enemy:killed (gold hitmarker, explosion) follows the
   // ~80 ms kill pop, so wait for the kill event before the screenshot.
-  const killsBefore = await page.evaluate(() => {
+  const { killsBefore, autofire } = await page.evaluate(() => {
     const s = window.__SC_TEST__
     s.autoFire(false)
     s.holdFeedback = true
-    return s.combat.kills
+    return { killsBefore: s.combat.kills, autofire: s.autoFireLog }
   })
   // With `frenzy`, a 14-kill chain is primed (in the same JS turn) so the first kill enters 5× and its slow-mo.
   // The coaster is held until the screenshot: a firework is aimed where the camera looks at launch, and the ride turned away before its burst (#2546).
@@ -127,8 +128,9 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
   // check proper is the sweep's fixed aims, game time frozen, under the widest live meter (5x, two digits).
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
   problems.push(...(await weaponAimSweepProblems(page, 'desktop', COMBO_WIDEST_PRIME)))
-  if (id === 'level1') problems.push(...(await showstopperHudProblems(page, 'desktop', [[960, 540], [1280, 720]], { stamp: true })).problems)
-  if (id === 'level1') problems.push(...(await hudCallProblems(page, 'desktop', [[960, 540], [1440, 900]])).problems)
+  if (id === 'level1') problems.push(...(await showstopperHudProblems(page, 'desktop', [[960, 540], [1280, 720], [2560, 1440]], { stamp: true })).problems)
+  if (id === 'level1') problems.push(...(await hudCallProblems(page, 'desktop', [[960, 540], [1440, 900], [2560, 1440]])).problems)
+  if (id === 'level1') problems.push(...(await bigScreenHudProblems(page)))
   if (id === 'level6') problems.push(...(await hudSignProblems(page, 'desktop')).problems)
   // 4:3 (#1083): the row between the meter and the mute button is too short for the full-size gun.
   const desktopViewport = page.viewportSize()
@@ -264,8 +266,8 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
   if (frenzy) problems.push(...(await resultsEnterProblems(page, results.screen)))
 
   if (combat.kills === 0) problems.push('no kills (enemies missing or unhittable?)')
-  // Only meaningful when something was on screen to aim at.
-  if (atStart.onScreenEnemies > 0 && afterFire.shotsFired - atStart.shotsFired === 0) problems.push('autofire never fired at on-screen enemies')
+  const unfired = autofireProblem(autofire)
+  if (unfired) problems.push(unfired)
   if (end.phase !== 'results' || !resultsShown)
     problems.push(`results screen not shown (phase "${end.phase}"${resultsShown || !reveal.state ? '' : `, ${reveal.state} after ${(revealMs / 1000).toFixed(1)} s, ${revealFrames} frames`})`)
   if (nearestKilled > 0 && killEvents <= killsBefore && !killCheckSkipped) problems.push('killNearest hits did not produce an enemy:killed event')
@@ -286,6 +288,7 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
       autofireFrames: fire.frames,
       autofireSeconds: fire.ms / 1000,
       liveEnemies: combat.liveEnemies,
+      autofire,
       onScreenAtStart: atStart.onScreenEnemies,
       onScreenBeforeKills: afterFire.onScreenEnemies,
       combo: combat.combo,
