@@ -10,7 +10,7 @@ import { ISLAND_KEEL, ISLAND_STONE } from './config'
 // hem); vertex-coloured.
 
 /** Sides round each ring. */
-const SIDES = 10
+const SIDES = 9
 /** In plan the keel stays inside this (a waterfall hangs off the edge at 0.92, `skyLayout.ts`). */
 export const KEEL_REACH = 0.92
 /** How deep the soil goes, a share of the keel. */
@@ -40,7 +40,7 @@ export function keelGeometry(seed: number, top: number, depth: number): THREE.Bu
   // Buttresses: each side stands out (or in) the whole way down, so the crags run down the keel
   const ribs = Array.from({ length: SIDES }, () => range(0.82, 1.12))
   // The soil under the turf, then 3 or 4 strata down to the spire
-  const strata = 3 + Math.floor(rng() * 2)
+  const strata = rng() < 0.25 ? 4 : 3
   const spire = range(0.6, 0.8)
   const step = (spire - SOIL_DEPTH) / strata
   const bounds = [SOIL_DEPTH, ...Array.from({ length: strata - 1 }, (_, i) => SOIL_DEPTH + step * (i + 1 + range(-0.25, 0.25))), spire, 1]
@@ -49,23 +49,26 @@ export function keelGeometry(seed: number, top: number, depth: number): THREE.Bu
   /** Depth `t`'s stratum, darkening towards the tip. */
   const rock = (t: number, band = bounds.findIndex((b) => t <= b)) => new THREE.Color().copy(colors[band]).lerp(DEEP, t * 0.5)
 
-  /** The keel's outline at depth `t` on side `k`, `out` of its taper: nothing past the waterfalls' edge, the top at it. */
-  const corner = (t: number, k: number, out: number) => {
+  const taperAt = (t: number) => KEEL_REACH * Math.pow(1 - t, taper)
+  /** The keel's corner at depth `t` on side `k`, `r` off its middle: nothing past the waterfalls' edge. */
+  const corner = (t: number, k: number, r: number) => {
     const a = (k / SIDES) * Math.PI * 2
-    const r = KEEL_REACH * Math.pow(1 - t, taper) * out
     const x = lean[0] * t * t + Math.sin(a) * r
     const z = lean[1] * t * t + Math.cos(a) * r
     const s = Math.min(1, KEEL_REACH / Math.hypot(x, z))
     return [x * s, -top - t * depth, z * s]
   }
-  // Each stratum's cliff overhangs the next one's top, so every step between them is a ledge
-  const rings: number[][][] = [Array.from({ length: SIDES }, (_, k) => corner(0, k, 1))]
+  // Each stratum's cliff overhangs the next one's top, so every step between them is a ledge; none widens downwards, or the
+  // sky's light and the beams would catch it
+  const rings: number[][][] = [Array.from({ length: SIDES }, (_, k) => corner(0, k, KEEL_REACH))]
+  let head = ribs.map(() => KEEL_REACH)
   for (const bound of bounds.slice(0, -1)) {
     const over = range(1.02, 1.14)
     const under = range(0.76, 0.88)
     const ragged = Array.from({ length: SIDES }, () => range(-0.025, 0.025))
-    rings.push(ragged.map((d, k) => corner(bound + d, k, ribs[k] * over)))
-    rings.push(ragged.map((d, k) => corner(bound + d + LEDGE, k, ribs[k] * under)))
+    rings.push(ragged.map((d, k) => corner(bound + d, k, Math.min(head[k], taperAt(bound + d) * ribs[k] * over))))
+    head = ragged.map((d, k) => taperAt(bound + d + LEDGE) * ribs[k] * under)
+    rings.push(ragged.map((d, k) => corner(bound + d + LEDGE, k, head[k])))
   }
   const tip = corner(1, 0, 0)
   const position: number[] = []
@@ -94,7 +97,7 @@ export function keelGeometry(seed: number, top: number, depth: number): THREE.Bu
   const crags = Array.from({ length: 1 + Math.floor(rng() * 3) }, () => {
     const t = range(0.3, spire)
     const a = rng() * Math.PI * 2
-    const d = KEEL_REACH * Math.pow(1 - t, taper) * range(0.4, 0.7)
+    const d = taperAt(t) * range(0.4, 0.7)
     const long = range(0.15, 0.4) * depth
     const cone = new THREE.ConeGeometry(range(0.06, 0.14), long, 5, 1, true).rotateX(Math.PI).translate(0, -long / 2, 0)
     return painted(cone, (_x, y) => rock(Math.min(1, (-top - y) / depth)), [lean[0] * t * t + Math.sin(a) * d, -top - t * depth, lean[1] * t * t + Math.cos(a) * d])
