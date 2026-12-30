@@ -209,6 +209,11 @@ export function levelTimeHeld(): boolean {
   return isE2E && window.__SC_TEST__?.holdLevelTime === true
 }
 
+/** True while a test holds the load back on purpose (`holdLoad`); never in normal play. */
+export function loadHeld(): boolean {
+  return isE2E && window.__SC_TEST__?.holdLoad === true
+}
+
 /** Seconds the coaster rides on a playing frame of `delta` seconds when a test set `rideRate`, else null. */
 export function e2eRideSeconds(delta: number): number | null {
   const rate = isE2E ? window.__SC_TEST__?.rideRate : null

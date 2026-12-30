@@ -19,6 +19,9 @@ const MAX_S = 8
 const ENOUGH_S = 4.5
 const START_S = 1.5
 const TAKES = 3
+/** The shortest file, and how long the player gets to say what a file's length is. */
+const FILE_MIN_S = 4
+const PLAYER_MS = 10_000
 
 /** MP4 first, H.264 before whatever else the browser puts in one: it is what chat apps play. */
 const TYPES = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm']
@@ -44,6 +47,34 @@ export function recordStep(t: number, lead: number, tailAt: number, drawnAt: num
   return drawnAt >= ENOUGH_S ? 'stop' : 'again'
 }
 
+/** Whether a take's file is a clip to send. Its own length, not the take's: on a slow page the pictures drawn reach the recorder late or never (#3069: 0.3 s). */
+export function wholeClip(fileSeconds: number): boolean {
+  return fileSeconds >= FILE_MIN_S && fileSeconds <= MAX_S
+}
+
+/** The length of a video as the browser plays it; 0 when it won't. */
+async function playedSeconds(file: File): Promise<number> {
+  const url = URL.createObjectURL(file)
+  const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'metadata' })
+  try {
+    return await new Promise((resolve) => {
+      video.onloadedmetadata = () => {
+        if (video.duration !== Infinity) return resolve(video.duration)
+        // A recorder's WebM carries no length: a seek past the end stops on it.
+        video.currentTime = 1e6
+      }
+      video.onseeked = () => resolve(video.currentTime)
+      video.onerror = () => resolve(0)
+      setTimeout(() => resolve(0), PLAYER_MS)
+      video.src = url
+    })
+  } finally {
+    video.removeAttribute('src')
+    video.load()
+    URL.revokeObjectURL(url)
+  }
+}
+
 export function inTail(t: number, seconds: number): boolean {
   return t >= seconds - TAIL_S
 }
@@ -54,7 +85,7 @@ export function clipFile(parts: Blob[], type: string, { levelId, score }: Pick<S
   return new File(parts, scoreCardFileName(levelId, score).replace('png', container.slice(6)), { type: container })
 }
 
-/** Records in real time. Null when `signal` stopped it or the next run freed its frames; rejects when the recorder fails or the page stalled in every take. */
+/** Records in real time. Null when `signal` stopped it or the next run freed its frames; rejects when the recorder fails or no take made a whole clip. */
 export async function recordClip({ frames, stamps, width: frameWidth, height: frameHeight }: KillCam, run: ScoreCardRun, type: string, signal: AbortSignal): Promise<File | null> {
   const canvas = document.createElement('canvas')
   let stream: MediaStream | undefined
@@ -132,9 +163,14 @@ export async function recordClip({ frames, stamps, width: frameWidth, height: fr
       })
     for (let i = 0; i < TAKES; i++) {
       const parts = await take()
-      if (parts !== 'again') return parts && clipFile(parts, type, run)
+      if (parts === 'again') continue
+      if (!parts) return null
+      const file = clipFile(parts, type, run)
+      const whole = wholeClip(await playedSeconds(file))
+      if (signal.aborted) return null
+      if (whole) return file
     }
-    throw new Error(`the page stalled in ${TAKES} takes`)
+    throw new Error(`no whole clip in ${TAKES} takes`)
   } finally {
     cancelAnimationFrame(raf)
     // Ending the track ends a recorder still running.

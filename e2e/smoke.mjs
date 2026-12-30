@@ -97,6 +97,7 @@ import path from 'node:path'
 import { arg, launchBrowser, startPreview, stopPreview } from '../scripts/headless.mjs'
 import { imageStats, looksBlank, shiftPageDate, waitFrames } from './pageChecks.mjs'
 import { NIGHT_CHECK, planLevels, STEP_LEVELS } from './shards.mjs'
+import { slowFrames } from './slowFrames.mjs'
 import { throttleGateProblem, throttleReport } from './slowPass.mjs'
 import { judgeShardTime, runnerMeasure, watchdogSeconds } from './shardTime.mjs'
 import { normalProbeMsPerFrame, probeRunner } from './runnerProbe.mjs'
@@ -111,7 +112,7 @@ import { loadStallCheck } from './loadStall.mjs'
 import { loadingTargetsCheck } from './loadingTargets.mjs'
 import { gotoPage } from './gotoPage.mjs'
 import { firstVisitSummary } from './firstVisit.mjs'
-import { BASE_PATH, BUDGETS, COMBAT_STEP_MAX, CPU_THROTTLE, DATE_SHIFT_MS, DIST, FRAME_DEADLINE_MS, GATE_LONG_FRAMES, LEVEL_CHUNK_DELAY_MS, MIN_FRAMES, MIN_READABLE, OUT, PERF_GATE, PLAN, PLAN_SIZE, PLAN_VIEWPORT, READABLE_PX, SECONDS, SEED, SHOT_TIMEOUT, SPEED_LEVEL, has } from './smokeConfig.mjs'
+import { BASE_PATH, BUDGETS, COMBAT_STEP_MAX, CPU_THROTTLE, DATE_SHIFT_MS, DIST, FRAME_DEADLINE_MS, FRAME_MS, GATE_LONG_FRAMES, LEVEL_CHUNK_DELAY_MS, MIN_FRAMES, MIN_READABLE, OUT, PERF_GATE, PLAN, PLAN_SIZE, PLAN_VIEWPORT, READABLE_PX, SECONDS, SEED, SHOT_TIMEOUT, SPEED_LEVEL, has } from './smokeConfig.mjs'
 import { fillPlaceholderBudget, gatePrograms, programGrowthSummary, programsAfterWarmup, sceneBudgetCheck, trackTotals } from './smokeBudgets.mjs'
 import { NOT_LOADED, captureEnemyCloseup, collectErrors, delayLevelChunk, nextSpawnDigest, rideToLevelTime, seedCheck, tourShots } from './steps/level.mjs'
 import { playLevel } from './steps/play.mjs'
@@ -147,6 +148,14 @@ async function run() {
     console.log(buildAtStart ? `build under test: ${buildAtStart.entry}` : `build under test: unknown (no entry script in ${base}/)`)
   }
   const browser = await launchBrowser(['--autoplay-policy=no-user-gesture-required'])
+  if (FRAME_MS > 0) {
+    const newContext = browser.newContext.bind(browser)
+    browser.newContext = async (options) => {
+      const ctx = await newContext(options)
+      await ctx.addInitScript(slowFrames, FRAME_MS)
+      return ctx
+    }
+  }
   let failed = false
 
   /** `whileLoading(page)` runs from the navigation's commit, before the page has loaded; its result comes back as `loading`. */

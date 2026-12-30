@@ -419,6 +419,9 @@ results, so `prod-e2e-results-slow/throttle.json` is the trend, night by night, 
 4600 ms ceiling (budgets.json throttle.level1.maxFrameMs)`; also a level it rides with no ceiling, or a rate other than the section's
 `rate`). Only that part is gated: `--cpu-throttle` anywhere else reports the numbers; reproduce a failure with `--nightly-part slow`.
 The boss step runs whole under `--cpu-throttle` too (#2241).
+**Slow runner (`--frame-ms <ms>`, #3069):** every page of any step draws no more than one frame every `ms`, its main thread busy for
+most of it (`e2e/slowFrames.mjs`). A nightly runner at its worst is `--frame-ms 1000`: a red that passes at full speed is tried with
+this first. A check must pass with it, so it waits on frames, on the level's own time or on an animation's clock, never on seconds.
 The frames of 100 ms or more stay a trend with no ceiling: the settled stepper draws as many frames a step as the runner needs, and at
 4x nearly all of them are over 100 ms, so the count follows how many frames were drawn (a faster runner can count more).
 

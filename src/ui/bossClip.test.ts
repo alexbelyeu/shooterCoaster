@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KILLCAM, killCamSize, playbackFrame, ringCapacity } from '@/canvas/killCam'
-import { clipFile, clipSeconds, clipType, inTail, recordStep } from './bossClip'
+import { clipFile, clipSeconds, clipType, inTail, recordStep, wholeClip } from './bossClip'
 
 const stampsFor = (lean: boolean) => {
   const size = killCamSize(lean)
@@ -41,6 +41,11 @@ describe('the boss clip (#2692)', () => {
       if (step === 'again') return null
     }
   }
+
+  it('sends no file under 4 s or over 8 s, whatever was drawn (#3069)', () => {
+    expect([0, 0.29, 3.9, 9.23, NaN, Infinity].filter(wholeClip)).toEqual([])
+    expect([4, 5.14, 7.9].every(wholeClip)).toBe(true)
+  })
 
   it('is 4 to 8 s long wherever the page stalls, or recorded again (#2827)', () => {
     for (const seconds of [clipSeconds(stampsFor(false)), clipSeconds(stampsFor(true)), clipSeconds([0])]) {

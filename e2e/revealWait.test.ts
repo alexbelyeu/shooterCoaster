@@ -18,6 +18,13 @@ describe('createRevealWait', () => {
     expect(givesUpAt(2900)).toBe(REVEAL_FRAMES * 2900)
   })
 
+  it('gives a reveal whose screen came late its time from there (#3069)', () => {
+    const wait = createRevealWait({ frames: 0, now: 0 })
+    let t = 0
+    while (!wait.over(Math.floor(t / 1000), t, t < 25_000 ? 'no screen' : '0 shown')) t += 250
+    expect(t).toBe(25_000 + REVEAL_MS)
+  })
+
   it('gives up on a page that stops drawing', () => {
     const wait = createRevealWait({ frames: 0, now: 0 })
     expect(wait.over(5, 10_000)).toBe(false)
