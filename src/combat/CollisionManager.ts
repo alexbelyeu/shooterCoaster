@@ -171,6 +171,8 @@ function resolveHit(target: CollisionTarget, countHit: boolean, inFrenzy: boolea
   }
   if (target.kind === 'pickup' || target.kind === 'switch' || target.kind === 'statue') {
     target.onHit(hitInfo)
+    // The ice the rider's own kill left (#3071): it breaks in one hit, so it can't hold a chain for free.
+    if (target.kind === 'statue') useGameStore.getState().keepChain()
     return
   }
   hitEvent.id = target.id
