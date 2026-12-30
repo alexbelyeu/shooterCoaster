@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { placeSound, sfx } from '@/audio/sfx'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
-import { breakCombo } from '@/combat/comboRuntime.hot'
+import { hazardHit } from '@/combat/comboRuntime.hot'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { encore } from '@/levels/environments/biomes/volcanic/encore'
 import {
@@ -350,7 +350,7 @@ export default function MagmaTitan(props: BossProps) {
           // It breaks over the car: lava and its heat flash fill the view.
           getExplosionPool()?.explode(_p.set(_cam.x + heading.x * CATCH_BURST_AHEAD, _cam.y, _cam.z + heading.z * CATCH_BURST_AHEAD), LAVA_BOMB_AIRBURST_DEATH_STYLE)
           shake(CATCH_TRAUMA)
-          breakCombo()
+          hazardHit('surge')
         }
         if (hpNow < lastHp) hitAt = age
         lastHp = hpNow

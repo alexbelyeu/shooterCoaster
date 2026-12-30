@@ -2,7 +2,7 @@ import { propTarget } from '@/levels/environments/shared/prizeTarget'
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { breakCombo } from '@/combat/comboRuntime.hot'
+import { hazardHit } from '@/combat/comboRuntime.hot'
 import { creditTo, shooter, type Player } from '@/combat/hitFeedback'
 import { getCollisionTargets, isEnemyTarget, processHit, registerCollisionTarget, unregisterCollisionTarget } from '@/combat/CollisionManager'
 import { CAMERA_TRAUMA_EVENT } from '@/combat/screenShake.hot'
@@ -367,9 +367,9 @@ export default function LavaBombs({ config: spec, track, speeds, groundFn, heigh
           return false
         }
         if (b.stageAge >= DRAKE_CATCH.flingS) {
-          // The unshot fling, short of the rails: the combo gone.
+          // The unshot fling, short of the rails.
           land(b, DRAKE_CATCH.flingTrauma, 'crunch')
-          breakCombo()
+          hazardHit('drake')
           recordDrakeCatch('flung')
           return false
         }
