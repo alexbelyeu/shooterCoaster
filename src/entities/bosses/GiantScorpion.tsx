@@ -19,11 +19,11 @@ import { GIANT_SCORPION } from './bossSpecs'
 import {
   SCORPION_BODY_GEO, SCORPION_CLAW_GEO, SCORPION_FEMUR_GEO, SCORPION_FINGER_GEO, SCORPION_FINGER_HINGE, SCORPION_GLOW_GEO, SCORPION_GLOW_MAT,
   SCORPION_LIMB_MAT, SCORPION_MOUND_GEO, SCORPION_MOUND_MAT, SCORPION_SHELL_MAT, SCORPION_STINGER_EXPOSED_MAT,
-  SCORPION_STINGER_GEO, SCORPION_STINGER_MAT, SCORPION_TAIL_MAT, SCORPION_TAIL_SEGMENT_GEO, SCORPION_TIBIA_GEO,
+  SCORPION_STINGER_GEO, SCORPION_STINGER_MAT, SCORPION_TAIL_MAT, SCORPION_TAIL_SEGMENT_GEO, SCORPION_TIBIA_GEO, SCORPION_VENOM_GEO, SCORPION_VENOM_MAT,
 } from './giantScorpionAssets'
 import {
   SCORPION_BODY, SCORPION_RISE, firstSlot, lungeAmount, lungeImpactBetween, scorpionPartShut, pickPerch, riseOffset, firstRiseHeld,
-  ACROSS_YAW, pivotOnLook, roomAcross, carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
+  ACROSS_YAW, pivotOnLook, roomAcross, carryWithLook, easeTurn, strikeClock, SCORPION_NIGHT, tailBroken, STRIKE_HOLD, STRIKE_WINDOW, windupDue, STAND, standOnLook, openPartY, type Stand, type Perch, type PerchInput, type RiderView,
 } from './scorpionMotion.hot'
 import { advanceGait, createTailPose, faceYaw, footStep, layTail, standGround, type FootStep } from './scorpionGait.hot'
 import { SCORPION_TAIL } from './bossBodies'
@@ -39,6 +39,8 @@ const TAIL_IDS = Array.from({ length: T.segments }, (_, i) => `tail-${i}`)
 /** Following a perch beside the ride (`STAND.followTau` on the rider's look). */
 const FOLLOW_TAU = 1
 const TURN_TAU = 0.6
+/** The light its broken tail throws on the night sky until it dives (#3154): lit sand instead left an upright phone one long still picture. */
+const VENOM = { beyond: 1500, up: 700, radius: 2600, tau: 0.3 } as const
 /** Turned this much from the rider towards its heading: a three-quarter view of claws and tail. */
 const FACE_BLEND = 0.35
 const MOUND_RADIUS = 300
@@ -164,6 +166,7 @@ export default function GiantScorpion(props: BossProps) {
   const limbsRef = useRef<THREE.Group>(null)
   const moundRef = useRef<THREE.Mesh>(null)
   const funnelRef = useRef<THREE.Mesh>(null)
+  const venomRef = useRef<THREE.Mesh>(null)
   const funnel = useMemo(buildFunnel, [])
   useDispose(funnel.geo)
   useEffect(
@@ -199,6 +202,7 @@ export default function GiantScorpion(props: BossProps) {
     let perched = false
     let placed = false
     let called = false
+    let venom = 0
     /** Its age when it last burst out of the sand, and how long no weak point has been in the rider's frame. */
     let riseFrom = 0
     let unseen = 0
@@ -328,7 +332,8 @@ export default function GiantScorpion(props: BossProps) {
       const limbs = limbsRef.current
       const mound = moundRef.current
       const funnelMesh = funnelRef.current
-      if (!limbs || !mound || !funnelMesh) return
+      const sky = venomRef.current
+      if (!limbs || !mound || !funnelMesh || !sky) return
       // The mound settles once it has burst out.
       if (moundUp > 0) {
         moundUp = Math.max(0, moundUp - dt * MOUND_SETTLE)
@@ -448,6 +453,15 @@ export default function GiantScorpion(props: BossProps) {
       }
       PLOUGHING.x = x
       PLOUGHING.z = z
+      const lit = night && fighting && burrowFrom < 0 && tailBroken(state.spec.weakPoints, state.hp) ? 1 : 0
+      venom = lit + (venom - lit) * Math.exp(-dt / VENOM.tau)
+      sky.visible = venom > 0.01
+      if (sky.visible) {
+        const beyond = VENOM.beyond / (Math.hypot(x - camera.position.x, z - camera.position.z) || 1)
+        sky.position.set(x + (x - camera.position.x) * beyond, ground + VENOM.up, z + (z - camera.position.z) * beyond)
+        sky.lookAt(camera.position)
+        SCORPION_VENOM_MAT.color.setScalar(venom)
+      }
       root.position.x = x - sy * back
       root.position.z = z - cy * back
       root.position.y = ground + breach + (falling ? fallLift(sinceDefeat) : riseOffset(age - riseFrom, sinceDefeat) - sinkDepth(sunk, sinceDive, inFunnel || holeAt > 0))
@@ -605,6 +619,7 @@ export default function GiantScorpion(props: BossProps) {
     >
       <mesh ref={moundRef} geometry={SCORPION_MOUND_GEO} material={SCORPION_MOUND_MAT} visible={false} />
       <mesh ref={funnelRef} geometry={funnel.geo} material={SCORPION_MOUND_MAT} visible={false} />
+      <mesh ref={venomRef} geometry={SCORPION_VENOM_GEO} material={SCORPION_VENOM_MAT} scale={VENOM.radius} visible={false} />
     </BossBase>
   )
 }

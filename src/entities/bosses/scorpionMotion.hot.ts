@@ -150,6 +150,11 @@ export function scorpionPartShut(wps: readonly { id: string }[], hp: ArrayLike<n
   return scorpionShut(wps[i].id, age, othersLive)
 }
 
+export function tailBroken(wps: readonly { id: string }[], hp: ArrayLike<number>): boolean {
+  for (let i = 0; i < wps.length; i++) if (hp[i] > 0 && wps[i].id.startsWith('tail')) return false
+  return true
+}
+
 export const SCORPION_RISE = {
   /** Below its ~480-tall tail. */
   depth: 560,

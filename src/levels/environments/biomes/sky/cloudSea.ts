@@ -146,5 +146,5 @@ export function createCloudSeaMaterial(atmosphere: AtmosphereConfig): THREE.Mesh
   }, {
     common: fragmentHead,
     color_fragment: fragmentBody,
-  }), 'vCloudPos')
+  }), { at: 'vCloudPos' })
 }

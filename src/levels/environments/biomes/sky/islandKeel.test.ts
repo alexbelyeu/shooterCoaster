@@ -51,6 +51,24 @@ describe('keelGeometry (#2078)', () => {
     g.dispose()
   })
 
+  it('shows whoever looks up at it ledges all the way down, in two tones or more (#3173)', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const g = keelGeometry(seed, TOP, DEPTH)
+      const { position: p, normal: n, color: c } = g.attributes
+      const depths = new Set<number>()
+      const tones = new Set<string>()
+      for (let i = 0; i < p.count; i += 3) {
+        if (n.getY(i) > -0.85) continue
+        depths.add(Math.round((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3 / (DEPTH * 0.1)))
+        // Hue, not brightness: each stratum its own rock
+        tones.add((c.getX(i) / c.getZ(i)).toFixed(1))
+      }
+      expect(depths.size, `seed ${seed}`).toBeGreaterThanOrEqual(3)
+      expect(tones.size, `seed ${seed}`).toBeGreaterThanOrEqual(2)
+      g.dispose()
+    }
+  })
+
   it('gives neighbouring islands different rock', () => {
     for (let seed = 0; seed < 20; seed++) {
       const a = silhouette(seed)

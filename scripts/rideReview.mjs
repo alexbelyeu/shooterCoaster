@@ -26,8 +26,8 @@ import { arg, launchBrowser, startPreview, stopPreview } from './headless.mjs'
 import { virtualFrames } from './virtualTime.mjs'
 import { PLAYER_HITS_PER_SECOND, arrivalGap, bossAim, bossChainProblems, bossAimSummary, bossEndingProblems, bossFraming, bossScoreStill, bossTail, bossTailSummary, CARD_SHARE_MAX, CARD_WINDOW_SECONDS, cardMetrics, chainLosses, challengeMetrics, challengeSummary, pacingMetrics, rideEnding, scoreBySummary, trickMetrics, trickSummary } from '../e2e/pacingMetric.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
-import { bossAimSample } from '../e2e/rideFigures.mjs'
-import { PHONE, REVIEW_DEFAULTS, reviewFolder, reviewHits, reviewShape, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
+import { PHONE_SIZE, bossAimSample } from '../e2e/rideFigures.mjs'
+import { REVIEW_DEFAULTS, reviewFolder, reviewHits, reviewShape, dailyRide, dailyRule, reviewVariant, sheetColumns, stripHeight, wrapLabel } from './reviewRun.mjs'
 import { turnedRideName } from '../e2e/shards.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 import { stillLines, stillMetrics } from './stillPicture.mjs'
@@ -443,7 +443,7 @@ try {
   console.log(!golden ? '  golden target: never shootable (not out)'
     : golden.total ? `  golden target: shootable ${golden.total.toFixed(1)} s, ${golden.from.toFixed(1)}-${golden.to.toFixed(1)} s, longest stretch ${golden.stretch.toFixed(1)} s`
       : '  golden target: never shootable')
-  const goldenProblem = SIZE === PHONE.size ? phoneGoldenProblem(golden) : null
+  const goldenProblem = SIZE === PHONE_SIZE ? phoneGoldenProblem(golden) : null
   if (goldenProblem) {
     console.log(`  ${goldenProblem}`)
     process.exitCode = 1
