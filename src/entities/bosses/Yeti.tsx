@@ -26,7 +26,7 @@ import {
 } from './yetiMotion.hot'
 import type { Point3 } from '@/utils/vec3'
 import { THROWING } from '@/entities/enemies/bruteThrow.hot'
-import { slabLetBy, snowballLetBy } from './yetiSnowball'
+import { SLAB_UP, snowballLetBy } from './yetiSnowball'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 import {
@@ -132,7 +132,7 @@ const SNOWBALLS: BossProjectileKind = {
   onPass: snowballLetBy,
 }
 
-const SLAB: BossProjectileKind = { ...SNOWBALLS, flight: YETI_SLAB, label: 'Cracked!', radius: 130, onPass: slabLetBy }
+const SLAB: BossProjectileKind = { ...SNOWBALLS, flight: YETI_SLAB, label: 'Cracked!', radius: 130 }
 
 /** Whistles past without a splat: with the chest to shoot too, a slow player lets some by, and they would cost its chain (#3071). */
 const FLURRY: BossProjectileKind = {
@@ -143,7 +143,7 @@ const FLURRY: BossProjectileKind = {
   onPass: undefined,
 }
 
-/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; a snowball shot down is a bonus kill, one let by splats and, from the second on, breaks the combo. */
+/** Antarctica finale: shoot its fists to stop the throws, then its chest while it roars; a snowball shot down is a bonus kill, one let by splats and, from the second on, breaks the combo unless his slab is up. */
 export default function Yeti(props: BossProps) {
   const { id, track, groundFn, active } = props
   const camera = useThree((s) => s.camera)
@@ -159,6 +159,7 @@ export default function Yeti(props: BossProps) {
   useEffect(() => () => {
     eventBus.emit(AURORA_INTENSITY_EVENT, AURORA_DEFAULT_INTENSITY)
     THROWING.held = false
+    SLAB_UP.value = false
     if (isE2E) e2eBoss.aboard = null
   }, [])
 
@@ -554,6 +555,7 @@ export default function Yeti(props: BossProps) {
           slabPose(chunk.from, i, age - slabAt).applyMatrix4(root.matrixWorld)
         }
       }
+      SLAB_UP.value = chunks > 0
       slab.step(dt, camera)
 
       const slide = sinceDefeat - YETI_FALL.flyS

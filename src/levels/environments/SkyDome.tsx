@@ -40,7 +40,6 @@ const fragmentShader = /* glsl */ `
   uniform vec2 uCloudOffset;
   uniform float uStars;
   uniform vec3 uStormColor;
-  // How much of the dome a whiteout covers in the horizon's (the fog's) colour
   uniform float uVeil;
   // A strike's compass direction (x, z), its shape's seed and its light
   uniform vec4 uStrike;
@@ -136,7 +135,7 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-/** The whiteout over the dome, 0 to 1, set every frame by `Weather`: fog alone leaves the sky dark over white ground (#3084). */
+/** The whiteout over the dome, 0 to 1: fog alone leaves the sky dark over white ground (#3084). */
 export const SKY_VEIL = { value: 0 }
 
 /** CoasterCamera's far plane is 11000; keep the dome just inside it. */
