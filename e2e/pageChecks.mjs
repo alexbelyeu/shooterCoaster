@@ -93,20 +93,25 @@ export function waitVisible(page, selector, timeout = 30000) {
 }
 
 /**
- * What of `selector` lies outside the window, by class name, once it stands still: `.fair-arrive` swings a board 12 px
- * past a phone's edge as it lands, and a page slow to draw is still swinging after any fixed wait (#1203).
+ * Waits until nothing in `selector` moves but what never stops: `.fair-arrive` swings a board as it lands, and a page
+ * slow to draw is still swinging after any fixed wait (#1203, #3135).
  */
-export function offScreen(page, selector) {
+export function standStill(page, selector) {
   return page.evaluate(async (sel) => {
     const els = [...document.querySelectorAll(sel)]
     const moving = document.getAnimations().filter(({ effect, playState }) =>
-      playState === 'running' && Number.isFinite(effect.getComputedTiming().endTime) && els.some((e) => effect.target?.contains(e)))
+      playState === 'running' && Number.isFinite(effect.getComputedTiming().endTime) && els.some((e) => effect.target?.contains(e) || e.contains(effect.target)))
     await Promise.allSettled(moving.map((a) => a.finished))
-    return els.filter((e) => {
-      const r = e.getBoundingClientRect()
-      return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
-    }).map((e) => e.className || e.tagName)
   }, selector)
+}
+
+/** What of `selector` lies outside the window, by class name, once it stands still: a landing board swings 12 px past a phone's edge. */
+export async function offScreen(page, selector) {
+  await standStill(page, selector)
+  return page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => {
+    const r = e.getBoundingClientRect()
+    return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight
+  }).map((e) => e.className || e.tagName), selector)
 }
 
 /**
