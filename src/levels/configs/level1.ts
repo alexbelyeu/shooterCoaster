@@ -38,12 +38,12 @@ const PICNIC_AT = 18
 const spares = (count: number) => onLook('balloon', 'line', 1, count, 600, 0, 40)
 
 /**
- * On the turn that swings the Blimp out of sight (#3120), two to his right (#3146), clear of the hook and the gondola: in view from 45.4 s until
- * the turn leaves them behind as he comes back (46.2 s). One he drifts in front of, or that hangs on after, is shot
- * in his place later and he falls 2 s late, at the end of the run.
+ * On the turn that swings the Blimp out of sight (#3120), two to his right, clear of the hook and the gondola (#3146): in view
+ * from 45.4 s until he is back (46.2 s). One he drifts in front of, or nearer than the wheel's last loose balloon (~520 off),
+ * so that one is left over, costs a hit on him later and he falls up to 3 s late.
  */
 const TURN_BALLOONS_AT = 44
-const TURN_BALLOONS = [onLook('balloon', 'ring', 0.6, 1, 300, 340, 130), onLook('balloon', 'ring', 0.6, 1, 300, 260, 60)]
+const TURN_BALLOONS = [onLook('balloon', 'ring', 0.6, 1, 300, 340, 130), onLook('balloon', 'ring', 0.6, 1, 350, 290, 50)]
 
 export const level1: LevelConfig = {
   id: 'level1',
