@@ -58,11 +58,11 @@ export function jettyScreens(jetties: readonly Matrix4[]): Matrix4[] {
   return jetties.map((m) => m.clone().invert())
 }
 
-/** A flat roof of the old town the rails cross past the first jetty (#2946), at the car's height: dark stone where the last seconds were one pale slope. */
+/** A flat roof of the old town the rails cross up the final lift (#2946), at the car's height: dark stone where the last seconds were one pale slope. */
 export const ROOF: readonly StoneBlock[] = [{ pos: [0, -195, 0], size: [112, 300, 112] }]
 
-/** The stretch of the ride over the roofs, their distances from the rails, and how much lower than its neighbour one may lie. */
-const ROOFS = { from: 0.906, to: 0.964, rows: 8, sides: [-200, -70, 70, 200], step: 14 } as const
+/** The stretch of the ride over the roofs (begun at the first jetty, its overhang over bare sand was one still picture on a phone, #3105), their distances from the rails, and how much lower than its neighbour one may lie. */
+const ROOFS = { from: 0.881, to: 0.964, rows: 11, sides: [-200, -70, 70, 200], step: 14 } as const
 
 /** The roofs under the rails, clear of the sinkholes. */
 export function layoutRoofs(track: ArcTable): Matrix4[] {
