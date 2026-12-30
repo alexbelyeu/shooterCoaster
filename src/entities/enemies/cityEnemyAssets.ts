@@ -111,6 +111,7 @@ varying vec3 vBeamView;
 varying vec3 vBeamOut;
 varying vec3 vBeamAxis;
 varying float vBeamZ;
+varying float vBeamSeen;
 `
 /**
  * Light in haze (#3172), for a `beamCone` of the same `length` and `spread`: bright along its middle, nothing at its
@@ -121,7 +122,8 @@ varying float vBeamZ;
  */
 export function beamMaterial(length: number, spread: number, options: THREE.MeshBasicMaterialParameters): THREE.MeshBasicMaterial {
   return patchShader(lightMaterial(options), 'searchlight', { beamLength: { value: length }, beamSpread: { value: spread } }, {
-    common: `uniform float beamLength;${beamVaryings}`,
+    common: `uniform float beamLength;
+uniform float beamSpread;${beamVaryings}`,
     project_vertex: /* glsl */ `
 mat4 beamToView = modelViewMatrix;
 #ifdef USE_INSTANCING
@@ -131,6 +133,13 @@ vBeamView = -mvPosition.xyz;
 vBeamOut = mat3(beamToView) * vec3(position.xy, 0.0);
 vBeamAxis = mat3(beamToView) * vec3(0.0, 0.0, 1.0);
 vBeamZ = position.z / beamLength;
+// Half of it for an eye inside the beam, none once the lamp is behind that eye: a wash over the frame, not a beam.
+vec3 beamLamp = beamToView[3].xyz;
+vec3 beamDir = normalize(vBeamAxis);
+float eyeAlong = dot(-beamLamp, beamDir);
+float eyeOut = length(beamLamp + beamDir * eyeAlong);
+float outside = eyeAlong > 0.0 ? smoothstep(1.0, 1.6, eyeOut / (beamSpread * eyeAlong)) : 1.0;
+vBeamSeen = max(outside, 0.5 * smoothstep(0.0, 60.0, -beamLamp.z));
 `,
   }, {
     common: `uniform float beamLength;
@@ -149,11 +158,14 @@ if (vBeamZ > 0.002) {
   #endif
   float lean = beamSpread * along;
   float middle = clamp(wall * (dot(eye, normalize(vBeamOut)) - lean) / max(across - wall * lean, 1e-3), 0.0, 1.0);
-  float haze = middle * middle;
   // From this wall to where the sight line passes the axis: a beam turned on the rider is lit at its lamp, not at its spent end.
-  float inward = dot(eye, vBeamOut) / (across * across);
+  // Never past the wall: a line that leaves the beam before it nears the axis stops there.
+  float inward = wall * max(wall * dot(eye, vBeamOut), 0.0) / (across * across);
   float left = 1.0 - clamp(vBeamZ - along * inward / (length(vBeamAxis) * beamLength), 0.0, 1.0);
-  gl_FragColor.rgb *= (${BEAM_HAZE.toFixed(2)} * haze + ${BEAM_CORE.toFixed(2)} * pow(haze, 8.0) * left) * left * smoothstep(10.0, 70.0, vBeamView.z + inward * eye.z);
+  // Along the axis itself that nearest point flips from far ahead to behind the eye, so the light is gone by then.
+  float haze = middle * middle * smoothstep(0.0, 0.1, across);
+  gl_FragColor.rgb *= (${BEAM_HAZE.toFixed(2)} * haze + ${BEAM_CORE.toFixed(2)} * pow(haze, 8.0) * left) * left * vBeamSeen
+    * smoothstep(0.0, 0.8, 1.0 - vBeamZ) * smoothstep(10.0, 70.0, vBeamView.z + inward * eye.z);
 }
 `,
   })
