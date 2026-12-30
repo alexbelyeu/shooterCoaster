@@ -22,6 +22,7 @@ import {
   MEDUSA_BUST,
   MEDUSA_CRANE,
   MEDUSA_HUB,
+  MEDUSA_LOOM,
   MEDUSA_RISE,
   SNAKE_LEAN,
   SNAKE,
@@ -471,7 +472,7 @@ describe('the gym track', () => {
     expect(away.craned, 'tenths of a second her face is cut off').toBe(0)
   })
 
-  it("keeps the rails and the camera clear of the Medusa's bust from her rise to the run's end, leant out, ducked, craning across or lunging", () => {
+  it("keeps the rails and the camera clear of the Medusa's bust from her rise to the run's end, leant out, ducked, craning across, lunging or looming", () => {
     /** Kept between her bust and the rails or the rider's eye, in her own units (world / `MEDUSA_SIZE`). */
     const MARGIN = 20
     const from = getLevelConfig('level6')!.boss!.at
@@ -480,12 +481,14 @@ describe('the gym track', () => {
     // Risen, leant out (her second phase), ducked back (her last), and lunging on a phone, where she also cranes either way.
     // Lunged she is held to the rails the car rides until well after she has drawn back: her curls reach over the ride's last second (`MEDUSA_CRANE`).
     const { most, lunge } = MEDUSA_CRANE
-    const poses = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, lunge]].flatMap((pose) => [-most, 0, most].map((across) => [...pose, across]))
-    for (const [lean, duck, forward, across] of poses) {
+    const end = from + MEDUSA_CRANE.lungeAt[1] + 10
+    // Looming on a wide view, in either phase of her side snakes, she is back well before the car reaches the last 2 s of rails.
+    const poses = [[0, 0, 0, RUN_SECONDS], [1, 0, 0, RUN_SECONDS], [0, MEDUSA_RISE.duck, 0, RUN_SECONDS], [0, 0, lunge, end]]
+      .flatMap((pose) => [-most, 0, most].map((across) => [...pose, across]))
+      .concat([0, 1].map((lean) => [lean, 0, MEDUSA_LOOM.out, from + MEDUSA_LOOM.at[1] + 3, 0]))
+    for (const [lean, drop, forward, until, across] of poses) {
       const out = MEDUSA_BODY.out + MEDUSA_RISE.leanOut * lean + forward
-      const drop = MEDUSA_RISE.duck * duck
       const pitch = MEDUSA_RISE.leanPitch * lean
-      const until = forward ? from + MEDUSA_CRANE.lungeAt[1] + 10 : RUN_SECONDS
       for (let k = from * 10; k <= until * 10; k++) {
         const p = curve.getPointAt((profile[k] % table.length) / table.length)
         for (const lift of [0, dims.eyeHeight]) {
