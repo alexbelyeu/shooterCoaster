@@ -28,9 +28,8 @@ function useNotice(size: WaveCardSize, className: string) {
   const draw = (children: ReactNode) => !refused && (
     <AnimatePresence>
       {notice && (
-        // One key for every notice: a new one takes the old one's place at once, even mid-fade, rather than standing beside it (#3098).
+        // One key for all: a new notice takes the old one's place at once, even mid-fade (#3098).
         <Animated key="notice" className={className} to={{ opacity: 1 }} exit={{ opacity: 0 }} leave={{ duration: LEAVE_SECONDS }}>
-          {/* Keyed per notice, so a new card drops in from its hook. */}
           <Fragment key={notice.id}>{children}</Fragment>
         </Animated>
       )}
