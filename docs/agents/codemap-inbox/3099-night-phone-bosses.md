@@ -1,0 +1,3 @@
+- `src/entities/bosses/titanMotion.hot.ts`: an upright phone's Magma Titan first stands at `TITAN_PHONE_FIRST_PERCH`, close, then after his plunge further off at `TITAN_PHONE_PERCH`; `LAKE_HEAT.simmer` dims the lake under his first stand. No picture of a Night Ride's fight is held over 4.5 s (`titanMotion.test.ts`, #3099).
+- `src/entities/bosses/scorpionMotion.hot.ts`: `STAND.narrow.far` (600) keeps an upright phone's Giant Scorpion in front of the slalom's tower at 38 s, which hid it for 1.2 s from 1000 (#3099).
+- `src/levels/configs/level2.ts`: the crows from 31 s come at 31, 33, 36, 38, 40, 42, 44, 45 and 47 s, then in pairs from 49 s. Moving them is free; adding even two or four to the fight brings the desktop's boss down 1.5 to 6 s later (#3099).

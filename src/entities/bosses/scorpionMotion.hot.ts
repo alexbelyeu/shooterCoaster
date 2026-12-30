@@ -306,7 +306,8 @@ export const STAND = {
   stationFrom: 0.965,
   stationSide: 0.12,
   wide: { far: 800, side: 0.14, off: 0.3, whole: true },
-  narrow: { far: 1000, side: 0.08, off: 0.12, whole: false },
+  /** Near enough to stand in front of the slalom's tower, which hid it for over a second from further off (#3099). */
+  narrow: { far: 600, side: 0.08, off: 0.12, whole: false },
   /** Under the sand (`PLOUGH`), only its stinger showing; a wide view leaves it room to step out from behind the old town (#2973). */
   plough: { far: 500, side: 0.08, off: 0.12, whole: false },
   ploughWide: { far: 500, side: 0.14, off: 0.3, whole: false },

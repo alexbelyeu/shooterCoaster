@@ -28,7 +28,7 @@ import { firstSlot, pickPerch, type Perch, type PerchConfig, type PerchInput } f
 import { flatForward } from './bossAim.hot'
 import { approachAngle, smooth, windowAmount } from './bossCycle.hot'
 import {
-  LAKE_HEAT, TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_HEAVE, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
+  LAKE_HEAT, TITAN_BEAT, TITAN_BREAK_POINTS, TITAN_DEFEAT, TITAN_HEAVE, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_FIRST_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_THROWS, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, strideAngle, titanShut, wadeStep, type Point2,
 } from './titanMotion.hot'
 import { SURGE, SURGE_NIGHT, crownCrusted, crownHeat, crustedGap, followLook, rideDepth, startSurge, surgeCrest, surgeDue, surgeHeat, surgeStep, type Surge } from './titanSurge.hot'
@@ -262,7 +262,9 @@ export default function MagmaTitan(props: BossProps) {
       // Still under the lava, or carried out of view as he climbs: his spot goes with the turntable, the same climb going on (#2292).
       if (!placed || (away && !risen) || (fighting && age - riseFrom <= riseS * TITAN_RISE.followShare)) {
         const proj = camera.projectionMatrix.elements
-        perchAhead(pos, input, !plunged ? TITAN_PERCH : proj[0] > proj[5] ? TITAN_PHONE_PERCH : TITAN_NEAR_PERCH)
+        const upright = proj[0] > proj[5]
+        if (plunged) perchAhead(pos, input, upright ? TITAN_PHONE_PERCH : TITAN_NEAR_PERCH)
+        else perchAhead(pos, input, upright ? TITAN_PHONE_FIRST_PERCH : TITAN_PERCH)
       }
       if (resurface) splash()
 
@@ -419,7 +421,7 @@ export default function MagmaTitan(props: BossProps) {
       // Cracks heat up as its hp drops; on defeat it goes black, flashes and bursts into lava chunks.
       glow += (crackGlow(hpFraction(state)) - glow) * (1 - Math.exp(-dt / GLOW_TAU))
       TITAN_CRACK_UNIFORMS.uGlow.value = glow
-      const heat = !fighting || age < TITAN_PLUNGE.first ? 1 : mode === WADING && age > TITAN_PLUNGE.standsAt ? LAKE_HEAT.black : LAKE_HEAT.blaze
+      const heat = !fighting ? 1 : age < TITAN_PLUNGE.first ? LAKE_HEAT.simmer : mode === WADING && age > TITAN_PLUNGE.standsAt ? LAKE_HEAT.black : LAKE_HEAT.blaze
       LAKE_GAIN.value += (heat - LAKE_GAIN.value) * (1 - Math.exp(-dt / LAKE_HEAT.tau))
       TITAN_CRACK_UNIFORMS.uHeat.value = defeatHeat(sinceDefeat)
       TITAN_OPEN_PAINT.value = openPulse(age) * (night && fighting ? crownHeat(sinceHit(age)) : 1)

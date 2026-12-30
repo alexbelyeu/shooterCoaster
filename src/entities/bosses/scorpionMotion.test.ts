@@ -503,9 +503,9 @@ describe('standOnLook (#2286, #2354)', () => {
     const p = perch()
     standOnLook(s, p, open(), 0, 0, STAND.narrow)
     expect(standOnLook(s, p, { ...open((_x, z) => z < -950), seen: (_x, z) => z < -650 }, 0, 0, STAND.narrow)).toBe(true)
-    expect([s.ahead, s.side]).toEqual([900, 0])
+    expect([s.ahead, s.side]).toEqual([700, 0])
     expect(standOnLook(s, p, open(() => true), 0, 0, STAND.narrow)).toBe(false)
-    expect([s.ahead, p.z]).toEqual([900, -900])
+    expect([s.ahead, p.z]).toEqual([700, -700])
   })
 })
 
