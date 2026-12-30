@@ -329,11 +329,11 @@ describe('worldStill', () => {
 })
 
 describe("a boarded world's peek (#2364)", () => {
-  const css = readFileSync('src/app/global.css', 'utf8')
+  const css = readFileSync('src/ui/screens/LevelSelectScreen.css', 'utf8')
   const boarded = getAllLevels().flatMap((l) => (l.nextLevel ? [l.nextLevel] : []))
 
   it.each(boarded)('%s has its own drawing between the planks', (id) => {
-    expect(css).toContain(`.level-card[data-level="${id}"] { --peek: url('../ui/screens/peeks/${id}.svg'); }`)
+    expect(css).toContain(`.level-card[data-level="${id}"] { --peek: url('./peeks/${id}.svg'); }`)
     expect(existsSync(`src/ui/screens/peeks/${id}.svg`)).toBe(true)
   })
 })

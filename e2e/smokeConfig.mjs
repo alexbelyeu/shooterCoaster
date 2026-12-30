@@ -51,6 +51,8 @@ export const PLAN_VIEWPORT = { width: PLAN_WIDTH, height: PLAN_HEIGHT }
 // --cpu-throttle <rate> (or the nightly `slow` part): the ride step on a slow machine (#536), CDP's CPU throttling for the ride (the boss step runs whole under it, #2241);
 // records its longest frame and its frames of 100 ms or more per level, from the end of the warm-up (#541), into throttle.json (#539).
 export const CPU_THROTTLE = Number(arg('cpu-throttle', PLAN.cpuThrottle ?? 1))
+// --frame-ms <ms>: every page draws no more than one frame every `ms`, on any step, to reproduce a slow runner's red (`slowFrames.mjs`, #3069).
+export const FRAME_MS = Number(arg('frame-ms', 0))
 // --gate-programs (or a nightly part with `gatePrograms`: `slow`, `pacing`, #539): a level whose run compiled a shader
 // after its warm-up fails (`programGateProblem`). Otherwise the count is reported only.
 export const GATE_PROGRAMS = arg('gate-programs') !== undefined || !!PLAN.gatePrograms

@@ -26,12 +26,16 @@ const aim = (page) =>
     return at.sort((a, b) => Math.abs(a.x - middle) - Math.abs(b.x - middle))[0]
   })
 
-/** Where the first target stands, twice, `ms` apart. */
+/**
+ * How far the first target goes in `ms` of the page's animation clock, or null if the page drew nothing. The clock moves only
+ * with a frame, and so does all CSS animates: on a wall clock, no frame inside the wait read as a row standing still (#3069).
+ */
 const drift = async (page, ms) => {
-  const left = () => page.evaluate(() => document.querySelector('.loading-target > span').getBoundingClientRect().left)
-  const from = await left()
-  await page.waitForTimeout(ms)
-  return Math.abs((await left()) - from)
+  const read = () =>
+    page.evaluate(() => ({ left: document.querySelector('.loading-target > span').getBoundingClientRect().left, clock: document.timeline.currentTime }))
+  const from = await read()
+  const drawn = await page.waitForFunction((t) => document.timeline.currentTime >= t, from.clock + ms, { timeout: 30_000, polling: 50 }).then(() => true, () => false)
+  return drawn ? Math.abs((await read()).left - from.left) : null
 }
 
 /** A press made now and handled after `BUSY_MS` of a busy main thread: the index aimed at, and those down after it. */
@@ -81,10 +85,16 @@ export async function loadingTargetsCheck({ browser, base, levelId, seed, out, s
 
   await gotoPage(page, `${base}/?e2e=1&countdown=1`, { waitUntil: 'load' }, { onRetry: () => { errors.length = 0 } })
   await page.waitForFunction(() => !!window.__SC_TEST__, null, { timeout: 30_000 })
-  await page.evaluate(([id, s]) => window.__SC_TEST__.startLevel(id, s), [levelId, seed])
+  await page.evaluate(([id, s]) => {
+    // Or the game calls the load stalled after 30 frames of a second each, and takes the row down (#3069).
+    window.__SC_TEST__.holdLoad = true
+    window.__SC_TEST__.startLevel(id, s)
+  }, [levelId, seed])
   await page.waitForSelector('.loading-target', { state: 'attached', timeout: 30_000 })
 
-  if ((await drift(page, 500)) < 5) problems.push('the row stands still')
+  const moved = await drift(page, 500)
+  if (moved === null) problems.push('the page drew no frame of the loading screen')
+  else if (moved < 5) problems.push('the row stands still')
   await tips('a click', ({ x, y }) => page.mouse.click(x, y))
   await tips('a tap', ({ x, y }) => page.touchscreen.tap(x, y))
   for (const [name, width, height] of SIZES) {
@@ -108,6 +118,7 @@ export async function loadingTargetsCheck({ browser, base, levelId, seed, out, s
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 
   await page.mouse.down()
+  await page.evaluate(() => { window.__SC_TEST__.holdLoad = false })
   letIn()
   if (await phaseIn(['intro'])) {
     await page.mouse.up()

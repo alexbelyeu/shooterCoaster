@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg">
   <!-- The spotter's book's pictures (#2656, SpottersBook.tsx): one symbol a find, `<level id>-<spot>`, and one `lost-<spot>` for a place
-     still empty. The outline, and a lost one's colour, come from `.book-spot svg` in global.css. -->
+     still empty. The outline, and a lost one's colour, come from `.book-spot svg` in SpottersBook.css. -->
   <defs>
   <g id="wave"><path d="M-4 66q8-8 16 0t16 0 16 0 16 0 16 0 16 0 16 0 16 0v18H-4z" fill="#2c6fa3"/></g>
   </defs>

@@ -10,8 +10,16 @@ import { HUD_SELECTORS, hudLayoutProblems } from './hud.mjs'
 export const WAVE_CHECK = { level: STEP_LEVELS.wave[0], type: 'crow', label: 'Haboob!', minOnScreen: 5 }
 
 const WAVE_PAUSE_MS = 2000
-/** Most level seconds a frame adds: under the tell's 1 s lead, so no slow frame crosses from before the tell to the wave (#3110). */
-const WAVE_STEP_MAX = 0.5
+/**
+ * The ride goes in settled steps (`settledSteps.mjs`), `WAVE_LEAD_STEP` level seconds each to `WAVE_STEP_FROM` and `WAVE_TIMER_STEP`
+ * after it: no slow frame jumps the tell and the wave together (#3069: 11.26 s to 13.92 s in one), and no step is taken
+ * before the crows of the last one are mounted, whose fly-in starts with their mount.
+ */
+const WAVE_STEP_FROM = 12
+const WAVE_LEAD_STEP = 2
+const WAVE_TIMER_STEP = 0.5
+/** Level seconds after the wave arrives that its V is looked at: the entry takes 1.2 to 1.8 s. */
+const WAVE_FLOWN_IN_S = 2
 /** How long the tell's banner card may take to commit after the `wave:incoming` event (the level timer is held meanwhile). */
 const TELL_BANNER_WAIT_MS = 1000
 
@@ -24,15 +32,19 @@ const TELL_BANNER_WAIT_MS = 1000
 export async function waveCheck(page) {
   const { level, type, label, minOnScreen } = WAVE_CHECK
   const problems = []
-  await page.evaluate(([l, cap]) => {
+  // Before the start: each call waits for a gap between frames, and a slow page rode most of the way to the wave first.
+  await page.evaluate(([l, from, lead, step, flownIn]) => {
     const s = window.__SC_TEST__
-    // `rideRate`: on the frame time the ride outran the capped timer, past the crows.
-    Object.assign(s, { timerStepMax: cap, rideRate: 1 })
+    let arrivedAt = null
+    // On the level's steps too, or the car goes on through the frames each step is held.
+    s.rideRate = 1
     const push = s.waveEvents.push.bind(s.waveEvents)
     s.waveEvents.push = (...entries) => {
-      if (entries.some((e) => e.kind === 'incoming' && e.label === l)) {
-        s.holdLevelTime = true
-        s.heldAt = s.rideLevelTime()
+      for (const e of entries.filter((e) => e.label === l)) {
+        if (e.kind === 'incoming') {
+          s.holdLevelTime = true
+          s.heldAt = s.rideLevelTime()
+        } else arrivedAt ??= s.rideLevelTime()
       }
       return push(...entries)
     }
@@ -42,7 +54,16 @@ export async function waveCheck(page) {
       s.tellCard = { pulse: !!document.querySelector('.wave-tell'), text: l }
       observer.disconnect()
     }).observe(document.body, { childList: true, characterData: true, subtree: true })
-  }, [label, WAVE_STEP_MAX])
+    s.rideRun = window.__SC_STEP_SETTLED__(step, () => {
+      const levelTime = s.rideLevelTime()
+      // Nor while the tell holds the timer or the run is paused: a step would still move the car.
+      if (levelTime == null || !s.levelReady() || s.holdLevelTime || s.phase() !== 'playing') return 'hold'
+      if (levelTime < from) return lead
+      if (arrivedAt === null || levelTime < arrivedAt + flownIn) return
+      s.setTimeScale(0)
+      return false
+    })
+  }, [label, WAVE_STEP_FROM, WAVE_LEAD_STEP, WAVE_TIMER_STEP, WAVE_FLOWN_IN_S])
   if (!(await startLevelReady(page, level))) return { id: 'wave', problems: [NOT_LOADED(level)] }
   const event = (kind) => page
     .waitForFunction(([k, l]) => window.__SC_TEST__.waveEvents.find((e) => e.kind === k && e.label === l) ?? null, [kind, label], { timeout: 90000, polling: 200 })
@@ -70,10 +91,10 @@ export async function waveCheck(page) {
   await page.waitForTimeout(WAVE_PAUSE_MS)
   await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
   const arrival = await event('announce')
-  await page.evaluate(() => { Object.assign(window.__SC_TEST__, { timerStepMax: null, rideRate: null }) })
-  // The entry takes 1.2–1.8 s of game time.
-  await waitFrames(page, 3, { minMs: 2500, maxMs: 30000 })
-  await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
+  if (arrival)
+    await page
+      .waitForFunction(() => window.__SC_TEST__.rideRun.done, null, { timeout: 90000, polling: 100 })
+      .catch(() => problems.push(`the ride never got ${WAVE_FLOWN_IN_S} s past the wave`))
   await waitFrames(page, 2, { maxMs: 20000, pollMs: 100 })
   const flock = await page.evaluate((t) => window.__SC_TEST__.enemies().filter((e) => e.type === t), type)
   await page.screenshot({ path: path.join(OUT, `${level}-wave.png`), timeout: SHOT_TIMEOUT })

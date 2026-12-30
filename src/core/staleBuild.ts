@@ -20,13 +20,17 @@ export function onChunkFailure(fn: FailureListener | null): void {
 /**
  * `importer` memoised while it is pending or has loaded; a failure is reported (the reload's cue) and forgotten, so the
  * next call runs `importer` again rather than holding a rejection of its own (the browser may still replay its cached one).
+ * A failed stylesheet stays failed: Vite asks for each sheet once, so its next import would show the screen unstyled (#3102).
  */
 export function lazyChunk<T>(importer: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | null = null
   return () => {
     pending ??= importer().catch((err: unknown) => {
       pending = null
-      if (err instanceof Error) chunkErrors.add(err)
+      if (err instanceof Error) {
+        chunkErrors.add(err)
+        if (err.message.includes('CSS')) importer = () => Promise.reject(err)
+      }
       listener?.(err)
       throw err
     })

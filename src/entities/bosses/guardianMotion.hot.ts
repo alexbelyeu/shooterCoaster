@@ -176,6 +176,7 @@ export function crumbleTilt(sinceDefeat: number): number {
  * Its heart unbroken as the car reaches it, it pulls its head back along the rails and holds it there, throat open (#3072). A slow
  * rider's eyes still unbroken a slam into its last bank, it lunges over the rails back there (`loom`), its eyes over its open
  * jaws, and crashes down on them as its eyes break or half way (`recoiled`), so the car rides at its whole face to the run's end (#3096).
+ * A chest glyph still unbroken, it looms on until that breaks: crashed down, its chest is under the ground (#3114).
  */
 export type GuardianStance = 'first' | 'wade' | 'second' | 'return' | 'near' | 'dive' | 'lowered' | 'recoiled' | 'loom' | 'loomed'
 export type GuardianBank = 'first' | 'second' | 'near'
@@ -250,7 +251,7 @@ export const GUARDIAN_HEAD_AT = {
 
 /**
  * Each stance: where it stands or is on its way to, and the stance after it `afterS` s on, or as soon as `broken` of its glyphs
- * are. It holds a bank just past its slam there (`slamClock`) at the most, and lunges off the last slam's impact (`near`), so its glyphs are shut for under a second.
+ * are (`loomed` waits for its chest too, `nextStance`). It holds a bank just past its slam there (`slamClock`) at the most, and lunges off the last slam's impact (`near`), so its glyphs are shut for under a second.
  */
 export const GUARDIAN_STANCES: Record<GuardianStance, { place: GuardianPlace; next?: GuardianStance; afterS?: number; broken?: number }> = {
   first: { place: 'first', next: 'wade', afterS: 4.7, broken: 2 },
@@ -270,6 +271,7 @@ export function nextStance(stance: GuardianStance, since: number, broken: number
   const { place, next = stance, afterS = Infinity, broken: enough = Infinity } = GUARDIAN_STANCES[stance]
   const ahead = heartS - rideS
   if (stance === 'lowered') return ahead <= GUARDIAN_DIVE.recoilAhead ? 'recoiled' : stance
+  if (stance === 'loomed' && broken < 2) return stance
   if (!(place in GUARDIAN_HEAD_AT)) {
     if (ahead <= GUARDIAN_DIVE.lateAhead) return 'loom'
     if (broken >= HEART_AT) return 'dive'

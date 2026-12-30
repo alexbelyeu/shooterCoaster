@@ -1,0 +1,1061 @@
+/* HUD: painted on the car, no panels (docs/art/PERSONALITY.md "Over the ride"); the keyline keeps it readable on any sky. */
+.hud {
+  --hud-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 12px rgba(0, 0, 0, 0.45);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  font-family: 'Big Shoulders', sans-serif;
+  font-variation-settings: 'opsz' 10;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fair-cream);
+}
+
+.hud-number {
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+  line-height: 1.3; /* Ultra's glyph box (1.27 em), so the lines under it never overlap it */
+  text-shadow: var(--hud-ink);
+}
+
+.hud-panel {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+}
+
+.hud-panel--left {
+  left: max(14px, env(safe-area-inset-left));
+}
+
+.hud-panel--right {
+  right: max(14px, env(safe-area-inset-right));
+  width: clamp(120px, 18vw, 210px);
+}
+
+/* On an ultrawide the score and clock hang where a 16:9 window of the same height has them, not in the far corners (#3101). */
+@media (min-height: 900px) and (min-aspect-ratio: 21/10) {
+  .hud-panel--left { left: calc(50vw - 800 / 9 * 1vh + 14px); }
+  .hud-panel--right { right: calc(50vw - 800 / 9 * 1vh + 14px); }
+}
+
+.hud-score-value {
+  display: inline-block;
+  font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+}
+
+.hud-best,
+.hud-kills,
+.hud-timer-label {
+  margin-top: 2px;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  text-shadow: var(--hud-ink-thin);
+}
+
+/* The run just passed the best one (#2944): the line turns gilt, and `fair-hook` drops it in. */
+.hud-best--front {
+  color: var(--fair-gilt);
+}
+
+/* Not Ultra: under ~30 px its counters close up behind the keyline (a 0 reads as a blob). */
+.hud-kills-value,
+.hud-combo-count {
+  font-variation-settings: 'opsz' 40;
+  font-weight: 800;
+  font-size: 1.35rem;
+}
+
+/* Vermilion on tar is 3.9:1, enough only because the seconds are Ultra over 24 px. */
+.hud-timer {
+  --timer-color: var(--fair-cream);
+  text-align: right;
+}
+
+.hud-timer--warn {
+  --timer-color: var(--fair-gilt);
+}
+
+.hud-timer--critical {
+  --timer-color: var(--fair-vermilion);
+}
+
+.hud-timer-value {
+  font-size: clamp(2.1rem, 4.4vw, 3.25rem);
+  color: var(--timer-color);
+}
+
+.hud-timer--critical .hud-timer-value {
+  animation: hud-tick 0.12s ease-out;
+}
+
+.hud-timer-track {
+  height: 10px;
+  margin-top: 8px;
+  border: 2px solid var(--fair-tar);
+  background: var(--fair-oxblood-deep);
+  box-shadow: 2px 3px 0 var(--fair-tar);
+}
+
+.hud-timer-fill {
+  height: 100%;
+  transform-origin: right center;
+  background: var(--timer-color);
+  transition: transform 1s linear;
+}
+
+/* Combo meter, centre-bottom */
+.hud-combo {
+  --combo-color: var(--fair-cream);
+  position: absolute;
+  left: 50%;
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--combo-color);
+  opacity: 0;
+  transform: translate(-50%, 16px) scale(0.9);
+  /* hide: fade + sink */
+  transition: opacity 0.3s ease-in, transform 0.3s ease-in;
+}
+
+.hud-combo.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+  /* show: appear instantly, pop the scale (never caught half-faded) */
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.hud-combo--tier1,
+.hud-combo--tier2,
+.hud-combo--tier3 {
+  --combo-color: var(--fair-gilt);
+}
+
+.hud-combo.is-lost {
+  --combo-color: var(--fair-vermilion);
+  /* knocked swinging on its hook */
+  transform-origin: 50% 0;
+  animation: hud-combo-shake 0.45s ease-out;
+}
+
+.hud-combo.is-won {
+  --combo-color: var(--fair-gilt);
+  animation: hud-combo-stamp 0.22s ease-in;
+}
+
+.hud-combo-ring,
+.hud-weapon-ring {
+  position: relative;
+  flex: none;
+}
+
+.hud-combo-ring {
+  width: 64px;
+  height: 64px;
+}
+
+.hud-combo-ring svg,
+.hud-weapon-ring svg:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.hud-combo-ring circle,
+.hud-weapon-ring circle {
+  fill: none;
+}
+
+.hud-combo-ring-edge,
+.hud-weapon-ring-edge {
+  stroke: var(--fair-tar);
+}
+
+.hud-combo-ring-bg,
+.hud-weapon-ring-bg {
+  stroke: var(--fair-oxblood-deep);
+}
+
+.hud-combo-ring-edge { stroke-width: 10; }
+.hud-combo-ring-bg,
+.hud-combo-ring-fill { stroke-width: 5; }
+
+.hud-combo-ring-fill {
+  stroke: var(--combo-color);
+}
+
+/* chain count, centred in the ring */
+.hud-combo-count {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fair-cream);
+  text-shadow: var(--hud-ink-thin);
+  animation: hud-tick 0.12s ease-out;
+}
+
+.hud-combo-label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* multiplier grows with tier */
+.hud-combo-mult {
+  display: inline-block;
+  font-family: 'Ultra', serif;
+  font-size: 1.6rem;
+  text-shadow: var(--hud-ink-thin);
+  animation: hud-tick 0.12s ease-out;
+}
+
+.hud-combo-word {
+  font-variation-settings: 'opsz' 40;
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: var(--fair-cream);
+  text-shadow: var(--hud-ink-thin);
+}
+
+.hud-combo--tier1 .hud-combo-mult { font-size: 1.9rem; }
+.hud-combo--tier2 .hud-combo-mult { font-size: 2.2rem; }
+.hud-combo--tier3 .hud-combo-mult { font-size: 2.5rem; }
+
+@keyframes hud-combo-shake {
+  0%, 100% { transform: translate(-50%, 0); }
+  15% { transform: translate(-50%, 0) rotate(-7deg); }
+  40% { transform: translate(-50%, 0) rotate(5deg); }
+  65% { transform: translate(-50%, 0) rotate(-2.5deg); }
+  85% { transform: translate(-50%, 0) rotate(1deg); }
+}
+
+/* A long chain's prize rosette round the ring (#2262), and the milestone's call stamped under the meter. */
+.hud-combo-ring svg { overflow: visible; }
+.hud-combo.is-dressed .hud-combo-ring { margin-right: 10px; }
+
+.hud-combo-rosette {
+  transform-origin: 32PX 32PX;
+  animation: hud-combo-pin 0.22s ease-in;
+}
+
+.hud-combo-ring .hud-combo-pleat-edge { stroke: var(--fair-tar); stroke-width: 11; }
+.hud-combo-ring .hud-combo-pleats {
+  stroke: var(--fair-gilt);
+  stroke-width: 7;
+  stroke-dasharray: 1.4 0.6;
+}
+.hud-combo-rosette.is-cream .hud-combo-pleats { stroke: var(--fair-cream); }
+.hud-combo-ring .hud-combo-pleats.is-outer { stroke: var(--fair-cream); }
+
+.hud-combo-tails {
+  fill: var(--fair-gilt);
+  stroke: var(--fair-tar);
+  stroke-width: 2;
+}
+
+.hud-combo-call {
+  position: absolute;
+  /* above the row, never under it: the row sits 72px off the bottom, so a call hung below ran off the screen on a desktop (#2513);
+     the extra clears the rosette's pleats, which spill past the ring */
+  bottom: calc(100% + 26px);
+  left: 50%;
+  font-family: 'Ultra', serif;
+  font-size: 1.75rem;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--fair-gilt);
+  text-shadow: var(--hud-ink);
+  transform: translateX(-50%) rotate(-3deg);
+  animation: hud-combo-call 0.22s ease-in;
+}
+
+@keyframes hud-combo-pin {
+  0% { transform: scale(1.35) rotate(-20deg); }
+  60% { transform: scale(0.95); }
+  100% { transform: none; }
+}
+
+@keyframes hud-combo-call {
+  0% { transform: translateX(-50%) scale(1.5) rotate(-8deg); }
+  60% { transform: translateX(-50%) scale(0.94) rotate(-3deg); }
+  100% { transform: translateX(-50%) rotate(-3deg); }
+}
+
+/* pressed on like a rubber stamp: down hard, one small rebound */
+@keyframes hud-combo-stamp {
+  0% { transform: translate(-50%, 0) scale(1.3) rotate(-4deg); }
+  60% { transform: translate(-50%, 0) scale(0.95); }
+  100% { transform: translate(-50%, 0); }
+}
+
+/* Top-tier slow-mo: "×5 Frenzy" on a gilt show card over the combo meter, and a gilt frame painted round the screen. */
+.hud-frenzy {
+  position: absolute;
+  left: 50%;
+  bottom: max(150px, calc(env(safe-area-inset-bottom) + 142px));
+  translate: -50% 0;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The slow-mo's ease back to 1 (`FRENZY.easeS`), after which the flash unmounts. */
+.hud-frenzy.is-out {
+  opacity: 0;
+  transition: opacity 0.3s ease-in;
+}
+
+.fair-board-shadow.hud-frenzy-card-shadow {
+  width: auto;
+}
+
+/* The one gilt card: tar letters on gold leaf, lined out in tar. */
+.fair-board.hud-frenzy-card {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.95rem 1.7rem 0.85rem;
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--fair-tar);
+  background: var(--fair-gilt);
+}
+
+.hud-frenzy-card .fair-lining { background: var(--fair-tar); }
+.hud-frenzy-card .fair-lining > span { background: var(--fair-gilt); }
+
+.hud-frenzy-mult {
+  font-size: clamp(2rem, 6vw, 2.6rem);
+}
+
+.hud-frenzy-word {
+  font-size: clamp(1.5rem, 4.5vw, 1.95rem);
+}
+
+.hud-frenzy-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 clamp(6px, 1.2vw, 12px) var(--fair-gilt);
+  animation: hud-fade-in 0.35s ease-out;
+}
+
+.hud-frenzy-edge.is-out {
+  opacity: 0;
+  transition: opacity 0.3s ease-in;
+}
+
+/* A snowball flew past: a white flash on that edge, fading out (an opacity fade, kept under reduced motion). */
+.hud-snow-splat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: hud-snow-splat 0.45s ease-out forwards;
+}
+.hud-snow-splat.is-left { box-shadow: inset 120px 0 90px -40px rgba(255, 255, 255, 0.8); }
+.hud-snow-splat.is-right { box-shadow: inset -120px 0 90px -40px rgba(255, 255, 255, 0.8); }
+/* The Yeti's first snowball, flown at the camera (#2261): a burst of snow on the middle of the glass. */
+.hud-snow-splat.is-both { animation-duration: 0.9s; }
+.hud-snow-splat.is-both::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 20vmin;
+  height: 20vmin;
+  margin: -10vmin;
+  border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    -9vmin 6vmin 0 -4vmin rgba(255, 255, 255, 0.92), 10vmin 4vmin 0 -5vmin rgba(255, 255, 255, 0.92),
+    5vmin -10vmin 0 -5vmin rgba(255, 255, 255, 0.92), -22vmin -14vmin 0 -7vmin rgba(255, 255, 255, 0.9),
+    23vmin -13vmin 0 -6vmin rgba(255, 255, 255, 0.9), 18vmin 19vmin 0 -7vmin rgba(255, 255, 255, 0.9),
+    -20vmin 18vmin 0 -6vmin rgba(255, 255, 255, 0.9), 0 0 0 5vmin rgba(236, 246, 255, 0.4);
+}
+
+/* A Kraken slam threw the sea at the camera: foam over that edge and the bottom, and drops on the lens. */
+.hud-sea-splat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --drops:
+    radial-gradient(circle at 50% 50%, rgba(235, 252, 255, 0.85) 0 38%, rgba(160, 230, 245, 0.35) 52%, transparent 70%) var(--d1) / 7vmin 7vmin no-repeat,
+    radial-gradient(circle at 50% 50%, rgba(235, 252, 255, 0.8) 0 36%, rgba(160, 230, 245, 0.3) 50%, transparent 68%) var(--d2) / 4.5vmin 4.5vmin no-repeat,
+    radial-gradient(circle at 50% 50%, rgba(235, 252, 255, 0.8) 0 36%, rgba(160, 230, 245, 0.3) 50%, transparent 68%) var(--d3) / 10vmin 10vmin no-repeat,
+    radial-gradient(circle at 50% 50%, rgba(235, 252, 255, 0.75) 0 36%, transparent 66%) var(--d4) / 3vmin 3vmin no-repeat;
+  background: var(--drops);
+  animation: hud-sea-splat 0.7s ease-out forwards;
+}
+.hud-sea-splat.is-left {
+  --d1: 6% 30%; --d2: 14% 62%; --d3: 3% 78%; --d4: 22% 44%;
+  box-shadow: inset 160px 0 110px -50px rgba(205, 245, 255, 0.85), inset 0 -110px 90px -50px rgba(205, 245, 255, 0.6);
+}
+.hud-sea-splat.is-right {
+  --d1: 94% 30%; --d2: 86% 62%; --d3: 97% 78%; --d4: 78% 44%;
+  box-shadow: inset -160px 0 110px -50px rgba(205, 245, 255, 0.85), inset 0 -110px 90px -50px rgba(205, 245, 255, 0.6);
+}
+.hud-sea-splat.is-both {
+  --d1: 8% 34%; --d2: 90% 58%; --d3: 50% 92%; --d4: 76% 30%;
+  box-shadow: inset 140px 0 110px -50px rgba(205, 245, 255, 0.8), inset -140px 0 110px -50px rgba(205, 245, 255, 0.8),
+    inset 0 -130px 100px -50px rgba(205, 245, 255, 0.65);
+}
+
+/* The Storm Roc's lightning: a jagged cyan-white edge on that side (a straight one reads as a stray band, #2726), or both sides and a wash over the screen for its dive's tell. */
+.hud-storm-splat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: hud-snow-splat 0.4s ease-out forwards;
+}
+.hud-storm-splat::before,
+.hud-storm-splat::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 9vmin;
+  background: rgba(200, 240, 255, 0.8);
+  clip-path: polygon(0 0, 55% 0, 15% 13%, 48% 16%, 10% 37%, 100% 46%, 38% 51%, 62% 66%, 12% 80%, 44% 84%, 20% 100%, 0 100%);
+}
+.hud-storm-splat::after { inset: 0 0 0 auto; transform: scale(-1); }
+.hud-storm-splat.is-left::after,
+.hud-storm-splat.is-right::before { display: none; }
+.hud-storm-splat.is-both { background: rgba(225, 245, 255, 0.3); }
+
+/* A thrown snowman splatted past the camera (#1609): frost packed on that edge, sliding down and off the glass over ~1 s.
+   Under reduced motion a flat frosted tint on that edge that fades, nothing moving. */
+.hud-frost-splat {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: hud-frost-smear 1s ease-in forwards;
+}
+.hud-frost-splat.is-left { box-shadow: inset 16vmin 0 0 rgba(236, 246, 255, 0.78), inset 26vmin 0 0 rgba(214, 234, 250, 0.4); }
+.hud-frost-splat.is-right { box-shadow: inset -16vmin 0 0 rgba(236, 246, 255, 0.78), inset -26vmin 0 0 rgba(214, 234, 250, 0.4); }
+@keyframes hud-frost-smear {
+  0% { opacity: 1; transform: translateY(0) scaleY(1); }
+  35% { opacity: 1; transform: translateY(2vh) scaleY(1.06); }
+  100% { opacity: 0; transform: translateY(14vh) scaleY(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-frost-splat { animation-name: hud-snow-splat; }
+}
+.reduce-motion .hud-frost-splat { animation-name: hud-snow-splat; }
+
+/* The Barker's Call (#1367): the showman's small board hung top centre, a balloon of the called colour beside his line.
+   Gone before the boss's tell, so it never meets the boss's sign in the same spot. Below the score and the timer on a
+   narrow screen. */
+.hud-barker {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.fair-board-shadow.hud-barker-board-shadow {
+  width: auto;
+}
+
+.fair-board.hud-barker-board {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.8rem 1.25rem 0.75rem 1.05rem;
+  white-space: nowrap;
+}
+
+.hud-barker-balloon {
+  width: 22px;
+  height: 31px;
+  flex: none;
+}
+
+.hud-barker-balloon ellipse,
+.hud-barker-balloon path {
+  stroke: var(--fair-tar);
+  stroke-width: 2;
+}
+
+.hud-barker-balloon path { fill: none; }
+
+.hud-barker-line {
+  font-family: 'Ultra', serif;
+  font-weight: 400;
+  font-size: clamp(1.1rem, 2.2vw, 1.4rem);
+  line-height: 1.1;
+  color: var(--fair-cream);
+  text-shadow: 2px 3px 0 var(--fair-tar);
+}
+
+@media (max-width: 720px) {
+  .hud-barker { top: calc(max(14px, env(safe-area-inset-top)) + 104px); }
+}
+
+/* Don't-shoot hint (#518), clear of GO!, the wave card and the crosshair (#2627): under the middle of the screen, and
+   narrow enough to pass the Showstopper's hint */
+.hud-bystander-hint {
+  position: absolute;
+  top: calc(50% + 72px);
+  left: 50%;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  font-size: clamp(1.1rem, 2.4vw, 1.4rem);
+  line-height: 1.15;
+  color: var(--fair-sky);
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: var(--hud-ink-thin);
+  pointer-events: none;
+  animation: hud-fade-in 0.25s ease-out;
+}
+
+/* A tall phone has room between the card and GO!; under the middle is the Showstopper's hint. */
+@media (max-width: 720px) and (min-height: 721px) and (orientation: portrait) {
+  .hud-bystander-hint { top: max(24% + 80px, max(14px, env(safe-area-inset-top)) + 284px); }
+}
+/* On a short screen the combo meter is up against GO!, so the hint goes under it. */
+@media (max-height: 520px) {
+  .hud-bystander-hint { top: auto; bottom: calc(20px + env(safe-area-inset-bottom)); }
+}
+
+@keyframes hud-snow-splat {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes hud-sea-splat {
+  0% { opacity: 1; }
+  35% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+@keyframes hud-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Weapon pickup badge (#185): left of the combo meter; above the pause button on portrait phones */
+.hud-weapon {
+  position: absolute;
+  right: calc(50% + 120px);
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--weapon-color);
+  opacity: 0;
+  transform: translateY(16px) scale(0.9);
+  transition: opacity 0.3s ease-in, transform 0.3s ease-in;
+}
+
+.hud-weapon.is-visible {
+  opacity: 1;
+  transform: none;
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.hud-weapon-ring {
+  width: 52px;
+  height: 52px;
+}
+
+.hud-weapon-ring-edge { stroke-width: 9; }
+.hud-weapon-ring-bg,
+.hud-weapon-ring-fill { stroke-width: 4; }
+
+.hud-weapon-ring-fill {
+  stroke: var(--weapon-color);
+}
+
+.hud-weapon-icon {
+  width: 24px;
+  height: 24px;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  filter: drop-shadow(1.5px 2px 0 var(--fair-tar));
+}
+
+.hud-weapon-icon path { stroke-width: 2.4; }
+
+.hud-weapon-label {
+  font-variation-settings: 'opsz' 40;
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: var(--fair-cream);
+  text-shadow: var(--hud-ink-thin);
+}
+
+/* The loaded Showstopper (#2353): right of the combo meter at its widest, 138 "in the bag" as it is stamped (#2410); on
+   touch, a button by the thumb, over the sound button */
+.hud-showstopper {
+  position: absolute;
+  left: calc(50% + 170px);
+  bottom: max(72px, calc(env(safe-area-inset-bottom) + 64px));
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  background: var(--fair-gilt);
+  border: 3px solid var(--fair-tar);
+  border-radius: 50%;
+  box-shadow: 0 5px 0 var(--fair-gilt-block), 0 5px 0 3px var(--fair-tar);
+  /* over a mouse's view it is a sign, not a button: the shot goes through it */
+  pointer-events: none;
+  animation: hud-combo-pin 0.22s ease-in;
+}
+
+.hud-showstopper svg {
+  display: block;
+  fill: var(--fair-oxblood);
+  transform: rotate(35deg) scale(0.8);
+}
+
+/* Hung over its rocket, clear of the wave cards, the bystander hint and the middle of the screen (#2410) */
+.hud-showstopper-hint {
+  position: absolute;
+  left: calc(50% + 170px);
+  bottom: max(152px, calc(env(safe-area-inset-bottom) + 144px));
+  max-width: min(13em, calc(50% - 186px));
+  font-size: clamp(1.1rem, 2.4vw, 1.4rem);
+  line-height: 1.15;
+  color: var(--fair-cream);
+  text-shadow: var(--hud-ink-thin);
+  pointer-events: none;
+  /* up for four seconds (`HINT_READ_MS`), or until it is fired */
+  animation: hud-fade-in 0.25s ease-out, hud-fade-in 0.25s ease-in 4s reverse forwards;
+}
+.hud-showstopper-hint.is-waiting {
+  visibility: hidden;
+  animation: none;
+}
+
+@media (pointer: coarse), (max-width: 720px) {
+  .hud-showstopper,
+  .hud-showstopper-hint {
+    left: auto;
+    right: calc(1rem + env(safe-area-inset-right));
+  }
+  .hud-showstopper { bottom: calc(1rem + 64px + env(safe-area-inset-bottom)); }
+  .hud-showstopper-hint {
+    bottom: calc(148px + env(safe-area-inset-bottom));
+    max-width: 12em;
+    text-align: right;
+  }
+}
+
+@media (pointer: coarse) {
+  .hud-showstopper {
+    pointer-events: auto;
+    touch-action: none;
+  }
+}
+
+@keyframes hud-tick {
+  from { transform: translateY(-0.2em); }
+  to { transform: none; }
+}
+
+@media (max-width: 480px) {
+  /* bottom row between pause and mute, clear of the first-person gun (#223) */
+  .hud-combo { bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  /* the word under the multiplier, so "in the bag" stays clear of the sound button */
+  .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
+  /* "The full 100!" fits left of the Showstopper at 360 px (#2513): at 1.4rem it ran 5px into the button */
+  .hud-combo-call { font-size: 1.2rem; }
+  .hud-weapon {
+    right: auto;
+    left: calc(12px + env(safe-area-inset-left));
+    bottom: max(72px, calc(env(safe-area-inset-bottom) + 72px));
+  }
+  .hud-weapon-label { display: none; }
+  .hud-frenzy { bottom: max(162px, calc(env(safe-area-inset-bottom) + 154px)); }
+  .hud-showstopper-hint { bottom: calc(244px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-height: 480px) {
+  /* landscape phones: above the combo meter would cover the crosshair */
+  .hud-frenzy { bottom: auto; top: max(12px, env(safe-area-inset-top)); }
+  /* the word under the multiplier: "combo lost" beside it swung into the kicking gun (#2761) */
+  .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
+}
+
+/* Under 375px tall held sideways, a wave card comes down to the rocket (#3064). The line's first sentence is 199px, so the
+   119px is as near the crosshair as keeps it on one row at 640px wide */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 374px) and (min-width: 601px) {
+  .hud-showstopper-hint {
+    top: calc(max(14px, env(safe-area-inset-top)) + 178px);
+    right: calc(1rem + 70px + env(safe-area-inset-right));
+    bottom: auto;
+    max-width: min(12em, calc(50% - 119px - env(safe-area-inset-right)));
+    font-size: 1.1rem;
+  }
+}
+
+/* A phone held sideways (#3051): the meter smaller and down between pause and sound, so its rosette starts 80px under the
+   crosshair even at 320px tall, and the don't-shoot hint over it; a touch left of centre, clear of the gun at 568px wide */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .hud-combo { left: calc(50% - 8px); bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .hud-combo-ring,
+  .hud-combo-ring svg {
+    width: 50px;
+    height: 50px;
+  }
+  .hud-combo-count,
+  .hud-combo-word { font-size: 1.1rem; }
+  .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
+  .hud-combo .hud-combo-mult { font-size: 1.7rem; }
+  .hud-combo-call { bottom: calc(100% + 18px); font-size: 1.2rem; }
+  .hud-bystander-hint { bottom: calc(1rem + 58px + env(safe-area-inset-bottom)); max-width: 12em; }
+}
+
+/* Narrower than most, held sideways (#3059): the pickup badge's name would lie on the track radar, so only its ring stays */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
+  .hud-weapon-label { display: none; }
+}
+
+/* The smallest: a wave card and the boss bar come down to the rocket, so its how-to line goes over them, between score and timer */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
+  .hud-showstopper-hint {
+    top: max(14px, env(safe-area-inset-top));
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    translate: -50% 0;
+    text-align: center;
+  }
+}
+
+/* Reduced motion: the OS setting, or the in-game toggle (html.reduce-motion) */
+@media (prefers-reduced-motion: reduce) {
+  .hud-timer--critical .hud-timer-value,
+  .hud-combo-count,
+  .hud-combo-mult,
+  .hud-combo.is-lost,
+  .hud-combo.is-won,
+  .hud-combo-rosette,
+  .hud-combo-call,
+  .hud-showstopper,
+  .hud-frenzy-edge { animation: none; }
+}
+.reduce-motion :is(.hud-timer--critical .hud-timer-value, .hud-combo-count, .hud-combo-mult, .hud-combo.is-lost, .hud-combo.is-won, .hud-combo-rosette, .hud-combo-call, .hud-showstopper, .hud-frenzy-edge) {
+  animation: none;
+}
+
+/* Boss bar: the boss's name in gilt over a painted gauge, one segment per weak point; top centre between the score
+   and timer panels, under them on phones. It drops in on its hook and falls off it when the boss is down. */
+.hud-boss {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  width: clamp(220px, 32vw, 420px);
+  text-align: center;
+  transform-origin: 50% 0;
+  animation: fair-hook-drop 0.45s ease-out;
+}
+
+/* One line, centred even where "The Temple Guardian is down!" is wider than the bar (#2627). */
+.hud-boss-name {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+  font-family: 'Ultra', serif;
+  font-size: clamp(0.95rem, 2vw, 1.3rem);
+  white-space: nowrap;
+  line-height: 1.1;
+  color: var(--fair-gilt);
+  text-shadow:
+    -1px -1px 0 var(--fair-tar),
+    1px -1px 0 var(--fair-tar),
+    -1px 1px 0 var(--fair-tar),
+    1px 1px 0 var(--fair-gilt-block),
+    2px 2px 0 var(--fair-gilt-block),
+    3px 4px 0 var(--fair-tar);
+}
+
+/* An oxblood plate on a hard tar edge; each weak point a sunk well filled with gold leaf. */
+.hud-boss-bar {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 5px;
+  background: var(--fair-oxblood);
+  box-shadow: 0 4px 0 var(--fair-tar), inset 0 0 0 2px var(--fair-tar);
+}
+
+.hud-boss-bar.is-hit {
+  animation: hud-boss-shake 0.28s ease-out;
+}
+
+.hud-boss-seg {
+  flex-basis: 0;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--fair-oxblood-deep);
+  box-shadow: inset 0 2px 0 var(--fair-tar);
+}
+
+.hud-boss-seg-fill {
+  height: 100%;
+  transform-origin: left center;
+  background: var(--fair-gilt);
+  box-shadow: inset 0 -4px 0 var(--fair-gilt-block);
+  transition: transform 0.25s ease-out;
+}
+
+.hud-boss.is-defeated {
+  animation: hud-boss-fall 1.2s ease-in forwards;
+}
+
+@keyframes hud-boss-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+}
+
+/* "X is down!" holds a beat, then the sign slips off one hook and drops out of sight. */
+@keyframes hud-boss-fall {
+  0%, 45% { opacity: 1; transform: none; }
+  60% { opacity: 1; transform: rotate(9deg); }
+  100% { opacity: 0; transform: translateY(70px) rotate(16deg); }
+}
+
+/* Phones (portrait): the panels fill the top row, so the bar goes under them. */
+@media (max-width: 600px) {
+  .hud-boss {
+    top: calc(max(12px, env(safe-area-inset-top)) + 96px);
+    width: calc(100vw - 48px);
+  }
+  .hud-boss-name { font-size: min(1.05rem, 4.8vw); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-boss,
+  .hud-boss-bar.is-hit { animation: none; }
+  .hud-boss.is-defeated { animation: none; opacity: 0.5; }
+}
+.reduce-motion :is(.hud-boss, .hud-boss-bar.is-hit) { animation: none; }
+.reduce-motion .hud-boss.is-defeated { animation: none; opacity: 0.5; }
+
+/* Pause: needed on touch (no Escape key); bottom-left like the title's settings gear */
+.hud-pause-button {
+  position: fixed;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  left: calc(1rem + env(safe-area-inset-left));
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.hud-pause-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The track radar (#834): painted straight on the ride above the pause button, landscape only. */
+.hud-radar {
+  position: absolute;
+  left: calc(1rem + env(safe-area-inset-left));
+  bottom: calc(1rem + 56px + env(safe-area-inset-bottom));
+}
+
+@media (orientation: portrait) {
+  .hud-radar { display: none; }
+}
+
+.hud-pause-button:active {
+  background: rgba(0, 0, 0, 0.75);
+}
+
+/* The ghost of the best run (#844, ui/hud/GhostCrosshair): a dashed sky ring on a tar keyline, see-through, under the
+   player's reticle; the anchor sits on the recorded aim. Its shots flick it: a swell (reduced motion: the colour alone). */
+.ghost-crosshair {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 19;
+  opacity: 0.6;
+}
+.ghost-crosshair::before,
+.ghost-crosshair::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+}
+.ghost-crosshair::before {
+  inset: -15px;
+  border: 2px dashed var(--fair-sky);
+  outline: 2px solid var(--fair-tar);
+}
+.ghost-crosshair::after {
+  inset: -3px;
+  background: var(--fair-sky);
+  outline: 1px solid var(--fair-tar);
+}
+.ghost-crosshair.is-firing::before { animation: sc-ghost-ink 0.14s ease-out, sc-ghost-swell 0.14s ease-out; }
+@keyframes sc-ghost-ink {
+  from { border-color: var(--fair-cream); }
+}
+@keyframes sc-ghost-swell {
+  from { transform: scale(1.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost-crosshair.is-firing::before { animation-name: sc-ghost-ink; }
+}
+.reduce-motion .ghost-crosshair.is-firing::before { animation-name: sc-ghost-ink; }
+
+/* Wave announcement: a show card hung over the ride, its name in gilt (`WaveAnnouncement`).
+   A repeat wave's name is a small line above it, both under the Barker's board and the boss bar. */
+.wave-announcement {
+  --wave-line-top: calc(max(14px, env(safe-area-inset-top)) + 64px);
+  position: fixed;
+  top: max(24%, calc(var(--wave-line-top) + 36px));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 15;
+}
+
+.wave-announcement--line { top: var(--wave-line-top); }
+
+.wave-line {
+  font-family: 'Ultra', serif;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+/* Portrait only: on a small landscape phone the drop would put the card on the combo meter. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .wave-announcement { --wave-line-top: calc(max(14px, env(safe-area-inset-top)) + 168px); }
+}
+
+.fair-board-shadow.wave-card-shadow {
+  width: auto;
+  max-width: calc(100vw - 32px);
+}
+
+.fair-board.wave-card {
+  padding: 1.15rem 1.9rem 1.05rem;
+}
+
+.wave-banner-text {
+  display: block;
+  font-size: clamp(1.5rem, 5vw, 2.3rem);
+  text-align: center;
+}
+
+/* Wave tell: a vermilion frame painted round the screen flashes once, 1 s before a wave arrives. */
+.wave-tell {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 clamp(6px, 1.2vw, 12px) var(--fair-vermilion);
+  opacity: 0;
+  z-index: 14;
+  animation: wave-tell-pulse 1s ease-out;
+}
+
+/* Opacity only, so it stays under reduced motion too. */
+@keyframes wave-tell-pulse {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Level countdown: Ready / Set / GO! in gilt fat-face over the ride, each dropped in on its hook. */
+.countdown {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.countdown-step {
+  font-family: 'Ultra', serif;
+  font-size: clamp(3rem, min(11vw, 20vh), 5rem);
+  line-height: 1;
+  color: var(--fair-gilt);
+  /* A hard tar outline first, so the gold reads against a white cloud, then the block and the cast shadow. */
+  text-shadow:
+    -2px -2px 0 var(--fair-tar),
+    2px -2px 0 var(--fair-tar),
+    -2px 2px 0 var(--fair-tar),
+    1px 1px 0 var(--fair-gilt-block),
+    2px 2px 0 var(--fair-gilt-block),
+    3px 3px 0 var(--fair-gilt-block),
+    4px 4px 0 var(--fair-gilt-block),
+    5px 5px 0 var(--fair-gilt-block),
+    8px 9px 0 var(--fair-tar);
+}
+
+.countdown-step--go {
+  font-size: clamp(4rem, min(16vw, 26vh), 7.5rem);
+}
+
+/* The run's house rule, over the tour and clear of the countdown's letters in the middle. */
+.house-rule.fair-showcard {
+  position: fixed;
+  top: max(12vh, env(safe-area-inset-top));
+  left: 50%;
+  translate: -50% 0;
+  z-index: 50;
+  width: max-content;
+  max-width: min(34rem, calc(100vw - 32px));
+  font-size: clamp(1.05rem, 2.6vw, 1.5rem);
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+  pointer-events: none;
+}
+
+/* The intro's skip hint, low over the tour: cream ink with a hard tar edge. */
+.intro-hint {
+  position: fixed;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 50;
+  pointer-events: none;
+  font-family: 'Big Shoulders', sans-serif;
+  font-variation-settings: 'opsz' 10;
+  font-weight: 600;
+  font-size: 1.0625rem;
+  color: var(--fair-cream);
+  text-shadow: -1px -1px 0 var(--fair-tar), 1px -1px 0 var(--fair-tar), -1px 1px 0 var(--fair-tar), 2px 2px 0 var(--fair-tar);
+  animation: intro-hint-in 0.6s ease-out 0.8s both;
+}
+
+@keyframes intro-hint-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
