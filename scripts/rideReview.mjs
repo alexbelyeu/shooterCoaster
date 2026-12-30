@@ -31,6 +31,7 @@ import { REVIEW_DEFAULTS, reviewFolder, reviewHits, reviewSize, dailyRide, daily
 import { turnedRideName } from '../e2e/shards.mjs'
 import { FLICKER_PROBE, flickerSummary, sceneFlicker } from './flicker.mjs'
 import { stillLines, stillMetrics } from './stillPicture.mjs'
+import { goldenSight, phoneGoldenProblem } from './goldenSight.mjs'
 import { thinLines, thinMetrics } from './thinSpells.mjs'
 
 /** The Daily Run of a UTC day (#2618), its world, seed and rule from the game's own modules, or none. */
@@ -438,11 +439,16 @@ try {
   if (r.result.drakeCatches?.length) console.log(`  drakes' bombs: ${r.result.drakeCatches.join(', ')}`)
   const fed = Object.values(r.result.golemFeeds ?? {})
   if (fed.length) console.log(`  golems fed: ${fed.length}, ${fed.reduce((a, b) => a + b, 0)} imps swallowed (feeds ${fed.join(', ')})`)
-  // The hidden golden target (#1304): how long the rider has to spot and hit it.
-  const golden = r.samples.filter((s) => s.golden === 'shootable' && s.t !== null)
-  console.log(golden.length
-    ? `  golden target: shootable ${((golden.length * STEP_MS) / 1000).toFixed(1)} s, ${golden[0].t.toFixed(1)}-${golden.at(-1).t.toFixed(1)} s`
-    : `  golden target: never shootable${r.samples.some((s) => s.golden) ? '' : ' (not out)'}`)
+  // The hidden golden target (#1304): how long the rider has to spot and hit it; a phone under the least fails (#3147).
+  const golden = goldenSight(r.samples, STEP_MS / 1000)
+  console.log(!golden ? '  golden target: never shootable (not out)'
+    : golden.total ? `  golden target: shootable ${golden.total.toFixed(1)} s, ${golden.from.toFixed(1)}-${golden.to.toFixed(1)} s, longest stretch ${golden.stretch.toFixed(1)} s`
+      : '  golden target: never shootable')
+  const goldenProblem = SIZE === PHONE_SIZE ? phoneGoldenProblem(golden) : null
+  if (goldenProblem) {
+    console.log(`  ${goldenProblem}`)
+    process.exitCode = 1
+  }
   // The dune slip (#1364): how long its crack was shootable, and when the review shot it.
   const crack = r.samples.filter((s) => s.slip && s.t !== null)
   if (crack.length) {
