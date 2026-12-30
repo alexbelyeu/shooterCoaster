@@ -12,7 +12,7 @@ import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { scaleStreaks } from '../../shared/weatherPulse'
 import { FLAME, HALL, PIT, floorAt, toWorld } from './blockout'
 import { ALARM_AT, ALARM_LABEL, FIRE_ALARM, FIRE_RAIN, fireAlarm, newAlarmState } from './fireAlarm.hot'
-import { ALARM_LIGHT, BEACON_Y, HOUSE_LIGHTS } from './grimeShader'
+import { ALARM_LIGHT, BEACON_Y, HOUSE_LIGHTS, SHUTTER } from './grimeShader'
 import { GYM_SCALE } from './scale'
 import { fogUniforms } from '../../shared/patchShader'
 import { worldVertex } from '../../shared/quadVertex'
@@ -257,6 +257,7 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
     return () => {
       FIRE_ALARM.at = Number.POSITIVE_INFINITY
       FIRE_RAIN.value = 0
+      SHUTTER.value = 0
       sfx().rain(0)
     }
   }, [])
@@ -291,6 +292,7 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
     materials.rain.uniforms.uTime.value = t
     materials.splash.uniforms.uTime.value = t
     FIRE_RAIN.value = s.rain
+    SHUTTER.value = s.shutters
     materials.beacon.color.copy(BEACON_COLOUR).multiplyScalar(GLOW.beaconRest + GLOW.beaconPulse * beacon)
     materials.sign.color.copy(EXIT_COLOUR).multiplyScalar(GLOW.sign * s.signs)
   })
