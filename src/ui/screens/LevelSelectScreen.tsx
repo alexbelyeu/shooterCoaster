@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from 'react'
 import { ruleKey, useGameStore } from '@/store/useGameStore'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { formatRushTime } from '@/levels/bossRush'
@@ -47,9 +47,18 @@ import { fmt } from '@/ui/fmt'
 /** A phone, upright or on its side: rides first (#3016), on the same query as LevelSelectScreen.css. */
 const phoneWall = window.matchMedia('(max-width: 600px), (max-height: 520px)')
 
-function onPhoneWallChange(onChange: () => void): () => void {
-  phoneWall.addEventListener('change', onChange)
-  return () => phoneWall.removeEventListener('change', onChange)
+/** A phone held upright: one board a row, each with a prize ticket of its own; the same query as the stylesheet's. */
+const uprightPhone = window.matchMedia('(max-width: 600px)')
+
+function useMatches(query: MediaQueryList): boolean {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      query.addEventListener('change', onChange)
+      return () => query.removeEventListener('change', onChange)
+    },
+    [query],
+  )
+  return useSyncExternalStore(subscribe, () => query.matches)
 }
 
 /** Card expand + fade before the run starts. */
@@ -149,7 +158,10 @@ function LevelWall() {
   /** The open ride whose medals the prize ticket over the grid shows: the focused card, when it is one. */
   const prizeCard = cards[focusIndex]?.unlocked ? cards[focusIndex] : null
 
-  const phone = useSyncExternalStore(onPhoneWallChange, () => phoneWall.matches)
+  const phone = useMatches(phoneWall)
+  const upright = useMatches(uprightPhone)
+  /** An upright phone's open prize tickets (#3145): the next ride's to begin with. Opening one leaves the others, or the board under the finger would jump. */
+  const [tickets, setTickets] = useState<ReadonlySet<string>>(() => new Set([cards[focusIndex].id]))
 
   // Mount only: start keyboard players on the next level to play, and a phone with its board in sight.
   useEffect(() => {
@@ -264,6 +276,18 @@ function LevelWall() {
     setRulePicks((picks) => ({ ...picks, [id]: rule }))
   }
 
+  function setTicket(i: number, open: boolean) {
+    const id = cards[i]?.id
+    if (!id) return
+    setTickets((was) => {
+      const next = new Set(was)
+      if (open) next.add(id)
+      else next.delete(id)
+      return next
+    })
+    if (open) requestAnimationFrame(() => cardRefs.current[i]?.closest('.level-slot')?.scrollIntoView({ block: 'nearest' }))
+  }
+
   function onGridKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     // A held Enter from the title's PLAY must not click straight through to a level.
     if (e.repeat && (e.key === 'Enter' || e.key === ' ')) {
@@ -296,6 +320,7 @@ function LevelWall() {
     }
     setFocusIndex(next)
     cardRefs.current[next]?.focus()
+    if (upright) setTicket(next, true)
   }
 
   if (passOn !== null) {
@@ -343,7 +368,7 @@ function LevelWall() {
         {!phone && ending}
       </header>
 
-      {/* The focused ride's medals (#978) on one prize ticket over the grid, where no card is (#1057); a phone hangs each under its board. */}
+      {/* The focused ride's medals (#978) on one prize ticket over the grid, where no card is (#1057); an upright phone hangs each under its board. */}
       <div className="level-feats level-prizes" data-level={prizeCard?.id} aria-hidden="true">
         {prizeCard && (
           <>
@@ -422,15 +447,11 @@ function LevelWall() {
                   )}
                 </span>
               </FairBoard>
-              {card.unlocked && (
-                // A phone's prize ticket, under every open board (the desktop's is .level-prizes over the grid).
-                <span className="level-feats" aria-hidden="true">
-                  <Feats medals={card.medals} />
-                </span>
-              )}
             </button>
           )
-          if (!card.turned && !ruleOpen) return board
+          const hasTicket = upright && card.unlocked
+          if (!card.turned && !ruleOpen && !hasTicket) return board
+          const ticketOpen = tickets.has(card.id)
           // The turned-over ride's sun/moon switch (#1057) sits on the board's top corner, beside the button: a button can't hold another.
           return (
             <div key={card.id} className="level-slot">
@@ -464,6 +485,27 @@ function LevelWall() {
                 >
                   <SunMoon />
                 </button>
+              )}
+              {hasTicket && (
+                <button
+                  type="button"
+                  className="level-medals-plate"
+                  aria-label={`Medals on ${card.name}`}
+                  aria-expanded={ticketOpen}
+                  disabled={!!launching}
+                  onFocus={() => setFocusIndex(i)}
+                  onClick={() => {
+                    sfx().ui('select')
+                    setTicket(i, !ticketOpen)
+                  }}
+                >
+                  <span>Medals</span>
+                </button>
+              )}
+              {hasTicket && ticketOpen && (
+                <div className="level-feats" role="img" aria-label={medalsLine(card.medals)}>
+                  <Feats medals={card.medals} />
+                </div>
               )}
             </div>
           )

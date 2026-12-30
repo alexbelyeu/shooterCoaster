@@ -29,9 +29,11 @@ export const TUBE_BALLOON_SCALE = 0.08
 
 /** Where the tube's balloons hang, × `trackScale`: out from the rails' centre, and up from the rails. */
 const HANG = { out: [3.2, 4.8], up: [5.5, 7.5] } as const
-/** Arc units (× `trackScale`) of the tube kept free at its mouth and its end. */
-const HANG_LEAD = 30
+/** Arc units (× `trackScale`): the first hangs this far before the tube's mouth, the last this far short of its end. */
+const HANG_MOUTH = 15
 const HANG_TAIL = 5
+/** None hangs nearer than this ahead of a rider already in the tube. */
+const HANG_CLEAR = 30
 
 export interface MirrorPanel {
   /** Arc distance of its centre. */
@@ -148,9 +150,9 @@ export function tubeSlots(count: number, rng: Rng): TubeSlot[] {
 
 /**
  * The tube balloons of the tunnel the rider is in or comes to next (the last one once past them all), spread down it from
- * `HANG_LEAD` past its mouth (or past the rider, if further) to `HANG_TAIL` short of its end, either side of the rails
- * between them and the mirrors. The last hangs right there on every seed, a target until the wave outside
- * comes into view (#3033).
+ * `HANG_MOUTH` before its mouth (or `HANG_CLEAR` past the rider, if further) to `HANG_TAIL` short of its end, either side of
+ * the rails between them and the mirrors. The first and the last hang right there on every seed: the first in the rider's
+ * look down the drop, which has nothing of the sky's in it (#3146), the last a target until the wave outside comes into view (#3033).
  */
 export function placeInTube(table: ArcTable, riderIndex: number, trackScale: number, slots: readonly TubeSlot[]): Vec3[] {
   const spans = table.tunnels ?? []
@@ -158,10 +160,12 @@ export function placeInTube(table: ArcTable, riderIndex: number, trackScale: num
   const rider = table.s[riderIndex]
   const span = spans.find((t) => t.toS > rider) ?? spans[spans.length - 1]
   const end = span.toS - HANG_TAIL * trackScale
-  const start = Math.min(end, Math.max(span.fromS, rider) + HANG_LEAD * trackScale)
-  const last = Math.max(...slots.map((slot) => slot.along))
+  const start = Math.min(end, Math.max(span.fromS - HANG_MOUTH * trackScale, rider + HANG_CLEAR * trackScale))
+  const alongs = slots.map((slot) => slot.along)
+  const first = slots.length > 1 ? Math.min(...alongs) : 0
+  const last = Math.max(...alongs)
   return slots.map(({ along, out, up }) => {
-    const f = tableFrame(table, start + (along / last) * (end - start))
+    const f = tableFrame(table, start + ((along - first) / (last - first)) * (end - start))
     const side = Math.sign(out || 1) * (HANG.out[0] + Math.abs(out) * (HANG.out[1] - HANG.out[0])) * trackScale
     return add(f.point, f.right, side, f.up, (HANG.up[0] + up * (HANG.up[1] - HANG.up[0])) * trackScale)
   })

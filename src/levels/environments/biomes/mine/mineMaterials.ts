@@ -2,7 +2,7 @@ import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
 import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP, STATION_Z } from './config'
-import { FLOOR_MAP_SIZE } from './caveShell'
+import { FLOOR_MAP_SIZE, HEART_LIGHT } from './caveShell'
 import { GEODE_SONG } from './singingGeode'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
 import type { ChainLight } from '../../shared/chainLight.hot'
@@ -146,20 +146,23 @@ varying float vShift;`,
 /**
  * The cave shell's rock (its mesh sits at the origin, so `transformed` is the world position): far rock sinks into a cold
  * haze, paler low down than under the roof, so it never reads as near, and broken crystal seams ~180 units apart (`s`)
- * glint, gold in the workings and blue past them, until a long chain lights them (#2731). `day`: the haze is pale dust in the lamps.
+ * glint, gold in the workings and blue past them, until a long chain lights them (#2731).
+ * The Mine Wyrm's bare heart lights it violet (`HEART_LIGHT`). `day`: the haze is pale dust in the lamps.
  */
 export function rockMaterial(day: boolean): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })
-  patchShader(material, day ? 'mine-rock-day' : 'mine-rock', { uGem: chainLight.lit }, {
+  patchShader(material, day ? 'mine-rock-day' : 'mine-rock', { uGem: chainLight.lit, uHeart: HEART_LIGHT }, {
     common: 'varying vec3 vRock;',
     begin_vertex: 'vRock = transformed;',
   }, {
-    common: `uniform float uGem;\nvarying vec3 vRock;\n${valueNoiseGlsl}`,
+    common: `uniform float uGem;\nuniform float uHeart;\nvarying vec3 vRock;\n${valueNoiseGlsl}`,
     color_fragment: /* glsl */ `{
 vec2 q = vRock.xz + vRock.y * vec2(0.7, -0.6);
 diffuseColor.rgb *= 0.75 + 0.3 * (vnoise(q * 0.05) + 0.6 * vnoise(q.yx * 0.17));
+vec3 heart = uHeart * (diffuseColor.rgb * vec3(2.5, 1.2, 3.0) + vec3(0.13, 0.025, 0.2));
 float away = smoothstep(700.0, 3000.0, distance(vRock, cameraPosition));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${day ? '0.07, 0.075, 0.1' : '0.02, 0.05, 0.13'}) * (1.0 - ${day ? '0.4' : '0.9'} * smoothstep(0.0, 650.0, vRock.y)), 0.7 * away);
+diffuseColor.rgb += heart * (1.0 - 0.4 * away);
 float s = dot(q, vec2(0.003, 0.0045)) + 1.2 * vnoise(q * 0.004) + 0.1 * vnoise(q * 0.02);
 float seam = floor(s);
 float off = abs(s - seam - 0.5);
