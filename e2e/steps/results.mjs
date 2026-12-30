@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { arg } from '../../scripts/headless.mjs'
-import { waitFrames } from '../pageChecks.mjs'
+import { standStill, waitFrames } from '../pageChecks.mjs'
 import { boxesTouch } from '../showstopperHud.mjs'
 import { copyProblems, watchAnswer } from '../shareAnswer.mjs'
 import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
@@ -38,6 +38,7 @@ export async function firstFinishProblems(page, prefix) {
   for (const [size, width, height] of FIRST_VIEWPORTS) {
     await page.setViewportSize({ width, height })
     await page.waitForTimeout(600)
+    await standStill(page, '.results-screen')
     const screen = await page.evaluate((extra) => {
       const el = document.querySelector('.results-screen')
       const box = (e) => {

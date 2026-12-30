@@ -1,0 +1,2 @@
+- `e2e/showstopperHud.mjs` `callsOnScreen`: lets every score popup go before the trick call a wave card is hung over (#3135). Popups held by `holdFeedback`, the ride's last tap's included, fill a 390 px phone and leave the call no place clear of the card.
+- `e2e/pageChecks.mjs` `standStill(page, selector)`: waits out the finite animations on, in or around `selector`; use it, not a fixed wait, before measuring boxes on a board that lands (`.fair-arrive`). `offScreen` and `firstFinishProblems` do.
