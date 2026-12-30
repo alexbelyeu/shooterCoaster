@@ -147,8 +147,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) level 8's temple extras (#2690) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 2, level8: 4, level10: 2 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 6, level8: 4, level10: 2 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -512,7 +512,7 @@ describe('computeStars', () => {
     level4: { weak: 0.5, default: 3.24 },
     level5: { weak: 0.7, default: 3.48 },
     level6: { weak: 1.1, default: 3.55 },
-    level7: { weak: 0.71, default: 2.89 },
+    level7: { weak: 0.54, default: 3.01 },
     level8: { weak: 1.01, default: 3.18 },
     level9: { weak: 0.87, default: 3.39 },
     level10: { weak: 1.02, default: 3.1 },

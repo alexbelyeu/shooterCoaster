@@ -82,7 +82,7 @@ code-generated, flat-shaded, saturated look:
   test; no per-frame allocations in hot paths; everything created is disposed.
 - **Bundle**: `budgets.json` is a ceiling, not a target. What a stranger waits for is startup: 296 KB (290 on 28 Dec).
   Each world has a ceiling for its own chunk (`worldChunkGzipKB`, 30–55 KB gz) and the code every level loads has one
-  (`sharedJsGzipKB`, 496.5); the total is their sum. A world loads in its own chunk with its own enemies, boss and score
+  (`sharedJsGzipKB`, 498); the total is their sum. A world loads in its own chunk with its own enemies, boss and score
   (#1188, #1682), and never adds to startup. World ceilings carry about 1.5 KB of room so that two finished PRs fit together;
   that room isn't a feature fund (decision 2026-12-28, #2943).
 - **The ride is a thrill** (`docs/RIDE-KIT.md`): every level's ride is a storyboard with a start, a drop,

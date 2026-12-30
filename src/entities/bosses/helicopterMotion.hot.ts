@@ -93,6 +93,8 @@ export const STATIONS = [
   { near: 0.6, side: -135, up: -50 },
   { near: 0.58, side: -128, up: 20 },
 ] as const
+/** Its place once its searchlight has taken `hits` shots, its tail rotor gone: it swings out from the rider's aim, so a slow one's fight isn't one picture (#3095). */
+export const LAMP_DODGE = { hits: 3, near: 0.62, side: -137, up: -40 } as const
 export const STATION_TAU = 0.45
 /** Its turn off facing the rider while it has its tail rotor (#2900): tail first, the rotor clear of its cabin. */
 export const TAIL_ON = -2.88
@@ -118,7 +120,7 @@ export function takeStation(out: Vector3, cam: Vector3, h: FlatDir, slope: numbe
  */
 export const ROOF_STATIONS: readonly (StationPlace & { from: number })[] = [
   { from: 0, near: 0.7, side: 0, up: 0 },
-  { from: 3, near: 0.48, side: 0, up: 20 },
+  { from: 2.9, near: 0.48, side: 0, up: 40 },
 ]
 
 export function roofStation(seconds: number): StationPlace {

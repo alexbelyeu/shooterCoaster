@@ -17,7 +17,7 @@ import {
 import { flatForward, lookSlope, leadHeading } from './bossAim.hot'
 import { smooth } from './bossCycle.hot'
 import {
-  FIRE_AT, HELI, HELI_FALL, HELI_HEADING, LIMP, STATIONS, STATION_TAU, TAIL_ON, anchorAt,
+  FIRE_AT, HELI, HELI_FALL, HELI_HEADING, LAMP_DODGE, LIMP, STATIONS, STATION_TAU, TAIL_ON, anchorAt,
   beamSpot, climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, heliPose, hubShut,
   lungePitch, orbitAt, orbitWeight, roofStation, spotAt, takeStation, turnCircle, type BeamSpot, type HeliPose, type StationPlace, type TurnCircle,
 } from './helicopterMotion.hot'
@@ -27,6 +27,7 @@ const BEAM_OPACITY = 0.8
 /** Its engine fire's length with the hub all but gone. */
 const FIRE_LENGTH = 270
 const HUB_HP = HELICOPTER.weakPoints.find((w) => w.id === 'hub')!.hp
+const LAMP_HP = HELICOPTER.weakPoints.find((w) => w.id === 'searchlight')!.hp
 /** The crash: once it is this near the street under it. */
 const CRASH_CLEARANCE = 30
 
@@ -130,7 +131,8 @@ export default function Helicopter(props: BossProps) {
       const w = exposedAt >= 0 ? orbitWeight(turnCircle(_turn, track, t).radius) : 0
       if (w > 0) _anchor.lerp(orbitAt(_orbit, _cam, _turn), w)
       const settle = 1 - Math.exp(-dt / STATION_TAU)
-      const station = STATIONS[tailLost ? stage : 0]
+      const dodges = tailLost && !lampLost && LAMP_HP - weakPointHp(state, 'searchlight') >= LAMP_DODGE.hits
+      const station = dodges ? LAMP_DODGE : STATIONS[tailLost ? stage : 0]
       if (w >= 1) roofSeconds += dt
       const roof = roofStation(roofSeconds)
       place.near += (station.near + (roof.near - station.near) * w - place.near) * settle
