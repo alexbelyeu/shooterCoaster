@@ -216,6 +216,7 @@ export default function Yeti(props: BossProps) {
     const bound: Bound = { t: 0, lift: 0, scale: 1 }
     /** Its roar windows aboard, counted as they open. */
     let roarWindow = -1
+    let gusted = false
     /** Beaten: the car and scale it was thrown from (`fromX/Y/Z` off that car, still mid-bound), and where it lands (`YETI_FALL`). */
     const fall: Fall = { t: 0, lift: 0, scale: 1, pitch: 0, roll: 0, sink: 0 }
     let fellSeat = 0
@@ -302,10 +303,11 @@ export default function Yeti(props: BossProps) {
         wasRoaring = roaring
         eventBus.emit(AURORA_INTENSITY_EVENT, roaring ? AURORA_ROAR : AURORA_DEFAULT_INTENSITY)
         // Aboard, each roar window knocks it back once (`boardHit`).
-        if (boarding && roaring) {
-          roarWindow += 1
-          if (roarWindow === 1) eventBus.emit('weather:start', 'blizzard', YETI_GUST)
-        }
+        if (boarding && roaring) roarWindow += 1
+      }
+      if (!gusted && roaring && roarWindow === 1 && windowCycle(roarW, roarT) >= YETI_GUST.afterS) {
+        gusted = true
+        eventBus.emit('weather:start', 'blizzard', YETI_GUST)
       }
       if (chestHit && landed && fighting && windowCycle(roarW, roarT) >= YETI_BOARD.gripS && boardHit(board, roarWindow, age)) shake(KNOCK_TRAUMA)
       flurrying = landed && fighting ? flurryT(roarT) : -1
