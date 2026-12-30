@@ -1,0 +1,2 @@
+- `src/ui/hud/WaveAnnouncement.tsx`: each size of notice has one `AnimatePresence` key, so a new call replaces the one up (or fading) at once, centred, and is never held back by its exit (#3098).
+- `e2e/hudSigns.mjs`: also raises a wave line, then a card, 0.5 s into another and fails if the two are up together or the new one is off centre (#3098).

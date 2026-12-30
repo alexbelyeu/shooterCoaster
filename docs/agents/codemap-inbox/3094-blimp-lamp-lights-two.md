@@ -1,0 +1,1 @@
+- `src/entities/bosses/blimpMotion.hot.ts`: the Golden Blimp's night lamp lights the `BLIMP_NIGHT.lit` (two) balloons nearest it of those left, the last one alone, so an upright phone always has a second to shoot; `litX` centres a narrow view between them, or leaning from the nearest towards the other across a gap too wide for it (`blimpMotion.test.ts`, #3094).
