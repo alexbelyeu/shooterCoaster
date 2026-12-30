@@ -24,12 +24,12 @@ import type { LobFlight } from './bossProjectile.hot'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { GUARDIAN_RUBBLE, TEMPLE_GUARDIAN } from './bossSpecs'
 import {
-  GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_FALSE_MAT, GUARDIAN_GLOW, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_JAW_AT,
+  GUARDIAN_ARM_GEO, GUARDIAN_BODY_GEO, GUARDIAN_FALSE_MAT, GUARDIAN_GLOW, GUARDIAN_GLYPH_MAT, GUARDIAN_GLYPH_OPEN_GEO, GUARDIAN_GLYPH_SHUT_GEO, GUARDIAN_LID_GEO, GUARDIAN_JAW_AT,
   GUARDIAN_JAW_GEO, GUARDIAN_MOUTH_GEO, GUARDIAN_RUBBLE_GEO, GUARDIAN_STONE_MAT, GUARDIAN_THROAT_GEO, GUARDIAN_THROAT_MAT,
 } from './guardianAssets'
 import {
   GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_LEAN, GUARDIAN_RUBBLE_FLIGHT, GUARDIAN_SCALE,
-  GUARDIAN_HEAD_AT, GUARDIAN_NIGHT, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_WADE,
+  GUARDIAN_HEAD_AT, GUARDIAN_NIGHT, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_REAR, GUARDIAN_WADE, GUARDIAN_WIDE_SINK,
   GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DEFEAT, GUARDIAN_THROAT_DUST_ALONG, HEART_AT, bankX, bankZ, buried, burnsTrue, crumbleSink, crumbleTilt, falseGlow, footfallBetween, footing, guardianShut,
   jawAngle, leanTarget, nextStance, riseOffset,
   slamClock, slamMomentBetween, slamRaise, throatFall, throatRecoil, type GuardianBank, type GuardianStance,
@@ -40,6 +40,8 @@ const SIDES = [1, -1] as const
 const WEAK_POINTS = TEMPLE_GUARDIAN.weakPoints
 /** Its arms' swing about the shoulder: fists on the ground in front at rest, over its head raised. */
 const ARM_REST = -0.75
+/** Its arms held off its sides as it stands, their outline clear of its chest (#3144); in by its head as that lies down. */
+const ARM_FLARE = { stand: 0.4, down: 0.12 }
 const ARM_RAISED = -2.6
 /** Each glyph's size: the chest's biggest, the eyes' smallest. */
 const GLYPH_SCALE = { chest: 1, eye: 0.62, heart: 0.24 }
@@ -53,9 +55,9 @@ const THROAT_RUMBLE_EVERY_S = 0.5
 const THROAT_RUMBLE = [0.1, 400] as const
 /** The dusk's light on his stone (#2728): pale bone in it, against the dark ground and trees (#2857). */
 const STONE_DAY = new THREE.Color(1, 1, 1)
-const STONE_DUSK = new THREE.Color(9, 6.4, 7.8)
+const STONE_DUSK = new THREE.Color(7, 5.4, 6)
 /** His own pale glow in the dusk, and all through a Night Ride: the light is behind him, his face in its own shade. */
-const STONE_GLOW = { dusk: 0.2, night: 0.05 }
+const STONE_GLOW = { dusk: 0.03, night: 0.05 }
 const TURN_TAU = 0.4
 /** How fast it sinks to its eyes' height once its chest breaks. */
 const SINK_TAU = 0.35
@@ -165,6 +167,8 @@ export default function TempleGuardian(props: BossProps) {
     let hurled = 0
     let rumbles = 0
     let called = false
+    /** How far each fist is reared between slams. */
+    const rear = [0, 0]
     /** A block hurled at the rider, off one arm then the other (or off `off`), dust bursting where it breaks loose. */
     const hurl = (off?: THREE.Object3D | null) => {
       const i = hurled++ % 2
@@ -250,7 +254,7 @@ export default function TempleGuardian(props: BossProps) {
         const { y } = at
         at.lerpVectors(from, _p.set(bankX(bank, _cam.x, narrow), 0, bankZ(bank, pose.z, narrow)), k)
         const ground = groundFn(GUARDIAN_BANKS.first.x, pose.z)
-        at.y = placed ? damp(y, footing(broken, ground, bank.y), 1 / SINK_TAU, dt) : ground
+        at.y = placed ? damp(y, footing(broken, narrow ? ground : ground - GUARDIAN_WIDE_SINK, bank.y), 1 / SINK_TAU, dt) : ground
       } else {
         _p.set(pose.x + along[0] * back, pose.y + along[1] * back + up, pose.z + along[2] * back + (narrow ? 0 : side))
         at.lerpVectors(from, _p, stance === 'recoiled' ? throatRecoil(since) / GUARDIAN_THROAT_DEFEAT.recoil : smooth(lunge))
@@ -298,11 +302,15 @@ export default function TempleGuardian(props: BossProps) {
         const standingJaw = fighting ? jawAngle(clock) : 0.1
         jaw.rotation.x = standingJaw + (GUARDIAN_DIVE.jawOpen - standingJaw) * bow
       }
+      const railArm = bank && bankZ(bank, 0, narrow) < 0 ? 1 : 0
       for (let i = 0; i < 2; i++) {
         const arm = armRefs.current[i]
         if (!arm) continue
-        arm.rotation.x = ARM_REST + raise * (ARM_RAISED - ARM_REST) + SIDES[i] * stride * GUARDIAN_WADE.swing
-        arm.rotation.z = SIDES[i] * (0.12 + 0.1 * raise)
+        const reared = slamming && !shut && i === railArm ? GUARDIAN_REAR.raise : 0
+        rear[i] = damp(rear[i], reared, 1 / GUARDIAN_REAR.tau, dt)
+        const lifted = raise + rear[i] * (1 - raise)
+        arm.rotation.x = ARM_REST + lifted * (ARM_RAISED - ARM_REST) + SIDES[i] * stride * GUARDIAN_WADE.swing
+        arm.rotation.z = SIDES[i] * (ARM_FLARE.stand + (ARM_FLARE.down - ARM_FLARE.stand) * bow + 0.1 * raise)
       }
 
       // A slam tears a block loose with each fist as it goes up and one more as each lands; each stride kicks one up.
@@ -346,7 +354,8 @@ export default function TempleGuardian(props: BossProps) {
   const renderWeakPoint = useCallback((w: WeakPointSpec, exposed: boolean, night?: 'open' | 'shut') => {
     const s = GLYPH_SCALE[w.id.split('-')[0] as keyof typeof GLYPH_SCALE]
     if (night === 'shut' && w.id !== HEART) return <mesh geometry={GUARDIAN_GLYPH_OPEN_GEO} material={GUARDIAN_FALSE_MAT} scale={s} />
-    return <mesh geometry={exposed ? GUARDIAN_GLYPH_OPEN_GEO : GUARDIAN_GLYPH_SHUT_GEO} material={exposed ? GUARDIAN_GLYPH_MAT : GUARDIAN_STONE_MAT} scale={s} />
+    const shut = w.id === 'eye-l' ? GUARDIAN_LID_GEO[0] : w.id === 'eye-r' ? GUARDIAN_LID_GEO[1] : GUARDIAN_GLYPH_SHUT_GEO
+    return <mesh geometry={exposed ? GUARDIAN_GLYPH_OPEN_GEO : shut} material={exposed ? GUARDIAN_GLYPH_MAT : GUARDIAN_STONE_MAT} scale={s} />
   }, [])
 
   const body = (
