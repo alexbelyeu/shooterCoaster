@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { geometryOf } from '@/levels/environments/shared/paintedParts'
 import type { ArcTable } from '@/track/arcLength'
 import { distanceAtT } from '@/track/arcLength.hot'
 import type { DarkSectionSpec } from '@/types/level'
@@ -7,16 +6,18 @@ import type { HeightFunction } from '@/utils/terrainNoise'
 import type { Vec3 } from '@/utils/vec3'
 import { trackFrameAt, type TrackFrame } from '../../shared/trackClearance'
 import { smoothstep } from '@/utils/ease'
+import { facetBuffer, VEIN } from './facetBuffer'
 import * as ICE_CAVE from './iceCaveFigures'
+import { addIceCaveMouth, inMouth } from './iceCaveMouth'
 
 export { ICE_CAVE }
 
-const VEIN = new THREE.Color(0.25, 0.62, 1.0)
 const ICE = new THREE.Color(0.5, 0.74, 0.92)
 const DEEP_ICE = new THREE.Color(0.28, 0.5, 0.78)
 const SNOW = new THREE.Color(0.92, 0.95, 1.0)
 /** The outer shell's inside, glowing faintly through the clear inner ice behind the frozen snowmen (#1382). */
 const BACKLIGHT = new THREE.Color(0.1, 0.26, 0.48)
+const BACKLIT = [1, 1, 1, 1]
 
 /** The vault's crown over the rails `u` units into the cave: the lip at the mouth, easing up to the vault. */
 export function iceCaveCrown(u: number): number {
@@ -51,6 +52,12 @@ export function iceCaveArchPoint(f: TrackFrame, s: number, crown: number, j: num
   return { x, y: foot + (top - foot) * Math.sqrt(Math.sin(a)), z }
 }
 
+/** How far the ice outside heaves up at ring `k` (`u` into the cave), facet column `j`: none where its edges or the mouth's own ice join it. */
+function relief(k: number, u: number, j: number): number {
+  if (k === 0 || j === 0 || j === ICE_CAVE.facets || inMouth(Math.cos((Math.PI * j) / ICE_CAVE.facets) * ICE_CAVE.halfWidth, u)) return 0
+  return ICE_CAVE.relief * (0.5 + 0.5 * wobble(k * 2.1, j * 1.9))
+}
+
 /**
  * The vault as two non-indexed (flat-faceted) geometries: `shell`, the opaque outer shell and its ends, its inside faintly
  * backlit (`aEmissive`), and `ice`, the inner shell with its veins, drawn see-through so the frozen snowmen show between
@@ -71,7 +78,9 @@ export function buildIceCaveGeometry(
     for (const layer of [0, 1] as const) {
       const row: Vec3[] = []
       for (let j = 0; j <= ICE_CAVE.facets; j++) {
-        row.push(iceCaveArchPoint(f, s, crown, j, layer, groundFn))
+        const p = iceCaveArchPoint(f, s, crown, j, layer, groundFn)
+        if (layer === 1) p.y += relief(k, s - span.fromS, j)
+        row.push(p)
         if (layer === 0) glow[k].push(Math.max(0, Math.sin(s * 0.03 + 3 * Math.sin(j * 0.9))) ** 6)
       }
       ring[layer].push(row)
@@ -88,7 +97,7 @@ export function buildIceCaveGeometry(
       shade.copy(DEEP_ICE).lerp(ICE, height * (0.75 + 0.25 * wobble(k, j)))
       ice.quad(i0[j], i1[j], i1[j + 1], i0[j + 1], shade, VEIN, [glow[k][j], glow[k + 1][j], glow[k + 1][j + 1], glow[k][j + 1]])
       const [o0, o1] = [ring[1][k], ring[1][k + 1]]
-      shade.copy(ICE).lerp(SNOW, 0.4 + 0.6 * height)
+      shade.copy(DEEP_ICE).lerp(SNOW, Math.min(1, 0.35 + 0.5 * height + 0.5 * wobble(k * 1.9, j * 2.7)))
       shell.quad(o0[j], o0[j + 1], o1[j + 1], o1[j], shade, BACKLIGHT, BACKLIT)
     }
   }
@@ -96,32 +105,12 @@ export function buildIceCaveGeometry(
   for (const k of [0, sections]) {
     for (let j = 0; j < ICE_CAVE.facets; j++) shell.quad(ring[0][k][j], ring[0][k][j + 1], ring[1][k][j + 1], ring[1][k][j], SNOW)
   }
+  addIceCaveMouth(shell, (lateral, u, lift) => {
+    const s = span.fromS + u
+    const j = (ICE_CAVE.facets * Math.acos(lateral / (ICE_CAVE.halfWidth + ICE_CAVE.wall))) / Math.PI
+    const p = iceCaveArchPoint(trackFrameAt(table, s), s, iceCaveCrown(u), j, 1, groundFn)
+    p.y += lift
+    return p
+  }, groundFn)
   return { shell: shell.build(), ice: ice.build() }
-}
-
-const UNLIT = [0, 0, 0, 0]
-const BACKLIT = [1, 1, 1, 1]
-
-/** Flat-faceted triangles with a colour and an `aEmissive` glow per vertex. */
-function facetBuffer() {
-  const position: number[] = []
-  const color: number[] = []
-  const aEmissive: number[] = []
-  const tri = (corners: readonly Vec3[], colour: THREE.Color, glow: THREE.Color, e: readonly number[]) =>
-    corners.forEach((p, k) => {
-      position.push(p.x, p.y, p.z)
-      color.push(colour.r, colour.g, colour.b)
-      aEmissive.push(glow.r * e[k], glow.g * e[k], glow.b * e[k])
-    })
-  return {
-    quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, colour: THREE.Color, glow = VEIN, e = UNLIT) {
-      tri([a, b, c], colour, glow, e)
-      tri([a, c, d], colour, glow, [e[0], e[2], e[3]])
-    },
-    build() {
-      const geometry = geometryOf({ position, color, aEmissive })
-      geometry.computeVertexNormals()
-      return geometry
-    },
-  }
 }

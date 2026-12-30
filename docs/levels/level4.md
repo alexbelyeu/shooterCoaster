@@ -24,6 +24,7 @@ inside the defaults. The numbers are fine; the run is not its own.
 | 0–2 | The station among ice crystals and pines, "Scout Party" | Pines: the same scatter as the Theme Park (1) and Jungle (8) |
 | 2–10 | The lift, scouts, then "Skuas!" wheeling round it | Birds ringing the lift: the Desert's crow Vs (2) and the Theme Park's balloon rings (1) with black-and-white wings |
 | 10–12 | The crest, the golden target, the first drop | Fine; nothing on the drop that only snow could be |
+| 11–13 | The dive at the ice cave's mouth (#3174, `iceCaveMouth.ts`): an arch of broken blue ice with icicles round a glowing hollow, the rails running in under it | Seen coming from the top of the drop; until then the cave was a snowbank |
 | 13–17 | The ice cave: blue dark, snowmen on its floor | The dark section every level has (Desert's tomb, Ocean's glass tunnel, Jungle's temple, Theme Park's tunnel), lit blue; the review's flicker spikes start here (14.0–14.6 s) |
 | 18–22 | Out into the blizzard, "Snowmen Incoming!" twice | A 7 s fog pulse with streaks (`weatherPulse.ts`): the Desert's sandstorm in white; the world is the same after it |
 | 22–28 | Up the ridge, snowmen rising and sinking, the airtime crest | The snowmen sinking back into the snow (#1059) is the level's one behaviour of its own |
