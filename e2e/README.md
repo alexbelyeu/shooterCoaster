@@ -199,8 +199,8 @@ On level 9 the ride step also shoots the clouds parted (#1400, the hook's `cloud
 just past the corkscrew, where the hole is full (`<id>-hole.png`, not blank, `cloudHole.radius` > 0, its draw calls in `results.json`
 `cloudHole`), then back to the ride step's moment, where the hole must be shut again.
 When level2 is in the run, a `wave` step rides it to the crow wave: its `wave:incoming` tell (screen-edge pulse +
-label, noted by the page as it commits, among every banner card: an earlier wave's can still be exiting) must come before the wave, on time by the level timer (`waveTellSeconds` ahead; the timer adds at most 0.5 s a frame
-from the run's start, `timerStepMax`, the ride with it, so a slow frame can't cross from before the tell to the wave), the run is paused and resumed in between (the level timer is held on the tick the tell fires, so the pause lands in the gap on any runner; that hold is set before the run starts, which plays while its scene loads, and the step fails if the timer moved or the wave came before the pause; no tell or wave may fire twice), then the V flies in and is frozen for `level2-wave.png` (≥ 5 crows on screen, none within 40 units).
+label, noted by the page as it commits, among every banner card: an earlier wave's can still be exiting) must come before the wave, on time by the level timer (`waveTellSeconds` ahead; the whole ride goes in settled steps,
+`settledSteps.mjs`, so a slow frame can't land both together and the crows counted are the same on any runner, #3069), the run is paused and resumed in between (the level timer is held on the tick the tell fires, so the pause lands in the gap on any runner; that hold is set before the run starts, which plays while its scene loads, and the step fails if the timer moved or the wave came before the pause; no tell or wave may fire twice), then the V flies in and is frozen for `level2-wave.png` (≥ 5 crows on screen, none within 40 units).
 When level2 or level4 is in the run, a `weather` step rides it to its weather pulse (#798, `EnemyWave.weather`: the
 sandstorm with level2's first crows, the blizzard with level4's snowmen; when, how long and its `peak` from `levels()`'s `weather`),
 3 s after its wave arrives, or just before its height when it builds longer (level4's blizzard, to the airtime crest, #1384), and freezes for `<id>-weather.png`: the pulse at full strength (`weather.envelope` ≥ 0.9; ≥ 0.75 for a storm still building),
@@ -419,6 +419,9 @@ results, so `prod-e2e-results-slow/throttle.json` is the trend, night by night, 
 4600 ms ceiling (budgets.json throttle.level1.maxFrameMs)`; also a level it rides with no ceiling, or a rate other than the section's
 `rate`). Only that part is gated: `--cpu-throttle` anywhere else reports the numbers; reproduce a failure with `--nightly-part slow`.
 The boss step runs whole under `--cpu-throttle` too (#2241).
+**Slow runner (`--frame-ms <ms>`, #3069):** every page of any step draws no more than one frame every `ms`, its main thread busy for
+most of it (`e2e/slowFrames.mjs`). A nightly runner at its worst is `--frame-ms 1000`: a red that passes at full speed is tried with
+this first. A check must pass with it, so it waits on frames, on the level's own time or on an animation's clock, never on seconds.
 The frames of 100 ms or more stay a trend with no ceiling: the settled stepper draws as many frames a step as the runner needs, and at
 4x nearly all of them are over 100 ms, so the count follows how many frames were drawn (a faster runner can count more).
 

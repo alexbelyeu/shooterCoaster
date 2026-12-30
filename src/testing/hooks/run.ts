@@ -47,6 +47,8 @@ declare module '../e2eHook' {
     /** True holds the level timer (no time runs out, no wave or boss comes due) while the game clock, enemies, effects and
      *  combo keep running: the smoke's checks then see one moment of the level however long they take on a slow runner. */
     holdLevelTime: boolean
+    /** True while a test keeps the loading screen up by holding a chunk back: the wait counts as no stalled load (#3069). */
+    holdLoad: boolean
     /** Seconds since the title appeared, held: the title camera's pose stays there (the poster render, `npm run og -- --poster`). null runs it. */
     titleTime: number | null
     /** Idle ms before the title's attract mode (#419); null (every `?e2e=1` page starts so) never enters it. */
@@ -131,6 +133,7 @@ export default defineHook({
       timerStepMax: null,
       stopAtLevelTime: null,
       holdLevelTime: false,
+      holdLoad: false,
       titleTime: null,
       titleAttractIdleMs: null,
       endLevel: () => {

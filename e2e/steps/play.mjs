@@ -224,19 +224,23 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
   const framesFrom = seeding.frames
   const wait = createRevealWait({ frames: framesFrom, now: revealFrom })
   let reveal
+  /** When each step of it came, for a red run to say what was slow. */
+  const revealSteps = []
   for (;;) {
     reveal = await page.evaluate((resultsScreen) => {
       const { frames, phase } = window.__SC_TEST__
       if (!resultsScreen) return { frames, done: phase() === 'results', state: '' }
       const el = document.querySelector('.results-screen')
-      if (!el) return { frames, done: false, state: 'no .results-screen' }
+      if (!el) return { frames, done: false, step: 'no screen', state: 'no .results-screen' }
       let opacity = 1
       for (let n = el; n; n = n.parentElement) opacity = Math.min(opacity, Number(getComputedStyle(n).opacity))
       const sequence = el.getAttribute('data-sequence')
       // Which part never came, so a red run says whether the screen, its reveal or its fade-in is the slow one.
-      return { frames, done: sequence === 'done' && opacity >= 0.98, state: `sequence ${sequence}, opacity ${opacity.toFixed(2)}` }
+      const step = `${el.querySelectorAll('[data-shown="true"]').length} shown`
+      return { frames, done: sequence === 'done' && opacity >= 0.98, step, state: `sequence ${sequence}, opacity ${opacity.toFixed(2)}` }
     }, resultsScreen)
-    if (reveal.done || wait.over(reveal.frames, Date.now())) break
+    if (reveal.step && reveal.step !== revealSteps.at(-1)?.step) revealSteps.push({ step: reveal.step, ms: Date.now() - revealFrom, frames: reveal.frames - framesFrom })
+    if (reveal.done || wait.over(reveal.frames, Date.now(), reveal.step)) break
     await page.waitForTimeout(250)
   }
   const resultsShown = reveal.done
@@ -257,7 +261,7 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
   problems.push(...results.problems)
   // The board is the same on every level: once is enough.
   if (resultsScreen && resultsShown && id === 'level1') problems.push(...(await entryRowProblems(page)))
-  if (results.screen && resultsShown) Object.assign(results.screen, { revealMs, revealFrames })
+  if (results.screen && resultsShown) Object.assign(results.screen, { revealMs, revealFrames, revealSteps })
   if (seededRank !== null) {
     const entry = await leaderboardEntryProblems(page, id, seededRank, online, Math.round(end.score))
     problems.push(...entry.problems)
@@ -269,7 +273,7 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
   const unfired = autofireProblem(autofire)
   if (unfired) problems.push(unfired)
   if (end.phase !== 'results' || !resultsShown)
-    problems.push(`results screen not shown (phase "${end.phase}"${resultsShown || !reveal.state ? '' : `, ${reveal.state} after ${(revealMs / 1000).toFixed(1)} s, ${revealFrames} frames`})`)
+    problems.push(`results screen not shown (phase "${end.phase}"${resultsShown || !reveal.state ? '' : `, ${reveal.state} after ${(revealMs / 1000).toFixed(1)} s, ${revealFrames} frames: ${revealSteps.map((r) => `${r.step} at ${(r.ms / 1000).toFixed(1)} s, frame ${r.frames}`).join('; ')}`})`)
   if (nearestKilled > 0 && killEvents <= killsBefore && !killCheckSkipped) problems.push('killNearest hits did not produce an enemy:killed event')
   // Kill feedback is rotation-only (#65): the camera never leaves the track pose.
   if (shake.max > 1e-6) problems.push(`camera translated ${shake.max.toFixed(3)} units off the track pose`)
