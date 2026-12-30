@@ -1,0 +1,1 @@
+- `src/ui/hud/WaveAnnouncement.tsx`: a notice's timer clears only its own notice, never the next one set in the same slow frame (#3110; the smoke's `wave` step fails a tell whose card never shows).

@@ -21,7 +21,8 @@ function useNotice(size: WaveCardSize, className: string) {
   useEffect(() => {
     if (!notice) return
     // Dropped, not held: room made late would show it for a blink.
-    const timer = setTimeout(() => setNotice(null), refused ? 0 : (WAVE_CARD_SECONDS[size] - LEAVE_SECONDS) * 1000)
+    // Only its own notice: on a slow frame it can fire after the next one is set but before that renders (#3110).
+    const timer = setTimeout(() => setNotice((now) => (now === notice ? null : now)), refused ? 0 : (WAVE_CARD_SECONDS[size] - LEAVE_SECONDS) * 1000)
     return () => clearTimeout(timer)
   }, [notice, size, refused])
   const draw = (children: ReactNode) => !refused && (
