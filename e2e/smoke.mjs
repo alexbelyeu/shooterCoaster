@@ -133,6 +133,9 @@ import { MOBILE_LEVEL, runMobile } from './steps/phone.mjs'
 
 let preview // module scope so the top-level catch can kill it
 const results = [] // module scope so the time-budget watchdog can write what ran
+// Stopped at a cap (`timeout`): launchBrowser's handler closes the browser and exits, and what throws meanwhile is no finding.
+let stopped = false
+process.once('SIGTERM', () => { stopped = true })
 let buildAtStart = null // a --url run's deployed build (#822), fetched again when the run fails
 
 function throttleSummary(t) {
@@ -178,6 +181,7 @@ async function run() {
   }
   /** As each step ends: a run stopped at its cap prints no summary, and this is what it leaves (#1693, #3171). */
   const record = (r, name, seconds) => {
+    if (stopped) return
     results.push(r)
     fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2))
     console.log(`step ${name} ${r.ok ? 'ok' : 'failed'} ${seconds.toFixed(0)}s (${((Date.now() - runStarted) / 1000).toFixed(0)}s in)`)
@@ -791,6 +795,7 @@ function sceneSummary(scene) {
 
 // An exception that escapes run() still leaves results.json with what finished, plus the crash as a failed check.
 run().catch(async (e) => {
+  if (stopped) return
   console.error(e)
   if (preview) stopPreview(preview.proc) // don't leak the vite preview server on failure
   results.push({ id: 'crash', ok: false, problems: [`the run stopped: ${String(e?.message ?? e).split('\n')[0]}`], errors: [] })
