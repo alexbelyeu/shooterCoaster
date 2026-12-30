@@ -36,7 +36,7 @@ import { RIM_LIFT, type RimUniforms } from './enemyRim'
 const P = { ...palette, ...gymPalette }
 const A = { ...shared, ...balloon, ...birds, ...desert, ...ocean, ...arctic, ...inferno, ...gym, ...city, ...jungle, ...sky, ...mine }
 import {
-  MIN_DELTA_E, MIN_DELTA_E_PROTAN, bestContrast, deltaE, glowColour, hexToLinear, linearToHex, linearToOklab, type Vec3, type Vision,
+  MIN_DELTA_E, MIN_DELTA_E_PROTAN, bestContrast, deltaE, glowColour, hexToLinear, linearToHex, linearToOklab, type Vision,
 } from './colourVision'
 
 // Colour-blind safety of the enemies' palettes (#838): each enemy against what it is seen against, each gym target
@@ -221,12 +221,12 @@ describe('the balloons by night (#3014)', () => {
   })
 })
 
-/** A feather after dark by the moon alone, seen from right below (its dimmest) or above (its brightest), as `FEATHER_MOON_APPLY` draws it. */
-function moonlitFeather(paint: string, birdMoon: number, facing: number): number {
+/** A feather after dark by the moon alone, as `FEATHER_MOON_APPLY` draws it; `share` is what its side and its distance leave of the light. */
+function moonlitFeather(paint: string, birdMoon: number, share: number): number {
   const { colour, wash, own } = birds.FEATHER_MOON
-  const moon = colour.toArray()
-  const lit = hexToLinear(hex(paint)).map((c, i) => (moon[i] * wash + own * Math.sqrt(c) * (1 - 0.5 * c)) * birdMoon * facing)
-  return linearToHex(lit as unknown as Vec3)
+  const lit = (moon: number, feather: number) => (moon * wash + own * Math.sqrt(feather) * (1 - 0.5 * feather)) * birdMoon * share
+  const [r, g, b] = hexToLinear(hex(paint))
+  return linearToHex([lit(colour.r, r), lit(colour.g, g), lit(colour.b, b)])
 }
 
 const lightness = (c: number) => linearToOklab(hexToLinear(c))[0]
@@ -236,21 +236,24 @@ describe.each([
   ['skua', 'arctic', [P.SKUA_BODY, P.SKUA_FLASH]],
 ] as const)('the %s by night (#3074)', (_id, biome, paints) => {
   const night = NIGHT_ATMOSPHERES[biome]!
-  const feathers = paints.map((p) => ({ under: moonlitFeather(p, night.birdMoon!, birds.FEATHER_MOON.under), top: moonlitFeather(p, night.birdMoon!, 1) }))
+  const { under, near } = birds.FEATHER_MOON
+  const at = (share: number) => paints.map((p) => moonlitFeather(p, night.birdMoon!, share))
 
   it.each([
     ['normal', MIN_DELTA_E], ['deuteranopia', MIN_DELTA_E], ['protanopia', MIN_DELTA_E_PROTAN],
-  ] as const)('stands out from the night sky by its body, not its rim (%s)', (vision, min) => {
-    for (const { under, top } of feathers) {
-      for (const c of [night.sky.zenith, night.sky.horizon]) {
-        expect(deltaE(under, c, vision), `${fmt(under)} vs ${fmt(c)}`).toBeGreaterThan(min)
-        expect(deltaE(top, c, vision), `${fmt(top)} vs ${fmt(c)}`).toBeGreaterThan(min)
+  ] as const)('stands out from the night sky by its body, not its rim, and beside the car by the softer bar (%s)', (vision, min) => {
+    const held = [[at(1), min], [at(under), min], [at(under * near), MIN_DELTA_E_PROTAN]] as const
+    for (const [feathers, bar] of held) {
+      for (const feather of feathers) {
+        for (const c of [night.sky.zenith, night.sky.horizon]) {
+          expect(deltaE(feather, c, vision), `${fmt(feather)} vs ${fmt(c)}`).toBeGreaterThan(bar)
+        }
       }
     }
   })
 
   it('is no lamp: dimmer than the golden target', () => {
-    for (const { top } of feathers) expect(lightness(top)).toBeLessThan(lightness(hex(A.GOLDEN_BODY_MAT)))
+    for (const feather of at(1)) expect(lightness(feather)).toBeLessThan(lightness(hex(A.GOLDEN_BODY_MAT)))
   })
 })
 

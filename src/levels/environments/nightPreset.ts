@@ -93,7 +93,7 @@ export const NIGHT_ATMOSPHERES: Partial<Record<BiomeType, AtmosphereConfig>> = {
     },
     lampGlow: 1,
     enemyRimLift: 2.5,
-    birdMoon: 1.7,
+    birdMoon: 1.45,
     aerialFog: { strength: 0 },
   },
   // Open sea under a low moon: its path on the water ahead, the jellyfish glowing from inside

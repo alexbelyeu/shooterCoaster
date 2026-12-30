@@ -195,18 +195,21 @@ const withCrowWings = <T extends THREE.Material>(material: T, flap: { value: THR
 // also read against the hazy horizon and the red mesas.
 export const CROW_RIM = { color: '#a8bce0', intensity: 0.4, power: 3.5 }
 
-/** The moonlight a feather takes at full `BIRD_MOON`: the moon's own colour, and the feather's under it, lifted most where it is darkest; `under` is what reaches its underside (#3074). */
-export const FEATHER_MOON = { colour: new THREE.Color('#c6cce8'), wash: 0.2, own: 0.75, under: 0.6 }
+/** Moonlit feathers (#3074): a flock flying in takes all of the light (from `far` units), a crow beside the car only `near` of it, or it would pass for a dove. */
+export const FEATHER_MOON = { colour: new THREE.Color('#bcc6ea'), wash: 0.2, own: 0.75, under: 0.55, near: 0.45, far: 1200 }
 
 const FEATHER_MOON_PARS = /* glsl */ `
 uniform float uBirdMoon;
 uniform vec3 uMoonWash;
 `
-// Brightest on the back and the tops of the wings, but the rider mostly sees a bird from below, so its underside keeps over half.
 const FEATHER_MOON_APPLY = /* glsl */ `
 {
   float moonUp = 0.5 + 0.5 * dot(normal, viewMatrix[1].xyz);
-  totalEmissiveRadiance += (uMoonWash + ${FEATHER_MOON.own.toFixed(2)} * sqrt(diffuseColor.rgb) * (1.0 - 0.5 * diffuseColor.rgb)) * (uBirdMoon * mix(${FEATHER_MOON.under.toFixed(2)}, 1.0, moonUp));
+  float moonFar = smoothstep(0.0, ${FEATHER_MOON.far.toFixed(1)}, length(vViewPosition));
+  // Clamped: a vertex colour can land just below 0 at a triangle's edge, and its root would be NaN by day too.
+  vec3 feather = clamp(diffuseColor.rgb, 0.0, 1.0);
+  vec3 moonlit = uMoonWash + ${FEATHER_MOON.own.toFixed(2)} * sqrt(feather) * (1.0 - 0.5 * feather);
+  totalEmissiveRadiance += moonlit * (uBirdMoon * mix(${FEATHER_MOON.under.toFixed(2)}, 1.0, moonUp) * mix(${FEATHER_MOON.near.toFixed(2)}, 1.0, moonFar));
 }
 `
 
