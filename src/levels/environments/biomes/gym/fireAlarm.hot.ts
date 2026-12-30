@@ -50,7 +50,7 @@ export interface AlarmState {
   beacon: number
   /** 0..1: the sprinklers' rain. */
   rain: number
-  /** 0..1: how far the shutters are down over the high windows. */
+  /** 0..1: how far the shutters are down over the high windows; after hours, the fire engine's headlights across them (`headlightsGlsl`). */
   shutters: number
   /** 0..1: the exit signs' glow. */
   signs: number
