@@ -114,11 +114,11 @@ describe('LevelRegistry', () => {
     },
   )
 
-  it('the finales and maxScores: Blimp 4986, Giant Scorpion 4580, Kraken 6900, Yeti 4205, Magma Titan 5296, Medusa 4717, Helicopter 4775, Temple Guardian 5145, Sky Harbour 4500, Mine Wyrm 5620', () => {
+  it('the finales and maxScores: Blimp 4986, Giant Scorpion 4670, Kraken 6900, Yeti 4205, Magma Titan 5296, Medusa 4717, Helicopter 4775, Temple Guardian 5145, Sky Harbour 4500, Mine Wyrm 5620', () => {
     const finales = levels.map((l) => [l.id, l.boss?.type ?? l.enemies[l.enemies.length - 1].type, l.maxScore])
     expect(finales).toEqual([
       ['level1', 'goldenBlimp', 4986],
-      ['level2', 'giantScorpion', 4580],
+      ['level2', 'giantScorpion', 4670],
       ['level3', 'kraken', 6900],
       ['level4', 'yeti', 4205],
       ['level5', 'magmaTitan', 5296],
@@ -507,7 +507,7 @@ describe('computeStars', () => {
   // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); levels 4, 5 and 6 likewise, and the champions of 4 and 5 (#2695); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736, its phone sky likewise; level 3 again at #2655, its anglerfish, level 6, its chalk bag rat, and level 7, its street sweeper; level 9 again with its champion and encore (#2695); levels 7 and 8 with their encores (#2695), level 8 with its champion too; levels 2, 6 and 9 at #2862, waves moved into a phone's view; level 8 at #3019, snapjaws by its rails under the Guardian; no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.97, default: 3.1 },
-    level2: { weak: 1.1, default: 3.13 },
+    level2: { weak: 1.1, default: 3.25 },
     level3: { weak: 0.62, default: 2.79 },
     level4: { weak: 0.9, default: 3.17 },
     level5: { weak: 0.7, default: 3.48 },
