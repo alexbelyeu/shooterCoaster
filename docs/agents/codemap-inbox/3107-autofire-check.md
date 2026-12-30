@@ -1,0 +1,1 @@
+- `e2e/autofireCheck.mjs`: the ride step's autofire verdict, pure (`autofireCheck.test.ts`): from `autoFireLog` (`src/testing/hooks/combat.ts`), which counts the frames autofire was due a shot, had an enemy on screen, and fired, all on the same frame.

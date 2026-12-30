@@ -218,13 +218,13 @@ describe('the warning throw (#2261)', () => {
     eventBus.on(SNOWBALL_SPLAT_EVENT, onSplat)
     store().resetCombo()
     for (let i = 0; i < 20; i++) store().registerKill()
-    snowballLetBy(0, 1)
+    snowballLetBy(0)
     expect(store().combo.count).toBe(20)
     SLAB_UP.value = true
-    snowballLetBy(0, 2)
+    snowballLetBy(0)
     SLAB_UP.value = false
     expect(store().combo.count).toBe(20)
-    snowballLetBy(1, 2)
+    snowballLetBy(1)
     expect(store().combo.count).toBe(0)
     expect(splats).toEqual([0, 0, 1])
     eventBus.off(SNOWBALL_SPLAT_EVENT, onSplat)

@@ -21,8 +21,8 @@ export interface BossProjectileKind {
   spin: { x: number; xPerSlot: number; y: number; yPerSlot: number }
   /** The camera's jolt as an unshot one passes. */
   passTrauma: readonly [number, number]
-  /** Anything else as it passes: the side it passed on (0: flown at the camera) and how many the fight has let by, this one included. */
-  onPass?: (side: LobSide, letBy: number) => void
+  /** Anything else as it passes, given the side it passed on (0: flown at the camera). */
+  onPass?: (side: LobSide) => void
 }
 
 /** The side of the camera a projectile passes on: its right (+1), its left (−1), or neither, straight at it. */
@@ -59,7 +59,6 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const api = useMemo(() => {
     const { spin } = kind
-    let letBy = 0
     const slots = Array.from({ length: kind.flight.pool }, (_, i): Slot => ({
       id: `${BOSS_PROJECTILE_PREFIX}${id}:${i}`,
       live: false,
@@ -138,7 +137,7 @@ export function useBossProjectiles(id: string, kind: BossProjectileKind) {
           if (flight.centredBy) drawToCentre(b.pos, _cam, _forward, smooth(s / flight.centredBy))
           if (passedCamera(b.prevS, s)) {
             shake(kind.passTrauma)
-            kind.onPass?.(b.side, ++letBy)
+            kind.onPass?.(b.side)
           }
           b.prevS = s
           if (lobSpent(flight, s)) drop(b)
