@@ -35,6 +35,11 @@ declare module '../e2eHook' {
     drawCalls: number
     triangles: number
     /**
+     * Set true to keep the canvas on its last picture from the next frame on (#3182): frames still run and count, but none
+     * is drawn (`drawCalls` 0). A canvas resized meanwhile is blank until it is false again and a frame has run.
+     */
+    holdDraws: boolean
+    /**
      * Deterministic scene totals, independent of camera/frustum culling:
      * every visible mesh's triangles (x instance count) and object count, plus a
      * breakdown for objects with a `name` (e.g. `track`, `track-towers`).
@@ -122,6 +127,20 @@ function collectSceneStats(scene: THREE.Scene): SceneStats {
   return stats
 }
 
+/** The renderer's own `render` while `holdDraws` has `skipRender` in its place. */
+let heldRender: THREE.WebGLRenderer['render'] | null = null
+const skipRender: THREE.WebGLRenderer['render'] = () => {}
+
+function applyHoldDraws(gl: THREE.WebGLRenderer, hold: boolean) {
+  if (hold && !heldRender) {
+    heldRender = gl.render
+    gl.render = skipRender
+  } else if (!hold && heldRender) {
+    gl.render = heldRender
+    heldRender = null
+  }
+}
+
 export default defineHook({
   install: () => {
     eventBus.taps.add((event) => frameEvents.add(event))
@@ -134,6 +153,7 @@ export default defineHook({
       gpuMemory: () => ({ textures: probe.gl?.info.memory.textures ?? 0, geometries: probe.gl?.info.memory.geometries ?? 0 }),
       drawCalls: 0,
       triangles: 0,
+      holdDraws: false,
       shaderWarmup: null,
       programGrowth: [],
       initTimings: startupTimings,
@@ -159,5 +179,6 @@ export default defineHook({
     api.triangles = gl.info.render.triangles
     gl.info.reset()
     noteProgramGrowth(api, gl.info.programs?.length ?? 0)
+    applyHoldDraws(gl, api.holdDraws)
   },
 })
