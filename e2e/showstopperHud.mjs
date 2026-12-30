@@ -135,7 +135,8 @@ async function callsOnScreen(want) {
   const trick = async (name, x, y) => {
     const before = [...document.querySelectorAll('.score-popup--trick')]
     t.callTrick(x, y)
-    const popup = await until('a trick call', () => [...document.querySelectorAll('.score-popup--trick')].find((el) => !before.includes(el)))
+    // A call that can't be placed clear of a sign is dropped on purpose (#2941): on a timeout say which one and what was up, so a red run names its cause.
+    const popup = await until(`a trick call on ${name} at ${Math.round(x)},${Math.round(y)} in ${innerWidth}x${innerHeight} (up: ${[...document.querySelectorAll('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint:not(.is-waiting), .wave-banner')].map((el) => el.className.split(' ')[0]).join(' ') || 'nothing'}; ${before.length} trick calls already up)`, () => [...document.querySelectorAll('.score-popup--trick')].find((el) => !before.includes(el)))
     return { boxes: () => [popup, ...popup.children].map((el) => box(`the trick call "${popup.textContent}" on ${name}`, el)) }
   }
   // A Frenzy the shots before this set off is frozen on screen, and a milestone gives way to its card (#2999).
