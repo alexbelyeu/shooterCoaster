@@ -1,10 +1,9 @@
 /** The run's gun and weapon pickups. */
-import * as THREE from 'three'
 import { activeWeapon, pickupRemaining, type PickupWeaponId } from '@/combat/weapons/weaponTypes'
 import { gameTime } from '@/core/gameClock'
 import { useGameStore } from '@/store/useGameStore'
 import { e2ePickups } from '../e2eState'
-import { _camDir, _toPickup, _v, _w, probe } from './shared'
+import { _camDir, _toPickup, _v, _w, gunMaterial, probe } from './shared'
 import { defineHook } from './defineHook'
 
 declare module '../e2eHook' {
@@ -83,10 +82,9 @@ export default defineHook({
   install: () => ({
     weapon: null,
     hideGun: () => {
-      const gun = probe.scene?.getObjectByName('weapon-viewmodel')
-      if (!(gun instanceof THREE.Mesh)) return false
-      // Its material, not the mesh: `WeaponViewModel` sets the mesh's `visible` every frame.
-      gun.material.visible = false
+      const material = gunMaterial()
+      if (!material) return false
+      material.visible = false
       return true
     },
     weaponState: () => {

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type * as THREE from 'three'
 import EnemyBase, { type EnemyProps } from './EnemyBase'
 import { useEnemyRandom } from './enemyRandom'
@@ -12,9 +12,9 @@ import { sfx } from '@/audio/sfx'
 import { useGameStore } from '@/store/useGameStore'
 import { getLevelConfig } from '@/levels/LevelRegistry'
 import { JELLY_CHARGED_DEATH_STYLE } from '@/effects/deathStyles'
-import { recordE2EJellyCharge } from '@/testing/e2eState'
+import { recordE2EJellyCharge, recordE2EJellyLeft } from '@/testing/e2eState'
 import {
-  FULL_CHARGE, bellSwell, chargeJelly, chargedDive, createJellyCharge, jellyWorth,
+  bellSwell, chargeJelly, createJellyCharge, jellyWorth, leftCharged,
 } from '@/levels/jellyCharge'
 
 const BELL_SCALE = 7
@@ -22,7 +22,7 @@ const BELL_SCALE = 7
 /**
  * Translucent jellyfish on the water beside the track: rises until its bell is clear of the surface, bobs there, and sinks
  * away if the rider leaves it too long (`useSeaDive`). On a level that charges them (#1374, `jellyCharge.ts`) a hit swells
- * and brightens it instead of killing it, the third pops it at four times its worth, and one left a second after a hit dives.
+ * and brightens it instead of killing it, the third pops it at four times its worth, and one left after a hit bursts for a little.
  * Once level 3's Maelstrom is open (#1378), one within its pull is taken: it spirals in down the funnel's wall (`spiralAt`)
  * and is swallowed at the eye, a miss.
  */
@@ -40,12 +40,16 @@ export default function Jellyfish(props: EnemyProps) {
   const charges = useGameStore((s) => getLevelConfig(s.currentLevel ?? '')?.jellyCharge === true)
   const jelly = useRef(createJellyCharge()).current
   const swirl = useRef({ caught: false, t0: 0, r0: 0, angle0: 0, y0: 0, at: { r: 0, angle: 0, s: 0 } as SpiralPoint }).current
+  const left = useRef(false)
+  const [full, setFull] = useState(false)
   const { id, scoreValue } = props
 
   const absorbHit = useCallback(() => {
+    if (left.current) return false
     const popped = chargeJelly(jelly, gameTime()) === 'popped'
     recordE2EJellyCharge(id, jelly.charge, popped)
     if (popped) {
+      setFull(true)
       sfx().jellyPop()
       return false
     }
@@ -55,12 +59,17 @@ export default function Jellyfish(props: EnemyProps) {
     if (meshRef.current) meshRef.current.material = JELLY_CHARGE_MATS[jelly.charge][colorIdx]
     return true
   }, [jelly, id, colorIdx])
-  const pointsAtHit = useCallback(() => jellyWorth(scoreValue, FULL_CHARGE), [scoreValue])
+  const pointsAtHit = useCallback(() => jellyWorth(scoreValue, jelly.charge), [scoreValue, jelly])
 
   const updatePosition = useCallback(
     (mesh: THREE.Object3D, spawnPos: THREE.Vector3, time: number, delta: number) => {
       // One placed over the sea (#2413: in the wreck's ribs) floats at that height, and drops into the sea when it dives.
       const top = spawnPos.y + maxY
+      if (leftCharged(jelly, time)) {
+        left.current = true
+        recordE2EJellyLeft(id)
+        return 'fell' as const
+      }
       const dt = delta * 60
       JELLY_SWIM.value = time
       const sea = MAELSTROM_NOW
@@ -85,8 +94,8 @@ export default function Jellyfish(props: EnemyProps) {
         mesh.position.y = funnelY(p.r, sea.radius, sea.depth) + hover * (1 - p.s)
       } else {
         const seen = dive(mesh, time)
-        // A charged jelly keeps its own clock: it stays while it is shot at, and dives a second after the last hit.
-        const sunk = jelly.charge > 0 && escapes ? chargedDive(jelly, time, SEA_DIVE.diveS) : seen
+        // A charged jelly doesn't dive: it stays while it is shot at, and bursts once left.
+        const sunk = jelly.charge > 0 ? 0 : seen
         if (sunk >= 1) return 'escaped' as const
 
         if (sunk > 0) {
@@ -115,7 +124,7 @@ export default function Jellyfish(props: EnemyProps) {
     <EnemyBase
       {...props}
       updatePosition={updatePosition}
-      {...(charges ? { absorbHit, pointsAtHit, deathStyle: JELLY_CHARGED_DEATH_STYLE } : {})}
+      {...(charges ? { absorbHit, pointsAtHit, deathStyle: full ? JELLY_CHARGED_DEATH_STYLE : undefined } : {})}
     >
       <group ref={bodyRef} scale={BELL_SCALE}>
         <mesh ref={meshRef} geometry={JELLY_GEO} material={JELLY_CHARGE_MATS[0][colorIdx]} />

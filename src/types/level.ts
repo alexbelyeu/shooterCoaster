@@ -406,7 +406,7 @@ export interface LevelConfig {
   barkerCall?: boolean
   /** Crosswind (#1398, `combat/crosswind.ts`): the gusts that bend every shot, on the level timer; the bonus share in `maxScore`. */
   crosswind?: readonly Gust[]
-  /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, each doubling its worth, and dives if left; every one popped at full charge in `maxScore`; level 3 only. */
+  /** Charge the Jelly (#1374, `src/levels/jellyCharge.ts`): a jellyfish takes three hits, the third paying four times its base, and bursts for half its base if left; every one popped at full charge in `maxScore`; level 3 only. */
   jellyCharge?: boolean
   /** The level's mechanics by id, each a module in its world's `mechanics/` folder (`levels/levelMechanics.ts`, #1726). */
   mechanics?: LevelMechanics
