@@ -1,0 +1,4 @@
+- `index.html`: `:root` sets the menus' and HUD's one scale (#3101): 1 up to a 1600x900 window, then by its tighter side up to 2, as the root's font size (rem) and as `--u` (px).
+- `scripts/uiPx.mjs`: the PostCSS plugin that writes `--u` into every `px` length of the stylesheets (`14px` becomes `calc(var(--u)*14)`), in dev and builds; media queries stay px, and a length inside an SVG with a viewBox is written `PX` to stay out (`uiPx.test.ts`).
+- `src/ui/uiScale.ts`: the same scale for JS that measures or places in px (popups, reticle, radar, Share menu, loading targets); `uiScale.test.ts` pins it to `index.html`. An inline style's px doesn't scale: write `calc(var(--u)*N)`.
+- `src/app/global.css`: from 21:10 and 900 px tall the score and clock hang where a 16:9 window of that height has them (#3101; `bigScreenHudProblems` in `e2e/steps/hud.mjs`).

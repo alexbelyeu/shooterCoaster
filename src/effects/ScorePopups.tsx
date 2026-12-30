@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import Animated from '@/ui/Animated'
 import { usePrefersReducedMotion } from '@/ui/reducedMotion'
+import { uiScale } from '@/ui/uiScale'
 import { eventBus } from '@/core/EventBus'
 import { COMBO_MILESTONE_EVENT } from '@/combat/comboMilestones'
 import { isFeedbackHeld, shooter } from '@/combat/hitFeedback'
@@ -34,7 +35,7 @@ interface PendingPopup extends ScorePopupEvent {
   size: PopupSize
 }
 
-/** With its place, clear of the crosshair and the HUD (`popupPlace`), or a boss hit's climb beside the weak point (`popupClimb`). */
+/** With its place at `uiScale` 1, clear of the crosshair and the HUD (`popupPlace`), or a boss hit's climb beside the weak point (`popupClimb`). */
 type ScorePopup = PendingPopup & ReturnType<typeof popupClimb> & { leaving?: boolean; moved?: boolean }
 
 let nextId = 0
@@ -77,16 +78,25 @@ function popupClass(popup: ScorePopup): string {
 /** What a popup keeps clear of: the Barker's and the boss's boards, a wave's card and its line (those two hang in a fixed strip that has their top), the don't-shoot hint. */
 const topBoards = () => laidOut('.hud-barker, .hud-boss, .hud-bystander-hint, .wave-banner, .wave-line')
 
+/** The window at `uiScale` 1, as every size and place here is: the popups' sizes are the design's. */
+const frame = () => ({ width: innerWidth / uiScale(), height: innerHeight / uiScale() })
+
 /** Elements centred across the screen, at rest: their pop-in doesn't count. */
 const laidOut = (selector: string): TopBoard[] =>
   Array.from(document.querySelectorAll<HTMLElement>(selector), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
-    ({ offsetWidth, offsetHeight, offsetTop: offsetTop + parentElement!.offsetTop }))
+    ({ offsetWidth: offsetWidth / uiScale(), offsetHeight: offsetHeight / uiScale(), offsetTop: (offsetTop + parentElement!.offsetTop) / uiScale() }))
+
+/** As painted, not as laid out. */
+const paintedBox = (el: Element): Box => {
+  const { x, y, width, height } = el.getBoundingClientRect()
+  return { x: x / uiScale(), y: y / uiScale(), w: width / uiScale(), h: height / uiScale() }
+}
 
 /** What a popup never covers (#2513): the Showstopper's how-to line counts before it shows, since the trick may be the kill that earns it. */
 const popupKeepOut = (): Box[] =>
   Array.from(document.querySelectorAll('.crosshair-svg, .hud-showstopper-hint'), (el) => {
-    const { x, y, width, height } = el.getBoundingClientRect()
-    return grown({ x, y, w: width, h: height }, el.matches('.crosshair-svg') ? width : 0)
+    const box = paintedBox(el)
+    return grown(box, el.matches('.crosshair-svg') ? box.w : 0)
   })
 
 /** The signs up now that a popup is never printed over (#2941): the milestone call, the Frenzy card, the combo meter, the Showstopper's how-to line. */
@@ -94,8 +104,8 @@ const signsUp = (): Box[] =>
   Array.from(document.querySelectorAll('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint:not(.is-waiting)'), (el) => {
     // As painted, not as laid out: the call hangs off the meter at a tilt (-3°), so its box is taller than its `offsetHeight` and
     // not centred on the screen. Its pop-in is bigger than at rest, which only keeps points further off.
-    const { x, y, width, height } = el.getBoundingClientRect()
-    return el.matches('.hud-showstopper-hint') ? { x, y, w: width, h: height } : grown({ x, y, w: width, h: height }, SIGN_GAP)
+    const box = paintedBox(el)
+    return el.matches('.hud-showstopper-hint') ? box : grown(box, SIGN_GAP)
   })
 
 /** What hangs a card or a sign, or makes the combo meter wider; the rest of the signs come up with the store (`signStage`). */
@@ -103,12 +113,13 @@ const HUNG_EVENTS = ['wave:announce', 'wave:incoming', COMBO_MILESTONE_EVENT, 'c
 
 /** `popups` and the newly landed `batch`, each clear of the ones still up. */
 function withPlaced(popups: ScorePopup[], batch: PendingPopup[], keepOut: Box[], signs: Box[], boards: TopBoard[]): ScorePopup[] {
+  const { width, height } = frame()
   const next = [...popups]
   for (const p of batch) {
-    const taken = [...boards.map((board) => boardBox(board, innerWidth)), ...next.map(placedBox)]
+    const taken = [...boards.map((board) => boardBox(board, width)), ...next.map(placedBox)]
     const place = p.hit
-      ? climbClearOf(popupClimb(p.screenX, p.screenY, innerWidth, boards), p.screenX, innerWidth, innerHeight, signs)
-      : popupPlace(p.size, p.screenX, p.screenY, innerWidth, innerHeight, [...keepOut, ...signs], taken)
+      ? climbClearOf(popupClimb(p.screenX, p.screenY, width, boards), p.screenX, width, height, signs)
+      : popupPlace(p.size, p.screenX, p.screenY, width, height, [...keepOut, ...signs], taken)
     next.push({ ...p, ...place })
   }
   return capPopups(offSigns(next, signs))
@@ -123,10 +134,11 @@ export default function ScorePopups() {
 
   // Counted in state so this runs in the commit that hangs the card or sign, when it can be measured.
   useLayoutEffect(() => {
-    const boards = topBoards().map((board) => boardBox(board, innerWidth))
+    const { width, height } = frame()
+    const boards = topBoards().map((board) => boardBox(board, width))
     const keepOut = popupKeepOut()
     const signs = signsUp()
-    setPopups((prev) => (prev.length ? clearOfBoards(prev, innerWidth, innerHeight, keepOut, boards, signs) : prev))
+    setPopups((prev) => (prev.length ? clearOfBoards(prev, width, height, keepOut, boards, signs) : prev))
   }, [cardsHung, signStage])
 
   useEffect(() => {
@@ -138,7 +150,7 @@ export default function ScorePopups() {
       // A plain kill's out of the frame: nothing there to point at (a bonus's comes to the edge, named or not).
       if (sizeOf(paid) === KILL_POPUP && (screenX < 0 || screenY < 0 || screenX > innerWidth || screenY > innerHeight)) return
       const event = nameOnce(paid, useGameStore.getState().runId)
-      const popup: PendingPopup = { ...event, id: nextId++, second: shooter.now === 1, size: sizeOf(event) }
+      const popup: PendingPopup = { ...event, screenX: screenX / uiScale(), screenY: screenY / uiScale(), id: nextId++, second: shooter.now === 1, size: sizeOf(event) }
       const after = (ms: number, then: () => void) => timeouts.push(setTimeout(then, ms))
       const leave = () => {
         if (isFeedbackHeld()) return after(HELD_POLL_MS, leave)
@@ -171,11 +183,12 @@ export default function ScorePopups() {
     }
   }, [])
 
+  const u = uiScale()
   return (
     <div className="score-popups-container">
       {popups.map((popup) => {
         const { id, screenX, startY, endY, trick, leaving, moved, score, label, call } = popup
-        const at = (y: number, scale: number) => `translate(${screenX}px,${y}px) scale(${scale})`
+        const at = (y: number, scale: number) => `translate(${screenX * u}px,${y * u}px) scale(${scale})`
         return (
           <Animated
             key={id}
