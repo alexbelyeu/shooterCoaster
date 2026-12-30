@@ -1,0 +1,3 @@
+- `e2e/shards.mjs`: `NIGHTLY_PARTS` is fourteen parts, three `phone` parts and `slow` (#3171; replaces the nine-part facts of #1203 and #1693). `shards.test.ts` `SLOWEST` has each step's slowest seconds and fails a part over 40 of its 60 minutes: a new world or step adds its time there.
+- `e2e/smoke.mjs`: `record` rewrites `results.json` and logs `step <id> … <s>s` as each step or ride ends, so a run killed at its cap leaves what had failed (#3171).
+- `scripts/prod-alert.cjs`: a nightly still red edits one "Latest red run" comment on its open issue (`latestComment`, marker `prod-smoke:nightly:latest`); a deploy check still red stays silent (`prod-alert.test.ts`, #3171).
