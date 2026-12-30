@@ -1,0 +1,5 @@
+## 2026-12-30 — The Golden Blimp's night lamp lights two balloons, not one (builder, #3094)
+
+**Context:** By night a phone had one thing to shoot, or nothing, for 37 to 42% of his fight and for up to 5.2 s in a row as he arrives. The park's own balloons are out of an upright frame then, and his lamp mostly lit one of his five.
+**Decision:** The lamp lights the two balloons nearest it of those left, and the last one alone. It still runs down the line and back at the same pace. The waves are as they were: moving balloons into his fight would have changed the day ride too.
+**Consequences:** 15 to 17% of the fight on a phone by night has one target or none, and no such stretch from 34 s on is over 1.6 s. He falls 0.4 to 1.4 s sooner. By day nothing changes. Desktops by night get the second balloon too. A slow player can pop the middle of the line and leave its two ends, too far apart for an upright view: centred between them, neither showed and his chain lapsed. The view now stays within a place of the nearest and leans towards the other (`litX`).

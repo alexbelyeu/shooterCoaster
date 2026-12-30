@@ -24,10 +24,10 @@ export function weaveUp(age: number): number {
 
 /**
  * Its move after dark (#2952): its towed balloons are dark, and a target only where a lamp running down the line and back
- * at a steady `stepS` a balloon lights them, `reach` balloons either side of it; it waits `waitS` on the first. By day all
- * five are open.
+ * at a steady `stepS` a balloon lights them, the `lit` nearest it: with one lit, an upright phone had nothing else to shoot
+ * (#3094). It waits `waitS` on the first. By day all five are open.
  */
-export const BLIMP_NIGHT = { label: 'Chase the Lamp!', waitS: 0.4, stepS: 0.9, reach: 0.6, homeFrom: 0.4 } as const
+export const BLIMP_NIGHT = { label: 'Chase the Lamp!', waitS: 0.4, stepS: 0.9, lit: 2, homeFrom: 0.4 } as const
 
 /** Where the lamp hangs `age` s into its fight, in balloons down the line of `count`: out from the first to the last and back. */
 export function lampAt(age: number, count: number): number {
@@ -44,13 +44,16 @@ export function lampHome(lamp: number, dt: number, count: number): number {
   return Math.min(count - 1, lamp + dt / BLIMP_NIGHT.stepS)
 }
 
-/** Whether the lamp at `lamp` lights balloon `i`; over a gap it lights the nearest one left. `hp` has the `count` balloons first. */
+/** Whether the lamp at `lamp` lights balloon `i`: one of the nearest left, so over a gap it lights those beside it. `hp` has the `count` balloons first. */
 export function lampLights(i: number, lamp: number, hp: readonly number[], count: number): boolean {
   if (hp[i] <= 0) return false
   const away = Math.abs(i - lamp)
-  if (away <= BLIMP_NIGHT.reach) return true
-  for (let j = 0; j < count; j++) if (hp[j] > 0 && Math.abs(j - lamp) < away) return false
-  return true
+  let nearer = 0
+  for (let j = 0; j < count; j++) {
+    const d = Math.abs(j - lamp)
+    if (hp[j] > 0 && (d < away || (d === away && j < i))) nearer++
+  }
+  return nearer < BLIMP_NIGHT.lit
 }
 
 /** The lamp's local x (axis 0) or y (1) along the `line` its balloons hang on. */
@@ -59,16 +62,22 @@ export function lampOnLine(axis: 0 | 1, lamp: number, line: readonly (readonly [
   return line[i][axis] + (line[i + 1][axis] - line[i][axis]) * clamp01(lamp - i)
 }
 
-/** The middle, along x, of the balloons the lamp lights: a narrow view crosses with it, or the lit one hangs off its side. */
+/** The farthest a narrow view centres from the balloon the lamp is nearest, units: about one place along the line, so it stays in the view. */
+const NARROW_ASIDE = 135
+
+/**
+ * What a narrow view crosses with, along x: midway between the two balloons the lamp lights. Over a gap too wide for the view
+ * it leans from the nearest one towards the other, which then comes in soon after the first is popped.
+ */
 export function litX(lamp: number, hp: readonly number[], line: readonly (readonly [number, number])[]): number {
-  let sum = 0
-  let n = 0
+  let near = -1
+  for (let i = 0; i < line.length; i++) if (hp[i] > 0 && (near < 0 || Math.abs(i - lamp) < Math.abs(near - lamp))) near = i
+  if (near < 0) return 0
+  const x = line[near][0]
   for (let i = 0; i < line.length; i++) {
-    if (!lampLights(i, lamp, hp, line.length)) continue
-    sum += line[i][0]
-    n++
+    if (i !== near && lampLights(i, lamp, hp, line.length)) return x + Math.max(-NARROW_ASIDE, Math.min(NARROW_ASIDE, (line[i][0] - x) / 2))
   }
-  return n ? sum / n : 0
+  return x
 }
 
 /** Whether the gondola is shut `sinceExposed` s after its last balloon fell (open at once, then on the hatch's beat). */

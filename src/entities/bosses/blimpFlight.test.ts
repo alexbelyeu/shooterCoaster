@@ -138,7 +138,7 @@ describe('the Golden Blimp never dips into the ground (#1737)', () => {
   })
 })
 
-/** The longest stretch (s) of the last 8 s with no open part of an unbeaten blimp, `hp` left on it, in a view of `aspect`; by `night` only the balloon its lamp lights is open. */
+/** The longest stretch (s) of the last 8 s with no open part of an unbeaten blimp, `hp` left on it, in a view of `aspect`; by `night` only the balloons its lamp lights are open. */
 function longestOutOfTheEnding(hp: readonly number[], aspect: number, night = false): number {
   const dt = 1 / 30
   const pose: BlimpPose = { x: 0, z: 0, rx: 1, rz: 0, pitch: 0, roll: 0, squash: 1, hp }

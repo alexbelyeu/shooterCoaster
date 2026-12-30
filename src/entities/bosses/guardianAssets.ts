@@ -8,7 +8,7 @@ import { GUARDIAN_MAW, GUARDIAN_THROAT } from './guardianThroat'
 // ── The Temple Guardian (Jungle Ruins, #1180) ──
 // A toy-scale carved stone colossus, head and shoulders: blocky mossy grey-green stone, moss on whatever faces up, vines
 // hanging off its crown and shoulders, and the top tier of the temple it tears out of round its chest. Its glyphs (eyes,
-// brow, two on the chest) glow gold while open and are stone plates while shut.
+// two on the chest, its heart) glow gold while open and are stone plates while shut.
 
 // Dark and spread wide (#2076): the jungle's sun and cream sky light lift every face a long way, so the old mid greys lit to
 // a pale khaki barely darker than the horizon, and one shade to the next too close to tell its blocks apart.
