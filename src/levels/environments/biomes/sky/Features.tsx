@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { gameTime } from '@/core/gameClock'
 import { DARKNESS } from '@/track/darkSection.hot'
+import { rideProgress } from '@/track/rideProgress.hot'
 import type { BiomeFeaturesProps } from '@/levels/environments/shared/types'
 import StaticInstances from '@/levels/environments/shared/StaticInstances'
 import { yawScaleMatrix } from '@/levels/environments/shared/yawScaleMatrix'
@@ -23,6 +24,7 @@ import { airshipGeometry, fallGeometry, harbourGeometry, islandGeometry, islandM
 import { CARRIED, skyLayout, type Island } from './skyLayout'
 import { islandTaken, setCarriedIslands } from './islandCarries'
 import { HAULED, HAULED_ISLES, hauledAt } from './hauledIslands.hot'
+import { windIsleAt } from './windIslands.hot'
 import { skyDressing } from './skyDressing'
 import { skyDressingGeometry } from './skyDressingGeometry'
 import { skyTurf } from './islandTurf'
@@ -40,6 +42,11 @@ const STORM_LIFT = 2.5
 const BEACON = { size: 260, pulse: 0.9 } as const
 /** The first hauled island at night (#2595): its rock's gain on the moonlight, as if lit by the lanterns hung `out` of its corners. */
 const LANTERN_LIT = new THREE.Color(42, 19, 6)
+/** The loose islands by day: storm-dark, so they stand out against the pale sky (#3143). */
+const STORM_DARK = new THREE.Color(0.24, 0.24, 0.3)
+/** The pass by day: the sun breaking out over the cloud sea lights it gold against the deep blue. */
+const SUN_GOLD = new THREE.Color(2.4, 2, 1.5)
+const AS_PAINTED = new THREE.Color(1, 1, 1)
 const LANTERN = { size: 13, out: 1.05 } as const
 /** The light from the car on the kites' red at night (`RimOptions.key`). */
 const KITE_KEY = 0.9
@@ -67,7 +74,7 @@ const islandMatrix = (i: Island) => yawScaleMatrix({ x: i.x, y: i.top, z: i.z },
  * part on a level with that mechanic (#1400, `PartingClouds`), which tears the hole in the cloud sea's shader.
  * The small islands nearest the finale's breakable spans (`breakableSpans`, #1531) are drawn apart (one more draw, on a level
  * with them), each until the Kite Fortress carries it off (`islandCarries.ts`).
- * The islands it hauls about in its fight (`hauledIslands.hot.ts`, #2565) share their draw; the fall off the first is one more,
+ * The loose ones the wind brings down before it (`windIslands.hot.ts`, #3143) and the islands it hauls about in its fight (`hauledIslands.hot.ts`, #2565) share their draw; the fall off the first is one more,
  * and at night the lanterns that light it another (#2595).
  */
 export default function SkyFeatures({ track, atmosphere, breakableSpans, mechanics }: BiomeFeaturesProps) {
@@ -81,7 +88,7 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   const swing = useMemo(createFlagSwing, [])
   const assets = useMemo(() => ({
     island: islandGeometry(),
-    rock: new THREE.DodecahedronGeometry(1, 0),
+    rock: new THREE.IcosahedronGeometry(1, 0),
     fall: fallGeometry(),
     harbour: harbourGeometry(),
     lamp: lampGeometry(),
@@ -129,7 +136,7 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   const hauledFall = useRef<THREE.InstancedMesh>(null)
   const lanterns = useRef<THREE.Points>(null)
   useEffect(() => {
-    if (night) carriedRef.current?.setColorAt(carried.length, LANTERN_LIT)
+    for (let i = 1; i < HAULED_ISLES.length; i++) carriedRef.current?.setColorAt(carried.length + i, night ? AS_PAINTED : SUN_GOLD)
   }, [night, carried, assets])
   // By night the kites are lit from the car too, or their red goes black under the blue moon (#2947)
   useEffect(() => {
@@ -145,7 +152,13 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
     if (carriedMesh && fall) {
       for (let n = 0; n < carried.length; n++) carriedMesh.setMatrixAt(n, islandTaken(n) ? GONE : carriedMatrices[n])
       const hauling = fall.visible = t >= HAULED[0]
-      carriedMesh.count = carried.length + (hauling ? HAULED_ISLES.length : 0)
+      // The wind's island takes the hauled ones' first place: it is gone before the fight
+      const loose = hauling ? undefined : windIsleAt(_at, rideProgress())
+      if (loose) carriedMesh.setMatrixAt(carried.length, _m.compose(_at, _west, _size.set(loose.radius, loose.radius * loose.tall, loose.radius)))
+      const tint = night ? LANTERN_LIT : STORM_DARK
+      carriedMesh.setColorAt(carried.length, hauling === night ? tint : AS_PAINTED)
+      if (carriedMesh.instanceColor) carriedMesh.instanceColor.needsUpdate = true
+      carriedMesh.count = carried.length + (hauling ? HAULED_ISLES.length : loose ? 1 : 0)
       if (hauling) {
         for (let i = HAULED_ISLES.length - 1; i >= 0; i--) {
           const isle = HAULED_ISLES[i]
