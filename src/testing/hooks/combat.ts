@@ -29,6 +29,7 @@ import { belayHunting, countsInTally, e2eBoss, e2eBullets, e2eFreeze, runTally }
 import { chainAtRisk } from '../chainKeeper'
 import { _aim, _v, _w, isBonus, isBossTarget, isLive, isMounted, onScreenNDC, probe, modelPlayer } from './shared'
 import { readSight } from './sight'
+import type { SCTestApi } from '../e2eHook'
 import { defineHook } from './defineHook'
 
 declare module '../e2eHook' {
@@ -53,6 +54,9 @@ declare module '../e2eHook' {
      *  second on the nearest targets `sight()` counts shootable, the shot's look with no colliding bullet (`showShotAtNDC`) and each hit through processHit, the only path that hits.
      *  `onSettle` (the pacing step, #1273): no frame fires; the settled stepper calls `playerFire()` once the step has settled. */
     autoFire: (enabled: boolean, hitsPerSecond?: number, onSettle?: boolean) => void
+    /** What autofire's real bullets did since it was last turned on: the frames it was due to fire, how many of those had an
+     *  enemy on screen, and on how many it fired. All three are read on the same frame (#3107). */
+    autoFireLog: { due: number; sighted: number; fired: number }
     /**
      * The player mode's hits due by the game clock, now (`autoFire(true, rate, true)`). On a frame, the hits landed on the
      * first frame after a step, while the React work that step started (an enemy's fly-in ending, a wait ending: its target
@@ -152,7 +156,8 @@ function readBullets(): E2EBullets {
 }
 
 const AUTOFIRE_INTERVAL_MS = 100
-let lastAutoFire = 0
+/** When the gun last fired, whoever pulled: autofire waits its interval from there, so the gun's own fire delay never refuses it. */
+let lastShotAt = 0
 
 /** Live normal enemies, on-screen first, then nearest. Boss weak points are left out: `bossHit` is the one
  *  way a test damages a boss, so a slow run that reaches the boss's level time doesn't kill a part by accident. */
@@ -259,14 +264,22 @@ function fireBestShowstopper(camera: THREE.Camera, atLeast: number, onBoss: bool
   return best
 }
 
-function autoFireTick(camera: THREE.Camera) {
+function countOnScreen(camera: THREE.Camera) {
+  let n = 0
+  for (const t of getCollisionTargets()) if (isLive(t) && onScreenNDC(t, camera, _aim)) n++
+  return n
+}
+
+function autoFireTick(camera: THREE.Camera, log: SCTestApi['autoFireLog']) {
   if (playerRate) {
     if (!playerOnSettle) playerFireTick(camera, playerRate)
     return
   }
-  const now = performance.now()
-  if (now - lastAutoFire < AUTOFIRE_INTERVAL_MS) return
+  if (performance.now() - lastShotAt < AUTOFIRE_INTERVAL_MS) return
   if (useGameStore.getState().phase !== 'playing') return
+  log.due++
+  // Counted apart from the pick below, so a pick that finds nothing still shows.
+  if (countOnScreen(camera) > 0) log.sighted++
   let best: CollisionTarget | null = null
   let bestD = Infinity
   for (const t of getCollisionTargets()) {
@@ -279,7 +292,7 @@ function autoFireTick(camera: THREE.Camera) {
   }
   if (!best) return
   onScreenNDC(best, camera, _aim)
-  if (fireAtNDC(_aim.x, _aim.y, camera)) lastAutoFire = now
+  if (fireAtNDC(_aim.x, _aim.y, camera)) log.fired++
 }
 
 /** Adds `points` to the run's score from `source` (#1746): every `addScore` and penalty has one, or the review shows `other` (#2011). */
@@ -289,7 +302,10 @@ function tallyScore(source: string, points: number) {
 
 export default defineHook({
   install: (api) => {
-    eventBus.on('weapon:fire', () => { api.combat.fired += 1 })
+    eventBus.on('weapon:fire', () => {
+      api.combat.fired += 1
+      lastShotAt = performance.now()
+    })
     eventBus.on('enemy:hit', () => { api.combat.hits += 1 })
     eventBus.on('score-popup:screen', (e: unknown) => {
       const { label } = e as { label?: string }
@@ -323,6 +339,7 @@ export default defineHook({
       holdFeedback: false,
       bulletStep: null,
       bulletsHitOnly: null,
+      autoFireLog: { due: 0, sighted: 0, fired: 0 },
       get belayHunting() {
         return belayHunting.on
       },
@@ -333,7 +350,7 @@ export default defineHook({
       fireShot: (x: number, y: number) => (probe.camera ? fireAtNDC(x, y, probe.camera) : false),
       autoFire: (enabled: boolean, hitsPerSecond?: number, onSettle = false) => {
         modelPlayer.autoFire = enabled
-        lastAutoFire = 0
+        if (enabled) api.autoFireLog = { due: 0, sighted: 0, fired: 0 }
         playerRate = enabled && hitsPerSecond ? hitsPerSecond : null
         playerOnSettle = onSettle
         lastPlayerHit = gameTime()
@@ -396,13 +413,11 @@ export default defineHook({
       stats: () => {
         const s = useGameStore.getState()
         let liveEnemies = 0
-        let onScreenEnemies = 0
         let onScreenBystanders = 0
         for (const t of getCollisionTargets()) {
           if (t.kind === 'bystander' && isMounted(t) && probe.camera && onScreenNDC(t, probe.camera, _aim)) onScreenBystanders++
           if (!isLive(t)) continue
           liveEnemies++
-          if (probe.camera && onScreenNDC(t, probe.camera, _aim)) onScreenEnemies++
         }
         return {
           score: Math.round(s.score),
@@ -414,7 +429,7 @@ export default defineHook({
           timeRemaining: s.timeRemaining,
           phase: s.phase,
           liveEnemies,
-          onScreenEnemies,
+          onScreenEnemies: probe.camera ? countOnScreen(probe.camera) : 0,
           onScreenBystanders,
           levelBystanders: bystanderCount((s.currentLevel ? getLevelConfig(s.currentLevel)?.enemies : undefined) ?? []),
           bystandersHit: s.bystandersHit.length,
@@ -459,7 +474,7 @@ export default defineHook({
       },
     }
   },
-  frame: (_api, state) => {
-    if (modelPlayer.autoFire) autoFireTick(state.camera)
+  frame: (api, state) => {
+    if (modelPlayer.autoFire) autoFireTick(state.camera, api.autoFireLog)
   },
 })
