@@ -28,9 +28,9 @@ const HEM = [0.05, 0.15] as const
 /**
  * A floating island of unit radius: a turf band (its top at y 0, its hem ragged) over `keelGeometry`'s rock, seeded by
  * `seed`. `turfTop`: false leaves the band open on top for `turfGeometry`'s hills; the Kite Fortress's carried islands
- * and the Storm Roc's rocks keep a flat top.
+ * and the Storm Roc's rocks keep a flat top, over the rock of seed 17: four strata, ochre and slate under dark soil (#3173).
  */
-export function islandGeometry(turfTop = true, seed = 0): THREE.BufferGeometry {
+export function islandGeometry(turfTop = true, seed = 17): THREE.BufferGeometry {
   return sunShaded(mergePainted([hemGeometry(turfTop), keelGeometry(seed, HEM[0], KEEL_DEPTH)]))
 }
 
