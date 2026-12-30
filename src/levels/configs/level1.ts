@@ -38,7 +38,7 @@ const PICNIC_AT = 18
 const spares = (count: number) => onLook('balloon', 'line', 1, count, 600, 0, 40)
 
 /**
- * On the turn that swings the Blimp out of sight (#3120), two to his right, clear of the hook and the gondola (#3146): in view
+ * On the turn that swings the Blimp out of sight (#3120), two to his right (#3146): in view
  * from 45.4 s until he is back (46.2 s). One he drifts in front of, or nearer than the wheel's last loose balloon (~520 off),
  * so that one is left over, costs a hit on him later and he falls up to 3 s late.
  */
