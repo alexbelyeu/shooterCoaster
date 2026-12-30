@@ -36,14 +36,16 @@ const FALL_LOOK = {
   day: { deep: [0.62, 0.78, 0.88], foam: [1, 1, 1] },
   night: { deep: [0.12, 0.18, 0.3], foam: [0.42, 0.48, 0.62] },
 } as const
+/** What the lit clouds throw up on the islands' undersides (#3173): the dawn's peach, the moon's blue. */
+const CLOUD_GLOW = { day: new THREE.Color(0.5, 0.42, 0.38), night: new THREE.Color(0.55, 0.62, 0.95) } as const
 /** How far a lightning strike at full lifts the storm's light (`DARKNESS.lightning`). */
 const STORM_LIFT = 2.5
 /** The lighthouse lamp's halo at night (world units across), its slow pulse as the lens turns. */
 const BEACON = { size: 260, pulse: 0.9 } as const
 /** The first hauled island at night (#2595): its rock's gain on the moonlight, as if lit by the lanterns hung `out` of its corners. */
 const LANTERN_LIT = new THREE.Color(42, 19, 6)
-/** The loose islands by day: storm-dark, so they stand out against the pale sky (#3143). */
-const STORM_DARK = new THREE.Color(0.24, 0.24, 0.3)
+/** The loose islands by day: a little storm-dark against the pale sky (#3143), their rock's colours kept (#3173). */
+const STORM_DARK = new THREE.Color(0.82, 0.8, 0.88)
 /** The pass by day: the sun breaking out over the cloud sea lights it gold against the deep blue. */
 const SUN_GOLD = new THREE.Color(2.4, 2, 1.5)
 const AS_PAINTED = new THREE.Color(1, 1, 1)
@@ -93,7 +95,7 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
     harbour: harbourGeometry(),
     lamp: lampGeometry(),
     airship: airshipGeometry(),
-    propMat: withBeams(islandMaterial()),
+    propMat: withBeams(islandMaterial(), { cloudGlow: CLOUD_GLOW[night ? 'night' : 'day'] }),
     turfMat: withBeams(createIslandTurfMaterial()),
     // The harbour's own, double-sided for the windsocks' open cones, swinging their cloth (#1468)
     harbourMat: withFlagSwing(Object.assign(islandMaterial(), { side: THREE.DoubleSide }), swing),
