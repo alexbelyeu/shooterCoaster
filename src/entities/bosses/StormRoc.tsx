@@ -36,8 +36,8 @@ import { aimPoint } from './bossProjectile.hot'
 import { smooth } from './bossCycle.hot'
 import {
   PRESS_AT_S, ROC, ROC_CARRY, ROC_FALL, ROC_THROW, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse, landingIndex, lanternsShut, passedCamera,
-  spanLandingIndex, islandGrabAt, rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type Course, type Manoeuvre, type RocPose,
-  ROCK_KEEL, ROC_NIGHT,
+  spanLandingIndex, islandGrabAt, rockAt, rockFallSeconds, rocAnchor, rocPose, type CarryState, type Course, type Manoeuvre, type NightHold, type RocPose,
+  ROCK_KEEL, ROC_NIGHT, nightHold, rockGlow,
 } from './stormRocMotion.hot'
 
 /** Its sails' shudder: each wing's pitch per unit of `RocPose.flap`. */
@@ -50,8 +50,8 @@ const BOLT_TRAUMA = [0.25, 0.3] as const
 const SWOOP_TRAUMA = [0.35, 0.5] as const
 const THUNDER_TRAUMA = [0.6, 0.7] as const
 const SMASH_TRAUMA = [0.55, 0.6] as const
-/** A rock's middle under its turf, and its turf over its keel's tip (`islandGeometry`'s keel is ~0.93 radii deep). */
-const ROCK_MID = 0.4 * ROC_CARRY.rockRadius
+/** A rock's middle under its turf, in its radii (`islandGeometry`'s keel is ~0.93 deep). */
+const ROCK_MID = 0.4
 
 const _fwd = new THREE.Vector3()
 const _cam = new THREE.Vector3()
@@ -69,6 +69,7 @@ const _e = new THREE.Euler()
 const _s = new THREE.Vector3()
 const _yAxis = new THREE.Vector3(0, 1, 0)
 const _pose: RocPose = { dy: 0, pitch: 0, roll: 0, yaw: 0, flap: 0, fold: 0, drop: 0 }
+const _hold: NightHold = { radius: ROC_CARRY.rockRadius, front: 0, over: 0 }
 const _carry: CarryState = { stage: 'none', k: 0, n: 0 }
 const TIP = new THREE.Vector3(...ROC_LAYOUT.wingTip)
 const TALON = new THREE.Vector3(ROC_CARRY.talon[0], ROC_CARRY.talon[1], ROC_CARRY.talon[2])
@@ -111,7 +112,7 @@ function dropBolt(b: Bolt) {
 let crackle: () => number = Math.random
 
 /** Lays `ROC_ARC_SEGMENTS` jittered segments of arc `k` from `a` to `b` (root frame), arched up over its head, into `mesh` from instance `k × segments`. */
-function layArc(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, b: THREE.Vector3) {
+function layArc(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, b: THREE.Vector3, width = 5) {
   const n = ROC_ARC_SEGMENTS
   _at.copy(a)
   for (let i = 1; i <= n; i++) {
@@ -123,7 +124,7 @@ function layArc(mesh: THREE.InstancedMesh, k: number, a: THREE.Vector3, b: THREE
     const len = _s.length()
     _q.setFromUnitVectors(_yAxis, _s.divideScalar(Math.max(len, 1e-3)))
     _fwd.lerpVectors(_at, _to, 0.5)
-    mesh.setMatrixAt(k * n + i - 1, _m.compose(_fwd, _q, _s.set(5, len, 5)))
+    mesh.setMatrixAt(k * n + i - 1, _m.compose(_fwd, _q, _s.set(width, len, width)))
     _at.copy(_to)
   }
 }
@@ -139,8 +140,8 @@ const renderWeakPoint = (w: WeakPointSpec, exposed: boolean) => (
  * at once as its lanterns shut. Shoot the storm lanterns on its wing sails, lit one at a time while its sails hold steady. Then
  * its crane claws carry rocks (#1402): it climbs, tears one off the islands below, hangs belly-on over the track ahead with it,
  * climbs again and drops it on the rails: shoot it apart as it falls or it smashes onto the track. Its core is open all
- * through, but while the rock falls; by night the rock hides it until it is shot apart (`ROC_NIGHT`). As it fights it hauls the
- * harbour's islands over the rails (`hauledIslands.hot.ts`, #2565). Struck down, it lets go of them, its wing sails fold and it falls through the clouds, which spring open under it.
+ * through, but while the rock falls; by night the rock hides it until it is shot apart or the fortress presses the car (`ROC_NIGHT`).
+ * As it fights it hauls the harbour's islands over the rails (`hauledIslands.hot.ts`, #2565). Struck down, it lets go of them, its wing sails fold and it falls through the clouds, which spring open under it.
  */
 export default function StormRoc(props: BossProps) {
   const { id, active, groundFn, track } = props
@@ -195,6 +196,8 @@ export default function StormRoc(props: BossProps) {
     /** Its turf's middle (the mesh's origin), and the middle of the whole rock (its target). */
     const rockPos = new THREE.Vector3()
     const rockMid = new THREE.Vector3()
+    /** Its size, kept as it was let go. */
+    let rockRadius: number = ROC_CARRY.rockRadius
     const pool = Array.from({ length: ROC_THROW.pool }, (_, i): Bolt => ({
       id: `${BOSS_PROJECTILE_PREFIX}${id}:${i}`,
       live: false,
@@ -284,7 +287,9 @@ export default function StormRoc(props: BossProps) {
         id: rockId,
         drawnBy: () => rockMesh.current,
         getPosition: () => rockMid,
-        radiusSq: ROC_CARRY.rockRadius * ROC_CARRY.rockRadius,
+        get radiusSq() {
+          return rockRadius * rockRadius
+        },
         onHit: hitRock,
       })
     }
@@ -390,7 +395,9 @@ export default function StormRoc(props: BossProps) {
         }
         if (night) {
           root.localToWorld(rockPos.copy(CORE))
-          rockPos.addScaledVector(_at.subVectors(_cam, rockPos).normalize(), ROC_NIGHT.front).y += ROCK_MID
+          nightHold(_hold, age, rockPos.distanceTo(_cam))
+          rockRadius = _hold.radius
+          rockPos.addScaledVector(_at.subVectors(_cam, rockPos).normalize(), _hold.front).y += ROCK_MID * rockRadius + _hold.over
         } else root.localToWorld(rockPos.copy(TALON))
         if (_carry.stage === 'grab') {
           // The island flies up into its claws; past the last island a rock comes up from below.
@@ -407,7 +414,7 @@ export default function StormRoc(props: BossProps) {
         rockAt(rockPos, rockFrom, rockTo, fallen)
         if (fallen >= 1) endRock(true)
       }
-      rockMid.copy(rockPos).y -= ROCK_MID
+      rockMid.copy(rockPos).y -= ROCK_MID * rockRadius
       const rm = rockMesh.current
       if (rm) {
         rm.visible = rockHeld || rockFalling
@@ -415,21 +422,23 @@ export default function StormRoc(props: BossProps) {
         rm.rotation.set(0, (isle?.yaw ?? 0) + (age - grabbedAt) * 0.5, rockFalling ? fallen * 0.6 : 0)
         // An island shrinks to the rock its claws hold as it comes up.
         const grown = rockHeld && _carry.stage === 'grab' ? isle : undefined
-        rm.scale.setScalar(grown ? grown.radius + (ROC_CARRY.rockRadius - grown.radius) * smooth(_carry.k) : ROC_CARRY.rockRadius)
+        rm.scale.setScalar(grown ? grown.radius + (rockRadius - grown.radius) * smooth(_carry.k) : rockRadius)
       }
 
       const arcMesh = arcs.current
       if (arcMesh) {
         const hoisting = night && rockHeld
-        ROC_ROCK_MAT.emissiveIntensity = hoisting ? 0.55 + 0.25 * Math.sin(age * 12) : 0
+        const glow = rockGlow(rockMid.distanceTo(_cam))
+        ROC_ROCK_MAT.emissiveIntensity = hoisting ? (0.55 + 0.25 * Math.sin(age * 12)) * glow : 0
         arcMesh.visible = gusting || hoisting
         if (arcMesh.visible && wingR.current && wingL.current) {
           _tipR.copy(TIP).applyMatrix4(wingR.current.matrix)
           _tipL.copy(TIP).applyMatrix4(wingL.current.matrix)
           if (hoisting) {
             root.worldToLocal(_a.copy(rockMid))
-            layArc(arcMesh, 0, _tipL, _a)
-            layArc(arcMesh, 1, _tipR, _a)
+            const width = 1.5 + 3.5 * glow
+            layArc(arcMesh, 0, _tipL, _a, width)
+            layArc(arcMesh, 1, _tipR, _a, width)
           } else for (let i = 0; i < ROC_ARCS; i++) layArc(arcMesh, i, _tipL, _tipR)
           arcMesh.instanceMatrix.needsUpdate = true
         }

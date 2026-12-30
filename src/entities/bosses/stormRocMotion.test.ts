@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { applyHit, bossMaxScore, createBossState, currentPhase, exposedWeakPoints } from './bossModel'
 import { ROC_LAYOUT, STORM_ROC } from './bossSpecs'
 import {
-  BEAT_SWING, CARRY, GUST, HANG, PRESS_AT_S, ROC, ROC_CARRY, ROC_FALL, ROC_THROW, ROCK_KEEL, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse,
-  islandGrabAt, landingIndex, lanternsShut, riseHeight, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap,
+  BEAT_SWING, CARRY, GUST, HANG, PRESS_AT_S, ROC, ROC_CARRY, ROC_FALL, ROC_NIGHT, ROC_THROW, ROCK_KEEL, boltAt, carryAt, chestOpen, flyManoeuvre, followCourse,
+  islandGrabAt, landingIndex, lanternsShut, nightHold, riseHeight, rockGlow, rockAt, spanLandingIndex, rockFallSeconds, rocAnchor, rocPose, wingFlap,
   type CarryState, type Course, type Manoeuvre, type RocPose,
 } from './stormRocMotion.hot'
 import type { ArcTable } from '@/track/arcLength'
@@ -227,6 +227,23 @@ describe('the Storm Roc carries rocks (#1402)', () => {
     expect(chestOpen(carryAt(c, holding), false, true)).toBe(true)
     expect(chestOpen(carryAt(c, holding), true)).toBe(true)
     for (const t of times(lead, lead + period)) expect(chestOpen(carryAt(c, t), false, true)).toBe(true)
+  })
+
+  it('by night, pressing the car, hangs a smaller rock over its open core, out of the shots at it (#3073)', () => {
+    expect(chestOpen(carryAt(carry(), lead + grabS + 0.1), true, true, true)).toBe(true)
+    const hold = { radius: 0, front: 0, over: 0 }
+    nightHold(hold, PRESS_AT_S, 250)
+    expect(hold).toEqual({ radius: ROC_CARRY.rockRadius, front: ROC_NIGHT.front, over: 0 })
+    for (const distance of [250, 500, 1100]) {
+      nightHold(hold, PRESS_AT_S + 1, distance)
+      expect(hold.over, `${distance}`).toBeGreaterThan(hold.radius)
+      expect(distance - hold.front, `${distance}`).toBeGreaterThan(2 * hold.radius)
+    }
+  })
+
+  it('dims the held rock near the car, where its glow would drown its facets (#3073)', () => {
+    expect(rockGlow(150)).toBeLessThan(0.1)
+    expect(rockGlow(550)).toBe(1)
   })
 
   it('lands every dropped rock before the next grab, however far it falls (one rock serves the carry)', () => {

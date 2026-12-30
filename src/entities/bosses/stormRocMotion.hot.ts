@@ -278,16 +278,41 @@ export function carryAt(out: CarryState, sinceWings: number): CarryState {
 
 /**
  * Its carry after dark (#2952): its lightning holds the rock `front` before its core, on the rider's line to it, and the
- * core is shut behind it until `hits` shots have broken the rock. By day it hangs in its claws, the core open over it.
+ * core is shut behind it until `hits` shots have broken the rock or it presses the car (`nightHold`).
+ * By day it hangs in its claws, the core open over it.
  */
 export const ROC_NIGHT = { label: 'Break the Rock!', front: 190, hits: 3 } as const
 
+/** By night once it presses the car (#3073) the rock hangs `over` radii above its open core: under it, the hull tipped at the rider hides it. */
+const NIGHT_PRESS = { swingS: 0.6, nearSize: 0.45, near: 350, far: 700, over: 1.4, clear: 60 } as const
+
+export interface NightHold {
+  radius: number
+  /** Its middle, `front` before the core towards the rider and `over` above it. */
+  front: number
+  over: number
+}
+
+/** How the lightning holds the rock `age` s into its fight, the core `distance` from the rider. */
+export function nightHold(out: NightHold, age: number, distance: number): void {
+  const k = smooth(clamp01((age - PRESS_AT_S) / NIGHT_PRESS.swingS))
+  const close = 1 - smooth(clamp01((distance - NIGHT_PRESS.near) / (NIGHT_PRESS.far - NIGHT_PRESS.near)))
+  out.radius = ROC_CARRY.rockRadius * (1 - (1 - NIGHT_PRESS.nearSize) * close * k)
+  out.front = ROC_NIGHT.front + (NIGHT_PRESS.clear + out.radius - ROC_NIGHT.front) * k
+  out.over = NIGHT_PRESS.over * out.radius * k
+}
+
+/** The held rock's glow, 0 to 1, by its distance from the rider: near the car a full one drowns its facets. */
+export function rockGlow(distance: number): number {
+  return 0.08 + 0.92 * smooth(clamp01((distance - 250) / 250))
+}
+
 /**
  * Its core is shut only while the rock it let go is out (`rockOut`: held or falling), so a rock shot at once leaves no gap
- * (#2177), and not even then once it presses the car (`PRESS_AT_S`); by `night` while it holds one too (`ROC_NIGHT`).
+ * (#2177), and not even then once it presses the car (`PRESS_AT_S`); before then by `night` while it holds one too (`ROC_NIGHT`).
  */
 export function chestOpen(c: CarryState, rockOut: boolean, night = false, pressing = false): boolean {
-  return c.stage === 'grab' || (c.stage === 'hold' && !(night && rockOut)) || (c.stage === 'after' && (!rockOut || pressing))
+  return c.stage === 'grab' || (c.stage === 'hold' && (!(night && rockOut) || pressing)) || (c.stage === 'after' && (!rockOut || pressing))
 }
 
 /** The shortest fall, and the longest: one rock serves the carry, so a drop must land before the next grab starts. */
