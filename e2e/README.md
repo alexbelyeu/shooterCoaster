@@ -199,8 +199,8 @@ On level 9 the ride step also shoots the clouds parted (#1400, the hook's `cloud
 just past the corkscrew, where the hole is full (`<id>-hole.png`, not blank, `cloudHole.radius` > 0, its draw calls in `results.json`
 `cloudHole`), then back to the ride step's moment, where the hole must be shut again.
 When level2 is in the run, a `wave` step rides it to the crow wave: its `wave:incoming` tell (screen-edge pulse +
-label, looked for among every banner card: an earlier wave's can still be exiting) must come before the wave, on time by the level timer (`waveTellSeconds` ahead; the timer steps a fixed 0.25 s a frame
-around it, `timerStep`, so a slow frame can't land both together), the run is paused and resumed in between (the level timer is held on the tick the tell fires, so the pause lands in the gap on any runner, and the step fails if the wave came before the pause; no tell or wave may fire twice), then the V flies in and is frozen for `level2-wave.png` (≥ 5 crows on screen, none within 40 units).
+label, looked for among every banner card: an earlier wave's can still be exiting) must come before the wave, on time by the level timer (`waveTellSeconds` ahead; the whole ride goes in settled steps,
+`settledSteps.mjs`, so a slow frame can't land both together and the crows counted are the same on any runner, #3069), the run is paused and resumed in between (the level timer is held on the tick the tell fires, so the pause lands in the gap on any runner, and the step fails if the wave came before the pause; no tell or wave may fire twice), then the V flies in and is frozen for `level2-wave.png` (≥ 5 crows on screen, none within 40 units).
 When level2 or level4 is in the run, a `weather` step rides it to its weather pulse (#798, `EnemyWave.weather`: the
 sandstorm with level2's first crows, the blizzard with level4's snowmen; when, how long and its `peak` from `levels()`'s `weather`),
 3 s after its wave arrives, or just before its height when it builds longer (level4's blizzard, to the airtime crest, #1384), and freezes for `<id>-weather.png`: the pulse at full strength (`weather.envelope` ≥ 0.9; ≥ 0.75 for a storm still building),
