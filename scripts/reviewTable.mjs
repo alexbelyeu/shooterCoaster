@@ -1,20 +1,21 @@
 #!/usr/bin/env node
 /**
- * Every level's ride review, desktop against upright phone (#2288) or, with `--night`, the usual ride against the turned-over one (#2329), in one table.
+ * Every level's ride review in one table: desktop against upright phone (#2288), with `--tablet` phone against upright iPad (#3100), or with
+ * `--night` the usual ride against the turned-over one (#2329), on the desktop or on the `--phone` or `--tablet` named with it.
  *
  *   npm run build && npm run review:table        (cloud sessions: export SC_CHROME first)
  *
  * Rides only the reviews e2e-results/review/ doesn't already hold for this build at its settings, so a run stopped by
  * `timeout` picks up where it was when run again.
- * Options: --hits 1 (a beginner's rides, with a column for how each ends, #3055) --night (the levels with a turned-over ride, on the desktop) --levels level1,level3 --jobs 2 (rides at once, default 1) --no-ride (the table of what is there)
+ * Options: --hits 1 (a beginner's rides, with a column for how each ends, #3055) --night (the levels with a turned-over ride) --phone --tablet --levels level1,level3 --jobs 2 (rides at once, default 1) --no-ride (the table of what is there)
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { arg, startPreview, stopPreview } from './headless.mjs'
 import { buildFingerprint } from '../e2e/buildFingerprint.mjs'
-import { PHONE_SIZE, figuresTable } from '../e2e/rideFigures.mjs'
-import { DESKTOP_SIZE, NIGHT_LEVELS, REVIEW_DEFAULTS, reviewFolder, reviewHits, sameSettings } from './reviewRun.mjs'
+import { figuresTable } from '../e2e/rideFigures.mjs'
+import { NIGHT_LEVELS, REVIEW_DEFAULTS, reviewFolder, reviewHits, rideFlags, sameSettings, tableRuns, wasStopped } from './reviewRun.mjs'
 
 const REVIEWS = path.resolve('e2e-results/review')
 const NIGHT = process.argv.includes('--night')
@@ -26,16 +27,15 @@ if (unknown.length) {
   process.exit(2)
 }
 const HITS = reviewHits(arg('hits'))
+const RESUME = 'review table: run it again to ride what is left'
 const JOBS = Number(arg('jobs', 1))
 /** The two rides each cell sets side by side. */
-const RUNS = NIGHT
-  ? ['day', 'night'].map((variant) => ({ size: DESKTOP_SIZE, variant }))
-  : [DESKTOP_SIZE, PHONE_SIZE].map((size) => ({ size, variant: 'day' }))
+const { runs: RUNS, heading } = tableRuns({ night: NIGHT, phone: process.argv.includes('--phone'), tablet: process.argv.includes('--tablet') })
 const build = buildFingerprint(fs.readFileSync('dist/index.html', 'utf8'))
 
 /** The level's review of `run` when it is this build's at `HITS` and the default settings otherwise, else null (as is one from before `thin`, #2518, whose phone was no touch device). */
 function review(level, run) {
-  const file = path.join(REVIEWS, reviewFolder(level, run.size, run.variant, HITS), 'review.json')
+  const file = path.join(REVIEWS, reviewFolder(level, run, run.variant, HITS), 'review.json')
   if (!fs.existsSync(file)) return null
   const report = JSON.parse(fs.readFileSync(file, 'utf8'))
   return report.thin && sameSettings(report, { ...REVIEW_DEFAULTS, playerHits: HITS, ...run, build }) ? report : null
@@ -46,20 +46,31 @@ const figures = (level, run) => {
   return report && { ...report, ...report.pacing }
 }
 
-const children = new Set()
+/** The rides under way: each one's process, and `stopped`, its line in the log when it is cut off. */
+const riding = new Map()
 function ride({ level, run }, url) {
   return new Promise((resolve) => {
     const started = Date.now()
-    const args = ['scripts/rideReview.mjs', '--level', level, '--size', run.size, '--hits', String(HITS), '--url', url, ...(run.variant === 'night' ? ['--night'] : [])]
+    const name = `${level} at ${run.size}${run.variant === 'night' ? ' by night' : ''}`
+    const seconds = () => Math.round((Date.now() - started) / 1000)
+    const args = ['scripts/rideReview.mjs', '--level', level, '--hits', String(HITS), '--url', url, ...rideFlags(run)]
     const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'] })
-    children.add(child)
+    riding.set(child, () => console.log(`review table: ${name} STOPPED after ${seconds()} s, not a crash: the turn's 270 s cap ran out (or the table was killed)`))
     let output = ''
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (d) => (output += d))
-    child.on('close', () => {
-      children.delete(child)
+    child.on('close', (code, signal) => {
+      const stopped = riding.get(child)
+      riding.delete(child)
       // Not its exit code: a review whose run fails a gate exits 1 with its figures written.
       const ridden = review(level, run) !== null
-      console.log(`review table: ${level} at ${run.size}${run.variant === 'night' ? ' by night' : ''} ${ridden ? 'ridden' : 'FAILED'} in ${Math.round((Date.now() - started) / 1000)} s`)
+      if (!ridden && wasStopped(code, signal)) {
+        stopped()
+        // The other rides have no time left either.
+        missing.length = 0
+        process.exitCode = 124
+        return resolve()
+      }
+      console.log(`review table: ${name} ${ridden ? 'ridden' : 'FAILED'} in ${seconds()} s`)
       if (!ridden) {
         console.log(output.trim().split('\n').slice(-10).join('\n'))
         process.exitCode = 1
@@ -75,7 +86,11 @@ if (missing.length && !process.argv.includes('--no-ride')) {
   console.log(`review table: ${missing.length} of ${wanted.length} rides to make`)
   const preview = await startPreview()
   process.once('SIGTERM', () => {
-    for (const child of children) child.kill()
+    for (const [child, stopped] of riding) {
+      stopped()
+      child.kill()
+    }
+    console.log(RESUME)
     stopPreview(preview.proc)
     process.exit(143)
   })
@@ -84,7 +99,8 @@ if (missing.length && !process.argv.includes('--no-ride')) {
   }
   await Promise.all(Array.from({ length: JOBS }, worker))
   stopPreview(preview.proc)
+  if (process.exitCode === 124) console.log(RESUME)
 }
 const rate = HITS === REVIEW_DEFAULTS.playerHits ? '' : `, at ${HITS} hits a second`
-console.log((NIGHT ? `each cell: day / night, at ${DESKTOP_SIZE}` : `each cell: desktop ${DESKTOP_SIZE} / phone ${PHONE_SIZE}`) + rate)
+console.log(`each cell: ${heading}${rate}`)
 console.log(figuresTable(LEVELS.map((level) => ({ level, runs: RUNS.map((run) => figures(level, run)) }))))

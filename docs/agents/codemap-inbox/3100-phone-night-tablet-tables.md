@@ -1,0 +1,3 @@
+- `scripts/reviewRun.mjs`: `reviewShape` turns `--size`, `--phone` and `--tablet` into `{ size, touch }`; the iPad (`TABLET`, 820x1180) rides by touch into `<id>-tablet/`, while `--size 820x1180` stays a mouse player's `<id>-820x1180/` (#3100; `reviewRun.test.ts`).
+- `scripts/reviewTable.mjs`: `tableRuns` (`reviewRun.mjs`) picks the two rides a cell sets side by side: `--night --phone` day against night on a phone, `--tablet` phone against iPad (#3100).
+- `scripts/headless.mjs`: `launchBrowser`'s stop (SIGTERM, or the turn's 270 s) swallows the script's rejected page calls, so it exits 143 or 124, never 1 with a stack; `wasStopped` (`reviewRun.mjs`) reads those codes and the review table logs `STOPPED` (#3100).

@@ -1,39 +1,52 @@
 import { describe, expect, it } from 'vitest'
-import { DESKTOP_SIZE, NIGHT_LEVELS, REVIEW_DEFAULTS, dailyRide, reviewFolder, reviewHits, reviewSize, reviewVariant, sameSettings, sheetColumns, wrapLabel } from './reviewRun.mjs'
-import { PHONE_SIZE } from '../e2e/rideFigures.mjs'
+import { DESKTOP, NIGHT_LEVELS, PHONE, REVIEW_DEFAULTS, TABLET, dailyRide, reviewFolder, reviewHits, reviewShape, reviewVariant, rideFlags, sameSettings, sheetColumns, tableRuns, wasStopped, wrapLabel } from './reviewRun.mjs'
 import { NIGHT_CHECK, turnedRideName } from '../e2e/shards.mjs'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { dailySeed } from '@/levels/daily'
 import { turnedRide } from '@/levels/environments/nightPreset'
 
 describe('the ride review size and folder (#2288)', () => {
-  it('rides at the desktop size unless told, at the phone size with --phone', () => {
-    expect(reviewSize(undefined, false)).toBe(DESKTOP_SIZE)
-    expect(reviewSize(undefined, true)).toBe('390x844')
-    expect(reviewSize('1280x720', false)).toBe('1280x720')
-    expect(() => reviewSize('1280x720', true)).toThrow('--phone')
-    expect(() => reviewSize('true', false)).toThrow('<width>x<height>')
+  it('rides on the desktop unless told, on a touch phone with --phone, on a touch tablet with --tablet', () => {
+    expect(reviewShape({})).toEqual({ size: '960x540', touch: false })
+    expect(reviewShape({ phone: true })).toEqual({ size: '390x844', touch: true })
+    expect(reviewShape({ tablet: true })).toEqual({ size: '820x1180', touch: true })
+  })
+
+  it('rides any --size as a mouse player, but the phone\'s', () => {
+    expect(reviewShape({ size: '1280x720' })).toEqual({ size: '1280x720', touch: false })
+    expect(reviewShape({ size: '820x1180' })).toEqual({ size: '820x1180', touch: false })
+    expect(reviewShape({ size: '390x844' })).toEqual(PHONE)
+  })
+
+  it('refuses flags that disagree', () => {
+    expect(() => reviewShape({ size: '1280x720', phone: true })).toThrow('--phone rides at 390x844')
+    expect(() => reviewShape({ size: '1280x720', tablet: true })).toThrow('--tablet rides at 820x1180')
+    expect(() => reviewShape({ phone: true, tablet: true })).toThrow('want one of them')
+    expect(() => reviewShape({ size: 'true' })).toThrow('<width>x<height>')
   })
 
   it('gives every size its own folder, the desktop review keeping the plain level id', () => {
-    expect(reviewFolder('level1', DESKTOP_SIZE)).toBe('level1')
-    expect(reviewFolder('level1', PHONE_SIZE)).toBe('level1-phone')
-    expect(reviewFolder('level1', '1280x720')).toBe('level1-1280x720')
+    expect(reviewFolder('level1', DESKTOP)).toBe('level1')
+    expect(reviewFolder('level1', PHONE)).toBe('level1-phone')
+    expect(reviewFolder('level1', TABLET)).toBe('level1-tablet')
+    expect(reviewFolder('level1', reviewShape({ size: TABLET.size }))).toBe('level1-820x1180')
+    expect(reviewFolder('level1', reviewShape({ size: '1280x720' }))).toBe('level1-1280x720')
   })
 
   it('gives the Night Ride folders of its own (#2329)', () => {
-    expect(reviewFolder('level4', DESKTOP_SIZE, 'night')).toBe('level4-night')
-    expect(reviewFolder('level4', PHONE_SIZE, 'night')).toBe('level4-night-phone')
-    expect(reviewFolder('level4', '1280x720', 'night')).toBe('level4-night-1280x720')
-    expect(reviewFolder('level4', DESKTOP_SIZE, 'day')).toBe('level4')
+    expect(reviewFolder('level4', DESKTOP, 'night')).toBe('level4-night')
+    expect(reviewFolder('level4', PHONE, 'night')).toBe('level4-night-phone')
+    expect(reviewFolder('level4', TABLET, 'night')).toBe('level4-night-tablet')
+    expect(reviewFolder('level4', reviewShape({ size: '1280x720' }), 'night')).toBe('level4-night-1280x720')
+    expect(reviewFolder('level4', DESKTOP, 'day')).toBe('level4')
   })
 
   it('gives a weaker player folders of their own, the default rate keeping the plain ones (#3055)', () => {
-    expect(reviewFolder('level5', PHONE_SIZE, 'day', 1)).toBe('level5-phone-hits1')
-    expect(reviewFolder('level5', DESKTOP_SIZE, 'day', 1.5)).toBe('level5-hits1.5')
-    expect(reviewFolder('level5', PHONE_SIZE, 'night', 1)).toBe('level5-night-phone-hits1')
-    expect(reviewFolder('level5', PHONE_SIZE, 'day', reviewHits(undefined))).toBe('level5-phone')
-    expect(reviewFolder('level5', DESKTOP_SIZE, 'day', reviewHits('3'))).toBe('level5')
+    expect(reviewFolder('level5', PHONE, 'day', 1)).toBe('level5-phone-hits1')
+    expect(reviewFolder('level5', DESKTOP, 'day', 1.5)).toBe('level5-hits1.5')
+    expect(reviewFolder('level5', PHONE, 'night', 1)).toBe('level5-night-phone-hits1')
+    expect(reviewFolder('level5', PHONE, 'day', reviewHits(undefined))).toBe('level5-phone')
+    expect(reviewFolder('level5', DESKTOP, 'day', reviewHits('3'))).toBe('level5')
   })
 
   it('wants a rate of hits', () => {
@@ -56,13 +69,49 @@ describe('the ride review size and folder (#2288)', () => {
   })
 
   it('reuses only a review of the same build at the same settings', () => {
-    const settings = { ...REVIEW_DEFAULTS, size: PHONE_SIZE, variant: 'day', build: { entry: '/assets/a.js', preloads: ['/assets/b.js'] } }
+    const settings = { ...REVIEW_DEFAULTS, ...PHONE, variant: 'day', build: { entry: '/assets/a.js', preloads: ['/assets/b.js'] } }
     const report = { ...JSON.parse(JSON.stringify(settings)), level: 'level1' }
     expect(sameSettings(report, settings)).toBe(true)
     expect(sameSettings({ ...report, variant: 'night' }, settings)).toBe(false)
     expect(sameSettings({ ...report, playerHits: 1.5 }, settings)).toBe(false)
     expect(sameSettings({ ...report, build: { entry: '/assets/c.js', preloads: [] } }, settings)).toBe(false)
     expect(sameSettings({ level: 'level1' }, settings)).toBe(false)
+  })
+})
+
+describe('the review table (#3100)', () => {
+  const folders = (flags: Parameters<typeof tableRuns>[0]) => tableRuns(flags).runs.map((run) => reviewFolder('level1', run, run.variant))
+
+  it('sets desktop against phone, and day against night on the desktop, as it did before', () => {
+    expect(folders({})).toEqual(['level1', 'level1-phone'])
+    expect(tableRuns({}).heading).toBe('desktop 960x540 / phone 390x844')
+    expect(folders({ night: true })).toEqual(['level1', 'level1-night'])
+    expect(tableRuns({ night: true }).heading).toBe('day / night, at 960x540')
+  })
+
+  it('sets day against night on the phone or the tablet named', () => {
+    expect(folders({ night: true, phone: true })).toEqual(['level1-phone', 'level1-night-phone'])
+    expect(tableRuns({ night: true, phone: true }).heading).toBe('day / night, at 390x844 (phone)')
+    expect(folders({ night: true, tablet: true })).toEqual(['level1-tablet', 'level1-night-tablet'])
+  })
+
+  it('sets the tablet against the phone', () => {
+    expect(folders({ tablet: true })).toEqual(['level1-phone', 'level1-tablet'])
+    expect(tableRuns({ tablet: true }).heading).toBe('phone 390x844 / tablet 820x1180')
+    expect(() => tableRuns({ phone: true, tablet: true })).toThrow('want one of them')
+  })
+
+  it('asks the ride review for each run', () => {
+    expect(tableRuns({}).runs.map(rideFlags)).toEqual([['--size', '960x540'], ['--size', '390x844']])
+    expect(tableRuns({ night: true, phone: true }).runs.map(rideFlags)).toEqual([['--size', '390x844'], ['--size', '390x844', '--night']])
+    expect(rideFlags({ ...TABLET, variant: 'day' })).toEqual(['--tablet'])
+  })
+
+  it('tells a ride the clock stopped from one that failed', () => {
+    expect(wasStopped(124, null)).toBe(true)
+    expect(wasStopped(143, null)).toBe(true)
+    expect(wasStopped(null, 'SIGTERM')).toBe(true)
+    expect(wasStopped(1, null)).toBe(false)
   })
 })
 
