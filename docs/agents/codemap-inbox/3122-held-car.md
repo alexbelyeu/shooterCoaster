@@ -1,0 +1,1 @@
+- `e2e/steps/target.mjs`: `holdLevel` holds the level timer and parks the car with it (`rideRate` 0), and `frozenEnemyTarget` lets both go together, so a slow runner's car can't ride past the held wave (#3122, `e2e/frozenTarget.test.ts`). The phone's step uses it.

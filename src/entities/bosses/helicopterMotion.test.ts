@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { bossMaxScore, currentPhase, applyHit, createBossState, exposedWeakPoints } from './bossModel'
 import { HELICOPTER } from './bossSpecs'
 import {
-  BEAM, CLIMB_OUT, FACE_DOWN, FAILING_AT, FIRE_AT, HELI, HELI_FALL, HUB_LUNGE, LUNGE_PITCH, LIMP, ROOF_ORBIT, ROOF_STATIONS, STATIONS, TAIL_LOST_WOBBLE, anchorAt, beamSpot,
+  BEAM, CLIMB_OUT, FACE_DOWN, FAILING_AT, FIRE_AT, HELI, HELI_FALL, HUB_LUNGE, LAMP_DODGE, LUNGE_PITCH, LIMP, ROOF_ORBIT, ROOF_STATIONS, STATIONS, TAIL_LOST_WOBBLE, anchorAt, beamSpot,
   climbFloor, climbOutHeight, damageStage, dropInHeight, faceDown, fallOut, fallSpin, heliPose, hubShut, lungePitch, orbitAt, orbitWeight, roofStation, spotAt,
   TAIL_ON, takeStation, turnCircle, type BeamSpot, type HeliPose, type TurnCircle,
 } from './helicopterMotion.hot'
@@ -70,7 +70,7 @@ describe('the Helicopter breaks up (#2651)', () => {
     const h = { x: 0, z: -1 }
     for (const slope of [0, Math.tan((70 * Math.PI) / 180)]) {
       const look = new THREE.Vector3(0, slope, -1).normalize()
-      for (const s of STATIONS.slice(1)) {
+      for (const s of [...STATIONS.slice(1), LAMP_DODGE]) {
         takeStation(anchorAt(at, cam, h, 0, () => -1e4, slope), cam, h, slope, s)
         const depth = at.dot(look)
         expect((at.x + cabinHalfWidth) / depth, `right edge, near ${s.near}`).toBeLessThan(0)
