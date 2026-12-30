@@ -4,6 +4,7 @@ import { useGameStore } from '@/store/useGameStore'
 import { isInRun } from '@/store/startPhase'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import ReticleMarks from './ReticleMarks'
+import { uiScale } from '@/ui/uiScale'
 import { TOUCH_OFFSET_PX, placeReticle, reticleScale } from './reticleDom'
 import { loadLevelScene } from '@/canvas/loadLevelScene'
 
@@ -41,7 +42,7 @@ export default function Crosshair() {
     const p = getPointerState()
     placeReticle(ref.current, p.x, p.y, kind, scale)
   }, [kind, scale])
-  const fingerY = 24 + TOUCH_OFFSET_PX / scale
+  const fingerY = 24 + TOUCH_OFFSET_PX / (scale * uiScale())
 
   const ringR = firing ? 15 : 18
   const opacity = firing ? 1 : 0.85
@@ -50,10 +51,8 @@ export default function Crosshair() {
     <svg
       ref={ref}
       className={together ? 'crosshair-svg crosshair-first' : 'crosshair-svg'}
-      width="48"
-      height="48"
       viewBox="0 0 48 48"
-      style={{ opacity, overflow: 'visible' }}
+      style={{ opacity }}
     >
       {/* Touch: tether from the reticle down to the finger (the real aim point) */}
       {kind === 'touch' && (

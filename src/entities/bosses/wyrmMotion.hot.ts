@@ -189,6 +189,22 @@ export function heartDive(sinceHeart: number): number {
   return sinceHeart < 0 || sinceHeart >= WYRM_HEART.diveS ? 0 : Math.sin(Math.PI * (sinceHeart / WYRM_HEART.diveS)) ** 0.6
 }
 
+/**
+ * The swings of the Coil's first heart: a slow player takes five seconds to break it, and held square on it was one picture (#3097).
+ * `across` is in NDC at the heart's depth, `up` in units, `turn` how far across his neck then runs back.
+ */
+export const HEART_WEAVE = { first: 1.1, moveS: 0.6, every: 1.8, across: 0.36, up: 50, turn: 0.4 } as const
+
+/** Where the first heart is `since` s into its beat: 0 square on, then -1, away from the lunge to come, and 1 by turns. */
+export function heartWeave(since: number): number {
+  const t = since - HEART_WEAVE.first
+  if (t < 0) return 0
+  const n = Math.floor(t / HEART_WEAVE.every)
+  const to = n % 2 === 0 ? -1 : 1
+  const from = n === 0 ? 0 : -to
+  return from + (to - from) * smooth((t - n * HEART_WEAVE.every) / HEART_WEAVE.moveS)
+}
+
 /** Its body's cubic from the tail in the rock (`t` 0) to the head (1), into `out`. */
 export function bodyPoint(out: Point3, a: Point3, b: Point3, c: Point3, d: Point3, t: number): void {
   const u = 1 - t

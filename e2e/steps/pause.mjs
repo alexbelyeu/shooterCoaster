@@ -351,6 +351,11 @@ export async function pauseMenuCheck(page, levelId) {
   if (name && card.title !== name) problems.push(`the card is titled "${card.title}", not the level name "${name}"`)
   if (card.focused !== 'Resume') problems.push(`"${card.focused}" has focus when the menu opens, not Resume`)
   await page.screenshot({ path: path.join(OUT, 'pause.png'), timeout: SHOT_TIMEOUT })
+  // A big monitor (#3101).
+  await page.setViewportSize({ width: 2560, height: 1440 })
+  await waitFrames(page, 1, { minMs: 200, maxMs: 8000 })
+  problems.push(...(await pauseCardLayout(page)).problems.map((p) => `desktop 2560x1440: ${p}`))
+  await page.setViewportSize({ width: 1280, height: 720 })
   await page.keyboard.press('ArrowDown')
   const afterArrow = await page.evaluate(() => document.activeElement?.textContent?.trim() ?? null)
   if (afterArrow !== 'Restart') problems.push(`ArrowDown moved focus to "${afterArrow}", not Restart`)
