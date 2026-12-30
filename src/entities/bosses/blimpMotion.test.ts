@@ -102,7 +102,7 @@ describe('the lamp on its tow line by night (#2952)', () => {
     expect(litX(2.2, [3, 3, 3, 3, 3], line)).toBe((line[2][0] + line[3][0]) / 2)
     expect(litX(0, [0, 0, 0, 0, 3], line)).toBe(line[4][0])
     expect(litX(2, [3, 3, 0, 3, 3], line)).toBe(line[2][0])
-    expect(litX(2.2, [3, 0, 0, 0, 3], line), 'both ends are too far apart for one view').toBe(line[3][0])
+    expect(litX(2.2, [3, 0, 0, 0, 3], line), 'both ends are too far apart for one view: it leans a place from the nearer one').toBe(line[4][0] + Math.sign(line[0][0] - line[4][0]) * 135)
     expect(litX(1.8, [3, 0, 0, 0, 3], line)).toBe(line[1][0])
     expect(litX(0, [0, 0, 0, 0, 0], line)).toBe(0)
   })
