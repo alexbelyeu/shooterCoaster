@@ -236,7 +236,20 @@ describe('a hit that lands (#3050)', () => {
     expect(store().combo.count).toBe(0)
   })
 
-  it.each(['pickup', 'switch', 'bonus', 'statue'] as const)("nor does a %s's hit", (kind) => {
+  it('a shattered ice statue restarts the window, adds no link and never revives a lapsed chain (#3071)', () => {
+    const shatter = () => processHit(registerCollisionTarget({ ...at, kind: 'statue', drawnBy: null, onHit: () => unregisterCollisionTarget('t') }))
+    kills(5)
+    tick(1.2)
+    shatter()
+    tick(1.2)
+    expect(store().combo.count).toBe(5)
+    tick(1)
+    expect(store().combo.count).toBe(0)
+    shatter()
+    expect(store().combo).toEqual({ count: 0, multiplier: 1, lastKillTime: 0 })
+  })
+
+  it.each(['pickup', 'switch', 'bonus'] as const)("nor does a %s's hit", (kind) => {
     const target = registerCollisionTarget({ ...at, kind, drawnBy: null, onHit: () => {} })
     kills(16)
     fireAt(target)

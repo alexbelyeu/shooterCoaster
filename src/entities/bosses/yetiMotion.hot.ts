@@ -15,11 +15,10 @@ export const YETI_ROAR = {
 } as const
 
 /**
- * The last phase's roar: shut a second between roars, not three (#1288). Its fists broken, it throws nothing, so the
- * chest is the only target left, and a closed half as long as the earlier phases' left the fight's last 3.5 s with
- * nothing to shoot.
+ * The last phase's roar: aboard, its chest is open all the way (#2172), so between roars it throws a flurry (`YETI_FLURRY`),
+ * then hauls itself up for the next roar in the rider's face (#3071).
  */
-export const YETI_LAST_ROAR = { ...YETI_ROAR, period: 4 } as const
+export const YETI_LAST_ROAR = { ...YETI_ROAR, openS: 2, period: 4.4 } as const
 
 /**
  * Seconds it reels from its last broken fist before the last phase's first roar bares its chest (#2005). Roaring at
@@ -45,6 +44,46 @@ export const YETI_THROW = {
 } as const
 
 export const THROW_S = YETI_THROW.windupS + YETI_THROW.followS
+
+/**
+ * Its flurry from the car between roars (#3071), in the train's units, not its ridge's: `balls` snowballs from alternate hands,
+ * past either side of the rider.
+ */
+export const YETI_FLURRY = {
+  ...YETI_THROW,
+  windupS: 0.3,
+  followS: 0.25,
+  flightS: 2.8,
+  arc: 4,
+  side: 2.5,
+  drop: 0,
+  scale: 0.022,
+  balls: 4,
+} as const satisfies LobFlight & Record<string, number>
+
+/**
+ * Its second roar aboard blows up a whiteout (#3071): the valley's walls go, it and the train stay, so the last eight seconds
+ * are clear, white and clear again. A quick player has beaten it by then.
+ */
+export const YETI_GUST = { riseS: 0.8, holdS: 2, fadeS: 1, fogNear: 0.02, fogFar: 0.05 } as const
+
+const FLURRY_THROW_S = YETI_FLURRY.windupS + YETI_FLURRY.followS
+
+/** Seconds into its flurry at `roarT` of the last phase, or -1 outside it. */
+export function flurryT(roarT: number): number {
+  const u = windowCycle(YETI_LAST_ROAR, roarT) - YETI_LAST_ROAR.openS
+  return u >= 0 && u < YETI_FLURRY.balls * FLURRY_THROW_S ? u : -1
+}
+
+/** Which of the flurry's throws is in hand `u` seconds into it. */
+export function flurryBall(u: number): number {
+  return Math.floor(u / FLURRY_THROW_S)
+}
+
+/** Seconds into the throw in hand. */
+export function flurryThrowT(u: number): number {
+  return u % FLURRY_THROW_S
+}
 
 /**
  * Its opening throw is a fair warning (#2261): wound up twice as long as the rest, slower and bigger, and flown down the middle
@@ -91,7 +130,7 @@ export const YETI_STANDS = [
   { at: 0, ahead: 1300, across: 220 },
   { at: 2.3, ahead: 1050, across: -150 },
   { at: 5.3, ahead: 1000, across: 0 },
-  { at: 9, ahead: 850, across: 150 },
+  { at: 8, ahead: 850, across: 150 },
 ] as const
 
 /** The stand it holds the slab at. */
@@ -129,22 +168,6 @@ export function slabPose<P extends Point3>(out: P, i: number, u: number): P {
   out.y = YETI_SLAB.y + (i < 2 ? YETI_SLAB.half : -YETI_SLAB.half) - YETI_SLAB.rise * (1 - smooth(clamp01(u / YETI_SLAB.riseS)))
   out.z = YETI_SLAB.z
   return out
-}
-
-/**
- * Seconds a hit on its chest holds the last phase's roar open (#1145): pounded, it roars on, and the chest shuts only
- * once the rider lets up. A roar that closed on a chest with a hit point left cost a whole closed half and the next roar,
- * so the fight ran 12 s or 19.5 s on whether six hits fitted one window, and the long one rode into the valley's turn
- * with nothing to shoot.
- */
-export const CHEST_HOLD_S = 0.75
-
-/** The roar's time, held where its close starts (`rampS` before `openS`) while the chest has been hit within `CHEST_HOLD_S`. */
-export function heldRoarT(lastPhase: boolean, roarT: number, sinceChestHit: number): number {
-  if (!lastPhase || sinceChestHit >= CHEST_HOLD_S) return roarT
-  const u = windowCycle(YETI_LAST_ROAR, roarT)
-  const closing = YETI_LAST_ROAR.openS - YETI_LAST_ROAR.rampS
-  return u > closing && u < YETI_LAST_ROAR.openS ? roarT - (u - closing) : roarT
 }
 
 /**
