@@ -105,7 +105,7 @@ describe('mirrorMaze (#1369)', () => {
     const radius = 30 * 1.3 * TUBE_BALLOON_SCALE * trackScale
     const string = 72 * TUBE_BALLOON_SCALE * trackScale
     for (const seed of [1, 7, 99]) {
-      const slots = tubeSlots(9, createRng(seed))
+      const slots = tubeSlots(8, createRng(seed))
       const placed = placeInTube(table, 0, trackScale, slots)
       const s: number[] = []
       for (const p of placed) {

@@ -68,15 +68,14 @@ describe("the Barker's Call (#1367)", () => {
     expect(boardAt(calls, end).now).toBeNull()
   })
 
-  it("colours each wave before the boss round the wheel: every colour in every wave, the called one at most a quarter of it, and no two alike in a pair (#3146)", () => {
+  it("colours each wave before the boss round the wheel: every colour in every wave, the called one at most a quarter of it, and no two alike in a smaller row (#3146)", () => {
     let id = 0
     for (const wave of level1.enemies.filter((w) => sentDuringCalls(level1, w))) {
       const colours = Array.from({ length: wave.count }, () => balloonColour(id++))
-      if (wave.count === 2) {
-        expect(colours[0]).not.toBe(colours[1])
+      if (wave.count < CALL_COLOURS) {
+        expect(new Set(colours).size).toBe(wave.count)
         continue
       }
-      expect(wave.count).toBeGreaterThanOrEqual(CALL_COLOURS)
       for (let c = 0; c < CALL_COLOURS; c++) {
         const share = colours.filter((x) => x === c).length / wave.count
         expect(share).toBeGreaterThan(0)

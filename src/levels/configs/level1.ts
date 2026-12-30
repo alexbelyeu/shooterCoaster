@@ -30,14 +30,15 @@ const LOOP_DOWN_AT = 28
 const LOOP_OUT_AT = 30
 
 /**
- * Two balloons on the look (#3146), still up once a wide screen has cleared the waves round them: over the first drop's crest
- * (14 s) and into the turn past the picnic tables (20 s).
+ * Rows on the look (#3146), still up once a wide screen has cleared the waves round them: over the first drop's crest (14 s)
+ * and into the turn past the picnic tables (20 s).
  */
-const SPARE_BALLOONS_AT = [12, 18]
-const SPARE_BALLOONS = onLook('balloon', 'line', 1, 2, 600, 0, 40)
+const CREST_AT = 12
+const PICNIC_AT = 18
+const spares = (count: number) => onLook('balloon', 'line', 1, count, 600, 0, 40)
 
 /**
- * On the turn that swings the Blimp out of sight (#3120), two in the open sky right of him (#3146): in view from 45.4 s until
+ * On the turn that swings the Blimp out of sight (#3120), two to his right (#3146), clear of the hook and the gondola: in view from 45.4 s until
  * the turn leaves them behind as he comes back (46.2 s). One he drifts in front of, or that hangs on after, is shot
  * in his place later and he falls 2 s late, at the end of the run.
  */
@@ -77,7 +78,7 @@ export const level1: LevelConfig = {
       // Then Vs spread wide (#1059): a ring seen edge-on down the track, or rings lined up behind each other, stacked
       // balloons in one aim circle. More balloons than the model player can pop before they slip away (`BALLOON_FLIGHT`),
       // and the last waves split so a few Vs are in view at a time, not the whole finale.
-      // Nine more hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
+      // Eight more hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
       // The first V hangs straight ahead and closer, for an upright phone in the last second before the tunnel (#2772).
       { type: 'balloon', count: 12, waveLabel: 'More Balloons!', formation: 'v', ...over(600, 0, 60, 1.8), weight: 2 },
       // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
@@ -90,7 +91,7 @@ export const level1: LevelConfig = {
       { type: 'balloon', count: 8, spill: true, weight: 14 },
     ],
     boss: 'goldenBlimp',
-  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 9, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [SPARE_BALLOONS_AT, SPARE_BALLOONS]),
+  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[CREST_AT], spares(2)], [[PICNIC_AT], spares(3)]),
   starThresholds: STAR_SHARES,
   environment: { treeCount: 120 },
 }
