@@ -1,7 +1,7 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
 import { CHAMPION, ENCORE_POINTS, REPAIR, STAR_SHARES } from '../scoring'
-import { over, withWavesAt } from './shared'
+import { onLook, over, withWavesAt } from './shared'
 
 /**
  * Level 7's near drone rings, spread into each wave with its count and weight: nearer than a ring's default 700, since
@@ -15,8 +15,11 @@ const NEAR_RING = { type: 'hoverDrone', formation: 'ring', ...over(450, 0, 10, 3
  * street, high enough that neither the towers nor the deck of the lift hides it, and as tight as an upright phone's view of the gap between them.
  */
 const DROP_RING = { ...NEAR_RING, spotter: true } as const
+/** A ring of drones along the rider's look (`onLook`), sent at its own second. */
+const lookRing = (at: number, count: number, ahead: number, side: number, up: number, spread: number): [number[], PacedWave] =>
+  [[at], onLook('hoverDrone', 'ring', spread, count, ahead, side, up)]
 /**
- * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651): second, count, place, spread. Each hangs where an
+ * The Helicopter's escorts (#1753), twenty drones a few at a time (#2651). Each hangs where an
  * upright phone sees past the towers and the climb's rail, further off than it: the nearest thing is what the rider shoots, so
  * they are left for its shut moments. Each can be shot about two seconds after it is sent.
  * The high ring at 45 s hangs far up the climb: nearer, its drones were black shapes against his light (#3095).
@@ -24,25 +27,25 @@ const DROP_RING = { ...NEAR_RING, spotter: true } as const
  * there, so an upright phone has each for about a second.
  * Its kill ends the run (`endsRun`), so an escort left up is a lost score.
  */
-const ESCORTS = ([
-  [40, 1, { ahead: 750, side: -60, up: 150, onLook: true }, 0.3],
-  [41, 2, { ahead: 750, side: -60, up: 150, onLook: true }, 0.3],
-  [42, 2, { ahead: 800, side: -160, up: 80, onLook: true }, 0.6],
-  [43, 2, { ahead: 700, side: -60, up: 160, onLook: true }, 0.3],
-  [45, 3, { ahead: 750, side: -130, up: 120, onLook: true }, 0.5],
-  [45, 3, { ahead: 450, side: 0, up: 700, onLook: true }, 0.9],
-  [49, 3, { ahead: 200, side: -20, up: 480, onLook: true }, 0.5],
-  [52, 1, { ahead: 600, side: -240, up: 180, onLook: true }, 0.3],
-  [54, 1, { ahead: 600, side: -240, up: 180, onLook: true }, 0.3],
-  [56, 1, { ahead: 500, side: -400, up: 180, onLook: true }, 0.3],
-  [57, 1, { ahead: 600, side: -240, up: 180, onLook: true }, 0.3],
-] as const).map(([at, count, formationOrigin, formationSpread]): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', formationOrigin, formationSpread }])
+const ESCORTS = [
+  lookRing(40, 1, 750, -60, 150, 0.3),
+  lookRing(41, 2, 750, -60, 150, 0.3),
+  lookRing(42, 2, 800, -160, 80, 0.6),
+  lookRing(43, 2, 700, -60, 160, 0.3),
+  lookRing(45, 3, 750, -130, 120, 0.5),
+  lookRing(45, 3, 450, 0, 700, 0.9),
+  lookRing(49, 3, 200, -20, 480, 0.5),
+  lookRing(52, 1, 600, -240, 180, 0.3),
+  lookRing(54, 1, 600, -240, 180, 0.3),
+  lookRing(56, 1, 500, -400, 180, 0.3),
+  lookRing(57, 1, 600, -240, 180, 0.3),
+]
 /**
  * Three drones for the second the last ring is shot and the next is still flying in (#2104): a formation takes ~1.5 s to
  * fly into view, so each comes about that long before the frame would empty.
  */
 const FILL_RING = { ...NEAR_RING, count: 3, formationSpread: 6 } as const
-const ring = (at: number, count: number, place: Pick<PacedWave, 'formationOrigin' | 'formationSpread'>): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', ...place }]
+const ring = (at: number, count: number, place: ReturnType<typeof over>): [number[], PacedWave] => [[at], { type: 'hoverDrone', count, formation: 'ring', ...place }]
 /** The first of Street Sweep (#2736): one in sight as its banner goes up, one for the turn under it, where an upright phone had nothing until the ring itself is in. */
 const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 4, over(450, 0, 160, 1.3))]
 /**
@@ -52,7 +55,7 @@ const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 4, over(450,
  */
 const STRAGGLERS = [
   ring(20, 2, over(230, 0, 10, 1.3)),
-  ring(31, 2, { formationOrigin: { ahead: 330, side: 160, up: 50, onLook: true }, formationSpread: 1 }),
+  lookRing(31, 2, 330, 160, 50, 1),
   ring(31, 2, over(230, -120, 10, 1)),
   ring(33, 2, over(450, -240, 50, 1)),
   ring(34, 2, over(450, 240, 50, 1)),
@@ -60,7 +63,7 @@ const STRAGGLERS = [
   ring(35, 2, over(600, -60, 250, 1)),
   ring(36, 2, over(600, -60, 80, 1.3)),
   ring(36, 4, over(330, -160, 20, 1.3)),
-  ring(37, 2, { formationOrigin: { ahead: 600, side: 240, up: 180, onLook: true }, formationSpread: 1 }),
+  lookRing(37, 2, 600, 240, 180, 1),
 ]
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
 const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
