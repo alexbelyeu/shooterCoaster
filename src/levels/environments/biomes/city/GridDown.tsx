@@ -1,6 +1,6 @@
 import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { levelTime } from '@/store/useGameStore'
@@ -12,7 +12,7 @@ import { trackExtent } from '../../shared/trackScatter'
 import { CITY_REACH } from './cityLayout'
 import { quadVertex } from '../../shared/quadVertex'
 import { STREET_GRID } from './config'
-import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, LOCKDOWN_AT, RELIGHT, relightDistrict, stepGrid, SURGES } from './grid'
+import { arcFlash, clearDistricts, duskAt, GRID_DOWN, layoutDistricts, LOCKDOWN_AT, RELIGHT, relightDistrict, stepGrid, strikeLampSurge } from './grid'
 import { GRID_UNIFORMS, LIVE_GRID, liveLitAt, LOCKDOWN_AGE, resetGrid, writeGridUniforms } from './gridLights'
 import { useDispose } from '../../shared/useDispose'
 
@@ -44,7 +44,7 @@ void main() {
  * run's light by the car's block (`DUSK`, the city's `AtmosphereConfig.dusk`), strikes the substation's arc and
  * the surges' (#2461) with the same quad, calls it,
  * relights the dark district nearest the Helicopter at each hit on its hub (#1408, #2099) and brings the rest back from where it
- * falls, "Lights On!". Times the highway's lockdown signals too (#2291). Puts the city back on when it unmounts.
+ * falls, "Lights On!". Its searchlight's loss sets off one more surge (#3139). Times the highway's lockdown signals too (#2291). Puts the city back on when it unmounts.
  */
 export default function GridDown({ track }: { track: ArcTable }) {
   const reach = useMemo(() => trackExtent(track) * CITY_REACH, [track])
@@ -66,11 +66,13 @@ export default function GridDown({ track }: { track: ArcTable }) {
   )
   const geometry = useMemo(() => new THREE.PlaneGeometry(ARC_SIZE, ARC_SIZE), [])
   const arc = useRef<THREE.Mesh>(null)
+  const camera = useThree((s) => s.camera)
 
   useEffect(() => {
     const onHit = (e: unknown) => {
-      const { weakPoint, position } = e as BossHitEvent
+      const { weakPoint, position, destroyed } = e as BossHitEvent
       if (weakPoint === 'hub') relightDistrict(LIVE_GRID, levelTime(), position.x, position.z)
+      if (weakPoint === 'searchlight' && destroyed) strikeLampSurge(LIVE_GRID, levelTime(), position.x, position.z, camera.position.x, camera.position.z)
     }
     const onDefeated = (e: unknown) => {
       const { position } = e as BossDefeatedEvent
@@ -86,7 +88,7 @@ export default function GridDown({ track }: { track: ArcTable }) {
       DUSK.value = 0
       if (isE2E) e2eGrid.city = null
     }
-  }, [])
+  }, [camera])
   useDispose(material, geometry)
 
   useFrame(({ camera }) => {
@@ -102,11 +104,14 @@ export default function GridDown({ track }: { track: ArcTable }) {
 
     const flash = arcFlash(t)
     const { surge, surgeLevel } = LIVE_GRID
-    const { size, color } = flash ? ARC : SURGES[surge]
-    material.uniforms.uGlow.value.fromArray(color).multiplyScalar(flash + SURGE_FLASH * surgeLevel)
+    // The substation's glow (`SURGES`) swells as its arc dies: one quad, for the brighter
+    const glow = SURGE_FLASH * surgeLevel
+    const arcing = flash > glow
+    const { size, color } = arcing ? ARC : surge
+    material.uniforms.uGlow.value.fromArray(color).multiplyScalar(Math.max(flash, glow))
     if (arc.current) {
-      arc.current.visible = flash + surgeLevel > 0
-      arc.current.position.copy(flash ? GRID_DOWN.substation : GRID_UNIFORMS.uSurgeAt.value)
+      arc.current.visible = flash + glow > 0
+      arc.current.position.copy(arcing ? GRID_DOWN.substation : GRID_UNIFORMS.uSurgeAt.value)
       arc.current.scale.setScalar(size)
       arc.current.quaternion.copy(camera.quaternion)
     }

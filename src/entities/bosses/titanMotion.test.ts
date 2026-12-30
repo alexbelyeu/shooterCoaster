@@ -12,7 +12,7 @@ import { shippedLevel } from '@/levels/shippedLevels'
 import { OVERFLOW } from '@/levels/environments/biomes/volcanic/overflow'
 import { createHeightFunction, createTerrainSurface, getTerrainMeshSize, sampleTrackPath } from '@/utils/terrainNoise'
 import {
-  TITAN_BEAT, TITAN_DEFEAT, TITAN_OPEN_GLOW, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
+  TITAN_BEAT, TITAN_DEFEAT, TITAN_OPEN_GLOW, TITAN_NEAR_PERCH, TITAN_PERCH, TITAN_PHONE_FIRST_PERCH, TITAN_PHONE_PERCH, TITAN_PLUNGE, TITAN_RISE, TITAN_WADE, crackGlow, defeatHeat, defeatSink, openPulse,
   poundAmount, poundBetween, riseOffset, titanShut, wadeStep,
 } from './titanMotion.hot'
 
@@ -156,8 +156,8 @@ describe('the plunge (#2511)', () => {
   it('throws one wall a fight, which stands while he is under and is down as he stands again', () => {
     expect(windowAmount(TITAN_PLUNGE, TITAN_PLUNGE.first)).toBe(0)
     expect(windowAmount(TITAN_PLUNGE, TITAN_PLUNGE.first + TITAN_PLUNGE.downS)).toBe(1)
-    expect(windowAmount(TITAN_PLUNGE, upAt + 0.5)).toBe(0)
-    for (let t = upAt + 0.5; t < 25; t += 0.1) expect(windowAmount(TITAN_PLUNGE, t)).toBe(0)
+    expect(windowAmount(TITAN_PLUNGE, upAt + 0.7)).toBe(0)
+    for (let t = upAt + 0.7; t < 25; t += 0.1) expect(windowAmount(TITAN_PLUNGE, t)).toBe(0)
   })
 
   it('climbs out nearer the car, his heart still over the lake; further off on an upright phone', () => {
@@ -166,6 +166,11 @@ describe('the plunge (#2511)', () => {
     const [phone] = TITAN_PHONE_PERCH.slots
     expect(near[0]).toBeLessThan(phone[0])
     expect(phone[0]).toBeLessThan(TITAN_PERCH.slots[0][0])
+    // An upright phone meets him close, both vents in its frame, and he stands off after the wall: two pictures, not one (#3099).
+    const [first] = TITAN_PHONE_FIRST_PERCH.slots
+    const phoneHalfWidth = Math.tan((40 * Math.PI) / 180) * (390 / 844)
+    expect(first[0]).toBeLessThan(0.75 * phone[0])
+    expect((300 + Math.abs(first[1])) / first[0]).toBeLessThan(phoneHalfWidth)
     for (const slot of [near, phone]) {
       const depth = rideDepth(Math.hypot(...slot), eyeOverLake, { depth: TITAN_RISE.wadeDepth, crownSlope: TITAN_WADE.crownSlope })
       expect(TITAN_BODY.heart[1] - depth).toBeGreaterThan(0)

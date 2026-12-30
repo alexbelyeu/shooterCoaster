@@ -1,1 +1,0 @@
-- `src/app/global.css`: on a phone held sideways under 375 px tall and over 600 px wide, the first Showstopper's how-to line hangs under the wave card, between the crosshair and the rocket; its first sentence (199 px) just fits at 640 px wide (#3064; `showstopperHudProblems` in `e2e/showstopperHud.mjs`, at 640x360 on the `mobile` shard).

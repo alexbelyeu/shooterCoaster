@@ -26,14 +26,14 @@ export const TITAN_THROWS = {
 export const TITAN_RISE = {
   /** More than its ~1400 height: it climbs out of the lava from below. */
   depth: 1500,
-  riseS: 1,
+  riseS: 0.68,
   /** Its weak points open this far through the climb, once its shoulders stand clear of the hills: in reach within a second (#2292). */
   openShare: 0.7,
   /**
    * Climbing out again mid-fight after the rider's view left it (level 5's turntable, #1101): quicker, so its weak points are
    * back in the frame within a second of it going.
    */
-  resurfaceS: 0.9,
+  resurfaceS: 0.65,
   /** Waist-deep in the lava, or deeper (`TITAN_WADE.crownSlope`). */
   wadeDepth: 430,
   /** Its spot follows the rider's look for this share of the climb, while it is all still under the lava: the turntable is turning the car to it (#2470). */
@@ -174,24 +174,26 @@ export const TITAN_PLUNGE = {
   /** The wall's window (`windowAmount`): up at once, hanging, then falling as he climbs out. */
   first: TITAN_BEAT.first + TITAN_BEAT.openS,
   period: 60,
-  openS: 1.8,
-  rampS: 0.5,
-  crest: 700,
+  openS: 1.7,
+  rampS: 0.35,
+  crest: 1000,
   ahead: 1300,
-  downS: 0.6,
+  downS: 0.35,
   /** Boss age. */
-  standsAt: 5.9,
+  standsAt: 5.4,
 } as const
 
-/** Where he climbs out of it: nearer, with his heart still over the lake; an upright phone's narrower view needs him further off, both vents in it. */
+/** Where he climbs out of it: nearer, with his heart still over the lake. */
 export const TITAN_NEAR_PERCH: PerchConfig = { ...TITAN_PERCH, slots: [[1100, -250]] }
+/** An upright phone's: first close, his vents just inside its sides, then further off after the wall, so its narrow view isn't one picture (#3099). */
+export const TITAN_PHONE_FIRST_PERCH: PerchConfig = { ...TITAN_PERCH, slots: [[1000, -20], ...TITAN_PERCH.slots] }
 export const TITAN_PHONE_PERCH: PerchConfig = { ...TITAN_PERCH, slots: [[1400, -60]] }
 
 /**
- * How bright the lake and the rock it lights burn, by his fight: they blaze as the wall goes up, go black while he stands with
+ * How bright the lake and the rock it lights burn, by his fight: they simmer as he first stands, so he outshines them (#3099), blaze as the wall goes up, go black while he stands with
  * their fire in him, so his cracks and weak points are the brightest thing there, and blaze again under the surge.
  */
-export const LAKE_HEAT = { blaze: 7, black: 0.25, tau: 0.35 } as const
+export const LAKE_HEAT = { blaze: 7, simmer: 0.6, black: 0.05, tau: 0.35 } as const
 
 export interface Point2 {
   x: number

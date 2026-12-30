@@ -5,7 +5,7 @@ import { RUN_SECONDS } from './pacing'
 import { SCORE_VALUES } from './scoring'
 import {
   BARKER_CALL, CALL_COLOURS, balloonColour, balloonPoints, barkerCallBonus, barkerCallsEnd, barkerSchedule, boardAt,
-  callFollower, callIndexAt, callLine, levelCalls, tellLine,
+  callFollower, callIndexAt, callLine, levelCalls, sentDuringCalls, tellLine,
 } from './barkerCall'
 
 const level1 = getLevelConfig('level1')!
@@ -68,11 +68,14 @@ describe("the Barker's Call (#1367)", () => {
     expect(boardAt(calls, end).now).toBeNull()
   })
 
-  it("colours each wave round the wheel: every colour in every wave, the called one at most a quarter of it", () => {
+  it("colours each wave before the boss round the wheel: every colour in every wave, the called one at most a quarter of it, and no two alike in a smaller row (#3146)", () => {
     let id = 0
-    for (const wave of level1.enemies) {
+    for (const wave of level1.enemies.filter((w) => sentDuringCalls(level1, w))) {
       const colours = Array.from({ length: wave.count }, () => balloonColour(id++))
-      expect(wave.count).toBeGreaterThanOrEqual(CALL_COLOURS)
+      if (wave.count < CALL_COLOURS) {
+        expect(new Set(colours).size).toBe(wave.count)
+        continue
+      }
       for (let c = 0; c < CALL_COLOURS; c++) {
         const share = colours.filter((x) => x === c).length / wave.count
         expect(share).toBeGreaterThan(0)
@@ -108,7 +111,7 @@ describe("the Barker's Call (#1367)", () => {
   })
 
   it("adds a fifth of the balloons' base to maxScore, balloon animals' loose ones included, and only level 1 calls", () => {
-    expect(barkerCallBonus(level1.enemies)).toBe(((140 + 30) * 13) / 5)
+    expect(barkerCallBonus(level1)).toBe(((145 + 30) * 13) / 5)
     expect(levelCalls(level1, 1, RUN_SECONDS)).toHaveLength(6)
     expect(levelCalls(getLevelConfig('level2'), 1, RUN_SECONDS)).toBeNull()
     expect(levelCalls(undefined, 1, RUN_SECONDS)).toBeNull()

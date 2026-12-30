@@ -48,6 +48,19 @@ describe('the fire alarm (#1392)', () => {
     expect(late.signs).toBe(1)
   })
 
+  it('rolls the shutters down over the high windows for the seconds the car faces them, and leaves them up for the Medusa (#3150)', () => {
+    expect(at(ALARM_AT).shutters).toBe(0)
+    for (let t = ALARM_AT + 1; t <= ALARM_AT + 4; t += 0.1) expect(at(t).shutters).toBeCloseTo(1, 5)
+    expect(at(shippedLevel('level6').boss!.at).shutters).toBe(0)
+  })
+
+  it("brings the second engine's headlights midway through the Medusa's fight, clear of the shutters (#3167)", () => {
+    expect(at(ALARM_AT + 2).roofBeam).toBe(0)
+    expect(at(shippedLevel('level6').boss!.at).roofBeam).toBe(0)
+    expect(at(48)).toMatchObject({ roofBeam: 1, shutters: 0 })
+    expect(at(50).roofBeam).toBe(0)
+  })
+
   it('pulses the beacons slowly from dark, never a flash', () => {
     expect(BEACON_HZ).toBeLessThanOrEqual(1)
     expect(at(ALARM_AT).beacon).toBe(0)

@@ -12,7 +12,7 @@ import { gradientNoiseGlsl } from '../../shared/noiseGlsl'
 import { scaleStreaks } from '../../shared/weatherPulse'
 import { FLAME, HALL, PIT, floorAt, toWorld } from './blockout'
 import { ALARM_AT, ALARM_LABEL, FIRE_ALARM, FIRE_RAIN, fireAlarm, newAlarmState } from './fireAlarm.hot'
-import { ALARM_LIGHT, BEACON_Y, HOUSE_LIGHTS } from './grimeShader'
+import { ALARM_LIGHT, BEACON_Y, HOUSE_LIGHTS, ROOF_BEAM, SHUTTER } from './grimeShader'
 import { GYM_SCALE } from './scale'
 import { fogUniforms } from '../../shared/patchShader'
 import { worldVertex } from '../../shared/quadVertex'
@@ -220,6 +220,8 @@ interface FireAlarmProps {
   houseLights: number
   fittings: THREE.MeshBasicMaterial
   fittingsLevel: number
+  /** After hours: a second fire engine's headlights come in the Medusa's fight. */
+  night: boolean
 }
 
 /**
@@ -228,7 +230,7 @@ interface FireAlarmProps {
  * sprinklers' rain over the pit and the north hall, splashing where it lands, in five draw calls; the banner as it
  * sounds. It owns the strip lights' level (`HOUSE_LIGHTS`) and the fittings' glow while mounted.
  */
-export default function FireAlarm({ houseLights, fittings, fittingsLevel }: FireAlarmProps) {
+export default function FireAlarm({ houseLights, fittings, fittingsLevel, night }: FireAlarmProps) {
   const smoke = useMemo(smokeGeometry, [])
   const rain = useMemo(rainGeometry, [])
   const drops = scaleStreaks(RAIN.count, useQualityProfile().particleScale, isCoarsePointer)
@@ -257,6 +259,8 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
     return () => {
       FIRE_ALARM.at = Number.POSITIVE_INFINITY
       FIRE_RAIN.value = 0
+      SHUTTER.value = 0
+      ROOF_BEAM.value = 0
       sfx().rain(0)
     }
   }, [])
@@ -291,6 +295,8 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel }: Fire
     materials.rain.uniforms.uTime.value = t
     materials.splash.uniforms.uTime.value = t
     FIRE_RAIN.value = s.rain
+    ROOF_BEAM.value = night ? s.roofBeam : 0
+    SHUTTER.value = s.shutters + ROOF_BEAM.value
     materials.beacon.color.copy(BEACON_COLOUR).multiplyScalar(GLOW.beaconRest + GLOW.beaconPulse * beacon)
     materials.sign.color.copy(EXIT_COLOUR).multiplyScalar(GLOW.sign * s.signs)
   })

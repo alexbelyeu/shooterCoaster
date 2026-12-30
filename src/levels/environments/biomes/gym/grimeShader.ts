@@ -3,7 +3,7 @@ import { DARKNESS } from '@/track/darkSection.hot'
 import { withPetrify } from '@/effects/petrifyShader'
 import type { ChainLight } from '../../shared/chainLight.hot'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
-import { FLAME, HALL, PIT } from './blockout'
+import { FLAME, HALL, PIT, piece } from './blockout'
 import { GYM_SCALE } from './scale'
 import { FIRE_LIGHT, FLOOR, GRIME, STRIP_LIGHTS, stripLightXs, stripLightY } from './config'
 import { FLAME_TOP, fireLightSource } from './flameFire'
@@ -60,6 +60,33 @@ vec3 party(vec3 light) {
 }
 `
 
+/** 0..1: how far the fire shutters are down over the high windows, or after hours how far the fire engine's headlights are across them (`FireAlarm` sets it each frame). */
+export const SHUTTER = { value: 0 }
+
+/** 0..1: the second fire engine's headlights on the roof (`FireAlarm` sets it each frame, 0 by day). */
+export const ROOF_BEAM = { value: 0 }
+
+const STARR_WINDOWS = piece('windows', 'win-starr')
+const { base: SILL, h: PANE } = STARR_WINDOWS
+/** How soft the headlights' edge is as it crosses the panes (metres). */
+const HEADLIGHT_EDGE = 8
+/** The high windows in `gym-light` (`vHall` in blockout metres): slate slats with a yellow foot, dark behind the red and white lanternflies, rolled down over them by `uShutter`. */
+export const shutterGlsl = /* glsl */ `
+float over = vHall.y - ${f(SILL + PANE)} + uShutter * ${f(PANE)};
+if (uShutter > 0.0 && over > 0.0 && abs(vHall.y - ${f(SILL + PANE / 2)}) < ${f(PANE / 2 + 0.05)}) {
+  diffuseColor.rgb = over < 0.4 ? vec3(0.9, 0.55, 0.05) : vec3(0.03, 0.055, 0.07) * (0.4 + 0.6 * fract(vHall.y * 1.6));
+}
+`
+
+/** After hours the panes are too dim for a shutter to show (#3164), so a fire engine's headlights sweep across them by `uShutter`: amber, as a white beam hid the cream lanternflies. */
+export const headlightsGlsl = /* glsl */ `
+if (abs(vHall.y - ${f(SILL + PANE / 2)}) < ${f(PANE / 2 + 0.05)}) {
+  float swept = uShutter * ${f(HALL.d + HEADLIGHT_EDGE)} - (${f(HALL.d / 2)} - vHall.z);
+  vec3 beam = mix(vec3(1.5, 0.75, 0.16), vec3(0.6, 0.23, 0.03), (vHall.y - ${f(SILL)}) / ${f(PANE)});
+  diffuseColor.rgb = mix(diffuseColor.rgb, beam, smoothstep(0.0, ${f(HEADLIGHT_EDGE)}, swept));
+}
+`
+
 /** 0..1: the Starr's end of the hall muted to a dark, even backdrop, so the Medusa stands out from it while she fights (#2326). */
 export const BACKDROP = { value: 0 }
 
@@ -88,6 +115,7 @@ uniform float uDarkness;
 uniform float uHouseLights;
 uniform vec2 uAlarm;
 uniform float uBackdrop;
+uniform float uRoofBeam;
 ${partyGlsl}
 ${valueNoiseGlsl}
 // A hall point in the Flame's own frame: along its length, up, across it
@@ -247,6 +275,24 @@ const fireFragment = /* glsl */ `
 }
 `
 
+/** Where the second engine stands outside the Starr's wall (metres; `swing` is how far along it the light slides as it comes and goes) and how bright its beams are on the roof. */
+const ENGINE = { out: 24, y: 1.5, swing: 14, strength: 2.6 } as const
+const PANE_PITCH = STARR_WINDOWS.length / STARR_WINDOWS.count
+
+/** The second engine's headlights on the roof (#3167): a point is lit where its line back to the lamps passes through a pane; only above the panes, so the walls behind the Medusa stay muted. */
+const roofBeamFragment = /* glsl */ `
+if (uRoofBeam > 0.0 && vGrimePos.y > ${f(SILL + PANE)}) {
+  vec3 toEngine = vec3(${f(-ENGINE.out)}, ${f(ENGINE.y)}, ${f(STARR_WINDOWS.z)} + ${f(ENGINE.swing)} * (1.0 - uRoofBeam)) - vGrimePos;
+  vec2 through = vGrimePos.yz - toEngine.yz * vGrimePos.x / toEngine.x;
+  float along = through.y - ${f(STARR_WINDOWS.z - STARR_WINDOWS.length / 2)};
+  float pane = 1.0 - smoothstep(${f(STARR_WINDOWS.winW / 2 - 0.2)}, ${f(STARR_WINDOWS.winW / 2 + 0.2)}, abs(mod(along, ${f(PANE_PITCH)}) - ${f(PANE_PITCH / 2)}));
+  pane *= step(0.0, along) * step(along, ${f(STARR_WINDOWS.length)});
+  pane *= smoothstep(${f(SILL - 0.3)}, ${f(SILL + 0.3)}, through.x) * (1.0 - smoothstep(${f(SILL + PANE - 0.3)}, ${f(SILL + PANE + 0.3)}, through.x));
+  float facing = max(dot(grimeWorldN, normalize(toEngine)), 0.0);
+  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.5, 0.75, 0.16) * (${f(ENGINE.strength)} * uRoofBeam * pane * facing);
+}
+`
+
 /** Holds: chalk caked on their tops, where hands go, patchy; in the dark, fluorescent under the blacklight, the chalk too. */
 const holdFragment = /* glsl */ `
 {
@@ -316,12 +362,13 @@ function patch(material: THREE.Material, key: string, surface: string, pool: boo
       shader.fragmentShader = inject(shader.fragmentShader, '#include <common>', 'varying vec3 vHallIrradiance;')
       shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_maps>', hallEnvFragment)
     }
-    if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${alarmFragment}\n${fireFragment}`)
+    if (pool) shader.fragmentShader = inject(shader.fragmentShader, '#include <lights_fragment_end>', `${poolFragment}\n${alarmFragment}\n${roofBeamFragment}\n${fireFragment}`)
     shader.uniforms.uFireFlicker = FIRE_FLICKER
     shader.uniforms.uDarkness = DARKNESS
     shader.uniforms.uHouseLights = HOUSE_LIGHTS
     shader.uniforms.uAlarm = ALARM_LIGHT
     shader.uniforms.uBackdrop = BACKDROP
+    shader.uniforms.uRoofBeam = ROOF_BEAM
     shader.uniforms.uParty = chainLight.lit
   }
   material.customProgramCacheKey = () => key

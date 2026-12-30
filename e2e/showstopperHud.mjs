@@ -1,4 +1,5 @@
 /** The Showstopper's place on the HUD (#2410): its rocket clear of the combo meter, its how-to line clear of everything that shares the screen with it; and the showman's calls clear of both (#2513). */
+import { UNTIL_LIMITS, installPageUntil } from './pageUntil.mjs'
 
 /** Two boxes `{ x, y, w, h }` sharing any area. */
 export const boxesTouch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
@@ -12,16 +13,12 @@ const TOUCH_TARGET = 44
 async function boxesOnScreen(card) {
   const t = window.__SC_TEST__
   const $ = (sel) => document.querySelector(sel)
-  const until = async (what, ok) => {
-    const deadline = Date.now() + 15000
-    while (!ok()) {
-      if (Date.now() > deadline) throw new Error(`Showstopper HUD: timed out waiting for ${what}`)
-      await new Promise((r) => setTimeout(r, 10))
-    }
-  }
+  const until = window.__SC_UNTIL__('Showstopper HUD')
   t.firstRide = false
   t.showstopper = false
   t.showstopperHintSeen = false
+  // A shot still flying from an earlier check would add its kill to the chain, which then never reads 138 (#3132).
+  t.bulletsHitOnly = 'none:'
   t.primeCombo(138)
   await until('the rocket to go', () => !$('.hud-showstopper') && $('.hud-combo.is-dressed .hud-combo-count')?.textContent === '138')
   t.showstopper = true
@@ -86,6 +83,7 @@ async function boxesOnScreen(card) {
 export async function showstopperHudProblems(page, label, viewports, { stamp = false } = {}) {
   const problems = new Set()
   const viewport = page.viewportSize()
+  await page.evaluate(installPageUntil, UNTIL_LIMITS)
   const { combo } = await page.evaluate(() => window.__SC_TEST__.stats())
   const figures = []
   for (const [width, height, cards = CARDS] of viewports) {
@@ -105,6 +103,7 @@ export async function showstopperHudProblems(page, label, viewports, { stamp = f
   await page.evaluate((n) => {
     window.__SC_TEST__.showstopper = false
     window.__SC_TEST__.showstopperHintSeen = true
+    window.__SC_TEST__.bulletsHitOnly = null
     window.__SC_TEST__.primeCombo(n)
   }, combo)
   return { problems: [...problems], figures }
@@ -115,15 +114,7 @@ async function callsOnScreen(want) {
   const t = window.__SC_TEST__
   t.firstRide = false
   const $ = (sel) => document.querySelector(sel)
-  const until = async (what, find) => {
-    const deadline = Date.now() + 15000
-    for (;;) {
-      const found = find()
-      if (found) return found
-      if (Date.now() > deadline) throw new Error(`HUD calls: timed out waiting for ${what}`)
-      await new Promise((r) => setTimeout(r, 10))
-    }
-  }
+  const until = window.__SC_UNTIL__('HUD calls')
   // The page must report the size asked for before anything is boxed: a slow runner lags behind setViewportSize.
   await until(`the page at ${want.width}x${want.height}`, () => innerWidth === want.width && innerHeight === want.height)
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
@@ -132,12 +123,23 @@ async function callsOnScreen(want) {
     const r = el.getBoundingClientRect()
     return { name, x: r.left, y: r.top, w: r.width, h: r.height }
   }
-  const trick = async (name, x, y) => {
-    const before = [...document.querySelectorAll('.score-popup--trick')]
-    t.callTrick(x, y)
+  // Mid-screen, not where the ride's last shot left it: a trick call keeps off the crosshair, and just above the middle of a small screen that leaves it no place, so it is dropped (#3130).
+  const ring = $('.crosshair-svg')
+  const aimedAt = ring.style.transform
+  ring.style.transform = aimedAt.replace(/translate\([^)]*\)/, `translate(${innerWidth / 2}px, ${innerHeight / 2}px)`)
+  /** Trick calls made at once on `spots` (`[name, x, y]`): their boxes, call by call, whenever asked. */
+  const tricksOn = async (...spots) => {
+    const drawn = () => [...document.querySelectorAll('.score-popup--trick')]
+    const before = drawn()
+    for (const [, x, y] of spots) t.callTrick(x, y)
     // A call that can't be placed clear of a sign is dropped on purpose (#2941): on a timeout say which one and what was up, so a red run names its cause.
-    const popup = await until(`a trick call on ${name} at ${Math.round(x)},${Math.round(y)} in ${innerWidth}x${innerHeight} (up: ${[...document.querySelectorAll('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint:not(.is-waiting), .wave-banner')].map((el) => el.className.split(' ')[0]).join(' ') || 'nothing'}; ${before.length} trick calls already up)`, () => [...document.querySelectorAll('.score-popup--trick')].find((el) => !before.includes(el)))
-    return { boxes: () => [popup, ...popup.children].map((el) => box(`the trick call "${popup.textContent}" on ${name}`, el)) }
+    const where = spots.map(([name, x, y]) => `${name} at ${Math.round(x)},${Math.round(y)}`).join(' and ')
+    const aim = ring.getBoundingClientRect()
+    const popups = await until(`a trick call on ${where} in ${innerWidth}x${innerHeight} (crosshair at ${Math.round(aim.x + aim.width / 2)},${Math.round(aim.y + aim.height / 2)}; up: ${[...document.querySelectorAll('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint:not(.is-waiting), .wave-banner')].map((el) => el.className.split(' ')[0]).join(' ') || 'nothing'}; ${before.length} trick calls already up)`, () => {
+      const landed = drawn().filter((el) => !before.includes(el))
+      return landed.length === spots.length && landed
+    })
+    return () => popups.map((popup, i) => [popup, ...popup.children].map((el) => box(`the trick call "${popup.textContent}" on ${spots[i][0]}`, el)))
   }
   // A Frenzy the shots before this set off is frozen on screen, and a milestone gives way to its card (#2999).
   t.endSlowMo()
@@ -165,43 +167,49 @@ async function callsOnScreen(want) {
   const callBox = milestones[milestones.length - 1].call
   const onCall = [callBox.x + callBox.w / 2, callBox.y + callBox.h / 2]
   await until('the last call to go', () => !$('.hud-combo-call'))
-  const points = [await trick('a call to come', ...onCall)]
-  const wasOnCall = points[0].boxes()[0]
+  const early = await tricksOn(['a call to come', ...onCall])
+  const [[wasOnCall]] = early()
   await until('the call over points', () => {
     const words = t.callMilestone(100)
     return $('.hud-combo-call')?.textContent === words
   })
-  points.push(await trick('a call', ...onCall))
+  // Boxed before the points are drawn: the call is on a timer, and may have gone by then on a slow page.
   const signs = ['.hud-combo-call', '.hud-combo-ring', '.hud-combo-label'].map((sel) => box(sel, $(sel)))
   // `elementFromPoint` skips what takes no pointer.
   const [popupLayer, call] = [$('.score-popups-container'), $('.hud-combo-call')]
   popupLayer.style.pointerEvents = call.style.pointerEvents = 'auto'
   const callOnTop = document.elementFromPoint(...onCall) === call
   popupLayer.style.pointerEvents = call.style.pointerEvents = ''
-  const called = { callOnTop, was: wasOnCall, points: points.flatMap((p) => p.boxes()), signs }
+  const late = await tricksOn(['a call', ...onCall])
+  const called = { callOnTop, was: wasOnCall, points: [...early(), ...late()].flat(), signs }
   // No card may be up as the call goes, or it starts clear of it.
   await until('the wave cards to go', () => !$('.wave-banner'))
-  const covered = await trick('a card to come', innerWidth / 2, innerHeight * 0.2)
-  const was = covered.boxes()[0]
+  // Nor any points: held ones (the calls above, the ride's last tap) can leave a phone no place clear of the card, or keep the call out from under it (#3135).
+  t.holdFeedback = false
+  await until('the points before to go', () => !$('.score-popup'))
+  t.holdFeedback = true
+  const covered = await tricksOn(['a card to come', innerWidth / 2, innerHeight * 0.2])
+  const [[was]] = covered()
   t.announceWave('In the Tomb!')
   const banner = await until('the wave card', () => $('.wave-banner'))
   box('its hook', banner)
+  const card = box('the wave card', banner.querySelector('.wave-card'))
   // The call steps clear of the card in the commit after the card hangs (ScorePopups' `cardsHung`): give it that frame, so a slow runner isn't read as a call left under it.
   // A call that never clears still times out here and is measured, and reported, where it sits.
   const clearOfCard = () => {
-    const [a, b] = [covered.boxes()[0], box('the wave card', banner.querySelector('.wave-card'))]
-    return a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
+    const [[a]] = covered()
+    return a.x + a.w <= card.x || card.x + card.w <= a.x || a.y + a.h <= card.y || card.y + card.h <= a.y
   }
   await until('the call to clear the card', clearOfCard).catch(() => {})
-  const moved = { was, calls: covered.boxes(), card: box('the wave card', banner.querySelector('.wave-card')) }
+  const moved = { was, calls: covered().flat(), card }
   t.showstopperHintSeen = false
   const hint = box('the hint', await until('the hint', () => $('.hud-showstopper-hint:not(.is-waiting)')))
-  const aim = box('the crosshair', $('.crosshair-svg'))
+  const aim = box('the crosshair', ring)
   const crosshair = { name: "a crosshair's width of the crosshair", x: aim.x - aim.w, y: aim.y - aim.h, w: 3 * aim.w, h: 3 * aim.h }
-  const tricks = []
-  for (const at of [hint, aim]) {
-    tricks.push((await trick(at.name, at.x + at.w / 2, at.y + at.h / 2)).boxes())
-  }
+  // Both at once: the hint is on a timer, and a call placed after it has gone may take its place.
+  const boxTricks = await tricksOn(...[hint, aim].map(({ name, x, y, w, h }) => [name, x + w / 2, y + h / 2]))
+  const tricks = boxTricks()
+  ring.style.transform = aimedAt
   t.holdFeedback = held
   return { milestones, called, moved, tricks, hint, crosshair, vw: innerWidth, vh: innerHeight }
 }
@@ -212,6 +220,7 @@ const rectText = (r) => `x ${Math.round(r.x)} y ${Math.round(r.y)} ${Math.round(
 export async function hudCallProblems(page, label, viewports) {
   const problems = new Set()
   const viewport = page.viewportSize()
+  await page.evaluate(installPageUntil, UNTIL_LIMITS)
   const { combo } = await page.evaluate(() => window.__SC_TEST__.stats())
   const figures = []
   for (const [width, height, small] of viewports) {

@@ -7,8 +7,9 @@ import CrashPads from './CrashPads'
 import FireAlarm from './FireAlarm'
 import FlameFire from './FlameFire'
 import TheCatch from './TheCatch'
-import { chainLight, partyGlsl, withHallGrime, withHoldChalk } from './grimeShader'
+import { SHUTTER, chainLight, headlightsGlsl, partyGlsl, shutterGlsl, withHallGrime, withHoldChalk } from './grimeShader'
 import { buildHall, holdGeometry } from './hallGeometry'
+import { GYM_SCALE } from './scale'
 import { gymShadowCasters } from './shadows'
 import { patchShader } from '../../shared/patchShader'
 import { useDispose } from '../../shared/useDispose'
@@ -34,14 +35,14 @@ export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeatures
       solid: withHallGrime(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true })),
       light: patchShader(
         new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(LIGHT_BOOST, LIGHT_BOOST, LIGHT_BOOST), toneMapped: false }),
-        'gym-light', { uParty: chainLight.lit },
-        {},
-        { common: partyGlsl, color_fragment: 'diffuseColor.rgb *= party(vec3(1.0));' },
+        afterHours ? 'gym-light-night' : 'gym-light', { uParty: chainLight.lit, uShutter: SHUTTER },
+        { common: 'varying vec3 vHall;', begin_vertex: `vHall = position / ${GYM_SCALE.toFixed(1)};` },
+        { common: `${partyGlsl}uniform float uShutter;\nvarying vec3 vHall;`, color_fragment: `diffuseColor.rgb *= party(vec3(1.0));${afterHours ? headlightsGlsl : shutterGlsl}` },
       ),
       glass: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.3, depthWrite: false }),
       hold: withHoldChalk(new THREE.MeshStandardMaterial({ roughness: 0.75, flatShading: true })),
     }),
-    [],
+    [afterHours],
   )
   const holdShape = useMemo(holdGeometry, [])
   useDispose(hall, materials, holdShape)
@@ -60,6 +61,7 @@ export default function GymFeatures({ atmosphere, track, speeds }: BiomeFeatures
         houseLights={1 + (AFTER_HOURS.pools - 1) * afterHours}
         fittings={materials.light}
         fittingsLevel={LIGHT_BOOST * (1 + (AFTER_HOURS.fittings - 1) * afterHours)}
+        night={afterHours > 0}
       />
     </>
   )

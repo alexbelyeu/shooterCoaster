@@ -1,0 +1,76 @@
+/* Share menu (src/ui/ShareMenu.tsx): a small fair board of plates popping out of the Share plate, fixed to the
+   viewport where popoverPlacement.ts puts it (below the button when it fits beside Next), over the results screen. */
+.share-anchor {
+  display: flex;
+}
+
+.share-menu {
+  position: fixed;
+  z-index: 101;
+  width: 19rem;
+  max-width: calc(100vw - 16px);
+}
+
+.share-menu .fair-board-shadow {
+  width: 100%;
+}
+
+.fair-board.share-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 0.5rem;
+  padding: 1.1rem 1.1rem 1.35rem;
+}
+
+.share-menu .fair-plate.share-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 0.4rem 0.4rem;
+  font-size: 1.2rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.share-wide {
+  grid-column: 1 / -1;
+}
+
+/* Wider screens: four columns, three rows, short enough to open below Share without covering the gilt plate. */
+@media (min-width: 700px) {
+  .share-menu {
+    width: 34rem;
+  }
+
+  .fair-board.share-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .share-wide {
+    grid-column: auto;
+  }
+}
+
+/* Phone landscape: six columns in two rows, short enough to open above the gilt plate (Replay / Next Level) over the
+   Share row, which leaves under 200 px at 390 px tall; popoverPlacement steps past the plate, never over it. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .share-menu {
+    width: 46rem;
+  }
+
+  .fair-board.share-board {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.4rem;
+    padding: 0.75rem 0.8rem 0.9rem;
+  }
+
+  .share-menu .fair-plate.share-item {
+    min-height: 44px;
+    padding: 0.35rem 0.3rem 0.25rem;
+    font-size: 1.15rem;
+  }
+
+  .share-wide {
+    grid-column: auto;
+  }
+}

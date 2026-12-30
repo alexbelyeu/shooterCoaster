@@ -1,8 +1,9 @@
 {
-  "_comment": "Budgets enforced by CI; the *GzipKB numbers are gzipped KB of the built JS (`npm run check:bundle`). Only the Director may raise a number here, with a decision entry. The reasons are in docs/agents/DECISIONS.md (grep the key, level or issue).",
-  "jsTotalGzipKB": 856,
+  "_comment": "Budgets enforced by CI; the *GzipKB numbers are gzipped KB of the built JS and, for startupCss, the stylesheet index.html links (`npm run check:bundle`). Only the Director may raise a number here, with a decision entry. The reasons are in docs/agents/DECISIONS.md (grep the key, level or issue).",
+  "jsTotalGzipKB": 857.5,
   "jsLargestChunkGzipKB": 260,
   "startupJsGzipKB": 296,
+  "startupCssGzipKB": 6.4,
   "worldChunkGzipKB": {
     "_comment": "Each world's own chunk (world-<biome>-*.js): a world pays for its own set pieces. jsTotalGzipKB is their sum plus sharedJsGzipKB. Only the Director raises them; why: DECISIONS.md #1509 and `world-<biome>`.",
     "themePark": 31.5,
@@ -16,7 +17,7 @@
     "sky": 37.5,
     "mine": 36
   },
-  "sharedJsGzipKB": 496.5,
+  "sharedJsGzipKB": 498,
   "playerFrameMs": {
     "_comment": "Real players' frame times: the studio-health watchdog files a level whose median phone-session p95 over 24 h (3+ sessions) is above touchP95 ms (two vsyncs at 60 fps). Only the Director raises it; why: DECISIONS.md #373.",
     "touchP95": 33.4

@@ -438,6 +438,23 @@ function cardState(page) {
   })
 }
 
+/**
+ * Stops the game's scene drawing, or lets it go on. The clip is recorded in real time from frames already taken, so with the
+ * scene behind the results still drawn in software, whether it came out whole was up to the runner (#3069).
+ */
+function drawScene(page, on) {
+  return page.evaluate((on) => {
+    for (const canvas of document.querySelectorAll('canvas')) {
+      const gl = canvas.getContext('webgl2')
+      for (const call of gl ? ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'] : []) {
+        // An own property over the prototype's.
+        if (on) delete gl[call]
+        else gl[call] = () => {}
+      }
+    }
+  }, on)
+}
+
 /** Plays the file in a browser of its own: losing the game's graphics process, or its load, can't blank the player (#2997). */
 async function playApart(clip) {
   const browser = await launchBrowser()
@@ -450,16 +467,18 @@ async function playApart(clip) {
 }
 
 /**
- * The kill-cam's clip (#2692): the plate under the print makes a video and downloads it. The file is played back in
+ * The kill-cam's clip (#2692): the plate under the print makes a video and downloads it, the scene not drawn meanwhile. The file is played back in
  * a second browser: 4 to 8 s, 720 px or more on its short side, under 6 MB, its first and last frames not blank and not the same
  * (`<level>-clip-first.png`, `-last.png`).
  */
 async function clipCheck(page, level) {
+  await drawScene(page, false)
   const plate = page.locator('.results-clip')
   const download = page.waitForEvent('download', { timeout: 60000 }).catch(() => null)
   await plate.click({ timeout: 10000 }).catch(() => {})
   const making = await page.waitForFunction(() => document.querySelector('.results-clip[aria-busy="true"]')?.textContent, null, { timeout: 5000, polling: 50 }).then(() => true, () => false)
   const file = await download
+  await drawScene(page, true)
   if (!file) return { problems: [`clip: no video 60 s after its plate was pressed (it says "${await plate.textContent({ timeout: 1000 }).catch(() => 'nothing')}", ${await page.evaluate(() => window.__SC_TEST__.killCam.clipDraws)} frames drawn)`], result: null }
   const name = file.suggestedFilename()
   const saved = path.join(OUT, `${level}-${name.endsWith('.mp4') ? 'clip.mp4' : 'clip.webm'}`)

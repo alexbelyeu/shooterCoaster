@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GamePhase } from '@/types/game'
 import { claimReload, entryScriptSrc, isChunkFailure, isReloadSafe, lazyChunk, onChunkFailure, RELOAD_GUARD_KEY } from './staleBuild'
 
@@ -25,6 +25,20 @@ describe('lazyChunk', () => {
     await expect(load()).rejects.toThrow('dynamically imported module')
     expect(await load()).toBe('engine')
     expect(calls).toBe(2)
+  })
+
+  it('keeps a failed stylesheet failed, and reports it again (#3102)', async () => {
+    const onFailure = vi.fn()
+    onChunkFailure(onFailure)
+    let calls = 0
+    const load = lazyChunk(() => {
+      calls++
+      return calls === 1 ? Promise.reject(new Error('Unable to preload CSS for /assets/playScreens-Ab12Cd34.css')) : Promise.resolve('unstyled')
+    })
+    await expect(load()).rejects.toThrow('CSS')
+    await expect(load()).rejects.toThrow('CSS')
+    expect(calls).toBe(1)
+    expect(onFailure).toHaveBeenCalledTimes(2)
   })
 
   it('reports each failure to the page listener', async () => {

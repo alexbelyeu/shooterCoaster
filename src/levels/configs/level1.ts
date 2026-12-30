@@ -4,7 +4,7 @@ import { STAR_SHARES, CHAMPION } from '../scoring'
 // The ride as plain numbers: the ride elements that build it stay out of the startup JS (#863). Every other generated
 // ride is its world chunk's (`World.rides`), out of the startup JS altogether (#960).
 import { PARK_LEVEL_RIDE } from '../environments/biomes/themePark/parkLevel'
-import { over, withWavesAt } from './shared'
+import { onLook, over, withWavesAt } from './shared'
 
 /** Level 1's lift-hill rings (`formationOrigin`). */
 const LIFT_RINGS = { ahead: 700, side: 250, up: 150 }
@@ -18,7 +18,7 @@ const CAROUSEL_RING = { ahead: 230, side: 0, up: 30 }
 const RAIL_RINGS = { ahead: 550, side: 0, up: 170 }
 const RAIL_RINGS_AT = [19, 25, 32, 33, 35, 36]
 
-/** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s). */
+/** The Hall of Mirrors' balloons (#1369) hang in level 1's tunnel from this second, before the car reaches it (15.5 s), the first at its mouth for the way down (#3146). */
 const TUNNEL_BALLOONS_AT = 14
 /**
  * Level 1's balloons round the inside of the loop (#2557): the way up's hang from before the car goes in (27.3 s), the way
@@ -29,6 +29,22 @@ const LOOP_UP_AT = 26
 const LOOP_DOWN_AT = 28
 const LOOP_OUT_AT = 30
 
+/**
+ * Rows on the look (#3146), still up once a wide screen has cleared the waves round them: over the first drop's crest (14 s)
+ * and into the turn past the picnic tables (20 s).
+ */
+const CREST_AT = 12
+const PICNIC_AT = 18
+const spares = (count: number) => onLook('balloon', 'line', 1, count, 600, 0, 40)
+
+/**
+ * On the turn that swings the Blimp out of sight (#3120), two to his right (#3146): in view
+ * from 45.4 s until he is back (46.2 s). One he drifts in front of, or nearer than the wheel's last loose balloon (~520 off),
+ * so that one is left over, costs a hit on him later and he falls up to 3 s late.
+ */
+const TURN_BALLOONS_AT = 44
+const TURN_BALLOONS = [onLook('balloon', 'ring', 0.6, 1, 300, 340, 130), onLook('balloon', 'ring', 0.6, 1, 350, 290, 50)]
+
 export const level1: LevelConfig = {
   id: 'level1',
   name: 'Theme Park',
@@ -36,10 +52,10 @@ export const level1: LevelConfig = {
   nightDescription: 'Pop my fireworks',
   order: 1,
   biome: 'themePark',
-  // 140 balloons and 10 balloon animals (2020) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
-  // Barker's Call's 442 (a fifth of the 170 balloons paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4202, + tricks = 4762, + the champion = 4882
-  maxScore: 140 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (170 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
+  // 147 balloons and 10 balloon animals (2111) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
+  // Barker's Call's 455 (a fifth of the 175 balloons before the boss paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
+  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4306, + tricks = 4866, + the champion = 4986
+  maxScore: 147 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (175 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
   message: 'Well, that was easy...',
   nextLevel: 'level2',
   // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
@@ -62,7 +78,7 @@ export const level1: LevelConfig = {
       // Then Vs spread wide (#1059): a ring seen edge-on down the track, or rings lined up behind each other, stacked
       // balloons in one aim circle. More balloons than the model player can pop before they slip away (`BALLOON_FLIGHT`),
       // and the last waves split so a few Vs are in view at a time, not the whole finale.
-      // Eight of them hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
+      // Eight more hang in the Hall of Mirrors instead (#1369, `TUNNEL_BALLOONS_AT`).
       // The first V hangs straight ahead and closer, for an upright phone in the last second before the tunnel (#2772).
       { type: 'balloon', count: 12, waveLabel: 'More Balloons!', formation: 'v', ...over(600, 0, 60, 1.8), weight: 2 },
       // Balloon animals (#1608): each pops into three loose balloons, a flurry to catch before they scatter out of view.
@@ -75,7 +91,7 @@ export const level1: LevelConfig = {
       { type: 'balloon', count: 8, spill: true, weight: 14 },
     ],
     boss: 'goldenBlimp',
-  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }]),
+  }), [RAIL_RINGS_AT, { type: 'balloon', count: 5, formation: 'ring', formationOrigin: RAIL_RINGS }], [[TUNNEL_BALLOONS_AT], { type: 'balloon', count: 8, tunnel: true }], [[LOOP_UP_AT], { type: 'balloon', count: 8, waveLabel: 'Loop the Loop!', loop: 'up' }], [[LOOP_DOWN_AT], { type: 'balloon', count: 8, loop: 'down' }], [[LOOP_OUT_AT], { type: 'balloon', count: 9, loop: 'out' }], [[TURN_BALLOONS_AT], TURN_BALLOONS[0]], [[TURN_BALLOONS_AT], TURN_BALLOONS[1]], [[CREST_AT], spares(2)], [[PICNIC_AT], spares(3)]),
   starThresholds: STAR_SHARES,
   environment: { treeCount: 120 },
 }

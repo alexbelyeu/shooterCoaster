@@ -9,7 +9,7 @@ import { fallOf, type DeathStyle } from '@/effects/deathStyles'
 import { encore } from '@/levels/environments/biomes/mine/encore'
 import { WYRM_COIL_DUST_DEATH_STYLE, WYRM_CRYSTAL_DEATH_STYLE, WYRM_DUST_DEATH_STYLE, WYRM_ROCK_DEATH_STYLE } from '@/effects/worldDeathStyles/mine'
 import type { WaveRelease } from '@/entities/spawning/waveRelease'
-import { CAVE_BOUNDS } from '@/levels/environments/biomes/mine/caveShell'
+import { CAVE_BOUNDS, HEART_LIGHT } from '@/levels/environments/biomes/mine/caveShell'
 import { shake } from './groundBurst'
 import BossBase, { type BossFrame, type BossProps } from './BossBase'
 import { currentPhase, hpFraction, type WeakPointSpec } from './bossModel'
@@ -30,7 +30,7 @@ import {
 import { HEART_OUT, WINCE_S, wearFace, type WyrmFace } from './wyrmFace.hot'
 import {
   COLONY_FLEES, CRYSTAL_SEGMENTS, HEART_WEAVE, ROOST_POURS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, bodyPoint, clampToFrame,
-  crystalsShut, earFlare, heartDive, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
+  crystalsShut, earFlare, heartDive, heartLight, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
   swayAt, tailAt, tellBegan, type HuntState,
 } from './wyrmMotion.hot'
 
@@ -159,6 +159,7 @@ export default function MineWyrm(props: BossProps) {
   useEffect(() => () => {
     ECHO_LISTENER.live = false
     lightHead(0, 0)
+    HEART_LIGHT.value = 0
   }, [active])
 
   const { move, tell } = useMemo(() => {
@@ -288,6 +289,7 @@ export default function MineWyrm(props: BossProps) {
         headNow.at.y += Math.abs(weave) * HEART_WEAVE.up
       }
       showOnly(retract, beatOpen(beat, since) ? beat + 1 : 0)
+      HEART_LIGHT.value = heartLight(HEART_LIGHT.value, fighting && opens !== null && beatOpen(beat, since), dt)
       root.rotation.set(0, 0, 0)
       root.updateMatrixWorld()
       _d.copy(headNow.at).applyMatrix4(_frame)

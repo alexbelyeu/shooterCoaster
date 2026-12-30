@@ -14,11 +14,11 @@ export const SURGE = {
   /** Into the fight (boss age), the surge starts even if the vents and heart are still up. */
   latestS: 10,
   /** He sinks into the lake: short, since nothing of him is shootable until the wave rears. */
-  diveS: 0.8,
+  diveS: 0.55,
   /** The wave rears up out of the lake with him on it. */
   riseS: 1,
-  /** The front's distance from the rider as it rears: near enough that he fills the frame from the lake to its top (#2292). */
-  startGap: 1000,
+  /** The front's distance from the rider as it rears: near enough that he fills the frame from the lake to its top (#2292), far enough that a slow player's ride ends before it reaches the car (#3099). */
+  startGap: 1040,
   /** Closing on the car, units a second. */
   closeSpeed: 165,
   /** Each hit on him knocks the front back this far, up to `maxGap`. */

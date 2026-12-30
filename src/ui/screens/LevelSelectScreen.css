@@ -1,0 +1,1474 @@
+/* Level select (docs/art/PERSONALITY.md): each world a ride board hung over the park, its name plate the only place the
+   level's own colour (--plate, the biome accent from src/ui/theme.ts) shows; the Daily Run a paper ticket. */
+.level-select {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  z-index: 100;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  font-family: 'Big Shoulders', sans-serif;
+  font-variation-settings: 'opsz' 10;
+  color: var(--fair-cream);
+  padding:
+    calc(1.25rem + env(safe-area-inset-top))
+    calc(1rem + env(safe-area-inset-right))
+    calc(1.5rem + env(safe-area-inset-bottom))
+    calc(1rem + env(safe-area-inset-left));
+}
+
+.level-select-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  width: min(1120px, 100%);
+  margin-bottom: 0.6rem;
+}
+
+.level-select-header h2.fair-title {
+  margin: 0;
+  font-size: 2.5rem;
+  text-align: center;
+}
+
+.level-select-back {
+  justify-self: start;
+}
+
+.level-select-ending {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.level-select-corner {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* The wall fills the screen and scrolls, so its sound button hangs in the header and the fixed corner one is away (#2773). */
+.level-select-sound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+}
+
+.level-select-sound svg {
+  flex: none;
+}
+
+.level-select-sound .mute-key-hint {
+  font-size: 12px;
+}
+
+/* The stars won so far, on a small plate. */
+.level-select-total {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.45rem 0.8rem 0.35rem;
+  border-radius: 5px;
+  font-family: 'Ultra', serif;
+  font-size: 1.25rem;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  background: var(--fair-oxblood-deep);
+  box-shadow: 0 4px 0 var(--fair-tar);
+}
+
+.level-select-total svg {
+  width: 24px;
+  height: 24px;
+}
+
+.level-select-total path {
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  fill: var(--fair-gilt);
+  stroke: var(--fair-tar);
+}
+
+.level-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.4rem 1.1rem;
+  width: min(1120px, 100%);
+}
+
+/* The button is the hanging sign: it tilts a little on its hook, each one its own way, and its board fills it.
+   No filter here: a ride board's tar shadow is its FairBoard's .fair-board-shadow wrapper, the Daily Run
+   ticket's is .level-card-daily's drop-shadow. So a ride board's focus outline casts no shadow, on purpose. */
+.level-card {
+  display: flex;
+  /* The board's one width everywhere but a phone; a wide screen lays the boards out as the board wall below (#1191). */
+  width: clamp(176px, 15.6vw, 206px);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+  rotate: var(--tilt);
+  transition: transform 150ms ease-out, rotate 150ms ease-out, opacity 0.3s;
+}
+
+/* Each grid cell's tilt, inherited by its card and, on a Night Ride slot, by the switch on its corner. */
+:is(.level-grid, .level-booth) > * {
+  --tilt: -0.8deg;
+}
+
+:is(.level-grid, .level-booth) > :nth-child(3n + 2) {
+  --tilt: 0.7deg;
+}
+
+:is(.level-grid, .level-booth) > :nth-child(3n) {
+  --tilt: -0.3deg;
+}
+
+@media (hover: hover) {
+  .level-card:hover,
+  .level-slot:hover > * {
+    rotate: 0deg;
+    transform: translateY(-4px);
+  }
+}
+
+.level-card:focus-visible,
+.level-slot:has(> :focus-visible) > * {
+  rotate: 0deg;
+  transform: translateY(-4px);
+}
+
+.level-card:focus-visible {
+  outline: 3px solid var(--fair-cream);
+  outline-offset: 3px;
+}
+
+.level-card:not(.locked):active {
+  transform: translateY(2px);
+  transition-duration: 60ms;
+}
+
+.fair-board-shadow.level-board-shadow {
+  flex: 1;
+  display: flex;
+  width: auto;
+}
+
+.level-board.fair-board {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: 'art' 'plate' 'body';
+  padding: 20px;
+}
+
+.level-card .level-postcard {
+  grid-area: art;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--fair-tar);
+}
+
+/* The world's name plate, painted in its biome's colour; tar letters on every biome accent pass 4.5:1 (theme.test.ts). */
+.level-plate {
+  grid-area: plate;
+  justify-self: center;
+  max-width: 100%;
+  margin-top: -14px;
+  padding: 0.4rem 0.75rem 0.3rem;
+  border-radius: 5px;
+  font-family: 'Ultra', serif;
+  font-size: 1.25rem;
+  line-height: 1.05;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--fair-tar);
+  background: var(--plate);
+  box-shadow: 0 4px 0 var(--fair-tar);
+}
+
+.level-card-body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+}
+
+.level-card-desc {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.level-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 0.5rem;
+  margin-top: auto;
+}
+
+.level-card-meta .fair-stars {
+  gap: 3px;
+}
+
+.level-card-meta .fair-stars svg {
+  width: 22px;
+  height: 22px;
+}
+
+.level-card-best {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.level-medals {
+  display: flex;
+  gap: 2px;
+}
+
+.level-medals .fair-medal {
+  width: 24px;
+  height: 24px;
+}
+
+/* The medals' feats (#978) on a cream prize ticket. One ticket between the header and the grid shows the focused ride's,
+   its name on the stub, so nothing a pointer opens covers a card (#1057); an upright phone
+   hangs one under each open board its Medals plate opens instead (the phone rules below). */
+.level-card {
+  position: relative;
+}
+
+.level-feats {
+  gap: 0.45rem;
+  padding: 10px 12px 12px;
+  border-radius: 4px;
+  color: var(--fair-oxblood);
+  background: var(--fair-cream);
+  box-shadow: 4px 6px 0 var(--fair-tar);
+}
+
+.level-prizes {
+  display: grid;
+  grid-template-columns: auto repeat(4, minmax(0, 1fr));
+  align-items: center;
+  column-gap: 1.1rem;
+  flex-shrink: 0;
+  width: min(1120px, 100%);
+  /* One height whichever ride is focused: a feat's name and two lines of its line. Sized to its content, a ride whose
+     feats wrap grew the ticket and moved every board under it on hover (16 Dec). */
+  box-sizing: border-box;
+  height: calc(1.125rem * 1.05 + 2 * 1rem * 1.1 + 8px);
+  margin-bottom: 0.9rem;
+  padding: 4px 16px;
+}
+
+/* A feat on one line where the strip is wide enough (it keeps two rows of boards on a 1280x720 screen), never more
+   than two: the ticket's height holds two. */
+.level-prizes .level-feat-line {
+  font-size: 1rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  /* The clamp would cut the tails of g and p. */
+  padding-bottom: 2px;
+}
+
+.level-prizes:empty {
+  visibility: hidden;
+}
+
+.level-prizes-name {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding-right: 1.1rem;
+  border-right: 2px dashed var(--fair-oxblood);
+  font-family: 'Ultra', serif;
+  font-size: 1.25rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.level-feat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.45rem;
+  align-items: center;
+}
+
+.level-feat .fair-medal {
+  grid-row: span 2;
+  width: 26px;
+  height: 26px;
+}
+
+.level-feat-name {
+  font-variation-settings: 'opsz' 40;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.level-feat-line {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.level-card-initials {
+  margin-left: 0.35rem;
+  font-weight: 800;
+  color: var(--fair-gilt);
+}
+
+.level-card-streak {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* A board with a turned-over ride (#829) carries its sun/moon switch on its top corner (#1057): the sun and the moon set in
+   a tar plate, the one in force raised on its own tile. It tilts and lifts with its board. */
+.level-slot {
+  position: relative;
+  display: flex;
+}
+
+.level-night {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 6px;
+  color: rgb(246 231 193 / 0.5);
+  background: var(--fair-tar);
+  cursor: pointer;
+  rotate: var(--tilt);
+  transition: transform 150ms ease-out, rotate 150ms ease-out, opacity 0.3s;
+}
+
+:is(.level-rule, .level-medals-plate):focus-visible,
+.level-night:focus-visible {
+  outline: 3px solid var(--fair-cream);
+  outline-offset: 2px;
+}
+
+/* 34 px tall as painted: a finger gets 44. */
+@media (pointer: coarse) {
+  :is(.level-rule, .level-night, .level-medals-plate)::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+}
+
+/* After the ending every finished board carries its house rule on the other corner (#2516): a word on a tar plate, gilt once one is called. */
+.level-rule {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+}
+
+/* An upright phone's plate for a ride's medals (#3145), on the board's bottom corner beside their row: up from the board's
+   end whether its ticket hangs there or not. */
+.level-medals-plate {
+  position: relative;
+  align-self: flex-end;
+  margin: -38px 4px 4px;
+}
+
+.level-rule,
+.level-medals-plate {
+  z-index: 1;
+  padding: 3px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--fair-cream);
+  background: var(--fair-tar);
+  cursor: pointer;
+  rotate: var(--tilt);
+  transition: transform 150ms ease-out, rotate 150ms ease-out, opacity 0.3s;
+}
+
+:is(.level-rule, .level-medals-plate) span {
+  display: block;
+  padding: 0 8px;
+  border-radius: 4px;
+  line-height: 28px;
+}
+
+.level-rule:not([data-rule='none']) span,
+.level-medals-plate[aria-expanded='true'] span {
+  color: var(--fair-tar);
+  background: var(--fair-gilt);
+}
+
+.level-night svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  padding: 4px;
+  border-radius: 4px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.level-night-moon {
+  stroke-width: 0;
+}
+
+.level-night[data-light='sun'] .level-night-sun {
+  color: var(--fair-tar);
+  background: var(--fair-gilt);
+}
+
+.level-night[data-light='moon'] .level-night-moon {
+  color: var(--fair-cream);
+  background: var(--fair-night);
+}
+
+/* Flipped to the Night Ride: the board and its lining dim to the night, the plate goes dark with the world's colour in
+   its letters, and the postcard shows the level after dark. */
+.level-card.is-night :is(.fair-board, .fair-lining > span) {
+  background: var(--fair-night);
+}
+
+.level-card.is-night .fair-lining {
+  background: var(--fair-gilt-block);
+}
+
+.level-card.is-night .level-plate {
+  color: var(--plate);
+  background: var(--fair-tar);
+}
+
+/* Boarded up: planks across the picture, a plain plate, and what opens it. */
+.level-card.locked {
+  cursor: not-allowed;
+}
+
+.level-card.locked .level-plate {
+  color: var(--fair-cream);
+  background: var(--fair-oxblood-deep);
+}
+
+.level-card-locked-hint {
+  margin-top: auto;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--fair-gilt);
+}
+
+/* What lives in a boarded world peeks through the gap between its planks (#2364), one drawing each in ui/screens/peeks.
+   Half of each drawing is empty: --peek-away shows that half, --peek-out the creature. */
+.level-card[data-level="level2"] { --peek: url('./peeks/level2.svg'); }
+.level-card[data-level="level3"] { --peek: url('./peeks/level3.svg'); }
+.level-card[data-level="level4"] { --peek: url('./peeks/level4.svg'); }
+.level-card[data-level="level5"] { --peek: url('./peeks/level5.svg'); }
+.level-card[data-level="level6"] { --peek: url('./peeks/level6.svg'); }
+.level-card[data-level="level7"] { --peek: url('./peeks/level7.svg'); }
+.level-card[data-level="level8"] { --peek: url('./peeks/level8.svg'); }
+.level-card[data-level="level9"] { --peek: url('./peeks/level9.svg'); }
+.level-card[data-level="level10"] { --peek: url('./peeks/level10.svg'); }
+.level-card.locked {
+  --peek-away: 0 0;
+  --peek-out: 0 100%;
+}
+
+.level-card.locked:is([data-level="level6"], [data-level="level7"], [data-level="level10"]) {
+  --peek-away: 0 100%;
+  --peek-out: 0 0;
+}
+
+.level-card.locked:is([data-level="level8"], [data-level="level9"]) {
+  --peek-out: 100% 0;
+}
+
+/* ::before, so the planks paint over it. */
+.level-card.locked .level-postcard::before {
+  content: '';
+  position: absolute;
+  top: 28%;
+  right: 8%;
+  height: 45%;
+  aspect-ratio: 44 / 45;
+  background: var(--peek, none) var(--peek-away) / 100% 200% no-repeat;
+  transition: background-position 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.level-card.locked:is([data-level="level8"], [data-level="level9"]) .level-postcard::before {
+  right: 0;
+  background-size: 200% 100%;
+}
+
+.level-card.locked:is(:hover, :focus) .level-postcard::before {
+  background-position: var(--peek-out);
+}
+
+/* A phone has no hover: the creature comes out as its board scrolls through the middle of the screen. */
+@media (hover: none) {
+  @supports (animation-timeline: view()) {
+    .level-card.locked {
+      view-timeline: --boarded;
+    }
+
+    .level-card.locked .level-postcard::before {
+      animation: level-peek linear both;
+      animation-timeline: --boarded;
+    }
+  }
+}
+
+@keyframes level-peek {
+  0%, 30% { background-position: var(--peek-away); }
+  42%, 72% { background-position: var(--peek-out); }
+  84%, 100% { background-position: var(--peek-away); }
+}
+
+/* Standing still, it is already out. */
+@media (prefers-reduced-motion: reduce) {
+  .level-card.locked .level-postcard::before {
+    background-position: var(--peek-out);
+    transition: none;
+    animation: none;
+  }
+}
+.reduce-motion .level-card.locked .level-postcard::before {
+  background-position: var(--peek-out);
+  transition: none;
+  animation: none;
+}
+
+/* The tickets have no FairBoard, so they cast the same hard tar shadow themselves. */
+.level-card-daily,
+.level-card-rush,
+.level-card-tour {
+  filter: drop-shadow(6px 8px 0 var(--fair-tar));
+}
+
+/* The three mode tickets: among the boards on wrapping rows and phones, a column of their own on the board wall. */
+.level-booth {
+  display: contents;
+}
+
+/* The mode tickets (Daily Run, Boss Rush, Grand Tour): cream card, oxblood ink, the stub above a perforation. */
+.level-ticket {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas: 'stub' 'art' 'body';
+  gap: 0.6rem;
+  padding: 14px 20px 20px;
+  color: var(--fair-oxblood);
+  background: var(--fair-cream);
+}
+
+.level-ticket-stub {
+  grid-area: stub;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.1rem 0.5rem;
+  padding: 0 4px 0.5rem;
+  border-bottom: 2px dashed var(--fair-oxblood);
+}
+
+.level-ticket-title {
+  font-family: 'Ultra', serif;
+  font-size: 1.375rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.level-ticket-date {
+  font-variation-settings: 'opsz' 40;
+  font-size: 1.125rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.level-ticket .level-postcard {
+  grid-area: art;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--fair-oxblood);
+}
+
+/* The ticket is cream already: a cream border would only fray the picture's corners. */
+.level-ticket .level-postcard-still {
+  border: 0;
+}
+
+.level-ticket .level-card-body {
+  margin-top: 0;
+}
+
+/* Gilt doesn't read on the ticket's cream: what opens the Boss Rush and the Grand Tour is in its ink. */
+.level-card-rush .level-card-locked-hint,
+.level-card-tour .level-card-locked-hint {
+  color: var(--fair-oxblood);
+}
+
+/* The week's stamp card (#2625): a stamped day is a filled disc with a star, a missed one is crossed out, today's box is
+   heavy and one still to come thin. */
+.stamp-card {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 30px));
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.stamp-box {
+  min-height: 0;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--fair-oxblood);
+  border-radius: 3px;
+  font: 700 1.0625rem / 0 'Big Shoulders', sans-serif;
+}
+
+.stamp-box[data-today='true'] {
+  outline: 2px solid var(--fair-oxblood);
+}
+
+.stamp-box[data-stamp='missed'] {
+  border-style: dashed;
+  font-size: 1.375rem;
+}
+
+.stamp-box[data-stamp='stamped'] {
+  border-radius: 50%;
+  background: var(--plate);
+  rotate: -8deg;
+}
+
+.stamp-box svg {
+  width: 72%;
+  fill: var(--fair-tar);
+}
+
+/* A full week's gold stamp, kept on the ticket's stub. */
+.gold-stamp {
+  align-self: center;
+  width: 28px;
+  margin: -4px 0;
+  padding: 3px;
+  border: 2px solid var(--fair-gilt-block);
+  border-radius: 50%;
+  background: var(--fair-gilt);
+  rotate: 12deg;
+}
+
+.gold-stamp svg {
+  display: block;
+  fill: var(--fair-oxblood);
+}
+
+/* The board wall (#1191): the worlds in rows, the mode tickets (Daily Run, Boss Rush, Grand Tour: modes, not rides) a booth column at their end,
+   so ten worlds make two rows on 1280x720 at the boards' old size; a tablet held upright has its own four columns below, narrower or
+   short screens keep the wrapping rows. */
+@media (min-width: 960px) and (min-height: 521px) {
+  .level-select {
+    --wall-cols: 4;
+    --board-w: clamp(176px, 15.6vw, 206px);
+    --booth-w: clamp(160px, 13.125vw, 184px);
+    --wall-gap: 14px;
+    --wall-w: calc(var(--wall-cols) * (var(--board-w) + var(--wall-gap)) + var(--booth-w));
+  }
+
+  .level-select-header,
+  .level-prizes,
+  .level-grid {
+    width: min(var(--wall-w), 100%);
+  }
+
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--wall-cols), var(--board-w)) var(--booth-w);
+    gap: 1.4rem var(--wall-gap);
+  }
+
+  /* Three tickets beside two rows of boards (#1299), in a column of their own: a Daily line that wraps lengthens the
+     booth, not the boards' rows (#2800). */
+  .level-booth {
+    grid-column: -2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .level-booth > .level-card {
+    width: auto;
+  }
+}
+
+/* A ticket drops its postcard to fit beside the boards. */
+@media (min-width: 740px) and (min-height: 521px) {
+  .level-grid .level-ticket .level-postcard {
+    display: none;
+  }
+
+  .level-ticket {
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'stub' 'body';
+    padding: 10px 14px 12px;
+  }
+
+  .level-ticket-title {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 1220px) and (min-height: 521px) {
+  .level-select[data-wall='5'] {
+    --wall-cols: 5;
+  }
+}
+
+/* A tablet on its side (#3076) has the width for five boards only when they share it out, and no height for a third row. */
+@media (min-width: 1000px) and (max-width: 1219px) and (min-height: 521px) and (max-height: 899px) {
+  .level-select[data-wall='5'] {
+    --wall-cols: 5;
+    --booth-w: 168px;
+    --wall-w: 100%;
+  }
+
+  .level-grid {
+    grid-template-columns: repeat(var(--wall-cols), minmax(0, 1fr)) var(--booth-w);
+  }
+
+  .level-card {
+    width: 100%;
+  }
+
+  .level-ticket-title {
+    font-size: 1.125rem;
+  }
+}
+
+/* A tablet held upright (#3076): four boards to a row, and the tickets fill the two places ten rides leave in the third,
+   the Daily Run beside the other two. */
+@media (min-width: 740px) and (max-width: 959px) and (min-height: 521px) {
+  .level-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 14px;
+  }
+
+  .level-card {
+    width: 100%;
+  }
+
+  .level-booth {
+    display: grid;
+    grid-column: span 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+  }
+
+  .level-card-daily {
+    grid-row: span 2;
+  }
+
+  /* Two tickets tall, so it has room for its picture. */
+  .level-grid .level-card-daily .level-postcard {
+    display: block;
+  }
+
+  .level-card-daily .level-ticket {
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: 'stub' 'art' 'body';
+  }
+
+  .level-ticket-title {
+    font-size: 1.125rem;
+  }
+
+  /* Narrow feats (#3092): the ride's name wraps to leave them its room, and a line may take three. */
+  .level-prizes {
+    grid-template-columns: min-content repeat(4, minmax(0, 1fr));
+    column-gap: 0.5rem;
+    height: calc(1.125rem * 1.05 + 3 * 1rem * 1.1 + 8px);
+    padding-inline: 12px;
+  }
+
+  .level-prizes .level-feat {
+    column-gap: 0.25rem;
+  }
+
+  .level-prizes .level-feat-line {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+
+  .level-prizes-name {
+    padding-right: 0.6rem;
+    font-size: 1.125rem;
+    white-space: normal;
+  }
+
+  .level-prizes .level-feat-name {
+    font-size: 1rem;
+  }
+}
+
+/* Launch: the picked board comes forward, the rest fall back. */
+.level-select.is-launching .level-card {
+  opacity: 0.2;
+  transform: scale(0.96);
+  transition-duration: 0.3s;
+}
+
+.level-select.is-launching .level-card.is-selected {
+  z-index: 1;
+  opacity: 1;
+  rotate: 0deg;
+  transform: scale(1.06);
+}
+
+.level-select.is-launching :is(.level-rule, .level-night, .level-medals-plate) {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-card,
+  .level-rule,
+  .level-night,
+  .level-medals-plate,
+  .level-select.is-launching .level-card,
+  .level-select.is-launching .level-card.is-selected,
+  .level-card:focus-visible {
+    transform: none;
+    transition: opacity 0.3s;
+  }
+}
+.reduce-motion :is(.level-card, .level-rule, .level-night, .level-medals-plate, .level-select.is-launching .level-card, .level-select.is-launching .level-card.is-selected, .level-card:focus-visible) {
+  transform: none;
+  transition: opacity 0.3s;
+}
+
+/* Short landscape screens (phones on their side): smaller boards, four to a row, no description. */
+@media (max-height: 520px) and (min-width: 601px) {
+  .level-select-header {
+    grid-template-columns: 1fr auto 1fr auto;
+    margin-bottom: 0.9rem;
+  }
+
+  .level-select-header h2.fair-title {
+    font-size: 2rem;
+  }
+
+  .level-grid {
+    gap: 1rem 0.9rem;
+  }
+
+  .level-card {
+    width: clamp(150px, 15.6vw, 180px);
+  }
+
+  .level-card:not(.has-rule) .level-board .level-card-desc {
+    display: none;
+  }
+
+  /* The switches and the name plate would leave little of a picture this small. */
+  .level-board.fair-board {
+    padding: 14px;
+  }
+
+  .level-plate {
+    margin-top: -4px;
+    font-size: 1rem;
+  }
+}
+
+/* Phones: one board per row, the picture on the left. */
+@media (max-width: 600px) {
+  .level-select-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 0.6rem;
+    width: min(480px, 100%);
+  }
+
+  .level-select-header h2.fair-title {
+    order: -1;
+    flex-basis: 100%;
+    font-size: 2.125rem;
+  }
+
+  .level-select-back {
+    margin-right: auto;
+  }
+
+  .level-grid {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: min(480px, 100%);
+    padding-right: 6px;
+  }
+
+  .level-card {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .level-prizes {
+    display: none;
+  }
+
+  .level-slot {
+    flex-direction: column;
+  }
+
+  /* Its shadow falls on the ticket. */
+  .level-slot > .level-card {
+    z-index: 1;
+  }
+
+  .level-slot > .level-feats {
+    display: grid;
+    margin: 0 14px;
+    border-radius: 0 0 4px 4px;
+    rotate: var(--tilt);
+  }
+
+  /* A row of their own, clear of the Medals plate at 360 px. */
+  .level-medals {
+    flex-basis: 100%;
+    gap: 0;
+  }
+
+  .level-medals .fair-medal {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* The switch sits on the plate's row, so a long name stops short of it. */
+  .level-slot .level-plate {
+    margin-right: 52px;
+  }
+
+  :is(.level-grid, .level-booth) > * {
+    --tilt: -0.4deg;
+  }
+
+  :is(.level-grid, .level-booth) > :nth-child(3n + 2) {
+    --tilt: 0.35deg;
+  }
+
+  :is(.level-grid, .level-booth) > :nth-child(3n) {
+    --tilt: -0.15deg;
+  }
+
+  .level-board.fair-board {
+    /* The picture gives way to a long name beside a switch, or the wall scrolls sideways. */
+    grid-template-columns: minmax(0, 42%) 1fr;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'art plate' 'art body';
+    column-gap: 0.75rem;
+    padding: 16px;
+  }
+
+  .level-card .level-postcard {
+    aspect-ratio: auto;
+    min-height: 84px;
+  }
+
+  .level-plate {
+    justify-self: start;
+    margin-top: 0;
+    font-size: 1.125rem;
+    text-align: left;
+  }
+
+  .level-card-desc,
+  .level-card-locked-hint {
+    text-align: left;
+  }
+
+  .level-ticket {
+    grid-template-columns: 42% 1fr;
+    grid-template-areas: 'stub stub' 'art body';
+    column-gap: 0.75rem;
+  }
+
+  .level-ticket .level-postcard {
+    aspect-ratio: auto;
+    min-height: 72px;
+  }
+
+  /* On top, above the fold: the reason to come back each day. */
+  .level-card-daily {
+    order: -1;
+  }
+
+  .level-card:focus-visible,
+  .level-card:hover,
+  .level-slot:has(> :focus-visible) > * {
+    transform: none;
+  }
+}
+
+/* The level select's prize shelf (#2225): under the title, ten hooks a row, on narrow screens; beside it, in two rows, on
+   the wall layout, where a 1280x720 screen has no height to spare. */
+.prize-shelf {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.prize-shelf-line {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--fair-cream);
+}
+
+.prize-shelf-hooks {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  row-gap: 4px;
+  width: min(340px, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The booth's gun finishes (#2560), beside the shelf: a painted gun each, the locked ones with the stars they take. */
+.gun-finishes {
+  position: relative;
+  outline: none;
+  grid-column: 1 / -1;
+}
+
+.gun-finish-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 4px;
+}
+
+.gun-finish-row > p {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+.gun-finish-plate {
+  display: none;
+}
+
+.gun-finish {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 46px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.gun-finish > svg,
+.gun-finish-plate svg {
+  width: 38px;
+  filter: drop-shadow(1px 2px 0 var(--fair-tar));
+}
+
+.gun-finish[aria-checked='true'] {
+  border-color: var(--fair-gilt);
+  background: var(--fair-oxblood-deep);
+}
+
+.gun-finish:focus-visible {
+  outline: 3px solid var(--fair-cream);
+}
+
+.gun-finish:disabled {
+  pointer-events: none;
+}
+
+.gun-finish:disabled > svg {
+  opacity: 0.45;
+}
+
+.gun-finish span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: 600 1.0625rem / 1 'Big Shoulders', sans-serif;
+  color: var(--fair-cream);
+}
+
+.gun-finish span svg {
+  width: 14px;
+  fill: var(--fair-gilt);
+}
+
+/* Its price is words, so it is a row to itself. */
+.gun-finish[data-price]:disabled {
+  flex-direction: row;
+  gap: 8px;
+  width: 100%;
+  height: 24px;
+}
+
+/* No height to spare on the wall layout, a tablet or a phone: the row opens over what is under it, from a plate with the picked gun on it. */
+@media (min-width: 740px), (max-width: 600px), (max-height: 520px) {
+  .gun-finish-plate {
+    display: block;
+    width: 62px;
+  }
+
+  .gun-finish-row {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 360px;
+    padding: 10px 6px;
+    border-radius: 5px;
+    background: var(--fair-oxblood);
+    box-shadow: 6px 8px 0 var(--fair-tar);
+  }
+
+  .gun-finish-plate[aria-expanded='false'] + .gun-finish-row {
+    display: none;
+  }
+}
+
+/* A phone's wall is rides first (#3016), on the same query as LevelSelectScreen's `phoneWall`. */
+@media (max-width: 600px), (max-height: 520px) {
+  .gun-finishes {
+    grid-column: auto;
+  }
+
+  .gun-finish-plate {
+    width: 50px;
+    padding-inline: 0;
+  }
+
+  .gun-finish-row {
+    box-sizing: border-box;
+    width: 288px;
+    padding: 12px;
+  }
+
+  .gun-finish {
+    width: 63px;
+  }
+
+  .level-select > .prize-shelf {
+    flex: none;
+    order: 1;
+    width: min(480px, 100%);
+    margin-top: 1.4rem;
+  }
+
+  .level-prizes {
+    height: auto;
+    margin: 1.4rem 0 0;
+  }
+
+  .level-prizes .level-feat-line {
+    display: block;
+  }
+
+  .level-prizes,
+  .level-select-foot {
+    order: 1;
+  }
+}
+
+@media (min-width: 740px) and (min-height: 521px) {
+  .level-select-header {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    gap: 0 1.25rem;
+  }
+
+  .level-select-ending {
+    grid-column: 6;
+    grid-row: 1;
+  }
+
+  .prize-shelf {
+    grid-column: 3;
+    grid-row: 1;
+    flex-direction: row;
+    gap: 0.75rem;
+  }
+
+  .level-select-corner {
+    grid-column: 5;
+  }
+
+  .level-select-header:has(.level-select-ending) {
+    column-gap: 0.8rem;
+  }
+
+  .gun-finishes {
+    grid-column: 4;
+    grid-row: 1;
+  }
+
+  /* On one line while the hooks keep 200px beside it. */
+  .prize-shelf > .prize-shelf-line {
+    text-align: right;
+    text-wrap: balance;
+  }
+
+  .prize-shelf-hooks {
+    flex: 1 0 200px;
+    grid-template-columns: repeat(var(--wide-row), minmax(0, 1fr));
+    row-gap: 1px;
+    width: auto;
+  }
+
+  .level-select-header {
+    margin-bottom: 0.1rem;
+  }
+}
+
+/* Under 1220 px the header closes up. */
+@media (min-width: 740px) and (max-width: 1219px) and (min-height: 521px) {
+  .level-select-header,
+  .level-select-header:has(.level-select-ending) {
+    column-gap: 0.6rem;
+  }
+
+  .level-select-header h2.fair-title {
+    font-size: 1.75rem;
+  }
+}
+
+/* A tablet held upright gives the prizes a line of their own under the plates (#3076). */
+@media (min-width: 740px) and (max-width: 959px) and (min-height: 521px) {
+  .level-select-header {
+    row-gap: 0.6rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .prize-shelf {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* On one line with them, the ending's plate would squeeze the prizes away (#2580), so with it the shelf keeps its hooks and
+   leaves its line to screen readers. */
+@media (min-width: 960px) and (max-width: 1219px) and (min-height: 521px) {
+  .level-select-header:has(.level-select-ending) .prize-shelf > .prize-shelf-line {
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Pass the gun (#2623): the way in under the level wall. */
+.level-select-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.9rem;
+  margin: 1.4rem 0 0.8rem;
+}
+
+.level-select-pass {
+  padding: 0.7rem 1.2rem 0.6rem;
+  font-size: 1.375rem;
+}
+
+.level-select-pass span {
+  display: block;
+  font-variation-settings: 'opsz' 10;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+/* A laptop's window (#2940), closed up so ten starred boards are whole at 650 px, with Pass the Gun under them at 720;
+   from 900 px the wall fits at its full size. A tablet held upright has three rows to fit, so it closes up at any height (#3076). */
+@media (min-width: 960px) and (min-height: 521px) and (max-height: 899px), (min-width: 740px) and (max-width: 959px) and (min-height: 521px) {
+  .level-select {
+    padding-block: calc(0.6rem + env(safe-area-inset-top)) calc(0.6rem + env(safe-area-inset-bottom));
+  }
+
+  .level-prizes {
+    margin-bottom: 0.6rem;
+  }
+
+  .level-grid {
+    row-gap: 0.8rem;
+  }
+
+  /* Room for the focus outline when the keys scroll to a board. */
+  .level-card {
+    scroll-margin: 10px;
+  }
+
+  .level-board.fair-board {
+    padding: 16px;
+  }
+
+  .level-plate {
+    margin-top: -18px;
+    font-size: 1.125rem;
+  }
+
+  .level-board .level-card-body {
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .level-board .level-card-meta {
+    column-gap: 0.25rem;
+  }
+
+  .level-board .level-card-best {
+    order: 1;
+    flex-basis: 100%;
+    text-align: center;
+  }
+
+  .level-board .fair-stars {
+    gap: 2px;
+  }
+
+  .level-board :is(.fair-stars svg, .fair-medal) {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* The booth keeps to the two rows beside it on the day its Daily line is longest (#2800). */
+  .level-booth {
+    gap: 8px;
+  }
+
+  .level-booth .level-ticket {
+    gap: 0.35rem;
+    padding-block: 7px 9px;
+  }
+
+  .level-booth .level-ticket-stub {
+    padding-bottom: 0.3rem;
+  }
+
+  .level-select-foot {
+    margin: 0.8rem 0 0.3rem;
+  }
+
+  .level-select-pass {
+    padding-block: 0.45rem 0.35rem;
+  }
+
+  .level-select-pass span {
+    display: inline;
+    margin-left: 0.4rem;
+  }
+}
+
+/* The smallest upright tablets win back the prize ticket's third line. */
+@media (min-width: 740px) and (max-width: 959px) and (min-height: 521px) and (max-height: 1100px) {
+  .level-grid {
+    row-gap: 0.4rem;
+  }
+
+  .level-select-foot {
+    margin-top: 0.5rem;
+  }
+}
+
+/* A laptop's window with the browser's bars on (#3092): pictures and stars, no descriptions, so two rows of boards and the
+   plates under them are whole from 585 px. */
+@media (min-width: 960px) and (min-height: 541px) and (max-height: 699px) {
+  .level-prizes {
+    margin-bottom: 0.4rem;
+  }
+
+  .level-grid {
+    row-gap: 0.5rem;
+  }
+
+  .level-card:not(.has-rule) .level-board .level-card-desc,
+  :is(.level-card-rush, .level-card-tour) .level-card-desc {
+    display: none;
+  }
+
+  .level-card .level-board .level-postcard {
+    aspect-ratio: 5 / 2;
+  }
+
+  .level-booth .level-ticket {
+    padding-block: 5px 6px;
+  }
+
+  .level-booth .locked .level-ticket-date {
+    display: none;
+  }
+
+  .level-select-foot {
+    margin: 0.6rem 0 0.3rem;
+  }
+}
+
+/* A tablet's boards are the narrowest: the longest name, Neon Metropolis, stays inside its board. */
+@media (min-width: 1000px) and (max-width: 1219px) and (min-height: 521px) and (max-height: 899px), (min-width: 740px) and (max-width: 959px) and (min-height: 521px) {
+  .level-board.fair-board {
+    padding: 14px;
+  }
+
+  .level-plate {
+    padding-inline: 0.3rem;
+  }
+}
+
+@media (min-width: 1000px) and (max-width: 1099px) and (min-height: 521px) and (max-height: 899px) {
+  .level-plate {
+    font-size: 1rem;
+  }
+}

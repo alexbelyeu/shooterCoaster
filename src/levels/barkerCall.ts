@@ -99,11 +99,15 @@ export function balloonPoints(calls: readonly BarkerCall[], colour: number, t: n
   return i >= 0 && calls[i].colour === colour ? SCORE_VALUES.balloon * BARKER_CALL.multiplier : SCORE_VALUES.balloon
 }
 
+/** Whether a wave comes before the boss: nobody calls in its fight. */
+export const sentDuringCalls = (level: Pick<LevelConfig, 'boss'>, w: Pick<EnemyWave, 'spawnDelay'>) => (w.spawnDelay ?? 0) < (level.boss?.at ?? Infinity)
+
 /**
  * What the call adds to `maxScore`: the called share of the balloons' base (one in `CALL_COLOURS`), paid once more. A
  * rider who follows the call earns it; one who shoots whatever is nearest earns a fifth of it.
  */
-export function barkerCallBonus(waves: readonly EnemyWave[]): number {
+export function barkerCallBonus(level: Pick<LevelConfig, 'enemies' | 'boss'>): number {
+  const waves = level.enemies.filter((w) => sentDuringCalls(level, w))
   // A balloon animal's loose balloons are its colour, called with it (#1608); the animal itself pays its own.
   const balloons = waves.reduce((n, w) => n + (w.type === 'balloon' ? w.count : 0), looseBalloonCount(waves))
   return (balloons * SCORE_VALUES.balloon * (BARKER_CALL.multiplier - 1)) / CALL_COLOURS

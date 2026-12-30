@@ -13,6 +13,7 @@ import { reloadIntoRide } from '@/app/rideAgain'
 import { prefersReducedMotion } from '@/ui/reducedMotion'
 import { FairBoard } from '@/ui/Fair'
 import { dropEarlierPresses } from '@/input/pointerInput'
+import { loadHeld } from '@/testing/e2eState'
 import LevelPostcard from './LevelPostcard'
 import ShootingGallery from './ShootingGallery'
 
@@ -89,7 +90,7 @@ export default function LoadingScreen() {
       skipStage(audioLate || !isAudioReady() ? 'audio' : undefined)
       if (bar.current) bar.current.style.transform = `scaleX(${loadFraction()})`
       const waitingOn = pendingStage(s.sceneReady)
-      const stuck = waitingOn && stalledStage(dog, now, loadMoves(), waitingOn)
+      const stuck = waitingOn && !loadHeld() ? stalledStage(dog, now, loadMoves(), waitingOn) : null
       if (stuck === 'audio') audioLate = true
       else setStalled(stuck)
       settled = waitingOn === null ? settled + 1 : 0
