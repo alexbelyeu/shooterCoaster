@@ -52,7 +52,7 @@ export function iceCaveArchPoint(f: TrackFrame, s: number, crown: number, j: num
   return { x, y: foot + (top - foot) * Math.sqrt(Math.sin(a)), z }
 }
 
-/** How far the ice outside heaves up at ring `k`, facet column `j`: blocks and hollows, none at its feet or round the mouth's own ice. */
+/** How far the ice outside heaves up at ring `k` (`u` into the cave), facet column `j`: none where its edges or the mouth's own ice join it. */
 function relief(k: number, u: number, j: number): number {
   if (k === 0 || j === 0 || j === ICE_CAVE.facets || inMouth(Math.cos((Math.PI * j) / ICE_CAVE.facets) * ICE_CAVE.halfWidth, u)) return 0
   return ICE_CAVE.relief * (0.5 + 0.5 * wobble(k * 2.1, j * 1.9))

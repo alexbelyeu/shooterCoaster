@@ -5,9 +5,8 @@ import { VEIN, type FacetBuffer } from './facetBuffer'
 import { sink, wall } from './iceCaveFigures'
 
 /**
- * The ice cave's mouth as the rider sees it from the top of the dive (#3174): a great arch of broken blue ice lying on
- * the vault's front slope, round a hollow that glows from its depths, with icicles over it. The way in is still the low
- * slot under the lip (the near miss); this is what it looks like it leads to. The hollow is lit, not black: skuas are black.
+ * The ice cave's mouth as seen from the top of the dive (#3174), lying on the vault's front slope; the way in is still the
+ * low slot under the lip (the near miss). The hollow is lit, not dark, because the skuas flying over it are black.
  */
 
 /** The arch's half width across the rails and its reach up the slope from the lip. */
@@ -16,7 +15,7 @@ const REACH = 125
 /** Facets round the arch. */
 const AROUND = 16
 
-/** The hollow, arch within arch, each a ledge higher and dimmer than the one inside it: its inner and outer share of the mouth's size, height over the slope, glow. */
+/** The hollow's ledges, from the middle out: inner and outer share of the mouth's size, height over the slope, glow. */
 const LEDGES = [[0, 0.36, 10, 3.6], [0.36, 0.63, 20, 1.9], [0.63, 0.93, 30, 0.6]] as const
 /** The brow, from the hollow out: share of the mouth's size and height over the slope. */
 const BROW = [[0.9, 28], [0.98, 58], [1.12, 52], [1.26, -4]] as const
@@ -31,17 +30,14 @@ type OnSlope = (lateral: number, u: number, lift: number) => Vec3
 /** Whether the mouth's own ice covers a point of the slope, so the vault's relief leaves it alone. */
 export const inMouth = (lateral: number, u: number) => Math.abs(lateral) < 1.5 * HALF_WIDTH && u < 1.5 * REACH
 
-/** The broken edge: each facet of the brow sits a little in or out. */
 const jag = (i: number, share: number) => 1 + 0.08 * Math.sin(i * 2.4 + share * 9) * Math.sin((Math.PI * i) / AROUND)
 
-/** Adds the mouth to the vault's outer shell. */
 export function addIceCaveMouth(shell: FacetBuffer, onSlope: OnSlope, groundFn: HeightFunction) {
   const at = (i: number, share: number, lift: number) => {
     const a = (Math.PI * i) / AROUND
     const r = share * jag(i, share)
     return onSlope(Math.cos(a) * r * HALF_WIDTH, Math.sin(a) * r * REACH, lift)
   }
-  // The brow's blocks stand a little higher or lower than their neighbours.
   const brow = (i: number, r: number) => at(i, BROW[r][0], BROW[r][1] + (i % 3) * 5)
   for (let i = 0; i < AROUND; i++) {
     const facet = 1 + 0.22 * Math.sin(i * 5.1)
@@ -52,7 +48,7 @@ export function addIceCaveMouth(shell: FacetBuffer, onSlope: OnSlope, groundFn: 
     })
     for (let r = 1; r < BROW.length; r++) shell.quad(brow(i, r - 1), brow(i, r), brow(i + 1, r), brow(i + 1, r - 1), BROW_COLORS[r - 1])
   }
-  // The hollow's front, down to the slot the rails go in by.
+  // The hollow's front, down to the lip.
   for (const side of [-1, 1]) {
     for (const [from, to, , glow] of LEDGES) {
       const [a, b] = [from * side * HALF_WIDTH, to * side * HALF_WIDTH]
@@ -60,7 +56,7 @@ export function addIceCaveMouth(shell: FacetBuffer, onSlope: OnSlope, groundFn: 
       shell.quad(onSlope(a, 1, 29), onSlope(b, 1, 29), onSlope(b, -2, -wall), onSlope(a, -2, -wall), HOLLOW_ICE, VEIN, [g0, g1, g1, g0])
     }
   }
-  // The brow's legs, down into the snow either side of the slot.
+  // The brow's legs, into the snow.
   const foot = ({ x, z }: Vec3) => ({ x, y: groundFn(x, z) - sink, z })
   for (const side of [-1, 1]) {
     const i = side < 0 ? AROUND : 0
@@ -70,7 +66,7 @@ export function addIceCaveMouth(shell: FacetBuffer, onSlope: OnSlope, groundFn: 
     shell.quad(brow(i, 1), crest, inner, brow(i, 0), BROW_COLORS[0])
     shell.quad(brow(i, 1), crest, outer, brow(i, 3), BROW_COLORS[1])
   }
-  // Icicles from the brow down over the hollow, ending well above the rails' way in.
+  // Icicles over the hollow.
   for (let i = 2; i <= AROUND - 2; i++) {
     const a = (Math.PI * i) / AROUND
     const l = Math.cos(a) * 0.97 * HALF_WIDTH
