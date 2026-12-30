@@ -5,6 +5,17 @@ import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { NOT_LOADED, levelReady, startLevelReady } from './level.mjs'
 import { SPEED_SCAN } from './ride.mjs'
 
+/** Every click, key and resize waits for the scene behind the menu, slow in a software renderer, so it runs undrawn while a step reads the layout (#3182). */
+const holdDraws = (page, hold) => page.evaluate((h) => { window.__SC_TEST__.holdDraws = h }, hold)
+
+/** A screenshot (of `target`, or the whole page) with the scene drawn at the page's size, then held again. */
+async function drawnShot(page, file, target = page) {
+  await holdDraws(page, false)
+  await waitFrames(page, 2, { maxMs: 10000, pollMs: 50 })
+  await target.screenshot({ path: path.join(OUT, file), timeout: SHOT_TIMEOUT })
+  await holdDraws(page, true)
+}
+
 /** #2560: at 4 stars, up from the board of `level` to the plate, the tin finish picked by keys (a gamepad sends the same), saved, and back down. */
 async function gunFinishProblems(page, level) {
   const problems = []
@@ -18,7 +29,7 @@ async function gunFinishProblems(page, level) {
     locked: [...document.querySelectorAll('.gun-finish:disabled')].map((b) => b.textContent.trim()).join(),
   }))
   if (seen.picked !== 'tin' || seen.saved !== 'tin' || seen.locked !== '8,14,20,25,30,five stamps in a week') problems.push(`gun finishes at 4 stars: ${JSON.stringify(seen)}`)
-  await page.screenshot({ path: path.join(OUT, 'levelSelect-finishes.png'), timeout: SHOT_TIMEOUT })
+  await drawnShot(page, 'levelSelect-finishes.png')
   // A best week of five opens the Stamp ink, which sits after the still-locked gold: the arrows must step over the disabled ones to it.
   await page.evaluate(() => window.__SC_TEST__.setStampCard({ days: [], best: 5 }))
   for (let i = 0; i < 6 && (await page.evaluate(() => document.activeElement?.dataset?.finish)) !== 'ink'; i++) await page.keyboard.press('ArrowRight')
@@ -73,6 +84,7 @@ export async function levelSelectCheck(page, levels) {
   )
   if (wrongStills.length) problems.push(`world pictures: ${wrongStills.join(', ')}`)
   await page.screenshot({ path: path.join(OUT, 'levelSelect.png'), timeout: SHOT_TIMEOUT })
+  await holdDraws(page, true)
 
   const layout = await page.evaluate(() => {
     const cards = [...document.querySelectorAll('.level-card')]
@@ -156,7 +168,7 @@ export async function levelSelectCheck(page, levels) {
       switches: document.querySelectorAll('[data-night]').length,
     }
   }, nightId)
-  await page.screenshot({ path: path.join(OUT, 'levelSelect-night.png'), timeout: SHOT_TIMEOUT })
+  await drawnShot(page, 'levelSelect-night.png')
   if (night.switches !== 1) problems.push(`${night.switches} Night Ride switches, expected 1 (only ${nightId} has its three stars)`)
   if (night.checked !== 'true' || !night.cardNight || !night.postcardNight || !night.onCorner)
     problems.push(`Night Ride switch on ${nightId} ${JSON.stringify(night)}, expected it checked, on the board's top corner, the board and its postcard at night`)
@@ -176,6 +188,7 @@ export async function levelSelectCheck(page, levels) {
     await page.waitForTimeout(700)
     const phaseAfterLocked = await page.evaluate(() => window.__SC_TEST__.phase())
     await page.keyboard.press('ArrowLeft')
+    await holdDraws(page, false)
     await page.evaluate(() => {
       window.__sawLaunch = false
       const root = document.querySelector('.level-select')
@@ -235,7 +248,7 @@ async function wallCheck(page, levels) {
     const off = rects.flatMap((r, i) => (r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight ? [name(i)] : []))
     return { cards: cards.length, overlaps, off, day: document.querySelector('.level-card-daily')?.dataset.daily }
   })
-  await page.screenshot({ path: path.join(OUT, 'levelSelect-wall.png'), timeout: SHOT_TIMEOUT })
+  await drawnShot(page, 'levelSelect-wall.png')
   if (figures.day !== LONGEST_DAILY) problems.push(`wall: the Daily ticket is for ${figures.day}, expected ${LONGEST_DAILY}`)
   const expectCards = levels.length + extra + 3
   if (figures.cards !== expectCards) problems.push(`wall: ${figures.cards} cards for ${levels.length + extra} worlds + Daily + Boss Rush + Grand Tour`)
@@ -310,7 +323,7 @@ async function starredWallProblems(page, levels) {
       if (seen.platesOff.length) problems.push(`out of sight at ${at}: ${seen.platesOff.join(', ')}`)
       if (seen.small.length) problems.push(`text under ${minPx} px at ${at}: ${seen.small.join(', ')}`)
       if (big && seen.span < BIG_WALL.share) problems.push(`the wall spans ${(seen.span * 100).toFixed(0)}% of the width at ${at}`)
-      if (starred === ids.length) await page.screenshot({ path: path.join(OUT, `levelSelect-starred-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+      if (starred === ids.length) await drawnShot(page, `levelSelect-starred-${width}x${height}.png`)
     }
   }
   // An upright tablet's prize ticket, the narrowest, prints every ride's medals whole (#3092).
@@ -542,15 +555,11 @@ export async function rebindPause(page, key) {
   }
 }
 
-/**
- * Settings' Controls (#998): Esc in the key prompt backs out of the prompt, not Settings; a pressed key binds and
- * saves; Reset clears it; at 390 px wide (no touch, so the list shows) the card keeps to the width
- * (settings-controls.png, settings-phone.png).
- */
+/** Settings' Controls (#998): the key prompt, binding and Reset, then the card at 390 px wide (no touch, so the list shows). */
 async function controlsProblems(page) {
   const problems = []
   await page.getByRole('button', { name: /^Pause key:/ }).click({ timeout: 30000 })
-  await page.screenshot({ path: path.join(OUT, 'settings-controls.png'), timeout: SHOT_TIMEOUT })
+  await drawnShot(page, 'settings-controls.png')
   await page.keyboard.press('Escape')
   await waitFrames(page, 2, { maxMs: 5000 })
   if (!(await page.locator('.settings-card').isVisible())) return ['Esc in the Controls key prompt closed Settings']
@@ -566,7 +575,7 @@ async function controlsProblems(page) {
     const card = document.querySelector('.settings-card')?.getBoundingClientRect()
     return { controls: !!document.querySelector('.settings-binds'), hScroll: root ? root.scrollWidth > root.clientWidth : true, right: card?.right ?? 0 }
   })
-  await page.screenshot({ path: path.join(OUT, 'settings-phone.png'), timeout: SHOT_TIMEOUT })
+  await drawnShot(page, 'settings-phone.png')
   if (!phone.controls) problems.push('no Controls list in Settings on a desktop browser')
   if (phone.hScroll || phone.right > 390) problems.push('Settings with Controls scroll sideways at 390 px')
   await page.setViewportSize(viewport)
@@ -595,6 +604,7 @@ async function steadyRideCheck(page) {
       return { roll: s.cameraPose()?.roll ?? NaN, tilt: s.cameraWeight.seatTilt, fovKick: s.cameraWeight.fovKick }
     })
   }
+  await holdDraws(page, true)
   try {
     let best = null
     let worstRoll = 0
@@ -607,20 +617,14 @@ async function steadyRideCheck(page) {
     }
     if (best.tilt < STEADY_BANK_MIN) problems.push(`no banked stretch in level 1's scan (most ${best.tilt.toFixed(1)}°)`)
     const shot = await read(best.t)
-    await page.screenshot({ path: path.join(OUT, 'settings-steady-ride.png'), timeout: SHOT_TIMEOUT })
+    await drawnShot(page, 'settings-steady-ride.png')
     return { problems, result: { at: best.t, seatTilt: shot.tilt, roll: shot.roll, worstRoll } }
   } finally {
-    await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false })
+    await page.evaluate(() => { Object.assign(window.__SC_TEST__, { holdLevelTime: false, holdDraws: false }) })
   }
 }
 
-/**
- * Settings from the title (settings.png): the card's layout, Esc back to the title, and the quality +
- * music volume picked there still set after a reload; the internal-device toggle (#446), last in the card,
- * shows the title's "not tracked" marker after that reload. The Comfort group (settings-comfort.png): Aim assist
- * Strong and Large crosshair (#1286) survive the reload too, and the title's reticle comes back bigger. Reduced camera
- * motion (#1823) starts off, survives the reload on, and rides level 1 with a level horizon (`steadyRideCheck`).
- */
+/** Settings from the title: the card's layout, what is picked there kept after a reload, then a Reduced camera motion ride (`e2e/README.md`). */
 export async function settingsCheck(page) {
   const problems = []
   if (!(await waitVisible(page, '.settings-button'))) return { id: 'settings', problems: ['no settings button on the title'] }
@@ -637,8 +641,9 @@ export async function settingsCheck(page) {
   await page.getByRole('radio', { name: 'Low', exact: true }).click({ timeout: 30000 })
   await page.waitForFunction(() => window.__SC_TEST__.graphics().quality === 'low', null, { timeout: 5000 }).catch(() => {})
   const picked = await page.evaluate(() => window.__SC_TEST__.graphics().quality)
+  await waitFrames(page, 2, { maxMs: 8000 })
+  await holdDraws(page, true)
   await page.locator('.settings-card input[type="range"]').first().fill('0.3')
-  // After Low: a software renderer takes seconds over a frame this big at any other quality.
   problems.push(...(await backInSightProblems(page, BIG_SIZES)))
   if (picked !== 'low') problems.push(`clicking Low set the quality to "${picked}"`)
   const aimDefault = await page.locator('[aria-labelledby="settings-aim-label"] [aria-checked="true"]').textContent()
@@ -656,7 +661,7 @@ export async function settingsCheck(page) {
   await steadySwitch.click({ timeout: 30000 })
   const comfort = page.locator('.settings-group', { has: page.locator('h3', { hasText: 'Comfort' }) })
   await comfort.scrollIntoViewIfNeeded()
-  await comfort.screenshot({ path: path.join(OUT, 'settings-comfort.png'), timeout: SHOT_TIMEOUT })
+  await drawnShot(page, 'settings-comfort.png', comfort)
   problems.push(...(await controlsProblems(page)))
   const internalSwitch = page.locator('.settings-card input[role="switch"]').last()
   const lastRow = await internalSwitch.evaluate((el) => {
@@ -677,7 +682,10 @@ export async function settingsCheck(page) {
     }
     return page.evaluate(() => window.__SC_TEST__.gpuMemory().textures)
   }
+  await holdDraws(page, false)
   const texturesAfterOne = await cycleQuality(1)
+  // Undrawn frames still make the composer's targets.
+  await holdDraws(page, true)
   const texturesAfterThree = await cycleQuality(2)
   if (texturesAfterThree > texturesAfterOne)
     problems.push(`GPU textures grew ${texturesAfterOne} -> ${texturesAfterThree} over 6 more quality changes (old composer render targets not freed?)`)
@@ -722,10 +730,7 @@ export async function settingsCheck(page) {
   }
 }
 
-/**
- * `?quality=low` (#35) against the default on the same level, seed and frozen track point, both at device
- * dpr 2: dpr 1 instead of 2, no contact shadows, fewer draw calls (no bloom passes). `<id>-low.png`.
- */
+/** `?quality=low` (#35) against the default on the same level, seed and frozen track point, both at device dpr 2. */
 export async function qualityCheck(newPage, levelId) {
   const sample = async (query, png) => {
     const { ctx, page, errors } = await newPage(query, { deviceScaleFactor: 2 })
