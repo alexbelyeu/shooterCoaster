@@ -1,1 +1,0 @@
-- `scripts/threeCuts.mjs`: `cutUnusedThree` also replaces three's `WebGLUniformsGroups` (uniform buffers for a shader material's `uniformsGroups`) with an empty one in builds, 0.9 KB gz of shared JS; `threeCuts.test.ts` fails if `src/` starts using one (#3040).

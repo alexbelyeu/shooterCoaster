@@ -1,5 +1,0 @@
-## 2026-12-29 — The flicker gate stops counting the gun; no fourth raise (Director, #3068)
-
-**Context:** Level 10's `pacing` flicker reads 11 on `main` against a ceiling of 11, and 13 on PR #3061, which moves six bats. With the gun hidden (`hideGun()`, seed 1337, one machine) they read 10 and 11: the barrel crosses a region of the grid or not, depending on which bat was shot last. The 24 Dec entry (#2575) said to change what is counted before raising a fourth ceiling.
-**Decision:** A raise to 13 for #3061 is refused. The gun leaves the frames the count reads, in the pacing step and the review alike. Every level is measured again, and its ceiling becomes that reading + 2 (#2218's rule), which this entry approves in advance; level 10's is read with #3061 in. A ceiling on any other level that would go up stays where it is. `flickerKnownOver` was refused too: it would switch the gate off on the level Alex called strobey (#1736).
-**Consequences:** #3052 / #3061 wait on #3068. Figures from before the change can't be compared with those after it.

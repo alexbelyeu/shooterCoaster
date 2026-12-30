@@ -1,1 +1,0 @@
-- `src/app/global.css`: on a phone held sideways (touch, landscape, up to 520 px tall) the combo meter is smaller and sits between pause and sound, at least 80 px under the middle of the screen with its rosette, and the don't-shoot hint hangs over it (#3051; `sidewaysMeterProblems` in `e2e/steps/hud.mjs`, at 844x390, 667x375 and 568x320).

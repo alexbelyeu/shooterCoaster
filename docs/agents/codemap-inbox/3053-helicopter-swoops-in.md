@@ -1,2 +1,0 @@
-- `src/entities/bosses/helicopterMotion.hot.ts`: `ROOF_STATIONS` / `roofStation` hold the Helicopter's places on the rooftop circuit by seconds on it (`Helicopter.tsx` `roofSeconds`): unbeaten after 3 s he swoops in close, so a slow player's last seconds aren't one picture (`helicopterMotion.test.ts`, #3053). `ORBIT_NEAR` is gone.
-- `src/levels/configs/level7.ts`: the last four `ESCORTS` (52-57 s) hang one at a time over the rooftop circuit, for a rider who has not beaten the Helicopter by then; the default player beats him at 51 s (#3053).
