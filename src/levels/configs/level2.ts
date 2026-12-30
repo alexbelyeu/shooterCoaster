@@ -16,7 +16,7 @@ export const level2: LevelConfig = {
   nightDescription: 'Hit a falling star, if you can',
   order: 2,
   biome: 'desert',
-  maxScore: 34 * 20 + 159 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35 + ENCORE_POINTS + CHAMPION.score, // 3250 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3930, + tricks = 4490, + the encore's prizes (#2686) = 4610, + the champion = 4730
+  maxScore: 34 * 20 + 155 * 15 + 7 * 15 + 4 * 20 + 2 * 60 + 4 * 40 + 400 + 16 * 35 + ENCORE_POINTS + CHAMPION.score, // 3190 (7 sand wakes unearthed, 4 scorpions buried) + the Giant Scorpion's claws, tail segments and reward (bossSpecs.ts) = 3870, + tricks = 4430, + the encore's prizes (#2686) = 4550, + the champion = 4670
   message: 'Ready for this one?',
   nextLevel: 'level3',
   // The ride kit's dark ride (#864, `desertTrack.ts`): a lift hill, the drop into the Pyramid, a jump gap between mesas.
@@ -37,7 +37,7 @@ export const level2: LevelConfig = {
     // that opens beside the final lift (#1365, `scorpionSinkhole.ts`), or, missed there, opens again ahead (#2335), the run ending 2 s after the kill (`endsRun`, #2012); a
     // small V of crows, 2 s from sight, fills the drop out of the esses (27 s) and the boss's tell (31 and 32 s, #2509), then small rows on the rider's look at 38, 40, 42 and 45 s and
     // close Vs at 44 and 47 s carry the fight (#2322, #2424; in sight from 45.5 s, as its claw leaves an upright phone's frame, #3105), and pairs at 49, 51, 54 and 56 s fly for a rider who hasn't beaten it by then (#3093).
-    // From 34 to 41 s pairs come in from beyond the scorpion (#3139): the nearest thing is what the rider shoots, so they are left for its shut moments and it falls no later.
+    // At 36, 39 and 40 s pairs come in from beyond the scorpion (#3139), its shut moments: the nearest thing is what the rider shoots, so more of them hold its fall back (#3141).
     // #1059 (skill): more come than a player can shoot, and they don't wait. Crows fly off (`CROW_FLEE`) and scorpions
     // burrow (`SAND_BURROW`) unscored soon after the rider sees them, so a missed one is a lost score, and every wave
     // stands wide (`formationSpread`) so a shot takes aim, not a sweep down one clump.
@@ -80,7 +80,7 @@ export const level2: LevelConfig = {
     ],
     boss: 'giantScorpion',
     bossAt: 34,
-  }), [[27], crowsAhead(5, -75, 900, 300)], [[38, 40], crowsAhead(2)], [[42], crowsAhead(3)], [[44], crowV(3, 3)], [[45], crowsAhead(2)], [[47], crowV(5, 3)], [[49, 51, 54, 56], crowsAhead(2)], [[31], crowV(3, 5)], [[32], crowV(2, 5)], [[34, 35, 36, 38, 41], crowsAhead(2, 250, 1300)]),
+  }), [[27], crowsAhead(5, -75, 900, 300)], [[38, 40], crowsAhead(2)], [[42], crowsAhead(3)], [[44], crowV(3, 3)], [[45], crowsAhead(2)], [[47], crowV(5, 3)], [[49, 51, 54, 56], crowsAhead(2)], [[31], crowV(3, 5)], [[32], crowV(2, 5)], [[36, 39, 40], crowsAhead(2, 250, 1300)]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: {},
