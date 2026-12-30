@@ -39,7 +39,7 @@ describe('temple guardian motion', () => {
     expect(crumbleSink(10)).toBeLessThan(-500)
   })
 
-  it("stands dead ahead of level 8's finale straight, clear of the rails", () => {
+  it("has level 8's clearing dead ahead of its finale straight, its heart the last to break", () => {
     const level = shippedLevel('level8')
     expect(level.boss?.type).toBe('templeGuardian')
     const curve = createTrackCurve(level.track)
@@ -56,13 +56,8 @@ describe('temple guardian motion', () => {
       worst = Math.max(worst, Math.abs(Math.atan2(dx * f.z - dz * f.x, dx * f.x + dz * f.z)))
     }
     expect(worst, 'its bearing off the rider\'s heading through the fight (rad)').toBeLessThan(0.25)
-    let nearest = Infinity
-    for (let i = 0; i <= 400; i++) {
-      const p = curve.getPointAt(i / 400)
-      nearest = Math.min(nearest, Math.hypot(GUARDIAN_SITE.x - p.x, GUARDIAN_SITE.z - p.z))
-    }
-    expect(nearest).toBeGreaterThan(400)
     expect(TEMPLE_GUARDIAN.weakPoints.map((w) => w.phase)).toEqual([0, 0, 1, 1, 2])
+    expect(TEMPLE_GUARDIAN.weakPoints[HEART_AT].id).toBe('heart')
   })
 })
 

@@ -93,7 +93,9 @@ a slam there, whichever comes first. When both eyes break, the Guardian lunges a
 across the rails ahead and grinds its jaw open, and the car rides **into its mouth**: a short stone throat, dark but for
 its gold heart (the last weak point, where the brow's sun disc was), rubble shaking loose overhead. Break the heart and
 the head splits round the car, which bursts out through the crumbling crown into daylight and onto the brake run: the run
-ends on the kill. Missed, it rides out the back of the throat and the Guardian rears up for a last pass. No other boss is
+ends on the kill. Missed, it pulls its
+head back and holds it, jaws open, ahead of the car (#3072). A slow rider's eyes unbroken at 52.8 s, it looms over the rails
+beyond the car's reach, eyes over open jaws, and crashes down on them (#3096). No other boss is
 ridden through.
 
 ## Variety row
