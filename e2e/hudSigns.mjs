@@ -1,4 +1,4 @@
-/** The HUD's two signs that were printed over (#2627): the don't-shoot hint clear of what is up with it, and every boss's "is down!" clear of its bar. */
+/** The HUD's signs that were printed over: the don't-shoot hint clear of what is up with it, every boss's "is down!" clear of its bar (#2627), and a wave call that takes over from another (#3098). */
 import { waitFrames } from './pageChecks.mjs'
 import { boxesTouch } from './showstopperHud.mjs'
 
@@ -92,9 +92,60 @@ async function signsOnScreen({ card, names }) {
   return { hint, others, bosses, vw: innerWidth, vh: innerHeight }
 }
 
+/** Two of level 7's calls that ran into each other, and how long after the first the second comes. */
+const CALLS = ['Rooftop Patrol!', 'Street March!']
+const CALL_GAP_MS = 500
+
+/**
+ * Runs in the page: raises the second call `gapMs` into the first, and boxes every notice of that size in the commit
+ * that draws the second. A MutationObserver, not a frame poll: on a slow page a frame can outlast the 0.2 s fade.
+ */
+async function callOverCall({ calls: [first, second], size, selector, gapMs }) {
+  const t = window.__SC_TEST__
+  const drawn = () => [...document.querySelectorAll(selector)]
+  const shows = (label) => () => drawn().some((el) => el.textContent === label)
+  const onceDrawn = (what, ready, read) => new Promise((resolve, reject) => {
+    const settle = () => {
+      if (!ready()) return
+      observer.disconnect()
+      clearTimeout(timer)
+      resolve(read())
+    }
+    const observer = new MutationObserver(settle)
+    const timer = setTimeout(() => {
+      observer.disconnect()
+      reject(new Error(`HUD signs: timed out waiting for ${what}`))
+    }, 15000)
+    observer.observe(document.body, { childList: true, characterData: true, subtree: true })
+    settle()
+  })
+  await onceDrawn(`the last ${size} to go`, () => !drawn().length, () => null)
+  t.announceWave(first, size)
+  await onceDrawn(`the ${size} "${first}"`, shows(first), () => null)
+  await new Promise((r) => setTimeout(r, gapMs))
+  t.announceWave(second, size)
+  return onceDrawn(`the ${size} "${second}"`, shows(second), () => drawn().map((el) => {
+    const r = el.getBoundingClientRect()
+    return { text: el.textContent, off: r.left + r.width / 2 - innerWidth / 2, opacity: Number(getComputedStyle(el).opacity) }
+  }))
+}
+
+/** A line, then a card, raised over another: from its first commit the new one is alone, centred and solid. */
+async function callOverCallProblems(page, label) {
+  const problems = []
+  for (const [size, selector] of [['line', '.wave-line'], ['card', '.wave-banner']]) {
+    const up = await page.evaluate(callOverCall, { calls: CALLS, size, selector, gapMs: CALL_GAP_MS })
+    if (up.length > 1) problems.push(`${label}: two wave ${size}s up at once (${up.map((n) => `"${n.text}"`).join(' and ')})`)
+    const { text, off, opacity } = up.find((n) => n.text === CALLS[1])
+    if (Math.abs(off) > 1) problems.push(`${label}: the wave ${size} "${text}" enters ${Math.round(off)} px off centre`)
+    if (opacity < 1) problems.push(`${label}: the wave ${size} "${text}" enters at opacity ${opacity}`)
+  }
+  return problems
+}
+
 const rectText = (r) => `x ${Math.round(r.x)} y ${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)}`
 
-/** At each of the sizes: the hint and each boss's fallen name whole, on screen and clear of what shares it. Game time must be frozen. */
+/** At each of the sizes: the hint and each boss's fallen name whole, on screen and clear of what shares it. Then one wave call over another. Game time must be frozen. */
 export async function hudSignProblems(page, label) {
   const problems = new Set()
   const viewport = page.viewportSize()
@@ -117,6 +168,7 @@ export async function hudSignProblems(page, label) {
     figures.push({ at, ...b })
   }
   await page.setViewportSize(viewport)
+  for (const problem of await callOverCallProblems(page, label)) problems.add(problem)
   await page.evaluate((n) => window.__SC_TEST__.primeCombo(n), combo)
   return { problems: [...problems], figures }
 }
