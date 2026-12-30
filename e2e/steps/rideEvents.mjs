@@ -36,7 +36,7 @@ export async function waveCheck(page) {
       }
       return push(...entries)
     }
-    // Noted in the page: the card is up 1.5 s of wall time, which a poll can miss. Every card, as an earlier wave's can still be fading out.
+    // Noted in the page: the card is up 1.5 s of wall time, which a poll can miss.
     new MutationObserver((_, observer) => {
       if (s.heldAt === undefined || ![...document.querySelectorAll('.wave-banner-text')].some((el) => el.textContent === l)) return
       s.tellCard = { pulse: !!document.querySelector('.wave-tell'), text: l }
