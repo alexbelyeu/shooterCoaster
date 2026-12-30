@@ -24,6 +24,7 @@ import Scenery from './shared/Scenery'
 import Weather from './shared/Weather'
 import type { LevelWeather } from './shared/weatherPulse'
 import { aerialDamp, combineFog, createFogModifiers, resetFogModifiers } from './shared/sceneFog'
+import { SKY_VEIL, SKY_VEIL_COLOR } from './SkyDome'
 import { DUSK } from './shared/dusk'
 import { stepChainLight } from './shared/chainLight.hot'
 import { AERIAL_OFF, resolveAerialFog, setAerialFog } from './shared/aerialFog'
@@ -83,7 +84,7 @@ export default function BiomeEnvironment({
   const heightFn = useContext(TerrainContext)
   const fogRef = useRef<THREE.Fog>(null)
   const [fogMods] = useState(createFogModifiers)
-  const [fogRange] = useState(() => ({ near: 0, far: 0 }))
+  const [fogRange] = useState(() => ({ near: 0, far: 0, veiled: false }))
   const runId = useGameStore((s) => s.runId)
 
   useEffect(() => resetFogModifiers(fogMods), [runId, fogMods])
@@ -109,6 +110,10 @@ export default function BiomeEnvironment({
     combineFog(atmosphere, fogMods, fogRange)
     fog.near = fogRange.near
     fog.far = fogRange.far
+    // Once more after the veil lifts, to give the colour back: outside it `Atmosphere` and `DarkSections` own it
+    const veiled = SKY_VEIL.value > 0
+    if (veiled || fogRange.veiled) fog.color.setHex(atmosphere.sky.horizon).lerp(SKY_VEIL_COLOR.value, SKY_VEIL.value)
+    fogRange.veiled = veiled
     setAerialFog(aerial, aerialDamp(fogMods), duskAerial, DUSK.value)
     const report = window.__SC_TEST__?.weather
     if (report) {

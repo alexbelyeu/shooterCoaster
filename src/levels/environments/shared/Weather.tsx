@@ -5,7 +5,7 @@ import { gameTime } from '@/core/gameClock'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { useGameStore } from '@/store/useGameStore'
 import type { AtmosphereConfig } from '@/levels/environments/atmosphere'
-import { SKY_VEIL } from '../SkyDome'
+import { SKY_VEIL, SKY_VEIL_COLOR } from '../SkyDome'
 import { newBoostTrack, resetBoost, stepBoost } from './particlePresets'
 import type { FogModifiers } from './sceneFog'
 import { createStreakGeometry, createStreakMaterial, stepStreaks } from './viewStreaks'
@@ -36,6 +36,7 @@ export default function Weather({ weather, atmosphere, fog }: { weather: LevelWe
       pulse.timing = own ?? timing
       pulse.look = own ? { ...look, ...own } : look
       pulse.veil = own?.veil ?? 0
+      if (own) SKY_VEIL_COLOR.value.setHex(own.veilColor)
     }
     eventBus.on('weather:start', onWeather)
     return () => {

@@ -41,6 +41,7 @@ const fragmentShader = /* glsl */ `
   uniform float uStars;
   uniform vec3 uStormColor;
   uniform float uVeil;
+  uniform vec3 uVeilColor;
   // A strike's compass direction (x, z), its shape's seed and its light
   uniform vec4 uStrike;
 
@@ -129,7 +130,7 @@ const fragmentShader = /* glsl */ `
       col += uSunColor * (disc * 1.5 + glow * uSunGlow);
     }
 
-    gl_FragColor = vec4(mix(col, uHorizon, uVeil), 1.0);
+    gl_FragColor = vec4(mix(col, uVeilColor, uVeil), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -137,6 +138,8 @@ const fragmentShader = /* glsl */ `
 
 /** The whiteout over the dome, 0 to 1: fog alone leaves the sky dark over white ground (#3084). */
 export const SKY_VEIL = { value: 0 }
+/** The whiteout's colour; `BiomeEnvironment` mixes the fog to it by `SKY_VEIL` too, or the terrain's edge would show against the dome (#3089). */
+export const SKY_VEIL_COLOR = { value: new THREE.Color() }
 
 /** CoasterCamera's far plane is 11000; keep the dome just inside it. */
 const DOME_RADIUS = 11000 * 0.9
@@ -162,6 +165,7 @@ export function createSkyMaterial(): THREE.ShaderMaterial {
       uStormColor: { value: new THREE.Color() },
       uStrike: { value: new THREE.Vector4() },
       uVeil: SKY_VEIL,
+      uVeilColor: SKY_VEIL_COLOR,
     },
     side: THREE.BackSide,
     depthWrite: false,
