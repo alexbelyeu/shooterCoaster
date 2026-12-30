@@ -1,2 +1,0 @@
-- `src/app/global.css`: level select on a tablet (#3076) shows every ride without scrolling. On its side (1000 to 1219 px wide, under 900 tall) the board wall shares the width between five boards; upright (740 to 959 px wide) it is four to a row, with the mode tickets in the third row's two free places. Both reuse the laptop's closed-up paddings (#2940). The smoke's `levelSelect` step holds it at 1180×820, 1133×744 and 820×1180.
-- `src/app/global.css`: the gun finishes fold behind `.gun-finish-plate` everywhere but on windows 601 to 739 px wide (#3076).

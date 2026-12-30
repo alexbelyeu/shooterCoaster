@@ -46,7 +46,7 @@ export function levelWeather(waves: readonly EnemyWave[]): LevelWeather | null {
   return wave ? { kind: wave.weather!, wave, pulse: wave.weatherPulse ?? WEATHER_LOOKS[wave.weather!].pulse } : null
 }
 
-/** One pulse with an envelope and fog of its own, sent with its `weather:start`; `veil` is how much of the sky it covers too (0-1). */
+/** One pulse with an envelope and fog of its own, sent with its `weather:start`; `veil` is how far (0-1) it turns the sky and the fog `SKY_VEIL_COLOR`. */
 export type WeatherGust = BoostEnvelope & Pick<WeatherLook, 'fogNear' | 'fogFar'> & { veil: number }
 
 /** The weather's fog modifier at `envelope` (0 clear, 1 at its height), written into `out`: called every frame. */

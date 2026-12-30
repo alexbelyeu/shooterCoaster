@@ -1,1 +1,0 @@
-- `scripts/codemap.mjs`: looks a path or word up in the code map and its inbox, in under 15 KB, and `--fold` folds the inbox in (#3022). The rules are pure, in `codemapLines.mjs`: the shape of a fact, where a long one is cut (`MAX_LINE`), which area a path belongs to, what a lookup prints. `codemapLines.test.ts` pins them and holds `docs/CODEMAP.md` to them.

@@ -1,5 +1,0 @@
-- `src/combat/hazardHits.ts`: `hazardHit(kind)` spares the chain on a kind of thrown or surging hazard's first hit in a run and breaks it from the second on; it keeps each kind's last `runId`, so nothing resets it (#3091, `comboRuntime.test.ts`).
-- `src/levels/environments/biomes/volcanic/LavaBombs.tsx`: a drake's unshot fling calls `hazardHit('drake')` (#3091).
-- `src/entities/bosses/MagmaTitan.tsx`: a surge that catches the car calls `hazardHit('surge')` (#3091).
-- `src/entities/enemies/Snowman.tsx`: a brute's thrown snowman let by calls `hazardHit('snowman')`, unless the Yeti's tell holds the throws (#3091).
-- `src/entities/bosses/yetiSnowball.ts`: `snowballLetBy(side)` calls `hazardHit('snowball')` unless `SLAB_UP`; the count is the ride's, balls and slab chunks together, no longer each projectile pool's own (#3091).
