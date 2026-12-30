@@ -44,7 +44,7 @@ const STORM_LIFT = 2.5
 const BEACON = { size: 260, pulse: 0.9 } as const
 /** The first hauled island at night (#2595): its rock's gain on the moonlight, as if lit by the lanterns hung `out` of its corners. */
 const LANTERN_LIT = new THREE.Color(42, 19, 6)
-/** The loose islands by day: a little storm-dark against the pale sky (#3143), their rock's colours kept (#3173). */
+/** The loose islands by day: storm-dark against the pale sky (#3143), but not so dark their rock loses its colours (#3173). */
 const STORM_DARK = new THREE.Color(0.64, 0.61, 0.68)
 /** The pass by day: the sun breaking out over the cloud sea lights it gold against the deep blue. */
 const SUN_GOLD = new THREE.Color(2.4, 2, 1.5)
