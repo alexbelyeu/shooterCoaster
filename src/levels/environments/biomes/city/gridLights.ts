@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { STREET_GRID } from './config'
-import { createGridState, DISTRICT, fadeWidth, GRID_DOWN, litAt, RELIGHT, SURGE, SURGES } from './grid'
+import { createGridState, DISTRICT, fadeWidth, GRID_DOWN, litAt, RELIGHT, SURGE } from './grid'
 
 /**
  * Grid Down's live state (#1406): the fronts now, which `GridDown.tsx` steps every frame (`grid.ts` `stepGrid`) and
@@ -30,7 +30,7 @@ export function writeGridUniforms(): void {
   const { down, up, surge, surgeLevel } = LIVE_GRID
   GRID_UNIFORMS.uGridDown.value.set(down.x, down.z, down.radius, fadeWidth(GRID_DOWN.speed))
   GRID_UNIFORMS.uGridUp.value.set(up.x, up.z, up.radius, fadeWidth(RELIGHT.speed))
-  const { x, z, size, color } = SURGES[surge]
+  const { x, z, size, color } = surge
   GRID_UNIFORMS.uSurgeAt.value.set(x, SURGE_Y * size, z)
   GRID_UNIFORMS.uSurge.value.fromArray(color).multiplyScalar(surgeLevel)
   const districts = GRID_UNIFORMS.uGridDistricts.value

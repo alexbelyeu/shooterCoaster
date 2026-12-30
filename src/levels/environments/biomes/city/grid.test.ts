@@ -7,7 +7,7 @@ import { trackExtent } from '../../shared/trackScatter'
 import { litShare as shareOf } from '@/testing/litShare'
 import { CITY_REACH } from './cityLayout'
 import { STREET_GRID } from './config'
-import { arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt, GRID_DOWN, layoutDistricts, litAt, RELIGHT, relightDistrict, stepGrid, SURGE, surgeLevel, SURGES, type GridState, upRadius } from './grid'
+import { arcFlash, clearDistricts, createGridState, DISTRICT, downRadius, duskAt, GRID_DOWN, LAMP_SURGE, layoutDistricts, litAt, RELIGHT, relightDistrict, stepGrid, strikeLampSurge, SURGE, surgeLevel, SURGES, type GridState, upRadius } from './grid'
 
 const { substation } = GRID_DOWN
 /** The crest at 26 s (`cityTrack.ts`), riding west along z = -840. */
@@ -165,10 +165,23 @@ describe('the surges (#2461)', () => {
     })
   })
 
+  it("the searchlight's goes up behind the Helicopter as it is shot out, whenever that is, and not again after a restart (#3139)", () => {
+    const state = createGridState()
+    expect(stepGrid(state, 60, null).surgeLevel).toBe(0)
+    strikeLampSurge(state, 44, 0, -500, 0, 0)
+    expect([state.lampSurge.x, state.lampSurge.z]).toEqual([0, -500 - LAMP_SURGE.beyond])
+    const lit = stepGrid(state, 44 + SURGE.rise, null)
+    expect(lit.surge).toBe(state.lampSurge)
+    expect(lit.surgeLevel).toBeCloseTo(1)
+    expect(stepGrid(state, 44 + life, null).surgeLevel).toBeCloseTo(0)
+    expect(stepGrid(state, SURGE.from + SURGE.rise, null).surge).toBe(SURGES[0])
+    expect(stepGrid(state, 44 + SURGE.rise, null).surgeLevel).toBe(0)
+  })
+
   it('leave the grid down: the blocks stay out for the traffic and the sky', () => {
     const { x, z } = SURGES[1]
     const state = stepGrid(createGridState(), SURGE.from + life + SURGE.rise, null)
-    expect(state.surge).toBe(1)
+    expect(state.surge).toBe(SURGES[1])
     expect(state.surgeLevel).toBeCloseTo(1)
     expect(litAt(state, x, z)).toBe(0)
   })
