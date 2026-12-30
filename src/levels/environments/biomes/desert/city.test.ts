@@ -120,7 +120,9 @@ describe('the old town the final lift climbs through (level 2, #2946)', () => {
   })
 
   it('stands on the ground, clear of the sinkholes', () => {
-    for (const [matrices, [{ pos, size }]] of [[jetties, JETTY], [roofs, ROOF]] as const) {
+    const [tower] = JETTY
+    const leg = JETTY.find(({ pos, size }) => pos[0] > 0 && size[1] > 300)!
+    for (const [matrices, { pos, size }] of [[jetties, tower], [jetties, leg], [roofs, ROOF[0]]] as const) {
       for (const matrix of matrices) {
         const foot = new THREE.Vector3(pos[0], pos[1] - size[1] / 2, pos[2]).applyMatrix4(matrix)
         expect(foot.y).toBeLessThan(groundFn(foot.x, foot.z))

@@ -29,14 +29,21 @@ const PLAN: readonly (readonly [at: number, side: number, wide: number, high: nu
 /**
  * A tower beside the final lift whose upper storeys lean out over the rails (#2946), in the rails' frame at the car's height: the rails run
  * along z, +x to their left. It stands on the right, the inside of the lift's turn, over the bare sand: its foot is out of the way to the Giant Scorpion, and
- * what leans out is above it.
+ * what leans out is above it, on joists the rider sees from below. A leg holds up the corner that comes into view first (#3176): a narrow
+ * screen leaves the tower out of the picture, and a second leg behind it stood in front of the Giant Scorpion at the sinkhole.
  */
 export const JETTY: readonly StoneBlock[] = [
   { pos: [-140, -40, 0], size: [96, 480, 110] },
   { pos: [-80, 84, 0], size: [40, 30, 96] },
-  { pos: [-40, 126, 0], size: [320, 54, 130] },
+  { pos: [-40, 133, 0], size: [320, 40, 130] },
   { pos: [-80, 186, 0], size: [240, 66, 110] },
   { pos: [-130, 247, 0], size: [140, 56, 100] },
+  { pos: [-48, 106, -57], size: [304, 14, 16] },
+  { pos: [-48, 106, -19], size: [304, 14, 16] },
+  { pos: [-48, 106, 19], size: [304, 14, 16] },
+  { pos: [-48, 106, 57], size: [304, 14, 16] },
+  { pos: [112, 106, 0], size: [16, 14, 130] },
+  { pos: [104, -91, -56], size: [16, 380, 16] },
 ]
 /** A jetty's circle in plan, and its top over the car. */
 const JETTY_RADIUS = 200
