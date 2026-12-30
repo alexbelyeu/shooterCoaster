@@ -222,6 +222,8 @@ async function phoneImageShareProblems(page) {
 const WALL_PHONES = [[390, 844], [360, 640], [844, 390]]
 /** How many rides are starred at each of those sizes (none, all, none): one reopening a size, as each costs seconds on a slow runner. */
 const WALL_STARS = [0, 1, 0]
+/** How much longer than a new save's an upright phone's wall may be with every ride starred (#3145). */
+const WALL_GROWTH = 1.15
 
 /** `GUN_FINISHES` in src/combat/gunFinish.ts: the house gun is open from the start, six more by 30 stars, and the last takes a week's stamps. */
 const STAR_FINISHES = 7
@@ -254,6 +256,7 @@ async function phoneWallProblems(browser, base) {
     return ['phone: the poster never left, so level select was not checked']
   }
   const ids = await page.evaluate(() => window.__SC_TEST__.levels().map((l) => l.id))
+  const newLengths = {}
   for (const [i, [width, height]] of WALL_PHONES.entries()) {
     await page.setViewportSize({ width, height })
     const starred = Math.round(ids.length * WALL_STARS[i])
@@ -282,8 +285,62 @@ async function phoneWallProblems(browser, base) {
     const open = starred === ids.length ? STAR_FINISHES : 1 // unstarred: only the plain finish is open
     if (guns.length !== open || guns.includes(false)) problems.push(`phone: gun finishes to tap at ${at} ${JSON.stringify(guns)}, expected ${open}`)
     await page.screenshot({ path: path.join(OUT, `mobile-wall-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
+    if (width > height) continue
+    if (starred) {
+      await page.locator('.gun-finish-plate').tap({ timeout: 5000 }).catch((e) => problems.push(`phone: fold the gun row: ${e.message.split('\n')[0]}`))
+      problems.push(...(await medalPlateProblems(page, ids, at)))
+      if (!(await reopen(scores, true, at))) break
+    }
+    // Both upright sizes on this one save: a resize costs far less than a reopening.
+    for (const [w, h] of WALL_PHONES.filter(([w, h]) => w < h)) {
+      await page.setViewportSize({ width: w, height: h })
+      await page.waitForFunction((w) => window.innerWidth === w, w, { timeout: 5000 })
+      const length = await page.evaluate(() => document.querySelector('.level-select').scrollHeight)
+      if (!starred) newLengths[w] = length
+      else if (!(length <= newLengths[w] * WALL_GROWTH)) problems.push(`phone: the wall at ${w}x${h} is ${length} px long with every ride starred, ${newLengths[w]} with a new save (at most ${WALL_GROWTH}x)`)
+    }
   }
   await ctx.close()
+  return problems
+}
+
+/** #3145: the next ride's prize ticket is out and the others fold; one tap on a ride's Medals plate, or the arrow keys, opens its own. */
+async function medalPlateProblems(page, ids, at) {
+  const problems = []
+  const plate = (id) => `.level-card[data-level="${id}"] ~ .level-medals-plate`
+  const tickets = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.level-slot > .level-feats')]
+        .filter((t) => [...t.querySelectorAll('.level-feat-line')].filter((l) => l.textContent.trim() && l.offsetHeight > 0).length === 4)
+        .map((t) => t.parentElement.querySelector('.level-card').dataset.level),
+    )
+  const folded = await tickets()
+  if (folded.length !== 1) problems.push(`phone: medal tickets open at first at ${at}: ${folded.join(', ') || 'none'}, expected the next ride's alone`)
+  const bad = await page.evaluate((plates) => {
+    const wall = document.querySelector('.level-select')
+    const opened = wall.scrollTop
+    const wrong = plates.filter((sel) => {
+      const el = document.querySelector(sel)
+      if (!el) return true
+      el.scrollIntoView({ block: 'center' })
+      const r = el.getBoundingClientRect()
+      const x = r.x + r.width / 2
+      const y = r.y + r.height / 2
+      const hit = [[0, -21], [0, 21], [-21, 0], [21, 0]].every(([dx, dy]) => el.contains(document.elementFromPoint(x + dx, y + dy)))
+      const medals = [...el.parentElement.querySelectorAll('.level-medal')].map((m) => m.getBoundingClientRect())
+      return !hit || medals.length !== 4 || medals.some((m) => m.right > r.left && m.bottom > r.top)
+    })
+    wall.scrollTop = opened
+    return wrong
+  }, ids.map(plate))
+  if (bad.length) problems.push(`phone: Medals plates missing, under 44 px or over the medals at ${at}: ${bad.join(', ')}`)
+  const shut = ids.filter((id) => !folded.includes(id))
+  await page.locator(plate(shut[1])).tap({ timeout: 5000 }).catch((e) => problems.push(`phone: tap a Medals plate: ${e.message.split('\n')[0]}`))
+  if (!(await tickets()).includes(shut[1])) problems.push(`phone: a tap on ${shut[1]}'s Medals plate did not open its ticket at ${at}`)
+  await page.locator(`.level-card[data-level="${ids[0]}"]`).focus()
+  await page.keyboard.press('ArrowDown')
+  if (!(await tickets()).includes(ids[1])) problems.push(`phone: ArrowDown to ${ids[1]} did not open its medal ticket at ${at}`)
+  if ((await page.evaluate(() => window.__SC_TEST__.phase())) !== 'levelSelect') problems.push(`phone: reading the medals left level select at ${at}`)
   return problems
 }
 
@@ -357,12 +414,12 @@ export async function runMobile(browser, base) {
       return r.left < 0 || r.right > window.innerWidth || r.height < 44
     })
     const open = cards.filter((c) => c.dataset.level && !c.dataset.locked)
-    const noFeats = open.filter((c) => !(c.querySelector('.level-feats')?.getBoundingClientRect().height > 0))
+    const noFeats = open.filter((c) => !c.parentElement.querySelector('.level-medals-plate, .level-feats'))
     return { hScroll: root ? root.scrollWidth > root.clientWidth : true, bad: tooNarrow.map((c) => c.dataset.level), noFeats: noFeats.map((c) => c.dataset.level) }
   })
   if (selectLayout.hScroll) problems.push('phone level select scrolls sideways')
-  // #978: a phone can't hover or focus a card without launching it, so every open board shows its medals' feats.
-  if (selectLayout.noFeats.length) problems.push(`phone level cards without their medal ticket: ${selectLayout.noFeats.join(',')}`)
+  // #978: a phone can't hover or focus a card without launching it, so every open board has its medals' ticket or the plate that opens it (#3145).
+  if (selectLayout.noFeats.length) problems.push(`phone level cards without their medals: ${selectLayout.noFeats.join(',')}`)
   if (selectLayout.bad.length) problems.push(`phone level cards off screen or under 44 px: ${selectLayout.bad.join(',')}`)
   await page.locator(card).tap({ timeout: 30000 }).catch((e) => problems.push(`tap level: ${e.message}`))
   await waitPhase('playing', 15000)
