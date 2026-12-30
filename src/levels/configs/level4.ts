@@ -25,10 +25,7 @@ const YETI_SKUAS: PacedWave = skuas({ count: 4, ...over(1500, 0, 250, 3) })
 /** On the ridge's left turn at 31.6 s, between two rings an iPad sees neither of (#3120). */
 const TURN_SKUAS = onLook('skua', 'ring', 1, 3, 400, 90, 40)
 
-/**
- * Down the ice cave ahead of the rider (#2727): its snowmen break out to the sides, past the edge of an upright phone's frame. The first two
- * come at 13 s: a second sooner they bunch in one aim-assist circle with the last of the dive's file (#3149).
- */
+/** Down the ice cave, whose snowmen an upright phone's frame misses (#2727); the first two at 13 s, as at 12 they bunch with the dive's last skua (#3149). */
 const caveSkuas = (count: number) => skuaFile(count, 420, 0, 5, 3, 1)
 
 /** Low over the rails at the foot of the dive (#3149): an upright phone sees nothing past the cave mouth's lintel until 13.8 s. */
