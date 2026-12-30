@@ -441,21 +441,19 @@ function soundButtonFigures() {
 
 /**
  * The level select's medal tickets on screen (#978): each shown one's level, feat count, whether it stays in the viewport,
- * and the cards and switches it covers (#1057: none; the desktop's one ticket sits over the grid, a phone's in its card).
+ * and the cards and switches it covers (#1057: none, the one ticket sits over the grid).
  */
 function shownFeats() {
   return [...document.querySelectorAll('.level-feats')]
     .filter((t) => t.getBoundingClientRect().height > 0 && getComputedStyle(t).visibility !== 'hidden')
     .map((t) => {
       const r = t.getBoundingClientRect()
-      const own = t.closest('.level-card')
       const covers = [...document.querySelectorAll('.level-card, .level-night, .level-select-back')].filter((c) => {
-        if (c === own) return false
         const q = c.getBoundingClientRect()
         return r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top
       })
       return {
-        level: t.dataset.level ?? own?.dataset.level ?? null,
+        level: t.dataset.level ?? null,
         feats: [...t.querySelectorAll('.level-feat-line')].filter((l) => l.textContent.trim()).length,
         inView: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight,
         covers: covers.map((c) => c.dataset.level ?? c.dataset.night ?? c.className),

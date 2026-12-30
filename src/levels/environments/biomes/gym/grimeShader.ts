@@ -3,7 +3,7 @@ import { DARKNESS } from '@/track/darkSection.hot'
 import { withPetrify } from '@/effects/petrifyShader'
 import type { ChainLight } from '../../shared/chainLight.hot'
 import { valueNoiseGlsl } from '../../shared/noiseGlsl'
-import { FLAME, HALL, PIT } from './blockout'
+import { FLAME, HALL, PIT, piece } from './blockout'
 import { GYM_SCALE } from './scale'
 import { FIRE_LIGHT, FLOOR, GRIME, STRIP_LIGHTS, stripLightXs, stripLightY } from './config'
 import { FLAME_TOP, fireLightSource } from './flameFire'
@@ -57,6 +57,18 @@ export const partyGlsl = /* glsl */ `
 uniform float uParty;
 vec3 party(vec3 light) {
   return mix(light, vec3(0.12, 0.6, 2.2), uParty);
+}
+`
+
+/** 0..1: how far the fire shutters are down over the high windows (`FireAlarm` sets it each frame). */
+export const SHUTTER = { value: 0 }
+
+const { base: SILL, h: PANE } = piece('windows', 'win-starr')
+/** The high windows in `gym-light` (`vHall` in blockout metres): slate slats with a yellow foot, dark behind the red and white lanternflies, rolled down over them by `uShutter`. */
+export const shutterGlsl = /* glsl */ `
+float over = vHall.y - ${f(SILL + PANE)} + uShutter * ${f(PANE)};
+if (uShutter > 0.0 && over > 0.0 && abs(vHall.y - ${f(SILL + PANE / 2)}) < ${f(PANE / 2 + 0.05)}) {
+  diffuseColor.rgb = over < 0.4 ? vec3(0.9, 0.55, 0.05) : vec3(0.03, 0.055, 0.07) * (0.4 + 0.6 * fract(vHall.y * 1.6));
 }
 `
 
