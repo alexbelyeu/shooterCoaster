@@ -53,7 +53,7 @@ export default function TrackRadar({ levelId }: { levelId: string }) {
     const ctx = canvas?.getContext('2d')
     if (!shown || !paths || !canvas || !ctx) return
     const box = radarBox(paths, radarLongSide(view.width, view.height))
-    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR) * uiScale(view.width, view.height)
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR) * uiScale()
     const fit = fitRadar(paths, box.width, box.height, PADDING)
     const outline = document.createElement('canvas')
     for (const c of [canvas, outline]) {

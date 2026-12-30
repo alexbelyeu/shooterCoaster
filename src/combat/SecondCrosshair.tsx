@@ -23,7 +23,7 @@ export default function SecondCrosshair() {
   }, [large])
 
   return (
-    <svg ref={ref} className="crosshair-svg crosshair-second" viewBox="0 0 48 48" style={{ overflow: 'visible' }}>
+    <svg ref={ref} className="crosshair-svg crosshair-second" viewBox="0 0 48 48">
       <ReticleMarks firing={firing} player={1} />
     </svg>
   )

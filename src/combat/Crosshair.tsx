@@ -52,7 +52,7 @@ export default function Crosshair() {
       ref={ref}
       className={together ? 'crosshair-svg crosshair-first' : 'crosshair-svg'}
       viewBox="0 0 48 48"
-      style={{ opacity, overflow: 'visible' }}
+      style={{ opacity }}
     >
       {/* Touch: tether from the reticle down to the finger (the real aim point) */}
       {kind === 'touch' && (

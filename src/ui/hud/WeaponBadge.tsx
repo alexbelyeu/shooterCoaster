@@ -47,7 +47,7 @@ export default function WeaponBadge() {
         </svg>
         {shown && (
           <svg className="hud-weapon-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d={WEAPONS[shown].icon} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+            <path d={WEAPONS[shown].icon} />
           </svg>
         )}
       </div>

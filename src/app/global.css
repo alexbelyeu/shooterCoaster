@@ -879,6 +879,8 @@ canvas {
   filter: drop-shadow(1.5px 2px 0 var(--fair-tar));
 }
 
+.hud-weapon-icon path { stroke-width: 2.4; }
+
 .hud-weapon-label {
   font-variation-settings: 'opsz' 40;
   font-weight: 800;
@@ -1191,6 +1193,7 @@ canvas {
   left: 0;
   width: 48px;
   height: 48px;
+  overflow: visible;
   transform: translate(calc(50vw - 24px), calc(50vh - 24px));
   pointer-events: none;
   z-index: 400;
@@ -4069,9 +4072,18 @@ body:has(.level-select-sound) .mute-button {
   pointer-events: auto;
 }
 
-.mute-button svg {
+.mute-icon {
   width: 22px;
   height: 22px;
+}
+
+.mute-icon,
+.hud-weapon-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 @media (hover: hover) {

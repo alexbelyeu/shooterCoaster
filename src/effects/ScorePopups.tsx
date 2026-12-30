@@ -86,27 +86,22 @@ const laidOut = (selector: string): TopBoard[] =>
   Array.from(document.querySelectorAll<HTMLElement>(selector), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
     ({ offsetWidth: offsetWidth / uiScale(), offsetHeight: offsetHeight / uiScale(), offsetTop: (offsetTop + parentElement!.offsetTop) / uiScale() }))
 
-/** As painted, not as laid out. */
-const paintedBox = (el: Element): Box => {
-  const { x, y, width, height } = el.getBoundingClientRect()
-  return { x: x / uiScale(), y: y / uiScale(), w: width / uiScale(), h: height / uiScale() }
-}
+/** Elements as painted, not as laid out, with `by` more on every side: the call hangs off the meter at a tilt (-3°), so its box is
+    taller than its `offsetHeight` and not centred on the screen. A pop-in is bigger than at rest, which only keeps points further off. */
+const painted = (selector: string, by = 0): Box[] =>
+  Array.from(document.querySelectorAll(selector), (el) => {
+    const { x, y, width, height } = el.getBoundingClientRect()
+    return grown({ x: x / uiScale(), y: y / uiScale(), w: width / uiScale(), h: height / uiScale() }, by)
+  })
 
 /** What a popup never covers (#2513): the Showstopper's how-to line counts before it shows, since the trick may be the kill that earns it. */
-const popupKeepOut = (): Box[] =>
-  Array.from(document.querySelectorAll('.crosshair-svg, .hud-showstopper-hint'), (el) => {
-    const box = paintedBox(el)
-    return grown(box, el.matches('.crosshair-svg') ? box.w : 0)
-  })
+const popupKeepOut = (): Box[] => [...painted('.crosshair-svg').map((ring) => grown(ring, ring.w)), ...painted('.hud-showstopper-hint')]
 
 /** The signs up now that a popup is never printed over (#2941): the milestone call, the Frenzy card, the combo meter, the Showstopper's how-to line. */
-const signsUp = (): Box[] =>
-  Array.from(document.querySelectorAll('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible, .hud-showstopper-hint:not(.is-waiting)'), (el) => {
-    // As painted, not as laid out: the call hangs off the meter at a tilt (-3°), so its box is taller than its `offsetHeight` and
-    // not centred on the screen. Its pop-in is bigger than at rest, which only keeps points further off.
-    const box = paintedBox(el)
-    return el.matches('.hud-showstopper-hint') ? box : grown(box, SIGN_GAP)
-  })
+const signsUp = (): Box[] => [
+  ...painted('.hud-combo-call, .hud-frenzy, .hud-combo.is-visible', SIGN_GAP),
+  ...painted('.hud-showstopper-hint:not(.is-waiting)'),
+]
 
 /** What hangs a card or a sign, or makes the combo meter wider; the rest of the signs come up with the store (`signStage`). */
 const HUNG_EVENTS = ['wave:announce', 'wave:incoming', COMBO_MILESTONE_EVENT, 'combo:broken', 'boss:defeated']
