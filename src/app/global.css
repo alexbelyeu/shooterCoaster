@@ -1193,8 +1193,9 @@ canvas {
   left: 0;
   width: 48px;
   height: 48px;
+  margin: -24px 0 0 -24px;
   overflow: visible;
-  transform: translate(calc(50vw - 24px), calc(50vh - 24px));
+  transform: translate(50vw, 50vh);
   pointer-events: none;
   z-index: 400;
   filter: drop-shadow(0 0 4px rgba(255, 100, 100, 0.4));

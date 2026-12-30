@@ -75,16 +75,13 @@ function popupClass(popup: ScorePopup): string {
   return `score-popup score-popup--${kind}${popup.second && kind !== 'penalty' ? ' score-popup--second' : ''}`
 }
 
-/** What a popup keeps clear of: the Barker's and the boss's boards, a wave's card and its line (those two hang in a fixed strip that has their top), the don't-shoot hint. */
-const topBoards = () => laidOut('.hud-barker, .hud-boss, .hud-bystander-hint, .wave-banner, .wave-line')
+/** What a popup keeps clear of: the Barker's and the boss's boards, a wave's card and its line (those two hang in a fixed strip that has their top), the don't-shoot hint. At rest: their pop-in doesn't count. */
+const topBoards = (): TopBoard[] =>
+  Array.from(document.querySelectorAll<HTMLElement>('.hud-barker, .hud-boss, .hud-bystander-hint, .wave-banner, .wave-line'), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
+    ({ offsetWidth: offsetWidth / uiScale(), offsetHeight: offsetHeight / uiScale(), offsetTop: (offsetTop + parentElement!.offsetTop) / uiScale() }))
 
 /** The window at `uiScale` 1, as every size and place here is: the popups' sizes are the design's. */
 const frame = () => ({ width: innerWidth / uiScale(), height: innerHeight / uiScale() })
-
-/** Elements centred across the screen, at rest: their pop-in doesn't count. */
-const laidOut = (selector: string): TopBoard[] =>
-  Array.from(document.querySelectorAll<HTMLElement>(selector), ({ offsetWidth, offsetHeight, offsetTop, parentElement }) =>
-    ({ offsetWidth: offsetWidth / uiScale(), offsetHeight: offsetHeight / uiScale(), offsetTop: (offsetTop + parentElement!.offsetTop) / uiScale() }))
 
 /** Elements as painted, not as laid out, with `by` more on every side: the call hangs off the meter at a tilt (-3°), so its box is
     taller than its `offsetHeight` and not centred on the screen. A pop-in is bigger than at rest, which only keeps points further off. */

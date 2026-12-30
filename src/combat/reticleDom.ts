@@ -1,6 +1,5 @@
 /** What both crosshairs (`Crosshair`, and the second player's `SecondCrosshair`, #2693) do to their SVG without a React render. */
 import type { PointerKind } from '@/input/pointerInput'
-import { uiScale } from '@/ui/uiScale'
 import { isFeedbackHeld } from './hitFeedback'
 
 /** On touch the reticle sits this far above the finger so it isn't hidden by it. */
@@ -25,6 +24,5 @@ export function flashHitmarker(el: SVGGElement | null, kind: 'is-hit' | 'is-kill
 
 export function placeReticle(el: SVGSVGElement, x: number, y: number, kind: PointerKind, scale: number) {
   const lift = kind === 'touch' ? TOUCH_OFFSET_PX : 0
-  const half = 24 * uiScale()
-  el.style.transform = `translate(${x - half}px, ${y - half - lift}px) scale(${scale})`
+  el.style.transform = `translate(${x}px, ${y - lift}px) scale(${scale})`
 }
