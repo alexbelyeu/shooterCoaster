@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom'
+import { uiScale } from './uiScale'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react'
 import {
   canCopy,
@@ -156,7 +157,7 @@ export default function ShareMenu({ card, onShared, avoid = [], prerender = fals
     if (!open || !anchor || !menu) return
     const avoidBoxes = avoid.flatMap((r) => (r.current ? [r.current.getBoundingClientRect()] : []))
     setPlacement(
-      placePopover(anchor.getBoundingClientRect(), menu.offsetWidth, menu.offsetHeight, { width: window.innerWidth, height: window.innerHeight }, avoidBoxes),
+      placePopover(anchor.getBoundingClientRect(), menu.offsetWidth, menu.offsetHeight, { width: window.innerWidth, height: window.innerHeight }, avoidBoxes, uiScale()),
     )
   }, [open])
 

@@ -9,7 +9,7 @@ import { COMBAT_MIN_FRAMES, COMBAT_SECONDS, OUT, SHOT_TIMEOUT } from '../smokeCo
 import { getStats, runReport } from './level.mjs'
 import { fallsShot, ridePhotoDeveloped, ridePhotoProblems } from './photo.mjs'
 import { ONLINE_ENDPOINT, entryRowProblems, leaderboardEntryProblems, pastFirstFinish, resultsEnterProblems, resultsScreenProblems } from './results.mjs'
-import { COMBO_WIDEST_PRIME, FRENZY_PRIME, audioBurstProblems, cameraWeightProblems, weaponAimProblem, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
+import { COMBO_WIDEST_PRIME, FRENZY_PRIME, audioBurstProblems, bigScreenHudProblems, cameraWeightProblems, weaponAimProblem, weaponAimSweepProblems, weaponProblems } from './hud.mjs'
 import { FLIGHT_STEP_S, flyOut, frozenEnemyTarget } from './target.mjs'
 
 /**
@@ -128,8 +128,9 @@ export async function playLevel(page, id, { frenzy = false, leaderboard = false,
   // check proper is the sweep's fixed aims, game time frozen, under the widest live meter (5x, two digits).
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
   problems.push(...(await weaponAimSweepProblems(page, 'desktop', COMBO_WIDEST_PRIME)))
-  if (id === 'level1') problems.push(...(await showstopperHudProblems(page, 'desktop', [[960, 540], [1280, 720]], { stamp: true })).problems)
-  if (id === 'level1') problems.push(...(await hudCallProblems(page, 'desktop', [[960, 540], [1440, 900]])).problems)
+  if (id === 'level1') problems.push(...(await showstopperHudProblems(page, 'desktop', [[960, 540], [1280, 720], [2560, 1440]], { stamp: true })).problems)
+  if (id === 'level1') problems.push(...(await hudCallProblems(page, 'desktop', [[960, 540], [1440, 900], [2560, 1440]])).problems)
+  if (id === 'level1') problems.push(...(await bigScreenHudProblems(page)))
   if (id === 'level6') problems.push(...(await hudSignProblems(page, 'desktop')).problems)
   // 4:3 (#1083): the row between the meter and the mute button is too short for the full-size gun.
   const desktopViewport = page.viewportSize()

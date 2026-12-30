@@ -328,6 +328,12 @@ canvas {
   width: clamp(120px, 18vw, 210px);
 }
 
+/* On an ultrawide the score and clock hang where a 16:9 window of the same height has them, not in the far corners (#3101). */
+@media (min-height: 900px) and (min-aspect-ratio: 21/10) {
+  .hud-panel--left { left: calc(50vw - 800 / 9 * 1vh + 14px); }
+  .hud-panel--right { right: calc(50vw - 800 / 9 * 1vh + 14px); }
+}
+
 .hud-score-value {
   display: inline-block;
   font-size: clamp(2.1rem, 4.4vw, 3.25rem);
@@ -448,6 +454,8 @@ canvas {
 .hud-combo-ring svg,
 .hud-weapon-ring svg:first-child {
   display: block;
+  width: 100%;
+  height: 100%;
   transform: rotate(-90deg);
 }
 
@@ -528,7 +536,7 @@ canvas {
 .hud-combo.is-dressed .hud-combo-ring { margin-right: 10px; }
 
 .hud-combo-rosette {
-  transform-origin: 32px 32px;
+  transform-origin: 32PX 32PX;
   animation: hud-combo-pin 0.22s ease-in;
 }
 
@@ -863,11 +871,15 @@ canvas {
 }
 
 .hud-weapon-icon {
+  width: 24px;
+  height: 24px;
   position: absolute;
   inset: 0;
   margin: auto;
   filter: drop-shadow(1.5px 2px 0 var(--fair-tar));
 }
+
+.hud-weapon-icon path { stroke-width: 2.4; }
 
 .hud-weapon-label {
   font-variation-settings: 'opsz' 40;
@@ -1152,6 +1164,11 @@ canvas {
   -webkit-backdrop-filter: blur(8px);
 }
 
+.hud-pause-button svg {
+  width: 20px;
+  height: 20px;
+}
+
 /* The track radar (#834): painted straight on the ride above the pause button, landscape only. */
 .hud-radar {
   position: absolute;
@@ -1174,7 +1191,11 @@ canvas {
   position: fixed;
   top: 0;
   left: 0;
-  transform: translate(calc(50vw - 24px), calc(50vh - 24px));
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  overflow: visible;
+  transform: translate(50vw, 50vh);
   pointer-events: none;
   z-index: 400;
   filter: drop-shadow(0 0 4px rgba(255, 100, 100, 0.4));
@@ -1208,7 +1229,7 @@ canvas {
   opacity: 0;
   stroke: #ffffff;
   transform-box: view-box;
-  transform-origin: 24px 24px;
+  transform-origin: 24PX 24PX;
 }
 .crosshair-svg .hitmarker.is-hit {
   animation: sc-hitmarker 0.16s ease-out forwards;
@@ -4050,6 +4071,20 @@ body:has(.level-select-sound) .mute-button {
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
   pointer-events: auto;
+}
+
+.mute-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.mute-icon,
+.hud-weapon-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 @media (hover: hover) {
