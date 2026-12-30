@@ -1,0 +1,1 @@
+- `src/levels/environments/biomes/desert/city.ts`: the old town's roofs (`ROOFS`) start at 0.881 of the ride, before the first jetty comes overhead, so an upright phone's picture under it changes: from 0.906 it held one for 4.8 s of the Giant Scorpion's fight (#3105). A jetty moved sooner held it longer.
