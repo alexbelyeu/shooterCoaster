@@ -4002,7 +4002,7 @@ body:has(.level-select-sound) .mute-button {
     grid-template-columns: 1fr auto;
     align-items: center;
     column-gap: 1.5rem;
-    /* A window has the room to keep Back off the lining; a phone hasn't. */
+    /* A phone has no room to keep Back off the lining. */
     padding: clamp(0.6rem, 100vh - 520px, 1.1rem) 1.5rem 0.9rem;
   }
 
