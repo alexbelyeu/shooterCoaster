@@ -286,12 +286,7 @@ async function phoneWallProblems(browser, base) {
     if (guns.length !== open || guns.includes(false)) problems.push(`phone: gun finishes to tap at ${at} ${JSON.stringify(guns)}, expected ${open}`)
     await page.screenshot({ path: path.join(OUT, `mobile-wall-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
     if (width > height) continue
-    if (starred) {
-      await page.locator('.gun-finish-plate').tap({ timeout: 5000 }).catch((e) => problems.push(`phone: fold the gun row: ${e.message.split('\n')[0]}`))
-      problems.push(...(await medalPlateProblems(page, ids, at)))
-      if (!(await reopen(scores, true, at))) break
-    }
-    // Both upright sizes on this one save: a resize costs far less than a reopening.
+    // Both upright sizes on this one save: a resize costs far less than reopening the wall.
     for (const [w, h] of WALL_PHONES.filter(([w, h]) => w < h)) {
       await page.setViewportSize({ width: w, height: h })
       await page.waitForFunction((w) => window.innerWidth === w, w, { timeout: 5000 })
@@ -299,6 +294,10 @@ async function phoneWallProblems(browser, base) {
       if (!starred) newLengths[w] = length
       else if (!(length <= newLengths[w] * WALL_GROWTH)) problems.push(`phone: the wall at ${w}x${h} is ${length} px long with every ride starred, ${newLengths[w]} with a new save (at most ${WALL_GROWTH}x)`)
     }
+    if (!starred) continue
+    await page.setViewportSize({ width, height })
+    await page.locator('.gun-finish-plate').tap({ timeout: 5000 }).catch((e) => problems.push(`phone: fold the gun row: ${e.message.split('\n')[0]}`))
+    problems.push(...(await medalPlateProblems(page, ids, at)))
   }
   await ctx.close()
   return problems
