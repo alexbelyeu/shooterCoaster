@@ -252,8 +252,8 @@
 }
 
 /* The medals' feats (#978) on a cream prize ticket. One ticket between the header and the grid shows the focused ride's,
-   its name on the stub, so nothing a pointer opens covers a card (#1057); a phone hangs one under every open board
-   instead (the phone rules below). */
+   its name on the stub, so nothing a pointer opens covers a card (#1057); an upright phone
+   hangs one under each open board its Medals plate opens instead (the phone rules below). */
 .level-card {
   position: relative;
 }
@@ -265,10 +265,6 @@
   color: var(--fair-oxblood);
   background: var(--fair-cream);
   box-shadow: 4px 6px 0 var(--fair-tar);
-}
-
-.level-card .level-feats {
-  display: none;
 }
 
 .level-prizes {
@@ -377,7 +373,7 @@
   transition: transform 150ms ease-out, rotate 150ms ease-out, opacity 0.3s;
 }
 
-.level-rule:focus-visible,
+:is(.level-rule, .level-medals-plate):focus-visible,
 .level-night:focus-visible {
   outline: 3px solid var(--fair-cream);
   outline-offset: 2px;
@@ -385,7 +381,7 @@
 
 /* 34 px tall as painted: a finger gets 44. */
 @media (pointer: coarse) {
-  :is(.level-rule, .level-night)::after {
+  :is(.level-rule, .level-night, .level-medals-plate)::after {
     content: '';
     position: absolute;
     inset: -5px;
@@ -397,6 +393,18 @@
   position: absolute;
   top: 4px;
   left: 4px;
+}
+
+/* An upright phone's plate for a ride's medals (#3145), on the board's bottom corner beside their row: up from the board's
+   end whether its ticket hangs there or not. */
+.level-medals-plate {
+  position: relative;
+  align-self: flex-end;
+  margin: -38px 4px 4px;
+}
+
+.level-rule,
+.level-medals-plate {
   z-index: 1;
   padding: 3px;
   border: 0;
@@ -411,14 +419,15 @@
   transition: transform 150ms ease-out, rotate 150ms ease-out, opacity 0.3s;
 }
 
-.level-rule span {
+:is(.level-rule, .level-medals-plate) span {
   display: block;
   padding: 0 8px;
   border-radius: 4px;
   line-height: 28px;
 }
 
-.level-rule:not([data-rule='none']) span {
+.level-rule:not([data-rule='none']) span,
+.level-medals-plate[aria-expanded='true'] span {
   color: var(--fair-tar);
   background: var(--fair-gilt);
 }
@@ -852,7 +861,7 @@
   transform: scale(1.06);
 }
 
-.level-select.is-launching :is(.level-rule, .level-night) {
+.level-select.is-launching :is(.level-rule, .level-night, .level-medals-plate) {
   opacity: 0;
 }
 
@@ -860,6 +869,7 @@
   .level-card,
   .level-rule,
   .level-night,
+  .level-medals-plate,
   .level-select.is-launching .level-card,
   .level-select.is-launching .level-card.is-selected,
   .level-card:focus-visible {
@@ -867,7 +877,7 @@
     transition: opacity 0.3s;
   }
 }
-.reduce-motion :is(.level-card, .level-rule, .level-night, .level-select.is-launching .level-card, .level-select.is-launching .level-card.is-selected, .level-card:focus-visible) {
+.reduce-motion :is(.level-card, .level-rule, .level-night, .level-medals-plate, .level-select.is-launching .level-card, .level-select.is-launching .level-card.is-selected, .level-card:focus-visible) {
   transform: none;
   transition: opacity 0.3s;
 }
@@ -942,10 +952,31 @@
     display: none;
   }
 
-  .level-card .level-feats {
+  .level-slot {
+    flex-direction: column;
+  }
+
+  /* Its shadow falls on the ticket. */
+  .level-slot > .level-card {
+    z-index: 1;
+  }
+
+  .level-slot > .level-feats {
     display: grid;
     margin: 0 14px;
     border-radius: 0 0 4px 4px;
+    rotate: var(--tilt);
+  }
+
+  /* A row of their own, clear of the Medals plate at 360 px. */
+  .level-medals {
+    flex-basis: 100%;
+    gap: 0;
+  }
+
+  .level-medals .fair-medal {
+    width: 20px;
+    height: 20px;
   }
 
   /* The switch sits on the plate's row, so a long name stops short of it. */
@@ -1008,7 +1039,8 @@
   }
 
   .level-card:focus-visible,
-  .level-card:hover {
+  .level-card:hover,
+  .level-slot:has(> :focus-visible) > * {
     transform: none;
   }
 }

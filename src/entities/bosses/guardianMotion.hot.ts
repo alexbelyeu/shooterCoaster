@@ -182,6 +182,12 @@ export type GuardianStance = 'first' | 'wade' | 'second' | 'return' | 'near' | '
 export type GuardianBank = 'first' | 'second' | 'near'
 export type GuardianPlace = GuardianBank | 'throat' | 'back' | 'over'
 
+/** On a wide view, its short frame, he stands this deep in the ground while his chest is whole: his crown under the top edge, his chest glyphs clear of the ground (#3144). */
+export const GUARDIAN_WIDE_SINK = 110
+
+/** Between slams on a bank he holds the fist on the rails' side reared this far (as `slamRaise`), its outline against the sky (#3144). */
+export const GUARDIAN_REAR = { raise: 1, tau: 0.35 } as const
+
 /** Its wade over the rails from bank to bank: `strides` footfalls in `seconds`, its glyphs open all the way. */
 export const GUARDIAN_WADE = {
   seconds: 1.4,
