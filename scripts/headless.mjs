@@ -74,7 +74,7 @@ export async function launchBrowser(extraArgs = []) {
   })
   const stop = (code) => {
     // A page call the closing browser rejects would end the script as a crash, exit 1, before `code` (#3100).
-    process.on('uncaughtException', () => {})
+    process.on('uncaughtException', (e) => console.error('headless: error while closing:', e?.message ?? e))
     setTimeout(() => process.exit(code), 5000).unref()
     browser.close().finally(() => process.exit(code))
   }
