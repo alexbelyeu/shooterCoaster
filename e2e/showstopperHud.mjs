@@ -1,4 +1,5 @@
 /** The Showstopper's place on the HUD (#2410): its rocket clear of the combo meter, its how-to line clear of everything that shares the screen with it; and the showman's calls clear of both (#2513). */
+import { UNTIL_LIMITS, installPageUntil } from './pageUntil.mjs'
 
 /** Two boxes `{ x, y, w, h }` sharing any area. */
 export const boxesTouch = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
@@ -12,13 +13,7 @@ const TOUCH_TARGET = 44
 async function boxesOnScreen(card) {
   const t = window.__SC_TEST__
   const $ = (sel) => document.querySelector(sel)
-  const until = async (what, ok) => {
-    const deadline = Date.now() + 15000
-    while (!ok()) {
-      if (Date.now() > deadline) throw new Error(`Showstopper HUD: timed out waiting for ${what} (phase ${t.stats().phase}, chain ${t.stats().combo}, meter "${$('.hud-combo')?.className}" at ${$('.hud-combo-count')?.textContent}, rocket ${t.showstopper ? 'loaded' : 'not loaded'} and ${$('.hud-showstopper') ? 'up' : 'gone'}, card "${$('.wave-card')?.textContent}")`)
-      await new Promise((r) => setTimeout(r, 10))
-    }
-  }
+  const until = window.__SC_UNTIL__('Showstopper HUD')
   t.firstRide = false
   t.showstopper = false
   t.showstopperHintSeen = false
@@ -86,6 +81,7 @@ async function boxesOnScreen(card) {
 export async function showstopperHudProblems(page, label, viewports, { stamp = false } = {}) {
   const problems = new Set()
   const viewport = page.viewportSize()
+  await page.evaluate(installPageUntil, UNTIL_LIMITS)
   const { combo } = await page.evaluate(() => window.__SC_TEST__.stats())
   const figures = []
   for (const [width, height, cards = CARDS] of viewports) {
@@ -115,15 +111,7 @@ async function callsOnScreen(want) {
   const t = window.__SC_TEST__
   t.firstRide = false
   const $ = (sel) => document.querySelector(sel)
-  const until = async (what, find) => {
-    const deadline = Date.now() + 15000
-    for (;;) {
-      const found = find()
-      if (found) return found
-      if (Date.now() > deadline) throw new Error(`HUD calls: timed out waiting for ${what}`)
-      await new Promise((r) => setTimeout(r, 10))
-    }
-  }
+  const until = window.__SC_UNTIL__('HUD calls')
   // The page must report the size asked for before anything is boxed: a slow runner lags behind setViewportSize.
   await until(`the page at ${want.width}x${want.height}`, () => innerWidth === want.width && innerHeight === want.height)
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
@@ -229,6 +217,7 @@ const rectText = (r) => `x ${Math.round(r.x)} y ${Math.round(r.y)} ${Math.round(
 export async function hudCallProblems(page, label, viewports) {
   const problems = new Set()
   const viewport = page.viewportSize()
+  await page.evaluate(installPageUntil, UNTIL_LIMITS)
   const { combo } = await page.evaluate(() => window.__SC_TEST__.stats())
   const figures = []
   for (const [width, height, small] of viewports) {
