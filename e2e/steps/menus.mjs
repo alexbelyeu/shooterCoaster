@@ -5,10 +5,7 @@ import { OUT, SEED, SHOT_TIMEOUT } from '../smokeConfig.mjs'
 import { NOT_LOADED, levelReady, startLevelReady } from './level.mjs'
 import { SPEED_SCAN } from './ride.mjs'
 
-/**
- * The scene behind a menu is a software render of a second or more a frame, and every click, key and resize waits for one (#3182):
- * held (`holdDraws`), the frames run undrawn while a step reads the page's layout.
- */
+/** Every click, key and resize waits for the scene behind the menu, slow in a software renderer, so it runs undrawn while a step reads the layout (#3182). */
 const holdDraws = (page, hold) => page.evaluate((h) => { window.__SC_TEST__.holdDraws = h }, hold)
 
 /** A screenshot (of `target`, or the whole page) with the scene drawn at the page's size, then held again. */
@@ -558,11 +555,7 @@ export async function rebindPause(page, key) {
   }
 }
 
-/**
- * Settings' Controls (#998): Esc in the key prompt backs out of the prompt, not Settings; a pressed key binds and
- * saves; Reset clears it; at 390 px wide (no touch, so the list shows) the card keeps to the width
- * (settings-controls.png, settings-phone.png).
- */
+/** Settings' Controls (#998): the key prompt, binding and Reset, then the card at 390 px wide (no touch, so the list shows). */
 async function controlsProblems(page) {
   const problems = []
   await page.getByRole('button', { name: /^Pause key:/ }).click({ timeout: 30000 })
@@ -631,13 +624,7 @@ async function steadyRideCheck(page) {
   }
 }
 
-/**
- * Settings from the title (settings.png): the card's layout, Esc back to the title, and the quality +
- * music volume picked there still set after a reload; the internal-device toggle (#446), last in the card,
- * shows the title's "not tracked" marker after that reload. The Comfort group (settings-comfort.png): Aim assist
- * Strong and Large crosshair (#1286) survive the reload too, and the title's reticle comes back bigger. Reduced camera
- * motion (#1823) starts off, survives the reload on, and rides level 1 with a level horizon (`steadyRideCheck`).
- */
+/** Settings from the title: the card's layout, what is picked there kept after a reload, then a Reduced camera motion ride (`e2e/README.md`). */
 export async function settingsCheck(page) {
   const problems = []
   if (!(await waitVisible(page, '.settings-button'))) return { id: 'settings', problems: ['no settings button on the title'] }
@@ -697,7 +684,7 @@ export async function settingsCheck(page) {
   }
   await holdDraws(page, false)
   const texturesAfterOne = await cycleQuality(1)
-  // Every preset has been drawn once; undrawn frames still make the composer's targets.
+  // Undrawn frames still make the composer's targets.
   await holdDraws(page, true)
   const texturesAfterThree = await cycleQuality(2)
   if (texturesAfterThree > texturesAfterOne)
@@ -743,10 +730,7 @@ export async function settingsCheck(page) {
   }
 }
 
-/**
- * `?quality=low` (#35) against the default on the same level, seed and frozen track point, both at device
- * dpr 2: dpr 1 instead of 2, no contact shadows, fewer draw calls (no bloom passes). `<id>-low.png`.
- */
+/** `?quality=low` (#35) against the default on the same level, seed and frozen track point, both at device dpr 2. */
 export async function qualityCheck(newPage, levelId) {
   const sample = async (query, png) => {
     const { ctx, page, errors } = await newPage(query, { deviceScaleFactor: 2 })

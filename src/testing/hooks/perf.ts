@@ -34,10 +34,7 @@ declare module '../e2eHook' {
     gpuMemory: () => { textures: number; geometries: number }
     drawCalls: number
     triangles: number
-    /**
-     * Set true to keep the canvas on its last picture from the next frame on (#3182): frames still run and count, but none
-     * is drawn (`drawCalls` 0). A canvas resized meanwhile is blank until it is false again and a frame has run.
-     */
+    /** While true, frames run and count but draw nothing (#3182): the canvas keeps its last picture, or goes blank if resized. */
     holdDraws: boolean
     /**
      * Deterministic scene totals, independent of camera/frustum culling:
@@ -127,7 +124,6 @@ function collectSceneStats(scene: THREE.Scene): SceneStats {
   return stats
 }
 
-/** The renderer's own `render` while `holdDraws` has `skipRender` in its place. */
 let heldRender: THREE.WebGLRenderer['render'] | null = null
 const skipRender: THREE.WebGLRenderer['render'] = () => {}
 
