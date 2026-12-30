@@ -13,10 +13,14 @@ import { GUARDIAN_MAW, GUARDIAN_THROAT } from './guardianThroat'
 // Dark and spread wide (#2076): the jungle's sun and cream sky light lift every face a long way, so the old mid greys lit to
 // a pale khaki barely darker than the horizon, and one shade to the next too close to tell its blocks apart.
 const STONE = ['#4e5a46', '#414b3a', '#58624c', '#38412f'] as const
+/** Set back behind his head, shoulders and arms, a stop or two darker, so they stand off it in the dusk that lifts them all (#3144). */
+const DEEP = ['#29301f', '#20271a', '#2e3525'] as const
 const MOSS = ['#3f5a1f', '#34501a', '#2a4316'] as const
 const TEMPLE_STONE = ['#6a6450', '#5a5544', '#76705a'] as const
 const VINE = '#2f4a1e'
 const SHADOW = '#1e2018'
+/** All but black, which even his dusk's gain (`STONE_DUSK`) leaves dark: sockets, joints and undersides. */
+const HOLLOW = '#0b0c08'
 const TOOTH = '#b8b394'
 const GOLD = '#ffc83a'
 const GOLD_HOT = '#fff0a8'
@@ -27,7 +31,7 @@ const _col = new THREE.Color()
 
 /**
  * Stone placed by `matrix`, painted per quad (two triangles in turn, as a box or cylinder lays them out): moss where it faces
- * up, else one of `shades` hashed by position, so a block cut into courses reads as laid masonry.
+ * up, all but black where it faces down, else one of `shades` hashed by position, so a block cut into courses reads as laid masonry.
  */
 function stone(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, shades: readonly string[] = STONE, shadow?: string): THREE.BufferGeometry {
   const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(matrix)
@@ -41,8 +45,10 @@ function stone(geo: THREE.BufferGeometry, matrix: THREE.Matrix4, shades: readonl
     _a.fromBufferAttribute(position, quad + 1).add(_b.fromBufferAttribute(position, quad + 2)).divideScalar(2)
     const up = normal.getY(corner)
     corner += 3
+    if (shadow && Math.abs(up) > 0.55) return shadow
+    if (up < -0.55) return HOLLOW
     const tones = up > 0.55 ? MOSS : shades
-    return shadow && Math.abs(up) > 0.55 ? shadow : tones[Math.abs(Math.floor(_a.x * 0.031 + _a.y * 0.017 + _a.z * 0.023)) % tones.length]
+    return tones[Math.abs(Math.floor(_a.x * 0.031 + _a.y * 0.017 + _a.z * 0.023)) % tones.length]
   })
 }
 
@@ -73,8 +79,8 @@ export const GUARDIAN_BODY_GEO = mergePainted([
   block([840, 70, 470], [0, 125, -10], [0, 0, 0], TEMPLE_STONE),
   ...SIDES.map((side) => block([140, 90, 120], [side * 450, 120, 230], [0.2, side * 0.4, side * 0.3], TEMPLE_STONE)),
   // Torso and its carved chest plate.
-  block([620, 300, 330], [0, 260, 0]),
-  block([560, 230, 40], [0, 225, 165]),
+  block([620, 300, 330], [0, 260, 0], [0, 0, 0], DEEP),
+  block([560, 230, 40], [0, 225, 165], [0, 0, 0], DEEP),
   block([600, 40, 60], [0, 370, 150]),
   // Shoulders, each a stacked block with a slab on top.
   ...SIDES.flatMap((side) => [
@@ -84,19 +90,19 @@ export const GUARDIAN_BODY_GEO = mergePainted([
   ]),
   // Neck (behind its throat, #1419), then the head: brow ridge over the eye sockets, a heavy nose (over the throat's roof),
   // ear spools.
-  block([220, 100, 110], [0, 420, -25]),
+  block([220, 100, 110], [0, 420, -25], [0, 0, 0], [HOLLOW]),
   block([340, 220, 300], [0, 560, 40]),
-  block([360, 52, 56], [0, 575, 214]),
+  block([380, 52, 70], [0, 578, 220], [0, 0, 0], DEEP),
   block([84, 110, 60], [0, 510, 214]),
   ...SIDES.flatMap((side) => [
-    painted(new THREE.BoxGeometry(120, 62, 20), SHADOW, [side * GUARDIAN_BODY.eye[0], GUARDIAN_BODY.eye[1], 186]),
+    painted(new THREE.BoxGeometry(136, 100, 20), HOLLOW, [side * GUARDIAN_BODY.eye[0], GUARDIAN_BODY.eye[1] - 10, 186]),
     stone(new THREE.CylinderGeometry(75, 75, 34, 10).rotateX(Math.PI / 2), pose([side * 195, 520, 60])),
-    painted(new THREE.CylinderGeometry(32, 32, 36, 8).rotateX(Math.PI / 2), SHADOW, [side * 195, 520, 62]),
+    painted(new THREE.CylinderGeometry(32, 32, 36, 8).rotateX(Math.PI / 2), HOLLOW, [side * 195, 520, 62]),
     block([60, 160, 220], [side * 175, 520, 20]),
   ]),
   // Its crown: two stepped tiers like the temple's, carved slabs fanned on top.
   block([400, 56, 330], [0, 698, 40]),
-  block([310, 50, 260], [0, 750, 30]),
+  block([310, 50, 260], [0, 750, 30], [0, 0, 0], DEEP),
   ...[-2, -1, 0, 1, 2].map((k) => block([64, 130, 34], [k * 62, 820 - Math.abs(k) * 18, 60], [0, 0, -k * 0.22])),
   mossClump([90, 776, 60], 70),
   // Vines off the crown, the brow and the shoulders.
@@ -105,7 +111,7 @@ export const GUARDIAN_BODY_GEO = mergePainted([
 ])
 
 /** The mouth's dark hollow over the jaw, while it stands. */
-export const GUARDIAN_MOUTH_GEO = mergePainted([painted(new THREE.BoxGeometry(250, 36, 40), SHADOW, [0, 440, 168])])
+export const GUARDIAN_MOUTH_GEO = mergePainted([painted(new THREE.BoxGeometry(250, 36, 40), HOLLOW, [0, 440, 168])])
 
 
 // ── Swallowed (#1419, #2130): its head down across the rails, the car riding into its mouth ──
@@ -218,6 +224,12 @@ export const GUARDIAN_GLYPH_OPEN_GEO = mergePainted([
 
 /** A shut glyph: a stone plate over it. */
 export const GUARDIAN_GLYPH_SHUT_GEO = mergePainted([block([136, 136, 26], [0, 0, 10])])
+
+/** An eye not yet open (#3144): a heavy lid, slanted in to his nose, over a slit of gold. */
+export const GUARDIAN_LID_GEO = SIDES.map((side) => mergePainted([
+  painted(new THREE.BoxGeometry(170, 52, 16), GOLD, [0, -28, 20], [0, 0, side * 0.2]),
+  block([200, 64, 40], [0, 26, 14], [0, 0, side * 0.2], DEEP),
+]))
 
 /** A hurled block, mossed on top. */
 export const GUARDIAN_RUBBLE_GEO = mergePainted([stone(new THREE.DodecahedronGeometry(58, 0), pose([0, 0, 0], [0.3, 0.5, 0], [1, 0.8, 1.1]))])

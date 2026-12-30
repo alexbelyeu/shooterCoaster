@@ -10,7 +10,7 @@ import { GUARDIAN_BODY } from './bossBodies'
 import { TEMPLE_GUARDIAN } from './bossSpecs'
 import { guardianThroat } from './guardianThroat'
 import {
-  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_NIGHT, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE,
+  GUARDIAN_BREAK_POINTS, GUARDIAN_DEFEAT_BURSTS, GUARDIAN_DIVE, GUARDIAN_DUST_ALONG, GUARDIAN_NIGHT, GUARDIAN_RISE, GUARDIAN_SCALE, GUARDIAN_SLAM, GUARDIAN_STANCES, GUARDIAN_THROAT_BREAK_POINTS, GUARDIAN_THROAT_DUST_ALONG, GUARDIAN_WADE, GUARDIAN_WIDE_SINK,
   HEART_AT, bankX, bankZ, burnsTrue, crumbleSink, falseGlow, footfallBetween, guardianShut, jawAngle, nextStance, riseOffset, slamClock, slamMomentBetween, slamRaise,
 } from './guardianMotion.hot'
 
@@ -165,6 +165,11 @@ describe('the Temple Guardian wades across the rails (#2507)', () => {
       expect(bankX(bank, bank.narrowX + GUARDIAN_WADE.keepAway + 1, true)).toBe(bank.narrowX)
       for (const narrow of [false, true]) expect(bankX(bank, carX, narrow)).toBeCloseTo(carX - GUARDIAN_WADE.keepAway)
     }
+  })
+
+  it('sinks on a wide view with his chest glyphs still clear of the ground (#3144)', () => {
+    const chest = TEMPLE_GUARDIAN.weakPoints[0]
+    expect(GUARDIAN_WIDE_SINK).toBeLessThan((GUARDIAN_BODY.chestGlyph[1] - chest.radius) * GUARDIAN_SCALE)
   })
 
   it('changes sides of the rails, on a phone too, its eyes low enough in the view once sunk', () => {
