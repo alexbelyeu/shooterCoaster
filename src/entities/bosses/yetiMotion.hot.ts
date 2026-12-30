@@ -65,7 +65,7 @@ export const YETI_FLURRY = {
  * Its second roar aboard blows up a whiteout (#3071): the valley's walls and the sky go (`veil`, #3084), it and the train stay, so the last eight seconds
  * are clear, white and clear again. It waits `afterS` into the roar, as a quick player beats it there and the whiteout hid its fall and the mittens.
  */
-export const YETI_GUST = { afterS: 0.6, riseS: 0.8, holdS: 2, fadeS: 1, fogNear: 0.02, fogFar: 0.05, veil: 1, veilColor: 0xc4d0e8 } as const
+export const YETI_GUST = { afterS: 0.6, riseS: 0.8, holdS: 2, fadeS: 1, fogNear: 0.02, fogFar: 0.05, veil: 1 } as const
 
 const FLURRY_THROW_S = YETI_FLURRY.windupS + YETI_FLURRY.followS
 

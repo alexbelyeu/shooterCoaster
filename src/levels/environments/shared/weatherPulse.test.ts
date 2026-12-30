@@ -1,8 +1,8 @@
 import { Color } from 'three'
 import { describe, expect, it } from 'vitest'
-import { YETI_GUST } from '@/entities/bosses/yetiMotion.hot'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
+import { SKY_VEIL_COLOR } from '@/levels/environments/SkyDome'
 import { NIGHT_ATMOSPHERES } from '@/levels/environments/nightPreset'
 import { boostStrength } from './particlePresets'
 import { combineFog, createFogModifiers } from './sceneFog'
@@ -52,7 +52,7 @@ describe("the Yeti's whiteout", () => {
   const lightness = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }, 'srgb').l
 
   it.each([['day', ATMOSPHERES.arctic], ['night', NIGHT_ATMOSPHERES.arctic!]])('is paler than the %s horizon and zenith', (_, { sky }) => {
-    for (const covered of [sky.horizon, sky.zenith]) expect(lightness(YETI_GUST.veilColor)).toBeGreaterThan(lightness(covered))
+    for (const covered of [sky.horizon, sky.zenith]) expect(lightness(SKY_VEIL_COLOR.getHex())).toBeGreaterThan(lightness(covered))
   })
 })
 

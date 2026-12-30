@@ -84,7 +84,7 @@ export default function BiomeEnvironment({
   const heightFn = useContext(TerrainContext)
   const fogRef = useRef<THREE.Fog>(null)
   const [fogMods] = useState(createFogModifiers)
-  const [fogRange] = useState(() => ({ near: 0, far: 0, veil: 0 }))
+  const [fogRange] = useState(() => ({ near: 0, far: 0, v: 0 }))
   const runId = useGameStore((s) => s.runId)
 
   useEffect(() => resetFogModifiers(fogMods), [runId, fogMods])
@@ -111,9 +111,7 @@ export default function BiomeEnvironment({
     fog.near = fogRange.near
     fog.far = fogRange.far
     // Once more after the veil lifts, to give the colour back: outside it `Atmosphere` and `DarkSections` own it
-    const veil = SKY_VEIL.value
-    if (veil || fogRange.veil) fog.color.setHex(atmosphere.sky.horizon).lerp(SKY_VEIL_COLOR.value, veil)
-    fogRange.veil = veil
+    if (SKY_VEIL.value || fogRange.v) fog.color.setHex(atmosphere.sky.horizon).lerp(SKY_VEIL_COLOR, (fogRange.v = SKY_VEIL.value))
     setAerialFog(aerial, aerialDamp(fogMods), duskAerial, DUSK.value)
     const report = window.__SC_TEST__?.weather
     if (report) {
