@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { painted } from '../../shared/paintedParts'
-import { VOLCANO_SITE } from '../../volcanoGeometry'
+import { VOLCANO_SITE, coneRibbons } from '../../volcanoGeometry'
 import { INFERNO_TOWER } from './plug'
 
 /** From the drop tower, east and south; heights over the volcano's base; `fall` the width of the lava pouring off it towards the tower. */
@@ -38,11 +38,21 @@ const stoneGeometry = (baseY: number) => ([ahead, side, top, foot, topRadius, fo
 
 export const throatRocks = (baseY: number): THREE.BufferGeometry[] => THROAT.map(stoneGeometry(baseY))
 
+/** Lava down the inner wall either side of the hole the car leaves by (#3175). */
+const EXIT_FALLS = [
+  { angle: 2.38, bottomY: 0, width: 80 },
+  { angle: 2.53, bottomY: 0, width: 80 },
+]
+/** Off the cone's drawn wall, whose flat facets reach ~10 inside the true one. */
+const INSIDE_LIFT = -22
+
 /** For the rivers' material. */
-export const throatFalls = (baseY: number): THREE.BufferGeometry[] =>
-  THROAT.flatMap(([ahead, side, top, , radius, , width]) => width
+export const throatFalls = (baseY: number): THREE.BufferGeometry[] => [
+  coneRibbons(EXIT_FALLS, INSIDE_LIFT).translate(VOLCANO_SITE.x, baseY, VOLCANO_SITE.z),
+  ...THROAT.flatMap(([ahead, side, top, , radius, , width]) => width
     ? new THREE.PlaneGeometry(width, top + 40)
       .translate(0, top / 2 - 20, radius * 1.2)
       .rotateY(Math.atan2(-ahead, -side))
       .translate(INFERNO_TOWER.x + ahead, baseY, VOLCANO_SITE.z + side)
-    : [])
+    : []),
+]
