@@ -11,10 +11,10 @@ const SUN = '#fff06a'
 /** The slabs of baked sand caked round the sun: a thick one in the middle, two shots, and six about it, one each. */
 const SLABS = Array.from({ length: 7 }, (_, i) => ({ x: i && 50 * Math.sin(i * 1.047), y: i && 50 * Math.cos(i * 1.047), radius: 36, hits: i ? 1 : 2 }))
 
-/** The scarab that carries the sun over the sky (#2655), caked in sand: shots knock the slabs off, and more of the light shows. */
+/** The scarab that carries the sun over the sky (#2655), caked in sand: shots knock the slabs off, and more of the light shows. The crust is dark, to stand out from the bright horizon he rises over (#3151). */
 export const champion: Champion = {
   label: 'Sunrise!',
-  from: 22.7,
+  from: 22.6,
   seconds: 4.2, // down or leaving before the dune slip's crack can be shot
   ahead: 260,
   tempo: 2,
@@ -37,7 +37,7 @@ export const champion: Champion = {
     ...[-1, 1].map((s) =>
       mergePainted([GOLD, '#10207a', '#b02818', '#0c6a68'].map((color, i) => painted(new THREE.CircleGeometry([190, 180, 120, 80][i], 9, -0.6, 1.6), color, [0, 40, i - 62], [0, 0, 0], [s, 1, 1]))),
     ),
-    ...SLABS.map((_, i) => sunShaded(painted(new THREE.DodecahedronGeometry(34), '#d08a3a', [0, 0, 0], [i, i, 0], [1, 1, 0.6]))),
+    ...SLABS.map((_, i) => sunShaded(painted(new THREE.DodecahedronGeometry(34), '#5a3018', [0, 0, 0], [i, i, 0], [1, 1, 0.6]))),
   ],
   pose({ children, position, rotation }, { phase, left, out, fall, away }) {
     // Under its crust to begin with, its rays out past it by the last slab.
