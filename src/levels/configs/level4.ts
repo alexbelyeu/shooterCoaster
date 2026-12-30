@@ -16,14 +16,13 @@ const skuaFile = (count: number, ahead: number, side: number, up: number, format
   skuas({ count, waveLabel, formation: 'column', ...over(ahead, side, up, formationSpread), weight })
 
 /**
- * The Yeti's skuas (#2261): six in the first half of its fight, something else to shoot. Out past it, so its fists are not hidden behind them as they
- * come. Two come a second sooner and nearer, or an upright phone by night had only the Yeti until 43 s (#3120). No more than that (#2321): three waves
- * of four kept up to six of them nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
+ * The Yeti's skuas (#2261), out past it so its fists are not hidden behind them. No more than these (#2321): three waves of four kept up to six
+ * nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
  */
 const YETI_LEAD_SKUAS = onLook('skua', 'ring', 1, 2, 1300, 0, 250)
 const YETI_SKUAS: PacedWave = skuas({ count: 4, ...over(1500, 0, 250, 3) })
 
-/** Three skuas on the ridge's left turn (31.6 s), where an iPad had nothing between one ring and the next (#3120). */
+/** On the ridge's left turn at 31.6 s, between two rings an iPad sees neither of (#3120). */
 const TURN_SKUAS = onLook('skua', 'ring', 1, 3, 400, 90, 40)
 
 /** Down the ice cave ahead of the rider (#2727): its snowmen break out to the sides, past the edge of an upright phone's frame. */

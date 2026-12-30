@@ -5,7 +5,7 @@ import { RUN_SECONDS } from './pacing'
 import { SCORE_VALUES } from './scoring'
 import {
   BARKER_CALL, CALL_COLOURS, balloonColour, balloonPoints, barkerCallBonus, barkerCallsEnd, barkerSchedule, boardAt,
-  callFollower, callIndexAt, callLine, levelCalls, tellLine,
+  callFollower, callIndexAt, callLine, levelCalls, sentDuringCalls, tellLine,
 } from './barkerCall'
 
 const level1 = getLevelConfig('level1')!
@@ -68,10 +68,9 @@ describe("the Barker's Call (#1367)", () => {
     expect(boardAt(calls, end).now).toBeNull()
   })
 
-  it("colours each wave round the wheel: every colour in every wave, the called one at most a quarter of it", () => {
+  it("colours each wave before the boss round the wheel: every colour in every wave, the called one at most a quarter of it", () => {
     let id = 0
-    // Nobody calls in the boss's fight.
-    for (const wave of level1.enemies.filter((w) => w.spawnDelay! < level1.boss!.at)) {
+    for (const wave of level1.enemies.filter((w) => sentDuringCalls(level1, w))) {
       const colours = Array.from({ length: wave.count }, () => balloonColour(id++))
       expect(wave.count).toBeGreaterThanOrEqual(CALL_COLOURS)
       for (let c = 0; c < CALL_COLOURS; c++) {

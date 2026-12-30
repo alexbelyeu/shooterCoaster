@@ -29,10 +29,7 @@ const LOOP_UP_AT = 26
 const LOOP_DOWN_AT = 28
 const LOOP_OUT_AT = 30
 
-/**
- * Two balloons on the turn where the Blimp swings out of sight (45 to 46 s), when an upright iPad had nothing for 1.3 s (#3120).
- * Any sooner, or a third, and they are shot in place of the Blimp: it falls two seconds later.
- */
+/** On the turn that swings the Blimp out of sight (#3120): sooner, or a third, and they are shot in its place, so it falls 2 s later. */
 const TURN_BALLOONS_AT = 44
 const TURN_BALLOONS = onLook('balloon', 'ring', 0.6, 2, 600, -60, 150)
 

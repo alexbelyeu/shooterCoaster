@@ -1,11 +1,11 @@
 import { SCORE_VALUES } from '../scoring'
-import { BARKER_CALL, barkerCallBonus } from '../barkerCall'
+import { BARKER_CALL, barkerCallBonus, sentDuringCalls } from '../barkerCall'
 import { looseBalloonCount } from '@/levels/balloonSplit'
 import type { EnemyWave, LevelConfig } from '@/types/level'
 import type { ScoreSource } from './types'
 
 // The Barker's Call (#1367): bound it as though every balloon were shot while its colour was called (`level.maxScore` holds a fifth of that).
-const called = (level: LevelConfig, w: EnemyWave) => (level.barkerCall && w.type === 'balloon' ? BARKER_CALL.multiplier : 1)
+const called = (level: LevelConfig, w: EnemyWave) => (level.barkerCall && w.type === 'balloon' && sentDuringCalls(level, w) ? BARKER_CALL.multiplier : 1)
 
 export const barkerCall: ScoreSource = {
   // A balloon animal's loose balloons (#1608) are balloons of their colour, so called with it.
