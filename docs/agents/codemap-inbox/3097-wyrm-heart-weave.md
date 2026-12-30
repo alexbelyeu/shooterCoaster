@@ -1,0 +1,1 @@
+- `src/entities/bosses/wyrmMotion.hot.ts`: `heartWeave` swings the Coil's first heart and his head from side to side while it is unbroken, from `HEART_WEAVE.first` s in; `MineWyrm.tsx` `coilRound` adds it to `headPose` on beat 0 (`wyrmMotion.test.ts`, #3097).

@@ -29,8 +29,8 @@ import {
 } from './wyrmAssets'
 import { HEART_OUT, WINCE_S, wearFace, type WyrmFace } from './wyrmFace.hot'
 import {
-  COLONY_FLEES, CRYSTAL_SEGMENTS, ROOST_POURS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, bodyPoint, clampToFrame,
-  crystalsShut, earFlare, heartDive, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
+  COLONY_FLEES, CRYSTAL_SEGMENTS, HEART_WEAVE, ROOST_POURS, Stage, WYRM, WYRM_DEFEAT, WYRM_HEADING, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, bodyPoint, clampToFrame,
+  crystalsShut, earFlare, heartDive, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, segmentGirth, segmentT, sinkDepth,
   swayAt, tailAt, tellBegan, type HuntState,
 } from './wyrmMotion.hot'
 
@@ -185,6 +185,7 @@ export default function MineWyrm(props: BossProps) {
     let beat = 0
     let beatAt = 0
     let passed = 1
+    let swung = 1
     const headNow = { at: new THREE.Vector3(), back: new THREE.Vector3() }
     const headFrom = { at: new THREE.Vector3(), back: new THREE.Vector3() }
     const ring: CoilFrame = { cx: 0, cy: 0, cz: 0, nx: 0, nz: 0, bx: 0, by: 0, bz: 0, inner: 0, half: 0 }
@@ -237,6 +238,9 @@ export default function MineWyrm(props: BossProps) {
       for (const w of MINE_WYRM.weakPoints) if (w.phase > 0) retract(w.id, w.phase !== phase)
     }
 
+    /** ±1: the side it last heard an echo on, else the one its last lunge didn't take. */
+    const lungeSide = (age: number) => (age - heardAt < HEARD_TURN_S ? Math.sign(_look.copy(_aim).sub(_cam).dot(_right)) || 1 : -passed)
+
     // Its body wound round the rails (`wyrmCoil.hot.ts`), its heart held ahead of the car on the helix's inner side.
     const coilRound = (frame: BossFrame, sinceCoil: number) => {
       const { root, parts, state, age, dt, sinceDefeat, retract } = frame
@@ -259,7 +263,7 @@ export default function MineWyrm(props: BossProps) {
       const clench = fighting ? pulseTell(sinceCoil) : 0
       const pose = coilPose(coilAt, sinceCoil, sinceDefeat, clench)
 
-      // A broken heart or its last back crystal moves it on (#2331): it lunges to the side it last heard an echo on, else the other.
+      // A broken heart or its last back crystal moves it on (#2331): it lunges to `lungeSide`.
       const phase = currentPhase(state)
       if (phase > beat + 1) {
         beat = phase - 1
@@ -267,7 +271,7 @@ export default function MineWyrm(props: BossProps) {
         headFrom.at.copy(headNow.at)
         headFrom.back.copy(headNow.back)
         if (!COIL_BEATS[beat].heart) {
-          passed = age - heardAt < HEARD_TURN_S ? Math.sign(_look.copy(_aim).sub(_cam).dot(_right)) || 1 : -passed
+          passed = lungeSide(age)
           shake(PULSE_TRAUMA)
         }
       }
@@ -275,6 +279,14 @@ export default function MineWyrm(props: BossProps) {
       const opens = COIL_BEATS[beat].heart
       const fit = WYRM_COIL.heartAhead / camera.projectionMatrix.elements[0]
       const lunge = headPose(headNow, headFrom, beat, since, passed, fit)
+      if (beat === 0) {
+        // Swung to the lunge's side, a quick player's next picture was the same one.
+        if (since < HEART_WEAVE.first) swung = lungeSide(age)
+        const weave = swung * heartWeave(since)
+        headNow.back.x += weave * HEART_WEAVE.turn
+        headNow.at.x += weave * (HEART_WEAVE.across * fit + HEART_WEAVE.turn * COIL_HEAD.behind)
+        headNow.at.y += Math.abs(weave) * HEART_WEAVE.up
+      }
       showOnly(retract, beatOpen(beat, since) ? beat + 1 : 0)
       root.rotation.set(0, 0, 0)
       root.updateMatrixWorld()

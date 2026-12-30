@@ -1,0 +1,5 @@
+## 2026-12-30 — A hazard's first hit warns; from the second on it breaks the chain (Director, Builder, #3091)
+
+**Context:** The drake on level 5 flings a lava bomb once a ride, and that one hit took the whole chain (97 on the Night Ride for the default player, 29-44 at one hit a second), so nobody could learn the rule first. The Yeti's snowballs already warned once (#2261).
+**Decision:** Every thrown or surging hazard follows the snowball rule: the first to reach the rider in a ride splats, shakes and sounds as ever and leaves the chain; each later one breaks it. Kinds count apart (`HazardKind`: the drake's fling, a brute's snowman, the Yeti's snowballs, the Titan's surge), in one place, `hazardHit`. A hit that could not break the chain anyway (a snowball or chunk while the Yeti's slab is up, #3084; a snowman landing after his tell, #2321) doesn't use the warning up. The gym's climbers keep their own rules.
+**Consequences:** On level 5 a drake catches one bomb a ride at most today, so its fling never costs a chain there; a second one would. A new hazard adds its kind and calls `hazardHit`, never `breakCombo`.

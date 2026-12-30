@@ -75,7 +75,7 @@ export async function togetherCheck(newPage) {
       if (mine) send('pointermove', mine.x, mine.y)
       const theirs = enemies[enemies.length - 1]
       const { e, f } = new DOMMatrix(document.querySelector('.crosshair-second')?.style.transform)
-      const [dx, dy] = theirs ? [theirs.x - e - 24, theirs.y - f - 24] : [0, 0]
+      const [dx, dy] = theirs ? [theirs.x - e, theirs.y - f] : [0, 0]
       const far = Math.hypot(dx, dy)
       const push = far < 3 ? 0 : 0.15 + 0.85 * Math.sqrt(Math.min(1, far / 400))
       window.__pad.axes[2] = far ? (dx / far) * push : 0

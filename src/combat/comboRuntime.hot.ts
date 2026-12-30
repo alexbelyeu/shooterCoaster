@@ -3,7 +3,7 @@
  * The combo clock holds while a boss has no weak point open to shots (`COMBO_HOLD.boss`: from its banner to its first
  * open window, #2128, and between its windows, #2170): the game's own lull never runs a chain's window out. Through an
  * open window a hit on it restarts the window as a kill does (`useGameStore` `keepChain`, #2170). Its defeat holds the clock
- * for the rest of the run (`COMBO_HOLD.won`, #2253); a hazard or a bystander hit still breaks the chain.
+ * for the rest of the run (`COMBO_HOLD.won`, #2253); a hazard (`hazardHits.ts`) or a bystander hit still breaks the chain.
  * Emits 'combo:broken' { count, tier } when a 2×+ chain lapses or is broken (`breakCombo`) and 'combo:frenzy' { count } on entering 5×.
  */
 import { houseRule, useGameStore } from '@/store/useGameStore'

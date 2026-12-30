@@ -10,9 +10,8 @@ import { HUD_SELECTORS, hudLayoutProblems } from './hud.mjs'
 export const WAVE_CHECK = { level: STEP_LEVELS.wave[0], type: 'crow', label: 'Haboob!', minOnScreen: 5 }
 
 const WAVE_PAUSE_MS = 2000
-/** From this level time (s) the timer steps a fixed `WAVE_TIMER_STEP` s a frame, so a slow frame can't jump the tell and the wave together. */
-const WAVE_STEP_FROM = 12
-const WAVE_TIMER_STEP = 0.25
+/** Most level seconds a frame adds: under the tell's 1 s lead, so no slow frame crosses from before the tell to the wave (#3110). */
+const WAVE_STEP_MAX = 0.5
 /** How long the tell's banner card may take to commit after the `wave:incoming` event (the level timer is held meanwhile). */
 const TELL_BANNER_WAIT_MS = 1000
 
@@ -20,32 +19,38 @@ const TELL_BANNER_WAIT_MS = 1000
  * Spawn choreography (#30): the crow wave's tell must lead it, then its V flies in, frozen for `level2-wave.png`.
  * The run is paused and resumed between the tell and the wave: the wave must still come, and no tell or wave twice (#198).
  * The level timer is held on the tick the tell fires, so the pause lands in that gap on any runner, however fast (#279).
+ * All of it is set before the run starts, which plays up to 10 s of level time before `levelReady` on a busy runner (#3110).
  */
 export async function waveCheck(page) {
   const { level, type, label, minOnScreen } = WAVE_CHECK
   const problems = []
-  if (!(await startLevelReady(page, level))) return { id: 'wave', problems: [NOT_LOADED(level)] }
-  await page.evaluate((l) => {
+  await page.evaluate(([l, cap]) => {
     const s = window.__SC_TEST__
+    // `rideRate`: on the frame time the ride outran the capped timer, past the crows.
+    Object.assign(s, { timerStepMax: cap, rideRate: 1 })
     const push = s.waveEvents.push.bind(s.waveEvents)
     s.waveEvents.push = (...entries) => {
-      if (entries.some((e) => e.kind === 'incoming' && e.label === l)) s.holdLevelTime = true
+      if (entries.some((e) => e.kind === 'incoming' && e.label === l)) {
+        s.holdLevelTime = true
+        s.heldAt = s.rideLevelTime()
+      }
       return push(...entries)
     }
-  }, label)
+    // Noted in the page: the card is up 1.5 s of wall time, which a poll can miss.
+    new MutationObserver((_, observer) => {
+      if (s.heldAt === undefined || ![...document.querySelectorAll('.wave-banner-text')].some((el) => el.textContent === l)) return
+      s.tellCard = { pulse: !!document.querySelector('.wave-tell'), text: l }
+      observer.disconnect()
+    }).observe(document.body, { childList: true, characterData: true, subtree: true })
+  }, [label, WAVE_STEP_MAX])
+  if (!(await startLevelReady(page, level))) return { id: 'wave', problems: [NOT_LOADED(level)] }
   const event = (kind) => page
     .waitForFunction(([k, l]) => window.__SC_TEST__.waveEvents.find((e) => e.kind === k && e.label === l) ?? null, [kind, label], { timeout: 90000, polling: 200 })
     .then((h) => h.jsonValue(), () => null)
-  await page.waitForFunction((t) => (window.__SC_TEST__.nextWave()?.levelTime ?? 0) >= t, WAVE_STEP_FROM, { timeout: 90000, polling: 100 }).catch(() => {})
-  await page.evaluate((s) => { window.__SC_TEST__.timerStep = s }, WAVE_TIMER_STEP)
   const tell = await event('incoming')
-  // An earlier wave's card can still be up until the tell's own commits, so wait briefly for the tell's label.
   const tellShown = tell
     ? await page
-      .waitForFunction((l) => {
-        const texts = [...document.querySelectorAll('.wave-banner-text')].map((el) => el.textContent)
-        return texts.includes(l) ? { pulse: !!document.querySelector('.wave-tell'), text: l } : null
-      }, label, { timeout: TELL_BANNER_WAIT_MS, polling: 50 })
+      .waitForFunction(() => window.__SC_TEST__.tellCard, null, { timeout: TELL_BANNER_WAIT_MS, polling: 50 })
       .then((h) => h.jsonValue(), () => page.evaluate(() => ({
         pulse: !!document.querySelector('.wave-tell'),
         text: [...document.querySelectorAll('.wave-banner-text')].map((el) => el.textContent).join(' | ') || null,
@@ -56,14 +61,16 @@ export async function waveCheck(page) {
     const s = window.__SC_TEST__
     s.setPhase('paused')
     s.holdLevelTime = false
-    return { levelTime: s.nextWave()?.levelTime ?? null, arrived: s.waveEvents.find((e) => e.kind === 'announce' && e.label === l) ?? null }
+    return { heldAt: s.heldAt, levelTime: s.rideLevelTime(), arrived: s.waveEvents.find((e) => e.kind === 'announce' && e.label === l) ?? null }
   }, label)
   if (atPause.arrived)
     problems.push(`the wave arrived at ${atPause.arrived.levelTime?.toFixed(2)} s, before the pause at ${atPause.levelTime?.toFixed(2)} s: the pause between tell and wave was skipped`)
+  if (tell && atPause.levelTime !== atPause.heldAt)
+    problems.push(`the level timer ran on from the tell at ${atPause.heldAt?.toFixed(2)} s to ${atPause.levelTime?.toFixed(2)} s before the pause`)
   await page.waitForTimeout(WAVE_PAUSE_MS)
   await page.evaluate(() => window.__SC_TEST__.setPhase('playing'))
   const arrival = await event('announce')
-  await page.evaluate(() => { window.__SC_TEST__.timerStep = null })
+  await page.evaluate(() => { Object.assign(window.__SC_TEST__, { timerStepMax: null, rideRate: null }) })
   // The entry takes 1.2–1.8 s of game time.
   await waitFrames(page, 3, { minMs: 2500, maxMs: 30000 })
   await page.evaluate(() => window.__SC_TEST__.setTimeScale(0))
