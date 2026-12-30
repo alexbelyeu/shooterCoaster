@@ -10,7 +10,7 @@ import { BOSS_KILL_HOLD_SECONDS } from '@/levels/bossWin'
 import { rideModel, rideProfile } from '@/track/ridePhysics'
 import { GIANT_SCORPION } from './bossSpecs'
 import { SCORPION_BODY, SCORPION_RISE } from './scorpionMotion.hot'
-import { FALL, fallLift, fallPitch, HOLES, offSinkhole, PLOUGH, PLOUGH_HARM, ploughSpare, sinkDepth, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { BREACH, breachLift, FALL, fallLift, fallPitch, HOLES, offSinkhole, PLOUGH, PLOUGH_HARM, ploughSpare, sinkDepth, SINKHOLE, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 
 const D = 180 / Math.PI
 
@@ -136,6 +136,12 @@ describe('scorpionSinkhole', () => {
     expect(sinkholeOpen(-1)).toBe(0)
     expect(sinkholeOpen(0)).toBe(0)
     expect(sinkholeOpen(SINKHOLE.openS)).toBe(1)
+  })
+
+  it('breaches out of the second hole, then settles back on its stub (#3093)', () => {
+    expect(breachLift(0)).toBe(0)
+    expect(breachLift(1.2)).toBe(BREACH.up)
+    expect(breachLift(BREACH.dropAt + BREACH.dropS)).toBe(0)
   })
 
   it('throws the beaten scorpion up, then drags it under, still going 1.5 s after the kill (#2322)', () => {

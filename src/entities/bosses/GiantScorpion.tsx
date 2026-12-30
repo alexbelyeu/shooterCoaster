@@ -30,7 +30,7 @@ import { SCORPION_TAIL } from './bossBodies'
 import { aimAtRider, lookSlope, pointInFrame, riderLook } from './bossAim.hot'
 import { isNarrow } from '@/track/cameraFov.hot'
 import { approachAngle, smooth } from './bossCycle.hot'
-import { FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, PLOUGH_HARM, ploughSpare, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
+import { breachLift, FALL, FUNNEL_PITCH, fallLift, fallPitch, HOLES, PLOUGH, PLOUGH_HARM, ploughSpare, SINKHOLE, sinkDepth, sinkholeHeight, sinkholeOpen, sinkholePerch } from './scorpionSinkhole'
 import { useDispose } from '../../levels/environments/shared/useDispose'
 
 const B = SCORPION_BODY
@@ -367,6 +367,8 @@ export default function GiantScorpion(props: BossProps) {
       const burrowed = burrowFrom >= 0 && (!inFunnel || burrowFrom > diveFrom)
       const sunk = burrowed ? smooth((age - burrowFrom) / SINKHOLE.diveS) : 0
       const falling = inFunnel && !fighting
+      const breach = inFunnel && holeAt > 0 ? breachLift(age - riseFrom) : 0
+      const aloft = falling || breach > 0
       const open = sinkholeOpen(sinceDive) * (inFunnel ? 1 - sunk : 1)
       const showFunnel = sinceDive >= 0
       if (showFunnel) {
@@ -448,7 +450,7 @@ export default function GiantScorpion(props: BossProps) {
       PLOUGHING.z = z
       root.position.x = x - sy * back
       root.position.z = z - cy * back
-      root.position.y = ground + (falling ? fallLift(sinceDefeat) : riseOffset(age - riseFrom, sinceDefeat) - sinkDepth(sunk, sinceDive, inFunnel || holeAt > 0))
+      root.position.y = ground + breach + (falling ? fallLift(sinceDefeat) : riseOffset(age - riseFrom, sinceDefeat) - sinkDepth(sunk, sinceDive, inFunnel || holeAt > 0))
       if (!placed && !holding) {
         placed = true
         sandBurst(x, centre, z, RISE_TRAUMA)
@@ -457,7 +459,7 @@ export default function GiantScorpion(props: BossProps) {
           eventBus.emit('wave:announce', SCORPION_NIGHT.label, 'line')
         }
       }
-      limbs.visible = (!inFunnel && sunk < 1) || falling
+      limbs.visible = (!inFunnel && sunk < 1) || aloft
       limbs.scale.y = 1 - sunk
 
       const femurs = limbs.children[0] as THREE.InstancedMesh
@@ -471,7 +473,7 @@ export default function GiantScorpion(props: BossProps) {
           footStep(step, gait, leg, side)
           const lx = side * fx
           const lz = fz + step.dz
-          const fy = falling ? 60 + 80 * Math.sin(age * 13 + leg * 2 + s) : footGround[s * B.feet.length + leg] - ground + step.lift
+          const fy = aloft ? 60 + 80 * Math.sin(age * 13 + leg * 2 + s) : footGround[s * B.feet.length + leg] - ground + step.lift
           const kx = side * (hx + (fx - hx) * 0.55)
           const kz = hz + (lz - hz) * 0.55
           const ky = Math.max(hy, fy) + B.kneeRise
