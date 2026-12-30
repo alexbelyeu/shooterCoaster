@@ -724,13 +724,13 @@ function PrizeShelfRow({ shelf }: { shelf: PrizeShelf }) {
   )
 }
 
-/** Focuses the picked finish, or off a tablet the plate its row opens from. */
+/** Focuses the picked finish, or the plate its row opens from. */
 function focusFinishes(first = '.gun-finish-plate') {
   const shown = [...document.querySelectorAll<HTMLElement>(`${first}, .gun-finish[aria-checked="true"]`)].filter((el) => el.offsetParent)
   shown[0]?.focus()
 }
 
-/** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout and a phone: the won ones to pick from, the rest with the stars or the week's stamps they take. */
+/** The booth's gun finishes (#2560), a row that opens from a plate on the wall layout, a tablet and a phone: the won ones to pick from, the rest with the stars or the week's stamps they take. */
 function GunFinishes({ onLeave, ...has }: FinishCount & { onLeave: () => void }) {
   const picked = gunFinish(useSettingsStore((s) => s.gunFinish))
   const [open, setOpen] = useState(false)

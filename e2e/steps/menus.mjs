@@ -258,10 +258,13 @@ async function wallCheck(page, levels) {
   return { problems, figures }
 }
 
-/** A 1280x720 window and a 1366x768 laptop's page inside its browser; `foot`: the plates under the wall show without scrolling too. */
+/** A 1280x720 window, a 1366x768 laptop's page inside its browser, and iPads on their side and upright (#3076); `foot`: the plates under the wall show without scrolling too. */
 const STARRED_SIZES = [
   { width: 1280, height: 720, foot: true },
   { width: 1366, height: 650, foot: false },
+  { width: 1180, height: 820, foot: true },
+  { width: 1133, height: 744, foot: true },
+  { width: 820, height: 1180, foot: true },
 ]
 
 /** Too short for two rows of boards, so the keys have to scroll to the lower one. */
@@ -295,6 +298,7 @@ async function starredWallProblems(page, levels) {
       const seen = await page.evaluate(starredWallFigures, MIN_TEXT_PX)
       const at = `${width}x${height} with ${starred} rides starred`
       if (seen.boardsOff.length) problems.push(`boards cut off at ${at}: ${seen.boardsOff.join(', ')}`)
+      if (seen.spilt.length) problems.push(`boards wider than their place at ${at}: ${seen.spilt.join(', ')}`)
       if (foot && seen.platesOff.length) problems.push(`out of sight at ${at}: ${seen.platesOff.join(', ')}`)
       if (seen.small.length) problems.push(`text under ${MIN_TEXT_PX} px at ${at}: ${seen.small.join(', ')}`)
       if (starred === ids.length) await page.screenshot({ path: path.join(OUT, `levelSelect-starred-${width}x${height}.png`), timeout: SHOT_TIMEOUT })
@@ -332,7 +336,11 @@ function starredWallFigures(minPx) {
   const lettered = [...wall.querySelectorAll('*')].filter((el) => el.offsetParent && [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim()))
   return {
     boardsOff: off('.level-card[data-level]', (el) => el.dataset.level),
-    platesOff: off('.level-select-pass', (el) => el.firstChild.data.trim()),
+    platesOff: off('.level-select-pass, .level-booth > .level-card', (el) => (el.querySelector('.level-ticket-title') ?? el.firstChild).textContent.trim()),
+    spilt: [...wall.querySelectorAll('.level-card[data-level]')].flatMap((el) => {
+      const over = el.querySelector('.fair-board').offsetWidth - el.offsetWidth
+      return over > 1 ? [`${el.dataset.level} by ${over} px`] : []
+    }),
     small: lettered.filter((el) => parseFloat(getComputedStyle(el).fontSize) < minPx).map((el) => el.className),
   }
 }
