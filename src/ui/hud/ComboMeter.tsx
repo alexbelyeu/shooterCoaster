@@ -116,7 +116,7 @@ export default function ComboMeter() {
       aria-hidden={!live && !showLost}
     >
       <div className="hud-combo-ring">
-        <svg viewBox="0 0 64 64" width="64" height="64">
+        <svg viewBox="0 0 64 64">
           {rank > 0 && <Rosette key={rank} rank={rank} />}
           <circle className="hud-combo-ring-edge" cx="32" cy="32" r={RING_R} />
           <circle className="hud-combo-ring-bg" cx="32" cy="32" r={RING_R} />

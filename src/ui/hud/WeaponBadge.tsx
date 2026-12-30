@@ -40,14 +40,14 @@ export default function WeaponBadge() {
   return (
     <div className={`hud-weapon${live ? ' is-visible' : ''}`} style={style} aria-hidden={!live}>
       <div className="hud-weapon-ring">
-        <svg viewBox="0 0 52 52" width="52" height="52">
+        <svg viewBox="0 0 52 52">
           <circle className="hud-weapon-ring-edge" cx="26" cy="26" r={RING_R} />
           <circle className="hud-weapon-ring-bg" cx="26" cy="26" r={RING_R} />
           <circle ref={fillRef} className="hud-weapon-ring-fill" cx="26" cy="26" r={RING_R} strokeDasharray={RING_C} />
         </svg>
         {shown && (
-          <svg className="hud-weapon-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-            <path d={WEAPONS[shown].icon} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+          <svg className="hud-weapon-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d={WEAPONS[shown].icon} />
           </svg>
         )}
       </div>

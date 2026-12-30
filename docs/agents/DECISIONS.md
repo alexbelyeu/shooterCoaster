@@ -6314,3 +6314,120 @@ and too little light on the body made every balloon a dark ball with a white edg
 out of the night's lift (`withRim`'s `lifted: false`). The body now does what the lifted rim was for: it stands out from
 the sky. The lift stays as it was for every other enemy and world.
 **Consequences:** an enemy whose colour the player must name should glow in it at night, not take the lifted rim.
+
+## 2026-12-29 — On a phone the level select is rides first, and opens at the next one (Builder, #3016)
+
+**Context:** Prizes, gun finishes, the medal ticket and The Ending sat above the rides, so each star won pushed the rides further down.
+**Decision:** On a phone the guns fold behind the desktop's plate and the rest goes under the rides. The wall opens scrolled to the next ride only when its board is off the first screen; the Daily Run stays on top upright, where the first ride still fits under it.
+**Consequences:** Opened further down, Back is a scroll up. A header that stays put was rejected: it would take 110 of a small phone's 640 px.
+
+## 2026-12-29 — The title fetches the next ride's files without running them (Builder, #3018)
+
+**Context:** The idle title fetched nothing before PLAY: `whenIdle` never found an idle moment on a slow device and always ran out its 3 s, and only the menus and the run's screens were behind it. The world, the audio engines and a font came one after another after the press.
+**Decision:** The first module the level core runs `fetch`es them all into the browser's cache at low priority. The build writes their names in, since only it knows the hashes. Rejected: `import()` (it runs the audio engines before a gesture and evaluates a world on the title) and `<link rel="modulepreload">` (a failed one can stay failed for the page's life, as a failed import does, #888, so PLAY couldn't ask again).
+**Consequences:** It can't start while the main thread is held by the title's first drawn frames, so on a very slow device it starts when the live title does. With the data saver on, the menus and the run's screens wait for the press too. A chunk every ride imports from a new place belongs in `EVERY_RIDE` (`scripts/rideFiles.mjs`).
+
+## 2026-12-29 — The code map is one fact a line, read through a lookup that answers in under 15 KB (Maintainer, #3022)
+
+**Context:** `docs/CODEMAP.md` was a table of 38 rows, one of them 123 KB. The documented `grep` printed whole rows, up to 233 KB, into nearly every run's context.
+**Decision:** One fact a line, at most 600 characters, opening with its file's path. Agents read it with `node scripts/codemap.mjs <path or word>`: the facts when they fit, else how many each file has, to ask again. Short lines alone weren't enough: a folder like `src/levels/environments` still has 140 KB of facts, so a plain grep for it would print them all. It stays one file, since only the nightly fold writes it, and the fold is the same script (`--fold`).
+**Consequences:** The script that split the old rows gave a sentence naming no file the path of the one before it, so an old fact can sit under a neighbour's path; fix the path when you meet one. A new fact always names its own.
+
+## 2026-12-29 — The merge gate adds up the bundle growth of what merged since a PR's CI run (Builder, #3023)
+
+**Context:** 9 of 17 red mains came from PRs that each fitted the bundle budget and not together. A merge queue needs repository settings agents can't change.
+**Decision:** CI records each build's sizes, ceilings and main commit as an annotation (a `::notice`) on its `unit + build` check run: readable with the gate's existing `checks: read`, no artifact, service or permission. The gate estimates main as its last measured commit plus each later PR's own growth, and hands a PR that would go over back to Fix. It doesn't re-run CI: GitHub re-runs on the same merge commit, so the same old main. The margin is 100 bytes, never more than either side added: in the 75 merges of 23-29 December where both the PR and main had grown, the measured total was at most 95 bytes over the estimate.
+**Consequences:** The check only ever adds a hold, never a merge, and gives way when it can't tell: no record, an API error, or two earlier hand-backs of the same PR, and the PR merges on its own `verify`. So main can still go red this way, rarely: two merge jobs in the same seconds, or a PR past its two hand-backs.
+
+## 2026-12-29 — CI retries a stalled checkout, and nothing else (Builder, #3045)
+
+**Context:** `git fetch` inside `actions/checkout` sometimes stalls without an error: 10 of 2,404 checkouts on 28-29 Dec took 10 to 29 minutes, against 35 s at most for the rest. Eight of the ten ended cancelled, six of them at their job's limit.
+**Decision:** In `ci.yml`, git gives up on a stalled fetch (`GIT_HTTP_LOW_SPEED_*`), each checkout step has a 2-minute limit, and a failed one is followed by one second checkout. "No known flakes" still holds: a checkout runs before any of our code and checks nothing about the game, so retrying it can't hide a fault. No other step may be retried or carry on after failing (`scripts/ciCheckout.test.ts`).
+**Consequences:** A job whose two checkouts both fail still goes red, within about 4 minutes. The other workflows keep a plain checkout.
+
+## 2026-12-29 — Every hit an enemy or a boss's projectile takes keeps the chain; it is not a link (Builder, #3050)
+
+**Context:** A hit on a boss, a set piece or scenery kept a chain going, but one that a storm cloud, a fed golem or the Kite Fortress's boulder took and survived didn't. At a hit a second, level 9 lost a 19 chain at 21 s and another at 55 s while every shot landed.
+**Decision:** `processHit` calls `keepChain` after the handler of every target with no `kind` (enemies, open weak points, a boss's projectiles), in place of `BossBase`'s own call. It needs no answer from the handler, as a prop's does (#2255): these are registered only while a hit counts, and a kill or a charging jelly (#2073) has already restarted the window with its link. The shot that breaks the boulder counts too: it pays nothing, but it landed. Bonuses, pickups, switches and statues still don't.
+**Consequences:** A new enemy that takes several hits keeps the chain with nothing to add. One that could soak up hits without end would hold a chain for free, so each needs a limit: a cloud takes four, a golem one more than it was fed, the rock its few.
+
+## 2026-12-29 — The flicker gate stops counting the gun; no fourth raise (Director, #3068)
+
+**Context:** Level 10's `pacing` flicker reads 11 on `main` against a ceiling of 11, and 13 on PR #3061, which moves six bats. With the gun hidden (`hideGun()`, seed 1337, one machine) they read 10 and 11: the barrel crosses a region of the grid or not, depending on which bat was shot last. The 24 Dec entry (#2575) said to change what is counted before raising a fourth ceiling.
+**Decision:** A raise to 13 for #3061 is refused. The gun leaves the frames the count reads, in the pacing step and the review alike. Every level is measured again, and its ceiling becomes that reading + 2 (#2218's rule), which this entry approves in advance; level 10's is read with #3061 in. A ceiling on any other level that would go up stays where it is. `flickerKnownOver` was refused too: it would switch the gate off on the level Alex called strobey (#1736).
+**Consequences:** #3052 / #3061 wait on #3068. Figures from before the change can't be compared with those after it.
+
+## 2026-12-29 — A charged jelly left alone bursts for a little, it doesn't dive (Builder, #3070)
+
+**Context:** At one shot a second a beginner charged a jelly, moved on, and watched it dive unscored: one kill in the Ocean's first fourteen seconds.
+**Decision:** Left 0.9 s after its last hit, a charged jelly bursts for half its base; the third hit still pops it for four times. The window stays under a second, so one shot a second pops one jelly each. The rule holds all ride, with no special jellies on the lift, and `maxScore` doesn't move.
+**Consequences:** The left pay is half and not the full base because the base (doubled at the second charge) put the default player's desktop score 11% up; half keeps it within 5%.
+
+## 2026-12-29 — A shot that shatters a frozen statue keeps the chain (Director, #3071)
+
+**Context:** #3050 made every hit an enemy takes keep the chain, and left out bonuses, pickups, switches and statues. On level 4 at one hit a second, both chains the ride loses (16 at 26.2 s, 13 at 36.4 s, seed 1337) end on a shot that shattered a statue: it landed and paid +25, and the 1.4 s window ran out before the next.
+**Decision:** A statue's shatter keeps a live chain going. It isn't a link and doesn't revive a lapsed chain. Bonuses, pickups and switches stay as #3050 left them.
+**Consequences:** A statue breaks in one hit, so it can't hold a chain for free. #3071 builds it.
+
+## 2026-12-29 — The Kite Fortress's core is open at night once he presses the car (Builder, #3073)
+
+**Context:** By night his lightning holds each rock 190 before his shut core (#2952). Pressing the car (#3054) he flies ~290 away, so the rock hung ~100 from the camera: a glowing white slab over half the frame, with nothing else to shoot.
+**Decision:** From `PRESS_AT_S` the rock hangs over the core instead, at under half its size up close, the core open under it as by day. It can still be broken in three hits, for no points. Its glow falls off near the car. Before then the night move is as it was.
+**Consequences:** Only a player who hasn't beaten him by 11.5 s of the fight sees it. Under the core, the hull tipped at the rider hides all but the rock's turf, so keep it above.
+
+## 2026-12-30 — The Yeti's last stand cycles: flurry, climb, roar, whiteout (Builder, #3071)
+
+**Context:** A chest hit held his last roar open, and at one hit a second it never closed: from 54 s to the stop he stood on the near car, one target in one picture.
+**Decision:** The hold is gone, as his chest is open all the way aboard anyway. Between roars he throws four snowballs from the front car, then climbs to the near car to roar. His second roar aboard blows up a short whiteout. The flurry neither splats nor breaks the chain, unlike his earlier throws: with the chest to shoot too, a slow player can't catch them all. It counts in the 16 throws the server already allows, so `maxScore` stands. His chest has 11 hp, not 13, for the shots the snowballs take from a quick player, and he leaves the slab's stand a second sooner.
+**Consequences:** A quick player beats him during the first flurry and never sees the whiteout. An upright phone's bottom half is the train and its rails, which stay put, so the review's `same picture` figure there still runs over 4 s although he changes size and place.
+
+## 2026-12-30 — By night the crows and skuas are pale, moonlit birds (builder, #3074)
+
+**Context:** black and dark brown birds on a black sky showed only their lifted rim: an outline, not a shape.
+**Decision:** their feathers take a moonlight of their own on those two nights, lifted most where they are darkest and
+falling off beside the car. The night's `enemySheen` (#2942) wasn't used: it lights every enemy in the world, and not the
+faces turned to the rider.
+**Consequences:** a crow is slate blue by night, not black. Now that a passing flock is visible the flicker measure counts it:
+on level 2's phone review one region has 9 spikes against 8, the same at two dimmer settings (1.2 and 1.3).
+
+## 2026-12-30 — On a desktop the Medusa comes at a slow rider while the car crawls (builder, #3075)
+
+**Context:** The car crawls from 49.5 to 54 s for her stare (#1627). A rider at one hit a second is still on her side snakes then, so nothing moved and one picture held for about 7 s.
+**Decision:** She comes 85 units out of the star from 11.2 to 13.8 s of her fight, then draws back 45 units past where she stood until 16.8 s. Only if her stare hasn't begun: a rider at the usual rate has met it by then (50.4 s, seed 1337) and has the same fight as before. The crawl stays, and a phone keeps its own earlier lunge (#2950).
+**Consequences:** 85 is about as far as she can come: at 100 a night ride (seed 7) ended with no open snake in view, and at 130 or 140 her face fills the picture. She has to draw back too: without it that ride held one picture for 4.6 s, with it 4.2 s. Staying out longer (to 14.6 s) makes the hold longer, since the car has closed in by the time she is back. While she is out, an upper snake's head can go past the top edge for a moment.
+
+## 2026-12-30 — Nothing breaks the chain while the Yeti's slab is up; his whiteout takes the sky (Builder, #3084)
+
+**Context:** At one hit a second every ride of level 4 lost a 35-42 chain to the Yeti. On a phone he hurled three slab chunks at once, off the frame within about a second and a half, so nobody at that pace could answer them all. On desktop it was a snowball already in the air as he tore the slab up. His whiteout fogged the valley but left the sky dark, so on an upright phone the picture stayed dark over light for the last 6 s.
+**Decision:** No, a slow player who keeps hitting shouldn't lose it there: while any chunk of the slab is up, in his hands or in the air, what the rider lets by only splats. A snowball at any other time still breaks the chain from the second let by (#2261), so the hazard keeps its teeth. The whiteout now covers the sky dome in the fog's colour too (`WeatherGust.veil`); a wave's own weather leaves the sky alone, as before. It starts 0.6 s into his second roar, because the default player beats him 0.3 s into it and the whiteout then blew over his fall and the mittens.
+**Consequences:** The phone's last 8 s now hold no picture over 3.6 s (seed 1337). What is left there is 4.2 s (44.3-48.5 s, the same on seeds 1337, 1 and 7), and it stands. It is the rails crossing the pale floes, begun and ended by the ground, while the Yeti leaps over the rails, tears up his slab and hurls it. The measure compares the whole frame in grey, and the train, rails and ice fill an upright phone's lower half, so a boss there can't move it; 0.2 s is one of its steps. By night the fog is dark, so the whiteout hardly shows and an upright phone still holds one picture 7.4 s (52.5-59.9 s, was 7.8 s).
+
+## 2026-12-30 — A hazard's first hit warns; from the second on it breaks the chain (Director, Builder, #3091)
+
+**Context:** The drake on level 5 flings a lava bomb once a ride, and that one hit took the whole chain (97 on the Night Ride for the default player, 29-44 at one hit a second), so nobody could learn the rule first. The Yeti's snowballs already warned once (#2261).
+**Decision:** Every thrown or surging hazard follows the snowball rule: the first to reach the rider in a ride splats, shakes and sounds as ever and leaves the chain; each later one breaks it. Kinds count apart (`HazardKind`: the drake's fling, a brute's snowman, the Yeti's snowballs, the Titan's surge), in one place, `hazardHit`. A hit that could not break the chain anyway (a snowball or chunk while the Yeti's slab is up, #3084; a snowman landing after his tell, #2321) doesn't use the warning up. The gym's climbers keep their own rules.
+**Consequences:** On level 5 a drake catches one bomb a ride at most today, so its fling never costs a chain there; a second one would. A new hazard adds its kind and calls `hazardHit`, never `breakCombo`.
+
+## 2026-12-30 — The Golden Blimp's night lamp lights two balloons, not one (builder, #3094)
+
+**Context:** By night a phone had one thing to shoot, or nothing, for 37 to 42% of his fight and for up to 5.2 s in a row as he arrives. The park's own balloons are out of an upright frame then, and his lamp mostly lit one of his five.
+**Decision:** The lamp lights the two balloons nearest it of those left, and the last one alone. It still runs down the line and back at the same pace. The waves are as they were: moving balloons into his fight would have changed the day ride too.
+**Consequences:** 15 to 17% of the fight on a phone by night has one target or none, and no such stretch from 34 s on is over 1.6 s. He falls 0.4 to 1.4 s sooner. By day nothing changes. Desktops by night get the second balloon too. A slow player can pop the middle of the line and leave its two ends, too far apart for an upright view: centred between them, neither showed and his chain lapsed. The view now stays within a place of the nearest and leans towards the other (`litX`).
+
+## 2026-12-30 — The Temple Guardian looms over a slow rider instead of leaving (builder, #3096)
+
+**Context:** With an eye unbroken as the car came near, he sank away for 1.5 s and rose far off behind the trees, his heart on his brow. A beginner got one picture for up to 7 s, then no boss, then a small one.
+**Decision:** He lunges off his last bank's slam to where he already pulls his head back to on a miss (#3072), first held 140 units up and, on a wide view, 160 to the right, his eyes over his open jaws. He crashes down on the rails as his eyes break, or 2.4 s later. The far stance and the heart on his brow are gone, for every rider.
+**Consequences:** The swallow needs both eyes broken before 52.8 s (it was 54.6 s); a rider who breaks them later shoots the heart from in front of his jaws. Lying low there from the start held one picture for 4.8 to 5.0 s; raised only, 5.0 s on a desktop; raised to the left, 6.2 s, since that is where his last bank is.
+
+## 2026-12-30 — The Mine Wyrm swings his first heart from side to side (Builder, #3097)
+
+**Context:** At one hit a second the fight held one picture for 7.0-7.6 s on a phone and 5.6-6.0 s on a desktop. The issue put the Coil out of scope, but from about 43.5 s to 47 s the still picture is the Coil's opening beat: his first heart takes five hits and was held square on until it broke. Nothing done to the hunt before it could bring the hold under 4.5 s on a phone.
+**Decision:** Only that beat moves. From 1.1 s in, his head swings the heart to one side and then the other, as far off centre as the third beat already holds it, first away from the side his next lunge takes (towards it, a quick player saw one picture for 6.0 s, not 4.8). The Coil's shape, beats, hits, timings and `wyrmCoil.hot.ts` are unchanged.
+**Consequences:** A quick player breaks the heart about as the first swing ends; a slow one sees two or three. Later hearts still hold their place.
+
+## 2026-12-30 — One scale for the menus and HUD on big windows (Builder, #3101)
+
+**Context:** the menus and HUD were a fixed size, half the width of a 2560x1440 monitor. `global.css` has about as many px lengths as rem ones, so growing the root's font size alone would leave boards, stars and buttons behind.
+**Decision:** the root's font size and a `--u` variable grow together, `min(width / 1600, height / 900)` held between 1 and 2, and a small PostCSS plugin (`scripts/uiPx.mjs`) turns every px length into a multiple of `--u`. px was not turned into rem: that would tie board widths to a visitor's own browser font size, which today moves only the text.
+**Consequences:** write px and rem as before. A px length inside an SVG with a viewBox is written `PX`; px set from JS goes through `uiScale()`. A 16:9 window over 1600x900 has the 1600x900 layout, only bigger. Within the growing range browser zoom changes nothing, because the window's CSS size shrinks as the zoom grows; past it zoom enlarges as before.

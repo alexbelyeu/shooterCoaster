@@ -1,2 +1,0 @@
-- `src/ui/hud/ScoreDisplay.tsx`: in a Boss Rush the line under the score is `RushLine`, the rush's time against its best (`rushTimeLine` in `src/levels/bossRush.ts`), never a campaign best: `runBest` answers none for a rush (#3021).
-- `src/store/useGameStore.ts`: `rushSeconds` is a Boss Rush's time so far, the figure its results will show. It stops at `clearedAt`, the level second of `run:cleared`, which `GameTimer.tsx` sets for any run and hands `endRun` (#3021).

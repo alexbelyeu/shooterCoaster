@@ -1,2 +1,0 @@
-- `src/entities/bosses/blimpMotion.hot.ts`: the Golden Blimp's night lamp stops swinging at `BLIMP_NIGHT.homeFrom` of the tow ridden: `lampHome` runs it out to the last balloon to stay, so as he settles both views centre on the lit one (`lineEndX`), as by day, not on `litX`. `blimpFlight.test.ts` holds the lit balloon in both views for the last 8 s (#3039).
-- `scripts/rideReview.mjs`: `ENDS_ON_ITS_BOSS` holds level 1 to `THE RIDE ENDS ON NOTHING` by night as well as by day (#3039).
