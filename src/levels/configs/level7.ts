@@ -51,19 +51,20 @@ const SWEEP_LEAD = [ring(11, 2, over(600, -60, 160, 1.3)), ring(13, 4, over(450,
 /**
  * Stragglers round the helix for the last of the blackout (#2259, #2461), each hung where an upright phone, an iPad and a wide screen all look
  * from two seconds after it is sent, when its drones can be shot (#2736). The two at 31 s hang nearer than the street sweeper, who fills an
- * upright frame at 33.8 s (#3095). The first is not round the helix: it hangs low under the highway, where an iPad saw nothing.
+ * upright frame at 33.8 s (#3095). The first two are not round the helix: a pair over the first of the lift, where a phone had one target for
+ * two seconds (#3152), and a ring low under the highway, where an iPad saw nothing. The last four hang along the look, for a phone's thin seconds as the Helicopter comes (#3152).
  */
 const STRAGGLERS = [
+  lookRing(4, 2, 450, -60, 160, 1),
   ring(20, 2, over(230, 0, 10, 1.3)),
   lookRing(31, 2, 330, 160, 50, 1),
   ring(31, 2, over(230, -120, 10, 1)),
-  ring(33, 2, over(450, -240, 50, 1)),
-  ring(34, 2, over(450, 240, 50, 1)),
-  ring(35, 2, over(600, 0, 80, 2.4)),
-  ring(35, 2, over(600, -60, 250, 1)),
-  ring(36, 2, over(600, -60, 80, 1.3)),
   ring(36, 4, over(330, -160, 20, 1.3)),
   lookRing(37, 2, 600, 240, 180, 1),
+  lookRing(34, 1, 700, -60, 200, 1),
+  lookRing(35, 3, 700, 0, 160, 1),
+  lookRing(36, 3, 700, 0, 160, 1),
+  lookRing(37, 1, 700, 0, 160, 1),
 ]
 /** A ring high over the rails down the avenue as the car launches, clear of the bots on its kerbs (#2525), between the first bots and the V (#2461). */
 const START_LINE = { type: 'hoverDrone', count: 3, formation: 'ring', ...over(380, 0, 160, 3.2) } as const
@@ -133,7 +134,7 @@ export const level7: LevelConfig = {
       { ...NEAR_RING, ...over(450, -60, 80, 1.3), weight: 13, count: 3 },
     ],
     boss: 'helicopter',
-  }), ...SWEEP_LEAD, ...STRAGGLERS, ...ESCORTS),
+  }), ...STRAGGLERS, ...SWEEP_LEAD, ...ESCORTS),
   starThresholds: STAR_SHARES,
   // Grid Down (#1406, `city/grid.ts`): at the airtime crest (26 s) a substation down the street ahead arcs, "Grid Down!",
   // and the power fails in a front across the city and past the car; the enemies are the brightest things left, and

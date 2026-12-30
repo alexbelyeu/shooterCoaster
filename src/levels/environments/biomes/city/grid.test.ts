@@ -140,12 +140,20 @@ describe('Grid Down (#1406)', () => {
 })
 
 describe('the surges (#2461)', () => {
-  const life = SURGE.every
+  const { life } = SURGE
 
-  it('come one at a time in the blackout, and are over soon after the Helicopter arrives', () => {
-    expect(SURGE.from).toBeGreaterThan(GRID_DOWN.at + 2)
+  it('come one at a time, and are over soon after the Helicopter arrives', () => {
     expect(SURGE.rise + SURGE.fall).toBeLessThan(life)
-    expect(SURGE.from + life * SURGES.length).toBeLessThan(41)
+    SURGES.forEach(({ at, life: own }, i) => expect(at + (own ?? life)).toBeLessThanOrEqual((SURGES[i + 1]?.at ?? 41) + 1e-9))
+  })
+
+  it('light the sky down the avenue, ahead of the lift and behind the substation, and no street while the power is on (#3152)', () => {
+    const early = SURGES.filter((s) => s.at < GRID_DOWN.at + 2)
+    expect(early.map((s) => s.size > 1)).toEqual([true, true, true])
+    expect(early[1].at).toBeLessThan(GRID_DOWN.at - 2 * life)
+    expect(early[2].at).toBeGreaterThanOrEqual(GRID_DOWN.at)
+    expect(stepGrid(createGridState(), 5, null).surgeLevel).toBe(0)
+    expect(stepGrid(createGridState(), early[0].at + SURGE.rise, null).surge).toBe(early[0])
   })
 
   it('swell and die, never a blink: at most a fifth of full light in a tenth of a second', () => {
@@ -155,12 +163,12 @@ describe('the surges (#2461)', () => {
     for (let age = 0; age < life; age += 0.05) expect(Math.abs(surgeLevel(age + 0.1) - surgeLevel(age))).toBeLessThan(0.2)
   })
 
-  it('one behind the skyline stands clear of the blocks it would light, and never follows another (#2474)', () => {
+  it('one behind the skyline stands clear of the blocks it would light, and never follows another while the helix turns (#2474)', () => {
     const sky = SURGES.map((s) => s.size > 1)
-    expect(sky.filter(Boolean)).toHaveLength(2)
+    expect(sky.filter(Boolean)).toHaveLength(5)
     SURGES.forEach(({ x, z }, i) => {
       if (!sky[i]) return
-      expect(sky[i - 1]).toBe(false)
+      if (i > 2) expect(sky[i - 1]).toBe(false)
       expect(Math.hypot(x - HELIX.x, z - HELIX.z) - HELIX.radius).toBeGreaterThan(3 * SURGE.radius)
     })
   })
@@ -174,14 +182,15 @@ describe('the surges (#2461)', () => {
     expect(lit.surge).toBe(state.lampSurge)
     expect(lit.surgeLevel).toBeCloseTo(1)
     expect(stepGrid(state, 44 + life, null).surgeLevel).toBeCloseTo(0)
-    expect(stepGrid(state, SURGE.from + SURGE.rise, null).surge).toBe(SURGES[0])
+    expect(stepGrid(state, SURGES[0].at + SURGE.rise, null).surge).toBe(SURGES[0])
     expect(stepGrid(state, 44 + SURGE.rise, null).surgeLevel).toBe(0)
   })
 
   it('leave the grid down: the blocks stay out for the traffic and the sky', () => {
-    const { x, z } = SURGES[1]
-    const state = stepGrid(createGridState(), SURGE.from + life + SURGE.rise, null)
-    expect(state.surge).toBe(SURGES[1])
+    const street = SURGES[4]
+    const { x, z } = street
+    const state = stepGrid(createGridState(), street.at + SURGE.rise, null)
+    expect(state.surge).toBe(street)
     expect(state.surgeLevel).toBeCloseTo(1)
     expect(litAt(state, x, z)).toBe(0)
   })
