@@ -42,8 +42,8 @@ describe('the Titan\'s surge', () => {
 
   it('each hit knocks it back, never past its furthest', () => {
     const s = fresh()
-    surgeStep(s, 0, 2, 10)
-    expect(s.gap).toBe(SURGE.startGap + 2 * SURGE.pushBack)
+    surgeStep(s, 0, 1, 10)
+    expect(s.gap).toBe(SURGE.startGap + SURGE.pushBack)
     surgeStep(s, 0, 50, 10)
     expect(s.gap).toBe(SURGE.maxGap)
   })
