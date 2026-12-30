@@ -29,9 +29,9 @@ const LOOP_UP_AT = 26
 const LOOP_DOWN_AT = 28
 const LOOP_OUT_AT = 30
 
-/** On the turn that swings the Blimp out of sight (#3120): sooner, or a third, and they are shot in its place, so it falls 2 s later. */
+/** On the turn that swings the Blimp out of sight (#3120): sooner, or a second one, is shot in the Blimp's place and it falls 2 s later, at the end of the run. */
 const TURN_BALLOONS_AT = 44
-const TURN_BALLOONS = onLook('balloon', 'ring', 0.6, 2, 600, -60, 150)
+const TURN_BALLOONS = onLook('balloon', 'ring', 0.6, 1, 600, -60, 150)
 
 export const level1: LevelConfig = {
   id: 'level1',
@@ -40,10 +40,10 @@ export const level1: LevelConfig = {
   nightDescription: 'Pop my fireworks',
   order: 1,
   biome: 'themePark',
-  // 142 balloons and 10 balloon animals (2046) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
+  // 141 balloons and 10 balloon animals (2033) + their 30 loose balloons and 10 bunches (640, `balloonSplit.ts`) + the
   // Barker's Call's 442 (a fifth of the 170 balloons before the boss paid twice, `barkerCall.ts`) + the Golden Blimp's 5 golden balloons
-  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4228, + tricks = 4788, + the champion = 4908
-  maxScore: 142 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (170 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
+  // and reward (bossSpecs.ts) + the 25 prize balloons its crew lob and it spills (`BLIMP_PRIZE`) = 4215, + tricks = 4775, + the champion = 4895
+  maxScore: 141 * 13 + 10 * 20 + 30 * 13 + 10 * 25 + (170 * 13) / 5 + 5 * 65 + 400 + 25 * 15 + 16 * 35 + CHAMPION.score,
   message: 'Well, that was easy...',
   nextLevel: 'level2',
   // The ride kit's classic (#863, `parkTrack.ts`): a station launch, a lift hill, camelbacks, past the Ferris wheel.
