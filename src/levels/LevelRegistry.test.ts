@@ -147,8 +147,8 @@ describe('LevelRegistry', () => {
       // of the lull before it (#2259) by the boss.
       const delays = level.enemies.filter((w) => spreadsAlongRide(w) && !inFight(level, w) && !inLull(level, w)).map((w) => w.spawnDelay ?? 0)
       expect(delays[0]).toBe(0)
-      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
-      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 1, level7: 6, level8: 4, level10: 2 }[level.id] ?? 0))
+      // Level 1's rings over the rails (#2466), level 2's crows to the boss (#2509), level 4's cave skuas (#2727, #3149), level 7's lead of Street Sweep (#2736) and its four rings before the lull (#3095), level 8's temple extras (#2690) and the four ahead of The Flock (#3019) and level 10's five over the first turn (#2776) and six over the lift (#2906) come after the paced waves in the list, between them in time.
+      const paced = delays.slice(0, delays.length - ({ level1: 5, level2: 2, level4: 3, level7: 6, level8: 4, level10: 2 }[level.id] ?? 0))
       expect([...paced].sort((a, b) => a - b)).toEqual(paced)
       const finaleAt = level.boss ? level.boss.at : delays[delays.length - 1]
       const waves = level.boss ? delays : delays.slice(0, -1)
@@ -503,13 +503,13 @@ describe('computeStars', () => {
   // the second and not the third. Re-measure and update the row when a level's roster or scoring moves.
   // Measured 24 Dec 2026 on main at 54d39c30, trick shots in (#2498); level 2 with #2509's crows; level 5 at #2511 on top of 1d9e38e3's
   // moved embers, whose Titan throws two more drakes and an ember and has a hit less on each vent; level 8 at #2562, its toucans out of the trees after #2507's Guardian
-  // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs; level 3 at
+  // throwing more blocks; level 6 at #2541, its helix's dust moved; level 4 at #2512, snowmen off the Yeti's cliffs, again at #3149, two skuas fewer in two of its ridge's rings and four more in its cave; level 3 at
   // #2514, its Kraken's eye down to 5 shots with jellies in his grip; levels 2, 3 and 10 with the encore (#2686); levels 4, 5 and 6 likewise, and the champions of 4 and 5 (#2695); level 9 at #2694, its sky kept busy into the Fortress; level 7 at #2736, its phone sky likewise; level 3 again at #2655, its anglerfish, level 6, its chalk bag rat, and level 7, its street sweeper; level 9 again with its champion and encore (#2695); levels 7 and 8 with their encores (#2695), level 8 with its champion too; levels 2, 6 and 9 at #2862, waves moved into a phone's view; level 8 at #3019, snapjaws by its rails under the Guardian; level 3 at #3142, its last seconds before the Kraken kept busy on a phone; no other level's config moved.
   const REVIEWED: Record<string, { weak: number; default: number }> = {
     level1: { weak: 0.97, default: 3.1 },
     level2: { weak: 1.1, default: 3.25 },
     level3: { weak: 0.71, default: 2.85 },
-    level4: { weak: 0.9, default: 3.17 },
+    level4: { weak: 1.03, default: 3.16 },
     level5: { weak: 0.7, default: 3.48 },
     level6: { weak: 1.1, default: 3.55 },
     level7: { weak: 0.54, default: 3.01 },
