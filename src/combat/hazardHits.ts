@@ -1,16 +1,15 @@
+import { useGameStore } from '@/store/useGameStore'
+import { breakCombo } from './comboRuntime.hot'
+
 /** What is thrown or surges at the rider: a drake's flung lava bomb, a brute's thrown snowman, the Yeti's snowballs, the Magma Titan's surge. */
-export type HazardKind = 'drake' | 'snowman' | 'snowball' | 'surge'
+type HazardKind = 'drake' | 'snowman' | 'snowball' | 'surge'
 
-/** The kinds that have reached the rider this run. */
-const met = new Set<HazardKind>()
+/** The run (`runId`) each kind last reached the rider in, so a new run needs no reset. */
+const metIn: Partial<Record<HazardKind, number>> = {}
 
-/** Counts a hit by `kind`; true on the run's first, which shows what the hazard does and spares the chain (#3091). */
-export function firstHazardHit(kind: HazardKind): boolean {
-  if (met.has(kind)) return false
-  met.add(kind)
-  return true
-}
-
-export function resetHazardHits(): void {
-  met.clear()
+/** A hazard reached the rider: the run's first of its `kind` is a warning, each later one breaks the chain (#3091). The caller shows the hit either way. */
+export function hazardHit(kind: HazardKind): void {
+  const { runId } = useGameStore.getState()
+  if (metIn[kind] === runId) breakCombo()
+  metIn[kind] = runId
 }

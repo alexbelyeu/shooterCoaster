@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { eventBus } from '@/core/EventBus'
 import { placeSound, sfx } from '@/audio/sfx'
 import { useFbmOctaves } from '@/canvas/useRenderBudget'
-import { hazardHit } from '@/combat/comboRuntime.hot'
+import { hazardHit } from '@/combat/hazardHits'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { encore } from '@/levels/environments/biomes/volcanic/encore'
 import {

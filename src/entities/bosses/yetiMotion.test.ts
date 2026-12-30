@@ -13,7 +13,6 @@ import { inWindow, smooth, timeToWindow } from './bossCycle.hot'
 import { YETI_BOARD } from './yetiBoard.hot'
 import { drawToCentre, lobAt } from './bossProjectile.hot'
 import { SLAB_UP, snowballLetBy } from './yetiSnowball'
-import { resetComboRuntime } from '@/combat/comboRuntime.hot'
 import { eventBus } from '@/core/EventBus'
 import { useGameStore } from '@/store/useGameStore'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
@@ -217,7 +216,6 @@ describe('the warning throw (#2261)', () => {
     const splats: unknown[] = []
     const onSplat = (side: unknown) => splats.push(side)
     eventBus.on(SNOWBALL_SPLAT_EVENT, onSplat)
-    resetComboRuntime()
     store().resetCombo()
     for (let i = 0; i < 20; i++) store().registerKill()
     snowballLetBy(0)

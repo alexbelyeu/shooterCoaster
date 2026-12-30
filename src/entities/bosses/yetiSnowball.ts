@@ -1,4 +1,4 @@
-import { hazardHit } from '@/combat/comboRuntime.hot'
+import { hazardHit } from '@/combat/hazardHits'
 import { eventBus } from '@/core/EventBus'
 import { SNOWBALL_SPLAT_EVENT } from '@/ui/hud/SnowSplat'
 import type { LobSide } from './bossProjectiles'

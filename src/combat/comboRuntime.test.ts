@@ -6,7 +6,8 @@ import { comboTime, gameTime, setLevelSeconds } from '@/core/gameClock'
 import { processHit, registerCollisionTarget, unregisterCollisionTarget, type CollisionTarget } from './CollisionManager'
 import { hitBystander } from './bystanderHit'
 import { FRENZY } from './comboTiers'
-import { COMBO_HOLD, COMBO_LAPSES, breakCombo, hazardHit, resetComboRuntime, tickCombo } from './comboRuntime.hot'
+import { hazardHit } from './hazardHits'
+import { COMBO_HOLD, COMBO_LAPSES, breakCombo, resetComboRuntime, tickCombo } from './comboRuntime.hot'
 import { resetSlowMo, setTimeScaleOverride, tickSlowMo } from './slowMo.hot'
 
 // zustand's persist wants window.localStorage; a bare in-memory one is enough here.
@@ -298,6 +299,10 @@ describe('boss arrival (#2128)', () => {
 })
 
 describe("a hazard's first hit warns (#3091)", () => {
+  let run = 0
+  const newRun = () => useGameStore.setState({ runId: ++run })
+  beforeEach(newRun)
+
   it('leaves the chain; the second of its kind breaks it', () => {
     kills(5)
     hazardHit('drake')
@@ -318,7 +323,7 @@ describe("a hazard's first hit warns (#3091)", () => {
 
   it('warns again in a new run', () => {
     hazardHit('snowman')
-    resetComboRuntime()
+    newRun()
     kills(5)
     hazardHit('snowman')
     expect(store().combo.count).toBe(5)
