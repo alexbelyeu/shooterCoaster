@@ -1,0 +1,1 @@
+- `src/entities/bosses/GiantScorpion.tsx`: on a Night Ride its broken tail lights the sky behind it green until it dives (`VENOM`, `tailBroken` in `scorpionMotion.hot.ts`, `SCORPION_VENOM_GEO` / `_MAT`), so an upright phone's same picture stays under 4.5 s in the fight; lighting the sand instead held it longer (#3154).
