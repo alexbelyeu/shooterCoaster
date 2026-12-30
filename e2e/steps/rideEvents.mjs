@@ -39,8 +39,7 @@ export async function waveCheck(page) {
   await page.waitForFunction((t) => (window.__SC_TEST__.nextWave()?.levelTime ?? 0) >= t, WAVE_STEP_FROM, { timeout: 90000, polling: 100 }).catch(() => {})
   await page.evaluate((s) => { window.__SC_TEST__.timerStep = s }, WAVE_TIMER_STEP)
   const tell = await event('incoming')
-  // Read every banner card, not the first: an earlier wave's card can still be mounted for its 0.2 s exit
-  // (AnimatePresence) while the tell's own card commits, so wait briefly for the tell's label among them.
+  // An earlier wave's card can still be up until the tell's own commits, so wait briefly for the tell's label.
   const tellShown = tell
     ? await page
       .waitForFunction((l) => {
