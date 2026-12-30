@@ -6,7 +6,7 @@ import { EnemyFleet } from './enemyFleet'
 import { withEmissivePatch, withRim } from './enemyRim'
 import { BEAM } from '@/entities/spawning/surveillance.hot'
 import {
-  BOT_FACE, BOT_GLYPH, DRONE_BLIND_RIM, DRONE_BODY, DRONE_DOME, DRONE_GLOW, DRONE_TAIL, REPAIR_BODY, REPAIR_GLOW, REPAIR_TIP, SPOTTER_HAZE, SPOTTER_LAMP,
+  BOT_FACE, BOT_GLYPH, DRONE_BLIND_RIM, DRONE_BODY, DRONE_DOME, DRONE_GLOW, DRONE_TAIL, REPAIR_BODY, REPAIR_GLOW, REPAIR_TIP, SPOTTER_LAMP,
 } from './enemyPalette'
 import type { Warmable } from './warmable'
 
@@ -84,46 +84,83 @@ export function shadedBy(g: THREE.BufferGeometry, k: (x: number, z: number) => n
   return g
 }
 
+/** An open cone of light, its apex at the origin, along +z. Its look is `beamMaterial`'s. */
+export const beamCone = (length: number, spread: number, color: string): THREE.BufferGeometry =>
+  painted(new THREE.ConeGeometry(length * spread, length, 24, 1, true).translate(0, -length / 2, 0).rotateX(-Math.PI / 2), color)
+
+const SPOTTER_SPREAD = Math.tan(BEAM.drawHalfAngle)
 /**
  * A spotter's searchlight (#1404): the lamp's warm face and, from it along +z, the beam's open cone, `BEAM.length` long
- * and `BEAM.drawHalfAngle` wide, a faint haze round a bright core a third as wide, both fading to nothing at its end. Never scaled: the
- * lamp stays the drone's size. Added light, so it brightens what it crosses, and never hidden by a tower.
+ * and `BEAM.drawHalfAngle` wide. Never scaled: the lamp stays the drone's size.
  */
-export const SPOTTER_BEAM_GEO = (() => {
-  const L = BEAM.length
-  const cone = (halfAngle: number) => new THREE.ConeGeometry(L * Math.tan(halfAngle), L, 12, 4, true).translate(0, -L / 2, 0).rotateX(-Math.PI / 2)
-  return shadedBy(mergePainted([
-    painted(cone(BEAM.drawHalfAngle), SPOTTER_HAZE),
-    painted(cone(BEAM.drawHalfAngle / 3), SPOTTER_LAMP),
-    ...[0, Math.PI].map((yaw) => painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1], [0, yaw, 0])),
-  ]), (_x, z) => (z <= 2 ? 1 : (1 - z / L) ** 1.2 * 2.5))
-})()
+export const SPOTTER_BEAM_GEO = mergePainted([
+  beamCone(BEAM.length, SPOTTER_SPREAD, SPOTTER_LAMP),
+  ...[0, Math.PI].map((yaw) => painted(new THREE.CircleGeometry(9, 14), SPOTTER_LAMP, [0, 0, 1], [0, yaw, 0])),
+])
 
 /** Vertex-coloured light added to what is behind it, clear of the fog. */
 export const lightMaterial = (options: THREE.MeshBasicMaterialParameters): THREE.MeshBasicMaterial =>
   new THREE.MeshBasicMaterial({ vertexColors: true, ...ADDITIVE, fog: false, ...options })
 
-// Light in the haze over the street: drawn over the towers, so a squad behind them still shows its beam (#1404).
-// Its outside only: a car inside the cone (locked on) would see the whole inner wall wash the frame.
-export const SPOTTER_BEAM_MAT = lightMaterial({ depthTest: false })
+/** The light a beam adds at the lamp, of its own colour: across its width, and more along its middle. Well under white, so what stands behind shows through. */
+const BEAM_HAZE = 0.2
+const BEAM_CORE = 0.5
+
 const beamVaryings = /* glsl */ `
-varying float vBeamDepth;
+varying vec3 vBeamView;
+varying vec3 vBeamOut;
+varying vec3 vBeamAxis;
 varying float vBeamZ;
 `
-// The cone fades in over view depths of 20 to 110 (#2200): a sweep that passes the lens fills half the frame for one step and
-// is gone the next, the flicker RIDE-KIT rule 8 counts. The lamp's face (local z of 2 or less) keeps its glow.
-patchShader(SPOTTER_BEAM_MAT, 'spotter-beam', {}, {
-  common: beamVaryings,
-  project_vertex: /* glsl */ `
-vBeamDepth = -mvPosition.z;
-vBeamZ = position.z;
+/**
+ * Light in haze (#3172), for a `beamCone` of the same `length` and `spread`: bright along its middle, nothing at its
+ * outline, dying away along its length. One wall of the cone is shaded for the whole beam: the far one (`BackSide`) also
+ * works for a rider inside it, the near one (`FrontSide`) for a beam the ground cuts off.
+ * It fades in over view depths of 10 to 70 (#2200): a sweep that passes the lens fills half the frame for one step and
+ * is gone the next, the flicker RIDE-KIT rule 8 counts. The lamp's face, at the cone's very tip, keeps its glow.
+ */
+export function beamMaterial(length: number, spread: number, options: THREE.MeshBasicMaterialParameters): THREE.MeshBasicMaterial {
+  return patchShader(lightMaterial(options), 'searchlight', { beamLength: { value: length }, beamSpread: { value: spread } }, {
+    common: `uniform float beamLength;${beamVaryings}`,
+    project_vertex: /* glsl */ `
+mat4 beamToView = modelViewMatrix;
+#ifdef USE_INSTANCING
+  beamToView = modelViewMatrix * instanceMatrix;
+#endif
+vBeamView = -mvPosition.xyz;
+vBeamOut = mat3(beamToView) * vec3(position.xy, 0.0);
+vBeamAxis = mat3(beamToView) * vec3(0.0, 0.0, 1.0);
+vBeamZ = position.z / beamLength;
 `,
-}, {
-  common: beamVaryings,
-  opaque_fragment: /* glsl */ `
-gl_FragColor.rgb *= mix(1.0, smoothstep(20.0, 110.0, vBeamDepth), step(2.0, vBeamZ));
+  }, {
+    common: `uniform float beamLength;
+uniform float beamSpread;${beamVaryings}`,
+    opaque_fragment: /* glsl */ `
+if (vBeamZ > 0.002) {
+  vec3 eye = normalize(vBeamView);
+  vec3 axis = normalize(vBeamAxis);
+  float along = dot(eye, axis);
+  float across = sqrt(max(1.0 - along * along, 1e-4));
+  // How squarely the wall faces the eye, over the most any part of it does: 1 along the middle, 0 at the outline.
+  #ifdef FLIP_SIDED
+    float wall = -1.0;
+  #else
+    float wall = 1.0;
+  #endif
+  float lean = beamSpread * along;
+  float middle = clamp(wall * (dot(eye, normalize(vBeamOut)) - lean) / max(across - wall * lean, 1e-3), 0.0, 1.0);
+  float haze = middle * middle;
+  // From this wall to where the sight line passes the axis: a beam turned on the rider is lit at its lamp, not at its spent end.
+  float inward = dot(eye, vBeamOut) / (across * across);
+  float left = 1.0 - clamp(vBeamZ - along * inward / (length(vBeamAxis) * beamLength), 0.0, 1.0);
+  gl_FragColor.rgb *= (${BEAM_HAZE.toFixed(2)} * haze + ${BEAM_CORE.toFixed(2)} * pow(haze, 8.0) * left) * left * smoothstep(10.0, 70.0, vBeamView.z + inward * eye.z);
+}
 `,
-})
+  })
+}
+
+// Drawn over the towers, so a squad behind them still shows its beam (#1404).
+export const SPOTTER_BEAM_MAT = beamMaterial(BEAM.length, SPOTTER_SPREAD, { depthTest: false, side: THREE.BackSide })
 /** Every spotter's searchlight in one draw call. */
 export const SPOTTER_BEAM_FLEET = new EnemyFleet(SPOTTER_BEAM_GEO, SPOTTER_BEAM_MAT, 16)
 SPOTTER_BEAM_FLEET.renderOrder = 2
