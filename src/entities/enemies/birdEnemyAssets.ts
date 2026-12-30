@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { geometryOf, mergePainted, painted } from '@/levels/environments/shared/paintedParts'
 import { wingTagged } from './enemyPaint'
-import { withRim, withVertexPatch } from './enemyRim'
+import { BIRD_MOON, withEmissivePatch, withRim, withVertexPatch } from './enemyRim'
 import { CROW_BODY as CROW_BODY_HEX, CROW_SHEEN as CROW_SHEEN_HEX, TOUCAN_BODY as TOUCAN_BODY_HEX, TOUCAN_BIB, TOUCAN_BILL, TOUCAN_TIP, SKUA_BODY as SKUA_BODY_HEX, SKUA_FLASH as SKUA_FLASH_HEX, SKUA_BILL } from './enemyPalette'
 import { ENEMY_HIT_FLASH_MAT } from './SharedEnemyAssets'
 import type { Warmable } from './warmable'
@@ -195,9 +195,24 @@ const withCrowWings = <T extends THREE.Material>(material: T, flap: { value: THR
 // also read against the hazy horizon and the red mesas.
 export const CROW_RIM = { color: '#a8bce0', intensity: 0.4, power: 3.5 }
 
+/** The moonlight a feather takes at full `BIRD_MOON`: the moon's own colour, and the feather's under it, lifted most where it is darkest; `under` is what reaches its underside (#3074). */
+export const FEATHER_MOON = { colour: new THREE.Color('#c6cce8'), wash: 0.2, own: 0.75, under: 0.6 }
+
+const FEATHER_MOON_PARS = /* glsl */ `
+uniform float uBirdMoon;
+uniform vec3 uMoonWash;
+`
+// Brightest on the back and the tops of the wings, but the rider mostly sees a bird from below, so its underside keeps over half.
+const FEATHER_MOON_APPLY = /* glsl */ `
+{
+  float moonUp = 0.5 + 0.5 * dot(normal, viewMatrix[1].xyz);
+  totalEmissiveRadiance += (uMoonWash + ${FEATHER_MOON.own.toFixed(2)} * sqrt(diffuseColor.rgb) * (1.0 - 0.5 * diffuseColor.rgb)) * (uBirdMoon * mix(${FEATHER_MOON.under.toFixed(2)}, 1.0, moonUp));
+}
+`
+
 /** One bird's feathers (crow, toucan or skua), flapping by `flap` (arm, hand radians); every instance shares one program. */
 export function createBirdFeatherMaterial(flap: { value: THREE.Vector2 }): THREE.MeshPhysicalMaterial {
-  return withCrowWings(withRim(new THREE.MeshPhysicalMaterial({
+  return withCrowWings(withEmissivePatch(withRim(new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     metalness: 0.1,
     roughness: 0.7,
@@ -205,7 +220,10 @@ export function createBirdFeatherMaterial(flap: { value: THREE.Vector2 }): THREE
     iridescenceIOR: 1.3,
     iridescenceThicknessRange: [200, 400],
     flatShading: true,
-  }), CROW_RIM), flap)
+  }), CROW_RIM), 'feather-moon', {
+    uBirdMoon: BIRD_MOON,
+    uMoonWash: { value: FEATHER_MOON.colour.clone().multiplyScalar(FEATHER_MOON.wash) },
+  }, FEATHER_MOON_PARS, FEATHER_MOON_APPLY), flap)
 }
 
 /** For ShaderWarmup, the birds that build their own, and the skuas' fleet, whose instances each carry their flap (`instanceFlap`). */
