@@ -4,7 +4,7 @@ import { MINE_WYRM } from './bossSpecs'
 import { COIL_BEATS, COIL_LUNGE, COIL_RISE } from './wyrmCoil.hot'
 import {
   HEART_WEAVE, HUNT_PERIOD, Stage, WYRM_FRAME, WYRM_HEAR, WYRM_HEART, WYRM_HUNT, WYRM_RISE, biteBetween, clampToFrame, crystalsShut,
-  earFlare, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, sinkDepth, tellBegan, type HuntState,
+  earFlare, heartLight, heartWeave, huntAt, lungeReach, pickLungeTarget, rearAmount, sinkDepth, tellBegan, type HuntState,
 } from './wyrmMotion.hot'
 
 const hunt = (age: number): HuntState => huntAt({ stage: Stage.Idle, k: 0, cycle: -1 }, age)
@@ -96,6 +96,18 @@ describe('mine wyrm motion', () => {
     expect(heartWeave(0)).toBe(0)
     expect([0, 1, 2, 3].map((n) => heartWeave(first + n * every + moveS))).toEqual([-1, 1, -1, 1])
     for (let t = 0; t < 10; t += 1 / 60) expect(Math.abs(heartWeave(t + 1 / 60) - heartWeave(t))).toBeLessThan(0.1)
+  })
+
+  it('lights the cavern as a heart is bared and darkens it as the heart breaks, within a beat and never in a flash', () => {
+    let light = 0
+    for (const bare of [true, false]) {
+      for (let t = 0; t < 1; t += 1 / 60) {
+        const next = heartLight(light, bare, 1 / 60)
+        expect(Math.abs(next - light)).toBeLessThan(0.1)
+        light = next
+      }
+      expect(light).toBeCloseTo(bare ? 1 : 0, 1)
+    }
   })
 
   // 10.5 s, not #2038's 12: the second its crystals were open in the rock and the half second its heart stayed shut in

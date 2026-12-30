@@ -101,7 +101,7 @@ describe('mirrorMaze (#1369)', () => {
     }
   })
 
-  it("hangs the tube's balloons inside its clearance, down the whole tube to the exit, either side of the rails", () => {
+  it("hangs the tube's balloons inside its clearance, from just before its mouth (#3146) to the exit, either side of the rails", () => {
     const radius = 30 * 1.3 * TUBE_BALLOON_SCALE * trackScale
     const string = 72 * TUBE_BALLOON_SCALE * trackScale
     for (const seed of [1, 7, 99]) {
@@ -117,7 +117,11 @@ describe('mirrorMaze (#1369)', () => {
         const f = tableFrame(table, at)
         expect(Math.abs(dot(sub(p, f.point), f.right))).toBeGreaterThan(3 * trackScale)
       }
-      expect(Math.min(...s) - span.fromS).toBeLessThan(0.2 * (span.toS - span.fromS))
+      // The first is out on the drop, for the rider's look down it.
+      const mouth = tableFrame(table, span.fromS)
+      const past = dot(sub(placed[0], mouth.point), mouth.forward)
+      expect(past).toBeGreaterThan(-20 * trackScale)
+      expect(past).toBeLessThan(-10 * trackScale)
       expect(span.toS - Math.max(...s)).toBeGreaterThan(4 * trackScale)
       expect(span.toS - Math.max(...s)).toBeLessThan(6 * trackScale)
     }
