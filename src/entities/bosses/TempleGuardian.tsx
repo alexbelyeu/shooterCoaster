@@ -56,8 +56,10 @@ const THROAT_RUMBLE = [0.1, 400] as const
 /** The dusk's light on his stone (#2728): pale bone in it, against the dark ground and trees (#2857). */
 const STONE_DAY = new THREE.Color(1, 1, 1)
 const STONE_DUSK = new THREE.Color(7, 5.4, 6)
+/** Paler still with his head over the rails: his face against his dark jaws, and the loom and the crash two pictures (#3144). */
+const STONE_DUSK_DOWN = new THREE.Color(9, 6.4, 7.8)
 /** His own pale glow in the dusk, and all through a Night Ride: the light is behind him, his face in its own shade. */
-const STONE_GLOW = { dusk: 0.03, night: 0.05 }
+const STONE_GLOW = { dusk: 0.03, down: 0.2, night: 0.05 }
 const TURN_TAU = 0.4
 /** How fast it sinks to its eyes' height once its chest breaks. */
 const SINK_TAU = 0.35
@@ -223,12 +225,13 @@ export default function TempleGuardian(props: BossProps) {
       const { back, up, side } = GUARDIAN_HEAD_AT[place as keyof typeof GUARDIAN_HEAD_AT] ?? GUARDIAN_HEAD_AT.throat
       /** 0 to 1 through its lunge, and 1 while it lies there. */
       const lunge = stance === 'dive' || stance === 'loom' ? clamp01(since / GUARDIAN_DIVE.lungeS) : bank ? 0 : 1
+      const bow = smooth(lunge)
       // Beaten there it stays so (its stance stops with the fight): it breaks round the car.
       const down = lunge >= 0.5
       // Under the night's own dark he keeps the day's stone, lit by his glow
       const dusk = night ? 0 : DUSK.value
-      GUARDIAN_STONE_MAT.color.lerpColors(STONE_DAY, STONE_DUSK, dusk)
-      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : STONE_GLOW.dusk * dusk
+      GUARDIAN_STONE_MAT.color.lerpColors(STONE_DUSK, STONE_DUSK_DOWN, bow).lerp(STONE_DAY, 1 - dusk)
+      GUARDIAN_STONE_MAT.emissiveIntensity = night ? STONE_GLOW.night : (STONE_GLOW.dusk + (STONE_GLOW.down - STONE_GLOW.dusk) * bow) * dusk
       GUARDIAN_GLYPH_MAT.emissiveIntensity = GUARDIAN_GLOW.day + (GUARDIAN_GLOW.dusk - GUARDIAN_GLOW.day) * dusk
       const slamming = fighting && bank && !wading
 
@@ -257,7 +260,7 @@ export default function TempleGuardian(props: BossProps) {
         at.y = placed ? damp(y, footing(broken, narrow ? ground : ground - GUARDIAN_WIDE_SINK, bank.y), 1 / SINK_TAU, dt) : ground
       } else {
         _p.set(pose.x + along[0] * back, pose.y + along[1] * back + up, pose.z + along[2] * back + (narrow ? 0 : side))
-        at.lerpVectors(from, _p, stance === 'recoiled' ? throatRecoil(since) / GUARDIAN_THROAT_DEFEAT.recoil : smooth(lunge))
+        at.lerpVectors(from, _p, stance === 'recoiled' ? throatRecoil(since) / GUARDIAN_THROAT_DEFEAT.recoil : bow)
       }
 
       const raise = slamming ? slamRaise(clock) : 0
@@ -272,7 +275,6 @@ export default function TempleGuardian(props: BossProps) {
       /** Where it is in its stride: 0 with both feet down. */
       const stride = wading ? Math.sin((since / GUARDIAN_WADE.seconds) * GUARDIAN_WADE.strides * Math.PI) : 0
       root.rotation.z = stride * GUARDIAN_WADE.roll
-      const bow = smooth(lunge)
       root.rotation.y = approachAngle(yaw, pose.yaw, bow)
       root.rotation.x = lean + (pose.pitch - lean) * bow
       if (down) {
