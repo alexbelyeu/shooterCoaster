@@ -26,7 +26,7 @@ import {
 } from './yetiMotion.hot'
 import type { Point3 } from '@/utils/vec3'
 import { THROWING } from '@/entities/enemies/bruteThrow.hot'
-import { snowballLetBy } from './yetiSnowball'
+import { slabLetBy, snowballLetBy } from './yetiSnowball'
 import { useBossProjectiles, type BossProjectileKind } from './bossProjectiles'
 import { YETI_BODY } from './bossBodies'
 import {
@@ -132,7 +132,7 @@ const SNOWBALLS: BossProjectileKind = {
   onPass: snowballLetBy,
 }
 
-const SLAB: BossProjectileKind = { ...SNOWBALLS, flight: YETI_SLAB, label: 'Cracked!', radius: 130 }
+const SLAB: BossProjectileKind = { ...SNOWBALLS, flight: YETI_SLAB, label: 'Cracked!', radius: 130, onPass: slabLetBy }
 
 /** Whistles past without a splat: with the chest to shoot too, a slow player lets some by, and they would cost its chain (#3071). */
 const FLURRY: BossProjectileKind = {

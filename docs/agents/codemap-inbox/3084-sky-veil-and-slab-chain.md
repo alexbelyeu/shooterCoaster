@@ -1,0 +1,2 @@
+- `src/levels/environments/SkyDome.tsx`: `SKY_VEIL` (0-1, a uniform every sky material shares) mixes the dome into its horizon, the fog's colour; `shared/Weather.tsx` sets it each frame from a gust's `veil` (`WeatherGust`, `YETI_GUST` 1) and clears it as it unmounts (#3084).
+- `src/entities/bosses/yetiSnowball.ts`: `slabLetBy` (a slab chunk let by only splats) and `snowballLetBy` (a snowball breaks the chain from the second let by) (#3084, `yetiMotion.test.ts`).
