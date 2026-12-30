@@ -1,0 +1,2 @@
+- `e2e/pageUntil.mjs`: `installPageUntil` defines the page's `__SC_UNTIL__(check)`, the one wait of `showstopperHud.mjs` and `hudSigns.mjs`: it gives up after 15 s and 30 frames, both, or no frame for 40 s, and says what the page was doing (`pageUntil.test.ts`, #3127).
+- `e2e/showstopperHud.mjs`: `hudCallProblems` needs game time frozen: on a running clock its first chain sets off a Frenzy, which `holdFeedback` holds up, and every milestone call after it is refused (#3127).

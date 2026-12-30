@@ -1,5 +1,6 @@
 /** The HUD's signs that were printed over: the don't-shoot hint clear of what is up with it, every boss's "is down!" clear of its bar (#2627), and a wave call that takes over from another (#3098). */
 import { waitFrames } from './pageChecks.mjs'
+import { UNTIL_LIMITS, installPageUntil } from './pageUntil.mjs'
 import { boxesTouch } from './showstopperHud.mjs'
 
 /** Every boss's name (`entities/bosses/bossSpecs.ts`; `hudSigns.test.ts` pins the list). */
@@ -16,15 +17,7 @@ const SIZES = [[960, 540, true], [390, 844, true], [844, 390, true], [320, 568, 
 async function signsOnScreen({ card, names }) {
   const t = window.__SC_TEST__
   const $ = (sel) => document.querySelector(sel)
-  const until = async (what, find) => {
-    const deadline = Date.now() + 15000
-    for (;;) {
-      const found = find()
-      if (found) return found
-      if (Date.now() > deadline) throw new Error(`HUD signs: timed out waiting for ${what}`)
-      await new Promise((r) => setTimeout(r, 10))
-    }
-  }
+  const until = window.__SC_UNTIL__('HUD signs')
   const box = (name, el) => {
     for (const a of el.getAnimations({ subtree: true })) a.finish()
     const r = el.getBoundingClientRect()
@@ -104,20 +97,23 @@ async function callOverCall({ calls: [first, second], size, selector, gapMs }) {
   const t = window.__SC_TEST__
   const drawn = () => [...document.querySelectorAll(selector)]
   const shows = (label) => () => drawn().some((el) => el.textContent === label)
+  const until = window.__SC_UNTIL__('HUD signs')
+  // Settled in the commit itself; `until` only decides when to give up.
   const onceDrawn = (what, ready, read) => new Promise((resolve, reject) => {
+    let done = false
     const settle = () => {
-      if (!ready()) return
+      if (done || !ready()) return
+      done = true
       observer.disconnect()
-      clearTimeout(timer)
       resolve(read())
     }
     const observer = new MutationObserver(settle)
-    const timer = setTimeout(() => {
-      observer.disconnect()
-      reject(new Error(`HUD signs: timed out waiting for ${what}`))
-    }, 15000)
     observer.observe(document.body, { childList: true, characterData: true, subtree: true })
     settle()
+    until(what, () => done).catch((e) => {
+      observer.disconnect()
+      reject(e)
+    })
   })
   await onceDrawn(`the last ${size} to go`, () => !drawn().length, () => null)
   t.announceWave(first, size)
@@ -149,6 +145,7 @@ const rectText = (r) => `x ${Math.round(r.x)} y ${Math.round(r.y)} ${Math.round(
 export async function hudSignProblems(page, label) {
   const problems = new Set()
   const viewport = page.viewportSize()
+  await page.evaluate(installPageUntil, UNTIL_LIMITS)
   const { combo } = await page.evaluate(() => window.__SC_TEST__.stats())
   const figures = []
   for (const [width, height, hinted] of SIZES) {
