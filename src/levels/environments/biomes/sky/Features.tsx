@@ -88,7 +88,7 @@ export default function SkyFeatures({ track, atmosphere, breakableSpans, mechani
   const swing = useMemo(createFlagSwing, [])
   const assets = useMemo(() => ({
     island: islandGeometry(),
-    rock: new THREE.DodecahedronGeometry(1, 0),
+    rock: new THREE.IcosahedronGeometry(1, 0),
     fall: fallGeometry(),
     harbour: harbourGeometry(),
     lamp: lampGeometry(),
