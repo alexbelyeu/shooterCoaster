@@ -5,7 +5,7 @@ import { VOLCANO_SITE } from '../../volcanoGeometry'
 
 /**
  * The dragon that died on the climb (#2519), its skull at the foot of the hill: level 5's lift goes in between its jaws at
- * 5 s, up under its spine through its ribs and pelvis, past a wing thrown up on the left (#3150), and out of its coiled tail by 14 s. Painted for the shards' material, so the crack lights it (`wake.ts`). World units, x and y along the rails, z from the rails.
+ * 5 s, up under its spine through its ribs and pelvis, past a wing thrown up on the left (#3150), and out of its coiled tail under the spade by 15 s. Painted for the shards' material, so the crack lights it (`wake.ts`). World units, x and y along the rails, z from the rails.
  */
 
 /** Brighter than white, and blue for the red light it stands in: pale bone, not more red rock. */
@@ -25,13 +25,13 @@ const SPINE_UP = 48
 const TAIL = { from: 930, to: 1190, wind: -Math.PI / 65 } as const
 
 /** The left wing, thrown up on its wrist beside the tail: where the arm leaves the body, the wrist, and the fingers' tips in the ground, back to front.
- *  From the arm down it stays under the rider's eye, so it covers no enemy. x along the climb, `up` over the rails, z from them. */
+ *  Below the arm it hangs under the rider's eye, where no enemy flies. x along the climb, `up` over the rails, z from them. */
 const WING = { root: [850, -50, -70], wrist: [1130, 24, -120], tips: [[860, -105], [945, -135], [1040, -150], [1150, -150]] } as const
 /** Its skin, dry and thin: redder than the bone. */
 const SKIN = new THREE.Color(9, 4, 3)
 
-/** The tail's spade, flat over the rails: the last bone the car passes under, across the top of an upright phone's picture. */
-const SPADE = { x: 1240, up: 70, size: [100, 12, 95] } as const
+/** The tail's spade, flat over the rails: the last bone the car passes under, across the top of an upright phone's picture. Lower, it hid the embers behind it for half a second. */
+const SPADE = { x: 1240, up: 122, size: [100, 10, 95] } as const
 
 const railsY = (x: number) => x * SLOPE + RAILS
 
@@ -99,7 +99,9 @@ export function dragon(groundFn: HeightFunction): THREE.BufferGeometry {
   // The spine, a knuckle and its spike at a time, then the tail wound round the rails.
   for (let x = JAW_X + 50; x < TAIL.to; x += x < TAIL.from ? 40 : 9) {
     const a = Math.max(0, x - TAIL.from) * TAIL.wind
-    const at = (r: number): [number, number, number] => [x, railsY(x) + r * Math.cos(a), VOLCANO_SITE.z + r * Math.sin(a)]
+    // The tail's end lifts away from the rails to the spade.
+    const lift = 1.6 * Math.max(0, x - TAIL.to + 40)
+    const at = (up: number, r = up + lift): [number, number, number] => [x, railsY(x) + r * Math.cos(a), VOLCANO_SITE.z + r * Math.sin(a)]
     bones.push(painted(new THREE.DodecahedronGeometry(9), BONE, at(SPINE_UP)))
     bones.push(painted(new THREE.ConeGeometry(4.5, 34, 5), BONE, at(SPINE_UP + 16), [a, 0, -0.5]))
   }
