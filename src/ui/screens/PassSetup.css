@@ -1,0 +1,94 @@
+/* Pass the gun (#2623): the board that sets a round up. */
+.pass-world {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.pass-world p {
+  flex: 1;
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.pass-world p span {
+  display: block;
+  font-size: 1.0625rem;
+  color: var(--fair-sky);
+}
+
+.pass-world .fair-plate {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.pass-world svg {
+  width: 18px;
+  fill: currentColor;
+}
+
+.pass-count {
+  display: flex;
+  align-self: stretch;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.pass-count .fair-plate {
+  flex: 1;
+  min-height: 44px;
+  padding-inline: 0.3rem;
+  font-size: 1.15rem;
+}
+
+/* The count picked: its plate stays down, in cream. */
+.pass-count .fair-plate[aria-pressed='true'] {
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+}
+
+.pass-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-self: stretch;
+  gap: 0.6rem;
+}
+
+.pass-names label {
+  font-size: 1.0625rem;
+}
+
+.pass-names input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 800;
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  user-select: text;
+}
+
+.pass-names input::placeholder {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  color: var(--fair-tar);
+  opacity: 0.7;
+}
+
+.pass-names input:focus-visible {
+  outline: 3px solid var(--fair-cream);
+  outline-offset: 3px;
+}
