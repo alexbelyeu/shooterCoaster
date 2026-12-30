@@ -1,1 +1,1 @@
-- `src/levels/configs/level4.ts`: `CAVE_MOUTH_SKUAS` (11 s) and the 12 s `caveSkuas` keep an upright phone shooting through the ice cave; the ridge's rings at 18 and 20 s are four and five so they leave the champion's walrus in the open (#3149).
+- `src/levels/configs/level4.ts`: `CAVE_MOUTH_SKUAS` (11 s) and the 13 s `caveSkuas` keep an upright phone shooting through the ice cave; the ridge's rings at 18 and 20 s are four and five so they leave the champion's walrus in the open (#3149).

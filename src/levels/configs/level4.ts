@@ -25,7 +25,10 @@ const YETI_SKUAS: PacedWave = skuas({ count: 4, ...over(1500, 0, 250, 3) })
 /** On the ridge's left turn at 31.6 s, between two rings an iPad sees neither of (#3120). */
 const TURN_SKUAS = onLook('skua', 'ring', 1, 3, 400, 90, 40)
 
-/** Down the ice cave ahead of the rider (#2727): its snowmen break out to the sides, past the edge of an upright phone's frame. */
+/**
+ * Down the ice cave ahead of the rider (#2727): its snowmen break out to the sides, past the edge of an upright phone's frame. The first two
+ * come at 13 s: a second sooner they bunch in one aim-assist circle with the last of the dive's file (#3149).
+ */
 const caveSkuas = (count: number) => skuaFile(count, 420, 0, 5, 3, 1)
 
 /** Low over the rails at the foot of the dive (#3149): an upright phone sees nothing past the cave mouth's lintel until 13.8 s. */
@@ -117,7 +120,7 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[11], CAVE_MOUTH_SKUAS], [[12, 16], caveSkuas(2)], [[30], TURN_SKUAS], [[36], VALLEY_SKUAS], [[40], YETI_LEAD_SKUAS], [[41], YETI_SKUAS], [[47], YETI_CLINGERS]),
+  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[11], CAVE_MOUTH_SKUAS], [[13, 16], caveSkuas(2)], [[30], TURN_SKUAS], [[36], VALLEY_SKUAS], [[40], YETI_LEAD_SKUAS], [[41], YETI_SKUAS], [[47], YETI_CLINGERS]),
   champion: true,
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
