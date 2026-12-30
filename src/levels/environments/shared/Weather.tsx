@@ -5,6 +5,7 @@ import { gameTime } from '@/core/gameClock'
 import { isCoarsePointer, useQualityProfile } from '@/canvas/useRenderBudget'
 import { useGameStore } from '@/store/useGameStore'
 import type { AtmosphereConfig } from '@/levels/environments/atmosphere'
+import { SKY_VEIL } from '../SkyDome'
 import { newBoostTrack, resetBoost, stepBoost } from './particlePresets'
 import type { FogModifiers } from './sceneFog'
 import { createStreakGeometry, createStreakMaterial, stepStreaks } from './viewStreaks'
@@ -22,7 +23,7 @@ export default function Weather({ weather, atmosphere, fog }: { weather: LevelWe
   const max = maxWeatherStreaks(look, useQualityProfile().particleScale, isCoarsePointer)
   const geometry = useMemo(() => createStreakGeometry(max, 'weather'), [max])
   const material = useMemo(() => createStreakMaterial(look), [look])
-  const [pulse] = useState(() => ({ track: newBoostTrack(), envelope: 0, timing, look }))
+  const [pulse] = useState(() => ({ track: newBoostTrack(), envelope: 0, timing, look, veil: 0 }))
   const runId = useGameStore((s) => s.runId)
 
   useDispose(geometry, material)
@@ -34,6 +35,7 @@ export default function Weather({ weather, atmosphere, fog }: { weather: LevelWe
       const own = gust as WeatherGust | undefined
       pulse.timing = own ?? timing
       pulse.look = own ? { ...look, ...own } : look
+      pulse.veil = own?.veil ?? 0
     }
     eventBus.on('weather:start', onWeather)
     return () => {
@@ -51,6 +53,7 @@ export default function Weather({ weather, atmosphere, fog }: { weather: LevelWe
       testApi.weather = { kind, envelope: 0, streaks: 0, fogNear: base.near, fogFar: base.far, baseFogNear: base.near, baseFogFar: base.far }
     }
     return () => {
+      SKY_VEIL.value = 0
       const testApi = window.__SC_TEST__
       if (testApi) testApi.weather = null
     }
@@ -62,6 +65,7 @@ export default function Weather({ weather, atmosphere, fog }: { weather: LevelWe
     pulse.envelope = envelope
     geometry.instanceCount = Math.round(max * envelope)
     weatherFog(pulse.look, envelope, fog.weather)
+    SKY_VEIL.value = pulse.veil * envelope
     stepStreaks(material, camera, t)
     const report = window.__SC_TEST__?.weather
     if (report) {
