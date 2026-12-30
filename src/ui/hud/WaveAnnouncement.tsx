@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { AnimatePresence } from '@/ui/Presence'
 import Animated from '@/ui/Animated'
 import { eventBus } from '@/core/EventBus'
@@ -21,14 +21,17 @@ function useNotice(size: WaveCardSize, className: string) {
   useEffect(() => {
     if (!notice) return
     // Dropped, not held: room made late would show it for a blink.
-    const timer = setTimeout(() => setNotice(null), refused ? 0 : (WAVE_CARD_SECONDS[size] - LEAVE_SECONDS) * 1000)
+    // Only its own notice: on a slow page this can fire before a newer one has rendered.
+    const timer = setTimeout(() => setNotice((up) => (up === notice ? null : up)), refused ? 0 : (WAVE_CARD_SECONDS[size] - LEAVE_SECONDS) * 1000)
     return () => clearTimeout(timer)
   }, [notice, size, refused])
   const draw = (children: ReactNode) => !refused && (
     <AnimatePresence>
       {notice && (
-        <Animated key={notice.id} className={className} exit={{ opacity: 0 }} leave={{ duration: LEAVE_SECONDS }}>
-          {children}
+        // One key for every notice: a new one takes the old one's place at once, even mid-fade, rather than standing beside it (#3098).
+        <Animated key="notice" className={className} to={{ opacity: 1 }} exit={{ opacity: 0 }} leave={{ duration: LEAVE_SECONDS }}>
+          {/* Keyed per notice, so a new card drops in from its hook. */}
+          <Fragment key={notice.id}>{children}</Fragment>
         </Animated>
       )}
     </AnimatePresence>

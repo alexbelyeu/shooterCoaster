@@ -1,6 +1,7 @@
 /** Spawns and waves: the run tally, the spawn digest, wave timing and the enemies on screen. */
 import { eventBus } from '@/core/EventBus'
 import { ENEMY_SILHOUETTE, projectedPx } from '@/entities/enemies/enemyReadability'
+import type { WaveCardSize } from '@/entities/spawning/waveCard'
 import { WAVE_TELL_SECONDS } from '@/entities/spawning/waveSchedule'
 import * as THREE from 'three'
 import { type WaveProbe, e2eLevelTime, e2eSquads, enemyRegistry, runTally, spawnDigest, waveProbe } from '../e2eState'
@@ -24,10 +25,10 @@ declare module '../e2eHook' {
     waveTellSeconds: number
     /** Every `wave:incoming` (tell) and `wave:announce` (arrival) since load; a tell is on time when `lastTick < due - waveTellSeconds <= levelTime`. */
     waveEvents: { kind: 'incoming' | 'announce'; label: string; ms: number; levelTime: number | null; due: number | null; lastTick: number | null }[]
-    /** The wave names on screen now, fading ones included: the full-size `card` (the newest when two overlap) and the small `line`; null when none. */
+    /** The wave names on screen now, a fading one included: the full-size `card` and the small `line`; null when none. */
     waveCards: () => { card: string | null; line: string | null }
-    /** Hang a wave card with this name, as a wave's arrival does. */
-    announceWave: (label: string) => void
+    /** Hang a wave card (or its small line) with this name, as a wave's arrival does. */
+    announceWave: (label: string, size?: WaveCardSize) => void
     /**
      * Enemies whose centre is inside the view frustum, largest first, with screen
      * position (CSS px, origin top-left) and projected silhouette size in px.
@@ -90,7 +91,7 @@ export default defineHook({
       runTally: () => ({ spawned: runTally.spawned.size, killed: runTally.killed.size, basePoints: Math.round(runTally.basePoints), airbursts: [...runTally.airbursts], tricks: [...runTally.tricks], drakeCatches: [...runTally.drakeCatches], scoreBy: Object.fromEntries(Object.entries({ ...runTally.scoreBy, 'kills mid-pop': runTally.midPop }).map(([k, v]) => [k, Math.round(v)])), squads: squadTally() }),
       spawnDigest: () => spawnDigest,
       nextWave: () => waveProbe?.() ?? null,
-      announceWave: (label) => eventBus.emit('wave:announce', label),
+      announceWave: (label, size) => eventBus.emit('wave:announce', label, size),
       rideLevelTime: () => rideLevelTime(waveProbe?.()?.levelTime, e2eLevelTime),
       waveTellSeconds: WAVE_TELL_SECONDS,
       waveEvents: [],
