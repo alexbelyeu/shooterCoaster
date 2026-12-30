@@ -13,3 +13,5 @@ export const sink = 15
 /** Units of track between sections, and facets across the arch. */
 export const step = 30
 export const facets = 22
+/** How far the ice outside heaves up, at most. */
+export const relief = 30

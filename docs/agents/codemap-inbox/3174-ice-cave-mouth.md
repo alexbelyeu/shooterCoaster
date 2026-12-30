@@ -1,0 +1,2 @@
+- `src/levels/environments/biomes/arctic/iceCaveMouth.ts`: the ice cave's mouth as seen from the dive (#3174), added to the vault's outer shell by `buildIceCaveGeometry`: a brow of broken ice and icicles round a glowing hollow on the front slope (lit, not black, so the black skuas read on it); hangs nothing under the lip (`iceCaveMouth.test.ts`).
+- `src/levels/environments/biomes/arctic/facetBuffer.ts`: the flat-faceted triangle builder (colour and `aEmissive` per vertex) the ice cave's shells and mouth share.
