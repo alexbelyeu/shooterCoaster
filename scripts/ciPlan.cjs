@@ -14,9 +14,9 @@ const BIOME_LEVEL = { themePark: 'level1', desert: 'level2', ocean: 'level3', ar
 /**
  * Code every level's pacing runs through: the ride, the level configs, their spawns, the enemies and bosses (how an enemy
  * moves decides whether the rider can see it: #1023, a crow change failed level2's pacing with no job run), the metric itself,
- * and the model player that plays every run (`e2eHook.tsx` `autoFire` / `playerFire`, #1273).
+ * the frames the flicker count reads (`sceneProbe.ts`), and the model player that plays every run (`e2eHook.tsx` `autoFire` / `playerFire`, #1273).
  */
-const SHARED_PACING = /^(src\/track\/|src\/levels\/(LevelRegistry|pacing)\.ts$|src\/levels\/configs\/|src\/entities\/|src\/testing\/(lineOfSight\.ts|e2eHook\.tsx)$|e2e\/pacingMetric\.mjs$|scripts\/flicker\.mjs$)/
+const SHARED_PACING = /^(src\/track\/|src\/levels\/(LevelRegistry|pacing)\.ts$|src\/levels\/configs\/|src\/entities\/|src\/testing\/(lineOfSight\.ts|e2eHook\.tsx|hooks\/sceneProbe\.ts)$|e2e\/pacingMetric\.mjs$|scripts\/flicker\.mjs$)/
 const isTest = (f) => /\.test\.[cm]?[jt]sx?$/.test(f)
 
 /** Every PR smoke shard, in ci.yml's order: exactly the keys of SHARDS in e2e/shards.mjs (e2e/shards.test.ts checks it). */

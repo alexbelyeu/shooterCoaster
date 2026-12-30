@@ -22,7 +22,7 @@ export async function pacingCheck(page, id) {
     s.autoFire(true, rate, true)
     const run = { samples: [], probes: [], end: null, done: false }
     s.pacingRun = run
-    // The flicker probe (#2035): the scene drawn down after the render, on every frame from a step's third held one, so what a
+    // The flicker probe (#2035): the scene without the gun (#3068) drawn down after the render, on every frame from a step's third held one, so what a
     // step reads is the settled frame it samples. Drawn on the third alone, a wave React mounted after it was missing from the
     // picture, and level 5 read 9 or 10 spikes on the same ride (#2836). Not on the first two: a draw reads the whole canvas
     // back and waits for the GPU (~50 ms on SwiftShader), and no step settles before its third.

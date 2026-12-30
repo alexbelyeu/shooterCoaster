@@ -93,7 +93,7 @@ export const level3: LevelConfig = {
       // The first jelly column comes before the sharks (24 s): an upright phone sees little of a line (#2618).
       // Through the arch and the corkscrew (27-38 s) jellies hang by the rails ahead, the middle of the view whichever way up the car
       // is, and fish close it at 35 s: a jelly left charging then draws the shots the Kraken needs before its eye leaves the view (~52 s).
-      // Fish with the first jellies, out in front of the station: a jelly takes three shots, so the ride's first shot would pop nothing (#2297).
+      // Fish with the first jellies, out in front of the station: a jelly pops on its third shot or just under a second after its last (#3070), so the ride's first shot would pop nothing at once (#2297).
       { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), ...over(450, 0, 0, 2) }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
       jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
       shoal(5, 1, 1.5, 'Sharks!'), shoal(4, -1), shoal(4), shoal(3, -1), shoal(4), shoal(4, -1), FISH_SHOAL,

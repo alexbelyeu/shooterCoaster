@@ -38,9 +38,9 @@ The sea never changes from the first frame to the last, and nothing the rider do
 ## Signature moments
 
 **(a) Special mechanic: Charge the Jelly** (#1374; was Live Water, changed by #1360: a kill that takes the group round
-it is level 5's lava bombs). Every hit on a jellyfish charges it: its bell swells a size, the lamp inside it spreads warm light through the folds (`level3-jelly-lamp.jpg`, #2514) and it is worth
-double; the third hit pops it for four times its base. A charged jelly left alone for about a second dives with its
-charge and scores nothing. Every jelly is a choice: one shot and on to the shark line, or stay on it for the big pop and
+it is level 5's lava bombs). Every hit on a jellyfish charges it: its bell swells a size, the lamp inside it spreads warm light through the folds (`level3-jelly-lamp.jpg`, #2514);
+the third hit pops it for four times its base. A charged jelly left alone for just under a second bursts by itself for
+half its base (#3070; it used to dive unscored, and a beginner's shots popped nothing: `3070-ocean-first-pops.jpg`). Every jelly is a choice: one shot and on to the shark line, or stay on it for the big pop and
 let something slip past. No other level's targets change worth under the rider's fire.
 
 **(b) Set pieces**
@@ -76,7 +76,7 @@ come: the freed whale ramming the Kraken and holding the eye open (#1380).
 
 | Ride elements | Enemy behaviours | Boss mechanic | Special mechanic | Mid-run event |
 |---|---|---|---|---|
-| Station launch, lift along the shore, crest crawl, first drop to a **splashdown**, glass tunnel under the sea, camelbacks **over a rogue wave's lip**, corkscrew through the sea arch, second lift over a whirlpool, **dragged under** (the boss pulls the track into the sea), climb out, helix, brake run | Creatures that dive when missed; jellyfish that swell and glow under fire; sharks riding inside a wave; jellyfish spiralling into a whirlpool and swallowed; a whale that is freed and fights for you | The Kraken drags the track underwater and is fought from below, its eye looking down through the water | **Charge the Jelly** (every hit swells a jellyfish and doubles its worth; left alone it dives) | **The Maelstrom** (the lagoon turns into a whirlpool the Kraken rises from) |
+| Station launch, lift along the shore, crest crawl, first drop to a **splashdown**, glass tunnel under the sea, camelbacks **over a rogue wave's lip**, corkscrew through the sea arch, second lift over a whirlpool, **dragged under** (the boss pulls the track into the sea), climb out, helix, brake run | Creatures that dive when missed; jellyfish that swell and glow under fire; sharks riding inside a wave; jellyfish spiralling into a whirlpool and swallowed; a whale that is freed and fights for you | The Kraken drags the track underwater and is fought from below, its eye looking down through the water | **Charge the Jelly** (every hit swells a jellyfish, the third pays four times its base; left alone it bursts for half) | **The Maelstrom** (the lagoon turns into a whirlpool the Kraken rises from) |
 
 Checked against `docs/RIDE-KIT.md`, the levels' configs on main and `docs/levels/level1.md`, the one brief merged when
 this was written (no LEVEL-KIT variety table yet: #1359 adds it, #1360 compares the briefs):
@@ -85,7 +85,7 @@ this was written (no LEVEL-KIT variety table yet: #1359 adds it, #1360 compares 
   Golden Blimp lifts the car off its rails into the air; here the car stays on its rails and the rails go under the sea.
   The Kraken's phase 1 already surfaces its tentacles in new spots; that stays and is not the hook.
 - **Charge the Jelly is not the Barker's Call** (level 1 doubles a called colour for whoever shoots it): here the rider
-  makes one target worth more by staying on it, and can lose it. Live Water, its first form, was a kill spreading through
+  makes one target worth more by staying on it, and loses the big pop by leaving it. Live Water, its first form, was a kill spreading through
   the water; #1360 left that shape to level 5's lava bombs.
 - **The Maelstrom is not weather or a flood**: nothing falls from the sky and the water does not rise; the sea changes
   shape round one point. Storms, sandstorms (2), blizzards (4), whiteouts (9) and darkness (10) belong to the others, and

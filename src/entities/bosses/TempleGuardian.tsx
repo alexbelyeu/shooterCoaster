@@ -165,8 +165,6 @@ export default function TempleGuardian(props: BossProps) {
     /** Where it stands, and where it set off from in this stance: its base, on the ground or sunk below it. */
     const at = new THREE.Vector3()
     const from = new THREE.Vector3()
-    /** Whether its head has lain across the rails. */
-    let laid = false
     let nextShake = 0
     let hurled = 0
     let rumbles = 0
@@ -221,13 +219,12 @@ export default function TempleGuardian(props: BossProps) {
       const since = age - stanceAt
       const wading = fighting && (stance === 'wade' || stance === 'return')
       const place = GUARDIAN_STANCES[stance].place
+      const recoiled = stance === 'recoiled'
       /** 0 to 1 through its lunge, and 1 while it lies there. */
-      const lunge = stance === 'dive' ? clamp01(since / GUARDIAN_DIVE.lungeS) : stance === 'lowered' ? 1 : 0
-      if (stance === 'lowered') laid = true
+      const lunge = stance === 'dive' ? clamp01(since / GUARDIAN_DIVE.lungeS) : place === 'throat' ? 1 : 0
       const swapped = rearSwapped(stance, since)
-      // Posed head down across the rails: from halfway through its lunge until halfway through a rear from there. Beaten there
-      // it stays so (its stance stops with the fight): it breaks round the car.
-      const down = lunge >= 0.5 || (stance === 'rear' && !swapped && laid)
+      // Beaten there it stays so (its stance stops with the fight): it breaks round the car.
+      const down = lunge >= 0.5
       const bank = place !== 'throat' && place !== 'site' && GUARDIAN_BANKS[place]
       const standing = bank || stance === 'reared'
       // Under the night's own dark he keeps the day's stone, lit by his glow
@@ -239,7 +236,7 @@ export default function TempleGuardian(props: BossProps) {
 
       // Its glyphs shut through each slam while it stands; its heart shut through the lunge and the rear.
       const clock = slamClock(stance, since)
-      const shut = fighting && (standing ? !wading && guardianShut(clock) : stance !== 'lowered')
+      const shut = fighting && (standing ? !wading && guardianShut(clock) : lunge < 1)
       const risen = stance !== 'first' || !buried(clock)
       if (night && fighting && risen && !called) {
         called = true
@@ -253,10 +250,10 @@ export default function TempleGuardian(props: BossProps) {
       }
       if (night) GUARDIAN_FALSE_MAT.emissiveIntensity = falseGlow(age)
       // Hit as drawn: small in its throat, the old brow glyph's size on its brow (a target registered at the spec's throat size).
-      const radius = heartRadius(stance, down)
+      const radius = heartRadius(stance)
       for (const target of getCollisionTargets()) if (target.id === heartTarget) target.radiusSq = radius * radius
       const heart = parts.get(HEART)
-      if (heart && heartOnBrow(stance, down)) {
+      if (heart && heartOnBrow(stance)) {
         heart.position.fromArray(GUARDIAN_BODY.brow)
         heart.scale.setScalar(HEART_REARED_SCALE)
       }
@@ -287,12 +284,11 @@ export default function TempleGuardian(props: BossProps) {
       /** Where it is in its stride: 0 with both feet down. */
       const stride = wading ? Math.sin((since / GUARDIAN_WADE.seconds) * GUARDIAN_WADE.strides * Math.PI) : 0
       root.rotation.z = stride * GUARDIAN_WADE.roll
-      // Its head goes down over the whole lunge, and stays down until it has sunk out of sight.
-      const bow = down && !lunge ? 1 : smooth(lunge)
+      const bow = smooth(lunge)
       root.rotation.y = approachAngle(yaw, pose.yaw, bow)
       root.rotation.x = lean + (pose.pitch - lean) * bow
       if (down) {
-        const back = throatRecoil(sinceDefeat)
+        const back = throatRecoil(recoiled ? since : sinceDefeat)
         const fall = throatFall(sinceDefeat)
         root.rotation.x -= GUARDIAN_THROAT_DEFEAT.tilt * fall
         root.position.set(at.x + along[0] * back, at.y + along[1] * back + lift - GUARDIAN_THROAT_DEFEAT.sinkDepth * fall, at.z + along[2] * back)
@@ -305,8 +301,8 @@ export default function TempleGuardian(props: BossProps) {
       // Hidden, the head would be hollow round the rails as it falls.
       if (throatRef.current) throatRef.current.visible = down
       // The throat's dark section (`jungleTrack.ts`) only while its head lies across the rails, whole: not where it stands
-      // on (eyes unbroken or broken late), sank away (a miss) or crumbled ahead of the car (its heart shot from down the straight).
-      DARK_GATE.value = broke ? 0 : damp(DARK_GATE.value, down ? 1 : 0, 1 / THROAT_DARK_TAU, dt)
+      // on (eyes unbroken or broken late), pulled back (a miss) or crumbled ahead of the car (its heart shot from down the straight).
+      DARK_GATE.value = broke ? 0 : damp(DARK_GATE.value, down && !recoiled ? 1 : 0, 1 / THROAT_DARK_TAU, dt)
       if (!placed) {
         placed = true
         burst(_p.set(at.x, at.y + 80, at.z), GUARDIAN_BREAK_DEATH_STYLE, RISE_TRAUMA)

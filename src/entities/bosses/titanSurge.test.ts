@@ -109,11 +109,10 @@ describe('the Titan\'s surge', () => {
 describe('his crown by night (#2952)', () => {
   const { letUpS, crustS, coolest } = SURGE_NIGHT
 
-  it('burns open until his first hit, and for as long as the hits keep coming', () => {
+  it('burns open until his first hit, and for as long as a hit lands every second or so (#3072)', () => {
     expect(crownCrusted(-1)).toBe(false)
     expect(crownHeat(-1)).toBe(1)
-    // Two hits a second.
-    for (let t = 0; t <= 0.5; t += 0.05) expect(crownCrusted(t)).toBe(false)
+    for (let t = 0; t <= 1.1; t += 0.05) expect(crownCrusted(t)).toBe(false)
   })
 
   it('cools as it is left alone, crusts shut, then flares open again', () => {

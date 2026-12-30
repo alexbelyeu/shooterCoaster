@@ -239,12 +239,12 @@ describe('an unbeaten Temple Guardian is there to shoot as the ride stops (#3049
 
 describe("the Temple Guardian's heart (#1419)", () => {
   it('is hit as drawn: the old brow glyph’s 75 on its brow, the spec’s small radius in its throat', () => {
-    // On its brow it is drawn at the brow glyph's old size, which was hit at 75: reared (a miss, a late eye break, Boss Rush
-    // and the Grand Tour, which have no throat), and rearing once its head has left the rails.
-    expect(heartRadius('reared', false)).toBe(75)
-    expect(heartRadius('rear', false)).toBe(75)
+    // On its brow it is drawn at the brow glyph's old size, which was hit at 75: reared (a late eye break, Boss Rush and the
+    // Grand Tour, which have no throat), and rearing.
+    expect(heartRadius('reared')).toBe(75)
+    expect(heartRadius('rear')).toBe(75)
     const spec = TEMPLE_GUARDIAN.weakPoints.find((w) => w.id === 'heart')!
-    for (const [stance, down] of [['lowered', true], ['dive', true], ['rear', true]] as const) expect(heartRadius(stance, down)).toBe(spec.radius)
+    for (const stance of ['dive', 'lowered', 'recoiled'] as const) expect(heartRadius(stance)).toBe(spec.radius)
     expect(spec.radius).toBeLessThan(75)
     expect(TEMPLE_GUARDIAN.weakPoints[HEART_AT]).toBe(spec)
   })
