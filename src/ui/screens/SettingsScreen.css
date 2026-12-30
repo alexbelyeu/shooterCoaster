@@ -1,0 +1,422 @@
+/* Settings' fair board, every control 44 px tall; .fair-board(-shadow) in a selector outranks the board's rules in global.css. */
+.fair-board-shadow.settings-board-shadow {
+  width: min(100%, 27rem);
+}
+
+.fair-board.settings-card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.7rem 1.7rem 1.5rem;
+}
+
+.settings-card h2.fair-title {
+  margin: 0 0 0.5rem;
+  font-size: 2.5rem;
+  text-align: center;
+}
+
+.settings-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.settings-group h3 {
+  margin: 0;
+  font-variation-settings: 'opsz' 40;
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--fair-gilt);
+}
+
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 44px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* Label and note above, the four quality plates full width below */
+.settings-row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.15rem 0 0.2rem;
+}
+
+.settings-row--stacked .settings-segmented .fair-plate {
+  flex: 1;
+}
+
+/* Two short switches that share a row on a portrait phone; plain rows everywhere else. */
+.settings-pair {
+  display: contents;
+}
+
+.settings-note {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 1.05rem;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+/* Quality and screen shake: a row of small enamel plates; the picked one stays pressed in, painted cream. */
+.settings-segmented {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+  padding-bottom: 5px;
+}
+
+.settings-segmented .fair-plate {
+  min-width: 44px;
+  padding: 0.3rem 0.6rem 0.2rem;
+  font-size: 1.15rem;
+}
+
+.settings-segmented .fair-plate[aria-checked='true'] {
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--fair-tar);
+}
+
+/* Volume: a painted track sunk into the board, a gilt thumb. */
+.settings-slider {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.settings-slider input[type='range'] {
+  appearance: none;
+  width: clamp(110px, 38vw, 160px);
+  min-height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-x;
+}
+
+.settings-slider input[type='range']::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--fair-oxblood-deep);
+  box-shadow: inset 0 0 0 2px var(--fair-tar);
+}
+
+.settings-slider input[type='range']::-moz-range-track {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--fair-oxblood-deep);
+  box-shadow: inset 0 0 0 2px var(--fair-tar);
+}
+
+.settings-slider input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 30px;
+  margin-top: -10px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--fair-gilt);
+  box-shadow: 0 3px 0 var(--fair-gilt-block);
+}
+
+.settings-slider input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 30px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--fair-gilt);
+  box-shadow: 0 3px 0 var(--fair-gilt-block);
+}
+
+.settings-slider output {
+  width: 2.8rem;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* An enamel switch: a sunk slot, its knob cream when off, gilt and thrown right when on. */
+.settings-switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 56px;
+  height: 32px;
+  margin: 0;
+  border-radius: 5px;
+  background: var(--fair-oxblood-deep);
+  box-shadow: inset 0 0 0 2px var(--fair-tar);
+  cursor: pointer;
+}
+
+.settings-switch::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--fair-cream);
+  box-shadow: 0 2px 0 var(--fair-tar);
+  transition: transform 80ms;
+}
+
+.settings-switch:checked::after {
+  transform: translateX(26px);
+  background: var(--fair-gilt);
+  box-shadow: 0 2px 0 var(--fair-gilt-block);
+}
+
+:is(.settings-switch, .settings-segmented .fair-plate, .settings-clear .fair-plate):disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Clear local data: a second tap confirms, on the fair's red. Install (#999) is the same plate. */
+:is(.settings-clear, .settings-install) .fair-plate {
+  flex-shrink: 0;
+  padding: 0.5rem 0.8rem 0.4rem;
+  font-size: 1.15rem;
+}
+
+.settings-clear[data-step='confirm'] > span {
+  font-size: 1.1rem;
+}
+
+.settings-clear-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Cream on vermilion is 3.9:1: the Erase label stays at 24 px. */
+.settings-clear .fair-plate.is-danger {
+  padding: 0.3rem 0.8rem 0.2rem;
+  font-size: 1.5rem;
+  background: var(--fair-vermilion);
+}
+
+/* Controls (#998): the action, then its key and pad plates, in two columns that line up down the list. */
+.settings-binds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, auto) minmax(4.5rem, auto);
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin-top: 0.3rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.settings-bind-row {
+  display: contents;
+}
+
+.settings-bind-head {
+  font-size: 1.05rem;
+  font-weight: 500;
+  text-align: center;
+  opacity: 0.75;
+}
+
+.settings-bind,
+.settings-bind-fixed {
+  min-height: 44px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.settings-bind {
+  margin-bottom: 5px;
+}
+
+/* Waiting for a press: painted cream and pressed in, like a picked segment. */
+.settings-bind[aria-pressed='true'] {
+  color: var(--fair-tar);
+  background: var(--fair-cream);
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--fair-tar);
+}
+
+.settings-bind-fixed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 500;
+  opacity: 0.75;
+}
+
+/* Not a .settings-row: the internal-device toggle stays the card's last row. */
+.settings-binds-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.2rem;
+}
+
+.settings-binds-foot .settings-note {
+  margin: 0;
+}
+
+.settings-bind-reset {
+  flex-shrink: 0;
+}
+
+.settings-bind-reset:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.settings-card :focus-visible {
+  outline: 3px solid var(--fair-cream);
+  outline-offset: 3px;
+}
+
+.settings-card .settings-back {
+  margin-top: 1.2rem;
+  padding: 0.85rem 1rem 0.7rem;
+  font-size: 1.9rem;
+}
+
+.reduce-motion .settings-switch::after {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-switch::after {
+    transition: none;
+  }
+}
+
+/* A wide board: graphics and sound in one column, comfort and data in the other. */
+@media (min-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  .fair-board-shadow.settings-board-shadow {
+    width: min(100%, 46rem);
+  }
+
+  /* Columns, not a grid: the Controls list is taller than any other group, and columns balance round it. */
+  .settings-groups {
+    display: block;
+    columns: 2;
+    column-gap: 2rem;
+  }
+
+  .settings-group {
+    break-inside: avoid;
+    margin-bottom: 0.6rem;
+  }
+}
+
+/* A desktop board with Controls (#998): a third column for them, so the card still fits 720 px tall. */
+@media (min-width: 1100px) and (min-height: 521px) {
+  .fair-board-shadow.settings-board-shadow:has(.settings-binds) {
+    width: min(100%, 66rem);
+  }
+
+  .settings-groups:has(.settings-binds) {
+    columns: 3;
+  }
+
+  /* Graphics and sound, comfort and data, then Controls. */
+  .settings-groups:has(.settings-binds) > :is(:nth-child(3), .settings-group--controls) {
+    break-before: column;
+  }
+
+  /* Eight rows with their plates' edges close to touching. */
+  .settings-groups .settings-binds { row-gap: 1px; }
+}
+
+/* Phone portrait (#1936): a tighter board, so the whole card fits 390x844 from title to Back. */
+@media (max-width: 759px) and (orientation: portrait) {
+  .fair-board.settings-card {
+    padding: 0.9rem 1rem 0.8rem;
+  }
+
+  .settings-card h2.fair-title {
+    margin-bottom: 0.2rem;
+    font-size: 2rem;
+  }
+
+  .settings-groups {
+    gap: 0.3rem;
+  }
+
+  .settings-group h3 {
+    font-size: 1.2rem;
+  }
+
+  .settings-row--stacked {
+    gap: 0.2rem;
+    padding: 0;
+  }
+
+  /* Show FPS takes its own width, so the ghost's label wraps to two lines, not three. */
+  .settings-pair {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 1.2rem;
+  }
+
+  .settings-pair .settings-note {
+    display: none;
+  }
+
+  .settings-pair .settings-row {
+    gap: 0.5rem;
+  }
+
+  .settings-card .settings-back {
+    margin-top: 0.6rem;
+    padding: 0.6rem 1rem 0.45rem;
+    font-size: 1.6rem;
+  }
+}
+
+/* Phone landscape, a laptop's window under 700 px tall, and one too narrow for the third column (#3092): the title and
+   Back share the top row, so Back shows without scrolling. */
+@media (orientation: landscape) and (max-height: 520px), (min-width: 760px) and (min-height: 541px) and (max-height: 699px), (min-width: 760px) and (max-width: 1099px) and (min-height: 541px) and (max-height: 905px) {
+  .fair-board.settings-card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 1.5rem;
+    /* A phone has no room to keep Back off the lining. */
+    padding: clamp(0.6rem, 100vh - 520px, 1.1rem) 1.5rem 0.9rem;
+  }
+
+  .settings-card h2.fair-title {
+    margin: 0;
+    font-size: 2rem;
+    text-align: left;
+  }
+
+  .settings-groups {
+    grid-column: 1 / -1;
+    margin-top: 0.2rem;
+  }
+
+  .settings-group {
+    margin-bottom: 0.1rem;
+  }
+
+  .settings-card .settings-back {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0;
+    padding: 0.6rem 1.6rem 0.45rem;
+    font-size: 1.5rem;
+  }
+}

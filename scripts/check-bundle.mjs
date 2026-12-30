@@ -3,7 +3,7 @@
  * Bundle-size guardrail. Run after `npm run build`.
  * Fails if a world's chunk, the shared JS (every other chunk a player can download; `bundleBudgets.mjs`, #1509), total
  * gzipped JS in dist/ (the backstop), the largest chunk, or the startup JS (what index.html loads before the title, #376)
- * exceeds its budget in budgets.json.
+ * exceeds its budget in budgets.json, or the stylesheet index.html links does (#3102: it blocks the first paint; the other screens' sheets load with their chunks).
  * The test hook's chunk (`e2eHook-*.js`, loaded only under `?e2e=1`, #1113) is listed and held to the largest-chunk budget but
  * left out of the total, which measures what a player can download (#1114); it fails if index.html ever loads it. So is every
  * chunk only the hook imports (`audioRender`, the offline render `npm run audio:render` drives, #1316), and so are the
@@ -68,6 +68,8 @@ function reachableFrom(roots) {
   }
   return seen
 }
+const startupCss = [...html.matchAll(/href="[^"]*\/assets\/([^"]+\.css)"/g)].map((m) => m[1])
+const startupCssGz = startupCss.reduce((sum, f) => sum + zlib.gzipSync(fs.readFileSync(path.join(dir, f)), { level: 9 }).length, 0)
 const reachable = reachableFrom([...startup])
 /** Neither index.html nor the hook names it: the walk missed an import, and the total would miss its bytes. */
 const hookReachable = reachableFrom(chunkFiles.filter((f) => E2E_HOOK.test(f)))
@@ -107,6 +109,7 @@ const startupKb = startupGz / 1024
 const perChunk = checkChunkBudgets(counted, budgets)
 for (const line of perChunk.lines) console.log(line)
 console.log(`Startup JS: ${startupKb.toFixed(0)} KB gz, ${startupGz} B (budget ${budgets.startupJsGzipKB} KB; ${startup.size} files from index.html, the rest loads on demand)`)
+console.log(`Startup CSS: ${(startupCssGz / 1024).toFixed(1)} KB gz, ${startupCssGz} B (budget ${budgets.startupCssGzipKB} KB; ${startupCss.join(', ')})`)
 console.log(`Total JS: ${totalKb.toFixed(0)} KB gz, ${totalGz} B, without the e2e hook and theme options (budget ${budgets.jsTotalGzipKB} KB); largest chunk ${largestKb.toFixed(0)} KB gz (budget ${budgets.jsLargestChunkGzipKB} KB)`)
 
 // Before the exit below: a red main's figures count for the next PR too (#3023).
@@ -143,6 +146,14 @@ if (largestKb > budgets.jsLargestChunkGzipKB) {
 }
 if (startupKb > budgets.startupJsGzipKB) {
   console.error(`FAIL: startup JS over budget by ${(startupKb - budgets.startupJsGzipKB).toFixed(0)} KB (index.html loads it before the title; lazy-load what the title doesn't need)`)
+  ok = false
+}
+if (!startupCss.length) {
+  console.error('FAIL: no stylesheet in index.html: the title would show unstyled')
+  ok = false
+}
+if (startupCssGz > budgets.startupCssGzipKB * 1024) {
+  console.error(`FAIL: startup CSS over budget by ${(startupCssGz / 1024 - budgets.startupCssGzipKB).toFixed(1)} KB (it blocks the first paint; a lazy screen's rules belong in its own sheet, imported by playScreens.ts or menuScreens.ts)`)
   ok = false
 }
 if (hookAtStartup.length) {

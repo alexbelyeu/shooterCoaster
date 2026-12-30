@@ -1,7 +1,7 @@
 # Everything the HUD shows during a ride
 
 One row per call, card, board, popup and gauge (#2985), read from the code on 28 Dec 2026. Before adding or changing one, look here for something
-that already says it, and update its row in the same PR. Look and voice: `PERSONALITY.md`. Sizes are CSS (`src/app/global.css`); files are under
+that already says it, and update its row in the same PR. Look and voice: `PERSONALITY.md`. Sizes are CSS (`src/ui/hud/HUD.css`); files are under
 `src/ui/hud/` unless a path is given.
 
 Who gives way to whom lives in two places:

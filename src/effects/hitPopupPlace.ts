@@ -31,7 +31,7 @@ export const grown = ({ x, y, w, h }: Box, by: number): Box => ({ x: x - by, y: 
 export const overlap = (a: Box, b: Box): number =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 
-/** Room a popup needs (CSS px); its width is set to it in `global.css`. */
+/** Room a popup needs (CSS px); its width is set to it in `ScorePopups.css`. */
 export interface PopupSize {
   width: number
   height: number
