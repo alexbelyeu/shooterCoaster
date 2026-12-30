@@ -6,6 +6,14 @@ export async function nearestShootable(page, within = () => true) {
   return (await page.evaluate(() => window.__SC_TEST__.shootablePoints(50))).find(within)
 }
 
+/**
+ * Holds the level timer and parks the car with it. Held alone, the car rides on on the frame time: a slow runner had it 38 s
+ * or more past the held wave by the phone's sideways taps, with nothing to shoot when the timer ran again (#3122).
+ */
+export async function holdLevel(page) {
+  await page.evaluate(() => { Object.assign(window.__SC_TEST__, { holdLevelTime: true, rideRate: 0 }) })
+}
+
 /** Game seconds `frozenEnemyTarget` plays on, whatever the wall clock says, before it reports no enemy. */
 const SEARCH_GAME_S = 8
 
@@ -17,12 +25,13 @@ const SEARCH_GAME_S = 8
  * runner it found nothing for 20 s at a held 11 s of level1), and holds it again as it returns. Level 1's balloons slip
  * away a few game seconds after they are seen (#1059), so on a slow runner the screen can be empty until the next wave:
  * past 20 s the search goes on (up to 90 s) while that wave is not yet in and a few seconds old.
+ * A car parked with the timer (`holdLevel`) rides as it runs, a level second a second.
  * `shootable`: only an enemy the rider can shoot (`shootablePoints`: not tiny, not behind the world), with its `hitPx`.
  * `within`: a `shootable` one whose point it accepts.
  */
 export async function frozenEnemyTarget(page, { shootable = false, within = () => true } = {}) {
   const start = Date.now()
-  const held = await page.evaluate(() => window.__SC_TEST__.holdLevelTime)
+  const [held, rideRate] = await page.evaluate(() => [window.__SC_TEST__.holdLevelTime, window.__SC_TEST__.rideRate])
   let waitFor = null
   let firstLevelTime = null
   try {
@@ -41,11 +50,14 @@ export async function frozenEnemyTarget(page, { shootable = false, within = () =
       // showed a shootable balloon): the search also needs `SEARCH_GAME_S` of game time to have passed.
       const playedS = firstLevelTime !== null && wave !== null ? wave.levelTime - firstLevelTime : Infinity
       if (Date.now() - start > (waveDue ? 90000 : 20000) && (playedS >= SEARCH_GAME_S || Date.now() - start > 90000)) return null
-      await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = false; window.__SC_TEST__.setTimeScale(1) })
+      await page.evaluate((rate) => {
+        Object.assign(window.__SC_TEST__, { holdLevelTime: false, rideRate: rate })
+        window.__SC_TEST__.setTimeScale(1)
+      }, rideRate === 0 ? 1 : rideRate)
       await waitFrames(page, 2, { minMs: 250, maxMs: 4000, pollMs: 40 })
     }
   } finally {
-    await page.evaluate((h) => { window.__SC_TEST__.holdLevelTime = h }, held)
+    await page.evaluate(([h, rate]) => { Object.assign(window.__SC_TEST__, { holdLevelTime: h, rideRate: rate }) }, [held, rideRate])
   }
 }
 

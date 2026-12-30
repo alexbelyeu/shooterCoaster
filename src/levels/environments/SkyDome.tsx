@@ -129,7 +129,7 @@ const fragmentShader = /* glsl */ `
       col += uSunColor * (disc * 1.5 + glow * uSunGlow);
     }
 
-    gl_FragColor = vec4(mix(col, uHorizon, uVeil), 1.0);
+    gl_FragColor = vec4(mix(col, vec3(.6), uVeil), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -137,6 +137,8 @@ const fragmentShader = /* glsl */ `
 
 /** The whiteout over the dome, 0 to 1: fog alone leaves the sky dark over white ground (#3084). */
 export const SKY_VEIL = { value: 0 }
+/** The whiteout's colour, paler than any arctic sky, (the dome's shader holds it in linear light); `BiomeEnvironment` mixes the fog to it by `SKY_VEIL` too, or the terrain's edge would show against the dome (#3089). */
+export const SKY_VEIL_COLOR = new THREE.Color(0xcccccc)
 
 /** CoasterCamera's far plane is 11000; keep the dome just inside it. */
 const DOME_RADIUS = 11000 * 0.9

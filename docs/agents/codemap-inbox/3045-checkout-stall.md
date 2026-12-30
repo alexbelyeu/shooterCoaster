@@ -1,1 +1,0 @@
-- `scripts/ciCheckout.test.ts`: holds every checkout in `ci.yml` to its 2-minute limit and one second checkout after a stall, and no other step to `continue-on-error` (#3045).

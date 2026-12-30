@@ -1,1 +1,0 @@
-- `src/combat/CollisionManager.ts`: `processHit` restarts a live chain's window (`keepChain`, no link) after a hit on any target with no `kind`: an enemy that survives it, an open boss weak point, a boss's projectile or boulder (#3050, `comboRuntime.test.ts` "a hit that lands"). `BossBase` no longer calls it.

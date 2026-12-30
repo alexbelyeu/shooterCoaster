@@ -90,10 +90,14 @@ Real players, W51 (`docs/marketing/metrics/2026-W51.md`): 5 visitors, 6 starts, 
 
 1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 to 29 Dec, on different steps. The 29 Dec run (production @
    36d223de) was red on six: `loadingTargets`, `calledRule`, `race`, level 2's results and wave, level 1's boss clip (#3069). M5 asks for three
-   green nights running.
+   green nights running. The checks' fixes are in #3082 (30 Dec); the slow `level2` results reveal has no known cause yet.
 2. **Telemetry dead**: no errors or frame data from real players.
 3. **A beginner's ride** (one hit a second, desktop, day and night, 29 Dec): level 3 gives one kill in 14 s (#3070), level 4's ice statues take
    the chain (#3071), and by night levels 5 and 8 end on nothing (#3072).
+4. **Shared JS is full** (30 Dec): 180 bytes under its ceiling on `main` @ 1da16c73, so PRs that add shared code are sent back whatever they are
+   about. The Director decides: #3126.
+5. **The phone smoke on a slow runner**: its car rode past the held wave and turned `main` red (#3122, fixed in #3125); its HUD-call checks still
+   give up after 15 s of wall time (#3127).
 
 ## Tech debt / architecture notes
 

@@ -12,6 +12,7 @@ import { HUD_SELECTORS, aspectProblems, audioBurstProblems, hudLayoutProblems, l
 import { pauseCardLayout, widestPauseCard } from './pause.mjs'
 import { backInSightProblems, settingsLayout } from './menus.mjs'
 import { musicCrossfade, musicSwitches } from './audio.mjs'
+import { holdLevel } from './target.mjs'
 
 export const MOBILE_LEVEL = 'level1'
 // Full-screen 390x844 portrait (the descriptor's 664 px viewport assumes Safari's toolbars); DPR 2 instead of 3 keeps
@@ -375,7 +376,7 @@ export async function runMobile(browser, base) {
   if (!(await pollUntil(page, () => waitVisible(page, '.hud-pause-button', 500), { ms: 40000 }))) problems.push('HUD never appeared')
   await pollUntil(page, async () => (await getStats(page)).onScreenEnemies > 0, { ms: Math.max(SECONDS, 10) * 2000 })
   // Level time held as in the desktop level steps (#305): on a slow runner the 60 s run ended before the Pause tap (#464).
-  await page.evaluate(() => { window.__SC_TEST__.holdLevelTime = true })
+  await holdLevel(page)
 
   const portraitAspect = await aspectProblems(page, 'portrait 390x844')
   problems.push(...portraitAspect.problems)
@@ -476,7 +477,7 @@ export async function runMobile(browser, base) {
   // LevelAudio sets the duck every frame: decided on two rendered frames, not on wall time (#248).
   // A FRENZY or last-kill slow-mo the taps set off still ducks the music, as it should: wait its envelope out
   // (1.5 s of play) so the check sees the game's own timeScale back at 1 (#969).
-  await page.evaluate(() => window.__SC_TEST__.setTimeScale(1))
+  await page.evaluate(() => { window.__SC_TEST__.rideRate = null; window.__SC_TEST__.setTimeScale(1) })
   const unducked = await waitFrames(page, 2, { pollMs: 40 })
   const slowMoDeadline = Date.now() + 8000
   while (Date.now() < slowMoDeadline && (await getStats(page)).timeScale < 1) await waitFrames(page, 1, { maxMs: 2000, pollMs: 40 })
