@@ -479,11 +479,10 @@ describe('the gym track', () => {
     const local: [number, number, number] = [0, 0, 0]
     let worst = Infinity
     // Risen, leant out (her second phase), ducked back (her last), and lunging on a phone, where she also cranes either way.
-    // Lunged she is held to the rails the car rides until well after she has drawn back: her curls reach over the ride's last second (`MEDUSA_CRANE`).
+    // Lunged or looming she is held only to the rails the car rides until well after she has drawn back: her curls reach over the ride's end.
     const { most, lunge } = MEDUSA_CRANE
-    const end = from + MEDUSA_CRANE.lungeAt[1] + 10
-    // Looming on a wide view, in either phase of her side snakes, she is back well before the car reaches the last 2 s of rails.
-    const poses = [[0, 0, 0, RUN_SECONDS], [1, 0, 0, RUN_SECONDS], [0, MEDUSA_RISE.duck, 0, RUN_SECONDS], [0, 0, lunge, end]]
+    const lunged = from + MEDUSA_CRANE.lungeAt[1] + 10
+    const poses = [[0, 0, 0, RUN_SECONDS], [1, 0, 0, RUN_SECONDS], [0, MEDUSA_RISE.duck, 0, RUN_SECONDS], [0, 0, lunge, lunged]]
       .flatMap((pose) => [-most, 0, most].map((across) => [...pose, across]))
       .concat([0, 1].map((lean) => [lean, 0, MEDUSA_LOOM.out, from + MEDUSA_LOOM.at[1] + 3, 0]))
     for (const [lean, drop, forward, until, across] of poses) {
