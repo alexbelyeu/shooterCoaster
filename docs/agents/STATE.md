@@ -88,10 +88,12 @@ Real players, W51 (`docs/marketing/metrics/2026-W51.md`): 5 visitors, 6 starts, 
 
 ## Known bugs and problems (ranked)
 
-1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 to 28 Dec, on different steps; each has been fixed or didn't
-   reproduce. The 28 Dec run (production @ 237a3610) was red on `pickup` and `boss`, level 1, both addressed in #3001; both pass on
-   `main` @ df18e40c, and production has had #3001 since 29 Dec. M5 asks for three green nights running.
+1. **Production nightly** (#1203, `agent:prod-broken`): red every night from 23 to 29 Dec, on different steps. The 29 Dec run (production @
+   36d223de) was red on six: `loadingTargets`, `calledRule`, `race`, level 2's results and wave, level 1's boss clip (#3069). M5 asks for three
+   green nights running.
 2. **Telemetry dead**: no errors or frame data from real players.
+3. **A beginner's ride** (one hit a second, desktop, day and night, 29 Dec): level 3 gives one kill in 14 s (#3070), level 4's ice statues take
+   the chain (#3071), and by night levels 5 and 8 end on nothing (#3072).
 
 ## Tech debt / architecture notes
 
