@@ -6,17 +6,36 @@ import { STEP_LEVELS } from '../e2e/shards.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 
-export const DESKTOP_SIZE = '960x540'
+const DESKTOP_SIZE = '960x540'
+/** An upright iPad (Air, 10th generation). */
+const TABLET_SIZE = '820x1180'
+/** What a review rides on; `touch`: as a touch player, `touchFirst()` true (#2518). */
+export const DESKTOP = { size: DESKTOP_SIZE, touch: false }
+export const PHONE = { size: PHONE_SIZE, touch: true }
+export const TABLET = { size: TABLET_SIZE, touch: true }
 /** The levels with a turned-over ride (a Night Ride, level 7's Sunrise Ride): the nightly `night` step's. */
 export const NIGHT_LEVELS = STEP_LEVELS.night
 export const REVIEW_DEFAULTS = { seed: 1337, stepMs: 100, quality: 'low', fired: true, playerHits: PLAYER_HITS_PER_SECOND, capSeconds: 600 }
 
-/** The size a review rides at, from its `--size` (undefined when absent) and `--phone` flags. */
-export function reviewSize(size, phone) {
-  if (phone && size !== undefined && size !== PHONE_SIZE) throw new Error(`--phone rides at ${PHONE_SIZE}; drop --size ${size}`)
-  const wanted = phone ? PHONE_SIZE : (size ?? DESKTOP_SIZE)
+/**
+ * What a review rides on, from its flags. Any `--size` but the phone's rides as a mouse player, the tablet's included.
+ * @param {{ size?: string, phone?: boolean, tablet?: boolean }} flags
+ */
+export function reviewShape({ size, phone, tablet }) {
+  if (phone && tablet) throw new Error('--phone and --tablet: want one of them')
+  const device = phone ? PHONE : tablet ? TABLET : null
+  if (device && size !== undefined && size !== device.size) throw new Error(`--${phone ? 'phone' : 'tablet'} rides at ${device.size}; drop --size ${size}`)
+  if (device) return device
+  const wanted = size ?? DESKTOP_SIZE
   if (!/^[1-9]\d*x[1-9]\d*$/.test(wanted)) throw new Error(`--size ${wanted}: want <width>x<height>`)
-  return wanted
+  return { size: wanted, touch: wanted === PHONE_SIZE }
+}
+
+/** A shape's name in folders and table headings: its size when it has none. */
+function shapeName({ size, touch }) {
+  if (size === DESKTOP_SIZE) return 'desktop'
+  if (size === PHONE_SIZE) return 'phone'
+  return touch && size === TABLET_SIZE ? 'tablet' : size
 }
 
 /** The hits a second a review plays at, from its `--hits` flag (undefined when absent). */
@@ -59,14 +78,35 @@ export function reviewVariant(level, night) {
   return night ? 'night' : 'day'
 }
 
-/** A review's folder under e2e-results/review/: one per variant, size and rate of hits (#3055), so none overwrites another's. */
-export function reviewFolder(level, size, variant = 'day', hits = REVIEW_DEFAULTS.playerHits) {
+/** A review's folder under e2e-results/review/: one per variant, shape and rate of hits (#3055), so none overwrites another's. */
+export function reviewFolder(level, shape, variant = 'day', hits = REVIEW_DEFAULTS.playerHits) {
   const parts = [level]
   if (variant === 'night') parts.push('night')
-  if (size !== DESKTOP_SIZE) parts.push(size === PHONE_SIZE ? 'phone' : size)
+  if (shape.size !== DESKTOP_SIZE) parts.push(shapeName(shape))
   if (hits !== REVIEW_DEFAULTS.playerHits) parts.push(`hits${hits}`)
   return parts.join('-')
 }
+
+/**
+ * The two rides each cell of the table sets side by side, and what its heading calls them.
+ * @param {{ night?: boolean, phone?: boolean, tablet?: boolean }} flags
+ */
+export function tableRuns({ night, phone, tablet }) {
+  const shape = reviewShape({ phone, tablet })
+  if (night) {
+    const on = shape.size === DESKTOP_SIZE ? '' : ` (${shapeName(shape)})`
+    return { runs: ['day', 'night'].map((variant) => ({ ...shape, variant })), heading: `day / night, at ${shape.size}${on}` }
+  }
+  const shapes = tablet ? [PHONE, TABLET] : [DESKTOP, PHONE]
+  return { runs: shapes.map((s) => ({ ...s, variant: 'day' })), heading: shapes.map((s) => `${shapeName(s)} ${s.size}`).join(' / ') }
+}
+
+export function rideFlags({ size, touch, variant }) {
+  return [...(touch && size === TABLET_SIZE ? ['--tablet'] : ['--size', size]), ...(variant === 'night' ? ['--night'] : [])]
+}
+
+/** Whether a ride ended because its time ran out or it was told to stop (`launchBrowser`'s exit codes). */
+export const wasStopped = (code, signal) => code === 124 || code === 143 || signal === 'SIGTERM'
 
 /** Whether a review.json was ridden with these settings; the table reuses it then instead of riding again. */
 export function sameSettings(report, settings) {
