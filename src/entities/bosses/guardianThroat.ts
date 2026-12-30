@@ -22,7 +22,7 @@ export const GUARDIAN_THROAT = {
   straightRun: 300,
   /**
    * Its heart this far short of the straight's end: the brake corner follows the kill at once (the run ends on the fight), and
-   * the car never rides on past the heart with the head still down (it sinks away first, `GUARDIAN_DIVE.rearAhead`).
+   * the car never rides on past the heart with the head still down (it pulls back first, `GUARDIAN_DIVE.recoilAhead`).
    */
   endMargin: 20,
 } as const
