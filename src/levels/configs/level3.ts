@@ -1,11 +1,11 @@
 import type { LevelConfig } from '@/types/level'
 import { paceLevel, type PacedWave } from '../pacing'
 import { CHAMPION, ENCORE_POINTS, STAR_SHARES } from '../scoring'
-import { over, withWavesAt } from './shared'
+import { onLook, over, withWavesAt } from './shared'
 
 /**
  * Level 3's jellyfish (#937): a small line every 2 s, each placed in view where the rider is when it arrives, so one is
- * coming up as the last is shot (a scattered wave of twenty was cleared in 4 s up the lift, and nothing until the sharks).
+ * coming up as the last is shot.
  * Nearer the track than a line's default, so one straight ahead where the track doubles back is still in view; `side` -1
  * puts it on the track's other side, so the next line up the lift doesn't stack behind the last (#1186).
  */
@@ -27,7 +27,11 @@ function jellyColumn(side: number, ahead = 200, up = 24, count = 3, formationSpr
 const jellyInGrip = (count: number, side: number, up: number): PacedWave =>
   ({ ...jellyfishLine(count, 1.5), formationOrigin: { ahead: 250, side, up, onLook: true } })
 
-/** Jellyfish and flying fish by the rails through level 3's corkscrew (#2465). */
+/** Along the look from the corkscrew up to the Kraken, not by the rails, which leave an upright phone's frame there; jellies singly, so shots are free for his pads (#3142). */
+const JELLY_AHEAD = onLook('jellyfish', 'line', 1.5, 1, 450, 0, 10)
+const fishAhead = (count: number): PacedWave => onLook('flyingFish', 'line', 1, count, 450, 0, 0)
+
+/** By the rails through level 3's corkscrew (#2465). */
 const ROLL_JELLIES = jellyColumn(40, 300, 10, 2, 4)
 const ROLL_FISH = { formationOrigin: { ahead: 450, side: 40, up: 0 } }
 
@@ -69,10 +73,10 @@ export const level3: LevelConfig = {
   nightDescription: 'Something bright swims under the rails',
   order: 3,
   biome: 'ocean',
-  // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4274 + the Kraken's 5 sucker pads and
-  // reward (bossSpecs.ts) = 6100, + tricks = 6660, + the encore's prizes (#2686) = 6780, + the champion = 6900
+  // Every jellyfish popped at full charge, four times its 24 (`jellyCharge.ts`): 4598 + the Kraken's 5 sucker pads and
+  // reward (bossSpecs.ts) = 6424, + tricks = 6984, + the encore's prizes (#2686) = 7104, + the champion = 7224
   // The shoal's seven fish count (#1614): the true maximum lets the hunter reach them; shooting it first saves the shoal, not score.
-  maxScore: 44 * 24 * 4 + 36 * 25 + 23 * 12 + 5 * 60 + 400 + 16 * 35 + ENCORE_POINTS + CHAMPION.score,
+  maxScore: 47 * 24 * 4 + 36 * 25 + 26 * 12 + 5 * 60 + 400 + 16 * 35 + ENCORE_POINTS + CHAMPION.score,
   message: 'Have you ever been alone in the middle of nowhere... And surrounded by enemies?',
   nextLevel: 'level4',
   jellyCharge: true,
@@ -92,7 +96,8 @@ export const level3: LevelConfig = {
       // far end never came into view (the 21 Dec review: 47 of 107 hit, 46%, the lowest level).
       // The first jelly column comes before the sharks (24 s): an upright phone sees little of a line (#2618).
       // Through the arch and the corkscrew (27-38 s) jellies hang by the rails ahead, the middle of the view whichever way up the car
-      // is, and fish close it at 35 s: a jelly left charging then draws the shots the Kraken needs before its eye leaves the view (~52 s).
+      // is, and fish and single jellies close it along the look (33-36 s): more jellies
+      // left charging then draw the shots the Kraken needs before its eye leaves the view (~52 s).
       // Fish with the first jellies, out in front of the station: a jelly pops on its third shot or just under a second after its last (#3070), so the ride's first shot would pop nothing at once (#2297).
       { ...jellyColumn(-34), weight: 0.01, waveLabel: 'Into the Deep!' }, { ...flyingFish(4, 1.99), ...over(450, 0, 0, 2) }, jellyColumn(34), jellyColumn(-34), jellyColumn(34),
       jellyfishLine(3, 7), jellyfishLine(3, 7, -1, 1),
@@ -104,8 +109,9 @@ export const level3: LevelConfig = {
     boss: 'kraken',
     bossAt: 38,
     // A pair over the sea, one in his grip as the car goes under (nothing was in view there till his eye came round, #2514), one under
-    // the sea below the rails, where the rider looks from 47 s, and one beside his eye as the car climbs out.
-  }), [[35], { ...flyingFish(3, 1), ...ROLL_FISH }], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)]),
+    // the sea below the rails, where the rider looks from 47 s, and one beside his eye as the car climbs out. The 35 s fish
+    // are listed last so the fight's waves keep their seeded slots.
+  }), [[33, 34, 35], JELLY_AHEAD], [[36], fishAhead(3)], [[41], jellyColumn(50, 400, 10, 2, 4)], [[43], jellyInGrip(2, 0, 10)], [[45], jellyColumn(35, 280, -44, 2, 1)], [[47], jellyInGrip(1, 40, 40)], [[35], fishAhead(3)]),
   champion: true,
   starThresholds: STAR_SHARES,
   environment: { hasWater: true },
