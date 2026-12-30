@@ -1,2 +1,0 @@
-- `src/track/mirrorMaze.ts`: `placeInTube` hangs the last tube balloon at `HANG_TAIL` short of the exit on every seed, so a target is up until the wave outside comes into view (#3033, `mirrorMaze.test.ts`).
-- `src/levels/configs/level1.ts`: `RAIL_RINGS_AT`'s 33 s ring is shootable before the 32 s one slips away, so a slow player's chain holds up the second lift (#3033).

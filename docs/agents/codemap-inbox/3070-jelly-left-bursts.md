@@ -1,2 +1,0 @@
-- `src/levels/jellyCharge.ts`: a charged jelly left `JELLY_CHARGE.window` (0.9 s) after its last hit bursts by itself for half its base (`leftCharged`, `jellyWorth`; it no longer dives unscored, and `chargedDive` is gone), full charge still pays 4× (#3070; `jellyCharge.test.ts`).
-- `src/entities/enemies/Jellyfish.tsx`: a jelly left charged returns 'fell' from `updatePosition`, so `EnemyBase` kills it with no shot; only a full-charge pop has the big burst and `jellyPop` (#3070). The review's tally takes that kill in `recordE2EJellyLeft` (`src/testing/e2eState.ts`).

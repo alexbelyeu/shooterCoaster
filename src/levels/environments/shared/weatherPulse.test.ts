@@ -1,6 +1,9 @@
+import { Color } from 'three'
 import { describe, expect, it } from 'vitest'
 import { getAllLevels } from '@/levels/LevelRegistry'
 import { ATMOSPHERES } from '@/levels/environments/atmosphere'
+import { SKY_VEIL_COLOR } from '@/levels/environments/SkyDome'
+import { NIGHT_ATMOSPHERES } from '@/levels/environments/nightPreset'
 import { boostStrength } from './particlePresets'
 import { combineFog, createFogModifiers } from './sceneFog'
 import { levelWeather, maxWeatherStreaks, scaleStreaks, WEATHER_LOOKS, weatherFog, weatherSeconds } from './weatherPulse'
@@ -42,6 +45,14 @@ describe('weather looks', () => {
     expect(maxWeatherStreaks(look, 1, true)).toBe(look.streaks / 2)
     // The gym's sprinklers scale their own count the same way
     expect(scaleStreaks(2400, 0.5, true)).toBe(600)
+  })
+})
+
+describe("the Yeti's whiteout", () => {
+  const lightness = (hex: number) => new Color(hex).getHSL({ h: 0, s: 0, l: 0 }, 'srgb').l
+
+  it.each([['day', ATMOSPHERES.arctic], ['night', NIGHT_ATMOSPHERES.arctic!]])('is paler than the %s horizon and zenith', (_, { sky }) => {
+    for (const covered of [sky.horizon, sky.zenith]) expect(lightness(SKY_VEIL_COLOR.getHex())).toBeGreaterThan(lightness(covered))
   })
 })
 
