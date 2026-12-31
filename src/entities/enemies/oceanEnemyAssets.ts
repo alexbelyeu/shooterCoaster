@@ -171,7 +171,7 @@ const JELLY_GLOW_APPLY = /* glsl */ `{
     float face = dot(normal, normalize(vViewPosition));
     float fold = 0.5 + 0.5 * cos(8.0 * atan(vJelly.z, vJelly.x));
     fold *= fold * min(1.0, 0.5 * length(vJelly.xz));
-    totalEmissiveRadiance = mix(deep, diffuse, fold) * vColor.g * (0.35 + 0.45 * charge) + emissive * 0.3 * charge * fold;
+    totalEmissiveRadiance = (mix(deep, diffuse, fold) * vColor.g * (0.35 + 0.45 * charge) + emissive * 0.3 * charge * fold) * uJellyGlow;
     diffuseColor.a = opacity * (1.0 - 0.5 * face * (1.0 - fold)) * smoothstep(-0.15, 0.1, vJelly.y + 0.2 * fold);
   } else {
     normal = normalize(vViewPosition);
@@ -184,11 +184,10 @@ const JELLY_GLOW_APPLY = /* glsl */ `{
       diffuseColor.a = heart;
     }
   }
-  totalEmissiveRadiance *= uJellyGlow;
   if (diffuseColor.a < 0.02) discard;
 }`
 
-/** Charge the Jelly (#1374): each charge lights the lamp a step further, warmer and wider. `glow` multiplies all its own light. */
+/** Charge the Jelly (#1374): each charge lights the lamp a step further, warmer and wider. `glow` multiplies the bell's light alone: brighter tentacles sweeping past the car read as flicker. */
 function jellyMat(color: THREE.ColorRepresentation, charge: number, glow = 1) {
   const rimmed = withRim(
     new THREE.MeshPhongMaterial({ color, emissive: '#ffcf8a', emissiveIntensity: charge / 2, vertexColors: true, transparent: true, opacity: 0.8 }),
