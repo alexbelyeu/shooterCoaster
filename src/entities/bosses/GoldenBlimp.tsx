@@ -5,7 +5,7 @@ import { fallOf, GOLDEN_TARGET_DEATH_STYLE, scaleDeathStyle } from '@/effects/de
 import { BLIMP_CRASH_DEATH_STYLE, PAPER } from '@/effects/worldDeathStyles/themePark'
 import { getExplosionPool } from '@/effects/explosionPoolHandle'
 import { eventBus } from '@/core/EventBus'
-import { isNarrow } from '@/track/cameraFov.hot'
+import { isLowUpright, isNarrow } from '@/track/cameraFov.hot'
 import { rideProgress } from '@/track/rideProgress.hot'
 import BossBase, { type BossFrame, type BossHitEvent, type BossProps } from './BossBase'
 import { currentPhase, isExposed, type WeakPointSpec } from './bossModel'
@@ -175,7 +175,7 @@ export default function GoldenBlimp(props: BossProps) {
       blend += ((carrying ? 1 : 0) - blend) * (1 - Math.exp(-dt / TOW.blendTau))
       let turn = 0
       if (blend > 0.001) {
-        const wanted = towCentre(towing ? balloonsX : null, narrow, settling, state.hp)
+        const wanted = towCentre(towing ? balloonsX : null, narrow, settling, state.hp, isLowUpright(camera))
         centre += (wanted - centre) * (1 - Math.exp(-dt / TOW.blendTau))
         towAnchor(_towAnchor, _camPos, h.x, h.z, camera.getWorldDirection(_look), centre)
         // It fights to shake the car off, until it is beaten (#2359).

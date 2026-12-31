@@ -77,9 +77,10 @@ export default function FunfairDecorations({ heightFn, groundFn, track, atmosphe
   useContactShadows(useMemo(() => themeParkShadowCasters(midway), [midway]))
   const assets = useMemo(() => ({ ...buildFurniture(), lake: buildPathGeometry([LAKE]), water: new THREE.MeshBasicMaterial({ color: atmosphere.lampGlow ? NIGHT_WATER : WATER }), paint: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }) }), [atmosphere])
   useDispose(assets)
+  const station = useMemo(() => (atmosphere.lampGlow ? { x: track.x[0], z: track.z[0] } : undefined), [track, atmosphere])
   return (
     <>
-      <Midway layout={midway} lampGlow={atmosphere.lampGlow} />
+      <Midway layout={midway} lampGlow={atmosphere.lampGlow} litFrom={station} />
       <TentsAndFlags layout={layout} />
       <FairFolk visitors={folk.away} flowerBeds={layout.flowerBeds} />
       <RailFolk visitors={folk.atRails} />

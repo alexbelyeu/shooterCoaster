@@ -23,7 +23,7 @@ export const SEE_THROUGH = { seeThrough: true }
  * the tow only when it arrives within `reach`, and shows its gas cells once its line is `shows` of the way down (#2256). Beaten on the cable it goes down at once (`crippledDrop`), still holding
  * the car to the tow's end before it lets go and crashes.
  */
-export const BLIMP_TOW = { ahead: 520, above: 150, holdOn: 250, drop: 150, reach: 900, shows: 0.9, blendTau: 0.7 } as const
+export const BLIMP_TOW = { ahead: 520, above: 150, holdOn: 250, drop: 150, reach: 900, shows: 0.8, blendTau: 0.7 } as const
 
 /**
  * Where the hook takes the car, as shares of the tow's cable (the rig's scale): `up` over the rider's eye and `ahead` of
