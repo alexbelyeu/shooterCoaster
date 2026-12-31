@@ -34,11 +34,8 @@ const SPRINKLERS = { delay: 0.6, open: 1.5 } as const
 export const GROUNDED_AFTER = SPRINKLERS.delay + SPRINKLERS.open / 2
 /** Seconds after the alarm the shutters roll down over the high windows and back up, as the car dives from them, and how long each takes. */
 export const SHUTTERS = { down: 0.1, up: 4.1, roll: 0.9 } as const
-/** Seconds after the alarm the next fire engines' headlights shine in over the Medusa on a Night Ride (#3167): two short passes, as one long one left a picture held over 4.5 s on either side (#3241). */
-export const LATER_ENGINES = [
-  { down: 12.6, up: 15.4, roll: 0.9 },
-  { down: 20.3, up: 22.9, roll: 0.9 },
-] as const
+/** Seconds after the alarm the next fire engines' headlights shine in over the Medusa on a Night Ride (#3167): two short passes, the second `again` seconds after the first, as one long one left a picture held over 4.5 s on either side (#3241). */
+export const LATER_ENGINES = { down: 12.6, up: 15.4, roll: 0.9, again: 7.6 } as const
 /** The exit signs are always lit; the alarm turns them up. */
 const SIGNS_IDLE = 0.35
 
@@ -79,7 +76,7 @@ export function fireAlarm(t: number, out: AlarmState): AlarmState {
   out.lights = 1 - (1 - ALARM_LIGHTS) * out.emergency
   out.beacon = out.alarm * (0.5 - 0.5 * Math.cos(2 * Math.PI * BEACON_HZ * since))
   out.shutters = pass(since, SHUTTERS)
-  out.roofBeam = pass(since, LATER_ENGINES[0]) + pass(since, LATER_ENGINES[1])
+  out.roofBeam = pass(since, LATER_ENGINES) + pass(since - LATER_ENGINES.again, LATER_ENGINES)
   out.signs = SIGNS_IDLE + (1 - SIGNS_IDLE) * out.alarm
   return out
 }
