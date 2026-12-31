@@ -10,7 +10,6 @@ interface SunkenCityProps {
   position: [number, number, number]
 }
 
-// Shared geometries — scaled up for visibility
 const COLUMN_GEO = new THREE.CylinderGeometry(8, 10, 1, 6)
 const DOME_GEO = new THREE.SphereGeometry(150, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2)
 const ARCH_GEO = new THREE.TorusGeometry(50, 6, 6, 12, Math.PI)
@@ -20,7 +19,7 @@ const CRYSTAL_GEO = new THREE.OctahedronGeometry(18, 0)
 const PILLAR_CAP_GEO = new THREE.CylinderGeometry(12, 8, 8, 6)
 const WALL_GEO = new THREE.BoxGeometry(80, 40, 6)
 
-// Materials — brighter to be visible underwater
+// Brighter than stone, to be seen under water.
 const stone = (color: string) => new THREE.MeshPhongMaterial({ color, flatShading: true })
 const STONE_MAT = stone('#7a9a8a')
 const COLUMN_MAT = stone('#8aaa9a')
@@ -47,8 +46,11 @@ const CRYSTAL_MAT = new THREE.MeshStandardMaterial({
 })
 const WALL_MAT = stone('#5a7a6a')
 
+/** Where its columns stand, from the city's origin. */
+export const CITY_FLOOR = -30
+
 /** The towers that break the surface: x, z, height over the city's floor and girth in columns. */
-const TOWERS = [
+export const TOWERS = [
   [70, 95, 250, 2.6],
   [60, -75, 190, 2.8],
   [-40, 175, 170, 2.4],
@@ -71,8 +73,8 @@ function layoutCity() {
   const caps: THREE.Matrix4[] = []
   /** A column `height` tall, capped unless it is a broken one. */
   const column = (x: number, z: number, height: number, girth = 1) => {
-    if (height > 60) caps.push(pose([x, height - 30, z], undefined, [girth, girth, girth]))
-    return pose([x, height / 2 - 30, z], undefined, [girth, height, girth])
+    if (height > 60) caps.push(pose([x, height + CITY_FLOOR, z], undefined, [girth, girth, girth]))
+    return pose([x, height / 2 + CITY_FLOOR, z], undefined, [girth, height, girth])
   }
   const rune = (low: number, rise: number) => (x: number, z: number, angle: number) => pose([x, low + rng() * rise, z], [0, angle, 0])
   // In this order: each draws from the one `rng`.
@@ -95,17 +97,13 @@ function layoutCity() {
   ]
 }
 
-/**
- * Massive partially-submerged Atlantis-style ruins.
- * Central dome, ring of columns (some broken), archways, walls, glowing runes, crystal.
- */
+/** Ocean's landmark: half-sunk ruins, a crystal turning over their dome. */
 export default function SunkenCity({ position }: SunkenCityProps) {
   const crystalRef = useRef<THREE.Mesh>(null)
   const city = useMemo(() => layoutCity(), [])
 
   useFrame(({ clock }) => {
     const t = sceneSeconds(clock.elapsedTime)
-    // Rotate floating crystal
     if (crystalRef.current) {
       crystalRef.current.rotation.y = t * 0.5
       crystalRef.current.position.y = 80 + Math.sin(t * 0.8) * 5
@@ -116,12 +114,10 @@ export default function SunkenCity({ position }: SunkenCityProps) {
 
   return (
     <group position={position}>
-      {/* Central dome */}
       <mesh geometry={DOME_GEO} material={DOME_MAT} position={[0, -20, 0]} />
 
       {city.map((part, i) => <StaticInstances key={i} {...part} />)}
 
-      {/* Floating crystal above dome — large, bright, visible above water */}
       <mesh ref={crystalRef} geometry={CRYSTAL_GEO} material={CRYSTAL_MAT} position={[0, 80, 0]} />
     </group>
   )
