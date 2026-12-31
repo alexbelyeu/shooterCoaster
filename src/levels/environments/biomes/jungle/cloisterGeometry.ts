@@ -52,6 +52,10 @@ export const eyePair = () => [-1, 1].flatMap((side) => ([[EYE, 0.21, 0.04], [EYE
 
 const frame = ({ x, y, z, yaw }: Bay) => pose([x, y, z], [0, yaw, 0])
 
+/** His face again, down out of each roof over the rails, its brow to the oncoming car (#3239). */
+const ceilingFaces = (bays: readonly Bay[]): Face[] =>
+  bays.filter((_, k) => !FALLEN_BAYS.includes(k)).map((bay) => ({ width: 48, at: frame(bay).multiply(pose([0, roof, 0], [Math.PI / 2, 0, Math.PI / 2])) }))
+
 /** The gate's face, out of its lintel at the oncoming car, then each face bay's, out of the wall across the rails. */
 function faces(gate: Bay, bays: readonly Bay[]): Face[] {
   return [
@@ -89,7 +93,7 @@ export function cloisterGeometry(gate: Bay, bays: readonly Bay[]): THREE.BufferG
     parts.push(...own.map((g) => g.applyMatrix4(frame(bay))))
   })
   const [gateFace, ...wallFaces] = faces(gate, bays)
-  return mergePainted([...parts, ...placed(carving(false), gateFace), ...wallFaces.flatMap((face) => placed(carving(true), face))])
+  return mergePainted([...parts, ...placed(carving(false), gateFace), ...[...wallFaces, ...ceilingFaces(bays)].flatMap((face) => placed(carving(true), face))])
 }
 
 /** Vertices of one pair of his eyes. */
