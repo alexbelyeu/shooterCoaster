@@ -172,10 +172,7 @@ export async function hiddenPauseCheck(page, levelId) {
   }
 }
 
-/**
- * Measures the open pause card once per `{ title, line }`, each put into the card as text (`line` in the stars' place, as
- * a stage's or a turn's line stands) and taken out again before the page can paint; a missing one leaves the card as it is.
- */
+/** Measures the open pause card once per `{ title, line }` put into it as text (`line` in the stars' place), and puts the card back before the page can paint. */
 const measurePauseCards = (page, cards) => page.evaluate((list) => {
   const measure = () => {
     const card = document.querySelector('.pause-card')
@@ -240,7 +237,7 @@ export async function pauseCardLayout(page) {
   return { ...card, problems: pauseCardProblems(card) }
 }
 
-/** The longest turn line Pass the Gun writes on the card (`stageLine` in PauseScreen.tsx): three wide initials, the last of four turns. */
+/** The longest turn line Pass the Gun writes on the card (`stageLine` in PauseScreen.tsx). */
 const LONGEST_TURN = 'WWW has the gun, turn 4 of 4'
 
 /** The pause card at its widest: a five-digit score under every level name, with the stars and with the longest turn line, on six phone sizes (#2582, #2588, #3252). */
