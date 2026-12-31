@@ -20,7 +20,7 @@ const skuaFile = (count: number, ahead: number, side: number, up: number, format
  * nearer than its fists for 8 s, and a player at 2 hits a second never beat it.
  */
 const YETI_LEAD_SKUA = onLook('skua', 'ring', 1, 1, 1300, 0, 250)
-const YETI_SKUAS: PacedWave = skuas({ count: 4, ...over(1500, 0, 250, 3) })
+const YETI_SKUAS: PacedWave = skuas({ count: 3, ...over(1500, 0, 250, 3) })
 /** Once those are shot, before the clingers land (#3243). */
 const LATE_YETI_SKUA = onLook('skua', 'ring', 1, 1, 1100, 0, 260)
 
@@ -29,6 +29,7 @@ const CREST_SKUAS = onLook('skua', 'ring', 1.5, 3, 700, 0, 60)
 
 /** On the ridge's left turn at 31.6 s, between two rings an iPad sees neither of (#3120). */
 const TURN_SKUAS = onLook('skua', 'ring', 1, 2, 400, 90, 40)
+const TURN_SKUA: PacedWave = { ...TURN_SKUAS, count: 1 }
 /** Farther out and round the turn, for when those are shot (#3243). */
 const NEXT_TURN_SKUAS = onLook('skua', 'ring', 1, 2, 600, 200, 60)
 
@@ -107,8 +108,8 @@ export const level4: LevelConfig = {
       // In single file down the first drop, and on through the cave's mouth: pitched down the dive, the rider's frame holds nothing farther
       // than ~200 units ahead, so everything off the rails' line leaves the top of it (#937, #2568).
       skuaFile(5, 300, 0, 20, 1.9, 0.05),
-      // Beside the rails and under them where the car is still pitched at the floor (#2568): four close together over its crest (#2618).
-      skuaFile(4, 380, 26, -10, 0.8, 1.8),
+      // Beside the rails and under them where the car is still pitched at the floor (#2568): four close together over its crest (#2618), low enough that one left alive passes under a phone's look (#3243).
+      skuaFile(4, 380, 26, -20, 0.8, 1.8),
       // A V far out past the cave's mouth, small and off the rails as it comes in sight (#2727, #3243).
       skuas({ count: 3, formation: 'v', ...over(950, -70, 70, 1.5), weight: 1 }),
       // The Thaw (#1382): the cave's snowmen are frozen in its walls and break out onto its floor as the car comes.
@@ -142,7 +143,7 @@ export const level4: LevelConfig = {
     boss: 'yeti',
   }),
   // Throws allies (#1609): snowmen among the brutes, arriving with them, for them to hurl at the car (`bruteThrow.hot.ts`).
-  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[10], CAVE_MOUTH_SKUAS], [[6], CREST_SKUAS], [[13], CAVE_EXIT_SKUA], [[16], CAVE_SKUA], [[21], DIP_SKUAS], [[29], TURN_SKUAS], [[30], NEXT_TURN_SKUAS], [[33], HELIX_SKUA], [[34], NEXT_HELIX_SKUA], [[36], VALLEY_SKUAS], [[36], VALLEY_LOOK_SKUAS], [[38, 40], YETI_LEAD_SKUA], [[41], YETI_SKUAS], [[46], LATE_YETI_SKUA], [[47], YETI_CLINGERS]),
+  [[33], { type: 'snowman', count: 8, formation: 'line', formationSpread: 3 }], [[10], CAVE_MOUTH_SKUAS], [[6], CREST_SKUAS], [[13], CAVE_EXIT_SKUA], [[16], CAVE_SKUA], [[21], DIP_SKUAS], [[29], TURN_SKUA], [[30], TURN_SKUAS], [[30], NEXT_TURN_SKUAS], [[33], HELIX_SKUA], [[34], NEXT_HELIX_SKUA], [[36], VALLEY_SKUAS], [[36], VALLEY_LOOK_SKUAS], [[38, 40], YETI_LEAD_SKUA], [[41], YETI_SKUAS], [[46], LATE_YETI_SKUA], [[47], YETI_CLINGERS]),
   champion: true,
   starThresholds: STAR_SHARES,
   // Big dark snowballs against the snow; Flash Freeze (#1381): its kills stand as ice that stops a shot.
