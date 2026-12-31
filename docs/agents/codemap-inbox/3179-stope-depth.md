@@ -1,0 +1,2 @@
+- `src/levels/environments/biomes/mine/stopeWorks.ts`: what stands in the Haunted Mine's stope under the drift's trestle (#3179), pure: `SCAFFOLDS` down its far corners with a lantern on each landing, and crystals at the bottom, in `mineLayout`'s instanced draws (`lakeCrossing.test.ts`).
+- `src/levels/environments/biomes/mine/mineMaterials.ts`: `floorMaterial` lights the stope's walls itself, in courses of blocks, warm at the rim to cold blue at the bottom, steady (#3179); the lake's bed stays black (`SUNK`).

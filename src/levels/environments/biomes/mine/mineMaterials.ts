@@ -1,7 +1,7 @@
 import { ADDITIVE } from '@/levels/environments/shared/lampGlow'
 import * as THREE from 'three'
 import { GHOST_GLOW } from '@/entities/enemies/enemyPalette'
-import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP, STATION_Z } from './config'
+import { CART_LOOP, FLOOR_Y, LAKE, LAKE_SURFACE, ORE_STAMP, STATION_Z, STOPE } from './config'
 import { FLOOR_MAP_SIZE, HEART_LIGHT } from './caveShell'
 import { GEODE_SONG } from './singingGeode'
 import { valueNoiseGlsl } from '@/levels/environments/shared/noiseGlsl'
@@ -26,7 +26,7 @@ export const chainLight: ChainLight = { lit: { value: 0 }, at: [0, 1, 2, 3, 4] }
 /** The floor's own glow (linear), so the rock keeps its form in the drift and the cavern, which ride dark (`darkSections`, #2030). */
 const FLOOR_GLOW = '.1,.065,.09'
 
-/** The floor's rock fades out down a slope from this height, black by the other: the lake bed, or slabs paved the water, and the stope. */
+/** The floor's rock fades out down a slope from this height, black by the other: the lake bed, or slabs paved the water; the stope has a light of its own. */
 const SUNK = { from: FLOOR_Y - 4, black: FLOOR_Y - 28 } as const
 
 /** How far in from the shore (in `lakeDepthShare`) the mirror fades up to full. */
@@ -185,8 +185,8 @@ export const FLOOR_LIGHT: { value: THREE.Texture | null } = { value: null }
  * the light on its own (the muzzle flash too). The joins between them close up, crack or gape full of rubble, and long
  * fissures run across them; ochre and slate stain it, and wet patches catch the lanterns. South of the headframe it is worked
  * dirt with old sleepers sunk in it, under the ride; east of the drift crystal grows up through it.
- * Lit by `FLOOR_LIGHT` over `FLOOR_GLOW`, black down in the lake's bed and the stope (`SUNK`, #2776). What is narrower than a pixel
- * fades out rather than shimmer.
+ * Lit by `FLOOR_LIGHT` over `FLOOR_GLOW`, black down in the lake's bed (`SUNK`, #2776). The stope's walls are
+ * courses of hewn blocks, warm under the rim and a steady cold blue at the bottom (#3179). What is narrower than a pixel fades out rather than shimmer.
  */
 export function floorMaterial(): THREE.MeshPhongMaterial {
   const material = new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, specular: 0x666666 })
@@ -232,6 +232,14 @@ pool *= 0.1 + max(pool.r, pool.b);
 float graze = 1.0 - abs(dot(normal, normalize(vViewPosition)));
 totalEmissiveRadiance += rock * (vec3(${FLOOR_GLOW}) + pool * (0.18 + 0.4 * wet * graze));
 float gem = mix(0.25 * uGem, clamp(uGem + bare * smoothstep(-700.0, -100.0, vFloor.x) - 4.0 * size, 0.0, 1.0), sharp);
+float down = clamp((${FLOOR_Y}.0 - vFloorY) / ${STOPE.depth}.0, 0.0, 1.0);
+float along = vFloor.x + vFloor.y;
+float bed = vFloorY * 0.055 + 1.3 * vnoise(vec2(along * 0.018, 3.0));
+float course = floor(bed);
+float block = vnoise(vec2(along * 0.045 + 17.0 * course, course));
+float ledge = min(1.0, 5.0 * (bed - course) * (1.0 - bed + course));
+float hewn = (0.25 + 0.75 * ledge) * (0.45 + 0.6 * smoothstep(0.35, 0.6, block) + 0.35 * hash(vec2(course, 7.0)) + 0.4 * (grain - 0.5) * close);
+totalEmissiveRadiance += (1.0 - dry) * step(vFloor.x, ${STOPE.x + STOPE.rx + 60}.0) * hewn * mix(vec3(0.095, 0.05, 0.06), vec3(0.01, 0.13, 0.17), down * down);
 totalEmissiveRadiance += gem * dry * (1.0 - crack) * mix(vec3(0.35, 0.05, 0.9), vec3(0.05, 0.5, 0.7), lean.y) * (0.15 + 0.6 * abs(fract(3.0 * dot(within, normalize(tilt + 0.01))) - 0.5));`,
   })
   return material
