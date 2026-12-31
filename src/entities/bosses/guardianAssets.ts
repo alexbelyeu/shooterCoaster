@@ -88,14 +88,13 @@ export const GUARDIAN_BODY_GEO = mergePainted([
     block([270, 40, 330], [side * S[0], S[1] + 120, 0], [0, 0, side * -0.12]),
     mossClump([side * S[0], S[1] + 145, 40], 90),
   ]),
-  // Neck (behind its throat, #1419), then the head: brow ridge over the eye sockets, a heavy nose (over the throat's roof),
-  // ear spools.
+  // Neck (behind its throat, #1419), then the head: brows slanting in over the eye sockets (`face`), a heavy nose (over the
+  // throat's roof), ear spools.
   block([220, 100, 110], [0, 420, -25], [0, 0, 0], [HOLLOW]),
   block([340, 220, 300], [0, 560, 40]),
-  block([380, 52, 70], [0, 578, 220], [0, 0, 0], DEEP),
-  block([84, 110, 60], [0, 510, 214]),
+  block([84, 110, 60], [0, 510, 214], [0, 0, 0], DEEP),
   ...SIDES.flatMap((side) => [
-    painted(new THREE.BoxGeometry(136, 100, 20), HOLLOW, [side * GUARDIAN_BODY.eye[0], GUARDIAN_BODY.eye[1] - 10, 186]),
+    block([196, 48, 70], [side * 96, 586, 220], [0, 0, side * 0.2], DEEP),
     stone(new THREE.CylinderGeometry(75, 75, 34, 10).rotateX(Math.PI / 2), pose([side * 195, 520, 60])),
     painted(new THREE.CylinderGeometry(32, 32, 36, 8).rotateX(Math.PI / 2), HOLLOW, [side * 195, 520, 62]),
     block([60, 160, 220], [side * 175, 520, 20]),
@@ -104,15 +103,23 @@ export const GUARDIAN_BODY_GEO = mergePainted([
   block([400, 56, 330], [0, 698, 40]),
   block([310, 50, 260], [0, 750, 30], [0, 0, 0], DEEP),
   ...[-2, -1, 0, 1, 2].map((k) => block([64, 130, 34], [k * 62, 820 - Math.abs(k) * 18, 60], [0, 0, -k * 0.22])),
-  mossClump([90, 776, 60], 70),
   // Vines off the crown, the brow and the shoulders.
-  ...[-150, -70, 40, 130].map((x, k) => vine([x, 690, 190], 120 + (k % 2) * 90, 0.08)),
+  ...[-150, -70, 40, 130].map((x) => vine([x, 690, 190], 170, 0.08)),
   ...SIDES.flatMap((side) => [vine([side * 160, 720, 160], 260, side * 0.05), vine([side * (S[0] + 60), S[1] + 110, 140], 220, 0.1)]),
 ])
 
-/** The mouth's dark hollow over the jaw, while it stands. */
-export const GUARDIAN_MOUTH_GEO = mergePainted([painted(new THREE.BoxGeometry(250, 36, 40), HOLLOW, [0, 440, 168])])
+/**
+ * His sockets and what is left of each eye in them, a broken disc its glyph's face hides until it breaks. In
+ * `GUARDIAN_THROAT_MAT`: the same whatever the dusk does to his stone, so a face is left with his eyes broken (#3177). Drawn
+ * with his mouth as he stands and with his throat head down.
+ */
+const face = () => SIDES.flatMap((side) => [
+  painted(new THREE.BoxGeometry(140, 108, 16), HOLLOW, [side * GUARDIAN_BODY.eye[0], GUARDIAN_BODY.eye[1], 185]),
+  painted(new THREE.CircleGeometry(27, 7, 5, 4), TOOTH, [side * GUARDIAN_BODY.eye[0], GUARDIAN_BODY.eye[1], 195]),
+])
 
+/** While he stands: his sockets, and the dark behind his jaw, its outline against his chest. */
+export const GUARDIAN_MOUTH_GEO = mergePainted([...face(), painted(new THREE.BoxGeometry(330, 64, 16), HOLLOW, [0, 420, 164])])
 
 // ── Swallowed (#1419, #2130): its head down across the rails, the car riding into its mouth ──
 
@@ -165,6 +172,7 @@ const heartLit = (z: number, gain: number) =>
 
 /** Shown only while its head is down. */
 export const GUARDIAN_THROAT_GEO = mergePainted([
+  ...face(),
   ...lipBand(0, GUARDIAN_MAW.lip, GUARDIAN_MAW.depth),
   ...lipBand(-GUARDIAN_MAW.bead, 11, GUARDIAN_MAW.depth + 12, TEMPLE_STONE),
   ...SIDES.flatMap((side) => [
@@ -172,8 +180,7 @@ export const GUARDIAN_THROAT_GEO = mergePainted([
       new THREE.CylinderGeometry(5 + length / 5, 2, length, 5).translate(0, -length / 2, 0), TOOTH,
       [side * x, GUARDIAN_MAW.cy + (k % 2 ? -1 : 1) * (mawHalfHeight(x) + 6), LIP_FRONT - 22], [k % 2 ? Math.PI : 0, 0, 0],
     )),
-    mossClump([side * 70, LIP_TOP, LIP_FRONT - 24], 34),
-    mossClump([side * 160, LIP_TOP - 12, LIP_FRONT - 30], 30),
+    mossClump([side * 110, LIP_TOP, LIP_FRONT - 24], 40),
     vine([side * 132, LIP_TOP - 8, LIP_FRONT + 4], 46, side * 0.06),
   ]),
   // Jagged cracks across its lips' faces, up the upper one and down the lower in turn.

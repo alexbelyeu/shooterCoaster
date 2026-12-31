@@ -90,7 +90,7 @@ Landmarks must be dramatically larger than intuition suggests:
 This is the hardest visual problem. Features that sit on terrain (lava rivers, paths, water channels) must follow terrain exactly.
 
 ### Why Flat Planes Fail
-The terrain mesh uses 128 segments over the terrain size (e.g., 12000 units = ~94 unit cells). Between terrain vertices, the GPU interpolates linearly, but `heightFn()` returns exact noise values. Any geometry sampling `heightFn` will disagree with the rendered terrain surface between grid points — causing features to clip in and out of the terrain. The desert, arctic and city also draw blocks of cells as one where it is level or far from the rails (`thin`, #2904).
+The terrain mesh uses 128 segments over the terrain size (e.g., 12000 units = ~94 unit cells). Between terrain vertices, the GPU interpolates linearly, but `heightFn()` returns exact noise values. Any geometry sampling `heightFn` will disagree with the rendered terrain surface between grid points — causing features to clip in and out of the terrain. The desert, arctic and mine also draw blocks of cells as one where it is level or far from the rails (`thin`, #2904).
 
 ### The safeHeight() Pattern (Required)
 Use the shared helper in `src/levels/environments/shared/safeHeight.ts` (max of a

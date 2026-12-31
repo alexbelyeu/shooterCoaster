@@ -67,11 +67,12 @@ export const level10: LevelConfig = {
       { type: 'bat', count: 6, waveLabel: 'Into the Drift!', formation: 'ring', ...over(600, 0, 60, 2), echo: true },
       { type: 'bat', count: 6, formation: 'ring', formationSpread: 3.5, echo: true },
       { type: 'bat', count: 8, formation: 'v', formationSpread: 3, weight: 2, echo: true },
-      { type: 'bat', count: 5, formation: 'ring', formationSpread: 5, weight: 2, echo: true },
-      { type: 'bat', count: 8, formation: 'v', formationSpread: 3, echo: true },
+      { type: 'bat', count: 5, formation: 'ring', formationSpread: 5, echo: true },
+      // Close and early (#3179): a wave takes 1.5 s to be shootable, and nothing was as the car turned under the crystal vein (18 s).
+      { type: 'bat', count: 7, formation: 'ring', ...over(500, 0, 70, 2.4), weight: 2, echo: true },
       { type: 'bat', count: 9, waveLabel: 'The Crystal Cavern!', formation: 'spiral', formationSpread: 5.2, weight: 2, echo: true },
       // Small and up off the water (#2469): an upright phone passed by rings wide of the rails or half pressed onto the floor.
-      batRing(4, 2.2, LAKE_FAR),
+      batRing(5, 2.2, LAKE_FAR),
       // The Ghost Shift (#1411): the shift bell rings as the drift opens into the cavern and its cold lanterns catch down
       // the line, every other one freeing a ghost lantern (#1338) as it does (`breakOut`, `biomes/mine/ghostShift.ts`).
       { type: 'ghostLantern', count: 6, waveLabel: "Shift's On!", breakOut: true, weight: 2 },
@@ -91,7 +92,8 @@ export const level10: LevelConfig = {
     [[39], roostPour('wyrm:plunges', 4, 700)],
     [[47, 53], { type: 'bat', count: 4, formation: 'ring', formationSpread: 6, echo: true }], [ROOSTS_AT, { type: 'bat', count: 6, roost: true }],
     [[34], batRing(5, 2.2, GEODE_TURN)],
-    [[35], batRing(4, 2, GEODE_TURN)],
+    // Further on than the one before, so some are left until the tell's flock is in reach (#3179); past 800 they take the Wyrm's shots.
+    [[35], batRing(4, 2, { ...GEODE_TURN, ahead: 800 })],
     [[36], { type: 'bat', count: 5, formation: 'ring', ...over(420, 0, 40, 2), releasedBy: 'wyrm:stirs', echo: true }],
     [[38], roostPour('wyrm:cracks', 5, 1100)]),
   starThresholds: STAR_SHARES,
