@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { wallTurn } from '@/entities/enemies/wallTurn'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { placeSound, sfx } from '@/audio/sfx'
@@ -8,7 +9,7 @@ import { BONUS_SCORED_EVENT, type BonusScoredEvent } from '@/combat/hitFeedback'
 import { gameTime, levelSeconds } from '@/core/gameClock'
 import { eventBus } from '@/core/EventBus'
 import {
-  CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_HIP, CLIMBER_LEGS_GEO, CLIMBER_MAT, CLIMBER_ROPE_MAT, CLIMBER_SHOULDER,
+  CLIMBER_ARM_GEO, CLIMBER_BODY_GEO, CLIMBER_HIP, CLIMBER_LEGS_GEO, CLIMBER_MAT, CLIMBER_ROPE_GEO, CLIMBER_ROPE_MAT, CLIMBER_SHOULDER,
 } from '@/entities/enemies/gymEnemyAssets'
 import { THE_CATCH } from '@/levels/scoring'
 import { useGameStore } from '@/store/useGameStore'
@@ -31,7 +32,8 @@ const HIT_RADIUS = 14
 const QUICKDRAW_COLOUR = new THREE.Color('#ffd23a')
 const QUICKDRAW_GLOW = { base: 1.6, pulse: 1.4, pulseHz: 3 } as const
 const HALO = { scale: 2.6, opacity: 0.45 } as const
-const ROPE_RADIUS = 0.8
+/** Times `CLIMBER_ROPE_GEO`'s, which is in the figure's own units: 0.8 world units. */
+const ROPE_THICKNESS = 8.9
 /** Arms in the figure's frame (`Climber`'s): reaching on the wall, flung up as they fall, a thumbs-up caught. */
 const ARMS = { reach: [-2.6, 0.5], low: [-1.3, 0.7], flung: [-2.95, 0.9], thumb: [-1.6, 1.4] } as const
 const REACH_RATE = 2.2
@@ -50,22 +52,10 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
       quickdrawMaterial: new THREE.MeshBasicMaterial({ color: QUICKDRAW_COLOUR, toneMapped: false }),
       halo: new THREE.SphereGeometry(CATCH.drawRadius * HALO.scale, 10, 8),
       haloMaterial: new THREE.MeshBasicMaterial({ color: QUICKDRAW_COLOUR, transparent: true, opacity: HALO.opacity, depthWrite: false, blending: THREE.AdditiveBlending }),
-      rope: new THREE.CylinderGeometry(ROPE_RADIUS, ROPE_RADIUS, 1, 5, 1, true).translate(0, 0.5, 0),
     }),
     [],
   )
   useDispose(assets)
-  // Faces into the wall, its +y up the wall (`Climber`'s basis).
-  const facing = useMemo(() => {
-    if (!site) return new THREE.Quaternion()
-    const { right, up, normal } = site
-    const basis = new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(-right.x, -right.y, -right.z),
-      new THREE.Vector3(up.x, up.y, up.z),
-      new THREE.Vector3(-normal.x, -normal.y, -normal.z),
-    )
-    return new THREE.Quaternion().setFromRotationMatrix(basis)
-  }, [site])
   const climber = useRef<THREE.Group>(null)
   const flip = useRef<THREE.Group>(null)
   const leftArm = useRef<THREE.Group>(null)
@@ -177,7 +167,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
       const length = _b.length()
       rope.current.position.copy(_a)
       if (length > 1e-3) rope.current.quaternion.setFromUnitVectors(_y, _b.divideScalar(length))
-      rope.current.scale.set(1, Math.max(length, 1e-3), 1)
+      rope.current.scale.set(ROPE_THICKNESS, Math.max(length, 1e-3), ROPE_THICKNESS)
     }
     if (quickdraw.current) {
       quickdraw.current.visible = !(state.caughtAt >= 0) && sinceFall < CATCH.windowS
@@ -191,7 +181,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
   const [sx, sy, sz] = CLIMBER_SHOULDER
   return (
     <>
-      <group ref={climber} quaternion={facing}>
+      <group ref={climber} quaternion={wallTurn(site, site.normal, -1)}>
         <group ref={flip} scale={SCALE}>
           <mesh geometry={CLIMBER_BODY_GEO} material={CLIMBER_MAT} />
           <group ref={leftArm} position={[sx, sy, sz]}>
@@ -205,7 +195,7 @@ export default function TheCatch({ track, speeds }: { track: ArcTable; speeds: R
           </group>
         </group>
       </group>
-      <mesh ref={rope} geometry={assets.rope} material={CLIMBER_ROPE_MAT} frustumCulled={false} />
+      <mesh ref={rope} geometry={CLIMBER_ROPE_GEO} material={CLIMBER_ROPE_MAT} frustumCulled={false} />
       <group ref={quickdraw} position={[site.quickdraw.x, site.quickdraw.y, site.quickdraw.z]}>
         <mesh geometry={assets.quickdraw} material={assets.quickdrawMaterial} />
         <mesh geometry={assets.halo} material={assets.haloMaterial} />

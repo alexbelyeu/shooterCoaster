@@ -7,6 +7,8 @@ import {
   CLIMBER_MARKER_Y, CLIMBER_MAT, CLIMBER_ROPE_GEO, CLIMBER_ROPE_MAT, CLIMBER_SHOULDER,
 } from './gymEnemyAssets'
 import { newWhipperPose, whipperOver, whipperPose } from './whipperMotion.hot'
+import { dangerBlink } from '@/combat/belay'
+import { wallTurn } from './wallTurn'
 import { registerClimber, unregisterClimber, type BelayClimber } from '@/combat/belayBoard'
 import { climbRoute, newClimbPose } from './climbRoute'
 import { climbPose, lowerPose } from './climbMotion.hot'
@@ -35,8 +37,6 @@ const LEG_PITCH = -0.25
 const BYSTANDER_PACE = 0.5
 /** The friend marker bobs over the helmet. */
 const MARKER_BOB = { amplitude: 0.25, rate: 3.5 }
-/** Belay duty (#1391): the marker blinks amber this many times a second while a pest closes in. */
-const DANGER_BLINK_HZ = 4
 /** Saved, it waves its right arm overhead for this long. */
 const WAVE = { seconds: 1.6, rate: 14, sway: 0.4 }
 
@@ -53,16 +53,7 @@ export default function Climber(props: EnemyProps) {
   const [slot] = useState(() => props.wall ?? freeWallSlot(spawnPosition, WALL_STANDOFF))
   const route = useMemo(() => climbRoute(slot, slot.wall, slot.seed || hashString(id)), [slot, id])
   const normal = useMemo(() => wallNormal(slot.wall), [slot])
-  // Faces into the wall: its +z along -normal, its +y up the wall.
-  const facing = useMemo(() => {
-    const { right, up } = slot.wall
-    const basis = new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(-right.x, -right.y, -right.z),
-      new THREE.Vector3(up.x, up.y, up.z),
-      new THREE.Vector3(-normal.x, -normal.y, -normal.z),
-    )
-    return new THREE.Quaternion().setFromRotationMatrix(basis)
-  }, [slot, normal])
+  const facing = useMemo(() => wallTurn(slot.wall, normal, -1), [slot, normal])
   const pose = useRef(newClimbPose()).current
   const startedAt = useRef<number | null>(null)
   /** The height and game second it began lowering off at the fire alarm (NaN until then). */
@@ -93,7 +84,7 @@ export default function Climber(props: EnemyProps) {
       const c = belay.current
       if (marker.current) {
         marker.current.position.y = CLIMBER_MARKER_Y + Math.sin(time * MARKER_BOB.rate) * MARKER_BOB.amplitude
-        marker.current.material = c?.danger && Math.floor(time * DANGER_BLINK_HZ * 2) % 2 === 0 ? CLIMBER_MARKER_DANGER_MAT : CLIMBER_MARKER_MAT
+        marker.current.material = c?.danger && dangerBlink(time) ? CLIMBER_MARKER_DANGER_MAT : CLIMBER_MARKER_MAT
       }
       if (c && c.whippedAt >= 0) {
         // Hangs on its rope, arms up on it, until it is lowered off and leaves.
