@@ -618,36 +618,40 @@
   transform: rotate(35deg) scale(0.8);
 }
 
-/* Hung over its rocket, clear of the wave cards, the bystander hint and the middle of the screen (#2410) */
-.hud-showstopper-hint {
-  position: absolute;
-  left: calc(50% + 170px);
-  bottom: max(152px, calc(env(safe-area-inset-bottom) + 144px));
-  max-width: min(13em, calc(50% - 186px));
-  font-size: clamp(1.1rem, 2.4vw, 1.4rem);
-  line-height: 1.15;
-  color: var(--fair-cream);
-  text-shadow: var(--hud-ink-thin);
-  pointer-events: none;
-  /* up for four seconds (`HINT_READ_MS`), or until it is fired */
-  animation: hud-fade-in 0.25s ease-out, hud-fade-in 0.25s ease-in 4s reverse forwards;
+/* How to fire it, on a board where the wave cards' small lines go: under the boss bar, over the crosshair, off the gun (#3267) */
+.fair-board-shadow.hud-showstopper-hint {
+  width: auto;
+  /* up for four seconds (`HINT_UP_MS`), or until it is fired */
+  animation: hud-fade-in 0.25s ease-in 4s reverse forwards;
 }
-.hud-showstopper-hint.is-waiting {
-  visibility: hidden;
-  animation: none;
+
+.fair-board.hud-showstopper-board {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 1rem 1.5rem 0.95rem 1.2rem;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.hud-showstopper-board svg {
+  width: 44px;
+  fill: var(--fair-gilt);
+}
+
+.hud-showstopper-how {
+  font-variation-settings: 'opsz' 40;
+  font-weight: 800;
+  font-size: 1.65rem;
+  color: var(--fair-gilt);
 }
 
 @media (pointer: coarse), (max-width: 720px) {
-  .hud-showstopper,
-  .hud-showstopper-hint {
+  .hud-showstopper {
     left: auto;
     right: calc(1rem + env(safe-area-inset-right));
-  }
-  .hud-showstopper { bottom: calc(1rem + 64px + env(safe-area-inset-bottom)); }
-  .hud-showstopper-hint {
-    bottom: calc(148px + env(safe-area-inset-bottom));
-    max-width: 12em;
-    text-align: right;
+    bottom: calc(1rem + 64px + env(safe-area-inset-bottom));
   }
 }
 
@@ -677,7 +681,6 @@
   }
   .hud-weapon-label { display: none; }
   .hud-frenzy { bottom: max(162px, calc(env(safe-area-inset-bottom) + 154px)); }
-  .hud-showstopper-hint { bottom: calc(244px + env(safe-area-inset-bottom)); }
 }
 
 @media (max-height: 480px) {
@@ -687,16 +690,19 @@
   .hud-combo-label { flex-direction: column; align-items: flex-start; gap: 0; }
 }
 
-/* Under 375px tall held sideways, a wave card comes down to the rocket (#3064). The line's first sentence is 199px, so the
-   119px is as near the crosshair as keeps it on one row at 640px wide */
-@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 374px) and (min-width: 601px) {
-  .hud-showstopper-hint {
-    top: calc(max(14px, env(safe-area-inset-top)) + 178px);
-    right: calc(1rem + 70px + env(safe-area-inset-right));
-    bottom: auto;
-    max-width: min(12em, calc(50% - 119px - env(safe-area-inset-right)));
-    font-size: 1.1rem;
+/* The shortest phones held sideways: between the boss bar and the crosshair there is room for how to fire it alone (#3267) */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 380px) {
+  .hud-showstopper-earned { display: none; }
+  .fair-board.hud-showstopper-board {
+    --fair-notch: 8px;
+    padding: 0.55rem 1.4rem 0.5rem 1.2rem;
   }
+  .hud-showstopper-board svg { width: 28px; }
+}
+
+/* The smallest, where the boss bar hangs lower (`.hud-boss`): over it, between score and timer */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
+  .hud-showstopper-hint { margin-top: -64px; }
 }
 
 /* A phone held sideways (#3051): the meter smaller and down between pause and sound, so its rosette starts 80px under the
@@ -719,18 +725,6 @@
 /* Narrower than most, held sideways (#3059): the pickup badge's name would lie on the track radar, so only its ring stays */
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 779px) {
   .hud-weapon-label { display: none; }
-}
-
-/* The smallest: a wave card and the boss bar come down to the rocket, so its how-to line goes over them, between score and timer */
-@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 520px) and (max-width: 600px) {
-  .hud-showstopper-hint {
-    top: max(14px, env(safe-area-inset-top));
-    right: auto;
-    bottom: auto;
-    left: 50%;
-    translate: -50% 0;
-    text-align: center;
-  }
 }
 
 /* Reduced motion: the OS setting, or the in-game toggle (html.reduce-motion) */

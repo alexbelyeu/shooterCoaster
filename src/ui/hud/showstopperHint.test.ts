@@ -1,52 +1,60 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { eventBus } from '@/core/EventBus'
 import { SHOWSTOPPER_FIRED_EVENT } from '@/combat/showstopper'
 import { useSettingsStore } from '@/store/useSettingsStore'
-import { HINT_READ_MS, watchShowstopperHint } from './showstopperHint'
+import { hintMoment, hintUp, watchShowstopperFired } from './showstopperHint'
 
-// persist reads `window.localStorage` when the store is created.
+// persist reads `window.localStorage` when the store is created; this save's line ran its four seconds before #3267.
 vi.hoisted(() => {
-  const storage = { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+  const save = JSON.stringify({ state: { showstopperHintSeen: true, ghost: false }, version: 0 })
+  const storage = { getItem: () => save, setItem: () => {}, removeItem: () => {} }
   ;(globalThis as { window?: unknown }).window = { localStorage: storage, location: { search: '' } }
 })
 
-const seen = () => useSettingsStore.getState().showstopperHintSeen
+const fired = () => useSettingsStore.getState().showstopperFired
 
-describe('the Showstopper hint counts as seen (#2410)', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    useSettingsStore.setState({ showstopperHintSeen: false })
-  })
-  afterEach(() => void vi.useRealTimers())
+it("doesn't take the old timer's `showstopperHintSeen` for a Showstopper fired", () => {
+  expect(useSettingsStore.getState().ghost).toBe(false)
+  expect(fired()).toBe(false)
+})
 
-  it('once it has been up for its full time', () => {
-    const stop = watchShowstopperHint()
-    vi.advanceTimersByTime(HINT_READ_MS - 1)
-    expect(seen()).toBe(false)
-    vi.advanceTimersByTime(1)
-    expect(seen()).toBe(true)
-    stop()
-  })
+describe('the Showstopper hint counts as learned (#3267)', () => {
+  beforeEach(() => useSettingsStore.setState({ showstopperFired: false }))
 
-  it('once the Showstopper is fired', () => {
-    const stop = watchShowstopperHint()
+  it('only once a Showstopper is fired', () => {
+    const stop = watchShowstopperFired()
+    expect(fired()).toBe(false)
     eventBus.emit(SHOWSTOPPER_FIRED_EVENT)
-    expect(seen()).toBe(true)
+    expect(fired()).toBe(true)
     stop()
   })
 
-  it('not when the run ends or is quit first: the next run gives it its full time again', () => {
-    const quit = watchShowstopperHint()
-    vi.advanceTimersByTime(HINT_READ_MS - 1)
-    quit()
-    vi.advanceTimersByTime(HINT_READ_MS)
+  it('not from a ride that is over', () => {
+    watchShowstopperFired()()
     eventBus.emit(SHOWSTOPPER_FIRED_EVENT)
-    expect(seen()).toBe(false)
-    const stop = watchShowstopperHint()
-    vi.advanceTimersByTime(HINT_READ_MS - 1)
-    expect(seen()).toBe(false)
-    vi.advanceTimersByTime(1)
-    expect(seen()).toBe(true)
-    stop()
+    expect(fired()).toBe(false)
+  })
+})
+
+describe('the Showstopper hint is up', () => {
+  const loaded = hintMoment(true, false)
+  const withBoss = hintMoment(true, true)
+
+  it('when one loads, and once more as the boss arrives with it unfired', () => {
+    expect(hintUp(false, hintMoment(false, false), 0)).toBe(false)
+    expect(hintUp(false, loaded, 0)).toBe(true)
+    expect(hintUp(false, loaded, loaded)).toBe(false)
+    expect(hintUp(false, withBoss, loaded)).toBe(true)
+    expect(hintUp(false, withBoss, withBoss)).toBe(false)
+  })
+
+  it('once for one loaded during the boss, and not for a boss with none loaded', () => {
+    expect(hintUp(false, hintMoment(false, true), 0)).toBe(false)
+    expect(hintUp(false, withBoss, 0)).toBe(true)
+    expect(hintUp(false, withBoss, withBoss)).toBe(false)
+  })
+
+  it('never for a player who has fired one', () => {
+    for (const moment of [loaded, withBoss]) expect(hintUp(true, moment, 0)).toBe(false)
   })
 })
