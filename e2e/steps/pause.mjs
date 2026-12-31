@@ -172,9 +172,12 @@ export async function hiddenPauseCheck(page, levelId) {
   }
 }
 
-/** The pause card must sit inside the viewport with no sideways scroll, and keep the run's figures and every button (each 44 px tall) inside its gilt lining; also returns its title and the focused button. */
-export async function pauseCardLayout(page) {
-  const r = await page.evaluate(() => {
+/**
+ * Measures the open pause card once per `{ title, line }`, each put into the card as text (`line` in the stars' place, as
+ * a stage's or a turn's line stands) and taken out again before the page can paint; a missing one leaves the card as it is.
+ */
+const measurePauseCards = (page, cards) => page.evaluate((list) => {
+  const measure = () => {
     const card = document.querySelector('.pause-card')
     const root = document.querySelector('.pause-menu')
     const b = card?.getBoundingClientRect()
@@ -189,7 +192,7 @@ export async function pauseCardLayout(page) {
       buttons: buttons.length,
       smallButtons: buttons.filter((x) => x.height < 44).length,
       outside: lining
-        ? [...document.querySelectorAll('.pause-run > *, .pause-actions button')].flatMap((el) => {
+        ? [...document.querySelectorAll('.pause-card h2, .pause-run > *, .pause-actions button')].flatMap((el) => {
             // A grid item's box can be narrower than its text or stars: measure what is drawn.
             const drawn = document.createRange()
             drawn.selectNodeContents(el)
@@ -202,7 +205,24 @@ export async function pauseCardLayout(page) {
       title: card?.querySelector('h2')?.textContent ?? null,
       focused: active?.closest('.pause-actions') ? active.textContent.trim() : null,
     }
+  }
+  return list.map(({ title, line }) => {
+    const heading = document.querySelector('.pause-card h2')
+    const was = heading?.textContent
+    const slot = document.querySelector('.pause-run :is(.fair-stars, .pause-stage)')
+    const stage = document.createElement('p')
+    stage.className = 'pause-stage'
+    stage.textContent = line ?? ''
+    if (title) heading.textContent = title
+    if (line) slot.replaceWith(stage)
+    const measured = measure()
+    if (line) stage.replaceWith(slot)
+    if (title) heading.textContent = was
+    return measured
   })
+}, cards)
+
+function pauseCardProblems(r) {
   const problems = []
   if (!r.rect) problems.push('no pause card')
   else if (r.rect.left < 0 || r.rect.top < 0 || r.rect.right > r.vw || r.rect.bottom > r.vh)
@@ -211,31 +231,42 @@ export async function pauseCardLayout(page) {
   if (r.buttons !== 5) problems.push(`${r.buttons} pause buttons, expected Resume / Restart / Photo / Settings / Quit`)
   if (r.smallButtons) problems.push(`${r.smallButtons} pause button(s) under the 44 px touch target`)
   if (r.outside.length) problems.push(`${r.outside.join(', ')} past the pause card's gilt lining`)
-  return { ...r, problems }
+  return problems
 }
 
-/** The pause card at its widest: a five-digit score and the longest level name, on five phone sizes (#2582, #2588). */
+/** The pause card must sit inside the viewport with no sideways scroll, and keep its title, the run's figures and every button (each 44 px tall) inside its gilt lining; also returns its title and the focused button. */
+export async function pauseCardLayout(page) {
+  const [card] = await measurePauseCards(page, [{}])
+  return { ...card, problems: pauseCardProblems(card) }
+}
+
+/** The longest turn line Pass the Gun writes on the card (`stageLine` in PauseScreen.tsx): three wide initials, the last of four turns. */
+const LONGEST_TURN = 'WWW has the gun, turn 4 of 4'
+
+/** The pause card at its widest: a five-digit score under every level name, with the stars and with the longest turn line, on six phone sizes (#2582, #2588, #3252). */
 export async function widestPauseCard(page) {
   const problems = []
-  const was = await page.evaluate(() => {
+  const { cards, ...was } = await page.evaluate((turn) => {
     const hook = window.__SC_TEST__
     const title = document.querySelector('.pause-card h2')
+    const names = hook.levels().map((l) => l.name)
     const before = { score: hook.stats().score, title: title.textContent }
-    title.textContent = hook.levels().map((l) => l.name).reduce((a, b) => (b.length > a.length ? b : a))
+    title.textContent = names.reduce((a, b) => (b.length > a.length ? b : a))
     hook.setScore(88888)
-    return before
-  })
+    return { ...before, cards: names.flatMap((name) => [{ title: name }, { title: name, line: turn }]) }
+  }, LONGEST_TURN)
   for (const [width, height, shot] of [
     [390, 844],
     [360, 640, 'mobile-pause-widest.png'],
+    [320, 568],
     [568, 320],
     [667, 375],
     [844, 390, 'mobile-pause-landscape-widest.png'],
   ]) {
     await page.setViewportSize({ width, height })
     await waitFrames(page, 1, { minMs: 200, maxMs: 8000 })
-    const card = await pauseCardLayout(page)
-    problems.push(...card.problems.map((p) => `phone ${width}x${height}, "${card.title}" at 88,888: ${p}`))
+    for (const [i, card] of (await measurePauseCards(page, cards)).entries())
+      problems.push(...pauseCardProblems(card).map((p) => `phone ${width}x${height}, "${card.title}"${cards[i].line ? ` with "${LONGEST_TURN}"` : ''} at 88,888: ${p}`))
     if (shot) await page.screenshot({ path: path.join(OUT, shot), timeout: SHOT_TIMEOUT })
   }
   await page.evaluate(({ score, title }) => {
