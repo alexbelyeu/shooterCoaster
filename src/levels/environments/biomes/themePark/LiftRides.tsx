@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { flipWinding, mergePainted, painted, paintedAt, pose, type Paint } from '../../shared/paintedParts'
 import { spinningRide } from '../../SwingRide'
 import { CANOPY_HOLE, CANOPY_RADIUS, CANOPY_Y, DROP_TOWER, HORSE_DROP, HORSE_RING, dropCarY } from './liftRides'
+import { carouselLit } from './lampsOn.hot'
 import { PALETTE } from './parkSpec'
 
 const RED = '#c8102e'
@@ -68,6 +69,6 @@ export const buildCar = () =>
   ])
 
 /** Turning over the lift, which climbs out through its middle. */
-export const GreatCarousel = spinningRide(buildMasts, buildCanopy, 0.35, false)
+export const GreatCarousel = spinningRide(buildMasts, buildCanopy, 0.35, false, undefined, carouselLit)
 /** Its car falls past the rider at the top of the lift. */
 export const DropTower = spinningRide(buildColumn, buildCar, 0.3, false, dropCarY)
