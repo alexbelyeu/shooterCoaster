@@ -8,7 +8,7 @@ import { graffitiPiece, tag, type MuralShape } from './murals'
 import { scatterOn, type ClimbSurface } from './holds'
 import { buildTreeWood, treePanelSpecs } from './treeTrunk'
 import { padLayout } from './floorPaths'
-import { FACE, SEAM, SHELL, buildWallPanels, pushTri, wallSpec, type PanelInfo, type V3, type WallPanels } from './wallPanels'
+import { FACE, SEAM, SHELL, buildWallPanels, pushPanel, pushTri, wallSpec, type PanelInfo, type V3, type WallPanels } from './wallPanels'
 
 /**
  * The Climbing Gym's hall, built from Alex's blockout (`blockout.ts`) in its metres and scaled once to the
@@ -87,6 +87,8 @@ function facingSide(facing: { x: number; z: number }) {
 const anySide = (_nx: number, ny: number) => ny < 0.6
 
 const _g = new THREE.Color()
+const _a = new THREE.Vector3()
+const _b = new THREE.Vector3()
 const GRIME_COLOURS = { chalk: new THREE.Color(GRIME.chalk), plywood: new THREE.Color(GRIME.plywood), primer: new THREE.Color(GRIME.primer) }
 
 /** A panel's paint, grimed (#558): off its paint a little, maybe chalk-caked or patched, scuffed along the foot. */
@@ -164,30 +166,59 @@ class Soup {
   }
 }
 
-/** The Flame and the Wave: the footprint lofted up the profile's bands, flaring out and pulling in. */
+/** Cuts from 0 to 1 into sheets about `PLY` m wide over `length` m, the inner ones moved a little so no two rows line up. */
+const PLY = 1.2
+function sheetCuts(length: number, rng: () => number): number[] {
+  const n = Math.max(1, Math.round(length / PLY))
+  return Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? i / n : (i + (rng() - 0.5) * 0.5) / n))
+}
+
+const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+
+/** The Flame and the Wave: the footprint lofted up the profile's bands, flaring out and pulling in, its sides and top in bolted sheets (#3178). */
 function block(p: PieceOf<'block'>, out: Parts): void {
-  const pts = blockRings(p.profile).map((r) => footprint(p.w / 2 + r.f, p.d / 2 + r.f, p.chamfer).map(([x, z]): V3 => [x, r.y, z]))
-  const soup = new Soup()
-  for (let k = 0; k + 1 < pts.length; k++) {
-    const lo = pts[k]
-    const hi = pts[k + 1]
-    for (let i = 0; i < lo.length; i++) {
-      const j = (i + 1) % lo.length
-      const hint: V3 = [lo[i][0] + lo[j][0], 0, lo[i][2] + lo[j][2]]
-      soup.tri(lo[i], lo[j], hi[j], hint)
-      soup.tri(lo[i], hi[j], hi[i], hint)
+  const seed = hashString(p.id)
+  const rng = createRng(seed)
+  const rings = blockRings(p.profile)
+  const pts = rings.map((r) => footprint(p.w / 2 + r.f, p.d / 2 + r.f, p.chamfer).map(([x, z]): V3 => [x, r.y, z]))
+  const wall: WallPanels = { positions: [], part: [], panel: [], panels: [] }
+  /** A row of sheets between the edges `lo` and `hi`. */
+  const sheets = (lo: [V3, V3], hi: [V3, V3], row: number) => {
+    const normal = _n.set(...lo[1]).sub(_a.set(...lo[0])).cross(_a.set(...hi[0]).sub(_b.set(...lo[0]))).normalize()
+    // The outline's middle is inside the block, so a side's normal points away from it, and the top's up.
+    if (row === rings.length - 1 ? normal.y < 0 : normal.x * (lo[0][0] + lo[1][0]) + normal.z * (lo[0][2] + lo[1][2]) < 0) normal.negate()
+    const hint = normal.toArray()
+    const cuts = sheetCuts(Math.hypot(hi[1][0] - hi[0][0], hi[1][2] - hi[0][2]), rng)
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const corners = [mix(lo[0], lo[1], cuts[i]), mix(lo[0], lo[1], cuts[i + 1]), mix(hi[0], hi[1], cuts[i + 1]), mix(hi[0], hi[1], cuts[i])]
+      pushPanel(wall, corners, hint, { along: (corners[0][0] + corners[2][0]) / 2, y: (corners[0][1] + corners[2][1]) / 2, row, col: i, half: -1 })
     }
   }
+  for (let k = 0; k + 1 < pts.length; k++) {
+    const rows = Math.max(1, Math.round(p.profile[k].len / PLY))
+    for (let i = 0; i < pts[k].length; i++) {
+      const j = (i + 1) % pts[k].length
+      for (let r = 0; r < rows; r++) {
+        const edge = (t: number): [V3, V3] => [mix(pts[k][i], pts[k + 1][i], t), mix(pts[k][j], pts[k + 1][j], t)]
+        sheets(edge(r / rows), edge((r + 1) / rows), k)
+      }
+    }
+  }
+  // The top: strips across it, each from one long side's outline to the other's.
   const top = pts[pts.length - 1]
-  const centre: V3 = [0, top[0][1], 0]
-  for (let i = 0; i < top.length; i++) soup.tri(centre, top[i], top[(i + 1) % top.length], [0, 1, 0])
-  // Two-colour halves along it, and its base band in the second pair (or, with no second pair, colorB under color).
-  const baseTop = panelTops(p.profile)[0]
-  const upper = p.color2 ? [p.color, p.colorB] : [p.color, p.color]
-  const lower = p.color2 ? [p.color2, p.colorB2 ?? p.color2] : [p.colorB, p.colorB]
-  const g = paint(soup.geometry(), (x, y) => ((y < baseTop ? lower : upper)[x < 0 ? 0 : 1] ?? BUILDING.wall), frame(p))
+  const strips = Math.round((2 * top[2][2]) / PLY)
+  const across = (x: V3, t: number): V3 => [x[0], x[1], x[2] * (1 - 2 * t)]
+  for (let i = 1; i < 5; i++) {
+    for (let r = 0; r < strips; r++) {
+      sheets([across(top[i], r / strips), across(top[i + 1], r / strips)], [across(top[i], (r + 1) / strips), across(top[i + 1], (r + 1) / strips)], rings.length - 1)
+    }
+  }
+  // Its halves along it (`color`, `color2`), each over its own base band (`colorB`, `colorB2`).
+  const upper = [p.color, p.color2 ?? p.color]
+  const lower = [p.colorB, p.colorB2 ?? p.colorB]
+  const g = panelGeometry(wall, ({ along, row }) => (row === 0 ? lower : upper)[along < 0 ? 0 : 1] ?? BUILDING.wall, seed, frame(p))
   out.solid.push(g)
-  out.climb.push({ positions: g.attributes.position.array, accept: anySide, density: 0.9, volumes: 0.06 })
+  out.climb.push({ positions: g.attributes.position.array, accept: anySide, density: 0.9, volumes: 0.04 })
 }
 
 /** The Arch: its front elevation (round-topped opening) extruded through its passage, flares included. */
