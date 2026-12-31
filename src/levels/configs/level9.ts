@@ -70,7 +70,7 @@ export const level9: LevelConfig = {
     [[1], kitesAhead(2, 900, 450, 75)], [[3], kitesAhead(2, 700, 0, 150)], [[4], kitesAhead(4, 700, 0, 225)],
     [[10], kitesAhead(2)], [[11], kitesAhead(3, 900, 0, -150)], [[20, 22], kitesAhead(2)],
     // Down the drop into the cloud deck, then on the run west to the weathercock: both ran dry on an upright screen (#3242).
-    [[13], onLook('kiteRaider', 'v', 0.8, 4, 250, 0, -350)], [[13.2], onLook('kiteRaider', 'v', 0.8, 3, 600, 0, -200)], [[16.7], kitesAhead(2)], [[17.5, 18], kitesAhead(3)],
+    [[13], onLook('kiteRaider', 'v', 0.8, 4, 250, 0, -350)], [[14], onLook('kiteRaider', 'v', 0.8, 3, 600, 0, -200)], [[17], kitesAhead(2)], [[18], kitesAhead(3)], [[18], kitesAhead(3, 450, 0, 100)],
     // An upright phone's view down the helix to the Fortress (#2694), the first three off the look, where the helix turns to; the far pair stays under the fight's own, so they never bunch.
     [[35], kitesAhead(4, 500, -300, 0)], [[36], kitesAhead(3, 500, 0, 150)],
     [[37], kitesAhead(3)],
