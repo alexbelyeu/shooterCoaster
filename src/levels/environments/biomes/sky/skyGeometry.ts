@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { geometryOf, mergePainted, painted, paintedBox, sunShaded, type Paint } from '@/levels/environments/shared/paintedParts'
 import { createRng } from '@/utils/rng'
 import { AIRSHIP, HARBOUR, ISLAND_CROWN, ISLAND_HOLLOW, ISLAND_PATH, ISLAND_TURF, ISLAND_TURF_EDGE, ISLAND_SIDES, LIGHTHOUSE, MAST, STATION } from './config'
-import { keelGeometry } from './islandKeel'
+import { CLOSE_KEEL, keelGeometry } from './islandKeel'
 import { harbourShore, HEM_SIDES, onHarbourTurf } from './skyLayout'
 import type { TurfMesh } from './islandTurf'
 import { CAP_BASE_Y, CAP_RADIUS, CAP_TIP_Y, FLAGS, type Flag } from './gustTells'
@@ -33,6 +33,36 @@ const HEM = [0.05, 0.15] as const
 export function islandGeometry(turfTop = true, seed = 17): THREE.BufferGeometry {
   return sunShaded(mergePainted([hemGeometry(turfTop), keelGeometry(seed, HEM[0], KEEL_DEPTH)]))
 }
+
+/** How bright the rim's lanterns make the hauled island's rock at night: all over, and more on what faces out at them, falling off towards its middle. */
+const LANTERN_LIGHT = { all: 0.7, out: 5 } as const
+/** The lanterns hung round its rim. */
+const LANTERNS = 26
+
+/**
+ * The island the Kite Fortress hauls over the rails (#2565), the car close under it: its rock cut fine in ledges, so it reads as
+ * rock with half the view full of it (#3242). At night its own lanterns light it, painted in. Callers dispose.
+ */
+export function hauledRockGeometry(night: boolean): THREE.BufferGeometry {
+  const g = sunShaded(mergePainted([hemGeometry(true), keelGeometry(17, HEM[0], KEEL_DEPTH, CLOSE_KEEL)]))
+  if (!night) return g
+  const { position: p, normal: n, color: c } = g.attributes
+  for (let i = 0; i < c.count; i++) {
+    const x = p.getX(i)
+    const z = p.getZ(i)
+    const k = LANTERN_LIGHT.all + LANTERN_LIGHT.out * Math.max(0, x * n.getX(i) + z * n.getZ(i)) * (x * x + z * z)
+    c.setXYZ(i, c.getX(i) * k * 1.4, c.getY(i) * k, c.getZ(i) * k * 0.6)
+  }
+  return g
+}
+
+/** Where its lanterns hang, unit radius: round the hem, alternately high and low. */
+export const lanternGeometry = () => geometryOf({
+  position: Array.from({ length: LANTERNS }, (_, k) => {
+    const a = (k / LANTERNS) * Math.PI * 2
+    return [Math.sin(a), k % 2 ? -HEM[1] : -HEM[0], Math.cos(a)]
+  }).flat(),
+})
 
 /**
  * Every island in `islands` (each placed by its matrix) as one mesh, its turf band open on top for `turfGeometry`'s hills,

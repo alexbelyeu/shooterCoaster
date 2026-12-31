@@ -220,7 +220,7 @@ interface FireAlarmProps {
   houseLights: number
   fittings: THREE.MeshBasicMaterial
   fittingsLevel: number
-  /** After hours: a second fire engine's headlights come in the Medusa's fight. */
+  /** After hours: the hall's night light is on, and the later fire engines' headlights come in the Medusa's fight. */
   night: boolean
 }
 
@@ -258,9 +258,7 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel, night 
     FIRE_ALARM.at = ALARM_AT
     return () => {
       FIRE_ALARM.at = Number.POSITIVE_INFINITY
-      FIRE_RAIN.value = 0
-      SHUTTER.value = 0
-      ROOF_BEAM.value = 0
+      FIRE_RAIN.value = SHUTTER.value = ROOF_BEAM.value = 0
       sfx().rain(0)
     }
   }, [])
@@ -287,7 +285,7 @@ export default function FireAlarm({ houseLights, fittings, fittingsLevel, night 
     // Reduced motion holds the beacons at their middle
     const beacon = prefersReducedMotion() ? 0.5 * s.alarm : s.beacon
     // The alarm's lamps come up as the house lights go down; after hours they burn lower, so the Night Ride stays the darker one
-    ALARM_LIGHT.value.set((s.emergency * (1 + houseLights)) / 2, beacon)
+    ALARM_LIGHT.value.set((s.emergency * (1 + houseLights)) / 2, beacon, Number(night))
     const u = materials.smoke.uniforms
     u.uTime.value = t
     u.uDensity.value = s.smoke

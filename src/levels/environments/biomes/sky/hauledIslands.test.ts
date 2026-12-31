@@ -1,10 +1,11 @@
+import * as THREE from 'three'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createTrackCurve } from '@/track/curves/createTrackCurve'
 import { buildArcTable } from '@/track/arcLength'
 import { getTrackDimensions } from '@/track/trackDimensions'
 import { shippedLevel } from '@/levels/shippedLevels'
 import { HAULED, HAULED_ISLES, STRAIGHT, haul, hauled, hauledAt, resetHauls } from './hauledIslands.hot'
-import { KEEL_DEPTH } from './skyGeometry'
+import { hauledRockGeometry, KEEL_DEPTH } from './skyGeometry'
 
 const at = (i: number, t: number) => hauledAt({ x: 0, y: 0, z: 0 }, i, t)
 
@@ -58,6 +59,27 @@ describe('what the Kite Fortress hauls about (#2565)', () => {
     HAULED_ISLES.forEach(([n, ahead, aside, up], i) => {
       if (n) expect(at(i, 10)).toEqual({ x: 400 + ahead, y: STRAIGHT.y + up, z: STRAIGHT.z + aside })
     })
+  })
+
+  it('is rock in facets from close under it, day and night, none a blank slab over the view (#3242)', () => {
+    const [, , , , radius, tall] = HAULED_ISLES[0]
+    for (const night of [false, true]) {
+      const g = hauledRockGeometry(night)
+      const { position: p, color: c, normal: n } = g.attributes
+      const tones = new Set<string>()
+      for (let i = 0; i < p.count; i += 3) {
+        // The rock's faces turned down at the car
+        if (n.getY(i) > -0.3 || p.getY(i) > -0.16) continue
+        const [a, b, d] = [0, 1, 2].map((k) => new THREE.Vector3(p.getX(i + k), p.getY(i + k) * tall, p.getZ(i + k)).multiplyScalar(radius))
+        expect(b.sub(a).cross(d.sub(a)).length() / 2).toBeLessThan(4000)
+        const rgb = [c.getX(i), c.getY(i), c.getZ(i)]
+        // Full white is where the old slab burnt out
+        expect(Math.min(...rgb)).toBeLessThan(0.8)
+        tones.add(rgb.map((v) => Math.round(v * 20)).join())
+      }
+      expect(tones.size).toBeGreaterThan(30)
+      g.dispose()
+    }
   })
 
   it('swings its fall across the car: its near edge comes from ahead to behind', () => {
